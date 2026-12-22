@@ -27,10 +27,10 @@ Raw renders go to `$KIT_WORK/raw/<look>/` (default: the system temp folder) and 
 | --- | --- | --- |
 | knob-s / m / l | 48 / 68 / 136 | body 30 / 44 / 92 px, one horizontal strip of frames |
 | knob-*-ptr | as the knob | 12 o'clock, rotated by CSS |
-| fader-v, fader-h | 46 x 66, 24 x 32 | caps |
+| fader-v, fader-h | 46 x 66, 36 x 44 | caps |
 | key-up / down / lit | 80 x 52 | used as 9-slice (`border-image ... 44 fill`) |
 | pad-up / lit | 120 x 120 | 9-slice (`60 fill`) |
-| wkey, bkey (up / down) | 40 x 120, 38 x 88 | piano keys |
+| wkey, bkey (up / down) | 40 x 120, 35 x 88 | piano keys; the black key itself is 23 x 76, the rest is shadow |
 | screw | 80 x 16 | five rotations |
 | plate | 512 px tile | drawn at 176 px |
 | cheek (walnut) | 28 x 804 | wooden side panel |
@@ -43,7 +43,7 @@ every angle while the light stays put. `synth-studio-controls.js` holds the same
 | Finish | s | m | l |
 | --- | --- | --- | --- |
 | graphite | 8 frames / 16.364 deg | 8 / 10 | 8 / 6 |
-| walnut | 12 / 30 | 16 / 30 | 16 / 30 |
+| walnut | 8 / 24 | 8 / 18 | 8 / 15 |
 | silver | 8 / 13.846 | 8 / 10 | 8 / 6 |
 
 `frame = floor(((angle mod period) + period) mod period / period * frames)`, with the angle of the pointer

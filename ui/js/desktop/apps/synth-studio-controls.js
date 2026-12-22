@@ -13,7 +13,7 @@
     // Body strips per finish: [frames, knurl period in degrees] for the sizes s, m and l.
     const KIT = {
         graphite: { s: [8, 360 / 22], m: [8, 10], l: [8, 6] },
-        walnut: { s: [12, 30], m: [16, 30], l: [16, 30] },
+        walnut: { s: [8, 24], m: [8, 18], l: [8, 15] },
         silver: { s: [8, 360 / 26], m: [8, 10], l: [8, 6] }
     };
     // Per size: CSS box in px and value-arc radius in px; `tick` is the outer end of the three marks.

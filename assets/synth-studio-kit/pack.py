@@ -41,10 +41,12 @@ def shadow_layer(name, gain=1.0, cap=0.55, blur=1.0, pad_fade=True):
             r = np.sqrt(xx[None, :] ** 2 + yy[:, None] ** 2)
             f = np.clip((0.995 - r) / 0.27, 0, 1)
             return s * f * f * (3 - 2 * f)
-        m = max(2, int(min(w, h) * 0.07))
-        rx = np.clip(np.minimum(np.arange(w), np.arange(w)[::-1]) / m, 0, 1)
-        ry = np.clip(np.minimum(np.arange(h), np.arange(h)[::-1]) / m, 0, 1)
-        s = s * np.outer(ry, rx) ** 1.0
+        # smooth fade that reaches zero before the border; wide where the sprite keeps a wide margin
+        m = max(2, int(min(w, h) * (0.16 if name.startswith('fader') else 0.07)))
+        rx = np.clip((np.minimum(np.arange(w), np.arange(w)[::-1]) - 3) / m, 0, 1)
+        ry = np.clip((np.minimum(np.arange(h), np.arange(h)[::-1]) - 3) / m, 0, 1)
+        f = np.outer(ry, rx)
+        s = s * f * f * (3 - 2 * f)
     return s
 
 
@@ -174,9 +176,11 @@ def finish_wkey(im, state):
     else:
         w = im.size[0]
         x = (np.arange(w) + 0.5) / 2
-        sh = np.repeat(np.clip(1 - (x - 1) / 9, 0, 1)[None, :], h, axis=0).astype(np.float32)
-        im = paint(im, sh * rr_mask(im.size, (1, -4, 39, 117), 3), (20, 18, 12), 0.34)
-        im = paint(im, vramp(im.size, 0, 9, 1, 0) * rr_mask(im.size, (1, -4, 39, 117), 3), (20, 18, 12), 0.30)
+        sh = np.repeat(np.clip(1 - (x - 1) / 4.5, 0, 1)[None, :], h, axis=0).astype(np.float32)
+        cap = rr_mask(im.size, (1, -4, 39, 117), 3)
+        both = np.maximum(sh, sh[:, ::-1] * 0.55)
+        im = paint(im, both * cap, (20, 18, 12), 0.22)
+        im = paint(im, vramp(im.size, 0, 6, 1, 0) ** 1.6 * cap, (20, 18, 12), 0.34)
     # opaque dark gap behind and beside the key, so neighbours never merge
     bg = Image.new('RGBA', im.size, (14, 15, 17, 255))
     bg.alpha_composite(im)
@@ -267,7 +271,7 @@ for name in ('fader-v', 'fader-h', 'key-up', 'key-down', 'key-lit', 'pad-up', 'p
     if name == 'key-lit':
         im = lit_glow(im, (8.5, 8.5, 71.5, 43.5), ACCENT, 0.62, 3.6, 13)
     if name == 'pad-lit':
-        im = lit_glow(im, (11, 11, 109, 109), (255, 255, 255), 0.42, 4.0, 30)
+        im = lit_glow(im, (12, 12, 108, 108), (255, 255, 255), 0.50, 3.4, 30)
     sizes[name] = save(im, name, 90)
 
 frames = [load(f'screw_f{i:02d}') for i in range(5)]

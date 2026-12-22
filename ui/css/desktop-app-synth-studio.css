@@ -505,37 +505,51 @@
 .ss-app .ss-pad:where(:active:not(:disabled))::before { filter: brightness(.82); }
 .ss-app .ss-pad:where(.is-lit, [aria-pressed=true]) { color: #101216; text-shadow: 0 1px 0 rgba(255, 255, 255, .4); }
 .ss-app .ss-pad:where(.is-lit, [aria-pressed=true])::before { border-image-source: var(--ss-spr-pad-lit); filter: drop-shadow(0 0 8px color-mix(in srgb, var(--ss-tint) 60%, transparent)); }
+/* the tint is multiplied over the neutral backlit sprite and cut to its shape: lamp above centre, deeper walls */
 .ss-app .ss-pad:where(.is-lit, [aria-pressed=true])::after {
-    z-index: -1; inset: 1px; height: auto; border-radius: 13px; background: var(--ss-tint); box-shadow: none; mix-blend-mode: multiply;
+    z-index: -1; inset: -7px; height: auto; border: 26px solid transparent; border-radius: 0; box-shadow: none; mix-blend-mode: multiply;
+    background: radial-gradient(ellipse 58% 52% at 50% 37%, color-mix(in srgb, var(--ss-tint) 38%, #fff) 0, var(--ss-tint) 60%, color-mix(in srgb, var(--ss-tint) 88%, #000) 100%) border-box; filter: saturate(1.3);
+    -webkit-mask-box-image-source: var(--ss-spr-pad-lit); -webkit-mask-box-image-slice: 60 fill; -webkit-mask-box-image-width: 26px;
+}
+@supports not (-webkit-mask-box-image: none) {
+    .ss-app .ss-pad:where(.is-lit, [aria-pressed=true])::after { inset: 1px; border: 0; border-radius: 13px; }
 }
 .ss-app .ss-pad:where(:disabled) { opacity: .42; cursor: default; }
 
 /* ================================================================== piano keys */
 .ss-app :where(.ss-wkey) { position: relative; width: 40px; height: 120px; }
-.ss-app :where(.ss-bkey) { position: relative; width: 26px; height: 76px; z-index: 2; }
+.ss-app :where(.ss-bkey) { position: relative; width: 23px; height: 76px; z-index: 2; }
+/* black keys sit off the gap between the white keys, as on a piano: data-pc = pitch class */
+.ss-app .ss-bkey:where([data-pc="1"]) { translate: -12% 0; }
+.ss-app .ss-bkey:where([data-pc="3"]) { translate: 12% 0; }
+.ss-app .ss-bkey:where([data-pc="6"]) { translate: -16% 0; }
+.ss-app .ss-bkey:where([data-pc="10"]) { translate: 16% 0; }
 .ss-app .ss-wkey, .ss-app .ss-bkey {
     display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; min-width: 0; min-height: 0; padding: 0 0 7px;
     border: 0; border-radius: 0 0 5px 5px; box-shadow: none; font: 600 11px/1 var(--ss-mono-font); cursor: pointer; touch-action: none; user-select: none;
 }
 .ss-app .ss-wkey { color: #3a414b; background: var(--ss-spr-wkey-up) 0 100% / 100% 100% no-repeat; }
-.ss-app .ss-bkey { color: #c3cad3; background: var(--ss-spr-bkey-up) 0 0 / 100% 100% no-repeat; }
+.ss-app .ss-bkey { color: #c3cad3; background: none; isolation: isolate; }
+/* the element is the key itself; the sprite's shadow margin hangs outside it */
+.ss-app .ss-bkey::before { content: ''; position: absolute; z-index: -1; inset: -7.9% -25.4%; background: var(--ss-spr-bkey-up) 0 0 / 100% 100% no-repeat; pointer-events: none; }
 .ss-app .ss-wkey:hover:not(:disabled) { background: var(--ss-spr-wkey-up) 0 100% / 100% 100% no-repeat; filter: brightness(1.04); }
-.ss-app .ss-bkey:hover:not(:disabled) { background: var(--ss-spr-bkey-up) 0 0 / 100% 100% no-repeat; filter: brightness(1.3); }
+.ss-app .ss-bkey:hover:not(:disabled) { background: none; filter: brightness(1.3); }
 .ss-app .ss-wkey :where(b, em, span), .ss-app .ss-bkey :where(b, em, span) { position: relative; z-index: 1; font-style: normal; pointer-events: none; }
 .ss-app .ss-wkey :where(em) { font: 500 10.5px/1 var(--ss-font); color: #5d6570; }
 .ss-app .ss-wkey:where(.is-down, [aria-pressed=true], :active:not(:disabled)), .ss-app .ss-wkey:where(.is-down, [aria-pressed=true]):hover:not(:disabled) { background: var(--ss-spr-wkey-down) 0 100% / 100% 100% no-repeat; color: #0d1014; filter: none; }
-.ss-app .ss-bkey:where(.is-down, [aria-pressed=true], :active:not(:disabled)), .ss-app .ss-bkey:where(.is-down, [aria-pressed=true]):hover:not(:disabled) { background: var(--ss-spr-bkey-down) 0 0 / 100% 100% no-repeat; color: #fff; filter: none; }
+.ss-app .ss-bkey:where(.is-down, [aria-pressed=true], :active:not(:disabled)), .ss-app .ss-bkey:where(.is-down, [aria-pressed=true]):hover:not(:disabled) { background: none; color: #fff; filter: none; }
+.ss-app .ss-bkey:where(.is-down, [aria-pressed=true], :active:not(:disabled))::before { background-image: var(--ss-spr-bkey-down); }
 /* a clear wash of accent (or the track colour through --ss-tint) on every pressed key */
 .ss-app .ss-wkey:where(.is-down, [aria-pressed=true], :active:not(:disabled))::after {
-    content: ''; position: absolute; inset: 22% 2px 4px; border-radius: 0 0 4px 4px; pointer-events: none;
-    background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--ss-tint, var(--ss-key-wash)) 62%, transparent) 40%, var(--ss-tint, var(--ss-key-wash)));
+    content: ''; position: absolute; inset: 1px 1.5px 4px; border-radius: 0 0 4px 4px; pointer-events: none;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--ss-tint, var(--ss-key-wash)) 46%, transparent), color-mix(in srgb, var(--ss-tint, var(--ss-key-wash)) 72%, transparent) 55%, var(--ss-tint, var(--ss-key-wash)));
     box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--ss-tint, var(--ss-key-wash)) 70%, #000);
 }
 .ss-app .ss-wkey:where(.is-down, [aria-pressed=true], :active:not(:disabled)) :where(em) { color: #0d1014; }
 /* lettering on a lit black key sits on the bright end of the wash */
 .ss-app .ss-bkey:where(.is-down, [aria-pressed=true]) :where(b, em, span) { color: #0b0d10; text-shadow: 0 1px 0 rgba(255, 255, 255, .45); }
 .ss-app .ss-bkey:where(.is-down, [aria-pressed=true], :active:not(:disabled))::after {
-    content: ''; position: absolute; inset: 8% 4px 9px; border-radius: 0 0 3px 3px; pointer-events: none;
+    content: ''; position: absolute; inset: 5% 3px 4px; border-radius: 0 0 4px 4px; pointer-events: none;
     background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--ss-tint, var(--ss-key-wash)) 52%, transparent) 55%, color-mix(in srgb, var(--ss-tint, var(--ss-key-wash)) 94%, transparent));
     box-shadow: 0 7px 10px -3px var(--ss-tint, var(--ss-key-wash));
 }
@@ -668,7 +682,7 @@
 }
 .ss-app .ss-ctl-hfader .ss-ctl-thumb { position: absolute; top: 0; bottom: 0; width: var(--ss-th); left: calc(var(--ss-f, 0) * (100% - var(--ss-th))); }
 .ss-app .ss-ctl-hfader .ss-ctl-thumb::before {
-    content: ''; position: absolute; left: 50%; top: 50%; width: 24px; height: 32px; margin: -16px 0 0 -12px;
+    content: ''; position: absolute; left: 50%; top: 50%; width: 36px; height: 44px; margin: -22px 0 0 -18px;
     background: var(--ss-spr-fader-h) 0 0 / 100% 100% no-repeat; pointer-events: none;
 }
 .ss-app .ss-ctl-dial:where(.ss-ctl-vfader, .ss-ctl-hfader):where(:hover, .is-dragging) .ss-ctl-thumb::before { filter: brightness(1.16); }
@@ -706,6 +720,9 @@
     .ss-app .ss-ctl-hfader { height: 44px; }
     .ss-app .ss-wkey { min-width: 44px; }
     .ss-app .ss-bkey { min-width: 30px; }
+    /* invisible reach around the small controls; nothing moves */
+    .ss-app .ss-ctl-knob::after { content: ''; position: absolute; inset: min(-2px, (100% - 46px) / 2); }
+    .ss-app .ss-ctl-vfader::after { content: ''; position: absolute; inset: 0 min(0px, (100% - 46px) / 2); }
 }
 
 /* ================================================================== motion and forced colours */
@@ -715,7 +732,7 @@
 body[data-animations="false"] .ss-app :is(*, *::before, *::after) { transition: none !important; animation: none !important; }
 @media (forced-colors: active) {
     .ss-app .ss-key, .ss-app .ss-pad, .ss-app .ss-wkey, .ss-app .ss-bkey, .ss-app .ss-chip, .ss-app .ss-seg > button, .ss-app .ss-field { border: 1px solid ButtonText; }
-    .ss-app .ss-key::before, .ss-app .ss-pad::before, .ss-app .ss-pad::after { display: none; }
+    .ss-app .ss-key::before, .ss-app .ss-pad::before, .ss-app .ss-pad::after, .ss-app .ss-bkey::before { display: none; }
     .ss-app :is(.ss-key, .ss-pad, .ss-wkey, .ss-bkey, .ss-chip, .ss-seg > button):is([aria-pressed=true], [aria-selected=true], .is-down, .is-lit) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
     .ss-app .ss-plate, .ss-app .ss-glass, .ss-app .ss-lcd, .ss-app .ss-menu { border: 1px solid CanvasText; }
     .ss-app :is(.ss-ctl-knob, .ss-ctl-vfader, .ss-ctl-hfader, .ss-meter, .ss-led) { forced-color-adjust: none; }

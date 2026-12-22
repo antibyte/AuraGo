@@ -258,6 +258,36 @@ def backlight(m, hw, hh, edge, power=4, lift=0.0):
     nt.links.new(math_('MULTIPLY', f, base), p.inputs['Emission Strength'])
 
 
+def glow(m, hw, hh, lift, stops):
+    """emissive light under a translucent cap; stops = [(elliptic distance from the lamp, linear-ish strength 0..1)]"""
+    nt = m.node_tree
+    p = nt.nodes['Principled BSDF']
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    mp = nt.nodes.new('ShaderNodeMapping')
+    mp.vector_type = 'TEXTURE'
+    mp.inputs['Location'].default_value = (0, lift * S, 0)
+    mp.inputs['Scale'].default_value = (hw * S, hh * S, 1000)
+    nt.links.new(tc.outputs['Object'], mp.inputs['Vector'])
+    ln = nt.nodes.new('ShaderNodeVectorMath')
+    ln.operation = 'LENGTH'
+    nt.links.new(mp.outputs['Vector'], ln.inputs[0])
+    mr = nt.nodes.new('ShaderNodeMapRange')
+    mr.inputs['From Max'].default_value = stops[-1][0]
+    nt.links.new(ln.outputs['Value'], mr.inputs['Value'])
+    cr = nt.nodes.new('ShaderNodeValToRGB')
+    cr.color_ramp.interpolation = 'B_SPLINE'
+    el = cr.color_ramp.elements
+    while len(el) < len(stops):
+        el.new(0.5)
+    for e, (pos, v) in zip(el, stops):
+        e.position = pos / stops[-1][0]
+        c = lin('#%02x%02x%02x' % ((round(v * 255),) * 3))
+        e.color = c
+    nt.links.new(mr.outputs['Result'], cr.inputs['Fac'])
+    nt.links.new(cr.outputs['Color'], p.inputs['Emission Color'])
+    p.inputs['Emission Strength'].default_value = 1.0
+
+
 def sheen(m, stops, length, colour=(1, 1, 1)):
     """painted-in gloss reflection along the key; stops = [(pos 0=front..1=back, strength)]"""
     nt = m.node_tree
@@ -374,10 +404,11 @@ def tri_mod(n, depth, flat=0.22):
     return f
 
 
-def flute_mod(n, depth):
+def scallop_mod(n, depth, width=0.6):
+    """circular grooves cut into a round grip: hard edge where a flute meets the land"""
     def f(t):
-        c = 0.5 + 0.5 * math.cos(t * n)
-        return 1.0 - depth * (c ** 2.2)
+        u = ((t * n / (2 * math.pi)) % 1.0 - 0.5) / (width / 2)
+        return 1.0 - depth * (1.0 - u * u) if abs(u) < 1.0 else 1.0
     return f
 
 
@@ -411,20 +442,22 @@ def knob(name):
                P(0.680, 0.678, 4), P(0.668, 0.668, 4)], ms, seg=288, sharp=25)
         lathe([P(0.667, 0.60, 3), P(0.667, 0.674, 3), P(0.645, 0.690, 3), P(0.40, 0.700, 3), P(0.001, 0.704, 3)], ms, seg=288, sharp=40)
     elif LOOK == 'b':
-        bake = mat('bake', '#15110e', rough=0.22, spec=0.55, coat=0.4, coat_rough=0.08)
-        satin = mat('satin', '#0d0b09', rough=0.34, spec=0.40)
-        skirt = mat('skirt', '#080706', metal=0.0, rough=0.30, spec=0.3, coat=0.1, coat_rough=0.15)
+        # vintage bakelite: straight-walled scalloped grip with a small top bevel on a thin brass-rimmed skirt
+        bake = mat('bake', '#1c1512', rough=0.27, spec=0.60, coat=0.45, coat_rough=0.13)
+        satin = mat('satin', '#0f0c0a', rough=0.36, spec=0.40)
+        skirt = mat('skirt', '#050403', rough=0.42, spec=0.16)
         brass = mat('brass', '#c9ab73', metal=1.0, rough=0.26)
         rim = mat('skirtrim', '#8a7448', metal=1.0, rough=0.34)
         ms = [bake, satin, skirt, brass, rim]
-        k = flute_mod(12, 0.062 if not small else 0.072)
-        # thin skirt disc with a bevelled rim
-        lathe([P(0.985, 0.0, 2), P(1.0, 0.035, 2), P(0.996, 0.072, 4), P(0.968, 0.108, 4), P(0.950, 0.113, 2), P(0.80, 0.13, 2)], ms, seg=240, sharp=40)
-        # wide fluted grip
-        lathe([P(0.875, 0.09, 0, k), P(0.875, 0.20, 0, k), P(0.795, 0.53, 0, k), P(0.765, 0.61, 0, k), P(0.71, 0.65, 0, k), P(0.61, 0.665, 0)], ms, seg=288, sharp=45)
+        # fluted grip: concave flutes with narrow lands, tapered wall; they run out in small arcs on the shoulder
+        depth = {'knob-l': 0.054, 'knob-m': 0.066, 'knob-s': 0.082}[name]
+        k0, k1, k2 = (scallop_mod(teeth, depth * q, 0.76) for q in (1.0, 0.66, 0.26))
+        lathe([P(0.985, 0.0, 2), P(1.0, 0.035, 2), P(0.996, 0.072, 4), P(0.968, 0.108, 4), P(0.950, 0.113, 2), P(0.87, 0.150, 2), P(0.80, 0.155, 2)], ms, seg=240, sharp=40)
+        lathe([P(0.925, 0.10, 0, k0), P(0.905, 0.28, 0, k0), P(0.862, 0.50, 0, k0), P(0.846, 0.545, 0, k0), P(0.822, 0.578, 0, k1), P(0.792, 0.598, 0, k2), P(0.755, 0.606, 0), P(0.66, 0.610, 0)],
+              ms, seg=teeth * 24, sharp=32)
         # brass seam and domed top
-        lathe([P(0.615, 0.60, 3), P(0.615, 0.668, 3), P(0.600, 0.682, 3), P(0.580, 0.682, 3), P(0.575, 0.66, 3)], ms, seg=240, sharp=30)
-        lathe([P(0.575, 0.66, 1), P(0.560, 0.71, 1), P(0.52, 0.735, 1), P(0.40, 0.762, 1), P(0.27, 0.780, 1), P(0.14, 0.790, 1), P(0.001, 0.793, 1)], ms, seg=200, sharp=50)
+        lathe([P(0.672, 0.56, 3), P(0.672, 0.628, 3), P(0.660, 0.645, 3), P(0.638, 0.645, 3), P(0.632, 0.622, 3)], ms, seg=240, sharp=30)
+        lathe([P(0.632, 0.622, 1), P(0.618, 0.670, 1), P(0.575, 0.696, 1), P(0.44, 0.724, 1), P(0.30, 0.742, 1), P(0.15, 0.752, 1), P(0.001, 0.755, 1)], ms, seg=200, sharp=50)
     else:
         rubber = mat('rubber', '#1b1c1d', rough=0.56, spec=0.4, bump=0.25, bump_scale=45)
         silver = mat('silver', '#aeb2b6', metal=1.0, rough=0.30, aniso=0.8, rings=0.16)
@@ -578,8 +611,11 @@ def key(state):
 def pad(state):
     lit = state == 'lit'
     if lit:
-        rubber = lamp('lit', '#e4e8ea', '#c3c9cd', 62, 62, 0.0, body=0.10)
-        seat = mat('seat', '#101214', rough=0.8, spec=0.1, emit='#ffffff', emit_str=0.62)
+        # neutral translucent silicone over an LED: hot spot above centre, darker towards the walls.
+        # The stylesheet multiplies the tint over this sprite, so it stays colourless.
+        rubber = mat('lit', '#3a3d40', rough=0.50, spec=0.34, bump=0.10, bump_scale=130)
+        glow(rubber, 50, 50, 9.0, [(0.0, 1.0), (0.20, 0.97), (0.50, 0.89), (0.78, 0.79), (1.0, 0.68), (1.35, 0.55)])
+        seat = mat('gap', '#060708', rough=0.9, spec=0.1)
     else:
         col = {'a': '#171a1e', 'b': '#1a1613', 'c': '#2c2e31'}[LOOK]
         rubber = mat('rubber', col, rough=0.58, spec=0.32, bump=0.16, bump_scale=130)
@@ -593,7 +629,7 @@ def pad(state):
 def wkey(state):
     down = state == 'down'
     if down:
-        top = flat('ivory', [(0.0, '#d9d6ce'), (0.35, '#cfccc4'), (1.0, '#aeaba4')], 120)
+        top = flat('ivory', [(0.0, '#eae8e2'), (0.60, '#e6e3dc'), (1.0, '#d9d6ce')], 120)
         lip = flat('lip', [(0.0, '#8d8a82'), (0.05, '#b4b1a8'), (1.0, '#b4b1a8')], 120)
     else:
         top = flat('ivory', [(0.0, '#eeece6'), (0.20, '#eceae4'), (0.70, '#e3e0d9'), (1.0, '#d3d0c8')], 120)
@@ -611,19 +647,25 @@ def wkey(state):
 
 def bkey(state):
     down = state == 'down'
-    ebony = mat('ebony', '#101113', rough=0.20, spec=0.45, coat=0.25, coat_rough=0.1)
-    topm = mat('ebonytop', '#141518', rough=0.26, spec=0.45)
-    sheen(topm, [(0.0, 0.005), (0.22, 0.008), (0.27, 0.072), (0.55, 0.020), (0.90, 0.007), (1.0, 0.048)] if not down
-          else [(0.0, 0.004), (0.2, 0.007), (0.25, 0.035), (1.0, 0.006)], 76, (0.85, 0.9, 1.0))
+    ebony = mat('ebony', '#121315', rough=0.24, spec=0.5, coat=0.3, coat_rough=0.12)
+    topm = mat('ebonytop', '#17181b', rough=0.28, spec=0.45)
+    # reflection of the softbox: brightest along the far end, a soft second glint where the front slope begins
+    sheen(topm, [(0.0, 0.010), (0.25, 0.006), (0.60, 0.012), (0.88, 0.038), (1.0, 0.075)] if not down
+          else [(0.0, 0.006), (0.3, 0.004), (0.7, 0.008), (1.0, 0.030)], 80, (0.85, 0.9, 1.0))
+    front = mat('ebonyfront', '#1b1d20', rough=0.30, spec=0.6)
+    sheen(front, [(0.0, 0.008), (0.06, 0.016), (0.14, 0.085), (0.19, 0.040), (1.0, 0.012)] if not down
+          else [(0.0, 0.006), (0.10, 0.040), (0.19, 0.018), (1.0, 0.006)], 80, (0.85, 0.9, 1.0))
     h = 9 if down else 13
-    slope = 8.0 if down else 11.0
-    loft([(26, 76, 1.0, 4.0, 0, 0),
-          (25.6, 75.6, 1.0, 4.0, 0, 2.0),
-          (22.4, 76 - slope * .55, 1.4, 4.2, slope * .55 / 2 - 0.2, h - 4.0),
-          (20.0, 76 - slope, 1.8, 4.0, slope / 2 - 0.4, h - 0.9),
-          (18.6, 75 - slope - 0.6, 1.6, 3.4, slope / 2 - 0.3, h),
-          (13.0, 72 - slope - 1.8, 1.2, 2.6, slope / 2 + 0.3, h + 0.5)],
-         [ebony, topm], sharp=45, mats=[0, 0, 0, 0, 1])
+    slope = 9.0 if down else 13.0
+    # body 23 x 76, bottom = the player's end
+    loft([(23.2, 76, 1.2, 4.0, 0, 0),
+          (23.0, 75.8, 1.2, 4.0, 0, 1.6),
+          (20.8, 75.4 - slope * .28, 1.8, 4.6, slope * .14, h - 5.0),
+          (19.2, 75 - slope * .72, 2.4, 5.2, slope * .36, h - 2.0),
+          (18.2, 74.6 - slope, 2.4, 4.6, slope / 2 - 0.1, h - 0.5),
+          (16.6, 73.6 - slope, 2.0, 3.6, slope / 2, h),
+          (11.0, 70 - slope, 1.6, 2.6, slope / 2, h + 0.6)],
+         [ebony, front, topm], sharp=55, mats=[0, 1, 1, 1, 2, 2])
 
 
 # ------------------------------------------------------------------ screws

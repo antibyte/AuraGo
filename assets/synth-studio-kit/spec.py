@@ -1,16 +1,16 @@
 PERIODS = {
     'a': {'knob-l': (60, 8), 'knob-m': (36, 8), 'knob-s': (22, 8)},
-    'b': {'knob-l': (12, 16), 'knob-m': (12, 16), 'knob-s': (12, 12)},
+    'b': {'knob-l': (24, 8), 'knob-m': (20, 8), 'knob-s': (15, 8)},
     'c': {'knob-l': (60, 8), 'knob-m': (36, 8), 'knob-s': (26, 8)},
 }
 BODY = {'knob-l': 92, 'knob-m': 44, 'knob-s': 30}
 CANVAS = {
     'knob-l': (136, 136), 'knob-m': (68, 68), 'knob-s': (48, 48),
-    'fader-v': (46, 66), 'fader-h': (24, 32),
+    'fader-v': (46, 66), 'fader-h': (36, 44),
     'key-up': (80, 52), 'key-down': (80, 52), 'key-lit': (80, 52),
     'pad-up': (120, 120), 'pad-lit': (120, 120),
     'wkey-up': (40, 120), 'wkey-down': (40, 120),
-    'bkey-up': (38, 88), 'bkey-down': (38, 88),
+    'bkey-up': (35, 88), 'bkey-down': (35, 88),
     'screw': (16, 16), 'cheek': (28, 804),
 }
 # pointer: inner radius, outer radius (fractions of body radius), width in CSS px
