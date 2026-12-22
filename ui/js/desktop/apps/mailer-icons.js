@@ -27,6 +27,7 @@
         all: '<path d="M5 9h14v10.500H5zM7 6.250h10M9 3.500h6"/>',
         archive: '<path d="M4 5h16v4H4zM5.500 9v10h13V9M10 13h4"/>',
         trash: `<path d="${BIN}M10.300 11v5M13.700 11v5"/>`,
+        deleteForever: '<path d="M8.500 4h7L20 8.500v7L15.500 20h-7L4 15.500v-7zM9 9l6 6M15 9l-6 6"/>',
         delete: `<path d="${BIN}M9.800 11l4.400 4.800M14.200 11l-4.400 4.800"/>`,
         restore: '<path d="M4.800 8.500A8 8 0 1 1 4 12M4.500 4v4.800h4.800"/>',
         undo: '<path d="M9 4.500 4.500 9 9 13.500M4.500 9H14a5 5 0 0 1 0 10h-4"/>',

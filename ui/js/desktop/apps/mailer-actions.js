@@ -10,8 +10,8 @@
     const TABLE = Object.freeze({
         archive: entry('archive', 'archive', 'archive', 'E', 'archive'),
         restore: entry('restore', 'restore', 'undo', '', 'restore'),
-        trash: entry('trash', 'trash', 'trash', 'Del', 'trash'),
-        delete: entry('delete', 'delete', 'trash', '', 'delete'),
+        trash: entry('action_trash', 'trash', 'trash', 'Del', 'trash'),
+        delete: entry('action_delete', 'deleteForever', 'trash', '', 'delete'),
         junk: entry('junk', 'junk', 'shield', '!', 'junk'),
         snooze: entry('snooze', 'snooze', 'clock', 'B', 'read'),
         unsnooze: entry('unsnooze', 'unsnooze', 'clock', '', 'read'),
@@ -292,7 +292,7 @@
                 return !!inst.queue.enqueue(kind, moving, payload);
             }
             if (kind === 'delete') {
-                const yes = await inst.ctx.confirmDialog(t(inst.ctx, 'delete'), t(inst.ctx, 'delete_threads', { count: items.length }));
+                const yes = await inst.ctx.confirmDialog(t(inst.ctx, 'action_delete'), t(inst.ctx, 'delete_threads', { count: items.length }));
                 if (!yes || inst.disposed || blocker(kind, items)) return false;
                 inst.queue.dispatch(kind, items, payload);
                 return true;

@@ -37,6 +37,7 @@
         const linkLine = root.querySelector('[data-link-line]'), bar = root.querySelector('[data-reader-bar]');
         const drawn = new WeakMap();
         const cards = new Map();                  // message id -> card
+        const subjectsOpen = new Set();           // threads whose long subject was unfolded
         const runsOpen = new Map();               // message id -> rule line unfolded
         const unfolded = new Set();               // first hidden message of a middle part that was opened
         let shown = '', nodes = null, settle = null;
@@ -98,9 +99,12 @@
                 return `<button type="button" class="vd-mailer-icon-button" data-do="${name}" title="${esc(`${label} (${V.keyName(key)})`)}" aria-label="${esc(label)}" ${disabled ? 'disabled' : ''}>${icon(glyph, 19)}</button>`;
             };
             const total = Math.max(Number(inst.total) || 0, inst.threads.length);
+            const data = thread() || row() || {};
+            const subject = V.threadSubject(data) || data.subject || t(inst.ctx, 'no_subject');
             const back = t(inst.ctx, 'back_to_list'), more = t(inst.ctx, 'reader_more');
             return `<button type="button" class="vd-mailer-icon-button vd-mailer-reader-back" data-reader-back title="${esc(back)} (Esc)" aria-label="${esc(back)}">${icon('back', 20)}</button>
                 ${group(first, ' vd-mailer-reader-action-group--files')}${group(second, '')}
+                <button type="button" class="vd-mailer-reader-subject" data-to-top title="${esc(subject)}">${esc(subject)}</button>
                 <span class="vd-mailer-reader-position">${at >= 0 ? esc(t(inst.ctx, 'reader_position', { current: at + 1, total })) : ''}</span>
                 ${step('prev', 'K', 'chevronUp', at <= 0)}${step('next', 'J', 'chevronDown', at < 0 || at >= inst.threads.length - 1)}
                 <span class="vd-mailer-reader-rule" aria-hidden="true"></span>
@@ -118,7 +122,7 @@
                     : item(info.many ? 'reply_all' : 'reply', info.many ? 'replyAll' : 'reply', t(inst.ctx, 'reply'), true);
             return (archive ? item(archive, archive, t(inst.ctx, archive === 'archive' ? 'reader_bar_archive' : 'restore')) : '')
                 + (later ? item(later, later === 'snooze' ? 'snooze' : 'unsnooze', t(inst.ctx, later === 'snooze' ? 'reader_bar_later' : 'unsnooze')) : '')
-                + reply + (remove ? item(remove, 'trash', t(inst.ctx, 'delete')) : '');
+                + reply + (remove ? item(remove, remove === 'delete' ? 'deleteForever' : 'trash', t(inst.ctx, remove === 'delete' ? 'action_delete' : 'trash')) : '');
         }
 
         function labelsOfRow() {
@@ -137,7 +141,16 @@
             const chips = labelsOfRow().map(label => `<span class="vd-mailer-tag vd-mailer-label-chip" style="--c:${V.labelColour(label.id)}"><span>${esc(label.name)}</span>${can('labels_write') ? `<button type="button" data-remove-label="${esc(label.id)}" title="${esc(t(inst.ctx, 'remove_label'))}" aria-label="${esc(t(inst.ctx, 'remove_label') + ': ' + label.name)}">${icon('close', 11)}</button>` : ''}</span>`).join('');
             const summary = thread() && assist.offersSummary(thread())
                 ? `<button type="button" class="vd-mailer-summarize" data-summarize>${icon('sparkle', 15)}<span>${esc(t(inst.ctx, 'reader_summarize'))}</span></button>` : '';
-            return `<div class="vd-mailer-headline"><h2 title="${esc(full)}">${esc(short)}</h2>${summary}</div>${chips ? `<p class="vd-mailer-head-chips">${chips}</p>` : ''}`;
+            const long = short.length > 80 && inst.mailerRoot.clientWidth < 720, whole = long && subjectsOpen.has(inst.activeThread);
+            const fold = long ? ` data-subject-fold tabindex="0" aria-expanded="${whole}"` : '';
+            return `<div class="vd-mailer-headline"><h2${long ? ` class="is-long${whole ? ' is-whole' : ''}"` : ''} title="${esc(full)}"${fold}>${esc(short)}</h2>${summary}</div>${chips ? `<p class="vd-mailer-head-chips">${chips}</p>` : ''}`;
+        }
+
+        // The subject shows in the toolbar while the headline is scrolled out of sight.
+        function followHeadline() {
+            const headline = nodes?.head.querySelector('h2');
+            const room = toolbar.querySelector('[data-to-top]')?.clientWidth > 72;
+            toolbar.classList.toggle('is-scrolled', room && !!headline && headline.getBoundingClientRect().bottom < content.getBoundingClientRect().top + 8);
         }
 
         // ---- message cards --------------------------------------------------------------------
@@ -160,7 +173,7 @@
             const target = card.node.querySelector('[data-message-content]');
             const readError = message.read_error === 'message_unavailable' || message.read_error === 'message_unparsed' ? message.read_error : (message.read_error ? 'message_unavailable' : '');
             const notice = text => `<p class="vd-mailer-message-notice">${icon('warning', 16)}<span>${esc(text)}</span></p>`;
-            const notices = `${readError ? notice(t(inst.ctx, readError)) : ''}${message.html_skipped ? notice(t(inst.ctx, 'html_skipped')) : ''}`;
+            const notices = readError ? notice(t(inst.ctx, readError)) : message.html_skipped ? notice(t(inst.ctx, 'html_skipped')) : '';
             const remote = !!message.html && window.MailerContent.hasRemoteImages(message.html);
             target.innerHTML = `${parts.codeMarkup(parts.codeOf(message))}
                 ${remote ? '<div class="vd-mailer-remote-warning" data-remote-line></div>' : ''}${notices}
@@ -174,6 +187,10 @@
                 const plain = document.createElement('div');
                 plain.className = 'vd-mailer-plain-body';
                 plain.innerHTML = window.MailerContent.plainBody(String(message.text || '').trim(), { quotedLabel: t(inst.ctx, 'quoted_message') });
+                for (const quote of plain.querySelectorAll('details')) {
+                    const before = quote.previousSibling;
+                    if (before) before.textContent = before.textContent.replace(/\s+$/, '');
+                }
                 body.append(plain);
             }
             files.thumbs(card, message);
@@ -232,12 +249,13 @@
         function cardHeadMarkup(card, message) {
             const who = parts.person(message.from || t(inst.ctx, 'unknown_sender'));
             const name = who.name;
+            const picture = className => who.own ? parts.ownPicture(who.address, className) : V.avatar(name, { square: !V.isPerson(message.from), className });
             const starred = !!(row()?.starred ?? message.starred);
             const several = cards.size > 1;
             const words = parts.recipientsInWords(message);
             const tool = (hook, glyph, label, extra = '') => `<button type="button" class="vd-mailer-icon-button" ${hook} title="${esc(label)}" aria-label="${esc(label)}"${extra}>${icon(glyph, 18)}</button>`;
             const contact = `data-contact data-name="${esc(name)}" data-address="${esc(who.address)}"`;
-            return `<button type="button" class="vd-mailer-sender-picture" ${contact} aria-label="${esc(t(inst.ctx, 'reader_contact', { name }))}">${V.avatar(name, { square: !V.isPerson(message.from), className: 'vd-mailer-avatar--message' })}</button>
+            return `<button type="button" class="vd-mailer-sender-picture" ${contact} aria-label="${esc(t(inst.ctx, 'reader_contact', { name }))}">${picture('vd-mailer-avatar--message')}</button>
                 <div class="vd-mailer-message-meta">
                     <p>${touch.matches ? `<b class="vd-mailer-sender-name">${esc(name)}</b>` : `<button type="button" class="vd-mailer-sender-name" ${contact} title="${esc(name)}">${esc(name)}</button>`}${who.address && who.address !== name ? `<span class="vd-mailer-sender-address" title="${esc(who.address)}">${esc(who.address)}</span>` : ''}</p>
                     ${words ? `<button type="button" class="vd-mailer-recipients" data-details-toggle aria-expanded="${card.details}" title="${esc(t(inst.ctx, 'reader_details'))}"><span>${esc(words)}</span>${icon(card.details ? 'chevronUp' : 'chevronDown', 13)}</button>` : ''}
@@ -246,7 +264,7 @@
                     ${several ? `<button type="button" class="vd-mailer-sr vd-mailer-fold-button" data-fold>${esc(t(inst.ctx, 'reader_collapse'))}</button>` : ''}
                     <time datetime="${esc(message.date)}" title="${esc(parts.full(message.date))}"><span class="vd-mailer-time-long">${esc(parts.when(message.date))}</span><span class="vd-mailer-time-short">${esc(parts.when(message.date, true))}</span></time>
                     ${can('star') ? tool(`data-reader-action="${starred ? 'unstar' : 'star'}" data-star`, starred ? 'starFilled' : 'star', t(inst.ctx, starred ? 'unstar' : 'star'), ` aria-pressed="${starred}"`) : ''}
-                    ${can('send') ? tool('data-reader-action="reply"', 'reply', t(inst.ctx, 'reply')) : ''}
+                    ${can('send') && (who.own || !V.takesNoAnswers(message)) ? tool('data-reader-action="reply"', 'reply', t(inst.ctx, 'reply')) : ''}
                     ${tool('data-message-more aria-haspopup="menu" aria-expanded="false"', 'more', t(inst.ctx, 'reader_message_more'))}
                 </div>`;
         }
@@ -256,7 +274,7 @@
             const preview = window.MailerContent.messageText(message).split('\n').filter(line => line.trim() && !/^\s*>/.test(line)).join(' ').slice(0, 200);
             const name = who.own ? t(inst.ctx, 'reader_me') : who.name;
             return `<button type="button" data-unfold-button aria-expanded="false" title="${esc(t(inst.ctx, 'reader_expand'))}">
-                ${V.avatar(who.name, { square: !V.isPerson(message.from), className: 'vd-mailer-avatar--line' })}<b>${esc(name)}</b><span>${esc(preview)}</span>
+                ${who.own ? parts.ownPicture(who.address, 'vd-mailer-avatar--line') : V.avatar(who.name, { square: !V.isPerson(message.from), className: 'vd-mailer-avatar--line' })}<b>${esc(name)}</b><span>${esc(preview)}</span>
                 <time datetime="${esc(message.date)}">${esc(parts.when(message.date, true))}</time></button>`;
         }
 
@@ -422,7 +440,9 @@
             const info = can('send') ? parts.replyInfo(data) : null;
             nodes.reply.hidden = !info;
             nodes.reply.classList.toggle('is-silent', !!info?.silent);
-            if (info) put(nodes.reply, parts.replyMarkup(data, info, inst.inline?.keptFor(data.id), assist.usable()));
+            const newest = data.messages?.[data.messages.length - 1];
+            const readable = !!newest && !((newest.read_error || newest.html_skipped) && !window.MailerContent.messageText(newest));
+            if (info) put(nodes.reply, parts.replyMarkup(data, info, inst.inline?.keptFor(data.id), readable && assist.usable()));
             return info;
         }
 
@@ -438,7 +458,7 @@
             if (shown !== inst.activeThread) frameOfMail(inst.activeThread);
             toolbar.hidden = !row();
             if (row()) put(toolbar, toolbarMarkup());
-            if (!data) { bar.hidden = true; paintPending(); return; }
+            if (!data) { bar.hidden = true; paintPending(); followHeadline(); return; }
             const first = !nodes.ready;
             const unreadFirst = first ? (data.messages || []).find(message => message.unread) : null;
             nodes.pending.hidden = true;
@@ -456,6 +476,7 @@
                 startAt(data, unreadFirst);
                 inst.inline?.restore();
             }
+            followHeadline();
         }
 
         // ---- rule results ---------------------------------------------------------------------
@@ -667,6 +688,25 @@
             if (link) showLink(link.href);
             else if (!linkLine.hidden && event.target.tagName !== 'IFRAME') showLink('');
         };
+        const unfoldSubject = () => {
+            if (!subjectsOpen.delete(inst.activeThread)) subjectsOpen.add(inst.activeThread);
+            put(nodes.head, headMarkup());
+            followHeadline();
+        };
+        on('[data-subject-fold]', () => { unfoldSubject(); });
+        content.addEventListener('keydown', event => {
+            if ((event.key !== 'Enter' && event.key !== ' ') || !event.target.matches('[data-subject-fold]')) return;
+            event.preventDefault();
+            event.stopPropagation();
+            unfoldSubject();
+            nodes.head.querySelector('h2').focus({ preventScroll: true });
+        });
+        content.addEventListener('scroll', followHeadline, { passive: true });
+        on('[data-to-top]', () => {
+            settle?.();
+            content.scrollTo({ top: 0, behavior: window.MailerFeedback.reduced() ? 'auto' : 'smooth' });
+            focus();
+        });
         content.addEventListener('pointerover', hover);
         content.addEventListener('focusin', hover);
         const keys = event => { printKey(event); };

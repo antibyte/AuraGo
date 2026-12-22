@@ -42,7 +42,9 @@
             + '.aura-mail{display:flow-root!important;margin:0!important;height:auto!important;min-height:0!important;max-height:none!important;overflow-x:auto!important;overflow-y:hidden!important;'
             + `overflow-wrap:${paper ? 'break-word' : 'anywhere'};padding:${padding}!important}`
             + (paper ? '@media (max-width:460px){.aura-mail{padding:18px 16px!important}}' : '')
-            + 'img{max-width:100%;height:auto}pre{white-space:pre-wrap}'
+            + 'img{max-width:100%;height:auto}pre{white-space:pre-wrap}img[data-mail-cid]:not([src]){visibility:hidden}'
+            + `.aura-noimg{display:inline-flex;box-sizing:border-box;max-width:100%;min-height:2em;padding:2px 10px;align-items:center;justify-content:center;overflow:hidden;vertical-align:middle;border:1px dashed ${c.line};border-radius:6px;background:${c.soft};color:${c.muted};font:12.5px/1.35 ${c.font};letter-spacing:normal;text-align:center}`
+            + `.aura-mail{scrollbar-width:thin;scrollbar-color:${c.muted} ${c.soft}}.aura-mail:focus-visible{outline:2px solid ${c.accent};outline-offset:-2px}`
             + `a{color:${c.accent}}a:not([href]):not([data-mail-anchor]){color:inherit;text-decoration:none}[data-mail-anchor]{color:${c.accent};text-decoration:underline;cursor:pointer}`
             + `table[border]:not([border="0"]) td,table[border]:not([border="0"]) th{border:1px solid ${c.line};padding:5px 8px}table[border]{border-collapse:collapse}`
             + `blockquote,.gmail_quote{margin:0 0 0 1px;padding-left:14px;border-left:2px solid ${c.line};color:${c.muted}}.gmail_quote blockquote:first-of-type{border:0;padding:0}`
@@ -83,6 +85,35 @@
         }
     }
 
+    // A picture without an address (held back, or one the sanitizer refused) would show the browser's
+    // broken sign. It becomes a quiet box of its size with its text; tracker dots disappear. Loading
+    // pictures writes the document anew, so the real ones come back by themselves. Only text and
+    // lengths of the already cleaned element are reused.
+    const LENGTH = /^\s*(\d+(?:\.\d+)?)(px|%)?\s*$/i;
+    function boxImages(root) {
+        for (const image of root.querySelectorAll('img[data-mail-cid]:not([src])')) {
+            const width = LENGTH.exec(image.getAttribute('width') || ''), height = LENGTH.exec(image.getAttribute('height') || '');
+            if (!width || !height || width[2] === '%' || height[2] === '%' || !Number(width[1]) || !Number(height[1])) continue;
+            image.style.display = 'inline-block';
+            image.style.aspectRatio = width[1] + ' / ' + height[1];
+            image.style.overflow = 'hidden';                 // sits on the baseline like the loaded picture
+            image.style.width = width[1] + 'px';
+        }
+        for (const image of root.querySelectorAll('img:not([src]):not([data-mail-cid])')) {
+            const size = name => LENGTH.exec(image.style[name] || image.getAttribute(name) || '');
+            const width = size('width'), height = size('height');
+            const dot = found => found && found[2] !== '%' && Number(found[1]) <= 3;
+            const text = (image.getAttribute('alt') || '').trim();
+            if (dot(width) || dot(height) || (!text && !width && !height) || image.style.display === 'none') { image.style.setProperty('display', 'none', 'important'); image.removeAttribute('alt'); continue; }
+            const box = image.ownerDocument.createElement('span');
+            box.className = 'aura-noimg';
+            box.textContent = text;
+            if (width) box.style.width = width[1] + (width[2] || 'px');
+            if (height && height[2] !== '%') box.style.height = height[1] + 'px';
+            image.replaceWith(box);
+        }
+    }
+
     // options: id, html, title, surface, quotedLabel, allowRemote, images, onLink(url), onMail(url), onKey(event), onPress().
     function mount(host, options) {
         const set = Object.assign({ allowRemote: false, images: null }, options);
@@ -117,9 +148,11 @@
         function measure() {
             const root = rootOf(inner());
             if (disposed || frozen || !root || !frame.clientWidth) return;      // a folded card keeps its last height
+            boxImages(root);
             fitWidth(root);
             const next = contentHeight(root);
             const delta = next - height;
+            sides();
             if (!delta) return;
             const at = performance.now();
             const quick = at - changedAt < 250;
@@ -137,6 +170,17 @@
             const follows = contentHeight(root) !== next;
             frame.style.height = next + 'px';
             if (follows) freeze();
+        }
+
+        // A table wider than the card scrolls: the side with more fades, and the keyboard can reach it.
+        function sides() {
+            const root = rootOf(inner());
+            if (disposed || !root || !frame.clientWidth) return;
+            const spare = root.scrollWidth - root.clientWidth;
+            const wide = spare > 1;
+            frame.classList.toggle('is-more-left', wide && root.scrollLeft > 1);
+            frame.classList.toggle('is-more-right', wide && root.scrollLeft < spare - 1);
+            if (wide) root.tabIndex = 0; else root.removeAttribute('tabindex');
         }
 
         function showLink(event) {
@@ -173,6 +217,7 @@
             fixViewportUnits(root);
             observer = new ResizeObserver(measure);
             observer.observe(root);
+            root.addEventListener('scroll', sides, { passive: true });
             doc.addEventListener('load', measure, true);       // every image that arrives later
             doc.addEventListener('error', measure, true);
             doc.addEventListener('toggle', measure, true);     // folded quotes

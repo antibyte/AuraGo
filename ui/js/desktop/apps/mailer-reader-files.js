@@ -41,12 +41,14 @@
             const cards = files.map(item => {
                 const name = nameOf(item), size = V.formatBytes(item.size), url = inst.api.attachmentURL(message.id, item.id);
                 const title = `${name} · ${size}`;
-                const load = `<a class="vd-mailer-file-load" href="${esc(url)}" download="${esc(name)}" data-file="${esc(item.id)}" title="${esc(t('reader_file_download', { name }))}" aria-label="${esc(t('reader_file_download', { name }))}">${icon('download', 16)}</a>`;
+                const load = `<a class="vd-mailer-attach-load" href="${esc(url)}" download="${esc(name)}" data-file="${esc(item.id)}" title="${esc(t('reader_file_download', { name }))}" aria-label="${esc(t('reader_file_download', { name }))}">${icon('download', 16)}</a>`;
                 if (isPicture(item)) {
                     return `<li class="is-picture"><button type="button" data-view-attachment="${esc(item.id)}" title="${esc(title)}" aria-label="${esc(t('reader_file_open', { name }))}"><span class="vd-mailer-thumb" data-thumb="${esc(item.id)}">${icon('image', 22)}</span></button>${load}</li>`;
                 }
                 const kind = V.fileKind(item.filename, item.content_type);
-                return `<li><a class="vd-mailer-file" href="${esc(url)}" download="${esc(name)}" data-file="${esc(item.id)}" title="${esc(title)}" aria-label="${esc(t('reader_file_download', { name }) + ', ' + size)}"><span class="vd-mailer-file-kind" style="--c:${kind.colour}">${esc(kind.label)}</span><span><b>${esc(name)}</b><small>${esc(size)}</small></span>${icon('download', 15)}</a></li>`;
+                const tail = [...name].length > 14 ? [...name].slice(-9).join('') : '';
+                const shown = tail ? `<span>${esc(name.slice(0, -tail.length))}</span><span>${esc(tail)}</span>` : `<span>${esc(name)}</span>`;
+                return `<li><a class="vd-mailer-attach" href="${esc(url)}" download="${esc(name)}" data-file="${esc(item.id)}" title="${esc(title)}" aria-label="${esc(t('reader_file_download', { name }) + ', ' + size)}"><span class="vd-mailer-attach-kind" style="--c:${kind.colour}">${esc(kind.label)}</span><span class="vd-mailer-attach-text"><b>${shown}</b><small>${esc(size)}</small></span>${icon('download', 16)}</a></li>`;
             }).join('');
             const all = files.length > 1 ? `<li class="is-all"><button type="button" class="vd-mailer-button" data-load-all>${icon('download', 16)}<span>${esc(t('reader_load_all'))}</span></button></li>` : '';
             return `<ul class="vd-mailer-message-attachments" aria-label="${esc(t('attachments'))}">${cards}${all}</ul>`;

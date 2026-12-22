@@ -7,6 +7,8 @@
     const RULE_HELP = { unknown: 'rule_run_unknown_help', failed: 'rule_run_failed_help' };
     const RULE_WORDS = { move: 'reader_rule_move', label_add: 'reader_rule_label', label_remove: 'reader_rule_unlabel', mark_read: 'reader_rule_read', mark_unread: 'reader_rule_unread', star: 'reader_rule_star', unstar: 'reader_rule_unstar', archive: 'reader_rule_archive', trash: 'reader_rule_trash', junk: 'reader_rule_junk', snooze: 'reader_rule_snooze' };
 
+    const ownNames = new Map();
+
     function create(inst) {
         const V = window.MailerViews, { esc } = V;
         const t = (key, vars) => V.t(inst.ctx, key, vars);
@@ -57,8 +59,10 @@
             const sender = V.parseSender(String(value || ''));
             const address = sender.address || (String(value).includes('@') ? bare(value) : '');
             const contact = (inst.state?.contacts?.items || inst.state?.contacts || []).find?.(item => String(item.email || '').toLowerCase() === bare(value));
-            const name = (sender.name && sender.name !== '?' && sender.name !== address ? sender.name : contact?.name) || address || String(value || '');
-            return { name, address, own: isOwn(value) };
+            const own = isOwn(value);
+            const known = own ? ownName(value) : '';
+            const name = (known && known !== bare(value) ? known : sender.name && sender.name !== '?' && sender.name !== address ? sender.name : contact?.name) || address || String(value || '');
+            return { name, address, own };
         }
 
         // "Tom" for "Tom Berger <tom@...>", the whole name when it is not clearly a first name.
@@ -70,6 +74,27 @@
             const local = fold(address.split('@')[0]);
             return local.startsWith(fold(words[0])) || local === fold(words[0].replace(/ü/gi, 'ue').replace(/ö/gi, 'oe').replace(/ä/gi, 'ae')) ? words[0] : name;
         }
+
+        // The own name is what mail calls this address; once seen it stays, so every place shows the same.
+        function ownName(address) {
+            const key = bare(address);
+            if (!key) return '';
+            if (ownNames.has(key)) return ownNames.get(key);
+            const values = [];              // accounts carry only a label, not a sender name
+            for (const item of [inst.activeThreadData, ...(inst.threads || [])]) {
+                if (!item) continue;
+                values.push(item.from, ...(item.participants || []));
+                for (const message of item.messages || []) values.push(message.from, ...(message.to || []), ...(message.cc || []));
+            }
+            for (const value of values) {
+                if (!value || bare(value) !== key) continue;
+                const name = V.parseSender(String(value)).name;
+                if (name && name !== '?' && !name.includes('@')) { ownNames.set(key, name); return name; }
+            }
+            return key;
+        }
+
+        const ownPicture = (address, className) => V.avatar(ownName(address), { seed: bare(address), className });
 
         // "an dich und Emil Frings"
         function recipientsInWords(message) {
@@ -233,8 +258,7 @@
 
         function replyMarkup(thread, info, draft, suggest) {
             const account = inst.app.accountOf(thread);
-            const own = [...(thread.messages || [])].reverse().find(message => isOwn(message.from));
-            const me = V.avatar(person(own?.from || account?.address || '').name, { className: 'vd-mailer-avatar--reply' });
+            const me = ownPicture(account?.address || '', 'vd-mailer-avatar--reply');
             const button = (action, glyph, label, primary, extra = '') => `<button type="button" class="vd-mailer-button${primary ? ' vd-mailer-primary' : ''}" data-reader-action="${action}" data-reply-open="${action}"${extra}>${icon(glyph, 16)}<span>${esc(label)}</span></button>`;
             const forward = button('forward', 'forward', t('forward'), false);
             if (info.silent) return `${me}<p class="vd-mailer-reply-none">${esc(t('reader_no_answers'))}</p><div class="vd-mailer-reply-buttons">${forward}</div>`;
@@ -303,7 +327,7 @@
             setTimeout(() => { if (!done) { done = true; start(); } }, 3000);
         }
 
-        return { when, full, person, shortName, isOwn, recipientsInWords, detailsMarkup, contactCard, contactAction, copy, codeOf, codeMarkup, copyCode, rulesMarkup, replyInfo, replyMarkup, save, saveEML, print };
+        return { ownPicture, when, full, person, shortName, isOwn, recipientsInWords, detailsMarkup, contactCard, contactAction, copy, codeOf, codeMarkup, copyCode, rulesMarkup, replyInfo, replyMarkup, save, saveEML, print };
     }
 
     window.MailerReaderParts = { create };

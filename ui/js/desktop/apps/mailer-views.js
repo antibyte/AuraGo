@@ -141,8 +141,15 @@
     function formatBytes(size) {
         const n = Number(size) || 0;
         if (n < 1024) return n + ' B';
-        if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
-        return (n / 1048576).toFixed(1) + ' MB';
+        const [value, unit] = n < 1048576 ? [n / 1024, ' KB'] : [n / 1048576, ' MB'];
+        const language = typeof document === 'object' && document.documentElement?.lang || undefined;
+        return byteFormat(language).format(value) + unit;
+    }
+
+    const byteFormats = new Map();
+    function byteFormat(language) {
+        if (!byteFormats.has(language)) byteFormats.set(language, new Intl.NumberFormat(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+        return byteFormats.get(language);
     }
 
     const COLOURS = ['#4b7bec', '#20a27b', '#d9822b', '#9b5de5', '#e0567a', '#1f97b5', '#6a7bd9', '#b0762f'];
@@ -240,7 +247,7 @@
         if (!options || typeof options === 'string') {
             return `<span class="vd-mailer-avatar vd-mailer-avatar--tone-${hash(label) % 6}${options ? ' ' + options : ''}" aria-hidden="true">${initials(label)}</span>`;
         }
-        const tone = toneFor(label);
+        const tone = toneFor(options.seed || label);
         const account = options.account?.id || options.account || '';
         const classes = ['vd-mailer-avatar', `vd-mailer-avatar--tone-${tone}`, options.square ? 'is-square' : '', account ? 'has-account' : '', options.className || ''].filter(Boolean).join(' ');
         return `<span class="${esc(classes)}" style="--c:${COLOURS[tone]}${account ? ';--account:' + accountColour(account) : ''}" aria-hidden="true">${initials(label)}</span>`;
