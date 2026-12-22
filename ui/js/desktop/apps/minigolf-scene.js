@@ -67,7 +67,7 @@ const DRAG_DEAD_ZONE = 14;
 const FLAG_NEAR = 1.8, FLAG_FAR = 2.2, FLAG_OPEN = .6, FLAG_RATE = 1 / .25;
 // A ghost closer than this (m, horizontal) to the active ball is hidden: two ball radii and a little air.
 const GHOST_OVERLAP = .34;
-const GLIDE_TIME = .4, SHAKE_TIME = .25, POP_TIME = .3, ORBIT_SWEEP = Math.PI * 2 / 3, ORBIT_BLEND = .4;
+const GLIDE_TIME = .4, SHAKE_TIME = .25, POP_TIME = .3, ORBIT_BLEND = .9;
 const smoothstep = t => t * t * (3 - 2 * t);
 // easeOutBack with a 1.08 overshoot
 const popEase = t => { const u = t - 1; return 1 + 2.5 * u * u * u + 1.5 * u * u; };
@@ -201,7 +201,8 @@ export function createScene(host, options) {
     const fx = createFx(scene, LOOKS.pirate);
     fx.setReduced(reduced);
     const surfaces = createSurfaces(shaderState), gear = createGear(shaderState, () => fx.flagBoost);
-    fx.onRocket(position => options.onRocket?.(panAt(position)));
+    fx.onRocket(position => options.onRocket?.(panAt(position.toArray())));
+    fx.setStage((x, y, z) => { groundRay.set(groundOrigin.set(x, y + .6, z), downDir); return groundRay.intersectObjects(floorMeshes, false)[0]?.point.y ?? null; }, camera);
     const seaAbort = new AbortController();
     async function loadSeaModel(path) {
         const response = await fetch(options.assetURL('/3d/' + path), { signal: seaAbort.signal });
@@ -398,13 +399,18 @@ export function createScene(host, options) {
         camTween = { fromPosition: camera.position.clone(), fromTarget: controls.target.clone(), toPosition, toTarget, time: -delay, duration: GLIDE_TIME };
         return true;
     }
-    // Ace camera: swings 120 degrees around the cup at 35 degrees elevation and then stays; false when nothing starts.
-    function orbitCup(seconds = 2) {
-        if (reduced || intro || !course?.cup || !(seconds > 0)) return false;
-        const cup = course.cup, distance = THREE.MathUtils.clamp(camera.position.distanceTo(controls.target), 4, 7);
+    // Celebration camera: swings `sweep` degrees around the cup at 4 to 7 m and then stays; false when nothing starts.
+    // 0 seconds stops it where it is. It never takes over a camera the player is steering or has zoomed.
+    function orbitCup(seconds = 2, sweep = 120) {
+        if (!(seconds > 0)) { orbit = null; return false; }
+        if (reduced || intro || userOrbiting || userZoomed || !course?.cup) return false;
+        // Start from what is on screen, so the drama close-up hands over without a jump.
+        feel.handOver(controls.target);
+        // The ace pulls out far enough to see its rockets; the calm version keeps the distance on screen.
+        const cup = course.cup, distance = sweep < 90 ? THREE.MathUtils.clamp(camera.position.distanceTo(controls.target), 4, 7) : 7;
         camTween = null; zoomWatch = 0;
         orbit = { cx: cup[0], cy: cup[1], cz: cup[2], azimuth: Math.atan2(camera.position.x - cup[0], camera.position.z - cup[2]), reach: distance * Math.cos(Math.PI * 35 / 180), rise: distance * Math.sin(Math.PI * 35 / 180),
-            time: 0, duration: seconds, fromPosition: camera.position.clone(), fromTarget: controls.target.clone() };
+            time: 0, duration: seconds, sweep: sweep * Math.PI / 180, blend: Math.min(ORBIT_BLEND, seconds * .8), fromPosition: camera.position.clone(), fromTarget: controls.target.clone() };
         return true;
     }
     function shake(strength) {
@@ -673,7 +679,7 @@ export function createScene(host, options) {
             // The turf flies when the putter reaches the ball, not on the click.
             if (!reduced) { const at = position.slice(); strike.start(speed / 2, aimDirection, ball.position, () => fx.burst(type, at, speed, info)); return; }
         }
-        fx.burst(type, position, speed, type === 'cup' || type === 'ace' ? { ...info, radius: course?.cupRadius } : info);
+        fx.burst(type, position, speed, type === 'cup' || type === 'ace' || type === 'lip' ? { ...info, radius: course?.cupRadius } : info);
     }
     function pointAt(event) {
         const rect = canvas.getBoundingClientRect();
@@ -837,7 +843,7 @@ export function createScene(host, options) {
         }
         if (orbit && !userOrbiting) {
             orbit.time = Math.min(orbit.duration, orbit.time + dt);
-            const progress = orbit.time / orbit.duration, azimuth = orbit.azimuth + ORBIT_SWEEP * smoothstep(progress), blend = smoothstep(Math.min(1, orbit.time / ORBIT_BLEND));
+            const progress = orbit.time / orbit.duration, azimuth = orbit.azimuth + orbit.sweep * smoothstep(progress), blend = smoothstep(Math.min(1, orbit.time / orbit.blend));
             orbitPoint.set(orbit.cx + Math.sin(azimuth) * orbit.reach, orbit.cy + orbit.rise, orbit.cz + Math.cos(azimuth) * orbit.reach);
             camera.position.lerpVectors(orbit.fromPosition, orbitPoint, blend);
             controls.target.set(orbit.cx, orbit.cy, orbit.cz).sub(orbit.fromTarget).multiplyScalar(blend).add(orbit.fromTarget);
@@ -863,7 +869,7 @@ export function createScene(host, options) {
         // Look-ahead, lens, cup close-up and kick are added after OrbitControls ran and removed after rendering, so the controls never adopt them.
         feelState.ball = ball.position; feelState.velocity = velocity; feelState.cup = course?.cup;
         feelState.lead = !reduced && followEnabled && !!snapshot?.moving && !userOrbiting && !camTween && !orbit && !intro;
-        feelState.drama = !reduced && !!snapshot?.drama && !userOrbiting && !intro;
+        feelState.drama = !reduced && !!snapshot?.drama && !userOrbiting && !intro && !orbit;
         if (!reduced) feel.apply(dt, feelState);
         locator.visible = course?.number <= 18 && !intro && !sunk && ballScale >= 1 &&
             (ball.position.y >= course.cup[1] || Math.hypot(ball.position.x - course.cup[0], ball.position.z - course.cup[2]) > course.cupRadius);

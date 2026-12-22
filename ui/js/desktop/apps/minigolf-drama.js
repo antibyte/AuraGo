@@ -38,9 +38,9 @@ export function cupBound(position, velocity, cup, cupRadius = .32, wetness = 0) 
 }
 
 export function createDrama() {
-    let allowed = false, used = true, active = false, dropped = false, passedStick = false, time = 0, drop = 0, scale = 1, wet = 0;
+    let allowed = false, used = true, active = false, framed = false, dropped = false, passedStick = false, time = 0, drop = 0, scale = 1, wet = 0;
     const out = { scale: 1, blend: 0, active: false, started: false, flag: false };
-    function reset() { allowed = false; used = true; active = false; dropped = false; scale = 1; out.scale = 1; out.blend = 0; out.active = out.started = out.flag = false; }
+    function reset() { allowed = false; used = true; active = framed = false; dropped = false; scale = 1; out.scale = 1; out.blend = 0; out.active = out.started = out.flag = false; }
     return {
         reset,
         get scale() { return scale; },
@@ -52,8 +52,8 @@ export function createDrama() {
         },
         // The shot ended: a drop stays slow for a moment, everything else eases out at once.
         finish(sunk = false) {
-            if (!active) { used = true; return; }
-            if (sunk) { dropped = true; drop = 0; } else active = false;
+            if (!active && !framed) { used = true; return; }
+            if (sunk) { dropped = true; drop = 0; } else active = framed = false;
         },
         update(dt, ball, cup, cupRadius = .32) {
             out.started = out.flag = false;
@@ -62,17 +62,20 @@ export function createDrama() {
                 const dx = cup[0] - position[0], dz = cup[2] - position[2], distance = Math.hypot(dx, dz);
                 if (!passedStick && distance < STICK_REACH && position[1] < cup[1] + STICK_HEIGHT && Math.hypot(velocity[0], velocity[2]) > .5) passedStick = out.flag = true;
                 if (!used && cupBound(position, velocity, cup, cupRadius, wet)) { used = true; active = true; out.started = true; }
-                else if (active && !dropped && distance > cupRadius + PASSED && dx * velocity[0] + dz * velocity[2] < 0) active = false;
-            } else if (active && !dropped) active = false;
+                else if (active && !dropped && distance > cupRadius + PASSED && dx * velocity[0] + dz * velocity[2] < 0) active = framed = false;
+                // The close-up outlasts the slow motion while the ball is still on its way into the cup.
+                if (framed && !active && !dropped && !(distance < cupRadius || (distance < TRIGGER_DISTANCE && dx * velocity[0] + dz * velocity[2] > 0))) framed = false;
+            } else if (!dropped) active = framed = false;
+            if (active) framed = true;
+            if (dropped && framed) { drop += dt; if (drop >= DROP_HOLD) framed = false; }
             if (active) {
                 time += dt;
-                if (dropped) drop += dt;
                 if (time >= DRAMA_MAX - EASE_OUT || drop >= DROP_HOLD) active = false;
             }
             const goal = active ? SLOW_SCALE : 1;
             scale += (goal - scale) * (1 - Math.exp(-(active ? 14 : 10) * dt));
             if (Math.abs(scale - goal) < .004) scale = goal;
-            out.scale = scale; out.active = active; out.blend = active ? 1 : 0;
+            out.scale = scale; out.active = active; out.blend = framed ? 1 : 0;
             return out;
         }
     };

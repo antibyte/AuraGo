@@ -145,12 +145,25 @@ const LEAD = .15, LEAD_MAX = 1.25, FOV_OPEN = 4.5, FOV_FROM = 3.5, FOV_FULL = 11
 // Transient camera moves on top of the orbit camera: apply() right before rendering, restore() right after, so
 // the controls, the follow camera and the HUD never adopt them.
 export function createCameraFeel(camera) {
-    const leadX = { x: 0, v: 0 }, leadZ = { x: 0, v: 0 }, open = { x: 0, v: 0 }, close = { x: 0, v: 0 };
+    const leadX = { x: 0, v: 0 }, leadZ = { x: 0, v: 0 }, open = { x: 0, v: 0 }, close = { x: 0, v: 0 }, tail = { x: 0, v: 0 };
+    // The last pose that was really drawn, when it differed from the orbit camera.
+    const seen = new Float64Array(6);
+    let shown = false;
     let held = false, x = 0, y = 0, z = 0, qx = 0, qy = 0, qz = 0, qw = 1, fov = 0, kickTime = 0, kickStrength = 0;
     return {
         get drama() { return close.x; },
         get kicking() { return kickTime; },
-        reset() { for (const state of [leadX, leadZ, open, close]) state.x = state.v = 0; kickTime = 0; },
+        reset() { for (const state of [leadX, leadZ, open, close, tail]) state.x = state.v = 0; kickTime = 0; shown = false; },
+        // Gives the orbit camera the drawn pose, so another camera move can start from what is on screen.
+        // Only the lens keeps easing out; false when nothing was added on top of the orbit camera.
+        handOver(target) {
+            const had = shown;
+            if (had) { camera.position.set(seen[0], seen[1], seen[2]); target.set(seen[3], seen[4], seen[5]); }
+            tail.x = Math.max(tail.x, close.x); tail.v = close.v;
+            for (const state of [leadX, leadZ, close]) state.x = state.v = 0;
+            shown = false;
+            return had;
+        },
         kick(strength) { kickStrength = Math.max(kickTime > 0 ? kickStrength : 0, Math.min(1, strength)); kickTime = KICK_TIME; },
         // state: { target, ball, velocity, lead, cup, drama }
         apply(dt, state) {
@@ -166,7 +179,9 @@ export function createCameraFeel(camera) {
                 kx = Math.sin(swing) * amount; ky = Math.sin(swing * 1.37) * amount * .7;
                 if (!kickTime) kickStrength = 0;
             }
-            if (Math.abs(ax) + Math.abs(az) + lens + near < 1e-3 && !kx && !ky) return;
+            const zoomed = Math.max(near, damp(tail, 0, 4, dt));
+            shown = false;
+            if (Math.abs(ax) + Math.abs(az) + lens + zoomed < 1e-3 && !kx && !ky) return;
             held = true;
             const p = camera.position, q = camera.quaternion, target = state.target;
             x = p.x; y = p.y; z = p.z; qx = q.x; qy = q.y; qz = q.z; qw = q.w; fov = camera.fov;
@@ -181,7 +196,8 @@ export function createCameraFeel(camera) {
             }
             p.x = tx + ox + kx; p.y = ty + oy + ky; p.z = tz + oz;
             camera.lookAt(tx + kx, ty + ky, tz);
-            const next = fov + FOV_OPEN * lens - DRAMA_FOV * near;
+            seen[0] = p.x; seen[1] = p.y; seen[2] = p.z; seen[3] = tx + kx; seen[4] = ty + ky; seen[5] = tz; shown = true;
+            const next = fov + FOV_OPEN * lens - DRAMA_FOV * zoomed;
             if (Math.abs(next - fov) > 1e-3) { camera.fov = next; camera.updateProjectionMatrix(); }
         },
         restore() {

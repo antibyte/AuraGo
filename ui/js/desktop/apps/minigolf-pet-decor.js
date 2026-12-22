@@ -41,7 +41,7 @@ const MAX_SPOTS = 3;
 // reacts to the ball.
 const VISIBLE_RANGE = 70, GREET_RANGE = 7, CHEER_RANGE = 3.5;
 // A mascot in the sightline keeps this much opacity; the reactions to a finished shot last this long (s).
-const FADED = .2, LANE_SIGHT = 6, REACT_TIME = 2.2, HOP_HEIGHT = .42;
+const FADED = .2, LANE_SIGHT = 6, REACT_TIME = 2.2, HOP_HEIGHT = .75;
 
 // Every route of the course: the main path and its branches.
 function routeLines(course) {
@@ -338,7 +338,7 @@ export function createPetDecor(options = {}) {
         const { spot, holder } = actor;
         const t = mood ? moodTime / REACT_TIME : 0, envelope = mood ? Math.min(1, t * 5) * Math.min(1, (1 - t) * 4) : 0;
         let turn = 0, hop = 0, droop = 0;
-        if (mood === 'joy') { hop = Math.abs(Math.sin(moodTime * 6.5 + spot.x)) * HOP_HEIGHT * envelope; turn = Math.sin(moodTime * 4) * .25 * envelope; }
+        if (mood === 'joy') { hop = Math.abs(Math.sin(moodTime * 6.5 + spot.x)) * HOP_HEIGHT * envelope; turn = Math.sin(moodTime * 4) * .5 * envelope; droop = -.12 * Math.abs(Math.sin(moodTime * 6.5 + spot.x)) * envelope; }
         else if (mood === 'sad') { turn = 2.3 * envelope; droop = .2 * envelope; }
         else if (ballPosition && Math.sin(clock * .55 + spot.z) > .2) {
             const to = Math.atan2(ballPosition.x - spot.x, ballPosition.z - spot.z) - spot.yaw;

@@ -62,6 +62,21 @@ void main() {
     #include <colorspace_fragment>
 }`;
 
+// vPlane.x runs -1 (ball) .. 1 (hand), vPlane.y across.
+const PULL_FRAG = `uniform vec3 uColor; uniform float uReach; varying vec2 vPlane;
+void main() {
+    float k = vPlane.x * 0.5 + 0.5, along = k * uReach;
+    float cell = (fract(along / 0.27) - 0.5) * 0.27;
+    float size = mix(0.115, 0.06, k);
+    float d = length(vec2(cell, vPlane.y * 0.14)) / size;
+    float bead = 1.0 - smoothstep(0.62, 0.78, d);
+    float rim = (1.0 - smoothstep(0.92, 1.1, d)) * (1.0 - bead);
+    float alpha = (bead * 0.95 + rim * 0.6) * smoothstep(0.14, 0.26, k);
+    if (alpha < 0.004) discard;
+    gl_FragColor = vec4(mix(vec3(0.012, 0.02, 0.03), mix(uColor, vec3(1.0), 0.2), bead), alpha);
+    #include <colorspace_fragment>
+}`;
+
 function createMark({ width = .07, dot = 0, glow = 1 } = {}) {
     const material = new THREE.ShaderMaterial({
         uniforms: { uColor: { value: new THREE.Color() }, uOpacity: { value: 1 }, uWidth: { value: width }, uDot: { value: dot }, uGlow: { value: glow } },
@@ -83,8 +98,11 @@ export function createAim(parent, pixelsPerMeter) {
     const ribbon = new THREE.Mesh(geometry, new THREE.ShaderMaterial({ uniforms, vertexShader: RIBBON_VERT, fragmentShader: RIBBON_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3 }));
     ribbon.frustumCulled = false; ribbon.renderOrder = 2; ribbon.visible = false;
     const end = createMark({ width: .09, dot: 1 }), bounce = createMark({ width: .08, glow: .6 }), ring = createMark({ width: .042, glow: .8 });
-    const pull = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ transparent: true, opacity: .72, depthWrite: false }));
-    pull.renderOrder = 2; pull.frustumCulled = false; pull.visible = false;
+    // The pull band behind the ball while dragging: beads that shrink towards the hand.
+    const pull = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(.5, 0, 0), new THREE.ShaderMaterial({
+        uniforms: { uColor: { value: new THREE.Color() }, uReach: { value: 1 } }, vertexShader: MARK_VERT, fragmentShader: PULL_FRAG, transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide
+    }));
+    pull.renderOrder = 3; pull.frustumCulled = false; pull.visible = false;
     parent.add(ribbon, end, bounce, ring, pull);
 
     // Sampled path: centre x, ground y, z, unit side x/z and metres travelled.
@@ -175,11 +193,11 @@ export function createAim(parent, pixelsPerMeter) {
             }
             pull.visible = aiming && !cancel && state.pulling;
             if (pull.visible) {
-                const reach = .35 + power * 1.15, attribute = pull.geometry.getAttribute('position');
-                attribute.setXYZ(0, ball.x, ball.y - .1, ball.z);
-                attribute.setXYZ(1, ball.x - state.direction[0] * reach, ball.y - .1, ball.z - state.direction[1] * reach);
-                attribute.needsUpdate = true;
-                pull.material.color.copy(color);
+                const reach = .7 + power * 1.3;
+                pull.position.set(ball.x, ball.y - .04, ball.z);
+                pull.rotation.y = Math.atan2(state.direction[1], -state.direction[0]);
+                pull.scale.set(reach, 1, .28);
+                pull.material.uniforms.uReach.value = reach; pull.material.uniforms.uColor.value.copy(color);
             }
         },
         dispose() {

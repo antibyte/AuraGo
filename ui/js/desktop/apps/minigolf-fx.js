@@ -1,21 +1,30 @@
 import * as THREE from 'three';
 import { TIERS } from './minigolf-looks.js';
+import { ACE_VOLLEY, BIRDIE_VOLLEY, WIN_VOLLEY, createColumn, createFireworks, createFlashes, createRings, createStreaks } from './minigolf-celebrate.js';
 
-const POINT_VERT = `attribute float golfSize; attribute float golfAlpha; attribute vec3 golfColor; uniform float golfScale;
-varying vec3 vGolfColor; varying float vGolfAlpha;
+const POINT_VERT = `attribute float golfSize; attribute float golfAlpha; attribute vec3 golfColor; attribute float golfSpin; uniform float golfScale;
+varying vec3 vGolfColor; varying float vGolfAlpha; varying float vGolfSpin;
 void main() {
-    vGolfColor = golfColor; vGolfAlpha = golfAlpha;
+    vGolfColor = golfColor; vGolfAlpha = golfAlpha; vGolfSpin = golfSpin;
     vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-    gl_PointSize = golfSize * golfScale / max(0.1, -mvPosition.z);
+    gl_PointSize = golfSize * 1.25 * golfScale / max(0.1, -mvPosition.z);
     gl_Position = projectionMatrix * mvPosition;
 }`;
-const POINT_FRAG = `varying vec3 vGolfColor; varying float vGolfAlpha;
+// An irregular soft puff, never a perfect disc: the outline and the grain turn with golfSpin.
+const POINT_FRAG = `varying vec3 vGolfColor; varying float vGolfAlpha; varying float vGolfSpin;
 void main() {
-    vec2 c = gl_PointCoord - 0.5; float d = dot(c, c);
-    if (d > 0.25) discard;
-    gl_FragColor = vec4(vGolfColor, vGolfAlpha * smoothstep(0.25, 0.04, d));
+    vec2 c = (gl_PointCoord - 0.5) * 2.0;
+    float co = cos(vGolfSpin), si = sin(vGolfSpin);
+    c = mat2(co, -si, si, co) * c;
+    float a = atan(c.y, c.x + 1e-5);
+    float d = length(c * vec2(1.0, 1.18)) * (1.0 + 0.17 * sin(a * 3.0 + vGolfSpin * 2.3) + 0.11 * sin(a * 5.0 - vGolfSpin * 3.1));
+    float grain = 0.82 + 0.18 * sin(c.x * 6.0 + 1.0) * sin(c.y * 7.0 + vGolfSpin);
+    float alpha = vGolfAlpha * (1.0 - smoothstep(0.2, 1.0, d)) * grain;
+    if (alpha < 0.004) discard;
+    gl_FragColor = vec4(vGolfColor * (1.0 + 0.12 * c.y), alpha);
     #include <colorspace_fragment>
 }`;
+const RAIN_GOLD = [0xffd35a, 0xffe9a0, 0xf2a922];
 const TRAIL_POINTS = 34;
 const tint = new THREE.Color();
 const between = (a, b) => a + Math.random() * (b - a);
@@ -25,7 +34,8 @@ const scaledOut = (o, k) => ({ ...o, out: [o.out[0] * k, o.out[1] * k] });
 function createPool(max, blending, scale) {
     const geometry = new THREE.BufferGeometry();
     const attribute = (size) => new THREE.BufferAttribute(new Float32Array(max * size), size).setUsage(THREE.DynamicDrawUsage);
-    const position = attribute(3), color = attribute(3), size = attribute(1), alpha = attribute(1);
+    const position = attribute(3), color = attribute(3), size = attribute(1), alpha = attribute(1), spin = attribute(1);
+    geometry.setAttribute('golfSpin', spin);
     geometry.setAttribute('position', position); geometry.setAttribute('golfColor', color); geometry.setAttribute('golfSize', size); geometry.setAttribute('golfAlpha', alpha);
     geometry.setDrawRange(0, 0);
     const material = new THREE.ShaderMaterial({ uniforms: { golfScale: scale }, vertexShader: POINT_VERT, fragmentShader: POINT_FRAG, transparent: true, depthWrite: false, blending });
@@ -35,6 +45,7 @@ function createPool(max, blending, scale) {
     const grow = new Float32Array(max), gravity = new Float32Array(max), drag = new Float32Array(max), opacity = new Float32Array(max);
     let count = 0, limit = max;
     function move(from, to) {
+        spin.setX(to, spin.getX(from));
         position.setXYZ(to, position.getX(from), position.getY(from), position.getZ(from));
         color.setXYZ(to, color.getX(from), color.getY(from), color.getZ(from));
         for (let a = 0; a < 3; a++) velocity[to * 3 + a] = velocity[from * 3 + a];
@@ -51,7 +62,8 @@ function createPool(max, blending, scale) {
             tint.set(hex);
             position.setXYZ(i, x, y, z); color.setXYZ(i, tint.r, tint.g, tint.b);
             velocity[i * 3] = vx; velocity[i * 3 + 1] = vy; velocity[i * 3 + 2] = vz;
-            base[i] = sizeValue; life[i] = span[i] = lifeValue; gravity[i] = g; drag[i] = d; grow[i] = growValue; opacity[i] = opacityValue;
+            spin.setX(i, Math.random() * 6.28);
+            base[i] = sizeValue * between(.72, 1.38); life[i] = span[i] = lifeValue * between(.82, 1.18); gravity[i] = g; drag[i] = d; grow[i] = growValue; opacity[i] = opacityValue;
             return true;
         },
         update(dt) {
@@ -63,10 +75,11 @@ function createPool(max, blending, scale) {
                 position.setXYZ(i, position.getX(i) + velocity[i * 3] * dt, position.getY(i) + velocity[i * 3 + 1] * dt, position.getZ(i) + velocity[i * 3 + 2] * dt);
                 const t = life[i] / span[i];
                 size.setX(i, base[i] * (1 + grow[i] * (1 - t)));
+                spin.setX(i, spin.getX(i) + dt * (i % 2 ? .8 : -.8));
                 alpha.setX(i, opacity[i] * Math.min(1, t * 3));
             }
             geometry.setDrawRange(0, count);
-            position.needsUpdate = true; color.needsUpdate = true; size.needsUpdate = true; alpha.needsUpdate = true;
+            position.needsUpdate = true; color.needsUpdate = true; size.needsUpdate = true; alpha.needsUpdate = true; spin.needsUpdate = true;
         },
         dispose() { geometry.dispose(); material.dispose(); }
     };
@@ -116,29 +129,6 @@ function createFlakes(max, { width = .075, height = .045, gravity = 2.4, drag = 
             if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
         },
         dispose() { mesh.geometry.dispose(); mesh.material.dispose(); mesh.dispose(); }
-    };
-}
-
-function createRing() {
-    const mesh = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
-    mesh.visible = false; mesh.renderOrder = 3;
-    let time = 0, duration = 0, size = 1, still = false;
-    return {
-        mesh,
-        get progress() { return duration > 0 ? time / duration : 0; },
-        play(x, y, z, hex, reduced, maxSize = 1.6, length = .8) {
-            mesh.position.set(x, y, z); mesh.material.color.set(hex); mesh.visible = true;
-            time = 0; duration = reduced ? 1 : length; size = maxSize; still = reduced;
-        },
-        update(dt) {
-            if (!mesh.visible) return;
-            time += dt;
-            const t = Math.min(1, time / duration);
-            mesh.scale.setScalar(still ? size * .6 : Math.max(.01, size * t));
-            mesh.material.opacity = still ? Math.sin(Math.PI * t) * .8 : (1 - t) * .9;
-            if (t >= 1) mesh.visible = false;
-        },
-        dispose() { mesh.geometry.dispose(); mesh.material.dispose(); }
     };
 }
 
@@ -197,65 +187,6 @@ function createTrail() {
     };
 }
 
-// Short ring flash at a contact point, always facing the camera.
-function createFlash() {
-    const size = 64, data = new Uint8Array(size * size * 4);
-    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-        const d = Math.hypot(x + .5 - size / 2, y + .5 - size / 2) / (size / 2);
-        const ring = Math.max(0, 1 - Math.abs(d - .72) / .16), core = Math.max(0, 1 - d / .45) ** 2;
-        data.set([255, 255, 255, Math.round(255 * Math.min(1, ring + core * .9))], (y * size + x) * 4);
-    }
-    const texture = new THREE.DataTexture(data, size, size);
-    texture.needsUpdate = true; texture.magFilter = texture.minFilter = THREE.LinearFilter;
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    sprite.visible = false; sprite.renderOrder = 5;
-    let time = 0, reach = 1;
-    return {
-        sprite,
-        play(x, y, z, hex, maxSize) { sprite.position.set(x, y, z); sprite.material.color.set(hex); sprite.visible = true; time = 0; reach = maxSize; },
-        update(dt) {
-            if (!sprite.visible) return;
-            time += dt;
-            const t = Math.min(1, time / .2);
-            sprite.scale.setScalar(reach * (.3 + .7 * Math.sqrt(t)));
-            sprite.material.opacity = (1 - t) * .85;
-            if (t >= 1) sprite.visible = false;
-        },
-        dispose() { texture.dispose(); sprite.material.dispose(); }
-    };
-}
-
-// Light column out of the cup after a hole-out, in the gold of the world.
-function createColumn() {
-    const material = new THREE.ShaderMaterial({
-        uniforms: { golfColor: { value: new THREE.Color() }, golfAlpha: { value: 0 }, golfTime: { value: 0 } },
-        vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: 'uniform vec3 golfColor; uniform float golfAlpha; uniform float golfTime; varying vec2 vUv; void main(){ float rise = pow(1.0 - vUv.y, 1.7); float streak = 0.72 + 0.28 * sin(vUv.x * 62.83 + golfTime * 3.0) * sin(vUv.x * 25.13 - golfTime * 5.0 + vUv.y * 9.0); gl_FragColor = vec4(golfColor, golfAlpha * rise * streak);\n#include <colorspace_fragment>\n}',
-        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
-    });
-    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 40, 1, true).translate(0, .5, 0), material);
-    mesh.visible = false; mesh.renderOrder = 4;
-    let time = 0, duration = 1, radius = .3, height = 2, strength = 1;
-    return {
-        mesh,
-        play(x, y, z, hex, size, tall, seconds, power, delay = 0) {
-            mesh.position.set(x, y, z); material.uniforms.golfColor.value.set(hex); mesh.visible = true;
-            time = -delay; radius = size; height = tall; duration = seconds; strength = power;
-        },
-        update(dt) {
-            if (!mesh.visible) return;
-            time += dt;
-            if (time < 0) { material.uniforms.golfAlpha.value = 0; mesh.scale.set(radius, .01, radius); return; }
-            const t = Math.min(1, time / duration), grow = 1 - (1 - Math.min(1, time / .28)) ** 3;
-            mesh.scale.set(radius * (1 + .35 * t), Math.max(.01, height * grow), radius * (1 + .35 * t));
-            material.uniforms.golfAlpha.value = strength * Math.min(1, time / .08) * (1 - t * t);
-            material.uniforms.golfTime.value = time;
-            if (t >= 1) mesh.visible = false;
-        },
-        dispose() { mesh.geometry.dispose(); material.dispose(); }
-    };
-}
-
 // A copy of the ball that circles into the cup: the physics ball is already decided when the cup takes it.
 function createSwirl(parent) {
     const TIME = .6;
@@ -294,23 +225,33 @@ function createSwirl(parent) {
 // Particles, trail, cup celebration and win fireworks for one scene.
 export function createFx(parent, initialLook) {
     let look = initialLook, cfg = TIERS.medium, reduced = false, flagBoost = 0, ambientAt = 0, sandAt = 0, elapsed = 0;
-    const rockets = [], scale = { value: 300 };
+    const scale = { value: 300 }, streakUniforms = { golfScale: scale, golfHeight: { value: 720 }, golfAspect: { value: 16 / 9 } };
     const soft = createPool(320, THREE.NormalBlending, scale), glow = createPool(320, THREE.AdditiveBlending, scale);
-    const confetti = createFlakes(260), rings = Array.from({ length: 6 }, createRing), trail = createTrail();
+    const confetti = createFlakes(260), rings = createRings(), trail = createTrail();
     // Solid bits knocked off the rails and the turf.
     const chips = createFlakes(90, { width: .085, height: .034, gravity: 9, drag: .7, flutter: 0, lifeMin: .45, lifeMax: .85 });
-    const flashes = Array.from({ length: 3 }, createFlash), column = createColumn(), swirl = createSwirl(parent);
-    const nodes = [soft.points, glow.points, confetti.mesh, chips.mesh, ...rings.map(r => r.mesh), ...flashes.map(f => f.sprite), column.mesh, trail.mesh];
+    const streaks = createStreaks(1500, streakUniforms), flashes = createFlashes(2, 'ring'), lights = createFlashes(2, 'light'), cores = createFlashes(2, 'core');
+    const column = createColumn(), swirl = createSwirl(parent);
+    const fireworks = createFireworks(streaks, (x, y, z, hex, size) => {
+        lights.play(x, y, z, hex, size);
+        cores.play(x, y, z, 0xfff3cf, size * .32);
+    });
+    const nodes = [soft.points, glow.points, confetti.mesh, chips.mesh, streaks.mesh, rings.mesh, ...flashes.sprites, ...lights.sprites, ...cores.sprites, column.mesh, trail.mesh];
     parent.add(...nodes);
-    let nextFlash = 0, rain = null, slowRest = 0, onRocket = null;
-    function playRing(x, y, z, hex, isReduced, maxSize = 1.6, length = .8) {
-        let slot = rings.find(r => !r.mesh.visible);
-        if (!slot) slot = rings.reduce((oldest, r) => r.progress > oldest.progress ? r : oldest, rings[0]);
-        slot.play(x, y, z, hex, isReduced, maxSize, length);
+    let rain = null, slowRest = 0;
+    // The streak shader needs the viewport of the frame it draws.
+    streaks.mesh.onBeforeRender = renderer => {
+        const target = renderer.getRenderTarget();
+        const width = target ? target.width : renderer.domElement.width, height = target ? target.height : renderer.domElement.height;
+        streakUniforms.golfAspect.value = width / Math.max(1, height); streakUniforms.golfHeight.value = height;
+    };
+    function setTier(next) {
+        cfg = next; soft.setLimit(next.particles); glow.setLimit(next.particles); confetti.setLimit(Math.round(next.particles * .8)); chips.setLimit(Math.round(next.particles * .28));
+        streaks.setLimit(next.particles > 200 ? 1500 : next.particles > 100 ? 800 : 220);
+        fireworks.setQuality(next.particles > 200 ? 1 : next.particles > 100 ? .6 : .25);
     }
-    function setTier(next) { cfg = next; soft.setLimit(next.particles); glow.setLimit(next.particles); confetti.setLimit(Math.round(next.particles * .8)); chips.setLimit(Math.round(next.particles * .28)); }
-    function quiet() { soft.clear(); glow.clear(); confetti.clear(); chips.clear(); swirl.clear(); rockets.length = 0; rain = null; slowRest = 0; column.mesh.visible = false; for (const f of flashes) f.sprite.visible = false; }
-    function clear() { quiet(); trail.reset(); flagBoost = 0; for (const r of rings) r.mesh.visible = false; }
+    function quiet() { soft.clear(); glow.clear(); confetti.clear(); chips.clear(); streaks.clear(); swirl.clear(); fireworks.clear(); flashes.clear(); lights.clear(); cores.clear(); rain = null; slowRest = 0; column.mesh.visible = false; }
+    function clear() { quiet(); trail.reset(); rings.clear(); flagBoost = 0; }
     setTier(cfg);
     function spray(pool, count, x, y, z, hex, o) {
         for (let i = 0; i < count; i++) {
@@ -319,10 +260,18 @@ export function createFx(parent, initialLook) {
                 between(o.size[0], o.size[1]), between(o.life[0], o.life[1]), o.gravity ?? 0, o.drag ?? 0, o.grow ?? 0, o.opacity ?? 1);
         }
     }
+    // Like spray, but every spark is a streak along its flight.
+    function sparks(count, x, y, z, hex, o, trailTime = .06) {
+        for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2, out = between(o.out[0], o.out[1]);
+            streaks.emit(x, y, z, Math.cos(angle) * out, between(o.up[0], o.up[1]), Math.sin(angle) * out, Array.isArray(hex) ? hex[i % hex.length] : hex,
+                between(o.size[0], o.size[1]) * .55, between(o.life[0], o.life[1]) * between(.8, 1.3), o.drag ?? 0, o.gravity ?? 0, trailTime * between(.6, 1.5));
+        }
+    }
     function confettiBurst(x, y, z, count) {
         for (let i = 0; i < count; i++) {
             const angle = Math.random() * Math.PI * 2, out = between(.6, 2.2);
-            confetti.emit(x, y, z, Math.cos(angle) * out, between(2.5, 5), Math.sin(angle) * out, look.fx.confetti[i % look.fx.confetti.length]);
+            confetti.emit(x, y, z, Math.cos(angle) * out, between(2.5, 5), Math.sin(angle) * out, look.fx.confetti[i % look.fx.confetti.length], between(.7, 1.25));
         }
     }
     function flakes(pool, count, x, y, z, hex, up, out, size = 1) {
@@ -331,12 +280,12 @@ export function createFx(parent, initialLook) {
             pool.emit(x, y, z, Math.cos(angle) * away, between(up[0], up[1]), Math.sin(angle) * away, Array.isArray(hex) ? hex[i % hex.length] : hex, size * between(.7, 1.3));
         }
     }
-    function flash(x, y, z, hex, size) { flashes[nextFlash = (nextFlash + 1) % flashes.length].play(x, y, z, hex, size); }
+    function flash(x, y, z, hex, size) { flashes.play(x, y, z, hex, size); }
     // What flies off a contact: the surface first, then the habit of the world (chips, dust or sparks).
     function impact(position, k, surface) {
         const [x, y, z] = position, fx = look.fx, ground = y - .14;
         const count = Math.round(5 + 14 * k), throwOut = [.5, 1 + 1.9 * k], throwUp = [.7, 1.4 + 1.8 * k];
-        const spark = hex => spray(glow, count, x, y, z, hex, { up: throwUp, out: [1.4, 2 + 2.4 * k], size: [.045, .08], life: [.22, .5], gravity: 6, drag: 1.2 });
+        const spark = hex => sparks(count, x, y, z, hex, { up: throwUp, out: [1.4, 2 + 2.4 * k], size: [.045, .08], life: [.22, .5], gravity: 6, drag: 1.2 });
         const puff = (hex, amount, size = 1) => spray(soft, amount, x, y, z, hex, { up: [.1, .55], out: [.3, .5 + k], size: [.11 * size, .2 * size], life: [.45, .85], gravity: -.15, drag: 3, grow: 1.3, opacity: .6 });
         if (surface === 'grass' || surface === 'sand') {
             const hex = surface === 'sand' ? fx.sand : fx.grass;
@@ -350,7 +299,7 @@ export function createFx(parent, initialLook) {
         else { puff(fx.stone, count); flakes(chips, Math.round(count / 2), x, y, z, fx.stone, throwUp, throwOut, .6); }
         // The habit of the place: snow off the frost rails, embers on the volcano.
         if (look.water.mode === 'ice') spray(soft, count, x, y + .06, z, [0xffffff, 0xd6efff], { up: [.4, 1.3 + k], out: [.3, 1.2 + k], size: [.06, .12], life: [.5, .9], gravity: 4, drag: 1.4, grow: .4, opacity: .9 });
-        else if (look.water.mode === 'lava') spray(glow, Math.round(3 + 8 * k), x, y, z, [0xff8a2a, 0xffc94a], { up: [.5, 1.8], out: [.2, 1], size: [.035, .07], life: [.5, 1.1], gravity: -.3, drag: 1 });
+        else if (look.water.mode === 'lava') sparks(Math.round(3 + 8 * k), x, y, z, [0xff8a2a, 0xffc94a], { up: [.5, 1.8], out: [.2, 1], size: [.035, .07], life: [.5, 1.1], gravity: -.3, drag: 1 });
     }
 
     function burst(type, position, speed = 1, info = {}) {
@@ -360,48 +309,60 @@ export function createFx(parent, initialLook) {
         // 0 over par, 1 par, 2 under par, 3 ace.
         const rank = type === 'ace' ? 3 : info.grade === 'eagle' || info.grade === 'birdie' ? 2 : info.grade === 'bogey' || info.grade === 'over' ? 0 : 1;
         if (type === 'cup' || type === 'ace' || type === 'win') {
-            playRing(x, y + .012, z, fx.gold, reduced, [1.1, 1.6, 2.1, 2.8][type === 'win' ? 2 : rank], .8);
-            if (type !== 'win' && rank >= 2) playRing(x, y + .016, z, fx.gold, reduced, rank === 3 ? 4.2 : 1.3, rank === 3 ? 1.5 : .95);
+            rings.play(x, y + .012, z, fx.gold, reduced, [1.1, 1.6, 2.1, 2.8][type === 'win' ? 2 : rank], .8);
+            if (type !== 'win' && rank >= 2) rings.play(x, y + .016, z, fx.gold, reduced, rank === 3 ? 4.2 : 1.3, rank === 3 ? 1.5 : .95);
         }
-        if (type === 'teleport') playRing(x, y + .04, z, info.color ?? 0x46dcff, reduced, .95, .45);
-        if (type === 'boost') playRing(x, y + .03, z, fx.gold, reduced, .85, .32);
-        if (type === 'cannon') playRing(x, y + .03, z, fx.gold, reduced, 1.05, .35);
+        // The ball lipped out: the rim answers with a small pale ring and a few chips of light.
+        if (type === 'lip') {
+            rings.play(x, y + .012, z, 0xf4f8ff, reduced, (Number(info.radius) || .32) + .5, .45);
+            if (!reduced) sparks(9, x, y + .08, z, [0xffffff, fx.gold], { up: [.5, 1.3], out: [.6, 1.4], size: [.045, .07], life: [.2, .4], gravity: 4, drag: 2 });
+            return;
+        }
+        if (type === 'teleport') rings.play(x, y + .04, z, info.color ?? 0x46dcff, reduced, .95, .45);
+        if (type === 'boost') rings.play(x, y + .03, z, fx.gold, reduced, .85, .32);
+        if (type === 'cannon') rings.play(x, y + .03, z, fx.gold, reduced, 1.05, .35);
         if (reduced) return;
         if (type === 'strike') {
             // speed is the stroke strength times two: k 0..1 scales the count and the throw.
             const k = clamp(speed / 2, 0, 1), n = base => Math.round(base * (.5 + k)), out = .6 + .8 * k;
             if (space) return spray(soft, n(10), x, ground, z, fx.sand, scaledOut({ up: [.3, .8], out: [.4, 1.1], size: [.12, .22], life: [.6, 1], gravity: .2, drag: 2.5, grow: 1.2, opacity: .6 }, out));
             if (info.surface === 'sand') return spray(soft, n(16), x, ground, z, fx.sand, scaledOut({ up: [.5, 1.2], out: [.5, 1.4], size: [.1, .2], life: [.6, 1.1], gravity: 2, drag: 2, grow: 1, opacity: .75 }, out));
-            flakes(chips, n(12), x, ground, z, fx.grass, [1, 1.6 + 1.6 * k], [.4, .8 + k], .6);
+            // The tap itself, then fibres of the felt.
+            flash(x, y + .05, z, 0xffffff, .24 + .18 * k);
+            flakes(chips, n(14), x, ground + .06, z, fx.grass, [1.2, 2 + 1.8 * k], [.7, 1.3 + 1.2 * k], .9);
             return spray(soft, n(5), x, ground, z, fx.grass, scaledOut({ up: [.3, .8], out: [.4, 1], size: [.09, .15], life: [.3, .55], gravity: 1, drag: 2, grow: 1, opacity: .55 }, out));
         }
         if (type === 'impact') return impact(position, clamp(speed, 0, 1), info.surface);
         if (type === 'dust') return spray(soft, 14, x, y, z, fx.stone, { up: [.2, .6], out: [.4, 1.2], size: [.14, .26], life: [.5, .9], gravity: -.2, drag: 3, grow: 1.4, opacity: .6 });
         if (type === 'bumper') {
             const k = clamp(speed / 8, .4, 1);
-            playRing(x, y + .03, z, fx.gold, false, (Number(info.radius) || 0) + .35, .3);
-            return spray(glow, 10, x, y + .05, z, [fx.gold, 0xffffff], { up: [.6, 1.8 * k], out: [.8 * k, 2.2 * k], size: [.04, .07], life: [.3, .55], gravity: 4, drag: 1 });
+            rings.play(x, y + .03, z, fx.gold, false, (Number(info.radius) || 0) + .35, .3);
+            return sparks(14, x, y + .05, z, [fx.gold, 0xffffff], { up: [.6, 1.8 * k], out: [.8 * k, 2.2 * k], size: [.04, .07], life: [.3, .55], gravity: 4, drag: 1 });
         }
         if (type === 'teleport') {
-            return spray(glow, 20, x, y + .08, z, [0x46dcff, fx.gold, 0xffffff], { up: [.8, 2.4], out: [.4, 1.5], size: [.045, .085], life: [.35, .65], gravity: 1.5, drag: 1.2 });
+            return sparks(24, x, y + .08, z, [0x46dcff, fx.gold, 0xffffff], { up: [.8, 2.4], out: [.4, 1.5], size: [.045, .085], life: [.35, .65], gravity: 1.5, drag: 1.2 });
         }
         if (type === 'boost') {
             const k = Math.max(.6, Math.min(1.8, speed / 8));
-            return spray(glow, 16, x, y + .05, z, [fx.gold, fx.ambientColor, 0xffffff], { up: [.5, 1.8 * k], out: [.7 * k, 2.0 * k], size: [.04, .075], life: [.3, .6], gravity: 3, drag: 1.1 });
+            return sparks(20, x, y + .05, z, [fx.gold, fx.ambientColor, 0xffffff], { up: [.5, 1.8 * k], out: [.7 * k, 2.0 * k], size: [.04, .075], life: [.3, .6], gravity: 3, drag: 1.1 });
         }
         if (type === 'cannon') {
             spray(soft, 14, x, y + .06, z, [0xe6e0d4, 0xb8b2a6], { up: [.6, 1.8], out: [.4, 1.5], size: [.14, .28], life: [.5, 1.0], gravity: -.15, drag: 2.2, grow: 1.3, opacity: .55 });
-            return spray(glow, 22, x, y + .06, z, [fx.gold, 0xff8a3d, 0xffffff], { up: [1.0, 3.2], out: [.8, 2.6], size: [.045, .09], life: [.3, .65], gravity: 4.5, drag: 1.0 });
+            return sparks(26, x, y + .06, z, [fx.gold, 0xff8a3d, 0xffffff], { up: [1.0, 3.2], out: [.8, 2.6], size: [.045, .09], life: [.3, .65], gravity: 4.5, drag: 1.0 });
         }
         if (type === 'spark') {
             // Mechanic flash (fallback): 18 glow particles in the look's palette; speed scales the throw.
             const k = Math.max(.5, Math.min(2, speed));
-            return spray(glow, 18, x, y + .05, z, [fx.gold, fx.ambientColor, 0xffffff], { up: [.8, 2.6 * k], out: [.5 * k, 1.8 * k], size: [.04, .08], life: [.35, .7], gravity: 3, drag: 1 });
+            return sparks(22, x, y + .05, z, [fx.gold, fx.ambientColor, 0xffffff], { up: [.8, 2.6 * k], out: [.5 * k, 1.8 * k], size: [.04, .08], life: [.35, .7], gravity: 3, drag: 1 });
         }
         if (type === 'water') {
             if (space) return spray(soft, 26, x, y, z, fx.splash, { up: [-.2, .4], out: [.3, 1], size: [.16, .3], life: [.8, 1.4], gravity: 0, drag: 1.5, grow: 1.5, opacity: .5 });
             const level = look.water.level + .02, mode = look.water.mode;
-            playRing(x, level, z, mode === 'lava' ? fx.splash : 0xffffff, false, .9, .6);
+            rings.play(x, level, z, mode === 'lava' ? fx.splash : 0xffffff, false, 1.3, .8, true);
+            rings.play(x, level + .004, z, fx.splash, false, .75, .55, true);
+            // A crown of drops thrown high enough to be seen from the far side of the lane.
+            sparks(28, x, level, z, mode === 'lava' ? [fx.splash, 0xffd27a, 0xfff1c0] : [fx.splash, 0xffffff, 0xffffff], { up: [3, 6], out: [.3, 1.5], size: [.11, .18], life: [.6, .95], gravity: 9.8, drag: .3 }, .07);
+            flash(x, level + .3, z, mode === 'lava' ? 0xffb040 : 0xffffff, 1.6);
             // Lava throws glowing blobs and ice bright shards; every other liquid keeps the lagoon splash.
             if (mode === 'lava') return spray(glow, 26, x, level, z, [fx.splash, 0xffd27a, 0xffffff], { up: [2, 4.5], out: [.4, 1.4], size: [.07, .14], life: [.6, 1], gravity: 9.8, drag: .2 });
             if (mode === 'ice') return spray(soft, 26, x, level, z, [fx.splash, 0xffffff], { up: [2, 4.5], out: [.5, 1.6], size: [.05, .1], life: [.6, 1], gravity: 9.8, drag: .2 });
@@ -409,20 +370,25 @@ export function createFx(parent, initialLook) {
         }
         if (type === 'cup' || type === 'ace') {
             const radius = Number(info.radius) || .32;
-            column.play(x, y, z, fx.gold, radius * [.8, .95, 1.1, 1.5][rank], [1, 1.8, 2.8, 5.5][rank], [.7, 1.1, 1.5, 2.8][rank], [.35, .55, .75, .95][rank], .42);
+            column.play(x, y, z, fx.gold, radius * [.85, 1, 1.15, 1.5][rank], [.9, 2, 2.9, 5][rank], [.8, 1.4, 1.9, 3.2][rank], [.55, .95, 1, 1][rank] * (cfg.particles > 100 ? 1 : .5), .42);
             flash(x, y + .12, z, fx.gold, [.6, 1, 1.5, 2.6][rank]);
+            if (rank >= 2) lights.play(x, y + .6, z, fx.gold, rank === 3 ? 7 : 3.5);
             confettiBurst(x, y + .1, z, Math.round(cfg.particles * [0, .2, .42, .5][rank]));
-            if (rank === 2) spray(glow, 14, x, y + .05, z, [fx.gold, 0xffffff], { up: [1.8, 3.6], out: [.2, .7], size: [.06, .1], life: [.7, 1.2], gravity: -.2, drag: .4 });
-            if (rank === 3) {
-                // The big moment: time stands a little still, gold rains and three volleys of rockets follow.
-                slowRest = .7; rain = { x, y, z, time: 0, due: 0 };
-                [.05, .2, .35, .8, .95, 1.45, 1.55, 1.65].forEach((delay, i) => rockets.push({ delay, time: 0, x: x + Math.cos(i * 2.4) * (1.7 + .3 * (i % 4)), y: y - 1.5 + .4 * (i % 3), z: z + Math.sin(i * 2.4) * (1.3 + .3 * (i % 3)), hex: fx.confetti[i % fx.confetti.length], done: false }));
+            if (rank === 2) {
+                // A birdie throws a crown of sparks and gets two small shells of its own.
+                fireworks.launch([x, y, z], BIRDIE_VOLLEY, look, .45);
+                sparks(34, x, y + .1, z, [fx.gold, 0xff9d14, 0xfff1c0], { up: [2.2, 4.2], out: [.4, 1.5], size: [.07, .11], life: [.8, 1.3], gravity: 3.2, drag: 1.1 }, .12);
             }
-            return spray(glow, [8, 16, 24, 40][rank], x, y, z, fx.gold, { up: [1.2, 3], out: [.05, .3 + .15 * rank], size: [.05, .1], life: [.6, 1.1], gravity: -.3, drag: .4 });
+            if (rank === 3) {
+                // The big moment: time stands a little still, gold rains and the rockets follow in volleys.
+                slowRest = .7; rain = { x, y, z, time: 0, due: 0 };
+                fireworks.launch([x, y, z], ACE_VOLLEY, look);
+            }
+            return sparks([8, 14, 22, 40][rank], x, y, z, [fx.gold, 0xfff1c0], { up: [1.2, 3.2], out: [.1, .4 + .2 * rank], size: [.05, .1], life: [.6, 1.1], gravity: 1.2, drag: .8 }, .1);
         }
         if (type === 'win') {
             for (const [dx, dz] of [[-1.2, .4], [1.1, -.3], [0, 1.2]]) confettiBurst(x + dx, y + .2, z + dz, Math.round(cfg.particles * .2));
-            [0, .35, .7, 1.2, 1.35, 1.5].forEach((delay, i) => rockets.push({ delay, time: 0, x: x + (i % 3 - 1) * 1.6, y, z: z - 1 + (i % 3) * .5 - (i > 2 ? .8 : 0), hex: fx.confetti[i % fx.confetti.length], done: false }));
+            fireworks.launch([x, y, z], WIN_VOLLEY, look);
         }
     }
     function ambient(dt, ctx) {
@@ -458,7 +424,9 @@ export function createFx(parent, initialLook) {
         setTier,
         setReduced(value) { reduced = !!value; if (reduced) quiet(); },
         // Reports every bursting rocket, for its sound.
-        onRocket(listener) { onRocket = listener; },
+        onRocket(listener) { fireworks.onBurst(listener); },
+        // The floor under a point (or null) for the rings, and the camera the rockets burst in front of.
+        setStage(ground, camera) { rings.setGround(ground); fireworks.setView(camera); },
         swirl: (ball, from, cup, cupRadius) => { if (!reduced) swirl.play(ball, from, cup, cupRadius); },
         get swirling() { return swirl.active; },
         setScale(height, fovDegrees) { scale.value = height / (2 * Math.tan(fovDegrees * Math.PI / 360)); },
@@ -477,43 +445,26 @@ export function createFx(parent, initialLook) {
                     soft.emit(ctx.ball.x, ctx.ball.y - .12, ctx.ball.z, between(-.2, .2), between(.2, .5), between(-.2, .2), look.fx.sand, between(.08, .14), between(.4, .7), 1, 2, 1, .6);
                 }
             }
-            for (const rocket of rockets) {
-                if (rocket.done || (rocket.time += dt) < rocket.delay) continue;
-                const t = rocket.time - rocket.delay;
-                if (t < .7) glow.emit(rocket.x, rocket.y + 3 * t / .7, rocket.z, 0, 0, 0, 0xfff1d0, .12, .3);
-                else {
-                    rocket.done = true;
-                    const top = [rocket.x, rocket.y + 3, rocket.z];
-                    onRocket?.(top);
-                    flash(top[0], top[1], top[2], rocket.hex, 2.4);
-                    for (let i = 0; i < 50; i++) {
-                        const u = Math.random() * 2 - 1, theta = Math.random() * Math.PI * 2, r = Math.sqrt(1 - u * u), speed = between(2.4, 4.4);
-                        glow.emit(rocket.x, rocket.y + 3, rocket.z, Math.cos(theta) * r * speed, u * speed, Math.sin(theta) * r * speed, i % 5 ? rocket.hex : 0xffffff, between(.08, .125), between(1.1, 1.6), 1.5, .8);
-                    }
-                }
-            }
-            for (let i = rockets.length - 1; i >= 0; i--) if (rockets[i].done) rockets.splice(i, 1);
+            fireworks.update(dt);
             if (rain && !reduced) {
                 rain.time += dt;
                 while (rain.time > rain.due && rain.due < 2.2) {
                     rain.due += .035;
                     const angle = Math.random() * Math.PI * 2, out = Math.sqrt(Math.random()) * 2.4;
                     const x = rain.x + Math.cos(angle) * out, z = rain.z + Math.sin(angle) * out;
-                    confetti.emit(x, rain.y + between(2.2, 3.6), z, 0, between(-.9, -.2), 0, [0xffd35a, 0xffe9a0, 0xf2a922][Math.floor(Math.random() * 3)], 1.25);
-                    if (rain.due % .14 < .035) glow.emit(x, rain.y + between(1, 2.8), z, 0, -.5, 0, look.fx.gold, .08, 1, 0, 0, 0, .9);
+                    confetti.emit(x, rain.y + between(2.2, 3.6), z, 0, between(-.9, -.2), 0, RAIN_GOLD[Math.floor(Math.random() * 3)], 1.25);
+                    if (rain.due % .1 < .035) streaks.emit(x, rain.y + between(1.2, 3.2), z, 0, -between(.8, 1.6), 0, 0xffc53d, between(.03, .05), between(.7, 1.2), .3, .8, .12);
                 }
                 if (rain.time >= 2.2) rain = null;
             }
-            soft.update(dt); glow.update(dt); confetti.update(dt, elapsed); chips.update(dt, elapsed); for (const r of rings) r.update(dt);
-            for (const f of flashes) f.update(realDt);
+            soft.update(dt); glow.update(dt); confetti.update(dt, elapsed); chips.update(dt, elapsed); streaks.update(dt); rings.update(dt);
+            flashes.update(realDt); lights.update(dt); cores.update(dt);
             column.update(dt);
             trail.update(dt, ctx.ball, ctx.moving, ctx.speed, ctx.color, cfg.trail);
         },
-        stats() { return { particles: soft.count + glow.count + confetti.count + chips.count, trail: trail.count }; },
+        stats() { return { particles: soft.count + glow.count + confetti.count + chips.count + streaks.count, trail: trail.count }; },
         dispose() {
-            swirl.clear(); soft.dispose(); glow.dispose(); confetti.dispose(); chips.dispose(); column.dispose(); trail.dispose();
-            for (const r of rings) r.dispose();
-            for (const f of flashes) f.dispose();
+            swirl.clear(); soft.dispose(); glow.dispose(); confetti.dispose(); chips.dispose(); streaks.dispose(); rings.dispose(); column.dispose(); trail.dispose(); flashes.dispose(); lights.dispose(); cores.dispose();
             for (const item of nodes) item.removeFromParent();
         }
     };
