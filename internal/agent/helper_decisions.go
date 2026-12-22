@@ -266,7 +266,7 @@ func (p helperTurnPlan) parse(raw string, personality *helperTurnPersonalityInpu
 			return result, err
 		}
 		if p.Learnings {
-			if v := strings.TrimSpace(string(memoryFields["learnings"])); v == "" || v == "null" {
+			if v := strings.TrimSpace(string(memoryFields["learnings"])); !strings.HasPrefix(v, "[") {
 				return result, fmt.Errorf("learning extraction requires an explicit array")
 			}
 		} else {
@@ -314,10 +314,10 @@ func (p helperTurnPlan) parse(raw string, personality *helperTurnPersonalityInpu
 		}
 		result.MemoryAnalysis = parsed
 	} else {
-		learnings := result.MemoryAnalysis.Learnings
+		learnings, dropped := result.MemoryAnalysis.Learnings, result.MemoryAnalysis.dropped
 		result.MemoryAnalysis = emptyHelperMemory()
 		if p.Learnings {
-			result.MemoryAnalysis.Learnings = learnings
+			result.MemoryAnalysis.Learnings, result.MemoryAnalysis.dropped = learnings, dropped
 		}
 	}
 	if !p.Learnings {
