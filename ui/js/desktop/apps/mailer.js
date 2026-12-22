@@ -45,7 +45,8 @@
             selected: new Set(), activeThread: null, activeThreadData: null, ruleRunsByMessage: Object.create(null), loadGeneration: 0, searchTimer: 0, remoteSearch: false,
             refreshTimer: 0, disposed: false, listeners: [], abort: null, remoteImages: new Set(), inlineImageURLs: new Set(), readerRenderGeneration: 0, readerAbort: null, selectedLabel: '',
             resizeState: null, settingsTab: 'accounts', records: {}, eventHandler: null, footerMessage: '',
-            filters: {}, oldestFirst: false, selectionAnchor: '', listScopeKey: '', listPaint: { value: '' }, readerPaint: { value: '' }
+            filters: {}, oldestFirst: false, selectionAnchor: '', listScopeKey: '', listPaint: { value: '' }, readerPaint: { value: '' },
+            prefs: window.MailerWorkflow.readPrefs()
         };
         inst.workflow = window.MailerWorkflow.create({
             t, esc, clamp, savePrefs, localPrefs, localDateTime, openCompose, runOneAction, openThread,
@@ -75,11 +76,22 @@
                 <section class="vd-mailer-reader" data-reader aria-label="${esc(t(ctx, 'message_reader'))}"><div class="vd-mailer-empty-reader"><span class="vd-mailer-empty-badge" aria-hidden="true">✉</span><p>${esc(t(ctx, 'select_message'))}</p></div></section>
             </div>
             <div class="vd-mailer-status" data-status role="status" aria-live="polite"></div>
+            <div class="vd-mailer-toasts"><div data-mail-toast></div></div>
+            <div data-mail-layer></div>
             <section class="vd-mailer-settings" data-settings hidden aria-label="${esc(t(ctx, 'settings'))}"></section>
             <div class="vd-mailer-shortcuts" data-shortcuts hidden></div>
         </section>`;
         inst.mailerRoot = host.querySelector('[data-mailer-app]');
+        inst.hooks = window.MailerWorkflow.createHooks(host);
+        inst.paint = window.MailerWorkflow.createPainters(inst);
+        inst.layer = window.MailerPopover.createLayer(inst);
+        inst.toast = window.MailerFeedback.createToast(host.querySelector('[data-mail-toast]'), {
+            undoLabel: t(ctx, 'undo'),
+            onUndo: () => inst.queue?.undo(),
+            onPause: reason => inst.queue?.pause(reason), onResume: reason => inst.queue?.resume(reason)
+        });
         bind(inst);
+        inst.settings.bind?.(inst.hooks);
         inst.workflow.syncDensity(inst);
         // A newly opened window owns the keyboard, so shortcuts work without
         // an extra click. tabindex="-1" keeps the root out of the tab order.
@@ -165,11 +177,7 @@
             if (event.target.closest('[data-provider-search]')) { inst.remoteSearch = !inst.remoteSearch; syncProviderSearchButton(inst); loadCurrent(inst); return; }
             if (event.target.closest('[data-compose]')) { openCompose(inst); return; }
             if (event.target.closest('[data-open-settings]')) { inst.settings.show(); return; }
-            if (event.target.closest('[data-settings-close]')) { host.querySelector('[data-settings]').hidden = true; return; }
-            const settingTab = event.target.closest('[data-setting-tab]');
-            if (settingTab) { inst.settingsTab = settingTab.dataset.settingTab; inst.settings.paint(); return; }
             if (event.target.closest('[data-create-folder]')) { inst.settings.createFolder(event.target.closest('[data-create-folder]').dataset.createFolder); return; }
-            if (event.target.closest('[data-cancel-account-form]')) { inst.settings.paint(); return; }
             if (event.target.closest('[data-load-more]')) { if ((inst.view === 'outbox' ? inst.outboxHasMore : inst.nextCursor) && !inst.loadingMore) loadCurrent(inst, true); return; }
             const remoteImages = event.target.closest('[data-load-images]');
             if (remoteImages) { inst.remoteImages.add(inst.activeThread); paintReader(inst); return; }
@@ -183,26 +191,14 @@
             if (retryRuleRun) { retryMessageRule(inst, retryRuleRun.dataset.messageId, retryRuleRun.dataset.retryRuleRun, retryRuleRun.dataset.runStatus); return; }
             if (event.target.closest('[data-retry]')) { retryOutbox(inst, event.target.closest('[data-retry]').dataset.retry); return; }
             if (event.target.closest('[data-cancel-send]')) { cancelOutbox(inst, event.target.closest('[data-cancel-send]').dataset.cancelSend); return; }
-            if (event.target.closest('[data-connect-source]')) { inst.settings.connectSource(event.target.closest('[data-connect-source]').dataset.connectSource); return; }
-            if (event.target.closest('[data-disconnect-account]')) { inst.settings.disconnectAccount(event.target.closest('[data-disconnect-account]').dataset.disconnectAccount); return; }
-            if (event.target.closest('[data-test-account]')) { inst.settings.testAccount(event.target.closest('[data-test-account]').dataset.testAccount, event.target.closest('[data-test-account]').dataset.direction); return; }
-            if (event.target.closest('[data-add-account]')) { inst.settings.paintAccountForm(event.target.closest('[data-add-account]').dataset.type); return; }
-            if (event.target.closest('[data-save-account]')) { inst.settings.saveAccountForm(); return; }
-            if (event.target.closest('[data-enable-app]')) { inst.settings.toggleEnabled(event.target.closest('[data-enable-app]').checked); return; }
-            if (event.target.closest('[data-save-record]')) { inst.settings.saveRecord(); return; }
-            if (event.target.closest('[data-delete-record]')) { inst.settings.deleteRecord(event.target.closest('[data-delete-record]').dataset.deleteRecord); return; }
-            if (event.target.closest('[data-create-record]')) { inst.settings.editRecord(event.target.closest('[data-create-record]').dataset.createRecord); return; }
-            if (event.target.closest('[data-edit-record]')) { inst.settings.editRecord(event.target.closest('[data-edit-record]').dataset.editRecord); return; }
             if (event.target.closest('[data-edit-draft]')) {
                 const draft = inst.drafts.find(item => item.id === event.target.closest('[data-edit-draft]').dataset.editDraft);
                 if (draft) openCompose(inst, { draft, accountId: draft.account_id });
                 return;
             }
-            if (event.target.closest('[data-rule-preview]')) { inst.settings.previewRule(); return; }
-            if (event.target.closest('[data-rule-apply]')) { inst.settings.applyRule(); return; }
-            if (event.target.closest('[data-rule-enabled]')) { inst.settings.toggleRule(event.target.closest('[data-rule-enabled]').dataset.ruleEnabled, event.target.closest('[data-rule-enabled]').checked); return; }
             if (event.target.closest('[data-snooze-submit]')) { inst.workflow.submitSnooze(inst); return; }
             if (event.target.closest('[data-close-snooze]')) { inst.workflow.closeSnooze(inst); return; }
+            if (!inst.settings.bind) settingsClick(inst, event);
         });
         listen(host, 'keydown', event => {
             const separator = event.target.closest('[data-resizer]');
@@ -218,6 +214,27 @@
         for (const handle of host.querySelectorAll('[data-resizer]')) {
             listen(handle, 'pointerdown', event => inst.workflow.startResize(inst, event, handle.dataset.resizer));
         }
+    }
+
+    // Settings clicks while the settings module registers no hooks of its own.
+    function settingsClick(inst, event) {
+            if (event.target.closest('[data-settings-close]')) { inst.host.querySelector('[data-settings]').hidden = true; return; }
+            const settingTab = event.target.closest('[data-setting-tab]');
+            if (settingTab) { inst.settingsTab = settingTab.dataset.settingTab; inst.settings.paint(); return; }
+            if (event.target.closest('[data-cancel-account-form]')) { inst.settings.paint(); return; }
+            if (event.target.closest('[data-connect-source]')) { inst.settings.connectSource(event.target.closest('[data-connect-source]').dataset.connectSource); return; }
+            if (event.target.closest('[data-disconnect-account]')) { inst.settings.disconnectAccount(event.target.closest('[data-disconnect-account]').dataset.disconnectAccount); return; }
+            if (event.target.closest('[data-test-account]')) { inst.settings.testAccount(event.target.closest('[data-test-account]').dataset.testAccount, event.target.closest('[data-test-account]').dataset.direction); return; }
+            if (event.target.closest('[data-add-account]')) { inst.settings.paintAccountForm(event.target.closest('[data-add-account]').dataset.addAccount); return; }
+            if (event.target.closest('[data-save-account]')) { inst.settings.saveAccountForm(); return; }
+            if (event.target.closest('[data-enable-app]')) { inst.settings.toggleEnabled(event.target.closest('[data-enable-app]').checked); return; }
+            if (event.target.closest('[data-save-record]')) { inst.settings.saveRecord(); return; }
+            if (event.target.closest('[data-delete-record]')) { inst.settings.deleteRecord(event.target.closest('[data-delete-record]').dataset.deleteRecord); return; }
+            if (event.target.closest('[data-create-record]')) { inst.settings.editRecord(event.target.closest('[data-create-record]').dataset.createRecord); return; }
+            if (event.target.closest('[data-edit-record]')) { inst.settings.editRecord(event.target.closest('[data-edit-record]').dataset.editRecord); return; }
+            if (event.target.closest('[data-rule-preview]')) { inst.settings.previewRule(); return; }
+            if (event.target.closest('[data-rule-apply]')) { inst.settings.applyRule(); return; }
+            if (event.target.closest('[data-rule-enabled]')) { inst.settings.toggleRule(event.target.closest('[data-rule-enabled]').dataset.ruleEnabled, event.target.closest('[data-rule-enabled]').checked); return; }
     }
 
     function resetReader(inst) {
@@ -1080,6 +1097,8 @@
         const inst = instances.get(windowId);
         if (!inst) { window.MailerCompose.dispose(windowId); return; }
         inst.disposed = true;
+        inst.layer?.dispose();
+        inst.hooks?.dispose();
         inst.shortcutReturnFocus = null;
         inst.pendingFocusThread = '';
         clearInlineImages(inst);
