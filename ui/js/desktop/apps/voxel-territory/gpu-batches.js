@@ -11,6 +11,9 @@ export const vertexLayout = { arrayStride: 24, attributes: [
     { shaderLocation: 3, offset: 20, format: 'unorm16x2' },
 ] };
 
+// Moving parts with a motion matrix of their own in one frame.
+export const maxMoves = 8192;
+
 function pack(geometry, array, start, end) {
     const { position, normal, color, uv, vtSurface } = geometry.attributes;
     const finish = vtSurface?.array;
@@ -120,6 +123,7 @@ export function drawLists(cache) {
             item.start = count;
             item.instances = nodes.length;
             item.record = cache.get(nodes[0].geometry);
+            item.node = null;
             item.length = nodes[0].geometry.index.count;
             if (group.mask & 1) {
                 lists.solid.push(item);
@@ -131,6 +135,7 @@ export function drawLists(cache) {
                 node.matrixWorld.toArray(data, k);
                 data.fill(1, k + 16, k + 20);
                 data.fill(0, k + 20, k + 28);
+                if (follow && group.mask & 1) data[k + 27] = trail(node, k);
             }
             nodes.length = 0;
         }
@@ -144,6 +149,42 @@ export function drawLists(cache) {
             data = larger;
         }
         return k;
+    }
+    // Motion vectors of the ray-traced level: rows of the matrix that takes a
+    // point of a moving mesh to where it was one frame ago. Slot 0 stands still.
+    const trails = new WeakMap(), before = new Matrix4(), now = new Matrix4();
+    let moves = new Float32Array(12 * 512), moveCount = 0, follow = false;
+    function trail(node, k, j = 0, instances = 1) {
+        let held = trails.get(node);
+        if (!held || held.poses.length !== instances * 16) {
+            held = { poses: new Float32Array(instances * 16), frame: 0, known: false };
+            trails.set(node, held);
+        }
+        if (!j) {
+            // Whatever was out of sight for a while has no usable past.
+            held.known = held.frame === frame - 1;
+            held.frame = frame;
+        }
+        const poses = held.poses, at = j * 16;
+        let same = true;
+        for (let n = 0; n < 16; n++) if (poses[at + n] !== data[k + n]) { same = false; break; }
+        if (same) return 0;
+        const near = (poses[at + 12] - data[k + 12]) ** 2 + (poses[at + 13] - data[k + 13]) ** 2 +
+            (poses[at + 14] - data[k + 14]) ** 2 < 4;
+        before.fromArray(poses, at);
+        for (let n = 0; n < 16; n++) poses[at + n] = data[k + n];
+        if (!held.known || !near || moveCount >= maxMoves) return 0;
+        now.fromArray(data, k);
+        if (!now.determinant()) return 0;
+        const m = before.multiply(now.invert()).elements;
+        if (moveCount * 12 + 12 > moves.length) {
+            const larger = new Float32Array(moves.length * 2);
+            larger.set(moves);
+            moves = larger;
+        }
+        const o = moveCount++ * 12;
+        for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) moves[o + r * 4 + c] = m[c * 4 + r];
+        return moveCount;
     }
     function cloud(kind, x, y, z, w, h, d, opacity, age = 0, steam = 0, flash = 1, phase = 0) {
         if (w <= 0 || h <= 0 || d <= 0 || opacity < (kind === 0 ? 0.0001 : 0.006)) return;
@@ -257,6 +298,11 @@ export function drawLists(cache) {
         const g = node.geometry, m = node.material;
         if (!g || !m?.visible || (!node.count && node.isInstancedMesh)) return;
         const u = m.uniforms;
+        if (follow && node.userData.torches) {
+            // A flame this small needs a much denser gas to be as bright.
+            for (const p of node.userData.torches) cloud(2, p.x, p.y + 0.15, p.z, 0.17, 0.4, 0.17, 12, 0, 1);
+            return;
+        }
         if (node.name === 'smoke-screen') {
             const r = node.scale.x, { x, y, z } = node.position;
             cloud(0, x, y, z, r, r, r, node.userData.density ?? 1);
@@ -294,6 +340,8 @@ export function drawLists(cache) {
             return;
         }
         if (node.isPoints) {
+            // Painted halos, the points without a colour, give way to traced air.
+            if (follow && !m.color) return;
             const attr = g.attributes.position;
             const total = Math.min(attr.count, g.drawRange.count);
             for (let j = 0; j < total; j++) {
@@ -347,6 +395,7 @@ export function drawLists(cache) {
         const instances = node.isInstancedMesh ? node.count : 1;
         const item = items[itemCount++] ??= {};
         item.record = cache.get(g);
+        item.node = node;
         item.instances = instances;
         item.start = count;
         item.map = m.map;
@@ -382,16 +431,22 @@ export function drawLists(cache) {
             data[k + 19] = m.opacity;
             data[k + 20] = kind;
             data[k + 21] = +(!!m.isMeshBasicMaterial || !!node.isLineSegments);
-            data[k + 22] = m.metalness ?? 0;
+            // Negative marks water sheets and foam for the ray-traced level;
+            // only painted materials read this value elsewhere.
+            data[k + 22] = m.userData.liquid ? -1 : m.userData.foam ? -2 : m.metalness ?? 0;
             data[k + 23] = +hud;
             data[k + 24] = e?.r ?? 0;
             data[k + 25] = e?.g ?? 0;
             data[k + 26] = e?.b ?? 0;
+            // Crowds of particles keep no trail: their instances change places.
+            data[k + 27] = follow && visible && (instances === 1 || (node.castShadow && instances <= 256)) ?
+                trail(node, k, j, instances) : 0;
         }
     }
-    return (scene, overlay, world, mat, vp, lightVP, eye, t) => {
+    return (scene, overlay, world, mat, vp, lightVP, eye, t, moving = false) => {
         for (const list of Object.values(lists)) if (Array.isArray(list)) list.length = 0;
-        spriteCounts[0] = spriteCounts[1] = itemCount = count = 0;
+        spriteCounts[0] = spriteCounts[1] = itemCount = count = moveCount = 0;
+        follow = moving;
         projection = vp.elements;
         depthAxis = projection[15] === 0 ? 3 : 2;
         camera.setFromProjectionMatrix(vp);
@@ -432,6 +487,7 @@ export function drawLists(cache) {
         lists.sprites = spriteCounts[0];
         lists.overlay = spriteCounts[1];
         lists.data = data.subarray(0, count * 28);
+        lists.moves = moves.subarray(0, moveCount * 12);
         return lists;
     };
 }

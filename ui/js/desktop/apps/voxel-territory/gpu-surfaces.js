@@ -144,36 +144,25 @@ fn visibility(p: vec3f,n: vec3f,d: vec3f) -> f32 {
     return 1.-0.84*smoothstep(0.18,0.92,occlusion)*smoothstep(0.92,2.65,span);
 }
 struct Output { @location(0) colour: vec4f, @location(1) normal: vec4f, @builtin(frag_depth) z:f32 }
-@fragment fn shade(v: Varying) -> Output {
+// Albedo, film and finish of an opaque or cut-out voxel surface, shared with
+// the ray-traced G-buffer. "classic" adds the faked grazing sheen of wet soil
+// and darkens metal; traced rays produce both themselves.
+struct Surface {
+    albedo: vec3f, reflectivity: f32, response: vec4f, finished: bool,
+    grain: f32, fine: f32, rough: f32, film: f32, joint: vec2f
+}
+fn surfaceOf(v: Varying, footprint: vec3f, classic: bool) -> Surface {
     let o=objects[v.index];
     let p=v.p; let n=normalize(v.n); let view=p-f.eye.xyz;
     let dist=length(view);
-    let footprint=fwidth(v.local)*12.;
-    // Writing corrected depth prevents hardware early Z. Reject hidden
-    // fragments before noise, lighting and texture reads. Leave more than
-    // twice the 0.3% plane tolerance for coincident faces and thin layers.
-    if(textureLoad(front,vec2i(v.pos.xy),0)>v.pos.z*1.008){discard;}
+    let kind=i32(o.params.x);
+    var film=0.;
+    var joint=vec2f(0);
     let detail=1.-smoothstep(0.65,1.25,max(footprint.x,max(footprint.y,footprint.z)));
     let fine=mix(0.5,hash(floor(v.local*12.)),detail);
     let grain=hash(floor(v.local*3.));
     let fade=1.-smoothstep(7.,45.,dist);
     var albedo=v.tint.rgb;
-    let kind=i32(o.params.x);
-    if(kind==4){
-        let ray=normalize(view);
-        let reflected=reflect(ray,n);
-        let fresnel=pow(1.-clamp(dot(-ray,n),0.,1.),4.);
-        let solar=pow(max(0.,dot(reflected,f.sun.xyz)),220.)*mix(1.,0.22,f.sky.w);
-        var highlight=atmosphere(reflected)*smoothstep(-0.45,0.12,reflected.y);
-        for(var i=0u;i<u32(f.counts.x);i++){
-            let l=f.lights[i];let delta=l.p.xyz-p;
-            if(dot(delta,delta)>=l.p.w*l.p.w){continue;}
-            let gloss=pow(max(0.,dot(reflected,normalize(delta))),96.);
-            highlight+=l.rgb.rgb*attenuation(delta,l.p.w)*gloss*visibility(p,n,delta);
-        }
-        let glass=albedo*0.54+highlight*(1.25+0.8*fresnel);
-        return Output(vec4f(glass,v.tint.a+0.42*fresnel+0.13*solar),vec4f(0),surfaceDepth(v));
-    }
     var cover=0.;
     var soil=0u;
     if(kind==2){
@@ -204,13 +193,14 @@ struct Output { @location(0) colour: vec4f, @location(1) normal: vec4f, @builtin
                 stones.x+=fract(floor(stones.y)*0.5);
                 let d=abs(fract(stones)-0.5);
                 let worn=smoothstep(-0.4,0.32,sin(p.x*0.28)+cos(p.z*0.62)+large*0.49);
+                let side=fract(stones)-0.5;
+                joint=sign(side)*smoothstep(vec2f(0.36),vec2f(0.5),d)*worn*fade;
                 patina*=mix(1.,0.78+0.44*hash(vec3f(floor(stones),1))-
                     0.34*smoothstep(0.416,0.498,max(d.x,d.y)),worn*fade);
             }
         }
         albedo*=mix(1.,patina,0.5+0.5*fade);
     }else{albedo*=0.97+fine*0.06;}
-    let night=f.sky.w;
     var reflectivity=0.;
     let water=kind==3;
     if(water){reflectivity=0.96;}
@@ -220,25 +210,77 @@ struct Output { @location(0) colour: vec4f, @location(1) normal: vec4f, @builtin
             // Fine, dark clay with a broad grazing sheen. Keep it below
             // the threshold for tracing a mirror image in the transport pass.
             let clay=soil==1u || p.y< -0.012;
-            let film=f.weather.x*(0.45+0.35*low+0.2*fine);
+            let coat=f.weather.x*(0.45+0.35*low+0.2*fine);
+            film=coat*select(0.3,0.55,clay);
             let grazing=pow(1.-clamp(dot(n,-normalize(view)),0.,1.),2.);
-            albedo*=mix(vec3f(1.),select(vec3f(0.72,0.76,0.71),vec3f(0.59,0.57,0.62),clay),film);
-            albedo+=vec3f(0.046,0.041,0.035)*film*grazing*select(0.38,1.,clay);
-            reflectivity=film*select(0.012,0.031,clay);
+            albedo*=mix(vec3f(1.),select(vec3f(0.72,0.76,0.71),vec3f(0.59,0.57,0.62),clay),coat);
+            if(classic){albedo+=vec3f(0.046,0.041,0.035)*coat*grazing*select(0.38,1.,clay);}
+            reflectivity=coat*select(0.012,0.031,clay);
         }else{
             reflectivity=f.weather.x*(0.18+0.63*smoothstep(0.29,0.73,low))*select(0.36,1.,p.y<0.16);
+            // Thin film on the stones, standing water in the hollows.
+            let pool=smoothstep(0.44,0.66,low+0.08*noise(p.xz*3.1)-0.04);
+            film=clamp(f.weather.x*(0.62+0.9*pool)*select(0.4,1.,p.y<0.16),0.,1.);
         }
     }else if(kind==2){reflectivity=o.params.z;}
     let finished=v.finish.z>0. && o.params.y==0. && (kind==1 || kind==0);
     var response=vec4f(0);
+    var coarse=0.92;
     if(finished){
         let wear=relief(v.local,v.finish.w,max(footprint.x,max(footprint.y,footprint.z))/12.);
         albedo*=wear.x;
         let wet=clamp(reflectivity*.75,0.,.36);
         let rough=clamp(v.finish.x+wear.y-wet,.2,1.);
+        coarse=clamp(v.finish.x+wear.y,.05,1.);
         response=lobe(albedo,v.finish.y,v.finish.z,rough);
-        albedo*=1.-.24*v.finish.y;
+        if(classic){albedo*=1.-.24*v.finish.y;}
     }
+    return Surface(albedo,reflectivity,response,finished,grain,fine,coarse,film,joint);
+}
+// Blast soot near the surface, 0 to 1.
+fn scorch(p: vec3f, n: vec3f, grain: f32, fine: f32) -> f32 {
+    let dims=vec3f(textureDimensions(soot));
+    var q=(p+n*0.16).xzy;
+    q.z-=19.;
+    q=q*2./dims+vec3f(0.5,0.5,1);
+    if(!inGrid(q)){return 0.;}
+    let burn=textureSampleLevel(soot,linearClamp,q,0.).r;
+    return smoothstep(0.02,0.93,burn*(0.86+0.25*grain+0.24*fine));
+}
+@fragment fn shade(v: Varying) -> Output {
+    let o=objects[v.index];
+    let p=v.p; let n=normalize(v.n); let view=p-f.eye.xyz;
+    let dist=length(view);
+    let footprint=fwidth(v.local)*12.;
+    // Writing corrected depth prevents hardware early Z. Reject hidden
+    // fragments before noise, lighting and texture reads. Leave more than
+    // twice the 0.3% plane tolerance for coincident faces and thin layers.
+    if(textureLoad(front,vec2i(v.pos.xy),0)>v.pos.z*1.008){discard;}
+    let kind=i32(o.params.x);
+    if(kind==4){
+        let albedo=v.tint.rgb;
+        let ray=normalize(view);
+        let reflected=reflect(ray,n);
+        let fresnel=pow(1.-clamp(dot(-ray,n),0.,1.),4.);
+        let solar=pow(max(0.,dot(reflected,f.sun.xyz)),220.)*mix(1.,0.22,f.sky.w);
+        var highlight=atmosphere(reflected)*smoothstep(-0.45,0.12,reflected.y);
+        for(var i=0u;i<u32(f.counts.x);i++){
+            let l=f.lights[i];let delta=l.p.xyz-p;
+            if(dot(delta,delta)>=l.p.w*l.p.w){continue;}
+            let gloss=pow(max(0.,dot(reflected,normalize(delta))),96.);
+            highlight+=l.rgb.rgb*attenuation(delta,l.p.w)*gloss*visibility(p,n,delta);
+        }
+        let glass=albedo*0.54+highlight*(1.25+0.8*fresnel);
+        return Output(vec4f(glass,v.tint.a+0.42*fresnel+0.13*solar),vec4f(0),surfaceDepth(v));
+    }
+    let detailSurface=surfaceOf(v,footprint,true);
+    let albedo=detailSurface.albedo;
+    let reflectivity=detailSurface.reflectivity;
+    let response=detailSurface.response;
+    let finished=detailSurface.finished;
+    let grain=detailSurface.grain;
+    let fine=detailSurface.fine;
+    let water=kind==3;
     var light=f.ambient.rgb*(0.84+0.21*n.y);
     let coord=grid(p+n*0.41);
     if(f.counts.y>=2. && inGrid(coord)){
@@ -272,14 +314,7 @@ struct Output { @location(0) colour: vec4f, @location(1) normal: vec4f, @builtin
     }
     var rgb=albedo*mix(light,vec3f(1),o.params.y)+specular+o.emission.rgb*select(vec3f(1),albedo,kind==2);
     if(kind==1 || kind==2){
-        let dims=vec3f(textureDimensions(soot));
-        var q=(p+n*0.16).xzy;
-        q.z-=19.;
-        q=q*2./dims+vec3f(0.5,0.5,1);
-        if(inGrid(q)){
-            let burn=textureSampleLevel(soot,linearClamp,q,0.).r;
-            rgb*=mix(vec3f(1),vec3f(0.085,0.062,0.047),smoothstep(0.02,0.93,burn*(0.86+0.25*grain+0.24*fine)));
-        }
+        rgb*=mix(vec3f(1),vec3f(0.085,0.062,0.047),scorch(p,n,grain,fine));
     }
     return Output(vec4f(rgb,v.tint.a),vec4f(n*0.5+0.5,reflectivity),surfaceDepth(v));
 }
@@ -312,5 +347,309 @@ struct Hands { @location(0) colour: vec4f, @builtin(frag_depth) z:f32 }
     }
     let colour=grade((rgb+o.emission.rgb)*(0.94+0.12*hash(floor(v.local*95.))));
     return Hands(vec4f(colour,v.tint.a),surfaceDepth(v));
+}
+`;
+
+// Entries of the ray-traced Ultra level. They live in their own module, after
+// `surfaces`, so that the classic pipelines never depend on them.
+const wavesWGSL = /* wgsl */ `
+// Small waves on open water, as slopes in x and z.
+fn waveSlope(p: vec2f, footprint: f32) -> vec2f {
+    let t=f.eye.w;
+    var slope=vec2f(0);
+    var k=vec2f(2.1,1.3);
+    var amount=0.017;
+    for(var i=0;i<5;i++){
+        let fade=1.-smoothstep(0.6,2.2,footprint*length(k));
+        let phase=dot(p,k)+t*(1.1+0.35*f32(i))+3.*noise(p*0.31*f32(i+1));
+        slope+=normalize(k)*cos(phase)*amount*fade;
+        k=mat2x2f(0.34,1.25,-1.25,0.34)*k;
+        amount*=0.82;
+    }
+    return slope;
+}
+`;
+
+export const gbufferEntry = wavesWGSL + /* wgsl */ `
+struct Surfel {
+    @location(0) albedo: vec4f, @location(1) normal: vec4f,
+    @location(2) params: vec4f, @location(3) emission: vec4f,
+    @builtin(frag_depth) z: f32
+}
+// Leaded glass: pieces of blown glass between strips of lead, lit from behind.
+struct Glass { albedo: vec3f, rough: f32, normal: vec3f, metal: f32, light: vec3f }
+fn leadAt(uv: vec2f) -> f32 {
+    return 1.-smoothstep(0.013,0.027,dot(textureSampleLevel(paint,linearClamp,uv,0.).rgb,vec3f(0.2126,0.7152,0.0722)));
+}
+fn leadedGlass(uv: vec2f, tint: vec3f, p: vec3f, face: vec3f) -> Glass {
+    let across=abs(face.x)>0.5;
+    let along=select(vec3f(1,0,0),vec3f(0,0,1),across);
+    let q=vec2f(dot(p,along),p.y);
+    let lead=leadAt(uv);
+    // Rounded strips of lead, and panes that are never quite flat.
+    let e=1.6/vec2f(textureDimensions(paint));
+    let slope=vec2f(leadAt(uv+vec2f(e.x,0))-leadAt(uv-vec2f(e.x,0)),leadAt(uv+vec2f(0,e.y))-leadAt(uv-vec2f(0,e.y)));
+    let way=select(1.,-1.,select((face.z<0.),(face.x>0.),across));
+    let piece=vec2f(hash(floor(vec3f(tint.r,tint.g,tint.b)*90.)),hash(floor(vec3f(tint.b,tint.r,tint.g)*90.+7.)))-0.5;
+    let wave=vec2f(noise(q*4.3),noise(q.yx*4.3+19.))-0.5;
+    let lean=(piece*0.05+wave*0.09)*(1.-lead)-slope*vec2f(way,1.)*0.45;
+    let normal=normalize(face+along*lean.x+vec3f(0,lean.y,0));
+    // Thickness, streaks and seeds of hand-made glass.
+    let body=0.5+0.45*noise(q*vec2f(6.1,3.4)+tint.rg*40.)+0.35*noise(q*vec2f(31.,9.))+0.6*piece.x;
+    let deep=pow(tint,vec3f(1.3))*1.9*body;
+    // From indoors the panes hold the light of the sky, from outside that of
+    // the candles. The sky probes know which side this is.
+    var open=1.;
+    let coord=grid(p+face*0.7);
+    if(inGrid(coord)){open=textureSampleLevel(probes,linearClamp,coord,0.).g;}
+    let outside=smoothstep(0.2,0.45,open);
+    let view=normalize(p-f.eye.xyz);
+    let glare=pow(max(0.,dot(view,f.sun.xyz)),10.);
+    // White light, a little on the cool side at night: the glass has the colour.
+    let bright=f.fog.rgb*f.air.x*1.1+f.glow.rgb*(0.45+2.2*max(0.,-dot(face,f.sun.xyz))+4.*glare);
+    let day=mix(vec3f(dot(bright,vec3f(0.3,0.5,0.2))),bright,0.35)*1.25;
+    let candles=vec3f(2.3,1.45,0.7)*(0.5+0.65*noise(q*0.8+4.))*(1.15-0.07*max(0.,p.y-3.));
+    return Glass(mix(tint*0.1,vec3f(0.052,0.055,0.062),lead),mix(0.05,0.4,lead),normal,lead*0.6,
+        deep*mix(day,candles,outside)*(1.-lead));
+}
+@fragment fn gbuffer(v: Varying) -> Surfel {
+    let o=objects[v.index];
+    // What the player holds lives in camera space with a projection of its own.
+    // It takes the depths above one half, in front of everything else.
+    let held=o.params.w>0.;
+    let p=v.p;
+    let turn=mat3x3f(f.look[0].xyz,f.look[1].xyz,f.look[2].xyz);
+    var face=normalize(v.n);
+    if(held){face=turn*face;}
+    let footprint=fwidth(v.local)*12.;
+    if(!held && textureLoad(front,vec2i(v.pos.xy),0)>v.pos.z*1.008){discard;}
+    let kind=i32(o.params.x);
+    let s=surfaceOf(v,footprint,false);
+    let dist=select(distance(p,f.eye.xyz),length(p),held);
+    let depth_=surfaceDepth(v);
+    let z=select(min(depth_,0.4999),0.5+0.5*depth_,held);
+    // The slot of the motion matrix travels as the bits of a half float in the
+    // alpha of the emission. The offset keeps clear of denormal numbers.
+    let slot=unpack2x16float(u32(o.emission.w)+1024u).x;
+    if(o.params.y>0.){
+        // Unlit paint and lamp glass keep their own light.
+        var glow=s.albedo+o.emission.rgb*select(vec3f(1),s.albedo,kind==2);
+        // Lamp glass is painted above one. A burning lamp outshines its room.
+        // Deeply coloured ones stay as they are, or they would turn white. Glass
+        // seen at a slant is dimmer, which gives the lamp its shape.
+        if(o.tint.r>1.5){
+            let high=max(glow.r,max(glow.g,glow.b));
+            let hue=1.-min(glow.r,min(glow.g,glow.b))/max(high,0.001);
+            glow*=mix(4.6,1.3,smoothstep(0.86,0.98,hue));
+            if(!held){
+                let toward=clamp(dot(normalize(f.eye.xyz-p),face),0.,1.);
+                glow*=mix(0.28,1.1,toward*toward);
+            }
+        }
+        return Surfel(vec4f(0,0,0,1),vec4f(face*0.5+0.5,2./3.),vec4f(0),vec4f(glow,slot),z);
+    }
+    if(kind==2 && o.emission.r>0. && !held){
+        let g=leadedGlass(v.uv,s.albedo,p,face);
+        return Surfel(vec4f(g.albedo,g.rough),vec4f(g.normal*0.5+0.5,0),vec4f(g.metal,0.5,0,0),vec4f(g.light,slot),z);
+    }
+    var albedo=s.albedo;
+    if(held){albedo*=0.94+0.12*hash(floor(v.local*95.));}
+    var n=face;
+    var rough=s.rough;
+    var metal=0.;
+    var weight=0.35;
+    var wet=s.film;
+    let pixel=max(footprint.x,max(footprint.y,footprint.z))/12.;
+    if(kind==3){
+        let slope=waveSlope(p.xz,dist/(f.size.y*f.size.w*0.5));
+        return Surfel(vec4f(albedo*0.45,0.04),vec4f(normalize(vec3f(-slope.x,1,-slope.y))*0.5+0.5,1./3.),
+            vec4f(0,0.5,1,0),vec4f(o.emission.rgb,slot),z);
+    }
+    if(s.finished){
+        metal=v.finish.y;
+        weight=v.finish.z;
+        if(v.finish.w<0.){rough=v.finish.x;}
+        if(v.finish.w>0. && dist<14.){
+            // Tilt the normal along the same pattern that shades the pigment.
+            let e=0.006;
+            let h=relief(v.local,v.finish.w,pixel).x;
+            let g=vec3f(relief(v.local+vec3f(e,0,0),v.finish.w,pixel).x-h,
+                relief(v.local+vec3f(0,e,0),v.finish.w,pixel).x-h,
+                relief(v.local+vec3f(0,0,e),v.finish.w,pixel).x-h)/e;
+            var m=mat3x3f(normalize(o.model[0].xyz),normalize(o.model[1].xyz),normalize(o.model[2].xyz));
+            if(held){m=turn*m;}
+            var tilt=m*g*0.0045*(1.-smoothstep(8.,14.,dist));
+            tilt-=face*dot(tilt,face);
+            tilt*=min(1.,0.3/max(length(tilt),0.0001));
+            n=normalize(face-tilt);
+        }
+    }
+    if(kind==1){
+        if(face.y>0.85){
+            // Stones dry unevenly.
+            wet=clamp(wet*(0.82+0.5*noise(p.xz*2.1)),0.,1.);
+            // Worn joints between the cobbles fall away to their edges.
+            var tilt=vec3f(s.joint.x,0,s.joint.y)*0.32;
+            if(dist<12.){
+                let q=p.xz*23.;
+                let h=noise(q);
+                tilt-=vec3f(noise(q+vec2f(0.3,0))-h,0,noise(q+vec2f(0,0.3))-h)*0.35*(1.-smoothstep(6.,12.,dist));
+            }
+            // A water film levels the grain: standing water is flat.
+            n=normalize(mix(n+tilt*(1.-wet*0.8),face,smoothstep(0.55,0.85,wet)));
+            // Raindrops ring the standing water.
+            if(f.weather.w==3. && wet>0.6 && dist<18.){
+                let cell=floor(p.xz*3.2);
+                let phase=fract(f.eye.w*1.35+hash(vec3f(cell,4)));
+                let at=(cell+0.3+0.4*vec2f(hash(vec3f(cell,5)),hash(vec3f(cell,6))))/3.2;
+                let away=p.xz-at;
+                let r=length(away);
+                let ring=sin((r-phase*0.14)*150.)*exp(-pow((r-phase*0.14)*55.,2.))*(1.-phase);
+                n=normalize(n+vec3f(away.x,0,away.y)/max(r,0.001)*ring*0.22*(1.-smoothstep(10.,18.,dist)));
+            }
+        }
+        // Batch bakes a shade into downward faces. Rays find that darkness.
+        if(face.y< -0.5){albedo/=0.58;}
+    }
+    // A wet, porous surface takes up light below its film.
+    albedo*=1.-0.38*wet*(1.-metal);
+    var burn=0.;
+    if(kind==1 || kind==2){burn=scorch(p,face,s.grain,s.fine);}
+    albedo*=mix(vec3f(1),vec3f(0.085,0.062,0.047),burn);
+    return Surfel(vec4f(clamp(albedo,vec3f(0),vec3f(1)),rough),vec4f(n*0.5+0.5,0),
+        vec4f(metal,weight*0.5*(1.-burn),wet*(1.-0.8*burn),burn),vec4f(o.emission.rgb*select(vec3f(1),s.albedo,kind==2),slot),z);
+}
+`;
+
+// Glass, water sheets and other transparent meshes into the linear light, with
+// one mirror ray per glass or water pixel. Needs `tracingView` in front of it.
+export const paneEntry = wavesWGSL + /* wgsl */ `
+@group(3) @binding(0) var lastLit: texture_2d<f32>;
+@group(3) @binding(1) var lastDepth: texture_depth_2d;
+
+// What the ray sees. Where the last frame saw the same point, its lit colour
+// is taken: posters, signs, brick joints and people then appear in the mirror.
+fn mirrored(start: vec3f, dir: vec3f, seed: ptr<function, u32>) -> vec3f {
+    let h=nearest(start,dir,200.);
+    var light=hitRadiance(h,start,dir,seed,true);
+    if(h.id!=NONE && f.oldEye.w>0.){
+        let clipped=f.previous*vec4f(start+dir*h.t,1);
+        if(clipped.w>0.){
+            let uv=screen(clipped);
+            if(inside(uv)){
+                let at=vec2i(uv*f.size.xy);
+                let seen=textureLoad(lastDepth,at,0);
+                let expected=clipped.z/clipped.w;
+                if(seen>0. && abs(seen-expected)<0.015*(expected+0.0002)){light=textureLoad(lastLit,at,0).rgb;}
+            }
+        }
+    }
+    return min(light,vec3f(20));
+}
+// The lit room behind a warm window, seen with parallax: a back wall with
+// furniture, a lamp somewhere in front of it and a curtain at the glass, all
+// in 12.5 cm voxels and continuous across neighbouring windows.
+fn roomBehind(p: vec3f, view: vec3f, n: vec3f) -> vec3f {
+    let along=select(vec3f(1,0,0),vec3f(0,0,1),abs(n.x)>0.5);
+    let deep=max(0.12,-dot(view,n));
+    let u=dot(p,along); let slideU=dot(view,along)/deep; let slideY=view.y/deep;
+    let back=1.6;
+    let q=floor(vec2f(u+slideU*back,p.y+slideY*back)*8.)/8.;
+    let seed=dot(p,n)*7.31;
+    let lampAt=noise(q*0.55+seed);
+    var wall=vec3f(0.62,0.43,0.26)*(0.45+0.9*noise(q*0.9+seed+17.));
+    // Shelves, cupboards and frames stand against the wall.
+    let block=floor(q*vec2f(1.6,1.25));
+    let thing=hash(vec3f(block,floor(seed)));
+    if(thing>0.68){wall*=0.3+0.5*hash(vec3f(block,3.));}
+    var room=wall*(0.35+1.6*lampAt*lampAt);
+    // A table or bed nearer to the glass, in the lower part of the storey.
+    let mid=floor(vec2f(u+slideU*0.8,p.y+slideY*0.8)*8.)/8.;
+    let storey=fract((mid.y+0.35)/3.1);
+    if(storey<0.34 && noise(vec2f(mid.x*1.3+seed,floor(mid.y/3.1)))>0.52){room*=0.18;}
+    // Curtains gathered at the sides.
+    let fold=noise(vec2f(u*1.15+seed,floor(p.y/3.1)*5.));
+    if(fold>0.64){room=vec3f(0.4,0.16,0.09)*(0.82+0.18*sin(u*31.))*(0.5+lampAt);}
+    return room*vec3f(1.15,0.86,0.55);
+}
+// Unshadowed lamp light for the thin things that pass through here.
+fn lampsOn(p: vec3f, n: vec3f) -> vec3f {
+    var light=vec3f(0);
+    for(var i=0u;i<u32(f.counts.x);i++){
+        let l=f.lights[i];let delta=l.p.xyz-p;
+        if(dot(delta,delta)>=l.p.w*l.p.w){continue;}
+        light+=l.rgb.rgb*attenuation(delta,l.p.w)*(0.35+0.65*max(0.,dot(n,normalize(delta))));
+    }
+    return light;
+}
+@fragment fn pane(v: Varying) -> @location(0) vec4f {
+    let o=objects[v.index];
+    let p=v.p; var n=normalize(v.n);
+    let view=normalize(p-f.eye.xyz);
+    if(dot(n,view)>0.){n=-n;}
+    let kind=i32(o.params.x);
+    var albedo=v.tint.rgb;
+    if(kind==2){
+        let print=textureSampleLevel(paint,linearClamp,v.uv,0.);
+        if(print.a<0.05){discard;}
+        albedo*=print.rgb;
+    }
+    let liquid=o.params.z<-0.5 && o.params.z>-1.5;
+    let foam=o.params.z<-1.5;
+    if(o.params.y>0. && kind!=4 && !liquid && !foam){return vec4f(albedo+o.emission.rgb,v.tint.a);}
+    var sun=0.;
+    let ndl=max(0.,dot(n,f.sun.xyz));
+    if(ndl>0. && !blocked(p+n*0.01,f.sun.xyz,300.)){sun=ndl;}
+    var seed=(u32(v.pos.x)*1973u+u32(v.pos.y)*9277u+u32(f.ray.x)*26699u)|1u;
+    let irradiance=f.glow.rgb*sun+skyLight(n,4.)*0.5+lampsOn(p,n);
+    if(liquid){
+        if(n.y>0.6){
+            let slope=waveSlope(p.xz*2.3,distance(p,f.eye.xyz)/(f.size.y*f.size.w*0.5));
+            n=normalize(vec3f(-slope.x*1.6,1,-slope.y*1.6));
+        }
+        var dir=reflect(view,n);
+        dir.y=abs(dir.y);
+        let fresnel=0.02+0.98*pow(1.-clamp(dot(-view,n),0.,1.),5.);
+        let alpha=clamp(fresnel+(1.-fresnel)*0.55,0.,1.);
+        let depth_=albedo*irradiance*0.5;
+        return vec4f((mirrored(p+n*0.01,dir,&seed)*fresnel+depth_*(1.-fresnel)*0.55)/alpha,alpha);
+    }
+    if(foam){
+        // Broken water scatters what falls on it from all sides.
+        let bubbles=0.8+0.4*hash(floor(p*24.));
+        return vec4f(albedo*bubbles*(f.glow.rgb*(0.25+0.75*sun)+skyLight(vec3f(0,1,0),4.)*0.7+lampsOn(p,vec3f(0,1,0))),v.tint.a);
+    }
+    let body=albedo*irradiance+o.emission.rgb;
+    if(kind!=4){return vec4f(body,v.tint.a);}
+    // Glass passes the light of a fire next to it on instead of keeping it.
+    let grime=min(irradiance,vec3f(1.2));
+    // Old panes are never flat: tilt each one a little.
+    let lean=vec3f(noise(p.xy*2.3+p.z),noise(p.yz*2.1+p.x),noise(p.zx*2.7+p.y))-0.5;
+    let bent=normalize(n+lean*0.028);
+    let reflected=mirrored(p+n*0.012,reflect(view,bent),&seed);
+    // Both faces of the sheet reflect.
+    let fresnel=0.08+0.92*pow(1.-clamp(dot(-view,bent),0.,1.),5.);
+    // Warm panes have a lit room behind them, unless the eye is indoors itself.
+    var cover=0.12;
+    var through=albedo*grime*0.12;
+    if(v.tint.r>v.tint.b*1.08){
+        // Open sky on this side of the pane: the eye is looking in from outside.
+        var open=1.;
+        let coord=grid(p+n*0.7);
+        if(inGrid(coord)){open=textureSampleLevel(probes,linearClamp,coord,0.).g;}
+        let outside=smoothstep(0.12,0.4,open)*smoothstep(1.2,3.5,distance(p,f.eye.xyz));
+        cover=mix(0.12,0.94,outside);
+        through=mix(through,roomBehind(p,view,n)*cover,outside);
+    }
+    let alpha=clamp(fresnel+(1.-fresnel)*cover,0.02,1.);
+    return vec4f((reflected*fresnel+through*(1.-fresnel))/alpha,alpha);
+}
+`;
+
+// Glass in the hand, such as the lens of a sight: unlit, over the lit picture.
+export const lensEntry = /* wgsl */ `
+struct Lens { @location(0) colour: vec4f, @builtin(frag_depth) z: f32 }
+@fragment fn lens(v: Varying) -> Lens {
+    return Lens(vec4f(v.tint.rgb+objects[v.index].emission.rgb,v.tint.a),0.5+0.5*surfaceDepth(v));
 }
 `;
