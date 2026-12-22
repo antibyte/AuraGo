@@ -7,6 +7,7 @@
     const view = () => window.MailerComposeView;
     const assist = () => window.MailerComposeAssist;
     const drafts = () => window.MailerComposeDraft;
+    const lines = () => window.MailerComposeLines;
 
     const esc = value => window.MailerViews.esc(value);
     const t = (ctx, key, values) => window.MailerViews.t(ctx, key, values);
@@ -142,23 +143,29 @@
             inst.editor = crepe;
             const editorView = crepe.editor.action(ctx => ctx.get(lib.editorViewCtx));
             inst.editorView = editorView;
+            const opened = editorView.state.tr.replaceWith(0, editorView.state.doc.content.size, lines().openDoc(editorView.state.doc).content);
+            editorView.dispatch(opened.setSelection(lib.TextSelection.create(opened.doc, 1)).setMeta('addToHistory', false));
             editorView.dom.setAttribute('aria-label', t(inst.ctx, 'message_body'));
             editorView.dom.setAttribute('aria-multiline', 'true');
             editorView.dom.setAttribute('spellcheck', 'true');
             editorView.dom.setAttribute('data-mailer-richtext', '');
             const previousDispatch = editorView.props.dispatchTransaction;
-            editorView.setProps({ ...(inst.stickers ? { nodeViews: { ...editorView.props.nodeViews, image: node => inst.stickers.imageView(node) } } : {}), dispatchTransaction(transaction) {
+            editorView.setProps({ handlePaste: (target, event, slice) => pasteLines(inst, event, slice), ...(inst.stickers ? { nodeViews: { ...editorView.props.nodeViews, image: node => inst.stickers.imageView(node) } } : {}), dispatchTransaction(transaction) {
                 inst.stickers?.map(transaction.mapping);
                 if (previousDispatch) previousDispatch.call(editorView, transaction);
                 else editorView.updateState(editorView.state.apply(transaction));
+                if (transaction.docChanged && !editorView.composing) keepOneLineEach(editorView);
                 if (transaction.docChanged && !editingLocked(inst)) { inst.bodyChanged = true; drafts().changed(inst); }
                 if (transaction.docChanged) paintEmpty(inst);
                 inst.formatBar.sync();
                 if (!$(inst, '[data-assist-panel]')?.hidden) assist().syncReview(inst);
             }});
-            inst.markdown = () => crepe.getMarkdown();
+            inst.markdown = () => {
+                const doc = lines().implode(editorView.state.doc);
+                return doc ? crepe.editor.action(ctx => ctx.get(lib.serializerCtx)(doc)) : '';
+            };
             inst.setMarkdown = value => {
-                const parsed = crepe.editor.action(ctx => ctx.get(lib.parserCtx)(String(value || '')));
+                const parsed = lines().explode(crepe.editor.action(ctx => ctx.get(lib.parserCtx)(String(value || ''))));
                 editorView.dispatch(lib.closeHistory(editorView.state.tr).replaceWith(0, editorView.state.doc.content.size, parsed.content));
             };
             fallback.hidden = true;
@@ -168,14 +175,46 @@
             root.hidden = true;
             fallback.hidden = false;
             inst.formatBar.setAvailable(false);
-            fallback.value = text;
+            fallback.value = lines().fromSource(text);
             listen(inst, fallback, 'input', () => { inst.bodyChanged = true; drafts().changed(inst); });
-            inst.markdown = () => fallback.value;
-            inst.setMarkdown = value => { fallback.value = value; };
+            inst.markdown = () => lines().toSource(fallback.value);
+            inst.setMarkdown = value => { fallback.value = lines().fromSource(value); };
             const note = $(inst, '[data-editor-error]');
             note.textContent = t(inst.ctx, 'editor_unavailable_source_mode');
             note.hidden = false;
         }
+    }
+
+    // Shift+Enter and pasted soft breaks become lines like any other.
+    function keepOneLineEach(editorView) {
+        const breaks = [];
+        editorView.state.doc.descendants((node, position, parent) => { if (node.type.name === 'hardbreak' && parent.type.name === 'paragraph') breaks.push(position); });
+        if (!breaks.length) return;
+        const tr = editorView.state.tr;
+        for (const position of breaks.reverse()) tr.delete(position, position + 1).split(position);
+        editorView.dispatch(tr);
+    }
+
+    // Pasted text keeps its lines; pasted paragraphs keep the blank line between them.
+    function pasteLines(inst, event, slice) {
+        const data = event.clipboardData, lib = inst.editorLib, view = inst.editorView;
+        if (!data || data.files?.length || editingLocked(inst)) return false;
+        const html = data.getData('text/html');
+        const text = data.getData('text/plain').replace(/\r/g, '').replace(/\n+$/, '');
+        let pasted;
+        if (html) {
+            const blocks = [];
+            slice.content.forEach(node => blocks.push(node));
+            // Our own content is already lines; line-wise sources (div, br) as well.
+            if (html.includes('data-pm-slice') || !/<p[\s>]/i.test(html) || blocks.length < 2 || !blocks.every(node => node.isBlock)) return false;
+            pasted = new lib.Slice(lib.Fragment.from(lines().explodeNodes(blocks, false)), slice.openStart, slice.openEnd);
+        } else {
+            if (!text.includes('\n')) return false;
+            const { paragraph } = view.state.schema.nodes;
+            pasted = new lib.Slice(lib.Fragment.from(text.split('\n').map(line => paragraph.create(null, line ? view.state.schema.text(line) : null))), 1, 1);
+        }
+        view.dispatch(view.state.tr.replaceSelection(pasted).scrollIntoView().setMeta('paste', true));
+        return true;
     }
 
     // Everything from the signature line on is set back, without touching the text.
@@ -200,7 +239,7 @@
         const doc = inst.editorView?.state.doc;
         if (!doc) return;
         paintSignature(inst);
-        const own = 1 + (inst.signatureNodes?.length || 0);
+        const own = 2 + (inst.signatureNodes?.length || 0);
         $(inst, '[data-compose-body]').classList.toggle('is-empty', doc.firstChild?.type.name === 'paragraph' && !doc.firstChild.content.size && (doc.childCount === 1 || doc.childCount === own));
     }
 
@@ -272,7 +311,7 @@
         if (editingLocked(inst)) return;
         const current = inst.markdown?.() || '';
         inst.bodyChanged = true;
-        inst.setMarkdown?.([current.trimEnd(), '--', view().keepLines(item.text)].filter(Boolean).join('\n\n'));
+        inst.setMarkdown?.([current.trimEnd(), view().signatureText(item)].filter(Boolean).join('\n\n'));
         drafts().changed(inst);
     }
 

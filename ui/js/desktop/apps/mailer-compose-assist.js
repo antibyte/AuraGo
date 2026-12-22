@@ -79,9 +79,9 @@
     // Marked words, whole marked paragraphs, or the whole mail.
     function assistSource(inst) {
         const written = inst.markdown ? String(inst.markdown() || '') : String(inst.draft.text || '');
-        const clean = text => text.replace(/^<br\s*\/?>$/gm, '').replace(/\n{3,}/g, '\n\n').trim();
+        const clean = text => window.MailerComposeLines.plain(text).replace(/\n{3,}/g, '\n\n').trim();
         // The signature below "--" is not part of the letter: it is neither sent nor overwritten.
-        const cut = written.search(/^\\?--[ \t]*$/m);
+        const cut = written.search(/^\\?--[ \t]*\\?$/m);
         const all = cut < 0 ? { kind: 'all', text: clean(written), tail: '' } : { kind: 'all', text: clean(written.slice(0, cut)), tail: written.slice(cut) };
         const view = inst.editorView;
         if (!view || view.state.selection.empty) return all;
@@ -91,16 +91,16 @@
         const from = $from.before(1), to = $to.after(1);
         let plain = true;
         state.doc.nodesBetween(from, to, (node, position, parent) => { if (parent === state.doc && node.type !== paragraph) plain = false; });
-        return plain ? { kind: 'paragraphs', from, to, text: state.doc.textBetween(from, to, '\n\n', '\n') } : all;
+        return plain ? { kind: 'paragraphs', from, to, text: state.doc.textBetween(from, to, '\n', '\n') } : all;
     }
 
     function applyTo(inst, source, text) {
         if (source.kind === 'all') { inst.setMarkdown?.(source.tail ? String(text).trim() + '\n\n' + source.tail : text); return; }
         const { state } = inst.editorView, { paragraph } = state.schema.nodes;
-        const parts = String(text).trim().split(/\n{2,}/).map(part => part.replace(/\s*\n\s*/g, ' ')).filter(Boolean);
-        if (!parts.length) return;
-        inst.editorView.dispatch(source.kind === 'words' ? state.tr.insertText(parts.join(' '), source.from, source.to)
-            : state.tr.replaceWith(source.from, source.to, parts.map(part => paragraph.create(null, state.schema.text(part)))));
+        const parts = String(text).replace(/\r/g, '').trim().replace(/\n{3,}/g, '\n\n').split('\n').map(line => line.trim());
+        if (!parts[0]) return;
+        inst.editorView.dispatch(source.kind === 'words' ? state.tr.insertText(parts.filter(Boolean).join(' '), source.from, source.to)
+            : state.tr.replaceWith(source.from, source.to, parts.map(part => paragraph.create(null, part ? state.schema.text(part) : null))));
     }
 
     // The marked words stay marked on screen while the focus is in the panel.

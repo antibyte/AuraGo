@@ -483,7 +483,9 @@
         const when = inst.sendAt ? whenText(inst, inst.sendAt) : '';
         chip.hidden = !inst.sendAt;
         chip.querySelector('span').textContent = inst.sendAt ? t(inst.ctx, 'compose_scheduled_chip', { time: when }) : '';
-        $(inst, '[data-send-label]').textContent = inst.sendAt ? t(inst.ctx, 'compose_scheduled_button', { time: when }) : t(inst.ctx, 'send');
+        const label = inst.sendAt ? t(inst.ctx, 'compose_scheduled_button', { time: when }) : t(inst.ctx, 'send');
+        // "morgen 08:00 senden" starts the button, so it starts with a capital.
+        $(inst, '[data-send-label]').textContent = label.charAt(0).toLocaleUpperCase(locale()) + label.slice(1);
     }
 
     // --- Signature ----------------------------------------------------------
@@ -496,12 +498,12 @@
 
     // A single line break in a signature is meant; markdown would join the lines.
     const keepLines = text => String(text || '').replace(/\r/g, '').trim().split(/\n{2,}/).map(part => part.replace(/\n/g, '\\\n')).join('\n\n');
-    const signatureText = signature => '--\n\n' + keepLines(signature?.text);
+    const signatureText = signature => '--\\\n' + keepLines(signature?.text);
 
     function parsedNodes(inst, markdown) {
         const nodes = [];
         inst.editor.editor.action(ctx => ctx.get(inst.editorLib.parserCtx)(markdown)).content.forEach(node => nodes.push(node));
-        return nodes;
+        return window.MailerComposeLines.explodeNodes(nodes, false);
     }
 
     // Where the untouched signature of this window stands, or null.
@@ -526,15 +528,16 @@
         if (!inst.editorView) {
             const field = $(inst, '[data-body-fallback]');
             const rest = field.value.trim();
-            field.value = (reply ? ['', signatureText(signature), rest] : [rest, signatureText(signature)]).join('\n\n');
+            const own = window.MailerComposeLines.fromSource(signatureText(signature));
+            field.value = (reply ? ['', own, rest] : [rest, own]).join('\n\n');
             return;
         }
         const view = inst.editorView, { state } = view;
         const nodes = parsedNodes(inst, signatureText(signature));
         const blank = state.schema.nodes.paragraph.create();
         const empty = !state.doc.textContent.trim() && state.doc.childCount <= 1;
-        const tr = empty ? state.tr.replaceWith(0, state.doc.content.size, [blank, ...nodes])
-            : reply ? state.tr.insert(0, [blank, ...nodes]) : state.tr.insert(state.doc.content.size, nodes);
+        const tr = empty ? state.tr.replaceWith(0, state.doc.content.size, [blank, blank, ...nodes])
+            : reply ? state.tr.insert(0, [blank, blank, ...nodes, blank]) : state.tr.insert(state.doc.content.size, [blank, ...nodes]);
         tr.setSelection(inst.editorLib.TextSelection.create(tr.doc, 1)).setMeta('addToHistory', false);
         inst.silent = true;
         view.dispatch(tr);
@@ -858,7 +861,7 @@
 
     window.MailerComposeView = {
         connect, markup, paintAccount, usableAccount, accountName, bare, paintRecipients, showSuggestions, hideSuggestions, removeRecipient, showCopy, bindRecipients,
-        paintAttachments, paintProgress, paintForwardCopy, whenText, paintSchedule, accountSignature, keepLines, startSignature, swapSignature,
+        paintAttachments, paintProgress, paintForwardCopy, whenText, paintSchedule, accountSignature, keepLines, signatureText, startSignature, swapSignature,
         applyFormat, createFormatBar, bindDrop, sendScene
     };
 })();
