@@ -80,6 +80,7 @@ func TestThreadCountsUnreadAndSnoozedConversations(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer rows.Close()
+	covered := false
 	for rows.Next() {
 		var id, parent, unused int
 		var detail string
@@ -87,8 +88,13 @@ func TestThreadCountsUnreadAndSnoozedConversations(t *testing.T) {
 			t.Fatal(err)
 		}
 		t.Log(detail)
+		covered = covered || strings.Contains(detail, "COVERING INDEX mailer_messages_counts")
 	}
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
+	}
+	// Message rows carry large bodies; the counts must stay in the index.
+	if !covered {
+		t.Fatal("count query is not answered from its covering index")
 	}
 }

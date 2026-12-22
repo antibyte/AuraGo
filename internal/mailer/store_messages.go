@@ -551,9 +551,11 @@ func messageWhere(q MessageQuery) (string, []any) {
 		args = append(args, "%"+escapeLike(q.Subject)+"%")
 	}
 	// Older snapshots can contain either an attachment count or hydrated
-	// metadata. Consult the stored JSON only for filters that need it.
+	// metadata. Consult the stored JSON only for filters that need it. Embedded
+	// pictures do not count, as in the thread list.
 	if q.HasAttachments {
-		parts = append(parts, `(json_extract(CAST(m.body AS TEXT),'$.attachment_count')>0 OR json_array_length(CAST(m.body AS TEXT),'$.attachments')>0)`)
+		parts = append(parts, `max(coalesce(json_extract(CAST(m.body AS TEXT),'$.attachment_count'),0),coalesce(json_array_length(CAST(m.body AS TEXT),'$.attachments'),0))
+			>(SELECT count(*) FROM json_each(CAST(m.body AS TEXT),'$.attachments') a WHERE json_extract(a.value,'$.inline')=1)`)
 	}
 	if q.Recipient != "" {
 		parts = append(parts, `(EXISTS (SELECT 1 FROM json_each(CAST(m.body AS TEXT),'$.to') WHERE value LIKE ? ESCAPE '\')
