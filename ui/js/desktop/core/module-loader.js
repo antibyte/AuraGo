@@ -137,6 +137,7 @@
                 '/js/desktop/apps/aura-drift-fx-resources.js',
                 '/js/desktop/apps/aura-drift-fx.js',
                 '/js/desktop/apps/aura-drift-flames.js',
+                '/js/desktop/apps/aura-drift-fx-weapons.js',
                 '/js/desktop/apps/aura-drift-post.js',
                 '/js/desktop/apps/aura-drift-celebrate.js',
                 '/js/desktop/apps/aura-drift-garage.js',

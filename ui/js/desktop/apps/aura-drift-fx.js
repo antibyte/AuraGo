@@ -143,6 +143,8 @@
         auraGround.visible = false; auraGround.renderOrder = 4; auraGround.frustumCulled = false; auraGround.name = 'fx-aura-ground';
         root.add(auraGround);
 
+        const WFX = AD.createWeaponFx ? AD.createWeaponFx(T, root, U, IMP) : { burst() {}, popcorn() {}, update() {}, show() {}, setTier() {}, clear() {}, dispose() {} };
+
         /* ---- beams ----------------------------------------------------------- */
         const beams = [];
         for (let i = 0; i < 8; i++) {
@@ -189,7 +191,7 @@
         const TC0 = [0, 0, 0], TC1 = [0, 0, 0];
         function use(race) {
             if (race === lastRace) return;
-            lastRace = race; flames.reset(); IMP.clear(); cst.length = 0; timers.length = 0; ufos.length = 0;
+            lastRace = race; flames.reset(); IMP.clear(); WFX.clear(); cst.length = 0; timers.length = 0; ufos.length = 0;
             const look = AD.LOOK[race.track.biomeId] || AD.LOOK.alpine;
             const d = AD.sunDirection(look, 16); U.uSunDir.value.set(d[0], d[1], d[2]);
             night = !!look.night;
@@ -215,6 +217,7 @@
             lamps: i => (typeof AD.fxLamps === 'function' ? AD.fxLamps(i) : null)
         });
         flames.setTier(gl.particles);
+        WFX.setTier(gl.particles <= 900);
         /* What flying debris leaves behind: a lick of fire, then dark smoke. */
         IMP.onDrop((x, y, z, floor, hot) => {
             curFloor = floor;
@@ -350,6 +353,7 @@
             curFloor = y0;
             ring(evt.x, y0, evt.y, 1, r, 0.6, ELEC, reduced ? 0.25 : 0.5);
             IMP.shell(evt.x, y0 + 0.4, evt.y, 2, r * 0.9, 0.5, 0.55, ZAP, 0, 1, 0, null, reduced ? 0.2 : 0.42);
+            IMP.shell(evt.x, y0 + 0.6, evt.y, 2.2, 5, 0.75, 0.7, ZAP, 0, 1, 0, carOf(race, evt.car), reduced ? 0.25 : 0.75);
             for (let k = 0; k < 9; k++) { const an = (k + rr(-0.3, 0.3)) / 9 * TAU, d = r * rr(0.55, 0.95); IMP.bolt(evt.x + Math.cos(an) * 2.6, y0 + 0.9, evt.y + Math.sin(an) * 2.6, evt.x + Math.cos(an) * d, y0 + 0.15, evt.y + Math.sin(an) * d, ZAP, 0.34, rr(0.28, 0.55), 2); }
             for (let k = cnt(26); k > 0; k--) { const an = rnd() * TAU, d = r * rr(0.3, 1); spark(evt.x + Math.cos(an) * d, y0 + 0.2, evt.y + Math.sin(an) * d, rr(-4, 4), rr(3, 9), rr(-4, 4), rr(0.25, 0.6), 0.25, ELEC, ELEC); }
             addLight(evt.x, y0 + 2, evt.y, ELEC, reduced ? 30 : 80, 0.4, 26);
@@ -379,8 +383,11 @@
                 for (let k = cnt(7); k > 0; k--) { const an = rnd() * TAU, sp = rr(5, 14); spark(evt.x, h, evt.y, Math.cos(an) * sp, rr(2, 8), Math.sin(an) * sp, rr(0.25, 0.5), 0.3, HOT, FIRE); }
                 glow(evt.x, h, evt.y, 0, 0, 0, 0.08, 1, 2.2, HOT, FIRE, 0.9);
             } else if (w === 'popcorn' || w === 'bubblegum') {
-                sparkle(evt.x, evt.y, w === 'popcorn' ? GOLD : PINK, 12, fl);
-                ringBb(evt.x, h, evt.y, 0.6, 4.5, 0.25, w === 'popcorn' ? HOT : PINK, 0.7);
+                if (w === 'popcorn') {
+                    WFX.popcorn(evt.x, h + 0.3, evt.y, fl, cnt(30));
+                    glow(evt.x, h, evt.y, 0, 0, 0, 0.12, 0.8, 2.6, HOT, GOLD, 0.6);
+                    addLight(evt.x, h + 0.5, evt.y, HOT, reduced ? 12 : 30, 0.2, 10);
+                } else { sparkle(evt.x, evt.y, PINK, 12, fl); ringBb(evt.x, h, evt.y, 0.6, 4.5, 0.25, PINK, 0.7); }
             } else if (w === 'ducks') {
                 creatureBurst(evt.x, evt.y, 'duck', true, fl);
             } else if (w === 'glove') {
@@ -405,9 +412,8 @@
             curFloor = fl;
             ring(evt.x, fl, evt.y, 1, r * 1.3, 0.5, ICE0, 0.8);
             glow(evt.x, fl + 0.8, evt.y, 0, 0, 0, 0.25, 2, r * 1.2, WHITE, ICE1, 0.8);
-            IMP.crystals(evt.x, fl, evt.y, r * 0.8, cnt(36), 1.9);
-            for (let k = cnt(14); k > 0; k--) { const an = rnd() * TAU, sp = rr(4, 14); bit(F.SHARD, evt.x, fl + 0.6, evt.y, Math.cos(an) * sp, rr(4, 11), Math.sin(an) * sp, rr(0.9, 1.6), rr(0.25, 0.55), ICE0, ICE1, 20, K_BOUNCE, 0.3); }
-            for (let k = cnt(12); k > 0; k--) { const an = rnd() * TAU, sp = rr(1, 5); puff(evt.x + Math.cos(an) * 2, fl + 0.4, evt.y + Math.sin(an) * 2, Math.cos(an) * sp, rr(0.3, 1), Math.sin(an) * sp, rr(1.4, 2.4), 1.2, 3.6, ICE0, ICE1, 0.32, 1.4, -0.1); }
+            WFX.burst(evt.x, fl, evt.y, r * 0.8, cnt(30), 1.9);
+            for (let k = cnt(12); k > 0; k--) { const an = rnd() * TAU, sp = rr(1, 5); puffS(F.MIST, evt.x + Math.cos(an) * 2, fl + 0.4, evt.y + Math.sin(an) * 2, Math.cos(an) * sp, rr(0.3, 1), Math.sin(an) * sp, rr(1.4, 2.4), 1.4, 4, ICE0, ICE1, 0.3, 1.4, -0.1); }
             for (let k = cnt(10); k > 0; k--) glow(evt.x + rr(-r, r) * 0.6, fl + rr(0.5, 2.5), evt.y + rr(-r, r) * 0.6, 0, rr(0.5, 1.5), 0, rr(0.8, 1.4), 0.7, 0.1, WHITE, ICE0, 0.95, 0, F.STAR);
             addLight(evt.x, fl + 1.5, evt.y, ICE0, 90, 0.4, 20);
         }
@@ -449,8 +455,8 @@
             auraX = v.x; auraY = v.roadZ || 0; auraZ = v.y; auraPitch = v.pitch || 0; auraYaw = -v.psi;
             const c = lvl === 4 ? OVER_CORE : lvl > 0 ? TURBO[clamp(lvl - 1, 0, 2)] : TEAL;
             auraCT[0] = c[0]; auraCT[1] = c[1]; auraCT[2] = c[2];
-            auraRT = (lvl === 4 ? 3.0 : lvl > 0 ? 2.5 + 0.3 * (lvl - 1) : 2.2) + 0.7 * Math.min(1, Math.abs(v.r) * 0.45);
-            if (reduced) return;
+            auraRT = (lvl === 4 ? 2.4 : lvl > 0 ? 2.5 + 0.3 * (lvl - 1) : 2.2) + 0.7 * Math.min(1, Math.abs(v.r) * 0.45);
+            if (reduced || lvl === 4) return;
             curFloor = v.roadZ || 0;
             if (rnd() < 12 * dens * (0.4 + 0.6 * auraA)) {
                 const an = rnd() * TAU, d = auraRT * rr(0.5, 0.95);
@@ -517,11 +523,8 @@
             switch (evt.type) {
                 case 'weapon': if (evt.id === 'popcorn' && v) {
                         const x = v.x + Math.cos(v.psi) * 2.5, z = v.y + Math.sin(v.psi) * 2.5;
-                        for (let k = cnt(reduced ? 6 : 22); k > 0; k--) {
-                            const a = v.psi + rr(-0.5, 0.5), speed = rr(13, 28);
-                            bit(F.PUFF, x, carY(v) + 1, z, Math.cos(a) * speed, rr(3, 8), Math.sin(a) * speed,
-                                rr(0.4, 0.9), rr(0.35, 0.65), WHITE, GOLD, 13, K_BOUNCE, 0.4);
-                        }
+                        WFX.popcorn(x + Math.cos(v.psi), carY(v) + 1, z + Math.sin(v.psi), v.roadZ || 0, cnt(reduced ? 6 : 18));
+                        glow(x, carY(v) + 0.9, z, 0, 0, 0, 0.1, 0.6, 1.8, HOT, GOLD, 0.55);
                     }
                     break;
                 case 'perfect_start': if (v) { flames.level(evt.car, 1); turboBurst(v, 1, 1.4); smokeBurst(v, 18); } break;
@@ -600,8 +603,9 @@
                 case 'stink_burst': for (let k = cnt(20); k > 0; k--) { const an = rnd() * TAU, d = (evt.r || 9) * Math.sqrt(rnd()); puff(evt.x + Math.cos(an) * d, eFloor + rr(0.3, 1.8), evt.y + Math.sin(an) * d, rr(-1.5, 1.5), rr(0.4, 1.6), rr(-1.5, 1.5), 1.5, 2.6, 5, STINK0, STINK1, 0.7, 0.9, -0.3); } ring(evt.x, eFloor, evt.y, 1, evt.r || 9, 0.5, STINK0, 0.5); break;
                 case 'sticky_stick': for (let k = cnt(10); k > 0; k--) { const an = rnd() * TAU, sp = rr(3, 9); spark(evt.x, eFloor + 1, evt.y, Math.cos(an) * sp, rr(1, 5), Math.sin(an) * sp, rr(0.25, 0.5), 0.3, STICKY, STICKY); } glow(evt.x, eFloor + 1, evt.y, 0, 0, 0, 0.15, 1, 2.4, STICKY, STICKY, 0.9); break;
                 case 'horn':
-                    ring(evt.x, eFloor, evt.y, 1, evt.r || 20, 0.55, HOT, 0.7);
-                    if (v) { ringBb(evt.x + Math.cos(v.psi) * 2, eFloor + 1, evt.y + Math.sin(v.psi) * 2, 1, 8, 0.4, WHITE, 0.7); dustRing(evt.x, evt.y, 14, 12, SURF.asphalt, 2.4, eFloor); }
+                    ring(evt.x, eFloor, evt.y, 1, evt.r || 20, 0.55, HOT, 0.32);
+                    /* The blast of a horn reads as sound: three thin golden fronts, one after the other. */
+                    if (v) { for (let k = 0; k < 3; k++) later(k * 0.09, () => ringBb(evt.x + Math.cos(v.psi) * (3 + k * 3), eFloor + 1.1, evt.y + Math.sin(v.psi) * (3 + k * 3), 0.6, 3.5 + k * 1.6, 0.3, GOLD, 0.45 - k * 0.09)); dustRing(evt.x, evt.y, 12, 12, SURF.asphalt, 1.8, eFloor); }
                     break;
                 case 'hole_open': blackHole(evt, false, eFloor); break;
                 case 'hole_close': blackHole(evt, true, eFloor); break;
@@ -796,6 +800,15 @@
                 }
             }
             if (gnd && speed > 16) roadPlume(race, v, g, i === 0 ? 1 : 0.6, dt, wvx, wvz, speed, cy0);
+            if (v.overdrive > 0 && !v.airborne) {
+                for (let c = N(22 * dens * w * dt); c > 0; c--) {
+                    const side = rnd() < 0.5 ? -1 : 1, fwd = rnd() < 0.5 ? g[0] : -g[0];
+                    glow(v.x + cp * fwd + rx * (g[2] + 0.12) * side, cy + 0.4, v.y + sp * fwd + rz * (g[2] + 0.12) * side,
+                        wvx, 0, wvz, 0.06, 0.55, 0.4, OVER_CORE, EMBER, 0.55, 0, F.GLOW);
+                }
+                for (let c = N(26 * dens * w * dt); c > 0; c--)
+                    spark(v.x - cp * rr(0, g[1]) + rx * rr(-1, 1), cy + rr(0.3, 1), v.y - sp * rr(0, g[1]) + rz * rr(-1, 1), wvx * 0.7 + rr(-2, 2), rr(1.5, 4.5), wvz * 0.7 + rr(-2, 2), rr(0.3, 0.7), 0.13, OVER_CORE, EMBER);
+            }
             /* Hard braking from speed heats the discs: a small animated glow at the rear wheels. */
             if (brakeK > 0 && speed > 30 && !reduced) {
                 for (let c = N(16 * dens * w * dt); c > 0; c--) {
@@ -986,7 +999,7 @@
            on the exhaust pipes at any frame rate. */
         function flameFrame(dt, keep) {
             const race = lastRace;
-            flames.begin(dt, time);
+            flames.begin(dt, time, night);
             if (race && (race.state === 'running' || race.state === 'countdown' || race.state === 'finished')) {
                 for (let i = 0; i < race.cars.length; i++) {
                     const v = race.cars[i].v;
@@ -1027,11 +1040,11 @@
                 const wNow = warm > 0;
                 if (wNow) {
                     warm--; warmShown = true;
-                    IMP.show(true);
+                    IMP.show(true); WFX.show(true);
                     for (const b of beams) b.mesh.visible = true; flames.show(true);
                 } else if (warmShown) {
                     warmShown = false;
-                    IMP.show(false);
+                    IMP.show(false); WFX.show(false);
                     for (const b of beams) b.mesh.visible = false; flames.show(false);
                 }
                 if (scene.fog) { U.uFog.value.copy(scene.fog.color); U.uFogR.value.set(scene.fog.near, scene.fog.far); }
@@ -1039,7 +1052,8 @@
                 for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const fn = timers[i].fn; timers.splice(i, 1); fn(); } }
                 stepParticles(S, pools, dt, wNow);
                 IMP.step(dt);
-                if (wNow) IMP.show(true);
+                if (lastRace) WFX.update(lastRace, dt, time, reduced);
+                if (wNow) { IMP.show(true); WFX.show(true); }
                 stepAura(dt);
                 if (wNow) auraGround.visible = true;
                 for (const b of beams) b.mat.uniforms.uTime.value = time;
@@ -1051,6 +1065,7 @@
                 const grew = next.particles !== gl.particles, skidChanged = next.skid !== gl.skid;
                 gl = next;
                 flames.setTier(gl.particles);
+                WFX.setTier(gl.particles <= 900);
                 if (grew) buildPools();
                 if (skidChanged) buildSkid();
                 for (const l of LT) l.on = false;
@@ -1065,6 +1080,7 @@
                 for (const p of pools) { p.geo.dispose(); p.mat.dispose(); }
                 skid.geo.dispose(); skid.mat.dispose();
                 IMP.dispose();
+                WFX.dispose();
                 flames.dispose();
                 noise.dispose();
                 auraMatG.dispose();

@@ -92,13 +92,13 @@
         'uniform sampler2D uNoise; varying vec3 vInfo; varying vec3 vCol; varying float vDist;',
         'void main() {',
         '  float y = abs(vInfo.x); float age = clamp(vInfo.y, 0.0, 1.0);',
-        '  float core = exp(-y * y * 22.0); float glow = pow(max(0.0, 1.0 - y), 2.2) * 0.4;',
+        '  float core = exp(-y * y * 14.0); float glow = pow(max(0.0, 1.0 - y), 2.0) * 0.45;',
         /* The older half breaks up into single sparks. */
         '  float n = texture2D(uNoise, vec2(vInfo.z * 0.23, vInfo.x * 0.3 + 0.5)).r;',
         '  float grain = smoothstep(age * 1.25 - 0.45, age * 1.25 - 0.2, n);',
-        '  float a = (core + glow) * grain * pow(1.0 - age, 1.3) * smoothstep(3.0, 9.0, vDist);',
+        '  float a = (core + glow) * grain * pow(1.0 - age, 1.1) * smoothstep(1.0, 4.0, vDist);',
         '  if (a < 0.004) discard;',
-        '  gl_FragColor = vec4(mix(vCol * 1.7, vec3(1.9), core * (1.0 - age) * 0.5), a);',
+        '  gl_FragColor = vec4(mix(vCol * 1.7, vec3(dot(vCol, vec3(1.2))), core * (1.0 - age) * 0.35), a);',
         '#include <tonemapping_fragment>',
         '#include <colorspace_fragment>',
         '}'
@@ -110,12 +110,12 @@
         turbo1: { a: [0.01, 0.8, 1.35], b: [0.01, 0.12, 1.2], l: [0.25, 0.75, 1], len: 0.82, rad: 0.95, shock: 0.7 },
         turbo2: { a: [1.45, 0.34, 0.012], b: [0.95, 0.045, 0.003], l: [1, 0.55, 0.15], len: 1.02, rad: 1.08, shock: 0.7 },
         turbo3: { a: [1.3, 0.04, 1.65], b: [1.45, 0.015, 0.3], l: [1, 0.3, 0.85], len: 1.2, rad: 1.18, shock: 1 },
-        over: { a: [1.7, 0.6, 0.025], b: [1.35, 0.05, 0.006], l: [1, 0.62, 0.2], len: 1.34, rad: 1.2, shock: 1 },
+        over: { a: [1.45, 0.36, 0.01], b: [1.1, 0.03, 0.004], l: [1, 0.34, 0.05], len: 1.34, rad: 1.05, shock: 1 },
         fire: { a: [2.1, 0.55, 0.03], b: [1.1, 0.05, 0.004], l: [1, 0.5, 0.12], len: 1, rad: 1, shock: 0 }
     };
     AD.flameKinds = KINDS;
 
-    const MAXCARS = 16, TRAIL_PTS = 20, TRAIL_LIFE = 0.42;
+    const MAXCARS = 16, TRAIL_PTS = 22, TRAIL_LIFE = 0.5;
 
     /* One instanced quad or tube with its own fixed attribute buffers. */
     function instanced(T, root, base, index, attrs, cap, mat, name, order) {
@@ -177,12 +177,13 @@
         const trail = [];
         for (let i = 0; i < strips; i++) trail.push({ n: 0, head: 0, p: new Float32Array(TRAIL_PTS * 3), born: new Float32Array(TRAIL_PTS), dist: new Float32Array(TRAIL_PTS), col: [1, 1, 1] });
         let trailIdx = 0;
+        const LAMP = [1.7, 0.1, 0.05], tint = [0, 0, 0];
 
         const st = [];
         for (let i = 0; i < MAXCARS; i++) st.push({
             power: 0, since: 9, kind: KINDS.nitro, level: 1, on: false, gear: 1, thr: 0, lick: 0, lickLife: 0.14, lickLen: 1, lickSide: 0, lickBx: 0, lickBy: 0, lickBz: 0, lat: 0, seed: rnd() * 10
         });
-        let now = 0, dt = 0, maxJets = 16, jets = 0, trailsOn = true, reduced = false;
+        let now = 0, dt = 0, maxJets = 16, jets = 0, trailsOn = true, reduced = false, nightTime = false;
         /* How solid the car of the current flames is (rig.fade: cloak, rivals close to the camera). */
         let dim = 1;
 
@@ -224,7 +225,7 @@
             let h = t.head;
             const q = (h + TRAIL_PTS - 1) % TRAIL_PTS, d = Math.hypot(x - t.p[q * 3], y - t.p[q * 3 + 1], z - t.p[q * 3 + 2]);
             if (d > 14) { t.n = 0; return; }
-            if (d > 0.9) { h = t.head = (h + 1) % TRAIL_PTS; if (t.n < TRAIL_PTS) t.n++; }
+            if (d > 0.8) { h = t.head = (h + 1) % TRAIL_PTS; if (t.n < TRAIL_PTS) t.n++; }
             const prev = (h + TRAIL_PTS - 1) % TRAIL_PTS;
             t.p[h * 3] = x; t.p[h * 3 + 1] = y; t.p[h * 3 + 2] = z; t.born[h] = now;
             t.dist[h] = t.dist[prev] + Math.hypot(x - t.p[prev * 3], y - t.p[prev * 3 + 1], z - t.p[prev * 3 + 2]);
@@ -245,7 +246,7 @@
                     let tx = t.p[a * 3] - t.p[b * 3], ty = t.p[a * 3 + 1] - t.p[b * 3 + 1], tz = t.p[a * 3 + 2] - t.p[b * 3 + 2];
                     const l = Math.hypot(tx, ty, tz) || 1;
                     tx /= l; ty /= l; tz /= l;
-                    const width = 0.28 * (1 - 0.6 * Math.min(1, age)), life = Math.min(1, Math.max(age, k / (TRAIL_PTS - 1)));
+                    const width = 0.36 * (1 - 0.75 * Math.min(1, age)), life = Math.min(1, Math.max(age, k / (TRAIL_PTS - 1)));
                     for (let side = -1; side <= 1; side += 2) {
                         pa[nv * 3] = t.p[i * 3]; pa[nv * 3 + 1] = t.p[i * 3 + 1]; pa[nv * 3 + 2] = t.p[i * 3 + 2];
                         ta[nv * 3] = tx; ta[nv * 3 + 1] = ty; ta[nv * 3 + 2] = tz;
@@ -286,7 +287,8 @@
         }
 
         const api = {
-            begin(step, time) {
+            begin(step, time, dark) {
+                nightTime = !!dark;
                 dt = step; now = time;
                 shells.n = 0; discs.n = 0; pools.n = 0; jets = 0;
             },
@@ -367,18 +369,22 @@
                 }
                 if (!v.airborne) {
                     const d = g[1] + len * 0.45;
-                    roadLight(v.x - cp * d, floor + 0.07, v.y - sp * d, cp, sp, 1.3 + len * 0.6, 1.5, v.pitch ? Math.tan(v.pitch) : 0, k.l, 0.2 * p * flick);
+                    roadLight(v.x - cp * d, floor + 0.07, v.y - sp * d, cp, sp, 1.3 + len * 0.6, 1.5, v.pitch ? Math.tan(v.pitch) : 0, k.l, (over ? 0.12 : 0.2) * p * flick);
                 }
                 if (i === 0) {
-                    host.light(v.x - cp * (g[1] + 2.4), cy + 0.35, v.y - sp * (g[1] + 2.4), k.l, (3 + 2 * flick) * p, 0, 9);
+                    host.light(v.x - cp * (g[1] + 2.4), cy + 0.35, v.y - sp * (g[1] + 2.4), k.l, (3 + 2 * flick) * p * (over ? 0.45 : 1), 0, 9);
                     if (ignite && !reduced) host.light(v.x - cp * (g[1] + 2.6), cy + 0.6, v.y - sp * (g[1] + 2.6), k.l, 16, 0.2, 14);
                 }
-                if (trailsOn && boosting && rich && speed > 14 && dim > 0.5) {
+                const drifting = v.driftLevel > 0 && v.slip > 1.5;
+                if (trailsOn && rich && speed > 14 && dim > 0.5 && !v.out && (boosting || drifting || speed > 24)) {
+                    /* Lamp red on its own, the flame's colour while boosting. */
+                    const lamp = boosting ? k.a : LAMP, gain = boosting ? 1 : (nightTime ? 0.8 : 0.3) * (drifting ? 1.25 : 1);
+                    for (let c = 0; c < 3; c++) tint[c] = lamp[c] * gain;
                     for (let n = 0; n < 2; n++) {
                         const side = n ? 1 : -1;
                         const q = L && L.tail ? L.tail[n] : null;
                         const x = q ? q.x : v.x - cp * g[1] + rx * g[2] * 0.75 * side, y = q ? q.y : cy + 0.75, z = q ? q.z : v.y - sp * g[1] + rz * g[2] * 0.75 * side;
-                        trailPoint(trail[i * 2 + n], x - cp * 0.08, y, z - sp * 0.08, k.a);
+                        trailPoint(trail[i * 2 + n], x - cp * 0.08, y, z - sp * 0.08, tint);
                     }
                 }
                 return p;

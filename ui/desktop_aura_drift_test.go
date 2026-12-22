@@ -61,6 +61,7 @@ var auraDriftModules = []string{
 	"aura-drift-fx-resources.js",
 	"aura-drift-fx.js",
 	"aura-drift-flames.js",
+	"aura-drift-fx-weapons.js",
 	"aura-drift-post.js",
 	"aura-drift-celebrate.js",
 	"aura-drift-garage.js",

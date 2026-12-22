@@ -820,6 +820,7 @@
             fx.bombMat = M(new T.MeshStandardMaterial({ color: 0x1b1b22, roughness: 0.4, metalness: 0.3, emissive: 0xff2a10, emissiveIntensity: 0, envMapIntensity: 0.6 }));
             fx.glowMat = M(new T.MeshBasicMaterial({ map: glowTex, color: 0xff8a1a, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false, opacity: 0 }));
             fx.shield = new T.Mesh(sphereGeo, fx.shieldMat);
+            if (AD.iceShellMat) fx.iceMat = M(AD.iceShellMat(T));
             fx.ice = new T.Mesh(iceGeo, fx.iceMat);
             fx.glow = new T.Mesh(quadGeo, fx.glowMat);
             fx.glow.position.y = -rig.cy + 0.08; fx.glow.scale.set(sz.l * k * 2.0, 1, sz.w * k * 2.8);
@@ -855,10 +856,12 @@
             rig.look({
                 soot: soot,
                 alpha: (1 - cloak * (1 - cloakAlpha)) * (idx > 0 ? (camPose ? AD.carCamFade(camPose, v, r.cars[0].v) : 1) : AD.carCamInside(camPose, v, rig.size) ? 0 : 1),
-                glow: [heat * 0.55 + over * 0.5 * (0.7 + 0.3 * pulse) + (v.frozen > 0 ? 0.1 : 0),
-                    heat * 0.08 + over * 0.22 * (0.7 + 0.3 * pulse) + (v.frozen > 0 ? 0.35 : 0) + cloak * 0.14,
-                    (v.frozen > 0 ? 0.5 : 0) + cloak * 0.2 + over * 0.03]
+                glow: [heat * 0.55 + over * 0.03 + (v.frozen > 0 ? 0.02 : 0),
+                    heat * 0.08 + (v.frozen > 0 ? 0.09 : 0) + cloak * 0.14,
+                    (v.frozen > 0 ? 0.17 : 0) + cloak * 0.2]
             });
+            /* overdrive: a hot rim around the body (aura-drift-fx-weapons.js), the paint keeps its colour */
+            if (AD.carRim) AD.carRim(T, rig, over * (0.75 + 0.25 * pulse), time);
             /* shield bubble */
             fx.shield.visible = shield > 0.02;
             if (fx.shield.visible) {
@@ -877,7 +880,7 @@
             }
             /* overdrive glow on the road */
             fx.glow.visible = over > 0.02;
-            fx.glowMat.opacity = over * (0.6 + 0.25 * pulse);
+            fx.glowMat.opacity = over * (0.32 + 0.14 * pulse);
             /* the hot-potato bomb on the roof, fuse blinking faster as it burns down */
             const bomb = !!v.hasBomb && !v.out;
             fx.bomb.visible = bomb;

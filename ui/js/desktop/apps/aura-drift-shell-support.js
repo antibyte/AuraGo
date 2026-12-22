@@ -36,6 +36,7 @@
         ['aura-drift-ambient.js', 'ambientReady'],
         ['aura-drift-paint.js', 'paintReady'],
         ['aura-drift-flames.js', 'flamesReady'],
+        ['aura-drift-fx-weapons.js', 'weaponFxReady'],
         ['aura-drift-celebrate.js', 'celebrateReady'],
         ['aura-drift-garage.js', 'createGarage'],
         ['aura-drift-pictures.js', 'driverPicture'],

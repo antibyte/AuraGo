@@ -138,15 +138,14 @@
         cell(F.RING, () => radial(62, [[0, 0.03], [0.66, 0.08], [0.8, 1], [0.9, 0.45], [1, 0]]));
         cell(F.SHARD, () => {
             const lg = g.createLinearGradient(-40, -40, 40, 40);
-            lg.addColorStop(0, '#fff'); lg.addColorStop(1, 'rgb(120,120,120)'); g.fillStyle = lg; poly([[-42, 8], [-10, -40], [36, -20], [46, 16], [6, 42]]); g.fill();
-            g.fillStyle = 'rgba(255,255,255,0.8)'; poly([[-10, -40], [36, -20], [4, 0]]); g.fill();
+            lg.addColorStop(0, '#fff'); lg.addColorStop(1, 'rgb(120,120,120)'); g.fillStyle = lg; poly([[-50, 4], [-14, -20], [50, -8], [8, 10], [-22, 22]]); g.fill();
+            g.fillStyle = 'rgba(255,255,255,0.8)'; poly([[-14, -20], [50, -8], [-4, 0]]); g.fill();
         });
         cell(F.DROP, () => { radial(44, [[0, 1], [0.7, 0.9], [1, 0]]); blob(-12, -12, 14, 1, 255); });
+        /* A lens glint: hot core, four tapered rays, soft halo. */
         cell(F.STAR, () => {
-            blob(0, 0, 62, 0.5, 255);
-            const pts = [];
-            for (let k = 0; k < 10; k++) { const r = k % 2 ? 22 : 52, a = -Math.PI / 2 + k * Math.PI / 5; pts.push([Math.cos(a) * r, Math.sin(a) * r]); }
-            g.fillStyle = '#fff'; poly(pts); g.fill();
+            blob(0, 0, 40, 0.42, 255); blob(0, 0, 15, 1, 255);
+            for (const [sx, sy, r] of [[1, 0.07, 62], [0.07, 1, 62], [0.6, 0.06, 38], [0.06, 0.6, 38]]) { g.save(); g.scale(sx, sy); blob(0, 0, r, 1, 255); blob(0, 0, r * 0.5, 1, 255); g.restore(); }
         });
         cell(F.BOLT, () => {
             const pts = [[-56, -6], [-30, 10], [-14, -12], [6, 12], [24, -10], [56, 8]];
@@ -250,8 +249,8 @@
         /* Smoke thins out near the camera and behind the player car, so it never hides the road. */
         '    float dc = distance(cameraPosition, aPos.xyz);',
         '    float bh = dot(aPos.xz - uPlayer.xy, uPlayer.zw);',
-        '    fade = smoothstep(1.5, 5.5 + aPos.w, dc);',
-        '    fade *= 1.0 - 0.45 * smoothstep(0.5, 3.5, -bh) * (1.0 - smoothstep(9.0, 20.0, dc));',
+        '    fade = smoothstep(3.0, 9.0 + aPos.w * 1.6, dc);',
+        '    fade *= 1.0 - 0.6 * smoothstep(0.5, 3.5, -bh) * (1.0 - smoothstep(9.0, 20.0, dc));',
         '  }',
         '  vec3 L = normalize((viewMatrix * vec4(uSunDir, 0.0)).xyz);',
         '  vL = vec3(c * L.x + s * L.y, -s * L.x + c * L.y, L.z);',
@@ -289,11 +288,11 @@
         '  } else if (cls < 4.5) {',
         /* Smoke / dust / powder / mist: a soft disc eroded by warped noise, lit with the bump normal baked into the noise. */
         '    float sm = smoothstep(vSz * 0.5 + 0.8, vSz * 1.4 + 3.0, vDepth);',
-        '    float base = 1.0 - smoothstep(0.18, 1.0, r);',
+        '    float base = 1.0 - smoothstep(0.0, 0.98, r);',
         '    float n = n1.r * 0.6 + n2.r * 0.4;',
         '    float kk = cls < 1.5 ? 1.25 : (cls < 2.5 ? 1.5 : (cls < 3.5 ? 0.9 : 0.6));',
         '    float field = base * 1.3 + (n - 0.5) * kk - 0.15 - tt * 0.45;',
-        '    float dens = smoothstep(0.0, cls < 2.5 ? 0.42 : 0.6, field);',
+        '    float dens = smoothstep(0.0, cls < 2.5 ? 0.75 : 0.85, field);',
         '    if (cls > 1.5 && cls < 2.5) dens *= 0.55 + 0.9 * n2.a;',
         '    if (cls > 2.5 && cls < 3.5) dens *= 0.75 + 0.5 * n1.a;',
         '    float hf = smoothstep(0.0, vSz * 0.28 + 0.05, vX.z);',
@@ -304,7 +303,7 @@
         '    float dl = clamp(dot(nr, ld) * 0.5 + 0.5, 0.0, 1.0);',
         '    float back = clamp(-ld.z, 0.0, 1.0);',
         '    float rim = pow(1.0 - clamp(nr.z, 0.0, 1.0), 2.0) * back;',
-        '    vec3 lit = uAmb * (1.1 + 0.4 * n) + uSunCol * dl * dl * 1.05 + uSunCol * rim * 0.7;',
+        '    vec3 lit = uAmb * (0.75 + 0.35 * n) + uSunCol * dl * dl * dl * 1.3 + uSunCol * rim * 0.7;',
         '    lit *= 1.0 - 0.22 * clamp(dens * (1.0 - r), 0.0, 1.0) * (1.0 - dl);',
         '    col = vLit > 0.5 ? vCol.rgb * lit * (0.82 + 0.3 * n) : vCol.rgb * (0.78 + 0.35 * n);',
         '  } else if (cls < 5.5) {',
@@ -596,7 +595,7 @@
             /* Smoke classes sit just above the road and fade out below it in the shader (soft ground contact). */
             const soft = fr >= F.SMOKE && fr <= F.MIST;
             const yy = soft ? (y < fy + size * 0.22 ? fy + size * 0.22 : y) : (lit > 0 && y < size * 0.3 ? size * 0.3 : y);
-            const al = S.a[i] * Math.min(1, t * (soft ? 5 : 9)) * (lit > 0 ? Math.pow(1 - t, soft ? 1.25 : 1.5) : (1 - t));
+            const al = S.a[i] * (fr === F.STAR ? 0.55 + 0.45 * Math.sin(age * 34 + S.seed[i] * 40) : 1) * Math.min(1, t * (soft ? 5 : 9)) * (lit > 0 ? Math.pow(1 - t, soft ? 1.25 : 1.5) : (1 - t));
             const pa4 = pool.pos.array, pc = pool.color.array, pm = pool.misc.array, pv = pool.vel.array, pe = pool.extra.array;
             pa4[o4] = x; pa4[o4 + 1] = yy; pa4[o4 + 2] = z; pa4[o4 + 3] = size;
             pc[o4] = S.c0[c3] + (S.c1[c3] - S.c0[c3]) * t; pc[o4 + 1] = S.c0[c3 + 1] + (S.c1[c3 + 1] - S.c0[c3 + 1]) * t; pc[o4 + 2] = S.c0[c3 + 2] + (S.c1[c3 + 2] - S.c0[c3 + 2]) * t; pc[o4 + 3] = al;
@@ -690,7 +689,7 @@
         }
         return { add: skidAdd, end: skidEnd, flush: flushSkid };
     })();
-    /* ---- impacts: shock rings, rain ripples, branched lightning, hex shield ripples, ice crystals, debris. ----------
+    /* ---- impacts: shock rings, rain ripples, branched lightning, hex shield ripples, debris. ----------
        Fixed pools; nothing is allocated per frame. */
     const SHOCK_FS = [
         'uniform vec3 uColor; uniform float uAlpha; uniform float uIn; uniform float uW; uniform sampler2D uNoise; uniform float uSeed; varying vec2 vP;',
@@ -756,26 +755,6 @@
         '  float a = (line * (0.1 + wave * 1.2 + spot + rim * 0.5) + wave * 0.16 + spot * 0.5 + rim * 0.12) * uAlpha;',
         '  if (a < 0.004) discard;',
         '  gl_FragColor = vec4(uColor * (1.0 + wave * 0.8 + spot * 1.5), min(a, 1.0));',
-        '#include <tonemapping_fragment>',
-        '#include <colorspace_fragment>',
-        '}'
-    ].join('\n');
-    const ICE_VS = [
-        'attribute vec4 iCol; varying vec3 vN; varying vec3 vW; varying vec4 vCol; varying float vH;',
-        'void main() {',
-        '  vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vW = w.xyz; vH = position.y; vCol = iCol;',
-        '  vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w;',
-        '}'
-    ].join('\n');
-    const ICE_FS = [
-        'uniform vec3 uSun; varying vec3 vN; varying vec3 vW; varying vec4 vCol; varying float vH;',
-        'void main() {',
-        '  vec3 n = normalize(vN); vec3 v = normalize(cameraPosition - vW);',
-        '  float fr = pow(1.0 - abs(dot(n, v)), 2.0);',
-        '  float spec = pow(max(0.0, dot(reflect(-v, n), uSun)), 14.0) + pow(max(0.0, dot(reflect(-v, n), vec3(-0.5, 0.7, 0.5))), 30.0);',
-        '  vec3 col = vCol.rgb * (0.25 + 0.35 * max(0.0, dot(n, uSun)) + 0.25 * vH) + vec3(0.75, 0.9, 1.1) * fr + vec3(2.0) * spec;',
-        '  float a = clamp(0.55 + fr * 0.4 + spec, 0.0, 1.0) * vCol.a;',
-        '  gl_FragColor = vec4(col, a);',
         '#include <tonemapping_fragment>',
         '#include <colorspace_fragment>',
         '}'
@@ -930,49 +909,6 @@
             }
         }
 
-        /* ---- ice crystals that burst out of the road and sink back ---- */
-        const ICE = 56, iceGeo = new T.CylinderGeometry(0, 0.2, 1, 5, 1).translate(0, 0.5, 0).toNonIndexed();
-        iceGeo.computeVertexNormals();
-        const iceCol = new T.InstancedBufferAttribute(new Float32Array(ICE * 4), 4);
-        iceGeo.setAttribute('iCol', iceCol);
-        const iceMat = new T.ShaderMaterial({ uniforms: { uSun: U.uSunDir }, vertexShader: ICE_VS, fragmentShader: ICE_FS, transparent: true, depthWrite: true });
-        const iceMesh = new T.InstancedMesh(iceGeo, iceMat, ICE);
-        iceMesh.frustumCulled = false; iceMesh.name = 'fx-ice'; iceMesh.count = ICE;
-        root.add(iceMesh);
-        const ice = [], obj = new T.Object3D();
-        obj.scale.setScalar(0); obj.updateMatrix();
-        for (let i = 0; i < ICE; i++) { ice.push({ on: false, age: 0, life: 1, x: 0, y: 0, z: 0, h: 1, w: 1, rx: 0, rz: 0, ry: 0 }); iceMesh.setMatrixAt(i, obj.matrix); }
-        let iceCur = 0, iceOn = 0;
-        function crystals(x, y, z, r, n, life) {
-            for (let k = 0; k < n; k++) {
-                const c = ice[iceCur]; iceCur = (iceCur + 1) % ICE;
-                const an = rnd() * TAU, d = k < 7 ? rnd() * r * 0.18 : r * (0.3 + 0.7 * rnd()), lean = 0.15 + 0.7 * (d / r);
-                c.on = true; c.age = -(d / r) * 0.09; c.life = life * (0.7 + rnd() * 0.5);
-                c.x = x + Math.cos(an) * d; c.y = y - 0.08; c.z = z + Math.sin(an) * d;
-                c.h = (k < 7 ? 2.7 : 1.45) * (0.55 + rnd() * 0.9); c.w = 1.1 + rnd() * 1.2;
-                c.rx = Math.sin(an) * lean; c.rz = -Math.cos(an) * lean; c.ry = rnd() * TAU;
-            }
-        }
-        function stepIce(dt) {
-            let live = 0, changed = false;
-            for (let i = 0; i < ICE; i++) {
-                const c = ice[i];
-                if (!c.on) continue;
-                c.age += dt; changed = true;
-                const done = c.age >= c.life;
-                if (done) c.on = false; else live++;
-                const grow = Math.min(1, Math.max(0, c.age / 0.12)), pop = grow < 1 ? grow * (2 - grow) * 1.15 : 1;
-                const sink = Math.max(0, (c.age / c.life - 0.7) / 0.3);
-                obj.position.set(c.x, c.y - sink * c.h * 0.5, c.z); obj.rotation.set(c.rx, c.ry, c.rz);
-                if (done) obj.scale.setScalar(0); else obj.scale.set(c.w * pop, c.h * pop * (1 - sink * 0.5), c.w * pop);
-                obj.updateMatrix(); iceMesh.setMatrixAt(i, obj.matrix);
-                iceCol.setXYZW(i, 0.12, 0.45, 0.95, 1 - sink);
-            }
-            iceOn = live;
-            iceMesh.visible = live > 0;
-            if (changed) { iceMesh.instanceMatrix.needsUpdate = true; iceCol.needsUpdate = true; }
-        }
-
         /* ---- burning debris: flies, bounces, and drags a trail through `drop` ---- */
         const debris = [];
         for (let i = 0; i < 24; i++) debris.push({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, floor: 0, age: 0, life: 1, t: 0 });
@@ -1001,28 +937,27 @@
                 place(r, x, h + 0.06, z, 0.06, r1, life, c, a === undefined ? 0.4 : a);
                 r.mesh.rotation.z = slope ? Math.atan(slope) : 0;
             },
-            bolt: bolt, shell: shell, crystals: crystals, fling: fling,
+            bolt: bolt, shell: shell, fling: fling,
             onDrop(fn) { drop = fn; },
-            step(dt) { stepFlat(rings, dt); stepFlat(ripples, dt); stepShells(dt); stepBolts(dt); stepIce(dt); stepDebris(dt); },
+            step(dt) { stepFlat(rings, dt); stepFlat(ripples, dt); stepShells(dt); stepBolts(dt); stepDebris(dt); },
             /* Every program is drawn once while the scene compiles. */
             show(on) {
                 for (const r of rings) r.mesh.visible = on || r.on;
                 for (const r of ripples) r.mesh.visible = on || r.on;
                 for (const s of shells) s.mesh.visible = on || s.on;
-                zMesh.visible = on || zLive > 0; iceMesh.visible = on || iceOn > 0;
+                zMesh.visible = on || zLive > 0;
             },
             clear() {
                 for (const s of shells) { s.on = false; s.mesh.visible = false; s.v = null; }
                 for (const z of bolts) z.on = false;
                 for (const d of debris) d.on = false;
-                for (const c of ice) if (c.on) c.age = c.life;
             },
             stats() { return { rings: rings.filter(r => r.on).length, ripples: ripples.filter(r => r.on).length, bolts: bolts.filter(z => z.on).length }; },
             dispose() {
                 for (const r of rings) r.mat.dispose();
                 for (const r of ripples) r.mat.dispose();
                 for (const s of shells) s.mat.dispose();
-                ringGeo.dispose(); hexGeo.dispose(); zGeo.dispose(); zMat.dispose(); iceGeo.dispose(); iceMat.dispose(); iceMesh.dispose();
+                ringGeo.dispose(); hexGeo.dispose(); zGeo.dispose(); zMat.dispose();
             }
         };
     };
