@@ -99,10 +99,33 @@
 
     const dirty = inst => !inst.readonly && !inst.committed && inst.savedGeneration !== inst.editGeneration;
 
-    // Autosave: what is typed while a save travels waits for its own pause.
+    // The server refuses anything that names an old revision, and it checks an upload's revision until
+    // the last byte: whatever changes the draft takes its turn in one queue.
+    function exclusive(inst, job) {
+        const task = inst.saveQueue.catch(() => {}).then(job);
+        inst.saveQueue = task;
+        return task;
+    }
+
+    // A moment after the last key, at the latest four seconds after the first one.
+    function arm(inst) {
+        clearTimeout(inst.saveTimer);
+        const now = Date.now();
+        inst.pendingSince = inst.pendingSince || now;
+        inst.saveTimer = setTimeout(() => saveSafely(inst), now - inst.pendingSince > 4000 ? 0 : 650);
+    }
+
+    // Autosave: one at a time. What is typed while it travels or waits gets the next round.
     function saveSafely(inst) {
-        if (inst.disposed) return;
-        save(inst, { once: true }).catch(error => saveFailed(inst, error));
+        if (inst.disposed || inst.autosaving) return;
+        inst.autosaving = true;
+        save(inst, { once: true }).then(() => {
+            inst.autosaving = false;
+            if (dirty(inst) && !inst.disposed && !inst.draftConflict && !inst.sending) arm(inst);
+        }, error => {
+            inst.autosaving = false;
+            saveFailed(inst, error);
+        });
     }
 
     function saveFailed(inst, error) {
@@ -122,21 +145,21 @@
         paintSaveState(inst, 'saving');
         deps.edited(inst);
         clearTimeout(inst.saveTimer);
-        if (inst.attachmentBusy || inst.forwardCopying || inst.draftConflict || inst.sending) return;
-        const now = Date.now();
-        inst.pendingSince = inst.pendingSince || now;
-        // Continuous typing must not postpone the save for ever.
-        inst.saveTimer = setTimeout(() => saveSafely(inst), now - inst.pendingSince > 4000 ? 0 : 650);
+        if (inst.draftConflict || inst.sending) return;
+        arm(inst);
     }
 
-    // Without "once" the answer is only given when the server has everything (send, Ctrl+S, close).
+    // "once" is one round, enough where the draft only has to exist (autosave, files, writing help).
+    // Without it the answer comes when the server has everything (send, Ctrl+S, close, detach).
     async function save(inst, options) {
         if (inst.readonly || inst.committed || inst.disposed) return inst.draft;
         if (inst.draftConflict) throw Object.assign(new Error('draft_conflict'), { status: 409 });
         if (!options?.once) clearTimeout(inst.saveTimer);
         if (inst.savedGeneration === inst.editGeneration && inst.draft.id) return inst.draft;
-        inst.saveQueue = inst.saveQueue.catch(() => {}).then(async () => {
+        const result = await exclusive(inst, async () => {
             if (inst.disposed) throw new Error('closed');
+            if (inst.committed) return inst.draft;
+            if (inst.draftConflict) throw Object.assign(new Error('draft_conflict'), { status: 409 });
             if (inst.savedGeneration >= inst.editGeneration && inst.draft.id) return inst.draft;
             const currentGeneration = inst.editGeneration;
             const currentPayload = snapshot(inst);
@@ -164,7 +187,6 @@
             renderDraftConflict(inst);
             return inst.draft;
         });
-        const result = await inst.saveQueue;
         if (!options?.once && inst.savedGeneration < inst.editGeneration) return save(inst);
         return result;
     }
@@ -251,7 +273,7 @@
             view().paintAttachments(inst);
             renderDraftConflict(inst);
             changed(inst);
-            await save(inst);
+            await save(inst, { once: true });
             inst.conflictLocalPayload = null;
             inst.conflictLocalAttachments = [];
             setStatus(inst, inst.conflictMissingAttachments.length ? t(inst.ctx, 'draft_conflict_attachments_changed') : t(inst.ctx, 'draft_conflict_rebased'));
@@ -323,8 +345,12 @@
         inst.uploadQueueCount++;
         inst.attachmentBusy = true;
         syncSendButton(inst);
+        // Where the writer was when the files were handed over (see placePicture).
+        const then = { generation: inst.editGeneration, from: inst.editorView ? inst.editorView.state.selection.from : inst.host.querySelector('[data-body-fallback]')?.selectionStart };
         const task = inst.uploadTask.then(async () => {
             const files = await loadFiles();
+            const places = inst.places || (inst.places = new WeakMap());
+            for (const file of files) places.set(file, then);
             if (!inst.disposed) await uploadFiles(inst, files);
         }).finally(() => {
             inst.uploadQueueCount = Math.max(0, inst.uploadQueueCount - 1);
@@ -343,10 +369,45 @@
         if (!inst.previews.has(key)) inst.previews.set(key, URL.createObjectURL(file));
     }
 
+    // An answer about files knows nothing about content ids that are not saved yet: keep them.
+    function takeDraft(inst, updated) {
+        const known = new Map((inst.draft.attachments || []).map(item => [item.id, item]));
+        inst.draft = Object.assign({}, inst.draft, updated);
+        inst.draft.attachments = (updated.attachments || inst.draft.attachments || []).map(item => {
+            const local = known.get(item.id);
+            return local?.content_id && !item.content_id ? Object.assign({}, item, { inline: local.inline, content_id: local.content_id }) : item;
+        });
+    }
+
+    // The sticker module takes the caret behind the picture it puts in. Somebody who has gone on writing
+    // while it travelled keeps the place, and the field, they are in.
+    function placePicture(inst, file, previousIDs) {
+        const view = inst.editorView, field = view ? null : inst.host.querySelector('[data-body-fallback]');
+        const then = inst.places?.get(file), active = document.activeElement;
+        const selection = view?.state.selection, from = view ? selection.from : field?.selectionStart, end = field?.selectionEnd;
+        const elsewhere = !!active?.matches?.('input, textarea, [contenteditable="true"]') && active !== (view ? view.dom : field);
+        const busy = !!then && (elsewhere || inst.editGeneration !== then.generation || from !== then.from);
+        const dispatch = view?.dispatch, length = field?.value.length;
+        let mapping = null;
+        if (view) view.dispatch = transaction => { mapping = mapping || transaction.mapping; dispatch(transaction); };
+        try { inst.stickers?.uploaded(file, previousIDs); } finally { if (view) view.dispatch = dispatch; }
+        if (!busy) return;
+        if (view && mapping) {
+            const keep = selection.toJSON().type === 'text'
+                ? selection.constructor.create(view.state.doc, mapping.map(selection.anchor, -1), mapping.map(selection.head, -1))
+                : selection.getBookmark().map(mapping).resolve(view.state.doc);
+            view.dispatch(view.state.tr.setSelection(keep).scrollIntoView());
+        } else if (field) {
+            const added = field.value.length - length, shift = at => at > from ? at + added : at;
+            field.setSelectionRange(shift(from), shift(end));
+        }
+        if (active && active !== document.body && active.isConnected) active.focus({ preventScroll: true });
+    }
+
     async function uploadFiles(inst, files) {
         if (!files.length || inst.readonly) return;
         try {
-            await save(inst);
+            if (!inst.draft.id) await save(inst, { once: true });
             if (!inst.draft.id) throw new Error('draft_missing');
             for (const file of files) {
                 const key = 'upload-' + Math.random().toString(36).slice(2);
@@ -354,20 +415,19 @@
                 remember(inst, file);
                 view().paintAttachments(inst);
                 try {
-                    const previousIDs = new Set((inst.draft.attachments || []).map(item => item.id));
-                    const result = await inst.api.upload(inst.draft.id, inst.draft.revision, file, value => {
-                        const item = inst.uploads.get(key);
-                        if (item) { item.progress = value; view().paintProgress(inst, key); }
-                    }, inst.uploadController.signal);
+                    await exclusive(inst, async () => {
+                        const previousIDs = new Set((inst.draft.attachments || []).map(item => item.id));
+                        const result = await inst.api.upload(inst.draft.id, inst.draft.revision, file, value => {
+                            const item = inst.uploads.get(key);
+                            if (item) { item.progress = value; view().paintProgress(inst, key); }
+                        }, inst.uploadController.signal);
+                        // Also after closing an inline box: its last save must know the newest revision.
+                        if (result && result.revision != null && Array.isArray(result.attachments)) takeDraft(inst, result);
+                        else if (result && result.draft) takeDraft(inst, result.draft);
+                        else inst.draft.attachments = (inst.draft.attachments || []).concat([result.attachment || result]);
+                        if (!inst.disposed) placePicture(inst, file, previousIDs);
+                    });
                     if (inst.disposed) return;
-                    if (result && result.revision != null && Array.isArray(result.attachments)) {
-                        inst.draft = Object.assign({}, inst.draft, result);
-                    } else if (result && result.draft) {
-                        inst.draft = Object.assign({}, inst.draft, result.draft);
-                    } else {
-                        inst.draft.attachments = (inst.draft.attachments || []).concat([result.attachment || result]);
-                    }
-                    inst.stickers?.uploaded(file, previousIDs);
                     inst.failedUploads.delete(key);
                 } catch (error) {
                     if (inst.disposed) return;
@@ -378,7 +438,7 @@
             }
             if (!inst.draftConflict && inst.failedUploads.size === 0) {
                 changed(inst);
-                await save(inst);
+                await save(inst, { once: true });
             }
         } catch (error) {
             if (inst.disposed) return;
@@ -425,13 +485,12 @@
         syncSendButton(inst);
         inst.attachmentTask = inst.attachmentTask.catch(() => {}).then(async () => {
             try {
-                const updated = await inst.api.removeAttachment(inst.draft.id, attachmentId, inst.draft.revision);
-                inst.draft = Object.assign({}, inst.draft, updated);
+                await exclusive(inst, async () => takeDraft(inst, await inst.api.removeAttachment(inst.draft.id, attachmentId, inst.draft.revision)));
                 inst.draft.attachments = (inst.draft.attachments || []).filter(item => String(item.id) !== String(attachmentId));
                 inst.stickers?.remove(removed);
                 view().paintAttachments(inst);
                 changed(inst);
-                await save(inst);
+                await save(inst, { once: true });
             } catch (error) {
                 if (error?.status === 409) setDraftConflict(inst, error, snapshot(inst));
                 setStatus(inst, errorText(inst, error), true);
@@ -473,7 +532,7 @@
         view().paintForwardCopy(inst);
         try {
             await inst.editorPromise;
-            await save(inst);
+            if (!inst.draft.id) await save(inst, { once: true });
             for (const item of inst.forwardSources) {
                 if (inst.forwardSkipped.has(item.attachmentId)) continue;
                 if (!inst.forwardCopied.has(item.attachmentId)) await copyForwardAttachment(inst, item.attachmentId, true);
@@ -485,7 +544,7 @@
             inst.forwardCopying = false;
             view().paintForwardCopy(inst);
             if (!inst.disposed && !inst.draftConflict && inst.savedGeneration < inst.editGeneration) {
-                try { await save(inst); } catch (error) { saveFailed(inst, error); }
+                try { await save(inst, { once: true }); } catch (error) { saveFailed(inst, error); }
             }
         }
     }
@@ -497,16 +556,18 @@
         view().paintForwardCopy(inst);
         const task = (async () => {
             try {
-                await save(inst);
+                if (!inst.draft.id) await save(inst, { once: true });
                 if (!inst.draft.id) throw new Error('draft_missing');
-                const result = await inst.api.copyMessageAttachment(inst.draft.id, inst.draft.revision, item.messageId, item.attachmentId);
-                const updated = result && result.draft ? result.draft : result;
-                if (!updated || updated.revision == null || !Array.isArray(updated.attachments)) throw new Error('draft_invalid_response');
-                inst.draft = Object.assign({}, inst.draft, updated);
+                await exclusive(inst, async () => {
+                    const result = await inst.api.copyMessageAttachment(inst.draft.id, inst.draft.revision, item.messageId, item.attachmentId);
+                    const updated = result && result.draft ? result.draft : result;
+                    if (!updated || updated.revision == null || !Array.isArray(updated.attachments)) throw new Error('draft_invalid_response');
+                    takeDraft(inst, updated);
+                });
                 inst.forwardCopied.add(item.attachmentId);
                 view().paintAttachments(inst);
             } catch (error) {
-                await reconcileForwardDraft(inst);
+                await exclusive(inst, () => reconcileForwardDraft(inst));
                 setStatus(inst, errorText(inst, error), true);
             } finally {
                 if (!fromQueue) inst.forwardCopying = false;

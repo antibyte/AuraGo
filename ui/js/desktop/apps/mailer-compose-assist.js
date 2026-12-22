@@ -304,7 +304,7 @@
         if (editingLocked(inst)) return;
         const state = inst.assistPreview;
         if (!state) return;
-        if (state.generation !== inst.editGeneration || state.revision !== Number(inst.draft.revision || 0)) {
+                if (state.generation !== inst.editGeneration || state.revision !== Number(inst.draft.revision || 0)) {
             discard(inst);
             status(inst, t(inst.ctx, 'assist_stale'));
             return;

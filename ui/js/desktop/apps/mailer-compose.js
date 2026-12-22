@@ -39,7 +39,7 @@
             contacts: [], editor: null, disposed: false, editorPromise: null, saveTimer: 0, retryTimer: 0, retries: 0, pendingSince: 0, silent: false,
             saveQueue: Promise.resolve(), editGeneration: 0, savedGeneration: 0,
             assistController: null, assistPreview: null, assistTask: '', uploads: new Map(), failedUploads: new Map(), uploadQueueCount: 0, attachmentBusy: false,
-            committed: false, sending: false, discarding: false, sendLockSnapshot: null, sendLockActive: false, draftConflict: false, conflictResolving: false, conflictMissingAttachments: [], conflictLocalPayload: null, conflictLocalAttachments: [], editorLib: null, editorView: null,
+            committed: false, sending: false, discarding: false, sendLockSnapshot: null, sendLockActive: false, autosaving: false, draftConflict: false, conflictResolving: false, conflictMissingAttachments: [], conflictLocalPayload: null, conflictLocalAttachments: [], editorLib: null, editorView: null,
             forwardSources: (options.forwardMessage?.attachments || []).map(item => ({
                 messageId: String(options.forwardMessage.id || ''),
                 attachmentId: String(item.id || ''),
