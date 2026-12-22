@@ -10,7 +10,7 @@ import (
 // easyDragModules is the load order of the EasyDrag scripts (dependencies first).
 var easyDragModules = []string{
 	"easydrag-core.js", "easydrag-format.js", "easydrag-status.js", "easydrag-kit.js", "easydrag-icons.js", "easydrag-actions.js", "easydrag-delight.js", "easydrag-durable.js", "easydrag-template.js", "easydrag-credentials.js", "easydrag-model.js", "easydrag-geometry.js", "easydrag-groups.js", "easydrag-saver.js",
-	"easydrag-canvas.js", "easydrag-wires.js", "easydrag-interact.js", "easydrag-palette.js", "easydrag-template-field.js", "easydrag-fields-conditions.js", "easydrag-fields.js",
+	"easydrag-card.js", "easydrag-canvas.js", "easydrag-wires.js", "easydrag-interact.js", "easydrag-palette.js", "easydrag-template-field.js", "easydrag-fields-conditions.js", "easydrag-fields.js",
 	"easydrag-forms.js", "easydrag-blocks.js", "easydrag-batches.js", "easydrag-block-fields.js", "easydrag-transform.js", "easydrag-mapping.js", "easydrag-detail.js", "easydrag-scenarios.js", "easydrag-testing.js", "easydrag-child-history.js", "easydrag-compare.js", "easydrag-approvals.js", "easydrag-run-stream.js", "easydrag-run-start.js", "easydrag-run-stop.js", "easydrag-run-drawer.js", "easydrag-runs.js", "easydrag-metadata.js", "easydrag-publish.js",
 	"easydrag-credentials-move.js", "easydrag-library-pause.js", "easydrag-pack.js", "easydrag-credentials-purge.js", "easydrag-home-preview.js", "easydrag-home-toolbar.js", "easydrag-home-templates.js", "easydrag-home-grid.js", "easydrag-home.js", "easydrag-dialogs.js", "easydrag-history.js", "easydrag-workspace.js", "easydrag-authoring.js", "easydrag-extraction.js", "easydrag-flow-state.js", "easydrag-pill.js", "easydrag-header.js", "easydrag-editor.js", "easydrag.js",
 }
@@ -90,7 +90,6 @@ const (
 // 2026-11). The list only shrinks: no module joins it, and a listed module that falls to the
 // line or below fails the test until it is taken off.
 var easyDragLargeModules = map[string]bool{
-	"easydrag-canvas.js":   true,
 	"easydrag-model.js":    true,
 	"easydrag-template.js": true,
 }
@@ -150,6 +149,8 @@ var easyDragSplitSeams = []struct {
 	has    []string
 	hasNot []string
 }{
+	{"easydrag-card.js", []string{"function cardMarkup(", "function paintCard(", "function paintState(", "function renderNode(", "ED.card = { create, portLabels, stubWidth, layoutRoom };"}, nil},
+	{"easydrag-canvas.js", []string{"ED.card.create(", "ED.canvas = { create, portLabel, clip };"}, []string{"function cardMarkup(", "function paintCard(", "function renderNode("}},
 	{"easydrag-header.js", []string{"function renderHeader(", "function renderSaveState(", "function syncSaveChip(", "function renderIssues(", "function renderLastRun(", "function paintActions(", "const SAVE_ICONS", "ED.header = { create };"}, nil},
 	{"easydrag-editor.js", []string{"ED.header.create({", "function renderBanner(", "ED.editor = { create };"}, []string{"function renderHeader(", "function renderSaveState(", "function stateOf(", "function runNowState(", "const SAVE_ICONS"}},
 	{"easydrag-home-grid.js", []string{"function visibleFlows(", "function cardName(", "function errorCard(", "function emptyCard(", "function speak(", "function render() {", "ED.homeGrid = { create };"}, nil},

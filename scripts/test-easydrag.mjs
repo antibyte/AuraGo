@@ -190,10 +190,13 @@ const withView = M.create({ schema: 1, name: 'V', nodes: [], edges: [], viewport
 eq('the model has no viewport command and keeps a document viewport untouched', [typeof model.setViewport, withView.toJSON().viewport, withView.version], ['undefined', { x: 10, y: 20, zoom: 0.8 }, 0]);
 
 // ── geometry ──
-eq('single port in middle', G.portPoint({ x: 0, y: 0 }, 'out', 0, 1), { x: 232, y: 36 });
-eq('stacked ports', G.portPoint({ x: 0, y: 0 }, 'out', 1, 2), { x: 232, y: 60 });
-eq('height grows with ports', G.nodeHeight(3), 36 + 48 + 26);
+eq('single port in middle', G.portPoint({ x: 0, y: 0 }, 'out', 0, 1), { x: 232, y: 40 });
+eq('stacked ports', G.portPoint({ x: 0, y: 0 }, 'out', 1, 2), { x: 232, y: 52 });
+eq('height grows with ports', G.nodeHeight(3), 28 + 48 + 28);
 check('wire path', /^M0 0 C/.test(G.wirePath({ x: 0, y: 0 }, { x: 300, y: 100 })));
+check('a labelled output keeps its wire level past the label, as far as the target leaves room',
+    G.wirePath({ x: 0, y: 0, lead: 84 }, { x: 300, y: 100 }).startsWith('M0 0 L84 0 C') && G.wirePath({ x: 0, y: 0, lead: 84 }, { x: 100, y: 100 }).startsWith('M0 0 L60 0 C'));
+check('a backward wire runs back on a free lane under both cards', G.wirePath({ x: 300, y: 0 }, { x: 0, y: 0 }).includes(' L0 88 C') && G.wireMidpoint({ x: 300, y: 0 }, { x: 0, y: 0 }).y === 88);
 check('distance to wire small on curve', G.distanceToWire(G.wireMidpoint({ x: 0, y: 0 }, { x: 300, y: 100 }), { x: 0, y: 0 }, { x: 300, y: 100 }) < 1);
 const view = G.zoomAt({ x: 0, y: 0, zoom: 1 }, 2, { x: 100, y: 100 });
 eq('zoom keeps point under cursor', G.toWorld(view, { x: 100, y: 100 }), { x: 100, y: 100 });
@@ -201,7 +204,7 @@ eq('zoom clamps', G.zoomAt({ x: 0, y: 0, zoom: 1 }, 9, { x: 0, y: 0 }).zoom, G.M
 const fitted = G.fit({ x: 0, y: 0, w: 1000, h: 500 }, { w: 800, h: 600 }, 50);
 check('fit shows box', fitted.zoom > 0.6 && fitted.zoom < 0.8, JSON.stringify(fitted));
 eq('rect normalize', G.normalizeRect({ x: 10, y: 10 }, { x: 0, y: 5 }), { x: 0, y: 5, w: 10, h: 5 });
-eq('free spot avoids overlap', G.freeSpot({ x: 0, y: 0 }, [{ x: 0, y: 0, w: 232, h: 72 }]).y > 72, true);
+eq('free spot avoids overlap', G.freeSpot({ x: 0, y: 0 }, [{ x: 0, y: 0, w: 232, h: 80 }]).y > 80, true);
 
 // ── c1d02 extras (controller requirements beyond the plan) ──
 // Each block runs in guard(): a check that throws counts as one failure and the other blocks still run.
@@ -360,7 +363,7 @@ guard('c1d02 bare vm context', () => {
     const BED = bare.window.EasyDrag;
     const bm = BED.model.create({ nodes: [], edges: [] }, { types });
     const id = bm.addNode('web.search', { x: 0, y: 0 });
-    eq('c1d02 modules run without host intrinsics', [BED.template.evaluate('{{a.b | upper}}', { a: { b: 'x' } }), bm.node(id).key, BED.geometry.nodeHeight(1)], ['X', 'websuche', 72]);
+    eq('c1d02 modules run without host intrinsics', [BED.template.evaluate('{{a.b | upper}}', { a: { b: 'x' } }), bm.node(id).key, BED.geometry.nodeHeight(1)], ['X', 'websuche', 80]);
 });
 guard('c1d02 model review fixes', () => {
     // Paste renames each reference once: nodes a and a_2 plus c using both, pasted into a flow that already has a.

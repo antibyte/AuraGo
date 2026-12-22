@@ -96,8 +96,12 @@ func chainEdges(keys ...string) []templateEdge {
 	return edges
 }
 
+// columnPitch is the distance between two columns of laid-out steps. It matches COL_PITCH of the
+// editor (easydrag-geometry.js): 128 px between two cards, so a wire's item count pill fits.
+const columnPitch = 360
+
 // templateCol is the x position of the i-th column of nodes on the canvas.
-func templateCol(i int) float64 { return 80 + float64(i)*300 }
+func templateCol(i int) float64 { return 80 + float64(i)*columnPitch }
 
 // starterTemplates are listed in gallery order. Node keys are fixed
 // English identifiers so that template strings can reference them in every language.

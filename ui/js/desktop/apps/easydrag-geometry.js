@@ -6,15 +6,18 @@
     const ED = window.EasyDrag = window.EasyDrag || {};
 
     const NODE_W = 232;
-    const NODE_H = 72;
-    const PORT_TOP = 36;
+    const NODE_H = 80;
+    const PORT_TOP = 28;
     const PORT_PITCH = 24;
+    // COL_PITCH is the distance from one column of laid-out cards to the next: it leaves 128 px
+    // between two cards, room for a wire's count pill ("5 Einträge") with wire on both sides.
+    const COL_PITCH = 360;
     const GRID = 8;
     const MIN_ZOOM = 0.25;
     const MAX_ZOOM = 2;
 
     function nodeHeight(outputCount) {
-        return outputCount > 1 ? PORT_TOP + (outputCount - 1) * PORT_PITCH + 26 : NODE_H;
+        return Math.max(NODE_H, 2 * PORT_TOP + (outputCount - 1) * PORT_PITCH);
     }
 
     // portPoint returns the world position of a port. side is "in" or "out".
@@ -28,36 +31,127 @@
         return { x: position.x + NODE_W, y: position.y + y };
     }
 
-    function controlOffset(a, b) {
-        return Math.max(48, Math.min(240, Math.abs(b.x - a.x) * 0.5 + (b.x < a.x ? 80 : 0)));
+    // A wire leaves a port and enters one horizontally. Forward it is one cubic whose handles grow with
+    // the distance. Backward (the target left of the source) one cubic would run through both cards, so
+    // the wire takes three pieces: a turn down or up to a free lane, a straight run back, and a turn in.
+    // The lane lies halfway between the ports when there is room between them, else under both cards.
+    const BACK_HANDLE = 56;
+    const BACK_GAP = 128;
+    const BACK_DROP = 88;
+
+    function forwardOffset(a, b) {
+        return Math.max(36, Math.min(240, (b.x - a.x) * 0.5 + Math.min(60, Math.abs(b.y - a.y) * 0.2)));
     }
 
-    function wirePath(a, b) {
-        const dx = controlOffset(a, b);
-        return 'M' + r(a.x) + ' ' + r(a.y) + ' C' + r(a.x + dx) + ' ' + r(a.y) + ' ' + r(b.x - dx) + ' ' + r(b.y) + ' ' + r(b.x) + ' ' + r(b.y);
+    function pt(x, y) { return { x, y }; }
+
+    function cubic(a, b, handle) { return [a, pt(a.x + handle, a.y), pt(b.x - handle, b.y), b]; }
+
+    // leadOf is the straight run a wire makes before it curves. A source point with a lead (the width of
+    // the labels beside its card's outputs) keeps its wires level until they have passed those labels,
+    // as far as the target leaves room.
+    function leadOf(a, b) {
+        if (!a.lead) return 0;
+        return b.x >= a.x ? Math.max(0, Math.min(a.lead, b.x - a.x - 40)) : a.lead;
+    }
+
+    // line is the straight piece from a to b written as a cubic, so every caller samples it like a curve.
+    function line(a, b) {
+        const dx = (b.x - a.x) / 3;
+        const dy = (b.y - a.y) / 3;
+        return [a, pt(a.x + dx, a.y + dy), pt(b.x - dx, b.y - dy), b];
+    }
+
+    // curve is the bent part of the wire: one cubic forward, three pieces backward.
+    function curve(a, b) {
+        if (b.x >= a.x) return [cubic(a, b, forwardOffset(a, b))];
+        const lane = Math.abs(b.y - a.y) >= BACK_GAP ? (a.y + b.y) / 2 : Math.max(a.y, b.y) + BACK_DROP;
+        const from = pt(a.x, lane);
+        const to = pt(b.x, lane);
+        return [
+            [a, pt(a.x + BACK_HANDLE, a.y), pt(a.x + BACK_HANDLE, lane), from],
+            line(from, to),
+            [to, pt(b.x - BACK_HANDLE, lane), pt(b.x - BACK_HANDLE, b.y), b]
+        ];
+    }
+
+    // wireParts splits the wire from a to b into its lead (or null) and the bent part after it.
+    function wireParts(a, b) {
+        const lead = leadOf(a, b);
+        const start = lead ? pt(a.x + lead, a.y) : a;
+        return { lead: lead ? line(a, start) : null, start, bent: curve(start, b) };
+    }
+
+    function segments(a, b) {
+        const parts = wireParts(a, b);
+        return parts.lead ? [parts.lead, ...parts.bent] : parts.bent;
     }
 
     function r(v) { return Math.round(v * 10) / 10; }
 
-    function bezierPoint(a, b, t) {
-        const dx = controlOffset(a, b);
-        const p1 = { x: a.x + dx, y: a.y };
-        const p2 = { x: b.x - dx, y: b.y };
-        const u = 1 - t;
-        return {
-            x: u * u * u * a.x + 3 * u * u * t * p1.x + 3 * u * t * t * p2.x + t * t * t * b.x,
-            y: u * u * u * a.y + 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t * t * t * b.y
-        };
+    function xy(p) { return r(p.x) + ' ' + r(p.y); }
+
+    function curveTo(s) { return ' C' + xy(s[1]) + ' ' + xy(s[2]) + ' ' + xy(s[3]); }
+
+    function wirePath(a, b) {
+        const parts = wireParts(a, b);
+        const list = parts.bent;
+        const bent = list.length === 1 ? curveTo(list[0]) : curveTo(list[0]) + ' L' + xy(list[1][3]) + curveTo(list[2]);
+        return 'M' + xy(a) + (parts.lead ? ' L' + xy(parts.start) : '') + bent;
     }
 
-    function wireMidpoint(a, b) { return bezierPoint(a, b, 0.5); }
+    // previewPath is the wire that follows the pointer while connecting: always one cubic, so it ends
+    // exactly at the pointer and does not jump to the backward shape under it.
+    function previewPath(a, b) {
+        const lead = b.x >= a.x ? leadOf(a, b) : 0;
+        const start = lead ? pt(a.x + lead, a.y) : a;
+        const handle = b.x >= start.x ? forwardOffset(start, b) : Math.max(48, Math.min(240, (start.x - b.x) * 0.5 + 80));
+        return 'M' + xy(a) + (lead ? ' L' + xy(start) : '') + curveTo(cubic(start, b, handle));
+    }
+
+    function at(s, t) {
+        const u = 1 - t;
+        const w0 = u * u * u;
+        const w1 = 3 * u * u * t;
+        const w2 = 3 * u * t * t;
+        const w3 = t * t * t;
+        return pt(w0 * s[0].x + w1 * s[1].x + w2 * s[2].x + w3 * s[3].x, w0 * s[0].y + w1 * s[1].y + w2 * s[2].y + w3 * s[3].y);
+    }
+
+    // bezierPoint is the point at t (0 to 1) along the whole wire, each piece taking an equal share.
+    function bezierPoint(a, b, t) {
+        const list = segments(a, b);
+        const scaled = Math.max(0, Math.min(1, t)) * list.length;
+        const i = Math.min(list.length - 1, Math.floor(scaled));
+        return at(list[i], scaled - i);
+    }
+
+    // wireMidpoint is the middle of the bent part; on a backward wire the middle of its straight run.
+    function wireMidpoint(a, b) {
+        const bent = wireParts(a, b).bent;
+        return at(bent[(bent.length - 1) / 2], 0.5);
+    }
+
+    // wirePointAtX is the point of a forward wire above or below x (x only grows along it).
+    function wirePointAtX(a, b, x) {
+        if (b.x < a.x) return wireMidpoint(a, b);
+        const parts = wireParts(a, b);
+        if (x <= parts.start.x) return pt(x, a.y);
+        const s = parts.bent[0];
+        let lo = 0;
+        let hi = 1;
+        for (let i = 0; i < 24; i++) {
+            const mid = (lo + hi) / 2;
+            if (at(s, mid).x < x) lo = mid; else hi = mid;
+        }
+        return at(s, (lo + hi) / 2);
+    }
 
     // wireBounds is the box around a wire's control points; the curve never leaves it.
     function wireBounds(a, b) {
-        const dx = controlOffset(a, b);
-        const x1 = Math.min(a.x, b.x - dx);
-        const x2 = Math.max(a.x + dx, b.x);
-        return { x: x1, y: Math.min(a.y, b.y), w: x2 - x1, h: Math.abs(b.y - a.y) };
+        let x1 = Infinity; let y1 = Infinity; let x2 = -Infinity; let y2 = -Infinity;
+        segments(a, b).forEach(s => s.forEach(p => { x1 = Math.min(x1, p.x); y1 = Math.min(y1, p.y); x2 = Math.max(x2, p.x); y2 = Math.max(y2, p.y); }));
+        return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
     }
 
     function distanceToSegment(p, a, b) {
@@ -73,12 +167,14 @@
     // distanceToWire approximates the distance from p to the wire curve.
     function distanceToWire(p, a, b) {
         let best = Infinity;
-        let prev = a;
-        for (let i = 1; i <= 24; i++) {
-            const next = bezierPoint(a, b, i / 24);
-            best = Math.min(best, distanceToSegment(p, prev, next));
-            prev = next;
-        }
+        segments(a, b).forEach(seg => {
+            let prev = seg[0];
+            for (let i = 1; i <= 24; i++) {
+                const next = at(seg, i / 24);
+                best = Math.min(best, distanceToSegment(p, prev, next));
+                prev = next;
+            }
+        });
         return best;
     }
 
@@ -147,8 +243,8 @@
     }
 
     ED.geometry = {
-        NODE_W, NODE_H, PORT_TOP, PORT_PITCH, GRID, MIN_ZOOM, MAX_ZOOM,
-        nodeHeight, portPoint, wirePath, bezierPoint, wireMidpoint, wireBounds, distanceToWire, nodeRect, contains, intersects,
+        NODE_W, NODE_H, PORT_TOP, PORT_PITCH, COL_PITCH, GRID, MIN_ZOOM, MAX_ZOOM,
+        nodeHeight, portPoint, wirePath, previewPath, bezierPoint, wirePointAtX, wireMidpoint, wireBounds, distanceToWire, nodeRect, contains, intersects,
         normalizeRect, bounds, clampZoom, fit, zoomAt, toWorld, toScreen, snap, freeSpot
     };
 })();

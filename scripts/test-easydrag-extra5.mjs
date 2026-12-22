@@ -520,9 +520,9 @@ export async function run(env) {
         editor.ed.model.setLabel(T1, 'Begin');
         const redrawn = tools(T1);
         h.fireDoc('keydown', h.key('Escape', canvasEl));
-        eq('ff2 M7 with 5 steps the canvas has 5 tab stops (itself and the zoom bar), 11 with one step selected (six tools); the list buttons are not tab stops',
+        eq('ff2 M7 with 5 steps the canvas has 6 tab stops (itself, the zoom bar and Tidy up), 13 with one step selected (six tool buttons and its "+"); the list buttons are not tab stops',
             [none, one, redrawn, stops()],
-            [[5, ['-1', '-1', '-1', '-1', '-1', '-1'], ['-1', '-1', '-1', '-1', '-1']], [11, ['0', '0', '0', '0', '0', '0'], ['-1', '-1', '-1', '-1', '-1', '-1']], ['0', '0', '0', '0', '0', '0'], 5]);
+            [[6, ['-1', '-1', '-1', '-1', '-1', '-1'], ['-1', '-1', '-1', '-1', '-1']], [13, ['0', '0', '0', '0', '0', '0'], ['-1', '-1', '-1', '-1', '-1', '-1']], ['0', '0', '0', '0', '0', '0'], 6]);
         const css = fs.readFileSync(path.join(apps, '..', '..', '..', 'css', 'desktop-app-easydrag.css'), 'utf8');
         eq('ff2 M7 a focused tool button shows its toolbar', /\.ed-node:focus-within \.ed-node-tools[^{]*\{ opacity: 1;/.test(css), true);
         editor.dispose();

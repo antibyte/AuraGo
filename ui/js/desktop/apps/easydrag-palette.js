@@ -146,7 +146,7 @@
             const outs = ed.model.outputs(src);
             const port = G.portPoint(src.position, 'out', Math.max(0, outs.indexOf(scope.from.port)), outs.length);
             const dropped = scope.world();
-            at = dropped.x > port.x + 40 ? { x: dropped.x, y: dropped.y - G.NODE_H / 2 } : { x: src.position.x + G.NODE_W + 96, y: port.y - G.NODE_H / 2 };
+            at = dropped.x > port.x + 40 ? { x: dropped.x, y: dropped.y - G.NODE_H / 2 } : { x: src.position.x + G.COL_PITCH + ED.card.layoutRoom(ed.t, src, outs), y: port.y - G.NODE_H / 2 };
         } else if (scope.edge) {
             const e = ed.model.edge(scope.edge);
             const src = ed.model.node(e.source.node);

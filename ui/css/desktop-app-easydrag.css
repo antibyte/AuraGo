@@ -110,10 +110,8 @@
     --ed-rail-w: 64px;
     --ed-shadow-lg: var(--ds-elevation-4);
     --ed-glass: color-mix(in srgb, var(--ed-panel-strong) 82%, transparent);
-    /* depth of the small step tiles and hovered cards, and the light on a tile's upper half */
+    /* depth of the small step tiles and hovered cards */
     --ed-lift: color-mix(in srgb, black 22%, transparent);
-    --ed-tile-light: color-mix(in srgb, white 14%, transparent);
-    --ed-tile-shade: color-mix(in srgb, black 14%, transparent);
     /* category identity (UI-03): a solid tile and its icon colour per category. Category colour marks identity, never
        state. This is the dark band (the 11 base themes and Minimal dark); the light and Cyberpunk bands follow the block. */
     --ed-cat-trigger: #584995;
@@ -158,6 +156,22 @@
     --ed-change: var(--ed-accent);
     --ed-change-ink: color-mix(in srgb, var(--ed-change) 30%, var(--ed-text));
     --ed-on-accent: #ffffff;
+    /* canvas cards, ports and wires. The lights and shades are plain white and black mixed down; light
+       bands raise the card light and lower the shades. */
+    --ed-card-light: color-mix(in srgb, white 5%, transparent);
+    --ed-tile-light: color-mix(in srgb, white 14%, transparent);
+    --ed-tile-shade: color-mix(in srgb, black 14%, transparent);
+    --ed-shade-near: color-mix(in srgb, black 22%, transparent);
+    --ed-shade-far: color-mix(in srgb, black 24%, transparent);
+    --ed-mask: black;
+    --ed-canvas-solid: var(--vd-mat-well-color, var(--ed-bg));
+    --ed-card-edge: color-mix(in srgb, var(--ed-text) 13%, var(--ed-panel-strong));
+    --ed-card-edge-hover: color-mix(in srgb, var(--ed-text) 28%, var(--ed-panel-strong));
+    --ed-port-edge: color-mix(in srgb, var(--ed-text) 46%, var(--ed-panel-strong));
+    --ed-wire: color-mix(in srgb, var(--ed-text) 40%, var(--ed-canvas-solid));
+    --ed-radius-bar: 3px;
+    --ed-radius-plus: 7px;
+    --ed-radius-trigger: 35px;
     --ed-kit-ink: var(--ed-status-ink);
     --ed-kit-neutral: var(--ed-status-neutral);
     position: relative;
@@ -181,6 +195,9 @@
 .desktop-body[data-theme="windows_xp"] .ed-app,
 .desktop-body[data-theme="voxel_world"] .ed-app,
 .desktop-body[data-theme="amiga"] .ed-app {
+    --ed-card-light: color-mix(in srgb, white 70%, transparent);
+    --ed-shade-near: color-mix(in srgb, black 8%, transparent);
+    --ed-shade-far: color-mix(in srgb, black 9%, transparent);
     --ed-tile-light: color-mix(in srgb, white 45%, transparent);
     --ed-tile-shade: color-mix(in srgb, black 4%, transparent);
     --ed-status-ink: #ffffff;
@@ -933,10 +950,18 @@ textarea.ed-input { resize: vertical; line-height: 1.45; }
 .ed-body { position: relative; flex: 1; display: flex; min-height: 0; }
 .ed-rail { display: flex; flex-direction: column; align-items: center; gap: 4px; width: var(--ed-rail-w); flex: none; padding: 8px 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; background: var(--ed-side); box-shadow: var(--ed-side-edge); border-right: 1px solid var(--ed-border); z-index: 3; }
 .ed-rail-spacer { flex: 1; }
-.ed-rail .ed-icon-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; flex: none; width: 56px; height: auto; min-height: 48px; padding: 6px 2px; border-radius: var(--vd-mat-btn-radius, 10px); }
+.ed-rail .ed-icon-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; flex: none; width: 56px; height: auto; min-height: 50px; padding: 6px 2px; border-radius: var(--vd-mat-btn-radius, var(--ed-radius-lg)); color: var(--ed-muted); }
+.ed-rail .ed-icon-btn:hover { background: var(--ed-control-hover); color: var(--ed-text); }
 .ed-rail .ed-icon { width: 18px; height: 18px; }
 .ed-rail-caption { max-width: 100%; font-size: var(--ed-font-label); line-height: 1.1; color: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ed-rail .ed-icon-btn[aria-pressed="true"] { color: var(--ed-selected-text); background: var(--ed-selected); box-shadow: var(--ed-selected-edge); }
+.ed-rail .ed-icon-btn[aria-pressed="true"], .ed-rail .ed-icon-btn[aria-pressed="true"]:hover { color: var(--ed-selected-text); background: var(--ed-selected); }
+/* the open section carries a 3 px mark at the rail's edge (the shape that does not rely on colour) */
+.ed-rail .ed-icon-btn[aria-pressed="true"]::before { content: ""; position: absolute; left: -4px; top: 9px; bottom: 9px; width: 3px; border-radius: var(--ed-radius-bar); background: var(--ed-focus); }
+/* "Steps" is the one thing to do here: its plus sits on an accent-tinted tile */
+.ed-rail [data-ed-cmd="palette"] .ed-icon { box-sizing: border-box; width: 32px; height: 32px; padding: 6px; border-radius: var(--ed-radius-lg); background: color-mix(in srgb, var(--ed-accent) 20%, transparent); color: var(--ed-focus); stroke-width: 2.4; }
+.ed-rail [data-ed-cmd="palette"]:hover .ed-icon { background: color-mix(in srgb, var(--ed-accent) 34%, transparent); }
+/* on the pressed fill the plus takes the fill's own text colour, whatever the theme paints there */
+.ed-rail [data-ed-cmd="palette"][aria-pressed="true"] .ed-icon { color: inherit; background: color-mix(in srgb, currentColor 16%, transparent); }
 .ed-rail .ed-icon-btn[aria-disabled="true"] { opacity: 0.4; cursor: default; color: var(--ed-muted); background: transparent; }
 .ed-foot {
     display: flex; align-items: center; gap: 4px; min-height: 30px; padding: 2px 8px;
@@ -1027,7 +1052,11 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 
 /* ── canvas ─────────────────────────────────────────────────────────────────── */
 .ed-canvas { position: relative; flex: 1; min-width: 0; overflow: hidden; outline: none; touch-action: none; background: var(--ed-well); box-shadow: var(--ed-well-shadow); cursor: default; user-select: none; }
-.ed-app .ed-canvas:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ed-focus); }
+.ed-app .ed-canvas:focus-visible { outline: none; }
+/* a soft light from the top */
+.ed-canvas::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, color-mix(in srgb, var(--ed-card-light) 55%, transparent), transparent 42%); }
+/* the keyboard's ring, over everything on the canvas (canvas.js sets is-keys) */
+.ed-app .ed-canvas.is-keys:focus::after { content: ""; position: absolute; inset: 2px; border: 2px solid var(--ed-focus); border-radius: var(--ed-radius-md); pointer-events: none; z-index: 8; }
 .ed-canvas.is-space { cursor: grab; }
 .ed-canvas.is-panning { cursor: grabbing; }
 .ed-canvas.is-space .ed-world, .ed-canvas.is-panning .ed-world,
@@ -1035,9 +1064,9 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 .ed-canvas.is-space .ed-node-tools, .ed-canvas.is-panning .ed-node-tools { pointer-events: none; }
 .ed-grid {
     position: absolute; inset: 0; pointer-events: none;
-    background-image: radial-gradient(circle, color-mix(in srgb, var(--ed-text) 16%, transparent) 1px, transparent 1.3px);
+    background-image: radial-gradient(circle, color-mix(in srgb, var(--ed-text) 14%, transparent) 1.2px, transparent 1.6px);
 }
-.ed-canvas.is-zoomed-out .ed-grid { opacity: 0.5; }
+.ed-canvas.is-zoomed-out .ed-grid { opacity: 0.7; }
 .ed-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
 .ed-canvas.is-animating .ed-world { transition: transform 240ms var(--ed-ease); }
 .ed-wires { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
@@ -1050,31 +1079,48 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 
 /* node card */
 .ed-node {
-    position: absolute; left: 0; top: 0; width: 232px; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 10px;
-    border-radius: var(--vd-mat-card-radius, 14px); border: 1px solid var(--ed-border);
-    background: linear-gradient(180deg, color-mix(in srgb, var(--ed-panel-strong) 96%, white 4%), var(--ed-panel-strong));
-    box-shadow: var(--vd-mat-card-shadow, 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 6px 18px rgba(0, 0, 0, 0.18));
+    --ed-node-radius: var(--vd-mat-card-radius, var(--ed-radius-lg));
+    position: absolute; left: 0; top: 0; box-sizing: border-box; width: 232px; display: flex; align-items: center; gap: 10px; padding: 0 12px;
+    border-radius: var(--ed-node-radius); border: 1px solid var(--ed-card-edge);
+    background-color: var(--ed-panel-strong); background-image: linear-gradient(180deg, var(--ed-card-light), transparent 60%);
+    box-shadow: var(--vd-mat-card-shadow, 0 1px 2px var(--ed-shade-near), 0 6px 16px var(--ed-shade-far));
     cursor: pointer;
     transition: box-shadow var(--ed-fast) var(--ed-ease), border-color var(--ed-fast) var(--ed-ease), opacity var(--ed-base) var(--ed-ease);
 }
-.ed-node:hover { border-color: var(--ed-border-strong); box-shadow: var(--vd-mat-card-shadow, 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 10px 26px rgba(0, 0, 0, 0.24)); }
-.ed-node.is-trigger { border-radius: 30px 14px 14px 30px; }
-.ed-node.is-disabled { border-style: dashed; background-image: repeating-linear-gradient(135deg, transparent 0 8px, color-mix(in srgb, var(--ed-text) 6%, transparent) 8px 10px); }
-.ed-node.is-disabled > :not(.ed-node-badges) { opacity: 0.55; }
+.ed-node:hover { border-color: var(--ed-card-edge-hover); box-shadow: var(--vd-mat-card-shadow, 0 2px 4px var(--ed-shade-near), 0 12px 28px var(--ed-shade-far)); }
+/* the Luna UI face runs wider: a little less air keeps a name like "Nachrichten suchen" whole */
+.desktop-body[data-theme="windows_xp"] .ed-node { gap: 8px; }
+.desktop-body[data-theme="windows_xp"] .ed-node-label { letter-spacing: -0.022em; }
+/* a trigger starts the flow: its left side is fully round and a small bolt sits before it */
+.ed-node.is-trigger { border-radius: var(--ed-radius-trigger) var(--ed-node-radius) var(--ed-node-radius) var(--ed-radius-trigger); }
+.ed-node-bolt { position: absolute; left: -19px; top: 50%; display: grid; margin-top: -7px; color: var(--ed-muted); pointer-events: none; }
+.ed-node-bolt .ed-icon { width: 14px; height: 14px; fill: currentColor; }
+.ed-node.is-disabled { border-style: dashed; box-shadow: none; }
+.ed-node.is-disabled :is(.ed-node-tile, .ed-node-label, .ed-node-summary) { opacity: 0.55; }
 .ed-node.is-disabled .ed-node-label { text-decoration: line-through; text-decoration-color: var(--ed-muted); }
 .ed-node.is-unavailable .ed-node-tile { filter: grayscale(0.8); }
 .ed-node.is-new { animation: ed-pop 360ms var(--ed-ease-spring) both; }
+/* the tile is the card's hero: the solid category colour under a soft light from the top */
 .ed-node-tile {
-    display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 11px; color: var(--ed-cat-ink);
-    background: var(--ed-cat);
+    display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: var(--ed-radius-xl); color: var(--ed-cat-ink);
+    background-color: var(--ed-cat); background-image: linear-gradient(180deg, var(--ed-tile-light), transparent 52%, var(--ed-tile-shade));
+    box-shadow: inset 0 1px 0 var(--ed-tile-light), 0 1px 3px var(--ed-shade-near);
 }
 .ed-node.is-trigger .ed-node-tile { border-radius: 50%; }
-.ed-node-tile .ed-icon { width: 21px; height: 21px; }
-.ed-node-body { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.ed-node-label { font-weight: 700; font-size: var(--ed-font-card); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ed-node-summary { font-size: var(--ed-font-body); color: var(--ed-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-node-tile .ed-icon { width: 22px; height: 22px; }
+.ed-node-body { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
+.ed-node-label { font-weight: 600; font-size: var(--ed-font-card); line-height: 20px; letter-spacing: -0.006em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-node-summary { font-size: var(--ed-font-body); line-height: 18px; color: var(--ed-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ed-node-summary--muted { font-style: italic; }
-.ed-node-badges { position: absolute; top: -8px; right: 10px; display: flex; gap: 4px; }
+/* a long name takes a second line while the card has no third line */
+.ed-node-body:not(:has(.ed-node-state)) .ed-node-label { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow-wrap: anywhere; }
+.ed-node-state { display: flex; align-items: center; gap: 5px; min-width: 0; margin-top: 1px; font-size: var(--ed-font-meta); line-height: 16px; color: var(--ed-muted); font-variant-numeric: tabular-nums; }
+.ed-node-state > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-node-state .ed-icon { width: 12px; height: 12px; flex: none; }
+.ed-node-state[data-tone="run"] { color: var(--ed-info-ink); }
+.ed-node-state[data-tone="warn"] { color: var(--ed-warn-ink); }
+.ed-node-state[data-tone="error"] { color: var(--ed-danger-ink); font-weight: 600; }
+.ed-node-badges { position: absolute; top: -9px; right: 10px; display: flex; gap: 4px; }
 .ed-badge { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: white; box-shadow: 0 0 0 2px var(--ed-panel-strong); }
 .ed-badge .ed-icon { width: 11px; height: 11px; }
 .ed-badge--warn { background: var(--ed-warn); }
@@ -1094,97 +1140,135 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 .ed-node.status-success:not(.is-selected):not(:hover):has(.ed-status-disc[data-status="simulated"]) { border-color: var(--ed-border); }
 /* end status map */
 .ed-last-mark { display: inline-flex; }
-.ed-node.status-running { border-color: var(--ed-info); animation: ed-glow 1.4s ease-in-out infinite; }
-.ed-node.status-success { border-color: color-mix(in srgb, var(--ed-ok) 60%, var(--ed-border)); }
-.ed-node.status-error { border-color: var(--ed-danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ed-danger) 25%, transparent); }
-.ed-node.status-skipped { border-style: dashed; }
+.ed-node.status-running, .ed-node.status-waiting { border-color: color-mix(in srgb, var(--ed-info) 55%, var(--ed-card-edge)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ed-info) 18%, transparent), 0 8px 22px var(--ed-shade-far); }
+.ed-node.status-waiting { border-color: var(--ed-info); }
+/* the light that runs round a running card: a 2px ring over the border, a conic sweep turning behind its mask */
+.ed-node-ring { display: none; position: absolute; inset: -1px; padding: 2px; overflow: hidden; border-radius: inherit; color: var(--ed-info); pointer-events: none;
+    -webkit-mask: linear-gradient(var(--ed-mask) 0 0) content-box, linear-gradient(var(--ed-mask) 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.ed-node-ring::after { content: ""; position: absolute; left: 50%; top: 50%; width: 264px; height: 264px; margin: -132px 0 0 -132px; background: conic-gradient(transparent 0 35%, currentColor 80%, color-mix(in srgb, currentColor 40%, var(--ed-text)) 88%, transparent 89%); animation: ed-spin 1.6s linear infinite; }
+.ed-node.status-running .ed-node-ring { display: block; }
+.ed-app:not([data-motion="normal"]) .ed-node-ring::after { background: currentColor; }
+.ed-node.status-success { border-color: color-mix(in srgb, var(--ed-ok) 55%, var(--ed-card-edge)); }
+.ed-node[data-ed-flash] { animation: ed-success 900ms var(--ed-ease) 1; }
+.ed-node.status-error { border-color: var(--ed-danger); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ed-danger) 20%, transparent), 0 8px 22px var(--ed-shade-far); }
+.ed-node.status-skipped { border-style: dashed; box-shadow: none; }
 /* fade the content, not the badges: the status disc sits half over the card edge and must keep its contrast */
-.ed-node.status-skipped > :not(.ed-node-badges) { opacity: 0.55; }
+.ed-node.status-skipped :is(.ed-node-tile, .ed-node-label, .ed-node-summary) { opacity: 0.55; }
 /* selection comes after the status rules, so a selected step that ran still shows it. --ed-focus reaches 3:1 on light and
    dark cards; the raw accent does not on light ones, and its 30% ring alone was faint there. */
 .ed-node.is-selected {
     border-color: var(--ed-focus);
-    box-shadow: 0 0 0 1px var(--ed-focus), 0 0 0 5px color-mix(in srgb, var(--ed-accent) 22%, transparent), 0 12px 30px rgba(0, 0, 0, 0.26);
+    box-shadow: 0 0 0 1px var(--ed-focus), 0 0 0 5px color-mix(in srgb, var(--ed-accent) 24%, transparent), 0 12px 30px var(--ed-shade-far);
 }
 .ed-node.is-selected.status-error { border-color: var(--ed-danger); }
 .ed-node.is-selected.status-running, .ed-node.is-selected.status-queued { border-color: var(--ed-info); }
-/* the vertical space comes from a transparent border, not padding: line-clamp clips at the padding edge, and bottom padding
-   let the top of a third line show */
+/* the whole error of a failed step stands under its card while it is selected (the third line names it
+   otherwise). The vertical space comes from a transparent border, not padding: line-clamp clips at the
+   padding edge, and bottom padding let the top of a further line show */
 .ed-node-error {
-    position: absolute; left: 6px; right: 6px; top: calc(100% + 6px); padding: 0 8px; border-block: 5px solid transparent; border-radius: 8px;
-    background: color-mix(in srgb, var(--ed-danger) 16%, var(--ed-panel-strong)); color: var(--ed-danger-ink); font-size: var(--ed-font-meta); line-height: 1.35;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; pointer-events: none;
+    position: absolute; left: 0; right: 0; top: calc(100% + 10px); padding: 0 10px; border-block: 7px solid transparent; border-radius: var(--ed-radius-md);
+    background: color-mix(in srgb, var(--ed-danger) 16%, var(--ed-panel-strong)); color: var(--ed-danger-ink); font-size: var(--ed-font-meta); line-height: 1.4;
+    display: none; -webkit-box-orient: vertical; overflow: hidden; pointer-events: none;
 }
 
-/* ports */
+/* ports: an input is a slim bar on the left edge, an output a dot on the right edge. An output's tail
+   carries its label, the open wire end and the "+". */
 .ed-port {
-    position: absolute; top: var(--port-top, 50%); width: 14px; height: 14px; margin-top: -7px; border-radius: 50%; z-index: 1;
-    background: var(--ed-panel-strong); border: 2px solid var(--ed-border-strong); cursor: crosshair;
-    transition: transform var(--ed-fast) var(--ed-ease), border-color var(--ed-fast) var(--ed-ease), background var(--ed-fast) var(--ed-ease);
+    position: absolute; box-sizing: border-box; width: 14px; height: 14px; margin-top: -8px; border-radius: 50%; z-index: 1;
+    background: var(--ed-panel-strong); border: 2px solid var(--ed-port-edge); cursor: crosshair;
+    transition: box-shadow var(--ed-fast) var(--ed-ease), border-color var(--ed-fast) var(--ed-ease), background-color var(--ed-fast) var(--ed-ease);
 }
 .ed-port::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; }
-.ed-port--in { left: -8px; }
+.ed-port--in { left: -4px; width: 6px; height: 18px; margin-top: -10px; border: 0; border-radius: var(--ed-radius-bar); background: var(--ed-port-edge); }
+.ed-port--in::after { inset: -9px -13px; }
 .ed-port--out { right: -8px; }
-.ed-port:hover, .ed-canvas.is-connecting .ed-port--in:hover { transform: scale(1.35); border-color: var(--ed-accent); background: var(--ed-accent); }
-.ed-port[data-ed-port="error"] { border-color: color-mix(in srgb, var(--ed-danger) 70%, var(--ed-border)); }
-.ed-canvas.is-connecting .ed-port--in { border-color: var(--ed-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ed-accent) 18%, transparent); }
+.ed-port:hover:not(:has(.ed-port-tail:hover)), .ed-canvas.is-connecting .ed-port--in:hover { border-color: var(--ed-accent); background-color: var(--ed-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ed-accent) 24%, transparent); }
+.ed-port[data-ed-port="error"] { border-color: color-mix(in srgb, var(--ed-danger) 75%, var(--ed-panel-strong)); }
+.ed-canvas.is-connecting .ed-port--in { background-color: var(--ed-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ed-accent) 20%, transparent); }
+.ed-port-tail { position: absolute; left: 12px; top: -7px; z-index: 1; display: flex; align-items: center; height: 24px; pointer-events: none; }
+.ed-port-stub { position: relative; display: flex; justify-content: center; height: 24px; }
+.ed-port.is-open .ed-port-stub::before { content: ""; position: absolute; left: 0; right: 0; top: 11px; height: 2px; background: var(--ed-wire); }
+.ed-port.is-open .ed-port-tail, .ed-node:is(:hover, .is-selected, :focus-within) .ed-port-tail { pointer-events: auto; }
 .ed-port-label {
-    position: absolute; right: 14px; top: 50%; transform: translateY(-50%); padding: 1px 6px; border-radius: 6px;
-    font-size: var(--ed-font-meta); font-weight: 700; color: var(--ed-muted); background: var(--ed-panel-strong); white-space: nowrap; pointer-events: none;
+    position: relative; top: -7px; max-width: 100%; box-sizing: border-box; height: 14px; padding: 0 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: var(--ed-radius-sm);
+    font-size: var(--ed-font-meta); font-weight: 650; line-height: 14px; color: var(--ed-muted); background: var(--ed-canvas-solid);
 }
 .ed-port[data-ed-port="error"] .ed-port-label { color: var(--ed-danger-ink); }
+/* the button is the hit box, its ::before the rounded square that is seen */
 .ed-port-add {
-    position: absolute; left: 14px; top: 50%; width: 24px; height: 24px; padding: 0; margin-top: -12px;
-    display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--ed-border-strong);
-    background: var(--ed-panel-strong); color: var(--ed-muted); cursor: pointer; opacity: 0; transform: scale(0.6);
+    position: relative; flex: none; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; background: transparent;
+    color: var(--ed-muted); cursor: pointer; opacity: 0; pointer-events: none;
     transition: opacity var(--ed-fast) var(--ed-ease), transform var(--ed-fast) var(--ed-ease-spring);
 }
-.ed-port-add .ed-icon { width: 13px; height: 13px; }
-.ed-node:hover .ed-port-add, .ed-node.is-selected .ed-port-add { opacity: 1; transform: scale(1); }
-.ed-port-add:hover { color: var(--vd-accent-contrast); background: var(--ed-accent); border-color: var(--ed-accent); }
-.ed-node.is-readonly .ed-port-add { display: none; }
+.ed-port-add::before { content: ""; position: absolute; left: 50%; top: 50%; box-sizing: border-box; width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 1px solid var(--ed-port-edge); border-radius: var(--ed-radius-plus); background: var(--ed-panel-strong); }
+.ed-port.is-multi .ed-port-add { width: 24px; height: 22px; }
+.ed-port.is-multi .ed-port-add::before { width: 20px; height: 20px; margin: -10px 0 0 -10px; }
+.ed-port-add .ed-icon { position: relative; width: 14px; height: 14px; }
+.ed-port.is-open .ed-port-add, .ed-node:is(:hover, .is-selected) .ed-port-add, .ed-port-add:focus-visible { opacity: 1; pointer-events: auto; }
+.ed-port-add:hover { color: var(--vd-accent-contrast); }
+.ed-port-add:hover::before { background: var(--ed-accent); border-color: var(--ed-accent); }
+.ed-port-add:focus-visible { outline: none; }
+.ed-port-add:focus-visible::before { outline: 2px solid var(--ed-focus); outline-offset: 2px; }
+.ed-node.is-readonly .ed-port-add, .ed-canvas.is-connecting .ed-port-add { display: none; }
+/* without its "+" an open line would end in nothing: it steps back too while a wire is being drawn */
+.ed-canvas.is-connecting .ed-port.is-open .ed-port-stub::before { opacity: 0; }
 
-/* node toolbar: on the left, so it never covers the status and warning badges at the top right */
+/* the card's toolbar floats centred above it */
 .ed-node-tools {
-    position: absolute; left: 6px; top: -36px; display: flex; flex-wrap: wrap; max-width: 280px; gap: 2px; padding: 3px; border-radius: var(--vd-mat-card-radius, 10px);
+    position: absolute; left: 50%; bottom: calc(100% + 10px); z-index: 3; box-sizing: border-box; display: flex; gap: 2px; padding: 1px; border-radius: var(--vd-mat-card-radius, var(--ed-radius));
     background: var(--ed-glass); border: 1px solid var(--ed-border); box-shadow: var(--ed-shadow); backdrop-filter: blur(10px);
-    opacity: 0; transform: translateY(4px); pointer-events: none;
+    opacity: 0; transform: translate(-50%, 4px); pointer-events: none;
     transition: opacity var(--ed-fast) var(--ed-ease), transform var(--ed-fast) var(--ed-ease);
 }
+/* the pointer crosses the gap between card and toolbar without losing the hover */
+.ed-node-tools::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 12px; }
 /* A focused tool button shows its toolbar: no invisible focus stop. */
-.ed-node:hover .ed-node-tools, .ed-node.is-selected .ed-node-tools, .ed-node:focus-within .ed-node-tools { opacity: 1; transform: none; pointer-events: auto; }
+.ed-node:hover .ed-node-tools, .ed-node.is-selected .ed-node-tools, .ed-node:focus-within .ed-node-tools { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 .ed-canvas.is-dragging .ed-node-tools { opacity: 0; pointer-events: none; }
-.ed-node-tool { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--ed-muted); cursor: pointer; }
+.ed-node:hover, .ed-node:focus-within { z-index: 2; }
+.ed-node-tool { position: relative; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--ed-radius-md); background: transparent; color: var(--ed-muted); cursor: pointer; }
 .ed-node-tool:hover { background: var(--ed-control-hover); color: var(--ed-text); }
-.ed-node-tool[data-ed-node-tool="delete"]:hover { color: var(--ed-danger); }
+.ed-node-tool[data-ed-node-tool="delete"]:hover { color: var(--ed-danger-ink); background: color-mix(in srgb, var(--ed-danger) 16%, transparent); }
 .ed-node-tool[aria-disabled="true"] { opacity: 0.4; cursor: default; }
 .ed-node-tool[aria-disabled="true"]:hover { background: transparent; color: var(--ed-muted); }
-.ed-node-tool .ed-icon { width: 15px; height: 15px; }
+.ed-node-tool .ed-icon { width: 16px; height: 16px; }
 
 .ed-canvas.is-zoomed-out .ed-port-label, .ed-canvas.is-zoomed-out .ed-node-tools { visibility: hidden; }
-.ed-canvas.is-zoomed-out .ed-node-summary { display: none; }
-.ed-canvas.is-zoomed-out .ed-node-label { font-size: var(--ed-font-head); }
+.ed-canvas.is-zoomed-out .ed-node-summary, .ed-canvas.is-zoomed-out .ed-node-state { display: none; }
+.ed-canvas.is-zoomed-out .ed-node-label { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow-wrap: break-word; hyphens: auto; font-size: var(--ed-font-head); line-height: 22px; }
 
 /* wires */
-.ed-edge { pointer-events: none; }
+.ed-edge { pointer-events: none; --ed-line: var(--ed-wire); }
 .ed-wire-hit { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: pointer; }
-.ed-wire { fill: none; stroke: color-mix(in srgb, var(--ed-muted) 75%, transparent); stroke-width: 2; stroke-linecap: round; transition: stroke var(--ed-fast) var(--ed-ease), stroke-width var(--ed-fast) var(--ed-ease), opacity var(--ed-base) var(--ed-ease); }
-.ed-edge.is-hover .ed-wire, .ed-edge.is-drop-target .ed-wire { stroke: var(--ed-accent); stroke-width: 3; }
+.ed-wire, .ed-wire-head { fill: none; stroke: var(--ed-line); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: stroke var(--ed-fast) var(--ed-ease), stroke-width var(--ed-fast) var(--ed-ease), opacity var(--ed-base) var(--ed-ease); }
+/* state colours: a wire that carried data is green, a running one blue, a skipped one faint and dashed */
+.ed-edge.is-delivered { --ed-line: var(--ed-ok); }
+.ed-edge.is-flowing { --ed-line: var(--ed-info); }
+.ed-edge.is-delivered .ed-wire, .ed-edge.is-flowing .ed-wire { stroke-width: 2.5; }
+.ed-edge.is-error-port, .ed-edge.is-broken { --ed-line: color-mix(in srgb, var(--ed-danger) 75%, var(--ed-canvas-solid)); }
+.ed-edge.is-error-port:not(.is-delivered) .ed-wire, .ed-edge.is-broken .ed-wire { stroke-dasharray: 2 5; }
+.ed-edge.is-skipped .ed-wire { stroke-dasharray: 3 6; }
+.ed-edge.is-skipped, .ed-edge.is-disabled { opacity: 0.45; }
+/* the path through the hovered card: the accent, quietened; the others step back */
+.ed-canvas.has-path .ed-edge:not(.is-path) { opacity: 0.3; }
+.ed-canvas.has-path .ed-edge.is-path { --ed-line: color-mix(in srgb, var(--ed-focus) 70%, var(--ed-canvas-solid)); }
+.ed-canvas.has-path .ed-edge.is-path .ed-wire { stroke-width: 2.5; }
+.ed-edge.is-hover, .ed-canvas .ed-edge.is-drop-target, .ed-canvas .ed-edge.is-selected { --ed-line: var(--ed-focus); opacity: 1; }
+.ed-edge.is-hover .ed-wire, .ed-edge.is-drop-target .ed-wire, .ed-edge.is-selected .ed-wire { stroke-width: 2.5; }
 .ed-edge.is-drop-target .ed-wire { stroke-dasharray: 6 5; animation: ed-dash 0.6s linear infinite; }
-.ed-edge.is-selected .ed-wire { stroke: var(--ed-accent); stroke-width: 3; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ed-accent) 60%, transparent)); }
-.ed-edge.is-error-port .ed-wire { stroke: color-mix(in srgb, var(--ed-danger) 70%, transparent); stroke-dasharray: 2 5; }
-.ed-edge.is-broken .ed-wire { stroke: color-mix(in srgb, var(--ed-danger) 70%, transparent); stroke-dasharray: 2 5; }
-.ed-edge.is-disabled .ed-wire { opacity: 0.35; }
-.ed-edge.is-delivered .ed-wire { stroke: color-mix(in srgb, var(--ed-text) 60%, transparent); stroke-width: 2.5; }
-.ed-edge.is-flowing .ed-wire { stroke: var(--ed-info); stroke-width: 2.5; stroke-dasharray: 8 8; animation: ed-dash 0.5s linear infinite; }
-.ed-edge.is-skipped .ed-wire { stroke-dasharray: 3 6; opacity: 0.4; }
-.ed-canvas.has-path .ed-edge:not(.is-path) .ed-wire { opacity: 0.2; }
-.ed-canvas.has-path .ed-edge.is-path .ed-wire { stroke: var(--ed-accent); stroke-width: 2.5; }
+.ed-edge.is-selected .ed-wire { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ed-accent) 60%, transparent)); }
+/* one light from source to target as data arrives (wires.js pulse) */
+.ed-wire-pulse { fill: none; stroke: color-mix(in srgb, var(--ed-line) 35%, var(--ed-text)); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 26 200; stroke-dashoffset: 26; filter: drop-shadow(0 0 5px var(--ed-line)); animation: ed-travel 720ms linear 1 both; }
+.ed-app:not([data-motion="normal"]) .ed-wire-pulse { display: none; }
 .ed-wire-preview { fill: none; stroke: var(--ed-accent); stroke-width: 2.5; stroke-dasharray: 7 6; animation: ed-dash 0.6s linear infinite; }
 .ed-wire-preview.is-invalid { stroke: var(--ed-danger); }
 .ed-wire-preview.is-valid { stroke-dasharray: none; }
-.ed-pill rect { fill: var(--ed-panel-strong); stroke: var(--ed-border-strong); }
-.ed-pill text { fill: var(--ed-text); font: 700 var(--ed-font-meta)/1 var(--ds-font-sans, system-ui, sans-serif); }
+.ed-pill rect { fill: var(--ed-canvas-solid); stroke: var(--ed-border-strong); stroke-width: 1.25; }
+.ed-pill text { fill: var(--ed-text); font: 650 var(--ed-font-meta)/1 var(--ds-font-sans, system-ui, sans-serif); font-variant-numeric: tabular-nums; }
+.ed-pill.is-delivered rect { stroke: var(--ed-ok); }
+.ed-pill.is-delivered text { fill: var(--ed-ok-ink); }
+.ed-pill.is-bare { pointer-events: auto; }
+.ed-pill.is-under { opacity: 0; }
 .ed-wire-actions { position: absolute; left: 0; top: 0; display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--ed-glass); border: 1px solid var(--ed-border); box-shadow: var(--ed-shadow); backdrop-filter: blur(10px); transform-origin: 0 0; z-index: 2; }
 .ed-wire-btn { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ed-text); cursor: pointer; }
 .ed-wire-btn:hover { background: var(--ed-accent); color: var(--vd-accent-contrast); }
@@ -1195,16 +1279,23 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 .ed-empty { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
 .ed-empty .ed-empty-card { pointer-events: auto; padding: 26px 30px; border-radius: 20px; background: var(--ed-glass); border: 1px dashed var(--ed-border-strong); backdrop-filter: blur(8px); animation: ed-rise 320ms var(--ed-ease) both; }
 .ed-zoom {
-    position: absolute; left: 12px; bottom: 12px; display: flex; align-items: center; gap: 2px; padding: 3px;
-    border-radius: var(--vd-mat-card-radius, 12px); background: var(--ed-glass); border: 1px solid var(--ed-border); box-shadow: var(--ed-shadow); backdrop-filter: blur(10px);
+    position: absolute; left: 12px; bottom: 12px; z-index: 4; display: flex; align-items: center; gap: 2px; padding: 3px;
+    border-radius: var(--vd-mat-card-radius, var(--ed-radius-lg)); background: var(--ed-glass); border: 1px solid var(--ed-border); box-shadow: var(--ed-shadow); backdrop-filter: blur(10px);
 }
-.ed-zoom-value { min-width: 50px; height: 28px; border: 0; border-radius: 8px; background: transparent; color: var(--ed-text); font-family: inherit; font-weight: 600; font-size: var(--ed-font-meta); line-height: 1; font-variant-numeric: tabular-nums; cursor: pointer; }
+.ed-zoom .ed-icon-btn { width: 36px; height: 36px; flex: none; }
+.ed-zoom .ed-icon-btn[aria-disabled="true"] { opacity: 0.4; cursor: default; background: transparent; }
+.ed-zoom .ed-icon { width: 18px; height: 18px; }
+.ed-zoom-value { min-width: 56px; height: 36px; border: 0; border-radius: var(--ed-radius-md); background: transparent; color: var(--ed-text); font-family: inherit; font-weight: 600; font-size: var(--ed-font-meta); line-height: 1; font-variant-numeric: tabular-nums; cursor: pointer; }
 .ed-zoom-value:hover { background: var(--ed-control-hover); }
+.ed-zoom-sep { width: 1px; height: 20px; margin: 0 4px; background: var(--ed-border-strong); }
+/* the minimap comes with a pan or zoom and goes again; never while the whole flow is in view */
 .ed-minimap {
-    position: absolute; right: 12px; bottom: 12px; width: 200px; height: 130px; overflow: hidden; cursor: pointer;
-    border-radius: var(--vd-mat-card-radius, 12px); background: var(--ed-glass); border: 1px solid var(--ed-border); box-shadow: var(--ed-shadow); backdrop-filter: blur(10px);
-    transition: opacity var(--ed-base) var(--ed-ease), right var(--ed-base) var(--ed-ease);
+    position: absolute; right: 12px; bottom: 12px; z-index: 4; width: 180px; height: 112px; overflow: hidden; cursor: pointer;
+    border-radius: var(--vd-mat-card-radius, var(--ed-radius-lg)); background: var(--ed-glass); border: 1px solid var(--ed-border); box-shadow: var(--ed-shadow); backdrop-filter: blur(10px);
+    opacity: 0; visibility: hidden; transform: translateY(6px); pointer-events: none;
+    transition: opacity var(--ed-base) var(--ed-ease), transform var(--ed-base) var(--ed-ease), visibility 0s linear var(--ed-base), right var(--ed-base) var(--ed-ease);
 }
+.ed-minimap.is-shown:not(.is-whole) { opacity: 1; visibility: visible; transform: none; pointer-events: auto; transition-delay: 0s; }
 .ed-minimap svg { width: 100%; height: 100%; }
 .ed-minimap-wire { stroke: color-mix(in srgb, var(--ed-muted) 55%, transparent); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .ed-minimap-nodes rect { fill: var(--ed-mark); }
@@ -1820,13 +1911,11 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 @keyframes ed-spin { to { transform: rotate(360deg); } }
 @keyframes ed-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 @keyframes ed-dash { to { stroke-dashoffset: -16; } }
+@keyframes ed-travel { to { stroke-dashoffset: -100; } }
 @keyframes ed-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes ed-slide-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
 @keyframes ed-pop { from { opacity: 0; scale: 0.85; } to { opacity: 1; scale: 1; } }
-@keyframes ed-glow {
-    0%, 100% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--ed-info) 25%, transparent), 0 6px 18px rgba(0, 0, 0, 0.18); }
-    50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--ed-info) 12%, transparent), 0 6px 18px rgba(0, 0, 0, 0.18); }
-}
+@keyframes ed-success { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ed-ok) 70%, transparent); } 35% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--ed-ok) 35%, transparent); } 100% { box-shadow: 0 0 0 12px transparent; } }
 @keyframes ed-flash { 0% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--ed-accent) 60%, transparent); } 100% { box-shadow: 0 0 0 0 transparent; } }
 
 /* Lebendigkeit: one gate for all motion. ED.delight sets data-motion="normal" on .ed-app when nothing asks
@@ -1836,20 +1925,19 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 .ed-app:not([data-motion="normal"]) *, .ed-app:not([data-motion="normal"]) *::before, .ed-app:not([data-motion="normal"]) *::after {
     animation: none !important;
 }
-.ed-app:not([data-motion="normal"]) .ed-edge.is-flowing .ed-wire { stroke-dasharray: none; }
 
 @media (pointer: coarse) {
     .ed-app .ed-btn, .ed-app .ed-icon-btn, .ed-app .ed-node-tool, .ed-app .ed-switch-btn,
     .ed-app .ed-subtabs button, .ed-app button.ed-foot-item, .ed-app .ed-port-add,
     .ed-app .ed-toast-action, .ed-app .ed-callout-action, .ed-app .ed-disclosure-head { min-width: 44px; min-height: 44px; }
-    .ed-app .ed-port-add { width: 44px; height: 44px; margin-top: -22px; }
+    .ed-app .ed-port-add { width: 44px; height: 44px; margin: -10px -10px -10px -8px; }
     .ed-app .ed-input, .ed-app .ed-title-input, .ed-app textarea, .ed-app select { font-size: var(--ed-font-card); }
 }
 @container (max-width: 760px) {
     .ed-app .ed-btn, .ed-app .ed-icon-btn, .ed-app .ed-node-tool, .ed-app .ed-switch-btn,
     .ed-app .ed-subtabs button, .ed-app button.ed-foot-item, .ed-app .ed-port-add,
     .ed-app .ed-toast-action, .ed-app .ed-callout-action, .ed-app .ed-disclosure-head { min-width: 44px; min-height: 44px; }
-    .ed-app .ed-port-add { width: 44px; height: 44px; margin-top: -22px; }
+    .ed-app .ed-port-add { width: 44px; height: 44px; margin: -10px -10px -10px -8px; }
     .ed-app .ed-input, .ed-app .ed-title-input, .ed-app textarea, .ed-app select { font-size: var(--ed-font-card); }
     .ed-app .ed-error { font-size: var(--ed-font-body); line-height: 1.45; }
 }
@@ -1870,14 +1958,14 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
    The selected card paints above the next one, its error moves below the tools, and an 8 px bridge keeps
    the hover over the gap. */
 @media (pointer: coarse) {
-    .ed-app .ed-node-tools { top: calc(100% + 6px); flex-wrap: nowrap; max-width: none; }
-    .ed-app .ed-node-tools::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 8px; }
+    .ed-app .ed-node-tools { top: calc(100% + 8px); bottom: auto; }
+    .ed-app .ed-node-tools::after { top: auto; bottom: 100%; }
     .ed-app .ed-node.is-selected { z-index: 1; }
     .ed-app .ed-node:is(.is-selected, :hover, :focus-within) .ed-node-error { top: calc(100% + 64px); }
 }
 @container (max-width: 760px) {
-    .ed-app .ed-node-tools { top: calc(100% + 6px); flex-wrap: nowrap; max-width: none; }
-    .ed-app .ed-node-tools::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 8px; }
+    .ed-app .ed-node-tools { top: calc(100% + 8px); bottom: auto; }
+    .ed-app .ed-node-tools::after { top: auto; bottom: 100%; }
     .ed-app .ed-node.is-selected { z-index: 1; }
     .ed-app .ed-node:is(.is-selected, :hover, :focus-within) .ed-node-error { top: calc(100% + 64px); }
 }
@@ -1886,12 +1974,10 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
     .ed-app *, .ed-app *::before, .ed-app *::after {
         animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important;
     }
-    .ed-edge.is-flowing .ed-wire { stroke-dasharray: none; }
 }
 .desktop-body[data-animations="false"] .ed-app *, .desktop-body[data-animations="false"] .ed-app *::before, .desktop-body[data-animations="false"] .ed-app *::after {
     animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important;
 }
-.desktop-body[data-animations="false"] .ed-app .ed-edge.is-flowing .ed-wire { stroke-dasharray: none; }
 
 /* ── additions for markup that tasks 1d-03 to 1d-07 added after this stylesheet was planned ───────────── */
 /* forms and fields */
@@ -1988,12 +2074,17 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
     .ed-badge--issue, .ed-guide { background-color: Highlight; }
 
     /* wires and their previews: SVG strokes keep their author colours */
-    .ed-app .ed-edge .ed-wire { stroke: CanvasText; }
+    .ed-app .ed-edge .ed-wire, .ed-app .ed-edge .ed-wire-head { stroke: CanvasText; }
     .ed-app .ed-edge.is-selected .ed-wire, .ed-app .ed-edge.is-hover .ed-wire, .ed-app .ed-edge.is-drop-target .ed-wire, .ed-app .ed-edge.is-flowing .ed-wire,
-    .ed-app .ed-edge.is-broken .ed-wire, .ed-app .ed-canvas.has-path .ed-edge.is-path .ed-wire, .ed-app .ed-wire-preview { stroke: Highlight; }
+    .ed-app .ed-edge.is-broken .ed-wire, .ed-app .ed-canvas.has-path .ed-edge.is-path .ed-wire, .ed-app .ed-wire-preview,
+    .ed-app .ed-edge.is-selected .ed-wire-head, .ed-app .ed-edge.is-hover .ed-wire-head, .ed-app .ed-edge.is-flowing .ed-wire-head { stroke: Highlight; }
     .ed-app .ed-wire-preview.is-invalid { stroke: GrayText; }
     .ed-app .ed-pill rect { fill: Canvas; stroke: CanvasText; }
     .ed-app .ed-pill text { fill: CanvasText; }
+    .ed-app .ed-port { border-color: CanvasText; }
+    .ed-app .ed-port--in, .ed-app .ed-port.is-open .ed-port-stub::before { background-color: CanvasText; }
+    .ed-app .ed-port-add::before { border-color: ButtonText; background-color: ButtonFace; }
+    .ed-app .ed-node-ring { display: none; }
     .ed-minimap-nodes rect { fill: CanvasText; }
     .ed-minimap-view { fill: none; stroke: Highlight; }
     .ed-flow-preview .ed-mini-shine { display: none; }
@@ -2060,7 +2151,7 @@ button.ed-foot-item:hover { background: var(--ed-control-hover); color: var(--ed
 .ed-port-tip > span { min-width: 0; }
 
 /* a selected card shows its whole error (polish: the box is clamped to 2 lines otherwise) */
-.ed-node.is-selected .ed-node-error { -webkit-line-clamp: 8; z-index: 2; }
+.ed-node.is-selected .ed-node-error { display: -webkit-box; -webkit-line-clamp: 8; z-index: 2; }
 /* the reason of a failed or offline save, in view next to the state */
 .ed-save-reason { max-width: 28ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; }
 

@@ -6,7 +6,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { webcrypto } from 'node:crypto';
 
-const MODULES = ['easydrag-core.js', 'easydrag-kit.js', 'easydrag-format.js', 'easydrag-status.js', 'easydrag-actions.js', 'easydrag-template.js', 'easydrag-credentials.js', 'easydrag-model.js', 'easydrag-geometry.js', 'easydrag-canvas.js', 'easydrag-wires.js', 'easydrag-interact.js',
+const MODULES = ['easydrag-core.js', 'easydrag-kit.js', 'easydrag-format.js', 'easydrag-status.js', 'easydrag-actions.js', 'easydrag-template.js', 'easydrag-credentials.js', 'easydrag-model.js', 'easydrag-geometry.js', 'easydrag-card.js', 'easydrag-canvas.js', 'easydrag-wires.js', 'easydrag-interact.js',
     'easydrag-palette.js', 'easydrag-template-field.js', 'easydrag-fields-conditions.js', 'easydrag-fields.js', 'easydrag-forms.js', 'easydrag-blocks.js', 'easydrag-block-fields.js', 'easydrag-transform.js', 'easydrag-mapping.js'];
 const A = 'n_aaaaaaaa';
 const B = 'n_bbbbbbbb';
@@ -231,9 +231,9 @@ export async function run(env) {
         eq('c1d04 Tab and Shift+Tab on the canvas move focus on and add no step',
             [afterStep, inMiddle, inField, h.quickAdds.length, h.model.doc.nodes.length], [false, false, false, 0, 2]);
         interact.select([A]);
-        h.card(A).querySelector('[data-ed-node-tool="add"]').fire('click');
+        h.card(A).querySelector('[data-ed-port-add]').fire('click');
         h.card(A).querySelector('[data-ed-node-tool="connect"]').fire('click');
-        eq('c1d04 Add opens quick-add from the first output and Connect opens the picker',
+        eq('c1d04 the "+" opens quick-add from its output and Connect opens the picker',
             [h.quickAdds.map(q => [q.x, q.y, q.from]), h.connects], [[[8, 0, { node: A, port: 'out' }]], [{ nodeId: A }]]);
         eq('c1d04 Space and Enter on the canvas keep their shortcuts', [interact.handleKey(key(' ')), el.classList.contains('is-space'), h.press(key('Enter')), h.details.length], [true, true, true, 1]);
         interact.handleKeyUp(key(' '));
@@ -298,7 +298,7 @@ export async function run(env) {
         eq('c1d04 lost pointer capture cancels a drag', [h.pos(B), h.ed.dragging, moveListeners() === idle], [origin, false, true]);
         // The minimap follows its pointer through the same helper.
         const mini = h.el.querySelector('.ed-minimap svg');
-        mini.getBoundingClientRect = () => ({ left: 0, top: 0, right: 200, bottom: 130, width: 200, height: 130 });
+        mini.getBoundingClientRect = () => ({ left: 0, top: 0, right: 180, bottom: 112, width: 180, height: 112 });
         const miniMoves = () => (mini.listeners.pointermove || []).length;
         mini.fire('pointerdown', h.pe(41, 50, 50, { pointerType: 'touch' }));
         mini.fire('pointercancel', h.pe(41, 50, 50, { pointerType: 'touch' }));
@@ -359,6 +359,12 @@ export async function run(env) {
         eq('c1d04 a port tap under 4px opens the picker and a longer drag still connects by pulling',
             [outTap, inTap, tap.connects.length, tap.quickAdds.map(q => q.from)],
             [[edgesBefore, [{ nodeId: A, port: 'out', side: 'out' }], 0], [true, [{ nodeId: A, port: 'out', side: 'out' }, { nodeId: B, port: 'in', side: 'in' }], '["' + A + '>' + B + '"]'], 2, [{ node: A, port: 'out' }]]);
+        const plus = harness(twoNodes());
+        plus.card(A).querySelector('[data-ed-port-add]').fire('pointerdown', plus.pe(76, 232, 40));
+        const early = plus.quickAdds.length;
+        plus.el.fire('pointerup', plus.pe(76, 233, 40));
+        eq('c1d04 the "+" opens quick-add on a tap, not on the press, and never the connect picker',
+            [early, plus.quickAdds.map(q => q.from), plus.connects.length], [0, [{ node: A, port: 'out' }], 0]);
         // When the document changed during the pick-up, a cancel must not undo that change.
         const q = harness(twoNodes());
         q.card(B).querySelector('.ed-port--in').fire('pointerdown', q.pe(53, 600, 36));
@@ -399,6 +405,8 @@ export async function run(env) {
             const dst = h.model.node(D);
             const outs = h.model.outputs(src);
             const a = h.ED.geometry.portPoint(src.position, 'out', outs.indexOf(port), outs.length);
+            // a labelled output's wire runs level past its label before it curves
+            a.lead = h.ED.card.stubWidth(h.ED.card.portLabels(h.ed.t, src, outs));
             const b = h.ED.geometry.portPoint(dst.position, 'in', 0, h.model.outputs(dst).length);
             return h.ED.geometry.wirePath(a, b);
         };
@@ -461,7 +469,7 @@ export async function run(env) {
         h.canvas.dispose();
         const listening = elements.filter(node => Object.values(node.listeners).some(list => list.length)).map(node => node.className || node.localName);
         eq('c1d04 dispose cancels a drag and leaves no listeners, timeouts, frames or bus subscriptions',
-            [busy, h.pos(B), listening, h.timers.size, h.frames.size, h.subscriptions.size, h.observers], [[true, true, 11], origin, [], 0, 0, 0, { observed: 1, disconnected: 1 }]);
+            [busy, h.pos(B), listening, h.timers.size, h.frames.size, h.subscriptions.size, h.observers], [[true, true, 12], origin, [], 0, 0, 0, { observed: 1, disconnected: 1 }]);
         eq('c1d04 the dispose checks log no errors', h.logged, []);
     });
 
@@ -543,7 +551,7 @@ export async function run(env) {
             [panned, h.counts.minimapNodes - drawn, nodes.html.includes('is-selected')], [[0, true, true, '600'], 0, true]);
         // A click on the minimap still centres the view on the point under it.
         const mini = h.el.querySelector('.ed-minimap svg');
-        mini.getBoundingClientRect = () => ({ left: 0, top: 0, right: 200, bottom: 130, width: 200, height: 130 });
+        mini.getBoundingClientRect = () => ({ left: 0, top: 0, right: 180, bottom: 112, width: 180, height: 112 });
         const scale = Number(mini.dataset.scale);
         mini.fire('pointerdown', h.pe(3, 716 * scale + Number(mini.dataset.ox), 36 * scale + Number(mini.dataset.oy)));
         mini.fire('pointerup', h.pe(3, 0, 0));
