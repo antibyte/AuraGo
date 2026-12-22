@@ -199,8 +199,10 @@ func TestAnthropicSystemMessageExtraction(t *testing.T) {
 		t.Fatalf("translate: %v", err)
 	}
 
-	if got := anthropicSystemTextForTest(t, ant.System); got != "System prompt 1\n\nSystem prompt 2" {
-		t.Errorf("system = %q, want concatenated system prompts", got)
+	// The first prompt is cached alone; the rest of the leading run follows uncached.
+	blocks, _ := ant.System.([]anthropicContentBlock)
+	if len(blocks) != 2 || blocks[0].Text != "System prompt 1" || blocks[1].Text != "System prompt 2" || blocks[1].CacheControl != nil {
+		t.Errorf("system = %+v, want both system prompts in order", blocks)
 	}
 	if len(ant.Messages) != 3 {
 		t.Fatalf("messages len = %d, want 3", len(ant.Messages))

@@ -2,6 +2,19 @@
     'use strict';
 
     const activeListeners = new Map();
+    // Preview sheets that loaded once stay known for the lifetime of the app, so a re-render shows them at once.
+    const loadedSheets = new Set();
+
+    // Every card loops at its own stable phase of the 6 s cycle; the clock makes a re-render continue the loop.
+    function previewPhase(id) {
+        let hash = 0;
+        for (const char of String(id)) hash = (hash * 31 + char.charCodeAt(0)) % 6000;
+        return (performance.now() + hash) % 6000;
+    }
+
+    function previewDelay(id) {
+        return '-' + (previewPhase(id) / 1000).toFixed(3) + 's';
+    }
 
     function render(host, windowId, context) {
         const ctx = context || {};
@@ -124,6 +137,49 @@
             if (btn) btn.focus();
         }
 
+        // Only thumbs on screen animate (and fetch their preview sheet).
+        let thumbObserver = null;
+
+        function loadSheet(thumb, id) {
+            const url = thumb.dataset.sheet;
+            delete thumb.dataset.sheet;
+            const image = new Image();
+            image.src = url;
+            image.decode().then(() => {
+                loadedSheets.add(url);
+                thumb.style.setProperty('--pet-delay', previewDelay(id));
+                thumb.style.backgroundImage = `url('${url}')`;
+                thumb.classList.add('is-sheet');
+            }, () => {}); // The poster stays.
+        }
+
+        function setThumbLive(thumb, live) {
+            thumb.classList.toggle('is-live', live);
+            if (!live) return;
+            const id = thumb.closest('.vd-pet-picker-card').dataset.id;
+            // A paused loop lags behind the clock; put it back so a later re-render continues at the same cell.
+            const phase = previewPhase(id);
+            for (const animation of thumb.getAnimations?.() || []) animation.currentTime = phase + animation.effect.getTiming().delay + 6000;
+            if (thumb.dataset.sheet) loadSheet(thumb, id);
+        }
+
+        function stopObservingThumbs() {
+            if (thumbObserver) thumbObserver.disconnect();
+            thumbObserver = null;
+        }
+
+        function observeThumbs() {
+            const thumbs = grid.querySelectorAll('.vd-pet-picker-thumb');
+            if (typeof window.IntersectionObserver !== 'function') {
+                thumbs.forEach(thumb => setThumbLive(thumb, true));
+                return;
+            }
+            thumbObserver = new IntersectionObserver(entries => {
+                entries.forEach(entry => setThumbLive(entry.target, entry.isIntersecting));
+            }, { root: grid, rootMargin: '120px' });
+            thumbs.forEach(thumb => thumbObserver.observe(thumb));
+        }
+
         // Keeps open pickers in sync after the active pet changes elsewhere; it only sets state and re-renders.
         function onActiveChanged(event) {
             const id = event && event.detail && event.detail.id;
@@ -134,11 +190,13 @@
         window.addEventListener('aurago:pet-active-changed', onActiveChanged);
         const removeActiveListener = function () {
             window.removeEventListener('aurago:pet-active-changed', onActiveChanged);
+            stopObservingThumbs();
         };
         if (typeof ctx.registerWindowCleanup === 'function') ctx.registerWindowCleanup(windowId, removeActiveListener);
         activeListeners.set(windowId, removeActiveListener);
 
         function renderGrid() {
+            stopObservingThumbs();
             if (!pets.length) {
                 grid.innerHTML = `<div class="vd-pet-picker-empty">${esc(t('desktop.pet_empty'))}</div>`;
                 return;
@@ -152,9 +210,14 @@
                         <button type="button" data-variant="white" data-group="${esc(info.group)}" aria-pressed="${info.variant === 'white'}">${esc(t('desktop.pet_variant_white'))}</button>
                         <button type="button" data-variant="black" data-group="${esc(info.group)}" aria-pressed="${info.variant === 'black'}">${esc(t('desktop.pet_variant_black'))}</button>
                     </div>` : '';
+                const version = encodeURIComponent(window.BUILD_VERSION || 'dev');
+                const sheet = model ? '/3d/pets/' + model + '/preview.webp?v=' + version : '';
+                const loaded = loadedSheets.has(sheet);
+                const image = !model ? petAssetURL(pet.id, pet.spritesheet)
+                    : loaded ? sheet : '/3d/pets/' + model + '/thumbnail.png?v=' + version;
                 return `
                 <div class="vd-pet-picker-card${pet.id === activeId ? ' is-active' : ''}" data-id="${esc(pet.id)}"${hidden ? ' hidden' : ''}>
-                    <div class="vd-pet-picker-thumb${model ? ' is-model' : ''}" style="background-image:url('${model ? '/3d/pets/' + model + '/thumbnail.png?v=' + encodeURIComponent(window.BUILD_VERSION || 'dev') : petAssetURL(pet.id, pet.spritesheet)}')"></div>
+                    <div class="vd-pet-picker-thumb${model ? ' is-model' : ''}${loaded ? ' is-sheet' : ''}"${model && !loaded ? ` data-sheet="${esc(sheet)}"` : ''} style="background-image:url('${image}');--pet-delay:${previewDelay(pet.id)}"></div>
                     <div class="vd-pet-picker-name">${esc(pet.display_name || pet.id)}</div>${toggle}
                     <div class="vd-pet-picker-desc">${esc(pet.description || '')}</div>
                     <button type="button" class="vd-pet-picker-select vd-btn-secondary" data-id="${esc(pet.id)}">${esc(t('desktop.pet_select'))}</button>
@@ -178,6 +241,7 @@
                     focusVariantToggle(info.group, btn.dataset.variant);
                 });
             });
+            observeThumbs();
         }
 
         async function activatePet(id) {

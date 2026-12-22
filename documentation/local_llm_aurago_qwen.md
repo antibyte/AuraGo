@@ -170,10 +170,13 @@ indirect tool path never widens them.
 The local transport enables native prefix reuse from the first attested
 request, including helper requests. llama.cpp retains conversation state in
 bounded RAM and matches actual rendered tokens; changed instructions are never
-ignored. For Ling, the static system prompt remains in the first system
-message and `# TURN CONTEXT` moves intact into a second system message. Its
+ignored. No system message is moved to the front, so the older conversation
+keeps its tokens. For Ling, the static system prompt remains in the first
+system message and `# TURN CONTEXT` sits intact in its own system message,
+either split off the first one or left where the request placed it. Its
 embedded template can then render the stable tool schemas before volatile
-context. Qwen retains its single-system-message format.
+context. Qwen allows only one system message: the leading run is merged into it
+and later system messages become labelled user notices at the same place.
 Qwen uses `--slot-prompt-similarity 0.999999`: only a complete input-prefix
 match at the supported 16K/32K limits reuses the current slot directly. Partial
 matches search saved RAM contexts, preventing a shorter helper from hiding a

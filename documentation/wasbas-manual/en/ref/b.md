@@ -258,8 +258,7 @@ final value of the parameter is copied back into the argument.
 #### Remarks
 - A `TYPE` value passed `ByRef` is a true reference: the procedure works on the caller's record, and every change shows
   at once.
-- Arrays are always passed by reference, with or without `ByRef`. A procedure that changes an array element changes it
-  for the caller.
+- Arrays passed with `ByRef` or without a modifier share the caller's array. Editing an element changes it for the caller.
 - Use `ByRef` when a procedure must change the caller's variables, for example to return two results at once. The
   chapter [[procedures]] shows more examples.
 - `ByRef` is the default in QBasic. In WasBas, `ByVal` is the default, as in [[ByVal]].
@@ -361,7 +360,7 @@ None.
 - A `TYPE` value passed `ByVal` is copied field by field, nested records and array fields included.
 - A class object passed `ByVal` is copied as a reference. The procedure sees the same object, so changes to its fields
   show for the caller. Assigning a new object to the parameter does not change the caller's variable.
-- An array is passed by reference even when it is passed `ByVal`. A change to an element shows for the caller.
+- Explicit `ByVal` on an array parameter makes a private copy with the same bounds and elements. See [[CopyArray]].
 - Lambda parameters are always `ByVal`. See [[lambdas]].
 
 #### Example

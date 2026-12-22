@@ -1,11 +1,13 @@
 package homedash
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 )
@@ -26,6 +28,55 @@ type DashboardSummary struct {
 	ApprovedRevision int64     `json:"approved_revision"`
 	UpdatedAt        time.Time `json:"updated_at"`
 	SavedBy          string    `json:"saved_by"`
+	Look             *Look     `json:"look,omitempty"`    // without the palette snapshot
+	Pages            int       `json:"pages"`             // number of pages
+	Widgets          int       `json:"widgets"`           // widgets on all pages
+	Preview          []Tile    `json:"preview,omitempty"` // first page, at most MaxPreviewTiles
+}
+
+// MaxPreviewTiles limits the preview of one list row; a card shows about eight rows of the page.
+const MaxPreviewTiles = 24
+
+// Tile is one placed widget of the preview in the dashboard list: its place on the 12-column grid
+// and what it is, never its title or entity.
+type Tile struct {
+	X       int    `json:"x"`
+	Y       int    `json:"y"`
+	W       int    `json:"w"`
+	H       int    `json:"h"`
+	Type    string `json:"type"`
+	Variant string `json:"variant,omitempty"`
+}
+
+// summarize fills the row fields that come from the stored document. A document that does not
+// parse leaves them empty; the list still shows the dashboard.
+func (sum *DashboardSummary) summarize(raw string) {
+	var doc struct {
+		Icon  string `json:"icon"`
+		Look  Look   `json:"look"`
+		Pages []Page `json:"pages"`
+	}
+	if json.Unmarshal([]byte(raw), &doc) != nil {
+		return
+	}
+	doc.Look.Palette.Snapshot = nil
+	sum.Icon, sum.Look, sum.Pages = doc.Icon, &doc.Look, len(doc.Pages)
+	for _, p := range doc.Pages {
+		sum.Widgets += len(p.Widgets)
+	}
+	if len(doc.Pages) == 0 {
+		return
+	}
+	kinds := make(map[string]Widget, len(doc.Pages[0].Widgets))
+	for _, w := range doc.Pages[0].Widgets {
+		kinds[w.ID] = w
+	}
+	items := slices.Clone(doc.Pages[0].Layouts.LG)
+	slices.SortStableFunc(items, func(a, b LayoutItem) int { return cmp.Or(cmp.Compare(a.Y, b.Y), cmp.Compare(a.X, b.X)) })
+	for _, it := range items[:min(len(items), MaxPreviewTiles)] {
+		w := kinds[it.ID]
+		sum.Preview = append(sum.Preview, Tile{X: it.X, Y: it.Y, W: it.W, H: it.H, Type: w.Type, Variant: w.Variant})
+	}
 }
 
 // RevisionInfo is one entry of a dashboard's revision history.
@@ -224,12 +275,7 @@ func (s *Store) ListDashboards(ctx context.Context) ([]DashboardSummary, error) 
 			return nil, err
 		}
 		sum.UpdatedAt = parseTS(updated)
-		var icon struct {
-			Icon string `json:"icon"`
-		}
-		if json.Unmarshal([]byte(raw), &icon) == nil {
-			sum.Icon = icon.Icon
-		}
+		sum.summarize(raw)
 		out = append(out, sum)
 	}
 	return out, rows.Err()

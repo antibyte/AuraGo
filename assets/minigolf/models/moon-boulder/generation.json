@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "model": "moon-boulder",
+  "date": "2026-12-21",
+  "tripo": {
+    "tool": "tripo_text_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "quad": false,
+    "face_limit": 4000,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "prompt_text": "A rounded moon rock, light and dark grey with a few small round impact craters and chipped flat facets, faint violet tint in the shaded areas. Stylized chunky toy-like game prop for a family minigolf diorama. Smooth clean surfaces, flat matte hand-painted colours, no gloss. One single closed solid object, isolated on a plain background: no ground plane, no base, no pedestal, no cast shadow, no text.",
+    "negative_prompt": "ground plane, base, pedestal, grass, floor, sand, water, cast shadow, scenery, background, text, watermark, logo, people, animals, glossy, metallic, photorealistic",
+    "state": "success",
+    "task_id": "01a29ab4-531a-7ddc-8cfd-d65ebd67ad55",
+    "model_id": "01a29ab5-8e05-74fb-968c-a4ba55c8ab92",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "task_id": "01a29abe-39a8-75d4-87a1-03a3860c1a85",
+      "export_id": "01a29abe-39be-75ad-9ff1-0da9a7d7abe4",
+      "file_name": "moon_boulder.glb"
+    },
+    "raw_mesh_sha256": "e7eac37f932b89c3ca699a2f6b2584d1e770bdfa9fdd9f0c627c25d1da895467",
+    "raw_mesh_bytes": 470940,
+    "_note": "One text-to-3D task and one export per model, no silent re-runs. The raw download is the signed Tripo export; it stays outside the repository.",
+    "terms": "The model was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/minigolf/models/build.py",
+    "roster": "assets/minigolf/models/models.json"
+  }
+}

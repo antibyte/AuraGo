@@ -1,7 +1,10 @@
 package ui
 
 import (
+	"bytes"
 	"encoding/json"
+	"fmt"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -9,6 +12,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/go-rod/rod/lib/proto"
 )
 
 // TestChatThemeOpticsRenderInTheBrowser opens the real chat page in a headless
@@ -59,6 +64,11 @@ func TestChatThemeOpticsRenderInTheBrowser(t *testing.T) {
 	browser := newSmokeBrowser(t)
 	p := browser.MustPage().Timeout(60 * time.Second)
 	p.MustSetViewport(1440, 900, 1, false)
+	// This probe reads a live frame. Reduced motion paints only a single
+	// static frame, whose WebGL drawing buffer can already be discarded.
+	if err := (proto.EmulationSetEmulatedMedia{Features: []*proto.EmulationMediaFeature{{Name: "prefers-reduced-motion", Value: "no-preference"}}}).Call(p); err != nil {
+		t.Fatal(err)
+	}
 	p.MustNavigate(srv.URL).MustWaitLoad()
 	p.MustWait(`() => !!window.AuraChatThemeEffects && !!window.AuraChatThemeOptics && !!window.AuraThemeOptics`)
 
@@ -353,6 +363,189 @@ func TestChatLatticeOpticsKeepsTheLowerHalfCalm(t *testing.T) {
 	}
 	if got.UpperMotion < 0.5 {
 		t.Errorf("lattice grid stopped animating (upper half motion %.2f < 0.5)", got.UpperMotion)
+	}
+	p.MustClose()
+}
+
+// TestThemeOpticsRedrawsUnderReducedMotionBrowser holds the renderer to its
+// still-frame contract: without a running loop every theme change and every
+// resize paints a new frame, and the loop follows the system motion setting.
+func TestThemeOpticsRedrawsUnderReducedMotionBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+
+	const fixture = `<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#101820}#host{position:relative;width:320px;height:200px;overflow:auto}</style>
+</head><body><div id="host"></div><script src="/js/shared/theme-optics-core.js"></script></body></html>`
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/" {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			_, _ = w.Write([]byte(fixture))
+			return
+		}
+		http.FileServer(http.FS(Content)).ServeHTTP(w, r)
+	}))
+	defer srv.Close()
+
+	browser := newSmokeBrowser(t)
+	p := browser.MustPage().Timeout(120 * time.Second)
+	p.MustSetViewport(800, 600, 1, false)
+	motion := func(value string) {
+		t.Helper()
+		if err := (proto.EmulationSetEmulatedMedia{Features: []*proto.EmulationMediaFeature{{Name: "prefers-reduced-motion", Value: value}}}).Call(p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	motion("reduce")
+	p.MustNavigate(srv.URL).MustWaitLoad()
+	p.MustWait(`() => !!window.AuraThemeOptics`)
+
+	draws := func() int { return p.MustEval(`() => window.draws`).Int() }
+	// settled waits until the draw count holds still for one observation window.
+	settled := func(what string) int {
+		t.Helper()
+		deadline := time.Now().Add(20 * time.Second)
+		last := draws()
+		for time.Now().Before(deadline) {
+			time.Sleep(400 * time.Millisecond)
+			now := draws()
+			if now == last {
+				return now
+			}
+			last = now
+		}
+		t.Fatalf("%s: the renderer keeps drawing (%d draws)", what, last)
+		return 0
+	}
+	moreThan := func(count int, what string) {
+		t.Helper()
+		deadline := time.Now().Add(20 * time.Second)
+		for time.Now().Before(deadline) {
+			if draws() > count {
+				return
+			}
+			time.Sleep(50 * time.Millisecond)
+		}
+		t.Fatalf("%s: %d draws, want more than %d", what, draws(), count)
+	}
+
+	first := p.MustEval(`() => {
+		const renderer = window.AuraThemeOptics.createRenderer({ container: document.getElementById('host'), maxDpr: 1 });
+		if (!renderer) return { error: 'WebGL renderer unavailable' };
+		const gl = renderer.canvas.getContext('webgl') || renderer.canvas.getContext('experimental-webgl');
+		const drawArrays = gl.drawArrays.bind(gl);
+		window.draws = 0;
+		gl.drawArrays = (...args) => { window.draws++; drawArrays(...args); };
+		window.show = index => {
+			renderer.applyRecipe({
+				optics: window.AuraThemeOptics.optics[index],
+				palette: { primary: '#1b1030', secondary: '#7b4dff', accent: '#ffd23f' },
+				intensity: 0.46, speed: 0.6, blend: 'screen'
+			});
+			renderer.start();
+			return { draws: window.draws, ready: renderer.canvas.classList.contains('is-ready'), error: window.AuraThemeOptics.lastError };
+		};
+		return window.show(0);
+	}`)
+	if first.Get("draws").Int() != 1 || !first.Get("ready").Bool() {
+		t.Fatalf("a) reduced motion must paint one still frame and reveal it: %s", first.String())
+	}
+	// the ResizeObserver reports once on its own; the baseline comes after that
+	baseline := settled("a) reduced motion")
+
+	second := p.MustEval(`() => window.show(1)`)
+	if second.Get("draws").Int() <= baseline || !second.Get("ready").Bool() {
+		t.Fatalf("b) a new optics under reduced motion must paint and reveal again (%d draws before): %s", baseline, second.String())
+	}
+
+	baseline = settled("b) reduced motion")
+	p.MustEval(`() => { document.getElementById('host').style.width = '480px'; }`)
+	moreThan(baseline, "c) a resize under reduced motion must paint again")
+
+	baseline = settled("c) reduced motion")
+	motion("no-preference")
+	moreThan(baseline+5, "d) normal motion must start the loop")
+
+	motion("reduce")
+	baseline = settled("e) reduced motion must stop the loop")
+	time.Sleep(400 * time.Millisecond) // the observation window itself, nothing to poll for
+	if after := draws(); after != baseline {
+		t.Fatalf("e) reduced motion must stop the loop: %d -> %d draws", baseline, after)
+	}
+	p.MustClose()
+}
+
+// TestChatLollipopOpticsNeverDarkenThePageBrowser checks the composited picture:
+// on the pink Lollipop page the backdrop may only add light, a darker spot reads
+// as a grey smudge.
+func TestChatLollipopOpticsNeverDarkenThePageBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+
+	// the chat page colour of the Lollipop theme, #d8a5c3
+	const width, height, pageR, pageG, pageB = 640, 400, 0xd8, 0xa5, 0xc3
+	const fixture = `<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#d8a5c3}#host{position:relative;width:640px;height:400px;overflow:hidden;isolation:isolate;background:#d8a5c3}
+#host canvas{position:absolute;left:0;top:0;width:100%;height:100%;transition:none}</style>
+</head><body><div id="host"></div><script src="/js/shared/theme-optics-core.js"></script><script src="/js/chat/theme-optics-recipes.js"></script></body></html>`
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/" {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			_, _ = w.Write([]byte(fixture))
+			return
+		}
+		http.FileServer(http.FS(Content)).ServeHTTP(w, r)
+	}))
+	defer srv.Close()
+
+	browser := newSmokeBrowser(t)
+	p := browser.MustPage().Timeout(60 * time.Second)
+	p.MustSetViewport(width, height, 1, false)
+	// reduced motion draws one still frame, the same one on every run
+	if err := (proto.EmulationSetEmulatedMedia{Features: []*proto.EmulationMediaFeature{{Name: "prefers-reduced-motion", Value: "reduce"}}}).Call(p); err != nil {
+		t.Fatal(err)
+	}
+	p.MustNavigate(srv.URL).MustWaitLoad()
+	p.MustWait(`() => !!window.AuraThemeOptics && !!window.AuraChatThemeOptics`)
+
+	if problem := p.MustEval(`() => new Promise(resolve => {
+		const renderer = window.AuraThemeOptics.createRenderer({ container: document.getElementById('host'), maxDpr: 1 });
+		if (!renderer) return resolve('WebGL renderer unavailable');
+		renderer.applyRecipe(window.AuraChatThemeOptics.recipeFor('lollipop'));
+		renderer.start();
+		requestAnimationFrame(() => requestAnimationFrame(() => resolve(window.AuraThemeOptics.lastError ||
+			(renderer.canvas.classList.contains('is-ready') ? '' : 'no frame was drawn'))));
+	})`).Str(); problem != "" {
+		t.Fatalf("lollipop optics: %s", problem)
+	}
+
+	shot, err := png.Decode(bytes.NewReader(p.MustScreenshot()))
+	if err != nil {
+		t.Fatalf("decode screenshot: %v", err)
+	}
+	if shot.Bounds().Dx() < width || shot.Bounds().Dy() < height {
+		t.Fatalf("screenshot is %v, want at least %dx%d", shot.Bounds(), width, height)
+	}
+	darkest, lightest, lit := 0, 0, 0
+	for y := 0; y < height; y++ {
+		for x := 0; x < width; x++ {
+			r, g, b, _ := shot.At(x, y).RGBA()
+			dr, dg, db := int(r>>8)-pageR, int(g>>8)-pageG, int(b>>8)-pageB
+			darkest = min(darkest, dr, dg, db)
+			lightest = max(lightest, dr, dg, db)
+			if dg >= 8 {
+				lit++
+			}
+		}
+	}
+	measured := fmt.Sprintf("darkest %d, lightest %+d against the page, %d of %d pixels at least 8 lighter in green",
+		darkest, lightest, lit, width*height)
+	t.Log(measured)
+	if darkest < -2 {
+		t.Errorf("lollipop backdrop darkens the page: %s", measured)
+	}
+	if lit < width*height/100 {
+		t.Errorf("lollipop backdrop is invisible: %s", measured)
 	}
 	p.MustClose()
 }

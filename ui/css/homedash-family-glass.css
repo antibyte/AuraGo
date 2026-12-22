@@ -53,7 +53,7 @@
 .hd-root[data-hd-corners="square"] [data-hd-family="glass"], .hd-root[data-hd-corners="square"][data-hd-family="glass"] { --hd-g-bezel-r: 0px; --hd-g-paddle-r: 0px; }
 
 /* T5 Glass layers: theme edge on the frame, theme glow on a focused control, gradient-backdrop blur on the frame. */
-.hd-widget[data-hd-family="glass"] > .hd-frame::after { content: ""; position: absolute; inset: 0; border-radius: var(--hd-radius-card); box-shadow: var(--hd-theme-edge); pointer-events: none; }
+.hd-widget[data-hd-family="glass"] > .hd-frame::after { content: ""; position: absolute; inset: 0; border-radius: var(--hd-frame-r); box-shadow: var(--hd-theme-edge); pointer-events: none; }
 .hd-widget[data-hd-family="glass"] :is(.hd-toggle, .hd-seg-opt):is(:focus-visible, [data-hd-focus="ring"])::before { content: ""; position: absolute; inset: 0; border-radius: var(--hd-radius-control); box-shadow: var(--hd-theme-glow); pointer-events: none; }
 .hd-widget[data-hd-family="glass"] .hd-rocker:is(:focus-visible, [data-hd-focus="ring"])::before { content: ""; position: absolute; inset: 0; border-radius: var(--hd-g-bezel-r); box-shadow: var(--hd-theme-glow); pointer-events: none; }
 .hd-widget[data-hd-family="glass"] .hd-push:is(:focus-visible, [data-hd-focus="ring"])::before { content: ""; position: absolute; inset: 0; border-radius: var(--hd-corners-control); box-shadow: var(--hd-theme-glow); pointer-events: none; }
@@ -203,9 +203,9 @@
 .hd-widget[data-hd-family="glass"][data-hd-pending="true"]:is([data-hd-type="switch"], [data-hd-type="action"], [data-hd-type="light"]) .hd-push[data-hd-variant="chip"]::after { opacity: 1; }
 @container hd-widget (max-width: 139px) and (max-height: 139px) { .hd-widget[data-hd-family="glass"]:is([data-hd-type="switch"], [data-hd-type="action"], [data-hd-type="light"]) .hd-push[data-hd-variant="chip"]::after { inset: 0; margin: auto; inline-size: 30px; block-size: 30px; } } /* G-1: the 1x1 chip shows the icon only, so the ring sits on it */
 
-/* Switch tile: the whole body is the key; the glyph sits on a disc (a shadow spread, so the tile geometry stays), filled with the accent when on. */
-.hd-widget[data-hd-family="glass"][data-hd-type="switch"] .hd-push[data-hd-variant="tile"] { background: var(--hd-g-sheen), color-mix(in srgb, var(--hd-edge-tint) 10%, var(--hd-surface)); color: var(--hd-ink); border-radius: var(--hd-g-bezel-r); box-shadow: var(--hd-edge-hi), var(--hd-g-surface-edge); }
-.hd-widget[data-hd-family="glass"][data-hd-type="switch"] .hd-push[data-hd-variant="tile"][aria-checked="true"] { background: var(--hd-g-sheen), color-mix(in srgb, var(--hd-on) 22%, color-mix(in srgb, var(--hd-edge-tint) 10%, var(--hd-surface))); }
+/* Switch tile: the card is the key and takes the accent when on; the glyph sits on a disc (a shadow spread, so the tile geometry stays), filled with the accent when on. */
+.hd-widget[data-hd-family="glass"][data-hd-type="switch"] .hd-push[data-hd-variant="tile"] { background: transparent; color: var(--hd-ink); border-radius: var(--hd-g-bezel-r); box-shadow: none; }
+.hd-widget[data-hd-family="glass"][data-hd-type="switch"][data-hd-variant="tile"][data-hd-on="true"]:not([data-hd-status="unavailable"]) > .hd-frame { background: linear-gradient(165deg, color-mix(in srgb, var(--hd-on) 34%, transparent), color-mix(in srgb, var(--hd-on) 12%, transparent)), var(--hd-card-bg); } /* on: the whole card is lit, not a slab inside it */
 .hd-widget[data-hd-family="glass"][data-hd-type="switch"] .hd-push[data-hd-variant="tile"] .hd-ico { border-radius: var(--hd-radius-pill); background: var(--hd-track); box-shadow: 0 0 0 8px var(--hd-track); }
 .hd-widget[data-hd-family="glass"][data-hd-type="switch"] .hd-push[data-hd-variant="tile"][aria-checked="true"] .hd-ico { background: var(--hd-on); color: var(--hd-on-ink); box-shadow: 0 0 0 8px var(--hd-on); }
 @container hd-widget (min-height: 200px) { .hd-widget[data-hd-family="glass"][data-hd-type="switch"] .hd-push[data-hd-variant="tile"] .hd-ico { box-shadow: 0 0 0 10px var(--hd-track); } .hd-widget[data-hd-family="glass"][data-hd-type="switch"] .hd-push[data-hd-variant="tile"][aria-checked="true"] .hd-ico { box-shadow: 0 0 0 10px var(--hd-on); } }
@@ -216,11 +216,16 @@
 @container hd-widget (min-height: 200px) { .hd-widget[data-hd-family="glass"][data-hd-type="switch"] .hd-push[data-hd-variant="tile"]::after { inline-size: 68px; block-size: 68px; } }
 .hd-widget[data-hd-family="glass"][data-hd-pending="true"] .hd-push[data-hd-variant="tile"]::after { opacity: 1; }
 
-/* Light tile: a glass slab; the wash is the light colour (18-40 % by level, set by structure), the disc is filled with it when on. */
-.hd-widget[data-hd-family="glass"] .hd-ltile { background: var(--hd-g-sheen), color-mix(in srgb, var(--hd-edge-tint) 10%, var(--hd-surface)); color: var(--hd-ink); border-radius: var(--hd-g-bezel-r); box-shadow: var(--hd-edge-hi), var(--hd-g-surface-edge); }
-.hd-widget[data-hd-family="glass"] .hd-ltile .hd-ltile-wash { background: var(--hd-light-on); }
-.hd-root[data-hd-scheme="dark"] .hd-widget[data-hd-family="glass"] .hd-ltile .hd-ltile-wash { background: radial-gradient(circle at 16px 16px, color-mix(in srgb, var(--hd-light-on) 55%, var(--hd-edge-tint)), transparent 55%), linear-gradient(90deg, color-mix(in srgb, var(--hd-light-on) 22%, transparent), color-mix(in srgb, var(--hd-light-on) 70%, transparent) 55%, color-mix(in srgb, var(--hd-light-on) 55%, var(--hd-edge-tint))); } /* G-2: warm light, dim under the numeral and brightest at the fill edge and around the badge, not a flat brown */
-.hd-root[data-hd-scheme="dark"] .hd-widget[data-hd-family="glass"] .hd-ltile:not([data-hd-empty="true"]) .hd-ltile-wash { opacity: calc(0.55 + 0.3 * var(--hd-value, 0)); }
+/* Light tile: the card itself is the tile. The level is a bar at its foot (the lit part, a 3px gap, the rest of the track) and the lamp throws its light over the card, stronger with the level. */
+.hd-widget[data-hd-family="glass"] .hd-ltile { --hd-lt-badge: 36px; --hd-lt-bar: 10px; --hd-lt-pct: calc(var(--hd-value, 0) * 100%); padding: 2px 0 calc(var(--hd-lt-bar) + 10px); overflow: visible; background: transparent; border: 0; border-radius: var(--hd-radius-pill); box-shadow: none; color: var(--hd-ink); }
+.hd-widget[data-hd-family="glass"] .hd-ltile::before { content: ""; position: absolute; inset: -70px -30px; z-index: 0; background: radial-gradient(farthest-side at 24% 30%, color-mix(in srgb, var(--hd-light-on) 34%, transparent), transparent); opacity: 0; pointer-events: none; }
+.hd-widget[data-hd-family="glass"] .hd-ltile[data-hd-on="true"]::before { opacity: calc(0.45 + 0.55 * var(--hd-value, 0)); }
+.hd-widget[data-hd-family="glass"] .hd-ltile .hd-ltile-wash, .hd-widget[data-hd-family="glass"] .hd-ltile[data-hd-on="true"][data-hd-empty="true"] .hd-ltile-wash { inset: auto 0 0; z-index: 1; block-size: var(--hd-lt-bar); transform: none; opacity: 1; border-radius: var(--hd-radius-pill);
+  background: linear-gradient(90deg, var(--hd-light-on) calc(var(--hd-lt-pct) - 1px), transparent var(--hd-lt-pct), transparent calc(var(--hd-lt-pct) + 3px), var(--hd-track) calc(var(--hd-lt-pct) + 4px)); }
+.hd-widget[data-hd-family="glass"] .hd-ltile:not([data-hd-on="true"]) .hd-ltile-wash { background: var(--hd-track); }
+.hd-widget[data-hd-family="glass"] .hd-ltile[data-hd-on="true"][data-hd-empty="true"] .hd-ltile-wash { background: var(--hd-light-on); }
+@container hd-widget (max-height: 139px) { .hd-widget[data-hd-family="glass"] .hd-ltile { --hd-lt-badge: 26px; --hd-lt-bar: 6px; padding: 0 0 12px; } }
+@container hd-widget (min-height: 140px) and (min-width: 140px) { .hd-widget[data-hd-family="glass"] .hd-ltile > .hd-numeral { font-size: min(24cqmin, calc(var(--hd-body-h) - var(--hd-lt-badge) - 34px)); } }
 .hd-widget[data-hd-family="glass"] .hd-ltile > .hd-iconbadge { border-radius: var(--hd-radius-pill); background: var(--hd-accent-soft); color: var(--hd-accent); }
 .hd-widget[data-hd-family="glass"] .hd-ltile[data-hd-on="true"] > .hd-iconbadge { background: var(--hd-light-on); color: var(--hd-on-ink); }
 .hd-widget[data-hd-family="glass"] .hd-ltile .hd-num-unit { color: color-mix(in srgb, var(--hd-ink-muted) 35%, var(--hd-ink)); } /* the muted unit measured 3.5-4.4:1 on the wash */
@@ -309,7 +314,7 @@
 .hd-widget[data-hd-family="glass"][data-hd-armed="true"] :is(.hd-push, .hd-pick, .hd-ltile, .hd-seg, .hd-stepper) { outline: var(--hd-stroke-2) solid var(--hd-accent); outline-offset: 2px; }
 .hd-widget[data-hd-family="glass"][data-hd-status="error"] :is(.hd-slider-thumb, .hd-ct-thumb) { box-shadow: var(--hd-thumb-shadow), 0 0 0 var(--hd-stroke-1) var(--hd-alert); }
 /* Unavailable: hollow controls, no fill, dashed card (widgets.css). */
-.hd-widget[data-hd-family="glass"][data-hd-status="unavailable"][data-hd-status] :is(.hd-push, .hd-pick, .hd-step, .hd-ltile) { background: transparent; box-shadow: inset 0 0 0 var(--hd-stroke-1) var(--hd-ink-faint); }
+.hd-widget[data-hd-family="glass"][data-hd-status="unavailable"][data-hd-status] :is(.hd-push, .hd-pick, .hd-step) { background: transparent; box-shadow: inset 0 0 0 var(--hd-stroke-1) var(--hd-ink-faint); }
 .hd-widget[data-hd-family="glass"][data-hd-status="unavailable"] .hd-ltile-wash { display: none; }
 .hd-widget[data-hd-family="glass"][data-hd-status="unavailable"] :is(.hd-slider-fill, .hd-bar-fill, .hd-bar-bulb) { display: none; }
 .hd-widget[data-hd-family="glass"][data-hd-status="unavailable"] :is(.hd-slider-thumb, .hd-ct-thumb, .hd-wheel-thumb) { background: transparent; border-color: transparent; box-shadow: inset 0 0 0 var(--hd-stroke-1) var(--hd-ink-faint); }

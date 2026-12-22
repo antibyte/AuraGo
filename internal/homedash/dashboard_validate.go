@@ -160,7 +160,7 @@ func Validate(doc Dashboard, cat WidgetCatalog, known func(EntityID) (Entity, bo
 
 func (v *validator) look(l Look) {
 	v.enum("/look/family", l.Family, v.cat.Families...)
-	v.enum("/look/palette/mode", l.Palette.Mode, "theme", "dark", "light", "custom")
+	v.enum("/look/palette/mode", l.Palette.Mode, "signature", "theme", "dark", "light", "custom")
 	switch c := l.Palette.Custom; {
 	case l.Palette.Mode == "custom" && c == nil:
 		v.err("/look/palette/custom", IssueRequired, "a custom palette needs accent, surface_hue and scheme")

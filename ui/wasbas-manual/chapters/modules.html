@@ -363,4 +363,8 @@ Public <span class="hl-kw">Sub</span> Doubler()
 <span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
 <pre class="wbm-output">value: 20</pre>
 </figure>
+<h2 id="modules--import-aliases">Import aliases</h2>
+<p>Use <code>Import U = Util</code> to refer to the imported module as <code>U</code>. The form <code>Import Util As U</code> has the same effect. The alias is local to the importing module and may qualify public names, such as <code>U.Answer</code> or <code>U.Box(Of Integer)</code>.</p>
+<h2 id="modules--namespaces">Namespaces</h2>
+<p>Use <code>Namespace Model</code> and <code>End Namespace</code> to group declarations in a named scope. Public declarations can be accessed with a qualifier such as <code>Model.Point</code>. A local alias such as <code>Import M = Model</code> provides another name for the scope.</p>
 </article>

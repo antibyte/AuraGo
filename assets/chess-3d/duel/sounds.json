@@ -1,0 +1,575 @@
+{
+ "service": "ElevenLabs sound effects",
+ "flow": "Sf5CMMO4SEsYqSrUOxrW",
+ "made": "2026-12-22",
+ "kinds": {
+  "duel-ash": {
+   "prompt": "Dry ash and glowing embers crumbling and blowing away, soft crackling hiss fading out",
+   "takes": [
+    {
+     "take": 1,
+     "generation": "bz6jUUtNTeSdBsbteX0Y",
+     "seconds": 2.2,
+     "used": true
+    },
+    {
+     "take": 2,
+     "generation": "rTV0je2JxBTDIaF9MlIw",
+     "seconds": 2.2,
+     "used": true
+    }
+   ]
+  },
+  "duel-bone": {
+   "prompt": "Several bones snapping at once, loud dry crack, close-mic",
+   "takes": [
+    {
+     "take": 1,
+     "generation": "A8uQr6GWOmkHgVPalHZg",
+     "seconds": 1,
+     "used": true
+    },
+    {
+     "take": 2,
+     "generation": "eoQhnC6TXm6zz5EsJRQO",
+     "seconds": 1,
+     "used": true
+    }
+   ]
+  },
+  "duel-boom": {
+   "prompt": "Deep sub bass impact boom, single hit, dark tail",
+   "takes": [
+    {
+     "take": 1,
+     "generation": "BEU7aLXbs1L2iZnmO2RL",
+     "seconds": 1.76,
+     "used": true
+    },
+    {
+     "take": 2,
+     "generation": "oZ31xabeUzYvuBK9VewC",
+     "seconds": 1.76,
+     "used": false
+    }
+   ]
+  },
+  "duel-burn": {
+   "prompt": "Fierce flames roaring and crackling, close, steady",
+   "takes": [
+    {
+     "take": 1,
+     "generation": "K4OVIUGJcfqUmDV2QnY6",
+     "seconds": 3,
+     "used": true
+    },
+    {
+     "take": 2,
+     "generation": "zGOuoEBLXOGKPIGE52gN",
+     "seconds": 3,
+     "used": true
+    }
+   ]
+  },
+  "duel-burncry-f": {
+   "prompt": "Woman screaming in agony, long drawn-out desperate scream fading out",
+   "takes": [
+    {
+     "take": 1,
+     "generation": "HypJAEfkFgMwzTyL9hXc",
+     "seconds": 2.4,
+     "used": true
+    },
+    {
+     "take": 2,
+     "generation": "cpcq0IAhQ8zxR0YaCcTk",
+     "seconds": 2.4,
+     "used": true
+    }
+   ]
+  },
+  "duel-burncry-m": {
+   "prompt": "Man screaming in agony, long drawn-out desperate scream fading out",
+   "takes": [
+    {
+     "take": 1,
+     "generation": "2FgtKhMyZJuxWIQD5MPp",
+     "seconds": 2.4,
+     "used": true
+    },
+    {
+     "take": 2,
+     "generation": "gHUM7BER38PZPrix96gr",
+     "seconds": 2.4,
+     "used": true
+    }
+   ]
+  },
+  "duel-choke-f": {
+   "prompt": "Woman choking and gasping for air, strangled throat sounds, close",
+   "takes": [
+    {
+     "take": 1,
+     "generation": "ObRdOUwNqY1OTOtEyxZM",
+     "seconds": 2,
+     "used": true
+    },
+    {
+     "take": 2,
+     "generation": "ztfozv54yYGV0OaJwrXv",
+     "seconds": 2,
+     "used": false
+    }
+   ]
+  },
+  "duel-choke-m": {
+   "prompt": "Man choking and gasping for air, strangled throat sounds, close",
+   "takes": [
+    {
+     "take": 1,
+     "generation": "3HjkY0ahE4On1q1tycVz",
+     "seconds": 2,
+     "used": true
+    },
+    {
+     "take": 2,
+     "generation": "naUsB7Udp6ELPcJPSEDK",
+     "seconds": 2,
+     "used": false
+    }
+   ]
+  },
+  "duel-cry-f": {
+   "prompt": "Woman's short death cry in battle, agonized scream cut off",
+   "takes": [
+    {
+     "take": 1,
+     "generation": "DdaA4G8RI0JOtHfUDPSQ",
+     "seconds": 1.36,
+     "used": true
+    },
+    {
+     "take": 2,
+     "generation": "YrVl0f7LBuWx2Glx5rWN",
+     "seconds": 1.36,
+     "used": true
+    }
+   ]
+  },
+  "duel-cry-m": {
+   "prompt": "Man's short death cry in battle, agonized scream cut off",
+   "takes": [
+    {
+     "take": 1,
+     "generation": "34EEVMG4dTe8CEOJV6Cw",
+     "seconds": 1.36,
+     "used": true
+    },
+    {
+     "take": 2,
+     "generation": "IP48hAx9530sjncvP0vs",
+     "seconds": 1.36,
+     "used": true
+    },
+    {
+     "take": 3,
+     "generation": "gkWcy4obV5vl2JuTKmUh",
+     "seconds": 1.36,
+     "used": true
+    },
+    {
+     "take": 4,
+     "generation": "rOZdb9IPEvA9sQVjzLP8",
+     "seconds": 1.36,
+     "used": true
+    }
+   ]
+  },
+  "duel-draw": {
+   "prompt": "Long steel sword drawn from a scabbard, bright metallic ring, close-mic",
+   "takes": [
+    {
+     "take": 1,
+     "generation": "4hoylTHjdpa9jYC198DD",
+     "seconds": 1.28,
+     "used": true
+    },
+    {
+     "take": 2,
+     "generation": "uSUAKlRX3kpnA9B2yORI",
+     "seconds": 1.28,
+     "used": true
+    }
+   ]
+  },
+  "duel-groan-f": {
+   "prompt": "Woman grunting in pain, breath knocked out of her, short",
+   "takes": [
+    {
+     "take": 1,
+     "generation": "1TfKKvBILoSR2hlSplnc",
+     "seconds": 0.8,
+     "used": true
+    },
+    {
+     "take": 2,
+     "generation": "8LrKCAmLEnlLOHSueif5",
+     "seconds": 0.8,
+     "used": true
+    }
+   ]
+  },
+  "duel-groan-m": {
+   "prompt": "Man grunting in pain, breath knocked out of him, short",
+   "takes": [
+    {
+     "take": 1,
+     "generation": "4CfQ2VBPnqB9kUjUjGjv",
+     "seconds": 0.8,
+     "used": true
+    },
+    {
+     "take": 2,
+     "generation": "uxIgJCBeO2MBoJPRBNXu",
+     "seconds": 0.8,
+     "used": true
+    }
+   ]
+  },
+  "duel-hammer": {
+   "prompt": "War hammer smashing into a body, massive bone-crushing impact with a deep boom",
+   "takes": [
+    {
+     "take": 1,
+     "generation": "UNod791CjjQpP8Ha5rsS",
+     "seconds": 1.48,
+     "used": true
+    },
+    {
+     "take": 2,
+     "generation": "iMzBUyLBzki3cR2MBCX6",
+     "seconds": 1.48,
+     "used": true
+    }
+   ]
+  },
+  "duel-hammer-armor": {
+   "prompt": "War hammer crushing steel plate armour, massive metal dent crunch with a deep boom",
+   "takes": [
+    {
+     "take": 1,
+     "generation": "KbgFtqACQgvPIt9ulVSY",
+     "seconds": 1.48,
+     "used": true
+    },
+    {
+     "take": 2,
+     "generation": "xGGeDD6F0up4a6boJ1Pc",
+     "seconds": 1.48,
+     "used": true
+    }
+   ]
+  },
+  "duel-holy": {
+   "prompt": "Low male choir tone swelling with a shimmering bell, rising tension, reverberant cathedral",
+   "takes": [
+    {
+     "take": 1,
+     "generation": "HWB0DPHCufpna3vB2U7r",
+     "seconds": 2.56,
+     "used": false
+    },
+    {
+     "take": 2,
+     "generation": "kYqq4QDkqRW1otcWxH2q",
+     "seconds": 2.56,
+     "used": true
+    }
+   ]
+  },
+  "duel-ignite": {
+   "prompt": "Sudden huge fire burst igniting, deep roaring whoosh",
+   "takes": [
+    {
+     "take": 1,
+     "generation": "GpPSgRaq1efrDfErv6U3",
+     "seconds": 1.76,
+     "used": true
+    },
+    {
+     "take": 2,
+     "generation": "oHDp5bw2obEiK5cieDpG",
+     "seconds": 1.76,
+     "used": true
+    }
+   ]
+  },
+  "duel-kick": {
+   "prompt": "Hard boot kick into a chest, dull heavy thump, close-mic",
+   "takes": [
+    {
+     "take": 1,
+     "generation": "S2KrXSQC5vUf2i1AdimT",
+     "seconds": 0.68,
+     "used": true
+    },
+    {
+     "take": 2,
+     "generation": "ijHx7zTLQaLjy2ycOBy3",
+     "seconds": 0.68,
+     "used": true
+    }
+   ]
+  },
+  "duel-magic": {
+   "prompt": "Dark magical force humming and swirling, low throbbing pulse, slowly rising",
+   "takes": [
+    {
+     "take": 1,
+     "generation": "GhEBFXgbHbrTtHfSWljQ",
+     "seconds": 2.76,
+     "used": true
+    },
+    {
+     "take": 2,
+     "generation": "jMS0OqJC5CxgOFWU5EAo",
+     "seconds": 2.76,
+     "used": false
+    }
+   ]
+  },
+  "duel-pull": {
+   "prompt": "Blade pulled out of flesh, wet sucking squelch, blood dripping, close-mic",
+   "takes": [
+    {
+     "take": 1,
+     "generation": "WCwq4wOUVZnrfjoBq2n6",
+     "seconds": 1.2,
+     "used": true
+    },
+    {
+     "take": 2,
+     "generation": "ftQmrwm46hKr0vCSkViF",
+     "seconds": 1.2,
+     "used": true
+    }
+   ]
+  },
+  "duel-riser": {
+   "prompt": "Dark low tension drone with slow deep war drum hits, rising",
+   "takes": [
+    {
+     "take": 1,
+     "generation": "8LqTJ7nqRdu9BOxRHGxT",
+     "seconds": 3,
+     "used": true
+    },
+    {
+     "take": 2,
+     "generation": "yS78OQ1wBp3HNZOlNqzF",
+     "seconds": 3,
+     "used": true
+    }
+   ]
+  },
+  "duel-shatter": {
+   "prompt": "Carved wooden figure shattering into many pieces, sharp crack, splinters scattering over a wooden board",
+   "takes": [
+    {
+     "take": 1,
+     "generation": "OgUHMCtvRftQUn2LeJK2",
+     "seconds": 1.6,
+     "used": true
+    },
+    {
+     "take": 2,
+     "generation": "luhBhi5DhFajV00WNlfp",
+     "seconds": 1.6,
+     "used": true
+    }
+   ]
+  },
+  "duel-slam": {
+   "prompt": "Body crashing hard onto a hollow wooden floor, heavy dull thud",
+   "takes": [
+    {
+     "take": 1,
+     "generation": "Grx3aAPrJLr74A0CoM9u",
+     "seconds": 1.2,
+     "used": true
+    },
+    {
+     "take": 2,
+     "generation": "YsqhO0EkpVAd6iU01X0Y",
+     "seconds": 1.2,
+     "used": true
+    }
+   ]
+  },
+  "duel-slam-armor": {
+   "prompt": "Knight in full plate armour crashing onto a wooden floor, heavy thud and clattering metal plates",
+   "takes": [
+    {
+     "take": 1,
+     "generation": "2Cr12SUlOlDsILMJf7hE",
+     "seconds": 1.6,
+     "used": true
+    },
+    {
+     "take": 2,
+     "generation": "9fiHeqZJEeey1nHrEjK4",
+     "seconds": 1.6,
+     "used": true
+    }
+   ]
+  },
+  "duel-slash": {
+   "prompt": "Heavy sword cutting through flesh and cloth, brutal wet slicing impact, close-mic",
+   "takes": [
+    {
+     "take": 1,
+     "generation": "CcRLEIjsQyQtY566IMmh",
+     "seconds": 1,
+     "used": true
+    },
+    {
+     "take": 2,
+     "generation": "OXbHaoEWHHgTGjHHgSnC",
+     "seconds": 1,
+     "used": true
+    }
+   ]
+  },
+  "duel-slash-armor": {
+   "prompt": "Heavy sword cleaving through steel plate armour, loud clash and metal crunch, close-mic",
+   "takes": [
+    {
+     "take": 1,
+     "generation": "TEdAC7X5g9NAC5ZZ2V4O",
+     "seconds": 1.2,
+     "used": true
+    },
+    {
+     "take": 2,
+     "generation": "hg2AmVRAxFHgX17AzGE4",
+     "seconds": 1.2,
+     "used": true
+    }
+   ]
+  },
+  "duel-spurt": {
+   "prompt": "Blood splattering on a wooden board, wet liquid splash, short",
+   "takes": [
+    {
+     "take": 1,
+     "generation": "kg16hRgPbiBD9RafCSrX",
+     "seconds": 1,
+     "used": true
+    },
+    {
+     "take": 2,
+     "generation": "z2mNTQjN1hFhTGkGMVrJ",
+     "seconds": 1,
+     "used": true
+    }
+   ]
+  },
+  "duel-stab": {
+   "prompt": "Spear stabbed deep into a body, sharp wet flesh puncture with a heavy thud, close-mic",
+   "takes": [
+    {
+     "take": 1,
+     "generation": "5Ms8F2rbhnIkItailbo1",
+     "seconds": 1.2,
+     "used": true
+    },
+    {
+     "take": 2,
+     "generation": "QngHmEfhoAtTY27rGks2",
+     "seconds": 1.2,
+     "used": true
+    }
+   ]
+  },
+  "duel-stab-armor": {
+   "prompt": "Spear point punching through steel plate armour, harsh metal crunch followed by a wet thud, close-mic",
+   "takes": [
+    {
+     "take": 1,
+     "generation": "FJgHfjSofUGxd895bfr6",
+     "seconds": 1.2,
+     "used": true
+    },
+    {
+     "take": 2,
+     "generation": "XHnHywksPtRWtczXUOOo",
+     "seconds": 1.2,
+     "used": true
+    }
+   ]
+  },
+  "duel-staff": {
+   "prompt": "Heavy metal staff slammed once on a wooden floor, deep knock with a long metallic ring",
+   "takes": [
+    {
+     "take": 1,
+     "generation": "j6kLSUqLFwW8Mujry69D",
+     "seconds": 1.6,
+     "used": true
+    },
+    {
+     "take": 2,
+     "generation": "txp4sYYV641njldCyjUj",
+     "seconds": 1.6,
+     "used": true
+    }
+   ]
+  },
+  "duel-whoosh": {
+   "prompt": "Huge heavy weapon swung fast through the air, deep whoosh, no impact",
+   "takes": [
+    {
+     "take": 1,
+     "generation": "1odvEnWCV7S7LDswvYuW",
+     "seconds": 0.88,
+     "used": true
+    },
+    {
+     "take": 2,
+     "generation": "X2DPqrmcnELE0cro1PQL",
+     "seconds": 0.88,
+     "used": true
+    }
+   ]
+  },
+  "duel-yell": {
+   "prompt": "Warrior battle cry, one man shouting aggressively while striking, short",
+   "takes": [
+    {
+     "take": 1,
+     "generation": "LaAl83EZk3yBqFwLdnGX",
+     "seconds": 1.08,
+     "used": true
+    },
+    {
+     "take": 2,
+     "generation": "WJq0CtfCCHek3Y4gmZEb",
+     "seconds": 1.08,
+     "used": true
+    },
+    {
+     "take": 3,
+     "generation": "eg1VpP5hvOmSoJXwAckY",
+     "seconds": 1.08,
+     "used": true
+    },
+    {
+     "take": 4,
+     "generation": "f2JXniMZPwnO4ten1djF",
+     "seconds": 1.08,
+     "used": true
+    }
+   ]
+  }
+ }
+}

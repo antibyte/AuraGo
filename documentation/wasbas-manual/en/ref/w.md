@@ -146,7 +146,7 @@ A secondary keyword of [[While]]. It closes a `While` loop, and the program cont
 `Wend`, and a `Wend` needs a `While` before it.
 
 #### Remarks
-- `Wend` is the only word that closes a `While` loop. WasBas has no `End While`.
+- `Wend` and `End While` both close a `While` loop. `End While` is available in modern mode.
 - A `While` without its `Wend` is compile error [[WB1013]] ("'While' is missing its 'Wend'").
 - A `Wend` without a `While` before it is compile error [[WB1014]] ("'Wend' has no matching 'While'").
 - The `Do While … Loop` form in [[Do]] does the same work, and closes with `Loop`.
@@ -239,8 +239,7 @@ all when the condition is false from the start.
 - Use `While` when the number of passes is not known before the loop starts. Use [[For]] when it is known.
 
 > [!QBASIC]
-> QBasic has the same `WHILE … WEND` loop, and WasBas keeps its spelling. Visual Basic .NET closes the loop with
-> `End While` instead of `Wend`.
+> QBasic uses `WHILE … WEND`. Modern WasBas also accepts `End While`.
 
 #### Example
 ```basic
@@ -260,6 +259,35 @@ value 12 after 3 halvings
 
 #### See also
 [[Wend]] · [[Do]] · [[Exit]] · [[Continue]] · [[For]] · [[loops]]
+
+## With {#ref-with}
+
+*Statement or object initializer*
+
+```syntax
+With *expression*
+    *statements*
+End With
+
+New *type* [(*arguments*)] With {.Name = *value* [, .Name = *value*]}
+```
+
+`With` evaluates the receiver once. Inside the block, a leading dot accesses a member of that receiver. Blocks may be nested. An object initializer assigns members in source order after construction.
+
+#### Example
+```basic
+Class Box
+    Public Value As Integer
+End Class
+Dim b As Box = New Box With {.Value = 3}
+With b
+    .Value += 2
+End With
+Print b.Value
+```
+```output
+ 5
+```
 
 ## Width {#ref-width}
 

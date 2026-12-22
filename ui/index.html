@@ -52,6 +52,40 @@
             <button id="speaker-toggle" type="button" class="btn-speaker" data-i18n-aria-label="chat.aria_toggle_speaker">
                 <span class="chat-ui-icon" data-chat-icon="speaker-muted"></span>
             </button>
+            <!-- Soundscape of the active theme (hidden when the theme has no sound pack) -->
+            <div id="chat-soundscape" class="chat-soundscape" hidden>
+                <button id="chat-soundscape-btn" type="button" class="btn-speaker chat-soundscape-btn" data-state="off" data-i18n-aria-label="chat.aria_soundscape" data-i18n-title="chat.aria_soundscape" aria-haspopup="dialog" aria-expanded="false" aria-pressed="false" aria-controls="chat-soundscape-panel" hidden>
+                    <span class="chat-ui-icon" data-chat-icon="soundscape"></span>
+                    <span class="chat-soundscape-level" aria-hidden="true"><i></i><i></i><i></i></span>
+                </button>
+                <div id="chat-soundscape-panel" class="mood-panel chat-soundscape-panel" role="dialog" aria-labelledby="chat-soundscape-title" hidden>
+                    <div class="mood-panel-header chat-soundscape-header">
+                        <span class="chat-soundscape-title" id="chat-soundscape-title" data-i18n="chat.soundscape_title"></span>
+                        <button type="button" id="chat-soundscape-switch" class="chat-soundscape-switch" role="switch" aria-checked="false" aria-labelledby="chat-soundscape-title"><span class="chat-soundscape-knob"></span></button>
+                    </div>
+                    <div class="chat-soundscape-row is-master">
+                        <label for="chat-soundscape-master" data-i18n="chat.soundscape_master"></label>
+                        <output id="chat-soundscape-master-value" for="chat-soundscape-master"></output>
+                        <input type="range" id="chat-soundscape-master" min="0" max="100" step="1">
+                    </div>
+                    <div class="chat-soundscape-row">
+                        <label for="chat-soundscape-atmosphere" data-i18n="chat.soundscape_atmosphere"></label>
+                        <output id="chat-soundscape-atmosphere-value" for="chat-soundscape-atmosphere"></output>
+                        <input type="range" id="chat-soundscape-atmosphere" min="0" max="100" step="1">
+                    </div>
+                    <div class="chat-soundscape-row">
+                        <label for="chat-soundscape-music" data-i18n="chat.soundscape_music"></label>
+                        <output id="chat-soundscape-music-value" for="chat-soundscape-music"></output>
+                        <input type="range" id="chat-soundscape-music" min="0" max="100" step="1">
+                    </div>
+                    <div class="chat-soundscape-row">
+                        <label for="chat-soundscape-effects" data-i18n="chat.soundscape_effects"></label>
+                        <output id="chat-soundscape-effects-value" for="chat-soundscape-effects"></output>
+                        <input type="range" id="chat-soundscape-effects" min="0" max="100" step="1">
+                    </div>
+                    <p id="chat-soundscape-status" class="chat-soundscape-status" role="status"></p>
+                </div>
+            </div>
             <!-- Chat theme picker -->
             <div id="chat-theme-picker" class="chat-theme-picker">
                 <button id="chat-theme-btn" type="button" class="chat-theme-btn" data-i18n-aria-label="chat.aria_chat_theme" aria-haspopup="listbox" aria-expanded="false">
@@ -377,16 +411,6 @@
 
     <!-- Toast container -->
     <div id="toast-container" class="toast-container"></div>
-
-    <!-- SVG Filters for Ocean Refraction -->
-    <svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
-        <defs>
-            <filter id="ocean-refraction">
-                <feTurbulence id="ocean-refraction-turbulence" type="fractalNoise" baseFrequency="0.006 0.009" numOctaves="3" result="noise" />
-                <feDisplacementMap in="SourceGraphic" in2="noise" scale="3" xChannelSelector="R" yChannelSelector="G" />
-            </filter>
-        </defs>
-    </svg>
 </body>
 
 </html>

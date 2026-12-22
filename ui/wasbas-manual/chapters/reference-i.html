@@ -14,6 +14,7 @@ If <var>condition</var> Then
 <span class="wbm-opt">[Else
     <var>else statements</var>]</span>
 End If</pre>
+<p>The expression <code>If(condition, yes, no)</code> evaluates only the selected branch. The two values must have compatible types.</p>
 <p>Runs a group of statements only when a condition is <code>True</code>. The single-line form keeps the whole statement on one line.
 The block form runs one of several groups, depending on which condition is <code>True</code>.</p>
 <h4 id="ref-if--parameters">Parameters</h4>
@@ -761,5 +762,9 @@ crate is set: True</pre>
 </figure>
 <h4 id="ref-isnot--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-is" data-anchor="ref-is">Is</a> · <a class="wbm-xref" href="#ref-nothing" data-anchor="ref-nothing">Nothing</a> · <a class="wbm-xref" href="#ref-typeof" data-anchor="ref-typeof">TypeOf</a> · <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-iterator">
+<h2 id="ref-iterator">Iterator</h2>
+<p><code>Iterator Function Numbers() As IEnumerable(Of Integer)</code> defines a sequence. Each <a class="wbm-xref" href="#ref-yield" data-anchor="ref-yield">ref-yield</a> supplies one item to a <code>For Each</code> loop. <code>Exit For</code> stops the producer.</p>
 </section>
 </article>

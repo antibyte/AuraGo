@@ -4,6 +4,8 @@ func arrayBuiltins() []*Builtin {
 	anyArray := Param{Name: "a", AnyArray: true}
 	dimension := optArg("dimension", tI, 1)
 	return []*Builtin{
+		fn("CopyArray", "array", "Copies an array with its bounds and elements into independent, resizable storage.", nil,
+			ov(BindIntrinsic, "copyarray", nil, anyArray)),
 		fn("LBound", "array", "Returns the lower bound of dimension (default 1) of array a.", nil,
 			withStmt(ov(BindIntrinsic, "lbound", tI, anyArray, dimension))),
 		fn("UBound", "array", "Returns the upper bound of dimension (default 1) of array a.", nil,

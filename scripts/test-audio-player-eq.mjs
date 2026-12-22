@@ -44,7 +44,8 @@ function makeMemoryStorage() {
 }
 
 // 1. Visualizer modes contract
-assert.deepEqual([...viz.MODES], ['bars', 'radial', 'wave', 'nebula', 'horizon']);
+assert.deepEqual([...viz.MODES], ['singularity', 'ferro', 'fluid', 'nebula', 'bars', 'tunnel', 'horizon', 'aurora', 'mandala', 'cover']);
+assert.equal(viz.normalizeMode('wave'), 'aurora', 'settings of the old player still work');
 
 // 2. EQ band & preset invariants
 assert.equal(eq.BANDS.length, 8);
@@ -175,4 +176,4 @@ assert.deepEqual(Array.from(chain.filters, f => f.gain.value), [6, 3, 0, -2, 1, 
 eq.applyToChain(chain, mockCtx, { enabled: false, bands: [6, 3, 0, -2, 1, 2, 4, 5] }, true);
 assert.deepEqual(Array.from(chain.filters, f => f.gain.value), [0, 0, 0, 0, 0, 0, 0, 0]);
 
-console.log('OK: AudioPlayerEQ and 5-mode visualizer assertions passed.');
+console.log('OK: AudioPlayerEQ and visualizer assertions passed.');

@@ -9,14 +9,11 @@ keywords:
   - docker
   - container
   - containers
-  - compose
   - docker-compose
   - dockerfile
-  - image
-  - deployment
-  - port mapping
-  - volume
-  - registry
+  - compose file
+  - compose.yml
+  - compose.yaml
 ---
 
 This rule applies whenever creating, modifying, inspecting, or managing Docker containers, images, networks, volumes, or Docker Compose stacks.

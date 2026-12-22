@@ -629,12 +629,72 @@ check('designer: round trip, handler reuse, rename and manual changes', () => {
   const multi = S.generate(model);
   assert.equal(S.generate(S.parse(multi)), multi);
   assert.ok(multi.includes('GuiAdd "Form", "Details", "Form2", 88, 104'));
-  assert.ok(multi.includes('Details_Load\nDo'));
+  assert.ok(multi.includes('Details_Load\n'));
+  assert.ok(multi.includes('AddHandler wbEvent'));
+  assert.ok(multi.includes('RemoveHandler wbEvent'));
+  assert.ok(multi.includes('RaiseEvent wbEvent'));
   assert.ok(multi.includes('Case "Details_Close"'));
   assert.ok(multi.includes('Case "Details_Move"'));
   assert.equal(multi.match(/Exit Do/g).length, 1);
   for (let i = 3; i <= 160; i++) model.controls.push(S.make('Form', i, 0, 0));
   assert.equal(S.parse(S.generate(model)).controls.length, model.controls.length);
+});
+
+check('designer: components preserve configuration and emit explicit operations', () => {
+  const ctx = vm.createContext({ WasBasIDE: {} });
+  ctx.window = ctx;
+  for (const filename of [path.join(ROOT, 'ui/js/wasbas/runtime/gui.js'), path.join(APP_DIR, 'wasbas-form-source.js')]) {
+    vm.runInContext(readFileSync(filename, 'utf8'), ctx, { filename });
+  }
+  const S = ctx.WasBasIDE.formSource;
+  const model = S.parse('');
+  model.controls.push(S.make('Chart', 1, 8, 8));
+  for (const kind of Object.keys(ctx.WasBasForms.components)) {
+    const component = S.make(kind, 1, 0, 0);
+    if (kind === 'DataSource') component.props.Target = 'Chart1';
+    model.controls.push(component);
+    for (const event of S.events(component)) S.bind(model, component, event);
+  }
+  const source = S.generate(model);
+  const parsed = S.parse(source);
+  assert.ok(parsed);
+  assert.equal(S.generate(parsed), source);
+  assert.ok(source.includes('GuiSet "Chart1", "Series", wbRows'));
+  assert.ok(source.includes('HostCan("pdf")'));
+  assert.ok(source.includes('StartTranscribe('));
+  assert.ok(source.includes('StartDescribe('));
+  assert.ok(source.includes('CamOff'));
+  assert.ok(source.includes('MicOff'));
+  assert.ok(source.includes('LlmUnload'));
+  const main = source.slice(0, source.indexOf('Do\n'));
+  assert.ok(!main.includes('CamRequest('));
+  assert.ok(!main.includes('MicRequest('));
+  assert.ok(!main.includes('LlmStartLoad('));
+});
+
+check('designer: both editable projects preserve generated bindings and user procedures on reopen', () => {
+  const ctx = vm.createContext({ WasBasIDE: {} });
+  ctx.window = ctx;
+  for (const filename of [path.join(ROOT, 'ui/js/wasbas/runtime/gui.js'), path.join(APP_DIR, 'wasbas-form-source.js')]) {
+    vm.runInContext(readFileSync(filename, 'utf8'), ctx, { filename });
+  }
+  const S = ctx.WasBasIDE.formSource;
+  for (const name of ['measurements', 'medianote']) {
+    const file = path.join(ROOT, 'internal/wasbas/testdata/projects', name, 'src/main.bas');
+    const source = readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+    const model = S.parse(source);
+    assert.ok(model, name);
+    assert.equal(S.generate(model), source, name);
+    const handler = 'Sub Command1_Click()';
+    assert.equal(model.after.split(handler).length, 2, name);
+    model.after = model.after.replace(handler, handler + "\n    ' Keep this user edit");
+    const saved = S.generate(model);
+    const reopened = S.parse(saved);
+    assert.equal(reopened.before, model.before, name);
+    assert.equal(reopened.after, model.after, name);
+    assert.equal(S.generate(reopened), saved, name);
+    assert.equal(saved, source.replace(handler, handler + "\n    ' Keep this user edit"), name);
+  }
 });
 
 let failed = 0;

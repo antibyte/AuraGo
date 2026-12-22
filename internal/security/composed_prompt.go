@@ -53,6 +53,13 @@ func GateScanComposedPrompt(g *Guardian, text string) (ScanResult, bool) {
 	return r, false
 }
 
+// WithoutExternalData returns text without its <external_data> blocks. An
+// unclosed block reaches to the end of the text.
+func WithoutExternalData(text string) string {
+	outside, _ := splitExternalData(text)
+	return outside
+}
+
 // splitExternalData separates the <external_data> blocks of text from the rest. An
 // opener without a closer fences everything behind it, so a stray tag never widens the
 // operator part.

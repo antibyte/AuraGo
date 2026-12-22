@@ -37,7 +37,7 @@ export function targets(device, w, h, quality, scale) {
 }
 
 export function mapTextures(device, atlas, post, soot, pipes) {
-    const uploads = [], prints = new Map(), groups = new Map();
+    const uploads = [], prints = new Map();
     const linear = device.createSampler({ minFilter: 'linear', magFilter: 'linear' });
     const repeat = device.createSampler({ minFilter: 'linear', magFilter: 'linear',
         addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat' });
@@ -76,10 +76,20 @@ export function mapTextures(device, atlas, post, soot, pipes) {
         }
         return prints.get(map);
     }
+    // Surface textures for one pair of shadow map and visibility targets.
+    function material(sunMask, front) {
+        const made = new Map();
+        return map => {
+            if (!made.has(map)) made.set(map, bindings(device, pipes.scene,
+                [linear, sunMask, shadow, field.view, char.view, ground.view, print(map), bounce.view, front]));
+            return made.get(map);
+        };
+    }
+    const veil = depth => bindings(device, pipes.veil, [depth, turbulence.view, repeat, field.view, linear]);
     return {
         sync() { bounce.sync(); char.sync(); uploadGround(); },
+        material, veil, print, field: field.view,
         bind(target) {
-            groups.clear();
             const makeGroups = smoke => [0, 1].map(i => {
                 const { lit, material, depth, traces } = target;
                 return {
@@ -91,18 +101,13 @@ export function mapTextures(device, atlas, post, soot, pipes) {
             return {
                 groupsFor: makeGroups(target.smoke),
                 get compactGroups() { return compact ??= makeGroups(target.compactSmoke); },
-                veil: bindings(device, pipes.veil, [target.depth, turbulence.view, repeat, field.view, linear]),
-                material(map) {
-                    if (!groups.has(map)) groups.set(map, bindings(device, pipes.scene,
-                        [linear, target.shadow, shadow, field.view, char.view, ground.view, print(map), bounce.view, target.front]));
-                    return groups.get(map);
-                },
+                veil: veil(target.depth),
+                material: material(target.shadow, target.front),
             };
         },
         dispose() {
             for (const texture of uploads) texture.destroy();
             noise.dispose();
-            groups.clear();
             prints.clear();
         },
     };

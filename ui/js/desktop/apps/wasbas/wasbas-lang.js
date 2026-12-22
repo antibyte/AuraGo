@@ -20,7 +20,9 @@
     const IDENT_RE = /^(?:\p{L}|_(?=[\p{L}\p{Nd}_]))[\p{L}\p{Nd}_]*/u;
     const BASED_RE = /^&[hHoObB][0-9A-Za-z_]+/;
     const DECIMAL_RE = /^(?:\d[\d_]*(?:\.(?![\p{L}_])[\d_]*)?|\.\d[\d_]*)(?:[eEdD][+-]?\d[\d_]*)?/u;
-    const OPERATOR_RE = /^(?:<>|<=|>=|[-+*\/\\^&]=|[-+*\/\\^&=<>])/;
+    const MODERN_NUMBER_SUFFIX_RE = /^(?:UI|UL|D)(?![\p{L}\p{Nd}_])/iu;
+    const DATE_RE = /^#\d{4}-\d{2}-\d{2}#/;
+    const OPERATOR_RE = /^(?:<<=|>>=|<<|>>|<>|<=|>=|[-+*\/\\^&]=|[-+*\/\\^&=<>])/;
     const AMP_OPERAND_RE = /[\p{L}\p{Nd}_"(&.]/u;
     const LABEL_TAIL_RE = /^\s*:\s*(?:'.*)?$/;
     const BLANK_TAIL_RE = /^[ \t]*$/;
@@ -30,7 +32,7 @@
     // operator symbol is no identifier, so "operator" never marks one.
     const DEFINING = new Set(['sub', 'function', 'type', 'class', 'interface', 'enum', 'property', 'operator']);
     const NOT_DEFINING_AFTER = new Set(['end', 'exit', 'continue']);
-    const INDENT_ON_INPUT = /^\s*(?:end\s+(?:if|select|sub|function|type|class|interface|enum|property|get|set|operator|try)|next|loop|wend|else|elseif|case|catch|finally|get|set)$/i;
+    const INDENT_ON_INPUT = /^\s*(?:end\s+(?:if|while|with|select|sub|function|type|class|interface|enum|property|get|set|operator|try)|next|loop|wend|else|elseif|case|catch|finally|get|set)$/i;
     // The QB statement words of qbwords.Statements (P4b §4.1, plus the P4c graphics, sound, file and WAIT words). They
     // are keywords only in a file whose line 1 is the '$DIALECT: QB metacommand (source.DetectDialect); a project-wide
     // "dialect": "qb" does not reach the tokenizer.
@@ -97,7 +99,8 @@
     }
 
     // numberSuffix consumes %, !, # or the Long suffix &; & is the concatenation operator when an operand follows.
-    function numberSuffix(stream) {
+    function numberSuffix(stream, qb) {
+        if (!qb && stream.match(MODERN_NUMBER_SUFFIX_RE)) return;
         const ch = stream.peek();
         if (ch === '%' || ch === '!' || ch === '#') {
             stream.next();
@@ -127,6 +130,11 @@
         const context = lower === 'thread' ? THREAD_START_RE : lower === 'parallel' ? PARALLEL_FOR_RE : null;
         if (context && !state.afterDot && !state.defNext && !state.qb && stream.match(context, false)
             && !(lower === 'thread' && /^[ \t]+(?:as|is|isnot|and|or|xor|mod|to|step|then)(?![\p{L}\p{Nd}_])/iu.test(stream.string.slice(stream.pos)))) {
+            settle(state);
+            state.prev = lower;
+            return 'keyword';
+        }
+        if (lower === 'with' && atStart && !state.qb && /^[ \t]+[^=.(\s]/.test(stream.string.slice(stream.pos))) {
             settle(state);
             state.prev = lower;
             return 'keyword';
@@ -180,13 +188,24 @@
             state.inBlock = true;
             return blockComment(stream, state);
         }
-        if (ch === '"') {
+        if (ch === '$' && stream.string.charAt(stream.pos + 1) === '"' && !state.qb) {
+            stream.next();
             readString(stream);
             settle(state);
             return 'string';
         }
+        if (ch === '"') {
+            readString(stream);
+            if (!state.qb && /^[cC](?![\p{L}\p{Nd}_])/u.test(stream.string.slice(stream.pos))) stream.next();
+            settle(state);
+            return 'string';
+        }
+        if (!state.qb && stream.match(DATE_RE)) {
+            settle(state);
+            return 'number';
+        }
         if (stream.match(BASED_RE) || stream.match(DECIMAL_RE)) {
-            numberSuffix(stream);
+            numberSuffix(stream, state.qb);
             settle(state);
             return atStart ? 'labelName' : 'number';
         }
@@ -255,10 +274,10 @@
     const CONT_TAIL_RE = /_\s*$/;
     const IDENT_CHAR_RE = /[\p{L}\p{Nd}_]/u;
     const REM_RE = /^rem(?![\p{L}\p{Nd}_])/iu;
-    const CLOSERS = new Set(['if', 'select', 'sub', 'function', 'type', 'class', 'interface', 'enum', 'property', 'get', 'set', 'operator', 'try']);
+    const CLOSERS = new Set(['if', 'while', 'with', 'select', 'sub', 'function', 'type', 'class', 'interface', 'enum', 'property', 'get', 'set', 'operator', 'try']);
     // MOD_WORDS are the formatter's modifier words (modWords and Shared). Like its skipMods, the scanner skips them
     // only in front of one of DECL_WORDS.
-    const MOD_WORDS = new Set(['public', 'private', 'protected', 'shared', 'overridable', 'overrides', 'mustoverride', 'mustinherit',
+    const MOD_WORDS = new Set(['public', 'private', 'protected', 'shared', 'async', 'iterator', 'overridable', 'overrides', 'mustoverride', 'mustinherit',
         'notinheritable', 'readonly', 'default', 'friend', 'shadows', 'overloads', 'writeonly', 'notoverridable']);
     const DECL_WORDS = new Set(['sub', 'function', 'property', 'operator', 'class', 'interface', 'enum', 'type', 'const', 'dim']);
     // A Get or Set accessor opens its Property block directly in a class or TYPE body.
@@ -465,6 +484,9 @@
                         break;
                     case 'while':
                         stack.push('while');
+                        break;
+                    case 'with':
+                        stack.push('with');
                         break;
                     case 'wend':
                         close(stack, 'while');

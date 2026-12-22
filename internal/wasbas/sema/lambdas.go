@@ -26,6 +26,9 @@ func init() {
 // expressions of ExprStmts (their result is discarded), lambdaTypes the
 // lambdas already checked, with their type (nil after an error).
 type lambdaState struct {
+	eventArrays map[*types.ArrayType]bool
+	eventTarget ast.Expr
+	addresses   map[*ast.AddressExpr][]*Call
 	stmtCalls   map[ast.Expr]bool
 	lambdaTypes map[*ast.LambdaExpr]types.Type
 }
@@ -336,7 +339,7 @@ func (c *checker) numberLambdas() {
 // structural signature (P4a-16) with ByVal, unnamed parameters; nil after an
 // error.
 func (c *checker) funcType(ft *ast.FuncTypeRef) types.Type {
-	sig := &types.Signature{Result: types.TVoid}
+	sig := &types.Signature{Result: types.TVoid, Iterator: ft.Iterator}
 	ok := true
 	for _, ptr := range ft.Params {
 		t := c.resolveType(ptr)

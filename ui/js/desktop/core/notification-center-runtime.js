@@ -35,6 +35,7 @@
             message: entry.message,
             appId: entry.appId,
             context: entry.context ? Object.assign({}, entry.context) : undefined,
+            level: entry.level,
             ts: entry.ts,
             read: entry.read
         };
@@ -122,6 +123,7 @@
             message: cleanText(raw.message, MAX_MESSAGE),
             appId,
             context: cleanContext(appId, raw.context),
+            level: raw.level === 'error' ? 'error' : undefined,
             ts: raw.ts,
             read: raw.read === true,
             persist: raw.persist !== false
@@ -135,6 +137,7 @@
             message: entry.message,
             appId: entry.appId,
             context: entry.context,
+            level: entry.level,
             ts: entry.ts,
             read: entry.read
         };
@@ -297,6 +300,7 @@
             message: cleanText(payload.message, MAX_MESSAGE),
             appId,
             context: cleanContext(appId, safeContext || payload.context),
+            level: payload.type === 'error' ? 'error' : undefined,
             ts: Date.now(),
             read: false,
             persist: payload.persist !== false

@@ -6,6 +6,18 @@ summary: The keywords, builtins, types and prelude classes from SaveData to Syst
 
 This part of the reference covers every keyword, builtin and prelude class whose name starts with S. Each entry gives the form, the rules and an example.
 
+## String interpolation {#string-interpolation}
+
+Write `$"fps {fps:F2}"` to insert a value into text. The optional format after `:` is passed to `Format`. Use `{{` and `}}` for literal braces.
+
+```basic
+Dim fps As Double = 12.5
+Print $"fps {fps:F2}"
+```
+```output
+fps 12.50
+```
+
 ## SaveData {#ref-savedata}
 
 {{signatures SaveData}}
@@ -4135,3 +4147,9 @@ step 2
 
 #### See also
 [[End]] · [[Stop]]
+
+## Split {#ref-split}
+
+{{signatures Split}}
+
+Splits text at each occurrence of a separator and returns a String array. Empty pieces are preserved.

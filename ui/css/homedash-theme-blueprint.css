@@ -1,0 +1,23 @@
+/* HomeDash theme Blueprint (style family Minimal): a drawing on Prussian blue film. The four lines of a card run past its corners like the strokes of a drafting pen,
+   type is one monospaced drawing script, values are marked in pencil yellow (red pencil on paper). */
+.hd-widget[data-hd-theme="blueprint"] {
+  --hd-card-border: 1px solid transparent; --hd-radius-control: 2px; --hd-corners-control: 2px; --hd-m-rect-r: 2px;
+  --hd-b-line: color-mix(in srgb, var(--hd-ink) 74%, transparent); --hd-b-over: 6px;
+  --hd-card-bg: color-mix(in srgb, var(--hd-surface-solid) 86%, transparent);
+  --hd-label-size: 13px; --hd-label-weight: 400; --hd-label-tracking: 0.02em; --hd-num-weight: 400; --hd-num-weight-small: 400; --hd-num-tracking: -0.03em; --hd-num-features: normal;
+  --hd-font-ui: "HomeDash Share Tech Mono", "Geist Mono", monospace; --hd-font-label: var(--hd-font-ui); --hd-font-num: var(--hd-font-ui);
+}
+/* The frame: four one pixel lines, each longer than its side. They sit outside the frame box, which hides its own overflow. */
+.hd-widget[data-hd-theme="blueprint"]:not([data-kind])::before { content: ""; position: absolute; inset: calc(var(--hd-b-over) * -1); pointer-events: none;
+  background: linear-gradient(var(--hd-b-line), var(--hd-b-line)) 0 calc(var(--hd-b-over) - 1px) / 100% 1px no-repeat, linear-gradient(var(--hd-b-line), var(--hd-b-line)) 0 calc(100% - var(--hd-b-over) + 1px) / 100% 1px no-repeat,
+    linear-gradient(var(--hd-b-line), var(--hd-b-line)) calc(var(--hd-b-over) - 1px) 0 / 1px 100% no-repeat, linear-gradient(var(--hd-b-line), var(--hd-b-line)) calc(100% - var(--hd-b-over) + 1px) 0 / 1px 100% no-repeat; }
+.hd-widget[data-hd-theme="blueprint"][data-kind] { --hd-card-border: 1px solid var(--hd-b-line); --hd-card-bg: var(--hd-surface-solid); }
+@container hd-widget (max-width: 79px) { .hd-widget[data-hd-theme="blueprint"] .hd-title { letter-spacing: -0.045em; } }
+.hd-widget[data-hd-theme="blueprint"][data-hd-status="unavailable"]::before { opacity: 0.35; }
+.hd-widget[data-hd-theme="blueprint"][data-hd-tone="crit"] { --hd-b-line: var(--hd-alert); }
+.hd-widget[data-hd-theme="blueprint"] :is(.hd-tread, .hd-body, .hd-dial-readout, .hd-gauge-readout) > .hd-numeral > .hd-num-frac:not(:empty) { margin-inline-start: -0.12em; letter-spacing: -0.09em; } /* a monospaced comma takes a whole digit: it closes up to the digits */
+/* Values are pencil: the arcs, the filled track and the curve take the accent, not the ink of the family. */
+.hd-widget[data-hd-theme="blueprint"] .hd-dial-active { stroke: var(--hd-accent); }
+.hd-widget[data-hd-theme="blueprint"] .hd-spark-line { stroke: var(--hd-accent); }
+.hd-widget[data-hd-theme="blueprint"] { --hd-track-fill: var(--hd-accent); --hd-thumb: var(--hd-ink); --hd-thumb-on: var(--hd-on-ink); }
+.hd-root[data-hd-theme="blueprint"] :is(.hd-tab, .hd-page-empty) { font-family: "HomeDash Share Tech Mono", "Geist Mono", monospace; }

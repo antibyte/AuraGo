@@ -34,14 +34,9 @@ func (c *checker) unsupported(span source.Span, feature string) {
 	c.report("WB4001", span, "feature", feature)
 }
 
-// arrayOf makes the array type of elem with rank dimensions. Arrays of arrays
-// are WB4001 at span and give nil, as does a nil elem.
+// arrayOf preserves the element type, including the rank of nested arrays.
 func (c *checker) arrayOf(elem types.Type, rank int, span source.Span) types.Type {
 	if bad(elem) {
-		return nil
-	}
-	if _, ok := elem.(*types.ArrayType); ok {
-		c.unsupported(span, "Arrays of arrays")
 		return nil
 	}
 	return types.NewArray(elem, rank)
