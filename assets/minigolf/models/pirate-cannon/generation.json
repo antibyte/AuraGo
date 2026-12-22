@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "model": "pirate-cannon",
+  "date": "2026-12-21",
+  "tripo": {
+    "tool": "tripo_text_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "quad": false,
+    "face_limit": 6000,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "prompt_text": "A short fat pirate ship cannon, dark iron barrel with two brass rings, on a stepped wooden carriage with four small wooden wheels and a coiled rope on the side. Stylized chunky toy-like game prop for a family minigolf diorama. Smooth clean surfaces, flat matte hand-painted colours, no gloss. One single closed solid object, isolated on a plain background: no ground plane, no base, no pedestal, no cast shadow, no text.",
+    "negative_prompt": "ground plane, base, pedestal, grass, floor, sand, water, cast shadow, scenery, background, text, watermark, logo, people, animals, glossy, photorealistic",
+    "state": "success",
+    "task_id": "01a29ab5-56e2-7d5e-81ab-a2b60b3487f4",
+    "model_id": "01a29ab6-425a-77d3-a348-c9f8678abc34",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "task_id": "01a29abf-f975-700c-920a-4b827def2a4b",
+      "export_id": "01a29abf-f988-726a-93d6-17ecaa9aa6c6",
+      "file_name": "pirate_cannon.glb"
+    },
+    "raw_mesh_sha256": "12bf0c22a8b3b54ec3bc69ec1d63d166c92bd978ad9b69a8bdf153054fa06f91",
+    "raw_mesh_bytes": 1010736,
+    "_note": "One text-to-3D task and one export per model, no silent re-runs. The raw download is the signed Tripo export; it stays outside the repository.",
+    "terms": "The model was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/minigolf/models/build.py",
+    "roster": "assets/minigolf/models/models.json"
+  }
+}
