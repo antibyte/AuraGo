@@ -1734,6 +1734,12 @@ func (cv *ChromemVectorDB) GetByID(id string) (string, error) {
 		}
 		return doc.Content, nil
 	}
+	// A failed read must not be hidden by a later "not found": callers delete
+	// metadata on the strength of that answer (IsVectorDocumentMissing).
+	var readFailure error
+	if !IsVectorDocumentMissing(err, id) {
+		readFailure = err
+	}
 
 	// For FileIndexer documents, fall back to all registered FileIndexer collections.
 	// FileIndexer uses "file_" or "mm_" prefixes for document IDs.
@@ -1752,9 +1758,13 @@ func (cv *ChromemVectorDB) GetByID(id string) (string, error) {
 		for _, colName := range collections {
 			col, colErr := cv.db.GetOrCreateCollection(colName, nil, cv.embeddingFunc)
 			if colErr != nil {
+				readFailure = errors.Join(readFailure, colErr)
 				continue
 			}
 			doc, err = cv.readCollectionDocument(ctx, col, id)
+			if err != nil && !IsVectorDocumentMissing(err, id) {
+				readFailure = errors.Join(readFailure, err)
+			}
 			if err == nil {
 				if visible, err := cv.indexedDocumentVisible(ctx, id, doc.Metadata); err != nil || !visible {
 					return "", errors.Join(fmt.Errorf("file generation is unavailable"), err)
@@ -1764,6 +1774,9 @@ func (cv *ChromemVectorDB) GetByID(id string) (string, error) {
 		}
 	}
 
+	if readFailure != nil {
+		return "", fmt.Errorf("read document: %w", readFailure)
+	}
 	return "", fmt.Errorf("document not found: %w", err)
 }
 

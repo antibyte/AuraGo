@@ -437,6 +437,14 @@ Memory retrieval, hygiene, indexing, and maintenance.
 ### Durable privacy deletion jobs
 
 - Persist the exact content-free target manifest and expected semantic fingerprints before scrubbing transcript or source evidence. If candidate discovery or job persistence fails, leave the transcript intact and report the preparation failure.
+- Only curation events by a person keep a memory (`humanCurationEventSQL`);
+  automatic archiving and compression do not. A missing document is proven by
+  `IsVectorDocumentMissing`, never by another read error. A store with a corpus
+  deletes also while embeddings are off (`canDeleteMemoryDocuments`). Deleting a memory
+  removes every row that identifies or quotes it (`deleteMemoryRecordsTx`);
+  `DeleteOrphanedMemoryMetaContext` only removes pure access tracking. Verify
+  `TestChatDeletionRemovesAutomaticallyArchivedMemories` and
+  `TestDeleteOrphanedMemoryMetaOnlyRemovesAccessTracking`.
 - Apply only journaled target IDs. Recheck the saved fingerprint, exclusive provenance, sharing, protection and curation state in the SQLite write transaction immediately before external vector or graph mutation; changed or uncertain targets become `retained_review`. Never expand a prepared job by re-reading post-scrub provenance.
 - Delete a chat or contact edge only when its source and every property are
   compatible with exclusive ownership. Retain unknown fields and mixed or
