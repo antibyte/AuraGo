@@ -52,7 +52,7 @@
             });
             return steps.map(n => {
                 const info = ed.model.info(n.type) || {};
-                return '<span class="ed-effect-step" data-cat="' + esc(core.catOf(info)) + '"><span class="ed-tile">' + core.icon(info.icon || 'bolt') + '</span><span>' + esc(n.label || info.label || n.type) + '</span></span>';
+                return ED.kit.stepChip(info, n.label || info.label || n.type);
             }).join('');
         }
 

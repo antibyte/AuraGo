@@ -20,13 +20,18 @@
 
         function triggerLabel(r) {
             const n = ed.model.node(r.trigger_node);
-            return n ? (n.label || n.type) : t('easydrag.ui.trigger_removed');
+            return n ? (n.label || (ed.model.info(n.type) || {}).label || n.type) : t('easydrag.ui.trigger_removed');
         }
 
+        // A row is the trigger's tile, its name, and under it how the run went and when.
         function runRow(r) {
-            const row = '<button type="button" class="ed-run-row" data-ed-run="' + esc(r.id) + '">' +
-                '<span class="ed-run-main"><span>' + ED.status.label(t, ED.durable.value(r), ED.durable.label(t, r)) + ' · ' + esc(triggerLabel(r)) + '</span>' +
-                '<span class="ed-muted">' + esc(core.fmt.dateTime(r.started_at)) + (r.duration_ms ? ' · ' + esc(core.fmt.duration(r.duration_ms)) : '') + '</span></span>' +
+            const node = ed.model.node(r.trigger_node);
+            const info = node && ed.model.info(node.type);
+            const row = '<button type="button" class="ed-run-row ed-list-row" data-ed-run="' + esc(r.id) + '">' +
+                '<span class="ed-tile is-trigger"' + (info ? ' data-cat="' + esc(core.catOf(info)) + '"' : '') + '>' + core.icon(info ? info.icon : 'bolt') + '</span>' +
+                '<span class="ed-run-main"><span class="ed-run-name">' + esc(triggerLabel(r)) + '</span>' +
+                '<span class="ed-run-meta">' + ED.status.label(t, ED.durable.value(r), ED.durable.label(t, r)) +
+                '<span class="ed-muted">' + esc(core.fmt.dateTime(r.started_at)) + (r.duration_ms ? ' · ' + esc(core.fmt.duration(r.duration_ms)) : '') + '</span></span></span>' +
                 '<span class="ed-chip' + (r.mode === 'test' ? ' ed-chip--muted' : '') + '">' + (r.durable ? core.icon('repeat') + '<span class="ed-sr-only">' + esc(t('easydrag.ui.durable_title')) + ' · </span>' : '') + esc(r.mode === 'test' ? t('easydrag.ui.run_mode_test') : t('easydrag.ui.run_mode_live')) + '</span></button>';
             // A run that has not ended opens like any other: the header's Stop stops it in the review, also on a read-only desktop.
             return row;

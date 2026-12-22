@@ -1217,9 +1217,16 @@ button.ed-palette-cat-head:hover { background: linear-gradient(var(--ed-control-
 .ed-result-preview { margin: 0 0 16px; padding: 14px; border-radius: 10px; background: var(--ed-panel-strong); border: 1px solid var(--ed-border); }
 .ed-result-preview h4 { font-size: var(--ed-font-meta); color: var(--ed-muted); margin: 0 0 8px; }
 .ed-result-preview p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--ed-font-body); line-height: 1.6; }
-.ed-publish-changes { display: grid; gap: 12px; margin: 16px 0; }
-.ed-publish-change { border: 1px solid var(--ed-border); border-radius: 10px; padding: 12px; min-width: 0; }
-.ed-publish-change h4 { margin: 0 0 8px; font-size: var(--ed-font-body); overflow-wrap: anywhere; }
+.ed-publish-changes { display: grid; gap: 0; margin: 16px 0; }
+.ed-publish-changes > .ed-section-title { margin-top: 0; }
+.ed-publish-change { min-width: 0; padding: 10px 0; border-top: 1px solid color-mix(in srgb, var(--ed-text) 10%, transparent); }
+.ed-publish-change h4 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: var(--ed-font-body); }
+.ed-change-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ed-change-kind { flex: none; color: var(--ed-muted); font-size: var(--ed-font-meta); font-weight: 600; }
+.ed-publish-change p { margin: 4px 0 0; overflow-wrap: anywhere; }
+.ed-publish-change > p, .ed-publish-change > .ed-publish-values { padding-left: 38px; }
+.ed-publish-change > .ed-publish-values { margin-top: 8px; }
+.ed-publish-change .ed-disclosure-head { padding-left: 0; padding-right: 0; }
 .ed-publish-values { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 .ed-publish-values strong { font-size: var(--ed-font-meta); color: var(--ed-muted); }
 .ed-publish-values pre { max-height: 140px; overflow: auto; margin: 4px 0 0; padding: 8px; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--ed-well); border-radius: 6px; font-size: var(--ed-font-meta); }
@@ -1454,16 +1461,30 @@ button.ed-palette-cat-head:hover { background: linear-gradient(var(--ed-control-
 .ed-pop-label { color: var(--ed-muted); }
 .ed-pop-value { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
 .ed-pop-item { width: 100%; justify-content: flex-start; flex-wrap: wrap; text-align: left; }
+/* the popover's entries read as the same rows: glyph in a small tile, hover fill, no boxes */
+.ed-app .ed-pop-body > .ed-pop-item { min-height: 40px; padding: 4px 8px; gap: 10px; border-color: transparent; background: transparent; box-shadow: none; font-weight: 600; }
+.ed-app .ed-pop-body > .ed-pop-item:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--ed-control-hover); }
+.ed-app .ed-pop-body > .ed-pop-item > .ed-icon { box-sizing: content-box; width: 16px; height: 16px; padding: 6px; border-radius: var(--ed-radius-md); background: var(--ed-control-hover); }
+.ed-app .ed-pop-body > .ed-switch-btn.ed-pop-item[aria-checked="true"] { background: color-mix(in srgb, var(--ed-ok) 12%, transparent); }
+.ed-app .ed-pop-body > .ed-pop-item .ed-pop-reason { padding-left: 38px; }
 .ed-pop-reason { flex: 1 0 100%; padding-left: 22px; font-weight: 400; color: var(--ed-muted); font-size: var(--ed-font-meta); white-space: normal; }
 .ed-popover header h3 { margin: 2px 4px 8px; font-family: var(--vd-mat-heading-font, inherit); font-size: var(--ed-font-body); font-weight: var(--vd-mat-heading-weight, 700); letter-spacing: var(--vd-mat-heading-tracking, normal); text-transform: var(--vd-mat-heading-transform, none); color: var(--vd-mat-heading-color, var(--ed-text)); }
 .ed-issues { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin: 6px 0 0; padding: 0; list-style: none; }
-.ed-issue { display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 7px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--ed-text); font: inherit; text-align: left; line-height: 1.4; cursor: pointer; }
-.ed-issue:hover { background: var(--ed-control-hover); }
-.ed-issue .ed-icon { margin-top: 1px; }
-.ed-issue-text { min-width: 0; overflow-wrap: anywhere; }
-.ed-issue--error .ed-icon { color: var(--ed-danger); }
-.ed-issue--warning .ed-icon, .ed-issue--warn .ed-icon { color: var(--ed-warn); }
-.ed-issue--info .ed-icon { color: var(--ed-info); }
+/* one row for problems and runs: tile, name over a second line, state at the right */
+.ed-list-row {
+    display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 8px; border: 0; border-radius: var(--ed-radius-lg);
+    background: transparent; color: var(--ed-text); font: inherit; text-align: left; line-height: 1.4; cursor: pointer; transition: background var(--ed-fast) var(--ed-ease);
+}
+.ed-list-row:hover { background: var(--ed-control-hover); }
+.ed-list-row > .ed-tile.is-trigger, .ed-publish-change .ed-tile.is-trigger { border-radius: var(--ed-radius-pill); }
+.ed-list-row > .ed-tile:not([data-cat]), .ed-publish-change .ed-tile:not([data-cat]) { background: var(--ed-control-hover); color: var(--ed-text); }
+.ed-issue-text { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
+.ed-issue-text > strong { font-size: var(--ed-font-body); font-weight: 600; }
+.ed-issue-text > strong ~ span { color: var(--ed-muted); font-size: var(--ed-font-meta); }
+.ed-issue-sev { flex: none; display: grid; }
+.ed-issue--error .ed-issue-sev { color: var(--ed-danger); }
+.ed-issue--warning .ed-issue-sev, .ed-issue--warn .ed-issue-sev { color: var(--ed-warn); }
+.ed-issue--info .ed-issue-sev { color: var(--ed-info); }
 
 .ed-drawer {
     position: absolute; top: 0; right: 0; bottom: 0; z-index: 15; width: 340px; display: flex; flex-direction: column; gap: 8px; padding: 10px;
@@ -1472,12 +1493,14 @@ button.ed-palette-cat-head:hover { background: linear-gradient(var(--ed-control-
 }
 .ed-drawer-head { display: flex; align-items: center; justify-content: space-between; }
 .ed-drawer-head h3 { margin: 0; font-family: var(--vd-mat-heading-font, inherit); font-size: var(--ed-font-body); font-weight: var(--vd-mat-heading-weight, 700); letter-spacing: var(--vd-mat-heading-tracking, normal); text-transform: var(--vd-mat-heading-transform, none); color: var(--vd-mat-heading-color, var(--ed-text)); }
-.ed-runs-list { flex: 1; overflow: auto; display: grid; align-content: start; gap: 2px; }
-.ed-run-row { display: flex; align-items: center; gap: 10px; padding: 8px; border: 0; border-radius: 10px; background: transparent; color: var(--ed-text); font: inherit; text-align: left; cursor: pointer; }
-.ed-run-row:hover { background: var(--ed-control-hover); }
-.ed-run-main { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+/* rows keep their height; in a short drawer the whole drawer scrolls instead of the list */
+.ed-runs-list { flex: 1 0 180px; overflow: auto; display: grid; grid-auto-rows: max-content; align-content: start; gap: 2px; }
+.ed-drawer:has(> .ed-runs-list) { overflow-y: auto; }
+.ed-drawer:has(> .ed-runs-list) > * { flex-shrink: 0; }
+.ed-run-main { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
+.ed-run-name { font-size: var(--ed-font-body); font-weight: 600; }
+.ed-run-main > .ed-run-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: var(--ed-font-meta); white-space: normal; }
 .ed-run-main > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ed-run-main > span:last-child { font-size: var(--ed-font-label); }
 /* a run that has not ended: its row and its Stop button side by side */
 
 .ed-modal-backdrop {
@@ -1690,6 +1713,8 @@ button.ed-palette-cat-head:hover { background: linear-gradient(var(--ed-control-
     .ed-node-region.is-outline { position: absolute; top: 0; bottom: 0; left: var(--ed-rail-w); z-index: 5; width: min(280px, calc(100% - var(--ed-rail-w))); box-shadow: var(--ed-shadow-lg); }
 }
 @container (max-width: 759px) { .ed-panel-resize, .ed-panel-width-btn { display: none; } }
+/* a phone's library takes what the rail leaves, but keeps a strip of canvas to drag onto */
+@container (max-width: 560px) { .ed-palette { width: min(300px, calc(100% - var(--ed-rail-w) - 40px)); } }
 /* Inspector open under 1180: palette floats, so it does not eat the graph. isOverlay reads this absolute. */
 @container (max-width: 1179px) {
     .ed-body:has(.ed-detail-backdrop) > .ed-palette {

@@ -374,5 +374,11 @@
         };
     }
 
-    ED.kit = { choices, disclosure, disclosureMarkup, attach, isOpen, setOpen, setTitle, setCount, body, callout, chip, toast, toolbar, flash, limit, popover };
+    // stepChip names one step in a list of effects: its tile in the category colour and its name.
+    function stepChip(info, name) {
+        const i = info || {};
+        return '<span class="ed-effect-step" data-cat="' + esc(ED.core.catOf(i)) + '"><span class="ed-tile">' + ED.core.icon(i.icon || 'bolt') + '</span><span>' + esc(name) + '</span></span>';
+    }
+
+    ED.kit = { stepChip, choices, disclosure, disclosureMarkup, attach, isOpen, setOpen, setTitle, setCount, body, callout, chip, toast, toolbar, flash, limit, popover };
 })();
