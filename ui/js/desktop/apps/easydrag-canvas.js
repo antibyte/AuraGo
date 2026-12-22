@@ -79,12 +79,13 @@
             '<button type="button" class="ed-btn ed-btn--primary" data-ed-empty-add>' + core.icon('plus') + '<span>' + esc(t('easydrag.ui.empty_action')) + '</span></button></div></div>' +
             '<div class="ed-port-tip" data-ed-port-tip hidden>' + core.icon('info') + '<span>' + esc(t('easydrag.ui.port_tip')) + '</span>' +
             '<button type="button" class="ed-icon-btn" data-ed-port-tip-close aria-label="' + esc(t('easydrag.ui.port_tip_dismiss')) + '" title="' + esc(t('easydrag.ui.port_tip_dismiss')) + '">' + core.icon('x') + '</button></div>' +
-            // fit, in, percentage, out | tidy; each tooltip names its shortcut
+            // fit | out, percentage, in | tidy; each tooltip names its shortcut
             '<div class="ed-zoom" role="toolbar" aria-label="' + esc(t('easydrag.ui.zoom_label')) + '">' +
             control('fit', 'fit', 'easydrag.ui.zoom_fit', 'view.zoom_fit') +
-            control('in', 'plus', 'easydrag.ui.zoom_in', 'view.zoom_in') +
-            '<button type="button" class="ed-zoom-value" data-ed-zoom="reset" title="' + esc(tip('easydrag.ui.zoom_reset', 'view.zoom_reset')) + '">100%</button>' +
+            '<span class="ed-zoom-sep" role="separator"></span>' +
             control('out', 'minus', 'easydrag.ui.zoom_out', 'view.zoom_out') +
+            '<button type="button" class="ed-zoom-value" data-ed-zoom="reset" title="' + esc(tip('easydrag.ui.zoom_reset', 'view.zoom_reset')) + '">100%</button>' +
+            control('in', 'plus', 'easydrag.ui.zoom_in', 'view.zoom_in') +
             '<span class="ed-zoom-sep" role="separator"></span>' +
             '<button type="button" class="ed-icon-btn" data-ed-canvas-cmd="auto-layout" title="' + esc(tip('easydrag.ui.auto_layout', 'edit.auto_layout')) + '" aria-label="' + esc(t('easydrag.ui.auto_layout')) + '">' + core.icon('tidy') + '</button>' +
             '</div>' +

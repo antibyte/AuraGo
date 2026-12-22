@@ -57,6 +57,38 @@
             keyIndexVersion = -1;
         }
 
+        // Whether a name needs two lines is measured from its text: the room beside the tile and the
+        // label's font are read from one probe card per theme, never from the cards themselves.
+        let nameBox = null;
+        function nameMetrics() {
+            const theme = (document.body && document.body.dataset && document.body.dataset.theme) || '';
+            if (nameBox && nameBox.theme === theme) return nameBox;
+            const box = { theme, room: 152, width: text => text.length * 8.4 };
+            const probe = document.createElement('div');
+            probe.className = 'ed-node';
+            probe.style.visibility = 'hidden';
+            probe.innerHTML = '<div class="ed-node-tile"></div><div class="ed-node-body"><div class="ed-node-label">x</div></div>';
+            nodesHost.appendChild(probe);
+            const label = probe.querySelector('.ed-node-label');
+            const ink = document.createElement('canvas');
+            const pen = label && label.clientWidth > 0 && ink.getContext && ink.getContext('2d');
+            if (pen) {
+                const style = getComputedStyle(label);
+                pen.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
+                if (style.letterSpacing !== 'normal') pen.letterSpacing = style.letterSpacing;
+                box.room = label.clientWidth;
+                box.width = text => pen.measureText(text).width;
+            }
+            probe.remove();
+            // measured with a stand-in font while the real one still loads: measure again next time
+            if (pen && !(document.fonts && document.fonts.status === 'loading')) nameBox = box;
+            return box;
+        }
+        function twoLines(name) {
+            const box = nameMetrics();
+            return box.width(name) > box.room;
+        }
+
         function info(n) { return ed.model.info(n.type); }
 
         function outCount(n) { return ed.model.outputs(n).length; }
@@ -259,10 +291,11 @@
             // Without a summary the second line names the type, or, while the step still carries the
             // type's own label, describes it: the card does not say the same thing twice.
             const typeLine = !i ? n.type : n.label && n.label !== i.label ? i.label : (i.description || '');
-            const label = esc(n.label || (i && i.label) || n.type);
+            const name = n.label || (i && i.label) || n.type;
+            const label = esc(name);
             const bolt = i && i.trigger ? '<span class="ed-node-bolt" aria-hidden="true">' + core.icon('bolt') + '</span>' : '';
             return '<span class="ed-node-ring" aria-hidden="true"></span><div class="ed-node-badges"></div><div class="ed-node-tile">' + core.icon(i ? i.icon : 'tool') + '</div>' +
-                '<div class="ed-node-body"><div class="ed-node-label" title="' + label + '">' + label + '</div>' +
+                '<div class="ed-node-body' + (twoLines(name) ? ' is-two-line' : '') + '"><div class="ed-node-label" title="' + label + '">' + label + '</div>' +
                 (sum ? '<div class="ed-node-summary"' + (whole && whole !== sum ? ' title="' + esc(whole) + '"' : '') + '>' + esc(sum) + '</div>' : typeLine ? '<div class="ed-node-summary ed-node-summary--muted" title="' + esc(typeLine) + '">' + esc(typeLine) + '</div>' : '') + '</div>' +
                 tools + inPorts + outPorts + bolt;
         }

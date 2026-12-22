@@ -296,9 +296,9 @@ func (s *easyDragSmoke) tabStops() {
 	stops := `(()=>{const c=document.querySelector('.ed-canvas');return [c,...c.querySelectorAll('button,[tabindex]')].filter(n=>n.tabIndex>=0 && !n.disabled && n.getClientRects().length>0 && getComputedStyle(n).visibility!=='hidden').length})()`
 	page.MustEval(`()=>document.querySelector('.ed-canvas').focus()`)
 	page.Keyboard.MustType(input.Escape)
-	s.wait(`()=>edFixture.editor().model.doc.nodes.length===5 && !document.querySelector('.ed-node.is-selected') && ` + stops + `===5`)
+	s.wait(`()=>edFixture.editor().model.doc.nodes.length===5 && !document.querySelector('.ed-node.is-selected') && ` + stops + `===6`)
 	page.Keyboard.MustType(input.ArrowRight)
-	s.wait(`()=>document.querySelectorAll('.ed-node.is-selected').length===1 && ` + stops + `===11`)
+	s.wait(`()=>document.querySelectorAll('.ed-node.is-selected').length===1 && ` + stops + `===12`)
 	page.MustEval(`()=>{window.__tool=document.querySelector('.ed-node:not(.is-selected) .ed-node-tool');window.__tool.focus();}`)
 	s.wait(`()=>document.activeElement===window.__tool && getComputedStyle(window.__tool.closest('.ed-node-tools')).opacity==='1'`)
 	s.shot("editor-tool-focus")
