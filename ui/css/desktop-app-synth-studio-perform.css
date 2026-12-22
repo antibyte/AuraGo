@@ -84,7 +84,7 @@
 
 /* ------------------------------------------------------------------ XY glass and macros */
 .ss-app .ss-macro { min-width: 0; min-height: 0; }
-.ss-app .ss-macro .ss-plate-note { max-width: 60%; overflow: hidden; text-overflow: ellipsis; }
+.ss-app .ss-macro .ss-plate-note { color: var(--ss-ink-soft); max-width: 60%; overflow: hidden; text-overflow: ellipsis; }
 .ss-app .ss-xy { flex: 1 1 0; min-height: 200px; touch-action: none; cursor: crosshair; }
 .ss-app .ss-xy > .ss-xy-trail { pointer-events: none; color: var(--ss-lcd); }
 .ss-app .ss-xy-ring { position: absolute; left: 50%; top: 50%; height: 76%; aspect-ratio: 1; translate: -50% -50%; max-width: 90%; border-radius: 50%; border: 1px solid var(--ss-grid); pointer-events: none; }
@@ -266,5 +266,6 @@
 @media (pointer: coarse) {
     .ss-app .ss-perform-tabs button, .ss-app .ss-harmony select.ss-field, .ss-app .ss-gen-field select.ss-field, .ss-app .ss-gen-field.is-text input, .ss-app .ss-gen-field.is-choice .ss-seg > button, .ss-app .ss-preview .ss-seg > button, .ss-app .ss-compose-clip-wrap select, .ss-app .ss-gen-select select, .ss-app .ss-stage-tabs button { min-height: 44px; height: 44px; }
     .ss-app .ss-gen-pick { min-height: 44px; }
+    .ss-app .ss-generator-actions .ss-key { height: 44px; }
     .ss-app .ss-fx-pads { grid-auto-rows: minmax(70px, auto); }
 }
