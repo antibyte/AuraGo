@@ -83,6 +83,8 @@
                     if (!inst.disposed && !inst.editGeneration) view().startSignature(inst, reply);
                 }
                 if (inst.disposed) return;
+                if (inst.inline && inst.editorView) inst.quote = window.MailerComposeInline.mount(inst, t(inst.ctx, 'compose_quote_show'));
+                inst.quote?.fold();
                 paintEmpty(inst);
                 if (!draft.id && (inst.recipients.to.length || draft.subject || draft.text || draft.html)) drafts().changed(inst);
                 if (inst.recipients.to.length && document.activeElement === document.body) inst.editorView?.focus();
@@ -158,6 +160,7 @@
                 if (transaction.docChanged && !editingLocked(inst)) { inst.bodyChanged = true; drafts().changed(inst); }
                 if (transaction.docChanged) paintEmpty(inst);
                 inst.formatBar.sync();
+                inst.quote?.watch();
                 if (!$(inst, '[data-assist-panel]')?.hidden) assist().syncReview(inst);
             }});
             inst.markdown = () => {
@@ -166,7 +169,10 @@
             };
             inst.setMarkdown = value => {
                 const parsed = lines().explode(crepe.editor.action(ctx => ctx.get(lib.parserCtx)(String(value || ''))));
+                inst.silent = true;
                 editorView.dispatch(lib.closeHistory(editorView.state.tr).replaceWith(0, editorView.state.doc.content.size, parsed.content));
+                inst.silent = false;
+                inst.quote?.fold();
             };
             fallback.hidden = true;
             root.toggleAttribute('aria-readonly', editingLocked(inst));
@@ -240,7 +246,7 @@
         if (!doc) return;
         paintSignature(inst);
         const own = 2 + (inst.signatureNodes?.length || 0);
-        $(inst, '[data-compose-body]').classList.toggle('is-empty', doc.firstChild?.type.name === 'paragraph' && !doc.firstChild.content.size && (doc.childCount === 1 || doc.childCount === own));
+        $(inst, '[data-compose-body]').classList.toggle('is-empty', doc.firstChild?.type.name === 'paragraph' && !doc.firstChild.content.size && (doc.childCount - (inst.quote?.hidden() || 0) === 1 || doc.childCount === own));
     }
 
     function showForeign(inst, html) {
@@ -388,7 +394,7 @@
         listen(inst, form, 'submit', event => { event.preventDefault(); send(inst); });
         // A click into the empty room below the signature writes above it; a click on a line stays there.
         listen(inst, $(inst, '[data-compose-body]'), 'click', event => {
-            if (event.target.closest('p, ul, ol, blockquote')) return;
+            if (event.target.closest('p, ul, ol, blockquote, button')) return;
             const editorView = inst.editorView;
             if (!editorView || !inst.signatureNodes || editingLocked(inst) || !$(inst, '[data-compose-body]').classList.contains('is-empty')) return;
             editorView.dispatch(editorView.state.tr.setSelection(inst.editorLib.TextSelection.create(editorView.state.doc, 1)));

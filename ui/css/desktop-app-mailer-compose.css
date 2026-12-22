@@ -258,7 +258,7 @@
 .vd-mailer-compose-status:empty { padding: 0; }
 /* The conflict panel already says it; the line stays for screen readers. */
 .vd-mailer-compose:has([data-draft-conflict]:not([hidden])) .vd-mailer-compose-status { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
-.vd-mailer-compose-status.is-error { color: color-mix(in srgb, var(--mail-bad) 70%, var(--mail-text)); font-weight: 560; }
+.vd-mailer-compose-status.is-error { color: color-mix(in srgb, var(--mail-bad) 35%, var(--mail-text)); font-weight: 560; }
 
 /* Format bar --------------------------------------------------------------- */
 .vd-mailer-format-bar { display: flex; flex-wrap: wrap; gap: 1px; width: max-content; max-width: calc(100% - 16px); margin: 0 20px 8px; padding: 4px; border: 1px solid var(--vd-mat-card-border, var(--mail-line)); border-radius: 12px; background: var(--mail-card); }
@@ -288,11 +288,13 @@
 .vd-mailer-tool-gap { flex: none; width: 1px; height: 20px; margin: 0 8px; background: var(--mail-line); }
 .vd-mailer-foot-space { flex: 1; }
 .vd-mailer-compose button.vd-mailer-save-button { display: inline-flex; flex: none; align-items: center; gap: 6px; height: 30px; min-width: 24px; margin: 0 6px 0 0; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; box-shadow: none; color: var(--mail-muted); font-size: 12.5px; white-space: nowrap; cursor: pointer; transform: none; }
-.vd-mailer-compose button.vd-mailer-save-button:hover:not(:disabled) { background: var(--mail-hover); }
+.vd-mailer-compose button.vd-mailer-save-button:hover:not(:disabled) { background: var(--mail-hover); color: var(--mail-text); }
 .vd-mailer-save-button [data-save-mark] { display: inline-grid; place-items: center; }
 .vd-mailer-save-button [data-save-mark]:empty { display: none; }
 .vd-mailer-save-button .is-saved { color: var(--mail-ok); }
-.vd-mailer-save-button .is-error, .vd-mailer-save-state.is-error { color: color-mix(in srgb, var(--mail-bad) 70%, var(--mail-text)); }
+.vd-mailer-save-button .is-error { color: color-mix(in srgb, var(--mail-bad) 70%, var(--mail-text)); }
+/* The words must be readable on every theme's surface; the red warning sign carries the alarm. */
+.vd-mailer-save-button .vd-mailer-save-state.is-error { color: color-mix(in srgb, var(--mail-bad) 30%, var(--mail-text)); font-weight: 600; }
 .vd-mailer-save-button svg { width: 15px; height: 15px; }
 .vd-mailer-compose:not(.is-inline):not(.has-assist) [data-compose-more] { display: none; }
 /* Beside the panel the bar is shorter; template and signature move into "more". */
@@ -374,7 +376,9 @@
 .vd-mailer-compose.is-phone :is(.vd-mailer-tool-gap, .vd-mailer-foot-space) { display: none; }
 .vd-mailer-compose.is-phone .vd-mailer-send-split { margin: 0; }
 .vd-mailer-compose.is-phone [data-add-copy="bcc"] { display: none; }
-.vd-mailer-compose.is-phone .vd-mailer-compose-phonehead button.vd-mailer-save-button { height: 24px; margin: 0; padding: 0; font-size: 12px; }
+.vd-mailer-compose.is-phone .vd-mailer-compose-phonehead button.vd-mailer-save-button { min-height: 24px; height: auto; max-width: 100%; margin: 0; padding: 0; font-size: 12px; }
+/* A long warning wraps under the title; it never runs under the send button. */
+.vd-mailer-compose.is-phone .vd-mailer-compose-phonehead .vd-mailer-save-state.is-error { min-width: 0; line-height: 1.2; text-align: left; white-space: normal; }
 
 /* Inline reply ------------------------------------------------------------- */
 .vd-mailer-compose.is-inline { height: auto; min-height: 0; overflow: visible; border: 1px solid var(--mail-accent-line); border-radius: 16px; background: var(--mail-card); box-shadow: 0 0 0 3px var(--mail-accent-soft), var(--vd-mat-card-shadow, 0 10px 30px -18px rgba(0, 0, 0, .5)); }
@@ -395,9 +399,24 @@
 .vd-mailer-compose.is-inline .vd-mailer-compose-subject textarea, .vd-mailer-compose.is-inline .vd-mailer-compose-subject::after { padding: 10px 0; font-size: 16px; }
 .vd-mailer-compose.is-inline .vd-mailer-compose-page > .vd-mailer-compose-body { min-height: 92px; padding: 14px 18px 6px; }
 .vd-mailer-compose.is-inline .vd-mailer-compose-body.is-empty::before { top: 14px; left: 19px; font-size: 14.5px; }
-.vd-mailer-compose.is-inline .vd-mailer-compose-body .ProseMirror { min-height: 72px; font-size: 14.5px; line-height: 1.62; }
+.vd-mailer-compose.is-inline .vd-mailer-compose-body .ProseMirror { min-height: 6.5em; font-size: 14.5px; line-height: 1.62; }
+/* The quoted original waits behind the pill (mailer-compose-inline.js counts the nodes). */
+.vd-mailer-compose-body[data-quote-fold="1"] .ProseMirror > :nth-last-child(-n + 1),
+.vd-mailer-compose-body[data-quote-fold="2"] .ProseMirror > :nth-last-child(-n + 2),
+.vd-mailer-compose-body[data-quote-fold="3"] .ProseMirror > :nth-last-child(-n + 3),
+.vd-mailer-compose-body[data-quote-fold="4"] .ProseMirror > :nth-last-child(-n + 4),
+.vd-mailer-compose-body[data-quote-fold="5"] .ProseMirror > :nth-last-child(-n + 5),
+.vd-mailer-compose-body[data-quote-fold="6"] .ProseMirror > :nth-last-child(-n + 6),
+.vd-mailer-compose-body[data-quote-fold="7"] .ProseMirror > :nth-last-child(-n + 7),
+.vd-mailer-compose-body[data-quote-fold="8"] .ProseMirror > :nth-last-child(-n + 8) { display: none; }
+.vd-mailer-compose-body[data-quote-fold] .ProseMirror { min-height: 0; }
+.vd-mailer-compose.is-inline .vd-mailer-compose-body { display: flex; flex-direction: column; }
+.vd-mailer-compose .vd-mailer-compose-body button.vd-mailer-quote-pill { flex: none; align-self: flex-start; width: 36px; height: 24px; min-height: 0; margin: auto 0 2px; padding: 0; border: 0; border-radius: 999px; background-color: color-mix(in srgb, var(--mail-text) 10%, transparent); box-shadow: none; color: var(--mail-muted); font-size: 11px; line-height: 24px; cursor: pointer; }
+.vd-mailer-compose .vd-mailer-compose-body button.vd-mailer-quote-pill:hover { background-color: color-mix(in srgb, var(--mail-text) 18%, transparent); color: var(--mail-text); }
+/* The bottom bar stays at the lower edge of the reader while the box is longer than the view. */
+.vd-mailer-compose.is-inline .vd-mailer-compose-bottom { position: sticky; bottom: 0; z-index: 4; border-top: 1px solid var(--mail-line); border-radius: 0 0 16px 16px; background: var(--mail-card); }
 .vd-mailer-compose.is-inline :is(.vd-mailer-compose-ask, .vd-mailer-preserved-html, .vd-mailer-forward-copy, .vd-mailer-compose-hint, .vd-mailer-attachment) { margin-right: 12px; margin-left: 12px; }
-.vd-mailer-compose.is-inline .vd-mailer-compose-files:not(:empty) { max-height: none; padding: 0 12px 6px; }
+.vd-mailer-compose.is-inline .vd-mailer-compose-files:not(:empty) { max-height: 104px; padding: 6px 12px; }
 .vd-mailer-compose.is-inline .vd-mailer-compose-foot { padding: 9px 10px 10px 12px; border-top: 0; }
 .vd-mailer-compose.is-inline .vd-mailer-send-split button { height: 34px; }
 .vd-mailer-compose.is-inline :is([data-attach-image], [data-insert-template], [data-insert-signature], [data-format-dock], .vd-mailer-tool-gap) { display: none; }
@@ -420,6 +439,7 @@
 @media (pointer: coarse) {
     .vd-mailer-compose button.vd-mailer-tool, .vd-mailer-compose .vd-mailer-format-bar button.vd-mailer-tool { width: 44px; height: 44px; }
     .vd-mailer-compose .vd-mailer-send-split button { height: 44px; min-width: 44px; }
+    .vd-mailer-compose .vd-mailer-compose-body button.vd-mailer-quote-pill { width: 48px; height: 44px; padding: 10px 6px; background-clip: content-box; line-height: 24px; }
     .vd-mailer-compose :is(button.vd-mailer-copy-toggle, button.vd-mailer-from, button.vd-mailer-save-button, .vd-mailer-button, .vd-mailer-tasks button) { min-height: 44px; min-width: 44px; }
     .vd-mailer-compose .vd-mailer-send-split .vd-mailer-send-more, .vd-mailer-compose button.vd-mailer-tool.vd-mailer-dictate { min-width: 44px; }
     .vd-mailer-compose .vd-mailer-recipient-control > input[data-recipient-input] { height: 44px; }
@@ -427,6 +447,11 @@
     .vd-mailer-compose .vd-mailer-recipient-row { align-items: flex-start; }
     .vd-mailer-compose .vd-mailer-recipient-row > .vd-mailer-field-label { line-height: 60px; }
     .vd-mailer-compose .vd-mailer-recipient-tools { margin-top: 8px; }
+    /* The reply box's first line: arrow, label, chips and buttons share one middle. */
+    .vd-mailer-compose.is-inline .vd-mailer-recipient-chip { height: 44px; }
+    .vd-mailer-compose.is-inline .vd-mailer-recipient-row > .vd-mailer-field-label { line-height: 58px; }
+    .vd-mailer-compose.is-inline .vd-mailer-inline-kind { align-items: center; height: 58px; }
+    .vd-mailer-compose.is-inline :is(.vd-mailer-inline-tools, .vd-mailer-recipient-tools) { margin-top: 7px; }
     .vd-mailer-compose .vd-mailer-ask textarea { min-height: 44px; }
     .vd-mailer-compose .vd-mailer-assist-details summary { min-height: 44px; }
     .vd-mailer-chip-face { display: contents; }
@@ -434,6 +459,9 @@
     .vd-mailer-compose-phonetitle { position: relative; min-height: 44px; }
     .vd-mailer-compose-phonetitle h2 { padding-top: 3px; }
     .vd-mailer-compose.is-phone .vd-mailer-compose-phonehead button.vd-mailer-save-button { position: absolute; inset: 0; align-items: flex-end; width: 100%; height: 100%; padding-bottom: 3px; }
+    /* A failed save matters more than the title: it takes its place. */
+    .vd-mailer-compose-phonetitle:has(.is-error) h2 { visibility: hidden; }
+    .vd-mailer-compose.is-phone .vd-mailer-compose-phonetitle:has(.is-error) button.vd-mailer-save-button { align-items: center; padding-bottom: 0; }
 }
 
 @keyframes vd-mailer-compose-rise { from { opacity: 0; transform: translateY(8px); } }
