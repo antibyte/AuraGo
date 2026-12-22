@@ -75,6 +75,10 @@ func TestCleanCodeStudioCompletion(t *testing.T) {
 		{name: "bracket without a partner", language: "go", file: "foo(a|\n", raw: "))", want: ")"},
 		{name: "bracket in a comment proves nothing", language: "go", file: "// Steps:\n// 1|\n", raw: ") open the file", want: ") open the file"},
 		{name: "case pattern", language: "shell", file: "case $1 in\n  start|\n", raw: ") run ;;", want: ") run ;;"},
+		{name: "own block, then the line below again", language: "go", file: "func a() int {\n\t|\n\treturn x\n}\n", raw: "if y {\n\t\tz()\n\t}\n\treturn x\n}", want: "if y {\n\t\tz()\n\t}"},
+		{name: "same line below, but the answer goes on", language: "go", file: "\t|\n\tif err != nil {\n\t\treturn err\n\t}\n", raw: "a, err := f()\n\tif err != nil {\n\t\treturn 0, err\n\t}\n\tb, err := g(a)", want: "a, err := f()\n\tif err != nil {\n\t\treturn 0, err\n\t}\n\tb, err := g(a)"},
+		{name: "closes the block nobody closed", language: "go", file: "func a() {\n\tx()|\n", raw: "\n}", want: "\n}"},
+		{name: "closers of a callback below", language: "javascript", file: "it('a', () => {\n  |\n})\n", raw: "expect(1).toBe(1);\n})", want: "expect(1).toBe(1);"},
 
 		// Strings and comments.
 		{name: "in a string", language: "go", file: "fmt.Println(\"Hello, |\")\n", raw: "world\")", want: "world"},
@@ -83,6 +87,7 @@ func TestCleanCodeStudioCompletion(t *testing.T) {
 		{name: "end of a string", language: "go", file: "fmt.Println(\"Hello|\n", raw: "\")", want: "\")"},
 		{name: "in a comment", language: "go", file: "// add returns the |\nfunc add(a, b int) int {\n", raw: "sum of a and b.\nfunc add(a, b int) int {", want: "sum of a and b."},
 		{name: "apostrophe in a comment", language: "go", file: "f(a) // don't|\n", raw: " do (this)", want: " do (this)"},
+		{name: "apostrophe in an earlier line", language: "python", file: "# don't\nx = |\n", raw: "\"a\"", want: "\"a\""},
 
 		// Indentation.
 		{name: "indentation again", language: "python", file: "def f(x):\n    y = x\n    |\n", raw: "    return y", want: "return y"},
@@ -100,6 +105,8 @@ func TestCleanCodeStudioCompletion(t *testing.T) {
 		{name: "list items", language: "html", file: "<ul>\n  <li>a</li>\n  |\n</ul>\n", raw: "<li>b</li>\n</ul>", want: "<li>b</li>"},
 		{name: "attribute", language: "html", file: "<a href=\"|\">x</a>\n", raw: "/home\">x</a>", want: "/home"},
 		{name: "Markdown list", language: "markdown", file: "- one\n- |\n- three\n", raw: "two\n- three", want: "two"},
+		{name: "TSX list", language: "typescriptreact", file: "    {items.map((item) => (\n      |\n    ))}\n  </ul>\n", raw: "<li key={item.id}>{item.name}</li>\n    ))}", want: "<li key={item.id}>{item.name}</li>"},
+		{name: "end of a block in TypeScript", language: "typescript", file: "  load() {\n    this.x = 1;\n    |\n  }\n}\n", raw: "return this.x;\n  }", want: "return this.x;"},
 
 		// Limits and line endings.
 		{name: "stopped by the limit", language: "go", file: "\t|\n", raw: "a()\n\tb()\n\tc(", want: "a()\n\tb()", cut: true},
