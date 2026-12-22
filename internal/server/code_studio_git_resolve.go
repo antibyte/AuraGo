@@ -10,7 +10,8 @@ import (
 // Conflict resolution of one file.
 
 // handleGitResolve is POST /api/code-studio/git/resolve: mark the edited file as resolved,
-// take one side completely, or delete the file.
+// take one side completely, or delete the file. The last two remove what is in the
+// workspace, so its content goes into the local history first.
 func (h codeStudioHandlers) handleGitResolve(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Path   string `json:"path"`
@@ -34,7 +35,10 @@ func (h codeStudioHandlers) handleGitResolve(w http.ResponseWriter, r *http.Requ
 		h.writeGitError(w, r, err)
 		return
 	}
-	changed, err := codeStudioGitResolve(r.Context(), b, rel, body.Action)
+	var removal *codeStudioRemoval
+	changed, err := codeStudioGitResolve(r.Context(), b, rel, body.Action, func() {
+		removal = h.keepCodeStudioPath(r.Context(), b, rel)
+	})
 	if changed {
 		h.notifyWorkspaceChange(b.Info().ID, codeStudioGitVirtualPath(b, rel))
 	}
@@ -46,12 +50,12 @@ func (h codeStudioHandlers) handleGitResolve(w http.ResponseWriter, r *http.Requ
 		h.writeGitError(w, r, err)
 		return
 	}
-	writeJSON(w, map[string]any{"status": "ok", "path": rel, "remaining": remaining})
+	writeJSON(w, removal.answer(r.Context(), false).in(map[string]any{"status": "ok", "path": rel, "remaining": remaining}))
 }
 
 // codeStudioGitResolve reports whether the file in the workspace can have changed, also
-// when a later step failed.
-func codeStudioGitResolve(ctx context.Context, b codeStudioBackend, rel, action string) (changed bool, err error) {
+// when a later step failed. It calls keep right before the content of the file goes.
+func codeStudioGitResolve(ctx context.Context, b codeStudioBackend, rel, action string, keep func()) (changed bool, err error) {
 	entries, err := codeStudioGitIndexEntries(ctx, b, rel)
 	if err != nil {
 		return false, err
@@ -81,6 +85,7 @@ func codeStudioGitResolve(ctx context.Context, b codeStudioBackend, rel, action 
 	}
 	switch action {
 	case "delete":
+		keep()
 		return true, run("rm", "-f", "-q", "--", rel)
 	case "mark":
 		if err := codeStudioGitCheckResolved(ctx, b, rel); err != nil {
@@ -88,6 +93,7 @@ func codeStudioGitResolve(ctx context.Context, b codeStudioBackend, rel, action 
 		}
 		return false, run("add", "--", rel)
 	}
+	keep()
 	if err := run("checkout", "--"+action, "--", rel); err != nil {
 		return true, err
 	}

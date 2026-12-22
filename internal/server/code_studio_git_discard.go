@@ -1,0 +1,149 @@
+package server
+
+import (
+	"errors"
+	"net/http"
+	pathpkg "path"
+	"strings"
+)
+
+// codeStudioGitDiscardScript tells in one round trip what a discard of paths does: their
+// status, all untracked files in depth, and the files Git was told to take for unchanged,
+// which it replaces without showing them in the status. Each of the three lists ends with
+// an empty record; "/" in the second one means that Git could not make it.
+const codeStudioGitDiscardScript = `root=$3
+shift 4
+run() { git -C "$root" --literal-pathspecs "$@"; }
+exec 3>&1
+err=$(run status --porcelain=v2 -z -- "$@" 2>&1 >&3 3>&-) || { code=$?; printf '%s' "$err"; exit "$code"; }
+printf 'prefix=%s\000\000' "$(run rev-parse --show-prefix 2>/dev/null)"
+run ls-files -o --exclude-standard -z -- "$@" 2>/dev/null || printf '/\000'
+printf '\000'
+run ls-files -v -z -- "$@" 2>/dev/null | tr '\000\n' '\n\001' | grep '^[a-z]' | tr '\n\001' '\000\n'
+printf '\000'`
+
+// handleGitDiscard is POST /api/code-studio/git/discard: paths go back to their state in
+// the index, untracked ones are deleted. The contents go into the local history first.
+func (h codeStudioHandlers) handleGitDiscard(w http.ResponseWriter, r *http.Request) {
+	rels, b, ok := h.gitPathsRequest(w, r)
+	if !ok {
+		return
+	}
+	listed, err := codeStudioGitScript(withCodeStudioExecLimit(r.Context(), codeStudioKeepNames), b, codeStudioGitDiscardScript,
+		nil, codeStudioGitTimeout, rels...)
+	if err != nil {
+		writeCodeStudioOpError(w, err)
+		return
+	}
+	if listed.ExitCode != 0 {
+		jsonError(w, codeStudioGitExecError(listed.Output, "git status failed"), http.StatusBadRequest)
+		return
+	}
+	steps, lost, complete := planCodeStudioGitDiscard(listed.Output, rels)
+	if !complete {
+		h.reportNotKept(errors.New("git did not list all files of a discard"))
+	}
+	removal := h.keepCodeStudioFiles(r.Context(), b, lost)
+	if !h.gitSteps(w, r, b, steps, "git discard failed") {
+		return
+	}
+	virtual := make([]string, len(rels))
+	for i, rel := range rels {
+		virtual[i] = codeStudioGitVirtualPath(b, rel)
+	}
+	h.notifyWorkspaceChange(b.Info().ID, virtual...)
+	writeJSON(w, removal.answer(r.Context(), false).in(map[string]any{"status": "ok"}))
+}
+
+// planCodeStudioGitDiscard reads the output of codeStudioGitDiscardScript. The server
+// decides itself which paths are untracked: only those are deleted with git clean; every
+// other path is restored from the index. lost names the files whose content that removes.
+func planCodeStudioGitDiscard(output string, rels []string) (steps [][]string, lost []string, complete bool) {
+	status, rest, _ := cutCodeStudioRecords(output)
+	others, rest, listed := cutCodeStudioRecords(rest)
+	assumed, _, complete := cutCodeStudioRecords(rest)
+
+	// Git names the paths of the status from the top of the repository, which can be above
+	// the workspace.
+	prefix := ""
+	if len(status) > 0 {
+		prefix, _ = strings.CutPrefix(status[len(status)-1], "prefix=")
+	}
+	untracked := map[string]bool{} // true for a folder
+	for i := 0; i < len(status); i++ {
+		// 1 XY sub mH mI mW hH hI path, 2 with a score before the path, u with a third stage.
+		count := map[byte]int{'1': 9, '2': 10, 'u': 11, '?': 2}[status[i][0]]
+		fields := strings.SplitN(status[i], " ", max(count, 1))
+		if count == 0 || len(fields) != count {
+			continue
+		}
+		path, mode := strings.TrimPrefix(fields[count-1], prefix), ""
+		switch fields[0] {
+		case "?":
+			untracked[strings.TrimSuffix(path, "/")] = strings.HasSuffix(path, "/")
+			continue
+		case "2":
+			i++ // the path before the rename follows as a record of its own
+			mode = fields[5]
+		case "1":
+			mode = fields[5]
+		case "u":
+			mode = fields[6]
+		}
+		// A deleted file has no content to lose, and Git does not touch what is in a submodule.
+		if !strings.HasSuffix(fields[1], ".") && mode != "000000" && strings.HasPrefix(fields[2], "N") {
+			lost = append(lost, path)
+		}
+	}
+	for _, entry := range assumed {
+		if len(entry) > 2 {
+			lost = append(lost, entry[2:])
+		}
+	}
+
+	var files, dirs, tracked []string
+	for _, rel := range rels {
+		isDir, isUntracked := untracked[rel]
+		switch {
+		case isUntracked && isDir:
+			dirs = append(dirs, rel)
+		case isUntracked:
+			files = append(files, rel)
+		default:
+			tracked = append(tracked, rel)
+		}
+	}
+	lost = append(lost, files...)
+	emptied := map[string]bool{}
+	for _, dir := range dirs {
+		emptied[dir] = true
+	}
+	for _, path := range others {
+		switch {
+		case path == "/":
+			listed = false
+		case strings.HasSuffix(path, "/"): // a repository of its own, which git clean leaves alone
+		default:
+			for dir := pathpkg.Dir(path); dir != "."; dir = pathpkg.Dir(dir) {
+				if emptied[dir] {
+					lost = append(lost, path)
+					break
+				}
+			}
+		}
+	}
+	if !listed && len(dirs) > 0 {
+		lost, complete = append(lost, dirs...), false // counts as not kept
+	}
+
+	if len(files) > 0 {
+		steps = append(steps, append([]string{"clean", "-f", "-q", "--"}, files...))
+	}
+	if len(dirs) > 0 {
+		steps = append(steps, append([]string{"clean", "-f", "-q", "-d", "--"}, dirs...))
+	}
+	if len(tracked) > 0 {
+		steps = append(steps, append([]string{"restore", "--worktree", "--"}, tracked...))
+	}
+	return steps, lost, complete
+}

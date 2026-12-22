@@ -162,7 +162,14 @@ func TestCodeStudioHistoryKeepsContentsWhileTheStoreOpens(t *testing.T) {
 		t.Fatal(err)
 	}
 	b.save("/workspace/saved.go", "after the save")
-	b.call(http.StatusOK, b.one, http.MethodDelete, "file?path=/workspace/deleted.go", nil)
+	// The delete does not wait for ever, and does not promise what is not there yet.
+	usual := codeStudioHistoryReadWait
+	codeStudioHistoryReadWait = 10 * time.Millisecond
+	deleted := b.remove(http.MethodDelete, "file?path=/workspace/deleted.go", nil)
+	codeStudioHistoryReadWait = usual
+	if len(deleted.Kept) != 0 || deleted.NotKept.Count != 1 || !slices.Equal(deleted.NotKept.Paths, []string{"/workspace/deleted.go"}) {
+		t.Fatalf("deleted before the store was open: %+v", deleted)
+	}
 
 	store, err := codehistory.Open(codeStudioHistoryDir(b.server.Cfg.Directories.DataDir), nil)
 	if err != nil {

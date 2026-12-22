@@ -138,6 +138,15 @@ func TestCodeStudioExecWithStdinStreamsThroughDocker(t *testing.T) {
 	})
 	adapter := codeStudioDockerAdapter{cfg: tools.DockerConfig{Host: host}}
 
+	// The limit of the output belongs to the call.
+	big := bytes.Repeat([]byte("x"), codeStudioExecOutputLimit+10)
+	for limit, want := range map[int]int{2 * len(big): len(big) + len("warning\n"), 100: 101} {
+		result, err := adapter.ExecWithStdin(withCodeStudioExecLimit(context.Background(), limit), "code-1", []string{"gofmt"}, big, time.Minute)
+		if err != nil || len(result.Output) != want {
+			t.Fatalf("limit %d: %d bytes, want %d, %v", limit, len(result.Output), want, err)
+		}
+	}
+
 	result, err := adapter.ExecWithStdin(context.Background(), "code-1", []string{"gofmt"}, []byte("package main\n"), 5*time.Second)
 	if err != nil {
 		t.Fatalf("ExecWithStdin: %v", err)

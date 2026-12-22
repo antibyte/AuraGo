@@ -238,38 +238,15 @@ func TestCodeStudioGitStageAndUnstageCommands(t *testing.T) {
 	}
 }
 
-func TestCodeStudioGitDiscardSplitsUntrackedFromTracked(t *testing.T) {
-	s := testCodeStudioServerWithFakeCodeContainer(t, 1)
-	docker := &recordingCodeStudioDockerAPI{results: []codeStudioExecResult{{Output: " M main.go\x00?? new.txt\x00?? build/\x00"}}}
-	h := codeStudioHandlers{server: s, docker: docker}
-	rec := httptest.NewRecorder()
-	h.handleGitDiscard(rec, httptest.NewRequest(http.MethodPost, "/api/code-studio/git/discard", strings.NewReader(`{"paths":["main.go","new.txt","build/"]}`)))
-	want := [][]string{
-		codeStudioGitCmd("status", "--porcelain=v1", "-z", "--", "main.go", "new.txt", "build"),
-		codeStudioGitCmd("clean", "-f", "-q", "--", "new.txt"),
-		codeStudioGitCmd("clean", "-f", "-q", "-d", "--", "build"),
-		codeStudioGitCmd("restore", "--worktree", "--", "main.go"),
-	}
-	if rec.Code != http.StatusOK || !reflect.DeepEqual(docker.commands, want) {
-		t.Fatalf("discard status=%d commands=%q body=%s", rec.Code, docker.commands, rec.Body.String())
-	}
-
+func TestCodeStudioGitDiscardRefusesTheRoot(t *testing.T) {
 	for _, body := range []string{`{"paths":["/workspace"]}`, `{"paths":["."]}`, `{"paths":["../outside.txt"]}`} {
-		docker = &recordingCodeStudioDockerAPI{}
-		h.docker = docker
-		rec = httptest.NewRecorder()
+		docker := &recordingCodeStudioDockerAPI{}
+		h := codeStudioHandlers{server: testCodeStudioServerWithFakeCodeContainer(t, 1), docker: docker}
+		rec := httptest.NewRecorder()
 		h.handleGitDiscard(rec, httptest.NewRequest(http.MethodPost, "/api/code-studio/git/discard", strings.NewReader(body)))
 		if rec.Code != http.StatusBadRequest || len(docker.commands) != 0 {
 			t.Fatalf("discard %s: status=%d commands=%q", body, rec.Code, docker.commands)
 		}
-	}
-
-	docker = &recordingCodeStudioDockerAPI{results: []codeStudioExecResult{{Output: " M main.go\x00"}, {ExitCode: 1, Output: "error: pathspec 'main.go' did not match\n"}}}
-	h.docker = docker
-	rec = httptest.NewRecorder()
-	h.handleGitDiscard(rec, httptest.NewRequest(http.MethodPost, "/api/code-studio/git/discard", strings.NewReader(`{"paths":["main.go"]}`)))
-	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "did not match") {
-		t.Fatalf("git error must be returned verbatim: status=%d body=%s", rec.Code, rec.Body.String())
 	}
 }
 

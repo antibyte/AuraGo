@@ -20,8 +20,6 @@ const (
 	// codeStudioHistorySaveWait is how long a finished save waits for its version, so that
 	// the page finds it right after the answer. The version is recorded in any case.
 	codeStudioHistorySaveWait = 500 * time.Millisecond
-	// codeStudioHistoryJobLimit bounds one change, from the moment the store is open.
-	codeStudioHistoryJobLimit = 30 * time.Second
 	codeStudioHistoryRetry    = time.Minute // after the store could not be opened
 	// codeStudioHistoryQueued bounds the versions waiting per workspace, each up to 1 MiB.
 	codeStudioHistoryQueued = 64
@@ -29,6 +27,9 @@ const (
 
 // Variables, so that the tests do not depend on the speed of the machine.
 var (
+	// codeStudioHistoryJobLimit bounds one change, from the moment the store is open. One
+	// change can store 200 files, on a disk that is slow or busy.
+	codeStudioHistoryJobLimit = 2 * time.Minute
 	codeStudioHistoryReadWait = 2 * time.Second // for changes that are still being recorded
 	codeStudioHistoryShutdown = 5 * time.Second
 )
@@ -59,10 +60,10 @@ type codeStudioHistoryRuntime struct {
 }
 
 type codeStudioHistoryJob struct {
-	run     func(ctx context.Context, store *codehistory.Store) error
-	version bool
-	done    chan struct{}
-	err     error // valid after done
+	run      func(ctx context.Context, store *codehistory.Store) error
+	versions int // the room it takes in the queue; 0 for a change that is never refused
+	done     chan struct{}
+	err      error // valid after done
 }
 
 // codeStudioPause stops something for codeStudioHistoryRetry.
@@ -151,15 +152,29 @@ func (s *Server) openCodeStudioHistoryLocked() {
 // may be refused when too many wait already; a change that keeps the history consistent,
 // such as a rename, never is.
 func (s *Server) queueCodeStudioHistory(ws string, version bool, run func(ctx context.Context, store *codehistory.Store) error) (*codeStudioHistoryJob, error) {
+	versions := 0
+	if version {
+		versions = 1
+	}
+	return s.queueCodeStudioVersions(ws, versions, run)
+}
+
+// queueCodeStudioVersions is queueCodeStudioHistory for a change that holds as much memory
+// as the given number of versions.
+func (s *Server) queueCodeStudioVersions(ws string, versions int, run func(ctx context.Context, store *codehistory.Store) error) (*codeStudioHistoryJob, error) {
 	rt := &s.codeStudioHistory
-	job := &codeStudioHistoryJob{run: run, version: version, done: make(chan struct{})}
+	job := &codeStudioHistoryJob{run: run, versions: versions, done: make(chan struct{})}
 	rt.mu.Lock()
 	defer rt.mu.Unlock()
 	if rt.closing {
 		return nil, codeStudioHistoryUnavailable(errCodeStudioHistoryClosing)
 	}
 	waiting, working := rt.queues[ws]
-	if version && len(waiting) >= codeStudioHistoryQueued {
+	queued := 0
+	for _, earlier := range waiting {
+		queued += max(earlier.versions, 1)
+	}
+	if versions > 0 && queued >= codeStudioHistoryQueued {
 		return nil, errCodeStudioHistoryBusy
 	}
 	if rt.queues == nil {
@@ -211,7 +226,7 @@ func (s *Server) recordCodeStudioHistory(ws string) {
 		close(job.done)
 		if err != nil {
 			s.reportCodeStudioHistory(err)
-		} else if job.version {
+		} else if job.versions > 0 {
 			rt.failing.Store(false)
 		}
 		if store != nil && store.PruneDue() {

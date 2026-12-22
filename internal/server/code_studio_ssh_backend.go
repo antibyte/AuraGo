@@ -693,7 +693,7 @@ func (b *codeStudioSSHBackend) Exec(ctx context.Context, argv []string, vcwd str
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	out := newCodeStudioCappedBuffer(codeStudioExecOutputLimit + 1)
+	out := newCodeStudioCappedBuffer(codeStudioExecLimit(ctx) + 1)
 	code, err := b.run(ctx, "cd "+shellQuote(cwd)+" && exec "+codeStudioShellJoin(argv), stdin, out, out, nil)
 	if err != nil {
 		if ctx.Err() != nil {

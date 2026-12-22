@@ -28,6 +28,7 @@ import (
 // The answers of the history must not depend on the speed of the machine.
 func init() {
 	codeStudioHistoryReadWait, codeStudioHistoryShutdown = time.Minute, time.Minute
+	codeStudioHistoryJobLimit, codeStudioKeepWait = 10*time.Minute, 10*time.Minute
 }
 
 // codeStudioHistoryBench drives the routes against two SSH workspaces on a real SFTP
@@ -80,7 +81,7 @@ type codeStudioHistoryAnswer struct {
 	Limit      int64
 	Sha        string
 	CurrentSHA string `json:"current_sha"`
-	Kept       bool
+	Kept       any    // false or true after a conflict, a list after a delete
 	Enabled    bool
 	Skipped    string
 	Source     string
@@ -90,6 +91,23 @@ type codeStudioHistoryAnswer struct {
 
 func (b *codeStudioHistoryBench) call(want int, ws, method, path string, body any) codeStudioHistoryAnswer {
 	b.t.Helper()
+	var answer codeStudioHistoryAnswer
+	b.ask(want, ws, method, path, body, &answer)
+	return answer
+}
+
+func (b *codeStudioHistoryBench) ask(want int, ws, method, path string, body, answer any) {
+	b.t.Helper()
+	rec := b.send(ws, method, path, body)
+	if rec.Code != want {
+		b.t.Fatalf("%s %s = %d %s, want %d", method, path, rec.Code, rec.Body, want)
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), answer); err != nil {
+		b.t.Fatalf("%s %s: %v in %s", method, path, err, rec.Body)
+	}
+}
+
+func (b *codeStudioHistoryBench) send(ws, method, path string, body any) *httptest.ResponseRecorder {
 	var payload io.Reader
 	if body != nil {
 		raw, _ := json.Marshal(body)
@@ -100,14 +118,7 @@ func (b *codeStudioHistoryBench) call(want int, ws, method, path string, body an
 	req.Header.Set(codeStudioWorkspaceHeader, ws)
 	rec := httptest.NewRecorder()
 	b.mux.ServeHTTP(rec, req)
-	if rec.Code != want {
-		b.t.Fatalf("%s %s = %d %s, want %d", method, path, rec.Code, rec.Body, want)
-	}
-	var answer codeStudioHistoryAnswer
-	if err := json.Unmarshal(rec.Body.Bytes(), &answer); err != nil {
-		b.t.Fatalf("%s %s: %v in %s", method, path, err, rec.Body)
-	}
-	return answer
+	return rec
 }
 
 func (b *codeStudioHistoryBench) save(path, content string) codeStudioHistoryAnswer {
@@ -395,7 +406,7 @@ func TestCodeStudioSavesWithoutHistory(t *testing.T) {
 		t.Fatalf("%d versions were refused", refused)
 	}
 	b.putOnDisk("/home/dev/one/c.go", "from outside")
-	if got := b.saveExpecting(http.StatusConflict, "/workspace/c.go", "mine", codehistory.SHA256(nil)); got.Kept {
+	if got := b.saveExpecting(http.StatusConflict, "/workspace/c.go", "mine", codehistory.SHA256(nil)); got.Kept != false {
 		t.Fatalf("content that was refused counts as kept: %+v", got)
 	}
 	close(hanging)

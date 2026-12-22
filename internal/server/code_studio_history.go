@@ -19,11 +19,12 @@ import (
 
 // ---- hooks ----
 
-// keepCodeStudioFile stores what is on disk at a path that the caller is about to replace
-// or delete. The file is read every time: a terminal, Git or an agent can have changed it
-// since its last version. The read may take as long as any other of that workspace, and
-// goes on without the client, because the change that follows may do so as well. Content
-// that cannot be kept does not stop the change, but it is reported.
+// keepCodeStudioFile stores what is on disk at a path that the caller is about to replace;
+// code_studio_keep.go does it for contents that go without a new one. The file is read
+// every time: a terminal, Git or an agent can have changed it since its last version. The
+// read may take as long as any other of that workspace, and goes on without the client,
+// because the change that follows may do so as well. Content that cannot be kept does not
+// stop the change, but it is reported.
 func (h codeStudioHandlers) keepCodeStudioFile(ctx context.Context, b codeStudioBackend, path string) {
 	if h.server == nil || codehistory.IsSensitivePath(path) {
 		return

@@ -21,6 +21,21 @@ import (
 // codeStudioExecOutputLimit caps the output one /api/code-studio/exec call returns to the page.
 const codeStudioExecOutputLimit = 4 << 20
 
+type codeStudioExecLimitKey struct{}
+
+// withCodeStudioExecLimit lets the commands of ctx return more than
+// codeStudioExecOutputLimit, for output that has to be complete.
+func withCodeStudioExecLimit(ctx context.Context, bytes int) context.Context {
+	return context.WithValue(ctx, codeStudioExecLimitKey{}, bytes)
+}
+
+func codeStudioExecLimit(ctx context.Context) int {
+	if limit, ok := ctx.Value(codeStudioExecLimitKey{}).(int); ok {
+		return limit
+	}
+	return codeStudioExecOutputLimit
+}
+
 // codeStudioStdinExecer runs a command with a payload on its standard input.
 // The Docker adapter implements it; handleExec asks for it only when a
 // request carries stdin.
@@ -46,7 +61,7 @@ func capCodeStudioExecOutput(output string, limit int) (string, bool) {
 // ExecWithStdin runs cmd like Exec, with stdin attached: the start call is
 // upgraded to a raw stream, stdin is written, the write side is closed so the
 // process reads EOF, and stdout and stderr are read until the process ends.
-// At most codeStudioExecOutputLimit+1 bytes are kept; the rest is drained so
+// At most codeStudioExecLimit(ctx)+1 bytes are kept; the rest is drained so
 // the process can finish and its exit code stays real.
 func (a codeStudioDockerAdapter) ExecWithStdin(ctx context.Context, containerID string, cmd []string, stdin []byte, timeout time.Duration) (codeStudioExecResult, error) {
 	if timeout <= 0 || timeout > codeStudioMaxExecTime {
@@ -93,7 +108,7 @@ func (a codeStudioDockerAdapter) ExecWithStdin(ctx context.Context, containerID 
 			_ = closer.CloseWrite()
 		}
 	}()
-	output, readErr := readCodeStudioExecFrames(stream, codeStudioExecOutputLimit+1)
+	output, readErr := readCodeStudioExecFrames(stream, codeStudioExecLimit(ctx)+1)
 	if readErr != nil && ctx.Err() != nil {
 		return codeStudioExecResult{}, fmt.Errorf("code studio exec: %w", ctx.Err())
 	}

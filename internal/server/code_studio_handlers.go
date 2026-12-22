@@ -346,14 +346,12 @@ func (h codeStudioHandlers) handleDeleteFile(w http.ResponseWriter, r *http.Requ
 		writeCodeStudioBackendError(w, err)
 		return
 	}
-	h.keepCodeStudioFile(r.Context(), b, path)
-	if err := b.Delete(r.Context(), path); err != nil {
+	kept, err := h.removeCodeStudioPath(r.Context(), b, path)
+	if err != nil {
 		writeCodeStudioOpError(w, err)
 		return
 	}
-	h.notifyWorkspaceChange(b.Info().ID, path)
-	h.endCodeStudioHistory(r.Context(), b.Info().ID, path)
-	writeJSON(w, map[string]interface{}{"status": "ok", "path": path})
+	writeJSON(w, kept.in(map[string]any{"status": "ok", "path": path}))
 }
 
 func (h codeStudioHandlers) handleDirectory(w http.ResponseWriter, r *http.Request) {

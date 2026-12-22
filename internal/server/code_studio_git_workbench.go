@@ -249,6 +249,15 @@ func (h *codeStudioHandlers) gitPathsRequest(w http.ResponseWriter, r *http.Requ
 // is returned verbatim.
 // It reports whether every step succeeded (the response is written either way).
 func (h codeStudioHandlers) runGitSteps(w http.ResponseWriter, r *http.Request, b codeStudioBackend, steps [][]string, fallback string) bool {
+	if !h.gitSteps(w, r, b, steps, fallback) {
+		return false
+	}
+	writeJSON(w, map[string]interface{}{"status": "ok"})
+	return true
+}
+
+// gitSteps is runGitSteps for a caller with an answer of its own: it only writes failures.
+func (h codeStudioHandlers) gitSteps(w http.ResponseWriter, r *http.Request, b codeStudioBackend, steps [][]string, fallback string) bool {
 	for _, args := range steps {
 		result, err := b.Git(r.Context(), 30*time.Second, args...)
 		if err != nil {
@@ -260,7 +269,6 @@ func (h codeStudioHandlers) runGitSteps(w http.ResponseWriter, r *http.Request, 
 			return false
 		}
 	}
-	writeJSON(w, map[string]interface{}{"status": "ok"})
 	return true
 }
 
@@ -288,60 +296,6 @@ func (h codeStudioHandlers) handleGitUnstage(w http.ResponseWriter, r *http.Requ
 		args = append([]string{"rm", "--cached", "-r", "-q", "--"}, rels...)
 	}
 	h.runGitSteps(w, r, b, [][]string{args}, "git unstage failed")
-}
-
-func (h codeStudioHandlers) handleGitDiscard(w http.ResponseWriter, r *http.Request) {
-	rels, b, ok := h.gitPathsRequest(w, r)
-	if !ok {
-		return
-	}
-	// The server decides itself which paths are untracked: only those are deleted with
-	// git clean; every other path is restored from the index.
-	statusArgs := append([]string{"status", "--porcelain=v1", "-z", "--"}, rels...)
-	statusResult, err := b.Git(r.Context(), 15*time.Second, statusArgs...)
-	if err != nil {
-		writeCodeStudioOpError(w, err)
-		return
-	}
-	if statusResult.ExitCode != 0 {
-		jsonError(w, codeStudioGitExecError(statusResult.Output, "git status failed"), http.StatusBadRequest)
-		return
-	}
-	untracked := map[string]bool{}
-	for _, change := range parseGitPorcelain(statusResult.Output) {
-		if change["status"] == "??" {
-			untracked[strings.TrimSuffix(change["path"], "/")] = strings.HasSuffix(change["path"], "/")
-		}
-	}
-	var files, dirs, tracked []string
-	for _, rel := range rels {
-		isDir, isUntracked := untracked[rel]
-		switch {
-		case isUntracked && isDir:
-			dirs = append(dirs, rel)
-		case isUntracked:
-			files = append(files, rel)
-		default:
-			tracked = append(tracked, rel)
-		}
-	}
-	steps := [][]string{}
-	if len(files) > 0 {
-		steps = append(steps, append([]string{"clean", "-f", "-q", "--"}, files...))
-	}
-	if len(dirs) > 0 {
-		steps = append(steps, append([]string{"clean", "-f", "-q", "-d", "--"}, dirs...))
-	}
-	if len(tracked) > 0 {
-		steps = append(steps, append([]string{"restore", "--worktree", "--"}, tracked...))
-	}
-	if h.runGitSteps(w, r, b, steps, "git discard failed") {
-		virtual := make([]string, len(rels))
-		for i, rel := range rels {
-			virtual[i] = codeStudioGitVirtualPath(b, rel)
-		}
-		h.notifyWorkspaceChange(b.Info().ID, virtual...)
-	}
 }
 
 func (h codeStudioHandlers) handleGitInit(w http.ResponseWriter, r *http.Request) {

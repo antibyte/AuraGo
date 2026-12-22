@@ -37,6 +37,8 @@ type codeStudioSSHFixture struct {
 	forward func(host string, port int) (net.Conn, ssh.RejectionReason)
 	// files, if set, wraps the file system of the connections that follow.
 	files func(sftp.Handlers) sftp.Handlers
+	// disk serves the file system of this computer instead.
+	disk bool
 }
 
 func startCodeStudioSSHFixture(t *testing.T) *codeStudioSSHFixture {
@@ -161,6 +163,11 @@ func (f *codeStudioSSHFixture) session(ch ssh.Channel, reqs <-chan *ssh.Request,
 			f.mu.Unlock()
 		case "subsystem":
 			_ = req.Reply(true, nil)
+			if f.disk {
+				srv, _ := sftp.NewServer(ch)
+				go func() { _ = srv.Serve(); _ = srv.Close() }()
+				continue
+			}
 			if f.files != nil {
 				fs = f.files(fs)
 			}
