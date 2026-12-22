@@ -303,7 +303,7 @@
         '  }',
         '  float fogK = smoothstep(uFogNear, uFogFar, dist);',
         '  float alpha = 1.0;',
-        '  if (uCrack > 0.0) {',
+        '  float alpha0 = 0.0;', '  if (uCrack > 0.0) {',
         '    float cell = texture2D(uNoise, p * 0.012).b; float cr = smoothstep(0.78, 0.9, cell);',
         '    col += uSun * pow(sd, 180.0) * sparkle * 0.55;',
         '    col = mix(col, col * 0.78 + uShallow * 0.3, cr * 0.5 * (1.0 - fogK));',
@@ -316,9 +316,34 @@
         '    col = mix(col, col * 1.35 + uSun * 0.08, ridge * (1.0 - fogK));',
         '    col = mix(col, refl * 0.82, pool * 0.7);',
         '    alpha = clamp(F * 1.1 + 0.28 + uGloss + pool * 0.35 + ridge * 0.3, 0.0, 0.96);',
+        /* polygons of crust with raised pale rims and a shaded groove, clear beside the road */
+        '    float hexFade = 1.0 - smoothstep(45.0, 170.0, dist);',
+        '    if (hexFade > 0.0) {',
+        '      vec2 h = p / 3.6 + (texture2D(uNoise, p * 0.017).rg - 0.5) * 0.9;',
+        '      vec2 a = mod(h, vec2(1.0, 1.732)) - vec2(0.5, 0.866), b = mod(h - vec2(0.5, 0.866), vec2(1.0, 1.732)) - vec2(0.5, 0.866);',
+        '      vec2 c = abs(dot(a, a) < dot(b, b) ? a : b);',
+        '      float edge = 0.5 - max(c.x, dot(c, vec2(0.5, 0.866))), aa = fwidth(edge) + 1e-4;',
+        '      float rim = (1.0 - smoothstep(0.022 - aa, 0.034 + aa, edge)) * min(1.0, 0.05 / aa);',
+        '      float groove = (1.0 - smoothstep(0.04, 0.14 + aa, edge)) * (1.0 - rim);',
+        '      col *= 1.0 - groove * 0.24 * hexFade;',
+        '      col = mix(col, vec3(1.08, 1.02, 0.97), rim * 0.8 * hexFade);',
+        '      alpha0 = max(rim, groove * 0.7) * hexFade * 0.85;',
+        '    }',
         '    } else alpha = clamp(F * 1.1 + 0.28 + uGloss, 0.0, 0.96);',
+        '    alpha = max(alpha, alpha0);',
         '  }',
         '  col = mix(col, uFog, fogK);',
+        /* the mirage: far out the hot flat turns into a shivering mirror of the ranges and the sky */
+        '  if (uCrack > 0.0) {',
+        '    float mir = smoothstep(150.0, 420.0, dist) * (1.0 - smoothstep(1500.0, 3200.0, dist));',
+        '    float az = atan(R.x, R.z);',
+        '    vec2 muv = vec2(shoreUv.x + sin(az * 260.0 + uTime * 2.3) * 0.0006, shoreUv.y + sin(az * 170.0 - uTime * 3.1 + dist * 0.05) * 0.0035);',
+        '    vec4 far = texture2D(uShore, muv);',
+        '    vec3 image = mix(skyColor(normalize(vec3(R.x, R.y + 0.012, R.z))), far.rgb, far.a * uShoreOpacity);',
+        '    float band = 0.82 + 0.18 * sin(dist * 0.075 + sin(az * 40.0) * 2.0 + uTime * 0.6);',
+        '    col = mix(col, image * 0.97, mir * band);',
+        '    alpha = max(alpha, mir * band);',
+        '  }',
         '  gl_FragColor = vec4(col, alpha);'
     ].join('\n') + FINISH + '}';
 
@@ -582,8 +607,10 @@
             mesa('#975863', 88, baseY + 2, 6, 16);
             mesa(nearC, 42, baseY + 12, 9, 10);
         } else if (biomeId === 'salt') {
-            massif(g, rnd, W, 335, 164, ['#8b7fa8', '#f7b19c', '#fff4f1', '#d2cfea', '#efd8da'], true);
-            mountains(mixHex(look.fog, '#887aa4', 0.32), 62, baseY + 4, [6, 14, 30], true, null);
+            massif(g, rnd, W, 318, 262, ['#8f9ccc', '#e9bcc0', '#fff6f4', '#c3cdef', '#dcc4d3'], true);
+            massif(g, rnd, W, 338, 196, ['#514c80', '#e0937c', '#fff1ea', '#9c9bd0', '#b8a2bd'], true);
+            mountains('#6c5d85', 66, baseY + 1, [7, 15, 31], true, 'rgba(255,190,170,0.35)');
+            mountains(mixHex(look.fog, '#6a5a86', 0.4), 30, baseY + 7, [9, 21, 47], true, null);
         } else if (biomeId === 'forest') {
             mountains('#95b4ad', 182, baseY - 45, [3, 7, 15], false, null);
             for (const [layer, colour] of ['#6b9999', '#407778', '#234d57'].entries()) {
@@ -758,26 +785,10 @@
             root.add(mirror);
         }
 
-        /* Disco beams (additive cones), hidden until setDisco(true). */
-        const disco = { on: false, level: 0, group: new T.Group(), beams: [] };
-        {
-            const geo = own(new T.ConeGeometry(5, 80, 14, 1, true).translate(0, -40, 0));
-            for (let i = 0; i < 6; i++) {
-                const mat = own(new T.ShaderMaterial({
-                    uniforms: { uColor: { value: new T.Color().setHSL(i / 6, 1, 0.6) }, uLevel: { value: 0 } },
-                    vertexShader: 'varying float vY;\nvoid main() { vY = position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-                    fragmentShader: 'uniform vec3 uColor; uniform float uLevel; varying float vY;\nvoid main() { float k = smoothstep(-80.0, -4.0, vY) * (1.0 - smoothstep(-6.0, 0.0, vY)); gl_FragColor = vec4(uColor * 2.2, k * 0.34 * uLevel); }',
-                    transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false
-                }));
-                const m = new T.Mesh(geo, mat);
-                m.frustumCulled = false;
-                disco.group.add(m); disco.beams.push(m);
-            }
-            disco.group.visible = false;
-            root.add(disco.group);
-        }
+        /* The disco weapon tints the ambient light; its cones and mirror ball are drawn by the weapon effects. */
+        const disco = { on: false, level: 0 };
         const hemi = scene.children.find(o => o.isHemisphereLight) || null;
-        const hemiBase = hemi ? hemi.color.clone() : null, hemiIntensity0 = hemi ? hemi.intensity : 0, auroraTint = col('#46e8a0');
+        const hemiBase = hemi ? hemi.color.clone() : null, hemiIntensity0 = hemi ? hemi.intensity : 0, auroraTint = col('#46e8a0'), discoTint = col('#ffffff');
 
         /* Weather streaks. */
         const wx = {};
@@ -957,18 +968,8 @@
                 }
                 discoTime += dt;
                 disco.level += ((disco.on ? 1 : 0) - disco.level) * Math.min(1, dt * 4);
-                disco.group.visible = disco.level > 0.02;
-                if (disco.group.visible) {
-                    const t0 = pose && pose.target ? pose.target : e;
-                    disco.group.position.set(t0[0], 62, t0[2]);
-                    disco.beams.forEach((m, i) => {
-                        const a = discoTime * 0.9 + i * Math.PI / 3, tilt = 0.5 + 0.25 * Math.sin(discoTime * 1.7 + i);
-                        m.rotation.set(Math.cos(a) * tilt, 0, Math.sin(a) * tilt);
-                        m.material.uniforms.uLevel.value = disco.level;
-                        m.material.uniforms.uColor.value.setHSL((discoTime * 0.2 + i / 6) % 1, 1, 0.58);
-                    });
-                    if (hemi) hemi.color.copy(hemiBase).lerp(new T.Color().setHSL((discoTime * 0.25) % 1, 1, 0.55), 0.55 * disco.level);
-                } else if (hemi && !cfg.aurora) hemi.color.copy(hemiBase);
+                if (hemi && disco.level > 0.02) hemi.color.copy(hemiBase).lerp(discoTint.setHSL((discoTime * 0.25) % 1, 1, 0.55), 0.55 * disco.level);
+                else if (hemi && !cfg.aurora) hemi.color.copy(hemiBase);
             },
             setDisco(on) { disco.on = !!on; },
             setReduced(on) { reduced = !!on; },

@@ -42,7 +42,7 @@
             terrain: { low: '#222c3c', mid: '#2c3a50', high: '#3d4c62', rock: '#4a5568' }
         }),
         salt: look({
-            time: 'low white sun', sunEl: 14, sunAz: 170, sun: '#fff0d8', skyTop: '#6aa6e8', skyHorizon: '#ffd0c8', fog: '#f0e4dc', fogFar: 1400,
+            time: 'low white sun', sunEl: 14, sunAz: 170, sun: '#fff0d8', skyTop: '#2867bd', skyHorizon: '#f3bcb6', fog: '#d3c4cf', fogFar: 1500, fogNear: .24,
             exposure: .80, bloom: 0.26, grade: 'pastel', hemiSky: '#a2c8e6', hemiGround: '#a89c92', hemi: 0.95, sunPower: 3.0, ground: '#d2cfc4',
             terrain: { low: '#dcd9cd', mid: '#e9e5d9', high: '#f3efe4', rock: '#b9a7a0' }
         }),

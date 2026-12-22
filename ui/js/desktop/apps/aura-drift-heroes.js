@@ -160,7 +160,7 @@
     /* ---- materials ------------------------------------------------------------------------- */
     const LOOKS = {
         ice: { physical: true, glow: [0.10, 0.62, 0.62], rim: [0.45, 0.95, 1.1], env: 3.2, coat: 1, roughness: 0.14 },
-        salt: { physical: true, glow: [0.4, 0.09, 0.15], rim: [0.75, 0.5, 0.48], env: 0.7, coat: 0.45, roughness: 0.3 },
+        salt: { physical: true, glow: [0.07, 0.03, 0.04], rim: [0.28, 0.22, 0.24], env: 0.35, coat: 0.08, roughness: 0.48 },
         mushroom: { glow: [0.95, 0.62, 0.28], rim: [0.25, 0.55, 0.5], env: 1.0 },
         wood: { glow: [0, 0, 0], rim: [0.75, 0.55, 0.3], env: 0.8 },
         rock: { glow: [0, 0, 0], rim: [0.9, 0.55, 0.32], env: 0.7 },
@@ -258,7 +258,7 @@
                     'diffuseColor.rgb *= mix(0.55, 1.0, smoothstep(0.0, 0.13, vHeroH)) * mix(0.62, 1.0, vHeroBake.r);'
                 ].concat(look === 'salt' ? [
                     /* White crystals on white flats vanish: deepen their own rose and mint and drop the value a little. */
-                    'diffuseColor.rgb = max(vec3(0.0), mix(vec3(dot(diffuseColor.rgb, vec3(0.333))), diffuseColor.rgb, 2.0)) * 0.68;'
+                    'diffuseColor.rgb = max(vec3(0.0), mix(vec3(dot(diffuseColor.rgb, vec3(0.333))), diffuseColor.rgb, 1.3)) * 0.74;'
                 ] : []).join('\n'))
                 .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + rough.join('\n'))
                 .replace('#include <lights_fragment_maps>', [
