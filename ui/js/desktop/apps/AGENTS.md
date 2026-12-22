@@ -4816,6 +4816,10 @@ buttons and menu popovers remain excluded from those gestures.
   Guard: `scripts/test-aura-drift-pictures.mjs`.
 - `aura-drift-garage.js` owns the garage showcase (`AD.createGarage`), used by the 3D renderer.
 - `aura-drift-paint.js`: car paint material: lacquer, flakes and sliding roadside reflections (`AD.paintReady`, stub).
+- `aura-drift-pickups.js` owns the 3D drawing of item boxes, surprise gifts, their pickup burst and both boost
+  pads (`AD.createPickups`, instanced, one material per part; the low tier drops the inner glass, motes and light
+  quads). The simulation keeps positions, radius and respawn. Blends must leave the target alpha alone (wet road
+  mirror). Pure part `AD.pickupMath`, guard `scripts/test-aura-drift-pickups.mjs`.
 - `aura-drift-wet.js`: wet road: puddles, ripples and neon reflections (`AD.wetReady`, stub).
 - `aura-drift-flames.js`: exhaust jets, nitro flames and light trails (`AD.flamesReady`, stub).
 - `aura-drift-ambient.js`: the living world: cloud shadows, light shafts, birds, fireflies, drifting snow and searchlights (`AD.ambientReady`, stub).

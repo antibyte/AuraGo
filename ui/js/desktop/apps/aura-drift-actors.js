@@ -8,7 +8,6 @@
     'use strict';
     const AD = window.AuraDriftCore;
     const clamp = AD.clamp;
-    const CRATE_RESPAWN = 8;
 
     function spring(s, key, target, k, c, dt) {
         const n = Math.max(1, Math.ceil(dt / 0.012));
@@ -227,21 +226,15 @@
         return rig;
     };
 
-    /* Template meshes as instanced meshes. `pulse` lists material names that get a private clone per
-       call (their emissive is animated). Returns { group, mats, box (template space), set, flush, dispose }. */
-    function instancedFrom(T, template, count, pulse) {
+    /* Template meshes as instanced meshes. */
+    function instancedFrom(T, template, count) {
         template.updateMatrixWorld(true);
         const inv = new T.Matrix4().copy(template.matrixWorld).invert();
-        const parts = [], mats = [];
+        const parts = [];
         template.traverse(o => {
             if (!o.isMesh) return;
             const local = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld);
-            let material = o.material;
-            if (pulse) {
-                const swap = m => { if (pulse.indexOf(m.name) < 0) return m; const c = m.clone(); mats.push(c); return c; };
-                material = Array.isArray(material) ? material.map(swap) : swap(material);
-            }
-            const im = new T.InstancedMesh(o.geometry, material, Math.max(1, count));
+            const im = new T.InstancedMesh(o.geometry, o.material, Math.max(1, count));
             im.count = count;
             im.frustumCulled = false;
             parts.push({ im: im, local: local });
@@ -251,7 +244,7 @@
         for (const p of parts) group.add(p.im);
         const box = new T.Box3().setFromObject(template).applyMatrix4(inv);
         return {
-            group: group, mats: mats, box: box, parts: parts,
+            group: group, box: box, parts: parts,
             set(i, matrix) { for (const p of parts) p.im.setMatrixAt(i, tmp.multiplyMatrices(matrix, p.local)); },
             flush(visible = count) {
                 for (const p of parts) {
@@ -260,7 +253,7 @@
                 }
             },
             shadows(on) { for (const p of parts) p.im.castShadow = !!on; },
-            dispose() { group.removeFromParent(); for (const p of parts) p.im.dispose(); for (const m of mats) m.dispose(); }
+            dispose() { group.removeFromParent(); for (const p of parts) p.im.dispose(); }
         };
     }
 
@@ -337,13 +330,6 @@
         const flat = g => S(g.rotateX(-Math.PI / 2));
         const discGeo = flat(new T.CircleGeometry(1, 28)), quadGeo = flat(new T.PlaneGeometry(1, 1)), ringGeo = flat(new T.RingGeometry(0.88, 1, 48));
         const sphereGeo = S(new T.SphereGeometry(1, 18, 12)), iceGeo = S(new T.IcosahedronGeometry(1, 0));
-        function paintedFeature(geometry, paint) {
-            const map = canvasTex(128, (g, size) => { g.scale(size / 100, size / 100); paint(g); });
-            map.anisotropy = 4;
-            return new T.Mesh(geometry, S(new T.MeshBasicMaterial({ map })));
-        }
-        const superPlate = paintedFeature(quadGeo, AD.paintSuperPad);
-        const giftBox = paintedFeature(S(new T.BoxGeometry(2, 2, 2).translate(0, 1, 0)), AD.paintGift);
         const crystalGeo = S(new T.ConeGeometry(0.3, 1, 5).translate(0, 0.5, 0)), coneGeo = S(new T.ConeGeometry(1, 1, 24, 1, true).translate(0, -0.5, 0));
         const oilGeo = S((() => {
             const g = new T.CircleGeometry(1, 36).rotateX(-Math.PI / 2), p = g.attributes.position;
@@ -489,32 +475,31 @@
 
         /* ---- per-race instanced features ----------------------------------------------------- */
         let feat = null;
+        const pickupFrame = { eye: null, time: 0, reduced: false, viewer: viewer, radius: 700 };
         function buildFeatures() {
-            if (feat) { for (const i of feat.insts) i.dispose(); for (const a of feat.animals) { a.group.removeFromParent(); if (a.mixer) a.dispose(); } }
+            if (feat) { if (feat.pickups) feat.pickups.dispose(); for (const i of feat.insts) i.dispose(); for (const a of feat.animals) { a.group.removeFromParent(); if (a.mixer) a.dispose(); } }
             feat = null;
             const fs = race && race.features;
             if (!fs) return;
-            const insts = [], f = { insts: insts, animals: [], crates: null, ramps: null, pads: null, bars: null, destr: {} };
-            const add = (list, name, getter, pulse, kind) => {
+            const insts = [], f = { insts: insts, animals: [], pickups: null, ramps: null, bars: null, destr: {} };
+            const add = (list, name, getter, kind) => {
                 if (!list || !list.length) return null;
-                const tpl = getter(name), inst = instancedFrom(T, tpl, list.length, pulse);
+                const tpl = getter(name), inst = instancedFrom(T, tpl, list.length);
                 inst.tpl = tpl; inst.list = list; inst.shadows(gl.casters === 2 && kind !== 'flat');
                 inst.group.name = name;
                 stage.add(inst.group); insts.push(inst);
                 return inst;
             };
-            const itm = n => AD.assets.item(n), trk = n => AD.assets.trackPiece(n);
-            f.crates = add(fs.crates.filter(c => !c.gift), 'crate', itm, null, 'solid');
-            f.gifts = add(fs.crates.filter(c => c.gift), 'gift', () => giftBox, null, 'solid');
-            f.ramps = add(fs.ramps, 'ramp', trk, null, 'solid');
-            f.pads = add(fs.pads.filter(p => !p.superTurbo), 'boost_pad', trk, ['glow_cyan', 'glow_lime'], 'flat');
-            const superPads = add(fs.pads.filter(p => p.superTurbo), 'super_pad', () => superPlate, null, 'flat');
+            const trk = n => AD.assets.trackPiece(n);
+            /* item boxes, gifts and boost pads: aura-drift-pickups.js */
+            if (AD.createPickups) f.pickups = AD.createPickups(T, stage, race, { gl: gl });
+            f.ramps = add(fs.ramps, 'ramp', trk, 'solid');
             const bars = [];
             for (const c of fs.crossings || []) bars.push(c);
-            f.bars = add(bars, 'rumble_bars', trk, null, 'flat');
+            f.bars = add(bars, 'rumble_bars', trk, 'flat');
             const byKind = {};
             for (const d of fs.destructibles || []) (byKind[d.kind] = byKind[d.kind] || []).push(d);
-            for (const kind of Object.keys(byKind)) f.destr[kind] = add(byKind[kind], DESTRUCT_PIECE[kind], trk, null, 'solid');
+            for (const kind of Object.keys(byKind)) f.destr[kind] = add(byKind[kind], DESTRUCT_PIECE[kind], trk, 'solid');
             const roadZAt = (x, y) => race && race.track && race.track.maxZ && AD.roadHeight ? AD.roadHeight(race.track, x, y) : 0;
             const fit = (m, inst, x, y, psi, len, wid, hgt, centred, lift, roadZ, slope) => {
                 const b = inst.box, sx = len / (b.max.x - b.min.x || 1), sz = wid / (b.max.z - b.min.z || 1), sy = hgt ? hgt / (b.max.y - b.min.y || 1) : 1;
@@ -524,11 +509,6 @@
                 m.multiply(tmp.m2);
             };
             if (f.ramps) { fs.ramps.forEach((r, i) => { const pt = AD.pointAt(race.track, r.s); fit(tmp.m, f.ramps, r.x, r.y, r.psi, r.length, r.width, r.height, false, 0, pt.z, pt.slope); f.ramps.set(i, tmp.m); }); f.ramps.flush(); }
-            for (const inst of [f.pads, superPads]) {
-                if (!inst) continue;
-                inst.list.forEach((p, i) => { const pt = AD.pointAt(race.track, p.s); fit(tmp.m, inst, p.x, p.y, p.psi, p.length, p.width, 0, true, 0.06, pt.z, pt.slope); inst.set(i, tmp.m); });
-                inst.flush();
-            }
             if (f.bars) {
                 bars.forEach((c, i) => {
                     const p = AD.pointAt(race.track, c.barsS);
@@ -552,28 +532,9 @@
             // As with scenery, upload only nearby instances. Keep the simulation list and its
             // indices intact for collisions, respawns, replays and animation phases.
             const radius = gl.propRadius || 700;
-            for (const inst of [f.crates, f.gifts]) {
-                if (!inst) continue;
-                let count = 0;
-                for (let i = 0; i < inst.list.length; i++) {
-                    const c = inst.list[i], since = r.time - c.taken;
-                    if (Math.hypot(c.x - viewer.x, c.y - viewer.y) > radius || since < CRATE_RESPAWN - .5) continue;
-                    const grow = clamp((since - (CRATE_RESPAWN - 0.5)) / 0.5, 0, 1), pop = ease(grow);
-                    tmp.e.set(0, (reduced ? 0 : time * 1.4) + c.id, 0);
-                    tmp.q.setFromEuler(tmp.e);
-                    const bob = reduced ? 0 : Math.sin(time * 2.2 + i * 1.7) * 0.18;
-                    tmp.p.set(c.x, rzOf(r, c.x, c.y) + 0.9 + bob, c.y);
-                    const sc = Math.max(pop, 0.0001) * 1.1 * (1 + (reduced ? 0 : 0.07 * Math.sin(time * 6 + i)));
-                    tmp.s.set(sc, sc, sc);
-                    m.compose(tmp.p, tmp.q, tmp.s);
-                    inst.set(count++, m);
-                }
-                inst.flush(count);
-            }
-            if (f.pads) {
-                const k = 1.1 + 0.9 * (0.5 + 0.5 * Math.sin(time * 6));
-                for (const mm of f.pads.mats) mm.emissiveIntensity = k;
-            }
+            const pk = pickupFrame;
+            pk.eye = camPose && camPose.eye; pk.time = time; pk.reduced = reduced; pk.viewer = viewer; pk.radius = radius;
+            if (f.pickups) f.pickups.update(r, pk);
             for (const kind of Object.keys(f.destr)) {
                 const inst = f.destr[kind], half = DESTRUCT_HALF[kind];
                 if (!inst) continue;
@@ -947,10 +908,13 @@
             setNight(value) { night = !!value; },
             setReduced(on) { reduced = !!on; },
             setQuality(next) {
+                const wasLow = !gl.post;
                 gl = next;
+                /* the low tier draws simpler pickups */
+                if (race && wasLow !== !gl.post) rebuildStage();
                 for (const s of slots.concat(ghostSlot ? [ghostSlot] : [])) s.rig.setGl(gl);
                 for (const s of slots) s.blob.material.opacity = gl.shadows ? 0.85 : 0.95;
-                if (feat) { for (const i of feat.insts) i.shadows(gl.casters === 2); for (const a of feat.animals) shadowFlags(a.model); }
+                if (feat) { if (feat.pickups) feat.pickups.setShadows(gl.casters === 2); for (const i of feat.insts) i.shadows(gl.casters === 2); for (const a of feat.animals) shadowFlags(a.model); }
                 for (const name of Object.keys(pools)) for (const o of pools[name].items) shadowFlags(o.group);
             },
             update(r, dt, pose, reducedNow) {
@@ -1054,7 +1018,7 @@
                 let stand = 0, pooled = 0;
                 for (const s of slots) if (AD.assets.isStandIn(s.template)) stand++;
                 for (const name of Object.keys(pools)) pooled += pools[name].used();
-                return { cars: slots.length, standIns: stand, crates: race?.features?.crates.length || 0, animals: feat ? feat.animals.length : 0,
+                return { cars: slots.length, standIns: stand, crates: race?.features?.crates.length || 0, pickups: feat && feat.pickups ? feat.pickups.stats() : null, animals: feat ? feat.animals.length : 0,
                     skinned: feat ? feat.animals.filter(a => a.mixer).length : 0,
                     pooled: pooled, hazards: race ? race.hazards.length : 0, projectiles: race ? race.projectiles.length : 0 };
             },
@@ -1063,7 +1027,7 @@
                 dropSlot(ghostSlot);
                 slots = []; ghostSlot = null;
                 clearPools();
-                if (feat) { for (const i of feat.insts) i.dispose(); for (const a of feat.animals) { a.group.removeFromParent(); if (a.mixer) a.dispose(); } }
+                if (feat) { if (feat.pickups) feat.pickups.dispose(); for (const i of feat.insts) i.dispose(); for (const a of feat.animals) { a.group.removeFromParent(); if (a.mixer) a.dispose(); } }
                 feat = null;
                 for (const x of shared) x.dispose();
                 blobGeo.dispose(); blobMat.dispose(); blobTex.dispose();

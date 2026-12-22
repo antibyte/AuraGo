@@ -131,6 +131,7 @@
                 '/js/desktop/apps/aura-drift-zombie-view.js',
                 '/js/desktop/apps/aura-drift-weapon-meshes.js',
                 '/js/desktop/apps/aura-drift-animals.js',
+                '/js/desktop/apps/aura-drift-pickups.js',
                 '/js/desktop/apps/aura-drift-actors.js',
                 '/js/desktop/apps/aura-drift-carlight.js',
                 '/js/desktop/apps/aura-drift-paint.js',

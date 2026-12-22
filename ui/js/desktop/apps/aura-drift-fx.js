@@ -345,7 +345,7 @@
             curFloor = fl;
             glow(evt.x, fl + 1, evt.y, 0, 0, 0, 0.2, 2, 5, HOT, GOLD, 0.9);
             ring(evt.x, fl, evt.y, 0.5, 4.5, 0.4, GOLD, 0.6);
-            for (let k = cnt(10); k > 0; k--) { const an = rnd() * TAU, sp = rr(3, 8); bit(F.SHARD, evt.x, fl + 1, evt.y, Math.cos(an) * sp, rr(4, 9), Math.sin(an) * sp, rr(0.8, 1.4), rr(0.25, 0.45), WOOD, WOOD, 20, K_BOUNCE, 0.2); }
+            /* the glass and gold of the box itself burst in aura-drift-pickups.js */
             for (let k = cnt(9); k > 0; k--) { const an = rnd() * TAU, sp = rr(2, 7); bit(F.STAR, evt.x, fl + 1, evt.y, Math.cos(an) * sp, rr(3, 8), Math.sin(an) * sp, rr(0.6, 1.1), rr(0.4, 0.7), GOLD, GOLD, 6, 0, 1.2, 1); }
         }
         function emp(evt, race) {
