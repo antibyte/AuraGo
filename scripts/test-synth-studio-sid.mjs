@@ -1413,7 +1413,7 @@ function p2bShell(h) {
   assert.ok(ws.includes("tracker: 'tracker', sid: 'sid', speech: 'speech' };"), 'the tab label key is mode_sid');
   assert.ok(ws.includes("sid.className = 'ss-sd-workbench';") && ws.includes("sid.dataset.sidPanel = '';"), 'section.ss-sd-workbench[data-sid-panel]');
   assert.ok(ws.includes('options.onSid(sdOn)') && ws.includes('isSid: () => sdActive,'), 'the workspace reports SID activation');
-  const app = rd('ui/js/desktop/apps/synth-studio.js');
+  const app = rd('ui/js/desktop/apps/synth-studio-clips.js') + rd('ui/js/desktop/apps/synth-studio.js');
   for (const s of ["sid: 'shortcuts_sid'", "'7': 'tracker', '8': 'sid'", 'onSid: active => { if (active) ensureSid(); sid?.activate?.(active); }',
     'function ensureSid()', 'if (workspace.isSid?.()) ensureSid()?.activate?.(true, { restored: true });', 'if (workspace.isSid?.()) return;',
     'sid?.isModified?.()', 'if (sid?.guardClose && !(await sid.guardClose())) return false;', 'sid?.dispose?.();', 'sdRelease?.(); sdRelease = null;',
@@ -1422,7 +1422,7 @@ function p2bShell(h) {
   }
   assert.ok((app.match(/sid\?\.stop\?\.\(\)/g) || []).length >= 5, 'Strudel, RB-338, Tracker, play and stop stop SID Studio');
   assert.ok(/SynthStudioSid\.create\(workspace\.sid, \{\n[^\n]*windowId: sessionKey\(\)/.test(app), 'SID drafts are keyed by the window session');
-  const css = rd('ui/css/desktop-app-synth-studio-modern.css');
+  const css = rd('ui/css/desktop-app-synth-studio-frame.css');
   for (const s of ['.ss-app[data-mode=sid] :is(.ss-workspace, .ss-transport, .ss-master-panel, .ss-midi-panel) { display: none !important; }',
     '.ss-app .ss-sd-workbench { display: none; }',
     '.ss-app[data-mode=sid] .ss-sd-workbench:not([hidden]) { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: auto; }']) {
@@ -2626,7 +2626,7 @@ async function p6Host() {
 
 // Plan 6: synth-studio.js dispatches sid clips through CLIP_KINDS (static; the browser test covers the flow).
 function p6AppClips() {
-  const app = p6Text('ui/js/desktop/apps/synth-studio.js');
+  const app = p6Text('ui/js/desktop/apps/synth-studio-clips.js') + p6Text('ui/js/desktop/apps/synth-studio.js');
   p6assert.ok(app.includes('const sdHost = () => window.SynthStudioSidHost?.clips ? window.SynthStudioSidHost : null;'), 'sdHost is declared');
   p6assert.ok(app.includes("sid: { host: sdHost, track: 'SID', failed: 'sd_arr_failed', sent: 'sd_arr_sent', tooLarge: 'sd_arr_too_large', limit: 128 * 1024 }"), 'CLIP_KINDS.sid per plan 0');
   p6assert.ok(app.includes("tooLarge: 'tk_arr_too_large'"), 'the tracker kind names its size message');
@@ -2779,7 +2779,7 @@ const P6_SAME_OK = new Set(['sd_demo_menu', 'sd_arr_subtune', 'sd_ins_ad', 'sd_i
 // placeholders and is translated; no synthStudio string still names Alt+1-7 (plan 2b moved it to 1-8).
 function p6I18nAudit() {
   const dir = 'ui/js/desktop/apps/';
-  const files = ['synth-studio.js', 'synth-studio-tracker-player.js', 'synth-studio-sid.js',
+  const files = ['synth-studio.js', 'synth-studio-clips.js', 'synth-studio-tracker-player.js', 'synth-studio-sid.js',
     ...p6fs.readdirSync(p6path.join(P6_ROOT, dir)).filter((f) => /^synth-studio-sid-(files|regs|keys|editor|instruments|library|player|arrange)\.js$/.test(f))]
     .map((f) => dir + f);
   const notKeys = new Set([...p6Text(dir + 'synth-studio-sid-abi.js').matchAll(/['"](sd_[a-z0-9_]+)['"]/g)].map((m) => m[1]));

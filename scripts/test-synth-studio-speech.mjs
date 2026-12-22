@@ -2285,7 +2285,7 @@ function p4Registration() {
 
 // synth-studio.js wiring (static; the browser test runs the flow). The RB-338, Tracker and SID strings stay.
 function p4App() {
-  const app = p4Text('ui/js/desktop/apps/synth-studio.js');
+  const app = p4Text('ui/js/desktop/apps/synth-studio-clips.js') + p4Text('ui/js/desktop/apps/synth-studio.js');
   for (const s of [
     "const isSpeechTrack = t => !!t && t.instrument === 'speech';",
     "const speechChipLabel = t => tr('rs_track_label', { chip: tr('rs_chip_' + (t.speech?.chip || 'al2')) });",
@@ -2311,7 +2311,7 @@ function p4App() {
   // L2, L5 and L6 of the review: one flush function, called first by everything that reads or changes the project.
   for (const s of [
     'function flushSpeechText() {',
-    'if (!spCommitting) flushSpeechText();',
+    'if (!clips.committing()) flushSpeechText();',
     'function updatedHistory(direction) { if (blocked()) return; flushSpeechText(); stop();',
     'async function play(at = cursor, override, onStarted) {' + String.fromCharCode(10) + '            flushSpeechText();',
     'async function replaceProject(p) { flushSpeechText(); stop();',
@@ -3827,7 +3827,7 @@ async function p5Wiring(d) {
   const ws = read('ui/js/desktop/apps/synth-studio-workspace.js');
   assert.match(ws, /const MODES = \[[^\]]*'sid', 'speech'\];/, 'workspace MODES ends with speech');
   for (const s of ["sid: 'sid', speech: 'speech' };", "speech.className = 'ss-rs-workbench';", 'options.onSpeech(spOn)', 'isSpeech: () => spActive,']) assert.ok(ws.includes(s), 'workspace has ' + s);
-  const app = read('ui/js/desktop/apps/synth-studio.js');
+  const app = read('ui/js/desktop/apps/synth-studio-clips.js') + read('ui/js/desktop/apps/synth-studio.js');
   for (const s of [
     "speech: 'shortcuts_speech' }",
     'let spLive = null;',
@@ -3942,7 +3942,7 @@ async function p5I18n(d) {
 // C1: progress of clip renders is coalesced (the tracker is cut out of synth-studio.js between its markers).
 async function p5Progress(d) {
   const { assert, read } = d;
-  const app = read('ui/js/desktop/apps/synth-studio.js');
+  const app = read('ui/js/desktop/apps/synth-studio-clips.js') + read('ui/js/desktop/apps/synth-studio.js');
   const body = app.slice(app.indexOf('// clip-progress:begin'), app.indexOf('// clip-progress:end'));
   assert.ok(body.includes('function clipProgressTracker'), 'the tracker is in synth-studio.js');
   const make = new Function(body + '\nreturn clipProgressTracker;')();
@@ -4243,7 +4243,7 @@ const P6_SAME_OK = new Set(['rs_preset_computer_de']);
 // placeholders and is translated; no synthStudio string still names Alt+1-8 (the tab bar has nine modes).
 async function p6I18nAudit() {
   const apps = 'ui/js/desktop/apps/';
-  const files = ['synth-studio.js', 'synth-studio-editor.js',
+  const files = ['synth-studio.js', 'synth-studio-clips.js', 'synth-studio-editor.js',
     ...p6fs.readdirSync(p6path.join(P6_ROOT, apps)).filter((f) => /^synth-studio-speech(-[a-z0-9]+)?\.js$/.test(f))].map((f) => apps + f);
   const Abi = p3Global('SynthStudioSpeechAbi', apps + 'synth-studio-speech-abi.js');
   const Chips = p3Global('SynthStudioSpeechChips', apps + 'synth-studio-speech-chips.js');

@@ -39,7 +39,6 @@ func TestVirtualDesktopFirstPartyJSFilesStayBelowLineBudget(t *testing.T) {
 		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "audio-player-visualizer.js")):    true,
 		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "audio-player.js")):               true,
 		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "software-store.js")):             true,
-		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "synth-studio.js")):               true,
 		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "synth-studio-fx.js")):            true,
 		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "synth-studio-audio.js")):         true,
 		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "notes.js")):                      true,
