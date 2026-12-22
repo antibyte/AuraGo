@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "model": "glacier_ice_arch",
+  "date": "2026-12-21",
+  "reference": {
+    "file": "reference.png",
+    "sha256": "34f34839e3dce64d318007548a2c63497a59bbee5c50ead1250463f9e794553b",
+    "prompt_file": "reference-prompt.txt",
+    "prompt_sha256": "dfac2e136b32902589d6bde8203ba7c1ca64aee2116f0b48a7438a8cbbe058a0",
+    "generator": "Codex CLI built-in image generation (one image per prompt)",
+    "prepared_by": "assets/aura-drift/flora/prepare_reference.py"
+  },
+  "tripo": {
+    "tool": "tripo_image_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "geometry_quality": "detailed",
+    "quad": false,
+    "face_limit": 60000,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "delight": false,
+    "state": "success",
+    "task_id": "01a29ad3-f566-75a1-935d-24010c0600ee",
+    "model_id": "01a29ad5-91c5-792f-9e4e-56b3231af71a",
+    "raw_mesh_sha256": "06c5602910636fbd3395b99172beeabae27f11a8b4a019b2f2e0f862c03c0282",
+    "_note": "The raw mesh is the signed Tripo download; it stays outside the repository.",
+    "terms": "The mesh was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/aura-drift/heroes/build.py",
+    "roster": {
+      "biomes": [
+        "glacier"
+      ],
+      "height": 9.0,
+      "triangles": 8000,
+      "far_triangles": 1200,
+      "base_px": 1024,
+      "normal_px": 1024,
+      "far_px": 256,
+      "roughness": 0.2,
+      "metallic": 0.0
+    }
+  }
+}

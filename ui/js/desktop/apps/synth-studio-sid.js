@@ -43,27 +43,37 @@
       const on = (name, fn) => { if (!listeners.has(name)) listeners.set(name, new Set()); listeners.get(name).add(fn); return () => { const set = listeners.get(name); if (set) set.delete(fn); }; };
       const emit = (name, ...args) => { for (const fn of [...(listeners.get(name) || [])]) { try { fn(...args); } catch (err) { console.error(err); } } };
 
-      const tb = (id, label) => '<button type="button" class="ss-sd-btn" data-sd-action="' + id + '">' + esc(tr(label)) + '</button>';
+      const icon = (name, size) => (window.SynthStudioIcons ? window.SynthStudioIcons.svg(name, size || 16) : '');
+      const item = (id, symbol, label, note) => '<button type="button" role="menuitem" data-sd-action="' + id + '">' + icon(symbol) + '<span>' + esc(tr(label)) + '</span>' + (note ? '<kbd>' + (window.SynthStudioCurves?.keys?.(note) ?? note) + '</kbd>' : '') + '</button>';
+      const seg = (id, label) => '<button type="button" data-sd-action="' + id + '" aria-pressed="false">' + esc(tr(label)) + '</button>';
       section.innerHTML = '<div class="ss-sd" data-sd-state="idle" data-sd-view="' + prefs.view + '" data-sd-peak="0">' +
-          '<div class="ss-sd-banner" data-sd-banner role="status" hidden><span data-sd-banner-text></span><button type="button" class="ss-sd-btn" data-sd-retry hidden>' + esc(tr('sd_retry')) + '</button></div>' +
-          '<div class="ss-sd-toolbar" role="toolbar" aria-label="' + esc(tr('mode_sid')) + '">' +
-              tb('new', 'sd_new') + tb('open', 'sd_open') + tb('save', 'sd_save') + tb('save-as', 'sd_save_as') + tb('upload', 'sd_upload') + tb('download', 'sd_download') +
-              tb('export-sid', 'sd_export_sid') + tb('export-prg', 'sd_export_prg') + tb('export-wav', 'sd_export_wav') +
+          '<div class="ss-sd-bar" role="toolbar" aria-label="' + esc(tr('mode_sid')) + '">' +
+              '<span class="ss-sd-name"><b>SID STUDIO</b><small data-sd-summary></small></span>' +
+              '<button type="button" class="ss-key is-small ss-sd-filekey" data-sd-file title="' + esc(tr('tk_file_menu')) + '">' + icon('file') + '<span>' + esc(tr('tk_file_menu')) + '</span>' + icon('chevron-down', 12) + '</button>' +
+              '<button type="button" class="ss-key is-small is-icon ss-sd-savekey" data-sd-action="save" title="' + esc(tr('sd_save')) + ' (' + (window.SynthStudioCurves?.keys?.('Ctrl+S') ?? 'Ctrl+S') + ')" aria-label="' + esc(tr('sd_save')) + '">' + icon('save') +
+                  '<i class="ss-led ss-sd-dirty" data-tone="amber" data-sd-dirty role="img" aria-label="' + esc(tr('sd_unsaved')) + '" hidden></i></button>' +
+              '<span class="ss-sd-doc"><span class="ss-sd-docname" data-sd-docstate></span></span>' +
+              (hasPlayer ? '<span class="ss-seg ss-sd-views-seg" role="group" aria-label="' + esc(tr('sd_view')) + '">' + seg('view-editor', 'sd_view_editor') + seg('view-player', 'sd_view_player') + '</span>' : '') +
               '<span class="ss-sd-actions" data-sd-actions></span>' +
-              '<span class="ss-sd-doc"><span class="ss-sd-dirty" data-sd-dirty role="img" aria-label="' + esc(tr('sd_unsaved')) + '" title="' + esc(tr('sd_unsaved')) + '" hidden></span><span data-sd-docstate></span></span>' +
-              (hasPlayer ? '<span class="ss-sd-seg" role="group" aria-label="' + esc(tr('sd_view')) + '">' +
-                  '<button type="button" data-sd-action="view-editor" aria-pressed="false">' + esc(tr('sd_view_editor')) + '</button>' +
-                  '<button type="button" data-sd-action="view-player" aria-pressed="false">' + esc(tr('sd_view_player')) + '</button></span>' : '') +
+              '<div class="ss-menu ss-sd-filemenu" data-sd-filemenu role="menu" aria-label="' + esc(tr('tk_file_menu')) + '">' +
+                  item('new', 'new', 'sd_new') + item('open', 'open', 'sd_open') + item('upload', 'upload', 'sd_upload') +
+                  '<hr>' + item('save', 'save', 'sd_save', 'Ctrl+S') + item('save-as', 'saveas', 'sd_save_as', 'Ctrl+Shift+S') + item('download', 'download', 'sd_download') +
+                  '<hr>' + item('export-sid', 'export', 'sd_export_sid') + item('export-prg', 'export', 'sd_export_prg') + item('export-wav', 'audio', 'sd_export_wav') +
+              '</div>' +
           '</div>' +
+          '<div class="ss-sd-banner" data-sd-banner role="status" hidden><i class="ss-led" data-tone="amber" aria-hidden="true"></i><span data-sd-banner-text></span><button type="button" class="ss-key is-small" data-sd-retry hidden>' + esc(tr('sd_retry')) + '</button></div>' +
           '<div class="ss-sd-views"><div class="ss-sd-view" data-sd-viewhost="editor"></div>' + (hasPlayer ? '<div class="ss-sd-view" data-sd-viewhost="player" hidden></div>' : '') + '</div>' +
-          '<div class="ss-sd-drawer" data-sd-drawer hidden><div class="ss-sd-drawer-tabs" role="tablist" aria-label="' + esc(tr('sd_drawer')) + '" data-sd-drawertabs>' +
-              '<button type="button" class="ss-sd-drawer-toggle" data-sd-drawer-toggle aria-expanded="false">' + esc(tr('sd_drawer_open')) + '</button></div>' +
-              '<div class="ss-sd-drawer-body" data-sd-drawerbody hidden></div></div>' +
+          '<div class="ss-sd-drawer" data-sd-drawer><div class="ss-sd-drawer-body" data-sd-drawerbody hidden></div></div>' +
+          '<div class="ss-sd-drawer-tabs is-folded" data-sd-drawertabs><span class="ss-seg ss-sd-tabs-seg" role="tablist" aria-label="' + esc(tr('sd_drawer')) + '"></span>' +
+              '<button type="button" class="ss-key is-small is-icon ss-sd-drawer-toggle" data-sd-drawer-toggle aria-expanded="false"></button></div>' +
           '</div>';
+      // The workbench has moved to the kit: it takes the finish instead of the dark shim.
+      if (section.dataset) section.dataset.kit = '';
       const sd = section.querySelector('.ss-sd');
       const q = s => sd.querySelector(s);
       const banner = q('[data-sd-banner]'), bannerText = q('[data-sd-banner-text]'), retry = q('[data-sd-retry]');
-      const tabsEl = q('[data-sd-drawertabs]'), bodyEl = q('[data-sd-drawerbody]'), toggleEl = q('[data-sd-drawer-toggle]'), drawerEl = q('[data-sd-drawer]');
+      const fileButton = q('[data-sd-file]');
+      const tabsEl = q('[data-sd-drawertabs]'), tabSeg = q('.ss-sd-tabs-seg'), bodyEl = q('[data-sd-drawerbody]'), toggleEl = q('[data-sd-drawer-toggle]'), drawerEl = q('[data-sd-drawer]');
       const files = window.SynthStudioSidFiles.create({ ctx: o.ctx, signal: sig });
 
       // ---- state ----
@@ -390,6 +400,7 @@
           const l = live('editor');
           if (l) { try { l.setCtls(Abi.goatCtl(settings)); } catch (err) { console.error(err); } }
           if (isModified()) scheduleDraft();
+          paintSummary();
           emit('settings', Object.assign({}, settings));
       }
 
@@ -439,14 +450,14 @@
       const tabs = [];
       const currentTab = () => tabs.find(t => t.id === prefs.tab) || tabs[0] || null;
       function renderTabs() {
-          tabsEl.querySelectorAll('[data-sd-tab-btn]').forEach(b => b.remove());
+          tabSeg.textContent = '';
           for (const t of tabs) {
               const b = document.createElement('button');
               b.type = 'button'; b.dataset.sdTabBtn = t.id; b.setAttribute('role', 'tab'); b.textContent = t.label;
               b.setAttribute('aria-selected', String(shownTab === t));
-              tabsEl.insertBefore(b, toggleEl);
+              tabSeg.appendChild(b);
           }
-          drawerEl.hidden = tabs.length === 0;
+          tabsEl.hidden = drawerEl.hidden = tabs.length === 0;
       }
       function addTab(t) {
           if (!t || !t.id || tabs.some(x => x.id === t.id)) return;
@@ -471,7 +482,11 @@
           bodyEl.hidden = !prefs.drawer;
           drawerEl.hidden = tabs.length === 0;
           toggleEl.setAttribute('aria-expanded', String(prefs.drawer));
-          toggleEl.textContent = tr(prefs.drawer ? 'sd_drawer_close' : 'sd_drawer_open');
+          toggleEl.parentElement.classList.toggle('is-folded', !prefs.drawer);
+          const toggleText = tr(prefs.drawer ? 'sd_drawer_close' : 'sd_drawer_open');
+          toggleEl.innerHTML = icon(prefs.drawer ? 'chevron-down' : 'chevron-up');
+          toggleEl.title = toggleText;
+          toggleEl.setAttribute('aria-label', toggleText);
           tabsEl.querySelectorAll('[data-sd-tab-btn]').forEach(b => b.setAttribute('aria-selected', String(!!next && b.dataset.sdTabBtn === next.id)));
           savePrefs();
       }
@@ -479,10 +494,27 @@
       function addAction(a) {
           if (!a || !a.id || extraActions.has(a.id)) return;
           const b = document.createElement('button');
-          b.type = 'button'; b.className = 'ss-sd-btn'; b.dataset.sdAction = a.id; b.dataset.sdScope = a.view || 'both'; b.textContent = a.label;
+          b.type = 'button';
+          b.className = 'ss-key is-small ss-sd-act' + (a.primary ? ' is-primary' : '');
+          b.dataset.sdAction = a.id; b.dataset.sdScope = a.view || 'both';
+          b.title = a.label;
+          b.setAttribute('aria-label', a.label);
+          b.innerHTML = (a.icon ? icon(a.icon) : '') + '<span>' + esc(a.label) + '</span>';
           q('[data-sd-actions]').appendChild(b);
           extraActions.set(a.id, a);
           refresh();
+      }
+      // The drawer keys live at the end of the shown view's tool row.
+      function placeTabs() {
+          const slot = sd.querySelector('[data-sd-viewhost="' + prefs.view + '"] [data-sd-drawerslot]');
+          if (slot && tabsEl.parentElement !== slot) slot.appendChild(tabsEl);
+      }
+      let playerDoc = '';
+      function setDoc(name) { playerDoc = String(name || ''); refresh(); }
+      function paintSummary() {
+          const text = prefs.view === 'editor' ? (settings.model === 2 ? '8580' : '6581') + ' ' + (settings.clock === 2 ? 'NTSC' : 'PAL') : String(tr('sd_view_player'));
+          const el = q('[data-sd-summary]');
+          if (el.textContent !== text) el.textContent = text;
       }
       function setView(next) {
           const view = next === 'player' && hasPlayer ? 'player' : 'editor';
@@ -493,17 +525,20 @@
           lastSnap = lives.get(view) ? lives.get(view).snap : null;
           savePrefs();
           emit('view', view);
+          if (typeof o.onView === 'function') o.onView();
+          placeTabs();
           if (context && active) bootView();
           const m = modules[view];
           if (m && typeof m.render === 'function') { try { m.render(); } catch (err) { console.error(err); } }
           refresh();
       }
       function closeOverlay(target) {
-          const pop = sd.querySelector('[data-sd-popover]:not([hidden])');
-          if (pop) { pop.hidden = true; return true; }
           if (prefs.drawer && drawerEl.contains(target)) { showDrawer(false); toggleEl.focus(); return true; }
           return false;
       }
+
+      // The app announces a policy change to the document; its own handler ran first, so readonly() is current.
+      document.addEventListener?.('aurago:desktop-policy', () => queueMicrotask(() => { if (disposed) return; refresh(); emit('readonly'); }), { signal: sig });
 
       // ---- refresh ----
       function refresh() {
@@ -526,7 +561,7 @@
           banner.dataset.sdTone = state;
           retry.hidden = !failed;
           const ro = readonly();
-          sd.querySelectorAll('.ss-sd-toolbar [data-sd-action]').forEach(b => {
+          sd.querySelectorAll('.ss-sd-bar [data-sd-action]').forEach(b => {
               const id = b.dataset.sdAction;
               if (id === 'view-editor' || id === 'view-player') { b.setAttribute('aria-pressed', String(id === 'view-' + prefs.view)); return; }
               b.disabled = (ro && WRITE_ACTIONS.has(id)) || (exporting && EXPORTS.has(id));
@@ -534,7 +569,11 @@
               b.hidden = scope !== 'both' && scope !== prefs.view;
           });
           q('[data-sd-dirty]').hidden = !isModified();
-          q('[data-sd-docstate]').textContent = prefs.view === 'editor' ? docName() + '.sng' : '';
+          fileButton.hidden = prefs.view !== 'editor'; // every file command belongs to the editor's song
+          const docText = prefs.view === 'editor' ? docName() + '.sng' : playerDoc;
+          const docEl = q('[data-sd-docstate]');
+          if (docEl.textContent !== docText) { docEl.textContent = docText; docEl.title = docText; }
+          paintSummary();
           sd.querySelectorAll('[data-sd-viewhost]').forEach(h => { h.hidden = h.dataset.sdViewhost !== prefs.view; });
       }
 
@@ -591,7 +630,7 @@
           if (bootAudio()) { resumeContext(); bootView(); }
           refresh();
       }, { signal: sig });
-      q('.ss-sd-toolbar').addEventListener('click', e => {
+      q('.ss-sd-bar').addEventListener('click', e => {
           const b = e.target.closest('[data-sd-action]');
           if (!b || b.disabled) return;
           const id = b.dataset.sdAction, extra = extraActions.get(id);
@@ -621,6 +660,7 @@
           if (mod && !e.altKey && String(e.key || '').toLowerCase() === 's') { e.preventDefault(); save(e.shiftKey); return; }
           if (e.defaultPrevented || e.altKey) return;
           if (e.key === 'Escape' && closeOverlay(t)) { e.preventDefault(); return; }
+          if (t && t.closest && t.closest('.ss-menu')) return;
           if (typing(t)) return;
           if (!mod && (e.key === ' ' || e.key === 'Enter') && t && t.closest && t.closest('button, a[href], summary, [role="tab"], input, select, label')) return;
           const m = modules[prefs.view];
@@ -631,10 +671,13 @@
       // ---- view context and modules ----
       const viewCtx = {
           tr, esc, fmt, signal: sig, notice: say, confirm: ask, readonly, blocked, root: sd, host: Host, model: M, files,
-          active: () => active && !disposed, ensureLive, live, editor: () => editor, apply, undo: () => history(-1), redo: () => history(1),
+          active: () => active && !disposed, sync: el => { if (window.SynthStudioControls) window.SynthStudioControls.sync(el); }, ensureLive, live, editor: () => editor, apply, undo: () => history(-1), redo: () => history(1),
           settings: { get: () => Object.assign({}, settings), set: setSettings }, beforePlay, docName,
-          selection, drawer: { addTab }, toolbar: { addAction }, view: () => prefs.view, setView, openBytes, on
+          selection, drawer: { addTab }, toolbar: { addAction, setDoc }, view: () => prefs.view, setView, openBytes, on, icon
       };
+      if (window.SynthStudioShell && window.SynthStudioShell.menu) window.SynthStudioShell.menu(fileButton, q('[data-sd-filemenu]'), { signal: sig });
+      // Canvases read their colours from the tokens; a new finish asks them to draw again.
+      (o.root || section).addEventListener('ss-finish-change', () => emit('finish'), { signal: sig });
       if (window.SynthStudioSidEditor) modules.editor = window.SynthStudioSidEditor.create(viewCtx, q('[data-sd-viewhost="editor"]'));
       const side = q('[data-sd-side]');
       if (window.SynthStudioSidInstruments && side) instruments = window.SynthStudioSidInstruments.create(viewCtx, side);
@@ -644,12 +687,13 @@
       if (globalThis.SynthStudioSidArrange) globalThis.SynthStudioSidArrange.create(viewCtx, { sendToArrange: o.sendToArrange, player: () => modules.player || null });
       files.onDrop(sd, list => { if (!disposed) openFrom(list).catch(err => console.error(err)); },
           names => { if (!disposed) for (const name of names) say(fmt('sd_err_too_large', { name })); });
+      placeTabs();
       showDrawer(prefs.drawer);
       refresh();
 
       return {
           activate, stop: stopAll, isPlaying, isModified, guardClose, cancelClose, openBytes,
-          song: () => editor.song, snapshot: () => lastSnap, live, dispose
+          song: () => editor.song, snapshot: () => lastSnap, view: () => prefs.view, live, dispose
       };
   }
 

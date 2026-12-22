@@ -228,8 +228,10 @@ func TestDesktopAuraDriftExtrasBrowser(t *testing.T) {
 					if (renderer === 'canvas2d') {
 						if (!seenDecals.has(pad ? 'paintSuperPad' : 'paintGift')) throw Error('Missing visible decal: ' + kind);
 					} else {
-						const {scene, camera, T} = d.three(), mesh = scene.getObjectByName(kind)?.children[0];
-						if (!mesh?.isInstancedMesh || !mesh.material.map || !mesh.count) throw Error('Missing textured ' + kind);
+						/* aura-drift-pickups.js draws every pad in one instanced mesh; aPad.z marks the super pads. */
+						const {scene, camera, T} = d.three(), mesh = scene.getObjectByName('pickups')?.getObjectByName(pad ? 'boost_pad' : 'gift');
+						if (!mesh?.isInstancedMesh || !mesh.count) throw Error('Missing model of ' + kind);
+						if (pad && mesh.geometry.attributes.aPad.getZ(r.features.pads.indexOf(f)) !== 1) throw Error('The super pad is drawn as a plain pad');
 						const pos = new T.Vector3(f.x, pad ? .06 : 1.8, f.y).project(camera);
 						if (Math.abs(pos.x) > 1 || Math.abs(pos.y) > 1 || Math.abs(pos.z) > 1) throw Error(kind + ' outside the driving view');
 					}

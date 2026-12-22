@@ -9,29 +9,30 @@
       const tr = v.tr, esc = v.esc, fmt = v.fmt;
       const ac = new AbortController(), sig = ac.signal;
       v.signal.addEventListener('abort', () => ac.abort(), { once: true });
-      const field = (key, control) => '<label class="ss-tk-field"><span class="ss-tk-sil">' + esc(tr(key)) + '</span>' + control + '</label>';
-      const tool = (op, key, text) => '<button type="button" class="ss-tk-mini" data-tk-order-op="' + op + '" title="' + esc(tr(key)) + '" aria-label="' + esc(tr(key)) + '">' + esc(text) + '</button>';
-      hosts.orders.innerHTML = '<div class="ss-tk-plate ss-tk-orders">' +
-          '<h3 class="ss-tk-title">' + esc(tr('tk_orders')) + '</h3>' +
+      const icon = name => (window.SynthStudioIcons ? window.SynthStudioIcons.svg(name, 16) : '');
+      const field = (key, control) => '<label class="ss-tk-field"><span class="ss-eng">' + esc(tr(key)) + '</span>' + control + '</label>';
+      const input = attrs => '<input class="ss-field" ' + attrs + '>';
+      const tool = (op, key, symbol) => '<button type="button" class="ss-key is-small is-icon" data-tk-order-op="' + op + '" title="' + esc(tr(key)) + '" aria-label="' + esc(tr(key)) + '">' + icon(symbol) + '</button>';
+      const plateHead = key => '<div class="ss-plate-head"><h3>' + esc(tr(key)) + '</h3></div>';
+      hosts.orders.innerHTML = '<div class="ss-plate ss-tk-plate ss-tk-orders">' + plateHead('tk_orders') +
+          '<ol class="ss-tk-list" data-tk-orderlist aria-label="' + esc(tr('tk_orders')) + '"></ol>' +
+          '<div class="ss-tk-order-tools">' + tool('insert', 'tk_order_insert', 'plus') + tool('duplicate', 'tk_order_duplicate', 'duplicate') + tool('delete', 'tk_order_delete', 'trash') +
+              tool('down', 'tk_order_pattern_down', 'chevron-down') + tool('up', 'tk_order_pattern_up', 'chevron-up') + '</div>' +
           '<div class="ss-tk-song">' +
-              field('tk_song_name', '<input type="text" data-tk-song="name" maxlength="20" spellcheck="false" autocomplete="off">') +
-              field('tk_channels', '<select data-tk-song="channels"><option value="4">4</option><option value="6">6</option><option value="8">8</option></select>') +
-              field('tk_length', '<input type="number" data-tk-song="length" min="1" max="128" step="1">') +
-              field('tk_restart', '<input type="number" data-tk-song="restart" min="0" max="255" step="1">') +
-          '</div>' +
-          '<div class="ss-tk-order-tools">' + tool('insert', 'tk_order_insert', tr('tk_order_insert')) + tool('delete', 'tk_order_delete', tr('tk_order_delete')) +
-              tool('duplicate', 'tk_order_duplicate', tr('tk_order_duplicate')) + tool('down', 'tk_order_pattern_down', '-') + tool('up', 'tk_order_pattern_up', '+') + '</div>' +
-          '<ol class="ss-tk-list" data-tk-orderlist aria-label="' + esc(tr('tk_orders')) + '"></ol></div>';
-      hosts.samples.innerHTML = '<div class="ss-tk-plate ss-tk-samples">' +
-          '<h3 class="ss-tk-title">' + esc(tr('tk_samples')) + '</h3>' +
+              field('tk_song_name', input('type="text" data-tk-song="name" maxlength="20" spellcheck="false" autocomplete="off"')) +
+              field('tk_channels', '<select class="ss-field" data-tk-song="channels"><option value="4">4</option><option value="6">6</option><option value="8">8</option></select>') +
+              field('tk_length', input('type="number" data-tk-song="length" min="1" max="128" step="1"')) +
+              field('tk_restart', input('type="number" data-tk-song="restart" min="0" max="255" step="1"')) +
+          '</div></div>';
+      hosts.samples.innerHTML = '<div class="ss-plate ss-tk-plate ss-tk-samples">' + plateHead('tk_samples') +
           '<ol class="ss-tk-list" data-tk-samplelist aria-label="' + esc(tr('tk_samples')) + '"></ol>' +
           '<div class="ss-tk-inspector">' +
-              field('tk_sample_name', '<input type="text" data-tk-prop="name" maxlength="22" spellcheck="false" autocomplete="off">') +
-              field('tk_volume', '<input type="number" data-tk-prop="volume" min="0" max="64" step="1">') +
-              field('tk_finetune', '<input type="number" data-tk-prop="finetune" min="-8" max="7" step="1">') +
-              field('tk_loop_start', '<input type="number" data-tk-prop="loopStart" min="0" step="2">') +
-              field('tk_loop_length', '<input type="number" data-tk-prop="loopLength" min="0" step="2">') +
-              '<div class="ss-tk-field"><span class="ss-tk-sil">' + esc(tr('tk_sample_length')) + '</span><output data-tk-sample-length>0</output></div>' +
+              field('tk_sample_name', input('type="text" data-tk-prop="name" maxlength="22" spellcheck="false" autocomplete="off"')) +
+              field('tk_volume', input('type="number" data-tk-prop="volume" min="0" max="64" step="1"')) +
+              field('tk_finetune', input('type="number" data-tk-prop="finetune" min="-8" max="7" step="1"')) +
+              field('tk_loop_start', input('type="number" data-tk-prop="loopStart" min="0" step="2"')) +
+              field('tk_loop_length', input('type="number" data-tk-prop="loopLength" min="0" step="2"')) +
+              '<div class="ss-tk-field"><span class="ss-eng">' + esc(tr('tk_sample_length')) + '</span><output class="ss-val" data-tk-sample-length>0</output></div>' +
           '</div></div>';
       const orderList = hosts.orders.querySelector('[data-tk-orderlist]'), sampleList = hosts.samples.querySelector('[data-tk-samplelist]');
       let orderSig = '', sampleSig = '';
@@ -59,7 +60,7 @@
               for (let n = 1; n <= 31; n++) {
                   const sm = song.samples[n - 1], off = song.st15 && n > 15;
                   html += '<li><button type="button" class="ss-tk-item' + (sm.pcm.length ? '' : ' is-empty') + '" data-tk-sample="' + n + '"' + (off ? ' disabled' : '') + '>' +
-                      '<span class="ss-tk-num">' + K.hex(n, 2) + '</span><span class="ss-tk-sname">' + esc(sm.name || '') + '</span></button></li>';
+                      '<span class="ss-tk-num">' + K.hex(n, 2) + '</span><span class="ss-tk-sname" data-truncate title="' + esc(sm.name || '') + '">' + esc(sm.name || '') + '</span></button></li>';
               }
               sampleList.innerHTML = html;
           }
