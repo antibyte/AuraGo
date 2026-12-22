@@ -5,6 +5,7 @@
     const GADGET_WINDOW = 'sip-phone-gadget';
     const SEEN_KEY = 'aurago.sip-phone.recents-seen.v1';
     const MAX_TARGET = 40;
+    const DOUBLE_PRESS_MS = 600;
     const dtmfFrequencies = {
         1: [697, 1209], 2: [697, 1336], 3: [697, 1477],
         4: [770, 1209], 5: [770, 1336], 6: [770, 1477],
@@ -626,6 +627,35 @@
         ringtone: (ui, button) => run(ui, () => runtime().setPreferences({ ringtone_enabled: button.getAttribute('aria-checked') !== 'true' }))
     };
 
+    /* Dialling, hanging up and closing a result put another control under the pointer and under the focus. The second
+       half of a double click, a second Enter and a held Enter still mean the control that was pressed first. */
+    function strayPress(ui, event) {
+        const keyboard = event.type === 'keydown';
+        const last = ui.lastPress;
+        const button = event.target.closest('button,a,[data-sip-row]');
+        const data = (button || event.target).dataset;
+        const name = data.sipPhoneAction || data.sipDigit || data.sipFocus || data.sipTab || data.sipList || data.sipPhone || (button || event.target).className;
+        const soon = !!last && last.keyboard === keyboard && event.timeStamp - last.at < DOUBLE_PRESS_MS;
+        const same = keyboard || (!!last && Math.hypot(event.clientX - last.x, event.clientY - last.y) < 12);
+        const held = keyboard && event.repeat;
+        const stray = !!button && !!last && name !== last.name && (held || soon) && same;
+        if (!stray && !held && event.type !== 'pointerdown') ui.lastPress = { keyboard, name, at: event.timeStamp, x: event.clientX, y: event.clientY };
+        return stray;
+    }
+
+    function dropStrayPress(ui, event) {
+        /* a click without a count was made by a key or a script */
+        if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') {
+            /* the key in between shows that the next press is meant */
+            ui.lastPress = null;
+            return;
+        }
+        if (event.type === 'click' && !event.detail) return;
+        if (!strayPress(ui, event)) return;
+        event.preventDefault();
+        event.stopPropagation();
+    }
+
     function onClick(ui, event) {
         const target = event.target;
         const hit = selector => {
@@ -697,7 +727,7 @@
         ui.swallowKey = null;
         ui.pointerKey = null;
         ui.swallowFavorite = false;
-        if (event.button) return;
+        if (event.button || strayPress(ui, event)) return;
         if (key && !key.disabled) {
             const rect = key.getBoundingClientRect();
             key.style.setProperty('--x', (event.clientX - rect.left) + 'px');
@@ -818,6 +848,7 @@
     function wireEvents(ui) {
         const root = ui.el.root;
         const el = ui.el;
+        ['click', 'keydown'].forEach(type => root.addEventListener(type, event => dropStrayPress(ui, event), true));
         root.addEventListener('click', event => {
             /* the click that ends a long press belongs to the menu */
             if (ui.swallowFavorite && event.target.closest('[data-sip-favorite]')) {
@@ -925,7 +956,7 @@
             people: [], peopleSignature: '', matches: [],
             contacts: [], contactsRequest: 0, contactsStatus: 'idle', contactsLoaded: false, contactsVersion: 0,
             session: null, pending: '', flight: null, holdCall: false, callID: '',
-            sheet: null, menu: null, micTest: null,
+            sheet: null, menu: null, micTest: null, lastPress: null,
             aura: null, auraTimer: null,
             anim: { frame: 0, wait: null, last: 0, time: 0, drift: 0, fade: 0, muted: 0 },
             toneContext: null, keyTone: null,

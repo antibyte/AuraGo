@@ -657,7 +657,9 @@
             button.setAttribute('role', item.checked === undefined ? 'menuitem' : 'menuitemradio');
             if (item.checked !== undefined) button.setAttribute('aria-checked', String(item.checked));
             button.innerHTML = `${look().icon(item.icon)}<span>${esc(item.label)}</span>`;
-            button.addEventListener('click', () => {
+            button.addEventListener('click', event => {
+                /* a double click on the menu does not press what lies under it */
+                if (event.detail) ui.lastPress = { keyboard: false, name: 'menu', at: event.timeStamp, x: event.clientX, y: event.clientY };
                 closeMenu(ui, true);
                 item.action();
             });
