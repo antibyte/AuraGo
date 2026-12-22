@@ -331,7 +331,7 @@
             vertexShader: 'attribute float aAge; uniform float uHalf; varying float vAge; void main() { vAge = aAge; vec4 mv = modelViewMatrix * vec4(position, 1.0);'
                 + ' gl_PointSize = (0.5 + 2.3 * aAge) * projectionMatrix[1][1] * uHalf / max(1.0, -mv.z); gl_Position = projectionMatrix * mv; }',
             fragmentShader: 'varying float vAge; void main() { float d = length(gl_PointCoord - 0.5) * 2.0;'
-                + ' float a = (1.0 - smoothstep(0.15, 1.0, d)) * smoothstep(0.0, 0.15, vAge) * (1.0 - vAge) * 0.34; if (vAge <= 0.0) discard; gl_FragColor = vec4(0.62, 0.55, 0.52, a); }',
+                + ' float a = (1.0 - smoothstep(0.15, 1.0, d)) * smoothstep(0.0, 0.15, vAge) * (1.0 - vAge) * 0.75; if (vAge <= 0.0) discard; gl_FragColor = vec4(1.05, 0.98, 0.96, a); }',
             transparent: true, depthWrite: false
         });
         const points = new T.Points(geometry, material);
