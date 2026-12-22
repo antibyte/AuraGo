@@ -278,7 +278,7 @@
         '  float depthFade = smoothstep(vSz * 0.35, vSz * 1.3 + 1.0, vDepth);',
         '  float a = 0.0; vec3 col = vCol.rgb;',
         '  if (cls < 0.5) {',
-        '    a = tx.a * vCol.a * depthFade;',
+        '    a = tx.a * vCol.a * depthFade * smoothstep(vSz * 0.8 + 0.5, vSz * 2.0 + 4.0, vDepth);',
         /* A blast or flash that the camera drives into fades instead of washing out the whole picture. */
         '    if (uAdd > 0.5) a *= smoothstep(vSz * 0.6, vSz * 2.6 + 3.0, vDepth);',
         '    if (vLit > 0.5) {',
@@ -346,6 +346,8 @@
         '  float n = texture2D(uNoise, vec2(t * 0.9 - uTime * 3.1 + iTip.w, ang * 0.15915494)).r - 0.5;',
         /* Narrow at the pipe, a short belly, then a long taper to a point. */
         '  float prof = mix(0.62, 1.0, smoothstep(0.0, 0.2, t)) * pow(max(1.0 - t, 0.0), 0.68);',
+        /* A torch (flamethrower) opens into a rolling fan instead of closing to a point. */
+        '  if (iPar.w > 0.5) prof = mix(0.1, 1.0, pow(t, 0.8)) * (1.0 - smoothstep(0.86, 1.0, t) * 0.7);',
         '  float r = iBend.w * prof * (1.0 + n * iPar.z * (0.25 + 1.3 * t));',
         '  vec3 p = iPos + d * (len * t) + iBend.xyz * (t * t) + rad * r;',
         '  vN = rad; vW = p; vAxis = d; vUv = vec2(ang * 0.15915494, t); vCol = iCol; vTip = iTip; vPar = iPar;',
@@ -364,11 +366,12 @@
         '  float n1 = texture2D(uNoise, vec2(t * 0.8 - uTime * 4.3 + vTip.w, vUv.x * 2.0 + vTip.w * 0.37)).r;',
         '  float n2 = texture2D(uNoise, vec2(t * 1.9 - uTime * 7.7 + vTip.w * 2.1, vUv.x * 3.0)).r;',
         '  float turb = n1 * 0.62 + n2 * 0.38;',
-        '  float tip = 1.0 - smoothstep(0.5, 1.0, t + (turb - 0.5) * 0.55);',
+        '  float tip = 1.0 - smoothstep(0.5 + 0.22 * vPar.w, 1.0, t + (turb - 0.5) * 0.55);',
         '  float a; vec3 col;',
         '  if (vPar.x < 0.5) {',
         '    float body = pow(fn, 1.4);',
-        '    float eat = smoothstep(t * 0.85 - 0.3, t * 0.85 + 0.28, turb + 0.04);',
+        '    float eat = smoothstep(t * 0.85 - 0.3, t * 0.85 + 0.28, turb + 0.04 + 0.22 * vPar.w);',
+        '    body = mix(body, pow(fn, 0.6), vPar.w);',
         '    col = mix(vCol.rgb, vTip.rgb, smoothstep(0.2, 0.85, t + (turb - 0.5) * 0.4)) * (0.35 + 1.25 * turb);',
         '    a = body * mix(1.0, eat, clamp(vPar.z, 0.0, 1.0)) * tip * (1.0 - 0.3 * t);',
         '  } else {',
@@ -546,7 +549,7 @@
     function buildPalettes(col) {
         return {
             white: col('#ffffff'), hot: col('#fff3d0', 2), fire: col('#ff9a2a', 1.7), ember: col('#d8280c', 1.1), black: col('#050505'),
-            fb0: col('#ff9a3a', 1.15), fb1: col('#2a0904', 0.7), fbHot: col('#ffe2a0', 1.6), fbDark: col('#c04a14', 0.9),
+            fb0: col('#ff9a3a', 1.15), fb1: col('#2a0904', 0.7), fbHot: col('#ffd27a', 1.15), fbDark: col('#c04a14', 0.9),
             smoke0: col('#f4f6fa'), smoke1: col('#a9b2c0'), soot0: col('#3a3a3e'), soot1: col('#17171a'), rock: col('#6c6258'),
             turbo: [col('#4fc3ff', 2.4), col('#ff9a3c', 2.4), col('#ff5ec4', 2.4)],
             turboSoft: [col('#4fc3ff', 1.1), col('#ff9a3c', 1.1), col('#ff5ec4', 1.1)],
@@ -903,10 +906,10 @@
         }
         let shellCur = 0;
         /* (hx, hy, hz): direction from the centre to where it was hit. `v` keeps the shell on a car. */
-        function shell(x, y, z, r0, r1, sy, life, c, hx, hy, hz, v) {
+        function shell(x, y, z, r0, r1, sy, life, c, hx, hy, hz, v, alpha) {
             const s = shells[shellCur]; shellCur = (shellCur + 1) % shells.length;
             const l = Math.hypot(hx, hy, hz) || 1;
-            s.on = true; s.age = 0; s.life = life; s.r0 = r0; s.r1 = r1; s.sy = sy; s.v = v || null;
+            s.on = true; s.age = 0; s.life = life; s.a = alpha || 1; s.r0 = r0; s.r1 = r1; s.sy = sy; s.v = v || null;
             s.mesh.position.set(x, y, z);
             s.mat.uniforms.uColor.value.setRGB(c[0], c[1], c[2]);
             s.mat.uniforms.uHit.value.set(hx / l, hy / l, hz / l);
@@ -923,7 +926,7 @@
                 s.mesh.scale.set(r, r * s.sy, r);
                 if (s.v) s.mesh.position.set(s.v.x, (s.v.roadZ || 0) + (s.v.z || 0) + 0.75, s.v.y);
                 s.mat.uniforms.uAge.value = s.age;
-                s.mat.uniforms.uAlpha.value = 1 - t * t;
+                s.mat.uniforms.uAlpha.value = (1 - t * t) * s.a;
             }
         }
 

@@ -25,7 +25,7 @@
         '  vec2 q = position.xy;',
         '  mv.xy += (d * q.x + vec2(-d.y, d.x) * q.y) * iPos.w;',
         /* Pulled a little towards the eye so the car body does not cut the nozzle glow in half. */
-        '  mv.xyz *= 1.0 - min(0.35, iPos.w * 0.5) / max(length(mv.xyz), 0.5);',
+        '  mv.xyz *= 1.0 - min(0.12, iPos.w * 0.3) / max(length(mv.xyz), 0.5);',
         '  vQ = q; vCol = iCol; vKind = iAxis.w; vSide = smoothstep(0.25, 0.85, l);',
         '  gl_Position = projectionMatrix * mv;',
         '}'
@@ -183,23 +183,26 @@
             power: 0, since: 9, kind: KINDS.nitro, level: 1, on: false, gear: 1, thr: 0, lick: 0, lickLife: 0.14, lickLen: 1, lickSide: 0, lickBx: 0, lickBy: 0, lickBz: 0, lat: 0, seed: rnd() * 10
         });
         let now = 0, dt = 0, maxJets = 16, jets = 0, trailsOn = true, reduced = false;
+        /* How solid the car of the current flames is (rig.fade: cloak, rivals close to the camera). */
+        let dim = 1;
 
         function reset() {
             for (let i = 0; i < st.length; i++) { const s = st[i]; s.power = 0; s.since = 9; s.on = false; s.lick = 0; s.gear = 1; s.thr = 0; s.level = 1; }
             for (let i = 0; i < trail.length; i++) trail[i].n = 0;
         }
 
-        function shell(x, y, z, dx, dy, dz, len, rad, bx, by, bz, c, tipC, alpha, layer, shock, ragged, seed) {
+        function shell(x, y, z, dx, dy, dz, len, rad, bx, by, bz, c, tipC, alpha, layer, shock, ragged, seed, fan) {
             if (shells.n >= shells.cap) return;
             const o = shells.n * 4, o3 = shells.n * 3; shells.n++;
             shells.iPos[o3] = x; shells.iPos[o3 + 1] = y; shells.iPos[o3 + 2] = z;
             shells.iDir[o] = dx; shells.iDir[o + 1] = dy; shells.iDir[o + 2] = dz; shells.iDir[o + 3] = len;
             shells.iBend[o] = bx; shells.iBend[o + 1] = by; shells.iBend[o + 2] = bz; shells.iBend[o + 3] = rad;
-            shells.iCol[o] = c[0]; shells.iCol[o + 1] = c[1]; shells.iCol[o + 2] = c[2]; shells.iCol[o + 3] = alpha;
+            shells.iCol[o] = c[0]; shells.iCol[o + 1] = c[1]; shells.iCol[o + 2] = c[2]; shells.iCol[o + 3] = alpha * dim;
             shells.iTip[o] = tipC[0]; shells.iTip[o + 1] = tipC[1]; shells.iTip[o + 2] = tipC[2]; shells.iTip[o + 3] = seed;
-            shells.iPar[o] = layer; shells.iPar[o + 1] = shock; shells.iPar[o + 2] = ragged; shells.iPar[o + 3] = 0;
+            shells.iPar[o] = layer; shells.iPar[o + 1] = shock; shells.iPar[o + 2] = ragged; shells.iPar[o + 3] = fan || 0;
         }
         function disc(kind, x, y, z, size, c, k, alpha, ax, ay, az) {
+            alpha *= dim;
             if (discs.n >= discs.cap || alpha <= 0.004) return;
             const o = discs.n * 4; discs.n++;
             discs.iPos[o] = x; discs.iPos[o + 1] = y; discs.iPos[o + 2] = z; discs.iPos[o + 3] = size;
@@ -207,6 +210,7 @@
             discs.iAxis[o] = ax; discs.iAxis[o + 1] = ay; discs.iAxis[o + 2] = az; discs.iAxis[o + 3] = kind;
         }
         function roadLight(x, y, z, fx, fz, hl, hw, slope, c, alpha) {
+            alpha *= dim;
             if (pools.n >= pools.cap || alpha <= 0.004) return;
             const o = pools.n * 4; pools.n++;
             pools.iPos[o] = x; pools.iPos[o + 1] = y; pools.iPos[o + 2] = z; pools.iPos[o + 3] = hl;
@@ -272,7 +276,7 @@
             const ox = e.x + e.dx * 0.04, oy = e.y + e.dy * 0.04, oz = e.z + e.dz * 0.04;
             shell(ox, oy, oz, e.dx, e.dy, e.dz, len, rad, bx, -0.05 * len, bz, k.a, k.b, alpha, 0, 0, ragged, seed);
             shell(ox, oy, oz, e.dx, e.dy, e.dz, len * 0.62, rad * 0.46, bx * 0.4, -0.02 * len, bz * 0.4, k.a, k.b, alpha, 1, k.shock, ragged * 0.35, seed + 3.7);
-            disc(0, ox + e.dx * 0.12, oy + e.dy * 0.12, oz + e.dz * 0.12, rad * 1.4, k.a, 0.6, 0.4 * alpha, e.dx, e.dy, e.dz);
+            disc(0, ox + e.dx * 0.2, oy + e.dy * 0.2, oz + e.dz * 0.2, rad * 1.05, k.a, 0.55, 0.3 * alpha, e.dx, e.dy, e.dz);
             if (!rich || k.shock <= 0) return;
             for (let n = 0; n < 4; n++) {
                 const u = 0.14 + n * 0.135 + (reduced ? 0 : Math.sin(now * 37 + seed * 5 + n * 2.1) * 0.008);
@@ -295,6 +299,8 @@
                 const boosting = !!(v.boost || over || burst) && speed > 6 && !v.out;
                 const cp = Math.cos(v.psi), sp = Math.sin(v.psi), rx = -sp, rz = cp, floor = v.roadZ || 0, cy = floor + (v.z || 0);
                 const rich = i === 0 || near;
+                const L = host.lamps(i);
+                dim = L && L.fade !== undefined ? clamp(L.fade, 0, 1) : 1;
                 let ignite = false;
                 if (boosting) {
                     const kind = over ? KINDS.over : burst ? (s.level > 2 ? KINDS.turbo3 : s.level > 1 ? KINDS.turbo2 : KINDS.turbo1) : KINDS.nitro;
@@ -311,7 +317,7 @@
                 s.lat += (clamp(speed * (v.r || 0) * 0.011, -0.55, 0.55) - s.lat) * (1 - Math.exp(-9 * dt));
                 const pop = !boosting && ((v.gear !== s.gear && s.gear > 0 && speed > 14) || (s.thr > 0.65 && v.throttle < 0.15 && v.rpm > 4800 && speed > 18));
                 s.gear = v.gear; s.thr = v.throttle;
-                if (pop && near) {
+                if (pop && near && dim > 0.5) {
                     s.lick = s.lickLife = rr(0.09, 0.17); s.lickLen = rr(0.6, 1.35);
                     s.lickSide = rnd() < 0.45 ? 2 : rnd() < 0.5 ? 0 : 1;
                     s.lickBx = rr(-0.3, 0.3); s.lickBy = rr(-0.1, 0.2); s.lickBz = rr(-0.3, 0.3);
@@ -348,7 +354,7 @@
                     if (s.since < 0.24 && !reduced && boosting && rich) {
                         const u = s.since / 0.24, fade = (1 - u) * (1 - u);
                         disc(2, e.x + e.dx * (0.2 + u * 0.9), e.y, e.z + e.dz * (0.2 + u * 0.9), 0.3 + 0.9 * u, k.a, 1.1, 0.7 * fade, e.dx, e.dy, e.dz);
-                        disc(3, e.x + e.dx * 0.15, e.y + 0.03, e.z + e.dz * 0.15, 1.15 - 0.45 * u, k.a, 1.0, fade * fade, 1, 0, 0);
+                        disc(3, e.x + e.dx * 0.35, e.y + 0.03, e.z + e.dz * 0.35, 0.9 - 0.35 * u, k.a, 0.9, 0.75 * fade * fade, 1, 0, 0);
                     }
                     if (ignite && rich && !reduced) {
                         for (let c = 6; c > 0; c--) { const sv = rr(8, 20); host.spark(e.x, e.y, e.z, wvx * 0.65 + e.dx * sv + rx * rr(-3, 3), rr(0, 3), wvz * 0.65 + e.dz * sv + rz * rr(-3, 3), rr(0.2, 0.45), 0.22, k.a, k.b); }
@@ -364,11 +370,10 @@
                     roadLight(v.x - cp * d, floor + 0.07, v.y - sp * d, cp, sp, 1.3 + len * 0.6, 1.5, v.pitch ? Math.tan(v.pitch) : 0, k.l, 0.2 * p * flick);
                 }
                 if (i === 0) {
-                    host.light(v.x - cp * (g[1] + 0.9), cy + 0.75, v.y - sp * (g[1] + 0.9), k.l, (5 + 3 * flick) * p, 0, 10);
-                    if (ignite && !reduced) host.light(v.x - cp * (g[1] + 1.2), cy + 0.9, v.y - sp * (g[1] + 1.2), k.l, 34, 0.2, 16);
+                    host.light(v.x - cp * (g[1] + 2.4), cy + 0.35, v.y - sp * (g[1] + 2.4), k.l, (3 + 2 * flick) * p, 0, 9);
+                    if (ignite && !reduced) host.light(v.x - cp * (g[1] + 2.6), cy + 0.6, v.y - sp * (g[1] + 2.6), k.l, 16, 0.2, 14);
                 }
-                if (trailsOn && boosting && rich && speed > 14) {
-                    const L = host.lamps(i);
+                if (trailsOn && boosting && rich && speed > 14 && dim > 0.5) {
                     for (let n = 0; n < 2; n++) {
                         const side = n ? 1 : -1;
                         const q = L && L.tail ? L.tail[n] : null;
@@ -377,6 +382,16 @@
                     }
                 }
                 return p;
+            },
+            /* The flamethrower: a roaring fan from the nose, as wide as its damage cone. */
+            torch(x, y, z, dx, dz, slope) {
+                dim = 1;
+                const flick = reduced ? 1 : 0.92 + 0.08 * Math.sin(now * 47);
+                const len = 15 * flick, a = KINDS.fire.a, b = KINDS.fire.b;
+                shell(x, y, z, dx, slope, dz, len, 2.1, 0, 1.1, 0, a, b, 1, 0, 0, 1.5, 2.1, 1);
+                shell(x, y, z, dx, slope, dz, len * 0.7, 1.1, 0, 0.6, 0, KINDS.over.a, a, 0.9, 0, 0, 1.2, 6.7, 1);
+                disc(0, x + dx * 0.4, y, z + dz * 0.4, 0.9 * flick, KINDS.over.a, 0.8, 0.9, dx, 0, dz);
+                roadLight(x + dx * 8, y - 0.65, z + dz * 8, dx, dz, 9, 4, slope, KINDS.fire.l, 0.34 * flick);
             },
             end(keep) {
                 shells.flush(keep); discs.flush(keep); pools.flush(keep);

@@ -8,7 +8,7 @@
     'use strict';
     const AD = window.AuraDriftCore;
     if (typeof AD.createFxResources !== 'function') return;
-    const NO_FLAMES = { begin() {}, level() {}, car() {}, end() {}, show() {}, setTier() {}, setReducedMotion() {}, reset() {}, stats: () => null, dispose() {} };
+    const NO_FLAMES = { begin() {}, level() {}, car() {}, torch() {}, end() {}, show() {}, setTier() {}, setReducedMotion() {}, reset() {}, stats: () => null, dispose() {} };
     const clamp = AD.clamp, rnd = Math.random, TAU = Math.PI * 2;
     const rr = (a, b) => a + (b - a) * rnd();
     /* Stochastic rounding: turns a rate times dt into a whole number of particles. */
@@ -276,7 +276,7 @@
                 for (let k = cnt(9 * power); k > 0; k--) spark(ex, h, ez, -cp * rr(8, 24) + rx * rr(-5, 5) + cp * v.vx * 0.7, rr(0, 4.5), -sp * rr(8, 24) + rz * rr(-5, 5) + sp * v.vx * 0.7, rr(0.3, 0.65), 0.3, c, cs);
             }
             ring(v.x - cp * (g[1] + 1), v.roadZ || 0, v.y - sp * (g[1] + 1), 0.6, 3.4 * power, 0.28, c, reduced ? 0.2 : 0.55);
-            addLight(v.x - cp * (g[1] + 1.2), cy + 0.9, v.y - sp * (g[1] + 1.2), c, 55 * power, 0.35, 16);
+            addLight(v.x - cp * (g[1] + 2.8), cy + 0.6, v.y - sp * (g[1] + 2.8), c, 22 * power, 0.3, 14);
         }
         function dustRing(x, z, n, speed, prof, size, y0) {
             const base = y0 || 0;
@@ -321,7 +321,7 @@
             for (let k = cnt(ducks ? 14 : 22); k > 0; k--) {
                 const an = rnd() * TAU, sp = rr(2, 9);
                 if (kind === 'sheep' && !ducks && k % 2) puff(x, base + 1.3, z, Math.cos(an) * sp * 0.5, rr(2, 5), Math.sin(an) * sp * 0.5, rr(1, 1.7), 0.5, 1.5, a, b, 0.8, 1.6, 1);
-                else bit(F.FEATHER, x, base + rr(0.8, 1.8), z, Math.cos(an) * sp, rr(3, 9), Math.sin(an) * sp, rr(1.6, 2.8), rr(0.55, 0.9), k % 2 ? a : b, b, 4.5, K_FLUTTER, 1.1);
+                else bit(F.FEATHER, x, base + rr(0.8, 1.8), z, Math.cos(an) * sp, rr(3, 9), Math.sin(an) * sp, rr(1.4, 2.4), rr(0.28, 0.5), k % 2 ? a : b, b, 4.5, K_FLUTTER, 1.1);
             }
             for (let k = cnt(7); k > 0; k--) { const an = rnd() * TAU, sp = rr(2, 6); bit(F.STAR, x, base + 1.8, z, Math.cos(an) * sp, rr(4, 9), Math.sin(an) * sp, rr(0.7, 1.2), rr(0.45, 0.8), GOLD, GOLD, 6, 0, 1.1, 1); }
             dustRing(x, z, 6, 4, SURF.sand, 1.8, base);
@@ -347,12 +347,11 @@
         function emp(evt, race) {
             const r = evt.r || 20, y0 = rzOf(race, evt.x, evt.y);
             curFloor = y0;
-            ring(evt.x, y0, evt.y, 1, r, 0.6, ELEC, 0.9);
-            IMP.shell(evt.x, y0 + 0.4, evt.y, 2, r * 0.9, 0.5, 0.55, ZAP, 0, 1, 0);
-            glow(evt.x, y0 + 1.2, evt.y, 0, 0, 0, 0.16, 1.5, 4, WHITE, ELEC, 0.6);
-            for (let k = 0; k < 9; k++) { const an = (k + rr(-0.3, 0.3)) / 9 * TAU, d = r * rr(0.55, 0.95); IMP.bolt(evt.x, y0 + 1, evt.y, evt.x + Math.cos(an) * d, y0 + 0.15, evt.y + Math.sin(an) * d, ZAP, 0.55, rr(0.28, 0.55), 2); }
+            ring(evt.x, y0, evt.y, 1, r, 0.6, ELEC, reduced ? 0.25 : 0.5);
+            IMP.shell(evt.x, y0 + 0.4, evt.y, 2, r * 0.9, 0.5, 0.55, ZAP, 0, 1, 0, null, reduced ? 0.2 : 0.42);
+            for (let k = 0; k < 9; k++) { const an = (k + rr(-0.3, 0.3)) / 9 * TAU, d = r * rr(0.55, 0.95); IMP.bolt(evt.x + Math.cos(an) * 2.6, y0 + 0.9, evt.y + Math.sin(an) * 2.6, evt.x + Math.cos(an) * d, y0 + 0.15, evt.y + Math.sin(an) * d, ZAP, 0.34, rr(0.28, 0.55), 2); }
             for (let k = cnt(26); k > 0; k--) { const an = rnd() * TAU, d = r * rr(0.3, 1); spark(evt.x + Math.cos(an) * d, y0 + 0.2, evt.y + Math.sin(an) * d, rr(-4, 4), rr(3, 9), rr(-4, 4), rr(0.25, 0.6), 0.25, ELEC, ELEC); }
-            addLight(evt.x, y0 + 2, evt.y, ELEC, 260, 0.5, 30);
+            addLight(evt.x, y0 + 2, evt.y, ELEC, reduced ? 30 : 80, 0.4, 26);
         }
         function railFire(evt, race) {
             const y1 = rzOf(race, evt.x, evt.y), y2 = rzOf(race, evt.x2, evt.y2);
@@ -365,8 +364,8 @@
                 const t = k / steps;
                 glow(evt.x + dx * t, y1 + (y2 - y1) * t + 0.9, evt.y + dz * t, rr(-1, 1), rr(0, 1.5), rr(-1, 1), rr(0.3, 0.6), rr(0.8, 1.6), 0.2, ELEC, PINK, 0.8, 0.5);
             }
-            glow(evt.x, y1 + 0.9, evt.y, 0, 0, 0, 0.18, 2, 6, WHITE, ELEC, 1);
-            glow(evt.x2, y2 + 0.9, evt.y2, 0, 0, 0, 0.2, 3, 9, WHITE, PINK, 1);
+            glow(evt.x, y1 + 0.9, evt.y, 0, 0, 0, 0.14, 1.2, 3.2, WHITE, ELEC, 0.65);
+            glow(evt.x2, y2 + 0.9, evt.y2, 0, 0, 0, 0.16, 1.6, 4.5, ELEC, PINK, 0.65);
             for (let k = cnt(16); k > 0; k--) { const an = rnd() * TAU, sp = rr(6, 20); spark(evt.x2, y2 + 0.9, evt.y2, Math.cos(an) * sp, rr(2, 10), Math.sin(an) * sp, rr(0.3, 0.7), 0.35, WHITE, PINK); }
             ring(evt.x2, y2, evt.y2, 0.5, 6, 0.35, PINK, 0.8);
             addLight(evt.x, y1 + 1.5, evt.y, ELEC, 120, 0.3, 24);
@@ -389,7 +388,7 @@
             } else if (w === 'harpoon') {
                 for (let k = cnt(10); k > 0; k--) { const an = rnd() * TAU, sp = rr(5, 12); spark(evt.x, h, evt.y, Math.cos(an) * sp, rr(2, 7), Math.sin(an) * sp, rr(0.3, 0.6), 0.32, WHITE, FIRE); }
             } else {
-                explode(evt.x, evt.y, h, evt.heavy ? 1.5 : 0.9, fl);
+                explode(evt.x, evt.y, h, evt.heavy ? 1.15 : 0.8, fl);
             }
         }
         function eliminated(evt, y0) {
@@ -832,9 +831,9 @@
             if (v.frozen > 0) for (let c = N(24 * dt); c > 0; c--) glow(v.x + rr(-1.4, 1.4), cy + rr(0.2, 1.4), v.y + rr(-1.4, 1.4), 0, rr(0.3, 1), 0, rr(0.5, 0.9), 0.5, 0.1, ICE0, WHITE, 0.95, 0, F.STAR);
             if (car.flame > 0) {
                 const nx = v.x + cp * (g[1] + 0.6), nz = v.y + sp * (g[1] + 0.6);
-                for (let c = N(340 * dens * dt); c > 0; c--) {   /* fan as wide as the 14 degree damage cone, rising: a jet from the chase seat, not an end-on blob */
+                for (let c = N(200 * dens * dt); c > 0; c--) {   /* fan as wide as the 14 degree damage cone, rising: a jet from the chase seat, not an end-on blob */
                     const sd = rr(24, 36), bk = rr(0, dt), lat = rr(-0.26, 0.26) * sd;
-                    glow(nx - wvx * bk, cy + 0.7, nz - wvz * bk, cp * sd + wvx * 0.5 + lat * rx, rr(0.5, 6.5), sp * sd + wvz * 0.5 + lat * rz, rr(0.35, 0.6), rr(0.5, 0.9), rr(2.2, 3.2), c % 5 ? FIRE : HOT, EMBER, 0.55, 1.2, F.FLAME);
+                    glow(nx - wvx * bk, cy + 0.7, nz - wvz * bk, cp * sd + wvx * 0.5 + lat * rx, rr(0.5, 6.5), sp * sd + wvz * 0.5 + lat * rz, rr(0.35, 0.6), rr(0.4, 0.7), rr(1.8, 2.8), c % 5 ? FIRE : HOT, EMBER, 0.4, 1.2, F.FLAME);
                 }
                 for (let c = N(30 * dens * dt); c > 0; c--) puff(nx + cp * rr(4, 12), cy + 1.2, nz + sp * rr(4, 12), rr(-1, 1), rr(1, 3), rr(-1, 1), rr(0.9, 1.5), 1.2, 3.4, SOOT0, SOOT1, 0.5, 1, -0.4);
                 if (i === 0 || near(v.x, v.y, 80)) addLight(nx + cp * 5, cy + 1, nz + sp * 5, FIRE, 40 + rnd() * 15, 1, 16, true);
@@ -871,7 +870,8 @@
                         break;
                     case 'emp_charge':
                         if (rnd() < 14 * dt) ringBb(p.x, fl + 1, p.y, 8, 1.2, 0.22, ELEC, 0.7);
-                        for (let c = N(40 * dt); c > 0; c--) { const an = rnd() * TAU; glow(p.x + Math.cos(an) * 4, fl + 1 + rr(-0.5, 1), p.y + Math.sin(an) * 4, -Math.cos(an) * 16, 0, -Math.sin(an) * 16, 0.22, 1.2, 0.6, ELEC, ELEC, 0.9, 0, F.BOLT); }
+                        /* Arcs crawl in from all around while the pulse charges. */
+                        for (let c = N(30 * dt); c > 0; c--) { const an = rnd() * TAU, d = rr(2.8, 4.5); IMP.bolt(p.x + Math.cos(an) * d, fl + rr(0.15, 1.6), p.y + Math.sin(an) * d, p.x, fl + 0.9, p.y, ZAP, 0.22, rr(0.08, 0.16), 0); }
                         break;
                     case 'rail_charge':
                         for (let c = N(70 * dt); c > 0; c--) { const an = rnd() * TAU, d = rr(2, 4); glow(p.x + Math.cos(an) * d, fl + 0.9 + rr(-1, 1), p.y + Math.sin(an) * d, -Math.cos(an) * d * 3.5, 0, -Math.sin(an) * d * 3.5, 0.28, 0.5, 0.1, PINK, ELEC, 0.9, 0); }
@@ -964,6 +964,7 @@
                     const cp = Math.cos(v.psi), sp = Math.sin(v.psi);
                     curFloor = v.roadZ || 0;
                     flames.car(i, v, geoOf(v), cp * v.vx - sp * v.vy, sp * v.vx + cp * v.vy, i === 0 || near(v.x, v.y, 80));
+                    if (race.cars[i].flame > 0) { const nose = geoOf(v)[1] + 0.3; flames.torch(v.x + cp * nose, carY(v) + 0.75, v.y + sp * nose, cp, sp, v.pitch ? Math.tan(v.pitch) : 0); }
                 }
             }
             flames.end(keep);
