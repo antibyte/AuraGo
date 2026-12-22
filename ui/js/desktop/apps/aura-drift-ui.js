@@ -455,7 +455,7 @@
         function bestText(track) {
             const drift = bests['drift:' + track.id];
             if (state.mode === 'drift_attack') {
-                return drift && isFinite(drift.score) ? labels.record + ' ' + Math.round(drift.score).toLocaleString() : '';
+                return drift && isFinite(drift.score) ? labels.record + ' ' + Math.round(drift.score).toLocaleString(document.documentElement.lang || undefined) : '';
             }
             const best = bests[track.id];
             return best && isFinite(best.time) ? labels.record + ' ' + AD.formatTime(best.time) : '';

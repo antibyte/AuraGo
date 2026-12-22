@@ -92,12 +92,19 @@
     };
 
     kit.number = (function () {
-        let last = NaN, text = '0';
+        let last = NaN, text = '0', lang = null, group = ',';
         return function (n) {
             n = Math.round(n);
+            const now = document.documentElement?.lang || '';
+            if (now !== lang) {
+                /* The digit atlas holds comma, point and space: the thin spaces and quotes of other languages become a space. */
+                lang = now; last = NaN;
+                const part = new Intl.NumberFormat(now || undefined, { useGrouping: true }).formatToParts(1234567).find(p => p.type === 'group');
+                group = !part ? '' : part.value === '.' || part.value === ',' ? part.value : ' ';
+            }
             if (n !== last) {
                 last = n;
-                text = String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+                text = String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, group);
                 if (n < 0) text = '-' + text;
             }
             return text;

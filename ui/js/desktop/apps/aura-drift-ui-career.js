@@ -252,7 +252,7 @@
         switch (goal.t) {
         case 'finish': case 'pos': case 'won': return '#' + v;
         case 'time': return clock(v).slice(0, 8);
-        case 'score': case 'cup': return Math.round(v).toLocaleString('en-US');
+        case 'score': case 'cup': return Math.round(v).toLocaleString(document.documentElement.lang || undefined);
         case 'combo': return 'x' + v;
         case 'survive': return clock(v).slice(0, 5);
         default: return String(Math.round(v));
@@ -334,7 +334,7 @@
         const medalClass = position => (position === 1 ? 'is-gold' : (position === 2 ? 'is-silver' : (position === 3 ? 'is-bronze' : '')));
         if (mode === 'drift_attack') {
             big.classList.add('is-score');
-            big.appendChild(el('span', 'agdrift-res-pos', Math.round(result.score || 0).toLocaleString()));
+            big.appendChild(el('span', 'agdrift-res-pos', Math.round(result.score || 0).toLocaleString(document.documentElement.lang || undefined)));
             const medal = result.medal || 'none';
             big.appendChild(el('span', 'agdrift-res-medal is-' + medal, L('aura_drift.medal.' + medal)));
         } else if (mode === 'time_trial') {
@@ -353,7 +353,7 @@
         body.appendChild(hero);
         const bestPart = isFinite(result.bestLap) ? ', ' + k.labels.bestLap + ' ' + clock(result.bestLap).slice(0, 8) : '';
         body.dataset.say = [k.labels.results,
-            mode === 'drift_attack' ? Math.round(result.score || 0).toLocaleString()
+            mode === 'drift_attack' ? Math.round(result.score || 0).toLocaleString(document.documentElement.lang || undefined)
                 : mode === 'time_trial' ? clock(result.time).slice(0, 8)
                     : k.labels.position + ' ' + (result.position || '-') + '/' + (result.field || info.field || ''),
             titleText].filter(Boolean).join('. ') + bestPart;
@@ -404,7 +404,7 @@
 
         const tiles = [];
         if (mode !== 'drift_attack') tiles.push([k.labels.finish, clock(result.time).slice(0, 8)]);
-        if (mode !== 'drift_attack' && result.style) tiles.push([L('aura_drift.result.score'), Math.round(result.score || 0).toLocaleString()]);
+        if (mode !== 'drift_attack' && result.style) tiles.push([L('aura_drift.result.score'), Math.round(result.score || 0).toLocaleString(document.documentElement.lang || undefined)]);
         if (isFinite(result.bestLap) && modeRules.laps !== 99) tiles.push([k.labels.bestLap, clock(result.bestLap).slice(0, 8)]);
         if (tally.topSpeed > 1) tiles.push([L('aura_drift.result.top_speed'), Math.round(tally.topSpeed * 3.6) + ' km/h']);
         if (result.style) tiles.push([k.labels.bestCombo, 'x' + (result.style.maxMultiplier || 1) + ' · ' + (result.style.drifts || 0) + ' ' + k.labels.combo]);
