@@ -257,21 +257,22 @@ export async function run(env) {
 
     await guardAsync('a1023b U1 Stop and the Active switch keep an accessible name when the header hides their text', async () => {
         const css = fs.readFileSync(path.join(apps, '..', '..', '..', 'css', 'desktop-app-easydrag.css'), 'utf8');
-        // The first rule under max-width 900 px hides the text of every header button except the ones it spares.
-        const spared = Array.from(css.slice(css.indexOf('@container (max-width: 900px)')).split('}')[0].matchAll(/:not\(\[data-ed-cmd="([\w-]+)"\]\)/g), m => m[1]).sort();
+        // Only a phone header (max-width 560 px) hides text: Publish shows its icon there. The Stop lives in the dock and always says its word.
+        const phone = css.slice(css.indexOf('@container (max-width: 560px)')).split(/\r?\n\}\r?\n/)[0];
+        const hidden = /\.ed-head-actions \[data-ed-cmd="publish"\] > span \{ position: absolute/.test(phone);
         const named = b => b.getAttribute('aria-label') || b.getAttribute('title') || '';
         const h = sandbox(() => undefined);
         const editor = openEditor(h);
         await settle();
         const buttons = editor.el.querySelectorAll('.ed-head-actions button');
         const cmd = b => b.dataset.edCmd;
-        eq('a1023b U1 the header hides the text of Undo, Redo and More, and spares Stop, Test and Publish',
-            [spared, buttons.map(cmd)], [['cancel', 'publish', 'test'], ['cancel', 'test', 'publish', undefined, undefined, 'more']]);
+        const cancel = editor.el.querySelector('[data-ed-cmd="cancel"]');
+        eq('a1023b U1 the header holds Undo, Redo, Publish and More; a phone hides the text of Publish only',
+            [hidden, /data-ed-cmd="cancel"\][^{]*span[^{]*\{[^}]*position: absolute/.test(css), buttons.map(cmd)], [true, false, [undefined, undefined, 'publish', 'more']]);
         eq('a1023b U1 every header button that loses its text has a name of its own',
-            buttons.filter(b => !spared.includes(cmd(b)) && !named(b)).map(cmd), []);
+            buttons.filter(b => !named(b)).map(cmd), []);
         eq('a1023b U1 the names say what the text says, so the visible label is part of the name',
-            buttons.filter(b => ['cancel'].includes(cmd(b))).map(b => [cmd(b), b.getAttribute('aria-label'), b.getAttribute('title')]),
-            [['cancel', 'run_cancel', 'run_cancel']]);
+            [cancel.getAttribute('aria-label'), cancel.getAttribute('title')], ['run_cancel', 'run_cancel']);
         // The header's Stop says "Stopping…" while the request is out; its name follows the text.
         let release;
         const hold = new Promise(resolve => { release = resolve; });

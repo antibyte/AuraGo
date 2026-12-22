@@ -218,8 +218,12 @@
             }
             const outline = find('.ed-node-region.is-outline');
             if (outline && typeof getComputedStyle === 'function' && getComputedStyle(outline).position === 'absolute') left = Math.max(left, clampCover(outline.getBoundingClientRect().right - s.left, s.w));
-            if (s.w - left - right < 240) return { left: 0, w: s.w, h: s.h };
-            return { left, w: s.w - left - right, h: s.h };
+            // The floating run dock covers the bottom edge (easydrag-dock.js).
+            const dock = find('.ed-dock');
+            const under = dock && dock.offsetHeight && typeof getComputedStyle === 'function' && getComputedStyle(dock).position === 'absolute' ? dock.offsetHeight + 16 : 0;
+            const h = Math.max(0, s.h - under) || s.h;
+            if (s.w - left - right < 240) return { left: 0, w: s.w, h };
+            return { left, w: s.w - left - right, h };
         }
 
         function clampCover(value, max) { return Number.isFinite(value) ? Math.min(max, Math.max(0, value)) : 0; }
@@ -765,7 +769,7 @@
         return {
             el, world, wiresSvg, nodesHost, listRegion,
             render, renderNodes, setView, peek, fit, zoomBy, centerOn, center, setCenter, restoreView, anyNodeVisible, size, clientToWorld, nodeRect, announce, ensureSelected, focusSelection, setOutline,
-            autoLayout, alignSelection,
+            autoLayout, alignSelection, visibleArea,
             nodeEl: id => cards.get(id),
             dispose() { bag.dispose(); listRegion.remove(); }
         };

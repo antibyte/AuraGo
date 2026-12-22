@@ -41,7 +41,7 @@ func TestDesktopEasyDragBrowser(t *testing.T) {
 	page.MustElement(".ed-flow-card h3").MustClick()
 	s.wait(`()=>document.querySelectorAll('.ed-node').length===4 && document.querySelectorAll('.ed-edge').length===3`)
 	s.wait(`()=>document.querySelector('[data-ed-state]').textContent.length>0 && getComputedStyle(document.querySelector('.ed-empty')).display==='none'`)
-	s.wait(`()=>{const head=document.querySelector('.ed-head');const save=head.querySelector('[data-ed-save]');const test=head.querySelector('[data-ed-cmd="test"]');const publish=head.querySelector('[data-ed-cmd="publish"]');const rev=head.querySelector('[data-ed-pill-text]');return !!save && save.getClientRects().length>0 && !document.querySelector('.ed-foot [data-ed-save]') && !!test && !test.hidden && test.textContent.trim().length>0 && !!publish && publish.hidden && !!rev && rev.textContent.trim().length>0}`)
+	s.wait(`()=>{const head=document.querySelector('.ed-head');const save=head.querySelector('[data-ed-save]');const test=document.querySelector('.ed-dock [data-ed-cmd="test"]');const publish=head.querySelector('[data-ed-cmd="publish"]');const rev=head.querySelector('[data-ed-pill-text]');return !!save && save.getClientRects().length>0 && !document.querySelector('.ed-foot') && !head.querySelector('[data-ed-cmd="test"]') && !!test && !test.hidden && test.textContent.trim().length>0 && !!publish && publish.hidden && !!rev && rev.textContent.trim().length>0}`)
 	s.shot("editor-standard")
 	s.failOnPageErrors("open editor")
 	s.noRawKeys("editor")
@@ -192,9 +192,9 @@ func TestDesktopEasyDragBrowser(t *testing.T) {
 	page.MustEval(`()=>document.querySelector('.ed-canvas').focus()`)
 	page.Keyboard.MustType(input.Escape)
 	s.wait(`()=>document.querySelector('.ed-runview-banner').hidden && !edFixture.editor().runView`)
-	// The palette is back, and the footer still names the last run once the run view is left.
+	// The palette is back, and the dock still names the last run once the run view is left.
 	s.wait(`()=>!document.querySelector('.ed-palette').classList.contains('is-collapsed') && document.querySelector('.ed-palette').inert===false && document.querySelector('.ed-rail [data-ed-cmd="palette"]').getAttribute('aria-disabled')==='false'`)
-	s.wait(`()=>!document.querySelector('[data-ed-last-run]').textContent.includes(edFixture.editor().t('easydrag.ui.home_never_ran'))`)
+	s.wait(`()=>!document.querySelector('[data-ed-last-run]').textContent.includes(edFixture.editor().t('easydrag.ui.dock_untested'))`)
 	s.pillEntry("runs")
 	s.wait(`()=>!document.querySelector('.ed-drawer')`)
 
@@ -936,13 +936,13 @@ func (s *easyDragSmoke) phone() {
 	s.wait(`()=>document.querySelector('.ed-palette').classList.contains('is-collapsed')`)
 	s.wait(`()=>{const win=document.querySelector('.vd-window');return !!win && !win.classList.contains('vd-mobile-wide-window') && !document.querySelector('.ed-detail-portal') && win.getBoundingClientRect().width<=innerWidth+1}`)
 	s.wait(`()=>{const ed=edFixture.editor();const canvas=document.querySelector('.ed-canvas').getBoundingClientRect();const trigger=document.querySelector('.ed-node[data-node-id="n_zeitplan"]').getBoundingClientRect();return Math.abs(ed.view.zoom-0.86)<0.001 && Math.abs(trigger.left-canvas.left-48)<=1 && trigger.top>=canvas.top && trigger.bottom<=canvas.bottom}`)
-	// The footer keeps a short run status; the other items show icons, named for screen readers.
-	s.wait(`()=>{const run=document.querySelector('[data-ed-last-run]');const btn=run.parentElement;const texts=[...document.querySelectorAll('.ed-foot .ed-foot-text')];return getComputedStyle(run).display!=='none' && run.getBoundingClientRect().width>40 && btn.getAttribute('aria-label')===run.textContent && texts.length===1 && texts.every(x=>x.getBoundingClientRect().width<=1) && document.querySelector('.ed-head [data-ed-save]').getBoundingClientRect().width>40 && !!document.querySelector('[data-ed-cmd="issues"]').getAttribute('aria-label')}`)
+	// The dock keeps a short run status, named in full for screen readers; a saved draft says nothing on a phone.
+	s.wait(`()=>{const run=document.querySelector('[data-ed-last-run]');const btn=run.parentElement;const save=document.querySelector('.ed-head [data-ed-save]');return getComputedStyle(run).display!=='none' && run.getBoundingClientRect().width>40 && btn.getAttribute('aria-label').length>=run.textContent.length && save.classList.contains('ed-save--saved') && getComputedStyle(save).display==='none' && !!document.querySelector('[data-ed-cmd="issues"]').getAttribute('aria-label')}`)
 	s.wait(`()=>{
 		const head=document.querySelector('.ed-head');
 		const box=head.getBoundingClientRect();
 		const buttons=[...head.querySelectorAll('button')].filter(b=>!b.hidden && b.getClientRects().length);
-		return buttons.length>=6 && box.right<=innerWidth+1 && head.scrollWidth<=head.clientWidth+1 &&
+		return buttons.length>=3 && head.offsetHeight<=60 && box.right<=innerWidth+1 && head.scrollWidth<=head.clientWidth+1 &&
 			buttons.every(b=>{const r=b.getBoundingClientRect();return r.left>=box.left-1 && r.right<=box.right+1 && r.width>=24;});
 	}`)
 	s.settle()

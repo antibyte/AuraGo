@@ -55,7 +55,7 @@ func TestEasyDragControlBudgetTable(t *testing.T) {
 	for _, b := range easyDragControlBudgets {
 		have[b.Region] = true
 	}
-	for _, region := range []string{"header", "footer", "more-menu", "home", "card"} {
+	for _, region := range []string{"header", "dock", "more-menu", "home", "card"} {
 		if !have[region] {
 			t.Errorf("the table has no row for %q", region)
 		}

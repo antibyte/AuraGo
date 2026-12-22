@@ -110,7 +110,7 @@
                     if (rev) body.base_revision = rev;
                     if (data) body.trigger_data = data;
                     const res = await ed.api.test(ed.flow.id, body);
-                    if (res && res.run_id && !rc.disposed) { attach(res.run_id, { mode: 'test', draftRevision: rev }); canvas.announce(t('easydrag.ui.announce_test_started')); }
+                    if (res && res.run_id && !rc.disposed) { attach(res.run_id, { mode: 'test', draftRevision: rev, onlyNode: onlyNode || undefined }); canvas.announce(t('easydrag.ui.announce_test_started')); }
                     return true;
                 } catch (err) {
                     ed.ctx.notify({ title: t('easydrag.ui.test_title'), message: core.errorText(t, err), type: 'error' });
