@@ -206,48 +206,104 @@
       "chapter": "ide",
       "kind": "section",
       "title": "Designing a form",
-      "text": "Choose New form on the start screen or use the form button beside Projects. Enter a project name. WasBas opens Design with a blank form. Click 3D example to try a rotating cube with a slider, a timer and a Reset button. Press F5 to run it. Return to Design to change the controls.",
-      "words": ""
+      "text": "Choose New form on the start screen or use the form button beside Projects. Enter a project name. WasBas opens Design with an empty window and four templates: Sign-in, Calculator, Settings and 3D example. Click one to start from a complete program. The 3D example is a rotating cube with a slider, a…",
+      "words": "timer reset press f5 run it return change controls disappear as soon you add element write code"
     },
     {
       "id": "ide--from-a-button-to-an-event",
       "chapter": "ide",
       "kind": "section",
       "title": "From a button to an event",
-      "text": "Drag a TextBox, a CommandButton and a Label from the toolbox onto a blank form. Clicking a tool also inserts it. The controls get the names Text1, Command1 and Label1. Select Command1 and change Caption to Show. Press Enter. The Name property identifies the control in code. Keep the name short, sta…",
-      "words": "start with letter use letters digits underscores double click wasbas creates procedure sub command1_click opens editor this line inside above end f5 type into text box displays close on ends loop shift stops program ctrl s save basic file layout dispatch your procedures travel together export includes standalone browser application"
+      "text": "Drag a Text field (TextBox), a Button (CommandButton) and a Text (Label) from the Elements tab onto the empty window. Clicking a tile also inserts the element. The controls get the names Text1, Command1 and Label1. Select the button and press F2, or click Edit text in the bar next to it. Type Show…",
+      "words": "enter is property caption which you can change inspector name identifies control code must be unique program start with letter use letters digits underscores double wasbas creates procedure sub command1_click opens editor this line inside above end f5 into box displays close on form ends loop shift stops ctrl s save basic file layout dispatch your procedures travel together export includes standalone browser application"
     },
     {
       "id": "ide--working-with-multiple-windows",
       "chapter": "ide",
       "kind": "section",
       "title": "Working with multiple windows",
-      "text": "Choose Add window in Design. Each window has its own controls, theme, title and position. Choose a window in the list to bring it forward. Drag its title bar to set the starting position or edit Left and Top. The object list shows the controls of the selected window. Delete removes a selected secon…",
-      "words": "secondary undo restores them together first form is main stays project at run time mouse touch focus press arrow keys move by eight pixels hold shift one pixel use strip below reach covered reopen that you closed retain their values closing ends generated loop moving running leaves unchanged here program can type code view click show notes second front report all names must be unique within guiadd for starts new group following belong even when different designer calls s load procedure once declaration order after creating handle close events"
+      "text": "Click Add window in the bar to add a window. Each window has its own elements, theme, title and position. Click a window tab to bring that window forward. Drag its title bar on the surface to set the starting position, or select the window and edit Left and Top in the inspector. The Structure tab l…",
+      "words": "lists of selected remove secondary use close button controls entry s right menu same name delete does not undo restores together first form is main stays project at run time mouse touch focus press arrow keys move by eight pixels hold shift one pixel strip below reach covered reopen you closed retain their values closing ends generated loop moving running leaves design unchanged here program can type code view show notes second front it report all names must be unique within guiadd for starts new group following belong even when different designer calls load procedure once declaration order after creating handle events"
     },
     {
       "id": "ide--form-themes",
       "chapter": "ide",
       "kind": "section",
       "title": "Form themes",
-      "text": "Use the six previews above the form to choose its appearance. The two halves of AuraGo select the dark and light desktop palettes. You can also select the form in the object list and use Theme. The choice applies to the whole form, including controls you add later. Undo and redo work here too. Exis…",
-      "words": "existing forms open classic vb6 style value windows auragodark or auragolight ios inspired rounded luminous technical display futuristic polished black panels glossyblack translucent glass save project keep basic source standalone html includes every works offline an explicit control colour takes precedence over preserves client coordinates canvas contents timer state selected guiset inside event switch styles while program runs for example enter these lines a button s click procedure"
+      "text": "Select the window, then pick a tile in the Design section at the top of the inspector. The seven tiles are VB6, AuraGo Dark, AuraGo Light, iOS, Futuristic, Glossy Black and Glass. The current tile is marked. The choice applies to the whole window, including elements you add later. Undo and redo wor…",
+      "words": "work here too existing forms open classic style appearance theme value windows controls desktop auragodark or auragolight inspired rounded luminous technical display polished panels glossyblack translucent save project keep basic source standalone html includes every works offline an explicit control colour takes precedence over its preserves client coordinates canvas contents timer state selected use guiset inside event switch styles while program runs for example enter these lines button s click procedure"
     },
     {
       "id": "ide--layout-and-properties",
       "chapter": "ide",
       "kind": "section",
       "title": "Layout and properties",
-      "text": "Drag a control to move it. Drag a handle to resize it. The corner of the form changes its size. Arrow keys move a selected control, Shift+arrows resize it and Ctrl+arrows move by one pixel. The grid snaps to eight pixels. Toggle the dotted grid button for free placement. Use the object list to sele…",
-      "words": "select covered controls toolbar can duplicate delete reorder undo or redo edits shortcuts d z y work on design surface narrow windows have buttons toolbox property panel uses client scales down as unit in player frame visually groups coordinates remain relative their own change backcolor forecolor fontsize bold italic align visible enabled tooltip tabindex where applicable colours six hexadecimal digits after number sign example 225588 following collect input display results label linklabel commandbutton textbox textarea richtextbox edit text accepts local formatting returns plain raises click checkbox optionbutton value 0 1 set group radio combobox listbox tabstrip menubar items such red green blue is zero based index selection pages run command treeview paths two listview datagrid take rows id name ada 2 lin row contains column headings reports col cell slider hscrollbar vscrollbar spinbutton progressbar numeric values datepicker timepicker colorpicker return chosen picturebox image snapshot wasbas picture returned loadimage createimage converted with str that given live camera camimage shows moment follow again draw canvas drawimage shape line statusbar provide decoration status"
+      "text": "The surface shows every window of the program at its real position. The active window is on top. The other windows are dimmed; click one to make it active. Click an element to select it. Where elements overlap, the topmost one under the pointer is selected. A frame is selected only where no other e…",
+      "words": "lies empty space inside itself inspector then drag title bar move moving guide lines appear when edge or center up with another 16 px margin equal gap size written without match snaps 8 grid turn off snap in remove guides still apply hold shift along axis larger movement ctrl switch snapping while key held alt copy leave original place press esc cancel stay small badge you resizing show eight handles handle change works as for keeps proportions several resize together keep their has right bottom corner cannot shrink below outermost timer adding tile from tab onto control follows like moved inserts free spot if there room else first left enter search field same way goes into tiles grouped basics input lists data navigation graphics progress time components finds by name interface language basic such commandbutton holds 128 tray not counted action appears next selection common commands placed hides fewest disappears offers code edit text entries tables duplicate delete more actions alignment distribution last three buttons opens menu that keys places f2 button checkbox radio status link area rich typing character also starts applies cancels elsewhere trees instead"
+    },
+    {
+      "id": "ide--several-elements-and-frames",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Several elements and frames",
+      "text": "Shift+click or Ctrl+click adds an element to the selection or removes it. Drag on empty space to draw a selection box. The box selects every element it touches, and a frame only when the box encloses the whole frame. Ctrl+A selects all elements of the window. With several elements selected, the act…",
+      "words": "action bar aligns them left center right top middle bottom edge spaces equal horizontal vertical gaps three more gives same width height first sets size timers have no are out commands carries that lie fully inside moving copying duplicating deleting do its resizing alone does not change position fields in inspector move keep remove select choose contents from menu"
+    },
+    {
+      "id": "ide--properties",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Properties",
+      "text": "The inspector on the right shows the selection. Its head holds the picture of the element, its Name and its kind. The Name is the identifier in code. Renaming an element also renames its event procedures and the Show in and Table in targets of components that point to it. Below the head, the tabs P…",
+      "words": "events switch view under sections appear this order design windows only with theme tiles content position size font colors behavior more a section appears when has fields for window left top width height 0 centers program starts each change surface at once becomes one undo step you leave field press enter or release dragged number multi line ctrl applies esc restores value from before edit work like switches flags such as enabled visible segmented buttons alignment chart type entries items takes entry per vertical bar cannot be part so written space listview datagrid small add remove rows columns first row column headings values series numbers separated by commas file offer matching files assets folder project without path background text color open panel which uses set swatches hex native picker accept arrow keys shift makes ten times larger drag letter front x y w h changed reset button alt backspace does same several elements are selected their shared whose differ mixed tooltip label names basic property example caption unknown source listed never dropped less common header counts ones"
+    },
+    {
+      "id": "ide--events",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Events",
+      "text": "The Events tab appears when one element is selected. It lists the events of the element, each with its procedure name, such as Command1_Click. Events that already have a handler come first, with the first two lines of their code. Click an event to open its procedure, or to create it when it is miss…",
+      "words": "missing title shows number handlers for example 2"
+    },
+    {
+      "id": "ide--windows-structure-and-tab-order",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Windows, structure and tab order",
+      "text": "The bar above the surface shows one tab per window. When the tabs do not fit, the strip scrolls and keeps the active tab in view. Click a tab to make that window active. The Left and Right arrow keys move between the tabs. Right-click a tab for Edit text, which selects the title in the inspector, F…",
+      "words": "contents remove its controls sets size outermost element plus 16 px margin never less than 160 96 panel lists then elements from front back components inside frame are indented below their row select it shift or ctrl several double open first event use list covered set numbers you them only take keyboard focus get number such as fields buttons sliders again press esc finish focusable skip lose start after highest used other an with 1 is out of key can also type value tabindex"
+    },
+    {
+      "id": "ide--zoom-and-pan",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Zoom and pan",
+      "text": "The surface zooms from 20 % to 400 %. Use Zoom in and Zoom out in the bar, the zoom value in the bar (it opens a menu with Fit to view, 50 %, 100 % and 200 %), or Ctrl+plus and Ctrl+minus. Ctrl+mouse wheel zooms at the pointer. The mouse wheel scrolls the view, and Shift+wheel scrolls it sideways.…",
+      "words": "space drag by dragging middle button on touch screen two fingers when you switch window fits that until yourself 0 sets is already fitted"
+    },
+    {
+      "id": "ide--keys",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Keys",
+      "text": "These keys work anywhere in the designer, except while you type in a text field. The Keyboard shortcuts button in the bar shows the same list. Key Action Arrow keys Move the selection by 8 px Ctrl+arrow keys Move the selection by 1 px Shift+arrow keys Change the size by 8 px, or by 1 px with Ctrl T…",
+      "words": "tab next previous element after last leaves surface enter open code of selected f2 edit entries character start editing c x v copy cut and paste elements d duplicate select all window delete backspace z y undo redo pageup pagedown bring to front send back click add an remove it alt drag space middle view wheel zoom at pointer plus minus out 0 fit 100 when is already fitted esc cancel otherwise leave set order close panel narrow clear reset focused inspector its default"
+    },
+    {
+      "id": "ide--controls-and-their-properties",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Controls and their properties",
+      "text": "The form uses client pixels and scales down as a unit in the player. A Frame visually groups controls. Control coordinates remain relative to their own form. Change Background (BackColor), Text color (ForeColor), Size (FontSize), Bold, Italic, Alignment (Align), Visible, Enabled, Tooltip (ToolTip)…",
+      "words": "tab order tabindex where applicable colours use six hexadecimal digits after number sign for example 225588 following collect input or display results label linklabel commandbutton textbox textarea richtextbox edit accepts local formatting returns plain raises click checkbox optionbutton checked selected value with 0 1 set group radio buttons combobox listbox tabstrip menubar toolbar entries items such red green blue selection is zero based index handle pages run command treeview paths one two listview datagrid take rows id name ada 2 lin row contains column headings reports col cell on slider hscrollbar vscrollbar spinbutton progressbar numeric values datepicker timepicker colorpicker return chosen picturebox image snapshot of wasbas picture returned by loadimage createimage converted str that given live camera camimage shows moment it follow again draw canvas drawimage shape line statusbar provide decoration status"
     },
     {
       "id": "ide--timers-and-graphics",
       "chapter": "ide",
       "kind": "section",
       "title": "Timers and graphics",
-      "text": "Select the event in Events and click Edit event. The first event is also available by double-click. For example, set Timer1.Interval to 500 and double-click Timer1. The procedure Timer1_Timer runs about twice a second. A Timer is visible only in Design. An interval of zero or Enabled set to False p…",
-      "words": "pauses it hidden windows pause their cooperate with basic program keep handlers short let loop yield one window can host shared surface canvas2d canvas3d both accept 2d overlay 3d world designer sets up screen calls flip each frame open canvas paint draw cls circle call renderworld create cameras meshes once form s load shows this arrangement manages section between wasbas comments entry file place your code outside that when you existing project adds at end ahead must reach point renaming control updates its declarations review any names wrote inside strings deleting keeps procedures ide refuses overwrite manually modified generated block"
+      "text": "Double-click an element, or select it and press Enter, to open its first event. Open the Events tab to choose another event. For example, set Interval in ms (Interval) of Timer1 to 500 and double-click Timer1. The procedure Timer1_Timer runs about twice a second. A Timer shows as a small clock on t…",
+      "words": "form design is invisible running program zero enabled false pauses hidden windows pause their elements components group such web request sit tray at bottom right surface cooperate with basic keep handlers short let loop yield one window can host shared canvas2d canvas3d both accept 2d overlay 3d world designer sets up screen calls flip each frame canvas draw paint cls circle call renderworld create cameras meshes once s load this arrangement manages section between wasbas comments entry file place your code outside that when you existing project edit adds end ahead must reach point renaming control updates declarations review any names wrote inside strings deleting keeps procedures ide refuses overwrite manually modified generated block"
     },
     {
       "id": "ide--exporting-a-browser-app",
