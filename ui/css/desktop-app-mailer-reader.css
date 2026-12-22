@@ -207,7 +207,6 @@
 .vd-mailer-shimmer { display: grid; gap: 9px; }
 .vd-mailer-shimmer i { height: 10px; border-radius: 5px; background: color-mix(in srgb, var(--mail-text) 9%, transparent); }
 .vd-mailer-shimmer i:last-child { width: 58%; }
-.vd-mailer-reader-loading, .vd-mailer-empty-reader { display: flex; flex-direction: column; flex: 1; align-items: center; justify-content: center; gap: 10px; min-height: 240px; height: 100%; color: var(--mail-muted); text-align: center; }
 
 .vd-mailer-link-line { position: absolute; left: 0; bottom: 0; z-index: 3; max-width: calc(100% - 24px); padding: 5px 13px 6px; overflow: hidden; border: 1px solid var(--vd-mat-card-border, var(--mail-line)); border-width: 1px 1px 0 0; border-radius: 0 10px 0 0; background: var(--mail-card-color); color: var(--mail-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
 .vd-mailer-link-line[hidden] { display: none; }

@@ -39,6 +39,8 @@
         return `html{color-scheme:${paper ? 'light' : tokens.scheme};background:${paper ? '#fff' : 'transparent'};overflow:hidden!important}`
             + 'html,body{margin:0!important;padding:0!important;width:auto!important;height:auto!important;min-height:0!important;max-height:none!important}'
             + `body{font:14.5px/1.62 ${c.font};color:${c.text}}`
+            // Marked text: a pale blue with dark ink on the white paper, a tint of the accent otherwise.
+            + (paper ? '::selection{background:#b9d4ff;color:#10161d}' : `::selection{background:color-mix(in srgb,${c.accent} 35%,transparent);color:${c.text}}`)
             + '.aura-mail{display:flow-root!important;margin:0!important;height:auto!important;min-height:0!important;max-height:none!important;overflow-x:auto!important;overflow-y:hidden!important;'
             + `overflow-wrap:${paper ? 'break-word' : 'anywhere'};padding:${padding}!important}`
             + (paper ? '@media (max-width:460px){.aura-mail{padding:18px 16px!important}}' : '')

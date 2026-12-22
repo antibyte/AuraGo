@@ -440,7 +440,8 @@
             const frame = root.getBoundingClientRect();
             if (!frame.width) return;
             const scale = frame.width / root.offsetWidth, single = root.clientWidth < 720;
-            const list = sheet.hidden ? box(panel) : null, bar = list && box(bulk);
+            // Without an account the list column has no width; the toasts then take the whole window.
+            const found = sheet.hidden ? box(panel) : null, list = found && found.width > 1 ? found : null, bar = list && box(bulk);
             let left = 0, width = root.clientWidth, bottom = 22;
             if (!single && list) {
                 left = (list.left - frame.left) / scale;

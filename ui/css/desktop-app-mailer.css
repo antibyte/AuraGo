@@ -47,7 +47,6 @@
 @container mailer-list (max-width: 359px) { .vd-mailer-pills svg { display: none; } }
 .vd-mailer svg.vd-mailer-icon, .vd-mailer-compose svg.vd-mailer-icon { fill: none; stroke: currentColor; }
 .vd-mailer-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-.vd-mailer-on-accent { background: var(--mail-fill); color: var(--mail-on-fill); }
 
 .vd-mailer-icon-button { display: grid; flex: none; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 9px; background: transparent; color: var(--mail-muted); cursor: pointer; }
 .vd-mailer-icon-button:hover:not(:disabled) { background: var(--mail-hover); color: var(--mail-text); }
@@ -74,8 +73,6 @@
 .vd-mailer-segments { display: inline-flex; gap: 0; padding: 3px; border-radius: 11px; background: color-mix(in srgb, var(--mail-text) 8%, transparent); }
 .vd-mailer .vd-mailer-segments > button { height: 30px; padding: 0 13px; border: 0; border-radius: 8px; background: transparent; color: var(--mail-muted); font-weight: 560; cursor: pointer; }
 .vd-mailer .vd-mailer-segments > button:is([aria-pressed="true"], [aria-checked="true"]) { background: var(--mail-card-color); box-shadow: 0 1px 4px rgba(0, 0, 0, .25); color: var(--mail-text); }
-.vd-mailer-field-button { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 190px; height: 34px; padding: 0 9px 0 12px; border: 1px solid var(--vd-mat-field-border, var(--mail-line)); border-radius: 10px; background: var(--vd-mat-field, var(--mail-card-color)); color: var(--mail-text); cursor: pointer; }
-.vd-mailer-field-button svg.vd-mailer-icon { width: 14px; height: 14px; color: var(--mail-muted); }
 
 /* Popover, menu and date picker ------------------------------------------- */
 [data-mail-layer] { position: absolute; left: 0; top: 0; z-index: 40; width: 0; height: 0; }
@@ -280,7 +277,7 @@ body:not([data-scheme="light"]) .vd-mailer-sky .vd-mailer-sky-dart path:first-ch
 
 @media (pointer: coarse) {
     .vd-mailer-icon-button, .vd-mailer .vd-mailer-popover .vd-mailer-popover-head .vd-mailer-icon-button, .vd-mailer .vd-mailer-popover .vd-mailer-calendar-head .vd-mailer-icon-button { width: 44px; height: 44px; }
-    .vd-mailer-button, .vd-mailer-field-button { min-height: 44px; }
+    .vd-mailer-button { min-height: 44px; }
     .vd-mailer-popover button.vd-mailer-option { min-height: 44px; }
     .vd-mailer-popover .vd-mailer-calendar-grid button, .vd-mailer-calendar-grid [role="gridcell"] { height: 44px; }
     .vd-mailer-time, .vd-mailer-popover .vd-mailer-picker-foot .vd-mailer-button, .vd-mailer-toast button.vd-mailer-toast-undo, .vd-mailer-toasts button.vd-mailer-status-action { height: 44px; }
@@ -314,7 +311,8 @@ body:not([data-scheme="light"]) .vd-mailer-sky .vd-mailer-sky-dart path:first-ch
 .vd-mailer button, .vd-mailer select, .vd-mailer input, .vd-mailer textarea,
 .vd-mailer-compose button, .vd-mailer-compose select, .vd-mailer-compose input, .vd-mailer-compose textarea { font: inherit; }
 .vd-mailer button, .vd-mailer-compose button { color: inherit; }
-.vd-mailer ::selection, .vd-mailer-compose ::selection { background: color-mix(in srgb, var(--mail-accent) 30%, transparent); }
+/* Some themes dictate their own colours for marked text; this pair stays readable in all of them. */
+.desktop-body .vd-mailer[data-mailer-app] ::selection { background: color-mix(in srgb, var(--mail-accent) 30%, var(--mail-card-color)); color: var(--mail-text); }
 .vd-mailer :focus-visible, .vd-mailer-compose :focus-visible { outline: 2px solid var(--mail-accent); outline-offset: 2px; }
 .vd-mailer button:focus-visible, .vd-mailer a:focus-visible, .vd-mailer input:focus-visible,
 .vd-mailer select:focus-visible, .vd-mailer textarea:focus-visible, .vd-mailer [tabindex]:focus-visible,
@@ -621,8 +619,6 @@ body:not([data-scheme="light"]) .vd-mailer-sky .vd-mailer-sky-dart path:first-ch
     box-shadow: var(--vd-mat-primary-shadow, 0 6px 16px -8px color-mix(in srgb, var(--mail-accent) 70%, transparent));
 }
 .vd-mailer-primary:hover:not(:disabled) { filter: brightness(1.07); background: var(--vd-mat-primary-hover, linear-gradient(135deg, color-mix(in srgb, var(--mail-accent) 92%, white 8%), var(--mail-accent))) !important; }
-.vd-mailer-danger { color: var(--mail-bad) !important; }
-.vd-mailer-danger:hover:not(:disabled) { border-color: color-mix(in srgb, var(--mail-bad) 55%, transparent) !important; background: color-mix(in srgb, var(--mail-bad) 16%, transparent) !important; }
 .vd-mailer-readonly-banner {
     display: flex;
     align-items: center;
@@ -690,7 +686,10 @@ body:not([data-scheme="light"]) .vd-mailer-sky .vd-mailer-sky-dart path:first-ch
 .vd-mailer-shortcuts-list kbd { min-width: 26px; text-align: center; white-space: nowrap; }
 
 /* Touch and motion ------------------------------------------------------ */
-@media (hover: none) { .vd-mailer-compose-button .vd-mailer-key, .vd-mailer-search > .vd-mailer-key, .vd-mailer-pal-hint, .vd-mailer-home-keys { display: none; } }
+/* Fingers have no keys: no key hints. The list of shortcuts, opened on purpose, keeps them. */
+@media (hover: none) and (pointer: coarse) {
+    .desktop-body :is(.vd-mailer, .vd-mailer-compose) kbd.vd-mailer-key:not(dt > kbd), .vd-mailer .vd-mailer-pal-hint, .vd-mailer .vd-mailer-home-keys { display: none; }
+}
 @media (pointer: coarse) {
     .vd-mailer .vd-mailer-folder, .vd-mailer .vd-mailer-group-toggle { min-height: 44px; }
     .vd-mailer .vd-mailer-token { height: 44px; }
@@ -743,3 +742,25 @@ body:not([data-scheme="light"]) .vd-mailer-sky .vd-mailer-sky-dart path:first-ch
    that force their own outline. */
 .vd-window .vd-mailer .vd-mailer-popover :is(button.vd-mailer-option, button.vd-mailer-account-item):focus-visible:not(:disabled) { box-shadow: none; outline: 2px solid var(--mail-accent); outline-offset: -2px; }
 .vd-window .vd-mailer .vd-mailer-settings .vd-mailer-set-form :is(input:not([role="switch"]), select, textarea):focus-visible { box-shadow: none; outline-offset: -1px; }
+
+/* Key hints on filled buttons take the button's own text colour. A tinted cap would cost contrast, and
+   themes colour every <kbd>, so this outweighs them. */
+.desktop-body .vd-mailer[data-mailer-app] .vd-mailer-compose-button kbd.vd-mailer-key,
+.desktop-body .vd-mailer[data-mailer-app] .vd-mailer-toast-undo kbd.vd-mailer-key { background: transparent; color: inherit; }
+.desktop-body .vd-mailer[data-mailer-app] .vd-mailer-compose-button kbd.vd-mailer-key { border: 0; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 45%, transparent); }
+
+/* Amiga: a middle grey ground, where the usual accent ink is too pale. A deeper blue of the same accent. */
+.desktop-body[data-theme="amiga"] :is(.vd-mailer, .vd-mailer-compose) { --mail-accent-ink: color-mix(in srgb, var(--mail-accent) 10%, #001f66); }
+.desktop-body[data-theme="amiga"] .vd-mailer .vd-mailer-tag { color: color-mix(in srgb, var(--c) 26%, var(--mail-text)); }
+
+/* No account yet: there is no list, its room goes to the welcome. */
+.vd-mailer.is-unlinked .vd-mailer-list-panel { border: 0; overflow: hidden; }
+@container mailer (min-width: 720px) {
+    .vd-mailer.is-unlinked .vd-mailer-workspace { grid-template-columns: var(--mail-side-w) 0 0 0 minmax(0, 1fr); }
+    .vd-mailer.is-unlinked .vd-mailer-list-panel { visibility: hidden; }
+    .vd-mailer.is-unlinked .vd-mailer-resizer[data-resizer="list"] { display: none; }
+}
+@container mailer (min-width: 720px) and (max-width: 1099px) {
+    .vd-mailer.is-unlinked .vd-mailer-workspace { grid-template-columns: 64px 0 0 0 minmax(0, 1fr); }
+}
+.vd-mailer.is-unlinked[data-rail="icons"] .vd-mailer-workspace { grid-template-columns: 64px 0 0 0 minmax(0, 1fr); }
