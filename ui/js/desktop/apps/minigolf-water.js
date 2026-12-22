@@ -95,12 +95,12 @@ void main() {
         body *= .88 + .24 * broad.b;
         float ice = 0.0, iceRim = 0.0, iceCrack = 0.0;
         if (uIce > 0.5) {
-            // A thin skin of ice lies on the calm water, thickest along the shore.
-            float sheet = texture2D(uNoise, TURN_B * wp / 13.0).b * .62 + texture2D(uNoise, TURN_A * wp / 4.3).b * .38
-                + .2 * (1.0 - smoothstep(0.0, 4.5 * reach, shore));
-            ice = smoothstep(.65, .675, sheet) * (1.0 - far * .6);
-            iceRim = ice * (1.0 - smoothstep(.675, .72, sheet));
-            iceCrack = ice * (1.0 - smoothstep(.0, .05, texture2D(uNoise, TURN_A * wp / 8.1).a));
+            // Wide, thin sheets of young ice on calm water, mostly gathered along the shore.
+            float sheet = texture2D(uNoise, TURN_B * wp / 37.0).b * .78 + texture2D(uNoise, TURN_A * wp / 12.5).b * .22
+                + .2 * (1.0 - smoothstep(0.0, 5.5 * reach, shore));
+            ice = smoothstep(.6, .7, sheet) * (1.0 - far * .7);
+            iceRim = ice * (1.0 - smoothstep(.66, .8, sheet));
+            iceCrack = ice * (1.0 - smoothstep(.0, .035, texture2D(uNoise, TURN_A * wp / 19.0).a));
             slope *= 1.0 - .85 * ice;
         }
         vec3 n = normalize(vec3(-slope.x * .3, 1.0, -slope.y * .3));
@@ -116,7 +116,7 @@ void main() {
             float cross2 = 1.0 - smoothstep(.0, .4, texture2D(uNoise, TURN_B * (wp + bend * .7) / 4.6 - t * vec2(.008, .01)).a);
             float light = web * web * .45 + web * cross2 * .75;
             float patchy = smoothstep(.3, .68, broad.b);
-            body += mix(shallow, foam, .5) * light * bottom * patchy * (.24 + .12 * glints) * (1.0 - ice);
+            body += mix(shallow, foam, .5) * light * bottom * patchy * (.24 + .12 * glints) * (1.0 - ice) * (1.0 - .65 * uIce);
         }
         color = body;
         // Sky mirrored in the waves, stronger towards the horizon.
@@ -128,9 +128,8 @@ void main() {
         float ripple = smoothstep(.12, .75, dot(slope, normalize(view.xz + vec2(1e-4))));
         color = mix(color, skyColor, ripple * .16 * (1.0 - far));
         if (uIce > 0.5) {
-            vec3 pale = mix(shallow, foam, .72) * (.9 + .2 * broad.b);
-            color = mix(color, pale, ice * .4);
-            color = mix(color, foam, iceRim * .28 + iceCrack * .3);
+            color = mix(color, mix(shallow, foam, .6), ice * .24);
+            color = mix(color, foam, iceRim * .09 + iceCrack * .1);
         }
         vec3 halfVec = normalize(uSunDir + view);
         float spec = max(dot(n, halfVec), 0.0);
@@ -193,6 +192,12 @@ void main() {
 #include <colorspace_fragment>
 }`;
 
+// The sky as the water mirrors it. A world with a warm horizon tints it, or its water turns to mud.
+function mirrored(look, band) {
+    const color = new THREE.Color(look.sky[band]);
+    return look.water.mirror === undefined ? color : color.multiply(new THREE.Color(look.water.mirror));
+}
+
 // Open water disc plus the course's shore strip. Lava has glowing channels and the ice look
 // has a cold current under floating ice. radius is the disc radius in
 // metres (60 for the small P2 islands); the shallow-to-deep gradient scales with it.
@@ -209,7 +214,7 @@ export function createWater(look, cfg, state, radius = 60, island = null) {
     const sunColor = new THREE.Color(look.sun?.color ?? 0xffffff);
     const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
         shallow: { value: new THREE.Color(water.shallow) }, deep: { value: new THREE.Color(water.deep) }, foam: { value: new THREE.Color(water.foam) },
-        skyColor: { value: new THREE.Color(look.sky.horizon) }, zenithColor: { value: new THREE.Color(look.sky.zenith) }, inner: { value: 4.8 * reach }, outer: { value: 24 * reach }, glints: { value: cfg.glints ? 1 : 0 },
+        skyColor: { value: mirrored(look, 'horizon') }, zenithColor: { value: mirrored(look, 'zenith') }, inner: { value: 4.8 * reach }, outer: { value: 24 * reach }, glints: { value: cfg.glints ? 1 : 0 },
         uLava: { value: water.mode === 'lava' ? 1 : 0 }, uIce: { value: water.mode === 'ice' ? 1 : 0 },
         golfWaterMotion: { value: cfg.waterMotion ? 1 : 0 },
         uIslandCenter: { value: new THREE.Vector2(center[0], center[1]) },
@@ -242,7 +247,7 @@ export function createWater(look, cfg, state, radius = 60, island = null) {
             if (!next.water || next.water.mode === 'void') return;
             uniforms.shallow.value.set(next.water.shallow); uniforms.deep.value.set(next.water.deep); uniforms.foam.value.set(next.water.foam);
             uniforms.uLava.value = next.water.mode === 'lava' ? 1 : 0; uniforms.uIce.value = next.water.mode === 'ice' ? 1 : 0;
-            uniforms.skyColor.value.set(next.sky.horizon); uniforms.zenithColor.value.set(next.sky.zenith);
+            uniforms.skyColor.value.copy(mirrored(next, 'horizon')); uniforms.zenithColor.value.copy(mirrored(next, 'zenith'));
             uniforms.uSunDir.value.fromArray(next.sun.direction).normalize();
             uniforms.uSunColor.value.set(next.sun.color).multiplyScalar(Math.min(1, next.sun.intensity / 2.2));
             disc.position.y = next.water.level;

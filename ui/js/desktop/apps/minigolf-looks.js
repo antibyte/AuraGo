@@ -30,16 +30,16 @@ export const LOOKS = deepFreeze({
         fx: { grass: 0x9fd86a, sand: 0xf0d49a, wood: 0x9a6038, stone: 0xb7ab98, wall: 'chips', splash: 0xd4f7f4, ambient: 'glint', ambientColor: 0xfff8d8, gold: 0xffd35a, confetti: [0xd9483b, 0xf2b33d, 0x2ec4c9, 0xf4e9d0, 0x5dbb63] }
     },
     temple: {
-        exposure: 1.17,
+        exposure: 1.14,
         background: 0x86cabb,
-        sky: { zenith: 0x49a8c9, horizon: 0xffe4ae, below: 0x209392, sun: 0xffd888, clouds: .45, cloudColor: 0xfff2d5, haze: .24, silhouette: .68, silhouetteColor: 0x19534d, stars: 0, earth: false },
-        fog: { color: 0x9cc7a6, density: .011 },
-        sun: { color: 0xffd491, intensity: 3.85, direction: [-.6, .75, .27] },
-        rim: { color: 0x9ffff0, intensity: .95, direction: [.66, .52, -.53] },
-        environment: 1.2,
+        sky: { zenith: 0x49a8c9, horizon: 0xf2ecd0, below: 0x1b7f83, sun: 0xffd888, clouds: .45, cloudColor: 0xfff2d5, haze: .24, silhouette: .68, silhouetteColor: 0x19534d, stars: 0, earth: false },
+        fog: { color: 0x74ada8, density: .0085 },
+        sun: { color: 0xffdcb0, intensity: 3.55, direction: [-.6, .75, .27] },
+        rim: { color: 0x8fe6ff, intensity: 1.15, direction: [.66, .52, -.53] },
+        environment: 1.02,
         bloom: { strength: .22, radius: .5, threshold: .85 },
-        grade: { contrast: 1.045, saturation: 1.05, vignette: .11, lift: .24, shadow: 0x1f6070, shadowAmount: .13, light: 0xfffaea },
-        water: { mode: 'jungle', shallow: 0x35b98a, deep: 0x08372f, foam: 0xf0f8e4, level: -1.15 },
+        grade: { contrast: 1.055, saturation: .98, vignette: .11, lift: .16, shadow: 0x1c4a86, shadowAmount: .13, light: 0xfffbf6 },
+        water: { mode: 'jungle', shallow: 0x22b89a, deep: 0x013630, foam: 0xe4fbf3, mirror: 0x63b4d8, level: -1.15 },
         fx: { grass: 0x7fbf4a, sand: 0xd9b27a, wood: 0x8a5a32, stone: 0xc9b089, wall: 'dust', splash: 0xc7efe2, ambient: 'fireflies', ambientColor: 0xd9ff8a, gold: 0xffc94a, confetti: [0xe8b33a, 0x8cc04a, 0xff8a2a, 0x2aa39a, 0xf4e2c0] }
     },
     moon: {

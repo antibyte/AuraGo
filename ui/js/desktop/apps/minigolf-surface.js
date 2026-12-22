@@ -2,6 +2,7 @@
 // so the grain lives in the shader: world space, albedo, roughness and normal only. Every layer fades
 // with its size on screen, so nothing shimmers from the overview camera.
 import * as THREE from 'three';
+import { bakeRailField } from './minigolf-contact.js';
 
 const NOISE = `
 float sfHash(vec2 p) {
@@ -69,13 +70,25 @@ const LANE = {
     pirate: TURF,
     temple: TURF,
     mars: TURF + `
-float dust = smoothstep(0.55, 0.85, sfNoise(p.xz * 2.6 + 4.0));
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.17, 0.08), dust * 0.22);
+// Fine dust blown into long streaks, along the same wind as the dunes outside.
+vec2 wind = vec2(0.9, 0.44);
+vec2 drift = vec2(dot(p.xz, wind), dot(p.xz, vec2(-wind.y, wind.x)));
+drift.y += (sfNoise(drift * 0.9) - 0.5) * 0.45;
+float dust = sfNoise(drift * vec2(1.3, 8.0)) * 0.55 + sfNoise(drift * vec2(3.0, 21.0) + 7.0) * 0.45;
+dust = smoothstep(0.45, 0.9, dust);
+// Mostly grain: separate specks gathered into drifts, over a very faint veil.
+float grit = clamp(sfDetail(p.xz * 46.0) * 2.4, 0.0, 1.0);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.56, 0.32, 0.2), dust * (0.04 + grit * 0.3));
 `,
     volcano: TURF + `
-float speck = smoothstep(0.3, 0.46, sfDetail(p.xz * 21.0 + 7.0));
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.2, 0.05), speck * 0.6);
-sfGlint += vec3(0.35, 0.09, 0.0) * speck * 0.25;
+// Sparse grains of pumice on the turf; a few of them still glow.
+vec2 q = p.xz * 7.0, cell = floor(q);
+float pick = sfHash(cell + 5.0);
+float d = length(fract(q) - 0.5 - (vec2(sfHash(cell), sfHash(cell + 3.0)) - 0.5) * 0.6);
+float size = 0.07 + sfHash(cell + 1.0) * 0.07 + step(0.93, pick) * 0.02, aa = max(fwidth(q.x), fwidth(q.y));
+float speck = step(0.74, pick) * (1.0 - smoothstep(size - aa, size + aa, d)) * (1.0 - smoothstep(0.2, 0.5, aa));
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.13, 0.05), speck * 0.75);
+sfGlint += vec3(1.7, 0.45, 0.04) * speck * step(0.93, pick) * (0.7 + 0.3 * sin(golfTime * 2.0 + pick * 90.0));
 `,
     frost: `
 float cloudy = sfNoise(p.xz * 1.3) * 0.65 + sfNoise(p.xz * 3.7) * 0.35;
@@ -182,7 +195,9 @@ float pit = sfDetail(vec2(u, v) * 30.0), mottle = sfNoise(vec2(u, v) * 9.0) - 0.
 float carve = sfLine(u * 8.0, 0.09) * (1.0 - top) * step(0.5, tone) * smoothstep(0.02, 0.06, p.y) * (1.0 - smoothstep(0.16, 0.2, p.y));
 diffuseColor.rgb *= 0.84 + tone * 0.28 + pit * 0.45 + mottle * 0.3;
 diffuseColor.rgb *= 1.0 - max(joint * 0.6, carve * 0.4);
-float moss = smoothstep(0.55, 0.8, sfNoise(p.xz * 3.1 + 2.0) + pit * 0.3);
+// Weathered grey stone under the moss.
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))) * vec3(0.98, 1.0, 1.03), 0.38);
+float moss = smoothstep(0.6, 0.84, sfNoise(p.xz * 3.1 + 2.0) + pit * 0.3);
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.07, 0.19, 0.04), moss * (0.3 + top * 0.45));
 diffuseColor.rgb *= 1.0 + top * 0.25;
 sfH = pit * 0.006 + mottle * 0.004 - joint * 0.008 - carve * 0.005;
@@ -235,13 +250,16 @@ sfR = 0.05;
 `,
     temple: `
 float big = sfNoise(p.xz * 0.9), mid = sfNoise(p.xz * 3.3 + 8.0);
-float moss = smoothstep(0.42, 0.66, big * 0.6 + mid * 0.4);
-float soil = smoothstep(0.55, 0.75, sfNoise(p.xz * 1.6 + 21.0));
+float moss = smoothstep(0.36, 0.74, big * 0.6 + mid * 0.4);
+float soil = smoothstep(0.55, 0.85, sfNoise(p.xz * 1.6 + 21.0));
 float leaf = sfDetail(p.xz * 14.0), fine = sfDetail(p.xz * 42.0);
-diffuseColor.rgb *= mix(vec3(0.82, 0.8, 0.86), vec3(1.16, 1.2, 0.82), moss);
-diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.45, 0.82, 0.62), soil * 0.4);
-diffuseColor.rgb *= 1.0 + leaf * 0.5 + fine * 0.32;
-sfH = leaf * 0.016 + fine * 0.005 + moss * 0.01;
+// Muted and a little darker than the felt, so the lane stands out against the forest floor.
+float ground_l = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(ground_l), 0.2);
+diffuseColor.rgb *= mix(vec3(0.84, 0.87, 0.94), vec3(0.94, 1.1, 0.88), moss) * 0.93;
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(ground_l) * vec3(1.1, 0.97, 0.84), soil * 0.35);
+diffuseColor.rgb *= 1.0 + leaf * 0.32 + fine * 0.22;
+sfH = leaf * 0.012 + fine * 0.004 + moss * 0.007;
 `,
     moon: `
 float dune = sfNoise(p.xz * 0.6) - 0.5, grit = sfDetail(p.xz * 26.0), fine = sfDetail(p.xz * 60.0);
@@ -302,7 +320,19 @@ function bodyOf(part, world) {
     return PARTS[part];
 }
 
-function injectSurface(shader, body, rail) {
+// Soft contact shading along the rails (from the baked rail field) and around the cup.
+const CONTACT = `
+vec2 field = texture2D(golfRails, (p.xz - golfRailBox.xy) * golfRailBox.zw).rg;
+float below = field.g - p.y;
+float frame = 1.0 - smoothstep(0.0, 0.3, field.r);
+frame *= frame * smoothstep(0.02, 0.08, below) * (1.0 - smoothstep(0.4, 0.6, below));
+float hole = (1.0 - smoothstep(0.34, 0.6, length(p.xz - golfCup.xz))) * (1.0 - smoothstep(0.03, 0.1, abs(p.y - golfCup.y)));
+float shade = max(frame, hole * 0.55) * golfContact * smoothstep(0.5, 0.8, n.y);
+diffuseColor.rgb *= mix(vec3(1.0), vec3(0.34, 0.38, 0.5), shade);
+sfGlint *= 1.0 - shade;
+`;
+
+function injectSurface(shader, body, rail, contact) {
     shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>
 varying vec3 vSfPos;
@@ -317,6 +347,7 @@ ${rail ? 'vSfGrain = golfGrain;' : 'vSfLane = golfLane;'}`);
 uniform vec3 golfTee;
 uniform vec3 golfCup;
 uniform float golfTime;
+${contact ? 'uniform sampler2D golfRails;\nuniform vec4 golfRailBox;\nuniform float golfContact;' : ''}
 varying vec3 vSfPos;
 varying vec3 vSfNormal;
 ${rail ? 'varying vec2 vSfGrain;' : 'varying vec2 vSfLane;'}
@@ -328,6 +359,7 @@ ${NOISE}`)
     vec3 p = vSfPos, n = normalize(vSfNormal);
     ${rail ? '' : 'vec2 lane = vSfLane;'}
     ${body}
+    ${contact ? CONTACT : ''}
 }`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + sfR, 0.12, 1.0);')
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = sfBump(-vViewPosition, normal, sfH, faceDirection);')
@@ -385,7 +417,12 @@ const DRESSED = new Set(['floor-felt', 'floor-sand', 'floor-metal', 'floor-deck'
 const PLAIN = new Set(['matte', 'satin', 'metal']);
 
 export function createSurfaces(state) {
-    const uniforms = { golfTee: { value: new THREE.Vector3() }, golfCup: { value: new THREE.Vector3() }, golfTime: state.golfTime };
+    // Without rails the field reads as "nothing near".
+    const open = new THREE.DataTexture(new Uint16Array([THREE.DataUtils.toHalfFloat(1), 0]), 1, 1, THREE.RGFormat, THREE.HalfFloatType);
+    open.needsUpdate = true;
+    const uniforms = { golfTee: { value: new THREE.Vector3() }, golfCup: { value: new THREE.Vector3() }, golfTime: state.golfTime,
+        golfRails: { value: open }, golfRailBox: { value: new THREE.Vector4() }, golfContact: { value: .4 } };
+    let field = null;
     const hooked = new Set();
     let detail = true;
     // The low tier compiles the untouched material; a tier change recompiles.
@@ -402,6 +439,8 @@ export function createSurfaces(state) {
         hook,
         setTier(tier) {
             const next = tier !== 'low';
+            // The high tier also has the occlusion pass, so the painted shade is lighter there.
+            uniforms.golfContact.value = tier === 'high' ? .55 : .8;
             if (next === detail) return;
             detail = next;
             for (const material of hooked) material.needsUpdate = true;
@@ -412,6 +451,14 @@ export function createSurfaces(state) {
             if (course.cup) uniforms.golfCup.value.fromArray(course.cup);
             const variants = new Map();
             root.updateMatrixWorld(true);
+            const rails = [];
+            root.traverse(node => {
+                if (node.isMesh && !node.userData?.aurago_hidden && (node.name.startsWith('rail-') || node.parent?.name.startsWith('rail-'))) rails.push(node);
+            });
+            field?.texture.dispose();
+            field = bakeRailField(rails);
+            uniforms.golfRails.value = field?.texture || open;
+            uniforms.golfRailBox.value.fromArray(field?.box || [0, 0, 0, 0]);
             root.traverse(node => {
                 if (!node.isMesh || node.userData?.aurago_hidden) return;
                 const part = DRESSED.has(node.name) ? node.name : node.parent?.name;
@@ -421,11 +468,12 @@ export function createSurfaces(state) {
                 const id = `${part}:${node.material.uuid}`;
                 if (!variants.has(id)) {
                     const material = node.material.clone(), body = bodyOf(part, world);
-                    hook(material, `surface-${part}-${world}`, (shader, on) => { if (on && body) injectSurface(shader, body, rail); });
+                    hook(material, `surface-${part}-${world}`, (shader, on) => { if (on && body) injectSurface(shader, body, rail, !rail && part !== 'floor-cup'); });
                     variants.set(id, material);
                 }
                 node.material = variants.get(id);
             });
-        }
+        },
+        dispose() { field?.texture.dispose(); field = null; open.dispose(); }
     };
 }

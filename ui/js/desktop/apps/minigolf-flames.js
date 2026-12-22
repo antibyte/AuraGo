@@ -44,7 +44,7 @@ void main() {
     if (vPool > .5) {
         float r = length(vLocal);
         float light = max(0.0, 1.0 - r);
-        color = vec4(vec3(1.0, .42, .1) * light * light * .5 * vFlicker, 0.0);
+        color = vec4(vec3(1.0, .42, .1) * light * light * .3 * vFlicker, 0.0);
     } else {
         float y = vLocal.y * 1.3 - .12;
         float rise = texture2D(uNoise, vec2(vLocal.x * .22 + vPhase, y * .34 - t * .62)).b;

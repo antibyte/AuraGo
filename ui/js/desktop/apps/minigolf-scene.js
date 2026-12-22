@@ -909,7 +909,7 @@ export function createScene(host, options) {
             if (disposed) return; disposed = true; generation++; request?.abort(); seaAbort.abort(); observer.disconnect(); controls.dispose();
             canvas.removeEventListener('pointerdown', down, { capture: true }); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointermove', hover); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', up); canvas.removeEventListener('webglcontextlost', lost);
             // Props, sky, water and effects leave the scene first so shared kit geometry is freed exactly once below.
-            seaLife.dispose(); flames.dispose(); props?.dispose(); sky?.dispose(); water?.dispose(); fx.dispose(); weather.dispose(); aim.dispose(); strike.reset();
+            seaLife.dispose(); flames.dispose(); surfaces.dispose(); props?.dispose(); sky?.dispose(); water?.dispose(); fx.dispose(); weather.dispose(); aim.dispose(); strike.reset();
             petDecor?.dispose(); petDecor = null;
             petLoader.dispose();
             for (const target of environments.values()) target.dispose();

@@ -14,7 +14,8 @@ void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const OCCLUDE = `uniform sampler2D tDepth; uniform vec2 uTexel; uniform vec2 uView; uniform float uNear; uniform float uFar; uniform float uFloor; uniform mat4 uWorld;
 varying vec2 vUv;
 float viewDepth(vec2 uv) {
-    float d = texture2D(tDepth, uv).x;
+    // An explicit level: implicit gradients inside the sample loop are undefined (X3595).
+    float d = textureLod(tDepth, uv, 0.0).x;
     return d >= 1.0 ? uFar : (uNear * uFar) / (uFar - d * (uFar - uNear));
 }
 vec3 viewPoint(vec2 uv) {
