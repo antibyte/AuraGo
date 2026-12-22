@@ -45,6 +45,17 @@ Memory retrieval, hygiene, indexing, and maintenance.
   `TestDocumentCorpusUnreadableFileChunksKeepTracking` and
   `TestIndexDirectoryAcceptsShippedDocumentation`.
 
+### Failed embedding startup
+
+- A failed startup check or index load leaves the store `disabled` and `ready`
+  and repeats in the background (30 s, 1, 2, 5, then about 10 min), also after
+  permanent-looking errors; `Close` ends it and a closed store never becomes
+  ready or enabled. Load the index before enabling. Deliberate states (disabled
+  embeddings, paused corpus) are not retried. Work skipped while off is registered
+  with `OnRecovered`; `internal/warnings` removes its warning on recovery. Verify
+  `TestVectorDBSwitchesItselfOnAfterFailedStartupCheck`,
+  `TestVectorDBCloseEndsRecoveryPause` and `TestVectorDBMonitor_RemovesWarningAfterRecovery`.
+
 ### Shutdown
 
 - Knowledge-graph semantic initialization and startup reindexing belong to the
