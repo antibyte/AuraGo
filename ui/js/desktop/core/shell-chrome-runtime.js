@@ -45,12 +45,13 @@
         panel.dataset.policyApp = selected;
         const appPolicy = policy.apps[selected] || { toast: true, sound: true };
         const options = Array.from(appIDs).map(id => `<option value="${esc(id)}" ${id === selected ? 'selected' : ''}>${esc(id === 'desktop' ? t('desktop.notifications_desktop') : appName(appById(id) || { id, name: id }))}</option>`).join('');
+        const toggle = (id, checked, key) => `<label class="vd-notification-switch"><span>${esc(t(key))}</span><input id="${id}" type="checkbox" ${checked ? 'checked' : ''}></label>`;
         return `<div class="vd-notification-policy">
-            <label><input id="vd-notification-dnd" type="checkbox" ${policy.dnd ? 'checked' : ''}>${esc(t('desktop.notifications_dnd'))}</label>
+            ${toggle('vd-notification-dnd', policy.dnd, 'desktop.notifications_dnd')}
             <details ${panel.dataset.policyOpen === 'true' ? 'open' : ''}><summary>${esc(t('desktop.notifications_manage'))}</summary>
                 <label>${esc(t('desktop.notifications_source'))}<select id="vd-notification-source">${options}</select></label>
-                <label><input id="vd-notification-toasts" type="checkbox" ${appPolicy.toast ? 'checked' : ''}>${esc(t('desktop.notifications_toasts'))}</label>
-                <label><input id="vd-notification-sounds" type="checkbox" ${appPolicy.sound ? 'checked' : ''}>${esc(t('desktop.notifications_sounds'))}</label>
+                ${toggle('vd-notification-toasts', appPolicy.toast, 'desktop.notifications_toasts')}
+                ${toggle('vd-notification-sounds', appPolicy.sound, 'desktop.notifications_sounds')}
             </details>
             ${center.status().storageFallback ? `<p role="status">${esc(t('desktop.notifications_tab_only'))}</p>` : ''}
         </div>`;
@@ -83,6 +84,17 @@
         }
     }
 
+    // The row's lead icon: the sending app's own. The desktop itself and apps that are gone ring the tray's bell,
+    // their errors show a warning sign in the theme's error tone.
+    function notificationIconMarkup(entry) {
+        const app = entry.appId && entry.appId !== 'desktop' ? appById(entry.appId) : null;
+        return `<span class="vd-notification-item-icon" aria-hidden="true">${app
+            ? iconMarkup(iconForApp(app), iconGlyph(app), 'vd-sprite-file', 20)
+            : entry.level === 'error'
+                ? '<svg viewBox="0 0 24 24" width="20" height="20" focusable="false"><path d="M12 3.6 2.9 19.4h18.2z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9.6v4.3M12 16.7v.1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'
+                : iconMarkup('bell', '!', 'vd-sprite-file vd-notification-bell', 20, 'action')}</span>`;
+    }
+
     function renderNotificationCenter() {
         let panel = document.getElementById('vd-notification-center');
         if (!panel) {
@@ -104,7 +116,8 @@
         const center = window.AuraDesktopNotificationCenter;
         const items = center.history();
         const list = items.length
-            ? items.map(entry => `<article class="vd-notification-item${entry.read ? '' : ' unread'}">
+            ? items.map(entry => `<article class="vd-notification-item${entry.read ? '' : ' unread'}"${entry.level === 'error' ? ' data-level="error"' : ''}>
+                ${notificationIconMarkup(entry)}
                 <div class="vd-notification-item-title">${esc(entry.title)}</div>
                 ${entry.message ? `<div class="vd-notification-item-message">${esc(entry.message)}</div>` : ''}
                 <div class="vd-notification-item-time">${esc(formatNotificationTime(entry.ts))}</div>
@@ -114,12 +127,15 @@
                 </div>
             </article>`).join('')
             : `<div class="vd-notification-empty">${esc(t('desktop.notifications_empty'))}</div>`;
+        const unread = items.filter(entry => !entry.read).length;
+        const scrollTop = panel.querySelector('.vd-notification-list')?.scrollTop || 0;
         panel.innerHTML = `<div class="vd-notification-header">
-            <div class="vd-notification-title">${esc(t('desktop.notifications_title'))}</div>
+            <div class="vd-notification-title">${esc(t('desktop.notifications_title'))}${unread ? `<span class="vd-notification-count" aria-hidden="true">${unread}</span>` : ''}</div>
             <button type="button" class="vd-notification-clear" data-action="read-notifications">${esc(t('desktop.notifications_mark_all_read'))}</button>
             <button type="button" class="vd-notification-clear" data-action="clear-notifications">${esc(t('desktop.notifications_clear'))}</button>
         </div>
-        ${notificationPolicyMarkup(panel)}<div class="vd-notification-list">${list}</div>`;
+        ${notificationPolicyMarkup(panel)}<div class="vd-notification-list vd-scroll">${list}</div>`;
+        panel.querySelector('.vd-notification-list').scrollTop = scrollTop;
         wireNotificationPolicy(panel);
         panel.querySelector('[data-action="read-notifications"]').addEventListener('click', markAllNotificationsRead);
         panel.querySelector('[data-action="clear-notifications"]').addEventListener('click', () => {
@@ -216,24 +232,28 @@
         const overlay = document.createElement('div');
         overlay.id = 'vd-shortcuts-help';
         overlay.className = 'vd-shortcuts-help';
+        // One token per key cap; '+', '/' and '›' join them.
         const rows = [
-            ['Ctrl+Space / Win', t('desktop.shortcuts_start_menu')],
-            ['Ctrl+K', t('desktop.shortcuts_spotlight')],
-            ['Ctrl+Tab', t('desktop.shortcuts_window_switch')],
-            ['Ctrl+Alt+W', t('desktop.shortcuts_window_switch_alt')],
-            ['Ctrl+Alt+← / →', t('desktop.spaces_help')],
-            ['Ctrl+Alt+↑ / F3', t('desktop.spaces_overview_help')],
-            ['Ctrl+Alt+↓', t('desktop.spaces_overview_close')],
-            ['Win / ⌘ + ←↑→↓', t('desktop.shortcuts_window_snap')],
-            ['Win / ⌘ + ← →, ↑ ↓', t('desktop.shortcuts_snap_quarter')],
-            ['Shift+F10', t('desktop.shortcuts_layout_menu')],
-            ['Alt+F4', t('desktop.close')],
-            ['F11', t('desktop.maximize')],
-            ['F1', t('desktop.shortcuts_title')]
+            [['Ctrl', '+', 'Space', '/', 'Win'], t('desktop.shortcuts_start_menu')],
+            [['Ctrl', '+', 'K'], t('desktop.shortcuts_spotlight')],
+            [['Ctrl', '+', 'Tab'], t('desktop.shortcuts_window_switch')],
+            [['Ctrl', '+', 'Alt', '+', 'W'], t('desktop.shortcuts_window_switch_alt')],
+            [['Ctrl', '+', 'Alt', '+', '←', '/', '→'], t('desktop.spaces_help')],
+            [['Ctrl', '+', 'Alt', '+', '↑', '/', 'F3'], t('desktop.spaces_overview_help')],
+            [['Ctrl', '+', 'Alt', '+', '↓'], t('desktop.spaces_overview_close')],
+            [['Win', '/', '⌘', '+', '←', '↑', '→', '↓'], t('desktop.shortcuts_window_snap')],
+            [['Win', '/', '⌘', '+', '←', '→', '›', '↑', '↓'], t('desktop.shortcuts_snap_quarter')],
+            [['Shift', '+', 'F10'], t('desktop.shortcuts_layout_menu')],
+            [['Alt', '+', 'F4'], t('desktop.close')],
+            [['F11'], t('desktop.maximize')],
+            [['F1'], t('desktop.shortcuts_title')]
         ];
+        const combo = tokens => tokens.map(key => ['+', '/', '›'].includes(key)
+            ? `<span class="vd-shortcuts-sep">${key}</span>`
+            : `<kbd>${esc(key)}</kbd>`).join('');
         overlay.innerHTML = `<div class="vd-shortcuts-panel">
             <div class="vd-shortcuts-heading">${esc(t('desktop.shortcuts_title'))}</div>
-            <ul class="vd-shortcuts-list">${rows.map(row => `<li><kbd>${esc(row[0])}</kbd><span>${esc(row[1])}</span></li>`).join('')}</ul>
+            <ul class="vd-shortcuts-list">${rows.map(([keys, label]) => `<li><span class="vd-shortcuts-action">${esc(label)}</span><span class="vd-shortcuts-combo">${combo(keys)}</span></li>`).join('')}</ul>
             <p>${esc(t('desktop.shortcuts_browser_conflicts'))}</p>
             <button type="button" class="vd-shortcuts-close">${esc(t('desktop.close'))}</button>
         </div>`;
