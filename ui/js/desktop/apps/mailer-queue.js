@@ -294,6 +294,8 @@
         return {
             enqueue, dispatch, begin, offer, pause, resume, commit, undo, retry, flushUnload, mark, filter, outstanding, reset, finish, dispose,
             pendingKind: id => held.get(id)?.kind || '',
+            // busy: the request is on its way, so a new move or delete for this mail is refused.
+            busy: id => held.has(id) && held.get(id) !== waiting,
             isDirty: () => flying.size > 0 || !!(waiting && !waiting.revert)
         };
     }

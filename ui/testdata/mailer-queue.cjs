@@ -333,7 +333,9 @@ test('an action on a mail whose request is flying is refused', async () => {
     assert.equal(r.queue.enqueue('archive', mails('a')), null);
     assert.equal(await r.queue.dispatch('delete', mails('a')), null);
     assert.equal(r.queue.pendingKind('a'), 'archive');
+    assert.equal(r.queue.busy('a'), true);
     await r.answer();
+    assert.equal(r.queue.busy('a'), false);
     await r.time.advance(60000);
     same(r.sentIds(), ['a']);
 });

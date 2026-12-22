@@ -13,6 +13,13 @@
             signal
         });
         const collection = name => request('/' + name);
+        const actionBody = action => {
+            const payload = Object.assign({}, action || {});
+            payload.kind = payload.kind || payload.action;
+            payload.destination = payload.destination || payload.destination_folder_id || payload.folder_id || '';
+            payload.label = payload.label || payload.label_id || '';
+            return payload;
+        };
         return {
             request,
             state: () => request('/state'),
@@ -25,13 +32,13 @@
             },
             thread: threadId => request('/threads/' + id(threadId)),
             read: (threadId, read) => request('/threads/' + id(threadId) + '/read', json('POST', { read })),
-            action: (threadId, action) => {
-                const payload = Object.assign({}, action || {});
-                payload.kind = payload.kind || payload.action;
-                payload.destination = payload.destination || payload.destination_folder_id || payload.folder_id || '';
-                payload.label = payload.label || payload.label_id || '';
-                return request('/threads/' + id(threadId) + '/actions', json('POST', payload));
-            },
+            // keepalive: an action sent while the window or page closes still arrives.
+            action: (threadId, action) => request('/threads/' + id(threadId) + '/actions',
+                Object.assign(json('POST', actionBody(action)), { keepalive: true })),
+            actionRequest: (threadId, action) => ({
+                url: root + '/threads/' + id(threadId) + '/actions',
+                init: Object.assign(json('POST', actionBody(action)), { credentials: 'same-origin', cache: 'no-store', keepalive: true })
+            }),
             snooze: (messageId, until) => request('/messages/' + id(messageId) + '/snooze', json('POST', { until })),
             unsnooze: messageId => request('/messages/' + id(messageId) + '/unsnooze', json('POST', {})),
             drafts: () => collection('drafts'),
