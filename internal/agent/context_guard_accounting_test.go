@@ -22,7 +22,7 @@ func TestContextGuardUsesCompactedTokensWhenCompressionSkips(t *testing.T) {
 	cache := newTokenCountCache(32)
 	preCompactionTokens := countMessageTokens(messages, "test", cache)
 
-	compacted, compaction := CompactHistoryToolRounds(messages, HistoryCompactionOptions{KeepRecentToolRoundsFull: 0})
+	compacted, compaction := compactToolRounds(messages, latestGenuineUserIndex(messages), findCompleteNativeToolRounds(messages), HistoryCompactionOptions{KeepRecentToolRoundsFull: 0})
 	if !compaction.Compacted {
 		t.Fatal("expected tool-round compaction")
 	}

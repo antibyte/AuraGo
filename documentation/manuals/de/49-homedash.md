@@ -41,7 +41,11 @@ Die Startseite trägt den Titel **Dashboards**. Ist noch nichts angelegt, steht 
 | **Leeres Dashboard** | Eine leere Seite. Der Designer öffnet sich sofort. |
 | **Home-Assistant-Dashboard** | Eine Seite pro Raum mit allen Geräten, die HomeDash steuern kann. Dieser Weg erscheint nur, wenn Home Assistant als Quelle bereitsteht. |
 
-Darunter steht **Importieren …**, um ein vorhandenes Dokument als Datei einzulesen. Die Liste zeigt je Dashboard den Namen, den Zeitpunkt der letzten Änderung und — falls der Agent gespeichert hat — den Hinweis „vom Agenten gespeichert“. Über das Stecknadel-Symbol legst du ein Dashboard zusätzlich als Symbol auf den Desktop; das Papierkorb-Symbol löscht es nach einer Rückfrage.
+Darunter steht **Importieren …**, um ein vorhandenes Dokument als Datei einzulesen. Sobald es Dashboards gibt, stehen dieselben Wege im Menü der Schaltfläche **Neues Dashboard**.
+
+Die Liste zeigt je Dashboard eine Miniatur der ersten Seite in ihrem eigenen Theme, darunter den Namen, das Theme, den Zeitpunkt der letzten Änderung und — falls der Agent gespeichert hat — den Hinweis „vom Agenten gespeichert“. Über das Stecknadel-Symbol legst du ein Dashboard zusätzlich als Symbol auf den Desktop; das Papierkorb-Symbol löscht es nach einer Rückfrage.
+
+Ist ein Dashboard geöffnet, wechselst du mit einem Klick auf seinen Namen in der Titelleiste zu einem anderen. Die Schaltfläche **Aussehen** daneben öffnet das Aussehen-Panel über der laufenden Seite, ohne den Bearbeitungsmodus.
 
 ## Quellen und Entitäten
 
@@ -120,7 +124,7 @@ Der Bearbeitungsmodus öffnet sich mit **Bearbeitungsmodus** im Fenstermenü ode
 | **Bearbeitungswerkzeuge** | Die Leiste oben: Undo, Redo, Zoom, Seitenwechsel, Speicherstatus. |
 | **Widgets und Geräte** | Die Palette links mit zwei Reitern: **Geräte** und **Widgets**. |
 | **Eigenschaften** | Der Inspektor rechts mit vier Reitern: **Aktionen**, **Daten**, **Aussehen**, **Optionen**. |
-| **Aussehen …** | Ein eigenes Fenster mit Familie, Farben, Abständen, Raster, Eckenrundung und Hintergrund. |
+| **Aussehen …** | Ein eigenes Fenster mit Theme, Farben, Abständen, Raster, Eckenrundung und Hintergrund. |
 
 Ein Widget legst du an, indem du es aus der Palette auf die Seite ziehst. Alternativ wählst du es in der Palette und drückst die Eingabetaste; **Strg+V** fügt kopierte Widgets ein.
 
@@ -136,7 +140,7 @@ Die Palette zeigt bei jedem Widget-Typ eine kleine Live-Vorschau. Im Reiter **Ge
 | Escape | Hebt die Auswahl auf. |
 | Ziehen an einem Rand | Verändert die Größe; die Kantengriffe stehen an den Kacheln. |
 
-Im Inspektor stellst du je Widget ein: Titel, Symbol, Variante, Familie, Zahlenbereiche, Warn- und Alarmgrenze, Nachkommastellen, Verlaufszeitraum, Aktionen beim Tippen und beim Halten sowie eine Bestätigung für heikle Befehle.
+Im Inspektor stellst du je Widget ein: Titel, Symbol, Variante, Theme, Zahlenbereiche, Warn- und Alarmgrenze, Nachkommastellen, Verlaufszeitraum, Aktionen beim Tippen und beim Halten sowie eine Bestätigung für heikle Befehle.
 
 ### Tastenkürzel
 
@@ -166,21 +170,38 @@ Ein geöffnetes Dashboard kann nur in einem Fenster bearbeitet werden. Versucht 
 
 ## Das Aussehen
 
-Das Aussehen-Panel arbeitet auf der ganzen Seite, nicht auf einzelnen Widgets. Es ist in vier Bereiche gegliedert:
+Das Aussehen-Panel arbeitet auf dem ganzen Dashboard, nicht auf einzelnen Widgets. Du öffnest es über **Aussehen** in der Titelleiste oder im Bearbeitungsmodus. Jede Änderung ist sofort zu sehen und wird automatisch gespeichert; öffnest du das Panel aus der Titelleiste, stellt **Zurücksetzen** das Aussehen wieder her, das du vorgefunden hast. Das Panel ist in vier Bereiche gegliedert:
 
 | Bereich | Einstellung | Werte |
 | --- | --- | --- |
-| **Familie** | Stil der Oberfläche | Glass, Tactile, Minimal, Instrument |
-| **Farben** | Farbmodus | Desktop-Theme, Dunkel, Hell, Eigene |
+| **Theme** | Stil der Oberfläche | acht Themes, siehe unten |
+| **Farben** | Farbmodus | Automatisch, Hell, Dunkel, Desktop-Farben, Eigene |
 | **Farben** | Akzent, Flächenton, Helligkeit | nur sichtbar bei „Eigene“ |
-| **Fläche** | Hintergrund | Desktop-Theme, Einfarbig, Verlauf |
+| **Fläche** | Hintergrund | Vom Theme, Einfarbig, Verlauf |
 | **Fläche** | Eckenrundung | 0,5 bis 1,5 als Faktor auf den Grundwert |
 | **Raster** | Abstände | Kompakt, Ausgewogen, Großzügig |
 | **Raster** | Größe am Bildschirm | Scrollen, An Bildschirm anpassen |
 | **Raster** | Zeilenhöhe | Automatisch, oder fest mit 48 bis 200 Pixeln |
 | **Raster** | Lücken auf dieser Seite schließen | ein Schalter: die Widgets rücken in freie Flächen nach oben |
 
-Die vier Familien sind im [Deep Dive zum visuellen System](../../homedash-visual-system.md) mit allen Farbwerten und Zuständen beschrieben.
+### Die acht Themes
+
+| Theme | Charakter |
+| --- | --- |
+| **Glas** | Klare Glasflächen mit weichem Licht vor einem ruhigen Verlauf |
+| **Polarlicht** | Dunkle Scheiben mit Lichtkante vor Nordlicht |
+| **Minimal** | Papier und Tinte, feine Linien, keine Schatten |
+| **Blaupause** | Technische Zeichnung auf blauem Film, Werte in Bleistiftgelb |
+| **Taktil** | Gerätefront mit Drehknöpfen, Kippschaltern und Leuchtanzeigen |
+| **Knete** | Runde, matte Formen in Pastell, jede Widget-Art in ihrer Farbe |
+| **Instrument** | Cockpit-Anzeige mit Segmentziffern und leuchtenden Bögen |
+| **Art déco** | Lack und Messing mit gestuften Ecken |
+
+Jedes Theme bringt eigene Farben für hell und dunkel mit. **Automatisch** folgt dabei dem Desktop, **Hell** und **Dunkel** legen die Helligkeit fest. **Desktop-Farben** übernimmt Flächen und Akzent vom Desktop-Theme, **Eigene** berechnet eine Palette aus deinem Akzent und dem Flächenton. Wählst du bei **Desktop-Farben** ein anderes Theme, wechselt der Farbmodus auf **Automatisch**, damit du die Farben des Themes siehst.
+
+Dashboards aus früheren Fassungen behalten ihren Farbmodus und sehen in den Farben unverändert aus.
+
+Die Gestaltungsregeln der Themes stehen im [Deep Dive zum visuellen System](../../homedash-visual-system.md).
 
 ## Der Kiosk-Modus
 
@@ -367,7 +388,7 @@ Diese Punkte solltest du vor dem Aufbau einer Wandanzeige oder eines Automations
 - [Kapitel 8](08-integrations.md) — die Home-Assistant-Anbindung
 - [Kapitel 14](14-security.md) — Administratorrechte, Vault und Read-only-Modi
 - [Kapitel 21](21-api-reference.md) — die Desktop-API und ihre Rechte
-- [HomeDash (Deep Dive)](../../homedash-visual-system.md) — die vier Stilfamilien, die Farbtokens und die Gestaltungsregeln
+- [HomeDash (Deep Dive)](../../homedash-visual-system.md) — die acht Themes, die Farbtokens und die Gestaltungsregeln
 
 ---
 

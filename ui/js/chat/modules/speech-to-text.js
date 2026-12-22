@@ -145,6 +145,7 @@
             }
             if (this.isActive) return;
 
+            window.AuraChatActivity?.audio('start', 'record', 'stt');
             try {
                 // Get mic stream for audio-reactive visuals
                 this._stream = await navigator.mediaDevices.getUserMedia({
@@ -153,6 +154,7 @@
                 this._setupAudioAnalysis();
             } catch (err) {
                 console.error('[SpeechToText] Mic access failed:', err);
+                this._stopStream();
                 this.onError(err.name === 'NotAllowedError'
                     ? this._t('stt_permission_denied')
                     : this._t('stt_error'));
@@ -370,6 +372,7 @@
                 this._stream.getTracks().forEach(t => t.stop());
                 this._stream = null;
             }
+            window.AuraChatActivity?.audio('end', 'record', 'stt');
             if (this._audioCtx) {
                 this._audioCtx.close().catch(() => {});
                 this._audioCtx = null;

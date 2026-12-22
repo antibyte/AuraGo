@@ -49,13 +49,14 @@ Print "n ="; n
 		ID:       "types",
 		Title:    "Data types",
 		Keywords: []string{"Integer", "Long", "Single", "Double", "Boolean", "String"},
-		Body: "WasBas has six basic types:\n" +
+		Body: "Common types for variables and parameters\n" +
 			"Integer: 32-bit whole numbers.\n" +
 			"Long: 64-bit whole numbers.\n" +
 			"Single: 32-bit floating point.\n" +
 			"Double: 64-bit floating point.\n" +
 			"Boolean: True or False.\n" +
 			"String: text made of UTF-16 code units.\n" +
+			"Byte, SByte, Short and UShort store smaller integers. UInteger and ULong are unsigned. Decimal keeps base-ten values, Char one Unicode scalar and Date a calendar day.\n" +
 			"A whole-number literal is an Integer when it fits, otherwise a Long; a literal with a decimal point is a Double. Arithmetic uses the wider operand type (Integer < Long < Single < Double).\n" +
 			"Storing a floating-point value in a whole-number variable rounds half to even, and the compiler warns when that happens implicitly. CInt, CLng, CSng and CDbl convert on purpose; CInt and CLng raise runtime error 6 (Overflow) when the value does not fit.\n" +
 			"New variables start as 0, False or the empty string.",
@@ -114,11 +115,11 @@ Print True; " and "; False
 	{
 		ID:       "arrays",
 		Title:    "Arrays",
-		Keywords: []string{"ReDim", "Preserve", "Erase", "LBound", "UBound", "To"},
+		Keywords: []string{"ReDim", "Preserve", "Erase", "LBound", "UBound", "CopyArray", "To"},
 		Body: "Dim a(5) As Integer declares a fixed array with the indexes 0 to 5. A lower bound can be given: Dim b(1 To 3) As String. Bounds may be computed at run time. Dim m(2, 3) As Double has two dimensions.\n" +
 			"Dim d() As String declares a dynamic array. It stays empty (UBound -1) until ReDim d(1 To 10) allocates it. ReDim clears the elements; ReDim Preserve keeps the ones in the common index range. Erase empties a dynamic array and clears a fixed one.\n" +
 			"LBound(a) and UBound(a) return the bounds; UBound(m, 2) asks for the second dimension. An index outside the bounds raises runtime error 9 (Subscript out of range).\n" +
-			"Arrays are passed to procedures by reference: Sub Fill(a() As Integer).",
+			"Sub Fill(a() As Integer) and ByRef share the array. Explicit ByVal makes a private copy. CopyArray(a) creates an independent dynamic array with the same bounds and values.",
 		Example: `Dim squares(1 To 5) As Integer
 Dim grid(2, 3) As Integer
 Dim names() As String
@@ -145,7 +146,7 @@ Print
 		ID:       "type-blocks",
 		Title:    "TYPE records",
 		Keywords: []string{"Type", "End Type"},
-		Body: "Type ... End Type defines a record with named fields. A field can be a basic type, another TYPE or a fixed array.\n" +
+		Body: "Type ... End Type defines a record with named fields. A field can be a basic type, another TYPE, a fixed array or a dynamic array such as values() As Integer. Use ReDim r.values(9) to change a dynamic field.\n" +
 			"Dim p As Point creates a record value, and a dot reaches a field: p.x = 3. Arrays of records work too: pts(i).y = 0.\n" +
 			"Assigning one record variable to another copies every field, nested records and array fields included, so the two stay independent.\n" +
 			"A record passed ByRef lets the procedure change the caller's value; ByVal works on a copy.",
@@ -199,12 +200,12 @@ Print c.label; c.size.x; c.size.y; c.topLeft.x
 	{
 		ID:       "strings",
 		Title:    "Strings",
-		Keywords: []string{"Len", "Left", "Right", "Mid", "InStr", "UCase", "LCase", "Trim", "Replace", "Str", "Val", "Chr", "Asc", "$"},
+		Keywords: []string{"Len", "Left", "Right", "Mid", "InStr", "UCase", "LCase", "Trim", "Replace", "Str", "Val", "Chr", "Asc", "Split", "Join", "Format", "$"},
 		Body: "A String holds text as UTF-16 code units. A literal is written in double quotes, and two double quotes inside stand for one: \"say \"\"hi\"\"\". The constant QUOTE holds the same character.\n" +
 			"& joins strings and converts numbers with Str, which writes no leading space.\n" +
 			"Positions count from 1. Len(s) is the length. Left(s, n), Right(s, n) and Mid(s, start[, length]) cut out parts; InStr([start,] s, find) finds text and returns 0 when it is missing. UCase and LCase change the letter case; Trim, LTrim and RTrim remove spaces; Replace(s, find, replacement) replaces every match.\n" +
 			"Str(x) turns a number into text, and Val(s) reads the number at the start of s. Chr(code) and Asc(s) convert between a character and its code. String(n, code) and Space(n) repeat characters.\n" +
-			"Functions that return a String also accept a $ suffix, as in Left$(s, 2). Comparison is case-sensitive.",
+			"Split(s, separator) returns a String array, preserving empty fields. An empty separator splits into UTF-16 units. Join(parts, separator) combines a String array. Format(value, format) supports invariant D and X for integers, and F, E and G for numbers. For example, Format(12.5, \"F2\") returns \"12.50\".\n",
 		Example: `Dim s As String = "Hello, World"
 Print Len(s)
 Print Left(s, 5); "|"; Mid(s, 8, 3); "|"; Right$(s, 3)
@@ -390,7 +391,7 @@ If n < 4 Then GoTo Again
 		Keywords: []string{"Sub", "Function", "ByVal", "ByRef", "Optional", "Return", "End Sub", "End Function"},
 		Body: "Sub Name(parameters) ... End Sub declares a procedure. Call it with its name and the arguments without parentheses: Greet \"Ada\", 2.\n" +
 			"Function Name(parameters) As Type ... End Function returns a value. Assign the result to the function name or use Return value, and call it with parentheses: x = Twice(4).\n" +
-			"A parameter is written name As Type. Parameters are ByVal by default, so the procedure works on a copy; ByRef copies the final value back into the caller's variable. Arrays are always passed by reference. Optional parameters need a constant default: Optional times As Integer = 1.\n" +
+			"A parameter is written name As Type. Parameters are ByVal by default, so the procedure works on a copy; ByRef copies the final value back into the caller's variable. Array parameters share their storage unless marked ByVal. Optional parameters need a constant default: Optional times As Integer = 1.\n" +
 			"Procedures may call themselves. Variables declared inside a procedure are local; top-level Dim variables are global.",
 		Example: `Sub Greet(who As String, Optional times As Integer = 1)
     Dim i As Integer

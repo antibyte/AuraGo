@@ -27,8 +27,7 @@ End Interface
 ```
 
 An interface may contain only these three kinds of member. It has no fields, no constants, no constructors, no
-operators, and no `Shared` members. It cannot inherit from another interface, so `Inherits` is not allowed in an
-interface. A member that breaks one of these rules is reported as [[WB1031]], and the rules are shown under "Common
+operators, and no `Shared` members. An interface may inherit from other interfaces using `Inherits` before its members. A member that breaks one of these rules is reported as [[WB1031]], and the rules are shown under "Common
 mistakes".
 
 The first program declares an interface, two classes that implement it, and a `Sub` that works with either class:
@@ -386,27 +385,23 @@ Interface IShape
 End Interface
 ```
 
-Remove the `Public`. Interfaces cannot inherit from one another either, so a second interface that begins with
-`Inherits` is also reported as [[WB1031]]:
+Remove the `Public` modifier from the member declaration. To extend an interface, place `Inherits` before the
+new members. A class that implements `ISale` supplies both `Price` and `Discount`.
 
-```basic error=WB1031 title="Inherits in an interface"
+```basic title="Inheriting an interface"
 Interface IPriced
     Function Price() As Integer
 End Interface
-
 Interface ISale
     Inherits IPriced
     Function Discount() As Integer
 End Interface
 ```
 
-List the members that the second interface needs, and write them again.
-
 ## Summary
 
 - An interface lists members without bodies: `Sub` and `Function` headers, and `Property` lines.
-- An interface has no fields, constants, constructors, operators or modifiers, and it cannot inherit from another
-  interface.
+- An interface can inherit members from another interface. It declares public members without an access modifier.
 - A class lists the interfaces it implements in `Implements`, after `Inherits` and before its members.
 - A class implements a member with a `Public`, non-shared member of the same name, parameter types, return type and
   property accessors. A missing member is [[WB2206]].
@@ -569,3 +564,7 @@ Tour(New Car())
 pedal, pedal
 no ride
 ```
+
+## Inheriting interfaces
+
+An interface can list base interfaces in an `Inherits` line before its members. A class implementing the derived interface must provide the members of its base interfaces too. A value of the derived interface can be assigned to a variable of a base interface type.

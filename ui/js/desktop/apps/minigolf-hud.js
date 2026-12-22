@@ -76,7 +76,7 @@ export function createHud(elements, { tr, esc, icon }) {
         <ol class="mg-chips" data-chips aria-label="${esc(tr('players'))}"></ol>
         <div class="mg-map" data-map></div>
         <div class="mg-banner" data-banner hidden><strong data-banner-title></strong><span data-banner-lines></span></div>
-        <div class="mg-meter" data-meter hidden aria-hidden="true"><svg viewBox="0 0 96 96"><circle class="mg-meter-track" cx="48" cy="48" r="40"/><circle class="mg-meter-arc" data-meter-arc cx="48" cy="48" r="40" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 48 48)"/></svg><strong class="mg-meter-percent" data-meter-percent></strong><span class="mg-meter-distance" data-meter-distance></span></div>
+        <div class="mg-meter" data-meter hidden aria-hidden="true"><svg viewBox="0 0 96 96"><circle class="mg-meter-track" cx="48" cy="48" r="40"/><circle class="mg-meter-ticks" cx="48" cy="48" r="33" pathLength="100" transform="rotate(-90 48 48)"/><circle class="mg-meter-arc" data-meter-arc cx="48" cy="48" r="40" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 48 48)"/></svg><strong class="mg-meter-percent" data-meter-percent></strong><span class="mg-meter-distance" data-meter-distance></span></div>
         <div class="mg-cup-pointer" data-cup-pointer hidden aria-hidden="true">${icon('arrow')}</div>`;
     const $ = selector => hud.querySelector(selector);
     const plaque = { world: $('[data-plaque-world]'), hole: $('[data-plaque-hole]'), name: $('[data-plaque-name]'), meta: $('[data-plaque-meta]'), weather: $('[data-plaque-weather]') };

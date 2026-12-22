@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "model": "volcano-maple",
+  "date": "2026-12-21",
+  "tripo": {
+    "tool": "tripo_text_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "quad": false,
+    "face_limit": 6000,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "prompt_text": "A small Japanese red maple tree with a gently curved dark trunk, three branches and layered rounded cloud-shaped canopies of crimson and orange leaves, bonsai style. Stylized chunky toy-like game prop for a family minigolf diorama. Smooth clean surfaces, flat matte hand-painted colours, no gloss. One single closed solid object, isolated on a plain background: no ground plane, no base, no pedestal, no pot, no cast shadow, no text.",
+    "negative_prompt": "ground plane, base, pedestal, pot, grass, floor, sand, water, cast shadow, scenery, background, text, watermark, logo, people, animals, glossy, metallic, photorealistic",
+    "state": "success",
+    "task_id": "01a29ab3-98f7-76fe-8f3f-94db04bcd748",
+    "model_id": "01a29ab4-7897-76e6-a9bf-e40486667588",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "task_id": "01a29abd-eabf-71ca-ab42-f4adf5a7bd14",
+      "export_id": "01a29abd-ead5-7842-ae4b-45ad42433cd4",
+      "file_name": "volcano_maple.glb"
+    },
+    "raw_mesh_sha256": "c33d7cd66d83743575b316890af9ddf13fc47122f09b72c3aaa12ce9456e104b",
+    "raw_mesh_bytes": 629260,
+    "_note": "One text-to-3D task and one export per model, no silent re-runs. The raw download is the signed Tripo export; it stays outside the repository.",
+    "terms": "The model was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/minigolf/models/build.py",
+    "roster": "assets/minigolf/models/models.json"
+  }
+}

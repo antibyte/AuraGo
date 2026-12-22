@@ -22,6 +22,9 @@ type Module struct {
 	CallerLines bool   // errors raised in the module report the user statement that called into it (particles design 3.4)
 }
 
+//go:embed text.bas
+var textSource string
+
 //go:embed exceptions.bas
 var exceptionsText string
 
@@ -66,6 +69,7 @@ var particlesText string
 // no Public names: sema includes it whenever a user file is QB (P4b-20).
 func Modules() []Module {
 	return []Module{
+		{Name: "text", Path: "@prelude/text.bas", Text: textSource, Names: []string{"Split", "Join"}},
 		{Name: "exceptions", Path: "@prelude/exceptions.bas", Text: exceptionsText, Names: []string{"Exception", "RuntimeError"}},
 		{Name: "collections", Path: "@prelude/collections.bas", Text: collectionsText, Names: []string{"List", "Map", "Set", "Queue", "Stack"}},
 		{Name: "vec", Path: "@prelude/vec.bas", Text: vecText, Names: []string{"Vec2", "Vec3"}},

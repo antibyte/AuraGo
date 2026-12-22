@@ -1,7 +1,7 @@
 /* desktop-wallpaper-live.css — animated wallpapers (js/desktop/live-wallpapers.js). The WebGL
  * canvas lies behind the whole shell, taskbar and dock included, and fades in with its first
- * frame. Each wallpaper's gradient is the still fallback before that frame and whenever WebGL
- * is unavailable. */
+ * frame. Before that frame and whenever WebGL is unavailable each wallpaper shows its still
+ * fallback: a gradient, or for fractal_trip a picture of the shader at the time the still mode draws. */
 .vd-wallpaper-live {
     position: fixed;
     inset: 0;
@@ -54,7 +54,7 @@
 }
 
 .desktop-body[data-wallpaper="fractal_trip"] {
-    background: radial-gradient(circle at 50% 50%, #ff5ecf 0%, #7a3cff 22%, #1f0c4a 55%, #07030f 100%);
+    background: #050308 url("/img/wallpapers/themes/fractal_trip.webp") center / cover no-repeat fixed;
 }
 
 /* Moving pictures need the same legible labels as the photo wallpapers. */

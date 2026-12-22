@@ -40,7 +40,8 @@ func (o *PromptUsageObserver) begin(ctx context.Context, req openai.ChatCompleti
 	var system []openai.ChatCompletionMessage
 	for i, message := range req.Messages {
 		hashes[i] = promptFingerprint(message)
-		if message.Role == openai.ChatMessageRoleSystem && i == len(system) {
+		// The turn context changes between turns and is not part of the prefix.
+		if message.Role == openai.ChatMessageRoleSystem && i == len(system) && !llm.IsTurnContextText(message.Content) {
 			system = append(system, message)
 		}
 	}

@@ -232,6 +232,10 @@ func (c *checker) finishProcMember(ms *memberScope, m *types.Member, p *Proc, id
 
 // procMember declares an operator, a constructor (Sub New) or a method.
 func (c *checker) procMember(ms *memberScope, d *ast.ProcDecl) {
+	if len(d.TypeParams) > 0 {
+		c.genericMethodDecl(ms, d)
+		return
+	}
 	if d.Name == nil {
 		return
 	}
@@ -507,6 +511,9 @@ func (c *checker) fieldType(d *ast.FieldDecl) (types.Type, []types.Dim) {
 		t = c.resolveType(ne.Type)
 	} else {
 		c.report("WB2009", d.Name.S, "name", d.Name.Name)
+	}
+	if t != nil && d.DynamicRank > 0 {
+		t = types.NewArray(t, d.DynamicRank)
 	}
 	if t == nil || len(d.Dims) == 0 {
 		return t, nil

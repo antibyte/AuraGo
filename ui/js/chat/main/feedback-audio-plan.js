@@ -100,8 +100,13 @@ function toggleSpeakerMode() {
 }
 bindHeaderActivation(document.getElementById('speaker-toggle'), toggleSpeakerMode);
 
+// Spoken replies duck the soundscape from the first item until the queue is empty.
+function _reportSpeech(phase) {
+    if (typeof window !== 'undefined') window.AuraChatActivity?.audio(phase, 'tts', 'queue');
+}
+
 function _playNextInQueue() {
-    if (_audioQueue.length === 0) { _audioPlaying = false; return; }
+    if (_audioQueue.length === 0) { _audioPlaying = false; _reportSpeech('end'); return; }
     _audioPlaying = true;
     const src = _audioQueue.shift();
     const audio = new Audio(src);
@@ -117,6 +122,10 @@ function _playNextInQueue() {
         }
         next();
     };
+    _reportSpeech('start');
+    audio.addEventListener('playing', () => _reportSpeech('start'));
+    // Paused from outside (media keys, headset): quiet again until it resumes.
+    audio.addEventListener('pause', () => { if (!audio.ended) _reportSpeech('end'); });
     audio.addEventListener('ended', next, { once: true });
     audio.addEventListener('error', fail, { once: true });
     audio.play().catch(fail);

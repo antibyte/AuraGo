@@ -1654,7 +1654,7 @@
                 return;
             }
             if (typeof window.AudioPlayerApp.render === 'function') {
-                const ctx = Object.assign({}, context || {}, { esc, api, t, iconMarkup, mediaPreviewURL, mediaPreviewKind, setWindowMenus, clearWindowMenus, registerWindowCleanup, openApp, confirmDialog, promptDialog });
+                const ctx = Object.assign({}, context || {}, desktopFileDialogContext('audio-player'), { esc, api, t, iconMarkup, mediaPreviewURL, mediaPreviewKind, setWindowMenus, clearWindowMenus, registerWindowCleanup, openApp, confirmDialog, promptDialog, showContextMenu, readonly: desktopReadonly() });
                 return window.AudioPlayerApp.render(contentEl(id), id, ctx);
             }
         }

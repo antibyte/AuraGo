@@ -39,10 +39,11 @@
     const get = type => registry.get(type) || null;
     const types = () => Array.from(registry.keys());
 
-    function resolveFamily(widget, parent) {
+    // The theme of a widget: its own, else that of the nearest root. api.family is the style family the theme builds on (the modules branch on it), api.theme the theme itself.
+    function resolveTheme(widget, parent) {
         if (widget.family) return String(widget.family);
         const holder = parent && typeof parent.closest === 'function' ? parent.closest('[data-hd-family]') : null;
-        return (holder ? holder.getAttribute('data-hd-family') : '') || 'glass';
+        return (holder ? holder.getAttribute('data-hd-theme') || holder.getAttribute('data-hd-family') : '') || 'glass';
     }
     const sizeText = size => String((size && size.w) || 1) + 'x' + String((size && size.h) || 1);
 
@@ -52,9 +53,9 @@
         const t = typeof o.t === 'function' ? o.t : k => k, lang = o.lang || 'en';
         let mode = o.mode || 'view', destroyed = false, toneOverride, statusText = null;
         const variant = def.variants.includes(widget.variant) ? widget.variant : def.variants[0];
-        const family = resolveFamily(widget, o.parent);
+        const theme = resolveTheme(widget, o.parent), family = E.themes.base(theme);
         const frame = E.prim.frame({ title: '', icon: widget.icon || null, more: o.moreLabel || null });
-        const wrapper = el('div', { class: 'hd-widget', 'data-hd-type': widget.type, 'data-hd-variant': variant, 'data-hd-family': family, 'data-hd-size': sizeText(o.size),
+        const wrapper = el('div', { class: 'hd-widget', 'data-hd-type': widget.type, 'data-hd-variant': variant, 'data-hd-family': family, 'data-hd-theme': theme, 'data-hd-size': sizeText(o.size),
             'data-hd-status': 'ok', role: 'group', 'aria-labelledby': frame.titleId }, frame.el);
         if (o.parent) o.parent.appendChild(wrapper);
 
@@ -67,7 +68,7 @@
         } catch (err) { abandon(); throw err; }
 
         const api = Object.freeze(Object.defineProperties({
-            body: frame.body, widget, variant, family, t, fmt: F, prim: E.prim, icons: E.icons, signal: resources.signal, lang,
+            body: frame.body, widget, variant, family, theme, t, fmt: F, prim: E.prim, icons: E.icons, signal: resources.signal, lang,
             entity: fns.entity, can: fns.can, command: fns.command, moreInfo: fns.moreInfo, history: fns.history, announce: fns.announce,
             setTone(tone) { toneOverride = tone == null ? undefined : tone; writeTone(currentPrimary()); },
             setStatus(text) { statusText = text == null ? null : String(text); writeState(currentPrimary()); }
@@ -142,7 +143,7 @@
         }
         if (moreBtn) resources.on(moreBtn, 'click', () => { if (mode === 'view') fns.moreInfo(def.bindings[0]); });
         applyMode(); update();
-        return { el: wrapper, body: frame.body, family, update, resize, setMode, destroy };
+        return { el: wrapper, body: frame.body, family, theme, update, resize, setMode, destroy };
     }
 
     // A computed colour string as [r, g, b] (0-255), or null when it does not resolve. rgb()/rgba() are parsed directly; anything else a browser
@@ -209,7 +210,8 @@
                 if (fixed.length) LOOK_FIXED.set(root, fixed);
             }
             const radius = String(view.getComputedStyle(root).getPropertyValue('--vd-mat-card-radius') || ''), nums = radius.match(/-?\d*\.?\d+/g);
-            setAttr(root, 'data-hd-corners', nums && nums.every(n => Number(n) === 0) ? 'square' : null);
+            // Square desktop corners reach a dashboard that wears the desktop's colours; a theme in its own colours keeps its own shape.
+            setAttr(root, 'data-hd-corners', root.getAttribute('data-hd-palette') === 'theme' && nums && nums.every(n => Number(n) === 0) ? 'square' : null);
         } finally { if (probe) probe.remove(); }
     }
 

@@ -125,8 +125,8 @@ func TestDesktopHomeDashLiveHABrowser(t *testing.T) {
 		}
 	}
 
-	until(30*time.Second, "the home screen with the Home Assistant button", `()=>!!document.querySelector('.hdx-home .hdx-choice[data-action="create-ha"]:not([hidden])')&&!document.querySelector('.hdx-home .hdx-choice[data-action="create-ha"]').closest('[hidden]')`)
-	page.MustEval(`()=>document.querySelector('.hdx-home .hdx-choice[data-action="create-ha"]').click()`)
+	until(30*time.Second, "the home screen with the Home Assistant button", `()=>!!document.querySelector('.hdx-home .hdx-empty .hdx-choice[data-action="create-ha"]:not([hidden])')&&!document.querySelector('.hdx-home .hdx-empty .hdx-choice[data-action="create-ha"]').closest('[hidden]')`)
+	page.MustEval(`()=>document.querySelector('.hdx-home .hdx-empty .hdx-choice[data-action="create-ha"]').click()`)
 	until(20*time.Second, "the three pages and the coffee switch", `()=>document.querySelectorAll('.hdx-view .hd-tab').length===3&&!!document.querySelector('[data-hd-wid="w2"] [role="switch"]')`)
 	until(20*time.Second, "a live stream and the first values", `()=>{const r=document.querySelector('.hdx-view .hd-root'),w=document.querySelector('[data-hd-wid="w2"]'),l=document.querySelector('[data-hd-wid="w1"] .hd-slider');
 		return !!r&&r.dataset.hdConn==='live'&&!!w&&w.querySelector('[role="switch"]').getAttribute('aria-checked')==='false'&&!!l&&l.getAttribute('aria-valuenow')!==null;}`)

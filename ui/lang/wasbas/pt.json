@@ -399,6 +399,7 @@
   "wasbas.diag.WB2219": "'{name}' needs {expected} type argument(s) but got {got}",
   "wasbas.diag.WB2220": "Cannot infer type argument '{name}' of '{proc}'; add '(Of <type>)'",
   "wasbas.diag.WB2221": "'MyBase.{name}' is MustOverride and has no body to call",
+  "wasbas.diag.WB2222": "O tipo «{type}» não satisfaz a restrição «{constraint}» para «{name}»",
   "wasbas.diag.WB2301": "Error in {instance}: {message}",
   "wasbas.diag.WB2401": "'{name}' does not inherit from Exception",
   "wasbas.diag.WB2402": "'Throw' without a value is only allowed inside 'Catch'",
@@ -554,5 +555,14 @@
   "wasbas.demo.weather": "Compare dados de teste com o clima obtido via HTTPS.",
   "wasbas.demo.hostscope": "Confira o modo do host, o usuário, a função e as permissões.",
   "wasbas.demo.fieldnotes": "Mantenha um diário do projeto e verifique arquivos binários.",
-  "wasbas.demo.relay": "Teste mensagens localmente ou via um serviço WSS no servidor."
+  "wasbas.demo.relay": "Teste mensagens localmente ou via um serviço WSS no servidor.",
+  "wasbas.form.controls": "Controlos",
+  "wasbas.form.components": "Componentes",
+  "wasbas.form.Data": "Dados",
+  "wasbas.form.Interaction": "Interação",
+  "wasbas.form.Network": "Rede",
+  "wasbas.form.Media": "Multimédia",
+  "wasbas.form.Devices": "Dispositivos",
+  "wasbas.form.LocalAI": "IA local",
+  "wasbas.form.Output": "Saída"
 }

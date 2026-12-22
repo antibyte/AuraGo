@@ -49,6 +49,12 @@
         return null; }
     const validZones = z => (Array.isArray(z) ? z.filter(x => x && finite(x.from) && finite(x.to)) : []);
 
+    // Estimated width of a readout in em of its integer: the style sheet sizes hero numerals by it, so a long value gets smaller instead of running out of the card.
+    // The floor keeps every short value at one size, so a reading that goes from 9.9 to 10.0 does not change the type size.
+    function widthEm(p, degree, trend) {
+        const all = p.int + p.frac, digits = all.replace(/[^0-9]/g, '').length;
+        return Math.max(3.3, digits * 0.64 + (all.length - digits) * 0.32 + (degree ? 0.2 : 0) + p.unit.length * 0.28 + (trend ? 0.4 : 0) + 0.1);
+    }
     function numeral(opts) {
         const o = opts || {}, lang = langOf(o);
         const node = root('span', 'hd-numeral', o), trendIcon = !!o.trendIcon;
@@ -65,6 +71,7 @@
                 const p = F.split(s.value, { decimals: s.decimals ?? o.decimals, lang, unit: s.unit ?? o.unit });
                 int.textContent = p.int; frac.textContent = p.frac; unitEl.textContent = p.unit; setAttr(node, 'data-hd-empty', p.empty);
                 degEl.textContent = (s.degree ?? o.degree) ? DEG : '';
+                setVars(node, { '--hd-num-em': widthEm(p, degEl.textContent, trendIcon && s.trend).toFixed(2) });
             }
             const glyph = Object.prototype.hasOwnProperty.call(TREND, s.trend) ? TREND[s.trend] : '';
             if (trendSlot) trendSlot(glyph ? 'trend-' + s.trend : null); else trendEl.textContent = glyph;
@@ -73,6 +80,7 @@
         return finish(node, set);
     }
 
+    // opts.fit: the number of digit cells that always show. Leading cells beyond it appear only when the value needs them, so the readout starts where the title starts.
     function segReadout(opts) {
         const o = opts || {}, lang = langOf(o), digits = Math.max(1, Math.floor(o.digits || 4)), W = 12, H = 20, paths = G.segmentPaths(W, H, 2.4, 0.6);
         const node = root('span', 'hd-seg7', o, { role: 'img', 'aria-label': o.label });
@@ -81,7 +89,7 @@
         for (let i = 0; i < digits; i++) {
             const g = svgEl('g', { class: 'hd-seg7-digit', 'data-index': i, transform: 'translate(' + (16 * i) + ' 0)' }), segs = {};
             for (const k of ['a', 'b', 'c', 'd', 'e', 'f', 'g']) { segs[k] = svgEl('path', { class: 'hd-seg7-seg', 'data-seg': k, d: paths[k] }); g.appendChild(segs[k]); }
-            const dp = svgEl('path', { class: 'hd-seg7-dp', d: paths.dp }); g.appendChild(dp); svg.appendChild(g); cells.push({ segs, dp });
+            const dp = svgEl('path', { class: 'hd-seg7-dp', d: paths.dp }); g.appendChild(dp); svg.appendChild(g); cells.push({ g, segs, dp });
         }
         const unitEl = el('span', { class: 'hd-seg7-unit', text: o.unit || '' });
         node.appendChild(svg); node.appendChild(unitEl);
@@ -89,7 +97,12 @@
             const s = state || {}; applyState(node, s);
             const v = finite(s.value) ? s.value : null, unit = s.unit ?? o.unit, decimals = s.decimals ?? o.decimals;
             const text = typeof s.text === 'string' ? s.text : v === null ? '' : F.number(v, { decimals, lang, grouping: false });
-            const glyphs = G.sevenSeg(text).slice(-digits), offset = digits - glyphs.length;
+            const glyphs = G.sevenSeg(text).slice(-digits), offset = digits - glyphs.length, shown = Math.max(Math.min(digits, o.fit || digits), glyphs.length);
+            if (o.fit) {
+                svg.setAttribute('viewBox', 16 * (digits - shown) + ' 0 ' + 16 * shown + ' 20');
+                cells.forEach((c, i) => setAttr(c.g, 'display', i < digits - shown ? 'none' : null));
+                setVars(node, { '--hd-seg-em': (shown * 0.8 + String(unit || '').length * 0.27 + 0.35).toFixed(2) });
+            }
             cells.forEach((c, i) => { const gl = i >= offset ? glyphs[i - offset] : null;
                 for (const k of Object.keys(c.segs)) setAttr(c.segs[k], 'data-lit', !!gl && gl.segs.includes(k)); setAttr(c.dp, 'data-lit', !!gl && gl.dp); });
             setAttr(node, 'data-hd-empty', v === null && typeof s.text !== 'string'); unitEl.textContent = unit || '';
@@ -100,7 +113,7 @@
 
     // Shared gauge frame: readout numeral and min/max labels.
     function gaugeParts(o, lang) {
-        const num = o.readout === 'seg7' ? segReadout({ digits: 4, decimals: o.decimals, unit: o.unit, lang }) : numeral({ chars: o.chars || 4, unit: o.unit, decimals: o.decimals, lang });
+        const num = o.readout === 'seg7' ? segReadout({ digits: 4, fit: 3, decimals: o.decimals, unit: o.unit, lang }) : numeral({ chars: o.chars || 4, unit: o.unit, decimals: o.decimals, lang });
         return { num, readout: el('span', { class: 'hd-gauge-readout' }, num.el), minEl: el('span', { class: 'hd-gauge-min' }), maxEl: el('span', { class: 'hd-gauge-max' }) };
     }
     function zonePaths(zones, r, start, sweep, min, max) {

@@ -200,7 +200,7 @@ func homeDashTemplateHA(entities []homedash.Entity, name, unassigned string, max
 	}
 	return homedash.Dashboard{
 		Name: name,
-		Look: homedash.Look{Family: "glass", Palette: homedash.Palette{Mode: "theme"}, Backdrop: homedash.Backdrop{Kind: "theme"},
+		Look: homedash.Look{Family: "glass", Palette: homedash.Palette{Mode: "signature"}, Backdrop: homedash.Backdrop{Kind: "theme"},
 			Density: "comfortable", RadiusScale: 1},
 		Grid:  homedash.Grid{RowUnit: homedash.RowUnit{Auto: true}, Fit: "scroll"},
 		Pages: pages,

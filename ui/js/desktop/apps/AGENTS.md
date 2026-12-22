@@ -2,6 +2,9 @@
 
 ## WasBas
 
+- The designer uses the shared `runtime/gui.js` control and component catalog. Keep visible controls on the form and nonvisual components in the tray. `wasbas-form-source.js` owns the checksummed BASIC block, generated operations and typed event bindings; preserve editable handlers outside the block. The reference interpreter mirrors GUI kinds and defaults.
+- Component operations start explicitly. Keep device and model consent in the existing runtime, check HostCan for database and document operations, and release resources on close or cancellation. File downloads use the bounded parent confirmation bridge. Verify the source round trip in `scripts/wasbas/test-editor-unit.mjs` and the live workflow in `TestWasBasDesignerComponentsBrowser`.
+
 - `wasbas/wasbas-llm.js` owns one browser inference session. Accept only current-run `wb:ai-llm` requests for builds importing `wb_ai.llm`. The user chooses a trusted local GGUF or approves the pinned LFM3 download. Keep file access, weight verification and inference outside the BASIC frame. Release workers on cancellation of loading, unload, stop, replacement and disposal. Keep WebGPU and CPU WASM status distinct.
 - Use one wllama slot and send only new text in `delta` to `runtime/ai.js`. Bound worker inactivity and cancellation, leave the user's choice untimed and retry a lost GPU on CPU only before any text. Discard late callbacks and clear readiness on terminal worker loss. Keep Blob loading independent of OPFS. Verify cancellation, blocked storage, CPU fallback, block integrity and streaming with `node scripts/wasbas/test-ai-unit.mjs`.
 - In the IDE, `wasbas-llm.js` also runs as a dedicated WebGPU controller. Let it drain wllama without per-token acknowledgements from the UI. Keep the picker, request ownership and watchdog in the trusted parent. File exports use the direct controller. Check First Light with several consecutive questions and Escape, measuring time to first text separately from gaps between updates.
@@ -172,7 +175,7 @@
 
 ## App start logos
 
-- Chibi Sensei and HomeDash use versioned `ui/img/chibi-sensei-home.webp` and `ui/img/homedash-home.webp` artwork below their scrollable project or dashboard cards. HomeDash uses the same logo in its first-run art slot.
+- Chibi Sensei and HomeDash use versioned `ui/img/chibi-sensei-home.webp` and `ui/img/homedash-home.webp` artwork below their scrollable project or dashboard cards. HomeDash signs the end of its gallery with it, behind the cards (`z-index: -1`), and uses the same logo in its first-run art slot.
 - Quick Connect renders versioned `ui/img/quick-connect-home.webp` behind the idle console instructions. The console that replaces the boot screen owns the whole area during a session.
 - The logos are decorative and pointer-transparent. Use an empty alt attribute and keep growable lists and console controls in the foreground.
 
@@ -1002,13 +1005,15 @@ after the built-in installers and before the markup exists. DOM work belongs in 
 
 ## Music player
 
-- `audio-player` is the native window for audio files. It is not the WebAmp launcher (`music-player`) and it never opens the gallery lightbox. Style: `css/desktop-app-audio-player.css`, prefix `vd-player`. Scripts, in order: `audio-player-tags.js`, `audio-player-visualizer.js`, `audio-player-eq.js`, `audio-player.js`.
-- `audio-player-visualizer.js` provides five switchable modes (`bars`, `radial`, `wave`, `nebula`, `horizon`) exposed via `[data-visualizer-mode]` and `[data-viz-pill]`. It only paints its canvas, honours `data-animations="false"` / `prefers-reduced-motion`, adapts to dark/light schemes, and derives a harmonized cover palette when a readable cover swatch sets `--pl-cover` / `setCoverColor`. Loudness reaches the shell via `onEnergy(bass, energy)` and writes `--pl-pulse` only on `.vd-player-glow`. Theme attribute changes refresh that accent only while no cover tint is active.
-- `audio-player-eq.js` owns the 8-band `BiquadFilterNode` Web Audio chain (`60, 170, 350, 1000, 2400, 6000, 12000, 16000` Hz, `±12 dB`, soft ceiling limiter), 10 factory presets, analytical RBJ SVG frequency-response curve, and `localStorage` custom profile persistence (`aurago.audio-player.eq.v1`, max 24 profiles). The player wires `source -> eqChain -> analyser -> gain -> destination` inside `ensureGraph()`.
-- Playback, the folder queue, shuffle, repeat, speed, keyboard shortcuts, and media-session handlers stay in `audio-player.js`. Build rows once per folder load. Move the single meter on selection and update tags and duration in place. Keep timeline layout contained and skip layout of offscreen rows.
-- Only visible playback with motion enabled drives the spectrum loop. Pause and reduced motion allow single redraws for changes. Hidden tabs and minimized windows stop scheduling frames without stopping audio. Cap foreground paints at 30 fps and throttle inactive windows.
-- Visible copy uses `desktop.audio_player_*` keys across all 16 locales. Verify `node scripts/test-audio-player-eq.mjs`, `npm run check:ui`, and `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run 'TestAudioPlayer|TestDesktopAudioPlayer.*Browser'` including the 500-track playback test.
-- Media events publish idle/paused/playing/buffering/ended/error through the shared owner registration. Return asynchronous transport results, retain priority 60 and prevent late events or promises from claiming ownership after disposal. The shell subscribes to that state and delegates controls to the existing player.
+- `audio-player` is the native window for audio files. It is not the WebAmp launcher (`music-player`) and it never opens the gallery lightbox. Style: `css/desktop-app-audio-player.css`, prefix `vd-player`. The module loader lists the scripts in order: kit, tags, library, viz-signal, viz-gl, viz-cosmos, viz-matter, viz-worlds, viz-shapes, visualizer, eq, engine, list, wave, views, panels and `audio-player.js` last. `audio-player-visualizer-2d.js` and `audio-player-analysis-worker.js` load on demand by URL.
+- `audio-player.js` owns the shell: queue, transport, stage, cinema mode, menus, shortcuts, media session and the saved session. `-views.js` draws the library pages, `-panels.js` the four tabs (queue, lyrics, sound, visuals), `-list.js` the virtual song list, `-wave.js` the waveform seek bar. Settings live in `aurago.audio-player.prefs.v1`.
+- `audio-player-library.js` scans `Music` (all subfolders), reads tags in a small worker queue and caches tags, covers, analysis and play counts in IndexedDB `aurago-audio-player`. Playlists are plain `Music/Playlists/*.m3u8` files; `Favorites.m3u8` holds the favorites; lyrics are saved as `.lrc` next to the song. A playlist that could not be read keeps `paths = null` and must never be written back (`readable()`), and entries without a file stay in the list.
+- A song object carries its track number in `track`; queue entries wrap the song as `{ track }`. Test for `path` to tell them apart.
+- `audio-player-engine.js` plays on two `<audio>` decks for gapless joins and crossfades; the audible one carries `data-live`. Graph: deck, loudness, fade, EQ, effects (only while used), analyser, volume. `audio-player-eq.js` owns the 8-band chain, the presets, the response curve and the saved profiles (`aurago.audio-player.eq.v1`, at most 24).
+- `audio-player-visualizer.js` controls ten WebGL2 scenes (`MODES`). The `-viz-*.js` files register a scene with `AudioPlayerGL.scene(id, factory)`; shared passes, noise, bloom and the GPU budget live in `-viz-gl.js`, the beat and band analysis in `-viz-signal.js`. Quality `auto` refuses software rendering and falls back to the 2D renderer, whose flat modes map through `FLAT_MODES`. Shaders are our own; do not paste third-party code. A new scene needs a `mode_*` text in all languages and a picture `ui/img/audio-player/<mode>.webp` (320x180).
+- Only visible playback with motion enabled drives the frame loop. `data-animations="false"` and `prefers-reduced-motion` show a still picture; for the latter the stage offers a start button (`forceMotion`). Pausing lets the scene come to rest. Hidden and minimized windows stop drawing without stopping audio. `--pl-pulse` is written only on `.vd-player-glow`, and nothing over the canvas may use `backdrop-filter`.
+- Media events publish idle/paused/playing/buffering/ended/error through the shared owner registration. Return asynchronous transport results, retain priority 60 and prevent late events or promises from claiming ownership after disposal.
+- Visible copy uses `desktop.audio_player_*` keys across all 16 locales. Verify `node scripts/test-audio-player-eq.mjs`, `npm run check:ui`, and `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run 'TestAudioPlayer|TestDesktopAudioPlayer.*Browser'`.
 
 ## Synth Studio
 
@@ -5290,10 +5295,26 @@ buttons and menu popovers remain excluded from those gestures.
   `chess-agent.js` (AuraGo agent move API client), `chess-coach.js`
   (`window.ChessCoach`: computer vs computer, the cheat button and the hint,
   driven through `window.ChessCoachApi`), `chess-3d-stage.js`
-  (`window.ChessStage3D`: grain, studio environment, coordinate, lamp-pool,
+  (`window.ChessStage3D`: grain, studio environment, rim-label, lamp-pool,
   felt, contact-shadow and backdrop texture builders),
   `chess-3d-markers.js` (`window.ChessMarkers3D`: the flat marks on the
-  squares) and `chess-3d.js` (the optional 3D board).
+  squares), the capture duels (`chess-3d-duel*.js`, `chess-3d-grip.js`,
+  `chess-3d-shatter.js`) and `chess-3d.js` (the optional 3D board).
+- Chess captures in the 3D view are staged duels. `chess-3d-duel.js` conducts:
+  `chess-3d-figures.js` hands it each capture as one step of the move queue,
+  and it runs the duel clock, slow motion, freezes and events.
+  `chess-3d-duel-pack.js` loads `/3d/chess/duel-v1/`, `chess-3d-duel-camera.js`
+  borrows the player's camera and must give it back in the same pose,
+  `chess-3d-duel-fx.js` and `chess-3d-duel-kit.js` draw blood, sparks, fire and
+  ash, `chess-3d-grip.js` closes the hands around the weapon, and
+  `chess-3d-shatter.js` breaks the captured piece of the classic set. A click
+  on the board or Escape skips a duel. New game, undo, review, flip, a set
+  switch and dispose must end it with camera, light, materials and geometry
+  restored. Reduced motion never starts one, and a missing pack falls back to
+  the figures' own `attack` and `fall` clips. The camera, times, effects and
+  sounds of a scene live in `assets/chess-3d/duel/scenes.py`, not in the
+  runtime; its README has the build steps. Verify with
+  `npm run test:chess-duel` and `go test ./ui/ -run TestDesktopChess`.
 - `chess-coach.js` owns the computer vs computer loop, the cheat button and
   the hint; `chess.js` only wires them through `window.ChessCoachApi`. The
   loop plays the next engine move only after `window.ChessView3D.busy(state)`
@@ -6964,7 +6985,9 @@ registration lives in `internal/desktop/types.go`.
   `ui/desktop_runtime_performance_test.go` for enforced markers.
 - Keep Chess split across `chess.js`, `chess-fx.js`, `chess-table.js`,
   `chess-commentary.js`, `chess-engine.js`, `chess-agent.js`, `chess-coach.js`,
-  `chess-3d-stage.js`, `chess-3d-markers.js` and `chess-3d.js`; do not fold
+  `chess-3d-stage.js`, `chess-3d-markers.js`, the duel modules
+  (`chess-3d-duel*.js`, `chess-3d-grip.js`, `chess-3d-shatter.js`) and
+  `chess-3d.js`, which sits just below the 1,100-line limit; do not fold
   worker, API bridge, template, FX/audio, table, coach, stage-texture,
   square-mark or commentary helpers into the main app file. `chess-fx.js`, `chess-table.js`,
   `chess-3d-stage.js`, `chess-3d-markers.js` and `chess-commentary.js` must
@@ -7518,9 +7541,13 @@ registration lives in `internal/desktop/types.go`.
   Public table merge/split operations live in `scripts/writer-table-ops.js`.
   Exposes `window.WriterApp`. No child DOX file needed.
 - `pet-picker.js` - Pet catalog, scale/enabled/always-on-top settings, and
-  ZIP import. All 27 separate model pets with subcategory `3d` use version-bound
+  ZIP import. All 31 separate model pets with subcategory `3d` use version-bound
   posters through `PetRuntime.modelAssetFolder(id)`; unknown IDs keep sprite
   previews. 3D source/runtime ownership is `../../../../assets/desktop-pets/AGENTS.md`.
+  Every preview loops over 6 s with CSS only: model cards swap the poster for the
+  pre-rendered `preview.webp` once visible (never a live model or the fallback
+  sprite), 2D cards play idle and waving rows. One `IntersectionObserver` per
+  grid pauses off-screen cards; disconnect it on re-render and cleanup.
   Scale text uses `desktop.pet_scale_value`. Load,
   activate, settings, and import notifies use
   `desktop.request_failed`. Invalid ZIP names stay on

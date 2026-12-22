@@ -28,7 +28,8 @@ HEIGHTS = {'pawn': 0.068, 'rook': 0.080, 'knight': 0.082, 'bishop': 0.084, 'quee
 STEP_SOUND = {'pawn': 'boots', 'rook': 'armor', 'knight': 'armor', 'bishop': 'soft', 'queen': 'soft', 'king': 'boots'}
 BODY_SOUND = {'pawn': 'cloth', 'rook': 'armor', 'knight': 'armor', 'bishop': 'cloth', 'queen': 'cloth', 'king': 'cloth'}
 SOUND_KINDS = ('step-armor', 'step-boots', 'step-soft', 'swing', 'hit-armor', 'hit-cloth', 'fall-armor', 'fall-cloth', 'cheer')
-TRIANGLES = 6000
+# the kings' ermine and fur capes and their hair fray at 6,000 triangles in the close-ups of the capture duels
+TRIANGLES = {'pawn': 6000, 'rook': 6000, 'knight': 6000, 'bishop': 6000, 'queen': 6000, 'king': 12000}
 BASE_PX, NORMAL_PX = 1024, 512
 ROUGHNESS = 0.78
 BUDGET = 12 * 1024 * 1024
@@ -94,7 +95,7 @@ def build(figure):
     select_only([body])
     count = sum(len(p.vertices) - 2 for p in body.data.polygons)
     decimate = body.modifiers.new('Decimate', 'DECIMATE')
-    decimate.ratio = min(1.0, TRIANGLES / count)
+    decimate.ratio = min(1.0, TRIANGLES[piece] / count)
     decimate.use_collapse_triangulate = True
     bpy.ops.object.modifier_move_to_index(modifier=decimate.name, index=0)
     bpy.ops.object.modifier_apply(modifier=decimate.name)

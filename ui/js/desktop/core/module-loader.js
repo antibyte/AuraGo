@@ -35,7 +35,7 @@
         'wasbas-manual': { styles: appStyles('/fonts/jetbrains-mono.css', '/css/wasbas-manual-content.css', '/css/desktop-app-wasbas-manual.css'), scripts: ['/js/desktop/apps/wasbas-manual/wasbas-manual-search.js', '/js/desktop/apps/wasbas-manual/wasbas-manual-view.js', '/js/desktop/apps/wasbas-manual/wasbas-manual.js'] },
         homedash: {
             styles: appStyles('/css/homedash.bundle.css', '/css/desktop-app-homedash.css'),
-            scripts: ['/js/homedash/hd-core.js', '/js/homedash/hd-format.js', '/js/homedash/hd-colour.js', '/js/homedash/hd-grid.js', '/js/homedash/hd-layout.js', '/js/homedash/hd-doc.js', '/js/homedash/hd-history.js', '/js/homedash/hd-icons.js', '/js/homedash/hd-geometry.js', '/js/homedash/hd-input.js', '/js/homedash/hd-prim-displays.js', '/js/homedash/hd-prim-controls.js', '/js/homedash/hd-widgets.js', '/js/homedash/hd-control.js', '/js/homedash/hd-popover.js', '/js/homedash/widgets/hd-w-misc.js', '/js/homedash/widgets/hd-w-climate.js', '/js/homedash/widgets/hd-w-light.js', '/js/homedash/widgets/hd-w-sensor.js', '/js/homedash/widgets/hd-w-switch.js', '/js/homedash/widgets/hd-w-action.js', '/js/homedash/widgets/hd-w-select.js', '/js/homedash/widgets/hd-w-number.js', '/js/homedash/hd-moreinfo.js', '/js/homedash/hd-tone.js', '/js/homedash/hd-api.js', '/js/homedash/hd-stream.js', '/js/homedash/hd-store.js', '/js/homedash/hd-command.js','/js/homedash/hd-catalog.js', '/js/homedash/hd-render.js', '/js/homedash/hd-sheet.js', '/js/homedash/hd-view.js', '/js/homedash/hd-clipboard.js', '/js/homedash/hd-commands.js', '/js/homedash/hd-save.js', '/js/homedash/hd-gestures.js', '/js/homedash/hd-editbar.js', '/js/homedash/hd-form.js', '/js/homedash/hd-samples.js', '/js/homedash/hd-palette.js', '/js/homedash/hd-entity-picker.js', '/js/homedash/hd-inspector.js', '/js/homedash/hd-look.js', '/js/homedash/hd-designer-dialogs.js', '/js/homedash/hd-designer.js', '/js/homedash/hd-app.js', '/js/desktop/apps/homedash-home.js', '/js/desktop/apps/homedash.js']
+            scripts: ['/js/homedash/hd-core.js', '/js/homedash/hd-format.js', '/js/homedash/hd-colour.js', '/js/homedash/hd-grid.js', '/js/homedash/hd-layout.js', '/js/homedash/hd-doc.js', '/js/homedash/hd-history.js', '/js/homedash/hd-icons.js', '/js/homedash/hd-geometry.js', '/js/homedash/hd-input.js', '/js/homedash/hd-prim-displays.js', '/js/homedash/hd-prim-controls.js', '/js/homedash/hd-widgets.js', '/js/homedash/hd-control.js', '/js/homedash/hd-popover.js', '/js/homedash/widgets/hd-w-misc.js', '/js/homedash/widgets/hd-w-climate.js', '/js/homedash/widgets/hd-w-light.js', '/js/homedash/widgets/hd-w-sensor.js', '/js/homedash/widgets/hd-w-switch.js', '/js/homedash/widgets/hd-w-action.js', '/js/homedash/widgets/hd-w-select.js', '/js/homedash/widgets/hd-w-number.js', '/js/homedash/hd-moreinfo.js', '/js/homedash/hd-tone.js', '/js/homedash/hd-api.js', '/js/homedash/hd-stream.js', '/js/homedash/hd-store.js', '/js/homedash/hd-command.js','/js/homedash/hd-catalog.js', '/js/homedash/hd-render.js', '/js/homedash/hd-sheet.js', '/js/homedash/hd-view.js', '/js/homedash/hd-mini.js', '/js/homedash/hd-clipboard.js', '/js/homedash/hd-commands.js', '/js/homedash/hd-save.js', '/js/homedash/hd-gestures.js', '/js/homedash/hd-editbar.js', '/js/homedash/hd-form.js', '/js/homedash/hd-samples.js', '/js/homedash/hd-palette.js', '/js/homedash/hd-entity-picker.js', '/js/homedash/hd-inspector.js', '/js/homedash/hd-look.js', '/js/homedash/hd-designer-dialogs.js', '/js/homedash/hd-designer.js', '/js/homedash/hd-app.js', '/js/desktop/apps/homedash-home.js', '/js/desktop/apps/homedash.js']
         },
         storymaker: {
             styles: appStyles('/css/desktop-app-storymaker.css'),
@@ -374,9 +374,22 @@
         'audio-player': {
             styles: appStyles('/css/desktop-app-audio-player.css'),
             scripts: [
+                '/js/desktop/apps/audio-player-kit.js',
                 '/js/desktop/apps/audio-player-tags.js',
+                '/js/desktop/apps/audio-player-library.js',
+                '/js/desktop/apps/audio-player-viz-signal.js',
+                '/js/desktop/apps/audio-player-viz-gl.js',
+                '/js/desktop/apps/audio-player-viz-cosmos.js',
+                '/js/desktop/apps/audio-player-viz-matter.js',
+                '/js/desktop/apps/audio-player-viz-worlds.js',
+                '/js/desktop/apps/audio-player-viz-shapes.js',
                 '/js/desktop/apps/audio-player-visualizer.js',
                 '/js/desktop/apps/audio-player-eq.js',
+                '/js/desktop/apps/audio-player-engine.js',
+                '/js/desktop/apps/audio-player-list.js',
+                '/js/desktop/apps/audio-player-wave.js',
+                '/js/desktop/apps/audio-player-views.js',
+                '/js/desktop/apps/audio-player-panels.js',
                 '/js/desktop/apps/audio-player.js'
             ]
         },
@@ -777,6 +790,13 @@
                 '/js/desktop/apps/chess-3d-markers.js',
                 '/js/desktop/apps/chess-3d-sound.js',
                 '/js/desktop/apps/chess-3d-queue.js',
+                '/js/desktop/apps/chess-3d-duel-kit.js',
+                '/js/desktop/apps/chess-3d-duel-fx.js',
+                '/js/desktop/apps/chess-3d-duel-camera.js',
+                '/js/desktop/apps/chess-3d-grip.js',
+                '/js/desktop/apps/chess-3d-duel-pack.js',
+                '/js/desktop/apps/chess-3d-duel.js',
+                '/js/desktop/apps/chess-3d-shatter.js',
                 '/js/desktop/apps/chess-3d-figures.js',
                 '/js/desktop/apps/chess-3d.js',
                 '/js/desktop/apps/chess-3d-mode.js',

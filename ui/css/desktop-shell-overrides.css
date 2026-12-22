@@ -948,3 +948,11 @@
         backdrop-filter: none;
     }
 }
+
+/* Light schemes: the control fill is opaque white, which on a wallpaper reads as a rendering fault. A keyboard-focused
+   icon keeps its ring and takes the selection tint instead. */
+:where(.desktop-body[data-scheme="light"]) .vd-icon:focus-visible {
+    background: rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.18);
+    border-color: rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.52);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}

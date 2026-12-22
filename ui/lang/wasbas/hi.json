@@ -399,6 +399,7 @@
   "wasbas.diag.WB2219": "'{name}' needs {expected} type argument(s) but got {got}",
   "wasbas.diag.WB2220": "Cannot infer type argument '{name}' of '{proc}'; add '(Of <type>)'",
   "wasbas.diag.WB2221": "'MyBase.{name}' is MustOverride and has no body to call",
+  "wasbas.diag.WB2222": "प्रकार '{type}', '{name}' के लिए तय शर्त '{constraint}' पूरी नहीं करता",
   "wasbas.diag.WB2301": "Error in {instance}: {message}",
   "wasbas.diag.WB2401": "'{name}' does not inherit from Exception",
   "wasbas.diag.WB2402": "'Throw' without a value is only allowed inside 'Catch'",
@@ -554,5 +555,14 @@
   "wasbas.demo.weather": "नमूना डेटा की तुलना HTTPS से मिले मौसम के डेटा से करें।",
   "wasbas.demo.hostscope": "होस्ट मोड, उपयोगकर्ता, भूमिका और अनुमतियाँ देखें।",
   "wasbas.demo.fieldnotes": "प्रोजेक्ट की डायरी लिखें और बाइनरी फ़ाइलें जाँचें।",
-  "wasbas.demo.relay": "संदेश स्थानीय रूप से या सर्वर की WSS सेवा से जाँचें।"
+  "wasbas.demo.relay": "संदेश स्थानीय रूप से या सर्वर की WSS सेवा से जाँचें।",
+  "wasbas.form.controls": "नियंत्रण",
+  "wasbas.form.components": "घटक",
+  "wasbas.form.Data": "डेटा",
+  "wasbas.form.Interaction": "अंतःक्रिया",
+  "wasbas.form.Network": "नेटवर्क",
+  "wasbas.form.Media": "मीडिया",
+  "wasbas.form.Devices": "उपकरण",
+  "wasbas.form.LocalAI": "स्थानीय AI",
+  "wasbas.form.Output": "आउटपुट"
 }

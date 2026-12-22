@@ -2,6 +2,7 @@ package sema
 
 import (
 	"sort"
+	"strings"
 
 	"aurago/internal/wasbas/diag"
 	"aurago/internal/wasbas/source"
@@ -162,7 +163,7 @@ func buildIndex(c *checker) *Index {
 	procOf := map[*Proc]int{}
 	for _, sym := range c.prog.Symbols {
 		kind := indexKind(sym)
-		if kind == "" || !sym.Decl.IsValid() || c.hiddenSym(sym) {
+		if kind == "" || !sym.Decl.IsValid() || c.hiddenSym(sym) || strings.HasPrefix(sym.Name, "@with") || strings.HasPrefix(sym.Name, "$") {
 			continue
 		}
 		container := -1

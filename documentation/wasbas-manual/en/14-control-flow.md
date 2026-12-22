@@ -12,6 +12,8 @@ examples in [[loops]], and this chapter gives the complete set of forms and thei
 
 ## If
 
+The expression `If(condition, yes, no)` returns one of two values. Only the selected expression runs. Both branches must have compatible types. A `While` block may close with `End While` or `Wend`.
+
 An `If` statement runs its statements when a condition is true. The condition may be a `Boolean` or a number, and a
 number counts as true when it is not zero. A condition of any other type is WB2106.
 

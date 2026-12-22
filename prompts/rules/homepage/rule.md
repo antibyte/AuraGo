@@ -10,8 +10,6 @@ keywords:
   - website
   - landing page
   - webseite
-  - seite
-  - site
   - startseite
   - netlify
   - vercel

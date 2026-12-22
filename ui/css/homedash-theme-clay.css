@@ -1,0 +1,28 @@
+/* HomeDash theme Clay (style family Glass): thick, matt, rounded pieces. Each kind of widget has its own pastel, light falls from above, the lower edge turns away from it. */
+.hd-widget[data-hd-theme="clay"] {
+  --hd-clay-tint: var(--hd-clay-butter, var(--hd-accent)); --hd-clay-face: color-mix(in srgb, var(--hd-clay-tint) var(--hd-clay-k, 20%), var(--hd-surface-solid));
+  --hd-surface: var(--hd-clay-face); --hd-card-bg: var(--hd-clay-face); --hd-card-border: 1px solid transparent; --hd-g-sheen: linear-gradient(transparent, transparent);
+  --hd-focus-gap: var(--hd-clay-face);
+  --hd-clay-dark: color-mix(in srgb, var(--hd-shadow-ink) var(--hd-clay-lo, 24%), transparent); --hd-clay-lite: color-mix(in srgb, var(--hd-edge-tint) var(--hd-clay-hi, 40%), transparent);
+  --hd-shadow-card: inset 0 -7px 12px -5px var(--hd-clay-dark), inset 0 5px 9px -4px var(--hd-clay-lite), 0 14px 24px -12px color-mix(in srgb, var(--hd-shadow-ink) var(--hd-sa-5), transparent), 0 3px 6px -3px color-mix(in srgb, var(--hd-shadow-ink) var(--hd-sa-3), transparent);
+  --hd-edge-hi: inset 0 3px 5px -2px var(--hd-clay-lite); --hd-g-surface-edge: inset 0 -3px 5px -2px var(--hd-clay-dark), 0 3px 6px -2px color-mix(in srgb, var(--hd-shadow-ink) var(--hd-sa-4), transparent);
+  --hd-track-inset: inset 0 2px 4px color-mix(in srgb, var(--hd-shadow-ink) var(--hd-sa-4), transparent);
+  --hd-g-fill-hi: inset 0 2px 3px -1px color-mix(in srgb, var(--hd-edge-tint) 46%, transparent), inset 0 -2px 4px -1px color-mix(in srgb, var(--hd-shadow-ink) 24%, transparent);
+  --hd-thumb-shadow: inset 0 -3px 5px -2px color-mix(in srgb, var(--hd-shadow-ink) 24%, transparent), 0 2px 5px color-mix(in srgb, var(--hd-shadow-ink) var(--hd-sa-4), transparent);
+  --hd-g-bezel-r: 20px; --hd-g-paddle-r: 14px; --hd-stroke-arc: 0.11;
+  --hd-label-size: 13.5px; --hd-label-weight: 600; --hd-num-weight: 600; --hd-num-weight-small: 600; --hd-num-tracking: -0.035em;
+  --hd-font-ui: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Geist", system-ui, sans-serif; --hd-font-label: "Geist", system-ui, sans-serif; --hd-font-num: ui-rounded, "SF Pro Rounded", "Geist", system-ui, sans-serif;
+}
+.hd-widget[data-hd-theme="clay"]:is([data-hd-type="climate"], [data-hd-type="temperature"]) { --hd-clay-tint: var(--hd-clay-peach, var(--hd-heat)); }
+.hd-widget[data-hd-theme="clay"]:is([data-hd-type="sensor"], [data-hd-type="entity"]) { --hd-clay-tint: var(--hd-clay-mint, var(--hd-ok)); }
+.hd-widget[data-hd-theme="clay"]:is([data-hd-type="gauge"], [data-hd-type="number"]) { --hd-clay-tint: var(--hd-clay-sky, var(--hd-info)); }
+.hd-widget[data-hd-theme="clay"]:is([data-hd-type="switch"], [data-hd-type="select"]) { --hd-clay-tint: var(--hd-clay-lilac, var(--hd-accent)); }
+.hd-widget[data-hd-theme="clay"][data-hd-type="action"] { --hd-clay-tint: var(--hd-clay-rose, var(--hd-accent)); }
+.hd-widget[data-hd-theme="clay"][data-kind] { --hd-clay-face: var(--hd-surface-solid); }
+.hd-widget[data-hd-theme="clay"][data-hd-status="unavailable"] { --hd-clay-face: color-mix(in srgb, var(--hd-clay-tint) 14%, var(--hd-surface-solid)); --hd-shadow-card: none; }
+.hd-widget[data-hd-theme="clay"] > .hd-frame::after { content: none; }
+.hd-widget[data-hd-theme="clay"] .hd-title { color: color-mix(in srgb, var(--hd-ink) 78%, var(--hd-clay-face)); }
+.hd-widget[data-hd-theme="clay"] .hd-state { color: color-mix(in srgb, var(--hd-ink) 74%, var(--hd-clay-face)); }
+@container hd-widget (max-width: 159px) { .hd-widget[data-hd-theme="clay"] .hd-title { font-size: 12.5px; } }
+@container hd-widget (max-width: 99px) { .hd-widget[data-hd-theme="clay"] .hd-title { font-size: 11px; font-weight: 500; } }
+.hd-root[data-hd-theme="clay"] .hd-tab { font-weight: 600; }

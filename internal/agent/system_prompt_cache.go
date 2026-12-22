@@ -176,30 +176,6 @@ func buildSystemPromptCacheKey(promptsDir string, flags *prompts.ContextFlags, c
 	return hex.EncodeToString(sum[:]), nil
 }
 
-func refreshCachedSystemPromptNow(prompt string, now time.Time) string {
-	const marker = "# NOW\n"
-	idx := strings.Index(prompt, marker)
-	if idx < 0 {
-		return prompt
-	}
-	valueStart := idx + len(marker)
-	valueEnd := valueStart
-	if relEnd := strings.IndexByte(prompt[valueStart:], '\n'); relEnd >= 0 {
-		valueEnd = valueStart + relEnd
-	} else {
-		valueEnd = len(prompt)
-	}
-	return prompt[:valueStart] + now.Format(time.RFC3339) + prompt[valueEnd:]
-}
-
-func refreshCachedSystemPromptNowAndCount(prompt string, now time.Time, model string, tokenCache *tokenCountCache) (string, int) {
-	refreshed := refreshCachedSystemPromptNow(prompt, now)
-	if tokenCache != nil {
-		return refreshed, tokenCache.Count(refreshed, model)
-	}
-	return refreshed, prompts.CountTokensForModel(refreshed, model)
-}
-
 const promptSourceRevisionTTL = 60 * time.Second
 
 type promptSourceFingerprintEntry struct {
@@ -812,6 +788,9 @@ func collectFeatureToggles(flags *prompts.ContextFlags) []string {
 	}
 	if flags.SpecialistsAvailable {
 		toggles = append(toggles, "specialists")
+	}
+	if flags.SeparateTurnContext {
+		toggles = append(toggles, "separate_turn_context")
 	}
 	sort.Strings(toggles)
 	return toggles

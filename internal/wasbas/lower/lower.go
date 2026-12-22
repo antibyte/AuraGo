@@ -271,7 +271,7 @@ func (l *lowerer) irType(t types.Type) ir.Type {
 		return ir.F32
 	case types.Double:
 		return ir.F64
-	case types.String, types.FixedString:
+	case types.String, types.FixedString, types.Scalar:
 		return ir.Ref(l.str)
 	case types.Array:
 		a := t.(*types.ArrayType)
