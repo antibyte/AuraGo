@@ -86,6 +86,24 @@ grows.
 3. Build it and look at it from four sides; adjust `rotate`, `yaw` and the budget.
 4. Add the id to `NOTICE.txt`, then rebuild the pack.
 
+## Trophy
+
+`trophy.py` builds `ui/3d/minigolf/models-v1/trophy.glb`, the cup of the end-of-round view, from
+`trophy.glb` in the raw folder (provenance in `trophy/generation.json`):
+
+```powershell
+& $blender --background --factory-startup --python-exit-code 1 --python <abs>\assets\minigolf\models\trophy.py -- --raw <raw dir>
+```
+
+The raw mesh has lumps, a scalloped plinth and a ragged pennant, which polished metal shows
+mercilessly. The script keeps its shape and turns it anew: it casts rays for the outer profile of
+plinth, stem and bowl and lathes it, sweeps the two handles along the centre line traced on the
+model, and replaces the pennant relief by a raised flag-and-cup emblem. The GLB holds geometry only;
+`minigolf-trophy.js` adds gold, walnut, the studio the gold mirrors and a dimpled ball.
+
+The view is skipped on the quality tier `low` and without WebGL 2, and any load or context error
+leaves the SVG cup. Reduced motion draws one still three-quarter view.
+
 ## Checks
 
 - `node scripts/test-minigolf-models.mjs`: manifest filter, node swap, kit loader and the pack

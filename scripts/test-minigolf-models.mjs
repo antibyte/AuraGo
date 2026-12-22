@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import * as THREE from 'three';
 import { MODEL_PACK_DIR, applyModelPack, createKitLoader, packModels } from '../ui/js/desktop/apps/minigolf-models.js';
+import { TROPHY_MODEL, createTrophy, dimpledBall, dropHeight } from '../ui/js/desktop/apps/minigolf-trophy.js';
 
 // ---- 1. The models of a look in a manifest ----
 const listing = {
@@ -207,4 +208,49 @@ for (const entry of pack.models) {
 assert.equal(pack.totalBytes, total);
 assert.ok(total <= 4 * 1024 * 1024, `the pack stays below 4 MiB (${total} bytes)`);
 
+// ---- 5. The trophy beside the pack ----
+assert.equal(TROPHY_MODEL, `${MODEL_PACK_DIR}/trophy.glb`);
+const cupBytes = await fs.readFile('ui/3d/minigolf/models-v1/trophy.glb');
+assert.ok(cupBytes.length <= 500 * 1024, `the trophy stays below 500 KiB (${cupBytes.length} bytes)`);
+assert.ok(total + cupBytes.length <= 4 * 1024 * 1024, 'pack and trophy together stay below 4 MiB');
+await provenance('trophy');
+const made = JSON.parse(await fs.readFile('assets/minigolf/models/trophy/generation.json', 'utf8')).processing;
+assert.equal(cupBytes.length, made.bytes);
+assert.equal(crypto.createHash('sha256').update(cupBytes).digest('hex'), made.sha256);
+assert.ok(notice.includes('- trophy.glb'), 'the notice covers the trophy');
+const cup = glbJson(cupBytes);
+assert.deepEqual(cup.materials.map(material => material.name).sort(), ['trophy-flag', 'trophy-gold', 'trophy-line', 'trophy-wood']);
+assert.equal(cup.images, undefined, 'the trophy ships no textures');
+const [, ballHeight, , ballRadius] = cup.nodes.find(node => node.name === 'trophy').extras.ball;
+assert.ok(ballHeight > .7 && ballHeight < .9 && ballRadius > .15 && ballRadius < .25, 'the ball sits in the cup');
+const bounds = cup.meshes[0].primitives.map(primitive => cup.accessors[primitive.attributes.POSITION]);
+assert.ok(Math.abs(Math.min(...bounds.map(accessor => accessor.min[1]))) < .002, 'the plinth stands on y = 0');
+assert.equal(cup.meshes[0].primitives.reduce((sum, primitive) => sum + cup.accessors[primitive.indices].count / 3, 0), made.triangles);
+
+// The dimpled ball: never outside its radius, at most the dimple depth inside, unit normals.
+const golfBall = dimpledBall(.2, 8), at = new THREE.Vector3();
+let inner = Infinity, outer = 0;
+for (let i = 0; i < golfBall.attributes.position.count; i++) {
+    const distance = at.fromBufferAttribute(golfBall.attributes.position, i).length();
+    inner = Math.min(inner, distance); outer = Math.max(outer, distance);
+    assert.ok(Math.abs(at.fromBufferAttribute(golfBall.attributes.normal, i).length() - 1) < 1e-4);
+}
+assert.ok(outer <= .2 + 1e-6 && inner < .199 && inner > .19, `dimples of the ball: ${inner}..${outer}`);
+golfBall.dispose();
+assert.ok(dropHeight(0) > .4 && dropHeight(.5) < 1e-9 && dropHeight(.65) > 0 && dropHeight(1) === 0);
+
+// Tier low and a browser without WebGL 2 leave the SVG: nothing is fetched and the host stays untouched.
+let fetched = 0;
+const slot = createTrophy({ loadBytes: async () => { fetched++; return new ArrayBuffer(0); } });
+const host = { dataset: {} };
+slot.mount(host, { tier: 'high' });
+globalThis.WebGL2RenderingContext = function () {};
+slot.mount(host, { tier: 'low' });
+slot.mount(null);
+delete globalThis.WebGL2RenderingContext;
+assert.equal(fetched, 0);
+assert.deepEqual(host.dataset, {});
+slot.release();
+
+console.log(`minigolf trophy: ${cupBytes.length} bytes, ${made.triangles} triangles`);
 console.log(`minigolf models: ${pack.models.length} models, ${total} bytes, loader and swap checks passed`);

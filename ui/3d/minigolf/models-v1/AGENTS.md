@@ -15,6 +15,11 @@ Tripo-built GLBs that replace thirty-seven props of the Pirate Bay, Jungle Templ
   `mars-dome.glb`, `mars-crater.glb`, `mars-boulder.glb`, `mars-rockarch.glb`, `mars-dish.glb`,
   `mars-mast.glb`, `mars-rtg.glb`, `pirate-cannon.glb`, `temple-totem.glb`, `temple-idol.glb`,
   `moon-rover.glb`, `moon-boulder.glb`, `volcano-maple.glb`), `manifest.json` and `NOTICE.txt`.
+- `trophy.glb` is the cup of the end-of-round view. It is not part of the pack: no manifest entry,
+  its own writer (`assets/minigolf/models/trophy.py`) and reader
+  (`ui/js/desktop/apps/minigolf-trophy.js`). Contract: node `trophy` with the extra `ball`
+  (`[x, y, z, radius]`), materials `trophy-gold`, `trophy-wood`, `trophy-flag`, `trophy-line`, no
+  textures, 1 m high on y = 0, at most 500 KiB; pack and trophy together stay below 4 MiB.
 - Writer: `assets/minigolf/models/build.py` (GLBs and `manifest.json`). The authoring guide is
   `assets/minigolf/models/README.md`.
 - `NOTICE.txt` is maintained by hand. The models are not MIT; the licence of

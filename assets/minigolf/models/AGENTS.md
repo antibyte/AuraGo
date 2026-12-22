@@ -12,6 +12,8 @@ provenance. The humans' guide is [`README.md`](README.md).
 - Runtime payload: `ui/3d/minigolf/models-v1/` (thirty-seven GLBs, `manifest.json`, `NOTICE.txt`). Its contract
   is [`ui/3d/minigolf/models-v1/AGENTS.md`](../../../ui/3d/minigolf/models-v1/AGENTS.md).
   The GLBs and the manifest are written only by `build.py`; the notice is maintained by hand.
+- `trophy.py` writes `models-v1/trophy.glb` and the `processing` block of `trophy/generation.json`;
+  its runtime owner is `ui/js/desktop/apps/minigolf-trophy.js`.
 - Runtime owner: `ui/js/desktop/apps/minigolf-models.js`. Do not change the runtime from this directory.
 - Test: `scripts/test-minigolf-models.mjs`. Browser check: `ui/desktop_minigolf_models_browser_test.go`.
 - Licence: these models are **not** MIT. `ui/3d/minigolf/models-v1/NOTICE.txt` states the terms

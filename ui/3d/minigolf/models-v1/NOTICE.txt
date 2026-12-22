@@ -52,6 +52,14 @@ Models
 - moon-boulder.glb replaces prop-moon-boulder
 - volcano-maple.glb replaces prop-volcano-maple
 
+Trophy
+
+- trophy.glb, the cup of the end-of-round view (not a kit prop, not listed in manifest.json):
+  a Tripo Studio text-to-3D model of the same account and terms, provenance in
+  assets/minigolf/models/trophy/generation.json. assets/minigolf/models/trophy.py rebuilds it from
+  the raw download: the outline of plinth, stem and bowl is measured on the model and turned anew,
+  handles and flag emblem are modelled along its shapes, the ball is made by the game.
+
 Terms
 
 No open-source license is granted for these files. The Tripo Studio terms of the generating account
