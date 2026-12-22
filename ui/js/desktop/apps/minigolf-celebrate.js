@@ -212,9 +212,9 @@ export function createFireworks(streaks, flash) {
                 now.x += Math.sin(t * 17 + rocket.index) * .035 * (1 - t); now.z += Math.cos(t * 13 + rocket.index) * .035 * (1 - t);
                 from.copy(rocket.last).sub(now);
                 // The tail is the path itself: short segments that stay behind and die out.
-                streaks.emit(now.x, now.y, now.z, 0, 0, 0, 0xff8a14, .046, .3, 0, 0, -1, 0, -.8, from.x, from.y, from.z);
+                streaks.emit(now.x, now.y, now.z, 0, 0, 0, 0xffa52e, .02, .42, 0, 0, -1, 0, -.8, from.x, from.y, from.z);
                 streaks.emit(now.x, now.y, now.z, 0, 0, 0, 0xfff1c0, .07, .02, 0, 0, 0);
-                if (Math.random() < dt * 26) streaks.emit(now.x, now.y, now.z, between(-.5, .5), between(-.6, .2), between(-.5, .5), 0xffb53d, .022, between(.25, .55), 1.5, 3.5, .07);
+                if (Math.random() < dt * 60) streaks.emit(now.x, now.y, now.z, between(-.5, .5), between(-.6, .2), between(-.5, .5), 0xffb53d, .022, between(.25, .55), 1.5, 3.5, .07);
                 rocket.last.copy(now);
                 if (t >= 1) { burst(rocket); rockets.splice(i, 1); }
             }

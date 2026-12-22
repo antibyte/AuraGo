@@ -176,7 +176,7 @@ export function createScene(host, options) {
     const ray = new THREE.Raycaster(), groundRay = new THREE.Raycaster(), pointer = new THREE.Vector2(), floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     const hit = new THREE.Vector3(), groundOrigin = new THREE.Vector3(), downDir = new THREE.Vector3(0, -1, 0), groundProbe = new THREE.Vector3(NaN, NaN, NaN);
     groundRay.far = 8;
-    let course = null, courseRoot = null, floorMeshes = [], groundHitY = null, disposed = false, generation = 0, request = null;
+    let course = null, courseRoot = null, floorMeshes = [], landMeshes = [], plunge = null, groundHitY = null, disposed = false, generation = 0, request = null;
     let quality = options.quality || 'auto', reduced = !!options.reducedMotion, cameraMode = false, canAim = false;
     let followEnabled = true, aimCamEnabled = false, camTween = null, userOrbiting = false;
     // Camera orbit around the cup (ace), ball pop and the flag cloth opening near the ball.
@@ -470,6 +470,24 @@ export function createScene(host, options) {
         blob.scale.setScalar(1 + Math.min(1.35, airGap * .42));
         blob.material.opacity = baseOpacity * THREE.MathUtils.clamp(1 - airGap / 4.5, .14, 1);
     }
+    // The island has no collision, so a ball that leaves the lane sinks into it: the ground flies up where it breaks through.
+    function updatePlunge() {
+        const at = ball.position;
+        if (!courseRoot || intro || sunk || groundHitY !== null) { plunge = null; return; }
+        plunge ||= { x: NaN, z: NaN, top: at.y, land: null, done: false };
+        if (plunge.done) return;
+        if (!(Math.hypot(at.x - plunge.x, at.z - plunge.z) < .15)) {
+            plunge.x = at.x; plunge.z = at.z;
+            groundRay.set(groundOrigin.set(at.x, Math.max(at.y, plunge.top) + .1, at.z), downDir);
+            plunge.land = groundRay.intersectObjects(landMeshes, false)[0]?.point.y ?? null;
+        }
+        plunge.top = at.y;
+        // Ground below the liquid is its bed; there the splash is right.
+        if (plunge.land === null || at.y > plunge.land || plunge.land < weather.look.water.level + .1) return;
+        plunge.done = true;
+        fx.burst('plunge', [at.x, plunge.land, at.z]);
+        options.onPlunge?.(panAt(at.toArray()));
+    }
     function setBall(position, rotation, color) {
         ball.position.fromArray(position);
         if (sunk && Math.hypot(ball.position.x - course.cup[0], ball.position.z - course.cup[2]) > (course.cupRadius || .32)) { sunk = false; ball.visible = true; }
@@ -482,7 +500,7 @@ export function createScene(host, options) {
             ball.traverse(node => { if (node.isMesh) node.material.color.set(hex); });
             gear.setColor(hex);
         }
-        updateBlob();
+        updateBlob(); updatePlunge();
         updateAim();
     }
     // Ghosts are kept between turns: a mark and its name tag are reused for the same player, so no canvas
@@ -585,7 +603,7 @@ export function createScene(host, options) {
         petDecor?.dispose(); petDecor = null;
         course = next; courseRoot = gltf.scene; scene.add(courseRoot); picture.setCourse(next);
         restMark.visible = false;
-        obstacleNodes = new Map(); flagNodes = []; spinNodes = []; floorMeshes = [];
+        obstacleNodes = new Map(); flagNodes = []; spinNodes = []; floorMeshes = []; landMeshes = []; plunge = null;
         groundProbe.set(NaN, NaN, NaN); groundHitY = null; strike.reset(); feel.reset(); aim.clear(); preview = null; sunk = false; ball.visible = true;
         lookId = nextLook; look = LOOKS[lookId];
         weather.set(nextWeather, look);
@@ -604,6 +622,7 @@ export function createScene(host, options) {
             if (node.isMesh) {
                 node.castShadow = true; node.receiveShadow = true; node.material = patchMaterial(node.material, shaderState);
                 if (!node.userData?.aurago_hidden && node.name.startsWith('floor-')) floorMeshes.push(node);
+                if (node.name === 'scenery-matte') landMeshes.push(node);
             }
             if (node.userData?.aurago_hidden) node.visible = false;
             const spin = node.userData?.aurago_spin;
@@ -673,7 +692,9 @@ export function createScene(host, options) {
         finishIntro();
         return true;
     }
+    // Returns false when the ball already broke through the ground, so nothing is left to show.
     function burst(type, position, speed = 1, info = {}) {
+        if ((type === 'water' || type === 'dust') && plunge?.done) return false;
         if (type === 'strike') {
             skipIntro(); fx.resetTrail();
             // The turf flies when the putter reaches the ball, not on the click.

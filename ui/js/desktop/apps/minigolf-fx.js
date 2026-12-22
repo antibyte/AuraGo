@@ -334,6 +334,11 @@ export function createFx(parent, initialLook) {
         }
         if (type === 'impact') return impact(position, clamp(speed, 0, 1), info.surface);
         if (type === 'dust') return spray(soft, 14, x, y, z, fx.stone, { up: [.2, .6], out: [.4, 1.2], size: [.14, .26], life: [.5, .9], gravity: -.2, drag: 3, grow: 1.4, opacity: .6 });
+        if (type === 'plunge') {
+            // The ball breaks through the ground beside the lane: a crown of grains and a slow cloud.
+            spray(soft, 24, x, y + .05, z, [fx.sand, fx.stone, fx.stone], { up: [1.6, space ? 2.4 : 3.6], out: [.3, 1.3], size: [.05, .11], life: [.55, .95], gravity: space ? 2.5 : 9, drag: .5 });
+            return spray(soft, 14, x, y + .1, z, [fx.sand, 0xffffff], { up: [.3, 1], out: [.5, 1.5], size: [.18, .34], life: [.7, 1.2], gravity: -.1, drag: 2.6, grow: 1.5, opacity: .6 });
+        }
         if (type === 'bumper') {
             const k = clamp(speed / 8, .4, 1);
             rings.play(x, y + .03, z, fx.gold, false, (Number(info.radius) || 0) + .35, .3);

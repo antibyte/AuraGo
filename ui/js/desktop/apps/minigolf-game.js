@@ -292,6 +292,7 @@ export function mountGame(host, context = {}) {
                     tutorialEvent(info?.phase === 'cancel' ? { type: 'cancel' } : { type: 'drag', strength: amount });
                 },
                 onRocket(pan) { audio.effect('firework', { pan, delay: 0 }); },
+                onPlunge(pan) { audio.effect('poof', { pan }); },
                 onError() { view.loading(false); setPanel('error'); view.error('webgl_error'); }, onQuality() { message('quality_changed'); }
             });
             const loaded = await scene.load(next, { weather: holeWeather() });
@@ -395,8 +396,8 @@ export function mountGame(host, context = {}) {
             busy = false; audio.rolling(0, lastSurface); tutorialEvent({ type: 'resolved' });
             let ace = false, delay = SCORE_DELAY_MS, sweep = CALM_SWEEP;
             if (event.type === 'water' || event.type === 'out') {
-                if (event.type === 'water') { audio.effect(LIQUIDS[course.world] || 'splash', { speed: event.speed, pan }); scene.burst('water', event.position); crowd('aww', .5); scene.react?.('sad'); }
-                else { audio.effect('poof', { pan }); scene.burst('dust', event.position); }
+                if (event.type === 'water') { if (scene.burst('water', event.position) !== false) audio.effect(LIQUIDS[course.world] || 'splash', { speed: event.speed, pan }); crowd('aww', .5); scene.react?.('sad'); }
+                else { if (scene.burst('dust', event.position) !== false) audio.effect('poof', { pan }); }
                 message(event.type);
                 scene.setRestMark?.(finishingPlayer.position);
             } else if (event.type === 'cup') {
@@ -446,7 +447,7 @@ export function mountGame(host, context = {}) {
     }
     function showScore(animate = false, focus) {
         if (!round) return;
-        setPanel('scorecard'); view.scorecard({ round, courses: manifest.courses, best, newBest, animate }, focus);
+        setPanel('scorecard'); view.scorecard({ round, courses: manifest.courses, best, newBest, animate, tier: scene?.stats().tier }, focus);
     }
     function fail() { if (!disposed) { setPanel('error'); view.error('load_error'); } }
     async function nextHole() {
