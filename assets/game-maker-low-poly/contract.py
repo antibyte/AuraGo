@@ -34,6 +34,9 @@ HARBOR = re.compile(r'harbor-(door|doorway|flat-roof|floor|pier.*|pitched-roof|r
 SIZE_WAIVED = {
     'animals-dog': 'the old hips were spheres 52 cm wide',
     'road-forklift': 'was a passenger car with forks; now sized like a real one',
+    # Weapons: a stray bolt stub or side pods set the old width, and the magazine hung 31 cm down.
+    **dict.fromkeys(('fps-pistol', 'fps-energy-pistol', 'fps-smg', 'fps-rifle', 'fps-shotgun', 'fps-sniper',
+                     'fps-plasma-rifle', 'fps-heavy-blaster'), 'old width and magazine length were wrong'),
 }
 # Rigs whose rest pose drives a shared animation library.
 STRICT_RIGS = ('humanoid-v1', 'fps-arms-v1')
