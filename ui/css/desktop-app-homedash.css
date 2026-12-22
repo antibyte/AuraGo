@@ -157,6 +157,8 @@
    --vd-theme-muted (pairs the materials test measures there); --vd-mat-label-color only on cards and sheets. JS geometry: --hd-e-* (C15).
    8 px grid, 13 px text, 16 px icons, 32 px controls (44 px coarse). Selection and focus never change layout. */
 :is(.hd-root[data-hd-host], .hdx-app) { --hdx-e-line: var(--vd-mat-divider, var(--vd-theme-border)); --hdx-e-muted: var(--vd-theme-muted); --hdx-e-sel: var(--hd-focus, var(--vd-accent)); --hdx-e-ring: var(--ds-color-border-focus, var(--vd-accent)); --hdx-e-r: var(--vd-mat-btn-radius, 6px); --hdx-e-fr: var(--vd-mat-field-radius, 6px); }
+/* A dashboard with colours of its own: the accent alone falls under 3:1 on the bright spots of some canvases, so selection, handles and guides lean on the ink. */
+.hd-root[data-hd-host]:not([data-hd-palette="theme"]) { --hdx-e-sel: color-mix(in srgb, var(--hd-focus) 65%, var(--hd-ink)); }
 .hdx-app[data-hdx-edit="design"] > .hdx-bar { display: none; }
 .hdx-elsewhere, .hdx-save { display: inline-flex; flex: none; align-items: center; gap: 8px; color: var(--vd-theme-muted); font-size: 12.5px; font-weight: 600; }
 .hdx-elsewhere { min-block-size: 32px; padding: 0 4px 0 12px; border: 1px solid var(--hdx-line); border-radius: 999px; }
