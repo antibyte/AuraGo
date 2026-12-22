@@ -192,9 +192,22 @@
 }
 /* The clock popup hangs close to the bar: the modal shadow falls onto it and dims the pins, so throw the shadow upward only. */
 .desktop-body[data-theme="electronic_dreams"] .vd-clock-popup { box-shadow: 0 -10px 28px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .06); }
-/* Unread rows: amber mixed into dark teal reads as olive, so use a neutral light wash plus an amber left rail. */
-.desktop-body[data-theme="electronic_dreams"] .vd-notification-item.unread { background: rgba(255, 255, 255, .035); box-shadow: inset 2px 0 0 var(--vd-accent); }
-.desktop-body[data-theme="electronic_dreams"] .vd-notification-item.unread:is(:hover, :focus-visible) { background: rgba(255, 255, 255, .07); }
+/* Notification entries are small boards: read ones dim solder mask, unread ones lifted with copper via dots on the right corners. */
+.desktop-body[data-theme="electronic_dreams"] .vd-notification-item { border-color: #2f473c; border-radius: 4px; background: #15231f; }
+.desktop-body[data-theme="electronic_dreams"] .vd-notification-item:hover { border-color: #55705f; background: #1c2e28; }
+.desktop-body[data-theme="electronic_dreams"] .vd-notification-item:not(.unread) .vd-notification-item-title { color: #cbd8cd; font-weight: 500; }
+.desktop-body[data-theme="electronic_dreams"] .vd-notification-item.unread {
+    border-color: rgba(200, 127, 58, .62);
+    background:
+        radial-gradient(circle, #14211f 0 .8px, #b8793f 1px 2.2px, transparent 2.7px) right 2px top 2px / 6px 6px no-repeat,
+        radial-gradient(circle, #14211f 0 .8px, #b8793f 1px 2.2px, transparent 2.7px) right 2px bottom 2px / 6px 6px no-repeat,
+        linear-gradient(90deg, rgba(63, 214, 181, .1), rgba(63, 214, 181, 0) 60%), #1f322c;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 3px 8px rgba(0, 0, 0, .35);
+}
+.desktop-body[data-theme="electronic_dreams"] .vd-notification-item.unread:hover { border-color: #d79743; }
+.desktop-body[data-theme="electronic_dreams"] .vd-notification-item[data-level="error"] { border-color: rgba(255, 122, 114, .65); }
+.desktop-body[data-theme="electronic_dreams"] .vd-notification-item[data-level="error"] .vd-notification-item-title { color: #ff9d95; }
+.desktop-body[data-theme="electronic_dreams"] .vd-notification-item-icon { border: 1px solid #3f574a; border-radius: 4px; background: #0d1915; }
 .desktop-body[data-theme="electronic_dreams"] :is(.vd-button, .vd-modal-input, .vd-file-dialog-search, .vd-file-dialog-filter, .vd-file-dialog-name input, .vd-shortcuts-row) {
     border: 1px solid #506459;
     border-radius: 5px;
@@ -225,7 +238,7 @@
 /* === Polish: PCB language for the whole shell === */
 .desktop-body[data-theme="electronic_dreams"] :is(.vd-modal, .vd-file-dialog, .vd-spotlight, .vd-shortcuts-panel, .vd-widget-manager) { position: relative; } /* anchors the pad pseudo-elements (static in the base) */
 /* Panels: a copper trace along the top edge that ends in a pad (::before), solder pads in the four corners (::after). */
-.desktop-body[data-theme="electronic_dreams"] :is(.vd-start-menu, .vd-context-menu, .vd-window-menu-popover, .vd-notification-center, .vd-clock-popup, .vd-modal, .vd-file-dialog, .vd-spotlight, .vd-shortcuts-panel, .vd-widget:not(.vd-sticky-note), .vd-quick-settings, .vd-window-overview-panel, .vd-widget-manager, .vd-taskbar-thumbnail)::before {
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-start-menu, .vd-context-menu, .vd-window-menu-popover, .vd-notification-center, .vd-clock-popup, .vd-modal, .vd-file-dialog, .vd-spotlight, .vd-shortcuts-panel, .vd-widget:not(.vd-sticky-note), .vd-quick-settings, .vd-window-overview-panel, .vd-spaces-overview-panel, .vd-widget-manager, .vd-taskbar-thumbnail)::before {
     content: "";
     position: absolute;
     left: 12px;
@@ -238,7 +251,7 @@
         linear-gradient(90deg, rgba(177, 116, 61, 0), #b1743d 22%, #d1954e) 0 1px / 100% 1px no-repeat,
         radial-gradient(circle, #e6a83a 0 1.6px, transparent 2.3px) right top / 5px 5px no-repeat;
 }
-.desktop-body[data-theme="electronic_dreams"] :is(.vd-start-menu, .vd-context-menu, .vd-window-menu-popover, .vd-notification-center, .vd-clock-popup, .vd-modal, .vd-file-dialog, .vd-spotlight, .vd-shortcuts-panel, .vd-widget:not(.vd-sticky-note), .vd-quick-settings, .vd-window-overview-panel, .vd-widget-manager, .vd-taskbar-thumbnail)::after {
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-start-menu, .vd-context-menu, .vd-window-menu-popover, .vd-notification-center, .vd-clock-popup, .vd-modal, .vd-file-dialog, .vd-spotlight, .vd-shortcuts-panel, .vd-widget:not(.vd-sticky-note), .vd-quick-settings, .vd-window-overview-panel, .vd-spaces-overview-panel, .vd-widget-manager, .vd-taskbar-thumbnail)::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -326,6 +339,7 @@
 
 /* Unread notifications: the light is an amber LED. */
 .desktop-body[data-theme="electronic_dreams"] .vd-notification-item.unread::before { background: #ffbf4d; box-shadow: 0 0 6px rgba(230, 168, 58, .75); }
+.desktop-body[data-theme="electronic_dreams"] .vd-notification-item.unread[data-level="error"]::before { background: #ff6a5c; box-shadow: 0 0 6px rgba(255, 90, 74, .8); }
 
 /* Buttons: primary is an amber key cap, hover glows copper, pressed sits inset. */
 .desktop-body[data-theme="electronic_dreams"] .vd-button-primary { box-shadow: inset 0 1px 0 rgba(255, 244, 214, .5), 0 2px 0 #9a6422; }
@@ -334,8 +348,10 @@
 .desktop-body[data-theme="electronic_dreams"] .vd-button-primary:active { box-shadow: inset 0 2px 4px rgba(90, 52, 10, .6); }
 
 /* Desktop icons: an amber pad ring under the glyph on hover, the label on a graphite chip. */
+/* The chip costs width: a slightly wider label box and tight padding keep 13-letter names on one line. */
+.desktop-body[data-theme="electronic_dreams"] .vd-icon { --vd-icon-label-max: calc(var(--vd-icon-glyph-size) + 50px); }
 .desktop-body[data-theme="electronic_dreams"] .vd-icon-label {
-    padding: 1px 6px;
+    padding: 1px 3px;
     border: 1px solid rgba(177, 116, 61, .35);
     border-radius: 3px;
     background: rgba(12, 22, 19, .82);
@@ -408,6 +424,19 @@
 .desktop-body[data-theme="electronic_dreams"] .vd-window-overview-card-title { color: #edf4ee; letter-spacing: .04em; }
 .desktop-body[data-theme="electronic_dreams"] :is(.vd-window-overview-scope button, .vd-window-overview-open, [data-window-close]) { border-radius: 4px; }
 
+/* Spaces overview: the same board as the window overview, a perfboard bay per space, the current one wired in amber. */
+.desktop-body[data-theme="electronic_dreams"] .vd-spaces-overview-panel { border-color: #64766a; background: var(--vd-mat-canvas); }
+.desktop-body[data-theme="electronic_dreams"] .vd-spaces-overview-header { border-bottom: 0; background: var(--vd-mat-bar); box-shadow: var(--vd-mat-bar-edge); }
+.desktop-body[data-theme="electronic_dreams"] .vd-space-column { border-color: rgba(200, 127, 58, .34); border-radius: 6px; background: var(--vd-mat-well); box-shadow: var(--vd-mat-well-shadow); }
+.desktop-body[data-theme="electronic_dreams"] .vd-space-column.active { border-color: #d79743; box-shadow: var(--vd-mat-well-shadow), 0 0 0 1px rgba(230, 168, 58, .35), 0 0 14px rgba(230, 168, 58, .16); }
+.desktop-body[data-theme="electronic_dreams"] .vd-space-column-head { border-bottom-color: rgba(200, 127, 58, .34); color: var(--vd-mat-label-color); font: 600 .72rem/1.4 var(--vd-mat-label-font); letter-spacing: .1em; text-transform: uppercase; }
+.desktop-body[data-theme="electronic_dreams"] .vd-space-column.active .vd-space-column-head { background: linear-gradient(90deg, #d1954e, rgba(209, 149, 78, 0)) left bottom / 100% 2px no-repeat, #2b2817; color: #ffe7bd; }
+.desktop-body[data-theme="electronic_dreams"] .vd-space-window-card { border: 1px solid #506459; border-radius: 4px; background: #1b2c27; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 4px 10px rgba(0, 0, 0, .4); }
+.desktop-body[data-theme="electronic_dreams"] .vd-space-window-card:hover { border-color: #d1954e; }
+
+/* Switches: a DIP switch, square contacts. */
+.desktop-body[data-theme="electronic_dreams"] :is(.vd-quick-settings-toggle input, .vd-notification-policy input[type="checkbox"]) { border-radius: 3px; }
+
 /* Snap preview: a silkscreen footprint, white dashed outline with copper pads in the corners. */
 .desktop-body[data-theme="electronic_dreams"] .vd-snap-overlay { border: 2px dashed rgba(237, 244, 238, .6); border-radius: 4px; background: rgba(230, 168, 58, .06); box-shadow: inset 0 0 0 1px rgba(8, 18, 14, .4); }
 .desktop-body[data-theme="electronic_dreams"] .vd-snap-overlay::before {
@@ -440,16 +469,27 @@
 .desktop-body[data-theme="electronic_dreams"] .vd-spotlight-input { background: #101d19; border-color: #506459; }
 .desktop-body[data-theme="electronic_dreams"] .vd-spotlight-input:focus { border-color: #e6a83a; box-shadow: 0 0 0 1px rgba(230, 168, 58, .4), 0 0 10px rgba(230, 168, 58, .18); }
 .desktop-body[data-theme="electronic_dreams"] .vd-spotlight-item:is(.active, :hover) { background: #293d33; color: #fff6e2; }
+/* Each key is a little IC package: black epoxy body with a bevelled lid and copper pins on the top and bottom edges. */
 .desktop-body[data-theme="electronic_dreams"] .vd-shortcuts-list kbd {
-    padding: 2px 10px;
-    border: 1px solid #6d8274;
-    border-bottom: 3px solid #33463d;
-    border-radius: 3px;
-    background:
-        radial-gradient(circle, #c68545 0 1.4px, transparent 1.9px) left 2px center / 5px 5px no-repeat,
-        radial-gradient(circle, #c68545 0 1.4px, transparent 1.9px) right 2px center / 5px 5px no-repeat,
-        #0e1815;
+    position: relative;
+    height: 22px;
+    margin-block: 3px;
+    padding: 0 7px;
+    border: 1px solid #5d7266;
+    border-radius: 2px;
+    background: linear-gradient(180deg, #1d2925, #0a100e);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1);
     color: #f3f6ee;
+}
+.desktop-body[data-theme="electronic_dreams"] .vd-shortcuts-list kbd::before {
+    content: "";
+    position: absolute;
+    inset: -4px 3px;
+    pointer-events: none;
+    background:
+        linear-gradient(90deg, transparent 1.5px, #d1954e 1.5px 3.5px, transparent 3.5px) center top / 5px 3px round no-repeat,
+        linear-gradient(90deg, transparent 1.5px, #d1954e 1.5px 3.5px, transparent 3.5px) center bottom / 5px 3px round no-repeat;
+    background-repeat: round no-repeat;
 }
 .desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-row:is(:hover, .selected), .desktop-body[data-theme="electronic_dreams"] .vd-file-dialog-sidebar-item:is(:hover, .active) { background: #293d33; color: #fff6e2; }
 

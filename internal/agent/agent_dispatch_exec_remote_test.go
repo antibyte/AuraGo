@@ -65,8 +65,8 @@ func TestResolveDeviceSSHAccessUsesCredentialReference(t *testing.T) {
 		t.Fatalf("resolve access: %v", err)
 	}
 
-	if access.Host != "10.0.0.5" {
-		t.Fatalf("expected host from credential, got %q", access.Host)
+	if access.Host != "192.168.1.10" {
+		t.Fatalf("expected the device's own address, got %q", access.Host)
 	}
 	if access.Username != "root" {
 		t.Fatalf("expected username from credential, got %q", access.Username)
@@ -76,6 +76,15 @@ func TestResolveDeviceSSHAccessUsesCredentialReference(t *testing.T) {
 	}
 	if string(access.Secret) != "supersecret" {
 		t.Fatalf("expected credential vault secret, got %q", string(access.Secret))
+	}
+
+	device.IPAddress = ""
+	access, err = resolveDeviceSSHAccess(device, db, vault)
+	if err != nil {
+		t.Fatalf("resolve access without device address: %v", err)
+	}
+	if access.Host != "10.0.0.5" {
+		t.Fatalf("expected host from credential, got %q", access.Host)
 	}
 }
 

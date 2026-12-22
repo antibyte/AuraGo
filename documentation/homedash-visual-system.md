@@ -1,6 +1,6 @@
 # HomeDash visual system
 
-This page holds the paint rules of the four HomeDash style families, the frozen token table, the control lab used to judge
+This page holds the eight HomeDash themes, the paint rules of the four style families they are built on, the frozen token table, the control lab used to judge
 them, and the review rules. Engine contracts (DOM, widget host, styling rules) live in `ui/js/homedash/AGENTS.md`. Design
 background: `docs/superpowers/specs/2026-11-23-homedash-design.md` section 6. Gate records (findings and passes) are local working files in the
 git-ignored `reports/homedash-lab/` folder and are not in git. The versioned record of the rulings that bind later controls is the "Lead rulings that bind later controls" section at the end of this page.
@@ -8,6 +8,40 @@ git-ignored `reports/homedash-lab/` folder and are not in git. The versioned rec
 Status: the M1 style lab passed Gates S, G, T, M, I and X (2026-11-24 to 2026-11-25). Structure has been frozen since Gate S,
 except the recorded M2 changes SCR-M2-1 to SCR-M2-3 below. The tokens have been frozen since Task 22 (Gate X) and M2 leaves them unchanged.
 The M2 lead review gate passed on 2026-11-25 in round 4, on fresh screenshots in all four families.
+
+## Themes and families
+
+`look.family` (and the optional `family` of a widget) stores a **theme id**. A theme is a palette plus a layer of tokens and paint on one
+of the four **style families**; the family decides the markup and the structure rules. `E.themes` in `ui/js/homedash/hd-core.js` maps
+one to the other, `internal/homedash/catalog.go` holds the same list for the server. The DOM carries both:
+`data-hd-family="<family>"` and `data-hd-theme="<theme>"`.
+
+| Theme | Family | Idea |
+| --- | --- | --- |
+| `glass` | glass | clear panes, one light edge from the top left, a calm scene behind |
+| `aurora` | glass | dark panes under northern lights; the edge runs from the accent to a second accent |
+| `minimal` | minimal | paper and ink, hairlines, no shadows |
+| `blueprint` | minimal | a drawing on Prussian blue film: lines run past the corners, one drawing script, values in pencil yellow |
+| `tactile` | tactile | a warm device front with a screw in each corner of a card that has room for it |
+| `clay` | glass | thick, matt, round pieces; each kind of widget has its own pastel |
+| `instrument` | instrument | a HUD panel with segment digits; the light scheme is a daylight display |
+| `deco` | minimal | lacquer and brass, an inner line with stepped corners, wide geometric type |
+
+**Files.** `homedash-theme-palettes.css` holds the colours: one dark block per theme and one for the light scheme, on
+`.hd-root[data-hd-theme="<id>"]`. They are the only theme rules with literal colours. `homedash-theme-classic.css` (the four themes that
+share the name of their family) and `homedash-theme-{aurora,blueprint,clay,deco}.css` hold tokens and paint and read only `--hd-*`.
+
+**Palette modes** (`look.palette.mode`): `signature` is the default, the theme's own colours in the scheme of the desktop; `light` and
+`dark` are the same colours with a fixed scheme; `theme` takes surfaces, ink and accent from the desktop theme; `custom` computes a
+palette from an accent and a surface hue. The paint of a theme must hold under every mode. Documents that were saved before the themes
+came keep their mode (`theme`), so their colours stay as they were.
+
+**Backdrop** `theme` is the scene of the theme (aurora, drawing grid, brushed panel and so on) in the modes `signature`, `light`, `dark`
+and `custom`, and the plain desktop surface in the mode `theme`.
+
+**A new theme** needs: the id in `E.themes` and in `catalog.go` (then the golden file `testdata/widget_catalog.json`), both palette blocks, its
+own CSS part in `scripts/build-ui-bundles.js`, `bundle.test.mjs` and `FREEZE_FILES`, and the keys `homedash.family.<id>` and
+`homedash.look.desc_<id>` in all 16 languages. `themes.test.mjs` and the widget-fit survey then cover it.
 
 ## The four families
 
@@ -103,7 +137,9 @@ readable copy. The rule of change is:
 
 The freeze covers every rule whose declarations are all `--hd-*` custom properties in these files:
 `homedash-tokens.css`, `homedash-bridge.css`, `homedash-family-glass.css`, `homedash-family-tactile.css`,
-`homedash-family-minimal.css`, `homedash-family-instrument.css`.
+`homedash-family-minimal.css`, `homedash-family-instrument.css`, and since the theme redesign (2026-12-22) `homedash-theme-palettes.css`,
+`homedash-theme-classic.css` and `homedash-theme-{aurora,blueprint,clay,deco}.css`. The JSON was renewed with that redesign; the table below
+still lists the six older parts only.
 
 ### `ui/css/homedash-tokens.css`
 

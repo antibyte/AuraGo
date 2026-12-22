@@ -6,6 +6,7 @@ runs again and again. This chapter describes every control statement that WasBas
 examples in <a class="wbm-xref" href="#loops" data-anchor="loops">loops</a>, and this chapter gives the complete set of forms and their rules. Two classic forms, <code>GoSub</code> and
 <code>On … GoTo</code>, work only in QB mode and are covered at the end.</p>
 <h2 id="control-flow--if">If</h2>
+<p>The expression <code>If(condition, yes, no)</code> returns one of two values. Only the selected expression runs. Both branches must have compatible types. A <code>While</code> block may close with <code>End While</code> or <code>Wend</code>.</p>
 <p>An <code>If</code> statement runs its statements when a condition is true. The condition may be a <code>Boolean</code> or a number, and a
 number counts as true when it is not zero. A condition of any other type is WB2106.</p>
 <p>The block form ends with <code>End If</code>, and it may have any number of <code>ElseIf</code> clauses and at most one <code>Else</code> clause:</p>

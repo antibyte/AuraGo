@@ -1,0 +1,329 @@
+/* Chat soundscape: header button and popover. The button borrows .btn-speaker and the popover
+   .mood-panel, so every theme styles them like their neighbours; colours come from theme variables. */
+
+.chat-soundscape {
+    position: relative;
+    flex: 0 0 auto;
+    z-index: 4;
+}
+
+.chat-soundscape[hidden],
+.app-header .header-actions .chat-soundscape-btn[hidden] {
+    display: none !important;
+}
+
+.chat-soundscape-btn .chat-ui-icon {
+    width: 1.2rem;
+    height: 1.2rem;
+    transition: opacity 0.2s ease, filter 0.2s ease;
+}
+
+/* off: quiet icon */
+.chat-soundscape-btn[data-state="off"] .chat-ui-icon {
+    opacity: 0.58;
+    filter: grayscale(0.85);
+}
+
+/* armed: waits for a gesture, another tab or the end of speech — a hollow ring */
+.chat-soundscape-btn[data-state="armed"]::after {
+    content: '';
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    width: 7px;
+    height: 7px;
+    box-sizing: border-box;
+    border: 1.5px solid var(--accent);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+/* playing: a dot, or a small level indicator when motion is allowed */
+.chat-soundscape-level {
+    display: none;
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 1px var(--bg-primary);
+    pointer-events: none;
+}
+
+.chat-soundscape-btn[data-state="playing"] .chat-soundscape-level {
+    display: block;
+}
+
+.chat-soundscape-level i {
+    display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .chat-soundscape-btn[data-state="playing"] .chat-soundscape-level {
+        display: flex;
+        align-items: flex-end;
+        gap: 1px;
+        width: 10px;
+        height: 9px;
+        padding: 1px;
+        border-radius: 2px;
+        background: var(--bg-primary);
+        box-shadow: none;
+    }
+
+    .chat-soundscape-level i {
+        display: block;
+        flex: 1;
+        height: 100%;
+        background: var(--accent);
+        border-radius: 1px;
+        transform-origin: bottom;
+        animation: chatSoundscapeLevel 0.9s ease-in-out infinite alternate;
+    }
+
+    .chat-soundscape-level i:nth-child(2) {
+        animation-duration: 0.62s;
+        animation-delay: -0.4s;
+    }
+
+    .chat-soundscape-level i:nth-child(3) {
+        animation-duration: 1.14s;
+        animation-delay: -0.7s;
+    }
+}
+
+@keyframes chatSoundscapeLevel {
+    from { transform: scaleY(0.25); }
+    to { transform: scaleY(1); }
+}
+
+/* ── Popover ─────────────────────────────────────────────────────── */
+.app-header .header-actions .chat-soundscape-panel {
+    box-sizing: border-box;
+    width: min(288px, calc(100vw - 24px));
+    text-align: left;
+    color: var(--text-primary);
+    font-size: 0.8rem;
+    line-height: 1.35;
+}
+
+.chat-soundscape-panel .chat-soundscape-header {
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.chat-soundscape-title {
+    min-width: 0;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.app-header .chat-soundscape-panel .chat-soundscape-switch {
+    position: relative;
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    width: 42px;
+    height: 24px;
+    min-width: 42px;
+    min-height: 24px;
+    margin: 0;
+    padding: 0;
+    border: 1.5px solid var(--text-secondary);
+    border-radius: 999px;
+    background: transparent;
+    box-shadow: none;
+    cursor: pointer;
+    transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.chat-soundscape-knob {
+    position: absolute;
+    top: 3.5px;
+    left: 3.5px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--text-secondary);
+    transition: transform 0.18s ease, background-color 0.18s ease;
+}
+
+.app-header .chat-soundscape-panel .chat-soundscape-switch[aria-checked="true"] {
+    border-color: var(--accent);
+    background: var(--accent);
+}
+
+.chat-soundscape-switch[aria-checked="true"] .chat-soundscape-knob {
+    transform: translateX(18px);
+    background: var(--bg-primary);
+}
+
+.app-header .chat-soundscape-panel .chat-soundscape-switch:focus-visible,
+.chat-soundscape-panel input[type="range"]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.chat-soundscape-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: 0.75rem;
+    margin-bottom: 0.45rem;
+}
+
+.chat-soundscape-row.is-master {
+    margin-bottom: 0.6rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.chat-soundscape-row label {
+    color: var(--text-primary);
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.chat-soundscape-row.is-master label {
+    font-weight: 600;
+}
+
+.chat-soundscape-row output {
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.chat-soundscape-panel input[type="range"] {
+    --track: color-mix(in srgb, var(--text-secondary) 36%, transparent);
+    -webkit-appearance: none;
+    appearance: none;
+    grid-column: 1 / -1;
+    width: 100%;
+    height: 22px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    box-shadow: none;
+    cursor: pointer;
+}
+
+.chat-soundscape-panel input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px;
+    border: 0;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--accent) var(--fill, 50%), var(--track) var(--fill, 50%));
+}
+
+.chat-soundscape-panel input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    box-sizing: border-box;
+    width: 15px;
+    height: 15px;
+    margin-top: -5.5px;
+    border: 3px solid var(--accent);
+    border-radius: 50%;
+    background: var(--text-primary);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.chat-soundscape-panel input[type="range"]::-moz-range-track {
+    height: 4px;
+    border: 0;
+    border-radius: 2px;
+    background: var(--track);
+}
+
+.chat-soundscape-panel input[type="range"]::-moz-range-progress {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--accent);
+}
+
+.chat-soundscape-panel input[type="range"]::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 15px;
+    height: 15px;
+    border: 3px solid var(--accent);
+    border-radius: 50%;
+    background: var(--text-primary);
+}
+
+.chat-soundscape-status {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.45rem;
+    margin: 0.6rem 0 0;
+    padding-top: 0.55rem;
+    border-top: 1px solid var(--border-subtle);
+    min-height: 1.35em;
+    color: var(--text-secondary);
+    font-size: 0.74rem;
+    overflow-wrap: anywhere;
+}
+
+.chat-soundscape-status::before {
+    content: '';
+    flex: 0 0 auto;
+    width: 7px;
+    height: 7px;
+    margin-top: 0.33em;
+    box-sizing: border-box;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+}
+
+.chat-soundscape-panel[data-state="armed"] .chat-soundscape-status::before {
+    border-color: var(--accent);
+}
+
+.chat-soundscape-panel[data-state="playing"] .chat-soundscape-status::before {
+    border-color: var(--accent);
+    background: var(--accent);
+}
+
+[data-theme="8bit"] .app-header .chat-soundscape-panel .chat-soundscape-switch,
+[data-theme="8bit"] .chat-soundscape-knob,
+[data-theme="8bit"] .chat-soundscape-level,
+[data-theme="8bit"] .chat-soundscape-panel input[type="range"]::-webkit-slider-thumb {
+    border-radius: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .app-header .header-actions .chat-soundscape-panel,
+    .chat-soundscape-panel *,
+    .chat-soundscape-btn .chat-ui-icon {
+        transition: none !important;
+    }
+}
+
+/* Above the drawer edge tabs while open (narrow windows, where they reach over the popover). */
+.app-header:has(.chat-soundscape-panel.open) {
+    z-index: 1001;
+}
+
+/* 8bit's secondary grey is too faint on its panel blue. */
+[data-theme="8bit"] .chat-soundscape-row output,
+[data-theme="8bit"] .chat-soundscape-status {
+    color: var(--text-primary);
+}
+
+/* ThreeDee's preserve-3d would make the scrolling button row clip the fixed popover in narrow
+   desktop windows (touch devices are already flat). */
+@media (max-width: 1100px) {
+    [data-theme="threedee"] .app-header:has(.chat-soundscape-panel.open) .header-actions {
+        transform-style: flat !important;
+    }
+}
+
+/* These two themes' page colour barely differs from the accent track under the knob. */
+[data-theme="papyrus"] .chat-soundscape-switch[aria-checked="true"] .chat-soundscape-knob,
+[data-theme="lollipop"] .chat-soundscape-switch[aria-checked="true"] .chat-soundscape-knob {
+    background: #fffaf0;
+}

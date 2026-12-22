@@ -160,6 +160,11 @@
                     visible = !!on;
                     if (ui) { try { ui.setVisibility(visible); } catch (_) {} }
                 },
+                // The client takes keys only while its canvas has the focus.
+                focus() {
+                    const canvas = element && element.shadowRoot && element.shadowRoot.querySelector('canvas');
+                    if (canvas) canvas.focus({ preventScroll: true });
+                },
                 ctrlAltDel() { if (ui) { try { ui.ctrlAltDel(); } catch (_) {} } },
                 meta() { if (ui) { try { ui.metaKey(); } catch (_) {} } },
                 shutdown() {

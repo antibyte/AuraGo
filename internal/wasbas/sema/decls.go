@@ -134,6 +134,12 @@ func (c *checker) declareTypes(body []ast.Stmt) {
 			c.report("WB2002", d.Name.S, "name", d.Name.Name)
 			continue
 		}
+		if d.Delegate != nil {
+			sym := c.newSymbol(SymType, d.Name.Name, &types.Signature{Result: types.TVoid})
+			sym.Public, sym.Decl, sym.Scope = d.Public, d.Name.S, c.global.span
+			c.typeSyms[key], c.info.Defs[d.Name] = sym, sym
+			continue
+		}
 		st := &types.StructType{Name: d.Name.Name, Decl: d.Name.S}
 		if c.cur != nil {
 			st.Module = c.cur.Prefix
@@ -184,6 +190,9 @@ func (c *checker) resolveFields() {
 			}
 			f := &types.Field{Name: fd.Name.Name, Type: t, Index: len(td.st.Fields), Decl: fd.Name.S, ReadOnly: fd.Mods.ReadOnly}
 			f.Base = c.optionBase()
+			if fd.DynamicRank > 0 {
+				f.Type = types.NewArray(t, fd.DynamicRank)
+			}
 			if len(fd.Dims) > 0 {
 				f.Dims = c.fieldDims(fd)
 				f.Type = types.NewArray(t, len(fd.Dims))
@@ -254,10 +263,20 @@ func (c *checker) orderTypes() {
 			visit(td.st)
 		}
 	}
+	for _, st := range c.records {
+		if state[st] == 0 {
+			visit(st)
+		}
+	}
+	c.typesOrdered = true
 }
 
 func structOf(t types.Type) *types.StructType {
-	if a, ok := t.(*types.ArrayType); ok {
+	for {
+		a, ok := t.(*types.ArrayType)
+		if !ok {
+			break
+		}
 		t = a.Elem
 	}
 	st, _ := t.(*types.StructType)
@@ -352,8 +371,7 @@ func (c *checker) signature(p *Proc) *types.Signature {
 
 // param builds one parameter: WB2009 without a type, WB2012 for a required
 // parameter after an Optional one (a ParamArray may follow Optional ones).
-// ModeDefault is ByVal in P1; array parameters ("xs()" or "As T()") are always
-// passed by reference and have ByRef false. Arrays of arrays are WB4001.
+// Array parameters use a shared header unless explicitly declared ByVal in modern code.
 func (c *checker) param(prm *ast.Param, seenOptional *bool) *types.Param {
 	tp := &types.Param{Name: prm.Name.Name, Type: types.TInvalid, Optional: prm.Optional, ParamArray: prm.ParamArray}
 	if prm.Type == nil && c.qbAt(prm.Name.S) {
@@ -371,6 +389,7 @@ func (c *checker) param(prm *ast.Param, seenOptional *bool) *types.Param {
 	}
 	_, isArray := tp.Type.(*types.ArrayType)
 	tp.Array = prm.Array || isArray
+	tp.CopyArray = isArray && prm.Mode == ast.ModeByVal && !c.qbAt(prm.S)
 	tp.ByRef = (prm.Mode == ast.ModeByRef || (prm.Mode == ast.ModeDefault && c.qbAt(prm.S))) && !tp.Array
 	switch {
 	case prm.Optional:
@@ -555,16 +574,16 @@ func (c *checker) reDim(s *ast.ReDimStmt) {
 			c.bound(b.Upper, false)
 		}
 		c.qbReDim(it)
-		sym, at := c.arrayVar(it.Name)
+		sym, at := c.arrayTarget(it.Name)
 		if sym == nil {
 			continue
 		}
 		if !sym.Dynamic {
-			c.report("WB2116", it.Name.S, "name", it.Name.Name)
+			c.report("WB2116", it.Name.Span(), "name", exprName(it.Name))
 			continue
 		}
 		if len(it.Dims) > 0 && len(it.Dims) != at.Rank {
-			c.report("WB2117", it.Name.S, "name", it.Name.Name, "from", strconv.Itoa(at.Rank), "to", strconv.Itoa(len(it.Dims)))
+			c.report("WB2117", it.Name.Span(), "name", exprName(it.Name), "from", strconv.Itoa(at.Rank), "to", strconv.Itoa(len(it.Dims)))
 		}
 		if it.Type != nil {
 			if et := c.resolveType(it.Type); et != nil && !types.Identical(et, at.Elem) {
@@ -576,6 +595,6 @@ func (c *checker) reDim(s *ast.ReDimStmt) {
 
 func (c *checker) erase(s *ast.EraseStmt) {
 	for _, id := range s.Names {
-		c.arrayVar(id)
+		c.arrayTarget(id)
 	}
 }

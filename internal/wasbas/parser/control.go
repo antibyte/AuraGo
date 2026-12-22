@@ -197,6 +197,9 @@ func parseFor(p *parser) ast.Stmt {
 	} else {
 		p.expect(lexer.IDENT, "loop variable")
 	}
+	if p.got(lexer.AS) {
+		s.Type = p.parseTypeRef()
+	}
 	p.expect(lexer.EQ, "'='")
 	s.Start = p.parseExpr()
 	p.expect(lexer.TO, "'To'")
@@ -270,7 +273,10 @@ func parseWhile(p *parser) ast.Stmt {
 	}
 	s.Body = p.parseBlock()
 	p.pop()
-	if !p.got(lexer.WEND) {
+	if !p.qb && p.kind() == lexer.END && p.peekKind(1) == lexer.WHILE {
+		p.next()
+		p.next()
+	} else if !p.got(lexer.WEND) {
 		p.missing(t, "While")
 	}
 	s.S = p.span(t.Span.Start)

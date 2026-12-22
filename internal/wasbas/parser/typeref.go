@@ -21,6 +21,17 @@ func (p *parser) typeRef(rank bool) *ast.TypeRef {
 	}
 	tr := &ast.TypeRef{}
 	switch t.Kind {
+	case lexer.LPAREN:
+		p.next()
+		tr.Tuple = append(tr.Tuple, p.typeRef(true))
+		p.expect(lexer.COMMA, "','")
+		for {
+			tr.Tuple = append(tr.Tuple, p.typeRef(true))
+			if !p.got(lexer.COMMA) {
+				break
+			}
+		}
+		p.expect(lexer.RPAREN, "')'")
 	case lexer.FUNCTION, lexer.SUB:
 		tr.Func = p.parseFuncType()
 	case lexer.IDENT:
@@ -39,6 +50,10 @@ func (p *parser) typeRef(rank bool) *ast.TypeRef {
 	default:
 		p.expect(lexer.IDENT, "type name")
 		return nil
+	}
+	if !p.qb && p.kind() == lexer.PRINT && p.cur().Text == "?" {
+		p.next()
+		tr.Nullable = true
 	}
 	if rank && p.kind() == lexer.LPAREN && (p.peekKind(1) == lexer.RPAREN || p.peekKind(1) == lexer.COMMA) {
 		p.next()
@@ -117,7 +132,16 @@ func (p *parser) parseTypeParams() []*ast.Ident {
 			p.expect(lexer.IDENT, "type parameter")
 			break
 		}
-		params = append(params, p.ident())
+		param := p.ident()
+		params = append(params, param)
+		if p.got(lexer.AS) {
+			switch {
+			case p.kind() == lexer.CLASS || isWord(p.cur(), "Structure"):
+				param.ConstraintKind = p.next().Text
+			default:
+				param.Constraint = p.typeRef(false)
+			}
+		}
 		if !p.got(lexer.COMMA) {
 			break
 		}

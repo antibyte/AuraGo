@@ -5,6 +5,10 @@ number functions, the <code>Read</code> and <code>Restore</code> pair that reads
 the <code>Return</code> statement, the string functions <code>Replace</code>, <code>Right</code> and <code>RTrim</code>, the colour function <code>RGB</code>, and the
 <code>RuntimeError</code> class that a <code>Catch</code> receives. The 3D builtins <code>RemoveBody</code>, <code>RenderWorld</code> and <code>RotateEntity</code> take a
 body away, draw the 3D world and set the rotation of an entity.</p>
+<section class="wbm-entry" data-anchor="ref-raiseevent">
+<h2 id="ref-raiseevent">RaiseEvent</h2>
+<p><code>RaiseEvent Changed(7)</code> invokes the registered receivers in order. The current delivery uses a snapshot. Changes to subscriptions take effect on the next delivery. A class raises its own events.</p>
+</section>
 <section class="wbm-entry" data-anchor="ref-randomize">
 <h2 id="ref-randomize">Randomize</h2>
 <div class="wbm-sig">
@@ -241,6 +245,10 @@ grown: 5 33</pre>
 </figure>
 <h4 id="ref-removebody--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-addbody" data-anchor="ref-addbody">AddBody</a> · <a class="wbm-xref" href="#ref-freeentity" data-anchor="ref-freeentity">FreeEntity</a> · <a class="wbm-xref" href="#physics" data-anchor="physics">physics</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-removehandler">
+<h2 id="ref-removehandler">RemoveHandler</h2>
+<p><code>RemoveHandler Changed, AddressOf Show</code> removes a matching registration. For a method, use the same receiver you used when registering.</p>
 </section>
 <section class="wbm-entry" data-anchor="ref-renderworld">
 <h2 id="ref-renderworld">RenderWorld</h2>

@@ -28,6 +28,19 @@ type DeviceRecord struct {
 	MACAddress    string   `json:"mac_address,omitempty"` // Optional – required for Wake-on-LAN
 }
 
+// ConnectHost is the one rule for which host a connection to this device goes
+// to: the device's own address, else the linked credential's host, else the
+// device name. A shared credential must never redirect a device that has its
+// own address.
+func (d DeviceRecord) ConnectHost(credentialHost string) string {
+	for _, host := range []string{d.IPAddress, credentialHost, d.Name} {
+		if host = strings.TrimSpace(host); host != "" {
+			return host
+		}
+	}
+	return ""
+}
+
 const (
 	ProtocolSSH  = "ssh"
 	ProtocolVNC  = "vnc"

@@ -11,13 +11,9 @@ keywords:
   - playbooks
   - adhoc
   - ad-hoc
-  - inventory
   - configuration management
   - infrastructure as code
   - iac
-  - automation
-  - deploy
-  - provisioning
 ---
 
 This rule applies whenever executing, writing, debugging, or managing Ansible playbooks, ad-hoc commands, inventories, or roles.

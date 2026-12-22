@@ -28,6 +28,7 @@ type APIError struct {
 	Status     int
 	RetryAfter time.Duration
 	Uncertain  bool
+	unreadable bool // Status 0: Kaggle answered, but the body was oversized or not JSON
 }
 
 func (e *APIError) Error() string {
@@ -41,6 +42,12 @@ func (e *APIError) Error() string {
 		return "Kaggle denied access; check resource access and competition participation on Kaggle"
 	case 429:
 		return "Kaggle quota or rate limit reached"
+	}
+	if e.Status == 0 {
+		if e.unreadable {
+			return "Kaggle returned an unreadable answer"
+		}
+		return "Kaggle could not be reached"
 	}
 	return fmt.Sprintf("Kaggle request failed (HTTP %d)", e.Status)
 }
@@ -105,6 +112,10 @@ func (c *Client) request(ctx context.Context, op Operation, body any) (*http.Res
 	} else {
 		req.SetBasicAuth(c.credentials.Username, c.credentials.Key)
 	}
+	// Nothing was sent yet, so there is no outcome to be uncertain about.
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	resp, err := c.http.Do(req)
 	if err != nil {
 		return nil, &APIError{Uncertain: op.Grant != "read" && op.Grant != "download"}
@@ -127,14 +138,17 @@ func (c *Client) Call(ctx context.Context, op Operation, body any) (json.RawMess
 		return nil, &APIError{Status: resp.StatusCode, Uncertain: op.Grant != "read"}
 	}
 	b, err := io.ReadAll(io.LimitReader(resp.Body, (16<<20)+1))
-	if err != nil || len(b) > 16<<20 {
+	if err != nil {
 		return nil, &APIError{Uncertain: op.Grant != "read"}
+	}
+	if len(b) > 16<<20 {
+		return nil, &APIError{Uncertain: op.Grant != "read", unreadable: true}
 	}
 	if len(b) == 0 {
 		b = []byte("{}")
 	}
 	if !json.Valid(b) {
-		return nil, &APIError{Uncertain: op.Grant != "read"}
+		return nil, &APIError{Uncertain: op.Grant != "read", unreadable: true}
 	}
 	var outcome map[string]json.RawMessage
 	if json.Unmarshal(b, &outcome) == nil {

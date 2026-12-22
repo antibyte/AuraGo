@@ -49,7 +49,7 @@ are the clearest way to show it.</p>
 </tr>
 <tr>
 <td>8</td>
-<td><code>&amp;</code></td>
+<td><code>&amp;</code>, <code>&lt;&lt;</code>, <code>&gt;&gt;</code></td>
 <td>binary</td>
 </tr>
 <tr>
@@ -586,6 +586,11 @@ language does not support is marked, and its entry in <a class="wbm-xref" href="
 <td>Whether a class can be a base class</td>
 <td>Before <code>Class</code></td>
 </tr>
+<tr>
+<td><code>With</code></td>
+<td>Binds a receiver for member access</td>
+<td><code>With obj … End With</code> or <code>New Box With {.Value = 3}</code></td>
+</tr>
 </tbody>
 </table></div>
 <p>Outside the places in the table, these words are ordinary names. The words <code>Friend</code>, <code>Shadows</code>, <code>Overloads</code>, <code>WriteOnly</code>
@@ -604,12 +609,8 @@ word.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>AddressOf</code></td>
-<td><code>AddressOf</code></td>
-</tr>
-<tr>
-<td><code>Event</code>, <code>RaiseEvent</code>, <code>WithEvents</code></td>
-<td>Events</td>
+<td><code>WithEvents</code></td>
+<td>Automatic event binding</td>
 </tr>
 <tr>
 <td><code>Handles</code></td>
@@ -626,10 +627,6 @@ word.</p>
 <tr>
 <td><code>Namespace</code></td>
 <td><code>Namespace</code></td>
-</tr>
-<tr>
-<td><code>With</code></td>
-<td><code>With</code></td>
 </tr>
 <tr>
 <td><code>Using</code></td>

@@ -1,6 +1,6 @@
 // WasBas runtime core (Part 0 §5, §6.6). Classic script that attaches to
 // globalThis.WasBasRuntime: the error classes, number formatting and parsing (identical
-// to Go internal/wasbas/numfmt), the host factory and the 20 core imports of module "wb".
+// to Go internal/wasbas/numfmt), the host factory and the 23 core imports of module "wb".
 // DOM-free: no timers, no network, no randomness. console.js adds the screen.
 // P3 (P3 Part 0 §7.7–§7.9): the import object host.imports with the modules wb_gfx, wb_in and wb_snd that
 // gfx2d.js, input.js and audio.js fill through defineImport; the command log; the performers of the suspend
@@ -12,6 +12,106 @@
 
   const R = (globalThis.WasBasRuntime = globalThis.WasBasRuntime || {});
   R.modules = R.modules || {};
+
+  // The compiler transports exact values as text. Use integer arithmetic
+  // throughout and round decimal ties to even at the 28th fractional place.
+  function scalarOp(kind, op, a, b) {
+    if (kind === 'Date' || kind === 'Char') {
+      if (op === 'cmp') {
+        if (kind === 'Char') { a = a.codePointAt(0); b = b.codePointAt(0); }
+        return a < b ? '-1' : a > b ? '1' : '0';
+      }
+      if (op !== 'cast') return '';
+      if (kind === 'Char') return [...a].length === 1 && !/^[\uD800-\uDFFF]$/u.test(a) ? a : '';
+      if (!/^\d{4}-\d\d-\d\d$/.test(a) || a.startsWith('0000')) return '';
+      const date = new Date(a + 'T00:00:00Z');
+      return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === a ? a : '';
+    }
+    function fraction(s) {
+      if (s.length > 128) return null;
+      const m = /^([+-]?)([0-9]+)(?:\.([0-9]+))?(?:[eE]([+-]?\d{1,2}))?$/.exec(s);
+      if (!m) return null;
+      const f = m[3] || '', places = f.length - Number(m[4] || 0);
+      const n = (m[1] === '-' ? -1n : 1n) * BigInt(m[2] + f);
+      return places > 0 ? [n, 10n ** BigInt(places)] : [n * 10n ** BigInt(-places), 1n];
+    }
+    const x = fraction(a);
+    if (!x) return '';
+    let [n, d] = x;
+    if (op !== 'cast') {
+      const y = fraction(b);
+      if (!y) return '';
+      const [v, w] = y, left = n * w, right = v * d;
+      if (op === 'cmp') return left < right ? '-1' : left > right ? '1' : '0';
+      if (op === '+') { n = left + right; d *= w; }
+      else if (op === '-') { n = left - right; d *= w; }
+      else if (op === '*') { n *= v; d *= w; }
+      else if (right === 0n) return '!';
+      else if (op === '/') { n = left; d = right; }
+      else if (op === '\\') { n = left / right; d = 1n; }
+      else if (op === 'Mod') { n = left % right; d *= w; }
+      else return '';
+    }
+    if (d < 0n) { n = -n; d = -d; }
+    if (kind !== 'Decimal') {
+      if (n < 0n || n % d || n / d >= 1n << (kind === 'UInteger' ? 32n : 64n)) return '';
+      return String(n / d);
+    }
+    const positive = (n < 0n ? -n : n) * 10n ** 28n, rem = positive % d * 2n;
+    let q = positive / d;
+    if (rem > d || (rem === d && q % 2n)) ++q;
+    if (q >= 10n ** 56n) return '';
+    const s = String(q).padStart(29, '0');
+    return (n < 0n && q ? '-' : '') + s.slice(0, -28) + ('.' + s.slice(-28)).replace(/0+$/, '').replace(/\.$/, '');
+  }
+
+  // Match Go round-to-even formatting for fixed-point binary floats.
+  function fixedEven(value, precision) {
+    if (!Number.isFinite(value)) return Number.isNaN(value) ? 'NaN' : value < 0 ? '-Inf' : '+Inf';
+    const negative = value < 0 || Object.is(value, -0);
+    const bits = new DataView(new ArrayBuffer(8));
+    bits.setFloat64(0, Math.abs(value));
+    const raw = bits.getBigUint64(0);
+    const exponent = Number((raw >> 52n) & 2047n);
+    let mantissa = raw & ((1n << 52n) - 1n);
+    if (exponent) mantissa |= 1n << 52n;
+    const shift = (exponent || 1) - 1023 - 52;
+    let scaled = mantissa * (10n ** BigInt(precision));
+    if (shift >= 0) scaled <<= BigInt(shift);
+    else {
+      const divisor = 1n << BigInt(-shift);
+      const q = scaled / divisor, r = scaled % divisor;
+      scaled = q + (r * 2n > divisor || (r * 2n === divisor && q % 2n === 1n) ? 1n : 0n);
+    }
+    let digits = String(scaled).padStart(precision + 1, '0');
+    if (precision) digits = digits.slice(0, -precision) + '.' + digits.slice(-precision);
+    return (negative ? '-' : '') + digits;
+  }
+
+  function formatNumber(value, spec, integer) {
+    if (!spec) return integer ? String(value) : formatDouble(value);
+    const code = spec[0].toUpperCase();
+    const suffix = spec.slice(1);
+    if (suffix && !/^\d+$/.test(suffix)) return '';
+    let precision = suffix ? Number(suffix) : 2;
+    if (precision > 20) return '';
+    if (code === 'D' || code === 'X') {
+      if (!integer) return '';
+      if (!suffix) precision = 0;
+      const negative = value < 0;
+      let s = String(negative ? -value : value);
+      if (code === 'X') s = (negative ? -value : value).toString(16);
+      if (spec[0] === 'X') s = s.toUpperCase();
+      return (negative ? '-' : '') + s.padStart(precision, '0');
+    }
+    if (!['F','E','G'].includes(code)) return '';
+    if (integer && code === 'F') return String(value) + (precision ? '.' + '0'.repeat(precision) : '');
+    const n = Number(value);
+    let s = code === 'F' ? fixedEven(n, precision) : code === 'E' ? n.toExponential(precision) : n.toPrecision(Math.max(1, precision));
+    if (code === 'G') s = s.replace(/(\.\d*?)0+(e|$)/, '$1$2').replace(/\.(e|$)/, '$1');
+    s = s.replace(/e([+-])(\d)$/, 'e$10$2');
+    return spec[0] === code ? s.toUpperCase() : s.toLowerCase();
+  }
 
   const ABI_VERSION = 1;
   const SCRATCH_BASE = 16;
@@ -26,34 +126,20 @@
 
   // Runtime error texts, identical to Go diag.RuntimeMessage.
   const RUNTIME_MESSAGES = new Map([
-    [3, 'Return without GoSub'],
-    [4, 'Out of DATA'],
-    [5, 'Illegal function call'],
-    [6, 'Overflow'],
-    [7, 'Out of memory'],
-    [9, 'Subscript out of range'],
-    [11, 'Division by zero'],
-    [13, 'Type mismatch'],
-    [20, 'Resume without error'],
-    [28, 'Out of stack space'],
-    [52, 'Bad file name or number'],
-    [53, 'File not found'],
-    [54, 'Bad file mode'],
-    [55, 'File already open'],
-    [61, 'Disk full'],
-    [62, 'Input past end of file'],
-    [64, 'Bad file name'],
-    [67, 'Too many files'],
-    [73, 'Advanced feature unavailable'],
-    [80, 'Thread was cancelled'],
-    [81, 'Deadlock'],
-    [91, 'Object variable not set'],
-    [92, 'AI model not available'],
-    [93, 'AI request failed'],
-    [94, 'AI job was cancelled'],
-    [95, 'Speech model not available'],
-    [96, 'Speech voice not available'],
-    [1000, 'Unhandled exception'],
+    [3, 'Return without GoSub'], [4, 'Out of DATA'],
+    [5, 'Illegal function call'], [6, 'Overflow'],
+    [7, 'Out of memory'], [9, 'Subscript out of range'],
+    [11, 'Division by zero'], [13, 'Type mismatch'],
+    [20, 'Resume without error'], [28, 'Out of stack space'],
+    [52, 'Bad file name or number'], [53, 'File not found'],
+    [54, 'Bad file mode'], [55, 'File already open'],
+    [61, 'Disk full'], [62, 'Input past end of file'],
+    [64, 'Bad file name'], [67, 'Too many files'],
+    [73, 'Advanced feature unavailable'], [80, 'Thread was cancelled'],
+    [81, 'Deadlock'], [91, 'Object variable not set'],
+    [92, 'AI model not available'], [93, 'AI request failed'],
+    [94, 'AI job was cancelled'], [95, 'Speech model not available'],
+    [96, 'Speech voice not available'], [1000, 'Unhandled exception'],
   ]);
 
   function runtimeMessage(number) {
@@ -951,6 +1037,15 @@
     wb.math_exp = Math.exp;
     wb.math_log = Math.log;
     wb.math_pow = goPow;
+    wb.scalar_op = function (kp, kn, op, on, ap, an, bp, bn) {
+      return host.writeStr(scalarOp(host.readStr(kp, kn), host.readStr(op, on), host.readStr(ap, an), host.readStr(bp, bn)));
+    };
+    wb.format_i64 = function (x, ptr, len) {
+      return host.writeStr(formatNumber(x, host.readStr(ptr, len), true));
+    };
+    wb.format_f64 = function (x, ptr, len) {
+      return host.writeStr(formatNumber(x, host.readStr(ptr, len), false));
+    };
     wb.fmt_f64 = function (x) {
       return host.writeStr(formatDouble(x));
     };
@@ -983,32 +1078,14 @@
     };
   }
 
-  R.ABI_VERSION = ABI_VERSION;
-  R.SCRATCH_BASE = SCRATCH_BASE;
-  R.PAGE_BYTES = PAGE_BYTES;
-  R.DEFAULT_FUEL = DEFAULT_FUEL;
-  R.WasBasRuntimeError = WasBasRuntimeError;
-  R.WasBasExit = WasBasExit;
-  R.WasBasStop = WasBasStop;
-  R.WasBasInputExhausted = WasBasInputExhausted;
-  R.WasBasFrameLimit = WasBasFrameLimit;
-  R.validAssetPath = validAssetPath;
-  R.defineImport = defineImport;
-  R.assetMissing = assetMissing;
-  R.runtimeMessage = runtimeMessage;
-  R.formatDouble = formatDouble;
-  R.formatSingle = formatSingle;
-  R.parseVal = parseVal;
-  R.wellFormed = wellFormed;
-  R.mathPow = goPow;
-  R.blob = { pixels: pixelsBlob, samples: samplesBlob, readPixels: readPixels, readPoints: readPoints, count: blobCount };
-  R.wav16k = wav16k;
-  R.downscaleRGB = downscaleRGB;
-  R.createHost = createHost;
-  R.importModules = importModules;
-  R.ON_DEMAND = ON_DEMAND;
-  R.scriptsFor = scriptsFor;
-  R.loadedScripts = new Set();
-  R.initVendor = initVendor;
+  Object.assign(R, {
+    ABI_VERSION, SCRATCH_BASE, PAGE_BYTES, DEFAULT_FUEL,
+    WasBasRuntimeError, WasBasExit, WasBasStop, WasBasInputExhausted, WasBasFrameLimit,
+    validAssetPath, defineImport, assetMissing, runtimeMessage,
+    formatDouble, formatSingle, parseVal, wellFormed, mathPow: goPow,
+    blob: { pixels: pixelsBlob, samples: samplesBlob, readPixels, readPoints, count: blobCount },
+    wav16k, downscaleRGB, createHost, importModules, ON_DEMAND, scriptsFor, initVendor,
+    loadedScripts: new Set(),
+  });
   R.modules.core = installCore;
 })();

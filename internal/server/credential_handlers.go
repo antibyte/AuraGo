@@ -13,17 +13,18 @@ import (
 )
 
 type credentialRequest struct {
-	Name                  string `json:"name"`
-	Type                  string `json:"type"`
-	Host                  string `json:"host"`
-	Username              string `json:"username"`
-	Description           string `json:"description"`
-	CertificateMode       string `json:"certificate_mode"`
-	Password              string `json:"password"`
-	CertificateText       string `json:"certificate_text"`
-	Token                 string `json:"token"`
-	AllowPython           bool   `json:"allow_python"`
-	AllowVirtualComputers bool   `json:"allow_virtual_computers"`
+	Name            string `json:"name"`
+	Type            string `json:"type"`
+	Host            string `json:"host"`
+	Username        string `json:"username"`
+	Description     string `json:"description"`
+	CertificateMode string `json:"certificate_mode"`
+	Password        string `json:"password"`
+	CertificateText string `json:"certificate_text"`
+	Token           string `json:"token"`
+	// nil = omitted: false on create, unchanged on update.
+	AllowPython           *bool `json:"allow_python"`
+	AllowVirtualComputers *bool `json:"allow_virtual_computers"`
 }
 
 func handleListCredentials(s *Server) http.HandlerFunc {
@@ -111,8 +112,8 @@ func handleCreateCredential(s *Server) http.HandlerFunc {
 			Username:              strings.TrimSpace(req.Username),
 			Description:           strings.TrimSpace(req.Description),
 			CertificateMode:       strings.TrimSpace(req.CertificateMode),
-			AllowPython:           req.AllowPython,
-			AllowVirtualComputers: req.AllowVirtualComputers,
+			AllowPython:           req.AllowPython != nil && *req.AllowPython,
+			AllowVirtualComputers: req.AllowVirtualComputers != nil && *req.AllowVirtualComputers,
 		}
 		if err := validateCredentialRequest(rec); err != nil {
 			jsonError(w, credentialValidationMessage(err), http.StatusBadRequest)
@@ -220,8 +221,12 @@ func handleUpdateCredential(s *Server) http.HandlerFunc {
 		existing.Username = strings.TrimSpace(req.Username)
 		existing.Description = strings.TrimSpace(req.Description)
 		existing.CertificateMode = strings.TrimSpace(req.CertificateMode)
-		existing.AllowPython = req.AllowPython
-		existing.AllowVirtualComputers = req.AllowVirtualComputers
+		if req.AllowPython != nil {
+			existing.AllowPython = *req.AllowPython
+		}
+		if req.AllowVirtualComputers != nil {
+			existing.AllowVirtualComputers = *req.AllowVirtualComputers
+		}
 		if err := validateCredentialRequest(existing); err != nil {
 			jsonError(w, credentialValidationMessage(err), http.StatusBadRequest)
 			return
@@ -310,20 +315,22 @@ func handleDeleteCredential(s *Server) http.HandlerFunc {
 			return
 		}
 
-		if s.Vault != nil {
-			if item.PasswordVaultID != "" {
-				_ = s.Vault.DeleteSecret(item.PasswordVaultID)
-			}
-			if item.CertificateVaultID != "" {
-				_ = s.Vault.DeleteSecret(item.CertificateVaultID)
-			}
-			if item.TokenVaultID != "" {
-				_ = s.Vault.DeleteSecret(item.TokenVaultID)
-			}
-		}
+		deleteCredentialVaultSecrets(s, item)
 
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
+	}
+}
+
+// deleteCredentialVaultSecrets removes the secrets of a deleted credential.
+func deleteCredentialVaultSecrets(s *Server, rec credentials.Record) {
+	if s.Vault == nil {
+		return
+	}
+	for _, id := range []string{rec.PasswordVaultID, rec.CertificateVaultID, rec.TokenVaultID} {
+		if id != "" {
+			_ = s.Vault.DeleteSecret(id)
+		}
 	}
 }
 
@@ -341,10 +348,7 @@ func validateCredentialRequest(rec credentials.Record) error {
 	if typ == "ssh" && strings.TrimSpace(rec.Host) == "" {
 		return fmt.Errorf("host is required for SSH credentials")
 	}
-	if strings.TrimSpace(rec.Username) == "" {
-		return fmt.Errorf("username is required")
-	}
-	return nil
+	return credentials.ValidateUsername(typ, rec.Username)
 }
 
 func credentialValidationMessage(err error) string {

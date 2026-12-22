@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -1957,16 +1958,22 @@ func GetActiveProcessStatus(registry *tools.ProcessRegistry) string {
 	if len(list) == 0 {
 		return "None"
 	}
-	var names []string
+	var pids []int
 	for _, p := range list {
 		alive, _ := p["alive"].(bool)
 		if alive {
 			pid, _ := p["pid"].(int)
-			names = append(names, fmt.Sprintf("PID:%d", pid))
+			pids = append(pids, pid)
 		}
 	}
-	if len(names) == 0 {
+	if len(pids) == 0 {
 		return "None"
+	}
+	// The registry lists a map; the line must not reorder between requests.
+	slices.Sort(pids)
+	names := make([]string, len(pids))
+	for i, pid := range pids {
+		names[i] = fmt.Sprintf("PID:%d", pid)
 	}
 	return sanitizeActiveProcessStatus(strings.Join(names, ", "))
 }

@@ -29,6 +29,7 @@ export function createEngine({ assetURL = value => value, onError, random = Math
   const timers = new Set();
   const lastStart = new Map();
   const lastVariant = new Map();
+  const trims = new WeakMap();
   const reported = new Set();
 
   function report(kind, error) {
@@ -47,12 +48,13 @@ export function createEngine({ assetURL = value => value, onError, random = Math
   function buildGraph() {
     const now = ctx.currentTime;
     const g = {
-      effects: gainNode(1), ambience: gainNode(1), ui: gainNode(1), music: gainNode(1),
+      effects: gainNode(1), ambience: gainNode(1), ui: gainNode(1), music: gainNode(1), bed: gainNode(1),
       fx: gainNode(effectsVolume), musicGain: gainNode(musicVolume), master: gainNode(0.9), reverbIn: gainNode(1),
       limiter: ctx.createDynamicsCompressor()
     };
     for (const [name, value] of [['threshold', -3], ['knee', 0], ['ratio', 20], ['attack', 0.003], ['release', 0.12]]) g.limiter[name].setValueAtTime(value, now);
-    for (const bus of [g.effects, g.ambience, g.ui]) bus.connect(g.fx);
+    // Recorded beds bring their own space, so `bed` has no reverb send.
+    for (const bus of [g.effects, g.ambience, g.ui, g.bed]) bus.connect(g.fx);
     g.effects.connect(g.reverbIn);
     g.ambience.connect(g.reverbIn);
     g.fx.connect(g.master);
@@ -158,7 +160,8 @@ export function createEngine({ assetURL = value => value, onError, random = Math
     return buffer;
   }
 
-  async function loadSamples(sfxMap) {
+  // `quiet` loads optional groups: a failure is counted but not reported. `trim` maps a path to its level in dB.
+  async function loadSamples(sfxMap, { quiet = false, trim = {} } = {}) {
     const jobs = [];
     for (const [group, paths] of Object.entries(sfxMap || {})) paths.forEach((path, index) => jobs.push([group, path, index]));
     const slots = new Map();
@@ -170,12 +173,13 @@ export function createEngine({ assetURL = value => value, onError, random = Math
           const buffer = await fetchBuffer(path, SAMPLE_LIMIT);
           const slot = slots.get(group) || [];
           slot[index] = buffer;
+          if (trim[path]) trims.set(buffer, 10 ** (trim[path] / 20));
           slots.set(group, slot);
           samples.set(group, slot.filter(Boolean));
           loaded++;
         } catch (error) {
           failed++;
-          report('sample', error);
+          if (!quiet) report('sample', error);
         }
       }
     }
@@ -192,7 +196,8 @@ export function createEngine({ assetURL = value => value, onError, random = Math
     } catch (_) {}
   }
 
-  function play(group, { gain = 1, rate = 1, pan = 0, delay = 0, priority = 0, bus = 'effects' } = {}) {
+  // `rateJitter` is the random detune; music-like samples pass 0.
+  function play(group, { gain = 1, rate = 1, pan = 0, delay = 0, priority = 0, bus = 'effects', rateJitter = 0.06 } = {}) {
     const list = samples.get(group);
     if (!ctx || !graph || !list?.length || !graph[bus]) return null;
     try {
@@ -217,8 +222,8 @@ export function createEngine({ assetURL = value => value, onError, random = Math
       const level = ctx.createGain();
       const panner = ctx.createStereoPanner();
       source.buffer = list[index];
-      source.playbackRate.setValueAtTime(rate * jitter(0.06), now);
-      level.gain.setValueAtTime(Math.max(0, gain) * jitter(0.15), now);
+      source.playbackRate.setValueAtTime(rate * jitter(rateJitter), now);
+      level.gain.setValueAtTime(Math.max(0, gain) * (trims.get(source.buffer) ?? 1) * jitter(0.15), now);
       panner.pan.setValueAtTime(clamp(pan, -1, 1, 0), now);
       source.connect(level);
       level.connect(panner);
@@ -279,6 +284,11 @@ export function createEngine({ assetURL = value => value, onError, random = Math
       report('context', error);
       return null;
     }
+  }
+
+  // Fades one voice out; it no longer counts as active.
+  function stop(voice, fade = 0.02) {
+    if (voices.delete(voice)) fadeOut(voice, fade);
   }
 
   function stopVoices(fade = 0.02) {
@@ -362,7 +372,8 @@ export function createEngine({ assetURL = value => value, onError, random = Math
 
   return {
     ensureContext, start, suspend, resume, setMusicVolume, setEffectsVolume, loadSamples, fetchBuffer,
-    has: group => (samples.get(group)?.length || 0) > 0, play, loop, stopVoices, setReverb,
+    has: group => (samples.get(group)?.length || 0) > 0, play, loop, stop, stopVoices, setReverb,
+    isActive: voice => voices.has(voice),
     bus: name => graph?.[name] || null, activeVoices: () => voices.size, sampleState,
     context: () => ctx, now: () => ctx?.currentTime ?? 0, dispose
   };

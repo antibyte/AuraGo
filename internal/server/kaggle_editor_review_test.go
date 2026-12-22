@@ -20,9 +20,10 @@ func TestKaggleNotebookDraftRacesBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	mux := http.NewServeMux()
+	assets := kaggleAppAssets(t)
 	mux.HandleFunc("/editor-review", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		fmt.Fprintf(w, `<!doctype html><html lang="de"><meta charset="utf-8"><link rel="stylesheet" href="/css/desktop-app-kaggle.css"><body data-theme="standard"><div class="kg-app" id="host"></div><script>window.I18N=%s;</script><script src="/js/desktop/apps/kaggle-notebook.js"></script><script>
+		fmt.Fprintf(w, `<!doctype html><html lang="de"><meta charset="utf-8"><style>body{margin:0}.kg-app{height:700px}</style><body data-theme="standard"><section class="kg-app"><nav class="kg-rail"></nav><main class="kg-stage"><div class="kg-scroll"><div class="kg-view is-full" id="host"></div></div></main></section><script>window.I18N=%s;</script>%s<script>
 const clone=value=>JSON.parse(JSON.stringify(value));
 window.review={executions:0, saves:0, revision:'r0', listeners:{}, doc:{nbformat:4,nbformat_minor:5,metadata:{},cells:[{id:'first',cell_type:'code',metadata:{},source:"print('old')",execution_count:null,outputs:[]}]}};
 const R=window.review;
@@ -40,7 +41,7 @@ R.api=async (path,options={})=>{
 };
 R.open=async id=>{R.editor=await KaggleNotebook(document.getElementById('host'),{api:R.api,t:key=>I18N['kaggle.'+key],project:'project',file:'review.ipynb',windowId:id,selectFiles:async()=>[],remote:async()=>{}});R.ready=true;};
 R.open('first');
-</script></html>`, translations)
+</script></html>`, translations, assets)
 	})
 	mux.Handle("/", http.FileServer(http.FS(ui.Content.FS)))
 	origin := httptest.NewServer(mux)

@@ -365,13 +365,19 @@
     flex: 1;
     height: 28px;
     padding: 0 8px;
-    border: 1px solid var(--ds-color-border-subtle);
-    border-radius: 6px;
-    background: rgba(0, 0, 0, 0.24);
-    color: var(--ds-color-fg-primary);
+    border: 1px solid var(--vd-mat-field-border);
+    border-radius: var(--vd-mat-field-radius);
+    background: var(--vd-mat-field);
+    box-shadow: var(--vd-mat-field-shadow);
+    color: var(--vd-text);
     font: inherit;
     font-size: 0.72rem;
     min-width: 0;
+}
+
+.vd-quickchat-input::placeholder {
+    color: var(--vd-theme-muted, var(--vd-muted));
+    opacity: 1;
 }
 
 .vd-quickchat-send {
@@ -380,10 +386,11 @@
     justify-content: center;
     width: 28px;
     height: 28px;
-    border: 1px solid var(--ds-color-border-subtle);
-    border-radius: 6px;
-    background: rgba(var(--vd-accent-r, 39), var(--vd-accent-g, 199), var(--vd-accent-b, 166), 0.15);
-    color: var(--vd-accent);
+    border: 1px solid var(--vd-mat-btn-border);
+    border-radius: var(--vd-mat-btn-radius);
+    background: var(--vd-mat-btn);
+    box-shadow: var(--vd-mat-btn-shadow);
+    color: var(--vd-mat-btn-text);
     cursor: pointer;
     flex-shrink: 0;
     padding: 0;

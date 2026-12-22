@@ -399,6 +399,7 @@
   "wasbas.diag.WB2219": "'{name}' needs {expected} type argument(s) but got {got}",
   "wasbas.diag.WB2220": "Cannot infer type argument '{name}' of '{proc}'; add '(Of <type>)'",
   "wasbas.diag.WB2221": "'MyBase.{name}' is MustOverride and has no body to call",
+  "wasbas.diag.WB2222": "Typ „{type}“ nesplňuje omezení „{constraint}“ pro „{name}“",
   "wasbas.diag.WB2301": "Error in {instance}: {message}",
   "wasbas.diag.WB2401": "'{name}' does not inherit from Exception",
   "wasbas.diag.WB2402": "'Throw' without a value is only allowed inside 'Catch'",
@@ -554,5 +555,14 @@
   "wasbas.demo.weather": "Porovnej ukázková data s počasím přes HTTPS.",
   "wasbas.demo.hostscope": "Zkontroluj režim hostitele, uživatele, roli a oprávnění.",
   "wasbas.demo.fieldnotes": "Veď deník projektu a ověřuj binární soubory.",
-  "wasbas.demo.relay": "Otestuj zprávy místně nebo přes službu WSS na serveru."
+  "wasbas.demo.relay": "Otestuj zprávy místně nebo přes službu WSS na serveru.",
+  "wasbas.form.controls": "Ovládací prvky",
+  "wasbas.form.components": "Komponenty",
+  "wasbas.form.Data": "Data",
+  "wasbas.form.Interaction": "Interakce",
+  "wasbas.form.Network": "Síť",
+  "wasbas.form.Media": "Média",
+  "wasbas.form.Devices": "Zařízení",
+  "wasbas.form.LocalAI": "Místní AI",
+  "wasbas.form.Output": "Výstup"
 }

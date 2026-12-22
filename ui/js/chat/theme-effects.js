@@ -26,7 +26,7 @@
             scripts: ['/js/chat/dark-sun-shader.js']
         },
         'ocean': {
-            scripts: ['/js/chat/ocean-shader.js']
+            scripts: ['/js/chat/ocean-aquarium.js']
         },
         'sandstorm': {
             scripts: ['/js/chat/sandstorm-particles.js']

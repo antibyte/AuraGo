@@ -685,3 +685,9 @@ Print JsonValue("[""red""]", "/0")
 
 #### See also
 [[JsonValid]] · [[JsonGet]] · [[JsonSet]] · [[JsonQuote]]
+
+## Join {#ref-join}
+
+{{signatures Join}}
+
+Combines a String array using a separator. For example, `Join(Split("a,b", ","), "-")` produces `a-b`.

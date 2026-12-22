@@ -4,6 +4,8 @@ title: User-defined types
 summary: Group related values under one name with Type, nest types, store them in arrays and pass them to procedures.
 ---
 
+`With expression` evaluates its receiver once. Inside the block, `.Name` refers to a member of that receiver. Close it with `End With`. A new class instance can also be initialized with `New Box With {.Value = 3}`. Members are assigned in source order.
+
 A program often works with values that belong together. A point has an `x` and a `y`, a playing card has a rank and a
 suit, a monster has a name, a health value and a position. You can keep such values in separate variables, but then
 every procedure needs a long list of parameters, and nothing ties the parts together. A *user-defined type* groups
@@ -161,9 +163,8 @@ later. The index comes before the field: `pts(i).x` first picks the element and 
 
 ### Fixed arrays inside a type
 
-A field can be an array too. Give its bounds in the declaration, as in `cells(1 To 3) As Integer`. A field array has
-fixed bounds, so the bounds must be constants. Empty brackets are a syntax error, and a bound that is a variable gives
-WB2109. The next example shows that an array inside a type is copied together with the rest of the value:
+A field can be an array too. Give its bounds in the declaration, as in `cells(1 To 3) As Integer`. Fixed bounds must be
+constants. A variable bound gives WB2109. The next example shows that an array inside a type is copied together with the rest of the value:
 
 ```basic title="A fixed array inside a type"
 ' The cells array belongs to the Board; copying a Board copies all of its cells
@@ -193,8 +194,31 @@ Print LBound(a.cells); UBound(a.cells)
 The copy in the second line has its own cells, so the zero in the second element of `b` does not reach `a`. [[LBound]]
 and [[UBound]] work on a field array just as they work on any array, and they return 1 and 3 here.
 
-A field array cannot change its size, because its bounds are part of the type. [[ReDim]] does not apply to such a field,
-and the compiler reports a fixed-bounds array with WB2116.
+A fixed field keeps its bounds. [[ReDim]] on it gives WB2116.
+
+### Dynamic arrays inside a type
+
+Write `values() As Integer` or `values As Integer()` for a dynamic field. Assigning an array to the field shares
+its storage. Copying the record gives it independent fields. Use [[CopyArray]] to copy one array explicitly.
+
+```basic title="Sharing and copying a dynamic field"
+Type SampleSet
+    values() As Integer
+End Type
+Dim source = {1, 2}
+Dim a As SampleSet, b As SampleSet
+a.values = source
+b = a
+source(0) = 99
+ReDim Preserve b.values(3)
+Print a.values(0); b.values(0); UBound(b.values)
+Erase b.values
+Print UBound(a.values); UBound(b.values)
+```
+```output
+ 99 1 3
+ 1-1
+```
 
 ## Copying a type
 
@@ -383,7 +407,7 @@ with the dot.
 - `Type` and `End Type` declare a kind of value with named fields. `Dim` creates a variable of that kind.
 - A field is read and written with a dot. A nested type adds one dot for each level.
 - A new variable starts with every field at its default: 0, `False` or the empty text.
-- A field array has fixed, constant bounds, and it is copied with the rest of the value.
+- Fixed and dynamic array fields are copied with the rest of the value.
 - Assignment copies a whole value, including nested types and array fields.
 - A parameter is `ByVal` by default and gets a copy. `ByRef` passes the caller's variable.
 - A function can return a type value, and an array can hold type values. Each element is its own value.

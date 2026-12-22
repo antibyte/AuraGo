@@ -1,8 +1,12 @@
 package agent
 
 import (
+	"fmt"
+	"log/slog"
 	"strings"
+	"time"
 
+	"aurago/internal/config"
 	"aurago/internal/memory"
 	"aurago/internal/prompts"
 
@@ -35,10 +39,204 @@ type turnContextSnapshot struct {
 	PlannerDirty      bool
 	PlannerContext    string
 	DailyTodoReminder string
+
+	// MemoryAdditiveOnly reports that every memory write since the snapshot only
+	// added facts, which the tool results already show. With
+	// HoldAdditiveMemory, set for relocated runs, the snapshot then stays.
+	MemoryAdditiveOnly bool
+	HoldAdditiveMemory bool
+
+	held turnHeld
+}
+
+// turnHeld keeps values that only shape tone or advice. A relocated run computes
+// them once per user turn, so that its turn block stays the same between loop
+// requests. Operative data is never held. With hold false every method returns
+// the fresh value and keeps nothing.
+type turnHeld struct {
+	tier          string
+	budgetHint    *string
+	persona       *turnPersona
+	profile       *string
+	rulesText     string
+	rules         []memory.LearnedRule
+	ruleErrors    int
+	errorPatterns string
+	errorCount    int
+}
+
+func (s *turnContextSnapshot) holdTier(hold bool, decide func() string) string {
+	if hold && s.held.tier != "" {
+		return s.held.tier
+	}
+	tier := decide()
+	if hold {
+		s.held.tier = tier
+	}
+	return tier
+}
+
+func (s *turnContextSnapshot) holdBudgetHint(hold bool, read func() string) string {
+	if hold && s.held.budgetHint != nil {
+		return *s.held.budgetHint
+	}
+	hint := read()
+	if hold {
+		s.held.budgetHint = &hint
+	}
+	return hint
+}
+
+func (s *turnContextSnapshot) holdPersona(hold bool, load func() turnPersona) turnPersona {
+	if hold && s.held.persona != nil {
+		return *s.held.persona
+	}
+	persona := load()
+	if hold {
+		s.held.persona = &persona
+	}
+	return persona
+}
+
+func (s *turnContextSnapshot) holdProfile(hold bool, load func() string) string {
+	if hold && s.held.profile != nil {
+		return *s.held.profile
+	}
+	profile := load()
+	if hold {
+		s.held.profile = &profile
+	}
+	return profile
+}
+
+// holdLearnedRules refreshes an empty set and after a change of the error count.
+func (s *turnContextSnapshot) holdLearnedRules(hold bool, errorCount int, load func() (string, []memory.LearnedRule)) (string, []memory.LearnedRule) {
+	if hold && s.held.rulesText != "" && s.held.ruleErrors == errorCount {
+		return s.held.rulesText, append([]memory.LearnedRule(nil), s.held.rules...)
+	}
+	text, rules := load()
+	if hold {
+		s.held.rulesText, s.held.rules, s.held.ruleErrors = text, append([]memory.LearnedRule(nil), rules...), errorCount
+	}
+	return text, rules
+}
+
+// holdErrorPatterns keeps the listing, whose ages change every minute, until the
+// error count changes or dropErrorPatterns ends the error state.
+func (s *turnContextSnapshot) holdErrorPatterns(hold bool, errorCount int, load func() string) string {
+	if hold && s.held.errorPatterns != "" && s.held.errorCount == errorCount {
+		return s.held.errorPatterns
+	}
+	text := load()
+	if hold {
+		s.held.errorPatterns, s.held.errorCount = text, errorCount
+	}
+	return text
+}
+
+func (s *turnContextSnapshot) dropErrorPatterns() { s.held.errorPatterns = "" }
+
+// turnPersona holds the persona values of the prompt.
+type turnPersona struct {
+	line               string
+	characterNotes     string
+	narrativeVisible   bool
+	emotion            string
+	innerVoice         string
+	innerVoiceCategory string
+}
+
+func loadTurnPersona(cfg *config.Config, stm *memory.SQLiteMemory, synthesizer *memory.EmotionSynthesizer, meta memory.PersonalityMeta, policy emotionBehaviorPolicy, sessionID string, isMission, isCoAgent bool) turnPersona {
+	persona := turnPersona{
+		line:             mergeEmotionBehaviorPrompt(stm.GetPersonalityLineWithMeta(cfg.Personality.EngineV2, meta), policy),
+		characterNotes:   stm.FormatCharacterNotesForPrompt(memory.MaxCharacterNotesInPrompt),
+		narrativeVisible: stm.NarrativeVisible(),
+		emotion:          latestEmotionDescription(stm, synthesizer),
+	}
+	if shouldInjectInnerVoiceIntoPrompt(cfg, 0, isMission, isCoAgent) {
+		persona.innerVoice, persona.innerVoiceCategory = getInnerVoiceForPrompt(sessionID, cfg.Personality.InnerVoice.DecayTurns, cfg.Personality.InnerVoice.DecayMaxAgeSecs)
+	}
+	return persona
+}
+
+// apply writes the persona into flags. The inner voice and its stance hint are
+// added only while voiceOpen; the flags outlive the iteration, so they are
+// cleared otherwise.
+func (p turnPersona) apply(flags *prompts.ContextFlags, voiceOpen bool, sessionID string, logger *slog.Logger) {
+	flags.PersonalityLine = p.line
+	flags.CharacterNotes = p.characterNotes
+	flags.NarrativeVisible = p.narrativeVisible
+	if p.emotion != "" {
+		flags.EmotionDescription = p.emotion
+	}
+	flags.InnerVoice = ""
+	if !voiceOpen || p.innerVoice == "" {
+		return
+	}
+	flags.InnerVoice = p.innerVoice
+	// The category selects a fixed Go-written hint for the trusted persona line;
+	// the free-text thought stays untrusted.
+	hint := innerVoiceStanceHint(p.innerVoiceCategory)
+	flags.PersonalityLine = mergeAdditionalPrompt(flags.PersonalityLine, hint)
+	logger.Info("[InnerVoice] Injecting inner voice into system prompt",
+		"session_id", sessionID,
+		"category", p.innerVoiceCategory,
+		"stance_hint", hint != "",
+		"content_len", len(p.innerVoice))
+}
+
+// decideTurnPromptTier picks the prompt tier from the conversation signals.
+func decideTurnPromptTier(flags prompts.ContextFlags, isMission bool, policy ToolingPolicy, scope AgentTelemetryScope, logger *slog.Logger) string {
+	tier := prompts.DetermineTierAdaptive(&flags)
+	if isMission {
+		return "minimal"
+	}
+	flags.Tier = tier
+	adjusted := applyTelemetryAwarePromptTier(policy, flags, tier)
+	if adjusted != tier {
+		RecordToolPolicyEventForScope(scope, "prompt_tier_compact")
+		logger.Info("[ToolingPolicy] Telemetry-aware prompt tier adjustment",
+			"provider", scope.ProviderType,
+			"model", scope.Model,
+			"from", tier,
+			"to", adjusted,
+			"message_count", flags.MessageCount,
+			"failure_rate", policy.TelemetrySnapshot.FailureRate)
+	}
+	return adjusted
+}
+
+// recentErrorPatternContext lists known tool errors as hypotheses to re-test.
+// Unresolved entries older than a day are left out.
+func recentErrorPatternContext(stm *memory.SQLiteMemory, now time.Time) string {
+	patterns, err := stm.GetRecentErrors(3)
+	if err != nil {
+		return ""
+	}
+	var out strings.Builder
+	for _, pattern := range patterns {
+		if pattern.Resolution == "" {
+			if seen, parseErr := time.Parse(time.RFC3339, pattern.LastSeen); parseErr == nil && now.Sub(seen) > 24*time.Hour {
+				continue
+			}
+		}
+		if out.Len() == 0 {
+			out.WriteString("Previously observed tool errors. Treat each as a hypothesis to re-test under current conditions, not as a constraint. They may already be fixed.\n")
+		}
+		fmt.Fprintf(&out, "- [advisory, verify] Tool: %s | Error: %s | seen %dx", pattern.ToolName, pattern.ErrorMessage, pattern.OccurrenceCount)
+		if age := formatErrorAge(pattern.LastSeen, now); age != "" {
+			fmt.Fprintf(&out, " | last %s", age)
+		}
+		if pattern.Resolution != "" {
+			fmt.Fprintf(&out, " | Resolution: %s", pattern.Resolution)
+		}
+		out.WriteString("\n")
+	}
+	return out.String()
 }
 
 func (s *turnContextSnapshot) restoreMemory(flags *prompts.ContextFlags) (map[string]string, []memory.EpisodicMemory, bool) {
-	if s == nil || flags == nil || !s.MemoryReady || s.MemoryDirty {
+	if s == nil || flags == nil || !s.MemoryReady || s.MemoryDirty && !(s.HoldAdditiveMemory && s.MemoryAdditiveOnly) {
 		return nil, nil, false
 	}
 	flags.RetrievedMemories = s.RetrievedMemories
@@ -64,6 +262,7 @@ func (s *turnContextSnapshot) captureMemory(flags *prompts.ContextFlags, candida
 	s.PendingActions = append([]memory.EpisodicMemory(nil), pending...)
 	s.MemoryReady = true
 	s.MemoryDirty = false
+	s.MemoryAdditiveOnly = false
 }
 
 func (s *turnContextSnapshot) restorePlanner() (string, string, bool) {
@@ -138,6 +337,7 @@ func invalidateTurnSnapshotAfterTool(s *agentLoopState, call ToolCall, failed bo
 	}
 	categories := turnSnapshotMutationCategories(call)
 	if categories&snapshotMemory != 0 {
+		s.turnSnapshot.MemoryAdditiveOnly = isAdditiveMemoryWrite(call) && (!s.turnSnapshot.MemoryDirty || s.turnSnapshot.MemoryAdditiveOnly)
 		s.turnSnapshot.MemoryDirty = true
 	}
 	if categories&snapshotNotes != 0 {
@@ -149,6 +349,13 @@ func invalidateTurnSnapshotAfterTool(s *agentLoopState, call ToolCall, failed bo
 	if categories&snapshotPlanner != 0 {
 		s.turnSnapshot.PlannerDirty = true
 	}
+}
+
+// isAdditiveMemoryWrite reports a write that cannot make a retrieved fact wrong.
+func isAdditiveMemoryWrite(call ToolCall) bool {
+	call = toolCallForExecutionTracking(call)
+	return strings.EqualFold(strings.TrimSpace(call.Action), "remember") ||
+		oneOf(toolCallSnapshotOperation(call), "add", "create", "store", "save", "append", "add_node", "add_edge")
 }
 
 func toolCallMutatesState(call ToolCall) bool {

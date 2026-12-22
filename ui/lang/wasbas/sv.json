@@ -399,6 +399,7 @@
   "wasbas.diag.WB2219": "'{name}' needs {expected} type argument(s) but got {got}",
   "wasbas.diag.WB2220": "Cannot infer type argument '{name}' of '{proc}'; add '(Of <type>)'",
   "wasbas.diag.WB2221": "'MyBase.{name}' is MustOverride and has no body to call",
+  "wasbas.diag.WB2222": "Typen ”{type}” uppfyller inte begränsningen ”{constraint}” för ”{name}”",
   "wasbas.diag.WB2301": "Error in {instance}: {message}",
   "wasbas.diag.WB2401": "'{name}' does not inherit from Exception",
   "wasbas.diag.WB2402": "'Throw' without a value is only allowed inside 'Catch'",
@@ -554,5 +555,14 @@
   "wasbas.demo.weather": "Jämför testdata med väderdata via HTTPS.",
   "wasbas.demo.hostscope": "Visa värdläge, användare, roll och behörigheter.",
   "wasbas.demo.fieldnotes": "För en projektlogg och kontrollera binärfiler.",
-  "wasbas.demo.relay": "Testa meddelanden lokalt eller via en WSS-tjänst på servern."
+  "wasbas.demo.relay": "Testa meddelanden lokalt eller via en WSS-tjänst på servern.",
+  "wasbas.form.controls": "Kontroller",
+  "wasbas.form.components": "Komponenter",
+  "wasbas.form.Data": "Data",
+  "wasbas.form.Interaction": "Interaktion",
+  "wasbas.form.Network": "Nätverk",
+  "wasbas.form.Media": "Medier",
+  "wasbas.form.Devices": "Enheter",
+  "wasbas.form.LocalAI": "Lokal AI",
+  "wasbas.form.Output": "Utdata"
 }

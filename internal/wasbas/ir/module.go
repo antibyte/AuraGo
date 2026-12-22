@@ -229,6 +229,8 @@ func (m *Module) ArrayTypePacked(elem Type, rank int, pack NarrowKind) *HeapType
 	for i := 0; i < rank; i++ {
 		fields = append(fields, Field{Name: fmt.Sprintf("lb%d", i), Type: I32}, Field{Name: fmt.Sprintf("len%d", i), Type: I32})
 	}
+	// Aliases share resize permission with the bounds and backing storage.
+	fields = append(fields, Field{Name: "fixed", Type: I32})
 	return m.addType(&HeapType{Kind: HArray, Name: fmt.Sprintf("arr_%s_%d", packTag(elem, pack), rank), Rank: rank, Data: d, Fields: fields})
 }
 

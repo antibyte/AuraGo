@@ -1,6 +1,8 @@
 package sema
 
 import (
+	"strings"
+
 	"aurago/internal/wasbas/ast"
 	"aurago/internal/wasbas/source"
 	"aurago/internal/wasbas/types"
@@ -38,12 +40,17 @@ func (c *checker) receiver(x ast.Expr) (recvInfo, bool) {
 	case *ast.Ident:
 		if !c.userValue(x.Name) {
 			if sym := c.typeNamed(x); sym != nil {
+				c.typeSuffix(x)
 				c.info.Uses[x] = sym
 				return recvInfo{t: sym.Type, static: true}, sym.Type != nil
 			}
 		}
 	case *ast.SelectorExpr:
 		if sym := c.qualifiedTypeNamed(x); sym != nil {
+			c.typeSuffix(x.Sel)
+			if id, ok := x.X.(*ast.Ident); ok {
+				c.typeSuffix(id)
+			}
 			c.info.Uses[x.Sel] = sym
 			return recvInfo{t: sym.Type, static: true}, sym.Type != nil
 		}
@@ -61,6 +68,29 @@ func (c *checker) selectorUse(sel *ast.SelectorExpr, call *ast.CallExpr, inExpr 
 			c.exprs(call.Args)
 		}
 		return nil
+	}
+	if sel.Await {
+		var valid bool
+		if ct, ok := r.t.(*types.ClassType); ok {
+			ci := c.prog.ClassInfo[ct]
+			if in := c.instClass[ci]; in != nil {
+				valid = in.tmpl == c.threadTemplate()
+			}
+			if ci != nil && ci.Module.isPrelude() && ci.Module.Name == "ai" && strings.HasPrefix(ct.Name, "Job") {
+				valid = true
+			}
+		}
+		if !valid {
+			c.report("WB1031", sel.Sel.S, "member", "Await", "container", "an expression without a Task or Job result")
+			return nil
+		}
+	}
+	if at, isArray := r.t.(*types.ArrayType); isArray && strings.EqualFold(sel.Sel.Name, "Length") && call == nil {
+		if c.info.ArrayLengths == nil {
+			c.info.ArrayLengths = make(map[*ast.SelectorExpr]*types.ArrayType)
+		}
+		c.info.ArrayLengths[sel] = at
+		return types.TInteger
 	}
 	return c.memberUse(sel, sel.Sel, r, call, inExpr)
 }
@@ -86,6 +116,9 @@ func (c *checker) isMemberName(id *ast.Ident) bool {
 // methods and full properties become Calls and Props; fields, auto-properties
 // and constants become a MemberRef.
 func (c *checker) memberUse(x ast.Expr, sel *ast.Ident, r recvInfo, call *ast.CallExpr, inExpr bool) types.Type {
+	if sel.Suffix != 0 && !c.qbAt(sel.S) {
+		c.suffixError(sel, "WB4001")
+	}
 	if se, isSel := x.(*ast.SelectorExpr); isSel && !r.static {
 		if st, ok := r.t.(*types.StructType); ok {
 			if f := st.Field(sel.Name); f != nil {
@@ -376,6 +409,10 @@ func (c *checker) memberTarget(e ast.Expr, t types.Type) (types.Type, *Symbol, b
 		return t, root, true
 	}
 	if se, ok := e.(*ast.SelectorExpr); ok {
+		if f := c.info.Fields[se]; f != nil && len(f.Dims) > 0 {
+			c.report("WB4001", se.Sel.S, "feature", "Fixed array field assignment")
+			return nil, nil, true
+		}
 		if f := c.info.Fields[se]; f != nil && f.ReadOnly && !c.inCtorOf(c.info.Types[se.X]) {
 			c.report("WB2003", se.Sel.S, "name", f.Name)
 			return nil, nil, true

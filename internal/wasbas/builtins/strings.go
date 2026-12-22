@@ -1,5 +1,7 @@
 package builtins
 
+import "aurago/internal/wasbas/types"
+
 func stringBuiltins() []*Builtin {
 	s := arg("s", tStr)
 	find := arg("find", tStr)
@@ -45,5 +47,12 @@ func stringBuiltins() []*Builtin {
 			withStmt(ov(BindRtlib, "rt_str_space", tStr, arg("n", tI)))),
 		fn("Replace", "string", "Replaces every occurrence of find in s with replacement, left to right.", nil,
 			ov(BindRtlib, "rt_str_replace", tStr, s, find, arg("replacement", tStr))),
+		fn("Split", "string", "Splits s at each separator into a String array. An empty separator splits into UTF-16 units.", nil,
+			ov(BindPrelude, "text.__Split", types.NewArray(tStr, 1), s, arg("separator", tStr))),
+		fn("Join", "string", "Joins a String array with separator between elements.", nil,
+			ov(BindPrelude, "text.__Join", tStr, Param{Name: "parts", Type: types.NewArray(tStr, 1)}, arg("separator", tStr))),
+		fn("Format", "string", "Formats a number with an invariant D, X, F, E or G format and optional precision.", nil,
+			ov(BindHost, "wb.format_i64", tStr, arg("value", tL), arg("format", tStr)),
+			ov(BindHost, "wb.format_f64", tStr, arg("value", tD), arg("format", tStr))),
 	}
 }

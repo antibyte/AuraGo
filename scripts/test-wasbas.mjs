@@ -34,6 +34,7 @@ const BUDGET_FILES = [
   path.join(RUNTIME_DIR, 'mic.js'),
   path.join(RUNTIME_DIR, 'cam.js'),
   path.join(ROOT, 'scripts', 'wasbas', 'test-editor-unit.mjs'),
+  path.join(ROOT, 'scripts', 'wasbas', 'test-designer-adapters.mjs'),
   path.join(ROOT, 'scripts', 'wasbas', 'feature-probe.mjs'),
   path.join(RUNTIME_DIR, 'screen-view.js'),
   path.join(RUNTIME_DIR, 'runner.js'),
@@ -622,6 +623,7 @@ async function main() {
     process.exit(1);
   }
   if (spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-media-unit.mjs')], { cwd: ROOT, stdio: 'inherit' }).status !== 0) { console.error('wasbas: media unit tests failed'); process.exit(1); }
+  if (spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-designer-adapters.mjs')], { cwd: ROOT, stdio: 'inherit' }).status !== 0) { console.error('wasbas: designer adapter tests failed'); process.exit(1); }
   if (spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-devices-unit.mjs')], { cwd: ROOT, stdio: 'inherit' }).status !== 0) { console.error('wasbas: devices unit tests failed'); process.exit(1); }
   if (spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-ai-unit.mjs')], { cwd: ROOT, stdio: 'inherit' }).status !== 0) { console.error('wasbas: ai unit tests failed'); process.exit(1); }
   if (spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-tts-unit.mjs')], { cwd: ROOT, stdio: 'inherit' }).status !== 0) { console.error('wasbas: tts unit tests failed'); process.exit(1); }

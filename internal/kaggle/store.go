@@ -22,6 +22,7 @@ type Job struct {
 	Progress  int64           `json:"progress"`
 	Result    json.RawMessage `json:"result,omitempty"`
 	Error     string          `json:"error,omitempty"`
+	Subject   *JobSubject     `json:"subject,omitempty"`
 	Created   string          `json:"created"`
 	Updated   string          `json:"updated"`
 	Request   json.RawMessage `json:"-"`
@@ -86,6 +87,7 @@ func scanJob(row scanner) (Job, error) {
 	var result, request []byte
 	err := row.Scan(&j.ID, &j.Account, &j.Domain, &j.Operation, &j.Status, &j.Progress, &result, &j.Error, &j.Created, &j.Updated, &request, &j.Hash)
 	j.Result, j.Request = result, request
+	j.Subject = jobSubject(j.Domain, j.Operation, request)
 	return j, err
 }
 func (s *Store) Get(ctx context.Context, id string) (Job, error) {
@@ -124,10 +126,12 @@ func (s *Store) admit(ctx context.Context, j Job) (Job, bool, error) {
 	return got, n == 1, nil
 }
 func (s *Store) update(ctx context.Context, id, status string, progress int64, result json.RawMessage, message string) error {
-	// A stale poll cannot undo a cancellation claim or resurrect a finished run.
+	// A stale poll cannot undo a cancellation claim or resurrect a finished run, and a late progress
+	// write only touches a job that is still queued or running.
 	res, err := s.db.ExecContext(ctx, `UPDATE jobs SET status=?,progress=?,result=?,error=?,updated=? WHERE id=?
  AND NOT (?='remote_running' AND status='cancel_requested')
- AND NOT (? IN ('remote_running','cancel_requested') AND status IN ('completed','failed','cancelled','unknown','resolved_unknown'))`, status, progress, result, message, time.Now().UTC().Format(time.RFC3339Nano), id, status, status)
+ AND NOT (? IN ('remote_running','cancel_requested') AND status IN ('completed','failed','cancelled','unknown','resolved_unknown'))
+ AND NOT (? IN ('queued','running') AND status NOT IN ('queued','running'))`, status, progress, result, message, time.Now().UTC().Format(time.RFC3339Nano), id, status, status, status)
 	if err == nil {
 		if n, e := res.RowsAffected(); e == nil && n == 0 {
 			return nil

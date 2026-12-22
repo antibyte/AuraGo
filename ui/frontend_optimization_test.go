@@ -354,7 +354,7 @@ func TestChatInitialLoadDefersThemeEffectsAndThreeJS(t *testing.T) {
 		`src="/js/vendor/OrbitControls.min.js"`,
 		`src="/js/chat/cyberwar-shader.js`,
 		`src="/js/chat/dark-sun-shader.js`,
-		`src="/js/chat/ocean-shader.js`,
+		`src="/js/chat/ocean-aquarium.js`,
 		`src="/js/chat/sandstorm-particles.js`,
 		`src="/js/chat/sandstorm-life.js`,
 		`src="/js/chat/threedee-shader.js`,

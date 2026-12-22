@@ -16,6 +16,25 @@ func (lx *lexer) number() {
 		float = true
 		i = scanDigits(src, i+1)
 	}
+	if !lx.qb && !badUnderscore(src[start:i]) {
+		kind, n := byte(0), 0
+		switch {
+		case !float && (lx.at(i) == 'U' || lx.at(i) == 'u'):
+			switch lx.at(i + 1) {
+			case 'I', 'i':
+				kind, n = 'U', 2
+			case 'L', 'l':
+				kind, n = 'L', 2
+			}
+		case (lx.at(i) == 'D' || lx.at(i) == 'd') && lx.at(i+1) != '+' && lx.at(i+1) != '-':
+			kind, n = 'D', 1
+		}
+		if n > 0 && !identRuneAt(src, i+n) {
+			lx.pos = i + n
+			lx.emit(INT, start, lx.pos, strings.ReplaceAll(src[start:i], "_", ""), kind)
+			return
+		}
+	}
 	if i < len(src) && isExpLetter(src[i]) {
 		j := i + 1
 		if j < len(src) && (src[j] == '+' || src[j] == '-') {

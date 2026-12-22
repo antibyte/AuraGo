@@ -68,7 +68,7 @@ double: 2.5
 No call writes `Of` in this program. The compiler reads the arguments and decides the type itself. Both `3` and `9` are `Integer`, so `T` is `Integer` in the first call. The last call mixes a `Double` with an `Integer`. Both are numbers, so `T` becomes the wider of the two, `Double`, and the result is a `Double`. Section [[generics--how-the-compiler-infers-type-arguments|How the compiler infers type arguments]] lists every rule.
 
 > [!QBASIC]
-> QBasic has no generic procedures. Visual Basic .NET writes them with the same `(Of T)` syntax as WasBas, but it also lets you add constraints with `As`. WasBas has no constraints, as the section on limits explains.
+> Use `As` after a type parameter to specify a constraint, such as `Of T As Class`.
 
 ### Giving the type argument explicitly
 
@@ -290,9 +290,8 @@ The array `cells` holds the indexes 0 to 3, so the store at index 4 raises runti
 
 WasBas has a deliberately small set of generic features. Each of the following is a compile error, and the table in the next section gives the code:
 
-- **No constraints.** Writing `As` after a type parameter, as in `Of T As Integer`, is a syntax error, [[WB1010]]. A type parameter can stand for any type, and the body is checked for each type that is used, as the previous section explains.
-- **No generic interfaces and no generic TYPE values.** Writing `(Of T)` after the name of an `Interface` or of a `Type` is a syntax error, [[WB1012]]. Only `Class`, `Sub` and `Function` take type parameters.
-- **No generic methods.** A method of a class cannot declare its own type parameters, so `Sub Put(Of T)(item As T)` inside a class is [[WB1031]]. Calling a method with a type argument, as in `bag.Has(Of Integer)(3)`, is [[WB4001]], "Generic methods". A class can have type parameters, and its methods then use them.
+- **Constraint forms.** Use `As Class`, `As Structure` or a named type constraint after a type parameter. The compiler checks it when specializing the declaration.
+- **Generic declarations.** Classes, interfaces, procedures and nonvirtual methods can take type parameters. A `Type` value cannot. Virtual generic methods are unsupported.
 - **No generic function without its arguments.** Naming a generic procedure with `Of` and no argument list is [[WB4001]], "Generic call without an argument list".
 - **No Shared initializers in a generic class.** A `Shared` member of a generic class may not have an initial value, because no program statement creates the instances that could run it. The compiler reports [[WB4001]].
 - **No variance.** A `Box(Of Integer)` is never a `Box(Of Object)`, and no conversion connects two instances.
@@ -367,20 +366,21 @@ Print "half: " & Half("ten")
 
 The message names the instance `Half(Of String)` and the operator that the type lacks. The fix is to call the function with a number, such as `Half(20)`, or to write a separate function for text.
 
-### A method with its own type parameters
+### A method with its own type parameter
 
-A method of a class cannot have type parameters. The class may have type parameters, and its methods use them, as `Box` does above. The next class puts `(Of T)` on a method, and the compiler reports [[WB1031]]:
+A method can declare a type parameter for just one operation. This method accepts both numbers and text.
+The compiler infers a separate type for each call.
 
-```basic error=WB1031 title="A method with its own type parameter"
+```basic title="A method with its own type parameter"
 Class Bag
-    Private items As Integer
-    Sub Put(Of T)(item As T)
-        items += 1
-    End Sub
+    Public Function Echo(Of T)(item As T) As T
+        Return item
+    End Function
 End Class
+Dim bag1 As New Bag()
+Print bag1.Echo(42)
+Print bag1.Echo("note")
 ```
-
-Move the type parameter to the class: `Class Bag(Of T)` with `Sub Put(item As T)`.
 
 ### A Shared initializer in a generic class
 
@@ -401,7 +401,7 @@ Remove the initializer and set the value in a `Sub New` that runs for each objec
 - When every candidate is a number, the widest number type is chosen. Other candidates must agree, or the compiler reports [[WB2220]].
 - Each list of type arguments makes a separate class or procedure, with its own `Shared` members.
 - The body is checked for each type that is used. An error in an instance is reported as [[WB2301]] at the use.
-- WasBas has no constraints, no generic interfaces, no generic TYPE values and no generic methods.
+- WasBas supports constraints, generic interfaces and nonvirtual generic methods. Generic TYPE values and virtual generic methods are unsupported.
 
 The reference entries [[Class]], [[Function]] and [[Sub]] describe the declarations that this chapter uses.
 
@@ -523,3 +523,9 @@ answer: 42
 ratio: 0.5
 status: ok
 ```
+
+## Generic methods and interfaces
+
+A nonvirtual method can declare type parameters after its name, as in `Function Echo(Of T)(value As T) As T`. Call it with `obj.Echo(42)` or `obj.Echo(Of Integer)(42)`. Generic interfaces use the same `Interface IBox(Of T)` syntax and can be implemented with concrete type arguments.
+
+A type parameter may have an `As Class`, `As Structure` or named type constraint. The compiler checks the constraint when it specializes the declaration. Type inference uses array literal element types when they have a common type. Virtual generic methods are currently unsupported.

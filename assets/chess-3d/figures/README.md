@@ -10,7 +10,10 @@ piece. There are twelve figures, six per army:
 - bishop and queen: robed figures, redrawn without capes or lace hems
 - king: the king piece
 
-The figures walk across the board, strike and fall. The runtime is
+The figures walk across the board and strike. A capture is a duel, a staged
+scene of about 5 seconds, described in [../duel/README.md](../duel/README.md).
+The `attack` and `fall` clips in the table below are the fallback, used when
+the duel pack cannot be loaded. The runtime is
 `ui/js/desktop/apps/chess-3d-figures.js`. The player chooses the set with the
 localStorage key `aurago.desktop.chess.pieceSet`, whose values are `classic`
 and `figures`. The built pack is `ui/3d/chess/figures-v1/`.
@@ -67,7 +70,8 @@ These figures are not MIT licensed. See `ui/3d/chess/figures-v1/NOTICE.txt`.
    textures are packed into the file.
 
 6. build.py (Blender). For every figure it:
-   - decimates the body to 6,000 triangles and keeps skin weights,
+   - decimates the body to 6,000 triangles, or 12,000 for the two kings, whose
+     capes and hair fray in the duel close-ups, and keeps skin weights,
    - limits the weights to 4 per vertex and normalises them,
    - shrinks the base colour texture to 1024 px and the normal map to 512 px,
      and exports both as WebP at quality 75,

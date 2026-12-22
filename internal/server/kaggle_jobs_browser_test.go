@@ -65,27 +65,31 @@ func TestKaggleJobControlsBrowser(t *testing.T) {
 			s.handleKaggle(w, r)
 		}
 	})
+	assets := kaggleAppAssets(t)
 	mux.HandleFunc("/fixture", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		fmt.Fprintf(w, `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/css/desktop-app-kaggle.css"><style>body{margin:0}.host{height:760px;width:390px}</style><body data-theme="standard"><div class="host" id="app"></div><script>window.I18N=%s;window.errors=[];addEventListener('error',e=>errors.push(e.message));addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));</script><script src="/js/desktop/apps/kaggle.js"></script><script>KaggleApp.render(document.getElementById('app'),'jobs',{t:k=>I18N[k]||k});</script>`, translations)
+		fmt.Fprintf(w, `<!doctype html><html lang="de"><meta charset="utf-8"><style>body{margin:0}.host{height:760px;width:390px}</style><body data-theme="standard"><div class="host" id="app"></div><script>window.I18N=%s;window.errors=[];addEventListener('error',e=>errors.push(e.message));addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));</script>%s<script>KaggleApp.render(document.getElementById('app'),'jobs',{t:k=>I18N[k]||k});</script></html>`, translations, assets)
 	})
 	mux.Handle("/", http.FileServer(http.FS(ui.Content.FS)))
 	origin := httptest.NewServer(mux)
 	defer origin.Close()
 	page := browser.MustPage(origin.URL + "/fixture").Timeout(45 * time.Second)
 	defer page.Close()
-	page.MustWait(`()=>document.querySelector('.kg-stats')!==null`)
+	page.MustWait(`()=>document.querySelector('.kg-setup')!==null`)
+	page.MustEval(`()=>document.querySelector('.kg-nav[data-page="jobs"]').click()`)
+	page.MustWait(`()=>document.querySelectorAll('.kg-jobs-page .kg-job').length===4`)
+	// The settings are changed in another tab: the app looks again when this one comes back.
 	refresh := func() {
 		t.Helper()
-		page.MustEval(`()=>document.querySelector('[data-domain="jobs"]').click()`)
-		page.MustWait(`()=>document.querySelectorAll('.kg-resource').length===4`)
+		page.MustEval(`async()=>{
+const answered=new Promise(resolve=>{const real=window.fetch;window.fetch=async(...args)=>{const response=await real(...args);if(String(args[0]).endsWith('/status')){window.fetch=real;resolve();}return response}});
+document.dispatchEvent(new Event('visibilitychange'));await answered;await new Promise(resolve=>setTimeout(resolve,50));
+}`)
 	}
-	refresh()
 	checkCancel := func(blocked bool, reason string) {
 		t.Helper()
 		if !page.MustEval(`(blocked,reason)=>['queued','running','remote_running'].every(state=>{
-const row=[...document.querySelectorAll('.kg-resource')].find(r=>r.querySelector('strong').textContent===state);
-const button=[...row.querySelectorAll('button')].find(b=>b.textContent===I18N['kaggle.cancel']);
+const button=document.querySelector('[data-job="'+state+'"] [data-action="cancel_job"]');
 return button.disabled===(state==='remote_running'&&blocked)&&(state!=='remote_running'||!blocked||button.title===reason);
 })`, blocked, reason).Bool() {
 			t.Fatal("cancel gating did not distinguish local from remote work")
@@ -100,18 +104,18 @@ return button.disabled===(state==='remote_running'&&blocked)&&(state!=='remote_r
 	checkCancel(false, "") // Disabled/read-only integration does not prevent administrative cancellation.
 	admin.Store(false)
 	refresh()
-	if page.MustEval(`()=>[...document.querySelectorAll('.kg-resource button')].some(b=>b.textContent===I18N['kaggle.resolve_unknown'])`).Bool() {
+	if page.MustEval(`()=>!!document.querySelector('[data-action="resolve_unknown"]')`).Bool() {
 		t.Fatal("resolution action visible to non-admin")
 	}
 	admin.Store(true)
 	refresh()
 	open := func() {
-		page.MustEval(`()=>[...document.querySelectorAll('.kg-resource button')].find(b=>b.textContent===I18N['kaggle.resolve_unknown']).click()`)
+		page.MustEval(`()=>{const button=document.querySelector('[data-action="resolve_unknown"]');button.focus();button.click()}`)
 		page.MustWait(`()=>document.querySelector('dialog[open]')!==null`)
 	}
 	open()
 	if !page.MustEval(`()=>{
-const d=document.querySelector('dialog');return d.getAttribute('aria-label')===I18N['kaggle.resolve_unknown']&&d.textContent.includes(I18N['kaggle.resolve_unknown_help'])&&d.textContent.includes(I18N['kaggle.resolve_unknown_confirm'])&&document.activeElement===d.querySelector('input[type=checkbox]')&&[...d.querySelectorAll('button')].find(b=>b.textContent===I18N['kaggle.resolve_unknown']).disabled;
+const d=document.querySelector('dialog');return document.getElementById(d.getAttribute('aria-labelledby')).textContent===I18N['kaggle.resolve_unknown']&&d.textContent.includes(I18N['kaggle.resolve_unknown_help'])&&d.textContent.includes(I18N['kaggle.resolve_unknown_confirm'])&&document.activeElement===d.querySelector('input[type=checkbox]')&&d.querySelector('[data-action="dialog_submit"]').disabled;
 }`).Bool() {
 		t.Fatal("resolution dialog lacks explicit confirmation or accessible focus")
 	}
@@ -121,22 +125,22 @@ const d=document.querySelector('dialog');return d.getAttribute('aria-label')===I
 			t.Fatal(theme, "resolution dialog overflows")
 		}
 	}
-	page.MustEval(`()=>[...document.querySelectorAll('dialog button')].find(b=>b.textContent===I18N['kaggle.cancel']).click()`)
+	page.MustEval(`()=>document.querySelector('[data-action="dialog_cancel"]').click()`)
 	if resolves.Load() != 0 {
 		t.Fatal("cancelled confirmation submitted")
 	}
 	open()
 	reject.Store(true)
 	page.MustElement("dialog input[type=checkbox]").MustClick()
-	submit := `()=>{const b=[...document.querySelectorAll('dialog button')].find(b=>b.textContent===I18N['kaggle.resolve_unknown']);b.click();b.click();}`
+	submit := `()=>{const b=document.querySelector('[data-action="dialog_submit"]');b.click();b.click();}`
 	page.MustEval(submit)
-	page.MustWait(`()=>document.querySelector('dialog [role=alert]')?.textContent.includes(I18N['kaggle.conflict'])&&!document.querySelector('dialog [aria-busy=true]')`)
+	page.MustWait(`()=>document.querySelector('dialog .kg-dialog-error')?.textContent.includes(I18N['kaggle.conflict'])&&!document.querySelector('dialog [aria-busy=true]')`)
 	if resolves.Load() != 1 || !page.MustElement("dialog input").MustProperty("checked").Bool() {
 		t.Fatal("failed confirmation lost its draft or duplicated a request")
 	}
 	reject.Store(false)
 	page.MustEval(submit)
-	page.MustWait(`()=>!document.querySelector('dialog')&&document.querySelector('.kg-panel').textContent.includes(I18N['kaggle.state_resolved_unknown'])`)
+	page.MustWait(`()=>!document.querySelector('dialog')&&!!document.querySelector('.kg-job[data-status="resolved_unknown"]')&&!document.querySelector('[data-action="resolve_unknown"]')`)
 	if resolves.Load() != 2 {
 		t.Fatal("double click duplicated resolution")
 	}

@@ -399,6 +399,7 @@
   "wasbas.diag.WB2219": "'{name}' needs {expected} type argument(s) but got {got}",
   "wasbas.diag.WB2220": "Cannot infer type argument '{name}' of '{proc}'; add '(Of <type>)'",
   "wasbas.diag.WB2221": "'MyBase.{name}' is MustOverride and has no body to call",
+  "wasbas.diag.WB2222": "Het type '{type}' voldoet niet aan de beperking '{constraint}' voor '{name}'",
   "wasbas.diag.WB2301": "Error in {instance}: {message}",
   "wasbas.diag.WB2401": "'{name}' does not inherit from Exception",
   "wasbas.diag.WB2402": "'Throw' without a value is only allowed inside 'Catch'",
@@ -554,5 +555,14 @@
   "wasbas.demo.weather": "Vergelijk testgegevens met weergegevens via HTTPS.",
   "wasbas.demo.hostscope": "Bekijk de hostmodus, gebruiker, rol en rechten.",
   "wasbas.demo.fieldnotes": "Houd een projectlogboek bij en controleer binaire bestanden.",
-  "wasbas.demo.relay": "Test berichten lokaal of via een WSS-dienst op de server."
+  "wasbas.demo.relay": "Test berichten lokaal of via een WSS-dienst op de server.",
+  "wasbas.form.controls": "Besturingselementen",
+  "wasbas.form.components": "Componenten",
+  "wasbas.form.Data": "Gegevens",
+  "wasbas.form.Interaction": "Interactie",
+  "wasbas.form.Network": "Netwerk",
+  "wasbas.form.Media": "Media",
+  "wasbas.form.Devices": "Apparaten",
+  "wasbas.form.LocalAI": "Lokale AI",
+  "wasbas.form.Output": "Uitvoer"
 }

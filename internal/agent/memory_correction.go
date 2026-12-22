@@ -207,6 +207,7 @@ func (s *agentLoopState) recordCorrectionEvidence(tc ToolCall, content string, s
 		s.cachedSysPromptKey = ""
 		if s.turnSnapshot != nil {
 			s.turnSnapshot.MemoryDirty = true
+			s.turnSnapshot.MemoryAdditiveOnly = false
 		}
 		r.dirty = false
 	}

@@ -209,7 +209,7 @@
     // render({family, palette, bp: 'lg'|'md'|'sm'|'thumb', extended}) rebuilds the sheet and returns the tile reports.
     fit.render = async function (o) {
         family = o.family || 'glass';
-        for (const [k, v] of Object.entries({ 'data-hd-family': family, 'data-hd-palette': o.palette || 'dark', 'data-hd-scheme': o.palette === 'light' ? 'light' : 'dark', 'data-hd-motion': 'none' })) root.setAttribute(k, v);
+        for (const [k, v] of Object.entries({ ...window.HomeDashEngine.themes.attrs(family), 'data-hd-palette': o.palette || 'dark', 'data-hd-scheme': o.palette === 'light' ? 'light' : 'dark', 'data-hd-motion': 'none' })) root.setAttribute(k, v);
         root.replaceChildren();
         const heading = el('h1', 'fit-title', 'widget fit: family=' + family + ' palette=' + (o.palette || 'dark') + ' page=' + o.bp + (o.bp === 'thumb' ? ' (palette thumb, 80 px cells)' : o.bp === 'c96' ? ' (96 px cells, the common desktop cell size)' : labCell(o.bp) ? ' (lab sheet, default size, ' + labCell(o.bp) + ' px cells, states: normal, pending, stale, read-only, alert, unavailable)' : ' ' + BPS[o.bp].width + ' px'));
         const sheet = el('div', 'fit-tiles'), ext = el('div', 'fit-tiles fit-ext');

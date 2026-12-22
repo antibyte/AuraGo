@@ -3,92 +3,85 @@
 AuraGolf is a 3D minigolf game for the Virtual Desktop. It runs entirely in your browser and
 works offline: no account, no provider, no network call, no extra component and no configuration
 switch. The holes, the worlds, the music and the sounds ship as a finished package inside your
-AuraGo web resources. All you need is a browser with WebGL2 and hardware acceleration enabled.
+AuraGo web resources. You need a browser with WebGL2 and hardware acceleration enabled.
 
-> **Eighteen or thirty-six?** AuraGolf has **36 holes in six worlds**. The desktop manifest entry
-> still says 18 holes; that is an older state. What counts is the current one: the start screen
-> itself reads “36 holes · 6 worlds · 1–4 players”, and that many course files ship with the
-> installation.
-
-Play happens locally on one device: one to four people share the same hole, take turns and hand
-over the shot. No online mode, no leaderboard, no accounts. Progress and best scores live in the
-browser you play in.
+The game is played locally on one device: one to four people share the same course and take
+turns, one shot at a time. There is no online mode, no leaderboard and no accounts. Progress and
+best scores are stored in the browser you play in.
 
 ## Opening and starting
 
-You find AuraGolf in the start menu under **Games**. The entry opens a maximised window; the view
-of the hole and the putting controls are both on screen.
+You find AuraGolf in the start menu under **Games**. It opens in its own Desktop window.
 
-On first open, the game loads the world previews. If the load stalls, the window shows “The
-course could not be loaded. Please try again.” with a **Try again** button. If WebGL2 is missing,
-you get “3D graphics are unavailable. Enable hardware acceleration, then try again.” instead —
-unlike [Aura Drift](33-aura-drift.md), there is no flat 2D fallback.
+When you open it for the first time, the game loads the world previews. If loading fails, the
+window shows **The course could not be loaded. Try again.** with a **Try again** button. If WebGL2
+is missing, it shows **3D graphics are not available. Enable hardware acceleration and try again.**
+Unlike [Aura Drift](33-aura-drift.md), there is no flat 2D fallback view.
 
-Allow for loading time: the technical documentation measures 7 to 14 seconds until the first
-frame, with a median of about 10 seconds. That measurement came from a software renderer without
-a GPU; on a real graphics card it is faster.
+Allow some time for the first load. Measured, the time to the first picture was 7 to 14 seconds,
+with a median of about 10 seconds. That measurement ran on a software renderer without a GPU; on a
+real graphics card it is faster.
 
 ## The start screen
 
-Below the title “AuraGolf” and the line “A little escape, one putt at a time.” you find
-“36 holes · 6 worlds · 1–4 players”. Under that comes the choice **Choose a round**:
+Under the title “AuraGolf” and the line “A little break, one putt at a time.” you see “36 holes ·
+6 worlds · 1–4 players”. Below it is the section **Choose a round**:
 
 | Card | What is behind it |
 | --- | --- |
-| **All 36 holes** | The full round over all six worlds in the order 1 to 36, par 146. The card shows a collage of the six world previews. |
-| **Pirate Bay** to **Tharsis** | One card per world with six holes each, a preview image, the par of the world, a best score and a star total. |
-| **Practice** | Free practice: afterwards you pick any hole from a grid. |
+| **All 36 holes** | The full round across all six worlds in the order 1 to 36, par 146. |
+| **Pirate Bay** to **Tharsis** | One card per world with its six holes, a preview picture, the world par, your best score and the star total. |
+| **Practice** | Free practice. After it you pick any single hole. |
 
-Every world and every hole is available from the start. There is nothing to unlock.
+All worlds and all holes are playable from the start. Nothing has to be unlocked.
 
-If a round was interrupted, a **Continue round** card appears above it with “Hole 7 of 36 ·
-Players: …”. The unfinished round stays saved until you continue it or start a new one.
+If a round was interrupted, a **Continue round** card appears above the list with the note
+“Hole 7 of 36 · Players: …”. The unfinished round stays saved until you continue it or start a new
+round.
 
-**Stars.** Every hole shows up to three stars for your best score: three for under par, two for
-exactly par, one for over par. Without a best score there is no star. The world cards and the
-“All 36 holes” card show the star total (around “12/108”).
+**Stars.** Each hole shows up to three stars for your best score: three for under par, two for par,
+one for over par. Without a best score there is no star. The world cards and the all-holes card
+show the star total (for example “12/108”).
 
-**Practice.** The “Practice” card leads to **Pick a hole to practise**. There the 36 holes stand
-grouped by world; each tile shows number, name, par, best score and stars.
+**Practice.** The Practice card opens **Choose a hole to practise**. The 36 holes are grouped by
+world; each tile shows the number, the name, the par, the best score and the stars.
 
-From a window width of 1100 pixels the six world cards share one row, so the start screen fits a
-1280×760 window without scrolling. Below that the grid drops to two columns, below 560 pixels to
-one.
+In wide windows the six world cards sit side by side. In narrower windows they wrap onto more rows
+or into one column.
 
 ## The six worlds
 
-Every world is its own diorama island with its own sky, its own light, its own props and its own
-gravity. Every world starts gently and ends with a finale.
+Each world is its own diorama island, with its own sky, light, props and gravity. Each world starts
+gently and ends with a finale.
 
-| World | Holes | Par | Gravity | Rails | Character |
+| World | Holes | Par | Gravity | Rails | Features |
 | --- | --- | --- | --- | --- | --- |
-| **Pirate Bay** | 1–6 | 21 | 9.81 m/s² | wood | Sand around a turquoise lagoon, a ship as the hero prop, palms, barrels, a cannon. Sailboats bob in front of stilt houses; sharks, turtles, mantas and a surfacing whale patrol the lagoon. |
-| **Jungle Temple** | 7–12 | 23 | 9.81 m/s² | stone | A carved stone head as the hero prop, totems, torches, lianas, ferns, a waterfall, a sun wheel. Jade lanes stand out against dark moss. Two desktop mascots stand trackside: **Kroko**, the crocodile, and **Rexi**, the T-Rex. |
-| **Moon Station** | 13–18 | 21 | 4.00 m/s² | metal | The island floats in space above a starfield with a Milky Way band, the Earth hangs in the sky. A habitat, a dish antenna, a rover and solar arrays shape the violet lanes. There is no open water here: a ball that falls over an open edge or into a pit is out of bounds. |
-| **Ember Caldera** | 19–24 | 27 | 9.81 m/s² | stone | The route winds between red maples, lantern gates and pagodas, past a cinder cone. Molten currents flow between the basalt columns; dropping into the lava costs a penalty stroke. Rain falls here as ash. |
-| **Glacier Crown** | 25–30 | 27 | 9.81 m/s² | stone | A view over a turquoise fjord, snowy spruces and chalets. The dark teal lane crosses ice channels and open crevasses. A dry crevasse counts as out of bounds. Rain falls here as snow. |
-| **Tharsis** | 31–36 | 27 | 3.71 m/s² | metal | A blue route through a research station with glass habitats, launch pads, solar arrays and dishes. The red mesas stand above a distant canyon floor. The chasms are dry and out of bounds. At 3.71 m/s² the ball stays in the air almost as long as on the moon. |
+| **Pirate Bay** | 1–6 | 21 | 9.81 m/s² | wood | Sand around a turquoise lagoon, a ship as the landmark, palms, barrels, a cannon. Sailboats rock beside stilt houses, and sharks, turtles, rays and a whale patrol the lagoon. |
+| **Jungle Temple** | 7–12 | 23 | 9.81 m/s² | stone | A carved stone head as the landmark, totems, torches, lianas, ferns, a waterfall and a sun wheel. Jade lanes run over dark moss. Two Desktop pets stand at the edge: **Kroko** the crocodile and **Rexi** the T-Rex. |
+| **Moon Station** | 13–18 | 21 | 4.00 m/s² | metal | The island floats in space above a starfield with the Milky Way. Earth hangs in the sky. A habitat, a turning dish antenna, a rover, moon boulders and solar panels frame the violet lanes. There is no open water: a ball that falls over an open edge or into a pit is out of bounds. |
+| **Ember Caldera** | 19–24 | 27 | 9.81 m/s² | stone | The course winds between red maples, lantern gates and pagodas, past a cinder cone. Molten rivers flow between basalt columns; falling into lava costs a penalty stroke. Rain falls as ash here. |
+| **Glacier Crown** | 25–30 | 27 | 9.81 m/s² | stone | A view over a turquoise fjord, snowy spruces and chalets. The dark teal lane crosses ice channels and open crevasses. A dry crevasse counts as out of bounds. Rain falls as snow here. |
+| **Tharsis** | 31–36 | 27 | 3.71 m/s² | metal | A blue route through a research station with glass habitats, launch pads, solar fields and dishes. Red mesas stand above a far canyon floor. The chasms are dry and count as out of bounds. At 3.71 m/s² the ball stays in the air almost as long as on the moon. |
 
-The holes of each world are built so that the main route leads from the tee to the cup; most of
-them also have a risky shortcut — a plank without rails, a jump over water or a canyon, a tunnel
-behind a door, a teleporter or a cannon.
+Each course runs its main route from the tee to the hole. Most holes also have a risky shortcut: a
+plank without rails, a jump over water or a canyon, a tunnel behind a door, a teleporter or a cannon.
 
 ### All 36 holes
 
-The length column is the length of the main route in metres.
+The length is the length of the main route in metres.
 
-| No. | Name | Par | Length | What is on it |
+| No. | Name | Par | Length | What is on the hole |
 | --- | --- | --- | --- | --- |
 | 1 | Anchor Cove | 2 | 12 m | straight, curve, green; the ship at anchor beside the green |
 | 2 | Barrel Bumpers | 3 | 17 m | sand straight and bank, wooden plaza with three barrel bumpers |
-| 3 | Plank Walk | 3 | 22 m | fork: sand bunker or a railless plank bridge over the lagoon; lighthouse |
+| 3 | Plank Walk | 3 | 22 m | fork: sand bunker or a railless plank over the lagoon; lighthouse |
 | 4 | Cannon Cove | 4 | 27 m | cannon deck, ramp, boardwalk on stilts around the lagoon; the cannon fires over the water |
-| 5 | Smuggler’s Cave | 4 | 27 m | hatch teleporter to a barrel, skull-rock tunnel, swinging anchor |
-| 6 | Kraken’s Whirlpool | 5 | 33 m | fork over a channel (bridge or jump), two bumpers, drawbridge gate, funnel |
+| 5 | Smuggler's Cave | 4 | 27 m | hatch teleporter to a barrel, skull-rock tunnel, swinging anchor |
+| 6 | Kraken's Whirlpool | 5 | 33 m | fork over a channel (bridge or jump), two bumpers, drawbridge gate, funnel |
 | 7 | Temple Steps | 3 | 16 m | three terraces, bend, green; the stone head above the steps |
-| 8 | Rolling Stone | 3 | 19 m | fork: the long way, or a valley crossed by a rolling boulder |
+| 8 | Rolling Stone | 3 | 19 m | fork: long way round or a valley crossed by a rolling boulder |
 | 9 | Stone Head | 4 | 24 m | fork: around the head or through its mouth, behind a stone door |
-| 10 | Swinging Logs | 4 | 26 m | two bridges over a canal: railed with two log pendulums, or railless |
+| 10 | Swinging Logs | 4 | 26 m | two bridges over a canal: one railed with two log pendulums, one railless; waterfall |
 | 11 | Sacred Well | 4 | 27 m | steps, pond plaza, idol portals (teleporters), hairpin, funnel well |
 | 12 | Golden Throne | 5 | 34 m | ramp, fork: two stone doors in alternating rhythm and a boulder, or a jump over the ravine |
 | 13 | Touchdown | 2 | 14 m | straight, hill, green: the first lesson in low gravity |
@@ -98,337 +91,390 @@ The length column is the length of the main route in metres.
 | 17 | Zero-G Leap | 4 | 33 m | fork: detour behind a bulkhead door or a long jump over the canyon; two bumpers |
 | 18 | Orbit Loop | 5 | 35 m | boost plate, vertical loop, fork (blast door detour or half-pipe), funnel |
 | 19 | Lava Moat | 3 | 32 m | jump over the first lava river, plaza with a lava pool and two basalt drums, banked turn to the green |
-| 20 | Basalt Bridge | 4 | 28 m | elevated fork: left branch a basalt viaduct over the lava river, right branch jumps it |
-| 21 | Cinder Loop | 4 | 37 m | elevated fork whose viaduct branch ends in a loop with a boost pad; right branch jumps the lava; the green is a funnel |
-| 22 | Slag Halfpipe | 5 | 33 m | sweeping half-pipe around a lava pond, sliding block, banked turn, hill, lava bomb pendulum |
-| 23 | Obsidian Stair | 5 | 47 m | plaza, teleporter, basalt viaduct, steps down to the lower lane and back under the bridge to the green |
+| 20 | Basalt Bridge | 4 | 28 m | raised fork: left a basalt viaduct over the lava river, right a jump over it |
+| 21 | Cinder Loop | 4 | 37 m | raised fork whose viaduct branch ends in a loop with a boost pad; right a jump over the lava; the green is a funnel |
+| 22 | Slag Halfpipe | 5 | 33 m | half-pipe round a lava pond, sliding block, banked turn, hill, lava bomb pendulum |
+| 23 | Obsidian Stair | 5 | 47 m | plaza, teleporter, basalt viaduct, steps down to the lower lane and back under the bridge |
 | 24 | Eruption | 6 | 54 m | jump over the first river, boost and loop, plaza with a lava pool, gate, fork (jump or bridge the second river), funnel |
 | 25 | Ice Gate | 3 | 31 m | ice sheet, closing gate, turn, jump over the first ice channel |
 | 26 | Ice Cave | 4 | 35 m | glacier tunnel, turn, bumper before the green |
 | 27 | Crevasse | 4 | 38 m | jump over a real crevasse, bridge over the frozen channel, banked turn, ice gap |
 | 28 | Snowball Slope | 5 | 47 m | half-pipe, rolling snowball, steps down, jump over ice, sliding block |
-| 29 | Frost Loop | 5 | 46 m | elevated bridge with a boost pad into the loop, swinging ice ball, chasm before the funnel |
+| 29 | Frost Loop | 5 | 46 m | raised bridge with a boost pad into the loop, swinging ice ball, chasm before the funnel |
 | 30 | Avalanche | 6 | 49 m | fork (ice cave or jump the crevasse), teleporter, bumper, jump over ice, funnel |
-| 31 | Long Jump | 3 | 34 m | two wide jumps over the first chasms with a banked turn between them |
+| 31 | Long Jump | 3 | 34 m | two wide jumps over the first chasms, with a banked turn between them |
 | 32 | Crater Rim | 4 | 37 m | two banked curves along the crater rim, jump over the chasm, half-pipe into the green |
 | 33 | Twin Loop | 5 | 42 m | boost pad into the first loop (radius 1.3 m), turn, second boost into the second loop (radius 1.5 m), jump |
-| 34 | Canyon Bridge | 4 | 43 m | bridge deck over the chasm under it, steps down to the lane, jump |
-| 35 | Base Tunnel | 5 | 47 m | fork (base tunnel or jump the chasm), spinning radar arm, bumper, last jump |
+| 34 | Canyon Bridge | 4 | 43 m | bridge deck over the chasm, steps down to the lane, jump |
+| 35 | Base Tunnel | 5 | 47 m | fork (base tunnel or jump the chasm), radar arm, bumper, last jump |
 | 36 | Olympus | 6 | 53 m | jump over the first chasm, boost into the loop, fork whose side branch jumps the second chasm, teleporter, funnel |
 
 ## Round and players
 
-After you pick a round, the game asks **Who’s playing?**:
+After you choose a round, the game asks **Who is playing?**:
 
 - **Number of players**: one to four.
-- **Colour**: eight colours — Cream, Coral, Sky blue, Lilac, Lime, Gold, Rose, Teal. Each colour
-  is used only once per round; colours already taken are blocked.
-- **Name**: up to 24 characters. Two identical names automatically get a number appended.
+- **Colour**: eight colours — cream, coral, sky blue, lilac, lime, gold, pink, teal. Each colour is
+  used once per round; colours already taken are locked.
+- **Name**: up to 24 characters. Two identical names get a number added automatically.
 
-The colour marks the ball, the chip in the HUD, the row in the scorecard and the step of the
-winner’s podium. The other players’ balls stay translucent, carry their names and never block the
-active ball; a marker that overlaps the active ball disappears.
+The colour marks your ball, your chip in the HUD, your row on the scorecard and your step on the
+podium. The ball itself is white; its band and two dots carry the colour.
+The other players' balls are see-through, show their name and never block the active ball. If one
+overlaps the active ball, it is hidden.
 
-Play alternates: after every shot the next player is up. The HUD shows one chip per player with
-name, stroke count and the note “playing”; the stroke counts as soon as the ball is struck.
+You play in turns: after each shot the next player goes. The HUD shows one chip per player with the
+name, the stroke count and the note “your turn”. The stroke counts as soon as the ball is hit.
 
-**Practice.** In practice you play a single hole with any number of players. Practice rounds do
-not count towards round best scores, but they do improve the best score of that hole. After
-practice you get **Another hole**, which returns to the hole grid.
+**Practice.** In Practice you play a single hole with any number of players. Practice rounds do not
+count toward round bests, but they do improve the best score of that hole. After a practice hole
+you get **Another hole**, which takes you back to the hole grid.
 
-**Best scores.** For every hole the game remembers the lowest stroke count reached on it — the
-best of all players on that hole. It also keeps a best score per round: for the full round and
-for each single world.
+**Best scores.** For every hole the game keeps the lowest stroke count reached on it, the best of all
+players on that hole. It also keeps a best per round: for the full round and for each world.
 
-## Aiming and putting
+## Aiming and hitting
 
 ### Aiming
 
-**With the mouse**: drag back from the ball, like a slingshot. The strength follows the drag on
-screen and does not depend on the camera zoom. Releasing putts. Releasing right next to the
-ball, a right click, a second finger or Escape cancels the drag.
+**With the mouse**: pull back from the ball, as with a slingshot. The strength follows the drag on
+screen and does not depend on the camera zoom. Release to hit. Releasing right next to the ball, a
+right click, a second finger or Escape cancels the drag.
 
-**With the keyboard**: ← and → turn the direction, ↑ and ↓ set the strength, Space putts. Held keys
-act continuously, with Shift the steps are finer. The arrow keys only work in aim mode; every
-shortcut is listed in the table under [Controls](#controls).
+**With the keyboard**: ← and → turn the direction, ↑ and ↓ set the strength, and Space hits. Held
+keys change the value steadily; with Shift the steps are finer. The arrow keys work only in aim
+mode. All keys are listed under [Controls](#controls).
 
-At the start of a turn the aim follows the course path ahead of the ball on its own and points at
-the cup once the ball is near it or off the path.
+At the start of a turn the direction turns by itself to follow the course path ahead of the ball, and
+points at the hole once the ball is near it or off the path.
 
 ### The preview
 
-A dotted line shows where the ball would roll. It reaches the first rail and a short stretch
-beyond, so you can see the rebound. The dots grow with the distance so they stay readable from
-the overview; a small ring marks the first contact with a rail, a colour-graded ring marks the
-strength. The strength readout also names the expected roll distance on flat grass.
+A flowing aim ribbon shows where the ball would roll. It reaches to the first rail and a little
+beyond, so you can see the rebound. Its width grows with the strength and its colour changes from
+green through yellow to red. On medium and high quality, arrows travel along the ribbon; on low
+quality and under reduced motion they stand still. A mark shows the first contact with a rail, and a
+ring shows the strength. The strength readout also shows the expected roll on flat grass.
 
-The preview follows the same rules as the game: it accounts for bumpers and boost pads and ends
-at a teleporter, at a cannon or in the cup if the ball would drop in there. A preview that ends
-in water or out of bounds turns its last dots red. Pull back into the dead zone and the ring and
-the readout dim: the shot is cancelled.
+The preview follows the same rules as the game: it takes bumpers and boost plates into account, and
+it ends at a teleporter, at a cannon or in the hole if the ball would drop in. A ribbon that ends in
+water or out of bounds turns its end red. If you pull back into the dead zone, the ring and the meter
+dim: the shot is cancelled.
 
-**Gentle aim assist.** By default the game aligns a shot that is within four degrees of the cup,
-and by no more than three degrees. If you prefer to aim exactly, switch the assist off in the
-settings.
+**Gentle aim assist.** By default the game turns a shot up to four degrees toward the hole, but never
+more than three degrees. If you prefer to aim exactly, switch the assist off in the settings.
 
-### The ball on the hole
+### The ball on the course
 
-| Surface | Deceleration | Note |
+| Surface | Braking | Note |
 | --- | --- | --- |
-| Grass | 0.80 m/s² plus 0.45 per second | The reference: full strength rolls 28 m on flat grass. |
-| Sand | 2.60 m/s² plus 1.30 per second | Clearly shorter; the ball settles in the sand. |
-| Wood | 0.70 m/s² plus 0.42 per second | Like grass, only a touch quicker. |
-| Stone | 0.65 m/s² plus 0.40 per second | The fastest. |
+| Grass | 0.80 m/s² plus 0.45 per second | Reference: a full-strength putt rolls 28 m on flat grass. |
+| Sand | 2.60 m/s² plus 1.30 per second | Much shorter; the ball stays in the sand. |
+| Wood | 0.70 m/s² plus 0.42 per second | Like grass, a little quicker. |
+| Stone | 0.65 m/s² plus 0.40 per second | The quickest. |
 
-The rails bounce too: wood at 0.78, stone at 0.82, metal at 0.80. Ball and course run at a fixed
-120 steps per second; the ball has a radius of 16 centimetres.
+Rails rebound the ball: wood with 0.78, stone with 0.82, metal with 0.80. The physics runs at a fixed
+120 steps per second. The ball has a radius of 16 centimetres.
 
-The cup takes the ball up to 2.4 m/s. A faster ball clips the rim, hops at most three centimetres
-and rolls on — it does not leave the course.
+The hole takes the ball up to 2.4 m/s. A faster ball hits the far rim, hops up to three centimetres
+and rolls on. It does not leave the course.
 
-**Penalties.** Water and a ball out of bounds cost one stroke each; the ball returns to the place
-you last struck it from.
+**Penalty strokes.** Water and out of bounds each cost one stroke. The ball returns to the spot of
+your previous shot.
 
-**Stroke limit.** A hole ends after `max(12, 2 · par + 2)` unsuccessful putts, and one stroke more
-is counted on the card. On every hole with par 2 to 5 that is 12 putts and 13 strokes; on the two
-par 6 finales — Eruption and Avalanche — it is 14 putts and 15 strokes. Two putts before the end
-the game warns you (“Only 2 strokes left on this hole.”), and the last one is announced (“Last
-stroke on this hole!”).
+**Stroke limit.** A hole ends after `max(12, 2 · par + 2)` unsuccessful putts, and the card counts one
+stroke more. On every hole with par 2 to 5 that is 12 putts and 13 strokes; on the par 6 holes (24
+Eruption, 30 Avalanche, 36 Olympus) it is 14 putts and 15 strokes. Two putts before the end, the game warns
+“Only 2 strokes left on this hole.” The last putt is announced: “Last stroke on this hole!”
 
-**A shot that never ends.** If the ball is still moving after 20 seconds it comes to rest where it
-is, and the game says “The ball took too long. It stays where it is.” This never happens on the 36
-shipped holes — the longest shot measured on them takes 12.8 seconds.
+**A shot that does not end.** If the ball is still rolling after 20 seconds, it stops where it is, and
+the game says “The ball was out too long and stays here.” None of the 36 shipped courses reaches
+this: the longest shot measured takes 12.8 seconds.
 
-**Just missed.** If the ball comes to rest less than 0.7 m from the centre of the cup, the game
-says “So close!” and opens the flag briefly.
+**Close miss.** If the ball stops less than 0.7 m from the centre of the hole, the game says “So close!”
+and briefly opens the flag.
 
 ### Obstacles
 
 | Obstacle | Where | What it does |
 | --- | --- | --- |
-| **Bumper** | Pirate Bay, Moon Station, Ember Caldera, Glacier Crown, Tharsis | A solid body — a barrel, a neon pylon or a drum of the world’s material — kicks the ball away at a minimum speed. |
-| **Boost plate** | Moon Station, Ember Caldera, Glacier Crown, Tharsis | A glowing plate lifts the ball to a fixed speed on entry: 9 m/s on the moon and on Tharsis, 12 m/s on Ember Caldera and Glacier Crown. A loop needs a boost plate shortly before it. |
-| **Teleporter** | all worlds | A ring or a hatch: the ball reappears at the exit (a barrel, an idol arch, a transporter pad) and keeps a minimum speed. Mostly a shortcut. |
-| **Cannon** | Pirate Bay | Catches the ball, holds it for a moment and fires it along an arc onto a target spot. |
-| **Moving obstacles** | all worlds | Swinging anchor and swinging logs, drawbridge, stone and bulkhead doors, rolling boulder, radar arm, and in the newer worlds a sliding block, a lava bomb, an ice ball on a pendulum, a rolling snowball and a second radar arm. They run periodically with one shared cycle per hole, follow the physics time and are drawn from exactly the shape that collides. |
+| **Bumper** | Pirate Bay, Moon Station, Ember Caldera, Glacier Crown, Tharsis | A solid body — barrel, neon post or drum of the world's material — kicks the ball away at a minimum speed. |
+| **Boost plate** | Moon Station, Ember Caldera, Glacier Crown, Tharsis | A glowing plate lifts the ball to a set speed when it enters: 9 m/s on the moon and Tharsis, 12 m/s on Ember Caldera and Glacier Crown. A loop needs a boost plate just before it. |
+| **Teleporter** | all worlds | A ring or hatch: the ball reappears at the exit (a barrel, an idol arch, a transporter pad) and keeps a minimum speed. Usually a shortcut. |
+| **Cannon** | Pirate Bay | Catches the ball, holds it for a moment and fires it in an arc to a target spot. |
+| **Moving obstacles** | all worlds | Swinging anchor and logs, drawbridge, stone and bulkhead doors, a rolling boulder, the radar arm. The newer worlds add a sliding block, a lava bomb, an ice ball on a pendulum, a rolling snowball and a second radar arm. They repeat in a cycle set for each course, follow the game time and are drawn from exactly the shape the ball bounces off. |
 
-**The island under the hole.** The ground runs 6 cm under the lane, also under hills and steep
-bends. The gaps under the jumps are a trench of water on Pirate Bay and Jungle Temple, lava on
-Ember Caldera, ice water on Glacier Crown and a chasm without liquid on Moon Station and Tharsis.
+**The island below the course.** The ground lies 6 centimetres under the lane, also under hills and
+steep bends. The gaps under the jumps are a water trench on Pirate Bay and the Jungle Temple, lava on
+Ember Caldera, ice water on Glacier Crown, and a chasm without liquid on Moon Station and Tharsis.
 
-Gold chevrons at the edges mark take-off and two mint bars show the landing. These are painted
-guides; only a boost plate in the centre of the lane accelerates the ball.
+Gold chevrons at the edges mark the take-off, and two mint bars mark the landing. These are painted
+hints on the ground. Only a boost plate in the middle of the lane speeds the ball up.
+
+## Hits and celebrations
+
+When you hit, the putter swings back, further with more strength, and the ball squashes slightly in
+the direction of the shot. At the moment of impact the picture holds for a split second. A firm hit
+on grass throws up felt fibres. Each hit sounds according to its strength: soft, normal or firm.
+With reduced motion the putter does not swing back.
+
+**Slow motion at the hole.** If the ball comes close enough to drop in or roll out, time slows to about
+a third and the camera moves closer to the cup. This lasts at most 1.6 seconds and happens once per
+shot. The physics keeps running at the same rules; only the pace changes. A ball that rolls past the
+hole ends the slow motion. With reduced motion there is no slow motion.
+
+**Dropping in.** The ball swirls into the cup, a column of light in the colour of the world rises and
+the flag snaps open. The camera stays about 0.8 seconds on the cup before it glides to the next ball.
+
+**Celebrations by result.** Every ball in the cup gets a gold ring on the green and a column of light in
+the colour of the world. The better the result, the more is added:
+
+- **Par:** a little confetti in the colours of the world.
+- **Birdie and eagle:** a crown of sparks and two small rockets; the score appears after 1.6 seconds.
+- **Hole-in-one (ace):** eleven rockets in volleys over about four seconds, a gold rain and a camera
+  sweep around the cup. The score appears after 3.4 seconds.
+- **Bogey and worse:** only the ring and the column of light.
+
+With reduced motion only the rings remain.
+
+**Water and lava.** A ring spreads on the surface and drops are thrown up. Lava throws glowing chunks,
+ice water throws bright shards. The camera holds for about 0.75 seconds.
+
+**Close miss.** If the ball rolls past the hole or hops over the rim, a pale ring flashes, the flag
+opens briefly and the crowd sighs.
+
+**Landing beside the lane.** If the ball lands in the ground beside a lane, grains spray up and a
+small cloud rises. Not with reduced motion.
+
+**Mascots.** On the Jungle Temple, Kroko and Rexi hop after a good shot (par or better) and turn away
+after a bad shot or a splash. A mascot that stands between the camera and the ball is hidden.
+With reduced motion they stand still.
+
+**The trophy.** At the end of a round the result shows a gold trophy that slowly turns, follows the
+pointer a little and lets a light sweep run over the gold. On low quality or without 3D support a flat
+trophy appears. With reduced motion the 3D trophy stands still.
 
 ## Camera and views
 
-The camera opens with a flight: it travels along the hole on load, 2.2 m behind the path and
-3.2 m above it, looking 2.5 m ahead. The flight takes 0.35 seconds per metre of lane, so between
-2.5 and 6 seconds. It ends at once if you click, scroll, press a key, drag the view, putt or use
-**To the ball**. With reduced motion the flight is skipped entirely.
+When a course loads, the camera flies along the lane, from the tee to the hole, 2.2 m behind the
+path and 3.2 m above it, looking 2.5 m ahead. The flight takes 0.35 seconds per metre of lane, between
+2.5 and 6 seconds. It ends at once if you click, scroll, press a key, drag the view, hit or use
+**To the ball**. With reduced motion the flight is skipped.
 
-After that the camera shows the course overview. It adapts to the size of the island: a small
-island keeps the fixed view of the midpoint between tee and cup, a larger one is framed from up
-to 90 m away so that routes, forks and loops fit into the picture. **O** (**Course overview**)
-calls it up again, **F** (**To the ball**) takes you back to the ball.
+After that the camera shows the overview of the course. It adapts to the size of the island: a small
+island keeps a fixed view of the midpoint between tee and hole; a larger one is framed from up to 90
+metres away so that the routes, forks and loops fit in view. **O** (**Overview**) brings it back, and
+**F** (**To the ball**) returns to the ball.
 
-With **C** you switch between the two ways of working:
+Press **C** to switch between the two working modes:
 
-| View | What you see |
+| Mode | What you see |
 | --- | --- |
-| **Camera** | The surroundings. Dragging with the left mouse button moves the course along the ground, dragging with the right mouse button rotates the view, the mouse wheel zooms. You cannot putt in this view; the game asks you to aim instead. |
-| **Aim** | The close view at the ball with the dotted line, the power meter and the arrow at the edge that points at the cup when it is out of sight. |
+| **Camera** | The surroundings. Dragging with the left mouse button moves the course over the ground, dragging with the right mouse button turns the view, and the wheel zooms. You cannot hit from this mode; the game asks you to aim. |
+| **Aim** | A close view of the ball with the aim line, the strength readout and an arrow at the edge that points at the hole when it is out of view. |
 
-Two settings steer the camera: **Camera behind the ball on every shot** (off) moves the view
-behind the ball at the start of each turn, **Follow the ball while it rolls** (on) lets it follow
+Two settings control the camera: **Camera behind the ball on every shot** (off) moves the view behind
+the ball at the start of each turn, and **Follow the ball while it rolls** (on) lets the view follow
 the rolling ball.
+
+When every player has finished the hole, the camera swings round the cup before the scorecard
+appears. With reduced motion it jumps straight there.
 
 ## Controls
 
-| Input | Action |
+| Input | Effect |
 | --- | --- |
-| Drag back from the ball, release | Aim and putt |
-| Drag with the left mouse button that does not start on the ball | Move the view over the ground |
-| Drag with the right mouse button | Rotate the view |
+| Drag away from the ball, then release | Aim and hit |
+| Drag with the left mouse button, starting away from the ball | Move the view over the ground |
+| Drag with the right mouse button | Turn the view |
 | Mouse wheel | Zoom |
-| ← and → | Aim direction (finer with Shift) |
-| ↑ and ↓ | Strength (finer with Shift) |
-| Space | Putt |
-| C | Switch between camera and aim |
-| M | Show or hide the hole map |
+| ← and → | Aim direction (with Shift, finer) |
+| ↑ and ↓ | Strength (with Shift, finer) |
+| Space | Hit |
+| C | Switch between Camera and Aim |
+| M | Show or hide the lane map |
 | F | To the ball |
 | O | Course overview |
-| Escape | Cancel the drag, then step back one menu step, then close the open panel or pause |
-| ? | Open how to play |
+| Escape | Cancel a drag, then step back one menu step, then close the open panel or pause |
+| ? | Open the game guide |
 
-On touch devices you switch between camera mode and aim mode with the **Camera** button. In aim
-mode one finger drags back from anywhere on the screen and putts; two fingers zoom and pan. In
-camera mode one finger looks around.
+On touch devices you switch between Camera and Aim with the **Camera** button. In Aim mode, one
+finger dragged back from anywhere on the picture hits; two fingers zoom and pan. In Camera mode one
+finger looks around.
 
-**Hole map.** The **Map** button shows a map of the hole. It draws the bounds, the water, the
-tee, the cup, every ball and the predicted path of the active ball. Whether the map is shown is
-remembered by the game.
+**Lane map.** The **Map** button shows a map of the course. It shows the bounds, the water, the tee,
+the hole, every ball and the predicted path of the active ball. The game remembers whether the map is
+shown.
 
 ## Weather and time of day
 
-Four worlds simulate weather and time of day: Pirate Bay, Jungle Temple, Ember Caldera and
-Glacier Crown. Moon Station and Tharsis keep their own sky.
+Four worlds simulate weather and time of day: Pirate Bay, the Jungle Temple, Ember Caldera and Glacier
+Crown. Moon Station and Tharsis keep their own sky.
 
-Every round draws a seed. It fixes the weather kind, the clock, the wind, the wetness and the
-puddles for each hole. All players of a round play the same sky and the same puddles, and a
-continued round keeps its sky. The weather changes on every hole and the clock keeps running —
-the night passes faster than the day.
+Each round draws one seed. The seed fixes the weather, the clock, the wind, the wetness and the puddles
+of every hole. All players of a round share the same sky and the same puddles, and a continued round
+keeps its sky. The weather changes on every hole, and the clock runs on — the night passes faster than
+the day.
 
-The four kinds read **Sunny**, **Cloudy**, **Rain** and **Thunderstorm**. Rain and thunderstorm
-wet the lane and lay puddles; sunny and cloudy leave it dry.
+The kinds are called **Sunny**, **Cloudy**, **Rain** and **Storm**. Rain and storm make the lane wet and
+form puddles; sunny and cloudy weather leave it dry.
 
-On Ember Caldera the same weather falls as ash (Ash fall, Ash storm), on Glacier Crown as snow
-(Snow, Blizzard). There only the colour, length and speed of the streaks change; ash and snow
-never wet the lane and leave no puddles.
+On Ember Caldera the same weather falls as ash (ash rain, ash storm). On Glacier Crown it falls as snow
+(snowfall, blizzard). There only the colour, length and speed of the streaks change. Ash and snow do not
+wet the lane and do not form puddles.
 
-Wet grass rolls shorter. Puddles form on flat grass and sand beside the route, never on bridges,
-rails, slopes, the tee or the cup. A firm shot that crosses a puddle loses about a quarter of
-its roll, a slow putt stops in one, and a ball at rest in a puddle comes out with a light tap.
-The wind only turns the flag and slants the rain; it never touches the ball.
+Wet grass rolls a shorter distance. Puddles form on flat grass and sand beside the route, never on
+bridges, rails, slopes, the tee or the hole. A firm shot loses about a quarter of its roll across a
+puddle, a slow putt stops in it, and a ball at rest in a puddle comes out with a small tap. The wind only
+turns the flag and slants the rain; it never moves the ball.
 
-The weather line and the hole map name the kind, the clock and the puddles, and the expected roll
-distance in the power meter drops on a wet lane.
+The weather line and the lane map name the weather, the clock and the puddles. The expected roll in the
+strength readout falls on a wet lane.
 
-You can switch the simulation off in the settings under **Weather & time of day**, and back on in
-the middle of a round. Then every hole keeps the plain look of its world.
+You can switch the simulation off in the settings under **Weather & time of day**, even in the middle of
+a round. Each hole then keeps the plain look of its world.
 
 ## Scoring and best scores
 
-At the end of every hole a banner shows the result: Hole-in-one, Eagle, Birdie, Par, Bogey or
-“Double bogey or worse”. A line for a new best score is added (except in practice), and a streak
-note appears when you play three holes in a row under par (“3 holes in a row under par!”).
+At the end of each hole a banner shows the result: hole-in-one, eagle, birdie, par, bogey, or “double
+bogey or worse”. A line appears when you set a new best (not in practice). A streak message appears when
+you play three holes in a row under par: “3 holes in a row under par!”
 
-When all players are done with the hole, the **Scorecard** appears: a table with one row per
-player, one column per hole, a par row and the columns **Total** and **±Par**. The results of
-the hole that just ended are colour-coded. **Next hole** carries on.
+When all players have finished the hole, the **Scorecard** appears: a table with one row per player, one
+column per hole, a par row and the columns **Total** and **±Par**. The results of the finished hole are
+coloured. **Next hole** goes on.
 
-After the last hole the result stands: with several players a podium with the top three places,
-and players with the same total share a place (1, 1, 3). With a single player there is a result
-card with total, ±Par and best score instead. **Play again** restarts the same mode with the same
-players and colours.
+After the last hole you see the result. With several players this is a podium with the first three
+places; equal totals share a place (1, 1, 3). With one player you get a result card with the total, ±Par
+and the best score. The result also shows the gold trophy (see [Hits and celebrations](#hits-and-celebrations)).
+**Play again** starts the same mode with the same players and colours.
 
 ## Settings
 
-You open the settings window with the gear in the top bar. It is grouped into five sections.
+Open the settings window with the gear button in the top bar. It has five groups:
 
 ### Sound
 
-- **Music**: a slider from 0 to 100 per cent, default 20 per cent. The current track is shown
-  next to it, **Next track** skips on, **Mute** silences everything.
-- **Sound effects**: a slider from 0 to 100 per cent, default 65 per cent.
+- **Music**: slider from 0 to 100 per cent, default 20 per cent. The current track is shown beside it.
+  **Next track** skips ahead, and **Mute** silences everything.
+- **Sound effects**: slider from 0 to 100 per cent, default 65 per cent.
 
-Sound starts only after a click or a key press. If the music cannot be loaded, the game says
-“Music is unavailable. You can keep playing.”
+Sound starts only after a click or key press. If the music cannot be loaded, the game says “Music is not
+available. You can keep playing.”
+
+**Sounds.** Hits sound soft, normal or firm, depending on strength. Bumpers, the cup, water, lava, the
+cannon and teleporters have their own sounds, and the crowd cheers, applauds, sighs or gasps depending on
+the result. Each world has its own ambience and its own win jingle. The music changes with the world and
+fades over smoothly.
 
 ### Graphics
 
-The **Automatic** tier starts at *Medium*. It drops to *Low* when two seconds pass with fewer
-than 38 frames per second, no sooner than six seconds after the last change, and returns to
-*Medium* after ten seconds at 55 frames per second or more, no sooner than twelve seconds after
-the last change. When the game changes the tier itself, a note says “Graphics adjusted for
-smoother play.”
+The **Automatic** level starts at *Medium*. It drops to *Low* when fewer than 38 frames per second arrive
+for two seconds, at the earliest six seconds after the last change. It returns to *Medium* when at least
+55 frames per second arrive for ten seconds, at the earliest twelve seconds after the last change. When
+the game changes the level by itself, a note says: “The graphics were adjusted for smoother play.”
 
 | | Low | Medium | High |
 | --- | --- | --- | --- |
 | Pixel ratio | 1 | up to 1.5 | up to 2 |
 | Shadows | none (blob shadow under the ball) | 1024 px, PCF | 2048 px, PCF |
-| Bloom | off | on, half resolution | on, half resolution |
+| Bloom | off | on, one-third resolution | on, half resolution |
+| Colour grade | off | on | on |
+| Ambient occlusion and tilt-shift blur | off | off | on |
 | Environment map | on | on | on |
-| Sky | gradient, sun, Earth; no clouds, twinkle or shooting stars | plus clouds and shooting stars | plus colourful star twinkle and sparkles |
+| Sky | gradient, sun, Earth; no clouds, twinkle or shooting stars | plus clouds and shooting stars | plus coloured star twinkle and sparkles |
 | Water | static gradient and shore foam | animated | plus glints |
+| Surface detail and rail contact shading | off | on | on |
+| Ball dimples | off | on | on |
+| Flames (torches, braziers) | the kit's own flame | soft animated flames | soft animated flames |
+| Flags wave | no | yes | yes |
 | Scatter props | off | on | on |
-| Sea life (Pirate Bay) | off | medium (10 sharks, 6 schools, turtles, mantas, whale) | full (15 sharks, 11 schools, turtles, mantas, whale) |
+| Sea life (Pirate Bay) | off | medium (10 sharks, 6 schools, turtles, rays, whale) | full (15 sharks, 11 schools, turtles, rays, whale) |
 | Mascots (Jungle Temple) | 1 nearest | 2 nearest | 2 nearest |
-| Particles (per pool; confetti: half) | 60 | 160 | 320 |
+| Sway, flicker, dish | off | on | on |
+| Particles (max per pool; confetti: half) | 60 | 160 | 320 |
 | Ball trail | off | on | on |
+| Trophy at the end of a round | flat trophy | 3D trophy | 3D trophy |
 
 ### Controls
 
-- **Gentle aim assist toward the cup** (default on): aligns shots within four degrees of the
-  cup, by no more than three degrees.
+- **Gentle aim assist towards the hole** (default on): turns a shot up to four degrees toward the hole,
+  but never more than three degrees.
 - **Camera behind the ball on every shot** (default off)
 - **Follow the ball while it rolls** (default on)
 
 ### Weather
 
-- **Weather & time of day** (default on) with an explanatory note underneath.
+- **Weather & time of day** (default on) with a short explanation below it.
 
 ### Display
 
-- **Reduce decorative motion**: switches off the intro flight, the camera moves after a shot, the
-  orbit on a hole-in-one, the camera shake, decorative particles, confetti and fireworks, the
-  growth of the gold ring, the pulse of the cup glow, the sway of plants, torches and lamps, the
-  turning dish, the teleporter rings, the flags, the travelling aim dots as well as the water and
-  sky animation. The ball and its trail stay, the mascots keep their pose — and the moving
-  obstacles keep moving, because they belong to the game.
+- **Reduce decorative motion**: turns off the intro flight, camera sweeps, the sweep around the cup after
+  a hole-in-one, camera shake, decorative particles, confetti and fireworks, slow motion and the close-up at
+  the hole, the growing gold ring, the pulse of the cup glow, the sway of plants, the flicker of torches
+  and lamps, the turning dish, the teleporter rings, the waving of the flags, the moving arrows on the aim
+  ribbon, and the animation of the water and sky. The ball and its trail stay. The trophy and the mascots
+  stand still. Moving obstacles keep moving, because they are part of the game.
 
-Reduced motion also follows the operating system preference; the checkbox in AuraGolf switches
-it off on top of that.
+Reduced motion also follows the operating system setting for reduced motion; the box in AuraGolf turns it on
+in addition.
 
 ## Saving
 
-Everything AuraGolf saves lives in the browser you play in — not on the server and not in your
-AuraGo account. There are three entries:
+Everything AuraGolf saves stays in the browser you play in: not on the server and not in your AuraGo
+account. There are three entries:
 
 | Entry | Content |
 | --- | --- |
-| `aurago.desktop.minigolf.round.v2` | The running round with the players’ colours and the seed that fixes the weather. |
+| `aurago.desktop.minigolf.round.v2` | The current round with the players' colours and the seed that fixes the weather. |
 | `aurago.desktop.minigolf.best.v2` | Best scores per round, best scores per hole and the course set they belong to. |
-| `aurago.desktop.minigolf.settings.v1` | Volumes, graphics tier, motion, follow and aim camera, aim assist, weather, introduction state and map display. |
+| `aurago.desktop.minigolf.settings.v1` | Volumes, graphics level, motion, camera follow and aim camera, aim assist, weather, introduction state and map display. |
 
-Saving happens after every completed shot. When you open the game again, it resumes from the
-last completed position; an unfinished shot is not counted. If the browser blocks storage, the
-game stays playable and says “Progress cannot be saved in this browser. You can keep playing.”
+The game saves after every completed shot. When you open it again, it resumes at the last completed
+position; an interrupted shot does not count. If the browser blocks storage, the game still works but
+cannot keep progress. It then says: “Progress cannot be saved in this browser. You can keep playing.”
 
-**Reset saves.** The old `round.v1` and `best.v1` entries are deleted once without migration. If
-there is no v2 save afterwards, the game reports once: “AuraGolf has been redesigned. Old saves
-and best scores were reset.”
+**Reset progress.** The old entries `round.v1` and `best.v1` are deleted once, without migration. If no
+v2 progress exists afterwards, the game says once: “AuraGolf was reworked. Old progress and best scores
+were reset.”
 
-**The switch from 18 to 36 holes.** The 18 holes of an earlier state got new ids. A round saved
-with the old ids therefore no longer resumes; a round of the old 18-hole set itself still runs as
-an 18-hole round. `best.v2` remembers the course set: when it changes, the round best scores of
-the old set are dropped, while the hole best scores of holes that still exist are kept.
+**The change from 18 to 36 holes.** The 18 holes of an earlier state got new IDs. A round saved with the
+old IDs can no longer be continued. A round of the old 18-hole set itself still continues as an 18-hole
+round. `best.v2` records the course set: when it changes, the round bests of the old set are dropped,
+but the hole bests of holes that still exist are kept.
 
 ## Troubleshooting
 
 | Symptom | Cause and remedy |
 | --- | --- |
-| The window stays on “Preparing the greens…”. | The course does not load. “Try again” repeats the attempt. If it keeps failing, check the web resources of your installation. |
-| “3D graphics are unavailable.” or the view stays dark. | The browser does not provide WebGL2 or hardware acceleration is off. Enable it in the browser settings and reopen the window. There is no 2D fallback. |
-| “Progress cannot be saved in this browser.” | The browser blocks local storage (private mode, storage permission). The game keeps running but keeps no saves. |
-| “Music is unavailable.” | The sounds could not be loaded. Sound starts only after a click or a key press; click into the window once. |
-| The game stutters. | Set graphics to **Low** or leave them on **Automatic**. Automatic drops to *Low* on its own when the frame rate stays too low for too long. |
-| The ball sticks to a rail or rolls back unexpectedly. | The entry section ends at a fork; the preview only shows to the first rail and a stretch of rebound. |
-| After loading, the camera flies along the hole for a long time. | The flight takes up to 6 seconds. A click, a key press or **To the ball** ends it at once. |
-| Nothing happens although you want to aim. | You cannot putt in camera mode. Switch to aim mode with **C** or the **Camera** button. |
-| An old round will not resume. | Its course set was replaced by the switch from 18 to 36 holes. Start a new round. |
+| The window stays on “Preparing the greens…”. | The course does not load. **Try again** repeats the attempt. If it keeps failing, check the web resources of your installation. |
+| “3D graphics are not available.” or the picture stays dark. | The browser does not provide WebGL2, or hardware acceleration is off. Enable it in the browser settings and restart the window. There is no 2D fallback. |
+| “Progress cannot be saved in this browser.” | The browser blocks local storage (private mode, storage permission). The game keeps running but keeps no progress. |
+| “Music is not available.” | The sounds could not be loaded. Sound starts only after a click or key press; click once in the window. |
+| The game stutters. | Set graphics to **Low**, or leave it on **Automatic**. Automatic drops to *Low* anyway if the frame rate stays too low for too long. |
+| The flag does not wave, the trophy is flat. | Graphics are on **Low**, reduced motion is on, or the browser provides no 3D (WebGL2). On *Medium* or *High* flags wave and the trophy turns. |
+| The ball sticks to a rail or rolls back unexpectedly. | The preview only shows up to the first rail and a little of the rebound. Check the ribbon's red end and the marks. |
+| After loading, the camera flies over the course for a long time. | The flight takes up to 6 seconds. A click, a key press or **To the ball** ends it at once. |
+| Nothing happens when you try to aim. | You are in Camera mode, which does not hit. Switch to Aim with **C** or the **Camera** button. |
+| An old round does not continue. | Its course set was replaced by the change from 18 to 36 holes. Start a new round. |
 
-When the tab is minimised or moved to the background, simulation and sound pause. The pause
-menu offers **Continue**, **Help** and **Main menu**; **Main menu** leaves the round saved in the
-background.
+When the tab is minimised or moved to the background, simulation and sound pause. The pause menu offers
+**Continue**, **Help** and **Main menu**. **Main menu** keeps the round saved in the background.
 
 ## Limits
 
-- **No network multiplayer.** One to four people play on one device and take turns. There are no
+- **No multiplayer over the network.** One to four people play on one device, taking turns. There are no
   online rounds and no leaderboard.
-- **No server storage.** Best scores and saves belong to the browser profile you play in.
-- **No 2D fallback.** AuraGolf needs WebGL2 and hardware acceleration. It does not run on a
-  machine without 3D.
-- **Fixed course set.** The 36 holes are built in; there is no course editor.
-- **Blender is a tool, not a dependency.** Blender is not needed at runtime.
-- **Stars cover the best score only.** The stars count the best result on a hole, not the run of
-  a round.
-- **Licence note.** Seven music tracks ship; four are public-domain recordings. The tracks
-  Ember Caldera, Glacier Crown and Tharsis were generated locally and are marked “licence
-  unverified” in the in-game credits.
-- **Measurements are machine values.** The load times and frame rates in the technical
-  documentation come from a software renderer and are not hardware acceptance.
-- **Older descriptions say 18 holes.** The desktop manifest entry has not been updated. The
-  truth is 36 holes in six worlds.
+- **No server storage.** Best scores and progress belong to the browser profile you play in.
+- **No 2D fallback.** AuraGolf needs WebGL2 and hardware acceleration.
+- **Fixed course set.** The 36 holes are built in. There is no course editor.
+- **Blender is a tool, not a dependency.** The game does not need Blender at run time.
+- **Stars only for the best score.** The stars count the best score on a hole, not the history of a round.
+- **Licence note.** The seven music tracks are generated with ElevenLabs, and most sound effects are too.
+  The remaining effects are public-domain (CC0) recordings. The in-game credits name each source and its
+  licence.
+- **Measurements are machine values.** The load times and frame rates in the technical documentation come
+  from a software renderer and are not hardware acceptance.
 
 ## References
 

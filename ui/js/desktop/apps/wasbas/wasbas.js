@@ -20,7 +20,6 @@
     const instances = new Map();
     let uidCounter = 0;
     let manualNamesPromise = null;
-
     const ICONS = {
         agent: '<path d="M7 1l1.8 5.2L14 8l-5.2 1.8L7 15l-1.8-5.2L0 8l5.2-1.8zM13 0l.8 2.2L16 3l-2.2.8L13 6l-.8-2.2L10 3l2.2-.8z"/>',
         design: '<path fill-rule="evenodd" d="M1 1.5h14v13H1zM2.5 5v8h11V5zM4 6.5h8V8H4zm0 3h4v2H4z"/>',
@@ -100,7 +99,6 @@
             return '';
         }
     }
-
     function writeStore(key, value) {
         try {
             if (value) window.localStorage.setItem(key, value);
@@ -193,6 +191,7 @@
         const commands = IDE.createCommands({ root, t, state, layout, showBuffer, projectFiles, jumpTo, isBas, readStore, writeStore, getEditor: () => editor });
         const designer = IDE.createDesigner(root.querySelector('.wb-designer'), {
             t, esc,
+            assets: () => state.project?.assets || [],
             write: text => {
                 editor.setText(text, state.current);
                 onChange(text);

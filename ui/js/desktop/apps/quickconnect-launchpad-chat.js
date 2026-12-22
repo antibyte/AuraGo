@@ -90,6 +90,8 @@
         let loadGeneration = 0;
         let activeSFTPNav = null;
         let activeRDPHandle = null;
+        let activeVNC = null;
+        let switchQuestionOpen = false;
         const pendingConfirmations = new Set();
         let targetDeviceId = '';
         let focusTarget = false;
@@ -124,7 +126,7 @@
             button.textContent = t('desktop.qc_connect');
             button.disabled = !canConnectDevice(device);
             if (button.disabled) button.title = t('desktop.qc_no_connection');
-            button.addEventListener('click', () => connectToDevice(device.id));
+            button.addEventListener('click', () => openDevice(device.id));
             targetPanel.appendChild(button);
             if (focusTarget) {
                 const item = Array.from(deviceList.querySelectorAll('[data-device-id]')).find(node => node.dataset.deviceId === targetDeviceId);
@@ -147,6 +149,7 @@
         const serialTerminal = window.QuickConnectSerial.create({
             list: serialList, content: serialContent, searchInput, api, t,
             getBootstrap: () => state.bootstrap || {}, confirmDialog: showConfirmModal,
+            notify: showNotify, confirmSwitch: confirmSerialSwitch, onBlocked: showSerialView,
             onSessionStart: () => {
                 const generation = ++connectionGeneration;
                 closeRemoteSession();
@@ -221,6 +224,86 @@
             serialList.querySelector('[data-serial-create]')?.click();
         }
 
+        // The session that opening something else would end, or null. `key` is new
+        // for every session, so an answer given for an older one is not reused.
+        function liveSession() {
+            const serial = serialTerminal.active;
+            if (serial) return { key: 'serial:' + serial.session, name: serial.profileName, serialProfileId: serial.profileId };
+            if (!connectedProtocol || connectedProtocol === 'serial' || sessionState !== 'connected') return null;
+            const device = cachedDevices && cachedDevices.find(d => d.id === connectedDeviceId);
+            return { key: 'remote:' + connectionGeneration, name: device && device.name || sessionName.textContent };
+        }
+
+        // True (synchronously, so a serial port chooser keeps its click) when nothing
+        // is running; otherwise a promise for the user's answer. Only one question at a time.
+        function confirmSessionSwitch(targetName) {
+            const live = liveSession();
+            if (!live) return true;
+            if (switchQuestionOpen) return false;
+            switchQuestionOpen = true;
+            const message = t('desktop.qc_switch_session_message')
+                .replace('{{current}}', () => String(live.name || ''))
+                .replace('{{target}}', () => String(targetName || ''));
+            return showConfirmModal(t('desktop.qc_switch_session_title'), message, {
+                okLabel: t('desktop.qc_switch_session_confirm'), okIcon: 'check-square', okClass: 'vd-qc-btn-primary'
+            }).then(ok => {
+                switchQuestionOpen = false;
+                if (!ok || disposed) return false;
+                // Another session than the one asked about: ask again.
+                const now = liveSession();
+                return now && now.key !== live.key ? confirmSessionSwitch(targetName) : true;
+            });
+        }
+
+        function confirmSerialSwitch(profile) {
+            const live = liveSession();
+            if (live && live.serialProfileId === profile.id) { showSerialView(); return false; }
+            const answer = confirmSessionSwitch(profile.name);
+            if (typeof answer === 'boolean') return answer;
+            return answer.then(ok => { if (ok) showSerialView(); return ok; });
+        }
+
+        // Every "open this device" path ends here; Reconnect, New terminal and the
+        // password and trust retries call connectSSH/VNC/RDP directly.
+        function openDevice(deviceId) {
+            const device = cachedDevices && cachedDevices.find(d => d.id === deviceId);
+            if (!canConnectDevice(device)) { showNotify(t('desktop.qc_no_connection')); return; }
+            if (deviceId === connectedDeviceId && connectedProtocol !== 'serial' && (sessionState === 'connecting' || sessionState === 'connected')) {
+                showRemoteView();
+                return;
+            }
+            const answer = confirmSessionSwitch(device.name);
+            if (answer === true) connectToDevice(deviceId);
+            else if (answer) answer.then(ok => { if (ok) connectToDevice(deviceId); });
+        }
+
+        function showRemoteView() {
+            if (!serialContent.hidden) {
+                serialContent.hidden = true;
+                tabContent.hidden = false;
+                qcTabs.hidden = connectedProtocol === 'vnc';
+            }
+            if (activeTab !== 'terminal') switchTab('terminal');
+            focusSession();
+        }
+
+        // Puts the keyboard into the session so that Space or Enter cannot act on the
+        // row that opened it. Not on touch devices (on-screen keyboard), not over a
+        // dialog and not when the focus has left this window. keepFields leaves a text
+        // field alone that the user moved to while the session was still connecting.
+        function focusSession(keepFields) {
+            if (disposed || !serialContent.hidden || activeTab !== 'terminal') return;
+            if (quickRoot.querySelector('.vd-qc-modal-overlay')) return;
+            if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return;
+            const current = document.activeElement;
+            if (current && current !== document.body) {
+                if (!(host.closest('.vd-window') || host).contains(current)) return;
+                if (keepFields && !tabContent.contains(current) && current.matches('input, textarea, select')) return;
+            }
+            const session = connectedProtocol === 'ssh' ? activeTerm : connectedProtocol === 'vnc' ? activeVNC : connectedProtocol === 'rdp' ? activeRDPHandle : null;
+            if (session) session.focus();
+        }
+
         function closeRemoteSession() {
             for (const cancel of pendingConfirmations) cancel();
             if (activeWS) { const previous = activeWS; activeWS = null; try { previous.close(); } catch (_) {} }
@@ -228,6 +311,7 @@
             activeFitAddon = null;
             disconnectActiveResizeObserver();
             activeRDPHandle = null;
+            activeVNC = null;
             closeSFTPPanel(tabContent);
             setSessionStatus({ state: 'idle' });
         }
@@ -268,7 +352,11 @@
         }
 
         qcTabs.querySelectorAll('.vd-qc-tab').forEach(btn => {
-            btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+            // Arrow keys keep the focus on the tabs; a click or Enter goes into the session.
+            btn.addEventListener('click', () => {
+                switchTab(btn.dataset.tab);
+                if (btn.dataset.tab === 'terminal') focusSession();
+            });
         });
         QuickConnectConsole.wireTabs(qcTabs, switchTab);
         QuickConnectConsole.wireKeyboard({ root: quickRoot, searchInput, deviceList, serialList, getFilter: () => activeProtocolFilter });
@@ -302,7 +390,8 @@
 
         setQuickConnectMenus(id, host, loadAll, showServerModal, () => switchTab('files'), newSerialConnection);
         serialList.addEventListener('click', event => {
-            if (event.target.closest('[data-serial-profile], [data-serial-create], [data-serial-connect]')) showSerialView();
+            // Connect changes nothing while a session runs: the switch question decides.
+            if (event.target.closest('[data-serial-profile], [data-serial-create]') || (event.target.closest('[data-serial-connect]') && !liveSession())) showSerialView();
         }, true);
         loadAll();
 
@@ -407,7 +496,7 @@
                 btn.addEventListener('click', () => {
                     const dev = cachedDevices.find(d => d.id === btn.dataset.deviceId);
                     if (dev && dev.is_template) showServerModal(dev);
-                    else connectToDevice(btn.dataset.deviceId);
+                    else openDevice(btn.dataset.deviceId);
                 });
                 btn.addEventListener('contextmenu', (e) => {
                     e.preventDefault();
@@ -437,7 +526,7 @@
         function showDeviceContextMenu(x, y, device) {
             closeContextMenu();
             const items = [
-                { label: device.is_template ? t('desktop.qc_add_server') : t('desktop.qc_connect'), icon: device.is_template ? 'server' : (device.protocol === 'vnc' || device.protocol === 'rdp' ? 'monitor' : 'terminal'), fallback: 'T', action: () => device.is_template ? showServerModal(device) : connectToDevice(device.id) },
+                { label: device.is_template ? t('desktop.qc_add_server') : t('desktop.qc_connect'), icon: device.is_template ? 'server' : (device.protocol === 'vnc' || device.protocol === 'rdp' ? 'monitor' : 'terminal'), fallback: 'T', action: () => device.is_template ? showServerModal(device) : openDevice(device.id) },
                 { label: t('desktop.qc_edit'), icon: 'edit', fallback: 'E', action: () => showServerModal(device) }
             ];
             if (QuickConnectRemoteAgent.canInstall(device)) {
@@ -453,7 +542,7 @@
             const ok = await showConfirmModal(t('desktop.qc_delete_confirm'), t('desktop.qc_delete_confirm_msg').replace('{{name}}', () => device.name));
             if (!ok) return;
             try {
-                await api('/api/desktop/integrations/devices/' + encodeURIComponent(device.id), { method: 'DELETE' });
+                await api('/api/desktop/integrations/devices/' + encodeURIComponent(device.id) + '?delete_credential=1', { method: 'DELETE' });
                 await loadAll();
             } catch (err) {
                 showNotify(t('desktop.qc_delete_error') + ': ' + err.message);
@@ -666,7 +755,9 @@
                     showNotify(t('desktop.qc_validation_error'));
                     return;
                 }
-                if (protocol === 'ssh' && !username) {
+                // Only VNC logs on without a user name; a login credential may be stored
+                // without one, so the server no longer catches this for RDP.
+                if (protocol !== 'vnc' && !username) {
                     showNotify(t('desktop.qc_validation_error'));
                     return;
                 }
@@ -681,7 +772,18 @@
                     if (isEdit) {
                         // Update credential if exists
                         if (existingCred) {
-                            const credBody = { name: name, type: credType, host: hostVal, username: effectiveUsername, description: description, certificate_mode: 'text' };
+                            // Other devices may share this credential: its name, host and description
+                            // follow this device only where they mirrored it before the edit. VNC has
+                            // no username field, so a stored one stays.
+                            const follow = (stored, previous, next) => String(stored || '').trim() === String(previous || '').trim() ? next : String(stored || '');
+                            const sharedHost = follow(existingCred.host, existingDevice.ip_address, hostVal);
+                            const credBody = {
+                                name: follow(existingCred.name, existingDevice.name, name), type: credType,
+                                host: credType === 'ssh' && !sharedHost.trim() ? hostVal : sharedHost,
+                                username: protocol === 'vnc' ? (existingCred.username || '') : effectiveUsername,
+                                description: follow(existingCred.description, existingDevice.description, description),
+                                certificate_mode: 'text'
+                            };
                             if (password) credBody.password = password;
                             if (certificateText) credBody.certificate_text = certificateText;
                             await api('/api/desktop/integrations/credentials/' + encodeURIComponent(existingCred.id), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(credBody) });
@@ -851,12 +953,17 @@
             term.open(termContainer);
             activeTerm = term;
             activeFitAddon = fitAddon;
+            // A hidden or unmeasured container would fit to nonsense.
+            const fit = () => {
+                if (activeTerm !== term || !(termContainer.clientWidth > 0 && termContainer.clientHeight > 0)) return;
+                try { fitAddon.fit(); } catch(_) {}
+            };
+            // Before the URL is built, so the PTY starts with the size on screen.
+            fit();
             term.write('\x1b[2m› ' + QuickConnectConsole.cleanTerminalText(t('desktop.qc_connecting') + ' ' + (device.name || deviceId) + (device.ip_address ? ' (' + device.ip_address + ')' : '')) + '\x1b[0m\r\n');
             const showSize = () => { if (isCurrent() && activeTerm === term) statusBar.setSize(term.cols, term.rows); };
-            setTimeout(() => { if (isCurrent()) { try { fitAddon.fit(); } catch(_) {} showSize(); } }, 50);
-            const resizeObserver = new ResizeObserver(() => {
-                if (activeTerm === term) { try { fitAddon.fit(); } catch(_) {} }
-            });
+            setTimeout(() => { if (isCurrent()) { fit(); showSize(); } }, 50);
+            const resizeObserver = new ResizeObserver(fit);
             resizeObserver.observe(termContainer);
             activeResizeObserver = resizeObserver;
 
@@ -869,16 +976,52 @@
             term.onData(data => {
                 if (isCurrent() && ws.readyState === WebSocket.OPEN) ws.send(new TextEncoder().encode(data));
             });
-            term.onResize(({ cols, rows }) => {
+            // The server has the size from the URL. Resize messages count only once it
+            // is connected: before that the host key question swallows them.
+            const sentSize = { cols: term.cols, rows: term.rows };
+            let serverReady = false;
+            const sendSize = () => {
+                if (!serverReady || !isCurrent() || ws.readyState !== WebSocket.OPEN) return;
+                if (term.cols === sentSize.cols && term.rows === sentSize.rows) return;
+                sentSize.cols = term.cols;
+                sentSize.rows = term.rows;
+                ws.send(JSON.stringify({ type: 'resize', cols: term.cols, rows: term.rows }));
+            };
+            term.onResize(() => {
                 showSize();
-                if (isCurrent() && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'resize', cols, rows }));
+                sendSize();
             });
+            const markConnected = () => {
+                if (serverReady) return;
+                serverReady = true;
+                if (sessionState === 'connecting') setSessionStatus({ state: 'connected' });
+                fit();
+                showSize();
+                sendSize();
+                focusSession(true);
+            };
+            // Translated reason for the end of the session, shown in the banner.
+            let endReason = '';
+            const disconnectReason = msg => {
+                if (msg.code === 'session_ended') return t('desktop.qc_disconnected');
+                if (msg.code !== 'idle_timeout' && msg.code !== 'session_limit') return '';
+                const idle = msg.code === 'idle_timeout';
+                const minutes = Number(msg.limit_minutes);
+                // The wording without a number also covers one minute.
+                if (!(minutes > 1)) return t(idle ? 'desktop.qc_session_idle_timeout_generic' : 'desktop.qc_session_limit_reached_generic');
+                return t(idle ? 'desktop.qc_session_idle_timeout' : 'desktop.qc_session_limit_reached').replace('{{minutes}}', () => String(minutes));
+            };
             ws.onmessage = async (event) => {
                 if (!isCurrent()) return;
                 if (typeof event.data === 'string') {
                     try {
                         const msg = JSON.parse(event.data);
-                        if (msg.type === 'error') { term.write('\r\n\x1b[31m' + QuickConnectConsole.cleanTerminalText(msg.message) + '\x1b[0m\r\n'); setSessionStatus({ state: 'error' }); }
+                        if (msg.type === 'connected') markConnected();
+                        else if (msg.type === 'error') {
+                            if (msg.code === 'ssh_key_unusable') endReason = t('desktop.qc_ssh_key_unusable');
+                            term.write('\r\n\x1b[31m' + (endReason ? QuickConnectConsole.cleanTerminalText(endReason) : QuickConnectConsole.cleanTerminalText(msg.message)) + '\x1b[0m\r\n');
+                            setSessionStatus({ state: 'error' });
+                        }
                         else if (msg.type === 'warning' && msg.code === 'insecure_host_key') {
                             const warning = t('desktop.qc_host_key_warning');
                             term.write('\r\n\x1b[33m' + warning + '\x1b[0m\r\n');
@@ -903,10 +1046,14 @@
                                 term.write('\r\n\x1b[31m' + t('desktop.qc_host_key_rejected') + '\x1b[0m\r\n');
                             }
                         }
-                        else if (msg.type === 'disconnected') term.write('\r\n\x1b[33m' + QuickConnectConsole.cleanTerminalText(msg.message) + '\x1b[0m\r\n');
+                        else if (msg.type === 'disconnected') {
+                            const reason = disconnectReason(msg);
+                            if (reason) endReason = reason;
+                            term.write('\r\n\x1b[33m' + (reason ? QuickConnectConsole.cleanTerminalText(reason) : QuickConnectConsole.cleanTerminalText(msg.message)) + '\x1b[0m\r\n');
+                        }
                     } catch(_) {}
                 } else {
-                    if (sessionState === 'connecting') { setSessionStatus({ state: 'connected' }); showSize(); }
+                    markConnected();
                     const bytes = event.data instanceof ArrayBuffer ? new Uint8Array(event.data) : new TextEncoder().encode(event.data);
                     term.write(bytes);
                 }
@@ -915,7 +1062,7 @@
             const showBanner = messageKey => {
                 activeWS = null;
                 const placeholder = document.createElement('div');
-                placeholder.innerHTML = disconnectPlaceholderHTML(messageKey, deviceId, false);
+                placeholder.innerHTML = disconnectPlaceholderHTML(messageKey, deviceId, false, endReason);
                 const reconnectActions = placeholder.querySelector('.vd-qc-reconnect-actions');
                 if (reconnectActions) {
                     reconnectActions.querySelector('[data-action="reconnect"]').addEventListener('click', () => connectSSH(deviceId));
@@ -927,18 +1074,20 @@
             ws.onclose = () => {
                 if (isCurrent() && activeWS === ws) {
                     const failed = sessionState === 'error';
-                    term.write('\r\n\x1b[33m' + t('desktop.qc_disconnected') + '\x1b[0m\r\n');
+                    if (!endReason) term.write('\r\n\x1b[33m' + t('desktop.qc_disconnected') + '\x1b[0m\r\n');
                     if (!failed) setSessionStatus({ state: 'disconnected' });
                     showBanner(failed ? 'desktop.qc_connection_error' : 'desktop.qc_disconnected');
                 }
             };
             ws.onerror = () => {
-                if (isCurrent() && activeWS === ws) {
+                // With a known reason the close handler that follows shows it.
+                if (isCurrent() && activeWS === ws && !endReason) {
                     term.write('\r\n\x1b[31m' + t('desktop.qc_connection_error') + '\x1b[0m\r\n');
                     setSessionStatus({ state: 'error' });
                     showBanner('desktop.qc_connection_error');
                 }
             };
+            focusSession();
         }
 
         async function connectVNC(deviceId) {
@@ -985,12 +1134,14 @@
             rfb.viewOnly = false;
             rfb.scaleViewport = true;
             rfb.resizeSession = true;
+            activeVNC = rfb;
             wireVNCToolbar(sessionEl, rfb, deviceId);
 
             rfb.addEventListener('connect', () => {
                 if (!isCurrent()) return;
                 lastVNCError = null;
                 setVNCStatus(sessionEl, 'connected');
+                focusSession(true);
             });
             rfb.addEventListener('disconnect', () => {
                 if (!isCurrent()) return;
@@ -1117,6 +1268,8 @@
                     if (dead()) return;
                     if (state === 'connected') box.querySelector('.vd-qc-connecting')?.remove();
                     if (state === 'connecting' || state === 'connected') setStatus(state);
+                    // The canvas is shown after the library has handled this callback.
+                    if (state === 'connected') setTimeout(() => { if (!dead()) focusSession(true); }, 0);
                 },
                 onError: (key, detail) => {
                     if (dead()) return;

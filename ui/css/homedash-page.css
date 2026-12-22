@@ -11,7 +11,8 @@
   inline-size: calc(var(--hd-w, 1) * var(--hd-colw, 96px) + (var(--hd-w, 1) - 1) * var(--hd-gap, 12px));
   block-size: calc(var(--hd-h, 1) * var(--hd-rowh, 96px) + (var(--hd-h, 1) - 1) * var(--hd-gap, 12px)); }
 .hd-tabs { display: flex; flex: none; gap: var(--hd-space-1); padding: var(--hd-space-3) var(--hd-space-4) 0; overflow-x: auto; scrollbar-width: none; }
-.hd-tab { flex: none; min-block-size: 36px; padding: 0 var(--hd-space-4); border: 0; border-radius: var(--hd-radius-pill); background: transparent; color: var(--hd-ink-muted); font: var(--hd-label-weight) var(--hd-text-m) / 1 var(--hd-font-ui); cursor: pointer; }
+.hd-tab { display: inline-flex; flex: none; align-items: center; gap: var(--hd-space-2); min-block-size: 36px; padding: 0 var(--hd-space-4); border: 0; border-radius: var(--hd-radius-pill); background: transparent; color: var(--hd-ink-muted); font: var(--hd-label-weight) var(--hd-text-m) / 1 var(--hd-font-ui); cursor: pointer; }
+.hd-tab > .hd-ico { inline-size: 16px; block-size: 16px; }
 .hd-tab:hover { color: var(--hd-ink); background: color-mix(in srgb, var(--hd-ink) 6%, transparent); }
 .hd-tab[aria-selected="true"] { background: var(--hd-selected); color: var(--hd-selected-ink); }
 .hd-page-empty { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--hd-space-2); padding: var(--hd-space-6); text-align: center; color: var(--hd-ink-muted); }
@@ -46,3 +47,18 @@
 .hd-option > .hd-ico { inline-size: 16px; block-size: 16px; }
 .hd-option[aria-selected="false"] > .hd-ico { visibility: hidden; }
 .hd-option-label { flex: 1 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The miniature of a dashboard (hd-mini.js): a nested root in the dashboard's own theme, a page of 1164 px scaled to the picture, real card frames and plain drawings. */
+.hd-root.hd-mini { position: relative; box-sizing: border-box; inline-size: 100%; block-size: 100%; overflow: hidden; background: var(--hd-canvas-fill); contain: strict; }
+.hd-root.hd-mini[data-hd-backdrop="solid"] { background: var(--hd-canvas); }
+.hd-root.hd-mini[data-hd-backdrop="gradient"] { background: radial-gradient(60% 50% at 15% 0%, color-mix(in srgb, var(--hd-accent) 9%, transparent), transparent), linear-gradient(160deg, var(--hd-canvas), var(--hd-canvas-2)); }
+.hd-mini-page { position: absolute; inset-block-start: 0; inset-inline-start: 0; inline-size: 1164px; block-size: 1px; transform-origin: 0 0; transform: scale(var(--hd-mini-s, 0.28)); }
+.hd-mini-page > .hd-widget.hd-mini-tile { position: absolute; inset-inline-start: var(--hd-mx); inset-block-start: var(--hd-my); inline-size: var(--hd-mw); block-size: var(--hd-mh); }
+.hd-root.hd-mini .hd-mini-tile > .hd-frame { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.hd-mini-g { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+.hd-mini-g .hd-mini-ink { fill: var(--hd-ink); } .hd-mini-g .hd-mini-mute { fill: var(--hd-ink-muted); opacity: 0.55; } .hd-mini-g .hd-mini-acc { fill: var(--hd-accent); } .hd-mini-g .hd-mini-lit { fill: var(--hd-light-on); }
+.hd-mini-g .hd-mini-trk { fill: color-mix(in srgb, var(--hd-ink) 16%, transparent); } .hd-mini-g .hd-mini-knob { fill: var(--hd-ink-on-accent); } .hd-mini-g .hd-mini-disc { fill: transparent; } .hd-mini-g .hd-mini-wash { opacity: 0.2; }
+.hd-mini-g .hd-mini-line { fill: none; stroke: var(--hd-accent); stroke-linecap: round; stroke-linejoin: round; } .hd-mini-g .hd-mini-line.hd-mini-trk { stroke: color-mix(in srgb, var(--hd-ink) 16%, transparent); } .hd-mini-g .hd-mini-line.hd-mini-lit { stroke: var(--hd-light-on); }
+.hd-mini-tile:is([data-hd-family="minimal"], [data-hd-family="instrument"]) .hd-mini-line { stroke-linecap: butt; }
+.hd-mini-tile[data-hd-family="tactile"] .hd-mini-disc { fill: color-mix(in srgb, var(--hd-ink) 34%, var(--hd-surface-solid)); }
+.hd-mini-none { position: absolute; inset: 0; display: grid; place-items: center; color: var(--hd-ink-faint); }
+.hd-mini-none > .hd-ico { inline-size: 40px; block-size: 40px; }
