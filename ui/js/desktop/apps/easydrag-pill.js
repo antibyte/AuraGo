@@ -46,10 +46,12 @@
     // changes since the live version, or null when the server sent none (or the flow was never published).
     function primaryOf(ed) {
         if (ed.readonly) return { kind: 'none', show: false, count: null };
+        // A flow without steps has nothing to test or publish: the empty stage is the one invitation.
+        const empty = !ed.model.doc.nodes.length;
         const incomplete = !!ed.publishIncomplete;
         if (!incomplete && ed.flow.live && !changed(ed)) return { kind: 'none', show: false, count: null };
         const count = ed.flow.live ? ED.flowState.changeCount(ed) : null;
-        return { kind: incomplete || ED.flowState.isTested(ed) ? 'publish' : 'test', show: true, count: count > 0 ? count : null };
+        return { kind: empty ? 'none' : incomplete || ED.flowState.isTested(ed) ? 'publish' : 'test', show: true, count: count > 0 ? count : null };
     }
 
     function markup() {

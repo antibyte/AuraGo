@@ -24,7 +24,7 @@
     const TABLE = [
         ['flow.home', 'easydrag.ui.back_home', 'list', 'arrow-left', '', 'editor', 'safe', [], 'home'],
         ['flow.save', 'easydrag.ui.save_now', 'save', '', 'Ctrl+S', 'editor', 'safe', ['writable', 'free'], 'save'],
-        ['flow.test', 'easydrag.ui.test_draft', 'flask', '', 'Ctrl+Enter', 'editor', 'safe', ['writable', 'free', 'idle'], 'test'],
+        ['flow.test', 'easydrag.ui.test_draft', 'flask', '', 'Ctrl+Enter', 'editor', 'safe', ['writable', 'free', 'idle', 'steps1'], 'test'],
         ['flow.run_now', 'easydrag.ui.run_now', 'play', '', '', 'editor', 'safe', ['writable', 'free', 'published', 'active'], 'run'],
         ['flow.stop', 'easydrag.ui.run_cancel', 'stop', '', '', 'editor', 'safe', [], ''],
         ['flow.publish', 'easydrag.ui.publish', 'upload', '', '', 'editor', 'safe', ['writable', 'free', 'idle'], 'publish'],
@@ -93,6 +93,7 @@
         published: 'easydrag.ui.reason_not_published',
         paused: 'easydrag.ui.reason_paused',
         running: 'easydrag.ui.reason_running',
+        steps1: 'easydrag.ui.reason_no_steps',
         steps2: 'easydrag.ui.reason_two_steps'
     });
 
@@ -113,6 +114,7 @@
             return published && !enabled ? REASONS.paused : '';
         },
         idle: f => (f.running ? REASONS.running : ''),
+        steps1: f => (f.steps >= 1 ? '' : REASONS.steps1),
         steps2: f => (f.steps >= 2 ? '' : REASONS.steps2)
     });
 
