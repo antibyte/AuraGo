@@ -30,7 +30,9 @@
 /* ------------------------------------------------------------------ editor and reference */
 .ss-app .ss-strudel-main { position: relative; display: flex; flex: 1 1 0; gap: 6px; min-width: 0; min-height: 0; padding: 6px 6px 0; }
 .ss-app .ss-strudel-editor { display: flex; flex: 1 1 0; min-width: 0; min-height: 0; }
-.ss-app .ss-strudel-gutter { position: relative; z-index: 1; flex: none; min-width: 44px; overflow: hidden; padding: 12px 8px 12px 6px; text-align: right; white-space: pre; border-right: 1px solid var(--ss-grid); font: 13px/21px var(--ss-mono-font); color: var(--ss-lcd-dim); user-select: none; }
+.ss-app .ss-strudel-gutter { position: relative; z-index: 1; flex: none; min-width: 44px; overflow: hidden; padding: 12px 8px 12px 6px; text-align: right; border-right: 1px solid var(--ss-grid); font: 13px/21px var(--ss-mono-font); color: var(--ss-lcd-dim); user-select: none; }
+/* numbers are drawn, not text: they scroll with the code and are not read out */
+.ss-app .ss-strudel-gutter::before { content: attr(data-numbers); white-space: pre; }
 .ss-app .ss-strudel-codebox { position: relative; z-index: 1; flex: 1 1 0; min-width: 0; overflow: hidden; }
 .ss-app .ss-strudel-paint, .ss-app .ss-strudel-codebox textarea { margin: 0; padding: 12px 14px; border: 0; font: 13px/21px var(--ss-mono-font); font-variant-ligatures: none; letter-spacing: 0; tab-size: 4; white-space: pre; }
 .ss-app .ss-strudel-paint { position: absolute; top: 0; left: 0; min-width: 100%; pointer-events: none; color: var(--ss-lcd); }

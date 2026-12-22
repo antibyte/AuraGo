@@ -346,7 +346,7 @@
         const follow = () => { gutter.scrollTop = code.scrollTop; paintLayer.style.transform = 'translate(' + -code.scrollLeft + 'px,' + -code.scrollTop + 'px)'; };
         const lines = () => {
             const count = code.value.split('\n').length;
-            if (gutter.dataset.lines !== String(count)) { gutter.dataset.lines = String(count); gutter.textContent = Array.from({ length: count }, (_, i) => i + 1).join('\n'); }
+            if (gutter.dataset.lines !== String(count)) { gutter.dataset.lines = String(count); gutter.dataset.numbers = Array.from({ length: count }, (_, i) => i + 1).join('\n'); }
             if (painted !== code.value) { painted = code.value; paintLayer.innerHTML = highlight(code.value); }
             follow();
         };
