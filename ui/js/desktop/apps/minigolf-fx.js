@@ -336,8 +336,8 @@ export function createFx(parent, initialLook) {
         if (type === 'dust') return spray(soft, 14, x, y, z, fx.stone, { up: [.2, .6], out: [.4, 1.2], size: [.14, .26], life: [.5, .9], gravity: -.2, drag: 3, grow: 1.4, opacity: .6 });
         if (type === 'plunge') {
             // The ball breaks through the ground beside the lane: a crown of grains and a slow cloud.
-            spray(soft, 24, x, y + .05, z, [fx.sand, fx.stone, fx.stone], { up: [1.6, space ? 2.4 : 3.6], out: [.3, 1.3], size: [.05, .11], life: [.55, .95], gravity: space ? 2.5 : 9, drag: .5 });
-            return spray(soft, 14, x, y + .1, z, [fx.sand, 0xffffff], { up: [.3, 1], out: [.5, 1.5], size: [.18, .34], life: [.7, 1.2], gravity: -.1, drag: 2.6, grow: 1.5, opacity: .6 });
+            flakes(chips, 22, x, y + .06, z, [fx.stone, fx.sand, fx.stone], [1.4, space ? 2.6 : 3.4], [.4, 1.5], .8);
+            return spray(soft, 14, x, y + .1, z, [fx.sand, fx.sand, 0xffffff], { up: [.3, 1], out: [.5, 1.5], size: [.18, .34], life: [.7, 1.2], gravity: -.1, drag: 2.6, grow: 1.5, opacity: .6 });
         }
         if (type === 'bumper') {
             const k = clamp(speed / 8, .4, 1);
@@ -367,7 +367,8 @@ export function createFx(parent, initialLook) {
             rings.play(x, level + .004, z, fx.splash, false, .75, .55, true);
             // A crown of drops thrown high enough to be seen from the far side of the lane.
             sparks(28, x, level, z, mode === 'lava' ? [fx.splash, 0xffd27a, 0xfff1c0] : [fx.splash, 0xffffff, 0xffffff], { up: [3, 6], out: [.3, 1.5], size: [.11, .18], life: [.6, .95], gravity: 9.8, drag: .3 }, .07);
-            flash(x, level + .3, z, mode === 'lava' ? 0xffb040 : 0xffffff, 1.6);
+            // Soft and without depth test: a ring-shaped flash of this size would be cut off by the surface.
+            cores.play(x, level + .3, z, mode === 'lava' ? 0xffb040 : 0xffffff, 1.5);
             // Lava throws glowing blobs and ice bright shards; every other liquid keeps the lagoon splash.
             if (mode === 'lava') return spray(glow, 26, x, level, z, [fx.splash, 0xffd27a, 0xffffff], { up: [2, 4.5], out: [.4, 1.4], size: [.07, .14], life: [.6, 1], gravity: 9.8, drag: .2 });
             if (mode === 'ice') return spray(soft, 26, x, level, z, [fx.splash, 0xffffff], { up: [2, 4.5], out: [.5, 1.6], size: [.05, .1], life: [.6, 1], gravity: 9.8, drag: .2 });
@@ -376,7 +377,7 @@ export function createFx(parent, initialLook) {
         if (type === 'cup' || type === 'ace') {
             const radius = Number(info.radius) || .32;
             column.play(x, y, z, fx.gold, radius * [.85, 1, 1.15, 1.5][rank], [.9, 2, 2.9, 5][rank], [.8, 1.4, 1.9, 3.2][rank], [.55, .95, 1, 1][rank] * (cfg.particles > 100 ? 1 : .5), .42);
-            flash(x, y + .12, z, fx.gold, [.6, 1, 1.5, 2.6][rank]);
+            cores.play(x, y + .12, z, fx.gold, [.7, 1.1, 1.6, 2.6][rank]);
             if (rank >= 2) lights.play(x, y + .6, z, fx.gold, rank === 3 ? 7 : 3.5);
             confettiBurst(x, y + .1, z, Math.round(cfg.particles * [0, .2, .42, .5][rank]));
             if (rank === 2) {

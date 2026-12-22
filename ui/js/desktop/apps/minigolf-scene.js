@@ -892,7 +892,7 @@ export function createScene(host, options) {
         feelState.lead = !reduced && followEnabled && !!snapshot?.moving && !userOrbiting && !camTween && !orbit && !intro;
         feelState.drama = !reduced && !!snapshot?.drama && !userOrbiting && !intro && !orbit;
         if (!reduced) feel.apply(dt, feelState);
-        locator.visible = course?.number <= 18 && !intro && !sunk && ballScale >= 1 &&
+        locator.visible = course?.number <= 18 && !intro && !sunk && !plunge?.done && ballScale >= 1 &&
             (ball.position.y >= course.cup[1] || Math.hypot(ball.position.x - course.cup[0], ball.position.z - course.cup[2]) > course.cupRadius);
         if (locator.visible) {
             // Place the depth sample in front of the putter and the ball
