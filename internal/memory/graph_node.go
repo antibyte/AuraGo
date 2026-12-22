@@ -92,10 +92,30 @@ func (kg *KnowledgeGraph) AddNodeIndexed(ctx context.Context, id, label string, 
 	return kg.addNode(ctx, id, label, properties, true)
 }
 
+// AddNodeDeferred commits the node as pending and leaves the embedding to the
+// background drain, for callers that hold a lock a provider call must not extend.
+func (kg *KnowledgeGraph) AddNodeDeferred(id, label string, properties map[string]string) error {
+	if _, err := kg.commitNode(context.Background(), id, label, properties, true); err != nil {
+		return err
+	}
+	kg.scheduleSemanticDrain()
+	return nil
+}
+
 func (kg *KnowledgeGraph) addNode(ctx context.Context, id, label string, properties map[string]string, strict bool) error {
+	node, err := kg.commitNode(ctx, id, label, properties, strict)
+	if err != nil {
+		return err
+	}
+	return kg.finishNodeWrite(ctx, node, strict)
+}
+
+// commitNode writes the node to SQLite without indexing it. pending clears the
+// indexed mark in the same transaction.
+func (kg *KnowledgeGraph) commitNode(ctx context.Context, id, label string, properties map[string]string, pending bool) (Node, error) {
 	id = strings.TrimSpace(id)
 	if id == "" {
-		return fmt.Errorf("node id is required")
+		return Node{}, fmt.Errorf("node id is required")
 	}
 	isProtected := strings.EqualFold(strings.TrimSpace(properties["protected"]), "true")
 	properties = sanitizeKnowledgeGraphNodeProperties(properties, isProtected)
@@ -104,13 +124,13 @@ func (kg *KnowledgeGraph) addNode(ctx context.Context, id, label string, propert
 
 	tx, err := kg.db.BeginTx(ctx, nil)
 	if err != nil {
-		return fmt.Errorf("begin add node: %w", err)
+		return Node{}, fmt.Errorf("begin add node: %w", err)
 	}
 	defer tx.Rollback()
 
 	existingLabel, existingProps, existingProtected, _, err := loadKnowledgeGraphNode(tx, id)
 	if err != nil {
-		return fmt.Errorf("load existing node %s: %w", id, err)
+		return Node{}, fmt.Errorf("load existing node %s: %w", id, err)
 	}
 
 	finalLabel := mergeKnowledgeGraphLabel(existingLabel, label)
@@ -122,12 +142,12 @@ func (kg *KnowledgeGraph) addNode(ctx context.Context, id, label string, propert
 	finalProps = sanitizeKnowledgeGraphNodeProperties(finalProps, isProtectedFinal != 0)
 	finalProps = validateNodeSchema(finalProps)
 	if err := checkNodeCorrectionGuards(tx, id, finalLabel, finalProps); err != nil {
-		return err
+		return Node{}, err
 	}
 
 	propsJSON, err := json.Marshal(finalProps)
 	if err != nil {
-		return fmt.Errorf("marshal node properties: %w", err)
+		return Node{}, fmt.Errorf("marshal node properties: %w", err)
 	}
 
 	_, err = tx.Exec(`
@@ -140,18 +160,18 @@ func (kg *KnowledgeGraph) addNode(ctx context.Context, id, label string, propert
 			updated_at = CURRENT_TIMESTAMP
 	`, id, finalLabel, string(propsJSON), isProtectedFinal)
 	if err != nil {
-		return fmt.Errorf("add node: %w", err)
+		return Node{}, fmt.Errorf("add node: %w", err)
 	}
 
-	if strict {
+	if pending {
 		if _, err := tx.ExecContext(ctx, `UPDATE kg_nodes SET semantic_indexed_at=NULL WHERE id=?`, id); err != nil {
-			return fmt.Errorf("mark new node pending: %w", err)
+			return Node{}, fmt.Errorf("mark new node pending: %w", err)
 		}
 	}
 	if err := tx.Commit(); err != nil {
-		return err
+		return Node{}, err
 	}
-	return kg.finishNodeWrite(ctx, Node{ID: id, Label: finalLabel, Properties: finalProps, Protected: isProtectedFinal != 0}, strict)
+	return Node{ID: id, Label: finalLabel, Properties: finalProps, Protected: isProtectedFinal != 0}, nil
 }
 
 func (kg *KnowledgeGraph) GetNode(nodeID string) (*Node, error) {
@@ -742,6 +762,9 @@ func (kg *KnowledgeGraph) MergeNodes(targetID, sourceID string) error {
 	if _, err := tx.Exec(`UPDATE kg_edges SET semantic_indexed_at=NULL WHERE source=? OR target=?`, targetID, targetID); err != nil {
 		return fmt.Errorf("mark merged incident edges pending: %w", err)
 	}
+	if _, err := tx.Exec(`UPDATE kg_nodes SET semantic_indexed_at=NULL WHERE id=?`, targetID); err != nil {
+		return fmt.Errorf("mark merged node pending: %w", err)
+	}
 	if err := cleanupKGClaimsAndOrphanEvidenceTx(tx); err != nil {
 		return fmt.Errorf("cleanup orphan KG evidence after node merge: %w", err)
 	}
@@ -756,10 +779,7 @@ func (kg *KnowledgeGraph) MergeNodes(targetID, sourceID string) error {
 	}
 
 	kg.removeSemanticIndexesForDeletedGraphData([]string{sourceID}, removedEdges)
-	kg.indexSemanticNodeAfterWrite(Node{ID: targetID, Label: mergedLabel, Properties: mergedProps, Protected: mergedProtected})
-	if err := kg.RunSemanticReindexContext(context.Background()); err != nil {
-		return fmt.Errorf("reindex merged graph edges: %w", err)
-	}
+	kg.indexMergedNode(targetID)
 
 	return nil
 }
