@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { addHabit, dayKey, removeHabit, streak, toggleDay, weekOf } from '../src/habits.js';
+
+const sunday = new Date(2026, 2, 1);
+
+test('a week starts on Monday', () => {
+    const week = weekOf(sunday).map(dayKey);
+    assert.equal(week.length, 7);
+    assert.equal(week[0], '2026-02-23');
+    assert.equal(week[6], '2026-03-01');
+});
+
+test('habits can be added and removed', () => {
+    const habits = addHabit(addHabit([], ' Read '), 'Walk');
+    assert.deepEqual(habits.map(habit => habit.name), ['Read', 'Walk']);
+    assert.notEqual(habits[0].id, habits[1].id);
+    assert.deepEqual(removeHabit(habits, habits[0].id), [habits[1]]);
+});
+
+test('a day can be ticked and cleared again', () => {
+    const habits = addHabit([], 'Read');
+    const ticked = toggleDay(habits, habits[0].id, '2026-03-01');
+    assert.deepEqual(ticked[0].done, ['2026-03-01']);
+    assert.deepEqual(toggleDay(ticked, habits[0].id, '2026-03-01'), habits);
+});
+
+test('a streak counts the days in a row', () => {
+    const habit = done => ({ id: 1, name: 'Read', done });
+    assert.equal(streak(habit([]), sunday), 0);
+    assert.equal(streak(habit(['2026-02-27', '2026-02-28', '2026-03-01']), sunday), 3);
+    assert.equal(streak(habit(['2026-02-27', '2026-02-28']), sunday), 2, 'today is not over yet');
+    assert.equal(streak(habit(['2026-02-26', '2026-02-27']), sunday), 0, 'yesterday is missing');
+});

@@ -1,0 +1,12 @@
+# {{title}}
+
+A page that keeps track of habits. It uses the platform only, so there is nothing to
+install: no packages and no build step. It needs Node.js 20 or newer.
+
+    npm run dev     serve the page on http://127.0.0.1:5173
+    npm run test    run the tests
+
+- `index.html` and `src/` are the page. Any web server can host these files.
+- `src/habits.js` holds the rules without the page around them, so they are easy to test.
+- `dev/` is the development server. It reloads the page when a file changes and shows
+  errors on top of it. `PORT` and `HOST` change its address.

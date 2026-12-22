@@ -1,0 +1,86 @@
+// The development server adds this script to the page. It reloads the page when a file
+// changes and shows errors on top of it.
+(() => {
+    const base = new URL('.', location.href).href;
+    const events = new EventSource('@dev/events');
+    let server = '';
+    let errorBox = null;
+
+    // The number is new after a restart of the server, which may have missed changes.
+    events.addEventListener('hello', event => {
+        if (server && server !== event.data) location.reload();
+        server = event.data;
+    });
+
+    events.addEventListener('change', event => {
+        const onlyStyles = JSON.parse(event.data).every(file => file.endsWith('.css'));
+        if (onlyStyles && !errorBox) reloadStyles();
+        else location.reload();
+    });
+
+    // The old style sheet stays until the new one is there, so the page does not flicker.
+    function reloadStyles() {
+        for (const link of document.querySelectorAll('link[rel="stylesheet"]')) {
+            const url = new URL(link.href);
+            if (!url.href.startsWith(base)) continue;
+            url.searchParams.set('changed', Date.now());
+            const fresh = link.cloneNode();
+            fresh.href = url.href;
+            fresh.addEventListener('load', () => link.remove());
+            link.after(fresh);
+        }
+    }
+
+    function shortUrl(url) {
+        return url.replace(base, '').replace(/\?.*$/, '');
+    }
+
+    // Scripts, styles and images that do not load report to their own element, which is
+    // why this listens in the capture phase.
+    window.addEventListener('error', event => {
+        if (event.target instanceof Element) {
+            const url = event.target.src || event.target.href;
+            setTimeout(() => showError(`Could not load ${shortUrl(url)}`, missingFiles(url)));
+            return;
+        }
+        const place = event.filename ? `${shortUrl(event.filename)}:${event.lineno}:${event.colno}` : '';
+        showError(event.message, event.error?.stack || place, place);
+    }, true);
+
+    window.addEventListener('unhandledrejection', event => {
+        showError(`Unhandled rejection: ${event.reason?.message ?? event.reason}`, event.reason?.stack);
+    });
+
+    // A module also fails when one of its imports is missing. The browser knows which one.
+    function missingFiles(url) {
+        const failed = performance.getEntriesByType('resource').filter(entry => entry.responseStatus >= 400).map(entry => shortUrl(entry.name));
+        const others = [...new Set(failed)].filter(file => file !== shortUrl(url));
+        return others.length ? `It needs a file that does not exist: ${others.join(', ')}` : 'Does the file exist?';
+    }
+
+    function showError(message, details = '', place = '') {
+        if (errorBox) return;
+        errorBox = document.createElement('div');
+        const shadow = errorBox.attachShadow({ mode: 'open' });
+        shadow.innerHTML = `
+            <style>
+                section { position: fixed; inset: auto 1rem 1rem; z-index: 2147483647; max-height: 60vh; overflow: auto; padding: 1rem 1.25rem;
+                    border: 1px solid #ff6b5e; border-radius: 0.5rem; background: #211716; color: #fbeeec; box-shadow: 0 1rem 3rem #0008;
+                    font: 0.9rem/1.5 ui-monospace, monospace; }
+                strong { display: block; padding-right: 3rem; font-size: 1rem; overflow-wrap: anywhere; }
+                pre { margin: 0.5rem 0 0; color: #d9b9b4; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+                button { position: absolute; top: 0.6rem; right: 0.6rem; padding: 0.2rem 0.6rem; border: 1px solid #7a4a44; border-radius: 0.3rem;
+                    background: none; color: inherit; font: inherit; cursor: pointer; }
+            </style>
+            <section role="alert"><button type="button">Close</button><strong></strong><pre></pre></section>`;
+        shadow.querySelector('strong').textContent = message;
+        shadow.querySelector('pre').textContent = details.includes(place) ? details.replaceAll(base, '') : `${place}\n${details.replaceAll(base, '')}`;
+        shadow.querySelector('button').addEventListener('click', closeError);
+        document.documentElement.append(errorBox);
+    }
+
+    function closeError() {
+        errorBox.remove();
+        errorBox = null;
+    }
+})();

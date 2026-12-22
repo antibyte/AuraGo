@@ -1,0 +1,45 @@
+/* The colors and the controls come from the desktop, see /css/desktop-sdk.css. */
+:root {
+    --font-sans: system-ui, sans-serif;
+}
+
+.new-item {
+    flex: 1;
+    display: flex;
+    gap: 8px;
+}
+
+.item {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.item input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--ad-accent);
+    cursor: inherit;
+}
+
+.item input:checked + span {
+    color: var(--ad-muted);
+    text-decoration: line-through;
+}
+
+.status {
+    margin: 0;
+    color: var(--ad-muted);
+    font-size: 0.8rem;
+}
+
+:focus-visible {
+    outline: 2px solid var(--ad-accent-2);
+    outline-offset: 2px;
+}

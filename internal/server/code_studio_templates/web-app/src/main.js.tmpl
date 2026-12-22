@@ -1,0 +1,119 @@
+import { addDays, addHabit, dayKey, removeHabit, streak, toggleDay, weekOf } from './habits.js';
+
+const STORAGE_KEY = '{{name}}.habits';
+const language = document.documentElement.lang;
+const shortDay = new Intl.DateTimeFormat(language, { weekday: 'short' });
+const longDay = new Intl.DateTimeFormat(language, { weekday: 'long', day: 'numeric', month: 'long' });
+const dayAndMonth = new Intl.DateTimeFormat(language, { day: 'numeric', month: 'long' });
+
+const byId = id => document.getElementById(id);
+const form = byId('new-habit');
+let habits = loadHabits();
+
+function sampleHabits() {
+    const lastDays = count => Array.from({ length: count }, (_, index) => dayKey(addDays(new Date(), -1 - index)));
+    return [
+        { id: 1, name: 'Read ten pages', done: lastDays(4) },
+        { id: 2, name: 'Go for a walk', done: lastDays(2) },
+        { id: 3, name: 'Water the plants', done: [] }
+    ];
+}
+
+// The browser can refuse its storage, for example in a private window. The page then
+// works as usual and forgets the habits when it is closed.
+function loadHabits() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (Array.isArray(saved)) return saved;
+    } catch (error) {
+        console.warn('The saved habits could not be read.', error);
+    }
+    return sampleHabits();
+}
+
+function saveHabits() {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(habits));
+    } catch (error) {
+        console.warn('The habits could not be saved.', error);
+    }
+}
+
+function change(newHabits) {
+    habits = newHabits;
+    saveHabits();
+    render();
+}
+
+function element(tag, properties, ...children) {
+    const node = Object.assign(document.createElement(tag), properties);
+    node.append(...children);
+    return node;
+}
+
+function headRow(week, today) {
+    const cells = week.map(day => element('th', {
+        scope: 'col',
+        className: dayKey(day) === dayKey(today) ? 'today' : '',
+        title: longDay.format(day)
+    }, shortDay.format(day)));
+    return element('tr', {}, element('th', { scope: 'col' }, 'Habit'), ...cells, element('td', {}));
+}
+
+function habitRow(habit, week, today) {
+    const days = streak(habit, today);
+    const boxes = week.map(day => element('td', {}, element('input', {
+        type: 'checkbox',
+        id: `habit-${habit.id}-${dayKey(day)}`,
+        ariaLabel: `${habit.name}, ${longDay.format(day)}`,
+        checked: habit.done.includes(dayKey(day)),
+        disabled: day > today,
+        onchange: () => change(toggleDay(habits, habit.id, dayKey(day)))
+    })));
+    const remove = element('button', {
+        type: 'button',
+        className: 'remove',
+        title: 'Remove',
+        ariaLabel: `Remove ${habit.name}`,
+        onclick: () => removeWithUndo(habit)
+    }, '×');
+    return element('tr', {},
+        element('th', { scope: 'row' }, habit.name, element('small', {}, days ? `${days} in a row` : 'Not started')),
+        ...boxes,
+        element('td', {}, remove));
+}
+
+function render() {
+    const today = new Date();
+    const week = weekOf(today);
+    const focused = document.activeElement?.id;
+    byId('week').textContent = dayAndMonth.formatRange(week[0], week[6]);
+    byId('days').replaceChildren(headRow(week, today));
+    byId('habits').replaceChildren(...habits.map(habit => habitRow(habit, week, today)));
+    if (focused) byId(focused)?.focus();
+
+    const done = habits.filter(habit => habit.done.includes(dayKey(today))).length;
+    byId('status').textContent = habits.length ? `${done} of ${habits.length} done today` : 'Add your first habit.';
+}
+
+function removeWithUndo(habit) {
+    const before = habits;
+    change(removeHabit(habits, habit.id));
+    const undo = element('button', { type: 'button', onclick: () => change(before) }, 'Undo');
+    byId('status').replaceChildren(`Removed “${habit.name}”.`, undo);
+    undo.focus();
+}
+
+form.addEventListener('submit', event => {
+    event.preventDefault();
+    const name = form.elements.name.value.trim();
+    if (name) change(addHabit(habits, name));
+    form.reset();
+});
+
+// The page may stay open over midnight.
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') render();
+});
+
+render();

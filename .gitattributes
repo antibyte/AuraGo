@@ -105,6 +105,8 @@ internal/server/testdata/cyd_builder_stub/** text eol=lf
 
 # Runs inside the containers of Code Studio workspaces
 internal/server/code_studio_tunnel.py text eol=lf
+# New projects get these files byte for byte
+internal/server/code_studio_templates/** text eol=lf
 
 # Binaries — never convert
 *.exe   binary

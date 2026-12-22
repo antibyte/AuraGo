@@ -1,0 +1,12 @@
+# {{title}}
+
+An app for the desktop of AuraGo: a checklist that lives in `Documents/{{name}}.md`.
+Open it from the start menu. After a change, close its window and open it again.
+
+    npm run test    run the tests
+
+- `app.js` builds the window with the desktop SDK (`AuraDesktop`): its controls, menus
+  and files.
+- `checklist.js` works on the Markdown text and knows nothing about the window, so it is
+  easy to test.
+- `manifest.json` describes the app: its name, its icon and what it may do.

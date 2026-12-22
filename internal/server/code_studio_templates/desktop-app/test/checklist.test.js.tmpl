@@ -1,0 +1,29 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+const Checklist = require('../checklist.js');
+
+const text = '# Shopping\n\n- [ ] Milk\nfor the cake\n- [x] Eggs\n';
+
+test('finds the items between other lines', () => {
+    assert.deepEqual(Checklist.items(text), [
+        { line: 2, text: 'Milk', done: false },
+        { line: 4, text: 'Eggs', done: true }
+    ]);
+    assert.deepEqual(Checklist.items(''), []);
+});
+
+test('adds an item at the end', () => {
+    assert.equal(Checklist.add(text, '  Flour \n'), text + '- [ ] Flour\n');
+    assert.equal(Checklist.add('no line break', 'Flour'), 'no line break\n- [ ] Flour\n');
+    assert.equal(Checklist.add('', 'Flour'), '- [ ] Flour\n');
+});
+
+test('changes one line and keeps the others', () => {
+    assert.equal(Checklist.toggle(text, 2), text.replace('[ ] Milk', '[x] Milk'));
+    assert.equal(Checklist.toggle(text, 4), text.replace('[x] Eggs', '[ ] Eggs'));
+    assert.equal(Checklist.toggle(text, 0), text);
+    assert.equal(Checklist.remove(text, 2), text.replace('- [ ] Milk\n', ''));
+    assert.equal(Checklist.removeDone(text), text.replace('- [x] Eggs\n', ''));
+});

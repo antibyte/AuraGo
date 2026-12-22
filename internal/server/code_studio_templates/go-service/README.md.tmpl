@@ -1,0 +1,17 @@
+# {{title}}
+
+A small JSON API for notes, written with the standard library of Go.
+
+    make run      start the server on http://127.0.0.1:8080
+    make test     check the code and run the tests
+    make build    write the program to bin/{{name}}
+
+Try it while the server runs:
+
+    curl -d '{"text": "Water the plants"}' http://127.0.0.1:8080/api/notes
+    curl http://127.0.0.1:8080/api/notes
+
+The routes are in `internal/api/router.go`. The notes live in memory and are gone
+when the server stops. To listen somewhere else:
+
+    go run ./cmd/{{name}} -addr 127.0.0.1:9000

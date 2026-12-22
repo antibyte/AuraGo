@@ -1,0 +1,80 @@
+package api
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+// send calls the router without a network and returns the body of the answer.
+func send(t *testing.T, router http.Handler, method, path, body string, wantStatus int) string {
+	t.Helper()
+	answer := httptest.NewRecorder()
+	router.ServeHTTP(answer, httptest.NewRequest(method, path, strings.NewReader(body)))
+	if answer.Code != wantStatus {
+		t.Fatalf("%s %s: got status %d, want %d (%s)", method, path, answer.Code, wantStatus, answer.Body)
+	}
+	return answer.Body.String()
+}
+
+func listTexts(t *testing.T, router http.Handler) string {
+	t.Helper()
+	var notes []note
+	if err := json.Unmarshal([]byte(send(t, router, "GET", "/api/notes", "", http.StatusOK)), &notes); err != nil {
+		t.Fatal(err)
+	}
+	var texts []string
+	for _, n := range notes {
+		texts = append(texts, n.Text)
+	}
+	return strings.Join(texts, ", ")
+}
+
+func TestNotesCanBeAddedAndRemoved(t *testing.T) {
+	router := NewRouter()
+	if got := send(t, router, "GET", "/api/notes", "", http.StatusOK); got != "[]\n" {
+		t.Fatalf("new router: got %q, want an empty list", got)
+	}
+
+	send(t, router, "POST", "/api/notes", `{"text": " Water the plants "}`, http.StatusCreated)
+	send(t, router, "POST", "/api/notes", `{"text": "Call Ada"}`, http.StatusCreated)
+	if got, want := listTexts(t, router), "Water the plants, Call Ada"; got != want {
+		t.Fatalf("after adding: got %q, want %q", got, want)
+	}
+
+	send(t, router, "DELETE", "/api/notes/1", "", http.StatusNoContent)
+	send(t, router, "DELETE", "/api/notes/1", "", http.StatusNotFound)
+	if got, want := listTexts(t, router), "Call Ada"; got != want {
+		t.Fatalf("after removing: got %q, want %q", got, want)
+	}
+}
+
+func TestInvalidNotesAreRefused(t *testing.T) {
+	tests := map[string]string{
+		"no JSON":        "Water the plants",
+		"no text":        "{}",
+		"only spaces":    `{"text": "   "}`,
+		"too much text":  `{"text": "` + strings.Repeat("x", maxBodyBytes) + `"}`,
+		"text is a list": `{"text": ["Water the plants"]}`,
+	}
+	for name, body := range tests {
+		t.Run(name, func(t *testing.T) {
+			router := NewRouter()
+			send(t, router, "POST", "/api/notes", body, http.StatusBadRequest)
+			if got := listTexts(t, router); got != "" {
+				t.Fatalf("the refused note was stored: %q", got)
+			}
+		})
+	}
+}
+
+func TestOverviewAndHealth(t *testing.T) {
+	router := NewRouter()
+	if got := send(t, router, "GET", "/", "", http.StatusOK); !strings.Contains(got, "/api/notes") {
+		t.Errorf("the overview does not name the routes: %q", got)
+	}
+	send(t, router, "GET", "/healthz", "", http.StatusOK)
+	send(t, router, "GET", "/unknown", "", http.StatusNotFound)
+}

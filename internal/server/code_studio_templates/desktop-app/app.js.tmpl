@@ -1,0 +1,88 @@
+'use strict';
+
+const { el, fs, menu, contextMenu, clipboard, ui } = AuraDesktop;
+const FILE = 'Documents/{{name}}.md';
+const EMPTY_LIST = '# {{title}}\n\n';
+
+const app = AuraDesktop.app({ title: '{{title}}' });
+const input = ui.input({ placeholder: 'New item' });
+const list = el('div');
+const status = el('p', { className: 'status', role: 'status' });
+
+let text = '';
+let saving = Promise.resolve();
+
+async function load() {
+    try {
+        text = (await fs.read(FILE)).content;
+    } catch (error) {
+        if (error.status !== 404) throw error;
+        text = EMPTY_LIST;
+    }
+    render();
+}
+
+// Writes follow one another, because each one replaces the version the last one left.
+// When another program changed the file in between, its version is loaded instead.
+function change(newText) {
+    text = newText;
+    render();
+    saving = saving.then(() => fs.write(FILE, text)).catch(async error => {
+        ui.toast(`Not saved: ${error.message}`);
+        await load();
+    }).catch(showError);
+}
+
+function showError(error) {
+    list.replaceChildren(ui.emptyState({ icon: 'info', title: 'The list could not be loaded', body: error.message }));
+    status.textContent = '';
+}
+
+function itemRow(item) {
+    const remove = () => change(Checklist.remove(text, item.line));
+    const row = [
+        el('label', { className: 'item' }, [
+            el('input', { type: 'checkbox', checked: item.done, onchange: () => change(Checklist.toggle(text, item.line)) }),
+            el('span', { text: item.text })
+        ]),
+        ui.button({ icon: 'trash', title: 'Remove', variant: 'ghost', onClick: remove })
+    ];
+    row[0].addEventListener('contextmenu', event => contextMenu.show([
+        { label: 'Copy text', icon: 'copy', action: () => clipboard.writeText(item.text).catch(error => ui.toast(error.message)) },
+        { label: 'Remove', icon: 'trash', action: remove }
+    ], event));
+    return row;
+}
+
+function render() {
+    const items = Checklist.items(text);
+    const open = items.filter(item => !item.done).length;
+    list.replaceChildren(items.length
+        ? ui.list(items, itemRow)
+        : ui.emptyState({ icon: 'check-square', title: 'Nothing to do', body: 'Add the first item above.' }));
+    status.textContent = `${open} open, ${items.length - open} done. Saved in ${FILE}`;
+}
+
+app.mount([
+    ui.toolbar([
+        el('form', {
+            className: 'new-item',
+            onsubmit: event => {
+                event.preventDefault();
+                if (input.value.trim()) change(Checklist.add(text, input.value));
+                input.value = '';
+            }
+        }, [input, ui.button({ type: 'submit', label: 'Add', variant: 'primary' })])
+    ]),
+    ui.panel([list, status])
+]);
+
+menu.set([{
+    label: 'List',
+    items: [
+        { label: 'Remove done items', icon: 'trash', action: () => change(Checklist.removeDone(text)) },
+        { label: 'Reload', icon: 'refresh', action: () => load().catch(showError) }
+    ]
+}]).catch(showError);
+
+load().then(() => input.focus()).catch(showError);

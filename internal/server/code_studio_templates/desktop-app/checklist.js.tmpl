@@ -1,0 +1,39 @@
+'use strict';
+
+// Reads and changes a checklist in Markdown, where "- [ ] Milk" is open and "- [x] Milk"
+// is done. All other lines stay as they are.
+const Checklist = (() => {
+    const ITEM = /^(\s*[-*] \[)([ xX])(\] +)(.*\S)\s*$/;
+
+    function items(text) {
+        return text.split('\n').flatMap((content, line) => {
+            const match = ITEM.exec(content);
+            return match ? [{ line, text: match[4], done: match[2] !== ' ' }] : [];
+        });
+    }
+
+    function add(text, name) {
+        const lineBreak = text === '' || text.endsWith('\n') ? '' : '\n';
+        return `${text}${lineBreak}- [ ] ${name.trim()}\n`;
+    }
+
+    function toggle(text, line) {
+        const lines = text.split('\n');
+        lines[line] = lines[line].replace(ITEM, (_, start, mark, end, name) => start + (mark === ' ' ? 'x' : ' ') + end + name);
+        return lines.join('\n');
+    }
+
+    function remove(text, line) {
+        return text.split('\n').filter((_, index) => index !== line).join('\n');
+    }
+
+    function removeDone(text) {
+        const done = new Set(items(text).filter(item => item.done).map(item => item.line));
+        return text.split('\n').filter((_, index) => !done.has(index)).join('\n');
+    }
+
+    return { items, add, toggle, remove, removeDone };
+})();
+
+// The page uses the constant above, the tests load this file with require().
+if (typeof module === 'object') module.exports = Checklist;

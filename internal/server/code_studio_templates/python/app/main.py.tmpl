@@ -1,0 +1,95 @@
+"""Adds up expenses from a CSV file and prints a report."""
+
+import argparse
+import csv
+import sys
+from collections import Counter
+from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+
+SAMPLE_FILE = Path(__file__).resolve().parent.parent / "expenses.csv"
+COLUMNS = ("date", "category", "amount")
+BAR_WIDTH = 30
+
+
+@dataclass(frozen=True)
+class Expense:
+    day: date
+    category: str
+    amount: Decimal
+
+
+def parse_row(row: dict[str, str]) -> Expense:
+    try:
+        amount = Decimal(row["amount"])
+    except InvalidOperation:
+        raise ValueError(f"{row['amount']!r} is not an amount") from None
+    if not amount.is_finite() or amount < 0:
+        raise ValueError(f"{row['amount']!r} is not an amount")
+    category = row["category"].strip()
+    if not category:
+        raise ValueError("the category is missing")
+    return Expense(date.fromisoformat(row["date"]), category, amount)
+
+
+def read_expenses(lines: Iterable[str]) -> list[Expense]:
+    """Reads CSV lines with the columns date, category and amount."""
+    rows = csv.DictReader(lines, restval="")
+    missing = [column for column in COLUMNS if column not in (rows.fieldnames or [])]
+    if missing:
+        raise ValueError(f"missing column: {', '.join(missing)}")
+    expenses = []
+    for row in rows:
+        try:
+            expenses.append(parse_row(row))
+        except ValueError as error:
+            raise ValueError(f"line {rows.line_num}: {error}") from error
+    return expenses
+
+
+def format_report(expenses: list[Expense]) -> str:
+    """Lists the categories with their totals, the largest first."""
+    if not expenses:
+        return "No expenses."
+    totals = Counter()
+    for expense in expenses:
+        totals[expense.category] += expense.amount
+
+    total = sum(totals.values())
+    largest = max(totals.values()) or 1
+    width = max(len(category) for category in [*totals, "Total"])
+    days = [expense.day for expense in expenses]
+
+    lines = [f"Expenses from {min(days)} to {max(days)}", ""]
+    for category, amount in totals.most_common():
+        bar = "█" * round(BAR_WIDTH * amount / largest)
+        lines.append(f"{category:<{width}} {amount:>10,.2f}  {bar}".rstrip())
+    lines += ["", f"{'Total':<{width}} {total:>10,.2f}"]
+    return "\n".join(lines)
+
+
+def main(arguments: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "file",
+        nargs="?",
+        type=Path,
+        default=SAMPLE_FILE,
+        help="CSV file with the columns date, category and amount (default: the sample)",
+    )
+    options = parser.parse_args(arguments)
+    try:
+        with options.file.open(encoding="utf-8-sig", newline="") as lines:
+            report = format_report(read_expenses(lines))
+    except (OSError, ValueError, csv.Error) as error:
+        print(f"Could not read {options.file}: {error}", file=sys.stderr)
+        return 1
+    print(report)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

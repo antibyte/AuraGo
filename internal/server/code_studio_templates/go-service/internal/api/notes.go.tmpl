@@ -1,0 +1,45 @@
+package api
+
+import (
+	"slices"
+	"sync"
+	"time"
+)
+
+type note struct {
+	ID      int       `json:"id"`
+	Text    string    `json:"text"`
+	Created time.Time `json:"created"`
+}
+
+// noteStore keeps the notes in memory. They are gone when the program ends.
+type noteStore struct {
+	mu     sync.Mutex
+	lastID int
+	notes  []note
+}
+
+// list returns a copy, so that the caller can read it without the lock.
+func (s *noteStore) list() []note {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]note{}, s.notes...)
+}
+
+func (s *noteStore) add(text string) note {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.lastID++
+	added := note{ID: s.lastID, Text: text, Created: time.Now().UTC()}
+	s.notes = append(s.notes, added)
+	return added
+}
+
+// remove reports whether there was a note with this ID.
+func (s *noteStore) remove(id int) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	before := len(s.notes)
+	s.notes = slices.DeleteFunc(s.notes, func(n note) bool { return n.ID == id })
+	return len(s.notes) < before
+}
