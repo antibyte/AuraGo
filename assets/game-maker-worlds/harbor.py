@@ -1,11 +1,26 @@
-"""Port buildings and modular harbour pieces (MIT)."""
+"""Harbour dispatcher and the port buildings (MIT).
+
+Designs come from ``harbor_modules.DESIGNS``, then from
+``harbor_houses.DESIGNS`` when that file exists; each is a builder(mesh).
+Ids that neither covers are still built here.
+"""
+from importlib.util import find_spec
 from math import sin, cos, tau
 from mathutils import Matrix
 from geometry import Mesh
+from harbor_modules import DESIGNS as MODULES
+
+HOUSES = {}
+if find_spec('harbor_houses'):
+    from harbor_houses import DESIGNS as HOUSES
 
 
 def harbor(entry):
     g=Mesh(entry['id']);d=entry['design'];buildings=['beach-hut','stilt-house','warehouse','tavern','shipyard','watchtower','lighthouse','naval-quarters']
+    build=MODULES.get(d) or HOUSES.get(d)
+    if build:
+        build(g)
+        return g,None,None
     def roof(w,depth,y,paint='red'):
         g.part='roof';g.prism([(y,-depth/2),(y+1.5,0),(y,depth/2)],w,paint);g.part='body'
     if d in buildings:
@@ -123,87 +138,3 @@ def harbor(entry):
                 for i in range(6):g.box((0,(i+1)*.15,depth*.5+1.8-i*.3),(1.4,(i+1)*.3,.3),'wood',0)
             g.socket('entrance',(0,base,depth/2+.25));g.socket('interior',(0,base+.2,0))
         return g,None,None
-    if d in ('floor','flat-roof','pier','pier-corner','pier-cross','pitched-roof'):
-        if d=='pitched-roof':
-            roof(2,2,0)
-            g.part='roof'
-            for j in range(-5,6):g.box((0,1.52-abs(j)*.3,j*.2),(2,.062,.047),'bark',0)
-            g.part='body'
-        else:
-            for i in range(10):g.box((0,.06,-.9+i*.2),(1.1 if d=='pier-cross' else 2,.12,.19),'wood',.008)
-            if d=='flat-roof':
-                g.part='roof'
-                g.box((0,.16,0),(2.15,.1,2.15),'bark',0)
-                for j in range(9):
-                    g.box(((j-4)*.233,.218,0),(.227,.056,2.11),'red' if j%3 else '#b54736',.009)
-                for z in (-1.023,1.023):g.box((0,.231,z),(2.16,.093,.092),'wood',.008)
-                g.part='body'
-            if d=='pier-corner':
-                for i in range(5):g.box((1.5,.06,-.9+i*.2),(1,.12,.19),'wood',.008)
-            if d=='pier-cross':
-                for i in range(5):g.box((0,.075,-.4+i*.2),(3.1,.12,.19),'wood',.008)
-            if d.startswith('pier'):
-                for s in (-1,1):
-                    x=s*(.45 if d=='pier-cross' else .87)
-                    g.box((x,-.06,0),(.14,.125,2),'hair',0)
-                    for z in (-.715,.715):
-                        g.cylinder((x,-.94,z),(x,.215,z),.106,'bark',sides=9)
-                        g.ring((x,.161,z),.108,.019,'cream',segments=9)
-                        g.cylinder((x,.21,z),(x,.235,z),.087,'sand',sides=8)
-                if d!='pier':
-                    x=1.471 if d=='pier-corner' else 0
-                    g.box((x,-.019,-.47 if x else 0),(1 if x else 3.08,.105,.174),'hair',0)
-        g.connections=[dict(id='north',position=[0,0,1]),dict(id='south',position=[0,0,-1])]
-        if d=='pier-corner':g.connections=[dict(id='south',position=[0,0,-1]),dict(id='east',position=[2,0,-.5])]
-        if d=='pier-cross':g.connections.extend([dict(id='east',position=[1.55,0,0]),dict(id='west',position=[-1.55,0,0])])
-    elif d in ('wall','window-wall','doorway'):
-        if d=='wall':g.box((0,1.5,0),(2,3,.15),'wood')
-        else:
-            for side in (-1,1):g.box((side*.8,1.5,0),(.4,3,.15),'wood')
-            g.box((0,2.8,0),(1.2,.4,.15),'wood')
-            if d=='window-wall':g.box((0,.55,0),(1.2,1.1,.15),'wood');g.box((0,1.9,0),(1.2,1.4,.04),'glass',material=2)
-        for s in (-1,1):
-            g.box((s*.924,1.5,.067),(.13,3,.106),'bark',0)
-            if d=='window-wall':
-                g.box((s*.29,1.866,.07),(.047,1.52,.087),'cream',0)
-                g.box((0,1.14,.095),(1.42,.09,.19),'bark',0)
-            if d=='doorway':g.box((s*.658,1.285,.075),(.11,2.57,.14),'hair',0)
-        g.box((0,2.787,.085),(2,.16,.126),'bark',0)
-        if d=='wall':
-            for j in range(7):g.box((0,.224+.387*j,.079),(1.93,.019,.016),'bark',0)
-            g.beam((-.894,.15,.13),(.891,2.68,.13),.128,'bark',bevel=0)
-    elif d=='door':
-        g.moving_part('door',(-.6,0,0),'hinge');g.box((0,1.2,0),(1.2,2.4,.12),'wood')
-        for x in range(-2,3):g.box((x*.2,1.2,.062),(.017,2.38,.009),'bark',0)
-        for y in (.319,2.08):
-            g.box((0,y,.09),(1.2,.156,.073),'hair')
-            for x in (-.49,.49):g.cylinder((x,y,.11),(x,y,.147),.041,'yellow',sides=6)
-        g.ring((.416,1.16,.104),.098,.023,'yellow','Z',10)
-    elif d in ('stairs','ramp'):
-        if d=='ramp':
-            g.prism([(0,-1),(3,1),(0,1)],2,'wood')
-            for j in range(12):g.box((0,(j+.53)*.25,-.89+j/6),(2,.055,.049),'bark',0)
-        else:
-            for i in range(12):
-                y=(i+1)*.25;z=-1+(i+.5)/6
-                g.box((0,y-.041,z),(2,.082,.181),'wood',.009)
-                g.box((0,y-.16,z+.047),(1.84,.216,.062),'bark',0)
-            for s in (-1,1):
-                g.beam((s*.841,.047,-1),(s*.841,2.91,.934),.149,'bark',bevel=0)
-    elif 'railing' in d:
-        for x in (-.9,0,.9):g.box((x,.5,0),(.1,1,.1),'wood')
-        g.box((0,1,0),(2,.12,.12),'wood')
-        g.box((0,.384,0),(2,.084,.085),'bark',0)
-        if d=='railing-corner':
-            for z in (.9,1.757):g.box((.9,.5,z),(.112,1,.112),'wood',0)
-            for y in (.384,1):g.box((.9,y,.9),(.12,.12,1.8),'wood')
-    elif d=='mooring-post':
-        g.cylinder((0,0,0),(0,1.1,0),.2,'bark',sides=10)
-        g.cylinder((0,1.094,0),(0,1.123,0),.174,'sand',sides=10)
-        for y in (.212,1.014):g.ring((0,y,0),.197,.031,'steel',segments=10)
-        for j in range(4):g.ring((0,.601+j*.066,0),.216,.036,'cream',segments=12)
-        g.cylinder((-.346,.473,0),(.346,.473,0),.055,'ink',sides=8)
-    elif d=='dock-ladder':
-        for x in (-.35,.35):g.box((x,1.5,0),(.08,3,.08),'wood')
-        for i in range(8):g.box((0,i*.4,0),(.7,.08,.08),'wood')
-    return g,None,None
