@@ -66,6 +66,23 @@
         }
     }
 
+    // A newsletter built with fixed pixel widths would be cut off in a narrow pane. Only widths are
+    // touched, and only when the mail really overflows; a data table without them keeps scrolling.
+    const PIXELS = /^\s*(\d+(?:\.\d+)?)(?:px)?\s*$/i;
+    function fitWidth(root) {
+        if (root.scrollWidth <= root.clientWidth + 1) return;
+        const wide = value => { const found = PIXELS.exec(value || ''); return found && Number(found[1]) > 120 ? Number(found[1]) : 0; };
+        const set = (node, name, value) => node.style.setProperty(name, value, 'important');
+        for (const node of root.querySelectorAll('table, td, th, div, img')) {
+            if (wide(node.style.minWidth)) set(node, 'min-width', '0');
+            const width = wide(node.style.width || node.getAttribute('width'));
+            if (!width) continue;
+            if (node.tagName === 'IMG') { set(node, 'max-width', '100%'); set(node, 'height', 'auto'); }
+            else if (node.tagName === 'TD' || node.tagName === 'TH') set(node, 'width', 'auto');
+            else { set(node, 'width', '100%'); set(node, 'max-width', width + 'px'); }
+        }
+    }
+
     // options: id, html, title, surface, quotedLabel, allowRemote, images, onLink(url), onMail(url), onKey(event), onPress().
     function mount(host, options) {
         const set = Object.assign({ allowRemote: false, images: null }, options);
@@ -100,6 +117,7 @@
         function measure() {
             const root = rootOf(inner());
             if (disposed || frozen || !root || !frame.clientWidth) return;      // a folded card keeps its last height
+            fitWidth(root);
             const next = contentHeight(root);
             const delta = next - height;
             if (!delta) return;
