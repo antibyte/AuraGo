@@ -52,22 +52,22 @@
   "palm.glb": {
    "triangles": [
     [
-     7032,
-     2108,
-     814
-    ],
-    [
-     7032,
-     2080,
-     804
-    ],
-    [
-     7032,
-     2122,
+     10752,
+     3044,
      824
+    ],
+    [
+     10752,
+     3016,
+     884
+    ],
+    [
+     10752,
+     3058,
+     834
     ]
    ],
-   "bytes": 709316,
+   "bytes": 1047700,
    "pictures": [
     "p_palmfrond",
     "palmbark"
@@ -540,5 +540,5 @@
  },
  "generated": "2026-12-22",
  "tool": "plant_atlas.py (pictures: Codex image generation, tex/prompts) and plants.py (Blender 5.2 Python)",
- "totalBytes": 15880241
+ "totalBytes": 16218625
 }

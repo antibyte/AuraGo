@@ -281,7 +281,7 @@ void main(){
     if (k > 0.5 && k < 2.5) alpha *= (k < 1.5 ? 0.75 : 0.62) * (0.25 + 1.25 * wFlow);
     // the veil catches light from the whole sky and the low sun, even in the shade of the gorge
     if (veil) {
-      color = color * 1.25 + (wSunLight * 0.07 + vSkyUp * 0.22) * (0.5 + core);
+      color = color * (0.62 + 0.5 * rope) + (wSunLight * 0.028 + vSkyUp * 0.2) * (0.35 + 0.9 * core);
       alpha *= 0.96;
     }
     // the sheet dissolves at its start so it leaves the stream without a seam

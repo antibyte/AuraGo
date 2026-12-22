@@ -218,7 +218,8 @@ function navigationFor(id, bounds, inherited) {
   return { source: 'bounds', ...empty, colliders: [[x0, Math.max(0, y0), z0, x1, y1, z1]] };
 }
 
-const LANDMARKS = new Set(['agent-spire', 'knowledge-atrium', 'operations-beacon', 'compute-foundry', 'integration-gate', 'mission-terminal', 'memory-archive']);
+const LANDMARKS = new Set(['agent-spire', 'knowledge-atrium', 'operations-beacon', 'compute-foundry', 'integration-gate', 'mission-terminal', 'memory-archive',
+  'quay-pavilion', 'pavilion-door', 'pavilion-lift']);
 
 async function sources() {
   const ids = new Map();

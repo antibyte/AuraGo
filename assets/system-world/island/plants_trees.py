@@ -233,6 +233,7 @@ def date_palm(seed, H, bow=.14):
         pts, rights = frond_path(start, az, math.radians(p.r(-35, -10)), p.r(2.2, 3.2), .2, p.r(-.8, .8), p)
         p.leaf(start, UP, rights[0], p.r(.7, 1.0), 3, 'palmfrond', path=pts, rights=rights, fold=.6, res=((10, 2), (4, 2), (2, 1)), keep=True,
                centre=crown, radii=radii, nmix=.4, tint=DRY, flutter=.4)
+    bunches = []
     for i in range(6):
         az = i * GOLD + .7
         out = direction(az, 0)
@@ -240,7 +241,24 @@ def date_palm(seed, H, bow=.14):
         m = s + out * .65 + UP * .15
         e = m + out * .25 - UP * p.r(.55, .85)
         p.branch(bezier(s, m, m + out * .25, e, 8), np.linspace(.05, .022, 8), 2, layer=0, tint=0)
-        p.ball(e - UP * .26, .2, .36, 0, 9, 6, .34)
+        bunches.append((e, out))
+    # Bunches of dates: a slim core that still reads from afar, and near by the fruit on its hanging strands.
+    for e, out in bunches:
+        p.ball(e - UP * .27, .085, .27, 1, 7, 6, .2)
+    for e, out in bunches[:5]:
+        for patch, share in ((0, 15), (1, 9)):
+            pts, faces = [], []
+            for _ in range(share):
+                a, open_ = p.r(0, 6.3), p.r(.02, .17)
+                foot, length = direction(a, 0) * open_, p.r(.38, .66)
+                for k in range(4):
+                    t = (k + p.r(.35, 1.0)) / 4
+                    c = e + foot * (.35 + .65 * t ** .6) - UP * (length * t) + direction(p.r(0, 6.3), 0) * .022
+                    r, h, n = p.r(.021, .028), p.r(.032, .042), len(pts)
+                    pts += [c + UP * h, c + [r, 0, 0], c + [0, 0, r], c - [r, 0, 0], c - [0, 0, r], c - UP * h]
+                    faces += [[n, n + 2, n + 1], [n, n + 3, n + 2], [n, n + 4, n + 3], [n, n + 1, n + 4],
+                              [n + 5, n + 1, n + 2], [n + 5, n + 2, n + 3], [n + 5, n + 3, n + 4], [n + 5, n + 4, n + 1]]
+            p.solid(pts, faces, uvp=((patch % 4 + .5) / 4, (patch // 4 + .5) / 2))
     return p
 
 

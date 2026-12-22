@@ -7,6 +7,7 @@ import { createMaterialSets, createNoiseTexture } from './sysworld-terrain-textu
 import { prepare, splitGlass, lightCores } from './sysworld-materials-geometry.js';
 import * as G from './sysworld-materials-shaders.js';
 import * as GLASS from './sysworld-materials-glass.js';
+import { roomOf, addRoomLight } from './sysworld-materials-room.js';
 
 const K = G.KIND;
 // kind, picture set, tile in metres, base roughness, tint (linear), normal strength, extras
@@ -67,7 +68,7 @@ export async function createMaterials({ THREE, renderer, base = '', quality = 'h
     return activities.get(id);
   }
 
-  function build(name, spec, { world, id, fade }) {
+  function build(name, spec, { world, id, fade, room }) {
     const family = spec.glass ? 'glass' : spec.clear ? 'clear' : spec.coat ? 'coat' : spec.cloth ? 'cloth' : 'surface';
     const material = spec.coat ? new THREE.MeshPhysicalMaterial({ clearcoat: spec.coat[0], clearcoatRoughness: spec.coat[1] })
       : new THREE.MeshStandardMaterial();
@@ -108,8 +109,9 @@ export async function createMaterials({ THREE, renderer, base = '', quality = 'h
         .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nswDiscardFaded();')
         .replace('#include <normal_fragment_maps>', main);
       if (!spec.glass && !spec.clear) shader.fragmentShader = shader.fragmentShader.replace('#include <aomap_fragment>', G.SURFACE_AO);
+      if (room) addRoomLight(shader, room, G.SURFACE_AO);
     };
-    const variant = material.defines.SW_SIGNAL === '' ? '-signal' : '';
+    const variant = material.defines.SW_SIGNAL === '' ? '-signal' : room ? '-' + room : '';
     material.customProgramCacheKey = () => 'sysworld-model-' + family + variant;
     programs.add(family + (world ? '-world' : ''));
     return material;
@@ -119,10 +121,11 @@ export async function createMaterials({ THREE, renderer, base = '', quality = 'h
     const spec = TABLE[name];
     if (!spec) throw Error('sysworld materials: unknown material "' + name + '"');
     const who = ACTIVE.has(name) ? id : '';
-    const key = name + '|' + (world ? 'w' : 'p') + '|' + who + '|' + (fade ? fade.key : '');
+    const room = ACTIVE.has(name) ? '' : roomOf(id);
+    const key = name + '|' + (world ? 'w' : 'p') + '|' + who + '|' + room + '|' + (fade ? fade.key : '');
     let material = cache.get(key);
     if (!material) {
-      material = build(name, spec, { world, id: who, fade });
+      material = build(name, spec, { world, id: who, fade, room });
       material.userData.fadeKey = fade?.key;
       cache.set(key, material);
     }
