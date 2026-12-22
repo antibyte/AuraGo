@@ -33,7 +33,7 @@
       const held = new Set(), mutes = new Set();
 
       const icon = (name, size) => (v.icon ? v.icon(name, size) : '');
-      const titled = (text, note) => ' title="' + esc(note ? text + ' (' + note + ')' : text) + '" aria-label="' + esc(text) + '"';
+      const titled = (text, note) => ' title="' + esc(note ? text + ' (' + (window.SynthStudioCurves?.keys?.(note) ?? note) + ')' : text) + '" aria-label="' + esc(text) + '"';
       const tkey = (action, label, symbol, cls, note) => '<button type="button" class="ss-key ' + cls + '" data-sd-action="' + action + '"' + titled(tr(label), note) + '>' + icon(symbol, 20) + '</button>';
       const iconKey = (attr, label, symbol, note) => '<button type="button" class="ss-key is-small is-icon" ' + attr + titled(tr(label), note) + '>' + icon(symbol) + '</button>';
       const action = (id, label, symbol, note) => iconKey('data-sd-action="' + id + '"', label, symbol, note);

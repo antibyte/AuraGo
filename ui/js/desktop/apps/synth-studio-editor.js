@@ -270,7 +270,7 @@
         function toolMarkup(track) {
             const velocity = get().clip?.notes.find(n => state.selected.has(n.id))?.velocity ?? 0.8;
             const none = !state.selected.size || options.readonly() ? ' disabled' : '';
-            const key = (attributes, name, label, shortcut = '') => '<button type="button" class="ss-key is-small" ' + attributes + ' title="' + esc(label + (shortcut ? ' (' + shortcut + ')' : '')) + '" aria-label="' + esc(label) + '">' + icon(name, 14) + '<span>' + esc(label) + '</span></button>';
+            const key = (attributes, name, label, shortcut = '') => '<button type="button" class="ss-key is-small" ' + attributes + ' title="' + esc(label + (shortcut ? ' (' + (window.SynthStudioCurves?.keys?.(shortcut) ?? shortcut) + ')' : '')) + '" aria-label="' + esc(label) + '">' + icon(name, 14) + '<span>' + esc(label) + '</span></button>';
             return '<div class="ss-tool-group" role="group">' +
                 key('data-tool="select" aria-pressed="' + (state.tool === 'select') + '"', 'pointer', tr('select_tool'), 'V') +
                 key('data-tool="draw" aria-pressed="' + (state.tool === 'draw') + '"', 'pencil', tr('draw_tool'), 'B') +

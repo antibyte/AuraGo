@@ -133,7 +133,7 @@
     function markup({ tr, esc, icon }) {
         const label = key => ' title="' + esc(tr(key)) + '" aria-label="' + esc(tr(key)) + '"';
         const key = (action, text, symbol, extra = '', classes = 'ss-key is-icon') => '<button type="button" class="' + classes + '" data-action="' + action + '"' + label(text) + extra + '>' + symbol + '</button>';
-        const item = (action, symbol, text, note = '') => '<button type="button" role="menuitem" data-action="' + action + '">' + icon(symbol, 16) + '<span>' + esc(tr(text)) + '</span>' + (note ? '<kbd>' + note + '</kbd>' : '') + '</button>';
+        const item = (action, symbol, text, note = '') => '<button type="button" role="menuitem" data-action="' + action + '">' + icon(symbol, 16) + '<span>' + esc(tr(text)) + '</span>' + (note ? '<kbd>' + (window.SynthStudioCurves?.keys?.(note) ?? note) + '</kbd>' : '') + '</button>';
         const cell = (name, caption, body) => '<div class="ss-lcd-cell ss-lcd-' + name + '"><span class="ss-lcd-cap">' + esc(tr(caption)) + '</span>' + body + '</div>';
         const number = (hook, text, min, max, value) => '<input ' + hook + ' type="number" inputmode="numeric" enterkeyhint="done" min="' + min + '"' + (max ? ' max="' + max + '"' : '') + ' value="' + value + '"' + label(text) + '>';
         const toggle = (hook, text, symbol) => '<label class="ss-lcd-toggle" title="' + esc(tr(text)) + '"><input ' + hook + ' type="checkbox" aria-label="' + esc(tr(text)) + '">' + icon(symbol, 16) + '</label>';

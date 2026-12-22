@@ -294,7 +294,7 @@
         const deck = el('div', 'ss-dev-console ss-strudel-console');
         const run = button('ss-key is-primary ss-strudel-run', 'play', tr('strudel_run')), stopButton = button('ss-key ss-strudel-stop', 'stop', tr('stop'));
         run.dataset.strudelRun = ''; stopButton.dataset.strudelStop = '';
-        run.title = tr('strudel_run') + ' (Ctrl+Enter)';
+        run.title = tr('strudel_run') + ' (' + (window.SynthStudioCurves?.keys?.('Ctrl+Enter') ?? 'Ctrl+Enter') + ')';
         const display = el('div', 'ss-glass ss-strudel-display'), lamp = el('i', 'ss-led'), status = el('output');
         lamp.setAttribute('aria-hidden', 'true');
         status.setAttribute('role', 'status');
@@ -319,7 +319,7 @@
         file.dataset.vdPicker = 'synth-studio'; file.dataset.vdPickerPath = 'Music';
         const link = (href, label) => { const node = el('a', 'ss-strudel-link', label); node.href = href; return node; };
         const guide = link('https://strudel.cc/workshop/getting-started/', tr('strudel_guide')); guide.target = '_blank'; guide.rel = 'noopener noreferrer';
-        const source = link('/js/vendor/strudel/sources.zip', tr('strudel_source')); source.download = 'strudel-1.3.0-sources.zip';
+        const source = link('/js/vendor/strudel/sources.zip', tr('strudel_source')); source.download = 'strudel-1.4.0-sources.zip';
         const links = el('span', 'ss-strudel-links'); links.append(guide, source);
         tools.append(plate, fileKey, select, refToggle, links);
 

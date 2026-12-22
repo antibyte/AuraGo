@@ -684,7 +684,7 @@
       const num = (name, label, min, max) => '<label class="ss-lcd-cell ss-tk-cellnum">' + cap(label) + '<input type="number" data-tk-num="' + name + '" min="' + min + '" max="' + max + '" step="1" inputmode="numeric"></label>';
       const toggle = (action, label, on) => '<button type="button" class="ss-tk-lcdtoggle" data-tk-action="' + action + '" aria-pressed="' + on + '"' + titled(tr(label)) + '>' + esc(tr(label)) + '</button>';
       const fader = (name, label, max, def) => '<label class="ss-tk-fader"><span class="ss-eng">' + esc(tr(label)) + '</span><input type="range" data-ss-kind="hfader" data-tk-knob="' + name + '" min="0" max="' + max + '" step="1" value="' + prefs[name] + '" data-ss-default="' + def + '"><output class="ss-val" data-tk-val="' + name + '">' + prefs[name] + '</output></label>';
-      const iconKey = (action, label, symbol, note) => '<button type="button" class="ss-key is-small is-icon" data-tk-action="' + action + '" title="' + esc(tr(label) + (note ? ' (' + note + ')' : '')) + '" aria-label="' + esc(tr(label)) + '">' + icon(symbol) + '</button>';
+      const iconKey = (action, label, symbol, note) => '<button type="button" class="ss-key is-small is-icon" data-tk-action="' + action + '" title="' + esc(tr(label) + (note ? ' (' + (window.SynthStudioCurves?.keys?.(note) ?? note) + ')' : '')) + '" aria-label="' + esc(tr(label)) + '">' + icon(symbol) + '</button>';
       const pane = (name, label) => '<button type="button" data-tk-pane="' + name + '" aria-pressed="' + (name === 'grid') + '">' + esc(tr(label)) + '</button>';
       container.innerHTML = '<div class="ss-tk-editor" data-tk-showpane="grid">' +
           '<div class="ss-dev-console ss-tk-console" role="toolbar" aria-label="' + esc(tr('tk_transport')) + '">' +
@@ -3408,13 +3408,13 @@ return { companions, MAX_PASSES, MAX_COMPANIONS, MAX_COMPANION_BYTES, helpers: {
       const emit = (name, ...args) => { for (const fn of [...(listeners.get(name) || [])]) { try { fn(...args); } catch (err) { console.error(err); } } };
 
       const icon = (name, size) => (window.SynthStudioIcons ? window.SynthStudioIcons.svg(name, size || 16) : '');
-      const item = (id, symbol, label, note) => '<button type="button" role="menuitem" data-tk-action="' + id + '">' + icon(symbol) + '<span>' + esc(tr(label)) + '</span>' + (note ? '<kbd>' + note + '</kbd>' : '') + '</button>';
+      const item = (id, symbol, label, note) => '<button type="button" role="menuitem" data-tk-action="' + id + '">' + icon(symbol) + '<span>' + esc(tr(label)) + '</span>' + (note ? '<kbd>' + (window.SynthStudioCurves?.keys?.(note) ?? note) + '</kbd>' : '') + '</button>';
       const seg = id => '<button type="button" data-tk-action="view-' + id + '" aria-pressed="false">' + esc(tr('tk_view_' + id)) + '</button>';
       section.innerHTML = '<div class="ss-tk" data-tk-state="idle" data-tk-view="' + prefs.view + '" data-tk-peak="0">' +
           '<div class="ss-tk-bar" role="toolbar" aria-label="' + esc(tr('mode_tracker')) + '">' +
               '<span class="ss-tk-name"><b>TRACKER</b><small data-tk-summary></small></span>' +
               '<button type="button" class="ss-key is-small ss-tk-filekey" data-tk-file title="' + esc(tr('tk_file_menu')) + '">' + icon('file') + '<span>' + esc(tr('tk_file_menu')) + '</span>' + icon('chevron-down', 12) + '</button>' +
-              '<button type="button" class="ss-key is-small is-icon ss-tk-savekey" data-tk-action="save" title="' + esc(tr('tk_save')) + ' (Ctrl+S)" aria-label="' + esc(tr('tk_save')) + '">' + icon('save') +
+              '<button type="button" class="ss-key is-small is-icon ss-tk-savekey" data-tk-action="save" title="' + esc(tr('tk_save')) + ' (' + (window.SynthStudioCurves?.keys?.('Ctrl+S') ?? 'Ctrl+S') + ')" aria-label="' + esc(tr('tk_save')) + '">' + icon('save') +
                   '<i class="ss-led ss-tk-dirty" data-tone="amber" data-tk-dirty role="img" aria-label="' + esc(tr('tk_unsaved')) + '" hidden></i></button>' +
               '<span class="ss-tk-doc"><span class="ss-tk-docname" data-tk-docstate></span></span>' +
               (hasPlayer ? '<span class="ss-seg ss-tk-views-seg" role="group" aria-label="' + esc(tr('tk_view')) + '">' + seg('editor') + seg('player') + '</span>' : '') +

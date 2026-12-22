@@ -28,7 +28,7 @@
       const num = (name, label, min, max) => '<label class="ss-lcd-cell ss-tk-cellnum">' + cap(label) + '<input type="number" data-tk-num="' + name + '" min="' + min + '" max="' + max + '" step="1" inputmode="numeric"></label>';
       const toggle = (action, label, on) => '<button type="button" class="ss-tk-lcdtoggle" data-tk-action="' + action + '" aria-pressed="' + on + '"' + titled(tr(label)) + '>' + esc(tr(label)) + '</button>';
       const fader = (name, label, max, def) => '<label class="ss-tk-fader"><span class="ss-eng">' + esc(tr(label)) + '</span><input type="range" data-ss-kind="hfader" data-tk-knob="' + name + '" min="0" max="' + max + '" step="1" value="' + prefs[name] + '" data-ss-default="' + def + '"><output class="ss-val" data-tk-val="' + name + '">' + prefs[name] + '</output></label>';
-      const iconKey = (action, label, symbol, note) => '<button type="button" class="ss-key is-small is-icon" data-tk-action="' + action + '" title="' + esc(tr(label) + (note ? ' (' + note + ')' : '')) + '" aria-label="' + esc(tr(label)) + '">' + icon(symbol) + '</button>';
+      const iconKey = (action, label, symbol, note) => '<button type="button" class="ss-key is-small is-icon" data-tk-action="' + action + '" title="' + esc(tr(label) + (note ? ' (' + (window.SynthStudioCurves?.keys?.(note) ?? note) + ')' : '')) + '" aria-label="' + esc(tr(label)) + '">' + icon(symbol) + '</button>';
       const pane = (name, label) => '<button type="button" data-tk-pane="' + name + '" aria-pressed="' + (name === 'grid') + '">' + esc(tr(label)) + '</button>';
       container.innerHTML = '<div class="ss-tk-editor" data-tk-showpane="grid">' +
           '<div class="ss-dev-console ss-tk-console" role="toolbar" aria-label="' + esc(tr('tk_transport')) + '">' +

@@ -327,6 +327,11 @@
     // ---- values with units --------------------------------------------------
     const THIN = String.fromCharCode(8201), MINUS = String.fromCharCode(8722);
     const formats = new Map();
+    // Key names as they are printed on the keyboards of the interface language.
+    function keys(text) {
+        const german = typeof document !== 'undefined' && (document.documentElement.lang || '').startsWith('de');
+        return german ? text.replace(/Ctrl/g, 'Strg').replace(/Shift/g, 'Umschalt') : text;
+    }
     function number(value, digits) {
         const lang = (typeof document !== 'undefined' && document.documentElement.lang) || 'en', key = lang + digits;
         let format = formats.get(key);
@@ -371,7 +376,7 @@
         };
     }
 
-    window.SynthStudioCurves = {
+    window.SynthStudioCurves = { keys,
         FS, EQ_RANGE, FILTER_RANGE, VIEW_W, VIEW_H,
         gainToDb, meterLit, meterFollow, segmentTone, meterMarkup, paintMeter,
         biquad, magnitudeDb, frequencies, eqResponse, cutoffHz, filterResponse, freqX, dbY,

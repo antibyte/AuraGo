@@ -38,13 +38,13 @@
       const emit = (name, ...args) => { for (const fn of [...(listeners.get(name) || [])]) { try { fn(...args); } catch (err) { console.error(err); } } };
 
       const icon = (name, size) => (window.SynthStudioIcons ? window.SynthStudioIcons.svg(name, size || 16) : '');
-      const item = (id, symbol, label, note) => '<button type="button" role="menuitem" data-tk-action="' + id + '">' + icon(symbol) + '<span>' + esc(tr(label)) + '</span>' + (note ? '<kbd>' + note + '</kbd>' : '') + '</button>';
+      const item = (id, symbol, label, note) => '<button type="button" role="menuitem" data-tk-action="' + id + '">' + icon(symbol) + '<span>' + esc(tr(label)) + '</span>' + (note ? '<kbd>' + (window.SynthStudioCurves?.keys?.(note) ?? note) + '</kbd>' : '') + '</button>';
       const seg = id => '<button type="button" data-tk-action="view-' + id + '" aria-pressed="false">' + esc(tr('tk_view_' + id)) + '</button>';
       section.innerHTML = '<div class="ss-tk" data-tk-state="idle" data-tk-view="' + prefs.view + '" data-tk-peak="0">' +
           '<div class="ss-tk-bar" role="toolbar" aria-label="' + esc(tr('mode_tracker')) + '">' +
               '<span class="ss-tk-name"><b>TRACKER</b><small data-tk-summary></small></span>' +
               '<button type="button" class="ss-key is-small ss-tk-filekey" data-tk-file title="' + esc(tr('tk_file_menu')) + '">' + icon('file') + '<span>' + esc(tr('tk_file_menu')) + '</span>' + icon('chevron-down', 12) + '</button>' +
-              '<button type="button" class="ss-key is-small is-icon ss-tk-savekey" data-tk-action="save" title="' + esc(tr('tk_save')) + ' (Ctrl+S)" aria-label="' + esc(tr('tk_save')) + '">' + icon('save') +
+              '<button type="button" class="ss-key is-small is-icon ss-tk-savekey" data-tk-action="save" title="' + esc(tr('tk_save')) + ' (' + (window.SynthStudioCurves?.keys?.('Ctrl+S') ?? 'Ctrl+S') + ')" aria-label="' + esc(tr('tk_save')) + '">' + icon('save') +
                   '<i class="ss-led ss-tk-dirty" data-tone="amber" data-tk-dirty role="img" aria-label="' + esc(tr('tk_unsaved')) + '" hidden></i></button>' +
               '<span class="ss-tk-doc"><span class="ss-tk-docname" data-tk-docstate></span></span>' +
               (hasPlayer ? '<span class="ss-seg ss-tk-views-seg" role="group" aria-label="' + esc(tr('tk_view')) + '">' + seg('editor') + seg('player') + '</span>' : '') +

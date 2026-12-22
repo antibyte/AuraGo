@@ -44,13 +44,13 @@
       const emit = (name, ...args) => { for (const fn of [...(listeners.get(name) || [])]) { try { fn(...args); } catch (err) { console.error(err); } } };
 
       const icon = (name, size) => (window.SynthStudioIcons ? window.SynthStudioIcons.svg(name, size || 16) : '');
-      const item = (id, symbol, label, note) => '<button type="button" role="menuitem" data-sd-action="' + id + '">' + icon(symbol) + '<span>' + esc(tr(label)) + '</span>' + (note ? '<kbd>' + note + '</kbd>' : '') + '</button>';
+      const item = (id, symbol, label, note) => '<button type="button" role="menuitem" data-sd-action="' + id + '">' + icon(symbol) + '<span>' + esc(tr(label)) + '</span>' + (note ? '<kbd>' + (window.SynthStudioCurves?.keys?.(note) ?? note) + '</kbd>' : '') + '</button>';
       const seg = (id, label) => '<button type="button" data-sd-action="' + id + '" aria-pressed="false">' + esc(tr(label)) + '</button>';
       section.innerHTML = '<div class="ss-sd" data-sd-state="idle" data-sd-view="' + prefs.view + '" data-sd-peak="0">' +
           '<div class="ss-sd-bar" role="toolbar" aria-label="' + esc(tr('mode_sid')) + '">' +
               '<span class="ss-sd-name"><b>SID STUDIO</b><small data-sd-summary></small></span>' +
               '<button type="button" class="ss-key is-small ss-sd-filekey" data-sd-file title="' + esc(tr('tk_file_menu')) + '">' + icon('file') + '<span>' + esc(tr('tk_file_menu')) + '</span>' + icon('chevron-down', 12) + '</button>' +
-              '<button type="button" class="ss-key is-small is-icon ss-sd-savekey" data-sd-action="save" title="' + esc(tr('sd_save')) + ' (Ctrl+S)" aria-label="' + esc(tr('sd_save')) + '">' + icon('save') +
+              '<button type="button" class="ss-key is-small is-icon ss-sd-savekey" data-sd-action="save" title="' + esc(tr('sd_save')) + ' (' + (window.SynthStudioCurves?.keys?.('Ctrl+S') ?? 'Ctrl+S') + ')" aria-label="' + esc(tr('sd_save')) + '">' + icon('save') +
                   '<i class="ss-led ss-sd-dirty" data-tone="amber" data-sd-dirty role="img" aria-label="' + esc(tr('sd_unsaved')) + '" hidden></i></button>' +
               '<span class="ss-sd-doc"><span class="ss-sd-docname" data-sd-docstate></span></span>' +
               (hasPlayer ? '<span class="ss-seg ss-sd-views-seg" role="group" aria-label="' + esc(tr('sd_view')) + '">' + seg('view-editor', 'sd_view_editor') + seg('view-player', 'sd_view_player') + '</span>' : '') +
