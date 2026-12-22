@@ -38,6 +38,15 @@
             return row;
         }
 
+        // markShown names the row of the stored run that the canvas shows.
+        function markShown() {
+            if (!rc.drawer) return;
+            const shown = ed.runView ? String(ed.runView.run.id) : null;
+            rc.drawer.querySelectorAll('[data-ed-run]').forEach(row => {
+                if (row.dataset.edRun === shown) row.setAttribute('aria-current', 'true'); else row.removeAttribute('aria-current');
+            });
+        }
+
         function matchingRuns() {
             return Array.from(rc.listedRuns.values()).filter(r => !rc.runsQuery || [r.id, r.status, ED.durable.label(t, r), triggerLabel(r), core.fmt.dateTime(r.started_at), ED.format.date(r.started_at, 'short'), r.revision].join(' ').toLocaleLowerCase().includes(rc.runsQuery));
         }
@@ -47,6 +56,7 @@
             const list = rc.drawer.querySelector('.ed-runs-list');
             const rows = matchingRuns();
             list.innerHTML = rows.length ? rows.map(runRow).join('') : '<p class="ed-hint">' + esc(t('easydrag.ui.runs_empty')) + '</p>';
+            markShown();
             const more = rc.drawer.querySelector('[data-ed-runs-more]');
             more.hidden = !rc.runsMore;
             more.disabled = rc.runsLoading;
@@ -203,7 +213,7 @@
             setRun(null);
         }
 
-        return { triggerLabel, runRow, matchingRuns, drawRuns, loadRuns, toggleDrawer, openRunView, stepsFrom, applyRunView, clearRun };
+        return { triggerLabel, runRow, matchingRuns, drawRuns, markShown, loadRuns, toggleDrawer, openRunView, stepsFrom, applyRunView, clearRun };
     }
 
     (ED.runParts = ED.runParts || {}).drawer = installDrawer;

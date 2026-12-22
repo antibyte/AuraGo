@@ -1025,7 +1025,7 @@ textarea.ed-input { resize: vertical; line-height: 1.45; }
 .ed-dock .ed-dock-issues .ed-icon { width: 18px; height: 18px; }
 .ed-dock .ed-dock-issues .ed-count-badge .ed-icon { width: 12px; height: 12px; }
 /* beside the dock there is no room for the control bar and the minimap on a narrow canvas: they sit above it */
-.ed-editor.is-tight .ed-zoom, .ed-editor.is-tight .ed-minimap { bottom: 78px; }
+.ed-editor.is-tight .ed-zoom, .ed-editor.is-map-up .ed-minimap { bottom: 78px; }
 .ed-editor:not(.is-inspector) .ed-toast, .ed-editor:not(.is-inspector) .ed-port-tip { bottom: 80px; }
 /* the step inspector covers the canvas: the dock is a row of its own there, so Stop stays in reach */
 .ed-editor.is-inspector > .ed-dock {
@@ -1429,8 +1429,9 @@ button.ed-palette-cat-head:hover { background: linear-gradient(var(--ed-control-
     .ed-body:has(> .ed-palette:not(.is-collapsed)) .ed-empty { left: clamp(0px, calc(100% - 260px), 280px); }
 }
 @media (pointer: coarse) { .ed-start .ed-start-link { min-height: 44px; } }
+/* 20px puts its middle on the middle of the dock beside it */
 .ed-zoom {
-    position: absolute; left: 12px; bottom: 12px; z-index: 2; display: flex; align-items: center; gap: 2px; padding: 3px;
+    position: absolute; left: 12px; bottom: 20px; z-index: 2; display: flex; align-items: center; gap: 2px; padding: 3px;
     border-radius: var(--vd-mat-card-radius, var(--ed-radius-lg)); background: var(--ed-glass); border: 1px solid var(--ed-border); box-shadow: var(--ed-shadow); backdrop-filter: blur(10px);
 }
 .ed-zoom .ed-icon-btn { width: 36px; height: 36px; flex: none; }
@@ -1778,7 +1779,7 @@ button.ed-palette-cat-head:hover { background: linear-gradient(var(--ed-control-
 }
 @media (pointer: coarse) { .ed-results-row { min-height: 44px; } .ed-results-close { top: 0; right: 4px; width: 44px; height: 44px; } }
 @media (forced-colors: active) {
-    .ed-results-row[aria-current="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+    .ed-results-row[aria-current="true"], .ed-list-row[aria-current="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
     .ed-results-track { border: 1px solid CanvasText; }
     .ed-results-track > span { background: CanvasText; }
 }
@@ -2012,6 +2013,7 @@ button.ed-palette-cat-head:hover { background: linear-gradient(var(--ed-control-
     background: transparent; color: var(--ed-text); font: inherit; text-align: left; line-height: 1.4; cursor: pointer; transition: background var(--ed-fast) var(--ed-ease);
 }
 .ed-list-row:hover { background: var(--ed-control-hover); }
+.ed-list-row[aria-current="true"] { background: color-mix(in srgb, var(--ed-accent) 18%, transparent); }
 .ed-list-row > .ed-tile.is-trigger, .ed-publish-change .ed-tile.is-trigger { border-radius: var(--ed-radius-pill); }
 .ed-list-row > .ed-tile:not([data-cat]), .ed-publish-change .ed-tile:not([data-cat]) { background: var(--ed-control-hover); color: var(--ed-text); }
 /* a long problem grows downwards: tile and state stay on the first lines; a one-line text centres on its tile */
@@ -2370,6 +2372,7 @@ button.ed-palette-cat-head:hover { background: linear-gradient(var(--ed-control-
     .ed-dock .ed-dock-result-line { flex-direction: column; flex-wrap: nowrap; align-items: center; height: auto; line-height: 1.2; }
     .ed-dock .ed-dock-result-time { font-size: var(--ed-font-label); }
     .ed-dock .ed-dock-result-time::before { content: none; }
+    .ed-zoom { bottom: 12px; }
     /* a phone's empty stage has nothing to zoom: the control bar makes room for the quick starts */
     .ed-empty:not([hidden]) ~ .ed-zoom { display: none; }
     /* with the result panel open the canvas is a strip: the control bar would cover the card it shows */
@@ -2691,6 +2694,8 @@ button.ed-palette-cat-head:hover { background: linear-gradient(var(--ed-control-
 
 /* a selected card shows its whole error (polish: the box is clamped to 2 lines otherwise) */
 .ed-node.is-selected .ed-node-error { display: -webkit-box; -webkit-line-clamp: 8; z-index: 2; }
+/* the open result panel tells it in full: the card keeps its short line */
+.ed-editor.has-results .ed-node.is-selected .ed-node-error { display: none; }
 /* the reason of a failed or offline save, in view next to the state */
 .ed-save-reason { max-width: 28ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; }
 
@@ -2727,7 +2732,8 @@ button.ed-palette-cat-head:hover { background: linear-gradient(var(--ed-control-
 .ed-app .ed-group-head.is-collapsed .ed-group-title { flex: 1 1 0; max-width: none; }
 .ed-app .ed-group-head.is-collapsed .ed-group-counts { order: 3; flex: 1 0 100%; white-space: normal; }
 .ed-app .ed-group-body h3 .ed-help { margin-left: 6px; vertical-align: -3px; }
-.ed-app .ed-group-frame.is-selected { outline: 2px solid var(--ed-focus); outline-offset: 3px; }
+/* the ring lies on the frame itself: one line around the group, not two */
+.ed-app .ed-group-frame.is-selected { outline: 2px solid var(--ed-focus); outline-offset: -1px; border-color: transparent; }
 .ed-app .ed-group-controls .ed-icon-btn { width: 32px; height: 32px; min-width: 32px; min-height: 32px; }
 .ed-app .ed-group-body { overflow: auto; min-height: 0; min-width: 0; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
 .ed-app .ed-group-body .ed-btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }

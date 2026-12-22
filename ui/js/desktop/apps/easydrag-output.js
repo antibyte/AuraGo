@@ -66,6 +66,7 @@
         if (d >= MAX_DEPTH || b.left <= 0) return '<span class="ed-json-more">…</span>';
         const keys = Array.isArray(value) ? null : Object.keys(value);
         const total = keys ? keys.length : value.length;
+        if (!total) return '<span class="ed-json-null">' + (keys ? '{}' : '[]') + '</span>'; // nothing to unfold
         const items = [];
         let i = 0;
         for (; i < Math.min(total, 200) && b.left > 0; i++) {

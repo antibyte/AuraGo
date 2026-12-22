@@ -120,6 +120,7 @@
 
         bag.add(rc.closeStream);
         bag.add(ed.bus.on('refresh-durable-run', rc.refreshDurableShown));
+        bag.add(ed.bus.on('model', change => { if (change && change.kind === 'reset') rc.markShown(); }));
         bag.add(() => rc.runReads.dispose());
         bag.add(() => clearTimeout(rc.parkTimer));
         bag.add(() => { rc.stopPolls.forEach(clearTimeout); rc.stopPolls.clear(); });

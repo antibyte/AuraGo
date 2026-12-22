@@ -7,7 +7,8 @@
 
     const ED = window.EasyDrag = window.EasyDrag || {};
     // Below this canvas width the control bar and the minimap sit above the dock instead of beside it.
-    const TIGHT_WIDTH = 980;
+    const GAP = 12; // between the dock and what stands beside it
+    const MAP_WIDTH = 192; // the minimap and its margin
     const FINISHED = ['success', 'error'];
 
     // The determinate ring takes the flask's place while a run goes: the share of steps reached.
@@ -134,20 +135,26 @@
             return true;
         }
 
-        // place centres the dock on the free part of the canvas. In the narrow and inspector layouts it is a row of the editor
+        // place centres the dock on the free part of the canvas and, where the control bar stands in its way,
+        // moves it just far enough to the right for both to share one line (is-tight: not even that fits, the
+        // control bar sits above it; is-map-up: the minimap does). In the narrow and inspector layouts it is a row of the editor
         // (position static) and needs no coordinates.
         function place() {
             const node = canvas.el;
             if (typeof getComputedStyle !== 'function' || typeof canvas.visibleArea !== 'function') return;
             const floating = getComputedStyle(dock).position === 'absolute';
             const width = node.offsetWidth || 0;
-            const tight = floating && width > 0 && width < TIGHT_WIDTH;
-            if (el.classList.contains('is-tight') !== tight) el.classList.toggle('is-tight', tight);
-            if (!floating || !width) return;
+            const mark = (name, on) => { if (el.classList.contains(name) !== on) el.classList.toggle(name, on); };
+            if (!floating || !width) { mark('is-tight', false); mark('is-map-up', false); return; }
             const area = canvas.visibleArea();
-            const left = node.offsetLeft, half = dock.offsetWidth / 2;
-            const x = Math.max(left + half + 8, Math.min(left + width - half - 8, left + area.left + area.w / 2));
-            el.style.setProperty('--ed-dock-x', Math.round(x) + 'px');
+            const zoom = node.querySelector('.ed-zoom');
+            const beside = zoom && zoom.offsetWidth ? zoom.offsetLeft + zoom.offsetWidth + GAP : 0;
+            const half = dock.offsetWidth / 2, end = area.left + area.w - half - 8;
+            const tight = beside + half > end;
+            const x = Math.max(tight ? half + 8 : beside + half, Math.min(end, area.left + area.w / 2));
+            mark('is-tight', tight);
+            mark('is-map-up', tight || x + half + GAP + MAP_WIDTH > area.left + area.w);
+            el.style.setProperty('--ed-dock-x', Math.round(node.offsetLeft + x) + 'px');
         }
 
         const frame = core.frame(place);
