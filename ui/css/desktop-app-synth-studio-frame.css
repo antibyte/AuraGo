@@ -95,7 +95,12 @@
 .ss-app .ss-lcd-loop { width: 94px; }
 .ss-app .ss-loop-range { display: flex; align-items: center; margin-left: -4px; }
 .ss-app .ss-lcd-cell .ss-loop-range input { width: calc(3ch + 8px); min-width: calc(1ch + 8px); max-width: calc(3ch + 8px); padding: 0 4px; text-align: center; field-sizing: content; }
-@supports (field-sizing: content) { .ss-app .ss-lcd-cell .ss-loop-range input { width: auto; } }
+@supports (field-sizing: content) {
+    .ss-app .ss-lcd-cell .ss-loop-range input { width: auto; min-width: 25px; max-width: none; }
+    /* One digit still gives a 25 px target: the padding grows outwards, the text stays where it is. */
+    .ss-app .ss-lcd-cell .ss-loop-range input:first-child { padding-left: 11px; margin-left: -7px; }
+    .ss-app .ss-lcd-cell .ss-loop-range input:last-child { padding-right: 11px; }
+}
 .ss-app .ss-loop-range i { font: 400 14px/24px var(--ss-mono-font); font-style: normal; color: var(--ss-lcd-dim); }
 .ss-app .ss-lcd-toggles { flex-direction: row; align-items: center; gap: 4px; padding: 0 6px; }
 .ss-app .ss-lcd-toggle {
