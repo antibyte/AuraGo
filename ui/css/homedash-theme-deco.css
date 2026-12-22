@@ -29,3 +29,8 @@
 .hd-widget[data-hd-theme="deco"] .hd-dial-active { stroke: var(--hd-accent); }
 .hd-widget[data-hd-theme="deco"] .hd-spark-line { stroke: var(--hd-accent); }
 .hd-root[data-hd-theme="deco"] :is(.hd-tab, .hd-page-empty-title) { font-family: "HomeDash Montserrat", "Geist", system-ui, sans-serif; letter-spacing: 0.03em; }
+/* The wide Deco figures share the row of a small light tile with the badge: both step down so that a full 100 % stays readable. */
+@container hd-widget (min-height: 96px) and (max-height: 199px) and (min-width: 140px) and (max-width: 179px) {
+  .hd-widget[data-hd-family="minimal"][data-hd-theme="deco"] .hd-ltile { --hd-lt-badge: 28px; column-gap: 6px; }
+  .hd-widget[data-hd-family="minimal"][data-hd-theme="deco"] .hd-ltile > .hd-numeral { font-size: 25px; }
+}
