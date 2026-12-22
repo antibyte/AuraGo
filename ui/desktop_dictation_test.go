@@ -39,7 +39,7 @@ func TestDesktopDictationButtonWiredEverywhere(t *testing.T) {
 		"apps/writer-panels.js",
 		"apps/notes.js",
 		"apps/easydrag-authoring.js",
-		"apps/mailer-compose.js",
+		"apps/mailer-compose-assist.js",
 		"apps/storymaker-music.js",
 		"apps/cyd-creator-home.js",
 		"apps/virtual-computers-workspaces.js",
