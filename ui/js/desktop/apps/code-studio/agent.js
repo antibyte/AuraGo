@@ -151,13 +151,19 @@
             lines = from === to ? tr('codeStudio.agentLine', 'Line {{line}}', { line: from }) : tr('codeStudio.agentLines', 'Lines {{from}} to {{to}}', { from, to });
         }
         const signature = isSourceTab(tab) ? tab.path + '|' + lines : '';
+        updateQuickActions();
         if (host.dataset.signature === signature) return;
         host.dataset.signature = signature;
         host.hidden = !signature;
         host.innerHTML = signature ? `<span class="cs-chip" title="${esc(tab.path)}">${fileBadge(tab.path)}<span class="cs-row-label">${esc(baseName(tab.path))}</span></span>${lines ? `<span class="cs-chip">${esc(lines)}</span>` : ''}` : '';
     }
 
-    ['file-open', 'selection', 'editor-focus', 'layout'].forEach(event => on(event, renderAgentContext));
+    function updateQuickActions() {
+        const panel = viewHost('aura');
+        if (panel) panel.querySelectorAll('[data-code-action]').forEach(button => { button.disabled = policyDisables(button.dataset.codeAction); });
+    }
+
+    ['selection', 'editor-focus', 'layout'].forEach(event => on(event, renderAgentContext)); // and renderTabs()
 
     function renderMarkdown(text) {
         if (!text) return '';
@@ -289,7 +295,7 @@
         sendAgentMessage(prompts[action] || prompts.explain, action);
     }
 
-    // Plan C keeps the active workspace id in state.workspaceId ('local' or a saved SSH workspace id).
+    // 'local' or the id of a saved folder on another computer.
     function agentWorkspaceId() {
         const id = state && state.workspaceId;
         return typeof id === 'string' && id ? id : 'local';

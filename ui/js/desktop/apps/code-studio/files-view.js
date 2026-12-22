@@ -53,6 +53,7 @@
     }
 
     function filesChanged() {
+        projectFilesChanged();
         renderTreeScope();
         renderTree();
         refreshHeads();

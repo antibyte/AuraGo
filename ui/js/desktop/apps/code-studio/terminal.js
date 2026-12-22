@@ -279,7 +279,7 @@
             const fitTarget = session.fitAddon;
             if (fitTarget) fitTarget.fit();
             term.writeln(tr('codeStudio.title', 'Code Studio') + ' - ' + shellName(index) + workspaceTerminalBanner());
-            const ws = new WebSocket(workspaceSocketURL('/api/code-studio/terminal', instance)); // Plan C: ws=<id>
+            const ws = new WebSocket(workspaceSocketURL('/api/code-studio/terminal', instance)); // Ws=<id>
             ws.binaryType = 'arraybuffer';
             session.ws = ws;
             syncTerminalAliases();
@@ -318,7 +318,7 @@
                 if (session.dataSubscription) session.dataSubscription.dispose();
                 session.dataSubscription = null;
                 terminalSessionStatus(session, 'codeStudio.stopped');
-                workspaceTerminalClosed(); // Plan C: a closed remote shell may mean a broken SSH connection
+                workspaceTerminalClosed(); // A closed remote shell may mean a broken SSH connection
             });
             renderTerminal();
             mountActiveTerminalSession(session);

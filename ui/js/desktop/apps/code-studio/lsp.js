@@ -1,7 +1,7 @@
-    // IDE package 2b: the LSP client core of Code Studio.
+    // The LSP client core of Code Studio.
     //
     // One @codemirror/lsp-client LSPClient per language and window talks to a language server inside the container
-    // through the bridge GET /api/code-studio/lsp?lang=<language> (plan 2a). The bridge carries one JSON-RPC message
+    // through the bridge GET /api/code-studio/lsp?lang=<language>. The bridge carries one JSON-RPC message
     // per text frame and closes with 4404 (not installed), 4429 (too many sessions), 4500 (start failed) or 1011
     // (server exited).
     //
@@ -15,16 +15,16 @@
     // per open tab: split views of one file share it, and tab switches (which rebuild every view) neither close nor
     // reopen documents.
     //
-    // Plan 2c builds on lspEnsureClient, lspClientState, lspRequest, lspOnServerRequest, lspNotifyFilesChanged,
-    // lspActionExtensionFactories and lspViewForPath. Names starting with lspAct / LSP_ACT_ belong to plan 2c;
+    // lsp-actions.js builds on lspEnsureClient, lspClientState, lspRequest, lspOnServerRequest, lspNotifyFilesChanged,
+    // lspActionExtensionFactories and lspViewForPath. Names starting with lspAct / LSP_ACT_ belong there;
     // the only one declared here is the contract array lspActionExtensionFactories.
 
     const LSP_PROTOCOL = window.CodeStudioLSPProtocol;
     const LSP_LANGUAGES = ['go', 'typescript', 'python', 'cpp', 'wasbas'];
     const LSP_SERVER_NAMES = { go: 'gopls', typescript: 'TypeScript', python: 'Pyright', cpp: 'clangd', wasbas: 'WasBas' };
-    // Default budget of lspRequest (hover- and completion-sized requests of plan 2c).
+    // Default budget of lspRequest (hover- and completion-sized requests of lsp-actions.js).
     const LSP_REQUEST_TIMEOUT_MS = 3000;
-    // The LSPClient's own timeout: 15 s, so references and rename of plan 2c survive. It also covers initialize on a
+    // The LSPClient's own timeout: 15 s, so references and rename survive. It also covers initialize on a
     // cold container. The library's hover, completion, signature and definition requests share it.
     const LSP_CLIENT_TIMEOUT_MS = 15000;
     const LSP_IDLE_MS = 10 * 60 * 1000;
@@ -39,7 +39,7 @@
     // RequestCancelled, ContentModified and ServerCancelled are routine for hover and completion.
     const LSP_QUIET_ERROR_CODES = [-32800, -32801, -32802];
     // Merged into the 6.3.1 client capabilities, which declare none of these. applyEdit, documentChanges, prepareRename
-    // and the code action support serve plan 2c. Servers that can watch files keep doing it themselves (no dynamic
+    // and the code action support serve lsp-actions.js. Servers that can watch files keep doing it themselves (no dynamic
     // registration); Code Studio's own writes are reported with didChangeWatchedFiles either way.
     const LSP_CLIENT_CAPABILITIES = {
         workspace: {
@@ -178,7 +178,7 @@
         const instance = conn.instance;
         let socket;
         try {
-            // Plan C: the bridge serves the active workspace; a switch shuts the sessions down and later opens new sockets.
+            // The bridge serves the active workspace; a switch shuts the sessions down and later opens new sockets.
             socket = new WebSocket(workspaceSocketURL('/api/code-studio/lsp?lang=' + encodeURIComponent(conn.language), instance));
         } catch (_) {
             conn.socket = null;
@@ -984,7 +984,7 @@
             .map(match => ({ path: match[2], type: types[match[1]] }));
     }
 
-    // --- Contract API for plan 2c ---------------------------------------------------------------
+    // --- For lsp-actions.js --------------------------------------------------------------------
 
     // timeoutMs (internal, for lspRequest) bounds the wait of a starting or disconnected session: Error('timeout').
     function lspEnsureClient(language, timeoutMs) {

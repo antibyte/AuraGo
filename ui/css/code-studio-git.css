@@ -1,6 +1,6 @@
 /* Code Studio: source control, history, the tabs with changes and commits, and the authors beside the lines. */
 
-.cs-git { container: git-panel / inline-size; scrollbar-gutter: stable; }
+.cs-git { container: git-panel / inline-size; }
 .cs-git > * { flex: none; min-width: 0; }
 
 /* ---- Branch and remote repository ----------------------------------------------------------------------------------- */

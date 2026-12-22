@@ -1,4 +1,4 @@
-/* Code Studio LSP protocol helpers (IDE package 2b): language mapping, workspace URIs, LSP diagnostics to Code
+/* Code Studio LSP protocol helpers: language mapping, workspace URIs, LSP diagnostics to Code
    Studio problems and LSP positions. Pure functions without DOM access. The same file runs inside the code-studio
    bundle (window.CodeStudioLSPProtocol) and under node (lsp-protocol.test.cjs). */
 (function (root, factory) {
@@ -107,7 +107,7 @@
         return isFinite(number) && number > 0 ? number : 0;
     }
 
-    // The diagnostic as the server sent it: quick fixes (plan 2c) send it back in the textDocument/codeAction context.
+    // The diagnostic as the server sent it: quick fixes send it back in the textDocument/codeAction context.
     function rawDiagnostic(item, start, end) {
         var raw = {
             range: {

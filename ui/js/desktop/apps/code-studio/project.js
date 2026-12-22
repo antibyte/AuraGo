@@ -58,7 +58,18 @@
 
     function scheduleProjectRead() {
         clearTimeout(state.projectTimer);
+        state.projectSignature = projectSignature();
         state.projectTimer = setTimeout(bind(() => { readProject().catch(err => reportExtensionError('reading the project', err)); }), 250);
+    }
+
+    // Only what decides about the project counts; a new file somewhere else does not read everything again.
+    function projectFilesChanged() {
+        if (state.booted && state.projectSignature !== projectSignature()) scheduleProjectRead();
+    }
+
+    function projectSignature() {
+        return (state.treeCache[WORKSPACE_ROOT] || []).map(entry => entry.name)
+            .filter(name => PROJECT_FILES.includes(name) || PROJECT_FOLDERS.includes(name) || /^main\.(go|rs)$/.test(name)).sort().join('|');
     }
 
     on('workspace', () => scheduleProjectRead());

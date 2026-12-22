@@ -1,4 +1,4 @@
-    // Plan C (SSH workspaces): the right side of the connect dialog: folder browser, host key cards, opening the folder.
+    // Folders on other computers: the right side of the connect dialog: folder browser, host key cards, opening the folder.
 
     function dialogDestroyEmbed(dialog) {
         const embed = dialog.embed;

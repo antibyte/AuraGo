@@ -318,7 +318,7 @@
         const mounted = id && state.views.get(id);
         const actions = mounted && mounted.handle && state.phase === 'ready' ? mounted.handle.actions() : [];
         syncChildren(head.querySelector('.cs-dock-actions'), actions.map(action => ({ key: `${id}:${action.id}`, action, view: id })), createDockAction, updateDockAction);
-        head.querySelector('[data-dock-close]').hidden = dock === 'left' && !overlay;
+        head.querySelector('[data-dock-close]').hidden = dock !== 'bottom' && !overlay;
     }
 
     function buildDockHead(head, dock) {
@@ -563,7 +563,7 @@
     }
 
     // Opening a file is the end of what an overlay dock was opened for.
-    on('file-open', () => closeDockOverlays());
+    on('file-open', ({ restored }) => { if (!restored) closeDockOverlays(); });
     on('git-status', () => refreshHeads());
     on('problems', () => refreshHeads());
 

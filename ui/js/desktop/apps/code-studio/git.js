@@ -143,7 +143,7 @@
         const scrollTop = panel.scrollTop;
         const head = '<div class="cs-git-progress" data-git-progress role="status" hidden></div>';
         if (workspaceIsRemote() && !workspaceHas('git')) {
-            // Plan C: the host reported no git; there is nothing to initialise either.
+            // The host reported no git; there is nothing to initialise either.
             panel.innerHTML = `${head}
                 <div class="cs-git-init cs-ws-git-missing" data-ws-git-missing>
                     <p><strong>${esc(tr('codeStudio.workspaceGitMissing', 'Git is not installed on {{host}}', { host: workspaceHostLabel() }))}</strong></p>

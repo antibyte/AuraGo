@@ -461,7 +461,7 @@
         if (!root) return;
         updateFileActionPolicy(root);
         updateGitControls();
-        root.querySelectorAll('[data-code-action]').forEach(button => { button.disabled = policyDisables(button.dataset.codeAction); });
+        updateQuickActions();
         const message = root.querySelector('[data-git-commit-msg]');
         if (message) message.readOnly = !canWrite();
         updateProjectReplaceControls();
@@ -3432,7 +3432,7 @@
         };
         const theme = {
             background: resolveColor('--cs-isle'), foreground: text,
-            cursor: resolveColor('--cs-cursor'), cursorAccent: resolveColor('--cs-isle'),
+            cursor: text, cursorAccent: resolveColor('--cs-isle'),
             selectionBackground: resolveColor('--cs-selection-strong'), selectionInactiveBackground: resolveColor('--cs-selection'),
             black: light ? text : resolveColor('--cs-raise-2'), brightBlack: resolveColor('--cs-muted'),
             white: resolveColor('--cs-soft'), brightWhite: text
@@ -3823,7 +3823,7 @@
         const mounted = id && state.views.get(id);
         const actions = mounted && mounted.handle && state.phase === 'ready' ? mounted.handle.actions() : [];
         syncChildren(head.querySelector('.cs-dock-actions'), actions.map(action => ({ key: `${id}:${action.id}`, action, view: id })), createDockAction, updateDockAction);
-        head.querySelector('[data-dock-close]').hidden = dock === 'left' && !overlay;
+        head.querySelector('[data-dock-close]').hidden = dock !== 'bottom' && !overlay;
     }
 
     function buildDockHead(head, dock) {
@@ -4068,7 +4068,7 @@
     }
 
     // Opening a file is the end of what an overlay dock was opened for.
-    on('file-open', () => closeDockOverlays());
+    on('file-open', ({ restored }) => { if (!restored) closeDockOverlays(); });
     on('git-status', () => refreshHeads());
     on('problems', () => refreshHeads());
 
@@ -4745,6 +4745,7 @@
         renderTabPicker();
         highlightActiveTreeRow();
         updateSuggestionStatus();
+        renderAgentContext();
         previewAfterTabs();
         renderDeckState();
     }
@@ -4906,7 +4907,7 @@
         const editor = shellPart('[data-editor]');
         if (!editor) return;
         const tab = activeTab();
-        pruneClosedSplitPane(); // IDE package 1A: a closed secondary tab ends the split
+        pruneClosedSplitPane(); // A closed secondary tab ends the split
         state.openTabs.forEach(openTab => destroyTabView(openTab));
         editor.classList.remove('code-studio-split', 'split-right', 'split-down');
         editor.style.gridTemplateColumns = '';
@@ -5057,13 +5058,13 @@
         const cm = state.cmModule;
         if (!cm || !cm.EditorState || !cm.EditorView) return createTextareaEditor(container, tab, link);
         const light = usesLightEditorTheme();
-        // IDE package 1A: indentation, tab size and word wrap follow the editor settings live (view.csSettings).
+        // Indentation, tab size and word wrap follow the editor settings live (view.csSettings).
         const settingsCompartment = new cm.Compartment();
         const scheme = new cm.Compartment();
         const policy = new cm.Compartment();
         // Blame gutter of git-history.js, switched per view without rebuilding the editor.
         const blame = new cm.Compartment();
-        // IDE package 2b: the LSP extensions of lsp.js (view.csLsp). The settings switch, the read-only policy and the
+        // The LSP extensions of lsp.js (view.csLsp). The settings switch, the read-only policy and the
         // session state swap them on the open editor.
         const lspCompartment = new cm.Compartment();
         const lspInitial = lspEditorExtensions(cm, tab);
@@ -5094,11 +5095,12 @@
             cm.indentOnInput && cm.indentOnInput(),
             languageExtension(cm, tab.language),
             lspCompartment.of(lspInitial),
+            // Everything that is a command of the studio has its keys in shortcuts.js and never gets here.
             cm.keymap && cm.keymap.of([
                 cm.indentWithTab,
                 ...(cm.closeBracketsKeymap || []),
                 ...(cm.defaultKeymap || []),
-                // IDE package 1A: Ctrl+Shift+[ folds, Ctrl+Shift+] unfolds.
+                // Ctrl+Shift+[ folds, Ctrl+Shift+] unfolds.
                 ...(cm.foldKeymap || []),
                 // The studio ships its own find widget, so CodeMirror's search panel is skipped.
                 // Ctrl+G belongs to the studio's Go to Line, so CodeMirror's find-next binding is skipped too.
@@ -5110,11 +5112,7 @@
                 ...(cm.completionKeymap || []),
                 // The studio owns the problems panel and the problem navigation, so the
                 // lint panel shortcut and F8 of CodeMirror are not bound.
-                ...(cm.lintKeymap || []).filter(binding => binding.key !== 'Mod-Shift-m' && binding.key !== 'F8'),
-                // Ctrl+F and Ctrl+H are handled by the studio shortcut handler, so no
-                // second binding may run them a second time.
-                { key: 'Ctrl-s', run: bind(() => { saveCurrentFile(); return true; }) },
-                { key: 'F5', run: bind(() => { runCommand('run-entry'); return true; }) }
+                ...(cm.lintKeymap || []).filter(binding => binding.key !== 'Mod-Shift-m' && binding.key !== 'F8')
             ].filter(Boolean)),
             cm.EditorView.domEventHandlers({ focus: bind((_event, view) => {
                 tab.focusedView = view;
@@ -5273,8 +5271,8 @@
         }
     }
 
-    // IDE package 1A: CodeMirror commands the palette and the shortcut sheet offer (folding, multi-cursor, lines).
-    const EDITOR_COMMANDS = ['foldCode', 'unfoldCode', 'selectNextOccurrence', 'moveLineUp', 'moveLineDown', 'copyLineUp', 'copyLineDown', 'toggleComment', 'deleteLine'];
+    // CodeMirror commands the palette and the shortcut sheet offer (folding, multi-cursor, lines).
+    const EDITOR_COMMANDS = ['undo', 'redo', 'foldCode', 'unfoldCode', 'selectNextOccurrence', 'moveLineUp', 'moveLineDown', 'copyLineUp', 'copyLineDown', 'toggleComment', 'deleteLine'];
 
     function runEditorCommand(name) {
         const tab = activeTab();
@@ -5282,7 +5280,7 @@
         const cm = state.cmModule;
         if (!isSourceTab(tab) || !view || !view.state || !cm || !EDITOR_COMMANDS.includes(name) || typeof cm[name] !== 'function') return false;
         view.focus();
-        return cm[name](view);
+        return cm[name](name === 'undo' || name === 'redo' ? tab.view : view); // Two panes of one file share the history of the first.
     }
 
     function destroyTabView(tab, discard = false) {
@@ -5325,7 +5323,7 @@
     }
 
     function refreshActiveEditorZoomLayout() {
-        // IDE package 1A: both split panes can show different tabs, so every mounted editor is measured.
+        // Both split panes can show different tabs, so every mounted editor is measured.
         measureVisibleEditors();
     }
 
@@ -5402,7 +5400,7 @@
     function splitEditor(direction) {
         if (!state || isVirtualTab(activeTab())) return;
         const next = direction === 'down' ? 'down' : 'right';
-        // IDE package 1A: switching between right and down keeps both pane tabs; the same direction closes the split.
+        // Switching between right and down keeps both pane tabs; the same direction closes the split.
         if (state.splitMode === next) resetSplitState();
         else state.splitMode = next;
         renderEditor();
@@ -5496,7 +5494,7 @@
         divider.addEventListener('pointerdown', onPointerDown);
     }
 
-    // IDE package 1A: split view with two different files (A4). The primary pane is left or top, the secondary pane
+    // Split view with two different files. The primary pane is left or top, the secondary pane
     // right or bottom. state.splitPrimaryTab and state.splitSecondaryTab hold the tab of each pane, state.splitFocus the
     // focused one. The focused pane's tab is always the active tab, so every activeTab() caller (save, run, find, agent)
     // works on the pane the user is in.
@@ -6007,7 +6005,7 @@
 
 ;
 /* ui/js/desktop/apps/code-studio/settings.js */
-    // IDE package 1A: editor settings (A5). One settings object lives in localStorage and is shared by every Code
+    // Editor settings. One settings object lives in localStorage and is shared by every Code
     // Studio window of the page. The defaults are the editor's behaviour before the settings existed: 4 spaces, word
     // wrap on, everything else off. Every CodeMirror view keeps the indentation, tab size and word wrap extensions in
     // a compartment of its own (view.csSettings), so a change reaches the open editors live.
@@ -6027,8 +6025,9 @@
             trimTrailingWhitespace: value.trimTrailingWhitespace === true,
             insertFinalNewline: value.insertFinalNewline === true,
             formatOnSave: value.formatOnSave === true,
-            // IDE package 2b: code intelligence through the language servers; on unless switched off.
-            codeIntelligence: value.codeIntelligence !== false
+            // Code intelligence through the language servers; on unless switched off.
+            codeIntelligence: value.codeIntelligence !== false,
+            ...normalizeAppearanceSettings(value)
         };
     }
 
@@ -6051,6 +6050,7 @@
             localStorage.setItem(EDITOR_SETTINGS_KEY, JSON.stringify(editorSettingsCache));
         } catch (_) {}
         applyEditorSettingsToOpenEditors();
+        emitToAll('settings', { source: 'editor', settings: editorSettingsCache });
         return editorSettingsCache;
     }
 
@@ -6074,7 +6074,7 @@
                     try { view.dispatch({ effects: view.csSettings.reconfigure(editorSettingsExtensions(cm)) }); } catch (_) {}
                 }));
             }
-            lspApplyAvailability(); // IDE package 2b: the "Code intelligence (LSP)" switch
+            lspApplyAvailability(); // The "Code intelligence (LSP)" switch
             if (studioRoot()) renderStatus();
         }));
     }
@@ -6188,7 +6188,7 @@
 
 ;
 /* ui/js/desktop/apps/code-studio/format.js */
-    // IDE package 1A: Format Document (A6) and the save actions of the editor settings.
+    // Format Document and the save actions of the editor settings.
     // Go runs gofmt in the container and JavaScript/TypeScript the TypeScript formatter of the container; both read
     // the text from stdin through /api/code-studio/exec. JSON is formatted in the browser and WasBas by its language
     // server (wasbas-lsp, textDocument/formatting). Other languages have no formatter in the image and get a notice.
@@ -6953,6 +6953,7 @@
     }
 
     function filesChanged() {
+        projectFilesChanged();
         renderTreeScope();
         renderTree();
         refreshHeads();
@@ -7341,7 +7342,7 @@
         if (!tab) return;
         const lineNumber = Math.max(1, Number(line) || 1);
         const columnNumber = Math.max(1, Number(column) || 1);
-        // IDE package 1A: jump in the editor pane the user worked in last (a linked split keeps two views).
+        // Jump in the editor pane the user worked in last (a linked split keeps two views).
         const view = focusedEditorView(tab);
         if (view && view.state && view.state.doc && state.cmModule && state.cmModule.EditorView) {
             const doc = view.state.doc;
@@ -7365,18 +7366,9 @@
         renderStatus();
     }
 
-    // IDE package 1A: Go to Line (Ctrl+G) and Go to Symbol open the command palette in their prefix mode.
-    function openGoToLine() {
-        if (window.CodeStudioCommandPalette && typeof window.CodeStudioCommandPalette.open === 'function') {
-            window.CodeStudioCommandPalette.open(state.windowId, ':');
-        }
-    }
+    function openGoToLine() { window.CodeStudioCommandPalette.open(state.windowId, ':'); }
 
-    function openGoToSymbol() {
-        if (window.CodeStudioCommandPalette && typeof window.CodeStudioCommandPalette.open === 'function') {
-            window.CodeStudioCommandPalette.open(state.windowId, '@');
-        }
-    }
+    function openGoToSymbol() { window.CodeStudioCommandPalette.open(state.windowId, '@'); }
 
 ;
 /* ui/js/desktop/apps/code-studio/search.js */
@@ -8106,7 +8098,7 @@
         } catch (err) {
             return projectReplaceFailure(file, err);
         }
-        // IDE package 2b: the language servers re-read the closed file the replace just wrote.
+        // The language servers re-read the closed file the replace just wrote.
         if (isLiveInstance(target)) runWithInstance(target, () => lspNotifyFilesChanged([{ path: file.path, type: 2 }]));
         const late = isLiveInstance(target) ? runWithInstance(target, () => projectReplaceTab(file.path)) : null;
         if (late) await reloadCleanTabFromDisk(target, late);
@@ -8350,7 +8342,7 @@
         const scrollTop = panel.scrollTop;
         const head = '<div class="cs-git-progress" data-git-progress role="status" hidden></div>';
         if (workspaceIsRemote() && !workspaceHas('git')) {
-            // Plan C: the host reported no git; there is nothing to initialise either.
+            // The host reported no git; there is nothing to initialise either.
             panel.innerHTML = `${head}
                 <div class="cs-git-init cs-ws-git-missing" data-ws-git-missing>
                     <p><strong>${esc(tr('codeStudio.workspaceGitMissing', 'Git is not installed on {{host}}', { host: workspaceHostLabel() }))}</strong></p>
@@ -9700,13 +9692,19 @@
             lines = from === to ? tr('codeStudio.agentLine', 'Line {{line}}', { line: from }) : tr('codeStudio.agentLines', 'Lines {{from}} to {{to}}', { from, to });
         }
         const signature = isSourceTab(tab) ? tab.path + '|' + lines : '';
+        updateQuickActions();
         if (host.dataset.signature === signature) return;
         host.dataset.signature = signature;
         host.hidden = !signature;
         host.innerHTML = signature ? `<span class="cs-chip" title="${esc(tab.path)}">${fileBadge(tab.path)}<span class="cs-row-label">${esc(baseName(tab.path))}</span></span>${lines ? `<span class="cs-chip">${esc(lines)}</span>` : ''}` : '';
     }
 
-    ['file-open', 'selection', 'editor-focus', 'layout'].forEach(event => on(event, renderAgentContext));
+    function updateQuickActions() {
+        const panel = viewHost('aura');
+        if (panel) panel.querySelectorAll('[data-code-action]').forEach(button => { button.disabled = policyDisables(button.dataset.codeAction); });
+    }
+
+    ['selection', 'editor-focus', 'layout'].forEach(event => on(event, renderAgentContext)); // and renderTabs()
 
     function renderMarkdown(text) {
         if (!text) return '';
@@ -9838,7 +9836,7 @@
         sendAgentMessage(prompts[action] || prompts.explain, action);
     }
 
-    // Plan C keeps the active workspace id in state.workspaceId ('local' or a saved SSH workspace id).
+    // 'local' or the id of a saved folder on another computer.
     function agentWorkspaceId() {
         const id = state && state.workspaceId;
         return typeof id === 'string' && id ? id : 'local';
@@ -10233,7 +10231,7 @@
             const fitTarget = session.fitAddon;
             if (fitTarget) fitTarget.fit();
             term.writeln(tr('codeStudio.title', 'Code Studio') + ' - ' + shellName(index) + workspaceTerminalBanner());
-            const ws = new WebSocket(workspaceSocketURL('/api/code-studio/terminal', instance)); // Plan C: ws=<id>
+            const ws = new WebSocket(workspaceSocketURL('/api/code-studio/terminal', instance)); // Ws=<id>
             ws.binaryType = 'arraybuffer';
             session.ws = ws;
             syncTerminalAliases();
@@ -10272,7 +10270,7 @@
                 if (session.dataSubscription) session.dataSubscription.dispose();
                 session.dataSubscription = null;
                 terminalSessionStatus(session, 'codeStudio.stopped');
-                workspaceTerminalClosed(); // Plan C: a closed remote shell may mean a broken SSH connection
+                workspaceTerminalClosed(); // A closed remote shell may mean a broken SSH connection
             });
             renderTerminal();
             mountActiveTerminalSession(session);
@@ -10463,7 +10461,7 @@
             message: String(problem.message || '').trim(),
             source: String(problem.source || '')
         };
-        // IDE package 2b: language servers report where a finding ends; the squiggle then covers the whole range.
+        // Language servers report where a finding ends; the squiggle then covers the whole range.
         const endLine = Number(problem.endLine);
         const endColumn = Number(problem.endColumn);
         if (Number.isInteger(endLine) && Number.isInteger(endColumn)
@@ -10471,7 +10469,7 @@
             normalized.endLine = endLine;
             normalized.endColumn = endColumn;
         }
-        // IDE package 2b: the original LSP diagnostic travels with the problem, for textDocument/codeAction (plan 2c).
+        // The original LSP diagnostic travels with the problem, for textDocument/codeAction.
         if (problem.lsp && typeof problem.lsp === 'object') normalized.lsp = problem.lsp;
         return normalized;
     }
@@ -10506,7 +10504,7 @@
         setProblems([]);
     }
 
-    // IDE package 2b: a language server always publishes the complete list of one file, so its findings for that file
+    // A language server always publishes the complete list of one file, so its findings for that file
     // replace the earlier ones of the same source; other files and sources stay. List, squiggles and status counters
     // keep coming from state.problems.
     function replaceProblemsForFile(file, source, problems) {
@@ -10749,7 +10747,7 @@
         if (!code) return [];
         const language = tab.language || languageForPath(tab.path);
         if (language === 'json') return checkJson(code);
-        // IDE package 2b: a ready language server reports syntax errors itself; the bracket check would duplicate them.
+        // A ready language server reports syntax errors itself; the bracket check would duplicate them.
         if (lspServesPath(tab.path)) return [];
         if (BRACKET_LANGUAGES.includes(language)) return checkBrackets(code);
         return [];
@@ -10967,7 +10965,7 @@
             const docLine = doc.line(lineNumber);
             const from = Math.min(docLine.to, docLine.from + Math.max(0, problem.column - 1));
             let to = Math.min(docLine.to, Math.max(from + 1, docLine.from + Math.max(0, problem.column - 1)));
-            // IDE package 2b: a finding with an end (language servers) is painted over its whole range.
+            // A finding with an end (language servers) is painted over its whole range.
             if (problem.endLine) {
                 const endDocLine = doc.line(Math.min(Math.max(lineNumber, problem.endLine), doc.lines));
                 to = Math.max(to, Math.min(endDocLine.to, endDocLine.from + Math.max(0, problem.endColumn - 1)));
@@ -11031,7 +11029,7 @@
     const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
     // Workspace management and the container status are global; everything else under /api/code-studio/ is scoped.
     const UNSCOPED_PREFIXES = ['/api/code-studio/workspaces', '/api/code-studio/remote/', '/api/code-studio/status'];
-    // Plan A's codes for a broken SSH connection (502/503/504 and fetch network errors count too).
+    // The server's codes for a broken SSH connection (502/503/504 and fetch network errors count too).
     const CONNECTION_CODES = ['ssh_unavailable', 'ssh_unreachable', 'ssh_disconnected', 'ssh_connection_lost', 'sftp_unavailable', 'unreachable', 'connection_lost'];
     const PRIVATE_KEY = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/;
     const HOST_PATTERN = /^[A-Za-z0-9._:[\]-]+$/;
@@ -11895,7 +11893,7 @@
         instance.booted = false;
         coverEditor(tr('codeStudio.openingWorkspace', 'Opening {{name}}...', { name: workspaceDisplayLabel(next) }));
         // Requests of the old workspace that are still in flight must not land in the new one.
-        instance.treeRequest = instance.openRequest = instance.pathRequest = instance.gitRequest = Symbol('workspace');
+        instance.treeRequest = instance.openRequest = instance.pathRequest = instance.gitRequest = instance.projectRequest = Symbol('workspace');
         if (instance.agentAbortController) instance.agentAbortController.abort();
         closeTerminalSessionSockets(instance);
         lspShutdownInstance(instance);
@@ -11997,7 +11995,7 @@
 
 ;
 /* ui/js/desktop/apps/code-studio/workspace-connect.js */
-    // Plan C (SSH workspaces): the "Connect to SSH Folder" dialog with its host list and the form for a new host.
+    // Folders on other computers: the "Connect to SSH Folder" dialog with its host list and the form for a new host.
     // The folder browser, the host key cards and the final step are in workspace-connect-folders.js.
 
     const WSD_FOCUS_ATTRS = ['data-wsd-trust', 'data-wsd-trust-cancel', 'data-wsd-retry', 'data-wsd-other-host'];
@@ -12423,7 +12421,7 @@
 
 ;
 /* ui/js/desktop/apps/code-studio/workspace-connect-folders.js */
-    // Plan C (SSH workspaces): the right side of the connect dialog: folder browser, host key cards, opening the folder.
+    // Folders on other computers: the right side of the connect dialog: folder browser, host key cards, opening the folder.
 
     function dialogDestroyEmbed(dialog) {
         const embed = dialog.embed;
@@ -12722,7 +12720,7 @@
 
 ;
 /* ui/js/desktop/apps/code-studio/lsp-protocol.js */
-/* Code Studio LSP protocol helpers (IDE package 2b): language mapping, workspace URIs, LSP diagnostics to Code
+/* Code Studio LSP protocol helpers: language mapping, workspace URIs, LSP diagnostics to Code
    Studio problems and LSP positions. Pure functions without DOM access. The same file runs inside the code-studio
    bundle (window.CodeStudioLSPProtocol) and under node (lsp-protocol.test.cjs). */
 (function (root, factory) {
@@ -12831,7 +12829,7 @@
         return isFinite(number) && number > 0 ? number : 0;
     }
 
-    // The diagnostic as the server sent it: quick fixes (plan 2c) send it back in the textDocument/codeAction context.
+    // The diagnostic as the server sent it: quick fixes send it back in the textDocument/codeAction context.
     function rawDiagnostic(item, start, end) {
         var raw = {
             range: {
@@ -12911,10 +12909,10 @@
 
 ;
 /* ui/js/desktop/apps/code-studio/lsp.js */
-    // IDE package 2b: the LSP client core of Code Studio.
+    // The LSP client core of Code Studio.
     //
     // One @codemirror/lsp-client LSPClient per language and window talks to a language server inside the container
-    // through the bridge GET /api/code-studio/lsp?lang=<language> (plan 2a). The bridge carries one JSON-RPC message
+    // through the bridge GET /api/code-studio/lsp?lang=<language>. The bridge carries one JSON-RPC message
     // per text frame and closes with 4404 (not installed), 4429 (too many sessions), 4500 (start failed) or 1011
     // (server exited).
     //
@@ -12928,16 +12926,16 @@
     // per open tab: split views of one file share it, and tab switches (which rebuild every view) neither close nor
     // reopen documents.
     //
-    // Plan 2c builds on lspEnsureClient, lspClientState, lspRequest, lspOnServerRequest, lspNotifyFilesChanged,
-    // lspActionExtensionFactories and lspViewForPath. Names starting with lspAct / LSP_ACT_ belong to plan 2c;
+    // lsp-actions.js builds on lspEnsureClient, lspClientState, lspRequest, lspOnServerRequest, lspNotifyFilesChanged,
+    // lspActionExtensionFactories and lspViewForPath. Names starting with lspAct / LSP_ACT_ belong there;
     // the only one declared here is the contract array lspActionExtensionFactories.
 
     const LSP_PROTOCOL = window.CodeStudioLSPProtocol;
     const LSP_LANGUAGES = ['go', 'typescript', 'python', 'cpp', 'wasbas'];
     const LSP_SERVER_NAMES = { go: 'gopls', typescript: 'TypeScript', python: 'Pyright', cpp: 'clangd', wasbas: 'WasBas' };
-    // Default budget of lspRequest (hover- and completion-sized requests of plan 2c).
+    // Default budget of lspRequest (hover- and completion-sized requests of lsp-actions.js).
     const LSP_REQUEST_TIMEOUT_MS = 3000;
-    // The LSPClient's own timeout: 15 s, so references and rename of plan 2c survive. It also covers initialize on a
+    // The LSPClient's own timeout: 15 s, so references and rename survive. It also covers initialize on a
     // cold container. The library's hover, completion, signature and definition requests share it.
     const LSP_CLIENT_TIMEOUT_MS = 15000;
     const LSP_IDLE_MS = 10 * 60 * 1000;
@@ -12952,7 +12950,7 @@
     // RequestCancelled, ContentModified and ServerCancelled are routine for hover and completion.
     const LSP_QUIET_ERROR_CODES = [-32800, -32801, -32802];
     // Merged into the 6.3.1 client capabilities, which declare none of these. applyEdit, documentChanges, prepareRename
-    // and the code action support serve plan 2c. Servers that can watch files keep doing it themselves (no dynamic
+    // and the code action support serve lsp-actions.js. Servers that can watch files keep doing it themselves (no dynamic
     // registration); Code Studio's own writes are reported with didChangeWatchedFiles either way.
     const LSP_CLIENT_CAPABILITIES = {
         workspace: {
@@ -13091,7 +13089,7 @@
         const instance = conn.instance;
         let socket;
         try {
-            // Plan C: the bridge serves the active workspace; a switch shuts the sessions down and later opens new sockets.
+            // The bridge serves the active workspace; a switch shuts the sessions down and later opens new sockets.
             socket = new WebSocket(workspaceSocketURL('/api/code-studio/lsp?lang=' + encodeURIComponent(conn.language), instance));
         } catch (_) {
             conn.socket = null;
@@ -13897,7 +13895,7 @@
             .map(match => ({ path: match[2], type: types[match[1]] }));
     }
 
-    // --- Contract API for plan 2c ---------------------------------------------------------------
+    // --- For lsp-actions.js --------------------------------------------------------------------
 
     // timeoutMs (internal, for lspRequest) bounds the wait of a starting or disconnected session: Error('timeout').
     function lspEnsureClient(language, timeoutMs) {
@@ -14022,11 +14020,11 @@
 
 ;
 /* ui/js/desktop/apps/code-studio/lsp-edits.js */
-/* Code Studio IDE package 2C: the pure half of the language server actions. Nothing here touches the DOM or the
+/* Code Studio The pure half of the language server actions. Nothing here touches the DOM or the
    studio state, so the Code Studio bundle and lsp-edits.test.cjs (node) load the same file. It turns an LSP
    WorkspaceEdit into per-file change lists, applies LSP TextEdits to plain text and groups reference locations for
    the References panel. Positions are LSP { line, character } with UTF-16 characters, the unit of JavaScript strings
-   and of CodeMirror offsets. Paths come from CodeStudioLSPProtocol.pathForUri (lsp-protocol.js, plan 2B); nothing
+   and of CodeMirror offsets. Paths come from CodeStudioLSPProtocol.pathForUri (lsp-protocol.js); nothing
    outside /workspace passes. */
 (function (root, factory) {
     'use strict';
@@ -14326,9 +14324,6 @@
     const LSP_ACT_MAX_DIALOG_SKIPPED = 50;
     const LSP_ACT_MAX_LABEL = 120;
     const LSP_ACT_REFUSE_MS = 30000;
-    const LSP_ACT_BULB_SVG = '<svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true">'
-        + '<path d="M8 1.5a4.5 4.5 0 0 0-2.62 8.16c.39.28.62.72.62 1.2v.64h4v-.64c0-.48.23-.92.62-1.2A4.5 4.5 0 0 0 8 1.5z"/>'
-        + '<path d="M6 12.5h4v.75c0 .69-.56 1.25-1.25 1.25h-1.5C6.56 14.5 6 13.94 6 13.25z"/></svg>';
 
     // --- Shared helpers ---
 
@@ -15325,8 +15320,8 @@
             toDOM() {
                 const element = document.createElement('span');
                 element.className = 'cs-lsp-bulb';
-                element.title = tr('codeStudio.lspQuickFix', 'Quick Fix...') + ' (Ctrl+.)';
-                element.innerHTML = LSP_ACT_BULB_SVG;
+                element.title = tr('codeStudio.lspQuickFix', 'Quick Fix...') + ' (' + shortcutText('Ctrl+.') + ')';
+                element.innerHTML = csIcon('quick-fix', 13);
                 return element;
             }
         };
@@ -15426,7 +15421,7 @@
 
 ;
 /* ui/js/desktop/apps/code-studio/preview-model.js */
-/* Code Studio HTML preview helpers (Plan B): previewable files, workspace-relative addresses, preview URLs, the
+/* Code Studio HTML preview helpers: previewable files, workspace-relative addresses, preview URLs, the
    pane width, device scaling and the message shape of the sandboxed preview. Pure functions without DOM access.
    The same file runs inside the code-studio bundle (window.CodeStudioPreviewModel) and under node
    (preview-model.test.cjs). */
@@ -15572,7 +15567,7 @@
 
 ;
 /* ui/js/desktop/apps/code-studio/preview.js */
-    // === Plan B: HTML preview pane ===
+    // The preview of HTML pages.
     // The view of the right dock shows the saved file through /code-studio-preview/<token>/. The page
     // runs sandboxed without allow-same-origin (the server sends the same flags as a CSP sandbox), so it has an opaque
     // origin and can never read AuraGo cookies, storage or API responses. It reaches Code Studio only via postMessage;
@@ -16423,7 +16418,18 @@
 
     function scheduleProjectRead() {
         clearTimeout(state.projectTimer);
+        state.projectSignature = projectSignature();
         state.projectTimer = setTimeout(bind(() => { readProject().catch(err => reportExtensionError('reading the project', err)); }), 250);
+    }
+
+    // Only what decides about the project counts; a new file somewhere else does not read everything again.
+    function projectFilesChanged() {
+        if (state.booted && state.projectSignature !== projectSignature()) scheduleProjectRead();
+    }
+
+    function projectSignature() {
+        return (state.treeCache[WORKSPACE_ROOT] || []).map(entry => entry.name)
+            .filter(name => PROJECT_FILES.includes(name) || PROJECT_FOLDERS.includes(name) || /^main\.(go|rs)$/.test(name)).sort().join('|');
     }
 
     on('workspace', () => scheduleProjectRead());
@@ -16709,6 +16715,7 @@
     const DECK_GAP = 24;       // free on each side of the command center
     const DECK_CENTER = 260;   // the command center does not get smaller than this before the next step
     const DECK_CENTER_SMALL = 120;
+    const DECK_CENTER_MAX = 500;
     const DECK_LEVELS = 4;
     const DECK_LAYOUTS = ['code', 'debug', 'review'];
     const DECK_DOCKS = [['sidebar', 'left'], ['bottom-dock', 'bottom'], ['right-dock', 'right']];
@@ -16906,8 +16913,8 @@
 
     /* ---- Fitting ---- */
 
-    // Finds the first step at which everything has its natural width and the command center enough room. It measures only
-    // when the width or a text has changed.
+    // Finds the first step at which everything has its natural width and the command center enough room, and puts the center
+    // in the middle of the window as far as the sides allow. It measures only when the width or a text has changed.
     function fitDeck() {
         const deck = state && state.deck;
         if (!deck) return;
@@ -16927,6 +16934,17 @@
             deck.level = level;
             if (used + center + 2 * DECK_GAP + padding <= width) break;
         }
+        if (deck.level === DECK_LEVELS) {
+            element.style.gridTemplateColumns = 'max-content minmax(0, 1fr) max-content';
+            return;
+        }
+        const [left, right] = sides.map(side => side.offsetWidth);
+        const center = Math.min(DECK_CENTER_MAX, width - padding - left - right - 2 * DECK_GAP);
+        const bar = (element.closest('.vd-window-titlebar') || element).getBoundingClientRect();
+        const middle = bar.left + bar.width / 2 - element.getBoundingClientRect().left;
+        const wanted = middle - center / 2 - DECK_GAP - padding / 2;
+        const first = Math.round(Math.max(left, Math.min(wanted, width - padding - right - 2 * DECK_GAP - center)));
+        element.style.gridTemplateColumns = `${first}px ${Math.floor(center)}px minmax(max-content, 1fr)`;
     }
 
 ;

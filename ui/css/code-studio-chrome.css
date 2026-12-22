@@ -44,28 +44,35 @@
 .cs-tab-context { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cs-tab-context { max-width: 50%; color: var(--cs-muted); font-size: var(--cs-ui-small); }
 
-/* One place for the pin, the mark of a changed file and the close button, so that a tab never changes its width. */
-.cs-tab-end { display: grid; flex: none; place-items: center; width: 16px; height: 16px; margin-right: -4px; }
+/* The pin and the mark of a changed file have their own room. The close button takes it while the pointer is on the tab, or
+   lies above the end of the name: a tab never changes its width under the pointer. */
+.cs-tab-end { display: grid; flex: none; place-items: center; min-width: 7px; }
 .cs-tab-end > * { grid-area: 1 / 1; }
+.cs-tab-end:not(:has(.cs-tab-pin, .cs-tab-modified)) { position: absolute; right: 5px; }
 .cs-tab-pin { display: grid; color: var(--cs-soft); }
 .cs-tab-pin > svg { fill: currentColor; }
 .cs-tab.pinned.modified .cs-tab-pin { display: none; }
+.cs-tab-modified.cs-dot { background: var(--cs-accent); }
 
 .cs-tab-close {
     display: grid;
     place-items: center;
-    width: 16px;
-    height: 16px;
-    border-radius: min(4px, var(--cs-corner));
+    width: 18px;
+    height: 18px;
+    margin: 0 -5px;
+    border-radius: min(5px, var(--cs-corner));
+    background: var(--cs-active);
     opacity: 0;
 }
 
-.cs-tab-close:hover { background: var(--cs-line-2); }
-.cs-tab-modified.cs-dot { background: var(--cs-accent); }
+.cs-tab-end:not(:has(.cs-tab-pin, .cs-tab-modified)) .cs-tab-close { margin: 0; box-shadow: -4px 0 5px var(--cs-active); }
+.cs-tab-close:hover { background: var(--cs-raise-3); }
 .cs-tab:is(:hover, :focus-visible) .cs-tab-close { opacity: 1; }
 .cs-tab:is(:hover, :focus-visible) .cs-tab-end > :not(.cs-tab-close) { visibility: hidden; }
 
+/* A finger does not hover: the active tab keeps its button. */
 @media (hover: none) {
+    .cs-tab.active .cs-tab-end { position: static; }
     .cs-tab.active .cs-tab-close { opacity: 1; }
     .cs-tab.active .cs-tab-end > :not(.cs-tab-close) { visibility: hidden; }
 }

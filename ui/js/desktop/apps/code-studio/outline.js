@@ -185,7 +185,7 @@
         if (!tab) return;
         const lineNumber = Math.max(1, Number(line) || 1);
         const columnNumber = Math.max(1, Number(column) || 1);
-        // IDE package 1A: jump in the editor pane the user worked in last (a linked split keeps two views).
+        // Jump in the editor pane the user worked in last (a linked split keeps two views).
         const view = focusedEditorView(tab);
         if (view && view.state && view.state.doc && state.cmModule && state.cmModule.EditorView) {
             const doc = view.state.doc;
@@ -209,15 +209,6 @@
         renderStatus();
     }
 
-    // IDE package 1A: Go to Line (Ctrl+G) and Go to Symbol open the command palette in their prefix mode.
-    function openGoToLine() {
-        if (window.CodeStudioCommandPalette && typeof window.CodeStudioCommandPalette.open === 'function') {
-            window.CodeStudioCommandPalette.open(state.windowId, ':');
-        }
-    }
+    function openGoToLine() { window.CodeStudioCommandPalette.open(state.windowId, ':'); }
 
-    function openGoToSymbol() {
-        if (window.CodeStudioCommandPalette && typeof window.CodeStudioCommandPalette.open === 'function') {
-            window.CodeStudioCommandPalette.open(state.windowId, '@');
-        }
-    }
+    function openGoToSymbol() { window.CodeStudioCommandPalette.open(state.windowId, '@'); }

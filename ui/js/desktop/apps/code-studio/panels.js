@@ -16,7 +16,7 @@
     function splitEditor(direction) {
         if (!state || isVirtualTab(activeTab())) return;
         const next = direction === 'down' ? 'down' : 'right';
-        // IDE package 1A: switching between right and down keeps both pane tabs; the same direction closes the split.
+        // Switching between right and down keeps both pane tabs; the same direction closes the split.
         if (state.splitMode === next) resetSplitState();
         else state.splitMode = next;
         renderEditor();
@@ -110,7 +110,7 @@
         divider.addEventListener('pointerdown', onPointerDown);
     }
 
-    // IDE package 1A: split view with two different files (A4). The primary pane is left or top, the secondary pane
+    // Split view with two different files. The primary pane is left or top, the secondary pane
     // right or bottom. state.splitPrimaryTab and state.splitSecondaryTab hold the tab of each pane, state.splitFocus the
     // focused one. The focused pane's tab is always the active tab, so every activeTab() caller (save, run, find, agent)
     // works on the pane the user is in.

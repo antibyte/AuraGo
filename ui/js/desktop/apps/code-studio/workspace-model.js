@@ -20,7 +20,7 @@
     const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
     // Workspace management and the container status are global; everything else under /api/code-studio/ is scoped.
     const UNSCOPED_PREFIXES = ['/api/code-studio/workspaces', '/api/code-studio/remote/', '/api/code-studio/status'];
-    // Plan A's codes for a broken SSH connection (502/503/504 and fetch network errors count too).
+    // The server's codes for a broken SSH connection (502/503/504 and fetch network errors count too).
     const CONNECTION_CODES = ['ssh_unavailable', 'ssh_unreachable', 'ssh_disconnected', 'ssh_connection_lost', 'sftp_unavailable', 'unreachable', 'connection_lost'];
     const PRIVATE_KEY = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/;
     const HOST_PATTERN = /^[A-Za-z0-9._:[\]-]+$/;

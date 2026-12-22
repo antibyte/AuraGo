@@ -1,4 +1,4 @@
-/* Code Studio HTML preview helpers (Plan B): previewable files, workspace-relative addresses, preview URLs, the
+/* Code Studio HTML preview helpers: previewable files, workspace-relative addresses, preview URLs, the
    pane width, device scaling and the message shape of the sandboxed preview. Pure functions without DOM access.
    The same file runs inside the code-studio bundle (window.CodeStudioPreviewModel) and under node
    (preview-model.test.cjs). */

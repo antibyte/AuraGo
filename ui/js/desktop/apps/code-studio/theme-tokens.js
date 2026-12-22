@@ -123,7 +123,7 @@
         };
         const theme = {
             background: resolveColor('--cs-isle'), foreground: text,
-            cursor: resolveColor('--cs-cursor'), cursorAccent: resolveColor('--cs-isle'),
+            cursor: text, cursorAccent: resolveColor('--cs-isle'),
             selectionBackground: resolveColor('--cs-selection-strong'), selectionInactiveBackground: resolveColor('--cs-selection'),
             black: light ? text : resolveColor('--cs-raise-2'), brightBlack: resolveColor('--cs-muted'),
             white: resolveColor('--cs-soft'), brightWhite: text

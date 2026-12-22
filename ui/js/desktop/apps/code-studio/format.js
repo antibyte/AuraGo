@@ -1,4 +1,4 @@
-    // IDE package 1A: Format Document (A6) and the save actions of the editor settings.
+    // Format Document and the save actions of the editor settings.
     // Go runs gofmt in the container and JavaScript/TypeScript the TypeScript formatter of the container; both read
     // the text from stdin through /api/code-studio/exec. JSON is formatted in the browser and WasBas by its language
     // server (wasbas-lsp, textDocument/formatting). Other languages have no formatter in the image and get a notice.

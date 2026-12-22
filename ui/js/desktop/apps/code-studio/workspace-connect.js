@@ -1,4 +1,4 @@
-    // Plan C (SSH workspaces): the "Connect to SSH Folder" dialog with its host list and the form for a new host.
+    // Folders on other computers: the "Connect to SSH Folder" dialog with its host list and the form for a new host.
     // The folder browser, the host key cards and the final step are in workspace-connect-folders.js.
 
     const WSD_FOCUS_ATTRS = ['data-wsd-trust', 'data-wsd-trust-cancel', 'data-wsd-retry', 'data-wsd-other-host'];

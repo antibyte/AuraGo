@@ -1,8 +1,8 @@
-/* Code Studio IDE package 2C: the pure half of the language server actions. Nothing here touches the DOM or the
+/* Code Studio The pure half of the language server actions. Nothing here touches the DOM or the
    studio state, so the Code Studio bundle and lsp-edits.test.cjs (node) load the same file. It turns an LSP
    WorkspaceEdit into per-file change lists, applies LSP TextEdits to plain text and groups reference locations for
    the References panel. Positions are LSP { line, character } with UTF-16 characters, the unit of JavaScript strings
-   and of CodeMirror offsets. Paths come from CodeStudioLSPProtocol.pathForUri (lsp-protocol.js, plan 2B); nothing
+   and of CodeMirror offsets. Paths come from CodeStudioLSPProtocol.pathForUri (lsp-protocol.js); nothing
    outside /workspace passes. */
 (function (root, factory) {
     'use strict';

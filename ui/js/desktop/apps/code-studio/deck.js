@@ -5,6 +5,7 @@
     const DECK_GAP = 24;       // free on each side of the command center
     const DECK_CENTER = 260;   // the command center does not get smaller than this before the next step
     const DECK_CENTER_SMALL = 120;
+    const DECK_CENTER_MAX = 500;
     const DECK_LEVELS = 4;
     const DECK_LAYOUTS = ['code', 'debug', 'review'];
     const DECK_DOCKS = [['sidebar', 'left'], ['bottom-dock', 'bottom'], ['right-dock', 'right']];
@@ -202,8 +203,8 @@
 
     /* ---- Fitting ---- */
 
-    // Finds the first step at which everything has its natural width and the command center enough room. It measures only
-    // when the width or a text has changed.
+    // Finds the first step at which everything has its natural width and the command center enough room, and puts the center
+    // in the middle of the window as far as the sides allow. It measures only when the width or a text has changed.
     function fitDeck() {
         const deck = state && state.deck;
         if (!deck) return;
@@ -223,4 +224,15 @@
             deck.level = level;
             if (used + center + 2 * DECK_GAP + padding <= width) break;
         }
+        if (deck.level === DECK_LEVELS) {
+            element.style.gridTemplateColumns = 'max-content minmax(0, 1fr) max-content';
+            return;
+        }
+        const [left, right] = sides.map(side => side.offsetWidth);
+        const center = Math.min(DECK_CENTER_MAX, width - padding - left - right - 2 * DECK_GAP);
+        const bar = (element.closest('.vd-window-titlebar') || element).getBoundingClientRect();
+        const middle = bar.left + bar.width / 2 - element.getBoundingClientRect().left;
+        const wanted = middle - center / 2 - DECK_GAP - padding / 2;
+        const first = Math.round(Math.max(left, Math.min(wanted, width - padding - right - 2 * DECK_GAP - center)));
+        element.style.gridTemplateColumns = `${first}px ${Math.floor(center)}px minmax(max-content, 1fr)`;
     }

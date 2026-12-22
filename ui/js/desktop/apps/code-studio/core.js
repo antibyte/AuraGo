@@ -456,7 +456,7 @@
         if (!root) return;
         updateFileActionPolicy(root);
         updateGitControls();
-        root.querySelectorAll('[data-code-action]').forEach(button => { button.disabled = policyDisables(button.dataset.codeAction); });
+        updateQuickActions();
         const message = root.querySelector('[data-git-commit-msg]');
         if (message) message.readOnly = !canWrite();
         updateProjectReplaceControls();

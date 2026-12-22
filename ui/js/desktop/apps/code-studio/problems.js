@@ -46,7 +46,7 @@
             message: String(problem.message || '').trim(),
             source: String(problem.source || '')
         };
-        // IDE package 2b: language servers report where a finding ends; the squiggle then covers the whole range.
+        // Language servers report where a finding ends; the squiggle then covers the whole range.
         const endLine = Number(problem.endLine);
         const endColumn = Number(problem.endColumn);
         if (Number.isInteger(endLine) && Number.isInteger(endColumn)
@@ -54,7 +54,7 @@
             normalized.endLine = endLine;
             normalized.endColumn = endColumn;
         }
-        // IDE package 2b: the original LSP diagnostic travels with the problem, for textDocument/codeAction (plan 2c).
+        // The original LSP diagnostic travels with the problem, for textDocument/codeAction.
         if (problem.lsp && typeof problem.lsp === 'object') normalized.lsp = problem.lsp;
         return normalized;
     }
@@ -89,7 +89,7 @@
         setProblems([]);
     }
 
-    // IDE package 2b: a language server always publishes the complete list of one file, so its findings for that file
+    // A language server always publishes the complete list of one file, so its findings for that file
     // replace the earlier ones of the same source; other files and sources stay. List, squiggles and status counters
     // keep coming from state.problems.
     function replaceProblemsForFile(file, source, problems) {
@@ -332,7 +332,7 @@
         if (!code) return [];
         const language = tab.language || languageForPath(tab.path);
         if (language === 'json') return checkJson(code);
-        // IDE package 2b: a ready language server reports syntax errors itself; the bracket check would duplicate them.
+        // A ready language server reports syntax errors itself; the bracket check would duplicate them.
         if (lspServesPath(tab.path)) return [];
         if (BRACKET_LANGUAGES.includes(language)) return checkBrackets(code);
         return [];
@@ -550,7 +550,7 @@
             const docLine = doc.line(lineNumber);
             const from = Math.min(docLine.to, docLine.from + Math.max(0, problem.column - 1));
             let to = Math.min(docLine.to, Math.max(from + 1, docLine.from + Math.max(0, problem.column - 1)));
-            // IDE package 2b: a finding with an end (language servers) is painted over its whole range.
+            // A finding with an end (language servers) is painted over its whole range.
             if (problem.endLine) {
                 const endDocLine = doc.line(Math.min(Math.max(lineNumber, problem.endLine), doc.lines));
                 to = Math.max(to, Math.min(endDocLine.to, endDocLine.from + Math.max(0, problem.endColumn - 1)));

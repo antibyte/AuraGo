@@ -530,7 +530,7 @@
         instance.booted = false;
         coverEditor(tr('codeStudio.openingWorkspace', 'Opening {{name}}...', { name: workspaceDisplayLabel(next) }));
         // Requests of the old workspace that are still in flight must not land in the new one.
-        instance.treeRequest = instance.openRequest = instance.pathRequest = instance.gitRequest = Symbol('workspace');
+        instance.treeRequest = instance.openRequest = instance.pathRequest = instance.gitRequest = instance.projectRequest = Symbol('workspace');
         if (instance.agentAbortController) instance.agentAbortController.abort();
         closeTerminalSessionSockets(instance);
         lspShutdownInstance(instance);

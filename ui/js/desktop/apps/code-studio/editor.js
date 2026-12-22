@@ -2,7 +2,7 @@
         const editor = shellPart('[data-editor]');
         if (!editor) return;
         const tab = activeTab();
-        pruneClosedSplitPane(); // IDE package 1A: a closed secondary tab ends the split
+        pruneClosedSplitPane(); // A closed secondary tab ends the split
         state.openTabs.forEach(openTab => destroyTabView(openTab));
         editor.classList.remove('code-studio-split', 'split-right', 'split-down');
         editor.style.gridTemplateColumns = '';
@@ -153,13 +153,13 @@
         const cm = state.cmModule;
         if (!cm || !cm.EditorState || !cm.EditorView) return createTextareaEditor(container, tab, link);
         const light = usesLightEditorTheme();
-        // IDE package 1A: indentation, tab size and word wrap follow the editor settings live (view.csSettings).
+        // Indentation, tab size and word wrap follow the editor settings live (view.csSettings).
         const settingsCompartment = new cm.Compartment();
         const scheme = new cm.Compartment();
         const policy = new cm.Compartment();
         // Blame gutter of git-history.js, switched per view without rebuilding the editor.
         const blame = new cm.Compartment();
-        // IDE package 2b: the LSP extensions of lsp.js (view.csLsp). The settings switch, the read-only policy and the
+        // The LSP extensions of lsp.js (view.csLsp). The settings switch, the read-only policy and the
         // session state swap them on the open editor.
         const lspCompartment = new cm.Compartment();
         const lspInitial = lspEditorExtensions(cm, tab);
@@ -190,11 +190,12 @@
             cm.indentOnInput && cm.indentOnInput(),
             languageExtension(cm, tab.language),
             lspCompartment.of(lspInitial),
+            // Everything that is a command of the studio has its keys in shortcuts.js and never gets here.
             cm.keymap && cm.keymap.of([
                 cm.indentWithTab,
                 ...(cm.closeBracketsKeymap || []),
                 ...(cm.defaultKeymap || []),
-                // IDE package 1A: Ctrl+Shift+[ folds, Ctrl+Shift+] unfolds.
+                // Ctrl+Shift+[ folds, Ctrl+Shift+] unfolds.
                 ...(cm.foldKeymap || []),
                 // The studio ships its own find widget, so CodeMirror's search panel is skipped.
                 // Ctrl+G belongs to the studio's Go to Line, so CodeMirror's find-next binding is skipped too.
@@ -206,11 +207,7 @@
                 ...(cm.completionKeymap || []),
                 // The studio owns the problems panel and the problem navigation, so the
                 // lint panel shortcut and F8 of CodeMirror are not bound.
-                ...(cm.lintKeymap || []).filter(binding => binding.key !== 'Mod-Shift-m' && binding.key !== 'F8'),
-                // Ctrl+F and Ctrl+H are handled by the studio shortcut handler, so no
-                // second binding may run them a second time.
-                { key: 'Ctrl-s', run: bind(() => { saveCurrentFile(); return true; }) },
-                { key: 'F5', run: bind(() => { runCommand('run-entry'); return true; }) }
+                ...(cm.lintKeymap || []).filter(binding => binding.key !== 'Mod-Shift-m' && binding.key !== 'F8')
             ].filter(Boolean)),
             cm.EditorView.domEventHandlers({ focus: bind((_event, view) => {
                 tab.focusedView = view;
@@ -369,8 +366,8 @@
         }
     }
 
-    // IDE package 1A: CodeMirror commands the palette and the shortcut sheet offer (folding, multi-cursor, lines).
-    const EDITOR_COMMANDS = ['foldCode', 'unfoldCode', 'selectNextOccurrence', 'moveLineUp', 'moveLineDown', 'copyLineUp', 'copyLineDown', 'toggleComment', 'deleteLine'];
+    // CodeMirror commands the palette and the shortcut sheet offer (folding, multi-cursor, lines).
+    const EDITOR_COMMANDS = ['undo', 'redo', 'foldCode', 'unfoldCode', 'selectNextOccurrence', 'moveLineUp', 'moveLineDown', 'copyLineUp', 'copyLineDown', 'toggleComment', 'deleteLine'];
 
     function runEditorCommand(name) {
         const tab = activeTab();
@@ -378,7 +375,7 @@
         const cm = state.cmModule;
         if (!isSourceTab(tab) || !view || !view.state || !cm || !EDITOR_COMMANDS.includes(name) || typeof cm[name] !== 'function') return false;
         view.focus();
-        return cm[name](view);
+        return cm[name](name === 'undo' || name === 'redo' ? tab.view : view); // Two panes of one file share the history of the first.
     }
 
     function destroyTabView(tab, discard = false) {
@@ -421,7 +418,7 @@
     }
 
     function refreshActiveEditorZoomLayout() {
-        // IDE package 1A: both split panes can show different tabs, so every mounted editor is measured.
+        // Both split panes can show different tabs, so every mounted editor is measured.
         measureVisibleEditors();
     }
 

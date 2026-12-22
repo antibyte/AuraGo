@@ -431,6 +431,7 @@
         renderTabPicker();
         highlightActiveTreeRow();
         updateSuggestionStatus();
+        renderAgentContext();
         previewAfterTabs();
         renderDeckState();
     }

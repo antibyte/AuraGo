@@ -22,9 +22,6 @@
     const LSP_ACT_MAX_DIALOG_SKIPPED = 50;
     const LSP_ACT_MAX_LABEL = 120;
     const LSP_ACT_REFUSE_MS = 30000;
-    const LSP_ACT_BULB_SVG = '<svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true">'
-        + '<path d="M8 1.5a4.5 4.5 0 0 0-2.62 8.16c.39.28.62.72.62 1.2v.64h4v-.64c0-.48.23-.92.62-1.2A4.5 4.5 0 0 0 8 1.5z"/>'
-        + '<path d="M6 12.5h4v.75c0 .69-.56 1.25-1.25 1.25h-1.5C6.56 14.5 6 13.94 6 13.25z"/></svg>';
 
     // --- Shared helpers ---
 
@@ -1021,8 +1018,8 @@
             toDOM() {
                 const element = document.createElement('span');
                 element.className = 'cs-lsp-bulb';
-                element.title = tr('codeStudio.lspQuickFix', 'Quick Fix...') + ' (Ctrl+.)';
-                element.innerHTML = LSP_ACT_BULB_SVG;
+                element.title = tr('codeStudio.lspQuickFix', 'Quick Fix...') + ' (' + shortcutText('Ctrl+.') + ')';
+                element.innerHTML = csIcon('quick-fix', 13);
                 return element;
             }
         };

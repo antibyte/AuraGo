@@ -124,8 +124,7 @@
 .cs-agent-space { flex: 1; }
 .cs-agent-stop { background: var(--cs-danger-soft); color: var(--cs-danger); }
 
-.cs-agent-tools > .dictation-btn,
-.cs-agent-tools > [data-dictation-target] {
+.cs-agent-form .vd-dictate {
     display: inline-grid;
     place-items: center;
     width: var(--cs-icon-control);
@@ -140,3 +139,8 @@
     box-shadow: none;
     color: var(--cs-muted);
 }
+
+.cs-agent-form .vd-dictate:hover:not(:disabled) { background: var(--cs-active); color: var(--cs-text); transform: none; }
+.cs-agent-form .vd-dictate:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 1px; }
+.cs-agent-form .vd-dictate[aria-pressed="true"] { background: var(--cs-danger-soft); color: var(--cs-danger); }
+.cs-agent-form .vd-dictate > svg { width: 16px; height: 16px; }

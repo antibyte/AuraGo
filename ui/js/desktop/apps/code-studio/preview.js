@@ -1,4 +1,4 @@
-    // === Plan B: HTML preview pane ===
+    // The preview of HTML pages.
     // The view of the right dock shows the saved file through /code-studio-preview/<token>/. The page
     // runs sandboxed without allow-same-origin (the server sends the same flags as a CSP sandbox), so it has an opaque
     // origin and can never read AuraGo cookies, storage or API responses. It reaches Code Studio only via postMessage;

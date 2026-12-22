@@ -66,6 +66,13 @@
     outline-offset: -2px;
 }
 
+/* A field shows the focus on its frame. Some themes give every input a ring of its own, which would lie inside it. */
+:is(.cs-field, .cs-agent-form, .cs-tab-filter, .cs-hp-address, .cs-command-palette-input) > :is(input, textarea):focus-visible,
+.code-studio :is(.cm-content, .xterm-helper-textarea, .cs-view, .code-studio-textarea):focus-visible {
+    outline: 0 !important;
+    box-shadow: none !important;
+}
+
 /* ---- Body and rail -------------------------------------------------------------------------------------------------- */
 
 .cs-body {

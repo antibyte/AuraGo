@@ -1,4 +1,4 @@
-    // IDE package 1A: editor settings (A5). One settings object lives in localStorage and is shared by every Code
+    // Editor settings. One settings object lives in localStorage and is shared by every Code
     // Studio window of the page. The defaults are the editor's behaviour before the settings existed: 4 spaces, word
     // wrap on, everything else off. Every CodeMirror view keeps the indentation, tab size and word wrap extensions in
     // a compartment of its own (view.csSettings), so a change reaches the open editors live.
@@ -18,8 +18,9 @@
             trimTrailingWhitespace: value.trimTrailingWhitespace === true,
             insertFinalNewline: value.insertFinalNewline === true,
             formatOnSave: value.formatOnSave === true,
-            // IDE package 2b: code intelligence through the language servers; on unless switched off.
-            codeIntelligence: value.codeIntelligence !== false
+            // Code intelligence through the language servers; on unless switched off.
+            codeIntelligence: value.codeIntelligence !== false,
+            ...normalizeAppearanceSettings(value)
         };
     }
 
@@ -42,6 +43,7 @@
             localStorage.setItem(EDITOR_SETTINGS_KEY, JSON.stringify(editorSettingsCache));
         } catch (_) {}
         applyEditorSettingsToOpenEditors();
+        emitToAll('settings', { source: 'editor', settings: editorSettingsCache });
         return editorSettingsCache;
     }
 
@@ -65,7 +67,7 @@
                     try { view.dispatch({ effects: view.csSettings.reconfigure(editorSettingsExtensions(cm)) }); } catch (_) {}
                 }));
             }
-            lspApplyAvailability(); // IDE package 2b: the "Code intelligence (LSP)" switch
+            lspApplyAvailability(); // The "Code intelligence (LSP)" switch
             if (studioRoot()) renderStatus();
         }));
     }
