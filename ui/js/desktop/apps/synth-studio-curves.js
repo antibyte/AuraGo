@@ -382,7 +382,7 @@
         biquad, magnitudeDb, frequencies, eqResponse, cutoffHz, filterResponse, freqX, dbY,
         curvePaths, eqPaths, filterPaths, adsrPoints, adsrPaths, eqMarkup, filterMarkup, adsrMarkup,
         paintEq, paintFilter, paintAdsr, scheduler,
-        setPaths, waveSample, patchSample, wavePaths, lfoPaths, pitchPaths, hzAt, cutoffAt, toneAt, channelFilter,
+        setPaths, wavePaths, lfoPaths, pitchPaths, cutoffAt, toneAt, channelFilter,
         responsePaths, waveMarkup, lineMarkup, format, adsrDrag, dragOn, setInput
     };
 })();

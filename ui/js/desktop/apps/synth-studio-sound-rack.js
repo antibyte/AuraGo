@@ -99,5 +99,5 @@
         return { fx, markup, handle, change: changed };
     }
 
-    window.SynthStudioSoundRack = { create, FX_CHAIN_PRESETS };
+    window.SynthStudioSoundRack = { create };
 })();

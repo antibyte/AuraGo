@@ -77,7 +77,7 @@
         // Drafts survive switching tracks: one per track and instrument. `pinned` is a user synth opened from the library.
         const drafts = new Map(), forced = new Set(), held = new Map(), written = new Map();
         let pinned = null, active = null, editor = null, piano = null, pane = null, rail = null;
-        let octave = 4, holding = false, shownTrack = '', lit = new Set(), padNotes = new Map();
+        let octave = 4, holding = false, shownTrack = '', unticked = null, lit = new Set(), padNotes = new Map();
 
         function makeState(sourceId, applyTrackId) {
             const base = D.describe(sourceId);
@@ -137,7 +137,7 @@
                 rail.addEventListener('click', e => { const button = e.target.closest('button'); if (button) browser.handle(button); }, { signal });
                 rail.addEventListener('input', e => { if (e.target.hasAttribute('data-preset-search')) browser.filter(); }, { signal });
                 const section = rail.closest('.ss-sound-workbench');
-                if (section && !section.dataset.ticking) { section.dataset.ticking = '1'; app.ticker.add(lights, { root: section }); }
+                if (section && !unticked) unticked = app.ticker.add(lights, { root: section });
             }
         }
         const octaveKey = (step, symbol) => '<button type="button" class="ss-key is-icon is-small" data-insp-oct="' + step + '" aria-label="' + esc(tr('audition_octave') + ' ' + (step < 0 ? '−1' : '+1')) + '" title="' + esc(tr('audition_octave') + ' ' + (step < 0 ? '−1' : '+1')) + '">' + icon(symbol, 14) + '</button>';
@@ -440,7 +440,7 @@
             fx: rack.fx,
             liveTrack,
             keyNote,
-            dispose() { disposeEditor(); piano?.dispose(); piano = null; }
+            dispose() { unticked?.(); unticked = null; disposeEditor(); piano?.dispose(); piano = null; }
         };
     }
 

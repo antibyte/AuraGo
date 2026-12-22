@@ -190,5 +190,5 @@
         };
     }
 
-    window.SynthStudioKeyboard = { create, offset, noteName, BASE };
+    window.SynthStudioKeyboard = { create, offset, noteName };
 })();
