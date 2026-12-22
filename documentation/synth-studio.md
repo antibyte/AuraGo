@@ -797,7 +797,7 @@ storage) and creates every panel with one shared object, called `app` below.
 | `synth-studio-ticker.js` | animation loop, console scope, stereo meter | `.ss-lcd-scope`, `.ss-meter-box` |
 | `synth-studio-workspace.js` | rail, view switching, view hosts, dock grip, empty-song welcome | `[data-modes-slot]`, `[data-work-panel]` |
 | `synth-studio-overview.js`, `-editor.js`, `-roll.js`, `-dock.js` | Arrange: ruler tools, tracks and clips, song overview, piano roll with velocity lane, dock | `[data-editor-host]`, `[data-dock]`, `[data-dock-tools]` |
-| `synth-studio-sound.js`, `-designer.js`, `-library.js`, `-keyboard.js` | Sound view, quick sound of the dock, library, piano | `[data-inspector]`, `[data-sound-rail]`, `[data-library]` |
+| `synth-studio-sound.js`, `-sound-browser.js`, `-sound-rack.js`, `-sound-kinds.js`, `-designer.js`, `-library.js`, `-keyboard.js` | Sound view (track list and presets, FX rack, drum, GM, audio and speech panels), quick sound of the dock, synth editor, library, piano | `[data-inspector]`, `[data-sound-rail]`, `[data-library]` |
 | `synth-studio-mixer.js` | mixer view, master section, one channel for the dock | `[data-work-panel=mix]`, `[data-master-panel]` |
 | `synth-studio-params.js` | input and reset of every sound, mix and master parameter | delegated on the root |
 | `synth-studio-stage.js`, `-compose.js`, `-strudel.js` | Perform, Compose, Strudel | `[data-perform-panel]`, `[data-work-panel=strudel]` |
@@ -816,11 +816,18 @@ must keep the state of open menus and running gestures; everything a panel regis
   range inputs into dials), `finish()`, `ticker`, `notice(text)`, `fail(error)`, `confirm(title, text)`, `prompt(title, value)`.
 - Song: `model`, `presets`, `project()`, `track()`, `selection()`, `select(trackId, clipId)`, `selectTrack(trackId)`, `mutate(fn, kind)` (one
   undo step; `kind` is `'mix'`, `'metadata'` or empty), `toggleTrack(trackId, key)`, `setParameter(project, change)`, `insert(item, trackId, tick)`,
-  `trackMenu(action, trackId)`, `fx` (`add`, `move`, `remove`, `setType`, `applyChain`), `blocked()`, `readonly()`, `liveEditable(param)`, `refresh()`.
-- Transport: `audio`, `playing()`, `cursor()`, `seek(tick)`, `audition(pitch, instrument)`, `previewProject(...)`, `setSnap(ticks)`, `setZoom(value)`.
+  `trackMenu(action, trackId)`, `fx` (`add`, `move`, `remove`, `setType`, `applyChain`, `power`), `blocked()`, `readonly()`, `liveEditable(param)`, `refresh()`.
+- Transport: `audio`, `playing()`, `cursor()`, `seek(tick)`, `audition(pitch, instrument)`, `noteOn(pitch, velocity)`, `noteOff(pitch)` (held
+  notes of the on-screen piano and pads), `previewProject(...)`, `setSnap(ticks)`, `setZoom(value)`. Every held note also fires `ss-note`
+  (`{ key, pitch, on }`) on the root; the Sound view lights its keys and pads from it.
 - Navigation: `panel(name)`, `currentPanel()`, `openSound(trackId)`, `openLibrary(force)`, `design(patchId)`, `soundRailHost()`, `mixerHost()`.
 - Instruments: `instrument()`, `setInstrument(id)`, `applyInstrument(...)`, `instrumentOptions(track)`, `instLabel(track)`, `trackColor(index)`,
-  `isDrumTrack`, `isAudioTrack`, `isSpeechTrack`, `isDrumInstrumentId`, `libraryCategories()`, `patternName(pattern)`.
+  `isDrumTrack`, `isAudioTrack`, `isSpeechTrack`, `isDrumInstrumentId`, `libraryCategories()`, `patternName(pattern)`, `library`.
+
+**Sound view pieces.** `SynthStudioKeyboard.create({ host, low, high, onDown, onUp, labels }) -> { element, light, octave, hold, release, dispose }`
+is the piano; `SynthStudioKeyboard.offset(event)` maps a computer key to a semitone. A range input with `data-ss-format` shows its value with a
+unit (`SynthStudioCurves.format`). Displays with `data-drag` are dragged with `SynthStudioCurves.dragOn`, which writes into the same inputs the
+dials use.
 
 **Ticker.** `app.ticker.add(fn, { root }) -> remove` runs `fn({ time, dt })` in the one animation loop of the window, with `root` only while that element
 is shown. The loop stops while the document is hidden, the window is minimised or nothing is registered. Displays never start a loop of their
