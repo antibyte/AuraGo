@@ -6,7 +6,6 @@ Author coordinates: metres, +Y up, +Z forward. Separate solids always sink
 into each other by a few millimetres, so no two faces share a plane.
 """
 from math import cos, sin, tau
-from mathutils import Vector
 from buildkit import prism
 from solids import box, extrude, lathe, tube
 
@@ -18,7 +17,6 @@ BRICK = ('#b0644a', '#9c5440', '#bd7656')
 TIMBER = '#5e4434'
 TIMBER_LIGHT = '#7b5b43'
 PLANKS = ('#94806a', '#a28e74', '#857360', '#998269', '#8d7b69', '#aa9578')
-PLANK_END = '#6b5848'
 TAR = '#40332b'
 ROPE = '#c3a06a'
 ROPE_SHADE = '#a5845a'
@@ -166,10 +164,6 @@ def planks_z(g, x0, x1, z0, z1, top, thick, seed, nails=True):
             for z in (z0 + .07, z1 - .07):
                 nail(g, (a + b) / 2, top - dip, z)
 
-
-def ring(cx, cz, radius, count, y, start=0.0):
-    return [Vector((cx + radius * cos(tau * i / count + start), y, cz + radius * sin(tau * i / count + start)))
-            for i in range(count)]
 
 
 def lashing(g, x, z, radius, y0, turns=3, pitch=.042, sides=8):
