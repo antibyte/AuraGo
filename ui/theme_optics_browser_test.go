@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/go-rod/rod/lib/proto"
 )
 
 // TestChatThemeOpticsRenderInTheBrowser opens the real chat page in a headless
@@ -59,6 +61,11 @@ func TestChatThemeOpticsRenderInTheBrowser(t *testing.T) {
 	browser := newSmokeBrowser(t)
 	p := browser.MustPage().Timeout(60 * time.Second)
 	p.MustSetViewport(1440, 900, 1, false)
+	// This probe reads a live frame. Reduced motion paints only a single
+	// static frame, whose WebGL drawing buffer can already be discarded.
+	if err := (proto.EmulationSetEmulatedMedia{Features: []*proto.EmulationMediaFeature{{Name: "prefers-reduced-motion", Value: "no-preference"}}}).Call(p); err != nil {
+		t.Fatal(err)
+	}
 	p.MustNavigate(srv.URL).MustWaitLoad()
 	p.MustWait(`() => !!window.AuraChatThemeEffects && !!window.AuraChatThemeOptics && !!window.AuraThemeOptics`)
 

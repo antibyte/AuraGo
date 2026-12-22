@@ -1,6 +1,6 @@
 // Ocean aquarium: the scene behind the chat. Loaded as a bundle by ../ocean-aquarium.js.
 import * as THREE from 'three';
-import { createFauna } from 'ocean-aquarium-fauna';
+import { createFauna } from './fauna.js';
 import { createWaterUniforms } from './water-common.js';
 import { createWaveMaps, createBackdrop } from './water.js';
 import { createPlates } from './plates.js';

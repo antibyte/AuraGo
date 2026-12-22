@@ -403,8 +403,8 @@ const cssBundles = [
       'ui/css/chat-themes.css',
       'ui/css/chat-header-controls.css',
       'ui/css/theme-optics.css',
-      'ui/css/chat-standard.css',
-      'ui/css/chat-soundscape.css'
+      'ui/css/chat-soundscape.css',
+      'ui/css/chat-standard.css'
     ]
   },
   {

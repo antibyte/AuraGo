@@ -345,6 +345,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
   `sandbox="allow-same-origin"`. Start times over 48 hours are rejected. Verify
   `TestChatFrontend_VideoPlayerFlowRemainsPresent`.
 
+- Ocean aquarium and chat soundscapes are documented in `../documentation/chat-soundscapes.md`. Rebuild the aquarium bundle after any edit in `js/chat/ocean-aquarium/` (`node scripts/build-chat-ocean-aquarium.js`, verify with `--check`). A new soundscape is data, not engine code: a folder under `img/soundscapes/`, its `manifest.json` and one registry line in `js/chat/soundscape.js`. `soundscape.js` is part of the chat runtime bundle, so run `npm run build:ui` after editing it.
+
 ## Local Contracts
 
 - Music Generation exposes ACE-Step by default and optional ACE Music V1
