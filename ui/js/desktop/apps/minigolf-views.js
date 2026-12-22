@@ -1,6 +1,7 @@
 import { createHud, formatPower } from './minigolf-hud.js';
 import { createMenus, percentText } from './minigolf-menus.js';
 import { createScorecard } from './minigolf-scorecard.js';
+import { createTrophy } from './minigolf-trophy.js';
 import { createCoach } from './minigolf-tutorial.js';
 
 export const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -67,6 +68,7 @@ export function createView(host, tr, { assetURL = path => path, onFocusLost } = 
     const coach = createCoach($('[data-coach]'), { tr, esc, onFocusLost: () => onFocusLost?.() });
     const menus = createMenus({ showPanel, panel, tr, esc, icon, assetURL, logo: host.dataset.golfIcon });
     let restoreFocus = null, lastLabel = null, courseList = [];
+    const trophy = createTrophy({ assetURL });
 
     // Fill level of a custom range slider as 0..1 for the track gradient.
     const rangeValue = input => { const min = Number(input.min || 0), max = Number(input.max || 100); return max > min ? Math.min(1, Math.max(0, (Number(input.value) - min) / (max - min))) : 0; };
@@ -84,6 +86,7 @@ export function createView(host, tr, { assetURL = path => path, onFocusLost } = 
         const wasHidden = panel.hidden, fresh = wasHidden || label !== lastLabel;
         if (wasHidden) restoreFocus = document.activeElement;
         lastLabel = label;
+        trophy.release();
         panel.innerHTML = `<section class="mg-panel${fresh ? ' mg-panel-in' : ''}" role="dialog" aria-label="${esc(tr(label))}">${html}</section>`;
         panel.classList.toggle('mg-overlay-in', wasHidden);
         panel.hidden = false;
@@ -118,7 +121,7 @@ export function createView(host, tr, { assetURL = path => path, onFocusLost } = 
     return Object.assign({
         root, canvasHost: $('.mg-canvas'), panel, hud, coach, showPanel, progress, topbar,
         setCourses(courses) { courseList = Array.isArray(courses) ? courses : []; },
-        close() { panel.hidden = true; panel.replaceChildren(); if (restoreFocus?.isConnected && !restoreFocus.disabled) restoreFocus.focus({ preventScroll: true }); restoreFocus = null; },
+        close() { trophy.release(); panel.hidden = true; panel.replaceChildren(); if (restoreFocus?.isConnected && !restoreFocus.disabled) restoreFocus.focus({ preventScroll: true }); restoreFocus = null; },
         update(round, course, busy) {
             if (!round || !course) return;
             root.dataset.world = course.world || 'neutral'; root.dataset.course = course.id; root.dataset.turn = round.turnIndex; root.dataset.playing = String(busy);
@@ -138,6 +141,6 @@ export function createView(host, tr, { assetURL = path => path, onFocusLost } = 
             hud.power(strength, formatted);
         },
         track(value) { const el = $('[data-track]'); if (el) el.textContent = value?.title || '♪'; },
-        dispose() { root.removeEventListener('keydown', trap); root.removeEventListener('input', onRangeInput); menus.disposeMenus(); hud.dispose(); coach.dispose(); this.disposeScorecard(); root.remove(); }
-    }, menus, createScorecard({ showPanel, tr, esc, icon, panel, reduced: () => root.dataset.reduced === 'true' || !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches }));
+        dispose() { trophy.release(); root.removeEventListener('keydown', trap); root.removeEventListener('input', onRangeInput); menus.disposeMenus(); hud.dispose(); coach.dispose(); this.disposeScorecard(); root.remove(); }
+    }, menus, createScorecard({ showPanel, tr, esc, icon, panel, trophy, reduced: () => root.dataset.reduced === 'true' || !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches }));
 }

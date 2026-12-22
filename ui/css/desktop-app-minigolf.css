@@ -483,6 +483,13 @@ p.mg-loading{padding:24px}
 .mg-trophy{position:relative;display:grid;place-items:center;height:128px;margin:-4px 0 4px}
 .mg-trophy::before{content:'';position:absolute;left:50%;top:50%;width:220px;height:220px;margin:-110px 0 0 -110px;border-radius:50%;background:repeating-conic-gradient(#ffc93c3d 0 9deg,#ffc93c00 9deg 30deg);-webkit-mask:radial-gradient(circle,#000 18%,#0000 66%);mask:radial-gradient(circle,#000 18%,#0000 66%);animation:mg-spin 24s linear infinite;pointer-events:none}
 .mg-trophy svg{position:relative;width:118px;height:118px;filter:drop-shadow(0 8px 14px #8a560066)}
+/* Live 3D cup (minigolf-trophy.js): a larger stage that takes no more room than the SVG's (the
+   margin reaches into the panel padding); the SVG stays until the first frame is drawn. Its rays are
+   still and fade out inside the stage, so the panel's edge never cuts them. */
+.mg-trophy[data-stage="3d"]{height:148px;margin:-20px 0 -4px}
+.mg-trophy[data-stage="3d"]::before{top:0;width:320px;height:100%;margin:0 0 0 -160px;border-radius:0;background:repeating-conic-gradient(from 8deg,#ffc93c00,#ffc93c30 5deg,#ffc93c00 11deg 30deg);-webkit-mask:radial-gradient(closest-side,#000,#0009 40%,#0000);mask:radial-gradient(closest-side,#000,#0009 40%,#0000);animation:none}
+.mg-trophy canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.mg-trophy[data-live] svg{display:none}
 .mg-panel .mg-winner{margin:0 0 8px;font-size:32px;text-align:center}
 .mg-podium{display:flex;align-items:flex-end;justify-content:center;gap:10px;margin:18px 0 0;padding:0;list-style:none}
 .mg-step{display:grid;flex:1 1 0;justify-items:center;gap:2px;max-width:200px;min-width:0}
@@ -529,6 +536,7 @@ p.mg-loading{padding:24px}
     .mg-grade-rows li>b{grid-column:3;grid-row:1/4}
     .mg-trophy{height:108px}
     .mg-trophy svg{width:100px;height:100px}
+    .mg-trophy[data-stage="3d"]{height:128px}
 }
 
 /* 10 Coach marks: one non-modal bubble over the stage; only the demo dot loops (reduced motion shows a static arrow instead). */

@@ -32,7 +32,7 @@ export function finishedHoles(player, round) {
 }
 
 // Scorecard table while a round runs; podium, single-player card or practice result once it ended.
-export function createScorecard({ showPanel, tr, esc, icon = () => '', panel = null, reduced = () => false }) {
+export function createScorecard({ showPanel, tr, esc, icon = () => '', panel = null, reduced = () => false, trophy: slot = null }) {
     let countFrame = 0;
     const dot = player => `<i class="mg-dot" style="--mg-player:${esc(colorValue(player.color))}"></i>`;
     const button = (action, text, primary = false, symbol = '', after = false) => `<button ${primary ? 'class="mg-primary" ' : ''}data-action="${action}">${after || !symbol ? '' : icon(symbol)}<span>${esc(text)}</span>${after && symbol ? icon(symbol) : ''}</button>`;
@@ -61,7 +61,7 @@ export function createScorecard({ showPanel, tr, esc, icon = () => '', panel = n
             return `<li data-grade="${name}" style="--mg-i:${index}">${dot(player)}<span class="mg-result-name">${esc(player.name)}</span><strong class="mg-grade-chip">${esc(gradeTitle(name, tr))}</strong>${starRow(holeStars(player.strokes, course.par))}<b data-countup="${player.strokes}">${player.strokes}</b></li>`;
         }).join('')}</ul>`;
     }
-    // Trophy area of the end screens; the container stays stable so a richer trophy can be mounted into it.
+    // Trophy area of the end screens: the SVG cup, replaced by the live 3D cup where that works.
     const trophy = () => `<div class="mg-trophy" data-trophy aria-hidden="true"><svg viewBox="0 0 120 120" focusable="false"><defs><linearGradient id="mg-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b8"/><stop offset=".45" stop-color="#ffcc47"/><stop offset="1" stop-color="#b7720f"/></linearGradient></defs><path fill="none" stroke="url(#mg-gold)" stroke-width="7" d="M36 26H18c0 20 10 30 24 31M84 26h18c0 20-10 30-24 31"/><path fill="url(#mg-gold)" d="M32 16h56v30c0 19-13 32-28 32S32 65 32 46zM54 76h12v14H54zM42 88h36l5 14H37z"/><path fill="#fff8d8" d="M60 29l5 10 11 1.6-8 7.8 1.9 11L60 54.2 50.1 59.4 52 48.4l-8-7.8L55 39z"/><path fill="#ffffff" opacity=".45" d="M39 21h8v27c0 8 2 14 6 19-9-4-14-12-14-22z"/></svg></div>`;
     // Numbers run up from zero once; the final value is already in the markup for reduced motion and tests.
     function countUp() {
@@ -143,6 +143,7 @@ export function createScorecard({ showPanel, tr, esc, icon = () => '', panel = n
     return {
         scorecard(state, focus) {
             (!state.round.completed ? progress : state.round.mode === 'practice' ? practice : state.round.players.length > 1 ? podium : single)(state, focus);
+            slot?.mount(panel?.querySelector('[data-trophy]'), { reduced: reduced(), animate: !!state.animate, tier: state.tier });
             if (state.animate) countUp();
         },
         disposeScorecard() { cancelAnimationFrame(countFrame); }

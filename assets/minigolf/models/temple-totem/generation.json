@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "model": "temple-totem",
+  "date": "2026-12-21",
+  "tripo": {
+    "tool": "tripo_text_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "quad": false,
+    "face_limit": 6000,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "prompt_text": "A tall ancient jungle temple totem pole of warm sandstone, three stacked friendly carved animal faces, a jaguar, a parrot and a frog, with turquoise and ochre paint accents and a little moss on the edges. Stylized chunky toy-like game prop for a family minigolf diorama. Smooth clean surfaces, flat matte hand-painted colours, no gloss. One single closed solid object, isolated on a plain background: no ground plane, no base, no pedestal, no cast shadow, no text.",
+    "negative_prompt": "ground plane, base, pedestal, grass, floor, sand, water, cast shadow, scenery, background, text, watermark, logo, people, glossy, metallic, photorealistic",
+    "state": "success",
+    "task_id": "01a29ab4-b682-76b5-9caa-d0840666b276",
+    "model_id": "01a29ab5-970d-7c08-bd27-9b3370acd4f9",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "task_id": "01a29abf-a08f-7325-90c9-f87e3aa8c07b",
+      "export_id": "01a29abf-a0a2-7991-9fc9-f073e87c95f1",
+      "file_name": "temple_totem.glb"
+    },
+    "raw_mesh_sha256": "c91e3062c27de209dbd910a6a423a154e112ffcf15135432d53dd12648237448",
+    "raw_mesh_bytes": 817336,
+    "_note": "One text-to-3D task and one export per model, no silent re-runs. The raw download is the signed Tripo export; it stays outside the repository.",
+    "terms": "The model was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/minigolf/models/build.py",
+    "roster": "assets/minigolf/models/models.json"
+  }
+}
