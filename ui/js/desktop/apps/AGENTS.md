@@ -4797,7 +4797,7 @@ buttons and menu popovers remain excluded from those gestures.
 - `aura-drift-*.js` implements Aura Drift, a first-party offline Virtual Desktop racer:
   a three.js 3D view (default) with a Canvas 2D fallback. The `aura-drift` entry in
   `js/desktop/core/module-loader.js` loads `vendor/aura-drift/three-runtime.js` (three.js
-  0.187.0 IIFE) first, then 59 app modules in the load order of `module-loader.js` (that list is
+  0.187.0 IIFE) first, then the app modules in the load order of `module-loader.js` (that list is
   the authority; it includes the career, surface, foliage and city modules), and last `aura-drift.js`, which exposes
   `window.AuraDriftApp = { render, dispose, stats }`. Shared state lives on
   `window.AuraDriftCore` (`CARS` 8, `DRIVERS` 8, `WEAPONS` 27, `TRICKS` 16, `MODES` 7,
@@ -4808,6 +4808,12 @@ buttons and menu popovers remain excluded from those gestures.
   `aura-drift-shell-support.js` owns the stale-loader guard (`AD.shellMissingModules`), the no-op
   post pass, the menu labels and the daily seed, and `aura-drift-cars.js` owns `AD.drawWeapons2D`.
 - `aura-drift-envmap.js` owns the sky shader and the PMREM environment (`AD.skyMaterial`, `AD.buildEnvMap`).
+- `aura-drift-pictures.js` owns the painted picture pack (`ui/3d/aura-drift/pictures-v1`: driver
+  portraits, calm and angry, and the weapon icon sheet): it loads once on first use, scales every
+  picture once per device pixel size, draws a neutral stand-in until then (`AD.drawPortrait`,
+  `AD.drawWeaponGlyph`) and hands the DOM self-repainting canvases (`AD.driverBadgeNode`,
+  `AD.weaponIconNode`). The HUD holds it (`AD.acquirePictures` / `AD.releasePictures`).
+  Guard: `scripts/test-aura-drift-pictures.mjs`.
 - `aura-drift-garage.js` owns the garage showcase (`AD.createGarage`), used by the 3D renderer.
 - `aura-drift-paint.js`: car paint material: lacquer, flakes and sliding roadside reflections (`AD.paintReady`, stub).
 - `aura-drift-wet.js`: wet road: puddles, ripples and neon reflections (`AD.wetReady`, stub).
