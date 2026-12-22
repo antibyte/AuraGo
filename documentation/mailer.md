@@ -222,7 +222,9 @@ The `mailer.Thread` struct itself does not carry `labels`, `attachments` or
 - `cursor`, `limit`, `offset` for pagination.
 - `remote=true` asks the provider for search results (one account, one folder,
   paged by provider cursor). Combining `remote=true` with local-only filters
-  returns 400, so no filter is silently dropped.
+  returns 400, so no filter is silently dropped. The UI offers **Search provider**
+  only while no filter is set and the order is newest first; setting a filter
+  goes back to the local search.
 
 The response includes `search_scope` (`local` or `provider`) and `partial`,
 so a local result is never presented as a complete provider archive.
@@ -243,7 +245,7 @@ mode.
 | `J` / `K`, arrows | Next / previous (reader) or cursor (list) |
 | Enter | Open the focused thread |
 | `E` | Archive (restore in an archive view) |
-| `Del` or `#` | Move to trash |
+| `Del` or `#` | Move to trash; for mail that lies in the trash: delete permanently, after a question |
 | `!` | Mark as spam |
 | `B` | Snooze (opens the picker) |
 | `V` | Move menu |
