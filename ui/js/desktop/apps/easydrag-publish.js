@@ -376,17 +376,18 @@
                 ? '<p class="ed-hint">' + esc(t('easydrag.ui.versions_empty')) + '</p>'
                 : '<div class="ed-versions-list">' + versions.map(v => {
                     const isLive = Number(v.revision) === liveRev;
-                    return '<div class="ed-version-row">' +
+                    return '<div class="ed-version-row' + (isLive ? ' is-live' : '') + '">' +
                         '<div class="ed-version-meta"><strong>v' + esc(v.revision) + '</strong>' +
                         (isLive ? ' <span class="ed-chip ed-chip--live">' + esc(t('easydrag.ui.versions_live')) + '</span>' : '') +
-                        '<span class="ed-muted">' + esc(core.fmt.dateTime(v.published_at)) + ' · ' +
-                        esc(ED.format.plural(t, 'easydrag.ui.group_member_count', Number(v.node_count) || 0) + ' · ' + ED.format.plural(t, 'easydrag.ui.versions_connections', Number(v.edge_count) || 0)) + '</span></div>' +
-                        (ED.metadata ? ED.metadata.noteMarkup(ed, v) : '') + (!ro ? '<button type="button" class="ed-btn ed-btn--small" data-ed-restore-rev="' + esc(v.revision) + '">' +
+                        '<span class="ed-version-date" title="' + esc(core.fmt.dateTime(v.published_at)) + '">' + esc(ED.format.date(v.published_at, 'short')) + '</span>' +
+                        '<span class="ed-muted ed-version-size">' + esc(ED.format.plural(t, 'easydrag.ui.group_member_count', Number(v.node_count) || 0) + ' · ' + ED.format.plural(t, 'easydrag.ui.versions_connections', Number(v.edge_count) || 0)) + '</span></div>' +
+                        (!ro ? '<button type="button" class="ed-btn ed-btn--small" data-ed-restore-rev="' + esc(v.revision) + '">' +
                             core.icon('history') + '<span>' + esc(t('easydrag.ui.versions_restore')) + '</span></button>' : '') +
+                        (ED.metadata ? ED.metadata.noteMarkup(ed, v) : '') +
                         '</div>';
                 }).join('') + '</div>';
             const dialog = core.modal(ed.root, {
-                title: t('easydrag.ui.versions_title'), closeLabel: t('easydrag.ui.close'),
+                title: t('easydrag.ui.versions_title'), closeLabel: t('easydrag.ui.close'), className: 'ed-modal--versions',
                 body: markup(),
                 actions: [{ id: 'close-dialog', label: t('easydrag.ui.close') }]
             });

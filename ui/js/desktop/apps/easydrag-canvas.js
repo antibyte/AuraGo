@@ -433,6 +433,8 @@
 
         // refreshSelection updates the card classes and the tools' tab stops.
         function refreshSelection() {
+            // several selected cards: a toolbar of its own shows only on the one under the pointer
+            el.classList.toggle('is-multi', ed.selection.size > 1);
             ed.model.doc.nodes.forEach(n => cards.refresh(n));
             listEl.querySelectorAll('[data-ed-focus-node]').forEach(button => button.setAttribute('aria-current', ed.selection.has(button.dataset.edFocusNode) ? 'step' : 'false'));
             selectionTick++;
@@ -691,9 +693,12 @@
                 leadsTo.get(e.source.node).push(other.label || (info(other) && info(other).label) || other.type);
             });
             const nodeMarkup = n => {
-                const targets = leadsTo.get(n.id) || [];
-                const text = (n.label || (info(n) && info(n).label) || n.type) + (targets.length ? ' → ' + targets.join(', ') : '');
-                return '<li><button type="button" tabindex="' + (ed.outlineOpen ? '0' : '-1') + '" aria-current="' + (ed.selection.has(n.id) ? 'step' : 'false') + '" data-ed-focus-node="' + esc(n.id) + '">' + esc(text) + '</button></li>';
+                const targets = (leadsTo.get(n.id) || []).join(', ');
+                const i = info(n);
+                const name = n.label || (i && i.label) || n.type;
+                return '<li><button type="button" class="ed-outline-step' + (n.settings && n.settings.disabled ? ' is-off' : '') + '" tabindex="' + (ed.outlineOpen ? '0' : '-1') + '" aria-current="' + (ed.selection.has(n.id) ? 'step' : 'false') + '" data-ed-focus-node="' + esc(n.id) + '" data-cat="' + esc(core.catOf(i)) + '" aria-label="' + esc(name + (targets ? ' → ' + targets : '')) + '">' +
+                    '<span class="ed-tile' + (i && i.trigger ? ' is-trigger' : '') + '">' + core.icon(i ? i.icon : 'tool') + '</span>' +
+                    '<span class="ed-outline-text"><span class="ed-outline-name">' + esc(name) + '</span>' + (targets ? '<span class="ed-outline-next">→ ' + esc(targets) + '</span>' : '') + '</span></button></li>';
             };
             listEl.innerHTML = (ed.groups ? ed.groups.list().map(group => '<li class="ed-outline-group"><button type="button" tabindex="' + (ed.outlineOpen ? '0' : '-1') + '" data-ed-outline-group="' + esc(group.id) + '"><strong>' + esc(group.title) + '</strong><small data-ed-outline-count="' + esc(group.id) + '">' + esc(ed.groups.countText(group)) + '</small></button><ul>' + group.members.map(id => byId.get(id)).filter(Boolean).map(nodeMarkup).join('') + '</ul></li>').join('') : '') + ed.model.doc.nodes.filter(node => !ed.groups || !ed.groups.memberOf(node.id)).map(nodeMarkup).join('');
         }

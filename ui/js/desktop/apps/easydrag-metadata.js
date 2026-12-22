@@ -240,7 +240,11 @@
     function noteMarkup(env, row) {
         if (row.note_error) return '<p class="ed-error">' + env.esc(ED.core.errorText(env.t, row.note_error)) + '</p>';
         const preview = row.note_preview || '', hidden = row.note_redacted || row.note_editable === false;
-        return '<div class="ed-version-note"><p class="ed-note-preview">' + env.esc(preview || env.t('easydrag.ui.note_empty')) + '</p>' + (hidden ? '<span class="ed-hint">' + env.esc(env.t('easydrag.ui.metadata_hidden')) + '</span>' : '') + '<div class="ed-row"><button type="button" class="ed-btn ed-btn--small" data-ed-note-read="' + env.esc(row.revision) + '">' + env.esc(env.t('easydrag.ui.note_read')) + '</button>' + (!env.readonly && !env.runView ? '<button type="button" class="ed-btn ed-btn--small" data-ed-note-edit="' + env.esc(row.revision) + '">' + env.esc(env.t('easydrag.ui.note_edit')) + '</button>' : '') + '</div></div>';
+        const read = env.esc(env.t('easydrag.ui.note_read')), edit = env.esc(env.t(preview || hidden ? 'easydrag.ui.note_edit' : 'easydrag.ui.note_add'));
+        // The note itself opens the note; a version without one offers only the pencil.
+        return '<div class="ed-version-note">' + (preview || hidden || env.readonly || env.runView
+            ? '<button type="button" class="ed-note-open" data-ed-note-read="' + env.esc(row.revision) + '" title="' + read + '"><span class="ed-note-preview">' + env.esc(preview || env.t('easydrag.ui.note_empty')) + '</span>' + (hidden ? '<span class="ed-hint">' + env.esc(env.t('easydrag.ui.metadata_hidden')) + '</span>' : '') + '</button>' : '') +
+            (!env.readonly && !env.runView ? '<button type="button" class="' + (preview || hidden ? 'ed-icon-btn' : 'ed-btn ed-btn--ghost ed-btn--small') + '" data-ed-note-edit="' + env.esc(row.revision) + '" title="' + edit + '" aria-label="' + edit + '">' + ED.core.icon('pencil') + (preview || hidden ? '' : '<span>' + edit + '</span>') + '</button>' : '') + '</div>';
     }
     function bindNotes(env, view, rows, paint) {
         const listener = event => {
