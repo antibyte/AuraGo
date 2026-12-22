@@ -113,7 +113,7 @@ export async function createMaterials({ THREE, renderer, base = '', quality = 'h
       if (!spec.glass && !spec.clear) shader.fragmentShader = shader.fragmentShader.replace('#include <aomap_fragment>', G.SURFACE_AO);
       if (room) addRoomLight(shader, room, G.SURFACE_AO);
     };
-    const variant = material.defines.SW_SIGNAL === '' ? '-signal' : room ? (room === 'resident' ? '-resident' : '-lamplit') : '';
+    const variant = material.defines.SW_SIGNAL === '' ? '-signal' : room ? (room === 'resident' ? '-resident' : room === 'loose' ? '-loose' : '-lamplit') : '';
     material.customProgramCacheKey = () => 'sysworld-model-' + family + variant;
     programs.add(family + (world ? '-world' : ''));
     return material;

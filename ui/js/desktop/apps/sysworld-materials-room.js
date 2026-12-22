@@ -12,7 +12,7 @@ import { LOBBIES, lobbyBounds } from './sysworld-lobbies.js';
 const PAVILION = {
   lamps: [[-.6, 5.0, -2.6, 2.6], [-2.3, 5.9, -1.7, 1.3], [1.1, 6.2, -3.7, 1.5], [1.5, 5.5, -1.6, 1.1], [-2.2, 5.4, -4.0, 1.2],
     [-2.6, 3.7, 2.6, 1.2], [1.4, 3.7, 3.0, .9], [-1.8, 6.6, 3.0, 1.3]],
-  box: [[0, 4.4, 0], [5.86, 4.6, 5.86]],
+  box: [[0, 4.4, 0], [5.86, 4.6, 5.86]], day: .4, shade: [1.18, 1.06, .92],
 };
 const both = (...lamps) => lamps.flatMap(([x, y, z, s]) => [[-x, y, z, s], [x, y, z, s]]);
 const ROOMS = {
@@ -32,6 +32,8 @@ const ROOMS = {
 const HALL = { day: .55, shade: [.94, .82, .68] };
 // A part that moves about its own pivot, a door leaf for example, sees its hall as an even glow from both sides.
 const PART = { ...HALL, lamps: [[0, 2.4, 2.6, 2.4], [0, 2.4, -2.6, 2.4]], box: [[0, 0, 0], [4, 4, 4]] };
+// Loose pieces that stand in a quay pavilion as well as out of doors: they find the pavilion they are in by their place.
+const LOOSE = new Set(['console', 'archive-shelf', 'cargo', 'hologram', 'telescope', 'bench']);
 const HOMES = {
   'agent-spire': 'lobby-agent', 'memory-archive': 'lobby-memory', 'integration-gate': 'lobby-integrations',
   'mission-terminal': 'lobby-missions', 'compute-foundry': 'lobby-infra', 'knowledge-atrium': 'lobby-graph',
@@ -48,7 +50,7 @@ const INDOORS = [
 const COUNT = 8;
 for (const [id, room] of Object.entries(ROOMS)) if (room.lamps.length > COUNT) throw Error('sysworld room: too many lamps in ' + id);
 
-export const roomOf = (id, part) => id.startsWith('robot-') ? 'resident' : !ROOMS[id] ? '' : part && id.startsWith('lobby-') ? 'part' : id;
+export const roomOf = (id, part) => id.startsWith('robot-') ? 'resident' : LOOSE.has(id) ? 'loose' : !ROOMS[id] ? '' : part && id.startsWith('lobby-') ? 'part' : id;
 
 const VERTEX_PARS = `
 varying vec3 vSwRoom, vSwRoomN;`;
@@ -82,6 +84,22 @@ const LIGHT = /* glsl */`
       reflectedLight.directSpecular += diffuseColor.rgb * metalnessFactor * lamp * glint;
     }
   }`;
+const LOOSE_VERTEX = /* glsl */`
+  {
+    vec4 p = vec4(transformed, 1.0);
+    mat3 turn = mat3(modelMatrix);
+    #ifdef USE_BATCHING
+      p = batchingMatrix * p; turn = turn * mat3(batchingMatrix);
+    #endif
+    #ifdef USE_INSTANCING
+      p = instanceMatrix * p; turn = turn * mat3(instanceMatrix);
+    #endif
+    p = modelMatrix * p;
+    vec2 home = swPavilions[0];
+    for (int i = 1; i < ${interiors.length}; i++) if (distance(p.xz, swPavilions[i]) < distance(p.xz, home)) home = swPavilions[i];
+    vSwRoom = p.xyz - vec3(home.x, 0.0, home.y); vSwRoomN = turn * normal;
+  }
+#include <project_vertex>`;
 const RESIDENT_VERTEX = /* glsl */`
   {
     vec3 p = (modelMatrix * vec4(transformed, 1.0)).xyz;
@@ -112,13 +130,18 @@ export function addRoomLight(shader, id, anchor) {
       .replace(anchor, anchor + RESIDENT_LIGHT);
     return;
   }
-  const { lamps, box: [mid, half], at = [0, 0, 0], day = .16, shade = [1, 1, 1], only = 0 } = ROOMS[id] || PART;
+  const { lamps, box: [mid, half], at = [0, 0, 0], day = .16, shade = [1, 1, 1], only = 0 } = id === 'loose' ? { ...PAVILION, only: 1 } : ROOMS[id] || PART;
   Object.assign(shader.uniforms, {
     swLamps: { value: Array.from({ length: COUNT }, (_, i) => lamps[i] || [0, 0, 0, 0]).flat() },
     swRoomAt: { value: at }, swRoomMid: { value: mid }, swRoomHalf: { value: half },
     swRoomShade: { value: shade }, swRoomDay: { value: [day, only] },
   });
-  shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 swRoomAt;' + VERTEX_PARS)
+  if (id === 'loose') {
+    shader.uniforms.swPavilions = { value: interiors.flatMap(r => [r.x, r.z]) };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\nuniform vec2 swPavilions[${interiors.length}];` + VERTEX_PARS)
+      .replace('#include <project_vertex>', LOOSE_VERTEX);
+  } else shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 swRoomAt;' + VERTEX_PARS)
     .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSwRoom = position + swRoomAt; vSwRoomN = normal;');
   shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>' + FRAGMENT_PARS)
     .replace(anchor, anchor + LIGHT);

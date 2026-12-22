@@ -205,6 +205,7 @@ attribute vec3 aTint;
 attribute vec2 aSeed;   // size, twinkle phase
 uniform float uSkyStars, uSkyTime, uSkyPixel;
 varying vec3 vCol;
+varying float vCore;
 ${SKY_GLSL}
 void main(){
   vec3 d = position;
@@ -212,14 +213,17 @@ void main(){
   float tw = 0.86 + 0.14 * sin(uSkyTime * (1.3 + aSeed.y) + aSeed.y * 41.0) * (1.0 - 0.6 * d.y);
   vCol = aTint * tw * clear * uSkyStars * uSkyStars * smoothstep(0.012, 0.20, d.y);
   gl_PointSize = aSeed.x * uSkyPixel;
+  vCore = mix(3.2, 14.0, smoothstep(2.4, 6.0, aSeed.x));
   vec4 clip = projectionMatrix * vec4(mat3(viewMatrix) * d, 1.0);
   gl_Position = clip.xyww;
 }`;
 export const STAR_FRAGMENT = /* glsl */`
 varying vec3 vCol;
+varying float vCore;
 void main(){
   float r = length(gl_PointCoord - 0.5) * 2.0;
-  float a = exp(-r * r * 3.2) * (1.0 - smoothstep(0.75, 1.0, r));
+  // the bright ones have room for a round core and a faint glow; a small sprite stays one soft dot
+  float a = (exp(-r * r * vCore) + (vCore > 5.0 ? 0.05 * exp(-r * 3.0) : 0.0)) * (1.0 - smoothstep(0.7, 1.0, r));
   gl_FragColor = vec4(vCol * a, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

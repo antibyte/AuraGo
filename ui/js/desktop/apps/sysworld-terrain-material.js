@@ -96,10 +96,11 @@ void swSurfaceShade(){
 
   // How much of each ground there is, before their relief decides the outline.
   float sea=smoothstep(0.12,-0.5,line-0.05);
-  float shore=smoothstep(1.9,0.7,line)*(1.0-smoothstep(0.15,0.6,masks.b));
+  float shore=smoothstep(1.9,0.7,line)*(1.0-smoothstep(0.05,0.28,masks.b));
   float rockW=max(smoothstep(0.17,0.34,slope+(nMid.g-0.5)*0.22+(nFine.g-0.5)*0.1),smoothstep(0.35,0.75,masks.r+(nFine.r-0.5)*0.5));
   rockW=max(rockW,shore*(1.0-sea));
-  float sandW=clamp(masks.b*1.3+(nFine.r-0.5)*0.25,0.0,1.0)*(1.0-smoothstep(0.1,0.3,slope))*smoothstep(2.7,1.9,line);
+  // a beach is sand up to its rim, not a mixture that thins out over metres
+  float sandW=smoothstep(0.03,0.26,masks.b+(nFine.r-0.5)*0.12)*(1.0-smoothstep(0.1,0.3,slope))*smoothstep(2.7,1.9,line);
   float soilW=(1.0-sandW)*clamp(smoothstep(0.60,0.76,nMid.r+(nFine.g-0.5)*0.4)*0.75+(1.0-masks.g)*0.18+smoothstep(0.12,0.25,slope)*0.25,0.0,1.0);
   float grassW=(1.0-sandW)*clamp(0.55+masks.g*0.6+(nMid.g-0.5)*0.5,0.0,1.0);
 

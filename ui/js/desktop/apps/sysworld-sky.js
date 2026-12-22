@@ -40,10 +40,10 @@ function createStars(uniforms) {
     } while (((dust || i % 4 === 0) && Math.abs(v.dot(axis)) > .02 + rnd() * rnd() * .3) || (!dust && crowded(i)));
     v.toArray(position, i * 3);
     // many faint, a handful bright
-    const m = Math.pow(rnd(), 14), power = dust ? .025 + .07 * rnd() * rnd() : .035 + .45 * Math.pow(rnd(), 4) + 3.6 * m;
+    const m = Math.pow(rnd(), 14), power = dust ? .025 + .07 * rnd() * rnd() : .035 + .45 * Math.pow(rnd(), 4) + 3.0 * m;
     const c = colours[Math.min(5, Math.floor(rnd() * 6))];
     tint.set([c[0] * power, c[1] * power, c[2] * power], i * 3);
-    size.set([dust ? 1.3 : 1.35 + .9 * rnd() * rnd() + 3.2 * Math.sqrt(m), rnd()], i * 2);
+    size.set([dust ? 1.3 : 1.35 + .9 * rnd() * rnd() + 8.5 * Math.sqrt(m), rnd()], i * 2);
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));

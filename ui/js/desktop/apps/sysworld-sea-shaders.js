@@ -194,6 +194,11 @@ void main(){
   float path=open?40.0/max(V.y,0.03):distance(floorPos,P);
 
   vec4 field=swSeaFieldAt(P.xz);
+  // The edge of a run-up stands in front of things far behind it: on a beach the water is never deeper than the sand allows.
+  if(field.w>0.3&&P.y-field.y<1.5){
+    float most=max(P.y-field.y,0.0)*1.3+0.03;
+    if(thick>most){thick=most;path=most/max(V.y,0.08);open=false;}
+  }
   vec4 ground=swSeaFieldAt(floorPos.xz);
   float dist=distance(P,cameraPosition);
   float footprint=max(length(dFdx(P.xz)),length(dFdy(P.xz)));
@@ -350,6 +355,8 @@ void main(){
     // ripples shift the picture a little more than the bent ray alone would
     seenPath=seenThick/max(sqrt(1.0-0.565*(1.0-V.y*V.y)),0.66);
   }
+  // Light bends to at least 41 degrees below the surface, so a thin film is a short way at any angle of view.
+  if(!open){seenThick=min(seenThick,thick*2.3+0.03);seenPath=min(seenPath,seenThick/0.66);}
   vec3 floorColor=open?vec3(0.0):textureLod(swSeaColor,ruv,0.0).rgb;
   float sunUp=smoothstep(0.03,0.45,L.y);
   float causticK=smoothstep(0.02,0.5,seenThick)*exp(-seenThick*0.2)*lit*(0.35+0.65*sunUp)*(1.0-onSand*0.5);

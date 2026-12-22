@@ -356,7 +356,7 @@ export const GROUND_AO = /* glsl */`
   {
     vec3 eye = normalize(vViewPosition);
     float graze = pow(1.0 - clamp(dot(normal, eye), 0.0, 1.0), 4.0);
-    reflectedLight.indirectSpecular *= .55 + cgPolish*graze*.7 + swWet*1.8;
+    reflectedLight.indirectSpecular *= .55 + cgPolish*graze*.7 + swWet*.45;
     reflectedLight.indirectDiffuse += diffuseColor.rgb*swSunLight*vec3(1.0, .84, .62)*.012;
     float open = 1.0 - cgShade*.62;
     reflectedLight.indirectDiffuse *= mix(vec3(.5, .42, .34), vec3(1.0), open);
