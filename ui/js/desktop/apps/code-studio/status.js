@@ -1,63 +1,158 @@
-    // Status bar: container, workspace and branch on the left, cursor, language and zoom on the right, plus the
-    // short messages (flashStatus) that replace the file name for a moment.
+    // Status bar. Each piece is an item of the registry: registerStatusItem({ id, side, order, render }). render() answers
+    // null when there is nothing to say, else { text, icon, tone, title, run } and, when needed, busy: true for a spinner,
+    // dot: 'ready' | 'busy' | 'error' for a coloured dot instead of the icon, className, and dataset for hooks.
 
     function renderStatus(message) {
-        const statusEl = shellPart('[data-statusbar]');
-        if (!statusEl) return;
-        if (message === undefined && state.statusMessage) message = state.statusMessage;
-        const tab = activeTab();
-        const lang = tab ? tab.language || '' : '';
-        const lineInfo = tab ? cursorPositionText(tab) : '';
-        const modifiedCount = state.openTabs.filter(item => item.modified).length;
-        const leftItems = [];
-        const remote = workspaceIsRemote();
-        const chipFocused = !!document.activeElement && statusEl.contains(document.activeElement) && document.activeElement.matches('[data-status-remote]');
-        leftItems.push(workspaceStatusChipMarkup()); // Plan C: the workspace chip sits at the far left
-        if (!remote) leftItems.push(`<span class="cs-status-item cs-status-container" title="${esc(containerStatusLabel())}"><span class="cs-status-dot" data-status="${esc(state.containerStatus || 'unknown')}"></span>${esc(containerStatusLabel())}</span>`);
-        if (state.gitIsRepo === true) leftItems.push(`<span class="cs-status-item cs-status-branch" data-clickable data-status-branch title="${esc(tr('codeStudio.gitBranchMenu', 'Switch, create or delete branches'))}">${gitBranchIconMarkup(12)}<span>${esc(state.gitBranch || tr('codeStudio.gitDetached', 'Detached HEAD'))}</span></span>`);
-        const info = state.containerInfo || {};
-        if (info.read_only) leftItems.push(`<span class="cs-status-item">${esc(tr('codeStudio.readOnly', 'Read-only'))}</span>`);
-        if (!remote && info.network === 'none') leftItems.push(`<span class="cs-status-item" data-network="none">${esc(tr('codeStudio.networkOff', 'Network off'))}</span>`);
-        const idleLabel = remote ? '' : containerIdleLabel(info);
-        if (idleLabel) leftItems.push(`<span class="cs-status-item">${esc(idleLabel)}</span>`);
-        if (message) leftItems.push(`<span class="cs-status-item cs-status-message">${esc(message)}</span>`);
-        else if (tab) leftItems.push(`<span class="cs-status-item" title="${esc(tab.path)}">${tab.modified ? '<span class="cs-status-modified">\u25cf</span> ' : ''}${esc(baseName(tab.path))}</span>`);
-        if (modifiedCount > 0) leftItems.push(`<span class="cs-status-item cs-status-unsaved" title="${esc(tr('codeStudio.unsavedChanges', 'Unsaved changes'))}">\u25cf ${modifiedCount}</span>`);
-        const rightItems = [];
-        if (state.splitMode) rightItems.push(`<span class="cs-status-item" title="${esc(tr(state.splitMode === 'right' ? 'codeStudio.splitRight' : 'codeStudio.splitDown', 'Split'))}">${state.splitMode === 'right' ? '\u25eb' : '\u2b12'}</span>`);
-        const counts = problemCounts();
-        if (counts.errors || counts.warnings) {
-            rightItems.push(`<span class="cs-status-item cs-status-problems" data-clickable data-status-problems title="${esc(tr('codeStudio.panelProblems', 'Problems'))}">${counts.errors ? `<span class="cs-status-badge error">✖ ${esc(String(counts.errors))}</span>` : ''}${counts.warnings ? `<span class="cs-status-badge warning">⚠ ${esc(String(counts.warnings))}</span>` : ''}</span>`);
+        const bar = shellPart('[data-statusbar]');
+        if (!bar) return;
+        state.statusNote = message === undefined ? state.statusMessage || '' : message;
+        if (!bar.firstChild) {
+            bar.innerHTML = '<div class="cs-status-side" data-side="left"></div><div class="cs-status-side" data-side="right"></div><span class="cs-sr" role="status"></span>';
         }
-        if (lineInfo) rightItems.push(`<span class="cs-status-item">${esc(lineInfo)}</span>`);
-        if (isSourceTab(tab)) rightItems.push(editorIndentStatusMarkup()); // IDE package 1A
-        if (lang) rightItems.push(`<span class="cs-status-item" title="${esc(tr('codeStudio.language', 'Language'))}">${esc(lang)}</span>`);
-        const lspItem = lspStatusMarkup(tab); // IDE package 2b: the active file's language server
-        if (lspItem) rightItems.push(lspItem);
-        // The font size group: minus/plus steppers around the value, which resets the zoom on click.
-        const zoomSize = clampEditorFontSize(state.editorFontSize);
-        const zoomGlyph = path => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" width="12" height="12"><path d="${path}"/></svg>`;
-        rightItems.push(`<span class="cs-status-item cs-status-zoom" role="group" aria-label="${esc(tr('codeStudio.settingsFontSize', 'Font size'))}"><button type="button" class="cs-status-zoom-btn" data-status-zoom-out title="${esc(tr('codeStudio.zoomOut', 'Zoom Out') + ' (Ctrl+-)')}" aria-label="${esc(tr('codeStudio.zoomOut', 'Zoom Out'))}"${zoomSize <= MIN_EDITOR_FONT_SIZE ? ' disabled' : ''}>${zoomGlyph('M5 12h14')}</button><button type="button" class="cs-status-zoom-value" data-status-zoom title="${esc(tr('codeStudio.zoomReset', 'Reset Zoom') + ' (Ctrl+0)')}"${zoomSize === DEFAULT_EDITOR_FONT_SIZE ? ' disabled' : ''}>${zoomSize}px</button><button type="button" class="cs-status-zoom-btn" data-status-zoom-in title="${esc(tr('codeStudio.zoomIn', 'Zoom In') + ' (Ctrl+=)')}" aria-label="${esc(tr('codeStudio.zoomIn', 'Zoom In'))}"${zoomSize >= MAX_EDITOR_FONT_SIZE ? ' disabled' : ''}>${zoomGlyph('M12 5v14M5 12h14')}</button></span>`);
-        rightItems.push(`<span class="cs-status-item cs-status-engine">${esc(state.editorType === 'codemirror' ? 'CodeMirror' : tr('codeStudio.editorFallback', 'Basic'))}</span>`);
-        statusEl.innerHTML = leftItems.join('') + '<span class="cs-status-spacer"></span>' + rightItems.join('');
-        wireWorkspaceChip(statusEl, chipFocused); // Plan C
-        const zoom = statusEl.querySelector('[data-status-zoom]');
-        if (zoom) zoom.addEventListener('click', bind(resetEditorZoom));
-        const zoomIn = statusEl.querySelector('[data-status-zoom-in]');
-        if (zoomIn) zoomIn.addEventListener('click', bind(() => adjustEditorZoom(1)));
-        const zoomOut = statusEl.querySelector('[data-status-zoom-out]');
-        if (zoomOut) zoomOut.addEventListener('click', bind(() => adjustEditorZoom(-1)));
-        const indent = statusEl.querySelector('[data-status-indent]');
-        if (indent) indent.addEventListener('click', bind(() => openEditorSettings())); // IDE package 1A
-        const problems = statusEl.querySelector('[data-status-problems]');
-        if (problems) problems.addEventListener('click', bind(() => setActivePanel('problems')));
-        const branch = statusEl.querySelector('[data-status-branch]');
-        if (branch) branch.addEventListener('click', bind(() => {
-            const rect = branch.getBoundingClientRect();
-            showGitBranchMenu(rect.left, rect.top - 4);
-        }));
-        const lspStatus = statusEl.querySelector('[data-status-lsp]');
-        if (lspStatus) lspStatus.addEventListener('click', bind(() => lspRestart(lspStatus.dataset.statusLsp))); // IDE package 2b
+        ['left', 'right'].forEach(side => syncChildren(bar.querySelector(`[data-side="${side}"]`),
+            state.phase === 'loading' ? [] : statusItems(side).map(item => ({ key: item.id + (item.run ? '' : ':text'), item })), createStatusItem, updateStatusItem));
+        setText(bar.lastChild, state.statusNote);
+    }
+
+    function createStatusItem({ item }) {
+        const element = document.createElement(item.run ? 'button' : 'span');
+        if (item.run) {
+            element.type = 'button';
+            element.addEventListener('click', () => element.csRun(element));
+        }
+        element.innerHTML = '<span class="cs-status-icon"></span><span class="cs-status-text"></span>';
+        return element;
+    }
+
+    function updateStatusItem(element, { item }) {
+        const icon = element.firstChild;
+        const className = `cs-status-item${item.className ? ' ' + item.className : ''}`;
+        if (element.className !== className) element.className = className;
+        element.csRun = item.run;
+        setAttribute(element, 'data-status-item', item.id);
+        setAttribute(element, 'data-cs-tone', item.tone || null);
+        setAttribute(element, 'title', item.title || null);
+        setAttribute(element, 'aria-haspopup', item.menu ? 'menu' : null);
+        setAttribute(element, 'aria-label', item.run ? [item.text, item.title].filter(Boolean).join(', ') : null);
+        Object.entries(item.dataset || {}).forEach(([name, value]) => { if (element.dataset[name] !== String(value)) element.dataset[name] = value; });
+        icon.classList.toggle('cs-loader', !!item.busy);
+        icon.classList.toggle('cs-status-dot', !!item.dot && !item.busy);
+        setAttribute(icon, 'data-state', item.dot || null);
+        setIcon(icon, item.busy || item.dot ? '' : item.icon || '', 12);
+        icon.hidden = !(item.busy || item.dot || item.icon);
+        setText(element.lastChild, item.text || '');
+    }
+
+    registerStatusItem({ id: 'workspace', side: 'left', order: 10, render: workspaceStatusItem });
+
+    registerStatusItem({
+        id: 'branch', side: 'left', order: 20,
+        render() {
+            if (state.gitIsRepo !== true) return null;
+            const tracking = state.gitReview.tracking || {};
+            const steps = [[tracking.ahead, '\u2191'], [tracking.behind, '\u2193']].filter(([count]) => Number(count) > 0).map(([count, arrow]) => arrow + count).join(' ');
+            return {
+                icon: 'git', text: (state.gitBranch || tr('codeStudio.gitDetached', 'Detached HEAD')) + (steps ? ' ' + steps : ''), menu: true, dataset: { statusBranch: '' },
+                title: tr('codeStudio.gitBranchMenu', 'Switch, create or delete branches'), run: element => showGitBranchMenu(element)
+            };
+        }
+    });
+
+    registerStatusItem({
+        id: 'problems', side: 'left', order: 30,
+        render() {
+            const { errors, warnings } = problemCounts();
+            if (!errors && !warnings) return null;
+            const parts = [];
+            if (errors) parts.push(errors === 1 ? tr('codeStudio.oneError', '1 error') : tr('codeStudio.countErrors', '{{count}} errors', { count: errors }));
+            if (warnings) parts.push(warnings === 1 ? tr('codeStudio.oneWarning', '1 warning') : tr('codeStudio.countWarnings', '{{count}} warnings', { count: warnings }));
+            return {
+                icon: errors ? 'error' : 'warning', tone: errors ? 'danger' : 'warning', text: parts.join(', '), title: commandTitle('panel-problems'),
+                className: 'cs-status-problems', run: () => runCommand('panel-problems')
+            };
+        }
+    });
+
+    registerStatusItem({
+        id: 'read-only', side: 'left', order: 40,
+        render: () => (state.readOnly ? { icon: 'lock', text: tr('codeStudio.readOnly', 'Read-only'), tone: 'warning' } : null)
+    });
+
+    registerStatusItem({
+        id: 'network', side: 'left', order: 50,
+        render: () => (!workspaceIsRemote() && (state.containerInfo || {}).network === 'none'
+            ? { icon: 'offline', text: tr('codeStudio.networkOff', 'Network off'), dataset: { network: 'none' } } : null)
+    });
+
+    registerStatusItem({
+        id: 'idle', side: 'left', order: 60,
+        render() {
+            const text = workspaceIsRemote() ? '' : containerIdleLabel(state.containerInfo);
+            return text ? { icon: 'clock', text } : null;
+        }
+    });
+
+    registerStatusItem({
+        id: 'unsaved', side: 'left', order: 70,
+        render() {
+            const count = state.openTabs.filter(tab => tab.modified).length;
+            return count ? {
+                dot: 'busy', text: tr('codeStudio.countUnsaved', '{{count}} unsaved', { count }), title: commandTitle('save-all'), className: 'cs-status-unsaved', run: () => runCommand('save-all')
+            } : null;
+        }
+    });
+
+    registerStatusItem({
+        id: 'message', side: 'left', order: 1000,
+        render: () => (state.statusNote ? { text: state.statusNote, title: state.statusNote, className: 'cs-status-message' } : null)
+    });
+
+    registerStatusItem({
+        id: 'cursor', side: 'right', order: 10,
+        render() {
+            const text = cursorPositionText(activeTab());
+            return text ? { text, title: commandTitle('go-to-line'), className: 'cs-status-cursor', run: () => runCommand('go-to-line') } : null;
+        }
+    });
+
+    registerStatusItem({
+        id: 'indent', side: 'right', order: 20,
+        render() {
+            if (!isSourceTab(activeTab())) return null;
+            const { insertSpaces, tabSize } = editorSettings();
+            return {
+                text: insertSpaces ? tr('codeStudio.statusSpaces', 'Spaces: {{size}}', { size: tabSize }) : tr('codeStudio.statusTabs', 'Tabs: {{size}}', { size: tabSize }),
+                title: commandLabel('open-settings'), className: 'cs-status-extra', dataset: { statusIndent: '' }, run: () => runCommand('open-settings')
+            };
+        }
+    });
+
+    registerStatusItem({
+        id: 'language', side: 'right', order: 30,
+        render() {
+            const text = isSourceTab(activeTab()) ? languageName(activeTab().language) : '';
+            return text ? { text, title: tr('codeStudio.language', 'Language'), className: 'cs-status-extra' } : null;
+        }
+    });
+
+    registerStatusItem({ id: 'language-server', side: 'right', order: 40, render: lspStatusItem });
+
+    // Only a size other than the standard is worth a place in the bar.
+    registerStatusItem({
+        id: 'zoom', side: 'right', order: 50,
+        render: () => (state.editorFontSize === DEFAULT_EDITOR_FONT_SIZE ? null : {
+            icon: 'text-size', text: tr('codeStudio.pixels', '{{count}} px', { count: state.editorFontSize }), title: tr('codeStudio.settingsFontSize', 'Font size'), menu: true,
+            className: 'cs-status-zoom', dataset: { statusZoom: '' }, run: element => openMenu(element, () => commandMenu(['zoom-in', 'zoom-out', '-', 'zoom-reset']).map(item => Object.assign(item, { keepOpen: true })))
+        })
+    });
+
+    const LANGUAGE_NAMES = {
+        javascript: 'JavaScript', jsx: 'JavaScript JSX', typescript: 'TypeScript', tsx: 'TypeScript JSX', python: 'Python', go: 'Go', wasbas: 'WasBas', c: 'C', rust: 'Rust', json: 'JSON',
+        html: 'HTML', css: 'CSS', markdown: 'Markdown', yaml: 'YAML', sql: 'SQL', java: 'Java', php: 'PHP', xml: 'XML', shell: 'Shell', toml: 'TOML', dockerfile: 'Dockerfile'
+    };
+
+    function languageName(language) {
+        return LANGUAGE_NAMES[language] || language || tr('codeStudio.plainText', 'Plain text');
     }
 
     function flashStatus(message, duration) {
@@ -102,27 +197,22 @@
     }
 
     function cursorPositionText(tab) {
-        if (!tab || !tab.view) return '';
-        let line = 1, col = 1;
-        if (tab.view.state && tab.view.state.doc) {
-            const head = tab.view.state.selection.main.head;
-            const ln = tab.view.state.doc.lineAt(head);
+        const view = isSourceTab(tab) ? focusedEditorView(tab) || tab.view : null;
+        if (!view) return '';
+        let line = 1, col = 1, selected = 0;
+        if (view.state && view.state.doc) {
+            const head = view.state.selection.main.head;
+            const ln = view.state.doc.lineAt(head);
             line = ln.number;
             col = head - ln.from + 1;
-        } else if (tab.view.textarea) {
-            const value = tab.view.textarea.value.slice(0, tab.view.textarea.selectionStart || 0);
+            selected = view.state.selection.ranges.reduce((sum, range) => sum + range.to - range.from, 0);
+        } else if (view.textarea) {
+            const value = view.textarea.value.slice(0, view.textarea.selectionStart || 0);
+            selected = view.textarea.selectionEnd - view.textarea.selectionStart;
             const lines = value.split('\n');
             line = lines.length;
             col = lines[lines.length - 1].length + 1;
         }
-        return tr('codeStudio.cursorPosition', undefined, { line, column: col });
-    }
-
-    // Status bar entry "Spaces: 4" or "Tab Size: 4"; a click opens the settings.
-    function editorIndentStatusMarkup() {
-        const settings = editorSettings();
-        const label = settings.insertSpaces
-            ? tr('codeStudio.statusSpaces', 'Spaces: {{size}}', { size: settings.tabSize })
-            : tr('codeStudio.statusTabSize', 'Tab Size: {{size}}', { size: settings.tabSize });
-        return `<span class="cs-status-item" data-clickable data-status-indent title="${esc(tr('codeStudio.settingsTitle', 'Editor Settings'))}">${esc(label)}</span>`;
+        const position = tr('codeStudio.cursorPosition', undefined, { line, column: col });
+        return selected ? `${position} (${tr('codeStudio.countSelected', '{{count}} selected', { count: selected })})` : position;
     }

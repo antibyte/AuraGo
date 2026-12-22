@@ -9,8 +9,8 @@
             overlay.innerHTML = `<form class="cs-modal" role="dialog" aria-modal="true" aria-label="${esc(title)}">
                 <label>${esc(title)}<input name="value" value="${esc(value || '')}" autocomplete="off" spellcheck="false"></label>
                 <div class="cs-modal-actions">
-                    <button type="button" class="cs-button" data-cancel>${buttonIcon('x', 'X')}<span>${esc(tr('desktop.cancel', 'Cancel'))}</span></button>
-                    <button type="submit" class="cs-button primary">${buttonIcon('check-square', 'Y')}<span>${esc(tr('desktop.ok', 'OK'))}</span></button>
+                    <button type="button" class="cs-btn" data-cancel>${csIcon('x', 15)}<span>${esc(tr('desktop.cancel', 'Cancel'))}</span></button>
+                    <button type="submit" class="cs-btn is-primary">${csIcon('check-square', 15)}<span>${esc(tr('desktop.ok', 'OK'))}</span></button>
                 </div>
             </form>`;
             document.body.appendChild(overlay);
@@ -60,8 +60,8 @@
             overlay.innerHTML = `<div class="cs-modal" role="alertdialog" aria-modal="true">
                 <p>${esc(message)}</p>
                 <div class="cs-modal-actions">
-                    <button type="button" class="cs-button" data-cancel>${buttonIcon('x', 'X')}<span>${esc(tr('desktop.cancel', 'Cancel'))}</span></button>
-                    <button type="button" class="cs-button danger" data-confirm>${buttonIcon(confirmIcon, 'X')}<span>${esc(confirmLabel)}</span></button>
+                    <button type="button" class="cs-btn" data-cancel>${csIcon('x', 15)}<span>${esc(tr('desktop.cancel', 'Cancel'))}</span></button>
+                    <button type="button" class="cs-btn is-danger" data-confirm>${csIcon(confirmIcon, 15)}<span>${esc(confirmLabel)}</span></button>
                 </div>
             </div>`;
             document.body.appendChild(overlay);
@@ -115,58 +115,10 @@
         };
     }
 
-    function showStudioContextMenu(x, y, items) {
-        const ctx = state && state.context || {};
-        const visible = (items || []).filter(item => item && !item.hidden).map(item => ({ ...item, disabled: !!item.disabled || policyDisables(item.id) }));
-        if (!visible.length) return;
-        if (typeof ctx.showContextMenu === 'function') {
-            ctx.showContextMenu(x, y, visible);
-            return;
-        }
-        document.querySelectorAll('.cs-context-menu').forEach(menu => {
-            if (typeof menu.__codeStudioCleanup === 'function') menu.__codeStudioCleanup();
-            else menu.remove();
-        });
-        const instance = state;
-        const menu = document.createElement('div');
-        menu.className = 'cs-context-menu';
-        menu.setAttribute('role', 'menu');
-        menu.innerHTML = visible.map((item, index) => item.separator
-            ? '<div class="cs-context-separator" role="separator"></div>'
-            : `<button type="button" role="menuitem" data-context-index="${index}"${item.disabled ? ' disabled' : ''}>${buttonIcon(item.icon || 'tools', '')}<span>${esc(item.label || '')}</span>${item.shortcut ? `<kbd>${esc(item.shortcut)}</kbd>` : ''}</button>`).join('');
-        document.body.appendChild(menu);
-        const rect = menu.getBoundingClientRect();
-        menu.style.left = Math.max(8, Math.min(x, window.innerWidth - rect.width - 8)) + 'px';
-        menu.style.top = Math.max(8, Math.min(y, window.innerHeight - rect.height - 8)) + 'px';
-        let closed = false;
-        let boundClose = null;
-        let unregister = () => {};
-        const onKey = event => { if (event.key === 'Escape') cleanupMenu(); };
-        const cleanupMenu = () => {
-            if (closed) return;
-            closed = true;
-            unregister();
-            if (boundClose) document.removeEventListener('mousedown', boundClose);
-            document.removeEventListener('keydown', onKey);
-            menu.remove();
-        };
-        menu.__codeStudioCleanup = cleanupMenu;
-        runWithInstance(instance, () => {
-            unregister = registerDisposer(cleanupMenu);
-        });
-        menu.querySelectorAll('[data-context-index]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const item = visible[Number(btn.dataset.contextIndex)];
-                cleanupMenu();
-                if (item && typeof item.action === 'function') item.action();
-            });
-        });
-        setTimeout(() => {
-            if (closed) return;
-            boundClose = event => { if (!menu.contains(event.target)) cleanupMenu(); };
-            document.addEventListener('mousedown', boundClose);
-            document.addEventListener('keydown', onKey);
-        }, 0);
+    // The menu at the pointer, or below the control that opened it. anchor: a mouse event, an element or { x, y }.
+    function showStudioContextMenu(anchor, items) {
+        return openMenu(anchor, items.map(item => (item && item.id && policyDisables(item.id) ? Object.assign({}, item, { disabled: true }) : item))
+            .map(item => (item && item.shortcut ? Object.assign({}, item, { shortcut: shortcutText(item.shortcut) }) : item)));
     }
 
     function copyTextToClipboard(text) {

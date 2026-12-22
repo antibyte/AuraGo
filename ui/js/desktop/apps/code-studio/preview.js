@@ -1,14 +1,11 @@
     // === Plan B: HTML preview pane ===
-    // The pane sits right of the editor group and shows the saved file through /code-studio-preview/<token>/. The page
+    // The view of the right dock shows the saved file through /code-studio-preview/<token>/. The page
     // runs sandboxed without allow-same-origin (the server sends the same flags as a CSP sandbox), so it has an opaque
     // origin and can never read AuraGo cookies, storage or API responses. It reaches Code Studio only via postMessage;
     // a message counts only when its source is this pane's iframe, its origin is opaque and its shape matches.
 
-    const PREVIEW_PREFS_KEY = 'aurago.codeStudio.preview.v1';
     const PREVIEW_SANDBOX = 'allow-scripts allow-forms allow-modals allow-popups allow-downloads';
     const PREVIEW_VIEWPORTS = ['responsive', 'tablet', 'mobile'];
-    const PREVIEW_RESIZE_STEP = 16;
-    const PREVIEW_DEFAULT_WIDTH = 480;
     const PREVIEW_DEVICE_INSET = 34; // stage padding 24 px + device bezel 10 px
     const PREVIEW_GLYPHS = {
         eye: '<path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>',
@@ -32,35 +29,31 @@
         return `<svg class="cs-hp-glyph" viewBox="0 0 16 16" width="${pixels}" height="${pixels}" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${PREVIEW_GLYPHS[name] || ''}</svg>`;
     }
 
-    function loadPreviewPrefs() {
+    // The stored object also holds the width an older build uses for its own column; it stays as it is.
+    function previewPrefs() {
         try {
-            const saved = JSON.parse(localStorage.getItem(PREVIEW_PREFS_KEY) || '{}') || {};
-            const width = Number(saved.width);
-            return {
-                viewport: PREVIEW_VIEWPORTS.includes(saved.viewport) ? saved.viewport : 'responsive',
-                width: Number.isFinite(width) && width > 0 ? width : PREVIEW_DEFAULT_WIDTH
-            };
+            const saved = JSON.parse(localStorage.getItem(LAYOUT_MODEL.PREVIEW_PREFS_KEY) || '{}');
+            return saved && typeof saved === 'object' ? saved : {};
         } catch (_) {
-            return { viewport: 'responsive', width: PREVIEW_DEFAULT_WIDTH };
+            return {};
         }
     }
 
     function savePreviewPrefs() {
-        const preview = previewState();
         try {
-            localStorage.setItem(PREVIEW_PREFS_KEY, JSON.stringify({ viewport: preview.viewport, width: Math.round(preview.width) }));
+            localStorage.setItem(LAYOUT_MODEL.PREVIEW_PREFS_KEY, JSON.stringify(Object.assign(previewPrefs(), { viewport: previewState().viewport })));
         } catch (_) {}
     }
 
     function previewState() {
         if (!state.htmlPreview) {
-            const prefs = loadPreviewPrefs();
+            const viewport = previewPrefs().viewport;
             state.htmlPreview = {
-                open: false, pinned: false, followedPath: '',
+                opening: false, pinned: false, followedPath: '',
                 path: '', directory: false, suffix: '',
                 base: '', expiresAt: '', tokenRequest: null,
                 status: 'empty', errorTitle: '', errorDetail: '',
-                viewport: prefs.viewport, width: prefs.width,
+                viewport: PREVIEW_VIEWPORTS.includes(viewport) ? viewport : 'responsive',
                 console: [], consoleOpen: false,
                 navigation: 0, pane: null, observer: null, messageWired: false
             };
@@ -68,9 +61,8 @@
         return state.htmlPreview;
     }
 
-    function previewPane() {
-        const root = studioRoot();
-        return root ? root.querySelector('[data-html-preview]') : null;
+    function previewIsOpen() {
+        return viewIsVisible('preview');
     }
 
     function isPreviewablePath(path) {
@@ -78,31 +70,29 @@
         return !!model && model.isPreviewablePath(path);
     }
 
-    function isCodeEditorTarget(element) {
-        return !!(element && typeof element.closest === 'function' && element.closest('.cm-editor'));
-    }
-
-    // Called by renderShell and whenever the pane opens or closes. Returns true when it (re)built the pane markup.
-    function renderPreviewPane(options) {
-        const root = studioRoot();
-        const pane = previewPane();
-        if (!root || !pane) return false;
+    // The view is built once. Its frame stays in place while docks, tabs and layouts change, because moving it would load
+    // the page again.
+    function mountPreviewView(host) {
         const preview = previewState();
-        root.dataset.preview = preview.open ? 'visible' : 'hidden';
-        pane.hidden = !preview.open;
-        applyPreviewWidth();
-        if (!preview.open) return false;
-        let built = false;
-        if (preview.pane !== pane) {
-            buildPreviewPane(pane);
-            built = true;
-        }
+        host.dataset.htmlPreview = '';
+        host.classList.add('cs-preview');
+        buildPreviewPane(host);
         updatePreviewChrome();
-        if (built) {
-            if (preview.path && !(options && options.navigate === false)) navigatePreview();
-            else if (!preview.path) setPreviewStatus('empty');
-        }
-        return built;
+        if (preview.path) navigatePreview();
+        else setPreviewStatus('empty');
+        if (!preview.opening) previewFollowActiveTab();
+        return {
+            update() {
+                updatePreviewChrome();
+                if (!preview.opening) previewFollowActiveTab();
+            },
+            focus: () => host.querySelector('[data-hp-address]').focus(),
+            dispose() {
+                preview.navigation += 1;
+                preview.pane = null;
+                if (preview.observer) preview.observer.disconnect();
+            }
+        };
     }
 
     function buildPreviewPane(pane) {
@@ -114,9 +104,7 @@
             tablet: tr('codeStudio.previewTablet', 'Tablet (768 px)'),
             mobile: tr('codeStudio.previewMobile', 'Mobile (375 px)')
         };
-        pane.setAttribute('aria-label', tr('codeStudio.previewTitle', 'Preview'));
         pane.innerHTML = `
-            <div class="cs-hp-resize" data-hp-resize role="separator" aria-orientation="vertical" tabindex="0" aria-label="${trEsc('codeStudio.previewResize', 'Resize preview')}" title="${trEsc('codeStudio.previewResize', 'Resize preview')}"></div>
             <div class="cs-hp-toolbar" role="toolbar" aria-label="${trEsc('codeStudio.previewTitle', 'Preview')}">
                 <button type="button" class="cs-hp-button" data-hp-action="reload" aria-label="${trEsc('codeStudio.previewReload', 'Reload preview')}" title="${trEsc('codeStudio.previewReload', 'Reload preview')}">${previewGlyph('reload')}</button>
                 <form class="cs-hp-address" data-hp-address-form>
@@ -129,7 +117,6 @@
                 <button type="button" class="cs-hp-button cs-hp-console-button" data-hp-action="console" aria-expanded="false" aria-controls="${consoleId}" title="${trEsc('codeStudio.previewConsole', 'Console')}">${previewGlyph('alert')}<span class="cs-hp-badge" data-hp-console-count hidden>0</span></button>
                 <button type="button" class="cs-hp-button" data-hp-action="pin" aria-pressed="false" aria-label="${trEsc('codeStudio.previewPin', 'Keep showing this file')}">${previewGlyph('pin')}</button>
                 <button type="button" class="cs-hp-button" data-hp-action="external" aria-label="${trEsc('codeStudio.previewOpenExternal', 'Open in new browser tab')}" title="${trEsc('codeStudio.previewOpenExternal', 'Open in new browser tab')}">${previewGlyph('external')}</button>
-                <button type="button" class="cs-hp-button" data-hp-action="close" aria-label="${trEsc('codeStudio.previewClose', 'Close preview')}" title="${trEsc('codeStudio.previewClose', 'Close preview')}">${previewGlyph('close')}</button>
             </div>
             <div class="cs-hp-hint" data-hp-dirty role="status" hidden><span class="cs-hp-hint-dot" aria-hidden="true"></span><span>${trEsc('codeStudio.previewDirty', 'Showing saved version. Save to update the preview.')}</span></div>
             <section class="cs-hp-console" id="${consoleId}" data-hp-console hidden aria-label="${trEsc('codeStudio.previewConsole', 'Console')}">
@@ -143,21 +130,20 @@
                 <div class="cs-hp-device-label" data-hp-device-label hidden></div>
                 <div class="cs-hp-loading" data-hp-loading hidden>
                     <span class="cs-hp-shimmer"></span><span class="cs-hp-shimmer short"></span><span class="cs-hp-shimmer"></span><span class="cs-hp-shimmer short"></span>
-                    <span class="cs-hp-sr">${trEsc('codeStudio.previewLoading', 'Loading preview...')}</span>
+                    <span class="cs-sr">${trEsc('codeStudio.previewLoading', 'Loading preview...')}</span>
                 </div>
                 <div class="cs-hp-card" data-hp-empty hidden>
                     <span class="cs-hp-card-icon" aria-hidden="true">${previewGlyph('eye', 26)}</span>
                     <strong>${trEsc('codeStudio.previewEmptyTitle', 'Open an HTML file to preview it')}</strong>
                     <p>${trEsc('codeStudio.previewEmptyHint', 'HTML, HTM and SVG files open here and reload when you save.')}</p>
-                    <div class="cs-hp-card-actions"><button type="button" class="cs-button primary" data-hp-action="preview-active">${trEsc('codeStudio.previewEmptyAction', 'Preview active file')}</button></div>
+                    <div class="cs-hp-card-actions"><button type="button" class="cs-btn is-primary" data-hp-action="preview-active">${trEsc('codeStudio.previewEmptyAction', 'Preview active file')}</button></div>
                 </div>
                 <div class="cs-hp-card cs-hp-error" data-hp-error role="alert" hidden>
                     <span class="cs-hp-card-icon" aria-hidden="true">${previewGlyph('alert', 24)}</span>
                     <strong data-hp-error-title></strong>
                     <p data-hp-error-detail></p>
                     <div class="cs-hp-card-actions">
-                        <button type="button" class="cs-button primary" data-hp-action="retry">${trEsc('codeStudio.previewRetry', 'Try again')}</button>
-                        <button type="button" class="cs-button" data-hp-action="close">${trEsc('codeStudio.previewClose', 'Close preview')}</button>
+                        <button type="button" class="cs-btn is-primary" data-hp-action="retry">${trEsc('codeStudio.previewRetry', 'Try again')}</button>
                     </div>
                 </div>
             </div>`;
@@ -209,7 +195,6 @@
         }));
         const frame = pane.querySelector('[data-hp-frame]');
         frame.addEventListener('load', bind(() => onPreviewFrameLoad(frame)));
-        wirePreviewResize(pane);
         if (preview.observer) preview.observer.disconnect();
         if (typeof ResizeObserver === 'function') {
             const observer = new ResizeObserver(bind(() => applyPreviewViewport()));
@@ -229,67 +214,38 @@
         const preview = previewState();
         const next = normalizeCodeStudioPath(path);
         if (next === WORKSPACE_ROOT) return;
-        const same = preview.open && preview.path === next && !preview.directory && !preview.suffix && preview.status === 'ready';
-        preview.open = true;
-        preview.path = next;
-        preview.directory = false;
-        preview.suffix = '';
-        preview.followedPath = next;
+        const same = previewIsOpen() && preview.path === next && !preview.directory && !preview.suffix && preview.status === 'ready';
+        Object.assign(preview, { path: next, directory: false, suffix: '', followedPath: next });
         if (options && options.pin === true) preview.pinned = true;
-        const built = renderPreviewPane({ navigate: false });
-        if (built || !same) navigatePreview();
+        const built = !!preview.pane;
+        preview.opening = true;
+        showView('preview');
+        preview.opening = false;
+        if (built && !same) navigatePreview(); // Building the view loads the page by itself.
         syncPreviewEyeButton();
-        renderWindowMenus();
     }
 
     function openPreviewForActive() {
         const tab = activeTab();
-        if (isSourceTab(tab) && isPreviewablePath(tab.path)) {
-            openPreview(tab.path);
-            return;
-        }
-        const preview = previewState();
-        const wasOpen = preview.open;
-        preview.open = true;
-        const built = renderPreviewPane({ navigate: false });
-        if (preview.path && (built || !wasOpen)) navigatePreview();
-        else if (!preview.path) setPreviewStatus('empty');
-        renderWindowMenus();
+        if (isSourceTab(tab) && isPreviewablePath(tab.path)) openPreview(tab.path);
+        else showView('preview');
     }
 
     function togglePreviewPane() {
-        if (previewState().open) closePreviewPane();
+        if (previewIsOpen()) hideDock('right');
         else openPreviewForActive();
     }
 
-    function closePreviewPane() {
-        const preview = previewState();
-        if (!preview.open) return;
-        const pane = preview.pane;
-        const hadFocus = !!(pane && pane.contains(document.activeElement));
-        preview.open = false;
-        preview.consoleOpen = false;
-        preview.navigation += 1;
-        const frame = pane && pane.querySelector('[data-hp-frame]');
-        if (frame) frame.src = 'about:blank';
-        renderPreviewPane();
-        syncPreviewEyeButton();
-        renderWindowMenus();
-        measureVisibleEditors();
-        scheduleTerminalFit();
-        if (hadFocus) {
-            const view = focusedEditorView(activeTab());
-            if (view && typeof view.focus === 'function') view.focus();
-        }
-    }
-
-    // The workspace switch (workspaceActivate) calls this: a token names exactly one workspace, so the pane closes,
-    // the token is dropped and a token request still on its way is ignored when it lands.
+    // The workspace switch (workspaceActivate) calls this: a token names exactly one workspace, so the page goes away, the
+    // token is dropped and a token request still on its way is ignored when it lands.
     function resetPreview() {
         const preview = previewState();
-        closePreviewPane();
         preview.navigation += 1;
-        Object.assign(preview, { path: '', directory: false, suffix: '', base: '', expiresAt: '', tokenRequest: null, console: [], followedPath: '', pinned: false, status: 'empty', errorTitle: '', errorDetail: '' });
+        Object.assign(preview, { path: '', directory: false, suffix: '', base: '', expiresAt: '', tokenRequest: null, console: [], consoleOpen: false, followedPath: '', pinned: false });
+        if (!preview.pane) return;
+        preview.pane.querySelector('[data-hp-frame]').src = 'about:blank';
+        setPreviewStatus('empty');
+        updatePreviewChrome();
     }
 
     function ensurePreviewToken(target, force, path) {
@@ -322,7 +278,7 @@
         const target = state;
         const preview = previewState();
         const model = previewModel();
-        if (!model || !preview.open || !preview.path) {
+        if (!model || !preview.pane || !preview.path) {
             setPreviewStatus('empty');
             return;
         }
@@ -350,7 +306,7 @@
         }
         runWithInstance(target, () => {
             const frame = preview.pane && preview.pane.querySelector('[data-hp-frame]');
-            if (!frame || !preview.open) return;
+            if (!frame) return;
             if (status >= 200 && status < 300) {
                 frame.title = tr('codeStudio.previewFrameTitle', 'Preview of {{path}}', { path: previewAddressText() || '/' });
                 frame.src = url; // assigning the same URL navigates again, so this also reloads
@@ -499,9 +455,6 @@
             case 'external':
                 openPreviewInBrowserTab();
                 break;
-            case 'close':
-                closePreviewPane();
-                break;
             case 'preview-active': {
                 const tab = activeTab();
                 if (isSourceTab(tab) && isPreviewablePath(tab.path)) openPreview(tab.path);
@@ -579,6 +532,7 @@
     }
 
     function applyPreviewViewport() {
+        if (!previewIsOpen()) return; // A hidden view has no size; it catches up when it is shown.
         const preview = state && state.htmlPreview;
         const pane = preview && preview.pane;
         const model = previewModel();
@@ -600,79 +554,6 @@
         device.style.setProperty('--cs-hp-scale', String(scale));
         label.hidden = false;
         label.textContent = tr('codeStudio.previewDeviceLabel', '{{width}} × {{height}} at {{scale}}%', { width: size.width, height: size.height, scale: Math.round(scale * 100) });
-    }
-
-    function applyPreviewWidth() {
-        const root = studioRoot();
-        const model = previewModel();
-        if (!root || !model) return;
-        const preview = previewState();
-        const main = root.querySelector('.code-studio-main');
-        const pane = previewPane();
-        const available = (main ? main.getBoundingClientRect().width : 0) + (pane && !pane.hidden ? pane.getBoundingClientRect().width : 0);
-        preview.width = model.clampWidth(preview.width, preview.open ? available : 0);
-        root.style.setProperty('--cs-preview-width', preview.width + 'px');
-        const handle = pane && pane.querySelector('[data-hp-resize]');
-        if (handle) {
-            handle.setAttribute('aria-valuemin', '280');
-            handle.setAttribute('aria-valuemax', String(model.clampWidth(Number.MAX_SAFE_INTEGER, available)));
-            handle.setAttribute('aria-valuenow', String(preview.width));
-        }
-    }
-
-    function finishPreviewResize() {
-        applyPreviewWidth();
-        savePreviewPrefs();
-        measureVisibleEditors();
-        scheduleTerminalFit();
-    }
-
-    // The handle sits on the pane's left edge: dragging or ArrowLeft widens the pane, ArrowRight narrows it.
-    function wirePreviewResize(pane) {
-        const handle = pane.querySelector('[data-hp-resize]');
-        let startX = 0;
-        let startWidth = 0;
-        const onMove = bind(event => {
-            previewState().width = startWidth + (startX - event.clientX);
-            applyPreviewWidth();
-        });
-        const onUp = bind(event => {
-            handle.classList.remove('dragging');
-            pane.classList.remove('resizing');
-            try { handle.releasePointerCapture(event.pointerId); } catch (_) {}
-            handle.removeEventListener('pointermove', onMove);
-            handle.removeEventListener('pointerup', onUp);
-            handle.removeEventListener('pointercancel', onUp);
-            finishPreviewResize();
-        });
-        handle.addEventListener('pointerdown', bind(event => {
-            if (event.button !== 0) return;
-            event.preventDefault();
-            startX = event.clientX;
-            startWidth = previewState().width;
-            handle.classList.add('dragging');
-            pane.classList.add('resizing'); // the iframe would swallow pointer events mid-drag
-            handle.setPointerCapture(event.pointerId);
-            handle.addEventListener('pointermove', onMove);
-            handle.addEventListener('pointerup', onUp);
-            handle.addEventListener('pointercancel', onUp);
-        }));
-        handle.addEventListener('keydown', bind(event => {
-            const preview = previewState();
-            let next = null;
-            if (event.key === 'ArrowLeft') next = preview.width + PREVIEW_RESIZE_STEP;
-            else if (event.key === 'ArrowRight') next = preview.width - PREVIEW_RESIZE_STEP;
-            else if (event.key === 'Home') next = Number.MAX_SAFE_INTEGER;
-            else if (event.key === 'End') next = 0;
-            if (next === null) return;
-            event.preventDefault();
-            preview.width = next;
-            finishPreviewResize();
-        }));
-        handle.addEventListener('dblclick', bind(() => {
-            previewState().width = PREVIEW_DEFAULT_WIDTH;
-            finishPreviewResize();
-        }));
     }
 
     function openPreviewInBrowserTab(path) {
@@ -703,40 +584,25 @@
 
     function previewFollowActiveTab() {
         const preview = state && state.htmlPreview;
-        if (!preview || !preview.open || preview.pinned) return;
+        if (!preview || !previewIsOpen() || preview.pinned) return;
         const tab = activeTab();
         if (!isSourceTab(tab) || !isPreviewablePath(tab.path) || tab.path === preview.followedPath) return;
         openPreview(tab.path);
     }
 
-    // Hook at the end of renderBreadcrumbs: the eye button in the editor title area, follow mode, dirty hint.
-    function previewAfterBreadcrumbs() {
-        const root = studioRoot();
-        const bar = root && root.querySelector('[data-breadcrumbs]');
-        if (!bar) return;
-        bar.querySelectorAll('[data-hp-eye]').forEach(element => element.remove());
-        const tab = activeTab();
-        if (isSourceTab(tab) && isPreviewablePath(tab.path)) {
-            const label = tr('codeStudio.previewEye', 'Open preview to the side') + ' (Ctrl+Shift+V)';
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'cs-hp-eye';
-            button.dataset.hpEye = '';
-            button.setAttribute('aria-label', label);
-            button.title = label;
-            button.innerHTML = previewGlyph('eye', 15);
-            button.addEventListener('click', bind(() => {
-                const current = activeTab();
-                if (!isSourceTab(current)) return;
-                const preview = previewState();
-                if (preview.open && preview.path === current.path) closePreviewPane();
-                else openPreview(current.path);
-            }));
-            bar.appendChild(button);
-        }
+    // Called when the active tab changed: follow mode, the eye button in the tab strip and the hint about unsaved text.
+    function previewAfterTabChange() {
         syncPreviewEyeButton();
         previewFollowActiveTab();
         syncPreviewDirtyHint();
+    }
+
+    // The eye in the tab strip shows the active file, or closes the preview when it shows this file already.
+    function togglePreviewOfActiveTab() {
+        const tab = activeTab();
+        const shown = previewIsOpen() && (!isSourceTab(tab) || !isPreviewablePath(tab.path) || previewState().path === tab.path);
+        if (shown) hideDock('right');
+        else openPreviewForActive();
     }
 
     // Hook at the end of renderTabs: a tab turned dirty or clean.
@@ -750,25 +616,25 @@
         const hint = preview && preview.pane && preview.pane.querySelector('[data-hp-dirty]');
         if (!hint) return;
         const tab = state.openTabs.find(item => !isVirtualTab(item) && item.path === preview.path);
-        hint.hidden = !(preview.open && tab && tab.modified);
+        hint.hidden = !(tab && tab.modified);
     }
 
     function syncPreviewEyeButton() {
-        const root = studioRoot();
-        const eye = root && root.querySelector('[data-hp-eye]');
+        const eye = shellPart('[data-hp-eye]');
         if (!eye) return;
-        const preview = state.htmlPreview;
         const tab = activeTab();
-        eye.setAttribute('aria-pressed', String(!!(preview && preview.open && tab && preview.path === tab.path)));
-    }
-
-    function previewOpenToSideCommand() {
-        const tab = activeTab();
-        if (isSourceTab(tab) && isPreviewablePath(tab.path)) openPreview(tab.path);
-        else openPreviewForActive();
+        const file = isSourceTab(tab) && isPreviewablePath(tab.path);
+        setAttribute(eye, 'aria-pressed', String(previewIsOpen() && (!file || previewState().path === tab.path)));
     }
 
     function previewOpenInBrowserTabCommand() {
         const tab = activeTab();
         if (isSourceTab(tab) && isPreviewablePath(tab.path)) openPreviewInBrowserTab(tab.path);
     }
+
+    registerView({
+        id: 'preview', dock: 'right', order: 20, icon: 'preview', shortcut: 'Ctrl+Shift+V',
+        title: () => tr('codeStudio.previewTitle', 'Preview'),
+        mount: mountPreviewView
+    });
+    on('layout', syncPreviewEyeButton);

@@ -1,700 +1,290 @@
-/* Code Studio: tab strip and tab picker, breadcrumbs, status bar.
-   Tokens and shared classes come from code-studio.css; the load order is in js/desktop/core/module-loader.js. */
+/* Code Studio: tab strip and tab picker, breadcrumbs, status bar. */
 
-.code-studio-statusbar {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 34px;
-    padding: 6px 10px;
-    border-bottom: 1px solid var(--cs-line);
-    background: var(--vd-mat-bar-color, var(--cs-panel));
-
-    font-size: 12px;
-}
-
-.code-studio-statusbar {
-    justify-content: space-between;
-    min-height: 26px;
-    font-size: 11px;
-    font-family: var(--cs-ui-font);
-    color: var(--cs-muted);
-    border-top: 1px solid var(--cs-line);
-    border-bottom: 0;
-    padding: 0 10px;
-    background: var(--vd-mat-bar, var(--cs-panel));
-    box-shadow: var(--vd-mat-bar-edge, none);
-    gap: 12px;
-}
-
-.code-studio-statusbar > span {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.cs-tab {
-    font: inherit;
-}
-
-.cs-tab-close-icon {
-    flex-shrink: 0;
-}
-
-.cs-tab-close-icon.vd-papirus-icon {
-    filter: none;
-    opacity: 0.96;
-}
-
-.cs-tab:hover {
-    border-color: var(--cs-accent-border);
-    background: var(--cs-hover);
-}
-
-/* ── Breadcrumbs ── */
-.code-studio-breadcrumbs {
-    display: flex;
-    flex: 0 0 auto;
-    align-items: center;
-    min-height: 26px;
-    padding: 0 12px;
-    background: var(--vd-mat-bar-color, var(--cs-panel-soft));
-    border-bottom: 1px solid var(--cs-line);
-    font-size: 12px;
-    color: var(--cs-muted);
-    overflow: hidden;
-    gap: 2px;
-}
-
-.cs-breadcrumb-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 2px 5px;
-    border: 0;
-    border-radius: var(--ds-radius-xs);
-    background: transparent;
-    color: var(--cs-muted);
-    font: inherit;
-    font-size: 12px;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: color 0.12s, background 0.12s;
-}
-
-.cs-breadcrumb-item:hover {
-    color: var(--cs-text);
-    background: var(--vd-mat-hover, rgba(255, 255, 255, 0.06));
-}
-
-.cs-breadcrumb-item.current {
-    color: var(--cs-text);
-    cursor: default;
-}
-
-.cs-breadcrumb-item.current:hover {
-    background: transparent;
-}
-
-.cs-breadcrumb-sep {
-    color: var(--cs-muted);
-    opacity: 0.45;
-    font-size: 11px;
-    flex-shrink: 0;
-}
-
-.cs-tabs-empty {
-    color: var(--cs-muted);
-    font-size: 12px;
-}
+/* ---- Tabs ----------------------------------------------------------------------------------------------------------- */
 
 .cs-tab-bar {
     display: flex;
-    flex: 0 0 36px;
-    align-items: stretch;
-    gap: 1px;
-    padding: 0 4px;
-    min-width: 0;
-    border-bottom: 1px solid var(--cs-line);
-    background: var(--vd-mat-bar-color, var(--cs-panel));
-}
-
-.cs-tab-tool {
-    display: inline-flex;
+    flex: none;
     align-items: center;
-    justify-content: center;
-    align-self: center;
-    flex: 0 0 auto;
-    min-width: 28px;
-    min-height: 28px;
-    padding: 0 5px;
-    gap: 4px;
-    border: 0;
-    border-radius: var(--cs-radius-sm);
-    background: transparent;
-    color: var(--cs-muted);
-    font: 600 12px var(--cs-ui-font);
-    font-variant-numeric: tabular-nums;
-    cursor: pointer;
-    transition: background var(--cs-transition-fast), color var(--cs-transition-fast);
+    gap: 2px;
+    height: var(--cs-strip);
+    padding: 0 6px 0 4px;
 }
 
-.cs-tab-tool:disabled,
-.cs-tab-footer button:disabled {
-    opacity: .42;
-    cursor: default;
-}
-
-.cs-tab-tool:enabled:hover,
-.cs-tab-tool[aria-expanded="true"],
-.cs-tab-tool[aria-pressed="true"],
-.cs-tab-footer button:enabled:hover {
-    color: var(--cs-text);
-    background: var(--cs-hover);
-}
-
-.cs-tab-tool:focus-visible,
-.cs-tab-picker button:focus-visible {
-    outline: 2px solid var(--cs-accent);
-    outline-offset: -2px;
-}
-
-.code-studio-tabs {
+.cs-tabs {
     display: flex;
-    flex: 1 1 auto;
-    align-items: stretch;
+    flex: 1;
+    gap: 2px;
     min-width: 0;
-    margin: 0 3px;
-    border-inline: 1px solid var(--cs-line);
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: thin;
-}
-
-.code-studio-tabs::-webkit-scrollbar {
-    height: 3px;
-}
-
-.code-studio-tabs::-webkit-scrollbar-thumb {
-    background: var(--cs-border);
-    border-radius: var(--ds-radius-xs);
+    overflow: auto hidden;
+    scrollbar-width: none;
 }
 
 .cs-tab {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 120px;
-    max-width: 220px;
-    height: 35px;
-    padding: 0 8px;
-    border: 0;
-    flex-shrink: 0;
-    border-right: 1px solid var(--cs-line);
-    color: var(--cs-muted);
-    background: transparent;
-    cursor: pointer;
-}
-
-.cs-tab.active {
-    color: var(--vd-mat-selected-text, var(--cs-text));
-    background: var(--vd-mat-selected, var(--cs-panel-soft));
-    box-shadow: var(--vd-mat-selected-edge, inset 0 2px 0 var(--cs-accent));
     position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 7px;
+    max-width: 240px;
+    height: var(--cs-tab);
+    padding: 0 9px;
+    border-radius: var(--cs-radius-control);
+    color: var(--cs-muted);
+    cursor: pointer;
+    user-select: none;
+    transition: background-color var(--cs-transition-fast), color var(--cs-transition-fast);
 }
 
-.cs-tab.active::after {
-    content: '';
-    position: absolute;
-    bottom: -1px;
-    left: 0;
-    right: 0;
-    height: 1px;
-    background: var(--vd-mat-selected-color, var(--cs-panel-soft));
-}
+.cs-tab:hover { background: var(--cs-hover); color: var(--cs-text); }
+.cs-tab.active { background: var(--cs-active); color: var(--cs-text); }
+.cs-tab:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
 
 .cs-tab-name,
-.cs-tab-context {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+.cs-tab-context { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-tab-context { max-width: 50%; color: var(--cs-muted); font-size: var(--cs-ui-small); }
+
+/* One place for the pin, the mark of a changed file and the close button, so that a tab never changes its width. */
+.cs-tab-end { display: grid; flex: none; place-items: center; width: 16px; height: 16px; margin-right: -4px; }
+.cs-tab-end > * { grid-area: 1 / 1; }
+.cs-tab-pin { display: grid; color: var(--cs-soft); }
+.cs-tab-pin > svg { fill: currentColor; }
+.cs-tab.pinned.modified .cs-tab-pin { display: none; }
+
+.cs-tab-close {
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    border-radius: min(4px, var(--cs-corner));
+    opacity: 0;
 }
 
-.cs-tab-context {
-    max-width: 50%;
-    opacity: .82;
-    font: 11px var(--cs-mono-font);
+.cs-tab-close:hover { background: var(--cs-line-2); }
+.cs-tab-modified.cs-dot { background: var(--cs-accent); }
+.cs-tab:is(:hover, :focus-visible) .cs-tab-close { opacity: 1; }
+.cs-tab:is(:hover, :focus-visible) .cs-tab-end > :not(.cs-tab-close) { visibility: hidden; }
+
+@media (hover: none) {
+    .cs-tab.active .cs-tab-close { opacity: 1; }
+    .cs-tab.active .cs-tab-end > :not(.cs-tab-close) { visibility: hidden; }
 }
 
-.cs-tab-pin {
+.cs-tab.dragging { opacity: 0.45; }
+
+.cs-tab:is(.drag-over-left, .drag-over-right)::before {
+    content: "";
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: -2px;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--cs-accent);
+}
+
+.cs-tab.drag-over-right::before { right: -2px; left: auto; }
+
+.cs-tab-tools { display: flex; flex: none; align-items: center; gap: 2px; margin-left: 6px; }
+.cs-tab-tools .cs-iconbtn[aria-pressed="true"] { background: var(--cs-active); color: var(--cs-text); }
+
+.cs-tab-toggle.cs-iconbtn {
     display: inline-flex;
-    flex-shrink: 0;
     align-items: center;
-    min-height: 26px;
-    color: var(--cs-text);
+    justify-content: center;
+    gap: 3px;
+    width: auto;
+    padding: 0 5px;
+    font-size: var(--cs-ui-small);
+    font-variant-numeric: tabular-nums;
 }
 
-.cs-tab-pin:hover {
-    color: var(--cs-accent);
+/* The mail button comes from the desktop and brings its own look. */
+.cs-tab-export:empty { display: none; }
+
+.cs-tab-export > .vd-email-export-button {
+    display: inline-grid;
+    place-items: center;
+    width: var(--cs-icon-control-small);
+    min-width: 0;
+    height: var(--cs-icon-control-small);
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--cs-radius-small);
+    background: none;
+    box-shadow: none;
+    color: var(--cs-muted);
 }
 
-.cs-tab.pinned {
-    font-weight: 600;
-}
+.cs-tab-export > .vd-email-export-button:hover:not(:disabled) { background: var(--cs-active); color: var(--cs-text); transform: none; }
+.cs-tab-export > .vd-email-export-button:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 1px; }
+.cs-tab-export > .vd-email-export-button:disabled { opacity: 0.45; }
+.cs-tab-export > .vd-email-export-button :is(svg, img) { width: 14px; height: 14px; }
+
+/* ---- Tab picker ----------------------------------------------------------------------------------------------------- */
 
 .cs-tab-picker {
     position: absolute;
     z-index: 12;
-    top: 38px;
-    right: 4px;
+    top: calc(var(--cs-strip) + 2px);
+    right: 6px;
     display: flex;
     flex-direction: column;
-    width: min(390px, calc(100% - 8px));
-    max-height: min(510px, calc(100% - 44px));
-    box-sizing: border-box;
-    border: 1px solid var(--cs-border);
-    border-radius: var(--cs-radius-md);
-    background: var(--cs-panel-elevated);
-    color: var(--cs-text);
-    box-shadow: var(--cs-shadow-lg);
+    width: min(390px, calc(100% - 12px));
+    max-height: min(510px, calc(100% - var(--cs-strip) - 8px));
     overflow: hidden;
+    border: 1px solid var(--cs-line-2);
+    border-radius: min(10px, var(--cs-corner));
+    background: var(--cs-raise);
+    box-shadow: var(--cs-shadow);
+    color: var(--cs-text);
 }
 
-.cs-tab-picker[hidden] {
-    display: none;
-}
-
-.cs-tab-filter {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 7px 8px 7px 13px;
-    border-bottom: 1px solid var(--cs-line);
-}
-
-.cs-tab-filter:focus-within {
-    border-color: var(--cs-accent);
-    box-shadow: inset 0 -1px var(--cs-accent);
-}
-
-.cs-tab-picker .cs-tab-filter input:focus-visible {
-    outline: none;
-    box-shadow: none;
-}
+.cs-tab-filter { display: flex; flex: none; align-items: center; gap: 8px; padding: 7px 8px 7px 13px; border-bottom: 1px solid var(--cs-line); color: var(--cs-muted); }
+.cs-tab-filter:focus-within { box-shadow: inset 0 -1px var(--cs-focus); }
 
 .cs-tab-filter input {
     flex: 1;
     min-width: 0;
-    background: transparent;
+    height: 24px;
+    padding: 0;
     border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--cs-text);
+    font: 400 13px var(--cs-ui-font);
     outline: 0;
-    font: 500 13px var(--cs-ui-font);
-    color: inherit;
 }
 
-.cs-tab-filter input::placeholder {
-    color: var(--cs-muted);
-}
+.cs-tab-filter input::placeholder { color: var(--cs-muted); opacity: 1; }
+.cs-tab-results { min-height: 0; padding: 4px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 
-.cs-tab-results {
-    min-height: 0;
-    padding: 4px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-}
-
-.cs-tab-results h4,
-.cs-tab-results p {
+.cs-tab-results :is(h4, p) {
     display: flex;
     justify-content: space-between;
     margin: 0;
-    padding: 8px 10px 6px;
+    padding: 8px 10px 5px;
     color: var(--cs-muted);
-    font: 600 12px var(--cs-ui-font);
+    font: 400 var(--cs-ui-small)/1.4 var(--cs-ui-font);
     font-variant-numeric: tabular-nums;
 }
 
-.cs-tab-row {
-    display: flex;
-    padding-right: 6px;
-    border-radius: var(--cs-radius-sm);
-}
-
-.cs-tab-row:hover {
-    background: var(--cs-hover);
-}
-
-.cs-tab-row.is-selected {
-    background: var(--cs-accent-soft);
-    box-shadow: inset 0 0 0 1px var(--cs-accent-border);
-}
+.cs-tab-row { display: flex; align-items: center; padding-right: 6px; border-radius: min(8px, var(--cs-corner)); }
+.cs-tab-row:hover { background: var(--cs-hover); }
+.cs-tab-row.is-selected { background: var(--cs-active); }
 
 .cs-tab-row [data-pick] {
     display: flex;
-    align-items: center;
     flex: 1;
-    min-width: 0;
-    padding: 7px 10px;
+    align-items: center;
     gap: 10px;
-    background: transparent;
+    min-width: 0;
+    margin: 0;
+    padding: 6px 10px;
     border: 0;
     border-radius: inherit;
+    background: none;
+    box-shadow: none;
     color: inherit;
-    cursor: pointer;
-    text-align: left;
-}
-
-.cs-tab-row [aria-current="true"] {
-    box-shadow: inset 3px 0 var(--cs-accent);
-}
-
-.cs-pin-action[aria-pressed="true"] svg,
-.cs-tab-pin svg {
-    fill: currentColor;
-}
-
-.cs-tab-row-text {
-    flex: 1;
-    min-width: 0;
-}
-
-.cs-tab-row-text strong,
-.cs-tab-row-text small {
-    display: block;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    font: 600 13px/1.45 var(--cs-ui-font);
-}
-
-.cs-tab-row-text small {
-    color: var(--cs-muted);
-    font: 11px/1.5 var(--cs-mono-font);
-}
-
-.cs-tab-footer {
-    padding: 5px 8px;
-    border-top: 1px solid var(--cs-line);
-    text-align: right;
-}
-
-.cs-tab-footer button {
-    padding: 6px 9px;
-    border-radius: var(--cs-radius-sm);
-    border: 0;
-    background: transparent;
-    font: 500 12px var(--cs-ui-font);
-    color: inherit;
-    cursor: pointer;
-}
-
-@media (pointer: coarse) {
-    .cs-tab-tool {
-        min-width: 34px;
-        min-height: 34px;
-    }
-
-    .cs-tab-picker .cs-tab-tool {
-        min-width: 40px;
-        min-height: 40px;
-    }
-}
-
-.cs-tab-close {
-    margin-left: auto;
-    color: var(--cs-muted);
-}
-
-.cs-tabs-empty {
-    display: flex;
-    align-items: center;
-    padding: 0 12px;
-}
-
-/* ── Tab Drag & Drop ── */
-.cs-tab {
-    position: relative;
-    transition: opacity var(--cs-transition-fast), transform var(--cs-transition-fast);
-}
-
-.cs-tab.dragging {
-    opacity: 0.5;
-}
-
-.cs-tab.drag-over-left::before,
-.cs-tab.drag-over-right::after {
-    content: '';
-    position: absolute;
-    top: 4px;
-    bottom: 4px;
-    width: 2px;
-    background: var(--cs-accent);
-    border-radius: var(--ds-radius-xs);
-    z-index: 3;
-}
-
-.cs-tab.drag-over-left::before {
-    left: -1px;
-}
-
-.cs-tab.drag-over-right::after {
-    right: -1px;
-}
-
-/* ── Tab Modified Dot ── */
-.cs-tab .cs-tab-modified,
-.cs-tab-row .cs-tab-modified {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--cs-accent);
-    flex-shrink: 0;
-}
-
-/* ── Tab Close Visibility ── */
-.cs-tab .cs-tab-close {
-    opacity: 0;
-    transition: opacity var(--cs-transition-fast);
-}
-
-.cs-tab:hover .cs-tab-close,
-.cs-tab.active .cs-tab-close {
-    opacity: 1;
-}
-
-.cs-tab.active .cs-tab-close {
-    color: var(--vd-mat-selected-text, var(--cs-muted));
-}
-
-.code-studio[data-zen="true"] .cs-tab-bar,
-.code-studio[data-zen="true"] .code-studio-tabs,
-.code-studio[data-zen="true"] .code-studio-breadcrumbs,
-.code-studio[data-zen="true"] .code-studio-statusbar {
-    display: none !important;
-}
-
-/* ── Status Bar Clickable Items ── */
-.code-studio-statusbar > span[data-clickable] {
-    cursor: pointer;
-    padding: 2px 6px;
-    border-radius: var(--ds-radius-xs);
-    transition: background var(--cs-transition-fast);
-}
-
-.code-studio-statusbar > span[data-clickable]:hover {
-    background: var(--vd-mat-hover, rgba(255, 255, 255, 0.06));
-}
-
-/* ── Status Bar Font Size Controls ── */
-.code-studio-statusbar .cs-status-zoom {
-    gap: 2px;
-}
-
-.code-studio-statusbar .cs-status-zoom-btn,
-.code-studio-statusbar .cs-status-zoom-value {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 20px;
-    padding: 0 4px;
-    border: 0;
-    border-radius: var(--ds-radius-xs);
-    color: inherit;
-    background: transparent;
     font: inherit;
-    line-height: 1;
+    text-align: left;
     cursor: pointer;
-    transition: background var(--cs-transition-fast), color var(--cs-transition-fast);
 }
 
-.code-studio-statusbar .cs-status-zoom-btn {
-    min-width: 20px;
+.cs-tab-row [data-pick]:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
+.cs-tab-row-text { flex: 1; min-width: 0; }
+.cs-tab-row-text > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-tab-row-text strong { font-weight: 500; }
+.cs-tab-row [aria-current="true"] strong { font-weight: 600; }
+.cs-tab-row-text small { color: var(--cs-muted); font-size: var(--cs-ui-small); }
+.cs-pin-action[aria-pressed="true"] { color: var(--cs-text); }
+.cs-pin-action[aria-pressed="true"] svg { fill: currentColor; }
+.cs-tab-footer { flex: none; padding: 5px 8px; border-top: 1px solid var(--cs-line); text-align: right; }
+
+/* ---- Breadcrumbs ---------------------------------------------------------------------------------------------------- */
+
+.cs-crumbs {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 3px;
+    height: 24px;
+    padding: 0 11px;
+    overflow: hidden;
+    border-bottom: 1px solid var(--cs-line);
+    color: var(--cs-muted);
+    font-size: var(--cs-ui-small);
 }
 
-.code-studio-statusbar .cs-status-zoom-value {
-    min-width: 34px;
+.cs-crumbs:empty { display: none; }
+.cs-crumb { flex: none; padding: 1px 3px; border-radius: min(4px, var(--cs-corner)); }
+button.cs-crumb:hover { background: var(--cs-active); color: var(--cs-text); }
+.cs-crumb.is-current { color: var(--cs-text); }
+.cs-crumb-sep { display: grid; flex: none; color: var(--cs-faint); }
+
+/* ---- Status bar ----------------------------------------------------------------------------------------------------- */
+
+.cs-status {
+    position: relative;
+    display: flex;
+    flex: none;
+    justify-content: space-between;
+    gap: 12px;
+    height: var(--cs-status);
+    padding: 0 8px;
+    color: var(--cs-muted);
+    font-size: var(--cs-ui-small);
+}
+
+.cs-status-side { display: flex; align-items: center; gap: 2px; min-width: 0; overflow: hidden; }
+.cs-status-side[data-side="left"] { flex: 0 1 auto; }
+.cs-status-side[data-side="right"] { flex: 0 0 auto; }
+
+.cs-status-item {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 5px;
+    max-width: 320px;
+    height: 20px;
+    padding: 0 7px;
+    overflow: hidden;
+    border-radius: min(5px, var(--cs-corner));
     font-variant-numeric: tabular-nums;
 }
 
-.code-studio-statusbar .cs-status-zoom-btn svg {
-    display: block;
+.cs-status-item[data-cs-tone="muted"],
+.cs-status-item:not([data-cs-tone]) { color: var(--cs-muted); }
+button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-active); color: var(--cs-text); }
+.cs-status-message { flex: 0 1 auto; color: var(--cs-soft); }
+.cs-status-icon { display: grid; flex: none; }
+.cs-status-icon:empty:not(.cs-loader, .cs-status-dot) { display: none; }
+.cs-status-icon.cs-loader { width: 11px; height: 11px; border-width: 1.5px; }
+.cs-status-text { min-width: 0; overflow: hidden; line-height: 1.45; text-overflow: ellipsis; white-space: nowrap; }
+.cs-status-text:empty { display: none; }
+
+.cs-status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--cs-faint); }
+.cs-status-dot[data-state="ready"] { background: var(--cs-success); }
+.cs-status-dot[data-state="busy"] { background: var(--cs-warning); }
+.cs-status-dot[data-state="error"] { background: var(--cs-danger); }
+
+@container code-studio (width < 900px) {
+    .cs-status-extra { display: none; }
 }
 
-.code-studio-statusbar .cs-status-zoom-btn:not(:disabled):hover,
-.code-studio-statusbar .cs-status-zoom-value:not(:disabled):hover {
-    background: var(--vd-mat-hover, rgba(255, 255, 255, 0.06));
-    color: var(--cs-text);
+@container code-studio (width < 640px) {
+    .cs-status { gap: 4px; padding: 0 4px; }
+    .cs-status-item { padding: 0 5px; }
+    .cs-status-lsp .cs-status-text,
+    .cs-status-item[data-status-branch] .cs-status-text { max-width: 90px; }
+    .cs-status-message { max-width: 45vw; }
 }
 
-.code-studio-statusbar .cs-status-zoom-btn:disabled,
-.code-studio-statusbar .cs-status-zoom-value:disabled {
-    opacity: 0.45;
-    cursor: default;
-}
-
-.code-studio-statusbar .cs-status-zoom-btn:focus-visible,
-.code-studio-statusbar .cs-status-zoom-value:focus-visible {
-    outline: 2px solid var(--cs-accent-border);
-    outline-offset: -2px;
-}
-
-/* ── Improved Breadcrumbs ── */
-.cs-breadcrumb-item .cs-bc-icon {
-    display: inline-flex;
-    align-items: center;
-    font-size: 13px;
-}
-
-@container code-studio (max-width: 480px) {
-    .cs-tab {
-        min-width: 86px;
-        max-width: 145px;
-        gap: 5px;
-    }
-}
-
-@media (hover: none) {
-    .cs-tab {
-        min-height: 34px;
-    }
-}
-
-/* ── Status Bar Details ── */
-.code-studio-statusbar .cs-status-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.code-studio-statusbar .cs-status-spacer {
-    flex: 1;
-}
-
-.code-studio-statusbar .cs-status-message {
-    color: var(--cs-text);
-}
-
-.code-studio-statusbar .cs-status-modified,
-.code-studio-statusbar .cs-status-unsaved {
-    color: var(--cs-accent);
-}
-
-.cs-status-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--cs-warning);
-    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.04);
-}
-
-.cs-status-dot[data-status="running"] {
-    background: var(--cs-success);
-}
-
-.cs-status-dot[data-status="error"] {
-    background: var(--cs-danger);
-}
-
-.cs-status-dot[data-status="starting"],
-.cs-status-dot[data-status="unknown"] {
-    animation: cs-pulse 1.2s ease-in-out infinite;
-}
-
-/* ── Tabs: modified state ── */
-.cs-tab.modified .cs-tab-close {
-    opacity: 1;
-}
-
-.cs-tab:focus-visible {
-    outline: 0;
-    box-shadow: inset 0 0 0 1px var(--cs-accent-border);
-}
-
-.cs-breadcrumb-item:focus-visible {
-    outline: 2px solid var(--cs-accent-border);
-    outline-offset: 1px;
-}
-
-/* ── Status bar problem counters ── */
-.cs-status-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    margin-left: 6px;
-}
-
-.cs-status-badge.error {
-    color: var(--cs-danger);
-}
-
-.cs-status-badge.warning {
-    color: var(--cs-warning);
-}
-
-.cs-status-problems {
-    cursor: pointer;
-}
-
-/* Branch item in the status bar */
-.code-studio-statusbar .cs-status-branch svg {
-    flex: 0 0 auto;
-    opacity: 0.8;
-}
-
-/* === IDE package 2b: LSP client core === */
-.code-studio-statusbar .cs-status-lsp {
-    flex: 0 1 auto;
-    min-width: 0;
-    max-width: 26em;
-}
-
-.cs-lsp-dot {
-    flex: 0 0 auto;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--cs-muted);
-}
-
-.cs-lsp-dot[data-lsp-state="ready"] {
-    background: var(--cs-success);
-}
-
-.cs-lsp-dot[data-lsp-state="starting"],
-.cs-lsp-dot[data-lsp-state="disconnected"] {
-    background: var(--cs-warning);
-    animation: cs-pulse 1.2s ease-in-out infinite;
-}
-
-.cs-lsp-dot[data-lsp-state="not-installed"],
-.cs-lsp-dot[data-lsp-state="too-many"],
-.cs-lsp-dot[data-lsp-state="error"] {
-    background: var(--cs-danger);
-}
-
-.cs-status-lsp-label {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-/* Narrow windows keep the dot; the state stays in the tooltip. */
-@media (max-width: 900px) {
-    .cs-status-lsp-label {
-        display: none;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .cs-lsp-dot[data-lsp-state] {
-        animation: none;
-    }
+@media (pointer: coarse) {
+    .cs-status-item { height: 28px; }
+    .cs-crumbs { height: 32px; }
+    .cs-crumb { padding: 5px 6px; }
+    .cs-tab-row { min-height: 44px; }
 }

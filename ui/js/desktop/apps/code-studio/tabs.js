@@ -61,15 +61,16 @@
         if (index < 0) return;
         state.openRequest = null;
         // A visible split pane is already showing this document. Focus it without replacing the other pane.
-        if (tab !== activeTab() && !tab.view) activateTab(index);
+        if (tab !== activeTab() && !tab.view && !tab.kindHandle) activateTab(index);
         const view = focusedEditorView(tab);
-        if (view) (view.textarea || view).focus();
+        if (tab.kindHandle) tab.kindHandle.focus();
+        else if (view) (view.textarea || view).focus();
         else shellPart('[data-tab="' + index + '"]')?.focus();
     }
 
     function focusAfterTabClose() {
         if (activeTab()) selectOpenTab(activeTab());
-        else shellPart('[data-tab-toggle]')?.focus();
+        else focusEditor();
     }
 
     function navigateTabHistory(direction) {
@@ -194,41 +195,71 @@
         return labels;
     }
 
+    // The strip: the tabs, the picker (only while not all tabs fit), the export button of the desktop, the eye, split and
+    // "more".
     function tabBarMarkup() {
-        const title = tr('codeStudio.tabPicker', 'Switch tabs');
-        const back = tr('codeStudio.navigateBack', 'Go back');
-        const forward = tr('codeStudio.navigateForward', 'Go forward');
+        const picker = tr('codeStudio.tabPicker', 'Switch tabs');
+        const more = tr('codeStudio.moreActions', 'More');
+        const split = tr('codeStudio.splitRight', 'Split Right');
+        const eye = tr('codeStudio.previewToggle', 'Toggle HTML Preview');
+        const button = (hook, icon, label, attributes = '') => `<button type="button" class="cs-iconbtn is-small" ${hook} title="${esc(label)}" aria-label="${esc(label)}"${attributes}>${csIcon(icon, 14)}</button>`;
         return `<div class="cs-tab-bar">
-            <button type="button" class="cs-tab-tool" data-tab-back disabled title="${esc(back)} (Alt+←)" aria-label="${esc(back)}">${buttonIcon('tab-back', '←')}</button>
-            <button type="button" class="cs-tab-tool" data-tab-forward disabled title="${esc(forward)} (Alt+→)" aria-label="${esc(forward)}">${buttonIcon('tab-forward', '→')}</button>
-            <div class="code-studio-tabs" data-tabs role="tablist" aria-label="${esc(tr('codeStudio.openTabs', 'Open tabs'))}"></div>
-            <button type="button" class="cs-tab-tool cs-tab-toggle" data-tab-toggle aria-expanded="false" aria-haspopup="dialog" title="${esc(title)} (Ctrl+Shift+E)" aria-label="${esc(title)}">
-                ${buttonIcon('tab-list', '≡')}<span data-tab-count></span>
-            </button>
+            <div class="cs-tabs" data-tabs role="tablist" aria-label="${esc(tr('codeStudio.openTabs', 'Open tabs'))}"></div>
+            <button type="button" class="cs-tab-toggle cs-iconbtn is-small" data-tab-toggle aria-expanded="false" aria-haspopup="dialog" title="${esc(picker)} (${esc(shortcutText('Ctrl+Shift+E'))})" aria-label="${esc(picker)}" hidden>${csIcon('chevron-down', 12)}<span data-tab-count></span></button>
+            <div class="cs-tab-tools">
+                <span class="cs-tab-export" data-export-host></span>
+                ${button('data-hp-eye', 'eye', `${eye} (${shortcutText('Ctrl+Shift+V')})`, ' aria-pressed="false"')}
+                ${button('data-tab-split', 'split-right', `${split} (${shortcutText('Ctrl+\\')})`, ' aria-pressed="false"')}
+                ${button('data-tab-more', 'more', more, ' aria-haspopup="menu"')}
+            </div>
         </div>
-        <section class="cs-tab-picker" data-tab-picker role="dialog" aria-label="${esc(title)}" hidden></section>`;
+        <section class="cs-tab-picker" data-tab-picker role="dialog" aria-label="${esc(picker)}" hidden></section>`;
     }
 
     function wireTabBar() {
-        shellPart('[data-tab-back]').onclick = bind(() => navigateTabHistory(-1));
-        shellPart('[data-tab-forward]').onclick = bind(() => navigateTabHistory(1));
-        shellPart('[data-tab-toggle]').onclick = bind(toggleTabPicker);
+        shellPart('[data-tab-toggle]').addEventListener('click', bind(toggleTabPicker));
+        shellPart('[data-hp-eye]').addEventListener('click', bind(togglePreviewOfActiveTab));
+        shellPart('[data-tab-split]').addEventListener('click', bind(() => runCommand('toggle-split')));
+        const more = shellPart('[data-tab-more]');
+        more.addEventListener('click', bind(() => openMenu(more, () => commandMenu(['navigate-back', 'navigate-forward', 'switch-tab', '-', 'pin-tab',
+            'reopen-tab', '-', 'close-tab', 'close-others', 'close-saved', 'close-all', '-', 'split-right', 'split-down']), { label: more.title })));
         const tabs = shellPart('[data-tabs]');
+        wireTabDrag(tabs);
         tabs.addEventListener('keydown', bind(event => {
             const target = event.target.closest('[data-tab]');
             if (!target || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
             const index = Number(target.dataset.tab);
             const count = state.openTabs.length;
             const keys = { ArrowLeft: (index + count - 1) % count, ArrowRight: (index + 1) % count, Home: 0, End: count - 1 };
+            if (event.key === 'Delete') {
+                event.preventDefault();
+                closeTab(index);
+                return;
+            }
             if (!Object.hasOwn(keys, event.key)) return;
             event.preventDefault();
             const next = keys[event.key];
             activateTab(next);
             tabs.querySelector('[data-tab="' + next + '"]')?.focus();
         }));
-        const observer = new ResizeObserver(() => revealActiveTab(tabs));
+        // The wheel scrolls the strip sideways, there is no other direction in it.
+        tabs.addEventListener('wheel', event => {
+            if (event.deltaX || event.ctrlKey || tabs.scrollWidth <= tabs.clientWidth) return;
+            event.preventDefault();
+            tabs.scrollLeft += event.deltaY;
+        }, { passive: false });
+        const observer = new ResizeObserver(bind(() => {
+            syncTabOverflow(tabs);
+            revealActiveTab(tabs);
+        }));
         observer.observe(tabs);
         registerDisposer(() => observer.disconnect());
+    }
+
+    // The picker button appears when tabs are cut off. It takes room itself, so it only goes when they fit beside it.
+    function syncTabOverflow(tabs) {
+        const toggle = shellPart('[data-tab-toggle]');
+        toggle.hidden = tabs.scrollWidth <= tabs.clientWidth && !state.tabPicker;
     }
 
     function revealActiveTab(tabs) {
@@ -241,13 +272,14 @@
     }
 
     function updateTabNavigation() {
-        const nav = state.tabNavigation;
-        const bar = shellPart('.cs-tab-bar');
-        if (!bar) return;
-        bar.querySelector('[data-tab-back]').disabled = !nav.back.length;
-        bar.querySelector('[data-tab-forward]').disabled = !nav.forward.length;
-        bar.querySelector('[data-tab-count]').textContent = String(state.openTabs.length);
-        bar.querySelector('[data-tab-toggle]').disabled = !state.openTabs.length && !nav.closed.length;
+        const toggle = shellPart('[data-tab-toggle]');
+        if (!toggle) return;
+        setText(toggle.querySelector('[data-tab-count]'), String(state.openTabs.length));
+        const split = shellPart('[data-tab-split]');
+        const disabled = !state.splitMode && policyDisables('split-right');
+        if (split.disabled !== disabled) split.disabled = disabled;
+        setAttribute(split, 'aria-pressed', state.splitMode ? 'true' : 'false');
+        renderWindowMenus();
     }
 
     function closeTabPicker() {
@@ -258,16 +290,16 @@
         if (state.tabPicker) return closeTabPicker();
         const panel = shellPart('[data-tab-picker]');
         const trigger = shellPart('[data-tab-toggle]');
-        if (!panel || trigger.disabled) return;
+        if (!panel || (!state.openTabs.length && !state.tabNavigation.closed.length)) return;
         const owner = state;
         const search = tr('codeStudio.filterTabs', 'Filter by file name or path');
         panel.innerHTML = `<div class="cs-tab-filter">
-            ${buttonIcon('search', '⌕')}
+            ${csIcon('search', 15)}
             <input type="text" autocomplete="off" spellcheck="false" aria-label="${esc(search)}" placeholder="${esc(search)}">
-            <button type="button" class="cs-tab-tool" data-dismiss title="${esc(tr('desktop.close', 'Close'))}" aria-label="${esc(tr('desktop.close', 'Close'))}">${buttonIcon('x', '×')}</button>
+            <button type="button" class="cs-iconbtn is-small" data-dismiss title="${esc(tr('desktop.close', 'Close'))}" aria-label="${esc(tr('desktop.close', 'Close'))}">${csIcon('x', 15)}</button>
         </div>
         <div class="cs-tab-results"></div>
-        <div class="cs-tab-footer"><button type="button" data-close-saved>${esc(tr('codeStudio.closeSavedTabs', 'Close saved tabs'))}</button></div>`;
+        <div class="cs-tab-footer"><button type="button" class="cs-btn is-ghost is-small" data-close-saved>${esc(tr('codeStudio.closeSavedTabs', 'Close saved tabs'))}</button></div>`;
         const input = panel.querySelector('input');
         const results = panel.querySelector('.cs-tab-results');
         const closeSaved = panel.querySelector('[data-close-saved]');
@@ -336,12 +368,12 @@
                 const haystack = (item.path + ' ' + name).toLowerCase();
                 if (!terms.every(term => haystack.includes(term))) continue;
                 const index = entries.push({ item, closed }) - 1;
-                const pin = !closed && isSourceTab(item) ? `<button type="button" class="cs-tab-tool cs-pin-action" data-pin aria-pressed="${!!item.pinned}" title="${esc(pinTabLabel(item))}" aria-label="${esc(pinTabLabel(item) + ' · ' + name)}">${buttonIcon('tab-pin', '')}</button>` : '';
-                const dirty = item.modified ? `<span class="cs-tab-modified" role="img" aria-label="${esc(tr('codeStudio.unsavedChanges', 'Unsaved changes'))}"></span>` : '';
-                const icon = closed ? 'tab-reopen' : fileIconName(item.path);
+                const pin = !closed && isSourceTab(item) ? `<button type="button" class="cs-iconbtn is-small cs-pin-action" data-pin aria-pressed="${!!item.pinned}" title="${esc(pinTabLabel(item))}" aria-label="${esc(pinTabLabel(item) + ' · ' + name)}">${csIcon('tab-pin', 15)}</button>` : '';
+                const dirty = item.modified ? `<span class="cs-tab-modified cs-dot" role="img" aria-label="${esc(tr('codeStudio.unsavedChanges', 'Unsaved changes'))}"></span>` : '';
+                const icon = closed ? csIcon('tab-reopen', 16) : tabSign(item);
                 rows.push(`<div class="cs-tab-row" data-row="${index}">
                     <button type="button" data-pick aria-current="${item === activeTab()}" title="${esc(item.path)}">
-                        ${buttonIcon(icon, '·')}<span class="cs-tab-row-text"><strong>${esc(name)}</strong><small>${esc(item.path)}</small></span>${dirty}
+                        ${icon}<span class="cs-tab-row-text"><strong>${esc(name)}</strong><small>${esc(item.path)}</small></span>${dirty}
                     </button>${pin}
                 </div>`);
             }
@@ -369,100 +401,118 @@
         results.querySelector('.is-selected')?.scrollIntoView({ block: 'nearest' });
     }
 
+    function tabSign(tab) {
+        return isSourceTab(tab) ? fileBadge(tab.path) : csIcon(editorKindIcon(tab) || 'file', 14);
+    }
+
     function renderTabs() {
         const tabs = shellPart('[data-tabs]');
         if (!tabs) return;
-        const signature = JSON.stringify([state.activeTabIndex, state.readOnly, state.openTabs.map(tab => [tab.path, tab.kind, !!tab.modified, !!tab.pinned])]);
+        const signature = JSON.stringify([state.activeTabIndex, state.readOnly, state.openTabs.map(tab => [tab.path, tab.kind, isSourceTab(tab) ? '' : studioTabLabel(tab), !!tab.modified, !!tab.pinned])]);
         if (tabs.dataset.signature === signature) return;
         tabs.dataset.signature = signature;
         const contexts = tabContexts();
-        tabs.innerHTML = state.openTabs.length ? state.openTabs.map((tab, index) => `
-            <button type="button" class="cs-tab ${index === state.activeTabIndex ? 'active' : ''}${tab.modified ? ' modified' : ''}${tab.pinned ? ' pinned' : ''}" data-tab="${index}" draggable="true" role="tab" tabindex="${index === state.activeTabIndex ? 0 : -1}" aria-selected="${index === state.activeTabIndex ? 'true' : 'false'}" title="${esc(tab.path)}${tab.modified ? ' \u2022 ' + esc(tr('codeStudio.unsavedChanges', 'Unsaved changes')) : ''}">
-                ${tab.pinned ? `<span class="cs-tab-pin" title="${esc(pinTabLabel(tab))}">${buttonIcon('tab-pin', '')}</span>` : ''}
-                <span class="cs-tab-name">${esc(studioTabLabel(tab))}</span>
+        const close = tr('codeStudio.closeTab', 'Close tab');
+        const unsaved = tr('codeStudio.unsavedChanges', 'Unsaved changes');
+        const focused = document.activeElement && tabs.contains(document.activeElement);
+        tabs.innerHTML = state.openTabs.map((tab, index) => {
+            const active = index === state.activeTabIndex;
+            const title = tab.path || studioTabLabel(tab);
+            return `<div class="cs-tab${active ? ' active' : ''}${tab.modified ? ' modified' : ''}${tab.pinned ? ' pinned' : ''}" data-tab="${index}" draggable="true" role="tab" tabindex="${active ? 0 : -1}" aria-selected="${active}" title="${esc(title)}${tab.modified ? ' \u2022 ' + esc(unsaved) : ''}">
+                ${tabSign(tab)}<span class="cs-tab-name">${esc(studioTabLabel(tab))}</span>
                 ${contexts.has(tab) ? `<small class="cs-tab-context">${esc(contexts.get(tab))}</small>` : ''}
-                ${tab.modified ? '<span class="cs-tab-modified"></span>' : ''}
-                <span class="cs-tab-close" data-close="${index}" title="${esc(tr('codeStudio.closeTab', 'Close tab'))}">${iconMarkup('x', 'X', 'cs-tab-close-icon', 12)}</span>
-            </button>`).join('') : `<div class="cs-tabs-empty">${esc(tr('codeStudio.noFiles', 'No files open'))}</div>`;
-        tabs.querySelectorAll('[data-tab]').forEach(btn => {
-            btn.addEventListener('click', bind(event => {
-                if (event.target.closest('[data-close]')) return;
-                const tab = state.openTabs[Number(btn.dataset.tab)];
-                if (event.target.closest('.cs-tab-pin')) toggleTabPin(tab);
-                else selectOpenTab(tab);
-            }));
-            btn.addEventListener('auxclick', bind(event => {
-                if (event.button !== 1) return;
-                event.preventDefault();
-                closeTab(Number(btn.dataset.tab));
-            }));
-            btn.addEventListener('contextmenu', bind(event => {
-                event.preventDefault();
-                event.stopPropagation();
-                showTabContextMenu(Number(btn.dataset.tab), event.clientX, event.clientY);
-            }));
-            btn.addEventListener('dragstart', bind(event => {
-                event.dataTransfer.setData('text/plain', btn.dataset.tab);
-                event.dataTransfer.effectAllowed = 'move';
-                btn.classList.add('dragging');
-            }));
-            btn.addEventListener('dragend', bind(() => btn.classList.remove('dragging')));
-            btn.addEventListener('dragover', bind(event => {
-                event.preventDefault();
-                event.dataTransfer.dropEffect = 'move';
-                const rect = btn.getBoundingClientRect();
-                const mid = rect.left + rect.width / 2;
-                btn.classList.toggle('drag-over-left', event.clientX < mid);
-                btn.classList.toggle('drag-over-right', event.clientX >= mid);
-            }));
-            btn.addEventListener('dragleave', bind(() => {
-                btn.classList.remove('drag-over-left', 'drag-over-right');
-            }));
-            btn.addEventListener('drop', bind(event => {
-                event.preventDefault();
-                btn.classList.remove('drag-over-left', 'drag-over-right');
-                const fromIndex = Number(event.dataTransfer.getData('text/plain'));
-                const toIndex = Number(btn.dataset.tab);
-                if (isNaN(fromIndex) || isNaN(toIndex) || fromIndex === toIndex) return;
-                const rect = btn.getBoundingClientRect();
-                const insertBefore = event.clientX < rect.left + rect.width / 2;
-                reorderTab(fromIndex, toIndex, insertBefore);
-            }));
-        });
-        tabs.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', bind(event => {
-            event.stopPropagation();
-            closeTab(Number(btn.dataset.close));
-        })));
+                <span class="cs-tab-end">${tab.pinned ? `<span class="cs-tab-pin" title="${esc(pinTabLabel(tab))}">${csIcon('tab-pin', 12)}</span>` : ''}${tab.modified ? '<span class="cs-tab-modified cs-dot"></span>' : ''}<span class="cs-tab-close" data-close="${index}" title="${esc(close)}">${csIcon('close', 12)}</span></span>
+            </div>`;
+        }).join('');
+        if (focused) tabs.querySelector('[data-tab][tabindex="0"]')?.focus({ preventScroll: true });
+        syncTabOverflow(tabs);
         revealActiveTab(tabs);
         updateTabNavigation();
         renderTabPicker();
-        renderWindowMenus();
         highlightActiveTreeRow();
-        updateToolbarTitle();
-        updatePolicyControls();
         updateSuggestionStatus();
-        previewAfterTabs(); // Plan B: dirty hint and eye state
+        previewAfterTabs();
+        renderDeckState();
     }
 
-    function showTabContextMenu(index, x, y) {
+    function wireTabDrag(tabs) {
+        const tabOf = event => event.target.closest('[data-tab]');
+        const clear = () => tabs.querySelectorAll('.drag-over-left, .drag-over-right').forEach(tab => tab.classList.remove('drag-over-left', 'drag-over-right'));
+        tabs.addEventListener('click', bind(event => {
+            const element = tabOf(event);
+            if (!element) return;
+            const tab = state.openTabs[Number(element.dataset.tab)];
+            if (event.target.closest('[data-close]')) closeTab(Number(element.dataset.tab));
+            else if (event.target.closest('.cs-tab-pin')) toggleTabPin(tab);
+            else selectOpenTab(tab);
+        }));
+        tabs.addEventListener('mousedown', event => { if (event.button === 1) event.preventDefault(); }); // no autoscroll
+        tabs.addEventListener('auxclick', bind(event => {
+            const element = tabOf(event);
+            if (event.button !== 1 || !element) return;
+            event.preventDefault();
+            closeTab(Number(element.dataset.tab));
+        }));
+        tabs.addEventListener('dblclick', bind(event => { if (event.target === tabs) runCommand('new-file'); }));
+        tabs.addEventListener('contextmenu', bind(event => {
+            event.preventDefault();
+            event.stopPropagation();
+            const element = tabOf(event);
+            if (element) showTabContextMenu(Number(element.dataset.tab), event);
+        }));
+        tabs.addEventListener('dragstart', bind(event => {
+            const element = tabOf(event);
+            if (!element) return;
+            event.dataTransfer.setData('text/plain', element.dataset.tab);
+            event.dataTransfer.effectAllowed = 'move';
+            element.classList.add('dragging');
+        }));
+        tabs.addEventListener('dragend', event => {
+            clear();
+            tabOf(event)?.classList.remove('dragging');
+        });
+        tabs.addEventListener('dragover', bind(event => {
+            const element = tabOf(event);
+            if (!element) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'move';
+            const rect = element.getBoundingClientRect();
+            clear();
+            element.classList.add(event.clientX < rect.left + rect.width / 2 ? 'drag-over-left' : 'drag-over-right');
+        }));
+        tabs.addEventListener('dragleave', event => { if (!tabs.contains(event.relatedTarget)) clear(); });
+        tabs.addEventListener('drop', bind(event => {
+            const element = tabOf(event);
+            clear();
+            if (!element) return;
+            event.preventDefault();
+            const from = Number(event.dataTransfer.getData('text/plain') || NaN);
+            const to = Number(element.dataset.tab);
+            if (!Number.isInteger(from) || from === to) return;
+            const rect = element.getBoundingClientRect();
+            reorderTab(from, to, event.clientX < rect.left + rect.width / 2);
+        }));
+    }
+
+    function showTabContextMenu(index, event) {
         const tab = state.openTabs[index];
         if (!tab) return;
         const items = [
             { id: 'pin-tab', label: pinTabLabel(tab), icon: 'pin', hidden: !isSourceTab(tab), action: bind(() => toggleTabPin(tab)) },
             { id: 'close', label: tr('codeStudio.closeTab', 'Close tab'), icon: 'x', action: bind(() => closeTab(state.openTabs.indexOf(tab))) },
-            { id: 'close-others', label: tr('codeStudio.closeOthers', 'Close others'), icon: 'x', disabled: !state.openTabs.some(other => other !== tab && !other.pinned), action: bind(() => closeOtherTabs(state.openTabs.indexOf(tab))) },
-            { id: 'close-saved', label: tr('codeStudio.closeSavedTabs', 'Close saved tabs'), icon: 'x', disabled: !state.openTabs.some(canCloseSavedTab), action: bind(closeSavedTabs) },
-            { id: 'close-all', label: closeAllLabel(), icon: 'x', disabled: !state.openTabs.some(item => !item.pinned), action: bind(closeAllTabs) },
-            { id: 'reopen-tab', label: tr('codeStudio.reopenTab', 'Reopen closed tab'), icon: 'clock', shortcut: 'Alt+Shift+T', disabled: !state.tabNavigation.closed.length, action: bind(() => reopenClosedTab()) },
+            { id: 'close-others', label: tr('codeStudio.closeOthers', 'Close others'), icon: 'close-others', disabled: !state.openTabs.some(other => other !== tab && !other.pinned), action: bind(() => closeOtherTabs(state.openTabs.indexOf(tab))) },
+            { id: 'close-saved', label: tr('codeStudio.closeSavedTabs', 'Close saved tabs'), icon: 'close-saved', disabled: !state.openTabs.some(canCloseSavedTab), action: bind(closeSavedTabs) },
+            { id: 'close-all', label: closeAllLabel(), icon: 'close-all', disabled: !state.openTabs.some(item => !item.pinned), action: bind(closeAllTabs) },
+            { id: 'reopen-tab', label: tr('codeStudio.reopenTab', 'Reopen closed tab'), icon: 'tab-reopen', shortcut: 'Alt+Shift+T', disabled: !state.tabNavigation.closed.length, action: bind(() => reopenClosedTab()) },
             { separator: true },
-            { id: 'save', label: tr('codeStudio.save', 'Save'), icon: 'save', shortcut: 'Ctrl+S', disabled: !tab.modified, action: bind(() => { activateTab(index); saveCurrentFile(); }) },
-            { id: 'copy-path', label: tr('codeStudio.copyPath', 'Copy path'), icon: 'copy', action: bind(() => copyTextToClipboard(tab.path)) },
+            { id: 'save', label: tr('codeStudio.save', 'Save'), icon: 'save', shortcut: 'Ctrl+S', hidden: !isSourceTab(tab), disabled: !tab.modified, action: bind(() => { activateTab(index); saveCurrentFile(); }) },
+            { id: 'copy-path', label: tr('codeStudio.copyPath', 'Copy path'), icon: 'copy-path', hidden: !isSourceTab(tab), action: bind(() => copyTextToClipboard(tab.path)) },
             { separator: true },
-            { id: 'open-to-side', label: tr('codeStudio.openToSide', 'Open to the Side'), icon: 'columns', hidden: !isSourceTab(tab), action: bind(() => openToSide(tab.path)) }, // IDE package 1A
-            { id: 'split-right', label: tr('codeStudio.splitRight', 'Split Right'), icon: 'columns', checked: state.splitMode === 'right', action: bind(() => { activateTab(index); splitEditor('right'); }) },
-            { id: 'split-down', label: tr('codeStudio.splitDown', 'Split Down'), icon: 'layout', checked: state.splitMode === 'down', action: bind(() => { activateTab(index); splitEditor('down'); }) }
+            { id: 'open-to-side', label: tr('codeStudio.openToSide', 'Open to the Side'), icon: 'split-right', hidden: !isSourceTab(tab), action: bind(() => openToSide(tab.path)) },
+            { id: 'split-right', label: tr('codeStudio.splitRight', 'Split Right'), icon: 'split-right', hidden: !isSourceTab(tab), checked: state.splitMode === 'right', action: bind(() => { activateTab(index); splitEditor('right'); }) },
+            { id: 'split-down', label: tr('codeStudio.splitDown', 'Split Down'), icon: 'split-down', hidden: !isSourceTab(tab), checked: state.splitMode === 'down', action: bind(() => { activateTab(index); splitEditor('down'); }) }
         ];
-        showStudioContextMenu(x, y, items);
+        showStudioContextMenu(event, items);
     }
 
     function closeOtherTabs(index) {

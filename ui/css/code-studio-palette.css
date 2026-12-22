@@ -1,284 +1,93 @@
-/* Code Studio: command palette and the shortcut sheet.
-   Tokens and shared classes come from code-studio.css; the load order is in js/desktop/core/module-loader.js. */
+/* Code Studio: command palette and the list of shortcuts. Both lie on document.body; the tokens are there too. */
 
-/* ── Command Palette ──
-   The palette, the shortcut overlay, modals and context menus are mounted on document.body, outside .code-studio, so they
-   read the desktop-materials tokens directly (the --cs-line / --cs-hover aliases only exist inside the app). */
-.cs-command-palette-backdrop {
+.cs-command-palette-backdrop,
+.cs-shortcut-overlay {
     position: fixed;
-    inset: 0;
     z-index: calc(var(--vd-z-modal) + 10);
+    inset: 0;
+    background: rgb(6 8 12 / 0.35);
+    color: var(--cs-text);
+    font: 400 var(--cs-ui-size)/1.45 var(--cs-ui-font);
+    animation: cs-fade-in 100ms ease-out;
+}
+
+.cs-shortcut-overlay { z-index: calc(var(--vd-z-modal) + 5); display: grid; place-items: center; }
+:is(.cs-command-palette-backdrop, .cs-shortcut-overlay) * { box-sizing: border-box; }
+
+.cs-command-palette,
+.cs-shortcut-modal {
     display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    padding-top: min(20vh, 120px);
-    background: rgba(0, 0, 0, 0.45);
-    -webkit-backdrop-filter: blur(4px);
-    backdrop-filter: blur(4px);
-    animation: cs-fade-in 0.12s ease;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--cs-line-2);
+    border-radius: min(14px, var(--cs-corner));
+    background: var(--cs-raise);
+    box-shadow: var(--cs-shadow);
 }
 
 .cs-command-palette {
-    width: min(560px, calc(100vw - 40px));
-    max-height: min(420px, 60vh);
-    display: flex;
-    flex-direction: column;
-    border: 1px solid var(--vd-mat-card-border, var(--cs-border));
-    border-radius: var(--vd-mat-card-radius, var(--cs-radius-lg));
-    background: var(--vd-mat-card, var(--cs-panel));
-    box-shadow: var(--vd-mat-card-shadow, var(--cs-shadow-lg));
-    animation: cs-slide-down 0.15s ease;
-    overflow: hidden;
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    width: min(640px, calc(100% - 16px));
+    max-height: min(520px, calc(100% - 24px));
+    transform: translateX(-50%);
+    animation: cs-palette-in 120ms cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 
-.cs-command-palette-input {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 14px;
-    border-bottom: 1px solid var(--vd-mat-divider, var(--cs-border));
-}
+@keyframes cs-palette-in { from { opacity: 0; transform: translateX(-50%) translateY(-6px); } }
 
-.cs-command-palette-input .cs-cp-icon {
-    color: var(--cs-muted);
-    flex-shrink: 0;
-    font-size: 15px;
-}
+.cs-command-palette-input { display: flex; flex: none; align-items: center; gap: 10px; height: 46px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--cs-line); color: var(--cs-muted); }
 
 .cs-command-palette-input input {
     flex: 1;
     min-width: 0;
-    height: 28px;
-    border: 0;
-    outline: 0;
-    background: transparent;
-    color: var(--cs-text);
-    font: 14px/1 var(--cs-ui-font);
-}
-
-.cs-command-palette-input input::placeholder {
-    color: var(--cs-muted);
-    opacity: 0.7;
-}
-
-.cs-command-palette-results {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    padding: 4px;
-    scrollbar-width: thin;
-}
-
-.cs-command-palette-results::-webkit-scrollbar {
-    width: 4px;
-}
-
-.cs-command-palette-results::-webkit-scrollbar-thumb {
-    background: var(--cs-border);
-    border-radius: var(--ds-radius-xs);
-}
-
-.cs-cp-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    min-height: 34px;
-    padding: 4px 10px;
-    border: 0;
-    border-radius: var(--cs-radius-sm);
-    background: transparent;
-    color: var(--cs-text);
-    font: 13px/1.3 var(--cs-ui-font);
-    text-align: left;
-    cursor: pointer;
-    transition: background var(--cs-transition-fast);
-}
-
-.cs-cp-item:hover {
-    background: var(--vd-mat-hover, var(--cs-accent-soft));
-}
-
-.cs-cp-item.selected {
-    background: var(--vd-mat-selected, var(--cs-accent-soft));
-    box-shadow: var(--vd-mat-selected-edge, none);
-    color: var(--vd-mat-selected-text, var(--cs-text));
-    outline: 1px solid var(--vd-mat-selected-color, var(--cs-accent-glow));
-}
-
-.cs-cp-item .cs-cp-item-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 20px;
-    height: 20px;
-    flex-shrink: 0;
-    color: var(--cs-muted);
-    font-size: 14px;
-}
-
-.cs-cp-item .cs-cp-item-label {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.cs-cp-item.selected :is(.cs-cp-item-icon, .cs-cp-item-shortcut, .cs-cp-item-path) {
-    color: var(--vd-mat-selected-text, var(--cs-muted));
-}
-
-.cs-cp-item .cs-cp-item-label mark {
-    background: var(--cs-accent-soft);
-    color: var(--cs-accent);
-    border-radius: var(--ds-radius-xs);
-    padding: 0 1px;
-}
-
-.cs-cp-item .cs-cp-item-shortcut {
-    flex-shrink: 0;
-    color: var(--cs-muted);
-    font-size: 11px;
-    opacity: 0.7;
-}
-
-.cs-cp-item .cs-cp-item-path {
-    flex-shrink: 0;
-    color: var(--cs-muted);
-    font-size: 11px;
-    opacity: 0.55;
-    max-width: 140px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.cs-cp-section-label {
-    padding: 6px 10px 2px;
-    font-size: 11px;
-    font-weight: 600;
-    font-family: var(--vd-mat-label-font, inherit);
-    text-transform: var(--vd-mat-label-transform, uppercase);
-    letter-spacing: var(--vd-mat-label-tracking, 0.5px);
-    color: var(--vd-mat-label-color, var(--cs-muted));
-    opacity: 0.7;
-}
-
-.cs-cp-empty {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
-    color: var(--cs-muted);
-    font-size: 13px;
-}
-
-/* ── Keyboard Shortcut Overlay ── */
-.cs-shortcut-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: calc(var(--vd-z-modal) + 5);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(0, 0, 0, 0.55);
-    -webkit-backdrop-filter: blur(4px);
-    backdrop-filter: blur(4px);
-    animation: cs-fade-in 0.12s ease;
-}
-
-.cs-shortcut-modal {
-    width: min(520px, calc(100vw - 40px));
-    max-height: min(500px, 70vh);
-    display: flex;
-    flex-direction: column;
-    border: 1px solid var(--vd-mat-card-border, var(--cs-border));
-    border-radius: var(--vd-mat-card-radius, var(--cs-radius-lg));
-    background: var(--vd-mat-card, var(--cs-panel));
-    box-shadow: var(--vd-mat-card-shadow, var(--cs-shadow-lg));
-    overflow: hidden;
-    animation: cs-slide-down 0.15s ease;
-}
-
-.cs-shortcut-modal-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 14px 16px;
-    border-bottom: 1px solid var(--vd-mat-divider, var(--cs-border));
-}
-
-.cs-shortcut-modal-head h3 {
+    height: 100%;
     margin: 0;
-    font-size: 14px;
-    font-weight: var(--vd-mat-heading-weight, 600);
-    font-family: var(--vd-mat-heading-font, inherit);
-    color: var(--vd-mat-heading-color, inherit);
-    letter-spacing: var(--vd-mat-heading-tracking, normal);
-    text-transform: var(--vd-mat-heading-transform, none);
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--cs-text);
+    font: 400 14px/1.45 var(--cs-ui-font);
+    outline: 0;
 }
 
-.cs-shortcut-modal-body {
-    flex: 1;
-    min-height: 0;
-    padding: 12px 16px;
-    overflow-y: auto;
+.cs-command-palette-input input::placeholder { color: var(--cs-muted); opacity: 1; }
+.cs-command-palette-results { position: relative; flex: 0 1 auto; padding: 4px 0 6px; }
+.cs-cp-section-label { padding: 8px 18px 4px; color: var(--cs-muted); font-size: var(--cs-ui-small); }
+
+.cs-cp-item { display: flex; align-items: center; gap: 10px; min-height: 33px; margin: 0 6px; padding: 0 12px; border-radius: min(8px, var(--cs-corner)); color: var(--cs-soft); cursor: pointer; }
+.cs-cp-item:hover { background: var(--cs-hover); }
+.cs-cp-item.selected { background: var(--cs-active); color: var(--cs-text); }
+.cs-cp-item-icon { display: grid; flex: none; place-items: center; width: 16px; color: var(--cs-muted); }
+.cs-cp-item-icon > .cs-outline-sign { width: auto; }
+.cs-cp-item-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-cp-item-label mark { background: none; color: var(--cs-text); font-weight: 600; }
+.cs-cp-item-path { flex: 1; min-width: 0; overflow: hidden; color: var(--cs-muted); font-size: var(--cs-ui-small); text-overflow: ellipsis; white-space: nowrap; }
+.cs-cp-item > .cs-kbd { margin-left: auto; }
+.cs-cp-item.selected > .cs-kbd { background: var(--cs-line-2); }
+.cs-cp-item.cs-cp-hint { background: none; color: var(--cs-muted); cursor: default; }
+.cs-cp-empty { padding: 22px; color: var(--cs-muted); text-align: center; }
+
+.cs-command-palette-foot { display: flex; flex: none; align-items: center; gap: 16px; height: 34px; padding: 0 16px; border-top: 1px solid var(--cs-line); color: var(--cs-muted); font-size: var(--cs-ui-small); }
+.cs-command-palette-foot > span { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.cs-command-palette-foot > .cs-palette-side { margin-left: auto; }
+
+/* ---- Shortcuts ------------------------------------------------------------------------------------------------------ */
+
+.cs-shortcut-modal { width: min(760px, calc(100vw - 32px)); max-height: min(640px, calc(100vh - 64px)); animation: cs-rise 140ms ease-out; }
+.cs-shortcut-modal-head { display: flex; flex: none; align-items: center; justify-content: space-between; height: 46px; padding: 0 10px 0 18px; border-bottom: 1px solid var(--cs-line); }
+.cs-shortcut-modal-head h3 { margin: 0; font: 600 14px/1.4 var(--cs-ui-font); }
+.cs-shortcut-modal-body { flex: 1; columns: 2 280px; column-gap: 32px; padding: 14px 18px 18px; }
+.cs-shortcut-section { margin-bottom: 16px; break-inside: avoid; }
+.cs-shortcut-section h4 { margin: 0 0 4px; color: var(--cs-muted); font: 400 var(--cs-ui-small)/1.4 var(--cs-ui-font); }
+.cs-shortcut-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 26px; }
+
+@media (max-width: 640px) {
+    .cs-command-palette-foot { display: none; }
 }
 
-.cs-shortcut-section {
-    margin-bottom: 16px;
-}
-
-.cs-shortcut-section h4 {
-    margin: 0 0 6px;
-    font-size: 11px;
-    font-weight: 700;
-    font-family: var(--vd-mat-label-font, inherit);
-    text-transform: var(--vd-mat-label-transform, uppercase);
-    letter-spacing: var(--vd-mat-label-tracking, 0.5px);
-    color: var(--vd-mat-label-color, var(--cs-muted));
-}
-
-.cs-shortcut-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 4px 0;
-    font-size: 13px;
-}
-
-.cs-shortcut-row kbd {
-    display: inline-flex;
-    align-items: center;
-    height: 22px;
-    padding: 0 6px;
-    border: 1px solid var(--vd-mat-btn-border, var(--cs-border));
-    border-radius: var(--ds-radius-xs);
-    background: var(--vd-mat-btn-color, var(--cs-panel-soft));
-    font: 11px var(--cs-mono-font);
-    color: var(--vd-mat-btn-text, var(--cs-muted));
-}
-
-/* ── Command palette details ── */
-.cs-command-palette-input .cs-cp-hint {
-    flex-shrink: 0;
-    height: 20px;
-    padding: 0 6px;
-    border: 1px solid var(--vd-mat-btn-border, var(--cs-border));
-    border-radius: var(--ds-radius-xs);
-    background: var(--vd-mat-btn-color, var(--cs-panel-soft));
-    font: 11px/20px var(--cs-mono-font);
-    color: var(--vd-mat-btn-text, var(--cs-muted));
-}
-
-.cs-cp-item .cs-cp-item-icon .cs-cp-papirus-icon {
-    opacity: 0.85;
-}
-
-/* Command palette (A3): the go-to-line and symbol hints are not commands. */
-.cs-cp-item.cs-cp-hint,
-.cs-cp-item.cs-cp-hint.selected {
-    color: var(--cs-muted);
-    cursor: default;
+@media (pointer: coarse) {
+    .cs-cp-item { min-height: 44px; }
 }

@@ -1,468 +1,401 @@
+/* Code Studio: the frame. Rail, docks and editor lie as isles on the canvas; the gaps between them are the handles that
+   change their sizes. Which dock is open and how wide it is comes from js/desktop/apps/code-studio/layout.js, which writes
+   data-left, data-right, data-bottom, data-mode, data-zen and the --cs-*-size variables on .code-studio.
+   Tokens and shared classes: code-studio-base.css. The load order: js/desktop/core/module-loader.js. */
+
 .code-studio {
     container: code-studio / inline-size;
+    position: relative;
     display: flex;
     flex-direction: column;
+    box-sizing: border-box;
     width: 100%;
     height: 100%;
     min-height: 0;
-    font-family: var(--cs-ui-font);
-    color: var(--cs-text);
-    background: var(--vd-mat-canvas, var(--cs-bg));
     overflow: hidden;
-    --cs-sidebar-width: 240px;
-    --cs-terminal-height: 220px;
-    --cs-agent-width: 340px;
-    --cs-git-width: 320px;
-}
-
-.code-studio-body {
-    display: flex;
-    align-items: stretch;
-    width: 100%;
-    min-height: 0;
-    flex: 1;
-    overflow: hidden;
-}
-
-.code-studio[data-sidebar="hidden"] .code-studio-activity-bar .cs-activity-btn[data-activity="explorer"].active {
-    color: var(--cs-muted);
-    opacity: 0.7;
-    background: transparent;
-    box-shadow: none;
-}
-
-.code-studio[data-sidebar="hidden"] .code-studio-activity-bar .cs-activity-btn[data-activity="explorer"].active::before {
-    display: none;
-}
-
-.code-studio-main {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 auto;
-    min-width: 0;
-    min-height: 0;
-    overflow: hidden;
-}
-
-.cs-button,
-.cs-icon-button {
-    font: inherit;
-}
-
-.cs-button,
-.cs-icon-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    height: 28px;
-    border: 1px solid var(--vd-mat-btn-border, var(--cs-border));
-    border-radius: var(--vd-mat-btn-radius, var(--ds-radius-sm));
-    color: var(--vd-mat-btn-text, var(--cs-text));
-    background: var(--vd-mat-btn, var(--cs-panel-soft));
-    box-shadow: var(--vd-mat-btn-shadow, none);
-    cursor: pointer;
-    transition: border-color 0.12s, background 0.12s, color 0.12s, box-shadow 0.12s;
-}
-
-.cs-button {
-    padding: 0 10px;
-}
-
-.cs-icon-button {
-    width: 30px;
-    padding: 0;
-}
-
-.cs-line-glyph {
-    display: block;
-    flex-shrink: 0;
-}
-
-.cs-button-icon,
-.cs-icon-button-icon {
-    flex-shrink: 0;
-}
-
-.cs-button-icon.vd-papirus-icon,
-.cs-icon-button-icon.vd-papirus-icon {
-    filter: none;
-    opacity: 0.96;
-}
-
-.cs-button.primary .cs-button-icon.vd-papirus-icon,
-.cs-button.danger .cs-button-icon.vd-papirus-icon {
-    filter: none;
-    opacity: 1;
-}
-
-.cs-button:hover,
-.cs-icon-button:hover {
-    border-color: var(--cs-accent-border);
-    background: var(--vd-mat-btn-hover, var(--cs-accent-soft));
-}
-
-.cs-button.primary,
-.cs-icon-button.primary {
-    color: var(--vd-mat-primary-text, var(--cs-accent-contrast));
-    background: var(--vd-mat-primary, var(--cs-accent));
-    border-color: var(--vd-mat-primary-border, var(--cs-accent));
-    box-shadow: var(--vd-mat-primary-shadow, none);
-}
-
-.cs-button.primary:hover,
-.cs-icon-button.primary:hover {
-    background: var(--vd-mat-primary-hover, var(--cs-accent));
-    border-color: var(--vd-mat-primary-border, var(--cs-accent));
-}
-
-.cs-button.danger {
-    color: #21070b;
-    background: var(--cs-danger, #ff6b7a);
-    border-color: var(--cs-danger, #ff6b7a);
-}
-
-.cs-button.danger:hover {
-    background: color-mix(in srgb, var(--cs-danger, #ff6b7a) 86%, #000);
-    border-color: color-mix(in srgb, var(--cs-danger, #ff6b7a) 86%, #000);
-}
-
-/* ── Activity Bar ── */
-.code-studio-activity-bar {
-    display: flex;
-    flex-direction: column;
-    width: 48px;
-    min-width: 48px;
-    background: var(--vd-mat-bar-color, var(--cs-panel));
-    border-right: 1px solid var(--cs-line);
-    padding: 6px 0;
-    gap: 2px;
-    z-index: 2;
-}
-
-.cs-activity-btn {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 48px;
-    height: 44px;
-    border: 0;
-    background: transparent;
-    color: var(--cs-muted);
-    cursor: pointer;
-    transition: color 0.15s, background 0.15s;
-    opacity: 0.7;
-}
-
-.cs-activity-btn:hover {
+    background: var(--cs-canvas);
     color: var(--cs-text);
-    opacity: 1;
-    background: var(--vd-mat-hover, rgba(255, 255, 255, 0.04));
+    font: 400 var(--cs-ui-size)/1.45 var(--cs-ui-font);
 }
 
-.cs-activity-btn.active {
-    color: var(--vd-mat-selected-text, var(--cs-accent));
-    opacity: 1;
-    background: var(--vd-mat-selected, transparent);
+.code-studio *,
+.cs-deck * { box-sizing: border-box; }
+
+.code-studio [hidden],
+.cs-deck [hidden] { display: none !important; }
+
+/* Only for screen readers. */
+.cs-sr {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    border: 0 !important;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
-.cs-activity-btn.active::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 8px;
-    bottom: 8px;
-    width: 3px;
-    border-radius: 0 3px 3px 0;
-    background: var(--cs-accent);
-}
-
-.cs-activity-btn svg {
-    width: 22px;
-    height: 22px;
-}
-
-.cs-activity-spacer {
-    flex: 1;
-}
-
-.cs-pill {
-    padding: 3px 8px;
-    border: 1px solid var(--cs-border);
-    border-radius: 999px;
-    color: var(--cs-muted);
-    font-size: 12px;
-}
-
-/* Empty states must keep a gutter so the text never touches the panel edge
-   (outline, search results, problems and output panels). */
-.cs-empty {
-    padding: 12px 10px;
-    color: var(--cs-muted);
-    font-size: 12px;
-}
-
-.code-studio-loading,
-.code-studio-error {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 100%;
-    min-height: 180px;
-    padding: 24px;
-    color: var(--cs-muted);
-    text-align: center;
-}
-
-.code-studio-loading {
-    flex-direction: column;
-    gap: 12px;
-}
-
-.cs-loader {
-    width: 28px;
-    height: 28px;
-    border: 3px solid rgba(255, 255, 255, 0.16);
-    border-top-color: var(--cs-accent);
-    border-radius: 50%;
-    animation: cs-spin 900ms linear infinite;
-}
-
-@keyframes cs-spin {
-    to { transform: rotate(360deg); }
-}
-
-.code-studio-error {
-    flex-direction: column;
-    gap: 14px;
-    color: #ffd8dc;
-}
-
-.code-studio-error.compact {
-    align-items: flex-start;
-    justify-content: flex-start;
-    min-height: 0;
-    color: #ffd8dc;
-    text-align: left;
-}
-
-.cs-context-menu {
-    position: fixed;
-    z-index: var(--vd-z-context-menu);
-    display: grid;
-    min-width: 190px;
-    padding: 6px;
-    border: 1px solid var(--vd-mat-card-border, var(--cs-border));
-    border-radius: var(--vd-mat-card-radius, var(--ds-radius-md));
-    background: var(--vd-mat-card, var(--cs-panel));
-    box-shadow: var(--vd-mat-card-shadow, 0 14px 38px rgba(0, 0, 0, 0.36));
-}
-
-.cs-context-menu button {
-    height: 30px;
-    padding: 0 9px;
-    border: 0;
-    border-radius: var(--ds-radius-sm);
-    color: var(--cs-text);
-    background: transparent;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-}
-
-.cs-context-menu button:hover {
-    background: var(--vd-mat-hover, var(--cs-accent-soft));
-}
-
-.cs-modal-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: var(--vd-z-modal);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(0, 0, 0, 0.58);
-}
-
-.cs-modal {
-    width: min(360px, calc(100vw - 32px));
-    padding: 18px;
-    border: 1px solid var(--vd-mat-card-border, var(--cs-border));
-    border-radius: var(--vd-mat-card-radius, var(--ds-radius-md));
-    background: var(--vd-mat-card, var(--cs-panel));
-    box-shadow: var(--vd-mat-card-shadow, 0 20px 60px rgba(0, 0, 0, 0.45));
-}
-
-.cs-modal label {
-    display: grid;
-    gap: 8px;
-    color: var(--cs-text);
-    font-weight: 600;
-}
-
-.cs-modal input {
-    height: 34px;
-    padding: 0 10px;
-    border: 1px solid var(--vd-mat-field-border, var(--cs-border));
-    border-radius: var(--vd-mat-field-radius, var(--ds-radius-sm));
-    color: var(--cs-text);
-    background: var(--vd-mat-field, var(--cs-panel-soft));
-    box-shadow: var(--vd-mat-field-shadow, none);
-}
-
-.cs-modal p {
+/* The buttons of the frame start from nothing, whatever the theme of the desktop does to buttons. */
+.cs-rail-btn,
+.cs-dock-tab,
+.cs-deck-menu,
+.cs-deck-project,
+.cs-deck-palette,
+.cs-run > button,
+.cs-status-item,
+.cs-crumb {
     margin: 0;
-    color: var(--cs-text);
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: normal;
+    text-transform: none;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--cs-transition-fast), color var(--cs-transition-fast);
 }
 
-.cs-modal-actions {
+:is(.cs-rail-btn, .cs-dock-tab, .cs-deck-menu, .cs-deck-project, .cs-deck-palette, .cs-run > button, button.cs-status-item, button.cs-crumb):not(:disabled) { cursor: pointer; }
+
+:is(.cs-rail-btn, .cs-dock-tab, .cs-deck-menu, .cs-deck-project, .cs-deck-palette, .cs-run > button, .cs-status-item, .cs-crumb):focus-visible {
+    outline: 2px solid var(--cs-focus);
+    outline-offset: -2px;
+}
+
+/* ---- Body and rail -------------------------------------------------------------------------------------------------- */
+
+.cs-body {
+    position: relative;
     display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 14px;
+    flex: 1;
+    min-height: 0;
+    padding-right: var(--cs-gap);
 }
 
-@container code-studio (max-width: 840px) {
-    .code-studio[data-agent="visible"] .code-studio-main {
-        display: none;
-    }
-
-    .code-studio-activity-bar {
-        display: none;
-    }
-}
-
-@keyframes cs-fade-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
-}
-
-@keyframes cs-slide-down {
-    from { opacity: 0; transform: translateY(-8px) scale(0.98); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-.code-studio[data-zen="true"] .code-studio-activity-bar {
-    display: none !important;
-}
-
-.cs-zen-exit {
-    position: absolute;
-    top: 12px;
-    right: 16px;
-    z-index: 10;
-    display: none;
+.cs-rail {
+    display: flex;
+    flex: none;
+    flex-direction: column;
     align-items: center;
-    gap: 6px;
-    height: 30px;
-    padding: 0 12px;
-    border: 1px solid var(--vd-mat-btn-border, var(--cs-border));
-    border-radius: var(--vd-mat-btn-radius, var(--cs-radius-md));
-    background: var(--vd-mat-btn, var(--cs-panel-glass));
-    box-shadow: var(--vd-mat-btn-shadow, none);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-    color: var(--vd-mat-btn-text, var(--cs-muted));
-    font: 12px var(--cs-ui-font);
-    cursor: pointer;
-    transition: opacity var(--cs-transition-normal);
-    opacity: 0.6;
+    gap: 4px;
+    width: 44px;
+    margin-right: var(--cs-gap);
+    padding: 4px 0;
+    overflow: hidden auto;
+    scrollbar-width: none;
 }
 
-.code-studio[data-zen="true"] .cs-zen-exit {
-    display: inline-flex;
+.cs-rail-btn {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: min(9px, var(--cs-corner));
+    color: var(--cs-muted);
 }
 
-.cs-zen-exit:hover {
-    opacity: 1;
-    color: var(--cs-text);
-    border-color: var(--cs-accent-glow);
-}
+.cs-rail-btn:hover { background: var(--cs-hover); color: var(--cs-text); }
+.cs-rail-btn.is-active { background: var(--cs-isle); color: var(--cs-text); }
+.cs-rail-btn:active { background: var(--cs-active); }
 
-/* ── Activity Bar Badges ── */
-.cs-activity-badge {
+.cs-rail-btn.is-active::before {
+    content: "";
     position: absolute;
-    top: 6px;
-    right: 6px;
-    min-width: 16px;
-    height: 16px;
-    padding: 0 4px;
-    border-radius: 999px;
+    top: 9px;
+    bottom: 9px;
+    left: -5px;
+    width: 2.5px;
+    border-radius: 0 2px 2px 0;
     background: var(--cs-accent);
+}
+
+.cs-rail-badge {
+    position: absolute;
+    top: 1px;
+    right: -1px;
+    min-width: 14px;
+    padding: 0 3px;
+    border-radius: min(7px, var(--cs-corner));
+    background: var(--cs-accent);
+    box-shadow: 0 0 0 2px var(--cs-canvas);
     color: var(--cs-accent-contrast);
-    font: 10px/16px var(--cs-ui-font);
-    font-weight: 700;
+    font: 600 9px/14px var(--cs-ui-font);
+    font-variant-numeric: tabular-nums;
     text-align: center;
 }
 
-@container code-studio (max-width: 640px) {
-    .code-studio-activity-bar {
-        display: none;
-    }
+.cs-rail-btn.is-active .cs-rail-badge { box-shadow: 0 0 0 2px var(--cs-isle); }
+.cs-rail-spacer { flex: 1; }
 
-    .code-studio-body { position: relative; }
+/* ---- Docks ---------------------------------------------------------------------------------------------------------- */
 
-    .code-studio[data-git="visible"] .code-studio-main { visibility: hidden; }
-}
-
-@media (hover: none) {
-    .cs-icon-button,
-    .cs-activity-btn,
-    .cs-button {
-        min-height: 34px;
-    }
-}
-
-@keyframes cs-pulse {
-    0%, 100% { opacity: 0.35; }
-    50% { opacity: 1; }
-}
-
-/* ── Context menu fallback ── */
-.cs-context-menu button {
+.cs-center {
+    position: relative;
     display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
 }
 
-.cs-context-menu button span {
+.cs-dock { flex: none; }
+.cs-dock[data-dock="left"] { width: var(--cs-left-size, 264px); }
+.cs-dock[data-dock="right"] { width: var(--cs-right-size, 348px); }
+.cs-dock[data-dock="bottom"] { height: var(--cs-bottom-size, 214px); }
+
+.cs-dock-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 2px;
+    height: var(--cs-strip);
+    padding: 0 6px;
+}
+
+.cs-dock[data-dock="left"] > .cs-dock-head { padding-left: 12px; }
+
+.cs-dock-title {
     flex: 1;
     min-width: 0;
+    margin: 0;
     overflow: hidden;
+    color: var(--cs-text);
+    font: 600 var(--cs-ui-size)/1.45 var(--cs-ui-font);
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.cs-context-menu button kbd {
-    font: 11px var(--cs-mono-font);
+.cs-dock-tabs {
+    display: flex;
+    flex: 1;
+    gap: 2px;
+    min-width: 0;
+    overflow: auto hidden;
+    scrollbar-width: none;
+}
+
+.cs-dock-tab {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    height: calc(var(--cs-tab) - 2px);
+    padding: 0 10px;
+    border-radius: var(--cs-radius-control);
     color: var(--cs-muted);
 }
 
-.cs-context-menu button[disabled] {
-    opacity: 0.45;
-    cursor: default;
+.cs-dock[data-dock="right"] .cs-dock-tab { height: var(--cs-tab); }
+.cs-dock-tab:hover { background: var(--cs-hover); color: var(--cs-text); }
+.cs-dock-tab.is-active { background: var(--cs-active); color: var(--cs-text); }
+.cs-dock-actions { display: flex; flex: none; align-items: center; gap: 2px; margin-left: 4px; }
+.cs-action-icon { display: grid; }
+.cs-dock-body { position: relative; flex: 1; min-height: 0; }
+
+.cs-view {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    outline: 0;
 }
 
-.cs-context-separator {
-    height: 1px;
-    margin: 4px 6px;
-    background: var(--vd-mat-divider, var(--cs-border));
+.cs-view:not(.cs-scroll) { overflow: hidden; }
+
+/* ---- Sizes ---------------------------------------------------------------------------------------------------------- */
+
+.cs-resize {
+    position: relative;
+    z-index: 4;
+    flex: none;
+    width: var(--cs-gap);
+    outline: 0;
+    cursor: col-resize;
+    touch-action: none;
 }
 
-/* ── Focus visibility for controls ── */
-.cs-button:focus-visible,
-.cs-icon-button:focus-visible,
-.cs-activity-btn:focus-visible {
-    outline: 2px solid var(--cs-accent-border);
-    outline-offset: 1px;
+.cs-resize[data-dock-resize="bottom"] { width: auto; height: var(--cs-gap); cursor: row-resize; }
+
+/* The gap can be a single pixel wide; the hand gets more. */
+.cs-resize::before { content: ""; position: absolute; inset: 0 -3px; }
+.cs-resize[data-dock-resize="bottom"]::before { inset: -3px 0; }
+
+.cs-resize::after {
+    content: "";
+    position: absolute;
+    inset: 10px calc(50% - 1px);
+    border-radius: 1px;
+    background: var(--cs-accent);
+    opacity: 0;
+    transition: opacity var(--cs-transition-normal);
 }
+
+.cs-resize[data-dock-resize="bottom"]::after { inset: calc(50% - 1px) 10px; }
+.cs-resize:hover::after { opacity: 0.55; transition-delay: 120ms; }
+.cs-resize:is(:active, :focus-visible)::after { opacity: 1; transition-delay: 0s; }
+.code-studio[data-resizing] { user-select: none; }
+.code-studio[data-resizing] iframe { pointer-events: none; }
+.code-studio[data-resizing="column"] { cursor: col-resize; }
+.code-studio[data-resizing="row"] { cursor: row-resize; }
+
+@media (pointer: coarse) {
+    .cs-resize::before { inset: 0 -9px; }
+    .cs-resize[data-dock-resize="bottom"]::before { inset: -9px 0; }
+}
+
+/* ---- Docks above the editor, in narrow windows ---------------------------------------------------------------------- */
+
+.cs-dock.is-overlay {
+    position: absolute;
+    z-index: 20;
+    top: 0;
+    bottom: 0;
+    max-width: calc(100% - 44px - 3 * var(--cs-gap));
+    border: 1px solid var(--cs-line-2);
+    box-shadow: var(--cs-shadow);
+}
+
+.cs-dock.is-overlay[data-dock="left"] { left: calc(44px + var(--cs-gap)); }
+.cs-dock.is-overlay[data-dock="right"] { right: var(--cs-gap); }
+
+.code-studio:is([data-mode="overlay-right"], [data-mode="overlay-sides"]) > .cs-body > .cs-resize[data-dock-resize="right"],
+.code-studio[data-mode="overlay-sides"] > .cs-body > .cs-resize[data-dock-resize="left"] { display: none; }
+
+.code-studio:is([data-mode="overlay-right"][data-right="open"], [data-mode="overlay-sides"]:is([data-left="open"], [data-right="open"])) .cs-center::after {
+    content: "";
+    position: absolute;
+    z-index: 15;
+    inset: 0;
+    border-radius: var(--cs-radius);
+    background: rgb(0 0 0 / 0.32);
+    animation: cs-fade-in 140ms ease-out;
+}
+
+/* ---- Editor area ---------------------------------------------------------------------------------------------------- */
+
+.cs-editor-isle { position: relative; flex: 1; }
+
+.cs-editor-cover {
+    position: absolute;
+    z-index: 6;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: var(--cs-isle);
+}
+
+/* A quick start shows no message at all. */
+.cs-cover-wait {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px;
+    color: var(--cs-muted);
+    animation: cs-fade-in 200ms ease-out 250ms backwards;
+}
+
+.cs-loader {
+    display: inline-block;
+    flex: none;
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--cs-line-2);
+    border-top-color: var(--cs-accent);
+    border-radius: 50%;
+    animation: cs-spin 800ms linear infinite;
+}
+
+.code-studio[data-phase="error"] .cs-tab-bar { visibility: hidden; }
+
+/* ---- Zen mode ------------------------------------------------------------------------------------------------------- */
+
+.code-studio[data-zen="true"] :is(.cs-rail, .cs-tab-bar, .cs-crumbs, .cs-status),
+.code-studio[data-zen="true"] > .cs-deck { display: none; }
+.code-studio[data-zen="true"] > .cs-body { padding: 0 var(--cs-gap) var(--cs-gap); }
+
+.cs-zen-exit {
+    position: absolute;
+    z-index: 10;
+    top: 12px;
+    right: 20px;
+    display: none;
+    opacity: 0.55;
+    transition: opacity var(--cs-transition-normal), background-color var(--cs-transition-fast);
+}
+
+.code-studio[data-zen="true"] > .cs-zen-exit { display: inline-flex; }
+.cs-zen-exit:is(:hover, :focus-visible) { opacity: 1; }
+
+/* ---- Dialogs -------------------------------------------------------------------------------------------------------- */
+
+.cs-modal-backdrop {
+    position: fixed;
+    z-index: var(--vd-z-modal);
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgb(6 8 12 / 0.5);
+    font: 400 var(--cs-ui-size)/1.5 var(--cs-ui-font);
+}
+
+.cs-modal {
+    box-sizing: border-box;
+    width: min(380px, calc(100vw - 32px));
+    padding: 18px;
+    border: 1px solid var(--cs-line-2);
+    border-radius: min(14px, var(--cs-corner));
+    background: var(--cs-raise);
+    box-shadow: var(--cs-shadow);
+    color: var(--cs-text);
+    animation: cs-rise 140ms ease-out;
+}
+
+.cs-modal label { display: grid; gap: 8px; color: var(--cs-text); font-weight: 600; }
+
+.cs-modal input:not([type="checkbox"], [type="radio"]) {
+    box-sizing: border-box;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--cs-line-2);
+    border-radius: var(--cs-radius-control);
+    background: var(--cs-isle);
+    box-shadow: none;
+    color: var(--cs-text);
+    font: 400 var(--cs-ui-size)/1.45 var(--cs-ui-font);
+}
+
+.cs-modal input:not([type="checkbox"], [type="radio"]):focus-visible { border-color: var(--cs-focus); outline: 1px solid var(--cs-focus); }
+.cs-modal p { margin: 0; color: var(--cs-text); overflow-wrap: anywhere; }
+.cs-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+/* ---- Motion --------------------------------------------------------------------------------------------------------- */
+
+@keyframes cs-spin { to { transform: rotate(360deg); } }
+@keyframes cs-fade-in { from { opacity: 0; } }
+@keyframes cs-rise { from { opacity: 0; transform: translateY(6px); } }
+@keyframes cs-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+@keyframes cs-slide-down { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes cs-dock-in { from { opacity: 0; transform: translate(var(--cs-from-x, 0), var(--cs-from-y, 0)); } }
+
+.cs-dock.is-entering { animation: cs-dock-in 150ms cubic-bezier(0.2, 0.7, 0.3, 1); }
+.cs-dock[data-dock="left"] { --cs-from-x: -10px; }
+.cs-dock[data-dock="right"] { --cs-from-x: 10px; }
+.cs-dock[data-dock="bottom"] { --cs-from-y: 10px; }
+
+.desktop-body[data-animations="false"] :is(.cs-dock, .cs-modal, .cs-cover-wait, .cs-center::after) { animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
-    .code-studio *, .cs-modal-backdrop *, .cs-shortcut-overlay *, .cs-command-palette-backdrop * {
+    :is(.code-studio, .cs-deck, .cs-modal-backdrop, .cs-shortcut-overlay, .cs-command-palette-backdrop) *,
+    .cs-center::after {
         animation: none !important;
         transition: none !important;
         scroll-behavior: auto !important;

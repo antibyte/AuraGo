@@ -14,7 +14,7 @@
             instance.workspaceDialog.focusFirst();
             return instance.workspaceDialog.promise;
         }
-        closeWorkspaceMenu(instance);
+        closeOverlays(instance.windowId);
         const dialog = {
             instance, devices: [], devicesLoading: true, devicesError: '', query: '', deviceId: '', form: null,
             home: {}, trusted: {}, browse: null, embed: null, target: '', opening: false, openError: '',
@@ -25,7 +25,7 @@
         overlay.innerHTML = `<div class="cs-modal cs-wsd" role="dialog" aria-modal="true" aria-labelledby="cs-wsd-title">
             <header class="cs-wsd-head">
                 <h2 class="cs-ws-dialog-title" id="cs-wsd-title">${esc(tr('codeStudio.workspaceDialogTitle', 'Connect to SSH Folder'))}</h2>
-                <button type="button" class="cs-icon-button" data-wsd-close aria-label="${esc(tr('desktop.close', 'Close'))}" title="${esc(tr('desktop.close', 'Close'))}">${wsGlyph('x', 14)}</button>
+                <button type="button" class="cs-iconbtn is-small" data-wsd-close aria-label="${esc(tr('desktop.close', 'Close'))}" title="${esc(tr('desktop.close', 'Close'))}">${csIcon('x', 14)}</button>
             </header>
             <div class="cs-wsd-body">
                 <section class="cs-wsd-hosts" aria-labelledby="cs-wsd-hosts-title">
@@ -33,7 +33,7 @@
                     <div class="cs-wsd-hosts-main" data-wsd-hosts-main>
                         <input type="search" class="cs-wsd-search" data-wsd-search placeholder="${esc(tr('codeStudio.workspaceSearchHosts', 'Search hosts'))}" aria-label="${esc(tr('codeStudio.workspaceSearchHosts', 'Search hosts'))}" aria-controls="cs-wsd-hostlist" autocomplete="off" spellcheck="false">
                         <div class="cs-wsd-hostlist" id="cs-wsd-hostlist" role="listbox" aria-labelledby="cs-wsd-hosts-title" data-wsd-hostlist></div>
-                        <button type="button" class="cs-button cs-wsd-new-host" data-wsd-new-host>${wsGlyph('plus', 14)}<span>${esc(tr('codeStudio.workspaceNewHost', 'New SSH Host'))}</span></button>
+                        <button type="button" class="cs-btn cs-wsd-new-host" data-wsd-new-host>${csIcon('plus', 14)}<span>${esc(tr('codeStudio.workspaceNewHost', 'New SSH Host'))}</span></button>
                     </div>
                     <div class="cs-wsd-form-slot" data-wsd-form-slot hidden></div>
                 </section>
@@ -217,7 +217,7 @@
         }
         list.removeAttribute('aria-busy');
         if (dialog.devicesError) {
-            list.innerHTML = `<div class="cs-wsd-empty" role="alert"><span>${esc(dialog.devicesError)}</span><button type="button" class="cs-button" data-wsd-retry>${esc(tr('desktop.retry', 'Retry'))}</button></div>`;
+            list.innerHTML = `<div class="cs-wsd-empty" role="alert"><span>${esc(dialog.devicesError)}</span><button type="button" class="cs-btn" data-wsd-retry>${esc(tr('desktop.retry', 'Retry'))}</button></div>`;
             return;
         }
         if (!dialog.devices.length) {
@@ -234,7 +234,7 @@
         list.innerHTML = devices.map(device => {
             const selected = device.id === dialog.deviceId;
             return `<div class="cs-wsd-host${selected ? ' is-selected' : ''}" role="option" data-wsd-host="${esc(device.id)}" aria-selected="${selected}" tabindex="${device.id === focusId ? 0 : -1}">
-                <span class="cs-wsd-host-icon">${wsGlyph('server', 16)}</span>
+                <span class="cs-wsd-host-icon">${csIcon('server', 16)}</span>
                 <span class="cs-wsd-host-text"><span class="cs-wsd-host-name">${esc(device.name)}</span><span class="cs-wsd-host-addr">${esc(WS_MODEL.deviceAddress(device))}</span></span>
                 <span class="cs-wsd-host-used">${esc(workspaceLastUsedText(WS_MODEL.deviceLastUsed(device, dialog.instance.workspaces || [])))}</span>
             </div>`;
@@ -315,7 +315,7 @@
         const key = v.auth === 'key';
         slot.innerHTML = `<form class="cs-wsd-form" data-wsd-form novalidate aria-labelledby="cs-wsd-form-title">
             <div class="cs-wsd-form-head">
-                <button type="button" class="cs-icon-button" data-wsd-form-cancel aria-label="${esc(tr('codeStudio.workspaceBackToHosts', 'Back to hosts'))}" title="${esc(tr('codeStudio.workspaceBackToHosts', 'Back to hosts'))}">${wsGlyph('back', 14)}</button>
+                <button type="button" class="cs-iconbtn is-small" data-wsd-form-cancel aria-label="${esc(tr('codeStudio.workspaceBackToHosts', 'Back to hosts'))}" title="${esc(tr('codeStudio.workspaceBackToHosts', 'Back to hosts'))}">${csIcon('back', 14)}</button>
                 <h3 class="cs-wsd-form-title" id="cs-wsd-form-title">${esc(tr('codeStudio.workspaceNewHost', 'New SSH Host'))}</h3>
             </div>
             <div class="cs-wsd-form-fields">
@@ -330,15 +330,15 @@
                 <label><input type="radio" name="auth" value="key" data-wsd-auth${key ? ' checked' : ''}><span>${esc(tr('codeStudio.workspaceFormKey', 'Private key'))}</span></label>
             </fieldset>
             ${key ? `<div class="cs-wsd-field"><label for="cs-wsd-f-secret">${esc(tr('codeStudio.workspaceFormKey', 'Private key'))}</label><textarea ${attrs('secret')} rows="4" spellcheck="false" autocomplete="off" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----">${esc(v.secret)}</textarea>${msg('secret')}
-                    <button type="button" class="cs-button cs-wsd-keyfile" data-wsd-key-file>${esc(tr('codeStudio.workspaceFormKeyFile', 'Load Key File…'))}</button><input type="file" data-wsd-key-input hidden tabindex="-1"></div>
+                    <button type="button" class="cs-btn cs-wsd-keyfile" data-wsd-key-file>${esc(tr('codeStudio.workspaceFormKeyFile', 'Load Key File…'))}</button><input type="file" data-wsd-key-input hidden tabindex="-1"></div>
                 <div class="cs-wsd-field"><label for="cs-wsd-f-passphrase">${esc(tr('codeStudio.workspaceFormPassphrase', 'Passphrase (optional)'))}</label><input type="password" ${attrs('passphrase')} value="${esc(v.passphrase)}" autocomplete="off"></div>`
             : `<div class="cs-wsd-field"><label for="cs-wsd-f-secret">${esc(tr('codeStudio.workspaceFormPassword', 'Password'))}</label><input type="password" ${attrs('secret')} value="${esc(v.secret)}" autocomplete="new-password">${msg('secret')}</div>`}
             <p class="cs-wsd-field-hint">${esc(tr('codeStudio.workspaceFormVaultHint', 'The secret is stored in the AuraGo vault and never kept in the browser.'))}</p>
-            ${form.error ? `<div class="cs-wsd-open-error" role="alert">${wsGlyph('warning', 14)}<span>${esc(form.error)}</span></div>` : ''}
+            ${form.error ? `<div class="cs-wsd-open-error" role="alert">${csIcon('warning', 14)}<span>${esc(form.error)}</span></div>` : ''}
             </div>
             <div class="cs-wsd-actions cs-wsd-form-actions">
-                <button type="button" class="cs-button" data-wsd-form-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
-                <button type="submit" class="cs-button primary"${form.busy ? ' disabled aria-busy="true"' : ''}>${esc(tr('codeStudio.workspaceFormAdd', 'Add Host'))}</button>
+                <button type="button" class="cs-btn" data-wsd-form-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
+                <button type="submit" class="cs-btn is-primary"${form.busy ? ' disabled aria-busy="true"' : ''}>${esc(tr('codeStudio.workspaceFormAdd', 'Add Host'))}</button>
             </div>
         </form>`;
     }

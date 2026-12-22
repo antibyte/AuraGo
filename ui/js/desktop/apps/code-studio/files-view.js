@@ -1,173 +1,61 @@
-    // Explorer view: head with path and tools, the sidebar around the tree, the activity bar, and the file actions
-    // (new file and folder, rename, delete, upload, download) those tools and the tree menu call.
+    // Files view: the tree with its scope, the outline below it, and the file actions (new file and folder, rename, delete,
+    // upload, download) that the head, the menus and the tree call. The tree itself is drawn in file-tree.js.
 
-    function renderSidebar(errorMessage) {
-        const sidebar = shellPart('[data-sidebar]');
-        if (!sidebar) return;
-        if (!errorMessage && state.sidebarView === 'outline') {
-            renderOutline();
-            return;
+    registerView({
+        id: 'files', dock: 'left', order: 10, icon: 'files',
+        title: () => tr('codeStudio.files', 'Files'),
+        heading: () => projectName(),
+        mount(host) {
+            host.classList.add('cs-files');
+            host.innerHTML = `<div class="cs-tree-scope" data-tree-scope hidden></div>
+                <div class="cs-tree cs-scroll" data-file-tree role="tree" aria-label="${esc(tr('codeStudio.files', 'Files'))}"></div>
+                <section class="cs-section cs-outline-section" data-outline-section>
+                    <button type="button" class="cs-section-head" data-section="outline">${csIcon('chevron-down', 12)}<span>${esc(tr('codeStudio.outline', 'Outline'))}</span></button>
+                    <div class="cs-section-body cs-outline cs-scroll" data-outline role="tree" aria-label="${esc(tr('codeStudio.outline', 'Outline'))}"></div>
+                </section>`;
+            wireTree(host.querySelector('[data-file-tree]'));
+            wireOutline(host.querySelector('[data-outline-section]'));
+            const update = () => {
+                renderTree();
+                renderOutline();
+            };
+            update();
+            return { update, focus: focusTree, actions: filesActions };
         }
-        const focused = document.activeElement && sidebar.contains(document.activeElement)
-            ? (document.activeElement.closest('[data-file-path]') || {}).dataset
-            : null;
-        const focusedPath = focused ? focused.filePath : '';
-        const switcherFocused = !!document.activeElement && sidebar.contains(document.activeElement) && document.activeElement.matches('[data-ws-switcher]');
-        const refocusSwitcher = () => { if (switcherFocused) { const button = sidebar.querySelector('[data-ws-switcher]'); if (button) button.focus(); } };
-        if (errorMessage) {
-            sidebar.innerHTML = `${sidebarHeadMarkup()}
-                <div class="code-studio-error compact">${esc(errorMessage)}</div>
-                <div class="cs-sidebar-resize" data-sidebar-resize></div>`;
-            wireSidebarHead(sidebar);
-            wireSidebarResize();
-            refocusSwitcher();
-            return;
-        }
-        const rows = state.files.length
-            ? state.files.map(file => treeItemRow(file, 0)).join('')
-            : `<div class="cs-tree-empty">${esc(tr('codeStudio.emptyFolder', 'Empty folder'))}</div>`;
-        sidebar.innerHTML = `${sidebarHeadMarkup()}<div class="cs-file-tree" data-file-tree role="tree" aria-label="${esc(tr('codeStudio.explorer', 'Explorer'))}">${rows}</div>
-        <div class="cs-sidebar-resize" data-sidebar-resize></div>`;
-        wireSidebarHead(sidebar);
-        wireSidebarTreeEvents(sidebar);
-        wireSidebarDragDrop(sidebar);
-        wireSidebarResize();
-        refocusSwitcher();
-        if (focusedPath) {
-            const row = sidebar.querySelector(`.cs-tree-item[data-file-path="${cssEscape(focusedPath)}"]`);
-            if (row) row.focus();
-        }
+    });
+
+    function filesActions() {
+        const add = tr('codeStudio.newMenu', 'New');
+        const more = tr('codeStudio.moreActions', 'More');
+        return [
+            { id: 'new', icon: 'plus', title: add, disabled: !canWrite(), run: button => openMenu(button, () => commandMenu(['new-file', 'new-folder', '-', 'upload']), { label: add }) },
+            { id: 'more', icon: 'more', title: more, run: button => openMenu(button, () => commandMenu(['open-file-dialog', 'reveal-file', '-', 'refresh', 'collapse-all', '-', 'knowledge']), { label: more }) }
+        ];
     }
 
-    function sidebarHeadMarkup() {
-        const segments = codeStudioDesktopPath(state.currentPath).split('/').filter(Boolean);
-        let buildPath = WORKSPACE_ROOT;
-        // Plan C: in an SSH workspace the root crumb shows the remote folder name; the switcher sits on top.
-        const rootTitle = workspaceIsRemote() ? workspaceHostLabel() + ':' + activeWorkspace().root : WORKSPACE_ROOT;
-        const crumbs = [`<button type="button" class="cs-sidebar-crumb${segments.length ? '' : ' current'}" data-sidebar-nav="${esc(WORKSPACE_ROOT)}" title="${esc(rootTitle)}">${iconMarkup('home', 'W', 'cs-sidebar-crumb-icon', 13)}<span>${esc(workspaceRootCrumbLabel())}</span></button>`];
-        segments.forEach((segment, index) => {
-            buildPath += '/' + segment;
-            crumbs.push('<span class="cs-sidebar-crumb-sep">\u203a</span>');
-            crumbs.push(index === segments.length - 1
-                ? `<span class="cs-sidebar-crumb current" title="${esc(buildPath)}">${esc(segment)}</span>`
-                : `<button type="button" class="cs-sidebar-crumb" data-sidebar-nav="${esc(buildPath)}" title="${esc(buildPath)}">${esc(segment)}</button>`);
-        });
-        return `<div class="cs-sidebar-head">${workspaceSwitcherMarkup()}
-            <div class="cs-sidebar-title">
-                <strong>${esc(tr('codeStudio.explorer', 'Explorer'))}</strong>
-                <span class="cs-sidebar-tools">
-                    <button type="button" class="cs-sidebar-tool" data-sidebar-tool="new-file" title="${esc(tr('codeStudio.newFile', 'New File'))}">${iconMarkup('file-plus', '+', 'cs-sidebar-tool-icon', 14)}</button>
-                    <button type="button" class="cs-sidebar-tool" data-sidebar-tool="new-folder" title="${esc(tr('codeStudio.newFolder', 'New Folder'))}">${iconMarkup('folder-plus', '+', 'cs-sidebar-tool-icon', 14)}</button>
-                    <button type="button" class="cs-sidebar-tool" data-sidebar-tool="collapse" title="${esc(tr('codeStudio.collapseAll', 'Collapse all'))}">${iconMarkup('chevron-up', '^', 'cs-sidebar-tool-icon', 14)}</button>
-                    <button type="button" class="cs-sidebar-tool" data-sidebar-tool="refresh" title="${esc(tr('codeStudio.refresh', 'Refresh'))}">${iconMarkup('refresh', 'R', 'cs-sidebar-tool-icon', 14)}</button>
-                </span>
-            </div>
-            <div class="cs-sidebar-path" data-sidebar-path>${crumbs.join('')}</div>
-        </div>`;
-    }
-
-    function wireSidebarHead(sidebar) {
-        updatePolicyControls();
-        wireWorkspaceSwitcher(sidebar); // Plan C
-        sidebar.querySelectorAll('[data-sidebar-nav]').forEach(btn => {
-            btn.addEventListener('click', bind(() => refreshFiles(btn.dataset.sidebarNav)));
-        });
-        sidebar.querySelectorAll('[data-sidebar-tool]').forEach(btn => {
-            btn.addEventListener('click', bind(() => {
-                const tool = btn.dataset.sidebarTool;
-                if (tool === 'new-file') createNewFile();
-                else if (tool === 'new-folder') createNewFolder();
-                else if (tool === 'collapse') collapseAllDirectories();
-                else if (tool === 'refresh') refreshFiles(state.currentPath);
-            }));
-        });
-    }
-
-    function renderActivityBar() {
-        const bar = shellPart('[data-activity-bar]');
+    // The scope: the tree can show one folder alone. The chip above it names the folder and leads back.
+    function renderTreeScope() {
+        const bar = viewHost('files') && viewHost('files').querySelector('[data-tree-scope]');
         if (!bar) return;
-        bar.querySelectorAll('.cs-activity-btn').forEach(btn => {
-            const activity = btn.dataset.activity;
-            const existingBadge = btn.querySelector('.cs-activity-badge');
-            if (existingBadge) existingBadge.remove();
-            if (activity === 'explorer') {
-                btn.classList.toggle('active', state.sidebarVisible);
-            } else if (activity === 'search') {
-                btn.classList.toggle('active', state.searchVisible);
-            } else if (activity === 'git') {
-                btn.classList.toggle('active', state.gitVisible);
-                if (state.gitChanges && state.gitChanges.length > 0) {
-                    const badge = document.createElement('span');
-                    badge.className = 'cs-activity-badge';
-                    badge.textContent = state.gitChanges.length;
-                    btn.appendChild(badge);
-                }
-            } else if (activity === 'agent') {
-                btn.classList.toggle('active', state.agentVisible);
-            } else if (activity === 'terminal') {
-                btn.classList.toggle('active', state.panelVisible);
-            } else if (activity === 'outline') {
-                btn.classList.toggle('active', state.sidebarView === 'outline' && state.sidebarVisible);
-            }
-            btn.setAttribute('aria-pressed', btn.classList.contains('active') ? 'true' : 'false');
-            if (!btn._wired) {
-                btn._wired = true;
-                btn.addEventListener('click', bind(() => {
-                    const act = btn.dataset.activity;
-                    if (act === 'explorer') {
-                        // Leaving the outline brings the file tree back into the sidebar.
-                        if (state.sidebarView === 'outline') {
-                            state.sidebarView = 'explorer';
-                            saveState();
-                            renderSidebar();
-                        }
-                        toggleSidebar();
-                    } else if (act === 'outline') {
-                        toggleOutline();
-                    } else if (act === 'search') toggleSearch();
-                    else if (act === 'git') toggleGitPanel();
-                    else if (act === 'agent') toggleAgentPanel();
-                    else if (act === 'terminal') toggleTerminal();
-                    else if (act === 'settings') openEditorSettings(); // IDE package 1A
-                }));
-            }
-        });
+        const scoped = state.currentPath !== WORKSPACE_ROOT;
+        bar.hidden = !scoped;
+        if (!scoped) {
+            bar.replaceChildren();
+            return;
+        }
+        const label = tr('codeStudio.showAllFiles', 'Show all files');
+        bar.innerHTML = `<span class="cs-chip" title="${esc(state.currentPath)}">${csIcon('folder', 13)}<span class="cs-row-label">${esc(codeStudioDesktopPath(state.currentPath))}</span>
+            <button type="button" class="cs-iconbtn is-small" data-sidebar-nav="${esc(WORKSPACE_ROOT)}" title="${esc(label)}" aria-label="${esc(label)}">${csIcon('close', 12)}</button></span>`;
+        bar.querySelector('button').addEventListener('click', bind(() => {
+            refreshFiles(WORKSPACE_ROOT);
+            focusTree();
+        }));
     }
 
-    function wireSidebarResize() {
-        const handle = shellPart('[data-sidebar-resize]');
-        if (!handle) return;
-        let startX = 0;
-        let startWidth = 0;
-        const onPointerDown = bind(event => {
-            event.preventDefault();
-            event.stopPropagation();
-            const root = studioRoot();
-            if (!root) return;
-            startWidth = parseInt(root.style.getPropertyValue('--cs-sidebar-width')) || state.sidebarWidth || 280;
-            startX = event.clientX;
-            handle.classList.add('dragging');
-            handle.setPointerCapture(event.pointerId);
-            handle.addEventListener('pointermove', onPointerMove);
-            handle.addEventListener('pointerup', onPointerUp);
-            handle.addEventListener('pointercancel', onPointerUp);
-        });
-        const onPointerMove = bind(event => {
-            const delta = event.clientX - startX;
-            const newWidth = Math.max(180, Math.min(500, startWidth + delta));
-            const root = studioRoot();
-            if (root) root.style.setProperty('--cs-sidebar-width', newWidth + 'px');
-            state.sidebarWidth = newWidth;
-        });
-        const onPointerUp = bind(event => {
-            handle.classList.remove('dragging');
-            handle.releasePointerCapture(event.pointerId);
-            handle.removeEventListener('pointermove', onPointerMove);
-            handle.removeEventListener('pointerup', onPointerUp);
-            handle.removeEventListener('pointercancel', onPointerUp);
-            saveState();
-        });
-        handle.addEventListener('pointerdown', onPointerDown);
+    function filesChanged() {
+        renderTreeScope();
+        renderTree();
+        refreshHeads();
     }
 
     async function createNewFile() {

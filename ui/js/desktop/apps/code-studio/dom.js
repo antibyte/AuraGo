@@ -1,0 +1,68 @@
+    // Small helpers for the parts of the frame that are drawn again and again: deck, rail, dock heads, status bar.
+
+    /* ---- Keyed children: elements survive a render, and with them focus, hover and open menus ---- */
+
+    // Brings the children of host in line with items ({ key }). create(item) builds an element once, update(element, item)
+    // writes what may change.
+    function syncChildren(host, items, create, update) {
+        const known = new Map(Array.from(host.children, element => [element.dataset.key, element]));
+        items.forEach((item, index) => {
+            let element = known.get(item.key);
+            if (!element) {
+                element = create(item);
+                element.dataset.key = item.key;
+            }
+            known.delete(item.key);
+            update(element, item);
+            if (host.children[index] !== element) host.insertBefore(element, host.children[index] || null);
+        });
+        known.forEach(element => element.remove());
+    }
+
+    function setAttribute(element, name, value) {
+        if (value === null || value === undefined || value === false) {
+            if (element.hasAttribute(name)) element.removeAttribute(name);
+        } else if (element.getAttribute(name) !== String(value)) {
+            element.setAttribute(name, String(value));
+        }
+    }
+
+    function setText(element, text) {
+        if (element.textContent !== text) element.textContent = text;
+    }
+
+    function setIcon(element, name, size) {
+        const drawn = `${name}/${size}`;
+        if (element.dataset.icon === drawn) return;
+        element.dataset.icon = drawn;
+        element.innerHTML = name ? csIcon(name, size) : '';
+    }
+
+    function studioButton(className, onClick) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = className;
+        if (onClick) button.addEventListener('click', bind(onClick));
+        return button;
+    }
+
+    /* ---- Keyboard in a group of buttons ---- */
+
+    // One tab stop for a group of buttons, the arrow keys walk inside.
+    function keepOneTabStop(host, selector, preferred) {
+        const buttons = Array.from(host.querySelectorAll(selector)).filter(button => !button.hidden);
+        const stop = buttons.find(button => button === document.activeElement) || buttons.find(button => button.matches(preferred)) || buttons[0];
+        buttons.forEach(button => { button.tabIndex = button === stop ? 0 : -1; });
+    }
+
+    function moveInToolbar(event, host, selector, activate) {
+        const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+        const buttons = Array.from(host.querySelectorAll(selector)).filter(button => !button.hidden && !button.disabled);
+        const at = buttons.indexOf(document.activeElement);
+        if (at < 0 || (!step && event.key !== 'Home' && event.key !== 'End')) return;
+        event.preventDefault();
+        const target = event.key === 'Home' ? buttons[0] : event.key === 'End' ? buttons[buttons.length - 1] : buttons[(at + step + buttons.length) % buttons.length];
+        buttons.forEach(button => { button.tabIndex = button === target ? 0 : -1; });
+        target.focus();
+        if (activate) target.click();
+    }

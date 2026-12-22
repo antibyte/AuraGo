@@ -1,30 +1,54 @@
-    function renderAgentPanel() {
-        const panel = shellPart('[data-agent-panel]');
-        if (!panel) return;
-        if (!state.agentVisible) {
-            panel.innerHTML = '';
-            return;
+    registerView({
+        id: 'aura', dock: 'right', order: 10, icon: 'spark', tabIcon: true, shortcut: 'Ctrl+Shift+A',
+        title: () => tr('codeStudio.auraView', 'Aura'),
+        mount(host) {
+            host.classList.add('cs-agent');
+            host.dataset.agentPanel = '';
+            renderAgentPanel();
+            return {
+                update: renderAgentPanel,
+                focus: focusAgentInput,
+                actions: () => [{ id: 'new-chat', icon: 'plus', title: tr('codeStudio.agentNewChat', 'New chat'), disabled: state.agentBusy || !state.agentMessages.length, run: clearAgentChat }]
+            };
         }
-        const messages = state.agentMessages.length ? state.agentMessages.map(message => {
+    });
+
+    function focusAgentInput() {
+        const input = shellPart('[data-agent-panel] [name="message"]');
+        if (input) input.focus();
+    }
+
+    function clearAgentChat() {
+        state.agentMessages = [];
+        state.pendingSuggestion = null;
+        renderAgentPanel();
+        refreshHeads();
+        focusAgentInput();
+    }
+
+    function renderAgentPanel() {
+        const panel = viewHost('aura');
+        if (!panel) return;
+        const active = document.activeElement;
+        const typing = active && panel.contains(active) && active.name === 'message' ? [active.selectionStart, active.selectionEnd] : null;
+        const messages = state.agentMessages.map(message => {
             const roleClass = message.role === 'user' ? 'user' : 'agent';
             const content = message.role === 'user' ? esc(message.text) : renderMarkdown(message.text);
             return `<div class="cs-agent-message ${roleClass}"><div class="cs-md-content">${content}</div></div>`;
-        }).join('') : `<div class="cs-agent-message agent"><div class="cs-md-content">${esc(tr('desktop.chat_welcome', 'Ask me to create apps, widgets, or files for this desktop.'))}</div></div>`;
-
-        const quickActions = `<div class="cs-quick-actions">
-            <button type="button" class="cs-quick-action" data-code-action="explain">${esc(tr('codeStudio.explain', 'Explain'))}</button>
-            <button type="button" class="cs-quick-action" data-code-action="comments">${esc(tr('codeStudio.generateComments', 'Comments'))}</button>
-            <button type="button" class="cs-quick-action" data-code-action="tests">${esc(tr('codeStudio.generateTests', 'Tests'))}</button>
-            <button type="button" class="cs-quick-action" data-code-action="refactor">${esc(tr('codeStudio.refactor', 'Refactor'))}</button>
-        </div>`;
+        }).join('');
+        const tasks = [['explain', 'ai-explain', tr('codeStudio.explain', 'Explain')], ['tests', 'ai-test', tr('codeStudio.generateTests', 'Tests')],
+            ['comments', 'ai-document', tr('codeStudio.generateComments', 'Comments')], ['refactor', 'ai-edit', tr('codeStudio.refactor', 'Refactor')]];
+        const quickActions = `<div class="cs-quick-actions">${tasks.map(([id, icon, label]) =>
+            `<button type="button" class="cs-quick-action cs-row" data-code-action="${id}">${csIcon(icon, 15)}<span class="cs-row-label">${esc(label)}</span></button>`).join('')}</div>`;
+        const welcome = `<div class="cs-agent-welcome"><p>${esc(tr('codeStudio.agentWelcome', 'Ask about this project or give a task. Aura sees the open file and your selection.'))}</p>${quickActions}</div>`;
 
         const pending = state.pendingSuggestion;
-        const suggestion = pending ? `<div class="code-studio-diff">
-            <div class="cs-diff-head">
-                <strong>${esc(tr('codeStudio.applyChanges', 'Apply Changes'))}</strong>
-                <button type="button" class="cs-icon-button primary" data-agent-apply${suggestionCanApply(pending) ? '' : ' disabled'} title="${esc(tr('codeStudio.applyChanges', 'Apply Changes'))}" aria-label="${esc(tr('codeStudio.applyChanges', 'Apply Changes'))}">${iconMarkup('check-square', 'Y', 'cs-icon-button-icon', 15)}</button>
-                <button type="button" class="cs-icon-button" data-agent-copy title="${esc(tr('desktop.copy'))}" aria-label="${esc(tr('desktop.copy'))}">${iconMarkup('copy', 'C', 'cs-icon-button-icon', 15)}</button>
-                <button type="button" class="cs-icon-button" data-agent-discard title="${esc(tr('codeStudio.discardChanges', 'Discard Changes'))}" aria-label="${esc(tr('codeStudio.discardChanges', 'Discard Changes'))}">${iconMarkup('x', 'X', 'cs-icon-button-icon', 15)}</button>
+        const suggestion = pending ? `<div class="cs-agent-suggestion cs-card">
+            <div class="cs-card-head">
+                <strong class="cs-row-label">${esc(tr('codeStudio.applyChanges', 'Apply Changes'))}</strong>
+                <button type="button" class="cs-iconbtn is-small is-ai" data-agent-apply${suggestionCanApply(pending) ? '' : ' disabled'} title="${esc(tr('codeStudio.applyChanges', 'Apply Changes'))}" aria-label="${esc(tr('codeStudio.applyChanges', 'Apply Changes'))}">${csIcon('check', 15)}</button>
+                <button type="button" class="cs-iconbtn is-small" data-agent-copy title="${esc(tr('desktop.copy'))}" aria-label="${esc(tr('desktop.copy'))}">${csIcon('copy', 15)}</button>
+                <button type="button" class="cs-iconbtn is-small" data-agent-discard title="${esc(tr('codeStudio.discardChanges', 'Discard Changes'))}" aria-label="${esc(tr('codeStudio.discardChanges', 'Discard Changes'))}">${csIcon('x', 15)}</button>
             </div>
             <p data-agent-suggestion-note>${esc(suggestionNote(pending))}</p>
             <pre>${esc(pending.text)}</pre>
@@ -32,35 +56,47 @@
 
         const typingIndicator = state.agentBusy ? `<div class="cs-agent-typing"><span class="cs-typing-dot"></span><span class="cs-typing-dot"></span><span class="cs-typing-dot"></span></div>` : '';
 
-        panel.innerHTML = `<div class="cs-agent-head">
-            <strong>${esc(tr('codeStudio.agentChat', 'Agent Chat'))}</strong>
-            <button type="button" class="cs-icon-button" data-agent-close title="${esc(tr('desktop.close', 'Close'))}">${iconMarkup('x', 'X', 'cs-icon-button-icon', 16)}</button>
-        </div>
-        ${quickActions}
-        <div class="cs-agent-log">${messages}${typingIndicator}</div>
-        ${suggestion}
+        const placeholder = tr('codeStudio.agentPlaceholder', 'Task or question');
+        const send = state.agentBusy
+            ? `<button type="button" class="cs-iconbtn cs-agent-stop" data-agent-stop title="${esc(tr('codeStudio.stop', 'Stop'))}" aria-label="${esc(tr('codeStudio.stop', 'Stop'))}">${csIcon('stop', 14)}</button>`
+            : `<button type="submit" class="cs-iconbtn is-ai cs-agent-send" title="${esc(tr('desktop.send', 'Send'))}" aria-label="${esc(tr('desktop.send', 'Send'))}"${(state.agentDraft || '').trim() ? '' : ' disabled'}>${csIcon('send', 15)}</button>`;
+        panel.innerHTML = `<div class="cs-agent-log cs-scroll" role="log" aria-live="polite">${messages || welcome}${typingIndicator}${suggestion}</div>
         <form class="cs-agent-form" data-agent-form>
-            <input name="message" autocomplete="off" spellcheck="false" inputmode="text" enterkeyhint="send" placeholder="${esc(tr('desktop.chat_placeholder', 'Ask the agent...'))}" value="${esc(state.agentDraft || '')}">
-            ${window.AuraDictation ? window.AuraDictation.buttonMarkup({ target: 'input[name="message"]', scope: '[data-agent-form]' }) : ''}
-            ${state.agentBusy
-                ? `<button type="button" class="cs-agent-stop" data-agent-stop>${esc(tr('codeStudio.stop', 'Stop'))}</button>`
-                : `<button type="submit" class="cs-button primary">${buttonIcon('chat', 'S')}<span>${esc(tr('desktop.send', 'Send'))}</span></button>`
-            }
+            <div class="cs-agent-context" data-agent-context></div>
+            <textarea name="message" rows="1" autocomplete="off" spellcheck="false" enterkeyhint="send" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}">${esc(state.agentDraft || '')}</textarea>
+            <div class="cs-agent-tools"><span class="cs-agent-space"></span>
+                ${window.AuraDictation ? window.AuraDictation.buttonMarkup({ target: '[name="message"]', scope: '[data-agent-form]' }) : ''}
+                ${send}
+            </div>
         </form>`;
+        renderAgentContext();
         updatePolicyControls();
-        panel.querySelector('[data-agent-close]').addEventListener('click', bind(toggleAgentPanel));
         panel.querySelectorAll('[data-code-action]').forEach(btn => {
             btn.addEventListener('click', bind(() => runCodeAction(btn.dataset.codeAction)));
         });
         // The panel is rebuilt on every message; keep typed and dictated text across re-renders.
-        panel.querySelector('input[name="message"]').addEventListener('input', bind(event => {
-            state.agentDraft = event.target.value;
+        const box = panel.querySelector('[name="message"]');
+        const grow = () => {
+            box.style.height = 'auto';
+            box.style.height = Math.min(180, box.scrollHeight) + 'px';
+        };
+        box.addEventListener('input', bind(() => {
+            state.agentDraft = box.value;
+            const button = panel.querySelector('.cs-agent-send');
+            if (button) button.disabled = !box.value.trim();
+            grow();
         }));
+        box.addEventListener('keydown', event => {
+            if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+            event.preventDefault();
+            box.form.requestSubmit();
+        });
+        if (box.value) grow();
         panel.querySelector('[data-agent-form]').addEventListener('submit', bind(event => {
             event.preventDefault();
             const input = event.currentTarget.elements.message;
             const message = input.value.trim();
-            if (!message) return;
+            if (!message || state.agentBusy) return;
             input.value = '';
             state.agentDraft = '';
             sendAgentMessage(message);
@@ -95,11 +131,33 @@
         });
         const log = panel.querySelector('.cs-agent-log');
         if (log) log.scrollTop = log.scrollHeight;
-        if (!state.agentBusy) {
-            const input = panel.querySelector('input[name="message"]');
-            if (input && document.activeElement && panel.contains(document.activeElement)) input.focus();
+        if (typing) {
+            box.focus({ preventScroll: true });
+            box.setSelectionRange(Math.min(typing[0], box.value.length), Math.min(typing[1], box.value.length));
         }
     }
+
+    // What goes along with the next message: the open file and the selected lines.
+    function renderAgentContext() {
+        const host = shellPart('[data-agent-panel] [data-agent-context]');
+        if (!host) return;
+        const tab = activeTab();
+        const selection = isSourceTab(tab) ? codeStudioSelection() : { text: '' };
+        const view = focusedEditorView(tab);
+        let lines = '';
+        if (selection.text && view && view.state) {
+            const from = view.state.doc.lineAt(selection.from).number;
+            const to = view.state.doc.lineAt(selection.to).number;
+            lines = from === to ? tr('codeStudio.agentLine', 'Line {{line}}', { line: from }) : tr('codeStudio.agentLines', 'Lines {{from}} to {{to}}', { from, to });
+        }
+        const signature = isSourceTab(tab) ? tab.path + '|' + lines : '';
+        if (host.dataset.signature === signature) return;
+        host.dataset.signature = signature;
+        host.hidden = !signature;
+        host.innerHTML = signature ? `<span class="cs-chip" title="${esc(tab.path)}">${fileBadge(tab.path)}<span class="cs-row-label">${esc(baseName(tab.path))}</span></span>${lines ? `<span class="cs-chip">${esc(lines)}</span>` : ''}` : '';
+    }
+
+    ['file-open', 'selection', 'editor-focus', 'layout'].forEach(event => on(event, renderAgentContext));
 
     function renderMarkdown(text) {
         if (!text) return '';
@@ -151,16 +209,7 @@
     }
 
     function toggleAgentPanel() {
-        state.agentVisible = !state.agentVisible;
-        ensureShellRoot().dataset.agent = state.agentVisible ? 'visible' : 'hidden';
-        renderAgentPanel();
-        renderActivityBar();
-        renderWindowMenus();
-        scheduleTerminalFit();
-        if (state.agentVisible) {
-            const input = shellPart('[data-agent-panel] input[name="message"]');
-            if (input) input.focus();
-        }
+        toggleView('aura');
     }
 
     async function sendAgentMessage(message, intent) {
@@ -179,16 +228,16 @@
         const reply = { role: 'agent', text: tr('desktop.thinking', 'Working...') };
         let context;
         runWithInstance(target, () => {
-            state.agentVisible = true;
-            ensureShellRoot().dataset.agent = 'visible';
             state.agentMessages.push({ role: 'user', text: message });
             state.agentMessages.push(reply);
             state.agentBusy = true;
             state.agentAbortController = controller;
             state.pendingSuggestion = null;
             context = codeStudioAgentContext();
+            showView('aura');
             renderAgentPanel();
-            renderActivityBar();
+            refreshHeads();
+            emit('agent-turn', { phase: 'start', message, intent: intent || '' });
         });
         try {
             const response = await api('/api/desktop/chat', {
@@ -218,6 +267,8 @@
                     state.agentBusy = false;
                     state.agentAbortController = null;
                     renderAgentPanel();
+                    refreshHeads();
+                    emit('agent-turn', { phase: 'end', message, intent: intent || '', reply: reply.text });
                 });
             }
         }
@@ -329,23 +380,23 @@
         renderAgentPanel();
     }
 
-    function showCodeActionMenu(x, y) {
+    function showCodeActionMenu(event) {
         const tab = activeTab();
         const hasSelection = !!codeStudioSelection().text;
         const items = [];
         if (tab) {
             items.push({ id: 'save', label: tr('codeStudio.save', 'Save'), icon: 'save', shortcut: 'Ctrl+S', disabled: !tab.modified, action: bind(() => saveCurrentFile()) });
-            items.push({ id: 'run', label: tr('codeStudio.run', 'Run'), icon: 'run', shortcut: 'F5', action: bind(() => runCurrentFile()) });
-            items.push({ id: 'copy-path', label: tr('codeStudio.copyPath', 'Copy path'), icon: 'copy', action: bind(() => copyTextToClipboard(tab.path)) });
+            items.push({ id: 'run', label: tr('codeStudio.run', 'Run'), icon: 'run', shortcut: 'F5', action: bind(() => runCurrentFile()), hidden: !isSourceTab(tab) });
+            items.push({ id: 'copy-path', label: tr('codeStudio.copyPath', 'Copy path'), icon: 'copy-path', action: bind(() => copyTextToClipboard(tab.path)) });
             items.push({ separator: true });
         }
-        items.push({ id: 'explain', label: tr('codeStudio.explain', 'Explain'), icon: 'info', disabled: !tab, action: bind(() => runCodeAction('explain')) });
-        items.push({ id: 'comments', label: tr('codeStudio.generateComments', 'Generate Comments'), icon: 'notes', disabled: !tab, action: bind(() => runCodeAction('comments')) });
-        items.push({ id: 'tests', label: tr('codeStudio.generateTests', 'Generate Tests'), icon: 'check-square', disabled: !tab, action: bind(() => runCodeAction('tests')) });
-        items.push({ id: 'refactor', label: tr('codeStudio.refactor', 'Refactor'), icon: 'tools', disabled: !tab, action: bind(() => runCodeAction('refactor')) });
+        items.push({ id: 'explain', label: tr('codeStudio.explain', 'Explain'), icon: 'ai-explain', disabled: !tab, action: bind(() => runCodeAction('explain')) });
+        items.push({ id: 'comments', label: tr('codeStudio.generateComments', 'Generate Comments'), icon: 'ai-document', disabled: !tab, action: bind(() => runCodeAction('comments')) });
+        items.push({ id: 'tests', label: tr('codeStudio.generateTests', 'Generate Tests'), icon: 'ai-test', disabled: !tab, action: bind(() => runCodeAction('tests')) });
+        items.push({ id: 'refactor', label: tr('codeStudio.refactor', 'Refactor'), icon: 'ai-edit', disabled: !tab, action: bind(() => runCodeAction('refactor')) });
         if (hasSelection) {
             items.push({ separator: true });
-            items.push({ id: 'ask-agent', label: tr('codeStudio.agentChat', 'Agent Chat'), icon: 'chat', action: bind(() => { if (!state.agentVisible) toggleAgentPanel(); }) });
+            items.push({ id: 'ask-agent', label: tr('codeStudio.askAura', 'Ask Aura'), icon: 'ask', action: bind(() => showView('aura', { focus: true })) });
         }
-        showStudioContextMenu(x, y, items);
+        showStudioContextMenu(event, items);
     }

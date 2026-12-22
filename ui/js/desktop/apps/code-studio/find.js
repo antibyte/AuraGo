@@ -162,29 +162,29 @@
         if (!state.findOpen) return;
         // The widget floats over the editor, not over the tab bar.
         const editor = shellPart('[data-editor]');
-        const main = shellPart('.code-studio-main');
+        const main = shellPart('.cs-editor-isle');
         if (editor && main) {
             const delta = editor.getBoundingClientRect().top - main.getBoundingClientRect().top;
             widget.style.top = Math.max(0, delta + 8) + 'px';
         }
         const options = findOptions();
         if (!widget.querySelector('[data-find-input]')) {
+            const button = (hook, icon, label) => `<button type="button" class="cs-iconbtn is-small" ${hook} title="${esc(label)}" aria-label="${esc(label)}">${csIcon(icon, 14)}</button>`;
+            const option = (id, icon, label) => button(`data-find-option="${id}" aria-pressed="false"`, icon, label);
             widget.innerHTML = `
             <div class="cs-find-row">
-                <button type="button" class="cs-find-toggle" data-find-option="case" title="${esc(tr('codeStudio.findCase', 'Match case'))}">Aa</button>
-                <button type="button" class="cs-find-toggle" data-find-option="whole" title="${esc(tr('codeStudio.findWholeWord', 'Match whole word'))}">ab</button>
-                <button type="button" class="cs-find-toggle" data-find-option="regex" title="${esc(tr('codeStudio.findRegex', 'Use regular expression'))}">.*</button>
-                <input type="text" class="cs-find-input" data-find-input value="${esc(state.findQuery || '')}" placeholder="${esc(tr('codeStudio.findPlaceholder', 'Find'))}" spellcheck="false" autocomplete="off">
-                <span class="cs-find-count" data-find-count>${esc(findMatchLabel())}</span>
-                <button type="button" class="cs-find-btn" data-find-prev title="${esc(tr('codeStudio.findPrevious', 'Previous match'))}">↑</button>
-                <button type="button" class="cs-find-btn" data-find-next title="${esc(tr('codeStudio.findNext', 'Next match'))}">↓</button>
-                <button type="button" class="cs-find-btn" data-find-replace-toggle title="${esc(tr('codeStudio.findToggleReplace', 'Toggle replace'))}">⇄</button>
-                <button type="button" class="cs-find-btn" data-find-close title="${esc(tr('desktop.close', 'Close'))}">×</button>
+                <button type="button" class="cs-iconbtn is-small" data-find-replace-toggle title="${esc(tr('codeStudio.findToggleReplace', 'Toggle replace'))}" aria-label="${esc(tr('codeStudio.findToggleReplace', 'Toggle replace'))}">${csIcon('chevron-right', 12)}</button>
+                <div class="cs-field"><input type="text" data-find-input value="${esc(state.findQuery || '')}" placeholder="${esc(tr('codeStudio.findPlaceholder', 'Find'))}" aria-label="${esc(tr('codeStudio.findPlaceholder', 'Find'))}" spellcheck="false" autocomplete="off">
+                    ${option('case', 'case', tr('codeStudio.findCase', 'Match case'))}${option('whole', 'whole-word', tr('codeStudio.findWholeWord', 'Match whole word'))}${option('regex', 'regex', tr('codeStudio.findRegex', 'Use regular expression'))}</div>
+                <span class="cs-find-count" data-find-count role="status">${esc(findMatchLabel())}</span>
+                ${button('data-find-prev', 'up', tr('codeStudio.findPrevious', 'Previous match') + ' (' + shortcutText('Shift+Enter') + ')')}
+                ${button('data-find-next', 'down', tr('codeStudio.findNext', 'Next match') + ' (' + shortcutText('Enter') + ')')}
+                ${button('data-find-close', 'close', tr('desktop.close', 'Close') + ' (' + shortcutText('Escape') + ')')}
             </div>
             <div class="cs-find-replace-row" data-find-replace-row${state.findReplaceOpen ? '' : ' hidden'}>
-                <input type="text" class="cs-find-input" data-find-replace value="${esc(state.findReplaceText || '')}" placeholder="${esc(tr('codeStudio.replacePlaceholder', 'Replace'))}" spellcheck="false" autocomplete="off">
-                <button type="button" class="cs-find-btn labelled" data-find-replace-one title="${esc(tr('codeStudio.replaceOne', 'Replace'))}">${esc(tr('codeStudio.replaceOne', 'Replace'))}</button>
-                <button type="button" class="cs-find-btn labelled" data-find-replace-all title="${esc(tr('codeStudio.replaceAll', 'Replace All'))}">${esc(tr('codeStudio.replaceAll', 'Replace All'))}</button>
+                <div class="cs-field"><input type="text" data-find-replace value="${esc(state.findReplaceText || '')}" placeholder="${esc(tr('codeStudio.replacePlaceholder', 'Replace'))}" aria-label="${esc(tr('codeStudio.replacePlaceholder', 'Replace'))}" spellcheck="false" autocomplete="off"></div>
+                ${button('data-find-replace-one', 'replace', tr('codeStudio.replaceOne', 'Replace'))}
+                ${button('data-find-replace-all', 'replace-all', tr('codeStudio.replaceAll', 'Replace All'))}
             </div>`;
             wireFindWidget(widget);
         }
@@ -202,10 +202,12 @@
         widget.querySelectorAll('[data-find-option]').forEach(btn => {
             const key = btn.dataset.findOption;
             const active = key === 'case' ? options.caseSensitive : (key === 'whole' ? options.wholeWord : options.regex);
-            btn.classList.toggle('active', !!active);
+            btn.classList.toggle('is-active', !!active);
+            setAttribute(btn, 'aria-pressed', String(!!active));
         });
         const replaceRow = widget.querySelector('[data-find-replace-row]');
         if (replaceRow) replaceRow.hidden = !state.findReplaceOpen;
+        setAttribute(widget.querySelector('[data-find-replace-toggle]'), 'aria-expanded', String(!!state.findReplaceOpen));
     }
 
     function wireFindWidget(widget) {

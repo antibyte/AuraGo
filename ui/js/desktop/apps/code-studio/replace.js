@@ -298,8 +298,8 @@
     function projectReplaceRowMarkup() {
         const label = tr('codeStudio.replacePlaceholder', 'Replace');
         return `<div class="cs-search-replace-row" data-search-replace-row>
-            <input name="replace" data-search-replace-input value="${esc(state.searchReplaceText || '')}" placeholder="${esc(label)}" aria-label="${esc(label)}" autocomplete="off" spellcheck="false">
-            <button type="button" class="cs-button" data-search-replace-all>${buttonIcon('edit', 'R')}<span>${esc(tr('codeStudio.replaceAll', 'Replace All'))}</span></button>
+            <input class="cs-field" name="replace" data-search-replace-input value="${esc(state.searchReplaceText || '')}" placeholder="${esc(label)}" aria-label="${esc(label)}" autocomplete="off" spellcheck="false">
+            <button type="button" class="cs-iconbtn is-small" data-search-replace-all title="${esc(tr('codeStudio.replaceAll', 'Replace All'))}">${csIcon('replace-all', 14)}<span class="cs-sr">${esc(tr('codeStudio.replaceAll', 'Replace All'))}</span></button>
             <span class="cs-search-replace-hint" data-search-replace-hint aria-live="polite"></span>
         </div>`;
     }
@@ -593,7 +593,7 @@
         if (report.mode === 'one' && report.stale) {
             flashStatus(tr('codeStudio.replaceStale', 'The file changed since the search. Searching again.'));
         } else if (report.skipped.length) {
-            setActivePanel('output');
+            showView('output');
             flashStatus(tr('codeStudio.replaceSomeSkipped', '{{count}} files skipped, see Output.', { count: report.skipped.length }));
         } else {
             flashStatus(summary);

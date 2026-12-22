@@ -1,0 +1,54 @@
+    // What the desktop and the tests can call: window.CodeStudioApp. Every call names its window, without one the last
+    // used window is meant. This is the last part of the bundle.
+
+    // Functions by name for CodeStudioApp.command(name, args, windowId). The id of a registered command works as well.
+    const STUDIO_FUNCTIONS = {
+        closeAllTabs, closeTab, createNewFile, jumpToLine, navigateTabHistory, openConnectDialog, openGoToLine, openGoToSymbol, openPreview, openToSide,
+        runCurrentFile, runEditorCommand, saveAllFiles, saveCurrentFile, showView, hideDock, toggleDock, applyLayout, splitEditor, switchWorkspace, toggleAgentPanel,
+        toggleGitBlame, toggleGitPanel, toggleZenMode, resetPreview
+    };
+
+    function exposedCommand(name, args, windowId) {
+        const list = Array.isArray(args) ? args : [];
+        if (Object.hasOwn(STUDIO_FUNCTIONS, name)) return runOnWindow(windowId, () => STUDIO_FUNCTIONS[name](...list));
+        return commandTable.has(name) ? runOnWindow(windowId, () => runCommand(name, ...list)) : undefined;
+    }
+
+    // Every file this window has seen: the current folder and the folders of the tree that were opened.
+    function knownFiles() {
+        const files = new Map();
+        [state.files, ...Object.values(state.treeCache)].forEach(list => (list || []).forEach(entry => {
+            if (entry && entry.type === 'file' && !files.has(entry.path)) files.set(entry.path, { path: entry.path, name: entry.name });
+        }));
+        return Array.from(files.values());
+    }
+
+    function documentSymbols() {
+        const tab = activeTab();
+        return isSourceTab(tab) ? scanDocumentSymbols(tab) : [];
+    }
+
+    window.CodeStudioApp = {
+        render,
+        dispose,
+        get state() { return currentInstance(); },
+        instances,
+        trapDialogFocus,
+        api: apiClient,
+        isVirtualTab,
+        command: exposedCommand,
+        knownFiles: windowId => runOnWindow(windowId, knownFiles) || [],
+        documentSymbols: windowId => runOnWindow(windowId, documentSymbols) || [],
+        loadState: windowId => runOnWindow(windowId, loadState),
+        saveState: windowId => runOnWindow(windowId, saveState),
+        refreshFiles: (path, windowId) => runOnWindow(windowId, () => refreshFiles(path || state.currentPath)),
+        openFile: (path, persist, windowId) => runOnWindow(windowId, () => openFile(path, persist)),
+        openPath: (path, persist, windowId) => runOnWindow(windowId, () => openPath(path, persist)),
+        openFileFromDialog: windowId => runOnWindow(windowId, openFileFromDialog),
+        saveCurrentFile: windowId => runOnWindow(windowId, saveCurrentFile),
+        uploadFile: windowId => runOnWindow(windowId, uploadFile),
+        downloadFile: (file, windowId) => runOnWindow(windowId, () => downloadFile(file)),
+        parseDiagnostics: (output, source, windowId) => runOnWindow(windowId, () => parseDiagnosticOutput(output, source)) || []
+    };
+    window.CodeStudio = window.CodeStudioApp;
+})();

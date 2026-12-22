@@ -13,12 +13,16 @@
             runWithInstance(target, () => {
                 state.files = sortTreeEntries(result.files || []);
                 state.treeCache[nextPath] = state.files.slice();
-                renderSidebar();
-                renderStatus();
+                state.treeError = '';
+                state.filesLoaded = true;
+                filesChanged();
             });
         } catch (err) {
             if (isLiveInstance(target) && target.treeRequest === request) {
-                runWithInstance(target, () => renderSidebar(err.message || String(err)));
+                runWithInstance(target, () => {
+                    state.treeError = err.message || String(err);
+                    filesChanged();
+                });
             }
         }
     }
@@ -52,7 +56,7 @@
             if (!isLiveInstance(target)) return;
             runWithInstance(target, () => {
                 state.treeCache[path] = sortTreeEntries(result.files || []);
-                renderSidebar();
+                renderTree();
             });
         } catch (err) {
             if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
@@ -87,13 +91,62 @@
             }
         }
         if (!isLiveInstance(target)) return;
-        if (changed) runWithInstance(target, renderSidebar);
+        if (changed) runWithInstance(target, renderTree);
         else runWithInstance(target, highlightActiveTreeRow);
     }
 
     function cssEscape(value) {
         if (window.CSS && typeof window.CSS.escape === 'function') return window.CSS.escape(String(value));
         return String(value).replace(/["\\]/g, '\\$&');
+    }
+
+    // Draws the tree again and keeps the focused row and the scroll position.
+    function renderTree() {
+        const host = viewHost('files');
+        const tree = host && host.querySelector('[data-file-tree]');
+        if (!tree) return;
+        renderTreeScope();
+        const active = document.activeElement;
+        const row = active && tree.contains(active) ? active.closest('[data-file-path]') : null;
+        const focused = row ? row.dataset.filePath : '';
+        const top = tree.scrollTop;
+        if (state.treeError) {
+            tree.innerHTML = `<div class="cs-empty" role="alert">${csIcon('warning', 28)}<div class="cs-empty-hint">${esc(state.treeError)}</div>
+                <div class="cs-empty-actions"><button type="button" class="cs-btn" data-tree-retry>${esc(tr('codeStudio.previewRetry', 'Try again'))}</button></div></div>`;
+            tree.querySelector('[data-tree-retry]').addEventListener('click', bind(() => refreshFiles(state.currentPath)));
+            return;
+        }
+        if (state.files.length) tree.innerHTML = state.files.map(file => treeItemRow(file, 0)).join('');
+        else if (!state.filesLoaded) tree.replaceChildren();
+        else tree.innerHTML = `<div class="cs-empty"><div class="cs-empty-hint">${esc(tr('codeStudio.emptyFolder', 'Empty folder'))}</div></div>`;
+        keepOneTreeStop(tree);
+        tree.scrollTop = top;
+        if (focused) treeRow(tree, focused)?.focus({ preventScroll: true });
+        updateFileActionPolicy(tree);
+    }
+
+    function treeRow(tree, path) {
+        return tree.querySelector(`.cs-tree-item[data-file-path="${cssEscape(path)}"]`);
+    }
+
+    // One row of the tree is in the tab order: the open file, else the selected folder, else the first row.
+    function keepOneTreeStop(tree) {
+        const stop = tree.querySelector('.cs-tree-item.active') || tree.querySelector('.cs-tree-item.selected') || tree.querySelector('.cs-tree-item');
+        tree.querySelectorAll('.cs-tree-item[tabindex="0"]').forEach(row => { if (row !== stop) row.tabIndex = -1; });
+        if (stop) stop.tabIndex = 0;
+    }
+
+    function focusTree() {
+        const host = viewHost('files');
+        const stop = host && host.querySelector('.cs-tree-item[tabindex="0"]');
+        if (stop) stop.focus();
+    }
+
+    // Read-only takes the writing actions out of the rows.
+    function updateFileActionPolicy(host) {
+        host.querySelectorAll('[data-file-action]').forEach(control => {
+            setAttribute(control, 'aria-disabled', policyDisables(control.dataset.fileAction) ? 'true' : null);
+        });
     }
 
     function treeItemRow(file, depth) {
@@ -104,37 +157,24 @@
         const isSelected = isDir && state.selectedDir === file.path && file.path !== state.currentPath;
         const isOpen = !isDir && state.openTabs.some(tab => tab.path === file.path);
         const isModified = !isDir && state.openTabs.some(tab => tab.path === file.path && tab.modified);
-        const indent = depth * 14;
-        const icon = isDir
-            ? (isExpanded ? iconMarkup('folder-open', 'D', 'cs-file-papirus-icon', 16) : iconMarkup('folder', 'D', 'cs-file-papirus-icon', 16))
-            : iconMarkup(fileIconName(file.name), fileIcon(file.name), 'cs-file-papirus-icon', 16);
-        const chevron = isDir
-            ? `<span class="cs-tree-chevron${isExpanded ? ' expanded' : ''}">\u203a</span>`
-            : '<span class="cs-tree-chevron-spacer"></span>';
         const childrenHtml = isDir && isExpanded ? treeChildrenHtml(file.path, depth + 1) : '';
-        const classes = ['cs-tree-item', isDir ? 'is-dir' : 'is-file', isActive ? 'active' : '', isSelected ? 'selected' : '', isOpen ? 'is-open' : '', isModified ? 'is-modified' : ''].filter(Boolean).join(' ');
+        const classes = ['cs-tree-item', 'cs-row', isDir ? 'is-dir' : 'is-file', isActive ? 'active' : '', isSelected ? 'selected' : '', isOpen ? 'is-open' : '', isModified ? 'is-modified' : ''].filter(Boolean).join(' ');
         const expandedAttr = isDir ? ` aria-expanded="${isExpanded ? 'true' : 'false'}"` : '';
-        return `<div class="${classes}" role="treeitem" tabindex="0"${expandedAttr} aria-selected="${isActive || isSelected ? 'true' : 'false'}" data-file-path="${esc(file.path)}" data-type="${esc(file.type)}" data-depth="${depth}" title="${esc(file.path)}" style="padding-left:${6 + indent}px">
-            ${chevron}
-            <span class="cs-file-icon">${icon}</span>
-            <span class="cs-file-name">${esc(file.name)}</span>
+        const action = (id, icon, label) => `<span role="button" tabindex="-1" class="cs-file-action cs-iconbtn is-small" data-file-action="${id}" title="${esc(label)}" aria-label="${esc(label)}">${csIcon(icon, 13)}</span>`;
+        return `<div class="${classes}" role="treeitem" tabindex="-1"${expandedAttr} aria-level="${depth + 1}" aria-selected="${isActive || isSelected ? 'true' : 'false'}"${isDir ? '' : gitTreeState(file.path)} data-file-path="${esc(file.path)}" data-type="${esc(file.type)}" data-depth="${depth}" title="${esc(file.path)}" style="--cs-depth:${depth}">
+            ${isDir ? `<span class="cs-tree-twisty">${csIcon('chevron-right', 12)}</span>` : `<span class="cs-tree-twisty"></span>${fileBadge(file.path)}`}
+            <span class="cs-file-name cs-row-label">${esc(file.name)}</span>
             ${isDir ? '' : gitTreeMarker(file.path)}
-            <span class="cs-file-actions">
-                <span role="button" tabindex="0" class="cs-file-action" data-file-action="rename" title="${esc(tr('codeStudio.rename', 'Rename'))}">${iconMarkup('edit', 'E', 'cs-file-action-icon', 14)}</span>
-                ${!isDir ? `<span role="button" tabindex="0" class="cs-file-action" data-file-action="download" title="${esc(tr('codeStudio.download', 'Download'))}">${iconMarkup('download', 'D', 'cs-file-action-icon', 14)}</span>` : ''}
-                <span role="button" tabindex="0" class="cs-file-action danger" data-file-action="delete" title="${esc(tr('desktop.delete', 'Delete'))}">${iconMarkup('trash', 'X', 'cs-file-action-icon', 14)}</span>
-            </span>
+            <span class="cs-file-actions">${action('rename', 'rename', tr('codeStudio.rename', 'Rename'))}${isDir ? '' : action('download', 'download', tr('codeStudio.download', 'Download'))}${action('delete', 'trash', tr('desktop.delete', 'Delete'))}</span>
         </div>${childrenHtml}`;
     }
 
     function treeChildrenHtml(dirPath, depth) {
         const children = state.treeCache[dirPath];
-        if (!children) return '<div class="cs-tree-children" data-dir-path="' + esc(dirPath) + '"></div>';
-        if (!children.length) {
-            return '<div class="cs-tree-children" data-dir-path="' + esc(dirPath) + '"><div class="cs-tree-empty" style="padding-left:' + (24 + depth * 14) + 'px">' + esc(tr('codeStudio.emptyFolder', 'Empty folder')) + '</div></div>';
-        }
-        return '<div class="cs-tree-children" data-dir-path="' + esc(dirPath) + '">' +
-            children.map(file => treeItemRow(file, depth)).join('') + '</div>';
+        const open = `<div class="cs-tree-children" role="group" data-dir-path="${esc(dirPath)}" style="--cs-depth:${depth}">`;
+        if (!children) return open + '</div>';
+        if (!children.length) return `${open}<div class="cs-tree-empty">${esc(tr('codeStudio.emptyFolder', 'Empty folder'))}</div></div>`;
+        return open + children.map(file => treeItemRow(file, depth)).join('') + '</div>';
     }
 
     async function expandDirectory(dirPath) {
@@ -142,37 +182,37 @@
         if (!isLiveInstance(target)) return;
         if (state.expandedDirs.has(dirPath)) {
             state.expandedDirs.delete(dirPath);
-            renderSidebar();
+            renderTree();
             return;
         }
         state.expandedDirs.add(dirPath);
         if (!state.treeCache[dirPath]) {
-            renderSidebar();
+            renderTree();
             try {
                 const result = await apiClient.files(dirPath);
                 if (!isLiveInstance(target)) return;
                 runWithInstance(target, () => {
                     state.treeCache[dirPath] = sortTreeEntries(result.files || []);
-                    renderSidebar();
+                    renderTree();
                 });
             } catch (err) {
                 if (isLiveInstance(target)) {
                     runWithInstance(target, () => {
                         state.expandedDirs.delete(dirPath);
-                        renderSidebar();
+                        renderTree();
                         showOperationError(err);
                     });
                 }
             }
         } else {
-            renderSidebar();
+            renderTree();
         }
     }
 
     function collapseAllDirectories() {
         state.expandedDirs.clear();
         state.selectedDir = state.currentPath;
-        renderSidebar();
+        renderTree();
     }
 
     function activateTreeRow(row) {
@@ -187,8 +227,8 @@
     }
 
     function visibleTreeRows() {
-        const root = studioRoot();
-        return root ? Array.from(root.querySelectorAll('.cs-tree-item')) : [];
+        const host = viewHost('files');
+        return host ? Array.from(host.querySelectorAll('.cs-tree-item')) : [];
     }
 
     function treeParentRow(row, rows) {
@@ -205,7 +245,11 @@
         const isDir = row.dataset.type === 'directory';
         const rows = visibleTreeRows();
         const index = rows.indexOf(row);
-        const focusRow = target => { if (target) target.focus(); };
+        const focusRow = target => {
+            if (!target) return;
+            rows.forEach(item => { item.tabIndex = item === target ? 0 : -1; });
+            target.focus();
+        };
         switch (event.key) {
             case 'Enter':
             case ' ':
@@ -225,7 +269,7 @@
                 if (isDir && !state.expandedDirs.has(filePath)) {
                     state.selectedDir = filePath;
                     expandDirectory(filePath);
-                } else {
+                } else if (isDir) {
                     focusRow(rows[index + 1]);
                 }
                 break;
@@ -259,68 +303,55 @@
         }
     }
 
-    function wireSidebarTreeEvents(sidebar) {
-        sidebar.querySelectorAll('.cs-tree-item').forEach(row => {
-            row.addEventListener('click', bind(event => {
-                if (event.target.closest('[data-file-action]')) return;
-                activateTreeRow(row);
-            }));
-            row.addEventListener('dblclick', bind(event => {
-                if (event.target.closest('[data-file-action]')) return;
-                if (row.dataset.type === 'directory') refreshFiles(row.dataset.filePath);
-            }));
-            row.addEventListener('keydown', bind(event => treeRowKeydown(event, row)));
-            row.addEventListener('contextmenu', bind(event => {
+    // The listeners sit on the tree, so a new drawing of the rows needs none.
+    function wireTree(tree) {
+        const rowOf = event => event.target.closest('.cs-tree-item');
+        const actionOf = event => event.target.closest('[data-file-action]');
+        const runAction = (row, action) => {
+            const file = row && findFileInTree(row.dataset.filePath);
+            if (!file || policyDisables(action)) return;
+            if (action === 'rename') renamePath(file);
+            else if (action === 'delete') deletePath(file);
+            else if (action === 'download') downloadFile(file);
+        };
+        tree.addEventListener('click', bind(event => {
+            const row = rowOf(event);
+            const action = actionOf(event);
+            if (action) runAction(row, action.dataset.fileAction);
+            else if (row) activateTreeRow(row);
+        }));
+        tree.addEventListener('keydown', bind(event => {
+            const row = rowOf(event);
+            const action = actionOf(event);
+            if (action && (event.key === 'Enter' || event.key === ' ')) {
                 event.preventDefault();
-                event.stopPropagation();
-                const file = findFileInTree(row.dataset.filePath);
-                if (!file) return;
-                if (file.type === 'directory') state.selectedDir = file.path;
-                showTreeContextMenu(file, event.clientX, event.clientY);
-            }));
-        });
-        sidebar.querySelectorAll('[data-file-action]').forEach(btn => {
-            btn.addEventListener('click', bind(event => {
-                event.stopPropagation();
-                const filePath = btn.closest('[data-file-path]').dataset.filePath;
-                const file = findFileInTree(filePath);
-                if (!file) return;
-                const action = btn.dataset.fileAction;
-                if (action === 'rename') renamePath(file);
-                if (action === 'delete') deletePath(file);
-                if (action === 'download') downloadFile(file);
-            }));
-            btn.addEventListener('keydown', bind(event => {
-                if (event.key !== 'Enter' && event.key !== ' ') return;
-                event.preventDefault();
-                event.stopPropagation();
-                btn.click();
-            }));
-        });
-        const tree = sidebar.querySelector('[data-file-tree]');
-        if (tree) {
-            tree.addEventListener('contextmenu', bind(event => {
-                if (event.target.closest('.cs-tree-item')) return;
-                event.preventDefault();
-                event.stopPropagation();
-                state.selectedDir = state.currentPath;
-                showTreeContextMenu(null, event.clientX, event.clientY);
-            }));
-        }
+                runAction(row, action.dataset.fileAction);
+            } else if (row && !action && !event.ctrlKey && !event.metaKey && !event.altKey) treeRowKeydown(event, row);
+        }));
+        tree.addEventListener('contextmenu', bind(event => {
+            const row = rowOf(event);
+            const file = row && findFileInTree(row.dataset.filePath);
+            event.preventDefault();
+            event.stopPropagation();
+            if (!file) state.selectedDir = state.currentPath;
+            else if (file.type === 'directory') state.selectedDir = file.path;
+            showTreeContextMenu(file, event);
+        }));
+        wireTreeDrop(tree);
     }
 
-    function showTreeContextMenu(file, x, y) {
+    function showTreeContextMenu(file, event) {
         const isDir = !file || file.type === 'directory';
         const dirPath = !file ? state.currentPath : (isDir ? file.path : codeStudioParentPath(file.path));
         const items = [];
         if (file && !isDir) items.push({ id: 'open', label: tr('desktop.file_dialog_open', 'Open'), icon: 'file', action: bind(() => openFile(file.path)) });
-        if (file && !isDir) items.push({ id: 'open-to-side', label: tr('codeStudio.openToSide', 'Open to the Side'), icon: 'columns', action: bind(() => openToSide(file.path)) }); // IDE package 1A
+        if (file && !isDir) items.push({ id: 'open-to-side', label: tr('codeStudio.openToSide', 'Open to the Side'), icon: 'split-right', action: bind(() => openToSide(file.path)) });
         if (file && !isDir && state.gitIsRepo) items.push(...gitTreeActions(file.path));
-        if (file && !isDir && isPreviewablePath(file.path)) { // Plan B
-            items.push({ id: 'preview-open', label: tr('codeStudio.previewOpenMenu', 'Open Preview'), icon: 'columns', action: bind(() => openPreview(file.path)) });
-            items.push({ id: 'preview-browser-tab', label: tr('codeStudio.previewOpenTabMenu', 'Open in Browser Tab'), icon: 'layout', action: bind(() => openPreviewInBrowserTab(file.path)) });
+        if (file && !isDir && isPreviewablePath(file.path)) {
+            items.push({ id: 'preview-open', label: tr('codeStudio.previewOpenMenu', 'Open Preview'), icon: 'preview', action: bind(() => openPreview(file.path)) });
+            items.push({ id: 'preview-browser-tab', label: tr('codeStudio.previewOpenTabMenu', 'Open in Browser Tab'), icon: 'external', action: bind(() => openPreviewInBrowserTab(file.path)) });
         }
-        if (file && isDir) items.push({ id: 'open-folder', label: tr('desktop.file_dialog_open', 'Open'), icon: 'folder-open', action: bind(() => refreshFiles(file.path)) });
+        if (file && isDir) items.push({ id: 'open-folder', label: tr('codeStudio.showOnlyFolder', 'Show only this folder'), icon: 'folder-only', action: bind(() => refreshFiles(file.path)) });
         items.push({ id: 'new-file', label: tr('codeStudio.newFile', 'New File'), icon: 'file-plus', action: bind(() => {
             state.selectedDir = dirPath;
             if (file && isDir) state.expandedDirs.add(dirPath);
@@ -333,31 +364,34 @@
         }) });
         if (file) {
             items.push({ separator: true });
-            items.push({ id: 'rename', label: tr('codeStudio.rename', 'Rename'), icon: 'edit', shortcut: 'F2', action: bind(() => renamePath(file)) });
+            items.push({ id: 'rename', label: tr('codeStudio.rename', 'Rename'), icon: 'rename', shortcut: 'F2', action: bind(() => renamePath(file)) });
             if (!isDir) items.push({ id: 'download', label: tr('codeStudio.download', 'Download'), icon: 'download', action: bind(() => downloadFile(file)) });
-            items.push({ id: 'copy-path', label: tr('codeStudio.copyPath', 'Copy path'), icon: 'copy', action: bind(() => copyTextToClipboard(file.path)) });
+            items.push({ id: 'copy-path', label: tr('codeStudio.copyPath', 'Copy path'), icon: 'copy-path', action: bind(() => copyTextToClipboard(file.path)) });
             items.push({ separator: true });
-            items.push({ id: 'delete', label: tr('desktop.delete', 'Delete'), icon: 'trash', shortcut: 'Del', action: bind(() => deletePath(file)) });
+            items.push({ id: 'delete', label: tr('desktop.delete', 'Delete'), icon: 'trash', shortcut: 'Delete', tone: 'danger', action: bind(() => deletePath(file)) });
         } else {
             items.push({ separator: true });
             items.push({ id: 'refresh', label: tr('codeStudio.refresh', 'Refresh'), icon: 'refresh', action: bind(() => refreshFiles(state.currentPath)) });
         }
-        showStudioContextMenu(x, y, items);
+        showStudioContextMenu(event, items);
     }
 
+    // The rows of open files follow the tabs without a new drawing of the tree.
     function highlightActiveTreeRow() {
-        const root = studioRoot();
-        if (!root) return;
+        const host = viewHost('files');
+        const tree = host && host.querySelector('[data-file-tree]');
+        if (!tree) return;
         const active = activeTab();
-        root.querySelectorAll('.cs-tree-item').forEach(row => {
-            const isFile = row.dataset.type !== 'directory';
-            const path = row.dataset.filePath;
-            const isActive = isFile && !!active && path === active.path;
+        const open = new Map(state.openTabs.filter(isSourceTab).map(tab => [tab.path, tab]));
+        tree.querySelectorAll('.cs-tree-item.is-file').forEach(row => {
+            const tab = open.get(row.dataset.filePath);
+            const isActive = !!tab && tab === active;
             row.classList.toggle('active', isActive);
-            row.classList.toggle('is-open', isFile && state.openTabs.some(tab => tab.path === path));
-            row.classList.toggle('is-modified', isFile && state.openTabs.some(tab => tab.path === path && tab.modified));
-            if (isFile) row.setAttribute('aria-selected', isActive ? 'true' : 'false');
+            row.classList.toggle('is-open', !!tab);
+            row.classList.toggle('is-modified', !!tab && !!tab.modified);
+            setAttribute(row, 'aria-selected', isActive ? 'true' : 'false');
         });
+        keepOneTreeStop(tree);
     }
 
     function findFileInTree(path) {
@@ -371,30 +405,40 @@
         return { path, name, type: 'file', size: 0 };
     }
 
-    function wireSidebarDragDrop(sidebar) {
-        sidebar.ondragover = bind(event => {
+    // Files from the computer land in the folder under the pointer, else in the selected one.
+    function wireTreeDrop(tree) {
+        const folderOf = event => event.target.closest && event.target.closest('.cs-tree-item[data-type="directory"]');
+        const mark = row => tree.querySelectorAll('.is-drop').forEach(item => { if (item !== row) item.classList.remove('is-drop'); });
+        const leave = () => {
+            tree.classList.remove('is-drop');
+            mark(null);
+        };
+        tree.addEventListener('dragover', bind(event => {
             event.preventDefault();
-            if (canWrite()) sidebar.classList.add('dragover');
-        });
-        sidebar.ondragleave = bind(() => sidebar.classList.remove('dragover'));
-        sidebar.ondrop = bind(async event => {
+            if (!canWrite()) return;
+            const row = folderOf(event);
+            mark(row);
+            if (row) row.classList.add('is-drop');
+            tree.classList.toggle('is-drop', !row);
+        }));
+        tree.addEventListener('dragleave', event => { if (!tree.contains(event.relatedTarget)) leave(); });
+        tree.addEventListener('drop', bind(async event => {
             const target = state;
+            leave();
             if (!canWrite(target)) return;
             event.preventDefault();
-            sidebar.classList.remove('dragover');
             const files = Array.from(event.dataTransfer && event.dataTransfer.files ? event.dataTransfer.files : []);
-            const dropRow = event.target.closest && event.target.closest('.cs-tree-item[data-type="directory"]');
-            const uploadDir = dropRow ? dropRow.dataset.filePath : targetDirectory();
+            const row = folderOf(event);
+            const uploadDir = row ? row.dataset.filePath : targetDirectory();
             try {
                 for (const file of files) {
                     if (!canWrite(target)) return;
                     await apiClient.uploadFile(uploadDir, file);
                     if (isLiveInstance(target)) runWithInstance(target, scheduleGitRefresh);
-                    if (!canWrite(target)) return;
                 }
-                if (files.length) await runAsyncStep(target, () => reloadTreeDirectory(uploadDir));
+                if (files.length && canWrite(target)) await runAsyncStep(target, () => reloadTreeDirectory(uploadDir));
             } catch (err) {
                 if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
             }
-        });
+        }));
     }

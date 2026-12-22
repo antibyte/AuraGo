@@ -168,32 +168,32 @@
         const browse = dialog.browse;
         let html = '';
         if (!device) {
-            html = `<div class="cs-wsd-placeholder">${wsGlyph('folder', 28)}<p>${esc(tr('codeStudio.workspacePickHost', 'Choose a host to see its folders.'))}</p></div>`;
+            html = `<div class="cs-wsd-placeholder">${csIcon('folder', 28)}<p>${esc(tr('codeStudio.workspacePickHost', 'Choose a host to see its folders.'))}</p></div>`;
         } else if (browse && browse.hostKey) {
             const key = browse.hostKey;
             html = `<div class="cs-wsd-card cs-wsd-trust" role="group" aria-labelledby="cs-wsd-trust-title">
-                <span class="cs-wsd-card-icon">${wsGlyph('key', 20)}</span>
+                <span class="cs-wsd-card-icon">${csIcon('key', 20)}</span>
                 <h3 class="cs-wsd-card-title" id="cs-wsd-trust-title">${esc(tr('codeStudio.workspaceTrustTitle', 'Unknown host key'))}</h3>
                 <p>${esc(tr('codeStudio.workspaceTrustText', 'Code Studio has not connected to {{host}} before. Compare the fingerprint with the one the server shows before you trust it.', { host: key.host }))}</p>
                 <dl class="cs-wsd-facts">
                     <dt>${esc(tr('codeStudio.workspaceFormHost', 'Host'))}</dt><dd><code>${esc(key.host)}</code></dd>
                     <dt>${esc(tr('codeStudio.workspaceTrustKeyType', 'Key type'))}</dt><dd><code>${esc(key.keyType)}</code></dd>
-                    <dt>${esc(tr('codeStudio.workspaceTrustFingerprint', 'Fingerprint'))}</dt><dd><code>${esc(key.fingerprint)}</code><button type="button" class="cs-icon-button" data-wsd-copy="${esc(key.fingerprint)}" aria-label="${esc(tr('desktop.copy', 'Copy'))}" title="${esc(tr('desktop.copy', 'Copy'))}">${iconMarkup('copy', 'C', 'cs-icon-button-icon', 13)}</button></dd>
+                    <dt>${esc(tr('codeStudio.workspaceTrustFingerprint', 'Fingerprint'))}</dt><dd><code>${esc(key.fingerprint)}</code><button type="button" class="cs-iconbtn is-small" data-wsd-copy="${esc(key.fingerprint)}" aria-label="${esc(tr('desktop.copy', 'Copy'))}" title="${esc(tr('desktop.copy', 'Copy'))}">${csIcon('copy', 13)}</button></dd>
                 </dl>
                 <div class="cs-wsd-card-actions">
-                    <button type="button" class="cs-button" data-wsd-trust-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
-                    <button type="button" class="cs-button primary" data-wsd-trust>${esc(tr('codeStudio.workspaceTrustContinue', 'Trust and Continue'))}</button>
+                    <button type="button" class="cs-btn" data-wsd-trust-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
+                    <button type="button" class="cs-btn is-primary" data-wsd-trust>${esc(tr('codeStudio.workspaceTrustContinue', 'Trust and Continue'))}</button>
                 </div>
             </div>`;
         } else if (browse && browse.error && browse.error.kind === 'host_key_mismatch') {
             html = `<div class="cs-wsd-card cs-wsd-danger" role="alert">
-                <span class="cs-wsd-card-icon">${wsGlyph('warning', 20)}</span>
+                <span class="cs-wsd-card-icon">${csIcon('warning', 20)}</span>
                 <h3 class="cs-wsd-card-title">${esc(tr('codeStudio.workspaceMismatchTitle', 'Host key changed'))}</h3>
                 <p>${esc(browse.error.text)}</p>
-                <div class="cs-wsd-card-actions"><button type="button" class="cs-button" data-wsd-other-host>${esc(tr('codeStudio.workspaceChooseOtherHost', 'Choose Another Host'))}</button></div>
+                <div class="cs-wsd-card-actions"><button type="button" class="cs-btn" data-wsd-other-host>${esc(tr('codeStudio.workspaceChooseOtherHost', 'Choose Another Host'))}</button></div>
             </div>`;
         } else if (browse && browse.error) {
-            html = `<div class="cs-wsd-card cs-wsd-error" role="alert">${wsGlyph('warning', 18)}<p>${esc(browse.error.text)}</p>${browse.error.retry ? `<button type="button" class="cs-button" data-wsd-retry>${esc(tr('desktop.retry', 'Retry'))}</button>` : ''}</div>`;
+            html = `<div class="cs-wsd-card cs-wsd-error" role="alert">${csIcon('warning', 18)}<p>${esc(browse.error.text)}</p>${browse.error.retry ? `<button type="button" class="cs-btn" data-wsd-retry>${esc(tr('desktop.retry', 'Retry'))}</button>` : ''}</div>`;
         }
         // The picker keeps its own state (folder, focus, scroll): it is only hidden while a card is shown.
         status.innerHTML = html;
@@ -225,10 +225,10 @@
         const preview = device && target ? WS_MODEL.userAtHost(device) + ':' + target : '';
         const focused = footer.contains(document.activeElement) ? (document.activeElement.hasAttribute('data-wsd-open') ? '[data-wsd-open]' : '[data-wsd-cancel]') : '';
         footer.innerHTML = `${preview ? `<code class="cs-wsd-target" data-wsd-target title="${esc(preview)}">${esc(preview)}</code>` : `<span class="cs-wsd-target is-empty" data-wsd-target>${esc(tr('codeStudio.workspaceNoFolder', 'No folder selected'))}</span>`}
-            ${dialog.openError ? `<div class="cs-wsd-open-error" role="alert">${wsGlyph('warning', 14)}<span>${esc(dialog.openError)}</span></div>` : ''}
+            ${dialog.openError ? `<div class="cs-wsd-open-error" role="alert">${csIcon('warning', 14)}<span>${esc(dialog.openError)}</span></div>` : ''}
             <div class="cs-wsd-actions">
-                <button type="button" class="cs-button" data-wsd-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
-                <button type="button" class="cs-button primary" data-wsd-open${ready ? '' : ' disabled aria-disabled="true"'} aria-busy="${dialog.opening}">${dialog.opening ? '<span class="cs-ws-spinner" aria-hidden="true"></span>' : ''}<span>${esc(dialog.opening ? tr('codeStudio.workspaceOpening', 'Opening…') : tr('codeStudio.workspaceOpenFolder', 'Open Folder'))}</span></button>
+                <button type="button" class="cs-btn" data-wsd-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
+                <button type="button" class="cs-btn is-primary" data-wsd-open${ready ? '' : ' disabled aria-disabled="true"'} aria-busy="${dialog.opening}">${dialog.opening ? '<span class="cs-loader" aria-hidden="true"></span>' : ''}<span>${esc(dialog.opening ? tr('codeStudio.workspaceOpening', 'Opening…') : tr('codeStudio.workspaceOpenFolder', 'Open Folder'))}</span></button>
             </div>`;
         if (focused) {
             const el = footer.querySelector(focused);

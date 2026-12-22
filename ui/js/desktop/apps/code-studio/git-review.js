@@ -6,30 +6,57 @@
         return openFile(WORKSPACE_ROOT + '/' + path, true, line ? () => jumpToLine(line, 1) : undefined);
     }
 
+    // A dock that lies above the editor makes room for what was opened from it.
     function revealGitEditor() {
-        if (state.gitVisible && state.root.clientWidth <= 640) toggleGitPanel();
+        closeDockOverlays();
     }
 
+    // Below 640 pixels the list and the diff do not fit side by side. The button leads back to the list.
     function gitBackButton() {
-        return `<button type="button" class="cs-git-tool cs-git-back" data-git-back aria-label="${esc(tr('codeStudio.gitPanel', 'Source Control'))}">‹ ${gitBranchIconMarkup(14)}</button>`;
+        return `<button type="button" class="cs-git-back cs-iconbtn is-small" data-git-back title="${esc(tr('codeStudio.gitPanel', 'Source Control'))}" aria-label="${esc(tr('codeStudio.gitPanel', 'Source Control'))}">${csIcon('back', 14)}</button>`;
+    }
+
+    registerEditorKind('diff', {
+        title: tab => baseName(tab.path) + ' · ' + tr('codeStudio.gitDiff', 'Git Diff'),
+        icon: () => 'diff',
+        mount(host, tab) {
+            renderGitDiffTab(host, tab);
+            return { focus: () => { const view = host.querySelector('.cs-diff-content'); if (view) { view.tabIndex = -1; view.focus({ preventScroll: true }); } } };
+        }
+    });
+
+    function gitTreeKind(change) {
+        const code = change.conflict ? '!' : gitStatusCode(change, change.worktree === ' ');
+        return { code, kind: change.conflict ? 'conflict' : gitStatusClass(code) };
     }
 
     function gitTreeMarker(path) {
         const change = state.gitReview.files.get(path);
         if (!change) return '';
-        const code = change.conflict ? '!' : gitStatusCode(change, change.worktree === ' ');
-        const kind = change.conflict ? 'conflict' : gitStatusClass(code);
+        const { code, kind } = gitTreeKind(change);
         return `<span class="cs-git-status cs-git-marker ${kind}" data-git-marker>${esc(code)}</span>`;
+    }
+
+    // The attribute that colours the name of a changed file in the tree.
+    function gitTreeState(path) {
+        const change = state.gitReview.files.get(path);
+        return change ? ` data-git-kind="${gitTreeKind(change).kind}"` : '';
     }
 
     function refreshGitMarkers() {
         const files = state.gitReview.files;
         files.clear();
         state.gitChanges.forEach(raw => files.set(WORKSPACE_ROOT + '/' + raw.path, normalizeGitChange(raw)));
-        state.root.querySelectorAll('.cs-tree-item.is-file').forEach(row => {
-            row.querySelector('[data-git-marker]')?.remove();
-            const marker = gitTreeMarker(row.dataset.filePath);
-            if (marker) row.querySelector('.cs-file-name')?.insertAdjacentHTML('afterend', marker);
+        const host = viewHost('files');
+        if (!host) return;
+        host.querySelectorAll('.cs-tree-item.is-file').forEach(row => {
+            const change = files.get(row.dataset.filePath);
+            const before = row.querySelector('[data-git-marker]');
+            const next = change ? gitTreeKind(change) : null;
+            setAttribute(row, 'data-git-kind', next && next.kind);
+            if (before && next && before.textContent === next.code && before.classList.contains(next.kind)) return;
+            if (before) before.remove();
+            if (next) row.querySelector('.cs-file-name').insertAdjacentHTML('afterend', gitTreeMarker(row.dataset.filePath));
         });
     }
 
@@ -41,10 +68,10 @@
                 if (staged ? change.conflict || [' ', '?'].includes(change.index) : change.worktree === ' ') continue;
                 const label = staged ? tr('codeStudio.diffIndex', 'Index') : tr('codeStudio.diffWorktree', 'Working tree');
                 items.push({ id: 'git-diff-' + staged, label: tr('codeStudio.gitDiff', 'Git Diff') + ' · ' + label,
-                    icon: 'network', action: bind(() => openGitDiff(change.path, staged)) });
+                    icon: 'diff', action: bind(() => openGitDiff(change.path, staged)) });
             }
         }
-        items.push({ id: 'git-file-history', label: tr('codeStudio.gitFileHistory', 'Git: File History'), icon: 'list',
+        items.push({ id: 'git-file-history', label: tr('codeStudio.gitFileHistory', 'Git: File History'), icon: 'git-history',
             action: bind(() => showGitFileHistory(path)) });
         return items;
     }
@@ -179,9 +206,9 @@
                 oldLine = Number(header[1]);
                 newLine = Number(header[2]);
                 const action = selectable && hunk <= tab.patch.hunks
-                    ? `<button type="button" class="cs-git-tool" data-git-write data-git-hunk="${hunk}">${tab.staged ? '−' : '+'} ${esc(label)}</button>` : '';
+                    ? `<button type="button" class="cs-git-tool" data-git-write data-git-hunk="${hunk}">${csIcon(tab.staged ? 'unstage' : 'stage', 13)}${esc(label)}</button>` : '';
                 const jump = tab?.gitPath && !tab.staged && newLine
-                    ? `<button type="button" class="cs-git-tool" data-diff-line="${newLine}" title="${esc(open)}">↗ ${newLine}</button>` : '';
+                    ? `<button type="button" class="cs-git-tool" data-diff-line="${newLine}" title="${esc(open)}">${csIcon('goto-line', 13)}${newLine}</button>` : '';
                 return `<div class="cs-diff-line context" data-diff-hunk="${hunk}" tabindex="-1">${action}${jump}<span>${esc(line)}</span></div>`;
             }
             const normal = inHunk && ['+', '-', ' '].includes(line.charAt(0));
@@ -209,9 +236,9 @@
         const title = tab.stashHash ? tab.path : baseName(tab.path);
         const source = tab.stashHash ? '' : `<select data-diff-source aria-label="${esc(tr('codeStudio.gitDiff', 'Git Diff'))}"><option value="worktree"${tab.staged ? '' : ' selected'}>${esc(tr('codeStudio.diffWorktree', 'Working tree'))}</option><option value="index"${tab.staged ? ' selected' : ''}>${esc(tr('codeStudio.diffIndex', 'Index'))}</option></select>`;
         const navigation = stats.hunks && tab.content.split('\n').length <= 12000 ? `<div class="cs-diff-nav">
-            <button type="button" class="cs-git-tool" data-diff-step="-1" aria-label="${esc(tr('codeStudio.findPrevious', 'Previous match'))}">↑</button>
+            <button type="button" class="cs-iconbtn is-small" data-diff-step="-1" aria-label="${esc(tr('codeStudio.findPrevious', 'Previous match'))}">${csIcon('change-previous', 14)}</button>
             <span data-diff-position>${stats.hunks}</span>
-            <button type="button" class="cs-git-tool" data-diff-step="1" aria-label="${esc(tr('codeStudio.findNext', 'Next match'))}">↓</button></div>` : '';
+            <button type="button" class="cs-iconbtn is-small" data-diff-step="1" aria-label="${esc(tr('codeStudio.findNext', 'Next match'))}">${csIcon('change-next', 14)}</button></div>` : '';
         const notice = tab.loading ? '…' : tab.error || (tab.patch?.binary ? tr('codeStudio.gitBinary', 'Binary file') : '');
         const clipped = tab.patch?.truncated ? `<div class="cs-git-truncated">${esc(tr('codeStudio.gitDiffTruncated', 'The diff is too large and was cut off.'))}</div>` : '';
         const content = notice ? esc(notice) : tab.content ? diffLinesHtml(tab.content, tab) : clipped ? '' : esc(tr('codeStudio.noChanges', 'No changes'));
@@ -219,12 +246,12 @@
             <div class="cs-diff-view-head">
                 <span class="cs-diff-view-title" title="${esc(tab.gitPath || title)}">${gitBackButton()}<strong>${esc(title)}</strong>${gitDiffStatsHtml(stats)}</span>
                 <span class="cs-diff-view-spacer"></span>${navigation}${source}
-                <button type="button" class="cs-icon-button" data-diff-close aria-label="${esc(tr('desktop.close', 'Close'))}">×</button>
+                <button type="button" class="cs-iconbtn is-small" data-diff-close title="${esc(tr('desktop.close', 'Close'))}" aria-label="${esc(tr('desktop.close', 'Close'))}">${csIcon('close', 14)}</button>
             </div>
             <div class="cs-diff-content" dir="ltr">${content}${clipped}</div>
         </div>`;
         editor.querySelector('[data-diff-close]').addEventListener('click', bind(() => closeTab(state.openTabs.indexOf(tab))));
-        editor.querySelector('[data-git-back]').addEventListener('click', bind(toggleGitPanel));
+        editor.querySelector('[data-git-back]').addEventListener('click', bind(() => showView('git', { focus: true })));
         editor.querySelector('[data-diff-source]')?.addEventListener('change', bind(event => openGitDiff(tab.gitPath, event.target.value === 'index')));
         const view = editor.querySelector('.cs-diff-view');
         view.addEventListener('click', bind(event => {

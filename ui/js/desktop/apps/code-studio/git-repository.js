@@ -118,16 +118,16 @@
         const detached = !state.gitBranch || !state.gitLog[0]?.hash;
         const target = upstream || state.gitBranch && remote + '/' + state.gitBranch || remote;
         const stats = `↑${Number(tracking.ahead) || 0}  ↓${Number(tracking.behind) || 0}`;
-        const action = (id, disabled, icon) => `<button type="button" class="cs-git-tool" data-git-sync="${id}" data-git-write${disabled || offline ? ' data-git-blocked' : ''}><span aria-hidden="true">${icon}</span>${esc(gitSyncLabel(id))}</button>`;
+        const action = (id, disabled, icon) => `<button type="button" class="cs-git-tool" data-git-sync="${id}" data-git-write${disabled || offline ? ' data-git-blocked' : ''}>${csIcon(icon, 13)}${esc(gitSyncLabel(id))}</button>`;
         const remotes = tracking.remotes.length > 1
             ? `<select data-git-remote aria-label="${esc(tr('codeStudio.gitRemote', 'Remote repository'))}">${tracking.remotes.map(name => `<option${name === remote ? ' selected' : ''}>${esc(name)}</option>`).join('')}</select>`
             : '';
         return `<div class="cs-git-sync">
             <div class="cs-git-upstream">${remotes}<span title="${esc(target)}">${esc(target)}</span>
                 ${offline ? esc(tr('codeStudio.networkOff', 'Network off')) : tracking.gone ? esc(tr('codeStudio.gitGone', 'Upstream missing')) : upstream ? `<b>${stats}</b>` : ''}</div>
-            <div class="cs-git-tools">${action('fetch', false, '↻')}
-                ${upstream ? action('pull', !tracked || detached || tracking.gone || !!state.gitChanges.length, '↓') : ''}
-                ${action(upstream ? 'push' : 'publish', detached || (upstream && !tracked) || groups.conflicts.length, '↑')}</div>
+            <div class="cs-git-tools">${action('fetch', false, 'fetch')}
+                ${upstream ? action('pull', !tracked || detached || tracking.gone || !!state.gitChanges.length, 'pull') : ''}
+                ${action(upstream ? 'push' : 'publish', detached || (upstream && !tracked) || groups.conflicts.length, 'push')}</div>
         </div>`;
     }
 
@@ -170,9 +170,9 @@
             : review.stashes ? tr('codeStudio.gitNoStashes', 'No stashes yet') : '…';
         const canSave = state.gitChanges.length && !groups.conflicts.length && state.gitLog.length;
         return `<div class="cs-git-section" data-git-section="stash">
-            <button type="button" class="cs-git-history-toggle" data-git-stash-toggle aria-expanded="${review.stashOpen}"><span class="cs-git-chevron" aria-hidden="true">▾</span>${esc(title)}</button>
+            <button type="button" class="cs-git-history-toggle cs-section-head" data-git-stash-toggle aria-expanded="${review.stashOpen}">${csIcon('chevron-down', 12)}<span>${esc(title)}</span></button>
             ${review.stashOpen ? `<div class="cs-git-stashes">
-                <button type="button" class="cs-git-tool" data-git-write data-git-stash-save${canSave ? '' : ' data-git-blocked'}>＋ ${esc(save)}</button>
+                <button type="button" class="cs-git-tool" data-git-write data-git-stash-save${canSave ? '' : ' data-git-blocked'}>${csIcon('plus', 13)}${esc(save)}</button>
                 ${list || `<div class="cs-git-empty">${esc(empty)}</div>`}
             </div>` : ''}
         </div>`;
@@ -181,7 +181,7 @@
     async function refreshGitStashes() {
         const target = state;
         const review = target.gitReview;
-        if (!target.gitVisible || !review.stashOpen || !target.gitIsRepo) return;
+        if (!gitViewIsVisible(target) || !review.stashOpen || !target.gitIsRepo) return;
         const request = review.stashRequest = Symbol();
         let data;
         try {
@@ -203,7 +203,7 @@
         const message = entry
             ? tr('codeStudio.gitStashApplyConfirm', 'Restore {{name}} and its staging? The stash will be kept.', { name: entry.message })
             : tr('codeStudio.gitStashConfirm', 'Stash all changes, including new files, and return to the last commit?');
-        const confirmed = await confirmValue(message, { confirmLabel: label, confirmIcon: 'check-square' });
+        const confirmed = await confirmValue(message, { confirmLabel: label, confirmIcon: 'check' });
         if (!confirmed || !gitOwnerLive(target, review)) return;
         runWithInstance(target, () => {
             if (gitNeedsSave()) return;

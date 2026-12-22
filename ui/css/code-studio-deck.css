@@ -1,83 +1,137 @@
-/* Code Studio: the toolbar at the top of the window.
-   Tokens and shared classes come from code-studio.css; the load order is in js/desktop/core/module-loader.js. */
+/* Code Studio: the deck in the title bar, or above the app where a window has no title bar. js/desktop/apps/code-studio/deck.js
+   sets data-level: from 1 to 4 one part after the other moves into a menu. */
 
-.code-studio-toolbar {
+.cs-deck {
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, 500px) minmax(max-content, 1fr);
+    align-items: center;
+    column-gap: 24px;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    padding: 0 8px 0 13px;
+    overflow: hidden;
+    color: var(--cs-text);
+    font: 400 var(--cs-ui-size)/1.45 var(--cs-ui-font);
+    user-select: none;
+}
+
+.cs-deck[data-place="app"] { flex: none; height: var(--cs-deck); }
+.cs-deck-side { display: flex; align-items: center; width: max-content; }
+.cs-deck-side[data-side="right"] { justify-self: end; }
+.cs-deck-logo { display: grid; margin-right: 7px; color: var(--cs-ai); }
+
+/* Menus and layouts */
+.cs-deck-menus { display: flex; gap: 1px; }
+
+.cs-deck-menu {
+    height: 26px;
+    padding: 0 8px;
+    border-radius: min(6px, var(--cs-corner));
+    color: var(--cs-soft);
+}
+
+.cs-deck-menu:hover,
+.cs-deck-menu[aria-expanded="true"] { background: var(--cs-active); color: var(--cs-text); }
+.cs-deck-layouts { margin-left: 10px; }
+.cs-deck :is(.cs-iconbtn, .cs-run-entry, .cs-deck-project)[aria-expanded="true"] { background: var(--cs-active); color: var(--cs-text); }
+
+/* Command center */
+.cs-deck-center {
     display: flex;
+    align-items: center;
+    min-width: 0;
+    height: 30px;
+    padding: 0 3px 0 10px;
+    overflow: hidden;
+    border: 1px solid var(--cs-line-2);
+    border-radius: min(9px, var(--cs-corner));
+    background: var(--cs-isle);
+    cursor: pointer;
+    transition: border-color var(--cs-transition-fast);
+}
+
+.cs-deck-center:hover { border-color: var(--cs-faint); }
+.cs-deck-center > svg { flex: none; color: var(--cs-muted); }
+
+.cs-deck-project {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 200px;
+    height: 22px;
+    margin-left: 4px;
+    padding: 0 5px;
+    overflow: hidden;
+    border-radius: min(5px, var(--cs-corner));
+    color: var(--cs-soft);
+    font-weight: 500;
+}
+
+.cs-deck-project > span { display: block; overflow: hidden; text-overflow: ellipsis; }
+.cs-deck-project:hover:not(:disabled) { background: var(--cs-active); color: var(--cs-text); }
+.cs-deck-project:is([data-remote-state="lost"], [data-remote-state="error"], [data-remote-state="hostkey"]) { color: var(--cs-danger); }
+
+.cs-deck-palette {
+    display: flex;
+    flex: 1 1 0;
     align-items: center;
     gap: 8px;
-    min-height: 34px;
-    padding: 6px 10px;
-    border-bottom: 1px solid var(--cs-line);
-    background: var(--vd-mat-bar-color, var(--cs-panel));
-
-    font-size: 12px;
-}
-
-.code-studio-toolbar {
-    display: flex;
-    align-items: center;
-    padding: 4px 10px;
-    gap: 2px;
-    min-height: 42px;
-    background: var(--vd-mat-bar, var(--vd-theme-chrome-bg));
-    border-bottom: 1px solid var(--cs-line);
-    box-shadow: var(--vd-mat-bar-edge, none);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-}
-
-.code-studio-toolbar .cs-toolbar-group {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-}
-
-.code-studio-toolbar .cs-toolbar-separator {
-    width: 1px;
-    height: 20px;
-    margin: 0 4px;
-    background: var(--cs-line);
-}
-
-.code-studio-toolbar .cs-toolbar-filename {
-    flex: 1;
     min-width: 0;
-    text-align: center;
-    font-size: 12px;
-    font-weight: 500;
-    font-family: var(--vd-mat-heading-font, inherit);
-    color: var(--vd-mat-heading-color, var(--cs-muted));
+    height: 100%;
+    padding: 0 5px 0 3px;
+    border-radius: min(6px, var(--cs-corner));
+    color: var(--cs-muted);
+    text-align: left;
+}
+
+.cs-deck-hint { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* Run control: what, and start */
+.cs-run {
+    display: flex;
+    height: 30px;
+    margin-right: 6px;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    border: 1px solid var(--cs-line-2);
+    border-radius: min(9px, var(--cs-corner));
+    background: var(--cs-isle);
 }
 
-.code-studio-toolbar .cs-toolbar-filename strong {
-    color: var(--vd-mat-heading-color, var(--cs-text));
-    font-weight: 600;
-}
+.cs-run > button { display: inline-flex; align-items: center; gap: 6px; height: 100%; padding: 0 9px; }
+.cs-run > button + button { border-left: 1px solid var(--cs-line); }
+.cs-run > button:hover:not(:disabled) { background: var(--cs-active); }
+.cs-run > button > svg:last-child { flex: none; color: var(--cs-muted); }
+.cs-run-badge { display: grid; min-width: 14px; place-items: center; color: var(--cs-muted); }
+.cs-run-label { max-width: 130px; overflow: hidden; line-height: 1.45; text-overflow: ellipsis; }
+.cs-run > .cs-run-start > svg:last-child { color: var(--cs-success); }
+.cs-run > button:disabled { cursor: default; }
+.cs-run > .cs-run-start:disabled > svg { color: var(--cs-faint); }
 
-.cs-toolbar-modified {
-    display: inline-block;
-    width: 7px;
-    height: 7px;
-    margin-left: 5px;
-    vertical-align: middle;
-    border-radius: 50%;
-    background: var(--cs-accent);
-}
+.cs-deck-docks { display: flex; gap: 3px; }
 
-.cs-toolbar-spacer {
-    flex: 1;
-}
+/* ---- Step by step into menus ---- */
+.cs-deck:is([data-level="0"], [data-level="1"], [data-level="2"]) .cs-deck-menu-button,
+.cs-deck:is([data-level="0"], [data-level="4"]) .cs-deck-layout-button,
+.cs-deck:not([data-level="0"]) .cs-deck-layouts,
+.cs-deck:is([data-level="2"], [data-level="3"], [data-level="4"]) .cs-deck-docks,
+.cs-deck:is([data-level="3"], [data-level="4"]) .cs-deck-menus,
+.cs-deck[data-level="4"] :is(.cs-deck-logo, .cs-run-label) { display: none; }
 
-/* ── Zen Mode ── */
-.code-studio[data-zen="true"] .code-studio-toolbar {
-    display: none !important;
-}
+.cs-deck-layout-button { margin-left: 6px; }
+.cs-deck[data-level="4"] { column-gap: 8px; padding: 0 6px; }
+.cs-deck[data-level="4"] .cs-run { margin-right: 0; }
+.cs-deck[data-level="4"] .cs-run > button { padding: 0 7px; }
+.cs-deck[data-level="4"] .cs-run-entry { gap: 3px; }
 
-@container code-studio (max-width: 480px) {
-    .cs-toolbar-filename {
-        display: none;
-    }
+/* Themes with a global menu bar show the menus there. */
+.desktop-body[data-global-menus="true"] .cs-deck .cs-deck-menus,
+.desktop-body[data-global-menus="true"] .cs-deck[data-level="3"] .cs-deck-menu-button { display: none; }
+.desktop-body[data-global-menus="true"] .cs-deck .cs-deck-layouts { margin-left: 4px; }
+
+.cs-deck[data-zen="true"] .cs-deck-side { visibility: hidden; }
+
+@media (pointer: coarse) {
+    .cs-deck :is(.cs-deck-center, .cs-run) { height: 36px; }
+    .cs-deck-menu { height: 36px; }
 }

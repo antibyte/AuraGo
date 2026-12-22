@@ -1,13 +1,12 @@
-    // IDE package 2C: language server actions in the Code Studio editor.
+    // Language server actions in the Code Studio editor.
     // - Find references (Shift+F12) fills a References tab in the bottom panel, grouped by file with line previews.
     // - Rename (F2 in the editor) asks for the new name in a small box at the symbol and previews the edit.
     // - Quick fixes (Ctrl+. or the lightbulb in the gutter) list the server's code actions for the line.
     // Every edit goes through one applier: open tabs change in their editor buffer as one undoable step and stay
     // unsaved; closed files are read and written through the file API. The pure helpers are in lsp-edits.js
-    // (CodeStudioLSPEdits). The connection, the requests and the editor hook come from lsp.js (plan 2B). Every
-    // top-level name here starts with lspAct or LSP_ACT_, so nothing clashes with lsp.js in the shared bundle closure;
-    // the hooks that panel.js and shortcuts.js call (ensureReferencesPanelParts, renderReferencesPanel, clearReferences
-    // and the three palette commands) are the only exceptions.
+    // (CodeStudioLSPEdits). The connection, the requests and the editor hook come from lsp.js. Every top-level name here
+    // starts with lspAct or LSP_ACT_, so nothing clashes with lsp.js in the shared bundle closure; the view of the
+    // references and the three commands are the only exceptions.
 
     const LSP_ACT_TIMEOUT_MS = 15000;
     // Problems published by a language server carry the server's name as their source (lsp.js, spec section 3).
@@ -249,7 +248,7 @@
                 : '';
             overlay.innerHTML = frame(
                 `<p class="cs-lsp-dialog-summary">${esc(tr('codeStudio.lspPreviewSummary', '{{count}} changes in {{files}} files', { count: total, files: files.length }))}</p><ul class="cs-lsp-dialog-files">${rows}</ul>${skippedPart}`,
-                `<button type="button" class="cs-button" data-lsp-cancel>${buttonIcon('x', 'X')}<span>${esc(tr('desktop.cancel', 'Cancel'))}</span></button><button type="button" class="cs-button primary" data-lsp-apply>${buttonIcon('check-square', 'Y')}<span>${esc(tr('codeStudio.lspPreviewApply', 'Apply'))}</span></button>`
+                `<button type="button" class="cs-btn" data-lsp-cancel>${csIcon('x', 15)}<span>${esc(tr('desktop.cancel', 'Cancel'))}</span></button><button type="button" class="cs-btn is-primary" data-lsp-apply>${csIcon('check-square', 15)}<span>${esc(tr('codeStudio.lspPreviewApply', 'Apply'))}</span></button>`
             );
             overlay.querySelector('[data-lsp-cancel]').addEventListener('click', close);
             const apply = overlay.querySelector('[data-lsp-apply]');
@@ -270,7 +269,7 @@
                 : '';
             overlay.innerHTML = frame(
                 `<p class="cs-lsp-dialog-summary">${esc(result.summary || '')}</p>${result.note ? `<p class="cs-lsp-dialog-note">${esc(result.note)}</p>` : ''}${failedPart}`,
-                `<button type="button" class="cs-button primary" data-lsp-close>${buttonIcon('check-square', 'Y')}<span>${esc(tr('desktop.close', 'Close'))}</span></button>`
+                `<button type="button" class="cs-btn is-primary" data-lsp-close>${csIcon('check-square', 15)}<span>${esc(tr('desktop.close', 'Close'))}</span></button>`
             );
             const button = overlay.querySelector('[data-lsp-close]');
             button.addEventListener('click', close);
@@ -508,20 +507,10 @@
 
     // --- Floating boxes at the cursor (rename box and quick-fix menu) ---
 
-    // Closes open Code Studio menus the way core.js does, so only one floating box is open at a time.
-    function lspActCloseMenus() {
-        document.querySelectorAll('.cs-context-menu').forEach(menu => {
-            if (typeof menu.__codeStudioCleanup === 'function') menu.__codeStudioCleanup();
-            else menu.remove();
-        });
-    }
-
-    // Puts a fixed box under a document position, kept inside the viewport.
-    function lspActPlace(element, view, pos, gap) {
+    // A place in the text as the anchor of an overlay. It follows the line when the editor scrolls.
+    function lspActAnchor(view, pos) {
         const coords = view.coordsAtPos(pos) || view.contentDOM.getBoundingClientRect();
-        const rect = element.getBoundingClientRect();
-        element.style.left = Math.max(8, Math.min(coords.left, window.innerWidth - rect.width - 8)) + 'px';
-        element.style.top = Math.max(8, Math.min(coords.bottom + gap, window.innerHeight - rect.height - 8)) + 'px';
+        return { x: coords.left, y: coords.bottom, source: view.domAtPos(pos).node.parentElement || view.contentDOM };
     }
 
     // --- Find references (Shift+F12) and the References tab of the bottom panel ---
@@ -543,7 +532,7 @@
         const request = Symbol('references');
         runWithInstance(target, () => {
             target.lspActReferences = { request, status: 'loading', symbol, groups: [], total: 0, outside: 0, message: '' };
-            setActivePanel('references');
+            showView('references');
         });
         let result;
         try {
@@ -614,34 +603,9 @@
         group.items.forEach(item => { item.preview = CodeStudioLSPEdits.referencePreview(text, item, 160); });
     }
 
-    // The References tab joins the bottom panel when it is first needed, so the panel keeps its three standard views
-    // until then. renderBottomPanel (panel.js) calls this before it marks the active view.
-    function ensureReferencesPanelParts(panel) {
-        if (!panel || (!state.lspActReferences && state.activePanel !== 'references')) return;
-        if (panel.querySelector('[data-panel-tab="references"]')) return;
-        const tabs = panel.querySelector('[data-panel-tabs]');
-        const body = panel.querySelector('.cs-panel-body');
-        if (!tabs || !body) return;
-        const tab = document.createElement('button');
-        tab.type = 'button';
-        tab.className = 'cs-panel-tab';
-        tab.setAttribute('role', 'tab');
-        tab.setAttribute('aria-selected', 'false');
-        tab.dataset.panelTab = 'references';
-        tab.innerHTML = `<span>${esc(tr('codeStudio.panelReferences', 'References'))}</span>`;
-        tab.addEventListener('click', bind(() => setActivePanel('references')));
-        tabs.insertBefore(tab, tabs.querySelector('[data-panel-tab="terminal"]'));
-        const pane = document.createElement('div');
-        pane.className = 'cs-panel-pane';
-        pane.dataset.panelPane = 'references';
-        pane.setAttribute('data-references-panel', '');
-        pane.hidden = true;
-        body.insertBefore(pane, body.querySelector('[data-panel-pane="terminal"]'));
-    }
-
-    // Re-renders only when the result changed (renderBottomPanel runs on every problems update) or when forced.
+    // Draws only when the result changed, or when forced: the folded groups keep their state.
     function renderReferencesPanel(force) {
-        const pane = shellPart('[data-references-panel]');
+        const pane = viewHost('references');
         if (!pane) return;
         const data = state.lspActReferences || null;
         if (!force && pane.lspActShown === data) return;
@@ -681,7 +645,7 @@
             }).join('');
             return `<div class="cs-references-group${group.collapsed ? ' collapsed' : ''}">
                 <button type="button" class="cs-references-file" data-ref-group="${groupIndex}" aria-expanded="${group.collapsed ? 'false' : 'true'}" title="${esc(group.path)}">
-                    <span class="cs-problems-caret" aria-hidden="true">${group.collapsed ? '▸' : '▾'}</span>
+                    ${csIcon(group.collapsed ? 'chevron-right' : 'chevron-down', 12)}
                     <strong>${esc(group.label)}</strong>
                     <span class="cs-references-count">${esc(group.items.length)}</span>
                 </button>${rows}
@@ -710,10 +674,27 @@
         });
     }
 
+    // Without a result the view has no purpose and leaves the dock.
     function clearReferences() {
         state.lspActReferences = null;
         renderReferencesPanel(true);
+        renderLayout();
     }
+
+    registerView({
+        id: 'references', dock: 'bottom', order: 25, icon: 'references', shortcut: 'Shift+F12',
+        title: () => tr('codeStudio.panelReferences', 'References'),
+        when: () => !!state.lspActReferences,
+        mount(host) {
+            host.classList.add('cs-scroll');
+            host.dataset.referencesPanel = '';
+            renderReferencesPanel(true);
+            return {
+                update: () => renderReferencesPanel(),
+                actions: () => [{ id: 'clear', icon: 'trash', title: tr('codeStudio.clearPanel', 'Clear'), run: clearReferences }]
+            };
+        }
+    });
 
     // Opens a reference: the file's tab comes forward (or opens) and the cursor lands on the reference.
     async function lspActOpenLocation(path, line, character) {
@@ -815,43 +796,20 @@
     // Resolves to the trimmed name or null.
     function lspActRenameInput(target, view, pos, value) {
         return new Promise(resolve => {
-            lspActCloseMenus();
             const label = tr('codeStudio.lspRenameLabel', 'New name');
-            const box = document.createElement('div');
-            box.className = 'cs-context-menu cs-lsp-rename-box';
-            box.setAttribute('role', 'dialog');
-            box.setAttribute('aria-label', label);
-            box.innerHTML = `<input type="text" value="${esc(value)}" aria-label="${esc(label)}" title="${esc(label)}" autocomplete="off" spellcheck="false" autocapitalize="off" enterkeyhint="done">`;
-            document.body.appendChild(box);
-            lspActPlace(box, view, pos, 4);
-            const input = box.querySelector('input');
-            let done = false;
-            let unregister = () => {};
-            const finish = result => {
-                if (done) return;
-                done = true;
-                unregister();
-                box.remove();
-                if (view.dom.isConnected) view.focus();
-                resolve(result);
-            };
-            box.__codeStudioCleanup = () => finish(null);
-            runWithInstance(target, () => { unregister = registerDisposer(() => finish(null)); });
-            input.addEventListener('keydown', event => {
-                if (event.isComposing) return;
-                if (event.key === 'Enter') {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    finish(input.value.trim() || null);
-                } else if (event.key === 'Escape') {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    finish(null);
-                }
-            });
-            input.addEventListener('blur', () => setTimeout(() => finish(null), 0));
-            input.focus();
+            let result = null;
+            const box = openPopover(lspActAnchor(view, pos),
+                `<input type="text" class="cs-field" value="${esc(value)}" aria-label="${esc(label)}" title="${esc(label)}" autocomplete="off" spellcheck="false" autocapitalize="off" enterkeyhint="done">`,
+                { className: 'cs-lsp-rename-box', label, gap: 4, focus: 'input', returnFocus: view.contentDOM, onClose: () => resolve(result) });
+            const input = box.body.querySelector('input');
             input.select();
+            input.addEventListener('keydown', event => {
+                if (event.isComposing || event.key !== 'Enter') return;
+                event.preventDefault();
+                event.stopPropagation();
+                result = input.value.trim() || null;
+                box.close();
+            });
         });
     }
 
@@ -963,72 +921,14 @@
         }));
     }
 
-    // The quick-fix menu at the cursor: arrow keys, Home and End move, Enter runs, Escape, Tab or a click elsewhere closes.
+    // The quick-fix menu at the cursor.
     function lspActShowFixMenu(target, view, pos, actions, onPick) {
-        lspActCloseMenus();
-        const menu = document.createElement('div');
-        menu.className = 'cs-context-menu cs-lsp-fix-menu';
-        menu.setAttribute('role', 'menu');
-        menu.setAttribute('aria-label', tr('codeStudio.lspQuickFix', 'Quick Fix...'));
-        menu.innerHTML = actions.slice(0, LSP_ACT_MAX_MENU).map((action, index) => {
-            const kind = action.kind && action.kind !== 'quickfix' ? `<kbd>${esc(action.kind)}</kbd>` : '';
-            return `<button type="button" role="menuitem" tabindex="-1" data-fix-index="${index}"${action.disabled ? ' disabled' : ''} title="${esc(action.disabled || action.title)}"><span>${esc(action.title)}</span>${kind}</button>`;
-        }).join('') + (actions.length > LSP_ACT_MAX_MENU
-            ? `<button type="button" role="menuitem" tabindex="-1" disabled><span>${esc(lspActMoreText(actions.length - LSP_ACT_MAX_MENU))}</span></button>`
-            : '');
-        document.body.appendChild(menu);
-        lspActPlace(menu, view, pos, 2);
-        const items = Array.from(menu.querySelectorAll('button:not(:disabled)'));
-        let closed = false;
-        let unregister = () => {};
-        const onOutside = event => {
-            if (!menu.contains(event.target)) close(false);
-        };
-        function close(refocus) {
-            if (closed) return;
-            closed = true;
-            unregister();
-            document.removeEventListener('mousedown', onOutside, true);
-            menu.remove();
-            if (refocus && view.dom.isConnected) view.focus();
-        }
-        const move = step => {
-            if (!items.length) return;
-            const index = items.indexOf(document.activeElement);
-            const next = index < 0 ? (step > 0 ? 0 : items.length - 1) : (index + step + items.length) % items.length;
-            items[next].focus();
-        };
-        menu.__codeStudioCleanup = () => close(false);
-        runWithInstance(target, () => { unregister = registerDisposer(() => close(false)); });
-        menu.addEventListener('keydown', event => {
-            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-                event.preventDefault();
-                move(event.key === 'ArrowDown' ? 1 : -1);
-            } else if (event.key === 'Home' || event.key === 'End') {
-                event.preventDefault();
-                if (items.length) items[event.key === 'Home' ? 0 : items.length - 1].focus();
-            } else if (event.key === 'Escape' || event.key === 'Tab') {
-                event.preventDefault();
-                event.stopPropagation();
-                close(true);
-            }
-        });
-        menu.querySelectorAll('[data-fix-index]').forEach(button => {
-            button.addEventListener('click', () => {
-                const action = actions[Number(button.dataset.fixIndex)];
-                close(true);
-                if (action && !action.disabled) onPick(action);
-            });
-        });
-        setTimeout(() => {
-            if (!closed) document.addEventListener('mousedown', onOutside, true);
-        }, 0);
-        if (items.length) {
-            items[0].focus();
-        } else {
-            menu.tabIndex = -1;
-            menu.focus();
-        }
+        const items = actions.slice(0, LSP_ACT_MAX_MENU).map(action => ({
+            label: action.title, hint: action.kind && action.kind !== 'quickfix' ? action.kind : '', icon: 'quick-fix', disabled: !!action.disabled, reason: action.disabled || '',
+            run: () => onPick(action)
+        }));
+        if (actions.length > LSP_ACT_MAX_MENU) items.push({ type: 'separator' }, { label: lspActMoreText(actions.length - LSP_ACT_MAX_MENU), disabled: true });
+        openMenu(lspActAnchor(view, pos), items, { className: 'cs-lsp-fix-menu', label: tr('codeStudio.lspQuickFix', 'Quick Fix...'), gap: 2, enter: true, returnFocus: view.contentDOM });
     }
 
     // A code action applies its edit first and then runs its command, as the protocol orders it. A plain command goes

@@ -7,46 +7,65 @@
         editor.classList.remove('code-studio-split', 'split-right', 'split-down');
         editor.style.gridTemplateColumns = '';
         editor.style.gridTemplateRows = '';
+        editor.replaceChildren();
+        editor.oncontextmenu = null;
+        editor.onwheel = null;
         if (!tab) {
-            editor.innerHTML = `<div class="cs-editor-empty">
-                <div class="cs-empty-icon">{ }</div>
-                <div class="cs-empty-title">${esc(tr('codeStudio.welcome', 'Welcome to Code Studio'))}</div>
-                <div class="cs-empty-hint">${esc(tr('codeStudio.welcomeHint', 'Open a file from the sidebar or press Ctrl+Shift+P to open the Command Palette'))}</div>
-                <div class="cs-empty-keys">
-                    <span><kbd>Ctrl+P</kbd> ${esc(tr('codeStudio.quickOpen', 'Quick open'))}</span>
-                    <span><kbd>Ctrl+N</kbd> ${esc(tr('codeStudio.newFile', 'New File'))}</span>
-                    <span><kbd>?</kbd> ${esc(tr('codeStudio.keyboardShortcuts', 'Keyboard Shortcuts'))}</span>
-                </div>
-            </div>`;
-            editor.oncontextmenu = null;
-            editor.onwheel = null;
+            renderEmptyEditor(editor);
             highlightActiveTreeRow();
-            return;
-        }
-        editor.innerHTML = '';
-        if (isVirtualTab(tab)) {
-            if (tab.kind === 'commit') renderGitCommitTab(editor, tab);
-            else renderGitDiffTab(editor, tab);
-            editor.oncontextmenu = null;
-            editor.onwheel = null;
             return;
         }
         if (state.splitMode) {
             renderSplitPanes(editor, tab);
         } else {
-            tab.view = createEditorView(editor, tab, null);
-            tab.views = [tab.view];
+            mountTabEditor(editor, tab);
         }
         editor.oncontextmenu = bind(event => {
+            if (event.target.closest('.cs-kind') || !isSourceTab(activeTab())) return; // Such an editor brings its own menu.
             event.preventDefault();
-            showCodeActionMenu(event.clientX, event.clientY);
+            showCodeActionMenu(event);
         });
         editor.onwheel = bind(event => {
-            if (!event.ctrlKey && !event.metaKey) return;
+            if (!(event.ctrlKey || event.metaKey) || event.target.closest('.cs-kind')) return;
             event.preventDefault();
             adjustEditorZoom(event.deltaY < 0 ? 1 : -1);
         });
         highlightActiveTreeRow();
+    }
+
+    // One tab in one place: the text editor for a file, the registered part for everything else.
+    function mountTabEditor(host, tab) {
+        if (!isSourceTab(tab)) {
+            mountEditorKind(editorKindHost(host), tab);
+            return;
+        }
+        tab.view = createEditorView(host, tab, null);
+        tab.views = [tab.view];
+    }
+
+    function editorKindHost(host) {
+        const box = document.createElement('div');
+        box.className = 'cs-kind';
+        host.append(box);
+        return box;
+    }
+
+    // Without an open tab: what to do next, and the files of last time.
+    function renderEmptyEditor(editor) {
+        const actions = ['command-palette', 'new-file', 'open-file-dialog', 'workspace-connect'].filter(commandAvailable);
+        const recent = state.recentFiles.slice(0, 6);
+        const row = (attribute, sign, label, detail, keys) => `<button type="button" class="cs-row" ${attribute}>${sign}<span class="cs-row-label">${esc(label)}</span>${detail ? `<span class="cs-empty-path">${esc(detail)}</span>` : ''}${keys ? `<kbd class="cs-kbd">${esc(shortcutText(keys))}</kbd>` : ''}</button>`;
+        editor.innerHTML = `<div class="cs-editor-empty"><div class="cs-editor-empty-card">
+            <h2 class="cs-empty-title">${esc(tr('codeStudio.welcome', 'Welcome to Code Studio'))}</h2>
+            <div class="cs-editor-empty-list">${actions.map(id => {
+                const command = commandTable.get(id);
+                return row(`data-command="${esc(id)}"`, csIcon(command.icon, 15), commandLabel(id), '', command.shortcut);
+            }).join('')}</div>
+            ${recent.length ? `<h3>${esc(tr('codeStudio.recentFiles', 'Recent files'))}</h3><div class="cs-editor-empty-list">${recent.map(path =>
+                row(`data-recent="${esc(path)}"`, fileBadge(path), baseName(path), codeStudioDesktopPath(parentPath(path)), '')).join('')}</div>` : ''}
+        </div></div>`;
+        editor.querySelectorAll('[data-command]').forEach(button => button.addEventListener('click', bind(() => runCommand(button.dataset.command))));
+        editor.querySelectorAll('[data-recent]').forEach(button => button.addEventListener('click', bind(() => openFile(button.dataset.recent).catch(bind(showOperationError)))));
     }
 
     function createEditorView(container, tab, link) {
@@ -72,8 +91,7 @@
         return tab && (tab.focusedView || tab.view);
     }
 
-    // IDE package 1A: a tab that holds a workspace file. Virtual tabs (Git diff, later the commit view) carry a kind;
-    // file tabs never do.
+    // A tab that holds a workspace file. The others (Git diff, commit, settings ...) carry a kind.
     function isSourceTab(tab) {
         return !!tab && !tab.kind;
     }
@@ -86,16 +104,12 @@
         return body.dataset.theme === 'light';
     }
 
+    // The colours of the code come from the --cs-syn-* tokens, so one style serves every theme.
     function codeMirrorHighlightExtensions(cm) {
-        if (usesLightEditorTheme()) {
-            return cm.syntaxHighlighting && cm.defaultHighlightStyle
-                ? [cm.syntaxHighlighting(cm.defaultHighlightStyle)]
-                : [];
-        }
-        return cm.oneDark ? [cm.oneDark] : [];
+        return cm.syntaxHighlighting ? [cm.syntaxHighlighting(studioHighlight(cm))] : [];
     }
 
-    // Syntax palette plus dark flag: the only editor extensions that depend on the colour scheme. Each view
+    // Syntax colours plus dark flag: the only editor extensions that depend on the colour scheme. Each view
     // keeps them in a compartment of its own so a theme switch can swap them on an open editor.
     function codeMirrorSchemeExtensions(cm) {
         const highlight = codeMirrorHighlightExtensions(cm);
@@ -149,9 +163,14 @@
         // session state swap them on the open editor.
         const lspCompartment = new cm.Compartment();
         const lspInitial = lspEditorExtensions(cm, tab);
+        const mounted = mountEditorExtensions(cm, tab);
         const extensions = [
             blame.of(gitBlameExtensions(cm, tab)),
+            cm.lintGutter && cm.lintGutter(),
             cm.lineNumbers && cm.lineNumbers(),
+            cm.codeFolding && cm.codeFolding(),
+            cm.foldGutter && cm.foldGutter({ markerDOM: foldMarker }),
+            mounted.extensions,
             cm.highlightActiveLineGutter && cm.highlightActiveLineGutter(),
             cm.highlightSpecialChars && cm.highlightSpecialChars(),
             cm.drawSelection && cm.drawSelection(),
@@ -164,13 +183,9 @@
             cm.closeBrackets && cm.closeBrackets(),
             cm.autocompletion && cm.autocompletion(),
             cm.linter && cm.linter(),
-            cm.lintGutter && cm.lintGutter(),
             cm.rectangularSelection && cm.rectangularSelection(),
             cm.crosshairCursor && cm.crosshairCursor(),
             cm.highlightSelectionMatches && cm.highlightSelectionMatches(),
-            // IDE package 1A: code folding with a fold gutter, bracket matching and indentation on input.
-            cm.codeFolding && cm.codeFolding(),
-            cm.foldGutter && cm.foldGutter(),
             cm.bracketMatching && cm.bracketMatching(),
             cm.indentOnInput && cm.indentOnInput(),
             languageExtension(cm, tab.language),
@@ -195,50 +210,28 @@
                 // Ctrl+F and Ctrl+H are handled by the studio shortcut handler, so no
                 // second binding may run them a second time.
                 { key: 'Ctrl-s', run: bind(() => { saveCurrentFile(); return true; }) },
-                { key: 'F5', run: bind(() => { runCurrentFile(); return true; }) }
+                { key: 'F5', run: bind(() => { runCommand('run-entry'); return true; }) }
             ].filter(Boolean)),
-            cm.EditorView.domEventHandlers({ focus: (_event, view) => { tab.focusedView = view; } }),
+            cm.EditorView.domEventHandlers({ focus: bind((_event, view) => {
+                tab.focusedView = view;
+                emit('editor-focus', { tab, view });
+            }) }),
             cm.EditorView.theme({
-                '&': {
-                    fontSize: 'var(--cs-editor-font-size, 11px)',
-                    fontFamily: 'var(--cs-mono-font)',
-                    backgroundColor: 'var(--cs-panel-soft)',
-                    color: 'var(--cs-text)'
-                },
-                '.cm-scroller': {
-                    fontFamily: 'var(--cs-mono-font)'
-                },
-                '.cm-gutters': {
-                    background: 'var(--cs-panel)',
-                    color: 'var(--cs-muted)',
-                    borderRight: '1px solid var(--cs-border-subtle)'
-                },
-                '.cm-activeLineGutter': {
-                    background: 'var(--cs-accent-soft)'
-                },
-                '.cm-activeLine': {
-                    background: 'var(--cs-accent-faint)'
-                },
-                '.cm-matchingBracket': {
-                    background: 'var(--cs-accent-soft)',
-                    outline: '1px solid var(--cs-accent-glow)'
-                },
-                '.cm-selectionBackground': {
-                    background: 'var(--cs-selection) !important'
-                },
-                '&.cm-focused .cm-selectionBackground': {
-                    background: 'var(--cs-selection-strong) !important'
-                },
-                '.cm-cursor': {
-                    borderLeftColor: 'var(--cs-accent)',
-                    borderLeftWidth: '2px'
-                },
-                '.cm-indentGuide': {
-                    borderLeft: '1px solid var(--cs-border-subtle)'
-                }
+                '&': { fontSize: 'var(--cs-code-size)', backgroundColor: 'transparent', color: 'var(--cs-syn-plain)' },
+                '&.cm-focused': { outline: 'none' },
+                '.cm-scroller': { fontFamily: 'var(--cs-code-font)', lineHeight: 'var(--cs-code-line)' },
+                '.cm-content': { caretColor: 'var(--cs-accent)' },
+                '.cm-gutters': { backgroundColor: 'transparent', color: 'var(--cs-faint)', border: '0' },
+                '.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--cs-text)' },
+                '.cm-activeLine': { backgroundColor: 'var(--cs-current-line)' },
+                '&.cm-focused .cm-matchingBracket, .cm-matchingBracket': { backgroundColor: 'var(--cs-selection)', outline: '1px solid var(--cs-line-2)' },
+                '.cm-selectionBackground': { background: 'var(--cs-selection) !important' },
+                '&.cm-focused .cm-selectionBackground': { background: 'var(--cs-selection-strong) !important' },
+                '.cm-cursor': { borderLeftColor: 'var(--cs-accent)', borderLeftWidth: '2px' }
             }),
             link ? cm.EditorView.updateListener.of(bind(update => syncLinkedView(link, update))) : null,
             cm.EditorView.updateListener.of(bind(update => {
+                if (update.selectionSet) emit('selection', { tab, view: update.view });
                 if (update.selectionSet && !update.docChanged) {
                     renderStatus();
                     return;
@@ -262,6 +255,7 @@
         });
         view.csSettings = settingsCompartment;
         view.csScheme = scheme;
+        mounted.attach(view);
         view.csPolicy = policy;
         view.csBlame = blame;
         view.csLsp = lspCompartment;
@@ -269,6 +263,14 @@
         view.csLight = light;
         watchEditorScheme();
         return view;
+    }
+
+    function foldMarker(open) {
+        const mark = document.createElement('span');
+        mark.className = 'cs-fold-mark';
+        mark.dataset.open = String(open);
+        mark.innerHTML = csIcon(open ? 'chevron-down' : 'chevron-right', 12);
+        return mark;
     }
 
     function editorPolicyExtensions(cm) {
@@ -298,7 +300,10 @@
         container.appendChild(wrapper);
         let highlightTimer = null;
         const view = { textarea, destroy: () => clearTimeout(highlightTimer), getValue: () => textarea.value, setValue: value => { textarea.value = value; updatePreview(); } };
-        textarea.addEventListener('focus', () => { tab.focusedView = view; });
+        textarea.addEventListener('focus', bind(() => {
+            tab.focusedView = view;
+            emit('editor-focus', { tab, view });
+        }));
         const updatePreview = bind(() => {
             updateTabContent(tab, textarea.value);
             scheduleAutoSave(tab);
@@ -360,6 +365,7 @@
             if (!tab.secondaryView) tab.secondaryEditorSnapshot = null;
             updateSuggestionStatus();
             scheduleDocumentCheck();
+            emit('file-change', { tab, path: tab.path });
         }
     }
 
@@ -377,6 +383,7 @@
 
     function destroyTabView(tab, discard = false) {
         if (!tab) return;
+        unmountEditorKind(tab);
         [tab.view, tab.secondaryView].forEach((view, index) => {
             if (view && !discard) {
                 const scroll = view.scrollDOM || view.textarea;
@@ -401,7 +408,7 @@
     function applyEditorZoom() {
         const root = studioRoot();
         if (!root) return;
-        root.style.setProperty('--cs-editor-font-size', clampEditorFontSize(state.editorFontSize) + 'px');
+        root.style.setProperty('--cs-code-size', clampEditorFontSize(state.editorFontSize) + 'px');
         const target = state;
         const refresh = () => {
             if (isLiveInstance(target)) runWithInstance(target, refreshActiveEditorZoomLayout);

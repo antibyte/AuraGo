@@ -209,7 +209,7 @@
             if (result.error) {
                 appendOutput(result.error, tr('codeStudio.formatOutputSource', 'Format'));
                 flashStatus(tr('codeStudio.formatFailed', 'Formatting failed. Details are in the Output panel.'));
-                if (!quiet) setActivePanel('output');
+                if (!quiet) showView('output');
                 return false;
             }
             if ((tab.revision || 0) !== revision || editorValue(tab) !== source) {

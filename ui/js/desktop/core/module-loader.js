@@ -423,7 +423,7 @@
                 '/css/code-studio-settings.css',
                 '/css/code-studio-workspace.css',
                 '/css/code-studio-preview.css',
-                '/css/xterm.css', '/css/hljs-github-dark.min.css', '/css/learnings.css'
+                '/css/xterm.css', '/css/learnings.css'
             ),
             scripts: [
                 '/js/shared/learnings.js',

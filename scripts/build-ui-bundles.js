@@ -265,60 +265,66 @@ const jsBundles = [
   {
     out: 'ui/js/desktop/bundles/code-studio.bundle.js',
     parts: [
+      // All parts share one closure: core.js opens it, app.js closes it. Functions are known everywhere, constants only
+      // after their part, so whatever registers a view, a command or a listener while loading comes after extensions.js.
+      // The *-model.js, run-entries.js, lsp-protocol.js and lsp-edits.js parts are pure and tested on their own.
       'ui/js/desktop/apps/code-studio/core.js',
+      'ui/js/desktop/apps/code-studio/api.js',
       'ui/js/desktop/apps/code-studio/extensions.js',
       'ui/js/desktop/apps/code-studio/icons.js',
+      'ui/js/desktop/apps/code-studio/dom.js',
       'ui/js/desktop/apps/code-studio/layout-model.js',
       'ui/js/desktop/apps/code-studio/overlay-model.js',
       'ui/js/desktop/apps/code-studio/overlays.js',
       'ui/js/desktop/apps/code-studio/theme-tokens.js',
+      'ui/js/desktop/apps/code-studio/layout.js',
+      'ui/js/desktop/apps/code-studio/session.js',
       'ui/js/desktop/apps/code-studio/dialogs.js',
+      // Editor area
       'ui/js/desktop/apps/code-studio/tabs.js',
       'ui/js/desktop/apps/code-studio/breadcrumbs.js',
+      'ui/js/desktop/apps/code-studio/editor.js',
+      'ui/js/desktop/apps/code-studio/panels.js',
+      'ui/js/desktop/apps/code-studio/find.js',
+      'ui/js/desktop/apps/code-studio/settings.js',
+      'ui/js/desktop/apps/code-studio/settings-view.js',
+      'ui/js/desktop/apps/code-studio/format.js',
+      // Views of the docks
       'ui/js/desktop/apps/code-studio/file-tree.js',
       'ui/js/desktop/apps/code-studio/files-view.js',
       'ui/js/desktop/apps/code-studio/outline.js',
-      'ui/js/desktop/apps/code-studio/editor.js',
-      'ui/js/desktop/apps/code-studio/terminal.js',
-      'ui/js/desktop/apps/code-studio/output.js',
-      'ui/js/desktop/apps/code-studio/problems.js',
-      'ui/js/desktop/apps/code-studio/find.js',
       'ui/js/desktop/apps/code-studio/search.js',
       'ui/js/desktop/apps/code-studio/replace.js',
-      'ui/js/desktop/apps/code-studio/agent.js',
       'ui/js/desktop/apps/code-studio/git.js',
       'ui/js/desktop/apps/code-studio/git-repository.js',
       'ui/js/desktop/apps/code-studio/git-review.js',
       'ui/js/desktop/apps/code-studio/git-history.js',
-      'ui/js/desktop/apps/code-studio/panels.js',
-      // IDE package 1A fragments. They share the IIFE that core.js opens and shortcuts.js closes, so they sit
-      // before shortcuts.js; they only declare functions and constants, nothing runs before render().
-      'ui/js/desktop/apps/code-studio/settings.js',
-      'ui/js/desktop/apps/code-studio/settings-view.js',
-      'ui/js/desktop/apps/code-studio/format.js',
-      // Plan C (SSH workspaces): the pure model (window.CodeStudioWorkspaceModel) before the fragment that uses it.
+      'ui/js/desktop/apps/code-studio/agent.js',
+      'ui/js/desktop/apps/code-studio/terminal.js',
+      'ui/js/desktop/apps/code-studio/output.js',
+      'ui/js/desktop/apps/code-studio/problems.js',
+      // Workspaces
       'ui/js/desktop/apps/code-studio/workspace-model.js',
       'ui/js/desktop/apps/code-studio/workspace.js',
+      'ui/js/desktop/apps/code-studio/workspace-menu.js',
       'ui/js/desktop/apps/code-studio/workspace-connect.js',
       'ui/js/desktop/apps/code-studio/workspace-connect-folders.js',
-      // IDE package 2b: the pure protocol helpers first (window.CodeStudioLSPProtocol), then the client core.
-      // Package 2c adds lsp-edits.js and lsp-actions.js right after lsp.js: lsp-actions.js pushes into
-      // lspActionExtensionFactories at load time, so it must come after lsp.js and before shortcuts.js.
+      // Language servers: lsp-actions.js pushes into lists of lsp.js while it loads
       'ui/js/desktop/apps/code-studio/lsp-protocol.js',
       'ui/js/desktop/apps/code-studio/lsp.js',
-      // IDE package 2C: pure WorkspaceEdit helpers, then references, rename, quick fixes and the edit applier.
       'ui/js/desktop/apps/code-studio/lsp-edits.js',
       'ui/js/desktop/apps/code-studio/lsp-actions.js',
-      // Plan B: HTML preview. The pure helpers (window.CodeStudioPreviewModel) first, then the pane fragment; both sit
-      // before shortcuts.js, which closes the shared IIFE and lists the pane commands.
+      // Preview, running, and what is built from the registries
       'ui/js/desktop/apps/code-studio/preview-model.js',
       'ui/js/desktop/apps/code-studio/preview.js',
       'ui/js/desktop/apps/code-studio/run-entries.js',
+      'ui/js/desktop/apps/code-studio/project.js',
       'ui/js/desktop/apps/code-studio/status.js',
+      'ui/js/desktop/apps/code-studio/deck.js',
       'ui/js/desktop/apps/code-studio/commands.js',
-      // The palette is a function of its own inside the closure; shortcuts.js closes the closure and comes last.
       'ui/js/desktop/apps/code-studio/command-palette.js',
-      'ui/js/desktop/apps/code-studio/shortcuts.js'
+      'ui/js/desktop/apps/code-studio/shortcuts.js',
+      'ui/js/desktop/apps/code-studio/app.js'
     ]
   },
   {

@@ -1,599 +1,149 @@
-/* Code Studio: editor area with CodeMirror, split panes, empty state, find widget and the language-server surfaces.
-   Tokens and shared classes come from code-studio.css; the load order is in js/desktop/core/module-loader.js. */
+/* Code Studio: the editor with CodeMirror, side-by-side editors, the page without a file, find and replace, and what the
+   language servers show. The colours of the code come from --cs-syn-*, see js/desktop/apps/code-studio/theme-tokens.js. */
 
-.code-studio-editor {
-    position: relative;
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow: hidden;
-    background: var(--cs-panel-soft);
-}
+.cs-editor { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.cs-kind { height: 100%; min-height: 0; overflow: hidden; }
+.cs-editor > .cm-editor,
+.code-studio-split-pane > .cm-editor { height: 100%; }
 
-.code-studio-editor > .cm-editor,
-.code-studio-split-pane > .cm-editor {
-    height: 100%;
-}
+/* The steps in front outrank CodeMirror's own theme, which is added after this file. */
+.code-studio .cs-editor .cm-editor { background: transparent; color: var(--cs-syn-plain); font-size: var(--cs-code-size); outline: 0; }
+.code-studio .cs-editor .cm-scroller { font-family: var(--cs-code-font); line-height: var(--cs-code-line); scrollbar-color: var(--cs-line-2) transparent; scrollbar-width: thin; }
+.code-studio .cs-editor .cm-content { padding: 4px 0 40vh; caret-color: var(--cs-text); }
+.code-studio .cs-editor .cm-line { padding: 0 14px 0 6px; }
+.code-studio .cs-editor .cm-gutters { border: 0; background: var(--cs-isle); color: var(--cs-faint); }
+.code-studio .cs-editor .cm-lineNumbers .cm-gutterElement { min-width: 38px; padding: 0 2px 0 6px; font-size: 0.93em; font-variant-numeric: tabular-nums; }
+.code-studio .cs-editor .cm-activeLine { background: var(--cs-current-line); }
+.code-studio .cs-editor .cm-activeLineGutter { background: var(--cs-current-line); color: var(--cs-text); }
+.code-studio .cs-editor .cm-cursor { border-left: 2px solid var(--cs-text); }
+.code-studio .cs-editor :is(.cm-selectionBackground, .cm-focused .cm-selectionBackground) { background: var(--cs-selection) !important; }
+.code-studio .cs-editor .cm-selectionMatch { background: var(--cs-active); }
+.code-studio .cs-editor .cm-searchMatch { border-radius: 2px; background: var(--cs-warning-soft); outline: 1px solid color-mix(in srgb, var(--cs-warning) 45%, transparent); }
+.code-studio .cs-editor .cm-searchMatch-selected { background: color-mix(in srgb, var(--cs-warning) 42%, transparent); }
+.code-studio .cs-editor .cm-focused .cm-matchingBracket { border-radius: 2px; background: var(--cs-selection); outline: 1px solid var(--cs-line-2); }
+.code-studio .cs-editor .cm-focused .cm-nonmatchingBracket { background: var(--cs-danger-soft); }
 
-.code-studio-editor .cm-editor {
-    height: 100%;
-    font-size: var(--cs-editor-font-size, 11px);
-    background: var(--cs-panel-soft);
-    color: var(--cs-text);
-}
+/* Folding: the signs of open blocks show while the pointer is in the gutter. */
+.code-studio .cs-editor .cm-foldGutter .cm-gutterElement { width: 16px; padding: 0; color: var(--cs-muted); cursor: pointer; }
+.cs-fold-mark { display: grid; place-items: center; height: 100%; transition: opacity var(--cs-transition-fast); }
+.cs-fold-mark[data-open="true"] { opacity: 0; }
+.cm-gutters:hover .cs-fold-mark[data-open="true"] { opacity: 1; }
+.cs-fold-mark:hover { color: var(--cs-text); }
 
-.code-studio-editor .cm-gutters {
-    background: var(--cs-panel);
-    color: var(--cs-muted);
-}
+.code-studio .cs-editor .cm-foldPlaceholder { margin: 0 3px; padding: 0 6px; border: 0; border-radius: min(4px, var(--cs-corner)); background: var(--cs-raise-3); color: var(--cs-muted); }
 
-.code-studio-editor .cm-scroller {
-    font-family: var(--cs-mono-font);
-}
+/* Small windows of the editor */
+.code-studio .cm-tooltip { overflow: hidden; border: 1px solid var(--cs-line-2); border-radius: min(8px, var(--cs-corner)); background: var(--cs-raise); box-shadow: var(--cs-shadow); color: var(--cs-text); font: 400 var(--cs-ui-size)/1.5 var(--cs-ui-font); }
+.code-studio .cm-tooltip.cm-tooltip-autocomplete > ul { max-height: 260px; padding: 4px; font: 400 12px/1.4 var(--cs-code-font); scrollbar-width: thin; }
+.code-studio .cm-tooltip.cm-tooltip-autocomplete > ul > li { display: flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: min(5px, var(--cs-corner)); color: var(--cs-soft); }
+.code-studio .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--cs-active); color: var(--cs-text); }
+.code-studio .cm-completionMatchedText { color: var(--cs-info); text-decoration: none; }
+.code-studio .cm-completionDetail { margin-left: auto; color: var(--cs-muted); font-style: normal; }
+.code-studio .cm-diagnostic { padding: 5px 10px; border-left: 2px solid var(--cs-danger); }
+.code-studio .cm-diagnostic-warning { border-left-color: var(--cs-warning); }
+.code-studio .cm-diagnostic-info { border-left-color: var(--cs-info); }
+.code-studio .cm-panels { border-color: var(--cs-line); background: var(--cs-raise); color: var(--cs-text); }
 
-.cs-editor-empty {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 100%;
-    min-height: 180px;
-    padding: 24px;
-    color: var(--cs-muted);
-    text-align: center;
-}
+.code-studio .cm-tooltip .cm-lsp-documentation { max-width: min(560px, 70vw); max-height: 320px; padding: 6px 10px; overflow: auto; scrollbar-width: thin; }
+.cm-lsp-documentation :is(p, pre) { margin: 4px 0; }
+.cm-lsp-documentation :is(pre, code) { font: 400 12px/1.5 var(--cs-code-font); }
+.cm-lsp-documentation pre { white-space: pre-wrap; word-break: break-word; }
+.cm-lsp-documentation a,
+.cm-lsp-signature-tooltip .cm-lsp-active-parameter { color: var(--cs-info); }
 
-.cs-textarea-wrap {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    height: 100%;
-    min-height: 0;
-}
+.cs-lsp-bulb-gutter .cm-gutterElement { display: grid; place-items: center; padding: 0 2px; }
+.cs-lsp-bulb { display: grid; color: var(--cs-warning); cursor: pointer; }
+
+/* ---- Without CodeMirror ---- */
+.cs-textarea-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); height: 100%; min-height: 0; }
 
 .code-studio-textarea,
 .code-studio-preview {
     width: 100%;
     height: 100%;
-    min-height: 0;
     margin: 0;
-    padding: 14px;
+    padding: 8px 14px;
+    overflow: auto;
     border: 0;
+    background: none;
+    color: var(--cs-syn-plain);
+    font: 400 var(--cs-code-size)/var(--cs-code-line) var(--cs-code-font);
     outline: 0;
     resize: none;
-    color: var(--cs-text);
-    background: var(--cs-panel-soft);
-    font: var(--cs-editor-font-size, 11px)/1.5 var(--cs-mono-font);
     white-space: pre;
-    overflow: auto;
 }
 
-.code-studio-preview {
-    border-left: 1px solid var(--cs-line);
-    color: var(--cs-text);
-}
+.code-studio-preview { border-left: 1px solid var(--cs-line); }
+.code-studio :is(.hljs-comment, .hljs-quote, .hljs-meta) { color: var(--cs-syn-comment); font-style: italic; }
+.code-studio :is(.hljs-keyword, .hljs-tag, .hljs-name, .hljs-selector-tag, .hljs-doctag, .hljs-section) { color: var(--cs-syn-keyword); }
+.code-studio :is(.hljs-title, .hljs-attr, .hljs-attribute, .hljs-selector-id, .hljs-selector-class) { color: var(--cs-syn-function); }
+.code-studio :is(.hljs-type, .hljs-built_in, .hljs-title.class_, .hljs-variable.language_) { color: var(--cs-syn-type); }
+.code-studio :is(.hljs-string, .hljs-regexp, .hljs-code) { color: var(--cs-syn-string); }
+.code-studio :is(.hljs-number, .hljs-literal, .hljs-symbol, .hljs-bullet, .hljs-link) { color: var(--cs-syn-number); }
+.code-studio .hljs-addition { color: var(--cs-success); }
+.code-studio .hljs-deletion { color: var(--cs-danger); }
+.code-studio .hljs-emphasis { font-style: italic; }
+.code-studio .hljs-strong { font-weight: 600; }
 
-@container code-studio (max-width: 840px) {
-    .cs-textarea-wrap {
-        grid-template-columns: minmax(0, 1fr);
-    }
+/* ---- Side by side ---- */
+.cs-editor.code-studio-split { display: grid; }
+.code-studio-split-pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.code-studio-split-divider { position: relative; z-index: 3; width: 5px; cursor: col-resize; touch-action: none; }
+.code-studio-split-divider::after { content: ""; position: absolute; inset: 0 2px; background: var(--cs-line); }
+.split-down > .code-studio-split-divider { width: auto; height: 5px; cursor: row-resize; }
+.split-down > .code-studio-split-divider::after { inset: 2px 0; }
+.code-studio-split-divider:is(:hover, .dragging)::after { background: var(--cs-accent); }
+.code-studio-split-pane.cs-split-pane-focused::after { content: ""; position: absolute; z-index: 4; inset: 0 0 auto; height: 2px; background: var(--cs-accent); pointer-events: none; }
 
-    .code-studio-preview {
-        display: none;
-    }
-}
+/* ---- Without a file ---- */
+.cs-editor-empty { display: grid; height: 100%; padding: 24px; overflow: auto; place-items: safe center; }
+.cs-editor-empty-card { width: min(380px, 100%); }
+.cs-editor-empty-card h2 { margin: 0 8px 14px; font: 600 17px/1.4 var(--cs-ui-font); }
+.cs-editor-empty-card h3 { margin: 18px 8px 4px; color: var(--cs-muted); font: 400 var(--cs-ui-small)/1.4 var(--cs-ui-font); }
+.cs-editor-empty-list > .cs-row { gap: 10px; height: max(30px, var(--cs-row)); }
+.cs-editor-empty-list > .cs-row > svg:not(.cs-badge) { flex: none; color: var(--cs-muted); }
+.cs-editor-empty-list > .cs-row:hover { color: var(--cs-text); }
+.cs-empty-path { overflow: hidden; color: var(--cs-muted); font-size: var(--cs-ui-small); text-overflow: ellipsis; }
 
-.code-studio[data-zen="true"] .code-studio-editor {
-    flex: 1 1 auto;
-}
-
-/* ── Split Editor ── */
-.code-studio-split {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    min-height: 0;
-    overflow: hidden;
-}
-
-.code-studio-split-pane {
-    min-width: 0;
-    min-height: 0;
-    overflow: hidden;
-    position: relative;
-}
-
-.code-studio-split-divider {
-    width: 4px;
-    cursor: col-resize;
-    background: var(--cs-line);
-    transition: background var(--cs-transition-fast);
-    z-index: 3;
-}
-
-.code-studio-split-divider:hover,
-.code-studio-split-divider.dragging {
-    background: var(--cs-accent-glow);
-}
-
-/* ── Empty States ── */
-.cs-editor-empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    height: 100%;
-    min-height: 180px;
-    gap: 12px;
-    color: var(--cs-muted);
-    text-align: center;
-}
-
-.cs-editor-empty .cs-empty-icon {
-    font-size: 48px;
-    opacity: 0.25;
-    margin-bottom: 4px;
-}
-
-.cs-editor-empty .cs-empty-title {
-    font-size: 15px;
-    font-weight: var(--vd-mat-heading-weight, 600);
-    font-family: var(--vd-mat-heading-font, inherit);
-    letter-spacing: var(--vd-mat-heading-tracking, normal);
-    color: var(--cs-text);
-    opacity: 0.6;
-}
-
-.cs-editor-empty .cs-empty-hint {
-    font-size: 12px;
-    opacity: 0.55;
-    max-width: 260px;
-    line-height: 1.5;
-}
-
-/* ── Empty editor hints ── */
-.cs-editor-empty .cs-empty-keys {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px 16px;
-    margin-top: 8px;
-    font-size: 12px;
-    opacity: 0.7;
-}
-
-.cs-editor-empty .cs-empty-keys kbd {
-    display: inline-flex;
-    align-items: center;
-    height: 20px;
-    padding: 0 6px;
-    margin-right: 4px;
-    border: 1px solid var(--vd-mat-btn-border, var(--cs-border));
-    border-radius: var(--ds-radius-xs);
-    background: var(--vd-mat-btn-color, var(--cs-panel));
-    font: 11px var(--cs-mono-font);
-    color: var(--vd-mat-btn-text, var(--cs-muted));
-}
-
-/* ── Split panes ── */
-.code-studio-editor.code-studio-split {
-    display: grid;
-}
-
-.code-studio-editor.split-down .code-studio-split-divider {
-    width: auto;
-    height: 4px;
-    cursor: row-resize;
-}
-
-.code-studio-split-pane .cs-textarea-wrap {
-    height: 100%;
-}
-
-/* ── Find and replace widget ── */
+/* ---- Find and replace in the file ---- */
 .cs-find-widget {
     position: absolute;
-    top: 8px;
-    right: 20px;
-    z-index: 6;
-    display: flex;
-    flex-direction: column;
+    z-index: 5;
+    top: calc(var(--cs-strip) + 28px);
+    right: 14px;
+    display: grid;
     gap: 4px;
-    padding: 4px;
-    border: 1px solid var(--cs-border);
-    border-radius: var(--cs-radius-md);
-    background: var(--cs-panel-elevated);
-    box-shadow: var(--cs-shadow-md);
-}
-
-.cs-find-widget[hidden] {
-    display: none;
+    max-width: calc(100% - 28px);
+    padding: 6px;
+    border: 1px solid var(--cs-line-2);
+    border-radius: min(10px, var(--cs-corner));
+    background: var(--cs-raise);
+    box-shadow: var(--cs-shadow);
 }
 
 .cs-find-row,
-.cs-find-replace-row {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-}
+.cs-find-replace-row { display: flex; align-items: center; gap: 3px; min-width: 0; }
+.cs-find-row > .cs-field,
+.cs-find-replace-row > .cs-field { flex: 1 1 250px; width: 250px; min-width: 60px; padding-right: 4px; }
+[data-find-replace-toggle] > svg { transition: transform var(--cs-transition-fast); }
+[data-find-replace-toggle][aria-expanded="true"] > svg { transform: rotate(90deg); }
+.cs-find-replace-row { padding-left: 25px; }
+.cs-find-count { flex: none; min-width: 58px; padding: 0 5px; color: var(--cs-muted); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; text-align: center; }
 
-.cs-find-replace-row[hidden] {
-    display: none;
-}
-
-.cs-find-input {
-    width: 200px;
-    padding: 3px 6px;
-    border: 1px solid var(--cs-border);
-    border-radius: var(--cs-radius-sm);
-    background: var(--cs-panel-soft);
-    color: var(--cs-text);
-    font: inherit;
-    font-size: 12px;
-}
-
-.cs-find-input:focus {
-    outline: none;
-    border-color: var(--cs-accent-border);
-}
-
-.cs-find-toggle,
-.cs-find-btn {
-    min-width: 22px;
-    height: 22px;
-    padding: 0 5px;
-    border: 1px solid transparent;
-    border-radius: var(--cs-radius-sm);
-    background: transparent;
-    color: var(--cs-muted);
-    font: inherit;
-    font-size: 11px;
-    line-height: 20px;
-    text-align: center;
-    cursor: pointer;
-}
-
-.cs-find-btn.labelled {
-    padding: 0 8px;
-    font-size: 11px;
-}
-
-.cs-find-toggle:hover,
-.cs-find-btn:hover {
-    background: var(--cs-hover);
-    color: var(--cs-text);
-}
-
-.cs-find-toggle.active {
-    border-color: var(--cs-accent-border);
-    background: var(--cs-accent-soft);
-    color: var(--cs-text);
-}
-
-.cs-find-count {
-    min-width: 72px;
-    padding: 0 4px;
-    color: var(--cs-muted);
-    font-size: 11px;
-    text-align: center;
-}
-
-/* === IDE package 1A: editor === */
-/* Fold gutter and the placeholder of a folded range follow the studio palette in light and dark themes. The
-   .cm-editor step outranks CodeMirror's own theme rules. */
-.code-studio .cm-editor .cm-foldGutter .cm-gutterElement {
-    padding: 0 4px;
-    color: var(--cs-muted);
-    cursor: pointer;
-}
-
-.code-studio .cm-editor .cm-foldGutter .cm-gutterElement:hover {
-    color: var(--cs-accent);
-}
-
-.code-studio .cm-editor .cm-foldPlaceholder {
-    margin: 0 2px;
-    padding: 0 6px;
-    border: 1px solid var(--cs-accent-border);
-    border-radius: var(--cs-radius-sm);
-    color: var(--cs-text);
-    background: var(--cs-accent-soft);
-}
-
-/* Split view with two different files (A4): the focused pane carries an accent line on top. */
-.code-studio-split-pane.cs-split-pane-focused::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    right: 0;
-    left: 0;
-    height: 2px;
-    background: var(--cs-accent);
-    pointer-events: none;
-    z-index: 4;
-}
-
-.code-studio .cm-gutter.cs-blame-gutter .cm-gutterElement:hover {
-    background: var(--cs-hover);
-}
-
-/* Hover, completion details and signature help from the language servers. */
-.code-studio .cm-tooltip .cm-lsp-documentation {
-    max-width: min(560px, 70vw);
-    max-height: 320px;
-    overflow: auto;
-    padding: 6px 10px;
-    font-family: var(--cs-ui-font);
-    font-size: 12px;
-    line-height: 1.45;
-}
-
-.code-studio .cm-lsp-documentation p,
-.code-studio .cm-lsp-documentation pre {
-    margin: 4px 0;
-}
-
-.code-studio .cm-lsp-documentation pre,
-.code-studio .cm-lsp-documentation code {
-    font-family: var(--cs-mono-font);
-    font-size: 12px;
-}
-
-.code-studio .cm-lsp-documentation pre {
-    white-space: pre-wrap;
-    word-break: break-word;
-}
-
-.code-studio .cm-lsp-documentation a {
-    color: var(--cs-accent);
-}
-
-.code-studio .cm-lsp-signature-tooltip {
-    font-size: 12px;
-}
-
-.code-studio .cm-lsp-signature-tooltip .cm-lsp-active-parameter {
-    color: var(--cs-accent);
-}
-
-/* === IDE package 2C: LSP actions === */
-/* References tab of the bottom panel: a summary line, one header per file and one row per reference. */
-.cs-references-summary {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px 14px;
-    flex: 0 0 auto;
-    padding: 6px 12px;
-    border-bottom: 1px solid var(--cs-line);
-    color: var(--cs-muted);
-    font-size: 11px;
-}
-
-.cs-references-outside {
-    font-style: italic;
-}
-
-.cs-empty.cs-references-error {
-    color: var(--cs-danger);
-}
-
-.cs-references-group {
-    display: flex;
-    flex-direction: column;
-}
-
-.cs-references-file {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-    padding: 5px 12px;
-    border: 0;
-    background: transparent;
-    color: var(--cs-text);
-    font: inherit;
-    font-size: 12px;
-    text-align: left;
-    cursor: pointer;
-}
-
-.cs-references-file strong {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-weight: 600;
-}
-
-.cs-references-count {
-    flex: 0 0 auto;
-    min-width: 18px;
-    margin-left: auto;
-    padding: 0 6px;
-    border-radius: 9px;
-    background: var(--cs-accent-soft);
-    color: var(--cs-text);
-    font-size: 10px;
-    line-height: 16px;
-    text-align: center;
-    font-variant-numeric: tabular-nums;
-}
-
-.cs-reference {
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
-    min-width: 0;
-    padding: 3px 12px 3px 30px;
-    border: 0;
-    background: transparent;
-    color: var(--cs-text);
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-}
-
-.cs-references-file:hover,
-.cs-reference:hover {
-    background: var(--cs-hover);
-}
-
-.cs-references-file:focus-visible,
-.cs-reference:focus-visible,
-.cs-lsp-fix-menu button:focus-visible {
-    outline: 2px solid var(--cs-accent-border);
-    outline-offset: -2px;
-}
-
-.cs-reference .cs-search-line {
-    flex: 0 0 auto;
-    min-width: 32px;
-    color: var(--cs-muted);
-    font-size: 11px;
-    font-style: normal;
-    text-align: right;
-}
-
-.cs-reference code {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: pre;
-    color: var(--cs-text);
-    font: 12px/1.4 var(--cs-mono-font);
-}
-
-.cs-reference mark {
-    border-radius: 2px;
-    background: var(--cs-accent-soft);
-    color: inherit;
-    box-shadow: inset 0 -1px 0 var(--cs-accent-border);
-}
-
-/* Rename box at the symbol and quick-fix menu at the cursor; both reuse the context-menu card and its tokens. */
-.cs-context-menu.cs-lsp-rename-box {
-    min-width: 220px;
-    padding: 4px;
-}
-
-.cs-lsp-rename-box input {
-    width: 100%;
-    height: 28px;
-    padding: 0 8px;
-    border: 1px solid var(--cs-accent-border);
-    border-radius: var(--vd-mat-field-radius, var(--ds-radius-sm));
-    color: var(--cs-text);
-    background: var(--vd-mat-field, var(--cs-panel-soft));
-    box-shadow: var(--vd-mat-field-shadow, none);
-    font: 12px/1.4 var(--cs-mono-font);
-}
-
-.cs-lsp-rename-box input:focus {
-    outline: none;
-}
-
-.cs-context-menu.cs-lsp-fix-menu {
-    max-width: min(520px, calc(100vw - 16px));
-    max-height: min(320px, calc(100vh - 16px));
-    overflow: auto;
-}
-
-.cs-lsp-fix-menu button:focus {
-    background: var(--vd-mat-hover, var(--cs-accent-soft));
-}
-
-/* Preview of a multi-file edit and the list of files that were not changed. */
-.cs-modal.cs-lsp-dialog {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    width: min(560px, calc(100vw - 32px));
-    max-height: calc(100vh - 64px);
-}
-
-.cs-lsp-dialog-title {
-    margin: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--cs-text);
-    font-size: 14px;
-    font-weight: 600;
-}
-
-.cs-modal .cs-lsp-dialog-summary,
-.cs-modal .cs-lsp-dialog-note {
-    color: var(--cs-muted);
-    font-size: 12px;
-}
-
-.cs-modal .cs-lsp-dialog-note.is-error {
-    color: var(--cs-danger);
-}
-
+/* ---- Rename, and the list before a change in several files ---- */
+.cs-lsp-rename-box .cs-field { width: 240px; font-family: var(--cs-code-font); }
+.cs-modal.cs-lsp-dialog { display: flex; flex-direction: column; gap: 10px; width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 64px); }
+.cs-lsp-dialog-title { margin: 0; overflow: hidden; font: 600 14px/1.4 var(--cs-ui-font); text-overflow: ellipsis; white-space: nowrap; }
+.cs-modal :is(.cs-lsp-dialog-summary, .cs-lsp-dialog-note) { color: var(--cs-muted); }
+.cs-modal .cs-lsp-dialog-note.is-error { color: var(--cs-danger); }
 .cs-lsp-dialog-files,
-.cs-lsp-dialog-skipped {
-    display: grid;
-    gap: 2px;
-    min-height: 0;
-    max-height: 40vh;
-    margin: 0;
-    padding: 4px;
-    overflow: auto;
-    border: 1px solid var(--cs-line);
-    border-radius: var(--cs-radius-sm);
-    background: var(--vd-mat-well, transparent);
-    list-style: none;
-}
+.cs-lsp-dialog-skipped { min-height: 0; max-height: 40vh; margin: 0; padding: 4px; overflow: auto; border-radius: min(8px, var(--cs-corner)); background: var(--cs-isle); list-style: none; scrollbar-width: thin; }
+.cs-lsp-dialog-files li { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 3px 7px; }
+.cs-lsp-dialog-path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-lsp-dialog-where { flex: none; color: var(--cs-muted); font-size: var(--cs-ui-small); }
+.cs-lsp-dialog-skipped li { padding: 3px 7px; overflow-wrap: anywhere; }
 
-.cs-lsp-dialog-files li {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    padding: 3px 6px;
-    font-size: 12px;
-}
-
-.cs-lsp-dialog-path {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--cs-text);
-    font-family: var(--cs-mono-font);
-}
-
-.cs-lsp-dialog-where {
-    flex: 0 0 auto;
-    color: var(--cs-muted);
-    font-size: 11px;
-}
-
-.cs-lsp-dialog-where.is-open {
-    font-style: italic;
-}
-
-.cs-lsp-dialog-skipped li {
-    padding: 3px 6px;
-    color: var(--cs-text);
-    font-size: 12px;
-    overflow-wrap: anywhere;
-}
-
-/* Lightbulb gutter: lines with language-server problems; a click opens the quick fixes. */
-.cs-lsp-bulb-gutter .cm-gutterElement {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0 2px;
-}
-
-.cs-lsp-bulb {
-    display: inline-flex;
-    color: var(--cs-warning);
-    cursor: pointer;
-}
-
-.cs-lsp-bulb svg {
-    display: block;
+@container code-studio (width < 900px) {
+    .cs-textarea-wrap { grid-template-columns: minmax(0, 1fr); }
+    .code-studio-preview { display: none; }
 }

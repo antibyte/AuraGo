@@ -61,9 +61,14 @@
 
     function setProblems(problems) {
         state.problems = (problems || []).map(normalizeProblem).slice(0, MAX_PROBLEMS);
-        renderBottomPanel();
+        problemsChanged();
+    }
+
+    function problemsChanged() {
+        if (viewIsVisible('problems')) renderProblemsPanel();
         applyDiagnosticsToOpenTabs();
         renderStatus();
+        emit('problems', problemCounts());
     }
 
     function addProblems(problems) {
@@ -77,9 +82,7 @@
             merged.push(problem);
         });
         state.problems = merged.slice(0, MAX_PROBLEMS);
-        renderBottomPanel();
-        applyDiagnosticsToOpenTabs();
-        renderStatus();
+        problemsChanged();
     }
 
     function clearProblems() {
@@ -133,13 +136,13 @@
     }
 
     function renderProblemsPanel() {
-        const panel = shellPart('[data-problems-panel]');
+        const panel = viewHost('problems');
         if (!panel) return;
-        const problems = state.problems || [];
+        const problems = state.problems;
         if (!problems.length) {
-            panel.innerHTML = `<div class="cs-empty">${esc(state.diagnosticsRunning
+            panel.innerHTML = `<div class="cs-empty">${csIcon('success', 28)}<div class="cs-empty-hint">${esc(state.diagnosticsRunning
                 ? tr('codeStudio.diagnosticsRunning', 'Checking...')
-                : tr('codeStudio.noProblems', 'No problems have been detected in the workspace.'))}</div>`;
+                : tr('codeStudio.noProblems', 'No problems have been detected in the workspace.'))}</div></div>`;
             return;
         }
         const counts = problemCounts();
@@ -160,13 +163,13 @@
         const body = groups.map((group, groupIndex) => `
             <div class="cs-problems-group">
                 <button type="button" class="cs-problems-file" data-problem-group="${groupIndex}">
-                    <span class="cs-problems-caret">▾</span>
+                    <span class="cs-problems-caret">${csIcon('chevron-down', 12)}</span>
                     <span>${esc(group.label)}</span>
                     <span class="cs-problems-file-count">${esc(String(group.items.length))}</span>
                 </button>
                 ${group.items.map((problem, index) => `
                     <button type="button" class="cs-problem cs-problem-${esc(problem.severity)}" data-problem-index="${groupIndex}|${index}">
-                        <span class="cs-problem-icon">${problem.severity === 'warning' ? '⚠' : (problem.severity === 'info' ? 'ℹ' : '✖')}</span>
+                        <span class="cs-problem-icon">${csIcon(problem.severity, 14)}</span>
                         <span class="cs-problem-message">${esc(problem.message)}</span>
                         ${problem.source ? `<span class="cs-problem-source">${esc(problem.source)}</span>` : ''}
                     </button>`).join('')}
@@ -495,7 +498,7 @@
         }
         target.diagnosticsRunning = true;
         runWithInstance(target, () => {
-            renderBottomPanel();
+            refreshHeads();
             renderStatus(tr('codeStudio.diagnosticsRunning', 'Checking...'));
         });
         const request = Symbol();
@@ -508,10 +511,10 @@
                 appendOutput(output, plan.source);
                 const parsed = parseDiagnosticOutput(output, plan.source, WORKSPACE_ROOT);
                 const others = (state.problems || []).filter(problem => problem.source !== plan.source);
-                setProblems([...others, ...parsed]);
                 state.diagnosticsRunning = false;
+                setProblems([...others, ...parsed]);
                 state.lastDiagnosticsAt = Date.now();
-                renderBottomPanel();
+                refreshHeads();
                 const counts = problemCounts();
                 flashStatus(tr('codeStudio.diagnosticsDone', '{{errors}} errors, {{warnings}} warnings', {
                     errors: counts.errors,
@@ -522,7 +525,7 @@
             if (!isLiveInstance(target) || target.diagnosticsRequest !== request) return;
             runWithInstance(target, () => {
                 state.diagnosticsRunning = false;
-                renderBottomPanel();
+                refreshHeads();
                 showOperationError(err);
             });
         }
@@ -565,3 +568,24 @@
             view.dispatch(cm.setDiagnostics(view.state, diagnostics));
         } catch (_) {}
     }
+
+    registerView({
+        id: 'problems', dock: 'bottom', order: 20, icon: 'problems', shortcut: 'Ctrl+Shift+M',
+        title: () => tr('codeStudio.panelProblems', 'Problems'),
+        badge: () => problemCounts().errors + problemCounts().warnings,
+        mount(host) {
+            host.classList.add('cs-scroll');
+            host.dataset.problemsPanel = '';
+            renderProblemsPanel();
+            return {
+                update: renderProblemsPanel,
+                actions: () => [
+                    {
+                        id: 'run-checks', icon: state.diagnosticsRunning ? 'loading' : 'test', disabled: state.diagnosticsRunning || !commandAvailable('run-checks'),
+                        title: state.diagnosticsRunning ? tr('codeStudio.diagnosticsRunning', 'Checking...') : commandTitle('run-checks'), run: () => runCommand('run-checks')
+                    },
+                    { id: 'clear', icon: 'trash', title: tr('codeStudio.clearPanel', 'Clear'), disabled: !state.problems.length, run: clearProblems }
+                ]
+            };
+        }
+    });

@@ -1,409 +1,142 @@
-/* Code Studio: the agent chat with its messages, quick actions and suggestion.
-   Tokens and shared classes come from code-studio.css; the load order is in js/desktop/core/module-loader.js. */
-
-.code-studio-chat {
-    position: relative;
-    z-index: 2;
-    display: none;
-    flex: 0 0 var(--cs-agent-width, 340px);
-    width: var(--cs-agent-width, 340px);
-    min-width: 320px;
-    min-height: 0;
-    overflow: hidden;
-    border-left: 1px solid var(--cs-line);
-    background: var(--vd-mat-side, var(--cs-panel));
-    box-shadow: -12px 0 28px rgba(0, 0, 0, 0.22);
-}
-
-.code-studio[data-agent="visible"] .code-studio-chat {
-    display: grid;
-    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
-}
-
-.code-studio-chat,
-.code-studio-message,
-.code-studio-diff {
-    border-color: var(--cs-line);
-}
-
-.cs-agent-head,
-.cs-agent-actions,
-.cs-agent-form,
-.cs-diff-head {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px;
-    border-bottom: 1px solid var(--cs-line);
-}
-
-.cs-agent-head {
-    justify-content: space-between;
-    background: var(--vd-mat-bar-color, transparent);
-    font-family: var(--vd-mat-heading-font, inherit);
-    color: var(--vd-mat-heading-color, inherit);
-}
-
-.cs-agent-actions {
-    flex-wrap: wrap;
-}
-
-.cs-agent-actions .cs-button {
-    flex: 1 1 120px;
-}
+/* Code Studio: talking to Aura. */
 
 .cs-agent-log {
     display: flex;
+    flex: 1;
     flex-direction: column;
-    gap: 8px;
-    min-height: 0;
-    padding: 10px;
-    overflow: auto;
-    background: var(--vd-mat-well, transparent);
-    box-shadow: var(--vd-mat-well-shadow, none);
-    scrollbar-width: thin;
-}
-
-.cs-agent-log::-webkit-scrollbar {
-    width: 5px;
-}
-
-.cs-agent-log::-webkit-scrollbar-thumb {
-    background: var(--cs-border);
-    border-radius: var(--ds-radius-xs);
-}
-
-.cs-agent-message {
-    max-width: 92%;
-    padding: 8px 10px;
-    border: 1px solid var(--vd-mat-card-border, var(--cs-border));
-    border-radius: var(--vd-mat-card-radius, var(--ds-radius-md));
-    color: var(--cs-text);
-    background: var(--vd-mat-card, var(--cs-panel-soft));
-    box-shadow: var(--vd-mat-card-shadow, none);
+    gap: 13px;
+    padding: 6px 14px 12px;
     font-size: 13px;
-    line-height: 1.45;
-    white-space: pre-wrap;
+    line-height: 1.5;
 }
 
-.cs-agent-message.agent {
-    white-space: normal;
-}
+.cs-agent-welcome { margin-top: auto; }
+.cs-agent-welcome p { margin: 0 0 10px; color: var(--cs-soft); text-wrap: pretty; }
+.cs-quick-actions { margin: 0 -8px; }
+.cs-quick-action > svg { flex: none; color: var(--cs-ai); }
 
-.cs-agent-message .cs-md-content > :first-child {
-    margin-top: 0;
-}
-
-.cs-agent-message .cs-md-content > :last-child {
-    margin-bottom: 0;
-}
+.cs-agent-message { flex: none; max-width: 100%; overflow-wrap: anywhere; user-select: text; }
 
 .cs-agent-message.user {
     align-self: flex-end;
-    color: var(--vd-mat-primary-text, var(--cs-accent-contrast));
-    background: var(--vd-mat-primary, var(--cs-accent));
-    border-color: var(--vd-mat-primary-border, var(--cs-accent));
-    box-shadow: var(--vd-mat-primary-shadow, none);
+    max-width: 88%;
+    padding: 7px 11px;
+    border-radius: min(10px, var(--cs-corner)) min(10px, var(--cs-corner)) min(3px, var(--cs-corner)) min(10px, var(--cs-corner));
+    background: var(--cs-raise-2);
+    white-space: pre-wrap;
 }
 
-.cs-agent-message.agent {
-    align-self: flex-start;
-}
+/* ---- What Aura writes ---- */
+.cs-md-content > :first-child { margin-top: 0; }
+.cs-md-content > :last-child { margin-bottom: 0; }
+.cs-md-content :is(h1, h2, h3) { margin: 14px 0 5px; font: 600 13.5px/1.4 var(--cs-ui-font); }
+.cs-md-content p { margin: 7px 0; }
+.cs-md-content :is(ul, ol) { margin: 7px 0; padding-left: 20px; }
+.cs-md-content li { margin: 3px 0; }
+.cs-md-content a { color: var(--cs-info); text-underline-offset: 2px; }
+.cs-md-content code { padding: 1px 4px; border-radius: min(4px, var(--cs-corner)); background: var(--cs-raise-2); font: 12px var(--cs-mono-font); }
 
-.cs-agent-form {
-    border-top: 1px solid var(--cs-line);
-    border-bottom: 0;
-}
-
-.cs-agent-form input {
-    flex: 1;
-    min-width: 0;
-    height: 32px;
-    padding: 0 10px;
-    border: 1px solid var(--vd-mat-field-border, var(--cs-border));
-    border-radius: var(--vd-mat-field-radius, var(--ds-radius-sm));
-    color: var(--cs-text);
-    background: var(--vd-mat-field, var(--cs-panel-soft));
-    box-shadow: var(--vd-mat-field-shadow, none);
-}
-
-.code-studio-diff {
-    min-height: 0;
-    max-height: 190px;
-    border-top: 1px solid var(--cs-line);
-    background: var(--vd-mat-well, var(--cs-panel-soft));
-    box-shadow: var(--vd-mat-well-shadow, none);
-}
-
-.cs-diff-head {
-    border-bottom: 1px solid var(--cs-line);
-}
-
-.cs-diff-head strong {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 12px;
-}
-
-.code-studio-diff pre {
-    max-height: 130px;
-    margin: 0;
-    padding: 10px;
-    overflow: auto;
-    color: var(--cs-text);
-    font: 12px/1.45 var(--cs-mono-font);
-    white-space: pre;
-    scrollbar-width: thin;
-}
-
-.code-studio-diff pre::-webkit-scrollbar {
-    width: 5px;
-}
-
-.code-studio-diff pre::-webkit-scrollbar-thumb {
-    background: var(--cs-border);
-    border-radius: var(--ds-radius-xs);
-}
-
-@container code-studio (max-width: 840px) {
-    .code-studio[data-agent="visible"] .code-studio-chat {
-        flex: 1 1 auto;
-        width: auto;
-        min-width: 0;
-    }
-}
-
-.code-studio-chat {
-    transition: width var(--cs-transition-slow), opacity var(--cs-transition-normal), transform var(--cs-transition-slow);
-    transform: translateX(8px);
-}
-
-.code-studio[data-agent="visible"] .code-studio-chat {
-    transform: translateX(0);
-}
-
-.code-studio[data-zen="true"] .code-studio-chat {
-    display: none !important;
-}
-
-/* ── Agent Chat Markdown ── */
-.cs-agent-message .cs-md-content {
-    line-height: 1.55;
-    word-break: break-word;
-}
-
-.cs-agent-message .cs-md-content h1,
-.cs-agent-message .cs-md-content h2,
-.cs-agent-message .cs-md-content h3 {
-    margin: 12px 0 6px;
-    font-weight: 600;
-    line-height: 1.3;
-}
-
-.cs-agent-message .cs-md-content h1 { font-size: 16px; }
-.cs-agent-message .cs-md-content h2 { font-size: 14px; }
-.cs-agent-message .cs-md-content h3 { font-size: 13px; }
-
-.cs-agent-message .cs-md-content p {
-    margin: 6px 0;
-}
-
-.cs-agent-message .cs-md-content ul,
-.cs-agent-message .cs-md-content ol {
-    margin: 6px 0;
-    padding-left: 20px;
-}
-
-.cs-agent-message .cs-md-content li {
-    margin: 2px 0;
-}
-
-.cs-agent-message .cs-md-content code {
-    padding: 1px 5px;
-    border-radius: var(--ds-radius-xs);
-    background: rgba(0, 0, 0, 0.18);
-    font: 12px var(--cs-mono-font);
-}
-
-.desktop-body[data-theme="light"] .cs-agent-message .cs-md-content code {
-    background: rgba(0, 0, 0, 0.06);
-}
-
-.cs-agent-message .cs-md-content pre {
+.cs-md-content pre {
     position: relative;
-    margin: 8px 0;
-    border-radius: var(--cs-radius-md);
+    margin: 9px 0;
     overflow: hidden;
+    border: 1px solid var(--cs-line);
+    border-radius: min(8px, var(--cs-corner));
+    background: var(--cs-raise);
 }
 
-.cs-agent-message .cs-md-content pre code {
-    display: block;
-    padding: 12px;
-    background: rgba(0, 0, 0, 0.25);
-    font: 12px/1.5 var(--cs-mono-font);
-    overflow-x: auto;
-    white-space: pre;
-}
-
-.desktop-body[data-theme="light"] .cs-agent-message .cs-md-content pre code {
-    background: rgba(0, 0, 0, 0.04);
-}
+.cs-md-content pre code { display: block; padding: 9px 11px; overflow-x: auto; background: none; color: var(--cs-syn-plain); font: 12px/1.55 var(--cs-mono-font); white-space: pre; scrollbar-width: thin; }
 
 .cs-md-code-copy {
     position: absolute;
-    top: 6px;
-    right: 6px;
-    height: 24px;
+    top: 5px;
+    right: 5px;
+    height: 22px;
     padding: 0 8px;
-    border: 1px solid var(--vd-mat-btn-border, var(--cs-border));
-    border-radius: var(--vd-mat-btn-radius, var(--cs-radius-sm));
-    background: var(--vd-mat-btn-color, var(--cs-panel-glass));
-    color: var(--vd-mat-btn-text, var(--cs-muted));
-    font: 11px var(--cs-ui-font);
+    border: 0;
+    border-radius: var(--cs-radius-small);
+    background: var(--cs-raise-3);
+    box-shadow: none;
+    color: var(--cs-text);
+    font: 400 var(--cs-ui-small)/1 var(--cs-ui-font);
     cursor: pointer;
     opacity: 0;
     transition: opacity var(--cs-transition-fast);
-    z-index: 2;
 }
 
-.cs-agent-message .cs-md-content pre:hover .cs-md-code-copy {
-    opacity: 1;
+.cs-md-content pre:hover .cs-md-code-copy,
+.cs-md-code-copy:focus-visible { opacity: 1; }
+.cs-md-code-copy:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 1px; }
+.cs-md-content blockquote { margin: 9px 0; padding: 1px 12px; border-left: 2px solid var(--cs-line-2); color: var(--cs-muted); }
+.cs-md-content hr { margin: 14px 0; border: 0; border-top: 1px solid var(--cs-line); }
+.cs-md-content table { width: 100%; margin: 9px 0; border-collapse: collapse; font-size: var(--cs-ui-size); }
+.cs-md-content :is(th, td) { padding: 4px 8px; border: 1px solid var(--cs-line); text-align: left; }
+.cs-md-content th { font-weight: 600; }
+
+/* ---- Waiting, and what Aura suggests ---- */
+.cs-agent-typing { display: flex; flex: none; gap: 4px; padding: 4px 0; }
+.cs-typing-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--cs-ai); animation: cs-typing 1.2s infinite; }
+.cs-typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.cs-typing-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes cs-typing { 0%, 60%, 100% { opacity: 0.3; } 30% { opacity: 1; } }
+
+.cs-agent-suggestion { flex: none; }
+.cs-agent-suggestion .cs-card-head { padding-right: 6px; font-size: var(--cs-ui-size); }
+.cs-agent-suggestion p { margin: 0; padding: 0 10px 8px; color: var(--cs-muted); font-size: var(--cs-ui-small); }
+.cs-agent-suggestion p:empty { display: none; }
+.cs-agent-suggestion pre { max-height: 260px; margin: 0; padding: 9px 11px; overflow: auto; border-top: 1px solid var(--cs-line); color: var(--cs-syn-plain); font: 12px/1.55 var(--cs-mono-font); scrollbar-width: thin; }
+
+/* ---- Composer ---- */
+.cs-agent-form {
+    flex: none;
+    margin: 0 8px 8px;
+    padding: 8px;
+    border: 1px solid var(--cs-line-2);
+    border-radius: min(12px, var(--cs-corner));
+    background: var(--cs-raise);
+    transition: border-color var(--cs-transition-fast);
 }
 
-.cs-md-code-copy:hover {
-    color: var(--cs-text);
-    border-color: var(--cs-accent-glow);
-}
+.cs-agent-form:focus-within { border-color: var(--cs-ai-fill); }
+.cs-agent-context { display: flex; flex-wrap: wrap; gap: 5px; }
+.cs-agent-context:empty { display: none; }
+.cs-agent-context .cs-chip { background: var(--cs-raise-2); }
 
-.cs-agent-message .cs-md-content blockquote {
-    margin: 8px 0;
-    padding: 4px 12px;
-    border-left: 3px solid var(--cs-accent-glow);
-    color: var(--cs-muted);
-}
-
-.cs-agent-message .cs-md-content hr {
-    margin: 12px 0;
-    border: 0;
-    border-top: 1px solid var(--cs-line);
-}
-
-.cs-agent-message .cs-md-content table {
-    border-collapse: collapse;
-    margin: 8px 0;
+.cs-agent-form textarea {
+    display: block;
     width: 100%;
-    font-size: 12px;
+    min-height: 38px;
+    max-height: 200px;
+    margin: 0;
+    padding: 8px 4px 6px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--cs-text);
+    font: 400 13px/1.5 var(--cs-ui-font);
+    outline: 0;
+    resize: none;
+    scrollbar-width: thin;
 }
 
-.cs-agent-message .cs-md-content th,
-.cs-agent-message .cs-md-content td {
-    padding: 4px 8px;
-    border: 1px solid var(--cs-line);
-    text-align: left;
-}
+.cs-agent-form textarea::placeholder { color: var(--cs-muted); opacity: 1; }
+.cs-agent-tools { display: flex; align-items: center; gap: 4px; }
+.cs-agent-space { flex: 1; }
+.cs-agent-stop { background: var(--cs-danger-soft); color: var(--cs-danger); }
 
-.cs-agent-message .cs-md-content th {
-    background: var(--cs-accent-soft);
-    font-weight: 600;
-}
-
-/* ── Agent Typing Indicator ── */
-.cs-agent-typing {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 6px 10px;
-}
-
-.cs-agent-typing .cs-typing-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--cs-muted);
-    animation: cs-typing 1.2s infinite;
-}
-
-.cs-agent-typing .cs-typing-dot:nth-child(2) { animation-delay: 0.2s; }
-.cs-agent-typing .cs-typing-dot:nth-child(3) { animation-delay: 0.4s; }
-
-@keyframes cs-typing {
-    0%, 60%, 100% { opacity: 0.3; transform: scale(0.8); }
-    30% { opacity: 1; transform: scale(1); }
-}
-
-/* ── Quick Actions Chips ── */
-.cs-quick-actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-    padding: 6px 0;
-}
-
-.cs-quick-action {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
+.cs-agent-tools > .dictation-btn,
+.cs-agent-tools > [data-dictation-target] {
+    display: inline-grid;
+    place-items: center;
+    width: var(--cs-icon-control);
     min-width: 0;
-    height: 26px;
-    padding: 0 10px;
-    border: 1px solid var(--vd-mat-btn-border, var(--cs-border));
-    border-radius: 999px;
-    background: var(--vd-mat-btn, transparent);
-    box-shadow: var(--vd-mat-btn-shadow, none);
-    color: var(--vd-mat-btn-text, var(--cs-muted));
-    font: 11px var(--cs-ui-font);
-    cursor: pointer;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    transition: border-color var(--cs-transition-fast), background var(--cs-transition-fast), color var(--cs-transition-fast);
-}
-
-.cs-quick-action:hover {
-    border-color: var(--cs-accent-glow);
-    background: var(--vd-mat-btn-hover, var(--cs-accent-soft));
-    color: var(--vd-mat-btn-text, var(--cs-text));
-}
-
-/* ── Agent Stop Button ── */
-.cs-agent-stop {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    height: 28px;
-    padding: 0 10px;
-    border: 1px solid var(--cs-danger);
-    border-radius: var(--cs-radius-sm);
-    background: var(--cs-danger-soft);
-    color: var(--cs-danger);
-    font: 12px var(--cs-ui-font);
-    cursor: pointer;
-    transition: background var(--cs-transition-fast);
-}
-
-.cs-agent-stop:hover {
-    background: rgba(255, 107, 122, 0.22);
-}
-
-@container code-studio (max-width: 640px) {
-    .code-studio-chat {
-        width: 100% !important;
-        max-width: 100%;
-    }
-}
-
-@container code-studio (max-width: 480px) {
-    .cs-quick-actions {
-        flex-wrap: nowrap;
-        overflow-x: auto;
-    }
-}
-
-.cs-quick-action:focus-visible {
-    outline: 2px solid var(--cs-accent-border);
-    outline-offset: 1px;
+    height: var(--cs-icon-control);
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--cs-radius-control);
+    background: none;
+    box-shadow: none;
+    color: var(--cs-muted);
 }

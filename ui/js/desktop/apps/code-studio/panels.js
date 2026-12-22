@@ -30,6 +30,11 @@
     }
 
     function renderSplitPanes(editor, tab) {
+        const panes = resolveSplitPaneTabs(tab);
+        if (panes.primary === panes.secondary && !isSourceTab(tab)) {
+            mountEditorKind(editorKindHost(editor), tab); // Something that is no file is there only once.
+            return;
+        }
         const isHorizontal = state.splitMode === 'right';
         editor.classList.add('code-studio-split', isHorizontal ? 'split-right' : 'split-down');
         if (isHorizontal) {
@@ -50,9 +55,8 @@
         pane2.className = 'code-studio-split-pane';
         pane2.dataset.splitPane = 'secondary';
         editor.append(pane1, divider, pane2);
-        // IDE package 1A: every pane shows its own tab and the focused pane shows the active tab. The same tab in both
-        // panes keeps the linked views (one history, the second view follows the first).
-        const panes = resolveSplitPaneTabs(tab);
+        // Every pane shows its own tab and the focused pane shows the active tab. The same tab in both panes keeps the
+        // linked views (one history, the second view follows the first).
         if (panes.primary === panes.secondary) {
             const shared = panes.primary;
             const link = { views: [], syncing: false };
@@ -62,10 +66,8 @@
             shared.views = [shared.view, shared.secondaryView];
             link.views = shared.views;
         } else {
-            panes.primary.view = createEditorView(pane1, panes.primary, null);
-            panes.primary.views = [panes.primary.view];
-            panes.secondary.view = createEditorView(pane2, panes.secondary, null);
-            panes.secondary.views = [panes.secondary.view];
+            mountTabEditor(pane1, panes.primary);
+            mountTabEditor(pane2, panes.secondary);
         }
         updateSplitPaneFocus(editor);
         pane1.addEventListener('focusin', bind(() => focusSplitPane('primary')));
@@ -123,7 +125,7 @@
 
     // The active tab goes into the focused pane; the other pane keeps its tab, or shows the same tab when it has none.
     function resolveSplitPaneTabs(activeSourceTab) {
-        const usable = candidate => (candidate && isSourceTab(candidate) && state.openTabs.includes(candidate) ? candidate : null);
+        const usable = candidate => (candidate && state.openTabs.includes(candidate) ? candidate : null);
         let primary = usable(state.splitPrimaryTab);
         let secondary = usable(state.splitSecondaryTab);
         if (state.splitFocus === 'secondary') secondary = activeSourceTab;
@@ -161,7 +163,6 @@
         renderTabs();
         renderBreadcrumbs();
         renderStatus();
-        if (state.sidebarView === 'outline') renderSidebar();
         saveState();
     }
 
@@ -236,22 +237,33 @@
         splitEditor(state.splitMode === 'down' ? 'down' : 'right');
     }
 
-    // Open to the Side: the file goes into the pane that is not focused; the split opens to the right when it is off.
-    async function openToSide(path) {
-        const target = state;
-        if (!isLiveInstance(target)) return;
+    // Opens the split when it is off and moves the focus to the pane beside the current one, which keeps its tab.
+    function prepareSplitSide() {
         const current = activeTab();
-        const anchor = isSourceTab(current) ? current : null;
         const side = state.splitMode && state.splitFocus === 'secondary' ? 'primary' : 'secondary';
         if (!state.splitMode) {
             state.splitMode = 'right';
             state.splitRatio = 0.5;
         }
-        if (anchor) {
-            if (side === 'secondary') state.splitPrimaryTab = anchor;
-            else state.splitSecondaryTab = anchor;
+        if (current) {
+            if (side === 'secondary') state.splitPrimaryTab = current;
+            else state.splitSecondaryTab = current;
         }
         state.splitFocus = side;
+    }
+
+    // For openEditorKind(..., { side: true }): an open tab goes beside the current one.
+    function openTabBeside(index) {
+        const tab = state.openTabs[index];
+        if (tab && activeTab() && tab !== activeTab()) prepareSplitSide();
+        activateTab(index);
+    }
+
+    // Open to the Side: the file goes into the pane that is not focused; the split opens to the right when it is off.
+    async function openToSide(path) {
+        const target = state;
+        if (!isLiveInstance(target)) return;
+        prepareSplitSide();
         try {
             await openFile(path);
         } catch (err) {

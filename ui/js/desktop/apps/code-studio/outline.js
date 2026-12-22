@@ -113,42 +113,71 @@
         return depth;
     }
 
-    function outlineSymbolIcon(kind) {
-        if (kind === 'function') return 'ƒ';
-        if (kind === 'class') return 'C';
-        if (kind === 'type') return 'T';
-        if (kind === 'variable') return '◇';
-        return '•';
+    function outlineSymbolSign(kind) {
+        return { function: 'ƒ', class: 'C', type: 'T', variable: 'v' }[kind] || '·';
     }
 
+    function wireOutline(section) {
+        const head = section.querySelector('[data-section]');
+        const list = section.querySelector('[data-outline]');
+        head.addEventListener('click', bind(() => {
+            setSectionOpen('outline', !sectionIsOpen('outline'));
+            renderOutline();
+        }));
+        list.addEventListener('click', bind(event => {
+            const item = event.target.closest('[data-outline-line]');
+            if (item) jumpToLine(Number(item.dataset.outlineLine), Number(item.dataset.outlineColumn));
+        }));
+        list.addEventListener('keydown', bind(event => moveInToolbar(event, list, '[data-outline-line]')));
+    }
+
+    // The section below the tree. Closed it costs nothing: the file is only scanned while the list is on screen.
     function renderOutline() {
-        const sidebar = shellPart('[data-sidebar]');
-        if (!sidebar) return;
+        const host = viewHost('files');
+        const section = host && host.querySelector('[data-outline-section]');
+        if (!section) return;
+        const open = sectionIsOpen('outline');
+        const list = section.querySelector('[data-outline]');
+        setAttribute(section.querySelector('[data-section]'), 'aria-expanded', open ? 'true' : 'false');
+        section.classList.toggle('is-open', open);
+        if (!open || !viewIsVisible('files')) return;
         const tab = activeTab();
-        const symbols = tab && !isVirtualTab(tab) ? scanDocumentSymbols(tab) : [];
-        const head = `<div class="cs-sidebar-head">
-            <div class="cs-sidebar-title">
-                <strong>${esc(tr('codeStudio.outline', 'Outline'))}</strong>
-            </div>
-            <div class="cs-sidebar-path" data-sidebar-path>${esc(tab ? tab.path : tr('codeStudio.noFileOpen', 'No file open'))}</div>
-        </div>`;
-        const body = symbols.length
-            ? `<div class="cs-outline" data-outline role="tree" aria-label="${esc(tr('codeStudio.outline', 'Outline'))}">${symbols.map((symbol, index) => `
-                <button type="button" class="cs-outline-item" data-outline-index="${index}" data-outline-line="${symbol.line}" style="padding-left:${6 + symbol.level * 14}px" title="${esc(symbol.name)}">
-                    <span class="cs-outline-icon">${esc(outlineSymbolIcon(symbol.kind))}</span>
-                    <span class="cs-outline-name">${esc(symbol.name)}</span>
-                    <span class="cs-outline-kind">${esc(symbol.kind)}</span>
-                </button>`).join('')}</div>`
-            : `<div class="cs-empty">${esc(tab ? tr('codeStudio.noOutline', 'No symbols found in this file.') : tr('codeStudio.noFileOpen', 'No file open'))}</div>`;
-        sidebar.innerHTML = `${head}${body}<div class="cs-sidebar-resize" data-sidebar-resize></div>`;
-        wireSidebarHead(sidebar);
-        wireSidebarResize();
-        sidebar.querySelectorAll('[data-outline-index]').forEach(btn => {
-            btn.addEventListener('click', bind(() => {
-                const symbol = symbols[Number(btn.dataset.outlineIndex)];
-                if (symbol) jumpToLine(symbol.line, symbol.column);
-            }));
-        });
+        const symbols = isSourceTab(tab) ? scanDocumentSymbols(tab) : [];
+        const signature = JSON.stringify([tab && tab.path, symbols]);
+        if (list.dataset.signature === signature) return;
+        const samePath = list.dataset.path === (tab ? tab.path : '');
+        const top = samePath ? list.scrollTop : 0;
+        list.dataset.signature = signature;
+        list.dataset.path = tab ? tab.path : '';
+        list.innerHTML = symbols.length ? symbols.map((symbol, index) => `
+            <button type="button" class="cs-outline-item cs-row" role="treeitem" tabindex="${index ? -1 : 0}" data-outline-line="${symbol.line}" data-outline-column="${symbol.column}" style="--cs-depth:${Math.min(symbol.level, 8)}" title="${esc(symbol.name)}">
+                <span class="cs-outline-sign" data-kind="${esc(symbol.kind)}" aria-hidden="true">${esc(outlineSymbolSign(symbol.kind))}</span><span class="cs-outline-name cs-row-label">${esc(symbol.name)}</span>
+            </button>`).join('') : `<div class="cs-tree-empty">${esc(isSourceTab(tab) ? tr('codeStudio.noOutline', 'No symbols found in this file.') : tr('codeStudio.noFileOpen', 'No file open'))}</div>`;
+        list.scrollTop = top;
+    }
+
+    // Opens the files view with the outline unfolded and puts the keyboard into it. Pressed there again it folds it.
+    function toggleOutline() {
+        const list = () => viewHost('files') && viewHost('files').querySelector('[data-outline]');
+        if (viewIsVisible('files') && sectionIsOpen('outline') && list() && list().contains(document.activeElement)) {
+            setSectionOpen('outline', false);
+            renderOutline();
+            focusEditor();
+            return;
+        }
+        setSectionOpen('outline', true);
+        showView('files');
+        renderOutline();
+        const first = list() && list().querySelector('[data-outline-line]');
+        if (first) first.focus();
+        else focusView('files');
+    }
+
+    on('file-change', () => scheduleOutline());
+
+    function scheduleOutline() {
+        clearTimeout(state.outlineTimer);
+        state.outlineTimer = setTimeout(bind(renderOutline), 350);
     }
 
     function jumpToLine(line, column, track = true) {

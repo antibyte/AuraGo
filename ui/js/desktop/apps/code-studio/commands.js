@@ -1,90 +1,218 @@
-    // The window menus (File, Edit, View, Run): studioMenuModel() builds them for the current window, renderWindowMenus()
-    // hands them to the desktop title bar or the global menu bar.
+    // The commands of Code Studio and the menus built from them. Every control goes through runCommand(id): menus, palette,
+    // shortcuts and buttons know only the id. A command is grey, or missing in the palette, while its "when" says no.
+    // Besides the fields of registerCommand() an entry can have
+    //   checked: () => bool   a tick in the menus; group: true makes it one of several (a radio item)
+    //   scope                 where its shortcut works, see shortcuts.js
 
-    function studioMenuModel() {
-        const hasActiveTab = !!activeTab();
-        const hasModified = state.openTabs.some(tab => tab.modified);
-        const hasOtherTabs = state.openTabs.some(tab => !tab.pinned && tab !== activeTab());
-        const menus = [
-            {
-                id: 'file',
-                labelKey: 'desktop.menu_file',
-                items: [
-                    { id: 'new-file', label: tr('codeStudio.newFile', 'New File'), icon: 'file-plus', shortcut: 'Ctrl+N', action: bind(createNewFile) },
-                    { id: 'new-folder', label: tr('codeStudio.newFolder', 'New Folder'), icon: 'folder-plus', action: bind(createNewFolder) },
-                    { id: 'open-file-dialog', labelKey: 'desktop.file_dialog_open', icon: 'folder-open', shortcut: 'Ctrl+O', action: bind(openFileFromDialog) },
-                    { id: 'workspace-connect', label: tr('codeStudio.workspaceConnect', 'Connect to SSH Folder…'), icon: 'server', action: bind(() => openConnectDialog()) },
-                    ...(workspaceIsRemote() ? [{ id: 'workspace-disconnect', label: tr('codeStudio.workspaceDisconnect', 'Disconnect'), icon: 'x', action: bind(() => switchWorkspace('local')) }] : []),
-                    { type: 'separator' },
-                    { id: 'save', label: tr('codeStudio.save', 'Save'), icon: 'save', shortcut: 'Ctrl+S', disabled: !hasActiveTab, action: bind(saveCurrentFile) },
-                    { id: 'save-all', label: tr('codeStudio.saveAll', 'Save All'), icon: 'save', disabled: !hasModified, action: bind(saveAllFiles) },
-                    { id: 'upload', label: tr('codeStudio.upload', 'Upload'), icon: 'upload', action: bind(uploadFile) },
-                    { type: 'separator' },
-                    { id: 'switch-tab', label: tr('codeStudio.tabPicker', 'Switch tabs'), icon: 'list', shortcut: 'Ctrl+Shift+E', disabled: !hasActiveTab && !state.tabNavigation.closed.length, action: bind(toggleTabPicker) },
-                    { id: 'pin-tab', label: pinTabLabel(activeTab()), icon: 'pin', disabled: !isSourceTab(activeTab()), action: bind(() => toggleTabPin()) },
-                    { id: 'reopen-tab', label: tr('codeStudio.reopenTab', 'Reopen closed tab'), icon: 'clock', shortcut: 'Alt+Shift+T', disabled: !state.tabNavigation.closed.length, action: bind(() => reopenClosedTab()) },
-                    { id: 'close-tab', label: tr('codeStudio.closeTab', 'Close tab'), icon: 'x', disabled: !hasActiveTab, action: bind(() => closeTab(state.activeTabIndex)) },
-                    { id: 'close-others', label: tr('codeStudio.closeOthers', 'Close others'), icon: 'x', disabled: !hasOtherTabs, action: bind(() => closeOtherTabs(state.activeTabIndex)) },
-                    { id: 'close-saved', label: tr('codeStudio.closeSavedTabs', 'Close saved tabs'), icon: 'x', disabled: !state.openTabs.some(canCloseSavedTab), action: bind(closeSavedTabs) },
-                    { id: 'close-all', label: closeAllLabel(), icon: 'x', disabled: !state.openTabs.some(tab => !tab.pinned), action: bind(closeAllTabs) },
-                    { type: 'separator' },
-                    { id: 'refresh', label: tr('codeStudio.refresh', 'Refresh'), icon: 'refresh', action: bind(() => refreshFiles(state.currentPath)) }
-                ]
-            },
-            {
-                id: 'edit',
-                labelKey: 'desktop.menu_edit',
-                items: [
-                    { id: 'search', label: tr('codeStudio.searchFiles', 'Search in Files'), icon: 'search', shortcut: 'Ctrl+Shift+F', checked: state.searchVisible, action: bind(toggleSearch) },
-                    { id: 'find', label: tr('codeStudio.findInFile', 'Find in File'), icon: 'search', shortcut: 'Ctrl+F', action: bind(() => openFindWidget(false)) },
-                    { id: 'replace', label: tr('codeStudio.replaceInFile', 'Replace in File'), icon: 'edit', shortcut: 'Ctrl+H', action: bind(() => openFindWidget(true)) },
-                    { id: 'command-palette', label: tr('codeStudio.commandPalette', 'Command Palette'), icon: 'search', shortcut: 'Ctrl+Shift+P', action: bind(openCommandPalette) },
-                    // IDE package 1A
-                    { id: 'go-to-line', label: tr('codeStudio.goToLine', 'Go to Line...'), icon: 'search', shortcut: 'Ctrl+G', disabled: !isSourceTab(activeTab()), action: bind(openGoToLine) },
-                    { id: 'go-to-symbol', label: tr('codeStudio.goToSymbol', 'Go to Symbol...'), icon: 'list', disabled: !isSourceTab(activeTab()), action: bind(openGoToSymbol) },
-                    { id: 'format-document', label: tr('codeStudio.formatDocument', 'Format Document'), icon: 'edit', shortcut: 'Shift+Alt+F', disabled: !isSourceTab(activeTab()) || !canWrite(), action: bind(formatActiveDocument) },
-                    { id: 'open-settings', label: tr('codeStudio.openSettings', 'Preferences: Open Settings'), icon: 'settings', action: bind(openEditorSettings) },
-                    { type: 'separator' },
-                    { id: 'shortcuts', label: tr('codeStudio.keyboardShortcuts', 'Keyboard Shortcuts'), icon: 'help', shortcut: '?', action: bind(showShortcutOverlay) }
-                ]
-            },
-            {
-                id: 'view',
-                labelKey: 'desktop.menu_view',
-                items: [
-                    { id: 'sidebar', label: tr('codeStudio.sidebar', 'Sidebar'), icon: 'columns', shortcut: 'Ctrl+B', checked: state.sidebarVisible, action: bind(toggleSidebar) },
-                    { id: 'outline', label: tr('codeStudio.outline', 'Outline'), icon: 'list', checked: state.sidebarView === 'outline', action: bind(toggleOutline) },
-                    { type: 'separator' },
-                    { id: 'panel-problems', label: tr('codeStudio.panelProblems', 'Problems'), icon: 'info', shortcut: 'Ctrl+Shift+M', checked: state.panelVisible && state.activePanel === 'problems', action: bind(() => setActivePanel('problems')) },
-                    { id: 'panel-output', label: tr('codeStudio.panelOutput', 'Output'), icon: 'terminal', shortcut: 'Ctrl+Shift+U', checked: state.panelVisible && state.activePanel === 'output', action: bind(() => setActivePanel('output')) },
-                    { id: 'panel-terminal', labelKey: 'desktop.menu_terminal', icon: 'terminal', checked: state.panelVisible && state.activePanel === 'terminal', action: bind(() => togglePanel('terminal')) },
-                    { id: 'agent-panel', labelKey: 'desktop.menu_agent_panel', icon: 'chat', shortcut: 'Ctrl+Shift+A', checked: state.agentVisible, action: bind(toggleAgentPanel) },
-                    { id: 'git-panel', label: tr('codeStudio.gitPanel', 'Git'), icon: 'network', checked: state.gitVisible, action: bind(toggleGitPanel) },
-                    { id: 'html-preview', label: tr('codeStudio.previewToggle', 'Toggle HTML Preview'), icon: 'columns', shortcut: 'Ctrl+Shift+V', checked: !!(state.htmlPreview && state.htmlPreview.open), action: bind(togglePreviewPane) }, // Plan B
-                    { type: 'separator' },
-                    { id: 'split-right', label: tr('codeStudio.splitRight', 'Split Right'), icon: 'columns', checked: state.splitMode === 'right', disabled: !hasActiveTab && !state.splitMode, action: bind(() => splitEditor('right')) },
-                    { id: 'split-down', label: tr('codeStudio.splitDown', 'Split Down'), icon: 'layout', checked: state.splitMode === 'down', disabled: !hasActiveTab && !state.splitMode, action: bind(() => splitEditor('down')) },
-                    { id: 'zen', label: tr('codeStudio.zenMode', 'Zen Mode'), icon: 'maximize', shortcut: 'Ctrl+K', checked: state.zenMode, action: bind(toggleZenMode) },
-                    { type: 'separator' },
-                    { id: 'zoom-in', label: tr('codeStudio.zoomIn', 'Zoom In'), icon: 'zoom-in', shortcut: 'Ctrl+=', disabled: state.editorFontSize >= MAX_EDITOR_FONT_SIZE, action: bind(() => adjustEditorZoom(1)) },
-                    { id: 'zoom-out', label: tr('codeStudio.zoomOut', 'Zoom Out'), icon: 'zoom-out', shortcut: 'Ctrl+-', disabled: state.editorFontSize <= MIN_EDITOR_FONT_SIZE, action: bind(() => adjustEditorZoom(-1)) },
-                    { id: 'zoom-reset', label: tr('codeStudio.zoomReset', 'Reset Zoom'), icon: 'zoom-reset', shortcut: 'Ctrl+0', disabled: state.editorFontSize === DEFAULT_EDITOR_FONT_SIZE, action: bind(resetEditorZoom) }
-                ]
-            },
-            {
-                id: 'run',
-                labelKey: 'desktop.menu_run',
-                items: [
-                    { id: 'run-current', label: tr('codeStudio.run', 'Run'), icon: 'run', shortcut: 'F5', disabled: !hasActiveTab, action: bind(runCurrentFile) },
-                    { id: 'run-checks', label: tr('codeStudio.runDiagnostics', 'Run Checks'), icon: 'info', action: bind(runDiagnostics) }
-                ]
+    function registerStudioCommands(category, commands) {
+        commands.forEach(([id, label, options]) => registerCommand(Object.assign({ category }, options, {
+            id, label, when: () => !policyDisables(id) && (!options.when || options.when())
+        })));
+    }
+
+    const hasSourceTab = () => isSourceTab(activeTab());
+    const canEditSource = () => hasSourceTab() && canWrite();
+    const editorCommand = (name, options) => Object.assign({ when: canEditSource, scope: 'editor', run: () => runEditorCommand(name) }, options);
+
+    registerStudioCommands('file', [
+        ['new-file', () => tr('codeStudio.newFile', 'New File'), { icon: 'file-plus', shortcut: 'Ctrl+N', scope: 'global', run: () => createNewFile() }],
+        ['new-folder', () => tr('codeStudio.newFolder', 'New Folder'), { icon: 'folder-plus', run: () => createNewFolder() }],
+        ['open-file-dialog', () => tr('codeStudio.openFile', 'Open File…'), {
+            icon: 'folder-open', shortcut: 'Ctrl+O', scope: 'global', when: () => typeof state.context.openFileDialog === 'function', run: () => openFileFromDialog()
+        }],
+        ['upload', () => tr('codeStudio.upload', 'Upload'), { icon: 'upload', run: () => uploadFile() }],
+        ['workspace-switch', () => tr('codeStudio.switchWorkspace', 'Switch Workspace…'), { icon: 'container', run: () => openWorkspaceMenu() }],
+        ['workspace-connect', () => tr('codeStudio.workspaceConnect', 'Connect to SSH Folder…'), { icon: 'server-connect', run: () => openConnectDialog() }],
+        ['workspace-reconnect', () => tr('codeStudio.workspaceReconnect', 'Reconnect'), { icon: 'refresh', when: () => workspaceIsRemote(), run: () => workspaceReconnect() }],
+        ['workspace-disconnect', () => tr('codeStudio.workspaceDisconnect', 'Disconnect'), { icon: 'disconnect', when: () => workspaceIsRemote(), run: () => switchWorkspace(WS_MODEL.LOCAL_ID) }],
+        ['save', () => tr('codeStudio.save', 'Save'), { icon: 'save', shortcut: 'Ctrl+S', scope: 'global', run: () => saveCurrentFile() }],
+        ['save-all', () => tr('codeStudio.saveAll', 'Save All'), { icon: 'save-all', when: () => state.openTabs.some(tab => tab.modified), run: () => saveAllFiles() }],
+        ['refresh', () => tr('codeStudio.refresh', 'Refresh'), { icon: 'refresh', run: () => refreshFiles(state.currentPath) }],
+        ['collapse-all', () => tr('codeStudio.collapseAll', 'Collapse all'), { icon: 'collapse-all', when: () => state.expandedDirs.size > 0, run: () => collapseAllDirectories() }],
+        ['reveal-file', () => tr('codeStudio.revealFile', 'Show the open file in the tree'), {
+            icon: 'reveal', when: hasSourceTab, run: () => { showView('files'); return revealInTree(activeTab().path); }
+        }],
+        ['knowledge', () => tr('codeStudio.knowledge', 'Insights'), {
+            icon: 'learnings', when: () => !!window.AuraGoLearnings && typeof window.AuraGoLearnings.open === 'function', run: () => showProjectKnowledge()
+        }],
+        ['open-settings', () => tr('codeStudio.settingsTitle', 'Editor Settings'), { icon: 'settings', shortcut: 'Ctrl+,', run: () => openEditorSettings() }],
+        ['shortcuts', () => tr('codeStudio.keyboardShortcuts', 'Keyboard Shortcuts'), { icon: 'keyboard', shortcut: '?', scope: 'text', run: () => showShortcutOverlay() }]
+    ]);
+
+    registerStudioCommands('tabs', [
+        ['switch-tab', () => tr('codeStudio.tabPicker', 'Switch tabs'), {
+            icon: 'tabs', shortcut: 'Ctrl+Shift+E', scope: 'text', when: () => state.openTabs.length > 0 || state.tabNavigation.closed.length > 0, run: () => toggleTabPicker()
+        }],
+        ['pin-tab', () => pinTabLabel(activeTab()), { icon: 'pin', when: hasSourceTab, run: () => toggleTabPin() }],
+        ['reopen-tab', () => tr('codeStudio.reopenTab', 'Reopen closed tab'), {
+            icon: 'tab-reopen', shortcut: 'Alt+Shift+T', scope: 'text', when: () => state.tabNavigation.closed.length > 0, run: () => reopenClosedTab()
+        }],
+        ['close-tab', () => tr('codeStudio.closeTab', 'Close tab'), { icon: 'close', when: () => !!activeTab(), run: () => closeTab(state.activeTabIndex) }],
+        ['close-others', () => tr('codeStudio.closeOthers', 'Close others'), {
+            icon: 'close-others', when: () => state.openTabs.some(tab => !tab.pinned && tab !== activeTab()), run: () => closeOtherTabs(state.activeTabIndex)
+        }],
+        ['close-saved', () => tr('codeStudio.closeSavedTabs', 'Close saved tabs'), { icon: 'close-saved', when: () => state.openTabs.some(canCloseSavedTab), run: () => closeSavedTabs() }],
+        ['close-all', () => closeAllLabel(), { icon: 'close-all', when: () => state.openTabs.some(tab => !tab.pinned), run: () => closeAllTabs() }]
+    ]);
+
+    registerStudioCommands('edit', [
+        ['undo', () => tr('codeStudio.undo', 'Undo'), editorCommand('undo', { icon: 'undo', shortcut: 'Ctrl+Z' })],
+        ['redo', () => tr('codeStudio.redo', 'Redo'), editorCommand('redo', { icon: 'redo', shortcut: 'Ctrl+Y' })],
+        ['find', () => tr('codeStudio.findInFile', 'Find in File'), { icon: 'find', shortcut: 'Ctrl+F', when: hasSourceTab, run: () => openFindWidget(false) }],
+        ['replace', () => tr('codeStudio.replaceInFile', 'Replace in File'), { icon: 'replace', shortcut: 'Ctrl+H', when: hasSourceTab, run: () => openFindWidget(true) }],
+        ['find-next', () => tr('codeStudio.findNext', 'Next match'), { icon: 'change-next', shortcut: 'F3', when: () => state.findOpen, run: () => refreshFindMatches('next') }],
+        ['find-previous', () => tr('codeStudio.findPrevious', 'Previous match'), { icon: 'change-previous', shortcut: 'Shift+F3', when: () => state.findOpen, run: () => refreshFindMatches('previous') }],
+        ['search', () => tr('codeStudio.searchFiles', 'Search in Files'), { icon: 'search', shortcut: 'Ctrl+Shift+F', scope: 'global', run: () => toggleSearch() }],
+        ['format-document', () => tr('codeStudio.formatDocument', 'Format Document'), { icon: 'format', shortcut: 'Shift+Alt+F', when: canEditSource, run: () => formatActiveDocument() }],
+        ['toggle-comment', () => tr('codeStudio.toggleComment', 'Toggle Line Comment'), editorCommand('toggleComment', { icon: 'comment', shortcut: 'Ctrl+/' })],
+        ['select-next-occurrence', () => tr('codeStudio.selectNextOccurrence', 'Add Selection to Next Match'), editorCommand('selectNextOccurrence', { icon: 'expand-selection', shortcut: 'Ctrl+D', when: hasSourceTab })],
+        ['move-line-up', () => tr('codeStudio.moveLineUp', 'Move Line Up'), editorCommand('moveLineUp', { icon: 'change-previous', shortcut: 'Alt+Up' })],
+        ['move-line-down', () => tr('codeStudio.moveLineDown', 'Move Line Down'), editorCommand('moveLineDown', { icon: 'change-next', shortcut: 'Alt+Down' })],
+        ['copy-line-up', () => tr('codeStudio.copyLineUp', 'Copy Line Up'), editorCommand('copyLineUp', { icon: 'duplicate', shortcut: 'Shift+Alt+Up' })],
+        ['copy-line-down', () => tr('codeStudio.copyLineDown', 'Copy Line Down'), editorCommand('copyLineDown', { icon: 'duplicate', shortcut: 'Shift+Alt+Down' })],
+        ['delete-line', () => tr('codeStudio.deleteLine', 'Delete Line'), editorCommand('deleteLine', { icon: 'trash', shortcut: 'Ctrl+Shift+K' })],
+        ['fold', () => tr('codeStudio.foldRegion', 'Fold'), editorCommand('foldCode', { icon: 'fold', shortcut: 'Ctrl+Shift+[', when: hasSourceTab })],
+        ['unfold', () => tr('codeStudio.unfoldRegion', 'Unfold'), editorCommand('unfoldCode', { icon: 'unfold', shortcut: 'Ctrl+Shift+]', when: hasSourceTab })],
+        ['lsp-rename', () => tr('codeStudio.lspRenameSymbol', 'Rename Symbol'), { icon: 'rename', shortcut: 'F2', scope: 'editor', when: canEditSource, run: () => lspRenameSymbolCommand() }],
+        ['lsp-quick-fix', () => tr('codeStudio.lspQuickFix', 'Quick Fix...'), { icon: 'quick-fix', shortcut: 'Ctrl+.', scope: 'editor', when: canEditSource, run: () => lspQuickFixCommand() }]
+    ]);
+
+    registerStudioCommands('view', [
+        ['command-palette', () => tr('codeStudio.commandPalette', 'Command Palette'), { icon: 'command', shortcut: 'Ctrl+Shift+P', scope: 'global', run: () => openCommandPalette() }],
+        ['layout-code', () => tr('codeStudio.layoutCode', 'Code layout'), { icon: 'code', group: true, checked: () => currentLayout() === 'code', run: () => applyLayout('code') }],
+        ['layout-debug', () => tr('codeStudio.layoutDebug', 'Debug layout'), {
+            icon: 'debug', group: true, when: () => layoutAvailable('debug'), checked: () => currentLayout() === 'debug', run: () => applyLayout('debug')
+        }],
+        ['layout-review', () => tr('codeStudio.layoutReview', 'Review layout'), { icon: 'review', group: true, checked: () => currentLayout() === 'review', run: () => applyLayout('review') }],
+        ['sidebar', () => tr('codeStudio.dockLeft', 'Left sidebar'), { icon: 'panel-left', shortcut: 'Ctrl+B', scope: 'global', checked: () => dockIsVisible('left'), run: () => toggleSidebar() }],
+        ['bottom-dock', () => tr('codeStudio.dockBottom', 'Bottom panel'), { icon: 'panel-bottom', shortcut: 'Ctrl+J', scope: 'global', checked: () => dockIsVisible('bottom'), run: () => toggleBottomDock() }],
+        ['right-dock', () => tr('codeStudio.dockRight', 'Right sidebar'), { icon: 'panel-right', shortcut: 'Ctrl+Alt+B', scope: 'global', checked: () => dockIsVisible('right'), run: () => toggleDock('right') }],
+        ['outline', () => tr('codeStudio.outline', 'Outline'), { icon: 'outline', shortcut: 'Ctrl+Shift+O', checked: () => viewIsVisible('files') && sectionIsOpen('outline'), run: () => toggleOutline() }],
+        ['git-panel', () => tr('codeStudio.gitPanel', 'Source Control'), { icon: 'git', shortcut: 'Ctrl+Shift+G', checked: () => viewIsVisible('git'), run: () => toggleGitPanel() }],
+        ['agent-panel', () => tr('codeStudio.auraView', 'Aura'), { icon: 'spark', shortcut: 'Ctrl+Shift+A', scope: 'global', checked: () => viewIsVisible('aura'), run: () => showView('aura', { focus: true }) }],
+        ['html-preview', () => tr('codeStudio.previewToggle', 'Toggle HTML Preview'), {
+            icon: 'preview', shortcut: 'Ctrl+Shift+V', scope: 'text', checked: () => viewIsVisible('preview'), run: () => togglePreviewPane()
+        }],
+        ['preview-browser-tab', () => tr('codeStudio.previewOpenTab', 'Preview: Open in Browser Tab'), {
+            icon: 'external', when: () => hasSourceTab() && window.CodeStudioPreviewModel.isPreviewablePath(activeTab().path), run: () => previewOpenInBrowserTabCommand()
+        }],
+        ['panel-terminal', () => tr('codeStudio.panelTerminal', 'Terminal'), { icon: 'terminal', checked: () => viewIsVisible('terminal'), run: () => toggleView('terminal') }],
+        ['panel-problems', () => tr('codeStudio.panelProblems', 'Problems'), { icon: 'warning', shortcut: 'Ctrl+Shift+M', checked: () => viewIsVisible('problems'), run: () => showView('problems', { focus: true }) }],
+        ['panel-output', () => tr('codeStudio.panelOutput', 'Output'), { icon: 'output', shortcut: 'Ctrl+Shift+U', checked: () => viewIsVisible('output'), run: () => showView('output', { focus: true }) }],
+        ['split-right', () => tr('codeStudio.splitRight', 'Split Right'), { icon: 'split-right', checked: () => state.splitMode === 'right', run: () => splitEditor('right') }],
+        ['split-down', () => tr('codeStudio.splitDown', 'Split Down'), { icon: 'split-down', checked: () => state.splitMode === 'down', run: () => splitEditor('down') }],
+        ['toggle-split', () => tr('codeStudio.toggleSplit', 'Toggle Split Editor'), {
+            icon: 'split-right', shortcut: 'Ctrl+' + String.fromCharCode(92), when: () => !!state.splitMode || hasSourceTab(), run: () => toggleSplitEditor()
+        }],
+        ['zen', () => tr('codeStudio.zenMode', 'Zen Mode'), { icon: 'zen', shortcut: 'Ctrl+K', scope: 'global', checked: () => state.zenMode, run: () => toggleZenMode() }],
+        ['zoom-in', () => tr('codeStudio.zoomIn', 'Zoom In'), { icon: 'zoom-in', shortcut: 'Ctrl+=', scope: 'global', when: () => state.editorFontSize < MAX_EDITOR_FONT_SIZE, run: () => adjustEditorZoom(1) }],
+        ['zoom-out', () => tr('codeStudio.zoomOut', 'Zoom Out'), { icon: 'zoom-out', shortcut: 'Ctrl+-', scope: 'global', when: () => state.editorFontSize > MIN_EDITOR_FONT_SIZE, run: () => adjustEditorZoom(-1) }],
+        ['zoom-reset', () => tr('codeStudio.zoomReset', 'Reset Zoom'), { icon: 'zoom-reset', shortcut: 'Ctrl+0', scope: 'global', when: () => state.editorFontSize !== DEFAULT_EDITOR_FONT_SIZE, run: () => resetEditorZoom() }]
+    ]);
+
+    registerStudioCommands('go', [
+        ['navigate-back', () => tr('codeStudio.navigateBack', 'Go back'), {
+            icon: 'back', shortcut: 'Alt+Left', scope: 'text', when: () => state.tabNavigation.back.length > 0, run: () => navigateTabHistory(-1)
+        }],
+        ['navigate-forward', () => tr('codeStudio.navigateForward', 'Go forward'), {
+            icon: 'forward', shortcut: 'Alt+Right', scope: 'text', when: () => state.tabNavigation.forward.length > 0, run: () => navigateTabHistory(1)
+        }],
+        ['go-to-file', () => tr('codeStudio.quickOpen', 'Quick open'), { icon: 'file', shortcut: 'Ctrl+P', scope: 'global', run: () => openCommandPalette() }],
+        ['go-to-symbol', () => tr('codeStudio.goToSymbol', 'Go to Symbol...'), { icon: 'symbol', when: hasSourceTab, run: () => openGoToSymbol() }],
+        ['go-to-line', () => tr('codeStudio.goToLine', 'Go to Line...'), { icon: 'goto-line', shortcut: 'Ctrl+G', when: hasSourceTab, run: () => openGoToLine() }],
+        ['lsp-references', () => tr('codeStudio.lspFindReferences', 'Find All References'), { icon: 'references', shortcut: 'Shift+F12', scope: 'editor', when: hasSourceTab, run: () => lspFindReferencesCommand() }],
+        ['next-problem', () => tr('codeStudio.nextProblem', 'Next problem'), { icon: 'change-next', shortcut: 'F8', when: () => state.problems.length > 0, run: () => nextProblem(1) }],
+        ['previous-problem', () => tr('codeStudio.previousProblem', 'Previous problem'), { icon: 'change-previous', shortcut: 'Shift+F8', when: () => state.problems.length > 0, run: () => nextProblem(-1) }]
+    ]);
+
+    registerStudioCommands('run', [
+        ['run-entry', () => tr('codeStudio.runNamed', 'Run: {{name}}', { name: runEntryLabel(selectedRunEntry()) }), {
+            icon: 'run', shortcut: 'F5', scope: 'global', when: () => runEntryAvailable(selectedRunEntry()), run: () => runSelectedEntry()
+        }],
+        ['run-current', () => tr('codeStudio.runCurrent', 'Run current file'), { icon: 'run-file', run: () => runCurrentFile() }],
+        ['stop-run', () => tr('codeStudio.stopRun', 'Stop (Ctrl+C in the terminal)'), { icon: 'stop', when: () => canWrite() && !!state.runSession, run: () => stopTerminalRun() }],
+        ['run-checks', () => tr('codeStudio.runDiagnostics', 'Run Checks'), { icon: 'check', run: () => runDiagnostics() }],
+        ['new-terminal', () => tr('codeStudio.newTerminal', 'New Terminal'), { icon: 'terminal-new', run: () => addTerminalSession() }]
+    ]);
+
+    registerStudioCommands('git', [
+        ['git-toggle-blame', () => tr('codeStudio.gitToggleBlame', 'Git: Toggle Blame'), { icon: 'blame', when: hasSourceTab, run: () => toggleGitBlame() }],
+        ['git-file-history', () => tr('codeStudio.gitFileHistory', 'Git: File History'), { icon: 'git-history', when: hasSourceTab, run: () => showGitFileHistory() }]
+    ]);
+
+    // The bottom dock is the terminal most of the time: opening it by key means typing there next.
+    function toggleBottomDock() {
+        toggleDock('bottom');
+        if (dockIsVisible('bottom')) focusView(activeView('bottom'));
+    }
+
+    /* ---- Menus ---- */
+
+    // '-' separates, '?id' leaves the command out while it makes no sense instead of showing it in grey.
+    const STUDIO_MENUS = [
+        ['file', () => tr('desktop.menu_file', 'File'), ['new-file', 'new-folder', 'open-file-dialog', 'upload', '-', 'workspace-switch', 'workspace-connect', '?workspace-reconnect', '?workspace-disconnect',
+            '-', 'save', 'save-all', '-', 'close-tab', 'close-others', 'close-saved', 'close-all', 'reopen-tab', '-', 'open-settings', 'shortcuts']],
+        ['edit', () => tr('desktop.menu_edit', 'Edit'), ['undo', 'redo', '-', 'find', 'replace', 'search', '-', 'toggle-comment', 'format-document', '-', 'select-next-occurrence',
+            'move-line-up', 'move-line-down', 'copy-line-up', 'copy-line-down', 'delete-line', '-', 'fold', 'unfold', '-', 'lsp-rename', 'lsp-quick-fix']],
+        ['view', () => tr('desktop.menu_view', 'View'), ['command-palette', '-', 'layout-code', '?layout-debug', 'layout-review', '-', 'sidebar', 'bottom-dock', 'right-dock', '-', 'outline', 'git-panel',
+            'agent-panel', 'html-preview', '-', 'panel-terminal', 'panel-problems', 'panel-output', '-', 'split-right', 'split-down', 'zen', '-', 'zoom-in', 'zoom-out', 'zoom-reset']],
+        ['go', () => tr('codeStudio.menuGo', 'Go to'), ['navigate-back', 'navigate-forward', 'switch-tab', '-', 'go-to-file', 'go-to-symbol', 'go-to-line', '-', 'lsp-references', '-', 'next-problem', 'previous-problem']],
+        ['run', () => tr('desktop.menu_run', 'Run'), ['run-entry', 'run-current', 'stop-run', '-', 'run-checks', '-', 'new-terminal']]
+    ];
+
+    function commandLabel(id) {
+        const command = commandTable.get(id);
+        return command ? String(callExtension(`label() of command "${id}"`, command.label, id)) : '';
+    }
+
+    // Commands as menu items: with icons for context menus and buttons, plain for the menu bar.
+    function commandMenu(ids, options) {
+        return ids.map(entry => {
+            if (entry === '-') return { type: 'separator' };
+            const optional = entry[0] === '?';
+            const id = optional ? entry.slice(1) : entry;
+            const command = commandTable.get(id);
+            if (!command || (optional && !commandAvailable(id))) return null;
+            const item = {
+                id, label: commandLabel(id), shortcut: shortcutText(command.shortcut), icon: options && options.plain ? '' : command.icon,
+                disabled: !commandAvailable(id), run: () => runCommand(id)
+            };
+            if (command.checked) {
+                item.type = command.group ? 'radio' : 'checkbox';
+                item.checked = !!callExtension(`checked() of command "${id}"`, command.checked, false);
             }
-        ];
-        menus.forEach(menu => menu.items.forEach(item => { item.disabled = !!item.disabled || policyDisables(item.id); }));
-        return menus;
+            return item;
+        }).filter(Boolean);
+    }
+
+    function studioMenus() {
+        return STUDIO_MENUS.map(([id, label, commands]) => ({ id, label: label(), items: () => commandMenu(commands, { plain: true }) }));
+    }
+
+    // The same menus for the desktop: it shows them in its global menu bar, where a theme has one. The shortcuts stay as
+    // they are written, because the desktop compares them with the keys.
+    function studioMenuModel() {
+        return studioMenus().map(menu => ({
+            id: menu.id,
+            label: menu.label,
+            items: menu.items().map(item => (item.type === 'separator' ? item : {
+                id: item.id, label: item.label, shortcut: commandTable.get(item.id).shortcut, disabled: item.disabled, checked: item.checked, action: bind(item.run)
+            }))
+        }));
     }
 
     function renderWindowMenus() {
         if (!state || !state.context || typeof state.context.setWindowMenus !== 'function') return;
-        state.context.setWindowMenus(state.windowId, studioMenuModel());
+        // Many things call this, often several in a row. The desktop builds its menu bar anew each time, so once is enough.
+        if (state.menuFrame) return;
+        const instance = state;
+        const draw = bindInstance(instance, () => {
+            instance.menuFrame = 0;
+            const menus = studioMenuModel();
+            const signature = JSON.stringify(menus);
+            if (instance.menuSignature === signature) return;
+            instance.menuSignature = signature;
+            state.context.setWindowMenus(state.windowId, menus);
+        });
+        instance.menuFrame = requestAnimationFrame(draw);
     }

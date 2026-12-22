@@ -16,7 +16,7 @@
     // reopen documents.
     //
     // Plan 2c builds on lspEnsureClient, lspClientState, lspRequest, lspOnServerRequest, lspNotifyFilesChanged,
-    // lspActionExtensionFactories, lspViewForPath and lspTouch. Names starting with lspAct / LSP_ACT_ belong to plan 2c;
+    // lspActionExtensionFactories and lspViewForPath. Names starting with lspAct / LSP_ACT_ belong to plan 2c;
     // the only one declared here is the contract array lspActionExtensionFactories.
 
     const LSP_PROTOCOL = window.CodeStudioLSPProtocol;
@@ -932,14 +932,15 @@
         }
     }
 
-    // The active file's server: state dot plus label; a click restarts it (renderStatus wires the click).
-    // In an SSH workspace the tooltip names the host; a missing remote server says what to install where.
-    function lspStatusMarkup(tab) {
+    // The language server of the open file in the status bar: a dot for its state, a click starts it again. In an SSH
+    // workspace the tooltip names the host; a missing server says what to install where.
+    function lspStatusItem() {
         const instance = state;
-        if (!isSourceTab(tab) || !lspAvailable(instance, instance && instance.cmModule)) return '';
+        const tab = activeTab();
+        if (!isSourceTab(tab) || !lspAvailable(instance, instance.cmModule)) return null;
         const language = LSP_PROTOCOL.languageForPath(tab.path);
         const conn = language ? lspConnectionOf(instance, language) : null;
-        if (!conn || (conn.state === 'off' && !conn.client)) return '';
+        if (!conn || (conn.state === 'off' && !conn.client)) return null;
         const remote = workspaceIsRemote();
         const host = remote ? workspaceHostLabel() : '';
         const stateText = lspStateText(conn.state, conn);
@@ -953,8 +954,10 @@
             if (remote) hints.push(tr('codeStudio.lspRemoteRunning', 'Runs on {{host}} over SSH', { host }));
             hints.push(tr('codeStudio.lspRestartHint', 'Click to restart the language server'));
         }
-        const title = [label].concat(hints).join('\n');
-        return `<span class="cs-status-item cs-status-lsp" data-clickable data-status-lsp="${esc(language)}" data-lsp-state="${esc(conn.state)}"${remote ? ' data-lsp-remote' : ''} title="${esc(title)}" aria-label="${esc(title)}"><span class="cs-lsp-dot" data-lsp-state="${esc(conn.state)}"></span><span class="cs-status-lsp-label">${esc(label)}</span></span>`;
+        return {
+            text: LSP_SERVER_NAMES[language], title: [label, ...hints].join('\n'), className: 'cs-status-lsp', dataset: { statusLsp: language, lspState: conn.state },
+            dot: conn.state === 'ready' ? 'ready' : conn.state === 'starting' ? 'busy' : ['off', 'idle'].includes(conn.state) ? 'idle' : 'error', run: () => lspRestart(language)
+        };
     }
 
     // --- Code Studio writes ---------------------------------------------------------------------
@@ -1088,10 +1091,6 @@
         const tab = state.openTabs.find(item => isSourceTab(item) && item.path === wanted);
         const view = tab && (tab.focusedView || tab.view);
         return view && view.state ? view : null;
-    }
-
-    function lspTouch(language) {
-        lspTouchConnection(lspConnectionOf(state, language));
     }
 
     // Server-to-client requests the page answers itself. Plan 2c replaces the workspace/applyEdit default through

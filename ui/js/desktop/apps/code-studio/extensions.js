@@ -81,7 +81,7 @@
         const command = commandTable.get(id);
         if (!command) return '';
         const label = String(callExtension(`label() of command "${id}"`, command.label, id));
-        return command.shortcut ? `${label} (${command.shortcut})` : label;
+        return command.shortcut ? `${label} (${shortcutText(command.shortcut)})` : label;
     }
 
     // Returns false when the command is unknown, not available now or failed, otherwise its result (true without one). A
