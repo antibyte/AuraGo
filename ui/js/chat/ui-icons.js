@@ -85,6 +85,7 @@
         { key: 'bell', label: 'Notifications', shape: 'bell', color: '#facc15', aliases: ['notification'] },
         { key: 'skipped', label: 'Skipped', shape: 'skip-forward', color: '#94a3b8', aliases: [] },
         { key: 'speaker', label: 'Speaker', shape: 'speaker', color: '#22c55e', aliases: ['sound'] },
+        { key: 'soundscape', label: 'Soundscape', shape: 'sound-over-water', color: '#22d3ee', aliases: ['ambience'] },
         { key: 'mood-playful', label: 'Playful mood', shape: 'gamepad', color: '#fb7185', aliases: ['playful'] },
         { key: 'laughing', label: 'Laughing feedback', shape: 'laugh-face', color: '#facc15', aliases: [] },
         { key: 'image', label: 'Image', shape: 'image-file', color: '#22c55e', aliases: ['picture'] },

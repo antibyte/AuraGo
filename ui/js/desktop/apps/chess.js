@@ -493,6 +493,8 @@
         const move = tryMove(state, { from, to, promotion });
         if (!move) return;
         clearMoveMarkers(state);
+        /* the 3D board needs the move itself to play a capture that promotes */
+        state.lastMove = { from: move.from, to: move.to };
         syncBoard(state, true);
         finishAppliedMove(state, move, '');
     }

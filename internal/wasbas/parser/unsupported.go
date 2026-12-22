@@ -10,9 +10,9 @@ import (
 // unsupportedWords maps the lower-case words of Part 0 section 4.1 to the
 // feature name of their WB4001 diagnostic. They stay identifiers.
 var unsupportedWords = map[string]string{
-	"addressof": "AddressOf", "event": "Event", "raiseevent": "RaiseEvent", "withevents": "WithEvents",
-	"handles": "Handles", "structure": "Structure", "module": "Module", "namespace": "Namespace",
-	"with": "With", "using": "Using", "synclock": "SyncLock", "friend": "Friend",
+	"withevents": "WithEvents",
+	"handles":    "Handles", "structure": "Structure", "module": "Module", "namespace": "Namespace",
+	"with": "With", "synclock": "SyncLock", "friend": "Friend",
 	"shadows": "Shadows", "overloads": "Overloads", "writeonly": "WriteOnly", "notoverridable": "NotOverridable",
 }
 
@@ -67,16 +67,15 @@ func (p *parser) handles() {
 	}
 }
 
-// endFeature returns "With", "Using", "SyncLock", "Structure", "Module" or
-// "Namespace" when the current token (after End) is that word and ends the
-// statement; "" otherwise.
+// endFeature recognizes unsupported End clauses after closer has handled
+// the block terminators of the current dialect.
 func (p *parser) endFeature() string {
 	t := p.cur()
 	if t.Kind != lexer.IDENT || t.Suffix != 0 || !p.eosAt(1) {
 		return ""
 	}
 	switch word := strings.ToLower(t.Text); word {
-	case "with", "using", "synclock", "structure", "module", "namespace":
+	case "with", "synclock", "structure", "module", "namespace":
 		return unsupportedWords[word]
 	}
 	return ""

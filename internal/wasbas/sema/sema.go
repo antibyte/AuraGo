@@ -77,33 +77,35 @@ type diagKey struct {
 
 // checker holds the state of one Check call.
 type checker struct {
-	opts        Options
-	info        *Info
-	prog        *Program
-	diags       []diag.Diagnostic
-	seen        map[diagKey]bool
-	global      *scope
-	cur         *Module
-	ambiguous   []*Module
-	procScope   *scope
-	scope       *scope
-	proc        *Proc
-	typeSyms    map[string]*Symbol
-	typeDecls   []typeDecl
-	builtinSyms map[*builtins.Builtin]*Symbol
-	labelSyms   map[*ast.LabelStmt]*Symbol
-	doneConsts  map[*ast.ConstStmt]bool
-	globalUses  map[*Proc]map[*Symbol]bool
-	byRefArgs   []byRefArg
-	ctx         context.Context
-	stopped     bool
-	owner       types.Type   // class, interface or TYPE whose member body is checked
-	stmtCall    bool         // the call being checked is a statement (its result is discarded)
-	compound    bool         // the assignment being checked is compound (a property is read and written)
-	classList   []*ClassInfo // classes in declaration order; Part C appends instances
-	ifaceList   []*ifaceDecl
-	enumList    []*enumDecl
-	enumOf      map[*types.EnumType]*enumDecl
+	records      []*types.StructType
+	typesOrdered bool
+	opts         Options
+	info         *Info
+	prog         *Program
+	diags        []diag.Diagnostic
+	seen         map[diagKey]bool
+	global       *scope
+	cur          *Module
+	ambiguous    []*Module
+	procScope    *scope
+	scope        *scope
+	proc         *Proc
+	typeSyms     map[string]*Symbol
+	typeDecls    []typeDecl
+	builtinSyms  map[*builtins.Builtin]*Symbol
+	labelSyms    map[*ast.LabelStmt]*Symbol
+	doneConsts   map[*ast.ConstStmt]bool
+	globalUses   map[*Proc]map[*Symbol]bool
+	byRefArgs    []byRefArg
+	ctx          context.Context
+	stopped      bool
+	owner        types.Type   // class, interface or TYPE whose member body is checked
+	stmtCall     bool         // the call being checked is a statement (its result is discarded)
+	compound     bool         // the assignment being checked is compound (a property is read and written)
+	classList    []*ClassInfo // classes in declaration order; Part C appends instances
+	ifaceList    []*ifaceDecl
+	enumList     []*enumDecl
+	enumOf       map[*types.EnumType]*enumDecl
 
 	// Part C state: the prelude (prelude.go), lambdas (lambdas.go) and
 	// generic instances (generics.go).
@@ -390,6 +392,7 @@ func (c *checker) checkModules(files []*ast.File) {
 	}
 	for _, m := range mods {
 		c.enter(m)
+		c.resolveDelegates(m.File.Body)
 		c.topConsts(m.body)
 	}
 	c.enumValues()

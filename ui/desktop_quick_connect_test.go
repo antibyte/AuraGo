@@ -312,6 +312,134 @@ func TestDesktopQuickConnectConsoleBehaviourBrowser(t *testing.T) {
 	}
 }
 
+// A running session must survive a second click, a click elsewhere needs an
+// answer, and the server must learn the real size and give its reason.
+func TestDesktopQuickConnectSessionGuardBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	browser := newSmokeBrowser(t)
+	page := newQuickConnectShellPage(t, browser, "standard", 1200, 800)
+	defer page.Close()
+	result := page.MustEval(`async()=>{
+        const q=selector=>document.querySelector(selector);
+        const wait=serialShell.wait,out={};
+        const row=id=>q('[data-device-id="'+id+'"]');
+        const dialog=()=>q('.vd-qc-confirm');
+        const answer=action=>dialog().querySelector('[data-action="'+action+'"]').click();
+        const settle=()=>new Promise(r=>setTimeout(r,20));
+        const server=(socket,message)=>socket.onmessage({data:JSON.stringify(message)});
+        const connect=async socket=>{socket.readyState=1;await server(socket,{type:'connected'});};
+        const inTerminal=()=>document.activeElement===serialShell.terminals[serialShell.terminals.length-1].input;
+        await wait(()=>row('ssh-lab')&&q('[data-serial-connect="browser"]'));
+
+        serialShell.fitSize={cols:120,rows:37};
+        row('ssh-lab').focus();row('ssh-lab').click();row('ssh-lab').click();
+        await wait(()=>serialShell.sockets.length===1);await settle();
+        const first=serialShell.sockets[0];
+        out.sizeInURL=first.url.endsWith('&cols=120&rows=37');
+        out.focusAtStart=inTerminal();
+        serialShell.fitSize={cols:100,rows:30};
+        first.readyState=1;
+        await new Promise(r=>setTimeout(r,80));
+        out.nothingBeforeConnected=first.sent.length===0;
+        await connect(first);await server(first,{type:'connected'});await first.onmessage({data:new Uint8Array([65]).buffer});
+        out.sizeOnConnected=JSON.stringify(first.sent)===JSON.stringify(['{"type":"resize","cols":100,"rows":30}']);
+        out.connected=q('[data-qc-statusbar]').dataset.state==='connected';
+
+        row('ssh-lab').focus();row('ssh-lab').click();await settle();
+        out.sameRowKeepsSocket=serialShell.sockets.length===1&&first.closeCount===0&&!dialog()&&inTerminal();
+        const search=q('.vd-qc-search input');
+        search.value='SSH lab';search.dispatchEvent(new Event('input'));search.focus();
+        search.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));await settle();
+        out.enterKeepsSocket=serialShell.sockets.length===1&&first.closeCount===0&&inTerminal();
+        search.value='';search.dispatchEvent(new Event('input'));
+
+        row('vnc-lab').focus();row('vnc-lab').click();row('vnc-lab').click();await settle();
+        out.oneQuestion=document.querySelectorAll('.vd-qc-confirm').length===1;
+        out.questionText=dialog().querySelector('.vd-qc-confirm-msg').textContent;
+        out.cancelFocused=document.activeElement===dialog().querySelector('[data-action="cancel"]');
+        out.primaryNotDanger=!!dialog().querySelector('[data-action="ok"].vd-qc-btn-primary')&&!dialog().querySelector('.vd-qc-btn-danger');
+        answer('cancel');await settle();
+        out.cancelKeepsSocket=!dialog()&&serialShell.rfbs.length===0&&first.closeCount===0&&serialShell.sockets.length===1;
+        row('vnc-lab').click();await settle();answer('ok');
+        await wait(()=>serialShell.rfbs.length===1);
+        out.okSwitches=first.closeCount===1;
+        serialShell.rfbs[0].dispatchEvent(new Event('connect'));await settle();
+        out.vncFocused=serialShell.rfbs[0].focusCount===1;
+
+        row('ssh-lab').click();await settle();answer('ok');
+        await wait(()=>serialShell.sockets.length===2);
+        const second=serialShell.sockets[1];await connect(second);
+
+        q('[data-serial-connect="browser"]').click();await settle();
+        out.serialAsks=!!dialog()&&q('[data-serial-content]').hidden&&serialShell.ports.length===0;
+        answer('cancel');await settle();
+        out.serialCancel=second.closeCount===0&&serialShell.ports.length===0&&q('[data-serial-content]').hidden;
+        q('[data-serial-profile="browser"]').click();await settle();
+        row('ssh-lab').click();await settle();
+        out.rowBringsViewBack=q('[data-serial-content]').hidden&&!q('[data-tab-content]').hidden&&!dialog()&&serialShell.sockets.length===2&&inTerminal();
+
+        await server(second,{type:'disconnected',code:'idle_timeout',limit_minutes:5,message:'raw server text'});
+        second.close();await settle();
+        out.idleBanner=q('.vd-qc-disconnected .vd-qc-placeholder-text').textContent;
+        out.idleTerminal=serialShell.terminals.at(-1).writes.join('').includes('after 5 minutes')&&!serialShell.terminals.at(-1).writes.join('').includes('raw server text');
+
+        q('[data-action="reconnect"]').click();
+        await wait(()=>serialShell.sockets.length===3);
+        out.reconnectWithoutQuestion=!dialog();
+        const third=serialShell.sockets[2];
+        await server(third,{type:'error',code:'ssh_key_unusable',message:'ssh: this private key is passphrase protected'});
+        third.close();await settle();
+        out.keyBanner=q('.vd-qc-disconnected .vd-qc-placeholder-text').textContent;
+        out.keyRawHidden=!serialShell.terminals.at(-1).writes.join('').includes('passphrase protected\x1b');
+
+        q('[data-serial-connect="browser"]').click();
+        await wait(()=>serialShell.ports.length===1&&q('[data-serial-status]').dataset.state==='connected');
+        out.deadSessionNoQuestion=!dialog();
+        q('[data-serial-connect="browser"]').click();await settle();
+        out.sameProfileKept=!dialog()&&serialShell.ports.length===1&&serialShell.ports[0].closeCount===0;
+        row('vnc-lab').click();await settle();
+        out.serialLiveAsks=!!dialog()&&dialog().textContent.includes('USB adapter');
+        answer('cancel');await settle();
+        out.serialSurvives=serialShell.ports[0].closeCount===0&&serialShell.rfbs.length===1;
+
+        const writes=()=>serialShell.requests.filter(([url,options])=>url.startsWith('/api/desktop/integrations/')&&options.method&&options.method!=='GET').length;
+        q('[data-qc-add-server]').click();
+        const field=(name,value)=>{const input=q('.vd-qc-modal [name="'+name+'"]');input.value=value;input.dispatchEvent(new Event('change',{bubbles:true}));};
+        field('protocol','rdp');field('name','Desk');field('host','192.0.2.20');
+        q('.vd-qc-modal [data-action="save"]').click();await settle();
+        out.rdpNeedsUsername=writes()===0&&!!q('.vd-qc-modal')&&q('.vd-qc-notify').textContent.includes('Name, host and username are required');
+        field('protocol','vnc');
+        q('.vd-qc-modal [data-action="save"]').click();await settle();
+        out.vncSavesWithoutUsername=writes()>0;
+        serialShell.cleanup();
+        out.errors=window.__shellErrors;
+        return out;
+    }`)
+	for _, key := range []string{
+		"sizeInURL", "focusAtStart", "nothingBeforeConnected", "sizeOnConnected", "connected", "sameRowKeepsSocket", "enterKeepsSocket",
+		"oneQuestion", "cancelFocused", "primaryNotDanger", "cancelKeepsSocket", "okSwitches", "vncFocused",
+		"serialAsks", "serialCancel", "rowBringsViewBack", "idleTerminal", "reconnectWithoutQuestion", "keyRawHidden",
+		"deadSessionNoQuestion", "sameProfileKept", "serialLiveAsks", "serialSurvives",
+		"rdpNeedsUsername", "vncSavesWithoutUsername",
+	} {
+		if !result.Get(key).Bool() {
+			t.Errorf("%s failed: %s", key, result.JSON("", ""))
+		}
+	}
+	for key, want := range map[string]string{
+		"questionText": `The session with "SSH lab" is still running. Connecting to "VNC lab" will end it.`,
+		"idleBanner":   "Disconnected after 5 minutes without activity.",
+		"keyBanner":    "The stored private key cannot be used. It is protected by a passphrase or has an unsupported format. Store a key without a passphrase, or a password.",
+	} {
+		if got := result.Get(key).Str(); got != want {
+			t.Errorf("%s = %q, want %q", key, got, want)
+		}
+	}
+	if len(result.Get("errors").Arr()) != 0 {
+		t.Errorf("browser errors: %s", result.Get("errors").JSON("", ""))
+	}
+}
+
 func TestDesktopQuickConnectRDPContract(t *testing.T) {
 	t.Parallel()
 

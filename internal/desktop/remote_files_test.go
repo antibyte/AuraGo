@@ -523,6 +523,10 @@ func TestResolveFileTarget(t *testing.T) {
 	rdp := func(cred, user, vaultID string) inventory.DeviceRecord {
 		return inventory.DeviceRecord{ID: "r", Name: "r", Protocol: "rdp", IPAddress: "10.1.1.1", Port: 3389, Username: user, VaultSecretID: vaultID, CredentialID: cred}
 	}
+	noAddress := func(d inventory.DeviceRecord) inventory.DeviceRecord {
+		d.IPAddress = ""
+		return d
+	}
 	type tc struct {
 		name     string
 		dev      inventory.DeviceRecord
@@ -542,11 +546,11 @@ func TestResolveFileTarget(t *testing.T) {
 		{name: "vnc", dev: inventory.DeviceRecord{ID: "v", Protocol: "vnc", IPAddress: "1.1.1.1"}, fa: inventory.FileAccess{Mode: "sftp"}, codeWant: "file_access_unsupported"},
 		{name: "none", dev: inventory.DeviceRecord{ID: "v", Protocol: "none", IPAddress: "1.1.1.1"}, fa: inventory.FileAccess{Mode: "sftp"}, codeWant: "file_access_unsupported"},
 		{name: "sftp device secret, port from settings", dev: rdp("", "u", "v/dev"), fa: inventory.FileAccess{Mode: "sftp", SFTPPort: 2222}, backend: "sftp", host: "10.1.1.1", port: 2222, user: "u", secret: "devpw"},
-		{name: "sftp prefers key over password", dev: rdp(credKeyID, "", ""), fa: inventory.FileAccess{Mode: "sftp", SFTPPort: 22}, backend: "sftp", host: "cred.example", port: 22, user: "kuser", secret: "KEYDATA"},
+		{name: "sftp prefers key over password", dev: rdp(credKeyID, "", ""), fa: inventory.FileAccess{Mode: "sftp", SFTPPort: 22}, backend: "sftp", host: "10.1.1.1", port: 22, user: "kuser", secret: "KEYDATA"},
 		{name: "smb splits domain", dev: rdp(credPwID, "", ""), fa: inventory.FileAccess{Mode: "smb", SMBShare: "Data"}, backend: "smb", host: "10.1.1.1", port: fileSMBPort, user: "bob", domain: "LAB", secret: "credpw", share: "Data"},
 		{name: "smb keeps user@domain", dev: rdp("", "bob@lab.local", "v/dev"), fa: inventory.FileAccess{Mode: "smb", SMBShare: "C$"}, backend: "smb", host: "10.1.1.1", port: fileSMBPort, user: "bob@lab.local", secret: "devpw", share: "C$"},
 		{name: "smb without password", dev: rdp(credNoPwID, "", ""), fa: inventory.FileAccess{Mode: "smb", SMBShare: "C$"}, wantErr: "secret is missing"},
-		{name: "override ignores its host", dev: rdp(credKeyID, "", ""), fa: inventory.FileAccess{Mode: "smb", SMBShare: "C$", CredentialID: overrideID}, backend: "smb", host: "cred.example", port: fileSMBPort, user: "ovuser", secret: "ovpw", share: "C$"},
+		{name: "override ignores its host", dev: noAddress(rdp(credKeyID, "", "")), fa: inventory.FileAccess{Mode: "smb", SMBShare: "C$", CredentialID: overrideID}, backend: "smb", host: "cred.example", port: fileSMBPort, user: "ovuser", secret: "ovpw", share: "C$"},
 		{name: "override on plain device uses device host", dev: rdp("", "u", "v/dev"), fa: inventory.FileAccess{Mode: "sftp", SFTPPort: 22, CredentialID: overrideID}, backend: "sftp", host: "10.1.1.1", port: 22, user: "ovuser", secret: "ovpw"},
 		{name: "unresolved auto", dev: rdp("", "u", "v/dev"), fa: inventory.FileAccess{Mode: "auto"}, wantErr: "not resolved"},
 	}

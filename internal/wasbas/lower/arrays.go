@@ -61,13 +61,18 @@ func (fs *fnState) emptyArray(t *types.ArrayType) *ir.Value {
 	for d := 0; d < t.Rank; d++ {
 		fields = append(fields, fs.i32(0), fs.i32(0))
 	}
-	return fs.dop(ir.OpStructNew, ir.Ref(h), h, fields...)
+	return fs.dop(ir.OpStructNew, ir.Ref(h), h, append(fields, fs.i32(0))...)
 }
 
 // newData allocates total default elements; TYPE elements each get a fresh value.
 func (fs *fnState) newData(t *types.ArrayType, total *ir.Value) *ir.Value {
 	_, dh := fs.arrHeap(t)
 	data := fs.dop(ir.OpDataNew, ir.Ref(dh), dh, total, fs.zero(t.Elem))
+	if inner, ok := t.Elem.(*types.ArrayType); ok {
+		fs.loopN(total, func(k *ir.Value) {
+			fs.dop(ir.OpDataSet, ir.Void, dh, data, k, fs.emptyArray(inner))
+		})
+	}
 	if st, ok := t.Elem.(*types.StructType); ok {
 		fs.loopN(total, func(k *ir.Value) {
 			fs.dop(ir.OpDataSet, ir.Void, dh, data, k, fs.newStruct(st))
@@ -77,12 +82,20 @@ func (fs *fnState) newData(t *types.ArrayType, total *ir.Value) *ir.Value {
 }
 
 func (fs *fnState) arrayObj(t *types.ArrayType, data *ir.Value, lbs, lens []*ir.Value) *ir.Value {
+	return fs.arrayHeader(t, data, lbs, lens, false)
+}
+
+func (fs *fnState) arrayHeader(t *types.ArrayType, data *ir.Value, lbs, lens []*ir.Value, fixed bool) *ir.Value {
 	h, _ := fs.arrHeap(t)
 	fields := []*ir.Value{data}
 	for d := range lbs {
 		fields = append(fields, lbs[d], lens[d])
 	}
-	return fs.dop(ir.OpStructNew, ir.Ref(h), h, fields...)
+	var flag int64
+	if fixed {
+		flag = 1
+	}
+	return fs.dop(ir.OpStructNew, ir.Ref(h), h, append(fields, fs.i32(flag))...)
 }
 
 func (fs *fnState) intExpr(e ast.Expr) *ir.Value {
@@ -120,21 +133,17 @@ func arrayOf(sym *sema.Symbol) *types.ArrayType {
 	return t
 }
 
-// arrayRef loads the array object that a ReDim or Erase item names, with its type and
-// whether it is dynamic. A field of the current object or a Shared field has a MemberRef
-// (B5 arrayVar) and is dynamic unless declared with bounds; a variable or parameter keeps
-// the P1 path.
-func (fs *fnState) arrayRef(id *ast.Ident) (*ir.Value, *types.ArrayType, bool) {
-	if mr := fs.l.info.Members[id]; mr != nil {
-		t, ok := mr.Member.Type.(*types.ArrayType)
-		if !ok {
-			panic(internalf("%s is not an array", id.Name))
+// arrayRef evaluates a variable or a qualified array field exactly once.
+func (fs *fnState) arrayRef(e ast.Expr) (*ir.Value, *types.ArrayType, int64) {
+	if id, ok := e.(*ast.Ident); ok {
+		if mr := fs.l.info.Members[id]; mr != nil {
+			return fs.memberRefLval(mr).load(), mr.Member.Type.(*types.ArrayType), 0
 		}
-		f := mr.Member.Field
-		return fs.memberRefLval(mr).load(), t, f == nil || len(f.Dims) == 0
+		sym := fs.symOf(id)
+		return fs.load(sym), arrayOf(sym), fs.baseOf(id)
 	}
-	sym := fs.symOf(id)
-	return fs.load(sym), arrayOf(sym), sym.Dynamic
+	v, typ := fs.exprT(e)
+	return v, typ.(*types.ArrayType), 0
 }
 
 // dimArray stores a new array object: allocated with bounds, or unallocated for "()".
@@ -145,16 +154,18 @@ func (fs *fnState) dimArray(sym *sema.Symbol, dv *ast.DimVar) {
 		return
 	}
 	lbs, lens, total := fs.bounds(dv.Dims, int64(sym.Base))
-	fs.store(sym, fs.arrayObj(t, fs.newData(t, total), lbs, lens))
+	fs.store(sym, fs.arrayHeader(t, fs.newData(t, total), lbs, lens, !sym.Dynamic))
 }
 
 // redim replaces data and bounds of the existing object in place, so every variable,
 // parameter and field that holds the array sees the change.
 func (fs *fnState) redim(s *ast.ReDimStmt) {
 	for _, item := range s.Items {
-		obj, t, _ := fs.arrayRef(item.Name)
+		obj, t, base := fs.arrayRef(item.Name)
 		h, _ := fs.arrHeap(t)
-		lbs, lens, total := fs.bounds(item.Dims, fs.baseOf(item.Name))
+		lbs, lens, total := fs.bounds(item.Dims, base)
+		fixed := fs.sget(h, obj, 1+2*t.Rank)
+		fs.raiseIfNonZero(fs.v(ir.OpMul, ir.I32, fixed, fs.i32(9)))
 		data := fs.newData(t, total)
 		if s.Preserve {
 			fs.preserve(t, obj, data, lbs, lens)
@@ -210,18 +221,22 @@ func (fs *fnState) preserve(t *types.ArrayType, obj, data *ir.Value, lbs, lens [
 // erase makes a dynamic array unallocated and resets a fixed array to default elements.
 func (fs *fnState) erase(s *ast.EraseStmt) {
 	for _, id := range s.Names {
-		obj, t, dynamic := fs.arrayRef(id)
+		obj, t, _ := fs.arrayRef(id)
 		h, dh := fs.arrHeap(t)
-		if dynamic {
-			fs.sset(h, obj, 0, fs.dop(ir.OpDataNew, ir.Ref(dh), dh, fs.i32(0), fs.zero(t.Elem)))
-			for d := 0; d < t.Rank; d++ {
-				fs.sset(h, obj, 1+2*d, fs.i32(0))
-				fs.sset(h, obj, 2+2*d, fs.i32(0))
-			}
-			continue
-		}
+		fixed, dynamic, done := fs.f.NewBlock(), fs.f.NewBlock(), fs.f.NewBlock()
+		fs.branch(fs.sget(h, obj, 1+2*t.Rank), fixed, dynamic)
+		fs.start(fixed)
 		old := fs.sget(h, obj, 0)
 		fs.sset(h, obj, 0, fs.newData(t, fs.dop(ir.OpDataLen, ir.I32, dh, old)))
+		fs.jump(done)
+		fs.start(dynamic)
+		fs.sset(h, obj, 0, fs.dop(ir.OpDataNew, ir.Ref(dh), dh, fs.i32(0), fs.zero(t.Elem)))
+		for d := 0; d < t.Rank; d++ {
+			fs.sset(h, obj, 1+2*d, fs.i32(0))
+			fs.sset(h, obj, 2+2*d, fs.i32(0))
+		}
+		fs.jump(done)
+		fs.start(done)
 	}
 }
 

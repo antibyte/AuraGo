@@ -230,10 +230,11 @@
 .hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] :is(.hd-gauge-needle, .hd-gauge-needle-shadow) { display: none; } /* no value, no needle: a dimmed needle (40 %: 1.51:1, 70 %: 2.11:1 on the face) still reads as a reading */
 
 /* H7 big temperature readout: amber VFD digits in a black window across the body (right aligned, so a changing value never shifts the box). The title above is the engraved plate. */
-.hd-widget[data-hd-family="tactile"] .hd-vfd { flex: 1 1 auto; display: flex; justify-content: flex-end; align-items: flex-end; box-sizing: border-box; background: var(--hd-t-window); box-shadow: var(--hd-window-shadow); border-radius: var(--hd-radius-control); padding: 3px 8px; }
+.hd-widget[data-hd-family="tactile"] .hd-vfd { flex: 1 1 auto; display: flex; justify-content: flex-end; align-items: flex-end; box-sizing: border-box; background: var(--hd-t-window); box-shadow: var(--hd-window-shadow); border-radius: var(--hd-radius-control); padding: 5px 10px; }
 .hd-widget[data-hd-family="tactile"] .hd-vfd .hd-numeral { font-family: var(--hd-font-vfd); font-weight: 500; color: var(--hd-t-vfd); text-shadow: var(--hd-vfd-glow);
   font-size: calc(min(calc(var(--hd-body-h) / var(--hd-num-cap)), calc((var(--hd-body-w) - 16px) / 3.5), var(--hd-num-hero-max)) * 0.86); }
-.hd-widget[data-hd-family="tactile"] .hd-vfd :is(.hd-num-frac, .hd-num-deg) { translate: 0 -0.11em; } /* Geist Mono: lifts the decimal and the degree sign to the top of the integer (measured 2 px low) */
+.hd-widget[data-hd-family="tactile"] .hd-vfd .hd-num-deg { translate: 0 -0.11em; color: var(--hd-t-vfd); } /* Geist Mono: lifts the degree sign to the top of the integer (measured 2 px low) */
+.hd-widget[data-hd-family="tactile"] .hd-vfd .hd-num-frac:not(:empty) { margin-inline-start: -0.13em; letter-spacing: -0.1em; } /* a monospaced comma takes a whole digit: it closes up to the digits */
 .hd-widget[data-hd-family="tactile"] .hd-vfd .hd-num-unit { color: var(--hd-t-vfd); }
 .hd-widget[data-hd-family="tactile"] .hd-vfd .hd-num-trend { color: var(--hd-t-vfd); }
 .hd-widget[data-hd-family="tactile"][data-hd-stale="true"] .hd-vfd .hd-numeral { color: color-mix(in srgb, var(--hd-t-vfd) 60%, transparent); text-shadow: none; }

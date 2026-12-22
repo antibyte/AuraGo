@@ -171,13 +171,13 @@
         node.appendChild(el('span', { class: 'hd-dial-cap', 'aria-hidden': 'true' }, el('span', { class: 'hd-dial-pointer' })));
         const readoutHost = el('span', { class: 'hd-dial-readout' });
         const readout = readoutKind === 'numeral' ? E.prim.numeral({ chars: 4, unit: o.unit, decimals: o.decimals, lang, size: o.size })
-            : readoutKind === 'seg7' ? E.prim.segReadout({ digits: 4, decimals: o.decimals, unit: o.unit, lang, size: o.size }) : null;
+            : readoutKind === 'seg7' ? E.prim.segReadout({ digits: 4, fit: 3, decimals: o.decimals, unit: o.unit, lang, size: o.size }) : null;
         // Readout children: caption main, action, main readout, word, sub (icon + numeral or seg7), caption sub.
         const extra = !!o.extra, caps = Array.isArray(o.captions) ? o.captions : null;
         const caption = (which, text) => el('span', { class: 'hd-dial-caption', 'data-for': which, text: typeof text === 'string' ? text : '' });
         const actionEl = extra ? el('span', { class: 'hd-dial-action' }) : null, wordEl = o.word ? el('span', { class: 'hd-dial-word' }) : null;
         const subOpts = { chars: 4, unit: o.unit, decimals: o.decimals, lang, size: o.size }, subRead = !extra ? null
-            : o.subReadout === 'seg7' ? E.prim.segReadout(Object.assign({ digits: 4 }, subOpts)) : E.prim.numeral(subOpts);
+            : o.subReadout === 'seg7' ? E.prim.segReadout(Object.assign({ digits: 4, fit: 3 }, subOpts)) : E.prim.numeral(subOpts);
         if (extra && caps) readoutHost.appendChild(caption('main', caps[0]));
         if (actionEl) readoutHost.appendChild(actionEl);
         if (readout) readoutHost.appendChild(readout.el);

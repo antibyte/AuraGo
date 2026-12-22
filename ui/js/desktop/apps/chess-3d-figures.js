@@ -5,7 +5,9 @@
  * chess-3d.js stays the owner of the board; it asks this module for entries
  * that look like its own ({ mesh, code, ... }) plus a `figure` record, and
  * calls walk / capture / retire / spawn / update / finishAll at the places
- * where the classic set tweens or removes a piece.
+ * where the classic set tweens or removes a piece. A capture is played as a
+ * duel (chess-3d-duel.js, ctx.duel) when its pack is there; the walk-up slash
+ * and fall below remain the fallback.
  *
  * Assets: /3d/chess/figures-v1/<side>-<piece>.glb with the clips "idle",
  * "walk", "fall" and optionally "attack", plus manifest.json. Every clip but
@@ -493,7 +495,8 @@
       if (disposed || ctx.reduced) return;
       Array.from(running).forEach((f) => tickFig(f, dt));
       Array.from(celebrants).forEach((f) => tickCelebrant(f, dt));
-      Array.from(figs).forEach((f) => { f.mixer.update(dt); sound.tickWalk(f); });
+      /* a duel drives the mixers of its pair on its own clock */
+      Array.from(figs).forEach((f) => { if (!f.duel) f.mixer.update(dt); sound.tickWalk(f); });
     }
 
     /* True while any figure is still walking, fighting, falling or appearing. */
@@ -556,6 +559,25 @@
       return victim;
     }
 
+    /* ---- duels ---- */
+
+    function duelStep(f, victim, target) {
+      return ctx.duel.step({
+        kind: f.key.slice(6),
+        attacker: f,
+        victim: victim,
+        target: target.clone(),
+        others: () => Array.from(figs).filter((o) => o !== f && o !== victim && !o.hold && o.holder.visible),
+        rest: (key) => (protos.has(key) ? protos.get(key).scene : null),
+        play: play,
+        alive: () => figs.has(f),
+        remove: () => removeFig(victim)
+      });
+    }
+
+    /* The loaded figure models, for compiling their shader variants ahead of a duel. */
+    const scenes = () => Array.from(protos.values(), (proto) => proto.scene);
+
     /* ---- movement ---- */
 
     function route(entry, start, target, castle) {
@@ -609,8 +631,11 @@
       f.walkScale = scale;
       f.speed = f.walkSpeed * scale;
       const steps = [];
-      if (victim) startVictim(victim);
-      if (victim && total > ctx.square * STANDOFF + EPS) {
+      const duel = !!(victim && ctx.duel && !(opts && opts.castle) && ctx.duel.ready(f.key.slice(6), f.key, victim.key));
+      if (victim && !duel) startVictim(victim);
+      if (duel) {
+        steps.push(duelStep(f, victim, target));
+      } else if (victim && total > ctx.square * STANDOFF + EPS) {
         const vpos = victim.holder.position;
         /* En passant: the victim stands beside the start, so stop where the
            route comes closest to it instead of short of the empty target. */
@@ -714,6 +739,7 @@
       update: update,
       finishAll: finishAll,
       busy: busy,
+      scenes: scenes,
       celebrate: celebrate,
       stopCelebration: stopCelebration,
       celebrating: () => celebrants.size,

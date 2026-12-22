@@ -128,6 +128,10 @@ AddBody hub, "dynamic", "box"
 #### See also
 [[RemoveBody]] · [[PhysicsStep]] · [[BodyMaterial]] · [[ApplyImpulse]] · [[physics]]
 
+## AddHandler {#ref-addhandler}
+
+`AddHandler Changed, AddressOf Show` registers a matching Sub for an event. Registrations run in order. Keep the same callback or receiver for [[ref-removehandler]].
+
 ## AddPoint {#ref-addpoint}
 
 {{signatures AddPoint}}
@@ -170,6 +174,10 @@ points: 100
 
 #### See also
 [[CreatePoints]] · [[CreateEmitter]] · [[3d-look]]
+
+## AddressOf {#ref-addressof}
+
+`AddressOf Show` creates a callback for a named procedure. `AddressOf view.Show` binds the current object. The expected signature selects a matching overload. See [[ref-delegate]].
 
 ## AddTriangle {#ref-addtriangle}
 
@@ -834,6 +842,10 @@ Print "code: " & Asc(empty)
 #### See also
 [[Chr]] · [[Len]] · [[Mid]] · [[strings]]
 
+## Async {#ref-async}
+
+`Async Function Twice(n As Integer) As Task(Of Integer)` starts a worker when called. Use `Return n * 2` to supply the result. See [[ref-await]].
+
 ## Atn {#ref-atn}
 
 {{signatures Atn}}
@@ -871,3 +883,7 @@ a 45 degree slope is 45 degrees
 
 #### See also
 [[Cos]] · [[Sin]] · [[Tan]] · [[math]]
+
+## Await {#ref-await}
+
+`Print Await pending` reads a task result. A failed worker raises `ThreadError`. Use `pending.Done` to poll and `pending.Cancel()` to request cancellation.

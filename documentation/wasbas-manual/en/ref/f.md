@@ -520,6 +520,10 @@ For *counter* = *start* To *end* [Step *step*]
     *statements*
 Next [*counter*]
 
+For *counter* As *type* = *start* To *end* [Step *step*]
+    *statements*
+Next [*counter*]
+
 For Each *item* [As *type*] In *source*
     *statements*
 Next [*item*]
@@ -529,8 +533,7 @@ Repeats statements with a counter that runs through a range of numbers. As `For 
 element of an array or a collection.
 
 #### Parameters
-- *counter* — a numeric variable, declared before the loop. It cannot be an array element or a field, and `For`
-  cannot declare it.
+- *counter* — a numeric variable. `As` declares a counter local to the loop. Without `As`, declare the variable before the loop.
 - *start*, *end* — the first value and the limit, converted to the type of *counter*.
 - *step* — the amount added after each pass, 1 when omitted. It may be negative, and with a `Single` or `Double`
   counter it may be fractional.
@@ -1038,3 +1041,9 @@ average: 3.5
 
 #### See also
 [[Sub]] · [[Return]] · [[Exit]] · [[Optional]] · [[ByRef]]
+
+## Format {#ref-format}
+
+{{signatures Format}}
+
+Formats a number as text. For example, `Format(12.5, "F2")` produces `12.50`. The format also accepts the standard numeric forms supported by the runtime. See [[string-interpolation]].

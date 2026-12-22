@@ -581,6 +581,10 @@ work.</p>
     <var>statements</var>
 Next <span class="wbm-opt">[<var>counter</var>]</span>
 
+For <var>counter</var> As <var>type</var> = <var>start</var> To <var>end</var> <span class="wbm-opt">[Step <var>step</var>]</span>
+    <var>statements</var>
+Next <span class="wbm-opt">[<var>counter</var>]</span>
+
 For Each <var>item</var> <span class="wbm-opt">[As <var>type</var>]</span> In <var>source</var>
     <var>statements</var>
 Next <span class="wbm-opt">[<var>item</var>]</span></pre>
@@ -588,8 +592,7 @@ Next <span class="wbm-opt">[<var>item</var>]</span></pre>
 element of an array or a collection.</p>
 <h4 id="ref-for--parameters">Parameters</h4>
 <ul>
-<li><em>counter</em> — a numeric variable, declared before the loop. It cannot be an array element or a field, and <code>For</code>
-cannot declare it.</li>
+<li><em>counter</em> — a numeric variable. <code>As</code> declares a counter local to the loop. Without <code>As</code>, declare the variable before the loop.</li>
 <li><em>start</em>, <em>end</em> — the first value and the limit, converted to the type of <em>counter</em>.</li>
 <li><em>step</em> — the amount added after each pass, 1 when omitted. It may be negative, and with a <code>Single</code> or <code>Double</code>
 counter it may be fractional.</li>
@@ -1111,5 +1114,19 @@ as in Visual Basic .NET.</p>
 </aside>
 <h4 id="ref-function--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-sub" data-anchor="ref-sub">Sub</a> · <a class="wbm-xref" href="#ref-return" data-anchor="ref-return">Return</a> · <a class="wbm-xref" href="#ref-exit" data-anchor="ref-exit">Exit</a> · <a class="wbm-xref" href="#ref-optional" data-anchor="ref-optional">Optional</a> · <a class="wbm-xref" href="#ref-byref" data-anchor="ref-byref">ByRef</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-format">
+<h2 id="ref-format">Format</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · String</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Format(value As Long, format As String) As String</code></td><td><code>String</code></td></tr>
+<tr><td><code>Format(value As Double, format As String) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Formats a number as text. For example, <code>Format(12.5, &quot;F2&quot;)</code> produces <code>12.50</code>. The format also accepts the standard numeric forms supported by the runtime. See <a class="wbm-xref" href="#string-interpolation" data-anchor="string-interpolation">string-interpolation</a>.</p>
 </section>
 </article>

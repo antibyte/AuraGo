@@ -107,7 +107,7 @@ func TestDesktopHomeDashWidgetFitBrowser(t *testing.T) {
 			t.Fatalf("create %s: %v", outDir, err)
 		}
 	}
-	families := []string{"glass", "tactile", "minimal", "instrument"}
+	families := []string{"glass", "aurora", "minimal", "blueprint", "tactile", "clay", "instrument", "deco"}
 	if raw := strings.TrimSpace(os.Getenv("HOMEDASH_WF_FAMILIES")); raw != "" {
 		families = strings.Split(raw, ",")
 	}

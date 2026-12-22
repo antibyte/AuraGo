@@ -1,0 +1,44 @@
+/* HomeDash themes on their own style family: Glass, Tactile, Minimal and Instrument. The family files draw the controls; these rules give the four themes the frame and
+   the type that go with their palettes (homedash-theme-palettes.css). Tokens only; they hold under every palette mode. */
+
+/* Glass: one light edge from the top left, a deep soft shadow in the colour of the scene. */
+.hd-widget[data-hd-theme="glass"] {
+  --hd-g-sheen: linear-gradient(158deg, color-mix(in srgb, var(--hd-edge-tint) 11%, transparent), color-mix(in srgb, var(--hd-edge-tint) 2%, transparent) 38%, transparent 62%);
+  --hd-shadow-card: var(--hd-edge-hi), var(--hd-shadow-contact), 0 18px 36px -16px color-mix(in srgb, var(--hd-shadow-ink) var(--hd-sa-5), transparent);
+  --hd-edge-hi: inset 0 1px 0 color-mix(in srgb, var(--hd-edge-tint) 22%, transparent);
+  --hd-label-size: 13px; --hd-font-ui: "Geist", "Inter", system-ui, sans-serif; --hd-font-num: "Geist", "Inter", system-ui, sans-serif;
+}
+.hd-root:not([data-hd-palette="theme"]) .hd-widget[data-hd-theme="glass"] { --hd-card-border: 1px solid color-mix(in srgb, var(--hd-edge-tint) 13%, transparent); }
+.hd-root[data-hd-scheme="light"]:not([data-hd-palette="theme"]) .hd-widget[data-hd-theme="glass"] { --hd-card-border: 1px solid color-mix(in srgb, var(--hd-edge-tint) 80%, transparent); }
+
+/* Tactile: warm panel, a screw in each corner of a card that has room for it. */
+.hd-widget[data-hd-theme="tactile"] {
+  --hd-label-size: 13px; --hd-label-tracking: 0.045em;
+  --hd-t-screw: radial-gradient(circle at 50% 50%, transparent 0 3.4px, var(--hd-t-screw-edge) 3.9px 4.3px, transparent 4.8px), linear-gradient(38deg, transparent 44%, var(--hd-t-screw-edge) 45% 55%, transparent 56%), radial-gradient(circle at 36% 30%, var(--hd-t-screw-hi), var(--hd-t-screw-lo) 78%);
+  --hd-t-screw-head: radial-gradient(circle closest-side, var(--hd-shadow-ink) 88%, transparent);
+  --hd-t-screw-edge: color-mix(in srgb, var(--hd-shadow-ink) 62%, var(--hd-t-panel-mid)); --hd-t-screw-hi: color-mix(in srgb, var(--hd-edge-tint) 34%, var(--hd-t-panel-mid)); --hd-t-screw-lo: color-mix(in srgb, var(--hd-shadow-ink) 22%, var(--hd-t-panel-mid));
+}
+@container hd-widget (min-width: 250px) and (min-height: 190px) {
+  .hd-widget[data-hd-theme="tactile"]:not([data-kind]) > .hd-frame::after { content: ""; position: absolute; inset: 6px; pointer-events: none; background: var(--hd-t-screw), var(--hd-t-screw), var(--hd-t-screw), var(--hd-t-screw);
+    background-size: 8px 8px; background-repeat: no-repeat; background-position: 0 0, 0 0, 0 0, 100% 0, 100% 0, 100% 0, 0 100%, 0 100%, 0 100%, 100% 100%, 100% 100%, 100% 100%;
+    -webkit-mask: var(--hd-t-screw-head) 0 0 / 8px 8px no-repeat, var(--hd-t-screw-head) 100% 0 / 8px 8px no-repeat, var(--hd-t-screw-head) 0 100% / 8px 8px no-repeat, var(--hd-t-screw-head) 100% 100% / 8px 8px no-repeat;
+    mask: var(--hd-t-screw-head) 0 0 / 8px 8px no-repeat, var(--hd-t-screw-head) 100% 0 / 8px 8px no-repeat, var(--hd-t-screw-head) 0 100% / 8px 8px no-repeat, var(--hd-t-screw-head) 100% 100% / 8px 8px no-repeat; }
+  .hd-widget[data-hd-theme="tactile"]:not([data-kind]) > .hd-frame { --hd-pad-i: 20px; --hd-pad-b: 18px; } }
+
+/* Minimal: cards without a line on their own paper, larger and lighter numerals, the accent as the one mark of a value. */
+.hd-widget[data-hd-theme="minimal"] { --hd-label-size: 13px; --hd-num-weight: 300; --hd-num-tracking: -0.045em; }
+.hd-root:not([data-hd-palette="theme"]) .hd-widget[data-hd-theme="minimal"] { --hd-card-border: 1px solid transparent; }
+.hd-root[data-hd-scheme="light"]:not([data-hd-palette="theme"]) .hd-widget[data-hd-theme="minimal"] { --hd-shadow-card: 0 1px 0 color-mix(in srgb, var(--hd-shadow-ink) 7%, transparent); }
+
+/* Instrument: the panel takes the tint of the light it shows; a lit header line above the glass. */
+.hd-widget[data-hd-theme="instrument"] {
+  --hd-label-size: 12px; --hd-label-tracking: 0.07em;
+  --hd-card-bg: radial-gradient(120% 90% at 50% -30%, color-mix(in srgb, var(--hd-i-hud) 11%, transparent), transparent 70%), linear-gradient(180deg, color-mix(in srgb, var(--hd-i-hud) 4%, var(--hd-i-panel-hi)), var(--hd-i-panel-lo));
+}
+@container hd-widget (max-width: 79px) { .hd-widget[data-hd-theme="instrument"] .hd-title { letter-spacing: -0.04em; } }
+
+/* The level of a slider or a bar in the line-drawn themes: the accent itself, not a mix with the ink. */
+.hd-widget:is([data-hd-theme="minimal"], [data-hd-theme="blueprint"], [data-hd-theme="deco"]) :is(.hd-slider-fill, .hd-bar-fill, .hd-bar-bulb) { background: color-mix(in srgb, var(--hd-value-colour) 90%, var(--hd-ink)); }
+
+/* A tab strip that belongs to the theme. */
+.hd-root[data-hd-theme="blueprint"] .hd-tab, .hd-root[data-hd-theme="deco"] .hd-tab { border-radius: 2px; }

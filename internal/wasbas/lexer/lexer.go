@@ -49,6 +49,8 @@ func (lx *lexer) run() {
 			lx.blockComment()
 		case c == '"':
 			lx.stringLit()
+		case !lx.qb && c == '$' && lx.at(lx.pos+1) == '"':
+			lx.interpolated()
 		case isDigit(c) || (c == '.' && isDigit(lx.at(lx.pos+1))):
 			lx.number()
 		case c == '&' && isBaseLetter(lx.at(lx.pos+1)) && isBasedChar(lx.at(lx.pos+2)):
@@ -177,6 +179,11 @@ func (lx *lexer) stringLit() {
 		i++
 	}
 	lx.pos = i
+	if !lx.qb && (lx.at(i) == 'C' || lx.at(i) == 'c') && !identRuneAt(lx.src, i+1) {
+		lx.pos++
+		lx.emit(STRING, start, lx.pos, b.String(), 'C')
+		return
+	}
 	lx.emit(STRING, start, i, b.String(), 0)
 }
 
@@ -215,6 +222,13 @@ func (lx *lexer) ident() {
 		return
 	}
 	if k, ok := keywords[lower]; ok && !(lx.qb && qbIdentWords[k]) {
+		if !lx.qb && lx.at(i) == '=' {
+			if assign, ok := map[Kind]Kind{AND: ANDASSIGN, OR: ORASSIGN, XOR: XORASSIGN, MOD: MODASSIGN}[k]; ok {
+				lx.pos = i + 1
+				lx.emit(assign, start, lx.pos, lx.src[start:lx.pos], 0)
+				return
+			}
+		}
 		if lx.qb && lx.qbKeyword(k, start, i) {
 			return
 		}
@@ -236,7 +250,30 @@ var twoCharOps = map[string]Kind{"<>": NE, "<=": LE, ">=": GE, "+=": ADDASSIGN, 
 var oneCharOps = map[byte]Kind{'+': PLUS, '-': MINUS, '*': STAR, '/': SLASH, '\x5c': BACKSLASH, '^': CARET, '&': AMP, '=': EQ, '<': LT, '>': GT, '(': LPAREN, ')': RPAREN, ',': COMMA, ';': SEMI, ':': COLON, '.': DOT, '?': PRINT, '{': LBRACE, '}': RBRACE}
 
 func (lx *lexer) punct() {
+	if !lx.qb && lx.at(lx.pos) == '#' && lx.at(lx.pos+11) == '#' && lx.at(lx.pos+5) == '-' && lx.at(lx.pos+8) == '-' {
+		start := lx.pos
+		lx.pos += 12
+		lx.emit(STRING, start, lx.pos, lx.src[start+1:start+11], 'T')
+		return
+	}
 	start := lx.pos
+	if !lx.qb && (lx.at(start) == '<' || lx.at(start) == '>') && lx.at(start+1) == lx.at(start) {
+		k := SHL
+		if lx.at(start) == '>' {
+			k = SHR
+		}
+		lx.pos += 2
+		if lx.at(lx.pos) == '=' {
+			lx.pos++
+			if k == SHL {
+				k = SHLASSIGN
+			} else {
+				k = SHRASSIGN
+			}
+		}
+		lx.emit(k, start, lx.pos, lx.src[start:lx.pos], 0)
+		return
+	}
 	if start+2 <= len(lx.src) {
 		if k, ok := twoCharOps[lx.src[start:start+2]]; ok {
 			lx.pos += 2

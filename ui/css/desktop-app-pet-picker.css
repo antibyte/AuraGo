@@ -73,6 +73,20 @@
     border-radius: 10px;
     margin-bottom: 10px;
     image-rendering: auto;
+    animation-iteration-count: infinite;
+    animation-delay: var(--pet-delay, 0s);
+    animation-play-state: paused;
+}
+
+.vd-pet-picker-thumb.is-live {
+    animation-play-state: running;
+}
+
+/* 2D pets: OpenPets sheet (8x9) at half size, mostly the idle row with a short wave. */
+.vd-pet-picker-thumb:not(.is-model) {
+    animation-name: vd-pet-picker-openpets;
+    animation-duration: 6s;
+    animation-timing-function: step-end;
 }
 
 .vd-pet-picker-name {
@@ -90,6 +104,56 @@
     background-size: contain;
     background-position: center;
     background-repeat: no-repeat;
+}
+
+/* Model pets: pre-rendered preview.webp, 12x6 cells at 12 fps, over the poster once it has loaded. */
+.vd-pet-picker-thumb.is-model.is-sheet {
+    background-size: 1152px 624px;
+    background-position: 0 0;
+    animation-name: vd-pet-picker-sheet-x, vd-pet-picker-sheet-y;
+    animation-duration: 1s, 6s;
+    animation-timing-function: steps(12), steps(6);
+}
+
+@keyframes vd-pet-picker-sheet-x {
+    from { background-position-x: 0; }
+    to { background-position-x: -1152px; }
+}
+
+@keyframes vd-pet-picker-sheet-y {
+    from { background-position-y: 0; }
+    to { background-position-y: -624px; }
+}
+
+/* Row 0 (idle, 6 frames) for 4.6 s, then row 3 (waving, 4 frames) twice at 175 ms per frame. */
+@keyframes vd-pet-picker-openpets {
+    0% { background-position: 0 0; }
+    12.778% { background-position: -96px 0; }
+    25.556% { background-position: -192px 0; }
+    38.333% { background-position: -288px 0; }
+    51.111% { background-position: -384px 0; }
+    63.889% { background-position: -480px 0; }
+    76.667% { background-position: 0 -312px; }
+    79.583% { background-position: -96px -312px; }
+    82.5% { background-position: -192px -312px; }
+    85.417% { background-position: -288px -312px; }
+    88.333% { background-position: 0 -312px; }
+    91.25% { background-position: -96px -312px; }
+    94.167% { background-position: -192px -312px; }
+    97.083% { background-position: -288px -312px; }
+    100% { background-position: 0 0; }
+}
+
+/* As for the desktop pet: AuraGo's animation setting wins over the OS preference.
+   data-animations="false" is covered by the global rule in desktop-base.css (frame 0). */
+@media (prefers-reduced-motion: reduce) {
+    .desktop-body[data-animations="true"] .vd-pet-picker-thumb {
+        animation-duration: 6s !important;
+        animation-iteration-count: infinite !important;
+    }
+    .desktop-body[data-animations="true"] .vd-pet-picker-thumb.is-sheet {
+        animation-duration: 1s, 6s !important;
+    }
 }
 
 .vd-pet-picker-desc {

@@ -132,7 +132,13 @@ func TestAgentToolRoundKeepsOnlyCurrentGeneratedSystemPrompt(t *testing.T) {
 	if err != nil || len(client.requests) != 3 {
 		t.Fatalf("loop: %v; requests=%d", err, len(client.requests))
 	}
-	if client.requests[0].Messages[0].Content == client.requests[1].Messages[0].Content {
+	// The time moved behind the history: message 0 stays, the newest message
+	// states the current time.
+	if client.requests[0].Messages[0].Content != client.requests[1].Messages[0].Content {
+		t.Fatal("ordinary chat rewrote its system prompt between tool rounds")
+	}
+	latest := client.requests[1].Messages[len(client.requests[1].Messages)-1]
+	if !clockOf(t, latest.Content).After(turnNowOf(t, client.requests[0].Messages[turnBlocks(client.requests[0])[0]].Content)) {
 		t.Fatal("ordinary chat must still refresh its current time")
 	}
 	for i, req := range client.requests {

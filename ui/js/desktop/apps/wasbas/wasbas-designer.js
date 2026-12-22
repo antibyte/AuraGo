@@ -7,7 +7,7 @@
     const icons = 'Aa ab│ ▣ ☑ ◉ ▤ ☷ ▢ ▧ ◩ ↔ ↕ ─● ± ▰ ◷ ◯ ╱ 2D 3D T¶ ├─ ≡ ▦ ⊓ ⊞ ☰ ▁ 31 ◴ ◈ ↗ ¶'.split(' ');
     const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
 
-    function createDesigner(host, { t, esc, write, reveal }) {
+    function createDesigner(host, { t, esc, write, reveal, assets = () => [] }) {
         const word = key => t('wasbas.form.' + key);
         const title = key => esc(word(key));
         const get = name => host.querySelector('[data-fd="' + name + '"]');
@@ -38,11 +38,17 @@
             '<span data-fd="info" role="status"></span>' + action('demo') + action('properties', '☷') + '</div>' +
             '<div class="wb-fd-themes" data-fd="themes" role="group" aria-label="' + title('theme') + '">' + swatches + '</div>' +
             '<section class="wb-fd-tools"><h3>' + title('tools') + '</h3><div class="wb-fd-list">' +
-            F.types.slice(1).map((kind,i) => '<button type="button" draggable="true" data-tool="' + kind +
-                '" title="' + kind + '" aria-label="' + kind + '"><b aria-hidden="true">' + icons[i] + '</b><span>' + kind + '</span></button>').join('') +
+            '<h4>' + title('controls') + '</h4>' + F.types.slice(1).map((kind,i) => '<button type="button" draggable="true" data-tool="' + kind +
+                '" title="' + kind + '" aria-label="' + kind + '"><b aria-hidden="true">' + (icons[i] || '▥') + '</b><span>' + kind + '</span></button>').join('') +
+            [...new Set(Object.values(F.components).map(d => d.group))].map(group =>
+                '<h4>' + title(group.replace(/ /g, '')) + '</h4>' +
+                Object.entries(F.components).filter(([,d]) => d.group === group).map(([kind]) =>
+                    '<button type="button" data-tool="' + kind + '" title="' + kind + '">' +
+                    '<b aria-hidden="true">◇</b><span>' + kind + '</span></button>').join('')).join('') +
             '</div></section><div class="wb-fd-work" data-fd="work" tabindex="0">' +
             '<div class="wbf-window"><div class="wbf-title"><strong data-fd="caption"></strong><button type="button" disabled>×</button></div>' +
             '<div class="wbf-client" data-fd="sheet"></div><i class="wb-fd-corner" data-size="se"></i></div></div>' +
+            '<div class="wb-fd-tray" data-fd="tray" role="group" aria-label="' + title('components') + '"></div>' +
             '<section class="wb-fd-props"><h3>' + title('properties') + '</h3><select data-fd="objects" aria-label="' + title('properties') + '"></select>' +
             '<div class="wb-fd-fields" data-fd="fields"></div><div class="wb-fd-events">' +
             '<label>' + title('events') + '<select data-fd="events"></select></label>' + action('edit') + '</div></section>';
@@ -56,7 +62,7 @@
         const isForm = c => c.kind === 'Form';
         const first = () => model.controls.findLastIndex((c, i) => i <= index && isForm(c));
         const end = start => {
-            const next = model.controls.findIndex((c, i) => i > start && isForm(c));
+            const next = model.controls.findIndex((c, i) => i > start && (isForm(c) || F.components[c.kind]));
             return next < 0 ? model.controls.length : next;
         };
         const form = () => model.controls[first()];
@@ -68,7 +74,9 @@
                 c.w = 384;
                 c.h = 240;
                 if (form().props.Theme) c.props.Theme = form().props.Theme;
-                index = model.controls.push(c) - 1;
+                const at = model.controls.findIndex(entry => F.components[entry.kind]);
+                index = at < 0 ? model.controls.length : at;
+                model.controls.splice(index, 0, c);
             });
             delete host.dataset.panel;
             frame.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -77,7 +85,7 @@
         function freeNumber(kind) {
             let n = 1;
             const names = new Set(model.controls.map(c => c.name.toLowerCase()));
-            while (names.has((F.kinds[kind].prefix + n).toLowerCase())) n++;
+            while (names.has(((F.kinds[kind] || F.components[kind]).prefix + n).toLowerCase())) n++;
             return n;
         }
         const grid = n => snap ? Math.round(n / 8) * 8 : Math.round(n);
@@ -137,6 +145,14 @@
             c.y = clamp(c.y, 0, f.h - c.h);
         }
         function insert(kind, x, y, original) {
+            if (F.components[kind]) {
+                mutate(() => {
+                    const c = S.make(kind, freeNumber(kind), 0, 0);
+                    if (original) c.props = { ...original.props };
+                    index = model.controls.push(c) - 1;
+                });
+                return;
+            }
             if (!F.kinds[kind] || kind === 'Form') return;
             if (F.canvasKind(kind) && model.controls.some(c => F.canvasKind(c.kind))) return note(word('canvas'));
             const start = first(), stop = end(start);
@@ -145,8 +161,10 @@
                 const c = S.make(kind, freeNumber(kind), grid(x), grid(y));
                 if (original) Object.assign(c, { caption:original.caption, props:{...original.props}, w:original.w, h:original.h });
                 bounds(c);
-                model.controls.splice(stop, 0, c);
-                index = stop;
+                const at = model.controls.findIndex((entry, i) => i > start && F.components[entry.kind]);
+                const destination = at < 0 ? stop : Math.min(at, stop);
+                model.controls.splice(destination, 0, c);
+                index = destination;
             });
             delete host.dataset.panel;
             work.focus({ preventScroll:true });
@@ -188,6 +206,7 @@
             body.dataset.snap = String(snap);
             for (let i = start + 1; i < stop; i++) {
                 const c = model.controls[i];
+                if (F.components[c.kind]) continue;
                 const wrap = document.createElement('div');
                 wrap.className = 'wb-fd-item';
                 wrap.dataset.index = i;
@@ -237,6 +256,19 @@
                 JSON.stringify(form()) !== JSON.stringify(blank);
             get('grid').setAttribute('aria-pressed', String(snap));
             sheet.dataset.snap = String(snap);
+            const tray = get('tray');
+            tray.replaceChildren();
+            model.controls.forEach((c, i) => {
+                if (!F.components[c.kind]) return;
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = '◇ ' + c.name;
+                button.title = c.kind;
+                button.setAttribute('aria-pressed', String(index === i));
+                button.onclick = () => { select(i); render(); };
+                tray.append(button);
+            });
+            tray.hidden = !tray.children.length;
             select(index);
         }
         function status(c) {
@@ -256,21 +288,25 @@
                 }
             }
             const start = first();
-            objects.replaceChildren(...model.controls.slice(start, end(start)).map((entry,j) => new Option(entry.name + '   ·   ' + entry.kind, start + j)));
+            objects.replaceChildren(...model.controls.map((entry,j) => ({ entry,j }))
+                .filter(({entry,j}) => j >= start && j < end(start) || F.components[entry.kind])
+                .map(({entry,j}) => new Option(entry.name + '   ·   ' + entry.kind, j)));
             objects.value = String(index);
             fields.replaceChildren();
             property('Name', c.name);
             if (isForm(c)) property('Theme', form().props.Theme || 'VB6');
-            if (c.kind !== 'Timer' && !F.canvasKind(c.kind)) property('Caption', c.caption);
-            property('Left', c.x);
-            property('Top', c.y);
-            if (c.kind !== 'Timer') { property('Width', c.w); property('Height', c.h); }
-            const defaults = { ...F.kinds[c.kind].defaults, Enabled:'1' };
-            if (c.kind !== 'Timer') Object.assign(defaults, { Visible:'1', BackColor:'', ForeColor:'', FontSize:'',
+            if (!F.components[c.kind]) {
+                if (c.kind !== 'Timer' && !F.canvasKind(c.kind)) property('Caption', c.caption);
+                property('Left', c.x);
+                property('Top', c.y);
+                if (c.kind !== 'Timer') { property('Width', c.w); property('Height', c.h); }
+            }
+            const defaults = F.components[c.kind] ? { ...F.components[c.kind].defaults } : { ...F.kinds[c.kind].defaults, Enabled:'1' };
+            if (!F.components[c.kind] && c.kind !== 'Timer') Object.assign(defaults, { Visible:'1', BackColor:'', ForeColor:'', FontSize:'',
                 Bold:'0', Italic:'0', Align:'', ToolTip:'', TabIndex:'' });
             for (const [key,value] of Object.entries(defaults)) property(key, c.props[key] ?? value);
             events.replaceChildren(...S.events(c).map(ev => new Option(ev, ev)));
-            for (const name of ['copy','front','back']) get(name).disabled = isForm(c);
+            for (const name of ['copy','front','back']) get(name).disabled = isForm(c) || !!F.components[c.kind] && name !== 'copy';
             get('remove').disabled = index === 0;
             get('remove').title = isForm(c) ? word('removeWindow') : word('remove');
             status(c);
@@ -281,7 +317,19 @@
             caption.textContent = key;
             const flags = ['Visible','Enabled','ReadOnly','Password','Bold','Italic','Round'];
             let options;
-            if (key === 'Theme') options = F.themes.map(id => [id, themeLabels[id]]);
+            const choices = { ChartType:['Line','Bar'], Model:['auto','hf','local'], Mode:current().kind === 'DataSource' ? ['JSON','Database'] : ['Message','Confirm','Input'],
+                Format:current().kind === 'Document' ? ['PDF','DOCX','XLSX'] : ['JSON','CSV'], Method:['GET','POST','PUT','PATCH','DELETE'] };
+            if (key === 'Path' && ['ImageSource','AudioPlayer'].includes(current().kind)) {
+                const ext = current().kind === 'ImageSource' ? /\.(png|jpe?g|webp|gif)$/i : /\.(wav|mp3|ogg|flac|m4a)$/i;
+                const paths = assets().map(a => typeof a === 'string' ? a : a?.path).filter(path => typeof path === 'string' && ext.test(path));
+                if (paths.length) options = [...new Set(['', value, ...paths])].map(path => [path, path || '—']);
+            }
+            if (key === 'Target' || key === 'GridTarget') {
+                options = [['','—'], ...model.controls.filter(c => ['Chart','DataGrid','ListView','PictureBox','Image'].includes(c.kind))
+                    .map(c => [c.name, c.name + ' · ' + c.kind])];
+            }
+            else if (choices[key]) options = choices[key].map(id => [id,id]);
+            else if (key === 'Theme') options = F.themes.map(id => [id, themeLabels[id]]);
             else if (flags.includes(key) || key === 'Value' && ['CheckBox','OptionButton'].includes(current().kind)) {
                 options = [['0','False'],['1','True']];
             } else if (key === 'Align') options = [['','—'],['left','Left'],['center','Center'],['right','Right']];
@@ -435,7 +483,7 @@
             }
             if (e.key === 'Delete') { e.preventDefault(); remove(); return; }
             const delta = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
-            if (!delta) return;
+            if (!delta || F.components[current().kind]) return;
             e.preventDefault();
             const step = e.ctrlKey || !snap ? 1 : 8;
             mutate(() => {

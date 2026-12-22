@@ -15,8 +15,12 @@
 /* The size containers (container: hdx) are the bar and the home view, never the app: a container around the dashboard made every layout inside it (a handle, a guide, the first gesture frame) take ~290 ms on 60 widgets (D11). */
 /* Bar (rows are explicit: the banner row collapses when it is empty and must not hand its track to the main area) */
 .hdx-bar { grid-row: 1; container: hdx / inline-size; display: flex; align-items: center; gap: 10px; min-block-size: 48px; padding: 6px 14px; background: var(--vd-mat-bar, var(--vd-theme-chrome-bg)); box-shadow: var(--vd-mat-bar-edge, none); border-block-end: 1px solid var(--hdx-line); }
-.hdx-heading { flex: 1 1 auto; min-inline-size: 0; }
+.hdx-heading { position: relative; display: flex; flex: 0 1 auto; align-items: center; min-inline-size: 0; margin-inline-end: auto; }
 .hdx-title { margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--vd-mat-heading-color, var(--vd-text)); font: var(--vd-mat-heading-weight, 650) 15px/1.25 var(--vd-mat-heading-font, var(--vd-font-ui, system-ui, sans-serif)); letter-spacing: var(--vd-mat-heading-tracking, normal); }
+.hdx-switch { display: grid; flex: none; place-items: center; inline-size: 28px; block-size: 34px; padding: 0; border: 0; border-radius: var(--vd-mat-btn-radius, 8px); background: transparent; color: var(--hdx-muted); cursor: pointer; }
+.hdx-switch::before { content: ""; position: absolute; z-index: 0; inset: -4px 0 -4px -10px; border-radius: var(--vd-mat-btn-radius, 8px); } /* the whole title is the target */
+.hdx-heading:has(> .hdx-switch:hover)::before { content: ""; position: absolute; z-index: -1; inset: -2px 0 -2px -10px; border-radius: var(--vd-mat-btn-radius, 8px); background: var(--vd-mat-hover, var(--vd-theme-control-hover)); }
+.hdx-back::after { content: ""; inline-size: 1px; block-size: 16px; margin-inline: 8px -12px; background: var(--hdx-line); }
 .hdx-back { display: inline-flex; align-items: center; gap: 6px; min-block-size: 34px; padding: 0 12px 0 8px; border: 1px solid transparent; border-radius: var(--vd-mat-btn-radius, 8px); background: transparent; font-weight: 600; cursor: pointer; }
 .hdx-back:hover { background: var(--vd-mat-hover, var(--vd-theme-control-hover)); }
 .hdx-conn { --hdx-dot: var(--ds-color-warning-fg); display: inline-flex; flex: none; align-items: center; gap: 7px; padding: 3px 11px 3px 9px; border-radius: 999px; background: color-mix(in srgb, var(--vd-text) 7%, transparent); color: var(--hdx-muted); font-size: 12.5px; font-weight: 600; }
@@ -42,21 +46,27 @@
 /* Main area and home */
 .hdx-main { grid-row: 3; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-block-size: 0; overflow: hidden; }
 .hdx-main > * { grid-area: 1 / 1; min-block-size: 0; min-inline-size: 0; }
-.hdx-view { display: flex; }
+.hdx-view { container: hdx-view / inline-size; display: flex; }
 .hdx-view > .hd-root { flex: 1 1 auto; min-inline-size: 0; }
-.hdx-home { container: hdx / inline-size; position: relative; isolation: isolate; overflow: auto; padding: 26px 0 36px; }
-.hdx-home-inner { inline-size: min(1080px, 100% - 2 * clamp(16px, 4cqi, 40px)); margin: 0 auto; }
+.hdx-app[data-hdx-view="home"] > .hdx-bar { display: none; } /* the window title and the heading of the list already say where we are */
+.hdx-home { container: hdx / inline-size; position: relative; isolation: isolate; display: flex; flex-direction: column; overflow: auto; padding: 30px 0 28px; }
+.hdx-home[hidden] { display: none; }
+.hdx-home-inner { flex: none; inline-size: min(1080px, 100% - 2 * clamp(16px, 4cqi, 40px)); margin: 0 auto; }
 .hdx-home-logo { display: block; inline-size: min(65%, 280px); block-size: auto; margin-block-end: 6px; pointer-events: none; }
-.hdx-home-logo-background { display: none; position: absolute; z-index: -1; inset: 30% 0 8%; inline-size: min(68%, 384px); block-size: 62%; margin: 0 auto; object-fit: contain; opacity: .26; }
+.hdx-home-logo-background { display: none; position: relative; z-index: -1; flex: none; order: 1; inline-size: min(48%, 210px); block-size: auto; margin: auto auto 0; padding-block-start: 34px; opacity: .3; } /* the signature at the end of the list, never between the cards */
 .hdx-home[data-hdx-mode="list"] > .hdx-home-logo-background { display: block; }
 .hdx-home-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-block-end: 18px; }
-.hdx-home-title { flex: 1 1 auto; margin: 0; color: var(--vd-mat-heading-color, var(--vd-text)); font: var(--vd-mat-heading-weight, 650) 22px/1.2 var(--vd-mat-heading-font, var(--vd-font-ui, system-ui, sans-serif)); letter-spacing: var(--vd-mat-heading-tracking, normal); }
-.hdx-home-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.hdx-home-title { flex: 1 1 auto; margin: 0; color: var(--vd-mat-heading-color, var(--vd-text)); font: var(--vd-mat-heading-weight, 650) 26px/1.2 var(--vd-mat-heading-font, var(--vd-font-ui, system-ui, sans-serif)); letter-spacing: var(--vd-mat-heading-tracking, normal); }
+.hdx-home-actions { position: relative; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.hdx-app .hdx-new > .hdx-btn > .hd-ico:last-child { inline-size: 14px; block-size: 14px; margin-inline: 0 -3px; }
+.hdx-new-menu { position: absolute; z-index: 5; inset-block-start: calc(100% + 8px); inset-inline-end: 0; display: grid; gap: 4px; inline-size: min(380px, 100cqi - 32px); padding: 6px; border: 1px solid var(--vd-mat-card-border, var(--hdx-line)); border-radius: calc(var(--hdx-radius) + 2px); background: var(--vd-mat-card-color, var(--vd-theme-panel-bg)); box-shadow: 0 18px 44px -12px color-mix(in srgb, var(--vd-theme-shadow-color, var(--vd-theme-app-bg)) 60%, transparent), var(--vd-mat-card-shadow, 0 0 0 0 transparent); }
+.hdx-new-menu > .hdx-choice { min-block-size: 68px; padding: 10px 12px; border-color: transparent; background: transparent; box-shadow: none; }
+.hdx-new-menu > .hdx-choice:hover:not(:is(:disabled, [aria-disabled="true"])) { border-color: transparent; background: var(--vd-mat-hover, var(--vd-theme-control-hover)); }
 .hdx-note { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; padding: 10px 14px; border: 1px solid color-mix(in srgb, var(--ds-color-info-fg) 35%, var(--hdx-line)); border-radius: var(--hdx-radius); background: color-mix(in srgb, var(--ds-color-info-fg) 10%, var(--hdx-card)); font-size: 13.5px; }
 .hdx-note > .hd-ico { flex: none; color: color-mix(in srgb, var(--ds-color-info-fg) 78%, var(--vd-text)); }
 .hdx-note[data-tone="warn"] { border-color: color-mix(in srgb, var(--ds-color-warning-fg) 40%, var(--hdx-line)); background: color-mix(in srgb, var(--ds-color-warning-fg) 12%, var(--hdx-card)); }
 .hdx-notice:empty { margin: 0; padding: 0; border: 0; background: none; min-height: 0; } /* the live region stays rendered (and in the accessibility tree) while it has nothing to say */
-.hdx-list, .hdx-skeleton { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.hdx-list, .hdx-skeleton { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 20px; margin: 0; padding: 0; list-style: none; }
 .hdx-item { display: flex; min-inline-size: 0; }
 .hdx-item > .hdx-card { flex: 1 1 auto; min-inline-size: 0; }
 .hdx-card { position: relative; display: flex; min-block-size: 92px; border: 1px solid var(--vd-mat-card-border, var(--hdx-line)); border-radius: var(--hdx-radius); background: var(--vd-mat-card, var(--hdx-card)); box-shadow: var(--vd-mat-card-shadow, none); overflow: hidden; }
@@ -76,13 +86,25 @@
 .hdx-card:has(.hdx-card-pin) .hdx-card-meta { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .hdx-card-pinned { display: inline-flex; align-items: center; gap: 4px; vertical-align: bottom; }
 .hdx-app .hdx-card-pinned .hd-ico { inline-size: 13px; block-size: 13px; color: color-mix(in srgb, var(--vd-accent) 78%, var(--vd-text)); }
+/* A card with a miniature: the picture on top, name and actions in the foot row; the open button covers the card, the two actions lie above it. */
+.hdx-card.has-preview { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-rows: auto auto; align-items: center; padding: 6px 6px 0; }
+.hdx-card.has-preview:has(> .hdx-card-open:focus-visible) { outline: var(--ds-focus-ring-width, 2px) solid var(--ds-color-border-focus, var(--vd-accent)); outline-offset: 2px; }
+.hdx-app .hdx-card.has-preview > .hdx-card-open:focus-visible { outline: none; }
+.hdx-card-preview { grid-column: 1 / -1; aspect-ratio: 16 / 9.6; overflow: hidden; border-radius: max(0px, var(--hdx-radius) - 5px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--vd-text) 10%, transparent); pointer-events: none; }
+.hdx-card.has-preview > .hdx-card-open { position: static; display: block; min-block-size: 58px; padding: 9px 8px 11px; }
+.hdx-card.has-preview { isolation: isolate; }
+/* The whole card opens the dashboard: the hit area lies behind the text of the button, so a click on the button meets the button itself and not a layer over it. */
+.hdx-card.has-preview > .hdx-card-open::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; }
+.hdx-card.has-preview > :is(.hdx-card-pin, .hdx-card-delete) { position: relative; inset: auto; z-index: 1; }
+.hdx-card.has-preview .hdx-card-meta { display: block; white-space: nowrap; }
 .hdx-card-delete:hover { border-color: color-mix(in srgb, var(--ds-color-danger-fg) 40%, var(--hdx-line)); color: color-mix(in srgb, var(--ds-color-danger-fg) 80%, var(--vd-text)); }
-.hdx-skel-card { block-size: 92px; border-radius: var(--hdx-radius); background: color-mix(in srgb, var(--vd-text) 6%, var(--hdx-card)); }
+.hdx-skel-card { aspect-ratio: 16 / 12.4; border-radius: var(--hdx-radius); background: color-mix(in srgb, var(--vd-text) 6%, var(--hdx-card)); }
 /* First run */
 .hdx-empty { display: grid; justify-items: center; gap: 10px; max-inline-size: 760px; margin: clamp(12px, 6vh, 64px) auto 0; text-align: center; }
 .hdx-empty-title { margin: 0; color: var(--vd-mat-heading-color, var(--vd-text)); font: var(--vd-mat-heading-weight, 650) 24px/1.25 var(--vd-mat-heading-font, var(--vd-font-ui, system-ui, sans-serif)); letter-spacing: var(--vd-mat-heading-tracking, normal); }
-.hdx-empty-text { max-inline-size: 54ch; margin: 0; color: var(--hdx-muted); font-size: 14.5px; }
+.hdx-empty-text { max-inline-size: 54ch; margin: 0; color: var(--hdx-muted); font-size: 14.5px; text-wrap: balance; }
 .hdx-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); grid-auto-rows: 1fr; align-items: stretch; gap: 14px; inline-size: 100%; margin-block-start: 16px; }
+.hdx-empty > .hdx-choices + * { margin-block-start: 10px; }
 .hdx-choice { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 14px; min-block-size: 88px; padding: 16px 18px; border: 1px solid var(--vd-mat-card-border, var(--hdx-line)); border-radius: var(--hdx-radius); background: var(--vd-mat-card, var(--hdx-card)); box-shadow: var(--vd-mat-card-shadow, none); text-align: start; cursor: pointer; }
 .hdx-choice:hover:not(:is(:disabled, [aria-disabled="true"])) { border-color: color-mix(in srgb, var(--vd-accent) 55%, var(--hdx-line)); }
 .hdx-choice.is-primary { border-color: color-mix(in srgb, var(--vd-mat-primary-color, var(--vd-accent)) 70%, var(--hdx-line)); background: color-mix(in srgb, var(--vd-mat-primary-color, var(--vd-accent)) 9%, var(--hdx-card)); }
@@ -118,15 +140,25 @@
 .hdx-app .hd-sheet[data-kind="form"]:has(.hd-look) > .hd-sheet-head { padding: 16px 20px 4px; }
 .hdx-app .hd-sheet[data-kind="form"]:has(.hd-look) > .hd-sheet-body { flex: 1 1 auto; min-block-size: 0; overflow: auto; padding: 8px 20px 20px; }
 .hdx-app .hd-sheet[data-kind="form"]:has(.hd-look) > .hd-sheet-foot { margin: 0; padding: 12px 20px; border-block-start: 1px solid var(--hdx-line); }
+@container hdx-view (max-width: 640px) {   /* a narrow window: the look editor comes from below and the themes stand in a row, so the dashboard stays in view */
+  .hdx-app .hd-root > .hd-sheet-layer:not([data-kind]):has(.hd-look) { place-items: end stretch; }
+  .hdx-app .hd-sheet[data-kind="form"]:has(.hd-look) { inline-size: 100%; block-size: min(58%, 420px); border-inline: 0; border-block-start: 1px solid var(--hdx-line); border-radius: 14px 14px 0 0; }
+  .hdx-app .hd-look .hd-look-families { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 144px; margin-inline: -20px; padding: 4px 20px; overflow-x: auto; scroll-padding-inline: 20px; }
+}
 @media (pointer: coarse) { .hdx-btn, .hdx-back, .hdx-app .hd-sheet-btn { min-block-size: 44px; } .hdx-card :is(.hdx-card-pin, .hdx-card-delete) { inline-size: 44px; block-size: 44px; } .hdx-card .hdx-card-pin { inset-inline-end: 58px; } .hdx-card:has(.hdx-card-pin) .hdx-card-open { padding-inline-end: 112px; } }
+@container hdx (max-width: 720px) {   /* the bar keeps the name of the dashboard readable: its buttons show only their icons */
+  .hdx-bar :is(.hdx-look, .hdx-edit) { min-inline-size: 36px; padding: 0 9px; } .hdx-bar :is(.hdx-look, .hdx-edit, .hdx-back) > span { position: absolute; inline-size: 1px; block-size: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 @container hdx (max-width: 520px) {
-  .hdx-home-actions { inline-size: 100%; } .hdx-home-actions .hdx-btn { flex: 1 1 0; }
+  .hdx-home-actions { inline-size: 100%; justify-content: flex-start; } .hdx-new-menu { inset-inline: 0 auto; }
   .hdx-conn-text { position: absolute; inline-size: 1px; block-size: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 /* ==== Designer chrome (M4, V14). Painted from --vd-mat-*, --vd-*, --ds-* only: no blur, glass or glow, one accent (Done; canvas selection via
    --hd-focus, the dashboard accent that E.widgets.applyLook keeps at 3:1 on cards and canvas). Text on bar and side panels: --vd-text and
    --vd-theme-muted (pairs the materials test measures there); --vd-mat-label-color only on cards and sheets. JS geometry: --hd-e-* (C15).
    8 px grid, 13 px text, 16 px icons, 32 px controls (44 px coarse). Selection and focus never change layout. */
 :is(.hd-root[data-hd-host], .hdx-app) { --hdx-e-line: var(--vd-mat-divider, var(--vd-theme-border)); --hdx-e-muted: var(--vd-theme-muted); --hdx-e-sel: var(--hd-focus, var(--vd-accent)); --hdx-e-ring: var(--ds-color-border-focus, var(--vd-accent)); --hdx-e-r: var(--vd-mat-btn-radius, 6px); --hdx-e-fr: var(--vd-mat-field-radius, 6px); }
+/* A dashboard with colours of its own: the accent alone falls under 3:1 on the bright spots of some canvases, so selection, handles and guides lean on the ink. */
+.hd-root[data-hd-host]:not([data-hd-palette="theme"]) { --hdx-e-sel: color-mix(in srgb, var(--hd-focus) 65%, var(--hd-ink)); }
 .hdx-app[data-hdx-edit="design"] > .hdx-bar { display: none; }
 .hdx-elsewhere, .hdx-save { display: inline-flex; flex: none; align-items: center; gap: 8px; color: var(--vd-theme-muted); font-size: 12.5px; font-weight: 600; }
 .hdx-elsewhere { min-block-size: 32px; padding: 0 4px 0 12px; border: 1px solid var(--hdx-line); border-radius: 999px; }
@@ -294,7 +326,7 @@
 .hd-f-range::-webkit-slider-thumb { appearance: none; inline-size: 16px; block-size: 16px; margin-block-start: -6px; box-sizing: border-box; border: 1.5px solid var(--vd-text); border-radius: 50%; background: var(--vd-mat-field-color, var(--vd-theme-control-bg)); }
 .hd-f-range::-moz-range-track { block-size: 4px; border-radius: 2px; background: color-mix(in srgb, var(--vd-text) 26%, transparent); }
 .hd-f-range::-moz-range-thumb { inline-size: 14px; block-size: 14px; border: 1.5px solid var(--vd-text); border-radius: 50%; background: var(--vd-mat-field-color, var(--vd-theme-control-bg)); }
-.hd-f-rangewrap:has(.hd-look-hue) .hd-f-range::-webkit-slider-runnable-track { background: transparent; }
+.hd-f-rangewrap:has(.hd-look-hue) .hd-f-range::-webkit-slider-runnable-track { background: transparent; } .hd-f-rangewrap:has(.hd-look-hue) > .hd-f-range { position: relative; z-index: 1; } /* the knob lies on the hue band */
 .hd-f-tabs { display: flex; flex: none; gap: 4px; padding: 0 12px; border-block-end: 1px solid var(--hdx-e-line); }
 :is(.hd-root, .hdx-app) .hd-f-tab { position: relative; min-block-size: 36px; padding: 0 8px; border: 0; background: transparent; color: var(--hdx-e-muted); font: 500 13px/1 var(--vd-font-ui, system-ui, sans-serif); cursor: pointer; }
 :is(.hd-root, .hdx-app) .hd-f-tab:hover, :is(.hd-root, .hdx-app) .hd-f-tab[aria-selected="true"] { color: var(--vd-text); } :is(.hd-root, .hdx-app) .hd-f-tab[aria-selected="true"] { font-weight: 600; }
@@ -369,10 +401,12 @@
 .hd-ep-opt:hover, .hd-ep-opt[data-hd-active] { background: var(--vd-mat-hover, var(--vd-theme-control-hover)); } .hd-ep-opt[aria-selected="true"] { background: var(--vd-mat-selected, var(--vd-theme-accent-soft)); color: var(--vd-mat-selected-text, var(--vd-text)); }
 .hd-ep-status { margin: 0; padding: 4px 8px; color: var(--vd-mat-label-color, var(--vd-theme-muted)); font-size: 12px; } .hd-ep-status:empty { display: none; }
 /* Look editor and dialogs */
-.hd-look, .hd-dlg { display: grid; gap: 20px; } .hd-look-custom { display: grid; gap: 12px; } .hd-look-family { padding: 8px; border-radius: 10px; }
-.hd-look-preview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 8px; block-size: 88px; overflow: hidden; border-radius: 6px; background: var(--hd-canvas); pointer-events: none; }
+.hd-look, .hd-dlg { display: grid; gap: 20px; } .hd-look-custom { display: grid; gap: 12px; } .hd-look-family { gap: 7px; min-inline-size: 0; padding: 5px 5px 8px; border-radius: 10px; } .hd-look-fhit { min-inline-size: 0; } .hd-look-fhit > strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hdx-app .hd-sheet-layer :is(.hd-look-family .hd-look-fhit, .hd-pal-card .hd-pal-hit, .hd-insp-variant .hd-insp-vhit):focus-visible { outline: none; box-shadow: none; } /* the card shows the ring */ .hd-look-families + .hd-f-help { min-block-size: 2.9em; }
+.hd-look-preview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 6px; block-size: 78px; padding: 6px; box-sizing: border-box; overflow: hidden; border-radius: 6px; background: var(--hd-canvas-fill); pointer-events: none; }
+.hd-f-seg[data-hd-field="palette-mode"] { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); } .hd-f-seg[data-hd-field="palette-mode"] > .hd-f-seg-opt { grid-column: span 2; min-inline-size: 0; } .hd-f-seg[data-hd-field="palette-mode"] > .hd-f-seg-opt:nth-child(n + 4) { grid-column: span 3; }
 .hd-look-slot { position: relative; overflow: hidden; } .hd-look-slot[data-slot="a"] { grid-row: 1 / 3; } .hd-look-fhit { cursor: pointer; } .hd-look-fhit strong { font-size: 13px; }
-.hd-look-hue { position: absolute; inset-inline: 0 calc(6ch + 10px); inset-block-start: 50%; block-size: 8px; margin-block-start: -4px; border-radius: 4px; pointer-events: none; }
+.hd-look-hue { position: absolute; inset-inline-start: 0; inset-block-start: 50%; inline-size: calc(100% - 6ch - 10px); block-size: 8px; margin-block-start: -4px; border-radius: 4px; pointer-events: none; }
 .hd-look-swatches { display: flex; gap: 6px; } .hd-look-swatch { inline-size: 28px; block-size: 20px; border-radius: 4px; background: var(--hd-e-sw, var(--vd-theme-control-bg)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--vd-text) 18%, transparent); }
 .hd-newcards { display: grid; gap: 8px; }
 .hd-newcard { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: center; gap: 12px; min-block-size: 64px; padding: 12px 14px; border: 1px solid var(--vd-mat-card-border, var(--hdx-e-line)); border-radius: 10px; background: transparent; color: var(--vd-text); text-align: start; cursor: pointer; }

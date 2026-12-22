@@ -30,8 +30,8 @@ func codes(ds []diag.Diagnostic) string {
 }
 
 func TestKindNames(t *testing.T) {
-	if got := Kind(len(kindNames) - 1); got != keywordEnd {
-		t.Fatalf("kindNames has %d entries, want %d", len(kindNames), int(keywordEnd)+1)
+	if got := Kind(len(kindNames) - 1); got != INTERPOLATED {
+		t.Fatalf("kindNames has %d entries, want %d", len(kindNames), int(INTERPOLATED)+1)
 	}
 	want := map[Kind]string{IDENT: "IDENT", METACMD: "METACMD", DOT: ".", BACKSLASH: "\x5c", CATASSIGN: "&=", AND: "AND", END: "END", IS: "IS", OPTIONAL: "OPTIONAL", SHARED: "SHARED", UNTIL: "UNTIL", XOR: "XOR"}
 	for k, s := range want {

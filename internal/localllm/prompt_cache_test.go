@@ -80,12 +80,12 @@ func TestPreparePromptCacheRequestBuildsValueFreeStableSeed(t *testing.T) {
 	}
 }
 
-func TestPreparePromptCacheRequestMergesSecondarySystemMessagesForQwen(t *testing.T) {
+func TestPreparePromptCacheRequestKeepsLaterSystemMessagesInPlaceForQwen(t *testing.T) {
 	body := `{
 		"model":"aurago-qwen",
 		"messages":[
-			{"role":"user","content":"older user turn"},
 			{"role":"system","name":"generated","content":"STATIC PREFIX\n# TURN CONTEXT\nruntime data"},
+			{"role":"user","content":"older user turn"},
 			{"role":"assistant","content":"working"},
 			{"role":"system","content":"Duplicate tool-call circuit breaker activated."},
 			{"role":"tool","tool_call_id":"call-1","content":"result"}
@@ -115,18 +115,17 @@ func TestPreparePromptCacheRequestMergesSecondarySystemMessagesForQwen(t *testin
 	if err := json.Unmarshal(raw, &object); err != nil {
 		t.Fatal(err)
 	}
-	if len(object.Messages) != 4 || object.Messages[0].Role != "system" ||
-		object.Messages[0].Name != "generated" {
+	var roles []string
+	for _, message := range object.Messages {
+		roles = append(roles, message.Role)
+	}
+	// The notice between the tool call and its result moves behind the result.
+	if strings.Join(roles, " ") != "system user assistant tool user" || object.Messages[0].Name != "generated" {
 		t.Fatalf("normalized messages = %#v", object.Messages)
 	}
-	for index, message := range object.Messages[1:] {
-		if message.Role == "system" {
-			t.Fatalf("secondary system remained at index %d: %#v", index+1, object.Messages)
-		}
-	}
-	if !strings.Contains(object.Messages[0].Content, "# RUNTIME SYSTEM CONTEXT") ||
-		!strings.Contains(object.Messages[0].Content, "circuit breaker activated") {
-		t.Fatalf("runtime system notice was lost: %q", object.Messages[0].Content)
+	if strings.Contains(object.Messages[0].Content, "circuit breaker") ||
+		object.Messages[4].Content != "[System notice]\nDuplicate tool-call circuit breaker activated.\n[End of system notice]" {
+		t.Fatalf("runtime system notice was lost or moved: %#v", object.Messages)
 	}
 	if strings.Contains(string(seed.ApplyTemplateBody), "circuit breaker activated") ||
 		strings.Contains(string(seed.ApplyTemplateBody), "runtime data") {
@@ -221,12 +220,13 @@ func TestLingSeparatesVolatileContextAfterStableSystemAndTools(t *testing.T) {
 	var object struct {
 		Messages []struct{ Role, Content string }
 	}
-	if json.NewDecoder(prepared.Body).Decode(&object) != nil || len(object.Messages) != 3 {
+	if json.NewDecoder(prepared.Body).Decode(&object) != nil || len(object.Messages) != 4 {
 		t.Fatal("invalid prepared messages")
 	}
 	if object.Messages[0].Role != "system" || object.Messages[0].Content != "STATIC\n" ||
-		object.Messages[1].Role != "system" || !strings.Contains(object.Messages[1].Content, "# TURN CONTEXT\nCurrent time: now") ||
-		!strings.Contains(object.Messages[1].Content, "Trusted recovery instruction") || object.Messages[2].Content != "private request" {
+		object.Messages[1].Role != "system" || object.Messages[1].Content != "# TURN CONTEXT\nCurrent time: now" ||
+		object.Messages[2].Content != "private request" ||
+		object.Messages[3].Role != "system" || object.Messages[3].Content != "Trusted recovery instruction" {
 		t.Fatalf("context authority or content changed: %#v", object.Messages)
 	}
 	for _, private := range []string{"Current time: now", "Trusted recovery instruction", "private request"} {

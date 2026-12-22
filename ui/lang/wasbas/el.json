@@ -399,6 +399,7 @@
   "wasbas.diag.WB2219": "'{name}' needs {expected} type argument(s) but got {got}",
   "wasbas.diag.WB2220": "Cannot infer type argument '{name}' of '{proc}'; add '(Of <type>)'",
   "wasbas.diag.WB2221": "'MyBase.{name}' is MustOverride and has no body to call",
+  "wasbas.diag.WB2222": "Ο τύπος «{type}» δεν ικανοποιεί τον περιορισμό «{constraint}» για το «{name}»",
   "wasbas.diag.WB2301": "Error in {instance}: {message}",
   "wasbas.diag.WB2401": "'{name}' does not inherit from Exception",
   "wasbas.diag.WB2402": "'Throw' without a value is only allowed inside 'Catch'",
@@ -554,5 +555,14 @@
   "wasbas.demo.weather": "Σύγκρινε δοκιμαστικά δεδομένα με τον καιρό μέσω HTTPS.",
   "wasbas.demo.hostscope": "Δες τη λειτουργία, τον χρήστη, τον ρόλο και τα δικαιώματα.",
   "wasbas.demo.fieldnotes": "Κράτησε ημερολόγιο έργου και έλεγξε δυαδικά αρχεία.",
-  "wasbas.demo.relay": "Δοκίμασε μηνύματα τοπικά ή μέσω υπηρεσίας WSS του διακομιστή."
+  "wasbas.demo.relay": "Δοκίμασε μηνύματα τοπικά ή μέσω υπηρεσίας WSS του διακομιστή.",
+  "wasbas.form.controls": "Στοιχεία ελέγχου",
+  "wasbas.form.components": "Συστατικά",
+  "wasbas.form.Data": "Δεδομένα",
+  "wasbas.form.Interaction": "Αλληλεπίδραση",
+  "wasbas.form.Network": "Δίκτυο",
+  "wasbas.form.Media": "Πολυμέσα",
+  "wasbas.form.Devices": "Συσκευές",
+  "wasbas.form.LocalAI": "Τοπική AI",
+  "wasbas.form.Output": "Έξοδος"
 }

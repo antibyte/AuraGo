@@ -877,6 +877,16 @@ Tools are defined in `internal/tools/`:
 ### Prompt and Runtime Drift Contract
 
 - `browser_linux` drift: its schema (`native_tools_browserlinux.go`), its prompt-roster line (`system_prompt_cache.go`), its overview row (`tool_categories.go`) and its manual `prompts/tools_manuals/browser_linux.md` change together with the flag `BrowserLinuxEnabled`. `TestBrowserLinuxManualExamplesMatchTheSchema` parses the manual's JSON examples against the schema.
+- Task-rule keywords match whole words (`internal/rules/keyword.go`) in
+  `ruleSearchText`: no URLs, no `<external_data>` blocks. `taskRuleMessage` reads
+  the authenticated `HumanInput` first, because chat channels fence the owner's own
+  message. `LoopbackContext` runs (heartbeat, SMS, MQTT, Frigate, camera, Uptime
+  Kuma, Space Agent) arrive fenced as a whole and select no rule by keyword; cron,
+  follow-up and planner prompts use the internal chat API, unfenced.
+  `ensureTaskRulesBeforeToolExecution` stays the guarantee that a missed
+  keyword never costs a guardrail. Verify `TestTaskRulePromptHandling`,
+  `TestTaskRuleMessageUsesTheOwnersText`,
+  `TestTaskRuleTextOfScheduledAndRelayedRuns` and `TestKeywordMatchingWholeWords`.
 - Selected task rules are complete required prompt sections. Never truncate or
   shed them while retaining their loaded IDs; fail with a typed budget error
   before send when they cannot fit. Escape source headings so rule bodies cannot
@@ -971,8 +981,28 @@ Tools are defined in `internal/tools/`:
 - Spotlight, Canary and Structure remain inactive, including legacy settings.
   Input tags cannot grant trust or bypass scans. Request sanitization preserves
   the complete human intent; a partial local scan window never replaces it.
-- Prompt logs must include provider/model, build and VCS identifiers, prompt revision, sorted active tools, tool-catalog hash, and recovery counters.
+- Prompt logs record the messages as sent (the composed wire copy, after `BeforeRequest`) and must include provider/model, build and VCS identifiers, prompt revision, sorted active tools, tool-catalog hash, and recovery counters.
 - `/api/system/info` exposes the running build identifier and VCS metadata. Deployment acceptance requires its `build_id` to match the reviewed commit; a `-dirty` identifier is not a clean release artifact.
+- Turn context layout (`turn_wire.go`): message 0 and older messages stay
+  byte-identical between requests so provider prefix caches hit. The builder
+  runs with `SeparateTurnContext`; the sent copy ends message 0 before
+  `# TURN CONTEXT`, sends the rest as one system message directly before the
+  current user message (before its conversation recall) with `# NOW`, and
+  appends `[Runtime clock: ...]` to the newest message of each later loop
+  request; earlier clock lines are kept. `req.Messages`, checkpoints, history
+  and database never carry either; validation, prompt log, usage observer and
+  token accounting use the composed copy. Without a current user message the
+  whole prompt stays message 0 with `# NOW` at its end. When the prompt or the
+  reserve (`addReserve`) does not fit, the run returns to the single system
+  prompt for good and rebuilds in the same iteration, so nothing that fitted
+  before fails. `PreparedPrompt` and `StableSystemPrompt` runs are unchanged.
+  Anything the loop puts into the prompt needs a stable order (sort map keys).
+  Relocated runs compute persona values, user profile, tier, budget hint and
+  learned rules once per user turn (rules and error patterns refresh on a new
+  error) and keep the memory snapshot across purely additive memory writes;
+  task rules, tool guides, error state, open work and corrective memory changes
+  are never held. Verify `TestTurnWire*`, `TestTurnSnapshotHoldsPerTurnValues`
+  and `TestAdditiveMemoryWritesKeepTheRelocatedSnapshot`.
 - Every LLM request must fit every eligible primary/failover route after reserving output and protocol safety tokens. Resolve limits in this order: provider override, model registry, cached provider probe, configured global cap for an unknown primary model, then conservative 32768/4096 defaults; `agent.context_window` is always an upper cap.
 - Account for the StepFun wire projection before fitting each route: unsent
   reasoning and empty reasoning-only assistant messages consume no request
@@ -980,6 +1010,22 @@ Tools are defined in `internal/tools/`:
   on other eligible routes. Working-set, minimum-request and final accounting
   use the same projection. Verify `TestRequestBudgetStepFunProjectionPreservesOtherRoutes`.
 - Carried chat history is additionally limited to `min(route history capacity, clamp(70% of model context, 65536, 131072))`. The current genuine user request is exempt from that history cap, the newest two tool rounds stay atomic and complete, older rounds compact first, and any automatic conversation recall is untrusted, capped at four same-session matches from Activity FTS plus active and archived messages and 4096 tokens.
+- Tool history is compacted and LLM-summarized only when carried history exceeds
+  80% of the history limit, also on the first iteration; the summary decision uses
+  the size measured after compaction. At most two `[TaskStateSummary]` system
+  blocks exist: earlier requests directly before the task anchor, the current
+  request directly after it (one block without an anchor). Later passes merge
+  into them, entries stay chronological, and splitting ignores separators inside
+  `<external_data>` fences. Caps are 10% and 25% of the history limit; the oldest
+  entries leave whole with an omitted count, and stored output refs stay with
+  their entry. The summary transcript keeps a block's newest entries within
+  12,000 characters.
+- Trim order: earlier tool block, oldest conversation groups, recaps and recalled
+  context, current tool block. Working-set trimming sheds old groups in steps of
+  20% of the history limit, and the recap leaves out tool blocks, so the cached
+  prompt prefix stays byte-identical between steps. Verify `TestHistoryIsShedInStableSteps`,
+  `TestToolBlocksAreShedInOrder`, `TestToolBlockCapDropsOldestEntriesWhole` and
+  `TestSummaryTranscriptKeepsNewestToolEntries`.
 - Working-set reduction counts each message once per candidate route and updates
   request-local totals when removing original-index groups or summaries. Do not
   repeatedly hash/tokenize the remaining history through the bounded token cache.
@@ -999,7 +1045,7 @@ Tools are defined in `internal/tools/`:
 - Built-in persona bodies must fit the 1000-rune core-profile budget without truncation. Keep their voice recognizable in brief and technical replies; mood and channel modulate that voice rather than replacing it. Decode omitted metadata from `memory.DefaultPersonalityMeta()`; explicit zero volatility, empathy and loneliness modifiers remain zero. Missions and co-agents exclude the full persona and dynamic persona sections; delegated temperament remains separately bounded. Persona selection publishes a new config snapshot only after a successful save. Custom profile saves validate frontmatter before replacing files atomically and create the profile directory on first use; plain Markdown stays supported.
 - The selected compact persona and Go-built `PERSONA STATE` are required prompt sections; keep profile Markdown atomic through `TURN CONTEXT`. Optional emotion narration and character notes may be shed first. Apply a human message's affect once per run, and prepare its local mood before the first reply without another blocking model call. Synthesizers share continuity, cooldown and state synchronization through the owning SQLite memory store and restore the latest persisted state after restart. Persist bounded semantic affect, mood and emotion history atomically before publishing their shared snapshot; subsequent overlays must retain the accepted numerical contribution. Creative/analytical modes and positive feedback must remain visible in trusted tone guidance. Emotion narration shares the V2 mood analysis; there is no standalone LLM synthesis. A malformed `emotion_state` drops only the narration: mood, profile updates and the appraisal (relationship signal, persona booster cue) still apply, since `AnalyzeMoodV2WithEmotion` returns the appraisal in `memory.MoodEmotionAnalysis` beside the emotion; verify `TestPersonalityInvalidEmotionKeepsProfileWithOneBilledCall` and `TestPersonalityInvalidEmotionKeepsAppraisalAndBoosterCue`. Both mood paths use provider-aware finite JSON output caps, reject truncated completions and book each physical response (including invalid/failed responses with usage) to the personality budget (shared turn batches containing personality use that same gate/category once per physical request; batches without personality use `helper_turn`). Trackers are passed per call, never retained in the helper singleton. Exhausted trackers skip generation; a missing tracker skips it only while budgeting is enabled (a wiring bug, fail closed). With budgeting disabled the tracker is nil by design, and helper turn analysis (`AnalyzeTurn` takes a per-call `budgetEnabled` flag) and personality run untracked. A visible main-model fallback permits one request with a twenty-second ceiling; helper/dedicated routes share a sixty-second ceiling. Background analysis is shutdown/session-cancellable and persistence is session-fenced.
 - Personality dynamics share the owning SQLite store and activate with the existing engine. `ApplyPersonalityObservation` owns atomic affect/dynamics/trait/history updates and durable observation receipts; semantic enrichment must retain its originating snapshot and cannot replay a primary event. Technical events affect load only, never familiarity or friction. Preserve the four-hour affect, twelve-hour load and twenty-four-hour friction half-lives, bounded family habituation, explicit zero modifiers, and two-event emotional hysteresis. Reads never advance state. Persona changes and resets invalidate pending analyses; resets preserve traits, familiarity and character notes. Back up existing on-disk personality data before the additive dynamics migration.
-- Request-local Guardian copies never mutate shared state or create Structure envelopes. Before every send, preserve the newest tool-call reasoning block when any eligible primary or failover route requires continuation reasoning.
+- Request-local Guardian copies never mutate shared state or create Structure envelopes. Before every send, preserve continuation reasoning when any eligible primary or failover route requires it: relocated runs keep every tool-call block of the current user turn and drop earlier turns; above min(a tenth of the tightest input limit, 16384) tokens, or before any history would be condensed or trimmed, only the newest block stays. Other runs without `PreserveReasoning` keep the newest block only. Verify `TestLoopReasoningRetentionAndCap`.
 - Native multi-tool assistant messages are persisted once. Every declared tool-call ID receives exactly one contiguous tool result before recovery or circuit-breaker system guidance is appended; sanitization remains defensive, not normal control flow.
 - Before sending tool history, omit stream-only call indices and encode empty, malformed or non-object function arguments as the JSON object string `{}`. Normalize the sanitizer's copied calls only; preserve stored history, reasoning, IDs, paired results and valid object arguments. This is request compatibility, not permission to execute missing required parameters. Malformed native calls remain blocked before routing or execution hooks even after correction retries are exhausted. Verify `TestAgentLoopsSendValidToolArgumentHistory` for both agent loops and `TestAgentLoopMalformedCallAfterRecoveryLimit`.
 - Queued, primary and batched tool calls share `applyToolOutcome` (`tool_outcome.go`) for all post-dispatch bookkeeping (finalization, ledger, operational issues, learned rules, todo/plan/core-memory state, tool transitions, completion notifications, persistence). Callers own only the protocol message order: native recovery guidance follows every declared tool result; text-mode guidance precedes the assistant/user pair. Verify `TestToolOutcomeParityAcrossDispatchPaths` and `TestPrimaryNativeRecoveryGuidanceFollowsToolResults`.

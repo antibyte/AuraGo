@@ -76,12 +76,17 @@ func TestDeclarationErrors(t *testing.T) {
 		{"Enum E\n  A\n  Print 1\nEnd Enum", "WB1031@3:3"},
 		{"MustInherit Interface I\nEnd Interface", "WB1031@1:1"},
 		{"Class C\n  Print 1\n  Inherits B\nEnd Class", "WB1031@2:3 WB1031@3:3"},
-		{"Class C\n  Sub M(Of T)()\n  End Sub\nEnd Class", "WB1031@2:9"},
+		{"Class C\n  Sub M(Of T)()\n  End Sub\nEnd Class", ""},
 		{"Class C\n  Property P As Integer\n    Get\n      Return 1\n    End Get\n    Get\n      Return 2\n    End Get\n  End Property\nEnd Class", "WB1031@6:5"},
 		{"Sub New()\nEnd Sub", "WB1031@1:1"},
 		{"Property P As Integer\nOperator +(a As Integer) As Integer\n  Return a\nEnd Operator", "WB1031@1:1 WB1031@2:1"},
 		{"Friend Sub S()\nEnd Sub", "WB4001@1:1"},
-		{"With x\n  y = 1\nEnd With", "WB4001@1:1 WB4001@3:1"},
+		{"With x\n  y = 1\nEnd With", ""},
+		{"Using x = New Widget()\n  With x\n    .Value = 1\n  End With\nEnd Using", ""},
+		{"With x\n  y = 1", "WB1013@1:1"},
+		{"Using x = New Widget()", "WB1013@1:1"},
+		{"End Using\nEnd With\nEnd Namespace\nEnd While", "WB1014@1:1 WB1014@2:1 WB1014@3:1 WB1014@4:1"},
+		{"End using + 1", ""},
 		{"Sub T() Handles a.b\nEnd Sub", "WB4001@1:9"},
 	}
 	for _, c := range cases {
@@ -101,7 +106,9 @@ func TestDeclarationErrors(t *testing.T) {
 	msgs := []struct{ src, want string }{
 		{"Sub New()\nEnd Sub", "'Sub New' is not allowed in a module"},
 		{"Class C\n  Implements I\n  Inherits B\nEnd Class", "'Inherits' is not allowed in Class 'C' after Implements"},
-		{"End Using", "'End Using' is not supported in this version of WasBas"},
+		{"End Using", "'End Using' has no matching 'Using'"},
+		{"End While", "'End While' has no matching 'While'"},
+		{"End SyncLock", "'End SyncLock' is not supported in this version of WasBas"},
 	}
 	for _, c := range msgs {
 		_, ds := parse(c.src)

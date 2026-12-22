@@ -30,6 +30,9 @@ type openBlock struct {
 }
 
 type parser struct {
+	async      bool
+	generated  []ast.Stmt
+	iterator   bool
 	f          *source.File
 	toks       []lexer.Token
 	pos        int
@@ -45,6 +48,7 @@ type parser struct {
 	outerDepth int          // open blocks of the procedures around a multi-line lambda body
 	container  string       // WB1031 container text of the member list being parsed; "" outside
 	qb         bool         // a QB file (P4b-3): qb_stmt.go and qb_decl.go apply
+	withName   string       // synthetic receiver of the innermost With block
 	optionBase int          // the first OPTION BASE value plus one; 0 before it (A4)
 	qbNeeds    uint32       // the QBNeed bits the QB statements of this file set (P4c)
 	toolTok    *lexer.Token // a consumed "Tool" word that the next procDecl takes
@@ -63,6 +67,7 @@ func ParseFile(f *source.File) (*ast.File, []diag.Diagnostic) {
 	p.diags = append(p.diags, lexDiags...)
 	file := &ast.File{Source: f, Dialect: f.Dialect}
 	file.Body = p.parseBlock()
+	file.Body = append(file.Body, p.generated...)
 	file.QBNeeds = p.qbFinish()
 	file.S = f.SpanAt(0, len(f.Text))
 	diag.Sort(p.diags)
@@ -240,6 +245,8 @@ func (p *parser) closer() string {
 		switch p.peekKind(1) {
 		case lexer.IF:
 			return "If"
+		case lexer.WHILE:
+			return "While"
 		case lexer.SUB:
 			return "Sub"
 		case lexer.FUNCTION:
@@ -261,6 +268,18 @@ func (p *parser) closer() string {
 		case lexer.TRY:
 			return "Try"
 		case lexer.IDENT:
+			// A bare modern block terminator also needs a diagnostic when
+			// unmatched. Preserve longer exit expressions such as End using + 1.
+			bare := !p.qb && p.eosAt(2)
+			if isWord(p.toks[p.pos+1], "namespace") && (bare || p.isOpen("Namespace")) {
+				return "Namespace"
+			}
+			if isWord(p.toks[p.pos+1], "with") && (bare || p.isOpen("With")) {
+				return "With"
+			}
+			if isWord(p.toks[p.pos+1], "using") && (bare || p.isOpen("Using")) {
+				return "Using"
+			}
 			if w := accessorWord(p.toks[p.pos+1]); w != "" && p.isOpen(w) {
 				return w
 			}

@@ -11,6 +11,8 @@ a part of a program that repeats a group of statements. This chapter shows the t
 
 ## Why loops
 
+Write `For i As Integer = 1 To 5` to declare the counter inside the loop. Its name is visible in the loop body and may be repeated after `Next`. A counter declared this way is out of scope after the loop.
+
 Suppose you want to welcome five guests by number. Without a loop, you write one `Print` statement per guest:
 
 ```basic title="Five greetings, the long way"
