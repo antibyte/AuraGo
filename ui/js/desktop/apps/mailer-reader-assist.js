@@ -157,12 +157,21 @@
                 else if (error.status === 409 && /assist_configuration_changed/.test(code)) {
                     card.error = 'reader_ai_changed';
                     agreed.clear();
-                    inst.app.reloadState?.();
+                    await reloadRouting();
+                    if (!current()) return;
                 } else card.error = 'reader_ai_failed';
                 card.controller = null;
                 card.phase = 'error';
                 paint();
             }
+        }
+
+        // The next try must name the provider that would really get the text now.
+        async function reloadRouting() {
+            try {
+                const fresh = await inst.api.state();
+                for (const key of ['providers', 'default_provider_id', 'assist_guardian', 'assist_policy']) inst.state[key] = fresh[key];
+            } catch (_) { /* the next request answers 409 again and says so */ }
         }
 
         function press(action) {
