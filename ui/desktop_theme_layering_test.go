@@ -31,10 +31,9 @@ func TestDesktopThemeLayeringZIndexScale(t *testing.T) {
 		}
 	}
 
-	codeStudioCSS := readDesktopAssetText(t, "css/code-studio.css")
+	codeStudioCSS := readDesktopAssetText(t, "css/code-studio.css") + readDesktopAssetText(t, "css/code-studio-overlays.css")
 	for _, marker := range []string{
-		".cs-context-menu",
-		"z-index: var(--vd-z-context-menu);",
+		".cs-menu {\n    z-index: var(--vd-z-context-menu);",
 		".cs-modal-backdrop",
 		"z-index: var(--vd-z-modal);",
 	} {

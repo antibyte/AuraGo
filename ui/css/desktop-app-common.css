@@ -86,7 +86,7 @@
     .vd-live-speech-lab, .gm-project-card,
     /* dialogs and menus */
     .fm-modal, .fm-upload-panel, .fm-preview-panel, .fm-context-menu, .cs-modal, .cs-shortcut-modal, .cs-command-palette,
-    .cs-context-menu, .vd-qc-modal, .vd-qc-confirm, .vd-store-modal, .vd-launchpad-modal, .vd-people-modal, .pixel-ctx-menu,
+    .vd-qc-modal, .vd-qc-confirm, .vd-store-modal, .vd-launchpad-modal, .vd-people-modal, .pixel-ctx-menu,
     .office-sheet-context-menu, .office-search-overlay, .office-color-picker, .cheater-modal-panel, .cheater-spotlight-panel,
     .cheater-context-menu, .nc-modal, .gm-modal
 ) {

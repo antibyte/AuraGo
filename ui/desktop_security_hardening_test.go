@@ -65,16 +65,27 @@ func TestVirtualComputersPreservesTextErrorBodies(t *testing.T) {
 
 func TestCodeStudioSanitizesPersistedStateAndSocketAliases(t *testing.T) {
 	t.Parallel()
-	source := rawDesktopAssetText(t, "js/desktop/apps/code-studio/core.js")
-	for _, want := range []string{
-		"const MIN_SIDEBAR_WIDTH = 180", "const MAX_SIDEBAR_WIDTH = 500",
-		"const MIN_TERMINAL_HEIGHT = 80", "const MAX_TERMINAL_HEIGHT = 600",
-		"function normalizePersistedPaths(values)", "normalizeCodeStudioPath(rawPath)",
-		"if (path === WORKSPACE_ROOT || seen.has(path)) continue", "instance.terminalSessions.forEach(session => session.dispose && session.dispose())",
-		"instance.ws = instance.terminal = instance.fitAddon = instance.runSession = null",
+	for part, wanted := range map[string][]string{
+		// Sizes, dock names and view names of a stored arrangement are checked field by field.
+		"layout-model.js": {
+			"left: { min: 200, max: 520 }", "right: { min: 280, max: 640 }", "bottom: { min: 120, maxShare: 0.7 }",
+			"if (LAYOUTS.includes(raw.layout)) model.layout = raw.layout;", "VIEW_ID.test(saved.view)", "clamp(Number(saved.size), LIMITS[dock].min",
+		},
+		"session.js": {
+			"state.layout = LAYOUT_MODEL.sanitize(saved, width);", "function normalizePersistedPaths(values)", "normalizeCodeStudioPath(rawPath)",
+			"if (path === WORKSPACE_ROOT || seen.has(path)) continue", "state.openTabs = normalizePersistedPaths(saved.openTabs)",
+			"state.recentFiles = normalizePersistedPaths(saved.recentFiles)", "clampEditorFontSize(saved.editorFontSize)",
+		},
+		"core.js": {
+			"instance.terminalSessions.forEach(session => session.dispose && session.dispose())",
+			"instance.ws = instance.terminal = instance.fitAddon = instance.runSession = null",
+		},
 	} {
-		if !strings.Contains(source, want) {
-			t.Fatalf("Code Studio persisted-state hardening missing %q", want)
+		source := rawDesktopAssetText(t, "js/desktop/apps/code-studio/"+part)
+		for _, want := range wanted {
+			if !strings.Contains(source, want) {
+				t.Errorf("Code Studio persisted-state hardening: %s lacks %q", part, want)
+			}
 		}
 	}
 }

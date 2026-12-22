@@ -297,19 +297,15 @@ func TestCodeStudioWindowMenuEditorZoom(t *testing.T) {
 	codeStudioCSS := readDesktopAssetText(t, filepath.Join("css", "code-studio-editor.css"))
 	mainText := readDesktopAssetText(t, "js/desktop/main.js")
 
-	menuBody := jsFunctionBodyInWindowMenuTest(t, readDesktopAssetText(t, "js/desktop/apps/code-studio/commands.js"), "function studioMenuModel()")
+	// The commands carry label and shortcut; the menus only name the commands.
+	commands := readDesktopAssetText(t, "js/desktop/apps/code-studio/commands.js")
 	for _, want := range []string{
-		`id: 'zoom-in'`,
-		`id: 'zoom-out'`,
-		`id: 'zoom-reset'`,
-		`codeStudio.zoomIn`,
-		`codeStudio.zoomOut`,
-		`codeStudio.zoomReset`,
-		`shortcut: 'Ctrl+='`,
-		`shortcut: 'Ctrl+-'`,
-		`shortcut: 'Ctrl+0'`,
+		`['zoom-in', () => tr('codeStudio.zoomIn', 'Zoom In'), { icon: 'zoom-in', shortcut: 'Ctrl+='`,
+		`['zoom-out', () => tr('codeStudio.zoomOut', 'Zoom Out'), { icon: 'zoom-out', shortcut: 'Ctrl+-'`,
+		`['zoom-reset', () => tr('codeStudio.zoomReset', 'Reset Zoom'), { icon: 'zoom-reset', shortcut: 'Ctrl+0'`,
+		`'zoom-in', 'zoom-out', 'zoom-reset']],`,
 	} {
-		if !strings.Contains(menuBody, want) {
+		if !strings.Contains(commands, want) {
 			t.Fatalf("Code Studio view menu missing editor zoom marker %q", want)
 		}
 	}
@@ -322,7 +318,7 @@ func TestCodeStudioWindowMenuEditorZoom(t *testing.T) {
 		"function resetEditorZoom()",
 		"function refreshActiveEditorZoomLayout()",
 		"requestMeasure",
-		"--cs-editor-font-size",
+		"root.style.setProperty('--cs-code-size'",
 		"const root = studioRoot();",
 	} {
 		if !strings.Contains(codeStudioText, want) {
@@ -332,8 +328,8 @@ func TestCodeStudioWindowMenuEditorZoom(t *testing.T) {
 	if strings.Contains(codeStudioText, "shellPart('.code-studio')") {
 		t.Fatalf("Code Studio editor zoom must update the shell root itself, not query for a nested .code-studio element")
 	}
-	if !strings.Contains(codeStudioCSS, "font-size: var(--cs-editor-font-size") {
-		t.Fatalf("Code Studio CSS does not bind editor font size to --cs-editor-font-size")
+	if !strings.Contains(codeStudioCSS, "font-size: var(--cs-code-size)") {
+		t.Fatalf("Code Studio CSS does not bind editor font size to --cs-code-size")
 	}
 	for _, shortcut := range []string{"ctrl+=", "ctrl+-", "ctrl+0"} {
 		if !strings.Contains(mainText, shortcut) {

@@ -25,7 +25,7 @@ func TestCodeStudioStatusAndSearchCap(t *testing.T) {
 	status := string(statusJS)
 	search := string(searchJS)
 	for _, marker := range []string{
-		`data-network="none"`,
+		`dataset: { network: 'none' }`,
 		"codeStudio.networkOff",
 		"codeStudio.readOnly",
 		"codeStudio.idleUntil",

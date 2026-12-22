@@ -14,7 +14,7 @@ func TestCodeStudioUsesPerWindowStateAndClosesTerminal(t *testing.T) {
 		"const instances = new Map()",
 		"function createInstance",
 		"instances.set(windowId, instance)",
-		"CodeStudioApp.dispose",
+		"window.CodeStudioApp = {\n        render,\n        dispose,",
 		"instance.terminalSessions.forEach(session => session.dispose && session.dispose())",
 		"endTerminalSocket(session.ws)",
 		"function runWithInstance(instance, fn)",
@@ -37,8 +37,8 @@ func TestCodeStudioUsesPerWindowStateAndClosesTerminal(t *testing.T) {
 		"function closeTerminalSessionSockets(instance)",
 		"session.ws = null",
 		"terminalDisposed",
-		"state.disposers.push(() => {",
-		"document.removeEventListener('mousedown'",
+		"disposeViews(instance);",
+		"for (const disposeFn of [...(instance.disposers || [])])",
 		"cleanup('')",
 		"cleanup(false)",
 		"function normalizeCodeStudioPath(rawPath)",
@@ -136,7 +136,8 @@ assert.equal(runCommandFor("a'b.cjs"), "node 'a'\"'\"'b.cjs'");
 	for _, want := range []string{
 		"function writeTerminalBytes(",
 		"function stopTerminalRun()",
-		"data-terminal-stop",
+		"{ id: 'stop', icon: 'stop'",
+		"run: stopTerminalRun }",
 		"new Uint8Array([0x03])",
 	} {
 		if !strings.Contains(terminal, want) {
@@ -147,7 +148,7 @@ assert.equal(runCommandFor("a'b.cjs"), "node 'a'\"'\"'b.cjs'");
 		"writeTerminalBytes(command + '\\n', terminal)",
 		"function writeTerminalBytes(",
 		"new Uint8Array([0x03])",
-		"data-terminal-stop",
+		"run: () => stopTerminalRun() }",
 		`rustc ' + quoted + ' -o "$cs_run_dir/program"`,
 	} {
 		if !strings.Contains(bundle, want) {
@@ -184,10 +185,11 @@ func TestCodeStudioTerminalSwitchPreservesMountedSession(t *testing.T) {
 
 	source := readDesktopAssetText(t, "js/desktop/apps/code-studio.js")
 	for _, marker := range []string{
-		"function mountActiveTerminalSession(session)",
+		"function mountActiveTerminalSession(session, quiet)",
 		"mountActiveTerminalSession(session);",
 		"renderTerminal();",
-		"connectTerminalSession(index, screen, label);",
+		"function connectTerminalSession(index, quiet)",
+		"connectTerminalSession(index);",
 	} {
 		if !strings.Contains(source, marker) {
 			t.Fatalf("Code Studio terminal lifecycle missing marker %q", marker)

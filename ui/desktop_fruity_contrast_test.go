@@ -44,7 +44,8 @@ func TestDesktopCodeStudioEditorFollowsFruityLightDark(t *testing.T) {
 		"function usesLightEditorTheme()",
 		"function codeMirrorHighlightExtensions(",
 		"body.dataset.fruityMode !== 'dark'",
-		"cm.syntaxHighlighting(cm.defaultHighlightStyle)",
+		// The colours of the code are the --cs-syn-* tokens of code-studio-colors.css, which follow light and dark.
+		"cm.syntaxHighlighting(studioHighlight(cm))",
 	} {
 		if !strings.Contains(source, want) {
 			t.Fatalf("Code Studio editor missing theme-aware marker %q", want)

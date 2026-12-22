@@ -30,11 +30,11 @@ func TestDesktopCodeStudioShellI18n(t *testing.T) {
 		}
 	}
 
-	core := readDesktopAssetText(t, "js/desktop/apps/code-studio/core.js")
-	if !strings.Contains(core, `title="${esc(tr('codeStudio.exitZen', 'Exit Zen Mode'))}"`) {
+	layout := readDesktopAssetText(t, "js/desktop/apps/code-studio/layout.js")
+	if !strings.Contains(layout, `title="${esc(tr('codeStudio.exitZen', 'Exit Zen Mode'))}"`) {
 		t.Fatal("code studio zen exit must localize codeStudio.exitZen")
 	}
-	if strings.Contains(core, `title="Exit Zen Mode (Esc)"`) {
+	if strings.Contains(layout, `title="Exit Zen Mode (Esc)"`) {
 		t.Fatal("code studio zen exit still hardcodes Exit Zen Mode (Esc)")
 	}
 

@@ -23,7 +23,8 @@ func TestCodeStudioGitStagingSourceAndLocales(t *testing.T) {
 	markers := map[string][]string{
 		"git.js":         {"data-git-stage", "data-git-unstage", "data-git-discard", "data-git-init", "codeStudio.gitStageAllAndCommit", "codeStudio.gitIdentityHint", "git_identity_required", "reloadCleanTabFromDisk"},
 		"git-history.js": {"cs-blame-gutter", "openGitCommit", "codeStudio.gitNotCommitted", "csBlame"},
-		"core.js":        {"staged_only: !(options && options.addAll)", "action === 'create'", "method: 'POST'", "/api/code-studio/git/branch", "/api/code-studio/git/stage", "/api/code-studio/git/discard", "function isVirtualTab(tab)"},
+		"core.js":        {"function isVirtualTab(tab)"},
+		"api.js":         {"staged_only: !(options && options.addAll)", "action === 'create'", "method: 'POST'", "/api/code-studio/git/branch", "/api/code-studio/git/stage", "/api/code-studio/git/discard"},
 		"editor.js":      {"view.csBlame = blame;", "blame.of(gitBlameExtensions(cm, tab))"},
 	}
 	for name, wanted := range markers {

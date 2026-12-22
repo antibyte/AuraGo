@@ -29,7 +29,7 @@ func TestDesktopThemesShareShellAndAppMaterials(t *testing.T) {
 		".fm-modal",
 		".fm-context-menu",
 		".cs-modal",
-		".cs-context-menu",
+		".cs-command-palette",
 		".vd-qc-modal",
 		".vd-store-modal",
 		".cheater-modal-panel",

@@ -1,6 +1,9 @@
 package ui
 
 import (
+	"io/fs"
+	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -109,27 +112,71 @@ func TestVirtualDesktopStartButtonUsesLaunchpadIcon(t *testing.T) {
 	}
 }
 
-func TestCodeStudioAgentPanelGetsVisibleColumn(t *testing.T) {
+// The arrangement of Code Studio is computed in layout-model.js and drawn by the stylesheets. Both need the same widths
+// and sizes: a container query at another width than the model lays a dock over the editor while the model still reserves
+// a column for it, or the other way round.
+func TestCodeStudioStylesFollowTheLayoutModel(t *testing.T) {
 	t.Parallel()
 
-	// The layout lives in the shared file, the agent panel in its own one.
-	css := ""
-	for _, sheet := range []string{"css/code-studio.css", "css/code-studio-aura.css"} {
-		cssBytes, err := Content.ReadFile(sheet)
-		if err != nil {
-			t.Fatalf("Code Studio stylesheet missing from embedded UI: %v", err)
+	model := readDesktopAssetText(t, "js/desktop/apps/code-studio/layout-model.js")
+	number := func(pattern string) int {
+		t.Helper()
+		match := regexp.MustCompile(pattern).FindStringSubmatch(model)
+		if len(match) != 2 {
+			t.Fatalf("layout-model.js no longer declares %s", pattern)
 		}
-		css += strings.ReplaceAll(string(cssBytes), "\r\n", "\n")
+		value, err := strconv.Atoi(match[1])
+		if err != nil {
+			t.Fatal(err)
+		}
+		return value
+	}
+	widths := map[int]bool{
+		number(`const BREAK_RIGHT = (\d+);`): true,
+		number(`const BREAK_SIDES = (\d+);`): true,
+	}
+
+	sheets, err := fs.Glob(Content, "css/code-studio*.css")
+	if err != nil || len(sheets) < 10 {
+		t.Fatalf("Code Studio stylesheets: %v, %v", sheets, err)
+	}
+	query := regexp.MustCompile(`@container code-studio \(width < (\d+)px\)`)
+	css, used := "", map[int]bool{}
+	for _, sheet := range sheets {
+		source := readDesktopAssetText(t, sheet)
+		css += source
+		if opened, understood := strings.Count(source, "@container code-studio"), len(query.FindAllString(source, -1)); opened != understood {
+			t.Errorf("%s: %d container queries, only %d of them have the form (width < N px)", sheet, opened, understood)
+		}
+		for _, match := range query.FindAllStringSubmatch(source, -1) {
+			width, err := strconv.Atoi(match[1])
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !widths[width] {
+				t.Errorf("%s: a container query at %dpx, the layout model knows only %v", sheet, width, widths)
+			}
+			used[width] = true
+		}
+	}
+	for width := range widths {
+		if !used[width] {
+			t.Errorf("no stylesheet of Code Studio reacts to the width %dpx of the layout model", width)
+		}
+	}
+
+	defaults := regexp.MustCompile(`code: \{ left: \[true, 'files', (\d+)\], right: \[true, 'aura', (\d+)\], bottom: \[true, 'terminal', (\d+)\] \}`).FindStringSubmatch(model)
+	if len(defaults) != 4 {
+		t.Fatal("layout-model.js: the standard sizes of the layout Code were not found")
 	}
 	for _, marker := range []string{
-		".code-studio-body {\n    display: flex;",
-		".code-studio-main {\n    position: relative;\n    z-index: 1;",
-		".code-studio-chat {\n    position: relative;\n    z-index: 2;",
-		`flex: 0 0 var(--cs-agent-width, 340px);`,
-		`min-width: 320px;`,
+		".cs-body {\n    position: relative;",
+		`.cs-dock[data-dock="left"] { width: var(--cs-left-size, ` + defaults[1] + `px); }`,
+		`.cs-dock[data-dock="right"] { width: var(--cs-right-size, ` + defaults[2] + `px); }`,
+		`.cs-dock[data-dock="bottom"] { height: var(--cs-bottom-size, ` + defaults[3] + `px); }`,
 	} {
 		if !strings.Contains(css, marker) {
-			t.Fatalf("Code Studio agent panel CSS is missing visibility marker %q", marker)
+			t.Errorf("Code Studio stylesheets do not contain %q", marker)
 		}
 	}
 }

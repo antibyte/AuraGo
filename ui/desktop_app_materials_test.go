@@ -657,6 +657,7 @@ var desktopAppMaterialsExempt = map[string]string{
 // stylesheet that maps those tokens to the materials. The region file must read the tokens (var(--cs-*)), the token
 // file must read --vd-mat-*, so a region cannot fall back to flat colours and is not a false entry in the exempt list.
 var desktopAppMaterialsViaTokens = map[string]string{
+	"/css/code-studio.css":           "/css/code-studio-base.css",
 	"/css/code-studio-overlays.css":  "/css/code-studio-base.css",
 	"/css/code-studio-colors.css":    "/css/code-studio-base.css",
 	"/css/code-studio-deck.css":      "/css/code-studio-base.css",
