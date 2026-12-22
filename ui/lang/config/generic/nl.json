@@ -364,5 +364,14 @@
   "config.nano.off": "Uit",
   "config.nano.fallback": "Uitgeweken naar CPU",
   "config.nano.confirm_remove": "Lokaal model, software en opgeslagen downloads verwijderen?",
+  "config.nano.help_mode": "Bepaalt wat spraak in tekst omzet. Cohere Nano is beschikbaar zodra het hieronder is geïnstalleerd.",
+  "config.nano.help_engine": "Bepaalt waarop het model draait. Automatisch probeert eerst een geschikte grafische processor.",
+  "config.nano.help_device": "Alleen van belang als deze computer meerdere grafische apparaten heeft. Automatisch kiest bij voorkeur een aparte grafische kaart.",
+  "config.nano.help_cpu_fallback": "De herkenning werkt dan door, maar langzamer. Als dit uitstaat, volgt een foutmelding zolang de grafische processor niet beschikbaar is.",
+  "config.nano.help_keep_loaded": "De volgende opname start zonder wachttijd, maar het model gebruikt geheugen. Als dit uitstaat, wordt het na elke taak vrijgegeven.",
+  "config.nano.help_language": "De taal die in de opnamen wordt gesproken. Automatisch herkent die zelf.",
+  "config.nano.help_format": "Opgeschoond geeft goed leesbare tekst. Letterlijk blijft zo dicht mogelijk bij wat er is gezegd.",
+  "config.nano.help_threads": "Hoeveel CPU-threads de spraakherkenning mag gebruiken. Automatisch gebruikt er hoogstens zes.",
+  "config.nano.help_idle": "Geeft het geheugen vrij na deze tijd zonder opname. De volgende opname start dan minder snel.",
   "config.nano.save_first": "Sla eerst de wijzigingen in de spraakherkenning op."
 }
