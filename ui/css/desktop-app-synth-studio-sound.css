@@ -272,7 +272,7 @@
     .ss-app .ss-sound-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: 300px max-content; align-content: start; overflow: auto; padding-left: 4px; }
     .ss-app .ss-sound-rail { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
     .ss-app .ss-inspector { overflow: visible; }
-    .ss-app .ss-preset-glass { flex: 1 1 200px; }
+    .ss-app .ss-preset-glass { flex: 1 1 280px; }
     .ss-app .ss-bar-state:empty { display: none; }
     .ss-app .ss-snd-rack { flex-direction: column; height: auto; }
     .ss-app .ss-rack-head { flex-direction: row; align-items: center; justify-content: space-between; width: auto; }
