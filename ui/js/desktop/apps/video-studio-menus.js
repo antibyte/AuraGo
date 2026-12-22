@@ -24,6 +24,8 @@
         if (target && target.isConnected) target.focus({ preventScroll: true });
         else s.app.focus({ preventScroll: true });
     }
+    // Where floating things live: the layer over the editor, or the editor itself while there is none.
+    function layerOf(s) { return s.q && s.q('[data-layer]') || s.app; }
     // One menu item. Headings and separators keep their place in the index, so an index names the entry of `items`.
     function itemMarkup(s, item, index, bare) {
         if (item.separator) return '<hr role="separator">';
@@ -82,7 +84,7 @@
         el.setAttribute('role', 'menu');
         el.setAttribute('aria-label', label);
         el.innerHTML = items.map((item, index) => itemMarkup(s, item, index, bare)).join('');
-        s.app.append(el);
+        layerOf(s).append(el);
         const position = () => place(s, el, x, y, anchor, options && options.side);
         position();
         const abort = new AbortController(), signal = abort.signal;
@@ -158,8 +160,9 @@
             observer.observe(el);
             signal.addEventListener('abort', () => observer.disconnect(), { once: true });
         }
-        const first = enabled();
-        focus(first.find(button => button.getAttribute('aria-checked') === 'true' && button.getAttribute('role') === 'menuitemradio') || first[0]);
+        // A list of alternatives opens at the chosen one, every other menu at its first item.
+        const list = enabled(), radio = button => !!button && button.getAttribute('role') === 'menuitemradio';
+        focus(radio(list[0]) && list.find(button => radio(button) && button.getAttribute('aria-checked') === 'true') || list[0]);
         return el;
     }
     function plain(text) { return String(text).trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, ''); }
@@ -227,5 +230,5 @@
         return openMenu(s, x, y, items, tr(s, 'gapMenu', 'Track actions'), null);
     }
 
-    Object.assign(P, { openMenu, closeMenu, openClipMenu, openGapMenu, shortcutText });
+    Object.assign(P, { layerOf, openMenu, closeMenu, openClipMenu, openGapMenu, shortcutText });
 })();

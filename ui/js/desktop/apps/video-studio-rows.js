@@ -369,15 +369,20 @@
     function press(s, host, event) {
         const st = stateOf(s);
         if (st.edit && event.target === st.edit.input) { st.edit.presses++; return; }
-        let value = event.target.closest ? event.target.closest('.vs-value') : null;
+        let value = event.target.closest ? event.target.closest('.vs-value') : null, fresh = false;
         if (st.edit) {
             const selector = value ? selectorOf(controlOf(value)) : '';
             if (value) event.preventDefault();
             else return; // the blur takes the number
             finish(s, true);
-            if (!value.isConnected) value = selector ? valueOf(find(host, selector)) : null;
+            st.want = null; // the focus goes to the value that was pressed
+            if (!value.isConnected) {
+                value = selector ? valueOf(find(host, selector)) : null;
+                if (value && !value.classList.contains('vs-value')) arm(s, host);
+                fresh = !!value;
+            }
         }
-        st.moved = false;
+        st.moved = st.tapped = false;
         if (!value || event.button !== 0 || !event.isPrimary) return;
         const control = controlOf(value);
         if (!control) return;
@@ -415,7 +420,12 @@
             last = move.clientX;
             run.set(snap(start + moved, spec));
         }, { signal });
-        value.addEventListener('pointerup', () => end(true), { signal });
+        value.addEventListener('pointerup', up => {
+            const still = !run;
+            end(true);
+            // The render between press and release took the pressed element away: the browser sends no click for the new one.
+            if (still && fresh) { tap(s, host, value, up); st.tapped = true; }
+        }, { signal });
         value.addEventListener('pointercancel', () => end(false), { signal });
         value.addEventListener('lostpointercapture', () => end(true), { signal });
     }
@@ -427,7 +437,12 @@
         const value = event.target.closest('.vs-value');
         if (!value) return;
         event.preventDefault(); // the label around the value would hand the click to its slider
-        if (st.moved || !usable(s, controlOf(value))) return;
+        if (!st.moved && !st.tapped) tap(s, host, value, event);
+    }
+    // A press without a drag: opens the value for typing, or resets it when it is the second one.
+    function tap(s, host, value, event) {
+        const st = stateOf(s);
+        if (!usable(s, controlOf(value))) return;
         if (st.second) { st.second = false; reset(s, host, value); return; }
         st.clickAt = performance.now();
         const selector = selectorOf(controlOf(value)), open = () => { st.timer = 0; const now = value.isConnected ? value : selector && valueOf(find(host, selector)); if (now) type(s, host, now); };

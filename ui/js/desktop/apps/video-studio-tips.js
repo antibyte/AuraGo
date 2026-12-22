@@ -43,18 +43,25 @@
     function wire(s) {
         if (!s.app || states.has(s)) return;
         const signal = s.abort && s.abort.signal, app = s.app;
-        const st = { owner: null, title: null, timer: 0, shown: false, hiddenAt: 0, still: '', keyboard: true, pointer: null, watch: 0 };
+        const st = { owner: null, title: null, timer: 0, shown: false, hiddenAt: 0, still: '', keyboard: false, pointer: null, watch: 0 };
         states.set(s, st);
-        const tip = app.querySelector('[data-tooltip]') || app.appendChild(Object.assign(document.createElement('div'), { className: 'vs-tip', hidden: true }));
+        const tip = app.querySelector('[data-tooltip]') || (app.querySelector('[data-layer]') || app).appendChild(Object.assign(document.createElement('div'), { className: 'vs-tip' }));
         tip.dataset.tooltip = '';
+        // Always laid out, only not visible: showing it costs no layout of the editor.
+        tip.hidden = false;
+        tip.style.visibility = 'hidden';
         tip.setAttribute('role', 'tooltip');
         st.tip = tip;
 
         const ownerOf = target => {
-            const el = target && target.closest ? target.closest('[data-tip],[title]') : null;
-            return el && app.contains(el) && el !== app && !tip.contains(el) ? el : null;
+            if (!target || !target.closest || tip.contains(target)) return null;
+            const el = target.closest('[data-tip],[title]');
+            if (el && el !== app && app.contains(el)) return el;
+            return isCut(target) ? target : null;
         };
-        const textOf = el => el.dataset.tip || el.getAttribute('title') || (el === st.owner && st.title) || '';
+        const textOf = el => el.dataset.tip || el.getAttribute('title') || (el === st.owner && st.title) || (isCut(el) ? el.textContent.trim() : '');
+        // A name that ends in dots tells itself in full.
+        const isCut = el => !el.childElementCount && el.scrollWidth > el.clientWidth && getComputedStyle(el).textOverflow === 'ellipsis';
         const giveBack = () => {
             observer.disconnect();
             if (st.owner && st.title != null && !st.owner.hasAttribute('title')) st.owner.setAttribute('title', st.title);
@@ -66,7 +73,7 @@
             if (!st.shown) return;
             st.shown = false;
             st.hiddenAt = performance.now();
-            tip.hidden = true;
+            tip.style.visibility = 'hidden';
             if (st.owner) st.owner.removeAttribute('aria-describedby');
         };
         const leave = () => { conceal(); giveBack(); st.owner = null; };
@@ -83,10 +90,10 @@
                 const caps = tip.appendChild(Object.assign(document.createElement('span'), { className: 'vs-keys' }));
                 keys.forEach(key => caps.append(Object.assign(document.createElement('kbd'), { textContent: key })));
             }
-            tip.hidden = false;
             const at = position(app.getBoundingClientRect(), el.getBoundingClientRect(), { width: tip.offsetWidth, height: tip.offsetHeight }, st.pointer);
             tip.style.left = at.left + 'px';
             tip.style.top = at.top + 'px';
+            tip.style.visibility = 'visible';
             return part.text;
         };
         const busy = el => !!s.menu && !s.menu.el.contains(el) || !!s.palette && !s.palette.el.contains(el) || el.getAttribute('aria-expanded') === 'true' && el.hasAttribute('aria-haspopup');
@@ -94,7 +101,7 @@
             if (el !== st.owner || !el.isConnected || !textOf(el) || busy(el)) return;
             const text = draw(el);
             st.shown = true;
-            if (el.getAttribute('aria-label') !== text && !el.hasAttribute('aria-describedby') && text) {
+            if (el.getAttribute('aria-label') !== text && el.textContent.trim() !== text && !el.hasAttribute('aria-describedby') && text) {
                 if (!tip.id) tip.id = 'vs-tip-' + String(s.id || 'app');
                 el.setAttribute('aria-describedby', tip.id);
             }

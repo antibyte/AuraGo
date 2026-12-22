@@ -134,6 +134,7 @@ assert.deepEqual(find('trennen'), ['An der Abspielposition teilen'], 'so do the 
 assert.deepEqual(find('hinzufügen titel'), ['Titelspur hinzufügen'], 'words in any order');
 assert.deepEqual(find('grosse'), ['Größe ändern'], 'accents and sharp s do not matter');
 assert.deepEqual(find('blende'), ['Blende', 'Überblenden'], 'long families come after the plain commands');
+assert.deepEqual(find('ueberblenden'), ['Überblenden'], 'umlauts typed as two letters');
 assert.deepEqual(find('qqq'), []);
 assert.equal(S.marked('Größe <1>', 'össe', text => text.replace(/</g, '&lt;')), 'Gr<mark>öße</mark> &lt;1>');
 // Every command has a name, an action and its own id; a wrong workspace or a missing clip gives the reason as text.
@@ -142,7 +143,7 @@ assert.equal(new Set(ids).size, ids.length, 'ids are unique');
 P.commands.forEach(command => { assert.equal(typeof command.run, 'function', command.id); assert.ok(command.label, command.id); });
 const by = id => P.commands.find(command => command.id === id);
 P.selectedIds = () => [];
-Object.assign(s, {project: {tracks: [], markers: []}, workspace: 'plan'});
+Object.assign(s, {project: {tracks: [], markers: []}, workspace: 'plan', q: () => null});
 assert.equal(S.blocked(s, by('split')), 'Only in Edit');
 s.workspace = 'edit';
 assert.equal(S.blocked(s, by('split')), 'No clip selected');

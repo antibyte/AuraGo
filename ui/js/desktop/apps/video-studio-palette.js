@@ -49,7 +49,10 @@
     // Sorts entries { names, ... } into groups: the group with the best entry comes first, the order inside a group stays
     // the given one among equals.
     function rank(entries, search) {
-        const found = entries.map(entry => ({ entry, points: score(entry.names, search) * (entry.quiet ? 0.6 : 1) })).filter(item => item.points > 0), groups = new Map();
+        const match = text => entries.map(entry => ({ entry, points: score(entry.names, text) * (entry.quiet ? 0.6 : 1) })).filter(item => item.points > 0), groups = new Map();
+        let found = match(search);
+        // "ueber" for "über": tried when nothing has these letters.
+        if (!found.length && /[aou]e/i.test(search)) found = match(search.replace(/([aou])e/gi, '$1'));
         found.forEach(item => { const name = item.entry.names.group; if (!groups.has(name)) groups.set(name, []); groups.get(name).push(item); });
         return Array.from(groups, ([name, list]) => ({ name, best: Math.max(...list.map(item => item.points)), list: list.sort((a, b) => b.points - a.points).map(item => item.entry) })).sort((a, b) => b.best - a.best);
     }
@@ -122,7 +125,7 @@
     function open(s, search) {
         if (s.palette || dialogOpen(s) || s.disposed) return null;
         if (P.closeMenu) P.closeMenu(s, false);
-        if (P.closePopovers) P.closePopovers(s, null, false);
+        if (P.closePopovers && s.q('.vs-popover:not([hidden])')) P.closePopovers(s, null, false);
         if (P.closeMarkerPopover) P.closeMarkerPopover(s, false);
         if (P.tips) P.tips.hide(s);
         const active = document.activeElement, esc = value => P.esc(s, value), icon = (name, size) => P.icon(name, size), id = 'vs-palette-' + esc(s.id), title = esc(tr(s, 'cmdSearch', 'Search commands'));
@@ -132,7 +135,7 @@
         el.setAttribute('aria-modal', 'true');
         el.setAttribute('aria-label', tr(s, 'cmdSearch', 'Search commands'));
         el.innerHTML = `<label class="vs-palette-field">${icon('search', 20)}<input type="text" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="${id}" aria-label="${title}" placeholder="${esc(tr(s, 'cmdPlaceholder', 'Find a command, clip or marker'))}" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></label><div class="vs-palette-list" id="${id}" role="listbox" aria-label="${title}"></div>`;
-        s.app.append(el);
+        (P.layerOf ? P.layerOf(s) : s.app).append(el);
         const input = el.querySelector('input'), list = el.querySelector('.vs-palette-list'), entries = entriesOf(s), spots = places(s), last = recent(s);
         let shown = [], at = 0;
         const row = (entry, query) => {
@@ -150,16 +153,16 @@
             const query = input.value.trim(), byId = new Map(entries.map(entry => [entry.command.id, entry]));
             let groups;
             shown = [];
+            list.scrollTop = 0;
             if (query) groups = rank(entries.concat(spots), query).map(group => ({ name: group.name, list: spots.includes(group.list[0]) ? group.list.slice(0, 6) : group.list }));
             else {
                 const used = last.map(item => byId.get(item)).filter(Boolean), rest = entries.filter(entry => !used.includes(entry) && !entry.command.quiet);
                 groups = (used.length ? [{ name: tr(s, 'cmdRecent', 'Recently used'), list: used }] : []).concat(Array.from(new Set(rest.map(entry => entry.names.group)), name => ({ name, list: rest.filter(entry => entry.names.group === name) })));
             }
-            list.innerHTML = groups.map((group, n) => `<div role="group" aria-labelledby="${id}-g${n}"><h3 id="${id}-g${n}">${esc(group.name)}</h3>${group.list.map(entry => row(entry, query)).join('')}</div>`).join('')
+            list.innerHTML = groups.map((group, n) => `<div role="group" aria-labelledby="${id}-g${n}" style="--rows:${group.list.length}"><h3 id="${id}-g${n}">${esc(group.name)}</h3>${group.list.map(entry => row(entry, query)).join('')}</div>`).join('')
                 || `<p class="vs-palette-empty" role="status"><strong>${esc(tr(s, 'cmdNone', 'No command found'))}</strong><span>${esc(tr(s, 'cmdNoneHint', 'Try another word.'))}</span></p>`;
             // The first entry that can run is the one Enter takes.
             focus(Math.max(0, shown.findIndex(entry => !entry.why)));
-            list.scrollTop = 0;
         };
         const pick = n => {
             const entry = shown[n];
@@ -323,8 +326,9 @@
         ['clip-reverse', 'reverse', ['reverse', 'Reverse'], '', s => P.clipCommand(s, 'reverse'), all(write, single, caps('reversible')), { ...EDIT, words: 'umkehren backwards' }],
         ['clip-freeze', 'freeze', ['freezeFrame', 'Freeze frame'], '', s => P.clipCommand(s, 'freeze'), all(write, single, under, caps('freezable')), { ...EDIT, words: 'einfrieren still' }],
         ['clip-export-frame', 'frameOut', ['cmdClipFrame', 'Export a frame of the clip as PNG'], '', s => P.clipCommand(s, 'export-frame'), all(write, single, caps('exportable')), { ...EDIT, words: 'screenshot foto' }],
-        ['fill-frame', 'fill', ['fillFrame', 'Full frame'], '', s => act(s, 'fill-frame'), all(write, visual), { ...EDIT, words: 'einpassen fit position größe' }],
+        ['fill-frame', 'fill', ['cmdFillFrame', 'Fit the clip to the whole frame'], '', s => act(s, 'fill-frame'), all(write, visual), { ...EDIT, words: 'einpassen fit position größe vollbild full frame' }],
         ['crop-mode', 'crop', ['cropMode', 'Crop in the preview'], '', s => P.setCropMode(s, !s.cropMode), all(write, visual, under), { ...EDIT, words: 'zuschneiden beschneiden' }],
+        ['clip-menu', 'more', ['shortcutMenu', 'Clip menu'], 'Shift F10', s => { const el = s.app.querySelector(`[data-clip-id="${CSS.escape(s.selectedClipId)}"]`), rect = (el || s.app).getBoundingClientRect(), app = s.app.getBoundingClientRect(); P.openClipMenu(s, s.selectedClipId, Math.max(app.left + 8, rect.left + 8), Math.min(app.bottom - 8, rect.bottom)); }, all(project, single), { ...EDIT, quiet: true, words: 'kontextmenü context menu' }],
         ['set-key', 'diamondFilled', ['cmdKeyframe', 'Set or remove keyframes at the playhead'], 'Alt K', keyframe('KeyK'), all(write, visual), { ws: ['edit', 'colour'], words: 'animation' }],
         ['key-prev', 'chevronLeft', ['keyframePrevShort', 'Previous keyframe'], 'Alt ↑', keyframe('ArrowUp'), all(project, visual), { ws: ['edit', 'colour'] }],
         ['key-next', 'chevronRight', ['keyframeNextShort', 'Next keyframe'], 'Alt ↓', keyframe('ArrowDown'), all(project, visual), { ws: ['edit', 'colour'] }]
