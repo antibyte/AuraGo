@@ -256,14 +256,31 @@
 /* register view and master oscilloscope (spec 5.8) */
 .ss-sd .ss-sd-regs { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
 .ss-sd .ss-sd-regs-sids { display: flex; gap: 4px; }
-.ss-sd .ss-sd-regs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
-.ss-sd .ss-sd-regs-card { padding: 8px 10px; border-radius: 7px; background: var(--ss-glass); color: var(--ss-lcd); box-shadow: inset 0 2px 8px rgba(0, 0, 0, .85), 0 0 0 1px rgba(0, 0, 0, .75); }
-.ss-sd .ss-sd-regs-card h4 { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font: 600 11px/13px var(--ss-eng-font); letter-spacing: .1em; text-transform: uppercase; color: var(--ss-lcd); }
-.ss-sd .ss-sd-regs-card dl { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; }
+.ss-sd .ss-sd-regs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.ss-sd .ss-sd-regs-card { display: flex; flex-direction: column; min-width: 0; padding: 9px 10px 10px; border-radius: 7px; background: var(--ss-glass); color: var(--ss-lcd); box-shadow: inset 0 2px 8px rgba(0, 0, 0, .85), 0 0 0 1px rgba(0, 0, 0, .75), 0 1px 0 1px var(--ss-well-hi); }
+.ss-sd .ss-sd-regs-card h4 { display: flex; flex: none; align-items: center; gap: 7px; margin: 0 0 7px; padding-bottom: 6px; border-bottom: 1px solid var(--ss-grid); font: 600 12px/14px var(--ss-eng-font); letter-spacing: .1em; text-transform: uppercase; color: var(--ss-lcd); }
+/* note and envelope share the first line, then frequency, pulse width and the control bits */
+.ss-sd .ss-sd-regs-card dl { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr) auto; align-content: space-between; column-gap: 10px; margin: 0; }
+.ss-sd .ss-sd-regs-card.is-filter dl { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.ss-sd .ss-sd-regs-card :is(dt, dd) { grid-column: 1 / -1; }
+.ss-sd .ss-sd-regs-card :is(dt, dd):nth-of-type(1) { grid-column: 1; }
+.ss-sd .ss-sd-regs-card dt:nth-of-type(5) { grid-row: 1; grid-column: -2; }
+.ss-sd .ss-sd-regs-card dd:nth-of-type(5) { grid-row: 2; grid-column: -2; }
+.ss-sd .ss-sd-regs-card.is-filter dt:nth-of-type(1) { grid-row: 1; grid-column: 1 / -1; }
+.ss-sd .ss-sd-regs-card.is-filter dd:nth-of-type(1) { grid-row: 2; grid-column: 1 / -1; }
+.ss-sd .ss-sd-regs-card.is-filter dt:nth-of-type(2) { grid-row: 3; grid-column: 1; }
+.ss-sd .ss-sd-regs-card.is-filter dt:nth-of-type(5) { grid-row: 3; grid-column: 2; }
+.ss-sd .ss-sd-regs-card.is-filter dd:nth-of-type(2) { grid-row: 4; grid-column: 1; }
+.ss-sd .ss-sd-regs-card.is-filter dd:nth-of-type(5) { grid-row: 4; grid-column: 2; }
 .ss-sd .ss-sd-regs-card dt { font: 600 10.5px/14px var(--ss-eng-font); letter-spacing: .04em; text-transform: uppercase; color: var(--ss-lcd-dim); }
-.ss-sd .ss-sd-regs-card dd { margin: 0 0 3px; font: 500 12px/18px var(--ss-mono-font); font-variant-numeric: tabular-nums; color: var(--ss-lcd); }
-.ss-sd .ss-sd-regs-card dd.ss-sd-regs-bits { display: flex; flex-wrap: wrap; gap: 3px; }
-.ss-sd .ss-sd-regs-bit { padding: 0 4px; border-radius: 3px; font: 500 10.5px/16px var(--ss-mono-font); color: var(--ss-lcd-dim); box-shadow: inset 0 0 0 1px var(--ss-grid); }
+.ss-sd .ss-sd-regs-card dd { margin: 0 0 4px; overflow: hidden; font: 500 12px/17px var(--ss-mono-font); font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; color: var(--ss-lcd); }
+.ss-sd .ss-sd-regs-card dd:is(:nth-of-type(1), :nth-of-type(5)) { font-size: 17px; line-height: 22px; }
+.ss-sd .ss-sd-regs-card.is-filter dd:is(:nth-of-type(2), :nth-of-type(5)) { font-size: 12px; line-height: 17px; }
+.ss-sd .ss-sd-regs-card dd.ss-sd-regs-bits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; margin: 1px 0 4px; }
+.ss-sd .ss-sd-regs-card.is-filter dd.ss-sd-regs-bits { display: flex; flex-wrap: wrap; }
+.ss-sd .ss-sd-regs-card dd:last-of-type.ss-sd-regs-bits { margin-bottom: 0; }
+.ss-sd .ss-sd-regs-bit { min-width: 0; padding: 0 4px; overflow: hidden; border-radius: 3px; font: 600 10.5px/17px var(--ss-eng-font); letter-spacing: .03em; text-align: center; text-overflow: ellipsis; white-space: nowrap; color: var(--ss-lcd-dim); box-shadow: inset 0 0 0 1px var(--ss-grid); }
+.ss-sd .is-filter .ss-sd-regs-bit { flex: 1 1 auto; }
 .ss-sd .ss-sd-regs-bit.is-on { background: var(--ss-lcd); color: var(--ss-sd-lit); }
 .ss-sd .ss-sd-regs-led { flex: none; width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--ss-lcd) 16%, transparent); }
 .ss-sd .ss-sd-regs-led.is-on { background: var(--ss-green); box-shadow: 0 0 8px var(--ss-green); }
@@ -288,9 +305,10 @@
 .ss-sd .ss-sd-pl-mutes { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .ss-sd .ss-sd-pl-mute[aria-pressed="true"] { text-decoration: line-through; }
 .ss-sd .ss-sd-pl-key[hidden] { display: none; }
-.ss-sd .ss-sd-pl-status { flex: none; min-height: 18px; margin: 0; padding: 0 12px; overflow-wrap: anywhere; font: 500 12px/18px var(--ss-font); color: var(--ss-ink); }
+.ss-sd .ss-sd-pl-status { flex: 1 1 120px; min-width: 0; margin: 0; overflow: hidden; font: 500 12px/18px var(--ss-font); text-overflow: ellipsis; white-space: nowrap; color: var(--ss-ink); }
+.ss-sd .ss-sd-pl-status[data-quiet] { opacity: 0; }
 .ss-sd .ss-sd-pl-status[data-tone="error"] { color: var(--ss-red); }
-.ss-sd .ss-sd-pl-main { display: grid; flex: 1 1 0; grid-template-columns: 280px minmax(0, 1fr) 280px; grid-template-rows: minmax(0, 1fr); gap: 6px; min-height: 0; padding: 0 8px 8px; }
+.ss-sd .ss-sd-pl-main { display: grid; flex: 1 1 0; grid-template-columns: 280px minmax(0, 1fr) 280px; grid-template-rows: minmax(0, 1fr); gap: 6px; min-height: 0; padding: 6px 8px 8px; }
 .ss-sd .ss-sd-pl-side, .ss-sd .ss-sd-pl-panel { min-width: 0; min-height: 0; overflow: hidden auto; }
 .ss-sd .ss-sd-pl-side { display: flex; }
 .ss-sd .ss-sd-pl-lib { display: flex; flex: 1; flex-direction: column; gap: 6px; min-width: 0; min-height: 0; }
@@ -304,30 +322,58 @@
 .ss-sd .ss-sd-pl-item { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; width: 100%; min-height: 32px; padding: 2px 8px; border: 0; border-radius: 4px; background: transparent; font: 500 12px/15px var(--ss-mono-font); text-align: left; overflow-wrap: anywhere; color: var(--ss-lcd); cursor: pointer; }
 .ss-sd .ss-sd-pl-item small { font-size: 10.5px; color: var(--ss-lcd-dim); }
 .ss-sd .ss-sd-pl-item:hover { background: color-mix(in srgb, var(--ss-lcd) 11%, transparent); }
+.ss-sd .ss-sd-pl-item[aria-current="true"] { background: var(--ss-lcd); color: var(--ss-sd-lit); }
+.ss-sd .ss-sd-pl-item[aria-current="true"] small { color: var(--ss-sd-lit); }
 .ss-sd .ss-sd-pl-empty { margin: 8px; font-size: 12px; line-height: 17px; color: var(--ss-lcd-dim); }
 .ss-sd .ss-sd-pl-clear { align-self: flex-start; margin-top: 6px; }
-.ss-sd .ss-sd-pl-deck { display: flex; }
-.ss-sd .ss-sd-pl-regs { flex: none; }
+.ss-sd .ss-sd-pl-deck { display: flex; gap: 8px; }
+.ss-sd .ss-sd-pl-regs { display: flex; flex: 1 0 auto; flex-direction: column; min-width: 0; }
+.ss-sd .ss-sd-pl-regs:empty { display: none; }
+.ss-sd .ss-sd-pl-regs > .ss-sd-regs { flex: 1; }
+.ss-sd .ss-sd-pl-regs .ss-sd-regs-scopebox { flex: 1 0 112px; order: -1; min-height: 112px; overflow: hidden; border-radius: 7px; background: var(--ss-glass); box-shadow: inset 0 2px 8px rgba(0, 0, 0, .85), 0 0 0 1px rgba(0, 0, 0, .75), 0 1px 0 1px var(--ss-well-hi); }
+.ss-sd .ss-sd-pl-regs .ss-sd-regs-scope { position: absolute; inset: 50px 0 6px; height: calc(100% - 56px); border-radius: 0; background: none; box-shadow: none; }
+/* title, author and progress lie on the scope glass */
+.ss-sd .ss-sd-pl-now { position: absolute; inset: 0; display: flex; flex-direction: column; min-width: 0; padding: 11px 14px; pointer-events: none; }
+.ss-sd .ss-sd-pl-now > b { overflow: hidden; font: 600 19px/24px var(--ss-mono-font); text-overflow: ellipsis; white-space: nowrap; color: var(--ss-lcd); text-shadow: 0 0 9px color-mix(in srgb, var(--ss-lcd) 45%, transparent); }
+.ss-sd .ss-sd-pl-now > small { overflow: hidden; font: 500 12px/17px var(--ss-mono-font); text-overflow: ellipsis; white-space: nowrap; color: var(--ss-lcd-dim); }
+.ss-sd .ss-sd-pl-now > i { position: absolute; right: 0; bottom: 0; left: 0; height: 3px; border-radius: 0 0 7px 7px; background: var(--ss-lcd); box-shadow: 0 0 8px color-mix(in srgb, var(--ss-lcd) 60%, transparent); transform: scaleX(0); transform-origin: 0 50%; }
 /* nothing loaded: an idle scope holds the place of the registers */
-.ss-sd .ss-sd-pl-regs:empty { flex: 1 1 auto; min-height: 90px; border-radius: 7px; background: linear-gradient(var(--ss-grid), var(--ss-grid)) center / 100% 1px no-repeat, var(--ss-glass); box-shadow: inset 0 2px 8px rgba(0, 0, 0, .85), 0 0 0 1px rgba(0, 0, 0, .75); }
-.ss-sd .ss-sd-pl-settings { display: grid; flex: none; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); align-content: start; gap: 8px 18px; }
-.ss-sd .ss-sd-pl-row { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.ss-sd .ss-sd-pl-idle { display: grid; flex: 1 1 auto; place-items: center; min-height: 128px; padding: 20px; background: linear-gradient(var(--ss-grid), var(--ss-grid)) center / 100% 1px no-repeat, var(--ss-glass); }
+.ss-sd .ss-sd-pl-idle > p { max-width: 44ch; margin: 0; padding: 6px 14px; border-radius: 5px; background: var(--ss-glass); font: 500 14px/20px var(--ss-font); text-align: center; color: var(--ss-lcd); }
+.ss-sd .ss-sd-pl-regs:not(:empty) + .ss-sd-pl-idle { display: none; }
+.ss-sd .ss-sd-pl-settings { display: grid; flex: none; grid-template-columns: repeat(24, minmax(0, 1fr)); align-items: end; gap: 10px 0; margin-right: -12px; padding: 2px 4px 0; }
+.ss-sd .ss-sd-pl-settings > * { margin-right: 12px; }
+.ss-sd .ss-sd-pl-row { display: grid; grid-column: span 8; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 8px; }
+.ss-sd .ss-sd-pl-row.is-field { grid-column: span 7; }
+.ss-sd .ss-sd-pl-settings > .ss-sd-pl-row.is-field:nth-child(3) { grid-column: span 5; }
+.ss-sd .ss-sd-pl-checks { flex-wrap: wrap; grid-column: span 5; min-height: 28px; }
+.ss-sd .ss-sd-pl-fader { display: flex; grid-row: 2; grid-column: 1 / -1; min-width: 0; }
+.ss-sd .ss-sd-pl-fader > span { flex: 1; width: auto; min-width: 0; }
 .ss-sd .ss-sd-pl-row > span:first-child { white-space: normal; line-height: 14px; }
 .ss-sd .ss-sd-pl-row.is-field { grid-template-columns: minmax(0, 1fr); gap: 3px; align-content: start; }
 .ss-sd .ss-sd-pl-row > select, .ss-sd .ss-sd-pl-row > input[type="number"] { grid-column: 1 / -1; height: 28px; min-width: 0; }
+.ss-sd .ss-sd-pl-row > select { padding-left: 8px; font: 500 12px/18px var(--ss-font); text-overflow: ellipsis; }
 .ss-sd .ss-sd-pl-row > output { min-width: 4ch; text-align: right; }
-.ss-sd .ss-sd-pl-info { display: grid; flex: none; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; margin: 0; font-size: 12px; }
-.ss-sd .ss-sd-pl-info dt { color: var(--ss-ink-soft); }
-.ss-sd .ss-sd-pl-info dd { margin: 0; overflow-wrap: anywhere; font-family: var(--ss-mono-font); }
-.ss-sd .ss-sd-pl-note { margin: 0; font-size: 12px; line-height: 16px; }
+.ss-sd .ss-sd-pl-info { display: grid; flex: none; grid-template-columns: auto minmax(0, 1fr); gap: 5px 12px; align-items: baseline; margin: 0; }
+.ss-sd .ss-sd-pl-info dt { font: 600 11px/16px var(--ss-eng-font); letter-spacing: .06em; text-transform: uppercase; color: var(--ss-lcd-dim); }
+.ss-sd .ss-sd-pl-info dd { margin: 0; overflow-wrap: anywhere; font: 500 12px/16px var(--ss-mono-font); color: var(--ss-lcd); }
+.ss-sd .ss-sd-pl-infoglass { display: flex; flex: 1; flex-direction: column; gap: 8px; min-height: 0; padding: 10px 12px; overflow: hidden auto; --ss-scroll-thumb: color-mix(in srgb, var(--ss-lcd) 30%, transparent); }
+.ss-sd .ss-sd-pl-infopanel { overflow: hidden; }
+.ss-sd .ss-sd-pl-note { margin: 0; font-size: 12px; line-height: 16px; color: var(--ss-lcd); }
 .ss-sd .ss-sd-pl-note[hidden] { display: none; }
-.ss-sd .ss-sd-pl-stil { flex: none; margin: 0; white-space: pre-wrap; font: 500 11px/15px var(--ss-mono-font); color: var(--ss-ink-soft); }
-.ss-sd .ss-sd-player h4 { margin: 4px 0 0; }
-[data-size="wide"][data-console="compact"] .ss-sd .ss-sd-pl-main { grid-template-columns: 250px minmax(0, 1fr) 250px; }
+.ss-sd .ss-sd-pl-stil { flex: none; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 500 12px/17px var(--ss-mono-font); color: var(--ss-lcd-dim); }
+.ss-sd .ss-sd-pl-infoglass h4 { margin: 2px 0 -4px; padding-top: 9px; border-top: 1px solid var(--ss-grid); font: 600 11px/14px var(--ss-eng-font); letter-spacing: .1em; text-transform: uppercase; color: var(--ss-lcd); }
+/* below the full console the list and the file data share the left column, so the deck keeps four cards */
+[data-size="wide"]:is([data-console="compact"], [data-console="rows"]) .ss-sd .ss-sd-pl-main { grid-template-columns: 264px minmax(0, 1fr); grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); }
+[data-size="wide"]:is([data-console="compact"], [data-console="rows"]) .ss-sd .ss-sd-pl-deck { grid-row: 1 / 3; grid-column: 2; }
+[data-size="wide"] .ss-sd .ss-sd-pl-regs .ss-sd-regs-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 :is([data-size="mid"], [data-size="narrow"], [data-size="phone"]) .ss-sd .ss-sd-pl-main { display: flex; flex-direction: column; overflow: auto; }
 :is([data-size="mid"], [data-size="narrow"], [data-size="phone"]) .ss-sd .ss-sd-pl-side, :is([data-size="mid"], [data-size="narrow"], [data-size="phone"]) .ss-sd .ss-sd-pl-panel { flex: none; overflow: visible; }
 :is([data-size="mid"], [data-size="narrow"], [data-size="phone"]) .ss-sd .ss-sd-pl-list { flex: none; max-height: 240px; }
-[data-size="phone"] .ss-sd .ss-sd-pl-settings { grid-template-columns: minmax(0, 1fr); }
+[data-size="phone"] .ss-sd .ss-sd-pl-settings > :is(.ss-sd-pl-row, .ss-sd-pl-row.is-field:nth-child(n), .ss-sd-pl-checks) { grid-column: 1 / -1; }
+:is([data-size="mid"], [data-size="narrow"], [data-size="phone"]) .ss-sd .ss-sd-regs-card:not(.is-filter) dd.ss-sd-regs-bits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+:is([data-size="narrow"], [data-size="phone"]) .ss-sd .ss-sd-pl-status { flex-basis: 100%; order: 9; }
+:is([data-size="narrow"], [data-size="phone"]) .ss-sd .ss-sd-pl-status[data-quiet] { display: none; }
 
 [data-size="phone"] .ss-sd[data-sd-view="player"] .ss-sd-doc { flex-basis: 150px; min-width: 120px; }
 

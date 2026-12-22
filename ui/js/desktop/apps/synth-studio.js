@@ -223,6 +223,7 @@
                     tr, esc, signal, root, windowId: sessionKey(), notice, blocked, readonly, ctx,
                     confirm: (title, text) => ctx.confirmDialog?.(title, text),
                     beforePlay: () => { generation++; strudel?.stop(); composer?.stop(); rb338?.stop?.(); tracker?.stop?.(); speech?.stop?.(); if (playing) stop(); else { audio.stop(); panic(); } },
+                    onView: refreshFooterHint,
                     sendToArrange
                 });
             }

@@ -525,6 +525,7 @@
           lastSnap = lives.get(view) ? lives.get(view).snap : null;
           savePrefs();
           emit('view', view);
+          if (typeof o.onView === 'function') o.onView();
           placeTabs();
           if (context && active) bootView();
           const m = modules[view];
@@ -692,7 +693,7 @@
 
       return {
           activate, stop: stopAll, isPlaying, isModified, guardClose, cancelClose, openBytes,
-          song: () => editor.song, snapshot: () => lastSnap, live, dispose
+          song: () => editor.song, snapshot: () => lastSnap, view: () => prefs.view, live, dispose
       };
   }
 

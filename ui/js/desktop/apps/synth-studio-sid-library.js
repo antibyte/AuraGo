@@ -227,12 +227,16 @@
       const searchEl = el.querySelector('[data-sd-pl="search"]');
       const crumbsEl = el.querySelector('[data-sd-pl-crumbs]');
 
+      let picked = '', playing = '';    // "<attribute>=<value>" of the clicked and of the loaded entry
       // Names and header strings are untrusted: textContent only.
       function item(attrs, title, sub) {
           const b = document.createElement('button');
           b.type = 'button';
           b.className = 'ss-sd-pl-item';
-          for (const name of Object.keys(attrs)) b.setAttribute(name, attrs[name]);
+          for (const name of Object.keys(attrs)) {
+              b.setAttribute(name, attrs[name]);
+              if (playing === name + '=' + attrs[name]) b.setAttribute('aria-current', 'true');
+          }
           const t = document.createElement('b');
           t.textContent = title;
           b.appendChild(t);
@@ -643,6 +647,9 @@
       on(el, 'click', (e) => {
           const b = e.target.closest('button');
           if (!b || !el.contains(b) || b.disabled) return;
+          const key = ['data-sd-hvsc-item', 'data-sd-pl-demo', 'data-sd-pl-recent'].find((name) => b.hasAttribute(name));
+          // the opened tune moves to the top of the recent list
+          if (key) picked = key === 'data-sd-pl-recent' ? key + '=0' : key + '=' + b.getAttribute(key);
           if (b.hasAttribute('data-sd-pl-tab')) setTab(b.getAttribute('data-sd-pl-tab'));
           else if (b.hasAttribute('data-sd-pl-crumb')) { clearSearch(); showDir(b.getAttribute('data-sd-pl-crumb')); }
           else if (b.hasAttribute('data-sd-pl-dir')) { clearSearch(); showDir(b.getAttribute('data-sd-pl-dir')); }
@@ -703,6 +710,16 @@
           partnerFor,
           openFolder,
           pickFolder,
+          // The player loaded a tune: mark the entry it came from (none when it came from a dialog or a drop).
+          opened() {
+              playing = picked;
+              picked = '';
+              for (const b of el.querySelectorAll('.ss-sd-pl-item')) {
+                  const on = !!playing && b.getAttribute(playing.slice(0, playing.indexOf('='))) === playing.slice(playing.indexOf('=') + 1);
+                  if (on) b.setAttribute('aria-current', 'true');
+                  else b.removeAttribute('aria-current');
+              }
+          },
           recentChanged: () => { if (tab === 'recent') renderRecent(); },
           dispose
       };

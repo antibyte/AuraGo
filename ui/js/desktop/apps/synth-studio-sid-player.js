@@ -158,6 +158,11 @@
       return 'paused';
   }
 
+  // STIL lines are right-aligned to nine columns; deeper indents continue the line above.
+  function stilText(text) {
+      return String(text || '').replace(/\r/g, '').replace(/\n {9,}/g, ' ').split('\n').map((line) => line.trim()).join('\n').trim();
+  }
+
   const hex4 = (n) => '$' + ((Number(n) >>> 0) & 0xffff).toString(16).toUpperCase().padStart(4, '0');
 
   function addresses(info) {
@@ -228,7 +233,7 @@
       const tkey = (action, key, symbol, cls) => '<button type="button" class="ss-key ' + (cls || 'ss-sd-tkey') + '" data-sd-action="' + action + '"' + titled(key) + '>' + icon(symbol, 20) + '</button>';
       const iconKey = (action, key, symbol) => '<button type="button" class="ss-key is-small is-icon" data-sd-action="' + action + '"' + titled(key) + '>' + icon(symbol) + '</button>';
       const slider = (name, key) => '<label class="ss-sd-pl-row">' + '<span class="ss-eng">' + T(key) + '</span>'
-          + '<input type="range" data-ss-kind="hfader" data-sd-pl="' + name + '" data-ss-default="500" min="0" max="1000" step="10"><output class="ss-val" data-sd-pl-out="' + name + '"></output></label>';
+          + '<span class="ss-sd-pl-fader"><input type="range" data-ss-kind="hfader" data-sd-pl="' + name + '" data-ss-default="500" min="0" max="1000" step="10"></span><output class="ss-val" data-sd-pl-out="' + name + '"></output></label>';
       const choice = (name, key, values) => '<label class="ss-sd-pl-row is-field"><span class="ss-eng">' + T(key) + '</span><select class="ss-field" data-sd-pl="' + name + '"><option value="0">' + T('sd_pl_auto')
           + '</option><option value="1">' + values[0] + '</option><option value="2">' + values[1] + '</option></select></label>';
       const check = (name, key) => '<label class="ss-key is-small ss-check ss-sd-check"><input type="checkbox" data-sd-pl="' + name + '"><i class="ss-led" data-tone="green" aria-hidden="true"></i><span>' + T(key) + '</span></label>';
@@ -249,28 +254,31 @@
               <span class="ss-sd-group">${iconKey('pl-open', 'sd_pl_open', 'open')}${iconKey('pl-upload', 'sd_pl_upload', 'upload')}${iconKey('pl-folder', 'sd_pl_folder', 'folder')}${iconKey('pl-export', 'sd_pl_export', 'export')}</span>
               <span class="ss-sd-group"><span class="ss-eng">${T('sd_pl_voices')}</span><span class="ss-sd-pl-mutes" data-sd-pl-mutes role="group" aria-label="${T('sd_pl_voices')}"></span></span>
               <button type="button" class="ss-key is-small ss-sd-pl-open-editor" data-sd-action="pl-open-editor" hidden>${icon('pencil')}<span>${T('sd_pl_open_editor')}</span></button>
+              <p class="ss-sd-pl-status" data-sd-pl="status" data-quiet role="status" aria-live="polite">${T('sd_pl_drop')}</p>
               <span class="ss-sd-drawerslot" data-sd-drawerslot></span>
           </div>
-          <p class="ss-sd-pl-status" data-sd-pl="status" role="status" aria-live="polite">${T('sd_pl_drop')}</p>
           <div class="ss-sd-pl-main">
               <aside class="ss-plate ss-sd-plate ss-sd-pl-side" data-sd-pl-side></aside>
               <section class="ss-plate ss-sd-plate ss-sd-pl-panel ss-sd-pl-deck">
                   <div class="ss-sd-pl-regs" data-sd-pl-regs></div>
+                  <div class="ss-glass ss-sd-pl-idle"><p>${T('sd_pl_drop')}</p></div>
                   <div class="ss-sd-pl-settings">
                       ${choice('model', 'sd_pl_model', ['6581', '8580'])}
                       ${choice('clock', 'sd_pl_clock', ['PAL', 'NTSC'])}
                       <label class="ss-sd-pl-row is-field"><span class="ss-eng">${T('sd_pl_seconds')}</span><input class="ss-field" type="number" data-sd-pl="seconds" min="1" max="${MAX_SECONDS}" step="1"></label>
-                      <span class="ss-sd-group">${check('filter', 'sd_pl_filter')}${check('digiboost', 'sd_pl_digiboost')}</span>
+                      <span class="ss-sd-group ss-sd-pl-checks">${check('filter', 'sd_pl_filter')}${check('digiboost', 'sd_pl_digiboost')}</span>
                       ${slider('curve6581', 'sd_pl_curve6581')}
                       ${slider('range6581', 'sd_pl_range6581')}
                       ${slider('curve8580', 'sd_pl_curve8580')}
                   </div>
               </section>
               <section class="ss-plate ss-sd-plate ss-sd-pl-panel ss-sd-pl-infopanel">
+                  <div class="ss-glass ss-sd-pl-infoglass">
                   <dl class="ss-sd-pl-info">${INFO.map(([k, key]) => '<dt>' + T(key) + '</dt><dd data-sd-pl-info="' + k + '">-</dd>').join('')}</dl>
                   <p class="ss-sd-pl-note" data-sd-pl-note hidden>${T('sd_pl_needs_c64')}</p>
                   <h4 data-sd-pl-stil-title hidden>${T('sd_pl_stil')}</h4>
                   <pre class="ss-sd-pl-stil" data-sd-pl-info="stil" hidden></pre>
+                  </div>
               </section>
           </div>`;
       container.appendChild(el);
@@ -279,6 +287,11 @@
       const act = (name) => el.querySelector('[data-sd-action="' + name + '"]');
       const outEl = (name) => el.querySelector('[data-sd-pl-out="' + name + '"]');
       const noteEl = el.querySelector('[data-sd-pl-note]');
+      // Title, author and progress lie on the oscilloscope glass of the register view.
+      const nowEl = document.createElement('div');
+      nowEl.className = 'ss-sd-pl-now';
+      nowEl.innerHTML = '<b></b><small></small><i aria-hidden="true"></i>';
+      const [nowTitle, nowBy, nowBeam] = nowEl.children;
       const lib = Library() && typeof Library().create === 'function'
           ? Library().create(v, el.querySelector('[data-sd-pl-side]'), { open: (b, n, o) => open(b, n, o), say, prefs, savePrefs: () => storePrefs(prefs), changed: () => relookup() })
           : noLibrary();
@@ -288,6 +301,8 @@
           const s = el.querySelector('[data-sd-pl="status"]');
           if (!s) return;
           s.textContent = text || '';
+          // The device bar already names the loaded file: only real messages show.
+          s.toggleAttribute('data-quiet', !tone && (!text || (!!current && text === current.name)));
           if (tone) s.dataset.tone = tone;
           else delete s.dataset.tone;
       }
@@ -346,6 +361,8 @@
           if (regs) { try { regs.dispose(); } catch (_err) { /* already gone */ } }
           regs = Regs.create(el.querySelector('[data-sd-pl-regs]'), { tr: v.tr, esc: v.esc, analyser: live.analyser });
           regsAnalyser = live.analyser;
+          const glass = el.querySelector('.ss-sd-regs-scopebox');
+          if (glass) glass.appendChild(nowEl);
       }
 
       // Loads entry into the panel's 'player' LiveEngine; resolves the live SidInfo.
@@ -441,7 +458,9 @@
               wantSubtune = null;
               failed = false;
               silent = false;
-              if (path) { files.recent.add(path, label); lib.recentChanged(); }
+              if (path) files.recent.add(path, label);
+              if (lib.opened) lib.opened();
+              if (path) lib.recentChanged();
               renderAll();
               say(label);
               return true;
@@ -610,6 +629,7 @@
       function renderTime(ms) {
           const M = Model();
           pl('time').textContent = current ? M.formatMs(Math.max(0, ms | 0)) + ' / ' + M.formatMs(current.lengthMs) : '--:-- / --:--';
+          if (nowBeam) nowBeam.style.transform = 'scaleX(' + (current ? Math.min(1, Math.max(0, ms | 0) / current.lengthMs).toFixed(4) : 0) + ')';
       }
 
       function renderDuration() {
@@ -683,11 +703,15 @@
           const stil = current.lookup.stil;
           stilTitle.hidden = !stil;
           stilEl.hidden = !stil;
-          stilEl.textContent = stil || '';
+          stilEl.textContent = stilText(stil);
       }
 
       function renderAll() {
           renderInfo();
+          if (nowTitle) {
+              nowTitle.textContent = current ? current.info.title || current.name : '';
+              nowBy.textContent = current ? [current.info.author, current.info.released].filter(Boolean).join(DOT) : '';
+          }
           if (v.toolbar && v.toolbar.setDoc) v.toolbar.setDoc(current ? current.info.title || current.name : '');
           renderSubtunes();
           renderMutes();
