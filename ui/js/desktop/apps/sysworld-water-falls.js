@@ -101,22 +101,26 @@ function veil(sheets, drops, mist, rand, rock) {
     sheets.grid(first, rows + 1, columns + 1);
   }
   // where it strikes the ledges and the stream, water bursts and the rest drifts off as mist
-  for (const [k, count, heaps] of [[.45, 60, 14], [.72, 90, 24], [1, 220, 90]]) {
+  for (const [k, count, heaps, puffs] of [[.45, 70, 8, 9], [.72, 110, 14, 14], [1, 220, 90, 0]]) {
     const t = time * k, z = lipZ + speed * t, y = surfaceAt(x, z, rim - G / 2 * t * t), half = halfAt(k);
     for (let i = 0; i < count; i++) {
       const a = rand() * Math.PI * 2, out = 1 + rand() * 3.5, up = 1 + rand() * 4.5;
       drops.vertex({ iOrigin: [x + (rand() * 2 - 1) * half * .7, y + .2, z], iVel: [Math.cos(a) * out, up, Math.abs(Math.sin(a)) * out * .7 + .6],
-        iParam: [1 + rand() * 1.2, rand(), .06 + rand() * .14, 1], iEnv: [y - 4, 1] });
+        iParam: [1 + rand() * 1.2, rand(), k < 1 ? .025 + rand() * .05 : .05 + rand() * .1, 1], iEnv: [y - 4, 1] });
     }
     for (let i = 0; i < heaps; i++) {
       drops.vertex({ iOrigin: [x + (rand() * 2 - 1) * half, y + rand() * .5, z + rand() * .8], iVel: [(rand() - .5) * 2.4, 1 + rand() * 3.4, .5 + rand()],
         iParam: [.7 + rand() * .9, rand(), .5 + rand() * .8, 2], iEnv: [y - 1, 1] });
     }
+    for (let i = 0; i < puffs; i++) {
+      mist.vertex({ iOrigin: [x + (rand() * 2 - 1) * half * .8, y + rand() * .6, z + .3 + rand() * .8], iVel: [(rand() - .5) * 1.2, .5 + rand() * .7, .7 + rand() * .8],
+        iParam: [2 + rand() * 2.2, rand(), .9 + rand() * 1.1, .95], iEnv: [foot, 1] });
+    }
   }
   for (let i = 0; i < 80; i++) {
     const k = .25 + .75 * Math.sqrt(rand()), t = time * k, z = lipZ + speed * t, low = i < 26;
     drops.vertex({ iOrigin: [x + (rand() * 2 - 1) * halfAt(k), surfaceAt(x, z, rim - G / 2 * t * t), z + .5], iVel: [(rand() - .5) * .8, -1 - rand() * 2, .3 + rand() * .5],
-      iParam: [1.4 + rand(), rand(), .25 + rand() * .35, 0], iEnv: [foot, 1] });
+      iParam: [1.4 + rand(), rand(), .1 + rand() * .16, 0], iEnv: [foot, 1] });
     mist.vertex({ iOrigin: [x + (rand() * 2 - 1) * halfAt(k) * 1.2, low ? foot + rand() * 2 : surfaceAt(x, z, rim - G / 2 * t * t), (low ? footZ : z) + rand() * 1.5],
       iVel: [(rand() - .5) * .9, .2 + rand() * .8, .3 + rand() * .7], iParam: [7 + rand() * 6, rand(), 2.2 + rand() * 3, .75], iEnv: [foot, 1] });
   }

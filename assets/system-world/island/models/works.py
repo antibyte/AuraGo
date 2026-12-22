@@ -196,5 +196,39 @@ def landing_pad(K, q):
     for i in range(12): a = (i + .5) * TAU / 12; lathe(M, [(.10, .32), (.11, .36), (.07, .43), (0, .44)], q, 'bronze', (3.72 * math.sin(a), 0, 3.72 * math.cos(a)), (14, 9, 6), ['bronze', 'warm', 'bronze'])
 
 
-SET = {'meeting-charge': meeting_charge, 'repair-bay': repair_bay, 'parcel-sorter': parcel_sorter, 'glass-garden': glass_garden, 'landing-pad': landing_pad, 'relay-mast': relay_mast, 'data-monument': data_monument, 'sky-pod': sky_pod, 'tidal-turbine': tidal_turbine, 'sky-deck': sky_deck, 'sky-lift': sky_lift}
-make(SET, OUT, LOOK, 'works', ground=lambda n: None if n in ('tidal-turbine', 'sky-deck', 'sky-lift') else 0.0)
+def service_drone(K, q):
+    """Courier of the sky: a boat-built pod (ivory deck, timber hull) between four ducted fans, a parcel in its cradle. Front +z, origin at the hull's middle.
+    `rotor_0..3` turn about y; the app drives them."""
+    M = K['structure']; n = N(q, 44, 24, 12); Z = -1.24 + 2.015 * np.linspace(0, 1, N(q, 30, 16, 9)) ** 1.5; w = np.linspace(0, TAU, n, endpoint=False); cy = lambda z: .05 * z ** 2 - .03 * z
+    half = lambda z: .50 * np.clip(1 - np.abs((z + .12) / 1.12) ** 2.6, 0, 1) ** .55 + .012
+    def hull(z, k=1.0, c=0.0):
+        r = half(z) * k + c; up = np.where(np.sin(w) > 0, .62, .74); return np.stack([r * np.cos(w), cy(z) + r * np.sin(w) * up, np.full(n, z * 1.18)], -1)
+    P = np.array([hull(z) for z in Z]); M.grid(P, 'white', close_u=True, flip=True, mats=lambda i, j: 'white' if j < n // 2 else 'wood')
+    for side in (0, n // 2): M.tube(P[1:-1, side] * [1.012, 1, 1], .022, 'bronze', N(q, 8, 6, 4))
+    lathe_z = lambda prof, mats, at, k=N(q, 40, 22, 12): M.grid(np.array([np.stack([r * np.cos(v), 0 * v + r * np.sin(v) * .72 + at[1], 0 * v + at[2] + d], -1) for v in (np.linspace(0, TAU, k, endpoint=False),) for r, d in prof]), mats[0], close_u=True, flip=True, mats=lambda i, j: mats[i])
+    lathe_z([(.365, -.02), (.400, .02), (.385, .06), (.345, .075), (.335, .06), (.30, .115), (.20, .165), (.09, .19), (.004, .195)], ['bronze'] * 4 + ['visor'] * 4, (0, .035, .90))
+    if q < 2:  # the face of the residents: two tall eyes and a seam of light
+        for x in (-.105, .105): e = np.linspace(0, TAU, N(q, 20, 12, 8), endpoint=False); f = lambda k, d: np.stack([x + .038 * k * np.cos(e), .045 + .072 * k * np.sin(e), 0 * e + .90 + d], -1); M.grid(np.array([f(1, .155), f(1, .186), f(.72, .194), f(.02, .197)]), 'aqua', close_u=True, flip=True)
+    for i, (sx, sz) in enumerate(((1, 1), (-1, 1), (1, -1), (-1, -1))):
+        c = np.array([sx * 1.36, .20, sz * 1.02]); a = math.atan2(c[0], c[2]); d = np.array([math.sin(a), 0, math.cos(a)]); R_ = .70
+        root = np.array([sx * .34, .10, sz * .50]); tip = c - d * (R_ + .05); path = curve([root, root * .55 + tip * .45 + [0, .13, 0], tip + [0, .02, 0]], N(q, 16, 9, 5)); t = np.linspace(0, 1, len(path)); sweep(M, path, .34 - .19 * np.sin(t * math.pi / 2) ** .8 + .10 * t ** 6, .085, q, mat='white', up=np.tile([0, 1, 0], (len(path), 1)), bulge=.04)
+        if q < 2: M.tube(path + [0, -.055, 0], .018, 'warm', 5)
+        v = np.linspace(0, TAU, N(q, 72, 36, 18), endpoint=False); f = lambda r, y: np.stack([c[0] + r * np.sin(v), 0 * v + c[1] + y, c[2] + r * np.cos(v)], -1); K_ = [('bronze', R_ + .012, .150), ('white', R_ + .065, .115), ('white', R_ + .092, .035), ('bronze', R_ + .082, -.055), ('bronze', R_ + .060, -.085), ('white', R_ + .030, -.135), ('dark', R_ + .006, -.140), ('dark', R_ - .006, -.02), ('bronze', R_ - .012, .12)]
+        M.grid(np.array([f(r, y) for _, r, y in K_]), 'white', close_u=True, close_v=True, flip=True, mats=lambda i, j: K_[i][0]); M.tube(f(R_ + .018, -.142), .010, 'warm', N(q, 6, 4, 3), closed=True)
+        for b in range(3): g = a + b * TAU / 3; e = np.array([math.sin(g), 0, math.cos(g)]); M.tube([c + e * .07 + [0, -.10, 0], c + e * (R_ - .002) + [0, -.075, 0]], N(q, .016, .016, .02), 'bronze', N(q, 8, 5, 4), flat=2.0)
+        lathe(M, [(0, -.20), (.045, -.19), (.085, -.14), (.09, -.06), (.07, -.02)], q, 'bronze', c, (24, 14, 8))
+        T = K[f'rotor_{i}']; K.pivot[f'rotor_{i}'] = tuple(c); lathe(T, [(.075, -.015), (.082, .02), (.07, .06), (.035, .095), (0, .105)], q, 'white', c, (22, 12, 8), mats=['bronze', 'white', 'white', 'white']); s_ = np.linspace(0, 1, N(q, 9, 5, 3)); turn = 1 if i in (0, 3) else -1
+        for b in range(4):
+            g = b * TAU / 4; r = .06 + (R_ - .075) * s_; ch = .075 + .075 * np.sin(s_ * math.pi) ** .7; sw = .22 * s_ ** 1.6; pitch = .55 - .33 * s_
+            blade = lambda k, h: np.stack([c[0] + r * np.sin(g + turn * (sw + k * ch / np.maximum(r, .12))), c[1] + .025 + turn * 0 + k * ch * np.tan(pitch) * .5 + h, c[2] + r * np.cos(g + turn * (sw + k * ch / np.maximum(r, .12)))], -1); T.grid(np.array([blade(-.5, 0), blade(0, .010), blade(.5, 0)]), 'dark', flip=turn > 0, mats=lambda i_, j: 'bronze' if j == len(s_) - 2 else 'dark'); T.grid(np.array([blade(-.5, 0), blade(0, -.006), blade(.5, 0)]), 'dark', flip=turn < 0, mats=lambda i_, j: 'bronze' if j == len(s_) - 2 else 'dark')
+    M.tube([(0, cy(-1.24), -1.40), (0, cy(-1.24), -1.47), (0, cy(-1.24), -1.51)], [.10, .075, .05], 'bronze', N(q, 18, 10, 6)); pearl(M, (0, cy(-1.24), -1.545), .055, q)
+    for sx in (-1, 1):  # tail fins and landing runners
+        z = np.linspace(0, 1, N(q, 9, 6, 4)); base = np.stack([sx * (.13 + .02 * z), .20 + 0 * z, -.72 - .40 * z], -1); top = np.stack([sx * (.33 + .05 * z), .52 + .10 * z, -1.02 - .26 * z], -1); mid = (base + top) / 2 + [sx * .03, 0, 0]; nrm = np.tile([sx * .85, -.5, 0], (len(z), 1)); M.shell(np.stack([base, mid, top], 1), np.stack([nrm] * 3, 1), .035, 'white', rim='bronze', round_=N(q, 3, 2, 1))
+        M.tube(curve([(sx * .50, -.80, .82), (sx * .52, -.88, .62), (sx * .52, -.88, -.62), (sx * .50, -.80, -.84)], N(q, 18, 10, 6)), .028, 'bronze', N(q, 9, 6, 4)); [M.tube(curve([(sx * .30, -.22, z_), (sx * .45, -.42, z_ * 1.05), (sx * .52, -.87, z_ * 1.08)], N(q, 10, 6, 4)), .022, 'bronze', N(q, 8, 5, 4)) for z_ in (-.44, .44)]
+    M.box((0, -.585, 0), (.74, .42, .82), 'wood', bevel=.03 if q < 2 else 0); [M.box((x, -.585, 0), (.075, .432, .832), 'leather', bevel=.012 if q == 0 else 0) for x in (-.20, .20)]; M.box((0, -.585, 0), (.752, .05, .832), 'bronze', bevel=.012 if q == 0 else 0)
+    M.tube(curve([(-.30, -.30, 0), (-.41, -.42, 0), (-.41, -.74, 0), (-.30, -.82, 0), (.30, -.82, 0), (.41, -.74, 0), (.41, -.42, 0), (.30, -.30, 0)], N(q, 34, 18, 10)), .020, 'bronze', N(q, 8, 5, 4))
+    if q < 2: M.box((0, -.52, .418), (.16, .10, .012), 'bronze', bevel=.004); lathe(M, [(.15, .30), (.16, .325), (.12, .345), (.09, .345)], q, 'bronze', (0, 0, -.10), (36, 18, 10)); pearl(M, (0, .365, -.10), .075, q); ring(M, .318, .215, .008, 'bronze', q, (0, -.10), (48, 24, 12))
+
+
+SET = {'meeting-charge': meeting_charge, 'repair-bay': repair_bay, 'parcel-sorter': parcel_sorter, 'glass-garden': glass_garden, 'landing-pad': landing_pad, 'relay-mast': relay_mast, 'data-monument': data_monument, 'sky-pod': sky_pod, 'tidal-turbine': tidal_turbine, 'sky-deck': sky_deck, 'sky-lift': sky_lift, 'service-drone': service_drone}
+make(SET, OUT, LOOK, 'works', ground=lambda n: None if n in ('tidal-turbine', 'sky-deck', 'sky-lift', 'service-drone') else 0.0)

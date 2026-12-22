@@ -247,28 +247,29 @@ void main(){
     bool small = k > 2.5 && !veil;    // cascades and overflows: a short fall, fine threads
     float warp = texture(wNoise, vec2(across * 0.09 + seed, born * 0.21)).a - 0.5;
     float x = across + warp * (small ? 0.25 : 0.45 * min(tau + 0.2, 1.4));
-    float thread = texture(wNoise, vec2(x * (small ? 0.55 : 0.31) + seed, born * (small ? 0.55 : 0.34))).g;
-    float fine = texture(wNoise, vec2(x * (small ? 1.6 : 0.83) - seed, born * (small ? 1.5 : 1.05))).g;
-    float clump = texture(wNoise, vec2(x * 0.19 + seed * 3.0, born * (small ? 1.1 : 0.62))).r;
-    float n = thread * 0.45 + fine * 0.3 + clump * 0.45 - 0.1;
+    // ropes hold together from the lip to the foot, strands ride inside them, clots race down and threads fray between
+    float rope = texture(wNoise, vec2(x * (small ? 0.42 : 0.17) - seed, born * (small ? 0.16 : 0.05))).g;
+    float strand = texture(wNoise, vec2(x * (small ? 1.2 : 0.55) + seed, born * (small ? 0.4 : 0.13))).g;
+    vec2 clotAt = vec2(x * (small ? 0.5 : 0.23) + seed * 3.0, born * (small ? 0.95 : 0.46));
+    float clot = texture(wNoise, clotAt).r;
+    float fine = texture(wNoise, vec2(x * (small ? 2.6 : 1.7) - seed, born * (small ? 1.5 : 0.62))).g;
     float edge = 1.0 - smoothstep(0.55, 1.0, abs(a) / (small ? 1.0 : 0.42 + 0.72 * wFlow) + (texture(wNoise, vec2(born * 0.8, seed + sign(a) * 0.3)).r - 0.5) * 0.55);
     float broken = smoothstep(small ? 0.04 : 0.08, small ? 0.3 : 1.15, tau);
-    float body = k < 0.5 ? mix(0.95, 0.57, broken) : k < 1.5 ? mix(0.08, 0.42, broken) : k < 2.5 ? 0.5 : mix(0.9, 0.72, broken);
-    if (veil) body = mix(0.97, 0.62, smoothstep(0.3, 2.8, tau));
-    body *= 0.3 + 0.95 * wFlow - 0.2 * wFlow * wFlow;
+    float cover = k < 0.5 ? mix(1.1, 0.9, broken) : k < 1.5 ? mix(0.1, 0.5, broken) : k < 2.5 ? 0.5 : mix(0.95, 0.8, broken);
+    if (veil) cover = mix(1.2, 1.0, smoothstep(0.3, 2.8, tau));
+    cover *= 0.3 + 0.95 * wFlow - 0.2 * wFlow * wFlow;
     // the outer thirds of a curtain are thinner and torn into separate ropes
     float outer = smoothstep(0.3, 0.85, abs(a));
-    if (k < 1.5 || veil) body *= 1.0 - outer * broken * 0.32;
-    if (k < 1.5 || veil) n += (clump - 0.5) * outer * 0.9;
-    // ropes: the sheet bunches into heavy strands with thin veils between them
-    float rope = texture(wNoise, vec2(x * 0.14 - seed, born * 0.045)).a;
-    n += (rope - 0.5) * 0.55 * broken;
-    alpha = clamp((n - (1.0 - body)) * 2.6 + 0.4, 0.0, 1.0) * edge;
-    // bright cores and thin veils inside the white
-    float core = clamp(fine * 0.7 + clump * 0.8 - 0.35, 0.0, 1.0);
-    color = white * (0.36 + 0.9 * core + 0.35 * smoothstep(0.4, 0.8, rope));
+    if (k < 1.5 || veil) cover *= 1.0 - outer * broken * (veil ? 0.3 : 0.42);
+    float n = rope * 0.36 + strand * 0.26 + clot * 0.28 + fine * 0.1 + (rope - 0.5) * outer * 0.6;
+    float hole = 1.0 - cover;
+    alpha = smoothstep(hole * 1.05 - 0.22, hole * 0.95 + 0.3, n) * edge;
+    // clots are lit from above and shade themselves below, which gives the falling sheet its depth
+    float relief = texture(wNoise, clotAt - vec2(0.0, 0.028)).r - texture(wNoise, clotAt + vec2(0.0, 0.028)).r;
+    float core = smoothstep(0.3, 0.86, rope * 0.4 + strand * 0.34 + clot * 0.26 + (fine - 0.5) * 0.3);
+    color = white * (0.5 + 0.72 * core + clamp(relief, -0.35, 0.35) * 1.1);
     // the shaded water between the strands is blue-green, not grey
-    color = mix(color * vec3(0.62, 0.86, 0.98), color, smoothstep(0.2, 0.7, core));
+    color = mix(color * vec3(0.6, 0.86, 0.98), color, smoothstep(0.1, 0.62, core));
     // the glassy lip: green water you can see into, with the sky on its bend and long drawn streaks
     float glass = (1.0 - smoothstep(small ? 0.05 : 0.14, small ? 0.2 : 0.55, tau)) * (k < 0.5 || (k > 2.5 && !veil) ? 1.0 : 0.0);
     if (glass > 0.001) {

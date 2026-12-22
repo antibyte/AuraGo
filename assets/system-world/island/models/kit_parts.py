@@ -70,5 +70,5 @@ def make(SET, OUT, LOOK, sheet, ground=lambda n: 0.0, distance=2.5):
                 [bpy.data.objects.remove(o) for o in all_]; [bpy.data.actions.remove(a) for a in list(bpy.data.actions)]
     if LOOK:
         if os.environ.get('SHOTS'):  # name:eye:target:lens;...  in metres, x measured from the row's start
-            num = lambda t: tuple(float(v) for v in t.split(',')); preview(f'{OUT}/{sheet}', [(n, num(e), num(t), float(l)) for n, e, t, l in (c.split(':') for c in os.environ['SHOTS'].split(';'))], size=(1400, 800), samples=24); return
+            num = lambda t: tuple(float(v) for v in t.split(',')); preview(f'{OUT}/{sheet}', [(n, num(e), num(t), float(l)) for n, e, t, l in (c.split(':') for c in os.environ['SHOTS'].split(';'))], size=(1400, 800), samples=24, ground=ground(pick[0]) is not None); return
         h = max(p[0] for p in places); d = max(shift * .92, h * 2.4); preview(f'{OUT}/{sheet}', [(os.environ.get('SHOT', 'row'), (shift / 2 + d * .28, h * .55 + d * .18, d), (shift / 2, h * .44, 0), 36)], size=(1700, 760), samples=24)

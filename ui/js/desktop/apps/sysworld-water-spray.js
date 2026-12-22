@@ -37,11 +37,11 @@ void main(){
   float fade = 1.0, grow = size, stretch = 0.0;
   if (type < 0.5) {            // clot: tears apart and lengthens as it falls
     grow = size * (0.7 + 0.9 * t);
-    stretch = min(length(velocity) * 0.035, 0.62);
-    fade = smoothstep(0.02, 0.25, t) * (1.0 - smoothstep(0.88, 1.0, t)) * 0.75;
+    stretch = min(length(velocity) * 0.06, 1.1);
+    fade = smoothstep(0.02, 0.25, t) * (1.0 - smoothstep(0.88, 1.0, t)) * 0.7;
   } else if (type < 1.5) {     // thrown drop
     stretch = min(length(velocity) * 0.014, 0.16);
-    fade = 0.75 * (1.0 - smoothstep(0.7, 1.0, t));
+    fade = 0.55 * (1.0 - smoothstep(0.6, 1.0, t));
   } else if (type < 2.5) {     // foam heap
     grow = size * (0.45 + 0.9 * sin(t * 2.2));
     fade = smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(0.4, 1.0, t)) * 0.8;
@@ -114,7 +114,11 @@ void main(){
   float type = vInfo.z;
   float torn = texture(wNoise, vQ * vec2(0.4, 0.22) + vInfo.x * 11.0).g;
   float body = 1.0 - smoothstep(0.15, 1.0, r2);
-  if (type < 0.5 || (type > 1.5 && type < 2.5)) body *= smoothstep(0.22, 0.75, torn + (1.0 - r2) * 0.28);
+  // clots and heaps are swarms of drops: a soft heart that frays into threads, never a disc with an outline
+  if (type < 0.5 || (type > 1.5 && type < 2.5)) {
+    float fray = texture(wNoise, vQ * vec2(1.1, 0.46) - vInfo.x * 5.0).g;
+    body = (1.0 - r2) * exp(-2.1 * r2) * smoothstep(0.34, 0.95, torn * 0.62 + fray * 0.5 + (0.5 - r2) * 0.2);
+  }
   alpha = body * vInfo.w * swSoft(type > 2.5 ? 0.06 : 0.35);
   if (type > 1.5 && type < 2.5) alpha *= smoothstep(vEnv.x - 0.08, vEnv.x + 0.12, vWorld.y);
   color = vec3(0.85, 0.9, 0.93) * swLit(ray, vEnv.y, vSkyUp) * (0.85 + 0.35 * torn);
