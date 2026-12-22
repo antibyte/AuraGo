@@ -313,6 +313,8 @@ Root `package.json` (`aurago-web-assets`) — used to build/vendor UI assets; no
 | Package | Declared version | License | Project |
 |---|---|---|---|
 | `@codemirror/*` (autocomplete, commands, language packs, state, view, lint, search, theme-one-dark, …) | ^6.x | MIT | https://github.com/codemirror/dev |
+| `@codemirror/merge` | 6.13.0 | MIT | https://code.haverbeke.berlin/codemirror/merge |
+| `@lezer/highlight` | 1.2.5 | MIT | https://github.com/lezer-parser/highlight |
 | `chess.js` | 1.4.0 | BSD-2-Clause | https://github.com/jhlywa/chess.js |
 | `cm-chessboard` | 8.15.8 | MIT | https://github.com/shaack/cm-chessboard |
 | `headroom-ai` | ^0.46.0 | Apache-2.0 | https://www.npmjs.com/package/headroom-ai |

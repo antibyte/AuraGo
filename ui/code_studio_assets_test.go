@@ -123,6 +123,13 @@ func TestCodeMirrorBundleExportsYAMLAndLint(t *testing.T) {
 		// WasBas IDE (P2-26): hover docs, decorations, state fields, the language services and completion snippets.
 		"hoverTooltip", "Decoration", "ViewPlugin", "WidgetType", "StateField", "StateEffect", "RangeSet",
 		"indentService", "LanguageSupport", "syntaxTree", "foldService", "StringStream", "snippetCompletion", "startCompletion",
+		// Code Studio overhaul: syntax colours from CSS variables, the editor services of stage 2 and the diff view.
+		"HighlightStyle", "tags", "tagHighlighter", "highlightTree", "highlightingFor", "ensureSyntaxTree", "syntaxTreeAvailable",
+		"foldable", "foldedRanges", "getIndentUnit", "matchBrackets", "layer", "RectangleMarker", "showTooltip", "tooltips",
+		"gutterLineClass", "gutterWidgetClass", "lineNumberMarkers", "scrollPastEnd", "RangeSetBuilder", "Annotation",
+		"Transaction", "EditorSelection", "Facet", "ifNotIn", "completionStatus", "snippet",
+		"MergeView", "unifiedMergeView", "getChunks", "goToNextChunk", "goToPreviousChunk", "getOriginalDoc",
+		"originalDocChangeEffect", "uncollapseUnchanged", "Chunk", "diff", "presentableDiff",
 	} {
 		if !exported[want] {
 			t.Errorf("CodeMirror bundle does not export %q", want)

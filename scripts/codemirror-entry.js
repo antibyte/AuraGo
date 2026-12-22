@@ -16,8 +16,31 @@ export {
   Decoration,
   ViewPlugin,
   WidgetType,
+  // Code Studio stage 2: overlay layers, own tooltips, per-line gutter classes and widgets, room after the last line.
+  layer,
+  RectangleMarker,
+  showTooltip,
+  tooltips,
+  gutterLineClass,
+  gutterWidgetClass,
+  lineNumberMarkers,
+  scrollPastEnd,
 } from '@codemirror/view';
-export { EditorState, Prec, Compartment, Text, ChangeSet, StateField, StateEffect, RangeSet } from '@codemirror/state';
+export {
+  EditorState,
+  Prec,
+  Compartment,
+  Text,
+  ChangeSet,
+  StateField,
+  StateEffect,
+  RangeSet,
+  RangeSetBuilder,
+  Annotation,
+  Transaction,
+  EditorSelection,
+  Facet,
+} from '@codemirror/state';
 export {
   defaultKeymap,
   history,
@@ -75,8 +98,28 @@ export {
   syntaxTree,
   foldService,
   StringStream,
+  // Code Studio: syntax colours from the --cs-syn-* variables (theme-tokens.js) and the tree services of stage 2.
+  HighlightStyle,
+  ensureSyntaxTree,
+  syntaxTreeAvailable,
+  foldable,
+  foldedRanges,
+  highlightingFor,
+  getIndentUnit,
+  matchBrackets,
 } from '@codemirror/language';
-export { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap, snippetCompletion, startCompletion } from '@codemirror/autocomplete';
+export { tags, tagHighlighter, highlightTree } from '@lezer/highlight';
+export {
+  autocompletion,
+  closeBrackets,
+  closeBracketsKeymap,
+  completionKeymap,
+  snippetCompletion,
+  startCompletion,
+  ifNotIn,
+  completionStatus,
+  snippet,
+} from '@codemirror/autocomplete';
 export { lintKeymap, linter, lintGutter, setDiagnostics } from '@codemirror/lint';
 // Code Studio IDE package 2b: the LSP client core (ui/js/desktop/apps/code-studio/lsp.js). References, rename and
 // formatting of the library stay out; package 2c brings its own UI for them.
@@ -92,3 +135,17 @@ export {
   jumpToDefinition,
   jumpToDefinitionKeymap,
 } from '@codemirror/lsp-client';
+// Code Studio stage 2: the diff editor, the change marks in the gutter and the conflict view share these chunks.
+export {
+  MergeView,
+  unifiedMergeView,
+  getChunks,
+  goToNextChunk,
+  goToPreviousChunk,
+  getOriginalDoc,
+  originalDocChangeEffect,
+  uncollapseUnchanged,
+  Chunk,
+  diff,
+  presentableDiff,
+} from '@codemirror/merge';

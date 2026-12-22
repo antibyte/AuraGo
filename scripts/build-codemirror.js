@@ -37,6 +37,8 @@ const expectedExports = [
   '@codemirror/autocomplete',
   '@codemirror/lint',
   '@codemirror/lsp-client',
+  '@codemirror/merge',
+  '@lezer/highlight',
 ];
 
 console.log(`Building CodeMirror bundle from ${entryFile}`);
