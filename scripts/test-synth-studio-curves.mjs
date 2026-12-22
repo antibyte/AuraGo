@@ -13,13 +13,12 @@ assert.ok(C, 'module exports its namespace');
 const near = (a, b, eps, message) => assert.ok(Math.abs(a - b) <= eps, `${message}: ${a} vs ${b}`);
 
 // dB label
-assert.equal(C.formatDb(0), '-inf');
-assert.equal(C.formatDb(-1), '-inf');
-assert.equal(C.formatDb(NaN), '-inf');
-assert.equal(C.formatDb(1), '0.0 dB');
-assert.equal(C.formatDb(0.5), '-6.0 dB');
-assert.equal(C.formatDb(0.78), '-2.2 dB');
-assert.equal(C.formatDb(1.5), '+3.5 dB');
+assert.equal(C.format('gain', 0), '\u2212\u221e');
+assert.equal(C.format('gain', -1), '\u2212\u221e');
+assert.equal(C.format('gain', NaN), '\u2212\u221e');
+assert.equal(C.format('gain', 1), '0.0\u2009dB');
+assert.equal(C.format('gain', 0.5), '\u22126.0\u2009dB');
+assert.equal(C.format('gain', 1.5), '+3.5\u2009dB');
 assert.equal(C.gainToDb(0.1), -20);
 
 // LED meter

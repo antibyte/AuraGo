@@ -363,16 +363,17 @@
         function hint(text) {
             if (text === hintText) return;
             hintText = text;
+            // The status line lists keys only: a part without one is left out.
             find('[data-footer-hint]').innerHTML = String(text).split(' · ').map(part => {
                 const found = /^([^:：]{1,24})[:：]\s*(.+)$/.exec(part);
-                return '<span>' + (found ? '<kbd>' + esc(found[1]) + '</kbd> ' + esc(found[2]) : esc(part)) + '</span>';
+                return found ? '<span><kbd>' + esc(found[1]) + '</kbd> ' + esc(found[2]) + '</span>' : '';
             }).join('');
         }
 
         // Console values that have no other owner.
         const master = find('[data-console-master]'), masterReadout = header.querySelector('.ss-con-master output');
         function showMaster(value) {
-            const text = window.SynthStudioCurves.formatDb(value).replace(' dB', '');
+            const [text] = window.SynthStudioCurves.format('gain', value).split(/\s/);
             masterReadout.innerHTML = '<b>' + esc(text) + '</b><small>dB</small>';
         }
         function refresh() {

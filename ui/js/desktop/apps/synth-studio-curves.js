@@ -8,16 +8,10 @@
     const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
     const num = (value, fallback) => (Number.isFinite(Number(value)) ? Number(value) : fallback);
 
-    // ---- master level: dB label and LED segments ---------------------------
+    // ---- master level and LED segments ---------------------------
     function gainToDb(gain) {
         const g = num(gain, 0);
         return g > 0.00001 ? 20 * Math.log10(g) : -Infinity;
-    }
-    function formatDb(gain) {
-        const db = gainToDb(gain);
-        if (!Number.isFinite(db)) return '-inf';
-        const text = Math.abs(db) < 0.05 ? '0.0' : db.toFixed(1);
-        return (db >= 0.05 ? '+' : '') + text + ' dB';
     }
     // Number of lit segments for a linear peak: `segments` steps over floorDb..0 dB.
     function meterLit(peak, segments = 16, floorDb = -48) {
@@ -334,7 +328,7 @@
     const THIN = String.fromCharCode(8201), MINUS = String.fromCharCode(8722);
     const formats = new Map();
     function number(value, digits) {
-        const lang = (typeof document !== 'undefined' && document.documentElement.lang) || undefined, key = (lang || '') + digits;
+        const lang = (typeof document !== 'undefined' && document.documentElement.lang) || 'en', key = lang + digits;
         let format = formats.get(key);
         if (!format) formats.set(key, (format = new Intl.NumberFormat(lang, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false })));
         const text = format.format(Math.abs(value));
@@ -379,7 +373,7 @@
 
     window.SynthStudioCurves = {
         FS, EQ_RANGE, FILTER_RANGE, VIEW_W, VIEW_H,
-        gainToDb, formatDb, meterLit, meterFollow, segmentTone, meterMarkup, paintMeter,
+        gainToDb, meterLit, meterFollow, segmentTone, meterMarkup, paintMeter,
         biquad, magnitudeDb, frequencies, eqResponse, cutoffHz, filterResponse, freqX, dbY,
         curvePaths, eqPaths, filterPaths, adsrPoints, adsrPaths, eqMarkup, filterMarkup, adsrMarkup,
         paintEq, paintFilter, paintAdsr, scheduler,

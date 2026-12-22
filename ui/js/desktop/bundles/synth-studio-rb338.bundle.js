@@ -142,7 +142,7 @@
             '<div class="ss-rb-focus-tabs" role="tablist" aria-label="Machines">' +
             ROWS.map((R, r) => '<button type="button" role="tab" class="ss-key ss-rb-focus-tab" data-rb-focus="' + r + '" data-kind="' + kindOf(r) + '" aria-pressed="' + (r === 0) + '"><i class="ss-led ss-rb-power" data-rb-focus-led="' + r + '" aria-hidden="true"></i><span>' + E(R.name) + '</span><output class="ss-rb-pattag" data-rb-out="patlabel:' + r + '">A1</output></button>').join('') +
             '</div>' +
-            '<p class="ss-rb-foot"><span>' + E(tr('rb_license')) + '</span> <a href="/js/vendor/rb338/LICENSES.md" target="_blank" rel="noopener noreferrer">GPL-3.0</a> ' +
+            '<p class="ss-rb-foot"><a href="/js/vendor/rb338/LICENSES.md" target="_blank" rel="noopener noreferrer">' + E(tr('rb_license')) + '</a> ' +
             '<a href="/js/vendor/rb338/sources.zip" download>' + E(tr('rb_source')) + '</a></p></div>';
 
         // ---- rows ----------------------------------------------------------------------------

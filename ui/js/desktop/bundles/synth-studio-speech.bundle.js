@@ -57,10 +57,13 @@
   function format(key, value) {
     const n = Number(value);
     if (!Number.isFinite(n)) return '';
-    if (key === 'speed') return n.toFixed(2) + TIMES;
-    if (key === 'glide') return n.toFixed(2) + ' s';
-    if (key === 'vibratoDepth') return n.toFixed(2);
-    if (key === 'vibratoRate') return n.toFixed(1) + ' Hz';
+    // Written like in the other views: the decimal sign of the interface language.
+    const curves = globalThis.SynthStudioCurves;
+    const text = (digits) => curves ? curves.format(digits === 1 ? 'q' : 'index', n) : n.toFixed(digits);
+    if (key === 'speed') return text(2) + TIMES;
+    if (key === 'glide') return text(2) + ' s';
+    if (key === 'vibratoDepth') return text(2);
+    if (key === 'vibratoRate') return text(1) + ' Hz';
     if (key === 'clock') { const r = Math.round(n) || 0; return r > 0 ? '+' + r : String(r); }
     return String(n);
   }

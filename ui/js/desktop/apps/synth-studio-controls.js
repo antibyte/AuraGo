@@ -119,6 +119,8 @@
             if (event.button !== 0 || input.disabled) return;
             event.preventDefault();
             try { dial.setPointerCapture(event.pointerId); } catch (_) { /* synthetic pointer ids */ }
+            // Taken by the pointer it needs no focus ring; the first key or leaving it brings the ring back.
+            input.dataset.ssHeld = '';
             input.focus({ preventScroll: true });
             fakeDown(event.pointerId);
             // Taken by its cap a fader stays where it is; a press beside the cap brings it there.
@@ -152,6 +154,7 @@
             drag = null;
             dial.classList.remove('is-dragging');
         });
+        for (const type of ['keydown', 'blur']) input.addEventListener(type, () => { delete input.dataset.ssHeld; });
         // The wheel only acts on the focused control, so scrolling a panel past a
         // knob never changes a sound by accident.
         dial.addEventListener('wheel', event => {

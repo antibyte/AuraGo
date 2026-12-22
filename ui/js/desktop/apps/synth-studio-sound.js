@@ -205,7 +205,7 @@
             const layout = pinned ? 'synth' : kind;
             if (host.dataset.layout !== layout) { disposeEditor(); written.delete('panel'); written.delete('channel'); host.textContent = ''; host.dataset.layout = layout; }
             if (layout === 'empty') {
-                write('panel', host, '<div class="ss-empty ss-snd-empty">' + icon('sound', 34) + '<strong>' + esc(tr('your_sound')) + '</strong><p>' + esc(tr('inspector_hint')) + '</p><button type="button" class="ss-key is-primary" data-rail-add>' + icon('plus', 14) + '<span>' + esc(tr('add_track')) + '</span></button></div>');
+                write('panel', host, '<div class="ss-empty ss-snd-empty ss-plate is-rack">' + icon('sound', 34) + '<strong>' + esc(tr('your_sound')) + '</strong><p>' + esc(tr('inspector_hint')) + '</p><button type="button" class="ss-key is-primary" data-rail-add>' + icon('plus', 14) + '<span>' + esc(tr('add_track')) + '</span></button></div>');
                 return;
             }
             if (layout === 'synth') {

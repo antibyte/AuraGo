@@ -185,6 +185,14 @@
 .ss-app .ss-welcome-styles > [data-template=chill] { --ss-tint: #9aa2ff; }
 .ss-app .ss-welcome-styles > [data-template=retro] { --ss-tint: #ffb45e; }
 .ss-app .ss-welcome-starts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: 100%; padding: 16px max(0px, 50% - 215px) 0; border-top: 1px solid var(--ss-plate-lo); box-shadow: inset 0 1px 0 var(--ss-plate-hi); }
+/* the sound view has its own empty state; the stage and the composer keep their height below one row of styles */
+.ss-app[data-mode=sound] .ss-welcome, .ss-app[data-mode=perform] .ss-welcome-starts { display: none; }
+.ss-app[data-mode=perform] .ss-welcome { flex-flow: row wrap; justify-content: center; gap: 8px 16px; margin: 6px 6px 0; padding: 8px 12px; }
+.ss-app[data-mode=perform] .ss-welcome-styles { display: flex; gap: 8px; width: auto; }
+.ss-app[data-mode=perform] .ss-welcome-styles > .ss-pad { flex-direction: row; justify-content: center; width: 148px; height: 44px; gap: 8px; }
+.ss-app[data-mode=perform][data-size=phone] .ss-welcome-styles { width: 100%; }
+.ss-app[data-mode=perform][data-size=phone] .ss-welcome-styles > .ss-pad { flex: 1 1 0; min-width: 0; width: auto; padding: 0 4px; font-size: 12px; }
+.ss-app[data-mode=perform][data-size=phone] .ss-welcome-styles > .ss-pad > svg { display: none; }
 
 /* ================================================================== dock shell */
 

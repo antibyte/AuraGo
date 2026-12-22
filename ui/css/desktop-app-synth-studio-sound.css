@@ -187,6 +187,9 @@
 .ss-app .ss-cliplist li { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border-bottom: 1px solid var(--ss-line); font-size: 12px; }
 .ss-app .ss-cliplist li i { flex: none; width: 4px; height: 16px; border-radius: 2px; background: var(--ss-accent); }
 .ss-app .ss-cliplist li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ss-app .ss-inspector[data-kind=empty][data-kind] { grid-template-rows: minmax(0, 1fr); padding: 6px; }
+.ss-app .ss-inspector[data-kind=empty] > [data-snd-panel] { grid-row: 1; }
+.ss-app .ss-inspector[data-kind=empty] > :not([data-snd-panel]) { display: none; }
 .ss-app .ss-snd-empty { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
 
 /* ---------------------------------------------------------------- FX rack */

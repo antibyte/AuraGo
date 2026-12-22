@@ -14,7 +14,7 @@
         const iconKey = (stage, label, symbol) => '<button type="button" class="ss-key is-small is-icon" data-stage="' + stage + '" aria-label="' + esc(tr(label)) + '" title="' + esc(tr(label)) + '">' + icon(symbol, 16) + '</button>';
         const scenePad = i => '<button type="button" class="ss-pad stopped" disabled style="--ss-tint:var(--ss-color-' + (i % 6) + ')" aria-pressed="false"><b class="ss-pad-key">' + (i + 1) + '</b><strong></strong><small></small><span></span></button>';
         const FX = [['fxFilter', 'fx_filter_drop', 'filter'], ['fxRiser', 'fx_riser', 'up'], ['fxStutter', 'fx_stutter', 'audio'], ['fxTapeStop', 'fx_tape_stop', 'collapse'], ['fxDub', 'fx_dub_throw', 'delay'], ['fxRoll', 'fx_beat_roll', 'loop']];
-        const macro = name => '<label class="ss-macro-cell"><span class="ss-eng">' + esc(tr(name)) + '</span><input data-macro="' + name + '" data-ss-size="l" type="range" min="0" max="1" step=".01" value=".5"><output class="ss-val">.50</output></label>';
+        const macro = name => '<label class="ss-macro-cell"><span class="ss-eng">' + esc(tr(name)) + '</span><input data-macro="' + name + '" data-ss-size="l" type="range" min="0" max="1" step=".01" value=".5"><output class="ss-val">' + window.SynthStudioCurves.format('index', 0.5) + '</output></label>';
         const field = (label, control) => '<label class="ss-auto-field"><span class="ss-eng">' + esc(tr(label)) + '</span>' + control + '</label>';
         const stageMarkup = '<div class="ss-stage-tabs ss-seg" role="group" aria-label="' + esc(tr('perform_stage')) + '">' +
             [['pads', 'stage_pads'], ['xy', 'xy_pad'], ['more', 'stage_more']].map(([v, k]) => '<button type="button" data-stage-tab="' + v + '" aria-pressed="false">' + esc(tr(k)) + '</button>').join('') + '</div>' +
@@ -26,7 +26,7 @@
             '<div data-xy class="ss-glass ss-xy" role="group" aria-label="' + esc(tr('xy_hint')) + '">' +
             '<canvas class="ss-xy-trail" aria-hidden="true"></canvas><i class="ss-xy-ring" aria-hidden="true"></i><i class="ss-xy-cross is-v" aria-hidden="true"></i><i class="ss-xy-cross is-h" aria-hidden="true"></i>' +
             '<span class="ss-xy-axis is-x">' + esc(tr('tone')) + icon('right', 14) + '</span><span class="ss-xy-axis is-y">' + icon('up', 14) + '<span>' + esc(tr('reverb')) + '</span></span>' +
-            '<span class="ss-xy-read"><span>' + esc(tr('tone')) + '</span><b data-xy-read="tone">0.50</b><span>' + esc(tr('reverb')) + '</span><b data-xy-read="reverb">0.50</b></span>' +
+            '<span class="ss-xy-read"><span>' + esc(tr('tone')) + '</span><b data-xy-read="tone">' + window.SynthStudioCurves.format('index', 0.5) + '</b><span>' + esc(tr('reverb')) + '</span><b data-xy-read="reverb">' + window.SynthStudioCurves.format('index', 0.5) + '</b></span>' +
             '<span class="ss-xy-dot"></span>' +
             '<div class="ss-xy-empty" hidden><p data-xy-note></p><button type="button" class="ss-key" data-stage="showArrange">' + icon('arrange', 16) + '<span>' + esc(tr('open_arrange')) + '</span></button></div></div>' +
             '<div class="ss-macro-controls">' + macro('tone') + macro('reverb') + '</div></section>' +
@@ -112,8 +112,8 @@
                 if (!input) continue;
                 input.value = values[key];
                 const out = input.parentElement.querySelector('output');
-                written(out, Number(values[key]).toFixed(2));
-                written(q('[data-xy-read="' + key + '"]'), Number(values[key]).toFixed(2));
+                written(out, window.SynthStudioCurves.format('index', values[key]));
+                written(q('[data-xy-read="' + key + '"]'), window.SynthStudioCurves.format('index', values[key]));
             }
             window.SynthStudioControls?.sync(section);
             const x = values.tone * 100 + '%', y = values.reverb * 100 + '%';
