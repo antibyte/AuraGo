@@ -21,6 +21,7 @@ PACK = ROOT / 'ui/3d/aura-drift/pictures-v1'
 PORTRAIT = 384           # one file per driver and mood
 ICON, ICON_COLS = 144, 7  # weapons.webp, cells in the order of the manifest
 MASCOT, MASCOT_COLS = 416, 4
+VEIL = {'muhmilch': 72}   # pictures with a stronger veil: alpha below this is empty, the rest is stretched
 MARGIN = 0.03            # free border of a cell, so that a scaled cell never bleeds into its neighbour
 
 
@@ -34,7 +35,8 @@ def load(raw, name, pin):
     if pin and sha(data) != pin:
         sys.exit(f'{path}: SHA-256 differs from the pin in pictures.json')
     img = Image.open(io.BytesIO(data)).convert('RGBA')
-    alpha = img.getchannel('A').point(lambda a: 0 if a < 14 else a)   # the generator leaves a faint veil
+    veil = VEIL.get(name)   # the generator leaves a faint veil
+    alpha = img.getchannel('A').point((lambda a: max(0, round((a - veil) * 255 / (255 - veil)))) if veil else (lambda a: 0 if a < 14 else a))
     img.putalpha(alpha)
     return img, sha(data)
 
