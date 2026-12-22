@@ -66,7 +66,7 @@ var (
 // easyDragS0CatIdentity are the identity marks that may carry category colour (spec §8): tiles, dots, previews, rects.
 var easyDragS0CatIdentity = map[string]bool{
 	".ed-node-tile": true, ".ed-tile": true, ".ed-palette-tile": true, ".ed-detail-tile": true, ".ed-tree-tile": true,
-	".ed-palette-cat-dot": true, ".ed-cat-dot": true, ".ed-flow-preview rect": true, ".ed-minimap-nodes rect": true, ".ed-ref": true,
+	".ed-palette-cat-dot": true, ".ed-cat-dot": true, ".ed-flow-preview rect": true, ".ed-flow-preview .ed-mini-glyph": true, ".ed-minimap-nodes rect": true, ".ed-ref": true,
 }
 
 type easyDragS0RuleRef struct{ File, Selector string }

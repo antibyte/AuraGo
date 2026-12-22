@@ -35,7 +35,7 @@ var easyDragControlBudgets = []easyDragControlBudget{
 	{Region: "more-menu", Ceiling: 12},
 	// Every control on the start page outside the flow cards and template cards (radio groups count
 	// as one, a collapsed disclosure as its head). W1f rebuilds the page and must reach 6.
-	{Region: "home", Ceiling: 15, Target: 6, Gate: "W1f"},
+	{Region: "home", Ceiling: 6, Target: 6, Gate: "W1f", Enforced: true},
 	// One published flow card, the card element itself not counted. W1f must reach 3.
 	{Region: "card", Ceiling: 4, Target: 3, Gate: "W1f"},
 }

@@ -1,6 +1,7 @@
-// EasyDrag start page grid: the flow cards (triggers, state and live badges, last run, favourite,
-// switch and menu buttons), the stale and timer banners, the error, empty and no-match cards and
-// the template cards. easydrag-home.js keeps the state, the requests and the event handlers.
+// EasyDrag start page grid: the flow cards (picture, triggers, last run, exception chips,
+// favourite, switch and menu buttons), the stale and timer banners, the loading, error, welcome and
+// no-match states and the template cards. easydrag-home.js keeps the state, the requests and the
+// event handlers.
 (function () {
     'use strict';
 
@@ -16,38 +17,78 @@
         // spoken is the grid state announced last: speak says each state once.
         let spoken = '';
         // The page's state, read at the start of every render; the helpers below run only inside render().
-        let flows, templates, filter, sortBy, query, templateQuery, templateCategory, prefs, favoritesOnly,
-            organizationFolder, organizationTag, selectedFlows, loadError, staleError, timersRunning, templateError, runningNow;
+        let flows, templates, filter, sortBy, query, templateCategory, templatesExpanded, prefs, favoritesOnly,
+            organizationFolder, organizationTag, selectedFlows, loadError, staleError, timersRunning, templateError, runningNow, listed;
         function pull() {
-            ({ flows, templates, filter, sortBy, query, templateQuery, templateCategory, prefs, favoritesOnly,
-                organizationFolder, organizationTag, selectedFlows, loadError, staleError, timersRunning, templateError, runningNow } = host.state());
+            ({ flows, templates, filter, sortBy, query, templateCategory, templatesExpanded, prefs, favoritesOnly,
+                organizationFolder, organizationTag, selectedFlows, loadError, staleError, timersRunning, templateError, runningNow, listed } = host.state());
         }
+        // entered: the cards rise in once, not at every refresh.
+        let entered = false;
+
+        function typeOf(type) { return (app.catalog && app.catalog.types.get(type)) || null; }
 
         function triggerLabels(f) {
             const seen = new Set();
-            return (f.triggers || []).map(type => (app.catalog && app.catalog.types.get(type) || {}).label || type).filter(l => !seen.has(l) && seen.add(l));
+            return (f.triggers || []).map(type => (typeOf(type) || {}).label || type).filter(l => !seen.has(l) && seen.add(l));
         }
 
-        // statusBadge uses the words of Mission Control: state_draft reads "Not published yet".
-        function statusBadge(f) {
-            if (!f.published) return '<span class="ed-chip ed-chip--muted">' + esc(t('easydrag.ui.state_draft')) + '</span>';
-            if (f.has_unpublished_changes) return '<span class="ed-chip ed-chip--accent">' + esc(t('easydrag.ui.state_changes')) + '</span>';
-            return '<span class="ed-chip ed-chip--ok">' + esc(t('easydrag.ui.state_published')) + '</span>';
+        function optionLabel(type, param, value) {
+            const spec = ((typeOf(type) || {}).params || []).find(p => p.name === param);
+            const option = spec && (spec.options || []).find(o => o.value === value);
+            return option ? option.label : '';
         }
 
-        // liveBadge: the published version no longer passes the server's current checks (its
-        // start-up check); publishing again clears it.
-        function liveBadge(f) {
-            if (!f.published || !Array.isArray(f.live_issues) || !f.live_issues.length) return '';
-            const hint = t('easydrag.ui.live_outdated_hint');
-            return '<span class="ed-chip ed-chip--risk" data-ed-live-outdated title="' + esc(hint) + '">' + esc(t('easydrag.ui.state_live_outdated')) +
-                '<span class="ed-sr-only"> ' + esc(hint) + '</span></span>';
+        // scheduleWords says when a schedule runs: "Werktags (Mo–Fr) · 07:00". The catalog's own words.
+        function scheduleWords(schedule) {
+            const type = 'trigger.schedule';
+            const mode = optionLabel(type, 'mode', schedule.mode);
+            if (!mode) return '';
+            const parts = [mode];
+            if (schedule.weekdays) parts.push(schedule.weekdays.map(day => optionLabel(type, 'weekdays', day) || day).join(', '));
+            if (schedule.day) parts.push(ED.format.number(schedule.day) + '.');
+            if (schedule.minutes) parts.push(ED.format.duration(schedule.minutes * 60000));
+            if (schedule.hours) parts.push(ED.format.duration(schedule.hours * 3600000));
+            if (schedule.time) parts.push(schedule.time);
+            return parts.join(' · ');
+        }
+
+        function triggerLine(f) {
+            const first = (f.triggers || [])[0];
+            const words = triggerLabels(f);
+            if (f.schedule && first === 'trigger.schedule') words[0] = scheduleWords(f.schedule) || words[0];
+            const text = words.join(' · ') || t('easydrag.ui.home_no_trigger');
+            const icon = first ? (typeOf(first) || {}).icon || 'bolt' : 'bolt';
+            return '<p class="ed-flow-triggers" title="' + esc(text) + '">' + core.icon(icon) + '<span>' + esc(text) + '</span></p>';
+        }
+
+        // chips names only the exceptions: a flow that was never published, one with changes that are
+        // not live yet, and a live version that no longer passes the server's checks.
+        function chips(f) {
+            let out = '';
+            if (!f.published) out += '<span class="ed-chip ed-chip--muted">' + esc(t('easydrag.ui.state_draft')) + '</span>';
+            else if (f.has_unpublished_changes) out += '<span class="ed-chip ed-chip--accent">' + esc(t('easydrag.ui.state_changes')) + '</span>';
+            if (f.published && Array.isArray(f.live_issues) && f.live_issues.length) {
+                const hint = t('easydrag.ui.live_outdated_hint');
+                out += '<span class="ed-chip ed-chip--risk" data-ed-live-outdated title="' + esc(hint) + '">' + esc(t('easydrag.ui.state_live_outdated')) +
+                    '<span class="ed-sr-only"> ' + esc(hint) + '</span></span>';
+            }
+            return out ? '<div class="ed-flow-meta">' + out + '</div>' : '';
+        }
+
+        function failedRun(f) {
+            return !runningNow.has(f.id) && !!f.last_run && f.last_run.status === 'error';
         }
 
         function lastRun(f) {
-            if (runningNow.has(f.id)) return ED.status.label(t, 'running'); const r = f.last_run;
-            if (!r) return '<span class="ed-muted">' + esc(t('easydrag.ui.home_never_ran')) + '</span>';
-            return ED.status.label(t, ED.durable.value(r), ED.durable.label(t, r)) + '<span> · ' + esc(core.fmt.relative(r.started_at)) + (r.durable ? ' · ' + esc(t('easydrag.ui.durable_title')) : '') + '</span>';
+            if (runningNow.has(f.id)) return '<p class="ed-flow-run">' + ED.status.label(t, 'running') + '</p>';
+            const r = f.last_run;
+            if (!r) return '<p class="ed-flow-run is-never">' + ED.status.disc('not_run', 14, { t, hidden: true }) + '<span>' + esc(t('easydrag.ui.home_never_ran')) + '</span></p>';
+            const step = failedRun(f) && f.last_run_failed_step ? t('easydrag.ui.home_failed_step', { step: f.last_run_failed_step }) : '';
+            const word = step || ED.durable.label(t, r);
+            const when = core.fmt.relative(r.started_at);
+            const title = [word, when].concat(r.durable ? [t('easydrag.ui.durable_title')] : []).join(' · ');
+            return '<p class="ed-flow-run" title="' + esc(title) + '">' + ED.status.label(t, ED.durable.value(r), word) + '<span class="ed-flow-when">· ' + esc(when) + '</span></p>';
         }
 
         function visibleFlows() {
@@ -60,14 +101,7 @@
                 // Names, descriptions and trigger labels already on the card. No catalog refetch.
                 if (q && !String(f.name).toLowerCase().includes(q) && !String(f.description || '').toLowerCase().includes(q) &&
                     !triggerLabels(f).some(label => String(label).toLowerCase().includes(q))) return false;
-                if (filter === 'active') return f.enabled;
-                // "Paused" (the stored filter id stays "inactive"): published and switched off. A
-                // flow that was never published is not paused; it shows under All.
-                if (filter === 'inactive') return f.published && !f.enabled;
-                if (filter === 'drafts') return !f.published || !!f.has_unpublished_changes;
-                // Cancelled is not an error. Only last_run.status "error" counts.
-                if (filter === 'errors') return f.last_run && f.last_run.status === 'error';
-                return true;
+                return ED.homeToolbar.matches(f, filter);
             });
             if (sortBy === 'name') {
                 list.sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
@@ -104,23 +138,35 @@
                 esc(t('easydrag.ui.timers_stopped_text')) + '</p></div>';
         }
 
+        // emptyCard welcomes a start page without flows: a picture of what a flow is and the three
+        // ways to start one. The templates follow below.
         function emptyCard() {
             const off = createOff();
             const dis = off ? ' disabled' : '';
             const why = off && blockReason() ? ' title="' + esc(blockReason()) + '"' : '';
-            return '<div class="ed-home-empty"><h3>' + esc(t('easydrag.ui.home_empty_title')) + '</h3><p>' + esc(t('easydrag.ui.home_empty_text')) + '</p>' +
-                '<div class="ed-empty-actions">' +
-                '<button type="button" class="ed-btn" data-ed-home-templates' + dis + why + '>' + core.icon('sparkles') + '<span>' + esc(t('easydrag.ui.home_empty_template')) + '</span></button>' +
-                '<button type="button" class="ed-btn ed-btn--primary" data-ed-new' + dis + why + '>' + core.icon('plus') + '<span>' + esc(t('easydrag.ui.home_empty_create')) + '</span></button>' +
-                '<button type="button" class="ed-btn" data-ed-import' + dis + why + '>' + core.icon('upload') + '<span>' + esc(t('easydrag.ui.home_import')) + '</span></button>' +
-                '</div></div>';
+            const way = (attribute, icon, label) => '<button type="button" class="ed-btn ed-welcome-way" ' + attribute + dis + why + '><i>' + core.icon(icon) + '</i><span>' + esc(label) + '</span></button>';
+            const art = previewSVG([
+                { x: 0, y: 100, category: 'trigger', type: 'trigger.schedule' }, { x: 300, y: 100, category: 'web', type: 'web.search' },
+                { x: 600, y: 100, category: 'ai', type: 'ai.step' }, { x: 900, y: 20, category: 'notify', type: 'notify.telegram' },
+                { x: 900, y: 180, category: 'documents', type: 'doc.pdf_create' }
+            ], esc, [[0, 1], [1, 2], [2, 3], [2, 4]]);
+            return '<div class="ed-home-empty ed-home-welcome"><div class="ed-welcome-art ed-flow-preview" aria-hidden="true">' + art + '</div><h3>' + esc(t('easydrag.ui.home_empty_title')) + '</h3>' +
+                '<div class="ed-empty-actions ed-welcome-ways">' +
+                way('data-ed-new', 'plus', t('easydrag.ui.home_empty_create')) +
+                way('data-ed-home-templates', 'grid', t('easydrag.ui.home_empty_template')) +
+                way('data-ed-authoring', 'sparkles', t('easydrag.ui.home_describe')) +
+                '</div><button type="button" class="ed-btn ed-btn--ghost ed-welcome-import" data-ed-import' + dis + why + '>' + core.icon('upload') + '<span>' + esc(t('easydrag.ui.home_import')) + '</span></button></div>';
         }
 
         function noMatchCard() {
             let actions = '';
-            if (query.trim()) actions += '<button type="button" class="ed-btn" data-ed-home-clear-search>' + esc(t('easydrag.ui.home_clear_search')) + '</button>';
-            if (filter !== 'all' || favoritesOnly || organizationFolder || organizationTag) actions += '<button type="button" class="ed-btn" data-ed-home-clear-filter>' + esc(t('easydrag.ui.home_clear_filter')) + '</button>';
-            return '<div class="ed-home-empty"><p class="ed-hint">' + esc(t('easydrag.ui.home_no_match')) + '</p><div class="ed-empty-actions">' + actions + '</div></div>';
+            if (query.trim()) actions += '<button type="button" class="ed-btn" data-ed-home-clear-search>' + core.icon('x') + '<span>' + esc(t('easydrag.ui.home_clear_search')) + '</span></button>';
+            if (filter !== 'all' || favoritesOnly || organizationFolder || organizationTag) actions += '<button type="button" class="ed-btn" data-ed-home-clear-filter>' + core.icon('filter') + '<span>' + esc(t('easydrag.ui.home_clear_filter')) + '</span></button>';
+            return '<div class="ed-home-empty ed-home-nomatch"><i>' + core.icon('search') + '</i><p>' + esc(t('easydrag.ui.home_no_match')) + '</p><div class="ed-empty-actions">' + actions + '</div></div>';
+        }
+
+        function loading() {
+            return '<div class="ed-flow-skeleton" aria-hidden="true"><i></i><span></span><span></span></div>'.repeat(3);
         }
 
         function speak(mode, text) {
@@ -139,6 +185,76 @@
             return parts.join(', ');
         }
 
+        function flowCard(f, off) {
+            const selectable = f.published && !off;
+            const favorite = prefs.favorites.includes(f.id);
+            const favoriteWord = t(favorite ? 'easydrag.ui.library_favorite_remove' : 'easydrag.ui.library_favorite_add', { name: f.name });
+            const lead = (f.triggers || [])[0];
+            return '<article class="ed-flow-card' + (entered ? '' : ' is-entering') + (f.enabled ? ' is-active' : '') + (failedRun(f) ? ' is-failed' : '') + (selectable ? ' is-bulk-selectable' : '') + (selectedFlows.has(f.id) ? ' is-bulk-selected' : '') + '" data-ed-flow="' + esc(f.id) + '" tabindex="0" aria-label="' + esc(cardName(f)) + '">' +
+                (selectable ? '<label class="ed-flow-select" data-ed-select-label="' + esc(f.id) + '"><input type="checkbox" data-ed-select-flow="' + esc(f.id) + '" aria-label="' + esc(t('easydrag.ui.home_bulk_select_flow', { name: f.name })) + '"' + (selectedFlows.has(f.id) ? ' checked' : '') + '><span class="ed-sr-only">' + esc(t('easydrag.ui.home_bulk_select_flow', { name: f.name })) + '</span></label>' : '') +
+                '<span class="ed-tile ed-flow-lead" data-cat="trigger" aria-hidden="true">' + core.icon((typeOf(lead) || {}).icon || 'bolt') + '</span>' +
+                '<div class="ed-flow-preview">' + previewSVG(f.preview, esc, f.preview_edges) + '</div>' +
+                '<div class="ed-flow-info"><div class="ed-flow-title"><h3 title="' + esc(f.name) + '">' + esc(f.name) + '</h3>' +
+                (selectable ? '<button type="button" class="ed-switch ed-switch--small" role="switch" aria-checked="' + !!f.enabled + '" data-ed-toggle="' + esc(f.id) + '" aria-label="' + esc(t('easydrag.ui.home_active_named', { name: f.name })) + '" title="' + esc(t('easydrag.ui.active')) + '"><span></span></button>' : '') +
+                '</div>' + triggerLine(f) + lastRun(f) + chips(f) + metadataMarkup(f) + '</div>' +
+                '<div class="ed-flow-card-actions">' +
+                '<button type="button" class="ed-icon-btn ed-flow-favorite" data-ed-favorite="' + esc(f.id) + '" aria-pressed="' + favorite + '" aria-label="' + esc(favoriteWord) + '" title="' + esc(favoriteWord) + '">' + core.icon('star') + '</button>' +
+                '<button type="button" class="ed-icon-btn ed-flow-more" data-ed-card-menu="' + esc(f.id) + '" aria-label="' + esc(t('easydrag.ui.more')) + '" title="' + esc(t('easydrag.ui.more')) + '">' + core.icon('dots') + '</button></div></article>';
+        }
+
+        // held remembers which control of which card had the focus, so a refresh gives it back.
+        function held(container, attribute) {
+            const active = document.activeElement;
+            if (!active || !active.closest || !container.contains(active)) return null;
+            const card = active.closest('[' + attribute + ']');
+            if (!card) return null;
+            const control = ['data-ed-toggle', 'data-ed-favorite', 'data-ed-card-menu', 'data-ed-select-flow'].find(name => active.hasAttribute && active.hasAttribute(name));
+            return { id: card.getAttribute(attribute), control };
+        }
+
+        function restore(container, attribute, was) {
+            if (!was || (document.activeElement && document.activeElement !== document.body && document.activeElement.isConnected !== false)) return;
+            const card = Array.from(container.querySelectorAll('[' + attribute + ']')).find(node => node.getAttribute(attribute) === was.id);
+            const target = card && (was.control ? card.querySelector('[' + was.control + ']') : card);
+            if (target && target.focus) target.focus({ preventScroll: true });
+        }
+
+        function renderTemplates(off) {
+            const section = tplGrid.parentNode;
+            const q = query.trim().toLocaleLowerCase();
+            const expanded = templatesExpanded && !q;
+            const was = held(tplGrid, 'data-ed-template');
+            const list = ED.homeTemplates.ordered(templates).filter(tp => (!expanded || !templateCategory || (tp.categories || []).includes(templateCategory)) &&
+                (!q || (tp.name + ' ' + tp.description).toLocaleLowerCase().includes(q)));
+            tplGrid.classList.toggle('is-disabled', off);
+            tplGrid.classList.toggle('is-row', !expanded && !q);
+            // Before the first answer the row holds its place; an installation without templates has no section.
+            const waiting = !templates.length && !templateError && !loadError && !listed;
+            section.hidden = !templates.length && (!!loadError || !templateError && !waiting) || !!q && !list.length && !templateError;
+            // Templates that could not be loaded say so here, with their own Try again; the flows above stay.
+            if (templateError && !templates.length && !loadError) {
+                tplGrid.innerHTML = '<p class="ed-error">' + esc(t('easydrag.ui.home_templates_failed', { reason: core.errorText(t, templateError) })) + '</p>' +
+                    '<div class="ed-row"><button type="button" class="ed-btn" data-ed-templates-retry>' + core.icon('refresh') + '<span>' + esc(t('easydrag.ui.retry')) + '</span></button></div>';
+            } else tplGrid.innerHTML = waiting ? '<div class="ed-flow-skeleton" aria-hidden="true"><i></i><span></span><span></span></div>'.repeat(4) : list.map(tp => ED.homeTemplates.card(app, tp, off)).join('');
+            restore(tplGrid, 'data-ed-template', was);
+            const categories = el.querySelector('[data-ed-template-category]');
+            const chipMarkup = ED.homeTemplates.categoryChips(app, templates, templateCategory);
+            categories.hidden = !expanded || !templates.length;
+            if (categories.dataset.edShown !== chipMarkup) {
+                const chosen = categories.contains(document.activeElement);
+                categories.innerHTML = chipMarkup;
+                categories.dataset.edShown = chipMarkup;
+                const checked = chosen && categories.querySelector('[aria-checked="true"]');
+                if (checked) checked.focus();
+            }
+            const all = el.querySelector('[data-ed-templates-all]');
+            all.hidden = !!q || !templates.length;
+            // the row hides the button by CSS while every template fits into it
+            all.dataset.count = String(Math.min(templates.length, 9));
+            all.setAttribute('aria-expanded', String(expanded));
+            all.querySelector('span').textContent = expanded ? t('easydrag.ui.templates_less') : t('easydrag.ui.templates_all');
+        }
+
         function render() {
             pull();
             const list = visibleFlows();
@@ -148,9 +264,12 @@
             organizationControls();
             const off = createOff();
             const banner = (!loadError && staleError ? staleBanner() : '') + (!loadError ? timersBanner() : '');
+            const was = held(grid, 'data-ed-flow');
             if (loadError) {
                 grid.innerHTML = errorCard(loadError);
                 speak(core.errorCode(loadError) === 'FLOWS_DISABLED' ? 'disabled' : 'error', core.errorCode(loadError) === 'FLOWS_DISABLED' ? t('easydrag.ui.disabled_title') : core.errorText(t, loadError));
+            } else if (!listed && !flows.length) {
+                grid.innerHTML = loading();
             } else if (!flows.length) {
                 grid.innerHTML = banner + emptyCard();
                 speak(staleError ? 'stale-empty' : 'empty', staleError ? t('easydrag.ui.home_stale_title') : t('easydrag.ui.home_empty_title'));
@@ -158,33 +277,12 @@
                 grid.innerHTML = banner + noMatchCard();
                 speak(staleError ? 'stale-none' : 'none', t('easydrag.ui.home_no_match'));
             } else {
-                grid.innerHTML = banner + list.map(f =>
-                    '<article class="ed-flow-card' + (f.enabled ? ' is-active' : '') + (f.published && !off ? ' is-bulk-selectable' : '') + (selectedFlows.has(f.id) ? ' is-bulk-selected' : '') + '" data-ed-flow="' + esc(f.id) + '" tabindex="0" aria-label="' + esc(cardName(f)) + '">' +
-                    (f.published && !off ? '<label class="ed-flow-select" data-ed-select-label="' + esc(f.id) + '"><input type="checkbox" data-ed-select-flow="' + esc(f.id) + '" aria-label="' + esc(t('easydrag.ui.home_bulk_select_flow', { name: f.name })) + '"' + (selectedFlows.has(f.id) ? ' checked' : '') + '><span class="ed-sr-only">' + esc(t('easydrag.ui.home_bulk_select_flow', { name: f.name })) + '</span></label>' : '') +
-                    '<div class="ed-flow-preview">' + previewSVG(f.preview, esc, f.preview_edges) + '</div>' +
-                    '<div class="ed-flow-info"><h3>' + esc(f.name) + '</h3><p class="ed-flow-triggers">' + core.icon('bolt') + '<span>' + esc(triggerLabels(f).join(' · ') || t('easydrag.ui.home_no_trigger')) + '</span></p>' +
-                    '<div class="ed-flow-meta">' + statusBadge(f) + liveBadge(f) + '<span class="ed-flow-run">' + lastRun(f) + '</span></div>' + metadataMarkup(f) + '</div>' +
-                    '<div class="ed-flow-card-actions">' +
-                    '<button type="button" class="ed-icon-btn ed-flow-favorite" data-ed-favorite="' + esc(f.id) + '" aria-pressed="' + prefs.favorites.includes(f.id) + '" aria-label="' + esc(t(prefs.favorites.includes(f.id) ? 'easydrag.ui.library_favorite_remove' : 'easydrag.ui.library_favorite_add', { name: f.name })) + '" title="' + esc(t(prefs.favorites.includes(f.id) ? 'easydrag.ui.library_favorite_remove' : 'easydrag.ui.library_favorite_add', { name: f.name })) + '">' + core.icon('star') + '</button>' +
-                    (f.published && !off ? '<button type="button" class="ed-switch ed-switch--small" role="switch" aria-checked="' + !!f.enabled + '" data-ed-toggle="' + esc(f.id) + '" aria-label="' + esc(t('easydrag.ui.home_active_named', { name: f.name })) + '" title="' + esc(t('easydrag.ui.active')) + '"><span></span></button>' : '') +
-                    '<button type="button" class="ed-icon-btn" data-ed-card-menu="' + esc(f.id) + '" aria-label="' + esc(t('easydrag.ui.more')) + '">' + core.icon('dots') + '</button></div></article>').join('');
+                grid.innerHTML = banner + list.map(f => flowCard(f, off)).join('');
+                entered = true;
                 speak(staleError ? 'stale' : 'ready', staleError ? t('easydrag.ui.home_stale_title') : t('easydrag.ui.home_flows'));
             }
-            tplGrid.classList.toggle('is-disabled', off);
-            // Templates that could not be loaded say so here, with their own Try again; the flows above stay.
-            if (templateError && !templates.length && !loadError) {
-                tplGrid.innerHTML = '<p class="ed-error">' + esc(t('easydrag.ui.home_templates_failed', { reason: core.errorText(t, templateError) })) + '</p>' +
-                    '<div class="ed-row"><button type="button" class="ed-btn" data-ed-templates-retry>' + core.icon('refresh') + '<span>' + esc(t('easydrag.ui.retry')) + '</span></button></div>';
-            } else tplGrid.innerHTML = templates.filter(tp => (!templateCategory || (tp.categories || []).includes(templateCategory)) &&
-                (!templateQuery || (tp.name + ' ' + tp.description).toLocaleLowerCase().includes(templateQuery))).map(tp =>
-                '<article class="ed-template-card" data-ed-template="' + esc(tp.id) + '" tabindex="' + (off ? '-1' : '0') + '" role="button"' + (off ? ' aria-disabled="true"' : '') + ' aria-label="' + esc(tp.name) + '">' +
-                '<div class="ed-template-cats">' + (tp.categories || []).map(c => '<span class="ed-cat-dot" data-cat="' + esc(c) + '"></span>').join('') + '</div>' +
-                '<h3>' + esc(tp.name) + '</h3><p>' + esc(tp.description) + '</p><dl class="ed-recipe-meta"><div><dt>' + esc(t('easydrag.ui.recipe_requirements')) + '</dt><dd>' + esc(t(tp.local_only ? 'easydrag.ui.recipe_local' : 'easydrag.ui.recipe_setup_review')) + '</dd></div>' +
-                (tp.effects_known ? (tp.effects || []).length ? '<div><dt>' + esc(t('easydrag.ui.recipe_effects')) + '</dt><dd>' + (tp.effects || []).map(effect => esc(core.tr(t, 'easydrag.ui.effect_' + effect, effect))).join(' · ') + '</dd></div>' : '' : '<div><dd>' + esc(t('easydrag.ui.effects_unchecked')) + '</dd></div>') + '</dl><span class="ed-template-use">' + esc(t('easydrag.ui.home_use_template')) + core.icon('chevron-right') + '</span></article>').join('') || '<p class="ed-hint">' + esc(t('easydrag.ui.input_none')) + '</p>';
-            el.querySelector('[data-ed-recipe-intro]').hidden = !!loadError || !templates.some(tp => tp.id === 'local_first_result' && tp.local_only);
-            const categories = el.querySelector('[data-ed-template-category]');
-            const categoryOptions = '<option value="">' + esc(t('easydrag.ui.template_all')) + '</option>' + Array.from(new Set(templates.flatMap(tp => tp.categories || []))).sort().map(c => '<option value="' + esc(c) + '">' + esc(core.tr(t, 'easydrag.category.' + c, c)) + '</option>').join('');
-            if (categories.innerHTML !== categoryOptions) { categories.innerHTML = categoryOptions; categories.value = templateCategory; }
+            restore(grid, 'data-ed-flow', was);
+            renderTemplates(off);
             el.querySelectorAll('[data-ed-new]').forEach(b => { b.disabled = off; });
             el.querySelectorAll('[data-ed-import], [data-ed-pack-import]').forEach(b => { b.disabled = off; });
             el.querySelectorAll('[data-ed-authoring]').forEach(b => { b.disabled = off; });

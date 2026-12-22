@@ -531,7 +531,7 @@
                 '/js/desktop/apps/easydrag-library-pause.js',
                 '/js/desktop/apps/easydrag-pack.js',
                 '/js/desktop/apps/easydrag-credentials-purge.js',
-                '/js/desktop/apps/easydrag-home-grid.js',
+                '/js/desktop/apps/easydrag-home-preview.js', '/js/desktop/apps/easydrag-home-toolbar.js', '/js/desktop/apps/easydrag-home-templates.js', '/js/desktop/apps/easydrag-home-grid.js',
                 '/js/desktop/apps/easydrag-home.js',
                 '/js/desktop/apps/easydrag-dialogs.js',
                 '/js/desktop/apps/easydrag-history.js',

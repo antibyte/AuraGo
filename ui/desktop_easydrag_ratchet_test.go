@@ -9,8 +9,8 @@ import (
 // The ceilings only fall. A change that lowers a count lowers its ceiling in the same commit; a change that
 // raises one is refused (use a --ed-radius-* token or a status/theme colour token instead of a literal).
 const (
-	easyDragRadiusLiteralCeiling = 78
-	easyDragColourLiteralCeiling = 14
+	easyDragRadiusLiteralCeiling = 75
+	easyDragColourLiteralCeiling = 13
 )
 
 var (
