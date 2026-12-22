@@ -324,78 +324,81 @@
 .sw-scope-tag.sw-idle strong { font-size: 13px; font-weight: 400; color: var(--sw-quiet-text); }
 .sw-scope-hint { position: absolute; left: 50%; bottom: 9%; translate: -50% 0; width: max-content; max-width: 80%; padding: 5px 16px; border-radius: var(--sw-cap); font-size: 11px; text-align: center; pointer-events: none; }
 
-/* Plan view without WebGL: an illustrated chart of the island. */
-.sw-map { position: absolute; inset: 0; pointer-events: auto; overflow: hidden; background: radial-gradient(120% 100% at 50% 40%, #1d6076, #0c3048 70%, #082034); color: #eef6f8; }
-.sw-map h2 { position: absolute; left: 24px; top: 82px; margin: 0; padding: 0; font-size: 22px; font-weight: 200; letter-spacing: .14em; text-transform: uppercase; color: #fff; }
+/* Plan view: the rendered island (sysworld-hud-views.js); the sea of the picture runs on as the background. */
+.sw-map { position: absolute; inset: 0; pointer-events: auto; overflow: hidden; background: var(--sw-sea, #1f527f); color: #eef6f8; }
+.sw-map h2 { position: absolute; left: 24px; top: 82px; margin: 0; padding: 0; font-size: 22px; font-weight: 200; letter-spacing: .14em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 3px #001526, 0 0 18px #001526; pointer-events: none; z-index: 1; }
 .sw-map-stage { position: absolute; inset: 80px 24px calc(var(--sw-bar-h, 66px) + 60px); container-type: size; display: grid; place-items: center; }
-.sw-map-board { --sw-ratio: .94; position: relative; width: min(100cqw, 100cqh * var(--sw-ratio)); aspect-ratio: var(--sw-ratio); }
+.sw-map-board { --sw-ratio: 1; position: relative; width: min(100cqw, 100cqh * var(--sw-ratio)); aspect-ratio: var(--sw-ratio); }
 .sw-map-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.sw-map-water { fill: transparent; }
-.sw-map-shallow { fill: none; stroke: #49bfc0; stroke-width: 16; stroke-linejoin: round; opacity: .35; }
-.sw-map-coast { fill: #7f9c5e; stroke: #e4d5ab; stroke-width: 3; stroke-linejoin: round; }
-.sw-map-massif { fill: #a7a291; stroke: #c9c2ab; stroke-width: 1.5; stroke-linejoin: round; }
-.sw-map-peak { fill: #d9d3c0; }
-.sw-map-island { fill: #cfc7b3; stroke: #f1e9d4; stroke-width: 1.4; }
-.sw-map-street { fill: #ebe5d5; }
-.sw-map-canal { fill: #3fb2c4; }
-.sw-map-bridge { fill: #ebe5d5; stroke: #a99f86; stroke-width: .5; }
-.sw-map-block { fill: #b9c39a; stroke: #8f9a72; stroke-width: .6; }
-.sw-map-block[data-state] { fill: color-mix(in srgb, var(--sw-dot) 36%, #d8d2bc); stroke: var(--sw-dot); stroke-width: 1.2; }
-.sw-map-tram { fill: none; stroke: #a8641c; stroke-width: 1.6; stroke-dasharray: 6 3; }
-.sw-map-stop { fill: #fff; stroke: #a8641c; stroke-width: 1.2; }
-.sw-map-pavilion { fill: #f6f0df; stroke: #8b7d5c; stroke-width: .7; }
-.sw-map-pad { fill: #f6f0df; stroke: #8b7d5c; stroke-width: 1; }
-.sw-map-camera { color: #c2410c; }
-.sw-map-camera path { fill: currentColor; opacity: .3; }
-.sw-map-camera circle { fill: currentColor; stroke: #fff; stroke-width: 1.2; }
-.sw-map-board > .sw-btn { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; gap: 1px; max-width: 17%; min-height: 40px; padding: 5px 10px; color: var(--sw-text); background: color-mix(in srgb, var(--sw-base) 92%, transparent); border: 1px solid var(--sw-edge); border-radius: calc(var(--sw-r) * 1.3); box-shadow: var(--sw-shadow-float); font-size: 11px; line-height: 1.2; white-space: normal; text-align: center; }
+.sw-map-svg path { vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.sw-map-chart { display: none; }
+.sw-map-coast { fill: #6f955c; stroke: #e4d5ab; stroke-width: 2px; }
+.sw-map-ground { fill: #cfc7b3; stroke: #f1e9d4; stroke-width: 1px; }
+.sw-map-picture { opacity: 0; transition: opacity 600ms ease; }
+.sw-map-loaded .sw-map-picture { opacity: 1; }
+.sw-map-nopicture .sw-map-chart { display: inline; }
+.sw-map-nopicture .sw-map-picture { display: none; }
+.sw-map-block { fill: #ffffff14; stroke: #ffffffb0; stroke-width: 1.4px; filter: drop-shadow(0 0 2px #00162acc); }
+.sw-map-block[data-state] { fill: color-mix(in srgb, var(--sw-dot) 14%, transparent); stroke: color-mix(in srgb, var(--sw-dot) 72%, #fff); stroke-width: 2px; filter: drop-shadow(0 0 2px #00162a) drop-shadow(0 0 6px var(--sw-dot)); }
+.sw-map-tram { fill: none; stroke: #ffd694; stroke-width: 1.5px; stroke-dasharray: 6 5; filter: drop-shadow(0 0 2px #3a2000); }
+.sw-map-pavilion { fill: #ffffff12; stroke: #ffffffc0; stroke-width: 1px; filter: drop-shadow(0 0 2px #00162a); }
+.sw-map-stop { stroke: #7a430c; stroke-width: 9px; }
+.sw-map-stop-core { stroke: #ffe2b0; stroke-width: 4.5px; }
+.sw-map-leader { fill: none; stroke: #ffffffc8; stroke-width: 1px; filter: drop-shadow(0 0 2px #00162a); }
+.sw-map-foot { stroke: #fff; stroke-width: 5px; filter: drop-shadow(0 0 2px #00162a); }
+.sw-map-camera { color: #ff6a2b; filter: drop-shadow(0 0 3px #00162acc); }
+.sw-map-camera path { fill: currentColor; fill-opacity: .6; stroke: #fff; stroke-width: 1px; }
+.sw-map-camera circle { fill: currentColor; stroke: #fff; stroke-width: 2px; }
+.sw-map-board > .sw-btn { position: absolute; transform: translate(-50%, -100%); display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center; align-items: center; column-gap: 7px; width: max-content; max-width: 150px; min-height: 40px; padding: 4px 11px; color: var(--sw-text); background: color-mix(in srgb, var(--sw-base) 92%, transparent); border: 1px solid var(--sw-edge); border-radius: calc(var(--sw-r) * 1.1); box-shadow: var(--sw-shadow-float); font-size: 11px; line-height: 1.2; white-space: normal; text-align: left; }
+.sw-map-board > .sw-btn > :first-child:not(.sw-btn-label) { grid-row: span 2; width: 18px; height: 18px; }
+.sw-map-board > .sw-btn > .sw-btn-label, .sw-map-board > .sw-btn > small { grid-column: 2; }
+.sw-map-board > .sw-btn[data-hang="west"] { transform: translate(-90%, -100%); }
+.sw-map-board > .sw-btn[data-hang="east"] { transform: translate(-10%, -100%); }
 .sw-map-board > .sw-btn:hover { background: var(--sw-base); }
+.sw-map-board > .sw-btn:hover, .sw-map-board > .sw-btn:focus-visible { z-index: 1; }
 .sw-map-board > .sw-btn[data-state] { border-bottom: 3px solid var(--sw-dot); }
 .sw-map-board small { font-size: 10px; color: var(--sw-quiet-text); font-variant-numeric: tabular-nums; }
+.sw-map-board small:empty, .sw-districts small:empty { display: none; }
 .sw-map-legend { position: absolute; left: 50%; bottom: calc(var(--sw-bar-h, 66px) + 24px); translate: -50% 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; width: max-content; max-width: calc(100% - 24px); padding: 6px 16px; border-radius: var(--sw-cap); font-size: 11px; }
 .sw-map-legend span::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--sw-dot); }
+.sw-map-compact .sw-map-board > .sw-btn { grid-template-columns: auto; max-width: 110px; min-height: 36px; padding: 2px 7px; font-size: 10px; text-align: center; }
+.sw-map-compact .sw-map-board > .sw-btn > :first-child:not(.sw-btn-label) { display: none; }
+.sw-map-compact .sw-map-board > .sw-btn > .sw-btn-label, .sw-map-compact .sw-map-board > .sw-btn > small { grid-column: 1; }
 
-/* Arrival: a painted horizon. Its own colours by time of day; only the failure card takes the theme. */
-.sw-arrival { --sky-a: #101a4a; --sky-b: #7a4a8c; --sky-c: #ffb16a; --sun: #ffd27a; --far: #7a5a86; --land: #2a1f45; --lit: #ffd28a; --sea-a: #b0668a; --sea-b: #0b1638;
-    position: absolute; inset: 0; z-index: 20; overflow: hidden; container-type: size; pointer-events: auto; color: #fff; background: var(--sky-b); transition: opacity 1200ms var(--sw-ease), transform 1200ms var(--sw-ease); }
-.sw-arrival[data-time="day"] { --sky-a: #0e3a86; --sky-b: #2f78bd; --sky-c: #b9e0ee; --sun: #fffbe8; --far: #6b95b8; --land: #163f55; --lit: #fff3cf; --sea-a: #3f9fc0; --sea-b: #073a5e; }
-.sw-arrival[data-time="night"] { --sky-a: #030818; --sky-b: #0b1a3c; --sky-c: #33507e; --sun: #d5e0f2; --far: #16284c; --land: #060c1e; --lit: #ffc978; --sea-a: #22406c; --sea-b: #03091a; }
+/* Arrival: a render of the opening shot, over a gradient in its own sky and sea. Only the failure card takes the theme. */
+.sw-arrival { --sky-a: #3664c2; --sky-b: #6f9ee2; --sky-c: #a9cbe0; --sea-a: #6cc2d2; --sea-b: #1a7894; --shade: .34;
+    position: absolute; inset: 0; z-index: 20; overflow: hidden; container-type: size; pointer-events: auto; color: #fff; background: linear-gradient(180deg, var(--sky-a), var(--sky-b) 28%, var(--sky-c) 48%, var(--sea-a) 53%, var(--sea-b)); transition: opacity 1200ms var(--sw-ease); }
+.sw-arrival[data-time="evening"] { --sky-a: #c39ec8; --sky-b: #f1c3b6; --sky-c: #eec795; --sea-a: #e6cdb2; --sea-b: #4f94a8; --shade: .38; }
+.sw-arrival[data-time="night"] { --sky-a: #1f3259; --sky-b: #2a4069; --sky-c: #314766; --sea-a: #2d4a62; --sea-b: #0e2c47; --shade: .12; }
 .sysworld.sw-arriving :is(.sw-top, .sw-stats, .sw-compass, .sw-rail, .sw-info, .sw-bottom, .sw-pop, .sw-world, .sw-labels, .sw-interaction, .sw-street-help, .sw-tour, .sw-place, .sw-map) { visibility: hidden; }
-.sw-arrival.sw-done { opacity: 0; transform: scale(1.04); pointer-events: none; }
-.sw-arrival-sky { position: absolute; inset: 0; background: linear-gradient(180deg, var(--sky-a) 0, var(--sky-b) 40%, var(--sky-c) 72%, var(--sky-c) 100%); }
-.sw-arrival-sky > * { position: absolute; display: block; }
-.sw-arrival-stars { inset: 0 0 45%; display: none !important; background-image: radial-gradient(1px 1px at 20% 30%, #fff, transparent), radial-gradient(1px 1px at 70% 15%, #fff, transparent), radial-gradient(1.5px 1.5px at 45% 55%, #fffc, transparent), radial-gradient(1px 1px at 85% 62%, #fffb, transparent), radial-gradient(1px 1px at 8% 72%, #fffa, transparent); background-size: 310px 230px; }
-.sw-arrival[data-time="night"] .sw-arrival-stars { display: block !important; }
-.sw-arrival-sun { fill: var(--sun); filter: drop-shadow(0 0 18px var(--sun)) drop-shadow(0 0 60px color-mix(in srgb, var(--sun) 60%, transparent)); }
-.sw-arrival-cloud { width: 34cqw; height: 6cqh; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--sun) 46%, transparent), transparent); animation: sw-drift 40s ease-in-out infinite alternate; }
-.sw-arrival-cloud:nth-of-type(3) { left: 4%; top: 46%; }
-.sw-arrival-cloud:nth-of-type(4) { left: 58%; top: 37%; width: 44cqw; animation-duration: 55s; }
-.sw-arrival-cloud:nth-of-type(5) { left: 34%; top: 14%; width: 26cqw; opacity: .5; animation-duration: 47s; }
-.sw-arrival-far, .sw-arrival-island { left: 0; bottom: 25%; width: 100%; }
-.sw-arrival-far { height: 24%; fill: var(--far); opacity: .75; }
-.sw-arrival-island { overflow: visible; height: min(46%, 36cqw + 60px); bottom: 24.6%; }
-.sw-arrival-land, .sw-arrival-city { fill: var(--land); }
-.sw-arrival-glass { fill: color-mix(in srgb, var(--lit) 30%, var(--land)); }
-.sw-arrival-rib { fill: none; stroke: var(--lit); stroke-width: 1.4; opacity: .7; }
-.sw-arrival-orb { fill: color-mix(in srgb, #7fe6f0 70%, var(--land)); filter: drop-shadow(0 0 9px #7fe6f0); }
-.sw-arrival-lamp { fill: var(--lit); filter: drop-shadow(0 0 8px var(--lit)); }
-.sw-arrival-fall { fill: #fff; opacity: .55; }
-.sw-arrival-light { fill: var(--sun); opacity: .2; }
-.sw-arrival-mirror { left: 0; width: 100%; height: min(46%, 36cqw + 60px); top: 74.6%; transform: scaleY(-1); opacity: .28; -webkit-mask-image: linear-gradient(0deg, #000, transparent 62%); mask-image: linear-gradient(0deg, #000, transparent 62%); }
-.sw-arrival-mirror * { filter: none; }
-.sw-arrival-mirror .sw-arrival-sun { opacity: .7; }
-.sw-arrival-sea { left: 0; right: 0; bottom: 0; height: 25.4%; background: linear-gradient(180deg, var(--sea-a), var(--sea-b) 80%); }
-.sw-arrival-glitter { left: calc(26% - 12cqw); width: 24cqw; bottom: 0; height: 25%; opacity: .75; background: repeating-linear-gradient(180deg, transparent 0 7px, color-mix(in srgb, var(--sun) 90%, transparent) 7px 8px, transparent 8px 13px); -webkit-mask-image: radial-gradient(50% 100% at 50% 0, #000, transparent); mask-image: radial-gradient(50% 100% at 50% 0, #000, transparent); animation: sw-glitter 3.2s ease-in-out infinite alternate; }
-@keyframes sw-drift { to { transform: translateX(7cqw); } }
-@keyframes sw-glitter { 0% { opacity: .45; transform: scaleX(.86) translateY(0); } 100% { opacity: .85; transform: scaleX(1.08) translateY(3px); } }
-.sw-arrival-title { position: absolute; left: 0; right: 0; top: 17%; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: .28em; padding: 0 16px; font-size: clamp(34px, 7.4cqw, 104px); line-height: 1.1; letter-spacing: .24em; text-shadow: 0 2px 30px #0006; }
+.sw-arrival.sw-done { opacity: 0; pointer-events: none; }
+/* Sized by height and centred, like the camera of the opening flight: a fixed vertical field of view. */
+.sw-arrival-view { position: absolute; top: 0; left: 50%; translate: -50% 0; height: 100%; aspect-ratio: 8 / 3; animation: sw-settle 20s cubic-bezier(.15, .6, .35, 1) both; }
+.sw-arrival-picture, .sw-arrival-water { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; opacity: 0; transition: opacity 700ms ease; }
+.sw-decoded > * { opacity: 1; }
+.sw-arrival-water { overflow: hidden; pointer-events: none; mix-blend-mode: overlay; clip-path: polygon(0 52%, 24% 52%, 19% 55%, 27% 59%, 41% 60%, 55% 58%, 59% 62%, 64% 66%, 69% 69%, 81% 71%, 95% 75%, 100% 78%, 100% 100%, 0 100%); -webkit-mask-image: linear-gradient(180deg, transparent 52%, #000 68%); mask-image: linear-gradient(180deg, transparent 52%, #000 68%); }
+.sw-arrival-water b { position: absolute; inset: 0 -240px; background-image: radial-gradient(9px 1.3px at 18% 30%, #fff, transparent), radial-gradient(5px 1px at 64% 12%, #fff, transparent), radial-gradient(12px 1.5px at 82% 68%, #fffc, transparent), radial-gradient(6px 1.1px at 37% 84%, #fff, transparent), radial-gradient(4px 1px at 51% 49%, #fff, transparent); background-size: 193px 89px; animation: sw-shimmer 7s ease-in-out infinite alternate; }
+.sw-arrival-water b + b { background-size: 277px 131px; animation-duration: 11s; animation-delay: -6s; animation-direction: alternate-reverse; }
+.sw-arrival-wide { display: none; position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; filter: blur(28px); transform: scale(1.1); }
+@container (min-aspect-ratio: 8 / 3) {
+    .sw-arrival-wide { display: block; }
+    .sw-arrival-view { -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+}
+@keyframes sw-settle { from { transform: scale(1.05); } to { transform: scale(1); } }
+@keyframes sw-shimmer { 0% { opacity: .05; transform: translateX(-22px); } 50% { opacity: .5; } 100% { opacity: .1; transform: translateX(22px); } }
+.sw-arrival-title { position: absolute; z-index: 1; left: 0; right: 0; top: 17%; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: .28em; padding: 0 16px; font-size: clamp(34px, 7.4cqw, 104px); line-height: 1.1; letter-spacing: .24em; text-shadow: 0 0 3px rgb(5 14 40 / .7), 0 0 14px rgb(5 14 40 / .75), 0 0 32px rgb(5 14 40 / .6), 0 0 64px rgb(5 14 40 / .45); }
 .sw-arrival-title :is(span, strong) { font-weight: 200; }
-.sw-arrival-title i { font-style: normal; font-weight: 100; opacity: .55; }
-.sw-loading { position: absolute; left: 50%; bottom: 8%; translate: -50% 0; width: min(340px, calc(100% - 48px)); display: grid; justify-items: center; gap: 14px; font-size: 14px; letter-spacing: .08em; text-align: center; text-shadow: 0 1px 8px #000c; transition: opacity 450ms ease; }
+.sw-arrival-title i { font-style: normal; font-weight: 100; opacity: .7; }
+/* A wide, feathered darkening that follows the words, so they read over every sky and sea without a visible shape. */
+.sw-arrival-title::before, .sw-loading::before { content: ''; position: absolute; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, rgb(5 14 40 / var(--shade)), rgb(5 14 40 / calc(var(--shade) * .9)) 22%, rgb(5 14 40 / calc(var(--shade) * .68)) 43%, rgb(5 14 40 / calc(var(--shade) * .38)) 64%, rgb(5 14 40 / calc(var(--shade) * .14)) 82%, transparent); }
+.sw-arrival-title::before { inset: -130% -18%; }
+.sw-loading { position: absolute; z-index: 1; left: 50%; bottom: 8%; translate: -50% 0; width: min(340px, calc(100% - 48px)); display: grid; justify-items: center; gap: 14px; font-size: 14px; letter-spacing: .08em; text-align: center; text-shadow: 0 0 2px rgb(5 14 40 / .9), 0 0 8px rgb(5 14 40 / .9), 0 0 20px rgb(5 14 40 / .7); transition: opacity 450ms ease; }
+.sw-loading::before { inset: -70px -190px; }
 .sw-loading.sw-done { opacity: 0; pointer-events: none; }
-.sw-loading-track { display: block; width: 100%; height: 1px; overflow: hidden; background: #ffffff40; }
+.sw-loading-line { line-height: 1.4; }
+.sw-loading-track { display: block; width: 100%; height: 2px; overflow: hidden; border-radius: 2px; background: #ffffff4d; }
 .sw-loading-bar { display: block; height: 100%; background: #fff; transform: scaleX(0); transform-origin: 0 50%; transition: transform 320ms ease-out; }
-.sw-failure { position: absolute; left: 50%; bottom: 6%; translate: -50% 0; width: min(440px, calc(100% - 32px)); padding: 18px 22px; text-align: center; font-size: 13px; }
+.sw-failure { position: absolute; z-index: 1; left: 50%; bottom: 6%; translate: -50% 0; width: min(440px, calc(100% - 32px)); padding: 18px 22px; text-align: center; font-size: 13px; }
 .sw-failure h2 { margin: 0 0 6px; padding: 0; font-size: 19px; font-weight: 400; color: inherit; }
 .sw-failure p { margin: 0 0 14px; color: var(--sw-quiet-text); }
 .sw-failure-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
@@ -474,8 +477,6 @@
     .sw-scope-tag::before { display: none; }
     .sw-map h2 { display: none; }
     .sw-map-stage { inset: 116px 10px calc(var(--sw-bar-h, 60px) + 76px); }
-    .sw-map-board > .sw-btn { padding: 4px 5px; font-size: 9.5px; max-width: 22%; min-height: 36px; }
-    .sw-map-board > .sw-btn .sw-icon { display: none; }
     .sw-map-legend { border-radius: var(--sw-r); }
 }
 @container (max-width: 560px) {

@@ -138,7 +138,7 @@ func verifySystemWorldCity(t *testing.T, page *rod.Page, dir string) {
     }`)
 	page.Timeout(45 * time.Second).MustWait(`()=>!!(SysWorldApp.inspect(cityId)?.life?.robots===5||SysWorldApp.inspect(cityId)?.life?.robotError)`)
 	page.MustEval(`()=>{const state=SysWorldApp.inspect(cityId);if(state.life.robots!==5)throw Error('Five original robot models missing');if(state.sound.state!=='uninitialized')throw Error('Sound started without opt-in');
-        const requests=Object.entries(cityCalls).filter(([url])=>url.includes('white-robot.glb'));if(requests.length!==1||requests[0][1]!==1)throw Error('Robot asset must load once');}`)
+        const requests=Object.entries(cityCalls).filter(([url])=>url.includes('island/kit/robot-courier.lod1.glb'));if(requests.length!==1||requests[0][1]!==1)throw Error('Robot asset must load once: '+JSON.stringify(requests));}`)
 	// The meshopt-compressed companion must decode in a real browser, keep its
 	// named joints and load exactly once. A failed load would hide the walker.
 	page.Timeout(30 * time.Second).MustWait(`()=>SysWorldApp.inspect(cityId)?.companion?.loaded===true`)
@@ -331,7 +331,7 @@ func verifySystemWorldCity(t *testing.T, page *rod.Page, dir string) {
 	page.MustEval(`()=>{document.querySelector('[data-sw-mode="map"]').click();}`)
 	page.Timeout(20 * time.Second).MustWait(`()=>!SysWorldApp.inspect(cityId).raf`)
 	page.MustEval(`()=>{const m=document.querySelector('.sw-map');
-        if(m.hidden||m.querySelectorAll('.sw-map-block[data-state]').length!==7||m.querySelectorAll('.sw-map-street').length!==6||m.querySelectorAll('.sw-map-canal').length!==2||!m.querySelector('.sw-map-tram'))throw Error('Map plan incomplete');
+        if(m.hidden||m.querySelectorAll('.sw-map-block[data-state]').length!==7||m.querySelectorAll('.sw-map-stop').length!==7||m.querySelectorAll('.sw-map-pavilion').length!==3||!m.querySelector('.sw-map-tram')||!m.querySelector('.sw-map-picture').getAttribute('href').includes('/island/views/map.webp'))throw Error('Map plan incomplete');
         if(!/^translate\([-\d.]+ [-\d.]+\) rotate\([-\d.]+\)$/.test(m.querySelector('.sw-map-camera').getAttribute('transform')||''))throw Error('Map lacks the camera position');
         if(getComputedStyle(document.querySelector('.sw-world')).display!=='none')throw Error('Exploration control covers the map');}`)
 	page.MustScreenshot(filepath.Join(dir, "city-map.png"))

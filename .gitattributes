@@ -53,6 +53,7 @@ licences/linked-go-modules.tsv text eol=lf
 
 # System World authoring sources are hashed into the kit manifests, so they stay LF.
 assets/system-world/*.py text eol=lf
+ui/3d/system-world/island/*.bin binary
 
 # Procedural pet motions record this script's exact bytes in their provenance.
 scripts/build-creature-pet-motions.mjs text eol=lf

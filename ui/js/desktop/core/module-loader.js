@@ -961,6 +961,7 @@
             scripts: [
                 '/js/desktop/apps/sysworld-data.js',
                 '/js/desktop/apps/sysworld-hud-kit.js',
+                '/js/desktop/apps/sysworld-hud-views.js',
                 '/js/desktop/apps/sysworld-hud-arrival.js',
                 '/js/desktop/apps/sysworld-hud-map.js',
                 '/js/desktop/apps/sysworld-hud-pins.js',

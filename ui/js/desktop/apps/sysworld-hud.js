@@ -262,7 +262,7 @@
                 stats.classList.toggle('sw-replay',!!inst.replaying);
                 NS.districts.forEach(([id])=>{
                     const e=rows.find(e=>e.id===id),value=!e||e.stale?'unknown':e.state;
-                    counts[id].textContent=map.counts[id].textContent=rows.filter(e=>e.district===id&&e.id!==id).length||'·';
+                    counts[id].textContent=map.counts[id].textContent=rows.filter(e=>e.district===id&&e.id!==id).length||'';
                     districtState(id,value);
                     const row=e?.rows?.find(r=>r.value!=null&&r.value!==''),text=row?L(row.key)+' '+format(row.value,row.format):'';
                     if(pinSet.values[id].textContent!==text)pinSet.values[id].textContent=text;
