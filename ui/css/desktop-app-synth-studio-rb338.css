@@ -105,8 +105,6 @@
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, .9), 0 0 0 1px rgba(0, 0, 0, .55), 0 1px 0 1px var(--ss-well-hi);
 }
 .ss-app .ss-rb-pattag { min-width: 28px; padding: 3px 4px; border-radius: 3px; font: 600 11px/1 var(--ss-mono-font); text-align: center; color: var(--ss-lcd); background: var(--ss-glass); box-shadow: inset 0 1px 3px #000; text-shadow: none; }
-.ss-app .ss-rb-foot { min-width: 0; margin: 0; overflow: hidden; font: 400 11px/16px var(--ss-font); text-align: right; white-space: nowrap; text-overflow: ellipsis; color: #f2f4f7; text-shadow: 0 1px 2px #000; }
-.ss-app .ss-rb338-workbench[data-rb-layout] .ss-rb-foot a { color: color-mix(in srgb, var(--ss-accent) 25%, #fff); }
 
 /* focus view: one machine large, four channels below, master and effects beside */
 .ss-app .ss-rb338-workbench[data-rb-layout=focus] .ss-rb-row:not(.is-focus) > :is(.ss-rb-pattern, .ss-rb-device) { display: none; }
@@ -358,13 +356,11 @@
 .ss-app[data-size=wide]:not([data-console=full]) :is(.ss-rb-steps, .ss-rb-legend) { gap: 3px; }
 .ss-app[data-size=wide]:not([data-console=full]) .ss-rb-editor { flex-wrap: wrap; justify-content: center; }
 .ss-app[data-size=wide]:not([data-console=full]) .ss-rb-focus-tab { min-width: 0; }
-.ss-app[data-size=wide]:not([data-console=full]) .ss-rb-foot { display: none; }
 .ss-app[data-size=wide][data-console=rows] .ss-rb-patmenu { padding-inline: 0; border: 0; }
 
 /* mid: master and effects move under the channels */
 .ss-app:is([data-size=mid], [data-size=narrow], [data-size=phone]) .ss-rb-rack { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: auto; }
 .ss-app:is([data-size=mid], [data-size=narrow], [data-size=phone]) .ss-rb-viewbar { grid-column: 1 / -1; order: -1; }
-.ss-app:is([data-size=mid], [data-size=narrow], [data-size=phone]) .ss-rb-foot { display: none; }
 .ss-app:is([data-size=mid], [data-size=narrow], [data-size=phone]) .ss-rb338-workbench .ss-rb-fxcol { display: grid; grid-column: 1 / -1; grid-row: auto; grid-template-columns: 250px minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: stretch; order: 3; }
 .ss-app:is([data-size=mid], [data-size=narrow], [data-size=phone]) .ss-rb338-workbench .ss-rb-master { grid-column: 1; grid-row: 1 / 3; }
 .ss-app:is([data-size=mid], [data-size=narrow], [data-size=phone]) .ss-rb338-workbench[data-rb-layout=focus] .ss-rb-fxtabs { grid-column: 2; grid-row: 1; }

@@ -128,7 +128,9 @@
             '<button type="button" class="ss-key is-small is-primary ss-rb-send" data-action="rb-send-arrange" title="' + E(tr('rb_send_arrange')) + '" disabled>' + ico('send', 16) + '<span>' + E(tr('rb_send_arrange')) + '</span></button></span>' +
             '<div class="ss-menu ss-rb-filemenu" data-rb-filemenu role="menu" aria-label="' + E(tr('rb_file')) + '" hidden>' +
             menuItem('data-action="rb-new" disabled', 'new', tr('rb_new')) + menuItem('data-action="rb-open" disabled', 'open', tr('rb_open')) +
-            menuItem('data-rb-menu="save"', 'save', tr('rb_save')) + menuItem('data-action="rb-export" disabled', 'export', tr('rb_export_wav')) + '</div>' +
+            menuItem('data-rb-menu="save"', 'save', tr('rb_save')) + menuItem('data-action="rb-export" disabled', 'export', tr('rb_export_wav')) + '<hr>' +
+            '<a role="menuitem" href="/js/vendor/rb338/LICENSES.md" target="_blank" rel="noopener noreferrer">' + ico('info', 16) + '<span>' + E(tr('rb_license')) + '</span></a>' +
+            '<a role="menuitem" href="/js/vendor/rb338/sources.zip" download>' + ico('download', 16) + '<span>' + E(tr('rb_source')) + '</span></a></div>' +
             '</div>';
 
         // ---- machine tabs --------------------------------------------------------------------
@@ -136,9 +138,7 @@
         const viewbar = '<div class="ss-rb-viewbar">' +
             '<div class="ss-rb-focus-tabs" role="tablist" aria-label="Machines">' +
             ROWS.map((R, r) => '<button type="button" role="tab" class="ss-key ss-rb-focus-tab" data-rb-focus="' + r + '" data-kind="' + kindOf(r) + '" aria-pressed="' + (r === 0) + '"><i class="ss-led ss-rb-power" data-rb-focus-led="' + r + '" aria-hidden="true"></i><span>' + E(R.name) + '</span><output class="ss-rb-pattag" data-rb-out="patlabel:' + r + '">A1</output></button>').join('') +
-            '</div>' +
-            '<p class="ss-rb-foot"><a href="/js/vendor/rb338/LICENSES.md" target="_blank" rel="noopener noreferrer">' + E(tr('rb_license')) + '</a> ' +
-            '<a href="/js/vendor/rb338/sources.zip" download>' + E(tr('rb_source')) + '</a></p></div>';
+            '</div></div>';
 
         // ---- rows ----------------------------------------------------------------------------
         const patternPlate = r => {
