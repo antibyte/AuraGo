@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { cityDistance } from './sysworld-terrain-cliffs.js';
+import { falls, HEAD_FALL, alongFall } from './sysworld-waterways.js';
 // Fallen limestone blocks along the foot of the cliffs and in the shallows, instanced and seeded.
 
 const COUNT = { low: 500, medium: 1100, high: 1900, ultra: 2800 };
@@ -30,6 +31,16 @@ function block(rand, detail) {
   return geometry;
 }
 
+// Points along the falling water; no block may stand in front of a curtain or in its plunge pool.
+function fallPath() {
+  const points = [[HEAD_FALL.x, HEAD_FALL.lipZ], [HEAD_FALL.x, HEAD_FALL.footZ]];
+  for (const fall of falls()) {
+    const end = fall.lengths[fall.lengths.length - 1];
+    for (let u = 0; u <= end; u += 1.5) { const at = alongFall(fall, u); points.push([at.x, at.z]); }
+  }
+  return points;
+}
+
 export function createBoulders({ field, meta, maskAt, material, depthMaterial, quality = 'high' }) {
   const rand = random(0xB01D), count = COUNT[quality] || COUNT.high;
   const group = new THREE.Group();
@@ -38,6 +49,7 @@ export function createBoulders({ field, meta, maskAt, material, depthMaterial, q
   const places = shapes.map(() => []);
   const h = (x, z) => field.sample(field.data, x, z);
   const mask = new THREE.Vector3(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), at = new THREE.Vector3(), e = new THREE.Euler();
+  const water = fallPath(), dry = (x, z, size) => water.every(([a, b]) => Math.hypot(x - a, z - b) > 4.2 + size);
   let placed = 0, cluster = null;
   for (let tries = 0; tries < count * 160 && placed < count; tries++) {
     let x, z, size;
@@ -64,6 +76,9 @@ export function createBoulders({ field, meta, maskAt, material, depthMaterial, q
     }
     const y = h(x, z);
     if (y > (cluster && cluster.high ? 62 : 3.5) || y < -4 || cityDistance(x, z) < 5 || maskAt(x, z, mask).z > .35) continue;
+    // Blocks rest on ledges and beaches; none sticks to a wall.
+    if (y > 1.5 && Math.abs(h(x + 1.2, z) - h(x - 1.2, z)) + Math.abs(h(x, z + 1.2) - h(x, z - 1.2)) > 2.4) continue;
+    if (z < -90 && Math.abs(x) < 50 && !dry(x, z, size)) continue;
     // The harbour basin stays clear.
     if (Math.abs(x) < 110 && z > 55 && z < 190) continue;
     at.set(x, y + size * (rand() * .3 - .05), z);

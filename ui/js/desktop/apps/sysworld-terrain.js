@@ -1,12 +1,22 @@
 import * as THREE from 'three';
-import { createMaterialSets, createNoiseTexture } from './sysworld-terrain-textures.js';
+import { createMaterialSets } from './sysworld-terrain-textures.js';
 import { createTerrainMaterial } from './sysworld-terrain-material.js';
-import { buildCliffs, buildSkirt, heightGrid, boxBlur } from './sysworld-terrain-cliffs.js';
+import { heightGrid } from './sysworld-terrain-cliffs.js';
+import { prepareIsland } from './sysworld-nature-build.js';
 import { createBoulders } from './sysworld-terrain-boulders.js';
 import { createFarIslands } from './sysworld-terrain-far.js';
 // The island ground outside the city, the sea floor and the islands on the horizon. World space, metres, sea y = 0.
 // load(url, type) fetches relative to 3d/system-world/; type is the Response method: 'json', 'arrayBuffer' or 'blob'.
 // sea: { wetnessGLSL, uniforms } from the sea module, or null; setSea() adds it later.
+
+function dataTexture(data, size) {
+  const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.needsUpdate = true;
+  return texture;
+}
 
 async function mapTexture(load, url) {
   const blob = await load(url, 'blob');
@@ -18,38 +28,23 @@ async function mapTexture(load, url) {
   return texture;
 }
 
-// Shape hints the shader needs: R sharp convex edges, G hollows and feet of faces, B bumps of the sea floor.
-function shapeTexture(field) {
-  const { n, data } = field;
-  const near = boxBlur(data, n, 2), wide = boxBlur(boxBlur(data, n, 9), n, 9), reef = boxBlur(data, n, 7);
-  const out = new Uint8Array(n * n * 4);
-  for (let i = 0; i < n * n; i++) {
-    const h = data[i];
-    out[i * 4] = Math.min(255, Math.max(0, (h - near[i]) * 330));
-    out[i * 4 + 1] = Math.min(255, Math.max(0, (wide[i] - h) * 55));
-    out[i * 4 + 2] = h < -.5 ? Math.min(255, Math.max(0, (h - reef[i]) * 300)) : 0;
-    out[i * 4 + 3] = 255;
-  }
-  const texture = new THREE.DataTexture(out, n, n, THREE.RGBAFormat);
-  texture.magFilter = THREE.LinearFilter;
-  texture.minFilter = THREE.LinearMipmapLinearFilter;
-  texture.generateMipmaps = true;
-  texture.needsUpdate = true;
-  return texture;
-}
-
-export async function createTerrain({ renderer, load, quality = 'high', sea = null }) {
+// textures: quality of the material sets alone (half size below 'medium'); prepare(input) may run the pure build
+// elsewhere (the island worker).
+export async function createTerrain({ renderer, load, quality = 'high', textures = quality, sea = null, prepare = prepareIsland }) {
   const started = performance.now();
   const meta = await load('island/terrain.json', 'json');
   const [bin, heightBytes, surface, masks, sets] = await Promise.all([
     load('island/terrain.bin', 'arrayBuffer'), load('island/height.bin', 'arrayBuffer'),
     mapTexture(load, 'island/surface.webp'), mapTexture(load, 'island/masks.webp'),
-    createMaterialSets({ renderer, load, quality }),
+    createMaterialSets({ renderer, load, quality: textures }),
   ]);
   const heights = new Uint16Array(heightBytes);
-  const noise = createNoiseTexture();
+  // the worker gets its own copy of the heights; terrain.bin is not needed here afterwards
+  const built = await prepare({ meta, bin, heights: heights.slice(), quality });
+  const noise = dataTexture(built.noise, 256);
+  noise.wrapS = noise.wrapT = THREE.RepeatWrapping;
   const field = heightGrid(meta, heights);
-  const aux = shapeTexture(field);
+  const aux = dataTexture(built.aux, field.n);
   const time = { value: 0 };
 
   // Mask pixels for placement queries.
@@ -70,7 +65,7 @@ export async function createTerrain({ renderer, load, quality = 'high', sea = nu
   group.name = 'sysworld-terrain';
   const chunks = [];
   let triangles = 0, bufferBytes = 0;
-  const skirt = buildSkirt(field), pieces = buildCliffs(meta, bin, field, quality);
+  const { skirt, pieces } = built;
   for (const piece of [skirt.strip, ...pieces, skirt.face]) {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(piece.position, 3));
@@ -121,7 +116,7 @@ export async function createTerrain({ renderer, load, quality = 'high', sea = nu
 
   const buildMs = performance.now() - started;
   return {
-    group, meta, heights, materials: sets, heightAt, normalAt, maskAt, setSea,
+    group, meta, heights, materials: sets, noise, seaField: built.sea, masks: { data: maskData, size: maskSize }, heightAt, normalAt, maskAt, setSea,
     setPhase() {},   // lights, environment and fog of the scene carry the time of day
     update(elapsed) { time.value = elapsed; },
     stats() {

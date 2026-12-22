@@ -39,7 +39,7 @@ def build(M, G, q):
             for j, (k, s) in enumerate((('cypress', .36), ('olive', .62), ('cypress', .42), ('olive', .55), ('banana', .7), ('palm', .4))): a = j * TAU / 6 + ph; r = .5 * (np.array([tx, tz]) + np.array([wx, wz])) - .1; Mesh.plant(k, SHIFT[i] + r[0] * math.sin(a), y, cz + r[1] * math.cos(a), s)
     # Crown: amphitheatre bowl with a bronze ring for the hologram and planted urns.
     cz = -1.9; o = outline(n, 6.9, 6.2, p=2.3) + np.array([0, cz]); plate(M, o, 20.95, .6); w = np.linspace(0, TAU, n, endpoint=False)
-    M.revolve([(5.2, 20.95), (5.2, 21.25), (4.7, 21.25), (4.7, 21.08), (4.2, 21.08), (4.2, 20.98), (0, 20.98)], 'stone', n // 2, at=(0, 0, 0 + cz * 0), mats=['bronze', 'stone', 'warm', 'stone', 'bronze', 'dark'])
+    M.revolve([(5.2, 20.95), (5.2, 21.25), (4.7, 21.25), (4.7, 21.08), (4.2, 21.08), (4.2, 20.98), (3.1, 20.98), (3.02, 20.985), (2.9, 20.985), (2.82, 20.98), (1.3, 20.98), (1.24, 20.985), (0, 20.985)], 'stone', n // 2, at=(0, 0, 0 + cz * 0), mats=['bronze', 'stone', 'warm', 'stone', 'bronze', 'paving', 'bronze', 'aqua', 'bronze', 'stone', 'bronze', 'paving'])
     if q < 2: guard(M, G, o, 20.95, inset=.45, h=1.0, post=1.1)
     if q == 0:
         for i in range(12): a = i * TAU / 12; x, z = 5.75 * math.sin(a), 5.2 * math.cos(a) + cz; M.revolve([(.34, 20.95), (.5, 21.3), (.46, 21.4), (0, 21.36)], 'stone', 14, at=(x, 0, z), mats=['stone', 'stone', 'soil']); Mesh.plant(('lavender', 'bougain', 'agapanthus', 'shrub')[i % 4], x, 21.36, z, .7)

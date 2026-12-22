@@ -36,7 +36,7 @@ def build(M, G, q):
         for i in range(k):
             w = np.linspace(0, math.pi, {0: 14, 1: 8, 2: 4}[q]); rr = bay / 2 - .45; c = a_ + u * (i + .5) * bay; P = [(c + u * (-rr * math.cos(t)) + nn * .2) for t in w]
             top = np.array([[(p[0], 4.7, p[1]) for p in P], [(p[0], 2.6 + rr * .92 * math.sin(t) * min(1, 1.85 / rr), p[1]) for p, t in zip(P, w)], [(p[0] - nn[0] * .5, 2.6 + rr * .92 * math.sin(t) * min(1, 1.85 / rr), p[1] - nn[1] * .5) for p, t in zip(P, w)]]); M.grid(top[::-1] if False else top, 'ashlar', smooth_=False); M.grid(top[:, ::-1], 'ashlar', smooth_=False)
-            G.grid([[(*(c - u * rr)[:1], b, (c - u * rr)[1]), (*(c + u * rr)[:1], b, (c + u * rr)[1])], [(*(c - u * rr)[:1], 4.6, (c - u * rr)[1]), (*(c + u * rr)[:1], 4.6, (c + u * rr)[1])]], 'glass')
+            G.grid([[(*(c - u * rr)[:1], b, (c - u * rr)[1]), (*(c + u * rr)[:1], b, (c + u * rr)[1])], [(*(c - u * rr)[:1], 4.6, (c - u * rr)[1]), (*(c + u * rr)[:1], 4.6, (c + u * rr)[1])]], 'glass', flip=bool(np.array([-u[1], u[0]]) @ nn < 0))
     o = outline(n, 11.6, 7.4, p=5); plate(M, o, 5.1, .62, at=(0, -3)); trough(M, o + np.array([0, -3]), 5.1, .3, .8, .45, kinds=['shrub', 'fern', 'bougain', 'grass'] if q == 0 else None, hang=['vine', 'vine', 'bougainhang'], step=1.1)
     # Two great vessels on the roof terrace, three slender ones flank the doors.
     vessel(M, G, -4.7, -4.2, 4.15, 5.1, 15.5, q); vessel(M, G, 5.0, -3.6, 3.7, 5.1, 13.2, q)

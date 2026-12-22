@@ -3,6 +3,7 @@
 // Every change is a function of the position alone, which keeps shared edges and chunk borders closed.
 // No three.js here: typed arrays in, typed arrays out.
 import { CITY, toWorld, landHeight } from './sysworld-land.js';
+import { falls, LINES, DEPTH } from './sysworld-waterways.js';
 
 const LEVEL = Object.freeze({ low: 3.6, medium: 2.3, high: 1.5, ultra: 1.15 });
 // Constants of the plan-to-world map (assets/system-world/island/land.py): the city edge must not move.
@@ -24,7 +25,7 @@ export function cityDistance(X, Z, inside = null) {
     u -= (fr * dr + fi * di) / q; v -= (fi * dr - fr * di) / q;
   }
   const px = u * R, pz = v * R;
-  if (inside) inside.depth = Math.min(px - CITY[0], CITY[2] - px, pz - CITY[1], CITY[3] - pz);
+  if (inside) { inside.depth = Math.min(px - CITY[0], CITY[2] - px, pz - CITY[1], CITY[3] - pz); inside.x = px; inside.z = pz; }
   return Math.hypot(Math.max(CITY[0] - px, 0, px - CITY[2]), Math.max(CITY[1] - pz, 0, pz - CITY[3]));
 }
 
@@ -270,11 +271,17 @@ export function buildCliffs(meta, bin, field, quality = 'high') {
   const count = verts, base = pos.slice(0, count * 3), moved = base.slice(), crevice = new Float32Array(count);
   const tris = Uint32Array.from(done);
   const wide = boxBlur(boxBlur(data, n, 9), n, 9);
-  const under = { depth: -1 };
+  const under = { depth: -1, x: 0, z: 0 };
+  const entry = falls().map(fall => fall.pool.level - DEPTH - .5);
   for (let i = 0; i < count; i++) {
     const x = base[i * 3], y = base[i * 3 + 1], z = base[i * 3 + 2];
     if (y < -8) continue;
     const d = cityDistance(x, z, x * x + z * z < 36100 ? under : (under.depth = -1, under));
+    // The stream runs level from the plunge pool into the canal: no rim of ground across its mouth.
+    if (d < 2.5 && under.z < -80) for (let k = 0; k < 2; k++) {
+      const side = Math.abs(under.x - LINES[k]);
+      if (side < 4.6) moved[i * 3 + 1] = Math.min(moved[i * 3 + 1], entry[k] + Math.max(0, side - 3.6) * 1.6 + Math.max(0, d - 1) * .4);
+    }
     // Under the city the ground stays out of the way of its paving.
     if (d <= 0) { if (under.depth > .05) moved[i * 3 + 1] -= .8; continue; }
     const [gx, gz, g] = slope(soft, x, z, cell * 2.5);

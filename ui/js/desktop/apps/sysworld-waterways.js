@@ -83,6 +83,9 @@ export function archHeight(x, z) {
 // Waterfalls in world space, as carved into the massif by assets/system-world/island/island.py: `path` runs from the
 // plunge pool up to the spring. The terrain is the truth for heights; `stages` names the steep curtains by the path
 // distance of their foot and lip and the carved heights there.
+// The veil at the head of the gorge where both streams rise: it leaves the rim at lipZ and lands at the path end.
+export const HEAD_FALL = Object.freeze({ x: -11.4, lipZ: -199, footZ: -190, low: 90, high: 123, radius: 14 });
+
 export function falls() {
   return LINES.map((line, i) => {
     const a = toWorld(line, -93.5, { x: 0, z: 0 }), b = toWorld(line, -107, { x: 0, z: 0 });
@@ -100,7 +103,7 @@ export function falls() {
       for (let k = 1; k < xs.length; k++) if (u <= xs[k]) return ys[k - 1] + (ys[k] - ys[k - 1]) * Math.max(0, u - xs[k - 1]) / (xs[k] - xs[k - 1]);
       return ys[3];
     };
-    return { id: i ? 'east-fall' : 'west-fall', line, path, lengths: L, stages, halfWidth, pool: { level: pools(line)[0].level, from: 0, to: L[1] - 1.2 } };
+    return { id: i ? 'east-fall' : 'west-fall', line, path, lengths: L, stages, halfWidth, head: HEAD_FALL, pool: { level: pools(line)[0].level, from: 0, to: L[1] - 1.2 } };
   });
 }
 
@@ -121,6 +124,7 @@ export function waterEmitters() {
     const p = alongFall(fall, s.foot);
     out.push({ id: `${fall.id}-${k}`, sound: 'waterfall', x: p.x, y: s.low + 1.5, z: p.z, radius: k ? 7 : 11, gain: k ? .55 : 1 });
   }
+  out.push({ id: 'head-fall', sound: 'waterfall', x: HEAD_FALL.x, y: HEAD_FALL.low + 1.5, z: HEAD_FALL.footZ, radius: HEAD_FALL.radius, gain: .9 });
   for (const line of LINES) for (const [k, p] of pools(line).entries()) {
     if (p.drop < .3) continue;
     const w = toWorld(line, p.to), mouth = p.reach === 'mouth';

@@ -92,7 +92,7 @@ export function createPost({ renderer, quality = 'high' }) {
     ...view, uColor: { value: hdr.texture }, uDepthFull: { value: hdr.depthTexture }, uAo: { value: aoA?.texture || null }, uAoDepth: { value: half.texture },
     uShaft: { value: shaftA?.texture || null }, uHorizon: { value: null }, uWorld: { value: new THREE.Matrix4() },
     uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunLight: { value: new THREE.Vector3() }, uHaze: { value: new THREE.Vector3() },
-    uSunHaze: { value: new THREE.Vector3() }, uWater: { value: new THREE.Vector3() }, uFog: { value: new THREE.Vector4() },
+    uSunHaze: { value: new THREE.Vector3() }, uWater: { value: new THREE.Vector3() }, uFog: { value: new THREE.Vector4() }, uMist: { value: new THREE.Vector4() },
     uAmount: { value: new THREE.Vector4() }, uExposure: { value: 1 }, uTime: { value: 0 }, uDebug: { value: 0 },
   };
   const defines = {};
@@ -147,7 +147,7 @@ export function createPost({ renderer, quality = 'high' }) {
 
   const options = {
     exposure: 1, ao: true, aoStrength: 1, shafts: true, shaftStrength: 1, fog: true, fogStrength: 1, bloom: true, bloomStrength: 1,
-    fxaa: true, sharpen: .45, grain: .008, vignette: .14, aberration: 0, streak: 0, letterbox: 0,
+    fxaa: true, sharpen: .32, grain: .008, vignette: .14, aberration: 0, streak: 0, letterbox: 0,
     fade: 0, fadeColor: new THREE.Color(0, 0, 0), underwater: 0, debug: 0,
   };
 
@@ -217,6 +217,7 @@ export function createPost({ renderer, quality = 'high' }) {
     u.uWater.value.fromArray(phase.seaShallow).multiplyScalar(.55);
     u.uHorizon.value = horizon;
     u.uFog.value.set(phase.hazeDensity, phase.hazeHeight, options.fog ? options.fogStrength : 0, horizon ? 1 : 0);
+    u.uMist.value.set(options.fog ? phase.mist || 0 : 0, phase.mistTop || 14, phase.mistStart ?? 25, time);
     u.uExposure.value = phase.exposure * options.exposure;
     u.uTime.value = time;
     u.uDebug.value = options.debug;

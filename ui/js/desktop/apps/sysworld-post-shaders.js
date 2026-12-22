@@ -199,6 +199,7 @@ uniform sampler2D uColor, uDepthFull, uAo, uAoDepth, uShaft, uHorizon;
 uniform mat4 uWorld;
 uniform vec3 uSunDir, uSunLight, uHaze, uSunHaze, uWater;
 uniform vec4 uFog;       // density, height, strength, horizon texture present
+uniform vec4 uMist;      // morning mist: density, layer height, clear distance, drift
 uniform vec4 uAmount;    // ao, shaft (per lit metre or screen), shaft mode, underwater
 uniform float uExposure, uTime, uDebug;
 
@@ -266,6 +267,23 @@ void main(){
     vec3 air = horizonAir(dir) * 0.82;
     air = mix(air, uSunHaze, pow(max(mu, 0.0), 10.0) * 0.45);
     color = color * through + air * (1.0 - through);
+  }
+
+  if (uMist.x > 0.0 && under < 1.0) {
+    // a shallow layer lying on the bay and between the terraces; whatever stands above it stays in the sun
+    vec3 eye = uWorld[3].xyz;
+    float len = sky ? 900.0 : min(dist, 900.0);
+    vec3 at = eye + dir * min(len, 140.0 + len * 0.3);
+    vec2 q = at.xz * 0.021 + vec2(uMist.w * 0.013, uMist.w * 0.006);
+    float bank = 0.5 + 0.5 * sin(q.x * 1.7 + 2.3 * sin(q.y * 0.9)) * sin(q.y * 1.3 - 1.9 * sin(q.x * 0.7));
+    float wisp = 0.5 + 0.5 * sin(q.x * 4.1 - 1.4 * sin(q.y * 3.2)) * sin(q.y * 3.7 + sin(q.x * 2.3));
+    float k = (dir.y * len) / uMist.y;
+    k = abs(k) < 1e-3 ? 1e-3 : clamp(k, -12.0, 40.0);
+    float layer = exp(-max(eye.y, 0.0) / uMist.y) * (1.0 - exp(-k)) / k;
+    float tau = uMist.x * max(len - uMist.z, 0.0) * layer * (0.25 + 1.1 * bank + 0.4 * wisp);
+    float amount = (1.0 - exp(-tau)) * 0.9;
+    vec3 white = horizonAir(dir) * 0.75 + uHaze * 0.3 + uSunLight * (0.028 + 0.075 * pow(max(mu, 0.0), 5.0));
+    color = mix(color, white, amount);
   }
 
 #ifdef USE_SHAFTS

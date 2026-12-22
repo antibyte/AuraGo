@@ -122,6 +122,9 @@ vec3 swTint(vec3 c, float tint, float hue) {
   c *= mix(vec3(1.0), mix(vec3(1.12, 1.0, 0.78), vec3(0.78, 0.95, 1.1), hue), green);
   // foliage stays on the olive side: less saturated than the pigment (tint -1: a baked card, already done)
   if (tint > -0.5) c = mix(c, vec3(dot(c, vec3(0.25, 0.65, 0.1))), 0.16 * green) * (1.0 - 0.07 * green);
+  // violet blooms (jacaranda, agapanthus, lavender) are thin and glow; the pigment alone reads almost black
+  float violet = tint > -0.5 ? smoothstep(0.0, 0.10, c.b - c.g) * smoothstep(-0.02, 0.05, c.b - c.r) : 0.0;
+  c = mix(c, c * 1.55 + vec3(0.075, 0.040, 0.130), violet * 0.8);
   return c * (0.9 + 0.22 * fract(hue * 7.31));
 }
 `;
@@ -196,7 +199,7 @@ if (swFacing < 0.12) normal = normalize(normal + swView * (0.12 - swFacing));
 
 const OCCLUDE = /* glsl */`
 float swAo = vPlant.x;
-reflectedLight.indirectDiffuse *= mix(0.22, 1.1, swAo);
+reflectedLight.indirectDiffuse *= mix(0.40, 1.30, swAo);
 reflectedLight.indirectSpecular *= swAo * swAo * 0.35;
 reflectedLight.directDiffuse *= mix(0.45, 1.0, swAo);
 reflectedLight.directSpecular *= swAo;

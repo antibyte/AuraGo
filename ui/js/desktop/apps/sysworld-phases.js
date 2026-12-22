@@ -7,7 +7,7 @@ export const PHASES = Object.freeze({
     cloudLit: [1.55, 1.50, 1.42], cloudShade: [.42, .50, .66], cloudCover: .42,
     haze: [.50, .66, .84], hazeDensity: .00055, hazeHeight: 70, sunHaze: [1, .88, .66],
     seaDeep: [.004, .060, .120], seaShallow: [.030, .48, .46], seaScatter: [.012, .20, .22],
-    ambient: 1, exposure: 1, stars: 0, lamps: 0, warmth: .10, contrast: 1.06, saturation: 1.10,
+    ambient: 1.4, exposure: .97, stars: 0, lamps: 0, warmth: .10, contrast: 1.06, saturation: 1.10,
   },
   evening: {
     sun: [-.80, .178, -.56], sunColor: [1, .60, .28], sunPower: 5.6,
@@ -15,7 +15,7 @@ export const PHASES = Object.freeze({
     cloudLit: [2.40, 1.36, .70], cloudShade: [.33, .33, .47], cloudCover: .50,
     haze: [.62, .43, .35], hazeDensity: .00062, hazeHeight: 60, sunHaze: [1.45, .70, .29],
     seaDeep: [.005, .050, .100], seaShallow: [.035, .40, .39], seaScatter: [.014, .15, .17],
-    ambient: 1.12, exposure: 1.06, stars: .04, lamps: .55, warmth: .24, contrast: 1.13, saturation: 1.12,
+    ambient: 1.62, exposure: 1.06, stars: .04, lamps: .55, warmth: .24, contrast: 1.13, saturation: 1.12,
   },
   night: {
     sun: [-.46, .62, .63], sunColor: [.52, .68, 1], sunPower: .62,

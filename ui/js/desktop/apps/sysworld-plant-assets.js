@@ -125,7 +125,7 @@ const FRAMES = { low: [64, 32], medium: [96, 48], high: [128, 64], ultra: [160, 
 
 /** Renders every tree and shrub variant from 8 directions and 3 heights into one albedo and one data atlas. */
 // Share of the direct sun a far card passes to its leaves, matched against the self-shadowed mesh levels.
-const SUNLIT = { pine: .37, jacaranda: .18, carob: .4, olive: .24, cypress: .49, palm: .76, fanpalm: .7, banana: .75 };
+const SUNLIT = { pine: .37, jacaranda: .46, carob: .4, olive: .24, cypress: .49, palm: .76, fanpalm: .7, banana: .75 };
 
 export function bakeImpostors(renderer, assets, quality) {
   const [treeSize, shrubSize] = FRAMES[quality] || FRAMES.high;

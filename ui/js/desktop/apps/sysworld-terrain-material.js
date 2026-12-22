@@ -22,7 +22,7 @@ varying vec3 vSwPos;varying vec3 vSwNormal;varying vec4 vSwShade;
 uniform highp sampler2DArray swColor;uniform highp sampler2DArray swDetail;
 uniform sampler2D swNoise,swSurface,swMasks,swAux;
 uniform vec3 swXf;uniform float swTime;
-vec3 swAlbedo,swN;float swRough,swAO;
+vec3 swAlbedo,swN,swBase;float swRough,swAO;
 vec3 swDx,swDy;
 
 struct SwTex{vec3 col;float h;vec2 n;float rough;float ao;};
@@ -120,12 +120,14 @@ void swSurfaceShade(){
     if(setB>0.01)b=swTri(1.0,wq,3.4,tw);
     float m=setB<0.01?0.0:setB>0.99?1.0:smoothstep(0.4,0.6,setB+(b.h-a.h)*0.6);
     rockCol=mix(a.col,b.col,m);float h=mix(a.h,b.h,m);
-    rockBump=mix(a.bump,b.bump*0.45,m)*1.0;rockRough=mix(a.rough,b.rough,m);rockAo=mix(a.ao,b.ao,m);
+    // The grain calms down with distance: seen from afar the big forms draw the face, not the texture.
+    float calm=smoothstep(8.0,70.0,dist);
+    rockBump=mix(a.bump,b.bump*0.45,m)*mix(0.9,0.3,calm);rockRough=max(mix(a.rough,b.rough,m),0.78);rockAo=mix(a.ao,b.ao,m);
     // Big fractures and ledges: the same stone, several times larger. This is what reads from far away.
     SwRock big=swTri(0.0,p.yxz*0.0+p+vec3(13.0,5.0,29.0),23.0,tw);
     float grain=swLum(big.col)/max(swLum(swMean(0.0)),0.01);
     rockCol*=mix(1.0,clamp(grain,0.4,1.5),0.75);
-    rockBump+=big.bump*1.7;rockAo*=mix(1.0,big.ao,0.8);h=mix(h,big.h,0.35);
+    rockBump+=big.bump*mix(1.45,1.05,calm);rockAo*=mix(1.0,big.ao,0.8);h=mix(h,big.h,0.35);
 #if SW_Q>=2
     float close=1.0-smoothstep(5.0,14.0,dist);
     if(close>0.0){
@@ -282,10 +284,23 @@ void swSurfaceShade(){
   float open=mix(1.0,surf.b,0.85);
   ao=clamp(ao*open*(1.0-crev*0.62)*(1.0-aux.g*0.18),0.0,1.0);
   swAlbedo=min(col,vec3(0.86));
-  swN=normalize(N+bump);
-  swRough=rough;
+  swBase=N;swN=normalize(N+bump);
+  // Relief smaller than a pixel widens the highlight instead of glittering (Kaplanyan 2016); wet film keeps a little.
+  vec3 nx=dFdx(swN),ny=dFdy(swN);
+  float spread=min(0.5*(dot(nx,nx)+dot(ny,ny)),0.35),alpha=rough*rough;
+  swRough=pow(min(alpha*alpha+spread,1.0),0.25);
   swAO=ao;
 }`;
+
+// Relief cannot catch the sun where the face itself turns away from it: caps how far a grain may lean to the light.
+const GROUND_NORMAL = `normal=normalize((viewMatrix*vec4(swN,0.0)).xyz);
+#if NUM_SUN_LIGHTS > 0
+{
+  vec3 swSun=sunLights[0].direction;
+  float swFace=dot(normalize((viewMatrix*vec4(swBase,0.0)).xyz),swSun),swOver=dot(normal,swSun)-swFace-0.32*smoothstep(-0.1,0.4,swFace);
+  if(swOver>0.0)normal=normalize(normal-swSun*swOver);
+}
+#endif`;
 
 const GRASS_TONE = `float grassTone(vec2 p){return smoothstep(0.3,0.7,textureLod(swNoise,p*0.37,0.0).r);}\n`;
 
@@ -312,8 +327,8 @@ export function createTerrainMaterial({ sets, noise, surface, masks, aux, meta, 
       .replace('#include <common>', '#include <common>\n' + (sea?.wetnessGLSL || '') + pars)
       .replace('#include <map_fragment>', 'swSurfaceShade();diffuseColor.rgb=swAlbedo;')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=swRough;')
-      .replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(swN,0.0)).xyz);')
-      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=swAO;reflectedLight.indirectSpecular*=swAO*swAO;reflectedLight.directDiffuse*=mix(1.0,swAO,0.35);');
+      .replace('#include <normal_fragment_maps>', GROUND_NORMAL)
+      .replace('#include <aomap_fragment>', 'float swSky=dot(reflectedLight.indirectDiffuse,vec3(0.2126,0.7152,0.0722));reflectedLight.indirectDiffuse=mix(vec3(1.05,1.0,0.94)*swSky,reflectedLight.indirectDiffuse,0.62);reflectedLight.indirectDiffuse*=swAO;reflectedLight.indirectSpecular*=swAO*swAO;reflectedLight.directDiffuse*=mix(1.0,swAO,0.35);reflectedLight.directSpecular*=swAO;');
   };
   material.customProgramCacheKey = () => material.name + level + (sea?.wetnessGLSL ? 'w' : '');
   return material;

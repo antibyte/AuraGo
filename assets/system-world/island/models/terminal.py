@@ -25,10 +25,10 @@ def build(M, G, q):
         M.tube(lo[-2] - np.array([0, .10, 0]), .045, 'warm', 5, closed=True)
     # Drum with a glass skylight ring and the landing disc.
     y0 = 10.6; M.revolve([(7.3, 9.4), (7.5, y0 + .5), (7.3, y0 + .8)], 'stone', n // 2); G.revolve([(7.2, y0 + .75), (8.3, y0 + 1.75)], 'glass', n // 2)
-    M.revolve([(6.6, y0 + 1.2), (8.6, y0 + 1.72), (9.25, y0 + 1.95), (9.35, y0 + 2.1), (9.25, y0 + 2.25), (8.9, y0 + 2.27), (8.6, y0 + 2.27), (6.2, y0 + 2.27), (6.0, y0 + 2.28), (0, y0 + 2.28)], 'stone', n // 2, mats=['bronze', 'bronze', 'stone', 'stone', 'stone', 'warm', 'paving', 'bronze', 'dark'])
+    M.revolve([(6.6, y0 + 1.2), (8.6, y0 + 1.72), (9.25, y0 + 1.95), (9.35, y0 + 2.1), (9.25, y0 + 2.25), (8.9, y0 + 2.27), (8.6, y0 + 2.27), (6.2, y0 + 2.27), (6.0, y0 + 2.28), (4.3, y0 + 2.28), (4.18, y0 + 2.285), (1.25, y0 + 2.285), (1.15, y0 + 2.29), (0, y0 + 2.29)], 'stone', n // 2, mats=['bronze', 'bronze', 'stone', 'stone', 'stone', 'warm', 'paving', 'bronze', 'paving', 'bronze', 'stone', 'bronze', 'paving'])
     if q < 2:
         Y = y0 + 2.31
-        for i in range(8): a = i * TAU / 8; L = 5.7 if i % 2 == 0 else 3.9; wd = .5 if i % 2 == 0 else .34; d = np.array([math.sin(a), math.cos(a)]); e = np.array([d[1], -d[0]]); p = [d * .9 - e * .0, d * 1.7 + e * wd, d * L, d * 1.7 - e * wd]; M.grid([[(p[0][0], Y, p[0][1]), (p[1][0], Y, p[1][1])], [(p[3][0], Y, p[3][1]), (p[2][0], Y, p[2][1])]], 'bronze')
+        for i in range(8): a = i * TAU / 8; L = 5.7 if i % 2 == 0 else 3.9; wd = .5 if i % 2 == 0 else .34; d = np.array([math.sin(a), math.cos(a)]); e = np.array([d[1], -d[0]]); p = [d * .9 - e * .0, d * 1.7 + e * wd, d * L, d * 1.7 - e * wd]; M.grid([[(p[0][0], Y, p[0][1]), (p[1][0], Y, p[1][1])], [(p[3][0], Y, p[3][1]), (p[2][0], Y, p[2][1])]], 'bronze', flip=True)
         for i in range(24): a = i * TAU / 24; M.revolve([(.11, y0 + 2.26), (.09, y0 + 2.4), (0, y0 + 2.43)], 'aqua' if i % 3 == 0 else 'bronze', 6, at=(9.0 * math.sin(a), 0, 9.0 * math.cos(a)))
     # Legs: four sweeping blades from the ground beside the podium into the wings, two at the back wrap the hall.
     m = {0: 30, 1: 16, 2: 7}[q]; t = np.linspace(0, 1, m)
