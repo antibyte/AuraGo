@@ -221,7 +221,7 @@
         const baseSunCol = new T.Color(0xffffff), baseFogCol = new T.Color(0xd9c8b4), flashCol = new T.Color('#bcd8ff');
         let actors = null, carLights = null, terrain = null, road = null, sky = null, props = null, envFx = null, fx = null, fallback = null;
         let post = null, realPost = null, petDecor = null, landmarks = null, spider = null, zombie = null, roadside = null, flora = null, floraPack = null, shows = [];
-        let shadowMode = '', discoCount = 0, selectTrack = null, compiling = null, biomeReady = null, raceTone = T.ACESFilmicToneMapping;
+        let shadowMode = '', discoCount = 0, ambient = null, selectTrack = null, compiling = null, biomeReady = null, raceTone = T.ACESFilmicToneMapping;
 
         const garage = AD.createGarage({ T: T, renderer: renderer, pmrem: pmrem, size: () => size, gl: () => glq, time: () => time });
         AD.assets.acquire();
@@ -388,6 +388,7 @@
         function stop(mod) { if (mod && typeof mod.dispose === 'function') { try { mod.dispose(); } catch (_) { /* partial module */ } } }
         function disposeTrack() {
             selectTrack = null;
+            stop(ambient); ambient = null;
             stop(actors); stop(carLights); stop(terrain); stop(road); stop(sky); stop(props); stop(envFx); stop(fx); stop(fallback); stop(petDecor); stop(landmarks); stop(spider); stop(zombie); stop(roadside); stop(flora); stop(floraPack);
             for (const m of [terrain, road]) if (m && m.group) m.group.removeFromParent();
             actors = carLights = terrain = road = sky = props = envFx = fx = fallback = petDecor = landmarks = spider = zombie = roadside = flora = floraPack = null;
@@ -404,6 +405,7 @@
                 if (terrain && terrain.group) scene.add(terrain.group);
             }
             if (typeof AD.createSky === 'function') sky = AD.createSky(T, scene, look, glq, track);
+            if (typeof AD.createAmbient === 'function') ambient = AD.createAmbient(T, scene, track, look, () => glq);
             if (typeof AD.createRoad === 'function') {
                 road = AD.createRoad(T, track, look, glq, sky?.horizon);
                 if (road && road.group) scene.add(road.group);
@@ -634,6 +636,7 @@
                     sky.setReduced?.(reduced);
                     sky.update(dt, pose, r.conditions ? r.conditions.state : null);
                 }
+                if (ambient) ambient.update(reduced ? 0 : dt, camera, reduced ? 0 : time);
                 if (props && props.update) {
                     props.setReduced?.(reduced);
                     props.update(pose, r);

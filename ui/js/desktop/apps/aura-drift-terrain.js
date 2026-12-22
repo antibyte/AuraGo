@@ -2,6 +2,8 @@
  *
  * Pure part (no THREE, runs in node): AD.world (noise helpers), AD.buildDistanceField, AD.terrainHeight,
  * AD.terrainPalette, AD.terrainColor. Presentation part: AD.createTerrain (material: aura-drift-ground.js).
+ * On top of that material this file paints the land itself (landMaterial): patches, earth, rock strata,
+ * blue ice, concrete slabs, detail normals, cloud shadows and the wind in the verge grass.
  * Sim metres map to three x,z with y up. The corridor floor is below the road (-0.4), the hills
  * rise from hw+10 m outwards. AD.TERRAIN (look.js) holds the per-biome rules. */
 (function () {
@@ -430,11 +432,11 @@
             const k = (j + 1) * pm + i + 1, a = hs[k], b = hs[k + 1], c = hs[k + pm], d = hs[k + pm + 1];
             const diagonal = (i + j) & 1 ? min(u, v) : max(0, u + v - 1);
             const z = a + (b - a) * u + (c - a) * v + (a - b - c + d) * diagonal;
-            AD.vergeTriangles({ ...plant, z }, (a, b, c, shade) => foliage.push({ vertices: [a, b, c], colour: shades[shade] }));
+            AD.vergeTriangles({ ...plant, z }, (a, b, c, shade) => foliage.push({ vertices: [a, b, c], colour: shades[shade], root: z }));
         }
         treeline(ctx, x0, z0, size, cell, hs, pm, foliage);
         const tris = n * n * 2 + n * 4 * 2 + foliage.length, total = tris * 3;
-        const pos = new Float32Array(total * 3), col = new Float32Array(total * 3), nrm = new Float32Array(total * 3), uv = new Float32Array(total * 2), gnd = new Float32Array(total * 2);
+        const pos = new Float32Array(total * 3), col = new Float32Array(total * 3), nrm = new Float32Array(total * 3), uv = new Float32Array(total * 2), gnd = new Float32Array(total * 2), land = new Float32Array(total * 2);
         let w = 0;
         function put(v, dark) {
             pos[w * 3] = vp[v * 3]; pos[w * 3 + 1] = vp[v * 3 + 1]; pos[w * 3 + 2] = vp[v * 3 + 2];
@@ -442,6 +444,7 @@
             nrm[w * 3] = vn[v * 3]; nrm[w * 3 + 1] = vn[v * 3 + 1]; nrm[w * 3 + 2] = vn[v * 3 + 2];
             uv[w * 2] = vp[v * 3] / 32; uv[w * 2 + 1] = vp[v * 3 + 2] / 32;
             gnd[w * 2] = ve[v]; gnd[w * 2 + 1] = 1;
+            land[w * 2] = -1; land[w * 2 + 1] = ve[v];
             w++;
         }
         function putLow(v, dark) {
@@ -479,7 +482,9 @@
             for (const v of face.vertices) {
                 pos.set(v, w * 3); col.set(face.colour, w * 3);
                 nrm[w * 3] = fx; nrm[w * 3 + 1] = fy; nrm[w * 3 + 2] = fz;
-                uv[w * 2] = v[0] / 32; uv[w * 2 + 1] = v[2] / 32; w++;
+                uv[w * 2] = v[0] / 32; uv[w * 2 + 1] = v[2] / 32;
+                land[w * 2] = face.root === undefined ? -1 : max(0, v[1] - face.root); land[w * 2 + 1] = 0;
+                w++;
             }
         }
         const geo = new T.BufferGeometry();
@@ -488,6 +493,7 @@
         geo.setAttribute('normal', new T.BufferAttribute(nrm, 3));
         geo.setAttribute('uv', new T.BufferAttribute(uv, 2));
         geo.setAttribute('aGround', new T.BufferAttribute(gnd, 2)); /* x: metres from the road edge, y: 0 marks foliage */
+        geo.setAttribute('aLand', new T.BufferAttribute(land, 2));
         geo.computeBoundingSphere();
         return geo;
     }
@@ -500,7 +506,7 @@
         const mx = nx + 1, mz = nz + 1, pm = mx + 2;
         const hs = new Float32Array(mx * mz), es = new Float32Array(mx * mz);
         const smp = {}, c3 = [0, 0, 0];
-        const pos = new Float32Array(mx * mz * 3), col = new Float32Array(mx * mz * 3), uv = new Float32Array(mx * mz * 2), gnd = new Float32Array(mx * mz * 2);
+        const pos = new Float32Array(mx * mz * 3), col = new Float32Array(mx * mz * 3), uv = new Float32Array(mx * mz * 2), gnd = new Float32Array(mx * mz * 2), land = new Float32Array(mx * mz * 2);
         for (let j = 0; j < mz; j++) for (let i = 0; i < mx; i++) {
             const x = x0 + i * cell, z = z0 + j * cell, dist = ctx.field.at(x, z);
             ctx.field.info(x, z, smp);
@@ -517,6 +523,7 @@
             col[o * 3] = c3[0]; col[o * 3 + 1] = c3[1]; col[o * 3 + 2] = c3[2];
             uv[o * 2] = x / 32; uv[o * 2 + 1] = z / 32;
             gnd[o * 2] = es[o]; gnd[o * 2 + 1] = 1;
+            land[o * 2] = -1; land[o * 2 + 1] = es[o];
         }
         const idx = [];
         for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
@@ -530,6 +537,7 @@
         geo.setAttribute('color', new T.BufferAttribute(col, 3));
         geo.setAttribute('uv', new T.BufferAttribute(uv, 2));
         geo.setAttribute('aGround', new T.BufferAttribute(gnd, 2));
+        geo.setAttribute('aLand', new T.BufferAttribute(land, 2));
         geo.setIndex(new T.BufferAttribute(new Uint32Array(idx), 1));
         geo.computeVertexNormals();
         geo.computeBoundingSphere();
@@ -596,6 +604,167 @@
         return { slope: hypot(hx, hz), hx: hx, hz: hz, minH: lo, maxH: hi, span: hi - lo };
     };
 
+    /* ---- the land itself --------------------------------------------------------------------------
+       Per biome: two kinds of patches (a, b), bare earth on moderate slopes, two rock tones in strata
+       on steep ones. Thresholds are rise over run; 9 switches a layer off. Colours are sRGB albedo.
+       pa/pb: coverage edge of the patches (lower = more), grain: contrast of the fine structure,
+       bump: strength of the detail normals, strata: cycles per metre of height. */
+    const LAND = {
+        alpine: { a: '#a3a14a', b: '#3f6b3a', soil: '#8a6e4c', rock: '#8d9096', rock2: '#62636b', pa: 0.54, pb: 0.54, s: [0.3, 0.62], grain: 0.5, bump: 0.55, strata: 0.035 },
+        forest: { a: '#6d5a30', b: '#12402c', soil: '#5e4630', rock: '#6b7468', rock2: '#454c44', pa: 0.5, pb: 0.47, s: [0.2, 0.55], grain: 0.6, bump: 0.6, strata: 0.06 },
+        desert: { a: '#f0bc74', b: '#b4643c', soil: '#b9704a', rock: '#c8724a', rock2: '#7c3a40', pa: 0.53, pb: 0.55, s: [0.3, 0.5], grain: 0.35, bump: 0.45, strata: 0.085, ripple: 1 },
+        salt: { a: '#d9b9b0', b: '#b9b6c0', soil: '#cbb2a2', rock: '#b08a86', rock2: '#85687a', pa: 0.6, pb: 0.58, s: [0.25, 0.5], grain: 0.25, bump: 0.3, strata: 0.05 },
+        glacier: { a: '#72b4dc', b: '#e4eefc', soil: '#a3b9d8', rock: '#56647c', rock2: '#333f56', pa: 0.63, pb: 0.46, s: [0.6, 0.82], grain: 0.18, bump: 0.32, strata: 0.07, ice: 1 },
+        industry: { a: '#b06a32', b: '#10141d', soil: '#93775a', rock: '#8a776a', rock2: '#3c3438', pa: 0.49, pb: 0.51, s: [0.1, 0.42], grain: 0.85, bump: 0.75, strata: 0.09, puddle: 1 },
+        harbour: { a: '#1a2130', b: '#4a4f66', soil: '#39415a', rock: '#39415a', rock2: '#39415a', pa: 0.56, pb: 0.6, s: [9, 9], grain: 0.45, bump: 0.25, strata: 0.05, city: 1 },
+        metro: { a: '#20222d', b: '#545468', soil: '#3e4150', rock: '#3e4150', rock2: '#3e4150', pa: 0.56, pb: 0.6, s: [9, 9], grain: 0.4, bump: 0.2, strata: 0.05, city: 1 }
+    };
+    AD.LAND = LAND;
+    const LAND_VS = 'attribute vec2 aLand;\nuniform float uAtT;\nvarying vec3 vLdW; varying vec3 vLdN; varying vec2 vLd;\n';
+    const LAND_V = [
+        'vLd = aLand; vLdN = normalize(mat3(modelMatrix) * objectNormal);',
+        '{ vec3 ldW = (modelMatrix * vec4(transformed, 1.0)).xyz;',
+        /* verge grass baked into the mesh: gusts run through it as waves, tips move, roots stand */
+        '  if (aLand.x > 0.0) { float g = adGust(ldW.xz, uAtT); float k = min(aLand.x, 1.6);',
+        '    float fl = sin(uAtT * 3.1 + ldW.x * 1.7 + ldW.z * 2.3) * 0.045;',
+        '    transformed.x += k * (g * 0.34 + fl); transformed.z += k * (g * 0.22 + fl * 0.7); transformed.y -= k * g * 0.09; }',
+        '  vLdW = (modelMatrix * vec4(transformed, 1.0)).xyz; }'
+    ].join('\n');
+    const LAND_FS = 'uniform sampler2D uLdNrm;\nuniform vec3 uLdA, uLdB, uLdSoil, uLdRock, uLdRock2;\nuniform vec4 uLdCfg, uLdS;\nvarying vec3 vLdW; varying vec3 vLdN; varying vec2 vLd;\n';
+    /* uLdCfg: patch a, patch b, grain, strata frequency. uLdS: soil slope, rock slope, bump, snow height. */
+    const LAND_COLOR = [
+        'vec3 ldN = normalize(vLdN); float ldDist = length(vViewPosition);',
+        'float ldGround = vLd.x < 0.0 ? 1.0 : 0.0;',
+        'float ldRockW = 0.0, ldIce = 0.0, ldSnow = 0.0;',
+        'vec3 ldDn = vec3(0.0);',
+        'if (ldGround < 0.5) {',
+        /* plants: darker where they meet the soil, sunlit tips, and each tuft a little its own colour */
+        '  float tone = texture2D(uAtNoise, vLdW.xz * 0.031).r;',
+        '  diffuseColor.rgb *= mix(0.5, 1.22, smoothstep(0.0, 0.75, vLd.x)) * mix(vec3(0.86, 0.95, 1.0), vec3(1.2, 1.06, 0.82), smoothstep(0.3, 0.7, tone));',
+        '} else {',
+        '  vec2 p = vLdW.xz; vec2 pr = mat2(0.80, 0.60, -0.60, 0.80) * p;',
+        '  vec4 m = texture2D(uAtNoise, p * 0.00231 + 0.13);',
+        '  vec4 k = texture2D(uAtNoise, pr * 0.0107);',
+        '  vec4 f = texture2D(uAtNoise, p * 0.061 + 0.41);',
+        '  float ny = max(ldN.y, 0.08), sl = length(ldN.xz) / ny;',
+        '  float verge = smoothstep(4.0, 15.0, vLd.y);',
+        /* brightness structure of the photograph below, kept when a layer replaces the colour */
+        '  float ldDet = clamp(dot(diffuseColor.rgb, vec3(0.33)) / max(dot(vColor.rgb, vec3(0.33)), 0.02), 0.45, 1.6);',
+        '  #ifdef LD_SNOW',
+        '  ldSnow = smoothstep(uLdS.w, uLdS.w + 36.0, vLdW.y + (m.g - 0.5) * 34.0) * (1.0 - smoothstep(0.75, 1.15, sl));',
+        '  #endif',
+        '  float pa = smoothstep(uLdCfg.x, uLdCfg.x + 0.12, m.r * 0.6 + k.g * 0.4 + (f.r - 0.5) * 0.22) * verge * (1.0 - ldSnow);',
+        '  float pb = smoothstep(uLdCfg.y, uLdCfg.y + 0.1, m.g * 0.55 + k.r * 0.45 + (f.g - 0.5) * 0.25) * verge * (1.0 - ldSnow);',
+        '  #ifdef LD_CITY',
+        /* concrete and paving slabs: every slab its own tone, dark joints near by, oil and damp stains */
+        '  vec2 cell = p / 5.5; vec2 id = floor(cell);',
+        '  float slab = texture2D(uAtNoise, (id + 0.5) / 61.0).a;',
+        '  vec2 fw = fwidth(cell); vec2 j = smoothstep(vec2(0.0), fw * 1.5 + 0.008, abs(fract(cell + 0.5) - 0.5));',
+        '  float joint = mix(1.0, 0.55 + 0.45 * j.x * j.y, 1.0 - smoothstep(60.0, 190.0, ldDist));',
+        '  diffuseColor.rgb *= verge > 0.0 ? mix(1.0, (0.78 + 0.45 * slab) * joint, verge) : 1.0;',
+        '  diffuseColor.rgb = mix(diffuseColor.rgb, uLdA * ldDet, pa * 0.75);',
+        '  diffuseColor.rgb = mix(diffuseColor.rgb, uLdB * ldDet, pb * 0.45);',
+        '  ldIce = pa;',
+        '  #else',
+        '  diffuseColor.rgb = mix(diffuseColor.rgb, uLdA * ldDet, pa * 0.72);',
+        '  diffuseColor.rgb = mix(diffuseColor.rgb, uLdB * ldDet, pb * 0.72);',
+        '  #ifdef LD_PUDDLE',
+        /* standing water and oil in the low patches: smooth, so the sky and the lamps glint in it */
+        '  ldIce = smoothstep(0.55, 0.95, pb) * (1.0 - smoothstep(0.08, 0.25, sl)) * 1.9;',
+        '  #endif',
+        '  float soil = smoothstep(uLdS.x, uLdS.x + 0.16, sl + (k.b - 0.5) * 0.34 + (f.r - 0.5) * 0.14) * verge * (1.0 - ldSnow);',
+        '  diffuseColor.rgb = mix(diffuseColor.rgb, uLdSoil * ldDet * (0.8 + 0.45 * f.g), soil * 0.82);',
+        /* strata: layers follow the height, warped so that they never run ruler straight */
+        '  float u = abs(ldN.x) > abs(ldN.z) ? vLdW.z : vLdW.x;',
+        '  float sy = vLdW.y * uLdCfg.w + (k.r - 0.5) * 0.9 + (m.b - 0.5) * 0.7;',
+        '  float band = texture2D(uAtNoise, vec2(u * 0.0023, sy * 0.31)).g;',
+        '  float crack = texture2D(uAtNoise, vec2(u * 0.031, vLdW.y * 0.013 + 0.2)).b;',
+        '  ldRockW = smoothstep(uLdS.y, uLdS.y + 0.18, sl + (k.g - 0.5) * 0.4 + (f.b - 0.5) * 0.2) * verge * (1.0 - ldSnow);',
+        '  vec3 rock = mix(uLdRock2, uLdRock, smoothstep(0.38, 0.64, band + 0.14 * sin(sy * 6.283))) * (0.66 + 0.62 * crack) * (0.85 + 0.3 * f.a);',
+        '  #ifdef LD_ICE',
+        /* snow keeps lying on the ledges of the rock, glacier ice shows where the wind sweeps it bare */
+        '  ldRockW *= 1.0 - 0.85 * smoothstep(0.6, 0.72, texture2D(uAtNoise, vec2(u * 0.006, vLdW.y * 0.055 + (k.r - 0.5) * 0.5)).r);',
+        '  ldIce = max(pa, soil * smoothstep(0.45, 0.62, k.r));',
+        '  float vein = 1.0 - smoothstep(0.0, 0.35, abs(texture2D(uAtNoise, pr * vec2(0.012, 0.031)).b - 0.82) * 6.0);',
+        '  diffuseColor.rgb = mix(diffuseColor.rgb, uLdA * (0.7 + 0.5 * f.g) + vec3(0.25, 0.4, 0.5) * vein, ldIce * 0.6);',
+        '  #endif',
+        '  diffuseColor.rgb = mix(diffuseColor.rgb, rock, ldRockW);',
+        '  #endif',
+        /* large tone changes so that no slope reads as one paint bucket, and grain close by */
+        '  float broad = texture2D(uAtNoise, pr * 0.0041 + 0.57).a * 0.4 + m.b * 0.25 + k.a * 0.35;',
+        '  #ifdef LD_ICE',
+        '  diffuseColor.rgb *= 0.95 + 0.34 * broad;',
+        '  #else',
+        '  diffuseColor.rgb *= 0.66 + 0.7 * broad;',
+        '  #endif',
+        '  float near = 1.0 - smoothstep(45.0, 170.0, ldDist);',
+        '  diffuseColor.rgb *= 1.0 + (texture2D(uAtNoise, p * 0.23).a - 0.5) * uLdCfg.z * near + (f.a - 0.5) * uLdCfg.z * 0.6 * (1.0 - smoothstep(150.0, 420.0, ldDist));',
+        /* detail normals, fading with distance; on steep faces in the plane of the face */
+        '  float bumpK = uLdS.z * (1.0 - smoothstep(110.0, 420.0, ldDist));',
+        '  if (bumpK > 0.001) {',
+        '    vec2 n1 = texture2D(uLdNrm, p * 0.071).rg * 2.0 - 1.0, n2 = texture2D(uLdNrm, pr * 0.0127).rg * 2.0 - 1.0;',
+        '    ldDn = vec3(n1.x + n2.x, 0.0, n1.y + n2.y) * bumpK * (1.0 - ldRockW);',
+        '    #ifndef LD_CITY',
+        '    if (ldRockW > 0.01) { vec2 n3 = texture2D(uLdNrm, vec2(u * 0.06, vLdW.y * 0.09)).rg * 2.0 - 1.0;',
+        '      ldDn += (abs(ldN.x) > abs(ldN.z) ? vec3(0.0, n3.y, n3.x) : vec3(n3.x, n3.y, 0.0)) * bumpK * 2.4 * ldRockW; }',
+        '    #endif',
+        '    #ifdef LD_RIPPLE',
+        /* wind ripples in the sand */
+        '    float ph = dot(p, vec2(2.1, 1.25)) + f.r * 9.0 + k.g * 14.0;',
+        '    ldDn.xz += vec2(0.86, 0.51) * cos(ph) * 0.3 * (1.0 - ldRockW) * (1.0 - smoothstep(25.0, 95.0, ldDist));',
+        '    #endif',
+        '  }',
+        '}'
+    ].join('\n');
+    const LAND_NORMAL = [
+        'normal = normalize(normal + mat3(viewMatrix) * ldDn);',
+        'roughnessFactor = clamp(roughnessFactor - ldIce * 0.34 + ldRockW * 0.05, 0.08, 1.0);'
+    ].join('\n');
+    /* Snow and ice crystals catch the light: single texels that flare only from some directions. */
+    const LAND_SPARK = [
+        '#ifdef LD_ICE',
+        'if (ldGround > 0.5 && ldDist < 90.0) {',
+        '  float sp = texture2D(uAtNoise, vLdW.xz * 0.19).a * texture2D(uAtNoise, vLdW.xz * 0.47 + cameraPosition.xz * 0.021 + uAtT * 0.004).a;',
+        '  totalEmissiveRadiance += vec3(0.65, 0.82, 1.0) * smoothstep(0.55, 0.72, sp) * (1.0 - ldRockW) * (1.0 - smoothstep(30.0, 90.0, ldDist)) * 1.8;',
+        '}',
+        '#endif'
+    ].join('\n');
+
+    function landMaterial(T, mat, biomeId, q) {
+        const spec = LAND[biomeId] || LAND.alpine, cp = CP[biomeId] || CP.alpine, atmos = AD.atmos;
+        const st = { rich: !!(q && q.casters >= 2) };
+        if (!atmos) return { setQuality() {} };
+        const c = hex => ({ value: new T.Color(hex) });
+        const U = {
+            uLdA: c(spec.a), uLdB: c(spec.b), uLdSoil: c(spec.soil), uLdRock: c(spec.rock), uLdRock2: c(spec.rock2),
+            uLdNrm: { value: atmos.normals(T) },
+            uLdCfg: { value: new T.Vector4(spec.pa, spec.pb, spec.grain, spec.strata) },
+            uLdS: { value: new T.Vector4(spec.s[0], spec.s[1], spec.bump, cp.snow || 9999) }
+        };
+        const flags = (cp.snow && !spec.ice ? 'S' : '') + (spec.city ? 'C' : '') + (spec.ice ? 'I' : '') + (spec.ripple ? 'R' : '') + (spec.puddle ? 'P' : '');
+        const defs = (cp.snow && !spec.ice ? '#define LD_SNOW\n' : '') + (spec.city ? '#define LD_CITY\n' : '') + (spec.ice ? '#define LD_ICE\n' : '') + (spec.ripple ? '#define LD_RIPPLE\n' : '') + (spec.puddle ? '#define LD_PUDDLE\n' : '');
+        const prev = mat.onBeforeCompile, prevKey = mat.customProgramCacheKey;
+        mat.onBeforeCompile = (shader, renderer) => {
+            if (prev) prev.call(mat, shader, renderer);
+            if (!st.rich) return;
+            atmos.noise(T);
+            Object.assign(shader.uniforms, U);
+            atmos.shadow(T, shader, 'vLdW');
+            shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\n' + LAND_VS + atmos.gustGlsl)
+                .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + LAND_V);
+            shader.fragmentShader = defs + shader.fragmentShader.replace('#include <common>', '#include <common>\n' + LAND_FS)
+                .replace('#include <color_fragment>', '#include <color_fragment>\n' + LAND_COLOR)
+                .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + LAND_NORMAL + '\n' + LAND_SPARK);
+        };
+        mat.customProgramCacheKey = () => (prevKey ? prevKey.call(mat) : '') + '|land:' + (st.rich ? flags || '-' : 'off');
+        return {
+            setQuality(next) {
+                const rich = !!(next && next.casters >= 2);
+                if (rich !== st.rich) { st.rich = rich; mat.needsUpdate = true; }
+            }
+        };
+    }
+
     /* ---- the terrain object ---------------------------------------------------------------------- */
     AD.createTerrain = function (T, track, look, q) {
         const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
@@ -605,6 +774,7 @@
         const rule = AD.TERRAIN[biomeId] || {};
         const ground = AD.groundMaterial(T, biomeId, look, q);
         const mat = ground.mat;
+        const land = landMaterial(T, mat, biomeId, q);
         const group = new T.Group();
         group.name = 'terrain';
         const geos = [];
@@ -653,7 +823,7 @@
             /* resolves when the photographic layers have arrived (bounded, never rejects) */
             ready: ground.ready(),
             setWetness: ground.setWetness,
-            setQuality: ground.setQuality,
+            setQuality(next) { ground.setQuality(next); land.setQuality(next); },
             stats() { return stats; },
             dispose() {
                 for (const g of geos) g.dispose();
