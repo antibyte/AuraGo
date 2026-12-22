@@ -211,7 +211,9 @@
             const max = Math.max(LIMITS.height[0], available - 98);
             if (view.noteExpanded && view.panel === 'notes' && hasClip) return max;
             if (view.height > 0) return Math.min(view.height, max);
-            return Math.round(Math.min(Math.max(available * 0.46, LIMITS.height[0]), max));
+            // Arrange keeps its ruler row, five tracks and the song overview (44 + 320 + 34 + grip) where the window allows.
+            const share = Math.max(Math.min(available * 0.46, available - 406), Math.min(264, available - 212));
+            return Math.round(Math.min(Math.max(share, LIMITS.height[0]), max));
         }
 
         function applyLayout() {
@@ -383,6 +385,9 @@
         title.textContent = tr('start_loop');
         welcome.append(title);
         for (const [name, symbol] of [['electronic', 'bolt'], ['chill', 'pad'], ['retro', 'sid']]) welcomeKey(symbol, tr('template_' + name)).dataset.template = name;
+        welcomeKey('plus', tr('add_track')).dataset.railAdd = '';
+        welcomeKey('demo', tr('demo')).dataset.action = 'demo';
+        welcomeKey('import', tr('import_midi')).dataset.action = 'importMidi';
         for (const action of ['new', 'open']) welcomeKey(action, tr(action)).dataset.action = action;
         if (typeof options.onTour === 'function') welcomeKey('tour', tr('tour')).dataset.action = 'tour';
         root.querySelector('.ss-main').prepend(welcome);
