@@ -38,6 +38,7 @@ var innerVoiceWhitespaceRx = regexp.MustCompile(`\s+`)
 
 const (
 	desktopInnerVoiceSessionID     = "virtual-desktop"
+	codeStudioSessionPrefix        = "code-studio:" // conversations of internal/server/code_studio_agent_turn.go
 	desktopInnerVoiceMinInterval   = 15 * time.Minute
 	desktopInnerVoiceMaxPerSession = 2
 	desktopInnerVoiceRecoveryTurns = 1
@@ -52,7 +53,8 @@ func normalizeInnerVoiceSessionID(sessionID string) string {
 }
 
 func isDesktopInnerVoiceSession(sessionID string) bool {
-	return normalizeInnerVoiceSessionID(sessionID) == desktopInnerVoiceSessionID
+	sessionID = normalizeInnerVoiceSessionID(sessionID)
+	return sessionID == desktopInnerVoiceSessionID || strings.HasPrefix(sessionID, codeStudioSessionPrefix)
 }
 
 func getInnerVoiceStateLocked(sessionID string) *innerVoiceState {

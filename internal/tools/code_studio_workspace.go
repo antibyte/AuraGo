@@ -189,6 +189,9 @@ func ExecuteCodeStudioWorkspace(ctx context.Context, cfg *config.Config, args ma
 	if !codeStudioWorkspaceOperations[op] {
 		return codeStudioWorkspaceFail(fmt.Sprintf("unsupported operation %q; use list_files, read_file, read_file_excerpt, search, write_file, patch_file or run_command", op))
 	}
+	if codeStudioWorkspaceMutations[op] && desktop.IsReadOnly(ctx) {
+		return codeStudioWorkspaceFail(desktop.ErrReadOnlyContext.Error())
+	}
 	limits := provider.Limits()
 	if codeStudioWorkspaceMutations[op] && (cfg.VirtualDesktop.ReadOnly || limits.ReadOnly) {
 		return codeStudioWorkspaceFail("virtual desktop is read-only: code_studio_workspace may only list, read and search")

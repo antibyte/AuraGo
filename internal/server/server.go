@@ -1275,7 +1275,7 @@ func Start(opts StartOptions) error {
 	s.HeartbeatScheduler = heartbeat.New(cfg, logger, func(prompt string) {
 		correlationID := fmt.Sprintf("heartbeat_%d", time.Now().UTC().UnixNano())
 		started := time.Now()
-		if sessionRequestActive("default") || sessionRequestActive("virtual-desktop") {
+		if sessionRequestActive("default") || desktopChatActive() {
 			logger.Info("Heartbeat wake-up skipped because an interactive session is active")
 			recordHeartbeatAuditFinish(shortTermMem, correlationID, memory.AuditStatusWarning, "Heartbeat wake-up skipped", "Interactive session is active", time.Since(started))
 			return

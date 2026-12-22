@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"aurago/internal/codehistory"
+	"aurago/internal/desktop"
 	"aurago/internal/tools"
 )
 
@@ -108,6 +109,9 @@ func (w codeStudioAgentWorkspace) Write(ctx context.Context, vpath string, conte
 	if clean == codeStudioWorkspaceRoot {
 		return errors.New("cannot write the workspace root")
 	}
+	if desktop.IsReadOnly(ctx) {
+		return desktop.ErrReadOnlyContext
+	}
 	w.handlers.keepCodeStudioFile(ctx, w.backend, clean)
 	if err := w.backend.Write(ctx, clean, content, false); err != nil {
 		return err
@@ -139,6 +143,9 @@ func (w codeStudioAgentWorkspace) Exec(ctx context.Context, command, vcwd string
 	clean, err := sanitizeCodeStudioPath(vcwd)
 	if err != nil {
 		return tools.CodeStudioWorkspaceExecResult{}, err
+	}
+	if desktop.IsReadOnly(ctx) {
+		return tools.CodeStudioWorkspaceExecResult{}, desktop.ErrReadOnlyContext
 	}
 	result, err := w.backend.Exec(ctx, []string{"/bin/sh", "-c", command}, clean, nil, timeout)
 	if err != nil {

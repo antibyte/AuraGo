@@ -104,6 +104,12 @@ func getToolDesktopService(ctx context.Context, cfg *config.Config) (*desktop.Se
 	return svc, func() { _ = svc.Close() }, nil
 }
 
+// virtualDesktopReadOperations change neither files nor the desktop. A caller that may only
+// read gets no other operation, also none that is added later.
+var virtualDesktopReadOperations = map[string]bool{"status": true, "bootstrap": true, "list_files": true, "read_file": true,
+	"search_file": true, "read_file_excerpt": true, "read_document": true, "read_workbook": true, "list_apps": true, "get_app": true,
+	"list_widgets": true, "get_widget": true, "diagnose_app": true, "diagnose_widget": true}
+
 // ExecuteVirtualDesktop performs one agent-requested operation against the
 // first-party virtual desktop workspace.
 func ExecuteVirtualDesktop(ctx context.Context, cfg *config.Config, args map[string]interface{}) VirtualDesktopExecution {
@@ -119,6 +125,9 @@ func ExecuteVirtualDesktop(ctx context.Context, cfg *config.Config, args map[str
 	op := strings.ToLower(strings.TrimSpace(virtualDesktopString(args, "operation", "action_type")))
 	if op == "" {
 		op = "status"
+	}
+	if desktop.IsReadOnly(ctx) && !virtualDesktopReadOperations[op] {
+		return virtualDesktopJSON("error", desktop.ErrReadOnlyContext.Error(), nil, nil)
 	}
 	svc, cleanup, err := getToolDesktopService(ctx, cfg)
 	if err != nil {
