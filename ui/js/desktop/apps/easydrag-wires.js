@@ -165,14 +165,19 @@
             const old = pillEls.get(e.id);
             if (old && old.count === count) return;
             if (old) { old.g.remove(); pillEls.delete(e.id); }
-            if (!count) return;
+            if (!count) { markCounts(); return; }
             const g = document.createElementNS(SVG, 'g');
             g.setAttribute('class', 'ed-pill');
             const full = ED.format.plural(t, 'easydrag.ui.run_items', count);
             g.innerHTML = '<title>' + esc(full) + '</title><rect height="' + PILL_H + '" rx="' + (PILL_H / 2) + '"></rect><text y="14" text-anchor="middle">' + esc(full) + '</text>';
             pills.appendChild(g);
             pillEls.set(e.id, { g, count, full, bare: String(count) });
+            markCounts();
         }
+
+        // While wires carry counts, a card's "+" shows at its open outputs only: on a wire it would lie
+        // on the count, and the wire has its own "+" under the pointer.
+        function markCounts() { canvas.el.classList.toggle('has-counts', pillEls.size > 0); }
 
         // pillWidth writes text into the pill and returns the width it needs: measured where the
         // browser can, else estimated from the characters (CJK ones are wide).
@@ -189,6 +194,7 @@
         function buildPills() {
             pills.innerHTML = '';
             pillEls.clear();
+            markCounts();
             if (!ed.run || !ed.run.edges) return;
             ed.model.doc.edges.forEach(syncPill);
         }
