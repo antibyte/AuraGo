@@ -657,18 +657,20 @@ var desktopAppMaterialsExempt = map[string]string{
 // stylesheet that maps those tokens to the materials. The region file must read the tokens (var(--cs-*)), the token
 // file must read --vd-mat-*, so a region cannot fall back to flat colours and is not a false entry in the exempt list.
 var desktopAppMaterialsViaTokens = map[string]string{
-	"/css/code-studio-deck.css":      "/css/code-studio.css",
-	"/css/code-studio-files.css":     "/css/code-studio.css",
-	"/css/code-studio-search.css":    "/css/code-studio.css",
-	"/css/code-studio-git.css":       "/css/code-studio.css",
-	"/css/code-studio-editor.css":    "/css/code-studio.css",
-	"/css/code-studio-chrome.css":    "/css/code-studio.css",
-	"/css/code-studio-panel.css":     "/css/code-studio.css",
-	"/css/code-studio-aura.css":      "/css/code-studio.css",
-	"/css/code-studio-palette.css":   "/css/code-studio.css",
-	"/css/code-studio-settings.css":  "/css/code-studio.css",
-	"/css/code-studio-workspace.css": "/css/code-studio.css",
-	"/css/code-studio-preview.css":   "/css/code-studio.css",
+	"/css/code-studio-overlays.css":  "/css/code-studio-base.css",
+	"/css/code-studio-colors.css":    "/css/code-studio-base.css",
+	"/css/code-studio-deck.css":      "/css/code-studio-base.css",
+	"/css/code-studio-files.css":     "/css/code-studio-base.css",
+	"/css/code-studio-search.css":    "/css/code-studio-base.css",
+	"/css/code-studio-git.css":       "/css/code-studio-base.css",
+	"/css/code-studio-editor.css":    "/css/code-studio-base.css",
+	"/css/code-studio-chrome.css":    "/css/code-studio-base.css",
+	"/css/code-studio-panel.css":     "/css/code-studio-base.css",
+	"/css/code-studio-aura.css":      "/css/code-studio-base.css",
+	"/css/code-studio-palette.css":   "/css/code-studio-base.css",
+	"/css/code-studio-settings.css":  "/css/code-studio-base.css",
+	"/css/code-studio-workspace.css": "/css/code-studio-base.css",
+	"/css/code-studio-preview.css":   "/css/code-studio-base.css",
 }
 
 var desktopAppStylesheetPattern = regexp.MustCompile(`'(/css/[A-Za-z0-9_.\-]+\.css)'`)

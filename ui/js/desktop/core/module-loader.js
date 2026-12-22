@@ -405,8 +405,11 @@
             ]
         },
         'code-studio': {
-            // code-studio.css holds the tokens and shared classes and comes first; the other files each style one region.
+            // Tokens and shared classes come first (base, overlays, colors), then the frame, then one file for each region.
             styles: appStyles(
+                '/css/code-studio-base.css',
+                '/css/code-studio-overlays.css',
+                '/css/code-studio-colors.css',
                 '/css/code-studio.css',
                 '/css/code-studio-deck.css',
                 '/css/code-studio-files.css',

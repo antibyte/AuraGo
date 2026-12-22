@@ -266,6 +266,10 @@ const jsBundles = [
     out: 'ui/js/desktop/bundles/code-studio.bundle.js',
     parts: [
       'ui/js/desktop/apps/code-studio/core.js',
+      'ui/js/desktop/apps/code-studio/extensions.js',
+      'ui/js/desktop/apps/code-studio/icons.js',
+      'ui/js/desktop/apps/code-studio/layout-model.js',
+      'ui/js/desktop/apps/code-studio/theme-tokens.js',
       'ui/js/desktop/apps/code-studio/dialogs.js',
       'ui/js/desktop/apps/code-studio/tabs.js',
       'ui/js/desktop/apps/code-studio/breadcrumbs.js',
@@ -307,6 +311,7 @@ const jsBundles = [
       // before shortcuts.js, which closes the shared IIFE and lists the pane commands.
       'ui/js/desktop/apps/code-studio/preview-model.js',
       'ui/js/desktop/apps/code-studio/preview.js',
+      'ui/js/desktop/apps/code-studio/run-entries.js',
       'ui/js/desktop/apps/code-studio/status.js',
       'ui/js/desktop/apps/code-studio/commands.js',
       // The palette is a function of its own inside the closure; shortcuts.js closes the closure and comes last.

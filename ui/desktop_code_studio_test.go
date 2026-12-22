@@ -49,7 +49,9 @@ func TestCodeStudioUsesPerWindowStateAndClosesTerminal(t *testing.T) {
 			t.Fatalf("Code Studio per-window lifecycle missing marker %q", marker)
 		}
 	}
-	if strings.Contains(source, "result && typeof result.then === 'function'") {
+	// runWithInstance lives in core.js; extensions.js may look at the result of a registered command.
+	core := readDesktopAssetText(t, "js/desktop/apps/code-studio/core.js")
+	if strings.Contains(core, "result && typeof result.then === 'function'") {
 		t.Fatalf("Code Studio runWithInstance must not hold state until promises settle")
 	}
 	if strings.Contains(source, "return await fn(instance)") {
