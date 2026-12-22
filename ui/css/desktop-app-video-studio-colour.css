@@ -1,0 +1,2 @@
+/* Video Studio: colour workspace and colour deck */
+.vs-app { --vs-colour-well: var(--vd-mat-well, var(--vs-panel)); }

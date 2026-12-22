@@ -2,7 +2,7 @@
     'use strict';
 
     const P = window.VideoStudioParts;
-    const { API, CANVASES, MAX_CLIPS, POPOVERS, PREF_MAGNETIC, PREF_QUALITY, PREF_SNAP, READ_ONLY_SAFE, STICKERS, TITLE_PRESETS } = P;
+    const { API, CANVASES, MAX_CLIPS, POPOVERS, PREF_MAGNETIC, PREF_QUALITY, PREF_SNAP, READ_ONLY_SAFE, STICKERS } = P;
     const I = (...args) => P.I(...args);
     const T = (...args) => P.T(...args);
     const assetDisplayName = (...args) => P.assetDisplayName(...args);
@@ -32,6 +32,7 @@
     const importDesktopFile = (...args) => P.importDesktopFile(...args);
     const importFiles = (...args) => P.importFiles(...args);
     const isFileDrag = (...args) => P.isFileDrag(...args);
+    const layoutMarkup = (...args) => P.layoutMarkup(...args);
     const liveField = (...args) => P.liveField(...args);
     const liveText = (...args) => P.liveText(...args);
     const loadJobs = (...args) => P.loadJobs(...args);
@@ -55,6 +56,7 @@
     const wireMediaBin = (...args) => P.wireMediaBin(...args);
     const renderAIPanel = (...args) => P.renderAIPanel(...args);
     const renderAssets = (...args) => P.renderAssets(...args);
+    const renderEmptyProject = (...args) => P.renderEmptyProject(...args);
     const renderFilters = (...args) => P.renderFilters(...args);
     const renderJobs = (...args) => P.renderJobs(...args);
     const renderJobsButton = (...args) => P.renderJobsButton(...args);
@@ -108,114 +110,6 @@
         if (s.ctx.clearWindowMenus) s.ctx.clearWindowMenus(id);
         s.sessionActionOff?.();
         instances.delete(id);
-    }
-    function layoutMarkup(s) {
-        const viewId = esc(s, s.id);
-        const label = (key, fallback) => esc(s, tr(s, key, fallback));
-        const tab = (name, iconName, key, fallback) => `<button type="button" role="tab" data-tab="${name}" aria-selected="${name === 'media'}" aria-controls="vs-panel-${viewId}-${name}" id="vs-tab-${viewId}-${name}" title="${label(key, fallback)}" ${name === 'media' ? '' : 'tabindex="-1"'}>${icon(iconName, 16)}<span>${label(key, fallback)}</span></button>`;
-        const presets = Object.keys(TITLE_PRESETS).map(name => `<button type="button" class="vs-preset vs-preset-${name}" data-action="add-title" data-preset="${name}"><span class="vs-preset-sample" aria-hidden="true">${label('presetSample_' + name, name === 'lower' ? 'Name' : 'Aa')}</span><span class="vs-preset-text"><strong>${label('preset_' + name, name)}</strong><small>${label('presetHint_' + name, '')}</small></span>${icon('plus', 16, 'vs-icon vs-preset-add')}</button>`).join('');
-
-        const key = name => tr(s, 'key' + name, name);
-        const shortcuts = [
-            [[key('Space')], 'shortcutPlay', 'Play / pause'], [['J', 'K', 'L'], 'shortcutShuttle', 'Shuttle back / stop / forward (K + J/L: one frame)'],
-            [['←', '→'], 'shortcutFrame', 'One frame (Shift: one second)'], [[key('Home'), key('End')], 'shortcutEnds', 'Start / end'],
-            [['↑', '↓'], 'shortcutEditPoint', 'Previous / next edit point'], [['I', 'O'], 'shortcutInOut', 'Set in / out point'],
-            [[key('Shift'), 'I', 'O'], 'shortcutGoInOut', 'Go to in / out point'], [[key('Alt'), 'X'], 'shortcutClearInOut', 'Clear in and out points'],
-            [['M'], 'shortcutMarker', 'Add marker (or open the one at the playhead)'], [[key('Shift'), 'M'], 'shortcutMarkerNext', 'Next marker'],
-            [[key('Ctrl'), key('Shift'), 'M'], 'shortcutMarkerPrev', 'Previous marker'], [[key('Ctrl'), 'G'], 'shortcutGoTo', 'Go to timecode'],
-            [['V', 'T', 'B'], 'shortcutTools', 'Selection, trim and blade tool'], [['S'], 'shortcutSplit', 'Split at the playhead'],
-            [['Q', 'W'], 'shortcutTrimPlayhead', 'Ripple trim start / end to the playhead'], [[key('Del')], 'shortcutDelete', 'Delete the selected clip'],
-            [[key('Shift'), key('Del')], 'shortcutRippleDelete', 'Ripple delete'], [[key('Ctrl'), 'C', 'X', 'V'], 'shortcutClipboard', 'Copy, cut, paste (Shift: insert)'],
-            [[key('Ctrl'), key('Alt'), 'V'], 'shortcutPasteAttributes', 'Paste attributes'], [[key('Ctrl'), 'D'], 'shortcutDuplicate', 'Duplicate'],
-            [[key('Ctrl'), 'A'], 'shortcutSelectAll', 'Select all clips'], [[key('Alt'), '←', '→'], 'shortcutNudge', 'Nudge clips (Shift: 10 frames)'],
-            [['N'], 'shortcutSnap', 'Snapping on / off'], [[key('Shift'), 'Z'], 'shortcutFit', 'Fit the timeline'],
-            [[key('Ctrl'), 'Z'], 'shortcutUndo', 'Undo (Shift: redo)'], [[key('Ctrl'), 'Y'], 'shortcutRedo', 'Redo'], [[key('Ctrl'), 'S'], 'shortcutSave', 'Save project'], [['+', '−'], 'shortcutZoom', 'Zoom the timeline'],
-            [[key('Ctrl'), key('Wheel')], 'shortcutWheel', 'Zoom at the pointer'], [[key('Shift'), key('Wheel')], 'shortcutHScroll', 'Scroll the timeline sideways'],
-            [[key('Shift'), 'F10'], 'shortcutMenu', 'Clip menu'],
-            [[key('Alt'), 'K'], 'shortcutKeyframe', 'Add or remove keyframes of the animated values at the playhead'], [[key('Alt'), '↑', '↓'], 'shortcutKeyframeNav', 'Previous / next keyframe'], [[key('Del')], 'keyframeDelete', 'Delete the selected keyframes'],
-            [[key('Alt'), '↑', '↓'], 'shortcutEffectMove', 'Move the focused effect up / down (Effects section)'],
-            [[key('Ctrl'), 'L'], 'shortcutLink', 'Link / unlink the selected clips'], [[key('Shift'), 'E'], 'shortcutDisable', 'Disable / enable the selected clips'],
-            [[',', '.'], 'shortcutSourceEdit', 'Source monitor: insert (,) / overwrite (.)']
-        ];
-        return `<div class="vs-app" tabindex="0">
-<header class="vs-toolbar">
- <div class="vs-tb-group vs-tb-project"><div class="vs-menu-anchor"><button type="button" class="vs-project-button" data-action="project-menu" aria-haspopup="dialog" aria-expanded="false" title="${label('projects', 'Projects')}">${icon('project', 18)}<span class="vs-project-name" data-project-name>${label('noProject', 'No project')}</span>${icon('chevronDown', 14)}</button><div class="vs-popover vs-project-popover" data-project-popover role="dialog" aria-label="${label('projects', 'Projects')}" hidden></div></div><button type="button" class="vs-save-chip" data-action="save" data-save-state></button></div>
- ${window.VideoStudioPlan ? window.VideoStudioPlan.switchMarkup(s) : ''}
- <div class="vs-tb-group vs-tb-edit"><button type="button" class="vs-icon-button" data-action="undo" aria-label="${label('undo', 'Undo')}" title="${label('undo', 'Undo')} (${esc(s, key('Ctrl'))}+Z)" disabled>${icon('undo', 18)}</button><button type="button" class="vs-icon-button" data-action="redo" aria-label="${label('redo', 'Redo')}" title="${label('redo', 'Redo')} (${esc(s, key('Ctrl'))}+${esc(s, key('Shift'))}+Z)" disabled>${icon('redo', 18)}</button><label class="vs-format" title="${label('format', 'Format')}">${icon('film', 16)}<select data-canvas aria-label="${label('format', 'Format')}"></select></label></div>
- <div class="vs-tb-group vs-tb-actions"><div class="vs-menu-anchor"><button type="button" class="vs-jobs-button" data-action="jobs" aria-haspopup="dialog" aria-expanded="false" hidden><span class="vs-jobs-icon" data-jobs-icon></span><span data-jobs-label></span></button><div class="vs-popover vs-jobs-popover" data-jobs-popover role="dialog" aria-label="${label('backgroundJobs', 'Background jobs')}" hidden><h3>${label('backgroundJobs', 'Background jobs')}</h3><section class="vs-jobs" data-jobs></section></div></div><div class="vs-menu-anchor"><button type="button" class="vs-icon-button" data-action="shortcuts" aria-haspopup="dialog" aria-expanded="false" aria-label="${label('shortcuts', 'Keyboard shortcuts')}" title="${label('shortcuts', 'Keyboard shortcuts')}">${icon('keyboard', 18)}</button><div class="vs-popover vs-shortcuts-popover" data-shortcuts-popover role="dialog" aria-label="${label('shortcuts', 'Keyboard shortcuts')}" hidden><h3>${label('shortcuts', 'Keyboard shortcuts')}</h3><dl>${shortcuts.map(([keys, key, fallback]) => `<div><dt>${keys.map(k => `<kbd>${esc(s, k)}</kbd>`).join('')}</dt><dd>${label(key, fallback)}</dd></div>`).join('')}</dl></div></div>
- <div class="vs-panel-switches">
-  <button type="button" class="vs-icon-button vs-library-toggle" data-action="toggle-library" aria-controls="vs-library-${viewId}" aria-expanded="true" aria-label="${label('library', 'Library')}" title="${label('library', 'Library')}">${icon('panelLeft', 18)}</button>
-  <button type="button" class="vs-icon-button vs-inspector-toggle" data-action="toggle-inspector" aria-controls="vs-inspector-${viewId}" aria-expanded="false" aria-label="${label('inspector', 'Inspector')}" title="${label('inspector', 'Inspector')}">${icon('panelRight', 18)}</button>
- </div>
- <button type="button" class="vs-export-button vs-primary" data-action="export" title="${label('export', 'Export')}" aria-label="${label('export', 'Export')}">${icon('export', 17)}<span>${label('export', 'Export')}</span></button></div>
-</header>
-<div class="vs-disabled" data-disabled hidden></div>
-<div class="vs-workspace">
- <aside class="vs-library" id="vs-library-${viewId}" aria-label="${label('library', 'Library')}">
-  <div class="vs-tabs" role="tablist" aria-label="${label('library', 'Library')}">${tab('media', 'film', 'media', 'Media')}${tab('text', 'text', 'textTab', 'Text')}${tab('stickers', 'sticker', 'stickersTab', 'Stickers')}${tab('effects', 'effects', 'effectsTab', 'Effects')}${tab('ai', 'sparkle', 'aiTab', 'AI')}</div>
-  <div class="vs-tab-panel vs-media-panel" data-panel="media" role="tabpanel" id="vs-panel-${viewId}-media" aria-labelledby="vs-tab-${viewId}-media">
-   <div class="vs-import"><button type="button" class="vs-import-main" data-action="upload">${icon('upload', 16)}<span>${label('upload', 'Upload')}</span></button><button type="button" data-action="browse">${icon('folder', 16)}<span>${label('browseShort', 'From files')}</span></button><button type="button" class="vs-import-voice" data-action="open-voiceover" hidden>${icon('audio', 16)}<span>${label('voiceover.button', 'Voiceover')}</span></button><input type="file" data-file-input accept="video/*,audio/*,image/png,image/jpeg,image/webp,image/gif,.cube" multiple hidden data-vd-picker="video-studio" data-vd-picker-path="Videos"></div>
-   <div class="vs-media-tools"><label class="vs-search">${icon('search', 15)}<input type="search" data-search placeholder="${label('searchMedia', 'Search media')}" aria-label="${label('searchMedia', 'Search media')}"></label><div class="vs-filter" role="group" aria-label="${label('filterMedia', 'Filter media')}" data-filters></div></div>
-   <div class="vs-media-bar" data-media-bar></div>
-   <div class="vs-asset-grid" data-assets></div>
-   <div class="vs-media-foot"><span data-asset-count></span><span>${label('dropHint', 'Drop files anywhere to import')}</span></div>
-  </div>
-  <div class="vs-tab-panel" data-panel="text" role="tabpanel" id="vs-panel-${viewId}-text" aria-labelledby="vs-tab-${viewId}-text" hidden><p class="vs-panel-intro">${label('textIntro', 'Text lands at the playhead on a free overlay track. Select it to change words and style.')}</p><div class="vs-preset-list">${presets}</div></div>
-  <div class="vs-tab-panel" data-panel="stickers" role="tabpanel" id="vs-panel-${viewId}-stickers" aria-labelledby="vs-tab-${viewId}-stickers" hidden><p class="vs-panel-intro">${label('stickerHint', 'Add a small original graphic at the playhead.')}</p><div data-sticker-library></div></div>
-  <div class="vs-tab-panel vs-effects-panel" data-panel="effects" role="tabpanel" id="vs-panel-${viewId}-effects" aria-labelledby="vs-tab-${viewId}-effects" hidden><div data-effects-library></div></div>
-  <div class="vs-tab-panel vs-ai-panel" data-panel="ai" role="tabpanel" id="vs-panel-${viewId}-ai" aria-labelledby="vs-tab-${viewId}-ai" hidden data-ai-panel></div>
- </aside>
- <main class="vs-center">
-  <div class="vs-monitor-bar"><div class="vs-segmented vs-stage-switch" data-stage-switch role="group" aria-label="${label('monitor', 'Monitor')}"><button type="button" data-stage-mode="source" aria-pressed="false">${label('sourceMonitor', 'Source')}</button><button type="button" data-stage-mode="timeline" aria-pressed="true">${label('timelineMonitor', 'Timeline')}</button></div>
-   <div class="vs-monitor-tools" data-stage="timeline">
-    <label class="vs-quality" title="${label('previewQuality', 'Preview quality')}"><select data-preview-quality aria-label="${label('previewQuality', 'Preview quality')}">${['auto', 'full', 'half', 'quarter'].map(q => `<option value="${q}">${label('quality_' + q, q)}</option>`).join('')}</select></label>
-    <button type="button" class="vs-icon-button" data-action="safe-guides" aria-pressed="false" aria-label="${label('safeGuides', 'Safe area & center guides')}" title="${label('safeGuides', 'Safe area & center guides')}">${icon('grid', 17)}</button>
-    <button type="button" class="vs-icon-button" data-action="export-frame" aria-label="${label('exportCompositeFrame', 'Export current frame (PNG)')}" title="${label('exportCompositeFrame', 'Export current frame (PNG)')}" disabled>${icon('image', 17)}</button>
-    <button type="button" class="vs-icon-button" data-action="fullscreen" aria-label="${label('fullscreen', 'Full screen preview')}" title="${label('fullscreen', 'Full screen preview')}">${icon('fullscreen', 17)}</button>
-   </div>
-  </div>
-  <div class="vs-preview-stage" data-stage="timeline"><div class="vs-preview-mat"><canvas data-preview width="1280" height="720" aria-label="${label('preview', 'Preview')}"></canvas><div class="vs-stage-guides" data-stage-guides aria-hidden="true" hidden><div class="vs-guide-action"></div><div class="vs-guide-title"></div><div class="vs-guide-cx" data-guide-cx></div><div class="vs-guide-cy" data-guide-cy></div></div><div class="vs-preview-notice" data-preview-notice role="status" hidden></div><div class="vs-preview-empty" data-preview-empty hidden></div><div class="vs-transform" data-transform hidden><span class="vs-handle" data-handle="nw"></span><span class="vs-handle" data-handle="ne"></span><span class="vs-handle" data-handle="sw"></span><span class="vs-handle" data-handle="se"></span></div><div class="vs-range-overlay" data-range-overlay role="region" aria-label="${label('job_range_render', 'Range check')}" hidden></div></div></div>
-  <div class="vs-transport" data-stage="timeline">
-   <div class="vs-transport-buttons"><button type="button" data-action="seek-start" aria-label="${label('toStart', 'To start')}" title="${label('toStart', 'To start')} (${esc(s, key('Home'))})">${icon('skipStart', 17)}</button><button type="button" data-action="step-back" aria-label="${label('previousFrame', 'Previous frame')}" title="${label('previousFrame', 'Previous frame')} (←)">${icon('stepBack', 17)}</button><button type="button" class="vs-play" data-action="play" aria-label="${label('play', 'Play')}" title="${label('play', 'Play')} (${esc(s, key('Space'))})">${icon('play', 20)}</button><button type="button" data-action="step-forward" aria-label="${label('nextFrame', 'Next frame')}" title="${label('nextFrame', 'Next frame')} (→)">${icon('stepForward', 17)}</button><button type="button" data-action="seek-end" aria-label="${label('toEnd', 'To end')}" title="${label('toEnd', 'To end')} (${esc(s, key('End'))})">${icon('skipEnd', 17)}</button></div>
-   <div class="vs-time" aria-live="off"><button type="button" class="vs-time-button" data-action="goto-time" title="${label('goToTitle', 'Go to timecode')} (${esc(s, key('Ctrl'))}+G)"><span class="vs-time-current" data-time>0:00.00</span><span class="vs-sr-only"> – ${label('goToTitle', 'Go to timecode')}</span></button><span class="vs-timecode" data-transport-time>/ 0:00.00</span></div>
-   <div class="vs-transport-right"><div class="vs-mark-buttons"><button type="button" data-action="mark-in" aria-label="${label('markIn', 'In')}" title="${label('markIn', 'In')} (I)">I</button><button type="button" data-action="mark-out" aria-label="${label('markOut', 'Out')}" title="${label('markOut', 'Out')} (O)">O</button><button type="button" data-action="loop" aria-pressed="false" aria-label="${label('loop', 'Loop')}" title="${label('loopHint', 'Play from in to out, or the whole timeline, repeatedly')}">${icon('loop', 17)}</button><button type="button" data-action="add-marker" aria-label="${label('addMarker', 'Add marker')}" title="${label('addMarker', 'Add marker')} (M)">${icon('flag', 17)}</button></div><button type="button" data-action="range-render" aria-label="${label('rangeRender', 'Render range exactly')}" title="${label('rangeRender', 'Render range exactly')}" disabled>${icon('layers', 17)}</button></div></div>
- <section class="vs-source" data-source hidden aria-label="${label('sourceMonitor', 'Source')}">
-  <div class="vs-source-stage"><p class="vs-source-empty" data-source-empty>${label('sourceEmpty', 'Double-click a media item in the library to open it here.')}</p><div class="vs-source-body" data-source-body hidden><div class="vs-source-mat"><canvas data-source-canvas width="1280" height="720" aria-label="${label('sourceMonitor', 'Source')}"></canvas></div><div class="vs-source-wave" data-source-wave hidden></div></div></div>
-  <div class="vs-source-meta"><span data-source-name></span><span class="vs-source-time"><span data-source-time>0:00.00</span> / <span data-source-length>0:00.00</span></span></div>
-  <div class="vs-source-bar">
-   <button type="button" data-source-action="to-start" aria-label="${label('toStart', 'To start')}" title="${label('toStart', 'To start')} (${esc(s, key('Home'))})">${icon('skipStart', 17)}</button>
-   <button type="button" data-source-action="step-back" aria-label="${label('previousFrame', 'Previous frame')}" title="${label('previousFrame', 'Previous frame')} (←)">${icon('stepBack', 17)}</button>
-   <button type="button" class="vs-play" data-source-action="play" aria-label="${label('play', 'Play')}" title="${label('play', 'Play')} (${esc(s, key('Space'))})">${icon('play', 18)}</button>
-   <button type="button" data-source-action="step-forward" aria-label="${label('nextFrame', 'Next frame')}" title="${label('nextFrame', 'Next frame')} (→)">${icon('stepForward', 17)}</button>
-   <button type="button" data-source-action="to-end" aria-label="${label('toEnd', 'To end')}" title="${label('toEnd', 'To end')} (${esc(s, key('End'))})">${icon('skipEnd', 17)}</button>
-   <input type="range" class="vs-source-scrub" data-source-scrub min="0" max="0" step="1" value="0" aria-label="${label('sourcePosition', 'Source position')}">
-   <div class="vs-source-marks">
-    <button type="button" data-source-action="mark-in" title="${label('sourceMarkIn', 'Mark in')} (I)"><span>${label('sourceMarkIn', 'Mark in')}</span><b aria-hidden="true">I</b> <small data-source-in-text>-</small></button>
-    <button type="button" data-source-action="mark-out" title="${label('sourceMarkOut', 'Mark out')} (O)"><span>${label('sourceMarkOut', 'Mark out')}</span><b aria-hidden="true">O</b> <small data-source-out-text>-</small></button>
-    <button type="button" data-source-action="go-in" title="${label('sourceGoIn', 'Go to in')}">${label('sourceGoIn', 'Go to in')}</button>
-    <button type="button" data-source-action="go-out" title="${label('sourceGoOut', 'Go to out')}">${label('sourceGoOut', 'Go to out')}</button>
-    <button type="button" data-source-action="clear-marks" title="${label('sourceClearMarks', 'Clear in and out')}"><span>${label('sourceClearMarks', 'Clear in and out')}</span>${icon('reset', 15)}</button>
-   </div>
-   <div class="vs-source-edits">
-    <button type="button" data-source-drag="picture" draggable="true" title="${label('sourcePartHint', 'Drag onto a track to place it. Enter overwrites at the edit point, Ctrl+Enter inserts.')}">${icon('video', 15)}<span>${label('sourcePicture', 'Picture only')}</span></button>
-    <button type="button" data-source-drag="sound" draggable="true" title="${label('sourcePartHint', 'Drag onto a track to place it. Enter overwrites at the edit point, Ctrl+Enter inserts.')}">${icon('audio', 15)}<span>${label('sourceSound', 'Sound only')}</span></button>
-    <button type="button" class="vs-source-insert" data-source-action="insert" title="${label('sourceInsert', 'Insert')} (,)">${label('sourceInsert', 'Insert')}</button>
-    <button type="button" data-source-action="overwrite" title="${label('sourceOverwrite', 'Overwrite')} (.)">${label('sourceOverwrite', 'Overwrite')}</button>
-   </div>
-  </div>
- </section>
- ${window.VideoStudioPlanBoard ? window.VideoStudioPlanBoard.shellMarkup(s) : ''}
- </main>
- <button type="button" class="vs-inspector-scrim" data-action="close-inspector" aria-label="${label('close', 'Close')}"></button>
- <aside class="vs-inspector" id="vs-inspector-${viewId}" aria-label="${label('inspector', 'Inspector')}"><div class="vs-inspector-head"><h2>${label('properties', 'Properties')}</h2><button type="button" class="vs-inspector-close" data-action="close-inspector" aria-label="${label('close', 'Close')}" title="${label('close', 'Close')}">${icon('close', 16)}</button></div><div data-inspector class="vs-inspector-body"></div></aside>
-</div>
-<div class="vs-resize" data-resize role="separator" aria-controls="vs-timeline-${viewId}" aria-orientation="horizontal" tabindex="0" aria-label="${label('resizeTimeline', 'Resize timeline')}" title="${label('resizeTimeline', 'Resize timeline')} (↑ ↓) · ${label('quality_auto', 'Auto')} (↵)"><span></span></div>
-<section class="vs-timeline-panel" id="vs-timeline-${viewId}" aria-label="${label('timeline', 'Timeline')}"><div data-timeline></div></section>
-<div class="vs-toast" data-notice role="status" aria-live="polite" hidden></div>
-<div class="vs-drop-overlay" data-drop-overlay hidden><div>${icon('upload', 34)}<strong>${label('dropToImport', 'Drop to import')}</strong><small>${label('dropFormats', 'Video, audio, PNG, JPEG, WebP, GIF or LUT')}</small></div></div>
-<div class="vs-modal-host" data-modal-host></div>
-<div class="vs-conflict-host" data-conflict-host></div>
-</div>`;
     }
     function trackTimelineDragging(s) {
         let active = !!s.timelineDragging;
@@ -535,17 +429,6 @@
         if (s.dirty && !(await saveUntilClean(s))) return;
         try { await loadProject(s, targetId); clearNotice(s); }
         catch (_) { showNotice(s, 'loadFailed', 'Could not open this project.', true); }
-    }
-    function renderEmptyProject(s) {
-        const stage = s.q('.vs-preview-stage');
-        const mat = s.q('.vs-preview-mat');
-        if (mat && !s.q('[data-no-project]')) mat.insertAdjacentHTML('beforeend', `<div class="vs-empty-project" data-no-project><div class="vs-empty-art" aria-hidden="true"><span>${icon('film', 30)}</span><span>${icon('play', 30)}</span><span>${icon('audio', 22)}</span></div><p class="vs-eyebrow">${esc(s, tr(s, 'emptyEyebrow', 'A new canvas'))}</p><h2>${esc(s, tr(s, 'emptyTitle', 'Make room for a story'))}</h2><p>${esc(s, tr(s, 'emptyCopy', 'Create a project to bring clips, sound and titles together.'))}</p><button type="button" class="vs-primary" data-action="new-project" ${s.readonly ? 'disabled' : ''}>${icon('plus', 16)}<span>${esc(s, tr(s, 'newProject', 'New project'))}</span></button></div>`);
-        if (stage) stage.classList.add('vs-no-project');
-        const timeline = s.q('[data-timeline]'); if (timeline) timeline.replaceChildren();
-        s.app.classList.add('vs-without-project');
-        s.app.querySelectorAll('[data-action="upload"],[data-action="browse"],[data-action="add-title"],[data-action="open-voiceover"],[data-sticker]').forEach(control => { control.disabled = true; });
-        renderAssets(s);
-        P.renderEffectsLibrary(s);
     }
     function populateCanvas(s) {
         const select = s.q('[data-canvas]');
@@ -960,7 +843,7 @@
         else if (event.key === '?') { event.preventDefault(); togglePopover(s, 'shortcuts'); }
     }
 
-    Object.assign(P, { dispose, layoutMarkup, appRender, initialize, disableWriteControls, loadProjects, loadProject, ensureTracks, createProject, createProjectPrompt, switchProject, renderEmptyProject, populateCanvas, renderToolbar, previewScale, renderUI, renderInspector, syncInspectorLock, setTransitionPicker, timelineOptions, addAssetToTrack, timelineAction, trackAction, addTrack, reorderTrack, handleInput, handleChange, handleClick, handleKeys });
+    Object.assign(P, { dispose, appRender, initialize, disableWriteControls, loadProjects, loadProject, ensureTracks, createProject, createProjectPrompt, switchProject, populateCanvas, renderToolbar, previewScale, renderUI, renderInspector, syncInspectorLock, setTransitionPicker, timelineOptions, addAssetToTrack, timelineAction, trackAction, addTrack, reorderTrack, handleInput, handleChange, handleClick, handleKeys });
 
     // The stage preview's current frame ({width, height, data}: top-down RGBA of rect in backing pixels) for smokes;
     // it reads only the app's own preview painter. null without a preview.

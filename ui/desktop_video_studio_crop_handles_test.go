@@ -44,6 +44,7 @@ require('./js/desktop/apps/video-studio-keyframe-edit.js');
 require('./js/desktop/apps/video-studio-picture.js');
 require('./js/desktop/apps/video-studio-inspector.js');
 require('./js/desktop/apps/video-studio-core.js');
+require('./js/desktop/apps/video-studio-fields.js');
 require('./js/desktop/apps/video-studio-stage.js');
 const P = window.VideoStudioParts;
 const near = (a, b, message) => assert(Math.abs(a - b) < 1e-9, message + ': ' + a + ' vs ' + b);

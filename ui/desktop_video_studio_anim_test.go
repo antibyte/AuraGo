@@ -164,6 +164,7 @@ assert(S.PLACE_MASKED.includes('uniform vec4 u_reveal;') && S.PLACE_MASKED.inclu
 assert(S.ANIM_MIX.startsWith('#version 300 es') && ['uniform sampler2D u_source;', 'uniform vec2 u_size;', 'uniform sampler2D u_base;', 'uniform float u_mix;'].every(text => S.ANIM_MIX.includes(text)), 'ANIM_MIX follows the pass contract');
 // A failed blur_in mix is an effect failure: the stage shows previewEffectFallback.
 window.VideoStudioParts = {PREF_TIMELINE: 'vs.timeline', tr: (s, key) => key};
+require('./js/desktop/apps/video-studio-fields.js');
 require('./js/desktop/apps/video-studio-stage.js');
 const notice = {textContent: '', hidden: true};
 window.VideoStudioParts.syncPreviewNotice({project: {}, q: selector => (selector === '[data-preview-notice]' ? notice : null), preview: {painterKind: () => 'gl', failedPrograms: () => [{kind: 'effect', id: 'anim:blur_in'}]}});

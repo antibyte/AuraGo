@@ -157,11 +157,12 @@ func TestVideoStudioReviewFixesWiring(t *testing.T) {
 		last = at
 	}
 	// The time button takes its name from its content (the time), so it carries no fixed aria-label.
-	button := regexp.MustCompile(`<button[^>]*data-action="goto-time"[^>]*>`).FindString(app)
-	if button == "" || strings.Contains(button, "aria-label") || !strings.Contains(app, `class="vs-sr-only"> – `) {
+	viewer := read("video-studio-stage.js")
+	button := regexp.MustCompile(`<button[^>]*data-action="goto-time"[^>]*>`).FindString(viewer)
+	if button == "" || strings.Contains(button, "aria-label") || !strings.Contains(viewer, `class="vs-sr-only"> – `) {
 		t.Errorf("the time button must be named by its content plus a visually hidden hint: %s", button)
 	}
-	if !strings.Contains(app, `<div class="vs-time" aria-live="off"><button type="button" class="vs-time-button"`) {
+	if !strings.Contains(viewer, `<div class="vs-time" aria-live="off"><button type="button" class="vs-time-button"`) {
 		t.Error("the time display must stay a silent live region")
 	}
 	inspector := read("video-studio-inspector.js")
@@ -327,9 +328,18 @@ func TestVideoStudioNavigationWiring(t *testing.T) {
 			t.Errorf("transport part does not export %s", want)
 		}
 	}
-	for _, want := range []string{"P.handleNavKeys(s, event)", "P.isNavShortcut(s, event)", "P.createShuttle({", "P.togglePlay(s)", `data-action="goto-time"`, `data-action="loop"`, "P.syncTransport(s)", "P.snapExtras(s, excludeMarkerId)"} {
+	for _, want := range []string{"P.handleNavKeys(s, event)", "P.isNavShortcut(s, event)", "P.createShuttle({", "P.togglePlay(s)", "P.syncTransport(s)", "P.snapExtras(s, excludeMarkerId)"} {
 		if !bytes.Contains(app, []byte(want)) {
 			t.Errorf("app shell does not wire %s", want)
+		}
+	}
+	viewer, err := os.ReadFile(filepath.Join("js", "desktop", "apps", "video-studio-stage.js"))
+	if err != nil {
+		t.Fatalf("viewer part: %v", err)
+	}
+	for _, want := range []string{`data-action="goto-time"`, `data-action="loop"`} {
+		if !bytes.Contains(viewer, []byte(want)) {
+			t.Errorf("the viewer has no %s", want)
 		}
 	}
 }
@@ -427,7 +437,7 @@ func TestVideoStudioNavigationLoadOrder(t *testing.T) {
 	if err != nil {
 		t.Fatalf("server browser fixture: %v", err)
 	}
-	order := []string{"video-studio-icons.js", "video-studio-time.js", "video-studio-effects.js", "video-studio-picture.js", "video-studio-anim.js", "video-studio-scope-math.js", "video-studio-media.js", "video-studio-gl.js", "video-studio-shaders.js", "video-studio-compositor.js", "video-studio-painter2d.js","video-studio-preview.js", "video-studio-timeline.js","video-studio-ruler.js", "video-studio-edit.js", "video-studio-keyframe-edit.js", "video-studio-navigation.js", "video-studio-source-edit.js", "video-studio-folders.js", "video-studio-inspector.js", "video-studio-colorwheel.js", "video-studio-core.js", "video-studio-library.js", "video-studio-effects-library.js", "video-studio-artwork.js", "video-studio-jobs.js", "video-studio-stage.js", "video-studio-mask.js", "video-studio-editing.js", "video-studio-keyframes.js", "video-studio-inspector-effects.js", "video-studio-source.js", "video-studio-tracks.js", "video-studio-markers.js", "video-studio-transport.js", "video-studio-rangerender.js", "video-studio-scopes.js", "video-studio-derive.js", "video-studio-projects.js", "video-studio-mediabin.js", "video-studio-menus.js", "video-studio-plan-board.js", "video-studio-plan.js", "video-studio.js"}
+	order := []string{"video-studio-icons.js", "video-studio-time.js", "video-studio-effects.js", "video-studio-picture.js", "video-studio-anim.js", "video-studio-scope-math.js", "video-studio-media.js", "video-studio-gl.js", "video-studio-shaders.js", "video-studio-compositor.js", "video-studio-painter2d.js","video-studio-preview.js", "video-studio-timeline.js","video-studio-ruler.js", "video-studio-edit.js", "video-studio-keyframe-edit.js", "video-studio-navigation.js", "video-studio-source-edit.js", "video-studio-folders.js", "video-studio-inspector.js", "video-studio-colorwheel.js", "video-studio-core.js", "video-studio-workspace.js", "video-studio-tips.js", "video-studio-rows.js", "video-studio-fields.js", "video-studio-library.js", "video-studio-effects-library.js", "video-studio-artwork.js", "video-studio-jobs.js", "video-studio-export.js", "video-studio-stage.js", "video-studio-mask.js", "video-studio-editing.js", "video-studio-keyframes.js", "video-studio-inspector-effects.js", "video-studio-source.js", "video-studio-tracks.js", "video-studio-markers.js", "video-studio-transport.js", "video-studio-jog.js", "video-studio-rangerender.js", "video-studio-scopes.js", "video-studio-grade.js", "video-studio-colour.js", "video-studio-clip-canvas.js", "video-studio-clip-handles.js", "video-studio-meter.js", "video-studio-derive.js", "video-studio-projects.js", "video-studio-mediabin.js", "video-studio-menus.js", "video-studio-start.js", "video-studio-palette.js", "video-studio-phone.js", "video-studio-plan-board.js", "video-studio-plan.js", "video-studio-layout.js", "video-studio.js"}
 	for name, source := range map[string][]byte{"module loader": loader, "ui browser fixture": fixture, "server browser fixture": server} {
 		last := -1
 		for _, file := range order {

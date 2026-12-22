@@ -1,12 +1,11 @@
 (function () {
     'use strict';
 
-    // Library rail: media bin (folders, grid and list, sorting, posters), uploads and file drops, AI panel and timeline
-    // media layers. The bin's actions (dialogs, menus, removal, drops) live in video-studio-mediabin.js.
+    // Library rail: its markup, the media bin (folders, grid and list, sorting, posters), uploads and file drops, and the
+    // AI panel. The bin's actions (dialogs, menus, removal, drops) live in video-studio-mediabin.js.
     const P = window.VideoStudioParts;
     const { API, PREF_MEDIA_VIEW, PREF_MEDIA_SORT } = P;
     const T = (...args) => P.T(...args);
-    const clamp = (...args) => P.clamp(...args);
     const esc = (...args) => P.esc(...args);
     const icon = (...args) => P.icon(...args);
     const idempotencyKey = (...args) => P.idempotencyKey(...args);
@@ -27,6 +26,24 @@
     const COLUMN_KEYS = { name: 'colName', duration: 'colDuration', resolution: 'colResolution', frame_rate: 'colFrameRate', codec: 'colCodec', size: 'colSize', usage: 'colUsage' };
     const COLUMN_FALLBACKS = { name: 'Name', duration: 'Duration', resolution: 'Resolution', frame_rate: 'Frame rate', codec: 'Codec', size: 'Size', usage: 'Used' };
 
+    // The library column; the layout (video-studio-layout.js) wraps it.
+    function libraryMarkup(s, label) {
+        const viewId = esc(s, s.id);
+        const tab = (name, iconName, key, fallback) => `<button type="button" role="tab" data-tab="${name}" aria-selected="${name === 'media'}" aria-controls="vs-panel-${viewId}-${name}" id="vs-tab-${viewId}-${name}" title="${label(key, fallback)}" ${name === 'media' ? '' : 'tabindex="-1"'}>${icon(iconName, 16)}<span>${label(key, fallback)}</span></button>`;
+        const presets = Object.keys(P.TITLE_PRESETS).map(name => `<button type="button" class="vs-preset vs-preset-${name}" data-action="add-title" data-preset="${name}"><span class="vs-preset-sample" aria-hidden="true">${label('presetSample_' + name, name === 'lower' ? 'Name' : 'Aa')}</span><span class="vs-preset-text"><strong>${label('preset_' + name, name)}</strong><small>${label('presetHint_' + name, '')}</small></span>${icon('plus', 16, 'vs-icon vs-preset-add')}</button>`).join('');
+        return `<div class="vs-tabs" role="tablist" aria-label="${label('library', 'Library')}">${tab('media', 'film', 'media', 'Media')}${tab('text', 'text', 'textTab', 'Text')}${tab('stickers', 'sticker', 'stickersTab', 'Stickers')}${tab('effects', 'effects', 'effectsTab', 'Effects')}${tab('ai', 'sparkle', 'aiTab', 'AI')}</div>
+  <div class="vs-tab-panel vs-media-panel" data-panel="media" role="tabpanel" id="vs-panel-${viewId}-media" aria-labelledby="vs-tab-${viewId}-media">
+   <div class="vs-import"><button type="button" class="vs-import-main" data-action="upload">${icon('upload', 16)}<span>${label('upload', 'Upload')}</span></button><button type="button" data-action="browse">${icon('folder', 16)}<span>${label('browseShort', 'From files')}</span></button><button type="button" class="vs-import-voice" data-action="open-voiceover" hidden>${icon('audio', 16)}<span>${label('voiceover.button', 'Voiceover')}</span></button><input type="file" data-file-input accept="video/*,audio/*,image/png,image/jpeg,image/webp,image/gif,.cube" multiple hidden data-vd-picker="video-studio" data-vd-picker-path="Videos"></div>
+   <div class="vs-media-tools"><label class="vs-search">${icon('search', 15)}<input type="search" data-search placeholder="${label('searchMedia', 'Search media')}" aria-label="${label('searchMedia', 'Search media')}"></label><div class="vs-filter" role="group" aria-label="${label('filterMedia', 'Filter media')}" data-filters></div></div>
+   <div class="vs-media-bar" data-media-bar></div>
+   <div class="vs-asset-grid" data-assets></div>
+   <div class="vs-media-foot"><span data-asset-count></span><span>${label('dropHint', 'Drop files anywhere to import')}</span></div>
+  </div>
+  <div class="vs-tab-panel" data-panel="text" role="tabpanel" id="vs-panel-${viewId}-text" aria-labelledby="vs-tab-${viewId}-text" hidden><p class="vs-panel-intro">${label('textIntro', 'Text lands at the playhead on a free overlay track. Select it to change words and style.')}</p><div class="vs-preset-list">${presets}</div></div>
+  <div class="vs-tab-panel" data-panel="stickers" role="tabpanel" id="vs-panel-${viewId}-stickers" aria-labelledby="vs-tab-${viewId}-stickers" hidden><p class="vs-panel-intro">${label('stickerHint', 'Add a small original graphic at the playhead.')}</p><div data-sticker-library></div></div>
+  <div class="vs-tab-panel vs-effects-panel" data-panel="effects" role="tabpanel" id="vs-panel-${viewId}-effects" aria-labelledby="vs-tab-${viewId}-effects" hidden><div data-effects-library></div></div>
+  <div class="vs-tab-panel vs-ai-panel" data-panel="ai" role="tabpanel" id="vs-panel-${viewId}-ai" aria-labelledby="vs-tab-${viewId}-ai" hidden data-ai-panel></div>`;
+    }
     // Multipart uploads go through XHR so the media bin can show upload progress.
     function upload(s, url, form, onProgress) {
         return new Promise((resolve, reject) => {
@@ -271,44 +288,6 @@
             if (thumb && !thumb.style.backgroundImage && asset && asset.kind === 'video' && !s.q('[data-inspector]').contains(document.activeElement)) renderInspector(s);
         });
     }
-    function clipMedia(s, asset, clip, track, pxPerFrame, width) {
-        if (clip.text || !asset.kind) return '';
-        const fps = window.VideoStudioTime.rate(s.project);
-        const speed = Number(clip.speed) > 0 ? Number(clip.speed) : 1;
-        if (track.kind === 'audio' || asset.kind === 'audio') {
-            const data = s.media.peaks(asset);
-            if (!data || !data.peaks.length) return '';
-            const points = Math.max(2, Math.min(600, Math.round(width / 2)));
-            const key = [asset.id, clip.offset, clip.duration, points, clip.volume, fps, speed].join('|');
-            s.waveCache = s.waveCache || new Map();
-            let path = s.waveCache.get(key);
-            if (!path) {
-                const top = [], bottom = [];
-                for (let k = 0; k < points; k++) {
-                    const frame = clip.offset + k / (points - 1) * clip.duration * speed;
-                    const value = Math.min(1, (data.peaks[Math.min(data.peaks.length - 1, Math.floor(frame / fps * data.perSecond))] || 0) * Math.max(0.15, Math.min(1.6, Number(clip.volume == null ? 1 : clip.volume))));
-                    top.push(`${k},${(50 - value * 46).toFixed(1)}`);
-                    bottom.unshift(`${k},${(50 + value * 46).toFixed(1)}`);
-                }
-                path = 'M' + top.join('L') + 'L' + bottom.join('L') + 'Z';
-                if (s.waveCache.size > 400) s.waveCache.clear();
-                s.waveCache.set(key, path);
-            }
-            return `<svg class="vs-wave" viewBox="0 0 ${points - 1} 100" preserveAspectRatio="none" aria-hidden="true"><path d="${path}"/></svg>`;
-        }
-        const thumbs = s.media.thumbs(asset);
-        if (!thumbs.length) return '';
-        const ratio = clamp((Number(asset.width) || 16) / (Number(asset.height) || 9), 0.45, 2.4);
-        const tile = Math.max(24, Math.round(40 * ratio));
-        const count = Math.min(48, Math.ceil(width / tile));
-        let tiles = '';
-        for (let i = 0; i < count; i++) {
-            // Source frames through the clip's time map (speed or ramp), so a ramped clip's tiles show what plays there.
-            const thumb = window.VideoStudioMedia.pickThumb(thumbs, (clip.offset + window.VideoStudioEffects.clipSource(clip, (i * tile + tile / 2) / pxPerFrame)) / fps);
-            if (thumb) tiles += `<i style="left:${i * tile}px;width:${tile}px;background-image:url('${esc(s, thumb.url)}')"></i>`;
-        }
-        return `<span class="vs-filmstrip">${tiles}</span>`;
-    }
     function isFileDrag(event) { return Array.from(event.dataTransfer && event.dataTransfer.types || []).includes('Files'); }
     function fileDrag(s, event, active) {
         if (active && !isFileDrag(event)) return;
@@ -457,5 +436,6 @@
         host.innerHTML = `<div class="vs-ai-card"><span class="vs-ai-art" aria-hidden="true">${icon('sparkle', 30)}</span><h3>${esc(s, tr(s, 'generateTitle', 'Generate a clip'))}</h3><p>${esc(s, tr(s, 'aiIntro', 'Describe a scene and the configured provider creates a short clip. It appears in your media library when it is ready.'))}</p>${generation && generation.provider ? `<p class="vs-ai-provider">${icon('info', 13)} ${esc(s, tr(s, 'usingModel', 'Provider'))}: ${esc(s, generation.provider)}${generation.model ? ' · ' + esc(s, generation.model) : ''}</p>` : ''}${reason ? `<p class="vs-hint vs-ai-reason">${esc(s, reason)}</p>` : ''}<button type="button" class="vs-primary" data-action="open-ai" ${ready && !s.readonly ? '' : 'disabled'}>${icon('sparkle', 16)}<span>${esc(s, tr(s, 'generateStart', 'Describe a clip'))}</span></button></div>`;
     }
 
-    Object.assign(P, { upload, renderPreviewEmpty, assetKindLabel, renderFilters, renderAssets, scheduleMediaRefresh, clipMedia, isFileDrag, fileDrag, importFiles, uploadFile, importDesktopFile, setTab, handleTabKeys, renderAIPanel, uploadLabel, updateUploadCard, posterURL, thumbFor, formatBytes, frameRateLabel, resolutionLabel, readMediaPrefs, writeMediaPrefs, renderMediaBar, focusSelector, LIST_COLUMNS, SORT_KEYS });
+    (P.regions = P.regions || {}).library = { markup: libraryMarkup };
+    Object.assign(P, { upload, renderPreviewEmpty, assetKindLabel, renderFilters, renderAssets, scheduleMediaRefresh, isFileDrag, fileDrag, importFiles, uploadFile, importDesktopFile, setTab, handleTabKeys, renderAIPanel, uploadLabel, updateUploadCard, posterURL, thumbFor, formatBytes, frameRateLabel, resolutionLabel, readMediaPrefs, writeMediaPrefs, renderMediaBar, focusSelector, LIST_COLUMNS, SORT_KEYS });
 })();

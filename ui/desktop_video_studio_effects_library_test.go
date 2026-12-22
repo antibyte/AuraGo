@@ -40,7 +40,10 @@ func TestVideoStudioEffectsLibraryModel(t *testing.T) {
 		return string(data)
 	}
 	app, library := read("video-studio.js"), read("video-studio-library.js")
-	for _, want := range []string{"tab('effects', 'effects', 'effectsTab', 'Effects')", `data-panel="effects"`, "<div data-effects-library></div>", "P.wireEffectsLibrary(s);", "P.renderEffectsLibrary(s);", "'shortcutEffectMove'", `accept="video/*,audio/*,image/png,image/jpeg,image/webp,image/gif,.cube"`, "if (asset.kind === 'lut') return P.dropLUTAsset(s, asset, trackId, at);"} {
+	if !strings.Contains(read("video-studio-layout.js"), "'shortcutEffectMove'") {
+		t.Error("video-studio-layout.js lacks the effect move shortcut")
+	}
+	for _, want := range []string{"P.wireEffectsLibrary(s);", "P.renderEffectsLibrary(s);", "if (asset.kind === 'lut') return P.dropLUTAsset(s, asset, trackId, at);"} {
 		if !strings.Contains(app, want) {
 			t.Errorf("video-studio.js lacks %s", want)
 		}
@@ -48,7 +51,7 @@ func TestVideoStudioEffectsLibraryModel(t *testing.T) {
 	if wire, attach := strings.Index(app, "P.wireEffectsLibrary(s);"), strings.Index(app, "s.detachTimeline = T().attach("); wire < attach {
 		t.Error("the effects library must wire its timeline drop after the timeline's own listeners")
 	}
-	for _, want := range []string{"window.VideoStudioEffectsLibrary.isLUTFile(file.name)", "'.cube'", "P.lutUploadNotice(s, error.body)"} {
+	for _, want := range []string{"tab('effects', 'effects', 'effectsTab', 'Effects')", `data-panel="effects"`, "<div data-effects-library></div>", `accept="video/*,audio/*,image/png,image/jpeg,image/webp,image/gif,.cube"`, "window.VideoStudioEffectsLibrary.isLUTFile(file.name)", "'.cube'", "P.lutUploadNotice(s, error.body)"} {
 		if !strings.Contains(library, want) {
 			t.Errorf("video-studio-library.js lacks %s", want)
 		}
@@ -214,11 +217,11 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 //     the 2a behaviour;
 //   - the tab's markup: transition items with their generated icons and the unavailable title.
 func TestVideoStudioEffectsLibraryTransitions(t *testing.T) {
-	stage, err := os.ReadFile(filepath.Join("js", "desktop", "apps", "video-studio-stage.js"))
+	fields, err := os.ReadFile(filepath.Join("js", "desktop", "apps", "video-studio-fields.js"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(stage), "function applyTransition(s, type, frames, clipId) {") {
+	if !strings.Contains(string(fields), "function applyTransition(s, type, frames, clipId) {") {
 		t.Error("applyTransition must take the outgoing clip as its 4th parameter")
 	}
 	runVideoStudioKeyframesScript(t, videoStudioKeyframePartsPrelude+`
@@ -226,6 +229,7 @@ require('./js/desktop/apps/video-studio-picture.js');
 require('./js/desktop/apps/video-studio-anim.js');
 require('./js/desktop/apps/video-studio-icons.js');
 require('./js/desktop/apps/video-studio-effects-library.js');
+require('./js/desktop/apps/video-studio-fields.js');
 require('./js/desktop/apps/video-studio-stage.js');
 const L = window.VideoStudioEffectsLibrary;
 FX.adopt(undefined, undefined);

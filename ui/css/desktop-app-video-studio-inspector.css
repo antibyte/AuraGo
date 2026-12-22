@@ -1,0 +1,199 @@
+/* Video Studio: inspector */
+
+.vs-app .vs-crop-mode[aria-pressed="true"] { border-color: var(--vs-accent-border); background: var(--vs-sel); color: var(--vs-sel-text); }
+
+/* Inspector */
+.vs-inspector-head { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; min-height: 38px; padding: 4px 12px; border-bottom: 1px solid var(--vs-border); background: var(--vs-bar); box-shadow: var(--vs-bar-edge); }
+.vs-inspector-head h2 { margin: 0; font-family: var(--vs-cap-font); font-size: 13px; text-transform: var(--vd-mat-label-transform, uppercase); letter-spacing: var(--vd-mat-label-tracking, .08em); color: var(--vs-cap-color); }
+.vs-inspector-close { display: none; width: 30px; min-height: 30px; padding: 0; }
+.vs-inspector-body { flex: 1 1 auto; overflow: auto; padding: 0 10px 12px; }
+.vs-insp-head { display: flex; align-items: center; gap: 10px; padding: 12px 0; }
+.vs-insp-thumb { flex: 0 0 auto; display: grid; place-items: center; width: 48px; height: 34px; border-radius: 7px; background: var(--vs-accent-soft) center / cover no-repeat; color: var(--vs-accent); }
+.vs-insp-thumb.vs-kind-audio { background-color: color-mix(in srgb, var(--vs-clip-audio) 22%, transparent); color: var(--vs-clip-audio); }
+.vs-insp-thumb.vs-kind-text { background-color: color-mix(in srgb, var(--vs-clip-text) 22%, transparent); color: var(--vs-clip-text); }
+.vs-insp-thumb.vs-kind-lut { background: linear-gradient(135deg, #1f6f8b, #d9822b); color: #fff; }
+.vs-insp-title { min-width: 0; display: grid; gap: 1px; }
+.vs-insp-title strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; }
+.vs-insp-title small { font-size: 11.5px; color: var(--vs-muted); }
+.vs-insp-head { border-bottom: 1px solid var(--vs-border); }
+.vs-insp-title { flex: 1; }
+.vs-insp-meta { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+.vs-insp-meta small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.vs-insp-actions { display: flex; gap: 2px; flex: 0 0 auto; }
+.vs-insp-actions .vs-icon-button { width: 28px; min-height: 28px; }
+.vs-insp-locked { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--vs-warn) 12%, transparent); font-size: 12px; }
+.vs-insp-section { padding: 14px 0; border-bottom: 1px solid var(--vs-border); }
+.vs-insp-section:last-child { border-bottom: 0; }
+.vs-insp-section h3 { display: flex; align-items: center; gap: 7px; margin: 0 0 10px; font-family: var(--vs-head-font); font-size: 12px; font-weight: var(--vd-mat-heading-weight, 650); letter-spacing: var(--vd-mat-heading-tracking, .02em); text-transform: var(--vd-mat-heading-transform, none); color: var(--vs-head-color); }
+.vs-insp-section h3 .vs-icon { color: var(--vs-muted); }
+.vs-text-group .vs-field-row { grid-template-columns: 1fr 86px; }
+.vs-text-group .vs-text-tools { grid-template-columns: auto 1fr auto; }
+.vs-text-group .vs-bg-row { grid-template-columns: auto 1fr; }
+.vs-text-group .vs-bg-row .vs-slider-compact { grid-template-columns: 1fr 44px; }
+.vs-position { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.vs-position-grid { display: grid; grid-template-columns: repeat(3, 24px); grid-template-rows: repeat(3, 18px); gap: 3px; padding: 5px; border: 1px solid var(--vs-border); border-radius: 8px; background: var(--vs-inset); }
+.vs-position-grid button { display: grid; place-items: center; padding: 0; border: 0; border-radius: 4px; background: transparent; }
+.vs-position-grid button i { width: 8px; height: 6px; border-radius: 2px; background: var(--vs-muted); opacity: .55; }
+.vs-position-grid button:hover { background: var(--vs-accent-soft); }
+.vs-position-grid button:hover i { background: var(--vs-accent); opacity: 1; }
+.vs-fine { margin-top: 12px; font-size: 12px; color: var(--vs-muted); }
+.vs-fine-toggle { display: inline-flex; align-items: center; gap: 5px; color: var(--vs-muted); font-weight: 600; }
+.vs-fine-toggle .vs-icon { transition: transform .15s; transform: rotate(-90deg); }
+.vs-fine-toggle[aria-expanded="true"] .vs-icon { transform: none; }
+/* Keyframe controls (2b): stopwatch, diamond and previous/next under each keyframable value (a row of their own, so the
+   narrow inspector keeps its slider width). The focus ring is the app's :focus-visible outline. */
+.vs-kf-line { display: grid; margin-top: 8px; }
+.vs-kf-line > .vs-slider { margin-top: 0; }
+.vs-kf-line > .vs-kf-tools { justify-self: end; margin-top: 2px; }
+.vs-kf-field { display: grid; gap: 3px; min-width: 0; align-content: start; }
+.vs-kf-tools { display: inline-flex; align-items: center; gap: 1px; }
+.vs-app .vs-kf-button { display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--vs-muted); }
+.vs-app .vs-kf-button:hover:not(:disabled) { background: var(--vs-control-hover); color: var(--vs-text); }
+.vs-app .vs-kf-button[aria-pressed="true"] { color: var(--vs-accent); }
+.vs-app .vs-kf-stopwatch[aria-pressed="true"] { border-color: var(--vs-accent-border); background: var(--vs-sel); color: var(--vs-sel-text); }
+/* Transition picker (2e, plan index §4.9): the summary shows the current type and opens the inline panel with None and
+   one group per registry category. The icons are generated SVG (VideoStudioIcons.transition, .vs-tx-icon). */
+.vs-tx { display: grid; gap: 8px; }
+.vs-app .vs-tx-summary { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 36px; padding: 6px 10px; border: 1px solid var(--vs-btn-border); border-radius: var(--vs-btn-radius); background: var(--vs-btn); box-shadow: var(--vs-btn-shadow); color: var(--vs-btn-text); font-size: 12.5px; text-align: left; }
+.vs-app .vs-tx-summary > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-app .vs-tx-summary:hover:not(:disabled) { border-color: var(--vs-accent-border); }
+.vs-app .vs-tx-summary[aria-expanded="true"] { border-color: var(--vs-accent); background: var(--vs-sel); color: var(--vs-sel-text); }
+.vs-app .vs-tx-summary[aria-expanded="true"] > .vs-icon { transform: rotate(180deg); }
+.vs-tx-icon { flex: none; display: block; border-radius: 3px; }
+.vs-tx-picker { display: grid; gap: 10px; padding: 10px; border: 1px solid var(--vs-border); border-radius: 10px; background: color-mix(in srgb, var(--vs-inset) 55%, transparent); }
+.vs-tx-group h4 { margin: 0 0 6px; font-family: var(--vs-cap-font); font-size: 11px; font-weight: 650; letter-spacing: var(--vd-mat-label-tracking, .03em); text-transform: var(--vd-mat-label-transform, uppercase); color: var(--vs-cap-color); }
+.vs-tx-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 5px; }
+.vs-app .vs-tx-list button { display: grid; justify-items: center; align-content: start; gap: 4px; min-width: 0; padding: 6px 3px; border: 1px solid var(--vs-btn-border); border-radius: var(--vs-card-radius); background: var(--vs-btn); box-shadow: var(--vs-btn-shadow); font-size: 10.5px; line-height: 1.25; color: var(--vs-btn-text); text-align: center; }
+.vs-app .vs-tx-list button span { max-width: 100%; overflow-wrap: anywhere; }
+.vs-app .vs-tx-list button:hover:not(:disabled) { border-color: var(--vs-accent-border); background: var(--vs-btn-hover); }
+.vs-app .vs-tx-list button[aria-pressed="true"] { border-color: var(--vs-accent); background: var(--vs-sel); color: var(--vs-sel-text); }
+.vs-app .vs-tx-list button:disabled { opacity: .5; cursor: default; }
+.vs-text-status { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; font-size: 12px; color: var(--vs-muted); }
+.vs-text-status.is-error { color: color-mix(in srgb, var(--vs-danger) 80%, var(--vs-text)); }
+.vs-insp-empty .vs-facts { margin: 0; }
+.vs-facts { display: grid; gap: 6px; margin: 0 0 14px; }
+.vs-facts > div { display: flex; justify-content: space-between; gap: 12px; font-size: 12.5px; }
+.vs-facts dt { color: var(--vs-muted); }
+.vs-facts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-insp-tips ol { margin: 0; padding-left: 20px; display: grid; gap: 7px; font-size: 12.5px; line-height: 1.45; }
+.vs-insp-tips li::marker { color: var(--vs-accent); font-weight: 700; }
+.vs-insp-empty .vs-hint { margin-top: 14px; padding: 9px 10px; border-radius: 8px; background: var(--vs-inset); }
+.vs-inspector-scrim { display: none; }
+.vs-insp-meta small .vs-icon { margin-right: 4px; vertical-align: -2px; }
+.vs-clip-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.vs-clip-actions button { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 4px 9px; border: 1px solid var(--vs-btn-border); border-radius: var(--vs-btn-radius); background: var(--vs-btn); box-shadow: var(--vs-btn-shadow); color: var(--vs-btn-text); font: inherit; font-size: 12px; cursor: pointer; }
+.vs-clip-actions button[aria-pressed="true"] { border-color: var(--vs-accent-border); background: var(--vs-sel); color: var(--vs-sel-text); }
+.vs-clip-actions button:disabled { opacity: .45; cursor: default; }
+@container vs-app (max-width: 920px) {
+    .vs-inspector-close { display: grid; }
+}
+
+/* Markers */
+.vs-marker-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.vs-marker-list li { display: flex; gap: 6px; align-items: center; }
+.vs-marker-list li > button:first-child { flex: 1; display: flex; gap: 8px; align-items: center; justify-content: flex-start; min-width: 0; text-align: left; }
+.vs-marker-list li > button:first-child > span:nth-child(2) { flex: 0 0 auto; font: 12px/1.2 ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
+.vs-marker-list li > button:first-child > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Set in / Set out in the inspector: two equal columns that shrink with the drawer; a long label ends in an ellipsis. */
+.vs-inout-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; margin-top: 8px; }
+.vs-inout-actions button { min-width: 0; }
+.vs-inout-actions button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.vs-marker-dot { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; background: var(--vs-marker-color, var(--vs-accent)); }
+
+/* Speed ramp presets */
+.vs-ramp-presets { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.vs-app .vs-ramp-presets button { display: grid; justify-items: center; gap: 4px; min-width: 0; padding: 6px 2px; border: 1px solid var(--vs-btn-border); border-radius: var(--vs-card-radius); background: var(--vs-btn); box-shadow: var(--vs-btn-shadow); color: var(--vs-btn-text); font-size: 10.5px; }
+.vs-app .vs-ramp-presets button:hover:not(:disabled) { background: var(--vs-btn-hover); }
+.vs-ramp-presets button span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; max-width: 100%; overflow: hidden; overflow-wrap: anywhere; text-align: center; line-height: 1.2; }
+.vs-ramp-glyph { width: 30px; height: 18px; }
+.vs-ramp-glyph path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.vs-ramp-actions { margin-top: 10px; align-items: center; }
+.vs-ramp-notice { display: flex; align-items: flex-start; gap: 6px; color: var(--vs-warn); }
+/* In and out animations (2e Task 15, video-studio-inspector.js): a preset list and a length slider per side, above the
+   speed ramp. The hint shows while the render plays a side over half the clip. */
+.vs-anim { display: grid; gap: 12px; }
+.vs-anim-side { display: grid; gap: 2px; min-width: 0; }
+.vs-anim-preset select { width: 100%; min-width: 0; }
+.vs-anim-length { margin-top: 2px; }
+.vs-anim-clamped { display: flex; align-items: flex-start; gap: 6px; margin: 2px 0 0; }
+.vs-anim-clamped[hidden] { display: none; }
+.vs-ramp-head { margin-top: 14px; }
+.vs-ramp-head + .vs-ramp-presets { margin-top: 6px; }
+
+/* Effects section (2c Task 14, video-studio-inspector-effects.js): the effect stack, the crop fields and flips of the
+   Picture section, and the "+ Effect" menu headings. */
+.vs-fx-count { margin-left: auto; font-size: 11px; font-weight: 600; color: var(--vs-muted); font-variant-numeric: tabular-nums; }
+.vs-fx-stack { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.vs-fx-entry { border: 1px solid var(--vs-border); border-radius: var(--vs-card-radius); background: var(--vs-card-flat); }
+.vs-fx-entry.is-off .vs-fx-body, .vs-fx-entry.is-off .vs-fx-name { opacity: .55; }
+.vs-fx-entry.is-dragging { opacity: .5; }
+.vs-fx-entry.is-drop-before { box-shadow: 0 -2px 0 var(--vs-accent); }
+.vs-fx-entry.is-drop-after { box-shadow: 0 2px 0 var(--vs-accent); }
+.vs-fx-head { display: flex; align-items: center; gap: 2px; min-height: 32px; padding: 2px 4px 2px 2px; }
+.vs-fx-grip { flex: 0 0 auto; display: grid; place-items: center; width: 18px; height: 24px; color: var(--vs-muted); cursor: grab; }
+.vs-app .vs-fx-toggle { flex: 1; display: flex; align-items: center; gap: 4px; min-width: 0; height: 28px; padding: 0 4px; border: 0; border-radius: 6px; background: transparent; color: var(--vs-text); font-size: 12px; font-weight: 650; text-align: left; }
+.vs-app .vs-fx-toggle:hover { background: var(--vs-control-hover); }
+.vs-fx-toggle .vs-icon { flex: 0 0 auto; transition: transform .15s ease; }
+.vs-fx-toggle[aria-expanded="false"] .vs-icon { transform: rotate(-90deg); }
+.vs-fx-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-fx-badge { flex: 0 0 auto; padding: 1px 6px; border-radius: 999px; background: var(--vs-inset); color: var(--vs-muted); font-size: 10.5px; font-weight: 600; white-space: nowrap; }
+.vs-fx-badge.is-warn { background: color-mix(in srgb, var(--vs-warn) 22%, transparent); color: var(--vs-warn); }
+.vs-app .vs-fx-switch { position: relative; flex: 0 0 auto; width: 30px; height: 18px; margin: 0 4px; padding: 0; border: 1px solid var(--vs-border-strong); border-radius: 999px; background: var(--vs-inset); }
+.vs-fx-switch span { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--vs-muted); transition: transform .15s ease, background .15s ease; }
+.vs-app .vs-fx-switch[aria-checked="true"] { border-color: var(--vs-accent-border); background: var(--vs-accent-soft); }
+.vs-fx-switch[aria-checked="true"] span { transform: translateX(12px); background: var(--vs-accent); }
+.vs-fx-body { padding: 0 10px 10px; }
+.vs-fx-line { margin-top: 6px; }
+.vs-fx-lut { display: grid; gap: 6px; margin-top: 8px; }
+.vs-fx-lut .vs-chip-button { justify-self: start; }
+.vs-fx-actions { display: flex; gap: 6px; margin-top: 8px; }
+.vs-fx-hint { display: flex; align-items: flex-start; gap: 6px; margin: 0 0 8px; }
+.vs-fx-picture { margin-top: 12px; }
+.vs-fx-subhead { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--vs-muted); }
+.vs-fx-crop { margin-top: 6px; }
+.vs-fx-flips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.vs-app .vs-fx-flip[aria-pressed="true"] { border-color: var(--vs-accent-border); background: var(--vs-sel); color: var(--vs-sel-text); }
+.vs-fx-menu-heading { padding: 6px 12px 2px; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--vs-muted); }
+/* Compositing (2d Task 14): the Picture section's blend list and mask block, and a chroma_key entry's key colour with
+   its green and blue screen presets. */
+.vs-blend-field { display: grid; gap: 6px; }
+.vs-blend-field select { width: 100%; min-width: 0; }
+.vs-blend-hint { display: flex; align-items: flex-start; gap: 6px; margin: 6px 0 0; }
+.vs-mask-set { display: flex; margin-top: 6px; }
+.vs-mask-fields { margin-top: 6px; }
+.vs-mask-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.vs-app .vs-mask-mode[aria-pressed="true"] { border-color: var(--vs-accent-border); background: var(--vs-sel); color: var(--vs-sel-text); }
+/* The Picture section's chip buttons (Full frame, Crop in the preview, the flips, Invert mask, Edit mask in the
+   preview) wrap their label inside the column instead of widening the inspector. In Greek, "Edit mask in the preview"
+   (.vs-mask-mode) was wider than the 320 px drawer's column and made [data-inspector] scroll sideways (2f F1, measured
+   by the narrow-drawer check of TestDesktopVideoStudioAnimBrowser/inspector). */
+.vs-position .vs-chip-button, .vs-fx-flips .vs-chip-button, .vs-mask-actions .vs-chip-button { max-width: 100%; min-width: 0; justify-content: flex-start; white-space: normal; text-align: left; }
+.vs-position .vs-chip-button > .vs-icon, .vs-fx-flips .vs-chip-button > .vs-icon, .vs-mask-actions .vs-chip-button > .vs-icon { flex: none; }
+.vs-key-color { display: grid; gap: 6px; margin-top: 6px; }
+.vs-key-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.vs-key-swatch { display: inline-block; flex: 0 0 auto; width: 12px; height: 12px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); }
+.vs-key-preset[data-fx-key-preset="green"] .vs-key-swatch { background: #00b140; }
+.vs-key-preset[data-fx-key-preset="blue"] .vs-key-swatch { background: #0047bb; }
+.vs-app .vs-key-preset[aria-pressed="true"] { border-color: var(--vs-accent-border); background: var(--vs-sel); color: var(--vs-sel-text); }
+@media (prefers-reduced-motion: reduce) { .vs-fx-switch span, .vs-fx-toggle .vs-icon { transition: none; } }
+
+/* Colour wheels (2c Task 15, video-studio-colorwheel.js) and the color entry's panel. The temperature track runs blue
+   to orange (higher K warms), tint green to magenta. */
+.vs-fx-color { display: grid; }
+.vs-wheel-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 6px 0 4px; }
+.vs-wheel-cell { display: grid; justify-items: center; gap: 3px; min-width: 0; }
+.vs-wheel-title { font-size: 11.5px; font-weight: 600; color: var(--vs-muted); }
+.vs-wheel { width: 100%; max-width: 92px; aspect-ratio: 1; border-radius: 50%; cursor: crosshair; touch-action: none; }
+.vs-app .vs-wheel:focus-visible { outline: 2px solid var(--vs-accent); outline-offset: 2px; }
+.vs-wheel[aria-disabled="true"] { cursor: not-allowed; opacity: .5; }
+.vs-wheel-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.vs-wheel-disc { fill: var(--vs-panel-strong); stroke: var(--vs-border-strong); stroke-width: .02; }
+.vs-wheel-cross { fill: none; stroke: var(--vs-border-strong); stroke-width: .015; }
+.vs-wheel-point { fill: #fff; stroke: #0b0d11; stroke-width: .035; }
+.vs-wheel-cell .vs-kf-tools { flex-wrap: wrap; justify-content: center; gap: 0; }
+.vs-app .vs-wheel-cell .vs-kf-button { width: 18px; height: 18px; }
+.vs-app .vs-fx-p-temperature input[type=range], .vs-app .vs-fx-p-tint input[type=range] { -webkit-appearance: none; appearance: none; height: 6px; border-radius: 999px; }
+.vs-app .vs-fx-p-temperature input[type=range] { background: linear-gradient(90deg, #4c7dff, #d9dde6 45%, #ff9a3c); }
+.vs-app .vs-fx-p-tint input[type=range] { background: linear-gradient(90deg, #3fbf6a, #d9dde6 50%, #d65ad6); }
+.vs-app .vs-fx-p-temperature input[type=range]::-webkit-slider-thumb, .vs-app .vs-fx-p-tint input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border: 2px solid #0b0d11; border-radius: 50%; background: #fff; }
+.vs-app .vs-fx-p-temperature input[type=range]::-moz-range-thumb, .vs-app .vs-fx-p-tint input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border: 2px solid #0b0d11; border-radius: 50%; background: #fff; }

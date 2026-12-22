@@ -1,0 +1,229 @@
+/* Library */
+.vs-tabs { flex: 0 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; padding: 8px 8px 0; border-bottom: 1px solid var(--vs-border); background: var(--vs-bar); box-shadow: var(--vs-bar-edge); }
+.vs-tabs button {
+    display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 7px 2px 8px;
+    border: 0; border-bottom: 2px solid transparent; border-radius: 8px 8px 0 0; background: transparent; color: var(--vs-muted); font-size: 11.5px; font-weight: 600;
+}
+.vs-tabs button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-tabs button:hover { color: var(--vs-text); background: var(--vs-control-hover); }
+.vs-tabs button[aria-selected="true"] { color: var(--vs-sel-text); background: var(--vs-sel); border-bottom-color: var(--vs-accent); }
+.vs-tabs button[aria-selected="true"] .vs-icon { color: inherit; }
+.vs-tab-panel { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: auto; padding: 12px; }
+.vs-media-panel { padding: 0; overflow: hidden; }
+.vs-panel-intro { margin: 0 0 12px; font-size: 12px; line-height: 1.5; color: var(--vs-muted); }
+.vs-import { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 12px 12px 8px; }
+.vs-app .vs-import .vs-import-main { background: var(--vs-sel); border-color: var(--vs-accent-border); color: var(--vs-sel-text); font-weight: 650; }
+.vs-media-tools { display: grid; gap: 8px; padding: 0 12px 10px; }
+.vs-search { display: flex; align-items: center; gap: 6px; padding-left: 9px; border: 1px solid var(--vs-field-border); border-radius: var(--vs-field-radius); background: var(--vs-field); box-shadow: var(--vs-field-shadow); color: var(--vs-muted); }
+.vs-search input { flex: 1; border: 0; background: transparent; box-shadow: none; padding: 7px 8px 7px 0; }
+.vs-search input:focus-visible { outline: none; }
+.vs-search:focus-within { outline: 2px solid var(--vs-accent); outline-offset: 1px; }
+.vs-filter { display: flex; gap: 4px; flex-wrap: wrap; }
+.vs-filter button { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border: 1px solid var(--vs-border); border-radius: 999px; background: transparent; font-size: 12px; color: var(--vs-muted); }
+.vs-filter button span { font-size: 11px; opacity: .8; }
+.vs-filter button[aria-pressed="true"] { background: var(--vs-sel); border-color: var(--vs-accent-border); color: var(--vs-sel-text); }
+.vs-asset-grid { flex: 1 1 auto; min-height: 0; overflow: auto; background: var(--vs-well); box-shadow: var(--vs-well-shadow); display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); align-content: start; gap: 10px; padding: 2px 12px 12px; }
+.vs-asset { position: relative; display: grid; gap: 3px; min-width: 0; padding: 5px; border: 1px solid transparent; border-radius: 10px; cursor: grab; }
+.vs-asset:hover, .vs-asset:focus-visible { background: var(--vs-control-hover); border-color: var(--vs-border); }
+.vs-asset-thumb {
+    position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden;
+    background: #1d222c center / cover no-repeat; color: #c9d1dc; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06);
+}
+.vs-asset-audio .vs-asset-thumb { background: linear-gradient(135deg, #0f5c4f, #15907a); color: #d8fff6; }
+.vs-asset-image .vs-asset-thumb { background-color: #2b2219; background-size: contain; }
+.vs-asset-badge { position: absolute; right: 5px; bottom: 5px; padding: 1px 6px; border-radius: 5px; background: rgba(0, 0, 0, .66); color: #fff; font: 600 11px/1.5 ui-monospace, Consolas, monospace; }
+.vs-asset-used { position: absolute; left: 5px; top: 5px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--vs-ok); color: #fff; }
+/* Preview proxy state of a video (2a): bottom left of the grid thumbnail; the duration badge holds the bottom right. */
+.vs-proxy-badge { position: absolute; left: 5px; bottom: 5px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: rgba(0, 0, 0, .66); color: #fff; }
+.vs-proxy-badge[data-proxy-state="ready"] { background: var(--vs-accent-strong); }
+.vs-proxy-badge[data-proxy-state="failed"] { background: var(--vs-danger); }
+.vs-asset-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 600; }
+.vs-asset-meta { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--vs-muted); }
+.vs-asset-add {
+    position: absolute; top: 9px; right: 9px; display: grid; place-items: center; width: 28px; height: 28px; padding: 0;
+    border: 0; border-radius: 50%; background: rgba(12, 14, 18, .72); color: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .35);
+}
+.vs-asset-add:hover:not(:disabled), .vs-asset:focus-within .vs-asset-add { background: var(--vs-accent-strong); }
+.vs-asset.is-uploading { cursor: default; }
+.vs-asset.is-uploading .vs-asset-thumb { color: var(--vs-accent); background: var(--vs-control); }
+.vs-asset.is-failed .vs-asset-thumb { color: var(--vs-danger); }
+.vs-asset-progress { position: absolute; left: 10px; right: 10px; bottom: 10px; height: 4px; border-radius: 4px; background: var(--vs-border); overflow: hidden; }
+.vs-asset-progress i { display: block; height: 100%; background: var(--vs-accent); transition: width .2s; }
+.vs-empty-media { grid-column: 1 / -1; display: grid; justify-items: center; gap: 6px; padding: 30px 12px; text-align: center; color: var(--vs-muted); }
+.vs-empty-media .vs-icon { color: var(--vs-accent); }
+.vs-empty-media strong { color: var(--vs-text); font-size: 13px; }
+.vs-empty-media small { font-size: 12px; line-height: 1.5; max-width: 220px; }
+.vs-media-foot { flex: 0 0 auto; display: flex; justify-content: space-between; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--vs-border); background: var(--vs-bar); box-shadow: var(--vs-bar-edge); font-size: 11px; color: var(--vs-muted); }
+.vs-media-foot span:first-child { flex: 0 0 auto; white-space: nowrap; }
+.vs-media-foot span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-preset-list { display: grid; gap: 8px; }
+.vs-preset { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 12px; padding: 8px; border: 1px solid var(--vs-border); border-radius: var(--vs-card-radius); background: var(--vs-card-flat); text-align: left; }
+.vs-preset:hover:not(:disabled) { border-color: var(--vs-accent-border); background: var(--vs-tile-hover); }
+.vs-preset-sample { display: grid; place-items: center; height: 44px; border-radius: 7px; background: linear-gradient(135deg, #1f2633, #10141b); color: #fff; font-family: Georgia, serif; font-weight: 700; font-size: 20px; overflow: hidden; }
+.vs-preset-subtitle .vs-preset-sample { font: 600 12px/1 Arial, sans-serif; align-items: end; padding-bottom: 7px; }
+.vs-preset-lower .vs-preset-sample { font: 700 11px/1 Arial, sans-serif; justify-items: start; align-items: end; padding: 0 0 6px 6px; }
+.vs-preset-credits .vs-preset-sample { font-size: 13px; font-weight: 400; }
+.vs-preset-text { display: grid; gap: 2px; min-width: 0; }
+.vs-preset-text strong { font-size: 13px; }
+.vs-preset-text small { font-size: 11.5px; color: var(--vs-muted); }
+.vs-preset-add { color: var(--vs-muted); }
+.vs-sticker-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.vs-sticker { display: grid; justify-items: center; gap: 4px; padding: 10px 4px 8px; border: 1px solid var(--vs-border); border-radius: var(--vs-card-radius); background: var(--vs-card-flat); }
+.vs-sticker:hover:not(:disabled) { border-color: var(--vs-accent-border); background: var(--vs-tile-hover); }
+.vs-sticker-art svg { width: 48px; height: 48px; display: block; }
+.vs-sticker small { font-size: 11.5px; color: var(--vs-muted); }
+.vs-ai-card { display: grid; justify-items: center; gap: 8px; padding: 16px 6px; text-align: center; }
+.vs-ai-card h3 { margin: 4px 0 0; font-family: var(--vs-head-font); font-size: 15px; color: var(--vs-head-color); }
+.vs-ai-card p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--vs-muted); }
+.vs-ai-art { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 18px; background: linear-gradient(135deg, var(--vs-accent-soft), color-mix(in srgb, var(--vs-clip-text) 22%, transparent)); color: var(--vs-accent); }
+.vs-ai-provider { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--vs-muted); }
+.vs-ai-reason { padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--vs-warn) 12%, transparent); color: var(--vs-text); }
+.vs-ai-card .vs-primary { margin-top: 6px; }
+/* Effects library tab (2c): effects and looks by category. Items drag onto timeline clips (the clip under the pointer
+   shows .is-effect-drop); a double-click or Enter adds them to the selected clip. */
+.vs-fxlib-group + .vs-fxlib-group { margin-top: 14px; }
+.vs-fxlib-group h3 { margin: 0 0 6px; font-family: var(--vs-cap-font); font-size: 11.5px; font-weight: 650; letter-spacing: var(--vd-mat-label-tracking, .03em); text-transform: var(--vd-mat-label-transform, uppercase); color: var(--vs-cap-color); }
+.vs-fxlib-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.vs-app .vs-fxlib-item { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 6px 9px; border: 1px solid var(--vs-btn-border); border-radius: var(--vs-card-radius); background: var(--vs-btn); box-shadow: var(--vs-btn-shadow); color: var(--vs-btn-text); font-size: 12.5px; text-align: left; cursor: grab; }
+/* Names wrap between words instead of ending in an ellipsis (2f F1, 2c follow-up 2). The two-column list of the 288 px
+   library cut "Teal and orange", "Black and white" and "Bleach bypass". A word wider than its item still breaks, and
+   each item fills its grid row, so the items of a row keep one height. */
+.vs-app .vs-fxlib-item span { min-width: 0; white-space: normal; overflow-wrap: break-word; line-height: 1.2; }
+.vs-fxlib-list > li { display: grid; }
+.vs-app .vs-fxlib-item .vs-icon { flex: none; color: var(--vs-accent); }
+.vs-app .vs-fxlib-item:hover:not([aria-disabled="true"]) { border-color: var(--vs-accent-border); background: var(--vs-btn-hover); }
+.vs-app .vs-fxlib-item[aria-disabled="true"] { opacity: .5; cursor: default; }
+.vs-app .vs-fxlib-item .vs-tx-icon { width: 30px; height: 18px; }
+.vs-app .vs-fxlib-transition span { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
+.vs-asset-lut .vs-asset-thumb { background: linear-gradient(135deg, #1f6f8b 0%, #3a3f8f 45%, #d9822b 100%); color: #fff; }
+/* Media bin (phase 1e): breadcrumb bar, folder tiles and rows, list view with sortable columns. */
+.vs-media-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; padding: 0 12px 8px; }
+.vs-media-bar:empty { display: none; }
+.vs-breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-width: 0; font-size: 12px; color: var(--vs-muted); }
+.vs-breadcrumb button { max-width: 140px; min-height: 24px; padding: 2px 6px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-breadcrumb button:hover, .vs-breadcrumb button:focus-visible, .vs-breadcrumb button.is-drop { background: var(--vs-control-hover); color: var(--vs-text); outline: 2px solid var(--vs-accent-border); outline-offset: -2px; }
+.vs-breadcrumb button[aria-current="page"] { color: var(--vs-text); font-weight: 600; }
+.vs-media-bar-actions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.vs-media-bar-actions .vs-segmented { margin-top: 0; padding: 2px; }
+.vs-media-bar-actions .vs-segmented button { min-height: 24px; padding: 2px 9px; }
+.vs-media-bar-actions .vs-segmented .vs-icon { display: none; }
+.vs-media-bar-actions .vs-icon-button { width: 28px; min-height: 28px; }
+.vs-folder-tile { display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 3px; min-width: 0; min-height: 92px; padding: 10px; border: 1px solid var(--vs-border); border-radius: var(--vs-card-radius); background: var(--vs-card-flat); color: var(--vs-text); font: inherit; text-align: left; }
+.vs-folder-tile:hover, .vs-folder-tile:focus-visible, .vs-folder-tile.is-drop { border-color: var(--vs-accent-border); outline: none; box-shadow: 0 0 0 2px var(--vs-accent-border); }
+.vs-folder-tile .vs-folder-icon { margin-bottom: auto; }
+.vs-folder-icon { display: inline-flex; color: var(--vs-accent); }
+.vs-folder-name { max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-weight: 600; }
+.vs-asset.is-selected { border-color: var(--vs-accent-border); background: var(--vs-sel); color: var(--vs-sel-text); box-shadow: var(--vs-sel-edge); }
+.vs-asset.is-selected .vs-asset-meta { color: inherit; opacity: .85; }
+.vs-asset-grid[data-view="list"] { display: flex; flex-direction: column; gap: 2px; padding-top: 0; padding-right: 0; }
+.vs-asset-grid[data-view="list"] > * { flex: none; min-width: 640px; }
+.vs-asset-grid[data-view="list"] > .vs-empty-media { min-width: 0; }
+.vs-asset-head, .vs-asset-row { display: grid; grid-template-columns: 40px minmax(140px, 2.4fr) repeat(6, minmax(58px, 1fr)) 28px; align-items: center; gap: 8px; min-height: 34px; padding: 4px 6px; border-radius: 8px; font-size: 12px; }
+.vs-asset-head { position: sticky; top: 0; z-index: 2; min-height: 30px; border-radius: 0; background: var(--vs-bar); color: var(--vs-muted); box-shadow: var(--vd-mat-bar-edge, 0 1px 0 var(--vs-border)); }
+/* Each column header holds its sort button; the header cell lets the button shrink to an ellipsis. */
+.vs-asset-col { display: flex; align-items: center; min-width: 0; }
+.vs-asset-head button { display: inline-flex; max-width: 100%; align-items: center; gap: 4px; min-width: 0; min-height: 24px; padding: 2px 4px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; font-weight: 600; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vs-asset-head button:hover { color: var(--vs-text); background: var(--vs-control-hover); }
+.vs-asset-head button.is-sorted { color: var(--vs-text); }
+.vs-asset-head [aria-sort="ascending"] .vs-icon { transform: rotate(180deg); }
+.vs-asset-row { gap: 8px; padding: 4px 6px; border: 1px solid transparent; }
+.vs-asset-row:hover, .vs-asset-row:focus-visible, .vs-folder-row:hover, .vs-folder-row:focus-visible, .vs-folder-row.is-drop { background: var(--vs-control-hover); border-color: var(--vs-border); outline: none; }
+.vs-folder-row.is-drop { border-color: var(--vs-accent-border); box-shadow: inset 0 0 0 1px var(--vs-accent-border); }
+.vs-asset-row.is-selected { border-color: var(--vs-accent-border); background: var(--vs-sel); color: var(--vs-sel-text); box-shadow: var(--vs-sel-edge); }
+.vs-asset-row.is-selected .vs-asset-cell { color: inherit; opacity: .85; }
+.vs-asset-cell { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--vs-muted); font-variant-numeric: tabular-nums; }
+.vs-asset-cell-name { color: var(--vs-text); font-weight: 600; }
+.vs-asset-row .vs-proxy-badge { position: static; display: inline-grid; width: 16px; height: 16px; margin-left: 6px; vertical-align: -3px; }
+.vs-asset-row .vs-asset-thumb-small { width: 40px; height: 24px; aspect-ratio: auto; border-radius: 4px; }
+.vs-folder-line, .vs-folder-cell { display: flex; min-width: 0; }
+.vs-folder-cell { flex: 1 1 auto; }
+.vs-folder-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 4px 6px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--vs-text); font: inherit; font-size: 12px; text-align: left; }
+.vs-folder-row .vs-folder-icon { justify-content: center; width: 40px; }
+.vs-folder-row .vs-asset-meta { margin-left: auto; }
+/* The narrow rail scrolls the list sideways; the add button's cell stays at the visible right edge. */
+.vs-asset-row .vs-asset-cell-add { position: sticky; right: 2px; display: grid; place-items: center; }
+.vs-asset-row .vs-asset-add { position: static; width: 26px; height: 26px; background: color-mix(in srgb, #0c0e12 88%, var(--vs-accent)); box-shadow: 0 0 0 4px var(--vs-well-c); }
+/* Scoped under .vs-app so the white plus outranks `.vs-app button { color: inherit }` (light themes drew it dark). */
+.vs-app .vs-asset-add { color: #fff; }
+.vs-asset-grid[data-view="list"] .vs-asset.is-uploading { grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.vs-asset-grid[data-view="list"] .vs-asset.is-uploading .vs-asset-thumb { width: 40px; height: 24px; aspect-ratio: auto; border-radius: 4px; }
+.vs-asset-grid[data-view="list"] .vs-asset.is-uploading .vs-asset-thumb .vs-icon { width: 14px; height: 14px; }
+.vs-asset-grid[data-view="list"] .vs-asset.is-uploading .vs-asset-progress { left: 4px; right: 4px; bottom: 3px; height: 3px; }
+/* Narrow rail (the library at 260 px or less: medium and narrow windows). Tighter insets, filters two by two, a
+   one-line media bar with icon view buttons, two grid columns, and a list that fits without sideways scrolling: the
+   name above, the duration and the column it is sorted by below. */
+@container vs-library (max-width: 260px) {
+    /* Five library tabs (2c adds Effects) share the narrow rail: tighter insets and a smaller label keep "Media" and
+       "Effects" readable instead of cut to "Med…" and "Effek…". */
+    .vs-tabs { padding: 6px 4px 0; gap: 0; }
+    .vs-tabs button { padding: 6px 0 7px; font-size: 10.5px; }
+    /* One import button per row: side by side, long labels (Greek, Japanese, Spanish) were cut or broken mid-word. */
+    .vs-import { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 10px 8px 8px; }
+    .vs-import button { min-width: 0; min-height: 30px; padding: 4px 8px; }
+    .vs-import button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .vs-media-tools { gap: 6px; padding: 0 8px 8px; }
+    .vs-filter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .vs-filter button { justify-content: center; min-width: 0; padding: 3px 6px; overflow: hidden; white-space: nowrap; }
+    .vs-media-bar { flex-wrap: nowrap; gap: 6px; padding: 0 8px 6px; }
+    .vs-breadcrumb { flex: 1 1 auto; flex-wrap: nowrap; overflow: hidden; }
+    .vs-breadcrumb > * { flex: none; }
+    .vs-breadcrumb button { flex: 0 1 auto; min-width: 28px; }
+    .vs-media-bar-actions { flex: none; gap: 2px; }
+    .vs-media-bar-actions .vs-segmented button { display: grid; place-items: center; padding: 2px 6px; }
+    .vs-media-bar-actions .vs-segmented .vs-icon { display: block; }
+    .vs-media-bar-actions .vs-segmented span { display: none; }
+    .vs-asset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 2px 8px 8px; }
+    .vs-asset-add { top: 8px; right: 8px; width: 24px; height: 24px; }
+    .vs-asset-badge { font-size: 10px; }
+    .vs-folder-tile { min-height: 76px; padding: 8px; }
+    .vs-media-foot { padding: 8px; }
+    .vs-asset-grid[data-view="list"] { padding-right: 8px; }
+    .vs-asset-grid[data-view="list"] > * { min-width: 0; }
+    .vs-asset-grid:not([data-sort="resolution"]) [data-column="resolution"],
+    .vs-asset-grid:not([data-sort="frame_rate"]) [data-column="frame_rate"],
+    .vs-asset-grid:not([data-sort="codec"]) [data-column="codec"],
+    .vs-asset-grid:not([data-sort="size"]) [data-column="size"],
+    .vs-asset-grid:not([data-sort="usage"]) [data-column="usage"] { display: none; }
+    /* The header is a row of sort buttons; the thumbnail column has no header. */
+    .vs-asset-head { display: flex; flex-wrap: wrap; gap: 0 2px; padding: 2px 0; }
+    .vs-asset-head > span[aria-hidden="true"] { display: none; }
+    .vs-asset-row { grid-template-columns: 32px minmax(0, 1fr) auto 26px; grid-template-rows: auto auto; gap: 0 8px; padding: 4px; }
+    .vs-asset-row > .vs-asset-thumb-small { grid-row: 1 / 3; width: 32px; height: 20px; }
+    .vs-asset-row > .vs-asset-cell-name { grid-column: 2 / 4; }
+    .vs-asset-row > .vs-asset-cell:not(.vs-asset-cell-name) { grid-row: 2; font-size: 11px; }
+    .vs-asset-row > [data-column="duration"] { grid-column: 2; }
+    .vs-asset-row > .vs-asset-cell:not(.vs-asset-cell-name):not([data-column="duration"]) { grid-column: 3; text-align: right; }
+    .vs-asset-row > .vs-asset-cell-add { grid-column: 4; grid-row: 1 / 3; }
+    .vs-folder-row { padding: 4px; }
+    .vs-folder-row .vs-folder-icon { width: 32px; }
+}
+
+/* Keep the media itself visible when the timeline is tall. Only the library scrolls. */
+@container vs-app (width > 650px) {
+    @container vs-library (height < 570px) {
+        .vs-tabs { padding: 3px 4px 0; }
+        .vs-tabs button { padding: 5px 0; gap: 2px; }
+        .vs-media-panel { overflow-y: auto; }
+        .vs-import { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 6px 8px; gap: 4px; }
+        .vs-import button { padding: 3px 4px; min-height: 28px; min-width: 0; gap: 4px; font-size: 12px; }
+        .vs-import button span { overflow: hidden; text-overflow: ellipsis; }
+        .vs-media-tools { gap: 4px; padding: 0 8px 6px; }
+        .vs-search input { padding: 4px 6px 4px 0; }
+        .vs-filter { display: flex; flex-wrap: nowrap; gap: 2px; }
+        .vs-filter button { flex: 1 1 auto; min-width: 0; justify-content: center; padding: 3px; white-space: nowrap; overflow: hidden; font-size: 11px; }
+        .vs-filter button span, .vs-media-foot { display: none; }
+        .vs-media-bar { padding: 0 8px 5px; }
+        .vs-asset-grid { flex: 1 0 108px; }
+    }
+    @container vs-library (height < 310px) {
+        .vs-tabs button span { display: none; }
+        .vs-asset-grid { flex-basis: auto; overflow: visible; }
+    }
+}
+
+/* Voiceover import button */
+.vs-import .vs-import-voice { grid-column: 1 / -1; }
+.vs-fxlib-search { display: flex; align-items: center; gap: 6px; padding: 6px 10px 4px; }
+.vs-fxlib-search input[type="search"] { flex: 1 1 auto; min-width: 0; padding: 5px 9px; font-size: 12.5px; }
+.vs-media-batch { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 6px; margin-top: 6px; border-top: 1px solid var(--vs-border); font-size: 12px; color: var(--vs-muted); }
+.vs-media-batch > span { margin-right: auto; font-weight: 600; color: var(--vs-text); }

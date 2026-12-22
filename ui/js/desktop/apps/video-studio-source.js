@@ -12,6 +12,7 @@
     const I = (...args) => P.I(...args);
     const applyEdit = (...args) => P.applyEdit(...args);
     const clamp = (...args) => P.clamp(...args);
+    const esc = (...args) => P.esc(...args);
     const icon = (...args) => P.icon(...args);
     const previewScale = (...args) => P.previewScale(...args);
     const rateOf = (...args) => P.rateOf(...args);
@@ -25,6 +26,36 @@
         target: ['sourceNoTarget', 'Turn on a target track for this kind of media.']
     };
     const WAVE_POINTS = 400;
+
+    // The source monitor of the centre column; the layout (video-studio-layout.js) places it below the timeline monitor.
+    function sourceMarkup(s, label) {
+        const key = name => tr(s, 'key' + name, name);
+        return `<section class="vs-source" data-source hidden aria-label="${label('sourceMonitor', 'Source')}">
+  <div class="vs-source-stage"><p class="vs-source-empty" data-source-empty>${label('sourceEmpty', 'Double-click a media item in the library to open it here.')}</p><div class="vs-source-body" data-source-body hidden><div class="vs-source-mat"><canvas data-source-canvas width="1280" height="720" aria-label="${label('sourceMonitor', 'Source')}"></canvas></div><div class="vs-source-wave" data-source-wave hidden></div></div></div>
+  <div class="vs-source-meta"><span data-source-name></span><span class="vs-source-time"><span data-source-time>0:00.00</span> / <span data-source-length>0:00.00</span></span></div>
+  <div class="vs-source-bar">
+   <button type="button" data-source-action="to-start" aria-label="${label('toStart', 'To start')}" title="${label('toStart', 'To start')} (${esc(s, key('Home'))})">${icon('skipStart', 17)}</button>
+   <button type="button" data-source-action="step-back" aria-label="${label('previousFrame', 'Previous frame')}" title="${label('previousFrame', 'Previous frame')} (←)">${icon('stepBack', 17)}</button>
+   <button type="button" class="vs-play" data-source-action="play" aria-label="${label('play', 'Play')}" title="${label('play', 'Play')} (${esc(s, key('Space'))})">${icon('play', 18)}</button>
+   <button type="button" data-source-action="step-forward" aria-label="${label('nextFrame', 'Next frame')}" title="${label('nextFrame', 'Next frame')} (→)">${icon('stepForward', 17)}</button>
+   <button type="button" data-source-action="to-end" aria-label="${label('toEnd', 'To end')}" title="${label('toEnd', 'To end')} (${esc(s, key('End'))})">${icon('skipEnd', 17)}</button>
+   <input type="range" class="vs-source-scrub" data-source-scrub min="0" max="0" step="1" value="0" aria-label="${label('sourcePosition', 'Source position')}">
+   <div class="vs-source-marks">
+    <button type="button" data-source-action="mark-in" title="${label('sourceMarkIn', 'Mark in')} (I)"><span>${label('sourceMarkIn', 'Mark in')}</span><b aria-hidden="true">I</b> <small data-source-in-text>-</small></button>
+    <button type="button" data-source-action="mark-out" title="${label('sourceMarkOut', 'Mark out')} (O)"><span>${label('sourceMarkOut', 'Mark out')}</span><b aria-hidden="true">O</b> <small data-source-out-text>-</small></button>
+    <button type="button" data-source-action="go-in" title="${label('sourceGoIn', 'Go to in')}">${label('sourceGoIn', 'Go to in')}</button>
+    <button type="button" data-source-action="go-out" title="${label('sourceGoOut', 'Go to out')}">${label('sourceGoOut', 'Go to out')}</button>
+    <button type="button" data-source-action="clear-marks" title="${label('sourceClearMarks', 'Clear in and out')}"><span>${label('sourceClearMarks', 'Clear in and out')}</span>${icon('reset', 15)}</button>
+   </div>
+   <div class="vs-source-edits">
+    <button type="button" data-source-drag="picture" draggable="true" title="${label('sourcePartHint', 'Drag onto a track to place it. Enter overwrites at the edit point, Ctrl+Enter inserts.')}">${icon('video', 15)}<span>${label('sourcePicture', 'Picture only')}</span></button>
+    <button type="button" data-source-drag="sound" draggable="true" title="${label('sourcePartHint', 'Drag onto a track to place it. Enter overwrites at the edit point, Ctrl+Enter inserts.')}">${icon('audio', 15)}<span>${label('sourceSound', 'Sound only')}</span></button>
+    <button type="button" class="vs-source-insert" data-source-action="insert" title="${label('sourceInsert', 'Insert')} (,)">${label('sourceInsert', 'Insert')}</button>
+    <button type="button" data-source-action="overwrite" title="${label('sourceOverwrite', 'Overwrite')} (.)">${label('sourceOverwrite', 'Overwrite')}</button>
+   </div>
+  </div>
+ </section>`;
+    }
 
     // ---- Stored marks (viewer preference per project; never part of the project or the undo history) ----
     function marksKey(projectId) { return 'aurago.videoStudio.sourceMarks.' + projectId; }
@@ -452,5 +483,6 @@
         renderStageMode(s);
     }
 
+    (P.regions = P.regions || {}).source = { markup: sourceMarkup };
     Object.assign(P, { openSource, closeSource, syncSource, disposeSource, setStageMode, renderSource, sourceMarks, sourceEdit, dropSourcePart, handleSourceKeys, isSourceShortcut, wireSource });
 })();
