@@ -161,9 +161,26 @@ for (const [look, entry] of Object.entries(kitManifest.kits)) for (const [name, 
 const roster = JSON.parse(await fs.readFile('assets/minigolf/models/models.json', 'utf8'));
 const pack = JSON.parse(await fs.readFile(`${MODEL_PACK_DIR.replace('/3d/minigolf/', 'ui/3d/minigolf/')}/manifest.json`, 'utf8'));
 assert.equal(pack.version, 1);
+assert.equal(pack.models.length, 37);
+// The newest props, each in place of its kit prop.
+for (const id of ['pirate-cannon', 'temple-totem', 'temple-idol', 'moon-rover', 'moon-boulder', 'volcano-maple']) {
+    assert.ok(pack.models.some(entry => entry.id === id), `${id} is in the pack`);
+}
+const notice = await fs.readFile('ui/3d/minigolf/models-v1/NOTICE.txt', 'utf8');
+// No signed or expiring URL, account or token may reach a provenance record.
+async function provenance(id) {
+    const text = await fs.readFile(`assets/minigolf/models/${id}/generation.json`, 'utf8');
+    assert.ok(!/https?:|X-Amz|Signature=|Bearer |token/i.test(text), `${id} provenance holds no URL or token`);
+    const record = JSON.parse(text);
+    assert.equal(record.model, id);
+    assert.match(record.tripo.raw_mesh_sha256, /^[0-9a-f]{64}$/, `${id} records the raw digest`);
+    assert.ok(record.tripo.prompt_text && record.tripo.task_id && record.tripo.model_id && record.tripo.export.export_id, `${id} records its Tripo run`);
+}
 assert.deepEqual(pack.models.map(entry => entry.id), roster.models.map(entry => entry.id));
 let total = 0;
 for (const entry of pack.models) {
+    await provenance(entry.id);
+    assert.ok(notice.includes(`- ${entry.model} replaces ${entry.node}`), `the notice covers ${entry.model}`);
     assert.equal(entry.node, `prop-${entry.look}-${entry.prop}`, `${entry.id} carries the kit node name`);
     assert.equal(entry.model, `${entry.id}.glb`);
     const kitProp = kitProps[entry.node];
@@ -189,6 +206,5 @@ for (const entry of pack.models) {
 }
 assert.equal(pack.totalBytes, total);
 assert.ok(total <= 4 * 1024 * 1024, `the pack stays below 4 MiB (${total} bytes)`);
-await fs.access('ui/3d/minigolf/models-v1/NOTICE.txt');
 
 console.log(`minigolf models: ${pack.models.length} models, ${total} bytes, loader and swap checks passed`);

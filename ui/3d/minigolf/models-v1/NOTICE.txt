@@ -45,6 +45,12 @@ Models
 - mars-dish.glb replaces prop-mars-dish
 - mars-mast.glb replaces prop-mars-mast
 - mars-rtg.glb replaces prop-mars-rtg
+- pirate-cannon.glb replaces prop-pirate-cannon
+- temple-totem.glb replaces prop-temple-totem
+- temple-idol.glb replaces prop-temple-idol
+- moon-rover.glb replaces prop-moon-rover
+- moon-boulder.glb replaces prop-moon-boulder
+- volcano-maple.glb replaces prop-volcano-maple
 
 Terms
 

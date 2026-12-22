@@ -9,7 +9,7 @@ provenance. The humans' guide is [`README.md`](README.md).
 - Authoring: this directory. `models.json` is the roster (kit prop, triangle budget, material, AO
   weight, rotation); `build.py` imports the raw Tripo model, fits it to the kit prop, bakes it and
   exports the GLB. Each model has `<id>/generation.json`.
-- Runtime payload: `ui/3d/minigolf/models-v1/` (thirty-one GLBs, `manifest.json`, `NOTICE.txt`). Its contract
+- Runtime payload: `ui/3d/minigolf/models-v1/` (thirty-seven GLBs, `manifest.json`, `NOTICE.txt`). Its contract
   is [`ui/3d/minigolf/models-v1/AGENTS.md`](../../../ui/3d/minigolf/models-v1/AGENTS.md).
   The GLBs and the manifest are written only by `build.py`; the notice is maintained by hand.
 - Runtime owner: `ui/js/desktop/apps/minigolf-models.js`. Do not change the runtime from this directory.
@@ -22,6 +22,8 @@ provenance. The humans' guide is [`README.md`](README.md).
 ## Local Contracts
 - glTF frame: Y up, metres, the base on y = 0, the smallest enclosing plan circle centred on the
   origin. `rotate` and `yaw` in `models.json` turn the raw Tripo model into the kit orientation.
+- Repairs of a raw model (`scale`, `weld`, `clean`, `cut`, `bend`, `smooth`, `despike`, `chips`,
+  `despeckle`, `detail`, `tint`) are roster keys, never hand edits of a GLB.
 - The texture is not shipped: `build.py` samples it into the kit's `palette` vertex colours and
   bakes the kit's ambient occlusion, so the pack speaks the kit material contract (`aurago_kind`,
   `COLOR_0`).

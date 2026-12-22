@@ -33,9 +33,10 @@ import math
 import os
 import sys
 
+import bmesh
 import bpy
 import numpy as np
-from mathutils import Euler, Matrix
+from mathutils import Euler, Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MINIGOLF = os.path.dirname(HERE)
@@ -106,6 +107,153 @@ def import_raw(path):
     return obj
 
 
+def loose_parts(bm):
+    """The connected components of a welded mesh, largest first."""
+    seen, parts = set(), []
+    for start in bm.verts:
+        if start in seen:
+            continue
+        seen.add(start)
+        stack, part = [start], []
+        while stack:
+            vert = stack.pop()
+            part.append(vert)
+            for edge in vert.link_edges:
+                other = edge.other_vert(vert)
+                if other not in seen:
+                    seen.add(other)
+                    stack.append(other)
+        parts.append(part)
+    return sorted(parts, key=len, reverse=True)
+
+
+def reshape(obj, entry):
+    """The roster's repairs of a raw model, all in the raw model's own frame (Z up).
+
+    ``weld`` (implied by the other keys) merges the vertices the export split at UV seams; the pack
+    has no UVs, so the split only costs bytes and shows as shading seams. ``clean`` drops loose parts with fewer vertices (floating shards), ``cut`` removes everything
+    below a height and closes the hole, ``bend`` turns the part behind x = ``below`` about a
+    vertical axis there (a long tail would otherwise set the footprint), ``smooth`` relaxes the
+    surface, ``despike`` relaxes only the vertices next to edges folded by more than that many
+    degrees (jagged slivers of the generator) and ``chips`` flattens everything beyond the planes ``[nx, ny, nz, distance]``.
+    """
+    if not any(key in entry for key in ("weld", "clean", "cut", "bend", "smooth", "despike", "chips", "detail")):
+        return
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    # The glTF import splits vertices at UV seams; unwelded they would tear apart. UVs are per corner and stay.
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    if "clean" in entry:
+        small = [vert for part in loose_parts(bm)[1:] if len(part) < entry["clean"] for vert in part]
+        bmesh.ops.delete(bm, geom=small, context="VERTS")
+    if "cut" in entry:
+        bmesh.ops.bisect_plane(bm, geom=list(bm.verts) + list(bm.edges) + list(bm.faces),
+                               plane_co=(0, 0, entry["cut"]), plane_no=(0, 0, 1), clear_inner=True)
+        bmesh.ops.holes_fill(bm, edges=[edge for edge in bm.edges if edge.is_boundary], sides=0)
+    if "bend" in entry:
+        bend = entry["bend"]
+        for vert in bm.verts:
+            behind = bend["below"] - vert.co.x
+            if behind > 0:
+                part = min(1.0, behind / bend["ramp"])
+                angle = math.radians(bend["degrees"]) * part * part * (3 - 2 * part)
+                x, y = vert.co.x - bend["below"], vert.co.y
+                vert.co.x = bend["below"] + x * math.cos(angle) - y * math.sin(angle)
+                vert.co.y = x * math.sin(angle) + y * math.cos(angle)
+    for _ in range(entry.get("smooth", 0)):
+        bmesh.ops.smooth_vert(bm, verts=bm.verts, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    if "despike" in entry:
+        limit = math.radians(entry["despike"])
+        for _ in range(8):
+            bm.normal_update()
+            jagged = list({vert for edge in bm.edges if len(edge.link_faces) == 2 and edge.calc_face_angle(0.0) > limit
+                           for vert in edge.verts})
+            if not jagged:
+                break
+            bmesh.ops.smooth_vert(bm, verts=jagged, factor=0.6, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    for nx, ny, nz, distance in entry.get("chips", []):
+        normal = Vector((nx, ny, nz)).normalized()
+        for vert in bm.verts:
+            beyond = vert.co.dot(normal) - distance
+            if beyond > 0:
+                vert.co -= normal * beyond * 0.96
+    bm.normal_update()
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.data.update()
+
+
+def sharpen(obj, budget):
+    """Spend the rest of the budget where the texture changes colour.
+
+    The colour becomes one value per vertex, so painted edges (stripes, markings) smear over a
+    whole triangle. Splitting exactly the edges with the largest colour step keeps them crisp.
+    """
+    samplers = []
+    for slot in obj.material_slots:
+        image = base_color_image(slot.material)
+        if image is None:
+            return
+        width, height = image.size
+        pixels = np.empty(width * height * 4, dtype=np.float32)
+        image.pixels.foreach_get(pixels)
+        samplers.append(pixels.reshape(height, width, 4)[:, :, :3])
+
+    def sample(pixels, uv):
+        height, width = pixels.shape[:2]
+        return pixels[min(height - 1, int((uv[1] % 1.0) * height)), min(width - 1, int((uv[0] % 1.0) * width))]
+
+    for _ in range(3):
+        wanted = (budget - shapes.tri_count(obj)) // 2
+        if wanted < 8:
+            return
+        bm = bmesh.new()
+        bm.from_mesh(obj.data)
+        uv_layer = bm.loops.layers.uv.active
+        scores = []
+        for edge in bm.edges:
+            step = 0.0
+            for loop in edge.link_loops:
+                pixels = samplers[loop.face.material_index]
+                a, b = loop[uv_layer].uv, loop.link_loop_next[uv_layer].uv
+                ends = [sample(pixels, a.lerp(b, t)) for t in (0.0, 0.25, 0.5, 0.75, 1.0)]
+                step = max(step, float(max(np.abs(ends[i] - ends[0]).sum() for i in range(1, 5))))
+            if step > 0.18:
+                scores.append((step * edge.calc_length(), edge.index, edge))
+        scores.sort(key=lambda item: (-item[0], item[1]))
+        chosen = [item[2] for item in scores[:int(wanted * 0.6)]]
+        if not chosen:
+            bm.free()
+            return
+        bmesh.ops.subdivide_edges(bm, edges=chosen, cuts=1, use_grid_fill=False)
+        bmesh.ops.triangulate(bm, faces=bm.faces)
+        bm.to_mesh(obj.data)
+        bm.free()
+        obj.data.update()
+
+
+def despeckle(mesh, palette, passes):
+    """Replace single vertex colours that stick out of their neighbourhood with its median.
+
+    Some raw textures hold bright flecks of a few texels; per vertex they show as white slivers.
+    """
+    neighbours = [[] for _ in mesh.vertices]
+    for edge in mesh.edges:
+        a, b = edge.vertices
+        neighbours[a].append(b)
+        neighbours[b].append(a)
+    colours = np.array(palette, dtype=np.float64)
+    for _ in range(passes):
+        result = colours.copy()
+        for index, ring in enumerate(neighbours):
+            if len(ring) >= 3:
+                median = np.median(colours[ring, :3], axis=0)
+                if np.abs(colours[index, :3] - median).max() > 0.12 * max(0.2, median.max()):
+                    result[index, :3] = median
+        colours = result
+    return [tuple(float(c) for c in row) for row in colours]
+
+
 def decimate(obj, budget):
     """Collapse the mesh to ``budget`` triangles when it is more than 10 % above it."""
     triangles = shapes.tri_count(obj)
@@ -128,7 +276,7 @@ def measure(obj):
     return radius, height
 
 
-def fit(obj, rotate, yaw, radius, height):
+def fit(obj, rotate, yaw, radius, height, shrink=1.0):
     """Turn, centre and scale ``obj`` into the footprint of the kit prop it replaces."""
     mesh = obj.data
     if rotate:
@@ -137,7 +285,7 @@ def fit(obj, rotate, yaw, radius, height):
         mesh.transform(Matrix.Rotation(math.radians(yaw), 4, "Z"))
     kits.centre_footprint(obj)
     current_radius, current_height = measure(obj)
-    scale = min(radius / current_radius, HEIGHT_FACTOR * height / current_height)
+    scale = min(1.0, shrink) * min(radius / current_radius, HEIGHT_FACTOR * height / current_height)
     base = min(v.co.z for v in mesh.vertices)
     mesh.transform(Matrix.Scale(scale, 4) @ Matrix.Translation((0.0, 0.0, -base)))
     mesh.update()
@@ -244,9 +392,19 @@ def build(entry, raw_dir, out_dir, kit, samples):
     obj = import_raw(raw_path(entry, raw_dir))
     obj.name = node_name
     obj.data.name = node_name + "-mesh"
-    decimate(obj, entry["triangles"])
-    radius, height = fit(obj, entry.get("rotate", []), entry.get("yaw", 0), kit_radius, kit_height)
+    reshape(obj, entry)
+    if "detail" in entry:
+        decimate(obj, entry["triangles"] * entry["detail"])
+        sharpen(obj, entry["triangles"])
+    else:
+        decimate(obj, entry["triangles"])
+    radius, height = fit(obj, entry.get("rotate", []), entry.get("yaw", 0), kit_radius, kit_height,
+                         entry.get("scale", 1.0))
+    tint = entry.get("tint", (1.0, 1.0, 1.0))
     palette = texture_palette(obj)
+    if "despeckle" in entry:
+        palette = despeckle(obj.data, palette, entry["despeckle"])
+    palette = [(r * tint[0], g * tint[1], b * tint[2], a) for r, g, b, a in palette]
     strip_textures(obj)
     colors.write_attribute(obj.data, colors.PALETTE, palette)
     colors.set_ao_weight(obj, entry.get("ao", 0.7))
