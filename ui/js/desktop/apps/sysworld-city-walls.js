@@ -119,14 +119,33 @@ function fillArch(mason, trim, bag, f, base, kind, u, sill, spring, half, depth,
 
 // ---- one wall ----------------------------------------------------------------------------------------------------
 function buildWall(mason, trim, bag, w, quality, seed) {
-  const rnd = rand(seed), rich = quality !== 'low', base = u => w.lo(u), height = u => Math.max(0, w.hi(u) - w.lo(u));
+  const rnd = rand(seed), rich = quality !== 'low', height = u => Math.max(0, w.hi(u) - w.lo(u));
   const cross = w.kind === 'cross';
   // the part that is tall enough to build
   let from = 0, to = w.len;
   while (from < to && height(from) < .06) from += .25;
   while (to > from && height(to) < .06) to -= .25;
   if (to - from < .5) return;
-  const top = u => w.hi(u);
+  // The foot of a ramp wall: where less than half a metre is left, a level stone block takes the place of the wall
+  // (plinth and cornice are taller than that and would cross each other).
+  let foot = null;
+  if (!cross) {
+    const rising = height(from) < height(to), end = rising ? from : to;
+    let u = end;
+    while (u > from - .01 && u < to + .01 && height(u) < .5) u += rising ? .1 : -.1;
+    if (Math.abs(u - end) > .05 && u > from && u < to) {
+      foot = rising ? [end - .15, u + .1] : [u - .1, end + .15];
+      if (rising) from = u; else to = u;
+    }
+  }
+  if (to - from < .5) return;
+  // At the terrace face the floor below a ramp wall jumps to the upper level: a stone that reaches past the end of the
+  // wall keeps the level of the end, or it would be torn up by a storey.
+  const inside = u => Math.min(to, Math.max(from, u)), base = u => w.lo(inside(u)), top = u => w.hi(inside(u));
+  if (foot) {
+    mason.set({ style: 1, ao: .95, tone: .6 }).box(w, foot[0], foot[1], -WALL_THICK - .06, .5, 0, .54, base, { bottom: false });
+    mason.set({ style: 1, ao: 1, tone: .4 }).box(w, foot[0] - .07, foot[1] + .07, -WALL_THICK - .13, .57, .54, .66, base);
+  }
   const bays = Math.max(1, Math.round((to - from) / 5.6)), bay = (to - from) / bays;
   const stair = u => cross && stairs().some(s => s.face === w.z && w.x + u > s.x0 - .9 && w.x + u < s.x1 + .9);
   const kinds = ['fountain', 'door', 'garden', 'lantern'];
@@ -171,8 +190,10 @@ function buildWall(mason, trim, bag, w, quality, seed) {
   }
   // plinth between the door openings
   mason.set({ style: 1, ao: .9, tone: .3 });
-  let start = from;
-  for (const [a, b, door] of [...openings.filter(o => o[2]), [to, to, false]]) {
+  let start = from, last = to;
+  while (start < last && height(start) < 1.25) start += .2;
+  while (last > start && height(last) < 1.25) last -= .2;
+  for (const [a, b, door] of [...openings.filter(o => o[2]), [last, last, false]]) {
     if (a - start > .3) mason.sweep(w, [[0, 0], [.2, 0], [.2, .42], [.12, .52], [0, .56]], { u0: start, u1: a, base, caps: true, shade: [.6, .8, 1, 1] });
     start = b;
     if (!door) continue;
@@ -203,7 +224,7 @@ function buildWall(mason, trim, bag, w, quality, seed) {
   for (let i = 0; i <= bays; i++) {
     const u = from + i * bay, H = height(Math.min(to - .1, Math.max(from + .1, u)));
     if (H < 2.4 || stair(u)) continue;
-    const a = Math.max(0, u - .46), b = Math.min(w.len, u + .46), tall = H > 6.2;
+    const a = Math.max(from, u - .46), b = Math.min(to, u + .46), tall = H > 6.2;
     mason.set({ style: 1, ao: .9, tone: rnd() }).box(w, a - .06, b + .06, 0, .56, 0, .62, base);
     mason.set({ style: 0, ao: .97 }).box(w, a, b, 0, .48, .62, Math.min(4.3, H - .62), base, { bottom: false });
     if (tall) {

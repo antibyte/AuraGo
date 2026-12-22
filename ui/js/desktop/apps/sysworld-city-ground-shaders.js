@@ -309,7 +309,7 @@ void cgGround(){
     Sample a = cgTex(layer, p, tile, vec2(1.0, 0.0), vec2(0.0), dx, dy), b = cgTex(layer, p, tile*1.63, vec2(.8, .6), vec2(.37, .71), dx, dy);
     float w = smoothstep(.4, .6, nz2.g + (b.h - a.h)*.5);
     c = mix(a.col, b.col, w); rough = .95; metal = 0.0; cgTilt = mix(a.n, b.n, w)*.8;
-    if (zone < 1.5) { c *= vec3(.46, .66, .40)*(.75 + .55*nz1.g)*(.92 + .16*step(.5, fract(p.x*.45 + nz1.b*.3))); c = mix(c, c*vec3(1.3, 1.12, .7), smoothstep(.55, .8, nz1.b)); }
+    if (zone < 1.5) { c = mix(vec3(dot(c, vec3(.25, .65, .1))), c, .74)*vec3(.92, .94, .66)*(.75 + .55*nz1.g)*(.92 + .16*step(.5, fract(p.x*.45 + nz1.b*.3))); c = mix(c, c*vec3(1.3, 1.12, .7), smoothstep(.55, .8, nz1.b)); }
     else if (zone < 2.5) c *= vec3(.62, .5, .4)*(.7 + .6*nz2.r);
     else if (zone < 3.5) { c *= vec3(1.2, 1.08, .92)*(.75 + .55*grit); rough = .9; }
     else { c = vec3(.20, .42, .42)*(.8 + .4*cgHash(floor(p/.3)))*(1.0 - .4*cgLine(min(abs(fract(p.x/.3) - .5), abs(fract(p.y/.3) - .5))*.3, .006, px)); rough = .25; cgTilt = vec2(0.0); }
@@ -356,7 +356,7 @@ export const GROUND_AO = /* glsl */`
   {
     vec3 eye = normalize(vViewPosition);
     float graze = pow(1.0 - clamp(dot(normal, eye), 0.0, 1.0), 4.0);
-    reflectedLight.indirectSpecular *= 1.0 + cgPolish*graze*2.2 + swWet*1.5;
+    reflectedLight.indirectSpecular *= .55 + cgPolish*graze*.7 + swWet*1.8;
     reflectedLight.indirectDiffuse += diffuseColor.rgb*swSunLight*vec3(1.0, .84, .62)*.012;
     float open = 1.0 - cgShade*.62;
     reflectedLight.indirectDiffuse *= mix(vec3(.5, .42, .34), vec3(1.0), open);

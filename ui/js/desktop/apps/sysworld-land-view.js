@@ -75,6 +75,22 @@ function replaceIn(holder, key, find, replacement) {
 
 const sphere = new THREE.Sphere();
 
+// Boxes around the eye that hold an environment: three captures and filters scene.environment inside one (r187).
+// Mapped to the island the box would leave its camera, and every material would lose the light of the sky.
+const SURROUNDINGS = ['cube', 'backgroundCube', 'equirect'];
+
+// Shaders that stand outside plan space: the boxes above, and helpers that write clip space themselves.
+const outside = new WeakMap();
+function standsOutside(material) {
+  if (!material?.isShaderMaterial) return false;
+  let known = outside.get(material);
+  if (known === undefined) {
+    known = /#define SW_WORLD\b/.test(material.vertexShader) || !/project_vertex|\bland[A-Z]/.test(material.vertexShader);
+    outside.set(material, known);
+  }
+  return known;
+}
+
 export function installLand(three = THREE) {
   if (active) return;
   const chunk = three.ShaderChunk;
@@ -84,13 +100,17 @@ export function installLand(three = THREE) {
   chunk.defaultnormal_vertex = '#define SW_HAS_NORMAL\n' + chunk.defaultnormal_vertex;
   replaceIn(chunk, 'project_vertex', 'mvPosition = modelViewMatrix * mvPosition;', PROJECT);
   replaceIn(chunk, 'worldpos_vertex', 'worldPosition = modelMatrix * worldPosition;', WORLDPOS);
+  for (const name of SURROUNDINGS) {
+    chunk[name + '_vert'] = '#define SW_WORLD\n' + chunk[name + '_vert'];
+    three.ShaderLib[name].vertexShader = chunk[name + '_vert'];
+  }
   const sprite = three.ShaderLib.sprite;
   replaceIn(sprite, 'vertexShader', 'vec4 mvPosition = modelViewMatrix[ 3 ];', SPRITE);
   replaceIn(sprite, 'vertexShader', 'vec2 alignedPosition = ( position.xy - ( center - vec2( 0.5 ) ) ) * scale;',
     'vec2 alignedPosition = ( position.xy - ( center - vec2( 0.5 ) ) ) * scale * swSize;');
   const base = three.Frustum.prototype.intersectsObject, baseSprite = three.Frustum.prototype.intersectsSprite;
   three.Frustum.prototype.intersectsObject = function (object) {
-    if (isWorld(object)) return base.call(this, object);
+    if (isWorld(object) || standsOutside(object.material)) return base.call(this, object);
     if (object.boundingSphere !== undefined) {
       if (object.boundingSphere === null) object.computeBoundingSphere();
       sphere.copy(object.boundingSphere);

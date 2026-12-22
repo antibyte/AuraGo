@@ -6,8 +6,9 @@ export function createBag() {
   const bag = {
     pieces: {}, plantSpots: [], colliders: [], contact: [], lamps: [], shades: [], damps: [], spouts: [], basins: [],
     openings: [], supports: [], fountains: [],
-    // a kit design standing at world height Y; sx stretches it along its own x
-    place(id, x, z, Y, yaw = 0, sx = 1) { (bag.pieces[id] ||= []).push([x, planY(x, z, Y), z, yaw, sx]); },
+    // a kit design standing at world height Y; sx stretches it along its own x, on which it climbs `rise` world
+    // metres per unit
+    place(id, x, z, Y, yaw = 0, sx = 1, rise = 0) { (bag.pieces[id] ||= []).push([x, planY(x, z, Y), z, yaw, sx, rise]); },
     plant(kind, x, z, Y, size = 1, yaw = 0) { bag.plantSpots.push([kind, x, planY(x, z, Y), z, size, yaw, 'plan']); },
     // a wall or rail between world heights Y0..Y1 (plan y is relative to the draped ground at its middle)
     block(minX, minZ, maxX, maxZ, Y0, Y1) {
@@ -37,8 +38,8 @@ export function balustradeRun(bag, ax, az, bx, bz, Y, { urns = true, lanterns = 
   for (let s = 0; s < spans; s++) {
     const inner = each - .42, count = Math.max(1, Math.round(inner / 2)), scale = inner / (count * 2);
     for (let i = 0; i < count; i++) {
-      const [x, z] = at(s * each + .21 + (i + .5) * 2 * scale);
-      bag.place('balustrade', x, z, Y(x, z), yaw, scale);
+      const u = s * each + .21 + (i + .5) * 2 * scale, [x, z] = at(u), foot = Y(...at(u - scale)), head = Y(...at(u + scale));
+      bag.place('balustrade', x, z, (foot + head) / 2, yaw, scale, (head - foot) / 2);
     }
   }
   const [mx, mz] = at(length / 2), foot = Y(mx, mz);

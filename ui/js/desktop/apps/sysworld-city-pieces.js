@@ -1,8 +1,9 @@
 // The kit designs of the city ground (balustrades, piers, urns, pergolas, lanterns, footbridge faces), instanced
 // with a level of detail per piece: the kit's own levels near the eye and, for the many balustrades, a plain
-// stand-in far away. Placements are plan space: [x, y, z, yaw, stretch].
+// stand-in far away. Placements are plan space: [x, y, z, yaw, stretch, rise]. Each piece is set rigidly into the
+// world: bent vertex by vertex, those beside a terrace step would be torn up by a storey.
 import * as THREE from 'three';
-import { mapPoint } from './sysworld-land.js';
+import { mapPoint, toWorld, landScale } from './sysworld-land.js';
 import { tessellate } from './sysworld-land-view.js';
 import { createBuilder } from './sysworld-city-mesh.js';
 import { archHeight, ARCH, LINES } from './sysworld-city-plan.js';
@@ -49,13 +50,19 @@ function farBalustrade(lean) {
 
 export async function createPieces({ kit, placements, quality = 'high', group }) {
   const [near0, near1] = REACH[quality] || REACH.high;
-  const sets = [], owned = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), at = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  const sets = [], owned = [], m = new THREE.Matrix4(), at = new THREE.Vector3();
+  const along = new THREE.Vector3(), up = new THREE.Vector3(), across = new THREE.Vector3(), a = { x: 0, z: 0 }, b = { x: 0, z: 0 };
   for (const [id, list] of Object.entries(placements)) {
     const count = list.length, matrices = new Float32Array(count * 16), world = new Float32Array(count * 3), box = new THREE.Box3();
-    list.forEach(([x, y, z, yaw, sx], i) => {
-      m.compose(at.set(x, y, z), q.setFromAxisAngle(up, yaw), s.set(sx, 1, 1)).toArray(matrices, i * 16);
+    list.forEach(([x, y, z, yaw, sx, rise = 0], i) => {
+      const dx = Math.cos(yaw) * sx, dz = -Math.sin(yaw) * sx, scale = landScale(x, z);
+      toWorld(x - dx, z - dz, a); toWorld(x + dx, z + dz, b);
+      along.set((b.x - a.x) / 2, 0, (b.z - a.z) / 2);
+      across.set(-along.z, 0, along.x).setLength(scale);
+      along.y = rise;
+      mapPoint(at.set(x, y, z)).toArray(world, i * 3);
+      m.makeBasis(along, up.set(0, scale, 0), across).setPosition(at).toArray(matrices, i * 16);
       box.expandByPoint(at);
-      mapPoint(at).toArray(world, i * 3);
     });
     const sphere = box.getBoundingSphere(new THREE.Sphere());
     sphere.radius += 8;
@@ -68,7 +75,7 @@ export async function createPieces({ kit, placements, quality = 'high', group })
       const used = BIG.includes(id) ? level === (quality === 'low' ? 2 : 1)
         : !((level === 0 && (near0 === 0 || SMALL.includes(id))) || (level === 1 && near1 === 0));
       if (!used) { levels.push(null); continue; }
-      const source = await kit.load(id, wanted[level]);
+      const source = await kit.load(id, wanted[level], { world: true });
       source.root.updateMatrixWorld(true);
       const meshes = [];
       source.root.traverse(n => { if (n.isMesh) meshes.push(n); });
@@ -93,6 +100,9 @@ export async function createPieces({ kit, placements, quality = 'high', group })
         }
         const mesh = new THREE.InstancedMesh(geometry, n.material, count);
         mesh.name = 'sysworld-city-' + id + '-' + level;
+        mesh.userData.world = true;
+        if (n.customDepthMaterial) mesh.customDepthMaterial = n.customDepthMaterial;
+        if (n.customDistanceMaterial) mesh.customDistanceMaterial = n.customDistanceMaterial;
         mesh.count = 0;
         mesh.castShadow = n.castShadow && level < 2 || (balustrade && level === 2);
         mesh.receiveShadow = true;

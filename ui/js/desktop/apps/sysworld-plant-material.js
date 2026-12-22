@@ -199,7 +199,7 @@ if (swFacing < 0.12) normal = normalize(normal + swView * (0.12 - swFacing));
 
 const OCCLUDE = /* glsl */`
 float swAo = vPlant.x;
-reflectedLight.indirectDiffuse *= mix(0.40, 1.30, swAo);
+reflectedLight.indirectDiffuse *= mix(1.0, 1.9, swAo);
 reflectedLight.indirectSpecular *= swAo * swAo * 0.35;
 reflectedLight.directDiffuse *= mix(0.45, 1.0, swAo);
 reflectedLight.directSpecular *= swAo;
@@ -438,6 +438,6 @@ export function grassMaterial(shared, ring) {
         swThick = 0.55 * vGrass.x;`)
       .replace('#include <normal_fragment_begin>', 'float faceDirection = gl_FrontFacing ? 1.0 : -1.0;\nvec3 normal = normalize(vNormal);\nvec3 nonPerturbedNormal = normal;')
       .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + FOLIAGE_LIGHT + '#undef RE_Direct\n#define RE_Direct RE_Direct_Foliage\n')
-      .replace('#include <aomap_fragment>', 'float swAo = mix(0.65, 1.0, vGrass.x);\nreflectedLight.indirectDiffuse *= swAo;\nreflectedLight.directDiffuse *= mix(0.6, 1.0, swAo);\nreflectedLight.indirectSpecular *= 0.1;\nreflectedLight.directSpecular *= swAo;'),
+      .replace('#include <aomap_fragment>', 'float swAo = mix(0.65, 1.0, vGrass.x);\nreflectedLight.indirectDiffuse *= swAo * 1.8;\nreflectedLight.directDiffuse *= mix(0.6, 1.0, swAo);\nreflectedLight.indirectSpecular *= 0.1;\nreflectedLight.directSpecular *= swAo;'),
     { roughness: .7 });
 }
