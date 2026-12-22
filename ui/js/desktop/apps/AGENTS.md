@@ -3518,7 +3518,8 @@ buttons and menu popovers remain excluded from those gestures.
   older request, the shown path changes only after a successful listing, rows carry their absolute
   `data-path` for every action, and closing the panel or window disposes the navigator. Verify with
   `npm run test:ui-regressions`.
-- SFTP copy and move pick their destination with the central save dialog over an absolute SFTP source (`chooseSFTPDestination`, `remember: false`). Keep `nav.dialogController` aborted on dispose, as `quickconnect-sftp-navigator.js` does.
+- The Files tab is `quickconnect-files-panel.js`, uploads are `quickconnect-upload-queue.js`; the launchpad only creates them and calls `open`/`close`/`dispose`. SFTP copy and move pick their destination with the central save dialog over an absolute SFTP source of the panel's root (`chooseDestination`, `remember: false`) and send the dialog's `overwrite`, so it asks only once. Keep `nav.dialogController` aborted on dispose, as `quickconnect-sftp-navigator.js` does.
+- The upload queue belongs to the window: closing the panel or switching the session never aborts it. Its dialogs pass `keepOnSessionSwitch`. It sets `win.beforeClose` and, because logout refuses a close guard without one, also registers a session action; keep the two together. A listing on screen stays when opening another folder fails; only access-wide errors replace it.
 - `quickconnect-serial.js` owns the serial session controller: profiles, bounded
   in-memory RX/TX capture, ANSI/hex display and the browser/host connection
   lifecycle. `quickconnect-serial-model.js` (profile schema, hex codec, error
