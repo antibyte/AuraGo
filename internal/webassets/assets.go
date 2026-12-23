@@ -20,7 +20,9 @@ import (
 var SetID, ArchiveSHA256, ArchiveBytes, DownloadURL string
 
 const ManifestName = "manifest.json"
-const MaxArchiveBytes int64 = 1536 << 20
+
+// GitHub requires each release asset to be strictly smaller than 2 GiB.
+const MaxArchiveBytes int64 = (2 << 30) - 1
 const MaxExpandedBytes int64 = 3 << 30
 const MaxFiles = 25000
 
@@ -48,6 +50,17 @@ func ReleasePin() Pin {
 	var size int64
 	fmt.Sscan(ArchiveBytes, &size)
 	return Pin{SetID, ArchiveSHA256, size, DownloadURL}
+}
+
+// ValidateForInstall checks archive metadata before publication or installation.
+func (p Pin) ValidateForInstall() error {
+	if !validHash(p.ID) || !validHash(p.SHA256) || p.Bytes <= 0 {
+		return fmt.Errorf("binary has no valid asset release pin")
+	}
+	if p.Bytes > MaxArchiveBytes {
+		return fmt.Errorf("asset archive exceeds size limit: %d bytes (maximum %d bytes)", p.Bytes, MaxArchiveBytes)
+	}
+	return nil
 }
 
 func Digest(data []byte) string { h := sha256.Sum256(data); return hex.EncodeToString(h[:]) }

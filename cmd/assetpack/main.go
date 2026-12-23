@@ -5,9 +5,11 @@ import (
 	"archive/tar"
 	"compress/gzip"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path"
@@ -130,7 +132,8 @@ func build(out, stage, release string) error {
 	}
 	defer os.Remove(archive.Name())
 	defer archive.Close()
-	gz, err := gzip.NewWriterLevel(archive, gzip.DefaultCompression)
+	digest := sha256.New()
+	gz, err := gzip.NewWriterLevel(io.MultiWriter(archive, digest), gzip.DefaultCompression)
 	if err != nil {
 		return err
 	}
@@ -156,14 +159,17 @@ func build(out, stage, release string) error {
 	if err := gz.Close(); err != nil {
 		return err
 	}
-	if err := archive.Close(); err != nil {
-		return err
-	}
-	archiveData, err := os.ReadFile(archive.Name())
+	info, err := archive.Stat()
 	if err != nil {
 		return err
 	}
-	pin := webassets.Pin{ID: id, SHA256: webassets.Digest(archiveData), Bytes: int64(len(archiveData))}
+	if err := archive.Close(); err != nil {
+		return err
+	}
+	pin := webassets.Pin{ID: id, SHA256: fmt.Sprintf("%x", digest.Sum(nil)), Bytes: info.Size()}
+	if err := pin.ValidateForInstall(); err != nil {
+		return err
+	}
 	if release != "" {
 		pin.URL = "https://github.com/antibyte/AuraGo/releases/download/" + release + "/" + archiveName
 	}

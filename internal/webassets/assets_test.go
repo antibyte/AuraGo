@@ -33,9 +33,10 @@ func TestArchiveSizeBudgetRejectsBeforeReading(t *testing.T) {
 		{"sticker-sized pack", (512 << 20) + 1, true},
 		{"galaxa expansion pack", (640 << 20) + 1, true},
 		{"above former archive limit", (768 << 20) + 1, true},
-		{"reported update archive", 1208838924, true},
-		{"limit", 1536 << 20, true},
-		{"over limit", (1536 << 20) + 1, false},
+		{"previous update archive", 1_208_838_924, true},
+		{"reported source update archive", 1_621_545_528, true},
+		{"largest release asset", (2 << 30) - 1, true},
+		{"at excluded 2 GiB boundary", 2 << 30, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			pin.Bytes = tc.size
