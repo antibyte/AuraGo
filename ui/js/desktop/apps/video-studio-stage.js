@@ -35,7 +35,7 @@
    <div class="vs-monitor-lead" data-monitor-lead data-ws="colour export"></div>
    <div class="vs-monitor-name" data-monitor-name data-ws="edit"></div>
    <div class="vs-monitor-tools">
-    <button type="button" class="vs-button is-dense vs-before" data-action="before" aria-pressed="false" data-ws="colour" title="${label('beforeHint', 'Show the picture without colour correction: hold or click')} (#)">${label('before', 'Before')}</button>
+    <button type="button" class="vs-button is-dense vs-before" data-action="before" aria-pressed="false" data-ws="colour" title="${label('beforeHint', 'Show the picture without color correction: hold or click')} (#)">${label('before', 'Before')}</button>
     <button type="button" class="vs-icon-button is-dense vs-toggle" data-action="split-view" aria-pressed="false" data-ws="colour" aria-label="${label('splitView', 'Split picture: before and after')}" title="${label('splitView', 'Split picture: before and after')}">${icon('splitView', 18)}</button>
     ${pick('vs-format', 'data-format', label('projectFormat', 'Format of the project'), `<select data-canvas aria-label="${label('projectFormat', 'Format of the project')}"></select>`, ' data-ws="edit"')}
     ${pick('vs-quality', 'data-quality', label('previewQuality', 'Preview quality'), `<select data-preview-quality aria-label="${label('previewQuality', 'Preview quality')}">${qualities}</select>`)}
@@ -635,7 +635,7 @@
     (P.commands = P.commands || []).push(
         { id: 'guide-safe', group: 'view', icon: 'guides', label: ['guideSafe', 'Safe area'], keys: '', ws: VIEWER, enabled: open, run: s => toggleGuides(s, 'safe'), words: 'guides hilfslinien schutzbereich' },
         { id: 'guide-title', group: 'view', icon: 'guides', label: ['guideTitle', 'Title area'], keys: '', ws: VIEWER, enabled: open, run: s => toggleGuides(s, 'title'), words: 'guides hilfslinien titel' },
-        { id: 'guide-centre', group: 'view', icon: 'guides', label: ['guideCentre', 'Centre lines'], keys: '', ws: VIEWER, enabled: open, run: s => toggleGuides(s, 'centre'), words: 'guides hilfslinien mitte center' }
+        { id: 'guide-centre', group: 'view', icon: 'guides', label: ['guideCentre', 'Center lines'], keys: '', ws: VIEWER, enabled: open, run: s => toggleGuides(s, 'centre'), words: 'guides hilfslinien mitte center' }
     );
     Object.assign(P, { transformTarget, updateTransform, wireTransform, syncPreviewNotice, openViewMenu, toggleGuides, syncMonitorName, toggleFullscreen, resizeCursor, turnCursors, stageBubble, percentValue: percent, movedBox, scaledBox, setCropMode, updateCropBox, wireCropBox, handleCropKeys, cropGeometry, cropDrag, cropDragDelta });
 })();

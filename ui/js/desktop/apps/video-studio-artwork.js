@@ -271,7 +271,7 @@
             const side = 0.24 * Math.min(s.project.width, s.project.height);
             const box = { width: side / s.project.width, height: side / s.project.height };
             placeOverlay(s, asset, startFrame, duration, clip => { Object.assign(clip, box, I().presetBox('tr', box)); });
-        } catch (_) { if (!s.disposed && epoch === s.projectEpoch && projectId === s.projectId) showNotice(s, 'artworkFailed', 'Could not add this sticker.', true); }
+        } catch (_) { if (!s.disposed && epoch === s.projectEpoch && projectId === s.projectId) showNotice(s, 'stickerFailed', 'Could not add this sticker.', true); }
     }
 
     Object.assign(P, { TITLE_PRESETS, scaledFont, addTitle, placeOverlay, fontFor, renderTextPNG, wrapCanvasText, hexWithAlpha, textStyleKey, applyTextArtwork, createArtworkAsset, addSticker, artworkKey, artworkPending, updateTextStatus, markTextStale, cancelTextApplies, resyncArtwork, commitArtwork, retryArtwork, flushArtwork });

@@ -86,7 +86,7 @@
 
     // ---- Workspaces ----
     const WORKSPACES = ['start', 'plan', 'edit', 'colour', 'export'];
-    const WORKSPACE_NAMES = { start: ['projects', 'Projects'], plan: ['plan.modePlan', 'Plan'], edit: ['cmdWsEdit', 'Edit'], colour: ['cmdWsColour', 'Colour'], export: ['export', 'Export'] };
+    const WORKSPACE_NAMES = { start: ['projects', 'Projects'], plan: ['plan.modePlan', 'Plan'], edit: ['cmdWsEdit', 'Edit'], colour: ['cmdWsColour', 'Color'], export: ['export', 'Export'] };
     function inWorkspace(s, names) { return (Array.isArray(names) ? names : String(names || '').split(' ')).includes(s.workspace); }
     function planOffered(s) { const tab = s.q('[data-plan-switch]'); return !!window.VideoStudioPlan && !!tab && !tab.hidden; }
     // Closes what floats above the workspace that is left, and the modes that belong to it.

@@ -214,7 +214,7 @@
         blade: { lane: [[CLICK, ['tlSplitsUnder', 'splits the clip under the pointer']], ALL], clip: [HERE, ALL, ALONE], title: [HERE, ALL], trim: [HERE, ALL] },
         any: {
             ruler: [[['tlClickDrag', 'Click or drag'], ['tlSetsHead', 'moves the playhead']], [['^', 'I'], ['markIn', 'In']], [['^', 'O'], ['markOut', 'Out']], [['^', 'M'], ['marker', 'Marker']]],
-            range: [[DRAG, ['tlMovesPoint', 'moves the point']], [['^', 'Alt X'], ['tlClearsRange', 'clears in and out']]], marker: [[CLICK, ['tlJumps', 'jumps here']], [DRAG, ['tlMoves', 'moves']], [DOUBLE, ['tlMarkerEdit', 'name, colour, note']]],
+            range: [[DRAG, ['tlMovesPoint', 'moves the point']], [['^', 'Alt X'], ['tlClearsRange', 'clears in and out']]], marker: [[CLICK, ['tlJumps', 'jumps here']], [DRAG, ['tlMoves', 'moves']], [DOUBLE, ['tlMarkerEdit', 'name, color, note']]],
             transition: [[CLICK, ['tlShowsTransition', 'shows the transition in the inspector']], [['^keyDel', 'Del'], ['tlRemoves', 'removes it']]], fade: [[DRAG, ['tlFade', 'changes the length of the fade']]],
             label: [[['tlIconClick', 'Click the icon'], ['tlTarget', 'chooses the target track']], [DRAG, ['tlReorder', 'changes the order']], [['tlRight', 'Right-click'], ['trackActions', 'Track actions']]],
             overview: [[DRAG, ['tlScrolls', 'scrolls']], [['tlEdgesDrag', 'Drag the edges'], ['tlZooms', 'zooms']]], locked: [[null, ['trackLockedShort', 'Track locked']]]

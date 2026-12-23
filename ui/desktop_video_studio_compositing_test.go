@@ -512,7 +512,7 @@ assert.equal(steps(), 14, 'a locked track changes nothing'); assert.equal('blend
 // Every desktop locale carries the compositing inspector strings (Task 14), and the sentences are translated.
 // videoStudio.attrBasePicture got its 2d text in Task 13 (TestVideoStudioCompositingEdits pins it).
 func TestVideoStudioCompositingInspectorLocales(t *testing.T) {
-	keys := []string{"mask", "mask_none", "mask_rect", "mask_ellipse", "maskFieldsHint", "maskMode", "maskModeOutside", "blendUnavailable", "blendTransitionHint", "keyPresetGreen", "keyPresetBlue"}
+	keys := []string{"mask", "mask_none", "mask_rect", "mask_ellipse", "maskMode", "maskModeOutside", "blendUnavailable", "blendTransitionHint", "keyPresetGreen", "keyPresetBlue"}
 	english := readDesktopLocale(t, "en")
 	for _, lang := range videoStudioLocales {
 		values := readDesktopLocale(t, lang)
@@ -524,7 +524,7 @@ func TestVideoStudioCompositingInspectorLocales(t *testing.T) {
 		if lang == "en" {
 			continue
 		}
-		for _, key := range []string{"maskFieldsHint", "maskModeOutside", "blendUnavailable", "blendTransitionHint"} {
+		for _, key := range []string{"maskModeOutside", "blendUnavailable", "blendTransitionHint"} {
 			if values["videoStudio."+key] == english["videoStudio."+key] {
 				t.Errorf("%s copies the English videoStudio.%s", lang, key)
 			}

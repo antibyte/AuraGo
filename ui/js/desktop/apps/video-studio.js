@@ -648,7 +648,7 @@
         const kind = asset.kind === 'image' ? 'overlay' : asset.kind === 'audio' ? 'audio' : 'video';
         let track = s.project.tracks.find(item => item.id === trackId);
         if (!track || track.locked || !T().accepts(track, asset)) track = s.project.tracks.find(item => item.kind === kind && !item.locked);
-        if (!track && !T().trackCapacity(s.project, kind)) { showNotice(s, 'trackLimit', 'Unlock a track or remove one before placing this media.', true); return false; }
+        if (!track && !T().trackCapacity(s.project, kind)) { showNotice(s, 'trackLimit', 'No track is free. Unlock one or remove one first.', true); return false; }
         const limit = maxFrames(s);
         const duration = Math.max(1, Math.min(Number(asset.kind === 'image' ? Math.round(rateOf(s) * 5) : asset.duration_frames || Math.round(rateOf(s) * 5)), limit));
         // Dropping onto a lane overwrites at the drop point (Ctrl inserts); "+" keeps finding a free spot.

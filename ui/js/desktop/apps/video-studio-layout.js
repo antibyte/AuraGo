@@ -55,7 +55,7 @@
  <nav class="vs-workspaces" role="tablist" aria-label="${label('cmdGroupWorkspace', 'Workspaces')}" data-ws="plan edit colour export">
   <span class="vs-plan-tab" role="presentation" data-plan-switch hidden><button type="button" role="tab" id="vs-ws-${viewId}-plan" data-workspace="plan" data-plan-mode="plan" aria-selected="false" tabindex="-1">${icon('plan', 18)}<span>${label('plan.modePlan', 'Plan')}</span></button></span>
   <button type="button" role="tab" id="vs-ws-${viewId}-edit" data-workspace="edit" data-plan-mode="edit" aria-selected="true">${icon('wsEdit', 18)}<span>${label('cmdWsEdit', 'Edit')}</span></button>
-  <button type="button" role="tab" id="vs-ws-${viewId}-colour" data-workspace="colour" aria-selected="false" tabindex="-1">${icon('colour', 18)}<span>${label('cmdWsColour', 'Colour')}</span></button>
+  <button type="button" role="tab" id="vs-ws-${viewId}-colour" data-workspace="colour" aria-selected="false" tabindex="-1">${icon('colour', 18)}<span>${label('cmdWsColour', 'Color')}</span></button>
  </nav>
  <div class="vs-tb-actions">
   ${button('undo', 'undo', 20, 'undo', 'Undo', `data-ws="edit colour export" title="${undo} ${keys('Ctrl', 'Z')}" disabled`)}
@@ -84,7 +84,7 @@
  ${splitter('library', 'resizeLibrary', 'Width of the library', `<button type="button" class="vs-edge-tab vs-library-toggle" data-action="toggle-library" aria-controls="vs-library-${viewId}" aria-expanded="true" aria-label="${label('library', 'Library')}" title="${label('library', 'Library')}">${icon('chevronLeft', 14)}</button>`)}
  ${splitter('inspector', 'resizeInspector', 'Width of the inspector', `<button type="button" class="vs-edge-tab vs-inspector-toggle" data-action="toggle-inspector" aria-controls="vs-inspector-${viewId}" aria-expanded="false" aria-label="${label('inspector', 'Inspector')}" title="${label('inspector', 'Inspector')}">${icon('chevronRight', 14)}</button>`)}
 </div>
-<section class="vs-deck" data-deck data-region="deck" data-ws="colour" aria-label="${label('colourDeck', 'Colour correction')}">${slot('deck')}</section>
+<section class="vs-deck" data-deck data-region="deck" data-ws="colour" aria-label="${label('colourDeck', 'Color correction')}">${slot('deck')}</section>
 <div class="vs-resize vs-split is-horizontal" data-resize data-split="timeline" data-ws="edit" role="separator" aria-controls="vs-timeline-${viewId}" aria-orientation="horizontal" tabindex="0" aria-label="${label('resizeTimeline', 'Resize timeline')}" title="${label('resizeTimeline', 'Resize timeline')} (↑ ↓) · ${label('quality_auto', 'Auto')} (↵)"><span></span></div>
 <section class="vs-timeline-panel" id="vs-timeline-${viewId}" data-region="timeline" data-ws="edit" aria-label="${label('timeline', 'Timeline')}">${slot('timeline')}${slot('meter')}</section>
 <nav class="vs-phone-bar" data-phone-bar data-region="phone" data-ws="edit" aria-label="${label('phoneBar', 'Tools')}">${slot('phone') || phoneBar}</nav>

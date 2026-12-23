@@ -104,7 +104,7 @@
     // Generated transition icons (VideoStudioIcons.transition, 30×18); none without the icon module (Node checks).
     const transitionIcon = id => (window.VideoStudioIcons && window.VideoStudioIcons.transition ? window.VideoStudioIcons.transition(id, 30) : '');
     const FACE_W = 256, FACE_H = 144;
-    const SECTIONS = { effect: ['effectsPicture', 'Colour and picture'], look: ['looks', 'Looks'] };
+    const SECTIONS = { effect: ['effectsPicture', 'Color and picture'], look: ['looks', 'Looks'] };
 
     // The tab shows what the model holds in sections: the effects, the looks, then one per transition category.
     // data-kind says what a section belongs to: the panel shows the transitions or all others (CSS).

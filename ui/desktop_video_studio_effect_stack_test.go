@@ -459,7 +459,7 @@ const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch =
 const render = (clipId, asset, fx) => {
   const host = {innerHTML: ''};
   IN.render(host, {selected: T.clipFor(p, clipId), asset, project: p, locale: 'en', caps: {}, transitionInfo: {next: null}, esc,
-    icon: name => '<i data-icon="' + name + '"></i>', tr: key => (key === 'effectsCount' ? '{{count}}/{{limit}}' : '[' + key + ']'), keyframes: P.keyframeView(Object.assign({}, s, {selectedClipId: clipId})), effects: fx});
+    icon: name => '<i data-icon="' + name + '"></i>', tr: key => (key === 'effectsCount' ? '{{used}}/{{limit}}' : '[' + key + ']'), keyframes: P.keyframeView(Object.assign({}, s, {selectedClipId: clipId})), effects: fx});
   return host.innerHTML;
 };
 const html = render('c', V, {failed: new Set(['blur']), luts: [{id: 'lut1', name: 'Film.cube'}], collapsed: entry => entry.id === 'blur'});
@@ -704,7 +704,7 @@ assert(/data-kf-key="summary:10"[^>]*aria-pressed="false"/.test(html));
 //   - the section's own strings, with their {{name}} placeholders.
 func TestVideoStudioEffectStackLocales(t *testing.T) {
 	registry := videostudio.EffectRegistry()
-	keys := []string{"effects", "effectAdd", "effectsEmpty", "effectsFull", "effectUnavailable", "effectBadgeUnavailable", "effectPreviewFailed", "effectBadgeFailed", "effectOn", "effectReset", "effectRemove", "effectDrag", "effectHeadHint", "effectsCropAnimatedHint", "crop", "flip", "lutNone", "lutLooks", "lutProject", "lutUpload", "lutUploadReady", "lutInvalid", "lutTooLarge", "lutCountLimit", "lutUploadType"}
+	keys := []string{"effects", "effectAdd", "effectsFull", "effectUnavailable", "effectBadgeUnavailable", "effectPreviewFailed", "effectBadgeFailed", "effectOn", "effectReset", "effectRemove", "effectDrag", "effectHeadHint", "effectsCropAnimatedHint", "crop", "flip", "lutNone", "lutLooks", "lutProject", "lutUpload", "lutUploadReady", "lutInvalid", "lutTooLarge", "lutCountLimit", "lutUploadType"}
 	for _, spec := range registry.Base {
 		if strings.HasPrefix(spec.ID, "crop.") || strings.HasPrefix(spec.ID, "flip_") || spec.ID == "blend" || strings.HasPrefix(spec.ID, "mask.") {
 			keys = append(keys, spec.LabelKey)
@@ -741,7 +741,7 @@ func TestVideoStudioEffectStackLocales(t *testing.T) {
 		if lang == "en" {
 			continue
 		}
-		for _, key := range []string{"effectsEmpty", "effectsFull", "effectUnavailable", "effectPreviewFailed", "effectHeadHint", "effectsCropAnimatedHint", "lutUpload", "lutUploadType", "lutInvalid", "blend", "mask_invert", "effect.chroma_key.spill"} {
+		for _, key := range []string{"effectsFull", "effectUnavailable", "effectPreviewFailed", "effectHeadHint", "effectsCropAnimatedHint", "lutUpload", "lutUploadType", "lutInvalid", "blend", "mask_invert", "effect.chroma_key.spill"} {
 			if values["videoStudio."+key] == english["videoStudio."+key] {
 				t.Errorf("%s copies the English videoStudio.%s", lang, key)
 			}

@@ -59,7 +59,7 @@
 
     /* ---- what can run now */
     function workspaceOf(s) { return s.workspace || (s.planMode ? 'plan' : 'edit'); }
-    const WORKSPACES = { edit: ['cmdWsEdit', 'Edit'], plan: ['plan.modePlan', 'Plan'], colour: ['cmdWsColour', 'Colour'], export: ['export', 'Export'], start: ['projects', 'Projects'] };
+    const WORKSPACES = { edit: ['cmdWsEdit', 'Edit'], plan: ['plan.modePlan', 'Plan'], colour: ['cmdWsColour', 'Color'], export: ['export', 'Export'], start: ['projects', 'Projects'] };
     // '' when the command can run, otherwise the reason as text.
     function blocked(s, command) {
         const list = command.ws ? [].concat(command.ws) : null;
@@ -407,7 +407,7 @@
     add('workspace', [
         ['ws-plan', 'plan', ['cmdGoPlan', 'Go to Plan'], '', goTo('plan'), all(project, not('plan')), { words: 'storyboard planen agent', has: () => !!window.VideoStudioPlan }],
         ['ws-edit', 'wsEdit', ['cmdGoEdit', 'Go to Edit'], '', goTo('edit'), all(project, not('edit')), { words: 'schnitt timeline zeitleiste' }],
-        ['open-colour', 'colour', ['cmdGoColour', 'Go to Colour'], '', goTo('colour'), all(project, not('colour')), { words: 'color grading farbkorrektur', has: () => !!P.setWorkspace }],
+        ['open-colour', 'colour', ['cmdGoColour', 'Go to Color'], '', goTo('colour'), all(project, not('colour')), { words: 'color grading farbkorrektur', has: () => !!P.setWorkspace }],
         ['export', 'deliver', ['export', 'Export'], '', goTo('export'), all(write, not('export')), { words: 'rendern ausgabe mp4 speichern deliver' }]
     ]);
     add('project', [

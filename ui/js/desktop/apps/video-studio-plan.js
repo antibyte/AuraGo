@@ -985,7 +985,7 @@
     (P.commands = P.commands || []).push(
         { id: 'plan-add-scene', group: 'insert', icon: 'plus', label: ['plan.addScene', 'Add scene'], keys: '', ws: 'plan', enabled: reviewing, run: s => act(s, 'add-scene'), words: 'szene storyboard einfügen' },
         { id: 'plan-voice-all', group: 'insert', icon: 'mic', label: ['plan.voiceAll', 'Read all aloud'], keys: '', ws: 'plan', enabled: s => reviewing(s) && voiceAvailable(s), run: s => voiceAll(s), words: 'vertonen sprecher stimme narration' },
-        { id: 'plan-again', group: 'project', icon: 'ai', label: ['plan.replanAction', 'Plan again …'], keys: '', ws: 'plan', enabled: reviewing, run: s => act(s, 'replan'), words: 'agent storyboard neu planen idee' },
+        { id: 'plan-again', group: 'project', icon: 'ai', label: ['plan.replanAction', 'Plan again…'], keys: '', ws: 'plan', enabled: reviewing, run: s => act(s, 'replan'), words: 'agent storyboard neu planen idee' },
         { id: 'plan-style', group: 'view', icon: 'sliders', label: ['plan.planSettings', 'Style and sound'], keys: '', ws: 'plan', enabled: s => !!(s.planState && s.planState.data), run: s => { showTab(s, 'style', true); openSide(s, true); }, words: 'stil figuren musik stimme style' }
     );
 
