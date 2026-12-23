@@ -25,6 +25,8 @@
         if (example.tags?.includes('app')) return 'apps';
         if (example.id.startsWith('qb-')) return 'retro';
         if (example.tags?.includes('network')) return 'network';
+        // Emulator forms run on preview but remain in Graphics & simulation.
+        if (example.tags?.includes('emulator') && groups.graphics.includes(example.id)) return 'graphics';
         if (example.tags?.includes('gui')) return 'gui';
         return Object.keys(groups).find(key => groups[key].includes(example.id)) || 'graphics';
     }

@@ -2,6 +2,7 @@
 
 ## WasBas
 
+- Keep the `c64` and `zxspectrum` previews in Graphics & simulation. Their `gui` tag starts the editable forms on open. File selection stays an explicit guest action.
 - The designer uses the shared `runtime/gui.js` control and component catalog. Keep visible controls on the form and nonvisual components in the tray. `wasbas-form-source.js` owns the checksummed BASIC block, generated operations and typed event bindings; preserve editable handlers outside the block. The reference interpreter mirrors GUI kinds and defaults.
 - Component operations start explicitly. Keep device and model consent in the existing runtime, check HostCan for database and document operations, and release resources on close or cancellation. File downloads use the bounded parent confirmation bridge. Verify the source round trip in `scripts/wasbas/test-editor-unit.mjs` and the live workflow in `TestWasBasDesignerComponentsBrowser`.
 

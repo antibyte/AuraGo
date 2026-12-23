@@ -603,6 +603,13 @@ check('designer: round trip, handler reuse, rename and manual changes', () => {
     vm.runInContext(readFileSync(filename, 'utf8'), ctx, { filename });
   }
   const S = window.WasBasIDE.formSource;
+  for (const id of ['c64', 'zxspectrum']) {
+    const src = readFileSync(path.join(ROOT, 'internal/wasbas/examples', id, 'main.bas'), 'utf8').replace(/\r\n/g, '\n');
+    const form = S.parse(src);
+    assert.ok(form?.controls.some(c => c.kind === 'Canvas2D'), id);
+    assert.ok(form.controls.some(c => c.kind === 'FileTransfer' && c.props.Format === 'Binary'), id);
+    assert.equal(S.generate(form), src, id);
+  }
   const demo = S.template(true);
   assert.equal(S.generate(S.parse(demo)), demo);
   assert.equal(S.parse(demo.replace('"Reset"', '"New caption"')), null);

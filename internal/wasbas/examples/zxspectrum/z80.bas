@@ -189,8 +189,16 @@ Public Sub Interrupt()
 End Sub
 
 ' RunFrame executes one video frame of 69 888 T-states with the interrupt at its start.
-Public Sub RunFrame()
+Public Sub RunFrame(Optional stopPC As Integer = -1)
     intp = 1
+    ResumeFrame stopPC
+End Sub
+
+' A caller may service a ROM routine at an instruction boundary, then resume
+' with the remaining T-states and without generating a second interrupt.
+Public Dim frameStopped As Boolean
+Public Sub ResumeFrame(stopPC As Integer)
+    frameStopped = False
     Do While tcnt < FRAMET
         If intp <> 0 Then
             If iff1 <> 0 And eid = 0 Then
@@ -203,6 +211,10 @@ Public Sub RunFrame()
         If halted <> 0 And intp = 0 Then
             tcnt = FRAMET
         Else
+            If pc = stopPC Then
+                frameStopped = True
+                Return
+            End If
             CpuStep
         End If
     Loop
