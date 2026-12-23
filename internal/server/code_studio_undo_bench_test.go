@@ -20,6 +20,7 @@ import (
 // The answers of the checkpoints must not depend on the speed of the machine.
 func init() {
 	codeStudioTurnClaimWait, codeStudioTurnSealPause = 5*time.Minute, time.Millisecond
+	codeStudioSnapshotTakeLimit, codeStudioSnapshotCompareLimit = 5*time.Minute, 5*time.Minute
 }
 
 // studioUndoBench runs agent turns in a real folder and undoes them through the routes.

@@ -150,7 +150,13 @@ func (w codeStudioAgentWorkspace) Exec(ctx context.Context, command, vcwd string
 	if desktop.IsReadOnly(ctx) {
 		return tools.CodeStudioWorkspaceExecResult{}, desktop.ErrReadOnlyContext
 	}
-	result, err := w.backend.Exec(ctx, []string{"/bin/sh", "-c", command}, clean, nil, timeout)
+	argv := []string{"/bin/sh", "-c", command}
+	var result codeStudioExecResult
+	if turn := codeStudioTurnFrom(ctx); turn != nil {
+		result, err = turn.exec(ctx, w.backend, argv, clean, timeout)
+	} else {
+		result, err = w.backend.Exec(ctx, argv, clean, nil, timeout)
+	}
 	if err != nil {
 		return tools.CodeStudioWorkspaceExecResult{}, err
 	}

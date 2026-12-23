@@ -741,6 +741,34 @@ Server-owned HTTP and cross-component integration contracts.
   `code-studio`. Never claim a Code Studio file is unreachable because of the
   `/workspace` prefix; no separate filesystem route replaces the desktop file
   tools. Verify `TestBuildDesktopAgentPromptMapsCodeStudioWorkspacePaths`.
+- A Code Studio chat turn (`code_studio_agent_turn.go`) has the session
+  `code-studio:<workspace>:<conversation_id>`; every other Desktop chat keeps the
+  shared session. An unusable conversation ID or an unknown mode is refused, never
+  answered in the shared chat. Mode `ask` offers reading tools only and carries
+  `desktop.WithReadOnly`, which each writing path has to respect, also for
+  co-agents. Verify `TestCodeStudioConversations*`, `TestCodeStudioTurnRefuses*`,
+  `TestCodeStudioAsk*` and `TestDesktopChatSessionFor`.
+- A turn with `checkpoint_id` claims that checkpoint before it starts, or does
+  not start. Its recorder learns about changes from `desktop.MutationObserver`,
+  the SSH file tool and a comparison around each SSH command, and writes to
+  `internal/codehistory` in the background. Recording never blocks or fails the
+  agent; whatever is missing must show as `truncated`, `interrupted` or
+  `unlisted`. Routes that change workspace files call `notifyWorkspaceChange`
+  with the paths, so that work of the user is not taken for the agent's. Verify
+  `TestCodeStudioTurn*`, `TestCodeStudioAborted*` and `TestCodeStudioCheckpoint*`.
+- The comparison (`code_studio_agent_turn_git.go`, scripts in
+  `code_studio_agent_turn_script.go`) only reads the repository: no index
+  refresh, filter, hook or file system monitor, and its temporary folder is
+  removed. The scripts are POSIX sh and have to work with mawk and gawk. Verify
+  `TestCodeStudioCommand*` and `TestCodeStudioUndoOfCommandsIsExact` on Linux.
+- Undoing a turn (`code_studio_checkpoint_{undo,restore,report}.go`) changes
+  nothing and answers 409 `checkpoint_stale` when a file is not as the turn left
+  it. With `force` the current content goes to the local history first
+  (`code_studio_keep.go`). Contents return through `saveCodeStudioFile`, a file is
+  compared again right before it is removed, folders are removed only when
+  empty, and the answer names exactly what is back. The local workspace is
+  undone through the Desktop service and needs no container. Verify
+  `TestCodeStudioUndo*`.
 - Code Studio language servers are `gopls`, `typescript-language-server`,
   `pyright-langserver`, `clangd` and `wasbas-lsp` (`codeStudioLSPServerFor`,
   language `wasbas` for `.bas`). The SSH capability probe reports

@@ -23,6 +23,7 @@ const (
 	codeStudioProcessRun    codeStudioProcessKind = "run"
 	codeStudioProcessDAP    codeStudioProcessKind = "dap"
 	codeStudioProcessTunnel codeStudioProcessKind = "tun"
+	codeStudioProcessAgent  codeStudioProcessKind = "agent" // a command of the agent
 )
 
 // codeStudioProcessTag is the value of AURAGO_STUDIO_SESSION: <boot>.<kind>.<nonce>.
@@ -35,7 +36,7 @@ type codeStudioProcessTag struct {
 	Nonce string
 }
 
-var codeStudioProcessTagPattern = regexp.MustCompile(`^([0-9a-f]{32})\.(run|dap|tun)\.([0-9a-f]{32})$`)
+var codeStudioProcessTagPattern = regexp.MustCompile(`^([0-9a-f]{32})\.(run|dap|tun|agent)\.([0-9a-f]{32})$`)
 
 // codeStudioBootID identifies this server process. Processes with another boot part
 // were left behind by an earlier one.
@@ -43,7 +44,7 @@ var codeStudioBootID = sync.OnceValues(newContainerTerminalNonce)
 
 func newCodeStudioProcessTag(kind codeStudioProcessKind) (codeStudioProcessTag, error) {
 	switch kind {
-	case codeStudioProcessRun, codeStudioProcessDAP, codeStudioProcessTunnel:
+	case codeStudioProcessRun, codeStudioProcessDAP, codeStudioProcessTunnel, codeStudioProcessAgent:
 	default:
 		return codeStudioProcessTag{}, fmt.Errorf("unknown code studio process kind %q", kind)
 	}
