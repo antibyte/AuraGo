@@ -26,7 +26,7 @@
     const PACE = { lift: 0.0025, gamma: 0.01, gain: 0.01 }; // master value per pixel
     const NUDGE = { lift: 0.005, gamma: 0.01, gain: 0.01 }; // and per arrow key
     const KEYS = ['similarity', 'smoothness', 'spill'];
-    const MASK = ['w', 'h', 'feather', 'x', 'y', 'rotation'];
+    const MASK = [['w', 'h', 'feather'], ['x', 'y', 'rotation']];
     const MASK_NAMES = { w: ['width', 'Width'], h: ['height', 'Height'], feather: ['mask_feather', 'Soft edge'], x: ['maskPosX', 'Position X'], y: ['maskPosY', 'Position Y'], rotation: ['rotation', 'Rotation'] };
     const WIDE = 1700, ROW = 34;
     const KEY_COLOR = '#00b140';
@@ -116,16 +116,17 @@
         const clip = found ? found.clip : null, locale = P.uiLocale();
         if (row.mask) {
             const [id, , min, max, factor] = I().MASK_FIELDS.find(item => item[0] === row.mask), path = 'mask.' + id, control = v.keyframes && v.keyframes.controls[path], value = Math.round((control ? control.value : 0) * factor * 100) / 100;
-            return { path, control, label: v.tr(...MASK_NAMES[id]), attrs: `data-mask-param="${id}" min="${min}" max="${max}" step="${id === 'feather' ? 0.5 : 1}" data-default="${id === 'w' || id === 'h' ? 100 : 0}"${['w', 'h', 'feather'].includes(id) ? ' data-fill="amount"' : ''}`, value, text: count(value, locale, 1) + (id === 'rotation' ? '°' : ' %') };
+            return { id: path, path, control, label: v.tr(...MASK_NAMES[id]), attrs: `data-mask-param="${id}" min="${min}" max="${max}" step="${id === 'feather' ? 0.5 : 1}" data-default="${id === 'w' || id === 'h' ? 100 : 0}"${['w', 'h', 'feather'].includes(id) ? ' data-fill="amount"' : ''}`, value, text: count(value, locale, 1) + (id === 'rotation' ? '°' : ' %') };
         }
         const entry = typeof row.at === 'number' && clip ? clip.effects[row.at] : null, param = paramOf(entry ? entry.id : row.key, row.param), path = `effects.${row.at}.${param.id}`, two = isTwoSided(param);
         const stored = entry ? Number(Fx().valueAt(clip, path, s.frame, s.project)) : param.default, value = two ? Panel().toBipolar(stored) : stored;
         const limits = two ? 'min="-100" max="100" step="1" data-default="0" data-scale="bipolar"' : `min="${param.min}" max="${param.max}" step="${param.step || 0.01}" data-default="${param.default}"`;
         const share = !entry || entry.id === 'color' ? '' : ' data-fill="amount"', hundred = !two && !param.unit && param.min >= 0 && param.max === 1 || param.id === 'tint' ? ' data-scale="100"' : '';
-        return { path, control: v.keyframes && v.keyframes.controls[path], label: param.id === 'spill' ? v.tr('keySpill', 'Color fringe') : v.tr(param.label_key, param.id), cls: ' vs-fx-p-' + param.id, attrs: `data-fx-param="${param.id}" ${limits}${share}${hundred}`, value, text: Panel().showParam(param, stored, locale), keyed: param.keyframable };
+        return { id: `${row.key}.${param.id}`, path, control: v.keyframes && v.keyframes.controls[path], label: param.id === 'spill' ? v.tr('keySpill', 'Color fringe') : v.tr(param.label_key, param.id), cls: ' vs-fx-p-' + param.id, attrs: `data-fx-param="${param.id}" ${limits}${share}${hundred}`, value, text: Panel().showParam(param, stored, locale), keyed: param.keyframable };
     }
     const lineMarkup = (v, item) => `<div class="vs-kf-line vs-fx-line" data-row="${v.esc(item.path)}"><label class="vs-slider vs-fx-slider${item.cls || ''}"><span>${v.esc(item.label)}</span><input type="range" ${item.attrs} value="${item.value}"><output></output></label></div>`;
     function syncLine(s, v, line, item, off, reason) {
+        if (line.dataset.row !== item.path) line.dataset.row = item.path;
         const range = line.querySelector('input[type="range"]'), output = line.querySelector('output'), kf = v.keyframes, frozen = !!kf && !kf.inside && !!item.control && item.control.animated, lock = off || frozen;
         const title = frozen ? v.tr('keyframeOutside', 'Move the playhead into the clip to set keyframes.') : lock ? reason : '';
         if (range.disabled !== lock) range.disabled = lock;
@@ -149,9 +150,10 @@
         const again = [active, 'key', 'stopwatch'].map(action => fresh.querySelector(`[data-kf-action="${action}"]`)).find(button => button && !button.disabled);
         if (again) requestAnimationFrame(() => { if (again.isConnected && again.getClientRects().length) again.focus({ preventScroll: true }); });
     }
-    function reasonOf(s, found) { return !found ? P.tr(s, 'colourNoClip', 'No picture clip at the playhead.') : s.readonly ? P.tr(s, 'readonly', 'Read-only mode prevents editing.') : found.track.locked ? P.tr(s, 'trackLocked', 'This track is locked. Unlock it in the timeline to edit.') : ''; }
+    function reasonOf(s, found) { return !found ? (window.VideoStudioColour.filmsOf(s.project, '').length ? P.tr(s, 'deckNoClip', 'Move the playhead to a picture clip or choose one in the strip.') : P.tr(s, 'deckNoFilm', 'There is no picture clip yet. Put one on the timeline in the Edit workspace first.')) : s.readonly ? P.tr(s, 'readonly', 'Read-only mode prevents editing.') : found.track.locked ? P.tr(s, 'trackLocked', 'This track is locked. Unlock it in the timeline to edit.') : ''; }
     function syncRows(s, host, found, rows, view) {
-        const v = view || viewOf(s, found), list = rows.map(row => describe(s, v, found, row)), signature = JSON.stringify([list.map(item => [item.path, item.label, item.attrs])]);
+        // A row is known by its value, not by the place of its effect: the first movement adds the effect under the pointer.
+        const v = view || viewOf(s, found), list = rows.map(row => describe(s, v, found, row)), signature = JSON.stringify(list.map(item => [item.id, item.label, item.attrs]));
         if (host._rows !== signature) {
             host._rows = signature;
             host._text = '';
@@ -285,7 +287,9 @@
                 if (el.textContent !== shown) el.textContent = shown;
                 el.classList.toggle('is-set', Math.abs(number - param.default) > 0.004);
             });
-            block.querySelector('[data-grade-reset]').disabled = off || !changed(entry, names);
+            const still = off || !changed(entry, names);
+            block.querySelector('[data-grade-reset]').disabled = still;
+            block.classList.toggle('is-changed', !still);
             syncTools(v, block.querySelector('header'), block, names.slice(1).concat(id).map(name => `effects.${key}.${name}`).join(' '), P.tr(s, param.label_key, id));
         });
     }
@@ -306,8 +310,10 @@
         const push = (el, x, y) => { if (move(s, el, 'color', { [el.dataset.wheel + '_x']: x, [el.dataset.wheel + '_y']: y })) { Wheel().update(el, x, y, words(s)); drawWheel(el.parentElement.querySelector('[data-wheel-face]'), Number(el.dataset.wheelX), Number(el.dataset.wheelY)); } };
         const turn = (el, value) => { const name = el.dataset.dial, param = paramOf('color', name); return move(s, el, 'color', { [name]: P.rows.snap(value, { min: param.min, max: param.max, step: param.step }) }); };
         const valueOf = el => Number(el.getAttribute('aria-valuenow'));
-        host.addEventListener('keydown', event => { st.keys = /^Arrow/.test(event.key); }, { signal, capture: true });
-        host.addEventListener('pointerdown', () => { st.keys = false; }, { signal, capture: true });
+        // The focus ring belongs to the keyboard; a wheel held with the mouse has the focus too, for the arrow keys afterwards.
+        host.addEventListener('keydown', event => { st.keys = /^Arrow/.test(event.key); host.classList.remove('is-pointer'); }, { signal, capture: true });
+        host.addEventListener('pointerdown', () => { st.keys = false; host.classList.add('is-pointer'); }, { signal, capture: true });
+        host.addEventListener('focusout', event => { if (!host.contains(event.relatedTarget)) host.classList.remove('is-pointer'); }, { signal });
         Wheel().wire(host, {
             live: (el, x, y) => { el.classList.add('is-dragging'); s.app.classList.add('is-scrubbing'); push(el, x, y); },
             commit: (el, cancelled) => { el.classList.remove('is-dragging'); s.app.classList.remove('is-scrubbing'); finish(s, el, cancelled); },
@@ -366,7 +372,7 @@
         if (entry.id === 'lut' && !(entry.params && entry.params.lut)) return [];
         return (entry.id === 'color' ? numbers.sort((a, b) => TONE.includes(b.id) - TONE.includes(a.id)) : numbers).map(param => ({ at: index, key: entry.id, param: param.id }));
     }
-    const lutName = (s, ref) => { const look = Fx().looks().find(item => 'builtin:' + item.id === ref), asset = (s.project.assets || []).find(item => item.id === ref && item.kind === 'lut'); return look ? P.tr(s, look.label_key, look.id) : asset ? P.assetDisplayName(s, asset) : ''; };
+    const lutName = (s, ref) => { const look = Fx().looks().find(item => 'builtin:' + item.id === ref), asset = (s.project.assets || []).find(item => item.id === ref && item.kind === 'lut'); return look ? P.tr(s, look.label_key, look.id) : asset ? String(P.assetDisplayName(s, asset)).replace(/\.cube$/i, '') : ''; };
     function entryName(s, clip, index) {
         const entry = clip.effects[index], ref = entry.id === 'lut' ? String((entry.params && entry.params.lut) || '') : '';
         return ref && lutName(s, ref) ? `${P.tr(s, 'effect.lut.lut', 'Look')}: ${lutName(s, ref)}` : Panel().entryName(clip, index, words(s));
@@ -413,14 +419,17 @@
     }
     function syncMask(s, body, found, v) {
         const text = escaped(s), mask = found ? found.clip.mask : null, off = !C().canGrade(s, found), shapes = [['none', 'maskNone'], ['rect', 'maskRect'], ['ellipse', 'maskEllipse']], reason = reasonOf(s, found);
-        put(body, `${reason ? `<p class="vs-hint" data-stack-note>${P.esc(s, reason)}</p>` : ''}<div class="vs-wide-row"><span>${text('maskShape', 'Shape')}</span><div class="vs-segmented vs-icon-segmented" role="group" aria-label="${text('mask_shape', 'Mask shape')}">${shapes.map(([id, icon]) => `<button type="button" data-mask-kind="${id}" aria-label="${text('mask_' + id, id)}" title="${text('mask_' + id, id)}">${P.icon(icon, 18)}</button>`).join('')}</div></div>`
-            + (mask ? `<div data-rows></div><div class="vs-switch-row"><span>${text('maskInvert', 'Invert')}</span><button type="button" class="vs-switch" role="switch" data-mask-invert aria-label="${text('mask_invert', 'Invert mask')}"><span></span></button></div>` : `<p class="vs-hint">${text('maskHint', 'A mask shows only a part of the clip. Outside of it, the track below appears.')}</p>`));
+        // Two parts, so that the choice of the shape stays under the pointer while the rows come and go.
+        if (!body.querySelector(':scope > [data-mask-form]')) { body.innerHTML = '<div data-mask-form></div><div data-mask-values></div>'; body._markup = ''; }
+        const rest = body.lastElementChild;
+        put(body.firstElementChild, `${reason ? `<p class="vs-hint" data-stack-note>${P.esc(s, reason)}</p>` : ''}<div class="vs-wide-row"><span>${text('maskShape', 'Shape')}</span><div class="vs-segmented vs-icon-segmented" role="group" aria-label="${text('mask_shape', 'Mask shape')}">${shapes.map(([id, icon]) => `<button type="button" data-mask-kind="${id}" aria-label="${text('mask_' + id, id)}" title="${text('mask_' + id, id)}">${P.icon(icon, 18)}</button>`).join('')}</div></div>`);
+        put(rest, mask ? `<div data-rows></div><div class="vs-switch-row"><span>${text('maskInvert', 'Invert')}</span><button type="button" class="vs-switch" role="switch" data-mask-invert aria-label="${text('mask_invert', 'Invert mask')}"><span></span></button></div><div data-rows></div>` : `<p class="vs-hint">${text('maskHint', 'A mask shows only a part of the clip. Outside of it, the track below appears.')}</p>`);
         body.querySelectorAll('[data-mask-kind]').forEach(button => { button.disabled = off; button.setAttribute('aria-pressed', String(button.dataset.maskKind === (mask ? mask.shape : 'none'))); });
         if (!mask) return;
-        const invert = body.querySelector('[data-mask-invert]');
+        const invert = rest.querySelector('[data-mask-invert]'), lists = rest.querySelectorAll('[data-rows]');
         invert.disabled = off;
         invert.setAttribute('aria-checked', String(!!mask.invert));
-        syncRows(s, body.querySelector('[data-rows]'), found, MASK.map(id => ({ mask: id })), v);
+        MASK.forEach((ids, at) => syncRows(s, lists[at], found, ids.map(id => ({ mask: id })), v));
     }
     function syncKey(s, body, found, v) {
         const text = escaped(s), clip = found ? found.clip : null, at = firstOf(clip, 'chroma_key'), off = !C().canGrade(s, found), reason = reasonOf(s, found), note = reason ? `<p class="vs-hint" data-stack-note>${P.esc(s, reason)}</p>` : '';
@@ -518,7 +527,7 @@
         if (C().refuse(s, found)) return;
         const items = Panel().menuModel(found.clip).flatMap(group => [{ title: P.tr(s, group.label_key, group.category) }].concat(group.items.map(item => ({ label: P.tr(s, item.label_key, item.id), disabled: item.disabled && item.reason !== 'effectUnavailable', reason: item.reason ? P.tr(s, item.reason, '') : '', run: () => addEffect(s, item.id) }))));
         const rect = button.getBoundingClientRect();
-        P.openMenu(s, rect.right, rect.bottom, items, P.tr(s, 'effectAdd', 'Add effect'), button, { anchor: button, side: 'end' });
+        P.openMenu(s, rect.right, rect.bottom, items, P.tr(s, 'effectAdd', 'Add effect'), () => s.q('[data-stack-add]'), { anchor: button, side: 'end' });
     }
     function addEffect(s, id) {
         const found = C().claim(s);
@@ -674,7 +683,7 @@
         if (hit.dataset.scopeClose == null && hit.dataset.scopeMenu == null) return false;
         if (hit.dataset.scopeClose) { setScope(s, hit.dataset.scopeClose, false); s.q('[data-scope-menu]').focus({ preventScroll: true }); return true; }
         const rect = hit.getBoundingClientRect();
-        P.openMenu(s, rect.right, rect.bottom, SCOPES.map(([id, key, name]) => ({ label: P.tr(s, key, name), checked: () => shownScopes(s).includes(id), stay: true, run: () => setScope(s, id, !shownScopes(s).includes(id)) })), P.tr(s, 'scopesShow', 'Scopes to show'), hit, { anchor: hit, side: 'end' });
+        P.openMenu(s, rect.right, rect.bottom, SCOPES.map(([id, key, name]) => ({ label: P.tr(s, key, name), checked: () => shownScopes(s).includes(id), stay: true, run: () => setScope(s, id, !shownScopes(s).includes(id)) })), P.tr(s, 'scopesShow', 'Scopes to show'), () => s.q('[data-scope-menu]'), { anchor: hit, side: 'end' });
         return true;
     }
     // Dragging a wheel redraws every scope with every reading; while the project plays they take turns, one per picture.

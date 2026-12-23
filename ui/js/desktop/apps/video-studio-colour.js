@@ -94,6 +94,8 @@
     const only = (project, id) => mapClips(project, clip => Object.assign({}, clip, PLAIN, clip.id === id ? null : { opacity: 0 }));
     // The effects of a clip at a frame for the studio, [[id, values], …]. A key would leave a hole in a small picture.
     const stackAt = (clip, frame, project) => Fx().clipState(clip, frame, project).effects.filter(state => state.id !== 'chroma_key').map(state => [state.id, state.values]);
+    // As the bar over the picture writes it in the other workspaces: without the file extension.
+    const plainName = (s, asset) => (asset ? String(P.assetDisplayName(s, asset) || '').replace(/\.[a-z0-9]{2,5}$/i, '') : ''), shotName = (s, clip) => plainName(s, assetOf(s.project, clip));
     const posterFrame = clip => Math.round(clip.start + clip.duration * POSTER);
     window.VideoStudioColour = { targetOf, filmsOf, isGraded, ungraded, lookOf, withLook, setLook, posterFrame };
 
@@ -171,9 +173,10 @@
         // The first paint of the pair costs as much as the second one.
         st.pace.push((now() - began) * 2);
         if (st.pace.length < SPLIT_SAMPLES) return;
-        const mean = st.pace.reduce((sum, value) => sum + value, 0) / st.pace.length;
+        // The middle one: a single hiccup of the machine does not end the comparison.
+        const usual = st.pace.slice().sort((a, b) => a - b)[st.pace.length >> 1];
         st.pace.shift();
-        if (mean > SPLIT_BUDGET) { st.slow = true; syncOverlay(s); }
+        if (usual > SPLIT_BUDGET) { st.slow = true; syncOverlay(s); }
     }
     function setCompare(s, value) {
         const st = stateOf(s);
@@ -195,11 +198,11 @@
 
     function overlayOf(s) {
         const canvas = s.q('[data-compare]');
-        let el = s.q('[data-split]');
+        let el = s.q('[data-split-view]');
         if (el || !canvas) return el;
         const text = (key, fallback) => P.esc(s, P.tr(s, key, fallback)), shape = document.createElement('div');
-        shape.className = 'vs-compare vs-split';
-        shape.dataset.split = '';
+        shape.className = 'vs-compare vs-split-view';
+        shape.dataset.splitView = '';
         shape.hidden = true;
         shape.innerHTML = `<span class="vs-split-tag is-before">${text('before', 'Before')}</span><span class="vs-split-tag is-after">${text('after', 'After')}</span>`
             + `<div class="vs-split-line" data-split-line role="slider" tabindex="0" aria-orientation="horizontal" aria-label="${text('splitLine', 'Border between before and after')}" aria-valuemin="0" aria-valuemax="100"><span class="vs-split-grip"></span></div>`
@@ -211,7 +214,7 @@
         return el;
     }
     function moveSplit(s, share) {
-        const st = stateOf(s), el = s.q('[data-split]'), canvas = s.q('[data-compare]');
+        const st = stateOf(s), el = s.q('[data-split-view]'), canvas = s.q('[data-compare]');
         st.at = clamp(share, 0, 1);
         [el, canvas].forEach(item => { if (item) item.style.setProperty('--at', (st.at * 100).toFixed(3) + '%'); });
         const line = el && el.querySelector('[data-split-line]'), percent = Math.round(st.at * 100);
@@ -248,6 +251,8 @@
         }, { signal });
         ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(name => line.addEventListener(name, () => { drag = null; line.classList.remove('is-dragging'); }, { signal }));
         line.addEventListener('dblclick', () => moveSplit(s, 0.5), { signal });
+        // After the listener of the window, which gives the focus to the app for every click on the stage.
+        s.host.addEventListener('click', event => { if (line.contains(event.target)) line.focus({ preventScroll: true }); }, { signal });
         el.addEventListener('pointermove', event => { if (stateOf(s).pick) showPick(s, el, event); }, { signal });
         el.addEventListener('pointerleave', () => el.classList.remove('has-point'), { signal });
         el.addEventListener('click', event => {
@@ -399,6 +404,7 @@
         st.hosts.forEach(host => {
             if (!visible(host)) return;
             const found = tileClip(s, host), source = found ? sourceFor(s, st, found) : null;
+            if (!found) sampleFaces(s, st, host);
             if (!source) return;
             const tiles = Array.from(host.querySelectorAll('[data-look]')), first = tiles[0] && tiles[0].querySelector('canvas'), width = first ? first.clientWidth : 0;
             if (!width) return;
@@ -406,10 +412,20 @@
             const chosen = lookOf(found.clip);
             // The chosen look first: it has to agree with the picture.
             tiles.sort((a, b) => (b.dataset.look === chosen) - (a.dataset.look === chosen)).forEach(tile => {
-                const effects = stackAt(withLook(found.clip, tile.dataset.look), frame, s.project), key = `${source.key}|${w}|${JSON.stringify(effects)}`;
+                // Every other look at full strength, so that it can be told from its neighbours.
+                const effects = stackAt(withLook(found.clip, tile.dataset.look), frame, s.project), first = tile.dataset.look === chosen ? null : effects.find(([id]) => id === 'lut');
+                if (first) first[1] = Object.assign({}, first[1], { intensity: 1 });
+                const key = `${source.key}|${w}|${JSON.stringify(effects)}`;
                 queueFace(s, st, tile, tile.querySelector('canvas'), source.canvas, effects, key, w, h);
             });
         });
+    }
+    // Without a clip a tile keeps its last picture; one that never had any shows its look on the sample of the library.
+    function sampleFaces(s, st, host) {
+        const empty = Array.from(host.querySelectorAll('[data-look]')).filter(tile => !tile.querySelector('canvas').classList.contains('is-painted')), url = empty.length && P.samplePicture ? P.samplePicture(0) : '', from = url ? picture(s, url, () => queueFaces(s, st)) : null;
+        if (!from) return;
+        const w = Math.min(FACE_W, Math.round(empty[0].clientWidth * (window.devicePixelRatio || 1))), h = Math.round(w * 9 / 16);
+        if (w) empty.forEach(tile => queueFace(s, st, tile, tile.querySelector('canvas'), from, tile.dataset.look ? [['lut', { lut: tile.dataset.look, intensity: 1 }]] : [], 'sample' + w + tile.dataset.look, w, h));
     }
     // One face: painted in its turn, and again only when something changed.
     function queueFace(s, st, owner, canvas, from, effects, key, w, h) {
@@ -445,9 +461,9 @@
         const built = Fx().looks().map(look => ({ ref: 'builtin:' + look.id, name: P.tr(s, look.label_key, look.id) }));
         const entry = found && (found.clip.effects || [])[lookAt(found.clip)], ref = String((entry && entry.params && entry.params.lut) || '');
         const known = !ref || built.some(item => item.ref === ref) || luts.some(asset => asset.id === ref);
-        return { built, own: luts.map(asset => ({ ref: asset.id, name: P.assetDisplayName(s, asset) })), missing: known ? '' : ref };
+        return { built, own: luts.map(asset => ({ ref: asset.id, name: plainName(s, asset) })), missing: known ? '' : ref };
     }
-    const tileMarkup = (s, item) => `<button type="button" class="vs-look-tile" data-look="${P.esc(s, item.ref)}" aria-pressed="false" tabindex="-1" title="${P.esc(s, item.name)}"><canvas aria-hidden="true"></canvas><span>${P.esc(s, item.name).replace(/_/g, '_<wbr>')}</span></button>`;
+    const tileMarkup = (s, item) => `<button type="button" class="vs-look-tile" data-look="${P.esc(s, item.ref)}" aria-pressed="false" tabindex="-1"><canvas aria-hidden="true"></canvas><span>${P.esc(s, item.name).replace(/_/g, '_<wbr>')}</span></button>`;
     // Builds the tiles once per list of looks and keeps their state and pictures in step with the clip.
     P.paintLookTiles = function (s, host) {
         const st = stateOf(s), found = tileClip(s, host), inspector = !!host.closest('[data-inspector]'), items = lookItems(s, found), text = (key, fallback) => P.esc(s, P.tr(s, key, fallback));
@@ -477,7 +493,13 @@
         const stop = tiles.find(tile => tile === document.activeElement) || tiles.find(tile => tile.getAttribute('aria-pressed') === 'true') || tiles[0];
         tiles.forEach(tile => { tile.tabIndex = tile === stop ? 0 : -1; });
         if (!st.hosts.has(host)) { st.hosts.add(host); if (!isPlaying(s)) { clearTimeout(st.faceTimer); st.faceTimer = setTimeout(() => takeFaces(s, st), 30); } }
-        if (found) queueFaces(s, st);
+        queueFaces(s, st);
+    };
+    // One look on the stored picture of a clip nearest to the playhead, for lists outside of this file.
+    P.lookFace = function (s, canvas, look, clip) {
+        const st = stateOf(s), frame = clamp(s.frame, clip.start, clip.start + clip.duration - 1), url = storedURL(s, clip, frame).url, from = picture(s, url, () => P.lookFace(s, canvas, look, clip));
+        if (from) queueFace(s, st, canvas, canvas, from, look ? [['lut', { lut: look, intensity: 1 }]] : [], `${url}|${canvas.width}|${look}`, canvas.width, canvas.height);
+        return !!from;
     };
     function chooseLook(s, tile) {
         const host = tile.closest('[data-look-tiles]'), found = tileClip(s, host), ref = tile.dataset.look;
@@ -516,8 +538,12 @@
                 input.value = '';
                 if (!file) return;
                 if (!/\.cube$/i.test(file.name)) { P.showNotice(s, 'lutUploadType', 'Choose a .cube file.', true); return; }
-                if (found && !found.track.locked) await P.uploadLUT(s, id, input._key, file); else await P.uploadFile(s, file);
-                if (!s.disposed && s.project) refresh(s);
+                const taken = found && !found.track.locked ? await P.uploadLUT(s, id, input._key, file) : (await P.uploadFile(s, file), false);
+                if (s.disposed || !s.project) return;
+                refresh(s);
+                if (!taken) return;
+                P.showNotice(s, 'lookLoaded', 'The LUT is loaded and lies on this clip.');
+                s.app.querySelectorAll('[data-look-tiles] [aria-pressed="true"]').forEach(tile => { if (visible(tile)) tile.scrollIntoView({ block: 'nearest' }); });
             }, { signal: s.abort.signal });
             s.app.append(input);
         }
@@ -559,6 +585,8 @@
     }
     function wireLooks(s) {
         const signal = s.abort.signal, tileOf = event => (event.target.closest ? event.target.closest('[data-look]') : null);
+        // A tooltip only for a name that does not fit.
+        s.app.addEventListener('pointerover', event => { const tile = tileOf(event), name = tile && tile.querySelector('span'); if (name) tile.title = name.scrollWidth > name.clientWidth + 1 ? name.textContent : ''; }, { signal, capture: true });
         s.app.addEventListener('pointerover', event => { if (event.pointerType === 'touch') return; const tile = tileOf(event); if (tile && !tile.disabled) showLook(s, tile); else if (stateOf(s).hover || stateOf(s).hoverTimer) showLook(s, undefined); }, { signal });
         s.app.addEventListener('pointerleave', () => showLook(s, null), { signal });
         s.app.addEventListener('focusin', event => { const tile = tileOf(event); if (tile && tile.matches(':focus-visible')) showLook(s, tile); }, { signal });
@@ -574,7 +602,7 @@
     };
     function syncFilms(s) {
         const st = stateOf(s), host = s.q('[data-films]'), found = target(s), list = filmsOf(s.project, found ? found.clip.id : ''), main = (s.project.tracks.find(track => track.kind === 'video') || {}).id;
-        const films = list.map(({ clip, track }) => ({ id: clip.id, name: P.assetDisplayName(s, assetOf(s.project, clip)), badge: track.id === main ? '' : trackBadge(s.project, track), track: track.name }));
+        const films = list.map(({ clip, track }) => ({ id: clip.id, name: shotName(s, clip), badge: track.id === main ? '' : trackBadge(s.project, track), track: track.name }));
         const signature = JSON.stringify([films, P.uiLocale()]);
         host.hidden = !films.length;
         if (host._films !== signature) {
@@ -604,7 +632,7 @@
     function trackBadge(project, track) { const same = project.tracks.filter(item => item.kind === track.kind); return (track.kind === 'video' ? 'V' : 'T') + (same.indexOf(track) + 1); }
     function reveal(s, host, tile, atOnce) {
         if (!tile || !host.clientWidth) return;
-        const left = tile.offsetLeft - host.offsetLeft, right = left + tile.offsetWidth, room = tile.offsetWidth * 0.6;
+        const left = tile.getBoundingClientRect().left - host.getBoundingClientRect().left + host.scrollLeft, right = left + tile.offsetWidth, room = tile.offsetWidth * 0.6;
         let to = host.scrollLeft;
         if (left - room < host.scrollLeft) to = left - room; else if (right + room > host.scrollLeft + host.clientWidth) to = right + room - host.clientWidth;
         if (Math.abs(to - host.scrollLeft) > 1) host.scrollTo({ left: to, behavior: atOnce || calm() ? 'auto' : 'smooth' });
@@ -702,7 +730,7 @@
         el._lead = key;
         el.dataset.lead = 'colour';
         const part = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
-        el.replaceChildren(...(found ? [part('b', String(index)), part('span', P.assetDisplayName(s, assetOf(s.project, found.clip))), part('small', found.track.name)] : []));
+        el.replaceChildren(...(found ? [part('b', String(index)), part('span', shotName(s, found.clip)), part('small', found.track.name)] : []));
     }
 
     /* ---------------------------------------------------------------- keeping up */
@@ -793,7 +821,7 @@
         if (!inColour(s)) return false;
         if (st.pick && key === 'Escape') { setPick(s, null); if (P.regions.deck) P.regions.deck.render(s); return done(); }
         // On a German keyboard the backslash comes with AltGr, which reports Ctrl and Alt.
-        if ((key === '#' || key === '\\') && (plain || event.getModifierState('AltGraph')) && !isText(el)) {
+        if ((key === '#' || key === '\\') && (plain || event.ctrlKey && event.altKey || event.getModifierState('AltGraph')) && !isText(el)) {
             if (!event.repeat && !st.peek) {
                 const over = new AbortController(), code = event.code, stop = up => { if (up.type === 'keyup' && up.code !== code) return; over.abort(); if (!s.disposed) peek(s, false); };
                 peek(s, true);
