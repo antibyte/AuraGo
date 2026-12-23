@@ -3,6 +3,7 @@ package mailer
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 )
@@ -118,5 +119,46 @@ func TestOldestFirstCursorsWithEqualDates(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+func TestAttachmentFilterLeavesEmbeddedPicturesOut(t *testing.T) {
+	ctx := context.Background()
+	store, err := OpenStore(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	if err := store.PutAccount(ctx, Account{ID: "a", Protocol: "gmail"}); err != nil {
+		t.Fatal(err)
+	}
+	picture := Attachment{ID: "pixel", Filename: "pixel.png", Inline: true}
+	file := Attachment{ID: "pdf", Filename: "file.pdf"}
+	var messages []Message
+	for _, m := range []Message{
+		{RemoteID: "nothing"},
+		{RemoteID: "count only", AttachmentCount: 1},
+		{RemoteID: "files only", Attachments: []Attachment{file}},
+		{RemoteID: "picture only", Attachments: []Attachment{picture}},
+		{RemoteID: "hydrated picture", AttachmentCount: 1, Attachments: []Attachment{picture}},
+		{RemoteID: "picture and file", AttachmentCount: 2, Attachments: []Attachment{picture, file}},
+	} {
+		m.AccountID, m.FolderID, m.ThreadID, m.Subject = "a", "mail", m.RemoteID, m.RemoteID
+		messages = append(messages, m)
+	}
+	if _, err := store.PutMessages(ctx, messages); err != nil {
+		t.Fatal(err)
+	}
+	page, err := store.QueryThreadPage(ctx, MessageQuery{HasAttachments: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, thread := range page.Threads {
+		got = append(got, thread.Subject)
+	}
+	slices.Sort(got)
+	if want := []string{"count only", "files only", "picture and file"}; !slices.Equal(got, want) || page.Total != len(want) {
+		t.Fatalf("attachment filter matched %q, total %d", got, page.Total)
 	}
 }

@@ -155,7 +155,7 @@ assert.equal(surfaces.pavement,surfaces.ground,'pavements are flush with the plo
     const path=finder.route(bodyAt(from),{...to,y:groundHeight(to.x,to.z)});
     let prev=from,length=0;
     for(const p of path){
-      if(!carriagewayFree(prev,p))assert.ok(zebraLeg(prev,p)||(prev===from&&(onlyOnZebra(prev,p)||leaveOnly(prev,p))),'route crosses a carriageway away from a zebra: '+JSON.stringify([prev,p]));
+      if(!carriagewayFree(prev,p))assert.ok((prev.kind==='bridge'&&p.kind==='bridge')||zebraLeg(prev,p)||(prev===from&&(onlyOnZebra(prev,p)||leaveOnly(prev,p))),'route crosses a carriageway away from a zebra: '+JSON.stringify([prev,p]));
       length+=Math.hypot(p.x-prev.x,p.z-prev.z);prev=p;
     }
     return {path,length};

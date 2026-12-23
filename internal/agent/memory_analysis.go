@@ -37,6 +37,82 @@ type memoryAnalysisResult struct {
 	// preferences, corrections and pending actions are stored only when their
 	// quote occurs in it (groundMemoryAnalysisResult).
 	human string
+
+	// Set by UnmarshalJSON: how many delivered items could not be used, and
+	// whether the answer as a whole is worth a second attempt.
+	dropped, droppedCore int
+	hasList              bool
+}
+
+// UnmarshalJSON decodes every list and every item on its own, so one malformed
+// item does not discard the others. It fails only for a value that is not an
+// object; usable says whether the answer can be accepted.
+func (r *memoryAnalysisResult) UnmarshalJSON(data []byte) error {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(data, &fields); err != nil {
+		return fmt.Errorf("memory analysis is not a JSON object: %w", err)
+	}
+	decoded := memoryAnalysisResult{human: r.human}
+	for key, raw := range fields {
+		switch strings.ToLower(key) {
+		case "learnings":
+			decoded.Learnings, decoded.dropped = decodeAnalysisList(raw, decoded.dropped, func(extractedLearning) bool { return true })
+		case "facts":
+			decoded.hasList = true
+			decoded.Facts, decoded.droppedCore = decodeAnalysisList(raw, decoded.droppedCore, extractedFact.valid)
+		case "preferences":
+			decoded.hasList = true
+			decoded.Preferences, decoded.droppedCore = decodeAnalysisList(raw, decoded.droppedCore, extractedFact.valid)
+		case "corrections":
+			decoded.hasList = true
+			decoded.Corrections, decoded.droppedCore = decodeAnalysisList(raw, decoded.droppedCore, extractedFact.valid)
+		case "pending_actions":
+			decoded.hasList = true
+			decoded.PendingActions, decoded.droppedCore = decodeAnalysisList(raw, decoded.droppedCore, pendingAction.valid)
+		}
+	}
+	decoded.dropped += decoded.droppedCore
+	*r = decoded
+	return nil
+}
+
+// decodeAnalysisList returns the usable items and the raised drop count. A
+// missing or null list is empty; a value of another type counts as one drop.
+func decodeAnalysisList[T any](raw json.RawMessage, dropped int, valid func(T) bool) ([]T, int) {
+	var entries []json.RawMessage
+	if err := json.Unmarshal(raw, &entries); err != nil {
+		return []T{}, dropped + 1
+	}
+	items := make([]T, 0, len(entries))
+	for _, entry := range entries {
+		var item T
+		if err := json.Unmarshal(entry, &item); err != nil || !valid(item) {
+			dropped++
+			continue
+		}
+		items = append(items, item)
+	}
+	return items, dropped
+}
+
+// usable rejects an answer that is worth asking for again: none of the four
+// lists, or only items that could not be used.
+func (r memoryAnalysisResult) usable() error {
+	if !r.hasList {
+		return fmt.Errorf("memory analysis contains none of the expected result arrays")
+	}
+	if r.droppedCore > 0 && len(r.Facts)+len(r.Preferences)+len(r.Corrections)+len(r.PendingActions) == 0 {
+		return fmt.Errorf("memory analysis contains no usable extracted item")
+	}
+	return nil
+}
+
+func (f extractedFact) valid() bool {
+	return strings.TrimSpace(f.Content) != "" && strings.TrimSpace(f.Category) != "" && f.Confidence >= 0 && f.Confidence <= 1
+}
+
+func (a pendingAction) valid() bool {
+	return strings.TrimSpace(a.Title) != "" && strings.TrimSpace(a.Summary) != "" && a.Confidence >= 0 && a.Confidence <= 1
 }
 
 type extractedFact struct {
@@ -192,20 +268,8 @@ func parseMemoryAnalysisResult(raw string) (memoryAnalysisResult, error) {
 	if err := json.Unmarshal([]byte(raw), &result); err != nil {
 		return memoryAnalysisResult{}, fmt.Errorf("parse memory analysis response: %w", err)
 	}
-	if result.Facts == nil || result.Preferences == nil || result.Corrections == nil || result.PendingActions == nil {
-		return memoryAnalysisResult{}, fmt.Errorf("memory analysis requires explicit non-null result arrays")
-	}
-	for _, items := range [][]extractedFact{result.Facts, result.Preferences, result.Corrections} {
-		for _, item := range items {
-			if strings.TrimSpace(item.Content) == "" || strings.TrimSpace(item.Category) == "" || item.Confidence < 0 || item.Confidence > 1 {
-				return memoryAnalysisResult{}, fmt.Errorf("memory analysis contains an invalid extracted item")
-			}
-		}
-	}
-	for _, action := range result.PendingActions {
-		if strings.TrimSpace(action.Title) == "" || strings.TrimSpace(action.Summary) == "" || action.Confidence < 0 || action.Confidence > 1 {
-			return memoryAnalysisResult{}, fmt.Errorf("memory analysis contains an invalid pending action")
-		}
+	if err := result.usable(); err != nil {
+		return memoryAnalysisResult{}, err
 	}
 	return result, nil
 }
@@ -358,6 +422,10 @@ func applyMemoryAnalysisResultWithContext(ctx context.Context, cfg *config.Confi
 	}
 	if !memorySourceSessionActive(stm, sessionID) || isCoAgentSession(sessionID) {
 		return 0
+	}
+	// Logged here because every extraction path ends here, once per turn.
+	if result.dropped > 0 && logger != nil {
+		logger.Info("[Memory Analysis] Dropped unusable items from the analyzer response", "dropped", result.dropped, "session", sessionID)
 	}
 	if !runtimeMemoryWriteAllowed(cfg, "memory", sessionID) {
 		result.Facts, result.Preferences, result.Corrections = nil, nil, nil
@@ -2027,7 +2095,7 @@ func runMemoryReflection(
 	recordMemoryReflectionReviewIssue(plannerDB, input.Scope, input.CuratorDryRun, logger)
 	recordMemoryReflectionActionIssues(plannerDB, input.Scope, result, logger)
 
-	if stm != nil {
+	if stm != nil && !journalReadOnly(cfg) {
 		content := buildMemoryReflectionJournalContent(result)
 		if content != "" {
 			_, err := stm.InsertJournalEntry(memory.JournalEntry{

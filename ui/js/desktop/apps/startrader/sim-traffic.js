@@ -89,7 +89,7 @@
     function recount(sim) {
         const c = { trader: 0, police: 0, pirate: 0, navy: 0, hunter: 0, civ: 0 };
         sim.ents.forEach(function (e) {
-            if (e.id === 1 || e.flags.mission || e.flags.distress || e.flags.derelict || e.flags.remove) return;
+            if (e.id === 1 || e.flags.mission || e.flags.distress || e.flags.derelict || e.flags.legend || e.flags.remove) return;
             if (c[e.role] !== undefined) c[e.role] += 1;
         });
         sim.traffic.counts = c;
@@ -606,6 +606,7 @@
         // after the queue: the initial traffic ids and rng draws stay the same as without points of interest
         placePicket(sim, world, r);
         placePois(sim, world, null);
+        if (ST.simMining) ST.simMining.place(sim, world);
         recount(sim);
     }
 
@@ -715,7 +716,7 @@
         let wd = 8000;
         for (let i = 1; i < sim.ents.length; i++) {
             const e = sim.ents[i];
-            if (e.flags.remove || e.flags.mission || e.flags.distress || e.flags.derelict || e.disabled > 0 && e.disabled >= 1e8) continue;
+            if (e.flags.remove || e.flags.mission || e.flags.distress || e.flags.derelict || e.flags.legend || e.disabled > 0 && e.disabled >= 1e8) continue;
             const d = dist(e, p);
             if (d > K().DESPAWN_FAR && sim.t - (e.flags.bornT || 0) >= 90 && quietEnt(sim, e)) {
                 e.flags.remove = 'far';

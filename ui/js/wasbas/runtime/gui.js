@@ -42,6 +42,27 @@
     control('ColorPicker', 'Color', 72, 28, '', 'Change', { Value: '#126ac0' });
     control('LinkLabel', 'Link', 112, 24, 'Link');
     control('TextArea', 'Memo', 192, 88, '', 'Change', { ReadOnly: '0' });
+    control('Chart', 'Chart', 280, 160, '', 'Click', { Series: '20|45|30|65', ChartType: 'Line' });
+
+    // Nonvisual designer components describe generated BASIC helpers. They never
+    // acquire resources when a project is opened or previewed.
+    const components = {
+        DataSource: { group:'Data', prefix:'Data', events:['Loaded','Error'], defaults:{ Source:'[20,45,30,65]', Mode:'JSON', Target:'', GridTarget:'', Database:'', Table:'' } },
+        Settings: { group:'Data', prefix:'Settings', events:['Loaded','Saved'], defaults:{ Key:'settings', Default:'{}' } },
+        FileTransfer: { group:'Data', prefix:'Files', events:['Imported','Exported','Cancelled','Error'], defaults:{ Format:'JSON' } },
+        Dialog: { group:'Interaction', prefix:'Dialog', events:['Accepted','Cancelled'], defaults:{ Mode:'Message', Title:'', Text:'' } },
+        HttpClient: { group:'Network', prefix:'Http', events:['Response','Error','Cancelled'], defaults:{ Url:'', Method:'GET', Timeout:'10000' } },
+        WebSocket: { group:'Network', prefix:'Socket', events:['Opened','Message','Error','Closed'], defaults:{ Url:'' } },
+        AudioPlayer: { group:'Media', prefix:'Audio', events:['Started','Stopped','Error'], defaults:{ Path:'', Volume:'100' } },
+        ImageSource: { group:'Media', prefix:'ImageSource', events:['Loaded','Error'], defaults:{ Path:'', Target:'' } },
+        Speech: { group:'Media', prefix:'Speech', events:['Finished','Error'], defaults:{ Voice:'', Text:'' } },
+        Camera: { group:'Devices', prefix:'Camera', events:['Ready','Frame','Error','Stopped'], defaults:{ Target:'' } },
+        Microphone: { group:'Devices', prefix:'Mic', events:['Ready','Recorded','Error','Stopped'], defaults:{} },
+        TextAI: { group:'Local AI', prefix:'TextAI', events:['Ready','Completed','Error','Cancelled'], defaults:{ Model:'auto', Tokens:'128', Temperature:'0.6' } },
+        Transcription: { group:'Local AI', prefix:'Transcribe', events:['Completed','Error','Cancelled'], defaults:{ Language:'' } },
+        ImageDescription: { group:'Local AI', prefix:'Describe', events:['Completed','Error','Cancelled'], defaults:{ Language:'' } },
+        Document: { group:'Output', prefix:'Document', events:['Created','Error'], defaults:{ Format:'PDF', Path:'report.pdf' } }
+    };
 
     // These are also the public BASIC values. No program-supplied CSS or class names.
     const themes = Object.freeze(['VB6', 'AuraGoDark', 'AuraGoLight', 'iOS', 'Futuristic', 'GlossyBlack', 'Glass']);
@@ -96,7 +117,7 @@
         const rich = k === 'RichTextBox';
         const tag = check ? 'label' : input ? 'input' : list ? 'select' : memo ? 'textarea' :
             k === 'CommandButton' || k === 'LinkLabel' ? 'button' : k === 'ProgressBar' ? 'progress' :
-            k === 'Frame' ? 'fieldset' : 'div';
+            k === 'Frame' ? 'fieldset' : k === 'Chart' ? 'canvas' : 'div';
         const node = element(tag);
         node.className = 'wbf-control wbf-' + k;
         node.dataset.control = p.name;
@@ -195,6 +216,24 @@
                 }
                 parent.append(entry);
             });
+        } else if (k === 'Chart') {
+            const w = node.width = Math.max(8, number(p.width, 8, 2048));
+            const h = node.height = Math.max(8, number(p.height, 8, 1536));
+            const ctx = node.getContext('2d');
+            const values = String(p.series || '').split('|', 512).filter(v => v.trim() && Number.isFinite(Number(v))).map(Number);
+            if (ctx) {
+                ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+                const lo = Math.min(0, ...values), hi = Math.max(1, ...values), pad = 12;
+                const y = v => h - pad - (v - lo) / (hi - lo) * Math.max(1, h - 2 * pad);
+                ctx.strokeStyle = '#9ca3af'; ctx.beginPath(); ctx.moveTo(pad, y(hi)); ctx.lineTo(pad, y(lo)); ctx.lineTo(w-pad, y(lo)); ctx.stroke();
+                ctx.strokeStyle = ctx.fillStyle = '#4386ce'; ctx.lineWidth = 2; ctx.beginPath();
+                values.forEach((v, i) => {
+                    const x = pad + (i + .5) * Math.max(1, w-2*pad) / values.length;
+                    if (String(p.charttype).toLowerCase() === 'bar') ctx.fillRect(x-4, Math.min(y(v), y(0)), 8, Math.abs(y(v)-y(0)));
+                    else if (!i) ctx.moveTo(x, y(v)); else ctx.lineTo(x, y(v));
+                });
+                ctx.stroke();
+            }
         } else if (k === 'Frame') node.append(element('legend', p.caption));
         else if (k === 'Timer') node.textContent = '◷';
         else if (k === 'Shape') node.style.borderRadius = on(p.round) ? '50%' : '';
@@ -235,7 +274,11 @@
         return node;
     }
 
-    globalThis.WasBasForms = { kinds, types, widget, style, canvasKind, identifier, themes, applyTheme };
+    function downloadResultMessage(msg) {
+        return typeof msg.name === 'string' && identifier.test(msg.name) && typeof msg.ok === 'boolean'
+            ? { type:msg.type, runId:msg.runId, name:msg.name, ok:msg.ok } : null;
+    }
+    globalThis.WasBasForms = { kinds, types, components, widget, style, canvasKind, identifier, themes, applyTheme, downloadResultMessage };
     const R = globalThis.WasBasRuntime;
     if (!R) return;
     R.modules.gui = function (host, opts) {
@@ -246,6 +289,17 @@
         const windows = new Set();
         const visible = new Set();
         const timers = new Set();
+        const dialogs = new Set();
+        let binaryOwner;
+        // A WasBas string holds one code unit per byte, including NUL and 0x80..0xff.
+        // Decoding as text would change both data and offsets.
+        function binaryString(bytes) {
+            const chunks = [];
+            for (let i = 0; i < bytes.length; i += 8192) {
+                chunks.push(String.fromCharCode(...bytes.subarray(i, i + 8192)));
+            }
+            return chunks.join('');
+        }
         let main, parent, active, viewport, desktop, strip, canvasOwner, observer, depth = 0, picturePixels = 0;
         function enqueue(p, event) {
             const key = p.name + '_' + event;
@@ -424,7 +478,98 @@
             ctx.putImageData(img, 0, 0);
             node.append(bitmap);
         }
+        function componentAction(item, action) {
+            const p = item.p;
+            const done = event => {
+                if (!item.closed) enqueue(p, event);
+            };
+            if (!surface || item.dialog) return;
+            const panel = item.dialog = element('dialog');
+            dialogs.add(panel);
+            const finish = event => {
+                if (!dialogs.delete(panel)) return;
+                item.dialog = null;
+                panel.close();
+                panel.remove();
+                done(event);
+            };
+            const button = (label, fn) => {
+                const b = element('button', label);
+                b.type = 'button';
+                b.onclick = fn;
+                panel.append(b);
+            };
+            if (p.kind === 'Dialog' && action === 'show') {
+                panel.append(element('h3', p.title || 'Dialog'), element('p', p.caption || p.text || ''));
+                let input;
+                if (String(p.mode).toLowerCase() === 'input') {
+                    input = element('input');
+                    input.value = p.text || '';
+                    panel.append(input);
+                }
+                button('OK', () => { p.result = input ? input.value : '1'; finish('Accepted'); });
+                if (String(p.mode).toLowerCase() !== 'message') button('×', () => { p.result = '0'; finish('Cancelled'); });
+            } else if (p.kind === 'FileTransfer' && ['import','export'].includes(action)) {
+                const format = String(p.format).toUpperCase();
+                const binary = format === 'BINARY';
+                if ((binary && action !== 'import') || (format === 'P8' && action !== 'export')) { finish('Error'); return; }
+                panel.append(element('h3', p.title || (action === 'import' ? 'Import' : 'Export')));
+                if (action === 'import') {
+                    const input = element('input');
+                    input.type = 'file';
+                    if (binary) {
+                        if (/^\.[a-z0-9]{1,8}(,\.[a-z0-9]{1,8}){0,15}$/i.test(p.accept)) input.accept = p.accept;
+                    } else input.accept = format === 'CSV' ? '.csv,text/csv' : '.json,application/json';
+                    input.onchange = async () => {
+                        const file = input.files?.[0];
+                        if (!file) return;
+                        if (input.disabled || !dialogs.has(panel)) return;
+                        input.disabled = true;
+                        if (file.size > (binary ? 4194304 : 16384)) { finish('Error'); return; }
+                        try {
+                            const data = binary ? await file.arrayBuffer() : await file.text();
+                            if (!dialogs.has(panel)) return;
+                            if (binary) {
+                                if (data.byteLength !== file.size) { finish('Error'); return; }
+                                // Bound retained binary storage to one image per run.
+                                if (binaryOwner) binaryOwner.result = '';
+                                binaryOwner = p;
+                                p.result = binaryString(new Uint8Array(data));
+                            } else {
+                                if (data.length > 16384) { finish('Error'); return; }
+                                if (format !== 'CSV') JSON.parse(data);
+                                if (binaryOwner === p) binaryOwner = null;
+                                p.result = data;
+                            }
+                            p.filename = String(file.name || '').split(/[\\/]/).pop().slice(-255);
+                            p.size = String(file.size);
+                            finish('Imported');
+                        } catch (_) { finish('Error'); }
+                    };
+                    panel.append(input);
+                } else button('Download', () => {
+                    const ext = format === 'P8' ? 'p8' : format === 'CSV' ? 'csv' : 'json';
+                    let text = p.caption || '';
+                    // A complete text cartridge spans several bounded GUI properties.
+                    if (ext === 'p8') {
+                        for (let i = 1; i <= 7; i++) text += p['part' + i] || '';
+                        if (!text.startsWith('pico-8 cartridge // ') || text.includes('\0')) { finish('Error'); return; }
+                    }
+                    if (!host.downloadText) { finish('Error'); return; }
+                    host.downloadText(p.name, ext, text);
+                    if (dialogs.delete(panel)) { item.dialog = null; panel.close(); panel.remove(); }
+                });
+                button('×', () => finish('Cancelled'));
+            } else { item.dialog = null; dialogs.delete(panel); return; }
+            // Escape belongs to the dialog, even when the guest binds it to Exit.
+            panel.addEventListener('keydown', e => e.stopPropagation());
+            panel.oncancel = e => { e.preventDefault(); finish('Cancelled'); };
+            document.body.append(panel);
+            panel.showModal();
+        }
+
         function render(item, prop) {
+            if (components[item.p.kind]) return;
             const p = item.p;
             if (p.kind === 'Form') {
                 if (surface) {
@@ -489,7 +634,13 @@
                 if (other !== item && other.p.group === item.p.group) other.p.value = '0';
             }
         }
-        host.gui = { dispose() {
+        host.gui = { downloadResult(name, ok) {
+            const item = controls.get(String(name).toLowerCase());
+            if (item?.p.kind === 'FileTransfer') enqueue(item.p, ok ? 'Exported' : 'Cancelled');
+        }, dispose() {
+            for (const dialog of dialogs) { dialog.close(); dialog.remove(); }
+            dialogs.clear();
+            binaryOwner = null;
             observer?.disconnect();
             if (surface && canvasOwner) document.getElementById('wb-screen').after(surface);
             viewport?.remove();
@@ -504,11 +655,12 @@
         const def = (name, sig, fn) => R.defineImport(host, 'wb_gui', name, sig, fn);
         def('add', 'sssiiii', (kind, name, caption, left, top, width, height) => {
             const key = name.toLowerCase();
-            kind = types.find(type => type.toLowerCase() === kind.toLowerCase());
+            kind = types.find(type => type.toLowerCase() === kind.toLowerCase()) ||
+                ['Dialog','FileTransfer'].find(type => type.toLowerCase() === kind.toLowerCase());
             if (!kind || !identifier.test(name) || (kind !== 'Form' && (!parent || parent.count >= 128)) || controls.has(key) || caption.length > 16384 || (canvasKind(kind) && canvasOwner)) return 5;
             const p = Object.assign(Object.create(null), { kind, name, caption, left: String(left), top: String(top),
                 width: String(width), height: String(height), visible: '1', enabled: '1', value: '0' });
-            for (const [k,v] of Object.entries(kinds[kind].defaults)) p[k.toLowerCase()] = v;
+            for (const [k,v] of Object.entries(kinds[kind]?.defaults || components[kind]?.defaults || {})) p[k.toLowerCase()] = v;
             const item = { p };
             if (kind === 'Form') {
                 parent = item;
@@ -537,6 +689,18 @@
             if (!item || !identifier.test(k) || k === 'name' || k === 'kind' || k === 'parent' || value.length > 16384 ||
                 (!(k in item.p) && Object.keys(item.p).length >= 32)) return 5;
             const p = item.p;
+            if (canvasKind(p.kind) && k === 'focus') {
+                if (surface && on(value)) {
+                    surface.tabIndex = 0;
+                    surface.focus({ preventScroll:true });
+                }
+                return 0;
+            }
+            if (binaryOwner === p && k === 'result') binaryOwner = null;
+            if (['Dialog','FileTransfer'].includes(p.kind) && k === 'action') {
+                componentAction(item, value.toLowerCase());
+                return 0;
+            }
             if (p.kind === 'Form' && k === 'active') {
                 if (!on(value)) return 5;
                 p.visible = '1';

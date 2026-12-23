@@ -64,7 +64,20 @@ func detectMemoryConflictsForDocIDsWithContext(ctx context.Context, logger *slog
 		text := strings.TrimSpace(fallbackText)
 		textFormat := format
 		if text == "" {
+			hasMeta := err == nil
 			stored, err := ltm.GetByID(docID)
+			// Only the nightly scan and its retry read the stored document; callers
+			// that just wrote one pass its text. A document that is definitely gone
+			// has nothing to compare and would fail every night.
+			if format == conflictStoredDocument && memory.IsVectorDocumentMissing(err, docID) {
+				removed, cleanupErr := stm.DeleteOrphanedMemoryMetaContext(ctx, docID)
+				if cleanupErr != nil {
+					resultErr = errors.Join(resultErr, fmt.Errorf("remove orphaned memory metadata: %w", cleanupErr))
+				} else if !removed && hasMeta && logger != nil {
+					logger.Warn("memory metadata has no document anymore", "doc_id", docID)
+				}
+				continue
+			}
 			if err != nil {
 				resultErr = errors.Join(resultErr, fmt.Errorf("read memory conflict document: %w", err))
 				continue

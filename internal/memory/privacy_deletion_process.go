@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 )
 
@@ -255,7 +254,7 @@ func (s *SQLiteMemory) privacyDeletionTargets(ctx context.Context, id string) ([
 }
 
 func (s *SQLiteMemory) applySessionLongTermPrivacyTarget(ctx context.Context, jobID string, ltm VectorDB, target privacyDeletionTarget) (bool, error) {
-	if ltm == nil || ltm.IsDisabled() {
+	if !canDeleteMemoryDocuments(ltm) {
 		return false, fmt.Errorf("long-term memory is unavailable for privacy deletion")
 	}
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -274,7 +273,7 @@ func (s *SQLiteMemory) applySessionLongTermPrivacyTarget(ctx context.Context, jo
 		}
 		if !metadataExists {
 			if _, readErr := ltm.GetByID(target.TargetID); readErr != nil {
-				if isKnownVectorDocumentMissing(readErr, target.TargetID) {
+				if IsVectorDocumentMissing(readErr, target.TargetID) {
 					return s.finishMissingVectorTarget(ctx, tx, jobID, target)
 				}
 				return false, readErr
@@ -284,7 +283,7 @@ func (s *SQLiteMemory) applySessionLongTermPrivacyTarget(ctx context.Context, jo
 	}
 	content, err := ltm.GetByID(target.TargetID)
 	if err != nil {
-		if !isKnownVectorDocumentMissing(err, target.TargetID) {
+		if !IsVectorDocumentMissing(err, target.TargetID) {
 			return false, err
 		}
 		return s.finishMissingVectorTarget(ctx, tx, jobID, target)
@@ -299,7 +298,7 @@ func (s *SQLiteMemory) applySessionLongTermPrivacyTarget(ctx context.Context, jo
 		}
 		if !deleted {
 			_, readErr := ltm.GetByID(target.TargetID)
-			if readErr != nil && isKnownVectorDocumentMissing(readErr, target.TargetID) {
+			if readErr != nil && IsVectorDocumentMissing(readErr, target.TargetID) {
 				return s.finishMissingVectorTarget(ctx, tx, jobID, target)
 			}
 			if readErr != nil {
@@ -310,10 +309,8 @@ func (s *SQLiteMemory) applySessionLongTermPrivacyTarget(ctx context.Context, jo
 	} else if err := ltm.DeleteDocument(target.TargetID); err != nil {
 		return false, err
 	}
-	for _, statement := range []string{`DELETE FROM memory_meta WHERE doc_id=?`, `DELETE FROM memory_extraction_sources WHERE doc_id=?`, `DELETE FROM memory_usage_log WHERE memory_id=?`} {
-		if _, err := tx.ExecContext(ctx, statement, target.TargetID); err != nil {
-			return false, err
-		}
+	if err := deleteMemoryRecordsTx(ctx, tx, target.TargetID); err != nil {
+		return false, err
 	}
 	if err := markPrivacyTargetStateTx(ctx, tx, jobID, target, "deleted", ""); err != nil {
 		return false, err
@@ -329,33 +326,32 @@ type privacyMemoryMetaQueryer interface {
 // memory's authorization for deletion. Usage/access counters are omitted so
 // ordinary retrieval does not invalidate an explicit deletion request.
 func privacyMemoryMetaFingerprint(ctx context.Context, queryer privacyMemoryMetaQueryer, docID string) (string, error) {
+	_, fingerprint, err := scanPrivacyMemoryMetaFingerprint(queryer.QueryRowContext(ctx, `SELECT `+privacyMemoryMetaFingerprintColumns+` FROM memory_meta WHERE doc_id=?`, docID).Scan)
+	return fingerprint, err
+}
+
+const privacyMemoryMetaFingerprintColumns = `doc_id,
+	COALESCE(CAST(extraction_confidence AS TEXT),''),COALESCE(verification_status,''),COALESCE(source_type,''),
+	COALESCE(CAST(source_reliability AS TEXT),''),COALESCE(CAST(protected AS TEXT),''),COALESCE(CAST(keep_forever AS TEXT),''),
+	COALESCE(archived_at,''),COALESCE(archived_reason,''),COALESCE(last_reviewed_at,''),COALESCE(review_note,''),
+	CAST(COALESCE((SELECT MAX(id) FROM memory_curation_events WHERE doc_id=memory_meta.doc_id AND dry_run=0),0) AS TEXT)`
+
+func scanPrivacyMemoryMetaFingerprint(scan func(...any) error) (docID, fingerprint string, err error) {
 	var values [12]string
-	err := queryer.QueryRowContext(ctx, `SELECT doc_id,
-		COALESCE(CAST(extraction_confidence AS TEXT),''),COALESCE(verification_status,''),COALESCE(source_type,''),
-		COALESCE(CAST(source_reliability AS TEXT),''),COALESCE(CAST(protected AS TEXT),''),COALESCE(CAST(keep_forever AS TEXT),''),
-		COALESCE(archived_at,''),COALESCE(archived_reason,''),COALESCE(last_reviewed_at,''),COALESCE(review_note,''),
-		CAST(COALESCE((SELECT MAX(id) FROM memory_curation_events WHERE doc_id=memory_meta.doc_id AND dry_run=0),0) AS TEXT)
-		FROM memory_meta WHERE doc_id=?`, docID).Scan(&values[0], &values[1], &values[2], &values[3], &values[4], &values[5], &values[6], &values[7], &values[8], &values[9], &values[10], &values[11])
-	if err != nil {
-		return "", err
+	if err := scan(&values[0], &values[1], &values[2], &values[3], &values[4], &values[5], &values[6], &values[7], &values[8], &values[9], &values[10], &values[11]); err != nil {
+		return "", "", err
 	}
-	return privacyFingerprint(values[:]...), nil
+	return values[0], privacyFingerprint(values[:]...), nil
 }
 
 func (s *SQLiteMemory) finishMissingVectorTarget(ctx context.Context, tx *sql.Tx, jobID string, target privacyDeletionTarget) (bool, error) {
-	for _, statement := range []string{`DELETE FROM memory_meta WHERE doc_id=?`, `DELETE FROM memory_extraction_sources WHERE doc_id=?`, `DELETE FROM memory_usage_log WHERE memory_id=?`} {
-		if _, err := tx.ExecContext(ctx, statement, target.TargetID); err != nil {
-			return false, err
-		}
+	if err := deleteMemoryRecordsTx(ctx, tx, target.TargetID); err != nil {
+		return false, err
 	}
 	if err := markPrivacyTargetStateTx(ctx, tx, jobID, target, "deleted", ""); err != nil {
 		return false, err
 	}
 	return true, tx.Commit()
-}
-
-func isKnownVectorDocumentMissing(err error, id string) bool {
-	return err != nil && strings.Contains(err.Error(), "document with ID '"+id+"' not found")
 }
 
 func (s *SQLiteMemory) sessionLongTermTargetStillExclusive(ctx context.Context, target privacyDeletionTarget) (bool, error) {
@@ -365,7 +361,7 @@ func (s *SQLiteMemory) sessionLongTermTargetStillExclusive(ctx context.Context, 
 		AND NOT EXISTS(SELECT 1 FROM memory_extraction_sources x WHERE x.doc_id=m.doc_id AND (x.session_id<>? OR x.source_type<>'deleted_source'))
 		AND EXISTS(SELECT 1 FROM memory_extraction_sources x WHERE x.doc_id=m.doc_id AND x.session_id=? AND x.source_type='deleted_source')
 		AND NOT EXISTS(SELECT 1 FROM file_embedding_docs f WHERE f.doc_id=m.doc_id)
-		AND NOT EXISTS(SELECT 1 FROM memory_curation_events c WHERE c.doc_id=m.doc_id AND c.dry_run=0))`, target.TargetID, target.SourceMarker, target.SourceMarker).Scan(&eligible)
+		AND NOT EXISTS(SELECT 1 FROM memory_curation_events c WHERE c.doc_id=m.doc_id AND `+humanCurationEventSQL+`))`, target.TargetID, target.SourceMarker, target.SourceMarker).Scan(&eligible)
 	return eligible, err
 }
 
@@ -376,7 +372,7 @@ func sessionLongTermTargetStillExclusiveTx(ctx context.Context, tx *sql.Tx, targ
 		AND NOT EXISTS(SELECT 1 FROM memory_extraction_sources x WHERE x.doc_id=m.doc_id AND (x.session_id<>? OR x.source_type<>'deleted_source'))
 		AND EXISTS(SELECT 1 FROM memory_extraction_sources x WHERE x.doc_id=m.doc_id AND x.session_id=? AND x.source_type='deleted_source')
 		AND NOT EXISTS(SELECT 1 FROM file_embedding_docs f WHERE f.doc_id=m.doc_id)
-		AND NOT EXISTS(SELECT 1 FROM memory_curation_events c WHERE c.doc_id=m.doc_id AND c.dry_run=0))`, target.TargetID, target.SourceMarker, target.SourceMarker).Scan(&eligible)
+		AND NOT EXISTS(SELECT 1 FROM memory_curation_events c WHERE c.doc_id=m.doc_id AND `+humanCurationEventSQL+`))`, target.TargetID, target.SourceMarker, target.SourceMarker).Scan(&eligible)
 	if err != nil || !eligible {
 		return eligible, err
 	}

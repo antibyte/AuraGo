@@ -22,7 +22,6 @@
       "category": "street",
       "lods": [
         {
-          "file": "street-plain.lod0.glb",
           "triangles": 354,
           "bounds": {
             "min": [
@@ -36,12 +35,9 @@
               6
             ]
           },
-          "level": 0,
-          "bytes": 7808,
-          "sha256": "d50048c1563a49b40b9ad0bda93891d6c21859eaff0bb5feb7a755c124cdf326"
+          "level": 0
         },
         {
-          "file": "street-plain.lod1.glb",
           "triangles": 136,
           "bounds": {
             "min": [
@@ -55,12 +51,9 @@
               6
             ]
           },
-          "level": 1,
-          "bytes": 6192,
-          "sha256": "3f46ed1cdefabce581d64890abfdff8aa47a1c79633e932921e820f8c58d419d"
+          "level": 1
         },
         {
-          "file": "street-plain.lod2.glb",
           "triangles": 42,
           "bounds": {
             "min": [
@@ -74,9 +67,7 @@
               6
             ]
           },
-          "level": 2,
-          "bytes": 5364,
-          "sha256": "a045b46fc3b3cf022e2f02af76fc3883792c911e6ba123c2d39b435959ca1f96"
+          "level": 2
         }
       ],
       "components": [
@@ -93,7 +84,6 @@
       "category": "street",
       "lods": [
         {
-          "file": "street-drain.lod0.glb",
           "triangles": 1026,
           "bounds": {
             "min": [
@@ -107,12 +97,9 @@
               6
             ]
           },
-          "level": 0,
-          "bytes": 12592,
-          "sha256": "24d22f5971344154af76f55901f9db65d9438d606c0d744cc75d705d30e11563"
+          "level": 0
         },
         {
-          "file": "street-drain.lod1.glb",
           "triangles": 298,
           "bounds": {
             "min": [
@@ -126,12 +113,9 @@
               6
             ]
           },
-          "level": 1,
-          "bytes": 8208,
-          "sha256": "bcb49cc2ff404e5ec1fc5a20c8b0fde792d7e6eea433eb7680b58297ccd2a460"
+          "level": 1
         },
         {
-          "file": "street-drain.lod2.glb",
           "triangles": 42,
           "bounds": {
             "min": [
@@ -145,9 +129,7 @@
               6
             ]
           },
-          "level": 2,
-          "bytes": 5364,
-          "sha256": "8a21424bc9a79cd2d66c52c680138681bec1b9ec7fe5b6850d504c00f30bde58"
+          "level": 2
         }
       ],
       "components": [
@@ -164,7 +146,6 @@
       "category": "street",
       "lods": [
         {
-          "file": "street-zebra.lod0.glb",
           "triangles": 1058,
           "bounds": {
             "min": [
@@ -178,12 +159,9 @@
               6
             ]
           },
-          "level": 0,
-          "bytes": 16400,
-          "sha256": "c2a86e0ca7399f078d4b6dc2e60c06f013c0ef921fb73644ecfff34920cffb89"
+          "level": 0
         },
         {
-          "file": "street-zebra.lod1.glb",
           "triangles": 346,
           "bounds": {
             "min": [
@@ -197,12 +175,9 @@
               6
             ]
           },
-          "level": 1,
-          "bytes": 8492,
-          "sha256": "d280d669da3fc4f48e73ad114ef2e9fcdbf5aaee30b4229ed6818e62cbf0f971"
+          "level": 1
         },
         {
-          "file": "street-zebra.lod2.glb",
           "triangles": 194,
           "bounds": {
             "min": [
@@ -216,9 +191,7 @@
               6
             ]
           },
-          "level": 2,
-          "bytes": 7404,
-          "sha256": "f1d88c9a988b58a5265b9b8dd1bc1ffa485e946f3cbfdb7b4803208eeff2af4a"
+          "level": 2
         }
       ],
       "components": [
@@ -235,7 +208,6 @@
       "category": "street",
       "lods": [
         {
-          "file": "street-fill.lod0.glb",
           "triangles": 114,
           "bounds": {
             "min": [
@@ -249,12 +221,9 @@
               6
             ]
           },
-          "level": 0,
-          "bytes": 5280,
-          "sha256": "3d903b769a22419690dde0a603d76c61b6bb1248d72481454c26f787bfaff9cc"
+          "level": 0
         },
         {
-          "file": "street-fill.lod1.glb",
           "triangles": 34,
           "bounds": {
             "min": [
@@ -268,12 +237,9 @@
               6
             ]
           },
-          "level": 1,
-          "bytes": 4672,
-          "sha256": "97181c9afd8e2e5901e0c3ca8c115840828a27086738303bf88d03a9109f107e"
+          "level": 1
         },
         {
-          "file": "street-fill.lod2.glb",
           "triangles": 30,
           "bounds": {
             "min": [
@@ -287,9 +253,7 @@
               6
             ]
           },
-          "level": 2,
-          "bytes": 4624,
-          "sha256": "4326dfd5c9c6f29ec8a819571e187471f4e97f92b275c86af6c316600dbd16f5"
+          "level": 2
         }
       ],
       "components": [
@@ -306,7 +270,6 @@
       "category": "street",
       "lods": [
         {
-          "file": "street-crossing.lod0.glb",
           "triangles": 1038,
           "bounds": {
             "min": [
@@ -320,12 +283,9 @@
               6
             ]
           },
-          "level": 0,
-          "bytes": 13480,
-          "sha256": "8c56aac87fd7448731e665d34f010cd4499cb90fe040d503f4f7094368cd2ecc"
+          "level": 0
         },
         {
-          "file": "street-crossing.lod1.glb",
           "triangles": 424,
           "bounds": {
             "min": [
@@ -339,12 +299,9 @@
               6
             ]
           },
-          "level": 1,
-          "bytes": 9576,
-          "sha256": "e8d727986a68586bcb6cfd9715be7cd3b40deef25b82cf86d24080dcd7618cac"
+          "level": 1
         },
         {
-          "file": "street-crossing.lod2.glb",
           "triangles": 202,
           "bounds": {
             "min": [
@@ -358,9 +315,7 @@
               6
             ]
           },
-          "level": 2,
-          "bytes": 6316,
-          "sha256": "d3d770292848788238ad92c8750103fbe9a5fc639b03708749add3da95a0b7ff"
+          "level": 2
         }
       ],
       "components": [
@@ -377,7 +332,6 @@
       "category": "street",
       "lods": [
         {
-          "file": "street-end.lod0.glb",
           "triangles": 86,
           "bounds": {
             "min": [
@@ -391,12 +345,9 @@
               6
             ]
           },
-          "level": 0,
-          "bytes": 4020,
-          "sha256": "041c47fac761cdf93ae8ac7efebceccace2aaa1e1fba8ee9704311dc97b90ef1"
+          "level": 0
         },
         {
-          "file": "street-end.lod1.glb",
           "triangles": 30,
           "bounds": {
             "min": [
@@ -410,12 +361,9 @@
               6
             ]
           },
-          "level": 1,
-          "bytes": 3424,
-          "sha256": "8dfcce9767aeb7a36a572573d3b9cdc7ded84dfd65419b441067709cf6b84cf3"
+          "level": 1
         },
         {
-          "file": "street-end.lod2.glb",
           "triangles": 6,
           "bounds": {
             "min": [
@@ -429,9 +377,7 @@
               6
             ]
           },
-          "level": 2,
-          "bytes": 3100,
-          "sha256": "d97c396839afd298feb9fddf4d6c01c3d085c879239a9bb62c3bba7e6d782ac4"
+          "level": 2
         }
       ],
       "components": [
@@ -448,7 +394,6 @@
       "category": "building",
       "lods": [
         {
-          "file": "data-tower-a.lod0.glb",
           "triangles": 4196,
           "bounds": {
             "min": [
@@ -462,12 +407,9 @@
               8.11
             ]
           },
-          "level": 0,
-          "bytes": 66740,
-          "sha256": "3e830f9ddc04b381d608720ca5d4ecb21476c2314f32f51ee229ab26b358e49f"
+          "level": 0
         },
         {
-          "file": "data-tower-a.lod1.glb",
           "triangles": 1548,
           "bounds": {
             "min": [
@@ -481,12 +423,9 @@
               8.1
             ]
           },
-          "level": 1,
-          "bytes": 31288,
-          "sha256": "d09edfbdebbe572b8099a2e26ddfd7f4ca2a4aa923a8fe7d345c8015a0ba7f36"
+          "level": 1
         },
         {
-          "file": "data-tower-a.lod2.glb",
           "triangles": 388,
           "bounds": {
             "min": [
@@ -500,9 +439,7 @@
               6.5
             ]
           },
-          "level": 2,
-          "bytes": 13676,
-          "sha256": "93570e0100a85650103cae12ac60a9d8a61f6a1f26c7159dfe9a848fe1f6cd3c"
+          "level": 2
         }
       ],
       "components": [
@@ -519,7 +456,6 @@
       "category": "building",
       "lods": [
         {
-          "file": "data-tower-b.lod0.glb",
           "triangles": 5088,
           "bounds": {
             "min": [
@@ -533,12 +469,9 @@
               9.61
             ]
           },
-          "level": 0,
-          "bytes": 74832,
-          "sha256": "37011474d62ba68bbc337d002c6187e4d5947fec0be029c0261cdaf7a9c9bc07"
+          "level": 0
         },
         {
-          "file": "data-tower-b.lod1.glb",
           "triangles": 1468,
           "bounds": {
             "min": [
@@ -552,12 +485,9 @@
               9.6
             ]
           },
-          "level": 1,
-          "bytes": 30108,
-          "sha256": "2bad768e15f2a46ba84a06972dd22ce8dc323eaed20a618f59f6adea3eb2bd6c"
+          "level": 1
         },
         {
-          "file": "data-tower-b.lod2.glb",
           "triangles": 388,
           "bounds": {
             "min": [
@@ -571,9 +501,7 @@
               8
             ]
           },
-          "level": 2,
-          "bytes": 13676,
-          "sha256": "62f8d83e518799ec434944efe6198a05bef00aeee5cd9569c5bed95313ddba0d"
+          "level": 2
         }
       ],
       "components": [
@@ -1094,7 +1022,6 @@
       "category": "connector",
       "lods": [
         {
-          "file": "skybridge.lod0.glb",
           "triangles": 416,
           "bounds": {
             "min": [
@@ -1108,12 +1035,9 @@
               2.2
             ]
           },
-          "level": 0,
-          "bytes": 12324,
-          "sha256": "6a77382716f2145afa2b0abeede9ca70d3e8d8a9b4cb6f6b0f315b28fd89695b"
+          "level": 0
         },
         {
-          "file": "skybridge.lod1.glb",
           "triangles": 416,
           "bounds": {
             "min": [
@@ -1127,12 +1051,9 @@
               2.2
             ]
           },
-          "level": 1,
-          "bytes": 12348,
-          "sha256": "b7c974fdc9fbc8236d3a188eecd6a6db8412a3509a782939a4c7a150489d15a5"
+          "level": 1
         },
         {
-          "file": "skybridge.lod2.glb",
           "triangles": 352,
           "bounds": {
             "min": [
@@ -1146,9 +1067,7 @@
               2.2
             ]
           },
-          "level": 2,
-          "bytes": 11208,
-          "sha256": "ae4b3443572702cd4d795f5f09b5734251bac493bfdab4cf78e88ecc77dc978e"
+          "level": 2
         }
       ],
       "components": [
@@ -1165,7 +1084,6 @@
       "category": "prop",
       "lods": [
         {
-          "file": "street-lamp.lod0.glb",
           "triangles": 1316,
           "bounds": {
             "min": [
@@ -1179,12 +1097,9 @@
               0.29248
             ]
           },
-          "level": 0,
-          "bytes": 17980,
-          "sha256": "2602d386044bf0f515baa60f9c167918315e6cd78204ee736631871ff28ea870"
+          "level": 0
         },
         {
-          "file": "street-lamp.lod1.glb",
           "triangles": 592,
           "bounds": {
             "min": [
@@ -1198,12 +1113,9 @@
               0.28532
             ]
           },
-          "level": 1,
-          "bytes": 10564,
-          "sha256": "dffb1e69cc5095d55e2d7fff73ad202cde329830f200ea8a02381b97fc2fb7e5"
+          "level": 1
         },
         {
-          "file": "street-lamp.lod2.glb",
           "triangles": 164,
           "bounds": {
             "min": [
@@ -1217,9 +1129,7 @@
               0.25981
             ]
           },
-          "level": 2,
-          "bytes": 6820,
-          "sha256": "df67990d9fec3064a36acf9f7ea362001936165ee1b71fb14e0e467eb0ebb787"
+          "level": 2
         }
       ],
       "components": [
@@ -1245,7 +1155,6 @@
       "category": "prop",
       "lods": [
         {
-          "file": "planter.lod0.glb",
           "triangles": 1300,
           "bounds": {
             "min": [
@@ -1259,12 +1168,9 @@
               0.86381
             ]
           },
-          "level": 0,
-          "bytes": 15204,
-          "sha256": "54464302da9df67236a6fdcec3e6de7f1c2fcc64456c41578541bef3f6fd310d"
+          "level": 0
         },
         {
-          "file": "planter.lod1.glb",
           "triangles": 788,
           "bounds": {
             "min": [
@@ -1278,12 +1184,9 @@
               0.92641
             ]
           },
-          "level": 1,
-          "bytes": 11852,
-          "sha256": "f9ba8765b088ebeb564bbde173e15da5146c3d0499c07f694fa0f21bb3ffd4b8"
+          "level": 1
         },
         {
-          "file": "planter.lod2.glb",
           "triangles": 120,
           "bounds": {
             "min": [
@@ -1297,9 +1200,7 @@
               0.8
             ]
           },
-          "level": 2,
-          "bytes": 4984,
-          "sha256": "5047a7632f09b5677a28af64b3ac218bff2ed42d81495087312faad7db4de63e"
+          "level": 2
         }
       ],
       "components": [
@@ -1326,7 +1227,6 @@
       "category": "nature",
       "lods": [
         {
-          "file": "tree-round.lod0.glb",
           "triangles": 1424,
           "bounds": {
             "min": [
@@ -1340,12 +1240,9 @@
               2.55001
             ]
           },
-          "level": 0,
-          "bytes": 14656,
-          "sha256": "4b9701410989ccd6d60e8a65b39a0234fe19346f3d77976f72803087ac21f723"
+          "level": 0
         },
         {
-          "file": "tree-round.lod1.glb",
           "triangles": 540,
           "bounds": {
             "min": [
@@ -1359,12 +1256,9 @@
               2.34573
             ]
           },
-          "level": 1,
-          "bytes": 9192,
-          "sha256": "1a4b3793751a40322222e5d2817677e6cd50ee2602764abc5459c35a2194c045"
+          "level": 1
         },
         {
-          "file": "tree-round.lod2.glb",
           "triangles": 178,
           "bounds": {
             "min": [
@@ -1378,9 +1272,7 @@
               2.26261
             ]
           },
-          "level": 2,
-          "bytes": 6052,
-          "sha256": "b7c7619077fe4a8299b98498f38eca0c9c2857f9c855c9897f9ba4c28992855d"
+          "level": 2
         }
       ],
       "components": [
@@ -1407,7 +1299,6 @@
       "category": "nature",
       "lods": [
         {
-          "file": "tree-column.lod0.glb",
           "triangles": 1080,
           "bounds": {
             "min": [
@@ -1421,12 +1312,9 @@
               1.38107
             ]
           },
-          "level": 0,
-          "bytes": 12228,
-          "sha256": "e722063663d37e94c50fb59ee658ce1ef264ab7a7a45a75788e9ac1e10d18525"
+          "level": 0
         },
         {
-          "file": "tree-column.lod1.glb",
           "triangles": 428,
           "bounds": {
             "min": [
@@ -1440,12 +1328,9 @@
               1.06487
             ]
           },
-          "level": 1,
-          "bytes": 8084,
-          "sha256": "95b58b33869bbc940610fdc5b498a06d84cda74f94cd7189e5c114e4c73af095"
+          "level": 1
         },
         {
-          "file": "tree-column.lod2.glb",
           "triangles": 130,
           "bounds": {
             "min": [
@@ -1459,9 +1344,7 @@
               0.98029
             ]
           },
-          "level": 2,
-          "bytes": 5620,
-          "sha256": "47177f49ee907cb86f5a29c9f8bd36ff9ac1796cae2bd8a68341af4b9a813699"
+          "level": 2
         }
       ],
       "components": [
@@ -1488,7 +1371,6 @@
       "category": "prop",
       "lods": [
         {
-          "file": "street-bench.lod0.glb",
           "triangles": 668,
           "bounds": {
             "min": [
@@ -1502,12 +1384,9 @@
               0.29
             ]
           },
-          "level": 0,
-          "bytes": 14756,
-          "sha256": "8ff99711a7872b755371e18c6d0984eda5e0c49d0c6df1d8b4139181c7a5af14"
+          "level": 0
         },
         {
-          "file": "street-bench.lod1.glb",
           "triangles": 132,
           "bounds": {
             "min": [
@@ -1521,12 +1400,9 @@
               0.29
             ]
           },
-          "level": 1,
-          "bytes": 5732,
-          "sha256": "95ad63f64e3b4d4ceaea1207291a19106a529b01181593c944ced9205ccdf814"
+          "level": 1
         },
         {
-          "file": "street-bench.lod2.glb",
           "triangles": 72,
           "bounds": {
             "min": [
@@ -1540,9 +1416,7 @@
               0.25
             ]
           },
-          "level": 2,
-          "bytes": 4200,
-          "sha256": "e11e89fa60d121f568dd3d28a446669ffc4bc03d3341d59914324e7df63de880"
+          "level": 2
         }
       ],
       "components": [
@@ -1568,7 +1442,6 @@
       "category": "prop",
       "lods": [
         {
-          "file": "bollard.lod0.glb",
           "triangles": 924,
           "bounds": {
             "min": [
@@ -1582,12 +1455,9 @@
               0.11
             ]
           },
-          "level": 0,
-          "bytes": 10300,
-          "sha256": "65ba50584edf899b6633522d3f684781292433da201878a611736df0201c9ac4"
+          "level": 0
         },
         {
-          "file": "bollard.lod1.glb",
           "triangles": 440,
           "bounds": {
             "min": [
@@ -1601,12 +1471,9 @@
               0.11
             ]
           },
-          "level": 1,
-          "bytes": 6900,
-          "sha256": "3b150cee86635e51dc63f95489f20ac591184e27fe45ec4965c971e790815c19"
+          "level": 1
         },
         {
-          "file": "bollard.lod2.glb",
           "triangles": 78,
           "bounds": {
             "min": [
@@ -1620,9 +1487,7 @@
               0.09526
             ]
           },
-          "level": 2,
-          "bytes": 3260,
-          "sha256": "078ce856f345bed8bd7f1962b0d6031a7fe8d4efbb196cc7744258094f873210"
+          "level": 2
         }
       ],
       "components": [
@@ -1648,7 +1513,6 @@
       "category": "prop",
       "lods": [
         {
-          "file": "litter-bin.lod0.glb",
           "triangles": 1010,
           "bounds": {
             "min": [
@@ -1662,12 +1526,9 @@
               0.29248
             ]
           },
-          "level": 0,
-          "bytes": 13964,
-          "sha256": "aa1f8de3e8c086f311533b78d2ae326045e2cb7b16a5692bcf271619f3e70214"
+          "level": 0
         },
         {
-          "file": "litter-bin.lod1.glb",
           "triangles": 526,
           "bounds": {
             "min": [
@@ -1681,12 +1542,9 @@
               0.28532
             ]
           },
-          "level": 1,
-          "bytes": 10192,
-          "sha256": "f5bad8068379d8d23cbb6dcdec82e407de95bd4797e7c7db96d595556f17527d"
+          "level": 1
         },
         {
-          "file": "litter-bin.lod2.glb",
           "triangles": 126,
           "bounds": {
             "min": [
@@ -1700,9 +1558,7 @@
               0.25981
             ]
           },
-          "level": 2,
-          "bytes": 5480,
-          "sha256": "1c084a1842199514f8de486ac578aaa9274ee497000aa8e0cdab31d468c18edf"
+          "level": 2
         }
       ],
       "components": [
@@ -1728,7 +1584,6 @@
       "category": "prop",
       "lods": [
         {
-          "file": "zebra-sign.lod0.glb",
           "triangles": 236,
           "bounds": {
             "min": [
@@ -1742,12 +1597,9 @@
               0.11413
             ]
           },
-          "level": 0,
-          "bytes": 7112,
-          "sha256": "89ce2d8208822323c488204c04326622b0f0b0f27c9db3e58fe1c007b449a98c"
+          "level": 0
         },
         {
-          "file": "zebra-sign.lod1.glb",
           "triangles": 188,
           "bounds": {
             "min": [
@@ -1761,12 +1613,9 @@
               0.12
             ]
           },
-          "level": 1,
-          "bytes": 6464,
-          "sha256": "c89666b10f8ba6a38e5d35fad11d4e38f80c83af8764bf890e32ce23d4c28465"
+          "level": 1
         },
         {
-          "file": "zebra-sign.lod2.glb",
           "triangles": 76,
           "bounds": {
             "min": [
@@ -1780,9 +1629,7 @@
               0.10392
             ]
           },
-          "level": 2,
-          "bytes": 4944,
-          "sha256": "56c1a9bf01c9949784ae95bd511c1247123a9769a878b4f2436ad43a20ad6a5a"
+          "level": 2
         }
       ],
       "components": [
@@ -1808,7 +1655,6 @@
       "category": "building",
       "lods": [
         {
-          "file": "kiosk.lod0.glb",
           "triangles": 1184,
           "bounds": {
             "min": [
@@ -1822,12 +1668,9 @@
               2.51979
             ]
           },
-          "level": 0,
-          "bytes": 26924,
-          "sha256": "32c2fcef3fa3e6e4b2d9abdfda23dd6a49984e45c29d97d8ddc5a9ccdcf619d1"
+          "level": 0
         },
         {
-          "file": "kiosk.lod1.glb",
           "triangles": 364,
           "bounds": {
             "min": [
@@ -1841,12 +1684,9 @@
               2.51979
             ]
           },
-          "level": 1,
-          "bytes": 14624,
-          "sha256": "f66aead3067f2b4a038cb8c496993025afbb1b1208e779595e203c7ab6d63297"
+          "level": 1
         },
         {
-          "file": "kiosk.lod2.glb",
           "triangles": 132,
           "bounds": {
             "min": [
@@ -1860,9 +1700,7 @@
               2.51979
             ]
           },
-          "level": 2,
-          "bytes": 7988,
-          "sha256": "3101df478d0524e502e985af681fc265f8af8d0303707bc95f3913980f5171b0"
+          "level": 2
         }
       ],
       "components": [
@@ -3122,7 +2960,6 @@
       "category": "vehicle",
       "lods": [
         {
-          "file": "harbour-launch.lod0.glb",
           "triangles": 3116,
           "bounds": {
             "min": [
@@ -3136,12 +2973,9 @@
               1.63293
             ]
           },
-          "level": 0,
-          "bytes": 47096,
-          "sha256": "294ba43fb2a01d64f853b55bffa1f46f3ccd307f197a24421da07b255998405c"
+          "level": 0
         },
         {
-          "file": "harbour-launch.lod1.glb",
           "triangles": 1426,
           "bounds": {
             "min": [
@@ -3155,12 +2989,9 @@
               1.63531
             ]
           },
-          "level": 1,
-          "bytes": 28676,
-          "sha256": "dbd2a10618d2747dedab4823f3ed9b7810d2b4c9a4a758af31c7d8c4484f19a7"
+          "level": 1
         },
         {
-          "file": "harbour-launch.lod2.glb",
           "triangles": 316,
           "bounds": {
             "min": [
@@ -3174,9 +3005,7 @@
               1.43912
             ]
           },
-          "level": 2,
-          "bytes": 11448,
-          "sha256": "10663b3337a71b9e18e91acadf441dc2b3f363625c665ca828ddee93aa4c9245"
+          "level": 2
         }
       ],
       "components": [
@@ -3202,7 +3031,6 @@
       "category": "vehicle",
       "lods": [
         {
-          "file": "harbour-barge.lod0.glb",
           "triangles": 5642,
           "bounds": {
             "min": [
@@ -3216,12 +3044,9 @@
               3.2566
             ]
           },
-          "level": 0,
-          "bytes": 71660,
-          "sha256": "11d437a1f48084327f34b9041864783f4cb5a948f88be050a031a07167d188bc"
+          "level": 0
         },
         {
-          "file": "harbour-barge.lod1.glb",
           "triangles": 2652,
           "bounds": {
             "min": [
@@ -3235,12 +3060,9 @@
               3.26511
             ]
           },
-          "level": 1,
-          "bytes": 41320,
-          "sha256": "9afd46aab44fa35df3daf19c54d4e9eab22c73563cefe3602fb476ff92d7b596"
+          "level": 1
         },
         {
-          "file": "harbour-barge.lod2.glb",
           "triangles": 404,
           "bounds": {
             "min": [
@@ -3254,9 +3076,7 @@
               3.1
             ]
           },
-          "level": 2,
-          "bytes": 15028,
-          "sha256": "5c36da6b38a183f46f609c1b4d26b5bf7e173c45f0492366424a8f633aeadcdd"
+          "level": 2
         }
       ],
       "components": [
@@ -3282,7 +3102,6 @@
       "category": "vehicle",
       "lods": [
         {
-          "file": "sail-skiff.lod0.glb",
           "triangles": 625,
           "bounds": {
             "min": [
@@ -3296,12 +3115,9 @@
               0.9443
             ]
           },
-          "level": 0,
-          "bytes": 13048,
-          "sha256": "a79653c81e6d64c3f2b9c79bc7e492bc66882788eb94d21ca6a465b305bf564f"
+          "level": 0
         },
         {
-          "file": "sail-skiff.lod1.glb",
           "triangles": 280,
           "bounds": {
             "min": [
@@ -3315,12 +3131,9 @@
               0.94683
             ]
           },
-          "level": 1,
-          "bytes": 9128,
-          "sha256": "586c1e26eae13717391c8a0abda4219d5a5eab20ab76b7d28880d9d968d517cb"
+          "level": 1
         },
         {
-          "file": "sail-skiff.lod2.glb",
           "triangles": 170,
           "bounds": {
             "min": [
@@ -3334,9 +3147,7 @@
               0.9405
             ]
           },
-          "level": 2,
-          "bytes": 7852,
-          "sha256": "7e11f7901da61c85c86b34761ad279608c2aaef3c50a48f9b7186fcba49be427"
+          "level": 2
         }
       ],
       "components": [
@@ -3363,7 +3174,6 @@
       "category": "prop",
       "lods": [
         {
-          "file": "harbour-buoy.lod0.glb",
           "triangles": 710,
           "bounds": {
             "min": [
@@ -3377,12 +3187,9 @@
               0.785
             ]
           },
-          "level": 0,
-          "bytes": 14048,
-          "sha256": "d2a26c5bf68875f933fa41cc9040a473c084edd436e948290ccc11199cd1286c"
+          "level": 0
         },
         {
-          "file": "harbour-buoy.lod1.glb",
           "triangles": 504,
           "bounds": {
             "min": [
@@ -3396,12 +3203,9 @@
               0.74658
             ]
           },
-          "level": 1,
-          "bytes": 12740,
-          "sha256": "d932fd24da5989f7ed1d2b47c1487a6c33c6029891d2516b77ec0891c98ffe2c"
+          "level": 1
         },
         {
-          "file": "harbour-buoy.lod2.glb",
           "triangles": 178,
           "bounds": {
             "min": [
@@ -3415,9 +3219,7 @@
               0.67983
             ]
           },
-          "level": 2,
-          "bytes": 8312,
-          "sha256": "a42488b3ed7c9142055d5feac133e12aff341a97d46f0738e75ba42aa6210c9d"
+          "level": 2
         }
       ],
       "components": [
@@ -3444,7 +3246,6 @@
       "category": "prop",
       "lods": [
         {
-          "file": "mooring-post.lod0.glb",
           "triangles": 1020,
           "bounds": {
             "min": [
@@ -3458,12 +3259,9 @@
               0.31
             ]
           },
-          "level": 0,
-          "bytes": 14112,
-          "sha256": "3b70c0213777e9f6e962af8bba147f939dc6683fb225de61ed9a2151fea051fd"
+          "level": 0
         },
         {
-          "file": "mooring-post.lod1.glb",
           "triangles": 530,
           "bounds": {
             "min": [
@@ -3477,12 +3275,9 @@
               0.31
             ]
           },
-          "level": 1,
-          "bytes": 9528,
-          "sha256": "f25108a3464819ddc27fbb0b6f9b15529c5c5c5632b86c55eb9423dafada4b21"
+          "level": 1
         },
         {
-          "file": "mooring-post.lod2.glb",
           "triangles": 90,
           "bounds": {
             "min": [
@@ -3496,9 +3291,7 @@
               0.31
             ]
           },
-          "level": 2,
-          "bytes": 3376,
-          "sha256": "44c69e802309ac6c3ab73ab7a0109e7e35581a9818d747e930f8e62b7414106e"
+          "level": 2
         }
       ],
       "components": [
@@ -3524,7 +3317,6 @@
       "category": "nature",
       "lods": [
         {
-          "file": "flower-bed.lod0.glb",
           "triangles": 2050,
           "bounds": {
             "min": [
@@ -3538,12 +3330,9 @@
               0.7
             ]
           },
-          "level": 0,
-          "bytes": 21712,
-          "sha256": "f245cb2d53515cb6d4167092357f9dcb8fe9428a6a7962e5bb541086bd7b6a59"
+          "level": 0
         },
         {
-          "file": "flower-bed.lod1.glb",
           "triangles": 626,
           "bounds": {
             "min": [
@@ -3557,12 +3346,9 @@
               0.7
             ]
           },
-          "level": 1,
-          "bytes": 11500,
-          "sha256": "02110ad11b214f440c055c96b3131c2a246bb5b4be52d5a7e756232ce309021d"
+          "level": 1
         },
         {
-          "file": "flower-bed.lod2.glb",
           "triangles": 170,
           "bounds": {
             "min": [
@@ -3576,9 +3362,7 @@
               0.7
             ]
           },
-          "level": 2,
-          "bytes": 7696,
-          "sha256": "92336223649e42a0f187c3e469fc7ee0355800bf539ca75cb45ac93b539bdac8"
+          "level": 2
         }
       ],
       "components": [
@@ -3605,7 +3389,6 @@
       "category": "prop",
       "lods": [
         {
-          "file": "cafe-set.lod0.glb",
           "triangles": 936,
           "bounds": {
             "min": [
@@ -3619,12 +3402,9 @@
               1.45
             ]
           },
-          "level": 0,
-          "bytes": 18752,
-          "sha256": "bc2836a80432bf4cb4de74dbb0aac15912d5f9e6c0c092a25de74d278a3cf82a"
+          "level": 0
         },
         {
-          "file": "cafe-set.lod1.glb",
           "triangles": 380,
           "bounds": {
             "min": [
@@ -3638,12 +3418,9 @@
               1.45
             ]
           },
-          "level": 1,
-          "bytes": 9228,
-          "sha256": "6603789c5d47b5aa2f7463d01af2253ed33b6c4a8ef3a13da36e2d200ffeb77c"
+          "level": 1
         },
         {
-          "file": "cafe-set.lod2.glb",
           "triangles": 158,
           "bounds": {
             "min": [
@@ -3657,9 +3434,7 @@
               1.25574
             ]
           },
-          "level": 2,
-          "bytes": 6148,
-          "sha256": "67f8627583af5eac00b1f8d520431ee23e442820dece6bff4cf68705818f5e30"
+          "level": 2
         }
       ],
       "components": [
@@ -3685,7 +3460,6 @@
       "category": "prop",
       "lods": [
         {
-          "file": "charge-post.lod0.glb",
           "triangles": 544,
           "bounds": {
             "min": [
@@ -3699,12 +3473,9 @@
               0.72
             ]
           },
-          "level": 0,
-          "bytes": 13868,
-          "sha256": "d734464c9fb3f8e66e116716625aa77dabe84c0b74367e2b190305fc93d56a15"
+          "level": 0
         },
         {
-          "file": "charge-post.lod1.glb",
           "triangles": 248,
           "bounds": {
             "min": [
@@ -3718,12 +3489,9 @@
               0.72
             ]
           },
-          "level": 1,
-          "bytes": 10884,
-          "sha256": "3f63147c518fb794ff4565dffe95570078e9aad2d4db387f162d4f3e961d66ca"
+          "level": 1
         },
         {
-          "file": "charge-post.lod2.glb",
           "triangles": 92,
           "bounds": {
             "min": [
@@ -3737,9 +3505,7 @@
               0.72
             ]
           },
-          "level": 2,
-          "bytes": 7192,
-          "sha256": "56f6b5b62c6077827ff96e00d6c71182593a0bbb550970bcb3f040e117785126"
+          "level": 2
         }
       ],
       "components": [
@@ -3775,7 +3541,6 @@
       "category": "prop",
       "lods": [
         {
-          "file": "info-pylon.lod0.glb",
           "triangles": 724,
           "bounds": {
             "min": [
@@ -3789,12 +3554,9 @@
               0.22
             ]
           },
-          "level": 0,
-          "bytes": 15544,
-          "sha256": "0535b8287b37f36192168ed63f9cb5b1b9dfa21cdd5820c2de05124323be7c05"
+          "level": 0
         },
         {
-          "file": "info-pylon.lod1.glb",
           "triangles": 156,
           "bounds": {
             "min": [
@@ -3808,12 +3570,9 @@
               0.22
             ]
           },
-          "level": 1,
-          "bytes": 7496,
-          "sha256": "d7721c97299f430f77c0f2e9c2cdc575346c1e4aea0a898442a23b9302ef8842"
+          "level": 1
         },
         {
-          "file": "info-pylon.lod2.glb",
           "triangles": 84,
           "bounds": {
             "min": [
@@ -3827,9 +3586,7 @@
               0.22
             ]
           },
-          "level": 2,
-          "bytes": 6492,
-          "sha256": "83d0e4c6b9e22a2385414d4dd8fb43c2161ea4d07b2011c537c2e71d9aecef2b"
+          "level": 2
         }
       ],
       "components": [
@@ -3855,7 +3612,6 @@
       "category": "prop",
       "lods": [
         {
-          "file": "utility-cabinet.lod0.glb",
           "triangles": 348,
           "bounds": {
             "min": [
@@ -3869,12 +3625,9 @@
               0.25
             ]
           },
-          "level": 0,
-          "bytes": 10568,
-          "sha256": "99a6ff38abcdb530696f5cfc86db19cc42160e333ae7685bef960ab687830a01"
+          "level": 0
         },
         {
-          "file": "utility-cabinet.lod1.glb",
           "triangles": 84,
           "bounds": {
             "min": [
@@ -3888,12 +3641,9 @@
               0.25
             ]
           },
-          "level": 1,
-          "bytes": 6340,
-          "sha256": "452ed024f96671b4e5e4aa02a5ea8736e0455949eb7b64bf6676c5a39aa06ba1"
+          "level": 1
         },
         {
-          "file": "utility-cabinet.lod2.glb",
           "triangles": 36,
           "bounds": {
             "min": [
@@ -3907,9 +3657,7 @@
               0.25
             ]
           },
-          "level": 2,
-          "bytes": 4256,
-          "sha256": "21b61e761cbd01f46fe781021e00b5d2c415d4115cb5a4761844e8066c0885ff"
+          "level": 2
         }
       ],
       "components": [
@@ -3935,7 +3683,6 @@
       "category": "prop",
       "lods": [
         {
-          "file": "neon-blade.lod0.glb",
           "triangles": 588,
           "bounds": {
             "min": [
@@ -3949,12 +3696,9 @@
               1.23
             ]
           },
-          "level": 0,
-          "bytes": 13480,
-          "sha256": "01f2e1a7dedfe0ee593e0b4ff99809ca2ca02d9cc23caab487e17eb12fb18b60"
+          "level": 0
         },
         {
-          "file": "neon-blade.lod1.glb",
           "triangles": 492,
           "bounds": {
             "min": [
@@ -3968,12 +3712,9 @@
               1.23
             ]
           },
-          "level": 1,
-          "bytes": 11916,
-          "sha256": "0444819456be487496f4e73086e3e3fc34fb7dfe427f8816b974e565202d2ba3"
+          "level": 1
         },
         {
-          "file": "neon-blade.lod2.glb",
           "triangles": 60,
           "bounds": {
             "min": [
@@ -3987,9 +3728,7 @@
               1.2
             ]
           },
-          "level": 2,
-          "bytes": 4660,
-          "sha256": "8ace2a2f7791ff63e73c6e14f9a79b28e25eec583256c28cc3aeed32cec9a31c"
+          "level": 2
         }
       ],
       "components": [
@@ -4006,7 +3745,6 @@
       "category": "prop",
       "lods": [
         {
-          "file": "neon-wave.lod0.glb",
           "triangles": 1320,
           "bounds": {
             "min": [
@@ -4020,12 +3758,9 @@
               0.15
             ]
           },
-          "level": 0,
-          "bytes": 25236,
-          "sha256": "f3aa0d1a371f84a4b09a8b13a335a28c1ff5264c27d2f839b4c6c7de559b6d0c"
+          "level": 0
         },
         {
-          "file": "neon-wave.lod1.glb",
           "triangles": 592,
           "bounds": {
             "min": [
@@ -4039,12 +3774,9 @@
               0.14427
             ]
           },
-          "level": 1,
-          "bytes": 14572,
-          "sha256": "5cdd25843f06ffab02c01a2018006c61abce3790073afc35b5cab1790ed20470"
+          "level": 1
         },
         {
-          "file": "neon-wave.lod2.glb",
           "triangles": 156,
           "bounds": {
             "min": [
@@ -4058,9 +3790,7 @@
               0.135
             ]
           },
-          "level": 2,
-          "bytes": 7412,
-          "sha256": "f3a130a06fb16b59d6648d95fedd96b36568270e4764f1bca383a293d3d0d5ab"
+          "level": 2
         }
       ],
       "components": [
@@ -4077,7 +3807,6 @@
       "category": "prop",
       "lods": [
         {
-          "file": "neon-ring.lod0.glb",
           "triangles": 1296,
           "bounds": {
             "min": [
@@ -4091,12 +3820,9 @@
               0.14598
             ]
           },
-          "level": 0,
-          "bytes": 17724,
-          "sha256": "60c669ce399a72bdbe497ee165fff3d175ab92986f0185482ee10dd849fbd3a6"
+          "level": 0
         },
         {
-          "file": "neon-ring.lod1.glb",
           "triangles": 824,
           "bounds": {
             "min": [
@@ -4110,12 +3836,9 @@
               0.14853
             ]
           },
-          "level": 1,
-          "bytes": 14292,
-          "sha256": "941408cc074c74b04e5489dc5b407492e6466db12ca77796f1f87da8349cebac"
+          "level": 1
         },
         {
-          "file": "neon-ring.lod2.glb",
           "triangles": 182,
           "bounds": {
             "min": [
@@ -4129,9 +3852,7 @@
               0.14598
             ]
           },
-          "level": 2,
-          "bytes": 6688,
-          "sha256": "2c62da510536fb9014d8860cf79fadafd55730f32bbfde487f7f01c4db0b4a98"
+          "level": 2
         }
       ],
       "components": [
@@ -4148,7 +3869,6 @@
       "category": "prop",
       "lods": [
         {
-          "file": "banner-mast.lod0.glb",
           "triangles": 326,
           "bounds": {
             "min": [
@@ -4162,12 +3882,9 @@
               0.24
             ]
           },
-          "level": 0,
-          "bytes": 9052,
-          "sha256": "91509bbaf3b57dcf2f1cb1291b7d743b1fa38585fa64345334856bf0d71ef8b5"
+          "level": 0
         },
         {
-          "file": "banner-mast.lod1.glb",
           "triangles": 222,
           "bounds": {
             "min": [
@@ -4181,12 +3898,9 @@
               0.24
             ]
           },
-          "level": 1,
-          "bytes": 8692,
-          "sha256": "cfc2a0345f1063d2a71c0cd1c70d7ced065f3380cf2930d2066029080347ec10"
+          "level": 1
         },
         {
-          "file": "banner-mast.lod2.glb",
           "triangles": 120,
           "bounds": {
             "min": [
@@ -4200,9 +3914,7 @@
               0.20785
             ]
           },
-          "level": 2,
-          "bytes": 6292,
-          "sha256": "6f35d40d66641dfa31b8bce2e7cb98d62e2bc6493998b41623ace8fe3fa9e187"
+          "level": 2
         }
       ],
       "components": [
@@ -4299,6 +4011,6 @@
   ],
   "compression": "EXT_meshopt_compression",
   "pack": "gltfpack@1.3.0 -cc -kn -km -ke -kv -vtf",
-  "total_model_bytes": 4438564,
+  "total_model_bytes": 3168908,
   "validator_errors": 0
 }

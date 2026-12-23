@@ -47,7 +47,7 @@
         let catalog, category = '', query = '', disposed = false, pending = false, scrolled = false, observer;
         const body = dom(h('div', { class: 'cydc-icon-picker' }, iconText('loading', 'Loading icons…')));
         const dialog = P.dialog.open(d.inst.root, {
-            owner, title: iconText('title', 'Icon library'), body, className: 'cydc-icon-dialog',
+            owner, title: iconText('title', 'Icon library'), body, className: 'cydc-icon-dialog cydc-dialog--wide',
             actions: [{ id: 'cancel', label: iconText('cancel', 'Cancel') }, { id: 'insert', label: iconText('insert', 'Use icon'), kind: 'primary' }],
             async onAction(action) {
                 if (action !== 'insert') { dialog.close(); return; }
@@ -73,6 +73,7 @@
             }
         });
         dialog.promise.then(() => { disposed = true; if (observer) observer.disconnect(); });
+        const firstFocus = document.activeElement;
         const name = id => iconText('motif.' + id, id);
         const path = (id, frame) => {
             const url = '/img/cyd-icons/' + [selection.style, selection.tone, id, selection.size, frame + '.png'].join('/');
@@ -91,6 +92,9 @@
             const sizeBytes = selection.size ** 2 * (selection.tone === 'mono' ? 1 : 3) * (selection.animated && motif.motion === 'frames' ? 6 : 1);
             const used = (d.project().assets || []).reduce((n, a) => n + bytes(a), 0);
             const budget = Number((d.board() || {}).flash_mb) >= 8 ? 4 * 1024 * 1024 : 256 * 1024;
+            // Re-rendering keeps the grid where the user scrolled it.
+            const oldGrid = typeof body.querySelector === 'function' ? body.querySelector('.cydc-icon-grid') : null;
+            const at = oldGrid ? oldGrid.scrollTop : 0;
             const select = (label, key, values, value, change) => h('label', { class: 'cydc-field' }, label, h('select', {
                 'data-cc-focus': 'icons:' + key, 'data-cc-icon-filter': key, value,
                 on: { change(e) { change(e.target.value); render(); } }
@@ -98,17 +102,15 @@
             const visible = catalog.motifs.filter(m => (!category || m.category === category) && (name(m.id) + ' ' + m.id).toLocaleLowerCase().includes(query.toLocaleLowerCase()));
             swap(body, h('div', {},
                 h('div', { class: 'cydc-icon-filters' },
-                    h('label', { class: 'cydc-field' }, iconText('search', 'Search icons'), h('input', { type: 'search', value: query, autofocus: true, 'data-cc-focus': 'icons:search', on: { input(e) { query = e.target.value; render(); } } })),
+                    h('label', { class: 'cydc-field cydc-icon-search' }, iconText('search', 'Search icons'),
+                        h('span', { class: 'cydc-search' }, P.render.icon('search'), h('input', { type: 'search', value: query, autofocus: true, 'data-cc-focus': 'icons:search', on: { input(e) { query = e.target.value; render(); } } }))),
                     select(iconText('style', 'Style'), 'style', catalog.styles.map(s => [s, iconText('style_' + s, s)]), selection.style, v => { selection.style = v; }),
                     select(iconText('tone', 'Colour'), 'tone', catalog.tones.map(s => [s, iconText('tone_' + s, s)]), selection.tone, v => { selection.tone = v; }),
                     select(iconText('animation', 'Animation'), 'animated', [['false', iconText('still', 'Still image')], ['true', iconText('animated', 'Animated')]], String(selection.animated), v => { selection.animated = v === 'true'; }),
                     select(iconText('size', 'Source resolution'), 'size', SIZES.map(s => [s, s + ' px']), selection.size, v => { selection.size = Number(v); }),
                     select(iconText('category', 'Category'), 'category', [['', iconText('all', 'All')]].concat(Array.from(new Set(catalog.motifs.map(m => m.category))).map(c => [c, iconText('category_' + c, c)])), category, v => { category = v; })),
-                h('div', { class: 'cydc-icon-detail' },
-                    h('div', { class: 'cydc-icon-samples' }, h('span', { class: 'cydc-icon-sample is-light' }, preview(motif, true)), h('span', { class: 'cydc-icon-sample is-dark' }, preview(motif, true))),
-                    h('div', {}, h('strong', {}, name(motif.id)), h('p', {}, iconText('pixels', '{size} × {size} device pixels · RGB565 / A8', { size: selection.size })),
-                        h('p', {}, iconText('memory', '{icon} KiB · project {used} / {budget} KiB', { icon: (sizeBytes / 1024).toFixed(2), used: (used / 1024).toFixed(1), budget: budget / 1024 })),
-                        h('small', {}, iconText('memory_hint', 'Shared images count once. The final size is checked on import. Resize images using their canvas handles.')))),
+                // The grid first (it is what one browses), the chosen icon beside it (below when narrow).
+                h('div', { class: 'cydc-icon-main' },
                 h('div', { class: 'cydc-icon-grid', 'aria-label': iconText('title', 'Icon library') }, visible.map(m => h('button', {
                     type: 'button', class: 'cydc-icon-choice', 'aria-pressed': m.id === selection.motif ? 'true' : 'false', 'data-cc-icon': m.id, 'data-cc-focus': 'icon:' + m.id,
                     on: {
@@ -121,8 +123,15 @@
                             if (btn && !btn.disabled) btn.click();
                         }
                     }
-                }, preview(m, false), h('span', {}, name(m.id))))),
-                visible.length ? null : h('p', { role: 'status' }, iconText('empty', 'No matching icons'))));
+                }, h('span', { class: 'cydc-icon-plate' }, preview(m, false)), h('span', {}, name(m.id)))),
+                    visible.length ? null : h('p', { role: 'status' }, iconText('empty', 'No matching icons'))),
+                h('div', { class: 'cydc-icon-detail' },
+                    h('div', { class: 'cydc-icon-samples' }, h('span', { class: 'cydc-icon-sample is-light' }, preview(motif, true)), h('span', { class: 'cydc-icon-sample is-dark' }, preview(motif, true))),
+                    h('div', { class: 'cydc-icon-facts' }, h('strong', {}, name(motif.id)), h('p', {}, iconText('pixels', '{size} × {size} device pixels · RGB565 / A8', { size: selection.size })),
+                        h('p', {}, iconText('memory', '{icon} KiB · project {used} / {budget} KiB', { icon: P.format.number(sizeBytes / 1024, 2), used: P.format.number(used / 1024, 1), budget: budget / 1024 })),
+                        h('small', {}, iconText('memory_hint', 'Shared images count once. The final size is checked on import. Resize images using their canvas handles.')))))));
+            const grid = typeof body.querySelector === 'function' ? body.querySelector('.cydc-icon-grid') : null;
+            if (grid && at) grid.scrollTop = at;
             if (!scrolled) {
                 scrolled = true;
                 const hit = typeof body.querySelector === 'function' ? body.querySelector('.cydc-icon-choice[aria-pressed="true"]') : null;
@@ -136,7 +145,13 @@
                 if (observer) observer.observe(el); else loadMask(el);
             }
         }
-        try { catalog = await d.inst.iconCatalog(); render(); }
+        try {
+            catalog = await d.inst.iconCatalog();
+            render();
+            // The dialog opened without the search field and focused a button: hand the focus on, unless the user moved it.
+            const search = !disposed && document.activeElement === firstFocus && typeof body.querySelector === 'function' ? body.querySelector('[data-cc-focus="icons:search"]') : null;
+            if (search) search.focus({ preventScroll: true });
+        }
         catch (err) { if (!disposed) { dialog.setError(P.errors.message(d.t, err)); body.replaceChildren(); } }
     }
     P.iconLibrary = { open, node, bytes, origin };

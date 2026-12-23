@@ -23,7 +23,7 @@ func TestThreeDeeCombatBrowserSmoke(t *testing.T) {
         step: render, hit: applyRobotDamage, shot: spawnEnergyProjectile,
         volley: spawnRobotVolley, blink: startRobotBlink, ghost: spawnBlinkGhost,
         nova: spawnNovaClashExplosion, particles: updateParticles,
-        smoke: createSmokeSprite, clock: updateWorldTimeScale,
+        smoke: createSmokeSprite, fire: () => fx.fire, clock: updateWorldTimeScale,
         get bots() { return robotFleet; }, get sprites() { return sprites; },
         get shots() { return energyProjectiles; }, get ghosts() { return blinkGhosts; },
         get scene() { return scene; }, get renderer() { return renderer; },
@@ -39,9 +39,10 @@ func TestThreeDeeCombatBrowserSmoke(t *testing.T) {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			_, _ = w.Write([]byte(`<!doctype html><html data-theme="threedee"><head><style>body{margin:0;background:#070b14}</style></head><body>
 <script>window.requestAnimationFrame=()=>1;window.cancelAnimationFrame=()=>{};window.__errors=[];window.addEventListener('error',e=>__errors.push(e.message));
-console.warn=(...args)=>__errors.push(args.join(' '));console.error=(...args)=>__errors.push(args.join(' '));
+/* Software WebGL has no parallel shader compile; three.js says so and polls instead. */
+console.warn=(...args)=>{const m=args.join(' ');if(!m.includes('KHR_parallel_shader_compile'))__errors.push(m)};console.error=(...args)=>__errors.push(args.join(' '));
 const nativeMatchMedia=window.matchMedia.bind(window);window.matchMedia=q=>q==='(prefers-reduced-motion: reduce)'?{matches:false,addEventListener(){}}:nativeMatchMedia(q);</script>
-<script src="/js/vendor/three.min.js"></script><script src="/js/vendor/GLTFLoader.min.js"></script><script src="/js/vendor/DRACOLoader.min.js"></script><script src="/battle.js"></script></body></html>`))
+<script src="/js/vendor/three.min.js"></script><script src="/js/vendor/GLTFLoader.min.js"></script><script src="/js/vendor/DRACOLoader.min.js"></script><script>window.__auraThreeDeeDebug={allowSoftware:true,tier:2}</script><script src="/js/vendor/chat-threedee/threedee-stage.js"></script><script src="/battle.js"></script></body></html>`))
 			return
 		}
 		if r.URL.Path == "/battle.js" {
@@ -71,7 +72,7 @@ const nativeMatchMedia=window.matchMedia.bind(window);window.matchMedia=q=>q==='
 	// Rod's JS wait polls via RAF; this deterministic fixture owns RAF itself.
 	deadline := time.Now().Add(25 * time.Second)
 	for time.Now().Before(deadline) {
-		if page.MustEval(`() => !!window.AuraGoThreeDee && AuraGoThreeDee.debugState().loadedRobots === 2`).Bool() {
+		if page.MustEval(`() => !!window.AuraGoThreeDee && AuraGoThreeDee.debugState().loadedRobots === 2 && document.documentElement.getAttribute('data-threedee-stage') === 'on'`).Bool() {
 			break
 		}
 		time.Sleep(100 * time.Millisecond)
@@ -152,8 +153,9 @@ const nativeMatchMedia=window.matchMedia.bind(window);window.matchMedia=q=>q==='
             for(let i=0;i<200;i++) b.effects(0);
             const pausedEmission=b.sprites.length-beforePaused;
             b.clear();
+            b.fire().clear();
             b.hit(a,a.group.position.clone(),new THREE.Vector3(1,0,0),false);
-            const smoke=b.sprites.filter(p=>p.kind==='robotHitSmoke' && p.sprite.material.blending===THREE.NormalBlending).length;
+            const smoke=b.fire().count;
             a.state.hits=5; a.state.empHits=0; a.state.empReadyAt=0;
             target.state.hits=0; target.state.isAiming=true; target.state.isSuperweaponCharging=true;
             b.shot(target,a,b.time,false); const normal=b.shots.at(-1);
@@ -172,7 +174,7 @@ const nativeMatchMedia=window.matchMedia.bind(window);window.matchMedia=q=>q==='
         } finally { Math.random=random; }
     }`).Map()
 	if !weapons["helix"].Bool() || !weapons["emp"].Bool() || !weapons["cooldown"].Bool() || !weapons["aimTracksMove"].Bool() ||
-		weapons["smoke"].Int() < 6 || weapons["pausedEmission"].Int() != 0 {
+		weapons["smoke"].Int() < 3 || weapons["pausedEmission"].Int() != 0 {
 		t.Errorf("weapon, smoke or emission contract failed: %v", weapons)
 	}
 	// Exercise normal scheduling long enough to cover charges, shields and reloads.
@@ -215,6 +217,52 @@ const nativeMatchMedia=window.matchMedia.bind(window);window.matchMedia=q=>q==='
 	page.MustEval(`() => AuraGoThreeDee.start()`)
 	if !page.MustEval(`() => AuraGoThreeDee.debugState().active && __battle.sprites.length === 0 && __battle.shots.length === 0 && __battle.ghosts.length === 0`).Bool() {
 		t.Fatal("scene restart retained battle resources")
+	}
+	// A hidden tab stops the frame loop and a visible one starts it again.
+	hidden := page.MustEval(`() => {
+        let asked=0, cancelled=0, hide=true;
+        window.requestAnimationFrame=()=>{asked++; return 1;};
+        window.cancelAnimationFrame=()=>{cancelled++;};
+        Object.defineProperty(document,'hidden',{configurable:true,get:()=>hide});
+        document.dispatchEvent(new Event('visibilitychange'));
+        const stopped=cancelled, before=asked;
+        hide=false;
+        document.dispatchEvent(new Event('visibilitychange'));
+        const restarted=asked-before;
+        delete document.hidden;
+        return {stopped,restarted};
+    }`).Map()
+	if hidden["stopped"].Int() < 1 || hidden["restarted"].Int() < 1 {
+		t.Errorf("hide and show did not pause and resume the frame loop: %v", hidden)
+	}
+	// A lost context leaves the page without a scene; the restored one gets a new scene.
+	stageAttribute := `() => document.documentElement.getAttribute('data-threedee-stage') || ''`
+	page.MustEval(`() => { __battle.step(2000); __battle.step(2017);
+        window.__lose=document.getElementById('threedee-overlay').getContext('webgl2').getExtension('WEBGL_lose_context');
+        window.__lose.loseContext(); }`)
+	waitFor := func(expr string) bool {
+		for end := time.Now().Add(30 * time.Second); time.Now().Before(end); time.Sleep(100 * time.Millisecond) {
+			if page.MustEval(expr).Bool() {
+				return true
+			}
+		}
+		return false
+	}
+	if !waitFor(`() => !AuraGoThreeDee.debugState().active`) {
+		t.Fatal("context loss did not stop the scene")
+	}
+	if got := page.MustEval(stageAttribute).String(); got != "" {
+		t.Errorf("data-threedee-stage must be gone without a scene, got %q", got)
+	}
+	page.MustEval(`() => window.__lose.restoreContext()`)
+	if !waitFor(`() => AuraGoThreeDee.debugState().active && AuraGoThreeDee.debugState().loadedRobots === 2`) {
+		t.Fatal("restored context did not bring the scene back")
+	}
+	// the scene shows itself only once its shaders are built, a few pictures after the robots load
+	waitFor(`() => { window.__t = (window.__t || 3000) + 17; __battle.step(window.__t);
+        return document.documentElement.getAttribute('data-threedee-stage') === 'on'; }`)
+	if got := page.MustEval(stageAttribute).String(); got != "on" {
+		t.Errorf("data-threedee-stage must say a scene runs, got %q", got)
 	}
 	page.MustEval(`() => { window.matchMedia=()=>({matches:true}); AuraGoThreeDee.sync(); }`)
 	if page.MustEval(`() => AuraGoThreeDee.debugState().active`).Bool() {

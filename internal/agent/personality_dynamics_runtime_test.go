@@ -198,7 +198,12 @@ func TestPersonalityDynamicsKeepsDistinctPersonasAndTask(t *testing.T) {
 			if len(client.requests) != 1 {
 				t.Fatal("local personality added a blocking model call")
 			}
-			system := client.requests[0].Messages[0].Content
+			var system string
+			for _, message := range client.requests[0].Messages {
+				if message.Role == openai.ChatMessageRoleSystem {
+					system += message.Content + "\n"
+				}
+			}
 			if !strings.Contains(system, "familiar warmth") || !strings.Contains(system, "persona") {
 				t.Fatal("mixed relationship state did not reach the actual prompt")
 			}

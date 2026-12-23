@@ -23,12 +23,12 @@ Allow additional space for upgrades and other applications.
   working Vulkan driver and expose the GPU to the server or its container.
 - Apple silicon uses Metal. Linux arm64 has a CPU package. Other targets
   remain unavailable until their runtime archives are pinned.
-- The CPU fallback checkbox allows local CPU use if acceleration fails or
+- The CPU fallback switch allows local CPU use if acceleration fails or
   SVG Magic needs the same GPU. Explicit CPU mode always uses the CPU.
   Automatic thread selection uses at most six threads.
 - **Keep model loaded** warms the worker in the background. A zero idle
   timeout keeps the session until shutdown, disablement or memory pressure.
-  Clear the checkbox to unload after each job. **Test** uses a local speech
+  Turn it off to unload after each job. **Test** uses a local speech
   sample. **Repair and enable** checks and restores the current pinned release.
   **Disable** retains files. **Remove** also removes cached downloads.
 

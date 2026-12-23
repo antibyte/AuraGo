@@ -161,8 +161,8 @@ Bump v
 </figure>
 <p>An element of an array or a field of a user-defined type is a variable, so it can be passed <code>ByRef</code> and it is copied back
 to its place. This is the same rule as for a plain variable.</p>
-<p>Arrays are different. An array argument is always passed by reference, and the procedure works on the same array as the
-caller, without a copy. <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a> shows the complete rules.</p>
+<p>An array parameter shares the caller's array by default and with <code>ByRef</code>. Explicit <code>ByVal</code> gives the procedure a private
+copy with the same bounds and contents. See <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a> and <a class="wbm-xref" href="#ref-copyarray" data-anchor="ref-copyarray">CopyArray</a>.</p>
 <h2 id="procedures--optional-parameters">Optional parameters</h2>
 <p>An <code>Optional</code> parameter may be omitted by the caller. It needs a constant default value, which is used when the argument
 is left out.</p>
@@ -367,7 +367,7 @@ never reaches a stopping case.</p>
 <li>A <code>Sub</code> is called as a statement, and a <code>Function</code> is called inside an expression and gives back a value.</li>
 <li>A <code>Function</code> gives its value with <code>Return</code> or by assigning to its own name.</li>
 <li><code>ByVal</code> passes a copy. <code>ByRef</code> copies the value in and copies the final value back, so the argument must have the same type.</li>
-<li>An argument that is an expression gets a temporary and nothing is copied back. Arrays are always passed by reference.</li>
+<li>An argument that is an expression gets a temporary and nothing is copied back. Array parameters share storage unless marked <code>ByVal</code>.</li>
 <li><code>Optional</code> parameters come last and need constant defaults. Named arguments use <code>:=</code> and may come in any order.</li>
 <li>A local declared with <code>Dim</code> hides a global of the same name. <code>Static</code> locals keep their value between calls.</li>
 <li>A recursive procedure needs a stopping case. Too deep a recursion is runtime error 28.</li>

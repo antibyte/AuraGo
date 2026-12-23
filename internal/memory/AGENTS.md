@@ -45,12 +45,25 @@ Memory retrieval, hygiene, indexing, and maintenance.
   `TestDocumentCorpusUnreadableFileChunksKeepTracking` and
   `TestIndexDirectoryAcceptsShippedDocumentation`.
 
+### Failed embedding startup
+
+- A failed startup check or index load leaves the store `disabled` and `ready`
+  and repeats in the background (30 s, 1, 2, 5, then about 10 min), also after
+  permanent-looking errors; `Close` ends it and a closed store never becomes
+  ready or enabled. Load the index before enabling. Deliberate states (disabled
+  embeddings, paused corpus) are not retried. Work skipped while off is registered
+  with `OnRecovered`; `internal/warnings` removes its warning on recovery. Verify
+  `TestVectorDBSwitchesItselfOnAfterFailedStartupCheck`,
+  `TestVectorDBCloseEndsRecoveryPause` and `TestVectorDBMonitor_RemovesWarningAfterRecovery`.
+
 ### Shutdown
 
 - Knowledge-graph semantic initialization and startup reindexing belong to the
   graph's worker context. `Close` cancels and joins them before closing SQLite;
   serialize worker admission with cancellation and reject late index publication.
   Interrupted rows remain dirty for the next startup.
+- The vector store's `Close` cancels its shared query embedding requests and waits
+  for them.
 - Close the knowledge graph before the shared long-term embedding runtime.
   Verify `TestKGCloseCancelsSemanticStartup`, including validation, active
   embedding cancellation, reopen and post-close admission.
@@ -105,8 +118,15 @@ Memory retrieval, hygiene, indexing, and maintenance.
   cancels active and queued runs without a deletion fence; the stop response uses
   the ingress lifetime rather than the cancelled run context.
 
-- `RegisterSessionRun` registers cancellation before waiting on the store
-  write lock. `BeginSessionTurn` then acquires the per-session turn gate.
+- `RegisterSessionRun` registers cancellation, then checks the deletion fence. It
+  never takes `sessionWriteMu`: a tool or capture may hold that lock for long, and
+  every new chat of every session would wait. A later deletion cancels the
+  registered run, a running one has set `closingSessions`, a finished one left its
+  tombstone. `ResolveUserSession` serializes on `sessionResolveMu` and takes
+  `sessionWriteMu` only to wait for a running deletion. Verify
+  `TestSessionIngressDoesNotWaitForSessionWrites` and
+  `TestSessionIngressAroundRunningDeletion`.
+- `BeginSessionTurn` then acquires the per-session turn gate.
   Hold that gate from history construction through durable
   publication and delivery across Web, Desktop, AgoDesk, realtime speech,
   Telegram, WhatsApp, Discord, Rocket.Chat and agent loopback. Stop cancels
@@ -115,9 +135,7 @@ Memory retrieval, hygiene, indexing, and maintenance.
 - Keep acquisition at ingress; `ExecuteAgentLoop` must not acquire the same gate
   again. Combined release is idempotent. Independent stores and session IDs have
   independent gates. Verify `TestBeginSessionTurnRegistersQueuedRunBeforeWaitingAndStopCancelsIt`
-  and `TestBeginSessionTurnKeepsHistoryAssemblyAfterPriorPublication`. Verify
-  `TestBeginSessionTurnStopCancelsRegistrationWaitingForWriteLock` for cancellation
-  while a write still holds the lock.
+  and `TestBeginSessionTurnKeepsHistoryAssemblyAfterPriorPublication`.
 - Pending question replies complete the already running turn before acquiring
   its gate. Telegram and WhatsApp register cancellation before media
   processing, then use `LockSessionTurn` after routing any question reply.
@@ -132,15 +150,61 @@ Memory retrieval, hygiene, indexing, and maintenance.
 - OptimizeGraph keeps its explicit low-confidence/degree/protection policy; no implicit age threshold. Pending-write dedupe retains exhausted state and retry scheduling; enqueue does not reactivate work.
 - Verify `TestGraphCleanupRollsBackEarlierDeletesOnSQLFailure`, `TestGraphMergeKeepsAcceptedSourceAndBothClaimHistories`, `TestCanonicalRepairPreservesAnalysisEnvelope`, conflict and pending-write tests. Existing production data needs separately reviewed offline repair.
 
+### Semantic graph indexing
+
+- A reindex pass embeds without any lock. It takes `MutationMu` only to recheck the
+  SQLite rows and write the vectors, and marks each chunk of 25 at once, so a
+  later failure or restart loses nothing. Never call the provider in a pass while
+  holding `MutationMu` or `ReindexMu`, and never nest the two.
+- A failed document stays dirty with its edges. After three failures in a row a
+  pass stops calling the provider but still takes every vector it has, so failing
+  texts cannot keep the rest out of the index; merge indexing stops early. A
+  vector is reused when the text is unchanged, because one updated node makes all
+  its edges dirty.
+- The index lives in memory. `kg_node_vectors` and `kg_edge_vectors` are its
+  durable derived cache, keyed by row ID and checked against content hash,
+  embedding fingerprint and dimension. SQLite facts stay authoritative: triggers
+  drop the vector of a deleted or changed fact, the tables are not required by
+  the schema check, and snapshots and backups hold them empty.
+- A start with an empty index keeps the vectors; `ResetSemanticIndex` deletes
+  them. A fingerprint change after enabling turns the cache off for that index.
+  Vectors are loaded without a lock and stored in the transaction that marks the
+  row; strict writes in `finishNodeWrite` store none.
+- Code that holds the session write lock must not wait for the provider: use
+  `AddNodeDeferred`, or mark the rows and call `scheduleSemanticDrain`. One
+  background drain coalesces the requests. `MergeNodes` indexes only the merged
+  node and its edges within a budget and leaves the rest to the drain.
+- Verify `TestActivityCaptureDoesNotBlockChatsDuringReindex` in `internal/agent`,
+  `TestKGReindex*`, `TestKGSemanticVectors*` and
+  `TestKGMergeNodesDoesNotReindexUnrelatedBacklog`.
+
 ### Graph Search Patterns
 
 - Runtime graph context searches propagate the caller context through lexical SQL,
   node/edge expansion and semantic embedding. Compatibility wrappers are bounded.
-  Shared query embeddings count active waiters: one cancellation releases only that
-  waiter; the last cancels the provider. Removed flights cannot be reused, and late
+  Graph query embeddings count active waiters: one cancellation releases only that
+  waiter; the last ends the graph's flight. Removed flights cannot be reused, and late
   completions cannot overwrite a newer flight or cache entry. Closing or replacing
   the index cancels flights and releases every waiter; preserve cache/timeout bounds.
   Verify `TestKGSemanticIndexReplacementCancelsOldQueryWaiters`.
+
+### Query embeddings
+
+- Search queries of long-term memory and the graph share one cache and one request per
+  text (`query_embedding.go`; the graph gets `QueryEmbeddingFunc` through
+  `EnableSemanticSearchSharedWithQueries`). Indexing and reindexing keep the separate
+  document function. The shared request belongs to no caller: it ends by its own 30 s
+  limit or `Close`, recovers provider panics without their value, and stores its
+  answer itself, so an answer nobody waits for is still cached. A vector is stored and
+  served only for the embedding fingerprint it was made with. Never log query text.
+- `QueryVectorWait` limits how long optional lookups wait for a vector, with one
+  deadline and counter per stage, as a context value. It never sets a deadline on the
+  caller's context: database work continues, a dead context stays a cancellation, and
+  the graph search falls back to lexical hits. `WarmQueryVectors` starts requests
+  without waiting; callers pass only the few texts they are about to search.
+- Verify `TestLateQueryEmbeddingIsCached`, `TestQueryEmbeddingNotCachedAcrossBackendChange`,
+  `TestQueryEmbeddingPanicBecomesError`, `TestVectorDBCloseEndsDetachedQueryEmbedding`
+  and `TestGraphQueriesShareLongTermQueryVector`.
 
 - Every knowledge-graph `LIKE` parameter is escaped with `dbutil.EscapeLike` or the equivalent package-local `escapeLike`, and its predicate carries `ESCAPE '\'`, so `%`, `_` and `\` in a query match literally. Lexical search ORs independently escaped terms and ranks relevance; context type exclusions precede FTS/LIKE/important-node limits. Semantic search keeps the full query and backfills past excluded nodes/edges before applying its result limit. Verify `TestKGSearchForContextLikeFallbackTreatsWildcardsLiterally`, `TestKGSearchLikeTreatsBackslashLiterally`, `TestKGContextExclusionsPrecedeLexicalLimit` and `TestKGSemanticExpandsPastExcludedCandidatesAndUsesFullQuery`.
 
@@ -405,6 +469,14 @@ Memory retrieval, hygiene, indexing, and maintenance.
 ### Durable privacy deletion jobs
 
 - Persist the exact content-free target manifest and expected semantic fingerprints before scrubbing transcript or source evidence. If candidate discovery or job persistence fails, leave the transcript intact and report the preparation failure.
+- Only curation events by a person keep a memory (`humanCurationEventSQL`);
+  automatic archiving and compression do not. A missing document is proven by
+  `IsVectorDocumentMissing`, never by another read error. A store with a corpus
+  deletes also while embeddings are off (`canDeleteMemoryDocuments`). Deleting a memory
+  removes every row that identifies or quotes it (`deleteMemoryRecordsTx`);
+  `DeleteOrphanedMemoryMetaContext` only removes pure access tracking. Verify
+  `TestChatDeletionRemovesAutomaticallyArchivedMemories` and
+  `TestDeleteOrphanedMemoryMetaOnlyRemovesAccessTracking`.
 - Apply only journaled target IDs. Recheck the saved fingerprint, exclusive provenance, sharing, protection and curation state in the SQLite write transaction immediately before external vector or graph mutation; changed or uncertain targets become `retained_review`. Never expand a prepared job by re-reading post-scrub provenance.
 - Delete a chat or contact edge only when its source and every property are
   compatible with exclusive ownership. Retain unknown fields and mixed or

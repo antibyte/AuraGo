@@ -748,8 +748,12 @@ func (s *Service) failJob(job Job, failure error) {
 	s.releaseJobLocked(job.ID)
 	s.mu.Unlock()
 	s.attachPromptUsage(&job)
-	_, _ = s.emit(context.Background(), job.ProjectID, job.ID, "diagnostic",
-		map[string]any{"level": "error", "message": message})
+	// A stalled model belongs on the job card. Sending it as a game diagnostic
+	// also offers a code repair and feeds the transport error into the next edit.
+	if job.ErrorCode != JobErrorStreamIdleTimeout {
+		_, _ = s.emit(context.Background(), job.ProjectID, job.ID, "diagnostic",
+			map[string]any{"level": "error", "message": message})
+	}
 	_, _ = s.emit(context.Background(), job.ProjectID, job.ID, "job_status",
 		applyJobOutcome(map[string]any{"status": "failed", "error": message}, job))
 }

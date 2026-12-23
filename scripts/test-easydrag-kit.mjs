@@ -14,7 +14,8 @@ export async function run({ apps, miniDom, eq }) {
         window: {}, navigator: { platform: 'Linux' }, crypto: webcrypto, document: dom.document, console, Intl, Date, Set, Map,
         requestAnimationFrame: fn => { fn(); return 1; },
         setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
-        clearTimeout: id => { if (timers[id - 1]) timers[id - 1].fn = null; }
+        clearTimeout: id => { if (timers[id - 1]) timers[id - 1].fn = null; },
+        Event: class { constructor(type, init) { Object.assign(this, init, { type }); } }
     });
     for (const file of ['easydrag-core.js', 'easydrag-format.js', 'easydrag-kit.js']) vm.runInContext(fs.readFileSync(path.join(apps, file), 'utf8'), box, { filename: file });
     const ED = box.window.EasyDrag;
@@ -22,6 +23,26 @@ export async function run({ apps, miniDom, eq }) {
     const kit = ED.kit;
 
     // disclosure: closed at first, the head toggles it, the body follows, the head names the body
+    // choices mirrors a select as a radio group
+    {
+        const holder = new dom.El('div', {});
+        const select = holder.appendChild(new dom.El('select', {}));
+        select.value = 'b';
+        let changes = 0;
+        select.dispatchEvent = () => { changes++; return true; };
+        const picked = kit.choices(select, { labelledBy: 'x', options: [{ value: 'a', name: 'A', hint: 'first' }, { value: 'b', name: 'B' }] });
+        const radios = picked.el.querySelectorAll('[data-ed-choice]');
+        const checked = () => radios.map(r => r.getAttribute('aria-checked') + r.getAttribute('tabindex'));
+        eq('kit choices hides the select and checks its value', [select.hidden, picked.el.getAttribute('role'), picked.el.getAttribute('aria-labelledby'), checked()], [true, 'radiogroup', 'x', ['false-1', 'true0']]);
+        picked.el.fire('click', { target: radios[0] });
+        eq('kit choices a click picks and fires change', [select.value, changes, checked()], ['a', 1, ['true0', 'false-1']]);
+        picked.el.fire('keydown', { target: radios[0], key: 'ArrowRight' });
+        eq('kit choices an arrow moves and picks', [select.value, changes], ['b', 2]);
+        select.disabled = true;
+        picked.paint();
+        picked.el.fire('click', { target: radios[0] });
+        eq('kit choices follows a disabled select', [select.value, changes, radios.map(r => r.disabled)], ['b', 2, [true, true]]);
+    }
     const d = kit.disclosure({ title: 'Notes', count: 3, body: '<p class="ed-hint">x</p>' });
     const head = d.querySelector('.ed-disclosure-head'), body = d.querySelector('.ed-disclosure-body');
     eq('kit disclosure starts closed and names its body',

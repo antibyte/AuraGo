@@ -329,8 +329,10 @@
             });
             state.texts = texts;
             bootStatus.textContent = texts.t('startrader.boot.loading');
-            const music = ST.music && ST.music.create ? ST.music.create({
-                host: layers.music, volume: settings.music, muted: settings.muted, label: texts.t('startrader.music.enable'),
+            // The recorded player comes first and takes the Strudel player for what it has no file for.
+            const player = ST.musicRecorded && ST.musicRecorded.create ? ST.musicRecorded : ST.music;
+            const music = player && player.create ? player.create({
+                host: layers.music, volume: settings.music, muted: settings.muted, mode: () => settings.musicMode, label: texts.t('startrader.music.enable'),
                 title: texts.t('startrader.music.frame_title'), onChange: (st) => { if (state.flow) state.flow.musicChanged(st); }
             }) : null;
             state.music = music;

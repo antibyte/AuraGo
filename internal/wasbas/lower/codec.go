@@ -71,7 +71,7 @@ func (l *lowerer) codecKey(t types.Type) string {
 		return "f32"
 	case types.Double:
 		return "f64"
-	case types.String, types.FixedString:
+	case types.String, types.FixedString, types.Scalar:
 		return "str"
 	case types.Array:
 		a := t.(*types.ArrayType)
@@ -167,7 +167,7 @@ func (fs *fnState) encV(v *ir.Value, t types.Type, sb *ir.Value) {
 		fs.rt("rt_sb_add_i32", sb, fs.v(ir.OpBits, ir.I32, v))
 	case types.Double:
 		fs.rt("rt_sb_add_i64", sb, fs.v(ir.OpBits, ir.I64, v))
-	case types.String, types.FixedString:
+	case types.String, types.FixedString, types.Scalar:
 		fs.rt("rt_sb_add_i32", sb, fs.dop(ir.OpDataLen, ir.I32, fs.l.str, v))
 		fs.rt("rt_sb_add", sb, v)
 	case types.Proc:
@@ -198,7 +198,7 @@ func (fs *fnState) decV(rd *ir.Value, t types.Type) *ir.Value {
 		return fs.v(ir.OpBits, ir.F32, fs.rt("rt_rd_i32", rd))
 	case types.Double:
 		return fs.v(ir.OpBits, ir.F64, fs.rt("rt_rd_i64", rd))
-	case types.String, types.FixedString:
+	case types.String, types.FixedString, types.Scalar:
 		return fs.rt("rt_rd_str", rd)
 	case types.Proc:
 		return fs.null(t)
@@ -278,7 +278,12 @@ func (l *lowerer) decFunc(t types.Type) *ir.Func {
 			h := l.structs[st]
 			obj := fs.newStruct(st)
 			for i, f := range st.Fields {
-				fs.sset(h, obj, i, fs.decV(rd, f.Type))
+				v := fs.decV(rd, f.Type)
+				if a, ok := f.Type.(*types.ArrayType); ok && len(f.Dims) > 0 {
+					ah, _ := fs.arrHeap(a)
+					fs.sset(ah, v, 1+2*a.Rank, fs.i32(1))
+				}
+				fs.sset(h, obj, i, v)
 			}
 			fs.cur().SetReturn(obj)
 		})

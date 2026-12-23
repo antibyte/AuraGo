@@ -35,14 +35,14 @@
         }
         function paintCounts(item) {
             const row = rows.get(item.id); if (!row) return;
-            const count = row.head.querySelector('.ed-group-counts'), text = countText(item); if (count.textContent !== text) count.textContent = text;
+            const count = row.head.querySelector('.ed-group-counts'), text = countText(item); if (count.textContent !== text) { count.textContent = text; count.title = text; }
             const outline = ed.outlineOpen && canvas.listRegion.querySelector('[data-ed-outline-count="' + item.id + '"]'); if (outline && outline.textContent !== text) outline.textContent = text;
         }
         function paint(item) {
             let row = rows.get(item.id);
             if (!row) {
                 const frame = core.el('<div class="ed-group-frame"></div>'); frames.appendChild(frame);
-                const head = core.el('<section class="ed-group-head"><div class="ed-group-heading"><button type="button" class="ed-group-title" data-ed-group-drag></button><div class="ed-group-controls"><button type="button" class="ed-icon-btn" data-ed-group-action="collapse"></button><button type="button" class="ed-icon-btn" data-ed-group-action="lock"></button><button type="button" class="ed-icon-btn" data-ed-group-action="edit"></button></div></div><p class="ed-group-note"></p><p class="ed-group-counts"></p></section>'); heads.appendChild(head);
+                const head = core.el('<section class="ed-group-head"><div class="ed-group-heading"><button type="button" class="ed-group-title" data-ed-group-drag></button><span class="ed-group-counts"></span><div class="ed-group-controls"><button type="button" class="ed-icon-btn" data-ed-group-action="collapse"></button><button type="button" class="ed-icon-btn" data-ed-group-action="lock"></button><button type="button" class="ed-icon-btn" data-ed-group-action="edit"></button></div></div><p class="ed-group-note"></p></section>'); heads.appendChild(head);
                 row = { frame, head }; rows.set(item.id, row);
             }
             const box = bounds(item); if (!box) return;
@@ -103,8 +103,8 @@
                 '<p class="ed-hint">' + esc(t('easydrag.ui.group_view_hint')) + '</p><p class="ed-hint" data-ed-group-readonly hidden>' + esc(t('easydrag.ui.group_readonly')) + '</p>' +
                 field('title', '<input class="ed-input" data-ed-group-title spellcheck="true">') + field('note', '<textarea class="ed-input" rows="3" data-ed-group-note></textarea>') +
                 field('color', '<select class="ed-input" data-ed-group-color>' + ED.model.GROUP_COLORS.map(color => '<option value="' + color + '">' + esc(t('easydrag.ui.group_color_' + color)) + '</option>').join('') + '</select>') +
-                '<p class="ed-error" role="alert" data-ed-group-error hidden></p><div class="ed-group-view-actions"><button type="button" class="ed-btn" data-ed-group-view="collapse"></button><button type="button" class="ed-btn" data-ed-group-view="lock"></button></div>' + ED.kit.disclosureMarkup({ className: 'ed-group-help', title: t('easydrag.ui.group_limit'), body: '<p class="ed-hint">' + esc(t('easydrag.ui.group_lock_hint')) + '</p>' }) +
-                '<section><h3>' + esc(t('easydrag.ui.group_members')) + '</h3><ul class="ed-group-members" data-ed-group-members></ul><div class="ed-group-add"><select class="ed-input" data-ed-group-add-member aria-label="' + esc(t('easydrag.ui.group_choose_member')) + '"></select><button type="button" class="ed-btn" data-ed-group-add>' + core.icon('plus') + esc(t('easydrag.ui.group_add_member')) + '</button></div><button type="button" class="ed-btn" data-ed-group-add-selection>' + esc(t('easydrag.ui.group_add_selection')) + '</button><p class="ed-hint">' + esc(t('easydrag.ui.group_reassign_hint')) + '</p></section>' +
+                '<p class="ed-error" role="alert" data-ed-group-error hidden></p><div class="ed-group-view-actions"><button type="button" class="ed-btn" data-ed-group-view="collapse"></button><button type="button" class="ed-btn" data-ed-group-view="lock"></button></div><p class="ed-hint">' + esc(t('easydrag.ui.group_lock_hint')) + '</p>' +
+                '<section><h3>' + esc(t('easydrag.ui.group_members')) + '<span class="ed-help" tabindex="0" role="note" aria-label="' + esc(t('easydrag.ui.group_limit')) + '" title="' + esc(t('easydrag.ui.group_limit')) + '">' + core.icon('info') + '</span></h3><ul class="ed-group-members" data-ed-group-members></ul><div class="ed-group-add"><select class="ed-input" data-ed-group-add-member aria-label="' + esc(t('easydrag.ui.group_choose_member')) + '"></select><button type="button" class="ed-btn" data-ed-group-add>' + core.icon('plus') + esc(t('easydrag.ui.group_add_member')) + '</button></div><button type="button" class="ed-btn" data-ed-group-add-selection>' + esc(t('easydrag.ui.group_add_selection')) + '</button><p class="ed-hint">' + esc(t('easydrag.ui.group_reassign_hint')) + '</p></section>' +
                 '<section class="ed-group-move"><h3>' + esc(t('easydrag.ui.group_move')) + '</h3><div class="ed-group-delta"><label>' + esc(t('easydrag.ui.settings_position_x')) + '<input type="number" class="ed-input" value="0" step="16" min="-100000" max="100000" data-ed-group-dx></label><label>' + esc(t('easydrag.ui.settings_position_y')) + '<input type="number" class="ed-input" value="0" step="16" min="-100000" max="100000" data-ed-group-dy></label><button type="button" class="ed-btn" data-ed-group-move>' + esc(t('easydrag.ui.group_move')) + '</button></div></section><button type="button" class="ed-btn ed-btn--danger" data-ed-group-ungroup>' + esc(t('easydrag.ui.group_ungroup')) + '</button></div></div></aside>');
             ed.root.querySelector('.ed-body').appendChild(el);
             const title = el.querySelector('[data-ed-group-title]'), note = el.querySelector('[data-ed-group-note]'), color = el.querySelector('[data-ed-group-color]'), error = el.querySelector('[data-ed-group-error]');
@@ -163,12 +163,21 @@
             });
             local.add(ed.bus.on('model', sync)); local.add(ed.bus.on('group-view', sync)); local.listen(window, 'resize', sync);
             sync(); ed.bus.emit('detail-opened', el);
+            // The panel narrows the canvas: a group that no longer stands in view moves to its middle.
+            const show = core.frame(() => {
+                const box = current() && bounds(group(id)), s = canvas.size(), v = ed.view;
+                if (!box || !s.w) return;
+                const x = box.x * v.zoom + v.x, y = box.y * v.zoom + v.y;
+                if (x >= 0 && y >= 0 && x + box.w * v.zoom <= s.w && y + box.h * v.zoom <= s.h) return;
+                canvas.setCenter({ cx: box.x + box.w / 2, cy: box.y + box.h / 2, zoom: v.zoom }, { animate: true });
+            });
+            const later = core.frame(show.request); later.request(); local.add(() => { later.cancel(); show.cancel(); });
             if (rename && canWrite()) { title.focus(); title.select(); } else el.querySelector('[data-ed-detail-close]').focus({ preventScroll: true });
             return true;
         }
         function openList() {
             if (closed || ed.flushPendingEdits && !ed.flushPendingEdits()) return;
-            const dialog = core.modal(ed.root, { title: ed.t('easydrag.ui.groups'), closeLabel: ed.t('easydrag.ui.close'), body: '<p class="ed-hint">' + ed.esc(ed.t('easydrag.ui.group_view_hint')) + '</p><div data-ed-groups-list></div><button type="button" class="ed-btn ed-btn--primary" data-ed-group-create>' + core.icon('plus') + ed.esc(ed.t('easydrag.ui.group_create')) + '</button>', actions: [{ id: 'close', label: ed.t('easydrag.ui.close') }] });
+            const dialog = core.modal(ed.root, { title: ed.t('easydrag.ui.groups'), closeLabel: ed.t('easydrag.ui.close'), body: '<p class="ed-hint">' + ed.esc(ed.t('easydrag.ui.group_view_hint')) + '</p><div data-ed-groups-list></div><div class="ed-group-create"><button type="button" class="ed-btn" data-ed-group-create>' + core.icon('plus') + ed.esc(ed.t('easydrag.ui.group_create')) + '</button>' + (writable() && !invalid && !ed.selection.size ? '<span class="ed-hint">' + ed.esc(ed.t('easydrag.ui.reason_no_selection')) + '</span>' : '') + '</div>', actions: [{ id: 'close', label: ed.t('easydrag.ui.close') }] });
             const list = dialog.body.querySelector('[data-ed-groups-list]');
             // This is a bounded display copy only. Malformed author data stays untouched in the model.
             let left = 200;
@@ -192,6 +201,7 @@
         bag.listen(heads, 'dblclick', event => { const host = event.target.closest('[data-ed-group]'); if (host) { event.stopPropagation(); if (event.target.closest('[data-ed-group-drag]')) open(host.dataset.edGroup); } });
         bag.listen(heads, 'keydown', event => { if (event.key === 'Enter' && event.target.closest('[data-ed-group-drag]')) { event.preventDefault(); event.stopPropagation(); open(event.target.dataset.edGroupDrag); } });
         bag.add(ed.bus.on('model', render));
+        bag.add(ed.bus.on('glide-frame', render)); // frames travel with their cards (canvas.glide)
         bag.add(ed.bus.on('issues', () => { issueNodes = new Set((ed.issues || []).filter(issue => issue.severity === 'error').map(issue => issue.node_id)); groups.forEach(paintCounts); }));
         bag.add(ed.bus.on('selection', () => { if (active && !group(active)?.members.every(id => ed.selection.has(id))) active = null; rows.forEach((row, id) => { row.frame.classList.toggle('is-selected', active === id); row.head.classList.toggle('is-selected', active === id); }); }));
         let lastRun = null, seen = 0;

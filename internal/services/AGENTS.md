@@ -20,6 +20,7 @@ Background services and workspace search.
 - Indexer start and restart inherit the server shutdown context and request-scoped budget tracker; image analysis uses the shared completion accounting path.
 - File replacement stages the complete generation before changing the active SQLite pointer. The native vector store owns generation receipts and recovery; the indexer keeps the old KG until publication succeeds. Unknown ownership never permits rollback deletion. `internal/memory/AGENTS.md` owns the shared replacement and visibility contract.
 - A failed stat/read during a scan is not proof of deletion. Remove indexed and KG entries only after a confirmed missing-file result, or when the tracked path is now a symlink and therefore no longer an indexable file. Explicit directory cleanup remains scoped to its requested directory.
+- A configured folder that is missing or cannot be read, also when it vanishes during the walk or cleanup, keeps its whole index: the scan reports it in the status errors, counts the tracked files as `total_files` and logs only the change of state. Startup must not create an empty folder over one that has indexed files. An existing empty folder still counts as deleted files. Verify `TestFileIndexerKeepsIndexOfUnavailableFolder`.
 
 ### Workspace Search System
 - `internal/services.WorkspaceSearchService` maintains a Pure Go resident index for the full agent workspace derived from `directories.workspace_dir`; it must stay single-binary friendly with no CGO, mmap, FFI, or fsnotify dependency.

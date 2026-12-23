@@ -2,12 +2,14 @@ package server
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"mime"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -88,22 +90,44 @@ func kaggleJSON(w http.ResponseWriter, status int, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 func kaggleFailure(w http.ResponseWriter, err error) {
-	status := http.StatusBadRequest
-	if errors.Is(err, notebooks.ErrConflict) || errors.Is(err, kaggle.ErrFileConflict) {
+	status, message := http.StatusBadRequest, kaggle.PublicError(err)
+	var limit *http.MaxBytesError
+	switch {
+	case errors.As(err, &limit):
+		status, message = http.StatusRequestEntityTooLarge, "file exceeds the configured transfer limit"
+	case errors.Is(err, notebooks.ErrConflict) || errors.Is(err, kaggle.ErrFileConflict):
 		status = http.StatusConflict
+	case errors.Is(err, sql.ErrNoRows): // jobs are the only single-row lookup behind these routes
+		status, message = http.StatusNotFound, "job not found"
+	case errors.Is(err, kaggle.ErrProjectNotFound): // before os.ErrNotExist, which it also matches
+		status, message = http.StatusNotFound, "project not found"
+	case errors.Is(err, os.ErrNotExist):
+		status, message = http.StatusNotFound, "file not found"
 	}
-	kaggleJSON(w, status, map[string]string{"error": kaggle.PublicError(err)})
+	kaggleJSON(w, status, map[string]string{"error": message})
 }
 func decodeKaggle(w http.ResponseWriter, r *http.Request, v any) bool {
 	r.Body = http.MaxBytesReader(w, r.Body, 20<<20)
 	d := json.NewDecoder(r.Body)
 	d.DisallowUnknownFields()
+	tooLarge := func(err error) bool {
+		var limit *http.MaxBytesError
+		if !errors.As(err, &limit) {
+			return false
+		}
+		kaggleJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "request is too large"})
+		return true
+	}
 	if err := d.Decode(v); err != nil {
-		kaggleJSON(w, 400, map[string]string{"error": "invalid JSON request"})
+		if !tooLarge(err) {
+			kaggleJSON(w, 400, map[string]string{"error": "invalid JSON request"})
+		}
 		return false
 	}
-	if d.Decode(new(any)) != io.EOF {
-		kaggleJSON(w, 400, map[string]string{"error": "trailing JSON data"})
+	if err := d.Decode(new(any)); err != io.EOF {
+		if !tooLarge(err) {
+			kaggleJSON(w, 400, map[string]string{"error": "trailing JSON data"})
+		}
 		return false
 	}
 	return true

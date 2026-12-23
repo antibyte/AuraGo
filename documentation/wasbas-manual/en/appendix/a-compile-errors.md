@@ -55,7 +55,7 @@ are not used by any code.
 | WB1001–WB1034 | reading the program text | invalid characters and literals, blocks without their end, `Exit` or `Continue` outside their block, `Option Base` and `'$DIALECT` lines |
 | WB2001–WB2018 | naming and declaring | undeclared or duplicate names, labels, declarations without a type, the arguments of a call, QB suffixes, `DECLARE` lines |
 | WB2101–WB2135 | checking types | type mismatches, operators, conversions, arrays, constants, `For` and `For Each` loops, fixed-length strings, `Shared`, `Swap` |
-| WB2201–WB2221 | checking classes | inheritance, interfaces, constructors, operators, enums, properties, lambdas, type arguments |
+| WB2201–WB2222 | checking classes | inheritance, interfaces, constructors, operators, enums, properties, lambdas, type arguments |
 | WB2301 | expanding generics | an error inside one use of a generic class or function |
 | WB2401–WB2405 | checking exceptions | `Throw`, `Catch`, jumps into or out of `Try` blocks, and `Resume` without `On Error` |
 | WB2501 | checking 3D arguments | a light kind, body kind, body shape or texture slot that is not one of the allowed words |
@@ -1170,7 +1170,7 @@ another language. The built-in types of WasBas are described in [[types]], and a
 declare is a type too.
 
 ```basic error=WB2006
-Dim b As Decimal = 1
+Dim b As Decimall = 1
 Print b
 ```
 
@@ -3515,6 +3515,22 @@ Print "area: " & s.Area()
 area: 9
 ```
 
+## WB2222 {#wb-2222}
+
+{{diagnostic WB2222}}
+
+A type argument must meet the constraint declared for its type parameter. In this example `T As Class` requires
+a class instance. An integer fails the constraint at the call.
+
+```basic error=WB2222
+Function Identity(Of T As Class)(item As T) As T
+    Return item
+End Function
+Print Identity(1)
+```
+
+Pass an instance of a matching class or declare a type parameter that accepts the intended values.
+
 ## WB2301 {#wb-2301}
 
 {{diagnostic WB2301}}
@@ -4607,8 +4623,8 @@ u = Understand("take the lamp", Take, Look, Open)
 
 #### Cause
 The program uses a feature that this version of WasBas does not support. The placeholder `{feature}` names the feature.
-The parser reports the unsupported statements and declarations, such as `AddressOf`, `Handles`, `With`, `Structure`,
-`Module`, `Namespace`, `Event` and `WithEvents`. The checker reports other features, such as an assignment to a whole
+The parser reports the unsupported statements and declarations, such as `Handles`, `Structure`,
+`Module` and `WithEvents`. The checker reports other features, such as an assignment to a whole
 fixed-size array (`Array assignment`) and a type suffix on the use of a name (`Type suffix '%'`). In QB mode, the
 function `PLAY(n)`, which counts the notes in QBasic's music buffer, gives WB4001 as well. The compiler
 then skips the rest of the statement. The QBasic forms that work in QB mode, such as `GoSub` and `On … GoTo`, give

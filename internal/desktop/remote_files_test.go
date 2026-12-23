@@ -48,6 +48,19 @@ type filesFixture struct {
 	hostKey  ssh.PublicKey
 	auths    *atomic.Int32
 	sshDir   string
+
+	connMu sync.Mutex
+	conns  []net.Conn
+}
+
+// killConnections drops every connection the server has accepted so far.
+func (f *filesFixture) killConnections() {
+	f.connMu.Lock()
+	defer f.connMu.Unlock()
+	for _, c := range f.conns {
+		_ = c.Close()
+	}
+	f.conns = nil
 }
 
 func (f *filesFixture) port() int { return f.listener.Addr().(*net.TCPAddr).Port }
@@ -69,6 +82,7 @@ func resetFileAccessGlobals(t *testing.T) {
 	previousNow, previousSMB := fileProbeNow, fileSMBPort
 	previousOpener := remoteFSOpener
 	reset := func() {
+		remoteConns.closeIdle()
 		probeCache.mu.Lock()
 		probeCache.entries = map[string]fileProbeEntry{}
 		probeCache.mu.Unlock()
@@ -91,6 +105,11 @@ func resetFileAccessGlobals(t *testing.T) {
 // newFilesFixture starts a local SSH+SFTP server that counts authentication
 // attempts and points HOME at a temp dir (no known_hosts yet).
 func newFilesFixture(t *testing.T) *filesFixture {
+	t.Helper()
+	return newFilesFixtureWith(t, sftp.InMemHandler())
+}
+
+func newFilesFixtureWith(t *testing.T, handlers sftp.Handlers, options ...sftp.RequestServerOption) *filesFixture {
 	t.Helper()
 	resetFileAccessGlobals(t)
 	home := t.TempDir()
@@ -128,7 +147,7 @@ func newFilesFixture(t *testing.T) *filesFixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	handlers := sftp.InMemHandler()
+	fixture := &filesFixture{auths: auths}
 	var conns sync.WaitGroup
 	done := make(chan struct{})
 	go func() {
@@ -138,16 +157,20 @@ func newFilesFixture(t *testing.T) *filesFixture {
 			if err != nil {
 				return
 			}
+			fixture.connMu.Lock()
+			fixture.conns = append(fixture.conns, c)
+			fixture.connMu.Unlock()
 			conns.Add(1)
 			go func() {
 				defer conns.Done()
-				serveSFTPHandlerTestConnection(c, cfg, handlers)
+				serveSFTPHandlerTestConnection(c, cfg, handlers, options...)
 			}()
 		}
 	}()
 	t.Cleanup(func() {
 		_ = listener.Close()
 		<-done
+		remoteConns.closeIdle() // or the server connections never end
 		conns.Wait()
 	})
 
@@ -163,10 +186,9 @@ func newFilesFixture(t *testing.T) *filesFixture {
 	if err := vault.WriteSecret("files/pw", filesTestPassword); err != nil {
 		t.Fatal(err)
 	}
-	return &filesFixture{
-		db: db, vault: vault, logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
-		listener: listener, hostKey: signer.PublicKey(), auths: auths, sshDir: sshDir,
-	}
+	fixture.db, fixture.vault, fixture.logger = db, vault, slog.New(slog.NewTextHandler(io.Discard, nil))
+	fixture.listener, fixture.hostKey, fixture.sshDir = listener, signer.PublicKey(), sshDir
+	return fixture
 }
 
 func (f *filesFixture) addSSHDevice(t *testing.T, id string) {
@@ -523,6 +545,10 @@ func TestResolveFileTarget(t *testing.T) {
 	rdp := func(cred, user, vaultID string) inventory.DeviceRecord {
 		return inventory.DeviceRecord{ID: "r", Name: "r", Protocol: "rdp", IPAddress: "10.1.1.1", Port: 3389, Username: user, VaultSecretID: vaultID, CredentialID: cred}
 	}
+	noAddress := func(d inventory.DeviceRecord) inventory.DeviceRecord {
+		d.IPAddress = ""
+		return d
+	}
 	type tc struct {
 		name     string
 		dev      inventory.DeviceRecord
@@ -542,11 +568,11 @@ func TestResolveFileTarget(t *testing.T) {
 		{name: "vnc", dev: inventory.DeviceRecord{ID: "v", Protocol: "vnc", IPAddress: "1.1.1.1"}, fa: inventory.FileAccess{Mode: "sftp"}, codeWant: "file_access_unsupported"},
 		{name: "none", dev: inventory.DeviceRecord{ID: "v", Protocol: "none", IPAddress: "1.1.1.1"}, fa: inventory.FileAccess{Mode: "sftp"}, codeWant: "file_access_unsupported"},
 		{name: "sftp device secret, port from settings", dev: rdp("", "u", "v/dev"), fa: inventory.FileAccess{Mode: "sftp", SFTPPort: 2222}, backend: "sftp", host: "10.1.1.1", port: 2222, user: "u", secret: "devpw"},
-		{name: "sftp prefers key over password", dev: rdp(credKeyID, "", ""), fa: inventory.FileAccess{Mode: "sftp", SFTPPort: 22}, backend: "sftp", host: "cred.example", port: 22, user: "kuser", secret: "KEYDATA"},
+		{name: "sftp prefers key over password", dev: rdp(credKeyID, "", ""), fa: inventory.FileAccess{Mode: "sftp", SFTPPort: 22}, backend: "sftp", host: "10.1.1.1", port: 22, user: "kuser", secret: "KEYDATA"},
 		{name: "smb splits domain", dev: rdp(credPwID, "", ""), fa: inventory.FileAccess{Mode: "smb", SMBShare: "Data"}, backend: "smb", host: "10.1.1.1", port: fileSMBPort, user: "bob", domain: "LAB", secret: "credpw", share: "Data"},
 		{name: "smb keeps user@domain", dev: rdp("", "bob@lab.local", "v/dev"), fa: inventory.FileAccess{Mode: "smb", SMBShare: "C$"}, backend: "smb", host: "10.1.1.1", port: fileSMBPort, user: "bob@lab.local", secret: "devpw", share: "C$"},
 		{name: "smb without password", dev: rdp(credNoPwID, "", ""), fa: inventory.FileAccess{Mode: "smb", SMBShare: "C$"}, wantErr: "secret is missing"},
-		{name: "override ignores its host", dev: rdp(credKeyID, "", ""), fa: inventory.FileAccess{Mode: "smb", SMBShare: "C$", CredentialID: overrideID}, backend: "smb", host: "cred.example", port: fileSMBPort, user: "ovuser", secret: "ovpw", share: "C$"},
+		{name: "override ignores its host", dev: noAddress(rdp(credKeyID, "", "")), fa: inventory.FileAccess{Mode: "smb", SMBShare: "C$", CredentialID: overrideID}, backend: "smb", host: "cred.example", port: fileSMBPort, user: "ovuser", secret: "ovpw", share: "C$"},
 		{name: "override on plain device uses device host", dev: rdp("", "u", "v/dev"), fa: inventory.FileAccess{Mode: "sftp", SFTPPort: 22, CredentialID: overrideID}, backend: "sftp", host: "10.1.1.1", port: 22, user: "ovuser", secret: "ovpw"},
 		{name: "unresolved auto", dev: rdp("", "u", "v/dev"), fa: inventory.FileAccess{Mode: "auto"}, wantErr: "not resolved"},
 	}
@@ -617,7 +643,17 @@ func (f *fakeRemoteFS) ReadDir(context.Context, string) ([]sftpEntry, error) {
 func (f *fakeRemoteFS) Stat(_ context.Context, p string) (sftpEntry, error) {
 	return sftpEntry{Name: path.Base(p), IsDir: p == "docs"}, nil
 }
-func (f *fakeRemoteFS) Mkdir(context.Context, string) error { return nil }
+func (f *fakeRemoteFS) Lstat(_ context.Context, p string) (remoteInfo, error) {
+	if p == "docs" {
+		return remoteInfo{IsDir: true}, nil
+	}
+	if _, ok := f.files[p]; ok {
+		return remoteInfo{IsRegular: true}, nil
+	}
+	return remoteInfo{}, os.ErrNotExist
+}
+func (f *fakeRemoteFS) FollowLinks(_ context.Context, p string) (string, error) { return p, nil }
+func (f *fakeRemoteFS) Mkdir(context.Context, string) error                     { return nil }
 func (f *fakeRemoteFS) Remove(_ context.Context, p string, isDir bool) error {
 	f.removed = append(f.removed, p)
 	delete(f.created, p)
@@ -698,6 +734,7 @@ func TestRemoteFilesHandlersOverFakeBackend(t *testing.T) {
 	}
 
 	// Delete: directory vs file
+	fake.files["docs/a.txt"] = "a"
 	for _, tc := range []struct {
 		path  string
 		isDir bool
@@ -740,14 +777,14 @@ func (r *failingReader) Read(p []byte) (int, error) {
 func TestWriteRemoteFileSafelyFakeFailureLeavesDestinationUntouched(t *testing.T) {
 	fake := newFakeRemoteFS()
 	fake.files["docs/keep.txt"] = "original"
-	err := writeRemoteFileSafely(context.Background(), fake, "docs/keep.txt", &failingReader{data: "partial"})
+	err := writeRemoteFileSafely(context.Background(), fake, "docs/keep.txt", &failingReader{data: "partial"}, remoteWrite{})
 	if err == nil {
 		t.Fatal("expected the copy to fail")
 	}
 	if fake.files["docs/keep.txt"] != "original" || len(fake.created) != 0 || fake.aborted != 1 {
 		t.Fatalf("files=%v created=%v aborted=%d", fake.files, fake.created, fake.aborted)
 	}
-	if err := writeRemoteFileSafely(context.Background(), fake, "docs/keep.txt", strings.NewReader("new")); err != nil {
+	if err := writeRemoteFileSafely(context.Background(), fake, "docs/keep.txt", strings.NewReader("new"), remoteWrite{}); err != nil {
 		t.Fatal(err)
 	}
 	if fake.files["docs/keep.txt"] != "new" || len(fake.created) != 0 {
@@ -766,10 +803,10 @@ func TestWriteRemoteFileSafelyOverRealSFTP(t *testing.T) {
 	}
 	defer fsys.Close()
 	ctx := context.Background()
-	if err := writeRemoteFileSafely(ctx, fsys, "keep.txt", strings.NewReader("original")); err != nil {
+	if err := writeRemoteFileSafely(ctx, fsys, "keep.txt", strings.NewReader("original"), remoteWrite{}); err != nil {
 		t.Fatalf("first write: %v", err)
 	}
-	if err := writeRemoteFileSafely(ctx, fsys, "keep.txt", &failingReader{data: "partial"}); err == nil {
+	if err := writeRemoteFileSafely(ctx, fsys, "keep.txt", &failingReader{data: "partial"}, remoteWrite{}); err == nil {
 		t.Fatal("expected failure")
 	}
 	entries, err := fsys.ReadDir(ctx, ".")
@@ -780,7 +817,7 @@ func TestWriteRemoteFileSafelyOverRealSFTP(t *testing.T) {
 		t.Fatalf("leftovers after failed write: %+v", entries)
 	}
 	// Overwrite success replaces the contents and leaves no temp file.
-	if err := writeRemoteFileSafely(ctx, fsys, "keep.txt", strings.NewReader("replaced!!")); err != nil {
+	if err := writeRemoteFileSafely(ctx, fsys, "keep.txt", strings.NewReader("replaced!!"), remoteWrite{}); err != nil {
 		t.Fatalf("overwrite: %v", err)
 	}
 	entries, _ = fsys.ReadDir(ctx, ".")

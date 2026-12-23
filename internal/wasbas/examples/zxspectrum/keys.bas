@@ -228,12 +228,16 @@ Sub QSymbol3(c As Integer)
     End Select
 End Sub
 
-' KeysAutoRun queues a small original program (NEW, a line fan, circles) and RUN.
-Public Sub KeysAutoRun()
+Public Sub KeysType(s As String)
     qn = 0
     qpos = 0
     qtick = 0
-    QText "a|`"
+    QText s
+End Sub
+
+' KeysAutoRun queues a small original program (NEW, a line fan, circles) and RUN.
+Public Sub KeysAutoRun()
+    KeysType "a|`"
     QText "10 b1|"
     QText "20 v|"
     QText "30 fi=0~255^8|"

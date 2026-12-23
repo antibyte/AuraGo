@@ -57,6 +57,26 @@
         }).filter(Boolean);
     }
 
+    // Apps send frame-local points (clientX/Y); the menu is positioned in the shell's viewport. The values come from a
+    // sandboxed frame, so the result stays inside that frame. A frame that is not on screen has no place for a menu.
+    function sdkContextMenuPoint(client, payload) {
+        const frame = client.frame;
+        const rect = frame && frame.isConnected ? frame.getBoundingClientRect() : null;
+        if (!rect || !rect.width || !rect.height) return null;
+        // The app's origin lies inside border and padding (widget frames are padded by the shell stylesheet).
+        const style = getComputedStyle(frame);
+        const toShell = (value, start, end, inset, size, layoutSize) => {
+            const local = Number.isFinite(Number(value)) ? Number(value) : 0;
+            // A CSS transform on the window scales the frame on screen but not its own coordinates.
+            const scale = layoutSize ? size / layoutSize : 1;
+            return Math.max(start, Math.min(end, start + (inset + local) * scale));
+        };
+        return {
+            x: toShell(payload.x, rect.left, rect.right, frame.clientLeft + (parseFloat(style.paddingLeft) || 0), rect.width, frame.offsetWidth),
+            y: toShell(payload.y, rect.top, rect.bottom, frame.clientTop + (parseFloat(style.paddingTop) || 0), rect.height, frame.offsetHeight)
+        };
+    }
+
     function declaredPermissions(client) {
         const appPermissions = (client.app && client.app.permissions) || [];
         const widgetPermissions = (client.widget && client.widget.permissions) || [];
@@ -148,7 +168,10 @@
                 return { status: 'ok' };
             case 'desktop:context-menu:show':
                 guard();
-                showContextMenu(Number(payload.x) || 0, Number(payload.y) || 0, sdkContextMenuItems(client, payload.items || []));
+                {
+                    const point = sdkContextMenuPoint(client, payload);
+                    if (point) showContextMenu(point.x, point.y, sdkContextMenuItems(client, payload.items || []));
+                }
                 return { status: 'ok' };
             case 'desktop:context-menu:clear':
                 guard();
@@ -599,8 +622,18 @@
     }
 
     function updateClock() {
-        const value = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        document.querySelectorAll('.vd-clock').forEach(clock => { clock.textContent = value; });
+        // "AM" or "PM" is a part of its own (with the space next to it): a phone taskbar has no room for it.
+        const parts = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit' }).formatToParts(new Date());
+        const isPeriod = (part, i) => part.type === 'dayPeriod' || (!part.value.trim() && [parts[i - 1], parts[i + 1]].some(near => near && near.type === 'dayPeriod'));
+        document.querySelectorAll('.vd-clock').forEach(clock => {
+            const time = document.createElement('span');
+            parts.forEach((part, i) => {
+                const piece = time.appendChild(document.createElement('span'));
+                if (isPeriod(part, i)) piece.className = 'vd-clock-period';
+                piece.textContent = part.value;
+            });
+            clock.replaceChildren(time);
+        });
     }
 
     function initDesktopFileHistory() {

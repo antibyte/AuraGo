@@ -515,22 +515,30 @@ func storeFonts(root *os.Root, dir string, out BuildOutput) error {
 // finishBuild stores a terminal build, points the project's last_build at
 // it, applies the retention, emits build_status and releases WaitBuild
 // callers (in this order, so a released caller sees the final state).
-func (s *Service) finishBuild(b Build) {
+func (s *Service) finishBuild(b Build) error {
 	if b.Diagnostics == nil {
 		b.Diagnostics = []Diagnostic{}
 	}
 	if b.Artifacts == nil {
 		b.Artifacts = []ArtifactInfo{}
 	}
-	if _, err := s.db.Exec(`UPDATE cc_builds SET status=?, error_code=?, diagnostics=?, usage=?, artifacts=?, started_at=?, finished_at=?
-		WHERE id=?`, b.Status, b.ErrorCode, mustJSON(b.Diagnostics), mustJSON(b.Usage), mustJSON(b.Artifacts), b.StartedAt, b.FinishedAt, b.ID); err != nil {
-		s.logger.Warn("CYD Creator build result could not be stored", "build_id", b.ID, "error", err)
+	err := s.finishBuildOnce(b)
+	for _, delay := range terminalSaveDelays {
+		if err == nil {
+			break
+		}
+		s.logger.Warn("CYD Creator retrying build completion", "build_id", b.ID, "error", err)
+		time.Sleep(delay)
+		err = s.finishBuildOnce(b)
 	}
-	if _, err := s.db.Exec(`UPDATE cc_projects SET last_build=? WHERE id=?`, b.ID, b.ProjectID); err != nil {
-		s.logger.Warn("CYD Creator last build could not be stored", "build_id", b.ID, "error", err)
+	if err != nil {
+		s.logger.Error("CYD Creator build completion failed; restart will recover the unfinished build", "build_id", b.ID, "error", err)
+	} else {
+		s.applyRetention(b.ProjectID)
+		s.Emit(b.ProjectID, EventBuildStatus, b.JobID, b.ID, map[string]any{"build": b})
 	}
-	s.applyRetention(b.ProjectID)
-	s.Emit(b.ProjectID, EventBuildStatus, b.JobID, b.ID, map[string]any{"build": b})
+	// Release the worker and waiters even on a permanent storage fault.
+	// WaitBuild checks the persisted state before handing it to a job.
 	s.buildsMu.Lock()
 	if ch := s.waiters[b.ID]; ch != nil {
 		close(ch)
@@ -540,6 +548,38 @@ func (s *Service) finishBuild(b Build) {
 		s.running = nil
 	}
 	s.buildsMu.Unlock()
+	return err
+}
+
+func (s *Service) finishBuildOnce(b Build) error {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	update := func(query string, args ...any) error {
+		res, err := tx.Exec(query, args...)
+		if err != nil {
+			return err
+		}
+		n, err := res.RowsAffected()
+		if err != nil {
+			return err
+		}
+		if n != 1 {
+			return fmt.Errorf("updated %d rows, expected one", n)
+		}
+		return nil
+	}
+	if err := update(`UPDATE cc_builds SET status=?, error_code=?, diagnostics=?, usage=?, artifacts=?, started_at=?, finished_at=?
+		WHERE id=? AND project_id=?`, b.Status, b.ErrorCode, mustJSON(b.Diagnostics), mustJSON(b.Usage), mustJSON(b.Artifacts),
+		b.StartedAt, b.FinishedAt, b.ID, b.ProjectID); err != nil {
+		return fmt.Errorf("store build result: %w", err)
+	}
+	if err := update(`UPDATE cc_projects SET last_build=? WHERE id=?`, b.ID, b.ProjectID); err != nil {
+		return fmt.Errorf("store last build: %w", err)
+	}
+	return tx.Commit()
 }
 
 // applyRetention keeps the newest KeepBuildsPerProject finished builds of a
@@ -716,8 +756,7 @@ func (s *Service) CancelBuild(ctx context.Context, buildID string) error {
 		s.buildsMu.Unlock()
 		b := qb.build
 		b.Status, b.ErrorCode, b.FinishedAt = BuildCancelled, CodeBuildCancelled, formatTime(s.now())
-		s.finishBuild(b)
-		return nil
+		return s.internalError("cancel queued build", s.finishBuild(b))
 	}
 	s.buildsMu.Unlock()
 	_, err := s.loadBuild(ctx, buildID)
@@ -763,7 +802,16 @@ func (s *Service) WaitBuild(ctx context.Context, buildID string) (Build, error) 
 			return Build{}, ctx.Err()
 		}
 	}
-	return s.GetBuild(ctx, buildID)
+	b, err := s.GetBuild(ctx, buildID)
+	if err != nil {
+		return Build{}, err
+	}
+	switch b.Status {
+	case BuildSucceeded, BuildFailed, BuildCancelled, BuildInterrupted:
+		return b, nil
+	default:
+		return Build{}, NewError(CodeInternal, "the final build status could not be saved", nil)
+	}
 }
 
 // BuildLog returns the log so far (running build) or the stored build.log.

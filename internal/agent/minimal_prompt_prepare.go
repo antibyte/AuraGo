@@ -214,11 +214,12 @@ func prepareMinimalLoopRequestWithProfileAndTaskAnchor(ctx context.Context, cfg 
 	if err != nil {
 		return minimalPromptPreparation{}, err
 	}
+	requestSystemRevision := promptMessagesRevision(req.Messages)
 	for _, usage := range finalized.Usage {
 		logger.Info("[PromptBudget] Minimal request ready",
 			"prompt_build_ms", time.Since(buildStarted).Milliseconds(),
 			"builder_prompt_revision", promptResult.Revision,
-			"request_system_revision", promptMessagesRevision(req.Messages),
+			"request_system_revision", requestSystemRevision,
 			"probe_cache_hit", usage.ProbeCacheHit,
 			"provider", usage.ProviderType,
 			"model", usage.Model,

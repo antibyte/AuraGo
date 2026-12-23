@@ -32,6 +32,13 @@ func applyPromptSecurityToRequest(req *openai.ChatCompletionRequest, cfg *config
 }
 
 func finalizePromptRequestForSend(req *openai.ChatCompletionRequest, budget *RequestBudget, cache *tokenCountCache, providerType string, logger *slog.Logger, preserveReasoning ...bool) (promptRequestFinalization, error) {
+	return finalizePromptRequestForSendAt(req, budget, cache, providerType, logger, -1, len(preserveReasoning) > 0 && preserveReasoning[0])
+}
+
+// finalizePromptRequestForSendAt is finalizePromptRequestForSend for a request
+// whose prefix must stay stable: with the task message at anchor the whole
+// current turn keeps its reasoning. With anchor -1 only the newest block stays.
+func finalizePromptRequestForSendAt(req *openai.ChatCompletionRequest, budget *RequestBudget, cache *tokenCountCache, providerType string, logger *slog.Logger, anchor int, preserveReasoning bool) (promptRequestFinalization, error) {
 	if req == nil {
 		return promptRequestFinalization{}, fmt.Errorf("chat completion request is required")
 	}
@@ -55,6 +62,7 @@ func finalizePromptRequestForSend(req *openai.ChatCompletionRequest, budget *Req
 	}
 
 	before := len(req.Messages)
+	anchorOccurrence := genuineUserOccurrence(req.Messages, anchor)
 	sanitized, dropped := SanitizeToolMessages(req.Messages)
 	// The sanitizer copies matched calls, so wire normalization preserves the archive.
 	for i := range sanitized {
@@ -72,8 +80,12 @@ func finalizePromptRequestForSend(req *openai.ChatCompletionRequest, budget *Req
 		}
 	}
 	req.Messages = sanitized
-	if len(preserveReasoning) == 0 || !preserveReasoning[0] {
-		req.Messages = sanitizeReasoningForRequestRoutes(sanitized, budget.Routes, providerType, req.Model)
+	if !preserveReasoning {
+		if anchor = genuineUserIndexByOccurrence(sanitized, anchorOccurrence); anchor >= 0 {
+			req.Messages = sanitizeTurnReasoning(sanitized, budget, providerType, req.Model, anchor, cache)
+		} else {
+			req.Messages = sanitizeReasoningForRequestRoutes(sanitized, budget.Routes, providerType, req.Model)
+		}
 	}
 	if dropped > 0 {
 		logger.Warn("[PreSend] Sanitized orphaned tool messages before LLM call",

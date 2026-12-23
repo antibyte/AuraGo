@@ -364,5 +364,14 @@
   "config.nano.off": "無効",
   "config.nano.fallback": "CPU に切り替えました",
   "config.nano.confirm_remove": "ローカルモデル、実行エンジン、ダウンロードキャッシュを削除しますか？",
+  "config.nano.help_mode": "音声を文字に変換するエンジンを選びます。Cohere Nano は下でインストールすると選べます。",
+  "config.nano.help_engine": "モデルを実行する場所を選びます。自動では、まず適したグラフィックスプロセッサを試します。",
+  "config.nano.help_device": "グラフィックスデバイスが複数ある場合だけ関係します。自動では、独立したグラフィックスカードを優先します。",
+  "config.nano.help_cpu_fallback": "認識は続きますが、速度は落ちます。オフの場合、グラフィックスプロセッサが使えない間はエラーになります。",
+  "config.nano.help_keep_loaded": "次の録音は待たずに始まりますが、モデルがメモリを使います。オフの場合は処理のたびに解放します。",
+  "config.nano.help_language": "録音で話される言語です。自動では言語を判別します。",
+  "config.nano.help_format": "整文は読みやすい文章になります。逐語はできるだけ話したとおりに書き起こします。",
+  "config.nano.help_threads": "音声認識が使える CPU スレッドの数です。自動では最大 6 個を使います。",
+  "config.nano.help_idle": "この時間録音がないとメモリを解放します。その後の録音は開始までに時間がかかります。",
   "config.nano.save_first": "音声認識の変更を先に保存してください。"
 }

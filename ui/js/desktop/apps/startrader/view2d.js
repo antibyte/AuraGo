@@ -23,6 +23,11 @@
     const COMBAT_LEAD = 0.08;      // the camera leads the ship less in a fight (the normal lead is 0.25)
     const COMBAT_HOLD = 2.0;       // seconds the zoom stays out after the last attacker is gone
     const COMBAT_BACK = 1.25;      // hysteresis: the view only zooms back in when the room is 25 percent larger
+    const DIG_REACH = 900;         // a locked rock this near, or any rock at DIG_NEAR, opens the view the same way
+    const DIG_NEAR = 420;
+    const DIG_FLOOR = 0.5;
+    const WHALE_NEAR = 640;
+    const PORT_BIG = 200;          // from this radius on a port is a planet: a good part of its disc is enough
 
     function clamp(v, lo, hi) {
         return v < lo ? lo : v > hi ? hi : v;
@@ -74,7 +79,7 @@
         const last = new Map();
         const failed = {};
         const ptr = { x: 0, y: 0, t: -1e9 };
-        const R = { sim: null, now: 0, alpha: 1 };
+        const R = { sim: null, now: 0, alpha: 1, port: null };
         const shown = { shots: 0, fx: 0 };
 
         let W = 1;
@@ -96,7 +101,14 @@
         let zoomTouched = false;
         let cz = 0;                 // the combat zoom (pixels per unit), 0 while none
         let czHold = 0;
+        let digging = false;        // the wide view is for a rock, not for a fight
         let returning = false;      // easing back from a fight: slower than the zoom out
+        // what the captain flies to stays in the picture (ST.propArt.follower): how much of that framing is in force, and its offset from the ship
+        const follow = ST.propArt && typeof ST.propArt.follower === 'function' ? ST.propArt.follower() : null;
+        let held = 0;
+        let cutAge = 0;             // seconds since the picture jumped to a new place: the camera rests for a beat before it moves
+        let offX = 0;
+        let offY = 0;
         let lastAlpha = 1;
         let ema = 0;
         let slow = 0;
@@ -184,6 +196,8 @@
         const ships = ST.view2dShips ? ST.view2dShips.create({ ctx, cam, R, ptr, t: o.t, fmt: distFmt(), setting, settings: o.settings }) : {
             ships: noop, brackets: noop, noteHits: noop, radiusOf: () => 20, stats: () => ({ ships: 0, sprites: 0 }), reset: noop
         };
+        // rocks, the whale and lairs: the picture is complete without them
+        const wonders = ST.view2dWonders && ST.view2dWonders.create ? ST.view2dWonders.create({ ctx, cam, R }) : null;
 
         function screenToWorld(px, py) {
             return { x: camX + (px - W / 2) / cam.zoom, y: camY - (py - H / 2) / cam.zoom };
@@ -216,8 +230,10 @@
             const M = ST.viewMarks;
             const en = M && !sim.end ? M.engaged(sim, COMBAT_REACH) : [];
             if (en.length) d = Math.max(d, en[0].d);
-            if (d > 0) {
-                const want = clamp(COMBAT_ROOM * Math.min(W, H) / d, COMBAT_FLOOR, base);
+            const rock = d > 0 || sim.end ? 0 : rockGap(sim, p) || whaleGap(sim, p);
+            if (d > 0 || rock > 0) {
+                digging = !(d > 0);
+                const want = clamp(COMBAT_ROOM * Math.min(W, H) / (d || rock), Math.min(base, digging ? DIG_FLOOR : COMBAT_FLOOR), base);
                 if (!(cz > 0) || want < cz) cz = want;
                 else if (want > cz * COMBAT_BACK) cz = Math.min(base, want / 1.1);
                 czHold = COMBAT_HOLD;
@@ -232,9 +248,55 @@
             return cz > 0 ? Math.min(base, cz) : base;
         }
 
-        function updateCamera(sim, dt, alpha) {
+        // How far away the locked rock is, or else the nearest one the captain works on; 0 without one.
+        function rockGap(sim, p) {
+            const rocks = sim.field && sim.field.rocks;
+            let best = 0;
+            for (let i = 0; rocks && i < rocks.length; i++) {
+                const d = Math.hypot(rocks[i].x - p.x, rocks[i].y - p.y);
+                if (rocks[i].id === sim.rockTarget && d <= DIG_REACH) return Math.max(d, 60);
+                if (d <= DIG_NEAR && (!best || d < best)) best = Math.max(d, 60);
+            }
+            return best;
+        }
+
+        // The whale passes near by: the view opens until it fits, 0 without one.
+        function whaleGap(sim, p) {
+            const w = ST.propArt && typeof ST.propArt.whale === 'function' ? ST.propArt.whale(sim, R.world) : null;
+            const d = w ? Math.hypot(w.x - p.x, w.y - p.y) : Infinity;
+            return d <= WHALE_NEAR ? Math.max(d, 150) + 30 : 0;
+        }
+
+        // The picture that holds both the ship and what it flies to (f, from ST.propArt.follower), inside the part the HUD leaves free:
+        // the zoom, never closer than base, and the way from the ship to the middle of the picture. With a zoom of the player's own only the middle moves.
+        function framing(f, pos, base) {
+            const hud = ST.viewMarks ? ST.viewMarks.hudZoom(o.settings && o.settings()) : 1;
+            const y0 = R.port ? clamp(0.21 * H, 104, 180) + 44 * hud : Math.min(74 * hud, H * 0.2);       // the landing prompt hangs in the middle
+            const y1 = H - Math.min(108 * hud, H * 0.3);
+            const fw = W - 100;
+            const fh = y1 - y0;
+            const dx = f.x - pos[0];
+            const dy = f.y - pos[1];
+            const d = Math.hypot(dx, dy) || 1;
+            const place = f.kind === 'field' || f.kind === 'lair';
+            const big = !place && f.r > PORT_BIG;
+            const reach = place ? d : big ? Math.max(0, d - 0.35 * f.r) : d + 0.7 * f.r;
+            const qx = dx / d * reach;
+            const qy = dy / d * reach;
+            const room = 64;        // the ship itself needs some air around it
+            let z = base;
+            if (!zoomTouched) {
+                z = Math.min(z, Math.max(80, fw - room) / Math.max(1, Math.abs(qx)), Math.max(80, fh - room) / Math.max(1, Math.abs(qy)));
+                if (!place) z = Math.min(z, (big ? 0.8 : 0.42) * Math.min(fw, fh) / f.r);
+            }
+            const lim = (v, half) => clamp(v / 2 * z, -half, half) / z;
+            return { zoom: z, x: lim(qx, fw / 2 - room / 2), y: lim(qy, fh / 2 - room / 2) + ((y0 + y1) / 2 - H / 2) / z };
+        }
+
+        function updateCamera(sim, dt, alpha, world) {
             const reduced = isReduced();
             const p = findEnt(sim, sim.playerId);
+            R.world = world;
             let target = zl[zi];
             if (sim.cruise) target = Math.min(target, 0.25);
             else if (!zoomTouched && p) {
@@ -245,8 +307,19 @@
                 if (cz > 0 && !zoomTouched) returning = true;   // the slow return is for the game's own zoom, never for the player's keys
                 cz = 0;
             }
+            const f = follow && p ? follow(sim, world, R.now / 1000) : null;
+            R.port = follow ? follow.port : null;
+            cutAge = snap ? 0 : cutAge + dt;
+            const frame = f && cutAge > 0.25 && !(cz > 0) ? framing(f, drawnPos(p, alpha), target) : null;
+            if (frame) {
+                target = frame.zoom;
+                const k = reduced || snap || held < 0.02 ? 1 : 1 - Math.exp(-dt / 0.3);
+                offX += (frame.x - offX) * k;
+                offY += (frame.y - offY) * k;
+            } else if (held > 0.5 && !zoomTouched && !(cz > 0)) returning = true;
+            held = reduced || snap ? (frame ? 1 : 0) : held + ((frame ? 1 : 0) - held) * (1 - Math.exp(-dt / 0.35));
             const lt = Math.log(target);
-            lz = reduced || snap ? lt : lz + (lt - lz) * (1 - Math.exp(-dt / (returning ? 0.6 : 0.18)));
+            lz = reduced || snap ? lt : lz + (lt - lz) * (1 - Math.exp(-dt / (returning ? 0.6 : frame ? 0.4 : 0.18)));
             if (returning && Math.abs(lz - lt) < 1e-3) returning = false;
             cam.zoom = Math.abs(lz - lt) < 1e-6 ? target : Math.exp(lz);
             if (!p) return;
@@ -264,6 +337,10 @@
                 }
                 tx += lx;
                 ty += ly;
+            }
+            if (held > 0.001) {
+                tx += (pos[0] + offX - tx) * held;
+                ty += (pos[1] + offY - ty) * held;
             }
             if (reduced || snap) {
                 camX = tx;
@@ -321,6 +398,7 @@
             last.clear();
             ships.reset();
             if (fx) fx.clear();
+            if (wonders) wonders.reset();
         }
 
         function setSystem(spec) {
@@ -396,12 +474,13 @@
                         zoomSim = sim;
                         cz = 0;
                         czHold = 0;
+                        held = 0;
                         returning = false;
                         if (!zoomTouched) zi = defaultZoomIndex(sim);
                         snap = true;
                     }
                     refreshCache(sim, now);
-                    updateCamera(sim, dt, alpha);
+                    updateCamera(sim, dt, alpha, frame.world);
                     lastSim = sim;
                     lastAlpha = alpha;
                 }
@@ -417,7 +496,8 @@
                 if (sim) {
                     layer('events', () => {
                         ships.noteHits(events, sim, now);
-                        if (fx) fx.events(events, sim, cam);
+                        const more = wonders ? wonders.events(events) : [];
+                        if (fx) fx.events(more.length ? events.concat(more) : events, sim, cam);
                     });
                 }
                 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -433,9 +513,11 @@
                     layer('bodies', scene.bodies);
                     layer('jumpRings', scene.jumpRings);
                     if (sim.janus && ST.propArt && ST.propArt.guidance) layer('relay', () => ST.propArt.guidance(ctx, cam, sim));
+                    if (wonders) layer('wonders', () => wonders.under(frame.world));
                     if (fx) layer('shots', () => { shown.shots = fx.shots(ctx, sim, cam, frame); });
                     layer('ships', ships.ships);
                     if (fx) layer('fx', () => { shown.fx = fx.draw(ctx, cam, frame); });
+                    if (wonders) layer('wondersOver', wonders.over);
                     layer('brackets', ships.brackets);
                     if (sim.janus && sim.janus.active && ST.propArt && ST.propArt.bearing) {
                         const gate = sim.janus.gates[sim.janus.next];
@@ -458,7 +540,7 @@
             let bestD = 1e18;
             for (let i = 0; i < sim.ents.length; i++) {
                 const e = sim.ents[i];
-                if (e.cloaked && e.id !== sim.playerId) continue;
+                if (e.cloaked || e.id === sim.playerId) continue;      // the player's own ship is never in the way
                 const r = ships.radiusOf(e);
                 const p = drawnPos(e, lastAlpha);
                 const s = cam.toScreen(p[0], p[1]);
@@ -552,8 +634,8 @@
             const a = scene.stats();
             const b = ships.stats();
             return {
-                kind: '2d', ms: ema, dpr, zoom: cam.zoom, combat: cz > 0, drawn: { ships: b.ships, shots: shown.shots, bodies: a.bodies, fx: shown.fx },
-                spheres: a.spheres, sprites: b.sprites, skyPending: !!a.skyPending
+                kind: '2d', ms: ema, dpr, zoom: cam.zoom, combat: cz > 0 && !digging, drawn: { ships: b.ships, shots: shown.shots, bodies: a.bodies, fx: shown.fx },
+                spheres: a.spheres, sprites: b.sprites, skyPending: !!a.skyPending, wonders: wonders ? Object.assign({}, wonders.stats()) : null
             };
         }
 
@@ -567,6 +649,7 @@
             last.clear();
             ships.reset();
             scene.reset();
+            if (wonders) wonders.reset();
             lastSim = null;
             zoomSim = null;
         }

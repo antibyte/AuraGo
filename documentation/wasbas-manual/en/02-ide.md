@@ -167,17 +167,22 @@ and Alt+Z switches line wrapping. Use Ctrl+Z and Ctrl+Y to undo and redo changes
 ## Designing a form
 
 Choose **New form** on the start screen or use the form button beside **Projects**. Enter a project name.
-WasBas opens **Design** with a blank form. Click **3D example** to try a rotating cube with a slider,
-a timer and a Reset button. Press F5 to run it. Return to Design to change the controls.
+WasBas opens **Design** with an empty window and four templates: **Sign-in**, **Calculator**, **Settings**
+and **3D example**. Click one to start from a complete program. The 3D example is a rotating cube with a
+slider, a timer and a Reset button. Press F5 to run it. Return to Design to change the controls. The
+templates disappear as soon as you add an element or write code.
 
 ### From a button to an event
 
-1. Drag a **TextBox**, a **CommandButton** and a **Label** from the toolbox onto a blank form.
-   Clicking a tool also inserts it. The controls get the names Text1, Command1 and Label1.
-2. Select Command1 and change **Caption** to *Show*. Press Enter. The **Name** property identifies
-   the control in code. Keep the name short, start with a letter and use letters, digits and underscores.
-3. Double-click the button. WasBas creates the procedure `Sub Command1_Click()` and opens the editor.
-   Enter this line inside the procedure, above `End Sub`.
+1. Drag a **Text field** (`TextBox`), a **Button** (`CommandButton`) and a **Text** (`Label`) from the
+   **Elements** tab onto the empty window. Clicking a tile also inserts the element. The controls get
+   the names Text1, Command1 and Label1.
+2. Select the button and press F2, or click **Edit text** in the bar next to it. Type *Show* and press
+   Enter. The text is the **Text** property (`Caption`), which you can also change in the inspector.
+   The **Name** field in the inspector identifies the control in code. Names must be unique in the
+   program, start with a letter, and use letters, digits and underscores.
+3. Double-click the button, or select it and press Enter. WasBas creates the procedure
+   `Sub Command1_Click()` and opens the editor. Enter this line inside the procedure, above `End Sub`.
 
 ```text
     GuiSet "Label1", "Caption", GuiGet("Text1", "Text")
@@ -190,11 +195,15 @@ a timer and a Reset button. Press F5 to run it. Return to Design to change the c
 
 ### Working with multiple windows
 
-Choose **Add window** in Design. Each window has its own controls, theme, title and position.
-Choose a window in the list to bring it forward. Drag its title bar to set the starting position or
-edit **Left** and **Top**. The object list shows the controls of the selected window.
-Delete removes a selected secondary window and its controls. Undo restores them together.
-The first form is the main window and stays in the project.
+Click **Add window** in the bar to add a window. Each window has its own elements, theme, title and
+position. Click a window tab to bring that window forward. Drag its title bar on the surface to set the
+starting position, or select the window and edit **Left** and **Top** in the inspector. The **Structure**
+tab lists the elements of the selected window.
+
+To remove a secondary window with its elements, use the close button on its tab, the **Remove window and
+its controls** entry in the tab's right-click menu, or the button of the same name in the inspector.
+Delete does not remove a window. Undo restores the window and its elements together. The first form is
+the main window and stays in the project.
 
 At run time, drag a title bar with the mouse or touch. Focus a title bar and press the arrow keys
 to move by eight pixels, or hold Shift to move by one pixel. Use the strip below the windows to reach
@@ -234,10 +243,10 @@ Each form can handle its own Move and Close events.
 
 ### Form themes
 
-Use the six previews above the form to choose its appearance. The two halves of **AuraGo**
-select the dark and light desktop palettes. You can also select the form in the object list
-and use **Theme**. The choice applies to the whole form, including controls you add later.
-Undo and redo work here too. Existing forms open in the classic VB6 style.
+Select the window, then pick a tile in the **Design** section at the top of the inspector. The seven
+tiles are **VB6**, **AuraGo Dark**, **AuraGo Light**, **iOS**, **Futuristic**, **Glossy Black** and
+**Glass**. The current tile is marked. The choice applies to the whole window, including elements you
+add later. Undo and redo work here too. Existing forms open in the classic VB6 style.
 
 | Appearance | Theme value |
 | --- | --- |
@@ -265,41 +274,198 @@ lines in a button's Click procedure.
 
 ### Layout and properties
 
-Drag a control to move it. Drag a handle to resize it. The corner of the form changes its size.
-Arrow keys move a selected control, Shift+arrows resize it and Ctrl+arrows move by one pixel.
-The grid snaps to eight pixels. Toggle the dotted grid button for free placement. Use the object list
-to select covered controls. The toolbar can duplicate, delete, reorder, undo or redo edits. The shortcuts
-Ctrl+D, Delete, Ctrl+Z and Ctrl+Y work on the design surface. Narrow windows have buttons for the toolbox
-and property panel.
+The surface shows every window of the program at its real position. The active window is on top.
+The other windows are dimmed; click one to make it active. Click an element to select it. Where
+elements overlap, the topmost one under the pointer is selected. A frame is selected only where no
+other element lies on it. Click empty space inside a window to select the window itself. The inspector
+then shows the properties of the window. Drag a title bar to move the window.
+
+**Moving.** Drag an element to move it. Guide lines appear when an edge or the center of the element
+lines up with another element, the center of the window, the 16 px margin or an equal gap.
+The size of a gap is written on the surface. Without a match, the element snaps to the 8 px grid.
+Turn off **Snap to grid** in the bar to remove the grid; the guides still apply. Hold Shift to move
+along one axis only, the one with the larger movement. Hold Ctrl to switch off snapping while the key
+is held. Hold Alt to drag a copy and leave the original in place. Press Esc to cancel. Elements stay
+inside the window. A small badge shows the position while you move.
+
+**Resizing.** Select an element to show eight handles. Drag a handle to change its size. Snapping works
+as for moving, and Shift keeps the proportions. Several selected elements resize together and keep
+their proportions. A badge shows the size. A window has handles on its right edge, its bottom edge and
+its corner. It cannot shrink below its outermost element. A Timer has no size.
+
+**Adding.** Drag a tile from the **Elements** tab onto the window. The control follows the pointer and
+snaps like a moved element. A click on a tile inserts the element at a free spot: below the selected
+element if there is room, else to its right, else in the first free gap from the top left. Enter in the
+search field inserts the first match in the same way. When a frame is selected, the element goes into
+the frame. The tiles are grouped as **Basics**, **Input**, **Lists and data**, **Navigation**,
+**Graphics**, **Progress and time** and **Components**. The search finds an element by its name in the
+interface language or by its BASIC name, such as `CommandButton`. A window holds up to 128 elements; components in the tray are not counted.
+
+**Action bar.** A small bar appears next to the selection with the common commands. It is placed where
+it hides the fewest elements, and it disappears while you drag. For one element it offers **Code**,
+**Edit text** (**Edit entries** for lists and tables), **Duplicate**, **Delete** and **More actions**.
+For several elements it offers the alignment, distribution and size commands, then the same last three
+buttons. **More actions** opens the same menu as a right-click. The menu lists the actions that apply to
+the selection, with their keys. Duplicate places the copy below the selection, or to its right when there
+is no room below.
+
+**Text in place.** Press F2 or click **Edit text** to change the text of the selected element on the
+surface. The elements with text are the **Window** (its title), **Text**, **Button**, **Checkbox**,
+**Radio button**, **Frame**, **Status bar**, **Link**, **Text area**, **Rich text** and **Text field**.
+Typing a character also starts the edit. Enter applies the text, Esc cancels it, and a click elsewhere
+applies it. For lists, trees and tables, F2 opens **Entries** in the inspector instead.
+
+### Several elements and frames
+
+Shift+click or Ctrl+click adds an element to the selection or removes it. Drag on empty space to draw a
+selection box. The box selects every element it touches, and a frame only when the box encloses the
+whole frame. Ctrl+A selects all elements of the window.
+
+With several elements selected, the action bar aligns them to the left, center, right, top, middle or
+bottom edge. It spaces them with equal horizontal or vertical gaps (three or more elements), and it gives
+them the same width or the same height. The first selected element sets the size. Timers have no size
+and are left out of the size commands.
+
+A frame carries the elements that lie fully inside it. Moving, copying, duplicating and deleting a frame
+do the same to its elements. Resizing a frame alone does not change its elements. Position fields in the
+inspector move the frame alone. To keep the elements and remove the frame, select only frames and choose
+**Remove frame, keep contents** from the right-click menu.
+
+### Properties
+
+The inspector on the right shows the selection. Its head holds the picture of the element, its **Name**
+and its kind. The **Name** is the identifier in code. Renaming an element also renames its event
+procedures and the **Show in** and **Table in** targets of components that point to it. Below the head,
+the tabs **Properties** and **Events** switch the view.
+
+Under **Properties**, the sections appear in this order: **Design** (windows only, with the theme tiles),
+**Content**, **Position and size**, **Font**, **Colors**, **Behavior** and **More properties**. A section
+appears only when the element has fields for it. For a window, **Position and size** shows **Left**,
+**Top**, **Width** and **Height**. A position of 0, 0 centers the window when the program starts.
+
+Each change shows on the surface at once. It becomes one undo step when you leave the field, press Enter
+or release a dragged number. In a multi-line field, Ctrl+Enter applies the change. Esc restores the value
+from before the edit. The fields work like this:
+
+- Switches for flags, such as **Enabled** and **Visible**.
+- Segmented buttons for **Alignment** and **Chart type**.
+- **Entries** (`Items`) takes one entry per line. A vertical bar cannot be part of an entry, so it is
+  written as a space.
+- **ListView** and **DataGrid** show a small table. Its buttons add and remove rows and columns. The
+  first row holds the column headings.
+- **Values** (`Series`) takes numbers separated by commas.
+- File fields of components offer the matching files from the `assets` folder of the project. Without
+  such files, type the path.
+- **Background** and **Text color** open a color panel with **From the design**, which uses the color
+  of the theme, a set of swatches, a hex field and the native color picker.
+- Number fields accept the arrow keys; Shift makes each step ten times larger. Drag the letter in front
+  of **X**, **Y**, **W** or **H** to change the value.
+
+A changed value has a reset button, and Alt+Backspace in a field does the same. When several elements are
+selected, the inspector shows their shared fields. A field whose values differ shows **Mixed**. The tooltip
+of a label names the BASIC property, for example "In BASIC: Caption" for **Text**. Unknown properties from
+the source are listed under **More properties** and never dropped. That section also holds the less common
+properties, and its header counts the ones that are set.
+
+### Events
+
+The **Events** tab appears when one element is selected. It lists the events of the element, each with its
+procedure name, such as `Command1_Click`. Events that already have a handler come first, with the first two
+lines of their code. Click an event to open its procedure, or to create it when it is missing. The tab title
+shows the number of handlers, for example **Events · 2**.
+
+### Windows, structure and tab order
+
+The bar above the surface shows one tab per window. When the tabs do not fit, the strip scrolls and keeps
+the active tab in view. Click a tab to make that window active. The Left and
+Right arrow keys move between the tabs. Right-click a tab for **Edit text**, which selects the title in the
+inspector, **Fit window to contents** and **Remove window and its controls**. Fit window to contents sets
+the size to the outermost element plus a 16 px margin, and never less than 160 × 96.
+
+The **Structure** tab in the left panel lists the window, then its elements from front to back, then the
+components. Elements inside a frame are indented below their frame. Click a row to select it, Shift+click
+or Ctrl+click to select several, and double-click a row to open its first event. Use the list to select
+covered elements.
+
+**Set tab order** in the bar numbers elements in the order you click them. Only elements that take keyboard
+focus get a number, such as text fields, buttons, lists and sliders. Click **Set tab order** again, or press
+Esc, to finish. Focusable elements that you skip lose their number. The numbers start after the highest
+number used in the other windows. An element with the tab order -1 is left out of the Tab key order. You can
+also type a value in **Tab order** (`TabIndex`) in the inspector.
+
+### Zoom and pan
+
+The surface zooms from 20 % to 400 %. Use **Zoom in** and **Zoom out** in the bar, the zoom value in the bar
+(it opens a menu with **Fit to view**, 50 %, 100 % and 200 %), or Ctrl+plus and Ctrl+minus. Ctrl+mouse wheel
+zooms at the pointer. The mouse wheel scrolls the view, and Shift+wheel scrolls it sideways. Pan with Space+drag
+or by dragging with the middle mouse button. On a touch screen, two fingers pan and zoom. When you switch to a
+window, the view fits that window until you zoom or pan yourself. Ctrl+0 fits the view, or sets 100 % when the
+view is already fitted.
+
+### Keys
+
+These keys work anywhere in the designer, except while you type in a text field. The **Keyboard shortcuts**
+button in the bar shows the same list.
+
+| Key | Action |
+| --- | --- |
+| Arrow keys | Move the selection by 8 px |
+| Ctrl+arrow keys | Move the selection by 1 px |
+| Shift+arrow keys | Change the size by 8 px, or by 1 px with Ctrl |
+| Tab, Shift+Tab | Next or previous element; after the last element, Tab leaves the surface |
+| Enter | Open the code of the selected element |
+| F2 | Edit the text, or the entries of a list |
+| Type a character | Start editing the text of the selected element |
+| Ctrl+C, Ctrl+X, Ctrl+V | Copy, cut and paste elements |
+| Ctrl+D | Duplicate the selection |
+| Ctrl+A | Select all elements of the window |
+| Delete, Backspace | Delete the selection |
+| Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z | Undo and redo |
+| PageUp, PageDown | Bring to front, send to back |
+| Shift+click, Ctrl+click | Add an element to the selection or remove it |
+| Alt+drag | Drag a copy |
+| Space+drag, middle button drag | Move the view |
+| Ctrl+wheel | Zoom at the pointer |
+| Ctrl+plus, Ctrl+minus | Zoom in, zoom out |
+| Ctrl+0 | Fit to view, or 100 % when the view is already fitted |
+| Esc | Cancel a drag or a text edit; otherwise leave Set tab order, close a panel in a narrow window, or clear the selection |
+| Alt+Backspace | Reset the focused field of the inspector to its default |
+
+### Controls and their properties
 
 The form uses client pixels and scales down as a unit in the player. A **Frame** visually groups
-controls. Control coordinates remain relative to their own form. Change **BackColor**, **ForeColor**,
-**FontSize**, **Bold**, **Italic**, **Align**, **Visible**, **Enabled**, **ToolTip** and **TabIndex**
-where applicable. Colours use six hexadecimal digits after a number sign, for example `#225588`.
+controls. Control coordinates remain relative to their own form. Change **Background** (`BackColor`),
+**Text color** (`ForeColor`), **Size** (`FontSize`), **Bold**, **Italic**, **Alignment** (`Align`),
+**Visible**, **Enabled**, **Tooltip** (`ToolTip`) and **Tab order** (`TabIndex`) where applicable.
+Colours use six hexadecimal digits after a number sign, for example `#225588`.
 Use the following controls to collect input or display results.
 
 - **Label**, **LinkLabel**, **CommandButton**, **TextBox**, **TextArea** and **RichTextBox** display
   or edit text. RichTextBox accepts local formatting and returns plain text. LinkLabel raises Click.
-- **CheckBox** and **OptionButton** use Value 0 or 1. Set Group to group radio buttons.
-- **ComboBox**, **ListBox**, **TabStrip**, **MenuBar** and **ToolBar** use Items such as
-  `Red|Green|Blue`. Value is the zero-based index. Handle the selection to change pages or run a command.
+- **CheckBox** and **OptionButton** use **Checked** or **Selected** (`Value`) with 0 or 1. Set **Group**
+  (`Group`) to group radio buttons.
+- **ComboBox**, **ListBox**, **TabStrip**, **MenuBar** and **ToolBar** use **Entries** (`Items`), such as
+  `Red|Green|Blue`. **Selection** (`Value`) is the zero-based index. Handle the selection to change pages or run a command.
 - **TreeView** uses paths such as `A/One|A/Two`. **ListView** and **DataGrid** take rows such as
   `ID,Name|1,Ada|2,Lin`. Row zero contains column headings. DataGrid reports Row, Col and Cell on edit.
 - **Slider**, **HScrollBar**, **VScrollBar**, **SpinButton** and **ProgressBar** use numeric values.
   **DatePicker**, **TimePicker** and **ColorPicker** return the chosen value as text.
-- **PictureBox** and **Image** display a snapshot of a WasBas image. Set Picture to the handle
+- **PictureBox** and **Image** display a snapshot of a WasBas image. Set **Image number** (`Picture`) to the handle
   returned by [[LoadImage]] or [[CreateImage]], converted with [[Str]]. A picture control that is given the live camera image ([[CamImage]]) shows the frame of the moment it is set. To follow the camera, set Picture again, or draw the image on the canvas with [[DrawImage]]. **Shape**, **Line** and **StatusBar**
   provide decoration and status text.
 
 ### Timers and graphics
 
-Select the event in **Events** and click **Edit event**. The first event is also available by double-click.
-For example, set Timer1.Interval to 500 and double-click Timer1. The procedure `Timer1_Timer` runs
-about twice a second. A **Timer** is visible only in Design. An interval of zero or Enabled set to False
-pauses it. Hidden windows pause their timers. Events cooperate with the BASIC program. Keep handlers short and let the loop yield.
+Double-click an element, or select it and press Enter, to open its first event. Open the **Events** tab
+to choose another event. For example, set **Interval in ms** (`Interval`) of Timer1 to 500 and double-click
+Timer1. The procedure `Timer1_Timer` runs about twice a second. A **Timer** shows as a small clock on the
+form in Design and is invisible in the running program. An interval of zero or Enabled set to False pauses
+it. Hidden windows pause their timers. The elements of the **Components** group, such as **Web request**,
+sit in the tray at the bottom right of the surface. Events cooperate with the BASIC program. Keep handlers
+short and let the loop yield.
 
 One window in a program can host the shared graphics surface. **Canvas2D** and **Canvas3D** both accept a 2D overlay and a 3D
-world. The designer sets up [[Screen]] and calls [[Flip]] each frame. Open the canvas Paint event to
+world. The designer sets up [[Screen]] and calls [[Flip]] each frame. Open the canvas **Draw a frame** event (`Paint`) in the **Events** tab to
 draw with [[Cls]] and [[Circle]] or to call [[RenderWorld]]. Create cameras and meshes once in the form's
 Load event. The 3D example shows this arrangement.
 

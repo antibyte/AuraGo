@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -436,6 +437,13 @@ func runMemoryOrchestratorContext(ctx context.Context, req memoryOrchestratorArg
 		// 2. Process VectorDB Medium Priority (Compression)
 		compressionClient, compressionModel := resolveHelperBackedLLM(cfg, client, cfg.LLM.Model)
 		for _, docID := range mediumDocs {
+			if eligible, err := memoryCompressionEligible(ctx, shortTermMem, docID); err != nil {
+				partial = true
+				logger.Warn("[MemoryMaintenance] Failed to read compression marker", "doc_id", docID, "error", err)
+				continue
+			} else if !eligible {
+				continue
+			}
 			content, err := longTermMem.GetByID(docID)
 			if err != nil {
 				partial = true
@@ -489,13 +497,25 @@ func runMemoryOrchestratorContext(ctx context.Context, req memoryOrchestratorArg
 				concept = parts[0]
 			}
 
+			body := content
+			if len(parts) == 2 {
+				body = parts[1]
+			}
+			if len(compressed) >= len(body) {
+				if err := markMemoryCompressed(ctx, shortTermMem, docID); err != nil {
+					partial = true
+					logger.Warn("[MemoryMaintenance] Failed to mark memory as compressed", "doc_id", docID, "error", err)
+				}
+				continue
+			}
+
 			expectedMeta, ok := mediumMetaByID[docID]
 			if !ok {
 				partial = true
 				logger.Warn("[MemoryMaintenance] Missing metadata snapshot for compressed memory", "doc_id", docID)
 				continue
 			}
-			_, replaceErr := shortTermMem.ReplaceMemoryDocument(
+			ids, replaceErr := shortTermMem.ReplaceMemoryDocument(
 				longTermMem,
 				docID,
 				concept,
@@ -505,6 +525,10 @@ func runMemoryOrchestratorContext(ctx context.Context, req memoryOrchestratorArg
 				"memory maintenance compressed into replacement memory",
 				"agent",
 			)
+			if err := markMemoryCompressed(ctx, shortTermMem, ids...); err != nil {
+				partial = true
+				logger.Warn("[MemoryMaintenance] Failed to mark memory as compressed", "doc_id", docID, "error", err)
+			}
 			if replaceErr != nil {
 				partial = true
 				logger.Warn("[MemoryMaintenance] Failed to replace compressed memory", "doc_id", docID, "error", replaceErr)
@@ -1957,16 +1981,22 @@ func GetActiveProcessStatus(registry *tools.ProcessRegistry) string {
 	if len(list) == 0 {
 		return "None"
 	}
-	var names []string
+	var pids []int
 	for _, p := range list {
 		alive, _ := p["alive"].(bool)
 		if alive {
 			pid, _ := p["pid"].(int)
-			names = append(names, fmt.Sprintf("PID:%d", pid))
+			pids = append(pids, pid)
 		}
 	}
-	if len(names) == 0 {
+	if len(pids) == 0 {
 		return "None"
+	}
+	// The registry lists a map; the line must not reorder between requests.
+	slices.Sort(pids)
+	names := make([]string, len(pids))
+	for i, pid := range pids {
+		names[i] = fmt.Sprintf("PID:%d", pid)
 	}
 	return sanitizeActiveProcessStatus(strings.Join(names, ", "))
 }

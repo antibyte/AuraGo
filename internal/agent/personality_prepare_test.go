@@ -151,7 +151,7 @@ func TestPersonalityReachesActualChatRequestAcrossToolRounds(t *testing.T) {
 	}
 	for _, request := range client.requests {
 		for _, want := range []string{"sharp, rebellious hacker", "CREATIVE", "imaginative and energized", "A little wit belongs in the next reply"} {
-			if !strings.Contains(request.Messages[0].Content, want) {
+			if !systemPromptsMention(request, want) {
 				t.Fatalf("final request lost %q", want)
 			}
 		}

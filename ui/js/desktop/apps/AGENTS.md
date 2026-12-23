@@ -2,6 +2,10 @@
 
 ## WasBas
 
+- Keep the `c64`, `zxspectrum` and `pico8` previews in Graphics & simulation. Their `gui` tag starts the editable forms on open. File selection stays an explicit guest action.
+- The designer uses the shared `runtime/gui.js` control and component catalog. Keep visible controls on the form and nonvisual components in the tray. `wasbas-form-source.js` owns the checksummed BASIC block, generated operations and typed event bindings; preserve editable handlers outside the block. The reference interpreter mirrors GUI kinds and defaults.
+- Component operations start explicitly. Keep device and model consent in the existing runtime, check HostCan for database and document operations, and release resources on close or cancellation. File downloads use the bounded parent confirmation bridge. Keep JSON/CSV at 16 KiB and validate P8 cartridge text at both boundaries before offering `export.p8`. Check `TestWasBasPico8Browser`. Verify the source round trip in `scripts/wasbas/test-editor-unit.mjs` and the live workflow in `TestWasBasDesignerComponentsBrowser`.
+
 - `wasbas/wasbas-llm.js` owns one browser inference session. Accept only current-run `wb:ai-llm` requests for builds importing `wb_ai.llm`. The user chooses a trusted local GGUF or approves the pinned LFM3 download. Keep file access, weight verification and inference outside the BASIC frame. Release workers on cancellation of loading, unload, stop, replacement and disposal. Keep WebGPU and CPU WASM status distinct.
 - Use one wllama slot and send only new text in `delta` to `runtime/ai.js`. Bound worker inactivity and cancellation, leave the user's choice untimed and retry a lost GPU on CPU only before any text. Discard late callbacks and clear readiness on terminal worker loss. Keep Blob loading independent of OPFS. Verify cancellation, blocked storage, CPU fallback, block integrity and streaming with `node scripts/wasbas/test-ai-unit.mjs`.
 - In the IDE, `wasbas-llm.js` also runs as a dedicated WebGPU controller. Let it drain wllama without per-token acknowledgements from the UI. Keep the picker, request ownership and watchdog in the trusted parent. File exports use the direct controller. Check First Light with several consecutive questions and Escape, measuring time to first text separately from gaps between updates.
@@ -20,7 +24,7 @@
 - WasBas supports HTTP, text WebSockets, JSON and XML in ordinary BASIC and form projects. Group the three interactive network examples ahead of the generic GUI tag match. Keep sample inspection offline and require a user action for demo traffic. `wasbas-run.js` validates messages against the current frame and run, checks methods, destinations and headers, and asks for a per-run grant per method and origin. Allow HTTPS/WSS and loopback HTTP/WS on localhost or 127.0.0.1. Reject the application host. Keep transport ports, grants and prompts scoped to the run. Never send secrets in telemetry or saved examples.
 - `wasbas-examples.js` owns collapsible categories. Search includes hidden groups and restores expansion on clear. `wasbas-library.js` manages local pins, named saves and project actions through `wasbas-project.js`. Restrict actions to listed project folders, respect read-only mode and use confirmed Desktop trash. Preserve unsaved buffers and the session path on rename. `wasbas-commands.js` shares enabled toolbar actions and the editor's CodeMirror keymaps. Search open BASIC buffers with Ctrl+Shift+F, including unsaved edits. Verify Ctrl+P, Ctrl+Shift+P, search, F2 and Delete in a narrow and a wide window.
 - WasBas forms share a design surface and one checksummed BASIC region. Support movable windows without a fixed window count. Each Form owns the following controls up to the next Form. Keep selection, insertion, layer order, theme and resizing local to that window. Preserve global identifiers and undo of a removed form with its controls. Initialize each Load handler and exit the generated loop only on the first form's Close. Test designer switching, title drag, save and offline playback.
-- Preserve the VB6-style WasBas workflow in `wasbas/wasbas-designer.js` and `desktop-app-wasbas-designer.css`. Keep the toolbox, snap grid, resize handles, property grid and event selector together. Double-click opens the default BASIC handler. `wasbas/wasbas-form-source.js` owns the checksummed region in the project entry file. Preserve user code outside the markers and refuse to rewrite modified generated blocks. Keep the designer and the offline player on the same control schema. Present six form theme previews, grouping the dark and light AuraGo variants. Persist Theme on the form through the regular undoable source edits. Preserve VB6 for existing forms and carry the selection into the 3D example. Check drag, undo, save, reopen, F5 and the 3D example.
+- The form designer is classic scripts in `wasbas/`, loaded by `core/module-loader.js` in this order: `wasbas-form-source.js`, `wasbas-designer-catalog.js` (pictures, groups, field and event descriptions), `-geometry.js` (pure rectangle functions), `-templates.js` (complete models for empty programs), `-gestures.js` (pointer and keys on the surface), `-canvas.js` (surface, overlay, action bar, in-place text), `-palette.js` (elements and structure), `-editors.js` (field controls and theme tiles), `-inspector.js` (properties and events), `-tabs.js` (window tabs) and `wasbas-designer.js` (core, bar, commands, keys). Each file stays under 1000 lines. Only `core` changes the model. Other parts read it and change it through `core.edit`, `core.gesture` (live updates, one undo step on commit) or `core.run`. Update existing nodes in place and never generate or write source during a gesture. Pass text and names through the `esc` helper before they reach source or DOM. Keep strings in all 16 languages under `wasbas.form.*` and expose `[data-*]` hooks (`data-tool`, `data-prop`, `data-fd`, `data-event`, `data-template`) for tests. Frames carry the elements inside them, components sit in the tray, and Delete never removes a window. The inspector offers seven form theme tiles. The file format and `runtime/gui.js` stay unchanged. Preserve user code outside the generated block and refuse to rewrite a modified block. Verify with `scripts/wasbas/test-editor-unit.mjs` and the browser tests `TestWasBasFormBrowser` and `TestWasBasDesignerComponentsBrowser`.
 - The Apps & servers group in `wasbas/wasbas-examples.js` and the server panel use the same authenticated application catalog and preview workflow. Keep its ten form projects distinct from the 57 compiler examples. Group `c64` with `zxspectrum` under graphics. Localize the group and searchable descriptions in all WasBas locales. Start with local data and require deliberate actions for external calls or changes. Test `TestWasBasApplicationGalleryBrowser` and `TestWasBasProjectLibraryBrowser`.
 - The WasBas server panel in `wasbas/wasbas-export.js` edits the current manifest, server modules and table definitions. Keep server code out of the player build. Clear optional agent tools on project changes. Preview through the authenticated host routes, and use only release-pinned binaries for backend exports.
 - `wasbas/wasbas-export.js` builds Release from the current buffers without saving. Retain the scalar fallback, negotiate SIMD, include only selected visible assets (16 MiB each, 64 MiB total) and omit saved state, source files and debug maps. Keep the fixed script list aligned with `runtime/core.js` and the runner page. Exported programs use the same opaque sandbox and permission-aware player in `/js/wasbas/standalone.js`. Verify `TestWasBasExportBrowser`, a downloaded HTML file offline, and both compact and wide layouts.
@@ -172,25 +176,26 @@
 
 ## App start logos
 
-- Chibi Sensei and HomeDash use versioned `ui/img/chibi-sensei-home.webp` and `ui/img/homedash-home.webp` artwork below their scrollable project or dashboard cards. HomeDash uses the same logo in its first-run art slot.
+- Chibi Sensei and HomeDash use versioned `ui/img/chibi-sensei-home.webp` and `ui/img/homedash-home.webp` artwork below their scrollable project or dashboard cards. HomeDash signs the end of its gallery with it, behind the cards (`z-index: -1`), and uses the same logo in its first-run art slot.
 - Quick Connect renders versioned `ui/img/quick-connect-home.webp` behind the idle console instructions. The console that replaces the boot screen owns the whole area during a session.
 - The logos are decorative and pointer-transparent. Use an empty alt attribute and keep growable lists and console controls in the foreground.
 
 ## Kaggle
 
-- `kaggle.js` owns resource browsing, typed catalog forms, projects, transfers and durable job observation. `kaggle-notebook.js` owns nbformat-4 editing, revision conflicts, drafts and local-kernel observation. Local cells and full Kaggle versions remain separate actions; remote submission freezes document content and explicitly selects data sources.
+- `kaggle.js` owns the shell, navigation, router, jobs tray and event hub wiring. Pages in `kaggle/*.js` register `window.KagglePages[name]`; benchmarks and forum topics register `window.KaggleItemPages`. `kaggle-notebook.js` and `kaggle/notebook-*.js` own nbformat-4 editing, revision conflicts, drafts and local-kernel observation. Local cells and full Kaggle versions remain separate actions; remote submission freezes document content and explicitly selects data sources.
 - Reuse CodeMirror, keep unknown metadata/attachments/original MIME bundles, and match output to session, revision, cell and execution. A changed draft cannot receive stale output. Buffer early events while execution HTTP responses are pending. Reconnect never reruns code; expired replay windows are visible.
 - Track document changes (including outputs) separately from source generations. Save acknowledgements only clear the exact saved content; execution refuses a source changed during its prerequisite save. Retire only an unchanged recovered draft after a successful save, preserving newer drafts in other windows.
-- Creation dialogs keep invalid/conflicting inputs and inline errors visible, focus the invalid field and expose an accessible name. CodeMirror editors identify their cell. Search has one query field with optional advanced filters; defined project choices show project titles.
-- The shell groups navigation into Browse and Activity, keeps the connection state in the sidebar and reports every action through a dismissible status banner. Result lists carry a counter, a cursor pager and a reference copy; job rows keep the operation as their first strong element and pair it with a state chip. The notebook toolbar separates document, runtime and Kaggle actions, shows the unsaved draft and the kernel state, keeps Ctrl/Cmd+S for saving and restores keyboard focus after cells move or disappear.
-- Every view renders a loading state while it loads, announces its name after a navigation and offers a retry card when it fails; a failed view never leaves a blank canvas. The operation form renders its advanced fields (the result pager owns `page` and `pageToken`), the single search field can be cleared and the result counter is announced. Job rows report the real transfer amount instead of a full progress bar, the filter chips carry their counts and a chip marks the live event stream. The notebook marks the running cell, enables interruption only while a cell runs, labels outputs as standard or error output and keeps failures in an assertive region.
-- The sidebar counts the running jobs beside the Activity entry and keeps the connection state as a link to the Kaggle settings; the overview tile opens the job list. The status banner stays visible while a view scrolls, names its tone with an icon and shifts the notebook toolbar below it. The arrow keys walk the navigation, `/` reaches the query field and Escape clears it. A result row links to the public Kaggle page, a required field is marked in its dialog, a cell can clear its output and the way back leads the notebook toolbar. Views restore their scroll position. Verify `TestKaggleDesktopPolishBrowser` with `AURAGO_RUN_BROWSER_SMOKE=1`.
-- Keep read parameters immutable across Refresh and Next. Invalidate controls and stale responses on input changes. Confirm deletions with the target name. Render operation-specific list keys alongside metadata. Competition topics advance a numeric page. Pin output downloads to a verified version or request an explicit version.
-- Share one event stream per window from the status cursor. Batch job events and resync on gaps. Reserve completion frames when buffering early output. Stop Run all on error, timeout, lost output or session loss. Keep notebook IDs aligned with `internal/notebooks`. Flush debounced drafts on close and page hide, with IndexedDB for large drafts and visible export advice if storage fails. Verify `TestKaggleDesktopRegressionBrowser`.
-- HTML outputs use DOMPurify plus an opaque sandboxed iframe/CSP. Notebook JavaScript, widgets and remote resources stay inert. On close dispose editors, requests, modal promises and SSE observers; backend jobs/kernels remain owned by their services. Conflicting drafts stay exportable.
-- All copy belongs to the sixteen `lang/kaggle` locale sets. Container queries use the window host, not the app's own container. Verify `TestKaggleNotebookBrowser` with `AURAGO_RUN_BROWSER_SMOKE=1`, both themes and concurrent narrow/wide windows. Domain contracts: `internal/kaggle/AGENTS.md`, `internal/notebooks/AGENTS.md`.
+- Creation dialogs keep invalid or conflicting input and inline errors visible, focus the invalid field and give it an accessible name. CodeMirror editors identify their cell. Browse uses filter chips; the API console keeps optional fields in a collapsed group.
+- Share one event stream per window from the status cursor. Batch job events and resync on gaps. Reserve completion frames when buffering early output. Stop Run all on error, timeout, lost output or session loss. Keep notebook IDs aligned with `internal/notebooks`.
+- Flush debounced drafts on close and page hide. Use IndexedDB for large drafts and show export advice if storage fails. Conflicting drafts stay exportable. A 409 on save shows the conflict line (`showConflict`) with its two exits, `keepMine` and `loadSaved`; never leave a stale revision without a way out. A recovered draft that equals the saved document is dropped (`isSaved`), because only the answer of its save was lost. Notebook saves pass `outlive: true` to `kit.api`, so closing the window does not abort them.
+- HTML outputs use DOMPurify plus an opaque sandboxed iframe with CSP. Notebook JavaScript, widgets and remote resources stay inert. On close, dispose editors, requests, modal promises and SSE observers; backend jobs and kernels remain owned by their services.
+- Report actions through toasts (`kit.toast`), inline dialog errors (`kit.fail`) and failure cards (`kit.failure`). Every view shows a loading state and a retry card when it fails. Required fields carry the `.kg-required` marker. The notebook marks the running cell, enables interruption only while a cell runs and labels outputs as standard output or error output.
+- Keep read parameters immutable across Refresh and Load more. Invalidate controls and stale responses on input changes. Confirm deletions with the target name. Render operation-specific list keys alongside metadata. Competition topics advance a numeric page. Pin output downloads to a verified version or request an explicit version.
+- Container queries: `.kg-host` is the container `kg`, `.kg-scroll` is `kgview`, and the notebook uses `kgnb`. All copy belongs to the sixteen `lang/kaggle` locale sets, checked by `TestKaggleLocalesComplete` in `ui/kaggle_locales_test.go`. Domain contracts: `internal/kaggle/AGENTS.md` and `internal/notebooks/AGENTS.md`.
+- `TestKaggleWorkbenchBrowser` covers the shell, navigation, account, jobs tray, search, item pages, keyboard, dialogs, both layouts and first-run setup. `TestKaggleNotebookBrowser` covers notebook windows, save conflicts and both ways out, project navigation, dialog validation and early events. `node scripts/test-kaggle-notebook-model.mjs` checks the document model without a browser. Run browser tests with `AURAGO_RUN_BROWSER_SMOKE=1`.
 - `TestKaggleNotebookDraftRacesBrowser` controls save acknowledgements and output timing. `AURAGO_KAGGLE_AUDIT_URL_FILE` on the main browser test exposes its local fixture for a bounded manual review; write `<file>.stop` to close it. The fixture uses no Kaggle account.
-- Jobs expose manual slot release only for `unknown` receipts when `status.can_resolve_unknown` is true. Require an unchecked confirmation that the administrator verified inactivity on Kaggle; explain that release stops no remote work and proves no outcome. Preserve dialog input on failure and prevent duplicate submissions. Remote cancel buttons require credentials/network; local cancellation and administrative cleanup remain possible with Kaggle disabled/read-only. Verify `TestKaggleJobControlsBrowser` in both themes.
+- `TestKaggleDesktopRegressionBrowser` covers the API console confirmation before delete, numbered topic pages, in-place job row updates and pinned output versions. `TestKaggleJobControlsBrowser` covers job controls in both themes.
+- Jobs expose manual slot release only for `unknown` receipts when `status.can_resolve_unknown` is true. Require an unchecked confirmation that the administrator verified inactivity on Kaggle; explain that release stops no remote work and proves no outcome. Preserve dialog input on failure and prevent duplicate submissions. Remote cancel needs credentials and network; local cancellation and administrative cleanup remain possible with Kaggle disabled or read-only.
 
 ## EasyDrag editor and run stream
 
@@ -343,7 +348,7 @@
 
 - Catalog v2 uses three fixed 3D pets, PNG thumbnails and catalog-listed `texture:<path>` / `model:<path>` dependencies. Retired human IDs are lookup aliases only; the picker lists canonical characters. `storymaker-assets.js` caches original buffers per catalog version; `storymaker-api.js` bounds streaming image reads, and each worker receives its own copy. Artwork ownership: `assets/storymaker/AGENTS.md` and `ASSET-CONTRACT.md`. The story document, library editing, pending/error feedback and Video Studio handoff retain their existing contracts.
 
-- `storymaker*.js` are seventeen classic scripts in this load order (module-loader entry `storymaker`, pinned by `TestDesktopStorymakerRegistration` and `TestStorymakerLoaderListsEveryScript`): `storymaker-core.js` (the namespace `window.StorymakerParts`, the DOM builder `S.el` that has no html option, icons, the bus, error texts), `-model.js` (pure: JSON Pointer to text position, issue lists, the catalog index, the story edits), `-api.js`, `-assets.js` (catalog, fonts and code bundles for the player), `-player.js` (the iframe bridge), `-projects.js`, `-strip.js` (scene strip and transport), `-inspector.js` (inspector and library), `-code.js` (CodeMirror), `-export.js` (export panel and finished-job actions), `-audio.js` (preview audio, waveform model), `-voice.js` (voice panel, narration status, captions toggle), `-music.js` (music panel), `-agent.js` (agent panel and project-list start form), `-dialog.js` (export dialog), `-handoff.js` (tracks and handoff), then the composition root `storymaker.js` (`window.StorymakerApp`). Style `css/desktop-app-storymaker.css`: `stm-` prefix, tokens only, container queries on the window, motion gated. The backend contract is `internal/storymaker/AGENTS.md`, the player `ui/js/storymaker/AGENTS.md`.
+- `storymaker*.js` are eighteen classic scripts in this load order (module-loader entry `storymaker`, pinned by `TestDesktopStorymakerRegistration` and `TestStorymakerLoaderListsEveryScript`): `storymaker-core.js` (the namespace `window.StorymakerParts`, the DOM builder `S.el` that has no html option, icons, the bus, error texts), `-model.js` (pure: JSON Pointer to text position, issue lists, the catalog index, the story edits), `-api.js`, `-assets.js` (catalog, fonts and code bundles for the player), `-player.js` (the iframe bridge), `-projects.js`, `-strip.js` (scene strip and transport), `-inspector.js` (inspector and library), `-code.js` (CodeMirror), `-export.js` (export panel and finished-job actions), `-audio.js` (preview audio, waveform model), `-voice.js` (voice panel, narration status, captions toggle), `-music.js` (music panel), `-agent.js` (agent panel and project-list start form), `-dialog.js` (export dialog), `-handoff.js` (tracks and handoff), `-issues.js` (issues panel), then the composition root `storymaker.js` (`window.StorymakerApp`). Style `css/desktop-app-storymaker.css`: `stm-` prefix, tokens only, container queries on the window, motion gated. The backend contract is `internal/storymaker/AGENTS.md`, the player `ui/js/storymaker/AGENTS.md`.
 - Untrusted text (story, narration, names, issue messages, server errors) reaches the page only as `textContent`. `TestStorymakerSourcesAreSafeAndSmall` greps these modules and `ui/js/storymaker` for innerHTML, insertAdjacentHTML, template strings (app modules), eval, browser dialogs and storage, and holds every module under 1100 lines.
 - The player iframe is `sandbox="allow-scripts"` and nothing else, `src` `/api/desktop/storymaker/player`. The parent accepts a message only from `iframe.contentWindow` and only in the schema of `S.player.checkIncoming` (contract section 8: fixed types, size caps, unknown fields dropped), posts with targetOrigin `'*'` (the iframe origin is opaque), sends `load` after every `ready` and answers `need_assets` only with what the catalog lists or the bundles of the story's code scenes. Ask for thumbnails after the first `time` message that follows a compile: the host cannot draw before its assets are in. The playhead is `inst.frame`: `requestSeek` moves it at once and sends the newest wanted frame to the host one seek at a time, never while the host loads (from the `load` message to its first `time` message, which the host answers out of order or drops); that first message brings the host to `inst.frame`. The bridge keeps no resume frame.
 - Edits go through `inst.editScene(id, fn, {immediate})`: it clones the story, applies `fn` and saves with If-Match (700 ms debounce while typing, one save in flight, the server's story with its defaults replaces the local one when nothing newer was typed). 412 shows the conflict banner (reload, or keep mine), 422 keeps the text and shows the issues, `desktop_readonly` turns the window read-only. Never add a field the story format lacks: the server decodes strictly.
@@ -1002,13 +1007,15 @@ after the built-in installers and before the markup exists. DOM work belongs in 
 
 ## Music player
 
-- `audio-player` is the native window for audio files. It is not the WebAmp launcher (`music-player`) and it never opens the gallery lightbox. Style: `css/desktop-app-audio-player.css`, prefix `vd-player`. Scripts, in order: `audio-player-tags.js`, `audio-player-visualizer.js`, `audio-player-eq.js`, `audio-player.js`.
-- `audio-player-visualizer.js` provides five switchable modes (`bars`, `radial`, `wave`, `nebula`, `horizon`) exposed via `[data-visualizer-mode]` and `[data-viz-pill]`. It only paints its canvas, honours `data-animations="false"` / `prefers-reduced-motion`, adapts to dark/light schemes, and derives a harmonized cover palette when a readable cover swatch sets `--pl-cover` / `setCoverColor`. Loudness reaches the shell via `onEnergy(bass, energy)` and writes `--pl-pulse` only on `.vd-player-glow`. Theme attribute changes refresh that accent only while no cover tint is active.
-- `audio-player-eq.js` owns the 8-band `BiquadFilterNode` Web Audio chain (`60, 170, 350, 1000, 2400, 6000, 12000, 16000` Hz, `±12 dB`, soft ceiling limiter), 10 factory presets, analytical RBJ SVG frequency-response curve, and `localStorage` custom profile persistence (`aurago.audio-player.eq.v1`, max 24 profiles). The player wires `source -> eqChain -> analyser -> gain -> destination` inside `ensureGraph()`.
-- Playback, the folder queue, shuffle, repeat, speed, keyboard shortcuts, and media-session handlers stay in `audio-player.js`. Build rows once per folder load. Move the single meter on selection and update tags and duration in place. Keep timeline layout contained and skip layout of offscreen rows.
-- Only visible playback with motion enabled drives the spectrum loop. Pause and reduced motion allow single redraws for changes. Hidden tabs and minimized windows stop scheduling frames without stopping audio. Cap foreground paints at 30 fps and throttle inactive windows.
-- Visible copy uses `desktop.audio_player_*` keys across all 16 locales. Verify `node scripts/test-audio-player-eq.mjs`, `npm run check:ui`, and `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run 'TestAudioPlayer|TestDesktopAudioPlayer.*Browser'` including the 500-track playback test.
-- Media events publish idle/paused/playing/buffering/ended/error through the shared owner registration. Return asynchronous transport results, retain priority 60 and prevent late events or promises from claiming ownership after disposal. The shell subscribes to that state and delegates controls to the existing player.
+- `audio-player` is the native window for audio files. It is not the WebAmp launcher (`music-player`) and it never opens the gallery lightbox. Style: `css/desktop-app-audio-player.css`, prefix `vd-player`. The module loader lists the scripts in order: kit, tags, library, viz-signal, viz-gl, viz-cosmos, viz-matter, viz-worlds, viz-shapes, visualizer, eq, engine, list, wave, views, panels and `audio-player.js` last. `audio-player-visualizer-2d.js` and `audio-player-analysis-worker.js` load on demand by URL.
+- `audio-player.js` owns the shell: queue, transport, stage, cinema mode, menus, shortcuts, media session and the saved session. `-views.js` draws the library pages, `-panels.js` the four tabs (queue, lyrics, sound, visuals), `-list.js` the virtual song list, `-wave.js` the waveform seek bar. Settings live in `aurago.audio-player.prefs.v1`.
+- `audio-player-library.js` scans `Music` (all subfolders), reads tags in a small worker queue and caches tags, covers, analysis and play counts in IndexedDB `aurago-audio-player`. Playlists are plain `Music/Playlists/*.m3u8` files; `Favorites.m3u8` holds the favorites; lyrics are saved as `.lrc` next to the song. A playlist that could not be read keeps `paths = null` and must never be written back (`readable()`), and entries without a file stay in the list.
+- A song object carries its track number in `track`; queue entries wrap the song as `{ track }`. Test for `path` to tell them apart.
+- `audio-player-engine.js` plays on two `<audio>` decks for gapless joins and crossfades; the audible one carries `data-live`. Graph: deck, loudness, fade, EQ, effects (only while used), analyser, volume. `audio-player-eq.js` owns the 8-band chain, the presets, the response curve and the saved profiles (`aurago.audio-player.eq.v1`, at most 24).
+- `audio-player-visualizer.js` controls ten WebGL2 scenes (`MODES`). The `-viz-*.js` files register a scene with `AudioPlayerGL.scene(id, factory)`; shared passes, noise, bloom and the GPU budget live in `-viz-gl.js`, the beat and band analysis in `-viz-signal.js`. Quality `auto` refuses software rendering and falls back to the 2D renderer, whose flat modes map through `FLAT_MODES`. Shaders are our own; do not paste third-party code. A new scene needs a `mode_*` text in all languages and a picture `ui/img/audio-player/<mode>.webp` (320x180).
+- Only visible playback with motion enabled drives the frame loop. `data-animations="false"` and `prefers-reduced-motion` show a still picture; for the latter the stage offers a start button (`forceMotion`). Pausing lets the scene come to rest. Hidden and minimized windows stop drawing without stopping audio. `--pl-pulse` is written only on `.vd-player-glow`, and nothing over the canvas may use `backdrop-filter`.
+- Media events publish idle/paused/playing/buffering/ended/error through the shared owner registration. Return asynchronous transport results, retain priority 60 and prevent late events or promises from claiming ownership after disposal.
+- Visible copy uses `desktop.audio_player_*` keys across all 16 locales. Verify `node scripts/test-audio-player-eq.mjs`, `npm run check:ui`, and `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run 'TestAudioPlayer|TestDesktopAudioPlayer.*Browser'`.
 
 ## Synth Studio
 
@@ -2544,14 +2551,33 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   `is-inspector`) the graph and the inspector take turns. EasyDrag is not a mobile wide window.
   `appWindowMinSize` is 360×480. The responsive check also uses a 320 px viewport. Supported
   appearances there are Standard, Fruity light and Fruity dark. There is no Standard-light theme.
-- The Settings pane of the inspector ends with Connections (`[data-ed-connections]`, `renderConnections`
-  in `easydrag-detail.js`): the step's incoming wires first, then the outgoing ones, each as "From/To
+- Inspector modules: `easydrag-inspector-layout.js` (head, tab row, marks, the two sections
+  "Einstellungen" and "Notiz" under the fields, narrow layout), `easydrag-detail.js` (content and
+  events), `easydrag-inspector-settings.js` (settings and connections) and `easydrag-output.js`.
+  The last is the one output view: `ED.output.mount(ed, host)` then `show({node, step, simulation})`;
+  every surface that shows step output mounts it, so bounds, inert simulation data and the
+  `/files/`-only rule stay the same. The section heads carry `data-ed-pane` and are bound by the
+  inspector (`head.edBound`). A problem param `settings:key` or `on_error` opens Einstellungen.
+- Inspector large view (`[data-ed-detail-wide]`, from 1024 px of editor width): Eingabe, Parameter
+  and Ausgabe stand side by side over rail, palette and canvas. The covered parts are `inert`;
+  Escape and the Connections "Insert" button leave the view first; `frame.dispose()` gives the parts
+  back before `detail-closed`. The canvas keeps its size.
+- Opening the inspector focuses the inspector itself (step name as accessible name), never the
+  name field; F2 or a click renames. The focus hairline shows only when a key brought the user
+  (`is-kbd`; `:focus-visible` cannot tell after a scripted focus). A `sensitive_sink` field shows the
+  `shield` mark with `field_sink_hint`, not a text character.
+- Under a coarse pointer and below 480 px of panel width (`is-snug`) the head tile gives its room to the name.
+- The inspector head draws its icon buttons 28 px wide so a normal step name stays whole at 400 px.
+  "Test this step" shows its full words, then `detail_test_short`, then the icon; the short word
+  must be part of the full one in every language (label in name).
+- The settings section of the inspector ends with Connections (`[data-ed-connections]`, `renderConnections`
+  in `easydrag-inspector-settings.js`): the step's incoming wires first, then the outgoing ones, each as "From/To
   {step}" with the port the wire leaves (`ED.canvas.portLabel`). It is the keyboard way to what the
   canvas shows on wire hover only: Remove (`core.removeConnection`) and Insert a step (the same
   quick-add as the wire's insert button, `ED.palette.requestInsert`, which takes a `restoreFocus`
   callback so the focus returns to the row, not the canvas). Both buttons name both ends in
   `aria-label`. A read-only desktop and the run view list the wires without buttons. The list redraws
-  on every model change while the Settings tab shows (a signature of the rows keeps typing from
+  on every model change while the section is open (a signature of the rows keeps typing from
   redrawing it), also for an undo that touches no step; a redraw keeps the focus in the list (same wire,
   else the row now at that place, else the heading `[data-ed-conns-title]`).
 - Keyboard model of the canvas: Tab, Space and Enter keep ordinary control behavior, so the canvas
@@ -2772,22 +2798,49 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   (HTTP API, SSE, step and message codes): `internal/server/AGENTS.md` (CYD Creator) and
   `internal/cydcreator/AGENTS.md`. The `inst` object and the 4a↔4b seam are also specified in the local plan
   overview `docs/superpowers/plans/2026-10-10-cyd-creator-overview.md` (git-ignored).
-- Modules share `window.CYDCreatorParts` and load in the order of `DESKTOP_APP_ASSETS['cyd-creator']`:
-  core, api, events, the ten designer modules of plan 4b (directly after events, above the "plan 4b"
-  marker comment), code, dock, agent, home, the modules of plan 5 below the "plan 5" marker comment,
-  `cyd-creator-app.js` last. Keep both marker comments. The shell finds
+- Modules share `window.CYDCreatorParts` and load in the order of `DESKTOP_APP_ASSETS['cyd-creator']`
+  (`ui/js/desktop/core/module-loader.js`): core, api, events; then the designer foundation and parts
+  above the "plan 4b" marker comment: `geometry`, `model`, `render`, `ui` and `thumbs` (shared helpers:
+  `P.ui` for controls and dialogs, `P.thumbs` for device thumbnails), `canvas`, `interact`, `palette`,
+  `inspector-fields`, `icons`, `inspector`, `screens`, `designer`; then `code`, `dock`, `agent`, `home`;
+  then the plan 5 group below the "plan 5" marker comment: `serial`, `firmware-md5`, `flasher`,
+  `monitor`, `devices`, `transfer`; then `newproject`, `toolbar`, `panes` and `cyd-creator-app.js` last.
+  Keep both marker comments. The shell finds
   `window.CYDCreatorApp = { render, dispose, instances }` through `appGlobalName`. Each shell module stays
   below 1100 lines and starts with a purpose comment, `'use strict'` and `window.CYDCreatorParts`
   (`checkCYDCreatorModule`; `knownOversizedContinuations` does not exempt them; `app.js` is near 900 lines).
 - `cyd-creator-home.js` loads the versioned, transparent ImageGen logo from `ui/img/cyd-creator-home.webp`.
   Center it below recent projects within the scroll flow. Keep the alt text empty because the heading names the app.
-  Recent projects offer inline rename (`api.renameProject`) and a conditional live filter (`.cydc-home-filter`, shown only
-  for 5+ projects so 1–4-project height stays fixed). New Project enforces NV3041A portrait exclusion
-  (`syncOrientation()`), supports Enter-to-create on the name field, and clears dialog errors on input.
-- `cyd-creator-dock.js` shows build history (with `duration_ms` appended to `usageLine`), status, Copy log
-  (`data-cc-log-action="copy"`, 1.5 s `"Copied"` feedback), cancel, download, Problems, and tab registration.
-- `cyd-creator-app.js` builds one `inst` per window and composes dock, code, agent, home and, when
-  `P.designer` exists, the designer. `inst.flushAll()` → Promise<boolean> saves layout and code. `inst.api` is
+  The start screen has action cards (`.cydc-action-card`, `--agent` variant; Import ZIP `data-cc-import`), a
+  "Recent projects" list of cards (`li.cydc-project-row.cydc-home-card`; the whole card is the open button
+  `.cydc-project-open`; rename and delete are icon buttons in `.cydc-card-tools`) and thumbnails loaded lazily
+  (`IntersectionObserver`, `THUMB_PARALLEL = 2`, `THUMB_CACHE = 200`). A live filter (`.cydc-home-filter`) shows
+  only for 5+ projects so 1–4-project height stays fixed. Rename is a dialog ("Rename project") that calls
+  `inst.api.renameProject`. The logo `ui/img/cyd-creator-home.webp` sits below the list with empty alt text.
+- `cyd-creator-newproject.js` (`P.newProject.open(inst, {mode: 'agent' | 'designer', owner, refresh, disposed})`,
+  `P.newProject.themeName`) is the new-app dialog: board radios with status tags, theme cards, orientation as four
+  segments over a hidden `select[data-cc-field="orientation"]`, device language, and a live `aside.cydc-np-preview`
+  of the board. Enter in the name field creates. It enforces the NV3041A portrait exclusion and clears errors on input.
+- `cyd-creator-dock.js` (`PREFS_KEY` `aurago.cydcreator.dock.v1`) hosts three tabs, `log` (Build log), `monitor`
+  and `problems` (`TAB_ORDER`, `TAB_ICONS`). It shows build history (`duration_ms` in `usageLine`), status, Copy log
+  (`data-cc-log-action="copy"`, 1.5 s `"Copied"`), cancel, download and a collapse toggle (`.cydc-dock-toggle`;
+  double-click on the handle or bar also toggles). The height is `--cc-dock-h`, set by `setHeight` (default 220 px,
+  minimum 120 px); `.cydc-app .cydc-dock` uses it. Without saved prefs the dock starts collapsed in a window
+  narrower than 820 px or shorter than 560 px (`FOLD_WIDTH`, `FOLD_HEIGHT`), and in Design mode; its first Design-mode
+  height is at most 30 % (`DESIGN_SHARE`). The log keeps 5000 lines (`LOG_MAX_LINES`). Opening it
+  emits `dock:open`, on which the pane bar folds its sheet in a compact window.
+- `cyd-creator-toolbar.js` builds the toolbar (`P.toolbar.build/wire/render/renderSave/mailSlot/stateCard/loading/
+  toolchain`): home (`.cydc-toolbar-home`), project title and board chip, Design/Code mode segments (`.cydc-seg`,
+  `aria-pressed`), read-only, reconnecting and save chips (`.cydc-save`, role status), then Versions, Export, Devices
+  (the OTA dialog), Flash (normal), Build (primary) and a "More actions" button (`data-cc-action="more"`,
+  `.cydc-toolbar-morebtn`). `COMPACT_WIDTH` is 620 px; the secondary toolbar buttons turn icon-only below 1180 px.
+- `cyd-creator-panes.js` (`P.panes.create(inst, view)` returns `{el, show, sync}`) sets `data-cc-pane` on the
+  workbench. Design panes are screens, widgets, properties and agent; Code panes are files and agent. In the compact
+  layout (620 px and below) the pane bar (`.cydc-panebar`, `.cydc-pane-tab`) switches between them; `.cydc-pane-label`
+  hides at 419 px.
+- `cyd-creator-app.js` builds one `inst` per window and composes the toolbar, panes, dock, code, agent, home and,
+  when `P.designer` exists, the designer. `renderToolbar` builds its Flash, Devices (OTA) and Export buttons from
+  the `can` object and shows each only when its module loaded. `inst.flushAll()` → Promise<boolean> saves layout and code. `inst.api` is
   `Object.create(P.api)` whose `startJob` flushes first and throws the save error when that fails (override
   single methods, never replace `P.api`). `inst.uploadAsset(file)` (not `inst.api.uploadAsset`) flushes the
   layout first and then re-reads it. `inst.confirm` and every `P.dialog.open` pass `owner` (a `P.util.bag`),
@@ -2842,14 +2895,31 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   `group.*`, `prop.*`, `event.*`, `action.*`, `transition.*`, `issue.*` and `designer.*`; shell code reads
   them with `t.or(key, fallback)` / `t.has` (the dock falls back to the English Issue message). `t(key,
   vars)` fills `{{name}}` and `{name}`. Shell CSS classes stay distinct from the designer's global ones
-  (`.cydc-tag`, `.cydc-pill`, `.cydc-form-*` here; `.cydc-badge`, `.cydc-chip`, `.cydc-field*` belong to 4b), and the
-  designer rules live at the end of the stylesheet in the section that starts with
-  `/* ==== CYD Creator designer (plan 4b) — begin` (the theme-token test stops there). No
+  (`.cydc-tag`, `.cydc-pill`, `.cydc-form-*` here; `.cydc-chip`, `.cydc-field*` belong to 4b). No
   alert/confirm/prompt: `P.dialog` (core) and `inst.confirm` render inside the window, and one shared key
   listener lets only the newest dialog in the focused window handle Escape and Tab.
 - Config section `ui/cfg/cyd_creator.js` (strings in `ui/lang/config/cyd_creator/`): `cyd_creator.model` is a
   provider ID from the shared provider dropdown ("" = main LLM); its sidebar icon is slot 123 of the 11×12
   sprite (`ui/AGENTS.md`).
+- Styling: five stylesheets, loaded in this order by `appStyles(...)` in the module loader:
+  `desktop-app-cyd-creator.css` (the `.cydc-app { --cc-* }` token block, base, scrollbars, icon art, controls,
+  primitives, banners, dialogs), `-shell.css`, `-code.css`, `-designer.css` (between the "CYD Creator designer (plan
+  4b) — begin/end" markers) and `-device.css` (plan 5 markers). Every selector starts at `.cydc-app`;
+  the drag ghost `.cydc-drag-ghost` is the only body-level selector. Colours come only from `--cc-*` tokens, which
+  alias the desktop material tokens (`--vd-mat-*`) through `--cc-mat-*`; the designer's token block
+  `.cydc-app, .cydc-drag-ghost {…}` is the only place with literal colours.
+- `.cydc-app` uses `overflow: clip`, not `hidden`: a hidden frame still scrolls when a control inside takes focus.
+- Layout: `.cydc-app` is `container: cydc-app / inline-size`; shell breakpoints are max-width rules at 1179, 960,
+  820, 700, 620, 560, 440 and 419 px. Named containers: `cydc-bar`, `cydc-stage`, `cydc-status`, `cydc-screens`,
+  `cydcagent` (`container-type: size`), `cydcflash` and `cydcmon`. Height containers `cydc-left-top` (max-height
+  380 px) and `cydc-left-bottom` (300 px) size the left column. Check marks and switch knobs are `::before` boxes
+  on the input with `pointer-events: none`, so the input is the hit target.
+- Text: sizes and decimals go through `P.format.number(v, digits, min)` and `P.format.bytes`, never `toFixed`
+  (the exceptions are the fallback inside `P.format.number` and CSS custom properties in `cyd-creator-thumbs.js`).
+  Long widget names and "Screen settings" carry soft hyphens (U+00AD) in the non-English locale files; `en.json`
+  has none. `d.softLabel(type)` keeps them for the palette tile name (`cyd-creator-palette.js`); `d.label(type)`
+  strips them for plain text and `aria-label`. Palette tiles are at least 100 px wide (`minmax(100px, 1fr)`).
+  `TestDesktopCYDCreatorDesignerBrowser` checks that German names break only at spaces and soft hyphens.
 - Verify: `npm run test:cyd-creator-shell`, `go test ./ui -run '(?i)CYDCreator'` and, with
   `AURAGO_RUN_BROWSER_SMOKE=1`, `TestDesktopCYDCreatorShellBrowser` (screenshots in `reports/cyd-creator/`,
   backend `ui/testdata/cyd-creator-fixture.js`, whose EventSource keeps `lastEventId` like a browser) and
@@ -2869,11 +2939,16 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   Shared motif/artwork/export rules live in `assets/cyd-icons/AGENTS.md`; category translations follow the catalog's category IDs.
 - Inspector asset rows (`cyd-creator-inspector-fields.js`, `cyd-creator-inspector.js`) place the Icon library chip inside `.cydc-asset-row` next to Upload image with the format hint below. Multi-selection shows the combined bounding box in `.cydc-insp-sub`, quick-action chips (`.cydc-multi-actions` inside `<fieldset>`), and clickable `.cydc-multi-item` rows to narrow selection to one widget.
 - Canvas toolbar & viewport (`cyd-creator-canvas.js`, `cyd-creator-interact.js`) include Undo/Redo (`canUndo`/`canRedo`), Duplicate, Lock/Hide `aria-pressed` sync, a live `.cydc-hud` coordinate/dimension readout during drag and resize, `Ctrl/Cmd+wheel` zoom, and widget double-click to select, open Properties, and focus the first editable field (`prop:text`, `prop:title`, `name`).
+  Fit (`fit(auto)`) measures the viewport's border box (`offsetWidth`/`offsetHeight`, a zero width returns) and
+  picks the largest `ZOOM_STEPS` value that fits; its ResizeObserver observes the viewport with
+  `{ box: 'border-box' }`. The stage keeps `PAD` (24 px) and the device frame keeps `BEZEL` (14 px), which `fitZoom`
+  subtracts together with the label height. In `.cydc-canvas-stage` a `@container cydc-stage` rule may lower
+  `padding-block` (12 px and 8 px at narrow and short stages) but never raise it.
 - Image widgets fit their source proportionally into the current widget rectangle, including live resize previews, masks and all animation frames. Icon insertion/replacement preserves that rectangle, including edits made during import. The picker size selects source resolution and memory use; it is independent of image widget geometry. Button icons retain their selected source size.
-- The eleven designer modules load right after `cyd-creator-events.js` in this order (`cydDesignerScripts`,
-  `TestCYDCreatorDesignerModulesLoadInOrder`): `cyd-creator-geometry`, `-model`, `-render` (pure, run in Node),
-  `-canvas`, `-interact`, `-palette`, `-inspector-fields`, `-icons`, `-inspector`, `-screens`, `-designer` last; each stays
-  below 1100 lines (`TestVirtualDesktopFirstPartyJSFilesStayBelowLineBudget`). `P.designer.create(inst)` returns
+- The designer modules load right after `cyd-creator-events.js` in the order given in the module list above
+  (`cydDesignerScripts`, `TestCYDCreatorDesignerModulesLoadInOrder`); `-geometry`, `-model` and `-render` are
+  pure and run in Node, `-ui` and `-thumbs` are shared helpers, `-designer` loads last. Each stays below 1100 lines
+  (`TestVirtualDesktopFirstPartyJSFilesStayBelowLineBudget`). `P.designer.create(inst)` returns
   `{mountCanvas, mountPalette, mountScreens, mountInspector, reveal, dispose, state}` (`state`: the internal
   designer object, read-only, for tests and diagnostics). Snap and grid persist in `localStorage`
   `aurago.cyd-creator.designer.view`; the clipboard is shared by all designer windows of the document and stores
@@ -2949,18 +3024,20 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   `P.designerInspector.LIMITS`; `P.designerFields.HEX` and `MAX_UPLOAD_BYTES`. Hand mirrors without a source
   check: render's inline style clamps (the values of the pinned `LIMITS.style`), `P.model.STYLE_KEYS` and the op
   semantics of `patch.go` (behaviour tests only).
-- CSS: the designer section ends at `/* ==== CYD Creator designer (plan 4b) — end`; keep that end marker, plan
-  5's CSS test requires it before its own section. `TestCYDCreatorDesignerStaticContracts/css` checks: every
+- CSS: the designer rules live in `desktop-app-cyd-creator-designer.css` between `/* ==== CYD Creator designer
+  (plan 4b) — begin` and `— end`; keep both markers. `TestCYDCreatorDesignerStaticContracts/css` checks: every
   selector starts at `.cydc-app` or the body-level `.cydc-drag-ghost`; literal colours (hex, `rgb()`/`hsl()`, named)
   stand only in the token block `.cydc-app, .cydc-drag-ghost {…}` (marks over the device preview that read on every
   device theme); every `var()` in the section is a `--cc-*` token the stylesheet defines, and the file has no
   `--ccd-*`; `.cydc-canvas-stage` padding = `PAD` (24), `.cydc-device-frame` padding = `BEZEL` (14) and
   `.cydc-device-label` margin-top + min-height = `LABEL_H` (the `cyd-creator-canvas.js` constants `fitZoom`
   subtracts); non-active screen rows stay on one line and their tools change only `visibility` on hover or focus;
-  no rule sets the dock's height (`cyd-creator-dock.js` limits only its first, unsaved Design-mode height to
-  30 %); the `@container cydc-app (max-width: 820px)` rule shows `.cydc-left` again in Design mode. Conventions
-  without a test: status text through the `*-ink` tokens, solid fills `--cc-accent-deep`/`--cc-on-accent`; at
-  560 px the left column becomes a strip above the canvas (Code mode keeps the shell layout); `@media
+  the dock's height is the `--cc-dock-h` token that `cyd-creator-dock.js` sets (the shell's `.cydc-dock` reads it;
+  base default 220 px), and the first unsaved Design-mode height stays within 30 %; the `@container cydc-app
+  (max-width: 820px)` rule shows `.cydc-left` again in Design mode. Conventions without a test: status text
+  through the `*-ink` tokens, solid fills `--cc-accent-deep`/`--cc-on-accent`; at 820 px and below the designer's
+  left column sits beside the canvas (`minmax(150px, 190px)`), and at 620 px and below the shell shows the pane bar
+  (`.cydc-panebar`) instead; `@media
   (forced-colors: active)` keeps the device preview's own colours and marks selection, handles, pressed tools and
   chips and the shell's Design/Code switch with `Highlight`.
 - Preview fonts `CYD Montserrat` 500 and `CYD JetBrains Mono` 400 (latin and latin-ext `woff2`, fontsource 5.3.0)
@@ -2991,8 +3068,8 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   below the "plan 5" marker comment, between `cyd-creator-home.js` and `cyd-creator-app.js`
   (`cydCreatorFlashModules`, also in `cydCreatorShellModules`). `app` attaches the monitor right after the dock
   (`inst.monitor = P.monitor.attach(inst)`, disposed with `inst.projectBag`), before the agent panel exists: the
-  monitor looks `inst.agent` up when "Attach log" is used. Toolbar Flash, OTA and Export and the start screen's
-  Import ZIP card show only when their module loaded.
+  monitor looks `inst.agent` up when "Attach log" is used. Toolbar Flash, Devices (the OTA button, labelled "Devices")
+  and Export and the start screen's Import ZIP card show only when their module loaded.
 - Web Serial (`P.serial`): `P.serial.manager` is the page's single owner of the port (a port opens once per
   page). Owners are `flasher` (exclusive) and `monitor` (revocable: a flash makes the monitor close the port
   first, and the monitor reopens it afterwards). It covers CYD Creator only: a port Quick Connect holds is
@@ -3011,11 +3088,16 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   and `X-CYD-SHA256` before anything is written. The build decides the AuraGo link: its image contains the
   heartbeat path literal `/api/cyd-creator/device/heartbeat` (only link firmware has it). When it does and the user
   may mint (not read-only, OTA on), the flasher mints a device after the download (`P.api.mintDevice`) and writes
-  the blob at its `config_offset`, which must equal the board's `caps.boards[].config_offset`. Install modes
+  the blob at its `config_offset`, which must equal the board's `caps.boards[].config_offset`. For HTTP, ask
+  after detecting the link in the downloaded build, before minting or writing. Send the exact displayed
+  `confirmed_http_url` for that attempt only. Cancellation leaves the board and device record unchanged.
+  Install modes
   (decision D1): Automatic (default) keeps the settings only when this browser's board record (`localStorage`
   `aurago.cydcreator.boards.v1`, per project and MAC: chip, board profile, minted device; server device rows have
   no MAC) matches the connected board's MAC, chip and board profile and the partition table on the board (MD5 of
-  0x8000, 3 KiB, read back) equals merged.bin's; else it is a full install. Keep settings writes firmware.bin at
+  0x8000, 3 KiB, read back) equals merged.bin's. Otherwise Automatic performs a full install. Explicit Keep
+  checks the same table even without a record. Mismatch or read failure stops before any write, record
+  change or baud retry (`PARTITION_MISMATCH`). Keep settings writes firmware.bin at
   0x10000 and erases otadata (8 KiB 0xFF at 0xE000, so app0 boots even after an OTA into app1); Full install
   writes merged.bin at 0x0 (wipes touch calibration and Wi-Fi) and drops the board's records before writing.
   Every flash rewrites the cydcc config partition (the blob, else 4 KiB 0xFF at `config_offset`), so no earlier
@@ -3053,9 +3135,9 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   `ui/lang/cyd_creator` files; `TestCYDCreatorFlashKeysExistInAllLocales` lists the members of every dynamic family
   (`flash.unsupported_`, `flash.phase_`, `monitor.status_`, `devices.state_`, `transfer.limit_`, `transfer.busy_`,
   `transfer.import_`); errors reuse 4a's `error.<CODE>`.
-- CSS: the section between `/* ==== CYD Creator flash, monitor and devices (plan 5) — begin` and `… — end` (both
-  with U+2014) follows the designer's end marker; `TestCYDCreatorFlashStylesheetSection` allows no literal colour
-  or colour function, only `--cc-*` tokens the stylesheet defines and only selectors scoped to `.cydc-app`.
+- CSS: the plan 5 rules live in `desktop-app-cyd-creator-device.css` between `/* ==== CYD Creator flash, monitor and
+  devices (plan 5) — begin` and `… — end` (both with U+2014); `TestCYDCreatorFlashStylesheetSection` allows no literal
+  colour or colour function, only `--cc-*` tokens the stylesheet defines and only selectors scoped to `.cydc-app`.
 - Verify: `npm run test:cyd-creator-flash`, `go test ./ui -run '(?i)CYDCreator'` (plan 5 adds the module, offset,
   vendor, wiring, stylesheet, devices/transfer and key tests) and, with `AURAGO_RUN_BROWSER_SMOKE=1`,
   `TestDesktopCYDCreatorFlashBrowser` (fixture `ui/testdata/cyd-creator-flash-fixture.js`: fake `navigator.serial`
@@ -3440,7 +3522,8 @@ buttons and menu popovers remain excluded from those gestures.
   interpolate via `.replace`. Do not hardcode `K`/`M`, `Radio`, or
   `AuraGo Radio` there.
 - Mission Control formatting rules live in the "Mission Control contract"
-  section. Keep SIP/Noisemaker duration formatting unchanged.
+  section. Keep Noisemaker duration formatting unchanged; the Phone app formats
+  its call times with `SipPhonePeople` (`duration`, `clock`).
   System World shows localized timestamps; compact uptime reuses
   `desktop.system_info_uptime_days_hours`, `desktop.system_info_uptime_hours_minutes`
   and `desktop.system_info_uptime_minutes`. Budget uses `desktop.looper_cost`;
@@ -3478,8 +3561,8 @@ buttons and menu popovers remain excluded from those gestures.
   to Internet and allow Offline; otherwise explain why only Offline is available.
   Send the explicit selection on launch and keep labels in all 16 Desktop locales.
 - Looper log durations use `desktop.looper_duration_ms` and
-  `desktop.looper_duration_s`. Do not hardcode `ms`/`s` there. Leave SIP
-  and Noisemaker `formatDuration` unchanged.
+  `desktop.looper_duration_s`. Do not hardcode `ms`/`s` there. Leave Noisemaker
+  `formatDuration` unchanged.
 - OpenSCAD, Homepage Studio, and the first minute of Noisemaker elapsed time use
   `desktop.noisemaker_progress_elapsed` with `{{seconds}}`. Noisemaker switches
   to the library's minutes and seconds formatter after that. Do not
@@ -3512,7 +3595,8 @@ buttons and menu popovers remain excluded from those gestures.
   older request, the shown path changes only after a successful listing, rows carry their absolute
   `data-path` for every action, and closing the panel or window disposes the navigator. Verify with
   `npm run test:ui-regressions`.
-- SFTP copy and move pick their destination with the central save dialog over an absolute SFTP source (`chooseSFTPDestination`, `remember: false`). Keep `nav.dialogController` aborted on dispose, as `quickconnect-sftp-navigator.js` does.
+- The Files tab is `quickconnect-files-panel.js`, uploads are `quickconnect-upload-queue.js`; the launchpad only creates them and calls `open`/`close`/`dispose`. SFTP copy and move pick their destination with the central save dialog over an absolute SFTP source of the panel's root (`chooseDestination`, `remember: false`) and send the dialog's `overwrite`, so it asks only once. Keep `nav.dialogController` aborted on dispose, as `quickconnect-sftp-navigator.js` does.
+- The upload queue belongs to the window: closing the panel or switching the session never aborts it. Its dialogs pass `keepOnSessionSwitch`. It sets `win.beforeClose` and, because logout refuses a close guard without one, also registers a session action; keep the two together. A listing on screen stays when opening another folder fails; only access-wide errors replace it.
 - `quickconnect-serial.js` owns the serial session controller: profiles, bounded
   in-memory RX/TX capture, ANSI/hex display and the browser/host connection
   lifecycle. `quickconnect-serial-model.js` (profile schema, hex codec, error
@@ -3523,12 +3607,12 @@ buttons and menu popovers remain excluded from those gestures.
   payload bytes never reach logs, persistence or an LLM. See
   `documentation/quick-connect-serial.md` and `internal/desktop/AGENTS.md`.
 - Quick Connect has one active connection per window. Serial, SSH and VNC switches
-  invalidate old callbacks before cleanup; the Files tab remains SSH-only. Cancel
+  invalidate old callbacks before cleanup; the Files tab serves SSH and RDP devices. Cancel
   pending device choices and close late opens after policy/auth/window disposal.
   Browser serial requires a trusted user gesture and always uses the browser's
   picker. No automatic reconnect. Embedded apps deny `serial` in their frame policy.
 - Quick Connect requests `devices?quick_connect=1` and lists only explicit
-  `ssh`/`vnc` entries with the server's `quick_connect: true` eligibility flag;
+  `ssh`/`vnc`/`rdp` entries with the server's `quick_connect: true` eligibility flag;
   device types and stored protocol flags alone never prove remote access.
   Unconfigured legacy discovery rows need a protocol greeting; configured offline
   connections remain listed. An explicit `device_id` launch may retain an
@@ -3602,6 +3686,37 @@ buttons and menu popovers remain excluded from those gestures.
   (kept for re-renders when localStorage is blocked) and a dialog id counter. The
   launchpad file is on the line-budget list (`ui/desktop_js_line_budget_test.go`),
   so pure helpers belong in the console module.
+- Quick Connect module roles (all bundled inside the Desktop shell IIFE):
+  - `quickconnect-console.js` also owns the device list visibility (`createListView`),
+    the end screen (`endScreen`), notices (`createNotifier`, role `status`, closed by a
+    click) and the field errors of the server dialog (`aria-invalid`, focus on the
+    first invalid field). The stylesheet alone decides the stacked layout through
+    `--qc-layout` on `.vd-quick-connect`; the scripts read that value and never a width.
+    The number 600 lives only in the stylesheet. In the stacked layout the covered
+    session is `inert` and keeps its size.
+  - `quickconnect-login.js` (`QuickConnectLogin`, after the console) owns the sign-in
+    dialog (`prompt`), turns an `auth_prompt` message into it (`answerServer`) and maps
+    SSH error and end codes to text (`errorText`). `QuickConnectRDP.promptPassword` is a
+    thin call of `prompt`. Server texts (name, instruction, prompt labels) go through
+    `cleanTerminalText` and are set as text in their own elements under a label that
+    names the remote side; AuraGo's own sentence is a separate element. Answers live
+    only in the inputs and the returned array.
+  - `quickconnect-rdp.js` hands user, domain and password to IronRDP only through
+    `backend.credentialsCallback`. Since 0.9.0 the client ignores `withUsername`,
+    `withPassword` and `withServerDomain` and refuses every NLA connection without the
+    callback. Verify the real client with `TestDesktopQuickConnectRDPSignInBrowser`,
+    also after every IronRDP update.
+  - `quickconnect-terminal.js` (`QuickConnectTerminal.attach`) owns the context menu,
+    the find bar, the keys, the clipboard and the text size of the SSH and serial
+    terminals. Ctrl+C interrupts unless text is selected; F5 and Ctrl+N are never
+    taken, they belong to the remote program. `dispose` removes every listener and
+    element; the owner disposes xterm.
+  - The serial modules (`quickconnect-serial*.js`) never name the other Quick Connect
+    modules. They take optional hooks from the launchpad: `isViewShown()` and
+    `onTerminal(term, mount)`, which returns the dispose function of the terminal
+    module.
+  - Server text (device, SSH and RDP messages) is shown as text only, never as markup,
+    and the server's detail stays a separate dim line (`desktop.qc_error_detail`).
 - Quick Connect session status has one writer: `setSessionStatus({ state,
   protocol, deviceId, target, name })` in `renderQuickConnect`. Never write the
   status bar, `.vd-qc-session-name` or a row's `.active`/`data-conn` anywhere else.
@@ -3621,7 +3736,7 @@ buttons and menu popovers remain excluded from those gestures.
   the state (`disconnected` shows as `idle`). All other rows are `data-conn="idle"`.
 - Quick Connect keyboard model: `wireKeyboard` on the app root maps `/` to the
   search field unless focus is in an input, textarea, select or contenteditable
-  (xterm's helper textarea counts). In the search field ArrowDown focuses the first
+  (xterm's helper textarea counts). A hidden device list is shown first (`revealList`). In the search field ArrowDown focuses the first
   visible row (first serial profile under the serial filter), Enter connects the
   first device row and Escape clears a non-empty query. Rows move with arrows, Home
   and End; ArrowUp on the first row returns to the search field. Tabs move with
@@ -4614,7 +4729,7 @@ buttons and menu popovers remain excluded from those gestures.
   stay out of the material layer and read no `--vd-mat-*` token: the Radio receiver
   (`radio.css`), RTL-SDR, ESPSDR, TeeVee (`teevee.css`), Galaxa (`galaxa-deluxe.css`),
   Retro Games, Minigolf (its `--mg-*` aliases read the `--vd-theme-*` bridge
-  tokens), the SIP-phone hardware chrome and the Home Assistant switchboard
+  tokens) and the Home Assistant switchboard
   cabinet (`ha-switchboard.css`). `desktop-app-common.css` forces no role on the
   regions that apps paint themselves: every app paints its own bars, sides, fields,
   buttons, cards, dialogs and roots in its own stylesheet, so its role wins. The file
@@ -4780,7 +4895,7 @@ buttons and menu popovers remain excluded from those gestures.
   as `--sw-bar-h`; the inspector, plan, tour, message, street help and the rail
   height derive from it. Do not hard-code a bottom offset for those panels.
   The email export in that bar is the same envelope icon as in every other app.
-- Galaxa and SIP-phone hardware chrome remain excluded.
+- Galaxa remains excluded.
 
 ### Desktop Phase 3 contract
 
@@ -4804,7 +4919,7 @@ buttons and menu popovers remain excluded from those gestures.
 - `aura-drift-*.js` implements Aura Drift, a first-party offline Virtual Desktop racer:
   a three.js 3D view (default) with a Canvas 2D fallback. The `aura-drift` entry in
   `js/desktop/core/module-loader.js` loads `vendor/aura-drift/three-runtime.js` (three.js
-  0.187.0 IIFE) first, then 59 app modules in the load order of `module-loader.js` (that list is
+  0.187.0 IIFE) first, then the app modules in the load order of `module-loader.js` (that list is
   the authority; it includes the career, surface, foliage and city modules), and last `aura-drift.js`, which exposes
   `window.AuraDriftApp = { render, dispose, stats }`. Shared state lives on
   `window.AuraDriftCore` (`CARS` 8, `DRIVERS` 8, `WEAPONS` 27, `TRICKS` 16, `MODES` 7,
@@ -4814,12 +4929,70 @@ buttons and menu popovers remain excluded from those gestures.
   `aura-drift-fx-resources.js` owns `CAR_GEO`, `FEATHER_SETS`, `stepParticles` and `createSkidRibbon`,
   `aura-drift-shell-support.js` owns the stale-loader guard (`AD.shellMissingModules`), the no-op
   post pass, the menu labels and the daily seed, and `aura-drift-cars.js` owns `AD.drawWeapons2D`.
+- `aura-drift-envmap.js` owns the sky shader and the PMREM environment (`AD.skyMaterial`, `AD.buildEnvMap`).
+- `aura-drift-pictures.js` owns the painted picture pack (`ui/3d/aura-drift/pictures-v1`: driver
+  portraits calm and angry, the marshal, the weapon icon sheet and the brand mascot sheet): it loads once
+  on first use, scales every picture once per device pixel size, draws a neutral stand-in until then
+  (`AD.drawPortrait`, `AD.drawWeaponGlyph`) and hands the DOM self-repainting canvases
+  (`AD.driverBadgeNode`, `AD.weaponIconNode`). Users hold it with `AD.acquirePictures` and
+  `AD.releasePictures` (the HUD, the last release calls `AD.disposePictures`). Guard:
+  `scripts/test-aura-drift-pictures.mjs`.
+- Roadside boards: `aura-drift-look.js` (second block, `AD.boards`) paints the sponsor boards (1280x448)
+  and the comic sign atlas (2048x1024); `aura-drift-props.js` mounts them and repaints when
+  `AD.boards.ready()` settles. The board painters live in `aura-drift-look.js`, not in props.
+- `aura-drift-garage.js` owns the garage showcase (`AD.createGarage`), used by the 3D renderer.
+- `aura-drift-paint.js`: car paint material: lacquer, flakes and sliding roadside reflections (`AD.paintReady`, stub).
+- `aura-drift-pickups.js` owns the 3D drawing of item boxes, surprise gifts, their pickup burst and both boost
+  pads (`AD.createPickups`, instanced, one material per part; the low tier drops the inner glass, motes and light
+  quads). The simulation keeps positions, radius and respawn. Blends must leave the target alpha alone (wet road
+  mirror). Pure part `AD.pickupMath`, guard `scripts/test-aura-drift-pickups.mjs`.
+- `aura-drift-wet.js`: wet road: puddles, ripples and neon reflections (`AD.wetReady`, stub).
+- `aura-drift-flames.js` (`AD.createFlames`, fixed pools, one draw call each): exhaust shells, shock discs,
+  road pools and, on high and ultra, tail-lamp trails while boosting. Called by `aura-drift-fx.js`.
+- `aura-drift-ambient.js` (`AD.createAmbient`, `gl()` quality): birds, motes, drones (metro), tumbleweeds,
+  light shafts, harbour and metro searchlights, placed once from the seed and animated on the GPU. It is built
+  once with the full amount; a tier change only sets draw counts (a rebuild cost 250 ms mid-race). Clouds
+  and gusts are not here: they are `AD.atmos` in `aura-drift-sky.js`. Ground light at night is in
+  `aura-drift-terrain.js` (`LAND_GLOW`). Not in `AD.sceneReady` (no `ready` promise).
+- `aura-drift-heroes.js` (`AD.createHeroes`, `AD.heroBudget`, `AD.HERO_PACK`): eight textured hero props in
+  corner groups, pack `ui/3d/aura-drift/heroes-v1`. Two levels per model, instanced, near and far instances
+  with a fade. Its `ready` promise is part of `render3d.sceneReady()`.
+- `aura-drift-fx-weapons.js` (`AD.createWeaponFx`, `AD.carRim`): frost decals and ice shards, oil film, the
+  disco cones, spots and mirror ball (the sky only tints the hemisphere light for disco), popcorn, stun arcs
+  over a stunned car and the overdrive rim. Presentation only, fixed pools.
+- `aura-drift-pickups.js` (`AD.createPickups`, `AD.pickupMath`): item boxes, gifts, the burst shards and
+  boost pads (super-turbo lightning plate). Draws the `fs.crates` and `fs.pads` of the simulation; never
+  writes them. Low tier: one opaque box, no shell, no glow, no pad spill. Shadows for boxes and gifts only
+  on `gl.casters === 2`. `AD.pickupMath` is also used by `aura-drift-zombie-view.js` (the road work
+  barrier stand-in of the zombie is built from its rounded solids). No `ready` flag, no test of its own.
+- `aura-drift-celebrate.js`: finish fireworks, confetti and podium light (`AD.celebrateReady`, stub).
+- `aura-drift-space.js` (`AD.createAudioSpace`, `AD.AUDIO_SPACES`): the stage between the sound sources and the
+  master. One input per kind (engine, sfx, amb, world, music, ui, hit, send). `SPACES` holds the reverb per
+  biome and the `trim` in dB that brings a normal race to about -16 LUFS; `covered` is the short dense
+  space under a bridge deck. Engines get a 4.8 kHz presence dip of -4.5 dB; music ducks by up to -5.5 dB
+  while racing. Pass-by air of the roadside objects walks `AD.passPoints`.
 - Career: `aura-drift-career.js` holds the pure rules (24 events, stars per goal, chapter gates,
   ranks, storage key `aurago.desktop.aura-drift.career.v1`); `aura-drift-ui-career.js` draws the
   chapter map, event card and podium. Guard: `scripts/test-aura-drift-career.mjs`.
 - Surfaces and scenery: `aura-drift-surfaces.js` (`AD.surfaces`, stand-ins until the WebP arrives),
   `aura-drift-foliage.js` (card trees, treeline), `aura-drift-city.js` (Big City towers and street).
   Guards: `scripts/test-aura-drift-surfaces.mjs`, `scripts/test-aura-drift-foliage.mjs`.
+- Aura Drift budgets (the validators are the authority): each car GLB at most 1.75 MiB and 36 000 triangles,
+  car pack 14 MiB (`cars-v2`); `v1` kit 18 MiB; hero pack 5 MiB (`heroes-v1`, validator in
+  `scripts/test-aura-drift-heroes.mjs`); picture pack 2 MiB (`pictures-v1`); songs 12.5 MiB in all (ten
+  songs at 102 kbps), sfx 7 MiB, engines 2.5 MiB, manifest 192 KiB (`build-aura-drift-audio.mjs`).
+- Must not break in Aura Drift:
+  - The one text sprite rule: every HUD label is a cached sprite painted on a CPU canvas
+    (`{ willReadFrequently: true }`, the `CPU` constant of `aura-drift-hud-widgets.js`). On an accelerated
+    canvas Chrome sometimes draws the letters of a label that is new in this frame before the glyph atlas
+    holds them, and the broken letters then stay in the cache. Never paint HUD text on a GPU canvas.
+  - `AD.atmos` (`aura-drift-sky.js`) owns the shared clock and noise (`uAtT`, `uAtNoise`, `uAtCloud`) and the
+    gust function (`gustGlsl`). Grass, trees, road shadows and ambient layers take these uniforms; a second
+    clock would make the grass and the trees gust out of step.
+  - `render3d.sceneReady()` waits for the parts of the scene: flora pack, heroes, pet decor, landmarks,
+    spider, zombie, terrain, road, biome, surfaces and the shader compile. A new part that is first drawn
+    in the opening race frames must join that list, or the intro swing stutters.
+  - Pickups and the other effect layers read `race.features` and never write it (presentation only).
 - Simulation: fixed 120 Hz via `AD.createScheduler` with a five-substep clamp. Only the seeded
   PRNG (`race.rng`, features rng) drives `AD.stepRace`, so input tapes replay identically at
   30, 60 and 144 render FPS. Presentation never writes simulation state; the ghost runs with
@@ -4829,6 +5002,9 @@ buttons and menu popovers remain excluded from those gestures.
   car right on screen in every mode. The 2D fallback rotates the world (`AD.screenRotation`).
   The earlier fault was a fixed north-up camera, not the physics. Guard:
   `scripts/test-aura-drift-camera.mjs` and `TestDesktopAuraDriftSteeringBrowser`.
+- A rival at the camera or between camera and player is taken away fully and quickly (`AD.carCamFade`, measured to
+  its body, with hysteresis in the actors). Do not leave a trace: even 4 % keeps its lamps and contact shade.
+- In GLSL never give `pow` a base that can be negative or rounds below zero: square by multiplying, clamp a dot first.
 - Control feel (Andi's play-test): short corrections must be restrained, while a held key may
   wind on the full wheel lock. `readInput` tracks uncurved `rawSteer` (`AD.digitalSteer`)
   separately from `AD.steerCurve` (progressive, `AD.STEER_LINEAR` = 0.60, odd/clamped, ±1 still
@@ -4878,10 +5054,11 @@ buttons and menu popovers remain excluded from those gestures.
   keeps north/reverse transform clean); live HUD renders `AD.lockTarget` reticle, `HIT!` crosshair flash, transient 2.6 s weapon hint pill,
   `MINI`/`FLAT`/`REAR VIEW` status pills, and incoming `anvil_shadow`/`shrink_bolt` threat arrows (`aura-drift-hud.js`, `aura-drift-hud-fx.js`).
   Garage showcase (`render3d.orbitShowcase`, `honkShowcase`) supports pointer drag-to-orbit and click-to-honk; the Controls tab includes a
-  27-weapon Arsenal reference grid (`aura-drift-ui.js`). Audio adds 11 own-synthesis SFX groups (`weapon.banana_drop`, `weapon.banana_slip`,
+  27-weapon Arsenal reference grid (`aura-drift-ui.js`). Audio adds 11 SFX groups (ElevenLabs recordings; `weapon.banana_drop`, `weapon.banana_slip`,
   `weapon.trampoline_drop`, `weapon.trampoline_boing`, `weapon.anvil_drop`, `weapon.anvil_clang`, `weapon.shrink_fire`, `weapon.shrink_hit`,
-  `sting.hit_confirm`, `sting.clean_lap`, `sting.hit_streak`), bringing the pack to 242 Ogg files (verified via `earshot` MCP `measure`/`describe`:
-  true peaks -0.7 to -1.5 dBTP, 0 clipped samples).
+  `sting.hit_confirm`, `sting.clean_lap`, `sting.hit_streak`). The pack now lists 272 files in
+  `audio/manifest.json`; that round's `earshot` `measure`/`describe` check reported true peaks of
+  -0.7 to -1.5 dBTP and 0 clipped samples.
 - Hills and crest jumps: `aura-drift-track.js` supports $C^2$ `hills` (`z`, `slope`, `curveZ`
   on samples and `AD.evalHills` / `AD.roadProfileAt` / `AD.roadHeight`) on `alpenpass`,
   `wuesten-canyon`, `wald-rallye`, `gletscherpass`, `industrie-ring` and hilly `dailyTrack`
@@ -4979,13 +5156,14 @@ buttons and menu popovers remain excluded from those gestures.
   (priority loading, sfx variants, four-layer engines per car, one generated song per biome) and
   falls back to the live Web Audio synthesis in `aura-drift-engine.js` and `aura-drift-music.js` when a
   sample is missing or fails. Requested music loads before bulk effect preloads;
-  the manifest still accepts aligned stems. Engines, menu/results music and most groups are own synthesis;
-  race-song provenance and unverified licence terms live in `assets/aura-drift/audio/yue2-songs.json`.
+  the manifest still accepts aligned stems. Every file is an ElevenLabs recording except nine CC0 groups;
+  the songs are ElevenLabs loops (`assets/aura-drift/audio/elevenlabs-songs.json`, the file the build reads).
+  `aura-drift-music.js` `TEMPI` is the fallback tempo of the live synth and equals the song BPMs.
   Default music trim is 0.9 (score bus 0.54); engine beds are menu 0, results 0.24, race 0.8.
   Preserve saved music trims, master volume 0.65 and the voice commentary levels and ducking.
-  Seventeen sfx groups are
-  hash-pinned CC0 recordings declared in `assets/aura-drift/audio/sources.json` and credited in
-  the pack's `LICENSE.txt`. Adding a group means adding a seeded recipe under
+  Nine sfx groups are
+  hash-pinned CC0 recordings declared in `assets/aura-drift/audio/sources.json` (8 sources, 9 overrides)
+  and credited in the pack's `LICENSE.txt`. Adding a group means adding a seeded recipe under
   `scripts/aura-drift-synth/`, rebuilding the pack with `build-aura-drift-audio.mjs --write`,
   adding `spider.leg`, `spider.ambient`, `spider.web_shoot` and `spider.web_snap` from
   `scripts/aura-drift-synth/sfx-world.mjs` raises `AD.AUDIO_GROUPS` and `test-aura-drift-audio.mjs`
@@ -5166,6 +5344,8 @@ buttons and menu popovers remain excluded from those gestures.
 - In the garage, `aura-drift-render3d.js` owns the pit wall, its floor reflection and the
   turntable. Dispose both canvas textures with the showcase. Keep the orbit clear at every
   angle, including with the temporary vehicle rig. Check the menu and the wheel review poses.
+- While the track tab is open, the stage shows the selected track as a slowly panning picture with its map
+  (`cards.createStagePhoto`); dragging and the horn belong to the other tabs. Keep pointer events on the stage.
 - The race sky owns the horizon texture, projection and fog fade. Build it before the road.
   Mirrors and glossy road materials borrow those uniforms. Keep the distant conifer stands
   in the terrain tiles, clear of the entire loop, with roots on the rendered triangle.
@@ -5290,10 +5470,26 @@ buttons and menu popovers remain excluded from those gestures.
   `chess-agent.js` (AuraGo agent move API client), `chess-coach.js`
   (`window.ChessCoach`: computer vs computer, the cheat button and the hint,
   driven through `window.ChessCoachApi`), `chess-3d-stage.js`
-  (`window.ChessStage3D`: grain, studio environment, coordinate, lamp-pool,
+  (`window.ChessStage3D`: grain, studio environment, rim-label, lamp-pool,
   felt, contact-shadow and backdrop texture builders),
   `chess-3d-markers.js` (`window.ChessMarkers3D`: the flat marks on the
-  squares) and `chess-3d.js` (the optional 3D board).
+  squares), the capture duels (`chess-3d-duel*.js`, `chess-3d-grip.js`,
+  `chess-3d-shatter.js`) and `chess-3d.js` (the optional 3D board).
+- Chess captures in the 3D view are staged duels. `chess-3d-duel.js` conducts:
+  `chess-3d-figures.js` hands it each capture as one step of the move queue,
+  and it runs the duel clock, slow motion, freezes and events.
+  `chess-3d-duel-pack.js` loads `/3d/chess/duel-v1/`, `chess-3d-duel-camera.js`
+  borrows the player's camera and must give it back in the same pose,
+  `chess-3d-duel-fx.js` and `chess-3d-duel-kit.js` draw blood, sparks, fire and
+  ash, `chess-3d-grip.js` closes the hands around the weapon, and
+  `chess-3d-shatter.js` breaks the captured piece of the classic set. A click
+  on the board or Escape skips a duel. New game, undo, review, flip, a set
+  switch and dispose must end it with camera, light, materials and geometry
+  restored. Reduced motion never starts one, and a missing pack falls back to
+  the figures' own `attack` and `fall` clips. The camera, times, effects and
+  sounds of a scene live in `assets/chess-3d/duel/scenes.py`, not in the
+  runtime; its README has the build steps. Verify with
+  `npm run test:chess-duel` and `go test ./ui/ -run TestDesktopChess`.
 - `chess-coach.js` owns the computer vs computer loop, the cheat button and
   the hint; `chess.js` only wires them through `window.ChessCoachApi`. The
   loop plays the next engine move only after `window.ChessView3D.busy(state)`
@@ -5601,14 +5797,9 @@ buttons and menu popovers remain excluded from those gestures.
   `git.js` (Git panel, closable diff view, commit), `panels.js` (two synced
   split panes), `shortcuts.js` (keyboard shortcuts, command table,
   window.CodeStudioApp), and `command-palette.js` (separate IIFE).
-- `sysworld*.js` implements System World's Blender-authored data metropolis:
-  seven fixed districts, live read-only inspector, entity search, map, explicit
-  tour and street-level WASD/touch exploration. The isolated Three.js 0.187.0
-  ESM renderer does not replace the legacy global used by other apps. The
-  moon is a sky-dome disc, never a billboard quad. Opens
-  maximized; existing dashboard/KG/mission APIs and shared SSE supply live data.
-  Persistent 24-hour history remains a subsequent stage in
-  `documentation/system-world-plan.md`.
+- `sysworld*.js` implements System World, the island city desktop app. Module map and contracts:
+  the System World section below. The isolated Three.js 0.187.0 ESM renderer does not replace the
+  legacy global used by other apps.
 - `looper.js` plus `looper-monitor.js` implement Looper v2. See the Looper
   contract in the Child DOX Index.
 - `game-maker-studio-api.js`, `game-maker-studio-preview.js`,
@@ -5653,19 +5844,14 @@ buttons and menu popovers remain excluded from those gestures.
   modules, `node scripts/test-live-speech-fx.mjs`,
   `node scripts/test-realtime-speech.mjs` and
   `go test ./ui -run TestDesktopLiveSpeechLoadsSpeechLabProvider`.
-- `sip-phone.js` implements the Phone app, an iPhone-inspired SIP softphone
-  rendered as a realistic device (brushed titanium frame, separate mute/
-  volume/power hardware buttons, glossy Dynamic Island, live status-bar
-  clock, signal/battery indicators, glass screen glare, aurora mesh
-  wallpaper) on an ambient stage with a light halo and floor shadow. The
-  screen hosts five tab views (Favorites, Recents, Contacts, Keypad, Settings)
-  above a glass tab bar, plus a full-screen active-call takeover with
-  contact-hue avatars and incoming-call answer/decline actions. The Contacts
-  tab lists AuraGo address book entries (`/api/contacts`) that carry a phone or
-  mobile number, one tap-to-dial row per number with a client-side search
-  filter. The app can also run
-  windowless as a floating desktop gadget (see `sip-phone-gadget-runtime.js`
-  in the Child DOX Index).
+- `sip-phone.js` is the entry of the Phone app (lazy, loaded last): instances,
+  events, keyboard, contacts loading, key tones and the missed badge. The app is
+  a plain phone that fills its window with no device frame: one field "Name or
+  number" with matches, three views (Dial, Recents, Contacts), settings in a
+  sheet behind the gear, and the call pane that takes over during a call.
+  Contacts come from `/api/desktop/integrations/contacts`. The same app runs
+  windowless as the desktop gadget (see `sip-phone-gadget-runtime.js` in the
+  Child DOX Index).
 - `pixel*.js` implements the Pixel image editor. Its module structure, contracts, file ownership and test commands are in
   `## Pixel` at the top of this file. The sticker contracts below still apply to Pixel sticker layers.
 
@@ -5742,6 +5928,9 @@ registration lives in `internal/desktop/types.go`.
   limits are informational; no Game Maker minimum or compact editing mode.
 - Failed/cancelled jobs retain drafts and the last revision. Retry restores the
   draft; revision restore/adopt/export preserve server integrity and permissions.
+- Show the stream interruption hint for `stream_idle_timeout` and legacy
+  `model stream stalled` errors with a missing or `internal` code. Keep the
+  technical message in details. Verify `TestGameMakerStudioLayoutBrowser`.
 - Keep Voxel parent-only saved-game grants, CAS/version conflicts, flush-before-
   replacement, new-window player bridge and opaque iframe isolation. Agent-browser
   saves are temporary and never share published save credentials.
@@ -6242,63 +6431,374 @@ registration lives in `internal/desktop/types.go`.
   ui/js/desktop/apps/code-studio/lsp-protocol.test.cjs
   ui/js/desktop/apps/code-studio/outline-wasbas.test.cjs
   ui/js/desktop/apps/code-studio/run-command.test.cjs`.
-- System World loads `sysworld-data.js`, `sysworld-hud.js`, `sysworld-controls.js`,
-  then `sysworld.js`.
-  The first two expose `window.SysWorld.data/createHud`; the entry owns per-window
-  instances and exports `SysWorldApp.render/dispose/inspect`. It imports
-  versioned `/js/vendor/system-world/city.esm.js` only when opened.
-- `sysworld-scene.js` is build input, not a classic lazy script. Rebuild with
-  `node scripts/build-system-world.js` after changes; `--check` verifies exact
-  output. Three.js and matching addons stay pinned to MIT 0.187.0.
-- System World visible UI strings use `sysworld.*` keys in all
-  `ui/lang/desktop/*.json` files (section registered as `'system-world':
-  ['sysworld']` in `APP_I18N_SECTIONS`); the dock/start name uses
-  `desktop.app_system_world`.
-- SIP Phone exposes `window.SipPhoneApp = { render, dispose, open }`; every window
-  instance owns its runtime subscription, 1-second clock/duration timer, tab
-  state (`keypad`/`favorites`/`recents`/`contacts`/`settings`), address-book
-  search state, long-press `0`→`+`
-  handling, and its Web Audio keypad-tone context (DTMF hold-to-play
-  feedback, closed on dispose). A launch context or `open(windowId, context)`
-  with a `context.dial` string preselects that number in the keypad target
-  without dialing and returns the view to `keypad`; an empty `dial` value
-  keeps the current target. `window-shell-runtime.js` routes a `dial`
-  context in an already open phone window through `open`. All call media flows through
-  `window.SipPhoneRuntime`; the app
-  must keep the `data-sip-phone*` hooks, observer-disabled controls, and the
-  always-enabled hangup control asserted in `ui/desktop_sip_phone_test.go`,
-  and must not introduce voicemail/mailbox UI. Runtime repaints preserve
-  host-owned focus, text selection and view scroll only within the same tab or
-  call; volume writes update the existing range in place without replacing the
-  screen. Tabs keep tablist/tab/tabpanel semantics and roving keyboard focus.
-  Contacts requests are per-instance generation-fenced and expose loading,
-  initial error with retry, retained-row refresh error, empty and filtered
-  no-results states. Preparing actions use busy/aria-disabled guards, native
-  disabled remains for capability blockers, and media controls follow the real
-  active-call/observer state. Copy and favorite feedback reuse shared translated
-  Desktop strings; decorative duplicates stay aria-hidden and motion honors the
-  Desktop animation setting.
+- System World (`sysworld*.js`, desktop app `system-world`): the island city. Purpose, owners and
+  contracts below. Verify with the System World checks at the end of this section.
+  - Entry: `sysworld.js` owns the per-window lifecycle, menus, selection and the memory-artifact feed, and
+    exposes `window.SysWorldApp = { render, dispose, inspect }`. The desktop loads the script with
+    `loadAppScript('system-world')`; `desktop-foundation.js` maps the app to `SysWorldApp`. The classic
+    modules share `window.SysWorld`.
+    The entry imports `/js/vendor/system-world/city.esm.js` only when a window opens.
+  - `sysworld-scene.js` is build input, not a classic script: rebuild with `node scripts/build-system-world.js`;
+    `--check` verifies the output. Three.js is pinned to 0.187.0.
+  - Strings use `sysworld.*` keys; the app name uses `desktop.app_system_world`.
+  - Artifact feed: `sysworld.js` polls GET `/api/desktop/system-world/memory-artifacts` every 24 s
+    (`delay = 24000`) and waits 90 s after a failure.
+- Shared data (`sysworld-data.js`, `NS.data`): one read-only subscription set for all windows. The overview and
+  world snapshot (`/api/desktop/system-world/snapshot`) refresh every 10 s, knowledge-graph nodes and edges every
+  90 s, other sources every 15 to 60 s. A source older than max(45 s, 2.5 times its interval) is stale
+  (`NS.worldRows`). Exports `subscribe`, `refresh`, `entities` and `normalizeSystemMetrics`.
+- Controls (`sysworld-controls.js`, `NS.createWorldControls`): destinations, environment, audio channels and
+  discoveries (stored under `aurago.desktop.sysworld.environment`, `.channels` and `.discoveries`), and the replay
+  timer (every 2 s).
+- HUD (`sysworld-hud.js`, `NS.createHud`, `NS.districts`, `NS.map`): title, read-outs, compass, district list and
+  inspector. The other HUD modules each add one part through `NS.create*`:
+  - `sysworld-hud-kit.js` (`NS.hudKit`): shared helpers, icons and popovers.
+  - `sysworld-hud-dock.js` (`NS.createDock`): the dock.
+  - `sysworld-hud-map.js` (`NS.createPlanMap`): the WebGL-free SVG plan of the island.
+  - `sysworld-hud-views.js` (`NS.views`): rendered pictures, their camera data and the projection of the plan.
+  - `sysworld-hud-pins.js` (`NS.createPins`): district pins; panel rectangles come from a ResizeObserver.
+  - `sysworld-hud-overlays.js` (`NS.createOverlays`): telescope, hover read-out, tour card, messages and the photo bar.
+  - `sysworld-hud-quiet.js` (`NS.createQuiet`, `NS.createPlaces`): quiet mode and the large place names. The opening
+    shot starts quiet (in orbit mode, unless quiet mode is off or the interface has focus or an open panel): the HUD
+    applies it while the arrival screen still covers the interface, and `arrival(false)` or any input brings it back.
+    Only the first `ready()` does this.
+  - `sysworld-hud-arrival.js` (`NS.createArrival`): the arrival and failure screen with loading progress.
+- Scene and tiers (`sysworld-scene.js`, `createCity`):
+  - Planting (`plant()`) starts when the city stands and runs beside the residents. `onReady` fires once the city is
+    whole and planted; `GARDEN_PATIENCE_MS` (20 s after the city stands) bounds the wait, after which the gardens
+    follow in the revealed city. A failed planting only warns. Harbour craft, gulls, sea life and the soundscape
+    start after the first drawn frame and the planting.
+  - Loading progress: `progress(stage, part)` weights ground 0.34, city 0.3, gardens 0.32 and life 0.04 (`SHARE`).
+    The shown step only moves on: terrain, sea, city, gardens, residents.
+  - Quality tiers: low LOD 2 at pixel ratio 1; medium LOD 1 at 1.25; high LOD 0 at 1.5; ultra LOD 0 at 2.
+  - Automatic quality (`AUTO`) steps one tier at a time through low, medium and high. It uses GPU
+    milliseconds when the nature build reports them and frame time otherwise.
+  - Shadow maps (`sysworld-light.js`): low 1024 px with 6 taps; medium 1536 px with 12; high 2048 px
+    with 20; ultra 3072 px with 32.
+  - `levelView` eases the pitch to level (`easePitch`, `PITCH_TAU` 1.5 s) unless the user steered within
+    `STEER_HOLD` (0.8 s). Entering a lobby levels it at once.
+- Look (`sysworld-phases.js`, `export const PHASES`): the table of day, evening and night.
+  `sysworld-nature-time.js` maps the clock or a fixed phase and the weather to one look. A change glides;
+  `setEnvironment` before the first drawn frame applies at once, the painted sky included.
+- Views and shots: `sysworld-view.js` (`createViewRig`): the rendered camera carries the mapped pose of the plan
+  camera. `sysworld-shots.js` holds the home view, the intro flight (`INTRO`) and the tour (`TOUR`).
+- Island mapping (`sysworld-land.js`, JS and GLSL twin of `assets/system-world/island/land.py`): plan space is the
+  flat street grid of the simulation (metres, x east, z south). World space is the island. `toWorld`, `toPlan`,
+  `mapPoint`, `unmapPoint` and `landHeight` convert between them. Whatever belongs on a building or a standing model
+  (lantern, steam, sign) takes its place from `standPoint`, the twin of the shader's `landStand`: x and z follow the
+  bend at the point itself, only the ground height comes from the model's origin.
+  - The simulation and navigation stay in plan space.
+  - `sysworld-land-view.js` patches three's shader chunks and handles culling, world-space objects, lights,
+    picking and long-edge tessellation. Materials that hold world positions carry `defines.SW_WORLD` and
+    `userData.world = true` (set in `sysworld-materials.js`). The PMREM shaders are exempt from the patch.
+- Materials (`sysworld-materials*.js`):
+  - `sysworld-materials.js` keys the island's model materials by the names in `assets/system-world/island/kit.py`.
+    Without passed texture sets it calls `createMaterialSets`.
+  - `sysworld-materials-shaders.js`: one surface shader; a uniform picks the kind.
+  - `sysworld-materials-glass.js`: the `SW_GLASS` facades and the `SW_CLEAR` glass.
+  - `sysworld-materials-geometry.js`: per-geometry facts used by the materials.
+  - `sysworld-materials-room.js`: room lamplight per pixel (`ROOMS`, lamp tables).
+- Model source: `model(id, lod, kit)` in `sysworld-scene.js` takes a design from the island kit whenever the kit has
+  it; only a design that is missing there (today the gull) comes from the named older folder.
+- Texture sets (`sysworld-terrain-textures.js`, `createMaterialSets`): two texture arrays shared by terrain, paving
+  and walls. `sysworld-nature.js` (`stones()`) keeps one object for the life of the world. Terrain, ground and city
+  bind its `uniforms`; a quality change calls `use(q)`, which swaps the arrays inside the same object.
+- Draws and compilation:
+  - `sysworld-draws.js` (`createCityDraws`) merges static and moving meshes into batches. Originals stay in the
+    scene and are hidden on layer 31 (`HIDDEN_LAYER`); shadow casters use layer 1 (`SHADOW_LAYER`).
+    `twin(material, key, own)` returns a keyed copy of a material with optional own properties (for example `side`).
+  - `sysworld-compile.js` (`compileObjects`, `compileMaterials`) compiles ahead of the first draw through
+    `renderer.compileAsync`.
+  - `sysworld-pick.js`: landmark picking tests one block of columns per landmark (a cheap pointer test).
+  - `sysworld-nature-markers.js`: ring, veil and ripple of the chosen and hovered district, and one lantern on a mast
+    on each landmark's highest point (`CROWNS`, in model metres), in the district's state colour. A landmark that
+    changes its height or shape needs a new entry there; `foundryVents` in `sysworld-layout.js` is the same for the
+    steam and its hiss.
+- Contact shadows: `sysworld-contact.js` (blob shadows under residents, the companion and hover robots) and
+  `sysworld-kit-contact.js` (per-design footprint shadows, one draw per design).
+
+Nature and sky (`sysworld-nature*.js`, `sysworld-sky*.js`, `sysworld-atmosphere.js`):
+- `sysworld-nature.js` (`createNature`): the island without its city: sky, terrain, sea, sun, post chain, weather,
+  running water and planting. `sysworld-nature-build.js` holds the pure heavy build steps; `sysworld-nature-worker.js`
+  runs them in a worker, and `sysworld-nature-jobs.js` falls back to the main thread when no worker is available.
+- `sysworld-nature-gpu.js`: GPU frame time through `EXT_disjoint_timer_query_webgl2`; null without the extension.
+- `sysworld-nature-weather.js` (`createRain`): rain, splash rings and distant lightning.
+- `sysworld-sky.js` (`createSky`): cloud panoramas, the dome with sun, moon and stars, and the light maps.
+  `sysworld-sky-panorama.js` paints the panoramas as tile jobs (GLSL in `sysworld-sky-paint-shaders.js`).
+  `sysworld-sky-shaders.js` exports `SKY_GLSL`. `sysworld-sky-field.js` places the cumulus shapes.
+- `sysworld-atmosphere.js`: the harbour swell and wind, pure functions of the clock. Its `seaHeight` is the height
+  that `sysworld-harbour.js` (hull heave and pitch) and `sysworld-sound-beds.js` (lapping) read, so boats and sound
+  stay in step with the sea.
+- Sea: `sysworld-sea.js` is a camera-centred polar grid out to 6 km in world space. `sysworld-sea-field.js` derives
+  the shore data from the height field. `sysworld-sea-waves.js` (`createSeaHeight`) is the eight-wave Gerstner
+  swell. `sysworld-sea-shaders.js` holds the sea GLSL. `sysworld-sea-textures.js` renders the ripple slope maps and
+  the sun shadow (`createSeaTextures`, `createSunShadow`).
+- Light and post: `sysworld-light.js` (`SunLight`) fits and filters the sun's cascades in one depth atlas and needs
+  `BasicShadowMap`; `sysworld-light-shadow.js` holds the cascade GLSL. `sysworld-post.js` runs the multisampled HDR
+  scene through the grab for water, ambient occlusion, fog, light shafts, bloom and the grade. The scene renders with
+  `NoToneMapping`. `sysworld-post-shaders.js` holds its shaders.
+- Terrain (`sysworld-terrain*.js`): `sysworld-terrain.js` builds the island ground outside the city, the sea floor
+  and the horizon islands; `sysworld-terrain-material.js` is its standard material; `sysworld-terrain-cliffs.js`
+  turns the height field into rock; `sysworld-terrain-boulders.js` places fallen blocks; `sysworld-terrain-far.js`
+  builds the horizon islands.
+- Plants: `sysworld-plants.js` (`createPlants`) draws instanced levels of detail, far impostors, wind and meadow.
+  `sysworld-plant-assets.js` loads `island/plants` and bakes the far impostors. `sysworld-plant-grass.js` keeps
+  meadow grass cells in a fixed pool. `sysworld-plant-material.js` holds the vegetation shaders.
+  `sysworld-plant-scatter.js` plants the wild island from the terrain fields, seeded.
+- Water (`sysworld-water*.js`, `sysworld-waterways.js`): `sysworld-water.js` renders the running fresh water after the
+  opaque world, reading `post.grab`. Its parts:
+  - `sysworld-water-canals.js`: the two canals (level pools, weir cascades, the mouth into the harbour, petals).
+  - `sysworld-water-falls.js`: the two mountain falls, stream bed, plunge pools and the wet rock beside them.
+  - `sysworld-water-models.js`: water of kit models (flat water surfaces, fall sheets, fountain jets), baked into the shared buffers.
+  - `sysworld-water-geometry.js`: growing vertex lists with a fixed layout, the rock under the falls and sun visibility.
+  - `sysworld-water-shaders.js`: the GLSL of the level surfaces and falling sheets, in world space.
+  - `sysworld-water-spray.js`: spray and mist as camera-facing quads driven by the clock.
+  - `sysworld-water-textures.js`: deterministic tiling noise and ripple maps, built at start-up.
+  - `sysworld-waterways.js`: the running-water layout, with two canals at plan x = -18 and 18.
+
+City ground (`sysworld-city-*.js`, `sysworld-ground.js`, `sysworld-layout.js`):
+- `sysworld-city-ground.js` (`createCityGround`): paving, terraces, stairs, canal basins, bridges, quay, tram track
+  and planted beds. Plan positions; plan y is measured above the draped ground. Its helpers are
+  `sysworld-city-kitbag.js` (kit placements, planting spots, colliders, walkable heights and contact stamps),
+  `sysworld-city-mesh.js` (geometry builder, emitted in plan space with world target heights),
+  `sysworld-city-ground-shaders.js` and `sysworld-city-stone-shaders.js` (GLSL of the horizontal surfaces and the
+  standing masonry), `sysworld-city-paving.js` (the one continuous floor, its height data and plot settings),
+  `sysworld-city-pieces.js` (kit pieces of the ground, instanced with a level of detail per piece), `sysworld-city-beds.js`
+  (lawns, basins, pergolas and tree pits), `sysworld-city-canals.js` (canal stone and bridges), `sysworld-city-edges.js`
+  (where the city meets the island), `sysworld-city-garden.js` (trees, lawns, hedges and groves), `sysworld-city-plan.js`
+  (pure floor levels, retaining walls, stairs and bridges), `sysworld-city-space.js` (where something may stand),
+  and `sysworld-city-walls.js` (terrace walls, walls of the climbing streets and the grand stairs).
+- `sysworld-layout.js`: roads, clear building plots, station platforms and walkable surfaces, in metres with Y up.
+- `sysworld-ground.js`: the pure street ground profile (kerbs, crossings and end caps).
+- `sysworld-furnishing.js`: placement rules for the furnished city (`SIZES`, `RESERVED`, `LAMPS`).
+- `sysworld-colliders.js` (`installCityColliders`, `kitCatalog`): solids of the enterable buildings, installed into
+  the shared traffic world.
+- `sysworld-traffic.js`: the shared, scene-independent swept collision checks (`createTraffic`, `fixedSteps`,
+  `bodyShape`).
+- `sysworld-exploration.js`: the pure navigation contract (rooms, ground height, walkability, daylight), shared by the
+  renderer and the deterministic tests.
+
+Island city objects (`sysworld-island-city*.js`, `sysworld-kit*.js`, `sysworld-materials-room.js`):
+- `sysworld-island-city.js` (`createIslandCity`): the island's city objects, created and disposed by the scene. It
+  owns the materials, kit, landmarks, ground, plants, furniture, lamps, boats and small life.
+- `sysworld-kit.js`: loads the island kit (`island/kit`), caches per design and level, and instances props in 48 m chunks.
+  `createKit` and `createMaterials` get the island's `load(file, type)`; it versions every address on its own. Never
+  join a file name to `resourceURL('/')`: in the desktop that address already ends in the version query.
+- `sysworld-island-city-lod.js` (`swapLevel`): swaps the drawn meshes of a placed model for another level of the same design.
+- `sysworld-island-city-layout.js`: district anchors, furniture, lamps, trees, boats and solids.
+- `sysworld-island-city-places.js`: where the living machines and the civic landmarks stand (data only).
+- `sysworld-island-city-goals.js` (`leisurePlaces`): the spots where residents spend free time.
+- `sysworld-island-city-walk.js` (`worldHeight`): walking rules over the draped ground, canals and walls.
+- `sysworld-island-city-life.js`: petals, butterflies, fireflies, birds, steam and lamp halos, instanced.
+- `sysworld-island-city-dress.js`: island materials for models that are not in the island kit, and the robot part marks.
+- `sysworld-materials-room.js`: see Materials above.
+- `sysworld-island-sound.js`: the island's positioned sound beds and one-shots from `island/audio/`.
+
+Residents, society and the visitor (`sysworld-life.js`, `sysworld-navigation.js`, `sysworld-places.js`, ...):
+- `sysworld-life.js` (`createCityLife`): five robots on the street routes (`robot-` designs, `ROLES`).
+- `sysworld-navigation.js`: pure street navigation (`streetCurve`, `createNavigator`): routes, lanes and obstacle circles.
+- `sysworld-places.js`: the waypoint graph and wayfinder (`createWayfinder`), the living and landmark places; it
+  re-exports the island's places.
+- `sysworld-society.js`: the residents' society (wayfinder and social signals). `STAIRS` snaps a resident's feet to
+  the stair treads (`treadCentre`); presentation only.
+- `sysworld-signals.js` (`createSocialSignals`): local handshakes between residents, decorative only.
+- `sysworld-machinery.js` (`createMachinery`): the living machines and their point particles.
+- `sysworld-parts.js` (`createPartInstances`): instanced moving parts of kit designs (banner cloth, skiff rigs, buoy
+  lanterns, gull wings).
+- `sysworld-footing.js`: pure footing: a critically damped height spring, the two-bone leg solve, the stance weight,
+  `adaptFeet` with the optional stair snap, and the visitor's street hop (`HOP_SPEED`, `hopStep`).
+- `sysworld-lobbies.js`: the registry of the enterable buildings (podiums, stairs, halls, doors, solids, lobby graph).
+  `scripts/test-system-world-lobby-contract.mjs` covers the contract.
+- `sysworld-lobby-render.js` (`createLobbyRender`): loads and shows the `lobby-*` interiors of the island kit, using `LOAD_DISTANCE`
+  and `HIDE_DISTANCE`. Interiors are not part of the first display.
+- `sysworld-experience.js`: the visitor: rides, the sky deck and its viewers, the lobby doors and the hover flight.
+  `endRide()` seats the visitor's body on a free spot (`seat()`, through `traffic.relocate`).
+- `sysworld-hover.js` (`createHoverFlight`): the hover-pack flight. Pure and deterministic: the caller supplies
+  collision (`clear`), the street level (`ground`), where a visitor may stand (`walkable`) and the reduced-motion
+  preference (`reduced`).
+- `sysworld-drones.js` (`createDrones`): six courier drones on smooth closed patrol loops.
+- `sysworld-companion.js` (`createCompanion`): one decorative quadruped that patrols the quiet plot between the x = 18
+  street and the missions pavilion, loaded from `spot.glb` (BSD-3-Clause).
+- `sysworld-gulls.js` (`createGulls`): a small flock; even gulls circle the harbour mouth and odd ones circle the barge.
+- `sysworld-harbour.js` (`createHarbour`): harbour traffic (launch, barge, skiffs and buoys). The hulls float on the
+  sea height from `sysworld-atmosphere.js` (`SEA_LEVEL` -3.2 m).
+- `sysworld-sealife.js` (`FOLDERS`): the sea life. `sysworld-sealife-paths.js` holds the data and the closed-form motion
+  with no DOM and no three.js; `sysworld-sealife-shaders.js` (`createSeaMaterials`) reuses the chat's GLSL chunks.
+  `FOLDERS` maps the kinds to `system-world/sea-life/v1/`, the chat ocean life and the abyss creatures.
+- `sysworld-hologram.js` (`createMemoryHologram`): the memory archive hologram above the archive roof (roof 21 m).
+  Artifacts are drawn as canvas text only, never as markup.
+
+Sound (`sysworld-audio.js` and the `sysworld-sound-*.js` modules):
+- `sysworld-audio.js` (`createCityAmbience`): the opt-in mixer. Its bus chain ends in `LIMITER`, a
+  `DynamicsCompressorNode` (threshold -10 dB, ratio 12), followed by a fixed trim of 0.607 and a ceiling of 0.89.
+  Keep the compressor, trim and ceiling together; measure with `scripts/system-world-sound-survey.mjs`.
+  `INDOOR_GATE` (0.5) keeps indoor events behind closed glass. The mixer builds the foley, zones, space, beds, movers,
+  room tones, recordings, music and island sound.
+- `sysworld-music.js`: two media decks that cross-fade. `createMusicState` and `stepMusic` are the pure state machine.
+- `sysworld-effects.js`: bounded procedural world cues (tram, door, lift, discover, hover) in local Web Audio.
+- `sysworld-foley.js`: procedural robot foley. A footfall on a hard surface also plays one slice of the recorded
+  `steps` file (`PAIR.sample`).
+- `sysworld-voice.js` (`createTowerVoice`): transient tower speech on a quiet spatial bus. One cancellable POST to
+  `/api/desktop/system-world/voice`; after an unavailable reply the next request waits 60 s.
+- `sysworld-zones.js`: pure sound zones (harbour, canyon, green, plaza, height share, interior rooms, `doorState`,
+  `surfaceAt`, `LANDMARKS`).
+- `sysworld-sound-space.js` (`createSoundSpace`): glass between listener and city, reverb sends and convolvers, and the
+  room bus. The tier chooses the convolvers.
+- `sysworld-sound-beds.js`: zone-shaped beds: wind, lapping at the quay (`seaHeight`), steam, traffic wash, rain and patter.
+- `sysworld-sound-movers.js` (`MOVERS`): tram hum, clacks, hover whirs, the launch and the barge, and the gull call positions.
+- `sysworld-sound-rooms.js`: room tones with sparse room events (`MAX_ROOM_EVENTS` 6). A tone change fades over `FADE` (0.6 s).
+- `sysworld-sound-frame.js`: the per-frame sound input (clocks, wind, trams, companion, door openness), filled in place.
+  `sysworld.js` forwards `onSoundFrame` to it.
+- `sysworld-sound-recordings.js`: the six CC0 loops (`water`, `leaves`, `birds`, `gulls`, `city`, `rain`) and the two
+  one-shots (`tram`, `steps`), read through `buffer(id)` and `slices(id)`. Low loads only `water`, `city` and `rain`,
+  and no one-shots. A file that fails to load stays silent and is not retried.
+
+Verification (System World):
+- Node: `node scripts/build-system-world.js --check` after every change to a `sysworld` module, then the module tests
+  `node scripts/test-system-world-<name>.mjs` (for example `-traffic`, `-voice`, `-lobby-contract`, `-budget`).
+- Go: `go test ./ui -run "(?i)(sysworld|system.?world)"`.
+- Browser (headless Chrome with a GPU): `AURAGO_RUN_BROWSER_SMOKE=1 AURAGO_SYSTEM_WORLD_MATRIX=1 go test ./ui
+  -run '^TestDesktopAuroraBrowser$'`. Add one of `AURAGO_SYSTEM_WORLD_EXPANSION`, `LIVING`, `MODELS`, `MOTION`,
+  `STRESS`, `FIRST`, `JITTER` or `AUDIO` set to `1` for the matching group in `ui/desktop_sysworld_city_browser_test.go`.
+- Survey: `node scripts/system-world-survey.mjs --out <dir> [--only a,b] [--tier low|medium|high|ultra] [--timing]
+  [--inventory] [--still]`. One run at a time. Feed states in a scene with `city.setData`, not `city.update` (the time step). Scene names are in `scripts/system-world-survey.scenes.json`.
+- Frame budget: `node scripts/system-world-picture-checks.mjs budget-check --budget scripts/system-world-budget.json
+  --reports <dir,dir>` over survey `--timing` reports. `scripts/test-system-world-budget.mjs` checks the file groups.
+- SIP Phone is split into main-bundle core files and lazy app files. The main
+  bundle loads `sip-phone-people.js`, `sip-phone-look.js`,
+  `sip-phone-chrome.js`, `sip-phone-audio.js`, `sip-phone-runtime.js` and
+  `sip-phone-gadget-runtime.js` in that order. The app loads lazily through
+  `module-loader.js` (key `sip-phone`): `sip-phone-view.js`,
+  `sip-phone-call.js`, then `sip-phone.js`. Globals: `SipPhonePeople` (numbers,
+  matching, favourites, call grouping; pure data), `SipPhoneLook` (icons,
+  avatar, theme reading, aura, wash), `SipPhoneRuntime` (call state, media,
+  levels, trace, last call, microphone test, test tone), `SipPhoneView`
+  (skeleton, dial, list, sheet and menu rendering, toast), `SipPhoneCall` (call
+  pane, trace, audio panel, portrait flight, animation loop), `SipPhoneApp = {
+  render, dispose, open }` (instances, events, keyboard) and `SipPhoneGadget = {
+  init, sync, focus, blur }`. `sip-phone-chrome.js` and `sip-phone-audio.js`
+  expose no global: they are main-bundle fragments whose functions the runtime
+  calls. Every JS file stays below the 1100-line budget of
+  `ui/desktop_js_line_budget_test.go`.
+- The views are Dial (favourites, the field "Name or number" with up to three
+  matches, keypad), Recents and Contacts, switched by the tab bar or the
+  segmented control; settings are a sheet behind the gear. Dial and list sit
+  side by side from a 756 px container width (`isWide`). Each instance owns its
+  runtime subscription, animation loop, Web Audio key-tone context (closed on
+  dispose), contacts request (generation-fenced: loading, ready, no-results,
+  error with retry, empty) and missed badge (`localStorage` key
+  `aurago.sip-phone.recents-seen.v1`). A launch context or `open(windowId,
+  context)` with a `context.dial` string preselects that number and returns to
+  the dial view; it never dials. `window-shell-runtime.js` routes a `dial`
+  context of an open phone window through `open`. All call media flows through
+  `window.SipPhoneRuntime`. The app must keep the `data-sip-*` hooks, the
+  observer-disabled controls and the always-enabled hang-up control asserted in
+  `ui/desktop_sip_phone_test.go` and `ui/desktop_sip_phone_browser_test.go`, and
+  keep `npm run test:sip-phone` (numbers, call kinds, outcomes and media setup in
+  Node) green. It must not introduce voicemail or mailbox UI. Repaints keep host-owned focus,
+  text selection and scroll; volume writes update the existing range in place; a
+  list or the call pane is only replaced when its markup changed. Copy and
+  favourite feedback reuse the shared translated Desktop strings, and motion
+  honours the Desktop animation setting.
+- Markup follows the mock-up naming. Everything sits inside `.sip-phone` and is
+  styled by `css/desktop-app-sip-phone.css`: components are `sip-*` (`.sip-av`,
+  `.sip-pad.sip-cpad`), states are `is-*` (`.sip-call.is-kp.is-keys`), custom
+  properties are `--sip-*`. The shared rules (tokens, avatar, aura box, icon,
+  incoming card, taskbar pill, gadget body) live in
+  `css/desktop-sip-phone-shell.css` (shell bundle) and are scoped to
+  `.vd-sip-incoming`, `.vd-sip-call-pill` and `.vd-sip-phone-gadget` as well;
+  the menu is `.sip-menu` on `document.body`. Tokens follow the theme's
+  materials: ground `--vd-mat-canvas-color`, raised `--vd-mat-card-color`, text
+  `--vd-text`, accent `--vd-accent`, primary `--vd-mat-primary-*`, focus
+  `--vd-accessibility-focus`. The call colours green `#17804a` and red `#d0353b`
+  stay fixed. The phone reads the app materials like any other app and is not in
+  `desktopAppMaterialsExempt`. `SipPhoneLook.theme(el)` sets
+  `data-sip-light="true|false"` on the root from the computed canvas colour; the
+  light values sit under that attribute. amiga darkens the accent text, the
+  status colours and the scrim, voxel_world raises the second text and the track
+  line, and organic changes the track line, because their grounds are neither
+  near black nor near white; amiga and voxel_world also darken red and star for
+  their grey cards. Sharp themes (amiga, cyberpunk, voxel_world,
+  windows_xp, orbit, minimal, electronic_dreams) take key and card radius from
+  `--vd-mat-card-radius`; round controls stay round.
+- The aura is `SipPhoneLook.Aura`: a WebGL canvas that its box creates as the
+  first child, with a CSS fallback when WebGL is missing or the context is lost;
+  `destroy()` removes the canvas. The other side lights the upper half in the
+  caller's hue, the own voice the lower half in an accent-derived colour (`--rt`
+  and `--rm` on the portrait). Levels come from `SipPhoneRuntime.getLevels()`:
+  one computation per frame, mapped and smoothed, in memory only, never stored
+  or sent. The aura animates only while the phone is visible (`visible()` in
+  `sip-phone-call.js`; a hidden phone looks again every 500 ms) and only while
+  something moves. Reduced motion (`prefers-reduced-motion` or
+  `body[data-animations="false"]`) keeps the levels live but damps them to 60 %
+  and drifts at a quarter of the speed; a ringing aura swells in place instead
+  of sending rings out.
+- Call state is `SipPhoneRuntime.getState()`: `dialing` (from `dial()` until a
+  call exists or it failed), `call`, `lastCall` with `outcome` `ended`,
+  `cancelled`, `failed`, `missed` or `declined`, `silenced` and `ringStartedAt`.
+  `lastCall` is written when the previous call is gone, from `recent_calls` by
+  id; `hangup()` before an answer gives `cancelled` for a call of your own and
+  `declined` for an incoming one, a failed `dial()` gives a synthetic `failed`
+  with the readable message. `ended`, `cancelled` and
+  `failed` keep a result view with **Call again** and **Done** (`ended` counts
+  down 6 s, `failed` waits for **Close**); `missed` and `declined` close the
+  pane. `dismissLastCall()` ends the view; the countdown, **Done** and **Call
+  again** all go through it. Only an instance that showed the call takes its
+  result, and the closing beeps play once per result. The trace (`getTrace()`)
+  is sampled every 100 ms while own media run; above 36 000 samples neighbours
+  merge and `step` doubles; `dismissLastCall()` or the next call drops it.
+- Setup and recovery: waits for the microphone question and for ICE go through
+  `sipPhoneWhileCurrent`, so hanging up or rejecting ends them at once and a
+  late microphone stream is stopped. A stored input that is gone falls back to
+  the default microphone. Failed state requests and a closed `EventSource` are
+  retried after 2, 4, 8, 16 and then every 30 s.
+- Double presses: dialling, hanging up and closing a result put another control
+  under the pointer and the focus. `dropStrayPress` in `sip-phone.js` therefore
+  drops the second click of a double click, a second Enter or Space within 600 ms
+  and a held key when they hit another control than the first press; any other
+  key in between makes the next press count.
+- Observer (`state.observer`, a call running in another tab): hang-up stays
+  enabled, while mute, keys, volume and audio are disabled and the pane says so.
+  A ringing call has no owner, so every phone may answer it. Routed inbound
+  calls (any route other than `manual`) never get the card: they show a desktop
+  notification, and the phone shows the route note without answer buttons. The
+  incoming card `#vd-sip-incoming` and the taskbar pill `#vd-sip-call-pill` are
+  built by `sip-phone-chrome.js`. The screensaver stops while `#vd-sip-incoming`
+  exists (`screensaver-runtime.js`). Notices inside the phone use the phone's
+  own toast; desktop notifications are for card and gadget errors and the route
+  notice.
 - The floating phone gadget (`ui/js/desktop/core/sip-phone-gadget-runtime.js`,
-  part of the desktop main bundle) mounts the same app windowless on a
-  fixed, draggable layer inside `#vd-workspace` (sibling of
-  `#vd-window-layer`, so its z-index is validly compared against
-  `--vd-z-window`) under the reserved instance id
-  `sip-phone-gadget`. It exposes `window.SipPhoneGadget = { init, sync }`,
-  renders the app into a 400×830 stage scaled via
-  `.vd-sip-phone-gadget-scale`, drags only from the status bar / Dynamic
-  Island / hardware buttons / device frame, and persists
-  `phone_gadget.enabled|position_x|position_y|always_on_top` through
-  `/api/desktop/settings`. `applyDesktopSettings()` re-syncs the gadget, the
-  Settings app owns the `phone_gadget.enabled` toggle, and the gadget
-  context menu offers open-in-window, always-on-top, and remove. The layer
-  hides below 640 px viewport width.
+  main bundle) mounts the same app windowless into `.vd-sip-phone-gadget-host`,
+  inside a fixed layer `#vd-sip-phone-gadget` in `#vd-workspace` (a sibling of
+  `#vd-window-layer`, so its z-index is compared against `--vd-z-window`), under
+  the reserved instance id `sip-phone-gadget`. The body is unscaled and 360 px
+  wide. Its grab handle `.vd-sip-gadget-grab` (88 × 44 px) sits at the top; a
+  click on it, Enter or Space, or a right-click on the gadget opens the menu
+  (open in window, always on top, remove from desktop). Drag surfaces are the
+  handle, `.sip-head`, `.sip-topline` and the body padding that holds no
+  control; buttons, fields, links, sliders and `.sip-scroll` never start a drag.
+  The body may hang over an edge, the handle may not. Z-index bands: resting
+  `--vd-z-phone-gadget` (20, under the windows at `--vd-z-window` 100), focused
+  150, pinned always on top 998; the incoming card uses 26000 and the app menu
+  100000. `window.SipPhoneGadget = { init, sync, focus, blur }`. Settings keys
+  `phone_gadget.enabled|position_x|position_y|always_on_top` persist through
+  `/api/desktop/settings`, and the Settings app owns `phone_gadget.enabled`. The
+  layer is hidden at viewport widths up to 640 px
+  (`desktop-sip-phone-shell.css`).
 - SIP Phone visible UI strings use `desktop.sip_phone_*` keys in all 16
-  `ui/lang/sip_phone/*.json` files (identical key sets); the dock/start name
-  uses `desktop.app_sip_phone` in `ui/lang/desktop/*.json`.
-- SIP keypad digits, long-press `0` to `+`, and backspace update the number
-  without focusing its text field, so touch dialing does not summon the OS
-  keyboard. Direct field editing remains available. Verify
-  `TestDesktopSIPPhoneKeypadFocusBrowser`.
+  `ui/lang/sip_phone/*.json` files (identical key sets). The dock name is
+  `desktop.app_sip_phone`; the gadget menu uses `desktop.phone_gadget_*` and its
+  settings toggle `desktop.settings_phone_gadget`.
+- The keypad never focuses the number field: digits, long-press `0` to `+` and
+  backspace write into it from the pads, so touch dialing does not summon the OS
+  keyboard; direct field editing remains. A letter typed anywhere starts a name
+  search in the field, `/` focuses the search, Enter dials or answers, and
+  Escape closes the menu, the audio panel, the sheet, then the in-call keys,
+  then clears the number. During an active call digits send DTMF and `M` mutes.
+  `open()` preselects and never dials; `dial()` never runs twice (`pending`,
+  `aria-busy`). Verify `node scripts/test-sip-phone.mjs` (number equality, call
+  kinds, last call outcome, hue distance) and `go test ./ui -run
+  '(?i)TestDesktopSIPPhone'`.
 - Pixel's load order, module structure and registries are described in `## Pixel` at the top of this file. The loader
   (`module-loader.js`, key `pixel`) loads the sticker catalog and library first, then the Pixel scripts and styles. Modules
   attach through the registries and `bindRuntime` (no eval); shared state lives on the runtime object created by `pixel.js`.
@@ -6325,26 +6825,23 @@ registration lives in `internal/desktop/types.go`.
   the existing explicit conversion; read-only and queued drafts disable insertion.
   Verify `scripts/test-mailer-stickers.mjs`, `scripts/test-mailer-browser.mjs`, and
   `TestStickerDraftAndMIMERoundTrip` / `TestAgentMailStickerWireFormat`.
-- The Mailer surface is theme-native. `desktop-app-mailer.css` resolves local
-  `--mail-*` aliases from the `--vd-theme-*` bridge (`--vd-theme-app-bg`,
-  `--vd-theme-panel-bg`, `--vd-theme-chrome-bg`, `--vd-theme-control-bg`,
-  `--vd-theme-border`, `--vd-theme-muted`, `--vd-theme-radius-*`,
-  `--vd-theme-shadow-*`) plus `--vd-text` and `--vd-accent`; the legacy chat
-  tokens (`--surface-color`, `--accent-color`, `--text-color`, `--text-muted`)
-  are gone. Accent tints are mixed from `--mail-accent` with `color-mix()`, never
-  from the fixed `--vd-accent-r/g/b` fallback. Mail HTML bodies keep their light
-  paper surface; only the surrounding chrome follows the theme.
-- The Mailer is split into `mailer.js` (window shell, list, reader, lifecycle),
-  `mailer-views.js` (icons and pure rendering helpers including `safeMailHTML`, `initials`,
-  `parseSender`, `formatDate`, `formatBytes`, avatar, empty state, skeleton),
-  `mailer-compose.js`, `mailer-settings.js`, `mailer-stickers.js`,
-  `mailer-workflow.js` (search, selection, layout, shortcuts, busy feedback,
-  recipient keyboard input, clipboard input and snooze), and
-  `mailer-api.js`. The loader order is `mailer-api` → `mailer-views` →
-  `mailer-workflow` → `mailer-stickers` → `mailer-session-actions` → `mailer-compose` → `mailer-settings`
-  → `mailer`; views and workflow must load before the shell. Keeping workflow
-  helpers in their own module keeps `mailer.js` under the 1100-line Desktop JS
-  budget. `window.MailerApp` keeps `{ render, dispose, safeMailHTML }`.
+- Mailer ownership (binding): `mailer.js` is only the shell (render, dispose,
+  state, `handleEvent`, `window.MailerApp = { render, dispose }`).
+  `mailer-api.js` is HTTP only. `mailer-actions.js` owns every user action
+  (`TABLE`, `run`, `direct`, `pick`, `menu`). `mailer-queue.js` owns the undo
+  window and delayed commits. `mailer-views.js` (`MailerViews`) owns escaping
+  (`esc`), texts (`t`/`tn`), `folderName`, dates, avatars and row helpers.
+  `mailer-content.js` owns mail HTML (surface, quote folding, one-time codes).
+  `mailer-frame.js` owns the mail frame. `mailer-feedback.js` owns toasts and
+  rings; `mailer-popover.js` the date presets and context menus;
+  `mailer-workflow.js` the keys, prefs and painters; `mailer-gestures.js` drag
+  and swipe. List, rail, outbox and home are `mailer-list*.js`, `mailer-rail.js`,
+  `mailer-home.js`; the command field is `mailer-palette.js`; reader parts
+  `mailer-reader*.js`; composer `mailer-compose*.js` (view, draft, assist,
+  scene, lines, inline); settings `mailer-settings*.js`. Do not put a
+  responsibility into a second file. New files go into the loader list in
+  `ui/js/desktop/core/module-loader.js` (app `mailer`). Every Mailer JS file
+  stays below 900 lines (DECISIONS); split before you reach it.
 - Mailer connection tests disable their account-test buttons while pending,
   including settings repaints. Translate the server's 429/mail_test_busy into a
   wait/retry notice in all sixteen Mailer locales. Completion preserves current
@@ -6354,17 +6851,43 @@ registration lives in `internal/desktop/types.go`.
   1099 px and 719 px app-width breakpoints and `container-name: mailer-compose`
   for the composer. Viewport media queries are forbidden. The reader is an
   overlay pane below 719 px, and the list panel stays the flex child.
+- Colours only through the `--mail-*` tokens in `desktop-app-mailer.css`
+  (they resolve from the Desktop theme). The fill pair is `--mail-fill`
+  (background) and `--mail-on-fill` (text on it). Do not write
+  `var(--vd-mat-primary)`, `var(--vd-accent)`, hex or rgb values in the Mailer
+  CSS, and do not bring back the legacy chat tokens. Tints come from
+  `--mail-accent` with `color-mix()`. Mail HTML keeps its paper surface.
+- Texts only through `MailerViews.t` (one) and `MailerViews.tn` (counts) with a
+  `mailer.` key. Each key needs a real translation in all sixteen
+  `ui/lang/mailer/*.json` files (cs, da, de, el, en, es, fr, hi, it, ja, nl,
+  no, pl, pt, sv, zh) with matching placeholders. Folder names go through
+  `MailerViews.folderName`, never a raw server name. Verify
+  `TestDesktopMailerLocaleCoverage` and `TestDesktopEmailLocaleCoverage`.
+- Every user action goes through `mailer-actions.js` (add a row to `TABLE`).
+  Archive, trash, junk, move, restore and snooze go through `MailerQueue` and
+  get the undo window (`WINDOW_MS`, 6 s). Delete (permanent) and unsnooze are
+  dispatched at once and have no undo; the UI text must not promise one. Do not
+  call `inst.api.action` or the draft API from a view or a handler.
+- Row buttons: one shared set (`vd-mailer-row-actions`) moves between rows. Do
+  not give rows their own sets. The 3D picture flip (`.vd-mailer-flip`) turns
+  only while a picture animates (`is-turning`, 240 ms). A permanent 3D
+  transform on idle rows measured 75% late frames while scrolling before the
+  change and 0% after it. Keep idle rows flat.
+- Composer saves: one save at a time. Saves go through the exclusive queue in
+  `mailer-compose-draft.js`; autosave runs one request at a time (`autosaving`),
+  and a `once` save runs one round. Views never call the draft API directly and
+  no second save path is added.
+- Mail HTML is rendered only by `mailer-content.js` (`safeMailHTML`)
+  into the sandboxed frame of `mailer-frame.js`. The sandbox is
+  `allow-same-origin allow-popups allow-popups-to-escape-sandbox`; never add
+  `allow-scripts`. Every mail-supplied value (subject, sender, preview, label,
+  file name, error text) goes through `esc` before it reaches `innerHTML`.
+  Nothing from a mail reaches `innerHTML` unescaped.
 - A reload keeps the painted panes. The list skeleton appears only for a new
-  scope (view, folder, account, remote mode) or an empty pane; list, reader and
-  the per-message rule-run report repaint through markup comparison
-  (`repaintStable` in `mailer.js` / `state.markup`), which writes only changed
-  markup and restores scroll position and focus. A background refresh (timer,
-  `mailer_changed`, after actions) with unchanged data rewrites nothing: rows
-  keep their element identity, the open thread keeps its rendered mail frame,
-  known rule runs stay visible while their report refreshes, and reopening the
-  shown thread never flashes the loading placeholder. Writes that bypass
-  `repaintStable` (the skeleton) must clear the tracked markup. Verify with
-  `scripts/test-mailer-browser.mjs` (its background-reload assertions).
+  scope (view, folder, account, remote mode) or an empty pane. A background
+  refresh with unchanged data must rewrite nothing that the user can see
+  (the open mail frame, the scroll position and focus stay). Verify with
+  `scripts/test-mailer-browser.mjs`.
 - The reader hands the whole pane to the message body. `.vd-mailer-reader` is a
   flex column, the message stack and the message grow into the free height, and
   the mail frame is an absolutely positioned iframe inside a relative wrap, so
@@ -6390,43 +6913,51 @@ registration lives in `internal/desktop/types.go`.
   and render it once. Manual save (including Ctrl/Cmd+S) and send accept
   valid pending addresses. Autosave leaves in-progress input alone. See
   `scripts/test-mailer-browser.mjs`.
-- Mailer keyboard workflow (`mailer-workflow.js`, `shortcutKey`): `J`/`K` or arrow keys
-  move the row focus, `Enter` opens it, `S` toggles its star, `E` archives it,
-  `M` toggles read state, `X` selects the row, `C` composes, `/` focuses search,
-  `?` opens shortcut help and `Esc` closes shortcuts → snooze dialog → settings
-  → advanced search → selection → overlay reader.
-  Shortcuts are inert while an input, select, contenteditable, button, settings
-  or composer has focus, with modifier keys, or while the help dialog is open.
-  Every action reuses `runOneAction`/`openCompose` capability and readonly gates;
-  `pendingFocusThread` restores row focus after a list repaint. Help is a
-  `role="dialog"` overlay that remembers and restores the previous focus.
-- Mailer list density is a per-Desktop `localPrefs().density` value mirrored to
-  the root's `data-density`; `syncDensity` owns the toggle label and
-  `aria-pressed`. Compact tightens spacing and hides the list preview only —
-  never unread state, sender, subject, date, star or attachment count.
-- Mailer snooze presets (`later`, `tomorrow`, `week`) are computed at click time
-  by `snoozePresetDate`, use the existing per-message snooze path and guard
-  against double submits with `inst.snoozing`. A past custom time keeps the
-  dialog open and reports `mailer.snooze_future_required` inline instead of
-  replacing the status bar that hosts the dialog.
-- `setBusy` marks the workspace and refresh button with `aria-busy` for every
-  load; the refresh icon spins, reduced motion disables the spin and press
-  transform, and `@media (hover: none)` only resets stuck touch hover surfaces
-  (no viewport-width queries). New visible strings need genuine translations in
-  all sixteen `ui/lang/mailer/*.json` files with matching placeholders.
-  Verify `TestDesktopMailerFeatureContracts`, `TestDesktopMailerLocaleCoverage`,
-  `scripts/test-mailer-browser.mjs` and `documentation/mailer.md`.
+- Mailer keyboard (binding): the keys are `MAIL_KEYS`, `REPLY_KEYS`, `OWN_KEYS`
+  and `shortcutKey` in `mailer-workflow.js`; the help rows come from
+  `shortcutsMarkup`. A new key goes into those places and the help, nowhere
+  else. Keys stay inert in inputs, selects, contenteditable, buttons (Enter and
+  Space), settings, the composer, with Alt, and with Ctrl/Cmd except the
+  listed combinations (Ctrl/Cmd+K, F, S, Enter, Z). `shortcutEscape` closes the
+  top layer first (shortcut help, settings, rail drawer, selection, then the
+  reader). Every key reuses the action table and its capability and read-only
+  gates. Help is a `role="dialog"` that restores focus when it closes.
+- Density is a browser preference (`PREFS_KEY` in `mailer-workflow.js`,
+  stored in localStorage, not on the server), mirrored to the root's
+  `data-density`. `syncDensity` owns that attribute and the toggle state.
+  Compact hides the preview and folds the attachment and label details; it never
+  hides unread state, sender, subject, date or star.
+- Snooze and send-later share one picker, `MailerPopover` (`mode: 'snooze'`
+  with the title "Show again", `mode: 'send'` with "Send later"). The four
+  presets (this evening, tomorrow morning, this weekend, next week) are
+  computed when clicked; the rules for the weekend and evening replacements are
+  in `presets()`. A past custom time keeps the picker open and shows
+  `mailer.snooze_future_required` inline. Guard double submits.
+- Busy state: the refresh icon spins while a load runs; reduced motion disables
+  the spin and press transform, and `@media (hover: none)` only resets stuck
+  touch hover surfaces (no viewport-width queries). New visible strings follow
+  the texts rule above.
+- Tests after a Mailer change: the node checks `ui/testdata/mailer-queue.cjs`,
+  `mailer-views.cjs`, `mailer-actions.cjs` (read each file's header for how to
+  start it); the Go contracts in `ui/desktop_mailer_test.go`
+  (`TestDesktopMailerModules`, `TestDesktopMailerResponsiveAndReaderContracts`,
+  `TestDesktopMailerFeatureContracts`, `TestDesktopMailerLocaleCoverage`,
+  `TestDesktopMailerConnectionProbeFeedback`) and `ui/desktop_email_test.go`
+  (`TestDesktopEmailLocaleCoverage`); the browser behaviour in
+  `scripts/test-mailer-browser.mjs` (plus `scripts/test-mailer-lines.mjs` and
+  `scripts/test-mailer-stickers.mjs` for the composer lines and stickers). Keep
+  `documentation/mailer.md` and the two handbook chapters in step with changes.
 - A thread row shows one person. `threadIdentity` picks the sender of the
   latest message and, in a sent folder, its recipient. The `participants` list
   of a thread mixes recipients and the sender, so it must never reach
   `initials` or the avatar: the letters of one address only. The reader header
   shows the roster as `mailer.participants_count` chip.
-- The reader actions are grouped, never one flat pile: response actions
-  (`reply`, `reply_all`, `forward`) keep their label, utility and file actions
-  (`print`, `eml`, `archive`, `trash`, `delete`) collapse into icon buttons
-  with `title` and `aria-label`, and every action carries its `vd-mailer-icon`.
-  `readerActionButton` is the only builder for them. The back button belongs
-  to the overlay reader below 719 px and stays hidden in the three-pane layout.
+- Reader actions are grouped, never one flat pile: response actions (`reply`,
+  `reply_all`, `forward`) keep their label; utility and file actions (`print`,
+  `eml`, `archive`, `trash`, `delete`) are icon buttons with `title` and
+  `aria-label`, each with its `vd-mailer-icon`. Keep one builder in
+  `mailer-reader.js`. The back button belongs to the overlay reader below 719 px
+  and stays hidden in the three-pane layout.
 - Video Studio imports originals through the existing project media importer before
   adding a four-second overlay at the playhead, at 24% of the shorter canvas edge.
   Recheck project identity/epoch after asynchronous work and keep busy/locked overlay
@@ -6446,466 +6977,6 @@ registration lives in `internal/desktop/types.go`.
 - Run `scripts/test-desktop-stickers.mjs` with the existing `PLAYWRIGHT_MODULE` /
   `PLAYWRIGHT_CHANNEL` overrides for browser checks; `TestDesktopStickerAssets` decodes
   every original and thumbnail, and `TestRenderBundledSticker1080p` performs an FFmpeg export.
-- System World keeps one browser data subscription/polling set across windows.
-  Reuse `system_metrics` SSE, with REST bootstrap/fallback; never poll the OS per
-  window. Closing the last subscriber aborts requests and removes timers/SSE.
-  Preserve labelled stale values, measured zeroes and configured/unknown states;
-  enabled integration flags do not prove connectivity. Older REST responses or
-  failures must not replace newer SSE samples. No raw tool arguments, prompts
-  or issue details enter the bounded 60-event feed.
-- The hologram artifact feed in `sysworld.js` polls GET
-  `/api/desktop/system-world/memory-artifacts` (same-origin, `no-store`, 10 s
-  abort) every 24 s only while the city is visible and not in map mode; failures
-  back off 90 s and HTTP 429 keeps the normal interval. Until the first live
-  response, and after failures, the archive's own localized counters feed the
-  hologram (`source: 'local'`). Close clears the timer and aborts the request.
-  `inspect()` exposes `artifacts.{source,count,failures,polling}`, never text.
-- `sysworld-life.js` owns exactly five decorative white ThreeDee robots, rounded
-  street routes, shared assets/soft hover lights and state-driven district rings.
-  Normalize the GLB face axis (+X) to route-forward (+Z) before cloning;
-  keep faces aligned with travel on straights and rounded turns.
-  Only fresh actual error/running states or bounded recent events animate district
-  signals; stale/unknown stays neutral. The operations signal uses private material
-  clones so its red pulse cannot recolor other buildings. Rebind after LOD swaps.
-  The effective System World motion preference freezes residents and pulses.
-  Paused patrols render their accepted collision pose without submitting route
-  adjustments; suspension may rebase the navigator but must not move the actor.
-- `sysworld-navigation.js` steers those robots. Routes are right-turn block
-  circuits sampled by arc length with 7.5 m corner handles; robots drive the
-  right-hand lane (`2.2`) and may use `0/-2.2/±3.9`. Obstacles are circles
-  derived from kit bounds (`obstaclesFrom(placements)`: tram, server rack,
-  lamp pole, planter) expanded by the 1.3 m robot radius. Every frame checks
-  lane probes up to 18 m ahead and trajectory conflicts up to 12 m; robots
-  sidestep only away from where oncoming traffic is heading, yield to the
-  robot closer to a shared crossing, brake behind slower leaders, and after
-  2.5 s blocked they reverse direction (`state: 'turn'`, 4 s cooldown). Lane
-  changes are velocity-limited to the current speed so heading always follows
-  travel; stopped robots square to the street. These are movement intentions:
-  `sysworld-traffic.js` validates every final pose before rendering. Spawns scan
-  for a clear lane spot using the normalized exported model envelope.
-- `sysworld-hologram.js` projects the memory archive hologram (roof 21 m):
-  additive cone, base glow, rings, wireframe core, GPU motes, one billboard main
-  panel and two orbiting fragment panels. Text is drawn with canvas `fillText`
-  only and never interpreted as markup; `sanitizeArtifacts` trims to 24 entries
-  and 140 characters. Panels cycle randomly every 4.5–7.5 s (12–15 s under
-  reduced motion) with glitch/fade transitions. `stats()` reports counts,
-  source and switch counters, never text.
-- `sysworld-atmosphere.js` owns the sky dome (dusk gradient, weather-driven fbm
-  clouds, Milky Way, meteors, city light dome, aurora), 1400 twinkling stars,
-  moon, animated sea with shore foam and city-light reflections, sea mist, 500
-  dust motes, the rotating spire beacon (faster while the agent is busy),
-  instanced lamp cones, three night searchlights (always leaning away from the
-  island) and up to 96 blinking aviation lights on skyline roofs. The lamp cones
-  drift towards amber at dusk and breathe by at most 5 percent on the shared
-  `time` uniform, so reduced motion freezes the flicker with the rest of the layer. The sky disc
-  follows its own path (behind the skyline at dusk/night); the key light keeps
-  its front-lit path so glass facades never mirror a backlight into the camera.
-  `sysworld-cinema.js` is the final `ShaderPass`: grade/split-tone, S-curve,
-  edge chromatic aberration, anamorphic streaks, sun/moon shafts limited to a
-  tight radius (no depth, so windows must not become shaft sources), vignette,
-  grain and tour-only letterboxing. One shared `time` uniform advances only while
-  animated, so hidden windows and reduced motion freeze the layer. Low tier hides
-  mist/dust/lamp cones/searchlights and uses fewer cloud octaves; the post pass
-  runs on high/ultra only. `sysworld-weather.js` adds soft lightning in rain
-  (animated, outdoors only, 9–25 s apart, never a strobe) and reports thunder
-  delay through `onThunder`. Clamp every
-  `pow()` base: multisampled edge extrapolation yields NaN otherwise, and bloom
-  smears one NaN over the whole frame.
-- The sea's own height function in `sysworld-atmosphere.js` (`float height(vec2 p)`) is a
-  contract with the harbour: it must stay in step with `seaHeight()` in
-  `sysworld-harbour.js`, or the boats float above the waves or sink into them
-  (`node scripts/test-system-world-harbour.mjs`). The surface shading is a separate layer on
-  top of that height: a Schlick fresnel against the sky's own gradient, an analytic chop that
-  fades with the distance, hash-based glitter instead of a sine grid, a foam lace along the
-  shore and the city's lights at night. Keep the shading free of `pow()` bases that can go
-  negative, and never name a GLSL variable `patch` (a reserved word).
-- `sysworld-surfaces.js` gives the UV-less kit surface detail: six generated tileable maps
-  (`ui/3d/system-world/textures/v1/`, R albedo / G roughness / B height) projected triplanar
-  through `onBeforeCompile` on materials matched by name (`city.road|stone|graphite|titanium|
-  bronze|ceramic|leaf|bark` and the island ground). Emissive glass and signals
-  (`city.glass|garden-glass|cyan|jade|lantern-glow`) stay deliberately untextured;
-  `test-system-world-surfaces.mjs` asserts no kit material is left unmapped.
-  Static geometry uses world space; moving or
-  articulated assets (tram, robots, doors, lifts, animated installations, drone clones) use
-  object space so detail never slides. Bump uses screen-space derivatives of a metre-scaled
-  height and fades out between 35 and 140 m. Low = no detail and no download, medium =
-  albedo/roughness, high/ultra = bump and anisotropy. Maps load independently behind neutral
-  placeholders; failures retry on the next quality change. Rain wetness eases (instant without
-  motion); puddles form per material threshold on up-facing ground, reflect the fog colour and
-  stay dry under the three pavilions. `city.ivory|warm` panes (four-vertex components) switch
-  individually by time of day; larger lit parts and horizontal fixtures only dim. Pane light
-  is decorative, never telemetry. Static walls darken towards their foot and the quay wall
-  carries a wet waterline (world space only). Verify `node scripts/test-system-world-surfaces.mjs`.
-- `sysworld-foliage.js` rebuilds the street trees and the planted beds when the model is
-  loaded: the kit's soft part (`crown` for the trees, `foliage` for the beds) is replaced by a
-  cluster of leaf clumps - a few in the heart of the crown, many on its skin - with a
-  sun-above gradient and a per-clump tone in COLOR_0, and the trunk gets the matte `city.bark`
-  material instead of the city's `city.bronze`. The kit GLBs stay exactly as authored: never
-  rebuild them for a look change, the manifest and its hashes are the asset contract. Every
-  rebuilt crown stays inside the envelope and the triangle budget the kit spent on it (a
-  conifer inside the convex hull of the kit's tiers), the clumps are deterministic, and the
-  per-tree variation comes from the instance colour and the placement scale, never from new
-  geometry. Two plants of kit v2 are rebuilt the same way from the connected pieces of their
-  own leaf mesh (`PLANTS`, `isPlant`, `plantLayout`): the garden's conifers grow as skirts of
-  needles around a six-sided column that hides the kit's trunk and a lid that closes the crown
-  above its lowest tier, and the glass garden's stalks as folded leaves. `sysworld-experience.js`
-  hands their model to `foliage.upgrade` in `template()`,
-  and a kit whose leaf mesh is not shaped as expected is left as authored. They are plants, not
-  foliage designs: `isFoliage` stays false for them, so the scene's tree scale and colliders do
-  not change. Far away (LOD 2) every lobe and every conifer skirt draws the opaque tile of the
-  far leaves (`leafFar`) instead of cut-out cards. Verify
-  `node scripts/test-system-world-foliage.mjs`.
-- Look by time of day: bloom and exposure rise towards night; the day keeps thin fog, low
-  sea mist and restrained ambient fill for readable shadows. The spire reactor keeps a dim
-  idle glow between jobs (the busy pulse stays the signal; reduced motion switches both off),
-  and six emissive `quay-lantern` props warm the waterfront without extra lights or draw loops.
-- `sysworld-companion.js` owns one decorative quadruped on a bounded, deterministic
-  quay loop (x 11..29, z 67.8..71.8) beside the lanterns. Its meshopt-compressed
-  BSD-3-Clause GLB is decoded with `GLTFLoader.setMeshoptDecoder`; `companionPose`
-  and `companionGait` are pure, the gait is a diagonal trot on the named joints,
-  and the one local clock advances only while the city is animated, visible and
-  not in map or replay mode. A missing or broken asset only hides the companion.
-  It is scenery: no traffic registration, telemetry, foley voice or system action. The skyline placements are
-  seeded (jitter, gaps, turned towers, taller towards the middle) plus a lower far row; they
-  stay scenery outside navigation. `sysworld-atmosphere.js` also draws a faint distant
-  coastline (fixed haze tint, not scene fog) behind and beside the city, open towards the
-  camera side, with twinkling settlement lights at night.
-- `sysworld-drones.js` flies up to six service-drone patrols (two on low) on closed Catmull-Rom
-  loops with spinning rotors, navigation lights and banking; the template is the
-  cached kit GLB and instances share geometry.
-- `sysworld-scene.js` renders through `SceneCapturePass` (multisampled HDR scene
-  target resolved and NaN-guarded into plain composer buffers) → bloom → output
-  → atmosphere post. Never let bloom blend into a multisampled buffer.
-- City radio waves consume typed `agent_action` starts and executed results, plus
-  co-agent progress. Exact tool names map to districts; unknown tools, previews,
-  blocked proposals and metric snapshots must not invent building-to-building traffic.
-  Keep only route/state/tool-name metadata, never arguments, result/error text or
-  session content. Deduplicate action states in a bounded map and clear it on close.
-  Unknown, deferred and needs-setup results close the tracked action without
-  emitting successful execution traffic.
-  `sysworld-life.js` shares twelve wave packets and six route curves on its existing
-  RAF. Coalesce bursts, expire by wall time, discard hidden/map/reduced-motion starts,
-  and never replay retained events when a window opens or resumes. Robot geometry
-  and the shared legacy Three.js remain unchanged.
-- `sysworld-audio.js` owns the opt-in Web Audio mixer. Sound is opt-in, persisted,
-  gesture-unlocked, volume-bounded and fades or suspends when the app is hidden,
-  unfocused or in map mode. Close releases oscillators, nodes and AudioContexts.
-  - Master chain: the ambience, effects and voice buses → `master` → `LIMITER` → `analyser`
-    → destination. `LIMITER` is a `DynamicsCompressorNode`, then a fixed trim (`.607`) that
-    cancels the makeup gain the Web Audio spec adds (about +4.3 dB; measure it with
-    `scripts/system-world-sound-survey.mjs --calibrate`), then a wave-shaper ceiling at
-    -1 dBFS. Never add the compressor without its trim and ceiling.
-  - `createCityAmbience(onState, options)` takes an injected `context`, `timers`, `random`,
-    `storage`, `load`, `assetURL`, `tier` and `offline`. The offline survey and the node tests
-    inject them; the app uses the live browser defaults.
-  - Stored levels: `aurago.desktop.sysworld.volume` and `aurago.desktop.sysworld.channels`
-    persist like the on/off switch.
-  - Score and events: a sub drone, a detuned saw pad through four chords (16 s) into a
-    convolution reverb, and air with wind gusts. At most 12 transient events are drawn from
-    a weighted table (mood × zone weight), including outdoor harbour buoy bells, mast rigging
-    clinks and streetcar bells. Behind closed glass only `indoor` events stay
-    (`INDOOR_GATE`). An audible birds or gulls recording thins the synthesised call to
-    `RECORDED_THIN` (.35). Events come from fixed anchors or from a ring around the acoustic
-    origin, so the pan matches the direction of arrival. `sysworld-effects.js` synthesises
-    bounded multi-layer world interaction cues (`tram`, `tram_bell`, `door`, `lift`, `discover`, `hover`).
-  - Layers: the harbour water, murmur and lantern beds follow the zones (`zoneWeights`).
-    Beds, movers, room tones, spaces and recordings are built in `ensure()`; see the modules below.
-  - Frame contract: `sysworld.js` forwards `onSoundFrame` to `sound.frame()`, which runs door
-    state, the zone tracker, space, beds, movers, rooms, recordings and the companion in that
-    order. It returns at once while silent. `setListener` only refreshes the listener. `setTier`
-    follows `onQuality`.
-  - Tiers: low keeps one reverb (no canyon or interior convolver), no leaves, steam, fountain or patter
-    beds, one tram, two hover voices, no barge, no gull call positions, the first bed of each
-    room tone with no room events, six foley voices, and only the water, city and rain
-    recordings. Laps play on every tier. Medium adds the interior convolver; high and ultra
-    add the canyon convolver.
-- `sysworld-foley.js` owns the residents' own sounds: a servo settle, a footfall, a
-  parcel rustle, a tool tap, a greeting chirp and a steering whine, all synthesized
-  from oscillators and filtered noise (a footfall on a hard surface also plays one recorded `steps` slice, phase 6). A changed animation clip is the
-  only trigger for an action sound; walking stays with the footstep cadence, which
-  follows the travelled distance of the reported stride. The pool is bounded at ten
-  voices and the nearest residents win a voice, a sound dies beyond 48 m of the
-  acoustic origin, one resident cannot retrigger itself within 0.25 s, and nothing
-  sounds while the city is muted, hidden, unfocused, in map mode or under reduced
-  motion. Robot kinds travel over the existing `onSound` channel and never reach the
-  world-effect engine. `stats().foley.rejected` counts why a sound was dropped.
-  The whole robot layer shares one gain above the city bed, which mixes at about
-  0.01: a footfall that stays below that is swallowed by the drones and the murmur.
-  Distance and height fall gently, so a footfall next to the listener peaks clearly
-  above the bed and a resident at the far edge of the district only murmurs.
-  `stats().foley.peak` reports the loudest level, so a layer that only counts
-  events cannot pass as a working one.
-  Footfalls by surface (`STEP_VOICES`, one voice for each `surfaceAt` kind: road,
-  pavement, kerb, stairs, quay, lobby, grating, garden) are a heel and a toe in one voice
-  (`PAIR`). The companion is heard, never in traffic or telemetry: its gait (`soundPose`)
-  gives a front and a hind foot 25 ms apart on each diagonal beat, four light footfalls per
-  gait cycle. The pool is six voices on low and ten otherwise (`setTier`).
-- The sound layer listens from the **acoustic origin**, not from the camera: on the
-  street you stand on, or — from the overview, where the camera floats 100 m above
-  the city — the district the view rests on. `onListener` carries that origin as its
-  last two arguments. Distance runs on the ground (horizontal), the pan follows the
-  picture (camera-relative), and distance dulls the sound through a low pass, so a
-  far resident is a murmur instead of a click. Measuring from the camera in 3D would
-  put every resident hundreds of metres away and silence the whole set.
-  `sysworld-voice.js` adds transient tower speech to that same opt-in mixer: one
-  cancellable POST `/api/desktop/system-world/voice`, 20–40 seconds of quiet after
-  each short phrase, with 60-second failure backoff. Camera pose updates through
-  the existing scene RAF; no extra render loop. Distance to the tower attenuates
-  the complete dry/85-ms echo/0.85-second stereo-room mix while leaving speech
-  audible across the road grid. Normalize each decoded
-  phrase by voiced-window RMS with a bounded input gain so quiet TTS backends remain
-  intelligible; retain low voice fundamentals and a calibrated room impulse instead
-  of browser-dependent convolver normalization. Limit peaks before distance gain
-  and stereo placement. Master volume remains bounded to 35%; no media cache,
-  raw text diagnostics, automatic retries without backoff or browser-TTS fallback.
-  Hide, focus loss, map, mute/zero-volume and close abort requests, stop playback,
-  release phrase nodes/tails and prevent late fetch/decode responses from replaying.
-  Verify with `node scripts/test-system-world-voice.mjs` and the real-shell city test.
-- Rendering owns one RAF per visible window. Minimize, Spaces, document hiding
-  and map mode stop it. Close aborts loaders and frees GPU resources, listeners
-  and observers. Context loss falls back to the usable map. Keep all models,
-  local materials and licenses build-versioned; no remote textures or services.
-- System World 2 adds `sysworld-experience/exploration/weather/effects.js` to the
-  same renderer build and RAF. The v2 Blender manifest has 42 designs, three LODs
-  each (126 GLBs), articulated clips and navigation metadata. Keep the complete app payload below
-  48 MiB and first display below 12 MiB; exterior shells load with the city and
-  interior furnishings load by proximity. Five original
-  robots plus 19 new residents are the high-tier cap (eight total on low).
-- `sysworld-traffic.js` owns one shared collision world for both resident groups,
-  trams, drones, moving freight and the visitor. Fixed 1/60-second steps consume
-  at most six steps per frame; discarded hidden time is never replayed. Resolve
-  all intentions from the same snapshot, with swept circles/boxes and vertical
-  intervals, iterating after rejections. Priority never pushes a stopped actor.
-  Followers yield to their leader; trams retain their rails. Only a passenger's
-  own vehicle is excluded. `sysworld-colliders.js` preserves ground apertures
-  separately from upper building envelopes. Moving doors wait for clear panels.
-  Trams accelerate and brake before obstacles/stops, ride twin rails over instanced
-  flush sleepers, and ring a cooldown-gated courtesy bell (`tram_bell`) while held
-  up by an obstacle; yielding residents wait
-  outside the rail corridor until the complete vehicle has passed. Guides
-  retain their destination while blocked and resume when a route becomes free.
-  Camera flights validate each segment, use nearby clear exits before climbing
-  above roofs, and wait or stop when blocked. Manual orbit input cancels a flight.
-  A blocked street robot waits 2.5 s before it turns around, so a short blockage
-  is driven through instead of turned back from.
-- `sysworld-places/society/signals/machinery.js` own a bounded waypoint graph,
-  reserved work slots, courier pickup/delivery, maintenance, archive exchanges,
-  visitor greetings/guides and six local installation demonstrations. Guides
-  wait for the visitor; the camera remains user-controlled. Residents clear
-  approaching rails; conflicting drones use distinct vertical escape decisions.
-  A blocked resident steps aside only, never backwards, commits to that side for
-  1.2 s and keeps facing the goal; the step has to open the street, otherwise the
-  resident waits instead of circling its obstacle. The walk bob follows the
-  distance covered, so a standing robot hovers quietly.
-  Cancel, hide, replay and close release reservations and packets. Local exchanges
-  are labelled City life, never successful system actions. Eight reusable local
-  wave packets show direction, receipt and reply; genuine building waves retain
-  their existing twelve-packet metadata contract. No new endpoints or LLM calls.
-- New installation geometry starts at LOD2 and upgrades by proximity (55/32 m),
-  within the quality cap. Colliders use LOD0 envelopes/exported navigation data
-  at every quality. Machinery particles are bounded and omitted on low; reduced
-  motion freezes demonstrations and presents a localized quiet-state message.
-  Effect envelopes fade within their existing lifetime, clear expired live colors
-  and freeze under reduced motion; verify with the expansion script.
-  Diagnostics expose bounded counts, actor poses, blockers and effect provenance,
-  never content or invented telemetry. Verify shared movement with
-  `node scripts/test-system-world-traffic.mjs` and real exported controllers with
-  `node scripts/test-system-world-living.mjs` (`SYSTEM_WORLD_SIM_SECONDS=3600`
-  for the extended run).
-- `sysworld-layout.js` owns roads, clear building plots, station platforms and
-  exposed surface heights. Tram rails and motion share `streetCurve`; test the
-  swept vehicle body through bends. Do not use overshooting splines across plots.
-  Quay, ground and interior floors must not be coplanar. Upper navigation is
-  restricted to the rendered guarded gallery and docked lift platform. Verify
-  `node scripts/test-system-world-layout.mjs` against actual exported GLBs and
-  the browser expansion round including leaving, traversing and returning from
-  the upper floor; lift arrival alone does not prove a usable landing.
-- Sky deck and viewers (`sysworld-experience.js`, `skyDeck` in `sysworld-layout.js`):
-  the open east lift of the agent tower travels 71.32 m (mirrors `SKY_TRAVEL` in
-  `build_expansion.py`) to the 72.2 m crown terrace. Up there only the ring between
-  `inner` and `outer` is walkable, plus the bridge while the cab is docked. The
-  agent's collision uses stepped `upperSolids` (`sysworld-exploration.js`) instead of
-  its bounding box, so shaft and terrace stay free. Rides take 15 s, calls 7 s; idle
-  trips happen only while nobody is within 30 m; reduced motion makes all of them
-  instant. Viewers on galleries and deck move the camera to their pivot (deck: a
-  virtual objective beyond the balustrade), clamp yaw/pitch to their field, zoom by
-  wheel or +/-, hide their model while in use and report the reticle's district via
-  `onScope`; the HUD draws lens, reticle and a live tag. Escape leaves a viewer
-  before it leaves street mode. Verify with the layout script and the expansion round.
-- Hover pack (`sysworld-hover.js`, `hoverPads` in `sysworld-layout.js`, ride kind `hover` in
-  `sysworld-experience.js`): five docks on open pavement (never lanes or rails, 3 m from every
-  other placement), each holding a removable `pack` node of the `hover-pack` asset; no asset in
-  the manifest means no pads and no prompt. `createHoverFlight` is pure and deterministic: takeoff
-  1.5 m in 0.7 s, WASD along the camera yaw (12 m/s, Shift 26), Space/C 7 m/s, eased velocity,
-  axis-sliding collision through the visitor's `traffic.clear`, floor = street eye height (never
-  `experience.floor`, which answers 72 m above 40 m), ceiling 150 m, |x| <= 140, z in [-150, 130].
-  E lands (glide <= 8 m/s, <= 6 m/s down) on the nearest walkable street spot; `endRide()` and
-  reduced motion land at once and re-dock the pack. Not offered under reduced motion. `move()`
-  routes to `experience.fly` first, even without a key. The HUD readout (`hud.flight`) only makes
-  the landing note a live region. Verify with `node scripts/test-system-world-hover.mjs`.
-- `sysworld-controls.js` owns destinations, discoveries, environment, three audio
-  buses, the typed terminal and 24-hour replay. UI hints must not mutate the DOM
-  every frame. Replay immediately disables system actions and private memory feeds;
-  missing history shows a gap, never substituted live values. Confirm stop/cancel/
-  restart with the concrete target and lock before opening the confirmation dialog.
-  Accepted actions remain pending until a newer matching state confirms the result.
-  Opening an encounter, terminal or discovery releases this city's pointer lock.
-  Close/Escape returns focus to the canvas; encounter updates preserve keyboard
-  focus and the chosen guide destination. Reserve space for walking controls and
-  hide keyboard-only interaction hints on touch devices. Interaction prompts yield
-  to the open exploration panel. Verify with the living browser scenario.
-- Server `internal/systemworld` stores bounded telemetry in the Desktop database.
-  `/api/desktop/system-world/{snapshot,history,events,entity,actions}` requires admin
-  scope; reuse existing services/write gates. The shared ten-second metrics worker
-  owns collection, not windows. No prompts, reasoning, tool results, credentials or
-  memory excerpts belong in history. Detailed contracts and acceptance commands:
-  `documentation/system-world-2.md`.
-- Quality `auto/low/medium/high/ultra` persists under
-  `aurago.desktop.sysworld.quality`. LODs are separately fetched and cached;
-  instanced scenery uses shared geometry/materials, distant towers always LOD2.
-  Quality changes rebuild instances after assets finish without moving focus.
-  Auto uses frame-time hysteresis; shadow maps update only after geometry/tier
-  changes. No per-frame geometry or material creation.
-- District placement and entity IDs stay fixed through data refresh. User
-  navigation cancels the explicit tour; inactivity never takes the camera.
-  Motion `auto/on/off` persists under `aurago.desktop.sysworld.motion`. Default
-  `auto` honors reduced motion and Desktop animation settings; explicit `on`
-  enables this city's animation without changing global preferences, and `off`
-  freezes it. The exploration selector controls the existing simulation; its
-  summary visibly labels a paused city. Reapply the effective preference after
-  asynchronous city loading. Verify `AURAGO_SYSTEM_WORLD_MOTION=1` with the city
-  browser test (all moving groups, pause, persistence and system changes).
-  Effective reduced motion suppresses camera flights/tours and the decorative
-  pulse. Street mode owns WASD and the Space hop only while its canvas is
-  focused; Space jumps in a bounded ballistic arc onto the walkable floor
-  (pure `HOP_SPEED`/`hopStep` in `sysworld-footing.js`; no ride, hover flight
-  or reduced motion offers it, any other camera placement cancels it, and key
-  repeat does not chain jumps); pointer lock is explicit and Escape/blur/close
-  release control.
-- HUD presentation: district labels are ranked (selected, hovered, error, running,
-  then distance with hysteresis) and never overlap each other or HUD panels; a
-  label cut by a panel's lower edge slides down its building by at most 90 px.
-  Panel and label rectangles come from a ResizeObserver, never from per-frame
-  layout reads; label state and transforms are written only on change. Hover is
-  a raycast throttled to 80 ms (ring, cursor, highlighted label and rail entry);
-  the selection ring takes the district's state colour. Loading shows real byte
-  progress (tier LODs from the manifest plus surface textures); the first display
-  fades the canvas in with a one-time opening glide. Camera teleports dip through
-  a short fade, but `city.setMode` is never delayed. The tour shows a lower third
-  per station. Photo mode (camera button or `H`; `H`/Escape leave it before the
-  canvas sees the key) hides the whole interface and saves the composed frame
-  right after `composer.render()` in the same task, without
-  `preserveDrawingBuffer`. CPU/RAM sparklines keep 60 live samples and never
-  ingest replay data. The street compass (north is -z) redraws only after a 1.5°
-  turn or a 1.5 m step. Reduced motion skips the glide, fades and caption motion.
-  The city browser matrix checks label overlap, hover, compass, tour caption and
-  the photo PNG, and waits for the meshopt companion to decode with all 13 joints
-  from a single asset request.
-- The map is an SVG plan drawn from `NS.map`/`NS.districts`, mirrored constants of
-  `sysworld-layout.js` and the scene's districts (`node
-  scripts/test-system-world-layout.mjs` keeps them in step): water, quay, streets,
-  blocks in state colours with counts, tram loop and stops, pavilions, drone pad,
-  legend and the last camera position. It needs no WebGL and stays the
-  context-loss fallback; the exploration control hides in map mode. At 760 px and
-  below the rail is an icon column whose toggle opens a drawer with search
-  (choosing an entry or Escape closes it and clears the query), and the inspector
-  is a bottom sheet beside the rail that yields to street, tour, the open
-  exploration panel and the drawer. The browser matrix fails when the exploration
-  control, rail, inspector or fixed bars overlap at any tested size.
-- Phase 6 (finish). `sysworld-furniture-lod.js` gives each furniture design that saves at least 8,000 triangles
-  city-wide (`worthSets`) a near and a far instanced set. Pieces within 45 m of the camera draw at the tier's
-  level of detail and the rest at LOD 2; a piece leaves the near set beyond 60 m. `sync()` re-sorts at most every
-  0.5 s and only after the camera has moved 4 m, copies precomputed matrices into fixed buffers, and never refreshes
-  the shadow map: a piece keeps its shadow whichever level draws it. Sets exist for six designs on high (both
-  trees, bollards, flower beds, litter bins, zebra signs), five on medium (the same without the zebra signs) and
-  none on low (`setDesigns`). Above low, the scene also batches the zebra, drain, plain and crossing
-  street modules at these distances. Keep their road profile intact. `sysworld-scene.js` builds and
-  syncs the sets, keeps them in `staticCity` and hides only the furniture marked
-  as close-range above `NEAR_HEIGHT`.
-- `sysworld-draws.js` runs in the scene's pre-render hook after world matrices
-  update. Rebind the static batches after rebuild and rigid poses after model
-  replacement. Keep the complete street matrices and colours for shadow updates,
-  leave pane and banner buffers intact and retain the original pose trees for
-  stair contacts and hidden attachments. Share surface programs through uniforms.
-  Moving parts use local coordinates so finishes stay attached to the model.
-- `sysworld-streetscape.js` uses furniture placements for contact shadows and
-  grates on all tiers. Add park ground cover from medium upwards. Keep all
-  these details decorative.
-- View levelling (`levelView` in `sysworld-scene.js`): while the visitor walks, the pitch eases to level (`easePitch`,
-  1.5 s time constant) unless the user steered within the last 0.8 s. Entering a lobby on foot levels it at once,
-  and reduced motion levels it at once.
-- Night light: `NIGHT_ENV` (.2 at night, .48 by day) sets `scene.environmentIntensity` by the day mood, so the
-  environment map's bright panels no longer glare off the pale ceramic facades. Lamp cones fade out with `coneFade`
-  (`sysworld-atmosphere.js`) between 3 m and 0.5 m from the camera, so a cone never veils the frame. `roofTop()`
-  finds the roof-top centre of each data tower, and `aviationPoints()` puts a light 0.6 m above it on every placed
-  copy that stands in the skyline (z below -100 m) or is scaled tall.
-- Windows (`sysworld-windows.js`): each room takes one of six wall tones (`WINDOW_TONES`), so large facades read as
-  rooms rather than rows of pale boxes. Furniture is darker, and lamp light falls off with depth while daylight falls
-  to 12 % at the back. The glass has its own environment intensity (`WINDOW_ENV`: .12 by day, .08 at night, set in
-  `setLighting`) on the scene's environment texture, which `setEnvironment()` hands over. Lit rooms are capped at
-  `WIN_CAP` 1.1; low keeps the flat lit or unlit cell.
-- `sysworld-harbour-kit.js` loads versioned meshopt v4 assets with the scene abort signal.
-  The district trim, pavilion roofs, bridge and skyline are decorative. Keep telemetry,
-  navigation and picking on the underlying city. Start ships, gulls and sea life after
-  the first draw so cold shader compilation cannot exhaust model fetch timeouts.
-  The airship and nearby studios share the motion-aware window clock and skip low.
-- `sysworld-studios.js` solves upper-floor cells from the actual v3 pane axes and instance
-  matrices. Open panes only for installed rooms with a 3D figure and glazing. Keep the
-  doorways, corners and distant skyline clear. Medium uses up to 5 offices within 24 m,
-  high 9 and ultra 12 within 38 m. Other panes keep the shared room shader. Invalidate
-  cells after a city rebuild and clear the aperture count on tier changes or disposal.
-  Reuse projected cells until the view or source changes. The desk displays and
-  bridge lights follow the window clock. Apply the pane highlight roll-off by
-  daylight only so night lighting stays independent.
-  Verify with `node scripts/test-system-world-harbour-kit.mjs`, the window tests and the
-  harbour and studio survey views.
-- Feet on the stairs (`sysworld-footing.js`, `sysworld-lobbies.js`, `sysworld-society.js`): a resident's stance foot
-  whose heel and toe stand at different heights moves along z to the tread centre (`treadCentre()`, at most
-  `SNAP_REACH` .25 m) and is planted on that tread. `FOOT_HALF` (.21 m) keeps a sole behind a flight's top edge.
-  The snap is passed as `STAIRS` to `adaptFeet` and is presentation only: navigation and collisions do not read it.
-  `soleGaps()` measures the gap for the survey.
-- Visitor after rides (`sysworld-experience.js`): `endRide()` seats the visitor body on a free spot (`seat()`, through
-  `traffic.relocate`) after a tram, drone, lift, scope or hover ride, never on a resident. The sky cab exit and
-  `destination(id)` rely on their callers.
-- Patrol label (`sysworld-society.js`): a held or suspended patrol whose `yield` has ended goes back to `patrol`, so
-  a stale label clears.
-- Tram sound (`sysworld-sound-movers.js`, `MOVERS`): the rail hum adds three band-passed rolling-noise bands
-  (`rollBands`) and flange ticks, which come more often at speed and in curves, within 60 m (`reach.clack`). The
-  recorded tram pass is its own voice (`MOVERS.pass`): when a tram comes within 70 m above 4 m/s, the decoded `tram`
-  recording plays once with its own gain (`pass.level` .9, scaled by speed and by the square root of the distance
-  gain) and the same reverb send, and it re-arms beyond 95 m.
-- Footfalls (`sysworld-foley.js`, `PAIR`): a footfall is a heel and a toe. On hard surfaces (road, pavement, kerb,
-  stairs, quay, lobby) the heel carries a narrow body resonance (`body`, 100-400 Hz, 70 ms) that makes the strike
-  read as a step, and one slice of the recorded `steps` file plays under each such step (`PAIR.sample` sets the
-  level; a slice never repeats the one before). Grating and garden stay synthesized.
-- Recordings (`sysworld-sound-recordings.js`): the two CC0 one-shot recordings (`tram`, `steps`) load with the loops,
-  not on low. `buffer(id)` and `slices(id)` hand them to the movers and the foley; this module connects nothing for them.
-- Verify `node scripts/test-system-world.mjs` (includes the navigation
-  blockade/sidestep units and a 60-minute five-robot simulation), `node
-  scripts/build-system-world.js --check`, `node scripts/build-system-world-spot.mjs --check`,
-  `node scripts/test-system-world-companion.mjs`, `node scripts/test-system-world-foley.mjs`,
-  `node scripts/test-system-world-expansion.mjs`, `node scripts/test-system-world-footing.mjs`
-  (spring, feet and the visitor's street hop), the sound tests
-  (`node scripts/test-system-world-{soundscape,zones,sound-meter,sound-space,sound-beds,sound-movers,sound-rooms,sound-frame,recordings}.mjs`)
-  and the sound survey (`node scripts/system-world-sound-survey.mjs --label <name> [--baseline <label>] --strict`;
-  output in the git-ignored `reports/system-world-sound/`), focused Sysworld Go tests, `go test
-  ./internal/server -run SystemWorld`, and the real-shell browser matrix:
-  `AURAGO_RUN_BROWSER_SMOKE=1 AURAGO_SYSTEM_WORLD_MATRIX=1 go test ./ui
-  -run '^TestDesktopAuroraBrowser$'`. The new soundscape and city-life assertions run only on the main city
-  path (`AURAGO_SYSTEM_WORLD_MATRIX=1` without `AURAGO_SYSTEM_WORLD_EXPANSION=1`), so the regression needs
-  both that run and the expansion run (`AURAGO_SYSTEM_WORLD_EXPANSION=1`). The browser run mocks the artifact feed,
-  asserts live hologram/atmosphere/drone stats without text leaks, captures
-  Three.js console errors, and fails when the canvas renders flat (blank
-  post-processing). Screenshot/performance reports stay ignored.
-- The matrix with `AURAGO_SYSTEM_WORLD_STRESS=1` measures high and low quality
-  under synthetic load and checks window teardown. Enable motion through
-  `select[data-world-motion]` before the freight transition. Headless Chrome
-  can request reduced motion independently of Desktop animation settings.
-- Phase 6 checks: `node scripts/test-system-world-{picture-checks,aviation,view,furniture-lod,foliage,patrol-label,visitor-placement}.mjs`,
-  and the picture and budget tools `node scripts/system-world-picture-checks.mjs sheet|compare|lit-compare|budget-init|budget-check`
-  (the frame-time gate is `budget-check --budget scripts/system-world-budget.json --reports <dir,dir>` over the reports of
-  `node scripts/system-world-survey.mjs --out <dir> --tier <tier> --timing`; see `assets/system-world/README.md`).
-
 - Terminal uses xterm 6 with the WebGL addon. CRT capture includes every canvas
   below `.xterm-screen`, including the unnamed WebGL text canvas. Preserve the
   drawing buffer and usable DOM/CSS fallback after context loss.
@@ -6964,7 +7035,9 @@ registration lives in `internal/desktop/types.go`.
   `ui/desktop_runtime_performance_test.go` for enforced markers.
 - Keep Chess split across `chess.js`, `chess-fx.js`, `chess-table.js`,
   `chess-commentary.js`, `chess-engine.js`, `chess-agent.js`, `chess-coach.js`,
-  `chess-3d-stage.js`, `chess-3d-markers.js` and `chess-3d.js`; do not fold
+  `chess-3d-stage.js`, `chess-3d-markers.js`, the duel modules
+  (`chess-3d-duel*.js`, `chess-3d-grip.js`, `chess-3d-shatter.js`) and
+  `chess-3d.js`, which sits just below the 1,100-line limit; do not fold
   worker, API bridge, template, FX/audio, table, coach, stage-texture,
   square-mark or commentary helpers into the main app file. `chess-fx.js`, `chess-table.js`,
   `chess-3d-stage.js`, `chess-3d-markers.js` and `chess-commentary.js` must
@@ -7113,7 +7186,9 @@ registration lives in `internal/desktop/types.go`.
   `getBoundingClientRect().width`) and inline text editing.
   `homepage-studio-overlay.js` draws everything over the paper unscaled:
   selection, handles, guides, distance labels, section bar, quick bar and "+"
-  buttons. `homepage-studio-drag.js` owns every pointer gesture in one state
+  buttons. Keep the collapsed "+" centered. On hover or keyboard focus,
+  show the section label once on an opaque theme surface over the page.
+  `homepage-studio-drag.js` owns every pointer gesture in one state
   machine (idle, armed, active, idle); every exit goes through `cleanup()`.
   Block gestures use pointer events. HTML5 drag and drop is only used for
   image files from the operating system. Thresholds: 4 px for mouse, 8 px for
@@ -7397,6 +7472,16 @@ registration lives in `internal/desktop/types.go`.
 - `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run TestDesktopLooperBrowser`
 - `go build ./cmd/aurago`
 
+### Fritz Deluxe and TeeVee
+
+- On a connected session, paint both start layouts before waiting for router discovery. Fill overview fields independently, preserve focus and ignore stale results after navigation. Layout changes reuse the current data and in-flight requests. Keep summary data separate from editable detail views.
+- `fritz-deluxe.js` owns the router window. Default to Direct access, keep Classic selectable and retain visible FRITZ!OS menu guidance. Open only the router origin in a separate tab. Escape all device, contact, transcript and station data. Confirm consequential changes and keep both callback paths explicit.
+- Display TR-064 wireless security modes as familiar Wi-Fi names on all radios, including guest access. Keep the original value for unknown modes. Distinguish cable reception errors from public stream failures in both players.
+- `fritz-tv.js` shares station identities, browser favorites and a short-lived handoff with `teevee.js`. Transfer ownership of the current cable lease on successful playback. Keep the original player usable on failure. Never persist a stream URL or pass LAN streams to the public IPTV proxy. Release decoders, listeners and leases on disposal.
+- Both players cancel pending tuner requests on stop, replacement or disposal. Load `teevee-playback.js` before either player. Route external HLS manifests and subsequent HLS requests through the same-origin TeeVee proxy from the first request. Keep local playback, cable sessions and native HTTPS video direct. Preserve the explicit per-station CRT reconnect.
+- Both players may retry a cable decode failure once with conversion after releasing the original tuner. Keep this choice in memory per station. Skip shared leases, converted streams and network errors.
+- Verify `TestDesktopFritzDeluxeBrowser` and `TestDesktopFritzDeluxeShellBrowser` with the TeeVee browser and SIP phone tests. See `documentation/fritz-deluxe.md` for setup and device limitations.
+
 ## Child DOX Index
 
 - `voxel-territory/AGENTS.md` — Voxel Territory runtime and match contracts.
@@ -7518,9 +7603,13 @@ registration lives in `internal/desktop/types.go`.
   Public table merge/split operations live in `scripts/writer-table-ops.js`.
   Exposes `window.WriterApp`. No child DOX file needed.
 - `pet-picker.js` - Pet catalog, scale/enabled/always-on-top settings, and
-  ZIP import. All 27 separate model pets with subcategory `3d` use version-bound
+  ZIP import. All 31 separate model pets with subcategory `3d` use version-bound
   posters through `PetRuntime.modelAssetFolder(id)`; unknown IDs keep sprite
   previews. 3D source/runtime ownership is `../../../../assets/desktop-pets/AGENTS.md`.
+  Every preview loops over 6 s with CSS only: model cards swap the poster for the
+  pre-rendered `preview.webp` once visible (never a live model or the fallback
+  sprite), 2D cards play idle and waving rows. One `IntersectionObserver` per
+  grid pauses off-screen cards; disconnect it on re-render and cleanup.
   Scale text uses `desktop.pet_scale_value`. Load,
   activate, settings, and import notifies use
   `desktop.request_failed`. Invalid ZIP names stay on
@@ -7566,7 +7655,7 @@ registration lives in `internal/desktop/types.go`.
   shares the email-link styling plus `:focus-visible` feedback.
   Verify with `TestDesktopPeopleUxBrowser`, `TestDesktopPeopleDialI18n`,
   `TestContactPrivacyControlsBrowser` and
-  `TestDesktopSIPPhoneLaunchDialBrowser`.
+  `TestDesktopSIPPhoneBrowser`.
   No child DOX file needed.
 - `chess.js` / `chess-fx.js` / `chess-table.js` / `chess-commentary.js` -
   Chess app, board FX, the table around the board and optional Phonon
@@ -7938,52 +8027,9 @@ registration lives in `internal/desktop/types.go`.
 - `code-studio/command-palette.js` - Command palette overlay with fuzzy search
   over commands, open/recent/tree files, keyboard navigation; executes through
   `CodeStudioApp.command`. Separate IIFE. No child DOX file needed.
-- `sysworld.js` - Per-window lifecycle, lazy ESM loading, visibility, menus,
-  selection, bounded neighbourhood requests and the visibility-gated memory
-  artifact feed for the hologram. Exposes `window.SysWorldApp`.
-- `sysworld-data.js` - Shared read-only REST/SSE data lifecycle and stable entity
-  records with source timestamp/status; no persistent history store.
-- `sysworld-scene.js` - Isolated Three.js city renderer, GLB LOD cache,
-  instancing, PBR/PMREM, shadows, `SceneCapturePass` + bloom + output +
-  atmosphere post chain, camera modes and disposal. Build to
-  `ui/js/vendor/system-world/`; never classic-script load this source.
-- `sysworld-furniture-lod.js` - Furniture near and far instance sets: the thresholds (`FURNITURE_LOD`, `nearFlag`), the designs that get sets (`setDesigns`) and the instanced sets `sysworld-scene.js` syncs.
-- `sysworld-foliage.js` - Runtime foliage: the leaf clumps, the bark material, the per-tree
-  tone and scale, the kit v2 plants (garden conifers, glass garden leaves) and the model
-  upgrade that replaces the kit's soft part with them.
-- `sysworld-foliage-textures.js` owns the procedural leaf atlas and far tile, their UV layout,
-  and texture disposal.
-- `sysworld-windows.js` - The shared `city.window` material: interior-mapped rooms, wall tones (`WINDOW_TONES`), the glass's own environment intensity (`WINDOW_ENV`) and the lit-room cap.
-- `sysworld-draws.js` - Street culling, shared rigid part draws and shadow refresh.
-- `sysworld-streetscape.js` - Street contact shadows, grates and park planting.
-- `sysworld-studios.js` - Visible window selection, instanced rooms, articulated figures and glazing.
-- `sysworld-harbour-kit.js` - V4 asset loading, civic surfaces, airship flight and disposal.
-- `sysworld-footing.js` - Pure footing: the critically damped height spring, the visitor's street hop (`HOP_SPEED`, `hopStep`), the two-bone leg solve, the stance weight and `adaptFeet` with the optional stair `snap`.
-- `sysworld-lobbies.js` - The lobby registry (podiums, stairs, halls, doors, wall and solid boxes) with `treadCentre` and `FOOT_HALF` for the feet on the flights.
-- `sysworld-hud.js` - Theme-native, localized HTML metrics with CPU/RAM sparklines,
-  district navigation with state badges, entity search, inspector, SVG plan map, street
-  controls and compass, tour lower third, loading progress, photo mode and
-  decluttered projected district labels.
-- `sysworld-life.js` - Shared robot assets, street routes, hover lights and district
-  status effects; imports only into the city bundle.
-- `sysworld-navigation.js` - Pure robot steering: arc-length routes, lanes,
-  obstacle circles, conflict prediction, yielding, U-turns and separation.
-  Node-testable without Three.js.
-- `sysworld-hologram.js` - Memory archive hologram: cone, rings, motes and
-  canvas-text panels cycling sanitized artifacts.
-- `sysworld-atmosphere.js` - Sky, aurora, stars, moon, sea, mist, dust, spire
-  beacon, lamp cones and the vignette/grain post pass.
-- `sysworld-drones.js` - Three patrolling service drones on closed spline loops.
-- `sysworld-audio.js` - Gesture-unlocked opt-in ambient audio, master limiter and shared mixer; owns the score, the event table and the tiers.
-- `sysworld-zones.js` - Pure sound zones: harbour, canyon, green, plaza and height shares, interior rooms and their doors, and `surfaceAt`. Its sampled fields are built once.
-- `sysworld-sound-space.js` - Glass (low pass and gain by door openness), reverb sends, the street-canyon and interior convolvers per tier, and the room bus.
-- `sysworld-sound-beds.js` - Leaves, two-stage quay laps, steam, the central fountain cascade, traffic wash, rain and glass patter, shaped by the zones.
-- `sysworld-sound-movers.js` - Tram hum, whine, rolling noise, squeal and clacks; hover-robot whirs; the launch and the barge; gull call positions.
-- `sysworld-sound-rooms.js` - Room tones for the lobbies and pavilions, with sparse room events.
-- `sysworld-sound-frame.js` - The scene's per-frame sound input (clocks, wind, trams, companion, door openness), filled in place.
-- `sysworld-sound-recordings.js` - The six CC0 ambience loops and the two CC0 one-shot recordings (`tram`, `steps`): loaded on the first frame while the sound runs, level laws by zone, wind, daylight and weather; silent on failure.
-- `sysworld-voice.js` - Transient TTS phrase playback, spatial echo/reverb and cancellation.
-  These modules need no additional child DOX.
+- System World (`sysworld*.js`, about 170 modules in `ui/js/desktop/apps/`): the module-by-module
+  description is in the "System World (`sysworld*.js`, desktop app `system-world`)" section of this file.
+  Each file is described once there. Nothing needs a child DOX file.
 - `openscad-editor.js` - CodeMirror editor integration for SCAD source: the
   editor shell with find bar and status bar (cursor position, selection, line
   and issue counts, undo/redo, comment toggle, word wrap, font size), line
@@ -8023,16 +8069,12 @@ registration lives in `internal/desktop/types.go`.
   EventSource to `/api/desktop/logs/stream`, readonly-gated download.
   Exposes `window.LogViewerFilters` then `window.LogViewerApp`. No child
   DOX file needed.
-- `mailer-views.js` / `mailer.js` / `mailer-workflow.js` / `mailer-compose.js` /
-  `mailer-settings.js` / `mailer-stickers.js` / `mailer-api.js` - Mailer:
-  theme-native three-pane mail client (folder rail | message list | reader).
-  `mailer-views.js` owns the pure rendering helpers (mail HTML sandbox, sender
-  parsing, avatar tones, empty state, skeleton); `mailer-workflow.js` owns
-  local search, selection, layout, clipboard input, shortcuts and snooze through dependencies
-  supplied by the shell. Both load before the shell; `mailer.js` owns the
-  window lifecycle, list, reader and `window.MailerApp`
-  (`{ render, dispose, safeMailHTML }`). Styles live in
-  `css/desktop-app-mailer.css` and resolve `--mail-*` from the `--vd-theme-*`
+- `mailer*.js` - Mailer: mail client with rail, message list, reader and
+  composer. `mailer.js` is the shell and the only entry point
+  (`window.MailerApp = { render, dispose }`); every other file attaches one
+  `window.Mailer*` object and loads before it. The rules above ("Mailer
+  ownership") say which file owns what. Styles live in
+  `css/desktop-app-mailer*.css` and resolve `--mail-*` from the `--vd-theme-*`
   bridge; the reader is an overlay pane below 719 px and the layout stays
   container driven. Sticker drafts keep their `cid:` contract. No child DOX
   file needed.
@@ -8052,35 +8094,47 @@ registration lives in `internal/desktop/types.go`.
 - `noisemaker.js` - Noisemaker workbench shell orchestrating create pane,
   library and player. Exposes `window.NoisemakerApp { render, dispose }`;
   loads after the four sub-modules. No child DOX file needed.
-- `sip-phone.js` - iPhone-inspired SIP softphone: device chassis with glossy
-  Dynamic Island and status bar, separate `.sip-phone-hw-*` hardware buttons,
-  black screen bezel, aurora mesh wallpaper, `.sip-phone-glare` glass
-  reflection, and ambient stage halo/floor shadow. Five tab views
-  (Favorites, Recents, Contacts, Keypad, Settings) with glass tab bar; the
-  Contacts tab renders the AuraGo address book (entries with phone/mobile,
-  one dial row per number, client-side search filter, refresh on tab
-  activation), active-call
-  takeover with answer/decline for inbound ringing calls, contact-hue
-  avatars, and frameless small-window fallback (hides hardware buttons,
-  glare, and stage effects). Styling lives in
-  `ui/css/desktop-app-sip-phone.css`. Exposes `window.SipPhoneApp`. No child
-  DOX file needed.
+- `sip-phone.js` - Phone app entry (lazy, loaded last): instances, events,
+  keyboard, contacts loading, key tones and the missed badge. Exposes
+  `window.SipPhoneApp { render, dispose, open }`. No child DOX file needed.
+- `sip-phone-view.js` - Phone app skeleton and the rendering of the dial pad,
+  favourites, recents, contacts, settings sheet, menus and toast (lazy). Regions
+  are patched in place so scroll and focus survive. Exposes
+  `window.SipPhoneView`. No child DOX file needed.
+- `sip-phone-call.js` - Call pane (lazy): the phases `out`, `incoming`,
+  `active`, `ended` and `failed`, the trace of a finished call, the audio panel,
+  the portrait flight, the microphone test in the sheet and the animation loop.
+  Exposes `window.SipPhoneCall`. Styling for all of it:
+  `ui/css/desktop-app-sip-phone.css`. No child DOX file needed.
+- `sip-phone-people.js` (core, main bundle) - Pure data without DOM: number
+  equality (`sameNumber`, `digits`), people from contacts and favourites,
+  matching by name, T9 and number, call grouping and durations. Exposes
+  `window.SipPhonePeople`; it can be evaluated alone in Node.
+- `sip-phone-look.js` (core, main bundle) - Icons, avatar, hues, theme reading
+  (`theme(el)` sets `data-sip-light`), the aura (`SipPhoneLook.Aura`) and the
+  wash behind a call. Exposes `window.SipPhoneLook`; it can be evaluated alone
+  in Node.
+- `sip-phone-chrome.js` (core, main bundle) - Fragment with the incoming card
+  and the taskbar pill (`showSIPPhoneIncomingNotice`,
+  `removeSIPPhoneIncomingNotice`, `renderSIPPhoneShellChrome`). No global. Shell
+  CSS: `ui/css/desktop-sip-phone-shell.css`.
+- `sip-phone-audio.js` (core, main bundle) - Fragment with the levels (gate
+  0.004), the trace sampling (100 ms, 36 000 samples), the microphone test, the
+  test tone and the call tones (incoming 660 Hz and 880 Hz every 1.8 s, outgoing
+  425 Hz every 5 s). No global.
+- `sip-phone-runtime.js` (core, main bundle) - Call state, SIP events, media,
+  devices, last call and the trace. Exposes `window.SipPhoneRuntime`.
 - `sip-phone-gadget-runtime.js` (core, main bundle) - Floating phone gadget:
-  mounts `sip-phone.js` windowless on a draggable body-level layer
-  (`#vd-sip-phone-gadget`, scaled 400×830 stage, instance id
-  `sip-phone-gadget`). Drag handles are the status bar, Dynamic Island,
-  hardware buttons, and device frame; right-click opens a shell context menu
-  (open in window, always on top, remove from desktop). Settings keys
-  `phone_gadget.*` (defaults in `desktop-foundation.js`, toggle in the
-  Settings app), layer CSS in `ui/css/desktop-sip-phone-shell.css`, gadget
-  overrides in `ui/css/desktop-app-sip-phone.css`. Exposes
-  `window.SipPhoneGadget { init, sync }`. The per-frame audio-visualization
-  writer must skip gadget-hosted phones (the viz is `display:none` there and
-  writes would invalidate the whole scaled subtree, visibly flickering the
-  screen) and only write custom properties when a rounded level changed.
-  Active-call texts (party name/URI, status, button and volume labels) must
-  wrap inside the screen via `overflow-wrap` and never bleed past the device
-  edges. No child DOX file needed.
+  mounts `sip-phone.js` windowless into an unscaled 360 px body on the draggable
+  layer `#vd-sip-phone-gadget` inside `#vd-workspace` (instance id
+  `sip-phone-gadget`). Grab handle `.vd-sip-gadget-grab`; drag surfaces are the
+  handle, the header and the body padding; the menu offers open in window,
+  always on top and remove from desktop. Settings keys `phone_gadget.*`
+  (defaults in `desktop-foundation.js`, toggle in the Settings app). Body CSS is
+  in `ui/css/desktop-sip-phone-shell.css` (shell bundle), the app CSS in
+  `ui/css/desktop-app-sip-phone.css`. Exposes `window.SipPhoneGadget { init,
+  sync, focus, blur }`. The phone has no device frame, so its texts wrap inside
+  its own box (`overflow-wrap`). No child DOX file needed.
 - `zipper.js` - Archive browser for ZIP, tar, tar.gz, tar.bz2, tar.xz,
   tar.zst and single-file compression, plus 7-Zip-style and Linux filesystem
   images when the host has a userspace reader. List/create/extract, desktop
@@ -8125,8 +8179,8 @@ registration lives in `internal/desktop/types.go`.
   stream identities, search and display labels. Catalog HTTP throws the
   sentinel `iptv-org HTTP` without a status. `fetchJSON` must
   not call `t()`. `loadCatalog` shows `desktop.teevee_catalog_error`.
-  Loaded lazily after `teevee-crt.js` and `teevee-catalog.js` (which exposes
-  `window.AuraTeeVeeCatalog`). Exposes `window.TeeVeeApp`. The real-shell
+  Loaded lazily after `teevee-crt.js`, `teevee-catalog.js` (`window.AuraTeeVeeCatalog`),
+  `teevee-playback.js` and `fritz-tv.js`. Exposes `window.TeeVeeApp`. The real-shell
   `TestDesktopTeeVeeBrowser` covers video, HLS/AES, origin fallback, controls and
   lifecycle; opt in with `AURAGO_RUN_BROWSER_SMOKE=1`. No child DOX file needed.
 - `game-maker-studio.js` - Game Maker Studio shell. The shell hosts

@@ -149,7 +149,8 @@ OTA updates and the ZIP export and import.
   the layout did not have before. The key is code + widget id (screen id for screen issues, nothing for project
   issues) + the path below that element, so reindexing, renames and moving a widget to another screen do not
   create new keys. Three families are keyed differently because their attribution is unstable:
-  `NAME_DUPLICATE`, `ID_DUPLICATE` and `SCREEN_NAME_DUPLICATE` by code + the duplicated name or id,
+  `NAME_DUPLICATE`, `ID_DUPLICATE` and `SCREEN_NAME_DUPLICATE` by code + the duplicated name or id
+  (an op may reduce or preserve each count, never increase it),
   `UNKNOWN_PROP` by code + widget (the 20-issue cap shifts which props are listed).
   - After all ops the result must marshal within `MaxLayoutBytes` and pass the shape check, else the call fails
     with `CYD_INVALID_LAYOUT` at the last op (`details.limit`, `details.bytes`). A widget list added by one op that
@@ -166,14 +167,16 @@ OTA updates and the ZIP export and import.
 - Partition tables are exactly spec section 8. The data partition `littlefs` uses subtype `spiffs`, so the template
   passes the label `littlefs` to `LittleFS.begin`. `cydcc` is data subtype 0x41 at 0x3D0000/0x610000/0xC90000.
 - The config blob is `AGCC`, version byte 1, reserved byte 0, little-endian uint16 length at bytes 6-7, compact
-  JSON `{url, device_id, token, cert_sha256}` from byte 8, zero padding to 4096; server and firmware accept at
-  most 4088 payload bytes.
+  JSON from byte 8, zero padding to 4096. Both sides accept at most 4088 payload bytes.
+  The four required strings are `url`, `device_id`, `token`, `cert_sha256`. Only a confirmed HTTP flash
+  adds `allow_http_ota: true`. Missing consent leaves legacy HTTP status reports working but disables
+  update offers in firmware 1.0.1. The flag comes only from USB provisioning, never from a heartbeat.
 - `DeviceConfig.validate` is firmware-compatible and strict for encode and decode alike: the URL starts with the
   literal lowercase `http://` or `https://`, is printable ASCII without quotes or backslashes, has no userinfo,
   query, fragment or IPv6 literal, a non-empty host of only letters, digits, dots and hyphens
   (`deviceHostPattern`: the firmware hands the raw text to its DNS lookup, so no %-escapes or sub-delimiters) and a
   port of 1..65535; `https` requires a 64-hex lowercase `cert_sha256`, `http` must not carry one; the token matches
-  `[A-Za-z0-9._~+/=-]+`. Decoding also needs exactly the four keys (case-sensitive, once each, all strings), no
+  `[A-Za-z0-9._~+/=-]+`. Decoding accepts only those strings and the optional boolean (case-sensitive, once each), no
   trailing data and zero padding. Violations are `CYD_BAD_REQUEST`; an IPv6 literal host is one of them, so a device
   URL needs a hostname or an IPv4 address.
 - `ValidateDeviceURL(url, certSHA256)` is that URL and pin rule on its own (`deviceURLProblem`,
@@ -300,7 +303,8 @@ OTA updates and the ZIP export and import.
   It never writes `include/cyd_build_id.h` (cyd-build does) and emits C++ only. It reproduces
   `testdata/reference/basic` byte for byte for every board (`TestGenerateReproducesReference`); a change of
   generated output updates the reference (when affected) and the goldens in the same commit.
-- Refusals, in order: a `template_version` other than `TemplateVersion` is `CYD_INVALID_LAYOUT`
+- Runtime 1.0.1 also builds 1.0.0 layouts unchanged, with the patched link and generated headers.
+- Refusals, in order: an unsupported `template_version` is `CYD_INVALID_LAYOUT`
   (`details.reason`, `details.template_version`, `details.embedded`); asset problems are `CYD_BAD_REQUEST`;
   validation errors are `CYD_INVALID_LAYOUT` with `details.issues` (also in `GenerateOutput.Issues`; warnings never
   block); an app path that fails `IsEditablePath` is `CYD_BAD_REQUEST` (`details.path`); more than 4096 extra glyphs
@@ -461,6 +465,8 @@ OTA updates and the ZIP export and import.
   nothing), `-2` … `-999` when taken in the database or on disk) and are accessed only through `os.Root`. A missing
   project directory or `cyd.project.json`, an oversized or a non-regular one is `CYD_INVALID_LAYOUT` with
   `details.reason` `missing`, `too_large` or `not_regular`.
+- After each atomic `rootWriteFile` rename, sync the containing directory and its ancestors through the same
+  `os.Root` before advancing SQLite. Directory sync tolerates unsupported filesystems and skips Windows.
 - Every layout write bumps `version` and mirrors name/board/theme into the row (a value `Validate` rejects keeps the
   previous one); file writes do not bump it. `PutLayout` needs the stored version (else `CYD_PROJECT_CONFLICT` with
   `details.version`), saves semantically invalid layouts and returns the issues; only a parse/structure failure, a
@@ -548,6 +554,9 @@ OTA updates and the ZIP export and import.
   `0x` addresses, succeeded builds only, two-minute limit). A succeeded build also keeps cyd-build's `out/fonts/`
   (converted fonts and `fonts.json`, hash-checked, each at most `maxFontArtifactBytes` = 7 × 0x640000, unlisted) in
   `fonts/`; `BuildFonts` reads them for the ZIP export (plan 5).
+- Persist terminal status and `last_build` in one transaction. Retry both writes together before retention
+  and status events. On exhaustion, release waiters and the worker without either side effect. `WaitBuild`
+  rejects nonterminal rows with `CYD_INTERNAL`. Startup recovers them as interrupted.
 - Retention after every finished build keeps `last_build`, the newest `keep_builds_per_project` − 1 other finished
   builds, the newest succeeded build (failed builds never prune the only good firmware) and every build a device
   runs, targets or has as its approved rollback build. An artefact directory whose removal failed is swept at the next start.
@@ -616,6 +625,7 @@ OTA updates and the ZIP export and import.
 - Job rows: `saveJob` emits `job_status` only for a stored state (one retry; it returns the error, a missing row is
   `CYD_JOB_NOT_FOUND`). `finishJob` commits the terminal row, draft pointer and lock release together, including
   preparation failures. A transient read, write or commit failure retries the whole ending after 0.2, 0.5 and 1 s.
+  Both normal completion and recovery sync a new draft tree and its parent directory before recording it.
   Working-copy cleanup and notifications follow the commit. A pending swap keeps its copies and private context for
   receipt recovery. Successful publication stores `succeeded` in its swap transaction.
 - `CancelJob` answers `CYD_JOB_STATE` for a stored terminal status first (also while the finishing run still holds
@@ -709,7 +719,8 @@ OTA updates and the ZIP export and import.
 
 - A project directory swap (job publication, revision restore) writes a synced receipt
   `<data>/cyd_creator/transactions/<receipt id>.json` first (`project_id`, `slug`, `stage`, `previous_version`,
-  `new_version`); the commit stores the receipt id in `cc_projects.publish_receipt`. While a swap of a project is
+  `new_version`, `previous_receipt`), then commits its id in `cc_projects.publish_receipt`. Sync the receipt
+  directory after creation and removal. While a swap of a project is
   unresolved the project is fenced in memory: every write, `StartJob` and `ConfirmJob` refuse with `CYD_BUSY`
   (`details.reason` `publication_review`) and `ProjectSummary.publish_review` is true, until a start resolves it.
 - `publishStage` observes cancellation through every Windows sharing retry of the first rename and removes the unused
@@ -722,8 +733,10 @@ OTA updates and the ZIP export and import.
   `recoverJobs` (`jobs_recover.go`):
   - `recoverReceipts` lists the folder once: committed receipts finish (and a job publication whose cleanup the
     crash cut short gets its `job` revision, its private conversations cleared and its events, but only while the
-    project is still at the receipt's `new_version`; a later state is only logged), uncommitted ones
-    roll back while the version is still `previous_version`; anything else stays, is logged and fences its project.
+    project is still at the receipt's `new_version`). Uncommitted swaps roll back at `previous_version`.
+    A later version and a different committed swap marker from both receipt IDs allow cleanup without replay
+    when the live tree exists and the old stage is gone. Legacy receipts without `previous_receipt` also
+    require an absent backup. Ambiguous copies stay and fence the project.
     Before removing a rolled-back job receipt, recovery records the changed stage of its owning job as a draft,
     including a job already marked failed. A failed draft write preserves the receipt and both copies for the next start.
     Discarded or superseded jobs stay discarded. An unreadable folder, more than 1000 entries or a receipt naming no project fences every project.
@@ -760,6 +773,8 @@ OTA updates and the ZIP export and import.
   64 hex (`TokenScopeDevice` `cyd_creator_device`). Only the token's SHA-256 is stored (`token_hash`); the token
   exists only inside the 4096-byte config blob (`EncodeDeviceConfig`: URL without trailing slash, device id, token,
   pin, "" for `http://`), returned once with `config_offset = ConfigPartitionOffset(board.FlashMB)`.
+  For HTTP require `ConfirmedHTTPURL` equal to the normalized endpoint before issuing a token. Changing
+  the address invalidates consent. The firmware checks its local flag before processing any HTTP offer.
 - A pending device expires `DevicePendingTTL` (1 h) after minting without a heartbeat; it is removed on the next
   list, mint, update or authentication. `UpdateDevice` renames and/or sets the target (a succeeded build of the
   project for the device's board, OTA on); a new target clears `last_error`. `RevokeDevice` deletes the row, so the
@@ -838,7 +853,8 @@ OTA updates and the ZIP export and import.
   Image/button props `icon_asset` (button), `icon_tint`, `icon_animate`,
   `icon_motion`, `icon_frames`, `icon_origin` travel with the ordinary project.
   Frame references require six same-size/encoding images, at most 64 px per
-  side. Missing/default fields preserve static behaviour. `generate_icons.go`
+  side. Frame animations show `frames[0]` immediately, even when the static asset differs.
+  Missing/default fields preserve static behaviour. `generate_icons.go`
   owns flash frame arrays, theme/default tint and visible-only bounded updates;
   widget deletion releases timer/state. Keep `TestIcon*`, `TestGenerateIconGolden`
   and the nine `icons@board` compile fixtures aligned with the exporter.
@@ -870,6 +886,10 @@ OTA updates and the ZIP export and import.
 
 ## Verification
 
+- Check `TestBuildCompletion*`, `TestRestartDropsSupersededPublicationReceipt`,
+  `TestRecoveryDistinguishesLaterSavesFromLaterSwaps`, `TestRootWriteFileSyncsParentsAfterRename`,
+  `TestJobCompletionSyncsBeforeReplacingDraft`, `TestTemplateHTTPOTANeedsUSBConsent` and
+  `TestGeneratePatchesLegacyTemplateWithoutMigratingLayout` on changes to these boundaries.
 - Resume, job completion, publication recovery and Windows cancellation: `TestResumeWaitsForAConcurrentSourceSave`,
   `TestJobCompletionRetriesTheWholeTransaction`, `TestRestartKeepsTheWorkingCopyOfAFailedPublication`,
   `TestPublishStageWindowsCancelDuringFirstRename`. Device grants and upgrades: `TestDeviceRollbackKeepsDownloadsBoundToAdminSelections`,

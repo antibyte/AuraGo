@@ -30,7 +30,19 @@
         ['aura-drift-camera.js', 'createChaseCamera'],
         ['aura-drift-scenery.js', 'roadsideScenes'],
         ['aura-drift-render.js', 'createRenderer'],
+        ['aura-drift-envmap.js', 'buildEnvMap'],
+        ['aura-drift-wet.js', 'wetReady'],
+        ['aura-drift-heroes.js', 'heroesReady'],
+        ['aura-drift-ambient.js', 'ambientReady'],
+        ['aura-drift-paint.js', 'paintReady'],
+        ['aura-drift-flames.js', 'flamesReady'],
+        ['aura-drift-fx-weapons.js', 'weaponFxReady'],
+        ['aura-drift-pickups.js', 'createPickups'],
+        ['aura-drift-celebrate.js', 'celebrateReady'],
+        ['aura-drift-garage.js', 'createGarage'],
+        ['aura-drift-pictures.js', 'driverPicture'],
         ['aura-drift-hud.js', 'createHud'],
+        ['aura-drift-space.js', 'spaceReady'],
         ['aura-drift-audio.js', 'createAudio'],
         ['aura-drift-ui.js', 'createUI']
     ];
@@ -39,7 +51,9 @@
         const core = window.AuraDriftCore;
         const missing = [];
         for (const [file, fn] of REQUIRED) {
-            if ((!core || typeof core[fn] !== 'function') && missing.indexOf(file) < 0) missing.push(file);
+            /* A module without a factory yet announces itself with a boolean flag. */
+            const have = core ? typeof core[fn] : 'undefined';
+            if (have !== 'function' && have !== 'boolean' && missing.indexOf(file) < 0) missing.push(file);
         }
         return missing;
     };

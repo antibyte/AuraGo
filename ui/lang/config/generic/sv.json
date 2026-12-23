@@ -364,5 +364,14 @@
   "config.nano.off": "Av",
   "config.nano.fallback": "Växlat till CPU",
   "config.nano.confirm_remove": "Radera lokal modell, motor och cachade hämtningar?",
+  "config.nano.help_mode": "Väljer vad som gör om tal till text. Cohere Nano går att välja när det har installerats nedan.",
+  "config.nano.help_engine": "Väljer vad modellen körs på. Automatiskt provar först en lämplig grafikprocessor.",
+  "config.nano.help_device": "Har bara betydelse om datorn har flera grafikenheter. Automatiskt föredrar ett separat grafikkort.",
+  "config.nano.help_cpu_fallback": "Igenkänningen fortsätter då, men långsammare. När detta är av visas ett fel så länge grafikprocessorn inte är tillgänglig.",
+  "config.nano.help_keep_loaded": "Nästa inspelning startar utan väntan, men modellen tar upp minne. När detta är av frigörs den efter varje uppgift.",
+  "config.nano.help_language": "Språket som talas i inspelningarna. Automatiskt känner av det självt.",
+  "config.nano.help_format": "Rensad ger text som är lätt att läsa. Ordagrann håller sig så nära det sagda som möjligt.",
+  "config.nano.help_threads": "Hur många CPU-trådar taligenkänningen får använda. Automatiskt använder högst sex.",
+  "config.nano.help_idle": "Frigör minnet efter denna tid utan inspelning. Nästa inspelning tar då längre tid att starta.",
   "config.nano.save_first": "Spara ändringarna av taligenkänningen först."
 }

@@ -7,8 +7,10 @@ import "aurago/internal/wasbas/source"
 // files accept only '$' on builtins (P1); sema reports the others.
 type Ident struct {
 	Base
-	Name   string
-	Suffix byte
+	Name           string
+	Suffix         byte
+	Constraint     *TypeRef // generic type parameter constraint
+	ConstraintKind string   // Class or Structure
 }
 
 // IntLit is an integer literal. Value is the magnitude (decimal, &H, &O, &B;
@@ -62,6 +64,14 @@ type BinaryExpr struct {
 	OpSpan source.Span
 }
 
+// IfExpr selects one of two expressions without evaluating the other.
+type IfExpr struct {
+	Base
+	Cond, Then, Else Expr
+}
+
+func (*IfExpr) exprNode() {}
+
 // CallExpr is f(args) or a(subscripts); sema decides. Fun is an *Ident, a
 // *SelectorExpr, a *GenericExpr, a *CallExpr or a *MeExpr. Args entries may be
 // nil (omitted) or *NamedArg.
@@ -74,8 +84,9 @@ type CallExpr struct {
 // SelectorExpr is X.Sel.
 type SelectorExpr struct {
 	Base
-	X   Expr
-	Sel *Ident
+	Await bool // Synthetic Result selection must name a task or job.
+	X     Expr
+	Sel   *Ident
 }
 
 // BadExpr marks an expression that failed to parse.
@@ -110,6 +121,21 @@ type NewExpr struct {
 	Type *TypeRef
 	Args []Expr
 }
+
+// InitExpr initializes members of a newly created object in source order.
+type InitExpr struct {
+	Base
+	New    *NewExpr
+	Fields []*InitField
+}
+
+type InitField struct {
+	Base
+	Target *SelectorExpr
+	Value  Expr
+}
+
+func (*InitExpr) exprNode() {}
 
 // MeExpr is Me, the current object.
 type MeExpr struct{ Base }
@@ -149,6 +175,7 @@ type CastExpr struct {
 // lambda (Multi) its body in Body and its End line in EndSpan.
 type LambdaExpr struct {
 	Base
+	Async   bool // Body of an async procedure, with a private continuation.
 	Sub     bool
 	Params  []*Param
 	Result  *TypeRef // multi-line Function only

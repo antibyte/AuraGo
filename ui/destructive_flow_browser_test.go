@@ -87,12 +87,15 @@ func launchSmokeBrowser(tweak func(*launcher.Launcher)) (*rod.Browser, func(), *
 		return nil, nil, &smokeBrowserFailure{message: "headless browser smoke test requires Chrome or Edge (set CHROME_BIN)", unavailable: true}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 180*time.Second)
+	// Chrome 159 stopped falling back to SwiftShader on its own: without enable-unsafe-swiftshader a machine that has no
+	// GPU (every CI runner) gives a page no WebGL at all.
 	l := launcher.New().
 		Context(ctx).
 		Bin(bin).
 		Headless(true).
 		NoSandbox(true).
 		Set("disable-gpu").
+		Set("enable-unsafe-swiftshader").
 		Set("disable-dev-shm-usage")
 	kill := l.Kill
 	if runtime.GOOS == "windows" {

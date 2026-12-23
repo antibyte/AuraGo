@@ -56,45 +56,58 @@ Technical details for administrators (configuration, Docker, OTA protocol, error
 ## Your First App
 
 1. Open **CYD Creator** on the desktop (start menu → Development). It opens maximized.
-2. Choose **Describe with the agent** or **Start in the designer**. The dialog asks for the name, board, theme,
-   orientation and device language (the language of the texts the device shows by itself, such as the Wi-Fi
-   setup).
+2. The start screen lists your projects as cards and offers **Describe with the agent**, **Start in the designer**
+   and **Import ZIP**. A search field appears once you have five projects. Choose one of the first two. The dialog
+   asks for the name, board, theme, orientation and device language (the language of the texts the device shows by
+   itself, such as the Wi-Fi setup). It shows a live preview of the board's screen as you choose, and Enter in the
+   name field creates the app.
 3. **With the agent:** describe the app, for example "Weather display for Berlin with temperature, humidity and a
    forecast page", and click **Create and plan**. The agent shows a plan first (screens, widgets, data sources,
    libraries, Wi-Fi). Nothing is built until you click **Build it**; **Change plan** tells the agent what to do
    differently. The agent then creates screens and widgets, writes the code and compiles. It repairs compile errors
    on its own (up to three rounds by default).
-4. **In the designer:** drag widgets from the **Widgets** list onto the screen, move them and resize them with the
-   handles. **Properties** on the right sets text, values, colours and events. For an event you pick a built-in
-   action (**Open screen**, **Go back**, **Open Wi-Fi setup**) or **Custom logic (agent)** and write in plain
-   language what should happen. **Generate code from layout** in the agent panel lets the agent write that logic.
-   With nothing selected, **Properties** shows the project settings: theme, orientation, Wi-Fi, AuraGo link,
-   libraries, backlight, status bar clock, device language and time zone.
-5. **Build** compiles the app. Progress shows in the **Build log** at the bottom, errors and warnings under
-   **Problems**. Clicking a problem shows the widget in the designer or opens the file at that line.
-6. Plug in the board and click **Flash**, then **Connect and flash**. Pick the port in the browser dialog. If the
-   board does not respond, hold the BOOT button while it connects. The serial monitor opens afterwards (you can
-   switch that off in the dialog).
+4. **In the designer:** the left column lists the **Screens** (the start screen is marked), the screen settings and
+   the layers of the selected screen, and below them the **Widgets** palette. Drag a widget from the palette onto the
+   board in the centre, or focus it and press Enter to add it in the middle. Move and resize it with the handles. The
+   bar above the board aligns, distributes, orders, duplicates, locks, hides and deletes the selection. The
+   **Properties** tab on the right sets text, values, colours and events. For an event you pick a built-in action
+   (**Open screen**, **Go back**, **Open Wi-Fi setup**) or **Custom logic (agent)** and write in plain language what
+   should happen. With nothing selected, **Properties** shows the project settings in these sections: Project, Theme,
+   Display (board, orientation, backlight), Connection (Wi-Fi, AuraGo link, status bar clock), Language and time
+   (device language, time zone) and Libraries. **Generate code** in the agent panel lets the agent write the logic
+   for the events.
+5. **Build** compiles the app. Progress shows in the **Build log** tab of the dock at the bottom, errors and warnings
+   under **Problems**. The dock starts collapsed in Design mode and in narrow windows; drag its handle or use its
+   toggle to open it. Clicking a problem shows the widget in the designer or opens the file at that line.
+6. Plug in the board and click **Flash**. In the dialog, check the **Build** (the newest successful one is selected)
+   and the install mode (see below), then click **Connect and flash** and pick the port in the browser dialog. If the
+   board does not respond, hold the BOOT button while it connects. The dialog marks each step as it runs: Prepare,
+   Connect, Write, Verify and Restart. Afterwards the serial monitor opens by itself (switch that off
+   with "Open the serial monitor afterwards"); **Open monitor** brings it back.
 
 ## Flashing: Keep Settings or Full Install
 
 The Flash dialog asks for the **Install mode**:
 
-- **Keep settings** writes only the app. The touch calibration and Wi-Fi settings stay on the board. This needs a
-  board that was flashed with CYD Creator before.
+- **Keep settings** checks the board's partition table first. If it matches the build, touch calibration
+  and Wi-Fi settings stay on the board. A mismatch or read failure stops the flash before anything is written.
 - **Full install (wipes calibration and Wi-Fi)** writes the complete image from address 0x0. Set up calibration and
   Wi-Fi again afterwards.
 - **Automatic** (the default) keeps the settings only when this browser flashed this board for this project before
   (same MAC address, chip and board profile, unchanged partition table). Otherwise it does a full install. Another
   browser or another project counts as a new board.
 
+After a failure the dialog offers **Try again** and **Change options**. After a success it offers **Flash again**.
+Without Web Serial the dialog says why and offers **Download image**.
+
 The dialog flashes at 921600 baud and falls back to 460800 and 115200 on trouble. It checks the image before
 writing (SHA-256) and afterwards (MD5 read back from the board).
 
 ## The Serial Monitor
 
-The **Monitor** tab at the bottom shows the board's serial output (115200 baud by default). You can **Pause**,
-**Clear**, **Filter lines** and show **Timestamps**. **Restart board** resets it through the USB control lines.
+The **Monitor** tab of the dock at the bottom shows the board's serial output (115200 baud by default). You can
+**Connect** and **Disconnect** the port, **Pause** and **Resume** the output, **Clear** it, **Filter lines** and show
+**Timestamps**. **Restart board** resets it through the USB control lines.
 After a crash a **Decode** button appears next to the `Backtrace:` line: AuraGo turns the addresses into files and
 lines with the build this browser flashed last. **Attach log** hands up to 16 KiB of the selected or visible lines
 to the agent. The monitor pauses while a flash runs.
@@ -142,12 +155,19 @@ For this to work the board must reach AuraGo. AuraGo derives the address from th
 behind a reverse proxy or NAT an administrator enters the right one under **Config → Apps & workspaces → CYD Creator** → AuraGo address for
 devices (`cyd_creator.ota.public_url`). The host name may contain only letters, digits, dots and hyphens, no
 underscores; IPv6 addresses do not work. When in doubt, use the IPv4 address, for example
-`http://192.168.1.20:8088`.
+`https://192.168.1.20:8443` if AuraGo serves HTTPS there.
 
 With HTTPS the board remembers the fingerprint of AuraGo's certificate when it is flashed. When the certificate
 changes (a Let's Encrypt certificate is renewed about every 60 days, a self-signed one may be regenerated), the board
-shows "AuraGo certificate changed – please reflash via USB". Only a new flash over USB helps then. `http://` has no
-fingerprint, but the key travels unencrypted; the device still checks the update images.
+shows "AuraGo certificate changed – please reflash via USB". Only a new flash over USB helps then.
+
+**Use HTTPS whenever possible.** With HTTP, someone on the network can read the device key and replace
+both the firmware and its checksum. Flashing requires explicit approval of the displayed HTTP address.
+Cancelling leaves the board unchanged.
+
+For existing HTTP boards, change the URL to HTTPS, rebuild the project and flash the new build over USB.
+Updating the server alone cannot protect older firmware. Starting with template 1.0.1, boards with an old
+HTTP configuration ignore updates but continue reporting status over an unencrypted connection.
 
 ## Icon Library
 
@@ -169,8 +189,8 @@ offer simple motion effects; every animation also has a still-image option.
 Only selected variants enter the project. Reused images and frames count once
 against image memory. If an import exceeds the budget, choose a smaller size
 or a still image. PSRAM does not increase the flash image budget. Animation can
-be switched off; the system reduced-motion preference uses posters in the
-designer. Insertion and style changes support undo. Project ZIPs include
+be switched off; when the system asks for reduced motion, animated icons show
+their first frame. Insertion and style changes support undo. Project ZIPs include
 masks, animation frames and settings. Using the library needs no image
 generation service.
 
@@ -201,6 +221,9 @@ refuses an archive when
 
 - **Saved automatically.** The designer and the code editor save one second after your last change. When the
   project was changed elsewhere, CYD Creator asks whether to keep editing, load the saved version or overwrite it.
+- **Narrow windows.** Below 620 px the toolbar moves less common actions under **More actions**, and the side panels
+  become a bar of sheets: Screens, Widgets, Properties and Agent in Design mode, Files and Agent in Code mode.
+- **Agent panel.** The example requests fill the input without sending it. Ctrl+Enter sends the message.
 - **While the agent works,** layout and code are locked. You can watch and stop it with **Cancel job**. The project
   then stays as it was before the job; what the agent did so far is kept as a draft that you can **Resume** or
   **Discard draft**. Only one agent job runs at a time, across all projects.

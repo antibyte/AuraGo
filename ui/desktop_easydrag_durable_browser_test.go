@@ -36,8 +36,7 @@ func TestDesktopEasyDragDurableBrowser(t *testing.T) {
 	s.clickSettled(`.ed-modal [data-ed-action="stop"]`)
 	s.wait(`()=>edFixture.editor().run.durableStopping===true && edFixture.editor().run.status==='waiting'`)
 	s.shot("durable-cancel-pending-320")
-	p.MustEval(`id=>edDurableFixture.completeCancel(id)`, runID)
-	s.clickSettled(`[data-ed-durable-check]`)
+	s.endAndCheck(runID)
 	s.wait(`()=>edFixture.editor().run.status==='cancelled' && !edFixture.editor().run.durableStopping`)
 	p.MustEval(`()=>{const posts=edDurableFixture.state.requests.filter(r=>r.method==='POST');if(posts.length!==1 || !posts[0].path.endsWith('/durable/cancel') || posts[0].body.generation!==2)throw Error('Unexpected activation or mutation replay');}`)
 
@@ -52,11 +51,19 @@ func TestDesktopEasyDragDurableBrowser(t *testing.T) {
 	s.wait(`()=>!!document.querySelector('.ed-modal [data-ed-action="stop"]')`)
 	s.clickSettled(`.ed-modal [data-ed-action="stop"]`)
 	s.wait(`()=>edFixture.editor().run.durableStopping`)
-	p.MustEval(`id=>edDurableFixture.completeCancel(id)`, legacy["run_id"].Str())
-	s.clickSettled(`[data-ed-durable-check]`)
+	s.endAndCheck(legacy["run_id"].Str())
 	s.wait(`()=>edFixture.editor().run.status==='error' && document.querySelector('[data-ed-cmd="cancel"]').hidden`)
 	s.noRawKeys("durable lifecycle")
 	s.failOnPageErrors("durable lifecycle")
+}
+
+// endAndCheck ends the stopped run on the server and presses the panel's check button in one step. The five-second status
+// poll reads the end too, and a finished run has no check button: between two steps the poll could take the button away.
+func (s *easyDragSmoke) endAndCheck(runID string) {
+	s.t.Helper()
+	// The stop dialog may still be closing over the button.
+	s.wait(`()=>{const b=document.querySelector('[data-ed-durable-check]');if(!b)return false;b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}`)
+	s.page.MustEval(`id=>{const b=document.querySelector('[data-ed-durable-check]');edDurableFixture.completeCancel(id);b.click();}`, runID)
 }
 
 func TestConfigEasyDragDurableSwitchBrowser(t *testing.T) {
@@ -99,7 +106,8 @@ func TestDesktopEasyDragDurableReconnectBrowser(t *testing.T) {
 	s.wait(`()=>edFixture.state.streams.filter(s=>!s.closed && s.url.includes('` + runID + `') && s.url.includes('after=1')).length===1 && edFixture.editor().run.durableStatus?.state==='waiting'`)
 	p.MustEval(`id=>{if(edFixture.editor().run.id!==id || edDurableFixture.state.requests.filter(r=>r.method==='POST' && r.path.endsWith('/run')).length!==1)throw Error('Run identity changed or admission replayed');}`, runID)
 	s.shot("durable-reconnected-same-run")
-	s.clickSettled(`.ed-run-results > .ed-disclosure-head`)
+	// The closed panel takes no room: the dock's result button opens it.
+	s.clickSettled(`[data-ed-cmd="result"]`)
 	s.wait(`()=>document.querySelector('.ed-run-results > .ed-disclosure-head').getAttribute('aria-expanded')==='true'`)
 	p.MustSetViewport(390, 844, 1, true)
 	p.MustEval(`()=>fixtureTheme('fruity-light')`)

@@ -304,7 +304,7 @@
             bigPortraits.push(portrait);
             const profit = ST.guide && ST.guide.profitSince ? ST.guide.profitSince(w) : (w && w.player && w.player.stats ? w.player.stats.profit : 0);
             const close = kit.button({ kind: 'primary', size: 'lg', labelKey: 'startrader.guide.done.close', onClick: function () { onFinish(); drop(close); } });
-            const rows = ['jobs', 'fuel', 'upgrades'].map(function (k) {
+            const rows = ['jobs', 'life', 'fuel', 'upgrades'].map(function (k) {
                 return el('li', { className: 'stt-guide-done__item', text: t('startrader.guide.done.' + k) });
             });
             overlay.replaceChildren(el('section', { className: 'stt-guide-card stt-guide-card--done', attrs: { role: 'region', 'aria-label': t('startrader.guide.tag') } }, [
@@ -361,6 +361,7 @@
                 }
                 return null;
             }
+            if (target.kind === 'deal') return content.querySelector('.stt-deal');
             if (target.kind === 'setCourse') return content.querySelector('.stt-map__actions .stt-btn--primary:not([disabled])');
             return null;
         }

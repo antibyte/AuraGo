@@ -1,0 +1,503 @@
+{
+ "about": "Pictures generated for the surfaces and plants of the island. The raw pictures are not kept in the repository; the prompt and the hash of each are. assets/system-world/island/textures.py and plant_atlas.py turn them into the shipped maps.",
+ "tool": "OpenAI Codex CLI, built-in image generation, one picture per prompt",
+ "generated": "2026-12-22",
+ "pictures": [
+  {
+   "id": "ashlar",
+   "kind": "surface",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "3b0ca4fc4896e966374e4f59e56726009c03eef75d060fd2f5de2529075e3328",
+   "prompt": "Seamless tileable texture, straight top-down orthographic view, perfectly even flat diffuse light with no cast shadows and no highlights, no perspective, edges wrap seamlessly in both directions, uniform density with no focal point, photorealistic macro surface scan, fine crisp detail. Colours natural and slightly muted. No text, no border, no objects other than those named. Subject: retaining wall of hand-cut pale limestone blocks in irregular courses, about 3 metres wide, thin recessed joints, slightly rounded block edges, a little moss in some joints.",
+   "used": [
+    "ui/3d/system-world/island/tex/ashlar-c.webp",
+    "ui/3d/system-world/island/tex/ashlar-h.webp"
+   ]
+  },
+  {
+   "id": "bark",
+   "kind": "surface",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "3808b2d83ecf2fb0abcf4ffd58f1ca87871e8fd9890eeae6e93e13fd1fba4077",
+   "prompt": "Seamless tileable texture, straight top-down orthographic view, perfectly even flat diffuse light with no cast shadows and no highlights, no perspective, edges wrap seamlessly in both directions, uniform density with no focal point, photorealistic macro surface scan, fine crisp detail. Colours natural and slightly muted. No text, no border, no objects other than those named. Subject: bark of an old Mediterranean stone pine, vertical plates in warm grey and reddish brown with deep fissures running vertically, about 1 metre wide.",
+   "used": [
+    "ui/3d/system-world/island/tex/bark-c.webp",
+    "ui/3d/system-world/island/tex/bark-h.webp"
+   ]
+  },
+  {
+   "id": "bronze",
+   "kind": "surface",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "dade2d74843ba73695f510cd470d67b83058ab9fd0853bef6dd7197e088addd0",
+   "prompt": "Seamless tileable texture, straight top-down orthographic view, perfectly even flat diffuse light with no cast shadows and no highlights, no perspective, edges wrap seamlessly in both directions, uniform density with no focal point, photorealistic macro surface scan, fine crisp detail. Colours natural and slightly muted. No text, no border, no objects other than those named. Subject: finely brushed and lightly hammered warm bronze metal, about 1 metre wide, even golden brown, soft satin variation, very faint darker patina clouds and hairline scratches, no strong reflections.",
+   "used": [
+    "ui/3d/system-world/island/tex/bronze-c.webp",
+    "ui/3d/system-world/island/tex/bronze-h.webp"
+   ]
+  },
+  {
+   "id": "limestone",
+   "kind": "surface",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "f1a4bda1c6fce966e07108c689ebb730d798097151c744916e9247e67b2b7742",
+   "prompt": "Seamless tileable texture, straight top-down orthographic view, perfectly even flat diffuse light with no cast shadows and no highlights, no perspective, edges wrap seamlessly in both directions, uniform density with no focal point, photorealistic macro surface scan, fine crisp detail. Colours natural and slightly muted. No text, no border, no objects other than those named. Subject: weathered pale Mediterranean limestone cliff face, about 4 metres wide, warm cream and honey tones with grey patches, fractured angular ledges, horizontal bedding joints, small pits and a few ochre lichen spots.",
+   "used": [
+    "ui/3d/system-world/island/tex/limestone-c.webp",
+    "ui/3d/system-world/island/tex/limestone-h.webp"
+   ]
+  },
+  {
+   "id": "limestone2",
+   "kind": "surface",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "1e74cd98b5acfa70e6980e630020fe5136cc392baeefd4fd711973aeeccb65e9",
+   "prompt": "Seamless tileable texture, straight top-down orthographic view, perfectly even flat diffuse light with no cast shadows and no highlights, no perspective, edges wrap seamlessly in both directions, uniform density with no focal point, photorealistic macro surface scan, fine crisp detail. Colours natural and slightly muted. No text, no border, no objects other than those named. Subject: sea-worn karst limestone rock, about 3 metres wide, light grey-beige, sharp pitted hollows and rounded ridges, slightly darker damp crevices.",
+   "used": [
+    "ui/3d/system-world/island/tex/limestone2-c.webp",
+    "ui/3d/system-world/island/tex/limestone2-h.webp"
+   ]
+  },
+  {
+   "id": "linen",
+   "kind": "surface",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "888e722961b9738f2e780aa00581a08e6a5e4a950187a0de1c1f43ee32c1bddb",
+   "prompt": "Seamless tileable texture, straight top-down orthographic view, perfectly even flat diffuse light with no cast shadows and no highlights, no perspective, edges wrap seamlessly in both directions, uniform density with no focal point, photorealistic macro surface scan, fine crisp detail. Colours natural and slightly muted. No text, no border, no objects other than those named. Subject: natural ivory linen sailcloth, about 0.5 metre wide, visible even plain weave with slight thread thickness variation, soft cream colour, no folds.",
+   "used": [
+    "ui/3d/system-world/island/tex/linen-c.webp",
+    "ui/3d/system-world/island/tex/linen-h.webp"
+   ]
+  },
+  {
+   "id": "meadow",
+   "kind": "surface",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "575d626e1323ab71b7bb39774d929ad3c37cce215af6cd8db294e85efa03402f",
+   "prompt": "Seamless tileable texture, straight top-down orthographic view, perfectly even flat diffuse light with no cast shadows and no highlights, no perspective, edges wrap seamlessly in both directions, uniform density with no focal point, photorealistic macro surface scan, fine crisp detail. Colours natural and slightly muted. No text, no border, no objects other than those named. Subject: short wild Mediterranean meadow, about 2 metres wide, dense fresh green grass blades mixed with clover, small herbs and a few dry straw blades, sparse tiny white and yellow flowers.",
+   "used": [
+    "ui/3d/system-world/island/tex/meadow-c.webp",
+    "ui/3d/system-world/island/tex/meadow-h.webp"
+   ]
+  },
+  {
+   "id": "p_agapanthus",
+   "kind": "plant",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "48beb49dddf214b1aea9fa76d5558f7ee3c0f973fa0d1c9c4589c247e7006261",
+   "prompt": "Game foliage texture card on a fully transparent background (real alpha channel, no backdrop, no shadow, no ground, no pot). Photorealistic botanical scan, sharp in focus everywhere, even soft diffuse light without strong shadows, natural colours, clean cut-out edges without halo. The plant part is centred and fills the square almost to the edges without being cropped. Subject: one clump of agapanthus seen from the side: strap-shaped green leaves at the base and five tall stems with round blue flower heads, growing from the bottom edge centre.",
+   "used": [
+    "ui/3d/system-world/island/plants/atlas.webp"
+   ]
+  },
+  {
+   "id": "p_banana",
+   "kind": "plant",
+   "size": [
+    1199,
+    1312
+   ],
+   "sha256": "1e6eaada13b16a8a603938979a0277707c762b554f6179aaa8027f1102cda7c8",
+   "prompt": "Game foliage texture card on a fully transparent background (real alpha channel, no backdrop, no shadow, no ground, no pot). Photorealistic botanical scan, sharp in focus everywhere, even soft diffuse light without strong shadows, natural colours, clean cut-out edges without halo. The plant part is centred and fills the square almost to the edges without being cropped. Subject: one single large banana leaf laid flat, seen straight from above, midrib exactly vertical from bottom centre to top centre, fresh green, visible parallel veins, two or three natural tears.",
+   "used": [
+    "ui/3d/system-world/island/plants/atlas.webp"
+   ]
+  },
+  {
+   "id": "p_bougain",
+   "kind": "plant",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "c0f4da2b0e2473c8b43ded18cc202efc761482375badc3b5c65843f823542170",
+   "prompt": "Game foliage texture card on a fully transparent background (real alpha channel, no backdrop, no shadow, no ground, no pot). Photorealistic botanical scan, sharp in focus everywhere, even soft diffuse light without strong shadows, natural colours, clean cut-out edges without halo. The plant part is centred and fills the square almost to the edges without being cropped. Subject: one dense bougainvillea spray: many magenta-pink papery bracts with tiny cream flowers, some fresh green heart-shaped leaves, thin twigs, stem enters at the bottom centre, irregular airy outline.",
+   "used": [
+    "ui/3d/system-world/island/plants/atlas.webp"
+   ]
+  },
+  {
+   "id": "p_bougainhang",
+   "kind": "plant",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "d1e0968fc4290cff40701f25ebb4cf5f3b327a930776c6fdefe98055147b0766",
+   "prompt": "Game foliage texture card on a fully transparent background (real alpha channel, no backdrop, no shadow, no ground, no pot). Photorealistic botanical scan, sharp in focus everywhere, even soft diffuse light without strong shadows, natural colours, clean cut-out edges without halo. The plant part is centred and fills the square almost to the edges without being cropped. Subject: one long hanging bougainvillea strand falling straight down from the top centre, magenta bracts and green leaves, thinning out toward the tip at the bottom, narrow (about one third of the picture width).",
+   "used": [
+    "ui/3d/system-world/island/plants/atlas.webp"
+   ]
+  },
+  {
+   "id": "p_canopy",
+   "kind": "plant",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "30be26d7c8a3dc8dffac988b63a540b0e891b8fb4ab44a2fa338fec161c238c7",
+   "prompt": "Game foliage texture card on a fully transparent background (real alpha channel, no backdrop, no shadow, no ground, no pot). Photorealistic botanical scan, sharp in focus everywhere, even soft diffuse light without strong shadows, natural colours, clean cut-out edges without halo. The plant part is centred and fills the square almost to the edges without being cropped. Subject: one very dense rounded clump of small glossy dark-to-mid green leaves of a carob or ficus tree canopy, hundreds of overlapping oval leaves on a few twigs, thick and full in the middle with a ragged leafy outline and a few small gaps near the rim.",
+   "used": [
+    "ui/3d/system-world/island/plants/atlas.webp"
+   ]
+  },
+  {
+   "id": "p_cypress",
+   "kind": "plant",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "df37fc467a2af8b9fff7a9d22156ecea21d17471c6c6bd5b5459376dac48b405",
+   "prompt": "Game foliage texture card on a fully transparent background (real alpha channel, no backdrop, no shadow, no ground, no pot). Photorealistic botanical scan, sharp in focus everywhere, even soft diffuse light without strong shadows, natural colours, clean cut-out edges without halo. The plant part is centred and fills the square almost to the edges without being cropped. Subject: one dense upright Italian cypress foliage spray, dark green scale-like twigs growing upward like a flame, stem enters at the bottom centre.",
+   "used": [
+    "ui/3d/system-world/island/plants/atlas.webp"
+   ]
+  },
+  {
+   "id": "p_daisy",
+   "kind": "plant",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "84dd296f7350be1c3d506adb8ef66396878decbb47a71aac23131b805c0bd2c2",
+   "prompt": "Game foliage texture card on a fully transparent background (real alpha channel, no backdrop, no shadow, no ground, no pot). Photorealistic botanical scan, sharp in focus everywhere, even soft diffuse light without strong shadows, natural colours, clean cut-out edges without halo. The plant part is centred and fills the square almost to the edges without being cropped. Subject: one clump of white marguerite daisies and small yellow wildflowers seen from the side with green stems and leaves, growing from the bottom edge centre.",
+   "used": [
+    "ui/3d/system-world/island/plants/atlas.webp"
+   ]
+  },
+  {
+   "id": "p_fanpalm",
+   "kind": "plant",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "4253595b28491533914c58d13d5e74440f849e58fa364dcd5602bba79b0fb0aa",
+   "prompt": "Game foliage texture card on a fully transparent background (real alpha channel, no backdrop, no shadow, no ground, no pot). Photorealistic botanical scan, sharp in focus everywhere, even soft diffuse light without strong shadows, natural colours, clean cut-out edges without halo. The plant part is centred and fills the square almost to the edges without being cropped. Subject: one single fan palm leaf (Washingtonia robusta) seen flat from the front: a full circular fan of long stiff pleated green segments radiating from the centre, the segment tips split and slightly drooping with fine threads, short piece of petiole entering at the bottom centre.",
+   "used": [
+    "ui/3d/system-world/island/plants/atlas.webp"
+   ]
+  },
+  {
+   "id": "p_fern",
+   "kind": "plant",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "1b07ec0fa4e8382fe31b9be5df826f4ac09acdf5615b60b7c459822574d7c7c3",
+   "prompt": "Game foliage texture card on a fully transparent background (real alpha channel, no backdrop, no shadow, no ground, no pot). Photorealistic botanical scan, sharp in focus everywhere, even soft diffuse light without strong shadows, natural colours, clean cut-out edges without halo. The plant part is centred and fills the square almost to the edges without being cropped. Subject: one single fern frond laid flat, seen straight from above, stem exactly vertical from bottom centre to top centre, fresh green, finely divided.",
+   "used": [
+    "ui/3d/system-world/island/plants/atlas.webp"
+   ]
+  },
+  {
+   "id": "p_grass",
+   "kind": "plant",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "eac13217ec9eced35b66be369b207b92cafee5ffb23f7eeb55d178d94c01bbd9",
+   "prompt": "Game foliage texture card on a fully transparent background (real alpha channel, no backdrop, no shadow, no ground, no pot). Photorealistic botanical scan, sharp in focus everywhere, even soft diffuse light without strong shadows, natural colours, clean cut-out edges without halo. The plant part is centred and fills the square almost to the edges without being cropped. Subject: one tuft of tall ornamental grass seen from the side: many fine arching green blades with some golden feathery seed heads, growing from the bottom edge centre.",
+   "used": [
+    "ui/3d/system-world/island/plants/atlas.webp"
+   ]
+  },
+  {
+   "id": "p_hibiscus",
+   "kind": "plant",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "8ea2a05cb1fa77e25da202e301e1d09f48941bcedda38822c4186fd240a05a35",
+   "prompt": "Game foliage texture card on a fully transparent background (real alpha channel, no backdrop, no shadow, no ground, no pot). Photorealistic botanical scan, sharp in focus everywhere, even soft diffuse light without strong shadows, natural colours, clean cut-out edges without halo. The plant part is centred and fills the square almost to the edges without being cropped. Subject: one hibiscus and oleander shrub branch cluster: glossy green leaves with several coral-red and soft pink flowers, stem enters at the bottom centre, irregular airy outline.",
+   "used": [
+    "ui/3d/system-world/island/plants/atlas.webp"
+   ]
+  },
+  {
+   "id": "p_jacaranda",
+   "kind": "plant",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "21bb88c109bb148c819299d94f4ac280c3ba44ee036599f6d68738e6eaead62a",
+   "prompt": "Game foliage texture card on a fully transparent background (real alpha channel, no backdrop, no shadow, no ground, no pot). Photorealistic botanical scan, sharp in focus everywhere, even soft diffuse light without strong shadows, natural colours, clean cut-out edges without halo. The plant part is centred and fills the square almost to the edges without being cropped. Subject: one flowering jacaranda twig cluster seen from the front: many violet-blue trumpet blossoms in loose panicles, a few small ferny green leaflets and thin brown twigs between them, the stem enters at the bottom centre, irregular airy outline.",
+   "used": [
+    "ui/3d/system-world/island/plants/atlas.webp"
+   ]
+  },
+  {
+   "id": "p_lavender",
+   "kind": "plant",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "af4c462e3077469c7b2e82f1e0dc4c6cc72ac97ceb6548f7db88fba2b9441bb6",
+   "prompt": "Game foliage texture card on a fully transparent background (real alpha channel, no backdrop, no shadow, no ground, no pot). Photorealistic botanical scan, sharp in focus everywhere, even soft diffuse light without strong shadows, natural colours, clean cut-out edges without halo. The plant part is centred and fills the square almost to the edges without being cropped. Subject: one clump of lavender in full bloom seen from the side: many upright violet flower spikes on thin grey-green stems with narrow leaves at the base, growing from the bottom edge centre.",
+   "used": [
+    "ui/3d/system-world/island/plants/atlas.webp"
+   ]
+  },
+  {
+   "id": "p_leafy",
+   "kind": "plant",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "6961880e405f248c1eebf060f7df0d45af3ace672e2b65d60541bb10175d155f",
+   "prompt": "Game foliage texture card on a fully transparent background (real alpha channel, no backdrop, no shadow, no ground, no pot). Photorealistic botanical scan, sharp in focus everywhere, even soft diffuse light without strong shadows, natural colours, clean cut-out edges without halo. The plant part is centred and fills the square almost to the edges without being cropped. Subject: one leafy branch cluster of a carob or ficus tree: many glossy oval green leaves in several tones on thin twigs, stem enters at the bottom centre, irregular airy outline with gaps.",
+   "used": [
+    "ui/3d/system-world/island/plants/atlas.webp"
+   ]
+  },
+  {
+   "id": "p_lily",
+   "kind": "plant",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "6640f28aa9f4b16ec99949450b3f238487d7a1c1e874f37917c5c56e4f759904",
+   "prompt": "Game foliage texture card on a fully transparent background (real alpha channel, no backdrop, no shadow, no ground, no pot). Photorealistic botanical scan, sharp in focus everywhere, even soft diffuse light without strong shadows, natural colours, clean cut-out edges without halo. The plant part is centred and fills the square almost to the edges without being cropped. Subject: a group of water lily pads seen exactly from directly above, flat: seven or eight round notched green lily pads of different sizes, touching and overlapping a little, with two open white-pink water lily flowers and one bud between them; nothing else, the water is fully transparent.",
+   "used": [
+    "ui/3d/system-world/island/plants/atlas.webp"
+   ]
+  },
+  {
+   "id": "p_monstera",
+   "kind": "plant",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "aa8ca9b347a2bc04838f72cffc623dce765cef2a6387fa9a3d2282242e8976a1",
+   "prompt": "Game foliage texture card on a fully transparent background (real alpha channel, no backdrop, no shadow, no ground, no pot). Photorealistic botanical scan, sharp in focus everywhere, even soft diffuse light without strong shadows, natural colours, clean cut-out edges without halo. The plant part is centred and fills the square almost to the edges without being cropped. Subject: one lush cluster of tropical understory leaves seen from the side: split monstera leaves, elephant ear leaves and a few long strap leaves fanning outward from the bottom centre.",
+   "used": [
+    "ui/3d/system-world/island/plants/atlas.webp"
+   ]
+  },
+  {
+   "id": "p_monsteraleaf",
+   "kind": "plant",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "e0df409e2331fd6206a06d293edeb4f338fcae684f7e89ffa6ed420c79e2c361",
+   "prompt": "Game foliage texture card on a fully transparent background (real alpha channel, no backdrop, no shadow, no ground, no pot). Photorealistic botanical scan, sharp in focus everywhere, even soft diffuse light without strong shadows, natural colours, clean cut-out edges without halo. The plant part is centred and fills the square almost to the edges without being cropped. Subject: one single large Monstera deliciosa leaf seen flat from the front with deep side splits and oval holes, glossy deep green with light veins, short stalk entering at the bottom centre, leaf tip pointing up.",
+   "used": [
+    "ui/3d/system-world/island/plants/atlas.webp"
+   ]
+  },
+  {
+   "id": "p_olive",
+   "kind": "plant",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "caca64635e6376823dd0a25f024250e93092a838e17c2644e50359fc2d005d45",
+   "prompt": "Game foliage texture card on a fully transparent background (real alpha channel, no backdrop, no shadow, no ground, no pot). Photorealistic botanical scan, sharp in focus everywhere, even soft diffuse light without strong shadows, natural colours, clean cut-out edges without halo. The plant part is centred and fills the square almost to the edges without being cropped. Subject: one dense olive tree twig cluster seen from the front: many narrow silvery grey-green olive leaves with pale undersides on several thin branching twigs, a few small dark olives, stem enters at the bottom centre, airy irregular outline.",
+   "used": [
+    "ui/3d/system-world/island/plants/atlas.webp"
+   ]
+  },
+  {
+   "id": "p_palmfrond",
+   "kind": "plant",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "88d339d7da3e4f5ca3d6aec4dd4b7598f9f5dda2951bfce4114e374d491ea120",
+   "prompt": "Game foliage texture card on a fully transparent background (real alpha channel, no backdrop, no shadow, no ground, no pot). Photorealistic botanical scan, sharp in focus everywhere, even soft diffuse light without strong shadows, natural colours, clean cut-out edges without halo. The plant part is centred and fills the square almost to the edges without being cropped. Subject: one single date palm frond laid flat, seen straight from above, the stalk running exactly vertically from the bottom centre to the top centre, long narrow leaflets on both sides, arching slightly, olive to fresh green, a few dry tips.",
+   "used": [
+    "ui/3d/system-world/island/plants/atlas.webp"
+   ]
+  },
+  {
+   "id": "p_pine",
+   "kind": "plant",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "f8359fd5527cbe3756d2e2069fd145ed7fd827e65513a85a6a022cb6c24d99c3",
+   "prompt": "Game foliage texture card on a fully transparent background (real alpha channel, no backdrop, no shadow, no ground, no pot). Photorealistic botanical scan, sharp in focus everywhere, even soft diffuse light without strong shadows, natural colours, clean cut-out edges without halo. The plant part is centred and fills the square almost to the edges without being cropped. Subject: one flat stone pine (Pinus pinea) foliage pad seen from the side: dense bundles of long fresh green needles radiating upward and outward from several brown twig ends, stem enters at the bottom centre.",
+   "used": [
+    "ui/3d/system-world/island/plants/atlas.webp"
+   ]
+  },
+  {
+   "id": "p_poppy",
+   "kind": "plant",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "b30b9ca57cfe9e6a9b0f90157b08811c82209670681baf795612e389f62f7f87",
+   "prompt": "Game foliage texture card on a fully transparent background (real alpha channel, no backdrop, no shadow, no ground, no pot). Photorealistic botanical scan, sharp in focus everywhere, even soft diffuse light without strong shadows, natural colours, clean cut-out edges without halo. The plant part is centred and fills the square almost to the edges without being cropped. Subject: a meadow tuft of red field poppies seen from the side: many bright red poppy flowers and a few buds on thin hairy stems, mixed with fine grass blades and a few small purple wildflowers, all stems rising from the bottom centre.",
+   "used": [
+    "ui/3d/system-world/island/plants/atlas.webp"
+   ]
+  },
+  {
+   "id": "p_vine",
+   "kind": "plant",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "60a4a66039a273b5cb1bcdc107a73396c49f9bdaed5061f4c4938b21a47e3bd8",
+   "prompt": "Game foliage texture card on a fully transparent background (real alpha channel, no backdrop, no shadow, no ground, no pot). Photorealistic botanical scan, sharp in focus everywhere, even soft diffuse light without strong shadows, natural colours, clean cut-out edges without halo. The plant part is centred and fills the square almost to the edges without being cropped. Subject: several thin ivy and creeper strands hanging straight down from the top edge, with small green leaves of varying size, strands of different length, thinning out toward the bottom.",
+   "used": [
+    "ui/3d/system-world/island/plants/atlas.webp"
+   ]
+  },
+  {
+   "id": "palmbark",
+   "kind": "surface",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "ec1e47dbb8da2322ccf78c73858e10e4c7c8b72d5a096321f6816b00ede91093",
+   "prompt": "Seamless tileable texture, straight top-down orthographic view, perfectly even flat diffuse light with no cast shadows and no highlights, no perspective, edges wrap seamlessly in both directions, uniform density with no focal point, photorealistic macro surface scan, fine crisp detail. Colours natural and slightly muted. No text, no border, no objects other than those named. Subject: trunk surface of a date palm, overlapping diamond-shaped leaf base scars in vertical rows, grey-brown fibrous, about 0.8 metre wide.",
+   "used": [
+    "ui/3d/system-world/island/tex/palmbark-c.webp",
+    "ui/3d/system-world/island/tex/palmbark-h.webp"
+   ]
+  },
+  {
+   "id": "paving",
+   "kind": "surface",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "737335ade76b049a1d855cbf61e3c8198542b5f9167dc4310e17d8389ff49e1a",
+   "prompt": "Seamless tileable texture, straight top-down orthographic view, perfectly even flat diffuse light with no cast shadows and no highlights, no perspective, edges wrap seamlessly in both directions, uniform density with no focal point, photorealistic macro surface scan, fine crisp detail. Colours natural and slightly muted. No text, no border, no objects other than those named. Subject: luxury promenade paving, about 4 metres wide, large irregular polygonal slabs of pale cream travertine and light sandstone fitted tightly with thin sand joints, subtle colour change from slab to slab, honed smooth surface with natural veins and tiny pores.",
+   "used": [
+    "ui/3d/system-world/island/tex/paving-c.webp",
+    "ui/3d/system-world/island/tex/paving-h.webp"
+   ]
+  },
+  {
+   "id": "plaster",
+   "kind": "surface",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "aaf82f565a5e418fbd7c19d7196018be7b1afba99ba1c68ae62b189c3e3c3b56",
+   "prompt": "Seamless tileable texture, straight top-down orthographic view, perfectly even flat diffuse light with no cast shadows and no highlights, no perspective, edges wrap seamlessly in both directions, uniform density with no focal point, photorealistic macro surface scan, fine crisp detail. Colours natural and slightly muted. No text, no border, no objects other than those named. Subject: fine warm white lime render with subtle trowel marks and faint mineral mottling, about 2 metres wide, almost uniform.",
+   "used": [
+    "ui/3d/system-world/island/tex/plaster-c.webp",
+    "ui/3d/system-world/island/tex/plaster-h.webp"
+   ]
+  },
+  {
+   "id": "sand",
+   "kind": "surface",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "c05b0bb8e0d79de8c8a7d4d42e17e711e53153977205b0164226042ff3549f4c",
+   "prompt": "Seamless tileable texture, straight top-down orthographic view, perfectly even flat diffuse light with no cast shadows and no highlights, no perspective, edges wrap seamlessly in both directions, uniform density with no focal point, photorealistic macro surface scan, fine crisp detail. Colours natural and slightly muted. No text, no border, no objects other than those named. Subject: fine pale coral beach sand, about 2 metres wide, soft wind ripples, tiny shell fragments and a few small pebbles, warm ivory colour.",
+   "used": [
+    "ui/3d/system-world/island/tex/sand-c.webp",
+    "ui/3d/system-world/island/tex/sand-h.webp"
+   ]
+  },
+  {
+   "id": "seabed",
+   "kind": "surface",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "b691a9055ca12d9a9e96e91f8fded0620b85a5b99e1af7ee2b221a2f53f6c716",
+   "prompt": "Seamless tileable texture, straight top-down orthographic view, perfectly even flat diffuse light with no cast shadows and no highlights, no perspective, edges wrap seamlessly in both directions, uniform density with no focal point, photorealistic macro surface scan, fine crisp detail. Colours natural and slightly muted. No text, no border, no objects other than those named. Subject: shallow tropical lagoon floor, about 6 metres wide, white rippled sand with scattered small coral heads, coral fragments, and patches of green seagrass, seen without water.",
+   "used": [
+    "ui/3d/system-world/island/tex/seabed-c.webp",
+    "ui/3d/system-world/island/tex/seabed-h.webp"
+   ]
+  },
+  {
+   "id": "soil",
+   "kind": "surface",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "814d85e64676d8b0c92342f0c7b5a064dd7160528d2d6910098b7331e6e9e5af",
+   "prompt": "Seamless tileable texture, straight top-down orthographic view, perfectly even flat diffuse light with no cast shadows and no highlights, no perspective, edges wrap seamlessly in both directions, uniform density with no focal point, photorealistic macro surface scan, fine crisp detail. Colours natural and slightly muted. No text, no border, no objects other than those named. Subject: dry garden soil with pine needles, small stones, bark crumbs and sparse moss, about 2 metres wide, warm brown.",
+   "used": [
+    "ui/3d/system-world/island/tex/soil-c.webp",
+    "ui/3d/system-world/island/tex/soil-h.webp"
+   ]
+  },
+  {
+   "id": "teak",
+   "kind": "surface",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "88d0e60d0ed1a60d7ba6bc506e74fd4b2800372984475a38227ca1f32c78c6cf",
+   "prompt": "Seamless tileable texture, straight top-down orthographic view, perfectly even flat diffuse light with no cast shadows and no highlights, no perspective, edges wrap seamlessly in both directions, uniform density with no focal point, photorealistic macro surface scan, fine crisp detail. Colours natural and slightly muted. No text, no border, no objects other than those named. Subject: oiled teak wood, about 1 metre wide, one continuous wooden surface without plank joints, fine straight grain running vertically, warm honey brown with darker grain lines, a few subtle tone changes.",
+   "used": [
+    "ui/3d/system-world/island/tex/teak-c.webp",
+    "ui/3d/system-world/island/tex/teak-h.webp"
+   ]
+  },
+  {
+   "id": "travertine",
+   "kind": "surface",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "8658d513d1a09bd61288729ed65a220eb89ed8aa65ad675db2c9573912b469fa",
+   "prompt": "Seamless tileable texture, straight top-down orthographic view, perfectly even flat diffuse light with no cast shadows and no highlights, no perspective, edges wrap seamlessly in both directions, uniform density with no focal point, photorealistic macro surface scan, fine crisp detail. Colours natural and slightly muted. No text, no border, no objects other than those named. Subject: honed ivory travertine cladding stone, about 2 metres wide, soft horizontal veining, small filled pores, elegant and even.",
+   "used": [
+    "ui/3d/system-world/island/tex/travertine-c.webp",
+    "ui/3d/system-world/island/tex/travertine-h.webp"
+   ]
+  }
+ ]
+}

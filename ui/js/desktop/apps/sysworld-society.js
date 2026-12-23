@@ -4,6 +4,7 @@ import {createSocialSignals} from './sysworld-signals.js';
 import {lobbyGround,treadCentre} from './sysworld-lobbies.js';
 import {onCarriageway} from './sysworld-ground.js';
 import {springStep,findRig,adaptFeet} from './sysworld-footing.js';
+import * as THREE from 'three';
 const STAIRS={snap:treadCentre};   // feet on the flights (phase 6); presentation only
 
 // A walking robot is about 0.8 m across the shoulders; swinging arms may overlap furniture. The traffic body keeps
@@ -27,20 +28,37 @@ export function createSociety(scene,{traffic,camera,floor,catalog,onSelect,onDem
   function stalled(b){const s=still.get(b.id);
     if(!s||Math.hypot(b.x-s.x,b.z-s.z)>.05||Math.abs(b.heading-s.heading)>.01){still.set(b.id,{x:b.x,z:b.z,heading:b.heading,since:clock});return false;}
     return clock-s.since>8;}
-  const limit=()=>tier==='low'?3:tier==='medium'?10:19;
+  const limit=()=>tier==='low'?8:tier==='medium'?14:24;
   function release(a) {if(a.slot){a.slot.owner=null;a.slot=null;}a.path=[];a.goal=null;}
   function describe(a) {return a?{id:a.id,role:a.role,state:a.state,source:a.source||'ambient',guided:!!a.guide}:null;}
   function select(a) {selected=a?.id||null;selectedStatus=a?.state||'';onSelect?.(describe(a));}
+  // True when a walk to some street point nearby starts from here (three tries, spread over the neighbourhood).
+  function leadsOn(body,seed) {
+    const to=finder.streetPoints.filter(q=>{const d=Math.hypot(q.x-body.x,q.z-body.z);return d>4&&d<=30;});
+    return to.length>0&&[0,1,2].some(k=>{const path=finder.route(body,to[(seed*7+Math.floor(k*to.length/3))%to.length]);return path.length&&openAhead({body},path);});
+  }
+  // A resident that found no walk three times in a row has been boxed into a pocket between fixtures: out of the
+  // visitor's sight it is put back onto the nearest street point that leads on.
+  function rescue(a) {
+    if(Math.hypot(camera.position.x-a.body.x,camera.position.z-a.body.z)<25)return;
+    const near=[...finder.streetPoints].sort((p,q)=>Math.hypot(p.x-a.body.x,p.z-a.body.z)-Math.hypot(q.x-a.body.x,q.z-a.body.z));
+    const from={x:a.body.x,y:a.body.y,z:a.body.z,heading:a.body.heading};
+    for(const p of near.slice(0,8))if(traffic.relocate(a.body,p)&&leadsOn(a.body,a.index)){a.lost=0;a.height.y=a.body.y;a.height.v=0;return;}
+    traffic.relocate(a.body,from);
+  }
   function add(model,index,bounds) {
     const id='resident-'+index,shape=residentShape(bounds),role=['courier','technician','archivist'][index%3];let body=null;
-    const near=slots.filter(s=>s.role===role).map(s=>({x:s.x,z:s.z+2.2,y:floor(s.x,s.z+2.2),heading:Math.PI}));
+    const near=slots.filter(s=>s.role===role||(s.leisure&&index%2)).map(s=>({x:s.x,z:s.z+2.2,y:floor(s.x,s.z+2.2),heading:Math.PI}));
     // Residents of one role start at different workstations (two slots per place), so every place has a neighbour.
     near.push(...near.splice(0,Math.floor(index/3)*2%Math.max(1,near.length)));
     const candidates=[...near,...finder.points.map((_,n)=>finder.points[(index*7+n)%finder.points.length])];
     for(const p of candidates) {
       // Never spawn on a podium or a stair flight.
       if(lobbyGround(p.x,p.z)!==null)continue;
-      body=traffic.register(id,shape,p,1);if(body)break;
+      body=traffic.register(id,shape,p,1);if(!body)continue;
+      // nor in a pocket behind fixtures from which no walk leads on
+      if(leadsOn(body,index))break;
+      traffic.remove(id);body=null;
     }
     if(!body){model.node.visible=false;return null;}
     const a={...model,id,index,body,role,state:'idle',path:[],until:index*.3,trip:index,cooldown:8+index*.7,source:'ambient',carrying:false,parcels:[],soundX:body.x,soundZ:body.z};
@@ -50,6 +68,7 @@ export function createSociety(scene,{traffic,camera,floor,catalog,onSelect,onDem
     a.height={y:body.y,v:0};a.pitch={y:0,v:0};model.node.rotation.order='YXZ';a.rig=findRig(model.node);a.shadow=shadows?.claim()||null;
     return a;
   }
+  void finder.prepare(()=>!disposed);
   function patrol(id,body,node,pause) {const a={id,body,node,pause,role:'patrol',state:'patrol',cooldown:7+actors.length,path:[],soundX:body.x,soundZ:body.z};actors.push(a);return a;}
   // A route whose first real leg is already blocked at the body's own look-ahead probe cannot be walked from here
   // (a body that stands a hand's breadth off the graph line clips a fixture the line itself passes). Choose another.
@@ -60,7 +79,10 @@ export function createSociety(scene,{traffic,camera,floor,catalog,onSelect,onDem
   }
   function choose(a) {
     release(a);a.source='ambient';a.state='idle';a.until=clock+2;
-    const eligible=slots.filter(s=>!s.owner&&!(s.lobby&&tier==='low')&&(a.role==='courier'?s.place===(a.carrying?'meeting-charge':'parcel-sorter'):s.role===a.role||s.place==='meeting-charge'));
+    // Every other job is free time (sysworld-island-city-goals.js).
+    const free=(a.trip+a.index)%2===0;
+    const eligible=slots.filter(s=>!s.owner&&!(s.lobby&&tier==='low')&&(s.leisure?free&&!a.carrying:a.role==='courier'?s.place===(a.carrying?'meeting-charge':'parcel-sorter'):s.role===a.role||s.place==='meeting-charge'));
+    if(free)eligible.sort((p,q)=>Number(!!q.leisure)-Number(!!p.leisure));
     // The first job is the nearest workstation: a resident spawned beside a place starts there.
     const first=a.trip===a.index;
     if(first)eligible.sort((p,q)=>Math.hypot(p.x-a.body.x,p.z-a.body.z)-Math.hypot(q.x-a.body.x,q.z-a.body.z));
@@ -92,7 +114,7 @@ export function createSociety(scene,{traffic,camera,floor,catalog,onSelect,onDem
       }
     }
     // All workstations occupied: take a short, reachable walk instead of stacking.
-    wander();
+    if(wander())a.lost=0;else if((a.lost=(a.lost||0)+1)>=3)rescue(a);
   }
   // Stand-off: of two residents in each other's way, the higher index (after waiting 1.2 s) steps aside (or back) and holds, then resumes.
   function standOff(a,forward,probe) {
@@ -136,9 +158,12 @@ export function createSociety(scene,{traffic,camera,floor,catalog,onSelect,onDem
     meetings.forEach(endMeeting);meetings.length=0;signals.clear();selected=null;onSelect?.(null);
     for(const a of actors){a.guide=null;a.pause?.(false,a.body);a.trafficYield=false;a.yieldTram=null;if(!a.pause){release(a);a.state='idle';a.until=clock+1;}else if(a.state==='yield')a.state='patrol';}
   }
+  // A new way is worked out for one resident per step; the others wait for theirs a step longer.
+  let planned=false;
   function update(dt,animated) {
     if(disposed)return;
     if(animated)clock+=dt;
+    planned=false;
     for(const a of actors) {
       const enabled=a.pause||a.index<limit();
       if(enabled&&!a.body.enabled){if(!traffic.relocate(a.body,a.body)){a.node.visible=false;continue;}a.body.enabled=true;a.node.position.set(a.body.x,a.body.y,a.body.z);}
@@ -202,9 +227,17 @@ export function createSociety(scene,{traffic,camera,floor,catalog,onSelect,onDem
       }
       if(a.trafficYield){a.trafficYield=false;a.boxed=0;a.pause?.(false,a.body);a.state=a.pause?'patrol':a.path.length?'walk':'idle';}
       if(a.meeting)continue;
+      // at a spot with a view or a seat, turn to face what it is for
+      if(a.state==='rest'&&a.slot?.heading!=null)traffic.propose(a.body,{...a.body,heading:turn(a.body.heading,a.slot.heading,dt)},(_,b)=>{a.node.rotation.y=b.heading;});
+      // a wave for the visitor who comes close
+      if(!a.pause&&!a.meeting&&(a.state==='idle'||(a.state==='rest'&&!a.slot?.pose))&&clock>=(a.waved||0)) {
+        const dx=camera.position.x-a.body.x,dz=camera.position.z-a.body.z;
+        if(dx*dx+dz*dz<30&&Math.abs(camera.position.y-a.body.y)<4){a.waved=clock+40;a.state='greet';a.until=clock+3.2;a.path=[];a.play('greet');}
+      }
+      if(a.state==='greet'&&!a.pause&&!a.path.length)traffic.propose(a.body,{...a.body,heading:turn(a.body.heading,Math.atan2(camera.position.x-a.body.x,camera.position.z-a.body.z),dt)},(_,b)=>{a.node.rotation.y=b.heading;});
       if(a.pause){if(a.state==='yield'&&!a.trafficYield&&!a.yieldTram)a.state='patrol';if(a.state==='greet'&&clock>a.until){a.pause(false);a.state='patrol';}continue;}
       if(a.guide&&Math.hypot(camera.position.x-a.body.x,camera.position.z-a.body.z)>9){a.play('idle');continue;}
-      if(a.back) {
+      if(a.back&&a.state!=='greet') {
         const t=a.back,bx=t.x-a.body.x,bz=t.z-a.body.z,bd=Math.hypot(bx,bz);
         if(clock>=t.until)a.back=null;
         else {
@@ -262,9 +295,11 @@ export function createSociety(scene,{traffic,camera,floor,catalog,onSelect,onDem
         });
       } else if(a.state==='walk'||a.state==='carry'||a.state==='guide'||a.state==='yield') {
         if(a.guide&&Math.hypot(a.body.x-a.guide.x,a.body.z-a.guide.z)>.5){a.play('idle');if(clock>a.until){a.path=finder.route(a.body,a.guide);a.until=clock+2.5;}continue;}
-        a.guide=null;a.state=a.slot?.place==='meeting-charge'?'charge':a.slot?'work':'idle';a.until=clock+5+(a.index%4);
-        a.play(a.state==='work'?'work':'idle');if(a.slot&&!a.slot.lobby)onDemonstrate?.(a.slot.place,5);if(a.slot?.lobby)lobbyVisits++;a.outdoor=!!a.slot&&!a.slot.lobby;a.avoid=a.slot?.place||null;a.avoidLeft=a.avoid?2:0;completed++;byResident[a.id]=(byResident[a.id]||0)+1;if(a.slot)byPlace[a.slot.place]=(byPlace[a.slot.place]||0)+1;
-      } else if(clock>a.until){
+        const spot=a.slot?.leisure?a.slot:null;
+        a.guide=null;a.state=a.slot?.place==='meeting-charge'?'charge':spot?'rest':a.slot?'work':'idle';a.until=clock+5+(a.index%4)+(spot?9:0);
+        a.play(a.state==='work'?'work':spot?.clip||'idle');if(a.slot&&!a.slot.lobby&&!spot)onDemonstrate?.(a.slot.place,5);if(a.slot?.lobby)lobbyVisits++;a.outdoor=!!a.slot&&!a.slot.lobby;a.avoid=a.slot?.place||null;a.avoidLeft=a.avoid?2:0;completed++;byResident[a.id]=(byResident[a.id]||0)+1;if(a.slot)byPlace[a.slot.place]=(byPlace[a.slot.place]||0)+1;
+      } else if(clock>a.until&&!planned){
+        planned=true;
         if(a.role==='courier'&&a.slot&&(a.state==='work'||a.state==='charge')){a.carrying=a.slot.place==='parcel-sorter';a.parcels.forEach(n=>{n.visible=a.carrying;});}
         choose(a);
       }
@@ -301,20 +336,54 @@ export function createSociety(scene,{traffic,camera,floor,catalog,onSelect,onDem
       const fx=Math.sin(b.heading),fz=Math.cos(b.heading),slope=floor(b.x+fx*.35,b.z+fz*.35)-floor(b.x-fx*.35,b.z-fz*.35);
       const pitch=springStep(a.pitch,Math.max(-.08,Math.min(.08,Math.atan2(slope,.7)*.5)),dt);
       a.node.position.set(b.x,y,b.z);a.node.rotation.y=b.heading;a.node.rotation.x=-pitch;
-      if(feet&&a.rig)adaptFeet(a.rig,a.node,floor,STAIRS);
+      // sitting: the picture slides back onto the seat and folds the legs
+      const seat=a.state==='rest'&&a.slot?.pose==='sit'?a.slot:null;
+      a.sat=THREE_damp(a.sat||0,seat?1:0,5,dt);if(seat)a.seat=seat;
+      if(a.sat>.01&&a.rig){
+        const k=a.sat,s=a.seat;
+        a.node.position.x-=fx*s.seat*k;a.node.position.z-=fz*s.seat*k;
+        a.node.updateMatrixWorld(true);
+        const hip=a.rig.legs[0].leg.getWorldPosition(HIP).y-a.node.position.y;
+        a.node.position.y-=(hip-s.height-.12)*k;
+        for(const l of a.rig.legs){l.leg.rotation.x=l.leg.rotation.x*(1-k)-1.45*k;l.shin.rotation.x=l.shin.rotation.x*(1-k)+1.4*k;}
+      } else if(feet&&a.rig)adaptFeet(a.rig,a.node,floor,STAIRS);
+      gaze(a,b);blink(a);
       a.shadow?.set(b.x,floor(b.x,b.z),b.z,.62,.5);
     }
+  }
+  const HIP=new THREE.Vector3();
+  const THREE_damp=(from,to,rate,dt)=>dt>0?to+(from-to)*Math.exp(-rate*dt):to;
+  // The head follows a visitor who is near and in front.
+  function gaze(a,b) {
+    if(a.head===undefined)a.head=a.node.getObjectByName('head')||null;
+    if(!a.head)return;
+    const dx=camera.position.x-b.x,dz=camera.position.z-b.z,near=dx*dx+dz*dz<64&&Math.abs(camera.position.y-b.y)<4;
+    const want=near?Math.atan2(Math.sin(Math.atan2(dx,dz)-b.heading),Math.cos(Math.atan2(dx,dz)-b.heading)):0;
+    a.look=(a.look||0)+((Math.abs(want)<1.3?want:0)-(a.look||0))*.08;
+    a.head.rotation.y+=a.look;
+  }
+  // Eyes are the head's light parts: they close for a moment every few seconds.
+  function blink(a) {
+    if(a.eyes===undefined){
+      a.eyes=[];
+      a.node.getObjectByName('head')?.traverse(n=>{if(!n.isMesh||n.userData.swName!=='aqua')return;
+        n.geometry.computeBoundingBox();const c=(n.geometry.boundingBox.min.y+n.geometry.boundingBox.max.y)/2;
+        a.eyes.push({n,c,y:n.position.y,s:n.scale.y});});
+    }
+    const t=(clock+a.index*1.73)%(3.6+(a.index%5)*.7),k=t<.14?.12:1;
+    for(const e of a.eyes){e.n.scale.y=e.s*k;e.n.position.y=e.y+e.c*e.s*(1-k);}
   }
   return {
     add,patrol,update,suspend,
     settle,
     addPlace(place,entry) {
       if(places.has(place.id))return;places.set(place.id,place);
-      for(const point of entry.navigation.workpoints||[])slots.push({id:place.id+':'+point.id,place:place.id,role:place.role,x:place.x+point.position[0],y:floor(place.x,place.z),z:place.z+point.position[2],owner:null,lobby:!!place.lobby});
+      for(const point of entry.navigation.workpoints||[])slots.push({id:place.id+':'+point.id,place:place.id,role:place.role,x:place.x+point.position[0],y:floor(place.x+point.position[0],place.z+point.position[2]),z:place.z+point.position[2],owner:null,lobby:!!place.lobby,
+        leisure:!!place.leisure,heading:point.heading,pose:point.pose,seat:point.seat,height:point.height,clip:point.clip});
     },
     nearby() {
       const rows=[];for(const a of actors)if(a.body.enabled){const distance=Math.hypot(camera.position.x-a.body.x,camera.position.z-a.body.z);if(distance<5&&Math.abs(camera.position.y-a.body.y)<8)rows.push({kind:'resident',id:a.id,distance,x:a.body.x,z:a.body.z});}
-      for(const p of places.values()){if(p.lobby||p.kit)continue;const distance=Math.hypot(camera.position.x-p.x,camera.position.z-p.z);if(distance<7)rows.push({kind:'demonstrate',id:p.id,distance,x:p.x,z:p.z});}return rows;
+      for(const p of places.values()){if(p.lobby||p.kit||p.leisure)continue;const distance=Math.hypot(camera.position.x-p.x,camera.position.z-p.z);if(distance<7)rows.push({kind:'demonstrate',id:p.id,distance,x:p.x,z:p.z});}return rows;
     },
     inspect(id){const a=actors.find(a=>a.id===id);select(a);return describe(a);},
     action(verb,destination) {

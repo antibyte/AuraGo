@@ -21,6 +21,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
+from mathutils.interpolate import poly_3d_calc
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 WHEEL = 3200
@@ -35,6 +36,67 @@ def parse():
     ap.add_argument("--body", type=int, default=27000, help="triangle target of the body")
     ap.add_argument("ids", nargs="*")
     return ap.parse_args(argv)
+
+
+def panel_normals(me, rounds=16, limit=0.93):
+    """Vertex normals of the raw mesh, averaged along the panels but not across creases: calm reflections."""
+    count = len(me.vertices)
+    n = np.empty(count * 3, np.float32)
+    me.vertices.foreach_get("normal", n)
+    n = n.reshape(-1, 3).astype(np.float64)
+    e = np.empty(len(me.edges) * 2, np.int32)
+    me.edges.foreach_get("vertices", e)
+    a, b = e.reshape(-1, 2).T
+    for _ in range(rounds):
+        w = np.clip(((n[a] * n[b]).sum(1) - limit) / (1 - limit), 0, 1)
+        acc = n.copy()
+        for k in range(3):
+            acc[:, k] += np.bincount(a, w * n[b, k], count) + np.bincount(b, w * n[a, k], count)
+        n = acc / np.maximum(np.linalg.norm(acc, axis=1, keepdims=True), 1e-9)
+    return n
+
+
+def transfer_normals(low, high, crease, inset=0.22):
+    """Corner normals of ``low`` from the raw mesh.
+
+    Every corner looks a little inside its own triangle, so a window corner never picks up the normal of the
+    body next to it; then the corners of a vertex are averaged over the faces whose angle has a cosine above ``crease``.
+    """
+    n = panel_normals(high)
+    high.calc_loop_triangles()
+    tris = [tuple(t.vertices) for t in high.loop_triangles]
+    co = [v.co.copy() for v in high.vertices]
+    tree = BVHTree.FromPolygons(co, tris)
+    corner = [None] * len(low.loops)
+    around = [[] for _ in low.vertices]
+    for f in low.polygons:
+        f.use_smooth = True
+        c, fn = f.center.copy(), f.normal.copy()
+        for li in f.loop_indices:
+            vi = low.loops[li].vertex_index
+            at, _, ti, _ = tree.find_nearest(low.vertices[vi].co.lerp(c, inset))
+            v = fn
+            if ti is not None:
+                t = tris[ti]
+                w = poly_3d_calc([co[k] for k in t], at)
+                q = Vector(sum(w[k] * n[t[k]] for k in range(3)))
+                if q.length > 1e-6 and q.normalized().dot(fn) > 0.86:
+                    v = q.normalized()
+            corner[li] = v
+            around[vi].append((li, fn, f.area))
+    out = list(corner)
+    for group in around:
+        rest = list(group)
+        while rest:  # connected corners share one normal, so the exporter keeps them as one vertex
+            part = [rest.pop()]
+            for li, fn, _ in part:
+                near = [g for g in rest if fn.dot(g[1]) > crease and corner[li].dot(corner[g[0]]) > crease]
+                part += near
+                rest = [g for g in rest if g not in near]
+            total = sum((corner[li] * area for li, _, area in part), Vector((0, 0, 0)))
+            for li, _, _ in part:
+                out[li] = total.normalized() if total.length > 1e-12 else corner[li]
+    low.normals_split_custom_set(out)
 
 
 def build(car, C, raw, work, BODY):
@@ -88,18 +150,21 @@ def build(car, C, raw, work, BODY):
     bm.faces.ensure_lookup_table()
     wheelDefs = []
     for pos in ("front", "rear"):
-        cx, R = P[pos]
+        cx, R = P[pos][:2]
+        # optional: hub height (raw wheels that do not all touch the ground) and the tyre's inner edge
+        cz = P[pos][2] if len(P[pos]) > 2 else R
+        ymin = P[pos][3] if len(P[pos]) > 3 else 0.04
         for side in (1, -1):
             ys = [
                 v.co.y * side
                 for v in bm.verts
-                if v.co.y * side > 0.04
+                if v.co.y * side > ymin
                 and abs(v.co.x - cx) < R * 0.45
-                and v.co.z < R * 0.2
-                and math.hypot(v.co.x - cx, v.co.z - R) < R * 1.03
+                and v.co.z < cz - R * 0.8
+                and math.hypot(v.co.x - cx, v.co.z - cz) < R * 1.03
             ]
             yin, yout = float(np.percentile(ys, 1)), float(np.percentile(ys, 99.5))
-            wheelDefs.append(dict(pos=pos, cx=cx, R=R, side=side, yin=yin, yout=yout))
+            wheelDefs.append(dict(pos=pos, cx=cx, R=R, cz=cz, side=side, yin=yin, yout=yout))
     print("WHEELS", [(w["pos"], w["side"], round(w["yin"], 3), round(w["yout"], 3)) for w in wheelDefs])
     wheelFaces = {}
     for i, w in enumerate(wheelDefs):
@@ -111,7 +176,7 @@ def build(car, C, raw, work, BODY):
             if c.y * w["side"] < w["yin"] - 0.004 or abs(c.x - w["cx"]) > w["R"] * 1.05:
                 continue
             if all(
-                math.hypot(v.co.x - w["cx"], v.co.z - w["R"]) <= w["R"] * 1.03
+                math.hypot(v.co.x - w["cx"], v.co.z - w["cz"]) <= w["R"] * 1.03
                 and v.co.y * w["side"] >= w["yin"] - 0.008
                 for v in f.verts
             ):
@@ -142,9 +207,11 @@ def build(car, C, raw, work, BODY):
 
     midy = (w["yin"] + w["yout"]) / 2
     fl = wheelFaces[si]
-    if P.get("half"):
-        fl = [f for f in fl if ctr(f).z < w["R"]]
-    wb, wul = extract(fl, "wheel", lambda c: Vector(((c.x - w["cx"]) / w["R"], c.y - midy, (c.z - w["R"]) / w["R"])))
+    if P.get("half") == "front":  # the half without the brake caliper, which stays on the body
+        fl = [f for f in fl if ctr(f).x > w["cx"]]
+    elif P.get("half"):
+        fl = [f for f in fl if ctr(f).z < w["cz"]]
+    wb, wul = extract(fl, "wheel", lambda c: Vector(((c.x - w["cx"]) / w["R"], c.y - midy, (c.z - w["cz"]) / w["R"])))
     if P.get("half"):
         g = bmesh.ops.duplicate(wb, geom=wb.verts[:] + wb.edges[:] + wb.faces[:])
         bmesh.ops.rotate(
@@ -155,7 +222,7 @@ def build(car, C, raw, work, BODY):
         )
         bmesh.ops.remove_doubles(wb, verts=wb.verts, dist=0.006)
     dark = min(
-        (f for f in fl if 0.8 < math.hypot(ctr(f).x - w["cx"], ctr(f).z - w["R"]) / w["R"] < 0.97),
+        (f for f in fl if 0.8 < math.hypot(ctr(f).x - w["cx"], ctr(f).z - w["cz"]) / w["R"] < 0.97),
         key=lambda f: sum(float(c) for c in tex(f)),
     )
     duv = sum((l[uvl].uv for l in dark.loops), Vector((0, 0))) / len(dark.loops)
@@ -257,7 +324,11 @@ def build(car, C, raw, work, BODY):
         t = 0
         if any(inbox(c, B) for B in P["head"]) and not paint[f.index] and f.normal.x > 0.05:
             t = 2
-        elif any(inbox(c, B) for B in P["brake"]) and f.normal.x < -0.45 and (car == "kobalt" or not paint[f.index]):
+        elif any(inbox(c, B) for B in P["brake"]) and (
+            (paint[f.index] and f.normal.x < 0.3)
+            if P.get("redLens")  # the lenses have the paint's hue: exactly the red faces of the box
+            else (f.normal.x < -0.45 and (car == "kobalt" or not paint[f.index]))
+        ):
             t = 3
         if t:
             f[pf] = t
@@ -266,6 +337,13 @@ def build(car, C, raw, work, BODY):
     polys = {k: [[tuple(l[uvl].uv) for l in f.loops] for f in v] for k, v in lampF.items()}
     if car == "softeis":
         polys["man"] = conepolys
+    if "glass" in P:  # a window the generator painted: build_textures.py darkens its texels
+        polys["glass"] = [
+            [tuple(l[uvl].uv) for l in f.loops]
+            for f in bm.faces
+            if f not in kill and not f[pf] and any(inbox(ctr(f), B) for B in P["glass"])
+        ]
+        print("GLASS", len(polys["glass"]))
     # the couch driver keeps his own colours: his robe has the hue of the leather
     if car == "couch":
         reg = [
@@ -311,14 +389,10 @@ def build(car, C, raw, work, BODY):
         if tri > n:
             m = ob.modifiers.new("d", "DECIMATE")
             m.ratio = n / tri
-        t = ob.modifiers.new("n", "DATA_TRANSFER")
-        t.object = hi
-        t.use_loop_data = True
-        t.data_types_loops = {"CUSTOM_NORMAL"}
-        t.loop_mapping = "POLYINTERP_NEAREST"
         bpy.context.view_layer.objects.active = ob
         for m in list(ob.modifiers):
             bpy.ops.object.modifier_apply(modifier=m.name)
+        transfer_normals(ob.data, hi.data, P.get("crease", 0.72))
         bpy.data.objects.remove(hi)
         print("TRIS", ob.name, tri, "->", sum(len(p.vertices) - 2 for p in ob.data.polygons))
 
@@ -329,7 +403,7 @@ def build(car, C, raw, work, BODY):
         bpy.data.materials.remove(m)
     body = make(bm, "body", ["paint", "head_light", "brake_light", "trim"])
     bvh = BVHTree.FromBMesh(bm)
-    decimate(body, BODY)
+    decimate(body, P.get("body", BODY))
     me = body.data
     # wheel wells, lens helpers
     xb = bmesh.new()
@@ -341,7 +415,7 @@ def build(car, C, raw, work, BODY):
             yi = w2["yin"] - 0.012
             yo = w2["yout"] - 0.012
             n = 20
-            cz = R
+            cz = w2["cz"]
             cen = xb.verts.new((w2["cx"], yi * s, cz))
             ring = [
                 xb.verts.new((w2["cx"] + math.cos(a) * R * 1.06, yi * s, max(cz + math.sin(a) * R * 1.06, R * 0.35)))
@@ -394,9 +468,10 @@ def build(car, C, raw, work, BODY):
         d = [x for x in wheelDefs if x["pos"] == pos and x["side"] == side][0]
         ob = bpy.data.objects.new(nm, wh.data)
         bpy.context.scene.collection.objects.link(ob)
-        ob.location = (d["cx"] * S, (d["yin"] + d["yout"]) / 2 * side * S, d["R"] * S)
+        R = (d["R"] + d["cz"]) / 2  # stands on the ground and fills the arch
+        ob.location = (d["cx"] * S, (d["yin"] + d["yout"]) / 2 * side * S, R * S)
         k = (d["yout"] - d["yin"]) / (w["yout"] - w["yin"]) * S
-        ob.scale = (d["R"] * S, k, d["R"] * S)
+        ob.scale = (R * S, k, R * S)
         objs.append(ob)
     bpy.data.objects.remove(wh)
     for nm, (b2, pv) in parts.items():

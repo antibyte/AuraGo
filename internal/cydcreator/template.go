@@ -12,7 +12,7 @@ import (
 // TemplateVersion is the version of the embedded device runtime
 // (template/lib/cyd_template). Projects record it and are never migrated
 // automatically.
-const TemplateVersion = "1.0.0"
+const TemplateVersion = "1.0.1"
 
 // DeviceLanguages are the locales the device runtime has strings for; every
 // other project language falls back to English on the device.

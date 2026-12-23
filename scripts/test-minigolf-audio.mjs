@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -14,14 +15,18 @@ const load = name => import(pathToFileURL(path.join(appsDir, name)).href);
 const check = spawnSync(process.execPath, [path.join(root, 'scripts/build-minigolf-audio.mjs'), '--check'], { cwd: root, encoding: 'utf8' });
 assert.equal(check.status, 0, check.stderr || check.stdout);
 const manifest = JSON.parse(fs.readFileSync(path.join(audioDir, 'manifest.json'), 'utf8'));
-const sampleCount = Object.values(manifest.sfx).flat().length;
+// Beds are loaded per world, everything else at unlock.
+const sampleCount = Object.entries(manifest.sfx).filter(([group]) => !group.startsWith('ambience.')).flatMap(([, paths]) => paths).length;
 const fileBySha = new Map(manifest.files.map(file => [file.sha256, file]));
 
 const { AUDIO_CREDITS, AUDIO_MANIFEST_PATH, REQUIRED_GROUPS, createAudio } = await load('minigolf-audio.js');
 const { REVERB_PRESETS, createImpulse, mulberry32 } = await load('minigolf-audio-synth.js');
 assert.equal(AUDIO_MANIFEST_PATH, '/3d/minigolf/audio/manifest.json');
-assert.deepEqual([...REQUIRED_GROUPS].sort(), Object.keys(manifest.sfx).sort(), 'REQUIRED_GROUPS are exactly the manifest groups');
-for (const group of REQUIRED_GROUPS) assert.ok(manifest.sfx[group].length > 0, `${group} has samples`);
+const OPTIONAL_GROUPS = ['strike.soft', 'strike.firm', 'crowd.cheer', 'crowd.applause', 'crowd.aww', 'crowd.gasp', 'firework', 'rocket', 'whoosh',
+  'slowmo', 'slowmo.sub', 'flag', 'ice', 'lava', 'win.ace', ...['pirate', 'temple', 'volcano', 'frost', 'mars'].map(world => `ambience.${world}`)];
+assert.deepEqual([...REQUIRED_GROUPS, ...OPTIONAL_GROUPS].sort(), Object.keys(manifest.sfx).sort(), 'every manifest group is required or optional');
+assert.ok(REQUIRED_GROUPS.includes('cup.drop'));
+for (const group of Object.keys(manifest.sfx)) assert.ok(manifest.sfx[group].length > 0, `${group} has samples`);
 assert.deepEqual(manifest.music.map(track => track.id), ['menu', 'pirate', 'temple', 'moon', 'volcano', 'frost', 'mars']);
 assert.deepEqual(new Set(AUDIO_CREDITS.map(credit => credit.author)), new Set(manifest.sources.map(source => source.author)));
 for (const source of manifest.sources) {
@@ -29,12 +34,12 @@ for (const source of manifest.sources) {
   assert.ok(credit, `${source.id} is credited`);
   assert.equal(credit.license, source.license, `${source.id} shows its licence`);
 }
-assert.ok(AUDIO_CREDITS.filter(credit => credit.license !== 'CC0-1.0').every(credit => credit.author.startsWith('YuE2 Studio')), 'only locally generated music is not CC0');
+assert.ok(AUDIO_CREDITS.every(credit => credit.license === (credit.author === 'ElevenLabs' ? 'elevenlabs-plan' : 'CC0-1.0')), 'only the ElevenLabs takes are under the plan licence');
 for (const file of manifest.files) {
   assert.equal(file.license, manifest.sources.find(source => source.id === file.source).license, `${file.path} carries the licence of its source`);
-  if (file.path.startsWith('sfx/')) assert.equal(file.license, 'CC0-1.0', `${file.path} is CC0`);
+  assert.ok(['CC0-1.0', 'elevenlabs-plan'].includes(file.license), `${file.path} has a known licence`);
 }
-for (const file of ['minigolf-audio.js', 'minigolf-audio-engine.js', 'minigolf-audio-music.js', 'minigolf-audio-synth.js']) {
+for (const file of ['minigolf-audio.js', 'minigolf-audio-engine.js', 'minigolf-audio-music.js', 'minigolf-audio-synth.js', 'minigolf-audio-beds.js']) {
   assert.doesNotMatch(fs.readFileSync(path.join(appsDir, file), 'utf8'), /synth-?studio/i, `${file} does not depend on Synth Studio`);
 }
 
@@ -194,7 +199,7 @@ const fired = action => { const before = voices().length; const result = action(
 
 await until(() => musicSources().length === 1, 'menu music');
 assert.equal(musicSources()[0].buffer.path, 'music/menu.ogg');
-assert.deepEqual(main.tracks.at(-1), { id: 'menu', title: 'Happy Clappy Loop', author: 'OwlishMedia' });
+assert.deepEqual(main.tracks.at(-1), { id: 'menu', title: 'Sunny Fairway', author: 'ElevenLabs' });
 await until(() => audio.getState().samples.loaded + audio.getState().samples.failed === sampleCount, 'samples');
 assert.deepEqual(audio.getState().samples, { loaded: sampleCount, failed: 0 });
 assert.equal(main.errors.length, 1, 'only the refused unlock was reported');
@@ -208,14 +213,14 @@ assert.equal(pirateSource.buffer.path, 'music/pirate.ogg');
 assert.ok(Math.abs(menuSource.stops.at(-1) - 11.9) < 1e-9, 'old track stops 1.9 s later');
 const fadeIn = down(pirateSource, 'gain').gain.last('ramp');
 assert.ok(fadeIn[1] === 1 && Math.abs(fadeIn[2] - 11.8) < 1e-9, 'new track fades in over 1.8 s');
-assert.equal(main.tracks.at(-1).title, 'Pirate Adventure');
+assert.equal(main.tracks.at(-1).title, 'Anchor Cove Shanty');
 assert.equal(ctx.nodes.filter(node => node.kind === 'convolver').length, 2, 'reverb swaps to a new convolver');
 assert.equal(ctx.nodes.filter(node => node.kind === 'convolver')[1].buffer.getChannelData(0).length, Math.round(REVERB_PRESETS.pirate.seconds * 44100));
 audio.setMusic('pirate');
 await settle();
 assert.equal(musicSources().length, 2, 'the same context does not restart music');
 ctx.currentTime = 15;
-assert.deepEqual([audio.getState().trackId, audio.getState().music, audio.getState().track, audio.getState().trackIndex], ['pirate', 'pirate', 'Pirate Adventure', 1]);
+assert.deepEqual([audio.getState().trackId, audio.getState().music, audio.getState().track, audio.getState().trackIndex], ['pirate', 'pirate', 'Anchor Cove Shanty', 1]);
 assert.ok(Math.abs(audio.getState().position - 5) < 1e-9);
 assert.equal(audio.nextTrack(), true);
 await until(() => musicSources().length === 3, 'next track');
@@ -267,7 +272,7 @@ assert.equal(audio.getState().activeEffects, 0, 'ended voices are released');
 
 // Other effects
 for (const [type, options, expected] of [
-  ['strike', { speed: 12 }, ['strike', 'cup-rim']], ['splash', { speed: 3 }, ['splash']], ['cannon', {}, ['cannon', 'cannon-boom']],
+  ['strike', { speed: 12 }, ['strike-firm']], ['splash', { speed: 3 }, ['splash']], ['cannon', {}, ['cannon', 'cannon-boom']],
   ['boost', { speed: 10 }, ['boost']], ['teleport', {}, ['teleport']]
 ]) {
   ctx.currentTime += 1;
@@ -279,6 +284,7 @@ for (const [type, options, expected] of [
 ctx.currentTime += 1;
 const cup = fired(() => audio.effect('cup')).made;
 const rattles = cup.filter(source => source.buffer.path.startsWith('sfx/cup-rattle'));
+assert.ok(cup.some(source => source.buffer.path.startsWith('sfx/cup-rim')) && cup.some(source => source.buffer.path.startsWith('sfx/cup-drop')), 'rim, then the recorded drop');
 assert.ok(rattles.length >= 2 && rattles.length <= 4);
 rattles.forEach((source, i) => { if (i) assert.ok(source.starts[0] - rattles[i - 1].starts[0] >= 0.07 - 1e-9, 'rattles are spaced'); });
 assert.ok(cup.some(source => source.buffer.path.startsWith('sfx/impact-soft-light') && source.starts[0] > rattles.at(-1).starts[0]), 'settles after the last rattle');
@@ -478,7 +484,7 @@ await until(() => emberMusic().length === 1, 'ember menu music');
 ember.audio.setMusic('volcano');
 await until(() => emberMusic().length === 2, 'volcano music');
 assert.equal(emberMusic()[1].buffer.path, 'music/volcano.ogg');
-assert.deepEqual(ember.tracks.at(-1), { id: 'volcano', title: 'Ember Caldera', author: 'YuE2 Studio (local generation)' });
+assert.deepEqual(ember.tracks.at(-1), { id: 'volcano', title: 'Ember Caldera', author: 'ElevenLabs' });
 assert.equal(ember.audio.setAmbient('volcano'), 'volcano');
 await until(() => ember.audio.getState().samples.loaded + ember.audio.getState().samples.failed === sampleCount, 'volcano samples');
 assert.deepEqual(ember.audio.getState().samples, { loaded: sampleCount, failed: 0 });
@@ -497,7 +503,7 @@ await until(() => glacierMusic().length === 1, 'glacier menu music');
 glacier.audio.setMusic('frost');
 await until(() => glacierMusic().length === 2, 'frost music');
 assert.equal(glacierMusic()[1].buffer.path, 'music/frost.ogg');
-assert.deepEqual(glacier.tracks.at(-1), { id: 'frost', title: 'Glacier Crown', author: 'YuE2 Studio (local generation)' });
+assert.deepEqual(glacier.tracks.at(-1), { id: 'frost', title: 'Glacier Crown', author: 'ElevenLabs' });
 assert.equal(glacier.audio.setAmbient('frost'), 'frost');
 await until(() => glacier.audio.getState().samples.loaded + glacier.audio.getState().samples.failed === sampleCount, 'frost samples');
 assert.deepEqual(glacier.audio.getState().samples, { loaded: sampleCount, failed: 0 });
@@ -516,7 +522,7 @@ await until(() => tharsisMusic().length === 1, 'tharsis menu music');
 tharsis.audio.setMusic('mars');
 await until(() => tharsisMusic().length === 2, 'mars music');
 assert.equal(tharsisMusic()[1].buffer.path, 'music/mars.ogg');
-assert.deepEqual(tharsis.tracks.at(-1), { id: 'mars', title: 'Tharsis', author: 'YuE2 Studio (local generation)' });
+assert.deepEqual(tharsis.tracks.at(-1), { id: 'mars', title: 'Tharsis Drive', author: 'ElevenLabs' });
 assert.equal(tharsis.audio.setAmbient('mars'), 'mars');
 await until(() => tharsis.audio.getState().samples.loaded + tharsis.audio.getState().samples.failed === sampleCount, 'mars samples');
 assert.deepEqual(tharsis.audio.getState().samples, { loaded: sampleCount, failed: 0 });
@@ -525,6 +531,208 @@ assert.equal(tharsis.audio.effect('win'), true);
 assert.equal(tharsisContext.sources.filter(source => !source.loop && pathOf(source).startsWith('sfx/')).at(-1).buffer.path, 'sfx/win-mars-1.ogg');
 assert.equal(tharsis.errors.length, 0);
 tharsis.audio.dispose();
+// ---- Recorded effects added in the audio pack v2 ----
+const fx = make(12);
+assert.equal(await fx.audio.unlock(), true);
+const fxContext = FakeContext.instances.at(-1);
+await until(() => fx.audio.getState().samples.loaded === sampleCount, 'fx samples');
+const shots = () => fxContext.sources.filter(source => !source.loop && pathOf(source).startsWith('sfx/'));
+const play = (type, options, advance = 10) => {
+  fxContext.currentTime += advance;
+  const before = shots().length;
+  return { result: fx.audio.effect(type, options), made: shots().slice(before) };
+};
+const groupOf = source => pathOf(source).replace(/^sfx\/|-\d+\.ogg$/g, '');
+const stopAll = () => shots().filter(source => !source.disconnects).forEach(source => source.onended());
+
+const strikeGain = [];
+for (const [options, expected] of [[{ speed: 1.2 }, 'strike-soft'], [{ speed: 6 }, 'strike'], [{ speed: 12 }, 'strike-firm']]) {
+  const { made } = play('strike', options);
+  assert.deepEqual(made.map(groupOf), [expected], JSON.stringify(options));
+  strikeGain.push(gainOf(made[0]));
+}
+assert.ok(strikeGain[2] > strikeGain[0], 'speed scales the level');
+const delayed = play('strike', { speed: 6, delay: 0.06 }).made[0];
+assert.ok(Math.abs(delayed.starts[0] - fxContext.currentTime - 0.06) < 1e-9, 'the strike honours its delay');
+stopAll();
+
+// One crowd at a time
+const cheer = play('crowd', { mood: 'cheer', level: 1 });
+assert.deepEqual(cheer.made.map(groupOf), ['crowd-cheer']);
+assert.equal(cheer.made[0].stops.length, 0);
+const aww = play('crowd', { mood: 'aww', level: 0.5 }, 0.5);
+assert.deepEqual(aww.made.map(groupOf), ['crowd-aww']);
+assert.ok(cheer.made[0].stops.at(-1) <= fxContext.currentTime + 0.35 + 1e-9, 'a new crowd fades the old one');
+assert.equal(fx.audio.getState().activeEffects, 1);
+assert.deepEqual(play('crowd', { mood: 'applause' }).made.map(groupOf), ['crowd-applause']);
+assert.deepEqual(play('crowd', { mood: 'gasp' }).made.map(groupOf), ['crowd-gasp']);
+for (const options of [{ mood: 'boo' }, { mood: 'constructor' }, { mood: 'cheer', level: 0 }, {}]) assert.equal(play('crowd', options).result, false, JSON.stringify(options));
+const lastCrowd = shots().filter(source => groupOf(source) === 'crowd-gasp').at(-1);
+fx.audio.setEffectsVolume(0);
+assert.ok(lastCrowd.stops.length, 'effects volume 0 stops the crowd');
+fx.audio.setEffectsVolume(0.65);
+stopAll();
+
+// At most four fireworks, with an optional whistle before a delayed burst
+fxContext.currentTime += 10;
+const bursts = [0, 1, 2, 3, 4].map(i => play('firework', { pan: i / 4, delay: i * 0.2 }, 0));
+assert.deepEqual(bursts.map(item => item.result), [true, true, true, true, false]);
+assert.equal(bursts.flatMap(item => item.made).filter(source => groupOf(source) === 'rocket').length, 0, 'no room for a whistle');
+stopAll();
+const whistled = play('firework', { delay: 2 }).made;
+assert.deepEqual(whistled.map(groupOf), ['firework', 'rocket']);
+assert.ok(whistled[0].starts[0] - whistled[1].starts[0] > 0.8, 'the whistle rises before the burst');
+assert.deepEqual(play('firework', { delay: 2, whistle: false }).made.map(groupOf), ['firework']);
+stopAll();
+
+for (const [type, expected] of [['slowmo', ['slowmo', 'slowmo-sub']], ['whoosh', ['whoosh']], ['flag', ['flag']], ['lava', ['lava']], ['ice', ['ice']]]) {
+  const { result, made } = play(type, { level: 0.8, pan: 0.3 });
+  assert.equal(result, true, type);
+  assert.deepEqual(made.map(groupOf), expected, type);
+}
+stopAll();
+
+// Hole-in-one: win.ace instead of the world jingle, started once
+const ace = play('win', { ace: true });
+assert.deepEqual(ace.made.map(groupOf), ['win-ace']);
+assert.equal(rateOf(ace.made[0]), 1, 'jingles are not detuned');
+assert.deepEqual(play('fanfare', { delay: 0.35 }, 0.1).made, [], 'the fanfare cue does not start it twice');
+assert.deepEqual(play('win', {}, 3).made, [], 'the world jingle does not cut the ace jingle off');
+assert.equal(ace.made[0].stops.length, 0);
+stopAll();
+assert.deepEqual(play('fanfare', {}).made.map(groupOf), ['win-ace'], 'the game cues a hole-in-one as fanfare');
+stopAll();
+assert.deepEqual(play('win', {}).made.map(groupOf), ['win-pirate']);
+fx.audio.dispose();
+
+// ---- Every call of minigolf-game.js, with exactly its options, plays a sound ----
+const game = make(15);
+assert.equal(await game.audio.unlock(), true);
+const gameContext = FakeContext.instances.at(-1);
+await until(() => game.audio.getState().samples.loaded === sampleCount, 'game samples');
+const pan = 0.2;
+const calls = [
+  ['strike', { speed: 0.6, pan, delay: 0.06 }], ['strike', { speed: 6, pan, delay: 0.06 }], ['strike', { speed: 12, pan, delay: 0 }],
+  ['impact', { speed: 5, surface: 'wood', pan }], ['boost', { speed: 8, pan }], ['teleport', { pan }], ['cannon', { pan }], ['capture', { pan }],
+  ['bumper', { speed: 6, pan }], ['splash', { speed: 3, pan }], ['lava', { speed: 3, pan }], ['ice', { speed: 3, pan }], ['poof', { pan }],
+  ['cup', { speed: 2, pan }], ['crowd', { mood: 'cheer', level: 1 }], ['crowd', { mood: 'cheer', level: 0.7 }], ['crowd', { mood: 'applause', level: 0.5 }],
+  ['crowd', { mood: 'aww', level: 0.5 }], ['crowd', { mood: 'gasp', level: 0.6 }], ['flag', { pan }], ['fanfare', { delay: 0.35 }], ['chime', { delay: 0.35 }],
+  ['low', { delay: 0.35 }], ['lip', { pan }], ['best', { delay: 0.9 }], ['turn', { delay: 0.25 }], ['whoosh', { delay: 0.8 }], ['whoosh', { delay: 0 }],
+  ['firework', { pan, delay: 0 }], ['firework', { pan: undefined, delay: 0 }], ['slowmo', undefined], ['win', { speed: 1 }]
+];
+for (const [type, options] of calls) {
+  // Ten seconds apart: every earlier voice has ended and no cooldown is left.
+  gameContext.sources.filter(source => !source.loop && source.onended && !source.disconnects).forEach(source => source.onended());
+  gameContext.currentTime += 10;
+  const from = gameContext.nodes.length;
+  assert.equal(options === undefined ? game.audio.effect(type) : game.audio.effect(type, options), true, `${type} ${JSON.stringify(options)} plays`);
+  const started = gameContext.nodes.slice(from).filter(node => node.starts?.length);
+  assert.ok(started.length > 0, `${type} starts a source`);
+  if (options?.delay && ['strike', 'whoosh', 'firework', 'fanfare'].includes(type)) {
+    assert.ok(started.every(node => node.starts[0] >= gameContext.currentTime + options.delay - 1e-9), `${type} honours its delay`);
+  }
+}
+const delayedFirework = (() => {
+  gameContext.currentTime += 10;
+  const from = gameContext.nodes.length;
+  game.audio.effect('firework', { pan, delay: 0.5 });
+  return gameContext.nodes.slice(from).filter(node => node.starts?.length);
+})();
+assert.ok(Math.abs(delayedFirework[0].starts[0] - gameContext.currentTime - 0.5) < 1e-9, 'firework honours its delay');
+assert.equal(game.errors.length, 0);
+game.audio.dispose();
+
+// Trimmed takes play quieter than their siblings; no trim ever boosts.
+assert.ok(Object.values(manifest.trim).every(db => db < 0));
+
+// ---- Recorded ambience: on demand, faded, released with the world ----
+const air = make(13);
+assert.equal(await air.audio.unlock(), true);
+const airContext = FakeContext.instances.at(-1);
+const bedSources = () => airContext.sources.filter(source => source.loop && pathOf(source).startsWith('sfx/ambience-'));
+const bedRequests = world => requests.filter(item => item.url.endsWith(`/sfx/ambience-${world}-1.ogg`)).length;
+await until(() => air.audio.getState().samples.loaded === sampleCount, 'ambience samples');
+assert.equal(bedSources().length, 0);
+const pirateRequests = bedRequests('pirate');
+air.audio.setAmbient('pirate');
+await until(() => bedSources().length === 1, 'pirate bed');
+assert.equal(bedRequests('pirate'), pirateRequests + 1);
+assert.equal(bedRequests('temple'), 0, 'other worlds are not loaded');
+const pirateBed = bedSources()[0];
+const rise = down(pirateBed, 'gain').gain.last('ramp');
+assert.ok(rise[1] > 0 && rise[1] < 0.3 && Math.abs(rise[2] - airContext.currentTime - 1.5) < 1e-9, 'fades in over 1.5 s');
+const synthBedMuted = () => airContext.nodes.some(node => node.kind === 'gain' && node.gain.events.some(event => event[0] === 'ramp' && event[1] === 0 && Math.abs(event[2] - airContext.currentTime - 1.5) < 1e-9));
+assert.ok(synthBedMuted(), 'the synthesized wave noise steps back');
+airContext.currentTime = 5;
+air.audio.setAmbient('temple');
+assert.ok(Math.abs(pirateBed.stops.at(-1) - 5.65) < 1e-9, 'fades out over 0.6 s');
+await until(() => bedSources().length === 2, 'temple bed');
+air.audio.setEffectsVolume(0);
+assert.ok(bedSources()[1].stops.length, 'effects volume 0 stops the bed');
+air.audio.setEffectsVolume(0.65);
+await until(() => bedSources().length === 3, 'temple bed again');
+assert.equal(bedRequests('temple'), 1, 'the decoded bed of the current world is kept');
+air.audio.pause();
+await until(() => bedSources()[2].stops.length, 'pause stops the bed');
+await air.audio.resume();
+await until(() => bedSources().length === 4, 'bed after resume');
+air.audio.setAmbient('moon');
+air.audio.setAmbient('temple');
+await until(() => bedSources().length === 5, 'temple bed reloaded');
+assert.equal(bedRequests('temple'), 2, 'leaving the world released the bed');
+assert.equal(air.errors.length, 0);
+air.audio.dispose();
+assert.ok(bedSources()[4].stops.length);
+
+// ---- A bed or an optional group that fails to load is silent and unreported ----
+globalThis.fetch = (url, init) => /\/sfx\/(ambience-|crowd-|win-ace)/.test(String(url)) ? Promise.resolve({ ok: false, status: 404 }) : originalFetch(url, init);
+const bare = make(14);
+assert.equal(await bare.audio.unlock(), true);
+const bareContext = FakeContext.instances.at(-1);
+await until(() => { const { loaded, failed } = bare.audio.getState().samples; return loaded + failed === sampleCount; }, 'bare samples');
+bare.audio.setAmbient('mars');
+await settle();
+assert.equal(bareContext.sources.filter(source => source.loop && pathOf(source).startsWith('sfx/ambience-')).length, 0);
+assert.ok(!bareContext.nodes.some(node => node.kind === 'gain' && node.gain.events.some(event => event[0] === 'ramp' && event[1] === 0)), 'the synthesized ambience stays as it was');
+assert.equal(bare.audio.effect('crowd', { mood: 'cheer' }), false);
+const fallbackFrom = bareContext.sources.length;
+bareContext.currentTime += 1;
+assert.equal(bare.audio.effect('fanfare'), true, 'the synthesized fanfare covers a missing ace jingle');
+assert.ok(bareContext.sources.length === fallbackFrom && bareContext.nodes.some(node => node.kind === 'osc' && node.frequency.events.some(event => event[1] === 1047)));
+assert.equal(bare.errors.length, 0, 'optional sounds never report');
+bare.audio.dispose();
+globalThis.fetch = originalFetch;
+
+// ---- Licence rules of --check, on a scratch copy of the pack ----
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'aurago-minigolf-audio-test-'));
+try {
+  for (const item of ['scripts/build-minigolf-audio.mjs', 'assets/minigolf/audio', 'ui/3d/minigolf/audio']) fs.cpSync(path.join(root, item), path.join(scratch, item), { recursive: true });
+  const recipeFile = path.join(scratch, 'assets/minigolf/audio/sources.json');
+  const original = JSON.parse(fs.readFileSync(recipeFile, 'utf8'));
+  const run = change => {
+    const recipe = structuredClone(original);
+    change?.(recipe.sources.find(source => source.license === 'elevenlabs-plan'));
+    fs.writeFileSync(recipeFile, JSON.stringify(recipe));
+    return spawnSync(process.execPath, [path.join(scratch, 'scripts/build-minigolf-audio.mjs'), '--check'], { encoding: 'utf8' });
+  };
+  const clean = run();
+  assert.equal(clean.status, 0, clean.stderr);
+  for (const [change, message] of [
+    [source => { source.license = 'unverified'; }, /license must be CC0-1.0 or elevenlabs-plan/],
+    [source => { source.license = 'CC-BY-4.0'; }, /license must be CC0-1.0 or elevenlabs-plan/],
+    [source => { delete source.origin; }, /needs an origin/],
+    [source => { delete source.generation; }, /needs its generation id/],
+    [source => { source.download = 'https://example.invalid/x'; }, /no page or download link/],
+    [source => { source.sha256 = 'x'; }, /sha256 must be a hex digest/]
+  ]) {
+    const result = run(change);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, message);
+  }
+} finally {
+  fs.rmSync(scratch, { recursive: true, force: true });
+}
+
 // Disposal
 audio.dispose();
 assert.equal(ctx.state, 'closed');

@@ -32,6 +32,7 @@
         if (!t) return { ok: false, reason: 'no_target' };
         if (sim.hail) return { ok: false, reason: 'busy' };
         if (H().dist(t, sim.ents[0]) > C().COMM_RANGE) return { ok: false, reason: 'too_far' };
+        if (t.flags.legend) return { ok: false, reason: 'no_answer' };
         const ok = ST.simHails.open(sim, world, t, 'player', { reason: 'open', role: t.role });
         return ok ? { ok: true, reason: null } : { ok: false, reason: 'busy' };
     }
@@ -52,8 +53,7 @@
         });
         if (!helper) return { ok: false, reason: 'busy' };
         sim.flags.helpCool = sim.t + C().HELP_COOL;
-        sim.target = helper.id;
-        sim.flags.targetOut = 0;
+        ST.sim.setTarget(sim, helper.id);
         if (!ST.simHails.open(sim, world, helper, 'player', { reason: 'help', role: 'trader' })) return { ok: false, reason: 'busy' };
         return { ok: true, reason: null };
     }
@@ -63,6 +63,7 @@
         const p = sim.ents[0];
         if (!t) return { ok: false, reason: 'no_target' };
         if (sim.hail) return { ok: false, reason: 'busy' };
+        if (t.flags.legend) return { ok: false, reason: 'no_answer' };
         if (t.disabled <= 0) return { ok: false, reason: 'not_disabled' };
         if (H().dist(t, p) > t.stats.radius + p.stats.radius + C().BOARD_GAP) return { ok: false, reason: 'too_far' };
         if (Math.hypot(t.vx - p.vx, t.vy - p.vy) > C().BOARD_SPEED) return { ok: false, reason: 'too_fast' };

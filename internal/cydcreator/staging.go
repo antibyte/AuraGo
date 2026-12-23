@@ -28,6 +28,20 @@ func (s *Service) stagingPath(jobID string) string { return filepath.Join(s.stag
 // stagingRel is the staging_dir column value (workspace-relative, slash form).
 func stagingRel(jobID string) string { return stagingDirName + "/" + jobID }
 
+// Persist the copied tree and its entry in the staging root before SQLite
+// makes it the project's only draft.
+func syncDraft(stage string) error {
+	if err := syncTree(stage); err != nil {
+		return fmt.Errorf("sync draft tree: %w", err)
+	}
+	parent := filepath.Dir(stage)
+	// copyTree may have created the staging root along with the first draft.
+	if err := errors.Join(syncDir(parent), syncDir(filepath.Dir(parent))); err != nil {
+		return fmt.Errorf("sync draft directory entry: %w", err)
+	}
+	return nil
+}
+
 // copyTree copies the regular files of src into the new directory dst (each
 // file synced; publishStage syncs the directories before a swap). Symlinks
 // and other special files are refused; the copy is bounded.

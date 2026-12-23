@@ -9,7 +9,7 @@ import { APP_DIR, ROOT_DIR, createSandbox, loadInto, CORE } from './startrader-t
 const allowMissing = process.argv.includes('--allow-missing');
 
 // K.0-13 order: the files of WP-K (models-props loads before models).
-const FILES = ['models-props', 'models', 'view3d-sky', 'view3d-planets', 'view3d-ships', 'view3d-fx-shaders', 'view3d-fx-particles', 'view3d-fx',
+const FILES = ['models-props', 'models', 'view3d-star', 'view3d-sky', 'view3d-planet-shaders', 'view3d-planets', 'view3d-ships', 'view3d-fx-shaders', 'view3d-fx-particles', 'view3d-fx',
     'view3d-post', 'view3d-hyper', 'view3d-cameras', 'view3d', 'ship-viewer'];
 const full = (n) => path.join(ROOT_DIR, APP_DIR, n + '.js');
 const present = FILES.filter((n) => fs.existsSync(full(n)));
@@ -87,7 +87,7 @@ check('three-source', () => each((n, s) => {
     assert.ok(!/window\.THREE/.test(s), n + ' uses window.THREE');
     assert.ok(!/\bTHREE\./.test(s), n + ' uses THREE.');
     const count = (s.match(/AuraDriftThree/g) || []).length;
-    assert.equal(count, n === 'view3d-fx-shaders' ? 0 : 1, n + ' AuraDriftThree count');
+    assert.equal(count, n === 'view3d-fx-shaders' || n === 'view3d-planet-shaders' ? 0 : 1, n + ' AuraDriftThree count');
 }));
 
 // 8
@@ -299,15 +299,15 @@ needs('shots-and-wrecks-as-models', ['view3d-fx', 'view3d-ships'], () => {
 // first browser session: the sky was a bright tiled nebula, the star washed the picture out, the capsule was missing
 needs('sky-dark-and-seamless', ['view3d-sky'], () => {
     const s = src['view3d-sky'];
-    const neb = s.slice(s.indexOf('const NEB_FRAG'), s.indexOf('const DISC_VERT'));
+    const neb = s.slice(s.indexOf('const NEB_FRAG'), s.indexOf('const STAR_VERT'));
     assert.ok(neb.includes('fract(p * 0.1031)') && neb.includes('f * f * f * (f * (f * 6.0 - 15.0) + 10.0)'), 'the nebula hash or its blend can show lattice blocks again');
     assert.ok(!neb.includes('0.3183099'), 'the old product hash is back');
     const cap = /col \*= min\(1\.0, ([0-9.]+) \/ max\(l/.exec(neb);
     assert.ok(cap && Number(cap[1]) <= 0.15, 'the nebula may not exceed a dim luminance cap (space stays mostly dark)');
     assert.ok(/ST\.skyPalette\.of\(pal\)/.test(s) && /sc\.base/.test(s), 'the sky base does not come from the shared sky palette');
-    const disc = s.slice(s.indexOf('const DISC_FRAG'), s.indexOf('const STAR_VERT'));
-    assert.ok(/\* \(0\.[0-9]+ \+ 0\.[0-9]+ \* pow\(mu/.test(disc) && /PlaneGeometry\(2, 2\)/.test(s) && /smoothstep\(0.93, 1.03, r\)/.test(disc), 'the star disc lost its limb darkening, its soft edge or its camera-facing quad');
-    assert.ok(/uColor/.test(disc) && /heat \* pow\(mu/.test(disc) && /exp\(-x \* /.test(disc) && /pn\(ang/.test(disc) && /DISC_Q/.test(s), 'the star disc lost its hot core, its limb colour or its corona with streamers');
+    const st = src['view3d-star'], disc = st.slice(st.indexOf('const DISC_FRAG'), st.indexOf('const BELT_Y'));
+    assert.ok(/\* \(0\.[0-9]+ \+ 0\.[0-9]+ \* pow\(mu/.test(disc) && /PlaneGeometry\(2, 2\)/.test(st) && /smoothstep\(0.93, 1.03, r\)/.test(disc), 'the star disc lost its limb darkening, its soft edge or its camera-facing quad');
+    assert.ok(/uColor/.test(disc) && /heat \* pow\(mu/.test(disc) && /exp\(-x \* /.test(disc) && /pn\(ang/.test(disc) && /DISC_Q/.test(st), 'the star disc lost its hot core, its limb colour or its corona with streamers');
     const peak = Number(/vec3\(1\.0, 0\.97, 0\.9\) \* ([0-9.]+), heat/.exec(disc)[1]);
     assert.ok(peak < 1.0, 'the star core is above the bloom threshold of 1 and washes the ships in front of it white');
     assert.ok(s.includes('function blocked()') && s.includes('star.fill'), 'flare occlusion or the shadow-side fill light is gone');
@@ -319,8 +319,8 @@ needs('capsule-from-shared-rule', ['view3d-fx'], () => {
     assert.ok(/freeCap\(\);/.test(s.slice(s.indexOf('function dispose'))), 'dispose does not free the capsule');
     assert.ok(!/CAPSULE_SPEED|40 \* Math\.PI/.test(s), 'the 3D view keeps a capsule path rule of its own');
 });
-needs('planet-atmosphere-soft', ['view3d-planets'], () => {
-    const s = src['view3d-planets'];
+needs('planet-atmosphere-soft', ['view3d-planet-shaders'], () => {
+    const s = src['view3d-planet-shaders'];
     assert.ok(s.includes('float path = b < 1.0') && !s.includes('pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0)'), 'the atmosphere shell has a hard outer edge again');
 });
 needs('fx-fire-is-warm', ['view3d-fx'], () => {
@@ -334,7 +334,7 @@ needs('own-fast-aa', ['view3d-post'], () => {
 // second round: the sky reads as deep blue space with structure, the capsule as a capsule, hardening of the view and the models
 needs('sky-structure-and-palette', ['view3d-sky'], () => {
     const s = src['view3d-sky'];
-    const neb = s.slice(s.indexOf('const NEB_FRAG'), s.indexOf('const DISC_VERT'));
+    const neb = s.slice(s.indexOf('const NEB_FRAG'), s.indexOf('const STAR_VERT'));
     assert.ok(neb.includes('float ridge(') && neb.includes('float lane') && neb.includes('uCool') && neb.includes('uWarm'), 'filaments, dust lanes or the cool/warm split are gone');
     assert.ok((neb.match(/fbm\(p/g) || []).length >= 6, 'the nebula lost its layers of different scale');
     assert.ok(/function skyColours\(/.test(s) && /function bandOf\(/.test(s), 'the sky colours or the shared band are gone');
@@ -389,7 +389,7 @@ needs('pending-counts-this-scene-only', ['view3d'], () => {
 // decision E1: one sky colour source; the 3D sky draws with ST.skyPalette and only scales brightness (no pick, shift or saturation of its own)
 needs('sky-colours-only-from-sky-palette', ['view3d-sky'], () => {
     const s = src['view3d-sky'];
-    const neb = s.slice(s.indexOf('const NEB_FRAG'), s.indexOf('const DISC_VERT'));
+    const neb = s.slice(s.indexOf('const NEB_FRAG'), s.indexOf('const STAR_VERT'));
     assert.ok(/ST\.skyPalette \? ST\.skyPalette\.of\(pal\)/.test(s), 'the 3D sky does not take its colours from ST.skyPalette');
     assert.ok(!/hueGap|hueOfHex|coolWarm|getHSL|setHSL|nearest to blue/.test(s), 'the 3D sky picks or shifts a colour of its own');
     assert.ok(!/mix\(uCool, vec3|vec3\(0\.62, 0\.74, 1\.0\)/.test(neb) && !/uCool \* vec3|uWarm \* vec3/.test(neb), 'the nebula shader mixes in a colour of its own');

@@ -173,19 +173,29 @@
     }
 
     /* ---- material ---------------------------------------------------------------------------------- */
-    const VP = 'attribute float aBark;\nuniform float uWind, uWindAmp, uH;\nvarying float vBark;\nvarying float vHt;\nvarying vec3 vWP;\n';
+    const VP = 'attribute float aBark;\nuniform float uWind, uWindAmp, uH;\nvarying float vBark;\nvarying float vHt;\nvarying vec3 vWP;\nvarying vec2 vTone;\n';
     const VM = '#include <begin_vertex>\nvBark = aBark; vHt = clamp(position.y / uH, 0.0, 1.0);\n' +
         '#ifdef USE_INSTANCING\n float ph = instanceMatrix[3].x * 0.13 + instanceMatrix[3].z * 0.17;\n#else\n float ph = 0.0;\n#endif\n' +
         ' float bend = vHt * vHt * uWindAmp * 0.1 * uH * 0.1;\n transformed.x += sin(uWind * 1.1 + ph) * bend + sin(uWind * 2.3 + position.x * 3.0 + position.y * 2.0) * (1.0 - aBark) * uWindAmp * 0.012;\n' +
-        ' transformed.z += cos(uWind * 0.9 + ph * 1.3) * bend * 0.7;\n';
+        ' transformed.z += cos(uWind * 0.9 + ph * 1.3) * bend * 0.7;\n' +
+        '#ifdef USE_INSTANCING\n vec2 gp = instanceMatrix[3].xz;\n#else\n vec2 gp = vec2(0.0);\n#endif\n' +
+        /* vTone: x = the own colour of this plant, y = the gust that is passing through it */
+        ' vTone = vec2(fract(gp.x * 0.0731 + gp.y * 0.1173), 0.0);\n' +
+        '#ifdef AD_GUST\n float gw = adGust(gp + transformed.xz, uAtT) * min(uWindAmp, 1.0);\n vTone.y = gw * (1.0 - aBark);\n' +
+        ' float gk = gw * vHt * vHt * uH * 0.035;\n transformed.x += gk * 0.83 + sin(uWind * 6.0 + position.x * 4.0 + position.z * 3.0) * gw * (1.0 - aBark) * uH * 0.004;\n' +
+        ' transformed.z += gk * 0.56;\n#endif\n';
     const VW = '#include <project_vertex>\n{ vec4 wp4 = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n wp4 = instanceMatrix * wp4;\n#endif\n vWP = (modelMatrix * wp4).xyz; }\n';
-    const FP = 'uniform vec3 uTint, uSunDir, uSunCol;\nuniform vec2 uTexSize;\nuniform float uTrans;\nvarying float vBark;\nvarying float vHt;\nvarying vec3 vWP;\n';
+    const FP = 'uniform vec3 uTint, uSunDir, uSunCol;\nuniform vec2 uTexSize;\nuniform float uTrans;\nvarying float vBark;\nvarying float vHt;\nvarying vec3 vWP;\nvarying vec2 vTone;\n';
     const FM = '#ifdef USE_MAP\n vec4 sdc = texture2D(map, vMapUv);\n vec2 tdx = dFdx(vMapUv * uTexSize), tdy = dFdy(vMapUv * uTexSize);\n' +
         ' float mip = 0.5 * log2(max(max(dot(tdx, tdx), dot(tdy, tdy)), 1.0));\n sdc.a = min(1.0, sdc.a * (1.0 + mip * 0.3));\n' +
-        ' sdc = mix(sdc * vec4(uTint, 1.0), vec4(1.0), vBark);\n diffuseColor *= sdc;\n#endif\n';
+        ' sdc = mix(sdc * vec4(uTint, 1.0), vec4(1.0), vBark);\n diffuseColor *= sdc;\n#endif\n' +
+        /* every plant its own shade; a gust turns up the paler side of the leaves */
+        'diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.84, 0.95, 0.94), vec3(1.18, 1.05, 0.8), vTone.x) * (1.0 + 0.22 * vTone.y), 1.0 - vBark);\n';
     const FN = 'float faceDirection = 1.0;\nvec3 normal = normalize(vNormal);\nvec3 nonPerturbedNormal = normal;\n';
-    const FO = '{ vec3 V = normalize(cameraPosition - vWP); float tr = pow(clamp(dot(-V, uSunDir), 0.0, 1.0), 3.0);\n' +
-        ' outgoingLight += diffuseColor.rgb * uSunCol * tr * (1.0 - vBark) * uTrans; }\n#include <opaque_fragment>\n';
+    const FO = '{ vec3 V = normalize(cameraPosition - vWP); float back = clamp(dot(-V, uSunDir), 0.0, 1.0);\n' +
+        /* light through the leaves: a warm glow against the sun, strongest in the thin outer and upper crown */
+        ' float tr = pow(back, 3.0) * 1.25 + back * back * 0.3 * smoothstep(0.35, 1.0, vHt);\n' +
+        ' outgoingLight += diffuseColor.rgb * uSunCol * vec3(1.15, 1.12, 0.6) * tr * (1.0 - vBark) * uTrans; }\n#include <opaque_fragment>\n';
 
     function leafMaterial(T, o) {
         const mat = new T.MeshLambertMaterial({ map: o.tex, vertexColors: true, side: T.DoubleSide, alphaTest: 0.5, alphaToCoverage: !!o.msaa });
@@ -193,7 +203,7 @@
             uTint: { value: o.tint }, uTexSize: { value: o.size }, uH: { value: o.height }, uWind: o.wind || { value: 0 }, uWindAmp: o.windAmp || { value: 0 },
             uSunDir: { value: o.sunDir }, uSunCol: { value: o.sunCol }, uTrans: { value: o.trans }
         };
-        const rows = o.rows || 0;
+        const rows = o.rows || 0, atmos = o.rich ? AD.atmos : null;
         if (rows) { uni.uAirCol = { value: o.airCol }; }
         mat.onBeforeCompile = shader => {
             Object.assign(shader.uniforms, uni);
@@ -203,8 +213,12 @@
             let fo = FO;
             if (rows) fo = '{ float dd = length(cameraPosition - vWP); float lm = dot(outgoingLight, vec3(0.3, 0.59, 0.11)); outgoingLight = mix(outgoingLight, uAirCol * (0.35 + lm * 0.9), smoothstep(70.0, 340.0, dd) * 0.5); }\n' + FO;
             shader.fragmentShader = (rows ? 'uniform vec3 uAirCol;\n' : '') + FP + shader.fragmentShader.replace('#include <map_fragment>', FM).replace('#include <normal_fragment_begin>', FN).replace('#include <opaque_fragment>', fo);
+            if (atmos) {
+                atmos.shadow(T, shader, 'vWP');
+                shader.vertexShader = '#define AD_GUST\nuniform float uAtT;\n' + atmos.gustGlsl + '\n' + shader.vertexShader;
+            }
         };
-        mat.customProgramCacheKey = () => 'agdrift-tree-card' + rows;
+        mat.customProgramCacheKey = () => 'agdrift-tree-card' + rows + (atmos ? 'w' : '');
         return mat;
     }
     function lightOf(look) {
@@ -229,7 +243,7 @@
         for (let v = 0; v < nv; v++) {
             const sp = SPECIES[spec.species[v]];
             const geo = geometryOf(T, layoutTree(spec.species[v], spec, v));
-            const mat = leafMaterial(T, { tex: handle.tex, size: [ATLAS, ATLAS], tint: sp.tint.slice(), height: spec.h, wind: c.wind, windAmp: c.windAmp, sunDir: light.sunDir, sunCol: light.sunCol, trans: light.trans * (sp.conifer ? 0.18 : 1), msaa: (c.glq && c.glq.msaa) > 0 });
+            const mat = leafMaterial(T, { tex: handle.tex, size: [ATLAS, ATLAS], tint: sp.tint.slice(), height: spec.h, wind: c.wind, windAmp: c.windAmp, sunDir: light.sunDir, sunCol: light.sunCol, trans: light.trans * (sp.conifer ? 0.3 : 1), msaa: (c.glq && c.glq.msaa) > 0, rich: !!(c.glq && c.glq.casters >= 2) });
             const mesh = new T.Mesh(geo, mat);
             mesh.name = 'variant' + v;
             const depth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: handle.tex, alphaTest: 0.5, side: T.DoubleSide });
@@ -419,7 +433,7 @@
             for (const name of names) {
                 const slot = BB_SPECIES.indexOf(name), sp = SPECIES[name];
                 const geo = billboardGeometry(T, slot, sp.conifer ? 0.5 : 0.95);
-                const mat = leafMaterial(T, { tex: tex, size: [BB_W * 4, BB_H * BB_VARS], tint: sp.tint.slice(), height: 1, wind: wind, windAmp: windAmp, sunDir: light.sunDir, sunCol: light.sunCol, trans: light.trans * (sp.conifer ? 0.08 : 0.4), rows: BB_VARS, airCol: hexLin(look.fog || '#aac6dc'), msaa: (glq.msaa || 0) > 0 });
+                const mat = leafMaterial(T, { tex: tex, size: [BB_W * 4, BB_H * BB_VARS], tint: sp.tint.slice(), height: 1, wind: wind, windAmp: windAmp, sunDir: light.sunDir, sunCol: light.sunCol, trans: light.trans * (sp.conifer ? 0.14 : 0.45), rich: glq.casters >= 2, rows: BB_VARS, airCol: hexLin(look.fog || '#aac6dc'), msaa: (glq.msaa || 0) > 0 });
                 const k = { slot: slot, name: name, cap: Math.min(cap, Math.ceil(cap * spec.mix[name] * 1.3) + 32), count: 0, geo: geo, mat: mat, mesh: null };
                 k.mesh = new T.InstancedMesh(geo, mat, k.cap);
                 k.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
@@ -506,7 +520,7 @@
             },
             setQuality(next) {
                 if (!next) return;
-                const changed = next.propRadius !== glq.propRadius || next.triangles !== glq.triangles || next.props !== glq.props;
+                const changed = next.propRadius !== glq.propRadius || next.triangles !== glq.triangles || next.props !== glq.props || (next.casters >= 2) !== (glq.casters >= 2);
                 glq = next;
                 if (changed) build();
             },
@@ -554,11 +568,14 @@
 
     /* Wind sway and crowd hop for the kit materials (used by the prop streamer). */
     function swayed(wind, windAmp, mat, strength) {
+        const atmos = AD.atmos;
         mat.onBeforeCompile = shader => {
             shader.uniforms.uWind = wind; shader.uniforms.uWindAmp = windAmp;
-            shader.vertexShader = 'uniform float uWind, uWindAmp;\n' + shader.vertexShader.replace('#include <begin_vertex>',
-                '#include <begin_vertex>\n#ifdef USE_INSTANCING\n float ph = instanceMatrix[3].x * 0.13 + instanceMatrix[3].z * 0.17;\n#else\n float ph = 0.0;\n#endif\n' +
-                ' float sw = transformed.y * transformed.y * ' + strength.toFixed(5) + ' * uWindAmp;\n transformed.x += sin(uWind * 1.7 + ph) * sw; transformed.z += cos(uWind * 1.3 + ph * 1.3) * sw * 0.7;');
+            if (atmos) shader.uniforms.uAtT = atmos.uniforms.uAtT;
+            shader.vertexShader = 'uniform float uWind, uWindAmp;\n' + (atmos ? 'uniform float uAtT;\n' + atmos.gustGlsl + '\n' : '') + shader.vertexShader.replace('#include <begin_vertex>',
+                '#include <begin_vertex>\n#ifdef USE_INSTANCING\n float ph = instanceMatrix[3].x * 0.13 + instanceMatrix[3].z * 0.17;\n vec2 gp = instanceMatrix[3].xz;\n#else\n float ph = 0.0;\n vec2 gp = vec2(0.0);\n#endif\n' +
+                ' float sw = transformed.y * transformed.y * ' + strength.toFixed(5) + ' * uWindAmp;\n transformed.x += sin(uWind * 1.7 + ph) * sw; transformed.z += cos(uWind * 1.3 + ph * 1.3) * sw * 0.7;' +
+                (atmos ? '\n float gw = adGust(gp, uAtT) * sw * 2.2; transformed.x += gw * 0.83; transformed.z += gw * 0.56;' : ''));
         };
         mat.customProgramCacheKey = () => 'agdrift-sway-' + strength;
     }

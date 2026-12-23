@@ -39,6 +39,27 @@ var templateFiles = []string{
 	"strings.json",
 }
 
+func TestTemplateHTTPOTANeedsUSBConsent(t *testing.T) {
+	raw, err := fs.ReadFile(TemplateFS(), "lib/cyd_template/src/cyd_link.cpp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := string(raw)
+	for _, step := range []string{
+		`if (https && !is_hex64(out->cert_sha256))`,
+		`out->ota_allowed = https || (doc["allow_http_ota"].is<bool>() && doc["allow_http_ota"].as<bool>());`,
+		`bool offered = g_cfg.ota_allowed && r.ok && !resp["update"].isNull();`,
+		`r.has_update = offered && resp["update"].is<JsonObject>();`,
+	} {
+		if !strings.Contains(src, step) {
+			t.Errorf("missing OTA policy check %q", step)
+		}
+	}
+	if strings.Contains(src, `resp["allow_http_ota"]`) {
+		t.Fatal("a heartbeat must never grant HTTP OTA permission")
+	}
+}
+
 func TestTemplateFSContainsExpectedFiles(t *testing.T) {
 	var got []string
 	err := fs.WalkDir(TemplateFS(), ".", func(p string, d fs.DirEntry, err error) error {

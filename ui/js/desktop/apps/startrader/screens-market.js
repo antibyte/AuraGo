@@ -132,7 +132,8 @@
         const roomHost = el('div', { className: 'stt-market__room' });
         const bar = el('header', { className: 'stt-market__bar' }, [filterHost, roomHost]);
         const grid = el('div', { className: 'stt-grid stt-market__grid stt-scroll', attrs: { role: 'listbox', 'aria-label': t('startrader.market.goodsList') } });
-        const main = el('div', { className: 'stt-market__main' }, [bar, grid]);
+        const deals = ST.screens.marketDeals.create(ctx, { world: () => ctx.world(), dock: () => ctx.dock(), done: dealDone });
+        const main = el('div', { className: 'stt-market__main' }, [bar, deals.root, grid]);
 
         // The lines show marginal unit prices, never a fictional price history.
         const bookTitle = 'startrader.market.depth';
@@ -720,6 +721,27 @@
             ctx.kit.toast({ key: 'startrader.market.sold', params: { qty: { qty: r.qty }, good: { commodity: row.id }, gain: gainRef } }, gain < 0 ? 'bad' : 'good');
         }
 
+        // After a sale the crew gets what it is owed, as long as some money for the way stays in the till.
+        function payCrew(w) {
+            const paid = ST.crew.settle(w, ST.crew.K.KEEP).paid;
+            if (paid > 0) ctx.kit.toast({ key: 'startrader.crew.done.paid', params: { cr: { cr: paid } } }, 'info');
+        }
+
+        // A deal of the strip: the goods in question are shown below, and the merchant answers as after any other trade.
+        function dealDone(row, action) {
+            if (rowOf(row.commodity)) {
+                select(row.commodity, false);
+                const card = cards.get(row.commodity);
+                if (card && card.btn.scrollIntoView) card.btn.scrollIntoView({ block: 'nearest' });
+            }
+            if (action === 'buy' || action === 'sell') {
+                if (action === 'sell') payCrew(world());
+                say(action + '_ok');
+                setEvent('deal');
+            }
+            ctx.actions.commit('trade');
+        }
+
         function trade(side) {
             const w = world();
             const d = dock();
@@ -730,6 +752,7 @@
             const r = ST.economy.trade(w, d, row.id, qty, side);
             if (r && r.ok) {
                 journal(w, row, r, side);
+                if (side === 'sell') payCrew(w);
                 play(side === 'buy' ? 'buy' : 'sell');
                 say(side === 'sell' && hotBefore > 0 ? 'hot_goods' : side + '_ok');
                 setEvent('deal');
@@ -866,6 +889,7 @@
             if (p.commodity && rowOf(p.commodity)) selected = p.commodity;
             paintSelection();
             updateTrade();
+            deals.refresh();
             const law = ownerKey ? ST.law.status(w, ownerKey) : null;
             const cold = (law && (law.state === 'wanted' || law.state === 'fugitive')) || ST.npc.mood(w, d.id) <= -0.4;
             say(cold ? 'greet_cold' : 'greet');
@@ -889,6 +913,7 @@
             if (!shown || !world() || !dock()) return;
             buildGrid(false);
             updateTrade();
+            deals.refresh();
             drawPortrait(currentMood());
         }
 

@@ -117,7 +117,7 @@ func minimalLoopStreamText(ctx context.Context, client llm.ChatClient, req opena
 			if !progressSeen {
 				return response, fmt.Errorf("%w: %w", errStreamFirstTokenTimeout, context.DeadlineExceeded)
 			}
-			return response, fmt.Errorf("%w: %w", errStreamIdleTimeout, context.DeadlineExceeded)
+			return response, fmt.Errorf("%w: %w", ErrStreamIdleTimeout, context.DeadlineExceeded)
 		case item, ok := <-received:
 			if !ok {
 				next.err = io.EOF

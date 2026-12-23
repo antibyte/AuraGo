@@ -99,6 +99,36 @@ End Try
 cancelled 80 Thread was cancelled
 ```
 
+## Starting and awaiting a task
+
+An `Async Function` queues work and immediately returns a `Task(Of T)`. The body returns a value of type `T`. Use `As Task` or `Async Sub` for work without a result. An async method can refer to `Me`, change a shared object, use a callback and update a form. Each call keeps its own parameters and local variables.
+
+`Await` evaluates the task expression once. When the result is pending, the current async procedure saves its place and lets another task run. The same code can await an explicit `Thread` or an AI `Job`. The next example prints `started` before it prints `43`.
+
+```basic title="Awaiting another method"
+Class Calculator
+    Public Offset As Integer
+    Public Async Function Twice(n As Integer) As Task(Of Integer)
+        Return n * 2
+    End Function
+    Public Async Function Compute(n As Integer) As Task(Of Integer)
+        Dim stepOne = Me.Twice(n)
+        Return Await stepOne + Me.Offset
+    End Function
+End Class
+Dim calc As New Calculator()
+calc.Offset = 1
+Dim pending As Task(Of Integer) = calc.Compute(21)
+Print "started"
+Print Await pending
+```
+
+The task queue runs cooperatively on the calling instance. A task runs until it completes, fails or yields at a pending wait. Use an explicit `Thread` for CPU work that needs another core. At normal program completion the queue drains. In a form, `GuiEvent`, `Sleep` and `Flip` give tasks a turn.
+
+- `pending.Done` polls the queue. `IsCompleted`, `IsFaulted` and `IsCanceled` inspect the task without running it.
+- `pending.Wait()` waits for completion. `Await pending` and `pending.Result` read the stored result or raise the stored error. An exception thrown by the program keeps its type. Runtime errors and cancellation raise `ThreadError`.
+- `pending.Cancel()` stops queued work. A suspended task observes cancellation on resumption and runs its `Finally` blocks. The task it was waiting for has its own lifetime.
+
 ## What is copied
 
 When a thread starts, it receives a copy of each of its arguments, and a copy of each module-level variable that it reads. The copy is made at the start. Later changes do not reach it. The main program gets a copy of the result when it reads `Result`.

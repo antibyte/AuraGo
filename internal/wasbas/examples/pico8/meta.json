@@ -1,0 +1,18 @@
+{
+  "id": "pico8",
+  "order": 60,
+  "tags": [
+    "emulator",
+    "gui",
+    "retro",
+    "sound"
+  ],
+  "title": {
+    "en": "Pico Station - PICO-8 fantasy console",
+    "de": "Pico Station – PICO-8-Fantasy-Konsole"
+  },
+  "description": {
+    "en": "Choose an MIT game with 1–3. Press a game key or click Enable sound to start the music. Play with arrows and Z/X. P pauses and M toggles sound. F7 opens local .p8, .p8.png, .rom and .lua files. Edit code, sprites, maps, effects and songs in this independent WasBas implementation.",
+    "de": "Wähle mit 1–3 ein MIT-Spiel. Eine Spieltaste oder ein Klick auf „Enable sound“ startet die Musik. Spiele mit Pfeiltasten und Z/X. P pausiert und M schaltet den Ton um. F7 öffnet lokale .p8-, .p8.png-, .rom- und .lua-Dateien. Bearbeite Code, Sprites, Karten, Effekte und Musik direkt in dieser eigenständigen WasBas-Umsetzung."
+  }
+}

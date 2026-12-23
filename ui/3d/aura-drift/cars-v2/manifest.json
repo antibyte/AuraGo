@@ -4,19 +4,19 @@
   "cars": {
     "vektor": {
       "file": "car-vektor.glb",
-      "bytes": 1379172,
-      "sha256": "9241811928dcd56077d119c0a9c4fd7361664eecdcd7ad5a0a8e2184bb06d5b3",
-      "triangles": 30376,
-      "length": 4.605,
-      "width": 2.218,
-      "height": 1.242,
-      "wheelRadius": 0.345,
-      "wheelbase": 2.613
+      "bytes": 1831556,
+      "sha256": "943ddb2cccb9509a1ae2db5312e8951a204f24b5e153916649293ab1a6658baf",
+      "triangles": 35976,
+      "length": 4.518,
+      "width": 2.215,
+      "height": 1.344,
+      "wheelRadius": 0.403,
+      "wheelbase": 2.533
     },
     "kobalt": {
       "file": "car-kobalt.glb",
-      "bytes": 1250736,
-      "sha256": "fee6eb031233b5148cb642261a4d6eb45d147e5a5b6c1d571d0d0852ffa7483d",
+      "bytes": 1418960,
+      "sha256": "f0860e22a21c7f8716d5cae63429b0d10e9ac871ac92b7c1551c5619ea8751f8",
       "triangles": 30376,
       "length": 4.872,
       "width": 2.414,
@@ -26,8 +26,8 @@
     },
     "lumen": {
       "file": "car-lumen.glb",
-      "bytes": 1406916,
-      "sha256": "79538506475678a1a067af7ee50daa6d3f2d9de45ca73129de620c0314fe71b9",
+      "bytes": 1558440,
+      "sha256": "23ad3caa619c908ecf2cae528e7fa1ab6843c8ff17cd837efacd109c3f024fe9",
       "triangles": 30375,
       "length": 4.899,
       "width": 2.381,
@@ -37,8 +37,8 @@
     },
     "tundra": {
       "file": "car-tundra.glb",
-      "bytes": 1540892,
-      "sha256": "cabdcb4971c2f6db6ca7008886e50b8ab99de252c1f50bf0a447cd7957f0406f",
+      "bytes": 1676488,
+      "sha256": "5132dfdf77eefb2d5d373178c33dd79c3baa8c4a1eb575feb99f762e463a018a",
       "triangles": 30199,
       "length": 4.109,
       "width": 1.974,
@@ -48,8 +48,8 @@
     },
     "softeis": {
       "file": "car-softeis.glb",
-      "bytes": 1445840,
-      "sha256": "7cbca0aecf0158fa2729d6844806c0ded051a5007414a70d97317811323c28a6",
+      "bytes": 1637720,
+      "sha256": "c44fc81b447bd808e4ee0afa27a769d56ba811ab2da06edfc81c8916abdc6c4f",
       "triangles": 32974,
       "length": 5.214,
       "width": 2.716,
@@ -59,8 +59,8 @@
     },
     "maehkoenig": {
       "file": "car-maehkoenig.glb",
-      "bytes": 1322264,
-      "sha256": "3e036d786eaa017189e8ad1e06cccb0acfb33d6d5aa7db6b7e2d94149db2f9d9",
+      "bytes": 1440120,
+      "sha256": "e1c0887845cfb448e93221d4a60da8542093342b82d80b8573652fad2687f2e6",
       "triangles": 31406,
       "length": 3.123,
       "width": 1.841,
@@ -70,8 +70,8 @@
     },
     "couch": {
       "file": "car-couch.glb",
-      "bytes": 1519372,
-      "sha256": "ebe16f0624814cc385d376d00073270e29e6e0a06cda66f6564649abb074a46c",
+      "bytes": 1617076,
+      "sha256": "acd018aca9366ea1717f33008168a904a033d9e873f98ef229a4c98f60311a3d",
       "triangles": 32630,
       "length": 3.602,
       "width": 3.093,
@@ -81,8 +81,8 @@
     },
     "bertha": {
       "file": "car-bertha.glb",
-      "bytes": 1566816,
-      "sha256": "8f2cad89359337975a2652c7cb2332219b536e6faf8038da0cd5e2f1d793b6ce",
+      "bytes": 1697320,
+      "sha256": "6edcb40f57ade3106ee07e911c10a193a356dee3a698dde1ddec2ad4c8b83022",
       "triangles": 30199,
       "length": 5.849,
       "width": 4.016,
@@ -91,5 +91,5 @@
       "wheelbase": 3.858
     }
   },
-  "totalBytes": 11432008
+  "totalBytes": 12877680
 }

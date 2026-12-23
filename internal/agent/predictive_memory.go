@@ -133,6 +133,16 @@ func predictiveFamilyHints(family string) []string {
 	}
 }
 
+// predictiveSearchText returns the text to search a prediction with. A
+// prediction that is just the normalized current message uses the message
+// itself, whose query vector exists already.
+func predictiveSearchText(prediction, message string) string {
+	if prediction != "" && prediction == normalizePredictiveQuery(message) {
+		return message
+	}
+	return prediction
+}
+
 func normalizePredictiveQuery(value string) string {
 	value = strings.ToLower(strings.TrimSpace(value))
 	replacer := strings.NewReplacer(",", " ", ".", " ", ":", " ", ";", " ", "\n", " ", "\r", " ", "\"", " ", "'", " ")

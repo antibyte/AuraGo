@@ -575,12 +575,12 @@
 
         function start() {
             if (disposed || running) return;
-            running = true;
             if (motionQuery && motionQuery.matches) {
-                // Reduced motion: one still frame instead of a moving loop.
+                // Reduced motion: one still frame; `running` stays off so theme changes and resizes repaint it.
                 renderStatic();
                 return;
             }
+            running = true;
             frame = window.requestAnimationFrame(tick);
         }
 

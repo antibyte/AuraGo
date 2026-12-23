@@ -12,6 +12,7 @@ The Service owns authorization, read-only state, mutation locks and cache invali
 
 ## Local Contracts
 
+- `GeneratedAppCoversFiles` (`service_integrity.go`) is the manifest rule behind cookie-less app tickets: exact app ID, never builtin, a non-nil integrity manifest and every file listed in `Integrity.Hashes`; no manifest covers nothing. Manifests signed on Windows spell subfolders with backslashes: compare through `IntegrityData.lists`, never by a direct map lookup. Content checks stay with `VerifyGeneratedAssetIntegrity`. Verify server `TestDesktopAppTicketServesOnlyPublishedAppFiles`.
 - `service_wasbas.go` reserves the `wasbas@1` runtime and random `wbapp-<32 hex digits>` IDs for compiled WasBas installations. Bind updates to the previous signed package under the common mutation lock. Verify the signature and the bytes read at launch. Only the package belongs in `Apps/<id>`. Keep user files in `WasBasData/<id>` across updates and removal. Reinstallation after removal gets a new identity. Check desktop app integrity tests and `TestWasBasInstall` in the server package.
 - `app_project.go`: `PublishAppProject` signs and registers the files that are already in `Apps/<id>` and writes none of them. It has the same manifest rules as `InstallApp` (`normalizeAppManifest`), but takes only the fields an author decides: `builtin` or store metadata would switch protections off. It never takes over a built-in or WasBas app, and refuses links. Programs can change the manifest at any time, so permissions that the published version does not have must be in `agreed`, compared under the mutation lock (`ErrAppPermissions`); `ReviewAppProject` shows them beforehand and changes nothing. Tests, notes, hidden files and package files stay unsigned (`isAppPagePath`), so the desktop does not serve them and they can change freely; a changed page is broken until it is published again. Verify `TestPublishAppProject*`.
 - WasBas launchers use the catalog fallback `run` and optional `wasbas_icon_png` metadata. Carry the server-generated thumbnail with its installation revision. The desktop draws automatic artwork for apps without a thumbnail, including legacy JSON shortcuts.
@@ -150,7 +151,9 @@ The Service owns authorization, read-only state, mutation locks and cache invali
 - When the server reuses a Desktop service, compare canonical configurations from `NormalizeConfig`; raw paths may be relative and omitted storage paths receive defaults in `NewService`, otherwise later requests can close a healthy live service.
 - Windows device names (`validateWorkspaceDeviceNames`, `reserved_names.go`): any segment whose base before the first `.` or `:`, trailing dots/spaces stripped, is `CON`, `PRN`, `AUX`, `NUL`, `CONIN$`, `CONOUT$`, `COM0`–`COM9`, `LPT0`–`LPT9` or `COM`/`LPT` plus `¹²³`, case-insensitive. On Windows (`desktopDevicePlatform == "windows"`, injectable in tests) they are always refused, because such paths are devices there and existence checks are unreliable. On other platforms they are refused only when creating a new entry (the target does not exist: new file, `CreateDirectory`, `CreateSymlink`) and for move/copy/rename/symlink destinations, so an existing `con.txt` or `aux/notes.txt` can still be read, written, deleted and renamed away. `resolveWorkspacePathNoSymlinks` (CRITICAL fan-in) applies the rule for the existing-or-new target; `resolveWorkspacePathNoSymlinksFor(..., destination=true)` and `resolveWorkspaceRenameDestinationNoSymlinkParent` mark destinations. Media-mount move/copy destinations are always checked. `ResolvePath` listing/delete and rename sources stay permissive. Verify `TestIsWindowsReservedDeviceName`, `TestWorkspaceWritesRejectReservedDeviceNames`, `TestDeviceNamesWindowsRefusesExistingEntries` and `TestDeviceNamesLinuxOnlyRefusesCreationAndDestinations` (the existing-entry half of the latter skips on a Windows host).
 - `TrashPaths` preflights the whole selection before moving any entry. Notes use `Trash/Notes/<uuid>/<original Notes subpath>` and restore that subpath. Reject root/ancestor and overlapping selections. Generic HTTP moves cannot bypass Notes trash transitions; older ordinary Trash entries keep their existing interpretation.
-- SFTP paths are relative to the remote home: `normalizeSFTPRemotePath` rejects traversal, `~`, sensitive POSIX roots, Windows drive prefixes (`C:`) and UNC hosts (`//server`, `\\server`); a bare `/` or `\\` is the home.
+- SFTP `root` is `home` (default, paths relative to the remote home) or `filesystem` (absolute, SSH devices only). `normalizeSFTPRemotePath` checks syntax only (traversal, `~`, NUL, UNC, drive letters except a first `/C:` segment under `filesystem`). The SFTP backend applies the system folder rule to the resolved path, on every symlink hop too: `/etc`, `/root`, `/proc`, `/sys`, `/dev`, `/run`, `/var/run` are blocked unless the path is in the remote home (never when the home is `/`); the comparison ignores case and also blocks `/private/etc` and `/private/var/run` (macOS). Changing operations (mkdir, delete, rename, move, copy, upload) also check the real place of the parent folder (`RealPath`), so a linked folder cannot lead a change into a system folder; reads follow links with the remote account's own rights. Listings set `is_link`, and `is_dir`/`size` then describe the target; deleting never follows a link. SMB paths are share-relative and have no such rule.
+- SFTP `overwrite`: rename/move default to false, copy/upload default to true. A directory destination is never replaced. Writes follow a last-component symlink and keep the replaced file's permission bits. Upload streams one file per request; fields `device_id`, `remote_path`, `root`, `overwrite` come before `file`.
+- Remote file connections are exclusive leases from `remote_files_pool.go`. Guard, strong caller, file access mode, backoff, inventory and vault reads run per request before the pool; reuse needs the same device and keyed target fingerprint. No operation is retried; a cancelled or broken connection is not returned.
 - On Windows `openFileNoFollow` refuses a symlink at `Lstat`, pins that entry's file ID before opening and refuses a handle that is not the same file; `O_TRUNC` is applied only after that check, so a swap between the check and the open is refused before any truncation (`TestOpenFileNoFollowRefusesEntrySwappedAfterLstat`).
 - OpenSCAD renders one export at a time. The probe container `aurago-openscad` mounts no job tree. Each export container is named `aurago-openscad-<jobID>-<export>`, bind-mounts only that job directory at `/work`, uses network `none`, drops all capabilities, sets `no-new-privileges`, a read-only rootfs, and a `/tmp` tmpfs. Cancel kills that container before `renderMu` is released. The OpenSCAD compiler default is the manifest-list pin `openscad/openscad@sha256:147e48525bec392bcf628d7a6d5ea4ccac71b16251952328f86e1061cbf47c37` (`defaultOpenSCADImage`). Config defaults and `config_template.yaml` use that same reference. A configured `virtual_desktop.openscad.image` overrides it. The image user stays the image default.
 - OpenSCAD output and save reads use `openFileNoFollow` and reject the file when its size exceeds the configured cap, before hashing. The compiler log uses that same no-follow open, reads at most 6000 bytes, and still attaches to a successful export; a symlink or other non-regular log is a short read error and its target is not included. Job-file HTTP responses set `nosniff` and `Content-Security-Policy` with `script-src 'none'`, and they keep inline disposition unless `download=1`.
@@ -227,6 +230,31 @@ The Service owns authorization, read-only state, mutation locks and cache invali
 - SSH/VNC cancellation begins before TCP and handshake; close both transports
   on cancellation and never install a late SSH client. Verify
   `TestDesktopSSHDialCancelsStalledHandshake` and the proxy/RFB suites.
+- SSH terminal sign-in (`ssh_prompt.go`): the server sends `auth_prompt` with `code`
+  `password` or `question`, `reason` `missing`, `rejected`, `next_step` or empty, and
+  cleaned texts (`cleanSSHPromptText`: controls and bidi marks removed, at most 500
+  characters each, at most 8 prompts; more ends the login). The browser answers with
+  `auth_answer`: `answers` matching the prompts, each at most 4096 bytes, or `cancel`.
+  Any other answer counts as cancel. A connection allows 3 password questions and 10
+  question rounds over all methods (limits in `internal/remote/ssh_auth.go`); then the
+  login fails.
+- Cancel ends the login at once as `disconnected` with `auth_cancelled`. No answer in
+  time ends it as `disconnected` with `auth_timeout`, also for the host key question.
+- Every SSH `error` message has a stable `code` (the `codeSSH*` constants). `message`
+  stays English and may keep the technical reason; server text in it goes through
+  `cleanSSHPromptText`.
+- Typed answers are never stored, logged or put into an error message.
+- The handshake deadline (`sshHandshakeDeadline`) is suspended while a question or host
+  key prompt is open and re-armed afterwards.
+- `sshUpgrader` keeps its own `ReadBufferSize`. Do not drop it: without it a read
+  time-out while a question is open cancels the request context and closes the socket
+  before the reason is sent.
+- Paths without a user return `ssh_interactive_login_required` (409) instead of asking
+  (Files tab, remote agent install). `ssh_secret_missing` (409) comes from
+  `resolveSSHAccess` when no stored secret exists. Code Studio keeps its own error shape:
+  `ErrSSHQuestion` becomes `ssh_auth_failed` (502) with the question text.
+- Every SSH dial that checks known_hosts sets `remote.HostKeyAlgorithms`; see
+  `internal/remote/AGENTS.md`.
 - SFTP mutation JSON `device_id` must match the query ID authorized by the server guard before Vault access or dialing; multipart uploads keep the same query/body consistency check.
 - Quick Connect sends that same URL-encoded query device ID for every SFTP write,
   including multipart uploads. Device binding does not add a remote home jail.
@@ -258,6 +286,10 @@ Keep temporary files private and clean them on failure.
 ## Verification
 
 `go test ./internal/desktop` and server Desktop archive/read-only tests.
+
+### Fritz Deluxe
+
+- Keep `fritz-deluxe` as an independent built-in communication app with `fritz` and `fritzbox` launcher aliases. Availability is independent of the FRITZ!Box agent tools and widget. The server owns operator access and the router profile. Verify with `go test ./internal/desktop` and `TestDesktopFritzDeluxeShellBrowser` in `ui`.
 
 ## Child DOX Index
 

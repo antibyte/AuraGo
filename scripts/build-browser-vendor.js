@@ -53,6 +53,7 @@ for (const [name, source, target] of [
     ['@xterm/xterm', 'lib/xterm.js', vendor + 'xterm.min.js'],
     ['@xterm/xterm', 'css/xterm.css', 'ui/css/xterm.css'],
     ['@xterm/addon-fit', 'lib/addon-fit.js', vendor + 'xterm-addon-fit.min.js'],
+    ['@xterm/addon-search', 'lib/addon-search.js', vendor + 'xterm-addon-search.min.js'],
     ['@xterm/addon-webgl', 'lib/addon-webgl.js', vendor + 'xterm-addon-webgl.min.js'],
     ['@rive-app/canvas', 'rive.js', vendor + 'rive/rive.js'],
     ['@rive-app/canvas', 'rive.wasm', vendor + 'rive/rive.wasm'],

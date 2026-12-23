@@ -7,6 +7,7 @@ tools: [document_creator]
 workflows: [pdf, pdf_creation, document_creation]
 keywords:
   - pdf
+  - pdfs
   - pdf erstellen
   - pdf erzeugen
   - pdf generation

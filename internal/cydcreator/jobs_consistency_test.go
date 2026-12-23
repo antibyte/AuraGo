@@ -22,7 +22,7 @@ type completionRetryHandler struct {
 }
 
 func (h completionRetryHandler) Handle(ctx context.Context, r slog.Record) error {
-	if r.Message == "CYD Creator retrying job completion" {
+	if r.Message == "CYD Creator retrying job completion" || r.Message == "CYD Creator retrying build completion" {
 		h.notify()
 	}
 	return h.Handler.Handle(ctx, r)
@@ -107,6 +107,30 @@ func TestAbortedResumeKeepsThePreviousDraft(t *testing.T) {
 	}
 	if dirExists(env.svc.stagingPath(id)) || !dirExists(env.svc.stagingPath(old)) {
 		t.Fatal("aborted resume did not preserve the previous working copy")
+	}
+}
+
+func TestJobCompletionSyncsBeforeReplacingDraft(t *testing.T) {
+	env, _, p := newJobEnv(t)
+	finishedDraft(t, env, p, "ccj_old")
+	job := crashedJob(t, env, p, "ccj_new", PhaseCoding)
+	stage := stageCopy(t, env, p, job.ID)
+	job.Status = JobFailed
+	failure := errors.New("directory sync failed")
+	unlock := env.svc.lockProject(p.ID)
+	defer unlock()
+	err := env.svc.finishJobOnce(job, &jobEnding{}, func(dir string) error {
+		if dir != stage {
+			t.Fatalf("syncing %q instead of the new draft", dir)
+		}
+		return failure
+	})
+	row, readErr := env.svc.loadProjectRow(context.Background(), p.ID)
+	if !errors.Is(err, failure) || readErr != nil || row.DraftJob != "ccj_old" || row.LockedByJob != job.ID {
+		t.Fatalf("sync error=%v read=%v draft=%q lock=%q", err, readErr, row.DraftJob, row.LockedByJob)
+	}
+	if !dirExists(stage) || !dirExists(env.svc.stagingPath("ccj_old")) {
+		t.Fatal("lost a working copy on sync failure")
 	}
 }
 

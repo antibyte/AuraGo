@@ -55,7 +55,7 @@ func TestAnthropicLiveThinkingExtendsBothStreamReaders(t *testing.T) {
 				response, err = minimalLoopStreamText(ctx, client, req, idleTimeout)
 			} else {
 				retries := 0
-				result := handleStreamingResponse(ctx, req, client, false, defaultRecoveryPolicy(), slog.New(slog.NewTextHandler(io.Discard, nil)), NoopBroker{}, AgentTelemetryScope{}, cancel, idleTimeout, &retries, true)
+				result := handleStreamingResponse(ctx, req, req, client, false, defaultRecoveryPolicy(), slog.New(slog.NewTextHandler(io.Discard, nil)), NoopBroker{}, AgentTelemetryScope{}, cancel, idleTimeout, &retries, true)
 				response, err = result.resp, result.err
 			}
 			if err != nil || len(response.Choices) != 1 || response.Choices[0].Message.Content != "Finished" {
@@ -95,7 +95,7 @@ func TestMinimalStreamSeparatesFirstTokenIdleAndParentDeadline(t *testing.T) {
 		stream := &boundaryStream{ctx: ctx, heartbeat: heartbeat}
 		_, err := minimalLoopStreamText(ctx, boundaryStreamClient{stream}, openai.ChatCompletionRequest{Model: "fixture"}, 25*time.Millisecond)
 		cancel()
-		if heartbeat && !errors.Is(err, errStreamIdleTimeout) {
+		if heartbeat && !errors.Is(err, ErrStreamIdleTimeout) {
 			t.Fatalf("empty keepalives bypassed minimal idle limit: %v", err)
 		}
 		if !heartbeat && err != nil {

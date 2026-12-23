@@ -98,10 +98,10 @@ func handleDesktopEmbedToken(s *Server) http.HandlerFunc {
 		secret := s.Cfg.Auth.SessionSecret
 		s.CfgMu.RUnlock()
 		now := time.Now().UTC()
-		token := ""
+		token, expires := "", now.Add(desktopEmbedTokenTTL)
 		if authEnabled {
 			var err error
-			token, err = issueDesktopEmbedToken(secret, normalizedPath, now)
+			token, expires, err = issueDesktopRequestTicket(r, secret, normalizedPath, now)
 			if err != nil {
 				jsonError(w, err.Error(), http.StatusInternalServerError)
 				return
@@ -111,7 +111,7 @@ func handleDesktopEmbedToken(s *Server) http.HandlerFunc {
 		_ = json.NewEncoder(w).Encode(map[string]interface{}{
 			"status":     "ok",
 			"token":      token,
-			"expires_at": now.Add(desktopEmbedTokenTTL).Format(time.RFC3339Nano),
+			"expires_at": expires.Format(time.RFC3339Nano),
 		})
 	}
 }

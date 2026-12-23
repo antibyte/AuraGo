@@ -1,0 +1,28 @@
+AuraGo chess capture duels (duel-v1)
+
+Animations (clips.bin, manifest.json)
+
+The duel movements of the twelve living figures were authored for AuraGo with
+the pose solver in assets/chess-3d/duel/ (duelrig.py and duel_<piece>.py). No
+motion capture and no animation library was used. The camera, slow motion and
+effects of each scene are written in assets/chess-3d/duel/scenes.py.
+
+Weapons (weapons.glb)
+
+Spear, longsword, war hammer, crozier and greatsword were modelled for AuraGo
+with Blender by assets/chess-3d/duel/weapons.py. Their textures are generated
+by the same script.
+
+Sounds (sounds/)
+
+The Ogg Vorbis files are sound effects and short voice cries generated with
+the ElevenLabs sound effects model, then trimmed and levelled with
+assets/chess-3d/duel/sfx_build.py. The voices belong to no real person. Prompts,
+generation IDs and the takes that were left out are listed in
+assets/chess-3d/duel/sounds.json.
+
+No open-source license is granted for the sound files. The terms of service of
+ElevenLabs under which they were generated apply. Check those terms before the
+files are distributed outside this repository.
+
+The figures themselves are described in ../figures-v1/NOTICE.txt.

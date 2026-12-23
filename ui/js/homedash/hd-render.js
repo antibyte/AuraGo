@@ -90,7 +90,7 @@
                 moreInfo(binding) {
                     const id = idOf(binding), v = id ? store.view(id) : null;
                     if (now() !== 'view' || !commands || !v || v.kind !== 'light' || typeof o.moreInfo !== 'function') return false;
-                    o.moreInfo({ family: rec.inst && rec.inst.family ? rec.inst.family : family, opener: openerFor(rec),
+                    o.moreInfo({ family: rec.inst && rec.inst.theme ? rec.inst.theme : family, opener: openerFor(rec),
                         api: apiFor(rec, 'sheet|' + docId + '|' + rec.widget.id, () => rec.mode, id), subscribe: fn => subscribe(id, fn) });
                     return true;
                 },
@@ -106,7 +106,7 @@
         function unsupported(widget) {
             const frame = E.prim.frame({ title: widget.title || widget.type });
             frame.set({ stateText: t('homedash.view.unsupported') });
-            return el('div', { class: 'hd-widget hd-unsupported', 'data-hd-type': widget.type, 'data-hd-variant': widget.variant || null, 'data-hd-family': widget.family || family || null,
+            return el('div', { class: 'hd-widget hd-unsupported', 'data-hd-type': widget.type, 'data-hd-variant': widget.variant || null, ...E.themes.attrs(widget.family || family),
                 'data-hd-status': 'unknown', role: 'group', 'aria-labelledby': frame.titleId }, frame.el);
         }
         function mount(widget) {

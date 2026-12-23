@@ -35,12 +35,11 @@
           let m = view.root.querySelector('[' + attr + ']');
           if (!m) {
               m = root.document.createElement('div');
-              m.className = 'ss-tk-menu';
+              m.className = 'ss-menu ss-tk-menu';
               m.setAttribute(attr, '');
               m.setAttribute('role', 'menu');
               m.hidden = true;
               b.insertAdjacentElement('afterend', m);
-              if (b.parentElement) b.parentElement.classList.add('ss-tk-menu-anchor');
           }
           b.setAttribute('aria-haspopup', 'menu');
           return { menu: m, button: b };
@@ -74,12 +73,23 @@
               }
               ref.menu.appendChild(it);
           }
-          ref.menu.style.left = ref.button.offsetLeft + 'px';
           ref.menu.hidden = false;
+          place(ref);
           ref.button.setAttribute('aria-expanded', 'true');
           open = ref;
           const first = items(ref.menu)[0];
           if (first) first.focus();
+      }
+
+      // The menu is positioned against .ss-app: under its key, right aligned, inside the window.
+      function place(ref) {
+          const app = ref.menu.closest && ref.menu.closest('.ss-app');
+          if (!app) return;
+          const box = app.getBoundingClientRect(), from = ref.button.getBoundingClientRect();
+          const top = Math.round(from.bottom - box.top + 6);
+          ref.menu.style.top = top + 'px';
+          ref.menu.style.maxHeight = Math.max(120, Math.round(box.height - top - 8)) + 'px';
+          ref.menu.style.left = Math.round(Math.max(8, Math.min(from.right - box.left - ref.menu.offsetWidth, box.width - ref.menu.offsetWidth - 8))) + 'px';
       }
 
       // ---- demos ------------------------------------------------------------------------------
@@ -208,8 +218,8 @@
       }
 
       // ---- wiring ------------------------------------------------------------------------------
-      view.toolbar.addAction({ id: 'demos', label: tr('tk_demo_menu'), view: 'editor', run: toggleDemos });
-      if (typeof o.sendToArrange === 'function') view.toolbar.addAction({ id: 'send-arrange', label: tr('tk_arr_send'), view: 'editor', run: toggleArrange });
+      view.toolbar.addAction({ id: 'demos', label: tr('tk_demo_menu'), icon: 'demo', view: 'editor', run: toggleDemos });
+      if (typeof o.sendToArrange === 'function') view.toolbar.addAction({ id: 'send-arrange', label: tr('tk_arr_send'), icon: 'send', primary: true, view: 'editor', run: toggleArrange });
 
       listen(view.root, 'click', (e) => {
           const it = e.target.closest ? e.target.closest('.ss-tk-menu [role=menuitem]') : null;

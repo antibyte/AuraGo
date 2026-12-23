@@ -64,6 +64,7 @@
     AD.createEngineAudio = function (ctx, bus, bank, options) {
         const opts = options || {};
         const send = opts.send || null;
+        const rivalBus = opts.rivalBus || bus;       /* rivals stand in the world: your own engine's level moves leave them alone */
         const noise = bank.noise;
         let carId = null, disposed = false, checkAt = 0;
         let osc = null, layers = null;         // live stack / sample layers (each null while unused)
@@ -110,7 +111,7 @@
                 hiss.push({ src: src, filter: bp, gain: g });
             }
             let rev = null;
-            if (send) { rev = ctx.createGain(); rev.gain.value = 0.16; out.connect(rev); rev.connect(send); }
+            if (send) { rev = ctx.createGain(); rev.gain.value = 0.08; out.connect(rev); rev.connect(send); }
             osc = { out: out, filter: filter, nodes: nodes, hiss: hiss, rev: rev };
         }
         function killOsc(fade) {
@@ -131,7 +132,7 @@
             killLayers(0.15);
             const out = ctx.createGain(); out.gain.value = 0; out.connect(bus);
             const body = ctx.createBiquadFilter();
-            body.type = 'lowshelf'; body.frequency.value = 220; body.gain.value = 3;
+            body.type = 'lowshelf'; body.frequency.value = 220; body.gain.value = 1.5;
             body.connect(out);
             const shape = ctx.createBiquadFilter();
             shape.type = 'lowpass'; shape.frequency.value = 2400; shape.Q.value = 0.7;
@@ -145,7 +146,7 @@
                 return { src: src, gain: g, rpm: LAYER_RPM[name] };
             });
             let rev = null;
-            if (send) { rev = ctx.createGain(); rev.gain.value = 0.2; out.connect(rev); rev.connect(send); }
+            if (send) { rev = ctx.createGain(); rev.gain.value = 0.1; out.connect(rev); rev.connect(send); }
             layers = { id: id, out: out, shape: shape, body: body, list: list, rev: rev };
         }
         function killLayers(fade) {
@@ -200,9 +201,10 @@
                 src.connect(lp); srcs.push(src);
             }
             lp.connect(gain);
-            const pan = pannerFor(gain, bus);
-            if (send) gain.connect(send);
-            r.node = { srcs: srcs, gains: gains, lp: lp, gain: gain, pan: pan };
+            const pan = pannerFor(gain, rivalBus);
+            let rev = null;
+            if (send) { rev = ctx.createGain(); rev.gain.value = 0.22; gain.connect(rev); rev.connect(send); }
+            r.node = { srcs: srcs, gains: gains, lp: lp, gain: gain, pan: pan, rev: rev };
             r.mode = set ? 'sample' : 'osc'; r.carId = id;
         }
         function killRival(r) {
@@ -211,7 +213,7 @@
             if (!n) return;
             for (const src of n.srcs) safe(() => src.stop());
             for (const g of n.gains) safe(() => g.disconnect());
-            safe(() => n.gain.disconnect()); safe(() => n.lp.disconnect()); if (n.pan) safe(() => n.pan.disconnect());
+            safe(() => n.gain.disconnect()); safe(() => n.lp.disconnect()); if (n.pan) safe(() => n.pan.disconnect()); if (n.rev) safe(() => n.rev.disconnect());
         }
 
         function updatePlayer(v, active, now, tick) {
@@ -312,22 +314,25 @@
                 }
                 const n = r.node;
                 const rrpm = clamp(rv.rpm / 7200, 0, 1);
-                const doppler = clamp(1 / (1 + r.closing / 343), 0.82, 1.22);
+                /* a little stronger than life: the pass has to read through the music */
+                const doppler = clamp(1 / (1 + r.closing / 240), 0.8, 1.25);
+                /* what is behind sounds duller than what is ahead */
+                const facing = 0.7 + 0.3 * clamp((dx * cos + dy * sin) / Math.max(1, dist) + 0.5, 0, 1);
                 if (r.mode === 'sample') {
                     const w = AD.engineWeights(rv.rpm);
                     for (let k = 0; k < 4; k++) {
                         n.gains[k].gain.setTargetAtTime(w[k], now, 0.05);
                         if (w[k] > 0.001) n.srcs[k].playbackRate.setTargetAtTime(AD.engineRate(rv.rpm, LAYER_RPM[ORDER[k]]) * doppler, now, 0.06);
                     }
-                    n.lp.frequency.setTargetAtTime(2200 + Math.pow(level, 1.5) * 9000 + rrpm * 2500, now, 0.08);
-                    n.gain.gain.setTargetAtTime(Math.pow(level, 1.3) * 0.48, now, 0.1);
+                    n.lp.frequency.setTargetAtTime((1200 + Math.pow(level, 2) * 11000 + rrpm * 2500) * facing, now, 0.08);
+                    n.gain.gain.setTargetAtTime(Math.pow(level, 2) * 0.4, now, 0.1);
                 } else {
                     n.srcs[0].frequency.setTargetAtTime((48 + rrpm * 145) * doppler, now, 0.05);
                     n.lp.frequency.setTargetAtTime(380 + level * 2200 + rrpm * 600, now, 0.08);
                     n.gain.gain.setTargetAtTime(level * level * 0.13, now, 0.1);
                 }
                 const lateral = (-dx * sin + dy * cos) / Math.max(1, dist);
-                if (n.pan) n.pan.pan.setTargetAtTime(clamp(lateral * 1.4, -1, 1) * 0.9, now, 0.1);
+                if (n.pan) n.pan.pan.setTargetAtTime(clamp(lateral * 1.4, -1, 1) * 0.95 * Math.min(1, dist / 4), now, 0.06);
             }
         }
 

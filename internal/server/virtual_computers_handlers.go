@@ -1417,7 +1417,9 @@ func startVirtualComputersSSHTunnel(executor virtualComputersSSHExecutor, localA
 	if err != nil {
 		return nil, err
 	}
-	client, err := ssh.Dial("tcp", fmt.Sprintf("%s:%d", executor.Host, executor.Port), sshCfg)
+	address := fmt.Sprintf("%s:%d", executor.Host, executor.Port)
+	sshCfg.HostKeyAlgorithms = remote.HostKeyAlgorithms(sshCfg.HostKeyCallback, address)
+	client, err := ssh.Dial("tcp", address, sshCfg)
 	if err != nil {
 		return nil, err
 	}
@@ -1738,7 +1740,9 @@ func virtualComputersOpenStorageTunnel(s *Server, cfg virtualcomputers.ToolConfi
 	if err != nil {
 		return "", nil, err
 	}
-	client, err := ssh.Dial("tcp", fmt.Sprintf("%s:%d", exec.Host, exec.Port), sshCfg)
+	address := fmt.Sprintf("%s:%d", exec.Host, exec.Port)
+	sshCfg.HostKeyAlgorithms = remote.HostKeyAlgorithms(sshCfg.HostKeyCallback, address)
+	client, err := ssh.Dial("tcp", address, sshCfg)
 	if err != nil {
 		return "", nil, fmt.Errorf("ssh dial for storage tunnel: %w", err)
 	}

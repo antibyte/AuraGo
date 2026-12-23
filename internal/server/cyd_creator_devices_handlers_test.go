@@ -50,7 +50,7 @@ func (f *cydTestFixture) succeededBuild(t *testing.T, projectID string) cydcreat
 func (f *cydDeviceFixture) mint(t *testing.T) (cydcreator.MintedDevice, cydcreator.DeviceConfig) {
 	t.Helper()
 	var minted cydcreator.MintedDevice
-	f.json(t, f.admin, http.MethodPost, "projects/"+f.project.ID+"/devices", fmt.Sprintf(`{"build_id":%q}`, f.build.ID), nil, http.StatusCreated, &minted)
+	f.json(t, f.admin, http.MethodPost, "projects/"+f.project.ID+"/devices", fmt.Sprintf(`{"build_id":%q,"confirmed_http_url":"http://192.168.1.5:8088"}`, f.build.ID), nil, http.StatusCreated, &minted)
 	cfg, err := cydcreator.DecodeDeviceConfig(minted.ConfigBlob)
 	if err != nil {
 		t.Fatalf("config blob: %v", err)
@@ -79,11 +79,19 @@ func heartbeatBody(deviceID, buildID string) string {
 
 func TestCYDCreatorDeviceDesktopRoutes(t *testing.T) {
 	f := newCYDDeviceFixture(t)
+	for _, field := range []string{"", `,"confirmed_http_url":"http://192.168.1.6:8088"`} {
+		body := fmt.Sprintf(`{"build_id":%q%s}`, f.build.ID, field)
+		w := f.do(f.admin, http.MethodPost, "projects/"+f.project.ID+"/devices", strings.NewReader(body), nil)
+		wantCYDError(t, w, http.StatusBadRequest, cydcreator.CodeBadRequest)
+		if !strings.Contains(w.Body.String(), "http_confirmation") {
+			t.Fatal("missing HTTP confirmation reason")
+		}
+	}
 	minted, cfg := f.mint(t)
 	if minted.ConfigOffset != 3997696 || len(minted.ConfigBlob) != cydcreator.ConfigSize || minted.Device.Status != cydcreator.DevicePending {
 		t.Fatalf("minted = %+v", minted.Device)
 	}
-	if cfg.URL != "http://192.168.1.5:8088" || cfg.CertSHA256 != "" || cfg.DeviceID != minted.Device.ID || !strings.HasPrefix(cfg.Token, "ccdt_") {
+	if cfg.URL != "http://192.168.1.5:8088" || cfg.CertSHA256 != "" || !cfg.AllowHTTPOTA || cfg.DeviceID != minted.Device.ID || !strings.HasPrefix(cfg.Token, "ccdt_") {
 		t.Fatalf("config = %+v", cfg)
 	}
 

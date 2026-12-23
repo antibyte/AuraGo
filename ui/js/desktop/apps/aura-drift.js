@@ -29,6 +29,8 @@
     /* The detailed plants of a track are fetched in the background. The race waits for them, so
        that no tree materialises in front of the driver with a hitch. */
     const WARM_DEADLINE_MS = 6000;
+    /* The camera swing over the grid before the countdown (the 'intro' script of the camera). */
+    const FLYIN_SECONDS = 3;
 
     function dispose(id) {
         const entry = instances.get(id);
@@ -99,6 +101,7 @@
 
         const hud = AD.createHud(hudCanvas, labels, t);
         const audio = AD.createAudio(settings);
+        /* Short sounds of the menus (hall lamps, fireworks): silent while the audio bank has no such call. */
         /* The voice commentary is optional: without the module the radio stays text. */
         const voice = typeof AD.createVoiceCommentary === 'function'
             ? AD.createVoiceCommentary({ audio: audio, enabled: settings.voice !== false }) : null;
@@ -118,6 +121,9 @@
         let running = false, hudBroken = false;
         let lastPose = null, aspect = 16 / 9, pausedGlAt = 0, inactive = false;
         let pendingResults = null, resultsShown = false, appliedQuality = settings.quality;
+        let flyin = null, padDown = null;   /* seconds of the fly-in over the grid, null outside it; tells a fresh pad button */
+        let onStage = false;           /* the results page stands in the hall, not over the track */
+        let fetching = false;          /* the loading bar follows the asset manifests */
         let tier = governor.tier;
         let reducedMotion;
         function applyMotionPreference(reduce) {
@@ -137,7 +143,7 @@
         }
         let quality = applyQuality();
         /* The garage the menu shows; kept so a renderer swap can restore it. */
-        let showSpec = { carId: settings.car, livery: settings.livery, biomeId: 'alpine' };
+        let showSpec = { carId: settings.car, livery: settings.livery, biomeId: 'alpine', podium: null, frame: 1 };
         function showcaseNow(spec) {
             if (spec) showSpec = Object.assign({}, showSpec, spec);
             renderer.setShowcase(showSpec);
@@ -167,7 +173,7 @@
         function repaint() {
             if (!running) return;
             try {
-                if (view === 'menu' || view === 'loading' || !race) renderer.showcase(0, reducedMotion);
+                if (view === 'menu' || view === 'loading' || !race || onStage) renderer.showcase(0, reducedMotion);
                 else if (lastPose) renderer.render(race, lastPose, 0, reducedMotion);
             } catch (_) { /* the frame loop paints the next frame */ }
         }
@@ -180,6 +186,7 @@
             hudBroken = true;
             if (window.console && console.error) console.error('Aura Drift: the HUD failed, the gauges stay empty', error);
         }
+        root.addEventListener('pointerdown', () => { if (flyin !== null && !paused) skipFlyin(); });
         const observer = window.ResizeObserver ? new ResizeObserver(resize) : null;
         if (observer) observer.observe(root);
         window.addEventListener('resize', resize);
@@ -300,98 +307,117 @@
             return Math.max(min, Math.min(5, count));
         }
 
+        /* The stages of a race start. With the loading page up (`staged`) the browser paints between
+           them, so the bar moves with the work; the 2D view and a start without assets run through.
+           Resolves true once the race stands on the screen. */
         function beginRace(track, config, opts, token) {
-            rawSteer = 0;
-            lapTimes = [];
-            ui.trackCamera?.reset();
-            const best = bests[track.id];
-            const mode = config.mode || 'quick';
-            const playerCar = config.carId || settings.car;
-            if (banter && typeof banter.dispose === 'function') banter.dispose();
-            /* A new race starts silent: no flame, hole, tyre or scrape loop of the last one survives. */
-            audio.stopWorld();
-            /* During the race the voice speaks the lines of the race, the warm up of
-             * the other lines waits in the background. */
-            if (voice) voice.setRacing(true);
-            race = AD.createRace({
-                track: track,
-                mode: mode,
-                seed: config.seed,
-                /* Records are per track, so only quick races may change the lap count. */
-                laps: mode === 'quick' ? (config.laps || track.laps) : track.laps,
-                opponents: fieldSize(mode, config),
-                weapons: settings.weapons && mode !== 'time_trial',
-                /* Only a time-trial run is a replayable ghost: it has no weapons and no rescue. */
-                ghostTape: mode === 'time_trial' && best?.handling === AD.GHOST_HANDLING ? best.tape : null,
-                ghostCar: best && (best.ghostCarId || best.carId),
-                showGhost: settings.showGhost,
-                readonly: readonly,
-                playerCar: playerCar,
-                livery: config.livery !== undefined ? config.livery : settings.livery
-            });
-            banter = typeof AD.createBanter === 'function'
-                ? AD.createBanter({
-                    seed: race.seed, t: t, race: race, wordingHistory,
-                    /* The voice knows which wordings of a line it can speak right
-                     * now: the radio prefers those, so a remark never has to wait. */
-                    ready: voice && typeof voice.readyVariants === 'function'
-                        ? key => voice.readyVariants(key) : null
-                }) : null;
-            finishes = Math.max(finishes, AD.readFinishes());
-            sidelines = AD.roadsideScenes(track, finishes);
-            renderer.setTrack(track, race, sidelines);
-            audio.setBiome(track.biomeId);
-            if (typeof audio.setCar === 'function') audio.setCar(playerCar);
-            if (typeof audio.setView === 'function') audio.setView('race');
-            post.setBiome(track.biomeId);
-            scheduler.reset();
-            camera.reset();
-            paused = false;
-            pendingResults = null;
-            resultsShown = false;
-            /* The scene of the race is drawn behind the loading screen before the race starts:
-               the first picture compiles the programs of the new materials and uploads their
-               textures, and in the first race frame that work would freeze the picture right in
-               the middle of the intro swing. */
+            const staged = view === 'loading';
+            const stale = () => token !== startToken || instances.get(id) !== entry;
+            const step = (progress, stage, work) => {
+                if (!staged) return work();
+                ui.progress(progress, stage);
+                return AD.uiKit.painted().then(() => stale() ? false : work());
+            };
             const canWarm = renderer.kind === 'three' && typeof renderer.warmScene === 'function';
-            if (canWarm) {
-                const wasLoading = view === 'loading';
-                view = 'prepare';
-                if (!wasLoading && typeof ui.showLoading === 'function') {
-                    ui.showLoading();
-                    /* Nothing is left to fetch in this path: the bar stands full. */
-                    if (typeof ui.progress === 'function') ui.progress(1);
-                }
-            }
-            let warm = null;
-            if (canWarm) {
-                try { warm = prepareScene(); } catch (_) { warm = null; }
-            }
-            if (!warm) { enterRace(opts); return Promise.resolve(true); }
-            const finish = () => {
-                /* A quit or a new start in the meantime ends this one: the scene it prepared is
-                   not the scene the player sees. */
-                if (token !== startToken || instances.get(id) !== entry) return false;
-                enterRace(opts);
+            const create = () => {
+                rawSteer = 0; lapTimes = [];
+                ui.trackCamera?.reset();
+                const best = bests[track.id];
+                const mode = config.mode || 'quick';
+                const playerCar = config.carId || settings.car;
+                if (banter && typeof banter.dispose === 'function') banter.dispose();
+                /* A new race starts silent: no flame, hole, tyre or scrape loop of the last one survives. */
+                audio.stopWorld();
+                /* During the race the voice speaks the lines of the race, the warm up of
+                 * the other lines waits in the background. */
+                if (voice) voice.setRacing(true);
+                race = AD.createRace({
+                    track: track,
+                    mode: mode,
+                    seed: config.seed,
+                    /* Records are per track, so only quick races may change the lap count. */
+                    laps: mode === 'quick' ? (config.laps || track.laps) : track.laps,
+                    opponents: fieldSize(mode, config),
+                    weapons: settings.weapons && mode !== 'time_trial',
+                    /* Only a time-trial run is a replayable ghost: it has no weapons and no rescue. */
+                    ghostTape: mode === 'time_trial' && best?.handling === AD.GHOST_HANDLING ? best.tape : null,
+                    ghostCar: best && (best.ghostCarId || best.carId),
+                    showGhost: settings.showGhost,
+                    readonly: readonly,
+                    playerCar: playerCar,
+                    livery: config.livery !== undefined ? config.livery : settings.livery
+                });
+                banter = typeof AD.createBanter === 'function'
+                    ? AD.createBanter({
+                        seed: race.seed, t: t, race: race, wordingHistory,
+                        /* The voice knows which wordings of a line it can speak right
+                         * now: the radio prefers those, so a remark never has to wait. */
+                        ready: voice && typeof voice.readyVariants === 'function'
+                            ? key => voice.readyVariants(key) : null
+                    }) : null;
+                finishes = Math.max(finishes, AD.readFinishes());
+                sidelines = AD.roadsideScenes(track, finishes);
+                renderer.setTrack(track, race, sidelines);
+                audio.setBiome(track.biomeId);
+                if (typeof audio.setCar === 'function') audio.setCar(playerCar);
+                if (typeof audio.setView === 'function') audio.setView('race');
+                post.setBiome(track.biomeId);
+                scheduler.reset();
+                camera.reset();
+                paused = false;
+                pendingResults = null;
+                resultsShown = false;
+                onStage = false;
+                /* The scene of the race is drawn behind the loading page before the race starts:
+                   the first picture compiles the programs of the new materials and uploads their
+                   textures, and in the first race frame that work would freeze the picture. */
+                if (canWarm) view = 'prepare';
                 return true;
             };
-            return warm.then(finish, finish);
+            const built = step(0.5, 'track', create);
+            const warmed = created => {
+                if (!created) return false;
+                if (!canWarm) { enterRace(opts); return true; }
+                return step(0.74, 'light', () => {
+                    let warm = null;
+                    try { warm = prepareScene(staged); } catch (_) { warm = null; }
+                    if (!warm) { enterRace(opts); return true; }
+                    /* A quit or a new start in the meantime ends this one: the scene it prepared is
+                       not the scene the player sees. */
+                    const finish = () => stale() ? false : step(1, 'ready', () => { enterRace(opts); return true; });
+                    return warm.then(finish, finish);
+                });
+            };
+            return built && typeof built.then === 'function' ? built.then(warmed) : warmed(built);
         }
 
-        /* The race begins: the intro swing starts and the loading screen goes away. */
+        /* The race begins: the camera swings over the grid and the loading page goes away. */
         function enterRace(opts) {
             view = 'play';
-            if (opts.intro && !reducedMotion) camera.script('intro');
-            ui.hide();
-            setPaused(false);
+            flyin = null;
+            if (opts.intro && !reducedMotion) {
+                camera.script('intro');
+                flyin = 0; padDown = AD.uiKit.padWatch();
+            }
+            if (flyin === null) ui.hide(); else ui.showFlyin(eventCard());
+            paused = false;
             audio.resume();
+            last = performance.now();
         }
-
+        function skipFlyin() {
+            if (flyin === null) return;
+            flyin = null;
+            camera.script('none');
+            ui.hide();
+        }
+        /* What the loading page and the fly-in say about the event. */
+        const eventFacts = () => AD.uiCareer.eventFacts(currentConfig || {}, settings, labels, t);
+        const eventCard = () => AD.uiCareer.flyinCard(eventFacts(), race, labels, t);
         /* Prepares the scene of the race behind the loading screen. The first picture of a new
            scene compiles the programs of its materials and uploads their textures - on a slow
            GPU that is a full second. The detailed plants are fetched in the background: the race
            waits for them, so that no tree materialises in front of the driver with a hitch. */
-        function prepareScene() {
+        function prepareScene(staged) {
             const prepared = race;
             /* The pose of the grid: the camera sits behind the car, before the swing begins. */
             lastPose = camera.update(race, 0, { reduced: reducedMotion, paused: true, lowZoom: !!quality.lowZoom });
@@ -400,7 +426,9 @@
                 try { renderer.warmScene(race, lastPose, reducedMotion); } catch (_) { /* the frame loop draws it anyway */ }
             };
             warm();
-            const ready = typeof renderer.sceneReady === 'function' ? renderer.sceneReady() : null;
+            /* Each part of the scenery that arrives moves the bar. */
+            const ready = typeof renderer.sceneReady === 'function'
+                ? renderer.sceneReady((done, total) => { if (staged && race === prepared) ui.progress(0.82 + 0.16 * done / total, 'detail'); }) : null;
             if (!ready) return Promise.resolve();
             let timer = 0;
             const deadline = new Promise(resolve => { timer = setTimeout(resolve, WARM_DEADLINE_MS); });
@@ -411,7 +439,7 @@
                 .then(warm);
         }
 
-        /* Resolves once the race exists. Optional asset loading shows the loading view first. */
+        /* Resolves once the race exists. Optional asset loading shows the loading page first. */
         function startRace(config, opts) {
             opts = opts || { intro: true };
             currentConfig = Object.assign({}, config);
@@ -439,11 +467,16 @@
             paused = false;
             pendingResults = null;
             resultsShown = false;
-            if (typeof ui.showLoading === 'function') ui.showLoading(); else ui.hide();
-            showcaseNow({
-                carId: config.carId || settings.car,
-                livery: config.livery !== undefined ? config.livery : settings.livery,
-                biomeId: track.biomeId
+            onStage = false;
+            flyin = null;
+            fetching = true;
+            audio.stopWorld();
+            const facts = eventFacts(), mode = config.mode || 'quick';
+            const best = bests[track.id];
+            ui.showLoading({
+                track: track, name: AD.trackName(track, t), mode: facts.mode, car: facts.car,
+                laps: mode === 'quick' ? (config.laps || track.laps) : track.laps, field: AD.driverField(config.carId || settings.car, fieldSize(mode, config), AD.rng((config.seed === undefined ? track.seed : config.seed) >>> 0)),
+                best: best && isFinite(best.time) ? AD.formatTime(best.time) : ''
             });
             /* The race starts when the assets arrive or after a soft deadline; stand-ins cover what is
                missing and the actors swap in the real models when they land. */
@@ -454,11 +487,14 @@
                     clearTimeout(timer);
                     if (done) return;
                     done = true;
+                    fetching = false;
                     if (token === startToken && instances.get(id) === entry) {
                         try {
                             /* The promise waits for the prepared scene: the race is live when it
                                resolves, not when the assets landed. */
-                            Promise.resolve(beginRace(track, config, opts, token)).then(() => resolve(true), error => { startFailed(error); resolve(true); });
+                            /* The first stage waits for one painted frame, so the page is up before the work. */
+                            AD.uiKit.painted().then(() => token === startToken ? beginRace(track, config, opts, token) : false)
+                                .then(() => resolve(true), error => { startFailed(error); resolve(true); });
                         } catch (error) { startFailed(error); resolve(true); }
                         return;
                     }
@@ -484,7 +520,9 @@
             paused = false;
             pendingResults = null;
             resultsShown = false;
-            showcaseNow({ carId: settings.car, livery: settings.livery });
+            onStage = false;
+            flyin = null;
+            showcaseNow({ carId: settings.car, livery: settings.livery, podium: null, frame: 1 });
             audio.setBiome('alpine');
             if (typeof audio.setView === 'function') audio.setView('menu');
             ui.showMenu(bests);
@@ -499,7 +537,7 @@
                 audio.suspend();
                 ui.showPause();
             } else {
-                ui.hide();
+                if (flyin === null) ui.hide(); else ui.showFlyin(eventCard());
                 audio.resume();
                 last = performance.now();
             }
@@ -548,43 +586,11 @@
             audio.stopWorld();
             /* The race is over: the voice may warm up the lines of the next one. */
             if (voice) voice.setRacing(false);
-            const track = race.track, carId = race.cars[0].v.car.id;
-            /* Bests: a time-trial lap record (with a complete tape, D5) or a drift-attack score.
-               A quick-race tape is never stored: weapons and rescue would desync the ghost. */
-            let record = false, newTape = false;
-            if (!readonly && race.mode === 'time_trial' && result.tapeComplete === true && !result.dnf) {
-                const previous = bests[track.id];
-                record = !previous || result.time < previous.time;
-                if (record || previous.handling !== AD.GHOST_HANDLING || result.time < previous.ghostTime) {
-                    const tape = Array.isArray(result.tape) ? AD.encodeTape(result.tape) : result.tape;
-                    bests[track.id] = { time: record ? result.time : previous.time, carId: record ? carId : previous.carId,
-                        handling: AD.GHOST_HANDLING, ghostTime: result.time, ghostCarId: carId, tape };
-                    newTape = true;
-                }
-            } else if (!readonly && race.mode === 'drift_attack' && result.score > 0) {
-                const previous = bests['drift:' + track.id];
-                if (!previous || result.score > previous.score) {
-                    bests['drift:' + track.id] = { score: Math.round(result.score), carId: carId };
-                    record = true;
-                }
-            }
-            if (record || newTape) AD.saveBests(bests, readonly);
-            if (typeof AD.pickResultTitle === 'function') result.title = AD.pickResultTitle(result, race.cars[0], race);
-            /* Cup points accumulate across the cup (six slots, AD.cupPoints per place). */
-            let cupTotal;
-            if (race.mode === 'cup' && race.standings) {
-                race.standings.forEach((car, place) => {
-                    cupScores[car.index] = (cupScores[car.index] || 0) + AD.cupPoints(place + 1);
-                });
-                cupTotal = cupScores[0];
-            }
-            /* Career: a cup counts after its last race, every other event right away. */
-            const hasNext = race.mode === 'cup' && cupIndex < AD.TRACKS.length - 1;
-            let careerOutcome = null;
-            if (career && currentConfig && currentConfig.career) {
-                careerOutcome = AD.career.complete(career, currentConfig.career, result, { cupTotal: cupTotal, cupFinal: !hasNext });
-                AD.career.save(career, readonly);
-            }
+            const track = race.track;
+            const books = AD.uiCareer.settleRace({
+                race: race, result: result, readonly: readonly, bests: bests, career: career,
+                config: currentConfig, cupIndex: cupIndex, cupScores: cupScores
+            });
             /* The panel waits a beat so the finish call-out and the orbit camera get their moment. */
             pendingResults = {
                 wait: reducedMotion ? 0.4 : 1.8,
@@ -592,11 +598,12 @@
                 info: {
                     field: race.cars.length,
                     track: AD.trackName(track, t),
+                    biomeId: track.biomeId,
                     photo: ui.trackCamera?.print,
-                    record: record,
-                    cupTotal: cupTotal,
-                    hasNext: hasNext,
-                    career: careerOutcome,
+                    record: books.record,
+                    cupTotal: books.cupTotal,
+                    hasNext: books.hasNext,
+                    career: books.career,
                     laps: lapTimes.slice(),
                     standings: AD.career ? AD.career.standings(race, t('aura_drift.career.you')) : null
                 }
@@ -638,11 +645,20 @@
                 pendingResults.wait -= dt;
                 if (pendingResults.wait <= 0) {
                     if (typeof audio.setView === 'function') audio.setView('results');
+                    showStage(pendingResults.result, pendingResults.info);
                     ui.showResults(pendingResults.result, pendingResults.info);
                     pendingResults = null;
                     resultsShown = true;
                 }
             }
+        }
+
+        /* The results stand in the hall instead of over the track (3D only). */
+        function showStage(result, info) {
+            if (renderer.kind !== 'three') return;
+            showcaseNow(AD.uiCareer.stageSpec(result, info, settings, root.getBoundingClientRect().width));
+            onStage = true;
+            info.stage = true;
         }
 
         function updateTrackPhoto() {
@@ -705,11 +721,14 @@
         }
 
         function frame(now, dt) {
-            if (view === 'menu' || view === 'loading' || !race) {
+            if (view === 'loading') {
+                /* The loading page covers the whole window: nothing to draw under it. */
+                if (fetching && AD.assets && typeof AD.assets.progress === 'function') ui.progress(AD.assets.progress() * 0.45, 'assets');
+                clearHud();
+                return;
+            }
+            if (view === 'menu' || !race) {
                 renderer.showcase(dt, reducedMotion);
-                if (view === 'loading' && typeof ui.progress === 'function' && AD.assets && typeof AD.assets.progress === 'function') {
-                    ui.progress(AD.assets.progress());
-                }
                 clearHud();
                 return;
             }
@@ -721,8 +740,13 @@
                 clearHud();
                 return;
             }
+            /* The countdown waits for the camera: the race does not step during the fly-in. */
+            if (flyin !== null && !paused && !frozen) {
+                flyin += dt;
+                if (flyin >= FLYIN_SECONDS || padDown()) skipFlyin();
+            }
             const simDt = paused ? 0 : timeWarp.scale(dt);
-            if (!paused && !frozen) {
+            if (!paused && !frozen && flyin === null) {
                 scheduler.advance(simDt, stepOnce);
                 drainEvents();
                 renderer.emit(race, simDt, reducedMotion);
@@ -744,18 +768,19 @@
                and rebuilds the composer, which empties the canvas: that has to happen before the
                render. Painted after the change, the browser composites the empty buffer and the
                screen goes black for one frame - once per tier change, for the whole race. */
-            if (!paused && !frozen) {
+            if (!paused && !frozen && !onStage) {
                 const next = governor.sample(dt);
                 if (next) quality = applyQuality(next);
             }
             /* A paused GL scene needs only 10 frames per second. */
             if (!(paused && renderer.kind === 'three' && now - pausedGlAt < 100)) {
                 if (paused) pausedGlAt = now;
-                renderer.render(race, lastPose, paused ? 0 : simDt, reducedMotion);
+                if (onStage) renderer.showcase(dt, reducedMotion);
+                else renderer.render(race, lastPose, paused ? 0 : simDt, reducedMotion);
                 updateTrackPhoto();
             }
             advanceResults(dt);
-            if (!hudBroken && playing() && !paused && !resultsShown) {
+            if (!hudBroken && playing() && !paused && !resultsShown && flyin === null) {
                 try { hud.render(race, dt, settings, lastPose, { is2D: renderer.kind !== 'three', lookBack: !!(lastPose && lastPose.lookBack) }); }
                 catch (error) { hudFailed(error); }
             }
@@ -860,6 +885,7 @@
                time warp as in the loop, and every opts.renderEvery-th step (30) is rendered. Returns a status line. */
             fastForward(seconds, opts) {
                 if (!race) return null;
+                skipFlyin();
                 const every = Math.max(1, (opts && opts.renderEvery) | 0) || 30;
                 let left = Math.round(seconds / AD.STEP), ticks = 0, rendered = 0;
                 while (left-- > 0 && race && !paused) {
@@ -891,18 +917,13 @@
                 race = null; view = 'menu'; paused = false;
                 pendingResults = null; resultsShown = false;
                 const track = AD.trackById((spec && spec.trackId) || AD.TRACKS[0].id);
-                const result = Object.assign({
-                    mode: 'quick', time: 94.372, bestLap: 46.118, position: 2, field: 6, carId: settings.car, points: 18,
-                    score: 18450, medal: 'silver', title: 'air_force', eliminatedAt: null, dnf: false, won: false,
-                    style: { banked: 18450, pending: 0, maxMultiplier: 4.5, drifts: 12 },
-                    tricks: { counts: { barrel_roll: 3, flat_spin: 2, cow_vault: 1, drift_pink: 4, slingshot: 2 }, best: 1800 },
-                    tally: { airTime: 23.4, animalHits: 5, smashed: 7 }
-                }, spec || {});
-                showcaseNow({ carId: result.carId, livery: settings.livery, biomeId: track.biome });
-                ui.showResults(result, Object.assign({
-                    field: result.field, track: AD.trackName(track, t), record: result.mode === 'time_trial',
+                const result = AD.uiCareer.demoResult(settings.car, spec);
+                const info = Object.assign({
+                    field: result.field, track: AD.trackName(track, t), biomeId: track.biome, record: result.mode === 'time_trial',
                     hasNext: result.mode === 'cup', cupTotal: result.mode === 'cup' ? 61 : undefined
-                }, spec && spec.info));
+                }, spec && spec.info);
+                showStage(result, info);
+                ui.showResults(result, info);
             },
             /* Career progress for harnesses: { eventId: mask } merges in, no argument reads it. */
             career(patch) {
@@ -961,6 +982,12 @@
                     return;
                 }
                 if (view !== 'play' || !race || !race.cars[0].isPlayer) return;
+                if (flyin !== null && !paused && !event.repeat) {
+                    event.preventDefault();
+                    audio.unlock();
+                    skipFlyin();
+                    return;
+                }
                 /* Menus own the keyboard: only the race itself may swallow arrows and Space. */
                 if (event.code === 'KeyP' || event.code === 'Escape') {
                     if (race.state !== 'finished') setPaused(!paused);

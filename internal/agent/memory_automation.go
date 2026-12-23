@@ -13,13 +13,16 @@ import (
 // Called at the end of a successful agent loop iteration (after final response).
 // lastUserMsg is used to enrich the entry title with the user's intent.
 func JournalAutoTrigger(cfg *config.Config, stm *memory.SQLiteMemory, logger *slog.Logger, sessionID string, toolsUsed []string, lastUserMsg string) {
-	if cfg == nil || stm == nil || !cfg.Tools.Journal.Enabled || !cfg.Journal.AutoEntries {
+	if cfg == nil || stm == nil || !cfg.Tools.Journal.Enabled || !cfg.Journal.AutoEntries || journalReadOnly(cfg) {
 		return
 	}
 	// Skip maintenance and co-agent sessions
 	if sessionID == "maintenance" || strings.HasPrefix(sessionID, "coagent-") {
 		return
 	}
+
+	// Redact before any preview is cut, so no entry below sees the raw words.
+	lastUserMsg = redactAutomaticUserText(lastUserMsg)
 
 	// Trigger: Tool chain with ≥3 unique tools = task_completed
 	uniqueTools := uniqueStrings(toolsUsed)

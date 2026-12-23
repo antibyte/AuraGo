@@ -63,8 +63,18 @@ func ApplyOps(p Project, ops []LayoutOp, ids IDSource) (Project, []OpResult, err
 		}
 		issues := Validate(work, ValidateOptions{})
 		for _, is := range issues {
-			if is.Severity == SeverityError && !known[issueKey(&work, is)] {
+			if is.Severity != SeverityError {
+				continue
+			}
+			key := issueKey(&work, is)
+			if known[key] == 0 {
 				return p, nil, opFailure(i, op.Op, is.Message, &is, nil)
+			}
+			// A move may change which element reports a duplicate, but never
+			// how many times the same name or ID may be duplicated.
+			switch is.Code {
+			case IssueNameDuplicate, IssueIDDuplicate, IssueScreenNameDuplicate:
+				known[key]--
 			}
 		}
 		known = errorKeys(&work, issues)
@@ -214,11 +224,11 @@ func issueKey(p *Project, is Issue) string {
 	return is.Code + "\x00" + screen + "\x00" + is.Widget + "\x00" + issuePathPrefix.ReplaceAllString(is.Path, "")
 }
 
-func errorKeys(p *Project, issues []Issue) map[string]bool {
-	keys := map[string]bool{}
+func errorKeys(p *Project, issues []Issue) map[string]int {
+	keys := map[string]int{}
 	for _, is := range issues {
 		if is.Severity == SeverityError {
-			keys[issueKey(p, is)] = true
+			keys[issueKey(p, is)]++
 		}
 	}
 	return keys

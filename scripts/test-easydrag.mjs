@@ -27,7 +27,7 @@ const apps = path.join(here, '..', 'ui', 'js', 'desktop', 'apps');
 const sandbox = { window: {}, Intl, Number, String, Array, Object, Math, Set, Map, RegExp, Date, JSON, console, Uint8Array, crypto: webcrypto };
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
-for (const file of ['easydrag-actions.js', 'easydrag-template.js', 'easydrag-model.js', 'easydrag-geometry.js', 'easydrag-library-pause.js', 'easydrag-home-grid.js', 'easydrag-home.js', 'easydrag-dialogs.js']) {
+for (const file of ['easydrag-actions.js', 'easydrag-template.js', 'easydrag-model.js', 'easydrag-geometry.js', 'easydrag-library-pause.js', 'easydrag-home-preview.js', 'easydrag-home-toolbar.js', 'easydrag-home-templates.js', 'easydrag-home-grid.js', 'easydrag-home.js', 'easydrag-dialogs.js']) {
     const full = path.join(apps, file);
     vm.runInContext(fs.readFileSync(full, 'utf8'), sandbox, { filename: full });
 }
@@ -190,10 +190,13 @@ const withView = M.create({ schema: 1, name: 'V', nodes: [], edges: [], viewport
 eq('the model has no viewport command and keeps a document viewport untouched', [typeof model.setViewport, withView.toJSON().viewport, withView.version], ['undefined', { x: 10, y: 20, zoom: 0.8 }, 0]);
 
 // ── geometry ──
-eq('single port in middle', G.portPoint({ x: 0, y: 0 }, 'out', 0, 1), { x: 232, y: 36 });
-eq('stacked ports', G.portPoint({ x: 0, y: 0 }, 'out', 1, 2), { x: 232, y: 60 });
-eq('height grows with ports', G.nodeHeight(3), 36 + 48 + 26);
+eq('single port in middle', G.portPoint({ x: 0, y: 0 }, 'out', 0, 1), { x: 232, y: 40 });
+eq('stacked ports', G.portPoint({ x: 0, y: 0 }, 'out', 1, 2), { x: 232, y: 52 });
+eq('height grows with ports', G.nodeHeight(3), 28 + 48 + 28);
 check('wire path', /^M0 0 C/.test(G.wirePath({ x: 0, y: 0 }, { x: 300, y: 100 })));
+check('a labelled output keeps its wire level past the label, as far as the target leaves room',
+    G.wirePath({ x: 0, y: 0, lead: 84 }, { x: 300, y: 100 }).startsWith('M0 0 L84 0 C') && G.wirePath({ x: 0, y: 0, lead: 84 }, { x: 100, y: 100 }).startsWith('M0 0 L60 0 C'));
+check('a backward wire runs back on a free lane under both cards', G.wirePath({ x: 300, y: 0 }, { x: 0, y: 0 }).includes(' L0 88 C') && G.wireMidpoint({ x: 300, y: 0 }, { x: 0, y: 0 }).y === 88);
 check('distance to wire small on curve', G.distanceToWire(G.wireMidpoint({ x: 0, y: 0 }, { x: 300, y: 100 }), { x: 0, y: 0 }, { x: 300, y: 100 }) < 1);
 const view = G.zoomAt({ x: 0, y: 0, zoom: 1 }, 2, { x: 100, y: 100 });
 eq('zoom keeps point under cursor', G.toWorld(view, { x: 100, y: 100 }), { x: 100, y: 100 });
@@ -201,7 +204,7 @@ eq('zoom clamps', G.zoomAt({ x: 0, y: 0, zoom: 1 }, 9, { x: 0, y: 0 }).zoom, G.M
 const fitted = G.fit({ x: 0, y: 0, w: 1000, h: 500 }, { w: 800, h: 600 }, 50);
 check('fit shows box', fitted.zoom > 0.6 && fitted.zoom < 0.8, JSON.stringify(fitted));
 eq('rect normalize', G.normalizeRect({ x: 10, y: 10 }, { x: 0, y: 5 }), { x: 0, y: 5, w: 10, h: 5 });
-eq('free spot avoids overlap', G.freeSpot({ x: 0, y: 0 }, [{ x: 0, y: 0, w: 232, h: 72 }]).y > 72, true);
+eq('free spot avoids overlap', G.freeSpot({ x: 0, y: 0 }, [{ x: 0, y: 0, w: 232, h: 80 }]).y > 80, true);
 
 // ── c1d02 extras (controller requirements beyond the plan) ──
 // Each block runs in guard(): a check that throws counts as one failure and the other blocks still run.
@@ -360,7 +363,7 @@ guard('c1d02 bare vm context', () => {
     const BED = bare.window.EasyDrag;
     const bm = BED.model.create({ nodes: [], edges: [] }, { types });
     const id = bm.addNode('web.search', { x: 0, y: 0 });
-    eq('c1d02 modules run without host intrinsics', [BED.template.evaluate('{{a.b | upper}}', { a: { b: 'x' } }), bm.node(id).key, BED.geometry.nodeHeight(1)], ['X', 'websuche', 72]);
+    eq('c1d02 modules run without host intrinsics', [BED.template.evaluate('{{a.b | upper}}', { a: { b: 'x' } }), bm.node(id).key, BED.geometry.nodeHeight(1)], ['X', 'websuche', 80]);
 });
 guard('c1d02 model review fixes', () => {
     // Paste renames each reference once: nodes a and a_2 plus c using both, pasted into a flow that already has a.
@@ -1167,6 +1170,7 @@ await (await import('./test-easydrag-quickadd.mjs')).run({ apps, miniDom, t, che
 await (await import('./test-easydrag-ux-batch5.mjs')).run({ apps, types, t, miniDom, check, eq, guardAsync, settle, sandbox: editorHarness.sandbox, openEditor: editorHarness.openEditor, saverHarness });
 // ── W1c B: the header, its pill and the popover (test-easydrag-header.mjs, on the c1d07 sandbox) ──
 await (await import('./test-easydrag-header.mjs')).run({ apps, eq, guardAsync, settle, sandbox: editorHarness.sandbox, openEditor: editorHarness.openEditor });
+await (await import('./test-easydrag-results.mjs')).run({ eq, guardAsync, settle, sandbox: editorHarness.sandbox, openEditor: editorHarness.openEditor });
 // ── S0.0: render counters on seeded S/M/XL flows (test-easydrag-render-baseline.mjs, on the c1d07 sandbox) ──
 await (await import('./test-easydrag-render-baseline.mjs')).run({ eq, check, guardAsync, settle, sandbox: editorHarness.sandbox, openEditor: editorHarness.openEditor });
 
@@ -1174,10 +1178,22 @@ await (await import('./test-easydrag-render-baseline.mjs')).run({ eq, check, gua
 const H = ED.home;
 const escHTML = v => String(v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const mini = H.previewSVG([{ x: 0, y: 0, category: 'trigger' }, { x: 320, y: 40, category: 'tool:files' }], escHTML);
-eq('preview draws every node', (mini.match(/<rect /g) || []).length, 2);
+eq('preview draws every node', (mini.match(/class="ed-mini-box"/g) || []).length, 2);
+check('every drawing owns its tile light', /id="(ed-mini-light-\d+)"/.exec(mini)[1] !== /id="(ed-mini-light-\d+)"/.exec(H.previewSVG([{ x: 0, y: 0 }], escHTML))[1]);
 eq('preview draws one wire', (mini.match(/<path /g) || []).length, 1);
 check('preview maps tool categories', mini.includes('data-cat="tool"'));
 check('empty preview placeholder', H.previewSVG([], escHTML).includes('ed-mini-empty'));
+// One, eight and twenty steps: at most five columns, three rows and eight tiles, "+N" for the rest.
+const chainOf = count => Array.from({ length: count }, (_, i) => ({ x: i * 300, y: 0, category: i ? 'logic' : 'trigger' }));
+const tilesOf = svg => (svg.match(/<g class="ed-mini-tile"/g) || []).length;
+const hiddenOf = svg => Number((/>\+(\d+)<\/text>/.exec(svg) || [])[1] || 0);
+for (const count of [1, 8, 20]) {
+    const svg = H.previewSVG(chainOf(count), escHTML);
+    eq('preview of ' + count + ' steps accounts for every step', tilesOf(svg) + hiddenOf(svg), count);
+    check('preview of ' + count + ' steps stays small', tilesOf(svg) <= 8);
+}
+const untyped = H.previewSVG([{ x: 0, y: 0 }], escHTML);
+check('a step without a type still draws a tile', tilesOf(untyped) === 1 && untyped.includes('data-cat="tool"') && !untyped.includes('undefined'));
 const shortcutKeys = ED.dialogs.SHORTCUTS.flatMap(([group, rows]) => [group].concat(rows.map(r => r[1])));
 check('shortcut labels use full keys', shortcutKeys.every(k => /^easydrag.ui.[a-z0-9_]+$/.test(k)), shortcutKeys.join(' '));
 

@@ -105,8 +105,8 @@ func Create(db *sql.DB, rec Record) (string, error) {
 	if rec.Type == "ssh" && strings.TrimSpace(rec.Host) == "" {
 		return "", fmt.Errorf("host is required for SSH credentials")
 	}
-	if strings.TrimSpace(rec.Username) == "" {
-		return "", fmt.Errorf("username is required")
+	if err := ValidateUsername(rec.Type, rec.Username); err != nil {
+		return "", err
 	}
 
 	rec.ID = uid.NewString()
@@ -157,8 +157,8 @@ func Update(db *sql.DB, rec Record) error {
 	if rec.Type == "ssh" && strings.TrimSpace(rec.Host) == "" {
 		return fmt.Errorf("host is required for SSH credentials")
 	}
-	if strings.TrimSpace(rec.Username) == "" {
-		return fmt.Errorf("username is required")
+	if err := ValidateUsername(rec.Type, rec.Username); err != nil {
+		return err
 	}
 
 	rec.CertificateMode = normalizeCertificateMode(rec.CertificateMode)
@@ -207,6 +207,34 @@ func Delete(db *sql.DB, id string) error {
 		return fmt.Errorf("credential not found: %s", id)
 	}
 	return nil
+}
+
+// DeleteIfUnused deletes the credential only when no device and no file access
+// setting links it and it is granted neither to Python nor to virtual computers.
+// Check and delete are one statement, so a concurrent link cannot be orphaned.
+// On true the record carries the vault IDs the caller has to remove. The devices
+// and device_file_access tables of the inventory must exist.
+func DeleteIfUnused(db *sql.DB, id string) (Record, bool, error) {
+	if db == nil {
+		return Record{}, false, fmt.Errorf("database is nil")
+	}
+	rec := Record{ID: id}
+	err := db.QueryRow(`
+		DELETE FROM credentials
+		WHERE id = ?
+		  AND COALESCE(allow_python, 0) = 0
+		  AND COALESCE(allow_virtual_computers, 0) = 0
+		  AND NOT EXISTS (SELECT 1 FROM devices WHERE credential_id = credentials.id)
+		  AND NOT EXISTS (SELECT 1 FROM device_file_access WHERE credential_id = credentials.id)
+		RETURNING COALESCE(password_vault_id, ''), COALESCE(certificate_vault_id, ''), COALESCE(token_vault_id, '')
+	`, id).Scan(&rec.PasswordVaultID, &rec.CertificateVaultID, &rec.TokenVaultID)
+	if err == sql.ErrNoRows {
+		return Record{}, false, nil
+	}
+	if err != nil {
+		return Record{}, false, fmt.Errorf("delete unused credential: %w", err)
+	}
+	return rec, true, nil
 }
 
 func List(db *sql.DB) ([]Record, error) {
@@ -302,6 +330,15 @@ func normalizeType(v string) string {
 		return "ssh"
 	}
 	return v
+}
+
+// ValidateUsername is the one user name rule: optional for "login" (VNC
+// password authentication has no user name), required for every other type.
+func ValidateUsername(typ, username string) error {
+	if normalizeType(typ) != "login" && strings.TrimSpace(username) == "" {
+		return fmt.Errorf("username is required")
+	}
+	return nil
 }
 
 // ListPythonAccessible returns only credentials that have allow_python enabled.

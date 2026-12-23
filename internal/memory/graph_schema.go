@@ -122,6 +122,21 @@ func (kg *KnowledgeGraph) initTables() error {
 	);
 
 	CREATE TABLE IF NOT EXISTS kg_meta (key TEXT PRIMARY KEY, value TEXT);
+
+	-- Derived cache of the semantic index, keyed by kg_nodes.rowid and kg_edges.id.
+	CREATE TABLE IF NOT EXISTS kg_node_vectors (
+		node_rowid INTEGER PRIMARY KEY,
+		content_hash TEXT NOT NULL,
+		fingerprint TEXT NOT NULL,
+		vector BLOB NOT NULL
+	);
+
+	CREATE TABLE IF NOT EXISTS kg_edge_vectors (
+		edge_id INTEGER PRIMARY KEY,
+		content_hash TEXT NOT NULL,
+		fingerprint TEXT NOT NULL,
+		vector BLOB NOT NULL
+	);
 	`
 	if _, err := kg.db.Exec(schema); err != nil {
 		return fmt.Errorf("create kg tables: %w", err)
@@ -251,9 +266,20 @@ func (kg *KnowledgeGraph) initTables() error {
 				OR OLD.status IS NOT NEW.status OR OLD.status_reason IS NOT NEW.status_reason
 				OR OLD.superseded_by_claim_id IS NOT NEW.superseded_by_claim_id OR OLD.retracted_at IS NOT NEW.retracted_at
 			BEGIN UPDATE kg_edges SET semantic_indexed_at=NULL WHERE rowid=NEW.rowid; END`,
+		// A deleted or changed fact never leaves its old vector behind.
+		`CREATE TRIGGER IF NOT EXISTS kg_nodes_vector_delete AFTER DELETE ON kg_nodes
+			BEGIN DELETE FROM kg_node_vectors WHERE node_rowid=OLD.rowid; END`,
+		`CREATE TRIGGER IF NOT EXISTS kg_nodes_vector_update AFTER UPDATE OF id, label, properties ON kg_nodes
+			WHEN OLD.id IS NOT NEW.id OR OLD.label IS NOT NEW.label OR OLD.properties IS NOT NEW.properties
+			BEGIN DELETE FROM kg_node_vectors WHERE node_rowid=OLD.rowid; END`,
+		`CREATE TRIGGER IF NOT EXISTS kg_edges_vector_delete AFTER DELETE ON kg_edges
+			BEGIN DELETE FROM kg_edge_vectors WHERE edge_id=OLD.id; END`,
+		`CREATE TRIGGER IF NOT EXISTS kg_edges_vector_update AFTER UPDATE OF source, target, relation, properties ON kg_edges
+			WHEN OLD.source IS NOT NEW.source OR OLD.target IS NOT NEW.target OR OLD.relation IS NOT NEW.relation OR OLD.properties IS NOT NEW.properties
+			BEGIN DELETE FROM kg_edge_vectors WHERE edge_id=OLD.id; END`,
 	} {
 		if _, err := kg.db.Exec(stmt); err != nil {
-			return fmt.Errorf("create KG semantic dirty trigger: %w", err)
+			return fmt.Errorf("create KG semantic trigger: %w", err)
 		}
 	}
 

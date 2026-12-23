@@ -8,8 +8,8 @@
  "files": [
   {
    "name": "LICENSE.txt",
-   "bytes": 1691,
-   "sha256": "0dfb3ee386d5029f47b51f9759ced793541bef35da90dc1713a5a97311c073ac",
+   "bytes": 2348,
+   "sha256": "aeec3811d83f9d29a7c3403364e7c7a9dc2770f432eb2e8ee999477f7d49bda7",
    "kind": "text"
   },
   {
@@ -57,6 +57,13 @@
    "bytes": 31816,
    "sha256": "5118efab70166def60a283806b7935aff8ec82e1b06bfdf89efedd010b25c791",
    "kind": "sprite"
+  },
+  {
+   "name": "rocks.glb",
+   "bytes": 2821956,
+   "sha256": "3a21419cd7a87bc5568d5b6ae57bb50c64243c841cb99214ae3f0cbbaf17e32a",
+   "kind": "model",
+   "triangles": 22600
   },
   {
    "name": "ship-argosy-mask.webp",
@@ -330,6 +337,13 @@
    "sha256": "a3d0cbc214f0da0f450eb8c460ac710eaf984e195b37d8dc013dac96b9d7c7b8",
    "kind": "model",
    "triangles": 16000
+  },
+  {
+   "name": "whale.glb",
+   "bytes": 525860,
+   "sha256": "a30c99179999b1c4f5ae13c4f89b8528adb67fa04a630c27200380c106bc9c92",
+   "kind": "model",
+   "triangles": 11000
   }
  ],
  "ships": {
@@ -2306,6 +2320,108 @@
      }
     }
    }
+  },
+  "vein-ore": {
+   "file": "rocks.glb",
+   "node": "vein_ore",
+   "source": "tripo",
+   "length": 1.986,
+   "width": 1.993,
+   "height": 1.918,
+   "sprites": {
+    "top": {
+     "file": "vein-ore-top.webp",
+     "w": 257,
+     "h": 256,
+     "mpp": 0.00776
+    }
+   }
+  },
+  "vein-crystal": {
+   "file": "rocks.glb",
+   "node": "vein_crystal",
+   "source": "tripo",
+   "length": 1.799,
+   "width": 1.999,
+   "height": 1.958,
+   "sprites": {
+    "top": {
+     "file": "vein-crystal-top.webp",
+     "w": 284,
+     "h": 256,
+     "mpp": 0.00703
+    }
+   }
+  },
+  "vein-gems": {
+   "file": "rocks.glb",
+   "node": "vein_gems",
+   "source": "tripo",
+   "length": 2.003,
+   "width": 1.846,
+   "height": 1.949,
+   "sprites": {
+    "top": {
+     "file": "vein-gems-top.webp",
+     "w": 236,
+     "h": 256,
+     "mpp": 0.00782
+    }
+   }
+  },
+  "vein-ice": {
+   "file": "rocks.glb",
+   "node": "vein_ice",
+   "source": "tripo",
+   "length": 1.997,
+   "width": 1.884,
+   "height": 2.036,
+   "sprites": {
+    "top": {
+     "file": "vein-ice-top.webp",
+     "w": 241,
+     "h": 256,
+     "mpp": 0.0078
+    }
+   }
+  },
+  "volatile": {
+   "file": "rocks.glb",
+   "node": "volatile",
+   "source": "tripo",
+   "length": 1.95,
+   "width": 2.005,
+   "height": 2.028,
+   "sprites": {
+    "top": {
+     "file": "volatile-top.webp",
+     "w": 263,
+     "h": 256,
+     "mpp": 0.00762
+    }
+   }
+  },
+  "whale": {
+   "file": "whale.glb",
+   "node": "whale",
+   "source": "tripo",
+   "length": 240.08,
+   "width": 234.995,
+   "height": 71.428,
+   "sprites": {
+    "top": {
+     "file": "whale-top.webp",
+     "w": 626,
+     "h": 640,
+     "mpp": 0.37513
+    },
+    "side": {
+     "file": "whale-side.webp",
+     "w": 640,
+     "h": 190,
+     "mpp": 0.37513
+    }
+   }
   }
  },
  "stations": {
@@ -2823,6 +2939,31 @@
    "sha256": "861fe6781cf9735a3e3170453ed70734137ac7f3e7e56d377377c4654abc0872"
   },
   {
+   "name": "vein-crystal-top.webp",
+   "bytes": 11230,
+   "sha256": "ef0d04fde8e5b899f4b74104b77150d5e9928c10fedad0d523c3b4290b5c162c"
+  },
+  {
+   "name": "vein-gems-top.webp",
+   "bytes": 8752,
+   "sha256": "cc8876d4b238f611eca98973baef078d99cda4db1c9d68eff8abc445d43fa3d6"
+  },
+  {
+   "name": "vein-ice-top.webp",
+   "bytes": 9488,
+   "sha256": "1b4fd198743c84d776e29020fb57769a56dd64a635a10a860a5ee2b736c170f1"
+  },
+  {
+   "name": "vein-ore-top.webp",
+   "bytes": 11346,
+   "sha256": "22ff4699cf4d863b6f8431eed64e20fcec793e0cd918aed866a9e662464519b9"
+  },
+  {
+   "name": "volatile-top.webp",
+   "bytes": 14386,
+   "sha256": "f280deee4b7db55d8ea7929b4d71c614b107ab3d8c30d6c2eb3a5ddadeaf7c9e"
+  },
+  {
    "name": "warden-hero-mask.webp",
    "bytes": 24926,
    "sha256": "fa650d5baf5214a88f3ff357eb96ad5b0f80ea8bda3b7971ed28c6082bc0a56f"
@@ -2881,6 +3022,16 @@
    "name": "wasp-top.webp",
    "bytes": 47404,
    "sha256": "b7666f99e1e780a76e7d79232c75564db241a145f4ce4c6b5b147f7ab9374d69"
+  },
+  {
+   "name": "whale-side.webp",
+   "bytes": 14652,
+   "sha256": "3ef2c428201d5bb3d9d3954da3dd2a67f78e284620e32362024236c8c37e5efe"
+  },
+  {
+   "name": "whale-top.webp",
+   "bytes": 24520,
+   "sha256": "235fc2f963d3cc3591a9f9253d3052fa5e1efff97f0a4c15236e3cd5ae36a4e9"
   }
  ],
  "liveryRule": {

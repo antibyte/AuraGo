@@ -241,6 +241,7 @@ type projectRow struct {
 	Version                      int64
 	LockedByJob, DraftJob        string
 	LastBuild                    string
+	PublishReceipt               string
 	AppChangedSinceJob           bool
 	CreatedAt, UpdatedAt         string
 	// PublishReview is no column: loadProjectRow fills it with the receipt id
@@ -249,7 +250,7 @@ type projectRow struct {
 	PublishReview string
 }
 
-const projectColumns = `id,slug,name,board,theme,version,locked_by_job,draft_job,last_build,app_changed_since_job,created_at,updated_at`
+const projectColumns = `id,slug,name,board,theme,version,locked_by_job,draft_job,last_build,app_changed_since_job,created_at,updated_at,publish_receipt`
 
 type rowScanner interface{ Scan(dest ...any) error }
 
@@ -257,7 +258,7 @@ func scanProjectRow(row rowScanner) (projectRow, error) {
 	var p projectRow
 	var changed int
 	err := row.Scan(&p.ID, &p.Slug, &p.Name, &p.Board, &p.Theme, &p.Version, &p.LockedByJob, &p.DraftJob,
-		&p.LastBuild, &changed, &p.CreatedAt, &p.UpdatedAt)
+		&p.LastBuild, &changed, &p.CreatedAt, &p.UpdatedAt, &p.PublishReceipt)
 	p.AppChangedSinceJob = changed != 0
 	return p, err
 }

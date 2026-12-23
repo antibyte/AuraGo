@@ -25,17 +25,17 @@ type easyDragControlBudget struct {
 // easyDragControlBudgets is the table. Regions are measured at 1440x900 with the standard fixture
 // and a published, idle, enabled flow (see TestEasyDragControlBudgetsBrowser).
 var easyDragControlBudgets = []easyDragControlBudget{
-	// The editor header (.ed-head): Back, name, pill, Test, Undo, Redo and More, and Publish while there is something to publish (counted in that state)
+	// The editor header (.ed-head): Back, name, pill, Undo, Redo and More, and Publish while there is something to publish (counted in that state)
 	// to publish (W1c). Enforced.
-	{Region: "header", Ceiling: 8, Target: 8, Gate: "W1c", Enforced: true},
-	// The editor footer (.ed-foot). No target: it must not grow.
-	{Region: "footer", Ceiling: 2},
+	{Region: "header", Ceiling: 7, Target: 7, Gate: "W1c", Enforced: true},
+	// The run dock (.ed-dock): Test, the last result (or Stop) and the problems. No target: it must not grow.
+	{Region: "dock", Ceiling: 3},
 	// The entries of the header "..." menu, separators not counted. No target: it must not grow, so
 	// W1c cannot reach its header target by moving controls into the menu.
 	{Region: "more-menu", Ceiling: 12},
 	// Every control on the start page outside the flow cards and template cards (radio groups count
 	// as one, a collapsed disclosure as its head). W1f rebuilds the page and must reach 6.
-	{Region: "home", Ceiling: 15, Target: 6, Gate: "W1f"},
+	{Region: "home", Ceiling: 6, Target: 6, Gate: "W1f", Enforced: true},
 	// One published flow card, the card element itself not counted. W1f must reach 3.
 	{Region: "card", Ceiling: 4, Target: 3, Gate: "W1f"},
 }
@@ -134,7 +134,7 @@ func TestEasyDragControlBudgetsBrowser(t *testing.T) {
 	s.settle()
 	s.wait(`()=>{const ed=edFixture.editor();const pill=document.querySelector('[data-ed-pill]');return !!ed && ed.flowEnabled===true && !!pill && pill.getAttribute('data-ed-pill-kind')==='live'}`)
 	counts["header"] = s.countControls("header", ".ed-editor > .ed-head", "")
-	counts["footer"] = s.countControls("footer", ".ed-editor > .ed-foot", "")
+	counts["dock"] = s.countControls("dock", ".ed-editor > .ed-dock", "")
 
 	// The "..." menu: open it, count its entries, close it again.
 	page.MustElement(`[data-ed-cmd="more"]`).MustClick()

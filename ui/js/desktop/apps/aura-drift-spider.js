@@ -171,7 +171,7 @@
                 last = sp || null;
                 if (!sp) { holder.visible = false; return; }
                 const dx = sp.x - pose.eye[0], dz = sp.y - pose.eye[2];
-                holder.visible = Math.hypot(dx, dz) < 700;
+                holder.visible = Math.hypot(dx, dz) < 700 && !AD.behindView(pose, sp.x, sp.y, 60);
                 if (!holder.visible) return;
                 holder.position.set(sp.x, height(sp), sp.y);
                 holder.rotation.y = -sp.psi;

@@ -22,6 +22,9 @@ type Module struct {
 	CallerLines bool   // errors raised in the module report the user statement that called into it (particles design 3.4)
 }
 
+//go:embed text.bas
+var textSource string
+
 //go:embed exceptions.bas
 var exceptionsText string
 
@@ -46,6 +49,9 @@ var spritesText string
 //go:embed g3d.bas
 var g3dText string
 
+//go:embed tasks.bas
+var tasksText string
+
 //go:embed threads.bas
 var threadsText string
 
@@ -66,6 +72,7 @@ var particlesText string
 // no Public names: sema includes it whenever a user file is QB (P4b-20).
 func Modules() []Module {
 	return []Module{
+		{Name: "text", Path: "@prelude/text.bas", Text: textSource, Names: []string{"Split", "Join"}},
 		{Name: "exceptions", Path: "@prelude/exceptions.bas", Text: exceptionsText, Names: []string{"Exception", "RuntimeError"}},
 		{Name: "collections", Path: "@prelude/collections.bas", Text: collectionsText, Names: []string{"List", "Map", "Set", "Queue", "Stack"}},
 		{Name: "vec", Path: "@prelude/vec.bas", Text: vecText, Names: []string{"Vec2", "Vec3"}},
@@ -74,6 +81,7 @@ func Modules() []Module {
 		{Name: "qbsound", Path: "@prelude/qbsound.bas", Text: qbsoundText, Need: ast.QBNeedSound},
 		{Name: "sprites", Path: "@prelude/sprites.bas", Text: spritesText, Names: []string{"Sprite2D", "SpritePath"}},
 		{Name: "g3d", Path: "@prelude/g3d.bas", Text: g3dText, Names: []string{"Entity", "Mesh", "Camera3D", "Light", "Material", "Texture"}},
+		{Name: "tasks", Path: "@prelude/tasks.bas", Text: tasksText, Names: []string{"TaskBase", "Task"}, CallerLines: true},
 		{Name: "threads", Path: "@prelude/threads.bas", Text: threadsText, Names: []string{"ThreadBase", "Thread", "ThreadError", "Channel", "WaitAll", "WaitAny", "CpuCount", "UseCores"}, CallerLines: true},
 		{Name: "media", Path: "@prelude/media.bas", Text: mediaText, Names: []string{"ImagePixels", "SetImagePixels", "Polygon", "FillPolygon", "MicSamples", "SoundSamples"}},
 		{Name: "ai", Path: "@prelude/ai.bas", Text: aiText, Names: []string{"AiConfidence", "AiReason", "Understand", "StartUnderstand", "Extract", "StartExtract", "Embed", "StartEmbed", "Transcribe", "StartTranscribe", "Describe", "StartDescribe", "Similarity", "Job", "Understanding", "ToolCall"}},

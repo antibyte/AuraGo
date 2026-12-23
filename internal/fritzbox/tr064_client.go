@@ -106,7 +106,7 @@ func (c *TR064Client) CallAction(serviceType, controlURL, action string, args ma
 	}
 	defer resp.Body.Close()
 
-	body, err := io.ReadAll(resp.Body)
+	body, err := readLimited(resp.Body, 4<<20)
 	if err != nil {
 		return nil, fmt.Errorf("tr064: read response: %w", err)
 	}

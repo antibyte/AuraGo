@@ -238,19 +238,20 @@
     .desktop-body[data-theme="cyberpunk"] .vd-taskbar-system .vd-clock { padding-inline: 2px; letter-spacing: 0.04em; }
 }
 
-.desktop-body[data-theme="cyberpunk"] :is(.vd-fullscreen-button, .vd-notification-button, .vd-show-desktop-btn, .vd-space-pager-btn, .vd-agent-button, .vd-taskbar-widget-btn) {
+.desktop-body[data-theme="cyberpunk"] :is(.vd-fullscreen-button, .vd-leafy-shell, .vd-notification-button, .vd-show-desktop-btn, .vd-space-pager-btn, .vd-agent-button, .vd-taskbar-widget-btn, .vd-quick-settings-button) {
     border: 1px solid rgba(0, 240, 255, 0.3);
     background: transparent;
     color: var(--vd-muted);
     box-shadow: none;
 }
 
-.desktop-body[data-theme="cyberpunk"] :is(.vd-fullscreen-button:enabled, .vd-notification-button, .vd-show-desktop-btn, .vd-live-speech-button, .vd-agent-button, .vd-taskbar-widget-btn):hover {
+.desktop-body[data-theme="cyberpunk"] :is(.vd-fullscreen-button:enabled, .vd-leafy-shell, .vd-notification-button, .vd-show-desktop-btn, .vd-live-speech-button, .vd-agent-button, .vd-taskbar-widget-btn, .vd-quick-settings-button):hover {
     border-color: rgba(0, 240, 255, 0.7);
     background: rgba(0, 240, 255, 0.14);
     color: #00F0FF;
 }
 
+.desktop-body[data-theme="cyberpunk"] :is(.vd-notification-button, .vd-quick-settings-button)[aria-expanded="true"] { border-color: var(--vd-accent); color: var(--vd-accent); }
 .desktop-body[data-theme="cyberpunk"] .vd-space-pager-btn { font-family: var(--vd-cyber-mono); }
 .desktop-body[data-theme="cyberpunk"] .vd-space-pager-btn:is(.active, [aria-pressed="true"]) { color: var(--vd-accent); }
 .desktop-body[data-theme="cyberpunk"] .vd-agent-button { font: 600 11px/1 var(--vd-cyber-display); letter-spacing: 0.06em; text-transform: uppercase; }
@@ -258,7 +259,7 @@
 .desktop-body[data-theme="cyberpunk"] .vd-notification-badge { background: var(--vd-accent); color: #000; font-family: var(--vd-cyber-mono); }
 
 /* Squared corners for the small shell controls. */
-.desktop-body[data-theme="cyberpunk"] :is(.vd-fullscreen-button, .vd-notification-button, .vd-show-desktop-btn, .vd-space-pager-btn, .vd-agent-button, .vd-taskbar-widget-btn, .vd-live-speech-button, .vd-taskbar-pin, .vd-agent-dot, .vd-status-dot, .vd-notification-badge, .vd-icon, .vd-start-item, .vd-start-recent-item, .vd-start-category, .vd-context-item, .vd-window-menu-item, .vd-window-menu-button) {
+.desktop-body[data-theme="cyberpunk"] :is(.vd-fullscreen-button, .vd-leafy-shell, .vd-notification-button, .vd-show-desktop-btn, .vd-space-pager-btn, .vd-agent-button, .vd-taskbar-widget-btn, .vd-quick-settings-button, .vd-clock, .vd-live-speech-button, .vd-taskbar-pin, .vd-agent-dot, .vd-status-dot, .vd-notification-badge, .vd-icon, .vd-start-item, .vd-start-recent-item, .vd-start-category, .vd-context-item, .vd-window-menu-item, .vd-window-menu-button) {
     border-radius: 0;
 }
 
@@ -450,24 +451,48 @@
 .desktop-body[data-theme="cyberpunk"] :is(.vd-context-shortcut, .vd-context-item kbd, .vd-window-menu-item kbd, .vd-shortcuts-list kbd) { border-radius: 0; font-family: var(--vd-cyber-mono); }
 .desktop-body[data-theme="cyberpunk"] .vd-context-separator { background: rgba(0, 240, 255, 0.22); }
 
-.desktop-body[data-theme="cyberpunk"] :is(.vd-notification-header, .vd-clock-popup-head, .vd-clock-popup-section, .vd-spotlight-label, .vd-shortcuts-heading, .vd-modal-title, .vd-file-dialog-title, .vd-toast-title) {
+.desktop-body[data-theme="cyberpunk"] :is(.vd-clock-popup-head, .vd-clock-popup-section, .vd-toast-title) {
     font-family: var(--vd-cyber-display);
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
 }
 
-.desktop-body[data-theme="cyberpunk"] :is(.vd-modal-title, .vd-file-dialog-title) { color: #00F0FF; }
-.desktop-body[data-theme="cyberpunk"] .vd-form-dialog h2 { color: #00F0FF; font: 600 14px/1.2 var(--vd-cyber-display); letter-spacing: 0.06em; text-transform: uppercase; }
+/* One title size for every shell panel; face, colour and case come from the heading materials. */
+.desktop-body[data-theme="cyberpunk"] :is(.vd-notification-title, .vd-shortcuts-heading, .vd-spotlight-label, .vd-modal-title, .vd-file-dialog-title, .vd-spaces-overview-title, .vd-window-overview-heading h2, .vd-quick-settings-header h2) { font-size: 14px; letter-spacing: 0.1em; }
+.desktop-body[data-theme="cyberpunk"] .vd-form-dialog h2 { color: var(--vd-mat-heading-color); font: 700 14px/1.2 var(--vd-cyber-display); letter-spacing: 0.1em; text-transform: uppercase; }
 .desktop-body[data-theme="cyberpunk"] .vd-form-dialog .vd-form-heading { color: var(--vd-accent); font-family: var(--vd-cyber-display); letter-spacing: 0.08em; }
 .desktop-body[data-theme="cyberpunk"] .vd-clock-popup-time { color: #00F0FF; font-family: var(--vd-cyber-mono); }
 
 /* Tray popovers overlap the bar: their shadow falls upwards, so it does not dim the bell, pager and clock below. */
 .desktop-body[data-theme="cyberpunk"] :is(.vd-clock-popup, .vd-notification-center, .vd-quick-settings) { box-shadow: 0 0 0 1px #000, 0 -8px 22px -6px rgba(0, 240, 255, 0.16), 0 -14px 32px -10px rgba(0, 0, 0, 0.65); }
 
-/* Unread rows: the shared accent mix turns yellow-on-navy into mud, so use a cool cyan wash and carry the yellow as a left rail. */
-.desktop-body[data-theme="cyberpunk"] .vd-notification-item.unread { background: rgba(0, 240, 255, .06); box-shadow: inset 2px 0 0 var(--vd-accent); }
-.desktop-body[data-theme="cyberpunk"] .vd-notification-item.unread:is(:hover, :focus-visible) { background: rgba(0, 240, 255, .12); }
+/* Notification cards: an unread entry is a lit data slip (cyan frame and corner bracket, yellow rail flush on the left edge,
+   magenta for errors); a read one is a faint outline with a muted title. */
+.desktop-body[data-theme="cyberpunk"] .vd-notification-item { border-color: rgba(0, 240, 255, 0.14); }
+.desktop-body[data-theme="cyberpunk"] .vd-notification-item.unread { border-color: rgba(0, 240, 255, 0.42); background: linear-gradient(#00F0FF, #00F0FF) right top / 9px 2px no-repeat, linear-gradient(#00F0FF, #00F0FF) right top / 2px 9px no-repeat, rgba(0, 240, 255, 0.06); }
+.desktop-body[data-theme="cyberpunk"] .vd-notification-item:is(:hover, :focus-visible) { border-color: #00F0FF; background-color: rgba(0, 240, 255, 0.12); }
+.desktop-body[data-theme="cyberpunk"] .vd-notification-item.unread[data-level="error"] { border-color: rgba(255, 61, 127, 0.55); }
+.desktop-body[data-theme="cyberpunk"] .vd-notification-item.unread::before { top: -1px; bottom: -1px; left: -1px; border-radius: 0; }
+.desktop-body[data-theme="cyberpunk"] .vd-notification-item:not(.unread) .vd-notification-item-title { color: var(--vd-muted); }
+.desktop-body[data-theme="cyberpunk"] .vd-notification-item .vd-notification-item-icon { background: rgba(0, 240, 255, 0.07); box-shadow: inset 0 0 0 1px rgba(0, 240, 255, 0.28); }
+.desktop-body[data-theme="cyberpunk"] .vd-notification-item[data-level="error"] .vd-notification-item-icon { box-shadow: inset 0 0 0 1px var(--vd-notification-tone); }
+.desktop-body[data-theme="cyberpunk"] .vd-notification-item-time, .desktop-body[data-theme="cyberpunk"] .vd-notification-count { font-family: var(--vd-cyber-mono); letter-spacing: 0.04em; }
+.desktop-body[data-theme="cyberpunk"] .vd-notification-item-time { font-size: 12px; }
+.desktop-body[data-theme="cyberpunk"] .vd-notification-actions button:disabled { border: 1px solid rgba(143, 167, 192, 0.3); }
+
+/* A read entry keeps quiet buttons. */
+.desktop-body[data-theme="cyberpunk"] .vd-notification-item:not(.unread) .vd-notification-actions button:enabled { border-color: rgba(0, 240, 255, 0.3); box-shadow: none; color: var(--vd-text); }
+
+/* Switches: flat yellow when on (the primary's folded corner would clip the knob); form tick boxes are square like them. */
+.desktop-body[data-theme="cyberpunk"] :is(.vd-quick-settings-toggle input, .vd-notification-policy input[type="checkbox"]):checked { background: var(--vd-accent); }
+.desktop-body[data-theme="cyberpunk"] .vd-form-dialog input[type="checkbox"] { appearance: none; display: inline-grid; place-items: center; box-sizing: border-box; width: 16px; height: 16px; margin: 0; border: 1px solid rgba(0, 240, 255, 0.55); background: #02050F; }
+.desktop-body[data-theme="cyberpunk"] .vd-form-dialog input[type="checkbox"]:checked { border-color: var(--vd-accent); }
+.desktop-body[data-theme="cyberpunk"] .vd-form-dialog input[type="checkbox"]:checked::before { content: ""; width: 8px; height: 8px; background: var(--vd-accent); }
+
+/* Volume slider: a thin cyan track with a square yellow cursor. */
+.desktop-body[data-theme="cyberpunk"] .vd-quick-settings-range input { appearance: none; height: 16px; margin: 0; background: linear-gradient(rgba(0, 240, 255, 0.4), rgba(0, 240, 255, 0.4)) center / 100% 2px no-repeat; }
+.desktop-body[data-theme="cyberpunk"] .vd-quick-settings-range input::-webkit-slider-thumb { appearance: none; width: 8px; height: 16px; border: 0; border-radius: 0; background: var(--vd-accent); box-shadow: 0 0 8px rgba(243, 230, 0, 0.55); }
 
 /* === Dialog controls and toasts === */
 .desktop-body[data-theme="cyberpunk"] :is(.vd-button, .vd-notification-clear, .vd-clock-popup-open, .vd-shortcuts-close, .vd-modal-input, .vd-spotlight-input, .vd-file-dialog-close, .vd-toast-close) { border: 1px solid rgba(0, 240, 255, 0.45); border-radius: 0; }
@@ -521,7 +546,7 @@
 /* === Polish: HUD brackets, scan sweep, row markers, toast rails, cursor, start tab glitch, icon brackets === */
 .desktop-body[data-theme="cyberpunk"] :is(.vd-modal, .vd-file-dialog, .vd-spotlight, .vd-shortcuts-panel) { position: relative; } /* anchors the bracket pseudo-element (static in the base) */
 /* Panels: cyan corner brackets at top right and bottom left (the start menu already carries its yellow tab top left). */
-.desktop-body[data-theme="cyberpunk"] :is(.vd-start-menu, .vd-context-menu, .vd-context-submenu-popover, .vd-window-menu-popover, .vd-notification-center, .vd-clock-popup, .vd-modal, .vd-file-dialog, .vd-form-dialog, .vd-spotlight, .vd-shortcuts-panel)::after {
+.desktop-body[data-theme="cyberpunk"] :is(.vd-start-menu, .vd-context-menu, .vd-context-submenu-popover, .vd-window-menu-popover, .vd-notification-center, .vd-clock-popup, .vd-modal, .vd-file-dialog, .vd-form-dialog, .vd-spotlight, .vd-shortcuts-panel, .vd-spaces-overview-panel)::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -623,8 +648,6 @@
 .desktop-body[data-theme="cyberpunk"] .vd-icon:hover::before { opacity: 1; transform: scale(1); }
 .desktop-body[data-theme="cyberpunk"] .vd-icon:hover .vd-icon-label { border-bottom-color: #00F0FF; }
 
-/* Unread notifications: a yellow square instead of the round light. */
-.desktop-body[data-theme="cyberpunk"] .vd-notification-item.unread::before { border-radius: 0; box-shadow: none; }
 
 /* Window buttons fill hard, without easing. */
 .desktop-body[data-theme="cyberpunk"] .vd-window-button { transition: none; }
@@ -695,14 +718,20 @@
 .desktop-body[data-theme="cyberpunk"] .vd-file-dialog-sidebar-item { font-family: var(--vd-cyber-display); font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; }
 .desktop-body[data-theme="cyberpunk"] .vd-file-dialog-entry-type, .desktop-body[data-theme="cyberpunk"] .vd-file-dialog-entry-size { font-family: var(--vd-cyber-mono); }
 
-/* Spaces overview: the panel material, a cyan caps title, square columns and window cards, a yellow marker on a hovered card. */
+/* Spaces overview, in the window overview's material: scanlined panel under the same bar, each space a gridded well with a bar
+   head, window cards as cut HUD cards; the active space gets the yellow frame. */
 .desktop-body[data-theme="cyberpunk"] .vd-spaces-overview-panel { border: 1px solid var(--vd-theme-border-strong); border-radius: 0; background-color: var(--vd-theme-panel-bg); background-image: var(--vd-cyber-scan); box-shadow: var(--vd-theme-shadow-modal); }
-.desktop-body[data-theme="cyberpunk"] .vd-spaces-overview-title { color: #00F0FF; font: 600 14px/1.2 var(--vd-cyber-display); letter-spacing: 0.08em; text-transform: uppercase; }
+.desktop-body[data-theme="cyberpunk"] .vd-spaces-overview-header { border-bottom-color: var(--vd-mat-divider); background: var(--vd-mat-bar); box-shadow: var(--vd-mat-bar-edge); }
 .desktop-body[data-theme="cyberpunk"] .vd-spaces-overview-close, .desktop-body[data-theme="cyberpunk"] .vd-toast-action { border: 1px solid rgba(0, 240, 255, 0.45); border-radius: 0; background: rgba(0, 240, 255, 0.06); color: var(--vd-text); }
 .desktop-body[data-theme="cyberpunk"] :is(.vd-spaces-overview-close, .vd-toast-action):hover { border-color: #00F0FF; background: rgba(0, 240, 255, 0.16); }
-.desktop-body[data-theme="cyberpunk"] :is(.vd-space-column, .vd-space-window-card) { border-radius: 0; border-color: rgba(0, 240, 255, 0.28); }
-.desktop-body[data-theme="cyberpunk"] .vd-space-column-head { color: #00F0FF; font: 600 12px/1.2 var(--vd-cyber-display); letter-spacing: 0.08em; text-transform: uppercase; }
-.desktop-body[data-theme="cyberpunk"] .vd-space-window-card:hover { border-color: var(--vd-accent); box-shadow: inset 3px 0 0 var(--vd-accent); }
+.desktop-body[data-theme="cyberpunk"] .vd-space-column { border: 1px solid rgba(0, 240, 255, 0.28); border-radius: 0; background: var(--vd-mat-well); box-shadow: var(--vd-mat-well-shadow); }
+.desktop-body[data-theme="cyberpunk"] .vd-space-column-head { border-bottom: 1px solid var(--vd-mat-divider); background: var(--vd-mat-bar); box-shadow: var(--vd-mat-bar-edge); color: #00F0FF; font: 600 12px/1.2 var(--vd-cyber-display); letter-spacing: 0.08em; text-transform: uppercase; }
+.desktop-body[data-theme="cyberpunk"] .vd-space-column.active { border-color: var(--vd-accent); box-shadow: 0 0 16px rgba(243, 230, 0, 0.2); }
+.desktop-body[data-theme="cyberpunk"] .vd-space-column.active .vd-space-column-head { color: var(--vd-accent); }
+.desktop-body[data-theme="cyberpunk"] .vd-space-column.drop-target { border-color: var(--vd-accent); background: rgba(243, 230, 0, 0.08); }
+.desktop-body[data-theme="cyberpunk"] .vd-space-window-card { border-color: transparent; border-radius: 0; background: var(--vd-mat-card); box-shadow: var(--vd-mat-card-shadow); }
+.desktop-body[data-theme="cyberpunk"] .vd-space-window-card:hover { border-color: var(--vd-accent); }
+.desktop-body[data-theme="cyberpunk"] :is(.vd-overview-card-viewport, .vd-taskbar-thumb-viewport, .vd-taskbar-thumb-fallback) { border-radius: 0; }
 
 /* App and widget manager: square buttons, cards and badges; the badges are mono caps like the other status tags. */
 .desktop-body[data-theme="cyberpunk"] :is(.vd-wm-btn, .vd-wm-badge, .vd-wm-card) { border-radius: 0; }
@@ -743,14 +772,13 @@
 /* The only ambient motion: the focused window's title flickers for about 120 ms every 7 s. */
 .desktop-body[data-theme="cyberpunk"]:not([data-animations="false"]) .vd-window.active .vd-window-title { animation: vd-theme-cyberpunk-flicker 7s linear infinite; }
 
-/* Polish motion: all one-shot (sweep, toast glitch, rail blink, underline, unread pulse, start jitter) except the cursor. */
+/* Polish motion: all one-shot (sweep, toast glitch, rail blink, underline, start jitter) except the cursor. */
 .desktop-body[data-theme="cyberpunk"]:not([data-animations="false"]) .vd-window.active .vd-window-titlebar::after { animation: vd-theme-cyberpunk-sweep 480ms linear both; }
 .desktop-body[data-theme="cyberpunk"]:not([data-animations="false"]) .vd-toast:not(.vd-toast-closing) { animation: vd-theme-cyberpunk-toast-glitch 150ms steps(1, end) both; }
 .desktop-body[data-theme="cyberpunk"]:not([data-animations="false"]) .vd-toast[data-type="error"]::before { animation: vd-theme-cyberpunk-blink 840ms steps(1, end) both; }
 .desktop-body[data-theme="cyberpunk"]:not([data-animations="false"]) .vd-task-button.active::after { animation: vd-theme-cyberpunk-underline 180ms steps(5, end) both; transform-origin: left center; }
 .desktop-body[data-theme="cyberpunk"]:not([data-animations="false"]) .vd-task-button.active::before { animation: vd-theme-cyberpunk-cursor 1.1s steps(1, end) infinite; }
 .desktop-body[data-theme="cyberpunk"]:not([data-animations="false"]) .vd-start-button:hover { animation: vd-theme-cyberpunk-jitter 120ms steps(1, end); }
-.desktop-body[data-theme="cyberpunk"]:not([data-animations="false"]) .vd-notification-center .vd-notification-item.unread::before { animation: vd-theme-cyberpunk-pulse 260ms steps(3, end) both; }
 
 @keyframes vd-theme-cyberpunk-sweep {
     0% { transform: scaleX(0); opacity: 1; }
@@ -789,11 +817,6 @@
     34% { transform: translate(-1px, 1px); }
     67% { transform: translate(1px, -1px); }
     100% { transform: translate(0, 0); }
-}
-
-@keyframes vd-theme-cyberpunk-pulse {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.9); }
 }
 
 @keyframes vd-theme-cyberpunk-open {

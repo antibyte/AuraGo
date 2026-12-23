@@ -1100,7 +1100,7 @@ func scrubKGEvidenceText(raw string) string {
 	if text == "" {
 		return ""
 	}
-	text = security.RedactSensitiveInfo(security.Scrub(text))
+	text = security.RedactSpokenCredentials(security.RedactSensitiveInfo(security.Scrub(text)))
 	runes := []rune(text)
 	if len(runes) > kgEvidenceRawTextLimit {
 		return string(runes[:kgEvidenceRawTextLimit-3]) + "..."

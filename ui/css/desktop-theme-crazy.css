@@ -200,7 +200,7 @@
     background: rgba(18, 0, 43, 0.5);
 }
 
-.desktop-body[data-theme="crazy"] :is(.vd-fullscreen-button, .vd-notification-button, .vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-live-speech-button, .vd-quick-settings-button) { border-radius: 12px; }
+.desktop-body[data-theme="crazy"] :is(.vd-fullscreen-button, .vd-leafy-shell, .vd-notification-button, .vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-live-speech-button, .vd-quick-settings-button) { border-radius: 12px; }
 /* The quick settings button is a tray glass square like the bell and fullscreen buttons (its open state keeps the base selection look). */
 .desktop-body[data-theme="crazy"] .vd-quick-settings-button:not([aria-expanded="true"]) { border-color: var(--vd-theme-border, var(--vd-border)); background: var(--vd-theme-control-bg, var(--ds-color-surface-2)); box-shadow: none; color: var(--vd-text); }
 .desktop-body[data-theme="crazy"] .vd-quick-settings-button:not([aria-expanded="true"]):hover { border-color: var(--vd-crazy-cyan); background: rgba(0, 229, 255, 0.24); }
@@ -406,7 +406,7 @@
 }
 
 /* A rainbow marker slides in at the left edge of a hovered row (the base pointer light also sets background-image,
-   hence the extra [class] for specificity). Unread notifications carry the same rail at rest. */
+   hence the extra [class] for specificity). */
 .desktop-body[data-theme="crazy"] :is(.vd-start-item, .vd-start-category, .vd-context-item, .vd-window-menu-item):not(:disabled)[class]:is(:hover, :focus-visible) {
     background-image: linear-gradient(180deg, #FFE600, #B6FF00, #00E5FF, #7A5CFF);
     background-repeat: no-repeat;
@@ -415,13 +415,6 @@
 }
 
 .desktop-body[data-theme="crazy"] :is(.vd-start-item, .vd-start-category, .vd-context-item, .vd-window-menu-item):not(:disabled)[class] { background-size: 0 70%; }
-
-.desktop-body[data-theme="crazy"] .vd-notification-item.unread {
-    background-image: linear-gradient(180deg, #FF2BD6, #FFE600, #B6FF00, #00E5FF, #7A5CFF);
-    background-repeat: no-repeat;
-    background-position: left center;
-    background-size: 4px 100%;
-}
 
 /* A sparkle scales in beside a hovered start menu category. */
 .desktop-body[data-theme="crazy"] .vd-start-category::after {
@@ -521,13 +514,15 @@
 
 /* The spaces overview shares the frame, the striped header and the sticker columns. */
 .desktop-body[data-theme="crazy"] :is(.vd-spaces-overview-panel, .vd-window-overview-panel) { border: 3px solid transparent; border-radius: 20px; background: linear-gradient(var(--vd-theme-panel-bg), var(--vd-theme-panel-bg)) padding-box, var(--vd-crazy-rainbow) border-box; }
-.desktop-body[data-theme="crazy"] .vd-spaces-overview-header { border-bottom: 2px solid rgba(18, 0, 43, 0.7); background: repeating-linear-gradient(135deg, rgba(255, 43, 214, 0.52) 0 12px, rgba(122, 92, 255, 0.4) 12px 24px), #33106E; }
-.desktop-body[data-theme="crazy"] .vd-spaces-overview-title { font: 400 18px/1.2 var(--vd-crazy-font-title); text-shadow: 0 2px 0 rgba(18, 0, 43, 0.85); }
+.desktop-body[data-theme="crazy"] :is(.vd-spaces-overview-header, .vd-window-overview-header) { border-bottom: 2px solid rgba(18, 0, 43, 0.7); background: repeating-linear-gradient(135deg, rgba(255, 43, 214, 0.52) 0 12px, rgba(122, 92, 255, 0.4) 12px 24px), #33106E; }
+.desktop-body[data-theme="crazy"] :is(.vd-spaces-overview-title, .vd-window-overview-heading h2) { color: var(--vd-crazy-yellow); font: 800 18px/1.2 var(--vd-crazy-font-label); letter-spacing: 0.02em; text-shadow: 0 2px 0 #12002B, 0 0 6px #12002B; }
 .desktop-body[data-theme="crazy"] .vd-spaces-overview-close { border: 2px solid #12002B; border-radius: 999px; background: var(--vd-crazy-pink); color: #000; font-weight: 700; }
 .desktop-body[data-theme="crazy"] .vd-spaces-overview-close:hover { background: var(--vd-crazy-yellow); }
 .desktop-body[data-theme="crazy"] .vd-space-column { border: 2px solid rgba(255, 246, 253, 0.4); border-radius: 14px; box-shadow: 3px 3px 0 rgba(255, 43, 214, 0.6); }
 .desktop-body[data-theme="crazy"] .vd-space-column.active { border-color: var(--vd-crazy-yellow); box-shadow: 3px 3px 0 var(--vd-crazy-cyan); }
-.desktop-body[data-theme="crazy"] .vd-shortcuts-panel > p { margin: 10px 16px 12px; line-height: 1.45; }
+.desktop-body[data-theme="crazy"] .vd-space-window-card { border: 2px solid rgba(255, 246, 253, 0.4); border-radius: 12px; box-shadow: 3px 3px 0 rgba(0, 229, 255, 0.55); transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), border-color 140ms ease; }
+.desktop-body[data-theme="crazy"] .vd-space-window-card:hover { border-color: var(--vd-crazy-yellow); transform: rotate(-1deg); }
+.desktop-body[data-theme="crazy"] .vd-shortcuts-panel > p { line-height: 1.45; }
 
 .desktop-body[data-theme="crazy"] :is(.vd-modal, .vd-file-dialog) {
     border: 3px solid transparent;
@@ -815,7 +810,8 @@
 
 /* Spotlight and the shortcuts overlay: sticker panels. */
 .desktop-body[data-theme="crazy"] :is(.vd-spotlight, .vd-shortcuts-panel) { border: 3px solid var(--vd-text); border-radius: 20px; background: #2A0A5C; box-shadow: 8px 8px 0 var(--vd-crazy-pink); }
-.desktop-body[data-theme="crazy"] :is(.vd-spotlight-label, .vd-shortcuts-heading) { color: var(--vd-crazy-lime); font: 400 11px/1.6 var(--vd-crazy-font-pixel); padding-top: 16px; }
+.desktop-body[data-theme="crazy"] .vd-spotlight-label { color: var(--vd-crazy-lime); font: 400 11px/1.6 var(--vd-crazy-font-pixel); padding-top: 16px; }
+.desktop-body[data-theme="crazy"] .vd-shortcuts-heading { color: var(--vd-crazy-yellow); font: 800 18px/1.2 var(--vd-crazy-font-label); letter-spacing: 0.02em; padding-top: 16px; }
 .desktop-body[data-theme="crazy"] .vd-spotlight-input { border: 2px solid var(--vd-theme-border-strong); border-radius: 999px; padding-inline: 16px; }
 .desktop-body[data-theme="crazy"] .vd-spotlight-input:focus { border-color: var(--vd-crazy-pink); }
 .desktop-body[data-theme="crazy"] .vd-spotlight-results { border-top: 2px dashed rgba(182, 255, 0, 0.4); }
@@ -833,6 +829,22 @@
 .desktop-body[data-theme="crazy"] .vd-shortcuts-list li:nth-child(5n) kbd { --vd-crazy-cap: var(--vd-crazy-orange); }
 .desktop-body[data-theme="crazy"] .vd-shortcuts-close { border: 2px solid #12002B; border-radius: 999px; background: var(--vd-crazy-pink); color: #000; }
 .desktop-body[data-theme="crazy"] .vd-shortcuts-close:hover { background: var(--vd-crazy-yellow); }
+
+/* Notification centre: unread entries are loud stickers with a rainbow bar, read ones stay quiet. */
+.desktop-body[data-theme="crazy"] .vd-notification-count { border: 2px solid #12002B; border-radius: 999px; background: var(--vd-crazy-pink); box-shadow: 2px 2px 0 var(--vd-crazy-cyan); color: #000; font-weight: 800; }
+.desktop-body[data-theme="crazy"] .vd-notification-clear { border: 2px solid rgba(217, 194, 255, 0.5); border-radius: 999px; }
+.desktop-body[data-theme="crazy"] .vd-notification-clear:hover:not(:disabled) { border-color: #12002B; background: var(--vd-crazy-yellow); color: #000; }
+.desktop-body[data-theme="crazy"] .vd-notification-policy { border-bottom: 2px dashed rgba(182, 255, 0, 0.4); }
+.desktop-body[data-theme="crazy"] .vd-notification-policy summary::after { color: var(--vd-crazy-cyan); opacity: 1; }
+.desktop-body[data-theme="crazy"] .vd-notification-list { gap: 9px; padding-inline: 10px 12px; }
+.desktop-body[data-theme="crazy"] .vd-notification-item { border: 2px solid rgba(217, 194, 255, 0.22); border-radius: 14px; }
+.desktop-body[data-theme="crazy"] .vd-notification-item:hover { border-color: rgba(255, 246, 253, 0.6); }
+.desktop-body[data-theme="crazy"] .vd-notification-item.unread { --vd-crazy-shadow: rgba(255, 43, 214, 0.8); border-color: var(--vd-crazy-pink); background: #46126F; box-shadow: 3px 3px 0 var(--vd-crazy-shadow); }
+.desktop-body[data-theme="crazy"] .vd-notification-item.unread:hover { background: #551784; }
+.desktop-body[data-theme="crazy"] .vd-notification-item.unread::before { width: 5px; border-radius: 999px; background: linear-gradient(180deg, #FF2BD6, #FFE600, #B6FF00, #00E5FF, #7A5CFF); }
+.desktop-body[data-theme="crazy"] .vd-notification-item.unread[data-level="error"] { --vd-crazy-shadow: var(--vd-crazy-orange); border-color: var(--vd-crazy-orange); background: #4A0B2E; }
+.desktop-body[data-theme="crazy"] .vd-notification-item.unread[data-level="error"]::before { background: var(--vd-crazy-orange); }
+.desktop-body[data-theme="crazy"] .vd-notification-item.unread .vd-notification-item-icon { border-radius: 10px; transform: rotate(-5deg); }
 
 /* Widgets: sticker cards that tilt when touched; the drawer shares the language. Sticky notes keep their paper. */
 .desktop-body[data-theme="crazy"] .vd-widget:not(.vd-sticky-note) { border: 2px solid rgba(255, 246, 253, 0.55); box-shadow: 4px 4px 0 rgba(255, 43, 214, 0.6); transition: height 200ms ease, rotate 240ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 200ms ease; }

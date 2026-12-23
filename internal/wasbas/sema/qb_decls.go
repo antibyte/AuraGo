@@ -237,22 +237,26 @@ func (c *checker) sharedVar(v *ast.DimVar, t types.Type, key string) *Symbol {
 // (B.4): a dynamic array with the item's rank and its As, suffix or DEF
 // element type. reDim then checks the item as in modern files.
 func (c *checker) qbReDim(it *ast.ReDimItem) {
-	if !c.qbAt(it.Name.S) || len(it.Dims) == 0 || c.qbLookup(it.Name) != nil {
+	id, ok := it.Name.(*ast.Ident)
+	if !ok {
 		return
 	}
-	key := fold(it.Name.Name)
+	if !c.qbAt(id.S) || len(it.Dims) == 0 || c.qbLookup(id) != nil {
+		return
+	}
+	key := fold(id.Name)
 	var elem types.Type
 	if it.Type != nil {
 		elem = c.resolveType(it.Type)
 	} else {
-		ch := c.typeChar(it.Name)
+		ch := c.typeChar(id)
 		elem, key = suffixType(ch), key+string(ch)
 	}
 	if elem == nil {
 		return
 	}
-	sym := c.qbDeclareVar(it.Name, types.NewArray(elem, len(it.Dims)), c.qbStorage(false), true, key)
-	sym.Decl = it.Name.S
+	sym := c.qbDeclareVar(id, types.NewArray(elem, len(it.Dims)), c.qbStorage(false), true, key)
+	sym.Decl = id.S
 }
 
 // checkDeclares compares every DECLARE of a QB file with the SUB or FUNCTION

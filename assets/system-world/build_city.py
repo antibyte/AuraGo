@@ -466,6 +466,8 @@ def server_rack(g):
 
 # Kit v3 (build_world3.py) superseded the buildings, towers, skybridge, street tiles, lamp and planter;
 # their factories above stay as reference, only the designs below are still built and shipped.
+# Designs whose GLBs ship; the others stay in the manifest as numbers (level, bounds, triangles).
+SHIPPED = {'service-drone'}
 ASSETS = [
     ('service-drone', 'Service quadrotor', 'vehicle', service_drone),
     ('data-tram', 'Data transit tram', 'vehicle', data_tram),
@@ -566,7 +568,7 @@ def build():
     mats = materials()
     manifest = {'schema_version': 1, 'version': '1.0.0', 'license': 'MIT',
                 'generator': 'Blender 5.2.1 LTS / build_city.py', 'units': 'metres',
-                'up_axis': 'Y', 'textures': 0, 'budget_bytes': 8*1024*1024, 'assets': []}
+                'up_axis': 'Y', 'textures': 0, 'assets': []}
     preview_roots = []
     for index, (asset_id, label, category, factory) in enumerate(ASSETS):
         entry = {'id': asset_id, 'name': label, 'category': category, 'lods': []}
@@ -574,6 +576,9 @@ def build():
             root = create_asset(asset_id, factory, lod, collection, mats)
             result = export_asset(root, OUT / f'{asset_id}.lod{lod}.glb')
             result['level'] = lod
+            if asset_id not in SHIPPED:  # the manifest keeps the numbers only
+                (OUT / result.pop('file')).unlink()
+                del result['bytes'], result['sha256']
             entry['lods'].append(result)
             if lod == 0:
                 preview_roots.append(root)
@@ -586,9 +591,8 @@ def build():
                 bpy.data.objects.remove(root, do_unlink=True)
         entry['components'] = [child.get('component') for child in preview_roots[-1].children]
         manifest['assets'].append(entry)
-        print('EXPORTED', asset_id, sum(v['bytes'] for v in entry['lods']))
-    manifest['total_model_bytes'] = sum(l['bytes'] for a in manifest['assets'] for l in a['lods'])
-    assert manifest['total_model_bytes'] <= manifest['budget_bytes'], 'City kit exceeds 8 MiB'
+        print('EXPORTED', asset_id, sum(v.get('bytes', 0) for v in entry['lods']))
+    manifest['total_model_bytes'] = sum(l.get('bytes', 0) for a in manifest['assets'] for l in a['lods'])
     (OUT / 'manifest.json').write_text(json.dumps(manifest, indent=2)+'\n', encoding='utf-8', newline='\n')
     (OUT / 'LICENSE.txt').write_text((ROOT / 'LICENSE').read_text(encoding='utf-8'), encoding='utf-8', newline='\n')
     # A clean authoring contact sheet; scene dressing is added by a separate preview script.

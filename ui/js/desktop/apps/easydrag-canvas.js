@@ -11,9 +11,13 @@
     const READABLE_PAD = 48;
     const ZOOMED_OUT = 0.7;
     const PORT_TIP_KEY = 'aurago.easydrag.hint.ports';
-    // CARD_TEXT_MAX is how many characters a card's summary value keeps; a longer one ends at a word
-    // with "…" and the card's tooltip holds the whole text.
-    const CARD_TEXT_MAX = 56;
+    // The minimap's size (the stylesheet draws it at the same), and how long it stays after a pan or zoom.
+    const MINI_W = 180;
+    const MINI_H = 112;
+    const MINI_HOLD_MS = 1200;
+    // GLIDE_MS is how long cards and wires travel to their places after an auto layout.
+    const GLIDE_MS = 260;
+    const QUICK_STARTS = ['trigger.schedule', 'trigger.webhook', 'trigger.manual', 'trigger.email'];
 
     // clip shortens text to about max characters at a word boundary (when one lies in the second half)
     // and adds "…"; text that fits stays as it is.
@@ -47,17 +51,21 @@
         const G = ED.geometry;
         const { t, esc } = ed;
         const bag = core.bag();
-        const nodeEls = new Map();
-        // signatures and states hold what each card's markup and its state (paintState) were
-        // drawn from, by node id.
-        const signatures = new Map();
-        const states = new Map();
         // renderStats counts card renders (renderNode), state paints (paintState) and wire draws
         // (wires.js); the b5 F6 check reads them to guard the cost of run events. The S0.0 counters
         // count calls of the other hot paths: wireScans (wires.js renderFor), groups (groups.js
         // render), allRects, minimap (drawMinimap), edgeNear and align (interact.js alignTo).
         // scripts/test-easydrag-render-baseline.mjs pins them; each is one ++ and does nothing else.
         if (!ed.renderStats) ed.renderStats = { cards: 0, paints: 0, wires: 0, wireScans: 0, groups: 0, allRects: 0, minimap: 0, edgeNear: 0, align: 0 };
+
+        // tip is a control's tooltip: its words and its shortcut.
+        function tip(key, action) {
+            const row = ED.actions && ED.actions.row(action);
+            return row && row.shortcut ? t(key) + ' (' + ED.actions.display(row.shortcut, t) + ')' : t(key);
+        }
+        function control(zoom, icon, key, action) {
+            return '<button type="button" class="ed-icon-btn" data-ed-zoom="' + zoom + '" title="' + esc(tip(key, action)) + '" aria-label="' + esc(t(key)) + '">' + core.icon(icon) + '</button>';
+        }
 
         const el = core.el(
             '<div class="ed-canvas" tabindex="0" role="application" aria-roledescription="' + esc(t('easydrag.ui.canvas_role')) + '" aria-label="' + esc(t('easydrag.ui.canvas_label')) + '">' +
@@ -67,18 +75,20 @@
             '<div class="ed-nodes"></div>' +
             '</div>' +
             '<div class="ed-overlay" aria-hidden="true"><div class="ed-select-box" hidden></div></div>' +
-            '<div class="ed-empty" hidden><div class="ed-empty-card">' + core.icon('bolt', 'ed-empty-icon') +
-            '<h3>' + esc(t('easydrag.ui.empty_title')) + '</h3><p>' + esc(t('easydrag.ui.empty_text')) + '</p>' +
-            '<button type="button" class="ed-btn ed-btn--primary" data-ed-empty-add>' + core.icon('plus') + '<span>' + esc(t('easydrag.ui.empty_action')) + '</span></button></div></div>' +
+            emptyMarkup() +
             '<div class="ed-port-tip" data-ed-port-tip hidden>' + core.icon('info') + '<span>' + esc(t('easydrag.ui.port_tip')) + '</span>' +
             '<button type="button" class="ed-icon-btn" data-ed-port-tip-close aria-label="' + esc(t('easydrag.ui.port_tip_dismiss')) + '" title="' + esc(t('easydrag.ui.port_tip_dismiss')) + '">' + core.icon('x') + '</button></div>' +
+            // fit | out, percentage, in | tidy; each tooltip names its shortcut
             '<div class="ed-zoom" role="toolbar" aria-label="' + esc(t('easydrag.ui.zoom_label')) + '">' +
-            '<button type="button" class="ed-icon-btn" data-ed-zoom="out" title="' + esc(t('easydrag.ui.zoom_out')) + '" aria-label="' + esc(t('easydrag.ui.zoom_out')) + '">' + core.icon('minus') + '</button>' +
-            '<button type="button" class="ed-zoom-value" data-ed-zoom="reset" title="' + esc(t('easydrag.ui.zoom_reset')) + '">100%</button>' +
-            '<button type="button" class="ed-icon-btn" data-ed-zoom="in" title="' + esc(t('easydrag.ui.zoom_in')) + '" aria-label="' + esc(t('easydrag.ui.zoom_in')) + '">' + core.icon('plus') + '</button>' +
-            '<button type="button" class="ed-icon-btn" data-ed-zoom="fit" title="' + esc(t('easydrag.ui.zoom_fit')) + ' (' + esc(core.shortcut('Shift+1')) + ')" aria-label="' + esc(t('easydrag.ui.zoom_fit')) + '">' + core.icon('fit') + '</button>' +
+            control('fit', 'fit', 'easydrag.ui.zoom_fit', 'view.zoom_fit') +
+            '<span class="ed-zoom-sep" role="separator"></span>' +
+            control('out', 'minus', 'easydrag.ui.zoom_out', 'view.zoom_out') +
+            '<button type="button" class="ed-zoom-value" data-ed-zoom="reset" title="' + esc(tip('easydrag.ui.zoom_reset', 'view.zoom_reset')) + '">100%</button>' +
+            control('in', 'plus', 'easydrag.ui.zoom_in', 'view.zoom_in') +
+            '<span class="ed-zoom-sep" role="separator"></span>' +
+            '<button type="button" class="ed-icon-btn" data-ed-canvas-cmd="auto-layout" title="' + esc(tip('easydrag.ui.auto_layout', 'edit.auto_layout')) + '" aria-label="' + esc(t('easydrag.ui.auto_layout')) + '">' + core.icon('tidy') + '</button>' +
             '</div>' +
-            '<div class="ed-minimap" title="' + esc(t('easydrag.ui.minimap')) + '"><svg viewBox="0 0 200 130" preserveAspectRatio="xMidYMid meet"><g class="ed-minimap-wires"></g><g class="ed-minimap-nodes"></g><rect class="ed-minimap-view" rx="3"></rect></svg></div>' +
+            '<div class="ed-minimap is-whole" title="' + esc(t('easydrag.ui.minimap')) + '"><svg viewBox="0 0 ' + MINI_W + ' ' + MINI_H + '" preserveAspectRatio="xMidYMid meet"><g class="ed-minimap-wires"></g><g class="ed-minimap-nodes"></g><rect class="ed-minimap-view" rx="3"></rect></svg></div>' +
             '<div class="ed-sr-only" aria-live="polite" data-ed-live></div>' +
             '</div>');
 
@@ -91,6 +101,23 @@
         const nodesHost = el.querySelector('.ed-nodes');
         const wiresSvg = el.querySelector('.ed-wires');
         const emptyEl = el.querySelector('.ed-empty');
+
+        // emptyMarkup is the empty flow's stage: a large "+" (the quick-add with the triggers), one tile per common trigger that
+        // places it at once, and two quiet links. A block has no triggers of its own, so it keeps the "+" only.
+        function emptyMarkup() {
+            const tiles = ed.isBlock ? '' : QUICK_STARTS.map(type => {
+                const info = ed.catalog.types.get(type);
+                return info ? '<button type="button" class="ed-start-tile" data-ed-quick-start="' + esc(type) + '" data-cat="' + esc(core.catOf(info)) + '">' +
+                    '<span class="ed-palette-tile">' + core.icon(info.icon) + '</span><span class="ed-start-name">' + esc(info.label) + '</span></button>' : '';
+            }).join('');
+            const link = (name, text) => '<button type="button" class="ed-start-link" data-ed-empty-link="' + name + '">' + esc(text) + '</button>';
+            return '<div class="ed-empty" hidden><div class="ed-start">' +
+                '<button type="button" class="ed-start-add" data-ed-empty-add><span class="ed-start-plus">' + core.icon('plus') + '</span><span>' + esc(t('easydrag.ui.empty_first_step')) + '</span></button>' +
+                (tiles ? '<div class="ed-start-tiles" role="group" aria-label="' + esc(t('easydrag.ui.empty_title')) + '">' + tiles + '</div>' +
+                    '<p class="ed-start-more">' + link('templates', t('easydrag.ui.empty_or_template')) +
+                    (ED.authoring ? '<span aria-hidden="true">·</span>' + link('describe', t('easydrag.ui.authoring_title')) : '') + '</p>' : '') +
+                '</div></div>';
+        }
         const zoomValue = el.querySelector('.ed-zoom-value');
         const minimap = el.querySelector('.ed-minimap svg');
         const minimapWires = minimap.querySelector('.ed-minimap-wires');
@@ -112,18 +139,9 @@
         // Every timeout the canvas starts is tracked, so dispose can clear the ones still pending.
         const timers = new Set();
         let animTimer = 0;
+        let handMoves = 0;
         let miniDrag = null;
         const voice = core.announcer(liveEl);
-        // toolsOn holds the cards whose tool buttons are tab stops (the selected ones), by node id.
-        const toolsOn = new Map();
-        // named holds the key and label each card was drawn with; a change to them can alter
-        // the summaries of other cards that reference the node.
-        const named = new Map();
-        // keyIndex maps node keys to nodes for summaries; it is rebuilt when the model or its version
-        // changes (a run view brings its own model, which starts at version 0 again).
-        let keyIndex = new Map();
-        let keyIndexModel = null;
-        let keyIndexVersion = -1;
         // The minimap geometry is redrawn only when the model, the document version, or a scale
         // so small that cards need their minimum size changes. minimapMarks is the selection tick
         // last copied onto those rects; selection and run status do not rebuild the layer.
@@ -134,8 +152,7 @@
 
         // forgetCaches drops what was cached for the current document (on a reset).
         function forgetCaches() {
-            keyIndexModel = null;
-            keyIndexVersion = -1;
+            cards.forget();
             minimapModel = null;
             minimapKey = '';
             minimapMarks = -1;
@@ -149,6 +166,7 @@
 
         function cancel(id) { clearTimeout(id); timers.delete(id); }
 
+        const cards = ED.card.create(ed, { canvas: el, host: nodesHost, later });
         const viewFrame = core.frame(applyView);
         const minimapFrame = core.frame(drawMinimap);
         const listUpdate = core.debounce(drawList, 400);
@@ -175,7 +193,8 @@
         function applyView() {
             const v = ed.view;
             world.style.transform = 'translate(' + v.x + 'px,' + v.y + 'px) scale(' + v.zoom + ')';
-            const step = 24 * v.zoom;
+            // far out every second dot goes, else they close up into a haze
+            const step = (v.zoom < 0.5 ? 48 : 24) * v.zoom;
             grid.style.backgroundSize = step + 'px ' + step + 'px';
             grid.style.backgroundPosition = v.x + 'px ' + v.y + 'px';
             el.classList.toggle('is-zoomed-out', v.zoom < ZOOMED_OUT);
@@ -188,6 +207,8 @@
         function setView(view, opts) {
             const v = view && typeof view === 'object' ? view : {};
             ed.view = { x: Number.isFinite(v.x) ? v.x : 0, y: Number.isFinite(v.y) ? v.y : 0, zoom: G.clampZoom(v.zoom) };
+            // peek marks a move by the person's own hand (drag, wheel, zoom, minimap).
+            if (opts && opts.peek) { handMoves++; peek(); }
             el.classList.toggle('is-animating', !!(opts && opts.animate) && (ED.delight ? ED.delight.allow('view') : !matchMedia('(prefers-reduced-motion: reduce)').matches));
             if (opts && opts.animate) {
                 cancel(animTimer);
@@ -215,8 +236,12 @@
             }
             const outline = find('.ed-node-region.is-outline');
             if (outline && typeof getComputedStyle === 'function' && getComputedStyle(outline).position === 'absolute') left = Math.max(left, clampCover(outline.getBoundingClientRect().right - s.left, s.w));
-            if (s.w - left - right < 240) return { left: 0, w: s.w, h: s.h };
-            return { left, w: s.w - left - right, h: s.h };
+            // The floating run dock covers the bottom edge (easydrag-dock.js).
+            const dock = find('.ed-dock');
+            const under = dock && dock.offsetHeight && typeof getComputedStyle === 'function' && getComputedStyle(dock).position === 'absolute' ? dock.offsetHeight + 16 : 0;
+            const h = Math.max(0, s.h - under) || s.h;
+            if (s.w - left - right < 240) return { left: 0, w: s.w, h };
+            return { left, w: s.w - left - right, h };
         }
 
         function clampCover(value, max) { return Number.isFinite(value) ? Math.min(max, Math.max(0, value)) : 0; }
@@ -290,7 +315,7 @@
         function zoomBy(factor, center) {
             const s = size();
             const point = center || { x: s.w / 2, y: s.h / 2 };
-            setView(G.zoomAt(ed.view, ed.view.zoom * factor, point));
+            setView(G.zoomAt(ed.view, ed.view.zoom * factor, point), { peek: true });
         }
 
         // centerOn puts a step in the middle of the free part of the canvas, at a readable zoom.
@@ -298,23 +323,52 @@
             if (ed.groups) ed.groups.expandFor(id);
             const rect = nodeRect(id);
             if (!rect) return;
-            const a = visibleArea();
             const zoom = Math.max(ed.view.zoom, READABLE_ZOOM);
+            // With the result panel open the other cards in view matter too (and the dock).
+            if (ed.results && ed.results.isOpen()) { reveal(rect, zoom, true); return; }
+            const a = visibleArea();
             setView({ x: a.left + a.w / 2 - (rect.x + rect.w / 2) * zoom, y: a.h / 2 - (rect.y + rect.h / 2) * zoom, zoom }, opts);
         }
 
         // Panel changes move only an obscured selection, retaining the user's zoom and context.
         function ensureSelected() {
-            if (ed.selection.size !== 1 || ed.root.classList.contains('is-inspector')) return;
-            const id = ed.selection.values().next().value;
+            if (ed.selection.size > 1 || ed.root.classList.contains('is-inspector')) return;
+            // Without a selection the step the open result panel tells about stays in view.
+            const id = ed.selection.size ? ed.selection.values().next().value : ed.focusStep && ed.focusStep();
+            if (!id) return;
             const rect = ed.groups ? ed.groups.visualRect(id) : nodeRect(id);
             if (!rect) return;
+            if (ed.results && ed.results.isOpen()) { if (!ed.results.held()) reveal(rect, ed.view.zoom); return; }
             const a = visibleArea(), v = ed.view, pad = 24;
             const left = rect.x * v.zoom + v.x, top = rect.y * v.zoom + v.y;
             const width = rect.w * v.zoom, height = rect.h * v.zoom;
             const dx = width > a.w - pad * 2 ? a.left + a.w / 2 - left - width / 2 : Math.max(a.left + pad - left, Math.min(0, a.left + a.w - pad - left - width));
             const dy = height > a.h - pad * 2 ? a.h / 2 - top - height / 2 : Math.max(pad - top, Math.min(0, a.h - pad - top - height));
             if (dx || dy) setView({ x: v.x + dx, y: v.y + dy, zoom: v.zoom });
+        }
+
+        // reveal pans (never zooms) for the open result panel: the chosen card into the horizontal view (to
+        // its middle with centred), then vertically so that every card standing in that view lies between
+        // the header and the run dock. Too tall for that, the cards beside the dock may reach the canvas's
+        // foot; still too tall, the chosen card goes to the middle.
+        function reveal(rect, zoom, centred) {
+            const a = visibleArea(), v = ed.view, side = 24, head = 14, foot = 6;
+            const sx = r => (r.x - rect.x) * zoom + rect.x * v.zoom + v.x;
+            const sy = r => (r.y - rect.y) * zoom + rect.y * v.zoom + v.y;
+            const left = sx(rect), width = rect.w * zoom;
+            const dx = centred || width > a.w - side * 2 ? a.left + a.w / 2 - left - width / 2 : Math.max(a.left + side - left, Math.min(0, a.left + a.w - side - left - width));
+            const inView = allRects().filter(r => { const mid = sx(r) + dx + r.w * zoom / 2; return mid > a.left && mid < a.left + a.w; }).concat(rect);
+            const lowest = head - Math.min(...inView.map(sy));
+            const highest = floor => Math.min(...inView.map(r => floor(r) - sy(r) - r.h * zoom));
+            const dock = ed.root.querySelector && ed.root.querySelector('.ed-dock');
+            const box = a.h < size().h && dock && dock.getBoundingClientRect ? dock.getBoundingClientRect() : null;
+            const under = r => !!box && sx(r) + dx < box.right - size().left && sx(r) + dx + r.w * zoom > box.left - size().left;
+            let most = highest(() => a.h - foot);
+            if (lowest > most) most = highest(r => (under(r) ? a.h : size().h) - foot);
+            const dy = lowest <= most ? Math.max(lowest, Math.min(most, 0)) : a.h / 2 - sy(rect) - rect.h * zoom / 2;
+            const next = { x: (rect.x * v.zoom + v.x + dx) - rect.x * zoom, y: (rect.y * v.zoom + v.y + dy) - rect.y * zoom, zoom };
+            if (Math.abs(next.x - v.x) < 1 && Math.abs(next.y - v.y) < 1 && zoom === v.zoom) return;
+            setView(next, { animate: !ed.root.classList.contains('is-resizing-panel') });
         }
 
         function focusSelection() {
@@ -342,270 +396,42 @@
 
         // ── node cards ──────────────────────────────────────────────────────────
 
-        function displayValue(n, i, name, max) {
-            const spec = (i.params || []).find(p => p.name === name);
-            let value = n.params[name];
-            if (value === undefined && spec) value = spec.default;
-            if (value === undefined || value === null || value === '') return '';
-            if (spec && Array.isArray(spec.options)) {
-                const opt = spec.options.find(o => String(o.value) === String(value));
-                if (opt) return opt.card_label || opt.label;
-            }
-            if (typeof value === 'object') return Array.isArray(value) ? t('easydrag.ui.summary_items', { count: value.length }) : '';
-            let text = String(value).replace(/\{\{\s*([a-z][a-z0-9_]*)([^}]*)\}\}/g, (m, root, rest) => {
-                const src = byKey(root);
-                const label = src ? src.label : root;
-                const field = rest.replace(/\|.*$/, '').trim().replace(/^\./, '');
-                return '‹' + label + (field ? ' › ' + field : '') + '›';
-            });
-            text = text.replace(/\s+/g, ' ').trim();
-            return clip(text, max);
-        }
-
-        // byKey looks a node up by key like model.byKey (the first node wins), without a scan per call.
-        function byKey(key) {
-            if (keyIndexModel !== ed.model || keyIndexVersion !== ed.model.version) {
-                keyIndex = new Map();
-                ed.model.doc.nodes.forEach(n => { if (!keyIndex.has(n.key)) keyIndex.set(n.key, n); });
-                keyIndexModel = ed.model;
-                keyIndexVersion = ed.model.version;
-            }
-            return keyIndex.get(key) || null;
-        }
-
-        function summary(n, i, max) {
-            if (!i) return n.type;
-            const text = String(i.summary || '').replace(/\{([a-z_]+)\}/g, (m, name) => displayValue(n, i, name, max)).trim();
-            return text.replace(/^[·\s]+|[·\s]+$/g, '');
-        }
-
-        function statusOf(id) {
-            const step = ed.run && ed.run.steps && ed.run.steps.get(id);
-            return step ? step.status : '';
-        }
-
-        // issueCounts counts the open error issues per step once per pass (a scan per card was O(V·I)).
-        function issueCounts() {
-            const counts = new Map();
-            (ed.issues || []).forEach(is => { if (is && is.severity === 'error' && is.node_id) counts.set(is.node_id, (counts.get(is.node_id) || 0) + 1); });
-            return counts;
-        }
-
-        // paintCard brings a card's run status, badges, error box and accessible name up to date when
-        // they changed, without touching its markup: run events and new issues come through here (F6).
-        // The signature holds everything a run event or an issue can change on a card.
-        function paintCard(n, counts) {
-            const card = nodeEls.get(n.id);
-            if (!card) return;
-            const status = statusOf(n.id);
-            const step = ed.run && ed.run.steps && ed.run.steps.get(n.id);
-            const issues = counts.get(n.id) || 0;
-            const state = JSON.stringify([status, step && step.duration_ms, step && step.error_code, step && step.error_message, step && !!step.effect_uncertain, ed.run && ed.run.mode, issues]);
-            if (states.get(n.id) === state) return;
-            states.set(n.id, state);
-            const nextClass = classesFor(n) + (card.classList.contains('is-new') ? ' is-new' : '');
-            if (card.className !== nextClass) card.className = nextClass;
-            paintState(card, n, info(n), status, step, issues);
-        }
-
-        // cardName is a card's accessible name (U7): its label and its state (turned off, not set up or
-        // blocked, open issues, the run status), so a screen reader hears more than the name.
-        function cardName(n, i, status, issues) {
-            const parts = [n.label || (i && i.label) || n.type];
-            if (n.settings && n.settings.disabled) parts.push(t('easydrag.ui.card_state_off'));
-            const avail = i ? (i.availability || {}).state : '';
-            if (!i) parts.push(t('easydrag.ui.badge_unknown'));
-            else if (avail === 'needs_setup') parts.push(t('easydrag.ui.badge_needs_setup'));
-            else if (avail === 'blocked') parts.push(t('easydrag.ui.badge_blocked'));
-            if (issues) parts.push(t('easydrag.ui.badge_incomplete'));
-            if (status) parts.push(ED.status.word(t, ED.status.ofStep((ed.run && ed.run.steps && ed.run.steps.get(n.id)) || { status }, !!ed.run && ed.run.mode === 'simulation')));
-            return parts.join(', ');
-        }
-
-        // badgesMarkup draws a card's badges: availability, risk, open issues and the run status
-        // with its duration.
-        function badgesMarkup(n, i, status, step, issues) {
-            const avail = i ? (i.availability || {}).state : 'missing';
-            const badges = [];
-            if (!i) badges.push('<span class="ed-badge ed-badge--warn" title="' + esc(t('easydrag.ui.badge_unknown')) + '">' + core.icon('alert') + '</span>');
-            else if (avail === 'needs_setup') badges.push('<span class="ed-badge ed-badge--warn" title="' + esc(t('easydrag.ui.badge_needs_setup')) + '">' + core.icon('settings') + '</span>');
-            else if (avail === 'blocked') badges.push('<span class="ed-badge ed-badge--warn" title="' + esc(t('easydrag.ui.badge_blocked')) + '">' + core.icon('lock') + '</span>');
-            if (i && i.risky) badges.push('<span class="ed-badge ed-badge--risk" title="' + esc(t('easydrag.ui.badge_risky')) + '">' + core.icon('alert') + '</span>');
-            if (issues) badges.push('<span class="ed-badge ed-badge--issue" title="' + esc(t('easydrag.ui.badge_incomplete')) + '"></span>');
-            if (status) {
-                const value = ED.status.ofStep(step || { status }, !!ed.run && ed.run.mode === 'simulation');
-                const dur = step && step.duration_ms ? ' · ' + core.fmt.duration(step.duration_ms) : '';
-                badges.push(ED.status.disc(value, 18, { t, title: ED.status.word(t, value) + dur }));
-            }
-            return badges.join('');
-        }
-
-        // paintState shows what runs and checks change on a card (badges, run status, a failed
-        // step's error) in place: the card's markup, its tool buttons among it, stays, so a focused
-        // tool keeps the focus while a run goes on.
-        function paintState(card, n, i, status, step, issues) {
-            ed.renderStats.paints++;
-            card.setAttribute('aria-label', cardName(n, i, status, issues));
-            const badges = card.querySelector('.ed-node-badges');
-            if (badges) badges.innerHTML = badgesMarkup(n, i, status, step, issues);
-            const text = status === 'error' && step ? core.stepErrorText(t, step) : '';
-            let box = card.querySelector('.ed-node-error');
-            if (!text) { if (box) box.remove(); return; }
-            if (!box) {
-                box = document.createElement('div');
-                box.className = 'ed-node-error';
-                card.appendChild(box);
-            }
-            box.textContent = text;
-        }
-
-        // cardMarkup draws a card without its state (paintState fills the badges and the error).
-        function cardMarkup(n, sum, whole) {
-            const i = info(n);
-            const ports = ed.model.outputs(n);
-            const ins = ed.model.inputs(n);
-            const h = G.nodeHeight(Math.max(ports.length, ins.length));
-            const inPorts = ins.map((p, idx) => '<span class="ed-port ed-port--in" data-ed-port="' + esc(p) + '" data-ed-side="in" style="top:' + (ins.length > 1 ? G.PORT_TOP + idx * G.PORT_PITCH : h / 2) + 'px"></span>').join('');
-            const outPorts = ports.map((p, idx) => {
-                const y = ports.length > 1 ? G.PORT_TOP + idx * G.PORT_PITCH : h / 2;
-                const showLabel = ports.length > 1 || p !== 'out';
-                const label = portLabel(t, n, p);
-                return '<span class="ed-port ed-port--out" data-ed-port="' + esc(p) + '" data-ed-side="out" style="top:' + y + 'px">' +
-                    (showLabel ? '<span class="ed-port-label">' + esc(label) + '</span>' : '') +
-                    '<button type="button" class="ed-port-add" tabindex="-1" data-ed-port-add="' + esc(p) + '" aria-label="' + esc(t('easydrag.ui.port_add')) + '">' + core.icon('plus') + '</button></span>';
-            }).join('');
-            const ro = ed.readonly || ed.runView;
-            const tools = ro ? '' : '<div class="ed-node-tools" role="toolbar" aria-label="' + esc(t('easydrag.ui.node_tools', { name: n.label || (i && i.label) || n.type })) + '">' +
-                ED.actions.TOOLS.map(([tool, action]) => toolButton(tool, action, n.id)).join('') + '</div>';
-            // Without a summary the second line names the type, or, while the step still carries the
-            // type's own label, describes it: the card does not say the same thing twice.
-            const typeLine = !i ? n.type : n.label && n.label !== i.label ? i.label : (i.description || '');
-            const label = esc(n.label || (i && i.label) || n.type);
-            return '<div class="ed-node-tile">' + core.icon(i ? i.icon : 'tool') + '</div>' +
-                '<div class="ed-node-body"><div class="ed-node-label" title="' + label + '">' + label + '</div>' +
-                (sum ? '<div class="ed-node-summary"' + (whole && whole !== sum ? ' title="' + esc(whole) + '"' : '') + '>' + esc(sum) + '</div>' : typeLine ? '<div class="ed-node-summary ed-node-summary--muted" title="' + esc(typeLine) + '">' + esc(typeLine) + '</div>' : '') + '</div>' +
-                '<div class="ed-node-badges"></div>' + inPorts + outPorts + tools;
-        }
-
-        // Tool buttons start outside the tab order: one stop per action on every card would bury
-        // the canvas. syncTools makes the selected card's tools tab stops. Each tool is a registry action: its
-        // label, shortcut and the reason it is unavailable come from ED.actions.button (null: not bound here).
-        function toolButton(tool, action, id) {
-            const attrs = ED.actions.button(action, { host: ed, node: id, cached: true });
-            return attrs ? '<button type="button" class="ed-node-tool" tabindex="-1" data-ed-node-tool="' + tool + '"' + ED.actions.attrString(attrs) + '>' + core.icon(ED.actions.row(action).glyph) + '</button>' : '';
-        }
-
-        function syncTools(card, id) {
-            const on = ed.selection.has(id);
-            if (toolsOn.get(id) === on) return;
-            toolsOn.set(id, on);
-            card.querySelectorAll('.ed-node-tool').forEach(b => b.setAttribute('tabindex', on ? '0' : '-1'));
-        }
-
-        function classesFor(n) {
-            const i = info(n);
-            const cls = ['ed-node'];
-            if (i && i.trigger) cls.push('is-trigger');
-            if (ed.selection.has(n.id)) cls.push('is-selected');
-            if (n.settings.disabled) cls.push('is-disabled');
-            if (!i || (i.availability && i.availability.state !== 'available')) cls.push('is-unavailable');
-            const status = statusOf(n.id);
-            if (status) cls.push('status-' + status);
-            if (ed.readonly || ed.runView) cls.push('is-readonly');
-            return cls.join(' ');
-        }
-
-        function renderNode(n, counts) {
-            ed.renderStats.cards++;
-            let card = nodeEls.get(n.id);
-            if (!card) {
-                card = document.createElement('div');
-                card.dataset.nodeId = n.id;
-                card.setAttribute('role', 'group');
-                nodeEls.set(n.id, card);
-                nodesHost.appendChild(card);
-                if (!ed.initialRender) {
-                    card.classList.add('is-new');
-                    later(() => card.classList.remove('is-new'), 400);
-                }
-            }
-            const i = info(n);
-            card.className = classesFor(n) + (card.classList.contains('is-new') ? ' is-new' : '');
-            card.hidden = !!(ed.groups && ed.groups.hidden(n.id));
-            card.dataset.cat = core.catOf(i);
-            card.style.transform = 'translate(' + n.position.x + 'px,' + n.position.y + 'px)';
-            card.style.height = G.nodeHeight(outCount(n)) + 'px';
-            named.set(n.id, n.key + '|' + n.label);
-            // The summary shows the labels of referenced nodes, so it is part of the signature. The
-            // selection is not: it only sets the is-selected class. A run's status, duration and
-            // error and the open issues are not either: paintState updates them in place, so run
-            // events never replace the tool buttons (a focused one would drop the focus to body).
-            const sum = summary(n, i, CARD_TEXT_MAX);
-            const sig = JSON.stringify([n.label, n.type, n.params, n.settings, i && i.availability, !!ed.runView, ed.readonly, ed.model.outputs(n), sum]);
-            // A rebuild replaces the tool buttons: a tool that had the focus (Disable from the
-            // keyboard changes the step) gives it to its new button with the same action.
-            let focusedTool = null;
-            if (signatures.get(n.id) !== sig) {
-                const active = document.activeElement;
-                if (active && active !== card && card.contains(active) && active.dataset) focusedTool = active.dataset.edNodeTool || null;
-                signatures.set(n.id, sig);
-                states.delete(n.id);
-                card.innerHTML = cardMarkup(n, sum, summary(n, i, Infinity));
-                toolsOn.delete(n.id);
-            }
-            paintCard(n, counts || issueCounts());
-            syncTools(card, n.id);
-            // Only a selected card's tools are tab stops: the focus of a card no longer selected
-            // (Escape, then Ctrl+Z) goes to the canvas instead.
-            if (focusedTool) {
-                const tool = ed.selection.has(n.id) && Array.from(card.querySelectorAll('[data-ed-node-tool]')).find(b => b.dataset.edNodeTool === focusedTool);
-                (tool || el).focus({ preventScroll: true });
-            }
-        }
-
-        // relabelled reports whether a change added or removed one of these nodes or gave it a new key
-        // or label; each can change what the summaries of other cards show.
-        function relabelled(ids) {
-            return (ids || []).some(id => {
-                const n = ed.model.node(id);
-                const was = named.get(id);
-                return n ? was !== n.key + '|' + n.label : was !== undefined;
-            });
-        }
-
-        function renderNodes(ids) {
-            const counts = issueCounts();
+        // renderNodes redraws these cards. The open output ends are marked again when a card got new
+        // markup or wires changed (wiring): a removed wire does not redraw the card it left.
+        function renderNodes(ids, wiring) {
+            const counts = cards.issueCounts();
+            let rebuilt = false;
             (ids || []).forEach(id => {
                 const n = ed.model.node(id);
-                if (n) renderNode(n, counts);
-                else removeNode(id);
+                if (n) rebuilt = cards.render(n, counts) || rebuilt;
+                else cards.remove(id);
             });
+            if (rebuilt || wiring) markPorts();
             afterRender();
         }
 
-        function removeNode(id) {
-            const card = nodeEls.get(id);
-            if (card) card.remove();
-            nodeEls.delete(id);
-            signatures.delete(id);
-            states.delete(id);
-            named.delete(id);
-            toolsOn.delete(id);
+        function markPorts() {
+            cards.markPorts(new Set(ed.model.doc.edges.map(e => e.source.node + '\n' + e.source.port)));
         }
 
         function render() {
             const present = new Set(ed.model.doc.nodes.map(n => n.id));
-            Array.from(nodeEls.keys()).forEach(id => { if (!present.has(id)) removeNode(id); });
-            const counts = issueCounts();
-            ed.model.doc.nodes.forEach(n => renderNode(n, counts));
+            cards.ids().forEach(id => { if (!present.has(id)) cards.remove(id); });
+            const counts = cards.issueCounts();
+            ed.model.doc.nodes.forEach(n => cards.render(n, counts));
+            markPorts();
             afterRender();
         }
 
+        let tidyShape = '';
         function afterRender() {
-            emptyEl.hidden = ed.model.doc.nodes.length > 0 || !!ed.runView;
+            emptyEl.hidden = ed.model.doc.nodes.length > 0 || !!ed.runView || !!ed.readonly;
             minimapFrame.request();
             listUpdate();
             syncPortTip();
+            // Its look depends on these three only; asking the registry on every drag frame would cost.
+            const shape = [!!ed.readonly, !!ed.runView, ed.model.doc.nodes.length > 1].join();
+            if (shape !== tidyShape) { tidyShape = shape; syncTidy(); }
         }
 
         // The run painted last and how far its change log (ed.run.changes, runs.js) was followed. A new
@@ -615,43 +441,54 @@
         function onRun() {
             const run = ed.run;
             const log = run && Array.isArray(run.changes) ? run.changes : null;
-            const counts = issueCounts();
+            const counts = cards.issueCounts();
             if (!run || run !== runShown || !log || runSeen > log.length) {
                 runShown = run;
                 runSeen = log ? log.length : 0;
-                ed.model.doc.nodes.forEach(n => paintCard(n, counts));
+                ed.model.doc.nodes.forEach(n => cards.paint(n, counts));
             } else {
                 const ids = new Set(log.slice(runSeen));
                 runSeen = log.length;
-                ids.forEach(id => { const n = ed.model.node(id); if (n) paintCard(n, counts); });
+                ids.forEach(id => { const n = ed.model.node(id); if (n) cards.paint(n, counts); });
             }
             selectionTick++;
             minimapFrame.request();
         }
 
         function onIssues() {
-            const counts = issueCounts();
-            ed.model.doc.nodes.forEach(n => paintCard(n, counts));
+            const counts = cards.issueCounts();
+            ed.model.doc.nodes.forEach(n => cards.paint(n, counts));
             selectionTick++;
             minimapFrame.request();
         }
 
-        // refreshSelection updates the card classes and the tools' tab stops only: card markup does
-        // not show the selection.
+        // refreshSelection updates the card classes and the tools' tab stops.
         function refreshSelection() {
-            ed.model.doc.nodes.forEach(n => {
-                const card = nodeEls.get(n.id);
-                if (!card) return;
-                const nextClass = classesFor(n) + (card.classList.contains('is-new') ? ' is-new' : '');
-                if (card.className !== nextClass) card.className = nextClass;
-                syncTools(card, n.id);
-            });
+            // several selected cards: a toolbar of its own shows only on the one under the pointer
+            el.classList.toggle('is-multi', ed.selection.size > 1);
+            ed.model.doc.nodes.forEach(n => cards.refresh(n));
             listEl.querySelectorAll('[data-ed-focus-node]').forEach(button => button.setAttribute('aria-current', ed.selection.has(button.dataset.edFocusNode) ? 'step' : 'false'));
             selectionTick++;
             minimapFrame.request();
         }
 
         // ── minimap ─────────────────────────────────────────────────────────────
+
+        // The minimap shows while the person pans or zooms and stays MINI_HOLD_MS, and as long as the
+        // pointer is on it or on the controls; is-whole hides it when the whole flow is in view anyway.
+        // It is drawn all the time, so it is current the moment it appears.
+        const miniBox = el.querySelector('.ed-minimap');
+        let miniTimer = 0;
+        let miniHeld = 0;
+        function peek() {
+            miniBox.classList.add('is-shown');
+            cancel(miniTimer);
+            if (!miniHeld && !miniDrag) miniTimer = later(() => miniBox.classList.remove('is-shown'), MINI_HOLD_MS);
+        }
+        [miniBox, el.querySelector('.ed-zoom')].forEach(host => {
+            bag.listen(host, 'pointerenter', () => { miniHeld++; peek(); syncTidy(); });
+            bag.listen(host, 'pointerleave', () => { miniHeld = Math.max(0, miniHeld - 1); peek(); });
+        });
 
         // drawMinimap draws the node layer in world coordinates and places it with a transform, so a
         // pan or zoom only moves the layer and the view rectangle.
@@ -660,10 +497,13 @@
             const rects = allRects();
             const s = size();
             const viewRect = { x: -ed.view.x / ed.view.zoom, y: -ed.view.y / ed.view.zoom, w: s.w / ed.view.zoom, h: s.h / ed.view.zoom };
+            const flow = G.bounds(rects);
+            miniBox.classList.toggle('is-whole', !flow || (flow.x >= viewRect.x && flow.y >= viewRect.y && flow.x + flow.w <= viewRect.x + viewRect.w && flow.y + flow.h <= viewRect.y + viewRect.h));
             const box = G.bounds(rects.concat([viewRect]));
-            const scale = Math.min(200 / box.w, 130 / box.h);
-            const ox = (200 - box.w * scale) / 2 - box.x * scale;
-            const oy = (130 - box.h * scale) / 2 - box.y * scale;
+            // 6 px of air inside the frame, so neither a card nor the view box runs into it
+            const scale = Math.min((MINI_W - 12) / box.w, (MINI_H - 12) / box.h);
+            const ox = (MINI_W - box.w * scale) / 2 - box.x * scale;
+            const oy = (MINI_H - box.h * scale) / 2 - box.y * scale;
             minimap.dataset.scale = scale;
             minimap.dataset.ox = ox;
             minimap.dataset.oy = oy;
@@ -687,7 +527,7 @@
                 const rectsMarkup = ed.model.doc.nodes.map(n => {
                     if (ed.groups && ed.groups.hidden(n.id)) return '';
                     const rc = G.nodeRect(n.position, outCount(n));
-                    const st = statusOf(n.id);
+                    const st = cards.statusOf(n.id);
                     return '<rect x="' + rc.x + '" y="' + rc.y + '" width="' + Math.max(minSize, rc.w).toFixed(1) + '" height="' + Math.max(minSize, rc.h).toFixed(1) +
                         '" rx="12" data-node-id="' + esc(n.id) + '" data-cat="' + esc(core.catOf(info(n))) + '"' +
                         (st ? ' data-status="' + esc(st) + '"' : '') +
@@ -702,7 +542,7 @@
                 const rects = minimapNodes.querySelectorAll('rect');
                 for (const rect of rects) {
                     const group = rect.dataset.groupId && ed.groups && ed.groups.group(rect.dataset.groupId), ids = group ? group.members : [rect.dataset.nodeId];
-                    const statuses = ids.map(statusOf), st = ['error', 'running', 'queued', 'success'].find(value => statuses.includes(value)) || '';
+                    const statuses = ids.map(cards.statusOf), st = ['error', 'running', 'queued', 'success'].find(value => statuses.includes(value)) || '';
                     if ((rect.getAttribute('data-status') || '') !== st) {
                         if (st) rect.setAttribute('data-status', st);
                         else rect.removeAttribute('data-status');
@@ -724,8 +564,8 @@
 
         function minimapToWorld(event) {
             const rect = minimap.getBoundingClientRect();
-            const sx = (event.clientX - rect.left) / rect.width * 200;
-            const sy = (event.clientY - rect.top) / rect.height * 130;
+            const sx = (event.clientX - rect.left) / rect.width * MINI_W;
+            const sy = (event.clientY - rect.top) / rect.height * MINI_H;
             const scale = Number(minimap.dataset.scale) || 1;
             return { x: (sx - Number(minimap.dataset.ox)) / scale, y: (sy - Number(minimap.dataset.oy)) / scale };
         }
@@ -733,7 +573,7 @@
         function panMinimap(event) {
             const p = minimapToWorld(event);
             const s = size();
-            setView({ x: s.w / 2 - p.x * ed.view.zoom, y: s.h / 2 - p.y * ed.view.zoom, zoom: ed.view.zoom });
+            setView({ x: s.w / 2 - p.x * ed.view.zoom, y: s.h / 2 - p.y * ed.view.zoom, zoom: ed.view.zoom }, { peek: true });
         }
 
         bag.listen(minimap, 'pointerdown', (event) => {
@@ -741,11 +581,54 @@
             event.stopPropagation();
             if (miniDrag) miniDrag.detach();
             panMinimap(event);
-            miniDrag = core.capturePointer(minimap, event, panMinimap, () => { miniDrag = null; });
+            miniDrag = core.capturePointer(minimap, event, panMinimap, () => { miniDrag = null; peek(); });
         });
         bag.add(() => { if (miniDrag) miniDrag.detach(); });
 
         // ── auto-layout and multi-selection alignment ───────────────────────────
+
+        // glide lets cards, wires and group frames travel from the places in from (id -> position) to
+        // their new ones. The document already holds the new places: each frame borrows the positions in
+        // between, draws, and puts the real ones back before anything else can read them. Reduced motion
+        // shows the end at once.
+        let gliding = null;
+        function glide(from) {
+            endGlide();
+            if (!ED.delight || !ED.delight.allow('layout') || typeof requestAnimationFrame !== 'function') return;
+            const moves = ed.model.doc.nodes.map(node => ({ node, from: from.get(node.id), to: node.position }))
+                .filter(m => m.from && (m.from.x !== m.to.x || m.from.y !== m.to.y));
+            if (!moves.length) return;
+            const started = Date.now();
+            const run = gliding = { moves, raf: 0, frames: 0, timer: later(endGlide, GLIDE_MS + 200) };
+            const step = () => {
+                if (gliding !== run) return;
+                const k = Math.min(1, (Date.now() - started) / GLIDE_MS);
+                if (k >= 1 || ++run.frames > 40) { endGlide(); return; }
+                const eased = 1 - Math.pow(1 - k, 3);
+                run.moves.forEach(m => { m.node.position = { x: m.from.x + (m.to.x - m.from.x) * eased, y: m.from.y + (m.to.y - m.from.y) * eased }; });
+                drawGlide(run.moves);
+                run.moves.forEach(m => { m.node.position = m.to; });
+                run.raf = requestAnimationFrame(step);
+            };
+            step();
+        }
+
+        function drawGlide(moves) {
+            moves.forEach(m => { const card = cards.get(m.node.id); if (card) card.style.transform = 'translate(' + m.node.position.x + 'px,' + m.node.position.y + 'px)'; });
+            ed.bus.emit('glide-frame');
+        }
+
+        function endGlide() {
+            const run = gliding;
+            if (!run) return;
+            gliding = null;
+            cancel(run.timer);
+            if (run.raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(run.raf);
+            drawGlide(run.moves);
+        }
+        // a press on the canvas takes over: everything is where it belongs before it is grabbed
+        bag.listen(el, 'pointerdown', endGlide, true);
+        bag.add(() => { gliding = null; });
 
         // autoLayout arranges steps into topological columns from left to right and sorts each
         // column by the vertical barycenter of its predecessors to reduce wire crossings.
@@ -760,7 +643,7 @@
             edges.forEach(e => {
                 const u = e.source && e.source.node;
                 const v = e.target && e.target.node;
-                if (u && v && u !== v && preds.has(v) && rank.has(u)) preds.get(v).push(u);
+                if (u && v && u !== v && preds.has(v) && rank.has(u)) preds.get(v).push({ u, port: e.source.port });
             });
             const maxPass = Math.min(nodes.length, 64);
             for (let pass = 0; pass < maxPass; pass++) {
@@ -782,27 +665,30 @@
             });
             const assignedY = new Map();
             const positions = {};
-            Array.from(layers.keys()).sort((a, b) => a - b).forEach((r, colIdx) => {
+            let left = 80;
+            const outputs = new Map(nodes.map(n => [n.id, ed.model.outputs(n)]));
+            // Where a wire starts: the step's row, plus a fraction for the port, so that the step
+            // behind the upper output ("Ja") comes to lie above the one behind the lower output.
+            const startY = p => { const list = outputs.get(p.u) || []; return assignedY.get(p.u) + Math.max(0, list.indexOf(p.port)) / (list.length + 1); };
+            const barycenter = n => { const list = (preds.get(n.id) || []).filter(p => assignedY.has(p.u)); return list.length ? list.reduce((s, p) => s + startY(p), 0) / list.length : n.position.y; };
+            Array.from(layers.keys()).sort((a, b) => a - b).forEach(r => {
                 const col = layers.get(r);
-                col.sort((a, b) => {
-                    const pa = (preds.get(a.id) || []).filter(id => assignedY.has(id));
-                    const pb = (preds.get(b.id) || []).filter(id => assignedY.has(id));
-                    const ya = pa.length ? pa.reduce((s, id) => s + assignedY.get(id), 0) / pa.length : a.position.y;
-                    const yb = pb.length ? pb.reduce((s, id) => s + assignedY.get(id), 0) / pb.length : b.position.y;
-                    return ya - yb || a.position.y - b.position.y;
-                });
+                col.sort((a, b) => barycenter(a) - barycenter(b) || a.position.y - b.position.y);
                 let y = 80;
                 col.forEach(n => {
-                    const x = G.snap(80 + colIdx * 304);
+                    const x = G.snap(left);
                     const sy = G.snap(y);
                     positions[n.id] = { x, y: sy };
                     assignedY.set(n.id, sy);
                     y = sy + G.nodeHeight(outCount(n)) + 48;
                 });
+                left += G.COL_PITCH + Math.max(0, ...col.map(n => ED.card.layoutRoom(t, n, ed.model.outputs(n))));
             });
             if (ed.groups) Object.keys(positions).forEach(id => { if (!ed.groups.movable([id]).length) delete positions[id]; });
+            const from = new Map(nodes.map(n => [n.id, { x: n.position.x, y: n.position.y }]));
             ed.model.moveNodes(positions, 'auto-layout:' + Date.now());
             fit({ animate: true });
+            glide(from);
         }
 
         function alignSelection(axis) {
@@ -838,9 +724,12 @@
                 leadsTo.get(e.source.node).push(other.label || (info(other) && info(other).label) || other.type);
             });
             const nodeMarkup = n => {
-                const targets = leadsTo.get(n.id) || [];
-                const text = (n.label || (info(n) && info(n).label) || n.type) + (targets.length ? ' → ' + targets.join(', ') : '');
-                return '<li><button type="button" tabindex="' + (ed.outlineOpen ? '0' : '-1') + '" aria-current="' + (ed.selection.has(n.id) ? 'step' : 'false') + '" data-ed-focus-node="' + esc(n.id) + '">' + esc(text) + '</button></li>';
+                const targets = (leadsTo.get(n.id) || []).join(', ');
+                const i = info(n);
+                const name = n.label || (i && i.label) || n.type;
+                return '<li><button type="button" class="ed-outline-step' + (n.settings && n.settings.disabled ? ' is-off' : '') + '" tabindex="' + (ed.outlineOpen ? '0' : '-1') + '" aria-current="' + (ed.selection.has(n.id) ? 'step' : 'false') + '" data-ed-focus-node="' + esc(n.id) + '" data-cat="' + esc(core.catOf(i)) + '" aria-label="' + esc(name + (targets ? ' → ' + targets : '')) + '">' +
+                    '<span class="ed-tile' + (i && i.trigger ? ' is-trigger' : '') + '">' + core.icon(i ? i.icon : 'tool') + '</span>' +
+                    '<span class="ed-outline-text"><span class="ed-outline-name">' + esc(name) + '</span>' + (targets ? '<span class="ed-outline-next">→ ' + esc(targets) + '</span>' : '') + '</span></button></li>';
             };
             listEl.innerHTML = (ed.groups ? ed.groups.list().map(group => '<li class="ed-outline-group"><button type="button" tabindex="' + (ed.outlineOpen ? '0' : '-1') + '" data-ed-outline-group="' + esc(group.id) + '"><strong>' + esc(group.title) + '</strong><small data-ed-outline-count="' + esc(group.id) + '">' + esc(ed.groups.countText(group)) + '</small></button><ul>' + group.members.map(id => byId.get(id)).filter(Boolean).map(nodeMarkup).join('') + '</ul></li>').join('') : '') + ed.model.doc.nodes.filter(node => !ed.groups || !ed.groups.memberOf(node.id)).map(nodeMarkup).join('');
         }
@@ -858,19 +747,35 @@
         });
         bag.listen(listRegion.querySelector('[data-ed-outline-close]'), 'click', () => { setOutline(false); el.focus({ preventScroll: true }); });
 
+        // The tidy button follows the registry: off, with its reason, when there is nothing to arrange.
+        const tidy = el.querySelector('[data-ed-canvas-cmd="auto-layout"]');
+        function syncTidy() { if (ED.actions) ED.actions.paint(tidy, 'edit.auto_layout', { host: ed }, { name: true }); }
+        bag.listen(tidy, 'focus', syncTidy);
+        bag.listen(tidy, 'click', () => ED.actions.run('edit.auto_layout', { host: ed }));
+
         bag.listen(el.querySelector('.ed-zoom'), 'click', (event) => {
             const btn = event.target.closest('[data-ed-zoom]');
             if (!btn) return;
             const action = btn.dataset.edZoom;
             if (action === 'in') zoomBy(1.2);
             else if (action === 'out') zoomBy(1 / 1.2);
-            else if (action === 'reset') { const s = size(); setView(G.zoomAt(ed.view, 1, { x: s.w / 2, y: s.h / 2 }), { animate: true }); }
+            else if (action === 'reset') { const s = size(); setView(G.zoomAt(ed.view, 1, { x: s.w / 2, y: s.h / 2 }), { animate: true, peek: true }); }
             else fit({ animate: true });
         });
 
         bag.listen(el.querySelector('[data-ed-empty-add]'), 'click', () => {
             const s = size();
             ed.bus.emit('quick-add', { x: s.left + s.w / 2, y: s.top + s.h / 2, filter: 'trigger' });
+        });
+        // A quick start places its trigger in the middle of the free canvas and opens it.
+        bag.listen(emptyEl, 'click', (event) => {
+            const tile = event.target.closest('[data-ed-quick-start]');
+            if (!tile) return;
+            const mid = center();
+            const id = ED.palette.place(ed, tile.dataset.edQuickStart, { x: mid.cx - G.NODE_W / 2, y: mid.cy - G.NODE_H / 2 });
+            if (!id) return;
+            centerOn(id, { animate: true });
+            ed.bus.emit('open-detail', { nodeId: id });
         });
 
         bag.listen(portTip.querySelector('[data-ed-port-tip-close]'), 'click', () => {
@@ -881,11 +786,12 @@
         });
 
         bag.add(ed.bus.on('model', change => {
+            endGlide();
             if (change.kind === 'reset') forgetCaches();
             // A node that comes, goes or gets a new key or label can change the summaries of other cards:
             // check them all (signatures keep the markup of the unaffected ones).
-            if (change.kind === 'reset' || change.kind === 'undo' || change.kind === 'redo' || change.meta || relabelled(change.nodes)) render();
-            else renderNodes(change.nodes.concat(affectedByEdges(change.edges)));
+            if (change.kind === 'reset' || change.kind === 'undo' || change.kind === 'redo' || change.meta || cards.relabelled(change.nodes)) render();
+            else renderNodes(change.nodes.concat(affectedByEdges(change.edges)), change.structural);
         }));
         bag.add(ed.bus.on('selection', refreshSelection));
         bag.add(ed.bus.on('group-view', () => { selectionTick++; minimapFrame.request(); }));
@@ -899,6 +805,15 @@
                 if (e) { ids.add(e.source.node); ids.add(e.target.node); }
             });
             return Array.from(ids);
+        }
+
+        // The ring round the canvas is for the keyboard: it shows while a key was the last input, never
+        // after a press or when the app puts the focus here by itself.
+        // On the window, not the document: outside-click handlers count the document's own listeners.
+        // (A test page without a real window has nothing to listen to.)
+        if (typeof window.addEventListener === 'function') {
+            bag.listen(window, 'keydown', event => { if (!['Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) el.classList.add('is-keys'); }, true);
+            bag.listen(window, 'pointerdown', () => el.classList.remove('is-keys'), true);
         }
 
         const resize = new ResizeObserver(() => { viewFrame.request(); });
@@ -915,9 +830,9 @@
 
         return {
             el, world, wiresSvg, nodesHost, listRegion,
-            render, renderNodes, setView, fit, zoomBy, centerOn, center, setCenter, restoreView, anyNodeVisible, size, clientToWorld, nodeRect, announce, ensureSelected, focusSelection, setOutline,
-            autoLayout, alignSelection,
-            nodeEl: id => nodeEls.get(id) || null,
+            render, renderNodes, setView, peek, fit, zoomBy, centerOn, center, setCenter, restoreView, anyNodeVisible, size, clientToWorld, nodeRect, announce, ensureSelected, focusSelection, setOutline,
+            autoLayout, alignSelection, visibleArea, hand: () => handMoves,
+            nodeEl: id => cards.get(id),
             dispose() { bag.dispose(); listRegion.remove(); }
         };
     }

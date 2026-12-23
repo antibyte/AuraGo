@@ -3,10 +3,13 @@
     'use strict';
     const ST = root.StarTrader = root.StarTrader || {};
 
-    const PIXEL_CAP = 24 * 1024 * 1024;
+    const PIXEL_CAP = 32 * 1024 * 1024;
     const SPHERE_MAX = 32;
     const SPHERE_BYTES = 40 * 1024 * 1024;
-    const DIAMS = [32, 48, 64, 96, 128, 192, 256, 384, 512, 768];
+    const DIAMS = [32, 48, 64, 96, 128, 192, 256, 384, 512, 768, 1024];
+    const SURFACE = 512;            // the surface every sphere is painted from
+    const FINE = 1024;              // the surface of a planet that fills the picture, from FINE_FROM pixels on, once somebody asked for it
+    const FINE_FROM = 440;
     const SLICE_MS = 4;
     const MARGIN = 0.06;
     const TWO_PI = Math.PI * 2;
@@ -219,9 +222,15 @@
         return true;
     }
 
+    // The fine surfaces take seconds: they wait while anything else is asked for.
+    function nextItem() {
+        if (running && !running.fine) return running;
+        return queue.find(function (it) { return !it.fine; }) || running || queue[0];
+    }
+
     function runSlice() {
         timer = 0;
-        const item = running || queue[0];
+        const item = nextItem();
         if (!item) return;
         running = item;
         if (item.cancelled) {
@@ -263,7 +272,7 @@
         }
         const job = PP().job(body, size);
         if (!job) return Promise.resolve(null);
-        const item = { key: key, body: body, job: job, cancelled: false, live: 0, promise: null, resolve: null };
+        const item = { key: key, body: body, job: job, fine: PP().snap(size) > SURFACE, cancelled: false, live: 0, promise: null, resolve: null };
         item.promise = new Promise(function (resolve) {
             item.resolve = resolve;
         });
@@ -553,18 +562,18 @@
     }
 
     // Cache keys are built once per (body, diameter, light, rotation, flags); the render loop only does a numeric lookup.
-    function keyOf(id, d, lightQ, rotQ, night, atmoOn) {
+    function keyOf(id, d, lightQ, rotQ, night, atmoOn, fine) {
         let per = keyMemo.get(id);
         if (!per) {
             if (keyMemo.size > 128) keyMemo.clear();
             per = new Map();
             keyMemo.set(id, per);
         }
-        const num = ((((d * 64 + lightQ) * 128 + rotQ) * 2 + (night ? 1 : 0)) * 2) + (atmoOn ? 1 : 0);
+        const num = (((((d * 64 + lightQ) * 128 + rotQ) * 2 + (night ? 1 : 0)) * 2) + (atmoOn ? 1 : 0)) * 2 + (fine ? 1 : 0);
         let mk = per.get(num);
         if (!mk) {
             const base = id + '|';
-            const tail = '|' + lightQ + '|' + rotQ + '|' + (night ? 1 : 0) + '|' + (atmoOn ? 1 : 0);
+            const tail = '|' + lightQ + '|' + rotQ + '|' + (night ? 1 : 0) + '|' + (atmoOn ? 1 : 0) + (fine ? '|f' : '');
             mk = { base: base, tail: tail, key: base + d + tail };
             if (per.size > 256) per.clear();
             per.set(num, mk);
@@ -581,27 +590,27 @@
             const rot = typeof o.rot === 'number' ? o.rot : 0;
             const night = o.night !== false;
             const atmoOn = o.atmosphere !== false;
-            const ent = cached(body, 512);
+            const ent = cached(body, SURFACE);
             const wantRing = o.ring !== false && !!body.rings;
             const ringP = ent && ent.pix.ring ? ent.pix.ring : { inner: 1.35, outer: 2.0, color: '#cbbf9f' };
             const tilt = ent ? ent.pix.tilt : 0;
             if (wantRing) drawRing(ctx, body, x, y, r, ringP, tilt, false);
             let real = false;
             if (!ent) {
-                request(body, 512);
+                request(body, SURFACE);
                 drawFallback(ctx, body, x, y, r, light, null);
             } else {
-                const d = pickDiameter(r);
+                // o.px: how many pixels of the canvas one unit of r covers
+                const d = pickDiameter(r * (o.px > 0 ? o.px : 1));
+                const fine = d >= FINE_FROM ? cached(body, FINE) : null;
+                const pix = fine ? fine.pix : ent.pix;
                 const lightQ = (((Math.round(light / TWO_PI * 64) % 64) + 64) % 64);
                 const rotQ = (((Math.round(rot / TWO_PI * 128) % 128) + 128) % 128);
-                const mk = keyOf(body.id, d, lightQ, rotQ, night, atmoOn);
-                const base = mk.base;
-                const tail = mk.tail;
-                const key = mk.key;
+                const key = keyOf(body.id, d, lightQ, rotQ, night, atmoOn, !!fine).key;
                 let hit = sphereCache.get(key);
                 if (!hit && (d <= 256 || o.sync)) {
                     hit = finishRender(key, (function () {
-                        const rd = startRender(ent.pix, d, lightQ / 64 * TWO_PI, rotQ / 128 * TWO_PI, night, atmoOn, body.kind === 'lava');
+                        const rd = startRender(pix, d, lightQ / 64 * TWO_PI, rotQ / 128 * TWO_PI, night, atmoOn, body.kind === 'lava');
                         renderRows(rd, 0);
                         return rd;
                     })());
@@ -609,16 +618,17 @@
                     renderKeys.add(key);
                     renderQueue.push({
                         key: key, bodyId: body.id,
-                        rd: startRender(ent.pix, d, lightQ / 64 * TWO_PI, rotQ / 128 * TWO_PI, night, atmoOn, body.kind === 'lava')
+                        rd: startRender(pix, d, lightQ / 64 * TWO_PI, rotQ / 128 * TWO_PI, night, atmoOn, body.kind === 'lava')
                     });
                     if (!renderTimer) renderTimer = setTimeout(renderSlice, 0);
                 }
                 if (!hit) {
-                    for (let i = DIAMS.indexOf(d) - 1; i >= 0 && !hit; i--) hit = sphereCache.get(base + DIAMS[i] + tail);
+                    const plain = keyOf(body.id, d, lightQ, rotQ, night, atmoOn, false);
+                    for (let i = DIAMS.indexOf(d); i >= 0 && !hit; i--) hit = sphereCache.get(plain.base + DIAMS[i] + plain.tail);
                 }
                 if (!hit && d > STAND_IN) {
                     // a large sphere is still being painted: a small one, painted at once, stands in so the planet never flashes plain
-                    hit = finishRender(keyOf(body.id, STAND_IN, lightQ, rotQ, night, atmoOn).key, (function () {
+                    hit = finishRender(keyOf(body.id, STAND_IN, lightQ, rotQ, night, atmoOn, false).key, (function () {
                         const rd = startRender(ent.pix, STAND_IN, lightQ / 64 * TWO_PI, rotQ / 128 * TWO_PI, night, atmoOn, body.kind === 'lava');
                         renderRows(rd, 0);
                         return rd;
@@ -669,7 +679,7 @@
         };
         if (!paint() && validBody(body)) {
             const my = epoch;
-            request(body, 512).then(function (tex) {
+            request(body, SURFACE).then(function (tex) {
                 if (tex && my === epoch && thumbs.get(key) === c) {
                     paint();
                     notify(body.id);

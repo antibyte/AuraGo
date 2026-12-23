@@ -467,8 +467,8 @@ the accessor blocks <code>End Get</code> and <code>End Set</code>.</p>
 </ul>
 <h4 id="ref-end--errors">Errors</h4>
 <ul>
-<li><code>End With</code>, <code>End Using</code>, <code>End SyncLock</code>, <code>End Structure</code>, <code>End Module</code> and <code>End Namespace</code> are not supported in
-this version of WasBas; each is compile error WB4001.</li>
+<li><code>End Namespace</code>, <code>End With</code> and <code>End Using</code> close their matching blocks.</li>
+<li><code>End SyncLock</code>, <code>End Structure</code> and <code>End Module</code> produce compile error WB4001.</li>
 <li>A block closed with the wrong word, or not closed at all, is compile error WB1013 or WB1014.</li>
 </ul>
 <h4 id="ref-end--remarks">Remarks</h4>
@@ -2142,6 +2142,10 @@ back again</pre>
 </figure>
 <h4 id="ref-error--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-on" data-anchor="ref-on">On</a> · <a class="wbm-xref" href="#ref-resume" data-anchor="ref-resume">Resume</a> · <a class="wbm-xref" href="#ref-erl" data-anchor="ref-erl">Erl</a> · <a class="wbm-xref" href="#cls-runtimeerror" data-anchor="cls-runtimeerror">RuntimeError</a> · <a class="wbm-xref" href="#errors" data-anchor="errors">errors</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-event">
+<h2 id="ref-event">Event</h2>
+<p><code>Event Changed(n As Integer)</code> declares a notification. Register receivers with <a class="wbm-xref" href="#ref-addhandler" data-anchor="ref-addhandler">ref-addhandler</a>, invoke them with <a class="wbm-xref" href="#ref-raiseevent" data-anchor="ref-raiseevent">ref-raiseevent</a> and unsubscribe with <a class="wbm-xref" href="#ref-removehandler" data-anchor="ref-removehandler">ref-removehandler</a>.</p>
 </section>
 <section class="wbm-entry" data-anchor="cls-exception">
 <h2 id="cls-exception">Exception</h2>

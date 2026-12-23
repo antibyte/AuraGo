@@ -13,7 +13,7 @@ func init() {
 
 // parseP4aPrimary parses the P4a primaries (Part 0 sections 4.7 and 4.9):
 // New, Me, MyBase, Nothing, TypeOf, the casts, lambdas and array literals,
-// plus AddressOf (WB4001). ok is false for every other token.
+// and AddressOf. ok is false for every other token.
 func (p *parser) parseP4aPrimary(t lexer.Token) (ast.Expr, bool) {
 	switch t.Kind {
 	case lexer.NEW:
@@ -42,11 +42,10 @@ func (p *parser) parseP4aPrimary(t lexer.Token) (ast.Expr, bool) {
 	case lexer.LBRACE:
 		return p.parseArrayLit(), true
 	case lexer.IDENT:
-		if isWord(t, "addressof") && p.peekKind(1) == lexer.IDENT {
+		if isWord(t, "addressof") && p.callbackAhead(1) {
 			p.next()
-			name := p.next()
-			p.errorAt(t.Span, "WB4001", "feature", "AddressOf")
-			return &ast.BadExpr{Base: ast.Base{S: source.Span{Start: t.Span.Start, End: name.Span.End}}}, true
+			target := p.callbackTarget()
+			return &ast.AddressExpr{Base: ast.Base{S: p.span(t.Span.Start)}, Target: target}, true
 		}
 	}
 	return nil, false
@@ -65,6 +64,9 @@ func (p *parser) parseNew() ast.Expr {
 		n.Args = p.parseArgList()
 	}
 	n.S = p.span(t.Span.Start)
+	if !p.qb && isWord(p.cur(), "with") && p.peekKind(1) == lexer.LBRACE {
+		return p.objectInitializer(n, t)
+	}
 	return p.postfixDot(n)
 }
 
@@ -158,6 +160,13 @@ func parseObjectStmt(p *parser) ast.Stmt {
 // (a(i).M(1), Me.M, F(Of T)(1)). A BadExpr gives a silent BadStmt. Anything
 // else is WB1010 "expected '='".
 func (p *parser) exprStmt(t lexer.Token, x ast.Expr) ast.Stmt {
+	if _, ok := x.(*ast.SelectorExpr); ok && !p.isEOS() {
+		args := p.parseBareArgs()
+		if misplaced(args) != nil {
+			return p.bad(t)
+		}
+		x = &ast.CallExpr{Base: ast.Base{S: p.span(t.Span.Start)}, Fun: x, Args: args}
+	}
 	switch x.(type) {
 	case *ast.BadExpr:
 		p.skipToEOS()

@@ -409,8 +409,8 @@ await check('art-pack', async () => {
     const cat = readJson('assets/startrader/art/catalog.json');
     const atlas = readJson('ui/img/startrader/atlas.json');
     const prov = readJson('ui/img/startrader/provenance.json');
-    assert.equal(cat.sheets.length, 100);
-    assert.equal(prov.files.length, 100);
+    assert.equal(cat.sheets.length, 131);
+    assert.equal(prov.files.length, 131);
     assert.deepEqual(Object.keys(atlas.sheets), cat.sheets.map(s => s.id));
     assert.equal(prov.tool, 'Codex CLI image generation');
     let total = 0;
@@ -434,12 +434,12 @@ await check('art-pack', async () => {
             assert.equal(sy, Math.floor(k / a.cols) * a.ch + oy);
         });
     });
-    assert.ok(total <= 27262976, 'total ' + total);
+    assert.ok(total <= 37748736, 'total ' + total);
     // the runtime validation accepts every sheet of the real atlas
     const env = makeEnv({ fetchImpl: okFetch(fs.readFileSync(path.join(imgDir, 'atlas.json'), 'utf8')) });
     assert.equal(await env.ST.art.load(), true);
     assert.equal(env.warns.length, 0);
-    assert.equal(env.ST.art.stats().sheets, 100);
+    assert.equal(env.ST.art.stats().sheets, 131);
 });
 
 await check('art-icon-refs', async () => {
@@ -463,8 +463,11 @@ await check('art-icon-refs', async () => {
     if (ids) {
         for (let n = 1; n <= 4; n++) assert.equal(atlas['emblem-' + n].frames.length, 6);
         const chars = ids.filter(i => i.startsWith('char-')).map(i => i.slice(5)).sort();
-        assert.equal(chars.length, 40);
-        if (ST.species) assert.deepEqual(Object.keys(ST.species.CHARACTERS).sort(), chars);
+        // the six legends (char-l-1..6) are no species characters: they have a portrait but no row in the table
+        const people = chars.filter(i => !/^l-[1-6]$/.test(i));
+        assert.equal(people.length, 40);
+        assert.equal(chars.length, 46);
+        if (ST.species) assert.deepEqual(Object.keys(ST.species.CHARACTERS).sort(), people);
     }
 });
 

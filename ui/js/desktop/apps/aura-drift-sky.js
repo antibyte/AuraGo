@@ -81,10 +81,61 @@
         return noiseCache;
     }
 
+    /* ---- shared atmosphere --------------------------------------------------------
+       Cloud shadows that drift over the ground and the gust waves that run through the
+       plants. Terrain, trees and ambient life read the same uniforms and the same GLSL,
+       so they agree. A material takes part with AD.atmos.shadow(shader) in its
+       onBeforeCompile, after its own replacements (it needs a world position varying).
+       createSky drives the clock and the strength; the textures are the sky noise. */
+    const ATMOS_GLSL = [
+        'uniform sampler2D uAtNoise;',
+        'uniform float uAtT, uAtCloud;',
+        'float adCloudShade(vec3 w) {',
+        '  if (uAtCloud <= 0.0) return 1.0;',
+        '  vec2 uv = (w.xz + w.y * 0.6) * 0.00125 + vec2(uAtT * 0.0105, uAtT * 0.0042);',
+        '  float d = texture2D(uAtNoise, uv).r * 0.72 + texture2D(uAtNoise, uv * 2.9 + 0.37).g * 0.28;',
+        '  return 1.0 - uAtCloud * smoothstep(0.47, 0.66, d);',
+        '}'
+    ].join('\n');
+    /* Gust front: broad waves that travel with the wind, 0..1. Cheap enough for a vertex shader. */
+    const GUST_GLSL = [
+        'float adGust(vec2 p, float t) {',
+        '  float a = dot(p, vec2(0.83, 0.56)), b = dot(p, vec2(-0.56, 0.83));',
+        '  float w = sin(a * 0.075 - t * 2.1 + sin(b * 0.043) * 2.2) * 0.65 + sin(a * 0.031 - t * 0.9 + b * 0.012) * 0.35;',
+        '  return smoothstep(0.05, 0.95, w);',
+        '}'
+    ].join('\n');
+    const atU = { uAtNoise: { value: null }, uAtT: { value: 0 }, uAtCloud: { value: 0 } };
+    let atNoise = null, atNormal = null;
+    function dataTex(T, data, n) {
+        const tex = new T.DataTexture(data, n, n, T.RGBAFormat);
+        tex.wrapS = tex.wrapT = T.RepeatWrapping;
+        tex.magFilter = T.LinearFilter; tex.minFilter = T.LinearMipmapLinearFilter;
+        tex.generateMipmaps = true;
+        tex.needsUpdate = true;
+        return tex;
+    }
+    AD.atmos = {
+        uniforms: atU, glsl: ATMOS_GLSL, gustGlsl: GUST_GLSL,
+        /* tileable noise (r, g smooth, b ridged, a fine) and a normal map of it; cached for the page */
+        noise(T) { if (!atNoise) atNoise = dataTex(T, noiseData().rgba, noiseData().N); atU.uAtNoise.value = atNoise; return atNoise; },
+        normals(T) { if (!atNormal) atNormal = dataTex(T, noiseData().nrm, noiseData().M); return atNormal; },
+        /* Dims the direct sun light of a lit material. `worldVar` is a vec3 varying of the fragment shader. */
+        shadow(T, shader, worldVar) {
+            AD.atmos.noise(T);
+            Object.assign(shader.uniforms, atU);
+            shader.fragmentShader = shader.fragmentShader
+                .replace('#include <common>', '#include <common>\n' + ATMOS_GLSL)
+                .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ float adCs = adCloudShade(' + worldVar + '); reflectedLight.directDiffuse *= adCs; reflectedLight.directSpecular *= adCs; }');
+        }
+    };
+    /* How strong the cloud shadows are per biome (day only). */
+    const CLOUD_SHADE = { alpine: 0.5, desert: 0.42, salt: 0.3, forest: 0.45 };
+
     /* ---- GLSL ----------------------------------------------------------------- */
     const COMMON = [
         'uniform sampler2D uNoise;',
-        'uniform float uTime, uCover, uNight, uAurora, uHaze, uSunBoost, uSunSize, uFogMix, uFlash;',
+        'uniform float uTime, uCover, uNight, uAurora, uHaze, uSunBoost, uSunSize, uFogMix, uFlash, uRich;',
         'uniform vec3 uTop, uMid, uHorizon, uFog, uGround, uSun, uSunDir, uCloudLit, uCloudDark, uNeonA, uNeonB, uNeonC;',
         'vec3 skyGradient(vec3 d) {',
         '  float h = d.y; float up = clamp(h, 0.0, 1.0);',
@@ -99,34 +150,55 @@
         'vec3 sunLight(vec3 d) {',
         '  float sd = clamp(dot(d, uSunDir), -1.0, 1.0); if (sd < 0.0) return vec3(0.0);',
         '  float ang = acos(sd);',
-        '  float disc = 1.0 - smoothstep(uSunSize * 0.9, uSunSize, ang);',
-        '  float halo = exp(-ang * 9.0) * 0.45 + exp(-ang * 34.0) * 0.9;',
-        '  float body = disc * (uNight > 0.5 ? 2.6 : 9.0);',
-        '  if (uNight > 0.5 && disc > 0.0) {',
-        '    vec3 t = normalize(cross(uSunDir, vec3(0.0, 1.0, 0.0))); vec3 b = cross(t, uSunDir);',
-        '    vec2 loc = vec2(dot(d, t), dot(d, b)) / uSunSize;',
-        '    body *= mix(0.55, 1.0, smoothstep(0.3, 0.7, texture2D(uNoise, loc * 0.22 + 0.5).b));',
+        '  float disc = 1.0 - smoothstep(uSunSize * 0.93, uSunSize, ang);',
+        '  if (uNight > 0.5) {',
+        /* a moon: maria from the noise, a soft terminator, a thin cold corona and a faint 22 degree ring */
+        '    float body = 0.0;',
+        '    if (disc > 0.0) {',
+        '      vec3 t = normalize(cross(uSunDir, vec3(0.0, 1.0, 0.0))); vec3 b = cross(t, uSunDir);',
+        '      vec2 loc = vec2(dot(d, t), dot(d, b)) / uSunSize;',
+        '      float maria = smoothstep(0.35, 0.68, texture2D(uNoise, loc * 0.2 + 0.5).r);',
+        '      float craters = texture2D(uNoise, loc * 0.55 + 0.13).b;',
+        '      vec3 n = vec3(loc, sqrt(max(1.0 - dot(loc, loc), 0.0)));',
+        '      float lit = smoothstep(-0.12, 0.45, dot(n, vec3(0.55, 0.28, 0.79)));',
+        '      body = disc * (1.0 - 0.38 * maria) * (0.82 + 0.3 * craters) * (0.12 + 0.95 * lit) * (0.75 + 0.25 * n.z) * 2.6;',
+        '    }',
+        '    float halo = exp(-ang * 9.0) * 0.28 + exp(-ang * 30.0) * 0.55 + exp(-abs(ang - 0.21) * 90.0) * 0.05;',
+        '    return (uSun * body + mix(uSun, vec3(0.55, 0.7, 1.0), 0.5) * halo * (1.0 - disc)) * uSunBoost;',
         '  }',
-        '  return uSun * (body + halo) * uSunBoost;',
+        /* the sun: limb darkening, a tight blinding aureole and a wide warm glow */
+        '  float r = clamp(ang / uSunSize, 0.0, 1.0);',
+        '  float limb = 0.55 + 0.45 * sqrt(1.0 - r * r);',
+        '  float halo = exp(-ang * 5.0) * 0.22 + exp(-ang * 16.0) * 0.45 + exp(-ang * 55.0) * 1.6;',
+        '  return (mix(uSun, vec3(1.0), 0.55) * disc * limb * 11.0 + uSun * halo) * uSunBoost;',
         '}',
+        /* Curtains: each has a sharp folded lower hem, long vertical rays that fade upwards, dark
+           gaps between the folds and a slow shimmer running along it. */
         'vec3 auroraBands(vec3 d) {',
         '  float h = d.y; if (h < 0.015) return vec3(0.0);',
         '  float u = atan(d.z, d.x) * 0.15915494; vec3 acc = vec3(0.0);',
         '  for (int i = 0; i < 3; i++) {',
-        '    float fi = float(i); float drift = uTime * (0.004 + fi * 0.0023);',
+        '    float fi = float(i); float drift = uTime * (0.003 + fi * 0.0017);',
         '    float bn = textureLod(uNoise, vec2(u * (2.0 + fi) + drift + fi * 0.37, 0.13 + fi * 0.31), 0.0).r;',
-        '    float yc = 0.072 + fi * 0.085 + 0.2 * bn; float dy = h - yc;',
-        '    float lower = smoothstep(-0.012, 0.012, dy); float upper = exp(-max(dy, 0.0) * (3.6 + fi * 0.9));',
-        '    float rays = textureLod(uNoise, vec2(u * (24.0 + fi * 12.0) + fi * 0.5 + drift * 3.0, dy * 0.4 + fi * 0.2), 0.0).a;',
-        '    rays = pow(rays, 1.7) * 1.7;',
-        '    float gap = smoothstep(0.3, 0.64, textureLod(uNoise, vec2(u * (3.0 + fi) - drift * 2.0, 0.55 + fi * 0.2), 0.0).b);',
-        '    float inten = lower * upper * (0.07 + rays) * (0.12 + 0.8 * gap);',
-        '    vec3 c = mix(vec3(0.5, 1.0, 0.3), vec3(0.08, 1.0, 0.42), smoothstep(0.0, 0.05, dy));',
-        '    c = mix(c, vec3(0.06, 0.7, 0.95), smoothstep(0.08, 0.24, dy));',
-        '    c = mix(c, vec3(0.72, 0.2, 1.0), smoothstep(0.2, 0.5, dy));',
-        '    acc += c * inten * (1.15 - 0.25 * fi) + vec3(0.35, 1.0, 0.6) * lower * exp(-abs(dy) * 80.0) * 0.35 * gap;',
+        '    float fold = textureLod(uNoise, vec2(u * (9.0 + fi * 3.0) - drift * 2.0 + fi * 0.11, 0.77), 0.0).g;',
+        '    float yc = 0.11 + fi * 0.1 + 0.2 * (bn - 0.4) + 0.07 * (fold - 0.5); float dy = h - yc;',
+        '    float lower = smoothstep(-0.006, 0.012, dy); float upper = exp(-max(dy, 0.0) * (7.5 + fi * 2.0 - 4.0 * fold));',
+        /* rays lean with height so they converge towards the zenith like the real thing */
+        '    float ru = u + (fold - 0.5) * 0.02 + h * h * 0.03 * sin(u * 25.13 + fi);',
+        '    float r1 = textureLod(uNoise, vec2(ru * (31.0 + fi * 9.0) + drift * 5.0, fi * 0.21 + 0.03), 0.0).a;',
+        '    float r2 = textureLod(uNoise, vec2(ru * (13.0 + fi * 4.0) - drift * 3.0, fi * 0.43 + 0.5), 0.0).a;',
+        '    float rays = smoothstep(0.34, 0.82, r1 * 0.62 + r2 * 0.55);',
+        '    float gap = smoothstep(0.36, 0.7, textureLod(uNoise, vec2(u * (3.0 + fi) - drift * 2.0, 0.55 + fi * 0.2), 0.0).b);',
+        '    float shimmer = 0.82 + 0.18 * sin(uTime * 0.9 + u * 80.0 + fi * 2.1);',
+        '    float inten = lower * upper * (0.1 + 1.25 * rays * rays) * gap * shimmer;',
+        '    vec3 c = mix(vec3(0.45, 1.0, 0.42), vec3(0.05, 0.85, 0.5), smoothstep(0.0, 0.06, dy));',
+        '    c = mix(c, vec3(0.08, 0.45, 0.85), smoothstep(0.07, 0.2, dy));',
+        '    c = mix(c, vec3(0.6, 0.18, 0.85), smoothstep(0.17, 0.38, dy));',
+        '    float hem = exp(-abs(dy - 0.006) * 130.0) * (0.45 + 0.9 * rays) * gap * lower;',
+        '    acc += (c * inten + vec3(0.55, 1.0, 0.72) * hem * 0.45) * (1.0 - 0.22 * fi);',
         '  }',
-        '  return acc * smoothstep(0.015, 0.1, h);',
+        /* faint green airglow that ties the curtains to the horizon */
+        '  return acc * 0.84 * smoothstep(0.015, 0.09, h) + vec3(0.02, 0.11, 0.09) * exp(-h * 9.0);',
         '}',
         'vec3 neonHaze(vec3 d) {',
         '  float h = max(d.y, 0.0); float az = atan(d.z, d.x) * 0.15915494;',
@@ -151,11 +223,26 @@
         '  vec2 cuv = d.xz / (d.y + 0.36) * 0.21 + vec2(uTime * 0.0018, -uTime * 0.0009);',
         '  float cirrusN = texture2D(uNoise, cuv * vec2(0.9, 2.2)).g * 0.6 + texture2D(uNoise, cuv * vec2(1.8, 3.6) + 0.42).a * 0.4;',
         '  float cirrus = smoothstep(0.56, 0.84, cirrusN) * 0.28 * (1.0 - cov * 0.75);',
+        /* small puffs high up, grouped by the big field, with lit edges against the sun */
+        '  float puff = 0.0, puffRim = 0.0;',
+        '  if (uRich > 0.5) {',
+        '  vec2 puv = d.xz / (d.y + 0.24) * 0.62 + vec2(uTime * 0.0024, uTime * 0.0006);',
+        '  float pn = texture2D(uNoise, puv * 1.7).g * 0.55 + texture2D(uNoise, puv * 4.1 + 0.6).r * 0.45;',
+        '  float patchy = smoothstep(0.42, 0.66, texture2D(uNoise, puv * 0.37 + 0.71).r);',
+        '  puff = smoothstep(0.55, 0.72, pn) * patchy * (1.0 - cov) * smoothstep(0.05, 0.22, d.y);',
+        '  puffRim = puff * (1.0 - smoothstep(0.6, 0.76, pn));',
+        '  }',
         '  vec3 col = mix(uCloudDark, uCloudLit, clamp(shade + 0.23 * (wisps - dens) - 0.12 * cov, 0.0, 1.0));',
         '  float rim = (1.0 - cov) * smoothstep(uCover - 0.04, uCover + 0.05, dens);',
-        '  col += uSun * (rim * (0.45 + pow(clamp(sd, 0.0, 1.0), 5.0) * 2.2) + cirrus * pow(clamp(sd, 0.0, 1.0), 9.0) * 1.5) * uSunBoost;',
+        /* silver lining: the thin rim of a cloud between the eye and the sun burns */
+        '  float lining = cov * (1.0 - smoothstep(uCover + 0.05, uCover + 0.2, dens)) * pow(clamp(sd, 0.0, 1.0), 7.0);',
+        '  col += uSun * (rim * (0.45 + pow(clamp(sd, 0.0, 1.0), 5.0) * 2.2) + lining * 1.6 + cirrus * pow(clamp(sd, 0.0, 1.0), 9.0) * 1.5) * uSunBoost;',
         '  float fade = smoothstep(0.0, 0.14, d.y) * (0.92 - 0.25 * smoothstep(0.5, 1.0, d.y));',
-        '  return vec4(mix(uCloudLit, col, smoothstep(0.0, 0.35, cov + cirrus * 0.5)), clamp(max(cov, cirrus) * fade, 0.0, 1.0));',
+        '  vec3 base = mix(uCloudLit, col, smoothstep(0.0, 0.35, cov + cirrus * 0.5));',
+        '  float a = clamp(max(cov, cirrus) * fade, 0.0, 1.0);',
+        '  float pa = puff * 0.72 * (1.0 - a);',
+        '  vec3 pc = mix(uCloudDark, uCloudLit, 0.72) + uSun * puffRim * (0.12 + pow(clamp(sd, 0.0, 1.0), 4.0) * 0.9) * uSunBoost;',
+        '  return vec4((base * a + pc * pa) / max(a + pa, 0.001), a + pa);',
         '}',
         'vec3 skyColor(vec3 d) {',
         '  vec3 col = skyGradient(d);',
@@ -216,42 +303,90 @@
         '  }',
         '  float fogK = smoothstep(uFogNear, uFogFar, dist);',
         '  float alpha = 1.0;',
-        '  if (uCrack > 0.0) {',
+        '  float alpha0 = 0.0;', '  if (uCrack > 0.0) {',
         '    float cell = texture2D(uNoise, p * 0.012).b; float cr = smoothstep(0.78, 0.9, cell);',
         '    col += uSun * pow(sd, 180.0) * sparkle * 0.55;',
         '    col = mix(col, col * 0.78 + uShallow * 0.3, cr * 0.5 * (1.0 - fogK));',
-        '    alpha = clamp(F * 1.1 + 0.28 + uGloss, 0.0, 0.96);',
+        /* the flat is not one white sheet: brine pools that mirror, rose and grey-blue fields of crust, pressure ridges */
+        '    if (uRich > 0.5) {',
+        '    float pool = smoothstep(0.55, 0.66, texture2D(uNoise, p * 0.0031 + 0.3).r * 0.7 + texture2D(uNoise, p * 0.014).g * 0.3);',
+        '    float field = texture2D(uNoise, p * 0.0017 + 0.71).g;',
+        '    col *= mix(vec3(1.06, 0.86, 0.82), vec3(0.84, 0.9, 1.02), smoothstep(0.3, 0.7, field)) * (0.86 + 0.24 * texture2D(uNoise, p * 0.037).a);',
+        '    float ridge = smoothstep(0.84, 0.97, texture2D(uNoise, p * vec2(0.021, 0.017) + field * 0.6).b) * (1.0 - pool);',
+        '    col = mix(col, col * 1.35 + uSun * 0.08, ridge * (1.0 - fogK));',
+        '    col = mix(col, refl * 0.82, pool * 0.7);',
+        '    alpha = clamp(F * 1.1 + 0.28 + uGloss + pool * 0.35 + ridge * 0.3, 0.0, 0.96);',
+        /* polygons of crust with raised pale rims and a shaded groove, clear beside the road */
+        '    float hexFade = 1.0 - smoothstep(45.0, 170.0, dist);',
+        '    if (hexFade > 0.0) {',
+        '      vec2 h = p / 3.6 + (texture2D(uNoise, p * 0.017).rg - 0.5) * 0.9;',
+        '      vec2 a = mod(h, vec2(1.0, 1.732)) - vec2(0.5, 0.866), b = mod(h - vec2(0.5, 0.866), vec2(1.0, 1.732)) - vec2(0.5, 0.866);',
+        '      vec2 c = abs(dot(a, a) < dot(b, b) ? a : b);',
+        '      float edge = 0.5 - max(c.x, dot(c, vec2(0.5, 0.866))), aa = fwidth(edge) + 1e-4;',
+        '      float rim = (1.0 - smoothstep(0.022 - aa, 0.034 + aa, edge)) * min(1.0, 0.05 / aa);',
+        '      float groove = (1.0 - smoothstep(0.04, 0.14 + aa, edge)) * (1.0 - rim);',
+        '      col *= 1.0 - groove * 0.24 * hexFade;',
+        '      col = mix(col, vec3(1.08, 1.02, 0.97), rim * 0.8 * hexFade);',
+        '      alpha0 = max(rim, groove * 0.7) * hexFade * 0.85;',
+        '    }',
+        '    } else alpha = clamp(F * 1.1 + 0.28 + uGloss, 0.0, 0.96);',
+        '    alpha = max(alpha, alpha0);',
         '  }',
         '  col = mix(col, uFog, fogK);',
+        /* the mirage: far out the hot flat turns into a shivering mirror of the ranges and the sky */
+        '  if (uCrack > 0.0) {',
+        '    float mir = smoothstep(150.0, 420.0, dist) * (1.0 - smoothstep(1500.0, 3200.0, dist));',
+        '    float az = atan(R.x, R.z);',
+        '    vec2 muv = vec2(shoreUv.x + sin(az * 260.0 + uTime * 2.3) * 0.0006, shoreUv.y + sin(az * 170.0 - uTime * 3.1 + dist * 0.05) * 0.0035);',
+        '    vec4 far = texture2D(uShore, muv);',
+        '    vec3 image = mix(skyColor(normalize(vec3(R.x, R.y + 0.012, R.z))), far.rgb, far.a * uShoreOpacity);',
+        '    float band = 0.82 + 0.18 * sin(dist * 0.075 + sin(az * 40.0) * 2.0 + uTime * 0.6);',
+        '    col = mix(col, image * 0.97, mir * band);',
+        '    alpha = max(alpha, mir * band);',
+        '  }',
         '  gl_FragColor = vec4(col, alpha);'
     ].join('\n') + FINISH + '}';
 
     /* GPU weather: every particle is a camera facing quad stretched along its apparent velocity. */
     const WX_V = [
-        'uniform float uTime, uFlutter, uLenK; uniform vec3 uFall, uBox, uCamVel; uniform vec2 uSize;',
-        'attribute vec4 aSeed; varying vec2 vUv; varying float vFade;',
+        'uniform float uTime, uFlutter, uLenK, uRound, uNear; uniform vec3 uFall, uBox, uCamVel; uniform vec2 uSize;',
+        'uniform vec4 uEmit[12]; uniform vec3 uEmitCol[12];',
+        'attribute vec4 aSeed; varying vec2 vUv; varying float vFade; varying float vSoft; varying vec3 vLamp;',
         'void main() {',
         '  vec3 vel = uFall * (0.8 + 0.4 * aSeed.w);',
-        '  vec3 origin = cameraPosition - uBox * 0.5;',
-        '  vec3 p = origin + mod(aSeed.xyz * uBox - vel * uTime - origin, uBox);',
+        /* depth layers: a quarter of the particles live in a small box right around the eye */
+        '  float close = step(aSeed.w, 0.25) * uNear;',
+        '  vec3 box = uBox * mix(1.0, 0.42, close);',
+        '  vec3 origin = cameraPosition - box * 0.5;',
+        '  vec3 p = origin + mod(aSeed.xyz * box - vel * uTime - origin, box);',
         '  p.x += sin(uTime * 1.3 + aSeed.w * 40.0) * uFlutter; p.z += cos(uTime * 1.1 + aSeed.w * 31.0) * uFlutter;',
         '  vec3 rel = vel - uCamVel; float sp = length(rel); vec3 ax = rel / max(sp, 0.001);',
         '  vec3 toCam = cameraPosition - p; float d = length(toCam);',
         '  vec3 side = normalize(cross(ax, toCam / max(d, 0.001)) + vec3(1e-5));',
         '  float len = clamp(sp * uLenK, 0.05, 5.0);',
-        '  vec3 world = p + ax * position.y * len + side * position.x * uSize.x * (0.6 + 0.8 * aSeed.w);',
+        /* big and small flakes; what passes close to the lens turns into a soft, faint blur */
+        '  float grain = fract(aSeed.w * 17.31);',
+        '  vSoft = 1.0 - smoothstep(1.5, 8.0, d);',
+        '  float wide = uSize.x * (uRound > 0.5 ? 0.45 + 1.25 * grain * grain : 0.6 + 0.8 * grain) * (1.0 + vSoft * uRound * 1.6);',
+        '  if (uRound > 0.5) len *= wide / max(uSize.x, 0.001) * 0.9;',
+        '  vec3 world = p + ax * position.y * max(len, uRound > 0.5 ? wide : 0.0) + side * position.x * wide;',
         '  vUv = position.xy + 0.5;',
-        '  vFade = smoothstep(uBox.x * 0.5, uBox.x * 0.28, d) * smoothstep(0.6, 3.0, d);',
+        '  vFade = smoothstep(box.x * 0.5, box.x * 0.28, d) * smoothstep(0.6, 3.0, d) * (1.0 - 0.45 * vSoft);',
+        /* street lamps and signs light up the drops that fall past them */
+        '  vLamp = vec3(0.0);',
+        '  for (int i = 0; i < 12; i++) { vec4 e = uEmit[i]; if (e.w <= 0.0) continue;',
+        '    vec3 dp = p - vec3(e.x, e.y * 0.6, e.z); vLamp += uEmitCol[i] * (26.0 / (26.0 + dot(dp, dp))); }',
         '  gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);',
         '}'
     ].join('\n');
     const WX_F = [
-        'uniform vec3 uColor; uniform float uAlpha, uRound, uTime;',
-        'varying vec2 vUv; varying float vFade;',
+        'uniform vec3 uColor; uniform float uAlpha, uRound;',
+        'varying vec2 vUv; varying float vFade; varying float vSoft; varying vec3 vLamp;',
         'void main() {',
         '  vec2 c = vUv * 2.0 - 1.0;',
-        '  float a = uRound > 0.5 ? 1.0 - smoothstep(0.35, 1.0, length(c)) : (1.0 - smoothstep(0.2, 1.0, abs(c.x))) * (1.0 - 0.6 * abs(c.y));',
-        '  gl_FragColor = vec4(uColor, a * uAlpha * vFade);',
+        '  float a = uRound > 0.5 ? 1.0 - smoothstep(0.35 * (1.0 - vSoft), 1.0, length(c)) : (1.0 - smoothstep(0.2, 1.0, abs(c.x))) * (1.0 - 0.6 * abs(c.y));',
+        '  float lamp = min(dot(vLamp, vec3(0.6)), 1.0);',
+        '  gl_FragColor = vec4(uColor + vLamp * 1.8, a * uAlpha * vFade * (1.0 + lamp * 0.8));',
         '}'
     ].join('\n');
     const WEATHER = {
@@ -261,6 +396,32 @@
         sparks: { max: 400, fall: [0.5, 3.2, 0.4], box: [60, 26, 60], size: [0.12, 0], lenK: 0.02, flutter: 1.1, color: '#ff9a3a', alpha: 1.0, round: 1, additive: true },
         motes: { max: 400, fall: [0.4, -0.15, 0.2], box: [50, 16, 50], size: [0.09, 0], lenK: 0.006, flutter: 1.4, color: '#fff6e0', alpha: 0.9, round: 1, additive: true }
     };
+
+    /* Splashes: small rings that open where rain hits the road and its verge, fixed in the world. */
+    const SPLASH_V = [
+        'uniform float uTime, uLevel;',
+        'attribute vec4 aAt;',
+        'varying vec2 vUv; varying float vA; varying float vU;',
+        'void main() {',
+        '  float t = uTime * 2.3 + aAt.w * 7.0; float u = fract(t);',
+        '  vec3 p = aAt.xyz;',
+        '  p.x += fract(floor(t) * 0.371 + aAt.w * 3.1) * 2.4 - 1.2; p.z += fract(floor(t) * 0.593 + aAt.w * 5.3) * 2.4 - 1.2;',
+        '  float d = length(cameraPosition - p);',
+        '  vA = (1.0 - u) * (1.0 - smoothstep(22.0, 46.0, d)) * step(fract(aAt.w * 9.7), uLevel);',
+        '  vU = u; vUv = position.xz;',
+        '  vec3 world = p + position * (0.03 + u * 0.13);',
+        '  gl_Position = vA > 0.01 ? projectionMatrix * viewMatrix * vec4(world, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);',
+        '}'
+    ].join('\n');
+    const SPLASH_F = [
+        'uniform vec3 uColor;',
+        'varying vec2 vUv; varying float vA; varying float vU;',
+        'void main() {',
+        '  float r = length(vUv);',
+        '  float ring = smoothstep(0.62, 0.82, r) * (1.0 - smoothstep(0.84, 1.0, r));',
+        '  float crown = (1.0 - smoothstep(0.0, 0.26, r)) * (1.0 - smoothstep(0.0, 0.2, vU)) * 0.55;',
+        '  gl_FragColor = vec4(uColor, (ring + crown) * vA * 0.36);'
+    ].join('\n') + FINISH + '}';
 
     /* ---- helpers ----------------------------------------------------------- */
     function rgb(hex) { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
@@ -446,8 +607,10 @@
             mesa('#975863', 88, baseY + 2, 6, 16);
             mesa(nearC, 42, baseY + 12, 9, 10);
         } else if (biomeId === 'salt') {
-            massif(g, rnd, W, 335, 164, ['#8b7fa8', '#f7b19c', '#fff4f1', '#d2cfea', '#efd8da'], true);
-            mountains(mixHex(look.fog, '#887aa4', 0.32), 62, baseY + 4, [6, 14, 30], true, null);
+            massif(g, rnd, W, 318, 262, ['#8f9ccc', '#e9bcc0', '#fff6f4', '#c3cdef', '#dcc4d3'], true);
+            massif(g, rnd, W, 338, 196, ['#514c80', '#e0937c', '#fff1ea', '#9c9bd0', '#b8a2bd'], true);
+            mountains('#6c5d85', 66, baseY + 1, [7, 15, 31], true, 'rgba(255,190,170,0.35)');
+            mountains(mixHex(look.fog, '#6a5a86', 0.4), 30, baseY + 7, [9, 21, 47], true, null);
         } else if (biomeId === 'forest') {
             mountains('#95b4ad', 182, baseY - 45, [3, 7, 15], false, null);
             for (const [layer, colour] of ['#6b9999', '#407778', '#234d57'].entries()) {
@@ -495,6 +658,12 @@
                 g.fillStyle = nearC; g.fillRect(x - 2, y + 6, 4, baseY - y);
             }
         }
+        /* Aerial haze pools in front of the foot of the far ranges, so they stand in the air and not on the picture. */
+        g.save(); g.globalCompositeOperation = 'source-atop';
+        const hazeTint = rgb(look.fog), haze = g.createLinearGradient(0, H - 190, 0, H - 60);
+        haze.addColorStop(0, 'rgba(' + hazeTint + ',0)'); haze.addColorStop(1, 'rgba(' + hazeTint + ',' + (night ? 0.3 : 0.55) + ')');
+        g.fillStyle = haze; g.fillRect(0, H - 190, W, 190);
+        g.restore();
         /* The foot dissolves seamlessly into horizon mist so no black seam appears against water or ground. */
         g.save(); g.globalCompositeOperation = 'destination-out';
         const fade = g.createLinearGradient(0, H - 108, 0, H);
@@ -518,23 +687,17 @@
         root.name = 'sky';
         scene.add(root);
 
+        AD.atmos.noise(T);
+        atU.uAtCloud.value = CLOUD_SHADE[biomeId] || 0;
         const nd = noiseData();
-        const mkTex = (data, n) => {
-            const tex = new T.DataTexture(data, n, n, T.RGBAFormat);
-            tex.wrapS = tex.wrapT = T.RepeatWrapping;
-            tex.magFilter = T.LinearFilter; tex.minFilter = T.LinearMipmapLinearFilter;
-            tex.generateMipmaps = true;
-            tex.needsUpdate = true;
-            return own(tex);
-        };
-        const noiseTex = mkTex(nd.rgba, nd.N), waveTex = mkTex(nd.nrm, nd.M);
+        const noiseTex = own(dataTex(T, nd.rgba, nd.N)), waveTex = own(dataTex(T, nd.nrm, nd.M));
 
         const sd = AD.sunDirection(look, 0);
         const top = col(look.skyTop), horizon = col(look.skyHorizon);
         const U = {
             uNoise: { value: noiseTex }, uTime: { value: 0 }, uCover: { value: cfg.cover }, uNight: { value: night ? 1 : 0 },
             uAurora: { value: cfg.aurora ? 1 : 0 }, uHaze: { value: cfg.haze }, uSunBoost: { value: 1 }, uSunSize: { value: cfg.sun }, uFogMix: { value: 0.55 },
-            uFlash: { value: 0 },
+            uFlash: { value: 0 }, uRich: { value: q && q.casters >= 2 ? 1 : 0 },
             uTop: { value: top }, uMid: { value: top.clone().lerp(horizon, 0.28) }, uHorizon: { value: horizon }, uFog: { value: col(look.fog) },
             uGround: { value: col(look.ground).multiplyScalar(0.7) }, uSun: { value: col(look.sun) },
             uSunDir: { value: new T.Vector3(sd[0], sd[1], sd[2]) },
@@ -560,6 +723,17 @@
             ring = new T.Mesh(own(new T.CylinderGeometry(ringRadius, ringRadius, ringHeight, 128, 1, true)),
                 own(new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: T.BackSide, fog: false })));
             ring.position.y = ringHeight / 2 - ringBase; ring.frustumCulled = false; ring.renderOrder = -9; ring.name = 'sky-ring';
+            if (biomeId === 'desert' || biomeId === 'salt') {
+                /* Heat haze: the foot of the far ranges swims in the hot air over the flats. */
+                ring.material.onBeforeCompile = shader => {
+                    shader.uniforms.uTime = U.uTime;
+                    shader.fragmentShader = 'uniform float uTime;\n' + shader.fragmentShader.replace('#include <map_fragment>',
+                        'float hz = 1.0 - smoothstep(0.12, 0.26, vMapUv.y);\n' +
+                        'vec2 huv = vMapUv + vec2(sin(vMapUv.y * 330.0 - uTime * 5.0 + vMapUv.x * 90.0) * 0.00065, sin(vMapUv.x * 420.0 + uTime * 3.3 + vMapUv.y * 150.0) * 0.0042) * hz;\n' +
+                        'diffuseColor *= texture2D(map, huv);');
+                };
+                ring.material.customProgramCacheKey = () => 'agdrift-ring-heat';
+            }
             root.add(ring);
         }
 
@@ -578,7 +752,7 @@
             geo.setAttribute('aStar', new T.BufferAttribute(dat, 3));
             const starMat = own(new T.ShaderMaterial({
                 uniforms: { uTime: U.uTime, uDpr: { value: glq && glq.dpr ? glq.dpr : 1 }, uDim: { value: cfg.haze > 0.8 ? 0.45 : 1 } },
-                vertexShader: 'uniform float uTime, uDpr; attribute vec3 aStar; varying float vA; varying float vH; varying float vTint;\nvoid main() { vec3 p = normalize(position); vH = p.y; vTint = aStar.z; float tw = 0.65 + 0.35 * sin(uTime * (1.8 + aStar.z * 2.4) + aStar.y * 5.0); vA = tw * (0.82 + 0.18 * cos(uTime * 3.1 + aStar.y)); gl_PointSize = aStar.x * uDpr; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+                vertexShader: 'uniform float uTime, uDpr; attribute vec3 aStar; varying float vA; varying float vH; varying float vTint;\nvoid main() { vec3 p = normalize(position); vH = p.y; vTint = aStar.z; float tw = 0.65 + 0.35 * sin(uTime * (1.8 + aStar.z * 2.4) + aStar.y * 5.0); vA = tw * (0.74 + 0.26 * sin(uTime * (5.0 + aStar.z * 6.0) + aStar.y * 11.0)); gl_PointSize = aStar.x * uDpr; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
                 fragmentShader: 'uniform float uDim; varying float vA; varying float vH; varying float vTint;\nvoid main() { float d = length(gl_PointCoord - 0.5) * 2.0; float a = (1.0 - smoothstep(0.2, 1.0, d)) * vA * uDim * smoothstep(0.03, 0.3, vH); vec3 tint = mix(vec3(0.74, 0.86, 1.0), mix(vec3(1.0), vec3(1.0, 0.85, 0.64), smoothstep(0.55, 0.95, vTint)), smoothstep(0.1, 0.6, vTint)); gl_FragColor = vec4(tint * 1.4, a); }',
                 transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, fog: false
             }));
@@ -611,26 +785,10 @@
             root.add(mirror);
         }
 
-        /* Disco beams (additive cones), hidden until setDisco(true). */
-        const disco = { on: false, level: 0, group: new T.Group(), beams: [] };
-        {
-            const geo = own(new T.ConeGeometry(5, 80, 14, 1, true).translate(0, -40, 0));
-            for (let i = 0; i < 6; i++) {
-                const mat = own(new T.ShaderMaterial({
-                    uniforms: { uColor: { value: new T.Color().setHSL(i / 6, 1, 0.6) }, uLevel: { value: 0 } },
-                    vertexShader: 'varying float vY;\nvoid main() { vY = position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-                    fragmentShader: 'uniform vec3 uColor; uniform float uLevel; varying float vY;\nvoid main() { float k = smoothstep(-80.0, -4.0, vY) * (1.0 - smoothstep(-6.0, 0.0, vY)); gl_FragColor = vec4(uColor * 2.2, k * 0.34 * uLevel); }',
-                    transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false
-                }));
-                const m = new T.Mesh(geo, mat);
-                m.frustumCulled = false;
-                disco.group.add(m); disco.beams.push(m);
-            }
-            disco.group.visible = false;
-            root.add(disco.group);
-        }
+        /* The disco weapon tints the ambient light; its cones and mirror ball are drawn by the weapon effects. */
+        const disco = { on: false, level: 0 };
         const hemi = scene.children.find(o => o.isHemisphereLight) || null;
-        const hemiBase = hemi ? hemi.color.clone() : null, hemiIntensity0 = hemi ? hemi.intensity : 0, auroraTint = col('#46e8a0');
+        const hemiBase = hemi ? hemi.color.clone() : null, hemiIntensity0 = hemi ? hemi.intensity : 0, auroraTint = col('#46e8a0'), discoTint = col('#ffffff');
 
         /* Weather streaks. */
         const wx = {};
@@ -648,7 +806,8 @@
                 uniforms: {
                     uTime: U.uTime, uFlutter: { value: w.flutter }, uLenK: { value: w.lenK }, uFall: { value: new T.Vector3(w.fall[0], w.fall[1], w.fall[2]) },
                     uBox: { value: new T.Vector3(w.box[0], w.box[1], w.box[2]) }, uCamVel: { value: new T.Vector3() }, uSize: { value: new T.Vector2(w.size[0], w.size[1]) },
-                    uColor: { value: tint }, uAlpha: { value: w.alpha }, uRound: { value: w.round }
+                    uColor: { value: tint }, uAlpha: { value: w.alpha }, uRound: { value: w.round },
+                    uNear: { value: kind === 'rain' || kind === 'snow' ? 1 : 0 }, uEmit: { value: emitU }, uEmitCol: { value: emitC }
                 },
                 vertexShader: WX_V, fragmentShader: WX_F, transparent: true, depthWrite: false, fog: false,
                 blending: w.additive ? T.AdditiveBlending : T.NormalBlending, side: T.DoubleSide
@@ -663,6 +822,26 @@
         if (biomeId === 'industry') kindsHere.push('sparks');
         if (biomeId === 'salt') kindsHere.push('motes');
         for (const k of kindsHere) mkWeather(k);
+
+        let splash = null;
+        if (track && track.length && glq && glq.casters >= 2) {
+            const n = Math.min(9000, Math.round(track.length * 2.4)), at = new Float32Array(n * 4), rnd = seeded(AD.hashString('splash/' + biomeId));
+            for (let i = 0; i < n; i++) {
+                const p = AD.pointAt(track, track.length * rnd()), off = (rnd() * 2 - 1) * (p.halfWidth + 3);
+                at[i * 4] = p.x + p.nx * off; at[i * 4 + 1] = (p.z || 0) + 0.06; at[i * 4 + 2] = p.y + p.ny * off; at[i * 4 + 3] = rnd();
+            }
+            const quad = new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), geo = own(new T.InstancedBufferGeometry());
+            geo.index = quad.index;
+            geo.setAttribute('position', quad.attributes.position);
+            geo.setAttribute('aAt', new T.InstancedBufferAttribute(at, 4));
+            geo.instanceCount = n;
+            splash = new T.Mesh(geo, own(new T.ShaderMaterial({
+                uniforms: { uTime: U.uTime, uLevel: { value: 0 }, uColor: { value: col(look.skyHorizon).lerp(col('#ffffff'), 0.55) } },
+                vertexShader: SPLASH_V, fragmentShader: SPLASH_F, transparent: true, depthWrite: false, fog: false
+            })));
+            splash.frustumCulled = false; splash.renderOrder = 12; splash.visible = false; splash.name = 'sky-splashes';
+            root.add(splash);
+        }
         const ambient = { sand: biomeId === 'desert' ? 0.15 : 0, sparks: biomeId === 'industry' ? 0.4 : 0, motes: biomeId === 'salt' ? 0.55 : 0, snow: biomeId === 'glacier' ? 0.1 : 0 };
 
         /* Stand-in ground and road when those modules are missing. */
@@ -746,6 +925,11 @@
                 w.mesh.material.uniforms.uFall.value.set(w.fall[0] * lean, w.fall[1], w.fall[2] * lean);
                 w.mesh.material.uniforms.uCamVel.value.copy(camVel);
             }
+            if (splash) {
+                const level = !reduced && wx.rain ? clamp(wx.rain.level, 0, 1) : 0;
+                splash.material.uniforms.uLevel.value = level;
+                splash.visible = level > 0.03 && glq.casters >= 2;
+            }
             fogWant = clamp(fogWant + veil, 0, 1);
             fogLevel += (fogWant - fogLevel) * rate;
             if (ring) ring.material.opacity = 1 - .72 * fogLevel;
@@ -757,6 +941,8 @@
                 U.uFog.value.copy(fog.color);
             }
             U.uCover.value = clamp(baseCover - 0.2 * lerpWx('bad'), 0.2, 0.9);
+            /* Under a closed sky the single cloud shadows melt into one. */
+            atU.uAtCloud.value = (CLOUD_SHADE[biomeId] || 0) * (1 - 0.8 * lerpWx('bad'));
             U.uSunBoost.value = lerpWx('glare') * (1 - 0.7 * lerpWx('rainDim'));
             /* A strike lights the dome, the water and the whole diorama for a few frames. */
             U.uFlash.value = reduced ? flash * 0.35 : flash;
@@ -769,6 +955,7 @@
                 dt = clamp(dt || 0, 0, 0.1);
                 if (!reduced) time += dt;
                 U.uTime.value = time;
+                atU.uAtT.value = time;
                 const e = pose && pose.eye ? pose.eye : [0, 2, 0];
                 dome.position.set(e[0], e[1], e[2]);
                 if (ring) ring.position.set(e[0], e[1] + ringHeight / 2 - ringBase, e[2]);
@@ -781,22 +968,12 @@
                 }
                 discoTime += dt;
                 disco.level += ((disco.on ? 1 : 0) - disco.level) * Math.min(1, dt * 4);
-                disco.group.visible = disco.level > 0.02;
-                if (disco.group.visible) {
-                    const t0 = pose && pose.target ? pose.target : e;
-                    disco.group.position.set(t0[0], 62, t0[2]);
-                    disco.beams.forEach((m, i) => {
-                        const a = discoTime * 0.9 + i * Math.PI / 3, tilt = 0.5 + 0.25 * Math.sin(discoTime * 1.7 + i);
-                        m.rotation.set(Math.cos(a) * tilt, 0, Math.sin(a) * tilt);
-                        m.material.uniforms.uLevel.value = disco.level;
-                        m.material.uniforms.uColor.value.setHSL((discoTime * 0.2 + i / 6) % 1, 1, 0.58);
-                    });
-                    if (hemi) hemi.color.copy(hemiBase).lerp(new T.Color().setHSL((discoTime * 0.25) % 1, 1, 0.55), 0.55 * disco.level);
-                } else if (hemi && !cfg.aurora) hemi.color.copy(hemiBase);
+                if (hemi && disco.level > 0.02) hemi.color.copy(hemiBase).lerp(discoTint.setHSL((discoTime * 0.25) % 1, 1, 0.55), 0.55 * disco.level);
+                else if (hemi && !cfg.aurora) hemi.color.copy(hemiBase);
             },
             setDisco(on) { disco.on = !!on; },
             setReduced(on) { reduced = !!on; },
-            setQuality(next) { glq = next || glq; },
+            setQuality(next) { glq = next || glq; U.uRich.value = glq && glq.casters >= 2 ? 1 : 0; },
             /* list: [{ x, y, z, h, color }] in three space; the nearest twelve glow in the water or salt mirror. */
             emitters(list) {
                 for (let i = 0; i < 12; i++) {

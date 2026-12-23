@@ -193,7 +193,7 @@
                 renderAll();
                 break;
             }
-            case 'scroll': section.scrollTop += a.delta * Math.max(80, section.clientHeight * 0.85); break;
+            case 'scroll': { const stage = $('.ss-rb-stage') || section; stage.scrollTop += a.delta * Math.max(80, stage.clientHeight * 0.85); break; }
             case 'pattern': selectPattern(a.row, M.patternIndex(rows[a.row].bank, a.button)); break;
             case 'note303': press303(focusRow, 'key' + a.note); break;
             case 'step303': press303(focusRow, a.name); break;
@@ -221,7 +221,7 @@
             const combo = e.ctrlKey || e.metaKey;
             if (combo && !section.contains(ae)) return;
             if (typing(t)) return;
-            if (t && t.closest && t.closest('dialog, [role=dialog], [aria-modal=true]')) return;
+            if (t && t.closest && t.closest('dialog, [role=dialog], [role=menu], [aria-modal=true]')) return;
             if (t && t.type === 'range' && /^(Arrow|Page|Home|End)/.test(e.code)) return;
             if ((e.code === 'Space' || e.code === 'Enter') && nativeActivation(t)) return;
             const a = M.keyAction(e.code, { shift: e.shiftKey, ctrl: combo, mode: keyMode, focusRow, playing: transport.playing, bare: !focusable(t) });
@@ -242,7 +242,7 @@
                 b.title = label;
                 b.setAttribute('aria-label', tr('rb_keys') + ': ' + label);
                 const sp = b.querySelector('span');
-                if (sp) sp.textContent = label;
+                if (sp) sp.textContent = tr(keyMode === 'patterns' ? 'rb_keys_short_patterns' : 'rb_keys_short_synth');
             }
         }
 
@@ -622,10 +622,27 @@
             const st = $('[data-rb-docstate]');
             if (st) {
                 const name = titleLock || (info && info.title ? String(info.title) : '') || docName;
-                setText(st, (name ? name + ' \u00b7 ' : '') + (modified ? tr('rb_unsaved') : autoSavedAt ? tr('rb_autosaved') : ''));
+                // a song with its own title shows it in the plate beside; the file name only stands in for it
+                const own = info && info.title && !titleLock ? '' : name;
+                const state = modified ? tr('rb_unsaved') : autoSavedAt ? tr('rb_autosaved') : '';
+                // the name may be cut short, the state never: two lines with a separator only screen readers get
+                const key = own + '\n' + state;
+                if (st._k !== key) {
+                    st._k = key;
+                    st.innerHTML = (own ? '<span class="ss-rb-docname">' + E(own) + '</span>' : '') +
+                        (own && state ? '<span class="ss-rb-docsep"> \u00b7 </span>' : '') +
+                        (state ? '<span class="ss-rb-docflag">' + E(state) + '</span>' : '');
+                }
+                st.title = [name, state].filter(Boolean).join(' \u00b7 ');
             }
+            const head = $('.ss-rb-modtitle');
+            if (head && head.hidden !== !!titleLock) head.hidden = !!titleLock;
+            const lamp = $('[data-rb-saveled]');
+            if (lamp && lamp._m !== modified) { lamp._m = modified; lamp.dataset.tone = modified ? 'amber' : ''; lamp.classList.add('is-lit'); }
             const bars = $('[data-rb-bars]');
             if (bars && bars._v !== exportBars) { bars._v = exportBars; bars.value = String(exportBars); }
+            // a song export takes the song's own length
+            if (bars && bars.disabled !== (section.dataset.rbMode === 'song')) bars.disabled = section.dataset.rbMode === 'song';
         }
         on(section, 'change', e => {
             const t = e.target;

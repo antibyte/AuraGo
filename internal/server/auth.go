@@ -117,6 +117,8 @@ const desktopEmbedTokenTTL = 5 * time.Minute
 type desktopEmbedTokenPayload struct {
 	Path    string `json:"path"`
 	Expires int64  `json:"exp"`
+	// Session is the revocation key of the requesting browser session, never its value.
+	Session string `json:"sid,omitempty"`
 }
 
 // createSessionValue produces a tamper-proof session token.
@@ -229,6 +231,10 @@ func issueDesktopEmbedTokenForPath(secret, tokenPath string, now time.Time) (str
 		Path:    tokenPath,
 		Expires: now.Add(desktopEmbedTokenTTL).Unix(),
 	}
+	return signDesktopEmbedPayload(secret, payload)
+}
+
+func signDesktopEmbedPayload(secret string, payload desktopEmbedTokenPayload) (string, error) {
 	payloadJSON, err := json.Marshal(payload)
 	if err != nil {
 		return "", fmt.Errorf("marshal desktop embed token: %w", err)
@@ -1018,7 +1024,7 @@ func authMiddleware(s *Server, next http.Handler) http.Handler {
 		}
 
 		now := time.Now()
-		if validDesktopEmbedToken(r, secret, now) || validDesktopEmbedAppSiblingToken(r, secret, now) || validDesktopEmbedResourceToken(r, secret, now) {
+		if validDesktopEmbedToken(r, secret, now) || validDesktopEmbedAppSiblingToken(r, secret, now) || validDesktopEmbedResourceToken(r, secret, now) || validDesktopAppTicketRequest(r, secret, now) {
 			next.ServeHTTP(w, r)
 			return
 		}

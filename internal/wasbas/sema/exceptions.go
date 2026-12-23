@@ -126,10 +126,9 @@ func (c *checker) inCatch() bool {
 	return false
 }
 
-// noteCatchable marks the program catchable when the current module is a
-// user module (P4a-10).
+// Tasks must retain failures even in programs without a user-written Try.
 func (c *checker) noteCatchable() {
-	if !c.cur.isPrelude() {
+	if !c.cur.isPrelude() || c.cur.Name == "tasks" {
 		c.prog.Catchable = true
 	}
 }

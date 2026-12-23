@@ -364,5 +364,14 @@
   "config.nano.off": "Off",
   "config.nano.fallback": "CPU fallback",
   "config.nano.confirm_remove": "Delete the local model, runtime and cached downloads?",
+  "config.nano.help_mode": "Chooses which engine turns speech into text. Cohere Nano becomes available once it is installed below.",
+  "config.nano.help_engine": "Chooses what the model runs on. Automatic tries a suitable graphics processor first.",
+  "config.nano.help_device": "Matters only if this computer has several graphics devices. Automatic prefers a separate graphics card.",
+  "config.nano.help_cpu_fallback": "Recognition then keeps working, but more slowly. When off, it reports an error while the graphics processor is not available.",
+  "config.nano.help_keep_loaded": "The next recording starts without a wait, but the model takes up memory. When off, it is unloaded after each job.",
+  "config.nano.help_language": "The language spoken in the recordings. Automatic detects it.",
+  "config.nano.help_format": "Clean gives text that is easy to read. Verbatim stays as close as possible to what was said.",
+  "config.nano.help_threads": "How many CPU threads speech recognition may use. Automatic uses six at most.",
+  "config.nano.help_idle": "Frees the memory after this time without a recording. The next recording then takes longer to start.",
   "config.nano.save_first": "Save your speech recognition changes first."
 }

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {createFakeAudio} from './system-world-audio-fake.mjs';
 import * as B from '../ui/js/desktop/apps/sysworld-sound-beds.js';
-import {steamVents} from '../ui/js/desktop/apps/sysworld-particles.js';
+import {livingPlaces} from '../ui/js/desktop/apps/sysworld-island-city-places.js';
 const zone=o=>({harbour:0,canyon:0,green:0,plaza:1,height:0,interior:0,open:false,quay:0,...o});
 assert.equal(B.leafLevel(0,1),0);assert.ok(Math.abs(B.leafLevel(1,0)-B.BEDS.leaves*.12)<1e-12);assert.ok(Math.abs(B.leafLevel(1,1)-B.BEDS.leaves)<1e-12);
 let prev=-1;for(let s=0;s<=1.0001;s+=.05){const v=B.leafLevel(.7,s);assert.ok(v>=prev);prev=v;}
@@ -11,10 +11,11 @@ assert.ok(B.trafficLevel(false,zone({plaza:0,harbour:1}),false)<B.trafficLevel(f
 assert.ok(Math.abs(B.trafficLevel(true,zone({}),false)/B.trafficLevel(false,zone({}),false)-1.6)<1e-12,'busy');
 assert.equal(B.rainLevel(false,zone({})),0);assert.ok(B.rainLevel(true,zone({harbour:1,plaza:0}))>B.rainLevel(true,zone({})));
 assert.equal(B.patterLevel(true,zone({interior:1,open:true})),0,'no glass in the open court');assert.equal(B.patterLevel(true,zone({interior:1})),B.BEDS.patter);assert.equal(B.patterLevel(false,zone({interior:1})),0);
-const tower=steamVents()[0],near=B.steamLevel(tower.x,2.4,tower.z+3,{}),far=B.steamLevel(0,2.4,300,{});
-assert.ok(near.level>.5*B.BEDS.steam&&near.x===tower.x&&near.z===tower.z,'beside a cooling tower '+JSON.stringify(near));assert.ok(far.level<.02*B.BEDS.steam,'far out at sea '+far.level);
-const fNear=B.fountainLevel(8,2.4,42,{}),fFar=B.fountainLevel(8,2.4,-40,{});
-assert.ok(fNear.level>.75*B.BEDS.fountain&&fNear.x===8&&fNear.z===40,'beside the central fountain '+JSON.stringify(fNear));assert.equal(fFar.level,0,'beyond fountain reach');
+const urn=B.VENTS[0],near=B.steamLevel(urn.x,23,urn.z+3,{}),far=B.steamLevel(0,2.4,300,{});
+assert.ok(near.level>.5*B.BEDS.steam&&near.x===urn.x&&near.z===urn.z,'beside a foundry urn '+JSON.stringify(near));assert.ok(far.level<.02*B.BEDS.steam,'far out at sea '+far.level);
+const pool=livingPlaces.find(p=>p.id==='kinetic-fountain');
+const fNear=B.fountainLevel(pool.x,2.4,pool.z+2,{}),fFar=B.fountainLevel(pool.x,2.4,pool.z-80,{});
+assert.ok(fNear.level>.75*B.BEDS.fountain&&fNear.x===pool.x&&fNear.z===pool.z,'beside the kinetic fountain '+JSON.stringify(fNear));assert.equal(fFar.level,0,'beyond fountain reach');
 assert.equal(B.lapCrossing(.1,.2),true);assert.equal(B.lapCrossing(.2,.3),false);assert.equal(B.lapCrossing(.2,.1),false);
 const seeded=s=>()=>(s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296;
 const L=(x,z)=>({x,y:2.4,z,fx:0,fz:-1,origin:{x,z}}),fake=createFakeAudio(),c=fake.context,[outdoor,send,local]=['outdoor','send','local'].map(k=>fake.node(k));

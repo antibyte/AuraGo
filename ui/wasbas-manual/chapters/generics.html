@@ -49,7 +49,7 @@ double: 2.5</pre>
 <p>No call writes <code>Of</code> in this program. The compiler reads the arguments and decides the type itself. Both <code>3</code> and <code>9</code> are <code>Integer</code>, so <code>T</code> is <code>Integer</code> in the first call. The last call mixes a <code>Double</code> with an <code>Integer</code>. Both are numbers, so <code>T</code> becomes the wider of the two, <code>Double</code>, and the result is a <code>Double</code>. Section <a class="wbm-xref" href="#generics--how-the-compiler-infers-type-arguments" data-anchor="generics--how-the-compiler-infers-type-arguments">How the compiler infers type arguments</a> lists every rule.</p>
 <aside class="wbm-callout wbm-callout-qbasic">
 <p class="wbm-callout-title">QBasic and VB</p>
-<p>QBasic has no generic procedures. Visual Basic .NET writes them with the same <code>(Of T)</code> syntax as WasBas, but it also lets you add constraints with <code>As</code>. WasBas has no constraints, as the section on limits explains.</p>
+<p>Use <code>As</code> after a type parameter to specify a constraint, such as <code>Of T As Class</code>.</p>
 </aside>
 <h3 id="generics--giving-the-type-argument-explicitly">Giving the type argument explicitly</h3>
 <p>When the arguments do not tell the compiler the type you want, write the type argument yourself. The <code>Of</code> list goes between the name and the argument list:</p>
@@ -245,9 +245,8 @@ names.Store(<span class="hl-num">4</span>, <span class="hl-str">&quot;four&quot;
 <h2 id="generics--what-generics-do-not-have">What generics do not have</h2>
 <p>WasBas has a deliberately small set of generic features. Each of the following is a compile error, and the table in the next section gives the code:</p>
 <ul>
-<li><strong>No constraints.</strong> Writing <code>As</code> after a type parameter, as in <code>Of T As Integer</code>, is a syntax error, <a class="wbm-xref" href="#wb-1010" data-anchor="wb-1010">WB1010</a>. A type parameter can stand for any type, and the body is checked for each type that is used, as the previous section explains.</li>
-<li><strong>No generic interfaces and no generic TYPE values.</strong> Writing <code>(Of T)</code> after the name of an <code>Interface</code> or of a <code>Type</code> is a syntax error, <a class="wbm-xref" href="#wb-1012" data-anchor="wb-1012">WB1012</a>. Only <code>Class</code>, <code>Sub</code> and <code>Function</code> take type parameters.</li>
-<li><strong>No generic methods.</strong> A method of a class cannot declare its own type parameters, so <code>Sub Put(Of T)(item As T)</code> inside a class is <a class="wbm-xref" href="#wb-1031" data-anchor="wb-1031">WB1031</a>. Calling a method with a type argument, as in <code>bag.Has(Of Integer)(3)</code>, is <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>, &quot;Generic methods&quot;. A class can have type parameters, and its methods then use them.</li>
+<li><strong>Constraint forms.</strong> Use <code>As Class</code>, <code>As Structure</code> or a named type constraint after a type parameter. The compiler checks it when specializing the declaration.</li>
+<li><strong>Generic declarations.</strong> Classes, interfaces, procedures and methods can take type parameters. A <code>Type</code> value cannot.</li>
 <li><strong>No generic function without its arguments.</strong> Naming a generic procedure with <code>Of</code> and no argument list is <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>, &quot;Generic call without an argument list&quot;.</li>
 <li><strong>No Shared initializers in a generic class.</strong> A <code>Shared</code> member of a generic class may not have an initial value, because no program statement creates the instances that could run it. The compiler reports <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>.</li>
 <li><strong>No variance.</strong> A <code>Box(Of Integer)</code> is never a <code>Box(Of Object)</code>, and no conversion connects two instances.</li>
@@ -345,19 +344,20 @@ names.Store(<span class="hl-num">4</span>, <span class="hl-str">&quot;four&quot;
 <p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2301" data-anchor="wb-2301">WB2301</a>.</p>
 </figure>
 <p>The message names the instance <code>Half(Of String)</code> and the operator that the type lacks. The fix is to call the function with a number, such as <code>Half(20)</code>, or to write a separate function for text.</p>
-<h3 id="generics--a-method-with-its-own-type-parameters">A method with its own type parameters</h3>
-<p>A method of a class cannot have type parameters. The class may have type parameters, and its methods use them, as <code>Box</code> does above. The next class puts <code>(Of T)</code> on a method, and the compiler reports <a class="wbm-xref" href="#wb-1031" data-anchor="wb-1031">WB1031</a>:</p>
-<figure class="wbm-example" data-example="generics-13" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A method with its own type parameter</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<h3 id="generics--a-method-with-its-own-type-parameter">A method with its own type parameter</h3>
+<p>A method can declare a type parameter for just one operation. This method accepts both numbers and text.
+The compiler infers a separate type for each call.</p>
+<figure class="wbm-example" data-example="generics-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A method with its own type parameter</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Class</span> Bag
-    Private items <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
-    <span class="hl-kw">Sub</span> Put(Of T)(item <span class="hl-kw">As</span> T)
-        items <span class="hl-op">+=</span> <span class="hl-num">1</span>
-    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
-<span class="hl-kw">End</span> <span class="hl-kw">Class</span></code></pre>
-<p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-1031" data-anchor="wb-1031">WB1031</a>.</p>
+    Public <span class="hl-kw">Function</span> Echo(Of T)(item <span class="hl-kw">As</span> T) <span class="hl-kw">As</span> T
+        <span class="hl-kw">Return</span> item
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+<span class="hl-kw">Dim</span> bag1 <span class="hl-kw">As</span> <span class="hl-kw">New</span> Bag()
+<span class="hl-kw">Print</span> bag1.Echo(<span class="hl-num">42</span>)
+<span class="hl-kw">Print</span> bag1.Echo(<span class="hl-str">&quot;note&quot;</span>)</code></pre>
 </figure>
-<p>Move the type parameter to the class: <code>Class Bag(Of T)</code> with <code>Sub Put(item As T)</code>.</p>
 <h3 id="generics--a-shared-initializer-in-a-generic-class">A Shared initializer in a generic class</h3>
 <p>A <code>Shared</code> field with an initial value needs a program statement to run the initializer once. A generic class has no such statement, because each instance has its own statements. The compiler reports <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>:</p>
 <figure class="wbm-example" data-example="generics-14" data-mode="error">
@@ -375,7 +375,7 @@ names.Store(<span class="hl-num">4</span>, <span class="hl-str">&quot;four&quot;
 <li>When every candidate is a number, the widest number type is chosen. Other candidates must agree, or the compiler reports <a class="wbm-xref" href="#wb-2220" data-anchor="wb-2220">WB2220</a>.</li>
 <li>Each list of type arguments makes a separate class or procedure, with its own <code>Shared</code> members.</li>
 <li>The body is checked for each type that is used. An error in an instance is reported as <a class="wbm-xref" href="#wb-2301" data-anchor="wb-2301">WB2301</a> at the use.</li>
-<li>WasBas has no constraints, no generic interfaces, no generic TYPE values and no generic methods.</li>
+<li>A generic method can implement an interface or override a base method. The type parameters may have different names in the override.</li>
 </ul>
 <p>The reference entries <a class="wbm-xref" href="#ref-class" data-anchor="ref-class">Class</a>, <a class="wbm-xref" href="#ref-function" data-anchor="ref-function">Function</a> and <a class="wbm-xref" href="#ref-sub" data-anchor="ref-sub">Sub</a> describe the declarations that this chapter uses.</p>
 <h2 id="generics--exercises">Exercises</h2>
@@ -475,5 +475,26 @@ Show(<span class="hl-str">&quot;status&quot;</span>, <span class="hl-str">&quot;
 <pre class="wbm-output">answer: 42
 ratio: 0.5
 status: ok</pre>
+</figure>
+<h2 id="generics--generic-methods-and-interfaces">Generic methods and interfaces</h2>
+<p>A method can declare type parameters after its name, as in <code>Function Echo(Of T)(value As T) As T</code>. Call it with <code>obj.Echo(42)</code> or <code>obj.Echo(Of Integer)(42)</code>. Generic interfaces use the same <code>Interface IBox(Of T)</code> syntax and can be implemented with concrete type arguments.</p>
+<p>A type parameter may have an <code>As Class</code>, <code>As Structure</code> or named type constraint. The compiler checks the constraint when it specializes the declaration. Type inference uses array literal element types when they have a common type. An override must match the parameter types, passing modes, result and constraints of the base declaration. Use <code>MyBase</code> to call a concrete base implementation.</p>
+<p>The variable below has type <code>Formatter</code>. Its object chooses the method body, and the argument determines the type parameter.</p>
+<figure class="wbm-example" data-example="generics-20" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Overriding a generic method</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Formatter
+    Overridable <span class="hl-kw">Function</span> LabelFor(Of T)(item <span class="hl-kw">As</span> T) <span class="hl-kw">As</span> <span class="hl-type">String</span>
+        <span class="hl-kw">Return</span> <span class="hl-str">&quot;item&quot;</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+<span class="hl-kw">Class</span> ShortFormatter
+    <span class="hl-kw">Inherits</span> Formatter
+    Overrides <span class="hl-kw">Function</span> LabelFor(Of A)(item <span class="hl-kw">As</span> A) <span class="hl-kw">As</span> <span class="hl-type">String</span>
+        <span class="hl-kw">Return</span> <span class="hl-kw">MyBase</span>.LabelFor(item) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;!&quot;</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+<span class="hl-kw">Dim</span> view <span class="hl-kw">As</span> Formatter <span class="hl-op">=</span> <span class="hl-kw">New</span> ShortFormatter()
+<span class="hl-kw">Print</span> view.LabelFor(<span class="hl-num">42</span>)
+<span class="hl-kw">Print</span> view.LabelFor(Of <span class="hl-type">String</span>)(<span class="hl-str">&quot;hello&quot;</span>)</code></pre>
 </figure>
 </article>

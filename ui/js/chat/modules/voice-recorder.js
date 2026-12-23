@@ -96,6 +96,7 @@
                 return;
             }
 
+            window.AuraChatActivity?.audio('start', 'record', 'voice');
             try {
                 this.stream = await navigator.mediaDevices.getUserMedia({
                     audio: {
@@ -123,6 +124,7 @@
                 
             } catch (err) {
                 console.error('[VoiceRecorder] Start failed:', err);
+                this.stopStream();
                 this.onError(err.name === 'NotAllowedError' 
                     ? this._t('voice_mic_denied', 'Microphone access denied. Please allow microphone permissions.')
                     : this._t('voice_recording_error', 'Could not access microphone'));
@@ -303,6 +305,7 @@
                 this.stream.getTracks().forEach(track => track.stop());
                 this.stream = null;
             }
+            window.AuraChatActivity?.audio('end', 'record', 'voice');
         },
 
         formatTime(ms) {

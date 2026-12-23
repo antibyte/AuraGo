@@ -464,10 +464,14 @@ func TestMiniMaxConvertSystemMessages_MultipleSystems(t *testing.T) {
 		t.Fatalf("json.Unmarshal result failed: %v", err)
 	}
 	msgs := payload["messages"].([]interface{})
-	userMsg := msgs[0].(map[string]interface{})
-	if !strings.Contains(userMsg["content"].(string), "First system") ||
-		!strings.Contains(userMsg["content"].(string), "Second system") {
-		t.Fatalf("user content = %q, want both system prompts prepended", userMsg["content"])
+	if len(msgs) != 2 {
+		t.Fatalf("len(messages) = %d, want the later notice behind the user text", len(msgs))
+	}
+	first := msgs[0].(map[string]interface{})
+	later := msgs[1].(map[string]interface{})
+	if first["content"] != "First system\n\nHello" ||
+		later["role"] != "user" || later["content"] != DemotedSystemText("Second system") {
+		t.Fatalf("messages = %#v, want the second system text in place", msgs)
 	}
 }
 

@@ -1,4 +1,4 @@
-package resume
+package resume_test
 
 import (
 	"context"

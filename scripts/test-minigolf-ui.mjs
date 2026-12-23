@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createMenus } from '../ui/js/desktop/apps/minigolf-menus.js';
 import fs from 'node:fs';
 import { MAX_NAME_LENGTH, PALETTE, DEFAULT_COLORS, FLOOR_SURFACES, colorValue, assignColors, cleanName, uniqueNames, worldIds, formatToPar, fillText, powerHex, createQualityGovernor, flagPolePivot, clothPinFactors, edgeSamples } from '../ui/js/desktop/apps/minigolf-shared.js';
 import { formatPower, formatDistance, placeMeter, placePointer } from '../ui/js/desktop/apps/minigolf-hud.js';
@@ -240,6 +241,15 @@ assert.ok(english['minigolf.hole_in_one'], 'missing en string minigolf.hole_in_o
 assert.ok(english['minigolf.overview'], 'missing en string minigolf.overview');
 for (const key of ['weather', 'weather_hint', 'group_weather', 'weather_clear', 'weather_cloudy', 'weather_rain', 'weather_storm', 'weather_puddles']) {
     assert.ok(english['minigolf.' + key], 'missing en string minigolf.' + key);
+}
+
+// The start page puts the practice card beside the full round, so the Tab order follows the layout.
+{
+    let html = '';
+    const menus = createMenus({ showPanel: value => { html = value; }, panel: { addEventListener() {} }, tr: key => key, esc: String, icon: () => '', assetURL: path => path });
+    const worlds = [{ id: 'pirate' }, { id: 'temple' }];
+    menus.menu({ step: 'home', courses: [{ id: 'a', world: 'pirate', par: 2 }, { id: 'b', world: 'temple', par: 3 }], worlds, best: {} });
+    assert.deepEqual([...html.matchAll(/data-round="([^"]+)"/g)].map(match => match[1]), ['full', 'practice', 'pirate', 'temple']);
 }
 
 console.log('minigolf ui: all checks passed');

@@ -1,5 +1,5 @@
 import { sites, teamSizeOf, teamSizes } from './maps.js';
-import { AUTO } from './graphics.js';
+import { AUTO, RAYTRACING } from './graphics.js';
 
 export const bindings = {
     up: 'KeyW',
@@ -74,7 +74,7 @@ export async function profile() {
                 ['volume', 0, 1],
                 ['sensitivity', 0.15, 3],
                 ['fov', 55, 108],
-                ['quality', 0, AUTO],
+                ['quality', 0, RAYTRACING],
                 ['difficulty', 0, 2],
             ]) {
                 const value = options[id];

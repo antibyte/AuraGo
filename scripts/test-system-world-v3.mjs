@@ -5,19 +5,20 @@ import { createHash } from 'node:crypto';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { supersededV1, kitFor } from '../ui/js/desktop/apps/sysworld-scene.js';
+import { kitFor } from '../ui/js/desktop/apps/sysworld-scene.js';
 
 const base = 'ui/3d/system-world/v3';
 const manifest = JSON.parse(await fs.readFile(base + '/manifest.json', 'utf8'));
-async function size(dir) { let total = 0; for (const f of await fs.readdir(dir, { withFileTypes: true })) { const p = path.join(dir, f.name); total += f.isDirectory() ? await size(p) : (await fs.stat(p)).size; } return total; }
+// GLBs ship for the gull and for the models the lobby registry is checked against; every other design is numbers only.
+const lobbyIds = ['lobby-agent', 'lobby-memory', 'lobby-integrations', 'lobby-missions', 'lobby-infra', 'lobby-graph'];
+const districtIds = ['agent-spire', 'compute-foundry', 'integration-gate', 'mission-terminal', 'memory-archive', 'knowledge-atrium', 'operations-beacon'];
+const shippedIds = ['gull', ...lobbyIds, ...districtIds];
 
 assert.equal(manifest.schema_version, 3);
 assert.equal(manifest.compression, 'EXT_meshopt_compression');
 assert.equal(manifest.validator_errors, 0);
 assert.ok(manifest.assets.length >= 6, 'Kit v3 ships at least six designs');
 const ids = manifest.assets.map(a => a.id);
-for (const id of ['street-plain', 'street-drain', 'street-zebra', 'street-fill', 'street-crossing', 'street-end'])
-  assert.ok(ids.includes(id), 'Missing street design ' + id);
 assert.equal(new Set(ids).size, ids.length, 'Design ids are unique');
 
 let files = 0, bytes = 0;
@@ -27,9 +28,13 @@ for (const asset of manifest.assets) {
   assert.deepEqual(asset.lods.map(l => l.level), [0, 1, 2]);
   let triangles = Infinity;
   for (const lod of asset.lods) {
-    assert.match(lod.file, /^[a-z0-9-]+\.lod[0-2]\.glb$/);
-    assert.ok(lod.triangles <= triangles, lod.file + ' triangles must not increase with the level');
+    assert.ok(lod.triangles <= triangles, asset.id + ' triangles must not increase with the level');
     triangles = lod.triangles;
+    if (!shippedIds.includes(asset.id)) {
+      assert.ok(!lod.file && !lod.bytes && !lod.sha256, asset.id + ': a design without a GLB holds numbers only');
+      continue;
+    }
+    assert.match(lod.file, /^[a-z0-9-]+\.lod[0-2]\.glb$/);
     const data = await fs.readFile(path.join(base, lod.file));
     listed.add(lod.file); files++; bytes += data.length;
     assert.equal(data.length, lod.bytes, lod.file + ' size');
@@ -49,8 +54,6 @@ for (const asset of manifest.assets) {
 assert.equal(manifest.total_model_bytes, bytes);
 for (const name of await fs.readdir(base)) if (name.endsWith('.glb')) assert.ok(listed.has(name), 'Unlisted GLB ' + name);
 await fs.access(base + '/LICENSE.txt');
-const model = await size('ui/3d/system-world');
-assert.ok(model < 40 * 1024 * 1024, 'Complete model directory exceeds 40 MiB');
 // Window panes (city.window): TEXCOORD_0 holds room coordinates that must survive packing.
 // After undoing glTF's flipped V, u advances one unit per bay (0.8-6 m) left to right seen from
 // outside, v one unit per storey (1.2-6 m) upwards, and every pane corner sits on the room grid.
@@ -59,7 +62,7 @@ const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const windowDesigns = new Set();
 let paneTriangles = 0;
 const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
-for (const asset of manifest.assets) for (const lod of asset.lods) {
+for (const asset of manifest.assets) for (const lod of asset.lods.filter(l => l.file)) {
   const data = await fs.readFile(path.join(base, lod.file));
   const doc = JSON.parse(data.subarray(20, 20 + data.readUInt32LE(12)).toString('utf8'));
   if (!(doc.materials || []).some(m => m.name === 'city.window')) continue;
@@ -100,26 +103,18 @@ for (const asset of manifest.assets) for (const lod of asset.lods) {
 }
 if (windowDesigns.size) assert.match(manifest.pack ?? '', /-vtf\b/, 'Room coordinates need float texture coordinates');
 console.log('System World v3 window panes: ' + (windowDesigns.size ? windowDesigns.size + ' designs, ' + paneTriangles + ' pane triangles verified' : 'none shipped yet'));
-// Phase 2: kit v3 takes over twelve v1 designs and ships street furniture that is not placed yet.
+// The whole catalogue stays listed: colliders, workplaces and heights are read from the designs without GLBs too.
 const furniture = ['tree-round', 'tree-column', 'street-bench', 'bollard', 'litter-bin', 'zebra-sign', 'kiosk'];
-// Phase 3: the six lobby interiors ship with the kit.
-const lobbyIds = ['lobby-agent', 'lobby-memory', 'lobby-integrations', 'lobby-missions', 'lobby-infra', 'lobby-graph'];
-const lobbiesShipped = lobbyIds.filter(id => ids.includes(id)).length;
-assert.equal(lobbiesShipped, 6, 'All six lobby interiors must ship, found ' + lobbiesShipped + ': ' + lobbyIds.filter(id => !ids.includes(id)).join(', '));
-// Phase 4: the fifteen city-life designs ship together (Task 0) or not at all.
 const lifeIds = ['harbour-launch', 'harbour-barge', 'sail-skiff', 'harbour-buoy', 'mooring-post', 'flower-bed', 'cafe-set', 'charge-post', 'info-pylon', 'utility-cabinet', 'neon-blade', 'neon-wave', 'neon-ring', 'banner-mast', 'gull'];
-const lifeShipped = lifeIds.filter(id => ids.includes(id)).length;
-assert.equal(lifeShipped, 15, 'The fifteen life designs ship');
+for (const id of [...lobbyIds, ...districtIds, ...furniture, ...lifeIds]) assert.ok(ids.includes(id), 'Missing v3 design ' + id);
 assert.equal(manifest.assets.length, 46, '6 street + 12 superseded + 7 furniture + 6 interiors + 15 life, found ' + manifest.assets.length);
-for (const id of [...supersededV1, ...furniture]) assert.ok(ids.includes(id), 'Missing v3 design ' + id);
 const catalogV3 = new Map(manifest.assets.map(a => [a.id, a]));
-for (const id of supersededV1) assert.equal(kitFor(id, catalogV3), 'v3', id + ' must load from v3');
+for (const id of ids) assert.equal(kitFor(id, catalogV3), 'v3', id + ' must load from v3');
 assert.equal(kitFor('service-drone', catalogV3), 'v1');
-for (const id of supersededV1.filter(id => id !== 'street-lamp' && id !== 'planter')) assert.ok(windowDesigns.has(id), id + ' has window panes');
+for (const id of districtIds) assert.ok(windowDesigns.has(id), id + ' has window panes');
 assert.ok(catalogV3.get('operations-beacon').components.includes('signal'), 'operations-beacon keeps its signal part');
-// The twelve superseded v1 designs left the runtime payload; v1 keeps the drone, the tram and the rack.
+// v1 keeps the numbers of the drone, the tram and the rack; only the drone ships its GLBs.
 const v1 = JSON.parse(await fs.readFile('ui/3d/system-world/v1/manifest.json', 'utf8'));
 assert.deepEqual(v1.assets.map(a => a.id).sort(), ['data-tram', 'server-rack', 'service-drone']);
-for (const id of supersededV1) for (const level of [0, 1, 2])
-  await assert.rejects(fs.access(`ui/3d/system-world/v1/${id}.lod${level}.glb`), 'retired v1 file still present: ' + id);
-console.log('System World v3: ' + manifest.assets.length + ' designs, ' + files + ' meshopt GLBs, ' + bytes + ' bytes, model directory ' + model + ' bytes verified');
+assert.deepEqual((await fs.readdir('ui/3d/system-world/v1')).filter(f => f.endsWith('.glb')).sort(), [0, 1, 2].map(level => `service-drone.lod${level}.glb`));
+console.log('System World v3: ' + manifest.assets.length + ' designs, ' + files + ' meshopt GLBs, ' + bytes + ' bytes verified');

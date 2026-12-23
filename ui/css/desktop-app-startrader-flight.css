@@ -527,7 +527,7 @@
 }
 
 .stt-app .stt-hud-target .stt-hud-gauge {
-    grid-template-columns: 3.4em minmax(0, 1fr);
+    grid-template-columns: 4.2em minmax(0, 1fr);
 }
 
 .stt-app .stt-hud-target .stt-hud-gauge .stt-hud-value {
@@ -557,6 +557,91 @@
 .stt-app .stt-hud-bounty {
     color: var(--stt-hud-red);
     letter-spacing: 0.06em;
+}
+
+/* ---- a rock of the mining field in the target panel ---- */
+.stt-app .stt-hud-target[data-kind="rock"] .stt-hud-target-sub {
+    white-space: normal;
+}
+
+/* the red warning stands above the bars */
+.stt-app .stt-hud-target[data-kind="rock"] > .stt-hud-gauge,
+.stt-app .stt-hud-target[data-kind="rock"] > .stt-hud-rock-note {
+    order: 1;
+}
+
+.stt-app .stt-hud-bar[data-kind="vein"] > i {
+    background: linear-gradient(90deg, #2f9f8a, #7dffd0);
+}
+
+.stt-app .stt-hud-bar[data-kind="vein"][data-low="1"] > i {
+    background: linear-gradient(90deg, #2f9f8a, #7dffd0);
+}
+
+.stt-app .stt-hud-rock-danger {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35em;
+    padding: 0.35em 0.6em;
+    border: 1px solid var(--stt-hud-red);
+    border-radius: 2px 8px 2px 8px;
+    background: rgba(120, 24, 18, 0.55);
+    color: #ffd9cf;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.stt-app .stt-hud-rock-danger[data-fuse="1"] {
+    background: #c8321f;
+    color: #fff4ea;
+    font-size: 1.15em;
+}
+
+.stt-app .stt-hud-bar[data-kind="fuse"] > i,
+.stt-app .stt-hud-bar[data-kind="fuse"][data-low="1"] > i {
+    background: #fff4ea;
+}
+
+.stt-app .stt-hud-rock-note {
+    line-height: 1.2;
+    color: rgba(244, 230, 200, 0.85);
+}
+
+.stt-app .stt-hud-rock-note[data-tone="good"] {
+    color: #7dffd0;
+}
+
+.stt-app .stt-hud-rock-note[data-tone="warn"] {
+    color: var(--stt-hud-amber);
+}
+
+/* ---- the pod sweep: a small line among the centre prompts ---- */
+.stt-app .stt-hud-sweep {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.1em 1em;
+}
+
+.stt-app .stt-hud-sweep-main {
+    font-family: var(--stt-hud-head);
+    font-weight: 700;
+    font-size: 1.2em;
+    letter-spacing: 0.05em;
+    color: #d9ccff;
+}
+
+.stt-app .stt-hud-sweep[data-state="swept"] .stt-hud-sweep-main {
+    color: var(--stt-hud-green);
+}
+
+.stt-app .stt-hud-sweep[data-state="hold_full"] .stt-hud-sweep-main {
+    color: var(--stt-hud-amber);
+}
+
+.stt-app .stt-hud-sweep-room {
+    color: rgba(244, 230, 200, 0.85);
 }
 
 /* ---- call for help (low fuel) ------------------------------------------------------------------------------- */

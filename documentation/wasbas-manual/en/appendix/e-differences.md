@@ -391,11 +391,10 @@ mode, so `'$DIALECT: QB` on line 1 is the other way out for them.
 | Type suffix on a declared name, such as `Dim total%` | WB4004, `Type suffix '%'` | `As` with a type, or QB mode |
 | `Option Base` | WB4004, `Option Base` | Arrays that start at index 0, or QB mode |
 | Type suffix on a use of a name, except `$` on a string builtin | WB4001, `Type suffix` | The variable's declared type |
-| Assigning a whole array to another array | WB4001, `Array assignment` | A `For` loop that copies the elements |
 | An initial value for a fixed-size array in `Dim` | WB4001, `Array initializer` | Assign the elements after the `Dim` |
-| `AddressOf`, `Handles`, `Event`, `RaiseEvent`, `WithEvents` | WB4001, the word | Procedures and class members |
-| `With`, `Using`, `SyncLock` | WB4001, the word | Plain statements, or a variable for the object |
-| `Module`, `Namespace`, `Structure` | WB4001, the word | Top-level declarations, or a `Class` or a `Type` |
+| `Handles`, `WithEvents` | WB4001, the word | Procedures and class members |
+| `SyncLock` | WB4001, the word | Plain statements, or a variable for the object |
+| `Module`, `Structure` | WB4001, the word | Top-level declarations, or a `Class` or a `Type` |
 | `Friend`, `Shadows`, `Overloads`, `NotOverridable`, `WriteOnly` | WB4001, the word | The default access, or remove the word |
 | A statement whose first argument begins with a parenthesis, such as `LOCATE (y) + 1, x` | WB1010 | Put the value in a variable first, or write `LOCATE y + 1, x` |
 

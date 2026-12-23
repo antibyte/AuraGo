@@ -37,7 +37,7 @@ TOOL = "Codex CLI image generation"
 NOTE = "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
 ALPHA_BOX = 48            # trimmed frame rects measure solid pixels only
 MAX_UPSCALE = 1.25
-TOTAL_CAP = 27262976      # bytes of ui/img/startrader/*.webp without ships/
+TOTAL_CAP = 37748736      # bytes of ui/img/startrader/*.webp without ships/
 
 # 40 characters, in the order of the species table (Part A).
 CHARS = [
@@ -53,22 +53,28 @@ CHARS = [
     "m-gorr-1", "p-gorr-1", "w-gorr-1",
     "m-pell-1", "m-pell-2", "w-pell-1",
 ]
+# Portraits of the six legends. They are no species characters, so they have no row in ST.art.CHARACTERS.
+LEGENDS = ["l-%d" % i for i in range(1, 7)]
 PORTS = ["terran", "ocean", "desert", "jungle", "ice", "tundra", "lava", "barren", "toxic", "gasgiant", "city",
          "station", "asteroid"]
 ROOMS = ["cantina-core", "cantina-frontier", "cantina-pirate", "shipyard-core", "shipyard-frontier", "outfitter",
          "admin"]
 EVENTS = ["distress", "derelict", "ambush", "police", "convoy", "battle", "anomaly", "gate", "festival", "plague",
-          "war", "peace"]
+          "war", "peace",
+          "whale", "artvault", "cache", "comet", "crystalsong", "engine", "flare", "ghostship", "greenhouse",
+          "lifepod", "monolith", "oldprobe", "race", "stowaway", "lair"]
 
-SHEETS = (["char-" + c for c in CHARS]
+SHEETS = (["char-" + c for c in CHARS + LEGENDS]
           + ["goods-%d" % i for i in range(1, 7)]
-          + ["equip-%d" % i for i in range(1, 8)]
+          + ["equip-%d" % i for i in range(1, 10)]
           + ["emblem-%d" % i for i in range(1, 5)]
           + ["fx-explosion-a", "fx-explosion-b", "fx-particles", "fx-debris"]
           + ["port-" + p for p in PORTS]
           + ["room-" + r for r in ROOMS]
           + ["event-" + e for e in EVENTS]
           + ["key-title", "key-gameover", "key-victory", "key-launch", "map-galaxy", "map-universe"]
+          + ["sky-nebula-%d" % i for i in range(1, 7)] + ["sky-band"]
+          + ["poster-paper"]
           + ["logo"])
 
 # kind -> parameters. cut: alpha cut; q/floor: WebP quality start and floor; cap: bytes; alpha: has an alpha channel.
@@ -82,6 +88,8 @@ KINDS = {
     "room": dict(cols=1, rows=1, alpha=False, size=(1600, 900), q=80, floor=68, cap=420 * 1024),
     "event": dict(cols=1, rows=1, alpha=False, size=(1600, 900), q=80, floor=68, cap=420 * 1024),
     "key": dict(cols=1, rows=1, alpha=False, size=(1920, 1080), q=82, floor=70, cap=700 * 1024),
+    "sky": dict(cols=1, rows=1, alpha=True, cut=12, width=1536, edge=0.07, q=84, floor=72, cap=340 * 1024),
+    "paper": dict(cols=1, rows=1, alpha=True, cut=48, width=900, q=84, floor=72, cap=300 * 1024),
     "logo": dict(cols=1, rows=1, alpha=True, cut=24, width=1400, q=88, floor=80, cap=320 * 1024),
 }
 
@@ -110,6 +118,10 @@ def kind_of(sheet_id):
         return sheet_id.split("-", 1)[0]
     if sheet_id.startswith(("key-", "map-")):
         return "key"
+    if sheet_id.startswith("sky-"):
+        return "sky"
+    if sheet_id == "poster-paper":
+        return "paper"
     return "logo"
 
 
@@ -308,6 +320,21 @@ def build_logo(arr, p):
     return out, w, h
 
 
+def build_sky(arr, p, band):
+    """A cloud keeps its full frame. Its alpha fades to 0 at the border, so that no straight edge shows in the sky.
+    The band is repeated sideways and fades at the top and bottom only."""
+    a = ramp_alpha(arr, p["cut"])
+    h, w = a.shape[:2]
+    def fade(n):
+        t = np.clip(np.minimum(np.arange(n) + 0.5, n - np.arange(n) - 0.5) / (n * p["edge"]), 0, 1)
+        return t * t * (3 - 2 * t)
+    mask = fade(h)[:, None] * (np.ones(w) if band else fade(w))[None, :]
+    a[..., 3] = np.rint(a[..., 3] * mask).astype(np.uint8)
+    tw = min(p["width"], w)
+    th = int(round(h * tw / w))
+    return resize_arr(a, tw, th), tw, th
+
+
 def build_opaque(path, p):
     im = crop_16_9(Image.open(path).convert("RGB"))
     tw, th = p["size"]
@@ -355,6 +382,8 @@ def import_sheet(sheet_id, raw_dir, prompt_dir):
             out, cw, ch = build_icons(arr, p, kind == "emblem")
         elif kind in ("fx-flip", "fx-sprites"):
             out, cw, ch = build_fx(arr, p, kind == "fx-flip", sheet_id)
+        elif kind == "sky":
+            out, cw, ch = build_sky(arr, p, sheet_id == "sky-band")
         else:
             out, cw, ch = build_logo(arr, p)
         img = Image.fromarray(out, "RGBA")
@@ -400,7 +429,7 @@ def build_frames(entry, im):
     cols, rows, cw, ch = entry["cols"], entry["rows"], entry["cw"], entry["ch"]
     if im.width != cols * cw or im.height != rows * ch:
         raise ValueError("%s: size %dx%d is not %dx%d" % (entry["file"], im.width, im.height, cols * cw, rows * ch))
-    if entry["kind"] in ("port", "room", "event", "key"):
+    if entry["kind"] in ("port", "room", "event", "key", "sky"):
         return [[0, 0, im.width, im.height, 0, 0]]
     alpha = np.array(im.convert("RGBA"))[..., 3]
     frames = []

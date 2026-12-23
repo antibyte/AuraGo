@@ -56,7 +56,7 @@ func ShouldReloadCoreMemory(dirty bool, loadedAt time.Time, dbUpdatedAt, cachedU
 	return false
 }
 
-func countMemoryPromptTelemetryTokens(flags prompts.ContextFlags, model string) int {
+func countMemoryPromptTelemetryTokens(flags prompts.ContextFlags, model string, cache *tokenCountCache) int {
 	sections := []string{
 		flags.RetrievedMemories,
 		flags.AvailableMemoryContextIndex,
@@ -71,7 +71,7 @@ func countMemoryPromptTelemetryTokens(flags prompts.ContextFlags, model string) 
 		if strings.TrimSpace(section) == "" {
 			continue
 		}
-		total += prompts.CountTokensForModel(section, model)
+		total += cache.Count(section, model)
 	}
 	return total
 }

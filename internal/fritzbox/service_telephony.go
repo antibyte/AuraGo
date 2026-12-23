@@ -32,6 +32,8 @@ type CallEntry struct {
 
 // PhonebookEntry is a name-to-numbers mapping from the Fritz!Box phonebook.
 type PhonebookEntry struct {
+	UID     string   `json:"uid,omitempty"`
+	Version string   `json:"version,omitempty"`
 	Name    string   `json:"name"` // external – must be wrapped in <external_data>
 	Numbers []string `json:"numbers"`
 }
@@ -69,6 +71,7 @@ type callListDoc struct {
 }
 
 type callEntry struct {
+	Caller   string `xml:"Caller"`
 	Type     string `xml:"Type"`
 	Date     string `xml:"Date"`
 	Name     string `xml:"Name"`
@@ -93,7 +96,10 @@ func (c *Client) fetchCallListXML(rawURL string) ([]CallEntry, error) {
 		return nil, fmt.Errorf("fetch call list: %w", scrubFritzError(err))
 	}
 	defer resp.Body.Close()
-	body, _ := io.ReadAll(resp.Body)
+	body, err := readRouterList(resp)
+	if err != nil {
+		return nil, err
+	}
 
 	var doc callListDoc
 	if err := xml.Unmarshal(body, &doc); err != nil {
@@ -102,6 +108,9 @@ func (c *Client) fetchCallListXML(rawURL string) ([]CallEntry, error) {
 
 	entries := make([]CallEntry, 0, len(doc.Calls))
 	for _, e := range doc.Calls {
+		if e.Number == "" {
+			e.Number = e.Caller
+		}
 		entries = append(entries, CallEntry{
 			Type:     e.Type,
 			Date:     e.Date,
@@ -161,6 +170,7 @@ type phonebookXML struct {
 }
 
 type contactXML struct {
+	UID    string `xml:"uniqueid"`
 	Person struct {
 		RealName string `xml:"realName"`
 	} `xml:"person"`
@@ -185,7 +195,10 @@ func (c *Client) fetchPhonebookXML(rawURL string) ([]PhonebookEntry, error) {
 		return nil, fmt.Errorf("fetch phonebook: %w", scrubFritzError(err))
 	}
 	defer resp.Body.Close()
-	body, _ := io.ReadAll(resp.Body)
+	body, err := readRouterList(resp)
+	if err != nil {
+		return nil, err
+	}
 
 	var doc phonebookDoc
 	if err := xml.Unmarshal(body, &doc); err != nil {
@@ -198,6 +211,10 @@ func (c *Client) fetchPhonebookXML(rawURL string) ([]PhonebookEntry, error) {
 			e := PhonebookEntry{Name: ct.Person.RealName}
 			for _, n := range ct.Telephony.Numbers {
 				e.Numbers = append(e.Numbers, n.Value)
+			}
+			if c.directory != nil && ct.UID != "" {
+				e.UID = ct.UID
+				e.Version = Fingerprint(e.UID, e.Name, strings.Join(e.Numbers, "\n"))
 			}
 			entries = append(entries, e)
 		}
@@ -226,6 +243,7 @@ type tamListDoc struct {
 }
 
 type tamMsgXML struct {
+	New      string `xml:"New"`
 	Index    string `xml:"Index"`
 	Date     string `xml:"Date"`
 	Name     string `xml:"Name"`
@@ -233,6 +251,13 @@ type tamMsgXML struct {
 	Duration string `xml:"Duration"`
 	Read     string `xml:"Read"`
 	Path     string `xml:"Path"`
+}
+
+func readRouterList(resp *http.Response) ([]byte, error) {
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("router list HTTP %d", resp.StatusCode)
+	}
+	return readLimited(resp.Body, 8<<20)
 }
 
 func (c *Client) fetchTAMListXML(rawURL string) ([]TAMEntry, error) {
@@ -260,11 +285,10 @@ func (c *Client) fetchTAMListXML(rawURL string) ([]TAMEntry, error) {
 	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode >= 400 {
-		return nil, fmt.Errorf("fetch tam list failed with http status %d", resp.StatusCode)
+	body, err := readRouterList(resp)
+	if err != nil {
+		return nil, err
 	}
-
-	body, _ := io.ReadAll(resp.Body)
 
 	var doc tamListDoc
 	if err := xml.Unmarshal(body, &doc); err != nil {
@@ -273,14 +297,17 @@ func (c *Client) fetchTAMListXML(rawURL string) ([]TAMEntry, error) {
 
 	entries := make([]TAMEntry, 0, len(doc.Messages))
 	for _, m := range doc.Messages {
-		idx, _ := strconv.Atoi(m.Index)
+		idx, err := strconv.Atoi(m.Index)
+		if c.directory != nil && (err != nil || idx < 0) {
+			return nil, fmt.Errorf("invalid TAM message index")
+		}
 		entries = append(entries, TAMEntry{
 			Index:    idx,
 			Date:     m.Date,
 			Name:     m.Name,
 			Number:   m.Number,
 			Duration: m.Duration,
-			Read:     m.Read == "1",
+			Read:     m.New == "0" || m.New == "" && m.Read == "1",
 			Path:     m.Path,
 		})
 	}

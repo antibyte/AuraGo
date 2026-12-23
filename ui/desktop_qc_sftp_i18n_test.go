@@ -10,7 +10,7 @@ import (
 func TestDesktopQuickConnectSftpI18n(t *testing.T) {
 	t.Parallel()
 
-	source := readDesktopAssetText(t, "js/desktop/apps/quickconnect-launchpad-chat.js")
+	source := readDesktopAssetText(t, "js/desktop/apps/quickconnect-files-panel.js")
 	for _, want := range []string{
 		"t('desktop.bytes').replace('{{count}}'",
 		"t('desktop.kib').replace('{{count}}'",

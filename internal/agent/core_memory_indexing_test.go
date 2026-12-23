@@ -52,7 +52,7 @@ func TestCoreMemorySyncRequiresIndexCompletion(t *testing.T) {
 						return nil, errors.New("synthetic embedding HTTP 401 Unauthorized")
 					}
 					return []float32{1, 0, 0}, nil
-				}); err != nil {
+				}, nil); err != nil {
 					t.Fatal(err)
 				}
 				initialized.Store(true)

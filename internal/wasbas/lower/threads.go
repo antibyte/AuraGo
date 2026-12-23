@@ -73,6 +73,12 @@ func (fs *fnState) inThreads() bool {
 // pumpAfter emits the pump hook after the host call name (threads design section 4.7): Sleep,
 // Flip and Input let messages for the main program move.
 func (fs *fnState) pumpAfter(name string) {
+	if fs.l.tasks != nil && fs.ins == nil && fs.proc != nil && !fs.inThreads() && !fs.inTask() && (fs.proc.Module == nil || fs.proc.Module.Name != "tasks") {
+		switch name {
+		case "wb.sleep", "wb_gfx.flip", "wb.input_line", "wb_gui.event":
+			fs.callFunc(fs.l.tasks.poll)
+		}
+	}
 	t := fs.l.thr
 	if t == nil || t.pump == nil || fs.proc == nil || fs.inThreads() || fs.ins != nil {
 		return

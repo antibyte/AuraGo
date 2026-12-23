@@ -93,7 +93,7 @@ function harness(initial) {
         M, BAR, PPQ, MAX_TICK, MAX_EVENTS, MAX_CLIPS, MAX_PROJECT_BYTES, RECORDING_TICKS, TextEncoder,
         currentProject: project, recording: null, playing: false, cursor: 0, disposed: false, generation: 0, strudel: null, tracker: null, sid: null,
         ready: true, busy: false, selectedInstrument: 'gm-0', countIn: false, quantize: 120, latency: 0, metronome: false,
-        composer: null, stage: null, notice(){}, storageState: {}, live: new Map(), errors: [], playCalls: 0,
+        sound: { liveTrack: t => t }, composer: null, stage: null, root: Object.assign(new EventTarget(), { querySelectorAll: () => [] }), notice(){}, storageState: {}, live: new Map(), errors: [], playCalls: 0,
         tracker: null, sid: null, speech: null, spLive: null, ctx: { sessionKey: 'sk-test' }, audioNotes: 0, speechCalls: [],
         sessionKey() { return this.ctx.sessionKey; },
         speechNoteOn(t, pitch, velocity, key) { state.speechCalls.push({ instrument: t.instrument, pitch, velocity, key }); return () => {}; },

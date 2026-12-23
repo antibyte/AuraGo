@@ -63,7 +63,9 @@
         let f = st.files[file];
         if (f) return f.p;
         f = st.files[file] = { img: null, uses: 0, done: false, p: null };
-        f.p = Promise.all([loadManifest(), AD.assetsFetchBytes(ROOT + file)]).then(res => new Promise((resolve, reject) => {
+        /* one retry: a failure here would leave towers without windows for the whole race */
+        const bytes = () => AD.assetsFetchBytes(ROOT + file).catch(() => AD.assetsFetchBytes(ROOT + file));
+        f.p = Promise.all([loadManifest(), bytes()]).then(res => new Promise((resolve, reject) => {
             const url = URL.createObjectURL(new Blob([res[1]], { type: 'image/webp' }));
             const img = new Image();
             img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
@@ -169,6 +171,10 @@
             return Promise.race([all, wait]);
         },
         manifest() { return loadManifest(); },
+        /* Resolves once every file asked for so far has arrived and is decoded (or has failed); never rejects. */
+        settled() { return Promise.all(Object.keys(st.files).map(k => st.files[k].p)).then(() => true, () => false); },
+        /* The textures that hold their picture now, for an upload ahead of the first frame that shows them. */
+        textures() { return Object.keys(st.entries).map(k => st.entries[k]).filter(e => e.loaded && !e.disposed).map(e => e.tex); },
         stats() { return { loaded: st.loaded, failed: st.failed, entries: Object.keys(st.entries).length }; }
     };
 }());

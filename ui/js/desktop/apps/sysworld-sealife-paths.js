@@ -27,11 +27,11 @@ export function schoolStride(distance,nearWater){const r=nearWater?SCHOOL_LOD.ne
 export const FISH_COUNT=Object.freeze({fish_sardine:48,fish_tang:14,fish_clown:10,fish_butterfly:10});
 const habitat=(species,x,z,medium=false,depth=[.25,2.2])=>Object.freeze({species,count:FISH_COUNT[species],x:Object.freeze(x),z:Object.freeze(z),depth:Object.freeze(depth),medium});
 export const HABITATS=Object.freeze([
-  habitat('fish_sardine',[-72,-48],[90,106],true),habitat('fish_sardine',[-40,-16],[88,104]),habitat('fish_sardine',[-12,12],[92,110],true),habitat('fish_sardine',[16,40],[88,104]),
-  habitat('fish_sardine',[44,72],[90,108],true),habitat('fish_sardine',[92,112],[-70,-40]),habitat('fish_sardine',[-118,-94],[-40,-10],true),habitat('fish_sardine',[-30,0],[-122,-100]),
-  habitat('fish_tang',[-66,-50],[83,92],true),habitat('fish_tang',[-30,-14],[83,92]),habitat('fish_tang',[-2,14],[83,92],true),habitat('fish_tang',[30,46],[83,92]),habitat('fish_tang',[56,72],[83,92],true),
-  habitat('fish_clown',[-58,-44],[83.5,91],true),habitat('fish_clown',[-22,-8],[83.5,91]),habitat('fish_clown',[10,24],[83.5,91],true),habitat('fish_clown',[48,62],[83.5,91]),
-  habitat('fish_butterfly',[-46,-32],[83,92],true),habitat('fish_butterfly',[-6,8],[83,92]),habitat('fish_butterfly',[22,36],[83,92],true),habitat('fish_butterfly',[61,75],[83,92]),
+  habitat('fish_sardine',[-28,-4],[88,104],true),habitat('fish_sardine',[-12,12],[92,110]),habitat('fish_sardine',[0,24],[92,110],true),habitat('fish_sardine',[-30,-6],[94,112]),
+  habitat('fish_sardine',[-2,22],[84,100],true),habitat('fish_sardine',[134,154],[-114,-84]),habitat('fish_sardine',[-130,-106],[-40,-10],true),habitat('fish_sardine',[-136,-112],[20,50]),
+  habitat('fish_tang',[-30,-14],[83,92],true),habitat('fish_tang',[-18,-2],[83,92]),habitat('fish_tang',[-2,14],[83,92],true),habitat('fish_tang',[14,30],[83,92]),habitat('fish_tang',[28,44],[83,92],true),
+  habitat('fish_clown',[-28,-14],[83.5,91],true),habitat('fish_clown',[-12,2],[83.5,91]),habitat('fish_clown',[8,22],[83.5,91],true),habitat('fish_clown',[28,42],[83.5,91]),
+  habitat('fish_butterfly',[-24,-10],[83,92],true),habitat('fish_butterfly',[-6,8],[83,92]),habitat('fish_butterfly',[18,32],[83,92],true),habitat('fish_butterfly',[30,44],[83,92]),
 ]);
 export function habitatsFor(tier){return tier==='low'?[]:tier==='medium'?HABITATS.filter(h=>h.medium):HABITATS.slice();}
 // A box clear of the island footprint plus KEEP_FROM_ISLAND metres on every side.
@@ -84,28 +84,28 @@ const loop=(o)=>Object.freeze({rot:0,wob:.04,ph:0,dir:1,period:40,...o});
 export const LOOPS=Object.freeze({
   // Reef sharks patrol around the buoys and the launch route; the dorsal fin cuts the surface when the depth cycle is shallow.
   shark:Object.freeze([
-    loop({cx:32,cz:122,rx:16.5,rz:30,speed:1.45,phase:.4,wob:.05,depth:[.2,1.4],period:44}),
-    loop({cx:-45,cz:100,rx:38,rz:15,speed:1.65,phase:2.5,dir:-1,depth:[.2,1.4],period:49,ph:2.1}),
-    loop({cx:32,cz:122,rx:31,rz:36,speed:1.75,phase:4,wob:.03,depth:[.2,1.4],period:54,ph:4.2}),
+    loop({cx:44,cz:152,rx:17,rz:30,speed:1.45,phase:.4,wob:.05,depth:[.2,1.4],period:44}),
+    loop({cx:-21,cz:100,rx:38,rz:15,speed:1.65,phase:2.5,dir:-1,depth:[.2,1.4],period:49,ph:2.1}),
+    loop({cx:47,cz:158,rx:31,rz:36,speed:1.75,phase:4,wob:.03,depth:[.2,1.4],period:54,ph:4.2}),
   ]),
-  // Hammerheads cruise wide, 45-85 m off the shore, 1.3-3.3 m down.
+  // Hammerheads cruise the open water off the south shore, 1.3-3.3 m down.
   hammer:Object.freeze([
-    loop({cx:0,cz:-7,rx:168,rz:168,wob:0,speed:1.5,phase:1,depth:[1.3,3.3],period:70}),
-    loop({cx:0,cz:-7,rx:170,rz:168,wob:0,speed:1.7,phase:3.7,dir:-1,depth:[1.3,3.3],period:83,ph:1.7}),
+    loop({cx:40,cz:200,rx:52,rz:40,wob:0,speed:1.5,phase:1,depth:[1.3,3.3],period:70}),
+    loop({cx:120,cz:180,rx:78,rz:60,wob:0,speed:1.7,phase:3.7,dir:-1,depth:[1.3,3.3],period:83,ph:1.7}),
   ]),
   // Turtles potter near the shores at 0.3-0.45 m/s and come up every 30-50 s (TURTLE_EVENTS, one after the other).
   turtle:Object.freeze([
-    loop({cx:-104,cz:-20,rx:8,rz:18,speed:.4,phase:.3,wob:.06,depth:[.9,1.3],period:31}),
-    loop({cx:26,cz:-111,rx:16,rz:8,speed:.45,phase:4.1,wob:.06,depth:[.9,1.3],period:37,ph:1.3}),
-    loop({cx:101,cz:-78,rx:8,rz:13,speed:.35,phase:2.2,dir:-1,wob:.06,depth:[.9,1.3],period:29,ph:2.6}),
-    loop({cx:-102,cz:38,rx:7,rz:14,speed:.3,phase:5.2,dir:-1,wob:.06,depth:[.9,1.3],period:33,ph:3.9}),
+    loop({cx:-113,cz:-20,rx:8,rz:18,speed:.4,phase:.3,wob:.06,depth:[.9,1.3],period:31}),
+    loop({cx:0,cz:100,rx:12,rz:11,speed:.45,phase:4.1,wob:.06,depth:[.9,1.3],period:37,ph:1.3}),
+    loop({cx:131,cz:-105,rx:8,rz:13,speed:.35,phase:2.2,dir:-1,wob:.06,depth:[.9,1.3],period:29,ph:2.6}),
+    loop({cx:-108,cz:38,rx:7,rz:14,speed:.3,phase:5.2,dir:-1,wob:.06,depth:[.9,1.3],period:33,ph:3.9}),
   ]),
-  // The whale circles about 210 m from the island centre and surfaces every 40-60 s (WHALE_EVENTS).
-  whale:Object.freeze([loop({cx:0,cz:-7,rx:250,rz:178,speed:1.5,phase:.8,wob:.02,depth:[5,6],period:90})]),
+  // The whale circles in the deep water south-east of the island and surfaces every 40-60 s (WHALE_EVENTS).
+  whale:Object.freeze([loop({cx:160,cz:200,rx:78,rz:60,speed:1.5,phase:.8,wob:.02,depth:[5,6],period:90})]),
   // Mantas glide 0.6-1.6 m down, 60-120 m off the east and west shores.
   manta:Object.freeze([
-    loop({cx:-190,cz:0,rx:32,rz:62,speed:1.4,phase:.5,wob:.03,depth:[.6,1.6],period:36}),
-    loop({cx:190,cz:-12,rx:36,rz:55,speed:1.2,phase:3,dir:-1,wob:.03,depth:[.6,1.6],period:41,ph:1.9}),
+    loop({cx:-214,cz:0,rx:32,rz:62,speed:1.4,phase:.5,wob:.03,depth:[.6,1.6],period:36}),
+    loop({cx:205,cz:-33,rx:36,rz:55,speed:1.2,phase:3,dir:-1,wob:.03,depth:[.6,1.6],period:41,ph:1.9}),
   ]),
 });
 export const SURFACING=Object.freeze({
@@ -162,7 +162,7 @@ export function blowPuff(t,i,out){
 }
 // Moon jellies drift in the quay band and about the buoys, 0.3-1.5 m deep; everything seeded.
 export const JELLY_HOMES=(()=>{const rng=createRng(0x7e11f),out=[];for(let i=0;i<36;i++){
-  const quay=i%3!==2,x=quay?-70+140*rng():18+28*rng(),z=quay?84+24*rng():96+54*rng();
+  const quay=i%3!==2,x=quay?-28+68*rng():-10+30*rng(),z=quay?84+20*rng():96+22*rng();
   out.push(Object.freeze({x,z,phase:rng()*TAU,rate:.03+.04*rng(),reach:2.5+3*rng(),pulse:rng(),freq:.32+.18*rng(),size:.8+.45*rng(),tilt:rng()*TAU}));}return Object.freeze(out);})();
 export function jellyPosition(i,t,out){
   const J=JELLY_HOMES[i];out.x=J.x+J.reach*Math.sin(t*J.rate+J.phase)+.8*Math.sin(t*J.rate*2.7+J.phase*2);

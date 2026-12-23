@@ -1,4 +1,4 @@
-package resume
+package resume_test
 
 import (
 	"slices"
@@ -7,6 +7,7 @@ import (
 	"aurago/internal/wasbas/analysis"
 	"aurago/internal/wasbas/ir"
 	"aurago/internal/wasbas/lower"
+	"aurago/internal/wasbas/resume"
 	"aurago/internal/wasbas/sema"
 )
 
@@ -84,7 +85,7 @@ func TestThinLoops(t *testing.T) {
 		t.Fatalf("ThinSpin: %d loops, want an outer Do with one inner For\n%s", len(fo.Loops), ir.PrintFunc(m, spin))
 	}
 	outer := fo.Loops[0].Header
-	if n := insertLoopFuel(m, spin, true); n != 1 {
+	if n := resume.InsertLoopFuel(m, spin, true); n != 1 {
 		t.Fatalf("ThinSpin: insertLoopFuel = %d, want 1\n%s", n, ir.PrintFunc(m, spin))
 	}
 	if d := thinDecs(spin); len(d) != 1 || d[0].AuxInt != 9 || d[0].Block.Term.Succs[1].To != outer {
@@ -95,7 +96,7 @@ func TestThinLoops(t *testing.T) {
 		t.Fatalf("ThinCount: %d loops, want one For with one exit\n%s", len(fc.Loops), ir.PrintFunc(m, count))
 	}
 	exit := fc.Loops[0].Exits[0].To()
-	if n := insertLoopFuel(m, count, true); n != 1 {
+	if n := resume.InsertLoopFuel(m, count, true); n != 1 {
 		t.Fatalf("ThinCount: insertLoopFuel = %d, want 1\n%s", n, ir.PrintFunc(m, count))
 	}
 	if d := thinDecs(count); len(d) != 1 || d[0].AuxInt != 100 || d[0].Block.Term.Succs[1].To != exit {
@@ -114,7 +115,7 @@ func TestThinOff(t *testing.T) {
 		{true, []int64{9, 100}},
 	} {
 		m := thinModule(t)
-		if err := Lower(m, Options{Profile: ir.ProfileDebug, Thin: c.thin}); err != nil {
+		if err := resume.Lower(m, resume.Options{Profile: ir.ProfileDebug, Thin: c.thin}); err != nil {
 			t.Fatalf("Thin %v: %v", c.thin, err)
 		}
 		if got := thinWeights(m); !slices.Equal(got, c.want) {

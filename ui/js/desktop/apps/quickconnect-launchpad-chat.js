@@ -17,42 +17,52 @@
         const host = contentEl(id);
         if (!host) return;
         host.classList.add('vd-qc-window');
+        const listId = 'vd-qc-list-' + id;
+        const filters = [['all', 'desktop.qc_filter_all'], ['ssh', 'desktop.qc_protocol_ssh'], ['vnc', 'desktop.qc_protocol_vnc'], ['rdp', 'desktop.qc_protocol_rdp'], ['serial', 'desktop.qc_serial_filter']];
+        const sessionButton = (attr, key, icon, fallback, extra) => `<button class="vd-qc-btn vd-qc-btn-sm ${extra || 'vd-qc-icon-only'}" type="button" ${attr} title="${esc(t(key))}" aria-label="${esc(t(key))}" hidden>${iconMarkup(icon, fallback, 'vd-qc-btn-icon', 14)}${extra ? `<span>${esc(t(key))}</span>` : ''}</button>`;
         host.innerHTML = `<div class="vd-quick-connect">
-            <div class="vd-qc-sidebar">
-                <div class="vd-qc-sidebar-header">
-                    <span class="vd-qc-title"><span class="vd-qc-title-glyph" aria-hidden="true">&gt;_</span><span>${esc(t('desktop.qc_title'))}</span></span>
-                    <div class="vd-qc-header-actions">
-                        <button class="vd-qc-btn vd-qc-btn-sm vd-qc-icon-only" type="button" data-qc-add-server title="${esc(t('desktop.qc_add_server'))}" aria-label="${esc(t('desktop.qc_add_server'))}">${iconMarkup('plus', '+', 'vd-qc-btn-icon', 14)}</button>
+            <div class="vd-qc-body">
+                <div class="vd-qc-sidebar" id="${esc(listId)}">
+                    <div class="vd-qc-list-top">
+                        <div class="vd-qc-sidebar-header">
+                            <span class="vd-qc-title"><span class="vd-qc-title-glyph" aria-hidden="true">&gt;_</span><span>${esc(t('desktop.app_quick_connect'))}</span></span>
+                            <div class="vd-qc-header-actions">
+                                <button class="vd-qc-btn vd-qc-btn-sm vd-qc-icon-only" type="button" data-qc-add-server title="${esc(t('desktop.qc_add_server'))}" aria-label="${esc(t('desktop.qc_add_server'))}">${iconMarkup('plus', '+', 'vd-qc-btn-icon', 14)}</button>
+                            </div>
+                        </div>
+                        <div class="vd-qc-search">
+                            <span class="vd-qc-search-glyph" aria-hidden="true">/</span>
+                            <input type="search" autocomplete="off" spellcheck="false" aria-label="${esc(t('desktop.qc_search_placeholder'))}" data-i18n-placeholder="desktop.qc_search_placeholder">
+                        </div>
+                    </div>
+                    <div class="vd-qc-filters" role="group" aria-label="${esc(t('desktop.qc_filter_protocol'))}">
+                        ${filters.map(([value, key]) => `<button class="vd-qc-filter${value === 'all' ? ' active' : ''}" type="button" data-qc-filter="${value}" aria-pressed="${value === 'all' ? 'true' : 'false'}" title="${esc(t(key))}"><span>${esc(t(key))}</span></button>`).join('')}
+                    </div>
+                    <div class="vd-qc-target" data-qc-target hidden></div>
+                    <div class="vd-qc-lists">
+                        <div class="vd-qc-section-head" data-qc-devices-head><span>${esc(t('desktop.qc_section_targets'))}</span><span class="vd-qc-section-count" data-qc-device-count>00</span></div>
+                        <div class="vd-qc-device-list" data-device-list><div class="vd-empty">${esc(t('desktop.loading'))}</div></div>
+                        <div data-serial-list></div>
                     </div>
                 </div>
-                <div class="vd-qc-search">
-                    <span class="vd-qc-search-glyph" aria-hidden="true">/</span>
-                    <input type="search" autocomplete="off" spellcheck="false" aria-label="${esc(t('desktop.qc_search_placeholder'))}" data-i18n-placeholder="desktop.qc_search_placeholder">
-                </div>
-                <div class="vd-qc-filters" role="group" aria-label="${esc(t('desktop.qc_filter_protocol'))}">
-                    <button class="vd-qc-filter active" type="button" data-qc-filter="all" aria-pressed="true"><span>${esc(t('desktop.qc_filter_all'))}</span></button>
-                    <button class="vd-qc-filter" type="button" data-qc-filter="ssh" aria-pressed="false"><span>${esc(t('desktop.qc_protocol_ssh'))}</span></button>
-                    <button class="vd-qc-filter" type="button" data-qc-filter="vnc" aria-pressed="false"><span>${esc(t('desktop.qc_protocol_vnc'))}</span></button>
-                    <button class="vd-qc-filter" type="button" data-qc-filter="rdp" aria-pressed="false"><span>${esc(t('desktop.qc_protocol_rdp'))}</span></button>
-                    <button class="vd-qc-filter" type="button" data-qc-filter="serial" aria-pressed="false"><span>${esc(t('desktop.qc_serial_filter'))}</span></button>
-                </div>
-                <div class="vd-qc-target" data-qc-target hidden></div>
-                <div class="vd-qc-lists">
-                    <div class="vd-qc-section-head" data-qc-devices-head><span>${esc(t('desktop.qc_section_targets'))}</span><span class="vd-qc-section-count" data-qc-device-count>00</span></div>
-                    <div class="vd-qc-device-list" data-device-list><div class="vd-empty">${esc(t('desktop.loading'))}</div></div>
-                    <div data-serial-list></div>
+                <div class="vd-qc-terminal-area" data-terminal-area>
+                    <div class="vd-qc-tabs" data-qc-tabs hidden>
+                        <div class="vd-qc-tablist" role="tablist">
+                            <button class="vd-qc-tab active" type="button" role="tab" aria-selected="true" data-tab="terminal"><span>${esc(t('desktop.qc_tab_terminal'))}</span></button>
+                            <button class="vd-qc-tab" type="button" role="tab" aria-selected="false" data-tab="files"><span>${esc(t('desktop.qc_tab_files'))}</span></button>
+                        </div>
+                        <span class="vd-qc-session-name" data-qc-session-name></span>
+                        <div class="vd-qc-session-actions">
+                            ${sessionButton('data-qc-find', 'desktop.qc_term_find', 'search', 'F')}
+                            ${sessionButton('data-qc-term-menu', 'desktop.qc_term_menu', 'menu', 'M')}
+                            ${sessionButton('data-qc-disconnect', 'desktop.qc_disconnect', 'x', 'X', 'vd-qc-disconnect-btn')}
+                        </div>
+                    </div>
+                    <div class="vd-qc-tab-content" data-tab-content>${QuickConnectConsole.bootMarkup(t)}</div>
+                    <div class="vd-qc-serial-content" data-serial-content hidden></div>
                 </div>
             </div>
-            <div class="vd-qc-terminal-area" data-terminal-area>
-                <div class="vd-qc-tabs" data-qc-tabs role="tablist" hidden>
-                    <button class="vd-qc-tab active" type="button" role="tab" aria-selected="true" data-tab="terminal"><span>${esc(t('desktop.qc_tab_terminal'))}</span></button>
-                    <button class="vd-qc-tab" type="button" role="tab" aria-selected="false" data-tab="files"><span>${esc(t('desktop.qc_tab_files'))}</span></button>
-                    <span class="vd-qc-session-name" data-qc-session-name></span>
-                </div>
-                <div class="vd-qc-tab-content" data-tab-content>${QuickConnectConsole.bootMarkup(t)}</div>
-                <div class="vd-qc-serial-content" data-serial-content hidden></div>
-                ${QuickConnectConsole.statusBarMarkup(t)}
-            </div>
+            ${QuickConnectConsole.statusBarMarkup(t, listId)}
         </div>`;
         wireContextMenuBoundary(host);
 
@@ -65,6 +75,11 @@
         const terminalArea = host.querySelector('[data-terminal-area]');
         const tabContent = host.querySelector('[data-tab-content]');
         const qcTabs = host.querySelector('[data-qc-tabs]');
+        const sidebar = host.querySelector('.vd-qc-sidebar');
+        const findButton = host.querySelector('[data-qc-find]');
+        const menuButton = host.querySelector('[data-qc-term-menu]');
+        const disconnectButton = host.querySelector('[data-qc-disconnect]');
+        const notifier = QuickConnectConsole.createNotifier(quickRoot);
         const sessionName = host.querySelector('[data-qc-session-name]');
         const statusBar = QuickConnectConsole.createStatusBar(host.querySelector('[data-qc-statusbar]'), t);
         let sessionState = 'idle';
@@ -88,9 +103,22 @@
         let disposed = false;
         let connectionGeneration = 0;
         let loadGeneration = 0;
-        let activeSFTPNav = null;
         let activeRDPHandle = null;
+        let activeVNC = null;
+        let switchQuestionOpen = false;
         const pendingConfirmations = new Set();
+        // Questions of the upload queue belong to the window: a session switch keeps them.
+        const windowConfirmations = new Set();
+        // Questions of one connection (host key, password): they close when it ends.
+        const connectionDialogs = new Set();
+        const trackDialog = cancel => { connectionDialogs.add(cancel); return () => connectionDialogs.delete(cancel); };
+        const closeConnectionDialogs = () => { for (const cancel of connectionDialogs) cancel(); };
+        // Ends the running remote session by the user's choice.
+        let endSession = null;
+        let listView = null;
+        let sshTools = null;
+        let serialTools = null;
+        let menuState = '';
         let targetDeviceId = '';
         let focusTarget = false;
         function setFilterButtons(value) {
@@ -115,7 +143,7 @@
             targetPanel.replaceChildren();
             const label = document.createElement('p');
             label.setAttribute('role', 'status');
-            label.textContent = device ? t('desktop.qc_target_selected').replace('{name}', () => device.name) : t('desktop.qc_no_devices');
+            label.textContent = device ? t('desktop.qc_target_selected').replace('{name}', () => device.name) : t('desktop.qc_target_missing');
             targetPanel.appendChild(label);
             if (!device) return;
             const button = document.createElement('button');
@@ -124,7 +152,7 @@
             button.textContent = t('desktop.qc_connect');
             button.disabled = !canConnectDevice(device);
             if (button.disabled) button.title = t('desktop.qc_no_connection');
-            button.addEventListener('click', () => connectToDevice(device.id));
+            button.addEventListener('click', () => openDevice(device.id));
             targetPanel.appendChild(button);
             if (focusTarget) {
                 const item = Array.from(deviceList.querySelectorAll('[data-device-id]')).find(node => node.dataset.deviceId === targetDeviceId);
@@ -140,6 +168,7 @@
             focusTarget = true;
             searchInput.value = '';
             setFilterButtons('all');
+            listView.open();
             if (!cachedDevices || !cachedDevices.some(item => item.id === next)) { loadAll(); return; }
             filterDevices();
             renderTarget();
@@ -147,12 +176,29 @@
         const serialTerminal = window.QuickConnectSerial.create({
             list: serialList, content: serialContent, searchInput, api, t,
             getBootstrap: () => state.bootstrap || {}, confirmDialog: showConfirmModal,
+            notify: showNotify, confirmSwitch: confirmSerialSwitch, onBlocked: openSerialView,
+            isViewShown: () => !serialContent.hidden,
+            onTerminal: (term, mount) => {
+                const tools = serialTools = QuickConnectTerminal.attach({
+                    term, container: mount, root: quickRoot, t, notify: showNotify,
+                    actions: {
+                        toggleList: () => listView.toggle(),
+                        disconnect: () => serialTerminal.disconnect('manual'),
+                        canDisconnect: () => serialTerminal.connected,
+                        onResize: () => serialTerminal.fit()
+                    }
+                });
+                return () => {
+                    tools.dispose();
+                    if (serialTools === tools) serialTools = null;
+                };
+            },
             onSessionStart: () => {
                 const generation = ++connectionGeneration;
                 closeRemoteSession();
                 connectedDeviceId = null;
                 connectedProtocol = 'serial';
-                showSerialView();
+                openSerialView();
                 return () => !disposed && generation === connectionGeneration;
             },
             onSessionEnd: owner => {
@@ -183,6 +229,18 @@
             return `${user ? user + '@' : ''}${device.ip_address || ''}${withPort ? ':' + port : ''}`;
         }
 
+        const uploads = QuickConnectUploads.create({
+            t, root: quickRoot, confirm: showConfirmModal, notify: showNotify,
+            formatSize: bytes => filesPanel.formatSize(bytes), isDisposed: () => disposed
+        });
+        const filesPanel = QuickConnectFilesPanel.create({
+            t, api, uploads, confirm: showConfirmModal, notify: showNotify,
+            findDevice: deviceId => cachedDevices && cachedDevices.find(d => d.id === deviceId),
+            editDevice: showServerModal, isDisposed: () => disposed,
+            isWindowShown: () => host.getClientRects().length > 0
+        });
+        uploads.guardWindow(id);
+
         function markSessionRows() {
             deviceList.querySelectorAll('.vd-qc-device').forEach(row => {
                 const mine = !!sessionDeviceId && row.dataset.deviceId === sessionDeviceId && sessionState !== 'idle';
@@ -204,6 +262,51 @@
             }
             statusBar.set({ state: sessionState, protocol: sessionProtocol, target: sessionTarget });
             markSessionRows();
+            if (sessionState === 'disconnected' || sessionState === 'error') closeConnectionDialogs();
+            updateChrome();
+        }
+
+        // The buttons, marks and menu entries that depend on what is on screen.
+        function updateChrome() {
+            const sshShown = connectedProtocol === 'ssh' && activeTab === 'terminal' && !!sshTools;
+            findButton.hidden = menuButton.hidden = !sshShown;
+            disconnectButton.hidden = !(endSession && (sessionState === 'connecting' || sessionState === 'connected'));
+            serialTerminal.markProfiles();
+            const files = serialContent.hidden && sessionState !== 'idle' && !!connectedDeviceId && (connectedProtocol === 'ssh' || connectedProtocol === 'rdp');
+            const menu = { list: !!listView && listView.visible, files, terminal: !!activeTools() };
+            const signature = [menu.list, menu.files, menu.terminal].join();
+            if (signature === menuState) return;
+            menuState = signature;
+            setQuickConnectMenus(id, menu, {
+                refresh: loadAll,
+                addServer: () => showServerModal(),
+                addSerial: newSerialConnection,
+                toggleList: () => listView.toggle(),
+                toggleFiles,
+                find: () => activeTools()?.openFind(),
+                zoom: step => activeTools()?.zoom(step)
+            });
+        }
+
+        // The tools of the terminal on screen, or null.
+        function activeTools() {
+            if (!serialContent.hidden) return serialTools;
+            return connectedProtocol === 'ssh' && activeTab === 'terminal' ? sshTools : null;
+        }
+
+        function toggleFiles() {
+            const next = activeTab === 'files' ? 'terminal' : 'files';
+            switchTab(next);
+            if (next === 'terminal') focusSession();
+            else if (activeTab === 'files') qcTabs.querySelector('[data-tab="files"]').focus();
+        }
+
+        function disconnectRemote() {
+            const end = endSession;
+            if (!end) return;
+            endSession = null;
+            end();
+            if (!window.matchMedia('(pointer: coarse)').matches) tabContent.querySelector('[data-action="reconnect"]')?.focus();
         }
 
         function showSerialView() {
@@ -212,23 +315,119 @@
             tabContent.hidden = true;
             qcTabs.hidden = true;
             serialTerminal.render();
+            listView.refresh();
+        }
+
+        // Shows the serial view also where the list covers the session.
+        function openSerialView() {
+            showSerialView();
+            listView.reveal();
         }
 
         function newSerialConnection() {
             setFilterButtons('serial');
             filterDevices();
-            showSerialView();
+            openSerialView();
             serialList.querySelector('[data-serial-create]')?.click();
+        }
+
+        // The session that opening something else would end, or null. `key` is new
+        // for every session, so an answer given for an older one is not reused.
+        function liveSession() {
+            const serial = serialTerminal.active;
+            if (serial) return { key: 'serial:' + serial.session, name: serial.profileName, serialProfileId: serial.profileId };
+            if (!connectedProtocol || connectedProtocol === 'serial' || sessionState !== 'connected') return null;
+            const device = cachedDevices && cachedDevices.find(d => d.id === connectedDeviceId);
+            return { key: 'remote:' + connectionGeneration, name: device && device.name || sessionName.textContent };
+        }
+
+        // True (synchronously, so a serial port chooser keeps its click) when nothing
+        // is running; otherwise a promise for the user's answer. Only one question at a time.
+        function confirmSessionSwitch(targetName) {
+            const live = liveSession();
+            if (!live) return true;
+            if (switchQuestionOpen) return false;
+            switchQuestionOpen = true;
+            const message = t('desktop.qc_switch_session_message')
+                .replace('{{current}}', () => String(live.name || ''))
+                .replace('{{target}}', () => String(targetName || ''));
+            return showConfirmModal(t('desktop.qc_switch_session_title'), message, {
+                okLabel: t('desktop.qc_switch_session_confirm'), okIcon: 'check-square', okClass: 'vd-qc-btn-primary'
+            }).then(ok => {
+                switchQuestionOpen = false;
+                if (!ok || disposed) return false;
+                // Another session than the one asked about: ask again.
+                const now = liveSession();
+                return now && now.key !== live.key ? confirmSessionSwitch(targetName) : true;
+            });
+        }
+
+        function confirmSerialSwitch(profile) {
+            const live = liveSession();
+            if (live && live.serialProfileId === profile.id) { openSerialView(); return false; }
+            const answer = confirmSessionSwitch(profile.name);
+            if (typeof answer === 'boolean') return answer;
+            return answer.then(ok => { if (ok) openSerialView(); return ok; });
+        }
+
+        // Every "open this device" path ends here; Reconnect and the
+        // password and trust retries call connectSSH/VNC/RDP directly.
+        function openDevice(deviceId) {
+            const device = cachedDevices && cachedDevices.find(d => d.id === deviceId);
+            if (!canConnectDevice(device)) { showNotify(t(device ? 'desktop.qc_no_connection' : 'desktop.qc_target_missing')); return; }
+            if (deviceId === connectedDeviceId && connectedProtocol !== 'serial' && (sessionState === 'connecting' || sessionState === 'connected')) {
+                showRemoteView();
+                return;
+            }
+            const answer = confirmSessionSwitch(device.name);
+            if (answer === true) connectToDevice(deviceId);
+            else if (answer) answer.then(ok => { if (ok) connectToDevice(deviceId); });
+        }
+
+        function showRemoteView() {
+            if (!serialContent.hidden) {
+                serialContent.hidden = true;
+                tabContent.hidden = false;
+                qcTabs.hidden = connectedProtocol === 'vnc';
+            }
+            listView.reveal();
+            if (activeTab !== 'terminal') switchTab('terminal');
+            focusSession();
+        }
+
+        // Puts the keyboard into the session so that Space or Enter cannot act on the
+        // row that opened it. Not on touch devices (on-screen keyboard), not over a
+        // dialog and not when the focus has left this window. keepFields leaves a text
+        // field alone that the user moved to while the session was still connecting.
+        function focusSession(keepFields) {
+            if (disposed || !serialContent.hidden || terminalArea.inert || activeTab !== 'terminal') return;
+            if (quickRoot.querySelector('.vd-qc-modal-overlay')) return;
+            if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return;
+            const current = document.activeElement;
+            if (current && current !== document.body) {
+                if (!(host.closest('.vd-window') || host).contains(current)) return;
+                if (keepFields && !tabContent.contains(current) && current.matches('input, textarea, select')) return;
+            }
+            const session = connectedProtocol === 'ssh' ? activeTerm : connectedProtocol === 'vnc' ? activeVNC : connectedProtocol === 'rdp' ? activeRDPHandle : null;
+            if (session) session.focus();
+        }
+
+        function disposeSSHTerminal() {
+            if (sshTools) { sshTools.dispose(); sshTools = null; }
+            if (activeTerm) { activeTerm.dispose(); activeTerm = null; }
         }
 
         function closeRemoteSession() {
             for (const cancel of pendingConfirmations) cancel();
+            closeConnectionDialogs();
+            endSession = null;
             if (activeWS) { const previous = activeWS; activeWS = null; try { previous.close(); } catch (_) {} }
-            if (activeTerm) { activeTerm.dispose(); activeTerm = null; }
+            disposeSSHTerminal();
             activeFitAddon = null;
             disconnectActiveResizeObserver();
             activeRDPHandle = null;
-            closeSFTPPanel(tabContent);
+            activeVNC = null;
+            filesPanel.close(tabContent);
             setSessionStatus({ state: 'idle' });
         }
 
@@ -254,11 +453,12 @@
             qcTabs.querySelectorAll('.vd-qc-tab').forEach(btn => markTab(btn, btn.dataset.tab === tab));
             if (tab === 'files' && connectedDeviceId && filesCapable) {
                 if (connectedProtocol === 'rdp' && activeRDPHandle) activeRDPHandle.setVisible(false);
-                openSFTPPanel(connectedDeviceId, tabContent);
+                filesPanel.open(connectedDeviceId, tabContent);
             } else if (tab === 'terminal') {
-                closeSFTPPanel(tabContent);
+                filesPanel.close(tabContent);
                 if (connectedProtocol === 'rdp' && activeRDPHandle) activeRDPHandle.setVisible(true);
             }
+            updateChrome();
         }
 
         // The first tab is the terminal for SSH and the remote desktop for RDP.
@@ -268,10 +468,17 @@
         }
 
         qcTabs.querySelectorAll('.vd-qc-tab').forEach(btn => {
-            btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+            // Arrow keys keep the focus on the tabs; a click or Enter goes into the session.
+            btn.addEventListener('click', () => {
+                switchTab(btn.dataset.tab);
+                if (btn.dataset.tab === 'terminal') focusSession();
+            });
         });
         QuickConnectConsole.wireTabs(qcTabs, switchTab);
-        QuickConnectConsole.wireKeyboard({ root: quickRoot, searchInput, deviceList, serialList, getFilter: () => activeProtocolFilter });
+        QuickConnectConsole.wireKeyboard({ root: quickRoot, searchInput, deviceList, serialList, getFilter: () => activeProtocolFilter, revealList: () => listView.open() });
+        findButton.addEventListener('click', () => sshTools?.openFind());
+        menuButton.addEventListener('click', () => sshTools?.openMenu(menuButton));
+        disconnectButton.addEventListener('click', disconnectRemote);
         function refreshTerminalThemes() {
             if (activeTerm && activeTerm.options) activeTerm.options.theme = { ...QuickConnectConsole.ANSI_PALETTE, ...QuickConnectConsole.quickConnectTerminalTheme(quickRoot) };
             serialTerminal.refreshTheme();
@@ -291,18 +498,34 @@
             loadGeneration++;
             loadController?.abort();
             for (const cancel of pendingConfirmations) cancel();
+            for (const cancel of windowConfirmations) cancel();
+            closeConnectionDialogs();
+            listView.dispose();
+            notifier.dispose();
+            uploads.dispose();
             serialTerminal.dispose();
             statusBar.dispose();
-            if (activeSFTPNav) { activeSFTPNav.dispose(); activeSFTPNav = null; }
+            filesPanel.dispose(tabContent);
             if (activeWS) { try { activeWS.close(); } catch(_) {} activeWS = null; }
-            if (activeTerm) { activeTerm.dispose(); activeTerm = null; }
+            disposeSSHTerminal();
             if (activeResizeObserver) { activeResizeObserver.disconnect(); activeResizeObserver = null; }
-            host.querySelectorAll('.vd-qc-modal-overlay, .vd-qc-notify').forEach(el => el.remove());
+            host.querySelectorAll('.vd-qc-modal-overlay').forEach(el => el.remove());
         });
 
-        setQuickConnectMenus(id, host, loadAll, showServerModal, () => switchTab('files'), newSerialConnection);
+        listView = QuickConnectConsole.createListView({
+            root: quickRoot, sidebar, main: terminalArea, button: host.querySelector('[data-qc-list-toggle]'), tr: t,
+            hasSession: () => !serialContent.hidden || (!!connectedProtocol && connectedProtocol !== 'serial'),
+            focusSession: () => {
+                if (serialContent.hidden) focusSession();
+                else if (!window.matchMedia('(pointer: coarse)').matches) serialContent.querySelector('[data-serial-terminal] textarea')?.focus();
+            },
+            onChange: updateChrome
+        });
+        if (targetDeviceId) listView.open();
+        updateChrome();
         serialList.addEventListener('click', event => {
-            if (event.target.closest('[data-serial-profile], [data-serial-create], [data-serial-connect]')) showSerialView();
+            // Connect changes nothing while a session runs: the switch question decides.
+            if (event.target.closest('[data-serial-profile], [data-serial-create]') || (event.target.closest('[data-serial-connect]') && !liveSession())) openSerialView();
         }, true);
         loadAll();
 
@@ -311,7 +534,8 @@
             btn.addEventListener('click', () => {
                 setFilterButtons(btn.dataset.qcFilter || 'all');
                 filterDevices();
-                if (activeProtocolFilter === 'serial') showSerialView();
+                // Where the list covers the session, a filter only filters.
+                if (activeProtocolFilter === 'serial' && !listView.stacked) showSerialView();
             });
         });
 
@@ -407,7 +631,7 @@
                 btn.addEventListener('click', () => {
                     const dev = cachedDevices.find(d => d.id === btn.dataset.deviceId);
                     if (dev && dev.is_template) showServerModal(dev);
-                    else connectToDevice(btn.dataset.deviceId);
+                    else openDevice(btn.dataset.deviceId);
                 });
                 btn.addEventListener('contextmenu', (e) => {
                     e.preventDefault();
@@ -437,7 +661,7 @@
         function showDeviceContextMenu(x, y, device) {
             closeContextMenu();
             const items = [
-                { label: device.is_template ? t('desktop.qc_add_server') : t('desktop.qc_connect'), icon: device.is_template ? 'server' : (device.protocol === 'vnc' || device.protocol === 'rdp' ? 'monitor' : 'terminal'), fallback: 'T', action: () => device.is_template ? showServerModal(device) : connectToDevice(device.id) },
+                { label: device.is_template ? t('desktop.qc_add_server') : t('desktop.qc_connect'), icon: device.is_template ? 'server' : (device.protocol === 'vnc' || device.protocol === 'rdp' ? 'monitor' : 'terminal'), fallback: 'T', action: () => device.is_template ? showServerModal(device) : openDevice(device.id) },
                 { label: t('desktop.qc_edit'), icon: 'edit', fallback: 'E', action: () => showServerModal(device) }
             ];
             if (QuickConnectRemoteAgent.canInstall(device)) {
@@ -453,21 +677,21 @@
             const ok = await showConfirmModal(t('desktop.qc_delete_confirm'), t('desktop.qc_delete_confirm_msg').replace('{{name}}', () => device.name));
             if (!ok) return;
             try {
-                await api('/api/desktop/integrations/devices/' + encodeURIComponent(device.id), { method: 'DELETE' });
+                await api('/api/desktop/integrations/devices/' + encodeURIComponent(device.id) + '?delete_credential=1', { method: 'DELETE' });
                 await loadAll();
             } catch (err) {
-                showNotify(t('desktop.qc_delete_error') + ': ' + err.message);
+                showNotify(failureText('desktop.qc_delete_error', err));
             }
         }
 
         function showNotify(msg) {
-            const existing = host.querySelector('.vd-qc-notify');
-            if (existing) existing.remove();
-            const el = document.createElement('div');
-            el.className = 'vd-qc-notify';
-            el.textContent = msg;
-            host.querySelector('.vd-quick-connect').appendChild(el);
-            setTimeout(() => el.remove(), 4000);
+            notifier.show(msg);
+        }
+
+        // The translated sentence, then the technical reason on its own line.
+        function failureText(key, err) {
+            const detail = err && err.message;
+            return detail ? t(key) + String.fromCharCode(10) + t('desktop.qc_error_detail').replace('{{detail}}', () => detail) : t(key);
         }
 
         function disconnectActiveResizeObserver() {
@@ -485,19 +709,26 @@
                 const okClass = opts.okClass || 'vd-qc-btn-danger';
                 const overlay = document.createElement('div');
                 overlay.className = 'vd-qc-modal-overlay';
+                // Optional: a list of names ({ names, more }) and a third button ({ label, icon }), answered with 'extra'.
+                const list = opts.list ? `<ul class="vd-qc-confirm-list">${opts.list.names.map(name => `<li><bdi>${esc(name)}</bdi></li>`).join('')}${opts.list.more ? `<li class="vd-qc-confirm-more">${esc(opts.list.more)}</li>` : ''}</ul>` : '';
+                const extra = opts.extra ? `<button class="vd-qc-btn" type="button" data-action="extra">${iconMarkup(opts.extra.icon, '+', 'vd-qc-btn-icon', 14)}<span>${esc(opts.extra.label)}</span></button>` : '';
                 overlay.innerHTML = `<div class="vd-qc-confirm">
                     <div class="vd-qc-confirm-title">${esc(title)}</div>
                     <div class="vd-qc-confirm-msg">${esc(message)}</div>
+                    ${list}
                     <div class="vd-qc-confirm-actions">
                         <button class="vd-qc-btn vd-qc-btn-secondary" type="button" data-action="cancel">${iconMarkup('x', 'X', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.cancel'))}</span></button>
+                        ${extra}
                         <button class="vd-qc-btn ${esc(okClass)}" type="button" data-action="ok">${iconMarkup(okIcon, 'OK', 'vd-qc-btn-icon', 14)}<span>${esc(okLabel)}</span></button>
                     </div>
                 </div>`;
                 quickRoot.appendChild(overlay);
                 const release = QuickConnectConsole.openDialog(overlay, { onCancel: () => finish(false), initialFocus: overlay.querySelector('[data-action="cancel"]') });
                 const cancel = () => finish(false);
-                const finish = value => { pendingConfirmations.delete(cancel); release(); overlay.remove(); resolve(value); };
-                pendingConfirmations.add(cancel);
+                const open = opts.connection ? connectionDialogs : opts.keepOnSessionSwitch ? windowConfirmations : pendingConfirmations;
+                const finish = value => { open.delete(cancel); release(); overlay.remove(); resolve(value); };
+                open.add(cancel);
+                overlay.querySelector('[data-action="extra"]')?.addEventListener('click', () => finish('extra'));
                 overlay.querySelector('[data-action="cancel"]').addEventListener('click', cancel);
                 overlay.querySelector('[data-action="ok"]').addEventListener('click', () => finish(true));
             });
@@ -510,11 +741,12 @@
             } catch (err) {
                 console.error('Quick Connect: server dialog failed', err);
                 quickRoot.querySelectorAll('.vd-qc-modal-overlay').forEach(node => { if (!before.has(node)) node.remove(); });
-                showNotify(t('desktop.qc_sftp_error') + (err && err.message ? ': ' + err.message : ''));
+                showNotify(failureText('desktop.qc_sftp_error', err));
             }
         }
 
         function buildServerModal(existingDevice) {
+            const fieldError = name => `<span class="vd-qc-field-error" data-qc-error="${name}" hidden></span>`;
             const isTemplate = !!(existingDevice && existingDevice.is_template);
             const isEdit = !!existingDevice && !isTemplate;
             const existingCred = isEdit && existingDevice.credential_id && cachedCredentials
@@ -530,23 +762,34 @@
                 <div class="vd-qc-modal-body">
                     <div class="vd-qc-form-section">
                         <div class="vd-qc-form-title">${esc(t('desktop.qc_section_server'))}</div>
-                        <label class="vd-qc-label">${esc(t('desktop.qc_name'))}
-                            <input class="vd-qc-input" type="text" name="name" value="${esc(existingDevice ? existingDevice.name : '')}" required inputmode="text" enterkeyhint="next" autocapitalize="words">
-                        </label>
+                        <div class="vd-qc-field">
+                            <label class="vd-qc-label">${esc(t('desktop.qc_name'))}
+                                <input class="vd-qc-input" type="text" name="name" value="${esc(existingDevice ? existingDevice.name : '')}" aria-required="true" inputmode="text" enterkeyhint="next" autocapitalize="words">
+                            </label>
+                            ${fieldError('name')}
+                        </div>
                         <div class="vd-qc-form-row">
-                            <label class="vd-qc-label vd-qc-flex-2">${esc(t('desktop.qc_host'))}
-                                <input class="vd-qc-input" type="text" name="host" value="${esc(existingDevice ? (existingDevice.ip_address || '') : '')}" placeholder="192.168.1.1" required inputmode="url" enterkeyhint="next" autocapitalize="off">
-                            </label>
-                            <label class="vd-qc-label vd-qc-flex-1">${esc(t('desktop.qc_protocol'))}
-                                <select class="vd-qc-input" name="protocol">
-                                    <option value="ssh" ${(existingDevice ? existingDevice.protocol : 'ssh') === 'ssh' ? 'selected' : ''}>${esc(t('desktop.qc_protocol_ssh'))}</option>
-                                    <option value="vnc" ${(existingDevice ? existingDevice.protocol : '') === 'vnc' ? 'selected' : ''}>${esc(t('desktop.qc_protocol_vnc'))}</option>
-                                    <option value="rdp" ${(existingDevice ? existingDevice.protocol : '') === 'rdp' ? 'selected' : ''}>${esc(t('desktop.qc_protocol_rdp'))}</option>
-                                </select>
-                            </label>
-                            <label class="vd-qc-label vd-qc-flex-1">${esc(t('desktop.qc_port'))}
-                                <input class="vd-qc-input" type="number" name="port" value="${existingDevice ? (existingDevice.port || defaultPortFor(existingDevice.protocol)) : 22}" min="1" max="65535">
-                            </label>
+                            <div class="vd-qc-field vd-qc-flex-2">
+                                <label class="vd-qc-label">${esc(t('desktop.qc_host'))}
+                                    <input class="vd-qc-input" type="text" name="host" value="${esc(existingDevice ? (existingDevice.ip_address || '') : '')}" placeholder="192.168.1.1" aria-required="true" inputmode="url" enterkeyhint="next" autocapitalize="off">
+                                </label>
+                                ${fieldError('host')}
+                            </div>
+                            <div class="vd-qc-field vd-qc-flex-1">
+                                <label class="vd-qc-label">${esc(t('desktop.qc_protocol'))}
+                                    <select class="vd-qc-input" name="protocol">
+                                        <option value="ssh" ${(existingDevice ? existingDevice.protocol : 'ssh') === 'ssh' ? 'selected' : ''}>${esc(t('desktop.qc_protocol_ssh'))}</option>
+                                        <option value="vnc" ${(existingDevice ? existingDevice.protocol : '') === 'vnc' ? 'selected' : ''}>${esc(t('desktop.qc_protocol_vnc'))}</option>
+                                        <option value="rdp" ${(existingDevice ? existingDevice.protocol : '') === 'rdp' ? 'selected' : ''}>${esc(t('desktop.qc_protocol_rdp'))}</option>
+                                    </select>
+                                </label>
+                            </div>
+                            <div class="vd-qc-field vd-qc-flex-1">
+                                <label class="vd-qc-label">${esc(t('desktop.qc_port'))}
+                                    <input class="vd-qc-input" type="number" name="port" value="${existingDevice ? (existingDevice.port || defaultPortFor(existingDevice.protocol)) : 22}" min="1" max="65535" inputmode="numeric">
+                                </label>
+                                ${fieldError('port')}
+                            </div>
                         </div>
                         <label class="vd-qc-label">${esc(t('desktop.qc_description'))}
                             <input class="vd-qc-input" type="text" name="description" value="${esc(existingDevice ? (existingDevice.description || '') : '')}" inputmode="text" enterkeyhint="next" autocapitalize="sentences">
@@ -554,16 +797,22 @@
                     </div>
                     <div class="vd-qc-form-section">
                         <div class="vd-qc-form-title">${esc(t('desktop.qc_section_credential'))}</div>
-                        <label class="vd-qc-label vd-qc-username-row">${esc(t('desktop.qc_username'))}
-                            <input class="vd-qc-input" type="text" name="username" value="${esc(existingCred ? existingCred.username : '')}" inputmode="email" enterkeyhint="next" autocapitalize="off">
-                        </label>
-                        <label class="vd-qc-label">${esc(t('desktop.qc_password'))}
-                            <div class="vd-qc-input-group">
-                                <input class="vd-qc-input" type="password" name="password" placeholder="${isEdit && existingCred && existingCred.has_password ? t('desktop.qc_password_stored') : ''}">
-                                <button class="vd-qc-input-toggle" type="button" data-action="toggle-pw" aria-pressed="false" title="${esc(t('desktop.qc_password'))}" aria-label="${esc(t('desktop.qc_password'))}">${iconMarkup('key', 'K', 'vd-qc-input-icon', 14)}</button>
-                                ${isEdit && existingCred && existingCred.has_password ? `<button class="vd-qc-btn vd-qc-btn-sm vd-qc-icon-only" type="button" data-action="download-pw" title="${esc(t('desktop.qc_password'))}">${iconMarkup('download', 'D', 'vd-qc-btn-icon', 14)}</button>` : ''}
-                            </div>
-                        </label>
+                        <div class="vd-qc-field vd-qc-username-row">
+                            <label class="vd-qc-label">${esc(t('desktop.qc_username'))}
+                                <input class="vd-qc-input" type="text" name="username" value="${esc(existingCred ? existingCred.username : '')}" inputmode="email" enterkeyhint="next" autocapitalize="off">
+                            </label>
+                            ${fieldError('username')}
+                        </div>
+                        <div class="vd-qc-field">
+                            <label class="vd-qc-label">${esc(t('desktop.qc_password'))}
+                                <div class="vd-qc-input-group">
+                                    <input class="vd-qc-input" type="password" name="password" autocomplete="new-password" placeholder="${isEdit && existingCred && existingCred.has_password ? esc(t('desktop.qc_password_stored')) : ''}">
+                                    <button class="vd-qc-input-toggle" type="button" data-action="toggle-pw"></button>
+                                    ${isEdit && existingCred && existingCred.has_password ? `<button class="vd-qc-btn vd-qc-btn-sm vd-qc-icon-only" type="button" data-action="download-pw" title="${esc(t('desktop.qc_download_password'))}" aria-label="${esc(t('desktop.qc_download_password'))}">${iconMarkup('download', 'D', 'vd-qc-btn-icon', 14)}</button>` : ''}
+                                </div>
+                            </label>
+                            <span class="vd-qc-hint" data-qc-password-hint id="${esc(listId)}-password-hint" hidden>${esc(t('desktop.qc_password_ask_hint'))}</span>
+                        </div>
                         <label class="vd-qc-label">${esc(t('desktop.qc_certificate'))}
                             <div class="vd-qc-cert-area">
                                 <textarea class="vd-qc-textarea" name="certificate_text" rows="3" placeholder="${t('desktop.qc_cert_paste_placeholder')}"></textarea>
@@ -580,6 +829,7 @@
                     </div>
                     ${QuickConnectFiles.sectionMarkup(t, isEdit ? existingDevice : null, cachedCredentials || [])}
                 </div>
+                <div class="vd-qc-save-error" role="alert" data-qc-save-error hidden></div>
                 <div class="vd-qc-modal-footer">
                     <button class="vd-qc-btn vd-qc-btn-secondary" type="button" data-action="cancel">${iconMarkup('x', 'X', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.cancel'))}</span></button>
                     <button class="vd-qc-btn vd-qc-btn-primary" type="button" data-action="save">${iconMarkup('save', 'S', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_save'))}</span></button>
@@ -587,6 +837,10 @@
             </div>`;
 
             quickRoot.appendChild(overlay);
+            const errors = QuickConnectConsole.createFieldErrors(overlay);
+            const saveError = overlay.querySelector('[data-qc-save-error]');
+            const passwordInput = overlay.querySelector('input[name="password"]');
+            const passwordHint = overlay.querySelector('[data-qc-password-hint]');
             const release = QuickConnectConsole.openDialog(overlay, { onCancel: closeModal, initialFocus: overlay.querySelector('input[name="name"]') });
             function closeModal() { release(); overlay.remove(); }
             overlay.addEventListener('keydown', event => {
@@ -611,19 +865,33 @@
             function updateModalForProtocol() {
                 const proto = protocolSelect.value;
                 usernameRow.style.display = proto === 'vnc' ? 'none' : '';
+                // Without a stored secret the sign-in asks for one.
+                passwordHint.hidden = proto === 'vnc' || !!(existingCred && (existingCred.has_password || (proto === 'ssh' && existingCred.has_certificate)));
+                if (passwordHint.hidden) passwordInput.removeAttribute('aria-describedby');
+                else passwordInput.setAttribute('aria-describedby', passwordHint.id);
+                if (proto === 'vnc') errors.clear('username');
                 const current = String(portInput.value || '').trim();
                 const isOtherDefault = ['22', '5900', '3389'].includes(current) && current !== String(defaultPortFor(proto));
-                if (!current || isOtherDefault) portInput.value = defaultPortFor(proto);
+                if (!current || isOtherDefault) {
+                    portInput.value = defaultPortFor(proto);
+                    errors.clear('port');
+                }
             }
             protocolSelect.addEventListener('change', updateModalForProtocol);
             updateModalForProtocol();
             QuickConnectFiles.wire(overlay, protocolSelect);
 
-            overlay.querySelector('[data-action="toggle-pw"]').addEventListener('click', event => {
-                const pwInput = overlay.querySelector('input[name="password"]');
-                pwInput.type = pwInput.type === 'password' ? 'text' : 'password';
-                event.currentTarget.setAttribute('aria-pressed', pwInput.type === 'text' ? 'true' : 'false');
-            });
+            const passwordToggle = overlay.querySelector('[data-action="toggle-pw"]');
+            const showPassword = shown => {
+                passwordInput.type = shown ? 'text' : 'password';
+                const name = t(shown ? 'desktop.qc_hide_password' : 'desktop.qc_show_password');
+                passwordToggle.title = name;
+                passwordToggle.setAttribute('aria-label', name);
+                passwordToggle.classList.toggle('active', shown);
+                passwordToggle.innerHTML = iconMarkup(shown ? 'eye-off' : 'eye', shown ? 'H' : 'S', 'vd-qc-input-icon', 14);
+            };
+            showPassword(false);
+            passwordToggle.addEventListener('click', () => showPassword(passwordInput.type === 'password'));
 
             const dlPwBtn = overlay.querySelector('[data-action="download-pw"]');
             if (dlPwBtn && existingCred) {
@@ -631,7 +899,7 @@
                     try {
                         const body = await api('/api/desktop/integrations/credentials/export/' + encodeURIComponent(existingCred.id) + '?type=password');
                         downloadText(body.content, (existingCred.name || 'password') + '.txt');
-                    } catch (err) { showNotify(err.message); }
+                    } catch (err) { showNotify(failureText('desktop.load_failed', err)); }
                 });
             }
 
@@ -641,8 +909,30 @@
                     try {
                         const body = await api('/api/desktop/integrations/credentials/export/' + encodeURIComponent(existingCred.id) + '?type=certificate');
                         downloadText(body.content, (existingCred.name || 'key') + '_key.pem');
-                    } catch (err) { showNotify(err.message); }
+                    } catch (err) { showNotify(failureText('desktop.load_failed', err)); }
                 });
+            }
+
+            // A known answer marks its field or says what to do; the rest stays in
+            // the dialog with the technical reason.
+            function showSaveError(err) {
+                const code = err && err.body && err.body.code;
+                const field = { name_required: 'name', host_required: 'host', username_required: 'username' }[code];
+                if (field) {
+                    errors.set(field, t('desktop.qc_field_' + field + '_required'));
+                    errors.focusFirst();
+                    return;
+                }
+                const key = {
+                    credential_not_found: 'desktop.qc_save_err_credential',
+                    device_not_found: 'desktop.qc_target_missing',
+                    file_access_invalid: 'desktop.qc_save_err_file_access',
+                    file_access_credential_not_found: 'desktop.qc_save_err_file_access'
+                }[code];
+                const line = (text, className) => Object.assign(document.createElement('p'), { textContent: text, className });
+                saveError.hidden = false;
+                saveError.replaceChildren(line(t(key || 'desktop.qc_save_error'), ''));
+                if (!key && err && err.message) saveError.appendChild(line(t('desktop.qc_error_detail').replace('{{detail}}', () => err.message), 'vd-qc-placeholder-detail'));
             }
 
             // Close / Cancel
@@ -653,7 +943,7 @@
             overlay.querySelector('[data-action="save"]').addEventListener('click', async () => {
                 const name = overlay.querySelector('input[name="name"]').value.trim();
                 const hostVal = overlay.querySelector('input[name="host"]').value.trim();
-                const port = parseInt(overlay.querySelector('input[name="port"]').value) || defaultPortFor(overlay.querySelector('select[name="protocol"]').value);
+                const port = Number(portInput.value);
                 const description = overlay.querySelector('input[name="description"]').value.trim();
                 const protocol = overlay.querySelector('select[name="protocol"]').value;
                 const username = overlay.querySelector('input[name="username"]').value.trim();
@@ -662,14 +952,16 @@
                 const fileAccess = protocol === 'rdp' ? QuickConnectFiles.read(overlay) : null;
                 const fileAccessBody = fileAccess ? { file_access: fileAccess } : {};
 
-                if (!name || !hostVal) {
-                    showNotify(t('desktop.qc_validation_error'));
-                    return;
-                }
-                if (protocol === 'ssh' && !username) {
-                    showNotify(t('desktop.qc_validation_error'));
-                    return;
-                }
+                ['name', 'host', 'username', 'port'].forEach(errors.clear);
+                saveError.hidden = true;
+                saveError.textContent = '';
+                if (!name) errors.set('name', t('desktop.qc_field_name_required'));
+                if (!hostVal) errors.set('host', t('desktop.qc_field_host_required'));
+                // Only VNC logs on without a user name; a login credential may be stored
+                // without one, so the server no longer catches this for RDP.
+                if (protocol !== 'vnc' && !username) errors.set('username', t('desktop.qc_field_username_required'));
+                if (!Number.isInteger(port) || port < 1 || port > 65535) errors.set('port', t('desktop.qc_field_port_invalid'));
+                if (errors.focusFirst()) return;
 
                 const credType = protocol === 'vnc' || protocol === 'rdp' ? 'login' : 'ssh';
                 const effectiveUsername = protocol === 'vnc' ? '' : username; // RDP keeps the username (may be DOMAIN\user)
@@ -681,7 +973,18 @@
                     if (isEdit) {
                         // Update credential if exists
                         if (existingCred) {
-                            const credBody = { name: name, type: credType, host: hostVal, username: effectiveUsername, description: description, certificate_mode: 'text' };
+                            // Other devices may share this credential: its name, host and description
+                            // follow this device only where they mirrored it before the edit. VNC has
+                            // no username field, so a stored one stays.
+                            const follow = (stored, previous, next) => String(stored || '').trim() === String(previous || '').trim() ? next : String(stored || '');
+                            const sharedHost = follow(existingCred.host, existingDevice.ip_address, hostVal);
+                            const credBody = {
+                                name: follow(existingCred.name, existingDevice.name, name), type: credType,
+                                host: credType === 'ssh' && !sharedHost.trim() ? hostVal : sharedHost,
+                                username: protocol === 'vnc' ? (existingCred.username || '') : effectiveUsername,
+                                description: follow(existingCred.description, existingDevice.description, description),
+                                certificate_mode: 'text'
+                            };
                             if (password) credBody.password = password;
                             if (certificateText) credBody.certificate_text = certificateText;
                             await api('/api/desktop/integrations/credentials/' + encodeURIComponent(existingCred.id), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(credBody) });
@@ -708,7 +1011,7 @@
                     await loadAll();
                 } catch (err) {
                     saveButton.disabled = false;
-                    showNotify(t('desktop.qc_save_error') + ': ' + err.message);
+                    showSaveError(err);
                 }
             });
         }
@@ -725,7 +1028,7 @@
 
         function connectToDevice(deviceId) {
             const device = cachedDevices && cachedDevices.find(d => d.id === deviceId);
-            if (!canConnectDevice(device)) { showNotify(t('desktop.qc_no_connection')); return; }
+            if (!canConnectDevice(device)) { showNotify(t(device ? 'desktop.qc_no_connection' : 'desktop.qc_target_missing')); return; }
             if (device.protocol === 'vnc') {
                 connectVNC(deviceId);
             } else if (device.protocol === 'rdp') {
@@ -735,45 +1038,36 @@
             }
         }
 
-        function disconnectPlaceholderHTML(messageKey, deviceId, isVNC, messageText) {
-            const reconnectBtn = `<button class="vd-qc-btn vd-qc-btn-primary vd-qc-reconnect-btn" type="button" data-action="reconnect">${iconMarkup('refresh', 'R', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_reconnect'))}</span></button>`;
-            const newTermBtn = isVNC ? '' : `<button class="vd-qc-btn vd-qc-btn-secondary vd-qc-reconnect-btn" type="button" data-action="new-terminal">${iconMarkup('terminal', 'T', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_new_terminal'))}</span></button>`;
-            const bannerState = /error/.test(messageKey) ? 'error' : 'disconnected';
-            return `<div class="vd-qc-placeholder vd-qc-disconnected" data-state="${bannerState}">
-                <span class="vd-qc-led" aria-hidden="true"></span>
-                <span class="vd-qc-placeholder-text">${esc(messageText || t(messageKey))}</span>
-                <div class="vd-qc-reconnect-actions">${reconnectBtn}${newTermBtn}</div>
-            </div>`;
+        function editDevice(deviceId) {
+            const device = cachedDevices && cachedDevices.find(d => d.id === deviceId);
+            if (device) showServerModal(device);
+            else showNotify(t('desktop.qc_target_missing'));
         }
 
         function renderVNCToolbar() {
             return `<div class="vd-qc-vnc-toolbar" data-vnc-toolbar>
-                <span class="vd-qc-vnc-status" data-vnc-status data-state="connecting">${esc(t('desktop.qc_vnc_status_connecting'))}</span>
+                <span class="vd-qc-vnc-status" data-vnc-status data-state="connecting">${esc(t('desktop.qc_status_connecting'))}</span>
                 <div class="vd-qc-vnc-tools" role="group" aria-label="${esc(t('desktop.qc_vnc_toolbar_label'))}">
                     <button class="vd-qc-btn vd-qc-btn-sm active" type="button" data-vnc-scale="fit" title="${esc(t('desktop.qc_vnc_scale_fit'))}">${iconMarkup('maximize', 'F', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_vnc_scale_fit'))}</span></button>
                     <button class="vd-qc-btn vd-qc-btn-sm" type="button" data-vnc-scale="native" title="${esc(t('desktop.qc_vnc_scale_native'))}">${iconMarkup('monitor', 'N', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_vnc_scale_native'))}</span></button>
                     <button class="vd-qc-btn vd-qc-btn-sm" type="button" data-vnc-action="view-only" aria-pressed="false" title="${esc(t('desktop.qc_vnc_view_only'))}">${iconMarkup('eye', 'V', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_vnc_view_only'))}</span></button>
                     <button class="vd-qc-btn vd-qc-btn-sm" type="button" data-vnc-action="ctrl-alt-del" title="${esc(t('desktop.qc_vnc_ctrl_alt_del'))}">${iconMarkup('keyboard', 'K', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_vnc_ctrl_alt_del'))}</span></button>
                     <button class="vd-qc-btn vd-qc-btn-sm" type="button" data-vnc-action="reconnect" title="${esc(t('desktop.qc_reconnect'))}">${iconMarkup('refresh', 'R', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_reconnect'))}</span></button>
+                    <button class="vd-qc-btn vd-qc-btn-sm" type="button" data-vnc-action="disconnect" title="${esc(t('desktop.qc_disconnect'))}">${iconMarkup('x', 'X', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_disconnect'))}</span></button>
                 </div>
             </div>`;
         }
 
-        function setVNCStatus(root, state, detail) {
+        function setVNCStatus(root, state) {
             const status = root && root.querySelector ? root.querySelector('[data-vnc-status]') : null;
             if (!status) return;
-            const keys = {
-                connecting: 'desktop.qc_vnc_status_connecting',
-                connected: 'desktop.qc_vnc_status_connected',
-                disconnected: 'desktop.qc_vnc_status_disconnected',
-                error: 'desktop.qc_vnc_status_error'
-            };
             status.dataset.state = state;
-            status.textContent = detail || t(keys[state] || keys.error);
-            if (connectedProtocol === 'vnc') setSessionStatus({ state: keys[state] ? state : 'error', protocol: 'VNC', deviceId: connectedDeviceId });
+            status.textContent = t('desktop.qc_status_' + state);
+            root.querySelector('[data-vnc-action="disconnect"]').hidden = state !== 'connecting' && state !== 'connected';
+            if (connectedProtocol === 'vnc') setSessionStatus({ state, protocol: 'VNC', deviceId: connectedDeviceId });
         }
 
-        function vncErrorText(code, fallback) {
+        function vncErrorText(code) {
             const keys = {
                 device_not_found: 'desktop.qc_vnc_error_device_not_found',
                 protocol_mismatch: 'desktop.qc_vnc_error_protocol_mismatch',
@@ -782,9 +1076,7 @@
                 auth_failed: 'desktop.qc_vnc_error_auth_failed',
                 init_failed: 'desktop.qc_vnc_error_init_failed'
             };
-            const key = keys[code] || 'desktop.qc_vnc_connection_error';
-            const message = t(key);
-            return fallback ? `${message}: ${fallback}` : message;
+            return t(keys[code] || 'desktop.qc_vnc_connection_error');
         }
 
         function wireVNCToolbar(root, rfb, deviceId) {
@@ -818,15 +1110,13 @@
             }
             const reconnectBtn = root.querySelector('[data-vnc-action="reconnect"]');
             if (reconnectBtn) reconnectBtn.addEventListener('click', () => connectVNC(deviceId));
+            root.querySelector('[data-vnc-action="disconnect"]')?.addEventListener('click', disconnectRemote);
         }
 
         async function connectSSH(deviceId) {
             const generation = await beginRemoteSession();
             if (generation === null) return;
             const isCurrent = () => !disposed && generation === connectionGeneration;
-            if (activeWS) { try { activeWS.close(); } catch(_) {} activeWS = null; }
-            if (activeTerm) { activeTerm.dispose(); activeTerm = null; }
-            disconnectActiveResizeObserver();
             connectedDeviceId = deviceId;
             connectedProtocol = 'ssh';
             activeTab = 'terminal';
@@ -834,9 +1124,10 @@
             qcTabs.hidden = false;
             qcTabs.querySelector('[data-tab="files"]').hidden = false;
             qcTabs.querySelectorAll('.vd-qc-tab').forEach(btn => markTab(btn, btn.dataset.tab === 'terminal'));
-            closeSFTPPanel(tabContent);
+            filesPanel.close(tabContent);
             const device = cachedDevices && cachedDevices.find(d => d.id === deviceId) || {};
             setSessionStatus({ state: 'connecting', protocol: 'SSH', deviceId, target: deviceTarget(device, true), name: device.name || '' });
+            listView.reveal();
 
             const term = new Terminal({
                 theme: { ...QuickConnectConsole.ANSI_PALETTE, ...QuickConnectConsole.quickConnectTerminalTheme(quickRoot) },
@@ -851,12 +1142,27 @@
             term.open(termContainer);
             activeTerm = term;
             activeFitAddon = fitAddon;
+            sshTools = QuickConnectTerminal.attach({
+                term, container: termContainer, root: quickRoot, t, notify: showNotify,
+                actions: {
+                    toggleList: () => listView.toggle(),
+                    toggleFiles,
+                    disconnect: disconnectRemote,
+                    canDisconnect: () => !!endSession,
+                    onResize: () => fit()
+                }
+            });
+            // A hidden or unmeasured container would fit to nonsense.
+            const fit = () => {
+                if (activeTerm !== term || !(termContainer.clientWidth > 0 && termContainer.clientHeight > 0)) return;
+                try { fitAddon.fit(); } catch(_) {}
+            };
+            // Before the URL is built, so the PTY starts with the size on screen.
+            fit();
             term.write('\x1b[2m› ' + QuickConnectConsole.cleanTerminalText(t('desktop.qc_connecting') + ' ' + (device.name || deviceId) + (device.ip_address ? ' (' + device.ip_address + ')' : '')) + '\x1b[0m\r\n');
             const showSize = () => { if (isCurrent() && activeTerm === term) statusBar.setSize(term.cols, term.rows); };
-            setTimeout(() => { if (isCurrent()) { try { fitAddon.fit(); } catch(_) {} showSize(); } }, 50);
-            const resizeObserver = new ResizeObserver(() => {
-                if (activeTerm === term) { try { fitAddon.fit(); } catch(_) {} }
-            });
+            setTimeout(() => { if (isCurrent()) { fit(); showSize(); } }, 50);
+            const resizeObserver = new ResizeObserver(fit);
             resizeObserver.observe(termContainer);
             activeResizeObserver = resizeObserver;
 
@@ -869,16 +1175,66 @@
             term.onData(data => {
                 if (isCurrent() && ws.readyState === WebSocket.OPEN) ws.send(new TextEncoder().encode(data));
             });
-            term.onResize(({ cols, rows }) => {
+            // The server has the size from the URL. Resize messages count only once it
+            // is connected: before that the host key question swallows them.
+            const sentSize = { cols: term.cols, rows: term.rows };
+            let serverReady = false;
+            const sendSize = () => {
+                if (!serverReady || !isCurrent() || ws.readyState !== WebSocket.OPEN) return;
+                if (term.cols === sentSize.cols && term.rows === sentSize.rows) return;
+                sentSize.cols = term.cols;
+                sentSize.rows = term.rows;
+                ws.send(JSON.stringify({ type: 'resize', cols: term.cols, rows: term.rows }));
+            };
+            term.onResize(() => {
                 showSize();
-                if (isCurrent() && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'resize', cols, rows }));
+                sendSize();
             });
+            const markConnected = () => {
+                if (serverReady) return;
+                serverReady = true;
+                if (sessionState === 'connecting') setSessionStatus({ state: 'connected' });
+                fit();
+                showSize();
+                sendSize();
+                focusSession(true);
+            };
+            // Translated reason for the end of the session and its technical detail,
+            // shown in the end screen. ended: no question of this socket is open.
+            let endReason = '';
+            let endDetail = '';
+            let editable = false;
+            let ended = false;
+            const detailLine = () => endDetail ? t('desktop.qc_error_detail').replace('{{detail}}', () => endDetail) : '';
+            const writeEnd = colour => {
+                const detail = detailLine();
+                term.write('\r\n\x1b[' + colour + 'm' + QuickConnectConsole.cleanTerminalText(endReason) + '\x1b[0m\r\n');
+                if (detail) term.write('\x1b[2m' + QuickConnectConsole.cleanTerminalText(detail) + '\x1b[0m\r\n');
+            };
+            const disconnectReason = msg => {
+                if (msg.code === 'session_ended') return t('desktop.qc_disconnected');
+                if (msg.code !== 'idle_timeout' && msg.code !== 'session_limit') return '';
+                const idle = msg.code === 'idle_timeout';
+                const minutes = Number(msg.limit_minutes);
+                // The wording without a number also covers one minute.
+                if (!(minutes > 1)) return t(idle ? 'desktop.qc_session_idle_timeout_generic' : 'desktop.qc_session_limit_reached_generic');
+                return t(idle ? 'desktop.qc_session_idle_timeout' : 'desktop.qc_session_limit_reached').replace('{{minutes}}', () => String(minutes));
+            };
             ws.onmessage = async (event) => {
-                if (!isCurrent()) return;
+                if (!isCurrent() || activeWS !== ws) return;
                 if (typeof event.data === 'string') {
                     try {
                         const msg = JSON.parse(event.data);
-                        if (msg.type === 'error') { term.write('\r\n\x1b[31m' + QuickConnectConsole.cleanTerminalText(msg.message) + '\x1b[0m\r\n'); setSessionStatus({ state: 'error' }); }
+                        if (msg.type === 'connected') markConnected();
+                        else if (msg.type === 'error') {
+                            ended = true;
+                            endReason = QuickConnectLogin.errorText(msg.code, t) || t('desktop.qc_ssh_err_failed');
+                            endDetail = String(msg.message || '');
+                            // Faults that are put right in the device dialog.
+                            editable = ['ssh_auth_failed', 'ssh_key_unusable', 'ssh_username_missing', 'ssh_host_missing'].includes(msg.code);
+                            writeEnd(31);
+                            setSessionStatus({ state: 'error' });
+                        }
                         else if (msg.type === 'warning' && msg.code === 'insecure_host_key') {
                             const warning = t('desktop.qc_host_key_warning');
                             term.write('\r\n\x1b[33m' + warning + '\x1b[0m\r\n');
@@ -893,61 +1249,78 @@
                             const accept = await showConfirmModal(t('desktop.qc_host_key_prompt_title'), detail, {
                                 okLabel: t('desktop.qc_host_key_accept'),
                                 okIcon: 'check-square',
-                                okClass: 'vd-qc-btn-primary'
+                                okClass: 'vd-qc-btn-primary',
+                                connection: true
                             });
-                            if (!isCurrent()) return;
+                            if (!isCurrent() || ended || activeWS !== ws) return;
                             if (ws.readyState === WebSocket.OPEN) {
                                 ws.send(JSON.stringify({ type: 'host_key_decision', accept }));
                             }
-                            if (!accept) {
-                                term.write('\r\n\x1b[31m' + t('desktop.qc_host_key_rejected') + '\x1b[0m\r\n');
-                            }
                         }
-                        else if (msg.type === 'disconnected') term.write('\r\n\x1b[33m' + QuickConnectConsole.cleanTerminalText(msg.message) + '\x1b[0m\r\n');
+                        else if (msg.type === 'auth_prompt') {
+                            const answers = await QuickConnectLogin.answerServer(msg, { root: quickRoot, t, deviceName: device.name || '', track: trackDialog });
+                            if (!isCurrent() || ended || activeWS !== ws || ws.readyState !== WebSocket.OPEN) return;
+                            ws.send(JSON.stringify(answers ? { type: 'auth_answer', answers } : { type: 'auth_answer', cancel: true }));
+                        }
+                        else if (msg.type === 'disconnected') {
+                            ended = true;
+                            const reason = msg.code === 'auth_cancelled' || msg.code === 'auth_timeout' ? QuickConnectLogin.errorText(msg.code, t) : disconnectReason(msg);
+                            endReason = reason || t('desktop.qc_disconnected');
+                            endDetail = reason ? '' : String(msg.message || '');
+                            writeEnd(33);
+                            closeConnectionDialogs();
+                        }
                     } catch(_) {}
                 } else {
-                    if (sessionState === 'connecting') { setSessionStatus({ state: 'connected' }); showSize(); }
+                    markConnected();
                     const bytes = event.data instanceof ArrayBuffer ? new Uint8Array(event.data) : new TextEncoder().encode(event.data);
                     term.write(bytes);
                 }
             };
-            // A banner over the last output replaces the old placeholder screens.
-            const showBanner = messageKey => {
+            // The end screen sits below the terminal, so the last output stays readable.
+            const showEnd = () => {
                 activeWS = null;
-                const placeholder = document.createElement('div');
-                placeholder.innerHTML = disconnectPlaceholderHTML(messageKey, deviceId, false);
-                const reconnectActions = placeholder.querySelector('.vd-qc-reconnect-actions');
-                if (reconnectActions) {
-                    reconnectActions.querySelector('[data-action="reconnect"]').addEventListener('click', () => connectSSH(deviceId));
-                    const newTermBtn = reconnectActions.querySelector('[data-action="new-terminal"]');
-                    if (newTermBtn) newTermBtn.addEventListener('click', () => connectSSH(deviceId));
-                }
-                (tabContent.querySelector('.vd-qc-term-container') || tabContent).appendChild(placeholder.firstElementChild);
+                endSession = null;
+                const failed = sessionState === 'error';
+                tabContent.appendChild(QuickConnectConsole.endScreen(t, {
+                    state: sessionState, detail: endDetail,
+                    text: endReason || t(failed ? 'desktop.qc_ssh_err_failed' : 'desktop.qc_disconnected'),
+                    onReconnect: () => connectSSH(deviceId),
+                    onEdit: editable ? () => editDevice(deviceId) : null
+                }));
+                updateChrome();
             };
             ws.onclose = () => {
                 if (isCurrent() && activeWS === ws) {
-                    const failed = sessionState === 'error';
-                    term.write('\r\n\x1b[33m' + t('desktop.qc_disconnected') + '\x1b[0m\r\n');
-                    if (!failed) setSessionStatus({ state: 'disconnected' });
-                    showBanner(failed ? 'desktop.qc_connection_error' : 'desktop.qc_disconnected');
+                    if (!endReason) term.write('\r\n\x1b[33m' + t('desktop.qc_disconnected') + '\x1b[0m\r\n');
+                    if (sessionState !== 'error') setSessionStatus({ state: 'disconnected' });
+                    showEnd();
                 }
             };
             ws.onerror = () => {
-                if (isCurrent() && activeWS === ws) {
-                    term.write('\r\n\x1b[31m' + t('desktop.qc_connection_error') + '\x1b[0m\r\n');
+                // With a known reason the close handler that follows shows it.
+                if (isCurrent() && activeWS === ws && !endReason) {
+                    endReason = t('desktop.qc_ssh_err_failed');
+                    writeEnd(31);
                     setSessionStatus({ state: 'error' });
-                    showBanner('desktop.qc_connection_error');
+                    showEnd();
                 }
             };
+            endSession = () => {
+                activeWS = null;
+                try { ws.close(); } catch (_) {}
+                term.write('\r\n\x1b[33m' + t('desktop.qc_disconnected') + '\x1b[0m\r\n');
+                setSessionStatus({ state: 'disconnected' });
+                showEnd();
+            };
+            updateChrome();
+            focusSession();
         }
 
         async function connectVNC(deviceId) {
             const generation = await beginRemoteSession();
             if (generation === null) return;
             const isCurrent = () => !disposed && generation === connectionGeneration;
-            if (activeWS) { try { activeWS.close(); } catch(_) {} activeWS = null; }
-            if (activeTerm) { activeTerm.dispose(); activeTerm = null; }
-            disconnectActiveResizeObserver();
             connectedDeviceId = deviceId;
             connectedProtocol = 'vnc';
             activeTab = 'terminal';
@@ -955,9 +1328,10 @@
             qcTabs.hidden = true;
             qcTabs.querySelector('[data-tab="files"]').hidden = true;
             qcTabs.querySelectorAll('.vd-qc-tab').forEach(btn => markTab(btn, btn.dataset.tab === 'terminal'));
-            closeSFTPPanel(tabContent);
+            filesPanel.close(tabContent);
             const vncDevice = cachedDevices && cachedDevices.find(d => d.id === deviceId) || {};
             setSessionStatus({ state: 'connecting', protocol: 'VNC', deviceId, target: deviceTarget({ ...vncDevice, credential_id: '' }, true), name: vncDevice.name || '' });
+            listView.reveal();
             tabContent.innerHTML = `<div class="vd-qc-placeholder vd-qc-connecting"><div class="vd-qc-spinner fm-spinner"></div><span class="vd-qc-placeholder-text">${esc(t('desktop.qc_vnc_connecting'))}</span></div>`;
 
             const sessionEl = document.createElement('div');
@@ -965,8 +1339,6 @@
             sessionEl.innerHTML = `${renderVNCToolbar()}<div class="vd-qc-vnc-container"></div>`;
             tabContent.replaceChildren(sessionEl);
             const mountedVNCContainer = sessionEl.querySelector('.vd-qc-vnc-container');
-            activeTerm = null;
-            activeFitAddon = null;
 
             const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
             const wsUrl = proto + '//' + location.host + '/api/desktop/vnc?device_id=' + encodeURIComponent(deviceId);
@@ -985,28 +1357,35 @@
             rfb.viewOnly = false;
             rfb.scaleViewport = true;
             rfb.resizeSession = true;
+            activeVNC = rfb;
             wireVNCToolbar(sessionEl, rfb, deviceId);
 
+            let ended = false;
+            const showEnd = () => {
+                ended = true;
+                activeWS = null;
+                endSession = null;
+                const state = lastVNCError ? 'error' : 'disconnected';
+                setVNCStatus(sessionEl, state);
+                mountedVNCContainer.replaceChildren(QuickConnectConsole.endScreen(t, {
+                    state,
+                    text: lastVNCError ? lastVNCError.message : t('desktop.qc_disconnected'),
+                    detail: lastVNCError ? lastVNCError.detail : '',
+                    onReconnect: () => connectVNC(deviceId),
+                    onEdit: lastVNCError && lastVNCError.editable ? () => editDevice(deviceId) : null
+                }));
+            };
             rfb.addEventListener('connect', () => {
-                if (!isCurrent()) return;
+                if (!isCurrent() || ended) return;
                 lastVNCError = null;
                 setVNCStatus(sessionEl, 'connected');
+                focusSession(true);
             });
             rfb.addEventListener('disconnect', () => {
-                if (!isCurrent()) return;
-                if (activeWS && activeWS.close) { activeWS = null; }
-                if (lastVNCError) {
-                    setVNCStatus(sessionEl, 'error', lastVNCError);
-                    mountedVNCContainer.innerHTML = disconnectPlaceholderHTML('desktop.qc_vnc_connection_error', deviceId, true, lastVNCError);
-                } else {
-                    setVNCStatus(sessionEl, 'disconnected');
-                    mountedVNCContainer.innerHTML = disconnectPlaceholderHTML('desktop.qc_vnc_disconnected', deviceId, true);
-                }
-                const reconnectBtn = mountedVNCContainer.querySelector('[data-action="reconnect"]');
-                if (reconnectBtn) reconnectBtn.addEventListener('click', () => connectVNC(deviceId));
+                if (isCurrent() && !ended) showEnd();
             });
             rfb.addEventListener('securityfailure', (e) => {
-                if (!isCurrent()) return;
+                if (!isCurrent() || ended) return;
                 let reason = e && e.detail ? (e.detail.reason || e.detail.message || '') : '';
                 let code = e && e.detail ? (e.detail.code || '') : '';
                 if (reason) {
@@ -1018,11 +1397,17 @@
                         }
                     } catch(_) {}
                 }
-                const message = vncErrorText(code || 'auth_failed', reason);
-                lastVNCError = message;
-                setVNCStatus(sessionEl, 'error', message);
-                showNotify(message);
+                code = code || 'auth_failed';
+                lastVNCError = { message: vncErrorText(code), detail: reason, editable: code === 'auth_failed' };
+                setVNCStatus(sessionEl, 'error');
+                showNotify(lastVNCError.message);
             });
+            endSession = () => {
+                ended = true;
+                try { rfb.disconnect(); } catch (_) {}
+                showEnd();
+            };
+            updateChrome();
 
             activeWS = { close: () => { try { rfb.disconnect(); } catch(_) {} } };
         }
@@ -1034,7 +1419,6 @@
             const generation = await beginRemoteSession();
             if (generation === null) return;
             const isCurrent = () => !disposed && generation === connectionGeneration;
-            disconnectActiveResizeObserver();
             connectedDeviceId = deviceId;
             connectedProtocol = 'rdp';
             activeTab = 'terminal';
@@ -1042,10 +1426,10 @@
             qcTabs.hidden = false;
             qcTabs.querySelector('[data-tab="files"]').hidden = false;
             qcTabs.querySelectorAll('.vd-qc-tab').forEach(btn => markTab(btn, btn.dataset.tab === 'terminal'));
-            closeSFTPPanel(tabContent);
-            activeRDPHandle = null;
+            filesPanel.close(tabContent);
             const device = cachedDevices && cachedDevices.find(d => d.id === deviceId) || {};
             setSessionStatus({ state: 'connecting', protocol: 'RDP', deviceId, target: deviceTarget(device, true), name: device.name || '' });
+            listView.reveal();
             const sessionEl = document.createElement('div');
             sessionEl.className = 'vd-qc-vnc-session vd-qc-rdp-session';
             sessionEl.innerHTML = `${QuickConnectRDP.toolbarMarkup(t)}<div class="vd-qc-vnc-container vd-qc-rdp-container"></div>`;
@@ -1055,20 +1439,28 @@
             let cancelled = false;
             activeWS = { close: () => { cancelled = true; if (session) session.shutdown(); } };
             QuickConnectRDP.wireToolbar(sessionEl, () => session, () => connectRDP(deviceId));
-            const setStatus = (state, detail) => {
+            const setStatus = state => {
                 QuickConnectRDP.setStatus(sessionEl, state, t);
-                const label = sessionEl.querySelector('[data-rdp-status]');
-                if (label && detail) label.textContent = detail;
                 setSessionStatus({ state, protocol: 'RDP', deviceId });
             };
-            const showEnd = (state, key, text) => {
+            const showEnd = (state, key, { text, detail, editable } = {}) => {
                 activeWS = null;
+                endSession = null;
                 session = null;
                 activeRDPHandle = null;
                 setStatus(state);
-                box.innerHTML = disconnectPlaceholderHTML(key, deviceId, true, text);
-                box.querySelector('[data-action="reconnect"]')?.addEventListener('click', () => connectRDP(deviceId));
+                box.replaceChildren(QuickConnectConsole.endScreen(t, {
+                    state, detail,
+                    text: text || t(key),
+                    onReconnect: () => connectRDP(deviceId),
+                    onEdit: editable ? () => editDevice(deviceId) : null
+                }));
             };
+            endSession = () => {
+                activeWS.close();
+                showEnd('disconnected', 'desktop.qc_disconnected');
+            };
+            updateChrome();
             const dead = () => cancelled || !isCurrent();
             box.innerHTML = `<div class="vd-qc-placeholder vd-qc-connecting"><div class="vd-qc-spinner fm-spinner"></div><span class="vd-qc-placeholder-text">${esc(t('desktop.qc_rdp_connecting'))}</span></div>`;
             const requestTicket = () => api('/api/desktop/rdp/ticket?device_id=' + encodeURIComponent(deviceId), { method: 'POST' });
@@ -1089,7 +1481,7 @@
                     // The ticket lives 60 s: reuse it when the prompt is quick, else fetch a fresh one.
                     const typed = await QuickConnectRDP.promptPassword({
                         root: quickRoot, t, deviceName: device.name || '',
-                        track: cancel => { pendingConfirmations.add(cancel); return () => pendingConfirmations.delete(cancel); }
+                        track: trackDialog
                     });
                     if (dead()) return;
                     if (typed === null) { showEnd('disconnected', 'desktop.qc_rdp_cancelled'); return; }
@@ -1104,9 +1496,9 @@
                 const body = err && err.body || {};
                 if (err && err.status === 429) {
                     const seconds = Number(err.retryAfter || body.retry_after) || 60;
-                    showEnd('error', 'desktop.qc_rdp_error_rate_limited', t('desktop.qc_rdp_error_rate_limited').replace('{seconds}', String(seconds)));
+                    showEnd('error', 'desktop.qc_rdp_error_rate_limited', { text: t('desktop.qc_rdp_error_rate_limited').replace('{seconds}', String(seconds)) });
                 } else {
-                    showEnd('error', 'desktop.qc_rdp_error_ticket_failed', t('desktop.qc_rdp_error_ticket_failed') + ': ' + (err && err.message || ''));
+                    showEnd('error', 'desktop.qc_rdp_error_ticket_failed', { detail: err && err.message || '' });
                 }
                 return;
             }
@@ -1117,23 +1509,26 @@
                     if (dead()) return;
                     if (state === 'connected') box.querySelector('.vd-qc-connecting')?.remove();
                     if (state === 'connecting' || state === 'connected') setStatus(state);
+                    // The canvas is shown after the library has handled this callback.
+                    if (state === 'connected') setTimeout(() => { if (!dead()) focusSession(true); }, 0);
                 },
                 onError: (key, detail) => {
                     if (dead()) return;
-                    showEnd('error', key, detail ? t(key) + ': ' + detail : '');
+                    const logon = key === 'desktop.qc_rdp_error_logon_failure' || key === 'desktop.qc_rdp_error_wrong_password';
+                    showEnd('error', key, { detail, editable: logon });
                     if (key === 'desktop.qc_rdp_error_cert_changed') {
                         QuickConnectRDP.addTrustAction({
                             box, t, deviceId, confirm: showConfirmModal, notify: showNotify,
                             post: url => api(url, { method: 'POST' }), onTrusted: () => connectRDP(deviceId, retryOpts)
                         });
                     }
-                    if (key === 'desktop.qc_rdp_error_logon_failure' || key === 'desktop.qc_rdp_error_wrong_password') {
+                    if (logon) {
                         QuickConnectRDP.addPasswordRetryAction({
                             box, t,
                             onPassword: async () => {
                                 const typed = await QuickConnectRDP.promptPassword({
                                     root: quickRoot, t, deviceName: device.name || '',
-                                    track: cancel => { pendingConfirmations.add(cancel); return () => pendingConfirmations.delete(cancel); }
+                                    track: trackDialog
                                 });
                                 if (typed === null || !isCurrent()) return;
                                 connectRDP(deviceId, { password: typed });
@@ -1141,380 +1536,40 @@
                         });
                     }
                 },
-                onClose: reason => { if (!dead()) showEnd('disconnected', 'desktop.qc_rdp_disconnected', reason ? t('desktop.qc_rdp_disconnected') + ': ' + reason : ''); }
+                onClose: reason => { if (!dead()) showEnd('disconnected', 'desktop.qc_rdp_disconnected', { detail: reason || '' }); }
             });
             activeRDPHandle = session;
             // The Files tab may have been opened while the session was still connecting.
             if (activeTab === 'files') session.setVisible(false);
             creds = null;
         }
-
-        function closeSFTPPanel(container) {
-            if (activeSFTPNav) {
-                activeSFTPNav.dispose();
-                activeSFTPNav = null;
-            }
-            const panel = container.querySelector('.vd-qc-sftp-panel');
-            if (panel) panel.remove();
-            const termContainer = container.querySelector('.vd-qc-term-container');
-            if (termContainer) termContainer.style.display = '';
-            const vncContainer = container.querySelector('.vd-qc-vnc-container');
-            if (vncContainer) vncContainer.style.display = '';
-            const rdpSession = container.querySelector('.vd-qc-rdp-session');
-            if (rdpSession) rdpSession.style.display = '';
-        }
-
-        function openSFTPPanel(deviceId, container) {
-            closeSFTPPanel(container);
-            const termContainer = container.querySelector('.vd-qc-term-container');
-            if (termContainer) termContainer.style.display = 'none';
-            const vncContainer = container.querySelector('.vd-qc-vnc-container');
-            if (vncContainer) vncContainer.style.display = 'none';
-            const rdpSession = container.querySelector('.vd-qc-rdp-session');
-            if (rdpSession) rdpSession.style.display = 'none';
-
-            const panel = document.createElement('div');
-            panel.className = 'vd-qc-sftp-panel';
-            panel.innerHTML = `
-                <div class="vd-qc-sftp-toolbar">
-                    <button class="vd-qc-btn vd-qc-btn-sm vd-qc-sftp-back" type="button" title="${esc(t('desktop.qc_sftp_browse'))}">${iconMarkup('arrow-left', 'B', 'vd-qc-btn-icon', 14)}</button>
-                    <div class="vd-qc-sftp-breadcrumb" data-sftp-breadcrumb></div>
-                    <div class="vd-qc-sftp-actions">
-                        <label class="vd-qc-btn vd-qc-btn-sm vd-qc-sftp-upload-btn" title="${esc(t('desktop.qc_sftp_upload'))}">
-                            ${iconMarkup('upload', 'U', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_sftp_upload'))}</span>
-                            <input type="file" multiple hidden data-sftp-file-input data-vd-picker="quick-connect" data-vd-picker-path="Downloads">
-                        </label>
-                        <button class="vd-qc-btn vd-qc-btn-sm" type="button" data-action="mkdir" title="${esc(t('desktop.qc_sftp_mkdir'))}">${iconMarkup('folder', 'N', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_sftp_mkdir'))}</span></button>
-                        <button class="vd-qc-btn vd-qc-btn-sm" type="button" data-action="sftp-refresh" title="${esc(t('desktop.qc_sftp_refresh'))}">${iconMarkup('refresh', 'R', 'vd-qc-btn-icon', 14)}</button>
-                    </div>
-                </div>
-                <div class="vd-qc-sftp-list" data-sftp-list>
-                    <div class="vd-qc-sftp-loading">${esc(t('desktop.qc_sftp_loading'))}</div>
-                </div>
-                <div class="vd-qc-sftp-status" data-sftp-status></div>
-            `;
-            container.appendChild(panel);
-
-            const deviceInfo = cachedDevices && cachedDevices.find(d => d.id === deviceId);
-            if (QuickConnectFiles.isOffDevice(deviceInfo)) {
-                renderFilesNotice(panel.querySelector('[data-sftp-list]'), t('desktop.qc_files_off'), deviceInfo);
-                return;
-            }
-
-            const els = {
-                panel,
-                breadcrumb: panel.querySelector('[data-sftp-breadcrumb]'),
-                list: panel.querySelector('[data-sftp-list]'),
-                status: panel.querySelector('[data-sftp-status]')
-            };
-            const fileInput = panel.querySelector('[data-sftp-file-input]');
-            // One navigator per panel: newer listings abort older ones and the shown path
-            // changes only after a successful listing.
-            const nav = createSFTPNavigator((dirPath, signal) => api('/api/desktop/sftp/list?device_id=' + encodeURIComponent(deviceId) + '&path=' + encodeURIComponent(dirPath), { signal }));
-            activeSFTPNav = nav;
-
-            loadSFTPList(nav, deviceId, '/', els);
-
-            panel.querySelector('.vd-qc-sftp-back').addEventListener('click', () => {
-                loadSFTPList(nav, deviceId, parentSFTPPath(nav.path), els);
-            });
-
-            panel.querySelector('[data-action="sftp-refresh"]').addEventListener('click', () => {
-                loadSFTPList(nav, deviceId, nav.path, els);
-            });
-
-            panel.querySelector('[data-action="mkdir"]').addEventListener('click', () => {
-                sftpMkdir(nav, deviceId, nav.path, els);
-            });
-
-            fileInput.addEventListener('change', () => {
-                if (fileInput.files.length) {
-                    const files = Array.from(fileInput.files);
-                    fileInput.value = '';
-                    sftpUploadFiles(nav, deviceId, nav.path, files, els);
-                }
-            });
-
-            els.list.addEventListener('dragover', (e) => { e.preventDefault(); els.list.classList.add('vd-qc-sftp-drag-over'); });
-            els.list.addEventListener('dragleave', () => { els.list.classList.remove('vd-qc-sftp-drag-over'); });
-            els.list.addEventListener('drop', (e) => {
-                e.preventDefault();
-                els.list.classList.remove('vd-qc-sftp-drag-over');
-                if (e.dataTransfer.files.length) {
-                    sftpUploadFiles(nav, deviceId, nav.path, Array.from(e.dataTransfer.files), els);
-                }
-            });
-        }
-
-        // Error or off state inside the file list; the edit button only for devices that can be edited.
-        function renderFilesNotice(target, message, editableDevice) {
-            const canEdit = !!editableDevice && editableDevice.protocol === 'rdp' && !editableDevice.is_template;
-            target.innerHTML = QuickConnectFiles.noticeMarkup(t, message, canEdit);
-            const editBtn = target.querySelector('[data-action="files-edit-device"]');
-            if (editBtn) editBtn.addEventListener('click', () => showServerModal(editableDevice));
-        }
-
-        function renderSFTPBreadcrumb(nav, deviceId, els) {
-            const parts = nav.path.split('/').filter(Boolean);
-            let html = `<button class="vd-qc-sftp-crumb" data-path="/">${esc(nav.rootLabel || '/')}</button>`;
-            let accumulated = '';
-            for (const part of parts) {
-                accumulated += '/' + part;
-                html += `<span class="vd-qc-sftp-crumb-sep">/</span><button class="vd-qc-sftp-crumb" data-path="${esc(accumulated)}">${esc(part)}</button>`;
-            }
-            els.breadcrumb.innerHTML = html;
-            els.breadcrumb.querySelectorAll('.vd-qc-sftp-crumb').forEach(btn => {
-                btn.addEventListener('click', () => loadSFTPList(nav, deviceId, btn.dataset.path, els));
-            });
-        }
-
-        function formatSFTPSize(bytes) {
-            const n = Number(bytes || 0);
-            if (n < 1024) return t('desktop.bytes').replace('{{count}}', n);
-            if (n < 1024 * 1024) return t('desktop.kib').replace('{{count}}', (n / 1024).toFixed(1));
-            if (n < 1024 * 1024 * 1024) return t('desktop.mib').replace('{{count}}', (n / (1024 * 1024)).toFixed(1));
-            if (n < 1024 * 1024 * 1024 * 1024) return t('desktop.gib').replace('{{count}}', (n / (1024 * 1024 * 1024)).toFixed(1));
-            return t('desktop.tib').replace('{{count}}', (n / (1024 * 1024 * 1024 * 1024)).toFixed(1));
-        }
-
-        async function loadSFTPList(nav, deviceId, targetPath, els) {
-            els.list.innerHTML = `<div class="vd-qc-sftp-loading">${esc(t('desktop.qc_sftp_loading'))}</div>`;
-            const result = await nav.load(targetPath);
-            if (result.status === 'stale' || result.status === 'disposed' || !els.list.isConnected) return;
-            if (result.status === 'error') {
-                // The breadcrumb and nav.path still name the last directory that loaded.
-                const info = await QuickConnectFiles.handleListError(result.error, {
-                    t, api, deviceId, confirm: showConfirmModal,
-                    isCurrent: () => !disposed && activeSFTPNav === nav && els.list.isConnected,
-                    reload: () => loadSFTPList(nav, deviceId, targetPath, els)
-                });
-                if (!info || !els.list.isConnected || activeSFTPNav !== nav) return;
-                renderFilesNotice(els.list, info.message, info.off ? cachedDevices && cachedDevices.find(d => d.id === deviceId) : null);
-                return;
-            }
-            els.panel.classList.toggle('vd-qc-sftp-smb', nav.backend === 'smb');
-            renderSFTPBreadcrumb(nav, deviceId, els);
-            renderSFTPList(nav, deviceId, els);
-        }
-
-        function renderSFTPList(nav, deviceId, els) {
-            if (!nav.entries.length) {
-                els.list.innerHTML = `<div class="vd-qc-sftp-empty">${iconMarkup('folder-open', 'F', 'vd-qc-sftp-empty-icon', 32)}<span>${esc(t('desktop.qc_sftp_empty'))}</span></div>`;
-                els.status.textContent = t('desktop.qc_sftp_items').replace('{{count}}', 0);
-                return;
-            }
-            let html = `<table class="vd-qc-sftp-table"><thead><tr>
-                <th>${esc(t('desktop.qc_sftp_name'))}</th>
-                <th class="vd-qc-sftp-col-size">${esc(t('desktop.qc_sftp_size'))}</th>
-                <th class="vd-qc-sftp-col-modified">${esc(t('desktop.qc_sftp_modified'))}</th>
-                <th class="vd-qc-sftp-col-perms">${esc(t('desktop.qc_sftp_permissions'))}</th>
-            </tr></thead><tbody>`;
-            for (const entry of nav.entries) {
-                const icon = entry.is_dir ? iconMarkup('folder', 'D', 'vd-qc-sftp-entry-icon', 16) : iconMarkup('file', 'F', 'vd-qc-sftp-entry-icon', 16);
-                const modTime = entry.mod_time ? new Date(entry.mod_time).toLocaleString() : '';
-                const entryPath = joinSFTPPath(nav.path, entry.name);
-                html += `<tr class="vd-qc-sftp-row" data-name="${esc(entry.name)}" data-path="${esc(entryPath)}" data-is-dir="${entry.is_dir}">
-                    <td class="vd-qc-sftp-name">${icon}<span>${esc(entry.name)}</span></td>
-                    <td class="vd-qc-sftp-col-size">${entry.is_dir ? '' : formatSFTPSize(entry.size)}</td>
-                    <td class="vd-qc-sftp-col-modified">${esc(modTime)}</td>
-                    <td class="vd-qc-sftp-col-perms"><code>${esc(entry.mode)}</code></td>
-                </tr>`;
-            }
-            html += '</tbody></table>';
-            els.list.innerHTML = html;
-            els.status.textContent = t('desktop.qc_sftp_items').replace('{{count}}', nav.entries.length);
-
-            els.list.querySelectorAll('.vd-qc-sftp-row').forEach(row => {
-                row.addEventListener('dblclick', () => {
-                    if (row.dataset.isDir === 'true') {
-                        loadSFTPList(nav, deviceId, row.dataset.path, els);
-                    } else {
-                        sftpDownload(deviceId, row.dataset.path);
-                    }
-                });
-                row.addEventListener('contextmenu', (e) => {
-                    e.preventDefault();
-                    showSFTPContextMenu(e.clientX, e.clientY, nav, deviceId, row.dataset.path, row.dataset.name, row.dataset.isDir === 'true', els);
-                });
-            });
-        }
-
-        function showSFTPContextMenu(x, y, nav, deviceId, fullPath, name, isDir, els) {
-            closeContextMenu();
-            const items = [];
-            if (isDir) {
-                items.push({ label: t('desktop.qc_sftp_browse'), icon: 'folder-open', fallback: 'O', action: () => loadSFTPList(nav, deviceId, fullPath, els) });
-            } else {
-                items.push({ label: t('desktop.qc_sftp_download'), icon: 'download', fallback: 'D', action: () => sftpDownload(deviceId, fullPath) });
-            }
-            items.push({ separator: true });
-            items.push({ label: t('desktop.qc_sftp_rename'), icon: 'edit', fallback: 'R', action: () => sftpRename(nav, deviceId, fullPath, els) });
-            items.push({ label: t('desktop.qc_sftp_copy'), icon: 'copy', fallback: 'C', action: () => sftpCopy(nav, deviceId, fullPath, els) });
-            items.push({ label: t('desktop.qc_sftp_move'), icon: 'archive', fallback: 'M', action: () => sftpMove(nav, deviceId, fullPath, els) });
-            items.push({ separator: true });
-            items.push({ label: t('desktop.qc_sftp_delete'), icon: 'trash', fallback: 'X', action: () => sftpDelete(nav, deviceId, fullPath, name, els) });
-            showContextMenu(x, y, items);
-        }
-
-        function sftpDownload(deviceId, remotePath) {
-            const url = '/api/desktop/sftp/download?device_id=' + encodeURIComponent(deviceId) + '&path=' + encodeURIComponent(remotePath);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = '';
-            a.style.display = 'none';
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-        }
-
-        async function sftpUploadFiles(nav, deviceId, remoteDir, files, els) {
-            for (const file of files) {
-                try {
-                    const formData = new FormData();
-                    formData.append('device_id', deviceId);
-                    formData.append('remote_path', joinSFTPPath(remoteDir, file.name));
-                    formData.append('file', file);
-                    const resp = await fetch('/api/desktop/sftp/upload?device_id=' + encodeURIComponent(deviceId), { method: 'POST', body: formData });
-                    if (!resp.ok) {
-                        const errBody = await resp.json().catch(() => ({}));
-                        showNotify(QuickConnectFiles.messageFor({ status: resp.status, body: errBody, retryAfter: resp.headers.get('Retry-After') }, t));
-                    }
-                } catch (err) {
-                    showNotify(QuickConnectFiles.messageFor(err, t));
-                }
-            }
-            loadSFTPList(nav, deviceId, nav.path, els);
-        }
-
-        async function sftpDelete(nav, deviceId, fullPath, name, els) {
-            const ok = await showConfirmModal(t('desktop.qc_sftp_delete'), t('desktop.qc_sftp_delete_confirm').replace('{{name}}', () => name));
-            if (!ok) return;
-            try {
-                await api('/api/desktop/sftp/delete?device_id=' + encodeURIComponent(deviceId), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device_id: deviceId, path: fullPath }) });
-                loadSFTPList(nav, deviceId, nav.path, els);
-            } catch (err) {
-                showNotify(QuickConnectFiles.messageFor(err, t));
-            }
-        }
-
-        async function sftpRename(nav, deviceId, oldPath, els) {
-            const oldName = oldPath.split('/').pop();
-            const newName = await promptDialog(t('desktop.qc_sftp_rename_prompt'), oldName);
-            if (!newName || newName === oldName) return;
-            const dir = oldPath.substring(0, oldPath.lastIndexOf('/')) || '/';
-            const newPath = joinSFTPPath(dir, newName);
-            try {
-                await api('/api/desktop/sftp/rename?device_id=' + encodeURIComponent(deviceId), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device_id: deviceId, old_path: oldPath, new_path: newPath }) });
-                loadSFTPList(nav, deviceId, nav.path, els);
-            } catch (err) {
-                showNotify(QuickConnectFiles.messageFor(err, t));
-            }
-        }
-
-        async function sftpMkdir(nav, deviceId, currentPath, els) {
-            const dirName = await promptDialog(t('desktop.qc_sftp_mkdir_prompt'), '');
-            if (!dirName) return;
-            const newPath = joinSFTPPath(currentPath, dirName);
-            try {
-                await api('/api/desktop/sftp/mkdir?device_id=' + encodeURIComponent(deviceId), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device_id: deviceId, path: newPath }) });
-                loadSFTPList(nav, deviceId, nav.path, els);
-            } catch (err) {
-                showNotify(QuickConnectFiles.messageFor(err, t));
-            }
-        }
-
-        // Destination chooser for copy and move: the central save dialog over an SFTP source.
-        // Returns the chosen absolute remote path or '' (cancelled, same as an empty prompt).
-        async function chooseSFTPDestination(nav, deviceId, srcPath, promptKey) {
-            const title = t(promptKey);
-            if (typeof saveDesktopFileDialog !== 'function') {
-                return String(await promptDialog(title, srcPath) || '').trim();
-            }
-            const controller = new AbortController();
-            nav.dialogController = controller;
-            const encodedDevice = encodeURIComponent(deviceId);
-            const source = {
-                id: 'sftp-' + deviceId,
-                label: nav.rootLabel || 'SFTP',
-                icon: 'folder',
-                rootLabel: nav.rootLabel || '/',
-                style: 'absolute',
-                home: '/',
-                async list(dirPath, opts) {
-                    const target = dirPath || '/';
-                    const resp = await api('/api/desktop/sftp/list?device_id=' + encodedDevice + '&path=' + encodeURIComponent(target), { signal: opts && opts.signal });
-                    const entries = (Array.isArray(resp && resp.entries) ? resp.entries : []).map(entry => ({
-                        name: entry.name,
-                        path: joinSFTPPath(target, entry.name),
-                        type: entry.is_dir ? 'directory' : 'file',
-                        size: entry.is_dir ? 0 : Number(entry.size) || 0,
-                        modified: entry.mod_time || ''
-                    }));
-                    return { entries, path: target };
-                },
-                async mkdir(dirPath) {
-                    await api('/api/desktop/sftp/mkdir?device_id=' + encodedDevice, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device_id: deviceId, path: dirPath }) });
-                }
-            };
-            try {
-                const result = await saveDesktopFileDialog({
-                    title,
-                    source,
-                    signal: controller.signal,
-                    remember: false,
-                    initialPath: parentSFTPPath(srcPath),
-                    defaultName: String(srcPath).split('/').filter(Boolean).pop() || ''
-                });
-                if (!result || result.canceled || !result.path) return '';
-                return String(result.path);
-            } finally {
-                if (nav.dialogController === controller) nav.dialogController = null;
-            }
-        }
-
-        async function sftpCopy(nav, deviceId, srcPath, els) {
-            const dstPath = await chooseSFTPDestination(nav, deviceId, srcPath, 'desktop.qc_sftp_copy_prompt');
-            if (!dstPath || dstPath === srcPath) return;
-            try {
-                await api('/api/desktop/sftp/copy?device_id=' + encodeURIComponent(deviceId), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device_id: deviceId, src_path: srcPath, dst_path: dstPath }) });
-                loadSFTPList(nav, deviceId, nav.path, els);
-            } catch (err) {
-                showNotify(QuickConnectFiles.messageFor(err, t));
-            }
-        }
-
-        async function sftpMove(nav, deviceId, srcPath, els) {
-            const dstPath = await chooseSFTPDestination(nav, deviceId, srcPath, 'desktop.qc_sftp_move_prompt');
-            if (!dstPath || dstPath === srcPath) return;
-            try {
-                await api('/api/desktop/sftp/move?device_id=' + encodeURIComponent(deviceId), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device_id: deviceId, src_path: srcPath, dst_path: dstPath }) });
-                loadSFTPList(nav, deviceId, nav.path, els);
-            } catch (err) {
-                showNotify(QuickConnectFiles.messageFor(err, t));
-            }
-        }
     }
 
-    function setQuickConnectMenus(id, host, loadAll, showServerModal, toggleFiles, newSerialConnection) {
-        const viewItems = [
-            { id: 'refresh', labelKey: 'desktop.qc_refresh', icon: 'refresh', shortcut: 'F5', action: loadAll }
-        ];
-        if (toggleFiles) {
-            viewItems.push({ id: 'toggle-files', labelKey: 'desktop.qc_tab_files', icon: 'folder', shortcut: 'Ctrl+Shift+F', action: toggleFiles });
-        }
+    function setQuickConnectMenus(id, menu, actions) {
+        const zoom = (itemId, labelKey, icon, shortcut, step) => ({ id: itemId, labelKey, icon, shortcut, disabled: !menu.terminal, action: () => actions.zoom(step) });
         setWindowMenus(id, [
             {
                 id: 'file',
                 labelKey: 'desktop.menu_file',
                 items: [
-                    { id: 'add-server', labelKey: 'desktop.qc_add_server', icon: 'server', shortcut: 'Ctrl+N', action: () => showServerModal() },
-                    { id: 'add-serial', labelKey: 'desktop.qc_serial_new_connection', icon: 'terminal', action: newSerialConnection }
+                    { id: 'add-server', labelKey: 'desktop.qc_add_server', icon: 'server', shortcut: 'Ctrl+N', action: actions.addServer },
+                    { id: 'add-serial', labelKey: 'desktop.qc_serial_new_connection', icon: 'terminal', action: actions.addSerial }
                 ]
             },
             {
                 id: 'view',
                 labelKey: 'desktop.menu_view',
-                items: viewItems
+                items: [
+                    { id: 'toggle-list', labelKey: 'desktop.qc_list_label', icon: 'columns', shortcut: 'Ctrl+Shift+L', checked: menu.list, action: actions.toggleList },
+                    { id: 'toggle-files', labelKey: 'desktop.qc_tab_files', icon: 'folder', shortcut: 'Ctrl+Shift+E', disabled: !menu.files, action: actions.toggleFiles },
+                    { type: 'separator' },
+                    { id: 'find', labelKey: 'desktop.qc_term_find', icon: 'search', shortcut: 'Ctrl+Shift+F', disabled: !menu.terminal, action: actions.find },
+                    zoom('text-larger', 'desktop.qc_term_text_larger', 'zoom-in', 'Ctrl+=', 1),
+                    zoom('text-smaller', 'desktop.qc_term_text_smaller', 'zoom-out', 'Ctrl+-', -1),
+                    zoom('text-reset', 'desktop.qc_term_text_reset', 'refresh', 'Ctrl+0', 0),
+                    { type: 'separator' },
+                    { id: 'refresh', labelKey: 'desktop.qc_refresh', icon: 'refresh', shortcut: 'F5', action: actions.refresh }
+                ]
             }
         ]);
     }

@@ -58,8 +58,9 @@
         ccFlag(sim, e);
     }
 
+    // A legend never runs and never gives up (trySurrender).
     function fleeWanted(sim, e, th, P) {
-        if (!th) return false;
+        if (!th || e.flags.legend) return false;
         const hurt = e.flags.lastHit !== undefined && sim.t - e.flags.lastHit < 10;
         const low = hurt && e.hp / e.maxHp < FLEE_HP[e.role];
         const weak = FLEE_RATIO[e.role] !== undefined && ST.simAi.ratio(sim, e, th) < FLEE_RATIO[e.role] * P.fleeMul;
@@ -458,7 +459,7 @@
     // C7: a beaten pirate (hull < 25 %, hit within 10 s, outgunned) may give up once: the sim rng is drawn once per ship.
     function trySurrender(sim, e, r) {
         const f = e.flags;
-        if (f.surrenderRolled || e.hp / e.maxHp >= 0.25 || f.lastHit === undefined || sim.t - f.lastHit >= 10) return false;
+        if (f.legend || f.surrenderRolled || e.hp / e.maxHp >= 0.25 || f.lastHit === undefined || sim.t - f.lastHit >= 10) return false;
         const thId = ST.simAi.threatOf(sim, e) || (f.attackedBy[1] !== undefined && sim.t - f.attackedBy[1] < 10 ? 1 : 0);
         const th = thId ? H().ent(sim, thId) : null;
         if (!th || ST.simAi.ratio(sim, e, th) >= 1) return false;

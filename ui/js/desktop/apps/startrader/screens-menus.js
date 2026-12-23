@@ -4,18 +4,19 @@
     const ST = root.StarTrader = root.StarTrader || {};
     ST.screens = ST.screens || {};
 
-    const TOPICS = ['controls', 'trading', 'flight', 'law', 'money', 'careers'];
-    const PARAGRAPHS = { controls: 3, trading: 5, flight: 5, law: 4, money: 6, careers: 4 };
+    const TOPICS = ['start', 'controls', 'trading', 'flight', 'life', 'law', 'money', 'careers'];
+    const PARAGRAPHS = { start: 4, controls: 3, trading: 5, flight: 5, life: 5, law: 4, money: 6, careers: 4 };
     const QUALITIES = ['auto', 'low', 'medium', 'high', 'ultra'];
     const SLOT_ORDER = ['auto', '1', '2', '3'];
 
     // Static design table, used when ST.input does not publish BINDINGS.
-    const STATIC_ACTIONS = ['target_next', 'target_nearest', 'target_cycle', 'hail', 'dock', 'jump', 'autopilot', 'cruise', 'map', 'view',
+    const STATIC_ACTIONS = ['next_step', 'target_next', 'target_nearest', 'target_cycle', 'hail', 'dock', 'jump', 'autopilot', 'cruise', 'map', 'view',
         'board', 'pause', 'warp', 'zoom_in', 'zoom_out', 'status', 'help', 'cloak', 'sos'];
     const STATIC_BINDINGS = {
         target_next: ['KeyR'], target_nearest: ['KeyT'], target_cycle: ['Tab'], hail: ['KeyH'], dock: ['KeyL'], jump: ['KeyJ'],
         autopilot: ['KeyP'], cruise: ['KeyC'], map: ['KeyM'], view: ['KeyV'], board: ['KeyB'], pause: ['Escape'], warp: ['KeyX'],
-        zoom_in: ['Equal', 'NumpadAdd'], zoom_out: ['Minus', 'NumpadSubtract'], status: ['KeyI'], help: ['F1'], cloak: ['KeyK'], sos: ['KeyG']
+        zoom_in: ['Equal', 'NumpadAdd'], zoom_out: ['Minus', 'NumpadSubtract'], status: ['KeyI'], help: ['F1'], cloak: ['KeyK'], sos: ['KeyG'],
+        next_step: ['Enter', 'NumpadEnter']
     };
     const STATIC_CONTINUOUS = {
         thrust_up: ['KeyW', 'ArrowUp'], thrust_down: ['KeyS', 'ArrowDown'], turn_left: ['KeyA', 'ArrowLeft'],
@@ -284,6 +285,13 @@
             onChange: function (v) { set('textSize', v); }
         });
         const guide = kit.toggle({ value: S().guideNew !== false, labelKey: 'startrader.guide.setting', onChange: function (v) { set('guideNew', v); } });
+        const pick = (key, values) => kit.segmented({
+            labelKey: 'startrader.settings.' + key, value: S()[key] || values[0], options: values.map(function (v) { return { value: v, labelKey: 'startrader.settings.' + key + '.' + v }; }),
+            onChange: function (v) { set(key, v); }
+        });
+        const musicMode = pick('musicMode', ['recorded', 'synth']);
+        const aimAssist = pick('aimAssist', ['auto', 'on', 'off']);
+        const aimHint = el('p', { className: 'stt-set__hint', text: t('startrader.settings.aimAssistHint') });
         const guideHint = el('p', { className: 'stt-set__hint', text: t('startrader.guide.settingHint') });
         const musicLine = el('p', { className: 'stt-set__music', attrs: { role: 'status' } });
         const musicHint = el('p', { className: 'stt-set__hint' });
@@ -297,7 +305,7 @@
         sh.panel.body.appendChild(el('div', { className: 'stt-set stt-scroll' }, [
             group('startrader.settings.groupAudio', [
                 el('div', { className: 'stt-set__row' }, [music.root, muted.root]),
-                sfx.root, musicLine, musicHint
+                sfx.root, musicMode.root, musicLine, musicHint
             ]),
             group('startrader.settings.groupDisplay', [
                 el('div', { className: 'stt-set__row' }, [view.root, quality.root]),
@@ -305,7 +313,7 @@
                 el('div', { className: 'stt-set__row' }, [reduced.root, grain.root]),
                 textSize.root
             ]),
-            group('startrader.settings.groupPlay', [controls.root, guide.root, guideHint])
+            group('startrader.settings.groupPlay', [controls.root, aimAssist.root, aimHint, guide.root, guideHint])
         ]));
 
         function paintMusic() {
@@ -341,6 +349,8 @@
             controls.set(s.controls || 'keys');
             textSize.set(s.textSize || 'normal');
             guide.set(s.guideNew !== false);
+            musicMode.set(s.musicMode || 'recorded');
+            aimAssist.set(s.aimAssist || 'auto');
             paintMusic();
         }
 
@@ -365,7 +375,7 @@
         const kit = ctx.kit;
         const t = ctx.t;
         const sh = shell(ctx, 'help', 'startrader.help.title', 'stt-ov__panel--wide');
-        let topic = 'controls';
+        let topic = 'start';
         const body = el('div', { className: 'stt-help__body stt-scroll', attrs: { role: 'tabpanel' } });
         const tabs = kit.tabs({
             items: TOPICS.map(function (id) { return { id: id, labelKey: 'startrader.help.' + id + '.title' }; }),
@@ -413,7 +423,9 @@
                     el('span', { className: 'stt-keys__caps' }, caps)
                 ]));
             }
-            actions.forEach(function (id) { add(id, bindings[id]); });
+            // the key a beginner needs most stands first
+            add('next_step', bindings.next_step);
+            actions.forEach(function (id) { if (id !== 'next_step') add(id, bindings[id]); });
             Object.keys(continuous).forEach(function (id) { add(id, continuous[id]); });
             return el('div', { className: 'stt-keys' }, rows);
         }
@@ -440,7 +452,7 @@
             root: sh.root,
             show: function (params) {
                 const want = params && params.topic;
-                topic = TOPICS.indexOf(want) >= 0 ? want : (TOPICS.indexOf(topic) >= 0 ? topic : 'controls');
+                topic = TOPICS.indexOf(want) >= 0 ? want : (TOPICS.indexOf(topic) >= 0 ? topic : 'start');
                 sh.root.hidden = false;
                 render(true);
                 focusLater(sh, function () { return tabs.root.querySelector('[aria-selected="true"]'); });
@@ -541,6 +553,6 @@
 
     ST.screens.load = { create: createLoad };
     ST.screens.settings = { create: createSettings };
-    ST.screens.help = { create: createHelp, keyLabel: keyLabel, TOPICS: TOPICS };
+    ST.screens.help = { create: createHelp, keyLabel: keyLabel, TOPICS: TOPICS, PARAGRAPHS: PARAGRAPHS };
     ST.screens.pause = { create: createPause };
 })(typeof window !== 'undefined' ? window : globalThis);

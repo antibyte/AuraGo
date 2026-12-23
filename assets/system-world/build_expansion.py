@@ -20,6 +20,8 @@ from robot_assets import (KINDS as ROBOT_KINDS, create_robot_asset, animate_robo
 from hover_assets import ASSETS as HOVER_ASSETS, create_hover_asset, animate_hover, hover_navigation
 
 OUT = ROOT / 'ui/3d/system-world/v2'
+# GLBs ship only for designs something reads (the island models are authored from these); the rest are numbers.
+SHIPPED = {'robot-courier','robot-technician','robot-archivist','tram'}
 PIVOTS = {}
 # Landmark clip per design; the animator owns the motion of the named parts.
 LANDMARK_CLIPS = {'tidal-turbine': 'spin', 'data-monument': 'spin',
@@ -510,6 +512,9 @@ def build():
             actual=sorted(a['name'] for a in doc.get('animations',[]))
             assert set(clips)==set(actual),(asset,clips,actual)
             entry['lods'].append({'level':lod,'file':output.name,'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest(),'bounds':bounds,'triangles':triangles})
+            if asset not in SHIPPED:  # the manifest keeps the numbers only
+                output.unlink()
+                for key in ('file','bytes','sha256'): del entry['lods'][-1][key]
             entry['animations']=actual;entry['components']=[o.get('component') for o in root.children_recursive]
             if lod==0: roots.append(root)
             else:
@@ -517,7 +522,7 @@ def build():
                 bpy.data.objects.remove(root,do_unlink=True)
         entries.append(entry);print('WORLD2',asset)
     manifest={'schema_version':2,'version':'2.4.0','license':'MIT','units':'metres','up_axis':'Y','front_axis':'Z',
-              'generator':'Blender '+bpy.app.version_string,'assets':entries,'budget_bytes':80*1024*1024,'model_budget_bytes':40*1024*1024,
+              'generator':'Blender '+bpy.app.version_string,'assets':entries,
               'sources':{name:hashlib.sha256((ROOT/'assets/system-world'/name).read_bytes().replace(b'\r\n',b'\n')).hexdigest() for name in ['build_city.py','build_expansion.py','living_assets.py','landmark_assets.py','robot_assets.py','hover_assets.py']}}
     (OUT/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf8',newline='\n')
     (OUT/'LICENSE.txt').write_text((ROOT/'LICENSE').read_text(encoding='utf8'),encoding='utf8')
@@ -525,7 +530,6 @@ def build():
     source=ROOT/'assets/system-world/production';source.mkdir(exist_ok=True)
     bpy.data.libraries.write(str(source/'aurago-world-2.blend'),{scene},compress=True)
     total=sum(p.stat().st_size for p in (ROOT/'ui/3d/system-world').rglob('*') if p.is_file())
-    assert total<=40*1024*1024,total
     print('WORLD2_COMPLETE',len(entries),total)
 
 

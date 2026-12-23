@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 145"><defs>
+    <linearGradient id="fd-pane"><stop stop-color="#f8fafc"/><stop offset=".84" stop-color="#e2e8ef"/><stop offset="1" stop-color="#becad8"/></linearGradient>
+    <linearGradient id="fd-case" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#e6eaf0"/></linearGradient>
+    <linearGradient id="fd-red"><stop stop-color="#c22734"/><stop offset=".5" stop-color="#f1474b"/><stop offset="1" stop-color="#b4162b"/></linearGradient>
+    <pattern id="fd-grille" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".95" fill="#879bae"/></pattern>
+    <linearGradient id="fd-wave" x2="0" y2="1"><stop stop-color="#159efa" stop-opacity=".42"/><stop offset="1" stop-color="#159efa" stop-opacity=".025"/></linearGradient>
+    <linearGradient id="fd-sky" x2="0" y2="1"><stop stop-color="#426baa"/><stop offset=".51" stop-color="#fbad86"/><stop offset=".79" stop-color="#ffc589"/><stop offset="1" stop-color="#356b91"/></linearGradient>
+    </defs>
+      <rect width="400" height="145" fill="url(#fd-sky)"/>
+      <circle cx="270" cy="55" r="26" fill="#ffefb5"/>
+      <path fill="#927590" d="M0 64L48 42 76 63 119 23 157 47 189 34 245 68 267 63 297 73 337 37 363 51 400 30V145H0Z"/>
+      <path fill="#ffe1ce" d="M86 54L119 23 156 47 129 37 133 44 118 32 111 42 108 37ZM166 43L189 34 218 51 188 42 180 47 182 40Z"/>
+      <path fill="#425378" d="M0 4L36 24 77 17 113 58 147 50 215 93 251 85 288 74 317 51 335 57 370 20 400 9V145H0Z"/>
+      <path fill="#ffcbb6" d="M35 25L77 17 109 54 74 30 85 46 63 28 48 32ZM322 56L370 20 387 15 363 34 350 38 344 49Z"/>
+      <path fill="#254263" d="M0 39L43 65 67 62 126 80 165 82 206 103 265 95 300 82 328 80 361 54 400 44V145H0Z"/>
+      <path fill="#70a8b7" d="M100 97H330L390 145H0Z"/>
+      <path fill="#fbc199" d="M210 98H282L234 101H273L276 103 242 105 283 108 199 110 252 106 198 103 232 101Z"/>
+      <path fill="#12314b" d="M0 63L64 81 110 89 172 101 148 105 174 108 95 118 153 126 137 145H0ZM400 70L359 81 321 95 284 99 326 104 307 109 346 116 238 145H400Z"/>
+      <g fill="#0b273e"><path id="fd-tree" d="M0 0L-4 12H-2L-8 22H-4L-11 34H-2V39H2V34H11L5 22H8L2 12H4Z"/>
+        <use href="#fd-tree" x="368" y="55"/><use href="#fd-tree" x="351" y="61"/><use href="#fd-tree" x="380" y="49"/><use href="#fd-tree" x="26" y="40"/><use href="#fd-tree" x="46" y="50"/><use href="#fd-tree" x="64" y="59"/>
+      </g>
+    </svg>

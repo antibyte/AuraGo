@@ -486,7 +486,7 @@ func consolidateSTMtoLTMWithDurableProgress(ctx context.Context, cfg *config.Con
 		result.MessagesExcluded += more.MessagesExcluded
 		result.Errors = append(result.Errors, more.Errors...)
 	}
-	if rootClaim && cfg.Tools.Journal.Enabled && result.FactsStored > 0 {
+	if rootClaim && cfg.Tools.Journal.Enabled && !journalReadOnly(cfg) && result.FactsStored > 0 {
 		if _, err := stm.InsertJournalEntry(memory.JournalEntry{EntryType: "system", Title: "Nightly STM→LTM Consolidation", Content: fmt.Sprintf("Consolidated %d archived messages into %d LTM facts.", result.MessagesConsolidated, result.FactsStored), Tags: []string{"consolidation", "maintenance", "memory"}}); err != nil {
 			result.Errors = append(result.Errors, fmt.Errorf("store consolidation journal: %w", err))
 		}

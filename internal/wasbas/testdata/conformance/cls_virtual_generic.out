@@ -1,0 +1,12 @@
+base
+base+derived
+base+derived
+echo
+ 17
+echo
+hello
+base+derived
+base
+plain
+extended
+specialized

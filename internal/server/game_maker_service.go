@@ -397,6 +397,8 @@ func gameMakerLoopError(err error) error {
 	wrapped := fmt.Errorf("Game Maker agent loop: %w", err)
 	var incomplete *agent.IncompleteCompletionError
 	switch {
+	case errors.Is(err, agent.ErrStreamIdleTimeout):
+		return &gamemaker.JobError{Code: gamemaker.JobErrorStreamIdleTimeout, Err: wrapped}
 	case errors.As(err, &incomplete):
 		return &gamemaker.JobError{Code: "model", Err: wrapped}
 	case errors.Is(err, agent.ErrToolLimitFinalResponseInvalid):

@@ -737,7 +737,7 @@ await check('player-shipyard-a-rules', () => {
     const outs = DOCKS.filter((d) => d.services.outfitter > 0).slice(0, 30);
     outs.forEach((d) => {
         const rows = ST.player.outfitterStock(w, d);
-        eq(rows.map((r) => r.id), EQ.LIST.filter((i) => i.tier <= d.services.outfitter).map((i) => i.id));
+        eq(rows.map((r) => r.id), EQ.LIST.filter((i) => i.tier <= d.services.outfitter && !i.unique).map((i) => i.id), 'everything of its tier, and never a trophy');
         rows.forEach((r) => {
             const item = EQ.get(r.id);
             near(r.price, item.price, item.price * 0.08 + 1);
@@ -1884,7 +1884,7 @@ await check('player-rep-tiers', () => {
     assert.ok(ST.player.outfitterStock(qm, qd).every((r) => r.elite === false));
     qm.player.rep[majorOwner(qm, qd)] = 85;
     const rows = ST.player.outfitterStock(qm, qd);
-    eq(rows.map((r) => r.id), EQ.LIST.map((i) => i.id), 'every item is listed');
+    eq(rows.map((r) => r.id), EQ.LIST.filter((i) => !i.unique).map((i) => i.id), 'every item is listed, but no trophy');
     rows.forEach((r) => {
         assert.equal(r.elite, true);
         assert.equal(r.available, true);

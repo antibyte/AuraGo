@@ -87,7 +87,7 @@ var (
 var easyDragStepKeys = []string{
 	"easydrag.ui.palette_title", "easydrag.ui.palette_search", "easydrag.ui.palette_hide", "easydrag.ui.palette_no_results",
 	"easydrag.ui.keys_search", "easydrag.ui.badge_unknown", "easydrag.ui.error_node_type_unknown", "easydrag.ui.error_flow_node_unavailable",
-	"easydrag.ui.issue_node_type_unknown", "easydrag.ui.issue_node_unavailable", "easydrag.ui.home_empty_text", "easydrag.ui.panel_resize_palette",
+	"easydrag.ui.issue_node_type_unknown", "easydrag.ui.issue_node_unavailable", "easydrag.ui.panel_resize_palette",
 }
 
 func TestEasyDragLocalesUseLedgerWords(t *testing.T) {

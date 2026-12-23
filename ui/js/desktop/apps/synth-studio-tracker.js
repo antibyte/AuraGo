@@ -37,22 +37,32 @@
       const on = (name, fn) => { if (!listeners.has(name)) listeners.set(name, new Set()); listeners.get(name).add(fn); return () => { const set = listeners.get(name); if (set) set.delete(fn); }; };
       const emit = (name, ...args) => { for (const fn of [...(listeners.get(name) || [])]) { try { fn(...args); } catch (err) { console.error(err); } } };
 
-      const tb = (id, label) => '<button type="button" class="ss-tk-btn" data-tk-action="' + id + '">' + esc(tr(label)) + '</button>';
+      const icon = (name, size) => (window.SynthStudioIcons ? window.SynthStudioIcons.svg(name, size || 16) : '');
+      const item = (id, symbol, label, note) => '<button type="button" role="menuitem" data-tk-action="' + id + '">' + icon(symbol) + '<span>' + esc(tr(label)) + '</span>' + (note ? '<kbd>' + (window.SynthStudioCurves?.keys?.(note) ?? note) + '</kbd>' : '') + '</button>';
+      const seg = id => '<button type="button" data-tk-action="view-' + id + '" aria-pressed="false">' + esc(tr('tk_view_' + id)) + '</button>';
       section.innerHTML = '<div class="ss-tk" data-tk-state="idle" data-tk-view="' + prefs.view + '" data-tk-peak="0">' +
-          '<div class="ss-tk-banner" data-tk-banner role="status" hidden><span data-tk-banner-text></span><button type="button" class="ss-tk-btn" data-tk-retry hidden>' + esc(tr('tk_retry')) + '</button></div>' +
-          '<div class="ss-tk-toolbar" role="toolbar" aria-label="' + esc(tr('mode_tracker')) + '">' +
-              tb('new', 'tk_new') + tb('open', 'tk_open') + tb('save', 'tk_save') + tb('save-as', 'tk_save_as') + tb('upload', 'tk_upload') + tb('download', 'tk_download') +
+          '<div class="ss-tk-bar" role="toolbar" aria-label="' + esc(tr('mode_tracker')) + '">' +
+              '<span class="ss-tk-name"><b>TRACKER</b><small data-tk-summary></small></span>' +
+              '<button type="button" class="ss-key is-small ss-tk-filekey" data-tk-file title="' + esc(tr('tk_file_menu')) + '">' + icon('file') + '<span>' + esc(tr('tk_file_menu')) + '</span>' + icon('chevron-down', 12) + '</button>' +
+              '<button type="button" class="ss-key is-small is-icon ss-tk-savekey" data-tk-action="save" title="' + esc(tr('tk_save')) + ' (' + (window.SynthStudioCurves?.keys?.('Ctrl+S') ?? 'Ctrl+S') + ')" aria-label="' + esc(tr('tk_save')) + '">' + icon('save') +
+                  '<i class="ss-led ss-tk-dirty" data-tone="amber" data-tk-dirty role="img" aria-label="' + esc(tr('tk_unsaved')) + '" hidden></i></button>' +
+              '<span class="ss-tk-doc"><span class="ss-tk-docname" data-tk-docstate></span></span>' +
+              (hasPlayer ? '<span class="ss-seg ss-tk-views-seg" role="group" aria-label="' + esc(tr('tk_view')) + '">' + seg('editor') + seg('player') + '</span>' : '') +
               '<span class="ss-tk-actions" data-tk-actions></span>' +
-              '<span class="ss-tk-doc"><span class="ss-tk-dirty" data-tk-dirty role="img" aria-label="' + esc(tr('tk_unsaved')) + '" title="' + esc(tr('tk_unsaved')) + '" hidden></span><span data-tk-docstate></span></span>' +
-              (hasPlayer ? '<span class="ss-tk-seg" role="group" aria-label="' + esc(tr('tk_view')) + '">' +
-                  '<button type="button" data-tk-action="view-editor" aria-pressed="false">' + esc(tr('tk_view_editor')) + '</button>' +
-                  '<button type="button" data-tk-action="view-player" aria-pressed="false">' + esc(tr('tk_view_player')) + '</button></span>' : '') +
+              '<div class="ss-menu ss-tk-filemenu" data-tk-filemenu role="menu" aria-label="' + esc(tr('tk_file_menu')) + '">' +
+                  item('new', 'new', 'tk_new') + item('open', 'open', 'tk_open') + item('upload', 'upload', 'tk_upload') +
+                  '<hr>' + item('save', 'save', 'tk_save', 'Ctrl+S') + item('save-as', 'saveas', 'tk_save_as', 'Ctrl+Shift+S') + item('download', 'download', 'tk_download') +
+                  '<div data-tk-filemore></div>' +
+              '</div>' +
           '</div>' +
+          '<div class="ss-tk-banner" data-tk-banner role="status" hidden><i class="ss-led" data-tone="amber" aria-hidden="true"></i><span data-tk-banner-text></span><button type="button" class="ss-key is-small" data-tk-retry hidden>' + esc(tr('tk_retry')) + '</button></div>' +
           '<div class="ss-tk-views"><div class="ss-tk-view" data-tk-viewhost="editor"></div>' + (hasPlayer ? '<div class="ss-tk-view" data-tk-viewhost="player" hidden></div>' : '') + '</div>' +
-          '<div class="ss-tk-drawer" data-tk-drawer><div class="ss-tk-drawer-tabs" role="tablist" aria-label="' + esc(tr('tk_drawer')) + '" data-tk-drawertabs>' +
-              '<button type="button" class="ss-tk-drawer-toggle" data-tk-drawer-toggle aria-expanded="false">' + esc(tr('tk_drawer_open')) + '</button></div>' +
-              '<div class="ss-tk-drawer-body" data-tk-drawerbody hidden></div></div>' +
+          '<div class="ss-tk-drawer" data-tk-drawer><div class="ss-tk-drawer-body" data-tk-drawerbody hidden></div></div>' +
+          '<div class="ss-tk-drawer-tabs" role="tablist" aria-label="' + esc(tr('tk_drawer')) + '" data-tk-drawertabs>' +
+              '<button type="button" class="ss-key is-small is-icon ss-tk-drawer-toggle" data-tk-drawer-toggle aria-expanded="false"></button></div>' +
           '</div>';
+      // The workbench has moved to the kit: it takes the finish instead of the dark shim.
+      if (section.dataset) section.dataset.kit = '';
       const tk = section.querySelector('.ss-tk');
       const q = s => tk.querySelector(s);
       const banner = q('[data-tk-banner]'), bannerText = q('[data-tk-banner-text]'), retry = q('[data-tk-retry]');
@@ -350,7 +360,7 @@
           tabsEl.querySelectorAll('[data-tk-tab-btn]').forEach(b => b.remove());
           for (const t of tabs) {
               const b = document.createElement('button');
-              b.type = 'button'; b.dataset.tkTabBtn = t.id; b.setAttribute('role', 'tab'); b.textContent = t.label;
+              b.type = 'button'; b.className = 'ss-key is-small'; b.dataset.tkTabBtn = t.id; b.setAttribute('role', 'tab'); b.textContent = t.label;
               b.setAttribute('aria-selected', String(shownTab === t));
               tabsEl.insertBefore(b, toggleEl);
           }
@@ -377,18 +387,42 @@
           shownTab = next;
           bodyEl.hidden = !prefs.drawer;
           toggleEl.setAttribute('aria-expanded', String(prefs.drawer));
-          toggleEl.textContent = tr(prefs.drawer ? 'tk_drawer_close' : 'tk_drawer_open');
+          const toggleLabel = tr(prefs.drawer ? 'tk_drawer_close' : 'tk_drawer_open');
+          toggleEl.innerHTML = icon(prefs.drawer ? 'chevron-down' : 'chevron-up');
+          toggleEl.title = toggleLabel;
+          toggleEl.setAttribute('aria-label', toggleLabel);
           tabsEl.querySelectorAll('[data-tk-tab-btn]').forEach(b => b.setAttribute('aria-selected', String(!!next && b.dataset.tkTabBtn === next.id)));
           savePrefs();
       }
       const extraActions = new Map();
+      // An action is a key in the device bar, or with a.items a titled group in the File menu.
       function addAction(a) {
           if (!a || !a.id || extraActions.has(a.id)) return;
-          const b = document.createElement('button');
-          b.type = 'button'; b.className = 'ss-tk-btn'; b.dataset.tkAction = a.id; b.dataset.tkScope = a.view || 'both'; b.textContent = a.label;
-          q('[data-tk-actions]').appendChild(b);
+          let el;
+          if (a.items) {
+              el = document.createElement('div');
+              el.setAttribute('role', 'group');
+              el.setAttribute('aria-label', a.label);
+              el.innerHTML = '<hr><div class="ss-menu-title" aria-hidden="true">' + esc(a.label) + '</div>' +
+                  a.items.map(x => '<button type="button" role="menuitem" data-tk-export="' + esc(x.value) + '">' + icon(a.icon) + '<span>' + esc(x.label) + '</span></button>').join('');
+              q('[data-tk-filemore]').appendChild(el);
+          } else {
+              el = document.createElement('button');
+              el.type = 'button';
+              el.className = 'ss-key is-small ss-tk-act' + (a.primary ? ' is-primary' : '');
+              el.title = a.label;
+              el.innerHTML = a.icon ? icon(a.icon) + '<span>' + esc(a.label) + '</span>' : '<span>' + esc(a.label) + '</span>';
+              q('[data-tk-actions]').appendChild(el);
+          }
+          el.dataset.tkAction = a.id;
+          el.dataset.tkScope = a.view || 'both';
           extraActions.set(a.id, a);
           refresh();
+      }
+      // The drawer keys sit at the right end of the tool row of the shown view.
+      function placeTabs() {
+          const slot = tk.querySelector('[data-tk-viewhost="' + prefs.view + '"] [data-tk-drawerslot]');
+          if (slot && tabsEl.parentElement !== slot) slot.appendChild(tabsEl);
       }
       function setView(next) {
           const view = next === 'player' && hasPlayer ? 'player' : 'editor';
@@ -402,12 +436,14 @@
           if (context && active) bootView();
           const m = modules[view];
           if (m && typeof m.render === 'function') { try { m.render(); } catch (err) { console.error(err); } }
+          placeTabs();
           refresh();
+          if (typeof o.onView === 'function') o.onView();
       }
       function closeOverlay(target) {
           const pop = tk.querySelector('[data-tk-popover]:not([hidden])');
           if (pop) { pop.hidden = true; return true; }
-          if (prefs.drawer && drawerEl.contains(target)) { showDrawer(false); toggleEl.focus(); return true; }
+          if (prefs.drawer && (drawerEl.contains(target) || tabsEl.contains(target))) { showDrawer(false); toggleEl.focus(); return true; }
           return false;
       }
 
@@ -432,7 +468,7 @@
           banner.dataset.tkTone = state;
           retry.hidden = !failed;
           const ro = readonly();
-          tk.querySelectorAll('.ss-tk-toolbar [data-tk-action]').forEach(b => {
+          tk.querySelectorAll('.ss-tk-bar [data-tk-action]').forEach(b => {
               const id = b.dataset.tkAction;
               if (id === 'view-editor' || id === 'view-player') { b.setAttribute('aria-pressed', String(id === 'view-' + prefs.view)); return; }
               b.disabled = ro && WRITE_ACTIONS.has(id);
@@ -440,7 +476,10 @@
               b.hidden = scope !== 'both' && scope !== prefs.view;
           });
           q('[data-tk-dirty]').hidden = !isModified();
-          q('[data-tk-docstate]').textContent = prefs.view === 'editor' ? docName() + '.mod' : '';
+          const docEl = q('[data-tk-docstate]');
+          docEl.textContent = prefs.view === 'editor' ? docName() + '.mod' : modules.player && modules.player.name ? modules.player.name() : '';
+          docEl.title = docEl.textContent;
+          q('[data-tk-summary]').textContent = prefs.view === 'editor' ? 'ProTracker ' + editor.song.channels + 'CH' : 'PLAYER';
           tk.querySelectorAll('[data-tk-viewhost]').forEach(h => { h.hidden = h.dataset.tkViewhost !== prefs.view; });
       }
 
@@ -498,7 +537,7 @@
           if (bootAudio()) { resumeContext(); bootView(); }
           refresh();
       }, { signal: sig });
-      q('.ss-tk-toolbar').addEventListener('click', e => {
+      q('.ss-tk-bar').addEventListener('click', e => {
           const b = e.target.closest('[data-tk-action]');
           if (!b || b.disabled) return;
           const id = b.dataset.tkAction, extra = extraActions.get(id);
@@ -513,6 +552,11 @@
           if (id === 'save' || id === 'save-as') { await save(id === 'save-as'); return; }
           if (id === 'download') download();
       }
+      const fileButton = q('[data-tk-file]');
+      if (window.SynthStudioShell && window.SynthStudioShell.menu) window.SynthStudioShell.menu(fileButton, q('[data-tk-filemenu]'), { signal: sig });
+      else q('[data-tk-filemenu]').hidden = true;
+      // Canvases read their colours from the tokens; a new finish asks them to draw again.
+      (o.root || section).addEventListener('ss-finish-change', () => emit('finish'), { signal: sig });
       tabsEl.addEventListener('click', e => {
           const b = e.target.closest('[data-tk-tab-btn]');
           if (b) { const same = prefs.drawer && currentTab() && currentTab().id === b.dataset.tkTabBtn; showDrawer(!same, b.dataset.tkTabBtn); return; }
@@ -536,7 +580,7 @@
       // ---- view context and modules ----
       const viewCtx = {
           tr, esc, fmt, signal: sig, notice: say, confirm: ask, readonly, blocked, root: tk, host: Host, files,
-          active: () => active && !disposed, ensureLive, live, editor: () => editor, apply, undo: () => history(-1), redo: () => history(1), beforePlay, docName,
+          active: () => active && !disposed, ensureLive, live, editor: () => editor, apply, undo: () => history(-1), redo: () => history(1), beforePlay, docName, refresh,
           selection, drawer: { addTab }, toolbar: { addAction }, view: () => prefs.view, setView, openBytes, on
       };
       if (window.SynthStudioTrackerEditor) modules.editor = window.SynthStudioTrackerEditor.create(viewCtx, q('[data-tk-viewhost="editor"]'));
@@ -544,12 +588,13 @@
       const content = globalThis.SynthStudioTrackerContent ? globalThis.SynthStudioTrackerContent.create(viewCtx, { sendToArrange: o.sendToArrange }) : null;
       if (window.SynthStudioTrackerSamples) samplesModule = window.SynthStudioTrackerSamples.create(viewCtx);
       files.onDrop(tk, list => { if (!disposed) openFrom(list).catch(err => console.error(err)); });
+      placeTabs();
       showDrawer(prefs.drawer);
       refresh();
 
       return {
           activate, stop: stopAll, isPlaying, isModified, guardClose, openBytes,
-          song: () => editor.song, snapshot: () => lastSnap, live, dispose
+          song: () => editor.song, snapshot: () => lastSnap, view: () => prefs.view, live, dispose
       };
   }
 

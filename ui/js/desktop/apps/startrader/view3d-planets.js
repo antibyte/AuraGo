@@ -6,11 +6,12 @@
 
     function T3() { return root.AuraDriftThree || null; }
 
+    /* colour of the air until the map brings its own, colour of the ground until there is a map */
     const KINDS = {
-        terran: ['#7fb8ff', 1.0, '#4f7a5a'], ocean: ['#6fa8ff', 1.1, '#2d5e8e'], desert: ['#ffc08a', 0.7, '#c89a60'],
-        jungle: ['#9fe0a0', 0.9, '#3f7a3a'], ice: ['#cfe8ff', 0.8, '#c8dcea'], tundra: ['#b8d0e8', 0.7, '#8a9a90'],
-        lava: ['#ff6a3a', 1.2, '#5a2a1a'], barren: [null, 0, '#7a756e'], toxic: ['#c8ff5a', 1.0, '#8a9a3a'],
-        gasgiant: ['#ffd9a0', 0.6, '#c8a070'], city: ['#a0c8ff', 1.0, '#6a6a78']
+        terran: ['#7fb8ff', '#4f7a5a'], ocean: ['#6fa8ff', '#2d5e8e'], desert: ['#ffc08a', '#c89a60'],
+        jungle: ['#9fe0a0', '#3f7a3a'], ice: ['#cfe8ff', '#c8dcea'], tundra: ['#b8d0e8', '#8a9a90'],
+        lava: ['#ff6a3a', '#5a2a1a'], barren: [null, '#7a756e'], toxic: ['#b2cf5c', '#83703f'],
+        gasgiant: ['#ffd9a0', '#c8a070'], city: ['#a0c8ff', '#6a6a78']
     };
     const FAR_SWAP = 11000;
     const SWAP_HYST = 500;
@@ -20,103 +21,11 @@
     const MAX_BUOYS = 24;
     const BUOY_HEIGHT = 9;
     const SPIN = Math.PI * 2 / 300;
-
-    const SURF_VERT = [
-        'varying vec2 vUv; varying vec3 vN; varying vec3 vVP;',
-        'void main() {',
-        '  vUv = uv; vN = normalize(normalMatrix * normal);',
-        '  vec4 mv = modelViewMatrix * vec4(position, 1.0); vVP = mv.xyz;',
-        '  gl_Position = projectionMatrix * mv;',
-        '}'
-    ].join('\n');
-    const SURF_FRAG = [
-        'uniform sampler2D map; uniform sampler2D emissiveMap; uniform vec3 lightPos; uniform float ambient;',
-        'uniform vec3 uFlat; uniform float uHasMap; uniform float uHasEm; uniform float uSpec; uniform vec3 uLightCol; uniform float uSrgb;',
-        'uniform vec2 uTexSize;',
-        'varying vec2 vUv; varying vec3 vN; varying vec3 vVP;',
-        /* close up the surface map is magnified: Catmull-Rom sampling turns the texel stair-steps of its edges into smooth curves */
-        'vec3 catmull(sampler2D tex, vec2 uv, vec2 sz) {',
-        '  vec2 pos = uv * sz; vec2 c = floor(pos - 0.5) + 0.5; vec2 f = pos - c;',
-        '  vec2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f)); vec2 w1 = 1.0 + f * f * (-2.5 + 1.5 * f);',
-        '  vec2 w2 = f * (0.5 + f * (2.0 - 1.5 * f)); vec2 w3 = f * f * (-0.5 + 0.5 * f);',
-        '  vec2 w12 = w1 + w2; vec2 t12 = (c + w2 / w12) / sz; vec2 t0 = (c - 1.0) / sz; vec2 t3 = (c + 2.0) / sz;',
-        '  vec3 r = texture2D(tex, vec2(t12.x, t0.y)).rgb * (w12.x * w0.y) + texture2D(tex, vec2(t0.x, t12.y)).rgb * (w0.x * w12.y)',
-        '         + texture2D(tex, t12).rgb * (w12.x * w12.y) + texture2D(tex, vec2(t3.x, t12.y)).rgb * (w3.x * w12.y)',
-        '         + texture2D(tex, vec2(t12.x, t3.y)).rgb * (w12.x * w3.y);',
-        '  return max(r, vec3(0.0));',
-        '}',
-        /* cubic B-spline through four bilinear taps: softer than Catmull-Rom, it dissolves one-texel stair-steps */
-        'vec3 bspline(sampler2D tex, vec2 uv, vec2 sz) {',
-        '  vec2 p = uv * sz - 0.5; vec2 i = floor(p); vec2 f = p - i; vec2 f2 = f * f; vec2 f3 = f2 * f;',
-        '  vec2 w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0; vec2 w1 = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0;',
-        '  vec2 w2 = (1.0 + 3.0 * f + 3.0 * f2 - 3.0 * f3) / 6.0; vec2 w3 = f3 / 6.0;',
-        '  vec2 g0 = w0 + w1; vec2 g1 = w2 + w3;',
-        '  vec2 h0 = (i - 1.0 + w1 / g0 + 0.5) / sz; vec2 h1 = (i + 1.0 + w3 / g1 + 0.5) / sz;',
-        '  return g0.y * (g0.x * texture2D(tex, vec2(h0.x, h0.y)).rgb + g1.x * texture2D(tex, vec2(h1.x, h0.y)).rgb)',
-        '       + g1.y * (g0.x * texture2D(tex, vec2(h0.x, h1.y)).rgb + g1.x * texture2D(tex, vec2(h1.x, h1.y)).rgb);',
-        '}',
-        'void main() {',
-        '  vec3 N = normalize(vN); vec3 L = normalize(lightPos - vVP); vec3 V = normalize(-vVP);',
-        '  float ndl = dot(N, L);',
-        '  float diff = smoothstep(-0.1, 0.42, ndl);',
-        '  float mag = max(fwidth(vUv.x * uTexSize.x), fwidth(vUv.y * uTexSize.y));',
-        '  vec3 base = uFlat;',
-        '  if (uHasMap > 0.5) base = mix(mix(catmull(map, vUv, uTexSize), bspline(map, vUv, uTexSize), 0.6), texture2D(map, vUv).rgb, smoothstep(0.5, 1.0, mag));',
-        '  vec3 col = base * (ambient + diff * uLightCol);',
-        '  if (uHasEm > 0.5) col += texture2D(emissiveMap, vUv).rgb * (1.0 - smoothstep(-0.05, 0.2, ndl)) * 1.6;',
-        '  if (uSpec > 0.5) {',
-        '    float lum = pow(dot(base, vec3(0.2126, 0.7152, 0.0722)), 0.4545);',
-        '    vec3 H = normalize(L + V);',
-        '    col += vec3(1.0, 0.95, 0.85) * pow(max(dot(N, H), 0.0), 40.0) * 0.25 * diff * (1.0 - smoothstep(0.25, 0.4, lum));',
-        '  }',
-        '  gl_FragColor = vec4(uSrgb > 0.5 ? pow(max(col, vec3(0.0)), vec3(0.4545)) : col, 1.0);',
-        '}'
-    ].join('\n');
-    const CLOUD_FRAG = [
-        'uniform sampler2D map; uniform vec3 lightPos; uniform float ambient; uniform vec3 uLightCol; uniform float uSrgb;',
-        'varying vec2 vUv; varying vec3 vN; varying vec3 vVP;',
-        'void main() {',
-        '  vec3 N = normalize(vN); vec3 L = normalize(lightPos - vVP);',
-        '  float diff = smoothstep(-0.1, 0.42, dot(N, L));',
-        '  vec4 t = texture2D(map, vUv);',
-        '  vec3 col = t.rgb * (ambient + diff * uLightCol);',
-        '  gl_FragColor = vec4(uSrgb > 0.5 ? pow(max(col, vec3(0.0)), vec3(0.4545)) : col, t.a);',
-        '}'
-    ].join('\n');
-    const ATMO_FRAG = [
-        'uniform vec3 lightPos; uniform vec3 uColor; uniform float uK; uniform float uSrgb;',
-        'varying vec2 vUv; varying vec3 vN; varying vec3 vVP;',
-        'void main() {',
-        '  vec3 N = normalize(vN); vec3 L = normalize(lightPos - vVP); vec3 V = normalize(-vVP);',
-        '  float nv = clamp(dot(N, V), 0.0, 1.0);',
-        '  float b = 1.07 * sqrt(1.0 - nv * nv);',
-        '  float h2 = max(1.1449 - b * b, 0.0);',
-        '  float path = b < 1.0 ? sqrt(h2) - sqrt(max(1.0 - b * b, 0.0)) : 2.0 * sqrt(h2);',
-        '  float a = pow(path / 0.76, 1.4) * smoothstep(-0.25, 0.45, dot(N, L)) * uK;',
-        '  vec3 col = uColor * 1.4;',
-        '  gl_FragColor = vec4(uSrgb > 0.5 ? pow(col, vec3(0.4545)) : col, clamp(a, 0.0, 1.0));',
-        '}'
-    ].join('\n');
-    const RING_VERT = [
-        'varying vec2 vL; varying vec3 vN; varying vec3 vVP;',
-        'void main() {',
-        '  vL = position.xy; vN = normalize(normalMatrix * vec3(0.0, 0.0, 1.0));',
-        '  vec4 mv = modelViewMatrix * vec4(position, 1.0); vVP = mv.xyz;',
-        '  gl_Position = projectionMatrix * mv;',
-        '}'
-    ].join('\n');
-    const RING_FRAG = [
-        'uniform sampler2D map; uniform vec3 lightPos; uniform float uRatio; uniform vec3 uLightCol; uniform float uSrgb;',
-        'varying vec2 vL; varying vec3 vN; varying vec3 vVP;',
-        'void main() {',
-        '  float t = (length(vL) - 1.0) / max(uRatio - 1.0, 0.001);',
-        '  vec4 s = texture2D(map, vec2(clamp(t, 0.0, 1.0), 0.5));',
-        '  vec3 L = normalize(lightPos - vVP);',
-        '  float lit = 0.3 + 0.7 * abs(dot(normalize(vN), L));',
-        '  vec3 col = s.rgb * lit * (0.6 + 0.5 * uLightCol);',
-        '  gl_FragColor = vec4(uSrgb > 0.5 ? pow(max(col, vec3(0.0)), vec3(0.4545)) : col, s.a);',
-        '}'
-    ].join('\n');
+    const CLOUD_SPIN = 1.15;
+    const CLOUD_R = 1.02;
+    const CLOUD_SHADE = 0.7;
+    const RING_TILT = 0.25;
+    const FLOW_WRAP = 4000;      // seconds; a whole number of the flow's cycles, so the wind of a gas giant never jumps
 
     function stream(seed) {
         const a = Array.prototype.slice.call(arguments, 1);
@@ -130,6 +39,8 @@
             irange: function (lo, hi) { return lo + Math.floor(next() * (hi - lo + 1)); }
         };
     }
+
+    function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
 
     function ringCanvas(rng, hex) {
         const doc = root.document;
@@ -175,7 +86,7 @@
         let sphereKey = '';
         const entries = new Map();
         const queue = [];
-        const shared = { lightPos: null, ambient: { value: 0.04 }, lightCol: null, srgb: { value: 0 } };
+        const shared = { lightPos: null, ambient: { value: 0.04 }, lightCol: null, srgb: { value: 0 }, oct: { value: 0 }, flow: { value: 0 } };
         const star = { x: 0, y: 0, R: 600 };
         const belt = { group: null, meshes: [], rocks: [], px: 1e9, py: 1e9, filled: false, cap: 0, n: 0, names: [], clock: 0 };
         let evalClock = 0;
@@ -183,6 +94,7 @@
         let unsub = null;
         let texturedCount = 0;
         let tmp = null;
+        let blank = null;
         const beltCounts = new Int32Array(MAX_ROCK_KINDS);
 
         function T() { return K.T || T3(); }
@@ -216,12 +128,13 @@
                 shared.lightPos = { value: new t3.Vector3(1e6, 0, 0) };
                 shared.lightCol = { value: new t3.Vector3(1.25, 1.2, 1.1) };
             }
-            if (!tmp) tmp = { a: new t3.Vector3(), b: new t3.Vector3(), o: new t3.Object3D(), q: new t3.Quaternion() };
+            if (!tmp) tmp = { a: new t3.Vector3(), b: new t3.Vector3(), up: new t3.Vector3(0, 1, 0), o: new t3.Object3D(), q: new t3.Quaternion() };
         }
 
         function ensureSphere() {
             const t3 = T();
-            const seg = Math.max(8, q.planetSeg | 0);
+            /* a planet that fills the view shows the corners of a coarse sphere at its limb; the plain tier keeps its own count */
+            const seg = Math.max(octaves() > 0 ? 96 : 8, q.planetSeg | 0);
             const key = String(seg);
             if (sphere && sphereKey === key) return;
             const old = sphere;
@@ -235,7 +148,44 @@
         }
 
         function lightUniforms() {
-            return { lightPos: shared.lightPos, ambient: shared.ambient, uLightCol: shared.lightCol, uSrgb: shared.srgb };
+            return {
+                lightPos: shared.lightPos, ambient: shared.ambient, uLightCol: shared.lightCol, uSrgb: shared.srgb, uOct: shared.oct
+            };
+        }
+        /* octaves of close-up detail for this tier; 0 compiles the plain shaders without any noise */
+        function octaves() { return q && q.planetOct !== undefined ? q.planetOct : (q && q.post === false ? 0 : 2); }
+        function vec4(a) { return new (T().Vector4)(a[0], a[1], a[2], a[3]); }
+        function shader(vert, frag, uniforms, more) {
+            return own(new (T().ShaderMaterial)(Object.assign({
+                uniforms: uniforms, vertexShader: vert, fragmentShader: frag, defines: { FINE: octaves() > 0 ? 1 : 0 }
+            }, more || {})));
+        }
+        /* one pixel of nothing: a sampler that is not in use yet still needs a texture */
+        function emptyTex() {
+            if (!blank) {
+                blank = own(new (T().DataTexture)(new Uint8Array(4), 1, 1));
+                blank.needsUpdate = true;
+            }
+            return blank;
+        }
+        /* the column of a gas giant's map that shows the bands without a painted storm: the one closest to the middle value of all */
+        function calmColumn(cv) {
+            const n = 16, h = 64;
+            try {
+                const c = root.document.createElement('canvas');
+                c.width = n; c.height = h;
+                const g = c.getContext('2d', { willReadFrequently: true });
+                for (let i = 0; i < n; i++) g.drawImage(cv, Math.floor((i + 0.5) * cv.width / n), 0, 1, cv.height, i, 0, 1, h);
+                const d = g.getImageData(0, 0, n, h).data;
+                const off = new Array(n).fill(0);
+                for (let y = 0; y < h; y++) {
+                    const row = [];
+                    for (let i = 0; i < n; i++) row.push(d[(y * n + i) * 4 + 1]);
+                    const mid = row.slice().sort(function (a, b) { return a - b; })[n >> 1];
+                    for (let i = 0; i < n; i++) off[i] += Math.abs(row[i] - mid);
+                }
+                return (off.indexOf(Math.min.apply(null, off)) + 0.5) / n;
+            } catch (err) { return 0.5 / n; }
         }
 
         function starFromSim() {
@@ -271,31 +221,53 @@
             const kd = KINDS[sb.kind] || KINDS.barren;
             const grp = new t3.Group();
             grp.rotation.x = stream(K.seed, 'tilt', sb.id).range(-0.35, 0.35);
+            const S = ST.view3dPlanetShaders;
+            const look = S.LOOK[sb.kind] || S.LOOK.barren;
+            const gas = sb.kind === 'gasgiant';
             const u = lightUniforms();
-            u.map = { value: null }; u.emissiveMap = { value: null }; u.uTexSize = { value: new t3.Vector2(1024, 512) };
-            u.uFlat = { value: new t3.Vector3().fromArray(lin(kd[2])) };
-            u.uHasMap = { value: 0 }; u.uHasEm = { value: 0 };
-            u.uSpec = { value: sb.kind === 'ocean' || sb.kind === 'ice' ? 1 : 0 };
-            const mat = own(new t3.ShaderMaterial({ uniforms: u, vertexShader: SURF_VERT, fragmentShader: SURF_FRAG }));
+            u.map = { value: emptyTex() }; u.emissiveMap = { value: emptyTex() }; u.uTexSize = { value: new t3.Vector2(1024, 512) };
+            u.uFlat = { value: new t3.Vector3().fromArray(lin(kd[1])) };
+            u.uHasMap = { value: 0 }; u.uHasEm = { value: 0 }; u.uDetail = { value: 0 };
+            u.uSea = { value: new t3.Vector3().fromArray(look.sea) }; u.uRel = { value: vec4(look.rel) }; u.uTone = { value: vec4(look.tone) }; u.uCell = { value: vec4(look.cell) };
+            u.uWet = { value: look.wet }; u.uGlow = { value: sb.kind === 'lava' ? 1 : sb.kind === 'city' ? 2 : 0 }; u.uCalm = { value: sb.kind === 'barren' ? 0.45 : 0 };
+            u.uCloudMap = { value: emptyTex() }; u.uCloud = { value: new t3.Vector2(0, 0) };
+            u.uRingMap = { value: emptyTex() }; u.uRing = { value: new t3.Vector3(0, 0, 0) }; u.uRingN = { value: new t3.Vector3(0, 1, 0) };
+            if (gas) {
+                const fr = stream(K.seed, 'gas-flow', sb.id);
+                const la = fr.range(0.2, 0.5) * (fr.next() < 0.7 ? -1 : 1), lo = fr.range(0, 6.283);
+                u.uTime = shared.flow;
+                u.uJet = { value: vec4([fr.range(9, 15), fr.range(0, 6.283), 0, 0]) };
+                u.uStorm = { value: vec4([Math.cos(la) * Math.cos(lo), Math.sin(la), Math.cos(la) * Math.sin(lo), fr.next() < 0.85 ? fr.range(0.1, 0.17) : 0]) };
+            }
+            const mat = shader(S.SURF_VERT, gas ? S.GAS_FRAG : S.SURF_FRAG, u);
             const mesh = new t3.Mesh(sphere, mat);
             mesh.frustumCulled = false;
             grp.add(mesh);
             K.far.scene.add(grp);
             const e = {
                 type: 'planet', id: sb.id, sb: sb, body: body, kind: sb.kind, grp: grp, mesh: mesh, mat: mat, cloud: null, atmo: null,
-                ring: null, ringPivot: null, ringInner: 1, kd: kd, spin: 0, textured: false, tex: [], big: !!(body && body.dock), shells: true
+                ring: null, ringPivot: null, ringInner: 1, kd: kd, look: look, spin: 0, wind: 0, cloudy: false, textured: false, tex: [], big: !!(body && body.dock), shells: true
             };
-            if (kd[0] && kd[1] > 0) {
+            if (look.puff[0] > 0) {
+                /* made here, shown when its map arrives: the program then links with the others behind the loading card */
+                const cu = lightUniforms();
+                cu.map = { value: emptyTex() }; cu.uPuff = { value: vec4(look.puff) }; cu.uDetail = u.uDetail;
+                e.cloud = new t3.Mesh(sphere, shader(S.SURF_VERT, S.CLOUD_FRAG, cu, { transparent: true, depthWrite: false }));
+                e.cloud.visible = e.cloud.frustumCulled = false;
+                e.cloud.renderOrder = 1;
+                grp.add(e.cloud);
+            }
+            if (kd[0] && look.air[0] > 0) {
                 const au = lightUniforms();
                 au.uColor = { value: new t3.Vector3().fromArray(lin(kd[0])) };
-                au.uK = { value: kd[1] };
-                const am = own(new t3.ShaderMaterial({
-                    uniforms: au, vertexShader: SURF_VERT, fragmentShader: ATMO_FRAG, transparent: true,
-                    depthWrite: false, blending: t3.AdditiveBlending
+                au.uK = { value: look.air[0] }; au.uHaze = { value: look.air[1] }; au.uShell = { value: look.air[2] };
+                /* premultiplied: the air adds its own light and veils a part of what lies behind it */
+                e.atmo = new t3.Mesh(sphere, shader(S.SURF_VERT, S.ATMO_FRAG, au, {
+                    transparent: true, depthWrite: false, blending: t3.CustomBlending, blendSrc: t3.OneFactor, blendDst: t3.OneMinusSrcAlphaFactor
                 }));
-                e.atmo = new t3.Mesh(sphere, am);
-                e.atmo.scale.setScalar(1.07);
+                e.atmo.scale.setScalar(look.air[2]);
                 e.atmo.frustumCulled = false;
+                e.atmo.renderOrder = 2;
                 grp.add(e.atmo);
             }
             if (body && body.rings) {
@@ -315,18 +287,18 @@
                     rt.minFilter = t3.LinearFilter;
                     e.tex.push(rt);
                     const ru = lightUniforms();
-                    ru.map = { value: rt }; ru.uRatio = { value: outer / inner };
-                    const rm = own(new t3.ShaderMaterial({
-                        uniforms: ru, vertexShader: RING_VERT, fragmentShader: RING_FRAG, transparent: true,
-                        depthWrite: false, side: t3.DoubleSide
-                    }));
+                    ru.map = { value: rt }; ru.uRatio = { value: outer / inner }; ru.uR = { value: sb.r || 1 };
+                    const rm = shader(S.RING_VERT, S.RING_FRAG, ru, { transparent: true, depthWrite: false, side: t3.DoubleSide });
+                    u.uRingMap.value = rt;
+                    u.uRing.value.set(inner, outer, 1);
                     const rgeo = own(new t3.RingGeometry(1, outer / inner, 128));
                     e.ring = new t3.Mesh(rgeo, rm);
                     e.ring.rotation.x = -Math.PI / 2;
                     e.ring.scale.setScalar(inner);
                     e.ring.frustumCulled = false;
+                    e.ring.renderOrder = 3;
                     e.ringPivot = new t3.Group();
-                    e.ringPivot.rotation.z = 0.25;
+                    e.ringPivot.rotation.z = RING_TILT;
                     e.ringPivot.add(e.ring);
                     grp.add(e.ringPivot);
                 }
@@ -360,21 +332,12 @@
             u.map.value = ct(tex.map, true);
             u.uTexSize.value.set(tex.map.width || 1024, tex.map.height || 512);
             u.uHasMap.value = 1;
+            if (u.uJet) u.uJet.value.z = calmColumn(tex.map);
             if (tex.emissive) { u.emissiveMap.value = ct(tex.emissive, true); u.uHasEm.value = 1; }
             if (tex.atmo && e.atmo) e.atmo.material.uniforms.uColor.value.fromArray(lin(tex.atmo));
-            if (tex.clouds && e.kind !== 'gasgiant') {
-                if (e.cloud) e.cloud.material.uniforms.map.value = ct(tex.clouds, true);
-                else {
-                    const cu = lightUniforms();
-                    cu.map = { value: ct(tex.clouds, true) };
-                    const cm = own(new t3.ShaderMaterial({
-                        uniforms: cu, vertexShader: SURF_VERT, fragmentShader: CLOUD_FRAG, transparent: true, depthWrite: false
-                    }));
-                    e.cloud = new t3.Mesh(sphere, cm);
-                    e.cloud.scale.setScalar(1.025);
-                    e.cloud.frustumCulled = false;
-                    e.grp.add(e.cloud);
-                }
+            if (tex.clouds && e.cloud) {
+                u.uCloudMap.value = e.cloud.material.uniforms.map.value = ct(tex.clouds, true);
+                e.cloudy = true;
             }
             /* upload now, in this turn, instead of in the middle of a drawn frame */
             if (K.renderer && typeof K.renderer.initTexture === 'function') {
@@ -396,10 +359,15 @@
         function generateOne() {
             if (inflight) return;
             let e = null, pass = 1;
-            while (queue.length) {
-                const c = queue.shift();
-                if (c && entries.get(c.id) === c && c.body && !c.textured) { e = c; break; }
+            for (let i = queue.length - 1; i >= 0; i--) {
+                const c = queue[i];
+                if (!c || entries.get(c.id) !== c || !c.body || c.textured) queue.splice(i, 1);
             }
+            /* the ones the loading card waits for come first, then whatever is biggest in the picture right now */
+            const rank = function (c) { return (c.big ? 1e6 : 0) + (c.px || 0); };
+            let at = 0;
+            for (let i = 1; i < queue.length; i++) if (rank(queue[i]) > rank(queue[at])) at = i;
+            if (queue.length) e = queue.splice(at, 1)[0];
             if (!e) {
                 /* the full size is only worth its cost for a planet that is big in the picture (its radius in pixels) */
                 for (let i = upgrades.length - 1; i >= 0; i--) if (!upgrades[i] || entries.get(upgrades[i].id) !== upgrades[i]) upgrades.splice(i, 1);
@@ -764,6 +732,7 @@
             ensureShared();
             sim = spec.sim || null;
             shared.srgb.value = srgbFlag();
+            shared.oct.value = octaves();
             clearEntries();
             ensureSphere();
             starFromSim();
@@ -804,6 +773,8 @@
             const dt = K.dt || 0;
             const ox = K.origin.x, oy = K.origin.y;
             shared.srgb.value = srgbFlag();
+            const still = !!(K.opts && K.opts.reducedMotion);
+            if (!still) shared.flow.value = (shared.flow.value + dt) % FLOW_WRAP;
             const cam = K.far.camera;
             cam.updateMatrixWorld(true);
             tmp.a.set(star.x - ox, -(star.R + 150), -(star.y - oy)).applyMatrix4(cam.matrixWorldInverse);
@@ -831,9 +802,19 @@
                     const isNear = !!(nearIds && nearIds.has(e.id));
                     const allowAtmo = big && (q.atmosphere === 'all' || isNear);
                     const allowCloud = big && (q.clouds === 'all' || isNear);
-                    if (e.atmo) { e.atmo.visible = allowAtmo; e.atmo.scale.setScalar(1.07 * r); }
-                    if (e.cloud) { e.cloud.visible = allowCloud; e.cloud.scale.setScalar(1.025 * r); e.cloud.rotation.y = e.spin * 1.15; }
-                    if (e.ringPivot) { e.ringPivot.visible = big; e.ring.scale.setScalar(r * e.ringInner); }
+                    const u = e.mat.uniforms;
+                    u.uDetail.value = clamp01((e.px - 40) / 90);
+                    if (e.atmo) { e.atmo.visible = allowAtmo; e.atmo.scale.setScalar(e.look.air[2] * r); }
+                    if (e.cloud) {
+                        /* the clouds drift over the ground; with reduced motion they stand still above it */
+                        if (!still) e.wind += dt * SPIN * (CLOUD_SPIN - 1);
+                        e.cloud.visible = allowCloud && e.cloudy; e.cloud.scale.setScalar(CLOUD_R * r); e.cloud.rotation.y = e.spin + e.wind;
+                        u.uCloud.value.set(e.wind / (2 * Math.PI), e.cloud.visible ? CLOUD_SHADE : 0);
+                    }
+                    if (e.ringPivot) {
+                        e.ringPivot.visible = big; e.ring.scale.setScalar(r * e.ringInner);
+                        u.uRingN.value.set(-Math.sin(RING_TILT), Math.cos(RING_TILT), 0).applyAxisAngle(tmp.up, -e.spin);
+                    }
                 }
             }
             generateOne();
@@ -849,6 +830,14 @@
             q = nq || q;
             if (disposed || !T() || !spec) return;
             shared.srgb.value = srgbFlag();
+            shared.oct.value = octaves();
+            const fine = shared.oct.value > 0 ? 1 : 0;
+            entries.forEach(function (e) {
+                if (e.type !== 'planet') return;
+                [e.mesh, e.cloud, e.atmo, e.ring].forEach(function (m) {
+                    if (m && m.material.defines.FINE !== fine) { m.material.defines.FINE = fine; m.material.needsUpdate = true; }
+                });
+            });
             ensureSphere();
             nearIds = null;
             if (belt.group && (belt.cap !== beltCap())) { buildBelt(); belt.filled = false; }

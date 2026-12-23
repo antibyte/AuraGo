@@ -123,9 +123,10 @@
             diplo: {}, markets: {}, merchants: {}, known: {},
             missions: { active: [], boards: {}, done: 0, taken: {} },
             events: [], news: [], log: [],
-            flags: { newsSeq: 0, lastDock: dockId, startDay: day, guide: 1 },
+            flags: { newsSeq: 0, lastDock: dockId, startDay: day, guide: 1, assist: 1 },
             settings: { difficulty: difficulty }, course: null
         };
+        world.player.crew = [];
         diplo(world, loc.g);
         world.flags['diploSeen.' + loc.g] = day;
         world.known[loc.g] = { visited: [loc.s], prices: {} };
@@ -161,6 +162,7 @@
             const left = p.debt >= ST.player.K.DEBT_CAP ? 0 : ST.util.round(Math.max(0, grown - add), 4);
             if (left !== 0 || world.flags.interestCarry) world.flags.interestCarry = left;
         }
+        if (whole > 0 && ST.crew) ST.crew.payday(world, whole);
         const k = Math.floor(world.day / K.REP_DRIFT_DAYS) - Math.floor(from / K.REP_DRIFT_DAYS);
         if (k > 0) {
             Object.keys(p.rep).forEach(function (key) {
@@ -227,7 +229,7 @@
         ST.economy.remember(world, dock);
         const news = notify(world, { type: 'docked', dockId: dockId });
         logText(world, 'startrader.log.docked', { dock: dock.name });
-        return { ok: true, reason: null, dock: dockId, msgs: news.msgs, changed: news.changed };
+        return { ok: true, reason: null, dock: dockId, msgs: ST.crew ? news.msgs.concat(ST.crew.onLand(world)) : news.msgs, changed: news.changed };
     }
 
     function ensureKnown(world, g) {
@@ -363,6 +365,7 @@
             // a policy in force returns the same hull with its fittings; without one the pod brings a sparrow
             if (p.insurance >= world.day) p.ship = ST.ships.create(p.ship.hull, { fit: p.ship.fit, livery: p.ship.livery, name: p.ship.name });
             else p.ship = ST.ships.create('sparrow', { fit: 'default', name: p.ship.name });
+            if (ST.crew) ST.crew.apply(world);
             p.insurance = 0;
             dock = lastDockOf(world);
             moveTo(world, dock);

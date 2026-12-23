@@ -412,6 +412,18 @@ func TestDesktopAuraDriftKeyboardJourneyBrowser(t *testing.T) {
 	page := auraDriftFixture(t)
 	auraDriftReopen(page, map[string]interface{}{"quality": "low"}, "")
 
+	// The garage stage takes the mouse (drag to turn, click to honk); the track tab shows its track there.
+	if issue := page.MustEval(`()=>{
+        const stage=document.querySelector('.agdrift-stage'), r=stage.getBoundingClientRect();
+        if(!stage.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)))return 'the garage stage does not get the mouse';
+        document.querySelector('.agdrift-menu [data-tab="track"]').click();
+        if(!stage.classList.contains('has-photo')||!stage.querySelector('.agdrift-stage-photo'))return 'no track picture on the track tab';
+        document.querySelector('.agdrift-menu [data-tab="car"]').click();
+        return stage.classList.contains('has-photo')?'the track picture stays over the garage':'';
+    }`).Str(); issue != "" {
+		t.Fatal(issue)
+	}
+
 	page.MustElement(".agdrift-menu .agdrift-primary").MustFocus()
 	page.Keyboard.MustType(input.Enter)
 	auraDriftSkipCountdown(t, page)
@@ -949,8 +961,18 @@ func TestDesktopAuraDriftDisposeBrowser(t *testing.T) {
 	run := func() auraDriftStats {
 		page.MustEval(`async()=>{await AuraDriftApp.debug.start({mode:'time_trial',trackId:'alpenpass',laps:1});}`)
 		auraDriftSkipCountdown(t, page)
-		auraDriftSleep(page, 600)
+		// Models and scenery still arrive after the start: compare settled scenes, not two moments of loading.
 		stats, _ := auraDriftReadStats(t, page)
+		for calm, i := 0, 0; calm < 4 && i < 60; i++ {
+			auraDriftSleep(page, 300)
+			next, _ := auraDriftReadStats(t, page)
+			if next.Renderer.Geometries == stats.Renderer.Geometries {
+				calm++
+			} else {
+				calm = 0
+			}
+			stats = next
+		}
 		auraDriftCloseWindows(page)
 		return stats
 	}

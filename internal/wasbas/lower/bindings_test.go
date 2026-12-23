@@ -11,7 +11,7 @@ import (
 	"aurago/internal/wasbas/types"
 )
 
-var intrinsics = map[string]bool{"len": true, "abs": true, "sgn": true, "int": true, "fix": true, "cint": true, "clng": true, "csng": true, "cdbl": true, "min": true, "max": true, "lbound": true, "ubound": true, "rgb": true}
+var intrinsics = map[string]bool{"len": true, "abs": true, "sgn": true, "int": true, "fix": true, "cint": true, "clng": true, "csng": true, "cdbl": true, "min": true, "max": true, "copyarray": true, "lbound": true, "ubound": true, "rgb": true}
 
 func hostVal(t types.Type) host.ValType {
 	if t == nil {

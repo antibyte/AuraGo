@@ -157,11 +157,12 @@ Print "Yellow + 1 ="; code; ", back to a Light:"; CType(code, Light)
 	{
 		ID:       "lambdas",
 		Title:    "Lambdas and function values",
-		Keywords: []string{"Lambda", "Closure"},
+		Keywords: []string{"Lambda", "Closure", "AddressOf", "Delegate", "Event", "AddHandler", "RemoveHandler", "RaiseEvent"},
 		Body: "A lambda is a function written inside an expression. Function(x) x * 2 returns its expression, Sub(s) Print s runs one statement, and a multi-line Function(a As Integer) As Integer ... End Function or Sub() ... End Sub holds a whole body.\n" +
 			"Function types describe them: Function(Integer, Integer) As Integer and Sub(String). A variable, parameter, field or result of such a type holds a lambda, and f(args) calls it; f() calls one without arguments. Such a value starts as Nothing, and calling Nothing raises error 91.\n" +
 			"With a target type, parameters need no As; without one, every parameter needs As. Lambda parameters are always ByVal.\n" +
-			"A lambda captures the local variables and parameters it uses: it shares them with the procedure, even after the procedure returns. Globals are used directly, and a lambda cannot use a ByRef parameter of its procedure. There is no AddressOf; pass a procedure as Function(a, b) Compare(a, b).",
+			"A lambda shares captured locals after return. It cannot capture ByRef parameters. Use AddressOf Compare for a named procedure or AddressOf obj.Compare to bind the current receiver. Delegate Function CompareFn(a As Integer, b As Integer) As Boolean names a signature.\n" +
+			"Event Changed(n As Integer) declares a notification. AddHandler Changed, AddressOf Show subscribes a matching Sub. RaiseEvent Changed(1) invokes the current subscribers in order. RemoveHandler Changed, AddressOf Show removes one matching registration.",
 		Example: `' Lambdas are function values; a lambda can capture the variables around it.
 Function Apply(f As Function(Integer) As Integer, v As Integer) As Integer
     Return f(v)
@@ -184,10 +185,65 @@ Print "later is set: "; later IsNot Nothing
 `,
 	},
 	{
+		ID:       "values",
+		Title:    "Exact values, optional values and tuples",
+		Keywords: []string{"UInteger", "ULong", "Decimal", "Date", "Char", "HasValue", "Value", "Item1", "Tuple", "Nullable"},
+		Body: "UInteger and ULong store unsigned 32-bit and 64-bit integers. Append UI or UL to a literal. Decimal uses base ten. Append D to keep a decimal literal exact. Magnitudes must stay below 10^28. Beyond 28 fractional digits the nearest value wins, with ties rounded to even.\n" +
+			"A Char contains one Unicode scalar, for example \"A\"c. Use #2024-02-29# for a calendar Date. Dates run from 0001-01-01 to 9999-12-31.\n" +
+			"An optional value such as Integer? starts with no value. Test HasValue or Is Nothing before reading Value. Group two or more values as a tuple and read its fields by position, starting with Item1. A tuple assignment copies the fields.",
+		Example: `Dim cost As Decimal = 0.1D + 0.2D
+Dim stock As Integer? = 7
+Dim entry = ("pen", cost)
+If stock.HasValue Then Print entry.Item1, entry.Item2, stock.Value
+`,
+	},
+	{
+		ID:       "resources",
+		Title:    "Using resources and yielding values",
+		Keywords: []string{"Using", "Dispose", "Iterator", "IEnumerable", "Yield"},
+		Body: "Using r As New Resource() ... End Using acquires a resource for one block. It calls Dispose() on the acquired object when control leaves the block, including Return, Exit and errors. Separate multiple acquisitions with commas. They close in reverse order. Using existing works with a resource you already have.\n" +
+			"An Iterator Function returns IEnumerable(Of T). For Each starts the producer, and each Yield passes one value to the loop. Exit For stops production immediately and closes active Using blocks.",
+		Example: `Iterator Function Numbers() As IEnumerable(Of Integer)
+    Yield 1
+    Yield 2
+End Function
+For Each item As Integer In Numbers()
+    Print item
+    Exit For
+Next
+`,
+	},
+	{
+		ID:       "async",
+		Title:    "Starting and awaiting tasks",
+		Keywords: []string{"Async", "Await", "Task"},
+		Body: "An Async Function returns Task(Of T). Use As Task or Async Sub for work without a value. Calling a module procedure or a method queues a new task. Its body can use Me, globals, callbacks and forms. A task runs until it returns, fails or awaits a pending task, thread or AI job. Await evaluates its operand once. A pending wait saves the local variables and lets other tasks run.\n" +
+			"Read the value with Await pending or pending.Result. Call pending.Wait() to wait for completion. Done advances the queue, while IsCompleted only reads the status. Cancel() requests cancellation. A suspended task runs its Finally blocks on cancellation. Await propagates exceptions and reports runtime failures and cancellation as ThreadError. Keep CPU-intensive parallel work in an explicit Thread.",
+		Example: `Async Function Twice(n As Integer) As Task(Of Integer)
+    Return n * 2
+End Function
+Dim pending As Task(Of Integer) = Twice(21)
+Print Await pending
+`,
+	},
+	{
+		ID:       "namespaces",
+		Title:    "Grouping declarations in namespaces",
+		Keywords: []string{"Namespace", "End Namespace", "Import"},
+		Body:     "Namespace Model.Geometry and a Namespace Geometry inside Namespace Model describe the same scope in a file. You can reopen a scope to add declarations. Use dots to reach public types, constants and procedures. Inside a namespace, public names from its enclosing scopes are available directly. Import G = Model.Geometry gives the scope a local alias. For a namespace in lib.bas, use Import G = Lib.Model.Geometry.",
+		Example: `Import G = Model.Geometry
+Namespace Model.Geometry
+    Public Const Sides = 3
+End Namespace
+Print G.Sides
+Print Model.Geometry.Sides
+`,
+	},
+	{
 		ID:       "generics",
 		Title:    "Generics and collections",
 		Keywords: []string{"Of", "List", "Map", "Set", "Queue", "Stack"},
-		Body: "Class Box(Of T) and Function Pick(Of T)(a As T, b As T) As T are generic: T stands for a type given at the use, as in Dim b As Box(Of String) or Pick(Of Double)(1, 2.5). A call can leave out (Of ...) when every type parameter appears as T or T() in a parameter: Pick(3, 5). There are no constraints, generic interfaces or generic methods inside classes.\n" +
+		Body: "Class Box(Of T) and Function Pick(Of T)(a As T, b As T) As T are generic: T stands for a type given at the use, as in Dim b As Box(Of String) or Pick(Of Double)(1, 2.5). A call can leave out (Of ...) when every type parameter appears as T or T() in a parameter: Pick(3, 5). Type parameters may have As Class, As Structure or a named type constraint. Generic methods support Overridable, Overrides, MustOverride and interfaces. A call selects the override on the actual receiver.\n" +
 			"Built-in collections keep insertion order. List(Of T): Add, Insert, RemoveAt, Remove, RemoveAll(predicate), Contains, IndexOf, Sort(compare), ToArray, Count and list(i). Map(Of K, V): map(key) reads (error 9 when missing) and writes, ContainsKey, GetOrDefault, Remove, Keys() and Values(). Set(Of T): Add (False when present), Contains, Remove, ToList(). Queue(Of T): Enqueue, Dequeue, Peek; Stack(Of T): Push, Pop, Peek; both raise error 5 when empty.\n" +
 			"Map keys and Set items are numbers, Booleans, Strings or enums. Every collection has Count and Clear().",
 		Example: `' Generic procedures and classes take type parameters with (Of ...).
@@ -481,4 +537,4 @@ End Try
 // topics lists every topic in reference order: the P1 to P3 topics of
 // topics.go (coreTopics), the P4a language topics, then the QB topics of
 // topics_qb.go.
-var topics = append(append(coreTopics, langTopics...), qbTopics...)
+var topics = append(append(append(coreTopics, langTopics...), qbTopics...), dailyTopic, designerTopic)

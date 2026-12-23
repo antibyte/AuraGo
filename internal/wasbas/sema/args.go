@@ -19,13 +19,16 @@ type candidate struct {
 
 // argVal is one given argument. x is the value (a NamedArg is split into name
 // and x; x is nil for an omitted positional argument) and t its natural type.
-// A target-typed argument (array literal, lambda) is typed against the
-// parameter it binds to, so its t stays nil.
+// Target-typed arguments retain element or annotation types for overload
+// selection and are checked against the selected parameter only once.
 type argVal struct {
-	x      ast.Expr
-	name   *ast.Ident
-	t      types.Type
-	target bool
+	x           ast.Expr
+	name        *ast.Ident
+	t           types.Type
+	target      bool
+	elems       []types.Type
+	annotations []types.Type
+	addresses   []*Call
 }
 
 // argMap assigns the arguments to one candidate: slot[i] is the index of the
@@ -44,6 +47,9 @@ func (c *checker) argVals(args []ast.Expr) ([]argVal, bool) {
 	ok, named := true, false
 	for i, x := range args {
 		if na, isNamed := x.(*ast.NamedArg); isNamed {
+			if na.Name.Suffix != 0 && !c.qbAt(na.Name.S) {
+				c.suffixError(na.Name, "WB4001")
+			}
 			named = true
 			vals[i] = argVal{x: na.Value, name: na.Name}
 		} else {
@@ -56,6 +62,38 @@ func (c *checker) argVals(args []ast.Expr) ([]argVal, bool) {
 		case v.x == nil:
 		case targetTyped(v.x):
 			v.target = true
+			switch x := v.x.(type) {
+			case *ast.ArrayLit:
+				for _, elem := range x.Elems {
+					t := c.expr(elem)
+					v.elems = append(v.elems, t)
+					if t == nil {
+						ok = false
+					}
+				}
+				if elem := dominantType(v.elems); elem != nil {
+					v.t = types.NewArray(elem, 1)
+				}
+			case *ast.AddressExpr:
+				v.addresses = c.addressChoices(x)
+				if len(v.addresses) == 0 {
+					ok = false
+				}
+			case *ast.LambdaExpr:
+				for _, param := range x.Params {
+					var t types.Type
+					if param != nil && param.Type != nil {
+						t = c.resolveType(param.Type)
+						if t == nil {
+							ok = false
+						}
+						if t != nil && param.Array {
+							t = c.arrayOf(t, param.Rank, param.Type.S)
+						}
+					}
+					v.annotations = append(v.annotations, t)
+				}
+			}
 		default:
 			if v.t = c.expr(v.x); v.t == nil {
 				ok = false
@@ -65,9 +103,41 @@ func (c *checker) argVals(args []ast.Expr) ([]argVal, bool) {
 	return vals, ok
 }
 
+// fitsTargetVal checks only information available without checking a lambda
+// body or committing a literal to a particular parameter type.
+func fitsTargetVal(v argVal, to types.Type) bool {
+	if !fitsTarget(v.x, to) {
+		return false
+	}
+	switch v.x.(type) {
+	case *ast.ArrayLit:
+		at := to.(*types.ArrayType)
+		for _, t := range v.elems {
+			if !types.Widens(t, at.Elem) {
+				return false
+			}
+		}
+	case *ast.AddressExpr:
+		for _, addr := range v.addresses {
+			if types.Identical(addr.Proc.CallbackSignature(), to) {
+				return true
+			}
+		}
+		return false
+	case *ast.LambdaExpr:
+		sig := to.(*types.Signature)
+		for i, t := range v.annotations {
+			if t != nil && !types.Identical(t, sig.Params[i].Type) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
 func targetTyped(x ast.Expr) bool {
 	switch x.(type) {
-	case *ast.ArrayLit, *ast.LambdaExpr:
+	case *ast.ArrayLit, *ast.LambdaExpr, *ast.AddressExpr:
 		return true
 	}
 	return false
@@ -81,6 +151,9 @@ func fitsTarget(x ast.Expr, to types.Type) bool {
 	case *ast.ArrayLit:
 		at, ok := to.(*types.ArrayType)
 		return ok && at.Rank == 1
+	case *ast.AddressExpr:
+		_, ok := to.(*types.Signature)
+		return ok
 	case *ast.LambdaExpr:
 		sig, ok := to.(*types.Signature)
 		return ok && lambdaFits(x, sig)
@@ -202,8 +275,11 @@ func fit(sig *types.Signature, m argMap, vals []argVal) (exact, fits bool) {
 		case bad(to):
 			exact, fits = false, false
 		case v.target:
-			exact = false
-			if !fitsTarget(v.x, to) {
+			if !types.Identical(v.t, to) || v.t == nil {
+				exact = false
+			}
+			if !fitsTargetVal(v, to) {
+				exact = false
 				fits = false
 			}
 		case !types.Widens(v.t, to):
@@ -226,6 +302,9 @@ func fit(sig *types.Signature, m argMap, vals []argVal) (exact, fits bool) {
 		return false, false
 	}
 	if len(m.extra) == 1 && passThrough(vals[m.extra[0]], at) {
+		if !types.Identical(vals[m.extra[0]].t, at) {
+			exact = false
+		}
 		return exact, fits
 	}
 	exact = false
@@ -236,6 +315,9 @@ func fit(sig *types.Signature, m argMap, vals []argVal) (exact, fits bool) {
 }
 
 func passThrough(v argVal, at *types.ArrayType) bool {
+	if _, literal := v.x.(*ast.ArrayLit); literal {
+		return fitsTargetVal(v, at)
+	}
 	return !v.target && types.Identical(v.t, at)
 }
 
@@ -303,12 +385,28 @@ func argParam(cd candidate, m argMap, k int) types.Type {
 	return nil
 }
 
+func argParamVal(cd candidate, m argMap, k int, v argVal) types.Type {
+	if len(m.extra) == 1 && m.extra[0] == k && len(cd.sig.Params) > 0 {
+		if at, ok := cd.sig.Params[len(cd.sig.Params)-1].Type.(*types.ArrayType); ok && passThrough(v, at) {
+			return at
+		}
+	}
+	return argParam(cd, m, k)
+}
+
 func moreSpecificCand(a, b candidate, ma, mb argMap, vals []argVal) bool {
 	for k, v := range vals {
 		if v.x == nil {
 			continue
 		}
-		pa, pb := argParam(a, ma, k), argParam(b, mb, k)
+		pa, pb := argParamVal(a, ma, k, v), argParamVal(b, mb, k, v)
+		if la, ok := v.x.(*ast.ArrayLit); ok && la != nil {
+			aa, aok := pa.(*types.ArrayType)
+			ab, bok := pb.(*types.ArrayType)
+			if aok && bok && types.NarrowerOrEqual(aa.Elem, ab.Elem) {
+				continue
+			}
+		}
 		if pa != nil && pb != nil && !types.NarrowerOrEqual(pa, pb) {
 			return false
 		}
@@ -368,6 +466,9 @@ func (c *checker) bindMapped(cd candidate, m argMap, vals []argVal) *Call {
 			continue
 		}
 		v := vals[k]
+		if v.name != nil && c.qbAt(v.name.S) {
+			c.checkSuffix(v.name, params[i].Type)
+		}
 		t := v.t
 		if v.target {
 			t = c.exprWant(v.x, params[i].Type)
@@ -395,7 +496,11 @@ func (c *checker) bindPack(res *Call, prm *types.Param, m argMap, vals []argVal)
 		return false
 	}
 	if len(m.extra) == 1 && passThrough(vals[m.extra[0]], at) {
-		res.Args[len(res.Args)-1] = vals[m.extra[0]].x
+		v := vals[m.extra[0]]
+		if v.target && c.exprWant(v.x, at) == nil {
+			return false
+		}
+		res.Args[len(res.Args)-1] = v.x
 		return true
 	}
 	res.Pack = true

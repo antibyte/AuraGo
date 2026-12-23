@@ -52,22 +52,42 @@ func (l *lowerer) newFunc(st *types.StructType) *ir.Func {
 	})
 }
 
-// copyFunc is $copy_<Name>(dst, src): deep copy (strings shared, nested TYPEs and fixed arrays copied).
+// copyFunc is $copy_<Name>(dst, src): deep copy with independent array storage.
 func (l *lowerer) copyFunc(st *types.StructType) *ir.Func {
 	h := l.structs[st]
 	ref := ir.Ref(h)
 	return l.genFunc("$copy_"+st.IRName(), []ir.Type{ref, ref}, nil, func(fs *fnState) {
 		dst, src := fs.f.Entry().Params[0], fs.f.Entry().Params[1]
+		// Self-assignment keeps aliases to dynamic arrays intact. Plain
+		// records remain straight-line copies for scalar replacement.
+		var done *ir.Block
+		for _, field := range st.Fields {
+			if _, array := field.Type.(*types.ArrayType); array && len(field.Dims) == 0 {
+				work := fs.f.NewBlock()
+				done = fs.f.NewBlock()
+				fs.branch(fs.v(ir.OpRefEq, ir.I32, dst, src), done, work)
+				fs.start(work)
+				break
+			}
+		}
 		for i, f := range st.Fields {
 			v := fs.sget(h, src, i)
 			switch ft := f.Type.(type) {
 			case *types.StructType:
 				fs.copyCall(ft, fs.sget(h, dst, i), v)
 			case *types.ArrayType:
-				fs.copyArrayData(ft, fs.sget(h, dst, i), v)
+				if len(f.Dims) > 0 {
+					fs.copyArrayData(ft, fs.sget(h, dst, i), v)
+				} else {
+					fs.sset(h, dst, i, fs.cloneArray(ft, v))
+				}
 			default:
 				fs.sset(h, dst, i, v)
 			}
+		}
+		if done != nil {
+			fs.jump(done)
+			fs.start(done)
 		}
 		fs.cur().SetReturn()
 	})
@@ -105,14 +125,41 @@ func (fs *fnState) fixedArray(t *types.ArrayType, dims []types.Dim) *ir.Value {
 		fs.b = ok
 		total = 1
 	}
-	return fs.arrayObj(t, fs.newData(t, fs.i32(total)), lbs, lens)
+	return fs.arrayHeader(t, fs.newData(t, fs.i32(total)), lbs, lens, true)
 }
 
-// copyArrayData copies the elements of two arrays with identical constant bounds.
+// cloneArray returns a fresh resizable header even if the source is fixed.
+// The generated helper keeps data loops out of the caller's entry prologue.
+func (fs *fnState) cloneArray(t *types.ArrayType, src *ir.Value) *ir.Value {
+	h, dh := fs.arrHeap(t)
+	ref := ir.Ref(h)
+	f := fs.l.genFunc("$clone_"+h.Name, []ir.Type{ref}, []ir.Type{ref}, func(b *fnState) {
+		a := b.f.Entry().Params[0]
+		lbs, lens := make([]*ir.Value, t.Rank), make([]*ir.Value, t.Rank)
+		for i := 0; i < t.Rank; i++ {
+			lbs[i] = b.sget(h, a, 1+2*i)
+			lens[i] = b.sget(h, a, 2+2*i)
+		}
+		n := b.dop(ir.OpDataLen, ir.I32, dh, b.sget(h, a, 0))
+		dst := b.arrayObj(t, b.newData(t, n), lbs, lens)
+		b.copyArrayData(t, dst, a)
+		b.cur().SetReturn(dst)
+	})
+	return fs.callFunc(f, src)
+}
+
+// copyArrayData copies elements between equal-sized backing stores.
 func (fs *fnState) copyArrayData(t *types.ArrayType, dst, src *ir.Value) {
 	h, dh := fs.arrHeap(t)
 	dd, sd := fs.sget(h, dst, 0), fs.sget(h, src, 0)
 	n := fs.dop(ir.OpDataLen, ir.I32, dh, sd)
+	if a, ok := t.Elem.(*types.ArrayType); ok {
+		fs.loopN(n, func(k *ir.Value) {
+			elem := fs.dop(ir.OpDataGet, fs.l.irType(a), dh, sd, k)
+			fs.dop(ir.OpDataSet, ir.Void, dh, dd, k, fs.cloneArray(a, elem))
+		})
+		return
+	}
 	if st, ok := t.Elem.(*types.StructType); ok {
 		et := fs.l.irType(st)
 		fs.loopN(n, func(k *ir.Value) {
@@ -163,6 +210,10 @@ func (fs *fnState) copyInParams() {
 		return
 	}
 	for _, ps := range fs.proc.Params {
+		if at, ok := ps.Type.(*types.ArrayType); ok && ps.Param != nil && ps.Param.CopyArray {
+			fs.writeVar(ps, fs.cloneArray(at, fs.readVar(ps)))
+			continue
+		}
 		st, ok := ps.Type.(*types.StructType)
 		if !ok || ps.Param == nil || ps.Param.ByRef {
 			continue

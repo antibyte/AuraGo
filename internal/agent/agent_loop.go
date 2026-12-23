@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -60,10 +61,7 @@ func ConfigureAgentLoopLimiter(n int) {
 	}
 }
 
-func shouldRunHistoryCompression(loopIteration, messageTokens, maxHistoryTokens int) bool {
-	if loopIteration == 1 {
-		return true
-	}
+func shouldRunHistoryCompression(messageTokens, maxHistoryTokens int) bool {
 	compressionThreshold := int(float64(maxHistoryTokens) * compressionThresholdPct)
 	return messageTokens > compressionThreshold
 }
@@ -159,6 +157,7 @@ type agentLoopState struct {
 	progressFeedback        *agentProgressFeedback
 
 	emptyRetried           bool
+	streamIdleRetried      bool
 	homepageUsedInChain    bool
 	homepageRuleProjectDir string
 	lastResponseWasTool    bool
@@ -455,11 +454,14 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 	sessionTokens := s.sessionTokens
 	recoveryPolicy := s.recoveryPolicy
 	emptyRetried := s.emptyRetried
-	streamIdleRetried := false
 	retry422Count := s.retry422Count
 	homepageUsedInChain := s.homepageUsedInChain
 	helperManager := s.helperManager
 	lastActivity := s.lastActivity
+	// The graph search that runs beside the helper model; no way out of the loop
+	// may leave it behind.
+	var turnGraph *graphLookup
+	defer func() { turnGraph.stop() }()
 	var responseCapture *llm.UsageCapture
 	accountSyncResponse := func(response openai.ChatCompletionResponse, request openai.ChatCompletionRequest) (openai.ChatCompletionResponse, error) {
 		response, prompt, completion, total, source, estimated, shouldAccount := normalizeResponseUsage(request, response)
@@ -507,10 +509,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 	coreMemLoadedAt := s.coreMemLoadedAt
 	coreMemDirty := s.coreMemDirty
 	tokenCache := s.tokenCache
-	var cachedGuideSections []prompts.PromptSection
-	cachedSysPromptKey := s.cachedSysPromptKey
-	cachedSysPrompt := s.cachedSysPrompt
-	cachedSysPromptAt := s.cachedSysPromptAt
+	promptCache := turnPromptCache{key: s.cachedSysPromptKey, prompt: s.cachedSysPrompt, at: s.cachedSysPromptAt}
 	sessionTodoList := s.sessionTodoList
 	toolGuidesDir := s.toolGuidesDir
 	useNativeFunctions := s.useNativeFunctions
@@ -532,6 +531,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 	}
 
 	var requestBudget *RequestBudget
+	wireLayout := newTurnWire(runCfg)
 
 	loopStartedAt := time.Now()
 	s.loopStartedAt = loopStartedAt
@@ -679,7 +679,6 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 			}
 		}
 
-		flags.ManagedSitesContext = "" // Managed inventory is a request-local required addendum below.
 		flags.ReuseContext = ""
 		if !runCfg.IsMission && !runCfg.IsCoAgent && !isAutonomousRun {
 			trimmedReuseQuery := strings.TrimSpace(lastUserMsg)
@@ -828,6 +827,10 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 		requestBudget = budgeted
 		s.requestBudget = budgeted
 		req.MaxTokens = requestBudget.CompletionReserve
+		wireLayout.addReserve(requestBudget)
+		flags.SeparateTurnContext = wireLayout.relocated()
+		holdTurnValues := wireLayout.relocated()
+		s.turnSnapshot.HoldAdditiveMemory = holdTurnValues
 		if len(budgetDroppedTools) > 0 {
 			req.Tools = budgetedTools
 			adaptiveFilteredTools = uniqueStrings(append(adaptiveFilteredTools, budgetDroppedTools...))
@@ -903,6 +906,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 			guidePreparation = turnGuidesNotEligible
 		}
 		explicitGuideKey := strings.Join(uniqueStrings(explicitTools), "\x00")
+		var lookups turnLookupTiming
 		if guidesPrepared {
 			if explicitGuideKey != preparedExplicitGuideKey && len(explicitTools) > 0 && !shouldSuppressCoAgentTools(runCfg) {
 				// A workflow plan may activate explicit tools after the turn's one
@@ -934,6 +938,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 				guideStrategy.AllowedTools = append([]string(nil), flags.EnabledNativeTools...)
 			}
 			guideStrategy.Flags = &flags
+			guidesStart := time.Now()
 			flags.PredictedGuides = prompts.PrepareDynamicGuidesWithStrategyContext(
 				ctx,
 				longTermMem,
@@ -947,6 +952,9 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 				guideStrategy,
 				s.currentLogger,
 			)
+			if longTermMem != nil {
+				lookups.ran, lookups.guides = true, time.Since(guidesStart)
+			}
 		} else {
 			flags.PredictedGuides = nil
 		}
@@ -1008,12 +1016,27 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 					RecordRetrievalEventForScope(telemetryScope, "rag_auto_error")
 					s.currentLogger.Warn("[RAG] Memory retrieval incomplete", "error", err)
 				}
+				lookups.ran, lookups.firstSearch = true, time.Since(autoRetrievalStart)
+				// The graph search needs only the message, so it runs beside the
+				// helper. The message vector normally exists by now.
+				if ctx.Err() == nil && !runCfg.IsMission && !isAutonomousRun && cfg.Tools.KnowledgeGraph.Enabled && cfg.Tools.KnowledgeGraph.PromptInjection && kg != nil && lastUserMsg != "" {
+					var warmLabels func(context.Context, string)
+					if cfg.Tools.KnowledgeGraph.RetrievalFusion && len(ranked) > 0 {
+						vectors := longTermMem
+						warmLabels = func(lookupCtx context.Context, kgContext string) {
+							warmQueryVectors(lookupCtx, vectors, extractKGEntityLabels(kgContext, fusionMaxEntities)...)
+						}
+					}
+					turnGraph = startGraphLookup(ctx, kg, newGraphLookupPlan(cfg, lastUserMsg), warmLabels)
+				}
 				if ctx.Err() == nil && (err == nil || len(ranked) > 0) {
+					helperStart := time.Now()
 					if useHelperRAGBatch {
 						batchCtx, batchCancel := context.WithTimeout(ctx, helperRAGBatchTimeout)
 						if decisionRanked, used := tryHelperRAG(batchCtx, runCfg, helperManager, ranked, lastUserMsg); used {
 							ranked = decisionRanked
 							batchCancel()
+							lookups.helper = time.Since(helperStart)
 						} else {
 							var batchResult helperRAGBatchResult
 							batchErr := batchCtx.Err()
@@ -1021,6 +1044,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 								batchResult, batchErr = helperManager.AnalyzeRAG(batchCtx, lastUserMsg, ranked)
 							}
 							batchCancel()
+							lookups.helper = time.Since(helperStart)
 							if batchErr != nil {
 								helperManager.ObserveFallback("rag_batch", batchErr.Error())
 								// Keep the already-ranked vector results. Chaining query expansion,
@@ -1030,7 +1054,11 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 							} else {
 								if helperQuery := strings.TrimSpace(batchResult.SearchQuery); helperQuery != "" && !strings.EqualFold(helperQuery, strings.TrimSpace(lastUserMsg)) {
 									ragQuery = helperQuery
-									extraMemories, extraDocIDs, extraSimilarities, extraErr := searchSimilarWithScores(ctx, longTermMem, ragQuery, 4, "tool_guides", "documentation")
+									wait := memory.NewQueryVectorWait(optionalLookupWait)
+									secondStart := time.Now()
+									extraMemories, extraDocIDs, extraSimilarities, extraErr := searchSimilarWithScores(wait.Context(ctx), longTermMem, ragQuery, 4, "tool_guides", "documentation")
+									lookups.secondSearch = time.Since(secondStart)
+									lookups.overLimit += wait.Expired()
 									if extraErr != nil {
 										s.currentLogger.Warn("[RAG] Additional memory retrieval incomplete", "error", extraErr)
 										RecordRetrievalEventForScope(telemetryScope, "rag_auto_error")
@@ -1060,6 +1088,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 					} else {
 						// LLM re-ranking: blend LLM relevance scores with policy-ranked scores
 						ranked = rerankRecalled(ctx, runCfg, cfg, s.currentLogger, ranked, lastUserMsg, shortTermMem)
+						lookups.helper = time.Since(helperStart)
 					}
 
 					// For short queries (<40 bytes), drop memories below a soft score
@@ -1153,10 +1182,12 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 
 						g, _ := errgroup.WithContext(ctx)
 						g.SetLimit(3)
+						wait := memory.NewQueryVectorWait(optionalLookupWait)
+						lookupCtx := wait.Context(ctx)
 						for i, pred := range predictions {
-							i, pred := i, pred
+							i, query := i, predictiveSearchText(pred, lastUserMsg)
 							g.Go(func() error {
-								ranked, pErr := searchRankedMemoriesOnly(ctx, longTermMem, shortTermMem, pred, 1, usedMemoryDocIDs, time.Now())
+								ranked, pErr := searchRankedMemoriesOnly(lookupCtx, longTermMem, shortTermMem, query, 1, usedMemoryDocIDs, time.Now())
 								if pErr != nil {
 									fetches[i].err = pErr
 								}
@@ -1168,6 +1199,8 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 							})
 						}
 						_ = g.Wait()
+						lookups.ran = true
+						lookups.overLimit += wait.Expired()
 
 						for _, f := range fetches {
 							if len(predictedResults) >= 1 {
@@ -1198,7 +1231,8 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 								turnMemoryCandidates[f.docID] = servedMemory
 							}
 						}
-						RecordRetrievalEventForScope(telemetryScope, "rag_predictive_latency:"+retrievalLatencyBucket(time.Since(predictiveStart)))
+						lookups.predictive = time.Since(predictiveStart)
+						RecordRetrievalEventForScope(telemetryScope, "rag_predictive_latency:"+retrievalLatencyBucket(lookups.predictive))
 						if hadPredictiveError {
 							RecordRetrievalEventForScope(telemetryScope, "rag_predictive_error")
 						}
@@ -1247,52 +1281,40 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 
 			// Knowledge Graph context injection: search for relevant entities
 			if !runCfg.IsMission && !isAutonomousRun && cfg.Tools.KnowledgeGraph.Enabled && cfg.Tools.KnowledgeGraph.PromptInjection && kg != nil && lastUserMsg != "" {
-				maxNodes := cfg.Tools.KnowledgeGraph.MaxPromptNodes
-				maxChars := cfg.Tools.KnowledgeGraph.MaxPromptChars
-				if maxNodes <= 0 || maxNodes > 3 {
-					maxNodes = 3
+				plan := newGraphLookupPlan(cfg, lastUserMsg)
+				var kgResult memory.KnowledgeGraphContextResult
+				var kgErr error
+				graphStart := time.Now()
+				if turnGraph != nil {
+					kgResult, kgErr = turnGraph.finish()
+					lookups.graph = turnGraph.elapsed
+					lookups.overLimit += turnGraph.wait.Expired()
+					turnGraph = nil
+				} else {
+					wait := memory.NewQueryVectorWait(optionalLookupWait)
+					kgResult, kgErr = plan.search(wait.Context(ctx), kg)
+					lookups.graph = time.Since(graphStart)
+					lookups.overLimit += wait.Expired()
 				}
-				if maxChars <= 0 || maxChars > aggressiveKnowledgeContextChars {
-					maxChars = aggressiveKnowledgeContextChars
+				lookups.ran, lookups.graphWait = true, time.Since(graphStart)
+				if kgErr != nil {
+					return openai.ChatCompletionResponse{}, kgErr
 				}
-				onDemandRetrieval := cfg.Tools.Memory.OnDemandRetrieval
-				if onDemandRetrieval.Enabled {
-					availableKGNodes := onDemandRetrieval.MaxAvailableKGNodes
-					if availableKGNodes < 0 {
-						availableKGNodes = 0
-					}
-					availableChars := onDemandRetrieval.MaxAvailableChars
-					if availableChars <= 0 {
-						availableChars = aggressiveAvailableContextChars
-					}
-					searchNodes := 1 + availableKGNodes
-					if searchNodes < maxNodes {
-						searchNodes = maxNodes
-					}
-					kgResult, kgErr := kg.SearchForContextStructuredContext(ctx, lastUserMsg, searchNodes, maxChars+availableChars)
-					if kgErr != nil {
-						return openai.ChatCompletionResponse{}, kgErr
-					}
-					if len(kgResult.Nodes) > 0 {
-						kg.RecordContextAccess(kgResult)
-						if kgContext := kgResult.LimitNodes(0, 1).FormatContext(maxChars); kgContext != "" {
-							flags.KnowledgeContext = kgContext
+				if len(kgResult.Nodes) > 0 {
+					kg.RecordContextAccess(kgResult)
+					if kgContext := plan.contextText(kgResult); kgContext != "" {
+						flags.KnowledgeContext = kgContext
+						if !plan.onDemand {
+							s.currentLogger.Debug("[Sync] KG: Injected knowledge context", "chars", len(kgContext))
 						}
+					}
+					if plan.onDemand {
 						flags.AvailableKnowledgeContextIndex = appendAvailableContextIndex(
 							flags.AvailableKnowledgeContextIndex,
-							kgResult.LimitNodes(1, availableKGNodes).AvailableIndex(availableChars),
-							availableChars,
+							kgResult.LimitNodes(1, plan.availableNodes).AvailableIndex(plan.availableChars),
+							plan.availableChars,
 						)
 						s.currentLogger.Debug("[Sync] KG: Injected on-demand knowledge context", "direct_nodes", 1, "available_nodes", len(kgResult.Nodes)-1)
-					}
-				} else {
-					kgContext, kgErr := kg.SearchForContextContext(ctx, lastUserMsg, maxNodes, maxChars)
-					if kgErr != nil {
-						return openai.ChatCompletionResponse{}, kgErr
-					}
-					if kgContext != "" {
-						flags.KnowledgeContext = kgContext
-						s.currentLogger.Debug("[Sync] KG: Injected knowledge context", "chars", len(kgContext))
 					}
 				}
 			}
@@ -1306,7 +1328,11 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 				if cfg.Tools.Memory.OnDemandRetrieval.Enabled {
 					fusionBudget = fusionOnDemandCharBudget
 				}
-				fusionResult := applyRetrievalFusionWithBudget(ctx, topRankedMemories, flags.KnowledgeContext, longTermMem, shortTermMem, kg, s.currentLogger, fusionBudget)
+				wait := memory.NewQueryVectorWait(optionalLookupWait)
+				fusionStart := time.Now()
+				fusionResult := applyRetrievalFusionWithBudget(wait.Context(ctx), topRankedMemories, flags.KnowledgeContext, longTermMem, shortTermMem, kg, s.currentLogger, fusionBudget)
+				lookups.ran, lookups.fusion = true, time.Since(fusionStart)
+				lookups.overLimit += wait.Expired()
 				if len(fusionResult.EnrichedMemories) > 0 {
 					if cfg.Tools.Memory.OnDemandRetrieval.Enabled {
 						flags.AvailableMemoryContextIndex = appendAvailableContextIndex(
@@ -1337,61 +1363,40 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 			s.turnSnapshot.captureMemory(&flags, turnMemoryCandidates, turnPendingActions)
 			s.turnSnapshot.MemoryDirty = failedMemorySearch
 		}
+		if lookups.ran {
+			s.currentLogger.Info("[TurnPrep] Lookups finished", lookups.logArgs()...)
+		}
 
 		// Error Pattern Context: inject known errors when in error recovery state.
 		// Phase A1/A2: Drop stale entries (>24h old without resolution), tag freshness
 		// per entry, and reframe as hypotheses to re-test rather than constraints.
 		if flags.IsErrorState && shortTermMem != nil {
-			errPatterns, err := shortTermMem.GetRecentErrors(3)
-			if err == nil && len(errPatterns) > 0 {
-				now := time.Now().UTC()
-				filtered := make([]memory.ErrorPattern, 0, len(errPatterns))
-				for _, ep := range errPatterns {
-					if ep.Resolution != "" {
-						filtered = append(filtered, ep)
-						continue
-					}
-					if ts, parseErr := time.Parse(time.RFC3339, ep.LastSeen); parseErr == nil {
-						if now.Sub(ts) > 24*time.Hour {
-							continue
-						}
-					}
-					filtered = append(filtered, ep)
-				}
-				if len(filtered) > 0 {
-					var epBuf strings.Builder
-					epBuf.WriteString("Previously observed tool errors. Treat each as a hypothesis to re-test under current conditions, not as a constraint. They may already be fixed.\n")
-					for _, ep := range filtered {
-						age := formatErrorAge(ep.LastSeen, now)
-						epBuf.WriteString(fmt.Sprintf("- [advisory, verify] Tool: %s | Error: %s | seen %dx", ep.ToolName, ep.ErrorMessage, ep.OccurrenceCount))
-						if age != "" {
-							epBuf.WriteString(fmt.Sprintf(" | last %s", age))
-						}
-						if ep.Resolution != "" {
-							epBuf.WriteString(fmt.Sprintf(" | Resolution: %s", ep.Resolution))
-						}
-						epBuf.WriteString("\n")
-					}
-					flags.ErrorPatternContext = epBuf.String()
-				}
+			patterns := s.turnSnapshot.holdErrorPatterns(holdTurnValues, s.recoveryState.TotalErrorCount, func() string {
+				return recentErrorPatternContext(shortTermMem, time.Now().UTC())
+			})
+			if patterns != "" {
+				flags.ErrorPatternContext = patterns
 			}
+		} else {
+			s.turnSnapshot.dropErrorPatterns()
 		}
 
 		// Learned Rules injection — only in active mode; log_only skips injection.
 		flags.LearnedRulesContext = ""
 		if cfg.Agent.AutoLearning.Enabled && cfg.Agent.AutoLearning.Mode == "active" &&
 			shortTermMem != nil && flags.Tier != "minimal" {
-			// Use adaptive filtering: only rules relevant to recently used tools.
-			recentTools := flags.RecentlyUsedTools
-			if len(recentTools) == 0 {
-				// Fallback: no tool filter, get top rules globally.
-				recentTools = nil
-			}
-			rules, lrErr := shortTermMem.GetLearnedRulesForTools(recentTools, 3)
-			if lrErr == nil && len(rules) > 0 {
-				rules = deduplicateLearnedRules(rules)
-				flags.LearnedRulesContext = buildLearnedRulesContext(rules, 120)
-				flags.InjectedLearnedRules = append([]memory.LearnedRule(nil), rules...)
+			text, rules := s.turnSnapshot.holdLearnedRules(holdTurnValues, s.recoveryState.TotalErrorCount, func() (string, []memory.LearnedRule) {
+				// Only rules relevant to recently used tools; without any, the top rules.
+				found, err := shortTermMem.GetLearnedRulesForTools(flags.RecentlyUsedTools, 3)
+				if err != nil || len(found) == 0 {
+					return "", nil
+				}
+				found = deduplicateLearnedRules(found)
+				return buildLearnedRulesContext(found, 120), found
+			})
+			if len(rules) > 0 {
+				flags.LearnedRulesContext = text
+				flags.InjectedLearnedRules = rules
 			}
 		}
 
@@ -1409,34 +1414,13 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 				// V2 Feature: Narrative Events based on Milestones & Loneliness
 				processBehavioralEvents(shortTermMem, &req.Messages, sessionID, meta, s.currentLogger, runCfg.HumanInput)
 			}
-			flags.PersonalityLine = mergeEmotionBehaviorPrompt(shortTermMem.GetPersonalityLineWithMeta(cfg.Personality.EngineV2, meta), emotionPolicy)
-			flags.CharacterNotes = shortTermMem.FormatCharacterNotesForPrompt(memory.MaxCharacterNotesInPrompt)
-			flags.NarrativeVisible = shortTermMem.NarrativeVisible()
-
-			// Emotion Synthesizer: inject latest emotional description
-			if emotionDescription := latestEmotionDescription(shortTermMem, emotionSynthesizer); emotionDescription != "" {
-				flags.EmotionDescription = emotionDescription
-			}
-
-			// Inner Voice: inject if available and not decayed. Excluded during
-			// active tool-error recovery (strictly procedural prompt); successful
-			// tool rounds keep it so the final answer sees it. The flags outlive
-			// the iteration, so the gate decides afresh every time.
-			flags.InnerVoice = ""
-			if shouldInjectInnerVoiceIntoPrompt(cfg, s.recoveryState.ConsecutiveErrorCount, runCfg.IsMission, runCfg.IsCoAgent) {
-				if iv, ivCategory := getInnerVoiceForPrompt(sessionID, cfg.Personality.InnerVoice.DecayTurns, cfg.Personality.InnerVoice.DecayMaxAgeSecs); iv != "" {
-					flags.InnerVoice = iv
-					// The category selects a fixed Go-written hint for the trusted
-					// persona line; the free-text thought stays untrusted.
-					hint := innerVoiceStanceHint(ivCategory)
-					flags.PersonalityLine = mergeAdditionalPrompt(flags.PersonalityLine, hint)
-					s.currentLogger.Info("[InnerVoice] Injecting inner voice into system prompt",
-						"session_id", sessionID,
-						"category", ivCategory,
-						"stance_hint", hint != "",
-						"content_len", len(iv))
-				}
-			}
+			persona := s.turnSnapshot.holdPersona(holdTurnValues, func() turnPersona {
+				return loadTurnPersona(cfg, shortTermMem, emotionSynthesizer, meta, emotionPolicy, sessionID, runCfg.IsMission, runCfg.IsCoAgent)
+			})
+			// Inner voice is excluded during active tool-error recovery (strictly
+			// procedural prompt); successful tool rounds keep it so the final
+			// answer sees it. The gate decides afresh every time.
+			persona.apply(&flags, shouldInjectInnerVoiceIntoPrompt(cfg, s.recoveryState.ConsecutiveErrorCount, runCfg.IsMission, runCfg.IsCoAgent), sessionID, s.currentLogger)
 		}
 
 		// Persona booster: one tick per user turn. The phase text stays fixed for
@@ -1456,7 +1440,9 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 		if !runCfg.IsMission && !isAutonomousRun && cfg.Personality.UserProfiling {
 			flags.UserProfilingEnabled = true
 			if cfg.Personality.EngineV2 && shortTermMem != nil {
-				flags.UserProfileSummary = shortTermMem.GetUserProfileSummary(cfg.Personality.UserProfilingThreshold)
+				flags.UserProfileSummary = s.turnSnapshot.holdProfile(holdTurnValues, func() string {
+					return shortTermMem.GetUserProfileSummary(cfg.Personality.UserProfilingThreshold)
+				})
 				logger.Debug("User profiling enabled", "summaryLength", len(flags.UserProfileSummary), "threshold", cfg.Personality.UserProfilingThreshold)
 			} else {
 				logger.Debug("User profiling enabled (without profile summary - V2 engine disabled or no memory)")
@@ -1466,24 +1452,12 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 		// Adaptive tier: adjust prompt complexity based on conversation length and context signals
 		flags.MessageCount = len(req.Messages)
 		flags.RecentlyUsedTools = recentTools
-		flags.Tier = prompts.DetermineTierAdaptive(&flags)
 		if runCfg.IsMission {
 			flags.IsMission = true
-			flags.Tier = "minimal"
-		} else {
-			adjustedTier := applyTelemetryAwarePromptTier(toolingPolicy, flags, flags.Tier)
-			if adjustedTier != flags.Tier {
-				RecordToolPolicyEventForScope(telemetryScope, "prompt_tier_compact")
-				s.currentLogger.Info("[ToolingPolicy] Telemetry-aware prompt tier adjustment",
-					"provider", telemetryScope.ProviderType,
-					"model", telemetryScope.Model,
-					"from", flags.Tier,
-					"to", adjustedTier,
-					"message_count", flags.MessageCount,
-					"failure_rate", toolingPolicy.TelemetrySnapshot.FailureRate)
-				flags.Tier = adjustedTier
-			}
 		}
+		flags.Tier = s.turnSnapshot.holdTier(holdTurnValues, func() string {
+			return decideTurnPromptTier(flags, runCfg.IsMission, toolingPolicy, telemetryScope, s.currentLogger)
+		})
 		flags.IsDebugMode = cfg.Agent.DebugMode || GetDebugMode()                                                                       // re-check each iteration (toggleable at runtime)
 		flags.IsVoiceMode = GetVoiceMode() && !s.voiceOutputSuppressed && !isAutonomousAgentRun(runCfg, sessionID) && !runCfg.IsMission // re-check each iteration (toggleable at runtime)
 		if shouldInjectSpecialistAwareness(lastUserMsg, "") {
@@ -1557,7 +1531,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 		// Trusted emotion/behavior hints stay active even when inner voice is
 		// injected. Inner voice is untrusted tone only; these hints are Go policy.
 		flags.AdditionalPrompt = baseAdditionalPrompt
-		flags.TokenBudget = calculateEffectivePromptTokenBudget(cfg, ToolCall{}, homepageUsedInChain, s.currentLogger)
+		configuredPromptBudget := calculateEffectivePromptTokenBudget(cfg, ToolCall{}, homepageUsedInChain, s.currentLogger)
 		budgetMessages := req.Messages
 		if lastGeneratedSystemPrompt != "" && len(budgetMessages) > 0 &&
 			budgetMessages[0].Role == openai.ChatMessageRoleSystem && budgetMessages[0].Content == lastGeneratedSystemPrompt {
@@ -1566,16 +1540,8 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 		if runCfg.PreparedPrompt != nil {
 			budgetMessages = minimumPreparedMessages(budgetMessages)
 		}
-		routeSystemBudget, routeBudgetErr := requestBudget.systemPromptBudget(budgetMessages, req.Tools, req.Model, tokenCache)
-		if routeBudgetErr != nil {
-			return openai.ChatCompletionResponse{}, routeBudgetErr
-		}
-		if flags.TokenBudget <= 0 || flags.TokenBudget > routeSystemBudget {
-			flags.TokenBudget = routeSystemBudget
-		}
 		applyAggressivePromptContextBudgets(&flags)
-		retrievalPromptTokens = countMemoryPromptTelemetryTokens(flags, req.Model)
-		recordRetrievalPromptTelemetry(telemetryScope, retrievalPromptTokens, flags.TokenBudget)
+		retrievalPromptTokens = countMemoryPromptTelemetryTokens(flags, req.Model, tokenCache)
 		reconcilePromptToolModeWithRequest(&flags, &toolingPolicy, req.Tools, s.currentLogger)
 
 		// Skip integrations that already have native schemas in the overview
@@ -1591,7 +1557,8 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 		for tool := range s.sessionUsedTools {
 			ruleTools = append(ruleTools, tool)
 		}
-		applyTaskRulePromptContext(&flags, buildTaskRulePromptContext(cfg, initialUserMsg, ruleTools, nil, s.homepageRuleProjectDir, s.currentLogger))
+		slices.Sort(ruleTools[len(recentTools):]) // map order must not reach the prompt
+		applyTaskRulePromptContext(&flags, buildTaskRulePromptContext(cfg, taskRuleMessage(runCfg, initialUserMsg), ruleTools, nil, s.homepageRuleProjectDir, s.currentLogger))
 		applyRuntimePromptContextPolicy(&flags, runtimePromptContextOptions{
 			UserText:         lastUserMsg,
 			MessageSource:    flags.MessageSource,
@@ -1602,7 +1569,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 
 		budgetHint := ""
 		if budgetTracker != nil && !runCfg.StableSystemPrompt {
-			budgetHint = budgetTracker.GetPromptHint()
+			budgetHint = s.turnSnapshot.holdBudgetHint(holdTurnValues, budgetTracker.GetPromptHint)
 		}
 
 		flags.OptimizerEnabled = cfg.Agent.OptimizerEnabled
@@ -1610,111 +1577,37 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 		if flags.OptimizerEnabled {
 			flags.OptimizerRevision = optimizer.VariantRevision()
 		}
-		keyFlags := flags
-		keyFlags.MessageCount = 0 // MessageCount only affects tier selection & metrics, not the prompt content.
-		cacheKey, cacheKeyErr := "", error(nil)
-		if runCfg.PreparedPrompt != nil {
-			cacheKey = runCfg.PreparedPrompt.revision
-		} else {
-			cacheKey, cacheKeyErr = buildSystemPromptCacheKey(cfg.Directories.PromptsDir, &keyFlags, coreMemCache, budgetHint)
-		}
-		cacheHit := cacheKeyErr == nil &&
-			cacheKey != "" &&
-			cacheKey == cachedSysPromptKey &&
-			cachedSysPrompt != "" &&
-			!cachedSysPromptAt.IsZero() &&
-			time.Since(cachedSysPromptAt) <= systemPromptCacheTTL
-		if runCfg.StableSystemPrompt && cachedSysPrompt != "" {
-			// Isolated Game Maker phases have a fixed tool scope and contract.
-			// Do not rewrite their prefix because of wall time, error counters,
-			// guide selection, or unrelated background state.
-			cacheHit = true
-		}
-
 		promptBuildStarted := time.Now()
-		sysPrompt := ""
-		sysPromptTokens := 0
-		builderPromptRevision := ""
-		removedPromptSections := 0
-		basePrompt := ""
-		basePromptTokens := 0
-		if runCfg.PreparedPrompt != nil {
-			basePrompt = runCfg.PreparedPrompt.system
-			basePromptTokens = tokenCache.Count(basePrompt, req.Model)
-			cacheHit = cachedSysPrompt == basePrompt
-			cachedSysPrompt = basePrompt
-		} else if cacheHit {
-			if runCfg.StableSystemPrompt {
-				basePrompt, basePromptTokens = cachedSysPrompt, tokenCache.Count(cachedSysPrompt, req.Model)
-			} else {
-				basePrompt, basePromptTokens = refreshCachedSystemPromptNowAndCount(cachedSysPrompt, time.Now(), req.Model, tokenCache)
+		promptInput := turnPromptInput{
+			runCfg: runCfg, addenda: s.runCfg.TrustedPromptAddenda, budget: requestBudget,
+			budgetMessages: budgetMessages, tools: req.Tools, model: req.Model,
+			configuredBudget: configuredPromptBudget, coreMemory: coreMemCache, budgetHint: budgetHint,
+			rebuild: wireLayout.released,
+		}
+		built, buildErr := buildTurnSystemPrompt(ctx, &promptInput, &flags, &promptCache, tokenCache, s.currentLogger)
+		promptAnchor := taskAnchorIndex - (len(req.Messages) - len(budgetMessages))
+		if wireLayout.mustRelease(built, buildErr, requestBudget, budgetMessages, promptAnchor, req.Tools, tokenCache,
+			cfg.Agent.HistoryCompaction.Enabled, cfg.Agent.HistoryCompaction.KeepRecentToolRoundsFull, runCfg.PreserveReasoning) {
+			// Today's layout carries what the relocated one cannot; the run
+			// stays with it.
+			wireLayout.release(requestBudget)
+			flags.SeparateTurnContext = false
+			s.turnSnapshot.HoldAdditiveMemory = false
+			if !runCfg.PreserveReasoning {
+				req.Messages = sanitizeReasoningForRequestRoutes(append([]openai.ChatCompletionMessage(nil), req.Messages...), requestBudget.Routes, telemetryScope.ProviderType, req.Model)
 			}
-		} else {
-			flags.OptimizerEnabled = cfg.Agent.OptimizerEnabled
-			baseResult := prompts.BuildSystemPromptBaseDetailed(ctx, cfg.Directories.PromptsDir, &flags, coreMemCache, s.currentLogger)
-			basePrompt, basePromptTokens = baseResult.Text, baseResult.Tokens
-			cachedGuideSections = baseResult.OptionalSections
-			if runCfg.StableSystemPrompt || (cacheKeyErr == nil && cacheKey != "") {
-				cachedSysPromptKey = cacheKey
-				cachedSysPrompt = basePrompt
-				cachedSysPromptAt = time.Now()
-			} else {
-				cachedSysPromptKey = ""
-				cachedSysPrompt = ""
-				cachedSysPromptAt = time.Time{}
-			}
+			s.currentLogger.Info("[PromptBudget] Turn context does not fit behind the history; keeping it in the system prompt")
+			promptInput.rebuild = true
+			built, buildErr = buildTurnSystemPrompt(ctx, &promptInput, &flags, &promptCache, tokenCache, s.currentLogger)
 		}
-
-		fitRequest := prompts.PromptFitRequest{
-			OptionalSections: cachedGuideSections,
-			Text:             basePrompt, Tokens: basePromptTokens, Model: req.Model, TokenBudget: flags.TokenBudget,
-			Addenda: append([]prompts.PromptAddendum(nil), s.runCfg.TrustedPromptAddenda...),
+		if buildErr != nil {
+			return openai.ChatCompletionResponse{}, buildErr
 		}
-		fitRequest.Addenda = append(fitRequest.Addenda, meshCorePromptAddenda(cfg)...)
-		managedSites := buildManagedSitesPromptContext(runCfg)
-		if managedSites != "" {
-			fitRequest.Addenda = append(fitRequest.Addenda, prompts.PromptAddendum{ID: "managed_websites", Text: security.IsolateExternalData(managedSites)})
-		}
-		if budgetHint != "" {
-			fitRequest.Addenda = append(fitRequest.Addenda, prompts.PromptAddendum{ID: "budget_status", Text: budgetHint})
-		}
-		var promptResult prompts.PromptBuildResult
-		var promptFitErr error
-		if runCfg.PreparedPrompt != nil {
-			if len(runCfg.TrustedPromptAddenda) != 0 {
-				return openai.ChatCompletionResponse{}, fmt.Errorf("prepared prompt cannot accept dynamic addenda")
-			}
-			if managedSites != "" {
-				promptResult, promptFitErr = prompts.FitSystemPromptToBudget(ctx, prompts.PromptFitRequest{Text: basePrompt, Tokens: basePromptTokens, Model: req.Model, TokenBudget: flags.TokenBudget, Addenda: []prompts.PromptAddendum{{ID: "managed_websites", Text: security.IsolateExternalData(managedSites)}}}, s.currentLogger)
-			} else {
-				promptResult = prompts.PromptBuildResult{Text: basePrompt, Tokens: basePromptTokens, Revision: runCfg.PreparedPrompt.revision, InputChars: len(basePrompt), InputTokens: basePromptTokens}
-				if basePromptTokens > flags.TokenBudget {
-					promptResult.BudgetExceeded = &prompts.PromptBudgetExceededError{Budget: flags.TokenBudget, RequiredTokens: basePromptTokens}
-				}
-			}
-		} else {
-			promptResult, promptFitErr = prompts.FitSystemPromptToBudget(ctx, fitRequest, s.currentLogger)
-		}
-		prompts.RecordPromptFit(prompts.PromptFitRecord{
-			Timestamp:       time.Now(),
-			CacheHit:        cacheHit,
-			InputChars:      promptResult.InputChars,
-			OutputChars:     len(promptResult.Text),
-			InputTokens:     promptResult.InputTokens,
-			OutputTokens:    promptResult.Tokens,
-			InputGuides:     promptResult.InputGuides,
-			OutputGuides:    promptResult.OutputGuides,
-			FitFailed:       promptFitErr != nil,
-			TokenBudget:     flags.TokenBudget,
-			RemovedSections: promptResult.RemovedSections,
-			BudgetExceeded:  promptResult.BudgetExceeded != nil,
-		})
-		if promptFitErr != nil {
-			return openai.ChatCompletionResponse{}, fmt.Errorf("fit system prompt: %w", promptFitErr)
-		}
-		sysPrompt, sysPromptTokens = promptResult.Text, promptResult.Tokens
-		builderPromptRevision = promptResult.Revision
-		removedPromptSections = len(promptResult.RemovedSections)
+		recordRetrievalPromptTelemetry(telemetryScope, retrievalPromptTokens, flags.TokenBudget)
+		promptResult, cacheHit := built.PromptBuildResult, built.cacheHit
+		sysPrompt, sysPromptTokens := promptResult.Text, promptResult.Tokens
+		builderPromptRevision := promptResult.Revision
+		removedPromptSections := len(promptResult.RemovedSections)
 		if promptResult.BudgetExceeded != nil {
 			limitingRoute := requestBudget.Routes[0].Limits
 			for _, candidate := range requestBudget.Routes[1:] {
@@ -1755,42 +1648,32 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 			}
 		}
 
+		// Loop reasoning goes before any history.
+		if wireLayout.relocated() {
+			dropLoopReasoningUnderPressure(requestBudget, &req, taskAnchorIndex, sysPrompt, tokenCache, telemetryScope.ProviderType, runCfg.PreserveReasoning)
+		}
+
 		// ── Route-aware context compression and guard ──
 		// Tool schemas, output capacity, the protocol margin and the generated
 		// system prompt have already been reserved. Compression therefore receives
 		// only the capacity that is genuinely available to history.
-		currentUserIndex := taskAnchorIndex
-		historyBudget := requestBudget.historyWorkingSetLimitForMessages(req.Messages, currentUserIndex, sysPrompt, req.Tools, tokenCache)
-		historyTokens := requestBudget.maxCarriedHistoryTokens(req.Messages, currentUserIndex, tokenCache)
-		runHistoryCompression := shouldRunHistoryCompression(loopIterationCount, historyTokens, historyBudget)
-		if runCfg.PreparedPrompt == nil && runHistoryCompression && cfg.Agent.HistoryCompaction.Enabled {
-			compactionOptions := HistoryCompactionOptions{
-				KeepRecentToolRoundsFull: cfg.Agent.HistoryCompaction.KeepRecentToolRoundsFull,
+		reduction := reduceHistoryUnderPressure(requestBudget, req.Messages, taskAnchorIndex, sysPrompt, req.Tools, tokenCache,
+			runCfg.PreparedPrompt == nil && cfg.Agent.HistoryCompaction.Enabled, cfg.Agent.HistoryCompaction.KeepRecentToolRoundsFull)
+		currentUserIndex := reduction.AnchorIndex
+		historyBudget := reduction.HistoryBudget
+		if reduction.Compaction.Compacted {
+			req.Messages = reduction.Messages
+			taskAnchorIndex = currentUserIndex
+			if taskAnchorIndex >= 0 && taskAnchorIndex < len(req.Messages) {
+				taskAnchorText = messageText(req.Messages[taskAnchorIndex])
 			}
-			if compactionOptions.KeepRecentToolRoundsFull < 2 {
-				compactionOptions.KeepRecentToolRoundsFull = 2
+			if lastCompressionMsg > len(req.Messages) {
+				lastCompressionMsg = 0
 			}
-			anchorOccurrence := genuineUserOccurrence(req.Messages, taskAnchorIndex)
-			compactedMessages, historyCompaction := CompactHistoryToolRounds(req.Messages, compactionOptions)
-			compactedMessages, textCompaction := CompactHistoryTextToolRounds(compactedMessages, compactionOptions)
-			historyCompaction.Compacted = historyCompaction.Compacted || textCompaction.Compacted
-			historyCompaction.RoundsCompacted += textCompaction.RoundsCompacted
-			historyCompaction.MessagesDropped += textCompaction.MessagesDropped
-			if historyCompaction.Compacted {
-				req.Messages = compactedMessages
-				taskAnchorIndex = genuineUserIndexByOccurrence(req.Messages, anchorOccurrence)
-				currentUserIndex = taskAnchorIndex
-				if taskAnchorIndex >= 0 && taskAnchorIndex < len(req.Messages) {
-					taskAnchorText = messageText(req.Messages[taskAnchorIndex])
-				}
-				if lastCompressionMsg > len(req.Messages) {
-					lastCompressionMsg = 0
-				}
-				s.currentLogger.Debug("[Compression] Tool history compacted",
-					"rounds", historyCompaction.RoundsCompacted,
-					"dropped_messages", historyCompaction.MessagesDropped,
-					"messages", len(req.Messages))
-			}
+			s.currentLogger.Debug("[Compression] Tool history compacted",
+				"rounds", reduction.Compaction.RoundsCompacted,
+				"dropped_messages", reduction.Compaction.MessagesDropped,
+				"messages", len(req.Messages))
 		}
 		// Resolve compression client/model once per session, not per iteration.
 		if s.cachedCompressionClient == nil && s.cachedCompressionModel == "" {
@@ -1798,9 +1681,8 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 		}
 		compressionClient, compressionModel := s.cachedCompressionClient, s.cachedCompressionModel
 		var compRes CompressHistoryResult
-		if runCfg.PreparedPrompt == nil && runHistoryCompression && compressionClient != nil && compressionModel != "" {
-			compressionThreshold := int(float64(historyBudget) * compressionThresholdPct)
-			if historyTokens > compressionThreshold {
+		if runCfg.PreparedPrompt == nil && compressionClient != nil && compressionModel != "" {
+			if reduction.Summarize {
 				broker.Send("thinking", "Compressing context...")
 				if lease, acquired := historyCompressionCoordinator.acquire(ctx, sessionID, true, false); acquired {
 					persistable := sessionID == "default" && historyManager != nil && shortTermMem != nil && !runCfg.IsCoAgent && !runCfg.IsMission
@@ -1918,18 +1800,37 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 		// Pre-send validation: ensure tool-call integrity before sending to the
 		// provider. This catches orphaned tool results that slipped through
 		// GetForLLM() or were introduced by context compression / trimming.
-		finalizedRequest, finalizeErr := finalizePromptRequestForSend(&req, requestBudget, tokenCache, telemetryScope.ProviderType, s.currentLogger, runCfg.PreserveReasoning)
+		anchorOccurrence = genuineUserOccurrence(req.Messages, currentUserIndex)
+		reasoningAnchor := -1
+		if wireLayout.relocated() {
+			reasoningAnchor = currentUserIndex
+		}
+		finalizedRequest, finalizeErr := finalizePromptRequestForSendAt(&req, requestBudget, tokenCache, telemetryScope.ProviderType, s.currentLogger, reasoningAnchor, runCfg.PreserveReasoning)
 		if finalizeErr != nil {
 			return openai.ChatCompletionResponse{}, finalizeErr
 		}
+		currentUserIndex = genuineUserIndexByOccurrence(req.Messages, anchorOccurrence)
+		taskAnchorIndex = currentUserIndex
 		workingStats.CurrentTokens = requestBudget.maxMessageTokensAt(req.Messages, currentUserIndex, tokenCache)
 		workingStats.KeptTokens = requestBudget.maxCarriedHistoryTokens(req.Messages, currentUserIndex, tokenCache)
 		workingStats.SummaryTokens = requestBudget.maxSummaryTokens(req.Messages, tokenCache)
-		for _, usage := range finalizedRequest.Usage {
+		// req keeps the conversation; what is sent, validated, logged and
+		// accounted is its composed copy.
+		composedAt := time.Now()
+		composed := wireLayout.compose(req.Messages, sysPrompt, currentUserIndex, composedAt)
+		requestUsage := finalizedRequest.Usage
+		if wireLayout.relocated() {
+			var composeErr error
+			if requestUsage, composeErr = wireLayout.validate(requestBudget, composed, req.Tools, tokenCache); composeErr != nil {
+				return openai.ChatCompletionResponse{}, composeErr
+			}
+		}
+		requestSystemRevision := promptMessagesRevision(composed)
+		for _, usage := range requestUsage {
 			s.currentLogger.Info("[PromptBudget] Request ready",
 				"prompt_build_ms", promptBuildDuration.Milliseconds(),
 				"builder_prompt_revision", builderPromptRevision,
-				"request_system_revision", promptMessagesRevision(req.Messages),
+				"request_system_revision", requestSystemRevision,
 				"removed_sections", removedPromptSections,
 				"system_cache_hit", cacheHit,
 				"probe_cache_hit", usage.ProbeCacheHit,
@@ -1950,10 +1851,6 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 				"safety_tokens", usage.SafetyTokens,
 				"total_tokens", usage.TotalTokens)
 		}
-
-		// Prompt log: append full request JSON to prompts.log when enabled.
-		// Logged AFTER sanitization so the record reflects what is actually sent.
-		appendPreparedPromptLog(cfg, req, telemetryScope.ProviderType, builderPromptRevision, s.recoveryState, retry422Count, s.toolCallCount, s.currentLogger)
 
 		// ── Temperature: base from config + personality modulation ──
 		baseTemp := cfg.LLM.Temperature
@@ -1992,11 +1889,18 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 
 		telemetryScope = refreshTelemetryScope(telemetryScope, client, nil)
 		if runCfg.ExecutionHooks != nil && runCfg.ExecutionHooks.BeforeRequest != nil {
-			estimated := countMessageTokens(req.Messages, req.Model, tokenCache) + estimateToolSchemaListTokens(req.Tools)
+			estimated := countMessageTokens(composed, req.Model, tokenCache) + estimateToolSchemaListTokens(req.Tools)
 			if err := runCfg.ExecutionHooks.BeforeRequest(ctx, &req, estimated); err != nil {
 				return openai.ChatCompletionResponse{}, err
 			}
+			composed = wireLayout.compose(req.Messages, sysPrompt, genuineUserIndexByOccurrence(req.Messages, anchorOccurrence), composedAt)
 		}
+		wire := req
+		wire.Messages = composed
+
+		// Prompt log: append full request JSON to prompts.log when enabled.
+		// It records the request as it is sent.
+		appendPreparedPromptLog(cfg, wire, telemetryScope.ProviderType, builderPromptRevision, s.recoveryState, retry422Count, s.toolCallCount, s.currentLogger)
 
 		// Configurable timeout for each individual LLM call to prevent infinite hangs
 		llmTimeout := time.Duration(cfg.CircuitBreaker.LLMTimeoutSeconds) * time.Second
@@ -2019,7 +1923,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 			broker.SendThinkingBlock("anthropic", content, state)
 		}
 		llmCtx = llm.WithThinkingCallback(llmCtx, thinkingCB)
-		llmCtx, observeUsage := runCfg.UsageObserver.begin(llmCtx, req, telemetryScope.ProviderType, runCfg.PreparedPrompt.Revision(), cacheHit)
+		llmCtx, observeUsage := runCfg.UsageObserver.begin(llmCtx, wire, telemetryScope.ProviderType, runCfg.PreparedPrompt.Revision(), cacheHit)
 		responseCapture = llm.UsageCaptureFromContext(llmCtx)
 		if responseCapture == nil {
 			llmCtx, responseCapture = llm.CaptureUsage(llmCtx)
@@ -2029,7 +1933,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 		var content string
 		var promptTokens, completionTokens, totalTokens int
 		var tokenSource string
-		recordLearningContextUsage(ctx, runCfg, req, s.learningContext)
+		recordLearningContextUsage(ctx, runCfg, wire, s.learningContext)
 
 		if stream {
 			if runCfg.RequireCompleteStream {
@@ -2042,7 +1946,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 			if llmTimeout > 0 && chunkIdleTimeout > llmTimeout {
 				chunkIdleTimeout = llmTimeout
 			}
-			result := handleStreamingResponse(llmCtx, req, client, emptyRetried, recoveryPolicy, s.currentLogger, broker, telemetryScope, cancelResp, chunkIdleTimeout, &retry422Count, runCfg.RequireCompleteStream)
+			result := handleStreamingResponse(llmCtx, req, wire, client, emptyRetried, recoveryPolicy, s.currentLogger, broker, telemetryScope, cancelResp, chunkIdleTimeout, &retry422Count, runCfg.RequireCompleteStream)
 			observeUsage(result.resp, result.err)
 			if (result.err != nil || result.recoveryContinue) && budgetTracker != nil {
 				model := result.resp.Model
@@ -2093,10 +1997,10 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 						continue
 					}
 				}
-				if runCfg.RequireCompleteStream && runCfg.RetryStreamIdle && !streamIdleRetried && ctx.Err() == nil && errors.Is(result.err, errStreamIdleTimeout) {
+				if runCfg.RequireCompleteStream && runCfg.RetryStreamIdle && !s.streamIdleRetried && ctx.Err() == nil && errors.Is(result.err, ErrStreamIdleTimeout) {
 					// No calls from the incomplete response were dispatched. Keep
 					// completed rounds and tool counts instead of restarting the job.
-					streamIdleRetried = true
+					s.streamIdleRetried = true
 					broker.Send("model_progress", "retrying")
 					req.Messages = append(req.Messages, openai.ChatCompletionMessage{Role: openai.ChatMessageRoleUser, Content: "The previous response stream stalled. Its incomplete source and tool calls were discarded. Continue the current task from the completed tool results above; do not repeat completed actions."})
 					continue
@@ -2110,9 +2014,9 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 			totalTokens = result.totalTokens
 			tokenSource = result.tokenSource
 		} else {
-			result := handleSyncLLMCall(llmCtx, req, client, emptyRetried, recoveryPolicy, s.currentLogger, broker, telemetryScope, cancelResp, &retry422Count)
+			result := handleSyncLLMCall(llmCtx, req, wire, client, emptyRetried, recoveryPolicy, s.currentLogger, broker, telemetryScope, cancelResp, &retry422Count)
 			if result.recoveryContinue {
-				response, accountingErr := accountSyncResponse(result.resp, req)
+				response, accountingErr := accountSyncResponse(result.resp, wire)
 				if accountingErr != nil {
 					return response, accountingErr
 				}
@@ -2127,7 +2031,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 			}
 			if result.err != nil {
 				cancelResp()
-				response, accountingErr := accountSyncResponse(result.resp, req)
+				response, accountingErr := accountSyncResponse(result.resp, wire)
 				observeUsage(response, result.err)
 				if accountingErr != nil {
 					return response, accountingErr
@@ -2153,7 +2057,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 		}
 		streamTokenSource := tokenSource
 		var usedFallbackEstimate bool
-		resp, promptTokens, completionTokens, totalTokens, tokenSource, usedFallbackEstimate, shouldAccount := normalizeResponseUsage(req, resp)
+		resp, promptTokens, completionTokens, totalTokens, tokenSource, usedFallbackEstimate, shouldAccount := normalizeResponseUsage(wire, resp)
 		if stream && streamTokenSource == "fallback_estimate" {
 			tokenSource = streamTokenSource
 			usedFallbackEstimate = true
@@ -2307,7 +2211,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 				bs := budgetTracker.GetStatus()
 				broker.Send("budget_warning", i18n.T(cfg.Server.UILanguage, "backend.stream_budget_warning", fmt.Sprintf("%.0f", bs.Percentage*100), fmt.Sprintf("$%.4f", bs.SpentUSD), fmt.Sprintf("$%.2f", bs.DailyLimit)))
 				// Journal: record budget warning event once per session
-				if shortTermMem != nil && cfg.Tools.Journal.Enabled && cfg.Journal.AutoEntries && sessionID == "default" {
+				if shortTermMem != nil && cfg.Tools.Journal.Enabled && cfg.Journal.AutoEntries && !journalReadOnly(cfg) && sessionID == "default" {
 					_, _ = shortTermMem.InsertJournalEntry(memory.JournalEntry{
 						EntryType:     "budget_warning",
 						Title:         fmt.Sprintf("Budget threshold reached: %.0f%% used", bs.Percentage*100),
@@ -2326,7 +2230,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 					broker.Send("budget_warning", i18n.T(cfg.Server.UILanguage, "backend.stream_budget_exceeded", fmt.Sprintf("$%.4f", bs.SpentUSD), fmt.Sprintf("$%.2f", bs.DailyLimit), bs.Enforcement))
 				}
 				// Journal: record budget exceeded event once per session
-				if shortTermMem != nil && cfg.Tools.Journal.Enabled && cfg.Journal.AutoEntries && sessionID == "default" {
+				if shortTermMem != nil && cfg.Tools.Journal.Enabled && cfg.Journal.AutoEntries && !journalReadOnly(cfg) && sessionID == "default" {
 					bs2 := budgetTracker.GetStatus()
 					_, _ = shortTermMem.InsertJournalEntry(memory.JournalEntry{
 						EntryType:     "budget_exceeded",

@@ -8,6 +8,16 @@ the three-quarter painting, then aligned, reduced and packed in Blender. Prompts
 hashes and generation records: assets/startrader/ships/provenance.json. No third-party scans,
 textures, meshes or fonts were used.
 
+The star whale and the five mining rocks (whale.glb, rocks.glb) start as pictures painted with
+Codex CLI image generation. Tripo Studio made the models from them (paid plan of the account
+holder, whose usage terms apply); Blender levelled, reduced and baked them. Prompts and model
+ids: assets/startrader/living/generation.json.
+
+The music and the recorded effects in audio/ were generated with ElevenLabs by the account
+holder under a paid plan, then cut, looped and levelled offline. The usage terms of that plan
+apply to these files instead of the licence below; they contain no third-party recordings.
+Prompts: assets/startrader/audio/generation.json.
+
 Copyright (c) 2026 AuraGo contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

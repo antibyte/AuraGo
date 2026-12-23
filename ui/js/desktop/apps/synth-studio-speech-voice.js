@@ -52,10 +52,13 @@
   function format(key, value) {
     const n = Number(value);
     if (!Number.isFinite(n)) return '';
-    if (key === 'speed') return n.toFixed(2) + TIMES;
-    if (key === 'glide') return n.toFixed(2) + ' s';
-    if (key === 'vibratoDepth') return n.toFixed(2);
-    if (key === 'vibratoRate') return n.toFixed(1) + ' Hz';
+    // Written like in the other views: the decimal sign of the interface language.
+    const curves = globalThis.SynthStudioCurves;
+    const text = (digits) => curves ? curves.format(digits === 1 ? 'q' : 'index', n) : n.toFixed(digits);
+    if (key === 'speed') return text(2) + TIMES;
+    if (key === 'glide') return text(2) + ' s';
+    if (key === 'vibratoDepth') return text(2);
+    if (key === 'vibratoRate') return text(1) + ' Hz';
     if (key === 'clock') { const r = Math.round(n) || 0; return r > 0 ? '+' + r : String(r); }
     return String(n);
   }
@@ -64,19 +67,23 @@
   function chipCards(esc, label, current, available) {
     return CHIPS.map(id => {
       const on = id === current, ok = !available || available[id] !== false, name = label('rs_chip_' + id);
-      return '<button type="button" class="ss-rs-chip' + (on ? ' is-on' : '') + '" data-rs-chip-card="' + id + '" aria-pressed="' + on + '"'
+      return '<button type="button" class="ss-key ss-rs-chip' + (on ? ' is-on' : '') + '" data-rs-chip-card="' + id + '" aria-pressed="' + on + '"'
         + (ok ? '' : ' disabled title="' + esc(label('rs_chip_unavailable', { chip: name })) + '"') + '>'
-        + '<i class="ss-rs-led" aria-hidden="true"></i><span class="ss-rs-chip-art" aria-hidden="true"><span class="ss-rs-chip-part">' + PARTS[id] + '</span></span>'
-        + '<span class="ss-rs-chip-name">' + esc(name) + '</span></button>';
+        + '<i class="ss-led ss-rs-led" aria-hidden="true"></i><span class="ss-rs-chip-art" aria-hidden="true"><span class="ss-rs-chip-part">' + PARTS[id] + '</span></span>'
+        + '<span class="ss-rs-chip-text"><span class="ss-rs-chip-name">' + esc(name) + '</span><span class="ss-rs-chip-line">' + esc(label('rs_chip_' + id + '_line')) + '</span></span></button>';
     }).join('');
   }
 
   // Range inputs with data-ss-kind="knob" become dials through SynthStudioControls.observe on the app root.
+  // Two groups: how the chip speaks and how its pitch wavers.
   function knobsMarkup(esc, label, voice) {
     const v = normalizeVoice(voice);
-    return KNOBS.map(k => '<label class="ss-rs-knob"><span class="ss-rs-knob-label">' + esc(label(k.label)) + '</span>'
+    const knob = k => '<label class="ss-rs-knob"><span class="ss-eng ss-rs-knob-label">' + esc(label(k.label)) + '</span>'
       + '<input type="range" data-ss-kind="knob" data-rs-knob="' + k.key + '" min="' + k.min + '" max="' + k.max + '" step="' + k.step + '" value="' + v[k.key] + '" data-ss-default="' + DEFAULTS[k.key] + '" aria-label="' + esc(label(k.label)) + '">'
-      + '<output class="ss-rs-knob-value" data-rs-knob-value="' + k.key + '">' + esc(format(k.key, v[k.key])) + '</output></label>').join('');
+      + '<output class="ss-val ss-rs-knob-value" data-rs-knob-value="' + k.key + '">' + esc(format(k.key, v[k.key])) + '</output></label>';
+    const group = (title, keys) => '<div class="ss-rs-group" role="group" aria-label="' + esc(label(title)) + '"><h4 class="ss-rs-label">' + esc(label(title)) + '</h4>'
+      + '<div class="ss-rs-group-knobs">' + KNOBS.filter(k => keys.indexOf(k.key) >= 0).map(knob).join('') + '</div></div>';
+    return group('rs_group_voice', ['speed', 'glide', 'clock']) + group('rs_group_vibrato', ['vibratoDepth', 'vibratoRate']);
   }
 
   return { CHIPS, DEFAULTS, KNOBS, PARTS, PRESETS, normalizeVoice, format, chipCards, knobsMarkup };

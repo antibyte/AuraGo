@@ -1,0 +1,280 @@
+{
+  "schema_version": 1,
+  "rate": 44100,
+  "total_bytes": 11896149,
+  "sounds": [
+    {
+      "id": "music-day",
+      "file": "music-day.ogg",
+      "kind": "music",
+      "bytes": 2653688,
+      "sha256": "3e3a80f355f7163e67b28dc0c5307f61ac5ae1896c8bc82d099ec49671914ac1",
+      "seconds": 158.118,
+      "channels": 2,
+      "peak_db": -3.8,
+      "lufs": -21.0
+    },
+    {
+      "id": "music-evening",
+      "file": "music-evening.ogg",
+      "kind": "music",
+      "bytes": 2648996,
+      "sha256": "2cfffc533d19ae3881210e99eb3e9e98ae3766a2458ec3f0ddcdd530591d0b31",
+      "seconds": 158.117,
+      "channels": 2,
+      "peak_db": -4.1,
+      "lufs": -21.0
+    },
+    {
+      "id": "music-night",
+      "file": "music-night.ogg",
+      "kind": "music",
+      "bytes": 2340630,
+      "sha256": "04cd365e15a75860478e0cbfb1cf3f41b7cdcb3aaf3729e0b5654cc9f435c678",
+      "seconds": 158.796,
+      "channels": 2,
+      "peak_db": -2.2,
+      "lufs": -21.0
+    },
+    {
+      "id": "music-flight",
+      "file": "music-flight.ogg",
+      "kind": "music",
+      "bytes": 1989945,
+      "sha256": "a572140aef88449fcaa237b31201822d18ff44828a3fde3d994fa316ec1b164e",
+      "seconds": 109.247,
+      "channels": 2,
+      "peak_db": -10.2,
+      "lufs": -21.0
+    },
+    {
+      "id": "waterfall",
+      "file": "waterfall.ogg",
+      "kind": "loop",
+      "bytes": 183621,
+      "sha256": "91bf7a6776a2d3f4d1e0eb7b170fc871fba9b4182734053f266859d8d443e1ff",
+      "seconds": 22.38,
+      "channels": 1,
+      "peak_db": -16.9,
+      "lufs": -30.0
+    },
+    {
+      "id": "stream",
+      "file": "stream.ogg",
+      "kind": "loop",
+      "bytes": 200591,
+      "sha256": "e516d8de91a88deeb6959f613aa2c4b3c4906d41427c2683c5c781b1524aa5a8",
+      "seconds": 22.38,
+      "channels": 1,
+      "peak_db": -7.3,
+      "lufs": -30.0
+    },
+    {
+      "id": "fountain",
+      "file": "fountain.ogg",
+      "kind": "loop",
+      "bytes": 135049,
+      "sha256": "a92c12f7cba4e43ed8aeeba816b2cdff73cf64b861ad834d02dc8ccf3d11f486",
+      "seconds": 16.38,
+      "channels": 1,
+      "peak_db": -11.7,
+      "lufs": -30.0
+    },
+    {
+      "id": "surf",
+      "file": "surf.ogg",
+      "kind": "loop",
+      "bytes": 358316,
+      "sha256": "ee030e3ccbfe0ba28f6509c9fc8dd53ea23ea2c81839c54eef1e7ede44669613",
+      "seconds": 27.38,
+      "channels": 2,
+      "peak_db": -12.3,
+      "lufs": -30.0
+    },
+    {
+      "id": "crickets",
+      "file": "crickets.ogg",
+      "kind": "loop",
+      "bytes": 256369,
+      "sha256": "8f32899e09e47d213be5d74c247c365c14c5cd6ae97d5cddc4c7065cce385f8a",
+      "seconds": 22.38,
+      "channels": 2,
+      "peak_db": -18.9,
+      "lufs": -30.0
+    },
+    {
+      "id": "cicadas",
+      "file": "cicadas.ogg",
+      "kind": "loop",
+      "bytes": 307348,
+      "sha256": "2a00257c7ed7ec6c041fd4fd01c7ab055d2cd083dd9070b9ba3a0c7b84a14f89",
+      "seconds": 22.38,
+      "channels": 2,
+      "peak_db": -20.0,
+      "lufs": -30.0
+    },
+    {
+      "id": "wind",
+      "file": "wind.ogg",
+      "kind": "loop",
+      "bytes": 270167,
+      "sha256": "ae7664f481e8b64e376d934e3a85b596f5e72092246e0421cece2e739a68ef92",
+      "seconds": 21.38,
+      "channels": 2,
+      "peak_db": -14.7,
+      "lufs": -30.0
+    },
+    {
+      "id": "tram-ride",
+      "file": "tram-ride.ogg",
+      "kind": "loop",
+      "bytes": 107416,
+      "sha256": "a4f5168f984c2b129c4776983fbe791f61ccd4a698d1e07da086ed3cb418991b",
+      "seconds": 14.38,
+      "channels": 1,
+      "peak_db": -10.0,
+      "lufs": -30.0
+    },
+    {
+      "id": "hover",
+      "file": "hover.ogg",
+      "kind": "loop",
+      "bytes": 71868,
+      "sha256": "577adfb83b1afb1c888123422ff1267995e19fbf1be5bf846d78050ff186f166",
+      "seconds": 10.38,
+      "channels": 1,
+      "peak_db": -16.4,
+      "lufs": -30.0
+    },
+    {
+      "id": "takeoff",
+      "file": "takeoff.ogg",
+      "kind": "shot",
+      "bytes": 21071,
+      "sha256": "587f1bdfe6e212ffadee2cf0f5427d4f2ba89075d743918c546c26a825fdfe94",
+      "seconds": 2.332,
+      "channels": 1,
+      "peak_db": -6.0
+    },
+    {
+      "id": "tram-bell",
+      "file": "tram-bell.ogg",
+      "kind": "shot",
+      "bytes": 23479,
+      "sha256": "b67040da792ad5551522532de0bc1cd7285d88846784ef65497c8550f18c4fa4",
+      "seconds": 2.452,
+      "channels": 1,
+      "peak_db": -6.0
+    },
+    {
+      "id": "door",
+      "file": "door.ogg",
+      "kind": "shot",
+      "bytes": 15502,
+      "sha256": "3c08a5b99d1376ddd704a866119a938cb0b90d965ff59cc8b1430faaaf1c08be",
+      "seconds": 1.512,
+      "channels": 1,
+      "peak_db": -6.0
+    },
+    {
+      "id": "horn",
+      "file": "horn.ogg",
+      "kind": "shot",
+      "bytes": 45763,
+      "sha256": "b47c9dca378c64b929acbba9474b5e6a7636a63e75f62075761b1702a4bec32d",
+      "seconds": 5.794,
+      "channels": 1,
+      "peak_db": -6.0
+    },
+    {
+      "id": "bell",
+      "file": "bell.ogg",
+      "kind": "shot",
+      "bytes": 69124,
+      "sha256": "57513b87b82926a79bd824fb87d78df9d048004c75e7528cfcc9cc640394da10",
+      "seconds": 8.632,
+      "channels": 1,
+      "peak_db": -6.0
+    },
+    {
+      "id": "chime-1",
+      "file": "chime-1.ogg",
+      "kind": "shot",
+      "bytes": 36749,
+      "sha256": "11c9a8cff20555ca52e7df930c0048f14aadb9a96f6146b07ae741e3a148e96c",
+      "seconds": 4.51,
+      "channels": 1,
+      "peak_db": -6.0
+    },
+    {
+      "id": "chime-2",
+      "file": "chime-2.ogg",
+      "kind": "shot",
+      "bytes": 36424,
+      "sha256": "c76619172cda509aea79ccdf5fba6d4fc8796806dc18c0c11a4ebc3a9f9961ef",
+      "seconds": 4.449,
+      "channels": 1,
+      "peak_db": -6.0
+    },
+    {
+      "id": "chime-3",
+      "file": "chime-3.ogg",
+      "kind": "shot",
+      "bytes": 37979,
+      "sha256": "a07771f7eaa94d88c6f74ad02dffe93891d51e3445856ff87e7a7f011ef260e5",
+      "seconds": 4.788,
+      "channels": 1,
+      "peak_db": -6.0
+    },
+    {
+      "id": "robot-hello-1",
+      "file": "robot-hello-1.ogg",
+      "kind": "shot",
+      "bytes": 12897,
+      "sha256": "ed6b484dd35e5bd88e8296f3aec044736e6d6480c401d5d76c2dbf6aa2187932",
+      "seconds": 1.044,
+      "channels": 1,
+      "peak_db": -6.0
+    },
+    {
+      "id": "robot-hello-2",
+      "file": "robot-hello-2.ogg",
+      "kind": "shot",
+      "bytes": 12732,
+      "sha256": "50d4c4b467b218d4a35ee1ffe13752823840bbbf382220053e94c10cd3b411d3",
+      "seconds": 1.068,
+      "channels": 1,
+      "peak_db": -6.0
+    },
+    {
+      "id": "robot-hello-3",
+      "file": "robot-hello-3.ogg",
+      "kind": "shot",
+      "bytes": 13194,
+      "sha256": "c44310b6eb6d2c197eb3a5ebbacab5783ff7ee065c28f63cf2ceafa25b2e048d",
+      "seconds": 1.112,
+      "channels": 1,
+      "peak_db": -6.0
+    },
+    {
+      "id": "robot-talk-1",
+      "file": "robot-talk-1.ogg",
+      "kind": "shot",
+      "bytes": 24158,
+      "sha256": "22cdb60cc796213569dc5ace989a79630f0fc0a9638c3d7c193fac453a7be242",
+      "seconds": 2.2,
+      "channels": 1,
+      "peak_db": -6.0
+    },
+    {
+      "id": "robot-talk-2",
+      "file": "robot-talk-2.ogg",
+      "kind": "shot",
+      "bytes": 23073,
+      "sha256": "d781b81121dfb03bd42f3970caa8c5e13b7e01f0ecd80cdb7a0389186792abf0",
+      "seconds": 2.055,
+      "channels": 1,
+      "peak_db": -6.0
+    }
+  ]
+}

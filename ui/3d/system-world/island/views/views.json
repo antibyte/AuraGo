@@ -1,0 +1,86 @@
+{
+ "map": {
+  "camera": {
+   "position": [
+    0,
+    994.85,
+    651.03
+   ],
+   "target": [
+    0,
+    0,
+    -20
+   ],
+   "fov": 26,
+   "environment": "day"
+  },
+  "width": 2000,
+  "height": 1600,
+  "quality": 92,
+  "bytes": 422662,
+  "sha256": "5d8a9fc8ee4ff0dd7b571b0d94b4f3315cdd1b667ccff4bbe607a64f73b8e5e2"
+ },
+ "arrival-evening": {
+  "camera": {
+   "position": [
+    205,
+    4.5,
+    150
+   ],
+   "target": [
+    128,
+    3,
+    56
+   ],
+   "fov": 45,
+   "environment": "evening"
+  },
+  "width": 2880,
+  "height": 1080,
+  "quality": 81,
+  "bytes": 438880,
+  "sha256": "dc1188a658382c8b30313569d1c3fd2a8ac5ae72bb78bd68da675731c2e04a44"
+ },
+ "arrival-day": {
+  "camera": {
+   "position": [
+    205,
+    4.5,
+    150
+   ],
+   "target": [
+    128,
+    3,
+    56
+   ],
+   "fov": 45,
+   "environment": "day"
+  },
+  "width": 2880,
+  "height": 1080,
+  "quality": 80,
+  "bytes": 437476,
+  "sha256": "6961889b17265e219e75980091c13b8a6e6a6dff60e33f01b02498073cee5741"
+ },
+ "arrival-night": {
+  "camera": {
+   "position": [
+    205,
+    4.5,
+    150
+   ],
+   "target": [
+    128,
+    3,
+    56
+   ],
+   "fov": 45,
+   "environment": "night"
+  },
+  "width": 2880,
+  "height": 1080,
+  "quality": 92,
+  "bytes": 424188,
+  "sha256": "39abf4696d5158fe70b947d024a0844252c650699e31094465628057abae19cb"
+ }
+}
