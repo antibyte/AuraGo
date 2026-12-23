@@ -212,10 +212,11 @@
             // The run view needs the room: the palette hides (a stored run takes no new steps) and
             // comes back on exit. A failed run shows its failed step, any other run a readable fit.
             const run = ed.runView;
-            const viewAtEnter = ed.view;
-            // A pan or zoom the user made meanwhile wins over the placement.
+            const handAtEnter = canvas.hand();
+            // A pan or zoom the user made meanwhile wins over the placement. The view itself cannot tell: the
+            // closing palette resizes the canvas, which may shift the view on its own (ensureSelected).
             const place = () => {
-                if (disposed || ed.runView !== run || ed.view !== viewAtEnter) return;
+                if (disposed || ed.runView !== run || canvas.hand() !== handAtEnter) return;
                 const failed = (detail.steps || []).find(st => st.status === 'error' && ed.model.node(st.node_id));
                 if (failed) canvas.centerOn(failed.node_id, { animate: true });
                 else canvas.fit({ animate: true, readable: true });
