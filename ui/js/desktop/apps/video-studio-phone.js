@@ -18,6 +18,7 @@
     // A phone on its side is as wide as a small window, but very low.
     const isPhone = s => !!s.app && (s.app.clientWidth <= PHONE || s.app.clientHeight <= LOW);
     const tr = (s, key, english) => P.tr(s, key, english);
+    const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
     const still = () => !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     // more: the element of the "More" sheet. leaving: ends the sheet that slides away. page: the inspector shows the project
     // instead of a clip. drag: a finger holds the sheet. press, pinch: see the last part.
@@ -371,6 +372,8 @@
     // A finger on the timeline scrolls it, as everywhere on a phone. What a mouse does with a press, a finger does with a tap
     // (choose, seek, open), with the handles of the chosen clip (trim) and after a long press (menu, or move).
     const HOLD = 450, SLOP = 9, TWICE = 380;
+    // What follows the finger from the first pixel on: a slow, small turn is not a long press.
+    const FINE = '[role="slider"], input[type="range"], .vs-wheel, .vs-dial, .vs-jog, .vs-position-grid, .vs-transform, .vs-crop-rect, .vs-mask-shape, .vs-split-line, .vs-export-film, .vs-curve';
     let replaying = false;
     // The timeline asks what a press of a finger is: 'taken' = not a gesture of the timeline, 'ruler' = a flag that must not
     // hide the ruler, '' = as with a mouse.
@@ -408,7 +411,7 @@
             const target = press.target.isConnected ? press.target : document.elementFromPoint(press.x, press.y);
             if (st.press !== press || !target || !app.contains(target)) return;
             press.held = true;
-            if (press.target.closest('[data-marker-id]')) stopGesture(press.id);
+            if (press.fine || press.target.closest('[data-marker-id]')) stopGesture(press.id);
             st.menuEvent = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, view: window, clientX: press.x, clientY: press.y, button: 2 });
             press.taken = !target.dispatchEvent(st.menuEvent);
             st.menuEvent = null;
@@ -428,15 +431,16 @@
             drop();
             st.swallow = 0; st.grab = false;
             if (!event.isPrimary || event.target.closest(TYPING + ', select')) return;
-            const dragged = event.target.closest('[draggable="true"]'), press = { id: event.pointerId, x: event.clientX, y: event.clientY, at: event.timeStamp, target: event.target, dragged, edge: event.target.closest('.vs-timeline-scroll') && !event.target.closest('[data-ruler], .vs-track-label') ? edgeAt(s, event.clientX, event.clientY) : null, held: false, taken: false, lifted: false };
+            const dragged = event.target.closest('[draggable="true"]'), press = { id: event.pointerId, x: event.clientX, y: event.clientY, at: event.timeStamp, target: event.target, dragged, fine: !!event.target.closest(FINE), edge: event.target.closest('.vs-timeline-scroll') && !event.target.closest('[data-ruler], .vs-track-label') ? edgeAt(s, event.clientX, event.clientY) : null, held: false, taken: false, lifted: false };
             // The browser's own drag would take the finger away.
             if (dragged) dragged.setAttribute('draggable', 'false');
-            press.timer = window.setTimeout(() => hold(press), HOLD);
+            // When the page was busy, movements still wait for the next frame: they count before the time does.
+            press.timer = window.setTimeout(() => requestAnimationFrame(() => window.setTimeout(() => { if (st.press === press && !signal.aborted) hold(press); }, 0)), HOLD);
             st.press = press;
         });
         on('pointermove', event => {
             const press = st.press, x = press ? event.clientX - press.x : 0, y = press ? event.clientY - press.y : 0;
-            if (!press || press.id !== event.pointerId || Math.hypot(x, y) < (press.edge ? 3 : SLOP)) return;
+            if (!press || press.id !== event.pointerId || Math.hypot(x, y) < (press.edge ? 3 : press.fine ? 1 : SLOP)) return;
             if (press.edge && !press.held && Math.abs(x) > Math.abs(y)) {
                 drop();
                 st.grab = true;
@@ -494,9 +498,57 @@
         signal.addEventListener('abort', drop, { once: true });
     }
 
+    // A slider under a finger that only wants to scroll keeps its value: the browser would move it at the first touch. It
+    // follows the finger from where it stands once the finger goes sideways, and a tap still sets it.
+    function wireSliders(s, signal) {
+        const app = s.app, st = stateOf(s), on = (type, fn) => app.addEventListener(type, fn, { signal, capture: true });
+        let slide = null;
+        const send = (el, type) => el.dispatchEvent(new Event(type, { bubbles: true }));
+        const set = (el, value) => { if (el.value === String(value)) return; const before = el.value; el.value = value; if (el.value !== before) { slide.sent = true; send(el, 'input'); } };
+        on('pointerdown', event => {
+            if (event.pointerType !== 'touch') { slide = null; return; }
+            if (!event.isPrimary) return;
+            const el = event.target.closest('input[type="range"]');
+            slide = el && !el.disabled ? { el, id: event.pointerId, start: el.value, wanted: el.value, x: event.clientX, y: event.clientY, live: false, off: false, sent: false, done: false } : null;
+        });
+        // What the browser makes of the finger is only noted, for the tap.
+        ['input', 'change'].forEach(type => on(type, event => {
+            if (!slide || !event.isTrusted || event.target !== slide.el) return;
+            event.stopImmediatePropagation();
+            if (!slide.live && !slide.done && type === 'input') slide.wanted = slide.el.value;
+            if (!slide.done) slide.el.value = slide.now == null ? slide.start : slide.now;
+        }));
+        onTouch(s, 'touchmove', event => {
+            if (!slide || slide.off || slide.done || event.touches.length !== 1) return;
+            const { el } = slide, touch = event.touches[0], x = touch.clientX - slide.x, y = touch.clientY - slide.y;
+            if (!slide.live) {
+                if (Math.hypot(x, y) < 4) return;
+                if (Math.abs(y) > Math.abs(x) || !event.cancelable || st.press && st.press.held) { slide.off = true; return; }
+                slide.live = true;
+                slide.x = touch.clientX;
+            }
+            event.preventDefault();
+            const low = Number(el.min || 0), high = Number(el.max || 100), way = Math.max(40, el.offsetWidth - 16);
+            set(el, clamp(Number(slide.start) + (touch.clientX - slide.x) / way * (high - low), low, high));
+            slide.now = el.value;
+        }, { passive: false });
+        const end = (event, cancelled) => {
+            const now = slide;
+            if (!now || now.done || event.pointerId !== now.id) return;
+            const held = st.press && st.press.held || st.swallow || s.menu;
+            if (!cancelled && !now.live && !now.off && !held) { set(now.el, now.wanted); now.now = now.el.value; }
+            now.done = true;
+            if (now.sent) send(now.el, 'change');
+            window.setTimeout(() => { if (slide === now) slide = null; }, 60);
+        };
+        on('pointerup', event => end(event, false));
+        on('pointercancel', event => end(event, true));
+    }
+
     function mount(s) {
         const signal = s.abort.signal;
         wireDrag(s, signal);
+        wireSliders(s, signal);
         wireTouch(s, signal);
         // A press beside "More" closes it. Menus, dialogs and the command search above it do not count as beside.
         window.addEventListener('pointerdown', event => {
