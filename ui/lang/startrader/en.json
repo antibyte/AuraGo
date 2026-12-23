@@ -2873,7 +2873,7 @@
   "startrader.deals.sell_loss_long": "Take {qty} t {goods} to {dock} in {system}: they pay about {revenue}. That’s {profit} less than you paid, but nobody nearby pays more. The way there: {trip}.",
   "startrader.deals.note.full": "Your hold is full, and nobody nearby buys what’s in it.",
   "startrader.deals.note.jobs": "Your hold is full of other people’s cargo. Deliver it, and there’s room for business again.",
-  "startrader.deals.note.money": "After fuel and wages there’s no money left for goods. A job will fill the till again.",
+  "startrader.deals.note.money": "You can’t afford any goods right now. A job will fill the till again.",
   "startrader.deals.note.none": "No good trade within {n} jumps right now. Prices will look different in a few days.",
   "startrader.deals.take": "Buy and set course",
   "startrader.deals.take_sell": "Sell",

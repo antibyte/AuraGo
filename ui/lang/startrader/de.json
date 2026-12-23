@@ -2873,7 +2873,7 @@
   "startrader.deals.sell_loss_long": "Bring {qty} t {goods} zu {dock} in {system}: Dort bekommst du etwa {revenue}. Das sind {profit} weniger, als du bezahlt hast, aber mehr zahlt in der Nähe niemand. Der Weg dorthin: {trip}.",
   "startrader.deals.note.full": "Dein Laderaum ist voll, und in der Nähe kauft niemand, was darin liegt.",
   "startrader.deals.note.jobs": "Dein Laderaum ist voll mit Fracht für andere. Liefere sie ab, dann ist wieder Platz für Geschäfte.",
-  "startrader.deals.note.money": "Nach Treibstoff und Löhnen bleibt dir kein Geld für Ware. Ein Auftrag füllt die Kasse wieder.",
+  "startrader.deals.note.money": "Für Ware reicht dein Geld gerade nicht. Ein Auftrag füllt die Kasse wieder.",
   "startrader.deals.note.none": "Im Umkreis von {n} Sprüngen lohnt sich gerade kein Geschäft. In ein paar Tagen sehen die Preise anders aus.",
   "startrader.deals.take": "Kaufen und Kurs setzen",
   "startrader.deals.take_sell": "Verkaufen",

@@ -2569,3 +2569,36 @@
 .stt-app.stt-w-phone:not(.stt-h-short) .stt-hub__stats { font-size: 12px; gap: 1px 6px; }
 .stt-app.stt-w-phone:not(.stt-h-short) .stt-hub__head .stt-janus { grid-column: 1 / 3; grid-row: 2; justify-self: start; }
 .stt-app.stt-w-phone:not(.stt-h-short) .stt-hub__faction { grid-column: 3; grid-row: 2; justify-self: end; }
+
+/* phone: the bartender stands beside the talk, and the head of the office puts its button on a line of its own */
+.stt-app.stt-w-phone .stt-cantina__bar { justify-content: flex-start; }
+.stt-app.stt-w-phone .stt-cantina__stage { width: 112px; }
+.stt-app.stt-w-phone .stt-cantina__talk { flex: 1 1 170px; min-width: 0; }
+.stt-app.stt-w-phone .stt-cantina__plate { padding: 6px 8px; gap: 0; }
+.stt-app.stt-w-phone .stt-cantina__name { font-size: 15px; line-height: 1.15; }
+.stt-app.stt-w-phone .stt-cantina__role { font-size: 11px; letter-spacing: .08em; }
+.stt-app.stt-w-phone .stt-admin__head { flex-wrap: wrap; }
+.stt-app.stt-w-phone .stt-admin__who { flex: 1 1 calc(100% - 100px); }
+.stt-app.stt-w-phone .stt-admin__crest { display: none; }
+.stt-app.stt-w-phone .stt-admin__headact { flex: 1 1 100%; }
+.stt-app.stt-w-phone .stt-admin__headact .stt-btn { width: 100%; }
+.stt-app.stt-w-phone .stt-lrow { grid-template-columns: minmax(0, 1fr) 62px 74px; gap: 5px 10px; }
+.stt-app.stt-w-phone .stt-lrow > .stt-lrow__who,
+.stt-app.stt-w-phone .stt-lrow > :nth-child(5) { grid-column: 1 / -1; }
+.stt-app.stt-w-phone .stt-lrow > .stt-badge { justify-self: start; }
+.stt-app.stt-w-phone .stt-lrow > :nth-child(5) { justify-self: end; }
+.stt-app.stt-w-phone .stt-lrow > :nth-child(5):empty,
+.stt-app.stt-w-phone .stt-lrow--head > :first-child { display: none; }
+.stt-app.stt-w-phone .stt-rrow { grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 10px; }
+.stt-app.stt-w-phone .stt-rrow > :first-child { grid-area: 1 / 1 / 3 / 2; }
+.stt-app.stt-w-phone .stt-rrow__name { grid-area: 1 / 2; }
+.stt-app.stt-w-phone .stt-rrow__bar { grid-area: 2 / 2; width: 100%; }
+.stt-app.stt-w-phone .stt-rrow__val { grid-area: 2 / 3; }
+.stt-app.stt-w-phone .stt-rrow__band { grid-area: 1 / 3; text-align: right; }
+
+/* phone held upright, thumbs on the screen: the buttons get rows of their own and never lie on the instruments */
+.stt-app.stt-w-phone:has(.stt-touch:not([hidden])) .stt-hud { padding-top: 58px; }
+.stt-app.stt-w-phone .stt-touch-group[data-group="top"] { gap: 6px; padding: 8px 8px 0; }
+.stt-app.stt-w-phone .stt-touch-group[data-group="side"] { align-self: start; width: 132px; padding-top: 42px; }
+.stt-app.stt-w-phone .stt-touch-group[data-group="fire"] { flex-wrap: wrap; justify-content: flex-end; width: 190px; row-gap: 96px; }
+.stt-app.stt-w-phone.stt-h-short .stt-touch-group[data-group="side"] { width: 244px; }

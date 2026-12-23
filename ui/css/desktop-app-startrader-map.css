@@ -1038,7 +1038,7 @@
 /* ---- narrow and short windows ---- */
 
 /* the hub tab already names the screen: the title only appears where there is room for it */
-@container stt-map (max-width: 1099px) {
+@container stt-map (max-width: 1339px) {
     .stt-app .stt-map__title {
         display: none;
     }
