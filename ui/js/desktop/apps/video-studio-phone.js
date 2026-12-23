@@ -7,7 +7,7 @@
     // s.sheet names the open sheet: media, titles, effects, stickers, transitions, ai (the library), clip (the inspector),
     // more, or '' for none.
     const P = window.VideoStudioParts = window.VideoStudioParts || {};
-    const PHONE = 650;
+    const PHONE = 650, LOW = 420;
     // Each library sheet is a tab of the library.
     const TABS = { media: 'media', titles: 'text', effects: 'effects', stickers: 'stickers', transitions: 'transitions', ai: 'ai' };
     const BAR = [['media', 'media', 'media', 'Media'], ['titles', 'titles', 'titlesTab', 'Titles'], ['effects', 'effects', 'effectsTab', 'Effects'], ['clip', 'gear', 'clipSection', 'Clip'], ['more', 'more', 'more', 'More']];
@@ -15,7 +15,8 @@
     const EASE = 'cubic-bezier(.22, .8, .24, 1)', CLOSE_WAY = 70, CLOSE_SPEED = .5;
 
     const states = new WeakMap();
-    const isPhone = s => !!s.app && s.app.clientWidth <= PHONE;
+    // A phone on its side is as wide as a small window, but very low.
+    const isPhone = s => !!s.app && (s.app.clientWidth <= PHONE || s.app.clientHeight <= LOW);
     const tr = (s, key, english) => P.tr(s, key, english);
     const still = () => !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     // more: the element of the "More" sheet. leaving: ends the sheet that slides away. page: the inspector shows the project
@@ -154,7 +155,7 @@
         { cmd: 'project-all', icon: 'folder', label: ['projects', 'Projects'] },
         { id: 'find', icon: 'search', label: ['cmdSearch', 'Search commands'], run: s => { if (P.palette) P.palette.open(s); } },
         { cmd: 'fullscreen', icon: 'fullscreen', label: ['fullscreenShort', 'Full screen'], has: s => { const mat = s.q('.vs-preview-mat'); return !!mat && !!mat.requestFullscreen; } },
-        { cmd: 'scopes', icon: 'scopes', label: ['scopes', 'Scopes'], has: () => !!P.setScopesOpen, lit: s => !!s.scopes && s.scopes.open },
+        { cmd: 'scopes', icon: 'scopes', label: ['scopes', 'Scopes'], has: s => !!P.setScopesOpen && s.app.clientWidth <= PHONE, lit: s => !!s.scopes && s.scopes.open },
         { cmd: 'export-frame', icon: 'frameOut', label: ['frameShort', 'Save frame'] },
         { cmd: 'project-settings', icon: 'gear', label: ['settingsShort', 'Settings'] }
     ];

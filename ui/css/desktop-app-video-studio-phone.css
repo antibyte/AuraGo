@@ -4,55 +4,16 @@
 /* The app itself takes the focus only so that its keys work; a frame around everything says nothing. */
 .vs-app.vs-app.vs-app.vs-app:focus-visible { outline: none; }
 
-@container vs-app (max-width: 650px) {
-    /* ---------------------------------------------------------------------------------------- header */
-    .vs-app .vs-toolbar, .vs-app[data-mode="start"] .vs-toolbar { grid-template-columns: minmax(0, 1fr) auto; gap: 4px; padding: 0 8px 0 4px; }
-    .vs-app .vs-toolbar :is(.vs-workspaces, .vs-command, .vs-jobs-button, .vs-project-poster, .vd-email-export-button), .vs-app .vs-toolbar .vs-tb-actions .vd-email-export-button { display: none; }
-    .vs-app .vs-toolbar .vs-tb-project { gap: 0; margin-left: 0; }
-    .vs-app .vs-project-button { height: 40px; padding: 0 4px 0 8px; gap: 4px; }
-    .vs-app .vs-toolbar .vs-phone-back { display: flex; height: 40px; padding: 0 12px 0 4px; }
-    .vs-app .vs-toolbar .vs-back { height: 40px; }
-    .vs-app:not([data-mode="edit"]) .vs-toolbar .vs-menu-anchor:has(> .vs-project-button), .vs-app[data-mode="export"] .vs-toolbar .vs-export-button { display: none; }
-    .vs-tb-actions { gap: 0; }
-    .vs-app .vs-toolbar .vs-icon-button { width: 40px; height: 40px; }
-    /* The transparent edges above and below belong to the button. */
-    .vs-app .vs-toolbar .vs-export-button { height: 42px; margin: 0 0 0 4px; padding: 0 12px; border-block: 3px solid transparent; border-radius: calc(var(--vs-btn-radius) + 3px) / calc(var(--vs-btn-radius) + 3px); background-clip: padding-box; }
-    /* Saving is quiet here; only what went wrong shows. */
-    .vs-app .vs-toolbar .vs-save-chip { display: none; }
-    .vs-app .vs-toolbar .vs-save-chip:is([data-save-state="error"], [data-save-state="conflict"]) { display: flex; justify-content: center; width: 40px; height: 40px; padding: 0; }
-    .vs-save-chip .vs-save-word { display: none; }
-    .vs-app .vs-save-chip .vs-save-dot { width: 10px; height: 10px; border-radius: 5px; }
-    /* What the header opens hangs below it over the whole width, above the bar and the sheets. */
-    .vs-toolbar:has(.vs-popover:not([hidden])) { z-index: 32; }
-    .vs-toolbar .vs-menu-anchor { position: static; }
-    .vs-app .vs-toolbar .vs-popover { left: 8px; right: 8px; top: calc(100% + 4px); width: auto; max-width: none; }
-
-    /* ---------------------------------------------------------------------------------------- picture and transport */
-    .vs-workspace { flex-direction: column; }
-    .vs-app .vs-monitor-bar { grid-template-columns: minmax(0, 1fr) auto; height: 44px; padding: 0 4px 0 8px; }
-    .vs-app .vs-monitor-bar .vs-monitor-tools { grid-column: 2; }
-    /* In Edit it only shows with the source monitor, as the way back to the film. */
-    .vs-app[data-mode="edit"] .vs-center:not(:has(> [data-source]:not([hidden]))) > .vs-monitor-bar, .vs-app[data-mode="edit"] .vs-monitor-tools { display: none; }
-    .vs-app .vs-monitor-tools .vs-drawer-button { display: none; }
-    .vs-app .vs-transport { gap: 0; padding: 0 4px; border-bottom: 1px solid var(--vs-border); }
-    .vs-time-current { min-width: 64px; font-size: 17px; }
-    .vs-app .vs-transport .vs-time-button { height: 40px; }
-    .vs-app .vs-transport .vs-icon-button { width: 40px; height: 40px; }
-    .vs-app .vs-transport-right [data-action]:not([data-action="add-marker"], [data-action="loop"]) { display: none; }
-
-    /* The scopes of Edit: a strip under the picture. */
-    .vs-app .vs-scopes { height: 128px; padding: 4px 8px 4px 4px; }
-    .vs-app .vs-scopes-bar { gap: 0; background: none; }
-    .vs-app .vs-scopes-bar button { height: 40px; border-radius: 6px; }
-
+@container vs-app (max-width: 650px) or (max-height: 420px) {
     /* ---------------------------------------------------------------------------------------- the bar */
-    .vs-timeline-panel { margin-bottom: var(--vs-bar-h); }
-    .vs-app .vs-split { display: none; }
-    .vs-phone-bar { position: absolute; z-index: 30; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); height: var(--vs-bar-h); border-top: 1px solid var(--vs-border); background: var(--vs-phone-bar); }
+    .vs-phone-bar { position: absolute; z-index: 30; right: 0; bottom: 0; display: grid; background: var(--vs-phone-bar); }
     .vs-app .vs-phone-bar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; color: var(--vs-muted); font-size: var(--vs-fs-xs); line-height: 14px; transition: color .12s; --ring: -3px; }
     .vs-phone-bar button > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .vs-app .vs-phone-bar button:active:not(:disabled), .vs-app .vs-phone-bar button[aria-expanded="true"] { color: var(--vs-text); }
     .vs-app .vs-phone-bar button[aria-expanded="true"] .vs-icon { color: var(--vs-accent-ink); }
+
+    /* What the header opens lies above the bar and the sheets. */
+    .vs-toolbar:has(.vs-popover:not([hidden])) { z-index: 32; }
 
     /* ---------------------------------------------------------------------------------------- sheets */
     .vs-app .vs-library, .vs-app .vs-inspector, .vs-app.vs-hide-inspector .vs-inspector {
@@ -114,12 +75,6 @@
     .vs-app.vs-phone-typing.vs-sheet-inspector :is(.vs-insp-head, .vs-insp-tabs) { display: none; }
 
     /* ---------------------------------------------------------------------------------------- colour */
-    /* The picture, its buttons and the clips stay; looks, wheels, sliders, effects and scopes scroll below them. */
-    .vs-app[data-mode="colour"] .vs-workspace { overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; scroll-padding-top: calc(var(--vs-shot-h) + 160px); }
-    .vs-app[data-mode="colour"] .vs-center { position: sticky; z-index: 5; top: 0; flex: none; container: vs-center / inline-size; }
-    .vs-app[data-mode="colour"] .vs-stage-row { flex: none; height: var(--vs-shot-h); }
-    .vs-monitor-lead > small, .vs-app[data-mode="colour"] .vs-monitor-tools > .vs-pick { display: none; }
-    .vs-app .vs-film-name { display: none; }
     .vs-app .vs-looks { order: 1; flex: none; width: auto; border: 0; }
     .vs-app[data-mode="colour"] .vs-looks { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
     .vs-looks > .vs-panel-scroll { grid-area: 1 / 1; }
@@ -153,6 +108,92 @@
     .vs-scope-list figcaption { height: 40px; margin: 0; }
     .vs-app .vs-scope-list figcaption .vs-icon-button { opacity: 1; }
     .vs-scope-list figure > div { margin-right: 12px; }
+}
+
+@container vs-app (max-width: 650px) {
+    /* ---------------------------------------------------------------------------------------- header */
+    .vs-app .vs-toolbar, .vs-app[data-mode="start"] .vs-toolbar { grid-template-columns: minmax(0, 1fr) auto; gap: 4px; padding: 0 8px 0 4px; }
+    .vs-app .vs-toolbar :is(.vs-workspaces, .vs-command, .vs-jobs-button, .vs-project-poster, .vd-email-export-button), .vs-app .vs-toolbar .vs-tb-actions .vd-email-export-button { display: none; }
+    .vs-app .vs-toolbar .vs-tb-project { gap: 0; margin-left: 0; }
+    .vs-app .vs-project-button { height: 40px; padding: 0 4px 0 8px; gap: 4px; }
+    .vs-app .vs-toolbar .vs-phone-back { display: flex; height: 40px; padding: 0 12px 0 4px; }
+    .vs-app .vs-toolbar .vs-back { height: 40px; }
+    .vs-app:not([data-mode="edit"]) .vs-toolbar .vs-menu-anchor:has(> .vs-project-button), .vs-app[data-mode="export"] .vs-toolbar .vs-export-button { display: none; }
+    .vs-tb-actions { gap: 0; }
+    .vs-app .vs-toolbar .vs-icon-button { width: 40px; height: 40px; }
+    /* The transparent edges above and below belong to the button. */
+    .vs-app .vs-toolbar .vs-export-button { height: 42px; margin: 0 0 0 4px; padding: 0 12px; border-block: 3px solid transparent; border-radius: calc(var(--vs-btn-radius) + 3px) / calc(var(--vs-btn-radius) + 3px); background-clip: padding-box; }
+    /* Saving is quiet here; only what went wrong shows. */
+    .vs-app .vs-toolbar .vs-save-chip { display: none; }
+    .vs-app .vs-toolbar .vs-save-chip:is([data-save-state="error"], [data-save-state="conflict"]) { display: flex; justify-content: center; width: 40px; height: 40px; padding: 0; }
+    .vs-save-chip .vs-save-word { display: none; }
+    .vs-app .vs-save-chip .vs-save-dot { width: 10px; height: 10px; border-radius: 5px; }
+    /* What the header opens hangs below it over the whole width. */
+    .vs-toolbar .vs-menu-anchor { position: static; }
+    .vs-app .vs-toolbar .vs-popover { left: 8px; right: 8px; top: calc(100% + 4px); width: auto; max-width: none; }
+
+    /* ---------------------------------------------------------------------------------------- picture and transport */
+    .vs-workspace { flex-direction: column; }
+    .vs-app .vs-monitor-bar { grid-template-columns: minmax(0, 1fr) auto; height: 44px; padding: 0 4px 0 8px; }
+    .vs-app .vs-monitor-bar .vs-monitor-tools { grid-column: 2; }
+    /* In Edit it only shows with the source monitor, as the way back to the film. */
+    .vs-app[data-mode="edit"] .vs-center:not(:has(> [data-source]:not([hidden]))) > .vs-monitor-bar, .vs-app[data-mode="edit"] .vs-monitor-tools { display: none; }
+    .vs-app .vs-monitor-tools .vs-drawer-button { display: none; }
+    .vs-app .vs-transport { gap: 0; padding: 0 4px; border-bottom: 1px solid var(--vs-border); }
+    .vs-time-current { min-width: 64px; font-size: 17px; }
+    .vs-app .vs-transport .vs-time-button { height: 40px; }
+    .vs-app .vs-transport .vs-icon-button { width: 40px; height: 40px; }
+    .vs-app .vs-transport-right [data-action]:not([data-action="add-marker"], [data-action="loop"]) { display: none; }
+
+    /* The scopes of Edit: a strip under the picture. */
+    .vs-app .vs-scopes { height: 128px; padding: 4px 8px 4px 4px; }
+    .vs-app .vs-scopes-bar { gap: 0; background: none; }
+    .vs-app .vs-scopes-bar button { height: 40px; border-radius: 6px; }
+    .vs-timeline-panel { margin-bottom: var(--vs-bar-h); }
+    .vs-app .vs-split { display: none; }
+    .vs-phone-bar { left: 0; grid-template-columns: repeat(5, minmax(0, 1fr)); height: var(--vs-bar-h); border-top: 1px solid var(--vs-border); }
+
+    /* ---------------------------------------------------------------------------------------- colour */
+    /* The picture, its buttons and the clips stay; looks, wheels, sliders, effects and scopes scroll below them. */
+    .vs-app[data-mode="colour"] .vs-workspace { overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; scroll-padding-top: calc(var(--vs-shot-h) + 160px); }
+    .vs-app[data-mode="colour"] .vs-center { position: sticky; z-index: 5; top: 0; flex: none; container: vs-center / inline-size; }
+    .vs-app[data-mode="colour"] .vs-stage-row { flex: none; height: var(--vs-shot-h); }
+    .vs-monitor-lead > small, .vs-app[data-mode="colour"] .vs-monitor-tools > .vs-pick { display: none; }
+    .vs-app .vs-film-name { display: none; }
+}
+
+/* A phone on its side (or a very low window): the picture keeps the left, the timeline the right, and the bar stands at the
+   edge for the thumb. Its sheets cover the timeline only. The numbers are the picture's height and the width that follows. */
+@container vs-app (min-width: 650.02px) and (max-height: 420px) {
+    .vs-app > * { --vs-header-h: 40px; --vs-transport-h: 44px; --vs-tools-h: 40px; --vs-ruler-h: 34px; --vs-bar-h: 56px; --vs-low-w: min(44cqw, calc((100cqh - 84px) * 1.7778)); --vs-lib-now: 0px; --vs-insp-now: 0px; --vs-air: 0px; }
+    .vs-app .vs-toolbar .vs-icon-button, .vs-app .vs-toolbar .vs-command { height: 40px; min-width: 40px; }
+    .vs-app .vs-toolbar .vs-popover { max-height: calc(100cqh - 48px); }
+
+    .vs-app[data-mode="edit"] .vs-workspace { flex: 1; width: var(--vs-low-w); }
+    .vs-app[data-mode="edit"] :is(.vs-monitor-bar, .vs-scopes-dock), .vs-app .vs-split { display: none; }
+    .vs-app[data-mode="edit"] .vs-center:has(> [data-source]:not([hidden])) > .vs-monitor-bar { display: grid; grid-template-columns: minmax(0, 1fr); height: 40px; }
+    .vs-app[data-mode="edit"] :is(.vs-monitor-tools, .vs-monitor-name) { display: none; }
+    .vs-app[data-mode="edit"] .vs-timeline-panel { position: absolute; left: var(--vs-low-w); right: var(--vs-bar-h); top: var(--vs-top, var(--vs-header-h)); bottom: 0; height: auto; border-left: 1px solid var(--vs-border); }
+    .vs-app :is(.vs-transport, .vs-source-bar) { grid-template-columns: auto auto minmax(0, 1fr); gap: 0; padding: 0 4px; }
+    .vs-app .vs-transport .vs-icon-button { width: 40px; height: 40px; }
+    .vs-app .vs-transport .vs-play { width: 36px; height: 36px; }
+    .vs-time-current { min-width: 56px; font-size: 15px; }
+    .vs-app .vs-transport-right [data-action]:not([data-action="add-marker"]) { display: none; }
+
+    .vs-app .vs-source-bar :is(.vs-transport-left, [data-source-action^="step-"]) { display: none; }
+
+    .vs-app .vs-phone-bar { grid-template-columns: none; grid-template-rows: repeat(5, minmax(0, 1fr)); left: auto; top: var(--vs-top, var(--vs-header-h)); width: var(--vs-bar-h); height: auto; border-top: 0; border-left: 1px solid var(--vs-border); }
+    .vs-app .vs-phone-bar button { gap: 0; }
+    .vs-app .vs-phone-bar .vs-icon { width: 18px; height: 18px; }
+    .vs-app .vs-library, .vs-app .vs-inspector, .vs-app.vs-hide-inspector .vs-inspector { left: var(--vs-low-w); right: var(--vs-bar-h); top: var(--vs-top, var(--vs-header-h)); bottom: 0; border-top: 0; border-left: 1px solid var(--vs-border); }
+    .vs-more-sheet { left: var(--vs-low-w); max-height: calc(100cqh - var(--vs-top, var(--vs-header-h))); border-radius: 14px 0 0 0; }
+    .vs-more-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .vs-app .vs-layer > .vs-context-menu { max-height: calc(100cqh - 16px); }
+
+    .vs-app[data-mode="colour"] .vs-workspace { display: grid; grid-template-columns: var(--vs-low-w) minmax(0, 1fr); grid-auto-rows: max-content; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
+    .vs-app[data-mode="colour"] .vs-center { position: sticky; top: 0; grid-area: 1 / 1 / 4 / 2; align-self: start; height: calc(100cqh - var(--vs-top, var(--vs-header-h))); }
+    .vs-app[data-mode="colour"] :is(.vs-monitor-bar, .vs-films) { display: none; }
+    .vs-app[data-mode="colour"] :is(.vs-looks, .vs-deck, .vs-scope-panel) { grid-column: 2; border-left: 1px solid var(--vs-border); }
 }
 
 /* ------------------------------------------------------------------------------------------------ fingers on the timeline, every width */
