@@ -13,6 +13,7 @@ FRITZ!Box transport, agent integration, read-only Desktop widget and independent
 ### Fritz Deluxe
 
 - `OpenDesktop` takes only an operator connection. Keep `NewClientContext` and its feature checks for agent and widget users. Never publish an operator client to them or change integration flags to admit a Desktop action.
+- `Desktop.Overview` reads Internet status without external addresses, radio state without channel discovery and an active host count without Mesh or DHCP. Keep full configuration in `Section` and preserve complete WAN reads for other callers.
 - Bind SID, Digest and REST requests to the configured origins. Discover nested services and their actual actions, bound document sizes and validate each typed target against current state. Never expose a raw SOAP, router URL or credential interface. Name unsupported areas in the FRITZ!OS fallback.
 - Use message identity independent of temporary SID and list position. Resolve it again before reading audio, marking or deleting. Phonebook changes use UIDs. Keep unknown write outcomes visible and avoid automatic replay. Thermostat target and actual values use half degrees. Temperature sensors use tenths.
 - See `documentation/fritz-deluxe.md` for the operator matrix. Run `go test ./internal/fritzbox` and the `FritzDeluxe` server and Desktop browser fixtures. Keep physical router, provider and broadcast acceptance separate.

@@ -78,6 +78,36 @@ func newWANTestClient(t *testing.T, fake *fakeTR064) *Client {
 	return client
 }
 
+func TestDesktopOverviewSkipsDetailReads(t *testing.T) {
+	fake := &fakeTR064{answers: map[string]map[string]string{
+		ctlWANPPPConn + "#GetStatusInfo":        {"NewConnectionStatus": "Connected"},
+		ctlWANPPPConn + "#GetExternalIPAddress": {"NewExternalIPAddress": "203.0.113.7"},
+		ctlHosts + "#GetHostNumberOfEntries":    {"NewHostNumberOfEntries": "1"},
+		ctlHosts + "#GetGenericHostEntry":       {"NewActive": "1", "NewHostName": "Fixture"},
+	}}
+	d := &Desktop{Client: newWANTestClient(t, fake), Services: []Service{
+		{Type: svcHosts, Control: ctlHosts, Actions: map[string]bool{"X_AVM-DE_GetMeshListPath": true}},
+	}}
+	defer d.Close()
+	net, err := d.Overview("network")
+	if err != nil || net["active_hosts"] != 1 || net["hosts"] != nil || net["mesh"] != nil || fake.count(ctlHosts+"#X_AVM-DE_GetMeshListPath") != 0 {
+		t.Fatalf("unexpected host summary: %v %v", net, err)
+	}
+	wan, err := d.Overview("internet")
+	if err != nil || wan["status"] == nil || !wan["status"].(*WANStatus).Connected {
+		t.Fatal("missing connection state")
+	}
+	for _, action := range []string{"GetExternalIPAddress", "X_AVM_DE_GetExternalIPv6Address", "X_AVM_DE_GetIPv6Prefix"} {
+		if fake.count(ctlWANPPPConn+"#"+action) != 0 {
+			t.Errorf("summary fetched %s", action)
+		}
+	}
+	full, err := d.Section("internet")
+	if err != nil || full["status"].(*WANStatus).ExternalIPv4 != "203.0.113.7" {
+		t.Fatal("missing external IP on the full Internet page")
+	}
+}
+
 func TestGetWANStatusPrefersPPPAndCollectsAddresses(t *testing.T) {
 	fake := &fakeTR064{answers: map[string]map[string]string{
 		ctlWANPPPConn + "#GetStatusInfo":                   {"NewConnectionStatus": "Connected", "NewUptime": "86461", "NewLastConnectionError": "ERROR_NONE"},

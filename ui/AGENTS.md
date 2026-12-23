@@ -1705,6 +1705,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 ### Fritz Deluxe
 
+- Open the router window with `fritz-tv.js` and `fritz-deluxe.js`. Load the decoder, media helpers, catalog and playback policy through `loadFritzTVAssets` on entering TV. Keep the independent TeeVee launch path intact.
 - Keep the `fritz-deluxe` registration, custom icon, lazy assets, shell disposal and TeeVee receiver aligned with `js/desktop/apps/AGENTS.md`. Use the Desktop language bundles. Regenerate the main bundle after changing shell modules.
 - With `AURAGO_RUN_BROWSER_SMOKE=1` run `go test ./ui -run 'Desktop(Fritz|TeeVee|SIPPhone)' -count=1`. The Fritz Deluxe fixtures require no router or public broadcast. The shell test uses the local transport stream and the real lazy loader.
 
