@@ -23,7 +23,7 @@
     // instead of a clip. drag: a finger holds the sheet. press, pinch: see the last part.
     function stateOf(s) {
         let st = states.get(s);
-        if (!st) { st = { more: null, leaving: null, page: false, drag: null, watch: null, chosen: false, press: null, pinch: null, menuEvent: null, swallow: 0, tap: null }; states.set(s, st); }
+        if (!st) { st = { more: null, leaving: null, page: false, drag: null, watch: null, chosen: false, press: null, pinch: null, grab: false, menuEvent: null, swallow: 0, tap: null }; states.set(s, st); }
         return st;
     }
 
@@ -315,6 +315,11 @@
         drag.el.style.transform = '';
         if (drag.way) slideIn(drag.el, drag.way);
     }
+    // Touch events that hold back the scrolling are listened for at the window: Chrome only waits for listeners on the layer
+    // that lies on top, and a theme may draw its glass above the app.
+    function onTouch(s, type, fn, options) {
+        (s.app.closest('.vd-window') || s.app).addEventListener(type, event => { if (s.app.contains(event.target)) fn(event); }, Object.assign({ signal: s.abort.signal }, options));
+    }
     function wireDrag(s, signal) {
         const app = s.app, inSheet = target => { const el = s.sheet && isPhone(s) ? sheetElement(s, s.sheet) : null; return el && el.contains(target) ? el : null; };
         let pointer = 0, pull = null;
@@ -331,14 +336,14 @@
             pointer = 0;
             dragEnd(s, event.timeStamp, type === 'pointercancel');
         }, { signal }));
-        app.addEventListener('touchstart', event => {
+        onTouch(s, 'touchstart', event => {
             pull = null;
             const target = event.target, el = event.touches.length === 1 && !pointer ? inSheet(target) : null;
             if (!el || target.closest(HEADS + ', ' + FIELDS)) return;
             for (let at = target; at && at !== el; at = at.parentElement) if (at.scrollTop > 0) return;
             pull = { x: event.touches[0].clientX, y: event.touches[0].clientY, live: false };
-        }, { signal, passive: true });
-        app.addEventListener('touchmove', event => {
+        }, { passive: true });
+        onTouch(s, 'touchmove', event => {
             if (!pull || event.touches.length !== 1) return;
             const touch = event.touches[0], x = touch.clientX - pull.x, y = touch.clientY - pull.y;
             if (!pull.live) {
@@ -349,8 +354,8 @@
             }
             event.preventDefault();
             dragMove(s, touch.clientY, event.timeStamp);
-        }, { signal, passive: false });
-        ['touchend', 'touchcancel'].forEach(type => app.addEventListener(type, event => { const live = pull && pull.live; pull = null; if (live) dragEnd(s, event.timeStamp, type === 'touchcancel'); }, { signal }));
+        }, { passive: false });
+        ['touchend', 'touchcancel'].forEach(type => onTouch(s, type, event => { const live = pull && pull.live; pull = null; if (live) dragEnd(s, event.timeStamp, type === 'touchcancel'); }));
     }
 
     // ---- The keyboard of the phone: the field that is typed in keeps the room there is ----
@@ -373,8 +378,21 @@
         const hit = event.target;
         if (event.pointerType !== 'touch' || replaying) return '';
         if (hit.closest('[data-marker-id]')) return 'ruler';
-        if (hit.closest('[data-ruler], [data-range-edge], .vs-clip.is-selected > [data-trim]') || s.tool === 'trim' && hit.closest('[data-clip-id]')) return '';
+        if (hit.closest('[data-ruler], [data-range-edge]') || s.tool === 'trim' && hit.closest('[data-clip-id]')) return '';
         return 'taken';
+    }
+    // The end of the chosen clip under the finger: a little inside of the clip, more outside, so that a short clip can be moved.
+    function edgeAt(s, x, y) {
+        const clip = s.selectedClipId && !s.readonly && (s.tool || 'select') === 'select' ? s.q(`[data-timeline] [data-clip-id="${CSS.escape(s.selectedClipId)}"]`) : null, box = clip && clip.getBoundingClientRect();
+        if (!box || y < box.top - 2 || y > box.bottom + 2) return null;
+        const inside = Math.min(14, box.width * .3), reach = (away, side) => (away <= 26 && away >= -inside ? { side, away: Math.abs(away) } : null);
+        const near = [reach(box.left - x, 'start'), reach(x - box.right, 'end')].filter(Boolean).sort((a, b) => a.away - b.away)[0];
+        return near ? clip.querySelector(`[data-trim="${near.side}"]`) : null;
+    }
+    // The mark of a transition is small: a tap close to it means it.
+    function cutAt(s, x, y) {
+        const near = Array.from(s.app.querySelectorAll('[data-timeline] [data-transition]')).map(el => { const box = el.getBoundingClientRect(); return { el, away: Math.hypot(x - box.left - box.width / 2, y - box.top - box.height / 2) }; }).sort((a, b) => a.away - b.away)[0];
+        return near && near.away <= 18 ? near.el : null;
     }
     // Gives the timeline the press that the finger began with, now as the start of a gesture.
     function replay(el, press) {
@@ -384,7 +402,7 @@
     // Ends a gesture of the timeline that the first finger started; what it changed is put back.
     function stopGesture(id) { window.dispatchEvent(new PointerEvent('pointercancel', { pointerId: id, pointerType: 'touch' })); }
     function wireTouch(s, signal) {
-        const app = s.app, st = stateOf(s), on = (type, fn, more) => app.addEventListener(type, fn, Object.assign({ signal, capture: true }, more));
+        const app = s.app, st = stateOf(s), on = (type, fn) => app.addEventListener(type, fn, { signal, capture: true });
         const drop = () => { const press = st.press; st.press = null; if (!press) return; clearTimeout(press.timer); if (press.dragged) press.dragged.setAttribute('draggable', 'true'); };
         const hold = press => {
             const target = press.target.isConnected ? press.target : document.elementFromPoint(press.x, press.y);
@@ -408,28 +426,37 @@
         on('pointerdown', event => {
             if (event.pointerType !== 'touch' || replaying) return;
             drop();
-            st.swallow = 0;
+            st.swallow = 0; st.grab = false;
             if (!event.isPrimary || event.target.closest(TYPING + ', select')) return;
-            const dragged = event.target.closest('[draggable="true"]'), press = { id: event.pointerId, x: event.clientX, y: event.clientY, at: event.timeStamp, target: event.target, dragged, held: false, taken: false, lifted: false };
+            const dragged = event.target.closest('[draggable="true"]'), press = { id: event.pointerId, x: event.clientX, y: event.clientY, at: event.timeStamp, target: event.target, dragged, edge: event.target.closest('.vs-timeline-scroll') && !event.target.closest('[data-ruler], .vs-track-label') ? edgeAt(s, event.clientX, event.clientY) : null, held: false, taken: false, lifted: false };
             // The browser's own drag would take the finger away.
             if (dragged) dragged.setAttribute('draggable', 'false');
             press.timer = window.setTimeout(() => hold(press), HOLD);
             st.press = press;
         });
         on('pointermove', event => {
-            const press = st.press;
-            if (!press || press.id !== event.pointerId || Math.hypot(event.clientX - press.x, event.clientY - press.y) < SLOP) return;
+            const press = st.press, x = press ? event.clientX - press.x : 0, y = press ? event.clientY - press.y : 0;
+            if (!press || press.id !== event.pointerId || Math.hypot(x, y) < (press.edge ? 3 : SLOP)) return;
+            if (press.edge && !press.held && Math.abs(x) > Math.abs(y)) {
+                drop();
+                st.grab = true;
+                if (press.edge.isConnected) replay(press.edge, press);
+                return;
+            }
             if (!press.held) drop(); else if (press.taken && !press.lifted) lift(press);
         });
+        // A finger belongs to what it touched first. When the timeline takes it over, that is not the end of the gesture.
+        on('lostpointercapture', event => { const body = s.q('[data-timeline]'); if (body && event.target !== body && body.contains(event.target) && body.hasPointerCapture(event.pointerId)) event.stopPropagation(); });
         on('pointercancel', event => { if (st.press && st.press.id === event.pointerId) drop(); });
         on('pointerup', event => {
             const press = st.press;
             if (!press || press.id !== event.pointerId) return;
             drop();
             if (press.held) { if (press.taken) st.swallow = event.timeStamp + 300; return; }
-            const marker = press.target.closest('[data-marker-id]'), cut = press.target.closest('[data-transition]'), clip = press.target.closest('[data-timeline] [data-clip-id]');
+            const marker = press.target.closest('[data-marker-id]'), clip = press.target.closest('[data-timeline] [data-clip-id]');
             if (marker) { P.jumpToMarker(s, marker.dataset.markerId); return; }
-            if (cut && clip && (s.tool || 'select') === 'select') { replay(cut, press); return; }
+            const cut = clip && (s.tool || 'select') === 'select' ? cutAt(s, press.x, press.y) : null;
+            if (cut) { replay(cut, press); if (isPhone(s)) window.setTimeout(() => { if (!s.disposed && s.selectedClipId) openSheet(s, 'clip'); }, 0); return; }
             // Two taps on a title open its text.
             const id = clip ? clip.dataset.clipId : '', twice = id && st.tap && st.tap.id === id && event.timeStamp - st.tap.at < TWICE;
             st.tap = { id, at: event.timeStamp };
@@ -446,24 +473,24 @@
 
         // Two fingers: the time between them follows their distance and their middle.
         const spread = touches => ({ gap: Math.max(24, Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY)), x: (touches[0].clientX + touches[1].clientX) / 2, y: (touches[0].clientY + touches[1].clientY) / 2 });
-        on('touchstart', event => {
+        onTouch(s, 'touchstart', event => {
             const scroll = event.touches.length === 2 ? event.target.closest('.vs-timeline-scroll') : null;
             st.pinch = scroll && scroll.contains(event.touches[0].target) ? Object.assign(spread(event.touches), { scroll }) : null;
             if (!st.pinch) return;
             if (st.press) stopGesture(st.press.id); else stopGesture(event.touches[0].identifier);
             drop();
             if (event.cancelable) event.preventDefault();
-        }, { passive: false });
-        on('touchmove', event => {
-            if (st.press && st.press.taken && event.cancelable) event.preventDefault();
+        }, { capture: true, passive: false });
+        onTouch(s, 'touchmove', event => {
+            if ((st.grab || st.press && st.press.taken) && event.cancelable) event.preventDefault();
             if (!st.pinch || event.touches.length !== 2) return;
             if (event.cancelable) event.preventDefault();
             const { scroll, gap, x } = st.pinch, next = spread(event.touches);
             Object.assign(st.pinch, next);
             if (next.x !== x) scroll.scrollLeft -= next.x - x;
             if (Math.abs(next.gap - gap) > .25) scroll.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, ctrlKey: true, clientX: next.x, clientY: next.y, deltaY: -Math.log(next.gap / gap) / .0016 }));
-        }, { passive: false });
-        ['touchend', 'touchcancel'].forEach(type => on(type, event => { if (event.touches.length < 2) st.pinch = null; }));
+        }, { capture: true, passive: false });
+        ['touchend', 'touchcancel'].forEach(type => onTouch(s, type, event => { if (event.touches.length < 2) st.pinch = null; }));
         signal.addEventListener('abort', drop, { once: true });
     }
 

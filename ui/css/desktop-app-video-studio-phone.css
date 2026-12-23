@@ -188,6 +188,12 @@
     .vs-app .vs-film-name { display: none; }
 }
 
+/* Between a phone and a small window the name of the project needs the room of its picture. */
+@container vs-app (min-width: 650.02px) and (max-width: 760px) {
+    .vs-app .vs-toolbar .vs-project-poster { display: none; }
+    .vs-app .vs-toolbar { gap: 4px; padding: 0 8px; }
+}
+
 /* A phone on its side (or a very low window): the picture keeps the left, the timeline the right, and the bar stands at the
    edge for the thumb. Its sheets cover the timeline only. The numbers are the picture's height and the width that follows. */
 @container vs-app (min-width: 650.02px) and (max-height: 420px) {
@@ -224,18 +230,13 @@
 
 /* ------------------------------------------------------------------------------------------------ fingers on the timeline, every width */
 .vs-timeline-scroll { touch-action: pan-x pan-y; }
-.vs-clip.is-selected > .vs-trim, [data-timeline][data-tool="trim"] .vs-clip { touch-action: none; }
+[data-timeline][data-tool="trim"] .vs-clip { touch-action: none; }
 .vs-app :is(.vs-timeline-panel, .vs-library, .vs-phone-bar) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .vs-app :is(.vs-timeline-panel, .vs-library) :is(input, textarea) { -webkit-user-select: text; user-select: text; }
 @media (pointer: coarse) {
-    /* The chosen clip shows what a finger can pull: a white bar at each end, whose press area reaches 40 px, mostly outside. */
-    .vs-clip.is-selected { z-index: 3; }
-    .vs-app .vs-clip.is-selected > .vs-trim { width: 40px; background: none; box-shadow: none; }
-    .vs-clip.is-selected > .vs-trim-start { left: -26px; }
-    .vs-clip.is-selected > .vs-trim-end { right: -26px; }
-    .vs-clip.is-selected > .vs-trim::before { content: ""; position: absolute; top: 0; bottom: 0; width: 12px; background: linear-gradient(#3a3d44, #3a3d44) center / 2px 14px no-repeat #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .4); pointer-events: none; }
-    .vs-clip.is-selected > .vs-trim-start::before { left: 14px; border-radius: 5px 0 0 5px; }
-    .vs-clip.is-selected > .vs-trim-end::before { right: 14px; border-radius: 0 5px 5px 0; }
+    /* The chosen clip shows what a finger can pull: a white bar at each end. The press area reaches 40 px, mostly outside of
+       the clip (edgeAt in video-studio-phone.js). */
+    .vs-app .vs-clip.is-selected .vs-trim { z-index: 6; width: 12px; background: linear-gradient(#3a3d44, #3a3d44) center / 2px 14px no-repeat #fff; opacity: 1; pointer-events: none; }
     /* Fades and volume have their sliders in the sound tab; on the clip they would catch the finger that scrolls. */
     .vs-app .vs-clip :is(.vs-fade-grip, .vs-volume-hit) { display: none; }
 }
