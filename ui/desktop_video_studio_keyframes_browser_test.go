@@ -195,9 +195,8 @@ func requireVideoStudioKeys(t *testing.T, step string, got []videoStudioKeyframe
 
 // TestDesktopVideoStudioKeyframesBrowser drives the 2b keyframe UI in the real app (default launcher; either painter).
 // Part 1 (Task 12): the stopwatch sets the first key, a slider change at another frame adds the second, ◀▶ and
-// Alt+ArrowUp/ArrowDown jump between them, Alt+K adds and removes keys, the preview differs between two frames, fine
-// tune opens by itself for an animated position, and a drag of the picture keys the animated x. Tasks 13 and 14 append
-// parts 2 and 3.
+// Alt+ArrowUp/ArrowDown jump between them, Alt+K adds and removes keys, the preview differs between two frames, and
+// a drag of the picture keys the animated x. Tasks 13 and 14 append parts 2 and 3.
 func TestDesktopVideoStudioKeyframesBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
 	page := openVideoStudioKeyframes(t, newSmokeBrowser(t), newVideoStudioKeyframesServer(t, videoStudioKeyframesProject()))
@@ -225,15 +224,13 @@ func TestDesktopVideoStudioKeyframesBrowser(t *testing.T) {
 	}
 	t.Logf("stage painter: %s", painter)
 
-	// The stopwatch: one key at the playhead holding the value shown; focus stays on the button.
+	// The stopwatch: one key at the playhead holding the value shown. The diamond takes its place, and the focus with it.
 	page.MustElement(control("opacity", "stopwatch")).MustClick()
 	requireVideoStudioKeys(t, "stopwatch", videoStudioClipKeys(t, page, "c1", "opacity"), videoStudioKeyframe{0, 1, "linear"})
 	if got := attr(control("opacity", "stopwatch"), "aria-pressed"); got != "true" {
 		t.Fatalf("stopwatch aria-pressed = %q", got)
 	}
-	if !page.MustEval(`sel => document.activeElement === document.querySelector(sel)`, control("opacity", "stopwatch")).Bool() {
-		t.Error("the stopwatch lost keyboard focus after the click")
-	}
+	waitForJSBool(t, page, `() => { const key = document.querySelector('`+control("opacity", "key")+`'); return document.activeElement === key && key.getClientRects().length > 0; }`)
 
 	// Auto-key: a slider change at another frame adds the second key; the controls follow the playhead.
 	seek(30)
@@ -242,7 +239,14 @@ func TestDesktopVideoStudioKeyframesBrowser(t *testing.T) {
 	requireVideoStudioKeys(t, "slider at frame 30", videoStudioClipKeys(t, page, "c1", "opacity"), videoStudioKeyframe{0, 1, "linear"}, videoStudioKeyframe{30, 0.4, "linear"})
 	waitForJSBool(t, page, `() => document.querySelector('`+control("opacity", "key")+`').getAttribute('aria-pressed') === 'true'`)
 
-	// ◀▶ buttons and Alt+ArrowUp / Alt+ArrowDown jump between the keys; Alt+K adds a key between them and removes it.
+	// ◀▶ buttons and Alt+ArrowUp / Alt+ArrowDown jump between the keys; Alt+K adds a key between them and removes it. The
+	// arrows need an inspector of 304 px: a wide window shows them, at 1280 px the keys do their work alone.
+	arrows := func(shown bool) {
+		t.Helper()
+		waitForJSBool(t, page, fmt.Sprintf(`() => ['%s', '%s'].every(sel => { const el = document.querySelector(sel); return !!el && (el.getClientRects().length > 0) === %t; })`, control("opacity", "prev"), control("opacity", "next"), shown))
+	}
+	page.MustSetViewport(1720, 900, 1, false)
+	arrows(true)
 	page.MustElement(control("opacity", "prev")).MustClick()
 	if got := frame(); got != 0 {
 		t.Fatalf("◀ went to frame %d, want 0", got)
@@ -251,6 +255,8 @@ func TestDesktopVideoStudioKeyframesBrowser(t *testing.T) {
 	if got := frame(); got != 30 {
 		t.Fatalf("▶ went to frame %d, want 30", got)
 	}
+	page.MustSetViewport(1280, 900, 1, false)
+	arrows(false)
 	focusApp()
 	page.KeyActions().Press(input.AltLeft).Type(input.ArrowUp).MustDo()
 	if got := frame(); got != 0 {
@@ -283,16 +289,10 @@ func TestDesktopVideoStudioKeyframesBrowser(t *testing.T) {
 		t.Fatalf("the preview does not follow the opacity keys: frame 0 %v, frame 30 %v (painter %s)", bright, dim, painter)
 	}
 
-	// Animate x, check that fine tune opens by itself, then drag the picture at frame 60: the drag keys x there.
-	if attr(`[data-action="toggle-fine"]`, "aria-expanded") != "true" {
-		page.MustElement(`[data-action="toggle-fine"]`).MustClick()
-	}
+	// Animate x, whose field is always visible in the picture tab, then drag the picture at frame 60: the drag keys x there.
 	seek(30)
 	page.MustElement(control("x", "stopwatch")).MustClick()
 	requireVideoStudioKeys(t, "x stopwatch", videoStudioClipKeys(t, page, "c1", "x"), videoStudioKeyframe{30, 0, "linear"})
-	if !page.MustEval(`() => { const s = ` + app + `; s.fineOpen = undefined; window.VideoStudioParts.renderInspector(s); return !document.querySelector('[data-inspector] .vs-field-grid').hidden; }`).Bool() {
-		t.Error("fine tune did not open by itself for an animated position")
-	}
 	seek(60)
 	waitForJSBool(t, page, `() => !document.querySelector('[data-transform]').hidden`)
 	center := page.MustEval(`() => { const r = document.querySelector('[data-transform]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }`)

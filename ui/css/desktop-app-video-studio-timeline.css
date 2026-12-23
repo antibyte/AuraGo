@@ -1,191 +1,319 @@
-/* Video Studio: timeline, tracks, clips and lanes */
-.vs-app { --vs-timeline-well: var(--vd-mat-well, var(--vs-panel)); }
+/* Video Studio: the timeline with its toolbar, ruler, tracks and clips, the keyframe strip, the overview strip and the level
+   meter. Film and waveforms are drawn on canvases (video-studio-clip-canvas.js), which read their colours from .vs-tint-*. */
+/* What a press does here is told by the pointer: trim one side, roll a cut, slip, slide, cut. */
+:where(.vs-app) {
+    --vs-cur-trim-start: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5h-4v14h4M16.5 9.5L19 12l-2.5 2.5M7.5 9.5L5 12l2.5 2.5' stroke='%23fff' stroke-width='4.4'/%3E%3Cpath d='M15 5h-4v14h4M16.5 9.5L19 12l-2.5 2.5M7.5 9.5L5 12l2.5 2.5' stroke='%23111' stroke-width='1.9'/%3E%3C/svg%3E") 12 12, ew-resize;
+    --vs-cur-trim-end: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5h4v14H9M16.5 9.5L19 12l-2.5 2.5M7.5 9.5L5 12l2.5 2.5' stroke='%23fff' stroke-width='4.4'/%3E%3Cpath d='M9 5h4v14H9M16.5 9.5L19 12l-2.5 2.5M7.5 9.5L5 12l2.5 2.5' stroke='%23111' stroke-width='1.9'/%3E%3C/svg%3E") 12 12, ew-resize;
+    --vs-cur-roll: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 5h2.5v14H8M16 5h-2.5v14H16M5.5 9.5L3 12l2.5 2.5M18.5 9.5L21 12l-2.5 2.5' stroke='%23fff' stroke-width='4.4'/%3E%3Cpath d='M8 5h2.5v14H8M16 5h-2.5v14H16M5.5 9.5L3 12l2.5 2.5M18.5 9.5L21 12l-2.5 2.5' stroke='%23111' stroke-width='1.9'/%3E%3C/svg%3E") 12 12, col-resize;
+    --vs-cur-slip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 5v14M20.5 5v14M9.5 9.5L7 12l2.5 2.5M14.5 9.5L17 12l-2.5 2.5M7 12h10' stroke='%23fff' stroke-width='4.4'/%3E%3Cpath d='M3.5 5v14M20.5 5v14M9.5 9.5L7 12l2.5 2.5M14.5 9.5L17 12l-2.5 2.5M7 12h10' stroke='%23111' stroke-width='1.9'/%3E%3C/svg%3E") 12 12, ew-resize;
+    --vs-cur-slide: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6h6v12H9zM5.5 9.5L3 12l2.5 2.5M18.5 9.5L21 12l-2.5 2.5' stroke='%23fff' stroke-width='4.4'/%3E%3Cpath d='M9 6h6v12H9zM5.5 9.5L3 12l2.5 2.5M18.5 9.5L21 12l-2.5 2.5' stroke='%23111' stroke-width='1.9'/%3E%3C/svg%3E") 12 12, ew-resize;
+    --vs-cur-blade: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 3h10v5l-2 2H9L7 8zM12 10v11' stroke='%23fff' stroke-width='4.4'/%3E%3Cpath d='M7 3h10v5l-2 2H9L7 8zM12 10v11' stroke='%23111' stroke-width='1.9'/%3E%3C/svg%3E") 12 20, crosshair;
+}
 
-/* Timeline */
-.vs-timeline-toolbar { flex: 0 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 40px; padding: 4px 10px; border-bottom: 1px solid var(--vs-border); background: var(--vs-bar); box-shadow: var(--vs-bar-edge); }
-.vs-edit-tools, .vs-timeline-tools, .vs-timeline-zoom { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.vs-edit-tools button, .vs-timeline-tools button { min-height: 30px; padding: 4px 10px; font-size: 12px; }
-.vs-timeline-zoom button { width: 30px; padding: 0; }
-.vs-timeline-zoom [data-action="zoom-fit"] { width: auto; padding: 4px 10px; }
-.vs-timeline-zoom input { width: 96px; }
-.vs-tool-group { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--vs-border); border-radius: 9px; background: var(--vs-inset); }
-.vs-edit-tools .vs-tool-group button { min-height: 26px; padding: 3px 7px; border-color: transparent; background: transparent; box-shadow: none; }
-.vs-edit-tools .vs-tool-group button[aria-pressed="true"] { background: var(--vs-sel); border-color: var(--vs-accent-border); color: var(--vs-sel-text); }
-.vs-edit-tools .vs-tool-group button[aria-pressed="true"] .vs-icon { color: inherit; }
-.vs-mode-badge { padding: 2px 8px; border: 1px solid var(--vs-accent-border); border-radius: 999px; background: var(--vs-sel); color: var(--vs-sel-text); font-size: 11px; font-weight: 600; white-space: nowrap; }
-[data-timeline][data-tool="blade"] .vs-clip, [data-timeline][data-tool="blade"] .vs-track-lane { cursor: crosshair; }
-[data-timeline][data-tool="trim"] .vs-clip { cursor: ew-resize; }
-[data-timeline][data-trim-mode="roll"] *, [data-timeline][data-trim-mode="ripple"] * { cursor: col-resize !important; }
-[data-timeline][data-trim-mode="slip"] *, [data-timeline][data-trim-mode="slide"] * { cursor: grabbing !important; }
-.vs-blade-line { position: absolute; z-index: 4; top: 0; bottom: 0; width: 0; border-left: 1px dashed var(--vs-playhead); pointer-events: none; }
-.vs-band { position: absolute; z-index: 6; border: 1px solid var(--vs-accent); border-radius: 3px; background: var(--vs-accent-soft); pointer-events: none; }
-.vs-track-menu { top: auto; bottom: calc(100% + 6px); left: auto; right: 0; width: 210px; padding: 6px; display: grid; gap: 2px; }
-.vs-timeline-panel .vs-track-menu { top: calc(100% + 6px); bottom: auto; }
-.vs-track-menu button { justify-content: flex-start; width: 100%; border: 0 !important; background: transparent !important; }
-.vs-track-menu button:hover:not(:disabled) { background: var(--vs-control-hover) !important; }
-.vs-timeline-scroll { flex: 1; min-height: 0; overflow: auto; position: relative; overscroll-behavior: contain; background: var(--vs-well); box-shadow: var(--vs-well-shadow); }
-.vs-tl-content { position: relative; min-width: 100%; min-height: 100%; }
-.vs-ruler { position: sticky; top: 0; z-index: 8; display: flex; height: 28px; background: var(--vs-bar); border-bottom: 1px solid var(--vs-border); box-shadow: var(--vs-bar-edge); }
-.vs-ruler-label { position: sticky; left: 0; z-index: 9; flex: 0 0 var(--vs-head-w); display: flex; align-items: center; gap: 6px; padding: 0 12px; background: var(--vs-bar); border-right: 1px solid var(--vs-border); font: 600 12px/1 var(--vs-mono); color: var(--vs-muted); }
-.vs-ruler-scale { position: relative; height: 30px; cursor: ew-resize; background-image: repeating-linear-gradient(90deg, var(--vs-border-strong) 0 1px, transparent 1px calc(var(--vs-tick, 52px) / 5)); background-size: 100% 7px; background-repeat: repeat-x; background-position: 0 100%; touch-action: none; }
-.vs-tick { position: absolute; top: 0; bottom: 0; padding: 5px 0 0 5px; border-left: 1px solid var(--vs-border-strong); font: 11px/1 var(--vs-mono); color: var(--vs-muted); pointer-events: none; }
-.vs-track-row { display: flex; height: clamp(40px, 5.2cqh, 58px); border-bottom: 1px solid var(--vs-border); }
-.vs-row-audio { height: 48px; }
-.vs-track-label {
-    position: sticky; left: 0; z-index: 6; flex: 0 0 var(--vs-head-w); display: flex; align-items: center; gap: 4px; min-width: 0; padding: 0 6px 0 10px;
-    background: var(--vs-side); border-right: 1px solid var(--vs-border); box-shadow: var(--vs-side-edge); cursor: grab;
-}
-.vs-track-kind { flex: 0 0 auto; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; color: #fff; background: var(--vs-clip-video); }
-.vs-track-kind.vs-kind-audio { background: var(--vs-clip-audio); }
-.vs-track-kind.vs-kind-overlay { background: var(--vs-clip-overlay); }
-.vs-track-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 600; }
-.vs-track-actions { display: flex; gap: 1px; }
-.vs-track-actions button { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--vs-muted); }
-.vs-track-actions button:hover:not(:disabled) { background: var(--vs-control-hover); color: var(--vs-text); }
-.vs-track-actions button[aria-pressed="true"] { color: var(--vs-warn); background: color-mix(in srgb, var(--vs-warn) 14%, transparent); }
-.vs-track-row.is-hidden .vs-track-lane, .vs-track-row.is-muted.vs-row-audio .vs-track-lane { opacity: .45; }
-.vs-track-row.is-locked .vs-track-lane { background-image: repeating-linear-gradient(135deg, transparent 0 8px, color-mix(in srgb, var(--vs-text) 5%, transparent) 8px 10px); }
-.vs-track-lane { position: relative; height: 100%; }
-.vs-track-lane.is-drop { background: var(--vs-accent-soft); }
-.vs-lane-hint { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px dashed var(--vs-border-strong); border-radius: 8px; font-size: 12px; color: var(--vs-muted); pointer-events: none; white-space: nowrap; }
-.vs-drop-marker { position: absolute; z-index: 4; top: 3px; bottom: 3px; width: 3px; margin-left: -1px; border-radius: 3px; background: var(--vs-accent); box-shadow: 0 0 10px var(--vs-accent); pointer-events: none; }
-.vs-tl-empty { padding: 18px; color: var(--vs-muted); font-size: 12.5px; }
-.vs-clip {
-    position: absolute; top: 5px; bottom: 5px; min-width: 2px; overflow: hidden; display: flex; align-items: flex-start;
-    border: 1px solid rgba(255, 255, 255, .22); border-radius: 7px; background: var(--vs-clip-video); color: #fff;
-    cursor: grab; user-select: none; box-shadow: 0 1px 2px rgba(0, 0, 0, .3);
-}
-.vs-clip:active { cursor: grabbing; }
-.vs-clip-overlay { background: var(--vs-clip-overlay); }
-.vs-clip-text { background: var(--vs-clip-text); }
-.vs-clip-audio { background: var(--vs-clip-audio); }
-.vs-clip[data-label="red"] { background: var(--vs-label-red); }
-.vs-clip[data-label="orange"] { background: var(--vs-label-orange); }
-.vs-clip[data-label="yellow"] { background: var(--vs-label-yellow); }
-.vs-clip[data-label="green"] { background: var(--vs-label-green); }
-.vs-clip[data-label="teal"] { background: var(--vs-label-teal); }
-.vs-clip[data-label="blue"] { background: var(--vs-label-blue); }
-.vs-clip[data-label="purple"] { background: var(--vs-label-purple); }
-.vs-clip[data-label="pink"] { background: var(--vs-label-pink); }
-/* Filmstrip tiles cover the clip background: they let the label colour through, and the hatch is drawn over them. */
-.vs-clip[data-label] .vs-filmstrip i { opacity: .55; }
-.vs-clip.is-disabled { opacity: .5; filter: saturate(.3); background-image: repeating-linear-gradient(135deg, rgba(0, 0, 0, .34) 0 6px, transparent 6px 12px); }
-.vs-clip.is-disabled .vs-clip-media::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(135deg, rgba(0, 0, 0, .34) 0 6px, transparent 6px 12px); }
-.vs-clip-speed { padding: 0 4px; border-radius: 4px; background: rgba(0, 0, 0, .4); font: 600 10px/1.5 ui-monospace, Consolas, monospace; }
-.vs-clip.is-linked .vs-clip-label > .vs-icon { opacity: .9; }
-.vs-clip.is-detached { box-shadow: inset 0 -3px 0 rgba(255, 255, 255, .35), 0 1px 2px rgba(0, 0, 0, .3); }
-.vs-clip.is-selected { border-color: #fff; box-shadow: 0 0 0 2px #fff, 0 0 0 4px color-mix(in srgb, var(--vs-accent) 70%, transparent), 0 4px 12px rgba(0, 0, 0, .4); z-index: 2; }
-.vs-clip.is-effect-drop { outline: 2px solid var(--vs-accent); outline-offset: -2px; }
-/* A transition dragged over a clip marks the cut it would take (2e): the clip's start edge (.is-cut-drop-before) or its
-   end edge (.is-cut-drop-after). */
-.vs-clip.is-cut-drop-before::before, .vs-clip.is-cut-drop-after::after { content: ""; position: absolute; z-index: 4; top: 0; bottom: 0; width: 4px; background: var(--vs-accent); box-shadow: 0 0 0 1px rgba(255, 255, 255, .9), 0 0 10px var(--vs-accent); pointer-events: none; }
-.vs-clip.is-cut-drop-before::before { left: 0; }
-.vs-clip.is-cut-drop-after::after { right: 0; }
-.vs-clip:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
-.vs-clip-media { position: absolute; inset: 0; pointer-events: none; }
-.vs-filmstrip { position: absolute; inset: 0; }
-.vs-filmstrip i { position: absolute; top: 0; bottom: 0; background: center / cover no-repeat; border-right: 1px solid rgba(0, 0, 0, .35); opacity: .92; }
-.vs-wave { position: absolute; left: 0; top: 10%; width: 100%; height: 80%; }
-.vs-wave path { fill: rgba(255, 255, 255, .55); }
-.vs-clip-label {
-    position: relative; z-index: 1; display: flex; align-items: center; gap: 5px; max-width: 100%; margin: 3px; padding: 2px 6px;
-    border-radius: 5px; background: rgba(0, 0, 0, .45); font-size: 11.5px; font-weight: 600; line-height: 1.35; pointer-events: none;
-    text-shadow: 0 1px 1px rgba(0, 0, 0, .4);
-}
-.vs-clip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vs-clip-dur { font: 500 10.5px/1 ui-monospace, Consolas, monospace; opacity: .8; }
-.vs-clip.is-narrow .vs-clip-label { display: none; }
-.vs-fade { position: absolute; z-index: 1; top: 0; bottom: 0; pointer-events: none; }
-.vs-fade-in { left: 0; background: linear-gradient(to top right, transparent 49%, rgba(0, 0, 0, .42) 51%); }
-.vs-fade-out { right: 0; background: linear-gradient(to top left, transparent 49%, rgba(0, 0, 0, .42) 51%); }
-.vs-transition { position: absolute; z-index: 1; right: 0; top: 0; bottom: 0; display: grid; place-items: center; background: repeating-linear-gradient(135deg, rgba(255, 255, 255, .28) 0 4px, rgba(255, 255, 255, .08) 4px 8px); border-left: 1px solid rgba(255, 255, 255, .7); pointer-events: none; }
-.vs-trim { position: absolute; z-index: 3; top: 0; bottom: 0; width: 9px; padding: 0; border: 0; background: rgba(255, 255, 255, .85); opacity: 0; cursor: ew-resize; }
-.vs-trim::after { content: ""; position: absolute; left: 3px; top: 30%; bottom: 30%; width: 3px; border-left: 1px solid rgba(0, 0, 0, .45); border-right: 1px solid rgba(0, 0, 0, .45); }
-.vs-clip:hover .vs-trim, .vs-clip.is-selected .vs-trim { opacity: .9; }
-.vs-trim-start { left: 0; border-radius: 6px 0 0 6px; }
-.vs-trim-end { right: 0; border-radius: 0 6px 6px 0; }
-.vs-playhead { position: absolute; z-index: 5; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--vs-playhead); pointer-events: none; }
-.vs-playhead-knob { position: absolute; top: 0; left: -7px; width: 16px; height: 18px; border-radius: 4px 4px 8px 8px; background: var(--vs-playhead); box-shadow: 0 1px 4px rgba(0, 0, 0, .4); pointer-events: auto; cursor: ew-resize; touch-action: none; }
-@container vs-app (max-width: 1180px) {
-    .vs-edit-tools button span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
-    .vs-timeline-zoom input { width: 70px; }
-    /* The track menu offers mute, hide and lock; the header keeps the name readable. */
-    .vs-track-actions [data-track-action="mute"], .vs-track-actions [data-track-action="hide"], .vs-track-actions [data-track-action="lock"] { display: none; }
-}
-@container vs-app (max-width: 920px) {
-    .vs-timeline-toolbar { gap: 4px; padding-inline: 6px; }
-    .vs-edit-tools, .vs-timeline-tools, .vs-timeline-zoom { gap: 3px; }
-    .vs-timeline-tools button span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
-}
-/* overflow: hidden keeps a stale window position (before the resize observer places it) from widening the app. */
-.vs-overview { position: relative; overflow: hidden; height: 14px; margin: 4px 12px 0; border-radius: 4px; background: var(--vs-inset); cursor: pointer; touch-action: none; }
-.vs-overview-bar { position: absolute; left: 0; right: 0; top: 3px; bottom: 3px; border-radius: 3px; background: color-mix(in srgb, var(--vs-text) 10%, transparent); }
-.vs-overview-shade { position: absolute; top: 0; bottom: 0; background: var(--vs-accent-soft); }
-.vs-overview-mark { position: absolute; top: 2px; bottom: 2px; width: 2px; background: var(--vs-marker-color, var(--vs-accent)); }
-.vs-overview-window { position: absolute; top: 0; bottom: 0; border: 1px solid var(--vs-accent); border-radius: 4px; background: var(--vs-accent-soft); cursor: grab; }
-.vs-overview-edge { position: absolute; top: 0; bottom: 0; width: 8px; cursor: ew-resize; }
-.vs-overview-edge.is-start { left: -1px; }
-.vs-overview-edge.is-end { right: -1px; }
-.vs-range-shade { position: absolute; top: 0; bottom: 0; background: var(--vs-accent-soft); pointer-events: none; z-index: 1; }
-.vs-marker { position: absolute; z-index: 3; top: 0; width: 0; height: 30px; padding: 0; border: 0; background: transparent; font: inherit; cursor: pointer; overflow: visible; }
-.vs-marker::before { content: ''; position: absolute; left: -5px; top: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 9px solid var(--vs-marker-color, var(--vs-accent)); }
-.vs-marker::after { content: ''; position: absolute; left: 0; top: 9px; bottom: 0; width: 1px; background: var(--vs-marker-color, var(--vs-accent)); opacity: .8; }
-.vs-marker-span { position: absolute; left: 0; top: 0; height: 4px; background: var(--vs-marker-color, var(--vs-accent)); border-radius: 2px; }
-.vs-marker:focus-visible { outline: 2px solid var(--vs-accent-border); outline-offset: 2px; }
-.vs-track-row.is-h-s { height: 36px; }
-.vs-track-row.is-h-l { height: 84px; }
-.vs-app button.vs-track-kind { border: 0; padding: 0; color: #fff; cursor: pointer; }
-.vs-app button.vs-track-kind[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--vs-panel), 0 0 0 4px var(--vs-accent); }
-.vs-track-name { cursor: text; }
-.vs-app .vs-track-rename { flex: 1; min-width: 0; height: 24px; padding: 0 6px; border: 1px solid var(--vs-accent-border); border-radius: 6px; font-size: 12px; font-weight: 600; }
-.vs-app .vs-track-rename:focus-visible { outline-offset: 0; }
-.vs-track-actions button[data-track-action="solo"][aria-pressed="true"] { color: var(--vs-accent); background: var(--vs-accent-soft); }
-.vs-track-row.is-solo .vs-track-lane { box-shadow: inset 3px 0 0 var(--vs-accent); }
-.vs-track-label.is-drop-above { box-shadow: inset 0 3px 0 var(--vs-accent); }
-.vs-track-label.is-drop-below { box-shadow: inset 0 -3px 0 var(--vs-accent); }
-.vs-marker-pop { position: absolute; z-index: 71; width: 280px; padding: 12px; border: 1px solid var(--vs-card-border); border-radius: var(--vs-card-radius); background: var(--vs-card); box-shadow: var(--vs-card-shadow); color: var(--vs-text); }
-.vs-marker-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-.vs-marker-colors { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 8px 0 0; padding: 0; border: 0; }
-.vs-marker-colors legend { padding: 0; margin-bottom: 4px; font-size: 12px; color: var(--vs-muted); }
-.vs-swatch-option { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; }
-.vs-swatch-option input { position: absolute; opacity: 0; pointer-events: none; }
-.vs-swatch-option .vs-swatch { display: block; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--vs-border); background: var(--vs-swatch, transparent); }
-.vs-swatch-option input:checked + .vs-swatch, .vs-swatch-option input:focus-visible + .vs-swatch { border-color: var(--vs-text); }
-.vs-marker-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
-.vs-marker-actions .vs-spacer { display: none; }
-.vs-marker-actions [data-marker-cancel] { margin-left: auto; }
+/* ------------------------------------------------------------------------------------------------ toolbar */
+.vs-timeline-body { position: relative; flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.vs-timeline-toolbar { flex: none; display: flex; align-items: center; gap: 12px; height: var(--vs-tools-h); padding: 0 8px; border-bottom: 1px solid var(--vs-border); }
+.vs-tool-group { flex: none; display: flex; border-radius: var(--vs-btn-radius); background: var(--vs-control); }
+.vs-tool-row { flex: none; display: flex; gap: 2px; }
+/* One line of help; words that do not fit wrap into the hidden second line. */
+.vs-context-help { flex: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 20px; min-width: 0; height: 34px; overflow: clip; color: var(--vs-muted); font-size: var(--vs-fs-sm); line-height: 34px; white-space: nowrap; }
+.vs-context-help span { flex: none; }
+.vs-context-help b { color: var(--vs-text); font-weight: 500; }
+.vs-context-help kbd { margin-right: 6px; vertical-align: middle; }
+.vs-context-help kbd + kbd { margin-left: -2px; }
+.vs-zoom { flex: none; display: flex; align-items: center; gap: 4px; }
+.vs-app .vs-zoom-range { width: 110px; }
 
-/* Keyframe strip (2b): rows after the selected clip's track row. A .vs-kf-row is not a track row (no data-track-row,
-   no .vs-track-lane), so the timeline's drags, rubber band, drops and blade pass it by. The diamond's shape shows the
-   easing: diamond = linear, circle = eased, square = hold, dashed = mixed. */
-.vs-kf-strip { border-bottom: 1px solid var(--vs-border); background: color-mix(in srgb, var(--vs-accent) 4%, var(--vs-well-c)); }
+/* ------------------------------------------------------------------------------------------------ ruler */
+.vs-timeline-scroll { position: relative; flex: 1; min-height: 0; margin-right: var(--vs-meter-w); overflow: auto; overscroll-behavior: contain; scrollbar-width: none; background: var(--vd-mat-well, var(--vs-well-c)); }
+.vs-app .vs-timeline-scroll { scrollbar-width: none; }
+.vs-timeline-scroll::-webkit-scrollbar { display: none; }
+.vs-tl-content { position: relative; min-width: 100%; min-height: 100%; user-select: none; -webkit-user-select: none; }
+.vs-ruler { position: sticky; z-index: 8; top: 0; display: flex; height: var(--vs-ruler-h); border-bottom: 1px solid var(--vs-border); background: var(--vs-bg); }
+.vs-ruler-label { position: sticky; z-index: 5; left: 0; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; width: var(--vs-head-w); padding: 0 12px; border-right: 1px solid var(--vs-border); background: var(--vs-bg); color: var(--vs-muted); font-size: var(--vs-fs-sm); white-space: nowrap; }
+.vs-ruler-label b { color: var(--vs-text); font-weight: 500; font-variant-numeric: tabular-nums; }
+.vs-ruler-scale { position: relative; flex: 1; cursor: ew-resize; touch-action: none; }
+.vs-ruler-scale > canvas { position: absolute; top: 0; }
+/* In and out: a bar over the scale whose ends can be dragged. */
+.vs-range-shade { --bar: color-mix(in srgb, var(--vs-text) 76%, var(--vs-bg)); position: absolute; z-index: 3; top: 1px; height: 3px; background: var(--bar); pointer-events: none; }
+.vs-range-edge { position: absolute; top: -1px; width: 28px; height: 16px; cursor: ew-resize; pointer-events: auto; }
+.vs-range-edge i { position: absolute; top: 1px; width: 5px; height: 5px; background: var(--bar); pointer-events: none; }
+.vs-range-edge:hover i { background: var(--vs-text); }
+.vs-range-edge[data-range-edge="in"] { left: -12px; }
+.vs-range-edge[data-range-edge="in"] i { left: 12px; border-radius: 0 0 0 2px; }
+.vs-range-edge[data-range-edge="out"] { right: -12px; }
+.vs-range-edge[data-range-edge="out"] i { right: 12px; border-radius: 0 0 2px 0; }
+/* A marker: the button is the press area over the lower part of the ruler, the flag stands at its foot. */
+.vs-app .vs-marker { position: absolute; z-index: 2; bottom: -1px; display: flex; align-items: flex-end; min-width: 28px; height: calc(100% + 1px); max-height: 30px; padding: 0 0 1px; border: 0; background: none; box-shadow: none; color: var(--vs-text); cursor: pointer; --c: var(--vs-marker-color, var(--vs-label-blue)); }
+.vs-marker-flag { display: flex; align-items: center; min-width: 0; height: var(--vs-flag-h); padding: 0 6px 0 5px; border-radius: 0 3px 3px 0; background: color-mix(in srgb, var(--c) 40%, var(--vs-bg)); box-shadow: inset 2px 0 0 var(--c); font-size: var(--vs-fs-xs); font-weight: 500; line-height: var(--vs-flag-h); pointer-events: none; }
+.vs-marker-flag > span { min-width: 0; padding-left: 3px; overflow-x: clip; text-overflow: ellipsis; white-space: nowrap; }
+.vs-marker.is-range .vs-marker-flag { position: relative; z-index: 1; line-height: calc(var(--vs-flag-h) - 2px); align-items: flex-start; box-shadow: inset 2px 0 0 var(--c), inset 0 -2px 0 var(--c); }
+.vs-marker:hover .vs-marker-flag { background: color-mix(in srgb, var(--c) 62%, var(--vs-bg)); }
+.vs-marker.is-bare .vs-marker-flag { width: 9px; padding: 0; border-radius: 0 2px 2px 0; background: color-mix(in srgb, var(--c) 72%, var(--vs-bg)); }
+.vs-marker-span { position: absolute; bottom: 1px; height: 2px; background: var(--c); pointer-events: none; }
+.vs-playhead-head { position: absolute; z-index: 4; top: 0; left: 0; width: 29px; height: 100%; margin-left: -14.5px; cursor: ew-resize; touch-action: none; }
+.vs-playhead-head svg { position: absolute; left: 8px; top: 0; pointer-events: none; }
+.vs-playhead-head::before { content: ""; position: absolute; left: 13.75px; top: 15px; bottom: 0; width: 1.5px; background: var(--vs-playhead); pointer-events: none; }
+.vs-playhead-time { position: absolute; left: 50%; top: 1px; padding: 0 7px; border-radius: 3px; transform: translateX(-50%); background: #c9281e; color: #fff; font-size: var(--vs-fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 18px; white-space: nowrap; pointer-events: none; }
+.vs-playhead { position: absolute; z-index: 5; left: 0; top: var(--vs-ruler-h); bottom: 0; width: 1.5px; margin-left: -.75px; background: var(--vs-playhead); pointer-events: none; }
+.vs-lane-shade { position: absolute; top: var(--vs-ruler-h); bottom: 0; background: color-mix(in srgb, var(--vs-text) 5%, transparent); pointer-events: none; }
+
+/* ------------------------------------------------------------------------------------------------ track heads */
+.vs-track-row { --c: var(--vs-clip-video); display: flex; height: var(--vs-row-h, 40px); border-bottom: 1px solid var(--vs-border); }
+.vs-row-overlay { --c: var(--vs-clip-text); }
+.vs-row-audio { --c: var(--vs-clip-audio); }
+.vs-track-label { position: sticky; z-index: 6; left: 0; flex: none; display: grid; grid-template: 1fr / 4px 32px minmax(0, 1fr) auto; align-items: center; width: var(--vs-head-w); margin-bottom: -1px; border: solid var(--vs-border); border-width: 0 1px 1px 0; background: var(--vs-panel); }
+.vs-track-label::before { content: ""; align-self: stretch; background: var(--c); pointer-events: none; }
+.vs-app .vs-track-label button { display: grid; place-items: center; width: 28px; min-width: 0; height: 28px; min-height: 0; max-height: var(--vs-row-h); padding: 0; border: 0; border-radius: 4px; background: none; box-shadow: none; color: var(--vs-muted); --ring: -2px; }
+.vs-app .vs-track-label .vs-track-target { width: 32px; }
+.vs-app .vs-track-label .vs-track-target:is(:hover, [aria-pressed="true"]) { color: var(--vs-text); }
+.vs-track-name { min-width: 0; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.vs-track-tools { position: relative; display: flex; align-items: center; padding-right: 4px; }
+.vs-track-gap { width: 28px; }
+/* At rest the buttons step back; a state that is on stays bright. */
+.vs-app .vs-track-tools button { opacity: .66; transition: opacity .12s, background-color .12s; }
+.vs-app .vs-track-row:hover .vs-track-tools button, .vs-app .vs-track-tools button:focus-visible { opacity: 1; }
+.vs-app .vs-track-tools button:hover:not(:disabled) { background: var(--vs-hover); color: var(--vs-text); }
+.vs-app .vs-track-tools button[aria-pressed="true"] { opacity: 1; background: var(--vs-on); color: var(--vs-text); }
+.vs-app .vs-track-tools button[data-track-action="mute"][aria-pressed="true"] { color: var(--vs-warn); }
+.vs-app .vs-track-tools button[data-track-action="solo"][aria-pressed="true"] { color: var(--vs-accent-ink); }
+/* In low rows the menu comes over the end of the name; a right-click opens it too. */
+.vs-app .vs-track-tools .vs-track-more { position: absolute; right: 100%; border-bottom: 1px solid transparent; border-radius: 0; background: linear-gradient(90deg, transparent, var(--vs-panel) 9px) padding-box; opacity: 0; }
+.vs-app .vs-track-tools .vs-track-more:hover:not(:disabled) { background: linear-gradient(90deg, transparent, var(--vs-panel) 9px) padding-box; }
+.vs-app .vs-track-tools .vs-track-more[aria-expanded="true"] { opacity: 1; }
+.vs-track-row.is-tall .vs-track-label { grid-template-rows: 28px 28px; align-content: center; }
+.vs-track-row.is-tall .vs-track-label::before { position: absolute; inset: 0 auto 0 0; width: 4px; }
+.vs-track-row.is-tall .vs-track-target { grid-column: 2; }
+.vs-track-row.is-tall .vs-track-name { grid-column: 3 / 5; padding-right: 8px; }
+.vs-track-row.is-tall .vs-track-tools { grid-column: 2 / 5; grid-row: 2; padding-left: 2px; }
+.vs-app .vs-track-row.is-tall .vs-track-tools .vs-track-more { position: static; margin-left: auto; border-radius: 4px; background: none; opacity: .66; }
+.vs-app .vs-track-row.is-tall:hover .vs-track-tools .vs-track-more, .vs-app .vs-track-row.is-tall .vs-track-tools .vs-track-more:is(:focus-visible, [aria-expanded="true"]) { opacity: 1; }
+.vs-app .vs-track-row.is-tall .vs-track-tools .vs-track-more:hover { background: var(--vs-hover); }
+.vs-app .vs-track-rename { grid-column: 3 / 5; width: calc(100% - 8px); height: 24px; padding: 0 5px; border: 1px solid var(--vs-accent-ink); border-radius: 4px; background: var(--vs-field); user-select: text; -webkit-user-select: text; }
+.vs-track-label.is-drop-above { box-shadow: inset 0 2px 0 var(--vs-accent-ink); }
+.vs-track-label.is-drop-below { box-shadow: inset 0 -2px 0 var(--vs-accent-ink); }
+
+.vs-track-lane { position: relative; flex: 1; min-width: 0; isolation: isolate; }
+.vs-track-row.is-hidden .vs-clip, .vs-row-audio:is(.is-muted, .is-quiet) .vs-clip { opacity: .42; }
+.vs-track-row.is-locked .vs-track-lane { background: repeating-linear-gradient(135deg, transparent 0 7px, var(--vs-hover) 7px 8px); }
+.vs-lane-hint { position: sticky; left: calc(var(--vs-head-w) + 12px); display: inline-flex; align-items: center; gap: 6px; height: 100%; padding: 0 12px; color: var(--vs-muted); font-size: var(--vs-fs-sm); white-space: nowrap; pointer-events: none; }
+.vs-tl-empty { position: sticky; left: 0; width: max-content; padding: 18px; color: var(--vs-muted); }
+
+/* ------------------------------------------------------------------------------------------------ clips */
+.vs-clip { position: absolute; top: 1px; bottom: 1px; min-width: 3px; color: #fff; }
+.vs-clip-face { position: absolute; inset: 0; isolation: isolate; border-radius: 5px; overflow: clip; background: #1b1d22; }
+.vs-clip-text .vs-clip-face { background: var(--vs-clip-text-body); }
+.vs-clip-audio .vs-clip-face { background: var(--vs-clip-audio-body); }
+.vs-clip-face > canvas { position: absolute; left: 0; bottom: 0; pointer-events: none; }
+.vs-clip-band { position: relative; display: flex; align-items: center; height: 17px; background: var(--c); }
+.vs-clip-text .vs-clip-band { height: 100%; background: none; box-shadow: inset 3px 0 0 var(--c); }
+.vs-clip-text[data-label] .vs-clip-face { background: color-mix(in srgb, var(--c) 68%, #15161a); }
+.vs-clip-audio .vs-clip-band { z-index: 3; width: max-content; min-width: 100%; max-width: 100%; height: 15px; background: none; color: color-mix(in srgb, var(--vs-clip-audio) 14%, var(--vs-text)); pointer-events: none; }
+.vs-clip-audio[data-label] .vs-clip-face { box-shadow: inset 0 3px 0 var(--c); background: color-mix(in srgb, var(--c) 27%, var(--vs-bg)); }
+/* The name stays in sight while its clip reaches to the left out of the view, and never runs into the marks. */
+.vs-clip-title { flex: 1; display: flex; min-width: 0; }
+.vs-clip-name { position: sticky; left: var(--vs-head-w); min-width: 0; padding: 0 7px; overflow: hidden; font-size: var(--vs-fs-xs); font-weight: 600; line-height: 17px; text-overflow: ellipsis; white-space: nowrap; }
+.vs-clip-text .vs-clip-name { padding-left: 10px; font-size: var(--vs-fs-sm); }
+.vs-clip-audio .vs-clip-name { font-weight: 500; line-height: 15px; pointer-events: auto; }
+.vs-clip-audio.is-low :is(.vs-clip-name, .vs-clip-badges) { border-radius: 0 0 5px 0; background: color-mix(in srgb, var(--vs-clip-audio-body) 86%, transparent); }
+.vs-clip-audio.is-low .vs-clip-badges { border-radius: 0 0 0 5px; }
+/* Room for the grip of a fade that has no length yet. */
+.vs-clip-audio.is-low .vs-clip-name { padding-left: 20px; }
+.vs-clip.is-narrow .vs-clip-name { padding: 0 4px; }
+/* A picture on a low track: one still beside the name instead of a film. */
+.vs-clip.is-still .vs-clip-band { height: 100%; }
+.vs-clip.is-still .vs-clip-face > canvas { z-index: 1; }
+.vs-clip.is-still .vs-clip-name { padding-left: calc(var(--vs-row-h) + 3px); font-size: var(--vs-fs-sm); }
+.vs-clip.is-tiny .vs-clip-name, .vs-clip.is-tiny .vs-clip-ramp { visibility: hidden; }
+.vs-clip.is-narrow .vs-clip-ramp svg + svg { display: none; }
+.vs-clip-badges { flex: none; display: flex; align-items: center; gap: 4px; margin-left: auto; padding: 0 5px 0 2px; }
+.vs-clip-badges:empty { padding: 0; }
+.vs-clip-badges :is(.vs-clip-mark, .vs-clip-ramp) { display: inline-flex; gap: 2px; }
+.vs-clip-speed { font-size: var(--vs-fs-xs); font-weight: 600; line-height: 15px; }
+/* Outlines: hover, partner of the selection, selected, target of an effect. White on a dark rim reads on every colour. */
+.vs-clip-face::after { content: ""; position: absolute; z-index: 6; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09); pointer-events: none; }
+.vs-clip:hover .vs-clip-face::after { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .5); }
+.vs-clip.is-partner .vs-clip-face::after { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .62), inset 0 0 0 2.5px rgba(0, 0, 0, .4); }
+.vs-clip.is-selected .vs-clip-face { box-shadow: 0 0 0 1px rgba(0, 0, 0, .6); }
+.vs-clip.is-selected .vs-clip-face::after { box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3px rgba(0, 0, 0, .5); }
+.vs-clip.is-effect-drop .vs-clip-face::after { box-shadow: inset 0 0 0 2.5px var(--vs-accent); }
+.vs-app.vs-app.vs-app.vs-app .vs-clip:focus-visible { outline: none; }
+.vs-app .vs-clip:focus-visible { z-index: 2; }
+.vs-app .vs-clip:focus-visible .vs-clip-face { outline: 2px solid var(--vs-accent-ink); outline-offset: 0; }
+/* A press focuses the clip too, for its keys; the ring belongs to the keyboard. */
+.vs-app .is-pointing .vs-clip:focus-visible .vs-clip-face { outline: none; }
+/* Locked: dark stripes over the clips and light ones over the free lane. */
+.vs-track-row.is-locked .vs-clip-face::before { content: ""; position: absolute; z-index: 4; inset: 0; background: repeating-linear-gradient(135deg, transparent 0 7px, rgba(0, 0, 0, .34) 7px 9px); pointer-events: none; }
+/* Switched off: pale and hatched. Media missing: a warning ground. */
+.vs-clip.is-disabled .vs-clip-face { opacity: .5; }
+.vs-clip.is-disabled .vs-clip-face::before { content: ""; position: absolute; z-index: 4; inset: 0; background: repeating-linear-gradient(135deg, transparent 0 5px, rgba(255, 255, 255, .24) 5px 6px); pointer-events: none; }
+.vs-clip.is-offline .vs-clip-face { background: repeating-linear-gradient(135deg, #6d2226 0 8px, #551a1e 8px 16px); color: #fff; }
+.vs-clip.is-offline .vs-clip-band { background: rgba(0, 0, 0, .3); color: #fff; }
+/* A clip that a drop would cover, or move to the right. */
+.vs-clip.is-covered { opacity: .38; }
+.vs-clip.is-pushed { opacity: .72; }
+
+.vs-trim { position: absolute; z-index: 5; top: 0; bottom: 0; width: 8px; }
+.vs-trim-start { left: 0; border-radius: 5px 0 0 5px; cursor: var(--vs-cur-trim-start); }
+.vs-trim-end { right: 0; border-radius: 0 5px 5px 0; cursor: var(--vs-cur-trim-end); }
+.vs-trim:hover { background: rgba(255, 255, 255, .88); box-shadow: 0 0 0 1px rgba(0, 0, 0, .45); }
+.vs-clip.is-tiny .vs-trim { width: 25%; }
+.is-locked .vs-trim, .is-readonly .vs-trim, [data-tool="blade"] .vs-trim { display: none; }
+/* The transition stands on the cut, over both clips. */
+.vs-transition { position: absolute; z-index: 4; top: 19px; bottom: 2px; display: flex; align-items: center; justify-content: center; gap: 5px; border-radius: 4px; overflow: hidden; background: rgba(12, 13, 16, .78); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .42); color: #fff; }
+.vs-clip:is(.vs-clip-text, .vs-clip-overlay.is-low) > .vs-transition { top: 2px; }
+.vs-clip-audio > .vs-transition { top: 16px; }
+.vs-transition:hover, .vs-transition.is-selected { box-shadow: inset 0 0 0 1.5px #fff; }
+.vs-transition.is-selected { background: var(--vs-accent-strong); }
+.vs-transition svg { flex: none; pointer-events: none; }
+.vs-transition span { min-width: 0; overflow: hidden; font-size: var(--vs-fs-xs); font-weight: 600; line-height: 14px; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+/* Fade grips and the volume line: the press areas are the elements, the dots inside are only drawn. */
+.vs-fade-grip { position: absolute; z-index: 4; cursor: ew-resize; }
+.vs-fade-grip i { position: absolute; width: 9px; height: 9px; margin: -4.5px; border-radius: 5px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .6); opacity: 0; pointer-events: none; }
+.vs-clip:is(:hover, .is-selected) .vs-fade-grip i { opacity: 1; }
+.vs-fade-grip:hover i { box-shadow: 0 0 0 1px rgba(0, 0, 0, .6), 0 0 0 3.5px rgba(255, 255, 255, .45); }
+.vs-volume-hit { position: absolute; z-index: 2; left: 10px; right: 10px; height: 14px; cursor: ns-resize; }
+.vs-volume-hit::before { content: ""; position: absolute; inset: 6px 0; background: #fff; opacity: 0; pointer-events: none; }
+.vs-clip.is-low .vs-volume-hit::before { inset: 8px 0 4px; }
+.vs-volume-hit:hover::before, [data-drag="volume"] .vs-clip.is-selected .vs-volume-hit::before { opacity: .55; }
+[data-timeline]:is([data-tool="trim"], [data-tool="blade"]) :is(.vs-fade-grip, .vs-volume-hit) { display: none; }
+
+[data-timeline][data-tool="trim"] .vs-clip { cursor: var(--vs-cur-slip); }
+[data-timeline][data-tool="trim"][data-cut="roll"] .vs-trim, [data-timeline][data-trim-mode="roll"] * { cursor: var(--vs-cur-roll); }
+[data-timeline][data-tool="blade"] :is(.vs-clip, .vs-transition) { cursor: var(--vs-cur-blade); }
+[data-timeline][data-tool] .is-locked .vs-clip { cursor: default; }
+[data-timeline][data-trim-mode="slip"] :is(.vs-tl-content, .vs-clip) { cursor: var(--vs-cur-slip); }
+[data-timeline][data-trim-mode="slide"] :is(.vs-tl-content, .vs-clip) { cursor: var(--vs-cur-slide); }
+[data-timeline][data-drag="move"] :is(.vs-tl-content, .vs-clip, .vs-clip *) { cursor: grabbing; }
+[data-timeline]:is([data-drag="edge"], [data-drag="fade"], [data-drag="marker"], [data-drag="range"]) .vs-tl-content { cursor: ew-resize; }
+[data-timeline][data-drag="volume"] .vs-tl-content { cursor: ns-resize; }
+
+/* ------------------------------------------------------------------------------------------------ feedback */
+.vs-bubble { position: absolute; z-index: 30; padding: 0 8px; border-radius: 4px; transform: translate(-50%, -100%); background: #f4f5f7; box-shadow: 0 2px 8px rgba(0, 0, 0, .4); color: #15171b; font-size: var(--vs-fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 22px; white-space: nowrap; pointer-events: none; }
+.vs-bubble small { margin-left: 4px; color: #565b66; font-size: inherit; font-weight: 500; }
+.vs-blade-line, .vs-snap-mark { position: absolute; z-index: 7; left: 0; width: 1px; background: var(--vs-text); pointer-events: none; }
+.vs-snap-mark { top: var(--vs-ruler-h); bottom: 0; width: 2px; margin-left: -1px; background: #ffc14d; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); }
+.vs-blade-line { box-shadow: 0 0 0 1px rgba(0, 0, 0, .3); }
+.vs-band { position: absolute; z-index: 5; border: 1px solid var(--vs-text); background: color-mix(in srgb, var(--vs-text) 12%, transparent); pointer-events: none; }
+.vs-drop { position: absolute; z-index: 6; display: flex; align-items: center; border: 2px solid var(--vs-accent); border-radius: 5px; overflow: clip; background: color-mix(in srgb, var(--vs-accent) 42%, #101216); color: #fff; font-size: var(--vs-fs-sm); font-weight: 600; white-space: nowrap; pointer-events: none; }
+.vs-drop span { position: sticky; left: var(--vs-head-w); padding: 0 8px; }
+.vs-drop.is-insert { border-left-width: 5px; }
+.vs-drop.is-refused { border-color: var(--vs-danger); border-style: dashed; background: rgba(60, 16, 18, .72); }
+/* A transition dragged over a clip marks the cut it would take: the start edge or the end edge of the clip. */
+.vs-clip:is(.is-cut-drop-before, .is-cut-drop-after)::before { content: ""; position: absolute; z-index: 7; top: 0; bottom: 0; width: 5px; border-radius: 2px; background: var(--vs-accent); box-shadow: 0 0 0 1.5px #fff; pointer-events: none; }
+.vs-clip.is-cut-drop-before::before { left: -3px; }
+.vs-clip.is-cut-drop-after::before { right: -3px; }
+.vs-vscroll { position: absolute; z-index: 9; right: calc(var(--vs-meter-w) + 2px); top: calc(var(--vs-tools-h) + var(--vs-ruler-h) + 2px); bottom: calc(var(--vs-overview-h) + 2px); width: 6px; pointer-events: none; }
+.vs-vscroll i { position: absolute; left: 1px; width: 4px; border-radius: 2px; background: color-mix(in srgb, var(--vs-text) 40%, transparent); }
+
+/* ------------------------------------------------------------------------------------------------ overview strip */
+.vs-overview-row { flex: none; display: flex; align-items: center; height: var(--vs-overview-h); margin-right: var(--vs-meter-w); border-top: 1px solid var(--vs-border); background: var(--vs-bg); }
+.vs-overview-info { flex: none; width: var(--vs-head-w); padding: 0 12px; overflow: hidden; color: var(--vs-muted); font-size: var(--vs-fs-xs); line-height: 15px; white-space: nowrap; }
+.vs-overview { position: relative; flex: 1; align-self: stretch; min-width: 0; margin: 0 8px 0 0; border: solid transparent; border-width: 2.5px 0; background: none; cursor: pointer; touch-action: none; }
+.vs-overview canvas { display: block; position: relative; width: 100%; height: 100%; pointer-events: none; }
+.vs-overview-marks { position: absolute; inset: 0; overflow: clip; border-radius: 2px; pointer-events: none; }
+.vs-overview-shade { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--vs-text) 9%, transparent); }
+.vs-overview-mark { position: absolute; top: 0; height: 3px; width: 2px; background: color-mix(in srgb, var(--vs-marker-color, var(--vs-label-blue)) 70%, var(--vs-text)); }
+.vs-overview-window { position: absolute; top: -1px; bottom: -1px; border-radius: 3px; background: color-mix(in srgb, var(--vs-text) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--vs-text) 60%, transparent); cursor: grab; }
+.vs-overview-window:active { cursor: grabbing; }
+.vs-overview-window b { position: absolute; top: -2px; bottom: -2px; width: 14px; cursor: ew-resize; }
+.vs-overview-window b::before { content: ""; position: absolute; top: 2px; bottom: 2px; width: 5px; background: color-mix(in srgb, var(--vs-text) 78%, transparent); pointer-events: none; }
+.vs-overview-window b[data-overview-edge="start"] { left: -9px; }
+.vs-overview-window b[data-overview-edge="start"]::before { right: 0; border-radius: 3px 0 0 3px; }
+.vs-overview-window b[data-overview-edge="end"] { right: -9px; }
+.vs-overview-window b[data-overview-edge="end"]::before { left: 0; border-radius: 0 3px 3px 0; }
+.vs-overview-needle { position: absolute; z-index: 1; left: 0; top: -1px; bottom: -1px; width: 1.5px; background: var(--vs-playhead); pointer-events: none; }
+
+/* ------------------------------------------------------------------------------------------------ level meter */
+.vs-meter { position: absolute; z-index: 1; top: var(--vs-tools-h); right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; width: var(--vs-meter-w); border-left: 1px solid var(--vs-border); background: var(--vs-panel); }
+.vs-meter canvas { flex: 1; width: 43px; min-height: 0; }
+.vs-app .vs-meter-mute { color: var(--vs-muted); }
+.vs-app .vs-meter-mute[aria-pressed="true"] { background: var(--vs-on); color: var(--vs-warn); }
+
+/* Colours for the canvases, which know neither custom properties nor color-mix(). */
+.vs-tint-wave { color: var(--vs-wave); }
+.vs-tint-peak { color: var(--vs-wave-peak); }
+.vs-tint-line { color: color-mix(in srgb, var(--vs-text) 78%, transparent); }
+.vs-tint-shade { color: color-mix(in srgb, var(--vs-bg) 58%, transparent); }
+.vs-tint-label { color: var(--vs-muted); }
+.vs-tint-off { color: color-mix(in srgb, var(--vs-text) 11%, transparent); }
+.vs-tint-track { color: var(--vs-track); }
+.vs-tint-control { color: var(--vs-control); }
+.vs-tint-video { color: #7b8bd6; }
+.vs-tint-overlay { color: #c98645; }
+.vs-tint-text { color: #c26fa9; }
+.vs-tint-audio { color: #3fa99b; }
+
+/* ------------------------------------------------------------------------------------------------ keyframe strip */
+/* Rows after the selected clip's track row. A .vs-kf-row is not a track row (no data-track-row, no .vs-track-lane), so the
+   timeline's drags, rubber band, drops and blade pass it by. The shape of a key shows its easing: diamond = linear,
+   circle = eased, square = hold, dashed = mixed. */
+.vs-kf-strip { border-bottom: 1px solid var(--vs-border); background: color-mix(in srgb, var(--vs-text) 3%, transparent); }
 .vs-kf-strip .vs-kf-row { display: flex; height: 22px; }
 .vs-kf-strip .vs-kf-row.vs-kf-summary { height: 28px; }
-.vs-kf-strip .vs-kf-row + .vs-kf-row { border-top: 1px dashed var(--vs-border); }
-.vs-kf-rowhead { position: sticky; left: 0; z-index: 6; flex: 0 0 var(--vs-head-w); display: flex; align-items: center; gap: 4px; min-width: 0; padding: 0 6px 0 10px; background: var(--vs-side); border-right: 1px solid var(--vs-border); box-shadow: var(--vs-side-edge); color: var(--vs-muted); font-size: 11.5px; }
-.vs-kf-row:not(.vs-kf-summary) .vs-kf-rowhead { padding-left: 36px; }
+.vs-kf-strip .vs-kf-row + .vs-kf-row { box-shadow: inset 0 1px 0 var(--vs-border); }
+.vs-kf-rowhead { position: sticky; z-index: 6; left: 0; flex: 0 0 var(--vs-head-w); display: flex; align-items: center; gap: 4px; min-width: 0; padding: 0 8px 0 6px; border-right: 1px solid var(--vs-border); background: var(--vs-panel); color: var(--vs-muted); font-size: var(--vs-fs-xs); }
+.vs-kf-row:not(.vs-kf-summary) .vs-kf-rowhead { padding-left: 38px; }
 .vs-kf-rowname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vs-app .vs-kf-chevron { flex: 0 0 auto; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--vs-muted); }
-.vs-app .vs-kf-chevron:hover { background: var(--vs-control-hover); color: var(--vs-text); }
+.vs-app .vs-kf-chevron { flex: none; display: grid; place-items: center; width: 28px; min-width: 0; height: 28px; min-height: 0; padding: 0; border: 0; border-radius: 4px; background: none; box-shadow: none; color: var(--vs-muted); --ring: -2px; }
+.vs-app .vs-kf-chevron:hover { background: var(--vs-hover); color: var(--vs-text); }
 .vs-kf-track { position: relative; height: 100%; }
-.vs-kf-extent { position: absolute; top: 3px; bottom: 3px; border-radius: 5px; background: color-mix(in srgb, var(--vs-accent) 10%, transparent); pointer-events: none; }
-.vs-app .vs-kf-diamond { position: absolute; z-index: 2; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; padding: 0; border: 0; background: transparent; cursor: ew-resize; touch-action: none; }
-.vs-kf-diamond::before { content: ""; position: absolute; inset: 3px; transform: rotate(45deg); border: 1.5px solid var(--vs-text); border-radius: 2px; background: var(--vs-well-c); }
-.vs-kf-diamond.vs-kf-e-ease_in::before, .vs-kf-diamond.vs-kf-e-ease_out::before, .vs-kf-diamond.vs-kf-e-ease_in_out::before { transform: none; border-radius: 50%; }
+.vs-kf-extent { position: absolute; top: 3px; bottom: 3px; border-radius: 4px; background: color-mix(in srgb, var(--vs-text) 8%, transparent); pointer-events: none; }
+.vs-app .vs-kf-diamond { position: absolute; z-index: 2; top: 50%; width: 22px; min-width: 0; height: 22px; min-height: 0; margin: -11px 0 0 -11px; padding: 0; border: 0; border-radius: 4px; background: none; box-shadow: none; cursor: ew-resize; touch-action: none; --ring: -2px; }
+.vs-kf-diamond::before { content: ""; position: absolute; inset: 6px; transform: rotate(45deg); border: 1.5px solid var(--vs-text); border-radius: 2px; background: var(--vs-panel); pointer-events: none; }
+.vs-kf-diamond:is(.vs-kf-e-ease_in, .vs-kf-e-ease_out, .vs-kf-e-ease_in_out)::before { transform: none; border-radius: 50%; }
 .vs-kf-diamond.vs-kf-e-hold::before { transform: none; border-radius: 1px; }
 .vs-kf-diamond.vs-kf-e-mixed::before { border-style: dashed; }
-.vs-kf-diamond[aria-pressed="true"]::before { border-color: #fff; background: var(--vs-accent); }
-.vs-app .vs-kf-diamond:focus-visible { outline: 2px solid var(--vs-accent); outline-offset: 0; border-radius: 4px; }
+.vs-kf-diamond:hover::before { background: color-mix(in srgb, var(--vs-text) 40%, var(--vs-panel)); }
+.vs-kf-diamond[aria-pressed="true"]::before { background: var(--vs-text); }
 .vs-kf-strip.is-readonly .vs-kf-diamond { cursor: default; }
-
-/* Speed ramps (2b): the speed lane (log scale, 0.25x at the bottom, 16x at the top; RAMP_LANE in
-   video-studio-keyframes.js matches the 48 px height), the clip badge and the inspector's Animation section. */
+/* The speed lane (log scale, 0.25x at the bottom, 16x at the top; RAMP_LANE in video-studio-keyframes.js matches the 48 px). */
 .vs-kf-strip .vs-kf-row.vs-speed-lane { height: 48px; }
 .vs-speed-curve { position: absolute; top: 0; height: 100%; overflow: visible; pointer-events: none; }
-.vs-speed-curve path { fill: none; stroke: var(--vs-accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.vs-speed-curve path { fill: none; stroke: var(--vs-accent-ink); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .vs-speed-curve .vs-speed-one { stroke: var(--vs-border-strong); stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
-.vs-app .vs-ramp-point { position: absolute; z-index: 2; width: 12px; height: 12px; margin: -6px 0 0 -6px; padding: 0; border: 2px solid var(--vs-text); border-radius: 50%; background: var(--vs-well-c); cursor: move; touch-action: none; }
-.vs-app .vs-ramp-point.vs-kf-e-hold { border-radius: 2px; }
-.vs-app .vs-ramp-point:focus-visible { outline: 2px solid var(--vs-accent); outline-offset: 2px; }
+.vs-app .vs-ramp-point { position: absolute; z-index: 2; width: 22px; min-width: 0; height: 22px; min-height: 0; margin: -11px 0 0 -11px; padding: 0; border: 0; border-radius: 4px; background: none; box-shadow: none; cursor: move; touch-action: none; --ring: -2px; }
+.vs-ramp-point::before { content: ""; position: absolute; inset: 5px; border: 2px solid var(--vs-text); border-radius: 50%; background: var(--vs-panel); pointer-events: none; }
+.vs-ramp-point:is(:hover, [aria-pressed="true"])::before { background: var(--vs-text); }
+.vs-ramp-point.vs-kf-e-hold::before { border-radius: 2px; }
 .vs-kf-strip.is-readonly .vs-ramp-point { cursor: default; }
-.vs-clip-ramp { display: inline-flex; align-items: center; gap: 1px; padding: 0 3px; border-radius: 4px; background: rgba(0, 0, 0, .4); }
+
+/* ------------------------------------------------------------------------------------------------ marker popover */
+.vs-marker-pop { display: grid; gap: 12px; }
+.vs-marker-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.vs-marker-head strong { font-weight: 600; }
+.vs-marker-pop .vs-hint { margin: 0; }
+.vs-marker-pop .vs-swatches { justify-content: space-between; }
+.vs-marker-actions { display: flex; align-items: center; gap: 8px; }
+.vs-marker-actions [data-marker-cancel] { margin-left: auto; }
+
+/* ------------------------------------------------------------------------------------------------ widths */
+@container vs-app (max-width: 920px) {
+    .vs-context-help { visibility: hidden; }
+}
+@container vs-app (max-width: 860px) {
+    .vs-timeline-toolbar { gap: 6px; }
+    .vs-app .vs-zoom-range { width: 84px; }
+}
+/* Phones: the heads carry one button, and overview, meter and the finer tools step back. */
+@container vs-app (max-width: 650px) {
+    .vs-app .vs-timeline-panel { --vs-head-w: 44px; --vs-meter-w: 0px; --vs-overview-h: 0px; }
+    .vs-app .vs-timeline-toolbar { flex-wrap: nowrap; justify-content: space-between; gap: 0; padding: 0 4px; }
+    .vs-app .vs-timeline-toolbar .vs-icon-button { width: 40px; height: 40px; }
+    .vs-context-help, .vs-tool-toggles, .vs-app .vs-zoom-range, .vs-zoom :is([data-action="zoom-in"], [data-action="zoom-out"]), .vs-app .vs-timeline-panel :is(.vs-meter, .vs-overview-row, .vs-vscroll) { display: none; }
+    .vs-app .vs-track-label { grid-template: 1fr / 4px 40px; gap: 0; padding: 0; }
+    .vs-app .vs-track-label .vs-track-target { width: 40px; height: 40px; }
+    .vs-app .vs-track-label .vs-track-rename { position: absolute; z-index: 1; left: 4px; width: 200px; height: 34px; }
+    .vs-ruler-label { padding: 0; }
+    .vs-ruler-label > * { display: none; }
+    .vs-trim { width: 14px; }
+    .vs-kf-rowhead, .vs-kf-row:not(.vs-kf-summary) .vs-kf-rowhead { padding: 0 2px; }
+    .vs-kf-rowname { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .vs-app .vs-track-tools button { transition: none; }
+}
+@media (forced-colors: active) {
+    .vs-clip.is-selected .vs-clip-face { outline: 2px solid Highlight; }
+    .vs-playhead { background: Highlight; }
+}
