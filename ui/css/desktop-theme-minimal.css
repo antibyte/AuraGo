@@ -13,11 +13,12 @@
    Typography carries the look: Geist at 400/500, small capitals with wide tracking for titles and section labels.
    Icons are grayscale and gain their colour under the pointer. One soft shadow lifts the active window and floating
    panels; everything else is a hairline. Motion is a calm 100-200 ms fade with a few pixels of travel.
-   Geist (Vercel), SIL Open Font License 1.1, listed in THIRD_PARTY_LIBRARIES.md. */
+   Geist (Vercel), SIL Open Font License 1.1, listed in THIRD_PARTY_LIBRARIES.md; Greek is excluded, see fonts/fonts.css. */
 
 @font-face {
     font-family: "Desktop Theme Geist";
     src: url('/fonts/Geist-Light.woff2') format('woff2');
+    unicode-range: U+0000-036F, U+0400-10FFFF;
     font-weight: 300;
     font-style: normal;
     font-display: swap;
@@ -25,6 +26,7 @@
 @font-face {
     font-family: "Desktop Theme Geist";
     src: url('/fonts/Geist-Regular.woff2') format('woff2');
+    unicode-range: U+0000-036F, U+0400-10FFFF;
     font-weight: 400;
     font-style: normal;
     font-display: swap;
@@ -32,6 +34,7 @@
 @font-face {
     font-family: "Desktop Theme Geist";
     src: url('/fonts/Geist-Medium.woff2') format('woff2');
+    unicode-range: U+0000-036F, U+0400-10FFFF;
     font-weight: 500;
     font-style: normal;
     font-display: swap;
@@ -39,6 +42,7 @@
 @font-face {
     font-family: "Desktop Theme Geist";
     src: url('/fonts/Geist-SemiBold.woff2') format('woff2');
+    unicode-range: U+0000-036F, U+0400-10FFFF;
     font-weight: 600;
     font-style: normal;
     font-display: swap;

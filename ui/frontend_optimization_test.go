@@ -449,6 +449,7 @@ func TestChatThemeEffectsRegistryLoadsHeavyAssets(t *testing.T) {
 		"/js/vendor/three.min.js",
 		"/js/vendor/GLTFLoader.min.js",
 		"/js/vendor/DRACOLoader.min.js",
+		"/js/vendor/chat-threedee/threedee-stage.js",
 		"/js/chat/threedee-shader.js",
 		"/js/chat/threedee-fold.js",
 		"'sandstorm'",

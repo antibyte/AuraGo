@@ -30,8 +30,8 @@ func TestThreeDeeThemeLoadsLocalDracoRobotAssets(t *testing.T) {
 		t.Fatal("DRACOLoader must load after GLTFLoader")
 	}
 	for _, asset := range []string{
-		"3d/robot.glb",
-		"3d/redrobot.glb",
+		"3d/chat-threedee/v1/robot-white.glb",
+		"3d/chat-threedee/v1/robot-red.glb",
 		"js/vendor/GLTFLoader.min.js",
 		"js/vendor/DRACOLoader.min.js",
 		"js/vendor/draco/draco_wasm_wrapper.js",
@@ -47,8 +47,9 @@ func TestThreeDeeThemeLoadsLocalDracoRobotAssets(t *testing.T) {
 		"new THREE.DRACOLoader()",
 		"setDecoderPath('/js/vendor/draco/')",
 		"loader.setDRACOLoader(dracoLoader)",
-		"loader.load('/3d/robot.glb'",
-		"loader.load('/3d/redrobot.glb'",
+		"const ROBOT_WHITE_MODEL_URL = '/3d/chat-threedee/v1/robot-white.glb';",
+		"const ROBOT_RED_MODEL_URL = '/3d/chat-threedee/v1/robot-red.glb';",
+		"loader.load(url, onLoad, undefined, onError);",
 	} {
 		if !strings.Contains(shader, marker) {
 			t.Fatalf("threedee-shader.js must use local DRACO GLB loading marker %q", marker)
@@ -59,12 +60,44 @@ func TestThreeDeeThemeLoadsLocalDracoRobotAssets(t *testing.T) {
 	}
 }
 
+// Phones, reduced motion and browsers without WebGL see a still picture of the duel instead of the scene.
+func TestThreeDeeStillPicturesReplaceTheScene(t *testing.T) {
+	t.Parallel()
+
+	css := readDesktopAssetText(t, "css/chat-themes.css")
+	for _, still := range []string{"poster.webp", "poster-portrait.webp"} {
+		path := "3d/chat-threedee/v1/" + still
+		if !strings.Contains(css, "url('/"+path+"?v=") {
+			t.Errorf("the ThreeDee page background must show %s", path)
+		}
+		if _, err := Content.ReadFile(path); err != nil {
+			t.Errorf("still picture missing: %v", err)
+		}
+	}
+}
+
+// Drawing before the robots and shader programs are ready froze the chat for several seconds on theme start.
+func TestThreeDeeStageWaitsForRobotsAndShaders(t *testing.T) {
+	t.Parallel()
+
+	shader := readDesktopAssetText(t, "js/chat/threedee-shader.js")
+	wait := strings.Index(shader, "realTime - startedAt < STAGE_ROBOT_WAIT) return;")
+	prepare := strings.LastIndex(shader, "stage.prepare()")
+	draw := strings.LastIndex(shader, "stage.render(stageFrame);")
+	if wait < 0 || prepare < wait || draw < prepare {
+		t.Fatalf("the stage must wait for robots (%d), then prepare shaders (%d), then draw (%d)", wait, prepare, draw)
+	}
+	if !strings.Contains(shader, "stage.compile()") {
+		t.Fatal("the stage must start its shader builds in parallel")
+	}
+}
+
 func TestThreeDeeRobotAssetsUseDracoCompression(t *testing.T) {
 	t.Parallel()
 
 	for _, asset := range []string{
-		"3d/robot.glb",
-		"3d/redrobot.glb",
+		"3d/chat-threedee/v1/robot-white.glb",
+		"3d/chat-threedee/v1/robot-red.glb",
 	} {
 		data, err := Content.ReadFile(asset)
 		if err != nil {
@@ -141,15 +174,14 @@ func TestThreeDeeRobotsRequireCloseRangeAndReactToHits(t *testing.T) {
 		"target.velocity.x += recoil.x * ROBOT_HIT_RECOIL",
 		"target.state.hitFlash",
 		"target.state.hits",
-		"function createJetFlameSprite",
-		"const RED_ROBOT_FOOT_JET_OFFSETS =",
-		"[0, ROBOT_FOOT_JET_UNDERSIDE_Y, -0.25]",
-		"[0, ROBOT_FOOT_JET_UNDERSIDE_Y, 0.25]",
-		"RED_ROBOT_FOOT_JET_OFFSETS.map",
-		"kind: 'robotJetFlame'",
+		// the flames come from the nozzle bones of the rig, drawn by jets.js
+		"window.AuraThreeDeeStage.createJets({",
+		"nozzles: bot.rig.jets",
+		"function updateRobotJets(bot, dt, t)",
+		"bot.jets.update(dt, view);",
 		"function spawnEnergyExplosion",
 		"kind: 'energyImpactCore'",
-		"kind: 'energyImpactSpark'",
+		"emitSparks('energyImpactSpark'",
 		"kind: 'energyImpactRing'",
 	} {
 		if !strings.Contains(shader, marker) {
@@ -170,7 +202,7 @@ func TestThreeDeeSuperweaponHitsSpawnRobotSmokeAndDebris(t *testing.T) {
 		"lastDamageSmokeAt: -999",
 		"function spawnRobotDamageDebris(target, damage)",
 		"kind: 'robotDebrisShard'",
-		"kind: 'robotDamageSmoke'",
+		"fireEmit('smoke', _firePoint, 0.3, 1.6, 0.35);",
 		"function updateRobotDamageSmoke(t)",
 		"target.state.smokeUntil = Math.max(target.state.smokeUntil || -999, globalTime + ROBOT_SUPER_DAMAGE_SMOKE_DURATION);",
 		"spawnRobotDamageDebris(target, damage);",
@@ -188,42 +220,35 @@ func TestThreeDeeRobotHitsCreateMeshDentsAndScorchMarks(t *testing.T) {
 
 	shader := readDesktopAssetText(t, "js/chat/threedee-shader.js")
 	for _, marker := range []string{
-		"const ROBOT_DAMAGE_DENT_RADIUS =",
-		"const ROBOT_DAMAGE_DENT_DEPTH =",
-		"const ROBOT_DAMAGE_MAX_DENT_OFFSET =",
-		"const ROBOT_DAMAGE_DECAL_OFFSET =",
-		"const ROBOT_DAMAGE_MAX_SCORCH_MARKS =",
-		"damageMeshes: []",
-		"damageScorchMarks: []",
-		"node.geometry = node.geometry.clone();",
-		"robotDamageBasePositions",
-		"position.setUsage(THREE.DynamicDrawUsage)",
 		"function robotAimPoint",
 		"function resolveRobotDamageImpact",
 		"function intersectRobotDamageBox",
 		"function applyRobotDamage",
-		"function applyRobotMeshDent",
-		"function spawnRobotScorchMarks",
+		"target.damage.add(damage, isSuper);",
 		"const targetPosition = robotAimPoint(target);",
 		"const targetPosition = robotAimPoint(projectile.target);",
 		"const damage = resolveRobotDamageImpact(target, impactPosition, impactDirection);",
-		"const basePositions = mesh.geometry.userData.robotDamageBasePositions;",
-		"const offsetLength = Math.hypot(currentOffsetX, currentOffsetY, currentOffsetZ);",
-		"const offsetScale = Math.min(1, ROBOT_DAMAGE_MAX_DENT_OFFSET / offsetLength);",
-		"new THREE.MeshBasicMaterial",
-		"new THREE.PlaneGeometry(1, 1)",
-		"scorch.quaternion.setFromUnitVectors",
-		"scorch.position.copy(damage.position).addScaledVector(damage.normal, ROBOT_DAMAGE_DECAL_OFFSET);",
-		"robot-damage-scorch",
-		"target.damageScorchMarks.push(scorch);",
-		"position.needsUpdate = true;",
-		"mesh.geometry.computeVertexNormals();",
 		"applyRobotDamage(target, impactPosition, recoil, isSuper);",
 	} {
 		if !strings.Contains(shader, marker) {
 			t.Fatalf("threedee-shader.js missing robot damage marker %q", marker)
 		}
 	}
+	// the dents and scorch marks of the skinned models are bounded uniforms in robot-damage.js
+	damage := readDesktopAssetText(t, "js/chat/threedee/robot-damage.js")
+	for _, marker := range []string{
+		"export const DAMAGE_MARKS =",
+		"const DENT_RADIUS =",
+		"const DENT_DEPTH =",
+		"const DENT_MAX =",
+		"dir.w = Math.min(DENT_MAX / unit, dir.w + depth * 0.45);",
+		"next = (next + 1) % DAMAGE_MARKS;",
+	} {
+		if !strings.Contains(damage, marker) {
+			t.Fatalf("robot-damage.js missing robot damage marker %q", marker)
+		}
+	}
+
 	if strings.Contains(shader, "const scorch = new THREE.Sprite") ||
 		strings.Contains(shader, "new THREE.SpriteMaterial({\n                map: texture,") {
 		t.Fatal("robot scorch marks should be surface-aligned decals, not camera-facing sprites")
@@ -437,7 +462,6 @@ func TestThreeDeeRobotThrustersUseUndersideOffsetsAndFadingRipples(t *testing.T)
 
 	shader := readDesktopAssetText(t, "js/chat/threedee-shader.js")
 	for _, marker := range []string{
-		"const ROBOT_FOOT_JET_UNDERSIDE_Y =",
 		"const ROBOT_THRUSTER_RIPPLE_LIFETIME =",
 		"const ROBOT_THRUSTER_RIPPLE_MAX_ACTIVE_PER_ROBOT =",
 		"const ROBOT_THRUSTER_RIPPLE_WIDTH =",
@@ -457,7 +481,7 @@ func TestThreeDeeRobotThrustersUseUndersideOffsetsAndFadingRipples(t *testing.T)
 		"if (ignoreOwner && ripple.owner === ignoreOwner) continue;",
 		"const sampleOptions = bot && bot.id ? { ignoreRobotOwner: bot.id, ignoreRobotFeedbackWaves: true } : { ignoreRobotFeedbackWaves: true };",
 		"updateRobotThrusterRipples(t);",
-		"new THREE.Vector3(0, ROBOT_FOOT_JET_UNDERSIDE_Y, 0)",
+		"nozzles: bot.rig.jets",
 		"const owner = bot.id || 'robot';",
 		"owner,",
 		"activeForRobot >= ROBOT_THRUSTER_RIPPLE_MAX_ACTIVE_PER_ROBOT",
@@ -491,8 +515,9 @@ func TestThreeDeeWaveRenderingUsesSmoothFrameCadence(t *testing.T) {
 	for _, marker := range []string{
 		"const DEFAULT_FRAME_INTERVAL = 1000 / 60;",
 		"const elapsed = lastFrame > 0 ? (time - lastFrame) : DEFAULT_FRAME_INTERVAL;",
-		"surfaceGeometry.computeVertexNormals();",
-		"surfaceGeometry.attributes.normal.needsUpdate = true;",
+		// the water is drawn by the stage: every frame hands it the state of the waves, no interval, no toggle
+		"stageFrame.water = fillWaterFrame(t);",
+		"stage.render(stageFrame);",
 	} {
 		if !strings.Contains(shader, marker) {
 			t.Fatalf("threedee-shader.js missing smooth wave frame cadence marker %q", marker)
@@ -505,7 +530,7 @@ func TestThreeDeeWaveRenderingUsesSmoothFrameCadence(t *testing.T) {
 		t.Fatal("ThreeDee waves should not manually skip requestAnimationFrame ticks")
 	}
 	if strings.Contains(shader, "NORMAL_RECOMPUTE_INTERVAL") || strings.Contains(shader, "normalFrameToggle %") {
-		t.Fatal("surface normals should update every visible wave frame to avoid lighting jumps")
+		t.Fatal("the water should follow every visible wave frame to avoid lighting jumps")
 	}
 }
 

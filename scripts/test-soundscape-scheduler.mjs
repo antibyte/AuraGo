@@ -46,6 +46,23 @@ assert.equal(gate('done', 105), true);
 assert.equal(gate('error', 200), true);
 assert.equal(gate('done', 201), false, 'success chime after an error');
 
+// Scene sounds share one gap across types; priority skips it, and a refusal leaves the own gap untouched.
+const scene = engine.eventGate();
+assert.equal(scene('scene:laser', 10, 1, 0.3), true);
+assert.equal(scene('scene:hit', 10.1, 1, 0.3), false);
+assert.equal(scene('sent', 10.1, 0, 0.3), true, 'chat sounds ignore the scene gap');
+assert.equal(scene('scene:boom', 10.1, 1, 0.3, true), true);
+assert.equal(scene('scene:hit', 10.3, 1, 0.3), false, 'a priority sound restarts the scene gap');
+assert.equal(scene('scene:hit', 10.5, 1, 0.3), true, 'refused calls used up the gap of the event');
+assert.equal(scene('scene:boom', 10.6, 1, 0.3, true), false, 'priority keeps its own minGapS');
+
+// Event detail: clamped, and anything but a finite number leaves the manifest value.
+assert.deepEqual(engine.shotTweak({ pan: -3, gainDb: 20, rate: 0.1 }), { pan: -1, gainDb: 6, rate: 0.5 });
+assert.deepEqual(engine.shotTweak({ pan: 0.4, gainDb: -99, rate: 9 }), { pan: 0.4, gainDb: -24, rate: 2 });
+const neutral = { pan: undefined, gainDb: 0, rate: 1 };
+assert.deepEqual(engine.shotTweak({ pan: '0.5', gainDb: NaN, rate: Infinity }), neutral);
+assert.deepEqual(engine.shotTweak(null), neutral);
+
 // Ducking: -18 dB, silence wins while a microphone is open.
 const reasons = new Map();
 assert.equal(engine.duckGain(reasons), 1);
