@@ -6080,6 +6080,10 @@ registration lives in `internal/desktop/types.go`.
   the first row of the app where the slot is refused. It gives way in measured steps and never overlaps.
 - `shellPart()` answers null when a Code Studio window is closed or not built; only `render()`
   writes the frame, because it also wires it.
+- One rule in `code-studio.css` gives every Code Studio control its pressed look: buttons, tabs, options, rows
+  and menu items, also in popovers and dialogs. New controls use one of these elements or roles and set no
+  `:active` colours of their own. A new root on the body, or a frame that lights up for the button in it, joins
+  that rule. Verify `TestCodeStudioSurfacePressedLookBrowser`.
 - Code Studio writes no keyboard shortcuts on `(hover: none) and (pointer: coarse)`, apart from
   the overview that lists them. Verify `TestCodeStudioSurfaceTouchShowsNoShortcutsBrowser`.
 - The command palette captures its originating window and uses

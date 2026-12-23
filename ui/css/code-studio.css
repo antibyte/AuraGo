@@ -83,6 +83,18 @@
     padding-right: var(--cs-gap);
 }
 
+/* Pressed: one look for every control, a thin layer over whatever background it has. A row or tab shows it only when it is
+   pressed itself and not a button in it. Where the frame around a button lights up under the pointer, the frame shows it. */
+.desktop-body :is(.code-studio, .cs-deck, .cs-popover, .cs-modal-backdrop, .cs-shortcut-overlay, .cs-command-palette-backdrop)
+    :is(button, [role="button"], [role="tab"], [role="option"], .cs-row, .cs-menu-item):active:not(:disabled, [aria-disabled="true"],
+    :has(:is(button, [role="button"]):active), .cs-git-change, .cs-replace-preview, .cs-deck-palette),
+.cs-tab:active .cs-tab-close,
+.cs-git-change-row:has(> .cs-git-change:active),
+.cs-replace-match:has(> .cs-replace-preview:active),
+.cs-deck-center:active:not(:has(> .cs-deck-project:active)) {
+    background-image: linear-gradient(color-mix(in srgb, var(--cs-text) 10%, transparent) 0 100%);
+}
+
 .cs-rail {
     display: flex;
     flex: none;
@@ -110,7 +122,6 @@
 
 .cs-rail-btn:hover { background: var(--cs-hover); color: var(--cs-text); }
 .cs-rail-btn.is-active { background: var(--cs-isle); color: var(--cs-text); }
-.cs-rail-btn:active { background: var(--cs-active); }
 
 .cs-rail-btn.is-active::before {
     content: "";

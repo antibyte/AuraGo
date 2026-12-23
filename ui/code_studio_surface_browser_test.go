@@ -417,6 +417,50 @@ func TestCodeStudioSurfaceTouchShowsNoShortcutsBrowser(t *testing.T) {
 	}
 }
 
+// A press shows on the control itself, never on a row or tab around the button that is pressed.
+func TestCodeStudioSurfacePressedLookBrowser(t *testing.T) {
+	page, check, _, _ := newCodeStudioSurface(t, 1500, 900)
+	check("ready", `async()=>{
+		const id=csState().windowId;
+		await CodeStudioApp.openFile('/workspace/main.go');CodeStudioApp.command('showView',['git'],id);
+		await csWait(()=>csShown(csRoot().querySelector('.cs-git-change')),5000);
+		// Nothing is run by the presses of this test.
+		addEventListener('click',event=>{if(event.isTrusted){event.preventDefault();event.stopImmediatePropagation();}},true);
+		window.csLit=()=>[...document.querySelectorAll('.code-studio *, .cs-deck *')].filter(el=>el.matches(':active')&&getComputedStyle(el).backgroundImage!=='none').map(el=>el.classList[0]||el.tagName).join(' ');
+		return '';
+	}`)
+	for _, step := range []struct{ view, control, lit string }{
+		{"git", ".cs-rail-btn[data-activity=files]", "cs-rail-btn"},
+		{"git", ".cs-git .cs-btn", "cs-btn"},
+		{"git", ".cs-git-change", "cs-git-change-row"},
+		{"git", ".cs-git-row-action", "cs-git-row-action"},
+		{"files", ".cs-tree-item", "cs-tree-item"},
+		{"files", ".cs-tree-item .cs-file-actions .cs-iconbtn", "cs-file-action"},
+		{"files", ".cs-dock-tab[data-dock-tab=problems]", "cs-dock-tab"},
+		{"files", ".cs-tab .cs-tab-name", "cs-tab"},
+		{"files", ".cs-deck [data-command=sidebar]", "cs-iconbtn"},
+		{"files", ".cs-deck-palette", "cs-deck-center"},
+		{"files", ".cs-deck-project", "cs-deck-project"},
+	} {
+		place := page.MustEval(`async(view,selector)=>{
+			CodeStudioApp.command('showView',[view],csState().windowId);await csFrame();
+			const el=[...document.querySelectorAll(selector)].find(el=>csShown(el)&&!el.disabled);if(!el)return null;
+			const r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2];
+		}`, step.view, step.control)
+		if place.Nil() {
+			t.Errorf("%s is not there", step.control)
+			continue
+		}
+		at := place.Arr()
+		page.Mouse.MustMoveTo(at[0].Num(), at[1].Num())
+		check("rest of "+step.control, `()=>csLit()`)
+		page.Mouse.MustDown(proto.InputMouseButtonLeft)
+		check("press on "+step.control, `want=>{const lit=csLit();return lit===want?'':'shows on "'+lit+'" instead of "'+want+'"';}`, step.lit)
+		page.Mouse.MustUp(proto.InputMouseButtonLeft)
+	}
+	check("no browser errors", `()=>fixtureErrors.join('\n')`)
+}
+
 func TestCodeStudioSurfaceKeepsViewsBrowser(t *testing.T) {
 	_, check, _, backend := newCodeStudioSurface(t, 1400, 840)
 	backend.mu.Lock()
