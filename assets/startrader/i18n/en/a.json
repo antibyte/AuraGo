@@ -226,7 +226,7 @@
   "startrader.equip.porcelain_drone.name": "Porcelain Drone",
   "startrader.equip.porcelain_drone.desc": "Patches the hull more than twice as fast as the drone from the shop. Impeccable manners.",
   "startrader.equip.abbots_lantern.name": "Abbot's Lantern",
-  "startrader.equip.abbots_lantern.desc": "A lantern that gives off darkness. Hides the ship like a cloaking device, but for far less energy.",
+  "startrader.equip.abbots_lantern.desc": "A lantern that gives off darkness. Hides the ship like a cloaking device and needs no energy at all.",
   "startrader.service.gate_pass.name": "Gate pass",
   "startrader.service.paint_job.name": "Paint job",
   "startrader.service.repair_kit.name": "Repair kit",

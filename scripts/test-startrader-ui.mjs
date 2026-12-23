@@ -1730,9 +1730,9 @@ await run('market-portrait-mood', ['screens-market'], () => {
     assert.equal(m.portraitMood(0.39, null, 0, false), 0);
 });
 
-await run('screens-hub-market-render', ['screens-hub', 'screens-market', 'ui-kit', 'ui-kit-icons', 'ui-kit-text'], async () => {
+await run('screens-hub-market-render', ['screens-hub', 'screens-market', 'screens-market-deals', 'ui-kit', 'ui-kit-icons', 'ui-kit-text'], async () => {
     const env = makeEnv();
-    env.load(['core', 'rng', 'data-goods', 'data-species', 'ui-kit-text', 'ui-kit', 'ui-kit-icons', 'screens-hub', 'screens-market']);
+    env.load(['core', 'rng', 'data-goods', 'data-species', 'ui-kit-text', 'ui-kit', 'ui-kit-icons', 'screens-hub', 'screens-market-deals', 'screens-market']);
     const ST = env.ST();
     const doc = env.g.document;
     const ctl = new AbortController();

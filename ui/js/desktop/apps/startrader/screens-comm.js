@@ -399,7 +399,10 @@
                     reveal();
                 } else {
                     const cur = rootEl.querySelector('button:focus');
+                    const first = choicesEl.querySelector('.stt-choice:not([aria-disabled])');
                     if (cur) cur.click();
+                    else if (first) first.focus();
+                    else if (nowMs() >= st.lockUntil) finish();
                 }
                 return true;
             }

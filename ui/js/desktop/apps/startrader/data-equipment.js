@@ -68,7 +68,7 @@
         ['brood_rack', 'secondary', 3, null, 1, 0, 0, 5, [8, 3], {}],
         ['storm_coil', 'utility', 3, 'coil', 1, 0, 0, 5, [8, 4], { shield: 80, shieldRegen: 8 }],
         ['porcelain_drone', 'utility', 3, 'repair', 1, 0, 0, 2, [8, 5], { repair: 3.5 }],
-        ['abbots_lantern', 'utility', 3, 'cloak', 1, 0, 0, 4, [9, 0], { cloak: 1, cloakEnergy: -8 }]
+        ['abbots_lantern', 'utility', 3, 'cloak', 1, 0, 0, 4, [9, 0], { cloak: 1, cloakEnergy: -21 }]
     ];
     const UNIQUE = { kettle_core: 1, ram_prow: 1, brood_rack: 1, storm_coil: 1, porcelain_drone: 1, abbots_lantern: 1 };
 
@@ -83,11 +83,12 @@
         seeker_missile: ['missile', 70, 0, 0.5, 420, 800, 0, 0.6, 8, 240, 2.6, 0, '#ffe9b0'],
         torpedo: ['missile', 320, 0, 0.2, 220, 900, 0, 0.4, 4, 1500, 0.9, 60, '#ff7040'],
         emp_missile: ['missile', 10, 140, 0.33, 360, 750, 0, 0.6, 4, 800, 2.0, 50, '#8fd0ff'],
-        mine: ['mine', 160, 0, 0.5, 20, 70, 0, 0, 8, 400, 0, 80, '#ff3050'],
+        // a mine goes off 70 units from the hull (mineTrigger): its blast has to reach well past that, or nobody feels it
+        mine: ['mine', 160, 0, 0.5, 20, 70, 0, 0, 8, 400, 0, 160, '#ff3050'],
         gun_turret: ['bolt', 7, 0, 2.5, 850, 480, 4, 3.1416, 0, 0, 0, 0, '#ff8a5c'],
         point_defence: ['bolt', 4, 0, 6.0, 1200, 300, 2, 3.1416, 0, 0, 0, 0, '#f4f1e6'],
         mining_laser: ['beam', 12, 0, 0, 0, 300, 10, 0.105, 0, 0, 0, 0, '#7dffd0'],
-        brood_rack: ['mine', 130, 0, 0.8, 20, 70, 0, 0, 16, 300, 0, 110, '#d774ff']
+        brood_rack: ['mine', 190, 0, 0.8, 20, 70, 0, 0, 16, 300, 0, 190, '#d774ff']
     };
 
     const SERVICE_ROWS = [['gate_pass', 3], ['paint_job', 4], ['repair_kit', 5]];

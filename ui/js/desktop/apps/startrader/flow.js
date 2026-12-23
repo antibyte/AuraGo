@@ -773,6 +773,7 @@
             const z = FL.textZoom(ctx.settings); // the DOM layers are zoomed by the text size: lay out by the zoomed size
             rootEl.classList.toggle('stt-w-narrow', w / z < 1000);
             rootEl.classList.toggle('stt-w-compact', w / z < 820);
+            rootEl.classList.toggle('stt-w-phone', w / z < 560);
             rootEl.classList.toggle('stt-h-short', h / z < 640);
             if (space) space.resize(w, h, dpr);
             S.visibleScreens().forEach((sc) => {
@@ -791,7 +792,7 @@
             nextHop: () => (ST.course && S.world ? ST.course.nextHop(S.world) : null),
             endComm: (convo) => { if (space) space.endComm(convo); },
             continueAfterDeath: continueAfterDeath, victory: victory, quitToTitle: quitToTitle, setSetting: setSetting,
-            changed: changed, commit: changed, toast: (ref, tone) => S.toast(ref, tone),
+            changed: changed, commit: changed, autosave: autosave, toast: (ref, tone) => S.toast(ref, tone),
             music: () => (ctx.music ? ctx.music.state() : { state: 'unavailable' }), isActive: () => ctx.isActive()
         };
 

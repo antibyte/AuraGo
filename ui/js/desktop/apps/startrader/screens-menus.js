@@ -284,6 +284,13 @@
             onChange: function (v) { set('textSize', v); }
         });
         const guide = kit.toggle({ value: S().guideNew !== false, labelKey: 'startrader.guide.setting', onChange: function (v) { set('guideNew', v); } });
+        const pick = (key, values) => kit.segmented({
+            labelKey: 'startrader.settings.' + key, value: S()[key] || values[0], options: values.map(function (v) { return { value: v, labelKey: 'startrader.settings.' + key + '.' + v }; }),
+            onChange: function (v) { set(key, v); }
+        });
+        const musicMode = pick('musicMode', ['recorded', 'synth']);
+        const aimAssist = pick('aimAssist', ['auto', 'on', 'off']);
+        const aimHint = el('p', { className: 'stt-set__hint', text: t('startrader.settings.aimAssistHint') });
         const guideHint = el('p', { className: 'stt-set__hint', text: t('startrader.guide.settingHint') });
         const musicLine = el('p', { className: 'stt-set__music', attrs: { role: 'status' } });
         const musicHint = el('p', { className: 'stt-set__hint' });
@@ -297,7 +304,7 @@
         sh.panel.body.appendChild(el('div', { className: 'stt-set stt-scroll' }, [
             group('startrader.settings.groupAudio', [
                 el('div', { className: 'stt-set__row' }, [music.root, muted.root]),
-                sfx.root, musicLine, musicHint
+                sfx.root, musicMode.root, musicLine, musicHint
             ]),
             group('startrader.settings.groupDisplay', [
                 el('div', { className: 'stt-set__row' }, [view.root, quality.root]),
@@ -305,7 +312,7 @@
                 el('div', { className: 'stt-set__row' }, [reduced.root, grain.root]),
                 textSize.root
             ]),
-            group('startrader.settings.groupPlay', [controls.root, guide.root, guideHint])
+            group('startrader.settings.groupPlay', [controls.root, aimAssist.root, aimHint, guide.root, guideHint])
         ]));
 
         function paintMusic() {
@@ -341,6 +348,8 @@
             controls.set(s.controls || 'keys');
             textSize.set(s.textSize || 'normal');
             guide.set(s.guideNew !== false);
+            musicMode.set(s.musicMode || 'recorded');
+            aimAssist.set(s.aimAssist || 'auto');
             paintMusic();
         }
 

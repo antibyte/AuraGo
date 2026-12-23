@@ -1732,7 +1732,7 @@ await gate('hub-hint-and-closed-tabs', CORE.concat(['screens-hub']), async () =>
 // H2/H3: price memory without a Trade Computer, the margin hint and the cheapest-seen line, locked controls that explain themselves.
 await gate('market-memory-and-locked-controls', CORE.concat(['screens-market']), async () => {
     const { dict } = loadKeys();
-    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-market']), dict);
+    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-market-deals', 'screens-market']), dict);
     const ST = H.ST;
     const world = ST.world.create({ seed: SEED, name: 'Tester', scenario: 'trader' });
     world.player.credits = 100000;
@@ -2055,7 +2055,7 @@ await check('abandon-cost-named', async () => {
 // F4/F8: trade journal (log line, toast with the gain, trip result) and the quantity stepper that follows the side.
 await gate('market-trade-journal-and-side', CORE.concat(['screens-market']), async () => {
     const { dict } = loadKeys();
-    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-market']), dict);
+    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-market-deals', 'screens-market']), dict);
     const ST = H.ST;
     const world = ST.world.create({ seed: SEED, name: 'Tester', scenario: 'trader' });
     world.player.credits = 100000;
