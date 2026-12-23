@@ -6,7 +6,8 @@ pirates, traders, police and bounty hunters on the way. It runs entirely in your
 no provider and no network call. Your career is saved in the browser.
 
 Nothing forces a role. You can trade honestly, smuggle, hunt bounties or turn pirate, and you can change
-course whenever you like. The game is in 16 languages. The universe is different for every seed: the
+course whenever you like. In between there are adventures with an open end, mining in asteroid belts, a crew of your own, a dice
+table and six legendary pirates. The game is in 16 languages. The universe is different for every seed: the
 same seed always gives the same galaxies, factions, prices and jobs.
 
 The flight is real-time. The space view is a 3D chase camera by default; a flat 2D tactical view shows
@@ -53,6 +54,10 @@ The new-career screen repeats the real effects of each difficulty:
 - **Hard**: enemies deal 25 % more damage to you, there are 30 % more pirates, and police scan 50 % more often. Systems are one danger step more dangerous.
 
 ### First steps
+
+Whenever you are unsure, press the big button at the bottom or **Enter**. It always shows what makes sense next and does it for
+you: go to the market, launch, fly to the destination, jump, land (see The next-step button). The help (**F1**) starts with the same
+first steps.
 
 A new career shows its next step in the footer of the hub. The steps are:
 
@@ -125,6 +130,19 @@ A greyed-out button tells you why when you click it: not enough credits, hold fu
 haggled, or tank full. The reason for not being able to buy is also shown in the trade bar.
 
 Every buy and sell writes a line in the captain's log. A sale also shows its gain against what you paid, in the log and in a toast. On the Ship tab, **This trip so far** adds up the gains from your sales since your last launch.
+
+### Worth doing now
+
+Above the goods, the strip **Worth doing now** shows up to three good deals, the best one first. Each suggestion names the
+quantity, the good, the port to sell at and the profit after fuel. The button next to it does everything in one click:
+
+- **Buy and set course** buys the goods and plans the route. All that is left to do is to launch.
+- **Sell** sells goods from your hold right here when the trip to a better price is not worth it.
+- **Set course** takes you and your goods to the port that pays most for them.
+
+The game looks at ports up to two jumps away. It always leaves enough money in the till for fuel and wages. The profit is an
+estimate, because prices can change before you arrive; only a trade computer gets it right to the credit. When there is no good
+deal, the strip says why, for example because you are short of money or your hold is full.
 
 ### What is the whole load worth?
 
@@ -200,6 +218,8 @@ jobs at a time.
 - **Job cards** show the collateral of a job that has one.
 - **End conversation** closes a talk in port.
 - Abandoning a job names its cost before you confirm, as in Jobs.
+- Three doors lead further: **Hire a crew** (see Crew), **Play dice** (see Comet, the dice game) and **Wanted posters** (see The six
+  legends). Each door shows from outside what is going on behind it, for example how many people are looking for work today.
 
 ### Admin office
 
@@ -213,7 +233,8 @@ The admin office belongs to the faction that owns the system. Its tabs cover:
   A bank whose faction is at war charges more. The rate is usually between about 0.1 and 0.6 per cent per day (limits 0.08 to 1.2 per cent).
   The bank card shows your current rate, **Your rate**, and the lender. It also shows the rate this bank would charge you, **Rate here**.
   Borrowing at a bank moves your whole debt to it. If that bank asks more than your current lender, the game asks first. If another bank offers a lower rate, **Refinance here** moves your debt there without a fee. Refinancing is not possible while the debt is at the ceiling, because that bank charges no interest then (see Money: loans, gate pass and the charter).
-- **Bounties**: collect the bounties of the pirates you brought down.
+- **Bounties**: collect the bounties of the pirates you brought down. The bounty for a defeated legend is paid here too.
+- **Wanted posters**: the wall with the legends (see The six legends).
 - **Letters of marque**: offered only while this faction is at war.
 - **Insurance**: a policy for 30 days (see Death and insurance).
 - **Gate pass**: lets you travel through the jump gates between galaxies without paying the gate fee. Sold at ports of a high tech level. At an admin office whose faction (or clan) holds you at standing 60 or more, it costs 90 000 instead of 150 000.
@@ -231,6 +252,11 @@ the days. In flight, **J** jumps to the next system on the route. In a tight sys
 further apart, and the legend says so. Double stars are drawn with their companion. A planned course that the ship
 can no longer fly, for example after it has bought a hull with a shorter range, is planned again or dropped, and
 the game says so.
+
+**Mining fields and lairs.** The system view shows the mining field of the system and, once you have found it, the lair of a legend.
+Click the field and the side panel tells you how many rocks there are, what they hold, how much is left, how often pirates come by, how
+many rocks are volatile and how long your weapons take for an ore rock. The galaxy view marks rich mining fields, and the lair and the
+trail of the legend you are hunting.
 
 **Rumoured prices.** The Prices overlay also shows prices you have only heard about. A rumoured price comes from a news event
 (a shortage, a plague, a festival, a boom or a war) or from a cantina rumour that named a port. It is drawn faded, with a **~**
@@ -269,6 +295,36 @@ so turn early and brake before you arrive. On your first flights the launch hint
 star map (**M**), or to pick a port on the system map and press **P**. With a course set, it says that **P** flies to the jump point and **J** jumps. The low-fuel warning reminds you that **G**
 calls a trader for fuel.
 
+### The next-step button
+
+The flight bar sits at the bottom of the screen. Its big button always shows the one step that makes sense right now, and carries it
+out. **Enter** does the same. The button says, for example:
+
+| Label | What happens |
+| --- | --- |
+| Fly to the port, To the jump point, To the jump gate | Quick travel there, or the autopilot when it is not safe |
+| Jump, Go through the gate | The jump drive charges, or the ship passes through the gate |
+| Land, Brake and land | The ship brakes if it is too fast, and docks |
+| Attack | Keep the button pressed: the ship fires at the nearest enemy |
+| Mine the rock | Keep the button pressed: the ship fires at the rock |
+| Collect the pods | The ship picks up all the cargo pods nearby by itself |
+| Look at the signal, Answer the call | Opens the adventure or the conversation |
+| Refuel first, Call for help | Flies to the nearest port, or calls a trader with fuel |
+| Open the map | You have no destination: choose one |
+
+When there is nothing to do, the button says why, for example because the jump drive is still charging.
+
+Next to it are buttons for **Map**, **Target**, **Hail**, **SOS**, **Aim**, **View** and **Pause**. You can play the whole game with the
+mouse or a finger. Every button explains itself when you point at it.
+
+### Clicking things in space
+
+You can click ships, planets, stations, gates, rocks and cargo pods, in both views. The first click selects: it targets a ship or a rock,
+or sets the course to a planet. The second click acts: the ship flies there, attacks or mines. A label at the mouse pointer says
+beforehand what the click will do. With **Mouse aim** switched on, the left button stays the trigger during a fight.
+
+### The display
+
 The 2D and the 3D view show the same scene: the same sky colour for each system, the same damage smoke, the same
 drifting wrecks and explosion sizes, and far ships as dots in the colour of their stance. The radar is north-up in
 the 2D view and turns with your heading in the 3D view.
@@ -279,6 +335,7 @@ Keyboard in flight:
 
 | Key | Action |
 | --- | --- |
+| Enter | Next step: does what the big button says |
 | W or Up | Thrust |
 | S or Down | Brake |
 | A or Left | Turn left |
@@ -332,7 +389,8 @@ trigger brakes. A fires the primary and B the secondary weapons. The other butto
 | Guide | Switch the view |
 
 On a touch screen, flight shows a stick (it appears where you touch its zone) and buttons for the pause, the map,
-the view, the time warp, hail, dock, jump, autopilot, cruise, board, target and the two fire buttons.
+the view, the time warp, hail, dock, jump, autopilot, cruise, board, target and the two fire buttons. The big next-step button is
+there as well.
 
 ### Quick travel, cruise, time warp and autopilot
 
@@ -408,7 +466,51 @@ the same seed gives the same events.
 - **Pods drift to a slow ship.** Below 80 units per second, your ship draws cargo pods within 300 units toward it, even without a
   tractor beam. The pods are scooped when they reach you.
 
+## Adventures: signals from space
+
+After a jump or at the end of a quick travel, a signal sometimes turns up. The big button then says **Look at the signal**. A card with a
+picture tells you what you have found, and the game waits meanwhile. You choose between several answers. Each one shows beforehand:
+
+- what it costs, for example credits, fuel or time,
+- what it can bring and what you can lose,
+- how good your chances are: safe, good, even or risky, with the figure in per cent.
+
+There are twenty different signals: Star whale, Escape pod, Ancient probe, Forgotten seed ship, Smugglers’ cache, Unofficial race, Solar
+flare, Ghost ship, Nameless comet, Floating gallery, Ring of stones, Stowaway, Runaway engine, Singing crystals, Distress call, Convoy,
+Drifting wreck, Quarantine, Police check and Festival of lights. None of the last ten comes again while another one fits the place.
+
+- **When they come.** On about every third trip. The trip after a signal is quiet, and after two quiet trips at the latest there is
+  another one. The first comes soon after your first landing at another port, and it is always a friendly one.
+- **No pressure.** Leave a signal alone for about 30 seconds and it is gone. It costs you nothing.
+- **Reward.** It grows with your wealth, so a signal still pays when you fly a big freighter.
+- **Crew.** Some answers appear only with the right person aboard, such as a navigator or a medic. These are usually the best answers.
+- **Ship and hull.** An adventure that goes wrong can damage the hull, but it never destroys your ship. Sometimes pirates follow.
+
+## Mining
+
+Every system with an asteroid belt has a mining field with 8 to 14 rocks. Set the course on the system map, or click the field in flight.
+The big button first says **To the mining field** and, once you are there, **Mine the rock**.
+
+1. Keep the button, **Enter** or Space pressed. Every primary weapon can crack rock, but an ion disruptor takes very long.
+2. A cracked rock throws out cargo pods: ore, water, crystals or, very rarely, gems.
+3. **Collect the pods** picks them up one after another. If somebody shoots at you, the ship stops collecting so that you can fight.
+
+Good to know:
+
+- **Vein.** Every rock has a glowing vein. If you hit it, the rock breaks faster and yields up to twice as much. Rocks turn, so wait a
+  moment or fly round until the vein faces you.
+- **Volatile rocks** are marked. They yield half as much again, but burst about a second and a half after they crack. Keep more than 170
+  units away. The blast hits pirates too.
+- **Mining laser.** The outfitter sells it for 1 800 credits. It cuts rock much faster than a normal weapon and hardly scratches ships.
+- **Fresh fields.** A new field drifts in every five days. Until then, what you have mined stays gone.
+- **Danger.** In unsafe systems pirates come by more often. The map tells you beforehand how often.
+
 ## Fighting and fleeing
+
+**Aim assist.** Keep the **Attack** button, **Enter** or Space pressed. With aim assist on, the ship turns to the enemy and fires as soon as
+it would hit. You can keep flying yourself: whenever you steer, that comes first. It also aims for you when you mine. It never fires at
+the police, and it holds fire while a bystander is close to the line of fire. In new careers aim assist is on, except on Hard. The **Aim**
+button in the flight bar switches it, and in the settings it is **Auto**, **On** or **Off**.
 
 Fire the primary weapons with **Space** and the secondary weapons with **F**. Target a ship with **R**
 (the next hostile), **T** (the nearest) or **Tab** (cycle). Fixed guns aim at the target with a small
@@ -678,15 +780,75 @@ The fourteen hulls:
 The prices above are list prices. A shipyard's own price varies a little, and it falls as your reputation with
 that port's faction rises.
 
-Equipment comes in about 39 items in these groups: primary weapons (pulse laser, beam laser, plasma cannon,
-railgun, ion disruptor, flak cannon), secondary weapons (seeker missile, torpedo, EMP missile, mine), turrets,
+The shops sell 40 pieces of equipment in these groups: primary weapons (pulse laser, beam laser, plasma cannon,
+railgun, ion disruptor, flak cannon, mining laser), secondary weapons (seeker missile, torpedo, EMP missile, mine), turrets,
 shields (Mk 1 to 3), armour (Mk 1 to 3), ECM, point defence, engine boosts (Mk 1 to 3), an afterburner, jump
 drives (Mk 1 to 3), a fuel scoop, cargo racks, a hidden compartment, a cargo scoop, a tractor beam, scanners
 (Mk 1 to 3), a trade computer, repair drones, an escape pod, a docking computer, a cloaking device and an ECM suite.
+Six more pieces are sold nowhere: they are the prizes of the six legends.
 
 Some numbers from the round-four balance: the flak cannon costs 3 000 credits, with a range of 380 and a blast of 60.
 The railgun costs 30 000 credits and deals 68 damage a shot. Mines cost 8 000 credits; a mine launcher carries 8 rounds,
 and each round costs 400 credits. Marauders lay mines in a fight (see Fighting and fleeing).
+
+## Crew
+
+People look for work in every cantina. Open **Hire a crew** to meet them. New faces arrive every five days.
+
+| Job | What the person does | Level 1 | Level 2 | Level 3 |
+| --- | --- | --- | --- | --- |
+| Gunner | Your weapons do more damage | 8 % | 14 % | 20 % |
+| Engineer | Mends the hull in flight once nobody is shooting at you (points a minute) | 24 | 48 | 72 |
+| Navigator | Every jump takes less fuel | 15 % | 25 % | 35 % |
+| Broker | Merchants and ports take less off every trade | 40 % | 60 % | 80 % |
+| Scout | Your sensors reach further | 25 % | 40 % | 60 % |
+| Medic | When an adventure goes wrong, you lose less hull and time | 40 % | 60 % | 80 % |
+
+- **Berths.** A small ship has one berth, the largest has four. Each job can be filled once.
+- **Cost.** You pay a signing fee once and then a wage every day. Both depend on the job, the skill and the size of the ship: on a small
+  ship a new gunner costs 14 credits a day, on a large one many times that. The card shows the wage before you hire anybody.
+- **Skill.** After 20 days aboard somebody reaches level 2, after 60 days level 3. Some bring their skill along.
+- **Without pay.** Wages are paid by themselves. If the money is short, the crew waits. After two days without pay they leave at the next
+  port. If the goods in your hold cover the wages, they wait until you have sold them.
+- **A smaller ship.** When you change to a ship with fewer berths, the shipyard tells you beforehand who has to go.
+
+## Comet, the dice game
+
+At the dice table in the cantina you play **Comet** against a guest. Both throw three dice. Then you keep the good ones and throw the rest
+once more. The higher sum wins, and a **comet**, three of a kind, beats any sum.
+
+Click the dice that should stay. The table shows how often you win this way, in per cent, and suggests the best choice. If you follow the
+advice, you win about as often as you lose. Only the house gets rich:
+
+- Stakes run from 10 to 5 000 credits, but never more than 20 % of your money.
+- The house keeps 6 % of what you win. In a tie you get your stake back.
+- After eight games a day the table closes.
+
+## The six legends
+
+Six famous pirates are wanted. Their posters hang in the cantina and in the admin office as soon as you know a few ports. There are three
+at first. Every defeated legend brings another one, until all six hang there.
+
+| Legend | The trick | The prize |
+| --- | --- | --- |
+| Mother Kettle | At 70 and at 35 per cent hull she calls in two of her boys. Go for the boys first | **Kettle Core**: more energy that refills faster |
+| Rustjaw | Stops, takes aim and charges in a straight line. Turn away while he aims; afterwards he is helpless for a moment | **Ram Prow**: ramming hardly hurts you and hits the other ship twice as hard, plus 10 % hull |
+| Queen Sszil | Throws mines to where you are about to be. Change course as soon as she throws | **Brood Rack**: mines with a bigger blast, fourteen of them at once instead of eight |
+| Stormcaller Iikra | Her storm eats shields and energy. Fly out of the ring and come back when it is over | **Storm Coil**: an extra shield that works alongside any shield generator |
+| Vesper Nine | Leave her alone for three seconds and drones patch her hull. Give her no rest | **Porcelain Drone**: repairs more than twice as fast as the drone from the shop |
+| The Pale Abbot | Turns invisible and comes back behind you after five seconds. Turn round as soon as he is gone | **Abbot's Lantern**: a cloak that needs no energy |
+
+This is how a hunt goes:
+
+1. **Start the hunt.** The poster shows the trick, the prize and the bounty. It also says whether your ship is a match for the opponent.
+2. **First lead.** Buy rumours in cantinas. The third one at the latest puts you on the trail. A pirate you defeat in a lawless system, or an
+   ancient probe, can give you a hint too.
+3. **Second lead.** Fly to the system it names and buy another rumour there. It gives away the lair.
+4. **The lair.** It is marked on the map. Just before it you choose: attack or turn back. With a scout aboard you can also sneak up; then the
+   shields of the legend are only half charged.
+5. **The fight.** A warning on the screen tells you when the trick is coming and what to do. You can always flee; the lair stays on the map.
+6. **The prize.** Every outfitter fits it for free, and every admin office pays the bounty: 6 000 credits for the first legend, 50 000 for the
+   last. Every victory makes the others stronger, in whatever order you hunt them.
 
 ## Death and insurance
 
@@ -752,10 +914,12 @@ was quit in flight counts as a loss when it is loaded again.
 
 Open the pause menu, then **Settings**:
 
-- **Sound**: music and effects volume, and **Mute all**. The music box at the lower right starts the music when the
+- **Sound**: music and effects volume, and **Mute all**. **Music style** chooses between the **Soundtrack** (recorded pieces for ports,
+  flight, hyperspace, fights and the duels with the legends) and **Live synth** (music your browser creates on the spot). The music box at the lower right starts the music when the
   browser blocks it. Press play there.
 - **Display**: the view (3D or 2D), the quality (Auto, Low, Medium, High or Ultra), **Reduced motion** (less animation), and **Film grain**.
 - **Controls**: **Keyboard**, or **Mouse aim** for the 2D view.
+- **Aim assist**: **Auto**, **On** or **Off** (see Fighting and fleeing).
 
 Auto quality starts at the High tier and steps up or down with the frame rate.
 
@@ -765,6 +929,11 @@ so. A choice of 3D in the settings tries the 3D view again.
 
 ## Tips for the first hour
 
+- Press **Enter** or the big button when you are unsure. It always shows a sensible next step.
+- In the market, take the first suggestion under **Worth doing now**. It earns you money from the first flight on.
+- Look at every signal. There is nearly always a safe answer.
+- If you are short of money for goods, mine some rock in an asteroid belt. It costs only a little time.
+- Hire a navigator first: the pay is tiny, and every jump takes less fuel.
 - Start as a Trader if you are new. The Smuggler starts in debt, and the Pirate starts wanted by one faction.
 - Visit two or three ports near your start. Compare the prices of a few goods in the market and the Prices overlay of
   the star map.
@@ -787,8 +956,8 @@ the goal as "Tycoon: net worth ...", and once it is reached it reads "Tycoon on"
 
 ## Boundaries
 
-StarTrader is deterministic and offline. It has no multiplayer, no server-side save and no voice. Fleets and hired
-wingmen, asteroid mining, crew, and landing on planets are not in the first release. The technical guide is
+StarTrader is deterministic and offline. It has no multiplayer, no server-side save and no voice. There are no fleets
+of your own, no hired wingmen and no landings on planets. The technical guide is
 [StarTrader](../../startrader.md).
 
 ---

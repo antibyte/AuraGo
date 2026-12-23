@@ -4,12 +4,13 @@ StarTrader (`startrader`, category `games`) is a first-party, offline single-pla
 Virtual Desktop: a space trading simulation in the tradition of Elite and Escape Velocity. You fly
 between the worlds of a seeded universe of 64 galaxies, buy and sell 36 goods where their prices
 differ, meet pirates, traders and police, and may live as an honest merchant, a smuggler, a bounty
-hunter or a pirate. Flight, combat and hyperspace run as a deterministic simulation that is drawn in
+hunter or a pirate. Signals after a trip, mining, a hired crew, a dice table and six legendary pirates
+fill the time between two ports. Flight, combat and hyperspace run as a deterministic simulation that is drawn in
 a 3D chase view or in a 2D tactical view, and you can switch between the two at any time.
 
-It needs no provider, account, server-side save or network service at run time. Music is a Strudel
-pattern running in a sandboxed frame; the sound effects are WebAudio synthesis. The game ships in 16
-languages.
+It needs no provider, account, server-side save or network service at run time. Music and sound effects are
+recorded Ogg files that ship with the game. A Strudel pattern in a sandboxed frame is the second music style,
+and WebAudio synthesis replaces any effect that has no recording. The game ships in 16 languages.
 
 The design is in `plans/2026-11-28-startrader-design.md`. The implementation contract is
 `plans/2026-11-28-startrader-contract.md`; where the code and an older plan disagree, the code is the
@@ -33,7 +34,7 @@ Open **StarTrader** from the Desktop start menu under Games. A new career asks f
 start (trader, smuggler, bounty hunter or pirate), a difficulty and a universe seed. The player's
 guide, with the controls and the rules as the player meets them, is
 [Chapter 37](manuals/en/37-startrader.md). The in-game help topics (`startrader.help.*` in
-`assets/startrader/i18n/en/f1.json`) say the same things in short.
+`f1.json` and `s6.json` of `assets/startrader/i18n/en/`) say the same things in short.
 
 The four starts and the difficulties are data in `ui/js/desktop/apps/startrader/player.js` (scenarios)
 and `world.js` (difficulty):
@@ -64,30 +65,33 @@ Haggling is once per good per visit. `ST.economy.haggle` writes the result (bett
 
 ### Layers and the load order
 
-`assets/startrader/modules.json` is the single source of the module order. It lists 109 files (47 core, 62 DOM)
+`assets/startrader/modules.json` is the single source of the module order. It lists 133 files (56 core, 77 DOM)
 with the work package that owns each one; `app.js` is last. The loader entry for the game is in
-`ui/js/desktop/core/module-loader.js` (the `startrader` entry lists the six stylesheets and every script
+`ui/js/desktop/core/module-loader.js` (the `startrader` entry lists the eight stylesheets and every script
 in order). `strudel-player.js` is not in the list: it runs only inside the sandboxed music frame.
 
 The modules sort into areas. The header comment of each file gives its role.
 
 | Area | Modules | Role |
 | --- | --- | --- |
-| Foundation (DOM-free) | `core`, `rng`, `names`, `data-goods`, `data-hulls`, `data-equipment`, `data-species` | Namespace and helpers, seeded randomness, the catalogues of 36 goods, 14 hulls, 39 equipment items and 10 species with their tempers |
+| Foundation (DOM-free) | `core`, `rng`, `names`, `data-goods`, `data-hulls`, `data-equipment`, `data-species` | Namespace and helpers, seeded randomness, the catalogues of 36 goods, 14 hulls, 46 equipment items (six of them the prizes of the legends, not for sale) and 10 species with their tempers |
 | Universe (DOM-free) | `galaxy`, `galaxy-layout`, `galaxy-attrs`, `galaxy-routes`, `factions`, `diplomacy`, `course`, `planet-pixels` | Galaxies, systems and dockables, jump rules and the route planner, factions and pirate clans, the 10-day diplomacy epochs, course planning, planet maps |
 | Economy and people (DOM-free) | `ships`, `economy`, `economy-trade`, `events`, `npc`, `player`, `player-services` | Ship state and fittings, markets and prices, haggling, events and news, merchants and officials, credits, cargo, reputation, ranks, shipyard and outfitter services |
 | Law, missions, dialogue (DOM-free) | `law`, `missions-data`, `missions-gen`, `missions`, `missions-spawn`, `dialogue-data`, `dialogue-data-port`, `dialogue-vars`, `dialogue` | Crimes, status and fines, bounties, marques, contraband scans; mission templates, boards and tracking; hail trees and port talks and their engine |
 | Simulation (DOM-free) | `sim`, `sim-services`, `sim-flight`, `sim-weapons`, `sim-weapons-hit`, `sim-ai`, `sim-ai-roles`, `sim-traffic`, `sim-hails`, `sim-travel` | The flight simulation at 60 Hz: bodies, ships, flight model, cruise, autopilot, jumps and docking; the player's own actions (hail, call for help, board, cloak); weapons and damage; AI states and roles; traffic; hails and their outcomes; quick-travel encounters and their rolls |
+| Living space (DOM-free) | `signals-data`, `signals`, `sim-mining`, `crew`, `legends`, `dice`, `deals`, `next-step`, `sim-assist` | The 20 signals and what a choice does; mining fields, the rock lock and the pod sweep; roles, wages and effects of the crew; posters, leads, lairs, tricks and prizes; the dice game with exact odds; the best trades; the one sensible next action; the aim assist |
 | World and save (DOM-free) | `world`, `save`, `save-clamp` | Universe clock, launch, docking, jumps, death and summary; versioned export and import; validation of a loaded world |
-| Music and sound | `music-tracks` (DOM-free), `music` (host), `sfx-recipes`, `sfx`, `strudel-player` (frame only) | Strudel pattern templates, the frame host, the WebAudio effect recipes and their playback |
+| Music and sound | `music-recorded`, `sfx-samples`, `music-tracks` (DOM-free), `music` (host), `sfx-recipes`, `sfx`, `strudel-player` (frame only), `flow-space-audio` | Recorded music with loops and crossfades, the bank of recorded effects; the Strudel templates and the frame host; the WebAudio recipes and the playback of all effects; the lasting sounds of the flight and the cues of its events |
 | Art and models | `art`, `portraits`, `planet-art`, `ship-art`, `prop-art`, `models-props`, `models`, `ship-viewer` | The image atlas, character busts, planet textures, ship and prop pictures with liveries and the rules both views share (`ship-art.js`), the GLB cache and stand-ins, the shipyard turntable |
 | UI kit and input | `ui-kit-text`, `ui-kit`, `ui-kit-icons`, `input` | Text and number helpers, the `el` helper and widgets, icon canvases, keyboard, mouse, gamepad and touch |
-| Flight HUD and tactical view | `hud-radar`, `hud`, `view2d`, `view2d-scene`, `view2d-ships`, `view2d-fx`, `view2d-sky`, `sky-palette` | The flight HUD and its radar; the 2D tactical canvas of the same simulation; the sky of both views (`sky-palette.js` holds the colours, `view2d-sky.js` draws the 2D sky) |
-| 3D view | `view3d`, `view3d-cameras`, `view3d-sky`, `view3d-planets`, `view3d-ships`, `view3d-fx`, `view3d-fx-particles`, `view3d-fx-shaders`, `view3d-post`, `view3d-hyper` | The public 3D view with quality tiers and governor, cameras, sky, planets and stations, ships, effects, post-processing and the jump tunnel |
+| Flight bar and picking | `hud-actions`, `view-pick` | The flight bar with the big next-step button; clicking and hovering things in both views |
+| Flight HUD and tactical view | `hud-radar`, `hud`, `view2d-wonders`, `view2d`, `view2d-scene`, `view2d-ships`, `view2d-fx`, `view2d-sky`, `sky-palette` | The flight HUD and its radar; the 2D tactical canvas of the same simulation; the sky of both views (`sky-palette.js` holds the colours, `view2d-sky.js` draws the 2D sky) |
+| 3D view | `view3d-star`, `view3d-planet-shaders`, `view3d-wonders`, `view3d`, `view3d-cameras`, `view3d-sky`, `view3d-planets`, `view3d-ships`, `view3d-fx`, `view3d-fx-particles`, `view3d-fx-shaders`, `view3d-post`, `view3d-hyper` | The public 3D view with quality tiers and governor, cameras, sky, planets and stations, ships, effects, post-processing and the jump tunnel |
 | Star map | `map-math`, `map-view`, `map-view-galaxy`, `map-view-universe`, `map-view-system`, `screens-map-model`, `screens-map-side`, `screens-map` | The system, galaxy and universe modes, overlays, route planning |
+| Screens of the living space | `screens-market-deals`, `screens-signal`, `screens-crew`, `screens-dice`, `screens-legends` | The strip with the best deals above the market; the signal card and the helpers these cards share (`ST.screensLife`); the crew table, the dice table and the wall of posters |
 | Screens | `screens-title`, `screens-menus`, `screens-hub`, `screens-guide`, `screens-market`, `screens-shared`, `screens-shipyard`, `screens-outfitter-model`, `screens-outfitter`, `screens-cantina`, `screens-admin`, `screens-status`, `screens-comm`, `screens-end` | Title and new career, the pause and settings overlays, the dock hub and its tabs, market, shipyard, outfitter, cantina, admin office, status, hail and port talk overlay, endings |
 | Starter help | `guide` (DOM-free), `hud-guide` | The starter help of a new career (`world.flags.guide`), its steps and transitions; the same help in flight (objective panel and key legend) |
-| Flow and app | `flow`, `flow-logic`, `flow-space`, `flow-space-actions`, `flow-space-view`, `flow-space-loading`, `app` | The state machine (`flow.js`) with its constants and pure functions (`flow-logic.js`), and the save and settings logic; the flight loop, its actions, the view lifecycle and the loading card; the window entry and the debug API |
+| Flow and app | `flow-keys`, `flow`, `flow-logic`, `flow-space`, `flow-space-actions`, `flow-space-view`, `flow-space-loading`, `app` | The state machine (`flow.js`) with its constants and pure functions (`flow-logic.js`), and the save and settings logic; the flight loop, its actions, the view lifecycle and the loading card; the window entry and the debug API |
 
 ### Data flow
 
@@ -113,7 +117,7 @@ The modules sort into areas. The header comment of each file gives its role.
 
 `ST.flow` is the state machine of one window session. The states are `boot`, `title`, `newgame`,
 `hub`, `space`, `hyper` and `end`. Overlays on top of a state are `pause`, `map`, `load`, `save`,
-`settings`, `help`, `comm` and `status`; at most two overlays are open at once. The allowed transitions
+`settings`, `help`, `comm`, `status`, `signal`, `crew`, `dice` and `legends`; at most two overlays are open at once. The allowed transitions
 are the table `TRANSITIONS` in `flow-logic.js`. `hyper` lasts 3 seconds, or 1.2 seconds with reduced motion
 (`HYPER_SECONDS`, `HYPER_SECONDS_REDUCED`).
 
@@ -199,6 +203,45 @@ Where the round 4 rules are computed:
 | Freight job (bulk freight) | `missions-data.js`: `TYPES` and the `freight` template; `missions-gen.js`: `PLANS.freight`, `HOLD_MIN`, `clampQty`, `collateralOf`, `fitCollateral`; `missions.js`: `GIVEN_TYPES` |
 | Strong-ship combat jobs | `missions-gen.js`: `threatFor` and `group` (the `floor` option) |
 | Haggle odds | `economy-trade.js`: `oddsOf` and `haggleOdds` (the numbers `haggle` rolls against); `screens-market.js`: the odds label, hidden once `haggled[cid]` is set |
+
+### Living space (round 8)
+
+All numbers below are constants in the named module; the screens and the manual read or repeat them.
+
+- **Next step** (`next-step.js`, `ST.nextStep.of`). One descriptor (`id`, text key, `action`, target) for the flight bar and the
+  Enter key. The order is: an open call or signal, a fight, pods, landing at the port of the course, a rock, landing, the course.
+  `hud-actions.js` draws it, `flow-space-actions.js` runs it. A hold-type step (attack, mine) works while the button is held.
+- **Aim assist** (`sim-assist.js`, `ST.simAssist.apply`). It is the last word on the player's controls of a tick, and it runs only
+  while the input has `assist: true`. Steering wins at once and for 1.2 seconds longer. It fires only at hostile pirates, wanted ships
+  and ships that hit the player first, never at police or navy, and it holds fire while a bystander could come near the shot. With the
+  setting `auto` it is on in careers that began with it (`world.flags.assist`); saves from before have no flag, so it is off there.
+- **Deals** (`deals.js`). `best(world, dock)` returns up to three rows: a good to buy here, goods aboard to sell here, or goods aboard to
+  carry on. It looks at most two jumps away, keeps 100 credits plus fuel and wages in the till, and drops a deal under 25 credits
+  or 5 % gain. It uses only what the captain knows: prices of other systems are estimates without a trade computer.
+- **Signals** (`signals.js`, `signals-data.js`). The chance is 35 % after a jump and 22 % after a quick travel. The trip after a
+  signal has none, and after two trips without one the next trip has one for sure. The first signal needs a landing at another port
+  and is a friendly one. A signal does not repeat within the last ten unless nothing else fits. Rewards are multiples of
+  `unit(world)`, which grows with the square root of the captain's worth. An unanswered signal ends after 30 seconds. The hull never falls
+  below 5 % by a signal.
+- **Mining** (`sim-mining.js`). A system with a belt has one field of 8 to 14 rocks per five-day window. What was mined is stored as bits, so a
+  field cannot be farmed twice. The vein, the volatile rocks and the blast are in the constants `M`.
+- **Crew** (`crew.js`). Berths equal the size class of the hull. Wages scale with the level, the role and the hull. `ST.crew.modsOf` is
+  the only place where the crew changes the ship's values. Wages are charged on every day of the clock; unpaid crew leaves at a
+  landing after two days, unless the goods aboard cover the wages (then up to nine days).
+- **Legends** (`legends.js`). A state per legend: poster, hunted, defeated. Leads come from bought rumours (35 % each, the third for
+  sure), from pirates shot down in lawless systems and from the ancient probe. The stage, and so the strength and the bounty, depends on the
+  number already defeated, not on the legend. A long fight burns out the shield and then the hull of the legend, so no fight lasts for ever.
+- **Dice** (`dice.js`). `chance` and `hint` enumerate every throw, so the odds on the table are exact. The hint follows the best odds
+  of winning. With the hint and the 6 % cut the expected loss is about 2.7 % of the stake.
+- **Clicking** (`view-pick.js`). Both views give screen places of the same things; the first click selects, the second acts.
+
+State:
+
+- `world.player.crew`: rows of the people aboard. `ST.crew.sanitize` cleans them on load.
+- `world.flags`: `sigT`, `sigDry`, `sigRest`, `sigFirst`, `sigLast` (signals); `mine.<systemId>` (window and mined bits); `lg1` to `lg6`,
+  `lgSys1` to `lgSys6` and `lgHunt` (legends); `dice.<dockId>` (day and games); `assist` (career began with the aim assist).
+- `sim.signal`, `sim.field`, `sim.sweep` and `sim.rockTarget` belong to a flight and are never saved.
+- Old saves load without any of these fields. Every reader treats a missing field as "nothing yet".
 
 ## Janus and local commerce
 
@@ -349,6 +392,9 @@ The pack lives in `ui/3d/startrader/v1/` and is written by the asset pipeline:
   `station-haven`, `station-military`, `station-research`, `station-mining`, `station-agri`, `gate` and
   `derelict` with their masks, `relay.glb` and `relay.webp` (the Janus relay) and `props.glb` with the
   nodes `pod`, `mine`, `missile`, `buoy`, `escape_pod` and the asteroid nodes `rock_0` to `rock_2`.
+- `whale.glb` (the star whale) and `rocks.glb` with the mining rocks `vein_ore`, `vein_crystal`, `vein_gems`, `vein_ice` and
+  `volatile`. Their glow is an emissive texture: the vein and the cracks light up.
+- `audio/music/*.ogg` and `audio/sfx/*.ogg`, listed in the manifest's `audio` block with gain and loop points.
 - `LICENSE.txt`, the MIT-style licence of the pack.
 
 The models are read by `models.js` from `/3d/startrader/v1/`. Only `manifest.json` is fetched when the
@@ -418,8 +464,9 @@ the 3D sphere and the 2D sphere show the same planet.
   return text descriptors `{ key, params }`.
 - The English source lives in `assets/startrader/i18n/en/<fragment>.json`, a flat object of keys and
   strings. The fragments are `a`, `b`, `c`, `d`, `e`, `f1`, `f2`, `g1`, `g2`, `h`, `i`, `j`, `k1`, `k2`,
-  `l`, `n1` and `n2` in English; the merge order is set in `scripts/startrader-i18n.mjs`, whose
-  `FRAGMENTS` also names `m` (the tool tolerates a missing fragment).
+  `l`, `n1`, `n2` and `s1` to `s6` in English; the merge order is set in `scripts/startrader-i18n.mjs`, whose
+  `FRAGMENTS` also names `m` (the tool tolerates a missing fragment). The `s` fragments hold the living space: `s1` signals, `s2` mining,
+  deals and map, `s3` crew and dice, `s4` legends, `s5` flight bar, next step, picking and settings, `s6` the two help pages.
 - `scripts/startrader-i18n.mjs` merges the fragments of each locale into `ui/lang/startrader/<locale>.json`
   for the 16 locales `cs`, `da`, `de`, `el`, `en`, `es`, `fr`, `hi`, `it`, `ja`, `nl`, `no`, `pl`, `pt`,
   `sv` and `zh`. Its modes are write (the default), `--check` (no writes, exit 1 on drift or a problem),
@@ -457,6 +504,11 @@ English values no longer say "mission"; the key names still do (`startrader.miss
 | collateral | Kaution | The deposit a job holds; it is charged if the job fails, abandoning included |
 | Cantina (tab) | Cantina | The hub tab with the bartender and the Job board (`startrader.hub.tab.cantina`); the German name is also Cantina |
 | bulk freight | Großfracht | The freight job (`startrader.mission.freight.title`, "Bulk freight to ..."); in German "Großfracht nach ..." |
+| next step | nächster Schritt | The big button of the flight bar and the Enter key (`startrader.next.*`) |
+| aim assist | Zielhilfe | One name for the setting and the button (`startrader.settings.aimAssist`, `startrader.bar.assist`) |
+| signal | Signal | An adventure after a trip (`startrader.signal.*`) |
+| lair | Versteck | Where a legend waits (`startrader.legend.*`) |
+| berth | Koje | A place for one crew member (`startrader.crew.*`) |
 | fair (odds) | mäßig | The middle haggle-odds word (`startrader.market.odds_fair`) |
 
 ## Saves and storage
@@ -517,9 +569,23 @@ is ended by the death rules when it is loaded again.
 `ST.save.slots()` reports a slot that holds text nobody can read as `{ slot, exists: true, broken: true, bytes,
 savedAt: null }`. The slot is shown as damaged, it can be deleted, it is never loaded, and Continue never picks it.
 
-## Music
+## Music and sound
 
-The music is a Strudel pattern. The Strudel engine (`ui/js/vendor/strudel/strudel.js`) is the same
+The setting **Music style** (`musicMode`) chooses between two sources with the same interface:
+
+- **Recorded** (`recorded`, the default). `music-recorded.js` plays ten Ogg tracks (title, three ports, cruise, deep space, tension,
+  combat, boss and hyperspace) and two short stings. It maps the situations below to tracks, crossfades between them and loops at the points from
+  the manifest. While the tracks cannot be loaded, the synthesised music plays instead.
+- **Live synth** (`synth`). The Strudel pattern described below.
+
+**Sound effects.** `sfx-samples.js` holds the bank of recorded effects with several takes each. `sfx.js` plays a recording when it is
+loaded and the WebAudio recipe (`sfx-recipes.js`) otherwise, so a missing file is never silent and never an error. The app unlocks
+sound on the first pointer or key press (`app.js`). Music and effects have separate volume settings. Gains and loop points are in
+`assets/startrader/audio/mix.json`; `py -3.13 assets/startrader/living_pack.py --mix` writes them into the manifest.
+
+### The synthesised music
+
+The synthesised music is a Strudel pattern. The Strudel engine (`ui/js/vendor/strudel/strudel.js`) is the same
 vendored file that Synth Studio uses; StarTrader does not copy it.
 
 - **Route.** `GET /api/desktop/startrader/strudel` (`internal/server/startrader_strudel.go`) serves the
@@ -549,15 +615,13 @@ vendored file that Synth Studio uses; StarTrader does not copy it.
   `victory`, `hyper`, `win` and `loss`. A situation is a template with a key, mode, tempo and motif
   taken from the galaxy seed and the owning faction. Synthesis only: built-in waveforms and the
   player's own drum voices, with no sample bank.
-- **Sound effects** are WebAudio recipes (`sfx-recipes.js`, `sfx.js`). The app unlocks sound on the first
-  pointer or key press (`app.js`), and the music and effects have separate volume settings.
 
 ## Registration on the Virtual Desktop
 
 - `internal/desktop/types.go`: the built-in app row `startrader` with `Entry: builtin://startrader`,
   `Runtime: BuiltinRuntime`, `Category: games`, `Metadata` `open_maximized=true` and
   `logo_path=/img/desktop-icons/startrader.svg`. It has no capability gate.
-- `ui/js/desktop/core/module-loader.js`: the `startrader` entry (the six stylesheets and the scripts).
+- `ui/js/desktop/core/module-loader.js`: the `startrader` entry (the eight stylesheets and the scripts).
 - `ui/js/desktop/bundles/main.bundle.js` is generated and contains the entry.
 - `ui/img/desktop-icons/startrader.svg`: the app icon. The SVG must stay under 8 KiB and must not
   contain `<script`, `href=`, `<image`, `<foreignObject` or `http`.
@@ -624,19 +688,24 @@ The steps, with the commands from the script headers. Run them from the reposito
    file against the manifest without the work folder. It also holds the picture and the model of every masked
    entry to the same livery share (the share of pixels a test livery changes in each, within 0.05) and to an
    overlap of at least 0.98 of their silhouettes, and it recomputes the probe table of the livery rule (`liveryRule`).
-6. The generated images: `py -3.13 scripts/build_startrader_art.py --import <rawdir> <promptsdir> [ids...]`
+6. The star whale, the mining rocks and the audio, after step 5, because `ship_pack.py` writes the manifest from scratch:
+   `living/build.py`, `living/render.py` and `living/pack.py` (Blender headless, work folder in `STT_WORK`) turn the generated models into
+   game models; `audio/chain.py`, `audio/loops.py` and `audio/music.py` cut, loop and level the generated takes. Then
+   `py -3.13 assets/startrader/living_pack.py --models <work>`, `--audio <final>`, `--mix` and `--check`. The models were made with
+   Tripo and the audio with ElevenLabs; prompts and ids are in `living/generation.json` and `audio/generation.json`.
+7. The generated images: `py -3.13 scripts/build_startrader_art.py --import <rawdir> <promptsdir> [ids...]`
    turns raw Codex CLI PNG sheets into `ui/img/startrader/*.webp` and writes
    `assets/startrader/art/catalog.json`. `py -3.13 scripts/build_startrader_art.py [--write]` measures the
    committed WebP files; with `--write` it writes `ui/img/startrader/atlas.json` and `provenance.json`.
    `--check` verifies everything and never writes; `--list` prints the expected ids and whether each is
    present.
-7. The locale files: `node scripts/startrader-i18n.mjs`, then `node scripts/startrader-i18n.mjs --check`.
+8. The locale files: `node scripts/startrader-i18n.mjs`, then `node scripts/startrader-i18n.mjs --check`.
 
 What can be repeated from the repository alone:
 
-- The `--check` and `--list` modes of step 6, the measure mode of step 6, the `--check` mode of step 5,
-  step 7, and the Node and Go tests read files that are in the repository and need nothing else.
-- Steps 1 to 5 and the `--import` mode of step 6 need the painted sheets and the VARCO outputs, which are not in
+- The `--check` and `--list` modes of step 7, the measure mode of step 7, the `--check` modes of steps 5 and 6, the `--mix` mode of
+  step 6, step 8, and the Node and Go tests read files that are in the repository and need nothing else.
+- Steps 1 to 6 and the `--import` mode of step 7 need the painted sheets, the generated models and the generated takes, which are not in
   the repository. A rebuild of the ship and station models from scratch therefore needs the original generations;
   their ids are in the provenance file, and the files are not.
 
@@ -727,7 +796,7 @@ disk as pending instead of failing.
 Go tests:
 
 - `go test ./ui -run '(?i)startrader' -count=1` runs `ui/desktop_startrader_test.go`: the registration
-  in the desktop, the module list and the loader order against `modules.json` (109 modules, 47 core and 62 DOM, `app.js`
+  in the desktop, the module list and the loader order against `modules.json` (133 modules, 56 core and 77 DOM, `app.js`
   last, vendor line), the core rule, the stylesheet scope, the class prefixes, the locale parity (every
   locale against `en`: the keys, the empty values, the placeholders, and the key prefixes that the game builds
   at run time), the Strudel integration in the vendor build, and the forbidden words (`innerHTML`, `outerHTML`,
@@ -754,10 +823,13 @@ Every new or changed `.js` file also needs `node --check <file>` (the contract's
 | Station GLB | 1.5 MiB and 40 000 triangles each | `test-startrader-assets.mjs` |
 | Gate GLB | 1.25 MiB and 24 000 triangles | `test-startrader-assets.mjs` |
 | Props (`props.glb`) | 2.5 MiB and 40 000 triangles | `test-startrader-assets.mjs` |
-| All models | 30 MiB | `test-startrader-assets.mjs`, `ship_pack.py` |
+| Star whale (`whale.glb`) | 1 MiB and 12 000 triangles | `test-startrader-assets.mjs` |
+| Mining rocks (`rocks.glb`) | 3 MiB and 25 000 triangles | `test-startrader-assets.mjs` |
+| Audio | 14 MiB | `test-startrader-assets.mjs` |
+| All models | 34 MiB | `test-startrader-assets.mjs` |
 | Ship pictures | 5 MiB | `test-startrader-assets.mjs`, `ship_pack.py` |
-| Whole game | 58 MiB | `test-startrader-assets.mjs` |
-| Generated image WebP files | 26 MiB in total, the cap of `build_startrader_art.py` (`TOTAL_CAP`) | `build_startrader_art.py` |
+| Whole game, without the translations | 74 MiB | `test-startrader-assets.mjs` |
+| Generated image WebP files | 36 MiB in total, the cap of `build_startrader_art.py` (`TOTAL_CAP`) | `build_startrader_art.py` |
 | Generated locale file | 640 KiB | `startrader-i18n.mjs` |
 | Locale file loaded by the game | 1 048 576 characters | `app.js` |
 | All generated locale files (`ui/lang/startrader`) | 4 MiB | `test-startrader-assets.mjs` |
@@ -778,10 +850,9 @@ Models and images load lazily, when a screen or the 3D view asks for them.
 From the code:
 
 - **Mouse aim is in the 2D view only.** `flow-space.js` binds the mouse surface only when the 2D view is
-  active. The 3D view is flown with the keyboard, the gamepad or the touch overlay.
-- **Not in the first delivery** (design section 21): fleets and hired wingmen, asteroid mining, crew,
-  planetary landings in 3D, multiplayer, server-side saves and voice.
-- **Missing pieces in a checkout:** the raw design sheets and VARCO outputs, which the repository never
+  active. The 3D view is flown with the keyboard, the gamepad, the touch overlay, or by clicking things and the flight bar.
+- **Not in the game**: fleets and hired wingmen, planetary landings in 3D, multiplayer, server-side saves and voice.
+- **Missing pieces in a checkout:** the raw design sheets, the generated models and the generated takes, which the repository never
   holds (see Asset pipeline). The generated locale files are committed: `ui/lang/startrader/` holds all
   16 of them.
 - **Round-4 German in the manual, not checked in game:** the German manual uses the game's German strings where

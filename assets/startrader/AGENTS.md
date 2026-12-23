@@ -19,7 +19,7 @@ The game code that reads these files is `../../ui/js/desktop/apps/startrader/AGE
 | `audio/mix.json` | Source | Gain and loop points of every track, gain of every recorded effect. Run `living_pack.py --mix` after a change |
 | `living_pack.py` | Script | Step 6, after `ship_pack.py` (which writes the manifest from scratch): adds the whale, the rocks and `audio/` to `ui/3d/startrader/v1/`; `--check` verifies them |
 | `modules.json` | Source | The module load order of the game (read by the test kit and the dev server; see the game guide) |
-| `i18n/en/*.json`, `i18n/<locale>/*.json` | Source | Text fragments of every locale; merged by `scripts/startrader-i18n.mjs` |
+| `i18n/en/*.json`, `i18n/<locale>/*.json` | Source | Text fragments of every locale; merged by `scripts/startrader-i18n.mjs`. `s1` to `s6` belong to the living space (see the game guide) |
 | `art/catalog.json` | Generated | Prompts and source hashes of the generated images; written by `scripts/build_startrader_art.py --import` |
 | `ships/provenance.json` | Generated | Prompts, hashes and generation records of the painted design sheets; written by `ship_pack.py` |
 | `__pycache__/` | Cache | Python bytecode from earlier runs; not source, do not commit it |

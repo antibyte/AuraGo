@@ -6,7 +6,9 @@ teuer sind. Unterwegs begegnen dir Piraten, Händler, Polizei und Kopfgeldjäger
 Browser: kein Konto, kein Provider, kein Netzwerkaufruf. Dein Spielstand wird im Browser gespeichert.
 
 Niemand zwingt dich in eine Rolle. Du kannst ehrlich handeln, schmuggeln, Kopfgeld jagen oder zum Piraten
-werden, und du kannst jederzeit den Kurs wechseln. Das Spiel ist in 16 Sprachen verfügbar. Jeder Seed ergibt
+werden, und du kannst jederzeit den Kurs wechseln. Dazwischen warten Abenteuer mit ungewissem Ausgang,
+Bergbau in Asteroidengürteln, eine eigene Besatzung, ein Würfeltisch und sechs legendäre Piraten. Das Spiel
+ist in 16 Sprachen verfügbar. Jeder Seed ergibt
 ein anderes Universum: derselbe Seed liefert immer dieselben Galaxien, Fraktionen, Preise und Aufträge.
 
 Der Flug läuft in Echtzeit. Die Weltraumansicht ist standardmäßig eine 3D-Verfolgerkamera; eine flache
@@ -15,7 +17,7 @@ taktische 2D-Ansicht zeigt denselben Raum von oben. Mit **V** wechselst du jeder
 ## Eine Karriere beginnen
 
 Öffne **StarTrader** im Startmenü unter **Spiele**. Auf dem Titelbildschirm lädt **Fortsetzen** dein
-letztes Spiel, **Neue Karriere** startet ein neues, und **Laden** öffnet die Speicherplätze.
+letztes Spiel, **Neue Laufbahn** startet ein neues, und **Laden** öffnet die Speicherplätze.
 
 Eine neue Karriere fragt nach:
 
@@ -52,6 +54,10 @@ Die Seite für eine neue Karriere nennt die tatsächlichen Wirkungen jeder Schwi
 - **Schwer**: Feinde verursachen 25 % mehr Schaden bei dir, es gibt 30 % mehr Piraten, und die Polizei kontrolliert 50 % häufiger. Die Systeme sind eine Gefahrenstufe gefährlicher.
 
 ### Erste Schritte
+
+Wenn du nicht weiterweißt, drück den großen Knopf unten in der Mitte oder **Enter**. Er zeigt immer, was als
+Nächstes sinnvoll ist, und erledigt es für dich: zum Markt gehen, starten, zum Ziel fliegen, springen, landen (siehe
+Der Knopf für den nächsten Schritt). Die Hilfe (**F1**) beginnt mit denselben ersten Schritten.
 
 Eine neue Karriere zeigt ihren nächsten Schritt in der Fußzeile des Hafens. Die Schritte sind:
 
@@ -130,6 +136,20 @@ illegal, schon gefeilscht oder Tank voll. Den Grund, warum du nicht kaufen kanns
 
 Jeder Kauf und jeder Verkauf schreibt eine Zeile ins Logbuch des Kapitäns. Ein Verkauf zeigt seinen Gewinn gegenüber dem, was du bezahlt hast, im Logbuch und in einer Meldung. Im Reiter Schiff addiert **Diese Reise bisher** die Gewinne aus deinen Verkäufen seit dem letzten Start.
 
+### Lohnt sich gerade
+
+Über den Waren zeigt der Streifen **Lohnt sich gerade** bis zu drei gute Geschäfte, das beste zuerst. Ein Vorschlag nennt
+Menge, Ware, Zielhafen und den Gewinn nach Abzug des Treibstoffs. Der Knopf daneben erledigt alles in einem Klick:
+
+- **Kaufen und Kurs setzen** kauft die Ware und plant die Route. Danach musst du nur noch starten.
+- **Verkaufen** verkauft Ware aus deinem Laderaum gleich hier, wenn sich der Weg zu einem besseren Preis nicht lohnt.
+- **Kurs setzen** führt dich mit deiner Ware zu dem Hafen, der am meisten dafür zahlt.
+
+Das Spiel prüft Häfen in höchstens zwei Sprüngen Entfernung. Es lässt dir immer genug Geld für Treibstoff und Löhne in der
+Kasse. Der Gewinn ist eine Schätzung, denn bis zur Ankunft können sich Preise ändern; auf den Credit genau rechnet nur ein
+Handelscomputer. Gibt es kein gutes Geschäft, sagt der Streifen warum, zum Beispiel weil dein Geld nicht reicht oder der
+Laderaum voll ist.
+
 ### Was bringt eine ganze Ladung?
 
 Wähle eine Ware und eine Menge und öffne **Markttiefe**. Die orange Kurve zeigt, wie viel die nächste
@@ -205,6 +225,9 @@ höchstens sechs Aufträge gleichzeitig tragen.
 - **Auftragskarten** zeigen die Kaution eines Auftrags, der eine hat.
 - **Gespräch beenden** schließt ein Gespräch im Hafen.
 - Beim Abbrechen eines Auftrags nennt das Spiel seine Kosten vor der Bestätigung, wie unter Aufträge beschrieben.
+- Drei Türen führen weiter: **Leute anheuern** (siehe Besatzung), **Würfeln** (siehe Komet, das Würfelspiel) und
+  **Steckbriefe** (siehe Die sechs Legenden). Jede Tür zeigt schon von außen, was dahinter los ist, zum Beispiel wie viele
+  Leute heute Arbeit suchen.
 
 ### Verwaltung
 
@@ -219,7 +242,9 @@ Das Verwaltungsbüro gehört der Fraktion, der das System gehört. Seine Reiter 
   ist, verlangt mehr. Der Satz liegt meist bei etwa 0,1 bis 0,6 % pro Tag (Grenzen 0,08 bis 1,2 %). Die Bankkarte zeigt deinen aktuellen
   Zinssatz und den Geldgeber. Sie zeigt auch den Satz, den diese Bank dir berechnen würde. Ein Darlehen bei einer Bank verschiebt deine
   ganze Schuld zu ihr. Verlangt sie mehr als dein bisheriger Geldgeber, fragt das Spiel vorher nach. Bietet eine andere Bank einen niedrigeren Satz, schiebt ein Knopf dort deine Schulden ohne Gebühr dorthin. An der Schuldengrenze stoppen die Zinsen (siehe Geld: Darlehen, Torpass und Charta); dann ist ein Umschulden nicht möglich, weil diese Bank dann keine Zinsen verlangt.
-- **Kopfgelder**: Hol dir die Kopfgelder der Piraten, die du erledigt hast.
+- **Kopfgelder**: Hol dir die Kopfgelder der Piraten, die du erledigt hast. Auch das Kopfgeld für eine besiegte Legende
+  bekommst du hier.
+- **Steckbriefe**: die Wand mit den gesuchten Legenden (siehe Die sechs Legenden).
 - **Kaperbriefe**: nur angeboten, solange diese Fraktion im Krieg ist.
 - **Versicherung**: eine Police für 30 Tage (siehe Tod und Versicherung).
 - **Torpass**: erlaubt dir, die Sprungtore zwischen Galaxien zu benutzen, ohne die Torgebühr zu zahlen. Wird in Häfen mit hohem Techniklevel verkauft. Bei einem Verwaltungsbüro, dessen Fraktion (oder Clan) dich auf Ruf 60 oder mehr hält, kostet er 90 000 Kredit statt 150 000.
@@ -237,6 +262,11 @@ Sprünge, Treibstoff und Tage. Im Flug springt dir **J** zum nächsten System au
 die Legende sagt es. Doppelsterne sind mit ihrem Begleiter gezeichnet. Eine geplante Route, die das Schiff nicht
 mehr fliegen kann, zum Beispiel nach dem Kauf eines Rumpfes mit kürzerer Reichweite, wird neu geplant oder
 verworfen, und das Spiel sagt es dir.
+
+**Bergbaufelder und Verstecke.** Die Systemansicht zeigt das Bergbaufeld des Systems und, sobald du es gefunden hast, das
+Versteck einer Legende. Klick das Feld an, dann nennt das Seitenfenster die Zahl der Brocken, ihren Inhalt, den Vorrat, wie
+oft Piraten vorbeikommen, wie viele Brocken explosiv sind und wie lange deine Waffen für einen Erzbrocken brauchen. In der
+Galaxieansicht sind reiche Bergbaufelder, das Versteck und die Spur der Legende markiert, die du gerade jagst.
 
 **Gerüchtepreise.** Die Überlagerung Preise zeigt auch Preise, die du nur gehört hast. Ein Gerüchtepreis stammt aus einer Nachricht über
 ein Ereignis (Knappheit, Seuche, Fest, Boom, Krieg) oder aus einem Kneipengerücht, das einen Hafen nennt. Er ist verblasst gezeichnet,
@@ -275,6 +305,37 @@ also lenke früh und bremse, bevor du ankommst. Auf deinen ersten Flügen richte
 Sternkarte (**M**) zu planen oder auf der Systemkarte einen Hafen zu wählen und **P** zu drücken. Mit gesetztem Kurs sagt sie, dass **P** zum Sprungpunkt fliegt und **J** springt. Die Warnung bei wenig
 Treibstoff erinnert dich daran, dass **G** einen Händler um Treibstoff ruft.
 
+### Der Knopf für den nächsten Schritt
+
+Unten in der Mitte sitzt die Flugleiste. Ihr großer Knopf zeigt immer den einen Schritt, der gerade sinnvoll ist, und führt
+ihn aus. **Enter** tut dasselbe. Auf dem Knopf steht zum Beispiel:
+
+| Aufschrift | Was passiert |
+| --- | --- |
+| Zum Hafen fliegen, Zum Sprungpunkt, Zum Sprungtor | Schnellreise dorthin, oder der Autopilot, wenn es nicht sicher ist |
+| Springen, Durchs Tor springen | Der Sprungantrieb lädt, oder das Schiff fliegt durch das Tor |
+| Landen, Bremsen und landen | Das Schiff bremst, wenn es zu schnell ist, und dockt an |
+| Angreifen | Halt den Knopf gedrückt: Das Schiff feuert auf den nächsten Gegner |
+| Gestein abbauen | Halt den Knopf gedrückt: Das Schiff schießt auf den Brocken |
+| Kapseln einsammeln | Das Schiff fliegt von selbst alle Frachtkapseln in der Nähe ab |
+| Signal ansehen, Ruf annehmen | Öffnet das Abenteuer oder das Gespräch |
+| Erst auftanken, Hilfe rufen | Fliegt zum nächsten Hafen oder ruft einen Händler mit Treibstoff |
+| Karte öffnen | Du hast kein Ziel: Such dir eines aus |
+
+Ist gerade nichts zu tun, sagt der Knopf warum, zum Beispiel weil der Sprungantrieb noch lädt.
+
+Daneben liegen Knöpfe für **Karte**, **Ziel**, **Funk**, **Notruf**, **Zielen**, **Ansicht** und **Pause**. Du kannst das ganze
+Spiel mit der Maus oder dem Finger bedienen. Jeder Knopf erklärt sich, wenn du mit der Maus darauf zeigst.
+
+### Dinge im Weltraum anklicken
+
+Schiffe, Planeten, Stationen, Tore, Brocken und Frachtkapseln kannst du anklicken, in beiden Ansichten. Der erste Klick wählt
+etwas aus: Er visiert ein Schiff oder einen Brocken an oder setzt den Kurs auf einen Planeten. Der zweite Klick handelt: Das
+Schiff fliegt hin, greift an oder baut ab. Unter dem Mauszeiger steht vorher, was der Klick tut. Mit eingeschaltetem
+**Mausziel** bleibt die linke Taste im Kampf der Abzug.
+
+### Anzeige
+
 Die 2D- und die 3D-Ansicht zeigen dieselbe Szene: dieselbe Himmelsfarbe für jedes System, denselben Schadensrauch,
 dieselben treibenden Wracks und Explosionsgrößen, und ferne Schiffe als Punkte in der Farbe ihrer Haltung. Der Radar
 ist in der 2D-Ansicht nach Norden ausgerichtet und dreht sich in der 3D-Ansicht mit deinem Kurs.
@@ -285,6 +346,7 @@ Tastatur im Flug:
 
 | Taste | Aktion |
 | --- | --- |
+| Enter | Nächster Schritt: tut, was auf dem großen Knopf steht |
 | W oder Pfeil hoch | Schub |
 | S oder Pfeil runter | Bremsen |
 | A oder Pfeil links | Links drehen |
@@ -338,7 +400,7 @@ bremst. A feuert die Primärwaffen, B die Sekundärwaffen. Die übrigen Tasten:
 
 Auf einem Touchscreen zeigt der Flug einen Stick (er erscheint dort, wo du die Stickfläche berührst) und Tasten für
 Pause, Karte, Ansicht, Zeitraffer, Anfunken, Andocken, Springen, Autopilot, Reisegeschwindigkeit, Entern, Ziel und
-die zwei Feuertasten.
+die zwei Feuertasten. Der große Knopf für den nächsten Schritt ist auch dort da.
 
 ### Schnellreise, Reisegeschwindigkeit, Zeitraffer und Autopilot
 
@@ -418,7 +480,59 @@ derselbe Seed ergibt dieselben Ereignisse.
 - **Kapseln treiben zu einem langsamen Schiff.** Fliegst du langsamer als 80 Einheiten pro Sekunde, treiben Frachtkapseln innerhalb
   von 300 Einheiten zu deinem Schiff, auch ohne Traktorstrahl. Aufgenommen werden sie, wenn sie dich erreichen.
 
+## Abenteuer: Signale aus dem All
+
+Nach einem Sprung oder am Ende einer Schnellreise meldet sich manchmal ein Signal. Der große Knopf zeigt dann **Signal
+ansehen**. Eine Karte mit einem Bild erzählt, was du gefunden hast, und das Spiel hält so lange an. Du hast die Wahl zwischen
+mehreren Antworten. Bei jeder steht vorher:
+
+- was sie kostet, zum Beispiel Credits, Treibstoff oder Zeit,
+- was sie bringen kann und was du verlieren kannst,
+- wie gut deine Chancen sind: **sicher**, **gute Chance**, **mittlere Chance** oder **riskant**, mit der Zahl in Prozent.
+
+Es gibt zwanzig verschiedene Signale: Sternenwal, Rettungskapsel, Uralte Sonde, Vergessenes Saatschiff, Schmugglerversteck,
+Wildes Rennen, Sonnensturm, Geisterschiff, Namenloser Komet, Schwebende Galerie, Steinkreis, Blinder Passagier, Herrenloser
+Antrieb, Singende Kristalle, Notruf, Konvoi, Treibendes Wrack, Quarantäne, Polizeikontrolle und Lichterfest. Bis zu zehn
+Signale lang wiederholt sich keines, solange noch ein anderes zum Ort passt.
+
+- **Wann sie kommen.** Etwa auf jeder dritten Reise. Nach einem Signal ist die nächste Reise ruhig, und spätestens nach zwei
+  ruhigen Reisen kommt wieder eines. Das erste kommt, kurz nachdem du zum ersten Mal an einem fremden Hafen gelandet bist, und es
+  ist immer ein freundliches.
+- **Kein Zwang.** Lässt du ein Signal etwa 30 Sekunden liegen, ist es wieder weg. Es kostet dich nichts.
+- **Belohnung.** Sie wächst mit deinem Vermögen, deshalb lohnt sich ein Signal auch noch in einem großen Frachter.
+- **Besatzung.** Manche Antworten gibt es nur, wenn die richtige Person an Bord ist, etwa ein Navigator oder ein Sanitäter. Diese
+  Antworten sind meist die besten.
+- **Schiff und Rumpf.** Ein misslungenes Abenteuer kann den Rumpf beschädigen, dein Schiff zerstört es nie. Manchmal kommen
+  danach Piraten.
+
+## Bergbau
+
+Jedes System mit einem Asteroidengürtel hat ein Bergbaufeld mit 8 bis 14 Brocken. Setz auf der Systemkarte den Kurs dorthin,
+oder klick das Feld im Flug an. Der große Knopf zeigt erst **Zum Bergbaufeld** und dort **Gestein abbauen**.
+
+1. Halt den Knopf, **Enter** oder die Leertaste gedrückt. Jede Primärwaffe kann Gestein knacken, ein Ionenstörer allerdings nur
+   sehr langsam.
+2. Ein geknackter Brocken wirft Frachtkapseln aus: Erz, Wasser, Kristalle oder, ganz selten, Edelsteine.
+3. **Kapseln einsammeln** fliegt sie der Reihe nach ab. Wirst du dabei beschossen, bricht das Schiff ab, damit du kämpfen kannst.
+
+Gut zu wissen:
+
+- **Ader.** Jeder Brocken hat eine leuchtende Ader. Triffst du sie, bricht er schneller und bringt bis zu doppelt so viel. Der
+  Brocken dreht sich, also warte kurz oder flieg herum, bis die Ader zu dir zeigt.
+- **Explosive Brocken** sind markiert. Sie bringen die Hälfte mehr, platzen aber gut anderthalb Sekunden, nachdem sie geknackt
+  sind. Halt mehr als 170 Einheiten Abstand. Die Explosion trifft auch Piraten.
+- **Abbaulaser.** Der Ausrüster verkauft ihn für 1 800 Credits. Er zerlegt Gestein viel schneller als eine normale Waffe, gegen
+  Schiffe taugt er kaum.
+- **Nachschub.** Alle fünf Tage treibt ein neues Feld heran. Was du abgebaut hast, bleibt bis dahin weg.
+- **Gefahr.** In unsicheren Systemen kommen öfter Piraten vorbei. Die Karte sagt dir vorher, wie oft.
+
 ## Kämpfen und fliehen
+
+**Zielhilfe.** Halt den Knopf **Angreifen**, **Enter** oder die Leertaste gedrückt. Mit eingeschalteter Zielhilfe dreht sich das
+Schiff zum Gegner und schießt, sobald es trifft. Fliegen kannst du dabei selbst: Sobald du lenkst, hat das Vorrang. Auch beim
+Abbauen von Gestein zielt sie für dich. Auf Polizei schießt sie nie, und sie hält das Feuer, solange ein Unbeteiligter nahe an der
+Schusslinie ist. In neuen Karrieren ist die Zielhilfe an, außer auf Schwer. Der Knopf **Zielen** in der Flugleiste
+schaltet sie um, und in den Einstellungen steht sie auf **Auto**, **An** oder **Aus**.
 
 Primärwaffen feuerst du mit **Leertaste**, Sekundärwaffen mit **F**. Ein Ziel wählst du mit **R** (das nächste feindliche
 Schiff), **T** (das nächste) oder **Tab** (durchschalten). Feste Geschütze zielen mit einem kleinen Spielraum; Türme
@@ -683,13 +797,76 @@ Die vierzehn Rümpfe:
 Die Preise sind Listenpreise. Der Preis einer Werft schwankt ein wenig und sinkt, wenn dein Ruf bei der Fraktion dieses
 Hafens steigt.
 
-Ausrüstung gibt es in rund 39 Teilen in diesen Gruppen: Primärwaffen (Pulslaser, Strahllaser, Plasmakanone, Railgun, Ionenstörer,
-Flakkanone), Sekundärwaffen (Suchrakete, Torpedo, EMP-Rakete, Mine), Türme, Schilde (Stufe 1 bis 3), Panzerung (Stufe 1 bis 3),
+Ausrüstung gibt es in 40 Teilen zu kaufen, in diesen Gruppen: Primärwaffen (Pulslaser, Strahllaser, Plasmakanone, Railgun, Ionenstörer,
+Flakkanone, Abbaulaser), Sekundärwaffen (Suchrakete, Torpedo, EMP-Rakete, Mine), Türme, Schilde (Stufe 1 bis 3), Panzerung (Stufe 1 bis 3),
 ECM, Punktverteidigung, Triebwerksschub (Stufe 1 bis 3), ein Nachbrenner, Sprungantriebe (Stufe 1 bis 3), ein Treibstoffsammler,
 Frachtgestelle, ein versteckter Laderaum, ein Frachtsammler, ein Traktorstrahl, Scanner (Stufe 1 bis 3), ein Handelscomputer,
-Reparaturdrohnen, eine Rettungskapsel, ein Andockcomputer, eine Tarnvorrichtung und eine ECM-Suite.
+Reparaturdrohnen, eine Rettungskapsel, ein Andockcomputer, eine Tarnvorrichtung und eine ECM-Suite. Sechs weitere Teile gibt es
+nirgends zu kaufen: Sie sind die Beute der sechs Legenden.
 
 Einige Zahlen aus der vierten Ausbaustufe: Die Flakkanone kostet 3 000 Kredit, mit einer Reichweite von 380 und einem Explosionsradius von 60. Die Railgun kostet 30 000 Kredit und trifft mit 68 Schaden je Schuss. Minen kosten 8 000 Kredit; ein Werfer fasst 8 Schuss, und jeder Schuss kostet 400 Kredit. Marauder legen im Kampf Minen (siehe Kämpfen und fliehen).
+
+## Besatzung
+
+In jeder Cantina suchen Leute Arbeit. Öffne **Leute anheuern**, um sie kennenzulernen. Alle fünf Tage sitzen neue Gesichter dort.
+
+| Beruf | Was die Person tut | Stufe 1 | Stufe 2 | Stufe 3 |
+| --- | --- | --- | --- | --- |
+| Bordschütze | Deine Waffen richten mehr Schaden an | 8 % | 14 % | 20 % |
+| Bordingenieur | Flickt den Rumpf im Flug, sobald niemand mehr auf dich schießt (Punkte pro Minute) | 24 | 48 | 72 |
+| Navigator | Jeder Sprung kostet weniger Treibstoff | 15 % | 25 % | 35 % |
+| Makler | Händler und Hafen schlagen weniger auf die Preise auf | 40 % | 60 % | 80 % |
+| Späher | Deine Sensoren reichen weiter | 25 % | 40 % | 60 % |
+| Sanitäter | Geht ein Abenteuer schief, verlierst du weniger Rumpf und Zeit | 40 % | 60 % | 80 % |
+
+- **Kojen.** Ein kleines Schiff hat eine Koje, das größte hat vier. Jeden Beruf kannst du einmal besetzen.
+- **Kosten.** Du zahlst einmal ein Handgeld und danach jeden Tag Lohn. Beides hängt vom Beruf, vom Können und von der Größe des
+  Schiffs ab: Auf einem kleinen Schiff kostet ein Bordschütze am Anfang 14 Credits am Tag, auf einem großen ein Vielfaches. Die
+  Karte zeigt den Lohn, bevor du jemanden anheuerst.
+- **Können.** Nach 20 Tagen an Bord erreicht jemand Stufe 2, nach 60 Tagen Stufe 3. Manche bringen ihr Können schon mit.
+- **Ohne Lohn.** Der Lohn geht von selbst ab. Reicht das Geld nicht, wartet die Besatzung. Bleibt der Lohn zwei Tage aus, geht
+  sie im nächsten Hafen von Bord. Liegt Ware im Laderaum, die den Lohn deckt, wartet sie, bis du verkauft hast.
+- **Kleineres Schiff.** Wechselst du auf ein Schiff mit weniger Kojen, sagt dir die Werft vorher, wer gehen muss.
+
+## Komet, das Würfelspiel
+
+Am Würfeltisch der Cantina spielst du **Komet** gegen einen Gast. Beide werfen drei Würfel. Dann behältst du die guten und wirfst
+den Rest einmal neu. Die höhere Summe gewinnt, und ein **Komet** aus drei Gleichen schlägt jede Summe.
+
+Tipp die Würfel an, die liegen bleiben sollen. Darunter steht, in wie viel Prozent der Fälle du so gewinnst, und das Spiel
+schlägt dir die beste Wahl vor. Wer dem Rat folgt, gewinnt etwa so oft, wie er verliert. Reich wird davon nur das Haus:
+
+- Einsätze gibt es von 10 bis 5 000 Credits, aber nie mehr als 20 % deines Geldes.
+- Das Haus behält 6 % vom Gewinn. Bei Gleichstand bekommst du deinen Einsatz zurück.
+- Nach acht Spielen am Tag ist Schluss.
+
+## Die sechs Legenden
+
+Sechs berühmte Piraten werden gesucht. Ihre Steckbriefe hängen in der Cantina und in der Verwaltung, sobald du ein paar Häfen
+kennst. Am Anfang sind es drei. Mit jeder besiegten Legende kommt einer dazu, bis alle sechs hängen.
+
+| Legende | Ihr Trick | Ihre Beute |
+| --- | --- | --- |
+| Mutter Kessel | Bei 70 und bei 35 Prozent Rumpf ruft sie zwei ihrer Jungs. Nimm dir zuerst die Jungs vor | **Kesselkern**: mehr Energie, die schneller nachlädt |
+| Rostmaul | Bleibt stehen, zielt und rast geradeaus los. Bieg ab, während er zielt; danach steht er kurz wehrlos da | **Rammbug**: Rammen schadet dir kaum und dem anderen doppelt, dazu 10 % mehr Rumpf |
+| Königin Sszil | Wirft Minen dorthin, wo du gleich sein wirst. Ändere den Kurs, sobald sie wirft | **Brutwerfer**: Minen mit größerer Explosion, vierzehn statt acht dürfen gleichzeitig liegen |
+| Sturmruferin Iikra | Ihr Sturm frisst Schild und Energie. Flieg aus dem Ring und komm wieder, wenn er vorbei ist | **Sturmspule**: ein Zusatzschild, der auch neben einem Schildgenerator arbeitet |
+| Vesper Neun | Bleibt sie drei Sekunden verschont, flicken Drohnen ihren Rumpf. Lass ihr keine Pause | **Porzellandrohne**: flickt mehr als doppelt so schnell wie die Drohne aus dem Laden |
+| Abt Fahl | Wird unsichtbar und taucht nach fünf Sekunden hinter dir auf. Dreh um, sobald er verschwindet | **Laterne des Abts**: Tarnung, die keine Energie kostet |
+
+So läuft eine Jagd:
+
+1. **Jagd aufnehmen.** Der Steckbrief zeigt den Trick, die Beute und das Kopfgeld. Er sagt auch, ob dein Schiff dem Gegner schon
+   gewachsen ist.
+2. **Erste Spur.** Kauf Gerüchte in Cantinas. Spätestens das dritte bringt dich auf die Spur. Auch ein Pirat, den du in einem
+   gesetzlosen System besiegst, oder eine uralte Sonde kann einen Hinweis liefern.
+3. **Zweite Spur.** Flieg in das genannte System und kauf dort noch ein Gerücht. Es verrät das Versteck.
+4. **Das Versteck.** Es ist auf der Karte markiert. Kurz davor hast du die Wahl: angreifen oder umkehren. Mit einem Späher an Bord
+   kannst du dich auch anschleichen, dann sind die Schilde der Legende nur halb geladen.
+5. **Der Kampf.** Eine Warnung im Bild sagt dir, wann der Trick kommt und was du tun kannst. Fliehen geht immer; das Versteck
+   bleibt auf der Karte.
+6. **Die Beute.** Jeder Ausrüster baut sie kostenlos ein, und jede Verwaltung zahlt das Kopfgeld aus: 6 000 Credits für die erste
+   Legende, 50 000 für die letzte. Mit jedem Sieg werden die übrigen stärker, egal in welcher Reihenfolge du sie jagst.
 
 ## Tod und Versicherung
 
@@ -761,11 +938,13 @@ die im Flug aufgegeben wurde, gilt beim erneuten Laden als verloren.
 
 Öffne das Pausenmenü und dann **Einstellungen**:
 
-- **Ton**: Lautstärke von Musik und Effekten sowie **Alles stumm**. Die Musikbox unten rechts startet die Musik, wenn der Browser
+- **Ton**: Lautstärke von Musik und Effekten sowie **Alles stumm**. **Musikstil** wählt zwischen **Soundtrack** (aufgenommene
+  Stücke für Hafen, Flug, Hyperraum, Kampf und die Duelle mit den Legenden) und **Live-Synth** (Musik, die dein Browser in dem Moment erzeugt). Die Musikbox unten rechts startet die Musik, wenn der Browser
   sie blockiert. Drück dort auf Play.
 - **Anzeige**: die Ansicht (3D oder 2D), die Qualität (Auto, Niedrig, Mittel, Hoch oder Ultra), **Reduzierte Bewegung** (weniger
   Animation) und **Filmkorn**.
 - **Steuerung**: **Tastatur** oder **Mausziel** für die 2D-Ansicht.
+- **Zielhilfe**: **Auto**, **An** oder **Aus** (siehe Kämpfen und fliehen).
 
 Die Auto-Qualität beginnt bei der Stufe Hoch und steigt oder sinkt mit der Bildrate.
 
@@ -775,6 +954,11 @@ taktischen Ansicht und sagt es. Eine Wahl von 3D in den Einstellungen probiert d
 
 ## Tipps für die erste Stunde
 
+- Drück **Enter** oder den großen Knopf, wenn du unsicher bist. Er zeigt immer einen sinnvollen nächsten Schritt.
+- Nimm im Markt den obersten Vorschlag unter **Lohnt sich gerade**. So verdienst du vom ersten Flug an Geld.
+- Sieh dir jedes Signal an. Eine sichere Antwort ist fast immer dabei.
+- Fehlt dir Geld für Ware, bau in einem Asteroidengürtel Gestein ab. Das kostet nur ein bisschen Zeit.
+- Heuer zuerst einen Navigator an: Er kostet fast nichts und spart bei jedem Sprung Treibstoff.
 - Fang als Händler an, wenn du neu bist. Der Schmuggler startet mit Schulden, und der Pirat startet mit einem Kopfgeld einer Fraktion.
 - Besuche zwei oder drei Häfen in der Nähe deines Starts. Vergleiche die Preise einiger Waren im Markt und in der Preisüberlagerung
   der Sternkarte.
@@ -798,7 +982,7 @@ die Nachrichten es. Der Reiter Schiff zeigt das Ziel als „Tycoon: Vermögen {c
 ## Grenzen
 
 StarTrader ist deterministisch und läuft offline. Es hat kein Mehrspielermodus, keinen Speicher auf dem Server und keine Sprachausgabe.
-Flotten und angeheuerte Wingmen, Asteroidenbergbau, Besatzung und Landungen auf Planeten gehören nicht zur ersten Version. Der technische
+Eigene Flotten, angeheuerte Begleitschiffe und Landungen auf Planeten gibt es nicht. Der technische
 Leitfaden ist [StarTrader](../../startrader.md).
 
 ---
