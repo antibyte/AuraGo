@@ -13,6 +13,7 @@ uniform float swTime;
 #endif`;
 
 // swInfo: x = width of the connected piece in u, y = its length in v, z = how freely cloth moves here (0..1).
+// w: 1 marks liquid in a vessel, 2 and up is the room a piece stands in (sysworld-materials-room.js).
 export const WIND = /* glsl */`
 #ifdef SW_CLOTH
 {

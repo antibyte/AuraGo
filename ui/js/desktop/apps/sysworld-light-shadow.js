@@ -80,7 +80,7 @@ const BODY = /* glsl */`
       return count > 0.0 ? sum / count * c.data.y * c.data.w : 0.0;
     }
 
-    float swShadowAt( sampler2D map, vec2 size, int i, int base, SwCascade c, vec3 position, vec3 normal, vec3 toLight ) {
+    float swShadowAt( sampler2D map, vec2 size, int i, int last, SwCascade c, vec3 position, vec3 normal, vec3 toLight ) {
       float radius = c.data.x * 1.25;
 #if SW_SEARCH > 0
       float reach = clamp( c.data.x * 14.0, 0.22, 0.9 );
@@ -88,40 +88,39 @@ const BODY = /* glsl */`
       radius = clamp( penumbra, c.data.x * 1.25, 1.4 );
 #endif
       // wide penumbrae are read from coarser cascades, which act as prefiltered levels
-      float texels = radius / c.data.x;
+      float texels = radius / c.data.x, blend = 0.0, own = 0.0, wide = 0.0;
       SwCascade next;
-      if ( texels > 5.0 && i + 1 < base + SUN_LIGHT_CASCADES && swCascade( i + 1, position, normal, toLight, next ) ) {
-        float blend = smoothstep( 5.0, 8.0, texels );
-        float wide = swFilter( map, size, next, max( radius, next.data.x * 1.25 ) );
-        if ( blend >= 1.0 ) return wide;
-        return mix( swFilter( map, size, c, radius ), wide, blend );
+      if ( texels > 5.0 && i + 1 < last && swCascade( i + 1, position, normal, toLight, next ) ) {
+        blend = smoothstep( 5.0, 8.0, texels );
+        wide = swFilter( map, size, next, max( radius, next.data.x * 1.25 ) );
       }
-      return swFilter( map, size, c, radius );
+      if ( blend < 1.0 ) own = swFilter( map, size, c, radius );
+      return mix( own, wide, blend );
     }
 
+    // The loops end at a number the compiler cannot know: unrolled, every material would carry the filter two dozen
+    // times and take seconds longer to build.
     float getSunShadow( sampler2D map, SunLightShadow light, int shadowIndex ) {
-      int base = shadowIndex * SUN_LIGHT_CASCADES;
+      vec2 size = light.shadowMapSize;
+      int base = shadowIndex * SUN_LIGHT_CASCADES, last = base + int( size.x / size.y + 0.5 );
       vec3 position = vSunShadowWorldPosition.xyz;
       mat4 first = sunShadowMatrix[ base ];
       vec3 toLight = -normalize( vec3( first[0][2], first[1][2], first[2][2] ) );
       vec3 normal = normalize( vSunShadowWorldNormal );
       if ( dot( normal, toLight ) < 0.0 ) normal = -normal;
-      vec2 size = light.shadowMapSize;
-      SwCascade c, next;
-      for ( int i = base; i < base + SUN_LIGHT_CASCADES; i ++ ) {
-        if ( !swCascade( i, position, normal, toLight, c ) ) continue;
-        float shadow = swShadowAt( map, size, i, base, c, position, normal, toLight );
-        // hand over to the next cascade across the border band
-        float band = smoothstep( 0.012, 0.09, c.edge );
-        if ( band < 1.0 ) {
-          float outer = 1.0;
-          if ( i + 1 < base + SUN_LIGHT_CASCADES && swCascade( i + 1, position, normal, toLight, next ) )
-            outer = swShadowAt( map, size, i + 1, base, next, position, normal, toLight );
-          shadow = mix( outer, shadow, band );
+      // lit so far, and the share of the light no cascade has judged yet: across a border band two of them do
+      float lit = 0.0, open = 1.0;
+      for ( int i = base; i < last && open > 0.0; i ++ ) {
+        SwCascade c;
+        bool inside = swCascade( i, position, normal, toLight, c );
+        if ( ! inside && open < 1.0 ) break;
+        if ( inside ) {
+          float share = open < 1.0 ? 1.0 : smoothstep( 0.012, 0.09, c.edge );
+          lit += open * share * swShadowAt( map, size, i, last, c, position, normal, toLight );
+          open *= 1.0 - share;
         }
-        return mix( 1.0, shadow, light.shadowIntensity );
       }
-      return 1.0;
+      return mix( 1.0, lit + open, light.shadowIntensity );
     }
 #endif
 `;

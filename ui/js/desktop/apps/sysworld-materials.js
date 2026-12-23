@@ -7,7 +7,7 @@ import { createMaterialSets, createNoiseTexture } from './sysworld-terrain-textu
 import { prepare, splitGlass, lightCores } from './sysworld-materials-geometry.js';
 import * as G from './sysworld-materials-shaders.js';
 import * as GLASS from './sysworld-materials-glass.js';
-import { roomOf, addRoomLight } from './sysworld-materials-room.js';
+import { roomOf, enterRoom, createRooms, addRoomLight } from './sysworld-materials-room.js';
 
 const K = G.KIND;
 // kind, picture set, tile in metres, base roughness, tint (linear), normal strength, extras
@@ -57,6 +57,7 @@ export async function createMaterials({ THREE, renderer, base = '', quality = 'h
   });
   await sets.ready;
   noise ||= createNoiseTexture();
+  const rooms = { value: createRooms() };
 
   const shared = {
     swColor: { value: sets.color }, swDetail: { value: sets.detail }, swNoise: { value: noise }, swTime: { value: 0 },
@@ -70,7 +71,7 @@ export async function createMaterials({ THREE, renderer, base = '', quality = 'h
     return activities.get(id);
   }
 
-  function build(name, spec, { world, id, fade, room }) {
+  function build(name, spec, { world, id, fade }) {
     const family = spec.glass ? 'glass' : spec.clear ? 'clear' : spec.coat ? 'coat' : spec.cloth ? 'cloth' : 'surface';
     const material = spec.coat ? new THREE.MeshPhysicalMaterial({ clearcoat: spec.coat[0], clearcoatRoughness: spec.coat[1] })
       : new THREE.MeshStandardMaterial();
@@ -111,23 +112,22 @@ export async function createMaterials({ THREE, renderer, base = '', quality = 'h
         .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nswDiscardFaded();')
         .replace('#include <normal_fragment_maps>', main);
       if (!spec.glass && !spec.clear) shader.fragmentShader = shader.fragmentShader.replace('#include <aomap_fragment>', G.SURFACE_AO);
-      if (room) addRoomLight(shader, room, G.SURFACE_AO);
+      if (!spec.glass && !spec.clear) addRoomLight(shader, rooms, G.SURFACE_AO);
     };
-    const variant = material.defines.SW_SIGNAL === '' ? '-signal' : room ? (room === 'resident' ? '-resident' : room === 'loose' ? '-loose' : '-lamplit') : '';
+    const variant = material.defines.SW_SIGNAL === '' ? '-signal' : '';
     material.customProgramCacheKey = () => 'sysworld-model-' + family + variant;
     programs.add(family + (world ? '-world' : ''));
     return material;
   }
 
-  function get(name, { world = false, id = '', fade = null, part = false } = {}) {
+  function get(name, { world = false, id = '', fade = null } = {}) {
     const spec = TABLE[name];
     if (!spec) throw Error('sysworld materials: unknown material "' + name + '"');
     const who = ACTIVE.has(name) ? id : '';
-    const room = ACTIVE.has(name) ? '' : roomOf(id, part);
-    const key = name + '|' + (world ? 'w' : 'p') + '|' + who + '|' + room + '|' + (fade ? fade.key : '');
+    const key = name + '|' + (world ? 'w' : 'p') + '|' + who + '|' + (fade ? fade.key : '');
     let material = cache.get(key);
     if (!material) {
-      material = build(name, spec, { world, id: who, fade, room });
+      material = build(name, spec, { world, id: who, fade });
       material.userData.fadeKey = fade?.key;
       cache.set(key, material);
     }
@@ -169,7 +169,8 @@ export async function createMaterials({ THREE, renderer, base = '', quality = 'h
         target.userData.swName = material;
         // a part with a pivot of its own (a door leaf) has its lamps around itself
         matrix.multiplyMatrices(inverse, target.parent ? target.parent.matrixWorld : target.matrixWorld);
-        target.material = get(material, { world, id, fade, part: Math.hypot(matrix.elements[12], matrix.elements[13], matrix.elements[14]) > .01 });
+        if (!ACTIVE.has(material)) enterRoom(target.geometry, roomOf(id, Math.hypot(matrix.elements[12], matrix.elements[13], matrix.elements[14]) > .01));
+        target.material = get(material, { world, id, fade });
         target.castShadow = !TABLE[material].clear;
         target.receiveShadow = true;
         if (world) target.userData.world = true;
@@ -228,6 +229,7 @@ export async function createMaterials({ THREE, renderer, base = '', quality = 'h
       for (const material of cache.values()) material.dispose();
       for (const depth of depths.values()) depth.dispose();
       flat?.dispose();
+      rooms.value.dispose();
       cache.clear(); depths.clear(); activities.clear();
       if (ownSets) sets.dispose();
       if (ownNoise) noise.dispose();

@@ -88,7 +88,7 @@ export async function createCity(host, options) {
   const world = new THREE.Group();
   scene.add(world);
   // static and moving meshes are merged into few draws (sysworld-draws.js)
-  const draws = createCityDraws(scene);
+  const draws = createCityDraws(scene, { compile: true });
   scene.onBeforeRender = draws.prepare;
   // Enterable lobbies: interiors load on approach, hide each building's `lobby` stand-in and own the `city.pane` glass.
   const lobbyRender = createLobbyRender({ group: world, doors: () => experience?.lobbies,
@@ -118,13 +118,15 @@ export async function createCity(host, options) {
     if (kit?.schema_version === 3 && Array.isArray(kit.assets)) for (const a of kit.assets) catalog3.set(a.id, a);
   } catch (error) { if (abort.signal.aborted) { dispose(); throw error; } }
   installCityColliders(traffic,kitCatalog(catalog,catalog3),districts);
-  // The first picture of the island: sky, sea and terrain, shown while the city still loads.
-  try { resize(); await nature.ready; } catch (error) { dispose(); throw error; }
-  options.onStep?.('city');
-  nature.update(0, 0, view); nature.render(scene, view, 0);
+  try { resize(); await Promise.race([nature.built, nature.ready]); } catch (error) { dispose(); throw error; }
   // Landmarks, ground, furniture, lamps, boats and the small life (sysworld-island-city.js).
   city = createIslandCity({ renderer, scene, resourceURL: options.resourceURL, quality: tier, reduced: !!reduced,
     signal: abort.signal, traffic, land: nature.terrain, ownPlants: false, samples: tier === 'low' ? 2 : 4, draws });
+  city.ready.catch(() => {});
+  // The first picture of the island: sky, sea and terrain, shown while the city still loads.
+  try { await nature.ready; } catch (error) { dispose(); throw error; }
+  options.onStep?.('city');
+  nature.update(0, 0, view); nature.render(scene, view, 0);
   try { await city.ready; } catch (error) { dispose(); throw error; }
   experience=createExperience(scene,{
     island:city,

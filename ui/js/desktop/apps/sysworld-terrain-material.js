@@ -22,6 +22,7 @@ varying vec3 vSwPos;varying vec3 vSwNormal;varying vec4 vSwShade;
 uniform highp sampler2DArray swColor;uniform highp sampler2DArray swDetail;
 uniform sampler2D swNoise,swSurface,swMasks,swAux;
 uniform vec3 swXf;uniform float swTime;
+uniform int swAxes;   // always 3; a bound the compiler does not know keeps it from unrolling the loop over the planes
 vec3 swAlbedo,swN,swBase;float swRough,swAO;
 vec3 swDx,swDy;
 
@@ -63,7 +64,7 @@ void swPlane(inout SwRock r,int axis,float w,float layer,vec3 p,float tile){
 }
 SwRock swTri(float layer,vec3 p,float tile,vec3 w){
   SwRock r=SwRock(vec3(0.0),0.0,0.0,0.0,vec3(0.0));
-  for(int i=0;i<3;i++)if(w[i]>0.0)swPlane(r,i,w[i],layer,p,tile);
+  for(int i=0;i<swAxes;i++)if(w[i]>0.0)swPlane(r,i,w[i],layer,p,tile);
   return r;
 }
 vec3 swWeights(vec3 n){
@@ -318,7 +319,7 @@ export function createTerrainMaterial({ sets, noise, surface, masks, aux, meta, 
   const uniforms = {
     swColor: { value: sets.color }, swDetail: { value: sets.detail }, swNoise: { value: noise },
     swSurface: { value: surface }, swMasks: { value: masks }, swAux: { value: aux },
-    swXf: { value: new THREE.Vector3(meta.centre[0], meta.centre[1], 1 / meta.size) }, swTime: time,
+    swXf: { value: new THREE.Vector3(meta.centre[0], meta.centre[1], 1 / meta.size) }, swTime: time, swAxes: { value: 3 },
   };
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms, sea?.uniforms || {});

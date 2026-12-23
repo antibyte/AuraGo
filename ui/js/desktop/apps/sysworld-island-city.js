@@ -20,7 +20,7 @@ import { createIslandLife } from './sysworld-island-city-life.js';
 import { livingPlaces, landmarkPlaces } from './sysworld-island-city-places.js';
 import { LOBBIES } from './sysworld-lobbies.js';
 import { groundHeight } from './sysworld-exploration.js';
-import { compileObjects } from './sysworld-compile.js';
+import { compileObjects, standIn } from './sysworld-compile.js';
 import { dressModel, rigParts } from './sysworld-island-city-dress.js';
 import { interiors, skyDeck } from './sysworld-layout.js';
 
@@ -92,6 +92,15 @@ export function createIslandCity({ renderer, scene, resourceURL, quality = 'high
     group.add(mesh);
   }
 
+  // The slowest shaders of the city and its residents take the driver seconds each: they start before the meshes exist.
+  function heavyShaders() {
+    const of = (name, options) => materials.get(name, options), world = { world: true }, robot = { id: 'robot-courier' };
+    const list = [...ground.materials.map(m => standIn(m)), standIn(of('bronze')), standIn(of('fabric')), standIn(of('visor')), standIn(of('dome', world), { instanced: true })];
+    if (draws) list.push(...[of('bronze'), of('bronze', world), of('fabric'), of('red', world), of('white'), of('white', world), of('linen'), of('aqua', robot)]
+      .map(m => standIn(m, { batched: true })));
+    return list;
+  }
+
   async function build() {
     const terrain = await land;
     await terrain?.materials?.ready;
@@ -106,6 +115,7 @@ export function createIslandCity({ renderer, scene, resourceURL, quality = 'high
     ground = createCityGround({ materials, sets: materials.sets, kit, quality, land: terrain, reduced });
     ground.setPhase(phase);
     group.add(ground.group);
+    const shaders = compileObjects(renderer, scene, heavyShaders(), { samples });
 
     for (const d of districts) {
       const handle = kit.landmark(d.asset, new THREE.Matrix4().makeTranslation(d.x, 0, d.z));
@@ -224,7 +234,7 @@ export function createIslandCity({ renderer, scene, resourceURL, quality = 'high
     life.group.visible = tier !== 'low';
     // the merged draws first: shaders compile for what will really be drawn, while the arrival screen is up
     draws?.adopt(group);
-    await compileObjects(renderer, scene, draws ? [group, draws.group] : group, { samples });
+    await Promise.all([shaders, compileObjects(renderer, scene, draws ? [group, draws.group] : group, { samples })]);
     if (disposed) return;
     scene.add(group);
     step(6, 6);

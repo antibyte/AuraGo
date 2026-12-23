@@ -109,6 +109,7 @@ vec3 cgMean(float layer){ return textureLod(swColor, vec3(.5, .5, layer), 16.0).
 
 const vec3 CG_PALE = vec3(.88, .835, .76), CG_HONEY = vec3(.83, .66, .45), CG_ROSE = vec3(.84, .70, .58),
   CG_DARK = vec3(.17, .155, .145), CG_WARM = vec3(.87, .76, .59), CG_CREAM = vec3(.93, .88, .79);
+const mat2 CG_SWAP = mat2(0.0, 1.0, 1.0, 0.0), CG_TILT = mat2(.7071, .7071, -.7071, .7071);   // p*CG_TILT turns the other way
 
 void cgGround(){
   vec2 p = vPlan, dx = dFdx(p), dy = dFdy(p);
@@ -119,6 +120,10 @@ void cgGround(){
   float grit = textureGrad(swNoise, p*1.9, dx*1.9, dy*1.9).g;
 
   Slab s; s.edge = 9.0; s.id = vec2(0.0); s.out_ = vec2(0.0); s.grain = vec2(1.0, 0.0); s.tint = CG_PALE; s.size = 1.0; s.joint = .006;
+  // The branches only choose a setting; the stones are laid out once after them (the driver copies every call, and
+  // twenty of them took it ten seconds). lay: 0 nothing, 1 courses, 2 rings, 3 herringbone.
+  int lay = 0, tintBy = 0; vec2 Q = vec2(0.0), G = vec2(1.0, 0.0); vec3 L = vec3(1.0, 1.0, 0.0), other = CG_CREAM;
+  mat2 turn = mat2(1.0); float limit = 1e3, keepOut = 1.0;
   float brass = 0.0, glow = 0.0, grate = 0.0, basalt = 0.0, walk = 0.0, bevel = .45;
   vec2 brassTilt = vec2(0.0);
 
@@ -137,9 +142,9 @@ void cgGround(){
       vec2 g = normalize(vec2(cgRoundRect(p + vec2(.02, 9.0), vec2(67.0, 68.0), 4.0) - cgRoundRect(p + vec2(-.02, 9.0), vec2(67.0, 68.0), 4.0),
         cgRoundRect(p + vec2(0.0, 9.02), vec2(67.0, 68.0), 4.0) - cgRoundRect(p + vec2(0.0, 8.98), vec2(67.0, 68.0), 4.0)) + 1e-6);
       float alongT = abs(g.x) > abs(g.y) ? p.y : p.x, ad = abs(ring);
-      s = cgCourses(vec2(ring + 20.0, alongT), .72, .36, 3.0);
-      s.out_ = abs(s.out_.x) > .5 ? g*s.out_.x : vec2(-g.y, g.x)*s.out_.y; s.grain = vec2(-g.y, g.x); s.tint = mix(CG_HONEY, CG_WARM, .35); s.joint = .005;
-      if (ad > 1.2) { s = cgCourses(vec2(alongT, ad), 1.45, .42, 5.0); s.out_ = vec2(0.0); s.grain = vec2(-g.y, g.x); s.tint = CG_CREAM; s.edge = min(s.edge, abs(ad - 1.2)); }
+      lay = 1; G = vec2(-g.y, g.x);
+      if (ad > 1.2) { Q = vec2(alongT, ad); L = vec3(1.45, .42, 5.0); keepOut = 0.0; s.tint = CG_CREAM; limit = abs(ad - 1.2); }
+      else { Q = vec2(ring + 20.0, alongT); L = vec3(.72, .36, 3.0); turn = mat2(g, G); s.tint = mix(CG_HONEY, CG_WARM, .35); s.joint = .005; }
       // two flanged brass rails and brass edges of the stone bands
       float rail = abs(ad - .74);
       brass = max(cgBand(rail, .062, px), max(cgBand(abs(ad - 1.57), .032, px), cgBand(abs(ad - 1.2), .012, px)*.9));
@@ -153,7 +158,7 @@ void cgGround(){
       float r = length(q);
       if (r < 3.25) {
         // a compass rose at every crossing
-        if (r < .55) s = cgRings(q, .55, 1.2, lx); else s = cgRings(q, .54, .8, lx + lz);
+        lay = 2; Q = q; L = r < .55 ? vec3(.55, 1.2, lx) : vec3(.54, .8, lx + lz);
         float ringNo = floor(r/.54);
         s.tint = mod(ringNo, 3.0) == 1.0 ? CG_HONEY : ringNo == 4.0 ? CG_ROSE : CG_CREAM;
         float a = atan(q.y, q.x), star = abs(fract(a/6.2832*8.0 + .5) - .5)*6.2832/8.0*r;
@@ -161,12 +166,12 @@ void cgGround(){
         if (ray > .5) s.tint = mod(floor(a/6.2832*8.0 + .5), 2.0) < .5 ? CG_DARK*2.2 : CG_HONEY*.85;
         brass = max(cgBand(abs(r - 3.2), .035, px), max(cgBand(abs(r - 2.76), .014, px), cgBand(abs(r - .56), .022, px)));
       } else if (d < 0.0) {
-        s = cgCourses(vec2(ex > ez ? p.y : p.x, ex > ez ? p.x : p.y), 1.05, .5, 11.0);
-        if (ex <= ez) { s.out_ = s.out_.yx; s.grain = vec2(0.0, 1.0); }
+        lay = 1; Q = ex > ez ? p.yx : p; L = vec3(1.05, .5, 11.0);
+        if (ex <= ez) { turn = CG_SWAP; G = vec2(0.0, 1.0); }
         s.tint = CG_WARM;
       } else if (d < .36) {
-        s = cgRings(vec2(3.3 + 1.2) - vec2(ex, ez), .4, 1.3, 13.0); s.out_ = vec2(0.0); s.tint = CG_CREAM; s.edge = min(s.edge, abs(d - .36));
-      } else { s = cgCourses(p + vec2(0.0, .31), 1.15, .78, 17.0); s.tint = CG_PALE; }
+        lay = 2; Q = vec2(3.3 + 1.2) - vec2(ex, ez); L = vec3(.4, 1.3, 13.0); keepOut = 0.0; s.tint = CG_CREAM; limit = abs(d - .36);
+      } else { lay = 1; Q = p + vec2(0.0, .31); L = vec3(1.15, .78, 17.0); s.tint = CG_PALE; }
     } else if (onX || onZ) {
       float alongS = onZ ? p.x : p.y, across = onZ ? p.y - lz : p.x - lx;
       float sz = 99.0;
@@ -175,45 +180,46 @@ void cgGround(){
       float d = abs(across) - 3.3;
       vec2 q = vec2(alongS, across);
       bool flip = !onZ;
+      lay = 1;
       walk = exp(-pow((abs(across) - 4.75)/.55, 2.0));
       if (canal && !onZ && abs(across) < 3.45) {
-        s = cgCourses(vec2(q.y, q.x), 1.3, .46, 19.0); s.tint = mod(s.id.y, 4.0) < 1.0 ? CG_HONEY : CG_CREAM; flip = !flip;
+        Q = q.yx; L = vec3(1.3, .46, 19.0); s.tint = CG_CREAM; other = CG_HONEY; tintBy = 3; flip = !flip;
       } else if (d < 0.0) {
         if (sz <= 1.2 && abs(across) < 3.0) {
-          s = cgCourses(vec2(alongS - 90.0, across), 2.6, .5, 23.0);
+          Q = vec2(alongS - 90.0, across); L = vec3(2.6, .5, 23.0);
           s.tint = mod(floor(across/.5), 2.0) == 0.0 ? CG_CREAM*1.04 : CG_HONEY*.93;
           brass = cgBand(abs(sz - 1.2), .02, px);
         } else if (d > -.3) {
           // basalt gutter with a bronze grille every nine metres
-          s = cgCourses(vec2(alongS, across + 3.3), .9, .3, 29.0); s.tint = CG_DARK; basalt = 1.0;
+          Q = vec2(alongS, across + 3.3); L = vec3(.9, .3, 29.0); s.tint = CG_DARK; basalt = 1.0;
           float g = fract(alongS/9.0)*9.0 - 4.5;
           if (abs(g) < .62 && d > -.27 && d < -.03) {
             brass = 1.0; grate = max(grate, step(abs(g), .55)*cgBand(.02 - abs(fract(g/.085) - .5)*.085, 0.0, px)*step(abs(d + .15), .085));
             grate *= step(abs(d + .15), .085)*1.0;
-            s.edge = 9.0;
+            limit = -1.0;   // the grille has no joints
           }
         } else {
           // the lane: a setting of stones laid across the way of travel, honey with pale runners
           float runner = abs(abs(across) - 1.75);
-          if (runner < .2) { s = cgCourses(q, 1.6, .4, 31.0); s.out_ = vec2(s.out_.x, s.out_.y); s.tint = CG_CREAM; s.edge = min(s.edge, .2 - runner); }
-          else { s = cgCourses(vec2(across + 40.0, alongS), .84, .37, 37.0); flip = !flip; s.tint = mix(CG_HONEY, CG_WARM, .45); }
+          if (runner < .2) { Q = q; L = vec3(1.6, .4, 31.0); s.tint = CG_CREAM; limit = .2 - runner; }
+          else { Q = vec2(across + 40.0, alongS); L = vec3(.84, .37, 37.0); flip = !flip; s.tint = mix(CG_HONEY, CG_WARM, .45); }
           s.joint = .007;
         }
       } else if (d < run + .2) {
         // bevelled border stones, flush across the dropped kerbs
-        s = cgCourses(vec2(alongS, abs(across) - 3.3 + 8.0*sign(across)), 1.5, run + .2, 41.0);
+        Q = vec2(alongS, abs(across) - 3.3 + 8.0*sign(across)); L = vec3(1.5, run + .2, 41.0);
         s.tint = CG_CREAM*1.03; bevel = 1.0; s.joint = .007;
         if (sz <= 2.0) { s.tint = mix(CG_CREAM, CG_HONEY, .3); }
       } else {
         float v = abs(across) - 3.3 - run - .2;
-        if (canal && !onZ && abs(across) < 3.95) { s = cgCourses(vec2(alongS, across), 1.7, .5, 43.0); s.tint = CG_CREAM; }
-        else if (abs(across) > 5.62) { s = cgCourses(vec2(alongS, across), .52, .38, 47.0); s.tint = CG_HONEY*1.02; }
-        else { s = cgCourses(vec2(alongS, abs(across) - 3.44 + 30.0*sign(across) + (onZ ? 0.0 : .3)), 1.28, .86, 53.0); s.tint = CG_PALE; }
+        if (canal && !onZ && abs(across) < 3.95) { Q = q; L = vec3(1.7, .5, 43.0); s.tint = CG_CREAM; }
+        else if (abs(across) > 5.62) { Q = q; L = vec3(.52, .38, 47.0); s.tint = CG_HONEY*1.02; }
+        else { Q = vec2(alongS, abs(across) - 3.44 + 30.0*sign(across) + (onZ ? 0.0 : .3)); L = vec3(1.28, .86, 53.0); s.tint = CG_PALE; }
       }
-      if (flip) { s.out_ = s.out_.yx; s.grain = s.grain.yx; }
+      if (flip) { turn = CG_SWAP; G = vec2(0.0, 1.0); }
     } else if (p.y > 73.2) {
-      s = cgCourses(vec2(p.x, p.y - 73.2), 1.9, .68, 59.0); s.tint = mix(CG_PALE, vec3(.72, .70, .66), .45); s.joint = .01;
-      if (p.y > 79.2) { s = cgCourses(vec2(p.x, p.y - 79.2), 2.2, .8, 61.0); s.tint = CG_CREAM; }
+      lay = 1; Q = vec2(p.x, p.y - 73.2); L = vec3(1.9, .68, 59.0); s.tint = mix(CG_PALE, vec3(.72, .70, .66), .45); s.joint = .01;
+      if (p.y > 79.2) { Q = vec2(p.x, p.y - 79.2); L = vec3(2.2, .8, 61.0); s.tint = CG_CREAM; s.joint = .006; }
       brass = cgBand(abs(p.y - 73.3), .025, px);
     } else {
       // ---- plots ----
@@ -225,29 +231,26 @@ void cgGround(){
       vec2 q = p - swCentre[k];
       if (edge < .46) {
         bool horizontal = ez < ex;
-        s = cgCourses(horizontal ? vec2(p.x, edge) : vec2(p.y, edge), 1.1, .46, 67.0); if (!horizontal) { s.out_ = s.out_.yx; s.grain = vec2(0.0, 1.0); }
+        lay = 1; Q = vec2(horizontal ? p.x : p.y, edge); L = vec3(1.1, .46, 67.0); if (!horizontal) { turn = CG_SWAP; G = vec2(0.0, 1.0); }
         s.tint = CG_HONEY*1.04;
       } else if (type < .5) {
         float r = length(q);
-        s = cgRings(q, .66, 1.05, float(k));
+        lay = 2; Q = q; L = vec3(.66, 1.05, float(k));
         float band = floor(r/.66), group = mod(band, 7.0);
         s.tint = group == 0.0 ? CG_HONEY : group == 3.0 ? CG_CREAM*1.03 : CG_PALE;
-        if (group == 1.0 || group == 2.0) { s = cgRings(q, .33, .46, float(k) + 3.0); s.tint = group == 1.0 ? CG_ROSE : CG_WARM; s.joint = .004; }
+        if (group == 1.0 || group == 2.0) { L = vec3(.33, .46, float(k) + 3.0); s.tint = group == 1.0 ? CG_ROSE : CG_WARM; s.joint = .004; }
         float a = atan(q.y, q.x), spoke = abs(fract(a/6.2832*16.0 + .5) - .5)*6.2832/16.0*r;
-        if (spoke < .17 && r > 3.0) { s.tint = CG_CREAM*1.05; s.edge = min(s.edge, .17 - spoke); }
+        if (spoke < .17 && r > 3.0) { s.tint = CG_CREAM*1.05; limit = .17 - spoke; }
         brass = cgBand(abs(mod(r, 4.62) - 4.60), .02, px);
       } else if (type < 1.5) {
-        vec2 q45 = mat2(.7071, -.7071, .7071, .7071)*p;
-        s = cgCourses(q45, .52, .34, 71.0); s.out_ = mat2(.7071, .7071, -.7071, .7071)*s.out_; s.grain = vec2(.7071, .7071);
-        s.tint = mix(CG_WARM, CG_ROSE, cgHash(s.id)*.8); s.joint = .006;
         vec2 g = abs(fract(p/4.2 + .5) - .5)*4.2;
-        if (min(g.x, g.y) < .19) { bool h = g.y < g.x; s = cgCourses(h ? p : p.yx, .9, .38, 73.0); s.tint = CG_CREAM; if (!h) { s.out_ = s.out_.yx; s.grain = vec2(0.0, 1.0); } s.edge = min(s.edge, .19 - min(g.x, g.y)); }
+        lay = 1;
+        if (min(g.x, g.y) < .19) { bool h = g.y < g.x; Q = h ? p : p.yx; L = vec3(.9, .38, 73.0); s.tint = CG_CREAM; if (!h) { turn = CG_SWAP; G = vec2(0.0, 1.0); } limit = .19 - min(g.x, g.y); }
+        else { Q = p*CG_TILT; L = vec3(.52, .34, 71.0); turn = CG_TILT; G = vec2(.7071, .7071); s.tint = CG_WARM; other = CG_ROSE; tintBy = 1; }
       } else if (type < 2.5) {
-        vec2 q45 = mat2(.7071, -.7071, .7071, .7071)*p;
-        s = cgHerring(q45, .235, 79.0); s.out_ = mat2(.7071, .7071, -.7071, .7071)*s.out_; s.grain = mat2(.7071, .7071, -.7071, .7071)*s.grain;
-        s.tint = mix(CG_WARM, CG_HONEY, cgHash(s.id + 3.0));
         vec2 g = abs(fract(p/5.4 + .5) - .5)*5.4;
-        if (min(g.x, g.y) < .24) { bool h = g.y < g.x; s = cgCourses(h ? p : p.yx, 1.2, .48, 83.0); s.tint = CG_CREAM; if (!h) { s.out_ = s.out_.yx; s.grain = vec2(0.0, 1.0); } s.edge = min(s.edge, .24 - min(g.x, g.y)); }
+        if (min(g.x, g.y) < .24) { bool h = g.y < g.x; lay = 1; Q = h ? p : p.yx; L = vec3(1.2, .48, 83.0); s.tint = CG_CREAM; if (!h) { turn = CG_SWAP; G = vec2(0.0, 1.0); } limit = .24 - min(g.x, g.y); }
+        else { lay = 3; Q = p*CG_TILT; L = vec3(.235, 0.0, 79.0); turn = CG_TILT; s.tint = CG_WARM; other = CG_HONEY; tintBy = 2; s.joint = .004; }
       } else {
         vec2 g = p/1.5, c = floor(g), f = (g - c - .5)*1.5;
         vec2 cn = abs(f) - .75; float corner = (abs(cn.x) + abs(cn.y)) - .3;
@@ -257,6 +260,16 @@ void cgGround(){
       }
       walk = .25;
     }
+  }
+  if (lay > 0) {
+    vec3 tint = s.tint; float joint = s.joint;
+    if (lay == 1) { s = cgCourses(Q, L.x, L.y, L.z); s.grain = G; }
+    else if (lay == 2) s = cgRings(Q, L.x, L.y, L.z);
+    else { s = cgHerring(Q, L.x, L.z); s.grain = turn*s.grain; }
+    s.out_ = turn*s.out_*keepOut;
+    s.edge = limit < 0.0 ? 9.0 : min(s.edge, limit);
+    s.joint = joint;
+    s.tint = tintBy == 0 ? tint : tintBy == 3 ? (mod(s.id.y, 4.0) < 1.0 ? other : tint) : mix(tint, other, tintBy == 1 ? cgHash(s.id)*.8 : cgHash(s.id + 3.0));
   }
 
   // ---- the stone itself ----

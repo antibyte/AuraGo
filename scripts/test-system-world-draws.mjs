@@ -41,6 +41,8 @@ assert.equal(inView(), 3, 'the box and two trees; behind the camera and far to t
 assert.equal(inShadow(), 6, 'the sun sees every caster, also the lone one');
 assert.equal(near.layers.mask, 2 ** 31, 'a merged mesh is not drawn itself');
 assert.equal(near.castShadow, false);
+inShadow();
+assert.ok(draws.group.children.every(b => b._indirectTexture.version > 0), 'every list texture is uploaded, also one that only names instance 0');
 assert.equal(alone.layers.mask, 1, 'a batch of one would save nothing');
 assert.equal(alone.castShadow, false, 'its shadow is still merged');
 

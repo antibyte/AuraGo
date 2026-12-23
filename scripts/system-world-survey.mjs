@@ -8,7 +8,7 @@
  *
  *   node scripts/system-world-survey.mjs --out <dir> [--scenes <file>] [--only a,b] [--tier low|medium|high|ultra]
  *        [--width 1600] [--height 900] [--timeout 300] [--keep-open] [--timing] [--inventory] [--still] [--overlay <dir>] [--profile]
- *   --profile: per scene, a CPU profile of 120 frames through the DevTools protocol (<name>.cpuprofile, top self times printed).
+ *   --profile: of the loading (loading.cpuprofile) and, per scene, a CPU profile of 120 frames through the DevTools protocol (<name>.cpuprofile, top self times printed).
  *   --inventory: per scene, draw calls and triangles per owner and pass (main, each cascade), averaged over 24 frames
  *        (shot.inventoryDraws; system-world-survey-perf.js). --timing also writes shot.cost: CPU submission per frame
  *        (mean/median/p95), shadow share and draw calls over 120 frames. A scene with glide {position,target,seconds} is
@@ -199,15 +199,20 @@ async function main() {
   if (config.still) { let seed = 7; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
   const module = await import('/__survey/bundle.js');
   const host = document.getElementById('host');
+  if (config.profile) await post('/__survey/profile?start', '');
+  const opened = performance.now(), steps = [], waited = config.profile ? (await import('/__survey/perf.js')).watchPrograms() : null;
   const city = await module.createCity(host, {
+    onStep: step => steps.push(step + ' ' + Math.round(performance.now() - opened)),
     label: 'survey', memoryLabel: 'memory', quality: config.tier, reducedMotion: !!config.still, signal: undefined,
     assetURL: file => '/3d/system-world/v1/' + file, resourceURL: url => url,
     busy: () => false, replaying: () => false,
     onError: e => addError('city.onError', e && e.message || e), onRobotError: () => addError('city.onRobotError', 'robot model failed'),
     onCompanionError: e => addError('city.onCompanionError', e && e.message || e),
   });
+  log('city ready after ' + Math.round(performance.now() - opened) + ' ms (' + steps.join(', ') + ')');
   const sw = globalThis.__sw;
   if (!sw) throw Error('__sw was not exposed');
+  const compiled = new Set(sw.renderer.info.programs.map(p => p.cacheKey));
   const probe = config.inventory || config.timing || config.profile ? (await import('/__survey/perf.js')).createProbe(sw) : null;
   city.setData([], []); city.setWorld(undefined, false); city.setMode('orbit'); sw.cancelFlight();
   // Own animation loop, like the app's tick().
@@ -236,6 +241,13 @@ async function main() {
   }
   const loadMs = Math.round(performance.now() - loadStart);
   log('city loaded in ' + loadMs + ' ms, signature ' + sig + ', programs ' + sw.renderer.info.programs.length);
+  if (config.profile) {
+    await post('/__survey/profile?name=loading', '');
+    const { links, waits, total, builds } = waited(sw.renderer.getContext());
+    log(links + ' programs linked, waited ' + total + ' ms for ' + waits.length + ' of them on their first draw\\n' + waits.map(w => '  at ' + Math.round(w.at - opened) + ' ms, waited ' + w.ms + ' ms, linked ' + w.after + ' ms before: ' + w.what + ' ' + w.from).join('\\n'));
+    log('programs compiled beside the page (start, duration):\\n' + builds.slice(0, 60).map(b => '  ' + Math.round(b.from - opened) + ' ms + ' + b.ms + ' ms: ' + b.what).join('\\n'));
+    log('programs not compiled ahead:\\n  ' + (await import('/__survey/perf.js')).latePrograms(sw.renderer, compiled).join('\\n  '));
+  }
   // Relax the orbit limits so any free camera is honoured.
   const c = sw.controls;
   c.minDistance = 0; c.maxDistance = Infinity; c.minPolarAngle = 0; c.maxPolarAngle = Math.PI;
@@ -527,6 +539,9 @@ async function main() {
         }
         timingLoop = false;
       }
+      // the driver drops a draw it refuses without a word: whatever it was is missing from the picture
+      const refused = sw.renderer.getContext().getError();
+      if (refused) addError('scene ' + scene.name, 'WebGL error ' + refused);
     } catch (e) { addError('scene ' + scene.name, e && e.stack || e); }
     finally { for (const undo of restore.reverse()) { try { undo(); } catch (_) {} } frozen = false; }
   }
@@ -639,7 +654,7 @@ async function main() {
       const f = byId.get(id).callFrame, key = f.functionName + ' ' + f.url.split('/').pop() + ':' + f.lineNumber;
       self.set(key, (self.get(key) || 0) + (profile.timeDeltas[i] || 0));
     });
-    console.log('profile ' + name + ' (self ms of 120 frames)');
+    console.log('profile ' + name + ' (self ms)');
     for (const [key, us] of [...self].sort((a, b) => b[1] - a[1]).slice(0, 35)) console.log('  ' + Math.round(us / 1000) + '  ' + key);
   }
   let saved = 0, report = null, finish, profileDir = null;

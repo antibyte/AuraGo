@@ -45,13 +45,16 @@ export function createNature({ renderer, scene, resourceURL, quality = 'high', r
   const report = (stage, fraction) => onProgress?.(stage, fraction);
 
   async function createBase(q) {
+    // files, worker and driver get their work first: they are busy while the sky is painted here
+    const seaReady = prepareSeaTextures(renderer);
+    const land = createTerrain({ renderer, load, quality: q, textures: q === 'low' || q === 'medium' ? 'low' : q, prepare: input => jobs.run('island', input) });
+    seaReady.catch(() => {}); land.catch(() => {});
     const sky = createSky({ renderer, quality: q, reduced });
     sky.setPhase(look, { instant: true });
     await rest();
     alive();
     const post = createPost({ renderer, quality: q });
-    const seaReady = prepareSeaTextures(renderer);
-    const terrain = await createTerrain({ renderer, load, quality: q, textures: q === 'low' || q === 'medium' ? 'low' : q, prepare: input => jobs.run('island', input) });
+    const terrain = await land;
     alive();
     report('cliffs', .7);
     report('sea', .8);
@@ -145,14 +148,17 @@ export function createNature({ renderer, scene, resourceURL, quality = 'high', r
   renderer.toneMapping = THREE.NoToneMapping;
   relight();
 
+  // resolves with everything in place but the shaders: the city can start while those are compiled
+  let placed;
+  const built = new Promise(resolve => { placed = resolve; });
   const ready = (async () => {
     report('cliffs', .1);
-    const built = await createBase(tier);
-    parts = built;
+    parts = await createBase(tier);
     apply(parts, true);
     show(parts);
     addLight();
     relight();
+    placed();
     await Promise.all([parts.post.compile(), compile(scene)]);   // after addLight(): the shadow type is part of every program
     alive();
     holding = false;
@@ -188,7 +194,7 @@ export function createNature({ renderer, scene, resourceURL, quality = 'high', r
   }
 
   const api = {
-    ready, look, water,
+    ready, built, look, water,
     get terrain() { return parts?.terrain; },
     get sea() { return parts?.sea; },
     get sky() { return parts?.sky; },

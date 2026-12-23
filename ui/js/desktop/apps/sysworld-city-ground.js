@@ -184,6 +184,7 @@ export function createCityGround({ materials, sets = null, kit, quality = 'high'
   const position = new THREE.Vector3();
   const api = {
     group,
+    materials: [ground, stone],
     plantSpots: bag.plantSpots, colliders: bag.colliders, contact: bag.contact, spouts: bag.spouts, basins: bag.basins,
     ready: null,
     fountains: [],

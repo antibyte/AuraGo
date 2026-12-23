@@ -9,12 +9,22 @@
 // three r187's BatchedMesh directly.
 import * as THREE from 'three';
 import { isWorld, landActive, mapSphere } from './sysworld-land-view.js';
+import { compileObjects, isCompiled } from './sysworld-compile.js';
 
 export const SHADOW_LAYER = 1;   // the sun's shadow camera sees it, the view camera does not
 const HIDDEN_LAYER = 31;         // no camera; raycasters that should still hit enable all layers
-const SCAN = 30;                 // frames between looks for new meshes
+const SCAN = 30;                 // frames between looks for changed meshes; new ones are taken before they are drawn
 const MIN_PIXELS = 1.2, MIN_TEXELS = 1, MAP_SIZE = 2048;
 const BEFORE_RENDER = THREE.Object3D.prototype.onBeforeRender, PLAIN_COMPILE = THREE.Material.prototype.onBeforeCompile;
+
+// Counts what joins any scene graph: a mesh drawn by itself for only one frame would need a shader of its own.
+let joined = 0, watching = false;
+function watchJoins() {
+  if (watching) return;
+  watching = true;
+  const add = THREE.Object3D.prototype.add;
+  THREE.Object3D.prototype.add = function (...objects) { joined++; return add.apply(this, objects); };
+}
 
 const world = new THREE.Matrix4(), local = new THREE.Matrix4(), clip = new THREE.Matrix4();
 const sphere = new THREE.Sphere(), frustum = new THREE.Frustum(), eye = new THREE.Vector3();
@@ -116,7 +126,7 @@ function createBatch(material, convert) {
   let mesh = null, vertices = 0, indices = 0, used = 0, capacity = 0;
   const geometries = new Map(), free = [];
   let bounds = new Float32Array(0), radius = new Float32Array(0), active = new Uint8Array(0);
-  let starts = new Int32Array(0), counts = new Int32Array(0);
+  let starts = new Int32Array(0), counts = new Int32Array(0), listed = null;
 
   function geometryOf(source) {
     let found = geometries.get(source.id);
@@ -179,7 +189,9 @@ function createBatch(material, convert) {
     list(planes, from, least) {
       const out = mesh._multiDrawStarts, lengths = mesh._multiDrawCounts, ids = mesh._indirectTexture.image.data;
       const bytes = mesh.geometry.index.array.BYTES_PER_ELEMENT;   // 16 bit until the batch outgrows it
-      let n = 0, changed = false;
+      // a list texture that was never uploaded reads as the wrong type, and the driver drops the whole draw
+      let n = 0, changed = listed !== mesh._indirectTexture;
+      listed = mesh._indirectTexture;
       next: for (let i = 0; i < used; i++) {
         if (!active[i]) continue;
         const x = bounds[i * 4], y = bounds[i * 4 + 1], z = bounds[i * 4 + 2], r = bounds[i * 4 + 3];
@@ -203,7 +215,9 @@ function createBatch(material, convert) {
   };
 }
 
-export function createCityDraws(scene) {
+/** compile: make late arrivals wait, unseen, until their shaders are there, instead of the picture waiting for them. */
+export function createCityDraws(scene, { compile = false } = {}) {
+  watchJoins();
   const group = new THREE.Group();
   group.name = 'sysworld-batches';
   group.matrixAutoUpdate = false;
@@ -211,7 +225,7 @@ export function createCityDraws(scene) {
   const mains = new Map(), shadows = new Map(), records = new Map(), dummies = new Map(), depths = [], casters = [];
   let hooked = null, listed = null;
   const size = new THREE.Vector2();
-  let frame = 0, pixels = 1000;
+  let frame = 0, pixels = 1000, looked = -1;
 
   function view(batch, camera) {
     clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
@@ -362,6 +376,34 @@ export function createCityDraws(scene) {
     stage();
   }
 
+  // Late arrivals whose shaders are missing stay off every layer until those are compiled beside the running picture.
+  const passed = new WeakMap(), waiting = new Map();
+  let compiling = false, gone = false;
+  function admit(renderer, node, queue) {
+    if (node.material && node.layers.mask !== 2 ** HIDDEN_LAYER && passed.get(node) !== node.material && !waiting.has(node) &&
+      (node.isMesh || node.isPoints || node.isLine || node.isSprite)) {
+      passed.set(node, node.material);
+      if (!isCompiled(renderer, node)) queue.push(node);
+    }
+    for (const child of node.children) admit(renderer, child, queue);
+  }
+  function gate(renderer) {
+    const queue = [];
+    admit(renderer, scene, queue);
+    for (const node of queue) { waiting.set(node, node.layers.mask); node.layers.mask = 0; }
+    if (compiling || !waiting.size) return;
+    compiling = true;
+    // after this frame: three cannot compile while it draws
+    Promise.resolve().then(async () => {
+      while (waiting.size && !gone) {
+        const batch = [...waiting];
+        await compileObjects(renderer, scene, batch.map(([node, mask]) => Object.create(node, { layers: { value: { mask } }, children: { value: [] } })));
+        for (const [node, mask] of batch) { waiting.delete(node); if (node.layers.mask === 0) node.layers.mask = mask; }
+      }
+      compiling = false;
+    });
+  }
+
   // One sphere round a whole rig, mapped onto the island once per frame, serves the culling of all its parts.
   const RIG = { height: 1, radius: 1.9 };
   function rigSphere(rig) {
@@ -435,7 +477,11 @@ export function createCityDraws(scene) {
   // Called by three before it culls, with all world matrices up to date (scene.onBeforeRender).
   function prepare(renderer, _, camera) {
     pixels = renderer.getRenderTarget?.()?.height ?? renderer.getDrawingBufferSize?.(size).y ?? pixels;
-    if (frame++ % SCAN === 0) adopt();
+    if (frame++ % SCAN === 0 || joined !== looked) {
+      adopt();
+      looked = joined;
+      if (compile) gate(renderer);
+    }
     for (const record of records.values()) sync(record);
     // a batch with nothing in view would cost a program bind for nothing
     if (camera?.isPerspectiveCamera) {
@@ -465,6 +511,7 @@ export function createCityDraws(scene) {
   }
 
   function dispose() {
+    gone = true;
     if (hooked) hooked.shadowMap.render = hooked.render;
     for (const material of depths) material.dispose();
     for (const record of [...records.values()]) release(record);
