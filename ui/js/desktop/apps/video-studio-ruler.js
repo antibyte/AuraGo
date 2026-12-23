@@ -58,7 +58,6 @@
         const sig = [from, w, h, view.k, view.dpr, view.tintRev].join('|');
         if (view.rulerSig === sig || w < 10 || h < 10) return;
         view.rulerSig = sig;
-        view.face.style.cssText = `left:${from}px;width:${w}px;height:${h}px`;
         const ctx = TL.surface(view.face, w, h, Math.min(view.dpr, 4096 / w)), k = view.k * view.fps, project = view.s.project, low = view.rulerH < 34;
         const major = STEPS.find(step => step * k >= 74) || 600, minor = major >= 60 ? major / 6 : major === 15 ? 5 : major === 2 ? .5 : major / 5, fine = minor * k / 5 >= 5 && major <= 10 ? minor / 5 : minor;
         const is = (time, step) => Math.abs(time / step - Math.round(time / step)) < 1e-4;
@@ -70,19 +69,21 @@
             if (big) ctx.fillText(major < 1 ? Time().formatTime(Math.round(time * view.fps), project) : Time().shortClock(Math.round(time * view.fps), project), x + (i ? 4.5 : 8), low ? 9.5 : 15);
         }
         ctx.stroke();
+        // Setting the font asks for the style of the page, so what changes the page comes after the drawing.
+        view.face.style.cssText = `left:${from}px;width:${w}px;height:${h}px`;
     }
     // Everything of the ruler that follows the project: flags, in/out bar, the field at the left and the tint of the lanes.
     function sync(view) {
         const { s, options, k, fps, headW } = view, project = s.project, range = rangeOf(project), T = Time();
         view.span = Math.max(Timeline().projectEnd(project) + fps, fps * 10);
         view.end = Timeline().projectEnd(project);
+        paint(view);
         TL.put(view, 'marks', markup(options, project, k * fps, view.laneWidth), html => { view.marks.innerHTML = html; });
         TL.put(view, 'name', range ? options.label('inToOut', 'In to out') : options.label('length', 'Length'), text => { view.rulerName.textContent = text; });
         TL.put(view, 'value', range ? TL.seconds(view, range.to - range.from, 1) : T.formatTime(view.end, project), text => { view.rulerValue.textContent = text; });
         TL.put(view, 'shade', range ? `left:${(headW + range.from * k).toFixed(1)}px;width:${((range.to - range.from) * k).toFixed(1)}px` : '', css => { view.shade.hidden = !css; view.shade.style.cssText = css; });
         view.overview.dataset.laneWidth = String(view.span * k);
         TL.put(view, 'strip', overviewInner(options, project, k * fps, view.span * k), html => { view.overviewMarks.innerHTML = html; });
-        paint(view);
         placeWindow(view);
         placePlayhead(view, s.frame);
     }
@@ -129,14 +130,18 @@
         });
         ctx.globalAlpha = 1;
     }
-    // Places the window of the visible part, the words beside it and the mark of the vertical scroll position.
+    // Places the window of the visible part and the words beside it.
     function placeWindow(view) {
-        const { options, scroll, k, fps, visible, end } = view, project = view.s.project, lane = view.span * k;
+        const { options, k, fps, visible, end } = view, project = view.s.project, lane = view.span * k;
         const box = Nav().overviewBox(lane, view.scrollLeft, Math.max(1, visible), view.stripWidth), shown = Math.min(end, visible / k), T = Time();
         TL.put(view, 'window', `${box.left.toFixed(1)}|${box.width.toFixed(1)}`, () => { view.overviewWindow.style.left = box.left.toFixed(1) + 'px'; view.overviewWindow.style.width = box.width.toFixed(1) + 'px'; });
         const words = shown >= end - 1 ? options.label('overviewAll', 'Whole project, {{time}}') : options.label('overviewPart', '{{seconds}} s of {{time}} in view').replace('{{seconds}}', String(Math.max(1, Math.round(shown / fps))));
         TL.put(view, 'info', words.replace('{{time}}', T.shortClock(end, project)), text => { view.overviewInfo.textContent = text; });
-        const height = scroll.clientHeight, over = scroll.scrollHeight - height, bar = view.vscroll;
+    }
+    // The mark of the vertical scroll position. It measures, so it runs before a scroll changes anything and when the rows get
+    // another size.
+    function placeBar(view) {
+        const { scroll } = view, height = scroll.clientHeight, over = scroll.scrollHeight - height, bar = view.vscroll;
         if (bar.hidden !== over < 2) bar.hidden = over < 2;
         if (over >= 2) {
             const track = height - view.rulerH - 4, length = Math.max(24, view.room / (view.room + over) * track);
@@ -252,5 +257,5 @@
     }
 
     (P.onProject = P.onProject || []).push(restoreZoom);
-    window.VideoStudioRuler = { markup, overviewInner, sync, follow, paint, placePlayhead, showStamp, syncOverview, attachOverview, zoomValue, zoomAt, storeZoom, markerDrag, markerMove, rangeDrag, rangeMove };
+    window.VideoStudioRuler = { markup, overviewInner, sync, follow, paint, placeBar, placePlayhead, showStamp, syncOverview, attachOverview, zoomValue, zoomAt, storeZoom, markerDrag, markerMove, rangeDrag, rangeMove };
 })();

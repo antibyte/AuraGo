@@ -14,8 +14,8 @@
     const T = () => window.VideoStudioTimeline;
     const clamp = (value, lo, hi) => Math.max(lo, Math.min(hi, value));
     // BAND is the height of the name above a film strip. Clips are drawn KEEP px beyond the visible lanes and their pictures
-    // MARGIN px, both in steps, so that scrolling draws rarely.
-    const BAND = 17, KEEP = 600, KEEP_STEP = 400, MARGIN = 300, MARGIN_STEP = 200, MAX_DEVICE = 4096, MAX_PICTURES = 600;
+    // MARGIN px, both in small steps, so that a scroll never draws much at once. A clip leaves the page LINGER px later.
+    const BAND = 17, KEEP = 500, KEEP_STEP = 100, LINGER = 600, MARGIN = 250, MARGIN_STEP = 125, MAX_DEVICE = 4096, SPARE = 160, MAX_PICTURES = 600;
     const TINTS = ['wave', 'peak', 'line', 'shade', 'label', 'off', 'track', 'control', 'video', 'overlay', 'text', 'audio'];
     const views = new WeakMap();
 
@@ -65,6 +65,11 @@
             headW: 208, rulerH: 36, visible: 0, room: 0, scrollLeft: 0, k: 1, fps: 30, laneWidth: 0, stripWidth: 0, stripHeight: 0, span: 300, phone: false, dpr: 1
         };
         views.set(root, view);
+        if (typeof ResizeObserver === 'function') {
+            const sizes = new ResizeObserver(() => { if (views.get(root) === view && view.s.project) Ruler().placeBar(view); });
+            sizes.observe(view.rowsHost); sizes.observe(view.scroll);
+            view.abort.signal.addEventListener('abort', () => sizes.disconnect(), { once: true });
+        }
         watchTheme(view);
         return view;
     }
@@ -73,14 +78,14 @@
         const view = views.get(root);
         if (!view) return;
         view.abort.abort();
-        cancelAnimationFrame(view.paintFrame || 0);
+        cancelAnimationFrame(view.paintFrame || 0); window.clearTimeout(view.restTimer);
         views.delete(root);
     }
     // Reads the sizes everything is drawn with: once at the start of a render, never while only the playhead moves.
     function measure(view) {
         const { scroll, overview } = view;
         view.headW = view.label.offsetWidth;
-        view.rulerH = view.ruler.offsetHeight;
+        view.rulerH = view.ruler.parentNode.offsetHeight;
         view.visible = Math.max(0, scroll.clientWidth - view.headW);
         view.room = Math.max(0, scroll.clientHeight - view.rulerH);
         view.stripWidth = overview.clientWidth;
@@ -121,6 +126,7 @@
     function windowOf(view, margin, step) {
         return { from: Math.floor((view.scrollLeft - margin) / step) * step, to: Math.ceil((view.scrollLeft + (view.visible || 1600) + margin) / step) * step };
     }
+    const keepOf = view => windowOf(view, KEEP, KEEP_STEP);
     const kindOf = (track, clip) => (clip.text ? 'text' : track.kind === 'audio' ? 'audio' : track.kind === 'overlay' ? 'overlay' : 'video');
     // Whether the clip has a sound of its own: a clip on a sound track, or a video clip that still carries its sound.
     function sounds(track, clip, asset) {
@@ -180,7 +186,7 @@
             if (entry.canvas) entry.canvas.remove();
             entry.face.insertAdjacentHTML('afterbegin', value);
             entry.canvas = value ? entry.face.firstChild : null;
-            entry.sig = '';
+            entry.sig = ''; entry.text.canvas = undefined;
         });
         placeTransition(view, entry, item);
         TL.placeHandles(view, entry);
@@ -199,24 +205,33 @@
         put(entry, 'tx', name + '|' + words, () => { entry.tx.title = name; entry.tx.innerHTML = BOW_TIE + (words ? `<span>${options.esc(words)}</span>` : ''); });
         put(entry, 'txStyle', `${chosen}|${width.toFixed(2)}`, () => { entry.tx.className = 'vs-transition' + (chosen ? ' is-selected' : ''); entry.tx.style.width = width.toFixed(2) + 'px'; entry.tx.style.right = (-width / 2 - .5).toFixed(2) + 'px'; });
     }
-    // Draws the clips in view (and the selected ones) and takes the others away.
-    function syncClips(view) {
-        const { s, options, k } = view, range = view.keep = windowOf(view, KEEP, KEEP_STEP), rows = [], seen = new Set();
+    // Draws the clips in view (and the selected ones) and takes the others away. With `few` at most that many clips out of
+    // sight are made at once; view.keep stays empty while some are left for the next frame.
+    function syncClips(view, few) {
+        const { s, options, k, scrollLeft, visible } = view, range = view.keep = keepOf(view), rows = [], seen = new Set();
         // While a rubber band is drawn its clips stand for the selection.
         view.isSelected = id => (view.picked ? view.picked.has(id) : options.isSelected ? options.isSelected(id) : s.selectedClipId === id);
         view.links.clear();
         view.order.forEach(track => track.clips.forEach(clip => { if (clip.link && view.isSelected(clip.id)) view.links.add(clip.link); }));
         view.order.forEach(track => {
-            const list = spans(track.clips).filter(item => (Math.max(item.from * k + 3, item.to * k) >= range.from && item.from * k <= range.to) || view.isSelected(item.clip.id));
+            const list = spans(track.clips).filter(item => {
+                const more = view.clips.has(item.clip.id) ? LINGER : 0;
+                return (Math.max(item.from * k + 3, item.to * k) >= range.from - more && item.from * k <= range.to + more) || view.isSelected(item.clip.id);
+            });
             list.forEach(item => seen.add(item.clip.id));
             rows.push([view.rows.get(track.id), list]);
         });
         view.clips.forEach((entry, id) => { if (!seen.has(id)) { entry.el.remove(); view.clips.delete(id); } });
+        let made = 0;
         rows.forEach(([row, list]) => {
             let before = null;
             list.forEach(item => {
                 let entry = view.clips.get(item.clip.id);
-                if (!entry) { entry = createClip(item.clip.id); view.clips.set(item.clip.id, entry); }
+                if (!entry) {
+                    if (few && made >= few && (item.from * k > scrollLeft + visible || item.to * k < scrollLeft)) { view.keep = null; return; }
+                    made++;
+                    entry = createClip(item.clip.id); view.clips.set(item.clip.id, entry);
+                }
                 placeClip(view, entry, row, item);
                 const next = before ? before.nextSibling : row.lane.firstChild;
                 if (entry.el !== next) row.lane.insertBefore(entry.el, next);
@@ -231,33 +246,43 @@
         if (clip.text || !asset.kind) return '';
         return `<canvas data-clip-canvas="${track.kind === 'audio' || asset.kind === 'audio' ? 'wave' : 'film'}" aria-hidden="true"></canvas>`;
     }
-    // Gives a canvas its size in device pixels, empties it and returns a context that counts in CSS pixels.
-    function surface(canvas, width, height, dpr) {
-        const w = Math.max(1, Math.round(width * dpr)), h = Math.max(1, Math.round(height * dpr)), ctx = canvas.getContext('2d');
+    // Gives a canvas its size in device pixels, empties it and returns a context that counts in CSS pixels. A new size costs
+    // more than the drawing: with `spare` a canvas is made that much too wide at most and kept while it fits.
+    function surface(canvas, width, height, dpr, spare) {
+        const need = Math.max(1, Math.round(width * dpr)), h = Math.max(1, Math.round(height * dpr)), ctx = canvas.getContext('2d');
+        const w = !spare ? need : canvas.height === h && canvas.width >= need && canvas.width < need + 2 * spare ? canvas.width : Math.ceil(need / spare) * spare;
         if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h); }
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         return ctx;
     }
-    function paintClips(view) {
+    // While a zoom runs only what is in view is drawn; the margin follows when it rests.
+    function paintClips(view, quick) {
         if (!view.visible) return;
-        const range = view.painted = windowOf(view, MARGIN, MARGIN_STEP);
-        view.clips.forEach(entry => { if (entry.canvas) paintClip(view, entry, range); });
+        const range = view.painted = quick ? windowOf(view, 0, 1) : windowOf(view, MARGIN, MARGIN_STEP);
+        // Drawing asks for the style of the page, so first every canvas gets its place and then all are drawn.
+        const jobs = [];
+        view.clips.forEach(entry => { const job = entry.canvas && prepare(view, entry, range); if (job) jobs.push(job); });
+        jobs.forEach(draw => draw());
+        window.clearTimeout(view.restTimer);
+        if (quick) view.restTimer = window.setTimeout(() => repaint(view), 140);
     }
-    // Draws the part of a clip that lies in the range, and only when something about it changed.
-    function paintClip(view, entry, range) {
+    // Places the canvas over the part of a clip that lies in the range; returns the drawing when something about it changed.
+    function prepare(view, entry, range) {
         const { canvas, clip, asset, x, w } = entry, wave = canvas.dataset.clipCanvas === 'wave', h = wave || entry.still ? entry.h : entry.h - BAND;
         const x0 = Math.floor(Math.max(0, range.from - x)), x1 = Math.ceil(Math.min(entry.still ? Math.min(w, h) : w, range.to - x));
-        if (x1 <= x0 || h < 4) { if (!canvas.hidden) { canvas.hidden = true; entry.sig = ''; } return; }
+        if (x1 <= x0 || h < 4) { if (!canvas.hidden) { canvas.hidden = true; entry.sig = ''; } return null; }
         const media = view.s.media, data = wave ? media.peaks(asset) : null, thumbs = wave ? null : media.thumbs(asset), phase = wave ? 0 : phaseOf(view, entry);
         const sig = [x0, x1, w.toFixed(1), h, view.dpr, view.k, asset.id, clip.offset, clip.speed, clip.ramp ? JSON.stringify(clip.ramp) : '', entry.lead, clip.duration, phase.toFixed(1)]
             .concat(wave ? [clip.volume, clip.fade_in, clip.fade_out, data ? data.peaks.length : 0, view.tintRev] : [thumbs.length, thumbs.length ? thumbs[0].url : '']).join('|');
-        if (entry.sig === sig && !(entry.missing && entry.rev !== view.pictureRev)) return;
+        if (entry.sig === sig && !(entry.missing && entry.rev !== view.pictureRev)) return null;
         entry.sig = sig; entry.rev = view.pictureRev; entry.missing = false;
-        canvas.hidden = false;
-        canvas.style.cssText = `left:${x0}px;width:${x1 - x0}px;height:${h}px`;
-        const ctx = surface(canvas, x1 - x0, h, Math.min(view.dpr, MAX_DEVICE / (x1 - x0)));
-        if (!wave) paintFilm(view, entry, ctx, thumbs, x0, x1, h, phase);
-        else if (data && data.peaks.length) paintWave(view, entry, ctx, data, x0, x1, h);
+        if (canvas.hidden) canvas.hidden = false;
+        const dpr = Math.min(view.dpr, MAX_DEVICE / (x1 - x0)), ctx = surface(canvas, x1 - x0, h, dpr, SPARE);
+        put(entry, 'canvas', `left:${x0}px;width:${(canvas.width / dpr).toFixed(2)}px;height:${h}px`, value => { canvas.style.cssText = value; });
+        return () => {
+            if (!wave) paintFilm(view, entry, ctx, thumbs, x0, x1, h, phase);
+            else if (data && data.peaks.length) paintWave(view, entry, ctx, data, x0, x1, h);
+        };
     }
     // While an edge is dragged or the content slips, the pictures keep their place in time (view.hold has the clips as they
     // were); at rest the first picture stands at the start of the clip.
@@ -269,49 +294,60 @@
     function paintFilm(view, entry, ctx, thumbs, x0, x1, h, phase) {
         const { clip, asset, lead, k, w } = entry, dpr = ctx.getTransform().a;
         const tile = entry.still ? h : Math.max(8, h * clamp((Number(asset.width) || 16) / (Number(asset.height) || 9), .45, 2.4));
-        ctx.imageSmoothingQuality = 'high';
         for (let i = Math.floor((x0 - phase) / tile); i * tile + phase < x1; i++) {
             const at = i * tile + phase, frame = lead + clamp(at + tile * .3, 0, w) / k, face = faceAt(view, thumbs, (clip.offset + FX().clipSource(clip, frame)) / view.fps);
             if (!face || face.partial) entry.missing = true;
             if (!face) continue;
-            cover(ctx, face.canvas, at - x0, 0, tile + .5, h);
+            ctx.drawImage(tileOf(face.item, (tile + .5) * dpr, h * dpr), at - x0, 0, tile + .5, h);
             if (at > .5) { ctx.fillStyle = 'rgba(0,0,0,.34)'; ctx.fillRect(Math.round((at - x0) * dpr) / dpr, 0, 1 / dpr, h); }
         }
     }
-    function cover(ctx, face, x, y, w, h) {
-        const scale = Math.max(w / face.width, h / face.height), sw = w / scale, sh = h / scale;
-        ctx.drawImage(face, (face.width - sw) / 2, (face.height - sh) / 2, sw, sh, x, y, w, h);
+    // A picture cut and reduced to the tile of a row, in device pixels. It is made once per size: a strip repeats it often.
+    function tileOf(item, width, height) {
+        const w = Math.max(1, Math.round(width)), h = Math.max(1, Math.round(height)), key = w + 'x' + h;
+        let tile = item.tiles.get(key);
+        if (!tile) {
+            const { face } = item, scale = Math.max(w / face.width, h / face.height), sw = w / scale, sh = h / scale;
+            tile = drawn(w, h, ctx => ctx.drawImage(face, (face.width - sw) / 2, (face.height - sh) / 2, sw, sh, 0, 0, w, h));
+            if (item.tiles.size > 3) item.tiles.delete(item.tiles.keys().next().value);
+            item.tiles.set(key, tile);
+        }
+        return tile;
+    }
+    // Draws into a canvas of its own and returns a picture that is quick to draw again.
+    function drawn(width, height, draw) {
+        const canvas = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(width, height) : Object.assign(document.createElement('canvas'), { width, height }), ctx = canvas.getContext('2d');
+        ctx.imageSmoothingQuality = 'high';
+        draw(ctx);
+        return canvas.transferToImageBitmap ? canvas.transferToImageBitmap() : canvas;
     }
     // The picture nearest to a source time. For one that is still loading stands the nearest one that is there.
     function faceAt(view, thumbs, time) {
         if (!thumbs.length) return null;
-        const pick = window.VideoStudioMedia.pickThumb, face = picture(view, pick(thumbs, time).url);
-        if (face) return { canvas: face };
-        const near = pick(thumbs.filter(thumb => picture(view, thumb.url)), time);
-        return near ? { canvas: picture(view, near.url), partial: true } : null;
+        const pick = window.VideoStudioMedia.pickThumb, item = picture(view, pick(thumbs, time).url);
+        if (item.face) return { item };
+        const near = pick(thumbs.filter(thumb => picture(view, thumb.url).face), time);
+        return near ? { item: picture(view, near.url), partial: true } : null;
     }
     // Decoded pictures by address, reduced to what a strip needs (a still may be a 4K file).
     function picture(view, url) {
         let item = view.pictures.get(url);
         if (!item) {
-            item = { face: null };
+            item = { face: null, tiles: new Map() };
             view.pictures.set(url, item);
             // Long sessions with much media: the oldest pictures go; one that comes back into view is loaded again.
             if (view.pictures.size > MAX_PICTURES) view.pictures.delete(view.pictures.keys().next().value);
             const image = new Image();
             image.decoding = 'async';
             image.onload = () => {
-                const width = Math.max(1, image.naturalWidth), height = Math.max(1, image.naturalHeight), scale = Math.min(1, 240 / Math.max(width, height)), canvas = document.createElement('canvas');
-                const ctx = surface(canvas, width * scale, height * scale, 1);
-                ctx.imageSmoothingQuality = 'high';
-                ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-                item.face = canvas;
+                const width = Math.max(1, image.naturalWidth), height = Math.max(1, image.naturalHeight), scale = Math.min(1, 240 / Math.max(width, height)), w = Math.max(1, Math.round(width * scale)), h = Math.max(1, Math.round(height * scale));
+                item.face = drawn(w, h, ctx => ctx.drawImage(image, 0, 0, w, h));
                 view.pictureRev++;
                 repaint(view);
             };
             image.src = url;
         }
-        return item.face;
+        return item;
     }
     function repaint(view) {
         if (view.paintFrame) return;
@@ -417,7 +453,7 @@
     }
 
     Object.assign(TL, {
-        BAND, open, get, close, measure, syncToolbar, syncClips, spans, windowOf, sounds, surface, paintClips, repaint, seconds, put,
+        BAND, open, get, close, measure, syncToolbar, syncClips, spans, windowOf, keepOf, sounds, surface, paintClips, repaint, seconds, put,
         shape, waveTop, volumePos, volumeAt, volumeY, fadeGain, bodyOf, levelBetween
     });
     (P.regions = P.regions || {}).timeline = { ws: 'edit', markup: timelineMarkup };

@@ -37,7 +37,7 @@
 /* In and out: a bar over the scale whose ends can be dragged. */
 .vs-range-shade { --bar: color-mix(in srgb, var(--vs-text) 76%, var(--vs-bg)); position: absolute; z-index: 3; top: 1px; height: 3px; background: var(--bar); pointer-events: none; }
 .vs-range-edge { position: absolute; top: -1px; width: 28px; height: 16px; cursor: ew-resize; pointer-events: auto; }
-.vs-range-edge i { position: absolute; top: 1px; width: 5px; height: 7px; background: var(--bar); pointer-events: none; }
+.vs-range-edge i { position: absolute; top: 1px; width: 5px; height: 5px; background: var(--bar); pointer-events: none; }
 .vs-range-edge:hover i { background: var(--vs-text); }
 .vs-range-edge[data-range-edge="in"] { left: -12px; }
 .vs-range-edge[data-range-edge="in"] i { left: 12px; border-radius: 0 0 0 2px; }
@@ -78,8 +78,8 @@
 .vs-app .vs-track-tools button[data-track-action="mute"][aria-pressed="true"] { color: var(--vs-warn); }
 .vs-app .vs-track-tools button[data-track-action="solo"][aria-pressed="true"] { color: var(--vs-accent-ink); }
 /* In low rows the menu comes over the end of the name; a right-click opens it too. */
-.vs-app .vs-track-tools .vs-track-more { position: absolute; right: 100%; border-radius: 0; background: linear-gradient(90deg, transparent, var(--vs-panel) 9px); opacity: 0; }
-.vs-app .vs-track-tools .vs-track-more:hover:not(:disabled) { background: linear-gradient(90deg, transparent, var(--vs-panel) 9px); }
+.vs-app .vs-track-tools .vs-track-more { position: absolute; right: 100%; border-bottom: 1px solid transparent; border-radius: 0; background: linear-gradient(90deg, transparent, var(--vs-panel) 9px) padding-box; opacity: 0; }
+.vs-app .vs-track-tools .vs-track-more:hover:not(:disabled) { background: linear-gradient(90deg, transparent, var(--vs-panel) 9px) padding-box; }
 .vs-app .vs-track-tools .vs-track-more[aria-expanded="true"] { opacity: 1; }
 .vs-track-row.is-tall .vs-track-label { grid-template-rows: 28px 28px; align-content: center; }
 .vs-track-row.is-tall .vs-track-label::before { position: absolute; inset: 0 auto 0 0; width: 4px; }
@@ -119,7 +119,7 @@
 .vs-clip-audio.is-low .vs-clip-badges { border-radius: 0 0 0 5px; }
 /* Room for the grip of a fade that has no length yet. */
 .vs-clip-audio.is-low .vs-clip-name { padding-left: 20px; }
-.vs-clip.is-narrow .vs-clip-name { padding: 0 4px; text-overflow: clip; }
+.vs-clip.is-narrow .vs-clip-name { padding: 0 4px; }
 /* A picture on a low track: one still beside the name instead of a film. */
 .vs-clip.is-still .vs-clip-band { height: 100%; }
 .vs-clip.is-still .vs-clip-face > canvas { z-index: 1; }

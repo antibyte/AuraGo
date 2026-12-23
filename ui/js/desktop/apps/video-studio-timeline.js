@@ -211,11 +211,11 @@
         TL.put(view, 'content', `${view.headW + view.laneWidth}px`, value => { view.content.style.width = value; });
         TL.syncRows(view);
         if (hint != null) view.scroll.scrollLeft = hint;
-        view.scrollLeft = view.scroll.scrollLeft;
+        view.scrollLeft = view.drawnLeft = view.scroll.scrollLeft;
+        Ruler().sync(view);
         TL.syncClips(view);
         TL.syncToolbar(view);
-        Ruler().sync(view);
-        TL.paintClips(view);
+        TL.paintClips(view, hint != null);
         TL.showHelp(view);
         rendering = null;
         if (view.rename) { const field = view.rename; view.rename = null; field.focus({ preventScroll: true }); field.select(); } else if (held && document.activeElement !== held) (held.isConnected ? held : selector && root.querySelector(selector) || root.closest('.vs-app'))?.focus({ preventScroll: true });
@@ -752,7 +752,7 @@
             if (field) { field.focus(); field.select(); }
         }
 
-        // Double-click opens a marker's popover or renames a track. A marker press captures the pointer, so the
+        // Double-click opens a marker's popover or the text of a title, or renames a track. A marker press captures the pointer, so the
         // double-click can arrive on the timeline itself; the element under the pointer decides then.
         function dblclick(event) {
             if (s().readonly || !event.target.closest) return;
@@ -760,7 +760,9 @@
             const markerEl = event.target.closest('[data-marker-id]') || (under && root.contains(under) ? under.closest('[data-marker-id]') : null);
             if (markerEl) { if (options.onMarkerEdit) options.onMarkerEdit(markerEl.dataset.markerId, markerEl); return; }
             const name = event.target.closest('[data-track-name]');
-            if (name) options.onTrackAction(name.dataset.trackName, 'rename', name);
+            if (name) { options.onTrackAction(name.dataset.trackName, 'rename', name); return; }
+            const title = under && root.contains(under) && !event.ctrlKey && !event.metaKey ? under.closest('.vs-clip-text') : null;
+            if (title && s().selectedClipId === title.dataset.clipId && tool() === 'select') TL.openText(s());
         }
 
         /* ---- drag and drop: tracks by their heads, media from the library ---- */
@@ -900,14 +902,19 @@
             const view = look();
             if (!view || !s().project || s().disposed) return;
             view.scrollLeft = view.scroll.scrollLeft;
-            const keep = TL.windowOf(view, 600, 400);
-            if (!view.keep || keep.from !== view.keep.from || keep.to !== view.keep.to) TL.syncClips(view);
-            TL.paintClips(view);
+            Ruler().placeBar(view);
+            // A render that scrolled (a zoom) has drawn this place already.
+            if (view.drawnLeft === view.scrollLeft && view.keep) return;
+            view.drawnLeft = view.scrollLeft;
             Ruler().follow(view);
+            const keep = TL.keepOf(view);
+            if (!view.keep || keep.from !== view.keep.from || keep.to !== view.keep.to) TL.syncClips(view, 2);
+            TL.paintClips(view);
+            if (!view.keep) scheduleView();
         }
+        function scheduleView() { if (!scrollFrame) scrollFrame = requestAnimationFrame(() => { scrollFrame = 0; refreshView(); }); }
         function onScroll(event) {
-            if (!event.target.classList || !event.target.classList.contains('vs-timeline-scroll') || scrollFrame) return;
-            scrollFrame = requestAnimationFrame(() => { scrollFrame = 0; refreshView(); });
+            if (event.target.classList && event.target.classList.contains('vs-timeline-scroll')) scheduleView();
         }
         // Another size of the panel changes the heights of the rows.
         const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { if (s().project && !s().disposed && root.clientWidth) paint(); }) : null;

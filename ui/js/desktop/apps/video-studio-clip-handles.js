@@ -36,7 +36,7 @@
     function placeHandles(view, entry) {
         const { clip, track, asset, w, h, k } = entry, audio = track.kind === 'audio', reach = Math.floor(Math.min(GRIP, (w - 2 * TRIM - 4) / 2));
         if (view.s.readonly || track.locked || w < 34 || reach < 8 || !TL.sounds(track, clip, asset)) {
-            if (entry.handles) { entry.handles.forEach(node => node.remove()); entry.handles = null; entry.text.handles = undefined; }
+            if (entry.handles) { entry.handles.forEach(node => node.remove()); entry.handles = null; entry.text['grip-left'] = entry.text['grip-right'] = entry.text.line = undefined; }
             return;
         }
         if (!entry.handles) {
@@ -50,14 +50,14 @@
         const a = clamp(((clip.fade_in || 0) - entry.lead) * k, from + inside, to - inside), b = clamp(w - ((clip.fade_out || 0) - entry.tail) * k, from + inside, to - inside);
         // Tall enough to catch; in low rows a little higher, so that the middle of the clip stays free for moving it.
         const band = Math.min(GRIP, h), top = clamp(y - band / 2, 0, h - band), left = clamp(a - reach / 2, from, w / 2 - reach), right = clamp(b - reach / 2, w / 2, to - reach);
-        TL.put(entry, 'handles', [y, a, b, reach, left, right, band].map(value => value.toFixed(1)).join('|'), () => {
-            const [first, second, line] = entry.handles;
-            [[first, clip.fade_in ? clamp(a - reach / 2, from, to - reach) : left, a], [second, clip.fade_out ? clamp(b - reach / 2, from, to - reach) : right, b]].forEach(([node, x, dot]) => {
-                node.style.cssText = `left:${x.toFixed(1)}px;top:${top.toFixed(1)}px;width:${reach}px;height:${band}px`;
-                node.firstChild.style.cssText = `left:${(dot - x).toFixed(1)}px;top:${(y - top).toFixed(1)}px`;
-            });
-            if (line) line.style.top = (entry.low ? Math.max(0, y - 9) : y - 7).toFixed(1) + 'px';
+        // Each grip hangs on its own end of the clip, so a zoom leaves the grips of clips without fades alone.
+        const [first, second, line] = entry.handles, head = clip.fade_in ? clamp(a - reach / 2, from, to - reach) : left, tail = clip.fade_out ? clamp(b - reach / 2, from, to - reach) : right;
+        const place = (node, side, x, dot) => TL.put(entry, 'grip-' + side, `${side}:${x.toFixed(1)}px;top:${top.toFixed(1)}px;width:${reach}px;height:${band}px|left:${dot.toFixed(1)}px;top:${(y - top).toFixed(1)}px`, value => {
+            [node.style.cssText, node.firstChild.style.cssText] = value.split('|');
         });
+        place(first, 'left', head, a - head);
+        place(second, 'right', w - tail - reach, b - tail);
+        if (line) TL.put(entry, 'line', (entry.low ? Math.max(0, y - 9) : y - 7).toFixed(1) + 'px', value => { line.style.top = value; });
     }
 
     /* ---------------------------------------------------------------- feedback while dragging */
@@ -222,6 +222,9 @@
             overview: [[DRAG, ['tlScrolls', 'scrolls']], [['tlEdgesDrag', 'Drag the edges'], ['tlZooms', 'zooms']]], locked: [[null, ['trackLockedShort', 'Track locked']]]
         }
     };
+    // Read-only projects: what looking around can do.
+    HELP.look = { lane: [HELP.select.lane[1], SCROLL], clip: [[CLICK, ['tlSelects', 'selects the clip']], HELP.select.lane[1]], ruler: [HELP.any.ruler[0]], marker: [HELP.any.marker[0]], transition: [HELP.any.transition[0]], overview: HELP.any.overview };
+    HELP.look.range = HELP.look.ruler;
     // The place under the pointer, as the help tells them apart.
     function placeOf(view, target) {
         const is = selector => target.closest && target.closest(selector);
@@ -240,10 +243,20 @@
     }
     function showHelp(view, target) {
         if (target) view.place = placeOf(view, target);
-        const { options } = view, tool = HELP[view.root.dataset.tool] || HELP.select, list = HELP.any[view.place] || tool[view.place] || tool.lane;
+        const { options, place } = view, tool = HELP[view.root.dataset.tool] || HELP.select;
+        const list = view.s.readonly ? HELP.look[place] || HELP.look[place === 'label' ? 'lane' : 'clip'] : HELP.any[place] || tool[place] || tool.lane;
         const word = ([key, fallback]) => options.esc(key === '^' ? fallback : options.label(key.replace('^', ''), fallback));
         const html = view.phone ? '' : list.map(([lead, text]) => `<span>${!lead ? '' : lead[0][0] === '^' ? word(lead).split(' ').map(key => `<kbd>${key}</kbd>`).join('') : `<b>${word(lead)}</b> `}${word(text)}</span>`).join('');
         TL.put(view, 'help', html, value => { view.help.innerHTML = value; });
+    }
+
+    // A double-click on a title puts the cursor into its text in the inspector.
+    function openText(s) {
+        const panel = s.q('.vs-inspector');
+        if (P.setInspectorOpen && panel && !panel.offsetWidth) P.setInspectorOpen(s, true, false);
+        if (P.setInspectorTab) P.setInspectorTab(s, 'text');
+        const field = s.q('[data-text-field="text"]');
+        if (field && !field.disabled) { field.focus(); field.select(); }
     }
 
     /* ---------------------------------------------------------------- transitions */
@@ -279,5 +292,5 @@
         { id: 'monitor-mute', group: 'play', icon: 'speakerOff', label: ['monitorMute', 'Playback sound on or off'], ws: 'edit', enabled: s => !!s.project, run: press2('monitor-mute'), words: 'mute stumm ton lautsprecher' }
     );
 
-    Object.assign(TL, { fadeLength, volumeFor, decibels, placeHandles, bubble, difference, snapMark, snapped, clearFeedback, rowTop, press, dragMedia, clearDrop, showHelp, transitionMenu });
+    Object.assign(TL, { fadeLength, volumeFor, decibels, placeHandles, bubble, difference, snapMark, snapped, clearFeedback, rowTop, press, dragMedia, clearDrop, showHelp, openText, transitionMenu });
 })();
