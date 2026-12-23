@@ -454,9 +454,12 @@ func TestCodeStudioAskCannotWrite(t *testing.T) {
 // The mark must hold where no list of tools does: in the services behind the tools.
 func TestCodeStudioAskReachesTheServices(t *testing.T) {
 	b := newStudioTurnBench(t)
-	ctx := codeStudioTurnContext(t.Context(), desktopChatContext{Source: "code-studio", Mode: "Ask"})
-	if !desktop.IsReadOnly(ctx) || desktop.IsReadOnly(codeStudioTurnContext(t.Context(), desktopChatContext{Source: "code-studio", Mode: "agent"})) {
-		t.Fatal("the mode is not carried")
+	ctx, turn, err := b.server.beginCodeStudioTurn(t.Context(), desktopChatContext{Source: "code-studio", Mode: "Ask"}, "Why?")
+	if err != nil || turn != nil || !desktop.IsReadOnly(ctx) {
+		t.Fatalf("%v, %v", turn, err)
+	}
+	if ctx, turn, err := b.server.beginCodeStudioTurn(t.Context(), desktopChatContext{Source: "code-studio", Mode: "agent"}, "Do it."); err != nil || turn == nil || desktop.IsReadOnly(ctx) {
+		t.Fatalf("%v, %v", turn, err)
 	}
 	ws, err := studioBenchWorkspaces{codeStudioAgentWorkspaces{s: b.server}, b.handlers}.Workspace(ctx, b.one)
 	if err != nil {

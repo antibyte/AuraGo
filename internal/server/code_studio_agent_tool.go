@@ -112,6 +112,9 @@ func (w codeStudioAgentWorkspace) Write(ctx context.Context, vpath string, conte
 	if desktop.IsReadOnly(ctx) {
 		return desktop.ErrReadOnlyContext
 	}
+	if turn := codeStudioTurnFrom(ctx); turn != nil {
+		return turn.write(ctx, w.backend, clean, content)
+	}
 	w.handlers.keepCodeStudioFile(ctx, w.backend, clean)
 	if err := w.backend.Write(ctx, clean, content, false); err != nil {
 		return err

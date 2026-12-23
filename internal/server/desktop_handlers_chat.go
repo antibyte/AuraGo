@@ -98,11 +98,20 @@ func handleDesktopChat(s *Server) http.HandlerFunc {
 			_ = json.NewEncoder(w).Encode(map[string]interface{}{"status": "ok", "answer": answer})
 			return
 		}
-		r = r.WithContext(codeStudioTurnContext(r.Context(), body.Context))
+		turnCtx, studioTurn, err := s.beginCodeStudioTurn(r.Context(), body.Context, body.Message)
+		if err != nil {
+			writeCodeStudioOpError(w, err)
+			return
+		}
+		r = r.WithContext(turnCtx)
 		ctx := context.WithValue(r.Context(), formaDesktopOwnerKey{}, s.formaChatOwner(r, desktopScopeAdmin))
 		answer := runDesktopAgentChat(ctx, s, body.Message, body.Context)
+		response := map[string]interface{}{"status": "ok", "answer": answer}
+		if checkpoint := studioTurn.ended(); checkpoint != nil {
+			response["checkpoint"] = checkpoint
+		}
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		_ = json.NewEncoder(w).Encode(map[string]interface{}{"status": "ok", "answer": answer})
+		_ = json.NewEncoder(w).Encode(response)
 	}
 }
 
@@ -193,16 +202,24 @@ func handleDesktopChatStream(s *Server) http.HandlerFunc {
 			}
 			return
 		}
-		r = r.WithContext(codeStudioTurnContext(r.Context(), body.Context))
+		turnCtx, studioTurn, err := s.beginCodeStudioTurn(r.Context(), body.Context, body.Message)
+		if err != nil {
+			writeDesktopChatRefusal(w, sessionID, err)
+			flusher.Flush()
+			return
+		}
+		r = r.WithContext(turnCtx)
 		ownerCtx := context.WithValue(r.Context(), formaDesktopOwnerKey{}, s.formaChatOwner(r, desktopScopeAdmin))
 		turn, err := prepareDesktopAgentTurn(ownerCtx, s, body.Message, body.Context, true)
 		if err != nil {
+			studioTurn.finish(r.Context())
 			writeDesktopChatFailure(w, sessionID, chatCompletionErrorMessage(desktopUILanguage(s), err))
 			if canFlush {
 				flusher.Flush()
 			}
 			return
 		}
+		studioTurn.watch(&turn.runCfg)
 		broker := &desktopStreamBroker{
 			w:        w,
 			flusher:  flusher,
@@ -220,8 +237,11 @@ func handleDesktopChatStream(s *Server) http.HandlerFunc {
 				sse:          sseBroker,
 				shortTermMem: s.ShortTermMem,
 				sessionID:    sessionID,
+				studioTurn:   studioTurn,
 			}
-			if _, err := agent.ExecuteAgentLoop(llmCtx, turn.req, turn.runCfg, true, combinedBroker); err != nil {
+			_, err := agent.ExecuteAgentLoop(llmCtx, turn.req, turn.runCfg, true, combinedBroker)
+			combinedBroker.sendCheckpoint()
+			if err != nil {
 				if requestCtx.Err() != nil {
 					return
 				}
@@ -304,11 +324,42 @@ type desktopStreamCombinedBroker struct {
 	shortTermMem   *memory.SQLiteMemory
 	sessionID      string
 	hasTurnContent bool
+	studioTurn     *codeStudioTurn // nil unless the turn has a checkpoint to report
+	checkpointSent sync.Once
+}
+
+// sendCheckpoint seals the checkpoint of the turn and tells the page about it, once. It
+// does so after an abort as well.
+func (b *desktopStreamCombinedBroker) sendCheckpoint() {
+	if b.studioTurn == nil {
+		return
+	}
+	b.checkpointSent.Do(func() {
+		checkpoint := b.studioTurn.finish(context.WithoutCancel(b.ctx))
+		if checkpoint == nil {
+			return
+		}
+		payload := enrichPayloadWithSessionID(checkpoint, b.sessionID)
+		b.sse.SendTyped(codeStudioCheckpointEvent, payload)
+		message, err := encodeTypedSSEEvent(codeStudioCheckpointEvent, payload)
+		b.stream.mu.Lock()
+		defer b.stream.mu.Unlock()
+		if err != nil || b.stream.closed {
+			return
+		}
+		fmt.Fprintf(b.stream.w, "data: %s\n\n", message)
+		if b.stream.canFlush {
+			b.stream.flusher.Flush()
+		}
+	})
 }
 
 func (b *desktopStreamCombinedBroker) Send(event, message string) {
 	if b.ctx != nil && b.ctx.Err() != nil {
 		return
+	}
+	if event == "done" { // all tools have ended; this closes the stream
+		b.sendCheckpoint()
 	}
 	b.sse.Send(event, message)
 	b.stream.mu.Lock()
@@ -583,6 +634,8 @@ type desktopChatContext struct {
 	WorkspaceID string `json:"workspace_id,omitempty"`
 	// ConversationID gives a Code Studio conversation a chat session of its own.
 	ConversationID string `json:"conversation_id,omitempty"`
+	// CheckpointID names an unused checkpoint that records what the turn changes.
+	CheckpointID string `json:"checkpoint_id,omitempty"`
 	// Mode is "agent" or, for a Code Studio turn that may only read, "ask".
 	Mode string `json:"mode,omitempty"`
 	// codeStudioWorkspace is resolved by the server from WorkspaceID; it is
@@ -1079,10 +1132,13 @@ func desktopUILanguage(s *Server) string {
 }
 
 func runDesktopAgentChat(ctx context.Context, s *Server, message string, chatContext desktopChatContext) string {
+	studioTurn := codeStudioTurnFrom(ctx)
 	turn, err := prepareDesktopAgentTurn(ctx, s, message, chatContext, false)
 	if err != nil {
+		studioTurn.finish(ctx)
 		return ""
 	}
+	studioTurn.watch(&turn.runCfg)
 	broker := &desktopReplyBroker{FeedbackBroker: NewSSEBrokerAdapterWithSession(s.SSE, desktopChatSessionFor(chatContext))}
 	ctx, cancel := context.WithTimeout(ctx, desktopChatAgentTurnTimeout)
 	defer cancel()
@@ -1092,6 +1148,7 @@ func runDesktopAgentChat(ctx context.Context, s *Server, message string, chatCon
 	go func() {
 		defer close(done)
 		resp, loopErr = agent.ExecuteAgentLoop(ctx, turn.req, turn.runCfg, false, broker)
+		studioTurn.finish(context.WithoutCancel(ctx)) // also after the request timed out below
 		if loopErr != nil {
 			broker.Send("error_recovery", chatCompletionErrorMessage(desktopUILanguage(s), loopErr))
 		}

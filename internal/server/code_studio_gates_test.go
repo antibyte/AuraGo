@@ -36,6 +36,7 @@ var codeStudioGatedRoutes = []struct {
 	{"GET", "history/v1", desktopScopeRead, desktopRead},
 	{"POST", "history/restore", desktopScopeWrite, desktopWrite},
 	{"POST", "checkpoints", desktopScopeWrite, desktopWrite},
+	{"GET", "checkpoints", desktopScopeRead, desktopRead},
 	{"GET", "checkpoints/c1", desktopScopeRead, desktopRead},
 	{"DELETE", "checkpoints/c1", desktopScopeWrite, desktopWrite},
 	{"POST", "checkpoints/c1/restore", desktopScopeWrite, desktopWrite},
