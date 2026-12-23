@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -42,6 +43,7 @@ type CodeContainerService struct {
 	docker          CodeContainerDocker
 	mu              sync.RWMutex
 	lifecycleMu     sync.RWMutex
+	renewing        atomic.Bool // Update holds or awaits lifecycleMu
 	containerID     string
 	activeSessions  int
 	timerGeneration uint64
@@ -79,6 +81,7 @@ type CodeDockerState struct {
 type CodeDockerInspect struct {
 	ID             string            `json:"id"`
 	Name           string            `json:"name"`
+	ImageID        string            `json:"image_id,omitempty"`
 	State          CodeDockerState   `json:"state"`
 	Mounts         []CodeDockerMount `json:"mounts,omitempty"`
 	Env            []string          `json:"env,omitempty"`
@@ -132,6 +135,7 @@ type CodeContainerStatus struct {
 	Running                bool                   `json:"running"`
 	ContainerID            string                 `json:"container_id,omitempty"`
 	Image                  string                 `json:"image"`
+	ContainerImageID       string                 `json:"-"` // what the container was made from
 	WorkspaceHostPath      string                 `json:"-"`
 	WorkspaceContainerPath string                 `json:"workspace_container_path"`
 	AutoStopMinutes        int                    `json:"auto_stop_minutes"`
@@ -307,6 +311,7 @@ func (s *CodeContainerService) startContainerLocked(ctx context.Context) error {
 	return nil
 }
 
+// createCodeStudioContainerLocked also returns the ID of a container that did not start.
 func (s *CodeContainerService) createCodeStudioContainerLocked(ctx context.Context, image, codeWorkspaceDir string) (string, error) {
 	createdID, err := s.docker.CreateContainer(ctx, CodeDockerCreateRequest{
 		Name:        codeContainerName,
@@ -330,10 +335,10 @@ func (s *CodeContainerService) createCodeStudioContainerLocked(ctx context.Conte
 		createdID = codeContainerName
 	}
 	if err := s.docker.ContainerAction(ctx, createdID, "start"); err != nil {
-		return "", fmt.Errorf("start code studio container: %w", err)
+		return createdID, fmt.Errorf("start code studio container: %w", err)
 	}
 	if err := s.waitForRunningLocked(ctx, createdID); err != nil {
-		return "", err
+		return createdID, err
 	}
 	return createdID, nil
 }
@@ -557,28 +562,19 @@ func (s *CodeContainerService) ContainerID(ctx context.Context) (string, error) 
 	return id, nil
 }
 
-// Status returns cached service state plus best-effort Docker state.
+// Status returns cached service state plus best-effort Docker state. It waits for a start
+// in progress, but not for Update, whose progress it accompanies.
 func (s *CodeContainerService) Status(ctx context.Context) CodeContainerStatus {
-	s.lifecycleMu.RLock()
-	defer s.lifecycleMu.RUnlock()
-	s.mu.RLock()
-	status := CodeContainerStatus{
-		Enabled:                s.cfg.CodeStudio.Enabled,
-		ContainerID:            s.containerID,
-		State:                  s.state.String(),
-		Running:                s.state == StateRunning,
-		Image:                  codeStudioImage(s.cfg.CodeStudio),
-		WorkspaceHostPath:      s.cfg.WorkspaceDir,
-		WorkspaceContainerPath: codeWorkspaceInContainer,
-		AutoStopMinutes:        s.cfg.CodeStudio.AutoStopMinutes,
-		LastActivity:           s.lastActivity,
-		ActiveTerminalSessions: s.activeSessions,
-		Resources:              codeStudioResources(s.cfg.CodeStudio),
-		Network:                codeStudioStatusNetwork(s.cfg.CodeStudio.AllowNetwork),
-		ReadOnly:               s.cfg.ReadOnly,
+	if !s.lifecycleMu.TryRLock() {
+		if s.renewing.Load() {
+			status := s.knownStatus()
+			status.ContainerID, status.Running, status.State = "", false, StateStarting.String()
+			return status
+		}
+		s.lifecycleMu.RLock()
 	}
-	s.mu.RUnlock()
-
+	defer s.lifecycleMu.RUnlock()
+	status := s.knownStatus()
 	if status.ContainerID == "" {
 		containers, err := s.docker.ListContainers(ctx, true)
 		if err != nil {
@@ -605,8 +601,29 @@ func (s *CodeContainerService) Status(ctx context.Context) CodeContainerStatus {
 			status.State = StateRunning.String()
 		}
 		status.Network = codeStudioReportedNetwork(inspect.NetworkMode)
+		status.ContainerImageID = inspect.ImageID
 	}
 	return status
+}
+
+func (s *CodeContainerService) knownStatus() CodeContainerStatus {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return CodeContainerStatus{
+		Enabled:                s.cfg.CodeStudio.Enabled,
+		ContainerID:            s.containerID,
+		State:                  s.state.String(),
+		Running:                s.state == StateRunning,
+		Image:                  codeStudioImage(s.cfg.CodeStudio),
+		WorkspaceHostPath:      s.cfg.WorkspaceDir,
+		WorkspaceContainerPath: codeWorkspaceInContainer,
+		AutoStopMinutes:        s.cfg.CodeStudio.AutoStopMinutes,
+		LastActivity:           s.lastActivity,
+		ActiveTerminalSessions: s.activeSessions,
+		Resources:              codeStudioResources(s.cfg.CodeStudio),
+		Network:                codeStudioStatusNetwork(s.cfg.CodeStudio.AllowNetwork),
+		ReadOnly:               s.cfg.ReadOnly,
+	}
 }
 
 func (s *CodeContainerService) findContainer(ctx context.Context) (string, bool, error) {

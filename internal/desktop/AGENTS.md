@@ -196,6 +196,14 @@ The Service owns authorization, read-only state, mutation locks and cache invali
   variables to each process of the user. Verify `TestCodeContainerRustEnv`,
   `TestCodeContainerGetsTheEnvironmentForRust` and
   `TestCodeStudioProcessesFindRustInAnOldContainer`.
+- `CodeContainerService.Update` (`code_container_update.go`) is the only way to a newer
+  image, and only the user starts it. It loads the image first and ends nothing if that
+  fails or changes nothing. It removes the container by the full ID of the exact name
+  `aurago-code-studio`, stopped, without force and without its volumes, and it deletes no
+  image: if the new container does not start, one with the old image comes back. After
+  each failure, and when AuraGo ends in between, the normal start must work. Changed
+  settings cancel it only until something has ended. A new step needs a row in the
+  table of `TestCodeContainerUpdate`. Verify `TestCodeContainerUpdate*`.
 - Managed probes and workspace scripts use non-login shells to retain the image
   PATH, including `/usr/local/go/bin`. Never rebuild a healthy image because a
   login profile hid its tools. Verify `TestCodeStudioRuntimeRequiresCCompiler`.

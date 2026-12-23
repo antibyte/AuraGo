@@ -838,6 +838,12 @@ Server-owned HTTP and cross-component integration contracts.
   must neither write to the home folder nor download something. `GET tools?refresh=1`
   checks again, at most every five seconds. Verify `TestCodeStudioTool*`, on Linux
   too, and after a change of the image `TestCodeStudioToolsRealImage`.
+- `POST /api/code-studio/container/update` (`code_studio_container_update.go`, admin
+  scope) renews the container of the local workspace and answers 202. `GET status`
+  has the running or last update in `update`: `code` is the step that failed,
+  `message_code` what is there now. `update_available` only compares the two images
+  on the host and loads nothing. The steps belong to `internal/desktop`. Verify
+  `TestCodeStudioContainerUpdate*` and `TestCodeStudioDockerAdapterRemovesOnlyByFullID`.
 - Code Studio `GET ports` (`code_studio_ports_detect.go`) lists listening
   sockets with one POSIX script over `/proc`. It neither starts the container
   nor keeps it from its idle stop. An SSH workspace offers only sockets of the

@@ -138,6 +138,7 @@ func registerCodeStudioRoutes(mux *http.ServeMux, s *Server) {
 	mux.HandleFunc("/api/code-studio/ports/{port}/open", handlers.handlePortOpen)
 	mux.HandleFunc("/api/code-studio/dap", handlers.handleDAP)
 	mux.HandleFunc("/api/code-studio/tools", handlers.handleTools)
+	mux.HandleFunc("/api/code-studio/container/update", handlers.handleContainerUpdate)
 	mux.HandleFunc("/api/code-studio/projects", handlers.handleProjects)
 	mux.HandleFunc("/api/code-studio/projects/publish", handlers.handlePublishProject)
 	mux.HandleFunc("/api/code-studio/clone", handlers.handleClone)
@@ -191,9 +192,11 @@ func (h codeStudioHandlers) handleStatus(w http.ResponseWriter, r *http.Request)
 		jsonError(w, err.Error(), http.StatusServiceUnavailable)
 		return
 	}
-	status := svc.CodeContainer().Status(r.Context())
+	container := svc.CodeContainer()
+	status := container.Status(r.Context())
 	status.ReadOnly = svc.Config().ReadOnly
-	writeJSON(w, map[string]interface{}{"status": "ok", "code_studio": status, "ai": h.codeStudioAIState(r.Context())})
+	writeJSON(w, map[string]interface{}{"status": "ok", "code_studio": status, "ai": h.codeStudioAIState(r.Context()),
+		"update": h.server.codeStudioUpdates.get(), "update_available": container.UpdateAvailable(r.Context(), status)})
 }
 
 func (h codeStudioHandlers) handleFiles(w http.ResponseWriter, r *http.Request) {

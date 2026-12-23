@@ -137,6 +137,20 @@ func (e *dockerPullError) Error() string {
 
 func (e *dockerPullError) Unwrap() error { return e.Err }
 
+var dockerPullNoImage = regexp.MustCompile(`(?i)manifest unknown|not found|does not exist|unauthorized|access denied|\bdenied: |(^|: )denied$`)
+
+// DockerImageNotInRegistry reports whether a pull failed because the registry has no such
+// image or does not give it to this host. A registry that nobody reached and a broken
+// download are other errors: there the next attempt can succeed.
+func DockerImageNotInRegistry(err error) bool {
+	var pull *dockerPullError
+	if !errors.As(err, &pull) {
+		return false
+	}
+	return pull.StatusCode == http.StatusNotFound || dockerPullNoImage.MatchString(pull.Message) ||
+		pull.Stream && dockerPullNoImage.MatchString(pull.Err.Error())
+}
+
 // pullDockerImageStream pulls image (a reference as the Engine accepts it in
 // fromImage) on the streaming pull client and reads the Engine's progress
 // stream to its end, so a nil result means the pull completed. It does not
@@ -695,8 +709,8 @@ func DockerInspectContainer(cfg DockerConfig, containerID string) string {
 }
 
 // DockerInspectContainerWithMountSources is DockerInspectContainer with full
-// bind-mount source paths, for trusted in-process callers that compare a
-// mount with a host path (the Code Studio workspace check). Its output must
+// bind-mount source paths and the ID of the image, for trusted in-process
+// callers that compare them (Code Studio). Its output must
 // not be handed to the model or the UI.
 func DockerInspectContainerWithMountSources(cfg DockerConfig, containerID string) string {
 	return dockerInspectContainer(cfg, containerID, true)
@@ -731,6 +745,9 @@ func dockerInspectContainer(cfg DockerConfig, containerID string, fullBindSource
 	// Manager's hosts the same way.
 	result := dockerInspectProjection(full, fullBindSources)
 	result["status"] = "ok"
+	if fullBindSources {
+		result["image_id"] = full["Image"]
+	}
 	out, _ := json.Marshal(result)
 	return string(out)
 }
