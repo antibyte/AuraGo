@@ -21,6 +21,7 @@
 .vs-panel-head { flex: none; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 12px; }
 .vs-panel-head h2 { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--vs-head-color); font: 600 var(--vs-fs-xl)/20px var(--vs-head-font); letter-spacing: var(--vs-head-track); text-transform: var(--vs-head-case); }
 .vs-app .vs-panel-head .vs-import { flex: none; display: flex; padding: 0; }
+.vs-app .vs-panel-head .vs-import .vs-button[aria-disabled="true"] { opacity: .38; cursor: default; }
 .vs-app .vs-panel-search { flex: none; display: flex; align-items: center; gap: 4px; padding: 0 12px 4px; }
 .vs-app .vs-panel-search .vs-search { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; height: 32px; padding: 0 8px; border: 1px solid var(--vs-field-border); border-radius: var(--vs-field-radius); background: var(--vs-field); color: var(--vs-muted); }
 .vs-app .vs-panel-search .vs-search:hover:not(:focus-within) { border-color: var(--vs-border-strong); }
@@ -124,7 +125,7 @@
 .vs-bin > .vs-empty { grid-column: 1 / -1; }
 .vs-empty strong { display: block; margin-bottom: 4px; color: var(--vs-text); font-size: var(--vs-fs); font-weight: 600; }
 .vs-empty p { margin: 0 0 16px; }
-.vs-app .vs-empty .vs-button { max-width: 100%; margin: 0 2px 6px; }
+.vs-empty-actions { display: inline-grid; gap: 6px; max-width: 100%; }
 .vs-drag-ghost { position: fixed; z-index: -1; left: -400px; top: 0; width: 112px; padding: 6px 6px 0 0; pointer-events: none; }
 .vs-drag-ghost .vs-tile-pic { box-shadow: 0 4px 14px rgba(0, 0, 0, .4); }
 .vs-drag-ghost > b { position: absolute; right: 0; top: 0; min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--vs-primary); color: var(--vs-primary-text); font-size: 12px; font-weight: 600; line-height: 20px; text-align: center; }
@@ -233,6 +234,13 @@
 .vs-effects-panel:not([data-kind]) .vs-fxlib-group:first-child > h3, .vs-effects-panel[data-kind="transition"] .vs-fxlib-group:not([data-kind="transition"]) + .vs-fxlib-group[data-kind="transition"] > h3 { margin-top: 4px; }
 .vs-fxlib-list > li { display: grid; min-width: 0; }
 .vs-app .vs-fxlib-item[aria-disabled="true"] { opacity: .45; }
+/* one tile per line would make a very long list: rows like those of the media */
+@container vs-library (max-width: 189px) {
+    .vs-app .vs-tiles.vs-fxlib-list { display: block; }
+    .vs-app .vs-fxlib-list .vs-fxlib-item { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 0 8px; width: calc(100% + 8px); margin: 0 -4px; padding: 4px; border-radius: var(--vs-btn-radius); }
+    .vs-app .vs-fxlib-list .vs-fxlib-item:hover:not([aria-disabled="true"]) { background: var(--vs-hover); }
+    .vs-app .vs-fxlib-list .vs-tile-name { margin: 0; line-height: 15px; }
+}
 .vs-fx-pic > svg { position: absolute; inset: 0; margin: auto; color: rgba(255, 255, 255, .62); }
 .vs-fx-pic canvas { visibility: hidden; }
 .vs-fx-pic.is-painted canvas { visibility: visible; }
@@ -261,7 +269,7 @@
 .vs-app .vs-sticker-host .sticker-picker-grid button { gap: 4px; padding: 0; border: 0; border-radius: 6px; background: none; }
 .vs-app .vs-sticker-host .sticker-picker-grid img { padding: 6px; border-radius: 6px; background: var(--vs-control); transition: background-color .12s; }
 .vs-app .vs-sticker-host .sticker-picker-grid button:hover:not(:disabled) img { background: var(--vs-on); }
-.vs-app .vs-sticker-host .sticker-picker-grid span { max-width: 100%; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--vs-fs-xs); line-height: 15px; }
+.vs-app .vs-sticker-host .sticker-picker-grid span { display: -webkit-box; max-width: 100%; margin: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: break-word; hyphens: auto; font-size: var(--vs-fs-xs); letter-spacing: -.015em; line-height: 15px; text-align: center; }
 
 /* ---- AI */
 .vs-form { display: flex; flex-direction: column; gap: 12px; }
@@ -269,7 +277,8 @@
 .vs-app .vs-form .vs-textarea { display: block; width: 100%; height: 98px; padding: 8px 10px; resize: none; border: 1px solid var(--vs-field-border); border-radius: var(--vs-field-radius); background: var(--vs-field); box-shadow: none; line-height: 20px; user-select: text; -webkit-user-select: text; }
 .vs-app .vs-form .vs-textarea:hover:not(:focus, :disabled) { border-color: var(--vs-border-strong); }
 .vs-app .vs-form .vs-textarea::placeholder { color: var(--vs-muted); opacity: 1; }
-.vs-app .vs-button.is-wide { width: 100%; }
+.vs-app .vs-button.is-wide { width: 100%; height: auto; min-height: 32px; padding-block: 5px; }
+.vs-app .vs-button.is-wide span { white-space: normal; text-wrap: balance; }
 .vs-app .vs-form .vs-text-button { align-self: center; margin: -6px 0; }
 .vs-app .vs-text-button[hidden] { display: none; }
 .vs-app .vs-form > .vs-note, .vs-app .vs-group-title + .vs-note { margin: 0; }

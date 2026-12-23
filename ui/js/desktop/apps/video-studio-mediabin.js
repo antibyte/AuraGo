@@ -326,7 +326,7 @@
             // Media imported before proxies existed gets one on request; there is no automatic backfill.
             ...(asset.kind === 'video' ? [{ label: tr(s, 'createProxy', 'Create preview proxy'), icon: 'video', disabled: ro || ['queued', 'running', 'ready'].includes(P.proxyState(s, assetId)), run: () => P.queueProxy(s, assetId) }] : []),
             { separator: true },
-            { label: tr(s, 'removeMedia', 'Remove media…'), icon: 'trash', shortcut: 'Del', disabled: ro, run: () => removeAssets(s, targetIds, false) }
+            { label: tr(s, 'removeMedia', 'Remove media…'), icon: 'trash', shortcut: keyText(s, 'Del'), disabled: ro, run: () => removeAssets(s, targetIds, false) }
         ];
         return openMenu(s, x, y, items, tr(s, 'libraryMenu', 'Media actions'), () => s.q(`[data-assets] [data-asset-id="${CSS.escape(assetId)}"]`));
     }
@@ -340,23 +340,29 @@
         ];
         return openMenu(s, x, y, items, tr(s, 'libraryMenu', 'Media actions'), () => s.q(`[data-assets] [data-folder="${CSS.escape(path)}"]`) || s.q(`[data-media-bar] [data-folder="${CSS.escape(path)}"]`));
     }
+    const keyText = (s, keys) => (P.tips ? P.tips.keyNames(s, keys).join(' ') : keys);
     function openBlankMediaMenu(s, x, y) {
-        const items = importItems(s).concat([{ label: tr(s, 'removeUnused', 'Remove unused media'), icon: 'trash', disabled: !!s.readonly, run: () => removeUnused(s) }]);
+        if (s.readonly || !s.project) return null;
+        const items = importItems(s).concat([{ label: tr(s, 'removeUnused', 'Remove unused media'), icon: 'trash', run: () => removeUnused(s) }]);
         return openMenu(s, x, y, items, tr(s, 'libraryMenu', 'Media actions'), () => s.q('[data-media-foot] [data-action="new-folder"]') || s.q('[data-assets]'));
     }
     // The menus of the panel's head. The items run directly; data-* names them for tests and scripts.
     function importItems(s) {
-        const ro = !!s.readonly || !s.project, reason = ro ? (s.readonly ? tr(s, 'readonly', 'Read-only mode prevents editing.') : tr(s, 'createProjectFirst', 'Create a project before importing media.')) : '';
         const voice = !!(s.status && s.status.voiceover && s.status.voiceover.available);
         return [
-            { label: tr(s, 'uploadFiles', 'Upload…'), icon: 'upload', attrs: 'data-import="upload"', disabled: ro, reason, run: () => s.q('[data-file-input]').click() },
-            { label: tr(s, 'importFromFiles', 'From files…'), icon: 'folder', attrs: 'data-import="browse"', disabled: ro, reason, run: () => P.importDesktopFile(s) },
-            ...(voice ? [{ label: tr(s, 'recordVoiceover', 'Create a voiceover…'), icon: 'mic', attrs: 'data-import="voiceover"', disabled: ro, reason, run: () => P.openVoiceover(s) }] : []),
+            { label: tr(s, 'uploadFiles', 'Upload…'), icon: 'upload', attrs: 'data-import="upload"', run: () => s.q('[data-file-input]').click() },
+            { label: tr(s, 'importFromFiles', 'From files…'), icon: 'folder', attrs: 'data-import="browse"', run: () => P.importDesktopFile(s) },
+            ...(voice ? [{ label: tr(s, 'recordVoiceover', 'Create a voiceover…'), icon: 'mic', attrs: 'data-import="voiceover"', run: () => P.openVoiceover(s) }] : []),
             { separator: true },
-            { label: tr(s, 'newFolder', 'New folder'), icon: 'folderNew', attrs: 'data-import="new-folder"', disabled: ro, reason, run: () => openFolderDialog(s, 'create') }
+            { label: tr(s, 'newFolder', 'New folder'), icon: 'folderNew', attrs: 'data-import="new-folder"', run: () => openFolderDialog(s, 'create') }
         ];
     }
-    function openImportMenu(s, button) { return openMenu(s, 0, 0, importItems(s), tr(s, 'import', 'Import'), null, { anchor: button, side: 'end' }); }
+    // Where nothing in the menu could run, the button says why instead of opening it.
+    function openImportMenu(s, button) {
+        if (P.refuse(s)) return null;
+        if (!s.project) { P.showNotice(s, 'createProjectFirst', 'Create a project before importing media.', false, { kind: 'info' }); return null; }
+        return openMenu(s, 0, 0, importItems(s), tr(s, 'import', 'Import'), null, { anchor: button, side: 'end' });
+    }
     function setFilter(s, kind) { s.filter = kind; renderAssets(s); }
     function openFilterMenu(s, button) {
         const items = P.mediaKinds(s).map(([kind, key, fallback]) => ({ label: tr(s, key, fallback), attrs: `data-filter="${kind}"`, checked: () => s.filter === kind, radio: true, run: () => setFilter(s, kind) }));

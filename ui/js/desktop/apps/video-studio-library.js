@@ -325,7 +325,7 @@
         const off = s.readonly ? ' disabled' : '';
         const upload = `<button type="button" class="vs-button" data-action="upload"${off}>${icon('upload', 16)}<span>${esc(s, tr(s, 'upload', 'Upload'))}</span></button>`;
         const button = kind === 'project' ? '' : kind === 'search' ? `<button type="button" class="vs-button" data-action="media-reset">${esc(s, tr(s, 'showAllMedia', 'Show all media'))}</button>` : upload + (kind === 'media' ? `<button type="button" class="vs-button" data-action="browse"${off}>${icon('folder', 16)}<span>${esc(s, tr(s, 'browseShort', 'From files'))}</span></button>` : '');
-        return `<div class="vs-empty vs-empty-media" data-empty="${kind}"><strong>${esc(s, text[0])}</strong><p>${esc(s, text[1])}</p>${button}</div>`;
+        return `<div class="vs-empty vs-empty-media" data-empty="${kind}"><strong>${esc(s, text[0])}</strong><p>${esc(s, text[1])}</p><div class="vs-empty-actions">${button}</div></div>`;
     }
     // Marks the selected items without redrawing them, and leaves one tile in the tab order (the arrow keys move it).
     function markAssets(s) {
@@ -395,6 +395,7 @@
         const made = patch(root, items);
         markAssets(s);
         if (counter) counter.textContent = here ? countLabel(s, here) : '';
+        s.q('[data-action="import-menu"]')?.setAttribute('aria-disabled', String(!!s.readonly || !s.project));
         if (foot) {
             foot.hidden = items.some(item => item.key === 'empty');
             foot.querySelectorAll('button').forEach(button => { button.disabled = !!s.readonly; });
