@@ -539,12 +539,14 @@
     // Lies over the editor while there is nothing to edit yet, and tells why.
     function coverEditor(message) {
         const cover = shellPart('[data-editor-cover]');
+        if (!cover) return;
         cover.hidden = false;
         cover.innerHTML = `<div class="cs-cover-wait" role="status"><span class="cs-loader" aria-hidden="true"></span><span>${esc(message)}</span></div>`;
     }
 
     function uncoverEditor() {
         const cover = shellPart('[data-editor-cover]');
+        if (!cover) return;
         cover.hidden = true;
         cover.replaceChildren();
     }
@@ -552,9 +554,10 @@
     function renderError(message) {
         state.containerStatus = 'error';
         state.phase = 'error';
+        const cover = shellPart('[data-editor-cover]');
+        if (!cover) return;
         studioRoot().dataset.phase = 'error';
         renderLayout();
-        const cover = shellPart('[data-editor-cover]');
         cover.hidden = false;
         cover.innerHTML = `<div class="cs-empty" role="alert">${csIcon('error', 32)}
             <div class="cs-empty-title">${esc(tr('codeStudio.startFailed', 'Code Studio could not start'))}</div>
@@ -1029,17 +1032,9 @@
         return state.root.querySelector('[data-code-studio]');
     }
 
-    function ensureShellRoot() {
-        let root = studioRoot();
-        if (!root) {
-            state.root.innerHTML = shellMarkup();
-            root = studioRoot();
-        }
-        return root;
-    }
-
+    // null when the window is closed or not built yet: only render() writes the frame, because it also wires it.
     function shellPart(selector) {
-        const root = ensureShellRoot();
+        const root = studioRoot();
         return root ? root.querySelector(selector) : null;
     }
 

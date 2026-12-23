@@ -204,7 +204,8 @@
     // in the middle of the window as far as the sides allow. It measures only when the width or a text has changed.
     function fitDeck() {
         const deck = state && state.deck;
-        if (!deck) return;
+        const root = studioRoot();
+        if (!deck || !root) return;
         const { element } = deck;
         const width = element.clientWidth;
         if (!width) return;
@@ -213,7 +214,7 @@
         deck.measured = texts;
         const sides = Array.from(element.querySelectorAll('.cs-deck-side'));
         const padding = parseFloat(getComputedStyle(element).paddingLeft) + parseFloat(getComputedStyle(element).paddingRight);
-        const studio = parseFloat(getComputedStyle(studioRoot()).width) || width;
+        const studio = parseFloat(getComputedStyle(root).width) || width;
         for (let level = studio < LAYOUT_MODEL.BREAK_SIDES ? DECK_LEVELS : 0; level <= DECK_LEVELS; level += 1) {
             element.dataset.level = String(level);
             const used = sides.reduce((sum, side) => sum + side.offsetWidth, 0);

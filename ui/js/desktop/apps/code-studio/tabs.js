@@ -258,7 +258,7 @@
     // The picker button appears when tabs are cut off. It takes room itself, so it only goes when they fit beside it.
     function syncTabOverflow(tabs) {
         const toggle = shellPart('[data-tab-toggle]');
-        toggle.hidden = tabs.scrollWidth <= tabs.clientWidth && !state.tabPicker;
+        if (toggle) toggle.hidden = tabs.scrollWidth <= tabs.clientWidth && !state.tabPicker;
     }
 
     function revealActiveTab(tabs) {

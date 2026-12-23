@@ -330,6 +330,44 @@ func TestCodeStudioSurfaceKeepsTheSessionWhileOpeningBrowser(t *testing.T) {
 	check("no browser errors", `()=>fixtureErrors.join('\n')`)
 }
 
+// Only render() writes the frame. What arrives late, or is called while there is no frame, must not write one of its own:
+// nobody would have wired it.
+func TestCodeStudioSurfaceWritesNoFrameByItselfBrowser(t *testing.T) {
+	_, check, _, _ := newCodeStudioSurface(t, 1400, 840)
+	check("a live window without its frame", `async()=>{
+		const app=CodeStudioApp,target=csState(),id=target.windowId,frame=[...target.root.childNodes],problems=[];
+		await app.openFile('/workspace/main.go',true,id);
+		target.root.replaceChildren();
+		for(const [name,call] of [
+			['refresh',()=>app.refreshFiles('/workspace',id)],['open',()=>app.openFile('/workspace/README.md',true,id)],['save',()=>app.saveCurrentFile(id)],
+			['split',()=>app.command('splitEditor',['right'],id)],['dock',()=>app.command('toggleDock',['left'],id)],['view',()=>app.command('showView',['git'],id)],
+			['run',()=>app.command('runCurrentFile',[],id)],['zen',()=>app.command('toggleZenMode',[],id)],['close',()=>app.command('closeAllTabs',[],id)],
+			['policy',()=>document.dispatchEvent(new CustomEvent('aurago:desktop-policy',{detail:{readonly:true}}))]
+		]){
+			try{await call();}catch(error){problems.push(name+' fails: '+(error.stack||error));}
+			await csSurface.frame();
+			if(target.root.childNodes.length){problems.push(name+' wrote a frame');target.root.replaceChildren();}
+		}
+		document.dispatchEvent(new CustomEvent('aurago:desktop-policy',{detail:{readonly:false}}));
+		target.root.append(...frame);
+		await app.render(target.root,id,target.context);await csWait(()=>csState().phase==='ready'&&csState().booted,10000);
+		return problems.join('; ');
+	}`)
+	check("answers that arrive after the window is closed", `async()=>{
+		const app=CodeStudioApp,target=csState(),id=target.windowId,root=target.root,original=window.fetch,waiting=[];
+		window.fetch=async(...args)=>{await new Promise(resolve=>waiting.push(resolve));return original(...args);};
+		try {
+			const late=[app.openFile('/workspace/styles.css',true,id),app.refreshFiles('/workspace/src',id),app.command('showView',['git'],id)];
+			await csWait(()=>waiting.length>=2,5000);
+			app.dispose(id);root.replaceChildren();
+			waiting.forEach(resolve=>resolve());window.fetch=original;
+			await Promise.allSettled(late);await new Promise(resolve=>setTimeout(resolve,400));
+			return root.childNodes.length?'a closed window got a frame: '+root.innerHTML.slice(0,120):'';
+		} finally {window.fetch=original;waiting.forEach(resolve=>resolve());}
+	}`)
+	check("no browser errors", `()=>fixtureErrors.join('\n')`)
+}
+
 // Shortcuts are written where a keyboard is at hand. On a touch device they would only take the room of the names; the
 // overview that lists all of them is asked for by name and keeps them.
 func TestCodeStudioSurfaceTouchShowsNoShortcutsBrowser(t *testing.T) {
