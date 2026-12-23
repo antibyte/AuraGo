@@ -199,7 +199,8 @@ async function main() {
     onProgress: part => Math.round(part * 100) % 4 === 0 && steps.push(Math.round(part * 100) + '% ' + Math.round(performance.now() - opened)),
     onReady: () => steps.push('ready ' + Math.round(performance.now() - opened)),
     label: 'survey', memoryLabel: 'memory', quality: config.tier, reducedMotion: !!config.still, signal: undefined,
-    assetURL: file => '/3d/system-world/v1/' + file, resourceURL: url => url,
+    // addresses carry a version like in the desktop, so a file address put together by hand fails here too
+    assetURL: file => '/3d/system-world/v1/' + file + '?v=survey', resourceURL: url => url + '?v=survey',
     busy: () => false, replaying: () => false,
     onError: e => addError('city.onError', e && e.message || e), onRobotError: () => addError('city.onRobotError', 'robot model failed'),
     onCompanionError: e => addError('city.onCompanionError', e && e.message || e),

@@ -62,13 +62,9 @@ function bake(source, matrix) {
   return geometry;
 }
 
-export function createKit({ base = '', materials, quality = 'high', load = null }) {
+// load(file, 'json' | 'buffer') fetches a file below /3d/system-world/
+export function createKit({ load: fetchFile, materials, quality = 'high' }) {
   const tier = TIERS[quality] || TIERS.high;
-  const fetchFile = load || (async (url, type) => {
-    const response = await fetch(base + '3d/system-world/' + url);
-    if (!response.ok) throw Error('sysworld kit: ' + response.status + ' ' + url);
-    return response[type === 'json' ? 'json' : 'arrayBuffer']();
-  });
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const contact = createContactShadows();
   const owned = new Set(), templates = new Map(), live = new Set();

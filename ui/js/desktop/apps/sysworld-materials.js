@@ -44,17 +44,11 @@ const ACTIVE = new Set(['warm', 'aqua', 'glass', 'dome']);
 // glass of these is a wall with rooms behind it; the glass of everything else is a window to look through
 const BUILDINGS = new Set(['agent-spire', 'knowledge-atrium', 'operations-beacon', 'compute-foundry', 'integration-gate', 'mission-terminal', 'memory-archive']);
 
-export async function createMaterials({ THREE, renderer, base = '', quality = 'high', phase = 'day', reduced = false, sets = null, noise = null, load = null }) {
+// load(file, 'json' | 'blob' | 'buffer') fetches a file below /3d/system-world/; only needed without `sets`
+export async function createMaterials({ THREE, renderer, quality = 'high', phase = 'day', reduced = false, sets = null, noise = null, load = null }) {
   const level = { low: 0, medium: 1, high: 2, ultra: 3 }[quality] ?? 2;
   const ownSets = !sets, ownNoise = !noise;
-  sets ||= await createMaterialSets({
-    renderer, quality,
-    load: load || (async (url, type) => {
-      const response = await fetch(base + '3d/system-world/' + url);
-      if (!response.ok) throw Error('sysworld materials: ' + response.status + ' ' + url);
-      return response[type === 'blob' ? 'blob' : type === 'json' ? 'json' : 'arrayBuffer']();
-    }),
-  });
+  sets ||= await createMaterialSets({ renderer, quality, load });
   await sets.ready;
   noise ||= createNoiseTexture();
   const rooms = { value: createRooms() };

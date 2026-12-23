@@ -30,7 +30,6 @@ const UP = new THREE.Vector3(0, 1, 0), HIGH = 40;
 export function createIslandCity({ renderer, scene, resourceURL, quality = 'high', reduced = false, signal = null, traffic = null,
   land = null, ownPlants = true, onReady = null, onProgress = null, samples = 4, draws = null }) {
   installLand(THREE);
-  const base = resourceURL('/');
   const group = new THREE.Group(), landmarks = new THREE.Group();
   group.name = 'sysworld-island-city'; landmarks.name = 'sysworld-landmarks';
   group.add(landmarks);
@@ -109,10 +108,10 @@ export function createIslandCity({ renderer, scene, resourceURL, quality = 'high
   async function build() {
     const terrain = await land;
     await terrain?.materials?.ready;
-    materials = await createMaterials({ THREE, renderer, base, quality, reduced, sets: terrain?.materials || null });
+    materials = await createMaterials({ THREE, renderer, load: fetchAs, quality, reduced, sets: terrain?.materials || null });
     if (disposed) return;
     materials.setPhase(phase);
-    kit = createKit({ base, materials, quality });
+    kit = createKit({ load: fetchAs, materials, quality });
     const manifest = await kit.ready;
     api.manifest = manifest;
     materialsDone();
