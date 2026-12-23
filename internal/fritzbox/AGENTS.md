@@ -2,13 +2,20 @@
 
 ## Purpose
 
-TR-064 integration and Desktop widget behavior.
+FRITZ!Box transport, agent integration, read-only Desktop widget and independent Fritz Deluxe operator controls.
 
 ## Ownership
 
 `internal/fritzbox` owns this domain. The contracts below also bind related server, UI, config, asset, and test work through the root routing table.
 
 ## Local Contracts
+
+### Fritz Deluxe
+
+- `OpenDesktop` takes only an operator connection. Keep `NewClientContext` and its feature checks for agent and widget users. Never publish an operator client to them or change integration flags to admit a Desktop action.
+- Bind SID, Digest and REST requests to the configured origins. Discover nested services and their actual actions, bound document sizes and validate each typed target against current state. Never expose a raw SOAP, router URL or credential interface. Name unsupported areas in the FRITZ!OS fallback.
+- Use message identity independent of temporary SID and list position. Resolve it again before reading audio, marking or deleting. Phonebook changes use UIDs. Keep unknown write outcomes visible and avoid automatic replay. Thermostat target and actual values use half degrees. Temperature sensors use tenths.
+- See `documentation/fritz-deluxe.md` for the operator matrix. Run `go test ./internal/fritzbox` and the `FritzDeluxe` server and Desktop browser fixtures. Keep physical router, provider and broadcast acceptance separate.
 
 ### Fritz!Box Desktop Widget Contract
 - The opt-in `builtin-fritzbox` Desktop widget (hidden by default, added via the widget drawer) is read-only and uses only `GET /api/desktop/fritzbox/overview?sections=system,connection,devices,telephony` (`internal/server/desktop_fritzbox_widget.go`). The route requires the admin desktop scope, Virtual Desktop enabled (503 `desktop_disabled`) and `fritzbox.enabled` with a host (403 `fritzbox_disabled`); it never invokes an LLM and performs no switching actions.

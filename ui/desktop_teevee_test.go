@@ -76,7 +76,9 @@ func TestDesktopTeeVeeAppMarkers(t *testing.T) {
 		"function isUnsupportedStream(stream)",
 		"stream.user_agent",
 		"stream.referrer",
-		"function playChannel(entry)",
+		"function playChannel(entry, offer)",
+		"offer?.lease || await window.FritzTV.acquire(entry)",
+		"state.cableLease?.release()",
 		"window.Hls",
 		"xhrSetup: teeveeHlsXhrSetup",
 		"function teeveeCreateHls(forceProxy)",
@@ -401,7 +403,8 @@ func TestDesktopTeeVeeUsesDirectHTTPSWithProxyFallback(t *testing.T) {
 		"teeveeCreateHls(useProxy)",
 		"data.type === window.Hls.ErrorTypes.NETWORK_ERROR",
 		"if (networkError && !useProxy && teeveeCanProxyStream(entry.url))",
-		"state.entries = data.entries",
+		"state.entries = [...state.entries.filter(e => e.cable), ...data.entries]",
+		"state.entries = [...rows, ...state.entries.filter(e => !e.cable)]",
 	} {
 		if !strings.Contains(app, want) {
 			t.Fatalf("teevee.js missing stream proxy marker %q", want)

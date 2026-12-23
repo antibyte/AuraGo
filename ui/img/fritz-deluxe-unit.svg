@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 116 156"><defs>
+    <linearGradient id="fd-pane"><stop stop-color="#f8fafc"/><stop offset=".84" stop-color="#e2e8ef"/><stop offset="1" stop-color="#becad8"/></linearGradient>
+    <linearGradient id="fd-case" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#e6eaf0"/></linearGradient>
+    <linearGradient id="fd-red"><stop stop-color="#c22734"/><stop offset=".5" stop-color="#f1474b"/><stop offset="1" stop-color="#b4162b"/></linearGradient>
+    <pattern id="fd-grille" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".95" fill="#879bae"/></pattern>
+    <linearGradient id="fd-wave" x2="0" y2="1"><stop stop-color="#159efa" stop-opacity=".42"/><stop offset="1" stop-color="#159efa" stop-opacity=".025"/></linearGradient>
+    <linearGradient id="fd-sky" x2="0" y2="1"><stop stop-color="#426baa"/><stop offset=".51" stop-color="#fbad86"/><stop offset=".79" stop-color="#ffc589"/><stop offset="1" stop-color="#356b91"/></linearGradient>
+    </defs>
+      <ellipse cx="57" cy="143" rx="50" ry="8" fill="#193953" opacity=".082"/>
+      <ellipse cx="56" cy="141" rx="41" ry="5" fill="#344b66" opacity=".12"/>
+      <path d="M17 133L71 120 98 133 43 146 16 139Z" fill="#b9c9d4"/>
+      <path d="M16 132L71 118 98 132 42 143Z" fill="#f3f5f8" stroke="#becbd9"/>
+      <path d="M21 25Q21 20 25 19L77 7 95 14Q97 15 97 20L97 126 78 132 43 140 21 135Z" fill="url(#fd-pane)" stroke="#bfcbd8"/>
+      <path d="M24 20L76 9 94 15 44 29Z" fill="#fcfdff"/>
+      <path d="M28 20L76 11 89 15 43 26Z" fill="url(#fd-red)"/>
+      <path d="M44 28L94 15Q98 15 98 20L98 125Q98 129 94 130L44 140Z" fill="url(#fd-case)" stroke="#c5d0dc"/>
+      <path d="M49 32L93 20V125L49 135Z" fill="url(#fd-grille)" opacity=".8"/>
+      <path d="M19 25Q19 19 24 20L43 27Q46 28 46 32V137Q46 142 42 141L23 136Q19 135 19 131Z" fill="url(#fd-case)" stroke="#b6c4d2"/>
+      <path d="M20 24Q20 21 24 22L42 28Q45 29 45 32V39L20 31ZM20 123L45 130V137Q45 140 42 139L23 134Q20 134 20 130Z" fill="url(#fd-red)"/>
+      <path d="M32 46v69" stroke="#c2cfdb" stroke-width="1.2"/>
+      <g fill="#eaffef" stroke="#15a55c" stroke-width="1.65">
+        <circle cx="32" cy="49" r="2"/><circle cx="32" cy="61" r="2"/><circle cx="32" cy="73" r="2"/><circle cx="32" cy="85" r="2"/>
+      </g>
+      <circle cx="32" cy="97" r="2" fill="#bdc7d2"/><rect x="28" y="106" width="8" height="9" rx="3" fill="#e5edf5" stroke="#bdc7d2"/>
+    </svg>

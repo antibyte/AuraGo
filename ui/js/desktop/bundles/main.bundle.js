@@ -3649,6 +3649,7 @@
     };
     appIconKeys['code-studio'] = 'code-studio';
     const appLogoPaths = {
+        'fritz-deluxe': '/img/fritz-deluxe.svg',
         runenpfad: '/img/runenpfad/icon.svg',
         detective: '/img/desktop-icons/detective.svg',
         kaggle: '/img/desktop-icons/kaggle.svg',
@@ -4101,6 +4102,7 @@
             'rtl-sdr': 'RTLSDRApp',
             bluetooth: 'BluetoothApp',
             'ha-switchboard': 'HASwitchboardApp',
+            'fritz-deluxe': 'FritzDeluxeApp',
             kaggle: 'KaggleApp',
             infra: 'InfraApp',
             'ruview': 'RuViewApp',
@@ -13894,6 +13896,7 @@ void main(){
         const presets = {
             kaggle: { width: 1180, height: 780 },
             'ha-switchboard': { width: 1300, height: 820 },
+            'fritz-deluxe': { width: 1160, height: 760 },
             files: { width: 920, height: 600 },
             writer: { width: 960, height: 700 },
             sheets: { width: 1040, height: 690 },
@@ -13974,6 +13977,7 @@ void main(){
         if (appId === 'docker-manager') return { width: 440, height: 400 };
         if (appId === 'homedash') return { width: 420, height: 360 };
         if (appId === 'ha-switchboard') return { width: 360, height: 540 };
+        if (appId === 'fritz-deluxe') return { width: 340, height: 460 };
         if (appId === 'findit') return { width: 360, height: 480 };
         if (appId === 'ecalc') return { width: 640, height: 480 };
         if (appId === 'storymaker') return { width: 640, height: 480 };
@@ -14266,6 +14270,7 @@ void main(){
                     .then(() => window.CalculatorApp?.openExpression?.(existing.id, context.expression))
                     .catch(() => {}); // The original lazy renderer reports load failures.
             }
+            if (appId === 'teevee') window.TeeVeeApp?.receive?.(existing.id);
             if (appId === 'sip-phone' && context && typeof context.dial === 'string' && context.dial.trim()) {
                 window.SipPhoneApp?.open?.(existing.id, context);
             }
@@ -31470,6 +31475,9 @@ function renderNetworkCamerasWidget(container, widget) {
                 setWindowBeforeClose: (winId, handler) => { const win = state.windows.get(winId); if (win) win.beforeClose = handler; },
                 focusWindow: winId => { if (state.windows.has(winId)) focusWindow(winId); }
             }));
+        }
+        if (appId === 'fritz-deluxe' && window.FritzDeluxeApp) {
+            return window.FritzDeluxeApp.render(contentEl(id), id, { esc, t, openApp, readonly: desktopReadonly() });
         }
         if (appId === 'ha-switchboard' && window.HASwitchboardApp) {
             return window.HASwitchboardApp.render(contentEl(id), id, { esc, t, api, saveSetting, settingValue, state });

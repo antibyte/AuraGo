@@ -388,6 +388,10 @@
         'ruview': { styles: appStyles('/css/ruview.css'), scripts: ['/js/desktop/apps/ruview-model.js', '/js/desktop/apps/ruview-store.js', '/js/desktop/apps/ruview-views.js', '/js/desktop/apps/ruview.js'] },
         'docker-manager': { styles: appStyles('/css/xterm.css', '/css/desktop-app-docker-manager.css', '/css/desktop-app-docker-manager-overview.css', '/css/desktop-app-docker-manager-containers.css', '/css/desktop-app-docker-manager-map.css', '/css/desktop-app-docker-manager-resources.css'), scripts: ['/js/vendor/xterm.min.js', '/js/vendor/xterm-addon-fit.min.js', '/js/desktop/apps/docker-manager-model.js', '/js/desktop/apps/docker-manager-stack-model.js', '/js/desktop/apps/docker-manager-groups.js', '/js/desktop/apps/docker-manager-charts.js', '/js/desktop/apps/docker-manager-insight.js', '/js/desktop/apps/docker-manager-topology.js', '/js/desktop/apps/docker-manager-store.js', '/js/desktop/apps/docker-manager-live.js', '/js/desktop/apps/docker-manager-views.js', '/js/desktop/apps/docker-manager-stacks.js', '/js/desktop/apps/docker-manager-editor.js', '/js/desktop/apps/docker-manager-ops.js', '/js/desktop/apps/docker-manager-logs.js', '/js/desktop/apps/docker-manager-terminal.js', '/js/desktop/apps/docker-manager-panes.js', '/js/desktop/apps/docker-manager-palette.js', '/js/desktop/apps/docker-manager-dialogs.js', '/js/desktop/apps/docker-manager-newstack.js', '/js/desktop/apps/docker-manager-overview.js', '/js/desktop/apps/docker-manager-containers.js', '/js/desktop/apps/docker-manager-map.js', '/js/desktop/apps/docker-manager-resources.js', '/js/desktop/apps/docker-manager-shell.js', '/js/desktop/apps/docker-manager.js'] },
         'ha-switchboard': { styles: appStyles('/css/ha-switchboard.css'), scripts: ['/js/desktop/apps/ha-switchboard.js'] },
+        'fritz-deluxe': {
+            styles: appStyles('/css/desktop-app-fritz-deluxe.css'),
+            scripts: ['/js/vendor/hls.min.js', '/js/desktop/core/media-helpers.js', '/js/desktop/apps/teevee-catalog.js', '/js/desktop/apps/fritz-tv.js', '/js/desktop/apps/teevee.js', '/js/desktop/apps/fritz-deluxe.js']
+        },
         'files': {
             styles: appStyles('/css/desktop-app-file-manager.css'),
             scripts: ['/js/desktop/bundles/file-manager.bundle.js']
@@ -557,7 +561,7 @@
         },
         'teevee': {
             styles: appStyles('/css/teevee.css'),
-            scripts: ['/js/vendor/hls.min.js', '/js/desktop/core/media-helpers.js', '/js/desktop/apps/teevee-crt.js', '/js/desktop/apps/teevee-catalog.js', '/js/desktop/apps/teevee.js']
+            scripts: ['/js/vendor/hls.min.js', '/js/desktop/core/media-helpers.js', '/js/desktop/apps/teevee-crt.js', '/js/desktop/apps/teevee-catalog.js', '/js/desktop/apps/fritz-tv.js', '/js/desktop/apps/teevee.js']
         },
         'looper': {
             styles: appStyles('/css/desktop-app-looper.css'),

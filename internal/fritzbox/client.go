@@ -21,6 +21,7 @@ import (
 // Client is the unified Fritz!Box client.
 // Use NewClient to construct it; call Close when done to logout the SID session.
 type Client struct {
+	directory map[string]Service // immutable after desktop discovery, nil on the integration client
 	cancel    context.CancelFunc
 	closeOnce sync.Once
 	Cfg       config.Config // full config available for feature checks
@@ -41,6 +42,11 @@ func NewClientContext(parent context.Context, cfg config.Config) (*Client, error
 	if !fb.Enabled {
 		return nil, fmt.Errorf("fritzbox: integration is not enabled")
 	}
+	return openClient(parent, cfg)
+}
+
+func openClient(parent context.Context, cfg config.Config) (*Client, error) {
+	fb := cfg.FritzBox
 	if fb.Host == "" {
 		return nil, fmt.Errorf("fritzbox: host is empty")
 	}
@@ -109,6 +115,13 @@ func (c *Client) Close() {
 
 // SOAP calls the TR-064 SOAP interface.
 func (c *Client) SOAP(serviceType, controlURL, action string, args map[string]string) (map[string]string, error) {
+	if c.directory != nil {
+		s, ok := c.directory[serviceType]
+		if !ok || !s.Actions[action] {
+			return nil, ErrUnsupported
+		}
+		controlURL = s.Control
+	}
 	return c.tr.CallAction(serviceType, controlURL, action, args)
 }
 

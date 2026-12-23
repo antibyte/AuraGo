@@ -1731,6 +1731,12 @@ depends on the API, SSE and error contracts below; its side is in `ui/js/desktop
   `TestWebAuthn*`, auth bypass/lockdown/step-up and asset-recovery tests passing.
   `documentation/webauthn.md` owns operator guidance and device acceptance limits.
 
+### Fritz Deluxe
+
+- `desktop_fritz_deluxe*.go` owns browser-admin `/api/desktop/fritz-deluxe/` and its shutdown-bound worker. Preserve same-origin mutations, Desktop read-only checks, revision fencing and independent router authentication. Reject bearer access. With AuraGo authentication off require an isolated temporary login against the configured router and never reuse the administrator profile.
+- Only the Vault key `fritzbox_deluxe_profile` holds saved credentials, tuning data, transcript text and processing state. Keep it out of tool exports. Baseline each mailbox separately. Persist an uncertain outcome before provider submission, respect Desktop cancellation and budget, and never retry an uncertain submission automatically.
+- Cable sessions accept known channel IDs only. Keep FFmpeg input pinned to the router, private HLS files viewer-bound and stop available during read-only mode. Release on disconnect, inactivity and shutdown. Run `go test ./internal/server -run 'FritzDeluxe|DesktopReadonly|TeeVee'`.
+
 ## Child DOX Index
 
 None.

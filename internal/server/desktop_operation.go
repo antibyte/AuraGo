@@ -37,6 +37,9 @@ func requireDesktopOperation(s *Server, w http.ResponseWriter, r *http.Request, 
 }
 
 func desktopRequestOperation(r *http.Request) desktopOperation {
+	if r.Method == http.MethodDelete && strings.HasPrefix(r.URL.Path, "/api/desktop/fritz-deluxe/tv/sessions/") {
+		return desktopStop
+	}
 	path := r.URL.Path
 	if r.Method == http.MethodPost {
 		parts := strings.Split(strings.Trim(path, "/"), "/")

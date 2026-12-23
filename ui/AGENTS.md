@@ -1733,6 +1733,11 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - The Config UI has a toggle for `unkernel.agent_access`; `ui/config_unkernel_test.go` covers the unkernel Config strings.
 - The guest bridge accepts requests only while active. File writes use a staged replacement. Reads choose Base64 when UTF-8 text would exceed the JSON reply limit. Verify `TestDesktopUnkernelAgentBridgeBrowser` and `TestDesktopUnkernelTabHandoffBrowser` with `AURAGO_RUN_BROWSER_SMOKE=1`.
 
+### Fritz Deluxe
+
+- Keep the `fritz-deluxe` registration, custom icon, lazy assets, shell disposal and TeeVee receiver aligned with `js/desktop/apps/AGENTS.md`. Use the Desktop language bundles. Regenerate the main bundle after changing shell modules.
+- With `AURAGO_RUN_BROWSER_SMOKE=1` run `go test ./ui -run 'Desktop(Fritz|TeeVee|SIPPhone)' -count=1`. The Fritz Deluxe fixtures require no router or public broadcast. The shell test uses the local transport stream and the real lazy loader.
+
 ## Child DOX Index
 
 - `js/desktop/apps/voxel-territory/AGENTS.md` — Offline FPS simulation, presentation and verification.

@@ -6,7 +6,6 @@ package fritzbox
 import (
 	"aurago/internal/security"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"strings"
@@ -92,7 +91,7 @@ func (c *AHAClient) Command(ain, cmd string, params map[string]string) (string, 
 		return "", fmt.Errorf("aha: HTTP %d for command %s", resp.StatusCode, cmd)
 	}
 
-	body, err := io.ReadAll(resp.Body)
+	body, err := readLimited(resp.Body, 4<<20)
 	if err != nil {
 		return "", fmt.Errorf("aha: read response: %w", err)
 	}
