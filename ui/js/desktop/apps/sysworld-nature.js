@@ -275,7 +275,7 @@ export function createNature({ renderer, scene, resourceURL, quality = 'high', r
       falls?.update(reduced ? 0 : dt, elapsedNow, viewCamera);
       plants?.setWind(wind.x, wind.z, .5 + wind.strength);
       plants?.update(elapsedNow, viewCamera, sunDirection);
-      rain.update(Math.min(dt, .1), viewCamera, { amount: look.wet, wind: air, horizon: look.horizon, indoor });
+      rain.update(Math.min(dt, .1), viewCamera, { amount: look.wet, wind: air, horizon: look.horizon, dark: look.lamps, indoor });
       scene.environment = sky.environment;
       scene.environmentIntensity = look.ambient * (1 + rain.flash * 1.8);
     },

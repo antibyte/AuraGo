@@ -24,7 +24,8 @@ district has the same colour.
 
 The time of day follows the local clock or stays at day, evening or night. The weather is
 clear, rainy or foggy. Both are set in the app and stored per browser under
-`aurago.desktop.sysworld.environment`.
+`aurago.desktop.sysworld.environment`. Rain darkens the paving and lets it mirror
+lamps and sky. Lightning is soft, much weaker by day, and off with reduced motion.
 
 ## Opening and quality
 
