@@ -375,7 +375,7 @@ func TestVideoStudioScopesLocales(t *testing.T) {
 		"scopeVectorscope":      {"Vectorscope", "Vektorskop"},
 		"scopeHistogramLabel":   {"Histogram of the preview: red, green, blue and luma (BT.709), dark on the left, bright on the right", "Histogramm der Vorschau: Rot, Grün, Blau und Luma (BT.709), dunkel links, hell rechts"},
 		"scopeWaveformLabel":    {"Waveform of the preview: luma (BT.709) of each column from left to right, 0 % at the bottom, 100 % at the top", "Wellenform der Vorschau: Luma (BT.709) jeder Spalte von links nach rechts, 0 % unten, 100 % oben"},
-		"scopeVectorscopeLabel": {"Vectorscope of the preview: colour as BT.709 Cb to the right and Cr upwards, with the skin-tone line", "Vektorskop der Vorschau: Farbe als BT.709-Cb nach rechts und -Cr nach oben, mit der Hautton-Linie"},
+		"scopeVectorscopeLabel": {"Vectorscope of the preview: color as BT.709 Cb to the right and Cr upwards, with the skin-tone line", "Vektorskop der Vorschau: Farbe als BT.709-Cb nach rechts und -Cr nach oben, mit der Hautton-Linie"},
 	}
 	short := map[string]bool{"scopes": true, "scopeHistogram": true, "scopeWaveform": true, "scopeVectorscope": true}
 	english := readDesktopLocale(t, "en")
