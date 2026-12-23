@@ -245,6 +245,36 @@ func isIntegritySecretMissing(err error) bool {
 	return errors.Is(err, os.ErrNotExist) || strings.Contains(strings.ToLower(err.Error()), "secret not found")
 }
 
+// GeneratedAppCoversFiles reports whether every file (relative to the app folder)
+// is listed in the published manifest of that generated app. No manifest covers
+// nothing. Contents are checked separately by VerifyGeneratedAssetIntegrity.
+func (s *Service) GeneratedAppCoversFiles(ctx context.Context, appID string, files ...string) (bool, error) {
+	if err := s.ensureReady(ctx); err != nil {
+		return false, err
+	}
+	app, ok, err := s.findApp(ctx, appID)
+	if err != nil || !ok || app.Builtin || app.Integrity == nil {
+		return false, err
+	}
+	for _, file := range files {
+		if !app.Integrity.lists(file) {
+			return false, nil
+		}
+	}
+	return len(files) > 0, nil
+}
+
+// lists reports whether the manifest names the slash-separated file. Manifests
+// signed on Windows spell subfolders with backslashes, and the signature covers
+// that spelling, so it has to be understood here instead of rewritten.
+func (d *IntegrityData) lists(file string) bool {
+	if _, ok := d.Hashes[file]; ok {
+		return true
+	}
+	_, ok := d.Hashes[strings.ReplaceAll(file, "/", `\`)]
+	return ok
+}
+
 // VerifyGeneratedAssetIntegrity checks whether a generated app/widget asset is still trusted.
 func (s *Service) VerifyGeneratedAssetIntegrity(ctx context.Context, rawPath string) (bool, string, error) {
 	if err := s.ensureReady(ctx); err != nil {
@@ -262,7 +292,7 @@ func (s *Service) VerifyGeneratedAssetIntegrity(ctx context.Context, rawPath str
 			return true, "", err
 		}
 		if len(parts) == 2 && strings.TrimSpace(parts[1]) != "" {
-			if _, ok := app.Integrity.Hashes[cleanDesktopPathSlash(parts[1])]; !ok {
+			if !app.Integrity.lists(cleanDesktopPathSlash(parts[1])) {
 				return false, "integrity_file_untracked", nil
 			}
 		}
