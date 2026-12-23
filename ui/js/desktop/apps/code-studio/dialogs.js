@@ -117,7 +117,7 @@
 
     // The menu at the pointer, or below the control that opened it. anchor: a mouse event, an element or { x, y }.
     function showStudioContextMenu(anchor, items) {
-        return openMenu(anchor, items.map(item => (item && item.id && policyDisables(item.id) ? Object.assign({}, item, { disabled: true }) : item))
+        return openMenu(anchor, items.map(item => (item && item.id && policyDisables(item.id) ? Object.assign({}, item, { disabled: true, reason: unavailableReason(item.id) }) : item))
             .map(item => (item && item.shortcut ? Object.assign({}, item, { shortcut: shortcutText(item.shortcut) }) : item)));
     }
 

@@ -60,6 +60,7 @@ function studio(extra = '') {
         const baseName = value => String(value || '').split('/').pop();
         const showOperationError = err => log.shown.push([state && state.windowId, err.message]);
         const shortcutText = keys => keys.replaceAll('+', ' ');
+        const canWrite = () => !!state && !state.readOnly;
         const activateTab = index => { state.activeTabIndex = index; log.activated.push(index); };
         ${extra}
         ${core.slice(start, end)}
@@ -103,6 +104,20 @@ test('runCommand runs in the window, respects when() and tells a failure once to
     assert.equal(await app.inside(one, () => app.runCommand('cancelled')), false);
     assert.deepEqual(plain(app.log.shown), [['one', 'no disk'], ['one', 'no network']]);
     assert.equal(app.current(), null, 'the window is left again');
+});
+
+test('a read-only desktop locks the commands that write, whatever their "when" says', () => {
+    const app = studio();
+    const one = app.open('one');
+    let runs = 0;
+    app.registerCommand({ id: 'erase', label: () => 'Erase', writes: true, when: () => true, run: () => { runs += 1; } });
+    app.registerCommand({ id: 'look', label: () => 'Look', run: () => 'seen' });
+    assert.equal(app.inside(one, () => app.runCommand('erase')), true);
+    one.readOnly = true;
+    assert.equal(app.inside(one, () => app.runCommand('erase')), false);
+    assert.equal(app.inside(one, () => app.runCommand('look')), 'seen');
+    assert.deepEqual(plain(app.inside(one, () => app.availableCommands()).map(command => command.id)), ['look']);
+    assert.equal(runs, 1);
 });
 
 test('a wrong registration is reported and left out, the off function removes only its own entry', () => {

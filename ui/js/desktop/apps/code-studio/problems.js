@@ -568,7 +568,7 @@
                 actions: () => [
                     {
                         id: 'run-checks', icon: state.diagnosticsRunning ? 'loading' : 'test', disabled: state.diagnosticsRunning || !commandAvailable('run-checks'),
-                        title: state.diagnosticsRunning ? tr('codeStudio.diagnosticsRunning', 'Checking...') : commandTitle('run-checks'), run: () => runCommand('run-checks')
+                        title: state.diagnosticsRunning ? tr('codeStudio.diagnosticsRunning', 'Checking...') : titleWithReason(commandTitle('run-checks'), 'run-checks'), run: () => runCommand('run-checks')
                     },
                     { id: 'clear', icon: 'trash', title: tr('codeStudio.clearPanel', 'Clear'), disabled: !state.problems.length, run: clearProblems }
                 ]

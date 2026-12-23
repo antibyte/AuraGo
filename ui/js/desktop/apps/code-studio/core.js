@@ -404,10 +404,11 @@
         return isLiveInstance(instance) && !instance.readOnly;
     }
 
+    // The writing actions by name; a command can say it itself with writes: true.
     function policyDisables(id, tab = activeTab()) {
         if (id === 'run-current') id = 'run';
         const writes = ['new-file', 'new-folder', 'save', 'save-all', 'upload', 'rename', 'delete', 'run', 'run-entry', 'new-terminal', 'comments', 'tests', 'refactor'];
-        if (!canWrite() && writes.includes(id)) return true;
+        if (!canWrite() && (writes.includes(id) || !!commandTable.get(id)?.writes)) return true;
         return ['save', 'run', 'split-right', 'split-down', 'explain', 'comments', 'tests', 'refactor'].includes(id) && (!tab || isVirtualTab(tab));
     }
 

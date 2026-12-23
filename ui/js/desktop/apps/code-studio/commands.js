@@ -11,8 +11,7 @@
     }
 
     const hasSourceTab = () => isSourceTab(activeTab());
-    const canEditSource = () => hasSourceTab() && canWrite();
-    const editorCommand = (name, options) => Object.assign({ when: canEditSource, scope: 'editor', run: () => runEditorCommand(name) }, options);
+    const editorCommand = (name, options) => Object.assign({ when: hasSourceTab, writes: true, scope: 'editor', run: () => runEditorCommand(name) }, options);
 
     registerStudioCommands('file', [
         ['new-file', () => tr('codeStudio.newFile', 'New File'), { icon: 'file-plus', shortcut: 'Ctrl+N', scope: 'global', run: () => createNewFile() }],
@@ -28,7 +27,7 @@
         ['save', () => tr('codeStudio.save', 'Save'), { icon: 'save', shortcut: 'Ctrl+S', scope: 'global', run: () => saveCurrentFile() }],
         ['save-all', () => tr('codeStudio.saveAll', 'Save All'), { icon: 'save-all', when: () => state.openTabs.some(tab => tab.modified), run: () => saveAllFiles() }],
         ['send-email', () => tr('desktop.email_export', 'Email …'), {
-            icon: 'mail', when: () => canEditSource() && !activeTab().binary && !!state.emailExport, run: () => { state.emailExport.refresh(); state.emailExport.activate(); }
+            icon: 'mail', writes: true, when: () => hasSourceTab() && !activeTab().binary && !!state.emailExport, run: () => { state.emailExport.refresh(); state.emailExport.activate(); }
         }],
         ['refresh', () => tr('codeStudio.refresh', 'Refresh'), { icon: 'refresh', run: () => refreshFiles(state.currentPath) }],
         ['collapse-all', () => tr('codeStudio.collapseAll', 'Collapse all'), { icon: 'collapse-all', when: () => state.expandedDirs.size > 0, run: () => collapseAllDirectories() }],
@@ -66,18 +65,18 @@
         ['find-next', () => tr('codeStudio.findNext', 'Next match'), { icon: 'change-next', shortcut: 'F3', when: () => state.findOpen, run: () => refreshFindMatches('next') }],
         ['find-previous', () => tr('codeStudio.findPrevious', 'Previous match'), { icon: 'change-previous', shortcut: 'Shift+F3', when: () => state.findOpen, run: () => refreshFindMatches('previous') }],
         ['search', () => tr('codeStudio.searchFiles', 'Search in Files'), { icon: 'search', shortcut: 'Ctrl+Shift+F', scope: 'global', run: () => toggleSearch() }],
-        ['format-document', () => tr('codeStudio.formatDocument', 'Format Document'), { icon: 'format', shortcut: 'Shift+Alt+F', when: canEditSource, run: () => formatActiveDocument() }],
+        ['format-document', () => tr('codeStudio.formatDocument', 'Format Document'), { icon: 'format', shortcut: 'Shift+Alt+F', writes: true, when: hasSourceTab, run: () => formatActiveDocument() }],
         ['toggle-comment', () => tr('codeStudio.toggleComment', 'Toggle Line Comment'), editorCommand('toggleComment', { icon: 'comment', shortcut: 'Ctrl+/' })],
-        ['select-next-occurrence', () => tr('codeStudio.selectNextOccurrence', 'Add Selection to Next Match'), editorCommand('selectNextOccurrence', { icon: 'expand-selection', shortcut: 'Ctrl+D', when: hasSourceTab })],
+        ['select-next-occurrence', () => tr('codeStudio.selectNextOccurrence', 'Add Selection to Next Match'), editorCommand('selectNextOccurrence', { icon: 'expand-selection', shortcut: 'Ctrl+D', writes: false })],
         ['move-line-up', () => tr('codeStudio.moveLineUp', 'Move Line Up'), editorCommand('moveLineUp', { icon: 'change-previous', shortcut: 'Alt+Up' })],
         ['move-line-down', () => tr('codeStudio.moveLineDown', 'Move Line Down'), editorCommand('moveLineDown', { icon: 'change-next', shortcut: 'Alt+Down' })],
         ['copy-line-up', () => tr('codeStudio.copyLineUp', 'Copy Line Up'), editorCommand('copyLineUp', { icon: 'duplicate', shortcut: 'Shift+Alt+Up' })],
         ['copy-line-down', () => tr('codeStudio.copyLineDown', 'Copy Line Down'), editorCommand('copyLineDown', { icon: 'duplicate', shortcut: 'Shift+Alt+Down' })],
         ['delete-line', () => tr('codeStudio.deleteLine', 'Delete Line'), editorCommand('deleteLine', { icon: 'trash', shortcut: 'Ctrl+Shift+K' })],
-        ['fold', () => tr('codeStudio.foldRegion', 'Fold'), editorCommand('foldCode', { icon: 'fold', shortcut: 'Ctrl+Shift+[', when: hasSourceTab })],
-        ['unfold', () => tr('codeStudio.unfoldRegion', 'Unfold'), editorCommand('unfoldCode', { icon: 'unfold', shortcut: 'Ctrl+Shift+]', when: hasSourceTab })],
-        ['lsp-rename', () => tr('codeStudio.lspRenameSymbol', 'Rename Symbol'), { icon: 'rename', shortcut: 'F2', scope: 'editor', when: canEditSource, run: () => lspRenameSymbolCommand() }],
-        ['lsp-quick-fix', () => tr('codeStudio.lspQuickFix', 'Quick Fix...'), { icon: 'quick-fix', shortcut: 'Ctrl+.', scope: 'editor', when: canEditSource, run: () => lspQuickFixCommand() }]
+        ['fold', () => tr('codeStudio.foldRegion', 'Fold'), editorCommand('foldCode', { icon: 'fold', shortcut: 'Ctrl+Shift+[', writes: false })],
+        ['unfold', () => tr('codeStudio.unfoldRegion', 'Unfold'), editorCommand('unfoldCode', { icon: 'unfold', shortcut: 'Ctrl+Shift+]', writes: false })],
+        ['lsp-rename', () => tr('codeStudio.lspRenameSymbol', 'Rename Symbol'), { icon: 'rename', shortcut: 'F2', scope: 'editor', writes: true, when: hasSourceTab, run: () => lspRenameSymbolCommand() }],
+        ['lsp-quick-fix', () => tr('codeStudio.lspQuickFix', 'Quick Fix...'), { icon: 'quick-fix', shortcut: 'Ctrl+.', scope: 'editor', writes: true, when: hasSourceTab, run: () => lspQuickFixCommand() }]
     ]);
 
     registerStudioCommands('view', [
@@ -133,8 +132,8 @@
             icon: 'run', shortcut: 'F5', scope: 'global', when: () => runEntryAvailable(selectedRunEntry()), run: () => runSelectedEntry()
         }],
         ['run-current', () => tr('codeStudio.runCurrent', 'Run current file'), { icon: 'run-file', run: () => runCurrentFile() }],
-        ['stop-run', () => tr('codeStudio.stopRun', 'Stop (Ctrl+C in the terminal)'), { icon: 'stop', when: () => canWrite() && !!state.runSession, run: () => stopTerminalRun() }],
-        ['run-checks', () => tr('codeStudio.runDiagnostics', 'Run Checks'), { icon: 'check', run: () => runDiagnostics() }],
+        ['stop-run', () => tr('codeStudio.stopRun', 'Stop (Ctrl+C in the terminal)'), { icon: 'stop', writes: true, when: () => !!state.runSession, run: () => stopTerminalRun() }],
+        ['run-checks', () => tr('codeStudio.runDiagnostics', 'Run Checks'), { icon: 'check', writes: true, run: () => runDiagnostics() }],
         ['new-terminal', () => tr('codeStudio.newTerminal', 'New Terminal'), { icon: 'terminal-new', run: () => addTerminalSession() }]
     ]);
 

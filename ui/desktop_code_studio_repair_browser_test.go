@@ -70,6 +70,12 @@ func TestDesktopCodeStudioLivePolicyAndDrafts(t *testing.T) {
                 await csFrame();
                 const newTerminal=()=>target.root.querySelector('[data-view-action="new-terminal"]');
                 const controls=csMenuItem('run','run-current',id).disabled&&csMenuItem('file','save',id).disabled&&csRunButton(target).disabled&&newTerminal().disabled&&target.root.querySelector('[data-git-commit]').disabled;
+                csDeck(target).querySelector('[data-deck-menu-id="edit"]').click();
+                const menu=await csWait(()=>document.querySelector('.cs-popover [role="menu"], .cs-popover[role="menu"]'));
+                const reasons=[...menu.querySelectorAll('.cs-menu-item[aria-disabled="true"]')].map(item=>[item.querySelector('.cs-menu-label')?.textContent||item.textContent.trim(),item.querySelector('.cs-menu-reason')?.textContent||'']);
+                const reasoned=reasons.length>=8&&reasons.every(([,reason])=>!!reason)&&!reasons.some(([label])=>/^(Find|Fold|Unfold)/.test(label));
+                csKey(menu,{key:'Escape'});
+                await csWait(()=>!menu.isConnected);
                 await csWait(()=>oldSocket.readyState===3);
                 const preserved=tab.content===draft&&tab.modified&&target.gitCommitMessage==='retained commit draft'&&!document.querySelector('.cs-modal-backdrop');
                 await app.refreshFiles('/workspace/src',id);
@@ -80,12 +86,12 @@ func TestDesktopCodeStudioLivePolicyAndDrafts(t *testing.T) {
                 const saved=await app.saveCurrentFile(id);
                 newTerminal().click();
                 await csWait(()=>target.terminalSessions[0]?.ws?.readyState===1);
-                return {locked,blocked,controls,preserved,readable,unlocked,saved,errors:fixtureErrors};
+                return {locked,blocked,controls,reasoned,reasons,preserved,readable,unlocked,saved,errors:fixtureErrors};
             }`, fallback)
 			if err != nil {
 				t.Fatal(err)
 			}
-			for _, key := range []string{"locked", "blocked", "controls", "preserved", "readable", "unlocked", "saved"} {
+			for _, key := range []string{"locked", "blocked", "controls", "reasoned", "preserved", "readable", "unlocked", "saved"} {
 				if !result.Value.Get(key).Bool() {
 					t.Fatalf("policy/drafts: %s", result.Value.JSON("", "  "))
 				}

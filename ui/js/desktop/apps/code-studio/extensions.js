@@ -55,7 +55,8 @@
 
     /* ---- Commands: palette, menus, shortcuts and buttons all go through runCommand ---- */
 
-    // { id, label: () => text, category, shortcut, icon, when: () => bool, run(...args) }
+    // { id, label: () => text, category, shortcut, icon, when: () => bool, writes, run(...args) }
+    // writes: true for a command that changes something or runs code: a read-only desktop locks it and says why.
     function registerCommand(command) {
         const entry = Object.assign({ category: '', shortcut: '', icon: '' }, command);
         return registerExtensionPoint(commandTable, 'command', entry.id, entry, ['label', 'run']);
@@ -63,7 +64,7 @@
 
     function commandAvailable(id) {
         const command = commandTable.get(id);
-        return !!command && !!callExtension(`when() of command "${id}"`, command.when, true);
+        return !!command && !(command.writes && !canWrite()) && !!callExtension(`when() of command "${id}"`, command.when, true);
     }
 
     // The commands that make sense right now, in the order of registration.
