@@ -69,3 +69,5 @@ export function upperWalkable(r,x,z,liftUp){
   if(!liftUp)return false;
   return x>=r.x+1.8&&x<=r.liftX+1.25&&Math.abs(z-r.liftZ)<1.25;
 }
+// The mouth of the foundry's chimney, from the centre of its district (assets/system-world/island/models/foundry.py): steam and hiss.
+export const foundryVents=[{x:-9.7,y:20.5,z:-8.3}];

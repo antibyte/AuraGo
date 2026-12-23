@@ -546,7 +546,7 @@ export async function createCity(host, options) {
     if (soundFrame) options.onSoundFrame?.(soundFrame.fill(elapsed, seaTime, wind, mood.weather, reduced));
     // Window interiors: lit share, lobbies and glass sheen follow the time of day; no motion freezes them.
     lobbyRender.setLighting(mood.day);
-    markers.update(dt, elapsed, !reduced);
+    markers.update(dt, !reduced);
     const key = [busy, mood.day.toFixed(1), mood.evening.toFixed(1), mood.weather].join();
     if (key !== moodKey) { moodKey = key; options.onMood?.({ busy, day: mood.day, evening: mood.evening, weather: mood.weather }); }
     hologram.update(dt, camera, !reduced);

@@ -129,6 +129,18 @@ export function mapPoint(p, out = p) {
   return out;
 }
 
+// The world point of a spot on an upright thing (GLSL landStand): it follows the bend itself, but the ground it
+// stands on is the ground at the thing's own origin (ax, az).
+export function standPoint(x, y, z, ax, az, out = { x: 0, y: 0, z: 0 }) {
+  const e = .05, h = landHeight(ax, az);
+  let gx = (landHeight(ax + e, az) - landHeight(ax - e, az)) / (2 * e), gz = (landHeight(ax, az + e) - landHeight(ax, az - e)) / (2 * e), sink = 0;
+  const steep = Math.hypot(gx, gz);
+  if (steep > .3) { sink = Math.min((steep - .3) * .3, 1); gx *= .3 / steep; gz *= .3 / steep; }
+  bend(x, z);
+  out.x = fx; out.z = fz; out.y = h - sink + gx * (x - ax) + gz * (z - az) + y * Math.hypot(dx, dz);
+  return out;
+}
+
 const scratch = { x: 0, z: 0 };
 export function unmapPoint(p, out = p, guess = null) {
   const y = p.y;

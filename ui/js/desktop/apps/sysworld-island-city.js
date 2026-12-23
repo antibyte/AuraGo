@@ -14,7 +14,7 @@ import { createKit } from './sysworld-kit.js';
 import { createCityGround } from './sysworld-city-ground.js';
 import { installLand, markUpright } from './sysworld-land-view.js';
 import { createColumns, pickColumns } from './sysworld-pick.js';
-import { mapPoint, landScale, landAngle } from './sysworld-land.js';
+import { mapPoint, standPoint, landScale, landAngle } from './sysworld-land.js';
 import { districts, cityItems, boats, installIslandColliders, islandSolids, NO_SHADOW, SMALL } from './sysworld-island-city-layout.js';
 import { walkHeight } from './sysworld-island-city-walk.js';
 import { createIslandLife } from './sysworld-island-city-life.js';
@@ -23,10 +23,9 @@ import { LOBBIES } from './sysworld-lobbies.js';
 import { groundHeight } from './sysworld-exploration.js';
 import { compileObjects, standIn } from './sysworld-compile.js';
 import { dressModel, rigParts } from './sysworld-island-city-dress.js';
-import { interiors, skyDeck } from './sysworld-layout.js';
+import { interiors, skyDeck, foundryVents } from './sysworld-layout.js';
 
 const UP = new THREE.Vector3(0, 1, 0), HIGH = 40;
-const URN_SPOTS = [[-7.5, 23, 5], [0, 23, 5], [7.5, 23, 5]];   // foundry urn mouths, local
 
 export function createIslandCity({ renderer, scene, resourceURL, quality = 'high', reduced = false, signal = null, traffic = null,
   land = null, ownPlants = true, onReady = null, onProgress = null, samples = 4, draws = null }) {
@@ -227,13 +226,9 @@ export function createIslandCity({ renderer, scene, resourceURL, quality = 'high
       const s = landScale(l.x, l.z), turn = -landAngle(l.x, l.z);
       lamps.push(new THREE.Vector3(2.0, 6.0, 0).applyAxisAngle(UP, turn).multiplyScalar(s).add(at));
     }
-    const urns = URN_SPOTS.map(([x, y, z]) => {
-      const d = districts.find(v => v.id === 'infra');
-      mapPoint(at.set(d.x, 0, d.z));
-      const s = landScale(d.x, d.z);
-      return new THREE.Vector3(x, y, z).applyAxisAngle(UP, -landAngle(d.x, d.z)).multiplyScalar(s).add(at);
-    });
-    life = createIslandLife({ scene: group, gardens, urns, lamps, quality, reduced });
+    const foundry = districts.find(v => v.id === 'infra');
+    const vents = foundryVents.map(v => standPoint(foundry.x + v.x, v.y, foundry.z + v.z, foundry.x, foundry.z, new THREE.Vector3()));
+    life = createIslandLife({ scene: group, gardens, vents, lamps, quality, reduced });
     life.setPhase(phase);
     life.settle();
     life.group.visible = tier !== 'low';

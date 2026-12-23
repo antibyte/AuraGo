@@ -1,5 +1,5 @@
 // Small life over the island city, all instanced and in world space: petals and leaves on the wind, butterflies
-// over the beds by day, fireflies in the gardens at night, birds crossing the bay, steam over the foundry urns,
+// over the beds by day, fireflies in the gardens at night, birds crossing the bay, steam over the foundry,
 // and the lamps' halos that come on one after another at dusk. One draw each, no per-frame allocation.
 import * as THREE from 'three';
 
@@ -26,16 +26,16 @@ function swarm(name, count, home, body, fragment, { additive = false, seed = 1, 
     blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
     uniforms: { time: { value: 0 }, amount: { value: 0 }, sun: { value: new THREE.Vector3(1, 1, 1) }, ...extra },
     vertexShader: `attribute vec4 home, seed; uniform float time, amount; uniform vec3 sun;
-      varying vec2 vUv; varying vec3 vCol; varying float vA;
+      varying vec2 vUv; varying vec3 vCol; varying float vA, vS;
       void main(){
-        vUv = position.xy * 2.0; vec3 p = home.xyz; float s = .1; vA = amount; vCol = vec3(1.0);
+        vUv = position.xy * 2.0; vS = seed.z * 19.0; vec3 p = home.xyz; float s = .1; vA = amount; vCol = vec3(1.0);
         vec3 right = vec3(viewMatrix[0].x, viewMatrix[1].x, viewMatrix[2].x), top = vec3(viewMatrix[0].y, viewMatrix[1].y, viewMatrix[2].y);
         vec3 side = right, up = top;
         ${body}
         p += (side * position.x + up * position.y) * s;
         gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
       }`,
-    fragmentShader: `uniform vec3 sun; uniform float time; varying vec2 vUv; varying vec3 vCol; varying float vA;
+    fragmentShader: `uniform vec3 sun; uniform float time; varying vec2 vUv; varying vec3 vCol; varying float vA, vS;
       void main(){ vec3 c = vCol; float a = vA; ${fragment} if (a < .004) discard; gl_FragColor = vec4(c, a); }`,
   });
   const mesh = new THREE.Mesh(geometry, material);
@@ -46,8 +46,8 @@ function swarm(name, count, home, body, fragment, { additive = false, seed = 1, 
   return mesh;
 }
 
-// gardens, urns, lamps: arrays of THREE.Vector3 in world metres
-export function createIslandLife({ scene, gardens, urns, lamps, quality = 'high', reduced = false }) {
+// gardens, vents, lamps: arrays of THREE.Vector3 in world metres
+export function createIslandLife({ scene, gardens, vents, lamps, quality = 'high', reduced = false }) {
   const scale = COUNTS[quality] ?? 1, n = c => Math.max(1, Math.round(c * scale));
   const group = new THREE.Group();
   group.name = 'sysworld-island-life';
@@ -91,12 +91,16 @@ export function createIslandLife({ scene, gardens, urns, lamps, quality = 'high'
       side = normalize(cross(ahead, vec3(0.0, 1.0, 0.0))) + vec3(0.0, flap * .7 * sign(position.x), 0.0); up = ahead * .42;
       s = 1.25; vCol = vec3(.85, .83, .8) * (sun * .3 + .08);`,
     'float x = abs(vUv.x); float y = vUv.y + x * x * .9 - .25; a *= (1.0 - smoothstep(.2, .34, abs(y) + x * .12)) * (1.0 - smoothstep(.85, 1.0, x)); c *= 1.0 - .7 * smoothstep(.7, .9, x);', { seed: 41 });
-  const steam = swarm('steam', n(urns.length * 26), near(urns, .8, [0, .2]), `
-      float t = fract(time * (.09 + seed.x * .03) + seed.y);
-      p += vec3(t * t * 3.2 + sin(time * .7 + seed.z * 6.3) * t * .8, t * 5.5, t * t * 1.3 + cos(time * .6 + seed.w * 6.3) * t * .8);
-      s = .7 + t * 3.0; vA = amount * .3 * smoothstep(0.0, .12, t) * (1.0 - t);
+  // every puff turns its own way and has its own billows, so they melt into one plume
+  const steam = swarm('steam', n(vents.length * 70), near(vents, .6, [0, .2]), `
+      float t = fract(time * (.07 + seed.x * .025) + seed.y), turn = seed.w * 6.3 + time * (seed.x - .5) * .6;
+      p += vec3(t * t * 4.6 + sin(time * .5 + seed.z * 6.3) * t * .9, t * 9.0, t * t * 1.8 + cos(time * .43 + seed.w * 6.3) * t * .9);
+      side = right * cos(turn) + top * sin(turn); up = top * cos(turn) - right * sin(turn);
+      s = 1.0 + t * 5.5; vA = amount * .42 * smoothstep(0.0, .1, t) * (1.0 - t) * (1.0 - t * .5);
       vCol = vec3(.9, .87, .82) * (sun * .22 + .2);`,
-    'float r = length(vUv); a *= (1.0 - smoothstep(.2, 1.0, r)) * (.8 + .2 * sin(vUv.x * 6.0 + vUv.y * 5.0 + time));', { seed: 53 });
+    `vec2 q = vUv * 1.9 + vS; q += .6 * sin(q.yx * 1.7 + time * .2);
+      float billow = sin(q.x * 2.1 + sin(q.y * 1.7)) * sin(q.y * 2.3 + sin(q.x * 1.3)), r = length(vUv);
+      a *= (1.0 - smoothstep(.1, .95, r + billow * .3)) * (1.0 - smoothstep(.65, 1.0, r));`, { seed: 53 });
   const glow = swarm('lamp-halos', Math.max(1, lamps.length), i => {
     const l = lamps[i] || new THREE.Vector3();
     return [l.x, l.y, l.z, ((i * .618034) % 1)];
