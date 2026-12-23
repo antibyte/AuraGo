@@ -35,6 +35,8 @@
     const AIM_IDLE_MS = 3000;
     const AIM_REACH = 600;
     const WHEEL_GAP_MS = 80;
+    const TAP_MS = 200;
+    const TAP_PX = 8;
 
     const ACTION_OF = {};
     Object.keys(BINDINGS).forEach((a) => BINDINGS[a].forEach((c) => { ACTION_OF[c] = a; }));
@@ -87,6 +89,17 @@
         }
     }
 
+    // A button that has the focus answers Enter and Space itself: whoever got there with the keyboard means that button.
+    function isPressable(target) {
+        if (!target || typeof target !== 'object') return false;
+        try {
+            const btn = typeof target.closest === 'function' ? target.closest('button, [role="button"], a[href]') : null;
+            return !!btn && (typeof btn.getClientRects !== 'function' || btn.getClientRects().length > 0);
+        } catch (e) {
+            return false;
+        }
+    }
+
     function trigger(btn) {
         if (!btn) return 0;
         const v = typeof btn.value === 'number' ? btn.value : (btn.pressed ? 1 : 0);
@@ -108,12 +121,14 @@
         let surface = null;
         let surfaceCtl = null;
         let disposed = false;
+        let lent = null;       // see lend()
+        let firing = false;    // the trigger as the player himself held it at the last read
 
         const mouse = { over: false, px: 0, py: 0, moved: -1e9, b0: false, b2: false, wheelAt: -1e9 };
         const pad = { index: -1, prev: [] };
         const touch = {
             seen: false, overlay: null, zone: null, stick: null, knob: null, pointer: null, cx: 0, cy: 0,
-            thrust: 0, turn: 0, fire: false, fire2: false, held: new Map(), longTimer: null, longFired: false
+            thrust: 0, turn: 0, fire: false, fire2: false, held: new Map(), longTimer: null, longFired: false, at: 0
         };
 
         function isActive() {
@@ -167,6 +182,8 @@
 
         function clearAll() {
             keys.clear();
+            lent = null;
+            firing = false;
             mouse.b0 = false;
             mouse.b2 = false;
             mouse.over = false;
@@ -189,9 +206,11 @@
             const action = ACTION_OF[code];
             const held = HELD_OF[code];
             if (!action && !held) return;
+            if ((action === 'next_step' || code === 'Space') && isPressable(ev.target)) return;
             if (action && !held && ev.repeat) return;
             ev.preventDefault();
-            if (held) keys.add(code);
+            // the key of the next step counts as held too: holding it keeps up the fight, like holding the button
+            if (held || action === 'next_step') keys.add(code);
             if (action && !ev.repeat) emit(action, 'key', ev.shiftKey);
         }
 
@@ -204,6 +223,15 @@
         }
 
         // ---- mouse aim and wheel -------------------------------------------------------------------------------
+        // Peace: a click on something in the picture belongs to the picking, not to the trigger.
+        function pickWants(ev) {
+            try {
+                return typeof o.picks === 'function' && o.picks(ev) === true;
+            } catch (e) {
+                return false;
+            }
+        }
+
         function mouseOn() {
             return mode === 'flight' && !!surface && controls() === 'mouse';
         }
@@ -247,6 +275,7 @@
                 localPoint(ev);
                 mouse.over = true;
                 mouse.moved = nowMs();
+                if (ev.button === 0 && pickWants(ev)) return;
                 if (ev.button === 0) mouse.b0 = true;
                 else if (ev.button === 2) mouse.b2 = true;
                 else return;
@@ -371,6 +400,7 @@
                 touch.pointer = ev.pointerId;
                 touch.cx = ev.clientX;
                 touch.cy = ev.clientY;
+                touch.at = nowMs();
                 touch.k = r.width > 0 && zone.clientWidth > 0 ? zone.clientWidth / r.width : 1;
                 try {
                     if (typeof zone.setPointerCapture === 'function') zone.setPointerCapture(ev.pointerId);
@@ -391,13 +421,18 @@
                 touch.thrust = 0;
                 touch.turn = 0;
                 stick.hidden = true;
+                // a short tap that never became a steering move is a tap on the picture under the zone
+                if (ev.type !== 'pointerup' || typeof o.onTap !== 'function' || nowMs() - touch.at > TAP_MS) return;
+                if (Math.hypot(ev.clientX - touch.cx, ev.clientY - touch.cy) <= TAP_PX) o.onTap(ev.clientX, ev.clientY);
             };
             zone.addEventListener('pointerup', end, opt);
             zone.addEventListener('pointercancel', end, opt);
             zone.addEventListener('lostpointercapture', end, opt);
             zone.addEventListener('contextmenu', (ev) => ev.preventDefault(), opt);
             host.appendChild(overlay);
-            host.addEventListener('pointerdown', (ev) => {
+            // the first touch anywhere in the game brings the thumb buttons, also one on the picture beside the HUD
+            const area = (typeof host.closest === 'function' && host.closest('.stt-app')) || host;
+            area.addEventListener('pointerdown', (ev) => {
                 if (ev.pointerType === 'touch' && !touch.seen) {
                     touch.seen = true;
                     refreshOverlay();
@@ -495,7 +530,21 @@
                     out.aimY = w.y;
                 }
             }
+            firing = out.fire;
+            if (lent) lent(out);
             return out;
+        }
+
+        // Lends the helm: fn(out) is called at the end of every read and may fill in what the player leaves alone (the held button of a fight).
+        // It ends with null, and by itself when the flight pauses or the window loses the focus.
+        function lend(fn) {
+            lent = typeof fn === 'function' && mode === 'flight' ? fn : null;
+        }
+
+        // Is the player holding this down right now: 'fire' (from any device, as of the last read) or the key of an action?
+        function holding(name) {
+            if (name === 'fire') return firing;
+            return (BINDINGS[name] || []).some((c) => keys.has(c));
         }
 
         function on(action, fn) {
@@ -552,7 +601,7 @@
             else o.signal.addEventListener('abort', dispose, { once: true, signal: sig });
         }
 
-        return { read, on, setMode, dispose };
+        return { read, on, setMode, lend, holding, dispose };
     }
 
     ST.input = { create, ACTIONS, BINDINGS, CONTINUOUS };
