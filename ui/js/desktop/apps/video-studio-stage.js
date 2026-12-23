@@ -79,9 +79,7 @@
     function setText(el, text) { if (el && el.textContent !== text) el.textContent = text; }
     function syncMonitorName(s) { if (s.project) setText(s.q('[data-monitor-name]'), monitorName(s)); }
     function renderViewer(s) {
-        const total = s.q('[data-transport-time]'), quality = s.q('[data-preview-quality]');
-        // renderUI writes "/ 1:08.04"; at the end of the bar the length stands alone.
-        if (total) setText(total, total.textContent.replace(/^\/\s*/, ''));
+        const quality = s.q('[data-preview-quality]');
         setText(s.q('[data-format]'), `${s.project.width} × ${s.project.height}`);
         if (quality && quality.selectedOptions[0]) setText(s.q('[data-quality]'), quality.selectedOptions[0].textContent);
         syncMonitorName(s);
