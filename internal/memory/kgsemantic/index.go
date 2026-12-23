@@ -31,17 +31,20 @@ type queryFlight struct {
 type Index struct {
 	Collection    *chromem.Collection
 	EmbeddingFunc chromem.EmbeddingFunc
-	Logger        *slog.Logger
-	Mu            sync.Mutex
-	MutationMu    sync.Mutex
-	ReindexMu     sync.Mutex
-	QueryCache    map[string]QueryCacheEntry
-	QueryCacheTTL time.Duration
-	queryMu       sync.Mutex
-	queryFlights  map[string]*queryFlight
-	closed        bool
-	ContentCache  map[string]string
-	ContentKeys   []string
+	// QueryEmbeddingFunc, when set, embeds search queries instead of
+	// EmbeddingFunc, so that they share the long-term memory's query cache.
+	QueryEmbeddingFunc chromem.EmbeddingFunc
+	Logger             *slog.Logger
+	Mu                 sync.Mutex
+	MutationMu         sync.Mutex
+	ReindexMu          sync.Mutex
+	QueryCache         map[string]QueryCacheEntry
+	QueryCacheTTL      time.Duration
+	queryMu            sync.Mutex
+	queryFlights       map[string]*queryFlight
+	closed             bool
+	ContentCache       map[string]string
+	ContentKeys        []string
 	// The durable vector cache: Fingerprint names the embedding backend,
 	// EnabledFingerprint and Dimension are what it was when the index was enabled.
 	Fingerprint        func() string

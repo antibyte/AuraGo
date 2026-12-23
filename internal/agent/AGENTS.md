@@ -872,6 +872,7 @@ Tools are defined in `internal/tools/`:
 - Nightly memory compression runs without new facts, sends at most `maxNightlyMemoryCompressions` documents and never compresses a document twice (`memory_compressed.` markers, also honoured by the manual optimizer); cheat-sheet and file-index mirrors are excluded. Graph pruning still requires new facts, because it deletes by degree and access only. Verify `TestNightlyCompressionRunsWithoutNewFactsAndOnlyOnce`.
 - `ToolDispatchResult.Status` is captured before output sanitization and compression. Denied, setup-required, cancelled, deferred and unclassified results are not confirmed successes. Success learning, context mutation and issue resolution require a confirmed success; legacy string handlers must expose a recognizable result envelope before participating.
 - Work a dispatch or co-agent performs for a run (helper LLM calls such as cheat-sheet abstracts, co-agent memory search, KG-to-RAG retrieval fusion searches and prompt building) derives its context from the caller and never substitutes `context.Background()`; server-side background jobs own their own context. Verify `TestDispatchExecCheatsheetAbstractUsesDispatchContext`, `TestBuildContextSnapshotPassesCallerContextToMemorySearch` and `TestApplyRetrievalFusionPassesCallerContextToMemorySearch`.
+- Turn preparation: optional lookups (the helper-query search, predictive prefetch, graph search and fusion) wait at most `optionalLookupWait` (about 2 s) per stage for query vectors (`memory.QueryVectorWait`); the guide search and the first memory search on the message keep their own limits. A reached limit is never a cancelled turn and never sets `MemoryDirty`. The graph search that runs beside the helper (`turn_retrieval.go`) belongs to the turn, is joined or stopped on every exit, only reads (the loop records context access at consumption) and touches no loop state. Query vectors are warmed ahead of the searches, which keep their order and ranking. One INFO line `[TurnPrep] Lookups finished` per prepared turn holds stage durations and `over_limit`, never message or memory text. Verify `TestTurnRetrieval*`, `TestStuckOptionalLookup*`, `TestGraphLookupReturnsLexicalHitsWhenVectorIsLate` and `TestCancelledTurnStopsGraphLookup`.
 - Build error envelopes with `toolErrorJSON`/`toolErrorf` (or `tools.ErrorJSON`/`ErrorJSONf`), never `fmt.Sprintf` with `%v`/`%s` inside a JSON string. `classifyLegacyToolResult` honours the first occurrence of a duplicated outcome key. The `internal/audit` ratchet `TestToolErrorJSONIsNotHandFormatted` may only go down.
 - TTS success envelopes use `json.Marshal` for filenames, URLs and local paths. Keep error fixtures platform-independent and provider fixtures local; verify `TestDispatchTTSErrorWithQuoteStaysJSON` and `TestDispatchTTSSuccessStaysJSON`.
 - The `tts` action scrubs its text with `security.Scrub` before `tools.TTSSynthesize` (`dispatch_platform.go`). The audio leaves AuraGo (to a cloud provider, as a WhatsApp voice note or as an audio file), so a registered secret is never spoken. Verify `TestDispatchTTSScrubsRegisteredSecretsBeforeSynthesis`.
@@ -930,6 +931,15 @@ Tools are defined in `internal/tools/`:
   chat, mission and co-agent prompt sizes independently of budget shedding.
   Missing tokenizer data must fail this test, never skip it. The Go test CI job
   provisions the checksummed vocabulary through `TIKTOKEN_CACHE_DIR`.
+- The token vocabulary cache folder is `TIKTOKEN_CACHE_DIR`, else
+  `DATA_GYM_CACHE_DIR`, else the folder set once at startup through
+  `prompts.SetTokenizerCacheDir` (the data directory, so it survives restarts with
+  a private `/tmp`), else the temporary directory. Cached and downloaded content
+  is verified (pinned SHA-256 for `cl100k_base`, strict rank parse otherwise): a
+  damaged cached file is downloaded again and a damaged download is never stored.
+  Writes are atomic and best-effort. `prompts.WarmTokenEncoder` loads in the
+  background and shares the single load and retry backoff with token counting.
+  Verify `TestTiktokenCache*` and `TestWarmTokenEncoder*` in `internal/prompts`.
 - Focused Homepage schemas and manuals must expose the canonical text-edit sub-operations and their arguments. Keep unique marker-line semantics and distinguish recorded ledger attempts from execution success; never advertise ambiguous `replace`/`insert` aliases.
 - Homepage visual work follows `prompts/rules/homepage/rule.md`: inspect the existing
   page, derive a product-specific direction, apply only warranted design passes,

@@ -458,6 +458,10 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 	homepageUsedInChain := s.homepageUsedInChain
 	helperManager := s.helperManager
 	lastActivity := s.lastActivity
+	// The graph search that runs beside the helper model; no way out of the loop
+	// may leave it behind.
+	var turnGraph *graphLookup
+	defer func() { turnGraph.stop() }()
 	var responseCapture *llm.UsageCapture
 	accountSyncResponse := func(response openai.ChatCompletionResponse, request openai.ChatCompletionRequest) (openai.ChatCompletionResponse, error) {
 		response, prompt, completion, total, source, estimated, shouldAccount := normalizeResponseUsage(request, response)
@@ -903,6 +907,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 			guidePreparation = turnGuidesNotEligible
 		}
 		explicitGuideKey := strings.Join(uniqueStrings(explicitTools), "\x00")
+		var lookups turnLookupTiming
 		if guidesPrepared {
 			if explicitGuideKey != preparedExplicitGuideKey && len(explicitTools) > 0 && !shouldSuppressCoAgentTools(runCfg) {
 				// A workflow plan may activate explicit tools after the turn's one
@@ -934,6 +939,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 				guideStrategy.AllowedTools = append([]string(nil), flags.EnabledNativeTools...)
 			}
 			guideStrategy.Flags = &flags
+			guidesStart := time.Now()
 			flags.PredictedGuides = prompts.PrepareDynamicGuidesWithStrategyContext(
 				ctx,
 				longTermMem,
@@ -947,6 +953,9 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 				guideStrategy,
 				s.currentLogger,
 			)
+			if longTermMem != nil {
+				lookups.ran, lookups.guides = true, time.Since(guidesStart)
+			}
 		} else {
 			flags.PredictedGuides = nil
 		}
@@ -1008,12 +1017,27 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 					RecordRetrievalEventForScope(telemetryScope, "rag_auto_error")
 					s.currentLogger.Warn("[RAG] Memory retrieval incomplete", "error", err)
 				}
+				lookups.ran, lookups.firstSearch = true, time.Since(autoRetrievalStart)
+				// The graph search needs only the message, so it runs beside the
+				// helper. The message vector normally exists by now.
+				if ctx.Err() == nil && !runCfg.IsMission && !isAutonomousRun && cfg.Tools.KnowledgeGraph.Enabled && cfg.Tools.KnowledgeGraph.PromptInjection && kg != nil && lastUserMsg != "" {
+					var warmLabels func(context.Context, string)
+					if cfg.Tools.KnowledgeGraph.RetrievalFusion && len(ranked) > 0 {
+						vectors := longTermMem
+						warmLabels = func(lookupCtx context.Context, kgContext string) {
+							warmQueryVectors(lookupCtx, vectors, extractKGEntityLabels(kgContext, fusionMaxEntities)...)
+						}
+					}
+					turnGraph = startGraphLookup(ctx, kg, newGraphLookupPlan(cfg, lastUserMsg), warmLabels)
+				}
 				if ctx.Err() == nil && (err == nil || len(ranked) > 0) {
+					helperStart := time.Now()
 					if useHelperRAGBatch {
 						batchCtx, batchCancel := context.WithTimeout(ctx, helperRAGBatchTimeout)
 						if decisionRanked, used := tryHelperRAG(batchCtx, runCfg, helperManager, ranked, lastUserMsg); used {
 							ranked = decisionRanked
 							batchCancel()
+							lookups.helper = time.Since(helperStart)
 						} else {
 							var batchResult helperRAGBatchResult
 							batchErr := batchCtx.Err()
@@ -1021,6 +1045,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 								batchResult, batchErr = helperManager.AnalyzeRAG(batchCtx, lastUserMsg, ranked)
 							}
 							batchCancel()
+							lookups.helper = time.Since(helperStart)
 							if batchErr != nil {
 								helperManager.ObserveFallback("rag_batch", batchErr.Error())
 								// Keep the already-ranked vector results. Chaining query expansion,
@@ -1030,7 +1055,11 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 							} else {
 								if helperQuery := strings.TrimSpace(batchResult.SearchQuery); helperQuery != "" && !strings.EqualFold(helperQuery, strings.TrimSpace(lastUserMsg)) {
 									ragQuery = helperQuery
-									extraMemories, extraDocIDs, extraSimilarities, extraErr := searchSimilarWithScores(ctx, longTermMem, ragQuery, 4, "tool_guides", "documentation")
+									wait := memory.NewQueryVectorWait(optionalLookupWait)
+									secondStart := time.Now()
+									extraMemories, extraDocIDs, extraSimilarities, extraErr := searchSimilarWithScores(wait.Context(ctx), longTermMem, ragQuery, 4, "tool_guides", "documentation")
+									lookups.secondSearch = time.Since(secondStart)
+									lookups.overLimit += wait.Expired()
 									if extraErr != nil {
 										s.currentLogger.Warn("[RAG] Additional memory retrieval incomplete", "error", extraErr)
 										RecordRetrievalEventForScope(telemetryScope, "rag_auto_error")
@@ -1060,6 +1089,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 					} else {
 						// LLM re-ranking: blend LLM relevance scores with policy-ranked scores
 						ranked = rerankRecalled(ctx, runCfg, cfg, s.currentLogger, ranked, lastUserMsg, shortTermMem)
+						lookups.helper = time.Since(helperStart)
 					}
 
 					// For short queries (<40 bytes), drop memories below a soft score
@@ -1153,10 +1183,12 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 
 						g, _ := errgroup.WithContext(ctx)
 						g.SetLimit(3)
+						wait := memory.NewQueryVectorWait(optionalLookupWait)
+						lookupCtx := wait.Context(ctx)
 						for i, pred := range predictions {
-							i, pred := i, pred
+							i, query := i, predictiveSearchText(pred, lastUserMsg)
 							g.Go(func() error {
-								ranked, pErr := searchRankedMemoriesOnly(ctx, longTermMem, shortTermMem, pred, 1, usedMemoryDocIDs, time.Now())
+								ranked, pErr := searchRankedMemoriesOnly(lookupCtx, longTermMem, shortTermMem, query, 1, usedMemoryDocIDs, time.Now())
 								if pErr != nil {
 									fetches[i].err = pErr
 								}
@@ -1168,6 +1200,8 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 							})
 						}
 						_ = g.Wait()
+						lookups.ran = true
+						lookups.overLimit += wait.Expired()
 
 						for _, f := range fetches {
 							if len(predictedResults) >= 1 {
@@ -1198,7 +1232,8 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 								turnMemoryCandidates[f.docID] = servedMemory
 							}
 						}
-						RecordRetrievalEventForScope(telemetryScope, "rag_predictive_latency:"+retrievalLatencyBucket(time.Since(predictiveStart)))
+						lookups.predictive = time.Since(predictiveStart)
+						RecordRetrievalEventForScope(telemetryScope, "rag_predictive_latency:"+retrievalLatencyBucket(lookups.predictive))
 						if hadPredictiveError {
 							RecordRetrievalEventForScope(telemetryScope, "rag_predictive_error")
 						}
@@ -1247,52 +1282,40 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 
 			// Knowledge Graph context injection: search for relevant entities
 			if !runCfg.IsMission && !isAutonomousRun && cfg.Tools.KnowledgeGraph.Enabled && cfg.Tools.KnowledgeGraph.PromptInjection && kg != nil && lastUserMsg != "" {
-				maxNodes := cfg.Tools.KnowledgeGraph.MaxPromptNodes
-				maxChars := cfg.Tools.KnowledgeGraph.MaxPromptChars
-				if maxNodes <= 0 || maxNodes > 3 {
-					maxNodes = 3
+				plan := newGraphLookupPlan(cfg, lastUserMsg)
+				var kgResult memory.KnowledgeGraphContextResult
+				var kgErr error
+				graphStart := time.Now()
+				if turnGraph != nil {
+					kgResult, kgErr = turnGraph.finish()
+					lookups.graph = turnGraph.elapsed
+					lookups.overLimit += turnGraph.wait.Expired()
+					turnGraph = nil
+				} else {
+					wait := memory.NewQueryVectorWait(optionalLookupWait)
+					kgResult, kgErr = plan.search(wait.Context(ctx), kg)
+					lookups.graph = time.Since(graphStart)
+					lookups.overLimit += wait.Expired()
 				}
-				if maxChars <= 0 || maxChars > aggressiveKnowledgeContextChars {
-					maxChars = aggressiveKnowledgeContextChars
+				lookups.ran, lookups.graphWait = true, time.Since(graphStart)
+				if kgErr != nil {
+					return openai.ChatCompletionResponse{}, kgErr
 				}
-				onDemandRetrieval := cfg.Tools.Memory.OnDemandRetrieval
-				if onDemandRetrieval.Enabled {
-					availableKGNodes := onDemandRetrieval.MaxAvailableKGNodes
-					if availableKGNodes < 0 {
-						availableKGNodes = 0
-					}
-					availableChars := onDemandRetrieval.MaxAvailableChars
-					if availableChars <= 0 {
-						availableChars = aggressiveAvailableContextChars
-					}
-					searchNodes := 1 + availableKGNodes
-					if searchNodes < maxNodes {
-						searchNodes = maxNodes
-					}
-					kgResult, kgErr := kg.SearchForContextStructuredContext(ctx, lastUserMsg, searchNodes, maxChars+availableChars)
-					if kgErr != nil {
-						return openai.ChatCompletionResponse{}, kgErr
-					}
-					if len(kgResult.Nodes) > 0 {
-						kg.RecordContextAccess(kgResult)
-						if kgContext := kgResult.LimitNodes(0, 1).FormatContext(maxChars); kgContext != "" {
-							flags.KnowledgeContext = kgContext
+				if len(kgResult.Nodes) > 0 {
+					kg.RecordContextAccess(kgResult)
+					if kgContext := plan.contextText(kgResult); kgContext != "" {
+						flags.KnowledgeContext = kgContext
+						if !plan.onDemand {
+							s.currentLogger.Debug("[Sync] KG: Injected knowledge context", "chars", len(kgContext))
 						}
+					}
+					if plan.onDemand {
 						flags.AvailableKnowledgeContextIndex = appendAvailableContextIndex(
 							flags.AvailableKnowledgeContextIndex,
-							kgResult.LimitNodes(1, availableKGNodes).AvailableIndex(availableChars),
-							availableChars,
+							kgResult.LimitNodes(1, plan.availableNodes).AvailableIndex(plan.availableChars),
+							plan.availableChars,
 						)
 						s.currentLogger.Debug("[Sync] KG: Injected on-demand knowledge context", "direct_nodes", 1, "available_nodes", len(kgResult.Nodes)-1)
-					}
-				} else {
-					kgContext, kgErr := kg.SearchForContextContext(ctx, lastUserMsg, maxNodes, maxChars)
-					if kgErr != nil {
-						return openai.ChatCompletionResponse{}, kgErr
-					}
-					if kgContext != "" {
-						flags.KnowledgeContext = kgContext
-						s.currentLogger.Debug("[Sync] KG: Injected knowledge context", "chars", len(kgContext))
 					}
 				}
 			}
@@ -1306,7 +1329,11 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 				if cfg.Tools.Memory.OnDemandRetrieval.Enabled {
 					fusionBudget = fusionOnDemandCharBudget
 				}
-				fusionResult := applyRetrievalFusionWithBudget(ctx, topRankedMemories, flags.KnowledgeContext, longTermMem, shortTermMem, kg, s.currentLogger, fusionBudget)
+				wait := memory.NewQueryVectorWait(optionalLookupWait)
+				fusionStart := time.Now()
+				fusionResult := applyRetrievalFusionWithBudget(wait.Context(ctx), topRankedMemories, flags.KnowledgeContext, longTermMem, shortTermMem, kg, s.currentLogger, fusionBudget)
+				lookups.ran, lookups.fusion = true, time.Since(fusionStart)
+				lookups.overLimit += wait.Expired()
 				if len(fusionResult.EnrichedMemories) > 0 {
 					if cfg.Tools.Memory.OnDemandRetrieval.Enabled {
 						flags.AvailableMemoryContextIndex = appendAvailableContextIndex(
@@ -1336,6 +1363,9 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 			}
 			s.turnSnapshot.captureMemory(&flags, turnMemoryCandidates, turnPendingActions)
 			s.turnSnapshot.MemoryDirty = failedMemorySearch
+		}
+		if lookups.ran {
+			s.currentLogger.Info("[TurnPrep] Lookups finished", lookups.logArgs()...)
 		}
 
 		// Error Pattern Context: inject known errors when in error recovery state.

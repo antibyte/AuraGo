@@ -125,8 +125,9 @@ type ContextScoredVectorDB interface {
 
 // queryCacheEntry stores a pre-computed query embedding with a timestamp for TTL expiry.
 type queryCacheEntry struct {
-	embedding []float32
-	timestamp time.Time
+	embedding   []float32
+	timestamp   time.Time
+	fingerprint string // embedding backend that produced the vector
 }
 
 // ErrVectorDBNotReady is returned when embedding validation is still running.
@@ -174,6 +175,8 @@ type ChromemVectorDB struct {
 	batchWg                sync.WaitGroup     // Tracks in-flight StoreBatch goroutines
 	searchWg               sync.WaitGroup     // Tracks in-flight parallel search goroutines
 	sfGroup                singleflight.Group // deduplicates concurrent embedding API calls for the same query
+	queryCtx               context.Context    // Base of the shared query embedding requests.
+	cancelQueries          context.CancelFunc // Ends those requests during Close.
 	fileIndexerCollections map[string]struct{}
 	fiColMu                sync.RWMutex
 	fileWriteMu            sync.Mutex // ponytail: serialize file generations; use per-collection locks if throughput requires it.
@@ -188,6 +191,9 @@ func (cv *ChromemVectorDB) Close() error {
 	cv.ready.Store(false)
 	if cv.validationCancel != nil {
 		cv.validationCancel()
+	}
+	if cv.cancelQueries != nil {
+		cv.cancelQueries()
 	}
 	cv.lifecycleMu.Unlock()
 	if cv.logger != nil {
@@ -532,7 +538,10 @@ func NewChromemVectorDB(cfg *config.Config, logger *slog.Logger) (*ChromemVector
 		return nil, fmt.Errorf("failed to get/create collection: %w", err)
 	}
 
+	queryCtx, cancelQueries := context.WithCancel(context.Background())
 	vdb := &ChromemVectorDB{
+		queryCtx:               queryCtx,
+		cancelQueries:          cancelQueries,
 		db:                     db,
 		corpus:                 corpus,
 		dataDir:                dataDir,
@@ -1910,73 +1919,6 @@ func (cv *ChromemVectorDB) DeleteDocumentsFromCollection(ids []string, collectio
 	return cv.deleteStoredDocuments(ctx, collection, col, nil, ids...)
 }
 
-// getQueryEmbedding returns a cached embedding for the query string, or computes a new one.
-// The cache uses a TTL to avoid stale embeddings. This saves redundant API calls
-// when the same query is used across multiple collections.
-func (cv *ChromemVectorDB) getQueryEmbedding(ctx context.Context, query string) ([]float32, error) {
-	cv.queryCacheMu.RLock()
-	if entry, ok := cv.queryCache[query]; ok && time.Since(entry.timestamp) < cv.queryCacheTTL {
-		embedding := cloneFloat32Slice(entry.embedding)
-		cv.queryCacheMu.RUnlock()
-		return embedding, nil
-	}
-	cv.queryCacheMu.RUnlock()
-
-	resultCh := cv.sfGroup.DoChan(query, func() (interface{}, error) {
-		internalCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		defer cancel()
-		return cv.embeddingFunc(internalCtx, query)
-	})
-	var res interface{}
-	var err error
-	select {
-	case <-ctx.Done():
-		return nil, ctx.Err()
-	case result := <-resultCh:
-		res = result.Val
-		err = result.Err
-	}
-	if err != nil {
-		cv.sfGroup.Forget(query)
-		return nil, err
-	}
-	embedding := res.([]float32)
-	cv.rememberEmbeddingDimension(len(embedding))
-	cachedEmbedding := cloneFloat32Slice(embedding)
-
-	cv.queryCacheMu.Lock()
-	cv.queryCache[query] = queryCacheEntry{embedding: cachedEmbedding, timestamp: time.Now()}
-	// Evict old entries if cache grows too large (> 200 entries).
-	// First pass: remove expired entries. If none expired, remove the oldest entry
-	// to enforce a hard cap and prevent unbounded growth under unique-query load.
-	const queryCacheMaxSize = 200
-	if len(cv.queryCache) > queryCacheMaxSize {
-		now := time.Now()
-		var toDelete []string
-		var oldestKey string
-		var oldestTime time.Time
-		for k, v := range cv.queryCache {
-			if now.Sub(v.timestamp) > cv.queryCacheTTL {
-				toDelete = append(toDelete, k)
-			} else if oldestKey == "" || v.timestamp.Before(oldestTime) {
-				oldestKey = k
-				oldestTime = v.timestamp
-			}
-		}
-		if len(toDelete) > 0 {
-			for _, k := range toDelete {
-				delete(cv.queryCache, k)
-			}
-		} else if oldestKey != "" {
-			// No expired entries — evict the oldest one to stay under the hard cap.
-			delete(cv.queryCache, oldestKey)
-		}
-	}
-	cv.queryCacheMu.Unlock()
-
-	return cloneFloat32Slice(cachedEmbedding), nil
-}
-
 // ExtractSimilarityScore extracts the similarity value from a formatted search result string.
 // Expected format: "[Similarity: 0.95] ..."
 // Returns 0 if the format is invalid. Values are clamped to [0.0, 1.0].
@@ -2020,46 +1962,6 @@ func calculateBatchTimeout(docCount int) time.Duration {
 // IsIndexing reports whether async indexing is currently in progress.
 func (cv *ChromemVectorDB) IsIndexing() bool {
 	return cv.indexing.Load() > 0
-}
-
-// PreloadCache eagerly computes and caches query embeddings for the given queries.
-// This avoids cold-start latency where every new search requires an embedding API call.
-// Errors are logged but not returned — preloading is best-effort.
-func (cv *ChromemVectorDB) PreloadCache(queries []string) {
-	doneSearch, err := cv.beginTrackedOperation(&cv.searchWg)
-	if err != nil {
-		return
-	}
-	defer doneSearch()
-
-	if !cv.ready.Load() || cv.disabled.Load() || len(queries) == 0 {
-		return
-	}
-	for _, query := range queries {
-		query = strings.TrimSpace(query)
-		if query == "" {
-			continue
-		}
-		cv.queryCacheMu.RLock()
-		if _, ok := cv.queryCache[query]; ok {
-			cv.queryCacheMu.RUnlock()
-			continue
-		}
-		cv.queryCacheMu.RUnlock()
-
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		embedding, err := cv.embeddingFunc(ctx, query)
-		cancel()
-		if err != nil {
-			cv.logger.Debug("PreloadCache: embedding failed", "query", query, "error", err)
-			continue
-		}
-
-		cv.queryCacheMu.Lock()
-		cv.queryCache[query] = queryCacheEntry{embedding: cloneFloat32Slice(embedding), timestamp: time.Now()}
-		cv.queryCacheMu.Unlock()
-	}
-	cv.logger.Info("Preloaded query embedding cache", "queries", len(queries))
 }
 
 // buildContentString safely concatenates concept and content, handling empty fields.
