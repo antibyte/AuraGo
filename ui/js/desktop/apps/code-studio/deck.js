@@ -34,7 +34,6 @@
                     <button type="button" class="cs-run-start" data-action="run">${csIcon('run', 14)}</button>
                 </div>
                 <div class="cs-deck-docks" role="group" aria-label="${esc(tr('codeStudio.docks', 'Panels'))}">${DECK_DOCKS.map(([id, dock]) => command('cs-iconbtn', id, 'panel-' + dock, 17)).join('')}</div>
-                <button type="button" class="cs-sr" data-action="save" tabindex="-1">${esc(tr('codeStudio.save', 'Save'))}</button>
             </div>
             <div data-window-menu-host hidden></div>`;
     }
@@ -76,7 +75,6 @@
         click('[data-ws-switcher]', button => openWorkspaceMenu(button));
         click('[data-action="command-palette"]', () => runCommand('go-to-file'));
         click('[data-action="run"]', () => runCommand('run-entry'));
-        click('[data-action="save"]', () => runCommand('save'));
         click('[data-run-entry]', button => openMenu(button, runEntryMenu, { label: tr('codeStudio.runWhat', 'Run'), minWidth: 240 }));
         click('[data-deck-layouts]', button => openMenu(button, () => deckLayoutMenu(state.deck.level >= 2), { label: tr('codeStudio.layout', 'Layout') }));
         click('[data-deck-menu]', button => openMenu(button, deckMenu, { label: tr('codeStudio.menu', 'Menu') }));
@@ -177,7 +175,6 @@
         setAttribute(find('[data-action="command-palette"]'), 'title', commandTitle('go-to-file'));
         project.disabled = find('[data-run-entry]').disabled = find('[data-action="command-palette"]').disabled = !ready;
         renderDeckRun(element, ready);
-        find('[data-action="save"]').disabled = !ready || policyDisables('save');
         fitDeck();
     }
 
