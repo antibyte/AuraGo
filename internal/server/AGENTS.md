@@ -750,6 +750,33 @@ Server-owned HTTP and cross-component integration contracts.
   without WasBas sources builds the image without that stage. Verify
   `go test ./internal/server -run 'CodeStudio|WasBas' -count=1`; Security
   Gates repeats both tool checks inside the image.
+- Code Studio `GET ports` (`code_studio_ports_detect.go`) lists listening
+  sockets with one POSIX script over `/proc`. It neither starts the container
+  nor keeps it from its idle stop. An SSH workspace offers only sockets of the
+  login user whose process the studio started or whose folder is inside the
+  workspace; a database server is never offered for its folder alone. Language
+  servers, tunnels and debug adapters stay internal. `DialPort`
+  (`code_studio_tunnel.{go,py}`) reaches loopback addresses only: a helper in the
+  container, port forwarding on SSH. Verify `TestCodeStudioPortsOf*` and, on
+  Linux, `TestCodeStudioPortsScript` and `TestCodeStudioTunnelScript`.
+- `POST ports/{port}/open` answers `url`, `mode`, `expires_at`, `limits` and
+  `single_use`. The page is workspace code and never shares an origin with
+  AuraGo: `gateway` is a host below `server.preview_domain` (kind `studio` in
+  `preview_gateway.go`), `localhost` a host below `localhost` for a browser on
+  this machine, `path` is `/code-studio-port/<token>/` with an opaque origin.
+  Path mode is no shared-origin fallback: `secureCodeStudioPortAnswer` puts the
+  sandbox on every answer, whoever wrote it, and `allow-same-origin` must never
+  appear in it. `code_studio_port_rewrite.go` and `code_studio_port_shim.js` only
+  repair addresses there; they protect nothing. Keep `codeStudioPortMiddleware`
+  outside of access log, tickets and login, because the token is in the address.
+- A port grant (`code_studio_port_grants.go`) belongs to one login, workspace,
+  container and port. `codeStudioPortAllowed` decides for every request and four
+  times a second, and the end of a grant closes its open connections. New headers
+  that a proxy adds about the user belong in `codeStudioPortRequestPrefixes`;
+  response headers that act on an origin or host in `codeStudioPortSharedNames`.
+  New `limits`, reasons and error codes need a text in the studio. Verify
+  `TestCodeStudioPort*`, `TestPreviewGateway*` and, with
+  `AURAGO_RUN_BROWSER_SMOKE=1`, `TestCodeStudioPortsInABrowser`.
 
 ### Forma Studio and owner chat
 
