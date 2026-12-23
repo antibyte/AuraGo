@@ -75,10 +75,12 @@
             default: return String(asset.name || '');
         }
     }
-    // A sorted copy by one list column (name, duration, resolution, frame_rate, codec, size, usage). Ties keep name order.
+    // A sorted copy by one list column (name, duration, resolution, frame_rate, codec, size, usage) or by 'added', the order
+    // of the list itself (an import goes to its end). Ties keep name order.
     function sortAssets(assets, key, direction, ctx) {
         const context = ctx || {}, usage = context.usage || new Map(), fps = Number(context.fps) || 30;
         const sign = direction === 'desc' ? -1 : 1;
+        if (key === 'added') return sign < 0 ? assets.slice().reverse() : assets.slice();
         const byName = (a, b) => String(a.name || '').localeCompare(String(b.name || ''), undefined, collator);
         return assets.slice().sort((a, b) => {
             const x = sortValue(a, key, usage, fps), y = sortValue(b, key, usage, fps);
