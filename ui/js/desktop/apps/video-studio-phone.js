@@ -154,7 +154,7 @@
         { cmd: 'project-all', icon: 'folder', label: ['projects', 'Projects'] },
         { id: 'find', icon: 'search', label: ['cmdSearch', 'Search commands'], run: s => { if (P.palette) P.palette.open(s); } },
         { cmd: 'fullscreen', icon: 'fullscreen', label: ['fullscreenShort', 'Full screen'], has: s => { const mat = s.q('.vs-preview-mat'); return !!mat && !!mat.requestFullscreen; } },
-        { cmd: 'scopes', icon: 'scopes', label: ['scopes', 'Scopes'], has: () => !!P.setScopesOpen },
+        { cmd: 'scopes', icon: 'scopes', label: ['scopes', 'Scopes'], has: () => !!P.setScopesOpen, lit: s => !!s.scopes && s.scopes.open },
         { cmd: 'export-frame', icon: 'frameOut', label: ['frameShort', 'Save frame'] },
         { cmd: 'project-settings', icon: 'gear', label: ['settingsShort', 'Settings'] }
     ];
@@ -224,6 +224,7 @@
             const id = keyOf(item), button = el.querySelector(`[data-more="${id}"]`), select = el.querySelector(`[data-more-select="${id}"]`);
             if (button) {
                 button.disabled = !!item.cmd && !can(s, item.cmd);
+                if (item.lit) button.setAttribute('aria-pressed', String(item.lit(s)));
                 if (item.on) button.setAttribute('aria-checked', String(item.on(s)));
                 if (item.note) button.querySelector('small').textContent = item.note(s);
             }
@@ -478,7 +479,16 @@
         signal.addEventListener('abort', () => dropMore(s), { once: true });
         syncBar(s);
     }
+    // The wheels of the colour workspace lie below everything; on a phone they stand between the looks and the scopes, so that
+    // all of it scrolls in one piece under the picture.
+    function placeDeck(s) {
+        const deck = s.q('[data-deck]'), scopes = s.q('[data-scope-panel]'), workspace = s.q('.vs-workspace'), phone = isPhone(s);
+        if (!deck || !scopes || !workspace || workspace.contains(deck) === phone) return;
+        if (phone) scopes.before(deck); else workspace.after(deck);
+        if (s.workspace === 'colour' && s.project && P.regions.scopePanel) P.regions.scopePanel.render(s);
+    }
     function onLayout(s) {
+        placeDeck(s);
         if (!isPhone(s)) { if (s.sheet) closeSheet(s, { focus: false, animate: false }); syncTyping(s); syncBar(s); return; }
         // A window that got narrower with the drawer open: the drawer becomes the sheet of the clip.
         if (s.app.classList.contains('vs-show-inspector')) {

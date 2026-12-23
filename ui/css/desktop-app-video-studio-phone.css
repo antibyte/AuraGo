@@ -1,6 +1,8 @@
 /* Video Studio: phone. Loaded last, so its rules win over the region sheets. Picture on top, transport, timeline, and a bar at
    the bottom that opens the panels as sheets (video-studio-phone.js). Every press area is at least 40 px. */
 .vs-app { --vs-phone-bar: var(--vd-mat-bar, var(--vs-chrome)); touch-action: pan-x pan-y; }
+/* The app itself takes the focus only so that its keys work; a frame around everything says nothing. */
+.vs-app.vs-app.vs-app.vs-app:focus-visible { outline: none; }
 
 @container vs-app (max-width: 650px) {
     /* ---------------------------------------------------------------------------------------- header */
@@ -29,13 +31,19 @@
     .vs-workspace { flex-direction: column; }
     .vs-app .vs-monitor-bar { grid-template-columns: minmax(0, 1fr) auto; height: 44px; padding: 0 4px 0 8px; }
     .vs-app .vs-monitor-bar .vs-monitor-tools { grid-column: 2; }
-    .vs-app[data-mode="edit"] .vs-center:not(:has(> .vs-stage-row[data-stage="source"])) > .vs-monitor-bar { display: none; }
+    /* In Edit it only shows with the source monitor, as the way back to the film. */
+    .vs-app[data-mode="edit"] .vs-center:not(:has(> [data-source]:not([hidden]))) > .vs-monitor-bar, .vs-app[data-mode="edit"] .vs-monitor-tools { display: none; }
     .vs-app .vs-monitor-tools .vs-drawer-button { display: none; }
     .vs-app .vs-transport { gap: 0; padding: 0 4px; border-bottom: 1px solid var(--vs-border); }
     .vs-time-current { min-width: 64px; font-size: 17px; }
     .vs-app .vs-transport .vs-time-button { height: 40px; }
     .vs-app .vs-transport .vs-icon-button { width: 40px; height: 40px; }
     .vs-app .vs-transport-right [data-action]:not([data-action="add-marker"], [data-action="loop"]) { display: none; }
+
+    /* The scopes of Edit: a strip under the picture. */
+    .vs-app .vs-scopes { height: 128px; padding: 4px 8px 4px 4px; }
+    .vs-app .vs-scopes-bar { gap: 0; background: none; }
+    .vs-app .vs-scopes-bar button { height: 40px; border-radius: 6px; }
 
     /* ---------------------------------------------------------------------------------------- the bar */
     .vs-timeline-panel { margin-bottom: var(--vs-bar-h); }
@@ -67,6 +75,10 @@
     .vs-app .vs-library .vs-panel-scroll { padding: 4px 16px 16px; }
     .vs-app .vs-library .vs-crumbs { padding: 0 12px; }
     .vs-app .vs-library .vs-tiles { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+    .vs-app .vs-sticker-host .sticker-picker-controls { padding: 0 16px 4px; }
+    .vs-app .vs-sticker-host .sticker-picker-controls :is(input, select) { height: 40px; }
+    .vs-sticker-host .sticker-picker-controls > .vs-icon { left: 26px; top: 12px; }
+    .vs-app .vs-sticker-host .sticker-picker-grid { grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); padding: 4px 16px 16px; }
 
     .vs-app .vs-inspector > .vs-insp-head { gap: 10px; padding-right: 4px; touch-action: none; }
     .vs-app .vs-insp-actions > .vs-icon-button { width: 40px; height: 40px; }
@@ -79,6 +91,8 @@
     .vs-app .vs-more-grid button { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; min-height: 68px; padding: 12px 2px 6px; border-radius: 8px; font-size: var(--vs-fs-sm); line-height: 16px; text-align: center; }
     .vs-more-grid span { max-width: 100%; hyphens: auto; }
     .vs-app :is(.vs-more-grid button, button.vs-more-row):active:not(:disabled) { background: var(--vs-hover); }
+    .vs-app .vs-more-grid button[aria-pressed="true"] { background: none; }
+    .vs-app .vs-more-grid button[aria-pressed="true"] .vs-icon { color: var(--vs-accent-ink); }
     .vs-more-body section { padding: 4px 8px; border-top: 1px solid var(--vs-border); }
     .vs-more-body h3 { margin: 0; padding: 8px 8px 4px; color: var(--vs-muted); font: 600 var(--vs-fs-sm)/16px inherit; font-family: inherit; }
     .vs-app .vs-more-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 8px; border-radius: 8px; }
@@ -100,17 +114,26 @@
     .vs-app.vs-phone-typing.vs-sheet-inspector :is(.vs-insp-head, .vs-insp-tabs) { display: none; }
 
     /* ---------------------------------------------------------------------------------------- colour */
-    .vs-app[data-mode="colour"] .vs-workspace { flex: none; }
-    .vs-app[data-mode="colour"] .vs-center { flex: none; container: none; }
+    /* The picture, its buttons and the clips stay; looks, wheels, sliders, effects and scopes scroll below them. */
+    .vs-app[data-mode="colour"] .vs-workspace { overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; scroll-padding-top: calc(var(--vs-shot-h) + 160px); }
+    .vs-app[data-mode="colour"] .vs-center { position: sticky; z-index: 5; top: 0; flex: none; container: vs-center / inline-size; }
     .vs-app[data-mode="colour"] .vs-stage-row { flex: none; height: var(--vs-shot-h); }
-    .vs-monitor-lead > small { display: none; }
+    .vs-monitor-lead > small, .vs-app[data-mode="colour"] .vs-monitor-tools > .vs-pick { display: none; }
     .vs-app .vs-film-name { display: none; }
-    .vs-app .vs-looks { order: 1; width: auto; border: 0; border-top: 1px solid var(--vs-border); }
-    .vs-looks > :is(.vs-panel-head, .vs-look-amount), .vs-looks .vs-group-title { display: none; }
+    .vs-app .vs-looks { order: 1; flex: none; width: auto; border: 0; }
+    .vs-app[data-mode="colour"] .vs-looks { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+    .vs-looks > .vs-panel-scroll { grid-area: 1 / 1; }
+    .vs-looks > .vs-panel-head { grid-area: 1 / 2; align-items: flex-start; height: auto; padding: 16px 4px 0 0; }
+    .vs-app .vs-looks > .vs-panel-head .vs-button { justify-content: center; width: 40px; height: 40px; padding: 0; background: none; }
+    .vs-looks > .vs-panel-head span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .vs-looks > .vs-panel-head h2, .vs-looks .vs-group-title, .vs-looks > .vs-look-amount:not(:has(.vs-kf-line)) { display: none; }
+    .vs-looks > .vs-look-amount { grid-area: 2 / 1 / 3 / 3; padding: 0; }
+    .vs-app .vs-look-amount .vs-kf-line { grid-template-columns: 90px minmax(0, 1fr) 54px 32px; height: 40px; padding: 0 12px; }
     .vs-app .vs-looks > .vs-panel-scroll { display: flex; gap: 8px; padding: 8px 12px 4px; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
     .vs-app .vs-looks .vs-look-grid { flex: none; display: flex; gap: 8px; padding: 3px 0; }
-    .vs-app .vs-looks .vs-look-tile { flex: none; width: 88px; }
-    .vs-app .vs-deck { --vs-wheel: min(124px, calc((100cqw - 48px) / 3)); flex: 1; height: auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
+    .vs-app .vs-looks .vs-look-tile { flex: none; width: 104px; }
+    .vs-look-tile canvas { aspect-ratio: 2 / 1; object-fit: cover; }
+    .vs-app .vs-deck { --vs-wheel: min(124px, calc((100cqw - 48px) / 3)); order: 2; flex: none; height: auto; overflow: visible; }
     .vs-app .vs-deck-grid { display: block; height: auto; overflow: visible; }
     .vs-app .vs-deck-wheels { justify-content: space-between; gap: 8px; padding: 0 16px 8px; }
     .vs-app .vs-grade-wheel { width: var(--vs-wheel); }
@@ -122,6 +145,14 @@
     .vs-app :is(.vs-deck-tone, .vs-deck-stack) { border: 0; border-top: 1px solid var(--vs-border); }
     .vs-app .vs-deck-tone .vs-kf-line { height: 40px; }
     .vs-app .vs-deck-body { overflow: visible; }
+    .vs-app[data-mode="colour"] .vs-scope-panel { order: 3; flex: none; display: flex; flex-direction: column; width: auto; }
+    .vs-scope-panel > header { height: 48px; padding: 0 4px 0 16px; }
+    .vs-app .vs-scope-panel .vs-icon-button { width: 40px; height: 40px; }
+    .vs-scope-list > figure { flex: none; height: 200px; padding: 0 4px 8px 16px; }
+    .vs-scope-list > figure.is-vector { height: 280px; }
+    .vs-scope-list figcaption { height: 40px; margin: 0; }
+    .vs-app .vs-scope-list figcaption .vs-icon-button { opacity: 1; }
+    .vs-scope-list figure > div { margin-right: 12px; }
 }
 
 /* ------------------------------------------------------------------------------------------------ fingers on the timeline, every width */
