@@ -100,9 +100,13 @@ func newStudioTurnBench(t *testing.T) *studioTurnBench {
 	// The agent tools of the server dial like the routes of the bench.
 	tools.SetCodeStudioWorkspaceProvider(studioBenchWorkspaces{codeStudioAgentWorkspaces{s: s}, b.handlers})
 	t.Cleanup(func() { tools.SetCodeStudioWorkspaceProvider(nil) })
-	if _, _, err := s.getDesktopService(t.Context()); err != nil {
+	if _, _, err := s.getDesktopService(t.Context()); err != nil { // another one, for the changed settings
 		t.Fatal(err)
 	}
+	t.Cleanup(func() {
+		s.closeCodeStudioHistory()
+		_ = s.DesktopService.Close()
+	})
 	return b
 }
 
