@@ -270,6 +270,9 @@ func (d projectTestDocker) StartProcess(_ context.Context, _ string, spec codeSt
 }
 
 func (d projectTestDocker) EndProcesses(ctx context.Context, _ string, request codeStudioEndRequest) (int, error) {
+	if request.Mode == codeStudioEndSweep {
+		return 0, nil // without a container it would end the programs of other tests
+	}
 	argv := request.argv()
 	d.p.mu.Lock()
 	if d.p.hard {
