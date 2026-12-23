@@ -10,11 +10,12 @@
    Palette: deep space #03040c to #0b1020, glass panels #0e1428, ice text #e8f1ff, signal cyan #5ce1ff (accent),
    nebula violet #8b7bff, ring amber #ffb547.
    Fonts: Geist (Vercel, SIL Open Font License 1.1, listed in THIRD_PARTY_LIBRARIES.md) and Barlow Condensed
-   (c) 2017 The Barlow Project Authors, SIL Open Font License 1.1, see /fonts/BarlowCondensed-LICENSE.txt. */
+   (c) 2017 The Barlow Project Authors, SIL Open Font License 1.1, see /fonts/BarlowCondensed-LICENSE.txt. Geist leaves Greek out, see fonts/fonts.css. */
 
 @font-face {
     font-family: "Desktop Theme Geist";
     src: url('/fonts/Geist-Regular.woff2') format('woff2');
+    unicode-range: U+0000-036F, U+0400-10FFFF;
     font-weight: 400;
     font-style: normal;
     font-display: swap;
@@ -22,6 +23,7 @@
 @font-face {
     font-family: "Desktop Theme Geist";
     src: url('/fonts/Geist-Medium.woff2') format('woff2');
+    unicode-range: U+0000-036F, U+0400-10FFFF;
     font-weight: 500;
     font-style: normal;
     font-display: swap;
@@ -29,6 +31,7 @@
 @font-face {
     font-family: "Desktop Theme Geist";
     src: url('/fonts/Geist-SemiBold.woff2') format('woff2');
+    unicode-range: U+0000-036F, U+0400-10FFFF;
     font-weight: 600;
     font-style: normal;
     font-display: swap;

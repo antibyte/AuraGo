@@ -15,6 +15,9 @@ worker. Keep packaging, recovery and offline instructions in
 Shipped pages load fonts, images, styles and libraries only from AuraGo itself.
 Vendoring scripts must rewrite upstream CDN, Google Fonts and analytics references;
 `TestShippedWebAssetsLoadNothingExternal` guards `ui/` and the bundled desktop apps.
+The `fonts/Geist-*.woff2` files draw small omega with the capital glyph and hold only six Greek
+letters. Every `@font-face` that loads one leaves U+0370-03FF out through `unicode-range`, so a
+Greek word comes from one fallback font; `TestGeistFacesLeaveGreekToTheFallbackFont` guards it.
 Never use the cookieconsent `cc-` prefix for classes or IDs: cookie-banner blockers hide
 `.cc-banner`, `.cc-modal-backdrop` and similar on every site (CYD Creator uses `cydc-`,
 the config device tables/dialogs `cfgdev-`); `TestUIAvoidsCookieConsentClassPrefix` guards it.
