@@ -290,16 +290,10 @@ func TestDesktopVideoStudioKeyframesBrowser(t *testing.T) {
 		t.Fatalf("the preview does not follow the opacity keys: frame 0 %v, frame 30 %v (painter %s)", bright, dim, painter)
 	}
 
-	// Animate x, check that fine tune opens by itself, then drag the picture at frame 60: the drag keys x there.
-	if attr(`[data-action="toggle-fine"]`, "aria-expanded") != "true" {
-		page.MustElement(`[data-action="toggle-fine"]`).MustClick()
-	}
+	// Animate x, whose field is always visible in the picture tab, then drag the picture at frame 60: the drag keys x there.
 	seek(30)
 	page.MustElement(control("x", "stopwatch")).MustClick()
 	requireVideoStudioKeys(t, "x stopwatch", videoStudioClipKeys(t, page, "c1", "x"), videoStudioKeyframe{30, 0, "linear"})
-	if !page.MustEval(`() => { const s = ` + app + `; s.fineOpen = undefined; window.VideoStudioParts.renderInspector(s); return !document.querySelector('[data-inspector] .vs-field-grid').hidden; }`).Bool() {
-		t.Error("fine tune did not open by itself for an animated position")
-	}
 	seek(60)
 	waitForJSBool(t, page, `() => !document.querySelector('[data-transform]').hidden`)
 	center := page.MustEval(`() => { const r = document.querySelector('[data-transform]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }`)
