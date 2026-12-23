@@ -772,10 +772,13 @@
         }
         return undefined;
       }
+      if (msg.type === 'wb:download-result') {
+        if (run && run.id === msg.runId && !run.ended) run.host?.gui?.downloadResult(msg.name, msg.ok);
+        return undefined;
+      }
       if (msg.type === 'wb:device' || msg.type === 'wb:mic' || msg.type === 'wb:cam') {
         const r = run;
         const live = r && r.id === msg.runId && !r.ended && r.host;
-        if (msg.type === 'wb:download-result') { if (live) r.host.gui?.downloadResult(msg.name, msg.ok); return; }
         if (msg.type === 'wb:cam') {
           if (live && r.host.camDev) r.host.camDev.frame(msg.frame, msg.width, msg.height, msg.seq); // cam.js acks the frame
           else if (typeof msg.frame.close === 'function') msg.frame.close();

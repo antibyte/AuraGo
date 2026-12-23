@@ -89,6 +89,31 @@ The compiler emits host rows 245–264. The runner loads only the required modul
 
 `Speak` accepts up to 2048 UTF-16 code units per line. Only browser voices marked local are eligible. Up to 16 lines can wait behind the active line. The player waits up to 2.5 seconds for the initial voice list. Stop and restart cancel pending speech. The interpreter and Node test host check arguments and asset availability without decoding or speaking. They never record speech commands.
 
+## Pico Station
+
+Open **Graphics & simulation → Pico Station** to run the independent PICO-8 fantasy console example. The whole console, including the Lua compiler, virtual machine, display, synthesizer driver and editors, is a WasBas project. It needs no external emulator, firmware, network access or game download.
+
+| Key | Cartridge | Controls |
+| --- | --- | --- |
+| 1 | [Neon Wake](../internal/wasbas/testdata/pico8/neonwake.p8) | Press Z to race. Steer between the green gates with Left and Right. Hold X to boost. |
+| 2 | [Moon Orchard](../internal/wasbas/testdata/pico8/moonorchard.p8) | Move with Left and Right. Press Z twice to double jump. Gather all the fruit and avoid the creature on the ground. |
+| 3 | [Relay Zero](../internal/wasbas/testdata/pico8/relayzero.p8) | Move with Left and Right, hold Z to shoot and press X for a spread shot when charged. |
+
+The three original, editable games are covered by the [repository MIT license](../LICENSE). The matching source strings are embedded in the demo so the gallery can run offline. **P** pauses, **M** toggles audio and **Restart** boots the current cartridge. The two gamepads use arrows with Z/X (also C/V), and ESDF with A/Q.
+
+### Loading and editing
+
+1. **F7** or **Open cart** reads one local `.p8` text cartridge, `.lua` source, `.rom` image or 160 × 205 non-interlaced RGBA `.p8.png`. The console limits inputs to 512 KiB. Compressed ROMs may use legacy or PXA code. The loader extracts the guest data from the image. An ordinary cover picture has no runnable cartridge.
+2. **New** opens a starter program. **Code** edits Lua in pages of 16,384 characters. **Sprites** paints an 8 × 8 tile and its flags. **Map** places tiles in a 128 × 64 map. Its lower 32 rows overlap the lower half of the sprite sheet.
+3. **SFX** paints up to 32 notes per effect. Select pitch by height and use zero volume to erase. **Music** assigns up to four effects per pattern and sets song loop and stop flags. **Play** starts the current version from the beginning.
+4. Use **Save .p8** and confirm the text download in the IDE before switching cartridges. This writes source, sprites, flags, map, sound effects and song patterns. The original cover, running RAM and game saves are separate. Guest `cartdata`, `dget` and `dset` use the WasBas program store.
+
+### Compatibility
+
+The project implements a 128 × 128 packed display, 16 drawing colors with palette remapping, memory operations, two gamepads, 30 and 60 Hz callbacks and cooperative `flip()`. It interprets a PICO Lua subset with 16.16 arithmetic, tables, functions, closures and shorthand operators. The frame budget bounds guest loops. A cartridge error leaves the library and editors available.
+
+Timing, font glyphs, random sequences and synthesis are approximations. The example does not implement every Lua feature, custom hardware extension, multi-cartridge loading or the online services of the original console. Use the [PICO-8 manual](https://www.lexaloffle.com/dl/docs/pico-8_manual.html), [controller glyphs](https://nerdyteachers.com/PICO-8/Guide/p8scii), [text format](https://pico8wiki.com/index.php?title=P8FileFormat) and [PNG layout](https://pico8wiki.com/index.php?title=P8PNGFileFormat) as format references. Check specific external games in the console before relying on compatibility.
+
 ## Loading tapes and disks in the emulators
 
 Open **Graphics & simulation** and choose **ZX Spectrum 48K** or **Commodore 64 Emulator**. The gallery starts an editable WasBas form with a `Canvas2D` display. Both examples work offline.

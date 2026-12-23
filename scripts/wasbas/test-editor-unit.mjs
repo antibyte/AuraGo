@@ -603,7 +603,7 @@ check('designer: round trip, handler reuse, rename and manual changes', () => {
     vm.runInContext(readFileSync(filename, 'utf8'), ctx, { filename });
   }
   const S = window.WasBasIDE.formSource;
-  for (const id of ['c64', 'zxspectrum']) {
+  for (const id of ['c64', 'zxspectrum', 'pico8']) {
     const src = readFileSync(path.join(ROOT, 'internal/wasbas/examples', id, 'main.bas'), 'utf8').replace(/\r\n/g, '\n');
     const form = S.parse(src);
     assert.ok(form?.controls.some(c => c.kind === 'Canvas2D'), id);
