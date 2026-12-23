@@ -105,9 +105,22 @@
         folderEdit(s, 'move media', project => F().moveAssets(project, ids, folder));
         renderAssets(s);
     }
+    // A dialog of the bin gives the focus back to the item, folder or button it came from.
+    function openDialog(s, markup) {
+        const from = document.activeElement, library = s.q('.vs-library'), selector = library && library.contains(from) ? P.focusSelector(from) : '';
+        const host = openModal(s, markup);
+        host._vsBack = selector;
+        host.querySelectorAll('[data-modal-close]').forEach(button => button.addEventListener('click', () => focusBack(s, selector), { once: true }));
+        return host;
+    }
+    function focusBack(s, selector) {
+        // Everything behind the dialog is inert until the shell notices that it is gone.
+        if (P.syncInert) P.syncInert(s);
+        (selector && s.q('.vs-library ' + selector) || s.app).focus({ preventScroll: true });
+    }
     function closeDialog(s, host) {
         host.replaceChildren();
-        s.app.focus({ preventScroll: true });
+        focusBack(s, host._vsBack);
     }
     // Creates a folder under the open folder, or renames one. Renaming keeps the bin on the renamed folder.
     function openFolderDialog(s, mode, path) {
@@ -116,7 +129,7 @@
         const title = mode === 'rename' ? tr(s, 'renameFolder', 'Rename folder') : tr(s, 'newFolder', 'New folder');
         const current = mode === 'rename' ? F().nameOf(path) : '';
         const hint = mode === 'rename' ? '' : `<p class="vs-hint">${esc(s, tr(s, 'folderNameHint', 'Use / for subfolders, up to four levels.'))}</p>`;
-        const host = openModal(s, `<form class="vs-modal" data-folder-form role="dialog" aria-modal="true" aria-labelledby="vs-folder-title-${id}"><button type="button" class="vs-modal-close" data-modal-close aria-label="${esc(s, tr(s, 'close', 'Close'))}">${icon('close', 18)}</button><span class="vs-modal-icon">${icon('folder', 22)}</span><h2 id="vs-folder-title-${id}">${esc(s, title)}</h2><label class="vs-field vs-field-wide"><span>${esc(s, tr(s, 'folderName', 'Folder name'))}</span><input type="text" data-folder-name maxlength="255" required spellcheck="false" value="${esc(s, current)}"></label>${hint}<div class="vs-modal-actions"><button type="button" data-modal-close>${esc(s, tr(s, 'cancel', 'Cancel'))}</button><button type="submit" class="vs-primary">${esc(s, tr(s, 'apply', 'Apply'))}</button></div></form>`);
+        const host = openDialog(s, `<form class="vs-modal" data-folder-form role="dialog" aria-modal="true" aria-labelledby="vs-folder-title-${id}"><button type="button" class="vs-modal-close" data-modal-close aria-label="${esc(s, tr(s, 'close', 'Close'))}">${icon('close', 18)}</button><span class="vs-modal-icon">${icon('folder', 22)}</span><h2 id="vs-folder-title-${id}">${esc(s, title)}</h2><label class="vs-field vs-field-wide"><span>${esc(s, tr(s, 'folderName', 'Folder name'))}</span><input type="text" data-folder-name maxlength="255" required spellcheck="false" value="${esc(s, current)}"></label>${hint}<div class="vs-modal-actions"><button type="button" data-modal-close>${esc(s, tr(s, 'cancel', 'Cancel'))}</button><button type="submit" class="vs-primary">${esc(s, tr(s, 'apply', 'Apply'))}</button></div></form>`);
         const epoch = s.projectEpoch, projectId = s.projectId, input = host.querySelector('[data-folder-name]');
         input.select();
         host.querySelector('[data-folder-form]').addEventListener('submit', event => {
@@ -153,7 +166,7 @@
         const asset = assetOf(s, id);
         if (!asset || s.readonly) return;
         const epoch = s.projectEpoch, projectId = s.projectId;
-        const host = openModal(s, `<form class="vs-modal" data-rename-asset-form role="dialog" aria-modal="true" aria-labelledby="vs-rename-asset-title-${esc(s, s.id)}"><button type="button" class="vs-modal-close" data-modal-close aria-label="${esc(s, tr(s, 'close', 'Close'))}">${icon('close', 18)}</button><span class="vs-modal-icon">${icon('film', 22)}</span><h2 id="vs-rename-asset-title-${esc(s, s.id)}">${esc(s, tr(s, 'assetRename', 'Rename media'))}</h2><label class="vs-field vs-field-wide"><span>${esc(s, tr(s, 'colName', 'Name'))}</span><input type="text" data-asset-name maxlength="255" required spellcheck="false" value="${esc(s, asset.name)}"></label><div class="vs-modal-actions"><button type="button" data-modal-close>${esc(s, tr(s, 'cancel', 'Cancel'))}</button><button type="submit" class="vs-primary">${esc(s, tr(s, 'apply', 'Apply'))}</button></div></form>`);
+        const host = openDialog(s, `<form class="vs-modal" data-rename-asset-form role="dialog" aria-modal="true" aria-labelledby="vs-rename-asset-title-${esc(s, s.id)}"><button type="button" class="vs-modal-close" data-modal-close aria-label="${esc(s, tr(s, 'close', 'Close'))}">${icon('close', 18)}</button><span class="vs-modal-icon">${icon('film', 22)}</span><h2 id="vs-rename-asset-title-${esc(s, s.id)}">${esc(s, tr(s, 'assetRename', 'Rename media'))}</h2><label class="vs-field vs-field-wide"><span>${esc(s, tr(s, 'colName', 'Name'))}</span><input type="text" data-asset-name maxlength="255" required spellcheck="false" value="${esc(s, asset.name)}"></label><div class="vs-modal-actions"><button type="button" data-modal-close>${esc(s, tr(s, 'cancel', 'Cancel'))}</button><button type="submit" class="vs-primary">${esc(s, tr(s, 'apply', 'Apply'))}</button></div></form>`);
         host.querySelector('[data-asset-name]').select();
         host.querySelector('[data-rename-asset-form]').addEventListener('submit', event => {
             event.preventDefault();
@@ -170,7 +183,7 @@
         const epoch = s.projectEpoch, projectId = s.projectId;
         const current = ids.length === 1 ? ((assetOf(s, ids[0]) || {}).folder || '') : '';
         const options = [''].concat(F().folderPaths(s.project)).map(path => `<option value="${esc(s, path)}" ${path === current ? 'selected' : ''}>${esc(s, path || tr(s, 'rootFolder', 'Media (top level)'))}</option>`).join('');
-        const host = openModal(s, `<form class="vs-modal" data-move-form role="dialog" aria-modal="true" aria-labelledby="vs-move-title-${esc(s, s.id)}"><button type="button" class="vs-modal-close" data-modal-close aria-label="${esc(s, tr(s, 'close', 'Close'))}">${icon('close', 18)}</button><span class="vs-modal-icon">${icon('folder', 22)}</span><h2 id="vs-move-title-${esc(s, s.id)}">${esc(s, tr(s, 'moveToFolderTitle', 'Move to folder'))}</h2><label class="vs-field vs-field-wide"><span>${esc(s, tr(s, 'moveFolderLabel', 'Folder'))}</span><select data-move-folder>${options}</select></label><div class="vs-modal-actions"><button type="button" data-modal-close>${esc(s, tr(s, 'cancel', 'Cancel'))}</button><button type="submit" class="vs-primary">${esc(s, tr(s, 'apply', 'Apply'))}</button></div></form>`);
+        const host = openDialog(s, `<form class="vs-modal" data-move-form role="dialog" aria-modal="true" aria-labelledby="vs-move-title-${esc(s, s.id)}"><button type="button" class="vs-modal-close" data-modal-close aria-label="${esc(s, tr(s, 'close', 'Close'))}">${icon('close', 18)}</button><span class="vs-modal-icon">${icon('folder', 22)}</span><h2 id="vs-move-title-${esc(s, s.id)}">${esc(s, tr(s, 'moveToFolderTitle', 'Move to folder'))}</h2><label class="vs-field vs-field-wide"><span>${esc(s, tr(s, 'moveFolderLabel', 'Folder'))}</span><select data-move-folder>${options}</select></label><div class="vs-modal-actions"><button type="button" data-modal-close>${esc(s, tr(s, 'cancel', 'Cancel'))}</button><button type="submit" class="vs-primary">${esc(s, tr(s, 'apply', 'Apply'))}</button></div></form>`);
         host.querySelector('[data-move-form]').addEventListener('submit', event => {
             event.preventDefault();
             const target = host.querySelector('[data-move-folder]').value;
@@ -519,32 +532,30 @@
         next.focus({ preventScroll: true });
         next.scrollIntoView({ block: 'nearest' });
     }
-    function binKeys(s, bin, event) {
-        if (event.defaultPrevented || event.altKey) return;
-        const card = event.target.closest('[data-asset-id]'), stop = card || event.target.closest('button[data-folder]'), own = event.target === stop, command = event.ctrlKey || event.metaKey;
-        const take = () => { event.preventDefault(); event.stopPropagation(); };
-        if (!stop) return;
+    // The keys of a focused item or folder, before the keys of the editor (arrows would step frames). True = taken.
+    function binKeys(s, event) {
+        const bin = event.target.closest('[data-assets]'), card = bin && event.target.closest('[data-asset-id]'), stop = card || bin && event.target.closest('button[data-folder]'), own = event.target === stop, command = event.ctrlKey || event.metaKey;
+        if (!stop || event.altKey) return false;
         if (command) {
-            if (event.key.toLowerCase() !== 'a' || !own || event.shiftKey) return;
-            take();
+            if (event.key.toLowerCase() !== 'a' || !own || event.shiftKey) return false;
+            event.preventDefault();
             s.selectedAssets = new Set(Array.from(bin.querySelectorAll('[data-asset-id]'), el => el.dataset.assetId));
             selectLibraryAsset(s, card ? card.dataset.assetId : Array.from(s.selectedAssets)[0] || '', { keep: true });
-            return;
+            return true;
         }
-        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) { take(); moveFocus(s, bin, stop, event.key); return; }
-        if (!card || !own) return;
-        if (event.key === 'Enter' && !s.readonly) {
-            const add = card.querySelector('[data-place-asset]');
-            if (!add || add.disabled) return;
-            take();
-            add.click();
-        } else if (event.key === 'F2' && !s.readonly) { take(); openRenameAsset(s, card.dataset.assetId); }
-        else if (event.key === 'Delete' && !s.readonly) {
-            take();
-            const ids = selectedAssetList(s);
-            removeAssets(s, ids.includes(card.dataset.assetId) ? ids : [card.dataset.assetId], false);
-        }
+        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) { event.preventDefault(); moveFocus(s, bin, stop, event.key); return true; }
+        if (!card || !own) return false;
+        const ids = selectedAssetList(s);
+        if (event.key === 'Escape' && ids.length > 1) { event.preventDefault(); selectLibraryAsset(s, ''); return true; }
+        if (!['Enter', 'F2', 'Delete'].includes(event.key)) return false;
+        event.preventDefault();
+        if (P.refuse(s)) return true;
+        if (event.key === 'Enter') card.querySelector('[data-place-asset]')?.click();
+        else if (event.key === 'F2') openRenameAsset(s, card.dataset.assetId);
+        else removeAssets(s, ids.includes(card.dataset.assetId) ? ids : [card.dataset.assetId], false);
+        return true;
     }
+    (P.onKeyFirst = P.onKeyFirst || []).push(binKeys);
     // What the pointer carries: the picture, and the number when a whole selection goes with it.
     function dragPicture(s, event, card, count) {
         const pic = card.querySelector('.vs-tile-pic');
@@ -615,7 +626,6 @@
             const chosen = selectedAssetList(s);
             dragPicture(s, event, card, chosen.includes(card.dataset.assetId) ? chosen.length : 1);
         }, { signal });
-        bin.addEventListener('keydown', event => binKeys(s, bin, event), { signal });
         bin.addEventListener('focusin', event => { const card = event.target.closest('[data-asset-id]'); if (card) P.roveTo(s, card.dataset.assetId); }, { signal });
         bin.addEventListener('pointermove', event => moveSkim(s, event), { signal, passive: true });
         bin.addEventListener('pointerleave', () => endSkim(s), { signal });

@@ -168,11 +168,11 @@
     /* ---- pictures on the tiles: the real shaders on a picture of the project */
     // What each effect is shown with: strong enough to see it on a small picture.
     const DEMO = {
-        color: { exposure: .1, contrast: 1.15, saturation: 1.6, temperature: 7600 }, blur: { radius: .03 }, sharpen: { strength: 1 }, vignette: { amount: .62, size: .8 },
+        color: { exposure: .1, contrast: 1.15, saturation: 1.6, temperature: 7600 }, blur: { radius: .03 }, sharpen: { strength: 1 }, vignette: { amount: .42, size: .8 },
         chroma_key: { color: '#00b140', similarity: .25, smoothness: .08, spill: .6 }, lut: { lut: 'builtin:teal_orange', intensity: 1 }
     };
     // A resting transition shows both pictures: those that pass through a colour or a point rest before their middle.
-    const REST = { black: .1, fadewhite: .11, fadegrays: .4, circlecrop: .27, rectcrop: .24, pixelize: .3, radial: .38, zoomin: .55 };
+    const REST = { black: .1, fadewhite: .11, fadegrays: .4, circlecrop: .17, rectcrop: .2, pixelize: .3, radial: .38, zoomin: .24, diagtl: .62, diagbr: .62 };
     const LOOP_MS = 1700, RUN_MS = 1100, SWEEP_MS = 900, STEPS = 600, SLICE_MS = 6;
     // The person in front of the green screen, one of the app's own stickers.
     const FIGURE = 'emotion-surprised';
@@ -472,7 +472,7 @@
     }
     function tellAdded(s, clipId, entry) {
         const found = T().clipFor(s.project, clipId), asset = found && s.project.assets.find(item => item.id === found.clip.asset_id);
-        const clip = !found ? '' : found.clip.text ? String(found.clip.text).split('\n')[0] : asset ? (P.assetDisplayName ? P.assetDisplayName(s, asset) : asset.name) : '';
+        const clip = !found ? '' : found.clip.text ? String(found.clip.text).split('\n')[0] : asset ? String(P.assetDisplayName ? P.assetDisplayName(s, asset) : asset.name).replace(/\.[a-z0-9]{2,5}$/i, '') : '';
         showNotice(s, '', fill(tr(s, 'effectApplied', '{{name}} is on “{{clip}}”.'), { name: tr(s, entry.label_key, entry.key), clip }), false, { kind: 'ok' });
     }
     // A LUT asset dropped on a timeline clip (or added with its + to the selected clip) adds a lut effect with it.

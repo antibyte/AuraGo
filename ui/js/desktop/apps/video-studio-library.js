@@ -28,7 +28,7 @@
     const COLUMN_KEYS = { name: 'colName', duration: 'colDuration', resolution: 'colResolution', frame_rate: 'colFrameRate', codec: 'colCodec', size: 'colSize', usage: 'colUsage' };
     const COLUMN_FALLBACKS = { name: 'Name', duration: 'Duration', resolution: 'Resolution', frame_rate: 'Frame rate', codec: 'Codec', size: 'Size', usage: 'Used' };
     // Waveform columns of an audio tile, and the most a LUT file may weigh to be read for its tile.
-    const WAVE_STEPS = 72, LUT_READ_MAX = 8 * 1024 * 1024;
+    const FIRST_ITEMS = 240, WAVE_STEPS = 72, LUT_READ_MAX = 8 * 1024 * 1024;
 
     // Per window: which tiles were in view, their drawn pictures, the scroll place of each folder, the AI form's values.
     const views = new WeakMap();
@@ -130,16 +130,23 @@
         return API + '/projects/' + encodeURIComponent(s.projectId) + '/media/' + encodeURIComponent(asset.id) + '/poster.jpg';
     }
     function thumbFor(s, asset) { return s.media.poster(asset) || posterURL(s, asset); }
+    // One formatter per language and precision: a list asks for hundreds of numbers.
+    const formats = new Map();
+    function decimal(value, locale, digits) {
+        const key = locale + digits;
+        if (!formats.has(key)) formats.set(key, new Intl.NumberFormat(locale, { maximumFractionDigits: digits }));
+        return formats.get(key).format(value);
+    }
     function formatBytes(bytes, locale) {
         const units = ['B', 'KB', 'MB', 'GB'];
         let size = Number(bytes) || 0, index = 0;
         if (size <= 0) return '';
         while (size >= 1024 && index < units.length - 1) { size /= 1024; index++; }
-        return size.toLocaleString(locale || 'en', { maximumFractionDigits: index ? 1 : 0 }) + ' ' + units[index];
+        return decimal(size, locale || 'en', index ? 1 : 0) + ' ' + units[index];
     }
     function frameRateLabel(asset) {
         const [num, den] = String(asset.source_fps || '').split('/').map(Number);
-        return num > 0 && den > 0 ? (Math.round(num / den * 100) / 100).toLocaleString(P.uiLocale(), { maximumFractionDigits: 2 }) : '';
+        return num > 0 && den > 0 ? decimal(num / den, P.uiLocale(), 2) : '';
     }
     // A LUT shows its grid (17³); pictures their size.
     function resolutionLabel(asset) {
@@ -220,7 +227,7 @@
     // In the list view an upload is a table row: the progress picture is decoration, name and state are its cells.
     function uploadCard(s, key, item, list) {
         const tag = list ? 'div' : 'article', name = esc(s, item.name);
-        return `<${tag} class="vs-asset vs-tile is-uploading${item.failed ? ' is-failed' : ''}"${list ? ' role="row"' : ''} data-upload-key="${esc(s, key)}" style="--p:${item.progress.toFixed(3)}"><span class="vs-tile-pic vs-asset-thumb"${list ? ' aria-hidden="true"' : ''}>${item.preview ? `<img class="vs-tile-img" src="${esc(s, item.preview)}" alt="" draggable="false">` : ''}${item.failed ? icon('alert', 22) : ring(stageOf(item))}</span><span class="vs-tile-name vs-asset-name"${list ? ' role="cell"' : ''} data-tip="${name}">${name}</span><small class="vs-upload-state vs-asset-meta"${list ? ' role="cell"' : ''}>${esc(s, uploadLabel(s, item))}</small></${tag}>`;
+        return `<${tag} class="vs-asset vs-tile is-uploading${item.failed ? ' is-failed' : ''}"${list ? ' role="row"' : ''} data-upload-key="${esc(s, key)}" style="--p:${item.progress.toFixed(3)}"><span class="vs-tile-pic vs-asset-thumb"${list ? ' aria-hidden="true"' : ''}>${item.preview ? `<img class="vs-tile-img" src="${esc(s, item.preview)}" alt="" draggable="false">` : ''}${item.failed ? icon('alert', 22) : ring(stageOf(item))}</span><span class="vs-tile-name vs-asset-name"${list ? ' role="cell"' : ''} data-tip="${name}">${esc(s, baseName(item.name))}</span><small class="vs-upload-state vs-asset-meta"${list ? ' role="cell"' : ''}>${esc(s, uploadLabel(s, item))}</small></${tag}>`;
     }
     function folderButton(s, path, count) {
         const name = esc(s, F().nameOf(path));
@@ -243,7 +250,7 @@
         const badge = PROXY_BADGES[state];
         if (!badge) return '';
         const label = tr(s, badge[0], badge[1]);
-        return `<span class="vs-proxy-badge" data-proxy-state="${state}" role="img" data-tip="${esc(s, label)}" aria-label="${esc(s, label)}">${icon(badge[2], 12, 'vs-icon' + (state === 'running' ? ' vs-spin' : ''))}</span>`;
+        return `<span class="vs-proxy-badge" data-proxy-state="${state}" role="img" data-tip="${esc(s, label)}" aria-label="${esc(s, label)}">${state === 'ready' ? '' : icon(badge[2], 12, 'vs-icon' + (state === 'running' ? ' vs-spin' : ''))}</span>`;
     }
     // The resting picture: the server's poster, else the first frame read in the browser.
     function tilePicture(s, asset) {
@@ -252,8 +259,8 @@
     }
     // Upright pictures are shown whole, the others fill the tile.
     const isTall = asset => asset.width > 0 && asset.height > 0 && asset.width / asset.height < 1.1;
-    function pictureMarkup(s, asset, url) {
-        if (url) return `<img class="vs-tile-img${isTall(asset) ? ' is-whole' : ''}" src="${esc(s, url)}" alt="" draggable="false" decoding="async">`;
+    function pictureMarkup(s, asset, url, later) {
+        if (url) return `<img class="vs-tile-img${isTall(asset) ? ' is-whole' : ''}" src="${esc(s, url)}" alt="" draggable="false" decoding="async"${later ? ' loading="lazy"' : ''}>`;
         const wait = icon(kindIconOf(asset), 20, 'vs-icon' + (asset.kind ? '' : ' vs-spin'));
         return asset.kind === 'audio' || asset.kind === 'lut' ? `<span class="vs-tile-art is-${asset.kind}" data-art="${esc(s, asset.id)}">${wait}</span>` : `<span class="vs-tile-art">${wait}</span>`;
     }
@@ -279,14 +286,14 @@
     const classesOf = (s, f) => `vs-asset vs-tile vs-asset-${esc(s, f.asset.kind || 'pending')}${f.used ? ' is-used' : ''}`;
     function gridCard(s, f) {
         const { asset, used } = f, sub = [f.duration || assetKindLabel(s, asset), used ? used + '×' : ''].filter(Boolean).join(', ');
-        const badge = used ? `<span class="vs-tile-used vs-asset-used${used > 1 ? '' : ' is-once'}" data-tip="${esc(s, usedLabel(s, used))}">${icon('wsEdit', 12)}${used}×</span>` : '';
-        return `<article class="${classesOf(s, f)}" draggable="${!s.readonly && f.ready}" data-asset-id="${esc(s, asset.id)}" tabindex="-1" aria-label="${esc(s, f.about)}"><span class="vs-tile-pic vs-asset-thumb">${pictureMarkup(s, asset, f.url)}${badge}${f.meta ? `<span class="vs-tile-time vs-asset-meta">${esc(s, f.meta)}</span>` : ''}${proxyBadge(s, f.proxy)}</span>${tileTools(s, asset, f.ready)}<span class="vs-tile-name vs-asset-name" data-tip="${esc(s, f.tip)}">${esc(s, f.name)}</span><small class="vs-tile-sub">${esc(s, sub)}</small></article>`;
+        const badge = used ? `<span class="vs-tile-used vs-asset-used${used > 1 ? '' : ' is-once'}" data-tip="${esc(s, usedLabel(s, used))}">${used > 1 ? icon('wsEdit', 12) : ''}${used}×</span>` : '';
+        return `<article class="${classesOf(s, f)}" draggable="${!s.readonly && f.ready}" data-asset-id="${esc(s, asset.id)}" tabindex="-1" aria-label="${esc(s, f.about)}"><span class="vs-tile-pic vs-asset-thumb">${pictureMarkup(s, asset, f.url, f.later)}${badge}${f.meta ? `<span class="vs-tile-time vs-asset-meta">${esc(s, f.meta)}</span>` : ''}${proxyBadge(s, f.proxy)}</span>${tileTools(s, asset, f.ready)}<span class="vs-tile-name vs-asset-name" data-tip="${esc(s, f.tip)}">${esc(s, f.name)}</span><small class="vs-tile-sub">${esc(s, sub)}</small></article>`;
     }
     function listRow(s, f) {
         const { asset, used } = f;
         const cells = [f.name, f.duration, resolutionLabel(asset), frameRateLabel(asset), asset.codec || '', formatBytes(asset.size_bytes, P.uiLocale()), used ? used + '×' : ''];
         const text = (value, index) => (index ? esc(s, value) : `<span class="vs-cell-text" data-tip="${esc(s, f.tip)}">${esc(s, value)}</span>${proxyBadge(s, f.proxy)}`);
-        return `<div class="${classesOf(s, f)} vs-asset-row" role="row" draggable="${!s.readonly && f.ready}" data-asset-id="${esc(s, asset.id)}" tabindex="-1"><span class="vs-tile-pic vs-asset-thumb" aria-hidden="true">${pictureMarkup(s, asset, f.url)}</span>${cells.map((value, index) => `<span class="vs-asset-cell${index === 0 ? ' vs-asset-cell-name' : ''}" role="cell" data-column="${LIST_COLUMNS[index]}">${text(value, index)}</span>`).join('')}<span class="vs-asset-cell-add" role="cell">${tileTools(s, asset, f.ready)}</span></div>`;
+        return `<div class="${classesOf(s, f)} vs-asset-row" role="row" draggable="${!s.readonly && f.ready}" data-asset-id="${esc(s, asset.id)}" tabindex="-1"><span class="vs-tile-pic vs-asset-thumb" aria-hidden="true">${pictureMarkup(s, asset, f.url, f.later)}</span>${cells.map((value, index) => `<span class="vs-asset-cell${index === 0 ? ' vs-asset-cell-name' : ''}" role="cell" data-column="${LIST_COLUMNS[index]}">${text(value, index)}</span>`).join('')}<span class="vs-asset-cell-add" role="cell">${tileTools(s, asset, f.ready)}</span></div>`;
     }
     // The list header row: one column header per sort column, each holding its sort button. Only the sorted column
     // carries aria-sort (ascending or descending). The picture column is decoration; the column of the buttons is named
@@ -353,7 +360,7 @@
         root.dataset.sort = s.mediaSort;
         const items = [], push = (key, sig, html) => items.push({ key, sig, html });
         const fixed = (key, html) => push(key, html, () => html);
-        let table = false, total = 0;
+        let table = false, here = 0;
         if (!s.project) fixed('empty', emptyMarkup(s, 'project'));
         else {
             const folders = F(), search = searchText(s), bin = s.project.assets.filter(asset => !M().isArtwork(asset));
@@ -364,7 +371,12 @@
             const below = path => matches.filter(asset => asset.folder === path || (asset.folder || '').startsWith(path + '/')).length;
             const paths = search ? [] : folders.childFolders(s.project, s.mediaFolder).map(path => [path, below(path)]).filter(([, count]) => !filtered || count);
             const uploads = Array.from(s.uploads.entries()).filter(([, item]) => item.projectId === s.projectId);
-            total = bin.length;
+            // A large bin shows its first items at once, the others follow frame by frame. Another search or order starts at
+            // the top; a folder comes back with the place it was left at (showFolder).
+            const view = viewOf(s), shape = [s.projectId, s.mediaFolder, search, s.filter, s.mediaSort, s.mediaSortDir, list].join('|');
+            if (view.shape !== shape) { view.shape = shape; view.limit = view.deep ? Infinity : FIRST_ITEMS; if (!view.deep && root.parentNode) root.parentNode.scrollTop = 0; }
+            if (visible.length > view.limit) { if (!view.more) view.more = requestAnimationFrame(() => { view.more = 0; view.limit += FIRST_ITEMS; if (!s.disposed) renderAssets(s); }); visible.length = view.limit; }
+            here = search || !s.mediaFolder ? matches.length : below(s.mediaFolder);
             if (!uploads.length && !visible.length && !paths.length) fixed('empty', emptyMarkup(s, search || filtered ? 'search' : s.mediaFolder ? 'folder' : 'media'));
             else {
                 table = list;
@@ -374,7 +386,7 @@
                     fixed('folder:' + path, list ? `<div class="vs-folder-line${last}" role="row"><span class="vs-folder-cell" role="cell">${button}</span></div>` : `<div class="vs-folder-line${last}">${button}</div>`);
                 });
                 uploads.forEach(([key, item]) => push('upload:' + key, uploadSignature(item, list), () => uploadCard(s, key, item, list)));
-                visible.forEach(asset => { const f = facts(s, asset, context); push('asset:' + asset.id, signature(s, f, list), () => (list ? listRow(s, f) : gridCard(s, f))); });
+                visible.forEach((asset, index) => { const f = facts(s, asset, context); f.later = index > 40; push('asset:' + asset.id, signature(s, f, list), () => (list ? listRow(s, f) : gridCard(s, f))); });
             }
         }
         // The list view is a table named after the open folder; the grid and the empty state are no table.
@@ -382,9 +394,9 @@
         else { root.removeAttribute('role'); root.removeAttribute('aria-label'); }
         const made = patch(root, items);
         markAssets(s);
-        if (counter) counter.textContent = s.project ? countLabel(s, total) : '';
+        if (counter) counter.textContent = here ? countLabel(s, here) : '';
         if (foot) {
-            foot.hidden = !s.project || (!total && !F().folderPaths(s.project).length);
+            foot.hidden = items.some(item => item.key === 'empty');
             foot.querySelectorAll('button').forEach(button => { button.disabled = !!s.readonly; });
         }
         paintArt(s, made > 0);
@@ -573,8 +585,13 @@
             if (!current()) return;
             updateUploadCard(s, key, entry);
             const job = response.body.job;
-            if (job) { s.jobs.unshift(job); renderJobs(s); await pollJob(s, job.id, projectId, epoch); }
-            else await refreshProject(s);
+            if (job) {
+                s.jobs.unshift(job);
+                renderJobs(s);
+                const ended = await pollJob(s, job.id, projectId, epoch);
+                // The task told its own reason; without one the file is what could not be read.
+                if (!ended || ended.status !== 'succeeded') { if (ended && ended.status === 'failed' && current() && P.jobFailure(ended)[0] === 'jobFailed') showNotice(s, 'importFailed', 'Could not import this media.', true); return; }
+            } else await refreshProject(s);
             if (!current()) return;
             if (convert && (/gif$/i.test(file.type) || /\.gif$/i.test(file.name))) showNotice(s, 'gifFirstPicture', 'GIF added as a still: its first picture.', false, { kind: 'ok' });
             else showNotice(s, lut ? 'lutUploadReady' : 'importReady', lut ? 'LUT added. Drag it onto a clip or choose it in a LUT effect.' : 'Media added. Drag it to the timeline or press +.', false);
@@ -666,6 +683,7 @@
         if (title && tab) title.textContent = tab.textContent;
         if (own && tab && shown === 'effects') own.textContent = tab.textContent;
         if (P.syncEffectsTab) P.syncEffectsTab(s);
+        if (name === 'ai') renderAIPanel(s);
         if (s.view && s.view.ltab !== name && P.saveView) { s.view.ltab = name; P.saveView(s); }
     }
     function handleTabKeys(s, event) {
@@ -772,25 +790,31 @@
         if (!scroller) return;
         // Each folder keeps its place while another one is open.
         scroller.addEventListener('scroll', () => viewOf(s).scroll.set(s.mediaFolder || '', scroller.scrollTop), { signal, passive: true });
+        // The shared sticker picker brings a plain search field.
+        const search = s.q('[data-sticker-library] input[type="search"]');
+        if (search) search.insertAdjacentHTML('beforebegin', icon('search', 16));
         scroller.addEventListener('error', event => {
             const img = event.target, card = img.matches && img.matches('.vs-tile-img') && img.closest('[data-asset-id]');
             if (!card || viewOf(s).broken.has(card.dataset.assetId)) return;
-            viewOf(s).broken.add(card.dataset.assetId);
-            renderAssets(s);
+            const view = viewOf(s);
+            view.broken.add(card.dataset.assetId);
+            if (!view.mend) view.mend = requestAnimationFrame(() => { view.mend = 0; if (!s.disposed) renderAssets(s); });
         }, { signal, capture: true });
     }
     function showFolder(s, path) {
+        const view = viewOf(s), scroller = s.q('[data-media-scroll]'), place = view.scroll.get(path || '') || 0;
         s.mediaFolder = path || '';
+        view.deep = place > 0;
         renderAssets(s);
-        const scroller = s.q('[data-media-scroll]');
-        if (scroller) scroller.scrollTop = viewOf(s).scroll.get(s.mediaFolder) || 0;
+        view.deep = false;
+        if (scroller) scroller.scrollTop = place;
     }
     (P.onLayout = P.onLayout || []).push(s => {
         const rail = s.q('.vs-rail'), size = rail ? s.app.clientWidth + ':' + rail.offsetHeight : '';
         if (viewOf(s).railSize !== size) { viewOf(s).railSize = size; fitRail(s); }
     });
-    (P.onProject = P.onProject || []).push(s => { const view = viewOf(s); view.observer?.disconnect(); Object.assign(view, { observer: null, seen: new Set(), art: new Map(), broken: new Set(), scroll: new Map(), rove: '' }); });
-    (P.onDispose = P.onDispose || []).push(s => { viewOf(s).observer?.disconnect(); views.delete(s); });
+    (P.onProject = P.onProject || []).push(s => { const view = viewOf(s); view.observer?.disconnect(); Object.assign(view, { observer: null, seen: new Set(), art: new Map(), broken: new Set(), scroll: new Map(), rove: '' }); renderAIPanel(s); });
+    (P.onDispose = P.onDispose || []).push(s => { const view = viewOf(s); view.observer?.disconnect(); cancelAnimationFrame(view.more); cancelAnimationFrame(view.mend); views.delete(s); });
 
     (P.regions = P.regions || {}).library = { ws: 'edit', markup: libraryMarkup, mount: mountLibrary };
     Object.assign(P, { upload, renderPreviewEmpty, assetKindLabel, renderFilters, renderAssets, scheduleMediaRefresh, isFileDrag, fileDrag, importFiles, uploadFile, importDesktopFile, setTab, handleTabKeys, renderAIPanel, uploadLabel, updateUploadCard, posterURL, thumbFor, formatBytes, frameRateLabel, resolutionLabel, readMediaPrefs, writeMediaPrefs, renderMediaBar, focusSelector, mediaKinds, markAssets, roveTo, showFolder, LIST_COLUMNS, SORT_KEYS });
