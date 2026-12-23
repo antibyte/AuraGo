@@ -1392,7 +1392,7 @@
             keys2: t('keys2', 'Space: turbo · P: pause'), hint: t('hint', 'Drive through the flags to refill turbo'),
             touch: t('touch', 'Drag to steer, second finger: turbo'),
             go: t('go', 'Go!'), extended: t('extended', 'Extended play'), gate: t('gate', 'Clean gate'), jump: t('jump', 'Big air'),
-            overtake: t('overtake', 'Overtaken'), crash: t('crash', 'Crash!'), refill: t('refill', 'Turbo ready'),
+            overtake: t('overtake', 'Overtake'), crash: t('crash', 'Crash!'), refill: t('refill', 'Turbo ready'),
             paused: t('paused', 'Pause'), resume: t('resume', 'P or tap to continue'), timeup: t('timeup', 'Time is up'), over: t('over', 'Game over'),
             reached: t('reached', 'You reached'), finished: t('finished', 'Finish!'), you: t('you', 'You'), timeBonus: t('time_bonus', 'Time bonus'),
             placeBonus: t('place_bonus', 'Place bonus'), record: t('record', 'New record!'), again: t('again', 'Space: try again'),
