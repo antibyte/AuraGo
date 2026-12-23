@@ -7,8 +7,7 @@
     // - Every project change is a VideoStudioKeyframeEdit operation inside P.applyEdit or one P.gesture: one undo step, and a
     //   refusal explains itself in a toast. A drag changes the project live and records one step when it ends.
     // - effectView(s).panel holds what the markup cannot know: several selected clips, the sound partner, media facts.
-    // - Tabs, resets of a section or a row, the wheel over a focused value, and the sliders beside number fields are here too.
-    // menuModel, entryMenu, entryName, dropIndex, formatValue, showParam, section, colourSections and addEntry are DOM-free.
+    // - Tabs, resets, the wheel over a focused value and the sliders beside number fields are here too. The exports are DOM-free.
     const P = window.VideoStudioParts;
     const Fx = () => window.VideoStudioEffects;
     const K = () => window.VideoStudioKeyframeEdit;
@@ -19,13 +18,14 @@
         effectUnavailable: "Not available: this server's FFmpeg lacks this effect. The preview shows it, but the export refuses it.",
         effectsFull: 'A clip holds at most 8 effects.'
     };
+    // True while a value is typed, dragged or stepped: the playhead does not write over it.
+    const keepsValue = s => !P.rows || !P.rows.busy || P.rows.busy(s);
     const outsideText = s => P.tr(s, 'keyframeOutside', 'Move the playhead into the clip to set keyframes.');
 
     // ---- Markup (DOM-free).
     // Decimals a slider value shows, from the registry step (0.01: 2, 0.001: 3, 10: 0).
     function decimals(step) { const text = String(Number(step) || 1); return text.includes('.') ? Math.min(4, text.split('.')[1].length) : 0; }
-    // A param value as its slider output shows it: unit 'ev' with a sign and " EV", 'K' in kelvin, 'height' as a
-    // percentage of the picture height, anything else as the number at the step's precision.
+    // A param value with its unit: 'ev' with a sign, 'K' in kelvin, 'height' in percent of the picture height.
     function formatValue(param, value, locale) {
         const number = Number(value) || 0, fmt = (n, d) => n.toLocaleString(locale || 'en', { minimumFractionDigits: d, maximumFractionDigits: d });
         if (param.unit === 'height') return fmt(number * 100, Math.max(0, decimals(param.step) - 2)) + ' %';
@@ -47,6 +47,7 @@
         if (isBipolar(param)) return signed(toBipolar(number));
         if (param.id === 'tint') return signed(number * 100);
         if (isShare(param)) return fmt(number * 100, Math.max(0, decimals(param.step) - 2)) + ' %';
+        if (param.unit === 'K') return String(Math.round(number)) + ' K';
         if (MASTERS.includes(param.id)) return (param.id === 'lift' && number > 0.004 ? '+' : '') + number.toLocaleString(locale || 'en', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         return formatValue(param, value, locale);
     }
@@ -81,7 +82,7 @@
             { id: 'up', key: 'effectUp', text: 'Move up', icon: 'up', keys: 'Alt ↑', disabled: index <= 0 },
             { id: 'down', key: 'effectDown', text: 'Move down', icon: 'down', keys: 'Alt ↓', disabled: index >= list.length - 1 },
             ...(entry.id === 'lut' ? [{ id: 'lut-upload', key: 'lutUpload', text: 'Upload .cube', icon: 'upload' }] : []),
-            { id: 'remove', key: 'effectRemove', text: 'Remove {{name}}', icon: 'trash', keys: 'Delete' }
+            { id: 'remove', key: 'effectRemove', text: 'Remove {{name}}', icon: 'trash', keys: 'Del' }
         ];
     }
     // The LUT picker (spec §5.7): none (pass-through), the built-in looks and the project's LUT assets, plus "Upload .cube".
@@ -92,8 +93,7 @@
         const own = luts.map(lut => option(lut.id, lut.name)).join('');
         return `<div class="vs-fx-lut"><label class="vs-field"><span>${v.esc(label)}</span><select data-fx-param="lut">${option('', v.tr('lutNone', 'None (no change)'))}<optgroup label="${v.esc(v.tr('lutLooks', 'Built-in looks'))}">${looks}</optgroup>${own ? `<optgroup label="${v.esc(v.tr('lutProject', 'Project LUTs'))}">${own}</optgroup>` : ''}</select></label><button type="button" class="vs-button is-dense is-square" data-fx-action="lut-upload" aria-label="${upload}" title="${upload}">${v.icon('upload', 18)}</button></div>`;
     }
-    // The chroma_key key colour (2d): a colour input plus the green and blue screen presets, one undo step per change.
-    // The key colour is not keyframable.
+    // The chroma_key key colour (2d), which has no keyframes: a colour input plus the green and blue screen presets.
     const KEY_PRESETS = Object.freeze({ green: '#00b140', blue: '#0047bb' });
     const KEY_PRESET_TEXT = { green: ['keyPresetGreen', 'Green screen'], blue: ['keyPresetBlue', 'Blue screen'] };
     const HEX = /^#[0-9a-f]{6}$/;
@@ -160,9 +160,9 @@
         if (!clip || !track || track.kind === 'audio') return '';
         const list = Array.isArray(clip.effects) ? clip.effects : [], limit = Fx().LIMITS.effectsPerClip, full = list.length >= limit, library = v.esc(v.tr('effectsLibraryOpen', 'Open the effects library'));
         const crop = list.length && Fx().cropAnimated(clip) ? I().hint(v, 'info', v.tr('effectsCropAnimatedHint', 'While the crop is animated, the effects work on the whole picture and the crop is applied after them.'), ' data-fx-hint') : '';
-        const stack = list.length ? `<ol class="vs-fx-stack" data-fx-stack>${list.map((_, index) => entryMarkup(v, clip, index)).join('')}</ol>` : I().hint(v, '', v.tr('effectsEmpty', 'No effects yet. Add one; the stack works from top to bottom.'), ' data-fx-empty');
-        const add = `<button type="button" class="vs-chip-button vs-fx-add" data-fx-action="add" aria-haspopup="menu"${full ? ` disabled title="${v.esc(v.tr('effectsFull', REASON_TEXT.effectsFull))}"` : ''}>${v.icon('plus', 16)}<span>${v.esc(v.tr('effectAdd', 'Add effect'))}</span></button>`;
-        return I().section(v, { id: 'effects', itab: 'picture', title: v.tr('effects', 'Effects'), cls: 'vs-fx-section', attrs: 'data-fx-section', note: `<span class="vs-fx-count">${list.length}/${limit}</span>` }, `${crop}${stack}<div class="vs-choices">${add}<button type="button" class="vs-button is-dense is-square" data-insp-do="fx-library" aria-label="${library}" title="${library}">${v.icon('effects', 18)}</button></div><input type="file" data-fx-lut-file accept=".cube" hidden data-vd-picker="video-studio" data-vd-picker-path="Documents">`);
+        const stack = list.length ? `<ol class="vs-fx-stack" data-fx-stack>${list.map((_, index) => entryMarkup(v, clip, index)).join('')}</ol>` : '';
+        const add = `<button type="button" class="vs-chip-button vs-fx-add" data-fx-action="add" aria-haspopup="menu"${full ? ` disabled title="${v.esc(v.tr('effectsFull', REASON_TEXT.effectsFull))}"` : ` title="${v.esc(v.tr('effectsOrder', 'The stack works from top to bottom.'))}"`}>${v.icon('plus', 16)}<span>${v.esc(v.tr('effectAdd', 'Add effect'))}</span></button>`;
+        return I().section(v, { id: 'effects', itab: 'picture', title: v.tr('effects', 'Effects'), cls: 'vs-fx-section', attrs: 'data-fx-section', note: `<span class="vs-fx-count">${v.esc(v.tr('effectsCount', '{{count}} of {{limit}}').split('{{count}}').join(String(list.length)).split('{{limit}}').join(String(limit)))}</span>` }, `${crop}${stack}<div class="vs-choices"${list.length ? '' : ' data-fx-empty'}>${add}<button type="button" class="vs-button is-dense is-square" data-insp-do="fx-library" aria-label="${library}" title="${library}">${v.icon('effects', 18)}</button></div><input type="file" data-fx-lut-file accept=".cube" hidden data-vd-picker="video-studio" data-vd-picker-path="Documents">`);
     }
     // The Colour tab: exposure and colour, look, wheels.
     function colourSections(v, clip) {
@@ -177,7 +177,7 @@
         const tone = COLOR_SLIDERS.filter(id => changed(color, id)).map(id => v.tr(paramById(color.spec, id).label_key, id)).join(', ');
         const chosen = String((lut.entry.params && lut.entry.params.lut) || ''), look = Fx().looks().find(item => 'builtin:' + item.id === chosen), own = ((v.effects && v.effects.luts) || []).find(item => item.id === chosen);
         const tiles = !!(window.VideoStudioParts && window.VideoStudioParts.paintLookTiles), pushed = WHEELS.map(([id]) => id).filter(id => [id, id + '_x', id + '_y'].some(name => changed(color, name)));
-        const picker = `${tiles ? '<div data-look-tiles></div>' : lutPicker(v, lut.entry, v.tr('sectionLook', 'Look'))}${chosen ? paramRow(v, lut.at, lut.entry, paramById(lut.spec, 'intensity')) : ''}`;
+        const picker = `${tiles ? '<div data-look-tiles></div>' : lutPicker(v, lut.entry, lut.name)}${chosen ? paramRow(v, lut.at, lut.entry, paramById(lut.spec, 'intensity')) : ''}`;
         return I().section(v, { id: 'tone', itab: 'colour', title: v.tr('sectionTone', 'Exposure and color'), summary: tone }, wrap('color', state(color) + COLOR_SLIDERS.map(id => paramRow(v, color.at, color.entry, paramById(color.spec, id))).join('')))
             + I().section(v, { id: 'look', itab: 'colour', title: v.tr('sectionLook', 'Look'), summary: look ? v.tr(look.label_key, look.id) : own ? own.name : '' }, wrap('lut', (chosen ? state(lut) : '') + picker))
             + (window.VideoStudioColorWheel ? I().section(v, { id: 'wheels', itab: 'colour', title: v.tr('sectionWheels', 'Color wheels'), summary: pushed.map(id => v.tr(paramById(color.spec, id).label_key, id)).join(', ') }, wrap('color', wheelRow(v, color.at, color.entry, color.spec, true)) + `<div class="vs-choices"><button type="button" class="vs-chip-button" data-insp-do="colour">${v.icon('colour', 18)}<span>${v.esc(v.tr('openColour', 'Open in the Color workspace'))}</span></button></div>`) : '');
@@ -316,8 +316,7 @@
     // Opens the file dialog of the LUT upload; key names the entry that gets the file.
     function askLUT(s, key) {
         s.fxUpload = { clipId: s.selectedClipId, key };
-        const file = s.q('[data-inspector] [data-fx-lut-file]');
-        if (file) file.click();
+        s.q('[data-inspector] [data-fx-lut-file]')?.click();
     }
     // The header toggle folds the entry in place (no re-render, so focus stays).
     function toggleCollapsed(s, head) {
@@ -328,8 +327,7 @@
         if (open) openEntries(s).add(key); else openEntries(s).delete(key);
         body.hidden = !open;
         head.setAttribute('aria-expanded', String(open));
-        const host = s.q('[data-inspector]');
-        if (host) host._vsTouched = true;
+        s.q('[data-inspector]')._vsTouched = true;
     }
     // Moves an entry of the selected clip (drag, Alt+↑/↓); focus stays on the moved entry's header. A move or a removal shifts
     // the stack indexes; P.mutate then drops the selected strip keys of effects.<i>.* (P.dropEffectKeySelection).
@@ -682,7 +680,7 @@
     // The clips a common value could not change, by name.
     function tellSkipped(s, ids) {
         const names = ids.map(id => T().clipFor(s.project, id)).filter(found => found && found.track.locked).map(({ clip }) => (clip.text ? clip.text.split('\n')[0] : P.assetDisplayName(s, assetOf(s, clip))));
-        if (names.length) P.showNotice(s, 'multiSkipped', P.tr(s, 'multiSkipped', 'Left as they are, because their track is locked: {{names}}').split('{{names}}').join(Array.from(new Set(names)).join(', ')), false, { text: true });
+        if (names.length) P.showNotice(s, '', P.tr(s, 'multiSkipped', 'Left as they are, because their track is locked: {{names}}').split('{{names}}').join(Array.from(new Set(names)).join(', ')), false);
     }
     function liveMany(s, input) {
         const many = manyView(s), value = Number(input.value);
@@ -860,6 +858,8 @@
         const host = s.q('[data-inspector]'), signal = s.abort.signal;
         if (!host) return;
         ['input', 'change'].forEach(type => host.addEventListener(type, () => { host._vsTouched = true; }, { signal, capture: true }));
+        // What is being typed goes to its own clip and frame before a press elsewhere changes either.
+        s.app.addEventListener('pointerdown', event => { const field = document.activeElement; if (field && field.matches('input,textarea') && host.contains(field) && !host.contains(event.target)) field.blur(); }, { signal, capture: true });
         host.addEventListener('pointermove', () => { if (P.rows && P.rows.busy(s)) showValues(s, host); }, { signal });
         host.addEventListener('click', event => { if (event.target.closest('[data-fold]')) requestAnimationFrame(() => paint(s, host, s.q('[data-insp-head]'))); }, { signal });
         let turned = 0, rest = 0;
@@ -992,8 +992,6 @@
             if (!el._vsBefore) window.VideoStudioColorWheel.update(el, cx.value, cy.value, (key, fallback) => P.tr(s, key, fallback));
         });
     }
-    // True while a value is typed, dragged or stepped: the playhead does not write over it.
-    const keepsValue = s => !P.rows || !P.rows.busy || P.rows.busy(s);
 
     window.VideoStudioInspectorEffects = { section, colourSections, menuModel, entryMenu, entryName, dropIndex, formatValue, showParam, toBipolar, fromBipolar, addEntry, ensureEntry, KEY_PRESETS };
     Object.assign(P, { effectView, addEffect, effectCommand, handleEffectStackKeys, wireEffectStack, uploadLUT, syncEffectControls, compositingChange, animChange, liveAnimDuration, setInspectorTab, resetInspectorSection: resetSection, showInspectorValues: showValues, keepsInspectorValue: keepsValue, handleTransitionPickerKeys });

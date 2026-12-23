@@ -11,7 +11,7 @@
     // No external assets.
     const STEP = 0.01, BIG_STEP = 0.1, SEGMENTS = 72;
     const DISC = 1 / 1.2;              // the disc's share of the half size: the viewBox reaches 1.2 for the hue ring
-    const RING_IN = 1.06, RING_OUT = 1.18;
+    const RING_IN = 1.12, RING_OUT = 1.18;
     const round3 = value => Math.round(value * 1000) / 1000;
     let ring = '';
 
@@ -51,9 +51,10 @@
     }
     // The colour a wheel pushes towards at angle a (radians), from the shared φ mapping (VideoStudioPicture.wheel), with
     // every channel at 0.5 + 0.5·offset, as #rrggbb.
-    function ringColor(angle) {
-        const rgb = window.VideoStudioPicture.wheel(Math.cos(angle), Math.sin(angle));
-        return '#' + rgb.map(value => Math.round(Math.max(0, Math.min(255, 127.5 + 127.5 * value))).toString(16).padStart(2, '0')).join('');
+    // share: how strong the colour is (1: full).
+    function ringColor(angle, share) {
+        const rgb = window.VideoStudioPicture.wheel(Math.cos(angle), Math.sin(angle)), k = share == null ? 1 : share;
+        return '#' + rgb.map(value => Math.round(Math.max(0, Math.min(255, 127.5 + 127.5 * value * k))).toString(16).padStart(2, '0')).join('');
     }
     // The hue ring: SEGMENTS wedges between RING_IN and RING_OUT, each in the colour of its middle angle (built once).
     function ringMarkup() {
@@ -61,10 +62,13 @@
         const point = (a, r) => (r * Math.cos(a)).toFixed(4) + ' ' + (-r * Math.sin(a)).toFixed(4);
         for (let i = 0; i < SEGMENTS; i++) {
             const a0 = i / SEGMENTS * 2 * Math.PI, a1 = (i + 1.02) / SEGMENTS * 2 * Math.PI, mid = (i + 0.5) / SEGMENTS * 2 * Math.PI;
-            ring += `<path d="M${point(a0, RING_IN)}L${point(a0, RING_OUT)}A${RING_OUT} ${RING_OUT} 0 0 0 ${point(a1, RING_OUT)}L${point(a1, RING_IN)}A${RING_IN} ${RING_IN} 0 0 1 ${point(a0, RING_IN)}Z" fill="${ringColor(mid)}"/>`;
+            ring += `<path d="M${point(a0, RING_IN)}L${point(a0, RING_OUT)}A${RING_OUT} ${RING_OUT} 0 0 0 ${point(a1, RING_OUT)}L${point(a1, RING_IN)}A${RING_IN} ${RING_IN} 0 0 1 ${point(a0, RING_IN)}Z" fill="${ringColor(mid, 0.78)}"/>`;
         }
         return ring;
     }
+    // The line from the middle to the point, in the colour the wheel pushes towards.
+    const pushPath = v => `M0 0L${v.x} ${-v.y + 0}`;
+    const pushColor = v => (v.x || v.y ? ringColor(Math.atan2(v.y, v.x), 0.85) : 'none');
     // One wheel. opts = {name, label, x, y, tr, esc, disabled}.
     // - The focusable element is the role="slider" div: aria-valuenow is the strength, aria-valuetext gives hue and
     //   strength.
@@ -72,14 +76,15 @@
     //   no input.
     function markup(opts) {
         const v = clampDisc(opts.x, opts.y), esc = opts.esc, tr = opts.tr, off = !!opts.disabled;
-        return `<div class="vs-wheel" role="slider" tabindex="${off ? -1 : 0}" data-wheel="${esc(opts.name)}" data-wheel-x="${v.x}" data-wheel-y="${v.y}" aria-label="${esc(opts.label)}" aria-roledescription="${esc(tr('colorWheelRole', 'color wheel'))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${polar(v.x, v.y).strength}" aria-valuetext="${esc(valueText(tr, v.x, v.y))}"${off ? ' aria-disabled="true"' : ''} title="${esc(tr('colorWheelHint', 'Drag the point or use the arrow keys (Shift: bigger steps). Double-click or Delete resets the wheel.'))}"><svg class="vs-wheel-svg" viewBox="-1.2 -1.2 2.4 2.4" aria-hidden="true" focusable="false"><g class="vs-wheel-ring">${ringMarkup()}</g><circle class="vs-wheel-disc" r="1"/><path class="vs-wheel-cross" d="M-1 0H1M0 -1V1"/><circle class="vs-wheel-point" cx="${v.x}" cy="${-v.y + 0}" r="0.09"/></svg></div>`;
+        return `<div class="vs-wheel" role="slider" tabindex="${off ? -1 : 0}" data-wheel="${esc(opts.name)}" data-wheel-x="${v.x}" data-wheel-y="${v.y}" aria-label="${esc(opts.label)}" aria-roledescription="${esc(tr('colorWheelRole', 'color wheel'))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${polar(v.x, v.y).strength}" aria-valuetext="${esc(valueText(tr, v.x, v.y))}"${off ? ' aria-disabled="true"' : ''} title="${esc(tr('colorWheelHint', 'Drag the point or use the arrow keys (Shift: bigger steps). Double-click or Delete resets the wheel.'))}"><svg class="vs-wheel-svg" viewBox="-1.2 -1.2 2.4 2.4" aria-hidden="true" focusable="false"><g class="vs-wheel-ring">${ringMarkup()}</g><circle class="vs-wheel-disc" r="1.07"/><path class="vs-wheel-cross" d="M-1.05 0H1.05M0 -1.05V1.05"/><path class="vs-wheel-push" d="${pushPath(v)}" stroke="${pushColor(v)}"/><circle class="vs-wheel-point${v.x || v.y ? ' is-pushed' : ''}" cx="${v.x}" cy="${-v.y + 0}" r="0.115"/></svg></div>`;
     }
     // Moves a wheel's point and its ARIA values in place (during a drag, after keys and while the playhead moves).
     function update(el, x, y, tr) {
-        const v = clampDisc(x, y), dot = el.querySelector('.vs-wheel-point');
+        const v = clampDisc(x, y), dot = el.querySelector('.vs-wheel-point'), line = el.querySelector('.vs-wheel-push');
         el.dataset.wheelX = String(v.x);
         el.dataset.wheelY = String(v.y);
-        if (dot) { dot.setAttribute('cx', String(v.x)); dot.setAttribute('cy', String(-v.y + 0)); }
+        if (dot) { dot.setAttribute('cx', String(v.x)); dot.setAttribute('cy', String(-v.y + 0)); dot.setAttribute('class', 'vs-wheel-point' + (v.x || v.y ? ' is-pushed' : '')); }
+        if (line) { line.setAttribute('d', pushPath(v)); line.setAttribute('stroke', pushColor(v)); }
         el.setAttribute('aria-valuenow', String(polar(v.x, v.y).strength));
         el.setAttribute('aria-valuetext', valueText(tr, v.x, v.y));
         return v;
