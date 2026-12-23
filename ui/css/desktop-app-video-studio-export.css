@@ -16,7 +16,9 @@
 .vs-preset :is(strong, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 16px; }
 .vs-preset strong { color: var(--vs-text); font-size: var(--vs-fs-sm); font-weight: 500; }
 .vs-preset small { font-size: var(--vs-fs-xs); }
-.vs-preset:hover .vs-preset-pic { box-shadow: 0 0 0 1.5px var(--vs-muted); }
+/* Under the pointer only a hint: the full ring belongs to the chosen card alone. */
+.vs-preset:hover .vs-preset-pic { box-shadow: 0 0 0 1px color-mix(in srgb, var(--vs-muted) 55%, transparent); }
+.vs-preset:hover:not(:has(> input:checked)) small { color: var(--vs-text); }
 .vs-preset:has(> input:checked) .vs-preset-pic { box-shadow: 0 0 0 2px var(--vs-panel), 0 0 0 4px var(--vs-text); }
 .vs-preset:has(> input:checked) strong { font-weight: 600; }
 .vs-preset:has(> input:focus-visible) .vs-preset-pic { outline: 2px solid var(--vs-accent-ink); outline-offset: 5px; }
@@ -29,6 +31,9 @@
 .vs-export-row.is-switch { grid-template-columns: minmax(0, 1fr) auto; padding-right: 12px; }
 .vs-export-row small { margin-left: 8px; color: var(--vs-muted); font-size: var(--vs-fs-sm); }
 .vs-app .vs-export-row select { width: 100%; }
+/* The longer word takes the room that the shorter one leaves. */
+.vs-app .vs-export-row .vs-segmented { grid-auto-columns: auto; }
+.vs-app .vs-export-row .vs-segmented button { padding: 0 6px; }
 .vs-app .vs-export-row [data-export-scope][aria-disabled="true"] { color: color-mix(in srgb, var(--vs-muted) 62%, transparent); }
 .vs-app .vs-name-field { display: flex; align-items: center; min-width: 0; height: 28px; padding: 0 8px; border: 1px solid var(--vs-field-border); border-radius: var(--vs-field-radius); background: var(--vs-field); }
 .vs-app .vs-name-field:hover:not(:focus-within) { border-color: var(--vs-border-strong); }
@@ -102,8 +107,12 @@
 .vs-queue-words .vs-queue-reason { margin-right: 0; overflow: visible; overflow-wrap: anywhere; color: color-mix(in srgb, var(--vs-danger) 62%, var(--vs-text)); white-space: normal; }
 .vs-queue-pic { position: relative; flex: none; display: grid; place-items: center; width: 80px; height: 45px; border-radius: 4px; background: var(--vs-stage); overflow: hidden; }
 .vs-queue-pic > * { grid-area: 1 / 1; }
+.vs-queue-pic > .vs-icon { color: #8b98a9; }
+.vs-queue-pic.has-face > .vs-icon { display: none; }
 .vs-queue-pic img { display: block; max-width: 100%; max-height: 45px; }
-.vs-queue-pic canvas { display: block; width: 100%; height: 100%; }
+.vs-queue-pic canvas { display: block; width: 100%; height: 100%; background: none; }
+.vs-queue-pic.is-sound { background: var(--vs-clip-audio-body); }
+.vs-queue-pic.is-sound > .vs-icon { color: #8fe0d4; }
 .vs-queue-pic.is-sound img { width: 100%; height: 100%; max-height: none; }
 .is-open > .vs-queue-pic > :is(img, canvas) { opacity: .5; }
 .vs-app .vs-queue-pic button { z-index: 1; display: grid; place-items: center; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 4px; background: rgba(8, 9, 11, .5); color: #fff; opacity: 0; transition: opacity .12s; --ring: -3px; }
@@ -134,24 +143,40 @@
     .vs-queue-pic { width: 64px; height: 36px; }
     .vs-queue-pic img { max-height: 36px; }
 }
-/* Narrow windows: one column that scrolls; the way to start stays in view. */
+@container vs-app (max-width: 1199px) { .vs-export-row { grid-template-columns: 90px minmax(0, 1fr); } }
+/* Narrow windows: one column that scrolls; the way to start stays in view. The form lies flat, so that all formats can be seen at
+   once and the queue is not far: the cards in one row, the settings in two columns, the facts beside the button. */
 @container vs-app (max-width: 920px) {
     .vs-app[data-mode="export"] .vs-workspace { flex-direction: column; overflow: hidden auto; }
-    .vs-app[data-mode="export"] .vs-center { order: -1; flex: none; overflow: visible; container: none; }
+    .vs-app[data-mode="export"] .vs-center { order: -1; flex: none; overflow: visible; container: vs-center / inline-size; }
     .vs-app[data-mode="export"] .vs-stage-row { flex: none; height: min(46cqh, 62cqw); }
     .vs-app[data-mode="export"] :is(.vs-export-form, .vs-queue) { flex: none; width: auto; overflow: visible; border: 0; border-top: 1px solid var(--vs-border); }
     .vs-app[data-mode="export"] :is(.vs-export-body, .vs-export-scroll, .vs-queue-list) { flex: none; overflow: visible; }
-    .vs-export-body > footer { position: sticky; z-index: 2; bottom: 0; background: var(--vs-panel); }
+    .vs-presets { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .vs-export-rows { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 8px; }
+    .vs-export-row { grid-template-columns: 100px minmax(0, 1fr); }
+    .vs-export-body > footer { position: sticky; z-index: 2; bottom: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) 200px; align-items: center; column-gap: 24px; padding: 10px 16px; background: var(--vs-panel); }
+    .vs-export-body dl { justify-content: start; column-gap: 24px; margin: 0; }
+    .vs-export-body footer p { order: 1; min-height: 0; margin: 0; }
+    .vs-app .vs-export-body .vs-primary { order: 2; }
+}
+@container vs-app (max-width: 800px) {
+    .vs-export-body > footer { grid-template-columns: minmax(0, 1fr) 200px; row-gap: 6px; }
+    .vs-export-body footer p { order: 3; grid-column: 1 / 3; }
 }
 @container vs-app (max-width: 650px) {
     .vs-app[data-mode="export"] .vs-monitor-bar { display: none; }
     .vs-app[data-mode="export"] .vs-stage-row { height: var(--vs-shot-h); }
     .vs-app[data-mode="export"] .vs-transport .vs-transport-right :is([data-action="mark-in"], [data-action="mark-out"]) { display: grid; }
+    .vs-presets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .vs-export-rows { display: block; }
     .vs-export-row { height: 48px; }
+    .vs-export-body > footer { display: block; padding: 12px 16px; }
+    .vs-export-body footer p { display: none; }
     .vs-app .vs-name-field, .vs-app .vs-export-row :is(select, .vs-segmented, .vs-segmented button) { height: 40px; }
     .vs-app .vs-export-row .vs-segmented button { line-height: 36px; }
     .vs-app .vs-export-body .vs-primary { height: 44px; }
-    .vs-export-body dl { margin-bottom: 10px; }
+    .vs-export-body dl { justify-content: space-between; margin-bottom: 10px; }
     .vs-queue-pic { width: 80px; height: 45px; }
     .vs-queue-pic img { max-height: 45px; }
     .vs-queue-words small { margin-right: 84px; }

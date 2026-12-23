@@ -101,7 +101,7 @@
         if (s.notifiedJobs.has(job.id) || s.jobLocalStops.has(job.id) || s.disposed) return;
         s.notifiedJobs.add(job.id);
         const artifact = job.artifact && safeSameOrigin(job.artifact.download_url);
-        if (job.kind === 'render' && job.status === 'succeeded' && artifact) showNotice(s, 'exportReady', 'Your video is ready.', false, { href: artifact, download: exportName(s, job), label: tr(s, 'download', 'Download') });
+        if (job.kind === 'render' && job.status === 'succeeded' && artifact) showNotice(s, ...(job.result && job.result.audio_only ? ['exportSoundReady', 'The sound file is ready.'] : ['exportReady', 'Your video is ready.']), false, { href: artifact, download: exportName(s, job), label: tr(s, 'download', 'Download') });
         else if (job.kind === 'generate' && job.status === 'succeeded') showNotice(s, 'generationReady', 'The generated clip is in your media library.', false);
         else if ((job.kind === 'still' || job.kind === 'frame_export') && job.status === 'succeeded' && artifact) showNotice(s, 'frameExported', 'Your frame is ready.', false, { href: artifact, download: exportFrameName(s, job), label: tr(s, 'download', 'Download') });
         else if (job.kind === 'reverse' && job.status === 'succeeded') showNotice(s, 'reverseReady', 'The reversed clip is in your media library.', false);
@@ -248,7 +248,7 @@
             tools.push(tool(`data-stop-watch="${id}"`, 'close', 16, tr(s, 'jobRemove', 'Remove from the list')));
         }
         const play = facts.url ? `<button type="button" data-queue-play="${id}" aria-label="${file}: ${esc(s, tr(s, 'play', 'Play'))}" data-tip="${esc(s, tr(s, 'play', 'Play'))}">${icon('play', 18)}</button>` : '';
-        return `<article class="vs-queue-item is-${group}" data-queue-job="${id}"><span class="vs-queue-pic${facts.sound ? ' is-sound' : ''}" data-queue-face="${id}">${facts.sound ? '<canvas class="vs-export-wave"></canvas>' : ''}${play}</span><div class="vs-queue-words"><strong>${name}</strong>${lines.join('')}</div><span class="vs-queue-tools">${tools.join('')}</span></article>`;
+        return `<article class="vs-queue-item is-${group}" data-queue-job="${id}"><span class="vs-queue-pic${facts.sound ? ' is-sound' : ''}" data-queue-face="${id}">${icon(facts.sound ? 'wave' : 'video', 18)}${facts.sound ? '<canvas class="vs-export-wave"></canvas>' : ''}${play}</span><div class="vs-queue-words"><strong>${name}</strong>${lines.join('')}</div><span class="vs-queue-tools">${tools.join('')}</span></article>`;
     }
     const mailText = s => { const text = s.ctx.t ? s.ctx.t('desktop.email_export') : ''; return text && text !== 'desktop.email_export' ? text : 'Email …'; };
     // "64 %, about 40 s left": from the speed since this window first saw the export, once that says something.
@@ -362,7 +362,7 @@
     }
     // onFailed(error) runs when the job can no longer be followed (its poll failed, or the server no longer knows it); a job
     // that ends failed or cancelled is reported by the job list instead.
-    async function createJob(s, payload, expectedProjectId, expectedEpoch, onSucceeded, onFailed) {
+    async function createJob(s, payload, expectedProjectId, expectedEpoch, onSucceeded, onFailed, onCreated) {
         const projectId = expectedProjectId || s.projectId, epoch = expectedEpoch == null ? s.projectEpoch : expectedEpoch;
         if (!projectId || projectId !== s.projectId || epoch !== s.projectEpoch) throw new Error('project_changed');
         const key = idempotencyKey();
@@ -376,6 +376,7 @@
         if (s.disposed || epoch !== s.projectEpoch || projectId !== s.projectId) return null;
         const job = response.body.job || response.body;
         if (!s.jobs.some(item => item.id === job.id)) s.jobs.unshift(job);
+        if (onCreated) onCreated(job);
         renderJobs(s);
         pollJob(s, job.id, projectId, epoch, onSucceeded).catch(error => { if (onFailed && !s.disposed && epoch === s.projectEpoch && projectId === s.projectId) onFailed(error, job); });
         return job;

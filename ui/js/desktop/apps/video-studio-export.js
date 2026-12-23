@@ -27,9 +27,10 @@
     // Megabits per second at 1920 × 1080, for the estimate.
     const QUALITIES = [['draft', 'exportQualityDraft', 'Draft (fast)', 6], ['standard', 'exportQualityStandard', 'Standard (balanced)', 10], ['high', 'exportQualityHigh', 'High', 16], ['master', 'exportQualityMaster', 'Master (visually lossless)', 45]];
     const BITRATES = ['128k', '192k', '256k', '320k'];
-    const COLUMNS = 3;
     // The picture on the stage is composed again in the other shapes when it has been still for this long.
     const STILL_MS = 140, LIVE_MS = 240, FILM_TILE = 71;
+    // So long the start button is busy at least: a double click or a held key starts one export, not two.
+    const START_MS = 700;
 
     // ---- What was chosen ----------------------------------------------------------------------------------------------
     // Another project starts with its own format; quality, sound quality and loudness stay as this window last had them.
@@ -105,7 +106,11 @@
         if (!same()) return null;
         if (!(await P.saveUntilClean(s))) return null;
         if (!same()) return null;
-        const start = () => createJob(s, payload, projectId, epoch);
+        // What the export was started with is known before its row is drawn.
+        const start = () => createJob(s, payload, projectId, epoch, null, null, made => {
+            P.keepExport(s, made, info);
+            if (face) s.exportFaces.set(made.id, face);
+        });
         let job = null;
         try {
             try { job = await start(); }
@@ -114,11 +119,6 @@
                 const resolved = (error.status === 412 || error.status === 428) && !s.conflict && !s.dirty && epoch === s.projectEpoch && projectId === s.projectId;
                 if (!resolved) throw error;
                 job = await start();
-            }
-            if (job) {
-                P.keepExport(s, job, info);
-                if (face) s.exportFaces.set(job.id, face);
-                P.renderJobs(s);
             }
             if (epoch === s.projectEpoch && projectId === s.projectId) showNotice(s, 'exportStarted', 'Export started. You can keep editing while it runs.', false);
         } catch (_) { if (epoch === s.projectEpoch && projectId === s.projectId) showNotice(s, 'exportFailed', 'Could not start the export.', true); }
@@ -131,16 +131,18 @@
         const form = formOf(s), typed = clean(form.name);
         view.starting = true;
         renderFooter(s);
+        const least = new Promise(resolve => window.setTimeout(resolve, START_MS));
         try {
             await startExport(s, { size: sizeOf(s, form), quality: form.quality, bitrate: form.bitrate, audioOnly: isSound(form), normalize: form.normalize, scope: form.scope, name: typed && typed !== defaultName(s, form) ? typed : '' });
         } finally {
+            await least;
             view.starting = false;
             if (!s.disposed && s.project) renderFooter(s);
         }
     }
 
     // ---- The file name ------------------------------------------------------------------------------------------------
-    const clean = name => String(name || '').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 80);
+    const clean = name => String(name || '').replace(/[\\/:*?"<>|\s]+/g, ' ').trim().slice(0, 80);
     const extension = form => (isSound(form) ? '.m4a' : '.mp4');
     function defaultName(s, form) { return exportName(s, { result: { range: form.scope === 'range' && !!marked(s), audio_only: isSound(form) } }).slice(0, -4); }
 
@@ -528,7 +530,9 @@
         s.app.querySelectorAll('[data-queue-face]').forEach(pic => {
             if (pic._vsFace) return;
             const id = pic.dataset.queueFace, job = s.jobs.find(item => item.id === id), result = job && job.result || {}, sound = pic.classList.contains('is-sound');
-            const show = url => { const image = new Image(); image.alt = ''; image.src = url; pic.prepend(image); pic._vsFace = true; };
+            // The icon stands there until there is a picture, and for good when the file cannot be read.
+            const drawn = () => { pic._vsFace = true; pic.classList.add('has-face'); };
+            const show = url => { const image = new Image(); image.alt = ''; image.src = url; pic.prepend(image); drawn(); };
             const kept = s.exportFaces.get(id), url = job && job.status === 'succeeded' && job.artifact ? P.safeSameOrigin(job.artifact.download_url) : '';
             if (kept) { show(kept); return; }
             if (!url) return;
@@ -544,7 +548,7 @@
                     wave.mean[x] = sum / (to - from) * .5;
                 }
                 drawWave(face, wave, 4, face.height * .14, columns, face.height * .72);
-                pic._vsFace = true;
+                drawn();
                 return;
             }
             // From the middle of the video: many begin with black.
@@ -699,7 +703,7 @@
             film.addEventListener('focusout', () => { if (viewOf(s).keys) endKeys(s); }, { signal });
         }
     }
-    // The cards are one group of radio buttons in rows of three. The other keys stay with the editor: a card takes no text.
+    // The cards are one group of radio buttons; up and down go to the card above and below. The other keys stay with the editor: a card takes no text.
     function onKeyFirst(s, event) {
         const target = event.target, view = viewOf(s);
         if (!here(s) || typeof target.closest !== 'function') return false;
@@ -717,10 +721,10 @@
             return true;
         }
         if (!target.matches('[data-export-preset]') || event.ctrlKey || event.metaKey || event.altKey) return false;
-        const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLUMNS, ArrowDown: COLUMNS }[event.key];
+        const inputs = Array.from(s.app.querySelectorAll('[data-export-preset]')).filter(input => !input.closest('[hidden]')), at = inputs.indexOf(target), line = input => Math.round(input.getBoundingClientRect().top);
+        const columns = inputs.filter(input => line(input) === line(inputs[0])).length, step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns }[event.key];
         if (step || event.key === 'Home' || event.key === 'End') {
             event.preventDefault();
-            const inputs = Array.from(s.app.querySelectorAll('[data-export-preset]')).filter(input => !input.closest('[hidden]')), at = inputs.indexOf(target);
             const next = inputs[event.key === 'Home' ? 0 : event.key === 'End' ? inputs.length - 1 : at + step];
             if (next) { next.focus({ preventScroll: true }); next.closest('.vs-preset').scrollIntoView({ block: 'nearest' }); choosePreset(s, next.value); }
             return true;
