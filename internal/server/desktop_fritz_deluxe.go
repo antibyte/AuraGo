@@ -393,14 +393,25 @@ func (rt *deluxeRuntime) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d.mu.Lock()
-	defer d.mu.Unlock()
 	if r.Context().Err() != nil || d.ctx.Err() != nil {
+		d.mu.Unlock()
 		return
 	}
 	if e := d.open(); e != nil {
+		d.mu.Unlock()
 		jsonError(w, "connect_failed", 502)
 		return
 	}
+	if r.Method == "POST" && (path == "tv/sessions" || path == "channels") {
+		stream := d.tvCommand(w, r, cfg, rt.s, path)
+		d.mu.Unlock()
+		// Waiting for a keyframe must not block other viewers or router actions.
+		if stream != nil {
+			stream.publish(w, r, 15*time.Second)
+		}
+		return
+	}
+	defer d.mu.Unlock()
 	if r.Method == "GET" {
 		switch path {
 		case "mailboxes":
@@ -451,10 +462,6 @@ func (rt *deluxeRuntime) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Method != "POST" {
 		jsonError(w, "method_not_allowed", 405)
-		return
-	}
-	if path == "tv/sessions" || path == "channels" {
-		d.tvCommand(w, r, cfg, rt.s, path)
 		return
 	}
 	if path != "action" {

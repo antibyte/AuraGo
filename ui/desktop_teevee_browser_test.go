@@ -50,7 +50,7 @@ func TestDesktopTeeVeeBrowser(t *testing.T) {
 	html = regexp.MustCompile(`(?s)<script\b[^>]*>.*?</script>`).ReplaceAllString(html, "")
 	html = regexp.MustCompile(`\{\{[^}]*\}\}`).ReplaceAllString(html, "")
 	html = strings.Replace(html, "</head>", `<link rel="stylesheet" href="/css/teevee.css"><style>body{margin:0}.vd-shell{height:100vh}</style></head>`, 1)
-	html = strings.Replace(html, "</body>", `<script src="/teevee-shell.js"></script><script src="/js/vendor/hls.min.js"></script><script src="/js/desktop/core/media-helpers.js"></script><script src="/js/desktop/apps/teevee-crt.js"></script><script src="/js/desktop/apps/teevee-catalog.js"></script><script src="/js/desktop/apps/teevee.js"></script><script src="/teevee-fixture.js"></script></body>`, 1)
+	html = strings.Replace(html, "</body>", `<script src="/teevee-shell.js"></script><script src="/js/vendor/hls.min.js"></script><script src="/js/desktop/core/media-helpers.js"></script><script src="/js/desktop/apps/teevee-crt.js"></script><script src="/js/desktop/apps/teevee-catalog.js"></script><script src="/js/desktop/apps/teevee-playback.js"></script><script src="/js/desktop/apps/teevee.js"></script><script src="/teevee-fixture.js"></script></body>`, 1)
 	shell := readDesktopAssetText(t, "js/desktop/bundles/main.bundle.js")
 	cut := strings.LastIndex(shell, "    ensureDesktopRadialMenuAnchor();")
 	if cut < 0 {
@@ -154,6 +154,19 @@ func TestDesktopTeeVeeBrowser(t *testing.T) {
 	}
 	page.MustSetViewport(1522, 673, 1, false)
 	open("?natural")
+	check("external HLS, mixed content and private cable routing", `() => {
+	    const {streamPlaybackURL} = AuraTeeVeePlayback;
+	    const hls = 'https://tv.example.invalid/hls/live/master.m3u8?channel=1&test=2';
+	    const mp4 = 'https://tv.example.invalid/video.mp4';
+	    const cable = '/api/desktop/fritz-deluxe/tv/sessions/local/index.m3u8';
+	    const proxy = url => '/api/desktop/teevee/stream?url=' + encodeURIComponent(url);
+	    return streamPlaybackURL(hls) === proxy(hls) &&
+	        streamPlaybackURL(location.origin + proxy(hls)) === proxy(hls) &&
+	        streamPlaybackURL(mp4) === mp4 && streamPlaybackURL(mp4,true) === proxy(mp4) &&
+	        streamPlaybackURL(mp4.replace('https:', 'http:')) === proxy(mp4.replace('https:', 'http:')) &&
+	        streamPlaybackURL(cable,true) === cable &&
+	        streamPlaybackURL(location.origin + cable,true) === location.origin + cable;
+	}`)
 	check("opening fits the short desktop with sidebar visible", `()=>{const w=document.querySelector('.vd-window').getBoundingClientRect(),d=document.querySelector('#vd-workspace').getBoundingClientRect(),bar=document.querySelector('.vd-taskbar');return w.width>=1140 && w.right<=d.right && w.bottom<=d.bottom-bar.offsetHeight && getComputedStyle(document.querySelector('.teevee-sidebar')).display==='flex'}`)
 	check("compact menus do not cover window controls", `()=>document.querySelector('.vd-window-menubar').getBoundingClientRect().right<=document.querySelector('.vd-window-actions').getBoundingClientRect().left+1`)
 	checkTubeAspect()

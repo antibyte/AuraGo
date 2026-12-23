@@ -166,15 +166,16 @@ func TestDesktopFritzDeluxeShellBrowser(t *testing.T) {
 	shell = shell[:cut] + `window.fdTest={state,openApp,closeWindow,minimizeWindow,focusWindow,loadIconManifest};})();`
 	html = strings.Replace(html, "</body>", `<script src="/js/desktop/core/module-loader.js"></script><script src="/shell.js"></script><script>
 	window.loadErrors=[];
+	window.addEventListener('securitypolicyviolation', e=>loadErrors.push(e.violatedDirective));
 	window.addEventListener('error', e=>loadErrors.push(e.message));
 	window.addEventListener('unhandledrejection', e=>loadErrors.push(String(e.reason)));
 	const nativeFetch=window.fetch.bind(window);
-	let opened=0,stopped=0;
+	let opened=0,stopped=0,holdTuning=false,waiting=false,aborted=0;
 	const attempts=[];
 	window.fetch=async (url,options)=>{
 	    const path=String(url).split('?')[0];
 	    if(path.includes('iptv-org.github.io')){
-	        const catalog={'streams.json':[{channel:'Local.de',url:location.origin+'/cable/index.m3u8'}],
+	        const catalog={'streams.json':[{channel:'Local.de',url:'https://tv.example.invalid/hls/master.m3u8'}],
 	            'channels.json':[{id:'Local.de',name:'Test Web TV',country:'DE',languages:['deu']}]};
 	        return new Response(JSON.stringify(catalog[path.split('/').pop()]||[]));
 	    }
@@ -182,6 +183,13 @@ func TestDesktopFritzDeluxeShellBrowser(t *testing.T) {
 	        const k=path.split('/').pop();
 	        if(options?.method==='DELETE')stopped++;
 	        if(k==='sessions'){
+	            if(holdTuning){
+	                waiting=true;
+	                return new Promise((_,reject)=>options.signal.addEventListener('abort',()=>{
+	                    aborted++; waiting=false;
+	                    reject(new DOMException('Stopped','AbortError'));
+	                },{once:true}));
+	            }
 	            opened++;
 	            attempts.push([JSON.parse(options.body).convert,stopped]);
 	        }
@@ -213,7 +221,21 @@ func TestDesktopFritzDeluxeShellBrowser(t *testing.T) {
 	})
 	mux.HandleFunc("/fixture", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Content-Security-Policy", "connect-src 'self' blob:")
 		fmt.Fprint(w, html)
+	})
+	mux.HandleFunc("/api/desktop/teevee/stream", func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Query().Get("url") {
+		case "https://tv.example.invalid/hls/master.m3u8":
+			w.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
+			fmt.Fprint(w, "#EXTM3U\n#EXT-X-TARGETDURATION:3\n#EXTINF:3.0,\n/api/desktop/teevee/stream?url=https%3A%2F%2Fcdn.example.invalid%2Fsegment.ts\n#EXT-X-ENDLIST\n")
+		case "https://cdn.example.invalid/segment.ts":
+			w.Header().Set("Content-Type", "video/mp2t")
+			http.ServeFile(w, r, "testdata/teevee-test.ts")
+		default:
+			t.Errorf("unexpected proxy target %q", r.URL.Query().Get("url"))
+			http.NotFound(w, r)
+		}
 	})
 	mux.HandleFunc("/cable/index.m3u8", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
@@ -255,9 +277,18 @@ func TestDesktopFritzDeluxeShellBrowser(t *testing.T) {
 	if !p.MustEval(`()=>opened===0 && stopped===0`).Bool() {
 		t.Fatal("Internet TV opened a cable tuner")
 	}
+	if !p.MustEval(`()=>!loadErrors.length`).Bool() {
+		t.Fatal("Internet TV must use the same-origin proxy on its first HLS request")
+	}
 	p.MustElement(".fdx [data-do=stop]").MustClick()
 	p.MustElement(".fdx [data-value=cable]").MustClick()
 	waitForJSBool(t, p, `()=>document.querySelector('.fdx [data-do=watch]')?.textContent.includes('Test HD')`)
+	p.MustEval(`()=>{holdTuning=true}`)
+	p.MustElement(".fdx [data-do=watch]").MustClick()
+	waitForJSBool(t, p, `()=>waiting`)
+	p.MustElement(".fdx [data-do=stop]").MustClick()
+	waitForJSBool(t, p, `()=>aborted===1 && !waiting && stopped===0`)
+	p.MustEval(`()=>{holdTuning=false}`)
 	p.MustElement(".fdx [data-do=watch]").MustClick()
 	waitForJSBool(t, p, `()=>document.querySelector('.fdx video')?.currentTime>0`)
 	shoot("tv")
@@ -277,6 +308,19 @@ func TestDesktopFritzDeluxeShellBrowser(t *testing.T) {
 	if !p.MustEval(`()=>opened===2 && stopped===1`).Bool() {
 		t.Fatal("handoff opened another tuner or released the original")
 	}
+	waitForJSBool(t, p, `()=>document.querySelector('[data-filter=dvbc] img')?.complete`)
+	if !p.MustEval(`()=>document.querySelector('[data-filter=dvbc] img').naturalWidth>0`).Bool() {
+		t.Fatal("DVB-C filter icon failed to load")
+	}
+	p.MustElement("[data-filter=all]").MustClick()
+	p.MustElementR("[data-channel-play]", "Test Web TV").MustClick()
+	waitForJSBool(t, p, `()=>stopped===2 && document.querySelector('[data-app-id=teevee] video')?.currentTime>0`)
+	if !p.MustEval(`()=>opened===2 && !loadErrors.length`).Bool() {
+		t.Fatal("TeeVee issued a blocked request or opened an extra tuner")
+	}
+	p.MustEval(`()=>{holdTuning=true}`)
+	p.MustElementR("[data-channel-play]", "Test HD").MustClick()
+	waitForJSBool(t, p, `()=>waiting`)
 	p.MustEval(`()=>[...fdTest.state.windows.keys()].forEach(id=>fdTest.closeWindow(id))`)
-	waitForJSBool(t, p, `()=>stopped===2 && !document.querySelector('.fdx')`)
+	waitForJSBool(t, p, `()=>aborted===2 && !waiting && stopped===2 && !document.querySelector('.fdx') && !loadErrors.length`)
 }

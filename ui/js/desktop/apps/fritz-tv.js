@@ -23,12 +23,12 @@
             resolutionBucket: /\bHD\b/i.test(c.name) ? 'hd' : 'sd', quality: '', label: '', url: ''
         }));
     }
-    async function acquire(entry, convert) {
+    async function acquire(entry, convert, signal) {
         const channel = entry.channelID;
         // Let the previous player release the tuner before retrying this station.
         if (releasing.has(channel)) await releasing.get(channel);
         const transcode = !!convert || needsConversion.has(channel);
-        const lease = await request('tv/sessions', { channel, convert: transcode });
+        const lease = await request('tv/sessions', { channel, convert: transcode }, signal);
         let owners = 1;
         return {
             url: lease.url,

@@ -390,7 +390,7 @@
         'ha-switchboard': { styles: appStyles('/css/ha-switchboard.css'), scripts: ['/js/desktop/apps/ha-switchboard.js'] },
         'fritz-deluxe': {
             styles: appStyles('/css/desktop-app-fritz-deluxe.css'),
-            scripts: ['/js/vendor/hls.min.js', '/js/desktop/core/media-helpers.js', '/js/desktop/apps/teevee-catalog.js', '/js/desktop/apps/fritz-tv.js', '/js/desktop/apps/teevee.js', '/js/desktop/apps/fritz-deluxe.js']
+            scripts: ['/js/vendor/hls.min.js', '/js/desktop/core/media-helpers.js', '/js/desktop/apps/teevee-catalog.js', '/js/desktop/apps/teevee-playback.js', '/js/desktop/apps/fritz-tv.js', '/js/desktop/apps/fritz-deluxe.js']
         },
         'files': {
             styles: appStyles('/css/desktop-app-file-manager.css'),
@@ -561,7 +561,7 @@
         },
         'teevee': {
             styles: appStyles('/css/teevee.css'),
-            scripts: ['/js/vendor/hls.min.js', '/js/desktop/core/media-helpers.js', '/js/desktop/apps/teevee-crt.js', '/js/desktop/apps/teevee-catalog.js', '/js/desktop/apps/fritz-tv.js', '/js/desktop/apps/teevee.js']
+            scripts: ['/js/vendor/hls.min.js', '/js/desktop/core/media-helpers.js', '/js/desktop/apps/teevee-crt.js', '/js/desktop/apps/teevee-catalog.js', '/js/desktop/apps/teevee-playback.js', '/js/desktop/apps/fritz-tv.js', '/js/desktop/apps/teevee.js']
         },
         'looper': {
             styles: appStyles('/css/desktop-app-looper.css'),

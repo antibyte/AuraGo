@@ -7716,6 +7716,7 @@ registration lives in `internal/desktop/types.go`.
 - `fritz-deluxe.js` owns the router window. Default to Direct access, keep Classic selectable and retain visible FRITZ!OS menu guidance. Open only the router origin in a separate tab. Escape all device, contact, transcript and station data. Confirm consequential changes and keep both callback paths explicit.
 - Display TR-064 wireless security modes as familiar Wi-Fi names on all radios, including guest access. Keep the original value for unknown modes. Distinguish cable reception errors from public stream failures in both players.
 - `fritz-tv.js` shares station identities, browser favorites and a short-lived handoff with `teevee.js`. Transfer ownership of the current cable lease on successful playback. Keep the original player usable on failure. Never persist a stream URL or pass LAN streams to the public IPTV proxy. Release decoders, listeners and leases on disposal.
+- Both players cancel pending tuner requests on stop, replacement or disposal. Load `teevee-playback.js` before either player. Route external HLS manifests and subsequent HLS requests through the same-origin TeeVee proxy from the first request. Keep local playback, cable sessions and native HTTPS video direct. Preserve the explicit per-station CRT reconnect.
 - Both players may retry a cable decode failure once with conversion after releasing the original tuner. Keep this choice in memory per station. Skip shared leases, converted streams and network errors.
 - Verify `TestDesktopFritzDeluxeBrowser` and `TestDesktopFritzDeluxeShellBrowser` with the TeeVee browser and SIP phone tests. See `documentation/fritz-deluxe.md` for setup and device limitations.
 
@@ -8459,8 +8460,8 @@ registration lives in `internal/desktop/types.go`.
   stream identities, search and display labels. Catalog HTTP throws the
   sentinel `iptv-org HTTP` without a status. `fetchJSON` must
   not call `t()`. `loadCatalog` shows `desktop.teevee_catalog_error`.
-  Loaded lazily after `teevee-crt.js` and `teevee-catalog.js` (which exposes
-  `window.AuraTeeVeeCatalog`). Exposes `window.TeeVeeApp`. The real-shell
+  Loaded lazily after `teevee-crt.js`, `teevee-catalog.js` (`window.AuraTeeVeeCatalog`),
+  `teevee-playback.js` and `fritz-tv.js`. Exposes `window.TeeVeeApp`. The real-shell
   `TestDesktopTeeVeeBrowser` covers video, HLS/AES, origin fallback, controls and
   lifecycle; opt in with `AURAGO_RUN_BROWSER_SMOKE=1`. No child DOX file needed.
 - `game-maker-studio.js` - Game Maker Studio shell. The shell hosts

@@ -54,7 +54,7 @@
         const main = q('main'), dialog = q('dialog');
         let status = {}, caps = {}, page = 'overview', revision = '', data = {}, classic = readPref('layout', '') === 'classic';
         let disposed = false, epoch = 0, busy = false, timer, noticeTimer, callback, source, tvEntries = [], listLimit = 100;
-        let cable = [], online = [], channel, lease, hls, playEpoch = 0, loadingCatalog = false;
+        let cable = [], online = [], channel, lease, pendingTuner, hls, playEpoch = 0, loadingCatalog = false;
         const abort = new AbortController();
         const api = (path, body) => tv.request(path, body, abort.signal);
         const btn = (action, text, value = '', cls = '', disabled = false) => `<button type="button" class="${cls}" data-do="${action}" data-value="${e(value)}" ${disabled ? 'disabled' : ''}>${text}</button>`;
@@ -392,25 +392,27 @@
         }
         function stop() {
             playEpoch++;
+            pendingTuner?.abort(); pendingTuner = null;
             hls?.destroy(); hls = null;
             const v = q('video');
             if (v) { v.onerror = null; v.pause(); v.removeAttribute('src'); v.load(); }
             lease?.release(); lease = null; channel = null;
             if (q('[data-playing]')) q('[data-playing]').textContent = f('live');
         }
-        async function watch(entry, retryViaProxy = false) {
+        async function watch(entry) {
             stop();
             const n = playEpoch, v = q('video');
             const unavailable = entry.cable ? f('cable_error') : tr('teevee_stream_unavailable');
             q('[data-playing]').textContent = tr('teevee_buffering');
             try {
-                const stream = entry.cable ? await tv.acquire(entry,readPref('convert','')==='1') : null;
+                if (entry.cable) pendingTuner = new AbortController();
+                const stream = entry.cable ? await tv.acquire(entry,readPref('convert','')==='1',pendingTuner.signal) : null;
                 if (n !== playEpoch) { stream?.release(); return; }
+                pendingTuner = null;
                 lease = stream; channel = entry;
                 const src = lease?.url || entry.url;
-                const player = window.TeeVeeApp.playback;
-                const proxied = !entry.cable && player.useProxy(src,retryViaProxy);
-                const url = proxied ? player.streamPlaybackURL(src,true) : src;
+                const player = window.AuraTeeVeePlayback;
+                const url = entry.cable ? src : player.streamPlaybackURL(src);
                 const failed = decode => {
                     if (n !== playEpoch) return;
                     if (decode && lease?.retryWithConversion()) return watch(entry);
@@ -419,12 +421,10 @@
                 };
                 v.onerror = () => failed(v.error?.code === 3 || v.error?.code === 4);
                 if (player.isHLSURL(src) && window.Hls?.isSupported()) {
-                    hls = entry.cable ? new window.Hls({maxBufferLength:18}) : player.createHls(proxied);
+                    hls = entry.cable ? new window.Hls({maxBufferLength:18}) : player.createHls();
                     hls.on(window.Hls.Events.ERROR,(_,ev) => {
                         if (!ev.fatal || n !== playEpoch) return;
-                        if (!entry.cable && !proxied && ev.type===window.Hls.ErrorTypes.NETWORK_ERROR && player.canProxy(src)) {
-                            watch(entry,true);
-                        } else failed(ev.type === window.Hls.ErrorTypes.MEDIA_ERROR);
+                        failed(ev.type === window.Hls.ErrorTypes.MEDIA_ERROR);
                     });
                     hls.loadSource(url); hls.attachMedia(v);
                 } else v.src = url;

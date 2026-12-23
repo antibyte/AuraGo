@@ -333,6 +333,95 @@ func TestFritzDeluxeVoicemailLifecycle(t *testing.T) {
 	}
 }
 
+func TestFritzDeluxeTVStartup(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		want int
+	}{
+		{"ready", http.StatusOK},
+		{"early exit", http.StatusBadGateway},
+		{"timeout", http.StatusGatewayTimeout},
+		{"abandoned", 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			d := newDeluxeSession(t.Context(), deluxeProfile{}, false)
+			defer d.close()
+			ctx, cancel := context.WithCancel(d.ctx)
+			defer cancel()
+			r := httptest.NewRequestWithContext(t.Context(), "POST", deluxeRoot+"tv/sessions", nil)
+			owner := &http.Cookie{Name: sessionCookieName, Value: "viewer"}
+			r.AddCookie(owner)
+			st := &deluxeStream{id: deluxeID(), dir: t.TempDir(), owner: deluxeViewer(r), converted: true, cancel: cancel, done: make(chan struct{})}
+			d.streams[st.id] = st
+			timeout := 3 * time.Second
+			const manifest = "#EXTM3U\n#EXTINF:2,\nseg0.ts\n"
+			switch tc.name {
+			case "ready", "early exit":
+				if err := os.WriteFile(filepath.Join(st.dir, "index.m3u8"), []byte(manifest), 0600); err != nil {
+					t.Fatal(err)
+				}
+				if tc.name == "early exit" {
+					close(st.done)
+				}
+			case "timeout":
+				timeout = 10 * time.Millisecond
+			case "abandoned":
+				requestCtx, abandon := context.WithCancel(r.Context())
+				r = r.WithContext(requestCtx)
+				abandon()
+			}
+			w := httptest.NewRecorder()
+			st.publish(w, r, timeout)
+			if tc.want == 0 {
+				if ctx.Err() == nil || w.Body.Len() != 0 {
+					t.Fatal("abandoned startup must cancel the tuner without publishing a response")
+				}
+				return
+			}
+			if w.Code != tc.want {
+				t.Fatalf("got status %d, want %d", w.Code, tc.want)
+			}
+			if tc.want != http.StatusOK {
+				if strings.Contains(w.Body.String(), st.id) || !strings.Contains(w.Body.String(), "unavailable") {
+					t.Fatal("failed startup advertised a lease or omitted its error")
+				}
+				if tc.name == "timeout" && ctx.Err() == nil {
+					t.Fatal("timed out tuner is still running")
+				}
+				return
+			}
+			var lease struct {
+				ID, URL   string
+				Converted bool
+			}
+			if json.Unmarshal(w.Body.Bytes(), &lease) != nil || lease.ID != st.id || !lease.Converted || lease.URL != deluxeRoot+"tv/sessions/"+st.id+"/index.m3u8" {
+				t.Fatal("unexpected cable lease")
+			}
+			for _, method := range []string{"GET", "DELETE"} {
+				path := st.id
+				if method == "GET" {
+					path += "/index.m3u8"
+				}
+				req := httptest.NewRequest(method, deluxeRoot+"tv/sessions/"+path, nil)
+				other := httptest.NewRecorder()
+				d.serveStream(other, req, path)
+				if other.Code != http.StatusNotFound || ctx.Err() != nil {
+					t.Fatalf("another viewer could %s this stream", method)
+				}
+				req.AddCookie(owner)
+				result := httptest.NewRecorder()
+				d.serveStream(result, req, path)
+				if method == "GET" && (result.Code != http.StatusOK || result.Body.String() != manifest) {
+					t.Fatal("first manifest was not available at publication")
+				}
+				if method == "DELETE" && (result.Code != http.StatusNoContent || ctx.Err() == nil) {
+					t.Fatal("owner could not release the stream")
+				}
+			}
+		})
+	}
+}
+
 func TestFritzDeluxeHLS(t *testing.T) {
 	bin, err := exec.LookPath("ffmpeg")
 	if err != nil {

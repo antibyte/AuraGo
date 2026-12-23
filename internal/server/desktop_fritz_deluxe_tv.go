@@ -21,9 +21,11 @@ import (
 
 type deluxeChannel struct{ ID, Name, Query string }
 type deluxeStream struct {
-	dir, owner string
-	cancel     context.CancelFunc
-	last       atomic.Int64
+	id, dir, owner string
+	converted      bool
+	done           chan struct{}
+	cancel         context.CancelFunc
+	last           atomic.Int64
 }
 
 var deluxeTune = regexp.MustCompile(`^[a-zA-Z0-9.,_-]{1,512}$`)
@@ -145,18 +147,20 @@ func (d *deluxeSession) channels(w http.ResponseWriter) {
 	}
 	deluxeJSON(w, map[string]any{"channels": list, "revision": d.generation})
 }
-func (d *deluxeSession) tvCommand(w http.ResponseWriter, r *http.Request, cfg *config.Config, s *Server, path string) {
+
+// tvCommand runs with d.mu held. Only a new tuner needs a deferred response.
+func (d *deluxeSession) tvCommand(w http.ResponseWriter, r *http.Request, cfg *config.Config, s *Server, path string) *deluxeStream {
 	var input struct {
 		Playlist, Channel, Revision string
 		Convert                     bool
 	}
 	if !deluxeBody(w, r, &input) {
-		return
+		return nil
 	}
 	if path == "channels" {
 		if input.Revision != d.generation {
 			jsonError(w, "conflict", 409)
-			return
+			return nil
 		}
 		raw := input.Playlist
 		if raw == "" {
@@ -165,22 +169,22 @@ func (d *deluxeSession) tvCommand(w http.ResponseWriter, r *http.Request, cfg *c
 		list := deluxeCableList(raw, d.profile.Router)
 		if len(list) == 0 {
 			jsonError(w, "playlist", 422)
-			return
+			return nil
 		}
 		old := d.profile.Channels
 		d.profile.Channels = list
 		if d.persist(r.Context(), s) != nil {
 			d.profile.Channels = old
 			jsonError(w, "save_failed", 500)
-			return
+			return nil
 		}
 		d.generation = deluxeID()
 		d.channels(w)
-		return
+		return nil
 	}
 	if len(d.streams) >= 4 {
 		jsonError(w, "busy", 429)
-		return
+		return nil
 	}
 	for _, ch := range d.profile.Channels {
 		if ch.ID != input.Channel {
@@ -189,39 +193,74 @@ func (d *deluxeSession) tvCommand(w http.ResponseWriter, r *http.Request, cfg *c
 		src := deluxeCableSource(r.Context(), d.profile.Connection.Host, ch.Query)
 		if src == "" {
 			jsonError(w, "unavailable", 502)
-			return
+			return nil
 		}
 		bin, e := mediabins.Resolve(cfg.Tools.MediaConversion.FFmpegPath, []string{"ffmpeg"})
 		if e != nil {
 			jsonError(w, "ffmpeg", 503)
-			return
+			return nil
 		}
 		dir, e := os.MkdirTemp("", "aurago-dvbc-")
 		if e != nil {
 			jsonError(w, "unavailable", 500)
-			return
+			return nil
 		}
-		id := deluxeID()
 		ctx, cancel := context.WithCancel(d.ctx)
-		st := &deluxeStream{dir: dir, cancel: cancel, owner: deluxeViewer(r)}
+		st := &deluxeStream{id: deluxeID(), dir: dir, cancel: cancel, owner: deluxeViewer(r), done: make(chan struct{})}
 		st.last.Store(time.Now().Unix())
 		args := []string{"-nostdin", "-loglevel", "error", "-protocol_whitelist", "rtsp,rtp,udp,tcp", "-rtsp_transport", "udp", "-rtsp_flags", "filter_src", "-timeout", "10000000", "-i", src}
-		converted := input.Convert || !strings.Contains(strings.ToUpper(ch.Name), "HD")
-		args = append(args, deluxeHLSArgs(converted)...)
+		st.converted = input.Convert || !strings.Contains(strings.ToUpper(ch.Name), "HD")
+		args = append(args, deluxeHLSArgs(st.converted)...)
 		cmd := exec.CommandContext(ctx, bin, args...)
 		cmd.Dir = dir
 		if r.Context().Err() != nil || cmd.Start() != nil {
 			cancel()
 			os.RemoveAll(dir)
 			jsonError(w, "ffmpeg", 503)
-			return
+			return nil
 		}
-		d.streams[id] = st
-		go d.monitorTV(ctx, id, st, cmd)
-		deluxeJSON(w, map[string]any{"id": id, "url": deluxeRoot + "tv/sessions/" + id + "/index.m3u8", "converted": converted})
-		return
+		d.streams[st.id] = st
+		go d.monitorTV(ctx, st, cmd)
+		return st
 	}
 	jsonError(w, "unavailable", 404)
+	return nil
+}
+
+// FFmpeg atomically renames the first playlist after writing its first segment.
+// A process that merely started may still fail during RTSP setup.
+func (st *deluxeStream) publish(w http.ResponseWriter, r *http.Request, timeout time.Duration) {
+	deadline := time.NewTimer(timeout)
+	defer deadline.Stop()
+	poll := time.NewTicker(150 * time.Millisecond)
+	defer poll.Stop()
+	playlist := filepath.Join(st.dir, "index.m3u8")
+	for {
+		select {
+		case <-r.Context().Done():
+			st.cancel()
+			return
+		case <-st.done:
+			jsonError(w, "unavailable", http.StatusBadGateway)
+			return
+		case <-deadline.C:
+			st.cancel()
+			jsonError(w, "unavailable", http.StatusGatewayTimeout)
+			return
+		case <-poll.C:
+			if info, err := os.Stat(playlist); err != nil || info.Size() == 0 {
+				continue
+			}
+			select {
+			case <-st.done:
+				jsonError(w, "unavailable", http.StatusBadGateway)
+			default:
+				st.last.Store(time.Now().Unix())
+				deluxeJSON(w, map[string]any{"id": st.id, "url": deluxeRoot + "tv/sessions/" + st.id + "/index.m3u8", "converted": st.converted})
+			}
+			return
+		}
+	}
 }
 func deluxeHLSArgs(convert bool) []string {
 	a := []string{"-map", "0:v:0", "-map", "0:a:0?", "-sn", "-dn"}
@@ -241,14 +280,13 @@ func deluxeViewer(r *http.Request) string {
 	}
 	return fb.Fingerprint(values...)
 }
-func (d *deluxeSession) monitorTV(ctx context.Context, id string, st *deluxeStream, cmd *exec.Cmd) {
-	done := make(chan struct{})
-	go func() { _ = cmd.Wait(); close(done) }()
+func (d *deluxeSession) monitorTV(ctx context.Context, st *deluxeStream, cmd *exec.Cmd) {
+	go func() { _ = cmd.Wait(); close(st.done) }()
 	defer func() {
 		st.cancel()
-		<-done
+		<-st.done
 		d.mu.Lock()
-		delete(d.streams, id)
+		delete(d.streams, st.id)
 		d.mu.Unlock()
 		os.RemoveAll(st.dir)
 	}()
@@ -256,7 +294,7 @@ func (d *deluxeSession) monitorTV(ctx context.Context, id string, st *deluxeStre
 	defer tick.Stop()
 	for {
 		select {
-		case <-done:
+		case <-st.done:
 			return
 		case <-ctx.Done():
 			return
@@ -287,25 +325,6 @@ func (d *deluxeSession) serveStream(w http.ResponseWriter, r *http.Request, path
 	}
 	file := filepath.Join(st.dir, name)
 	if name == "index.m3u8" {
-		// Wait only for the initial playlist. HLS clients otherwise exhaust retries before the first keyframe.
-		for i := 0; i < 100; i++ {
-			if _, e := os.Stat(file); e == nil {
-				break
-			}
-			d.mu.Lock()
-			active := d.streams[id] == st
-			d.mu.Unlock()
-			if !active {
-				break
-			}
-			select {
-			case <-r.Context().Done():
-				return
-			case <-d.ctx.Done():
-				return
-			case <-time.After(150 * time.Millisecond):
-			}
-		}
 		w.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
 	} else {
 		w.Header().Set("Content-Type", "video/mp2t")

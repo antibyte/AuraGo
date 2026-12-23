@@ -18,6 +18,7 @@ func TestDesktopTeeVeeLazyAssetsAndRouting(t *testing.T) {
 		"'/js/desktop/core/media-helpers.js'",
 		"'/js/desktop/apps/teevee-crt.js'",
 		"'/js/desktop/apps/teevee-catalog.js'",
+		"'/js/desktop/apps/teevee-playback.js'",
 		"'/js/desktop/apps/teevee.js'",
 	} {
 		if !strings.Contains(loader, want) {
@@ -77,11 +78,11 @@ func TestDesktopTeeVeeAppMarkers(t *testing.T) {
 		"stream.user_agent",
 		"stream.referrer",
 		"function playChannel(entry, offer)",
-		"offer?.lease || await window.FritzTV.acquire(entry)",
+		"offer?.lease || await window.FritzTV.acquire(entry, false, state.pendingTuner.signal)",
 		"state.cableLease?.release()",
 		"window.Hls",
-		"xhrSetup: teeveeHlsXhrSetup",
-		"function teeveeCreateHls(forceProxy)",
+		"window.AuraTeeVeePlayback",
+		"hls.loadSource(entry.cable ? entry.url : streamPlaybackURL(entry.url))",
 		"requestFullscreen",
 		"AuraDesktopMediaSession",
 		"Stream unavailable",
@@ -390,28 +391,32 @@ func TestDesktopTeeVeeDisposeCleanupChain(t *testing.T) {
 	}
 }
 
-func TestDesktopTeeVeeUsesDirectHTTPSWithProxyFallback(t *testing.T) {
+func TestDesktopTeeVeeSharesStreamRouting(t *testing.T) {
 	t.Parallel()
 
 	app := readDesktopAssetText(t, "js/desktop/apps/teevee.js")
+	player := readDesktopAssetText(t, "js/desktop/apps/teevee-playback.js")
+	fritz := readDesktopAssetText(t, "js/desktop/apps/fritz-deluxe.js")
+	if !strings.Contains(app, "window.AuraTeeVeePlayback") || !strings.Contains(fritz, "window.AuraTeeVeePlayback") {
+		t.Fatal("both TV players must use the shared stream policy")
+	}
 	for _, want := range []string{
 		"/api/desktop/teevee/stream",
-		"function streamPlaybackURL(url, forceProxy)",
-		"location.protocol !== 'https:'",
-		"teeveeUnwrapStreamURL",
-		"teeveeHlsXhrSetup",
-		"teeveeCreateHls(useProxy)",
-		"data.type === window.Hls.ErrorTypes.NETWORK_ERROR",
-		"if (networkError && !useProxy && teeveeCanProxyStream(entry.url))",
+		"function streamPlaybackURL(",
+		"function upstreamURL(",
+		"xhrSetup(xhr, url)",
+	} {
+		if !strings.Contains(player, want) {
+			t.Fatalf("teevee-playback.js missing stream proxy marker %q", want)
+		}
+	}
+	for _, want := range []string{
 		"state.entries = [...state.entries.filter(e => e.cable), ...data.entries]",
 		"state.entries = [...rows, ...state.entries.filter(e => !e.cable)]",
 	} {
 		if !strings.Contains(app, want) {
 			t.Fatalf("teevee.js missing stream proxy marker %q", want)
 		}
-	}
-	if !strings.Contains(app, "return !!forceProxy || /^http:") {
-		t.Fatal("teevee must load HTTPS streams directly before retrying through the proxy")
 	}
 	if strings.Contains(app, "filterEntriesForPage") {
 		t.Fatal("teevee must not hide HTTP channels; use stream proxy instead")
