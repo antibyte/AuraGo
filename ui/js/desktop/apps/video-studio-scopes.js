@@ -6,7 +6,8 @@
     // - P.wireScopes(s) runs once, from appRender, and inserts two things:
     //   - the toggle [data-action="scopes"] in the transport, directly before "Render range exactly";
     //   - the dock .vs-scopes-dock, directly after the timeline stage.
-    //   The dock carries data-stage="timeline", so source mode hides it with the stage. Its section [data-scopes]
+    //   The dock stands beside the picture (on phones below it) and never changes the height of the timeline.
+    //   It carries data-stage="timeline", so source mode hides it with the stage. Its section [data-scopes]
     //   carries the open state. Without a project the toggle is disabled, and the CSS hides the dock.
     // - s.scopes = {open, show: Set of kinds, last, pending, dirty} is view state: never an undo step and never saved
     //   with the project. It is remembered per viewer in localStorage aurago.videoStudio.scopes
@@ -36,6 +37,22 @@
     const now = () => (typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now());
     const sizeOf = kind => (kind === 'histogram' ? M().HISTOGRAM : kind === 'waveform' ? M().WAVEFORM : M().VECTORSCOPE);
     const imageOf = (kind, analysis) => (kind === 'histogram' ? M().histogramImage(analysis) : kind === 'waveform' ? M().waveformImage(analysis) : M().vectorscopeImage(analysis));
+    // The numbers and letters at the lines of a graticule, in percent of the figure. The lines themselves are drawn by
+    // VideoStudioScopeMath.graticule; the text is HTML, so it stays sharp.
+    const SCALES = Object.freeze({
+        histogram: [['0', 0, 100], ['25', 25, 100], ['50', 50, 100], ['75', 75, 100], ['100', 100, 100]],
+        waveform: [['100', 0, 0], ['75', 0, 25], ['50', 0, 50], ['25', 0, 75], ['0', 0, 100]]
+    });
+    // The letters beside the six targets of the vectorscope: red, magenta, blue, cyan, green, yellow.
+    const TARGET_LETTERS = Object.freeze([['R', 1, 0, 0], ['M', 1, 0, 1], ['B', 0, 0, 1], ['C', 0, 1, 1], ['G', 0, 1, 0], ['Y', 1, 1, 0]]);
+    function scaleMarkup(kind) {
+        const marks = kind === 'vectorscope' ? TARGET_LETTERS.map(([letter, r, g, b]) => {
+            // On the ray of the 75 % target, a little further in.
+            const { cb, cr } = M().chroma(r * 191.25, g * 191.25, b * 191.25), reach = Math.hypot(cb, cr), out = (reach - 0.09) / reach;
+            return [letter, 50 + cb * out * 100, 50 - cr * out * 100];
+        }) : SCALES[kind];
+        return `<span class="vs-scope-scale" aria-hidden="true">${marks.map(([text, x, y]) => `<i style="left:${Number(x).toFixed(1)}%;top:${Number(y).toFixed(1)}%">${text}</i>`).join('')}</span>`;
+    }
     function savePrefs(s) { P.writePref(PREF_SCOPES, JSON.stringify({ open: s.scopes.open, show: M().KINDS.filter(kind => s.scopes.show.has(kind)) })); }
 
     // Inserts the toggle and the dock and reads the stored preference. Returns false when the panel is wired already, or
@@ -47,7 +64,7 @@
         const label = (key, fallback) => esc(s, tr(s, key, fallback)), id = esc(s, 'vs-scopes-' + s.id);
         range.insertAdjacentHTML('beforebegin', `<button type="button" data-action="scopes" aria-expanded="false" aria-controls="${id}" aria-label="${label('scopes', 'Scopes')}" title="${label('scopesHint', 'Show the histogram, waveform and vectorscope of the preview')}">${icon('scopes', 17)}</button>`);
         const buttons = M().KINDS.map(kind => `<button type="button" data-scope="${kind}" aria-pressed="true">${label(LABELS[kind][0], LABELS[kind][1])}</button>`).join('');
-        const tiles = M().KINDS.map(kind => `<figure class="vs-scope" data-scope-tile="${kind}"><canvas data-scope-canvas="${kind}" width="${sizeOf(kind).width}" height="${sizeOf(kind).height}" role="img" aria-label="${label(LABELS[kind][2], LABELS[kind][3])}"></canvas></figure>`).join('');
+        const tiles = M().KINDS.map(kind => `<figure class="vs-scope" data-scope-tile="${kind}"><canvas data-scope-canvas="${kind}" width="${sizeOf(kind).width}" height="${sizeOf(kind).height}" role="img" aria-label="${label(LABELS[kind][2], LABELS[kind][3])}"></canvas>${scaleMarkup(kind)}<figcaption aria-hidden="true">${label(LABELS[kind][0], LABELS[kind][1])}</figcaption></figure>`).join('');
         stage.insertAdjacentHTML('afterend', `<div class="vs-scopes-dock" data-stage="timeline"><section class="vs-scopes" id="${id}" data-scopes role="region" aria-label="${label('scopes', 'Scopes')}" hidden><div class="vs-segmented vs-scopes-bar" role="group" aria-label="${label('scopesShow', 'Scopes to show')}">${buttons}</div><div class="vs-scopes-tiles" role="group" aria-label="${label('scopes', 'Scopes')}" tabindex="0">${tiles}</div></section></div>`);
         const stored = M().prefs(P.readPref(PREF_SCOPES));
         s.scopes = { open: stored.open, show: new Set(stored.show), last: 0, pending: false, dirty: false };
@@ -132,13 +149,18 @@
         return SCROLL_KEYS.has(event.key) && !!target.closest('.vs-scopes-tiles');
     }
 
-    // The dock is open, or the colour workspace shows its own scopes (they listen on P.onScopeFrame).
-    const wanted = s => s.scopes.open || s.workspace === 'colour' && !!(P.onScopeFrame && P.onScopeFrame.length);
+    // Somebody looks at the scopes: the dock of the edit workspace is open, or the colour workspace shows its own (they
+    // listen on P.onScopeFrame). Without a workspace (in a window that has none) the dock decides alone.
+    function scopesWanted(s) {
+        if (!s || !s.scopes) return false;
+        if (s.workspace === 'colour') return !!(P.onScopeFrame && P.onScopeFrame.length);
+        return s.scopes.open && (!s.workspace || s.workspace === 'edit');
+    }
     // The preview's onPaint hook (index §4.26.2). A paint reads only when it is due; readScopes turns a due paint during
     // a pending read into dirty. It never paints.
     function scopesAfterPaint(s) {
         const sc = s && s.scopes;
-        if (!sc || !wanted(s) || !s.preview || typeof s.preview.isPlaying !== 'function') return;
+        if (!sc || !scopesWanted(s) || !s.preview || typeof s.preview.isPlaying !== 'function') return;
         if (M().due(sc.last, now(), !!s.preview.isPlaying())) readScopes(s);
     }
 
@@ -150,14 +172,14 @@
     // Returns true when a read started.
     function readScopes(s) {
         const sc = s && s.scopes, preview = s && s.preview;
-        if (!sc || !wanted(s) || s.disposed || !s.project || s.stageMode === 'source' || !preview || typeof preview.readScaled !== 'function') return false;
+        if (!sc || !scopesWanted(s) || s.disposed || !s.project || s.stageMode === 'source' || !preview || typeof preview.readScaled !== 'function') return false;
         if (sc.pending) { sc.dirty = true; return false; }
         sc.pending = true; sc.dirty = false; sc.last = now();
         let request;
         try { request = Promise.resolve(preview.readScaled(M().SIZE.width, M().SIZE.height)); } catch (_) { request = Promise.resolve(null); }
         request.catch(() => null).then(frame => {
             sc.pending = false;
-            if (s.disposed || s.scopes !== sc || !wanted(s)) return;
+            if (s.disposed || s.scopes !== sc || !scopesWanted(s)) return;
             if (sc.open) drawScopes(s, frame);
             if (frame && P.notify) P.notify(P.onScopeFrame, s, frame);
             if (sc.dirty) readScopes(s);
@@ -195,5 +217,7 @@
         ctx.restore();
     }
 
-    Object.assign(P, { wireScopes, syncScopes, setScopesOpen, toggleScope, handleScopeClick, handleScopeKeys, scopesAfterPaint, readScopes, drawScopes });
+    // Coming back from another workspace the figures show the picture of then: read once more.
+    (P.onWorkspace = P.onWorkspace || []).push(s => { if (scopesWanted(s)) readScopes(s); });
+    Object.assign(P, { wireScopes, syncScopes, scopesWanted, setScopesOpen, toggleScope, handleScopeClick, handleScopeKeys, scopesAfterPaint, readScopes, drawScopes });
 })();

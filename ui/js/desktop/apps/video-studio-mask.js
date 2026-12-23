@@ -15,6 +15,8 @@
     //   - "rotate", ROTATE_KNOB px above the top edge;
     //   - "feather", F/2 below the bottom edge (at least FEATHER_KNOB px); a drag by d widens the ramp F by 2d.
     //   Dragging inside the shape moves the mask.
+    //   With Shift a move keeps to one axis, a corner keeps the shape and the rotate knob turns in steps of 15°; with Ctrl
+    //   the opposite edge follows; Escape takes the drag back.
     // - A drag moves only the overlay. pointerup commits once through VideoStudioKeyframeEdit.setMask with the values the
     //   gesture changed, so animated mask paths get a key at the playhead.
     // - P.handleMaskKeys (handleKeys, after P.handleCropKeys):
@@ -119,6 +121,28 @@
         } else if (handle === 'feather') out.feather = m.feather + 2 * ly / H;
         return settled(out, m);
     }
+    const OPPOSITE = { nw: 'se', n: 's', ne: 'sw', e: 'w', se: 'nw', s: 'n', sw: 'ne', w: 'e' };
+    // maskDrag with the modifier keys of the pointer (event).
+    function maskDragWith(mask, handle, dx, dy, box, event) {
+        const m = maskValues(mask), both = (event.ctrlKey || event.metaKey) && SIZE_HANDLES.has(handle);
+        if (event.shiftKey && handle === 'move') { if (Math.abs(dx) >= Math.abs(dy)) dy = 0; else dx = 0; }
+        if (event.shiftKey && SIZE_HANDLES.has(handle) && handle.length === 2) {
+            // Onto the diagonal of the mask, in its own directions.
+            const t = m.rotation * DEG, cos = Math.cos(t), sin = Math.sin(t), w = m.w * box.w * (handle.includes('e') ? 1 : -1), h = m.h * box.h * (handle.includes('s') ? 1 : -1);
+            const k = ((dx * cos + dy * sin) * w + (dy * cos - dx * sin) * h) / (w * w + h * h), lx = k * w, ly = k * h;
+            dx = lx * cos - ly * sin; dy = lx * sin + ly * cos;
+        }
+        const out = maskDrag(m, handle, dx, dy, box);
+        if (event.shiftKey && handle === 'rotate') out.rotation = Math.round(out.rotation / 15) * 15 + 0;
+        return both ? maskDrag(out, OPPOSITE[handle], -dx, -dy, box) : out;
+    }
+    // What the bubble says while a handle is dragged.
+    function maskText(m, handle) {
+        const percent = P.percentValue;
+        if (handle === 'rotate') return (Math.round(m.rotation * 10) / 10).toLocaleString(P.uiLocale()) + '°';
+        if (handle === 'feather') return percent(m.feather) + ' %';
+        return handle === 'move' ? `X ${percent(m.x)} %   Y ${percent(m.y)} %` : `${percent(m.w)} × ${percent(m.h)} %`;
+    }
     // One arrow key on the mask ('move'), a size handle, the rotate knob or the feather knob; null for other keys.
     function maskNudge(mask, handle, key, shift, box) {
         const arrow = ARROWS[key];
@@ -149,6 +173,11 @@
         shape.dataset.maskShape = g.mask.shape;
         shape.style.left = pct(m.x); shape.style.top = pct(m.y); shape.style.width = pct(m.w); shape.style.height = pct(m.h);
         shape.style.transform = m.rotation ? `rotate(${m.rotation}deg)` : '';
+        if (P.turnCursors) P.turnCursors(el, 'mask-handle', g.angle / DEG + m.rotation);
+        // Where the soft edge ends, half of it outside.
+        const soft = m.feather * g.box.h / 2 * scale, ring = shape.querySelector('[data-mask-soft]');
+        ring.hidden = soft < 3;
+        ring.style.inset = -soft - 1.5 + 'px';
         // The feather knob marks the outer end of the soft edge: F/2 below the bottom edge, at least FEATHER_KNOB px.
         shape.querySelector('[data-mask-handle="feather"]').style.top = `calc(100% + ${Math.max(FEATHER_KNOB, m.feather * g.box.h / 2 * scale)}px)`;
         const locale = P.uiLocale(), percent = value => (Math.round(value * 1000) / 10).toLocaleString(locale);
@@ -194,9 +223,13 @@
     }
     // One undo step with the values that changed (maskDrag and maskNudge return the others untouched); setMask keys
     // animated mask paths at the playhead, so a number that did not change must not reach it.
-    function commitMask(s, clipId, before, after) {
+    function changedValues(before, after) {
         const values = {};
         NUMBERS.forEach(key => { if (Math.abs(after[key] - before[key]) > 1e-9) values[key] = after[key]; });
+        return values;
+    }
+    function commitMask(s, clipId, before, after) {
+        const values = changedValues(before, after);
         if (!Object.keys(values).length) return false;
         return P.applyEdit(s, 'mask', project => window.VideoStudioKeyframeEdit.setMask(project, clipId, values, s.frame));
     }
@@ -218,7 +251,7 @@
         if (!mat || !anchor || s.q('[data-mask-box]')) return;
         const label = (key, fallback) => esc(s, tr(s, key, fallback)), signal = s.abort.signal;
         const handles = MASK_HANDLES.map(([id, key, fallback]) => `<button type="button" class="${SIZE_HANDLES.has(id) ? 'vs-mask-handle' : 'vs-mask-knob'}" data-mask-handle="${id}" aria-label="${label(key, fallback)}" title="${label(key, fallback)}"></button>`).join('');
-        anchor.insertAdjacentHTML('afterend', `<div class="vs-mask-box" data-mask-box role="group" aria-label="${label('maskMode', 'Edit mask in the preview')}" hidden><div class="vs-mask-shape" data-mask-shape="rect" tabindex="0" title="${label('maskBoxHint', HINT_TEXT)}">${handles}</div></div>`);
+        anchor.insertAdjacentHTML('afterend', `<div class="vs-mask-box" data-mask-box role="group" aria-label="${label('maskMode', 'Edit mask in the preview')}" hidden><div class="vs-mask-shape" data-mask-shape="rect" tabindex="0" aria-description="${label('maskBoxHint', HINT_TEXT)}"><i class="vs-mask-edge" aria-hidden="true"></i><i class="vs-mask-soft" data-mask-soft aria-hidden="true" hidden></i>${handles}</div></div>`);
         const el = s.q('[data-mask-box]'), shape = el.querySelector('[data-mask-shape]');
         shape.addEventListener('pointerdown', event => {
             const found = s.maskMode ? maskTarget(s) : null;
@@ -229,30 +262,51 @@
                 clipId: found.clip.id, handle: handle ? handle.dataset.maskHandle : 'move', x: event.clientX, y: event.clientY, geometry, values: geometry.mask,
                 kx: pw / (area.width || pw), ky: ph / (area.height || ph), scale: (area.height || ph) / ph, epoch: s.projectEpoch
             };
+            const clip = found.clip, kept = JSON.stringify({ mask: clip.mask, keyframes: clip.keyframes });
+            // Puts the clip back as it was; the edit itself is made once, at the end.
+            s.maskDrag.restore = () => { const old = JSON.parse(kept); ['mask', 'keyframes'].forEach(key => { if (old[key] === undefined) delete clip[key]; else clip[key] = old[key]; }); };
+            s.timelineDragging = true;
+            clearTimeout(s.autosaveTimer);
             (handle || shape).focus({ preventScroll: true });
             try { shape.setPointerCapture(event.pointerId); } catch (_) { /* synthetic pointer */ }
             el.classList.add('is-dragging');
+            shape.style.cursor = handle ? handle.style.cursor || (handle.dataset.maskHandle === 'rotate' ? 'grabbing' : 'ns-resize') : '';
+            s.stageDrag = { last: event, move, cancel: () => finish({ type: 'pointercancel' }) };
+            if (P.tips) P.tips.hide(s);
             event.preventDefault(); event.stopPropagation();
         }, { signal });
-        shape.addEventListener('pointermove', event => {
+        const move = event => {
             const drag = s.maskDrag;
             if (!drag) return;
+            s.stageDrag.last = event;
             const delta = maskDragDelta((event.clientX - drag.x) * drag.kx, (event.clientY - drag.y) * drag.ky, drag.geometry.angle);
-            drag.values = Object.assign({}, drag.geometry.mask, maskDrag(drag.geometry.mask, drag.handle, delta.dx, delta.dy, { w: drag.geometry.box.w, h: drag.geometry.box.h, scale: drag.scale }));
+            drag.values = Object.assign({}, drag.geometry.mask, maskDragWith(drag.geometry.mask, drag.handle, delta.dx, delta.dy, { w: drag.geometry.box.w, h: drag.geometry.box.h, scale: drag.scale }, event));
+            // The picture follows at once.
+            drag.restore();
+            window.VideoStudioKeyframeEdit.setMask(s.project, drag.clipId, changedValues(drag.geometry.mask, drag.values), s.frame);
+            s.preview.seek(s.frame);
             drawMaskBox(s, el, drag.geometry, drag.values);
-        }, { signal });
+            P.stageBubble(s, maskText(drag.values, drag.handle), event.clientX, event.clientY);
+        };
+        shape.addEventListener('pointermove', move, { signal });
         const finish = event => {
             const drag = s.maskDrag;
             if (!drag) return;
-            s.maskDrag = null;
+            s.maskDrag = null; s.stageDrag = null; s.timelineDragging = false;
             el.classList.remove('is-dragging');
-            if (event.type !== 'pointercancel' && drag.epoch === s.projectEpoch) commitMask(s, drag.clipId, drag.geometry.mask, drag.values);
+            shape.style.cursor = '';
+            P.stageBubble(s, '');
+            drag.restore();
+            if (drag.epoch !== s.projectEpoch) return;
+            if (event.type === 'pointercancel' || !commitMask(s, drag.clipId, drag.geometry.mask, drag.values)) s.preview.seek(s.frame);
             updateMaskBox(s);
+            // pointerdown paused both.
+            if (s.dirty && !s.conflict) P.queueAutosave(s);
+            if (s.pendingRefresh) { s.pendingRefresh = false; P.refreshProject(s).catch(() => {}); }
         };
         shape.addEventListener('pointerup', finish, { signal });
         shape.addEventListener('pointercancel', finish, { signal });
         shape.addEventListener('lostpointercapture', () => { if (s.maskDrag) finish({ type: 'pointercancel' }); }, { signal });
-        window.addEventListener('blur', () => { if (s.maskDrag) finish({ type: 'pointercancel' }); }, { signal });
         // Clicks inside the overlay stay there: no clip picking under the picture (mat click) and no focus jump to the app.
         el.addEventListener('click', event => event.stopPropagation(), { signal });
     }
