@@ -385,7 +385,7 @@
                 // What a picture as wide as its column leaves, and the share the timeline gets at least.
                 const rest = available - overhead - (center.clientWidth - 2 * air) * ratio;
                 const share = compact ? clamp(H - 456, 200, 285) : Math.max(300, H * .383 - 23);
-                const auto = phone ? available - overhead - Math.min(W * .5625, H * .34) : Math.max(share, Math.min(H * .6, rest));
+                const auto = phone ? available - overhead - Math.min(W * .5625, Math.max(H * .34, H * .44 - 60)) : Math.max(share, Math.min(H * .6, rest));
                 minimum = Math.min(phone ? 180 : 156, Math.floor(available * .45));
                 maximum = Math.max(minimum, Math.floor(available - overhead - Math.min(150, available * .26)));
                 handle.setAttribute('aria-valuemin', String(minimum));
