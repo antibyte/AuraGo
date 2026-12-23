@@ -227,9 +227,11 @@ func TestDesktopCodeStudioRenderCostAndWindowWidth(t *testing.T) {
         const app=CodeStudioApp,target=csState(),id=target.windowId,root=csRoot();
         await app.openFile('/workspace/main.go',true,id);
         const tab=target.openTabs[0],tabs=root.querySelector('[data-tabs]'),observer=new MutationObserver(()=>{});
-        observer.observe(tabs,{childList:true});
+        observer.observe(tabs,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
         for(let i=0;i<20;i++)tab.view.dispatch({changes:{from:0,insert:'x'}});
-        const bounded=observer.takeRecords().length===1;observer.disconnect();
+        // The element of the tab stays, only its look changes, and that once: it is modified now.
+        const records=observer.takeRecords().map(record=>record.type+' '+record.target.className);observer.disconnect();
+        const bounded=records.join()==='attributes cs-tab active modified';
         root.style.width='600px';await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
         // The width of the app decides, not the one of the browser: the docks give their room to the editor.
         const narrow=innerWidth>1000&&root.dataset.mode==='overlay-sides'&&root.dataset.left==='closed'&&root.dataset.right==='closed'&&getComputedStyle(root.querySelector('.cs-dock[data-dock="left"]')).position==='absolute'&&root.querySelector('[data-editor]').clientWidth>500;

@@ -16,17 +16,25 @@
     flex: 1;
     gap: 2px;
     min-width: 0;
+    margin: 0 -2px;
+    padding: 0 2px;
     overflow: auto hidden;
+    overscroll-behavior-x: contain;
     scrollbar-width: none;
 }
 
+/* Tabs that go on beyond the edge fade out there. */
+.cs-tabs.is-cut-start { mask-image: linear-gradient(to right, transparent, #000 26px); }
+.cs-tabs.is-cut-end { mask-image: linear-gradient(to left, transparent, #000 26px); }
+.cs-tabs.is-cut-start.is-cut-end { mask-image: linear-gradient(to right, transparent, #000 26px calc(100% - 26px), transparent); }
+
 .cs-tab {
     position: relative;
-    display: inline-flex;
+    display: flex;
     flex: none;
     align-items: center;
     gap: 7px;
-    max-width: 240px;
+    max-width: 280px;
     height: var(--cs-tab);
     padding: 0 9px;
     border-radius: var(--cs-radius-control);
@@ -39,99 +47,98 @@
 .cs-tab:hover { background: var(--cs-hover); color: var(--cs-text); }
 .cs-tab.active { background: var(--cs-active); color: var(--cs-text); }
 .cs-tab:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
+.cs-tab [hidden] { display: none; }
+.cs-tab-sign { display: grid; flex: none; }
+.cs-tab-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+.cs-tab.is-preview .cs-tab-name { font-style: italic; }
+.cs-tab.is-gone .cs-tab-name { text-decoration: line-through; }
+.cs-tab.is-problem .cs-tab-sign { opacity: 0.45; }
+.cs-tab-context { flex: 0 1 auto; min-width: 0; max-width: 45%; overflow: hidden; color: var(--cs-muted); font-size: var(--cs-ui-small); text-overflow: ellipsis; white-space: nowrap; }
 
-.cs-tab-name,
-.cs-tab-context { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cs-tab-context { max-width: 50%; color: var(--cs-muted); font-size: var(--cs-ui-small); }
+/* A name that does not fit is cut before its end, so the type of the file stays readable. */
+.cs-cut { display: inline-flex; min-width: 0; max-width: 100%; white-space: pre; }
+.cs-cut-head { flex: 0 1 auto; min-width: 1.2em; overflow: hidden; text-overflow: ellipsis; }
+.cs-cut-tail { flex: none; }
 
-/* The pin and the mark of a changed file have their own room. The close button takes it while the pointer is on the tab, or
-   lies above the end of the name: a tab never changes its width under the pointer. */
-.cs-tab-end { display: grid; flex: none; place-items: center; min-width: 7px; }
+/* The end of a tab: 12 pixels for the cross of the active tab, for the mark of unsaved text or for the pin, so that nothing
+   moves when one takes the place of the other. The cross of a quiet tab lies over the end of its name while the pointer is
+   on it. */
+.cs-tab-end { display: grid; flex: none; place-items: center; width: 12px; }
 .cs-tab-end > * { grid-area: 1 / 1; }
-.cs-tab-end:not(:has(.cs-tab-pin, .cs-tab-modified)) { position: absolute; right: 5px; }
+.cs-tab:is(.active, .modified, .pinned, .is-alert) { padding-right: 8px; }
+.cs-tab:not(.active, .modified, .pinned, .is-alert) .cs-tab-end { position: absolute; right: 8px; }
 .cs-tab-pin { display: grid; color: var(--cs-soft); }
-.cs-tab-pin > svg { fill: currentColor; }
-.cs-tab.pinned.modified .cs-tab-pin { display: none; }
-.cs-tab-modified.cs-dot { background: var(--cs-accent); }
+.cs-tab-pin svg { fill: currentColor; }
+.cs-tab-modified.cs-dot { width: 7px; height: 7px; background: var(--cs-accent); }
+.cs-tab-alert { display: grid; color: var(--cs-warning); }
 
 .cs-tab-close {
     display: grid;
     place-items: center;
     width: 18px;
     height: 18px;
-    margin: 0 -5px;
+    margin: 0 -3px;
     border-radius: min(5px, var(--cs-corner));
-    background: var(--cs-active);
+    color: var(--cs-muted);
     opacity: 0;
 }
 
-.cs-tab-end:not(:has(.cs-tab-pin, .cs-tab-modified)) .cs-tab-close { margin: 0; box-shadow: -4px 0 5px var(--cs-active); }
-.cs-tab-close:hover { background: var(--cs-raise-3); }
+.cs-tab.active:not(.modified, .pinned, .is-alert) .cs-tab-close,
 .cs-tab:is(:hover, :focus-visible) .cs-tab-close { opacity: 1; }
 .cs-tab:is(:hover, :focus-visible) .cs-tab-end > :not(.cs-tab-close) { visibility: hidden; }
+.cs-tab:not(.active, .modified, .pinned, .is-alert) .cs-tab-close { background: var(--cs-active); box-shadow: -5px 0 5px var(--cs-active); }
+.cs-tab-close:hover { background: var(--cs-raise-3); color: var(--cs-text); }
 
-/* A finger does not hover: the active tab keeps its button. */
+/* A finger does not hover: the active tab shows its cross beside the mark. */
 @media (hover: none) {
-    .cs-tab.active .cs-tab-end { position: static; }
+    .cs-tab.active .cs-tab-end { display: flex; gap: 9px; justify-content: end; width: auto; }
+    .cs-tab.active .cs-tab-end > :not(.cs-tab-close) { visibility: visible; }
     .cs-tab.active .cs-tab-close { opacity: 1; }
-    .cs-tab.active .cs-tab-end > :not(.cs-tab-close) { visibility: hidden; }
 }
 
 .cs-tab.dragging { opacity: 0.45; }
 
-.cs-tab:is(.drag-over-left, .drag-over-right)::before {
+/* Where a dragged tab lands */
+.cs-tab:is(.drop-before, .drop-after)::before {
     content: "";
     position: absolute;
-    top: 3px;
-    bottom: 3px;
+    top: 2px;
+    bottom: 2px;
     left: -2px;
     width: 2px;
     border-radius: 1px;
     background: var(--cs-accent);
 }
 
-.cs-tab.drag-over-right::before { right: -2px; left: auto; }
+.cs-tab.drop-after::before { right: -2px; left: auto; }
 
 .cs-tab-tools { display: flex; flex: none; align-items: center; gap: 2px; margin-left: 6px; }
 .cs-tab-tools .cs-iconbtn[aria-pressed="true"] { background: var(--cs-active); color: var(--cs-text); }
 
-.cs-tab-toggle.cs-iconbtn {
+.cs-tab-toggle.cs-iconbtn:not([hidden]) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 3px;
     width: auto;
-    padding: 0 5px;
+    padding: 0 6px;
     font-size: var(--cs-ui-small);
     font-variant-numeric: tabular-nums;
 }
 
-/* ---- Tab picker ----------------------------------------------------------------------------------------------------- */
+/* ---- Lists with a filter: all tabs, the symbols of a file ------------------------------------------------------------ */
 
-.cs-tab-picker {
-    position: absolute;
-    z-index: 12;
-    top: calc(var(--cs-strip) + 2px);
-    right: 6px;
-    display: flex;
-    flex-direction: column;
-    width: min(390px, calc(100% - 12px));
-    max-height: min(510px, calc(100% - var(--cs-strip) - 8px));
-    overflow: hidden;
-    border: 1px solid var(--cs-line-2);
-    border-radius: min(10px, var(--cs-corner));
-    background: var(--cs-raise);
-    box-shadow: var(--cs-shadow);
-    color: var(--cs-text);
-}
+.cs-popover.cs-tab-picker { width: min(390px, calc(100vw - 16px)); }
+.cs-popover.cs-symbol-menu { width: min(320px, calc(100vw - 16px)); }
+.cs-popover:is(.cs-tab-picker, .cs-symbol-menu) { max-height: min(510px, calc(100vh - 16px)); }
 
-.cs-tab-filter { display: flex; flex: none; align-items: center; gap: 8px; padding: 7px 8px 7px 13px; border-bottom: 1px solid var(--cs-line); color: var(--cs-muted); }
+.cs-tab-filter { display: flex; align-items: center; gap: 9px; height: 38px; padding: 0 13px; border-bottom: 1px solid var(--cs-line); color: var(--cs-muted); }
 .cs-tab-filter:focus-within { box-shadow: inset 0 -1px var(--cs-focus); }
 
-.cs-tab-filter input {
+.cs-popover .cs-tab-filter input {
     flex: 1;
     min-width: 0;
-    height: 24px;
+    height: 26px;
     padding: 0;
     border: 0;
     background: none;
@@ -142,9 +149,10 @@
 }
 
 .cs-tab-filter input::placeholder { color: var(--cs-muted); opacity: 1; }
-.cs-tab-results { min-height: 0; padding: 4px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.cs-tab-results,
+.cs-symbol-list { padding: 4px; }
 
-.cs-tab-results :is(h4, p) {
+:is(.cs-tab-results, .cs-symbol-list) :is(h4, p) {
     display: flex;
     justify-content: space-between;
     margin: 0;
@@ -165,26 +173,29 @@
     gap: 10px;
     min-width: 0;
     margin: 0;
-    padding: 6px 10px;
+    padding: 5px 9px;
     border: 0;
     border-radius: inherit;
     background: none;
     box-shadow: none;
-    color: inherit;
+    color: var(--cs-text);
     font: inherit;
     text-align: left;
     cursor: pointer;
 }
 
 .cs-tab-row [data-pick]:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
-.cs-tab-row-text { flex: 1; min-width: 0; }
-.cs-tab-row-text > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cs-tab-row-text strong { font-weight: 500; }
+.cs-tab-row-text { display: grid; flex: 1; min-width: 0; }
+.cs-tab-row-text > * { display: flex; min-width: 0; font-weight: 500; }
+.cs-tab-row-text small { color: var(--cs-muted); font-size: var(--cs-ui-small); font-weight: 400; }
 .cs-tab-row [aria-current="true"] strong { font-weight: 600; }
-.cs-tab-row-text small { color: var(--cs-muted); font-size: var(--cs-ui-small); }
+.cs-tab-row [data-pick] > .cs-icon:last-child { color: var(--cs-warning); }
 .cs-pin-action[aria-pressed="true"] { color: var(--cs-text); }
 .cs-pin-action[aria-pressed="true"] svg { fill: currentColor; }
-.cs-tab-footer { flex: none; padding: 5px 8px; border-top: 1px solid var(--cs-line); text-align: right; }
+.cs-tab-footer { padding: 5px 8px; border-top: 1px solid var(--cs-line); text-align: right; }
+
+.cs-symbol-list > .cs-row { width: 100%; padding-left: calc(6px + var(--cs-depth, 0) * 14px); }
+.cs-symbol-line { flex: none; color: var(--cs-muted); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; }
 
 /* ---- Breadcrumbs ---------------------------------------------------------------------------------------------------- */
 
@@ -192,20 +203,38 @@
     display: flex;
     flex: none;
     align-items: center;
-    gap: 3px;
     height: 24px;
-    padding: 0 11px;
+    padding: 0 10px;
     overflow: hidden;
     border-bottom: 1px solid var(--cs-line);
     color: var(--cs-muted);
     font-size: var(--cs-ui-small);
 }
 
-.cs-crumbs:empty { display: none; }
-.cs-crumb { flex: none; padding: 1px 3px; border-radius: min(4px, var(--cs-corner)); }
-button.cs-crumb:hover { background: var(--cs-active); color: var(--cs-text); }
+.cs-crumbs[hidden],
+.cs-crumb-part[hidden] { display: none; }
+.cs-crumb-part { display: flex; flex: none; align-items: center; }
+.cs-crumb-part:is([data-crumb="file"], [data-crumb="symbol"]) { flex: 0 1 auto; min-width: 0; }
+.cs-crumb-sep { display: grid; flex: none; margin: 0 1px; color: var(--cs-faint); }
+.cs-crumb-part:first-child > .cs-crumb-sep,
+.cs-crumb-part[hidden]:first-child + .cs-crumb-part > .cs-crumb-sep { display: none; }
+
+.cs-crumb {
+    display: block;
+    min-width: 0;
+    height: 20px;
+    padding: 0 4px;
+    overflow: hidden;
+    border-radius: min(5px, var(--cs-corner));
+    line-height: 20px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cs-crumb:is(:hover, [aria-expanded="true"]) { background: var(--cs-active); color: var(--cs-text); }
+.cs-crumb:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
+.cs-crumb:is([data-symbol-kind="type"], [data-symbol-kind="class"]) { color: var(--cs-syn-type); }
 .cs-crumb.is-current { color: var(--cs-text); }
-.cs-crumb-sep { display: grid; flex: none; color: var(--cs-faint); }
 
 /* ---- Status bar ----------------------------------------------------------------------------------------------------- */
 
@@ -267,7 +296,29 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 
 @media (pointer: coarse) {
     .cs-status-item { height: 28px; }
-    .cs-crumbs { height: 32px; }
-    .cs-crumb { padding: 5px 6px; }
+    .cs-crumbs { height: 40px; }
+    .cs-crumb { height: 40px; padding: 0 7px; line-height: 40px; }
     .cs-tab-row { min-height: 44px; }
 }
+
+/* ---- Questions with several answers ---------------------------------------------------------------------------------- */
+
+.cs-modal.cs-ask { display: flex; flex-direction: column; gap: 6px; width: min(420px, calc(100vw - 32px)); max-height: calc(100vh - 48px); }
+.cs-ask-title { flex: none; margin: 0; color: var(--cs-text); font: 600 15px/1.4 var(--cs-ui-font); overflow-wrap: anywhere; }
+.cs-modal.cs-ask p { flex: none; color: var(--cs-soft); }
+
+.cs-ask-list {
+    min-height: 60px;
+    max-height: 220px;
+    margin: 6px 0 0;
+    padding: 6px 0;
+    overflow: auto;
+    border-radius: min(8px, var(--cs-corner));
+    background: var(--cs-isle);
+    list-style: none;
+    scrollbar-width: thin;
+}
+
+.cs-ask-list:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 1px; }
+.cs-ask-list > li { padding: 2px 12px; overflow: hidden; color: var(--cs-text); text-overflow: ellipsis; white-space: nowrap; }
+.cs-ask .cs-modal-actions { flex-flow: row wrap; flex: none; }

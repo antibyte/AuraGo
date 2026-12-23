@@ -20,7 +20,7 @@ func TestDesktopCodeStudioTabNavigation(t *testing.T) {
 			const open=path=>app.openFile('/workspace/'+path,true,id);
 			const current=()=>target.openTabs[target.activeTabIndex];
 			const el=selector=>root.querySelector(selector);
-			const picker=()=>el('[data-tab-picker]');
+			const picker=()=>document.querySelector('.cs-popover [data-tab-picker], .cs-popover[data-tab-picker]');
 			const input=()=>picker().querySelector('input');
 			const filter=s=>{input().value=s;input().dispatchEvent(new Event('input',{bubbles:true}));};
 			const tick=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
@@ -86,11 +86,11 @@ func TestDesktopCodeStudioTabNavigation(t *testing.T) {
 	snapshot("cs-tabs-standard")
 	check("the picker handles no match, arrows, Enter and Escape", `
 		filter('unknown-xyz');csKey(input(),{key:'Enter'});
-		if(picker().hidden||picker().querySelector('[data-pick]'))return false;
+		if(!picker()||picker().querySelector('[data-pick]'))return false;
 		filter('app.js');csKey(input(),{key:'ArrowDown'});csKey(input(),{key:'Enter'});
-		if(!picker().hidden||current().path!=='/workspace/docs/app.js')return false;
+		if(picker()||current().path!=='/workspace/docs/app.js')return false;
 		el('[data-tab-toggle]').click();csKey(input(),{key:'Escape'});
-		return picker().hidden && el('[data-tab-toggle]').getAttribute('aria-expanded')==='false';
+		return !picker() && el('[data-tab-toggle]').getAttribute('aria-expanded')==='false' && root.contains(document.activeElement);
 	`)
 	check("close saved protects pins and unsaved buffers and records no contents", `
 		current().view.dispatch({selection:{anchor:3,head:7}});
@@ -117,19 +117,22 @@ func TestDesktopCodeStudioTabNavigation(t *testing.T) {
 		root.closest('.vd-window').style.width='600px';
 		await open('package.json');await open('styles.css');await open('src/util/format.py');
 		el('[data-tab-toggle]').click();await tick();
-		const bounds=el('.cs-editor-isle').getBoundingClientRect(), panel=picker().getBoundingClientRect();
+		const panel=picker().closest('.cs-popover').getBoundingClientRect();
 		const tabs=el('[data-tabs]').getBoundingClientRect(), tab=el('.cs-tab.active').getBoundingClientRect();
-		return panel.width>180 && panel.left>=bounds.left && panel.right<=bounds.right && panel.bottom<=bounds.bottom
+		return panel.width>180 && panel.left>=0 && panel.right<=innerWidth && panel.top>=0 && panel.bottom<=innerHeight
 			&& tab.right<=tabs.right+1 && tab.left>=tabs.left-1 && picker().scrollWidth<=picker().clientWidth+1;
 	`)
 	snapshot("cs-tabs-fruity-narrow")
 	check("cancel keeps the dirty file, discard forgets edits, pins survive bulk close", `
 		csKey(input(),{key:'Escape'});
 		const closing=command('closeAllTabs');
-		document.querySelector('.cs-modal-backdrop [data-cancel]').click();
+		const question=()=>csWait(()=>document.querySelector('.cs-modal-backdrop [data-choice="save"]'));
+		const ask=(await question()).closest('.cs-modal-backdrop');
+		if(document.activeElement!==ask.querySelector('[data-choice="save"]'))return false;
+		ask.querySelector('[data-cancel]').click();
 		if(await closing||!target.openTabs.some(tab=>tab.modified))return false;
 		const discard=command('closeAllTabs');
-		document.querySelector('.cs-modal-backdrop [data-confirm]').click();
+		(await question()).closest('.cs-modal-backdrop').querySelector('[data-choice="discard"]').click();
 		await discard;
 		if(target.openTabs.length!==1||!current().pinned)return false;
 		el('[data-tab-toggle]').click();filter('main.go');

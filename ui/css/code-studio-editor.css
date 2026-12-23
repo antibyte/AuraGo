@@ -6,64 +6,148 @@
 .cs-editor > .cm-editor,
 .code-studio-split-pane > .cm-editor { height: 100%; }
 
-/* The steps in front outrank CodeMirror's own theme, which is added after this file. */
+/* The steps in front outrank CodeMirror's own theme, which is added after this file. Whole pixels keep every row crisp. */
 .code-studio .cs-editor .cm-editor { background: transparent; color: var(--cs-syn-plain); font-size: var(--cs-code-size); outline: 0; }
-.code-studio .cs-editor .cm-scroller { font-family: var(--cs-code-font); line-height: var(--cs-code-line); scrollbar-color: var(--cs-line-2) transparent; scrollbar-width: thin; }
-.code-studio .cs-editor .cm-content { padding: 4px 0 40vh; caret-color: var(--cs-cursor); }
-.code-studio .cs-editor .cm-line { padding: 0 14px 0 4px; }
+.code-studio .cs-editor .cm-scroller {
+    font-family: var(--cs-code-font);
+    line-height: var(--cs-code-line);
+    line-height: round(calc(var(--cs-code-size) * var(--cs-code-line)), 1px);
+    scrollbar-color: var(--cs-line-2) transparent;
+    scrollbar-width: thin;
+}
+.code-studio .cs-editor .cm-content { padding: 6px 0 40vh; caret-color: var(--cs-cursor); }
+.code-studio .cs-editor .cm-line { padding: 0 14px 0 0; }
+
+/* In front of the code: room for problems and breakpoints (20), the number (20 and more), folding and change marks (18).
+   Together 58 pixels, and no number ever lies under a sign. */
 .code-studio .cs-editor .cm-gutters { border: 0; background: var(--cs-isle); color: var(--cs-faint); }
-.code-studio .cs-editor .cm-lineNumbers .cm-gutterElement { min-width: 2.58em; margin-left: -0.43em; padding: 0; font-size: 0.93em; font-variant-numeric: tabular-nums; } /* room for four digits */
+.code-studio .cs-editor .cm-lineNumbers .cm-gutterElement { min-width: 20px; padding: 0; font-size: 0.923em; font-variant-numeric: tabular-nums; }
 .code-studio .cs-editor .cm-activeLine { background: var(--cs-current-line); }
 /* The mark of the line is opaque and lies over the selection, so it steps back while something is selected. */
 .code-studio .cs-editor .cm-scroller:has(> .cm-selectionLayer > .cm-selectionBackground) .cm-activeLine { background: none; }
 .code-studio .cs-editor .cm-activeLineGutter { background: var(--cs-current-line); color: var(--cs-text); }
-.code-studio .cs-editor .cm-cursor { border-left: 2px solid var(--cs-cursor); }
-.code-studio .cs-editor :is(.cm-selectionBackground, .cm-focused .cm-selectionBackground) { background: var(--cs-selection) !important; }
-.code-studio .cs-editor .cm-selectionMatch { background: var(--cs-active); }
-.code-studio .cs-editor .cm-searchMatch { border-radius: 2px; background: var(--cs-warning-soft); outline: 1px solid color-mix(in srgb, var(--cs-warning) 45%, transparent); }
-.code-studio .cs-editor .cm-searchMatch-selected { background: color-mix(in srgb, var(--cs-warning) 42%, transparent); }
-.code-studio .cs-editor .cm-focused .cm-matchingBracket { border-radius: 2px; background: var(--cs-selection); outline: 1px solid var(--cs-line-2); }
+.code-studio .cs-editor .cm-lineNumbers .cm-activeLineGutter { font-weight: 600; }
+.code-studio .cs-editor .cm-cursor { margin-left: -1px; border-left: 2px solid var(--cs-cursor); }
+.code-studio .cs-editor :is(.cm-selectionBackground, .cm-focused .cm-selectionBackground) { border-radius: 2px; background: var(--cs-selection) !important; }
+.code-studio .cs-editor .cm-focused .cm-selectionBackground { background: var(--cs-selection-strong) !important; }
+.code-studio .cs-editor .cm-selectionMatch { border-radius: 2px; background: var(--cs-active); }
+.code-studio .cs-editor .cm-focused .cm-matchingBracket { border-radius: 2px; background: var(--cs-selection); outline: 1px solid var(--cs-line-2); outline-offset: -1px; }
 .code-studio .cs-editor .cm-focused .cm-nonmatchingBracket { background: var(--cs-danger-soft); }
+.cs-cr-mark { margin-left: 1px; padding: 0 3px; border-radius: min(3px, var(--cs-corner)); background: var(--cs-raise-2); color: var(--cs-muted); font-size: 0.7em; }
 
-/* Problems of a line: a dot in the first gutter. */
-.code-studio .cs-editor .cm-gutter-lint { width: 14px; }
+/* Problems of a line */
+.code-studio .cs-editor .cm-gutter-lint { width: 20px; }
 .code-studio .cs-editor .cm-gutter-lint .cm-gutterElement { display: grid; place-items: center; padding: 0; }
 .code-studio .cs-editor .cm-lint-marker { width: 6px; height: 6px; border-radius: 50%; background: var(--cs-info); content: normal; cursor: pointer; }
 .code-studio .cs-editor .cm-lint-marker-warning { background: var(--cs-warning); }
 .code-studio .cs-editor .cm-lint-marker-error { background: var(--cs-danger); }
 
+/* The sign of a quick fix takes the place of the problem dot in its line. Its own gutter has no width, so that the code does
+   not move when a language server comes or goes. */
+.code-studio .cs-editor .cs-lsp-bulb-gutter { z-index: 1; order: -1; width: 0; overflow: visible; }
+.code-studio .cs-editor .cs-lsp-bulb-gutter .cm-gutterElement { width: 0; padding: 0; background: none; }
+.code-studio .cs-editor .cs-lsp-bulb-gutter .cm-gutterElement:has(.cs-lsp-bulb) { display: grid; place-items: center; width: 20px; background: var(--cs-isle); }
+.code-studio .cs-editor .cs-lsp-bulb-gutter .cm-activeLineGutter:has(.cs-lsp-bulb) { background: var(--cs-current-line); }
+.code-studio .cs-editor .cs-blame-gutter { order: -2; }
+.cs-lsp-bulb { display: grid; place-items: center; width: 18px; height: 18px; border-radius: min(5px, var(--cs-corner)); color: var(--cs-warning); cursor: pointer; }
+.cs-lsp-bulb:hover { background: var(--cs-raise-3); }
+
 /* Folding: the signs of open blocks show while the pointer is in the gutter. */
-.code-studio .cs-editor .cm-foldGutter .cm-gutterElement { width: 14px; padding: 0; color: var(--cs-muted); cursor: pointer; }
-.cs-fold-mark { display: grid; place-items: center; height: 100%; transition: opacity var(--cs-transition-fast); }
+.code-studio .cs-editor .cm-foldGutter .cm-gutterElement { width: 18px; padding: 0; color: var(--cs-muted); cursor: pointer; }
+.cs-fold-mark { display: grid; place-items: center; height: 100%; padding-left: 4px; transition: opacity var(--cs-transition-fast); }
 .cs-fold-mark[data-open="true"] { opacity: 0; }
 .cm-gutters:hover .cs-fold-mark[data-open="true"] { opacity: 1; }
 .cs-fold-mark:hover { color: var(--cs-text); }
-
 .code-studio .cs-editor .cm-foldPlaceholder { margin: 0 3px; padding: 0 6px; border: 0; border-radius: min(4px, var(--cs-corner)); background: var(--cs-raise-3); color: var(--cs-muted); }
 
-/* Small windows of the editor */
-.code-studio .cm-tooltip { overflow: hidden; border: 1px solid var(--cs-line-2); border-radius: min(8px, var(--cs-corner)); background: var(--cs-raise); box-shadow: var(--cs-shadow); color: var(--cs-text); font: 400 var(--cs-ui-size)/1.5 var(--cs-ui-font); }
-.code-studio .cm-tooltip.cm-tooltip-autocomplete > ul { max-height: 260px; padding: 4px; font: 400 12px/1.4 var(--cs-code-font); scrollbar-width: thin; }
-.code-studio .cm-tooltip.cm-tooltip-autocomplete > ul > li { display: flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: min(5px, var(--cs-corner)); color: var(--cs-soft); }
-.code-studio .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--cs-active); color: var(--cs-text); }
-.code-studio .cm-completionMatchedText { color: var(--cs-info); text-decoration: none; }
-.code-studio .cm-completionDetail { margin-left: auto; color: var(--cs-muted); font-style: normal; }
-.code-studio .cm-diagnostic { padding: 5px 10px; border-left: 2px solid var(--cs-danger); }
-.code-studio .cm-diagnostic-warning { border-left-color: var(--cs-warning); }
-.code-studio .cm-diagnostic-info { border-left-color: var(--cs-info); }
-.code-studio .cm-panels { border-color: var(--cs-line); background: var(--cs-raise); color: var(--cs-text); }
+/* ---- Lists and hints at the cursor ------------------------------------------------------------------------------------
+   They look like every other popover of the studio and lie in a layer over the window. */
+.cs-editor-tips { position: absolute; top: 0; left: 0; }
+.cs-editor-tips .cm-tooltip {
+    z-index: var(--vd-z-modal);
+    box-sizing: border-box;
+    overflow: hidden;
+    border: 1px solid var(--cs-line-2);
+    border-radius: var(--cs-radius-card);
+    background: var(--cs-raise);
+    box-shadow: var(--cs-shadow);
+    color: var(--cs-text);
+    color-scheme: var(--cs-scheme);
+    font: 400 var(--cs-ui-size)/1.5 var(--cs-ui-font);
+}
+.cs-editor-tips .cm-tooltip-section:not(:first-child) { border-top: 1px solid var(--cs-line); }
 
-.code-studio .cm-tooltip .cm-lsp-documentation { max-width: min(560px, 70vw); max-height: 320px; padding: 6px 10px; overflow: auto; scrollbar-width: thin; }
-.cm-lsp-documentation :is(p, pre) { margin: 4px 0; }
-.cm-lsp-documentation :is(pre, code) { font: 400 12px/1.5 var(--cs-code-font); }
-.cm-lsp-documentation pre { white-space: pre-wrap; word-break: break-word; }
-.cm-lsp-documentation a,
-.cm-lsp-signature-tooltip .cm-lsp-active-parameter { color: var(--cs-info); }
+.cs-editor-tips .cm-tooltip.cm-tooltip-autocomplete { overflow: visible; }
+.cs-editor-tips .cm-tooltip.cm-tooltip-autocomplete > ul { min-width: 220px; max-width: min(560px, calc(100vw - 24px)); max-height: 268px; padding: 4px; border-radius: inherit; font: 400 12.5px/1.4 var(--cs-code-font); scrollbar-width: thin; scrollbar-color: var(--cs-line-2) transparent; }
+.cs-editor-tips .cm-tooltip.cm-tooltip-autocomplete > ul > li { display: flex; align-items: center; gap: 8px; height: 24px; padding: 0 9px 0 7px; border-radius: min(6px, var(--cs-corner)); color: var(--cs-soft); line-height: 24px; }
+.cs-editor-tips .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--cs-active); color: var(--cs-text); }
+.cs-editor-tips .cm-completionLabel { overflow: hidden; text-overflow: ellipsis; }
+.cs-editor-tips .cm-completionMatchedText { color: var(--cs-accent); text-decoration: none; }
+.cs-editor-tips .cm-completionDetail { flex: 0 1 auto; min-width: 0; margin-left: auto; padding-left: 14px; overflow: hidden; color: var(--cs-muted); font-size: 11.5px; font-style: normal; text-overflow: ellipsis; }
+.cs-editor-tips .cm-tooltip.cm-completionInfo { width: max-content; max-width: 380px; margin: 0 4px; padding: 8px 11px; }
 
-/* It comes with the language server and lies over the fold column, so that the code never moves. */
-.code-studio .cs-editor .cs-lsp-bulb-gutter { width: 0; overflow: visible; }
-.code-studio .cs-editor .cs-lsp-bulb-gutter .cm-gutterElement { display: grid; place-items: center; width: 14px; margin-left: -12px; padding: 0; }
-.cs-lsp-bulb { display: grid; color: var(--cs-warning); cursor: pointer; }
+.cs-editor-tips .cm-diagnostic { margin: 0; padding: 7px 11px; border: 0; white-space: pre-wrap; }
+.cs-editor-tips .cm-diagnostic + .cm-diagnostic { border-top: 1px solid var(--cs-line); }
+.cs-editor-tips .cm-diagnostic::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--cs-danger); }
+.cs-editor-tips .cm-diagnostic-warning::before { background: var(--cs-warning); }
+.cs-editor-tips .cm-diagnostic-info::before { background: var(--cs-info); }
+.cs-editor-tips .cm-diagnosticSource { color: var(--cs-muted); font-size: var(--cs-ui-small); opacity: 1; }
+
+.cm-lsp-documentation { max-width: min(560px, calc(100vw - 24px)); max-height: 320px; padding: 8px 11px; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--cs-line-2) transparent; }
+.cm-completionInfo .cm-lsp-documentation { padding: 0; }
+.cm-lsp-documentation > :first-child { margin-top: 0; }
+.cm-lsp-documentation > :last-child { margin-bottom: 0; }
+.cm-lsp-documentation :is(p, pre, ul, ol, blockquote) { margin: 6px 0; }
+.cm-lsp-documentation :is(ul, ol) { padding-left: 20px; }
+.cm-lsp-documentation :is(h1, h2, h3, h4) { margin: 8px 0 4px; font: 600 var(--cs-ui-size)/1.45 var(--cs-ui-font); }
+.cm-lsp-documentation :is(pre, code) { color: var(--cs-syn-plain); font: 400 12.5px/1.55 var(--cs-code-font); }
+.cm-lsp-documentation :not(pre) > code { padding: 1px 4px; border-radius: min(4px, var(--cs-corner)); background: var(--cs-raise-2); }
+.cm-lsp-documentation pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.cm-lsp-documentation hr { height: 1px; margin: 8px -11px; border: 0; background: var(--cs-line); }
+.cm-lsp-documentation a { color: var(--cs-info); text-underline-offset: 3px; }
+.cs-editor-tips .cm-lsp-signature { padding: 7px 11px; font: 400 12.5px/1.55 var(--cs-code-font); }
+.cs-editor-tips .cm-lsp-active-parameter { color: var(--cs-accent); font-weight: 600; }
+
+/* ---- When a file cannot be shown or saved ------------------------------------------------------------------------------ */
+.cs-problem-page { height: 100%; outline: 0; }
+.cs-problem-page .cs-empty-title { max-width: 100%; overflow-wrap: anywhere; }
+
+/* It lies over the end of the editor: the code does not move while somebody reads or writes. */
+.cs-doc-notice {
+    position: absolute;
+    z-index: 6;
+    right: 16px;
+    bottom: 14px;
+    left: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    box-sizing: border-box;
+    width: fit-content;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 9px 9px 9px 13px;
+    border: 1px solid var(--cs-line-2);
+    border-radius: var(--cs-radius-card);
+    background: var(--cs-raise);
+    box-shadow: var(--cs-shadow);
+    color: var(--cs-text);
+    animation: cs-doc-notice-in 0.16s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+@keyframes cs-doc-notice-in { from { opacity: 0; translate: 0 6px; } }
+.cs-doc-notice.is-asking { animation: cs-doc-notice-ask 0.32s ease-out; }
+@keyframes cs-doc-notice-ask { 25% { translate: -5px 0; } 60% { translate: 4px 0; } }
+.cs-doc-notice-icon { display: grid; flex: none; color: var(--cs-warning); }
+.cs-doc-notice[data-cs-tone="danger"] .cs-doc-notice-icon { color: var(--cs-danger); }
+.cs-doc-notice-text { display: grid; flex: 1 1 240px; min-width: 0; }
+.cs-doc-notice-text > strong { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.cs-doc-notice-text > span { color: var(--cs-soft); }
+.cs-doc-notice-actions { display: flex; flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-left: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+    .cs-doc-notice, .cs-doc-notice.is-asking { animation: none; }
+}
 
 /* ---- Without CodeMirror ---- */
 .cs-textarea-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); height: 100%; min-height: 0; }

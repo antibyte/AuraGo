@@ -31,8 +31,8 @@
 
     function renderSplitPanes(editor, tab) {
         const panes = resolveSplitPaneTabs(tab);
-        if (panes.primary === panes.secondary && !isSourceTab(tab)) {
-            mountEditorKind(editorKindHost(editor), tab); // Something that is no file is there only once.
+        if (panes.primary === panes.secondary && (!isSourceTab(tab) || tab.problem)) {
+            mountTabEditor(editor, tab); // Something without a text is there only once.
             return;
         }
         const isHorizontal = state.splitMode === 'right';
@@ -61,10 +61,12 @@
             const shared = panes.primary;
             const link = { views: [], syncing: false };
             shared.viewLink = link;
+            shared.hosts = [pane1, pane2];
             shared.view = createEditorView(pane1, shared, link);
             shared.secondaryView = createEditorView(pane2, shared, link);
             shared.views = [shared.view, shared.secondaryView];
             link.views = shared.views;
+            renderTabNotice(shared);
         } else {
             mountTabEditor(pane1, panes.primary);
             mountTabEditor(pane2, panes.secondary);

@@ -64,7 +64,7 @@
     }
 
     function lspActOpenTab(path) {
-        return state.openTabs.find(tab => isSourceTab(tab) && tab.path === path) || null;
+        return state.openTabs.find(tab => isSourceTab(tab) && !tab.problem && tab.path === path) || null;
     }
 
     // The view that owns the undo history comes first: a split of one file links its second view to tab.view.
@@ -360,14 +360,14 @@
         return report;
     }
 
-    // An open tab takes the change in its buffer. A closed file is read, changed and written back with PUT.
+    // An open tab takes the change in its buffer. A closed file is read, changed and written back; the server refuses the
+    // write when something else changed the file in between.
     async function lspActApplyFile(target, file, label, settings) {
         const open = runWithInstance(target, () => lspActOpenTab(file.path));
         if (open) return runWithInstance(target, () => lspActApplyToTab(open, file, label, settings));
-        let content;
+        let read;
         try {
-            const result = await apiClient.file(file.path);
-            content = result && typeof result.content === 'string' ? result.content : '';
+            read = await apiClient.file(file.path);
         } catch (err) {
             return { ok: false, message: lspActFailure(label, err) };
         }
@@ -376,19 +376,21 @@
         const opened = runWithInstance(target, () => lspActOpenTab(file.path));
         if (opened) return runWithInstance(target, () => lspActApplyToTab(opened, file, label, settings));
         // Text with U+FFFD is not valid UTF-8; writing it back would corrupt the file.
-        if (content.includes(LSP_ACT_INVALID_TEXT)) {
+        const disk = DOC.splitDiskText(read && read.content);
+        if (!read || read.binary === true || disk.text.includes(LSP_ACT_INVALID_TEXT)) {
             return { ok: false, message: tr('codeStudio.replaceSkippedEncoding', '{{path}}: not plain UTF-8 text, skipped', { path: label }) };
         }
         let next;
         try {
-            next = CodeStudioLSPEdits.planTextEdits(content, file.batches).text;
+            next = DOC.joinDiskText(CodeStudioLSPEdits.planTextEdits(disk.text, file.batches).text, disk.eol);
         } catch (err) {
             return { ok: false, message: lspActFailure(label, err) };
         }
         if (!canWrite(target)) return { ok: false, message: label + ': ' + lspActReadOnlyText() };
         try {
-            await apiClient.writeFile(file.path, next);
+            await putFile(file.path, next, typeof read.sha === 'string' ? read.sha : undefined);
         } catch (err) {
+            if (DOC.saveErrorKind(err) === 'file_changed') return { ok: false, message: tr('codeStudio.lspFailStale', '{{path}}: changed while the language server was working', { path: label }) };
             return { ok: false, message: lspActFailure(label, err) };
         }
         // A tab opened after the write re-reads the file while its buffer is untouched.

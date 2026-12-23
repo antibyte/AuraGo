@@ -1,24 +1,37 @@
-    // Small shared dialogs: prompt, confirmation, the context menu of tabs and tree, and the focus trap they use.
-    // They are mounted on document.body and close with their window.
+    // Small shared dialogs and the focus trap they use. They are mounted on document.body and close with their window.
+    //
+    //   promptValue(title, value)      => the text, '' when given up
+    //   confirmValue(message, options) => true or false
+    //   askChoice(question)            => the id of the pressed button, 'cancel' for everything that is no answer
+    //   askUnsaved(tabs, options)      => 'save', 'discard' or 'cancel'
+    //
+    // A button that destroys something never has the first focus: Enter on a dialog nobody has read must do no harm.
 
-    function promptValue(title, value) {
+    let dialogSerial = 0;
+
+    // markup: the inside of the box. wire(box, close) connects it. Everything that is no answer closes with cancelValue.
+    function openStudioDialog({ tag = 'div', role = 'dialog', className = '', label = '', markup, wire, cancelValue }) {
         return new Promise(resolve => {
             const instance = state;
             const overlay = document.createElement('div');
             overlay.className = 'cs-modal-backdrop';
-            overlay.innerHTML = `<form class="cs-modal" role="dialog" aria-modal="true" aria-label="${esc(title)}">
-                <label>${esc(title)}<input name="value" value="${esc(value || '')}" autocomplete="off" spellcheck="false"></label>
-                <div class="cs-modal-actions">
-                    <button type="button" class="cs-btn" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
-                    <button type="submit" class="cs-btn is-primary">${esc(tr('desktop.ok', 'OK'))}</button>
-                </div>
-            </form>`;
+            const box = document.createElement(tag);
+            const id = 'cs-dialog-' + (++dialogSerial);
+            box.className = ('cs-modal ' + className).trim();
+            box.setAttribute('role', role);
+            box.setAttribute('aria-modal', 'true');
+            box.innerHTML = markup;
+            const title = box.querySelector('[data-dialog-title]');
+            const text = box.querySelector('[data-dialog-text]');
+            if (title) { title.id = id + '-title'; box.setAttribute('aria-labelledby', title.id); }
+            else if (label) box.setAttribute('aria-label', label);
+            if (text) { text.id = id + '-text'; box.setAttribute(title || label ? 'aria-describedby' : 'aria-labelledby', text.id); }
+            overlay.append(box);
             document.body.appendChild(overlay);
             const releaseFocus = trapDialogFocus(overlay);
-            const input = overlay.querySelector('input');
             let settled = false;
             let unregister = () => {};
-            const cleanup = result => {
+            const close = result => {
                 if (settled) return;
                 settled = true;
                 unregister();
@@ -26,72 +39,109 @@
                 releaseFocus();
                 resolve(result);
             };
-            runWithInstance(instance, () => {
-                unregister = registerDisposer(() => cleanup(''));
-            });
-            overlay.querySelector('form').addEventListener('submit', bind(event => {
-                event.preventDefault();
-                cleanup(input.value);
-            }));
-            overlay.querySelector('[data-cancel]').addEventListener('click', bind(() => cleanup('')));
-            overlay.addEventListener('click', bind(event => {
-                if (event.target === overlay) cleanup('');
-            }));
+            runWithInstance(instance, () => { unregister = registerDisposer(() => close(cancelValue)); });
+            // A press that starts on the text and ends beside the box is no click beside it.
+            let pressedBeside = false;
+            overlay.addEventListener('pointerdown', event => { pressedBeside = event.target === overlay; });
+            overlay.addEventListener('click', event => { if (event.target === overlay && pressedBeside) close(cancelValue); });
             overlay.addEventListener('keydown', event => {
-                if (event.key === 'Escape') {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    cleanup('');
-                }
+                if (event.key !== 'Escape' || event.isComposing) return;
+                event.preventDefault();
+                event.stopPropagation();
+                close(cancelValue);
             });
-            input.focus();
-            input.select();
+            wire(box, close);
         });
     }
 
-    function confirmValue(message, options) {
-        const settings = options || {};
-        const confirmLabel = settings.confirmLabel || tr('desktop.delete', 'Delete');
-        const confirmIcon = settings.confirmIcon || 'trash';
-        return new Promise(resolve => {
-            const instance = state;
-            const overlay = document.createElement('div');
-            overlay.className = 'cs-modal-backdrop';
-            overlay.innerHTML = `<div class="cs-modal" role="alertdialog" aria-modal="true">
-                <p>${esc(message)}</p>
+    function promptValue(title, value) {
+        return openStudioDialog({
+            tag: 'form', label: title, cancelValue: '',
+            markup: `<label>${esc(title)}<input name="value" value="${esc(value || '')}" autocomplete="off" spellcheck="false"></label>
                 <div class="cs-modal-actions">
                     <button type="button" class="cs-btn" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
-                    <button type="button" class="cs-btn is-danger" data-confirm>${csIcon(confirmIcon, 15)}<span>${esc(confirmLabel)}</span></button>
-                </div>
-            </div>`;
-            document.body.appendChild(overlay);
-            const releaseFocus = trapDialogFocus(overlay);
-            let settled = false;
-            let unregister = () => {};
-            const cleanup = result => {
-                if (settled) return;
-                settled = true;
-                unregister();
-                overlay.remove();
-                releaseFocus();
-                resolve(result);
-            };
-            runWithInstance(instance, () => {
-                unregister = registerDisposer(() => cleanup(false));
-            });
-            overlay.querySelector('[data-confirm]').addEventListener('click', bind(() => cleanup(true)));
-            overlay.querySelector('[data-cancel]').addEventListener('click', bind(() => cleanup(false)));
-            overlay.addEventListener('click', bind(event => {
-                if (event.target === overlay) cleanup(false);
-            }));
-            overlay.addEventListener('keydown', event => {
-                if (event.key === 'Escape') {
+                    <button type="submit" class="cs-btn is-primary">${esc(tr('desktop.ok', 'OK'))}</button>
+                </div>`,
+            wire(form, close) {
+                const input = form.querySelector('input');
+                form.addEventListener('submit', event => {
                     event.preventDefault();
-                    event.stopPropagation();
-                    cleanup(false);
-                }
-            });
-            overlay.querySelector('[data-confirm]').focus();
+                    close(input.value);
+                });
+                form.querySelector('[data-cancel]').addEventListener('click', () => close(''));
+                input.focus();
+                input.select();
+            }
+        });
+    }
+
+    // options: confirmLabel, confirmIcon, danger. Without danger: true or false the icon tells: a check mark confirms a plan,
+    // everything else takes something away.
+    function confirmValue(message, options) {
+        const settings = options || {};
+        const icon = settings.confirmIcon || 'trash';
+        const danger = typeof settings.danger === 'boolean' ? settings.danger : icon !== 'check';
+        return openStudioDialog({
+            role: 'alertdialog', cancelValue: false,
+            markup: `<p data-dialog-text>${esc(message)}</p>
+                <div class="cs-modal-actions">
+                    <button type="button" class="cs-btn" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
+                    <button type="button" class="cs-btn ${danger ? 'is-danger' : 'is-primary'}" data-confirm>${csIcon(icon, 15)}<span>${esc(settings.confirmLabel || tr('desktop.delete', 'Delete'))}</span></button>
+                </div>`,
+            wire(box, close) {
+                const confirm = box.querySelector('[data-confirm]');
+                const cancel = box.querySelector('[data-cancel]');
+                confirm.addEventListener('click', () => close(true));
+                cancel.addEventListener('click', () => close(false));
+                (danger ? cancel : confirm).focus();
+            }
+        });
+    }
+
+    // A question with several answers. question:
+    //   title     one line that asks
+    //   message   what happens otherwise, one or two sentences
+    //   details   names the question is about: a list of texts, long ones scroll
+    //   choices   [{ id, label, kind: 'primary' | 'danger' | '', icon, disabled, reason }] in this order from the left
+    //   focus     id of the choice with the first focus. Default: the first one that is no danger and not disabled, else Cancel.
+    // Cancel is always there, at the end. The answer is the id, or 'cancel' for Cancel, Escape, a click beside the box and a
+    // window that closes meanwhile.
+    function askChoice(question) {
+        const { title = '', message = '', details = [], choices = [], focus = '' } = question || {};
+        return openStudioDialog({
+            role: 'alertdialog', className: 'cs-ask', cancelValue: 'cancel',
+            markup: `<h2 class="cs-ask-title" data-dialog-title>${esc(title)}</h2>
+                ${message ? `<p data-dialog-text>${esc(message)}</p>` : ''}
+                ${details.length ? `<ul class="cs-ask-list"${details.length > 7 ? ' tabindex="0"' : ''}>${details.map(text => `<li title="${esc(text)}">${esc(text)}</li>`).join('')}</ul>` : ''}
+                <div class="cs-modal-actions">${choices.map(choice => {
+                    const { icon = '' } = choice;
+                    const tone = { primary: ' is-primary', danger: ' is-danger' }[choice.kind] || '';
+                    return `<button type="button" class="cs-btn${tone}" data-choice="${esc(choice.id)}"${choice.disabled ? ' disabled' : ''}${choice.disabled && choice.reason ? ` title="${esc(choice.reason)}"` : ''}>${icon ? csIcon(icon, 15) : ''}<span>${esc(choice.label)}</span></button>`;
+                }).join('')}<button type="button" class="cs-btn" data-choice="cancel" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button></div>`,
+            wire(box, close) {
+                box.querySelectorAll('[data-choice]').forEach(button => button.addEventListener('click', () => close(button.dataset.choice)));
+                const usable = choices.filter(choice => !choice.disabled);
+                const first = usable.find(choice => choice.id === focus && choice.kind !== 'danger') || usable.find(choice => choice.kind !== 'danger');
+                const buttons = Array.from(box.querySelectorAll('[data-choice]'));
+                (buttons.find(button => button.dataset.choice === (first ? first.id : 'cancel')) || buttons[buttons.length - 1]).focus();
+            }
+        });
+    }
+
+    // What should happen with the unsaved text of these tabs? options: title, message (both have a text of their own).
+    function askUnsaved(tabs, options) {
+        const settings = options || {};
+        const one = tabs.length === 1 ? baseName(tabs[0].path) : '';
+        const writable = canWrite();
+        return askChoice({
+            title: settings.title || (one ? tr('codeStudio.unsavedOneTitle', 'Save {{name}}?', { name: one }) : tr('codeStudio.unsavedManyTitle', 'Save {{count}} files?', { count: tabs.length })),
+            message: settings.message || (writable ? tr('codeStudio.unsavedText', 'Without saving, your changes are lost.')
+                : tr('codeStudio.unsavedReadOnly', 'The desktop is read-only, so saving is not possible now. Your changes are lost when you discard them.')),
+            details: one ? [] : tabs.map(tab => codeStudioDesktopPath(tab.path)),
+            choices: [
+                { id: 'save', kind: 'primary', label: one ? tr('codeStudio.save', 'Save') : tr('codeStudio.saveAll', 'Save All'), disabled: !writable, reason: tr('codeStudio.readOnlyReason', 'The desktop is read-only.') },
+                { id: 'discard', kind: 'danger', label: tr('codeStudio.discard', 'Discard') }
+            ]
         });
     }
 
