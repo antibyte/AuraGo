@@ -12,7 +12,7 @@ import { LOBBIES, lobbyBounds } from './sysworld-lobbies.js';
 const PAVILION = {
   lamps: [[-.6, 5.0, -2.6, 2.6], [-2.3, 5.9, -1.7, 1.3], [1.1, 6.2, -3.7, 1.5], [1.5, 5.5, -1.6, 1.1], [-2.2, 5.4, -4.0, 1.2],
     [-2.6, 3.7, 2.6, 1.2], [1.4, 3.7, 3.0, .9], [-1.8, 6.6, 3.0, 1.3]],
-  box: [[0, 4.4, 0], [5.86, 4.6, 5.86]], day: .4, shade: [1.18, 1.06, .92],
+  box: [[0, 4.4, 0], [5.86, 4.6, 5.86]], day: .55, shade: [1.14, 1.08, .78],
 };
 const both = (...lamps) => lamps.flatMap(([x, y, z, s]) => [[-x, y, z, s], [x, y, z, s]]);
 const ROOMS = {
@@ -80,6 +80,7 @@ const LIGHT = /* glsl */`
       }
       vec3 lamp = vec3(1.0, 0.66, 0.37) * (inside * (swRoomDay.x + 2.3 * swSky.x) * mix(0.35, 1.0, swAO));
       reflectedLight.indirectDiffuse *= mix(vec3(1.0), swRoomShade, inside);
+      totalEmissiveRadiance *= 1.0 + inside * (1.0 - swSky.x) * 1.7;   // lights read as lights in the shade of a room
       reflectedLight.directDiffuse += diffuseColor.rgb * (1.0 - metalnessFactor) * lamp * e;
       reflectedLight.directSpecular += diffuseColor.rgb * metalnessFactor * lamp * glint;
     }

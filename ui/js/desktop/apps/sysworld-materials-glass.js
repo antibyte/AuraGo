@@ -86,6 +86,18 @@ vec3 swRoom(vec3 ray, out float slab){
     col = vec3(0.60, 0.50, 0.36) * slat * (lamp * power * 0.62 + mix(0.55, 0.02, night));
   }
 
+  // a sheer curtain closes as one walks up: at arm's length the traced furniture would look like cardboard
+  float close = smoothstep(9.0, 4.0, length(vViewPosition)) * (1.0 - blind * step(1.0 - blind, drop));
+  if (close > 0.0) {
+    float sway = (textureLod(swNoise, vec2(uv.x * 0.13, uv.y * 0.02 + swTime * 0.004), 0.0).r - 0.5) * 3.0;
+    float fold = sin(uv.x * 21.0 + sway * 2.0 + sin(uv.x * 4.7 + cell.x) * 1.9);
+    float weave = 0.93 + 0.14 * textureLod(swNoise, uv * vec2(3.1, 0.7), 0.0).g;
+    float hem = smoothstep(0.0, 0.05, abs(drop - 0.075));
+    vec3 voile = vec3(0.78, 0.70, 0.57) * (0.62 + 0.24 * fold + 0.14 * fold * fold) * weave * (0.8 + 0.2 * hem);
+    voile *= sunlit * (1.05 + 0.5 * drop) + lamp * (power * 0.30 + lamps * 0.16) * (0.7 + 0.5 * drop);
+    col = mix(col, voile + col * 0.16, close);
+  }
+
   // far away the room shrinks to its mean, or windows would sparkle
   vec2 px = fwidth(uv);
   float far = smoothstep(0.22, 0.9, max(px.x, px.y));

@@ -70,21 +70,26 @@ def hologram(K, q):
     """Round chart table with a carved model of the island under a slowly turning ring of light (part `display`): limestone
     relief, inlaid bronze contour lines, a glowing shore, pin-head trees and the city as needles of light."""
     M = K['structure']; lathe(M, [(.62, 0), (.66, .05), (.60, .10), (.40, .22), (.30, .46), (.40, .66), (.88, .78), (1.16, .84), (1.24, .87), (1.26, .91), (1.23, .945), (1.12, .95), (1.10, .915), (0, .915)], q, 'stone', n=(72, 36, 18), mats=['bronze', 'stone', 'stone', 'stone', 'stone', 'stone', 'wood', 'wood', 'bronze', 'bronze', 'bronze', 'bronze', 'water']); ring(M, .775, .88, .012, 'warm', q, n=(64, 32, 16))
-    at, R, tall = land(), 1.04, 1.15; up = lambda x, z: .915 + np.maximum(at(x, z), -.004) * tall
+    m = M.mark(); at, R, tall = land(), 1.04, 1.15; up = lambda x, z: .915 + np.maximum(at(x, z), -.004) * tall
     r = np.linspace(0, R, N(q, 64, 26, 10))[:, None]; w = np.linspace(0, TAU, N(q, 168, 64, 26), endpoint=False); X, Z = r * np.sin(w), r * np.cos(w); Y = at(X, Z)
     M.grid(np.stack([X, .915 + np.maximum(Y, -.004) * tall - np.where(Y > 0, 0, .004), Z], -1)[::-1], 'lime', close_u=True)
+    rim = lambda y, k=1.0: np.stack([X[-1] * k, y, Z[-1] * k], -1); top = .915 + np.maximum(Y[-1], -.004) * tall - .0002; M.grid(np.array([rim(0 * top + .905), rim(np.maximum(top, .905))]), 'stone', close_u=True)   # the cut through the mountain
     if q < 2:
         for k in range(N(q, 12, 5, 0)):
             level = k * 12 * MODEL * (1 if q == 0 else 2.4)
+            on = Y[-1] > level + .004; gap = np.flatnonzero(~on)
+            if k and on.any() and len(gap):   # its beds, at the heights of the contour lines
+                order = np.roll(np.arange(len(w)), -gap[0]); [M.tube(rim(0 * top + .915 + level * tall, 1.001)[r], .0022, 'bronze', N(q, 5, 4, 3)) for r in np.split(order, np.flatnonzero(np.diff(on[order].astype(int))) + 1) if on[r[0]] and len(r) > 2]
             for P, closed in contours(at, level + .0012, R, N(q, 230, 110, 0)): M.tube(np.stack([P[:, 0], up(*P.T) + .0008, P[:, 1]], -1), .0042 if k == 0 else .0022, 'bronze' if k else 'aqua', N(q, 5, 4, 3), closed=closed, caps=not closed)
         for x, z, t in ((0, -12, .23), (-43, -10, .06), (-37, -53, .06), (35, -10, .10), (51, -10, .12), (43, 36, .03), (-43, 36, .05), (0, 36, .07)): x, z = x * MODEL, (z + 28) * MODEL; y = float(up(x, z)); M.tube([(x, y - .01, z), (x, y + .03 + t, z)], [.010, .003], 'warm', 6); M.revolve([(.020, y - .01), (.018, y + .006), (0, y + .007)], 'bronze', N(q, 14, 8, 5), at=(x, 0, z))
     if q == 0:   # pin-head trees on the gentle green slopes, none in the town
         rnd = np.random.default_rng(11); x, z = rnd.uniform(-R, R, (2, 5200)); e = .008; slope = np.hypot(at(x + e, z) - at(x - e, z), at(x, z + e) - at(x, z - e)) / (2 * e); h = at(x, z) / MODEL; wood = np.sin(x * 11 + 1.3) + np.sin(z * 13 + x * 5) + np.sin((x - z) * 7)
         town = (np.abs(x / MODEL) < 92) & (z / MODEL - 28 > -72) & (z / MODEL - 28 < 84); ok = (np.hypot(x, z) < R * .95) & (h > 4) & (slope < .62) & ~town & (wood > .1)
         for a, b in list(zip(x[ok], z[ok]))[:300]: s = rnd.uniform(.007, .013); M.revolve([(0, -s * .3), (s, s * .5), (s * .75, s * 1.25), (0, s * 1.65)], 'leaf', 6, at=(a, float(up(a, b)), b), a0=a * 9, a1=a * 9 + TAU)
+    M.move(m, lambda v: v * [-1, 1, -1])   # whoever comes in by the door looks over the harbour to the mountain
     D = K['display']; w = np.linspace(0, TAU, N(q, 96, 48, 24), endpoint=False)
-    for r, y_, t, mm in ((1.02, 1.30, .012, 'aqua'), (.80, 1.52, .008, 'warm')): D.tube(np.stack([r * np.sin(w), 0 * w + y_, r * np.cos(w)], -1), t, mm, N(q, 6, 5, 4), closed=True); [pearl(D, (r * math.sin(a), y_, r * math.cos(a)), .030, max(q, 1), mm) for a in np.arange(3) * TAU / 3 + r]
-    if q < 2: [D.box((1.02 * math.sin(a), 1.30, 1.02 * math.cos(a)), (.006, .06 if i % 4 == 0 else .03, .012), 'aqua', yaw=a) for i, a in enumerate(np.linspace(0, TAU, N(q, 48, 24, 0), endpoint=False))]
+    for r, y_, t, mm in ((1.078, 1.30, .012, 'aqua'), (.80, 1.90, .008, 'warm')): D.tube(np.stack([r * np.sin(w), 0 * w + y_, r * np.cos(w)], -1), t, mm, N(q, 6, 5, 4), closed=True); [pearl(D, (r * math.sin(a), y_, r * math.cos(a)), .030, max(q, 1), mm) for a in np.arange(3) * TAU / 3 + r]
+    if q < 2: [D.box((1.078 * math.sin(a), 1.30, 1.078 * math.cos(a)), (.006, .06 if i % 4 == 0 else .03, .012), 'aqua', yaw=a) for i, a in enumerate(np.linspace(0, TAU, N(q, 48, 24, 0), endpoint=False))]
     spin(K, 'display', 'operate', 'y', 1)
 
 
