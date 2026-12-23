@@ -25,7 +25,7 @@ type Template struct {
 	// Run and Test are shell commands for the project folder. The desktop app has no Run:
 	// the desktop opens it.
 	Run, Test string
-	// Tools are the programs that Run and Test need.
+	// Tools are what Run and Test need, with the names that GET /tools uses.
 	Tools []string
 }
 
@@ -67,7 +67,7 @@ var all = []Template{
 		ID:   "wasbas",
 		Open: []string{"main.bas"},
 		Run:  "wasbas-dev run .", Test: "wasbas-dev check .",
-		Tools: []string{"wasbas-dev"},
+		Tools: []string{"wasbas_dev"},
 	},
 }
 

@@ -824,6 +824,11 @@ Server-owned HTTP and cross-component integration contracts.
   a second. The last event always comes, so a page reads `GET runs` after one that
   it does not know. Tokens with `desktop:read` get those of the container, SSH
   needs `desktop:admin`. Verify `TestCodeStudioRunEvents*`.
+- `codeStudioToolChecks` names the tools of a workspace. `missing_tools` of a new
+  project and `Tools` of a template use the same names. A check starts the tool and
+  must neither write to the home folder nor download something. `GET tools?refresh=1`
+  checks again, at most every five seconds. Verify `TestCodeStudioTool*`, on Linux
+  too, and after a change of the image `TestCodeStudioToolsRealImage`.
 - Code Studio `GET ports` (`code_studio_ports_detect.go`) lists listening
   sockets with one POSIX script over `/proc`. It neither starts the container
   nor keeps it from its idle stop. An SSH workspace offers only sockets of the

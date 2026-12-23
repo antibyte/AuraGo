@@ -46,6 +46,12 @@ func TestCodeStudioToolsScriptOnLinux(t *testing.T) {
 		"bin/python3": "#!/bin/sh\n[ \"$*\" = --version ] && exit 0\n[ \"$*\" = \"-m debugpy --version\" ] && [ \"$PYTHONPATH\" = /opt/aurago-debug/debugpy ]\n",
 		"bin/make":    "#!/bin/sh\n[ \"$(pwd)\" = / ] && [ \"$XDG_CONFIG_HOME\" = /dev/null ]\n",
 		"bin/cargo":   "#!/bin/sh\necho 'no default toolchain'\nexit 1\n",
+		"bin/npm":     "#!/bin/sh\n[ \"$* $npm_config_logs_max\" = \"--version 0\" ]\n",
+		"bin/pnpm":    "#!/bin/sh\n[ \"$* $COREPACK_ENABLE_NETWORK\" = \"--version 0\" ]\n",
+		"bin/yarn":    "#!/usr/bin/env no-such-program\n",
+		"bin/bun":     ok,
+		"bin/uv":      "#!/bin/sh\n[ \"$* $RUSTUP_AUTO_INSTALL\" = \"--version 0\" ]\n",
+		"bin/poetry":  ok,
 		"bin/git":     "#!/nonexistent/interpreter\n",
 		"bin/bash":    ok,
 		"bin/dlv":     "#!/bin/sh\necho $$ >\"$HOME/dlv.pid\"\nexec /bin/sleep 60\n", // never ends by itself
@@ -75,7 +81,7 @@ func TestCodeStudioToolsScriptOnLinux(t *testing.T) {
 				slices.Sort(have)
 				return have
 			}
-			want := []string{"bash", "debugpy", "dlv", "go", "js_debug", "make", "node", "python3"}
+			want := []string{"bash", "bun", "debugpy", "dlv", "go", "js_debug", "make", "node", "npm", "pnpm", "poetry", "python3", "uv"}
 			if have := run("2"); !slices.Equal(have, want) {
 				t.Errorf("tools = %q, want %q", have, want)
 			}

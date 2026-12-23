@@ -17,6 +17,8 @@ import (
 const (
 	codeStudioToolsKept    = 5 * time.Minute
 	codeStudioToolsTimeout = 30 * time.Second
+	// codeStudioToolsRefresh is how old an answer is before ?refresh=1 leads to a new check.
+	codeStudioToolsRefresh = 5 * time.Second
 	// codeStudioToolWait is how long a tool may take to start, in a workspace under load too.
 	codeStudioToolWait = 15 * time.Second
 )
@@ -27,8 +29,14 @@ const (
 var codeStudioToolChecks = []struct{ name, command string }{
 	{"go", `go version`},
 	{"node", `node --version`},
+	{"npm", `npm --version`},
+	{"pnpm", `pnpm --version`},
+	{"yarn", `yarn --version`},
+	{"bun", `bun --version`},
 	{"python3", `python3 --version`},
 	{"pytest", `python3 -m pytest --version`},
+	{"uv", `uv --version`},
+	{"poetry", `poetry --version`},
 	{"cargo", `cargo --version`},
 	{"make", `make --version`},
 	{"git", `git --version`},
@@ -38,6 +46,18 @@ var codeStudioToolChecks = []struct{ name, command string }{
 	{"js_debug", `node "$js_debug" --help`},
 	{"wasbas_dev", `wasbas-dev --help`},
 	{"docker", `docker --version`},
+}
+
+// codeStudioToolProgram returns the command that starts a tool; for most it has the name of
+// the tool.
+func codeStudioToolProgram(tool string) string {
+	for _, check := range codeStudioToolChecks {
+		if check.name == tool {
+			program, _, _ := strings.Cut(check.command, " ")
+			return program
+		}
+	}
+	return tool
 }
 
 // codeStudioDebugTools came into the default image together.
@@ -56,7 +76,8 @@ js_debug=/opt/aurago-debug/js-debug/src/dapDebugServer.js
 // codeStudioToolsScript starts all tools side by side and prints has=<name> for each that
 // is there, then done=1. A tool still busy after $1 seconds is ended and counts as there:
 // it did start, and "not installed" would be wrong. The checks run in / and not in the
-// workspace, whose files could change what they start, and leave nothing in the home folder.
+// workspace, whose files could change what they start. They leave nothing in the home folder
+// and download nothing, which the wrappers of rustup and corepack would do.
 var codeStudioToolsScript = func() string {
 	var tries strings.Builder
 	for _, check := range codeStudioToolChecks {
@@ -65,6 +86,7 @@ var codeStudioToolsScript = func() string {
 	return `exec 2>/dev/null
 cd /
 export GOTOOLCHAIN=local XDG_CONFIG_HOME=/dev/null PYTHONDONTWRITEBYTECODE=1
+export RUSTUP_AUTO_INSTALL=0 COREPACK_ENABLE_NETWORK=0 npm_config_logs_max=0
 ` + codeStudioDebugAdapterPaths + `
 names= pids=
 try() {
@@ -123,7 +145,7 @@ func checkCodeStudioTools(ctx context.Context, b codeStudioBackend) (codeStudioT
 	return parseCodeStudioTools(result.Output)
 }
 
-// handleTools is GET /api/code-studio/tools.
+// handleTools is GET /api/code-studio/tools. With refresh=1 it checks again.
 func (h codeStudioHandlers) handleTools(w http.ResponseWriter, r *http.Request) {
 	if !h.permit(w, r, http.MethodGet, desktopScopeRead, desktopRead) {
 		return
@@ -160,7 +182,7 @@ func (h *codeStudioHandlers) workspaceTools(r *http.Request) (tools codeStudioTo
 		if err != nil {
 			return nil, false, err
 		}
-		tools, err := h.keptTools(ctx, codeStudioToolsKey(b.Info()), b)
+		tools, err := h.keptTools(r, codeStudioToolsKey(b.Info()), b)
 		return tools, false, err
 	}
 	service, _, err := h.server.getDesktopService(ctx)
@@ -182,12 +204,13 @@ func (h *codeStudioHandlers) workspaceTools(r *http.Request) (tools codeStudioTo
 	if err != nil {
 		return nil, false, err
 	}
-	tools, err = h.keptTools(ctx, id, &codeStudioLocalBackend{h: *h, container: container, containerID: id})
+	tools, err = h.keptTools(r, id, &codeStudioLocalBackend{h: *h, container: container, containerID: id})
 	return tools, err == nil && codeStudioImageOutdated(status.Image, tools), err
 }
 
-func (h *codeStudioHandlers) keptTools(ctx context.Context, key string, b codeStudioBackend) (codeStudioToolSet, error) {
-	return h.server.codeStudioTools.get(ctx, key, func(ctx context.Context) (codeStudioToolSet, error) {
+func (h *codeStudioHandlers) keptTools(r *http.Request, key string, b codeStudioBackend) (codeStudioToolSet, error) {
+	refresh := r.URL.Query().Get("refresh") == "1"
+	return h.server.codeStudioTools.get(r.Context(), key, refresh, func(ctx context.Context) (codeStudioToolSet, error) {
 		return checkCodeStudioTools(ctx, b)
 	})
 }
@@ -217,34 +240,47 @@ func codeStudioImageOutdated(image string, tools codeStudioToolSet) bool {
 }
 
 // codeStudioToolCache keeps the tools of each container or connected SSH workspace for
-// codeStudioToolsKept. Requests at the same time share one check; a failed one is not kept.
+// codeStudioToolsKept. Requests at the same time share one check. A failed one is kept only
+// against a refresh right after it: any other request checks again.
 type codeStudioToolCache struct {
 	mu      sync.Mutex
 	entries map[string]*codeStudioToolEntry
 }
 
 type codeStudioToolEntry struct {
-	done  chan struct{} // closed when tools and err are final
-	until time.Time     // zero while the check runs
-	tools codeStudioToolSet
-	err   error
+	done    chan struct{} // closed when tools and err are final
+	checked time.Time     // zero while the check runs
+	tools   codeStudioToolSet
+	err     error
+}
+
+// answers reports whether a request at now gets this result and not a check of its own.
+func (e *codeStudioToolEntry) answers(now time.Time, refresh bool) bool {
+	age := now.Sub(e.checked)
+	switch {
+	case e.checked.IsZero():
+		return true
+	case refresh:
+		return age < codeStudioToolsRefresh
+	}
+	return e.err == nil && age < codeStudioToolsKept
 }
 
 // get returns a set that all callers share: nobody may change it.
-func (c *codeStudioToolCache) get(ctx context.Context, key string, check func(context.Context) (codeStudioToolSet, error)) (codeStudioToolSet, error) {
+func (c *codeStudioToolCache) get(ctx context.Context, key string, refresh bool, check func(context.Context) (codeStudioToolSet, error)) (codeStudioToolSet, error) {
 	c.mu.Lock()
 	now := time.Now()
 	maps.DeleteFunc(c.entries, func(_ string, e *codeStudioToolEntry) bool {
-		return !e.until.IsZero() && !now.Before(e.until)
+		return !e.answers(now, false) && !e.answers(now, true)
 	})
 	entry := c.entries[key]
-	if entry == nil {
+	if entry == nil || !entry.answers(now, refresh) {
 		entry = &codeStudioToolEntry{done: make(chan struct{})}
 		if c.entries == nil {
 			c.entries = map[string]*codeStudioToolEntry{}
 		}
 		c.entries[key] = entry
-		go c.fill(context.WithoutCancel(ctx), key, entry, check) // others may wait for it when this request ends
+		go c.fill(context.WithoutCancel(ctx), entry, check) // others may wait for it when this request ends
 	}
 	c.mu.Unlock()
 	select {
@@ -255,15 +291,12 @@ func (c *codeStudioToolCache) get(ctx context.Context, key string, check func(co
 	}
 }
 
-func (c *codeStudioToolCache) fill(ctx context.Context, key string, entry *codeStudioToolEntry, check func(context.Context) (codeStudioToolSet, error)) {
+func (c *codeStudioToolCache) fill(ctx context.Context, entry *codeStudioToolEntry, check func(context.Context) (codeStudioToolSet, error)) {
 	ctx, cancel := context.WithTimeout(ctx, codeStudioToolsTimeout)
 	defer cancel()
 	tools, err := check(ctx)
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	entry.tools, entry.err, entry.until = tools, err, time.Now().Add(codeStudioToolsKept)
-	if err != nil {
-		delete(c.entries, key)
-	}
+	entry.tools, entry.err, entry.checked = tools, err, time.Now()
 	close(entry.done)
 }

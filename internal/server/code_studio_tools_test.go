@@ -71,6 +71,7 @@ type toolsTestAnswer struct {
 	Error    string          `json:"error"`
 }
 
+// getToolsForTest asks for the tools of a workspace; more can follow its name in the query.
 func getToolsForTest(t *testing.T, h codeStudioHandlers, workspace string) (int, toolsTestAnswer) {
 	t.Helper()
 	rec := httptest.NewRecorder()
@@ -112,7 +113,7 @@ func TestCodeStudioToolsOfTheContainer(t *testing.T) {
 	if _, answer = getToolsForTest(t, h, ""); !answer.Tools["dlv"] || answer.Outdated {
 		t.Fatalf("right after the container was replaced: %+v", answer)
 	}
-	s.codeStudioTools.entries["code-2"].until = time.Now().Add(-time.Second)
+	s.codeStudioTools.entries["code-2"].checked = time.Now().Add(-codeStudioToolsKept)
 	getToolsForTest(t, h, "")
 	if want := []string{"code-1", "code-2", "code-2"}; !slices.Equal(docker.execs, want) {
 		t.Fatalf("checks in %q, want %q", docker.execs, want)
@@ -120,6 +121,34 @@ func TestCodeStudioToolsOfTheContainer(t *testing.T) {
 	if len(engine.changes) > 0 {
 		t.Fatalf("missing debuggers must not change the container: %q", engine.changes)
 	}
+}
+
+func TestCodeStudioToolsRefresh(t *testing.T) {
+	s := testCodeStudioServerWithFakeCodeContainer(t, 1)
+	docker := &toolsTestDocker{output: "has=go\ndone=1\n"}
+	h := codeStudioHandlers{server: s, docker: docker}
+	// ask wants the tool uv and this number of checks so far.
+	ask := func(what, query string, status int, uv bool, checks int) {
+		t.Helper()
+		if got, answer := getToolsForTest(t, h, query); got != status || answer.Tools["uv"] != uv || len(docker.execs) != checks {
+			t.Errorf("%s: %d %+v after %d checks, want %d, uv %v and %d checks", what, got, answer, len(docker.execs), status, uv, checks)
+		}
+	}
+	age := func(d time.Duration) { s.codeStudioTools.entries["code-1"].checked = time.Now().Add(-d) }
+	ask("the first answer", "", http.StatusOK, false, 1)
+	docker.output = "has=uv\ndone=1\n"
+	ask("a refresh at once", "&refresh=1", http.StatusOK, false, 1)
+	age(codeStudioToolsRefresh)
+	ask("an answer that was kept", "&refresh=0", http.StatusOK, false, 1)
+	ask("a refresh after five seconds", "&refresh=1", http.StatusOK, true, 2)
+	ask("the answer after it", "", http.StatusOK, true, 2)
+
+	docker.output = "broken off"
+	age(codeStudioToolsRefresh)
+	ask("a refresh that fails", "&refresh=1", http.StatusServiceUnavailable, false, 3)
+	docker.output = "has=uv\ndone=1\n"
+	ask("a refresh right after it", "&refresh=1", http.StatusServiceUnavailable, false, 3)
+	ask("an ordinary request", "", http.StatusOK, true, 4)
 }
 
 func TestCodeStudioToolsNeedARunningContainer(t *testing.T) {
@@ -147,8 +176,10 @@ func TestCodeStudioToolsNeedARunningContainer(t *testing.T) {
 			if len(tc.engine.changes) > 0 {
 				t.Errorf("asking for the tools changed the container: %q", tc.engine.changes)
 			}
-			if len(s.codeStudioTools.entries) > 0 {
-				t.Error("a failed check was kept")
+			for key, entry := range s.codeStudioTools.entries {
+				if entry.answers(time.Now(), false) {
+					t.Errorf("the failed check of %s was kept", key)
+				}
 			}
 		})
 	}
@@ -226,12 +257,12 @@ func TestCodeStudioToolCacheSharesOneCheck(t *testing.T) {
 	}
 	first, leave := context.WithCancel(t.Context())
 	gone := make(chan error, 1)
-	go func() { _, err := cache.get(first, "a", check); gone <- err }()
+	go func() { _, err := cache.get(first, "a", true, check); gone <- err }()
 	<-started
 	var others sync.WaitGroup
-	for range 8 {
+	for i := range 8 {
 		others.Go(func() {
-			if tools, err := cache.get(t.Context(), "a", check); err != nil || !tools["go"] {
+			if tools, err := cache.get(t.Context(), "a", i%2 == 0, check); err != nil || !tools["go"] {
 				t.Errorf("a waiting request got %v, %v", tools, err)
 			}
 		})
@@ -248,7 +279,7 @@ func TestCodeStudioToolCacheSharesOneCheck(t *testing.T) {
 
 	failure := errors.New("no")
 	for range 2 {
-		if _, err := cache.get(t.Context(), "b", func(context.Context) (codeStudioToolSet, error) { started <- struct{}{}; return nil, failure }); err != failure {
+		if _, err := cache.get(t.Context(), "b", false, func(context.Context) (codeStudioToolSet, error) { started <- struct{}{}; return nil, failure }); err != failure {
 			t.Errorf("error = %v", err)
 		}
 	}

@@ -45,6 +45,20 @@ func TestCodeStudioProjectsFromEveryTemplate(t *testing.T) {
 			if answer["dir"] != "/workspace/"+dir || answer["git"] != true || !slices.Contains(changed, "/workspace/"+dir) {
 				t.Fatalf("answer = %v, changed %q", answer, changed)
 			}
+			missing := []any{}
+			for _, tool := range template.Tools {
+				if !slices.ContainsFunc(codeStudioToolChecks, func(check struct{ name, command string }) bool { return check.name == tool }) {
+					t.Errorf("GET /tools does not know %s, which %s needs", tool, id)
+				}
+				if tool == "wasbas_dev" {
+					if _, err := exec.LookPath("wasbas-dev"); err != nil {
+						missing = append(missing, tool)
+					}
+				}
+			}
+			if id == "wasbas" && !slices.Equal(answer["missing_tools"].([]any), missing) {
+				t.Errorf("missing_tools = %v, want %v", answer["missing_tools"], missing)
+			}
 			for i, open := range answer["open"].([]any) {
 				if open != "/workspace/"+dir+"/"+template.Open[i] {
 					t.Fatalf("open = %v", answer["open"])

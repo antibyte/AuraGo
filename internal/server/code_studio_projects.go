@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -33,7 +34,8 @@ type codeStudioNewProject struct {
 	Run  codeStudioProjectRun `json:"run"`
 	Test codeStudioProjectRun `json:"test"`
 	Git  bool                 `json:"git"` // the first commit is prepared
-	// MissingTools are programs that Run or Test need and the workspace does not have.
+	// MissingTools are what Run or Test need and the workspace does not have, with the names
+	// that GET /tools uses.
 	MissingTools []string `json:"missing_tools"`
 }
 
@@ -114,12 +116,20 @@ func (h codeStudioHandlers) createProject(r *http.Request, name, dir string, tem
 		return codeStudioNewProject{}, err
 	}
 	defer release()
-	missing, err := createCodeStudioFolder(r.Context(), b, target, files, git, template.Tools)
+	programs := make([]string, len(template.Tools))
+	for i, tool := range template.Tools {
+		programs[i] = codeStudioToolProgram(tool)
+	}
+	missing, err := createCodeStudioFolder(r.Context(), b, target, files, git, programs)
 	if err != nil {
 		return codeStudioNewProject{}, err
 	}
 	project := newCodeStudioProject(name, target, template, git)
-	project.MissingTools = missing
+	for i, tool := range template.Tools {
+		if slices.Contains(missing, programs[i]) {
+			project.MissingTools = append(project.MissingTools, tool)
+		}
+	}
 	h.notifyWorkspaceChange(b.Info().ID, project.Dir)
 	return project, nil
 }
