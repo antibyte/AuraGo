@@ -6,9 +6,9 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { webcrypto } from 'node:crypto';
 
-const MODULES = ['easydrag-core.js', 'easydrag-kit.js', 'easydrag-format.js', 'easydrag-status.js', 'easydrag-actions.js', 'easydrag-icons.js', 'easydrag-delight.js', 'easydrag-durable.js', 'easydrag-template.js', 'easydrag-credentials.js', 'easydrag-model.js', 'easydrag-geometry.js', 'easydrag-groups.js', 'easydrag-saver.js', 'easydrag-canvas.js',
+const MODULES = ['easydrag-core.js', 'easydrag-kit.js', 'easydrag-format.js', 'easydrag-status.js', 'easydrag-actions.js', 'easydrag-icons.js', 'easydrag-delight.js', 'easydrag-durable.js', 'easydrag-template.js', 'easydrag-credentials.js', 'easydrag-model.js', 'easydrag-geometry.js', 'easydrag-groups.js', 'easydrag-saver.js', 'easydrag-card.js', 'easydrag-canvas.js',
     'easydrag-wires.js', 'easydrag-interact.js', 'easydrag-palette.js', 'easydrag-template-field.js', 'easydrag-fields-conditions.js', 'easydrag-fields.js', 'easydrag-forms.js', 'easydrag-blocks.js', 'easydrag-batches.js', 'easydrag-block-fields.js', 'easydrag-transform.js', 'easydrag-mapping.js',
-    'easydrag-detail.js', 'easydrag-scenarios.js', 'easydrag-testing.js', 'easydrag-child-history.js', 'easydrag-compare.js', 'easydrag-approvals.js', 'easydrag-run-stream.js', 'easydrag-run-start.js', 'easydrag-run-stop.js', 'easydrag-run-drawer.js', 'easydrag-runs.js', 'easydrag-metadata.js', 'easydrag-publish.js', 'easydrag-credentials-move.js', 'easydrag-library-pause.js', 'easydrag-pack.js', 'easydrag-credentials-purge.js', 'easydrag-home-grid.js', 'easydrag-home.js', 'easydrag-dialogs.js', 'easydrag-history.js', 'easydrag-workspace.js', 'easydrag-authoring.js', 'easydrag-extraction.js', 'easydrag-flow-state.js', 'easydrag-pill.js', 'easydrag-header.js', 'easydrag-editor.js', 'easydrag.js'];
+    'easydrag-output.js', 'easydrag-inspector-settings.js', 'easydrag-inspector-layout.js', 'easydrag-detail.js', 'easydrag-scenarios.js', 'easydrag-testing.js', 'easydrag-results.js', 'easydrag-child-history.js', 'easydrag-compare.js', 'easydrag-approvals.js', 'easydrag-run-stream.js', 'easydrag-run-start.js', 'easydrag-run-stop.js', 'easydrag-run-drawer.js', 'easydrag-runs.js', 'easydrag-metadata.js', 'easydrag-publish.js', 'easydrag-credentials-move.js', 'easydrag-library-pause.js', 'easydrag-pack.js', 'easydrag-credentials-purge.js', 'easydrag-home-preview.js', 'easydrag-home-toolbar.js', 'easydrag-home-templates.js', 'easydrag-home-grid.js', 'easydrag-home.js', 'easydrag-dialogs.js', 'easydrag-history.js', 'easydrag-workspace.js', 'easydrag-authoring.js', 'easydrag-extraction.js', 'easydrag-flow-state.js', 'easydrag-pill.js', 'easydrag-header.js', 'easydrag-dock.js', 'easydrag-editor.js', 'easydrag.js'];
 const T1 = 'n_tttttttt';
 const A = 'n_aaaaaaaa';
 const B = 'n_bbbbbbbb';
@@ -382,7 +382,7 @@ export async function run(env) {
         const html = dialog.el.parentNode.html;
         const kbds = html.match(/<kbd>[^<]*<\/kbd>/g) || [];
         eq('c1d07 the shortcuts dialog draws "+" and "−" as keys of their own and no empty key',
-            [kbds.includes('<kbd>+</kbd>'), kbds.includes('<kbd>−</kbd>'), kbds.includes('<kbd></kbd>'), kbds.includes('<kbd>Ctrl</kbd>'), kbds.includes('<kbd>S</kbd>')], [true, true, false, true, true]);
+            [kbds.includes('<kbd>+</kbd>'), kbds.includes('<kbd>−</kbd>'), kbds.includes('<kbd></kbd>'), kbds.includes('<kbd>' + editor.ed.t('easydrag.ui.key_ctrl') + '</kbd>'), kbds.includes('<kbd>S</kbd>')], [true, true, false, true, true]);
         dialog.close(null);
         h.runTimers(140);
         const event = h.fireDoc('keydown', { target: editor.el.querySelector('.ed-canvas'), key: undefined, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false });
@@ -681,12 +681,19 @@ export async function run(env) {
         card.fire('click');
         card.fire('click');
         await settle();
-        const during = posts();
+        const during = [posts(), home.el.querySelectorAll('.ed-modal--template').length];
         created.resolve({ flow: { id: 'f9' } });
         await settle();
+        // A template opens its preview first, one at a time; only "Use template" creates.
+        card.fire('click');
         card.fire('click');
         await settle();
-        eq('c1d07 one create at a time: repeats and clicks during a create send nothing, a later click creates again', [during, h.opened, posts()], [1, ['f9', 'f9'], 2]);
+        const previews = home.el.querySelectorAll('.ed-modal--template').length;
+        const unsent = posts();
+        home.el.querySelector('.ed-modal--template [data-ed-action="use"]').fire('click');
+        await settle();
+        h.runTimers(140);
+        eq('c1d07 one create at a time: clicks during a create open nothing, a later template is previewed once and creates on use', [during, previews, unsent, h.opened, posts()], [[1, 0], 1, 1, ['f9', 'f9'], 2]);
         // Deleting from the card menu drops the flow's emergency copy and viewport.
         h.store.set(DRAFT_KEY, JSON.stringify({ revision: 3, at: Date.now(), doc: flowDoc() }));
         h.store.set('aurago.easydrag.view.f1', JSON.stringify({ x: 1, y: 2, zoom: 1 }));
@@ -1297,8 +1304,14 @@ export async function run(env) {
             search.value, !!home.el.querySelector('[data-ed-toggle]'), home.createOff(), !!home.el.querySelector('[data-ed-new]').disabled];
         home.el.querySelector('[data-ed-new]').fire('click');
         home.el.querySelector('[data-ed-import-file]').fire('change', { target: { files: [{ size: 20, text: async () => '{"schema":1,"name":"X","nodes":[],"edges":[]}' }], value: 'x.json' } });
+        // The main search filters the templates too, so it is emptied for the template clicks.
+        const typed = search.value;
+        const find = value => { search.value = value; search.fire('input', { target: search }); h.runTimers(120); };
+        find('');
         home.el.querySelector('[data-ed-template="t1"]').fire('click');
         home.el.querySelector('[data-ed-template="t1"]').fire('keydown', { key: 'Enter', target: home.el.querySelector('[data-ed-template="t1"]') });
+        eq('c1d07 a stale list opens no template preview', home.el.querySelectorAll('.ed-modal--template').length, 0);
+        find(typed);
         home.el.querySelector('[data-ed-card-menu="f1"]').fire('click');
         const item = label => menu.find(i => i.label === label);
         await item('home_delete').action();

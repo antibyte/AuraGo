@@ -75,6 +75,7 @@ func TestDesktopEasyDragBlocksBrowser(t *testing.T) {
 
 	s.wait(`()=>!!document.querySelector('.ed-block-library-link')`)
 	t.Log("open block library")
+	p.MustElement("[data-ed-home-more]").MustClick()
 	p.MustElement(".ed-block-library-link").MustClick()
 	s.wait(`()=>!!document.querySelector('.ed-block-library')`)
 	p.MustElement(`[data-ed-new]`).MustClick()
@@ -211,7 +212,7 @@ func TestDesktopEasyDragBlocksBrowser(t *testing.T) {
 		}
 		p.MustSetViewport(320, 760, 1, true)
 		s.wait(`()=>{const d=document.querySelector('.ed-modal');return d.scrollWidth<=d.clientWidth+1 && d.getBoundingClientRect().right<=innerWidth+1;}`)
-		s.wait(`()=>{const head=document.querySelector('.ed-head'),test=head.querySelector('[data-ed-cmd="test"]');return head.scrollWidth<=head.clientWidth+1 && test.getBoundingClientRect().right<=innerWidth+1;}`)
+		s.wait(`()=>{const head=document.querySelector('.ed-head'),test=document.querySelector('.ed-dock [data-ed-cmd="test"]');return head.scrollWidth<=head.clientWidth+1 && test.getBoundingClientRect().right<=innerWidth+1;}`)
 		p.MustElement(`[data-ed-action="cancel"]`).MustClick()
 	}
 	s.noRawKeys("blocks journey")

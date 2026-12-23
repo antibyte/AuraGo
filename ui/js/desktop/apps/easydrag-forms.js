@@ -112,14 +112,17 @@
             const value = node.params[name];
             if (!isTemplate(value) && !(value && typeof value === 'object')) { box.hidden = true; return; }
             box.hidden = false;
+            box.title = '';
             if (!Object.keys(roots).length) { box.textContent = t('easydrag.ui.preview_no_data'); box.className = 'ed-field-preview is-muted'; return; }
             try {
                 const param = ((env.info && env.info.params) || []).find(item => item.name === name);
                 const result = param && param.literal && Array.isArray(value) ? value : ED.template.evaluate(value, roots);
                 const shown = typeof result === 'string' ? (result.length > 140 ? result.slice(0, 139) + '…' : result) : '';
                 box.className = 'ed-field-preview';
+                const kind = ED.template.describe(result, t, core.fmt.number);
                 box.innerHTML = '<span class="ed-preview-label">' + esc(t('easydrag.ui.preview_result')) + '</span> ' +
-                    esc(ED.template.describe(result, t, core.fmt.number)) + (shown ? '<span class="ed-preview-text">' + esc(shown) + '</span>' : '');
+                    '<span class="ed-preview-text">' + esc(shown || kind) + '</span>';
+                box.title = shown ? kind + '\n' + shown : kind; // the line cuts a long value; the tooltip has it whole
             } catch (err) {
                 box.className = 'ed-field-preview is-error';
                 box.textContent = t('easydrag.ui.preview_failed', { reason: templateErrorText(t, err) });
@@ -157,7 +160,9 @@
                 return;
             }
             const present = options.some(o => String(o.value) === String(value == null ? '' : value));
-            select.innerHTML = (param.required ? '' : '<option value="">' + esc(t('easydrag.ui.option_none')) + '</option>') +
+            // An empty model means the default route; the server's list names it, so no second empty entry.
+            const none = param.options_source === 'ai_models' ? t('easydrag.option.ai_model_default') : t('easydrag.ui.option_none');
+            select.innerHTML = (param.required || options.some(o => String(o.value) === '') ? '' : '<option value="">' + esc(none) + '</option>') +
                 options.map(o => '<option value="' + esc(o.value) + '"' + (String(o.value) === String(value == null ? '' : value) ? ' selected' : '') + '>' + esc(o.label) + '</option>').join('') +
                 (!present && value ? '<option value="' + esc(value) + '" selected>' + esc(value) + '</option>' : '');
         }
@@ -364,6 +369,7 @@
                 const canToggle = param.templatable && !['text', 'textarea', 'condition_group', 'cases', 'fields', 'keyvalue', 'file', 'decision_questions', 'decision_images'].includes(param.kind) && !readonly;
                 const field = core.el('<div class="ed-field' + (param.required ? ' is-required' : '') + (issue ? ' has-issue' : '') + '" data-param="' + esc(param.name) + '" data-kind="' + esc(param.kind) + '">' +
                     '<div class="ed-field-head"><label id="' + esc(labelId) + '"' + (grouped ? '' : ' for="' + esc(id) + '"') + '>' + esc(param.label) + (param.required ? '<span class="ed-required" aria-hidden="true">*</span>' : '') + '</label>' +
+                    (param.sensitive_sink ? '<span class="ed-sink" tabindex="0" role="note" aria-label="' + esc(t('easydrag.ui.field_sink_hint')) + '" title="' + esc(t('easydrag.ui.field_sink_hint')) + '">' + core.icon('shield') + '</span>' : '') +
                     (canToggle ? '<button type="button" class="ed-mode" data-ed-mode="' + esc(param.name) + '" aria-pressed="' + templated(param, value) + '" title="' + esc(t('easydrag.ui.mode_hint')) + '">' +
                         esc(templated(param, value) ? t('easydrag.ui.mode_data') : t('easydrag.ui.mode_fixed')) + '</button>' : '') +
                     (param.help ? '<span class="ed-help" tabindex="0" role="note" aria-label="' + esc(param.help) + '" title="' + esc(param.help) + '">' + core.icon('info') + '</span>' : '') +

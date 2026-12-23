@@ -329,7 +329,7 @@ func extractionProposalFor(doc *Flow, req ExtractionRequest, ids ExtractionIDs, 
 		minX = math.Min(minX, p.X)
 		maxX = math.Max(maxX, p.X)
 	}
-	inputX, outputX := minX-320, maxX+320
+	inputX, outputX := minX-columnPitch, maxX+columnPitch
 	if math.IsInf(inputX, 0) || math.IsInf(outputX, 0) || inputX >= minX || outputX <= maxX {
 		return nil, extractionFailure("node")
 	}

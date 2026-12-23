@@ -16,6 +16,7 @@ func TestDesktopEasyDragApprovalBrowser(t *testing.T) {
 	gate3, run3 := ids["gate3"].Str(), ids["run3"].Str()
 
 	// The two inbox pages repeat one gate. The UI deduplicates by gate ID and never writes while opening them.
+	p.MustElement(`[data-ed-home-more]`).MustClick()
 	p.MustElement(`[data-ed-approval-inbox]`).MustClick()
 	s.wait(`()=>document.querySelectorAll('.ed-modal--approval-inbox .ed-approval-card').length===1 && !!document.querySelector('[data-ed-approval-more]')`)
 	p.MustElement(`[data-ed-approval-more]`).MustClick()

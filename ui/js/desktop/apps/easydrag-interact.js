@@ -141,13 +141,10 @@
             pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
             // A second finger turns the gesture into a pinch; more fingers are ignored.
             if (pointers.size > 1) { if (pointers.size === 2) startPinch(); return; }
+            // The "+" beside an output: a tap adds the next step, a drag connects like the port itself.
             const addBtn = event.target.closest('[data-ed-port-add]');
-            if (addBtn && !readonly()) {
-                event.preventDefault();
-                event.stopPropagation();
-                const card = addBtn.closest('.ed-node');
-                const rect = addBtn.getBoundingClientRect();
-                ed.bus.emit('quick-add', { x: rect.right + 8, y: rect.top, from: { node: card.dataset.nodeId, port: addBtn.dataset.edPortAdd } });
+            if (addBtn && !readonly() && event.button === 0 && !spaceDown) {
+                startConnect(event, addBtn.closest('.ed-node').dataset.nodeId, addBtn.dataset.edPortAdd, 'out', addBtn);
                 return;
             }
             const portEl = event.target.closest('.ed-port');
@@ -203,7 +200,7 @@
             capture(event, ev => {
                 if (pinch) return;
                 if (Math.hypot(ev.clientX - start.x, ev.clientY - start.y) >= slop) moved = true;
-                canvas.setView({ x: start.view.x + ev.clientX - start.x, y: start.view.y + ev.clientY - start.y, zoom: start.view.zoom });
+                canvas.setView({ x: start.view.x + ev.clientX - start.x, y: start.view.y + ev.clientY - start.y, zoom: start.view.zoom }, { peek: true });
             }, (ev, cancelled) => {
                 el.classList.remove('is-panning');
                 if (tapped && !moved && !cancelled) wires.tapEdge(tapped.dataset.edgeId);
@@ -226,7 +223,7 @@
                 const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
                 const s = canvas.size();
                 const center = { x: (pts[0].x + pts[1].x) / 2 - s.left, y: (pts[0].y + pts[1].y) / 2 - s.top };
-                canvas.setView(G.zoomAt(pinch.view, pinch.view.zoom * dist / Math.max(pinch.dist, 1), center));
+                canvas.setView(G.zoomAt(pinch.view, pinch.view.zoom * dist / Math.max(pinch.dist, 1), center), { peek: true });
             }
         }
 
@@ -319,7 +316,7 @@
 
         function hideGuides() { guideV.hidden = true; guideH.hidden = true; }
 
-        function startConnect(event, nodeId, port, side) {
+        function startConnect(event, nodeId, port, side, addBtn) {
             event.preventDefault();
             event.stopPropagation();
             let from = { node: nodeId, port };
@@ -355,6 +352,8 @@
                     anchor = reverse
                         ? G.portPoint(anchorNode.position, 'in', 0, outs.length)
                         : G.portPoint(anchorNode.position, 'out', Math.max(0, outs.indexOf(from.port)), outs.length);
+                    // the preview leaves a labelled output like its wire will (level until past the label)
+                    if (!reverse) anchor.lead = ED.card.stubWidth(ED.card.portLabels(ed.t, anchorNode, outs));
                 }
                 if (!anchor) return;
                 const p = canvas.clientToWorld(ev.clientX, ev.clientY);
@@ -379,7 +378,9 @@
                 if (refused) fadeConnectHint(); else showConnectHint('', 0, 0);
                 // A tap never changes the document or its undo/redo history.
                 if (!started) {
-                    if (!cancelled) ed.bus.emit('connect-picker', { nodeId, port, side });
+                    if (cancelled) return;
+                    if (addBtn) addAfter(addBtn);
+                    else ed.bus.emit('connect-picker', { nodeId, port, side });
                     return;
                 }
                 if (cancelled) { if (undoTop) ed.model.undo(); return; }
@@ -431,12 +432,12 @@
             const s = canvas.size();
             if (event.ctrlKey || event.metaKey) {
                 const factor = Math.exp(-event.deltaY * (event.deltaMode === 1 ? 0.05 : 0.0025));
-                canvas.setView(G.zoomAt(ed.view, ed.view.zoom * factor, { x: event.clientX - s.left, y: event.clientY - s.top }));
+                canvas.setView(G.zoomAt(ed.view, ed.view.zoom * factor, { x: event.clientX - s.left, y: event.clientY - s.top }), { peek: true });
             } else {
                 const dx = event.shiftKey ? event.deltaY : event.deltaX;
                 const dy = event.shiftKey ? 0 : event.deltaY;
                 const unit = event.deltaMode === 1 ? 16 : 1;
-                canvas.setView({ x: ed.view.x - dx * unit, y: ed.view.y - dy * unit, zoom: ed.view.zoom });
+                canvas.setView({ x: ed.view.x - dx * unit, y: ed.view.y - dy * unit, zoom: ed.view.zoom }, { peek: true });
             }
         }
 
@@ -455,8 +456,25 @@
             }
         }
 
-        // Clicks on empty canvas clear the selection through startBoxSelect; only card tools remain.
+        // addAfter opens quick-add beside an output's "+".
+        function addAfter(button) {
+            const rect = button.getBoundingClientRect();
+            ed.bus.emit('quick-add', { x: rect.right + 8, y: rect.top, from: { node: button.closest('.ed-node').dataset.nodeId, port: button.dataset.edPortAdd } });
+        }
+
+        // Clicks on empty canvas clear the selection through startBoxSelect; only the cards' buttons
+        // remain. A pointer's tap on "+" is handled by its gesture (startConnect); a click without a
+        // pointer (keyboard, assistive technology) arrives here.
         function onClick(event) {
+            const add = event.target.closest('[data-ed-port-add]');
+            if (add) { if (!event.detail && !readonly()) addAfter(add); return; }
+            const more = event.target.closest('[data-ed-node-more]');
+            if (more) {
+                const rect = more.getBoundingClientRect();
+                event.stopPropagation(); // the menu closes on the next click outside it, not on this one
+                openNodeMenu(more.closest('.ed-node').dataset.nodeId, rect.left, rect.bottom + 4);
+                return;
+            }
             const tool = event.target.closest('[data-ed-node-tool]');
             if (!tool) return;
             runNodeTool(tool.dataset.edNodeTool, tool.closest('.ed-node').dataset.nodeId);
@@ -712,7 +730,7 @@
         bindAction('view.zoom_in', { run: () => canvas.zoomBy(1.2) });
         bindAction('view.zoom_out', { run: () => canvas.zoomBy(1 / 1.2) });
         bindAction('view.zoom_fit', { run: () => canvas.fit({ animate: true }) });
-        bindAction('view.zoom_reset', { run: () => { const s = canvas.size(); canvas.setView(G.zoomAt(ed.view, 1, { x: s.w / 2, y: s.h / 2 }), { animate: true }); } });
+        bindAction('view.zoom_reset', { run: () => { const s = canvas.size(); canvas.setView(G.zoomAt(ed.view, 1, { x: s.w / 2, y: s.h / 2 }), { animate: true, peek: true }); } });
         // A dialog, quick-add or a run starting or ending (not its progress) changes which tools may act: every card repaints its own, from one fresh read of the facts.
         function paintTools() {
             ED.actions.refresh(ed); ed.model.doc.nodes.forEach(n => {
