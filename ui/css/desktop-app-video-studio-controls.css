@@ -9,6 +9,9 @@
 .vs-app.vs-app.vs-app.vs-app :is(.vs-search, .vs-palette-field) input:focus-visible, .vs-app.vs-app.vs-app.vs-app .vs-context-menu > button:focus-visible { outline: none; }
 .vs-app button:disabled { opacity: .38; cursor: default; }
 
+/* What is only drawn never takes the press from its button. */
+.vs-app :is(button, input)::before, .vs-app :is(button, input)::after { pointer-events: none; }
+
 /* ---------------------------------------------------------------------------------------- key caps */
 .vs-app kbd {
     display: inline-block; min-width: 18px; height: 18px; margin: 0; padding: 0 5px; border: 1px solid var(--vs-border-strong); border-radius: 4px;
@@ -69,19 +72,21 @@
 .vs-app .vs-primary.vs-danger:hover:not(:disabled) { background: #b92c31; }
 
 /* ---------------------------------------------------------------------------------------- segments: one well, the chosen one is raised */
-/* Equal columns, as wide as the longest word: nothing is cut while there is room, and nothing moves when the choice changes. */
+/* Equal columns, as wide as the longest word: nothing is cut while there is room, and nothing moves when the choice changes.
+   The press area fills the well from edge to edge: the clear border belongs to the button, the raised plate ends inside it.
+   (A larger area through ::after would be reported as another element: the browser tests then wait for the button forever.) */
 :where(.vs-app) .vs-segmented { display: grid; }
-.vs-app .vs-segmented { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; min-width: 0; height: 28px; margin: 0; padding: 2px; border: 0; border-radius: var(--vs-btn-radius); background: var(--vs-control); }
+.vs-app .vs-segmented { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; min-width: 0; height: 28px; margin: 0; padding: 0 1px; border: 0; border-radius: var(--vs-btn-radius); background: var(--vs-control); }
 .vs-app .vs-segmented button {
-    position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 28px; height: 24px; min-height: 0; padding: 0 8px; border: 0;
-    border-radius: max(2px, calc(var(--vs-btn-radius) - 2px)); background: none; box-shadow: none; color: var(--vs-muted); font-size: var(--vs-fs-sm); font-weight: 400; line-height: 24px; white-space: nowrap;
+    --plate: max(2px, calc(var(--vs-btn-radius) - 2px)); --ring: -1px;
+    position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 30px; height: 28px; min-height: 0; padding: 0 8px; border: solid transparent; border-width: 2px 1px;
+    border-radius: calc(var(--plate) + 1px) / calc(var(--plate) + 2px); background: none; background-clip: padding-box; box-shadow: none; color: var(--vs-muted); font-size: var(--vs-fs-sm); font-weight: 400;
+    line-height: 24px; white-space: nowrap;
 }
-/* The press area fills the well from edge to edge. */
-.vs-app .vs-segmented button::after { content: ""; position: absolute; inset: -2px -1px; }
 .vs-app .vs-segmented button:not(:has(.vs-icon, svg)) { display: block; overflow: hidden; text-align: center; text-overflow: ellipsis; }
 .vs-app .vs-segmented button:hover:not(:disabled) { color: var(--vs-text); }
-.vs-app .vs-segmented button:is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"]) { background: color-mix(in srgb, var(--vs-text) 16%, transparent); color: var(--vs-text); }
-.vs-app .vs-icon-segmented { flex: none; grid-auto-columns: 32px; justify-content: start; width: max-content; }
+.vs-app .vs-segmented button:is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"]) { background-color: color-mix(in srgb, var(--vs-text) 16%, transparent); color: var(--vs-text); }
+.vs-app .vs-icon-segmented { flex: none; grid-auto-columns: 34px; justify-content: start; width: max-content; }
 .vs-app .vs-icon-segmented button { padding: 0; }
 
 /* ---------------------------------------------------------------------------------------- fields */
@@ -234,17 +239,15 @@
 .vs-app .vs-slider > output { grid-column: 3; }
 .vs-app .vs-slider > .vs-value-input { grid-column: 3; width: 100%; }
 
-/* The keyframe mark: an empty diamond until the value is animated, then back, diamond, forward. */
+/* The keyframe mark: an empty diamond until the value is animated, then back, diamond, forward. The buttons reach 2 px into each other
+   and 8 px over the ends; the padding keeps each glyph in the middle of its column. */
 .vs-app .vs-kf-tools { grid-column: 4; display: grid; grid-template-columns: 16px 24px 16px; align-items: center; justify-items: stretch; gap: 0; height: 32px; margin: 0; color: var(--vs-muted); }
 .vs-app .vs-kf-line > .vs-kf-tools { margin: 0; }
 .vs-app .vs-kf-tools > .vs-kf-button { position: relative; grid-row: 1; display: grid; place-items: center; width: auto; height: 32px; min-height: 0; padding: 0; border: 0; border-radius: 4px; background: none; color: inherit; transition: opacity .12s, color .12s; --ring: -2px; }
-.vs-app .vs-kf-button::after { content: ""; position: absolute; inset: 0 -2px; }
 .vs-app .vs-kf-tools > .vs-kf-button:hover:not(:disabled) { background: none; color: var(--vs-text); }
-.vs-app .vs-kf-button[data-kf-action="prev"] { grid-column: 1; }
-.vs-app .vs-kf-button[data-kf-action="next"] { grid-column: 3; }
-.vs-app .vs-kf-button[data-kf-action="prev"]::after { inset: 0 -2px 0 -8px; }
-.vs-app .vs-kf-button[data-kf-action="next"]::after { inset: 0 -8px 0 -2px; }
-.vs-app .vs-kf-button:is([data-kf-action="key"], [data-kf-action="stopwatch"]) { grid-column: 2; z-index: 1; }
+.vs-app .vs-kf-tools > .vs-kf-button[data-kf-action="prev"] { grid-column: 1; margin: 0 -2px 0 -8px; padding-left: 6px; }
+.vs-app .vs-kf-tools > .vs-kf-button[data-kf-action="next"] { grid-column: 3; margin: 0 -8px 0 -2px; padding-right: 6px; }
+.vs-app .vs-kf-tools > .vs-kf-button:is([data-kf-action="key"], [data-kf-action="stopwatch"]) { grid-column: 2; z-index: 1; margin: 0 -2px; }
 .vs-app .vs-kf-stopwatch:not(:disabled) { opacity: .45; }
 .vs-app .vs-kf-tools > .vs-kf-button[aria-pressed="true"] { background: none; color: inherit; }
 .vs-app .vs-kf-tools:not(.is-animated) > .vs-kf-button:not(.vs-kf-stopwatch), .vs-app .vs-kf-tools.is-animated > .vs-kf-stopwatch { display: none; }
@@ -293,7 +296,7 @@
     .vs-app .vs-kf-field { grid-template-columns: minmax(0, 1fr) auto 30px; }
     .vs-app .vs-inspector .vs-field:has(> .vs-value) { grid-template-columns: 100px minmax(0, 1fr) 30px; }
     .vs-app .vs-kf-tools { grid-template-columns: 28px; justify-content: end; }
-    .vs-app .vs-kf-button:is([data-kf-action="key"], [data-kf-action="stopwatch"]) { grid-column: 1; }
+    .vs-app .vs-kf-tools > .vs-kf-button:is([data-kf-action="key"], [data-kf-action="stopwatch"]) { grid-column: 1; margin: 0; }
     .vs-app .vs-kf-tools > .vs-kf-button:is([data-kf-action="prev"], [data-kf-action="next"]) { display: none; }
 }
 
@@ -481,7 +484,7 @@
     .vs-app .vs-icon-button { width: 40px; height: 40px; }
     .vs-app :is(.vs-button, .vs-chip-button, .vs-primary, .vs-text-button, .vs-modal-actions button, .vs-clip-actions button) { height: 40px; }
     .vs-app select, .vs-app .vs-segmented { height: 40px; }
-    .vs-app .vs-segmented button { height: 36px; line-height: 36px; }
+    .vs-app .vs-segmented button { height: 40px; line-height: 36px; }
     .vs-app .vs-kf-line, .vs-app .vs-slider, .vs-app .vs-kf-field, .vs-app .vs-inspector :is(.vs-field, .vs-check, .vs-color) { min-height: 40px; }
     .vs-app input[type=range], .vs-app .vs-value, .vs-app .vs-value-input, .vs-app .vs-kf-tools, .vs-app .vs-kf-tools > .vs-kf-button { height: 40px; }
     .vs-app .vs-context-menu > button, .vs-app .vs-palette-list button { height: 40px; }
