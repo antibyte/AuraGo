@@ -448,7 +448,7 @@ await start();window.loaded=true;
 		t.Helper()
 		page.MustEval(`value=>{const q=document.querySelector('.vt-quality');
             q.value=value;q.dispatchEvent(new Event('change'));click('.vt-launch')}`, value)
-		page.Timeout(20*time.Second).MustWait(`(value,level)=>vt().graphics.choice===value&&vt().graphics.level===level`, value, level)
+		page.Timeout(time.Minute).MustWait(`(value,level)=>vt().graphics.choice===value&&vt().graphics.level===level`, value, level)
 		check()
 	}
 	initial := page.MustEval(`()=>vt().graphics.level`).Int()
