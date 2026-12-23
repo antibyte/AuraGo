@@ -137,7 +137,7 @@ func TestRemotePoolChangedTargetDialsAgain(t *testing.T) {
 	if err := e.vault.DeleteSecret("files/pw"); err != nil {
 		t.Fatal(err)
 	}
-	if rec := e.get(t, list, q()); rec.Code != http.StatusBadGateway || idleCount() != 0 {
+	if rec := e.get(t, list, q()); rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), `"code":"ssh_credential_unavailable"`) || idleCount() != 0 {
 		t.Fatalf("deleted secret: %d idle=%d", rec.Code, idleCount())
 	}
 	if err := e.vault.WriteSecret("files/pw", filesTestPassword); err != nil {

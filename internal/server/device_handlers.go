@@ -97,7 +97,7 @@ func handleCreateDevice(s *Server) http.HandlerFunc {
 		}
 		req := body.DeviceRecord
 		if req.Name == "" {
-			jsonError(w, "name is required", http.StatusBadRequest)
+			jsonCodedError(w, "name_required", "name is required", http.StatusBadRequest)
 			return
 		}
 		if req.Type == "" {
@@ -105,7 +105,7 @@ func handleCreateDevice(s *Server) http.HandlerFunc {
 		}
 		req.Protocol = normalizeDeviceProtocolForAPI(req.Protocol)
 		if !isAllowedDeviceProtocol(req.Protocol) {
-			jsonError(w, "protocol must be ssh, vnc, rdp, or none", http.StatusBadRequest)
+			jsonCodedError(w, "protocol_invalid", "protocol must be ssh, vnc, rdp, or none", http.StatusBadRequest)
 			return
 		}
 		if req.Tags == nil {
@@ -114,7 +114,7 @@ func handleCreateDevice(s *Server) http.HandlerFunc {
 		req.CredentialID = strings.TrimSpace(req.CredentialID)
 		if req.CredentialID != "" {
 			if _, err := credentials.GetByID(s.InventoryDB, req.CredentialID); err != nil {
-				jsonError(w, "linked credential not found", http.StatusBadRequest)
+				jsonCodedError(w, "credential_not_found", "linked credential not found", http.StatusBadRequest)
 				return
 			}
 			req.Username = ""
@@ -170,7 +170,7 @@ func handleUpdateDevice(s *Server) http.HandlerFunc {
 		req := body.DeviceRecord
 		req.ID = id
 		if req.Name == "" {
-			jsonError(w, "name is required", http.StatusBadRequest)
+			jsonCodedError(w, "name_required", "name is required", http.StatusBadRequest)
 			return
 		}
 		if req.Type == "" {
@@ -178,7 +178,7 @@ func handleUpdateDevice(s *Server) http.HandlerFunc {
 		}
 		req.Protocol = normalizeDeviceProtocolForAPI(req.Protocol)
 		if !isAllowedDeviceProtocol(req.Protocol) {
-			jsonError(w, "protocol must be ssh, vnc, rdp, or none", http.StatusBadRequest)
+			jsonCodedError(w, "protocol_invalid", "protocol must be ssh, vnc, rdp, or none", http.StatusBadRequest)
 			return
 		}
 		if req.Tags == nil {
@@ -187,7 +187,7 @@ func handleUpdateDevice(s *Server) http.HandlerFunc {
 		existing, err := inventory.GetDeviceByID(s.InventoryDB, id)
 		if err != nil {
 			if strings.Contains(err.Error(), "not found") {
-				jsonError(w, "device not found", http.StatusNotFound)
+				jsonCodedError(w, "device_not_found", "device not found", http.StatusNotFound)
 			} else {
 				jsonLoggedError(w, s.Logger, http.StatusInternalServerError, "Failed to load device", "Failed to load device", err, "device_id", id)
 			}
@@ -196,7 +196,7 @@ func handleUpdateDevice(s *Server) http.HandlerFunc {
 		req.CredentialID = strings.TrimSpace(req.CredentialID)
 		if req.CredentialID != "" {
 			if _, err := credentials.GetByID(s.InventoryDB, req.CredentialID); err != nil {
-				jsonError(w, "linked credential not found", http.StatusBadRequest)
+				jsonCodedError(w, "credential_not_found", "linked credential not found", http.StatusBadRequest)
 				return
 			}
 			req.Username = ""
@@ -219,7 +219,7 @@ func handleUpdateDevice(s *Server) http.HandlerFunc {
 
 		if err := inventory.UpdateDevice(s.InventoryDB, req); err != nil {
 			if strings.Contains(err.Error(), "not found") {
-				jsonError(w, "device not found", http.StatusNotFound)
+				jsonCodedError(w, "device_not_found", "device not found", http.StatusNotFound)
 			} else {
 				jsonLoggedError(w, s.Logger, http.StatusInternalServerError, "Failed to update device", "Failed to update device", err, "device_id", id)
 			}
@@ -378,12 +378,12 @@ func validateDeviceFileAccess(s *Server, w http.ResponseWriter, in *inventory.Fi
 	}
 	fa, err := inventory.NormalizeFileAccess(*in)
 	if err != nil {
-		jsonError(w, "invalid file_access: "+err.Error(), http.StatusBadRequest)
+		jsonCodedError(w, "file_access_invalid", "invalid file_access: "+err.Error(), http.StatusBadRequest)
 		return nil, false
 	}
 	if fa.CredentialID != "" {
 		if _, err := credentials.GetByID(s.InventoryDB, fa.CredentialID); err != nil {
-			jsonError(w, "file access credential not found", http.StatusBadRequest)
+			jsonCodedError(w, "file_access_credential_not_found", "file access credential not found", http.StatusBadRequest)
 			return nil, false
 		}
 	}

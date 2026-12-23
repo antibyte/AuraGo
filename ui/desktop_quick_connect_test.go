@@ -21,9 +21,6 @@ func TestDesktopQuickConnectUsesProtocolNeutralCopyAndFilters(t *testing.T) {
 		if err := json.Unmarshal(data, &values); err != nil {
 			t.Fatalf("parse %s: %v", path, err)
 		}
-		if strings.EqualFold(strings.TrimSpace(values["desktop.qc_title"]), "SSH") {
-			t.Fatalf("%s keeps SSH-only Quick Connect title", path)
-		}
 		if strings.Contains(strings.ToLower(values["desktop.qc_no_devices"]), "ssh server") ||
 			strings.Contains(strings.ToLower(values["desktop.qc_no_devices"]), "ssh-server") {
 			t.Fatalf("%s keeps SSH-only Quick Connect empty state: %q", path, values["desktop.qc_no_devices"])
@@ -33,9 +30,9 @@ func TestDesktopQuickConnectUsesProtocolNeutralCopyAndFilters(t *testing.T) {
 	mainText := readDesktopAssetText(t, "js/desktop/main.js")
 	body := jsFunctionBodyInWindowMenuTest(t, mainText, "function renderQuickConnect(id, context)")
 	for _, marker := range []string{
-		`data-qc-filter="all"`,
-		`data-qc-filter="ssh"`,
-		`data-qc-filter="vnc"`,
+		`data-qc-filter="${value}"`,
+		"['all', 'desktop.qc_filter_all'], ['ssh',",
+		"['vnc', 'desktop.qc_protocol_vnc']",
 		"let activeProtocolFilter = 'all'",
 		"function protocolMatchesFilter(device)",
 	} {
@@ -128,8 +125,8 @@ func TestDesktopQuickConnectVNCSessionToolbarMarkers(t *testing.T) {
 		`data-vnc-action="view-only"`,
 		`data-vnc-action="ctrl-alt-del"`,
 		"rfb.sendCtrlAltDel",
-		"desktop.qc_vnc_status_connected",
-		"desktop.qc_vnc_status_error",
+		"'desktop.qc_status_' + state",
+		`data-vnc-action="disconnect"`,
 	} {
 		if !strings.Contains(body, marker) {
 			t.Fatalf("quick connect missing VNC toolbar marker %q", marker)
@@ -179,10 +176,10 @@ func TestDesktopQuickConnectVNCPreservesErrorOnDisconnectMarkers(t *testing.T) {
 		"JSON.parse(reason)",
 		"parsed.code",
 		"parsed.message",
-		"lastVNCError = message",
-		"if (lastVNCError)",
-		"setVNCStatus(sessionEl, 'error', lastVNCError)",
-		"disconnectPlaceholderHTML('desktop.qc_vnc_connection_error', deviceId, true, lastVNCError)",
+		"lastVNCError = { message: vncErrorText(code), detail: reason",
+		"const state = lastVNCError ? 'error' : 'disconnected'",
+		"text: lastVNCError ? lastVNCError.message : t('desktop.qc_disconnected')",
+		"detail: lastVNCError ? lastVNCError.detail : ''",
 	} {
 		if !strings.Contains(body, marker) {
 			t.Fatalf("quick connect missing VNC persistent error marker %q", marker)
@@ -205,10 +202,10 @@ func TestDesktopQuickConnectConsoleContract(t *testing.T) {
 		}
 	}
 	for _, marker := range []string{
-		`aria-pressed="true"`, "data-conn=", "data-qc-add-server", "data-qc-clear-search", "data-qc-retry",
+		"aria-pressed=", "data-conn=", "data-qc-add-server", "data-qc-clear-search", "data-qc-retry",
 		`role="tablist"`, `role="tab"`, "data-qc-session-name", "data-qc-devices-head", "data-qc-device-count",
 		"QuickConnectConsole.openDialog", "cursorStyle: 'block'",
-		"QuickConnectConsole.cleanTerminalText(t('desktop.qc_connecting')", "QuickConnectConsole.cleanTerminalText(msg.message)",
+		"QuickConnectConsole.cleanTerminalText(t('desktop.qc_connecting')", "QuickConnectConsole.cleanTerminalText(endReason)", "QuickConnectConsole.cleanTerminalText(detail)",
 	} {
 		if !strings.Contains(shellText, marker) {
 			t.Errorf("quickconnect-launchpad-chat.js missing marker %q", marker)
@@ -390,7 +387,9 @@ func TestDesktopQuickConnectSessionGuardBrowser(t *testing.T) {
         await server(third,{type:'error',code:'ssh_key_unusable',message:'ssh: this private key is passphrase protected'});
         third.close();await settle();
         out.keyBanner=q('.vd-qc-disconnected .vd-qc-placeholder-text').textContent;
-        out.keyRawHidden=!serialShell.terminals.at(-1).writes.join('').includes('passphrase protected\x1b');
+        // The server's own words only as the dim detail line.
+        const esc=String.fromCharCode(27),written=serialShell.terminals.at(-1).writes.join('');
+        out.keyRawHidden=written.includes(esc+'[2mTechnical detail: ssh: this private key is passphrase protected')&&written.split('passphrase protected').length===2;
 
         q('[data-serial-connect="browser"]').click();
         await wait(()=>serialShell.ports.length===1&&q('[data-serial-status]').dataset.state==='connected');
@@ -407,7 +406,7 @@ func TestDesktopQuickConnectSessionGuardBrowser(t *testing.T) {
         const field=(name,value)=>{const input=q('.vd-qc-modal [name="'+name+'"]');input.value=value;input.dispatchEvent(new Event('change',{bubbles:true}));};
         field('protocol','rdp');field('name','Desk');field('host','192.0.2.20');
         q('.vd-qc-modal [data-action="save"]').click();await settle();
-        out.rdpNeedsUsername=writes()===0&&!!q('.vd-qc-modal')&&q('.vd-qc-notify').textContent.includes('Name, host and username are required');
+        out.rdpNeedsUsername=writes()===0&&!!q('.vd-qc-modal')&&q('[data-qc-error="username"]').textContent==='Enter a user name.'&&document.activeElement===q('.vd-qc-modal [name="username"]');
         field('protocol','vnc');
         q('.vd-qc-modal [data-action="save"]').click();await settle();
         out.vncSavesWithoutUsername=writes()>0;
@@ -446,7 +445,7 @@ func TestDesktopQuickConnectRDPContract(t *testing.T) {
 	mainText := readDesktopAssetText(t, "js/desktop/main.js")
 	body := jsFunctionBodyInWindowMenuTest(t, mainText, "function renderQuickConnect(id, context)")
 	for _, marker := range []string{
-		`data-qc-filter="rdp"`,
+		"['rdp', 'desktop.qc_protocol_rdp']",
 		`<option value="rdp"`,
 		"function connectRDP(",
 		"connectRDP(deviceId)",

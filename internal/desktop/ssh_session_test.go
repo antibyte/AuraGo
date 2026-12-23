@@ -20,6 +20,7 @@ import (
 	"aurago/internal/remote"
 
 	"github.com/gorilla/websocket"
+	"github.com/pkg/sftp"
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/crypto/ssh/knownhosts"
 )
@@ -48,6 +49,15 @@ func newSSHShell(t *testing.T, script func(ssh.Channel)) *sshShell {
 		return nil, nil
 	}}
 	cfg.AddHostKey(signer)
+	s.serve(t, cfg, script)
+	return s
+}
+
+// serve accepts connections with cfg. It runs script for a shell, ends an exec
+// at once and offers an in-memory SFTP subsystem.
+func (s *sshShell) serve(t *testing.T, cfg *ssh.ServerConfig, script func(ssh.Channel)) {
+	t.Helper()
+	var err error
 	if s.listener, err = net.Listen("tcp", "127.0.0.1:0"); err != nil {
 		t.Fatal(err)
 	}
@@ -77,13 +87,18 @@ func newSSHShell(t *testing.T, script func(ssh.Channel)) *sshShell {
 							if request.Type == "shell" && script != nil {
 								go script(channel)
 							}
+							if request.Type == "subsystem" {
+								go func() {
+									_ = sftp.NewRequestServer(channel, sftp.InMemHandler()).Serve()
+									_ = channel.Close()
+								}()
+							}
 						}
 					}()
 				}
 			}()
 		}
 	}()
-	return s
 }
 
 // terminal stores a device for the shell, serves the proxy and opens it. done is

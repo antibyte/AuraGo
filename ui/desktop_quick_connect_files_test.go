@@ -438,7 +438,7 @@ func (f *qcFilesFixture) reset() {
 const qcFilesPageHelpers = `()=>{
 	window.targetSessionSockets=[];
 	window.WebSocket=class extends EventTarget{static OPEN=1;constructor(url){super();this.url=String(url);this.readyState=1;targetSessionSockets.push(this);}send(){}close(){this.readyState=3;this.onclose&&this.onclose();}};
-	window.Terminal=class{constructor(){this.cols=80;this.rows=24;this.options={};}loadAddon(){}open(){}onData(){return {dispose(){}};}onResize(){return {dispose(){}};}write(){}focus(){}dispose(){}};
+	window.Terminal=class{constructor(){this.cols=80;this.rows=24;this.options={};}attachCustomKeyEventHandler(){}hasSelection(){return false;}loadAddon(){}open(){}onData(){return {dispose(){}};}onResize(){return {dispose(){}};}write(){}focus(){}dispose(){}};
 	window.FitAddon={FitAddon:class{fit(){}}};
 	const qc=window.qc={};
 	qc.win=()=>[...document.querySelectorAll('.vd-window[data-app-id="quick-connect"]')].pop();

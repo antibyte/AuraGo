@@ -87,6 +87,8 @@ const desktopMainParts = [
   'ui/js/desktop/apps/calendar-editor.js',
   'ui/js/desktop/apps/calendar.js',
   'ui/js/desktop/apps/quickconnect-console.js',
+  'ui/js/desktop/apps/quickconnect-login.js',
+  'ui/js/desktop/apps/quickconnect-terminal.js',
   'ui/js/desktop/apps/quickconnect-sftp-navigator.js',
   'ui/js/desktop/apps/quickconnect-serial-model.js',
   'ui/js/desktop/apps/quickconnect-serial-views.js',

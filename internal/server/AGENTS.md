@@ -302,14 +302,22 @@ Server-owned HTTP and cross-component integration contracts.
 
 - `GET /api/devices?quick_connect=1` (also through Desktop integrations) is an
   admin-only, no-store projection with a `quick_connect` flag per device. Only
-  explicit SSH/VNC protocols qualify. Configured usernames/credential references
+  explicit SSH, VNC and RDP protocols qualify. Configured usernames/credential references
   retain offline connections; unconfigured legacy discovery rows require a real
-  SSH/RFB greeting on their stored endpoint, never just an open port or device type.
+  SSH or RFB greeting, or an RDP X.224 confirmation, on their stored endpoint, never
+  just an open port or device type.
 - Probes read at most 4 KiB without authentication, writes or Vault access; use a
-  one-second deadline, at most sixteen workers and request cancellation. Do not
-  rewrite inventory records or filter the ordinary inventory API. Verify
+  one-second deadline, at most sixteen workers and request cancellation. The RDP probe
+  sends only the X.224 connection request, never a login. Do not rewrite inventory
+  records or filter the ordinary inventory API. Verify
   `TestQuickConnectDevices*`, `TestHandleListDevicesQuickConnect*` and the Desktop
   Quick Connect/serial browser tests in both themes.
+- Device and credential create/update errors carry a stable `code` next to `error`
+  (`jsonCodedError` in `credential_handlers.go`; status and text unchanged). The codes
+  are the Quick Connect dialog's contract: `name_required`, `host_required`,
+  `username_required`, `credential_type_invalid`, `credential_invalid`,
+  `protocol_invalid`, `credential_not_found`, `device_not_found`, `file_access_invalid`
+  and `file_access_credential_not_found`.
 
 ### Quick Connect serial access
 

@@ -935,11 +935,12 @@
             scripts: ['/js/desktop/apps/disk-management.js']
         },
         'quick-connect': {
-            styles: appStyles('/css/desktop-app-quick-connect.css', '/css/xterm.css'),
+            styles: appStyles('/css/desktop-app-quick-connect.css', '/css/desktop-app-quick-connect-session.css', '/css/xterm.css'),
             modules: ['/js/vendor/novnc.min.js'],
             scripts: [
                 '/js/vendor/xterm.min.js',
-                '/js/vendor/xterm-addon-fit.min.js'
+                '/js/vendor/xterm-addon-fit.min.js',
+                '/js/vendor/xterm-addon-search.min.js'
             ]
         },
         'virtual-computers': {

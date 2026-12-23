@@ -40,16 +40,16 @@
 
         // isConnectable and diagnose apply the controller's live grants, port
         // availability and browser capability checks to one profile.
-        function profileListMarkup({ profiles, total, selectedId, loading, loadFailed, readonly, isConnectable, diagnose, tr }) {
+        function profileListMarkup({ profiles, total, loading, loadFailed, readonly, isConnectable, diagnose, tr }) {
             const createLabel = esc(tr('desktop.qc_serial_create_profile'));
             return `<div class="vd-qc-section-head vd-qc-serial-list-head"><span>${esc(tr('desktop.qc_serial_filter'))}</span><span class="vd-qc-section-count">${loadFailed ? '--' : String(profiles.length).padStart(2, '0')}</span><button class="vd-qc-btn vd-qc-btn-sm vd-qc-icon-only" type="button" data-serial-create title="${createLabel}" aria-label="${createLabel}" ${readonly ? 'disabled' : ''}>${iconMarkup('plus', '+', 'vd-qc-btn-icon', 13)}</button></div>` +
                 (loading ? `<div class="vd-empty">${esc(tr('desktop.loading'))}</div>` : loadFailed ? `<div class="vd-empty" role="alert">${esc(tr('desktop.qc_serial_profiles_load_failed'))}<button class="vd-qc-btn vd-qc-btn-sm" type="button" data-serial-retry>${esc(tr('desktop.retry'))}</button></div>` : !profiles.length ? (total > 0 ? '' : `<div class="vd-empty">${esc(tr('desktop.qc_serial_no_profiles'))}</div>`) : profiles.map(profile => {
                     const detail = profile.source === 'host' ? profile.port : tr('desktop.qc_serial_browser');
                     const canConnect = isConnectable(profile);
                     const diagnostic = diagnose(profile);
-                    return `<article class="vd-qc-serial-profile${profile.id === selectedId ? ' active' : ''}">
-                        <button class="vd-qc-serial-profile-select" type="button" data-serial-profile="${esc(profile.id)}" aria-pressed="${profile.id === selectedId ? 'true' : 'false'}">
-                            <strong>${esc(profile.name)}</strong><span><span class="vd-qc-badge vd-qc-serial-source" data-source="${esc(profile.source)}">${esc(profile.source === 'host' ? tr('desktop.qc_serial_host') : tr('desktop.qc_serial_browser'))}</span><span class="vd-qc-serial-profile-detail">${esc(detail || tr('desktop.qc_serial_choose_port'))}</span></span>
+                    return `<article class="vd-qc-serial-profile">
+                        <button class="vd-qc-serial-profile-select" type="button" data-serial-profile="${esc(profile.id)}" aria-pressed="false">
+                            <strong><span class="vd-qc-led" aria-hidden="true"></span><bdi>${esc(profile.name)}</bdi></strong><span><span class="vd-qc-badge vd-qc-serial-source" data-source="${esc(profile.source)}">${esc(profile.source === 'host' ? tr('desktop.qc_serial_host') : tr('desktop.qc_serial_browser'))}</span><span class="vd-qc-serial-profile-detail">${esc(detail || tr('desktop.qc_serial_choose_port'))}</span></span>
                             ${diagnostic ? `<small class="vd-qc-serial-diagnostic" role="status">${esc(diagnostic)}</small>` : ''}
                         </button>
                         <div class="vd-qc-serial-profile-actions">

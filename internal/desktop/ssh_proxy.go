@@ -30,6 +30,10 @@ import (
 
 // sshUpgrader is the WebSocket upgrader for SSH terminal connections.
 var sshUpgrader = websocket.Upgrader{
+	// An own read buffer keeps net/http's reader out of the socket: with it, a
+	// read time-out of a question would cancel the request context and close the
+	// socket before the reason is sent.
+	ReadBufferSize: 4096,
 	CheckOrigin: func(r *http.Request) bool {
 		return sameHostWebSocketOrigin(r)
 	},
@@ -59,10 +63,12 @@ var errProxySessionEnded = errors.New("remote session already ended")
 
 // sshControlMessage is a JSON control message from the client.
 type sshControlMessage struct {
-	Type   string `json:"type"`
-	Cols   int    `json:"cols,omitempty"`
-	Rows   int    `json:"rows,omitempty"`
-	Accept bool   `json:"accept,omitempty"`
+	Type    string   `json:"type"`
+	Cols    int      `json:"cols,omitempty"`
+	Rows    int      `json:"rows,omitempty"`
+	Accept  bool     `json:"accept,omitempty"`
+	Answers []string `json:"answers,omitempty"` // auth_answer
+	Cancel  bool     `json:"cancel,omitempty"`  // auth_answer
 }
 
 // sshStatusMessage is a JSON status message from the server.
@@ -229,41 +235,34 @@ func HandleSSHProxy(inventoryDB *sql.DB, vault *security.Vault, logger *slog.Log
 			end(sshEndSessionLimit, "The maximum session duration was reached", proxyOptions.MaxSessionDuration)
 		})
 		defer sessionLimit.Stop()
-		fail := func(format string, args ...any) {
-			_ = writer.writeText(sshStatusMessage{Type: "error", Message: fmt.Sprintf(format, args...)})
+		fail := func(code, format string, args ...any) {
+			// The reason may quote the remote server.
+			_ = writer.writeText(sshStatusMessage{Type: "error", Code: code, Message: cleanSSHPromptText(fmt.Sprintf(format, args...))})
 		}
 
 		device, err := inventory.GetDeviceByID(inventoryDB, deviceID)
 		if err != nil {
-			fail("Device not found: %v", err)
+			code := codeSSHFailed
+			if errors.Is(err, sql.ErrNoRows) || strings.Contains(strings.ToLower(err.Error()), "not found") {
+				code = codeSSHDeviceNotFound
+			}
+			fail(code, "Device not found: %v", err)
 			return
 		}
 
 		host, port, username, secret, err := resolveSSHAccess(device, inventoryDB, vault)
-		if err != nil {
-			fail("Failed to resolve SSH access: %v", err)
+		if err != nil && !errors.Is(err, errSSHSecretMissing) {
+			code := codeSSHFailed
+			var fe *fileAccessError
+			if errors.As(err, &fe) {
+				code = fe.Code
+			}
+			fail(code, "Failed to resolve SSH access: %v", err)
 			return
 		}
 
-		configResult, err := buildSSHConfig(username, secret, logger, func(hostname string, remoteAddr net.Addr, key ssh.PublicKey) (bool, error) {
-			return promptSSHHostKey(writer, hostname, key, proxyOptions.hostKeyWait)
-		})
-		if errors.Is(err, remote.ErrSSHKeyUnusable) {
-			_ = writer.writeText(sshStatusMessage{Type: "error", Code: remote.CodeSSHKeyUnusable, Message: err.Error()})
-			return
-		}
-		if err != nil {
-			fail("SSH configuration error: %v", err)
-			return
-		}
-		if configResult.InsecureHostKey {
-			_ = writer.writeText(sshStatusMessage{Type: "warning", Code: "insecure_host_key", Message: "SSH host key verification is disabled because known_hosts is unavailable."})
-		}
-
-		addr := net.JoinHostPort(host, strconv.Itoa(port))
-		client, err := dialDesktopSSH(ctx, addr, configResult.Config)
-		if err != nil {
-			fail("SSH connection failed: %v", err)
+		client := connectSSHTerminal(ctx, writer, host, port, username, secret, logger, proxyOptions.hostKeyWait)
+		if client == nil {
 			return
 		}
 		defer client.Close()
@@ -272,7 +271,7 @@ func HandleSSHProxy(inventoryDB *sql.DB, vault *security.Vault, logger *slog.Log
 
 		session, err := client.NewSession()
 		if err != nil {
-			fail("SSH session failed: %v", err)
+			fail(codeSSHSessionFailed, "SSH session failed: %v", err)
 			return
 		}
 		defer session.Close()
@@ -283,31 +282,31 @@ func HandleSSHProxy(inventoryDB *sql.DB, vault *security.Vault, logger *slog.Log
 			ssh.TTY_OP_OSPEED: 14400,
 		}
 		if err := session.RequestPty("xterm-256color", rows, cols, modes); err != nil {
-			fail("PTY request failed: %v", err)
+			fail(codeSSHSessionFailed, "PTY request failed: %v", err)
 			return
 		}
 
 		stdinPipe, err := session.StdinPipe()
 		if err != nil {
-			fail("SSH stdin pipe failed: %v", err)
+			fail(codeSSHSessionFailed, "SSH stdin pipe failed: %v", err)
 			return
 		}
 		defer stdinPipe.Close()
 
 		stdoutPipe, err := session.StdoutPipe()
 		if err != nil {
-			fail("SSH stdout pipe failed: %v", err)
+			fail(codeSSHSessionFailed, "SSH stdout pipe failed: %v", err)
 			return
 		}
 
 		stderrPipe, err := session.StderrPipe()
 		if err != nil {
-			fail("SSH stderr pipe failed: %v", err)
+			fail(codeSSHSessionFailed, "SSH stderr pipe failed: %v", err)
 			return
 		}
 
 		if err := session.Shell(); err != nil {
-			fail("SSH shell failed: %v", err)
+			fail(codeSSHSessionFailed, "SSH shell failed: %v", err)
 			return
 		}
 
@@ -442,51 +441,13 @@ func HandleSSHProxy(inventoryDB *sql.DB, vault *security.Vault, logger *slog.Log
 	}
 }
 
-func promptSSHHostKey(writer *wsBinaryWriter, hostname string, key ssh.PublicKey, wait time.Duration) (bool, error) {
-	conn := writer.conn
-	host := knownhosts.Normalize(hostname)
-	fingerprint := ssh.FingerprintSHA256(key)
-	message := fmt.Sprintf("Unknown SSH host key for %s (%s, %s). Trust and save this host key?", host, key.Type(), fingerprint)
-	if err := writer.writeText(sshStatusMessage{
-		Type:        "host_key_prompt",
-		Code:        "unknown_host_key",
-		Message:     message,
-		Host:        host,
-		KeyType:     key.Type(),
-		Fingerprint: fingerprint,
-	}); err != nil {
-		return false, fmt.Errorf("send host key prompt: %w", err)
-	}
-
-	// The answer deadline must not outlive the prompt: it would end the session.
-	defer func() { _ = conn.SetReadDeadline(time.Time{}) }()
-	deadline := time.Now().Add(wait)
-	for {
-		_ = conn.SetReadDeadline(deadline)
-		msgType, data, err := conn.ReadMessage()
-		if err != nil {
-			return false, fmt.Errorf("read host key decision: %w", err)
-		}
-		if msgType != websocket.TextMessage {
-			continue
-		}
-
-		var ctrl sshControlMessage
-		if err := json.Unmarshal(data, &ctrl); err != nil {
-			continue
-		}
-		if ctrl.Type == "host_key_decision" {
-			return ctrl.Accept, nil
-		}
-	}
-}
-
 // resolveSSHAccess resolves host, port, username and secret for a device,
 // following the same logic as the agent's resolveDeviceSSHAccess.
 func resolveSSHAccess(device inventory.DeviceRecord, inventoryDB *sql.DB, vault *security.Vault) (host string, port int, username string, secret []byte, err error) {
 	protocol := strings.ToLower(strings.TrimSpace(device.Protocol))
 	if protocol != "" && protocol != inventory.ProtocolSSH {
-		return "", 0, "", nil, fmt.Errorf("device protocol %q does not support SSH; set protocol to %q before using SSH or SFTP", protocol, inventory.ProtocolSSH)
+		return "", 0, "", nil, sshAccessError(codeSSHProtocolMismatch,
+			fmt.Sprintf("device protocol %q does not support SSH; set protocol to %q before using SSH or SFTP", protocol, inventory.ProtocolSSH))
 	}
 
 	host = device.ConnectHost("")
@@ -500,7 +461,7 @@ func resolveSSHAccess(device inventory.DeviceRecord, inventoryDB *sql.DB, vault 
 	if strings.TrimSpace(device.CredentialID) != "" {
 		cred, err := credentials.GetByID(inventoryDB, device.CredentialID)
 		if err != nil {
-			return "", 0, "", nil, fmt.Errorf("linked credential could not be loaded")
+			return "", 0, "", nil, sshAccessError(codeSSHCredentialUnavailable, "linked credential could not be loaded")
 		}
 		host = device.ConnectHost(cred.Host)
 		if strings.TrimSpace(cred.Username) != "" {
@@ -512,38 +473,47 @@ func resolveSSHAccess(device inventory.DeviceRecord, inventoryDB *sql.DB, vault 
 		case strings.TrimSpace(cred.PasswordVaultID) != "":
 			secretID = strings.TrimSpace(cred.PasswordVaultID)
 		default:
-			return "", 0, "", nil, fmt.Errorf("linked credential %q has neither password nor certificate stored in the vault", cred.Name)
+			secretID = "" // a secret of the device itself does not belong to this account
 		}
 	}
 
 	if host == "" {
-		return "", 0, "", nil, fmt.Errorf("device host is missing")
+		return "", 0, "", nil, sshAccessError(codeSSHHostMissing, "device host is missing")
 	}
 	if username == "" {
-		return "", 0, "", nil, fmt.Errorf("SSH username is missing")
+		return "", 0, "", nil, sshAccessError(codeSSHUsernameMissing, "SSH username is missing")
 	}
 	if secretID == "" {
-		return "", 0, "", nil, fmt.Errorf("SSH secret is missing")
+		// The rest is complete: the terminal asks the user for the password.
+		return host, port, username, nil, errSSHSecretMissing
 	}
 	if vault == nil {
-		return "", 0, "", nil, fmt.Errorf("vault is not available")
+		return "", 0, "", nil, sshAccessError(codeSSHCredentialUnavailable, "vault is not available")
 	}
 
 	secretStr, err := vault.ReadSecret(secretID)
 	if err != nil {
-		return "", 0, "", nil, fmt.Errorf("read vault secret: %w", err)
+		return "", 0, "", nil, sshAccessError(codeSSHCredentialUnavailable, fmt.Sprintf("read vault secret: %v", err))
+	}
+	if secretStr == "" {
+		return host, port, username, nil, errSSHSecretMissing
 	}
 
 	return host, port, username, []byte(secretStr), nil
 }
 
-// buildSSHConfig creates an ssh.ClientConfig, auto-detecting password vs private-key auth
-// (remote.SSHAuthMethod; unusable key material returns remote.ErrSSHKeyUnusable).
+// buildSSHConfig creates the ssh.ClientConfig for one connection to address,
+// auto-detecting password vs private-key auth (remote.SetSSHAuth; unusable key
+// material returns remote.ErrSSHKeyUnusable). ask is set when a user can answer.
 // Host-key verification follows the desktop Quick Connect policy: prefer
 // known_hosts and prompt the user before storing a new host key.
-func buildSSHConfig(user string, secret []byte, logger *slog.Logger, prompter sshHostKeyPrompter) (sshConfigResult, error) {
-	method, err := remote.SSHAuthMethod(secret)
-	if err != nil {
+func buildSSHConfig(address, user string, secret []byte, logger *slog.Logger, prompter sshHostKeyPrompter, ask ...remote.SSHAsk) (sshConfigResult, error) {
+	config := &ssh.ClientConfig{User: user, Timeout: 15 * time.Second}
+	var asker remote.SSHAsk
+	if len(ask) > 0 {
+		asker = ask[0]
+	}
+	if err := remote.SetSSHAuth(config, secret, asker); err != nil {
 		return sshConfigResult{}, err
 	}
 
@@ -561,14 +531,12 @@ func buildSSHConfig(user string, secret []byte, logger *slog.Logger, prompter ss
 		if err != nil {
 			return sshConfigResult{}, err
 		}
+		plain, _ := knownhosts.New(knownHostsFile) // a missing file means no stored keys
+		config.HostKeyAlgorithms = remote.HostKeyAlgorithms(plain, address)
 	}
 
-	return sshConfigResult{Config: &ssh.ClientConfig{
-		User:            user,
-		Auth:            []ssh.AuthMethod{method},
-		HostKeyCallback: hostKeyCallback,
-		Timeout:         15 * time.Second,
-	}, InsecureHostKey: insecureHostKey}, nil
+	config.HostKeyCallback = hostKeyCallback
+	return sshConfigResult{Config: config, InsecureHostKey: insecureHostKey}, nil
 }
 
 func defaultKnownHostsFile() (string, error) {
@@ -616,7 +584,7 @@ func promptAndStoreHostKey(knownHostsFile string, prompter sshHostKeyPrompter, l
 		return fmt.Errorf("host key prompt failed: %w", err)
 	}
 	if !accepted {
-		return fmt.Errorf("SSH host key for %s was rejected by the user", knownhosts.Normalize(hostname))
+		return fmt.Errorf("SSH host key for %s was %w", knownhosts.Normalize(hostname), errSSHHostKeyRejected)
 	}
 	if err := appendKnownHostKey(knownHostsFile, hostname, remoteAddr, key); err != nil {
 		return fmt.Errorf("store SSH host key: %w", err)

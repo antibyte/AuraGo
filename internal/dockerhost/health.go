@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"aurago/internal/dockerutil"
+	"aurago/internal/remote"
 )
 
 // Host states of a HostStatus.
@@ -84,7 +85,7 @@ func ClassifyError(err error) string {
 	switch {
 	case strings.Contains(text, "knownhosts:") || strings.Contains(text, "host key"):
 		return CodeSSHHostKey
-	case strings.Contains(text, "unable to authenticate") || strings.Contains(text, "no supported methods remain") ||
+	case remote.IsSSHAuthFailure(err) || errors.Is(err, remote.ErrSSHQuestion) || strings.Contains(text, "no supported methods remain") ||
 		strings.Contains(text, "permission denied") || strings.Contains(text, "access denied"):
 		return CodeAuth
 	case strings.Contains(text, "no supported version") || strings.Contains(text, "unsupported docker api version"):

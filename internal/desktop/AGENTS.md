@@ -220,6 +220,31 @@ The Service owns authorization, read-only state, mutation locks and cache invali
 - SSH/VNC cancellation begins before TCP and handshake; close both transports
   on cancellation and never install a late SSH client. Verify
   `TestDesktopSSHDialCancelsStalledHandshake` and the proxy/RFB suites.
+- SSH terminal sign-in (`ssh_prompt.go`): the server sends `auth_prompt` with `code`
+  `password` or `question`, `reason` `missing`, `rejected`, `next_step` or empty, and
+  cleaned texts (`cleanSSHPromptText`: controls and bidi marks removed, at most 500
+  characters each, at most 8 prompts; more ends the login). The browser answers with
+  `auth_answer`: `answers` matching the prompts, each at most 4096 bytes, or `cancel`.
+  Any other answer counts as cancel. A connection allows 3 password questions and 10
+  question rounds over all methods (limits in `internal/remote/ssh_auth.go`); then the
+  login fails.
+- Cancel ends the login at once as `disconnected` with `auth_cancelled`. No answer in
+  time ends it as `disconnected` with `auth_timeout`, also for the host key question.
+- Every SSH `error` message has a stable `code` (the `codeSSH*` constants). `message`
+  stays English and may keep the technical reason; server text in it goes through
+  `cleanSSHPromptText`.
+- Typed answers are never stored, logged or put into an error message.
+- The handshake deadline (`sshHandshakeDeadline`) is suspended while a question or host
+  key prompt is open and re-armed afterwards.
+- `sshUpgrader` keeps its own `ReadBufferSize`. Do not drop it: without it a read
+  time-out while a question is open cancels the request context and closes the socket
+  before the reason is sent.
+- Paths without a user return `ssh_interactive_login_required` (409) instead of asking
+  (Files tab, remote agent install). `ssh_secret_missing` (409) comes from
+  `resolveSSHAccess` when no stored secret exists. Code Studio keeps its own error shape:
+  `ErrSSHQuestion` becomes `ssh_auth_failed` (502) with the question text.
+- Every SSH dial that checks known_hosts sets `remote.HostKeyAlgorithms`; see
+  `internal/remote/AGENTS.md`.
 - SFTP mutation JSON `device_id` must match the query ID authorized by the server guard before Vault access or dialing; multipart uploads keep the same query/body consistency check.
 - Quick Connect sends that same URL-encoded query device ID for every SFTP write,
   including multipart uploads. Device binding does not add a remote home jail.

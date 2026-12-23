@@ -205,12 +205,17 @@ func (d *remoteAgentDeps) connect(ctx context.Context, deviceID string) (*remote
 	host, port, user, secret, err := resolveSSHAccess(device, d.db, d.vault)
 	if err != nil {
 		d.logger.Warn("remote agent: SSH access unresolved", "device_id", deviceID, "error", err)
-		return nil, newFileAccessError(http.StatusBadRequest, "ssh_credentials_missing", "the SSH credentials of this device are incomplete")
+		var fe *fileAccessError
+		if errors.As(err, &fe) {
+			return nil, fe
+		}
+		return nil, newFileAccessError(http.StatusBadRequest, "ssh_failed", "the SSH access of this device could not be resolved")
 	}
 	conn := &remoteAgentConn{user: user, deviceName: device.Name, storedPassword: secretIsPassword(secret), secret: secret}
 
 	hk := &hostKeyCapture{deviceID: deviceID}
-	res, err := buildSSHConfig(user, secret, d.logger, hk.prompter())
+	address := net.JoinHostPort(host, strconv.Itoa(port))
+	res, err := buildSSHConfig(address, user, secret, d.logger, hk.prompter())
 	if err != nil {
 		conn.Close()
 		d.logger.Warn("remote agent: SSH config failed", "device_id", deviceID, "error", err)
@@ -235,13 +240,16 @@ func (d *remoteAgentDeps) connect(ctx context.Context, deviceID string) (*remote
 			return err
 		}
 	}
-	client, err := dialDesktopSSH(ctx, net.JoinHostPort(host, strconv.Itoa(port)), res.Config)
+	client, err := dialDesktopSSH(ctx, address, res.Config)
 	if err != nil {
 		conn.Close()
 		classified := hk.classify(err)
 		var fe *fileAccessError
 		if errors.As(classified, &fe) {
 			return nil, fe
+		}
+		if errors.Is(err, remote.ErrSSHQuestion) {
+			return nil, newFileAccessError(http.StatusConflict, codeSSHInteractiveLogin, remote.ErrSSHQuestion.Error())
 		}
 		if isSSHAuthFailure(err) {
 			return nil, newFileAccessError(http.StatusUnauthorized, "ssh_auth_failed", "the host rejected the stored SSH credential")

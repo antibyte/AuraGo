@@ -163,6 +163,10 @@ func HandleSFTPHostKeyTrust(inventoryDB *sql.DB, vault *security.Vault, logger *
 			jsonSFTPError(w, err.Error(), http.StatusBadGateway)
 			return
 		}
+		address := net.JoinHostPort(host, strconv.Itoa(port))
+		// The same order as the file operations, so that the same key is shown.
+		plain, _ := knownhosts.New(knownHostsFile) // a missing file means no stored keys
+		cfg.HostKeyAlgorithms = remote.HostKeyAlgorithms(plain, address)
 		cfg.HostKeyCallback = func(hostname string, remoteAddr net.Addr, key ssh.PublicKey) error {
 			err := inner(hostname, remoteAddr, key)
 			var keyErr *knownhosts.KeyError
@@ -176,7 +180,7 @@ func HandleSFTPHostKeyTrust(inventoryDB *sql.DB, vault *security.Vault, logger *
 
 		ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 		defer cancel()
-		client, dialErr := dialDesktopSSH(ctx, net.JoinHostPort(host, strconv.Itoa(port)), cfg)
+		client, dialErr := dialDesktopSSH(ctx, address, cfg)
 		if client != nil {
 			client.Close()
 		}

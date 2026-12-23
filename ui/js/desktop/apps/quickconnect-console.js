@@ -1,12 +1,13 @@
-    // Quick Connect console deck helpers: status bar and session timer, phosphor
-    // switch, xterm theme resolution, boot screen markup, dialog accessibility and
-    // list keyboard navigation. Pure helpers bundled inside the Desktop shell IIFE
-    // (shared esc/iconMarkup); renderQuickConnect in quickconnect-launchpad-chat.js
-    // owns the session state and calls them. The serial modules do not depend on
-    // this file.
+    // Quick Connect console deck helpers: status bar and session timer, device
+    // list visibility, phosphor switch, xterm theme resolution, boot and end
+    // screens, notices, dialog accessibility, field errors and list keys. Bundled
+    // inside the Desktop shell IIFE (shared esc/iconMarkup); renderQuickConnect in
+    // quickconnect-launchpad-chat.js owns the session state and calls them. The
+    // serial modules do not depend on this file.
     const QuickConnectConsole = (() => {
         const PHOSPHORS = ['auto', 'green', 'amber', 'ice'];
         const PHOSPHOR_STORAGE_KEY = 'aurago.quickConnect.phosphor';
+        const LIST_STORAGE_KEY = 'aurago.quickConnect.list';
         const STATES = ['idle', 'connecting', 'connected', 'disconnected', 'error'];
         const ANSI_PALETTE = {
             black: '#0d1117', red: '#ff7b72', green: '#3fb950', yellow: '#d29922',
@@ -21,6 +22,7 @@
         };
         const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
         let memoryPhosphor = 'auto';
+        let memoryList = 'shown';
         let dialogSeq = 0;
 
         // C0 (0x00-0x1F, 0x7F) and C1 (0x80-0x9F) control characters; built from
@@ -62,15 +64,16 @@
             return hours ? `${pad(hours)}:${pad(minutes)}:${pad(seconds)}` : `${pad(minutes)}:${pad(seconds)}`;
         }
 
-        function statusBarMarkup(tr) {
+        function statusBarMarkup(tr, listId) {
             return `<div class="vd-qc-statusbar" data-qc-statusbar data-state="idle">
-                <span class="vd-qc-status-state" role="status"><span class="vd-qc-led" aria-hidden="true"></span><span data-qc-status-label>${esc(tr('desktop.qc_status_ready'))}</span></span>
+                <button class="vd-qc-status-btn vd-qc-list-btn" type="button" data-qc-list-toggle aria-expanded="true" aria-controls="${esc(listId)}">${iconMarkup('columns', 'L', 'vd-qc-btn-icon', 13)}<span>${esc(tr('desktop.qc_list_label'))}</span></button>
+                <span class="vd-qc-status-state" role="status"><span class="vd-qc-led" aria-hidden="true"></span><span class="vd-qc-status-label" data-qc-status-label>${esc(tr('desktop.qc_status_ready'))}</span></span>
                 <span class="vd-qc-status-item" data-qc-status-proto hidden></span>
                 <span class="vd-qc-status-item vd-qc-status-target" data-qc-status-target hidden></span>
                 <span class="vd-qc-status-item" data-qc-status-time title="${esc(tr('desktop.qc_session_time'))}" aria-hidden="true" hidden></span>
                 <span class="vd-qc-status-spacer"></span>
                 <span class="vd-qc-status-item" data-qc-status-size title="${esc(tr('desktop.qc_terminal_size'))}" hidden></span>
-                <button class="vd-qc-status-btn" type="button" data-qc-phosphor-toggle>
+                <button class="vd-qc-status-btn vd-qc-phosphor-btn" type="button" data-qc-phosphor-toggle>
                     <span class="vd-qc-phosphor-swatch" aria-hidden="true"></span><span data-qc-phosphor-label></span>
                 </button>
             </div>`;
@@ -82,8 +85,8 @@
             return `<div class="vd-qc-placeholder vd-qc-boot" data-qc-boot>
                 <img class="vd-qc-boot-logo" src="${esc(logoSrc)}" alt="" width="768" height="384" decoding="async" draggable="false">
                 <div class="vd-qc-boot-inner">
-                    <div class="vd-qc-boot-title">${esc(tr('desktop.qc_title'))}</div>
-                    <div class="vd-qc-boot-sub">${esc(tr('desktop.qc_protocol_ssh'))} · ${esc(tr('desktop.qc_protocol_vnc'))} · ${esc(tr('desktop.qc_serial_filter'))}</div>
+                    <div class="vd-qc-boot-title">${esc(tr('desktop.app_quick_connect'))}</div>
+                    <div class="vd-qc-boot-sub">${['desktop.qc_protocol_ssh', 'desktop.qc_protocol_vnc', 'desktop.qc_protocol_rdp', 'desktop.qc_serial_filter'].map(key => esc(tr(key))).join(' · ')}</div>
                     <div class="vd-qc-boot-rule" aria-hidden="true"></div>
                     <div class="vd-qc-boot-line"><span class="vd-qc-boot-prompt" aria-hidden="true">&gt;</span><span class="vd-qc-placeholder-text">${esc(tr('desktop.qc_select_device'))}</span><span class="vd-qc-cursor" aria-hidden="true"></span></div>
                     <div class="vd-qc-boot-keys">
@@ -93,6 +96,172 @@
                     </div>
                 </div>
             </div>`;
+        }
+
+        // The end of a session: translated sentence, dim technical detail and the
+        // ways on. Returns the element with its buttons wired.
+        function endScreen(tr, { state, text, detail, onReconnect, onEdit }) {
+            const holder = document.createElement('div');
+            const more = detail ? `<span class="vd-qc-placeholder-detail">${esc(tr('desktop.qc_error_detail').replace('{{detail}}', () => cleanTerminalText(detail)))}</span>` : '';
+            const edit = onEdit ? `<button class="vd-qc-btn vd-qc-reconnect-btn" type="button" data-action="edit-device">${iconMarkup('edit', 'E', 'vd-qc-btn-icon', 14)}<span>${esc(tr('desktop.qc_edit'))}</span></button>` : '';
+            holder.innerHTML = `<div class="vd-qc-placeholder vd-qc-disconnected" data-state="${state === 'error' ? 'error' : 'disconnected'}">
+                <span class="vd-qc-led" aria-hidden="true"></span>
+                <div class="vd-qc-end-message" role="status"><span class="vd-qc-placeholder-text">${esc(text)}</span>${more}</div>
+                <div class="vd-qc-reconnect-actions">${edit}<button class="vd-qc-btn vd-qc-btn-primary vd-qc-reconnect-btn" type="button" data-action="reconnect">${iconMarkup('refresh', 'R', 'vd-qc-btn-icon', 14)}<span>${esc(tr('desktop.qc_reconnect'))}</span></button></div>
+            </div>`;
+            const screen = holder.firstElementChild;
+            screen.querySelector('[data-action="reconnect"]').addEventListener('click', onReconnect);
+            screen.querySelector('[data-action="edit-device"]')?.addEventListener('click', onEdit);
+            return screen;
+        }
+
+        // One notice at a time. Longer texts stay longer, the pointer holds it
+        // and a click closes it.
+        function createNotifier(root) {
+            let element = null;
+            let timer = 0;
+            const drop = () => {
+                clearTimeout(timer);
+                if (element) { element.remove(); element = null; }
+            };
+            function show(message) {
+                drop();
+                const notice = element = document.createElement('div');
+                notice.className = 'vd-qc-notify';
+                notice.setAttribute('role', 'status');
+                root.appendChild(notice);
+                notice.textContent = String(message || '');
+                const wait = Math.min(10000, Math.max(4000, notice.textContent.length * 70));
+                const arm = () => { clearTimeout(timer); timer = setTimeout(drop, wait); };
+                notice.addEventListener('mouseenter', () => clearTimeout(timer));
+                notice.addEventListener('mouseleave', arm);
+                notice.addEventListener('click', drop);
+                arm();
+            }
+            return { show, dispose: drop };
+        }
+
+        // Which of device list and session is on screen. The stylesheet says with
+        // --qc-layout whether they share the window; side by side the choice to
+        // hide the list is remembered. The covered session keeps its size.
+        function createListView({ root, sidebar, main, button, tr, hasSession, focusSession, onChange }) {
+            let stacked = null;
+            let listOnTop = true;
+            let shown = readList() !== 'hidden';
+
+            const visible = () => stacked ? listOnTop || !hasSession() : shown;
+
+            function apply() {
+                const open = visible();
+                sidebar.hidden = !open;
+                main.inert = !!stacked && open;
+                button.disabled = !!stacked && !hasSession();
+                button.setAttribute('aria-expanded', open ? 'true' : 'false');
+                button.title = tr(open ? 'desktop.qc_list_hide' : 'desktop.qc_list_show');
+                onChange();
+            }
+
+            function sync() {
+                if (!root.clientWidth) return;
+                const next = getComputedStyle(root).getPropertyValue('--qc-layout').trim() === 'stacked';
+                if (next === stacked) return;
+                stacked = next;
+                if (stacked) listOnTop = !hasSession() || sidebar.contains(document.activeElement);
+                apply();
+            }
+
+            function set(open) {
+                if (stacked) listOnTop = open;
+                else {
+                    shown = open;
+                    memoryList = open ? 'shown' : 'hidden';
+                    try { localStorage.setItem(LIST_STORAGE_KEY, memoryList); } catch (_) {}
+                }
+                apply();
+            }
+
+            function focusList() {
+                if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return;
+                const row = sidebar.querySelector('[data-device-id].active, .vd-qc-serial-profile.active [data-serial-profile]')
+                    || sidebar.querySelector('[data-device-id], [data-serial-profile]')
+                    || sidebar.querySelector('input');
+                if (row) row.focus();
+            }
+
+            function toggle() {
+                const open = !visible();
+                set(open);
+                if (open) { focusList(); return; }
+                focusSession();
+                // Without a session the focus must not stay in the hidden list.
+                if (sidebar.contains(document.activeElement)) button.focus();
+            }
+
+            button.addEventListener('click', toggle);
+            const observer = new ResizeObserver(sync);
+            observer.observe(root);
+            sync();
+
+            return {
+                toggle,
+                sync,
+                refresh: apply,
+                // Brings the list up without changing what is remembered.
+                open() {
+                    if (visible()) return;
+                    if (stacked) listOnTop = true;
+                    else shown = true;
+                    apply();
+                },
+                // A device or the serial view was opened: a stacked window shows it.
+                reveal() {
+                    listOnTop = false;
+                    apply();
+                },
+                dispose: () => observer.disconnect(),
+                get visible() { return visible(); },
+                get stacked() { return !!stacked; }
+            };
+        }
+
+        function readList() {
+            let value = memoryList;
+            try { value = localStorage.getItem(LIST_STORAGE_KEY) || value; } catch (_) {}
+            return value;
+        }
+
+        // Messages below the fields of a dialog: [data-qc-error="name"] belongs to
+        // [name="name"]. A message goes when its field changes.
+        function createFieldErrors(overlay) {
+            const field = name => overlay.querySelector('[name="' + name + '"]');
+            const message = name => overlay.querySelector('[data-qc-error="' + name + '"]');
+            function clear(name) {
+                const node = name && message(name);
+                if (!node || node.hidden) return;
+                node.hidden = true;
+                node.textContent = '';
+                field(name).removeAttribute('aria-invalid');
+                field(name).removeAttribute('aria-describedby');
+            }
+            function set(name, text) {
+                const node = message(name);
+                if (!node) return;
+                node.id = node.id || 'vd-qc-field-error-' + (++dialogSeq);
+                node.textContent = text;
+                node.hidden = false;
+                field(name).setAttribute('aria-invalid', 'true');
+                field(name).setAttribute('aria-describedby', node.id);
+            }
+            ['input', 'change'].forEach(type => overlay.addEventListener(type, event => clear(event.target.name)));
+            return {
+                set,
+                clear,
+                focusFirst() {
+                    const first = overlay.querySelector('[aria-invalid="true"]');
+                    if (first) first.focus();
+                    return !!first;
+                }
+            };
         }
 
         // Status bar controller. set() takes { state, protocol, target }; the timer
@@ -253,7 +422,7 @@
         // Keyboard model of the sidebar: "/" focuses the search, ArrowDown leaves
         // the search for the first row, rows move with arrows/Home/End, Enter in
         // the search connects the first device and Escape clears the query.
-        function wireKeyboard({ root, searchInput, deviceList, serialList, getFilter }) {
+        function wireKeyboard({ root, searchInput, deviceList, serialList, getFilter, revealList }) {
             const visibleRows = () => [
                 ...(deviceList.hidden ? [] : deviceList.querySelectorAll('[data-device-id]')),
                 ...(serialList.hidden ? [] : serialList.querySelectorAll('[data-serial-profile]'))
@@ -267,6 +436,7 @@
                 if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
                 if (event.target.closest && event.target.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
                 event.preventDefault();
+                revealList();
                 searchInput.focus();
                 searchInput.select();
             });
@@ -318,7 +488,7 @@
 
         return {
             ANSI_PALETTE, PHOSPHORS, cleanTerminalText, readPhosphor, writePhosphor, nextPhosphor, formatDuration,
-            statusBarMarkup, bootMarkup, createStatusBar, wirePhosphor, quickConnectTerminalTheme,
-            openDialog, wireKeyboard, wireTabs
+            statusBarMarkup, bootMarkup, endScreen, createStatusBar, createListView, createNotifier, createFieldErrors,
+            wirePhosphor, quickConnectTerminalTheme, openDialog, wireKeyboard, wireTabs
         };
     })();

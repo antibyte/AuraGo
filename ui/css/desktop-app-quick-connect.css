@@ -40,6 +40,8 @@
     --qc-font-hud: 'QC HUD', ui-monospace, 'Cascadia Mono', Consolas, monospace;
     --qc-font-mono: var(--font-mono, ui-monospace, Consolas, monospace);
     --qc-state: var(--qc-text-dim);
+    /* read by JS: do list and session share the window, or take turns? */
+    --qc-layout: shared;
     /* read by JS for xterm */
     --qc-term-bg: var(--qc-bg-0);
     --qc-term-fg: color-mix(in srgb, var(--qc-hud) 18%, #e2e9f1);
@@ -71,7 +73,7 @@
 .vd-quick-connect {
     position: relative;
     display: flex;
-    flex-direction: row;
+    flex-direction: column;
     height: 100%;
     min-height: 0;
     box-sizing: border-box;
@@ -292,11 +294,16 @@
 
 /* ---------- Sidebar ---------- */
 
+.vd-quick-connect .vd-qc-body {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+}
+
 .vd-quick-connect .vd-qc-sidebar {
-    flex: 0 1 264px;
+    flex: 0 0 264px;
     width: 264px;
-    min-width: 220px;
-    max-width: 320px;
     min-height: 0;
     display: flex;
     flex-direction: column;
@@ -304,8 +311,9 @@
     border-right: 1px solid var(--qc-line-strong);
 }
 
+.vd-quick-connect .vd-qc-list-top { flex: 0 0 auto; }
+
 .vd-quick-connect .vd-qc-sidebar-header {
-    flex: 0 0 auto;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -347,7 +355,6 @@
 
 .vd-quick-connect .vd-qc-search {
     position: relative;
-    flex: 0 0 auto;
     padding: 8px 12px;
 }
 
@@ -386,27 +393,27 @@
 
 .vd-quick-connect .vd-qc-filters {
     flex: 0 0 auto;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 4px;
-    padding: 0 12px 8px;
+    display: flex;
+    gap: 3px;
+    padding: 0 8px 8px;
     border-bottom: 1px solid var(--qc-line);
 }
 
 .vd-quick-connect .vd-qc-filter {
     position: relative;
+    flex: 1 1 auto;
     min-width: 0;
     min-height: 28px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 0 2px;
+    padding: 0 4px;
     box-sizing: border-box;
     border: 1px solid var(--qc-line);
     border-radius: var(--qc-r);
     background: var(--qc-bg-2);
     color: var(--qc-text-dim);
-    letter-spacing: 0.04em;
+    letter-spacing: 0;
     line-height: 1;
     cursor: pointer;
     transition: background-color 0.12s, border-color 0.12s, color 0.12s;
@@ -680,6 +687,12 @@
     box-shadow: inset 2px 0 0 var(--qc-hud);
 }
 
+/* The profile that is open in the editor, without a session. */
+.vd-quick-connect .vd-qc-serial-profile.selected:not(.active) {
+    border-color: var(--qc-line-strong);
+    box-shadow: inset 2px 0 0 var(--qc-text-dim);
+}
+
 .vd-quick-connect .vd-qc-serial-profile-select {
     display: flex;
     flex-direction: column;
@@ -697,7 +710,12 @@
 
 .vd-quick-connect .vd-qc-serial-profile-select:focus-visible { outline-offset: -2px; }
 
+.vd-quick-connect .vd-qc-serial-profile:not(.active) .vd-qc-led { display: none; }
+
 .vd-quick-connect .vd-qc-serial-profile-select strong {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     max-width: 100%;
     overflow-wrap: anywhere;
     font-family: var(--qc-font-hud);
@@ -748,13 +766,13 @@
 .vd-quick-connect .vd-qc-serial-profile-actions > :first-child { flex: 1 1 auto; }
 
 /* Only the selected card carries the filled call to action; the others stay quiet. */
-.vd-quick-connect .vd-qc-serial-profile:not(.active) .vd-qc-btn-primary:not(:disabled) {
+.vd-quick-connect .vd-qc-serial-profile:not(.selected) .vd-qc-btn-primary:not(:disabled) {
     border-color: var(--qc-hud-line);
     background: none;
     color: var(--qc-hud);
 }
 
-.vd-quick-connect .vd-qc-serial-profile:not(.active) .vd-qc-btn-primary:hover:not(:disabled) {
+.vd-quick-connect .vd-qc-serial-profile:not(.selected) .vd-qc-btn-primary:hover:not(:disabled) {
     border-color: var(--qc-hud);
     background: var(--qc-hud-soft);
 }
@@ -783,6 +801,14 @@
     box-sizing: border-box;
     border-bottom: 1px solid var(--qc-line);
     background: var(--qc-bg-1);
+}
+
+.vd-quick-connect .vd-qc-tablist,
+.vd-quick-connect .vd-qc-session-actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 4px;
 }
 
 .vd-quick-connect .vd-qc-tab {
@@ -1058,23 +1084,40 @@
     text-align: left;
 }
 
-.vd-quick-connect .vd-qc-term-container > .vd-qc-disconnected {
-    position: absolute;
-    left: 12px;
-    right: 12px;
-    bottom: 12px;
+/* Below the terminal, so that the last output stays readable. */
+.vd-quick-connect .vd-qc-tab-content > .vd-qc-disconnected {
+    position: relative;
     z-index: 6;
+    flex: 0 0 auto;
+    max-height: 60%;
+    margin: 0 8px 8px;
+    overflow-y: auto;
 }
+
+.vd-quick-connect .vd-qc-tab-content:has(> .vd-qc-sftp-panel) > .vd-qc-disconnected { display: none; }
 
 .vd-quick-connect .vd-qc-vnc-container > .vd-qc-disconnected {
     max-width: min(520px, calc(100% - 24px));
     padding: 12px 16px;
 }
 
-.vd-quick-connect .vd-qc-disconnected .vd-qc-placeholder-text {
-    flex: 1 1 160px;
+.vd-quick-connect .vd-qc-end-message {
+    display: flex;
+    flex: 1 1 200px;
+    flex-direction: column;
+    gap: 4px;
     min-width: 0;
-    color: var(--qc-text);
+    overflow-wrap: anywhere;
+}
+
+.vd-quick-connect .vd-qc-disconnected .vd-qc-placeholder-text { color: var(--qc-text); }
+
+.vd-quick-connect .vd-qc-placeholder-detail {
+    font-family: var(--qc-font-mono);
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--qc-text-dim);
+    overflow-wrap: anywhere;
 }
 
 .vd-quick-connect .vd-qc-reconnect-actions {
@@ -1105,8 +1148,15 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    flex: 0 0 auto;
+    flex: 0 1 auto;
+    min-width: 0;
     color: var(--qc-state);
+}
+
+.vd-quick-connect .vd-qc-status-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .vd-quick-connect .vd-qc-status-item {
@@ -1115,7 +1165,7 @@
 }
 
 .vd-quick-connect .vd-qc-status-target {
-    flex: 0 1 auto;
+    flex: 0 100 auto;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1145,6 +1195,17 @@
     line-height: 1;
     cursor: pointer;
     transition: background-color 0.12s, border-color 0.12s, color 0.12s;
+}
+
+.vd-quick-connect .vd-qc-list-btn {
+    text-transform: uppercase;
+    font: inherit;
+    letter-spacing: inherit;
+}
+
+.vd-quick-connect .vd-qc-list-btn[aria-expanded="true"] {
+    border-color: var(--qc-hud-line);
+    color: var(--qc-hud);
 }
 
 .vd-quick-connect .vd-qc-status-btn:hover { background: var(--qc-bg-3); border-color: var(--qc-line-strong); color: var(--qc-text); }
@@ -1815,6 +1876,34 @@
     color: var(--qc-text-dim);
 }
 
+/* A field and its message below it. */
+.vd-quick-connect .vd-qc-field { min-width: 0; margin-bottom: 12px; }
+.vd-quick-connect .vd-qc-field > .vd-qc-label { margin-bottom: 0; }
+
+.vd-quick-connect .vd-qc-field-error {
+    display: block;
+    margin-top: 4px;
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--qc-err);
+    overflow-wrap: anywhere;
+}
+
+.vd-quick-connect .vd-qc-save-error {
+    flex: 0 0 auto;
+    max-height: 30%;
+    overflow-y: auto;
+    padding: 8px 16px;
+    border-top: 1px solid var(--qc-line);
+    box-shadow: inset 3px 0 0 var(--qc-err);
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--qc-text);
+    overflow-wrap: anywhere;
+}
+
+.vd-quick-connect .vd-qc-save-error p { margin: 0; }
+
 /* Fields */
 .vd-quick-connect .vd-qc-input,
 .vd-quick-connect .vd-qc-textarea,
@@ -1905,7 +1994,7 @@
 .vd-quick-connect .vd-qc-input-toggle:hover { background: var(--qc-bg-3); border-color: var(--qc-hud-line); color: var(--qc-text); }
 .vd-quick-connect .vd-qc-input-toggle:active { background: var(--qc-bg-0); border-color: var(--qc-hud); }
 
-.vd-quick-connect .vd-qc-input-toggle[aria-pressed="true"] {
+.vd-quick-connect .vd-qc-input-toggle.active {
     background: var(--qc-hud-soft);
     border-color: var(--qc-hud-line);
     color: var(--qc-hud);
@@ -1924,7 +2013,8 @@
     display: block;
     margin-top: 4px;
     font-size: 12px;
-    color: var(--qc-hud);
+    line-height: 1.4;
+    color: var(--qc-text-dim);
 }
 
 /* Toast */
@@ -1946,6 +2036,8 @@
     line-height: 1.4;
     text-transform: none;
     overflow-wrap: anywhere;
+    white-space: pre-line;
+    cursor: pointer;
     animation: vd-qc-boot-in 0.18s ease-out both;
 }
 
@@ -2237,6 +2329,8 @@
     color: var(--qc-text);
 }
 
+.vd-qc-window .vd-quick-connect .vd-qc-modal input[aria-invalid="true"] { border-color: var(--qc-err); }
+
 .vd-qc-window .vd-quick-connect :is(.vd-theme-image, .vd-mini-icon, .vd-sprite-icon, .vd-papirus-icon, span.vd-qc-btn-icon:not(.vd-theme-icon)) {
     filter: grayscale(1) brightness(1.5) contrast(1.15) !important;
 }
@@ -2325,35 +2419,72 @@
 
 /* ---------- Narrow windows: one coherent set of container queries ---------- */
 
+/* One at a time: the list covers the session, which keeps its size underneath.
+   The number lives only here; the script reads --qc-layout. */
 @container quick-connect-window (max-width: 600px) {
-    .vd-quick-connect { flex-direction: column; }
+    .vd-quick-connect { --qc-layout: stacked; }
 
     .vd-quick-connect .vd-qc-sidebar {
-        flex: 0 0 auto;
-        width: 100%;
-        min-width: 0;
-        max-width: none;
-        max-height: min(40%, 230px);
+        position: absolute;
+        inset: 0;
+        z-index: 8;
+        width: auto;
         border-right: 0;
-        border-bottom: 1px solid var(--qc-line-strong);
     }
 
-    .vd-quick-connect .vd-qc-sidebar-header { min-height: 36px; padding: 4px 12px; }
-    .vd-quick-connect .vd-qc-search { padding: 4px 12px; }
-    .vd-quick-connect .vd-qc-search-glyph { top: 4px; bottom: 4px; }
-    .vd-quick-connect .vd-qc-search input { height: 28px; }
+    /* Glyph, search and "+" share one line. */
+    .vd-quick-connect .vd-qc-list-top {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 8px;
+    }
+
+    .vd-quick-connect .vd-qc-sidebar-header { display: contents; }
+    .vd-quick-connect .vd-qc-title { flex: 0 0 auto; }
+
+    .vd-quick-connect .vd-qc-title > span:last-child {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .vd-quick-connect .vd-qc-search { flex: 1 1 0; min-width: 0; order: 1; padding: 0; }
+    .vd-quick-connect .vd-qc-search-glyph { display: none; }
+    .vd-quick-connect .vd-qc-search input { padding-left: 8px; }
+    .vd-quick-connect .vd-qc-header-actions { order: 2; }
     .vd-quick-connect .vd-qc-filters { padding-bottom: 4px; }
-    .vd-quick-connect .vd-qc-filter { min-height: 24px; }
     .vd-quick-connect .vd-qc-section-head { padding-top: 4px; }
     .vd-quick-connect .vd-qc-device { padding-top: 4px; padding-bottom: 4px; }
     .vd-quick-connect .vd-qc-device-desc { display: none; }
+
+    .vd-quick-connect .vd-qc-statusbar { gap: 8px; padding: 0 8px; }
+    .vd-quick-connect .vd-qc-statusbar :is([data-qc-status-time], [data-qc-status-size]) { display: none; }
+}
+
+@container quick-connect-window (max-width: 460px) {
+    .vd-quick-connect .vd-qc-statusbar [data-qc-phosphor-label] { display: none; }
+}
+
+@container quick-connect-window (max-width: 380px) {
+    .vd-quick-connect .vd-qc-statusbar [data-qc-status-proto] { display: none; }
+}
+
+@container qc-main (max-width: 640px) {
+    .vd-quick-connect .vd-qc-disconnect-btn > span,
+    .vd-quick-connect .vd-qc-vnc-tools .vd-qc-btn > span:last-child { display: none; }
+}
+
+@container qc-main (max-width: 420px) {
+    .vd-quick-connect .vd-qc-session-name { visibility: hidden; }
 }
 
 @container qc-main (max-width: 520px) {
     .vd-quick-connect .vd-qc-tab-content,
     .vd-quick-connect .vd-qc-serial-terminal { margin: 4px; }
-    .vd-quick-connect .vd-qc-statusbar { gap: 12px; padding: 0 8px; }
-    .vd-quick-connect .vd-qc-statusbar :is([data-qc-status-time], [data-qc-status-size]) { display: none; }
+    .vd-quick-connect .vd-qc-tab-content > .vd-qc-disconnected { margin: 0 4px 4px; }
     .vd-quick-connect .vd-qc-sftp-table :is(.vd-qc-sftp-col-modified, .vd-qc-sftp-col-perms) { display: none; }
     .vd-quick-connect .vd-qc-boot-inner { padding: 16px; }
     .vd-quick-connect .vd-qc-boot-title { font-size: 18px; }
@@ -2416,6 +2547,8 @@
     .vd-quick-connect .vd-qc-serial :is(input:not([type="checkbox"], [type="radio"]), select) { height: 40px; }
     .vd-quick-connect .vd-qc-tab { height: 40px; }
     .vd-quick-connect .vd-qc-status-btn { height: 32px; }
+    .vd-quick-connect .vd-qc-list-btn { height: 40px; }
+    .vd-quick-connect .vd-qc-boot-keys { display: none; }
     .vd-quick-connect .vd-qc-modal-close,
     .vd-quick-connect .vd-qc-input-toggle { width: 40px; height: 40px; }
     .vd-quick-connect .vd-qc-sftp-crumb { min-height: 40px; }

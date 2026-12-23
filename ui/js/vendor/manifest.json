@@ -68,6 +68,10 @@
       "version": "0.11.0",
       "license": "MIT"
     },
+    "@xterm/addon-search": {
+      "version": "0.16.0",
+      "license": "MIT"
+    },
     "@xterm/addon-webgl": {
       "version": "0.19.0",
       "license": "MIT"
@@ -464,6 +468,10 @@
     "ui/js/vendor/xterm-addon-fit.min.js": {
       "bytes": 1521,
       "sha256": "ba3ea256ce0620a0992a197d6c9baea64823fc93d8da07a9e366ca9943c18527"
+    },
+    "ui/js/vendor/xterm-addon-search.min.js": {
+      "bytes": 78826,
+      "sha256": "7bc1b8c7b3549411f6f6f779524c4ded6ca621fd80d64b40a70ae7c78aefbf55"
     },
     "ui/js/vendor/xterm-addon-webgl.min.js": {
       "bytes": 247535,
@@ -1502,8 +1510,8 @@
       "sha256": "dab03a561c0c75c05519a4275509f01523b700118b671b8a8071754d3a380932"
     },
     "ui/js/vendor/LICENSES.md": {
-      "bytes": 236621,
-      "sha256": "b1eb0e6e795172d4816b193c2dda50b98ece59b003da30023dd70898736350a3"
+      "bytes": 237765,
+      "sha256": "a7e4ff2b8f3fcec7455e3afef9cd26fb44c7b0b46f33f273b42562faaa93e03f"
     }
   }
 }

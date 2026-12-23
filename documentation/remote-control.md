@@ -183,7 +183,13 @@ known_hosts file is corrected.
 | `remote_control_disabled` | Remote Control is off in Config. |
 | `supervisor_not_wss` | AuraGo is not reachable over WSS for the agent. |
 | `not_ssh_device` | The device is not an SSH device. |
-| `ssh_credentials_missing` | The device has no stored SSH credentials. |
+| `ssh_secret_missing` | Neither a password nor a private key is stored for the device. |
+| `ssh_username_missing` | No user name is stored for the device. |
+| `ssh_host_missing` | No address is stored for the device. |
+| `ssh_credential_unavailable` | The stored credential could not be read. |
+| `ssh_key_unusable` | The stored private key has a passphrase or an unsupported format. |
+| `ssh_interactive_login_required` | The server asks for more than the stored secret, for example a one-time code. Only the terminal can answer that. |
+| `ssh_failed` | The SSH access of the device could not be resolved. |
 | `unknown_host_key` | The host key is not trusted yet. |
 | `host_key_changed` | The stored host key no longer matches. |
 | `ssh_auth_failed` | The SSH login was rejected. |

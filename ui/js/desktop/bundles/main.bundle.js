@@ -26659,15 +26659,16 @@ function renderNetworkCamerasWidget(container, widget) {
 
 ;
 /* ui/js/desktop/apps/quickconnect-console.js */
-    // Quick Connect console deck helpers: status bar and session timer, phosphor
-    // switch, xterm theme resolution, boot screen markup, dialog accessibility and
-    // list keyboard navigation. Pure helpers bundled inside the Desktop shell IIFE
-    // (shared esc/iconMarkup); renderQuickConnect in quickconnect-launchpad-chat.js
-    // owns the session state and calls them. The serial modules do not depend on
-    // this file.
+    // Quick Connect console deck helpers: status bar and session timer, device
+    // list visibility, phosphor switch, xterm theme resolution, boot and end
+    // screens, notices, dialog accessibility, field errors and list keys. Bundled
+    // inside the Desktop shell IIFE (shared esc/iconMarkup); renderQuickConnect in
+    // quickconnect-launchpad-chat.js owns the session state and calls them. The
+    // serial modules do not depend on this file.
     const QuickConnectConsole = (() => {
         const PHOSPHORS = ['auto', 'green', 'amber', 'ice'];
         const PHOSPHOR_STORAGE_KEY = 'aurago.quickConnect.phosphor';
+        const LIST_STORAGE_KEY = 'aurago.quickConnect.list';
         const STATES = ['idle', 'connecting', 'connected', 'disconnected', 'error'];
         const ANSI_PALETTE = {
             black: '#0d1117', red: '#ff7b72', green: '#3fb950', yellow: '#d29922',
@@ -26682,6 +26683,7 @@ function renderNetworkCamerasWidget(container, widget) {
         };
         const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
         let memoryPhosphor = 'auto';
+        let memoryList = 'shown';
         let dialogSeq = 0;
 
         // C0 (0x00-0x1F, 0x7F) and C1 (0x80-0x9F) control characters; built from
@@ -26723,15 +26725,16 @@ function renderNetworkCamerasWidget(container, widget) {
             return hours ? `${pad(hours)}:${pad(minutes)}:${pad(seconds)}` : `${pad(minutes)}:${pad(seconds)}`;
         }
 
-        function statusBarMarkup(tr) {
+        function statusBarMarkup(tr, listId) {
             return `<div class="vd-qc-statusbar" data-qc-statusbar data-state="idle">
-                <span class="vd-qc-status-state" role="status"><span class="vd-qc-led" aria-hidden="true"></span><span data-qc-status-label>${esc(tr('desktop.qc_status_ready'))}</span></span>
+                <button class="vd-qc-status-btn vd-qc-list-btn" type="button" data-qc-list-toggle aria-expanded="true" aria-controls="${esc(listId)}">${iconMarkup('columns', 'L', 'vd-qc-btn-icon', 13)}<span>${esc(tr('desktop.qc_list_label'))}</span></button>
+                <span class="vd-qc-status-state" role="status"><span class="vd-qc-led" aria-hidden="true"></span><span class="vd-qc-status-label" data-qc-status-label>${esc(tr('desktop.qc_status_ready'))}</span></span>
                 <span class="vd-qc-status-item" data-qc-status-proto hidden></span>
                 <span class="vd-qc-status-item vd-qc-status-target" data-qc-status-target hidden></span>
                 <span class="vd-qc-status-item" data-qc-status-time title="${esc(tr('desktop.qc_session_time'))}" aria-hidden="true" hidden></span>
                 <span class="vd-qc-status-spacer"></span>
                 <span class="vd-qc-status-item" data-qc-status-size title="${esc(tr('desktop.qc_terminal_size'))}" hidden></span>
-                <button class="vd-qc-status-btn" type="button" data-qc-phosphor-toggle>
+                <button class="vd-qc-status-btn vd-qc-phosphor-btn" type="button" data-qc-phosphor-toggle>
                     <span class="vd-qc-phosphor-swatch" aria-hidden="true"></span><span data-qc-phosphor-label></span>
                 </button>
             </div>`;
@@ -26743,8 +26746,8 @@ function renderNetworkCamerasWidget(container, widget) {
             return `<div class="vd-qc-placeholder vd-qc-boot" data-qc-boot>
                 <img class="vd-qc-boot-logo" src="${esc(logoSrc)}" alt="" width="768" height="384" decoding="async" draggable="false">
                 <div class="vd-qc-boot-inner">
-                    <div class="vd-qc-boot-title">${esc(tr('desktop.qc_title'))}</div>
-                    <div class="vd-qc-boot-sub">${esc(tr('desktop.qc_protocol_ssh'))} · ${esc(tr('desktop.qc_protocol_vnc'))} · ${esc(tr('desktop.qc_serial_filter'))}</div>
+                    <div class="vd-qc-boot-title">${esc(tr('desktop.app_quick_connect'))}</div>
+                    <div class="vd-qc-boot-sub">${['desktop.qc_protocol_ssh', 'desktop.qc_protocol_vnc', 'desktop.qc_protocol_rdp', 'desktop.qc_serial_filter'].map(key => esc(tr(key))).join(' · ')}</div>
                     <div class="vd-qc-boot-rule" aria-hidden="true"></div>
                     <div class="vd-qc-boot-line"><span class="vd-qc-boot-prompt" aria-hidden="true">&gt;</span><span class="vd-qc-placeholder-text">${esc(tr('desktop.qc_select_device'))}</span><span class="vd-qc-cursor" aria-hidden="true"></span></div>
                     <div class="vd-qc-boot-keys">
@@ -26754,6 +26757,172 @@ function renderNetworkCamerasWidget(container, widget) {
                     </div>
                 </div>
             </div>`;
+        }
+
+        // The end of a session: translated sentence, dim technical detail and the
+        // ways on. Returns the element with its buttons wired.
+        function endScreen(tr, { state, text, detail, onReconnect, onEdit }) {
+            const holder = document.createElement('div');
+            const more = detail ? `<span class="vd-qc-placeholder-detail">${esc(tr('desktop.qc_error_detail').replace('{{detail}}', () => cleanTerminalText(detail)))}</span>` : '';
+            const edit = onEdit ? `<button class="vd-qc-btn vd-qc-reconnect-btn" type="button" data-action="edit-device">${iconMarkup('edit', 'E', 'vd-qc-btn-icon', 14)}<span>${esc(tr('desktop.qc_edit'))}</span></button>` : '';
+            holder.innerHTML = `<div class="vd-qc-placeholder vd-qc-disconnected" data-state="${state === 'error' ? 'error' : 'disconnected'}">
+                <span class="vd-qc-led" aria-hidden="true"></span>
+                <div class="vd-qc-end-message" role="status"><span class="vd-qc-placeholder-text">${esc(text)}</span>${more}</div>
+                <div class="vd-qc-reconnect-actions">${edit}<button class="vd-qc-btn vd-qc-btn-primary vd-qc-reconnect-btn" type="button" data-action="reconnect">${iconMarkup('refresh', 'R', 'vd-qc-btn-icon', 14)}<span>${esc(tr('desktop.qc_reconnect'))}</span></button></div>
+            </div>`;
+            const screen = holder.firstElementChild;
+            screen.querySelector('[data-action="reconnect"]').addEventListener('click', onReconnect);
+            screen.querySelector('[data-action="edit-device"]')?.addEventListener('click', onEdit);
+            return screen;
+        }
+
+        // One notice at a time. Longer texts stay longer, the pointer holds it
+        // and a click closes it.
+        function createNotifier(root) {
+            let element = null;
+            let timer = 0;
+            const drop = () => {
+                clearTimeout(timer);
+                if (element) { element.remove(); element = null; }
+            };
+            function show(message) {
+                drop();
+                const notice = element = document.createElement('div');
+                notice.className = 'vd-qc-notify';
+                notice.setAttribute('role', 'status');
+                root.appendChild(notice);
+                notice.textContent = String(message || '');
+                const wait = Math.min(10000, Math.max(4000, notice.textContent.length * 70));
+                const arm = () => { clearTimeout(timer); timer = setTimeout(drop, wait); };
+                notice.addEventListener('mouseenter', () => clearTimeout(timer));
+                notice.addEventListener('mouseleave', arm);
+                notice.addEventListener('click', drop);
+                arm();
+            }
+            return { show, dispose: drop };
+        }
+
+        // Which of device list and session is on screen. The stylesheet says with
+        // --qc-layout whether they share the window; side by side the choice to
+        // hide the list is remembered. The covered session keeps its size.
+        function createListView({ root, sidebar, main, button, tr, hasSession, focusSession, onChange }) {
+            let stacked = null;
+            let listOnTop = true;
+            let shown = readList() !== 'hidden';
+
+            const visible = () => stacked ? listOnTop || !hasSession() : shown;
+
+            function apply() {
+                const open = visible();
+                sidebar.hidden = !open;
+                main.inert = !!stacked && open;
+                button.disabled = !!stacked && !hasSession();
+                button.setAttribute('aria-expanded', open ? 'true' : 'false');
+                button.title = tr(open ? 'desktop.qc_list_hide' : 'desktop.qc_list_show');
+                onChange();
+            }
+
+            function sync() {
+                if (!root.clientWidth) return;
+                const next = getComputedStyle(root).getPropertyValue('--qc-layout').trim() === 'stacked';
+                if (next === stacked) return;
+                stacked = next;
+                if (stacked) listOnTop = !hasSession() || sidebar.contains(document.activeElement);
+                apply();
+            }
+
+            function set(open) {
+                if (stacked) listOnTop = open;
+                else {
+                    shown = open;
+                    memoryList = open ? 'shown' : 'hidden';
+                    try { localStorage.setItem(LIST_STORAGE_KEY, memoryList); } catch (_) {}
+                }
+                apply();
+            }
+
+            function focusList() {
+                if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return;
+                const row = sidebar.querySelector('[data-device-id].active, .vd-qc-serial-profile.active [data-serial-profile]')
+                    || sidebar.querySelector('[data-device-id], [data-serial-profile]')
+                    || sidebar.querySelector('input');
+                if (row) row.focus();
+            }
+
+            function toggle() {
+                const open = !visible();
+                set(open);
+                if (open) { focusList(); return; }
+                focusSession();
+                // Without a session the focus must not stay in the hidden list.
+                if (sidebar.contains(document.activeElement)) button.focus();
+            }
+
+            button.addEventListener('click', toggle);
+            const observer = new ResizeObserver(sync);
+            observer.observe(root);
+            sync();
+
+            return {
+                toggle,
+                sync,
+                refresh: apply,
+                // Brings the list up without changing what is remembered.
+                open() {
+                    if (visible()) return;
+                    if (stacked) listOnTop = true;
+                    else shown = true;
+                    apply();
+                },
+                // A device or the serial view was opened: a stacked window shows it.
+                reveal() {
+                    listOnTop = false;
+                    apply();
+                },
+                dispose: () => observer.disconnect(),
+                get visible() { return visible(); },
+                get stacked() { return !!stacked; }
+            };
+        }
+
+        function readList() {
+            let value = memoryList;
+            try { value = localStorage.getItem(LIST_STORAGE_KEY) || value; } catch (_) {}
+            return value;
+        }
+
+        // Messages below the fields of a dialog: [data-qc-error="name"] belongs to
+        // [name="name"]. A message goes when its field changes.
+        function createFieldErrors(overlay) {
+            const field = name => overlay.querySelector('[name="' + name + '"]');
+            const message = name => overlay.querySelector('[data-qc-error="' + name + '"]');
+            function clear(name) {
+                const node = name && message(name);
+                if (!node || node.hidden) return;
+                node.hidden = true;
+                node.textContent = '';
+                field(name).removeAttribute('aria-invalid');
+                field(name).removeAttribute('aria-describedby');
+            }
+            function set(name, text) {
+                const node = message(name);
+                if (!node) return;
+                node.id = node.id || 'vd-qc-field-error-' + (++dialogSeq);
+                node.textContent = text;
+                node.hidden = false;
+                field(name).setAttribute('aria-invalid', 'true');
+                field(name).setAttribute('aria-describedby', node.id);
+            }
+            ['input', 'change'].forEach(type => overlay.addEventListener(type, event => clear(event.target.name)));
+            return {
+                set,
+                clear,
+                focusFirst() {
+                    const first = overlay.querySelector('[aria-invalid="true"]');
+                    if (first) first.focus();
+                    return !!first;
+                }
+            };
         }
 
         // Status bar controller. set() takes { state, protocol, target }; the timer
@@ -26914,7 +27083,7 @@ function renderNetworkCamerasWidget(container, widget) {
         // Keyboard model of the sidebar: "/" focuses the search, ArrowDown leaves
         // the search for the first row, rows move with arrows/Home/End, Enter in
         // the search connects the first device and Escape clears the query.
-        function wireKeyboard({ root, searchInput, deviceList, serialList, getFilter }) {
+        function wireKeyboard({ root, searchInput, deviceList, serialList, getFilter, revealList }) {
             const visibleRows = () => [
                 ...(deviceList.hidden ? [] : deviceList.querySelectorAll('[data-device-id]')),
                 ...(serialList.hidden ? [] : serialList.querySelectorAll('[data-serial-profile]'))
@@ -26928,6 +27097,7 @@ function renderNetworkCamerasWidget(container, widget) {
                 if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
                 if (event.target.closest && event.target.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
                 event.preventDefault();
+                revealList();
                 searchInput.focus();
                 searchInput.select();
             });
@@ -26979,9 +27149,685 @@ function renderNetworkCamerasWidget(container, widget) {
 
         return {
             ANSI_PALETTE, PHOSPHORS, cleanTerminalText, readPhosphor, writePhosphor, nextPhosphor, formatDuration,
-            statusBarMarkup, bootMarkup, createStatusBar, wirePhosphor, quickConnectTerminalTheme,
-            openDialog, wireKeyboard, wireTabs
+            statusBarMarkup, bootMarkup, endScreen, createStatusBar, createListView, createNotifier, createFieldErrors,
+            wirePhosphor, quickConnectTerminalTheme, openDialog, wireKeyboard, wireTabs
         };
+    })();
+
+;
+/* ui/js/desktop/apps/quickconnect-login.js */
+    // Quick Connect sign-in dialog and SSH failure texts, bundled inside the Desktop
+    // shell IIFE (scripts/build-ui-bundles.js) after quickconnect-console.js.
+    // Contract:
+    //   prompt(options) -> Promise<string[] | null>   one answer per field, null on cancel
+    //     options: { root, t, title, account, message, intro, fields, note, submitLabel, submitIcon, track }
+    //     intro:   { label, lines } - AuraGo's lead-in and the remote server's own words
+    //     fields:  [{ label, secret, server }] - server marks a label written by the remote side
+    //   answerServer(msg, { root, t, deviceName, track }) -> Promise<string[] | null>
+    //   errorText(code, t) -> string, '' for unknown codes
+    // Answers live in the inputs and the resolved array only: never in markup, storage or logs.
+    // Everything the server sends becomes text content, never markup.
+    window.QuickConnectLogin = (() => {
+        const ERROR_KEYS = {
+            device_not_found: 'desktop.qc_target_missing',
+            ssh_protocol_mismatch: 'desktop.qc_ssh_err_protocol',
+            ssh_username_missing: 'desktop.qc_ssh_err_username',
+            ssh_host_missing: 'desktop.qc_ssh_err_host',
+            ssh_credential_unavailable: 'desktop.qc_ssh_err_credential',
+            ssh_secret_missing: 'desktop.qc_ssh_err_secret',
+            ssh_key_unusable: 'desktop.qc_ssh_key_unusable',
+            ssh_unreachable: 'desktop.qc_ssh_err_unreachable',
+            ssh_auth_failed: 'desktop.qc_ssh_err_auth',
+            ssh_host_key_changed: 'desktop.qc_ssh_err_host_key_changed',
+            ssh_host_key_rejected: 'desktop.qc_host_key_rejected',
+            ssh_known_hosts_unreadable: 'desktop.qc_ssh_err_known_hosts',
+            ssh_session_failed: 'desktop.qc_ssh_err_session',
+            ssh_interactive_login_required: 'desktop.qc_ssh_err_interactive',
+            ssh_failed: 'desktop.qc_ssh_err_failed',
+            auth_cancelled: 'desktop.qc_login_cancelled',
+            auth_timeout: 'desktop.qc_login_timeout'
+        };
+        const REASON_KEYS = {
+            missing: 'desktop.qc_login_missing',
+            rejected: 'desktop.qc_login_rejected',
+            next_step: 'desktop.qc_login_next_step'
+        };
+        let seq = 0;
+
+        function errorText(code, t) {
+            return Object.prototype.hasOwnProperty.call(ERROR_KEYS, code) ? t(ERROR_KEYS[code]) : '';
+        }
+
+        function element(tag, className, text) {
+            const node = document.createElement(tag);
+            if (className) node.className = className;
+            if (text !== undefined) node.textContent = text;
+            return node;
+        }
+
+        // A text of the remote server, isolated so that it cannot reorder AuraGo's words.
+        function serverText(tag, className, text) {
+            const node = element(tag, className);
+            node.appendChild(element('bdi', '', text));
+            return node;
+        }
+
+        function fieldNode(field, index, id, t) {
+            const wrap = element('div', 'vd-qc-login-field');
+            const inputId = id + '-' + index;
+            const label = field.server
+                ? serverText('label', 'vd-qc-label vd-qc-login-server-label', field.label)
+                : element('label', 'vd-qc-label', field.label);
+            label.htmlFor = inputId;
+            const group = element('div', 'vd-qc-input-group');
+            const input = element('input', 'vd-qc-input');
+            input.id = inputId;
+            input.type = field.secret ? 'password' : 'text';
+            // Browsers ignore "off" for hidden fields and would offer to save the input.
+            input.autocomplete = field.secret ? 'one-time-code' : 'off';
+            input.autocapitalize = 'off';
+            input.spellcheck = false;
+            group.appendChild(input);
+            if (field.secret) {
+                const toggle = element('button', 'vd-qc-input-toggle');
+                toggle.type = 'button';
+                toggle.dataset.action = 'toggle-secret';
+                const show = shown => {
+                    input.type = shown ? 'text' : 'password';
+                    const name = t(shown ? 'desktop.qc_hide_password' : 'desktop.qc_show_password');
+                    toggle.title = name;
+                    toggle.setAttribute('aria-label', name);
+                    toggle.innerHTML = iconMarkup(shown ? 'eye-off' : 'eye', shown ? 'H' : 'S', 'vd-qc-input-icon', 14);
+                    toggle.classList.toggle('active', shown);
+                };
+                show(false);
+                toggle.addEventListener('click', () => { show(input.type === 'password'); input.focus(); });
+                group.appendChild(toggle);
+            }
+            wrap.append(label, group);
+            return { wrap, input };
+        }
+
+        function prompt(options) {
+            const { root, t, title, account, message, intro, note, submitLabel, submitIcon, track } = options;
+            return new Promise(resolve => {
+                const id = 'vd-qc-login-' + (++seq);
+                const overlay = element('div', 'vd-qc-modal-overlay');
+                const form = element('form', 'vd-qc-confirm vd-qc-login');
+                form.noValidate = true;
+                form.appendChild(element('div', 'vd-qc-confirm-title', title));
+                const body = element('div', 'vd-qc-login-body');
+                const described = [];
+                const describe = (node, suffix) => {
+                    node.id = id + '-' + suffix;
+                    described.push(node.id);
+                    body.appendChild(node);
+                };
+                if (account) describe(serverText('p', 'vd-qc-login-account', account), 'account');
+                if (message) describe(element('p', 'vd-qc-login-message', message), 'message');
+                if (intro) {
+                    const quote = element('div', 'vd-qc-login-server');
+                    quote.appendChild(element('p', 'vd-qc-login-server-head', intro.label));
+                    (intro.lines || []).filter(Boolean).forEach(line => quote.appendChild(serverText('p', 'vd-qc-login-server-line', line)));
+                    describe(quote, 'intro');
+                }
+                const fields = (options.fields || []).map((field, index) => fieldNode(field, index, id, t));
+                fields.forEach(field => body.appendChild(field.wrap));
+                if (note) describe(element('p', 'vd-qc-login-note', note), 'note');
+                form.appendChild(body);
+
+                const actions = element('div', 'vd-qc-confirm-actions');
+                actions.innerHTML = `<button class="vd-qc-btn vd-qc-btn-secondary" type="button" data-action="cancel">${iconMarkup('x', 'X', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.cancel'))}</span></button>
+                    <button class="vd-qc-btn vd-qc-btn-primary" type="submit" data-action="ok">${iconMarkup(submitIcon || 'key', 'OK', 'vd-qc-btn-icon', 14)}<span>${esc(submitLabel)}</span></button>`;
+                form.appendChild(actions);
+                overlay.appendChild(form);
+                root.appendChild(overlay);
+                if (described.length) form.setAttribute('aria-describedby', described.join(' '));
+
+                let done = false;
+                const cancel = () => finish(null);
+                const untrack = typeof track === 'function' ? track(cancel) : () => {};
+                const release = QuickConnectConsole.openDialog(overlay, {
+                    onCancel: cancel,
+                    initialFocus: fields.length ? fields[0].input : actions.querySelector('[data-action="ok"]')
+                });
+                function finish(value) {
+                    if (done) return;
+                    done = true;
+                    fields.forEach(field => { field.input.value = ''; });
+                    untrack();
+                    release();
+                    overlay.remove();
+                    resolve(value);
+                }
+                actions.querySelector('[data-action="cancel"]').addEventListener('click', cancel);
+                // A held Enter from the key press that opened the connection must not answer.
+                form.addEventListener('keydown', event => {
+                    if (event.key === 'Enter' && (event.repeat || event.isComposing)) event.preventDefault();
+                });
+                form.addEventListener('submit', event => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    finish(fields.map(field => field.input.value));
+                });
+            });
+        }
+
+        // Turns an auth_prompt message of /api/desktop/ssh into the dialog.
+        function answerServer(msg, { root, t, deviceName, track }) {
+            const clean = value => QuickConnectConsole.cleanTerminalText(value).trim();
+            const host = clean(msg.host);
+            const user = clean(msg.username);
+            const question = msg.code === 'question';
+            const fields = question
+                ? (Array.isArray(msg.prompts) ? msg.prompts : []).map(item => {
+                    const text = clean(item && item.text);
+                    const secret = !(item && item.echo);
+                    if (text) return { label: text, secret, server: true };
+                    return { label: t(secret ? 'desktop.qc_password' : 'desktop.qc_login_server_asks').replace('{{host}}', () => host), secret };
+                })
+                : [{ label: t('desktop.qc_password'), secret: true }];
+            return prompt({
+                root,
+                t,
+                title: t('desktop.qc_login_title').replace('{{name}}', () => clean(deviceName) || host),
+                account: user && host ? user + '@' + host : user || host,
+                message: REASON_KEYS[msg.reason] ? t(REASON_KEYS[msg.reason]) : '',
+                intro: question ? {
+                    label: t('desktop.qc_login_server_asks').replace('{{host}}', () => host),
+                    lines: [clean(msg.name), clean(msg.instruction)]
+                } : null,
+                fields,
+                note: t('desktop.qc_login_not_saved'),
+                submitLabel: t('desktop.qc_login_submit'),
+                submitIcon: 'key',
+                track
+            });
+        }
+
+        return { prompt, answerServer, errorText };
+    })();
+
+;
+/* ui/js/desktop/apps/quickconnect-terminal.js */
+    // Quick Connect terminal comfort (context menu, keys, clipboard, find bar, text size),
+    // bundled inside the Desktop shell IIFE (scripts/build-ui-bundles.js). The SSH and the
+    // serial terminal both use it; it keeps no state of its own between attach() calls.
+    // Contract:
+    //   attach({ term, container, root, t, notify, actions }) -> { openFind, openMenu, zoom, dispose }
+    //     term: an opened xterm 6 terminal inside container; attach turns on allowProposedApi
+    //       (the search decorations need it)
+    //     actions (all optional): toggleList, toggleFiles, disconnect, canDisconnect, onResize
+    //       (the text size changed: fit the terminal; for a stored size it follows attach in a
+    //       microtask, so fit after attach as well)
+    //     openMenu(anchor): the context menu below anchor; zoom(step): 1 larger, -1 smaller, 0 default
+    window.QuickConnectTerminal = (() => {
+        const SIZE_STORAGE_KEY = 'aurago.quickConnect.fontSize';
+        const MIN_SIZE = 9;
+        const MAX_SIZE = 28;
+        const HIGHLIGHT_LIMIT = 1000;
+        const LONG_PRESS_DELAY_MS = 550;
+        const MOVE_TOLERANCE = 10;
+        const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+        let memorySize = 0;
+
+        const clampSize = size => Math.min(MAX_SIZE, Math.max(MIN_SIZE, Math.round(size)));
+
+        // 0 means "nothing chosen". localStorage may be blocked, so memory holds the last value.
+        function readSize() {
+            let value = memorySize;
+            try { value = Number(localStorage.getItem(SIZE_STORAGE_KEY)) || value; } catch (_) {}
+            return value ? clampSize(value) : 0;
+        }
+
+        function writeSize(size) {
+            memorySize = size;
+            try {
+                if (size) localStorage.setItem(SIZE_STORAGE_KEY, String(size));
+                else localStorage.removeItem(SIZE_STORAGE_KEY);
+            } catch (_) {}
+        }
+
+        // Key names as they are drawn in the menu and named in notices.
+        const KEYS = IS_MAC
+            ? { copy: '⌘C', paste: '⌘V', find: '⌘F', larger: '⌘+', smaller: '⌘-', reset: '⌘0' }
+            : { copy: 'Ctrl+Shift+C', paste: 'Ctrl+Shift+V', find: 'Ctrl+Shift+F', larger: 'Ctrl++', smaller: 'Ctrl+-', reset: 'Ctrl+0' };
+
+        function letterOf(event) {
+            const key = String(event.key || '');
+            if (/^[a-z]$/i.test(key)) return key.toLowerCase();
+            // Non-Latin layouts: fall back to the physical key.
+            return /^Key[A-Z]$/.test(event.code) ? event.code.slice(3).toLowerCase() : '';
+        }
+
+        function attach({ term, container, root, t, notify, actions }) {
+            const acts = actions || {};
+            const say = typeof notify === 'function' ? notify : () => {};
+            const listeners = new AbortController();
+            const listen = (target, type, handler, options) => target.addEventListener(type, handler, { signal: listeners.signal, ...options });
+            const defaultSize = term.options.fontSize;
+            let disposed = false;
+            let ownMenu = null;
+            let bar = null;
+            let barInput = null;
+            let barCount = null;
+            let caseSensitive = false;
+            let lastQuery = '';
+            let colors = null;
+
+            term.options.allowProposedApi = true;
+            const search = new window.SearchAddon.SearchAddon({ highlightLimit: HIGHLIGHT_LIMIT });
+            term.loadAddon(search);
+            const results = search.onDidChangeResults(event => showCount(event.resultIndex, event.resultCount));
+
+            function focusTerm() {
+                if (!disposed) term.focus();
+            }
+
+            // ---------- Text size ----------
+
+            function resized() {
+                if (!disposed && typeof acts.onResize === 'function') acts.onResize();
+            }
+
+            function applySize(size) {
+                if (term.options.fontSize === size) return;
+                term.options.fontSize = size;
+                resized();
+            }
+
+            function zoom(step) {
+                if (disposed) return;
+                if (!step) {
+                    writeSize(0);
+                    applySize(defaultSize);
+                    return;
+                }
+                const next = clampSize(term.options.fontSize + Math.sign(step));
+                writeSize(next);
+                applySize(next);
+            }
+
+            // ---------- Clipboard ----------
+
+            function copyWithTextarea(text) {
+                const area = document.createElement('textarea');
+                area.value = text;
+                area.readOnly = true;
+                area.style.cssText = 'position:absolute;left:0;top:0;width:1px;height:1px;opacity:0';
+                container.appendChild(area);
+                area.select();
+                let ok = false;
+                try { ok = document.execCommand('copy'); } catch (_) {}
+                area.remove();
+                focusTerm();
+                return ok;
+            }
+
+            async function copyText(text) {
+                if (!text) return;
+                try {
+                    await navigator.clipboard.writeText(text);
+                } catch (_) {
+                    // Plain HTTP has no async clipboard.
+                    if (!disposed && !copyWithTextarea(text)) say(t('desktop.clipboard_write_unavailable'));
+                }
+            }
+
+            async function pasteFromClipboard() {
+                focusTerm();
+                let text;
+                try {
+                    text = await navigator.clipboard.readText();
+                } catch (_) {
+                    if (!disposed) say(t('desktop.qc_term_paste_blocked').replace('{{keys}}', () => KEYS.paste));
+                    return;
+                }
+                if (!disposed && text) term.paste(text);
+            }
+
+            // ---------- Context menu ----------
+
+            function menuItems() {
+                const size = term.options.fontSize;
+                const item = (id, key, icon, fallback, extra) => ({ id, label: t(key), icon, fallback, ...extra });
+                const items = [
+                    item('copy', 'desktop.copy', 'copy', 'C', { shortcut: KEYS.copy, disabled: !term.hasSelection(), action: () => { void copyText(term.getSelection()); focusTerm(); } }),
+                    item('paste', 'desktop.fm.paste', 'clipboard', 'V', { shortcut: KEYS.paste, disabled: !!term.options.disableStdin, action: () => { void pasteFromClipboard(); } }),
+                    item('select-all', 'desktop.fm.select_all', 'check-square', 'A', { action: () => { term.selectAll(); focusTerm(); } }),
+                    { separator: true },
+                    item('find', 'desktop.qc_term_find', 'search', 'F', { shortcut: KEYS.find, action: openFind }),
+                    { separator: true },
+                    item('larger', 'desktop.qc_term_text_larger', 'zoom-in', '+', { shortcut: KEYS.larger, disabled: size >= MAX_SIZE, action: () => { zoom(1); focusTerm(); } }),
+                    item('smaller', 'desktop.qc_term_text_smaller', 'zoom-out', '-', { shortcut: KEYS.smaller, disabled: size <= MIN_SIZE, action: () => { zoom(-1); focusTerm(); } }),
+                    item('reset', 'desktop.qc_term_text_reset', 'refresh', '0', { shortcut: KEYS.reset, disabled: size === defaultSize, action: () => { zoom(0); focusTerm(); } })
+                ];
+                if (typeof acts.disconnect === 'function' && typeof acts.canDisconnect === 'function' && acts.canDisconnect()) {
+                    items.push({ separator: true }, item('disconnect', 'desktop.qc_disconnect', 'x', 'X', { danger: true, action: () => acts.disconnect() }));
+                }
+                return items;
+            }
+
+            // byKeyboard puts the focus on the first item, otherwise on the menu itself
+            // (arrows still work, and no focus ring appears after a click or a tap).
+            function showMenu(x, y, byKeyboard, restore) {
+                if (disposed) return;
+                showContextMenu(x, y, menuItems());
+                const menus = document.querySelectorAll('.vd-context-menu:not(.vd-context-menu-closing)');
+                const menu = menus[menus.length - 1];
+                if (!menu) return;
+                ownMenu = menu;
+                menu.tabIndex = -1;
+                menu.style.outline = 'none';
+                const first = byKeyboard && menu.querySelector('.vd-context-item:not(:disabled)');
+                (first || menu).focus({ preventScroll: true });
+                menu.addEventListener('keydown', event => {
+                    if (event.key !== 'Escape' && event.key !== 'Tab') return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    closeContextMenu();
+                    restore();
+                });
+                // The Menu key reports its contextmenu after keydown, when the menu has the focus.
+                menu.addEventListener('contextmenu', event => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                });
+            }
+
+            function openMenu(anchor) {
+                if (!anchor) return openMenuAtCursor();
+                const rect = anchor.getBoundingClientRect();
+                const byKeyboard = anchor.matches(':focus-visible');
+                // After the click that asked for it: the desktop closes menus on every click.
+                setTimeout(() => showMenu(rect.left, rect.bottom + 4, byKeyboard, () => anchor.focus()), 0);
+            }
+
+            function openMenuAtCursor() {
+                const screen = term.element.querySelector('.xterm-screen') || term.element;
+                const rect = screen.getBoundingClientRect();
+                const cursor = term.buffer.active;
+                showMenu(
+                    rect.left + rect.width / term.cols * cursor.cursorX,
+                    rect.top + rect.height / term.rows * (cursor.cursorY + 1),
+                    true, focusTerm);
+            }
+
+            // ---------- Find bar ----------
+
+            // Decorations take #RRGGBB only: paint the token over the terminal background.
+            function searchColors() {
+                const canvas = document.createElement('canvas');
+                canvas.width = 1;
+                canvas.height = 1;
+                const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                const probe = document.createElement('span');
+                probe.hidden = true;
+                (root || container).appendChild(probe);
+                const mix = (token, share) => {
+                    const colorOf = value => {
+                        probe.style.color = value;
+                        return getComputedStyle(probe).color;
+                    };
+                    ctx.globalAlpha = 1;
+                    ctx.fillStyle = colorOf('var(--qc-term-bg, #05080b)');
+                    ctx.fillRect(0, 0, 1, 1);
+                    ctx.globalAlpha = share;
+                    ctx.fillStyle = colorOf('var(' + token + ', #27c7a6)');
+                    ctx.fillRect(0, 0, 1, 1);
+                    const data = ctx.getImageData(0, 0, 1, 1).data;
+                    return '#' + Array.from(data.slice(0, 3), part => part.toString(16).padStart(2, '0')).join('');
+                };
+                const found = {
+                    matchBackground: mix('--qc-hud', 0.26),
+                    matchBorder: mix('--qc-hud', 0.55),
+                    activeMatchBackground: mix('--qc-warn', 0.5),
+                    activeMatchBorder: mix('--qc-warn', 1),
+                    matchOverviewRuler: mix('--qc-hud', 0.6),
+                    activeMatchColorOverviewRuler: mix('--qc-warn', 1)
+                };
+                probe.remove();
+                return found;
+            }
+
+            function showCount(index, count) {
+                if (!barCount) return;
+                const none = !!barInput.value && !count;
+                let text = '';
+                if (none) text = t('desktop.qc_term_find_none');
+                else if (barInput.value) {
+                    text = t('desktop.qc_term_find_count')
+                        .replace('{{index}}', () => index < 0 ? '?' : String(index + 1))
+                        .replace('{{count}}', () => count >= HIGHLIGHT_LIMIT ? HIGHLIGHT_LIMIT + '+' : String(count));
+                }
+                barCount.textContent = text;
+                bar.classList.toggle('vd-qc-find-empty', none);
+            }
+
+            // Keeps the current match from lying under the bar.
+            function uncoverMatch() {
+                const match = term.getSelectionPosition();
+                const screen = term.element.querySelector('.xterm-screen');
+                if (!match || !screen) return;
+                const rect = screen.getBoundingClientRect();
+                const covered = Math.ceil((bar.getBoundingClientRect().bottom - rect.top) / (rect.height / term.rows));
+                const row = match.start.y - term.buffer.active.viewportY;
+                if (row >= 0 && row < covered) term.scrollLines(row - covered);
+            }
+
+            // Typing, Enter and "previous" search towards older output: a new query starts at the newest match.
+            function find(forward, incremental) {
+                const query = barInput.value;
+                lastQuery = query;
+                if (!query) {
+                    search.clearDecorations();
+                    term.clearSelection();
+                    showCount(-1, 0);
+                    return;
+                }
+                const options = { caseSensitive, incremental, decorations: colors };
+                if (forward) search.findNext(query, options);
+                else search.findPrevious(query, options);
+                uncoverMatch();
+            }
+
+            function closeFind() {
+                if (!bar) return;
+                bar.remove();
+                bar = barInput = barCount = null;
+                try { search.clearDecorations(); } catch (_) {}
+            }
+
+            function openFind() {
+                if (disposed) return;
+                if (bar) {
+                    barInput.focus();
+                    barInput.select();
+                    return;
+                }
+                colors = searchColors();
+                const button = (action, key, inner) => `<button class="vd-qc-btn vd-qc-btn-sm vd-qc-icon-only" type="button" data-find="${action}" title="${esc(t(key))}" aria-label="${esc(t(key))}">${inner}</button>`;
+                bar = document.createElement('div');
+                bar.className = 'vd-qc-find';
+                bar.setAttribute('role', 'search');
+                bar.innerHTML = `<input class="vd-qc-input vd-qc-find-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="${esc(t('desktop.qc_term_find_placeholder'))}" aria-label="${esc(t('desktop.qc_term_find'))}">
+                    <span class="vd-qc-find-count" role="status"></span>
+                    <span class="vd-qc-find-buttons">
+                        ${button('prev', 'desktop.qc_term_find_prev', '<span aria-hidden="true">↑</span>')}
+                        ${button('next', 'desktop.qc_term_find_next', '<span aria-hidden="true">↓</span>')}
+                        ${button('case', 'desktop.qc_term_find_case', '<span aria-hidden="true">Aa</span>')}
+                        ${button('close', 'desktop.close', iconMarkup('x', 'X', 'vd-qc-btn-icon', 14))}
+                    </span>`;
+                container.appendChild(bar);
+                barInput = bar.querySelector('input');
+                barCount = bar.querySelector('.vd-qc-find-count');
+                const caseButton = bar.querySelector('[data-find="case"]');
+                caseButton.setAttribute('aria-pressed', String(caseSensitive));
+                const selected = term.getSelection();
+                barInput.value = selected && selected.length <= 200 && !/[\x0d\x0a]/.test(selected) ? selected : lastQuery;
+
+                barInput.addEventListener('input', () => find(false, true));
+                bar.addEventListener('click', event => {
+                    const target = event.target.closest('[data-find]');
+                    if (!target) return;
+                    const action = target.dataset.find;
+                    if (action === 'close') {
+                        closeFind();
+                        focusTerm();
+                    } else if (action === 'case') {
+                        caseSensitive = !caseSensitive;
+                        caseButton.setAttribute('aria-pressed', String(caseSensitive));
+                        // The addon keeps the old marks when only the options change.
+                        search.clearDecorations();
+                        find(false, true);
+                    } else {
+                        find(action === 'next', false);
+                    }
+                });
+                bar.addEventListener('keydown', event => {
+                    let run = appAction(event);
+                    if (event.key === 'Escape') {
+                        run = () => { closeFind(); focusTerm(); };
+                    } else if (event.key === 'Enter' && event.target === barInput && !event.isComposing) {
+                        run = () => find(event.shiftKey, false);
+                    }
+                    if (!run) return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    run();
+                });
+                barInput.focus();
+                barInput.select();
+                if (barInput.value) find(false, true);
+            }
+
+            // ---------- Keys ----------
+
+            // Shortcuts of the app itself; they also work in the find field.
+            function appAction(event) {
+                if (event.altKey) return null;
+                const letter = letterOf(event);
+                if (IS_MAC && event.metaKey && !event.ctrlKey && !event.shiftKey && letter === 'f') return openFind;
+                if (event.ctrlKey && event.shiftKey && !event.metaKey) {
+                    if (letter === 'f') return openFind;
+                    if (letter === 'e') return () => { if (acts.toggleFiles) acts.toggleFiles(); };
+                    if (letter === 'l') return () => { if (acts.toggleList) acts.toggleList(); };
+                }
+                const sizeModifier = IS_MAC ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+                if (!sizeModifier) return null;
+                if (event.key === '+' || event.key === '=' || event.code === 'NumpadAdd') return () => zoom(1);
+                // Ctrl+Shift+- is the shell's undo and stays with the remote side.
+                if (event.shiftKey) return null;
+                if (event.key === '-' || event.code === 'NumpadSubtract') return () => zoom(-1);
+                if (event.key === '0' || event.code === 'Numpad0') return () => zoom(0);
+                return null;
+            }
+
+            function terminalAction(event) {
+                if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey)) return openMenuAtCursor;
+                if (!IS_MAC && event.ctrlKey && !event.altKey && !event.metaKey && letterOf(event) === 'c' && (event.shiftKey || term.hasSelection())) {
+                    return () => {
+                        void copyText(term.getSelection());
+                        if (!event.shiftKey) term.clearSelection();
+                    };
+                }
+                return appAction(event);
+            }
+
+            term.attachCustomKeyEventHandler(event => {
+                // The browser pastes by itself; xterm only must not send a character.
+                if (!IS_MAC && event.ctrlKey && event.shiftKey && !event.altKey && letterOf(event) === 'v') {
+                    event.stopPropagation();
+                    return false;
+                }
+                const run = terminalAction(event);
+                if (!run) return true;
+                event.preventDefault();
+                event.stopPropagation();
+                if (event.type === 'keydown') run();
+                return false;
+            });
+
+            // ---------- Mouse and touch ----------
+
+            const overTerminal = event => !event.target.closest('.vd-qc-find, .vd-qc-disconnected');
+            let pressTimer = 0;
+            let pressStart = null;
+            let pressOpened = false;
+            let touching = false;
+            const endPress = () => {
+                clearTimeout(pressTimer);
+                pressTimer = 0;
+            };
+            const openByTouch = (x, y) => {
+                endPress();
+                pressOpened = true;
+                showMenu(x, y, false, focusTerm);
+            };
+
+            listen(container, 'pointerdown', event => {
+                touching = event.pointerType === 'touch' || event.pointerType === 'pen';
+                pressOpened = false;
+                endPress();
+                if (!touching || !event.isPrimary || !overTerminal(event)) return;
+                pressStart = { x: event.clientX, y: event.clientY };
+                pressTimer = setTimeout(() => openByTouch(pressStart.x, pressStart.y), LONG_PRESS_DELAY_MS);
+            }, { capture: true });
+            listen(container, 'pointermove', event => {
+                if (pressTimer && Math.hypot(event.clientX - pressStart.x, event.clientY - pressStart.y) > MOVE_TOLERANCE) endPress();
+            }, { capture: true });
+            listen(container, 'pointerup', endPress, { capture: true });
+            listen(container, 'pointercancel', endPress, { capture: true });
+            // Without this the release of a long press is a click, which closes the menu again.
+            listen(container, 'touchend', event => {
+                if (pressOpened && event.cancelable) event.preventDefault();
+            }, { capture: true, passive: false });
+
+            // Shift+right click is ours even while the remote program uses the mouse.
+            listen(container, 'mousedown', event => {
+                if (event.button === 2 && event.shiftKey && overTerminal(event)) event.stopPropagation();
+            }, { capture: true });
+
+            listen(container, 'contextmenu', event => {
+                if (!overTerminal(event)) return;
+                event.preventDefault();
+                event.stopPropagation();
+                if (touching) {
+                    if (!pressOpened) openByTouch(event.clientX, event.clientY);
+                } else if (event.button !== 2 && !event.ctrlKey) {
+                    // From the keyboard (Ctrl+click on a Mac is a mouse click).
+                    openMenuAtCursor();
+                } else if (event.shiftKey || term.modes.mouseTrackingMode === 'none') {
+                    showMenu(event.clientX, event.clientY, false, focusTerm);
+                }
+            }, { capture: true });
+            listen(container, 'keydown', () => { touching = false; }, { capture: true });
+
+            const stored = readSize();
+            if (stored && stored !== defaultSize) {
+                term.options.fontSize = stored;
+                // The owner may still be setting up what its fit needs.
+                queueMicrotask(resized);
+            }
+
+            function dispose() {
+                if (disposed) return;
+                disposed = true;
+                listeners.abort();
+                endPress();
+                if (ownMenu && ownMenu.isConnected) closeContextMenu(true);
+                ownMenu = null;
+                closeFind();
+                // The owner may have disposed the terminal already.
+                try { results.dispose(); } catch (_) {}
+                try { search.dispose(); } catch (_) {}
+                try { term.attachCustomKeyEventHandler(() => true); } catch (_) {}
+            }
+
+            return { openFind, openMenu, zoom, dispose };
+        }
+
+        return { attach };
     })();
 
 ;
@@ -27273,16 +28119,16 @@ function renderNetworkCamerasWidget(container, widget) {
 
         // isConnectable and diagnose apply the controller's live grants, port
         // availability and browser capability checks to one profile.
-        function profileListMarkup({ profiles, total, selectedId, loading, loadFailed, readonly, isConnectable, diagnose, tr }) {
+        function profileListMarkup({ profiles, total, loading, loadFailed, readonly, isConnectable, diagnose, tr }) {
             const createLabel = esc(tr('desktop.qc_serial_create_profile'));
             return `<div class="vd-qc-section-head vd-qc-serial-list-head"><span>${esc(tr('desktop.qc_serial_filter'))}</span><span class="vd-qc-section-count">${loadFailed ? '--' : String(profiles.length).padStart(2, '0')}</span><button class="vd-qc-btn vd-qc-btn-sm vd-qc-icon-only" type="button" data-serial-create title="${createLabel}" aria-label="${createLabel}" ${readonly ? 'disabled' : ''}>${iconMarkup('plus', '+', 'vd-qc-btn-icon', 13)}</button></div>` +
                 (loading ? `<div class="vd-empty">${esc(tr('desktop.loading'))}</div>` : loadFailed ? `<div class="vd-empty" role="alert">${esc(tr('desktop.qc_serial_profiles_load_failed'))}<button class="vd-qc-btn vd-qc-btn-sm" type="button" data-serial-retry>${esc(tr('desktop.retry'))}</button></div>` : !profiles.length ? (total > 0 ? '' : `<div class="vd-empty">${esc(tr('desktop.qc_serial_no_profiles'))}</div>`) : profiles.map(profile => {
                     const detail = profile.source === 'host' ? profile.port : tr('desktop.qc_serial_browser');
                     const canConnect = isConnectable(profile);
                     const diagnostic = diagnose(profile);
-                    return `<article class="vd-qc-serial-profile${profile.id === selectedId ? ' active' : ''}">
-                        <button class="vd-qc-serial-profile-select" type="button" data-serial-profile="${esc(profile.id)}" aria-pressed="${profile.id === selectedId ? 'true' : 'false'}">
-                            <strong>${esc(profile.name)}</strong><span><span class="vd-qc-badge vd-qc-serial-source" data-source="${esc(profile.source)}">${esc(profile.source === 'host' ? tr('desktop.qc_serial_host') : tr('desktop.qc_serial_browser'))}</span><span class="vd-qc-serial-profile-detail">${esc(detail || tr('desktop.qc_serial_choose_port'))}</span></span>
+                    return `<article class="vd-qc-serial-profile">
+                        <button class="vd-qc-serial-profile-select" type="button" data-serial-profile="${esc(profile.id)}" aria-pressed="false">
+                            <strong><span class="vd-qc-led" aria-hidden="true"></span><bdi>${esc(profile.name)}</bdi></strong><span><span class="vd-qc-badge vd-qc-serial-source" data-source="${esc(profile.source)}">${esc(profile.source === 'host' ? tr('desktop.qc_serial_host') : tr('desktop.qc_serial_browser'))}</span><span class="vd-qc-serial-profile-detail">${esc(detail || tr('desktop.qc_serial_choose_port'))}</span></span>
                             ${diagnostic ? `<small class="vd-qc-serial-diagnostic" role="status">${esc(diagnostic)}</small>` : ''}
                         </button>
                         <div class="vd-qc-serial-profile-actions">
@@ -27483,6 +28329,8 @@ function renderNetworkCamerasWidget(container, widget) {
             const confirmSwitch = opts.confirmSwitch || (() => true);
             const onBlocked = opts.onBlocked || (() => {});
             const notify = opts.notify || (() => {});
+            // Whether the serial view is on screen; only then a card shows as open in the editor.
+            const isViewShown = opts.isViewShown || (() => true);
             const { queueBrowserControl, sendHostControl, closeHostSocket, closePort } = QuickConnectSerialTransport.create({ Socket, ownerWindow });
             let profiles = [];
             let selectedId = '';
@@ -27511,6 +28359,7 @@ function renderNetworkCamerasWidget(container, widget) {
             let authEnded = false;
             let terminal = null;
             let terminalInputDisposable = null;
+            let terminalHookDisposer = null;
             let terminalActivityListeners = null;
             let fitAddon = null;
             let resizeObserver = null;
@@ -27566,7 +28415,23 @@ function renderNetworkCamerasWidget(container, widget) {
                 return '';
             }
             function serialErrorText(code, fallback) { return tr(errorKey(code, fallback)); }
+            // A running or starting connection marks its card active; the profile in
+            // the editor gets the quieter mark while the view is on screen.
+            function markProfiles() {
+                if (!list) return;
+                const shown = isViewShown();
+                list.querySelectorAll('.vd-qc-serial-profile').forEach(card => {
+                    const select = card.querySelector('[data-serial-profile]');
+                    const running = !!connection && connection.profileId === select.dataset.serialProfile;
+                    const selected = shown && selectedId === select.dataset.serialProfile;
+                    card.classList.toggle('active', running);
+                    card.classList.toggle('selected', selected);
+                    card.dataset.state = running ? (connection.ready ? 'connected' : 'connecting') : 'idle';
+                    select.setAttribute('aria-pressed', selected ? 'true' : 'false');
+                });
+            }
             function setStatus(message, kind) {
+                markProfiles();
                 if (typeof opts.onStatus === 'function') {
                     const profile = connection && connection.profile || profiles.find(item => item.id === selectedId);
                     try { opts.onStatus(kind || 'ready', message || '', { profileId: profile && profile.id || '', profileName: profile && profile.name || '' }); } catch (_) {}
@@ -27753,6 +28618,7 @@ function renderNetworkCamerasWidget(container, widget) {
                 fitAddon = new FitAddonCtor.FitAddon();
                 terminal.loadAddon(fitAddon);
                 terminal.open(mount);
+                terminalHookDisposer = typeof opts.onTerminal === 'function' ? opts.onTerminal(terminal, mount) : null;
                 if (typeof terminal.onData === 'function') {
                     const inputTerminal = terminal;
                     const inputGeneration = displayGeneration;
@@ -27790,6 +28656,7 @@ function renderNetworkCamerasWidget(container, widget) {
             }
 
             function disposeTerminal() {
+                if (terminalHookDisposer) { try { terminalHookDisposer(); } catch (_) {} terminalHookDisposer = null; }
                 if (terminalInputDisposable) {
                     try { terminalInputDisposable.dispose(); } catch (_) {}
                     terminalInputDisposable = null;
@@ -27818,12 +28685,13 @@ function renderNetworkCamerasWidget(container, widget) {
                 if (!list) return;
                 const query = String(searchInput && searchInput.value || '').trim().toLowerCase();
                 const filtered = profiles.filter(profile => !query || `${profile.name} ${profile.source} ${profile.port}`.toLowerCase().includes(query));
-                list.innerHTML = profileListMarkup({ profiles: filtered, total: profiles.length, selectedId, loading, loadFailed, readonly: readonly(), isConnectable: profile => allowed(profile.source) && !readonly(), diagnose: sourceDiagnostic, tr });
+                list.innerHTML = profileListMarkup({ profiles: filtered, total: profiles.length, loading, loadFailed, readonly: readonly(), isConnectable: profile => allowed(profile.source) && !readonly(), diagnose: sourceDiagnostic, tr });
                 list.querySelector('[data-serial-retry]')?.addEventListener('click', () => { void loadProfiles(); });
                 list.querySelector('[data-serial-create]')?.addEventListener('click', () => { selectedId = ''; renderEditor(); });
                 list.querySelectorAll('[data-serial-profile]').forEach(button => button.addEventListener('click', () => { selectedId = button.dataset.serialProfile; renderList(); renderEditor(); }));
                 list.querySelectorAll('[data-serial-connect]').forEach(button => button.addEventListener('click', () => { void connectProfile(button.dataset.serialConnect); }));
                 list.querySelectorAll('[data-serial-delete]').forEach(button => button.addEventListener('click', () => { void deleteProfile(button.dataset.serialDelete); }));
+                markProfiles();
             }
 
             function renderEditor() {
@@ -28433,6 +29301,7 @@ function renderNetworkCamerasWidget(container, widget) {
                 conn.closed = true;
                 clearSessionTimers(conn);
                 updateButtons();
+                markProfiles();
                 const stopGeneration = connectionGeneration;
                 conn.stopPromise = (async () => {
                     if (conn.source === 'host') await closeHostSocket(conn);
@@ -28508,6 +29377,8 @@ function renderNetworkCamerasWidget(container, widget) {
                 disconnect,
                 dispose,
                 refreshTheme,
+                markProfiles,
+                fit: fitTerminal,
                 get connected() { return !!connection; },
                 get active() { return connection ? { session: connection.generation, profileId: connection.profileId, profileName: connection.profile.name } : null; }
             };
@@ -28772,7 +29643,7 @@ function renderNetworkCamerasWidget(container, widget) {
 
         function toolbarMarkup(t) {
             return `<div class="vd-qc-vnc-toolbar" data-rdp-toolbar>
-                <span class="vd-qc-vnc-status" data-rdp-status data-state="connecting">${esc(t('desktop.qc_rdp_status_connecting'))}</span>
+                <span class="vd-qc-vnc-status" data-rdp-status data-state="connecting">${esc(t('desktop.qc_status_connecting'))}</span>
                 <div class="vd-qc-vnc-tools" role="group" aria-label="${esc(t('desktop.qc_rdp_toolbar_label'))}">
                     <button class="vd-qc-btn vd-qc-btn-sm active" type="button" data-rdp-scale="fit" title="${esc(t('desktop.qc_vnc_scale_fit'))}">${iconMarkup('maximize', 'F', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_vnc_scale_fit'))}</span></button>
                     <button class="vd-qc-btn vd-qc-btn-sm" type="button" data-rdp-scale="real" title="${esc(t('desktop.qc_vnc_scale_native'))}">${iconMarkup('monitor', 'N', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_vnc_scale_native'))}</span></button>
@@ -28807,51 +29678,25 @@ function renderNetworkCamerasWidget(container, widget) {
             if (!status) return;
             const known = ['connecting', 'connected', 'disconnected', 'error'].includes(state) ? state : 'error';
             status.dataset.state = known;
-            status.textContent = t('desktop.qc_rdp_status_' + known);
+            status.textContent = t('desktop.qc_status_' + known);
         }
 
         // Masked password prompt for devices without a stored password. Resolves with
         // the typed password, or null on Esc/Cancel. `track(cancel)` registers a
         // canceller (window close, device switch) and returns an unregister function.
-        function promptPassword(opts) {
-            const { root, t, deviceName, track } = opts;
-            return new Promise(resolve => {
-                const overlay = document.createElement('div');
-                overlay.className = 'vd-qc-modal-overlay';
-                overlay.innerHTML = `<div class="vd-qc-confirm">
-                    <div class="vd-qc-confirm-title">${esc(t('desktop.qc_rdp_password_title'))}</div>
-                    <div class="vd-qc-confirm-msg">${esc(deviceName || '')}</div>
-                    <label class="vd-qc-label">${esc(t('desktop.qc_rdp_password_label'))}
-                        <input class="vd-qc-input" type="password" name="rdp-password" autocomplete="off" spellcheck="false">
-                    </label>
-                    <div class="vd-qc-confirm-actions">
-                        <button class="vd-qc-btn vd-qc-btn-secondary" type="button" data-action="cancel">${iconMarkup('x', 'X', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.cancel'))}</span></button>
-                        <button class="vd-qc-btn vd-qc-btn-primary" type="button" data-action="ok">${iconMarkup('monitor', 'C', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_rdp_password_connect'))}</span></button>
-                    </div>
-                </div>`;
-                root.appendChild(overlay);
-                const input = overlay.querySelector('input[name="rdp-password"]');
-                const cancel = () => finish(null);
-                const untrack = typeof track === 'function' ? track(cancel) : () => {};
-                const release = QuickConnectConsole.openDialog(overlay, { onCancel: cancel, initialFocus: input });
-                let done = false;
-                function finish(value) {
-                    if (done) return;
-                    done = true;
-                    untrack();
-                    release();
-                    overlay.remove();
-                    resolve(value);
-                }
-                overlay.querySelector('[data-action="cancel"]').addEventListener('click', cancel);
-                overlay.querySelector('[data-action="ok"]').addEventListener('click', () => finish(input.value));
-                input.addEventListener('keydown', event => {
-                    if (event.key === 'Enter' && !event.repeat && !event.isComposing) {
-                        event.preventDefault();
-                        finish(input.value);
-                    }
-                });
+        async function promptPassword({ root, t, deviceName, track }) {
+            const answers = await QuickConnectLogin.prompt({
+                root,
+                t,
+                title: t('desktop.qc_rdp_password_title'),
+                account: deviceName || '',
+                fields: [{ label: t('desktop.qc_rdp_password_label'), secret: true }],
+                note: t('desktop.qc_login_not_saved'),
+                submitLabel: t('desktop.qc_rdp_password_connect'),
+                submitIcon: 'monitor',
+                track
             });
+            return answers ? answers[0] : null;
         }
 
         // Adds the "Trust new certificate" action to an error placeholder shown for
@@ -28875,7 +29720,8 @@ function renderNetworkCamerasWidget(container, widget) {
                 try {
                     await post('/api/desktop/rdp/pin/reset?device_id=' + encodeURIComponent(deviceId));
                 } catch (err) {
-                    notify(t('desktop.qc_rdp_error_ticket_failed') + ': ' + (err && err.message || ''));
+                    const detail = String(err && err.message || '');
+                    notify(t('desktop.qc_rdp_error_ticket_failed') + (detail ? ' (' + t('desktop.qc_error_detail').replace('{{detail}}', () => detail) + ')' : ''));
                     return;
                 }
                 onTrusted();
@@ -32958,7 +33804,6 @@ if (appId === 'pixel') {
                 case 'file_access_disabled':
                 case 'file_access_off': return t('desktop.qc_files_off');
                 case 'file_access_unavailable': return t('desktop.qc_files_unavailable');
-                case 'ssh_key_unusable': return t('desktop.qc_ssh_key_unusable');
                 case 'host_key_changed': return t('desktop.qc_files_host_key_changed');
                 case 'host_key_mismatch': return t('desktop.qc_files_host_key_mismatch');
                 case 'host_key_not_pending': return t('desktop.qc_files_host_key_not_pending');
@@ -32976,7 +33821,8 @@ if (appId === 'pixel') {
                 case 'copy_directory_unsupported': return t('desktop.qc_sftp_err_copy_folder');
                 case 'upload_too_large': return t('desktop.qc_sftp_err_too_large');
                 default:
-                    return body.error || (err && err.message) || t('desktop.qc_sftp_error');
+                    // Sign-in and connection failures share their texts with the terminal.
+                    return QuickConnectLogin.errorText(codeOf(err), t) || body.error || (err && err.message) || t('desktop.qc_sftp_error');
             }
         }
 
@@ -34072,7 +34918,6 @@ if (appId === 'pixel') {
             supervisor_not_wss: 'desktop.qc_remote_agent_err_not_wss',
             not_ssh_device: 'desktop.qc_remote_agent_err_not_ssh',
             ssh_auth_failed: 'desktop.qc_remote_agent_err_auth',
-            ssh_key_unusable: 'desktop.qc_ssh_key_unusable',
             ssh_unreachable: 'desktop.qc_remote_agent_err_unreachable',
             unsupported_platform: 'desktop.qc_remote_agent_err_platform',
             binary_missing: 'desktop.qc_remote_agent_err_binary',
@@ -34084,7 +34929,6 @@ if (appId === 'pixel') {
             install_failed: 'desktop.qc_remote_agent_err_failed',
             host_key_changed: 'desktop.qc_remote_agent_err_host_key_changed',
             device_not_found: 'desktop.qc_remote_agent_err_device_not_found',
-            ssh_credentials_missing: 'desktop.qc_remote_agent_err_credentials_missing',
             detect_failed: 'desktop.qc_remote_agent_err_detect_failed',
             personalize_failed: 'desktop.qc_remote_agent_err_personalize_failed'
         };
@@ -34103,7 +34947,8 @@ if (appId === 'pixel') {
         function errorMessage(err, t) {
             const body = (err && err.body) || {};
             const key = ERROR_KEYS[codeOf(err)];
-            if (!key) return body.error || (err && err.message) || t('desktop.qc_remote_agent_err_generic');
+            // The other SSH codes share their texts with the terminal.
+            if (!key) return QuickConnectLogin.errorText(codeOf(err), t) || body.error || (err && err.message) || t('desktop.qc_remote_agent_err_generic');
             return t(key)
                 .replace('{{os}}', () => String(body.os || ''))
                 .replace('{{arch}}', () => String(body.arch || ''))
@@ -34326,42 +35171,52 @@ if (appId === 'pixel') {
         const host = contentEl(id);
         if (!host) return;
         host.classList.add('vd-qc-window');
+        const listId = 'vd-qc-list-' + id;
+        const filters = [['all', 'desktop.qc_filter_all'], ['ssh', 'desktop.qc_protocol_ssh'], ['vnc', 'desktop.qc_protocol_vnc'], ['rdp', 'desktop.qc_protocol_rdp'], ['serial', 'desktop.qc_serial_filter']];
+        const sessionButton = (attr, key, icon, fallback, extra) => `<button class="vd-qc-btn vd-qc-btn-sm ${extra || 'vd-qc-icon-only'}" type="button" ${attr} title="${esc(t(key))}" aria-label="${esc(t(key))}" hidden>${iconMarkup(icon, fallback, 'vd-qc-btn-icon', 14)}${extra ? `<span>${esc(t(key))}</span>` : ''}</button>`;
         host.innerHTML = `<div class="vd-quick-connect">
-            <div class="vd-qc-sidebar">
-                <div class="vd-qc-sidebar-header">
-                    <span class="vd-qc-title"><span class="vd-qc-title-glyph" aria-hidden="true">&gt;_</span><span>${esc(t('desktop.qc_title'))}</span></span>
-                    <div class="vd-qc-header-actions">
-                        <button class="vd-qc-btn vd-qc-btn-sm vd-qc-icon-only" type="button" data-qc-add-server title="${esc(t('desktop.qc_add_server'))}" aria-label="${esc(t('desktop.qc_add_server'))}">${iconMarkup('plus', '+', 'vd-qc-btn-icon', 14)}</button>
+            <div class="vd-qc-body">
+                <div class="vd-qc-sidebar" id="${esc(listId)}">
+                    <div class="vd-qc-list-top">
+                        <div class="vd-qc-sidebar-header">
+                            <span class="vd-qc-title"><span class="vd-qc-title-glyph" aria-hidden="true">&gt;_</span><span>${esc(t('desktop.app_quick_connect'))}</span></span>
+                            <div class="vd-qc-header-actions">
+                                <button class="vd-qc-btn vd-qc-btn-sm vd-qc-icon-only" type="button" data-qc-add-server title="${esc(t('desktop.qc_add_server'))}" aria-label="${esc(t('desktop.qc_add_server'))}">${iconMarkup('plus', '+', 'vd-qc-btn-icon', 14)}</button>
+                            </div>
+                        </div>
+                        <div class="vd-qc-search">
+                            <span class="vd-qc-search-glyph" aria-hidden="true">/</span>
+                            <input type="search" autocomplete="off" spellcheck="false" aria-label="${esc(t('desktop.qc_search_placeholder'))}" data-i18n-placeholder="desktop.qc_search_placeholder">
+                        </div>
+                    </div>
+                    <div class="vd-qc-filters" role="group" aria-label="${esc(t('desktop.qc_filter_protocol'))}">
+                        ${filters.map(([value, key]) => `<button class="vd-qc-filter${value === 'all' ? ' active' : ''}" type="button" data-qc-filter="${value}" aria-pressed="${value === 'all' ? 'true' : 'false'}" title="${esc(t(key))}"><span>${esc(t(key))}</span></button>`).join('')}
+                    </div>
+                    <div class="vd-qc-target" data-qc-target hidden></div>
+                    <div class="vd-qc-lists">
+                        <div class="vd-qc-section-head" data-qc-devices-head><span>${esc(t('desktop.qc_section_targets'))}</span><span class="vd-qc-section-count" data-qc-device-count>00</span></div>
+                        <div class="vd-qc-device-list" data-device-list><div class="vd-empty">${esc(t('desktop.loading'))}</div></div>
+                        <div data-serial-list></div>
                     </div>
                 </div>
-                <div class="vd-qc-search">
-                    <span class="vd-qc-search-glyph" aria-hidden="true">/</span>
-                    <input type="search" autocomplete="off" spellcheck="false" aria-label="${esc(t('desktop.qc_search_placeholder'))}" data-i18n-placeholder="desktop.qc_search_placeholder">
-                </div>
-                <div class="vd-qc-filters" role="group" aria-label="${esc(t('desktop.qc_filter_protocol'))}">
-                    <button class="vd-qc-filter active" type="button" data-qc-filter="all" aria-pressed="true"><span>${esc(t('desktop.qc_filter_all'))}</span></button>
-                    <button class="vd-qc-filter" type="button" data-qc-filter="ssh" aria-pressed="false"><span>${esc(t('desktop.qc_protocol_ssh'))}</span></button>
-                    <button class="vd-qc-filter" type="button" data-qc-filter="vnc" aria-pressed="false"><span>${esc(t('desktop.qc_protocol_vnc'))}</span></button>
-                    <button class="vd-qc-filter" type="button" data-qc-filter="rdp" aria-pressed="false"><span>${esc(t('desktop.qc_protocol_rdp'))}</span></button>
-                    <button class="vd-qc-filter" type="button" data-qc-filter="serial" aria-pressed="false"><span>${esc(t('desktop.qc_serial_filter'))}</span></button>
-                </div>
-                <div class="vd-qc-target" data-qc-target hidden></div>
-                <div class="vd-qc-lists">
-                    <div class="vd-qc-section-head" data-qc-devices-head><span>${esc(t('desktop.qc_section_targets'))}</span><span class="vd-qc-section-count" data-qc-device-count>00</span></div>
-                    <div class="vd-qc-device-list" data-device-list><div class="vd-empty">${esc(t('desktop.loading'))}</div></div>
-                    <div data-serial-list></div>
+                <div class="vd-qc-terminal-area" data-terminal-area>
+                    <div class="vd-qc-tabs" data-qc-tabs hidden>
+                        <div class="vd-qc-tablist" role="tablist">
+                            <button class="vd-qc-tab active" type="button" role="tab" aria-selected="true" data-tab="terminal"><span>${esc(t('desktop.qc_tab_terminal'))}</span></button>
+                            <button class="vd-qc-tab" type="button" role="tab" aria-selected="false" data-tab="files"><span>${esc(t('desktop.qc_tab_files'))}</span></button>
+                        </div>
+                        <span class="vd-qc-session-name" data-qc-session-name></span>
+                        <div class="vd-qc-session-actions">
+                            ${sessionButton('data-qc-find', 'desktop.qc_term_find', 'search', 'F')}
+                            ${sessionButton('data-qc-term-menu', 'desktop.qc_term_menu', 'menu', 'M')}
+                            ${sessionButton('data-qc-disconnect', 'desktop.qc_disconnect', 'x', 'X', 'vd-qc-disconnect-btn')}
+                        </div>
+                    </div>
+                    <div class="vd-qc-tab-content" data-tab-content>${QuickConnectConsole.bootMarkup(t)}</div>
+                    <div class="vd-qc-serial-content" data-serial-content hidden></div>
                 </div>
             </div>
-            <div class="vd-qc-terminal-area" data-terminal-area>
-                <div class="vd-qc-tabs" data-qc-tabs role="tablist" hidden>
-                    <button class="vd-qc-tab active" type="button" role="tab" aria-selected="true" data-tab="terminal"><span>${esc(t('desktop.qc_tab_terminal'))}</span></button>
-                    <button class="vd-qc-tab" type="button" role="tab" aria-selected="false" data-tab="files"><span>${esc(t('desktop.qc_tab_files'))}</span></button>
-                    <span class="vd-qc-session-name" data-qc-session-name></span>
-                </div>
-                <div class="vd-qc-tab-content" data-tab-content>${QuickConnectConsole.bootMarkup(t)}</div>
-                <div class="vd-qc-serial-content" data-serial-content hidden></div>
-                ${QuickConnectConsole.statusBarMarkup(t)}
-            </div>
+            ${QuickConnectConsole.statusBarMarkup(t, listId)}
         </div>`;
         wireContextMenuBoundary(host);
 
@@ -34374,6 +35229,11 @@ if (appId === 'pixel') {
         const terminalArea = host.querySelector('[data-terminal-area]');
         const tabContent = host.querySelector('[data-tab-content]');
         const qcTabs = host.querySelector('[data-qc-tabs]');
+        const sidebar = host.querySelector('.vd-qc-sidebar');
+        const findButton = host.querySelector('[data-qc-find]');
+        const menuButton = host.querySelector('[data-qc-term-menu]');
+        const disconnectButton = host.querySelector('[data-qc-disconnect]');
+        const notifier = QuickConnectConsole.createNotifier(quickRoot);
         const sessionName = host.querySelector('[data-qc-session-name]');
         const statusBar = QuickConnectConsole.createStatusBar(host.querySelector('[data-qc-statusbar]'), t);
         let sessionState = 'idle';
@@ -34403,6 +35263,16 @@ if (appId === 'pixel') {
         const pendingConfirmations = new Set();
         // Questions of the upload queue belong to the window: a session switch keeps them.
         const windowConfirmations = new Set();
+        // Questions of one connection (host key, password): they close when it ends.
+        const connectionDialogs = new Set();
+        const trackDialog = cancel => { connectionDialogs.add(cancel); return () => connectionDialogs.delete(cancel); };
+        const closeConnectionDialogs = () => { for (const cancel of connectionDialogs) cancel(); };
+        // Ends the running remote session by the user's choice.
+        let endSession = null;
+        let listView = null;
+        let sshTools = null;
+        let serialTools = null;
+        let menuState = '';
         let targetDeviceId = '';
         let focusTarget = false;
         function setFilterButtons(value) {
@@ -34427,7 +35297,7 @@ if (appId === 'pixel') {
             targetPanel.replaceChildren();
             const label = document.createElement('p');
             label.setAttribute('role', 'status');
-            label.textContent = device ? t('desktop.qc_target_selected').replace('{name}', () => device.name) : t('desktop.qc_no_devices');
+            label.textContent = device ? t('desktop.qc_target_selected').replace('{name}', () => device.name) : t('desktop.qc_target_missing');
             targetPanel.appendChild(label);
             if (!device) return;
             const button = document.createElement('button');
@@ -34452,6 +35322,7 @@ if (appId === 'pixel') {
             focusTarget = true;
             searchInput.value = '';
             setFilterButtons('all');
+            listView.open();
             if (!cachedDevices || !cachedDevices.some(item => item.id === next)) { loadAll(); return; }
             filterDevices();
             renderTarget();
@@ -34459,13 +35330,29 @@ if (appId === 'pixel') {
         const serialTerminal = window.QuickConnectSerial.create({
             list: serialList, content: serialContent, searchInput, api, t,
             getBootstrap: () => state.bootstrap || {}, confirmDialog: showConfirmModal,
-            notify: showNotify, confirmSwitch: confirmSerialSwitch, onBlocked: showSerialView,
+            notify: showNotify, confirmSwitch: confirmSerialSwitch, onBlocked: openSerialView,
+            isViewShown: () => !serialContent.hidden,
+            onTerminal: (term, mount) => {
+                const tools = serialTools = QuickConnectTerminal.attach({
+                    term, container: mount, root: quickRoot, t, notify: showNotify,
+                    actions: {
+                        toggleList: () => listView.toggle(),
+                        disconnect: () => serialTerminal.disconnect('manual'),
+                        canDisconnect: () => serialTerminal.connected,
+                        onResize: () => serialTerminal.fit()
+                    }
+                });
+                return () => {
+                    tools.dispose();
+                    if (serialTools === tools) serialTools = null;
+                };
+            },
             onSessionStart: () => {
                 const generation = ++connectionGeneration;
                 closeRemoteSession();
                 connectedDeviceId = null;
                 connectedProtocol = 'serial';
-                showSerialView();
+                openSerialView();
                 return () => !disposed && generation === connectionGeneration;
             },
             onSessionEnd: owner => {
@@ -34529,6 +35416,51 @@ if (appId === 'pixel') {
             }
             statusBar.set({ state: sessionState, protocol: sessionProtocol, target: sessionTarget });
             markSessionRows();
+            if (sessionState === 'disconnected' || sessionState === 'error') closeConnectionDialogs();
+            updateChrome();
+        }
+
+        // The buttons, marks and menu entries that depend on what is on screen.
+        function updateChrome() {
+            const sshShown = connectedProtocol === 'ssh' && activeTab === 'terminal' && !!sshTools;
+            findButton.hidden = menuButton.hidden = !sshShown;
+            disconnectButton.hidden = !(endSession && (sessionState === 'connecting' || sessionState === 'connected'));
+            serialTerminal.markProfiles();
+            const files = serialContent.hidden && sessionState !== 'idle' && !!connectedDeviceId && (connectedProtocol === 'ssh' || connectedProtocol === 'rdp');
+            const menu = { list: !!listView && listView.visible, files, terminal: !!activeTools() };
+            const signature = [menu.list, menu.files, menu.terminal].join();
+            if (signature === menuState) return;
+            menuState = signature;
+            setQuickConnectMenus(id, menu, {
+                refresh: loadAll,
+                addServer: () => showServerModal(),
+                addSerial: newSerialConnection,
+                toggleList: () => listView.toggle(),
+                toggleFiles,
+                find: () => activeTools()?.openFind(),
+                zoom: step => activeTools()?.zoom(step)
+            });
+        }
+
+        // The tools of the terminal on screen, or null.
+        function activeTools() {
+            if (!serialContent.hidden) return serialTools;
+            return connectedProtocol === 'ssh' && activeTab === 'terminal' ? sshTools : null;
+        }
+
+        function toggleFiles() {
+            const next = activeTab === 'files' ? 'terminal' : 'files';
+            switchTab(next);
+            if (next === 'terminal') focusSession();
+            else if (activeTab === 'files') qcTabs.querySelector('[data-tab="files"]').focus();
+        }
+
+        function disconnectRemote() {
+            const end = endSession;
+            if (!end) return;
+            endSession = null;
+            end();
+            if (!window.matchMedia('(pointer: coarse)').matches) tabContent.querySelector('[data-action="reconnect"]')?.focus();
         }
 
         function showSerialView() {
@@ -34537,12 +35469,19 @@ if (appId === 'pixel') {
             tabContent.hidden = true;
             qcTabs.hidden = true;
             serialTerminal.render();
+            listView.refresh();
+        }
+
+        // Shows the serial view also where the list covers the session.
+        function openSerialView() {
+            showSerialView();
+            listView.reveal();
         }
 
         function newSerialConnection() {
             setFilterButtons('serial');
             filterDevices();
-            showSerialView();
+            openSerialView();
             serialList.querySelector('[data-serial-create]')?.click();
         }
 
@@ -34579,17 +35518,17 @@ if (appId === 'pixel') {
 
         function confirmSerialSwitch(profile) {
             const live = liveSession();
-            if (live && live.serialProfileId === profile.id) { showSerialView(); return false; }
+            if (live && live.serialProfileId === profile.id) { openSerialView(); return false; }
             const answer = confirmSessionSwitch(profile.name);
             if (typeof answer === 'boolean') return answer;
-            return answer.then(ok => { if (ok) showSerialView(); return ok; });
+            return answer.then(ok => { if (ok) openSerialView(); return ok; });
         }
 
-        // Every "open this device" path ends here; Reconnect, New terminal and the
+        // Every "open this device" path ends here; Reconnect and the
         // password and trust retries call connectSSH/VNC/RDP directly.
         function openDevice(deviceId) {
             const device = cachedDevices && cachedDevices.find(d => d.id === deviceId);
-            if (!canConnectDevice(device)) { showNotify(t('desktop.qc_no_connection')); return; }
+            if (!canConnectDevice(device)) { showNotify(t(device ? 'desktop.qc_no_connection' : 'desktop.qc_target_missing')); return; }
             if (deviceId === connectedDeviceId && connectedProtocol !== 'serial' && (sessionState === 'connecting' || sessionState === 'connected')) {
                 showRemoteView();
                 return;
@@ -34605,6 +35544,7 @@ if (appId === 'pixel') {
                 tabContent.hidden = false;
                 qcTabs.hidden = connectedProtocol === 'vnc';
             }
+            listView.reveal();
             if (activeTab !== 'terminal') switchTab('terminal');
             focusSession();
         }
@@ -34614,7 +35554,7 @@ if (appId === 'pixel') {
         // dialog and not when the focus has left this window. keepFields leaves a text
         // field alone that the user moved to while the session was still connecting.
         function focusSession(keepFields) {
-            if (disposed || !serialContent.hidden || activeTab !== 'terminal') return;
+            if (disposed || !serialContent.hidden || terminalArea.inert || activeTab !== 'terminal') return;
             if (quickRoot.querySelector('.vd-qc-modal-overlay')) return;
             if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return;
             const current = document.activeElement;
@@ -34626,10 +35566,17 @@ if (appId === 'pixel') {
             if (session) session.focus();
         }
 
+        function disposeSSHTerminal() {
+            if (sshTools) { sshTools.dispose(); sshTools = null; }
+            if (activeTerm) { activeTerm.dispose(); activeTerm = null; }
+        }
+
         function closeRemoteSession() {
             for (const cancel of pendingConfirmations) cancel();
+            closeConnectionDialogs();
+            endSession = null;
             if (activeWS) { const previous = activeWS; activeWS = null; try { previous.close(); } catch (_) {} }
-            if (activeTerm) { activeTerm.dispose(); activeTerm = null; }
+            disposeSSHTerminal();
             activeFitAddon = null;
             disconnectActiveResizeObserver();
             activeRDPHandle = null;
@@ -34665,6 +35612,7 @@ if (appId === 'pixel') {
                 filesPanel.close(tabContent);
                 if (connectedProtocol === 'rdp' && activeRDPHandle) activeRDPHandle.setVisible(true);
             }
+            updateChrome();
         }
 
         // The first tab is the terminal for SSH and the remote desktop for RDP.
@@ -34681,7 +35629,10 @@ if (appId === 'pixel') {
             });
         });
         QuickConnectConsole.wireTabs(qcTabs, switchTab);
-        QuickConnectConsole.wireKeyboard({ root: quickRoot, searchInput, deviceList, serialList, getFilter: () => activeProtocolFilter });
+        QuickConnectConsole.wireKeyboard({ root: quickRoot, searchInput, deviceList, serialList, getFilter: () => activeProtocolFilter, revealList: () => listView.open() });
+        findButton.addEventListener('click', () => sshTools?.openFind());
+        menuButton.addEventListener('click', () => sshTools?.openMenu(menuButton));
+        disconnectButton.addEventListener('click', disconnectRemote);
         function refreshTerminalThemes() {
             if (activeTerm && activeTerm.options) activeTerm.options.theme = { ...QuickConnectConsole.ANSI_PALETTE, ...QuickConnectConsole.quickConnectTerminalTheme(quickRoot) };
             serialTerminal.refreshTheme();
@@ -34702,20 +35653,33 @@ if (appId === 'pixel') {
             loadController?.abort();
             for (const cancel of pendingConfirmations) cancel();
             for (const cancel of windowConfirmations) cancel();
+            closeConnectionDialogs();
+            listView.dispose();
+            notifier.dispose();
             uploads.dispose();
             serialTerminal.dispose();
             statusBar.dispose();
             filesPanel.dispose(tabContent);
             if (activeWS) { try { activeWS.close(); } catch(_) {} activeWS = null; }
-            if (activeTerm) { activeTerm.dispose(); activeTerm = null; }
+            disposeSSHTerminal();
             if (activeResizeObserver) { activeResizeObserver.disconnect(); activeResizeObserver = null; }
-            host.querySelectorAll('.vd-qc-modal-overlay, .vd-qc-notify').forEach(el => el.remove());
+            host.querySelectorAll('.vd-qc-modal-overlay').forEach(el => el.remove());
         });
 
-        setQuickConnectMenus(id, host, loadAll, showServerModal, () => switchTab('files'), newSerialConnection);
+        listView = QuickConnectConsole.createListView({
+            root: quickRoot, sidebar, main: terminalArea, button: host.querySelector('[data-qc-list-toggle]'), tr: t,
+            hasSession: () => !serialContent.hidden || (!!connectedProtocol && connectedProtocol !== 'serial'),
+            focusSession: () => {
+                if (serialContent.hidden) focusSession();
+                else if (!window.matchMedia('(pointer: coarse)').matches) serialContent.querySelector('[data-serial-terminal] textarea')?.focus();
+            },
+            onChange: updateChrome
+        });
+        if (targetDeviceId) listView.open();
+        updateChrome();
         serialList.addEventListener('click', event => {
             // Connect changes nothing while a session runs: the switch question decides.
-            if (event.target.closest('[data-serial-profile], [data-serial-create]') || (event.target.closest('[data-serial-connect]') && !liveSession())) showSerialView();
+            if (event.target.closest('[data-serial-profile], [data-serial-create]') || (event.target.closest('[data-serial-connect]') && !liveSession())) openSerialView();
         }, true);
         loadAll();
 
@@ -34724,7 +35688,8 @@ if (appId === 'pixel') {
             btn.addEventListener('click', () => {
                 setFilterButtons(btn.dataset.qcFilter || 'all');
                 filterDevices();
-                if (activeProtocolFilter === 'serial') showSerialView();
+                // Where the list covers the session, a filter only filters.
+                if (activeProtocolFilter === 'serial' && !listView.stacked) showSerialView();
             });
         });
 
@@ -34869,18 +35834,18 @@ if (appId === 'pixel') {
                 await api('/api/desktop/integrations/devices/' + encodeURIComponent(device.id) + '?delete_credential=1', { method: 'DELETE' });
                 await loadAll();
             } catch (err) {
-                showNotify(t('desktop.qc_delete_error') + ': ' + err.message);
+                showNotify(failureText('desktop.qc_delete_error', err));
             }
         }
 
         function showNotify(msg) {
-            const existing = host.querySelector('.vd-qc-notify');
-            if (existing) existing.remove();
-            const el = document.createElement('div');
-            el.className = 'vd-qc-notify';
-            el.textContent = msg;
-            host.querySelector('.vd-quick-connect').appendChild(el);
-            setTimeout(() => el.remove(), 4000);
+            notifier.show(msg);
+        }
+
+        // The translated sentence, then the technical reason on its own line.
+        function failureText(key, err) {
+            const detail = err && err.message;
+            return detail ? t(key) + String.fromCharCode(10) + t('desktop.qc_error_detail').replace('{{detail}}', () => detail) : t(key);
         }
 
         function disconnectActiveResizeObserver() {
@@ -34914,7 +35879,7 @@ if (appId === 'pixel') {
                 quickRoot.appendChild(overlay);
                 const release = QuickConnectConsole.openDialog(overlay, { onCancel: () => finish(false), initialFocus: overlay.querySelector('[data-action="cancel"]') });
                 const cancel = () => finish(false);
-                const open = opts.keepOnSessionSwitch ? windowConfirmations : pendingConfirmations;
+                const open = opts.connection ? connectionDialogs : opts.keepOnSessionSwitch ? windowConfirmations : pendingConfirmations;
                 const finish = value => { open.delete(cancel); release(); overlay.remove(); resolve(value); };
                 open.add(cancel);
                 overlay.querySelector('[data-action="extra"]')?.addEventListener('click', () => finish('extra'));
@@ -34930,11 +35895,12 @@ if (appId === 'pixel') {
             } catch (err) {
                 console.error('Quick Connect: server dialog failed', err);
                 quickRoot.querySelectorAll('.vd-qc-modal-overlay').forEach(node => { if (!before.has(node)) node.remove(); });
-                showNotify(t('desktop.qc_sftp_error') + (err && err.message ? ': ' + err.message : ''));
+                showNotify(failureText('desktop.qc_sftp_error', err));
             }
         }
 
         function buildServerModal(existingDevice) {
+            const fieldError = name => `<span class="vd-qc-field-error" data-qc-error="${name}" hidden></span>`;
             const isTemplate = !!(existingDevice && existingDevice.is_template);
             const isEdit = !!existingDevice && !isTemplate;
             const existingCred = isEdit && existingDevice.credential_id && cachedCredentials
@@ -34950,23 +35916,34 @@ if (appId === 'pixel') {
                 <div class="vd-qc-modal-body">
                     <div class="vd-qc-form-section">
                         <div class="vd-qc-form-title">${esc(t('desktop.qc_section_server'))}</div>
-                        <label class="vd-qc-label">${esc(t('desktop.qc_name'))}
-                            <input class="vd-qc-input" type="text" name="name" value="${esc(existingDevice ? existingDevice.name : '')}" required inputmode="text" enterkeyhint="next" autocapitalize="words">
-                        </label>
+                        <div class="vd-qc-field">
+                            <label class="vd-qc-label">${esc(t('desktop.qc_name'))}
+                                <input class="vd-qc-input" type="text" name="name" value="${esc(existingDevice ? existingDevice.name : '')}" aria-required="true" inputmode="text" enterkeyhint="next" autocapitalize="words">
+                            </label>
+                            ${fieldError('name')}
+                        </div>
                         <div class="vd-qc-form-row">
-                            <label class="vd-qc-label vd-qc-flex-2">${esc(t('desktop.qc_host'))}
-                                <input class="vd-qc-input" type="text" name="host" value="${esc(existingDevice ? (existingDevice.ip_address || '') : '')}" placeholder="192.168.1.1" required inputmode="url" enterkeyhint="next" autocapitalize="off">
-                            </label>
-                            <label class="vd-qc-label vd-qc-flex-1">${esc(t('desktop.qc_protocol'))}
-                                <select class="vd-qc-input" name="protocol">
-                                    <option value="ssh" ${(existingDevice ? existingDevice.protocol : 'ssh') === 'ssh' ? 'selected' : ''}>${esc(t('desktop.qc_protocol_ssh'))}</option>
-                                    <option value="vnc" ${(existingDevice ? existingDevice.protocol : '') === 'vnc' ? 'selected' : ''}>${esc(t('desktop.qc_protocol_vnc'))}</option>
-                                    <option value="rdp" ${(existingDevice ? existingDevice.protocol : '') === 'rdp' ? 'selected' : ''}>${esc(t('desktop.qc_protocol_rdp'))}</option>
-                                </select>
-                            </label>
-                            <label class="vd-qc-label vd-qc-flex-1">${esc(t('desktop.qc_port'))}
-                                <input class="vd-qc-input" type="number" name="port" value="${existingDevice ? (existingDevice.port || defaultPortFor(existingDevice.protocol)) : 22}" min="1" max="65535">
-                            </label>
+                            <div class="vd-qc-field vd-qc-flex-2">
+                                <label class="vd-qc-label">${esc(t('desktop.qc_host'))}
+                                    <input class="vd-qc-input" type="text" name="host" value="${esc(existingDevice ? (existingDevice.ip_address || '') : '')}" placeholder="192.168.1.1" aria-required="true" inputmode="url" enterkeyhint="next" autocapitalize="off">
+                                </label>
+                                ${fieldError('host')}
+                            </div>
+                            <div class="vd-qc-field vd-qc-flex-1">
+                                <label class="vd-qc-label">${esc(t('desktop.qc_protocol'))}
+                                    <select class="vd-qc-input" name="protocol">
+                                        <option value="ssh" ${(existingDevice ? existingDevice.protocol : 'ssh') === 'ssh' ? 'selected' : ''}>${esc(t('desktop.qc_protocol_ssh'))}</option>
+                                        <option value="vnc" ${(existingDevice ? existingDevice.protocol : '') === 'vnc' ? 'selected' : ''}>${esc(t('desktop.qc_protocol_vnc'))}</option>
+                                        <option value="rdp" ${(existingDevice ? existingDevice.protocol : '') === 'rdp' ? 'selected' : ''}>${esc(t('desktop.qc_protocol_rdp'))}</option>
+                                    </select>
+                                </label>
+                            </div>
+                            <div class="vd-qc-field vd-qc-flex-1">
+                                <label class="vd-qc-label">${esc(t('desktop.qc_port'))}
+                                    <input class="vd-qc-input" type="number" name="port" value="${existingDevice ? (existingDevice.port || defaultPortFor(existingDevice.protocol)) : 22}" min="1" max="65535" inputmode="numeric">
+                                </label>
+                                ${fieldError('port')}
+                            </div>
                         </div>
                         <label class="vd-qc-label">${esc(t('desktop.qc_description'))}
                             <input class="vd-qc-input" type="text" name="description" value="${esc(existingDevice ? (existingDevice.description || '') : '')}" inputmode="text" enterkeyhint="next" autocapitalize="sentences">
@@ -34974,16 +35951,22 @@ if (appId === 'pixel') {
                     </div>
                     <div class="vd-qc-form-section">
                         <div class="vd-qc-form-title">${esc(t('desktop.qc_section_credential'))}</div>
-                        <label class="vd-qc-label vd-qc-username-row">${esc(t('desktop.qc_username'))}
-                            <input class="vd-qc-input" type="text" name="username" value="${esc(existingCred ? existingCred.username : '')}" inputmode="email" enterkeyhint="next" autocapitalize="off">
-                        </label>
-                        <label class="vd-qc-label">${esc(t('desktop.qc_password'))}
-                            <div class="vd-qc-input-group">
-                                <input class="vd-qc-input" type="password" name="password" placeholder="${isEdit && existingCred && existingCred.has_password ? t('desktop.qc_password_stored') : ''}">
-                                <button class="vd-qc-input-toggle" type="button" data-action="toggle-pw" aria-pressed="false" title="${esc(t('desktop.qc_password'))}" aria-label="${esc(t('desktop.qc_password'))}">${iconMarkup('key', 'K', 'vd-qc-input-icon', 14)}</button>
-                                ${isEdit && existingCred && existingCred.has_password ? `<button class="vd-qc-btn vd-qc-btn-sm vd-qc-icon-only" type="button" data-action="download-pw" title="${esc(t('desktop.qc_password'))}">${iconMarkup('download', 'D', 'vd-qc-btn-icon', 14)}</button>` : ''}
-                            </div>
-                        </label>
+                        <div class="vd-qc-field vd-qc-username-row">
+                            <label class="vd-qc-label">${esc(t('desktop.qc_username'))}
+                                <input class="vd-qc-input" type="text" name="username" value="${esc(existingCred ? existingCred.username : '')}" inputmode="email" enterkeyhint="next" autocapitalize="off">
+                            </label>
+                            ${fieldError('username')}
+                        </div>
+                        <div class="vd-qc-field">
+                            <label class="vd-qc-label">${esc(t('desktop.qc_password'))}
+                                <div class="vd-qc-input-group">
+                                    <input class="vd-qc-input" type="password" name="password" autocomplete="new-password" placeholder="${isEdit && existingCred && existingCred.has_password ? esc(t('desktop.qc_password_stored')) : ''}">
+                                    <button class="vd-qc-input-toggle" type="button" data-action="toggle-pw"></button>
+                                    ${isEdit && existingCred && existingCred.has_password ? `<button class="vd-qc-btn vd-qc-btn-sm vd-qc-icon-only" type="button" data-action="download-pw" title="${esc(t('desktop.qc_download_password'))}" aria-label="${esc(t('desktop.qc_download_password'))}">${iconMarkup('download', 'D', 'vd-qc-btn-icon', 14)}</button>` : ''}
+                                </div>
+                            </label>
+                            <span class="vd-qc-hint" data-qc-password-hint id="${esc(listId)}-password-hint" hidden>${esc(t('desktop.qc_password_ask_hint'))}</span>
+                        </div>
                         <label class="vd-qc-label">${esc(t('desktop.qc_certificate'))}
                             <div class="vd-qc-cert-area">
                                 <textarea class="vd-qc-textarea" name="certificate_text" rows="3" placeholder="${t('desktop.qc_cert_paste_placeholder')}"></textarea>
@@ -35000,6 +35983,7 @@ if (appId === 'pixel') {
                     </div>
                     ${QuickConnectFiles.sectionMarkup(t, isEdit ? existingDevice : null, cachedCredentials || [])}
                 </div>
+                <div class="vd-qc-save-error" role="alert" data-qc-save-error hidden></div>
                 <div class="vd-qc-modal-footer">
                     <button class="vd-qc-btn vd-qc-btn-secondary" type="button" data-action="cancel">${iconMarkup('x', 'X', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.cancel'))}</span></button>
                     <button class="vd-qc-btn vd-qc-btn-primary" type="button" data-action="save">${iconMarkup('save', 'S', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_save'))}</span></button>
@@ -35007,6 +35991,10 @@ if (appId === 'pixel') {
             </div>`;
 
             quickRoot.appendChild(overlay);
+            const errors = QuickConnectConsole.createFieldErrors(overlay);
+            const saveError = overlay.querySelector('[data-qc-save-error]');
+            const passwordInput = overlay.querySelector('input[name="password"]');
+            const passwordHint = overlay.querySelector('[data-qc-password-hint]');
             const release = QuickConnectConsole.openDialog(overlay, { onCancel: closeModal, initialFocus: overlay.querySelector('input[name="name"]') });
             function closeModal() { release(); overlay.remove(); }
             overlay.addEventListener('keydown', event => {
@@ -35031,19 +36019,33 @@ if (appId === 'pixel') {
             function updateModalForProtocol() {
                 const proto = protocolSelect.value;
                 usernameRow.style.display = proto === 'vnc' ? 'none' : '';
+                // Without a stored secret the sign-in asks for one.
+                passwordHint.hidden = proto === 'vnc' || !!(existingCred && (existingCred.has_password || (proto === 'ssh' && existingCred.has_certificate)));
+                if (passwordHint.hidden) passwordInput.removeAttribute('aria-describedby');
+                else passwordInput.setAttribute('aria-describedby', passwordHint.id);
+                if (proto === 'vnc') errors.clear('username');
                 const current = String(portInput.value || '').trim();
                 const isOtherDefault = ['22', '5900', '3389'].includes(current) && current !== String(defaultPortFor(proto));
-                if (!current || isOtherDefault) portInput.value = defaultPortFor(proto);
+                if (!current || isOtherDefault) {
+                    portInput.value = defaultPortFor(proto);
+                    errors.clear('port');
+                }
             }
             protocolSelect.addEventListener('change', updateModalForProtocol);
             updateModalForProtocol();
             QuickConnectFiles.wire(overlay, protocolSelect);
 
-            overlay.querySelector('[data-action="toggle-pw"]').addEventListener('click', event => {
-                const pwInput = overlay.querySelector('input[name="password"]');
-                pwInput.type = pwInput.type === 'password' ? 'text' : 'password';
-                event.currentTarget.setAttribute('aria-pressed', pwInput.type === 'text' ? 'true' : 'false');
-            });
+            const passwordToggle = overlay.querySelector('[data-action="toggle-pw"]');
+            const showPassword = shown => {
+                passwordInput.type = shown ? 'text' : 'password';
+                const name = t(shown ? 'desktop.qc_hide_password' : 'desktop.qc_show_password');
+                passwordToggle.title = name;
+                passwordToggle.setAttribute('aria-label', name);
+                passwordToggle.classList.toggle('active', shown);
+                passwordToggle.innerHTML = iconMarkup(shown ? 'eye-off' : 'eye', shown ? 'H' : 'S', 'vd-qc-input-icon', 14);
+            };
+            showPassword(false);
+            passwordToggle.addEventListener('click', () => showPassword(passwordInput.type === 'password'));
 
             const dlPwBtn = overlay.querySelector('[data-action="download-pw"]');
             if (dlPwBtn && existingCred) {
@@ -35051,7 +36053,7 @@ if (appId === 'pixel') {
                     try {
                         const body = await api('/api/desktop/integrations/credentials/export/' + encodeURIComponent(existingCred.id) + '?type=password');
                         downloadText(body.content, (existingCred.name || 'password') + '.txt');
-                    } catch (err) { showNotify(err.message); }
+                    } catch (err) { showNotify(failureText('desktop.load_failed', err)); }
                 });
             }
 
@@ -35061,8 +36063,30 @@ if (appId === 'pixel') {
                     try {
                         const body = await api('/api/desktop/integrations/credentials/export/' + encodeURIComponent(existingCred.id) + '?type=certificate');
                         downloadText(body.content, (existingCred.name || 'key') + '_key.pem');
-                    } catch (err) { showNotify(err.message); }
+                    } catch (err) { showNotify(failureText('desktop.load_failed', err)); }
                 });
+            }
+
+            // A known answer marks its field or says what to do; the rest stays in
+            // the dialog with the technical reason.
+            function showSaveError(err) {
+                const code = err && err.body && err.body.code;
+                const field = { name_required: 'name', host_required: 'host', username_required: 'username' }[code];
+                if (field) {
+                    errors.set(field, t('desktop.qc_field_' + field + '_required'));
+                    errors.focusFirst();
+                    return;
+                }
+                const key = {
+                    credential_not_found: 'desktop.qc_save_err_credential',
+                    device_not_found: 'desktop.qc_target_missing',
+                    file_access_invalid: 'desktop.qc_save_err_file_access',
+                    file_access_credential_not_found: 'desktop.qc_save_err_file_access'
+                }[code];
+                const line = (text, className) => Object.assign(document.createElement('p'), { textContent: text, className });
+                saveError.hidden = false;
+                saveError.replaceChildren(line(t(key || 'desktop.qc_save_error'), ''));
+                if (!key && err && err.message) saveError.appendChild(line(t('desktop.qc_error_detail').replace('{{detail}}', () => err.message), 'vd-qc-placeholder-detail'));
             }
 
             // Close / Cancel
@@ -35073,7 +36097,7 @@ if (appId === 'pixel') {
             overlay.querySelector('[data-action="save"]').addEventListener('click', async () => {
                 const name = overlay.querySelector('input[name="name"]').value.trim();
                 const hostVal = overlay.querySelector('input[name="host"]').value.trim();
-                const port = parseInt(overlay.querySelector('input[name="port"]').value) || defaultPortFor(overlay.querySelector('select[name="protocol"]').value);
+                const port = Number(portInput.value);
                 const description = overlay.querySelector('input[name="description"]').value.trim();
                 const protocol = overlay.querySelector('select[name="protocol"]').value;
                 const username = overlay.querySelector('input[name="username"]').value.trim();
@@ -35082,16 +36106,16 @@ if (appId === 'pixel') {
                 const fileAccess = protocol === 'rdp' ? QuickConnectFiles.read(overlay) : null;
                 const fileAccessBody = fileAccess ? { file_access: fileAccess } : {};
 
-                if (!name || !hostVal) {
-                    showNotify(t('desktop.qc_validation_error'));
-                    return;
-                }
+                ['name', 'host', 'username', 'port'].forEach(errors.clear);
+                saveError.hidden = true;
+                saveError.textContent = '';
+                if (!name) errors.set('name', t('desktop.qc_field_name_required'));
+                if (!hostVal) errors.set('host', t('desktop.qc_field_host_required'));
                 // Only VNC logs on without a user name; a login credential may be stored
                 // without one, so the server no longer catches this for RDP.
-                if (protocol !== 'vnc' && !username) {
-                    showNotify(t('desktop.qc_validation_error'));
-                    return;
-                }
+                if (protocol !== 'vnc' && !username) errors.set('username', t('desktop.qc_field_username_required'));
+                if (!Number.isInteger(port) || port < 1 || port > 65535) errors.set('port', t('desktop.qc_field_port_invalid'));
+                if (errors.focusFirst()) return;
 
                 const credType = protocol === 'vnc' || protocol === 'rdp' ? 'login' : 'ssh';
                 const effectiveUsername = protocol === 'vnc' ? '' : username; // RDP keeps the username (may be DOMAIN\user)
@@ -35141,7 +36165,7 @@ if (appId === 'pixel') {
                     await loadAll();
                 } catch (err) {
                     saveButton.disabled = false;
-                    showNotify(t('desktop.qc_save_error') + ': ' + err.message);
+                    showSaveError(err);
                 }
             });
         }
@@ -35158,7 +36182,7 @@ if (appId === 'pixel') {
 
         function connectToDevice(deviceId) {
             const device = cachedDevices && cachedDevices.find(d => d.id === deviceId);
-            if (!canConnectDevice(device)) { showNotify(t('desktop.qc_no_connection')); return; }
+            if (!canConnectDevice(device)) { showNotify(t(device ? 'desktop.qc_no_connection' : 'desktop.qc_target_missing')); return; }
             if (device.protocol === 'vnc') {
                 connectVNC(deviceId);
             } else if (device.protocol === 'rdp') {
@@ -35168,45 +36192,36 @@ if (appId === 'pixel') {
             }
         }
 
-        function disconnectPlaceholderHTML(messageKey, deviceId, isVNC, messageText) {
-            const reconnectBtn = `<button class="vd-qc-btn vd-qc-btn-primary vd-qc-reconnect-btn" type="button" data-action="reconnect">${iconMarkup('refresh', 'R', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_reconnect'))}</span></button>`;
-            const newTermBtn = isVNC ? '' : `<button class="vd-qc-btn vd-qc-btn-secondary vd-qc-reconnect-btn" type="button" data-action="new-terminal">${iconMarkup('terminal', 'T', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_new_terminal'))}</span></button>`;
-            const bannerState = /error/.test(messageKey) ? 'error' : 'disconnected';
-            return `<div class="vd-qc-placeholder vd-qc-disconnected" data-state="${bannerState}">
-                <span class="vd-qc-led" aria-hidden="true"></span>
-                <span class="vd-qc-placeholder-text">${esc(messageText || t(messageKey))}</span>
-                <div class="vd-qc-reconnect-actions">${reconnectBtn}${newTermBtn}</div>
-            </div>`;
+        function editDevice(deviceId) {
+            const device = cachedDevices && cachedDevices.find(d => d.id === deviceId);
+            if (device) showServerModal(device);
+            else showNotify(t('desktop.qc_target_missing'));
         }
 
         function renderVNCToolbar() {
             return `<div class="vd-qc-vnc-toolbar" data-vnc-toolbar>
-                <span class="vd-qc-vnc-status" data-vnc-status data-state="connecting">${esc(t('desktop.qc_vnc_status_connecting'))}</span>
+                <span class="vd-qc-vnc-status" data-vnc-status data-state="connecting">${esc(t('desktop.qc_status_connecting'))}</span>
                 <div class="vd-qc-vnc-tools" role="group" aria-label="${esc(t('desktop.qc_vnc_toolbar_label'))}">
                     <button class="vd-qc-btn vd-qc-btn-sm active" type="button" data-vnc-scale="fit" title="${esc(t('desktop.qc_vnc_scale_fit'))}">${iconMarkup('maximize', 'F', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_vnc_scale_fit'))}</span></button>
                     <button class="vd-qc-btn vd-qc-btn-sm" type="button" data-vnc-scale="native" title="${esc(t('desktop.qc_vnc_scale_native'))}">${iconMarkup('monitor', 'N', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_vnc_scale_native'))}</span></button>
                     <button class="vd-qc-btn vd-qc-btn-sm" type="button" data-vnc-action="view-only" aria-pressed="false" title="${esc(t('desktop.qc_vnc_view_only'))}">${iconMarkup('eye', 'V', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_vnc_view_only'))}</span></button>
                     <button class="vd-qc-btn vd-qc-btn-sm" type="button" data-vnc-action="ctrl-alt-del" title="${esc(t('desktop.qc_vnc_ctrl_alt_del'))}">${iconMarkup('keyboard', 'K', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_vnc_ctrl_alt_del'))}</span></button>
                     <button class="vd-qc-btn vd-qc-btn-sm" type="button" data-vnc-action="reconnect" title="${esc(t('desktop.qc_reconnect'))}">${iconMarkup('refresh', 'R', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_reconnect'))}</span></button>
+                    <button class="vd-qc-btn vd-qc-btn-sm" type="button" data-vnc-action="disconnect" title="${esc(t('desktop.qc_disconnect'))}">${iconMarkup('x', 'X', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_disconnect'))}</span></button>
                 </div>
             </div>`;
         }
 
-        function setVNCStatus(root, state, detail) {
+        function setVNCStatus(root, state) {
             const status = root && root.querySelector ? root.querySelector('[data-vnc-status]') : null;
             if (!status) return;
-            const keys = {
-                connecting: 'desktop.qc_vnc_status_connecting',
-                connected: 'desktop.qc_vnc_status_connected',
-                disconnected: 'desktop.qc_vnc_status_disconnected',
-                error: 'desktop.qc_vnc_status_error'
-            };
             status.dataset.state = state;
-            status.textContent = detail || t(keys[state] || keys.error);
-            if (connectedProtocol === 'vnc') setSessionStatus({ state: keys[state] ? state : 'error', protocol: 'VNC', deviceId: connectedDeviceId });
+            status.textContent = t('desktop.qc_status_' + state);
+            root.querySelector('[data-vnc-action="disconnect"]').hidden = state !== 'connecting' && state !== 'connected';
+            if (connectedProtocol === 'vnc') setSessionStatus({ state, protocol: 'VNC', deviceId: connectedDeviceId });
         }
 
-        function vncErrorText(code, fallback) {
+        function vncErrorText(code) {
             const keys = {
                 device_not_found: 'desktop.qc_vnc_error_device_not_found',
                 protocol_mismatch: 'desktop.qc_vnc_error_protocol_mismatch',
@@ -35215,9 +36230,7 @@ if (appId === 'pixel') {
                 auth_failed: 'desktop.qc_vnc_error_auth_failed',
                 init_failed: 'desktop.qc_vnc_error_init_failed'
             };
-            const key = keys[code] || 'desktop.qc_vnc_connection_error';
-            const message = t(key);
-            return fallback ? `${message}: ${fallback}` : message;
+            return t(keys[code] || 'desktop.qc_vnc_connection_error');
         }
 
         function wireVNCToolbar(root, rfb, deviceId) {
@@ -35251,15 +36264,13 @@ if (appId === 'pixel') {
             }
             const reconnectBtn = root.querySelector('[data-vnc-action="reconnect"]');
             if (reconnectBtn) reconnectBtn.addEventListener('click', () => connectVNC(deviceId));
+            root.querySelector('[data-vnc-action="disconnect"]')?.addEventListener('click', disconnectRemote);
         }
 
         async function connectSSH(deviceId) {
             const generation = await beginRemoteSession();
             if (generation === null) return;
             const isCurrent = () => !disposed && generation === connectionGeneration;
-            if (activeWS) { try { activeWS.close(); } catch(_) {} activeWS = null; }
-            if (activeTerm) { activeTerm.dispose(); activeTerm = null; }
-            disconnectActiveResizeObserver();
             connectedDeviceId = deviceId;
             connectedProtocol = 'ssh';
             activeTab = 'terminal';
@@ -35270,6 +36281,7 @@ if (appId === 'pixel') {
             filesPanel.close(tabContent);
             const device = cachedDevices && cachedDevices.find(d => d.id === deviceId) || {};
             setSessionStatus({ state: 'connecting', protocol: 'SSH', deviceId, target: deviceTarget(device, true), name: device.name || '' });
+            listView.reveal();
 
             const term = new Terminal({
                 theme: { ...QuickConnectConsole.ANSI_PALETTE, ...QuickConnectConsole.quickConnectTerminalTheme(quickRoot) },
@@ -35284,6 +36296,16 @@ if (appId === 'pixel') {
             term.open(termContainer);
             activeTerm = term;
             activeFitAddon = fitAddon;
+            sshTools = QuickConnectTerminal.attach({
+                term, container: termContainer, root: quickRoot, t, notify: showNotify,
+                actions: {
+                    toggleList: () => listView.toggle(),
+                    toggleFiles,
+                    disconnect: disconnectRemote,
+                    canDisconnect: () => !!endSession,
+                    onResize: () => fit()
+                }
+            });
             // A hidden or unmeasured container would fit to nonsense.
             const fit = () => {
                 if (activeTerm !== term || !(termContainer.clientWidth > 0 && termContainer.clientHeight > 0)) return;
@@ -35331,8 +36353,18 @@ if (appId === 'pixel') {
                 sendSize();
                 focusSession(true);
             };
-            // Translated reason for the end of the session, shown in the banner.
+            // Translated reason for the end of the session and its technical detail,
+            // shown in the end screen. ended: no question of this socket is open.
             let endReason = '';
+            let endDetail = '';
+            let editable = false;
+            let ended = false;
+            const detailLine = () => endDetail ? t('desktop.qc_error_detail').replace('{{detail}}', () => endDetail) : '';
+            const writeEnd = colour => {
+                const detail = detailLine();
+                term.write('\r\n\x1b[' + colour + 'm' + QuickConnectConsole.cleanTerminalText(endReason) + '\x1b[0m\r\n');
+                if (detail) term.write('\x1b[2m' + QuickConnectConsole.cleanTerminalText(detail) + '\x1b[0m\r\n');
+            };
             const disconnectReason = msg => {
                 if (msg.code === 'session_ended') return t('desktop.qc_disconnected');
                 if (msg.code !== 'idle_timeout' && msg.code !== 'session_limit') return '';
@@ -35343,14 +36375,18 @@ if (appId === 'pixel') {
                 return t(idle ? 'desktop.qc_session_idle_timeout' : 'desktop.qc_session_limit_reached').replace('{{minutes}}', () => String(minutes));
             };
             ws.onmessage = async (event) => {
-                if (!isCurrent()) return;
+                if (!isCurrent() || activeWS !== ws) return;
                 if (typeof event.data === 'string') {
                     try {
                         const msg = JSON.parse(event.data);
                         if (msg.type === 'connected') markConnected();
                         else if (msg.type === 'error') {
-                            if (msg.code === 'ssh_key_unusable') endReason = t('desktop.qc_ssh_key_unusable');
-                            term.write('\r\n\x1b[31m' + (endReason ? QuickConnectConsole.cleanTerminalText(endReason) : QuickConnectConsole.cleanTerminalText(msg.message)) + '\x1b[0m\r\n');
+                            ended = true;
+                            endReason = QuickConnectLogin.errorText(msg.code, t) || t('desktop.qc_ssh_err_failed');
+                            endDetail = String(msg.message || '');
+                            // Faults that are put right in the device dialog.
+                            editable = ['ssh_auth_failed', 'ssh_key_unusable', 'ssh_username_missing', 'ssh_host_missing'].includes(msg.code);
+                            writeEnd(31);
                             setSessionStatus({ state: 'error' });
                         }
                         else if (msg.type === 'warning' && msg.code === 'insecure_host_key') {
@@ -35367,20 +36403,26 @@ if (appId === 'pixel') {
                             const accept = await showConfirmModal(t('desktop.qc_host_key_prompt_title'), detail, {
                                 okLabel: t('desktop.qc_host_key_accept'),
                                 okIcon: 'check-square',
-                                okClass: 'vd-qc-btn-primary'
+                                okClass: 'vd-qc-btn-primary',
+                                connection: true
                             });
-                            if (!isCurrent()) return;
+                            if (!isCurrent() || ended || activeWS !== ws) return;
                             if (ws.readyState === WebSocket.OPEN) {
                                 ws.send(JSON.stringify({ type: 'host_key_decision', accept }));
                             }
-                            if (!accept) {
-                                term.write('\r\n\x1b[31m' + t('desktop.qc_host_key_rejected') + '\x1b[0m\r\n');
-                            }
+                        }
+                        else if (msg.type === 'auth_prompt') {
+                            const answers = await QuickConnectLogin.answerServer(msg, { root: quickRoot, t, deviceName: device.name || '', track: trackDialog });
+                            if (!isCurrent() || ended || activeWS !== ws || ws.readyState !== WebSocket.OPEN) return;
+                            ws.send(JSON.stringify(answers ? { type: 'auth_answer', answers } : { type: 'auth_answer', cancel: true }));
                         }
                         else if (msg.type === 'disconnected') {
-                            const reason = disconnectReason(msg);
-                            if (reason) endReason = reason;
-                            term.write('\r\n\x1b[33m' + (reason ? QuickConnectConsole.cleanTerminalText(reason) : QuickConnectConsole.cleanTerminalText(msg.message)) + '\x1b[0m\r\n');
+                            ended = true;
+                            const reason = msg.code === 'auth_cancelled' || msg.code === 'auth_timeout' ? QuickConnectLogin.errorText(msg.code, t) : disconnectReason(msg);
+                            endReason = reason || t('desktop.qc_disconnected');
+                            endDetail = reason ? '' : String(msg.message || '');
+                            writeEnd(33);
+                            closeConnectionDialogs();
                         }
                     } catch(_) {}
                 } else {
@@ -35389,35 +36431,43 @@ if (appId === 'pixel') {
                     term.write(bytes);
                 }
             };
-            // A banner over the last output replaces the old placeholder screens.
-            const showBanner = messageKey => {
+            // The end screen sits below the terminal, so the last output stays readable.
+            const showEnd = () => {
                 activeWS = null;
-                const placeholder = document.createElement('div');
-                placeholder.innerHTML = disconnectPlaceholderHTML(messageKey, deviceId, false, endReason);
-                const reconnectActions = placeholder.querySelector('.vd-qc-reconnect-actions');
-                if (reconnectActions) {
-                    reconnectActions.querySelector('[data-action="reconnect"]').addEventListener('click', () => connectSSH(deviceId));
-                    const newTermBtn = reconnectActions.querySelector('[data-action="new-terminal"]');
-                    if (newTermBtn) newTermBtn.addEventListener('click', () => connectSSH(deviceId));
-                }
-                (tabContent.querySelector('.vd-qc-term-container') || tabContent).appendChild(placeholder.firstElementChild);
+                endSession = null;
+                const failed = sessionState === 'error';
+                tabContent.appendChild(QuickConnectConsole.endScreen(t, {
+                    state: sessionState, detail: endDetail,
+                    text: endReason || t(failed ? 'desktop.qc_ssh_err_failed' : 'desktop.qc_disconnected'),
+                    onReconnect: () => connectSSH(deviceId),
+                    onEdit: editable ? () => editDevice(deviceId) : null
+                }));
+                updateChrome();
             };
             ws.onclose = () => {
                 if (isCurrent() && activeWS === ws) {
-                    const failed = sessionState === 'error';
                     if (!endReason) term.write('\r\n\x1b[33m' + t('desktop.qc_disconnected') + '\x1b[0m\r\n');
-                    if (!failed) setSessionStatus({ state: 'disconnected' });
-                    showBanner(failed ? 'desktop.qc_connection_error' : 'desktop.qc_disconnected');
+                    if (sessionState !== 'error') setSessionStatus({ state: 'disconnected' });
+                    showEnd();
                 }
             };
             ws.onerror = () => {
                 // With a known reason the close handler that follows shows it.
                 if (isCurrent() && activeWS === ws && !endReason) {
-                    term.write('\r\n\x1b[31m' + t('desktop.qc_connection_error') + '\x1b[0m\r\n');
+                    endReason = t('desktop.qc_ssh_err_failed');
+                    writeEnd(31);
                     setSessionStatus({ state: 'error' });
-                    showBanner('desktop.qc_connection_error');
+                    showEnd();
                 }
             };
+            endSession = () => {
+                activeWS = null;
+                try { ws.close(); } catch (_) {}
+                term.write('\r\n\x1b[33m' + t('desktop.qc_disconnected') + '\x1b[0m\r\n');
+                setSessionStatus({ state: 'disconnected' });
+                showEnd();
+            };
+            updateChrome();
             focusSession();
         }
 
@@ -35425,9 +36475,6 @@ if (appId === 'pixel') {
             const generation = await beginRemoteSession();
             if (generation === null) return;
             const isCurrent = () => !disposed && generation === connectionGeneration;
-            if (activeWS) { try { activeWS.close(); } catch(_) {} activeWS = null; }
-            if (activeTerm) { activeTerm.dispose(); activeTerm = null; }
-            disconnectActiveResizeObserver();
             connectedDeviceId = deviceId;
             connectedProtocol = 'vnc';
             activeTab = 'terminal';
@@ -35438,6 +36485,7 @@ if (appId === 'pixel') {
             filesPanel.close(tabContent);
             const vncDevice = cachedDevices && cachedDevices.find(d => d.id === deviceId) || {};
             setSessionStatus({ state: 'connecting', protocol: 'VNC', deviceId, target: deviceTarget({ ...vncDevice, credential_id: '' }, true), name: vncDevice.name || '' });
+            listView.reveal();
             tabContent.innerHTML = `<div class="vd-qc-placeholder vd-qc-connecting"><div class="vd-qc-spinner fm-spinner"></div><span class="vd-qc-placeholder-text">${esc(t('desktop.qc_vnc_connecting'))}</span></div>`;
 
             const sessionEl = document.createElement('div');
@@ -35445,8 +36493,6 @@ if (appId === 'pixel') {
             sessionEl.innerHTML = `${renderVNCToolbar()}<div class="vd-qc-vnc-container"></div>`;
             tabContent.replaceChildren(sessionEl);
             const mountedVNCContainer = sessionEl.querySelector('.vd-qc-vnc-container');
-            activeTerm = null;
-            activeFitAddon = null;
 
             const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
             const wsUrl = proto + '//' + location.host + '/api/desktop/vnc?device_id=' + encodeURIComponent(deviceId);
@@ -35468,27 +36514,32 @@ if (appId === 'pixel') {
             activeVNC = rfb;
             wireVNCToolbar(sessionEl, rfb, deviceId);
 
+            let ended = false;
+            const showEnd = () => {
+                ended = true;
+                activeWS = null;
+                endSession = null;
+                const state = lastVNCError ? 'error' : 'disconnected';
+                setVNCStatus(sessionEl, state);
+                mountedVNCContainer.replaceChildren(QuickConnectConsole.endScreen(t, {
+                    state,
+                    text: lastVNCError ? lastVNCError.message : t('desktop.qc_disconnected'),
+                    detail: lastVNCError ? lastVNCError.detail : '',
+                    onReconnect: () => connectVNC(deviceId),
+                    onEdit: lastVNCError && lastVNCError.editable ? () => editDevice(deviceId) : null
+                }));
+            };
             rfb.addEventListener('connect', () => {
-                if (!isCurrent()) return;
+                if (!isCurrent() || ended) return;
                 lastVNCError = null;
                 setVNCStatus(sessionEl, 'connected');
                 focusSession(true);
             });
             rfb.addEventListener('disconnect', () => {
-                if (!isCurrent()) return;
-                if (activeWS && activeWS.close) { activeWS = null; }
-                if (lastVNCError) {
-                    setVNCStatus(sessionEl, 'error', lastVNCError);
-                    mountedVNCContainer.innerHTML = disconnectPlaceholderHTML('desktop.qc_vnc_connection_error', deviceId, true, lastVNCError);
-                } else {
-                    setVNCStatus(sessionEl, 'disconnected');
-                    mountedVNCContainer.innerHTML = disconnectPlaceholderHTML('desktop.qc_vnc_disconnected', deviceId, true);
-                }
-                const reconnectBtn = mountedVNCContainer.querySelector('[data-action="reconnect"]');
-                if (reconnectBtn) reconnectBtn.addEventListener('click', () => connectVNC(deviceId));
+                if (isCurrent() && !ended) showEnd();
             });
             rfb.addEventListener('securityfailure', (e) => {
-                if (!isCurrent()) return;
+                if (!isCurrent() || ended) return;
                 let reason = e && e.detail ? (e.detail.reason || e.detail.message || '') : '';
                 let code = e && e.detail ? (e.detail.code || '') : '';
                 if (reason) {
@@ -35500,11 +36551,17 @@ if (appId === 'pixel') {
                         }
                     } catch(_) {}
                 }
-                const message = vncErrorText(code || 'auth_failed', reason);
-                lastVNCError = message;
-                setVNCStatus(sessionEl, 'error', message);
-                showNotify(message);
+                code = code || 'auth_failed';
+                lastVNCError = { message: vncErrorText(code), detail: reason, editable: code === 'auth_failed' };
+                setVNCStatus(sessionEl, 'error');
+                showNotify(lastVNCError.message);
             });
+            endSession = () => {
+                ended = true;
+                try { rfb.disconnect(); } catch (_) {}
+                showEnd();
+            };
+            updateChrome();
 
             activeWS = { close: () => { try { rfb.disconnect(); } catch(_) {} } };
         }
@@ -35516,7 +36573,6 @@ if (appId === 'pixel') {
             const generation = await beginRemoteSession();
             if (generation === null) return;
             const isCurrent = () => !disposed && generation === connectionGeneration;
-            disconnectActiveResizeObserver();
             connectedDeviceId = deviceId;
             connectedProtocol = 'rdp';
             activeTab = 'terminal';
@@ -35525,9 +36581,9 @@ if (appId === 'pixel') {
             qcTabs.querySelector('[data-tab="files"]').hidden = false;
             qcTabs.querySelectorAll('.vd-qc-tab').forEach(btn => markTab(btn, btn.dataset.tab === 'terminal'));
             filesPanel.close(tabContent);
-            activeRDPHandle = null;
             const device = cachedDevices && cachedDevices.find(d => d.id === deviceId) || {};
             setSessionStatus({ state: 'connecting', protocol: 'RDP', deviceId, target: deviceTarget(device, true), name: device.name || '' });
+            listView.reveal();
             const sessionEl = document.createElement('div');
             sessionEl.className = 'vd-qc-vnc-session vd-qc-rdp-session';
             sessionEl.innerHTML = `${QuickConnectRDP.toolbarMarkup(t)}<div class="vd-qc-vnc-container vd-qc-rdp-container"></div>`;
@@ -35537,20 +36593,28 @@ if (appId === 'pixel') {
             let cancelled = false;
             activeWS = { close: () => { cancelled = true; if (session) session.shutdown(); } };
             QuickConnectRDP.wireToolbar(sessionEl, () => session, () => connectRDP(deviceId));
-            const setStatus = (state, detail) => {
+            const setStatus = state => {
                 QuickConnectRDP.setStatus(sessionEl, state, t);
-                const label = sessionEl.querySelector('[data-rdp-status]');
-                if (label && detail) label.textContent = detail;
                 setSessionStatus({ state, protocol: 'RDP', deviceId });
             };
-            const showEnd = (state, key, text) => {
+            const showEnd = (state, key, { text, detail, editable } = {}) => {
                 activeWS = null;
+                endSession = null;
                 session = null;
                 activeRDPHandle = null;
                 setStatus(state);
-                box.innerHTML = disconnectPlaceholderHTML(key, deviceId, true, text);
-                box.querySelector('[data-action="reconnect"]')?.addEventListener('click', () => connectRDP(deviceId));
+                box.replaceChildren(QuickConnectConsole.endScreen(t, {
+                    state, detail,
+                    text: text || t(key),
+                    onReconnect: () => connectRDP(deviceId),
+                    onEdit: editable ? () => editDevice(deviceId) : null
+                }));
             };
+            endSession = () => {
+                activeWS.close();
+                showEnd('disconnected', 'desktop.qc_disconnected');
+            };
+            updateChrome();
             const dead = () => cancelled || !isCurrent();
             box.innerHTML = `<div class="vd-qc-placeholder vd-qc-connecting"><div class="vd-qc-spinner fm-spinner"></div><span class="vd-qc-placeholder-text">${esc(t('desktop.qc_rdp_connecting'))}</span></div>`;
             const requestTicket = () => api('/api/desktop/rdp/ticket?device_id=' + encodeURIComponent(deviceId), { method: 'POST' });
@@ -35571,7 +36635,7 @@ if (appId === 'pixel') {
                     // The ticket lives 60 s: reuse it when the prompt is quick, else fetch a fresh one.
                     const typed = await QuickConnectRDP.promptPassword({
                         root: quickRoot, t, deviceName: device.name || '',
-                        track: cancel => { pendingConfirmations.add(cancel); return () => pendingConfirmations.delete(cancel); }
+                        track: trackDialog
                     });
                     if (dead()) return;
                     if (typed === null) { showEnd('disconnected', 'desktop.qc_rdp_cancelled'); return; }
@@ -35586,9 +36650,9 @@ if (appId === 'pixel') {
                 const body = err && err.body || {};
                 if (err && err.status === 429) {
                     const seconds = Number(err.retryAfter || body.retry_after) || 60;
-                    showEnd('error', 'desktop.qc_rdp_error_rate_limited', t('desktop.qc_rdp_error_rate_limited').replace('{seconds}', String(seconds)));
+                    showEnd('error', 'desktop.qc_rdp_error_rate_limited', { text: t('desktop.qc_rdp_error_rate_limited').replace('{seconds}', String(seconds)) });
                 } else {
-                    showEnd('error', 'desktop.qc_rdp_error_ticket_failed', t('desktop.qc_rdp_error_ticket_failed') + ': ' + (err && err.message || ''));
+                    showEnd('error', 'desktop.qc_rdp_error_ticket_failed', { detail: err && err.message || '' });
                 }
                 return;
             }
@@ -35604,20 +36668,21 @@ if (appId === 'pixel') {
                 },
                 onError: (key, detail) => {
                     if (dead()) return;
-                    showEnd('error', key, detail ? t(key) + ': ' + detail : '');
+                    const logon = key === 'desktop.qc_rdp_error_logon_failure' || key === 'desktop.qc_rdp_error_wrong_password';
+                    showEnd('error', key, { detail, editable: logon });
                     if (key === 'desktop.qc_rdp_error_cert_changed') {
                         QuickConnectRDP.addTrustAction({
                             box, t, deviceId, confirm: showConfirmModal, notify: showNotify,
                             post: url => api(url, { method: 'POST' }), onTrusted: () => connectRDP(deviceId, retryOpts)
                         });
                     }
-                    if (key === 'desktop.qc_rdp_error_logon_failure' || key === 'desktop.qc_rdp_error_wrong_password') {
+                    if (logon) {
                         QuickConnectRDP.addPasswordRetryAction({
                             box, t,
                             onPassword: async () => {
                                 const typed = await QuickConnectRDP.promptPassword({
                                     root: quickRoot, t, deviceName: device.name || '',
-                                    track: cancel => { pendingConfirmations.add(cancel); return () => pendingConfirmations.delete(cancel); }
+                                    track: trackDialog
                                 });
                                 if (typed === null || !isCurrent()) return;
                                 connectRDP(deviceId, { password: typed });
@@ -35625,7 +36690,7 @@ if (appId === 'pixel') {
                         });
                     }
                 },
-                onClose: reason => { if (!dead()) showEnd('disconnected', 'desktop.qc_rdp_disconnected', reason ? t('desktop.qc_rdp_disconnected') + ': ' + reason : ''); }
+                onClose: reason => { if (!dead()) showEnd('disconnected', 'desktop.qc_rdp_disconnected', { detail: reason || '' }); }
             });
             activeRDPHandle = session;
             // The Files tab may have been opened while the session was still connecting.
@@ -35634,26 +36699,31 @@ if (appId === 'pixel') {
         }
     }
 
-    function setQuickConnectMenus(id, host, loadAll, showServerModal, toggleFiles, newSerialConnection) {
-        const viewItems = [
-            { id: 'refresh', labelKey: 'desktop.qc_refresh', icon: 'refresh', shortcut: 'F5', action: loadAll }
-        ];
-        if (toggleFiles) {
-            viewItems.push({ id: 'toggle-files', labelKey: 'desktop.qc_tab_files', icon: 'folder', shortcut: 'Ctrl+Shift+F', action: toggleFiles });
-        }
+    function setQuickConnectMenus(id, menu, actions) {
+        const zoom = (itemId, labelKey, icon, shortcut, step) => ({ id: itemId, labelKey, icon, shortcut, disabled: !menu.terminal, action: () => actions.zoom(step) });
         setWindowMenus(id, [
             {
                 id: 'file',
                 labelKey: 'desktop.menu_file',
                 items: [
-                    { id: 'add-server', labelKey: 'desktop.qc_add_server', icon: 'server', shortcut: 'Ctrl+N', action: () => showServerModal() },
-                    { id: 'add-serial', labelKey: 'desktop.qc_serial_new_connection', icon: 'terminal', action: newSerialConnection }
+                    { id: 'add-server', labelKey: 'desktop.qc_add_server', icon: 'server', shortcut: 'Ctrl+N', action: actions.addServer },
+                    { id: 'add-serial', labelKey: 'desktop.qc_serial_new_connection', icon: 'terminal', action: actions.addSerial }
                 ]
             },
             {
                 id: 'view',
                 labelKey: 'desktop.menu_view',
-                items: viewItems
+                items: [
+                    { id: 'toggle-list', labelKey: 'desktop.qc_list_label', icon: 'columns', shortcut: 'Ctrl+Shift+L', checked: menu.list, action: actions.toggleList },
+                    { id: 'toggle-files', labelKey: 'desktop.qc_tab_files', icon: 'folder', shortcut: 'Ctrl+Shift+E', disabled: !menu.files, action: actions.toggleFiles },
+                    { type: 'separator' },
+                    { id: 'find', labelKey: 'desktop.qc_term_find', icon: 'search', shortcut: 'Ctrl+Shift+F', disabled: !menu.terminal, action: actions.find },
+                    zoom('text-larger', 'desktop.qc_term_text_larger', 'zoom-in', 'Ctrl+=', 1),
+                    zoom('text-smaller', 'desktop.qc_term_text_smaller', 'zoom-out', 'Ctrl+-', -1),
+                    zoom('text-reset', 'desktop.qc_term_text_reset', 'refresh', 'Ctrl+0', 0),
+                    { type: 'separator' },
+                    { id: 'refresh', labelKey: 'desktop.qc_refresh', icon: 'refresh', shortcut: 'F5', action: actions.refresh }
+                ]
             }
         ]);
     }
