@@ -11,10 +11,10 @@
 # Everything is prepared in .aurago-new inside the new folder and moved up at the end. That
 # folder is also the claim: whoever makes it owns the new folder. Its files:
 #
-#   owner  process, start time of the process and mark
+#   owner  process, start time of the process and mark; removed first when all is done
 #   made   the folders this call has made, the innermost first
 #   new/   the prepared folder
-#   moved/ an empty folder for each name that was moved up
+#   moved/ an empty folder for each name that is moved up; one that is still in new/ was not
 #
 # The exit codes from 90 are read by code_studio_new_folder.go, all others come from Git.
 
@@ -23,10 +23,20 @@ export LC_ALL
 stage=.aurago-new
 nl='
 '
-claimed='' made='' top=''
+claimed='' made='' top='' stopped=''
+
+# Until the claim is made, a stop is only noted: each folder has to be written down first.
+end_if_stopped() {
+  if [ -n "$stopped" ]; then exit 98; fi
+}
+
+make_folder() {
+  message=$(trap '' HUP INT TERM; mkdir "$1" 2>&1)
+}
 
 # Ends with the exit code for the error text of a tool.
 fail_with() {
+  end_if_stopped
   printf '%s\n' "$1" >&2
   case $1 in
     *'No space left'* | *'uota exceeded'*) exit 95 ;;
@@ -70,7 +80,7 @@ enter() {
   top=$PWD rest=$3/
   while [ -n "$rest" ]; do
     part=${rest%%/*} rest=${rest#*/} here=${PWD%/}
-    if [ "$1" != check ] && message=$(mkdir "./$part" 2>&1); then
+    if [ "$1" != check ] && make_folder "./$part"; then
       made=$here/$part$nl$made
     elif [ ! -d "./$part" ]; then
       if exists "./$part"; then exit 91; fi
@@ -85,15 +95,18 @@ enter() {
 
 # Makes the stage. One that a dead call has left is removed first.
 claim() {
-  if ! message=$(mkdir "$stage" 2>&1); then
+  if ! make_folder "$stage"; then
     [ -d "$stage" ] || fail_with "$message"
     if stage_in_use; then exit 92; fi
     rm -rf "$stage"
-    mkdir "$stage" 2>/dev/null || exit 92
+    end_if_stopped
+    make_folder "$stage" || exit 92
   fi
   claimed=yes
   message=$({ echo "$$ $(start_time $$) $1" >"$stage/owner" && printf '%s' "$made" >"$stage/made" && mkdir "$stage/new"; } 2>&1) ||
     fail_with "$message"
+  trap 'exit 98' HUP INT TERM
+  end_if_stopped
   folder_is_empty || exit 91
 }
 
@@ -105,26 +118,31 @@ publish() {
     exists "$entry" || continue
     name=${entry##*/}
     if exists "./$name"; then exit 91; fi
+    message=$(mkdir "$stage/moved/$name" 2>&1) || fail_with "$message"
     message=$(mv -n "$entry" "./$name" 2>&1)
     if exists "$entry"; then
       if exists "./$name"; then exit 91; fi
       fail_with "$message"
     fi
-    message=$(mkdir "$stage/moved/$name" 2>&1) || { rm -rf "./$name"; fail_with "$message"; }
   done
+  # Without this file nobody takes the finished folder for a half one, whatever else stays.
+  rm -f "$stage/owner"
   rm -rf "$stage"
   claimed='' made=''
 }
 
-# Removes exactly what this call has made. rmdir only takes folders that are empty.
+# Removes exactly what this call has made. rmdir only takes folders that are empty. It can be
+# killed as well and run again, so the list of names goes before the files it is compared with.
 undo() {
   status=$?
   trap '' HUP INT TERM
   trap - EXIT
   if [ -n "$claimed" ]; then
     for entry in "$stage/moved"/* "$stage/moved"/.[!.]* "$stage/moved"/..?*; do
-      if [ -d "$entry" ]; then rm -rf "./${entry##*/}"; fi
+      name=${entry##*/}
+      if [ -d "$entry" ] && ! exists "$stage/new/$last/$name"; then rm -rf "./$name"; fi
     done
+    rm -rf "$stage/moved"
     rm -rf "$stage"
   fi
   [ -z "$top" ] || cd "$top" || exit "$status"
@@ -133,7 +151,7 @@ undo() {
 }
 
 trap undo EXIT
-trap 'exit 98' HUP INT TERM
+trap 'stopped=yes' HUP INT TERM
 
 action=$1 root=$2 target=$3 mark_of_call=$4
 last=${target##*/}
@@ -198,6 +216,6 @@ case $action in
     read -r process since mark <"$stage/owner"
     [ "$mark" = "$mark_of_call" ] || exit 0
     if stage_in_use; then exit 92; fi
-    top=$here/ claimed=yes made=$(cat "$stage/made" 2>/dev/null)$nl
+    top=$here/ claimed=yes made=$(cat "$stage/made" 2>/dev/null)$nl || :
     ;;
 esac

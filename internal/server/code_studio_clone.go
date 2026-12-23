@@ -211,7 +211,7 @@ func (h codeStudioHandlers) settleClone(b codeStudioBackend, clone codeStudioClo
 	if final.ExitCode == nil || *final.ExitCode > 128 { // a signal, so it could not clean up itself
 		if err := cleanCodeStudioNewFolder(b, clone.target, mark); err != nil {
 			h.warnCodeStudioFiles("Code Studio could not remove a stopped clone", "workspace", b.Info().ID, "error", err)
-			final.Reason += " A part of it can still be in " + clone.dir() + "; the next clone into this folder removes it."
+			final.Reason += " A part of it can still be in " + clone.dir() + ". Clone into this folder again, or delete it."
 		}
 	}
 	return final

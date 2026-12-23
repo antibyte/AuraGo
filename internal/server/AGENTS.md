@@ -848,7 +848,10 @@ Server-owned HTTP and cross-component integration contracts.
   SSH. It prepares everything in `<folder>/.aurago-new`, which is also the claim,
   and moves it up at the end. It only creates: a folder with content is refused,
   links are not followed, and a failure removes exactly what this call made. Keep
-  it POSIX sh; its exit codes from 90 belong to `code_studio_new_folder.go`.
+  it POSIX sh; its exit codes from 90 belong to `code_studio_new_folder.go`. It can
+  be killed at every step: `owner` proves that a call is unfinished and goes first
+  when all is done, and a name is written to `moved/` before the move. Verify
+  `TestCodeStudioFolderKilledAtEveryStep` on Linux after every change.
 - The templates are in `code_studio_templates/`: they need no download, their
   tests pass, and `run-entries.js` finds their commands. A template file ends in
   `.tmpl`, so that no tool takes it for a part of this repository. Verify
