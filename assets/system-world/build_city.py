@@ -566,7 +566,7 @@ def build():
     mats = materials()
     manifest = {'schema_version': 1, 'version': '1.0.0', 'license': 'MIT',
                 'generator': 'Blender 5.2.1 LTS / build_city.py', 'units': 'metres',
-                'up_axis': 'Y', 'textures': 0, 'budget_bytes': 8*1024*1024, 'assets': []}
+                'up_axis': 'Y', 'textures': 0, 'assets': []}
     preview_roots = []
     for index, (asset_id, label, category, factory) in enumerate(ASSETS):
         entry = {'id': asset_id, 'name': label, 'category': category, 'lods': []}
@@ -588,7 +588,6 @@ def build():
         manifest['assets'].append(entry)
         print('EXPORTED', asset_id, sum(v['bytes'] for v in entry['lods']))
     manifest['total_model_bytes'] = sum(l['bytes'] for a in manifest['assets'] for l in a['lods'])
-    assert manifest['total_model_bytes'] <= manifest['budget_bytes'], 'City kit exceeds 8 MiB'
     (OUT / 'manifest.json').write_text(json.dumps(manifest, indent=2)+'\n', encoding='utf-8', newline='\n')
     (OUT / 'LICENSE.txt').write_text((ROOT / 'LICENSE').read_text(encoding='utf-8'), encoding='utf-8', newline='\n')
     # A clean authoring contact sheet; scene dressing is added by a separate preview script.

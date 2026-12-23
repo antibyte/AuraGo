@@ -3,6 +3,7 @@ package ui
 import (
 	"encoding/json"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -42,6 +43,7 @@ func TestDesktopSysWorldLazyAssetsRoutingAndWindowRuntime(t *testing.T) {
 		"'system-world'",
 		"'/css/desktop-app-sysworld.css'",
 		"'/js/desktop/apps/sysworld-data.js'",
+		"'/js/desktop/apps/sysworld-hud-views.js'",
 		"'/js/desktop/apps/sysworld-hud.js'",
 		"'/js/desktop/apps/sysworld.js'",
 		"'system-world': ['sysworld']",
@@ -85,7 +87,7 @@ func TestDesktopSysWorldAppMarkers(t *testing.T) {
 	t.Parallel()
 	for file, markers := range map[string][]string{
 		"js/desktop/apps/sysworld.js":                  {"const instances = new Map()", "function dispose(windowId)", "instances.delete(windowId)", "cancelAnimationFrame", "IntersectionObserver", "MutationObserver", "setWindowMenus", "load.abort()", "city.esm.js", "versioned(", "/api/desktop/system-world/memory-artifacts", "cache:'no-store'", "artifacts.request?.abort()", "setHologram(", "inst.setPhoto", "city?.capture()", "URL.revokeObjectURL", "removeEventListener('keydown',photoKeys,true)", "sw-ready", "city.intro()", "onSoundFrame:", "inst.sound?.setTier?.(", "inst.sound?.frame?.("},
-		"js/desktop/apps/sysworld-scene.js":            {"createSealife(", "sealife.update(", "sealife.dispose()", "from 'three'", "GLTFLoader", "OrbitControls", "createCity", "InstancedMesh", "assetURL", "AbortController", "geoSet.forEach", "matSet.forEach", "forceContextLoss", "webglcontextlost", "requestPointerLock", "setMode", "lastQualityChange", "Math.hypot(forward, right)", "createMemoryHologram", "createNature(", "createMarkers(", "createDrones", "obstaclesFrom", "hologram.dispose()", "nature.dispose()", "nature.plant(", "nature.setTier(", "options.onSoundscape?.(", "options.onTravel?.(", "drones.dispose()", "createSurfaces", "surfaces.dispose()", "surfaces.prepare(n)", "options.onHover", "options.onCut", "options.onProgress", "capture()", "intro()", "experience.zoom(", "experience.scoping()", "createWindows()", "windows.adopt(n)", "kitFor(id, catalog3)", "kitCatalog(catalog,catalog3)", "createLobbyRender(", "lobbyRender.adopt(n)", "kit3:catalog3", "furnishing().map(", "districts,placements,kitPlacements)", "createHarbour(", "createGulls(", "createParticles(", "surfaces.setWind(", "NEAR_HEIGHT", "createSoundFrame(", "options.onSoundFrame?.(", "createFurnitureSets(", "export function easePitch(", "experience.lobby()", "windows.setEnvironment("},
+		"js/desktop/apps/sysworld-scene.js":            {"createSealife(", "sealife.update(", "sealife.dispose()", "from 'three'", "GLTFLoader", "OrbitControls", "createCity", "assetURL", "AbortController", "geoSet.forEach", "forceContextLoss", "webglcontextlost", "requestPointerLock", "setMode", "lastQualityChange", "Math.hypot(forward, right)", "createMemoryHologram", "createNature(", "createMarkers(", "createDrones", "hologram.dispose()", "nature.dispose()", "nature.plant(", "createIslandCity(", "nature.setTier(", "options.onSoundscape?.(", "options.onTravel?.(", "drones.dispose()", "options.onHover", "options.onCut", "options.onProgress", "capture()", "intro()", "experience.zoom(", "experience.scoping()", "kitCatalog(catalog,catalog3)", "createLobbyRender(", "lobbyRender.adopt(n)", "kit3:catalog3", "createHarbour(", "createGulls(", "createSoundFrame(", "options.onSoundFrame?.(", "export function easePitch(", "experience.lobby()"},
 		"js/desktop/apps/sysworld-experience.js":       {"'sky-deck'", "'sky-lift'", "'telescope'", "function rideSky", "function updateScope", "skyWalkable(", "options.onScope?.(null)", "'hover-pack'", "function startHover", "options.onFlight?.(null)", "function seat()", "createLobbyDoors()", "lobbyAirspace(", "lobbyGround(x,z)!==null", "furnishingPlaces(options.kit3)", "function doorValue(", "lobby:()=>lobby", "traffic.relocate(b,camera.position)"},
 		"js/desktop/apps/sysworld-hover.js":            {"export function createHoverFlight", "export const hoverLimits", "land(instant", "cancel(){"},
 		"js/desktop/apps/sysworld-layout.js":           {"export const skyDeck", "export function skyWalkable", "export const hoverPads"},
@@ -107,7 +109,6 @@ func TestDesktopSysWorldAppMarkers(t *testing.T) {
 		"js/desktop/apps/sysworld-sound-rooms.js":      {"export function createRoomTones(", "export const ROOM_TONES"},
 		"js/desktop/apps/sysworld-sound-frame.js":      {"export function createSoundFrame(", "windAt("},
 		"js/desktop/apps/sysworld-sound-recordings.js": {"export function createSoundRecordings(", "export const RECORDINGS", "export function recordingLevel(", "export const SHOTS", "export const SHOT_IDS"},
-		"js/desktop/apps/sysworld-furniture-lod.js":    {"export function createFurnitureSets(", "export const FURNITURE_LOD", "export function nearFlag("},
 		"js/desktop/apps/sysworld-foley.js":            {"export function createCityFoley", "export const STEP_VOICES", "surfaceAt(", "export const PAIRS", "PAIR.sample"},
 		"js/desktop/apps/sysworld-ground.js":           {"export function streetProfile", "export function streetModules", "export function pedestrianGraph", "export function carriagewayFree", "export const kerb", "export function onCarriageway"},
 		"js/desktop/apps/sysworld-lobbies.js":          {"export const LOBBIES", "export const PODIUMS", "export function lobbyGround", "export function stepFree", "export function lobbySolids", "export function createLobbyDoors", "export function lobbyGraph", "export function treadCentre(", "export const FOOT_HALF"},
@@ -127,12 +128,11 @@ func TestDesktopSysWorldAppMarkers(t *testing.T) {
 		"js/desktop/apps/sysworld-sealife.js":          {"export function createSealife(", "export function prepareModel(", "export function place(", "debug(o={})", "locate(kind,index=0)"},
 		"js/desktop/apps/sysworld-sealife-paths.js":    {"export const HABITATS", "export function seaRemap(", "export function leapPose(", "export function waterInView(", "export function blowPuff("},
 		"js/desktop/apps/sysworld-sealife-shaders.js":  {"export const REMAP", "vec4 seaClip(vec3 P)", "max(C.y-uSea,0.02)", "export function createSeaMaterials("},
-		"js/desktop/apps/sysworld-particles.js":        {"export function createParticles(", "export function steamVents()", "STEAM_MAX"},
 	} {
 		source := readDesktopAssetText(t, file)
 		if file == "js/desktop/apps/sysworld-hud.js" {
 			// The HUD is split by concern; its contract holds across the modules.
-			for _, part := range []string{"kit", "arrival", "map", "pins", "quiet", "overlays", "dock"} {
+			for _, part := range []string{"kit", "views", "arrival", "map", "pins", "quiet", "overlays", "dock"} {
 				source += readDesktopAssetText(t, "js/desktop/apps/sysworld-hud-"+part+".js")
 			}
 		}
@@ -154,6 +154,81 @@ func TestDesktopSysWorldAppMarkers(t *testing.T) {
 	for _, gone := range []string{"EffectComposer", "UnrealBloomPass", "FogExp2", "RoomEnvironment", "ACESFilmic"} {
 		if strings.Contains(scene, gone) {
 			t.Errorf("City scene still uses the replaced pipeline: %q", gone)
+		}
+	}
+}
+
+// sysworldImports follows the static and dynamic imports of the System World modules from the given entry points.
+func sysworldImports(t *testing.T, roots []string) map[string]bool {
+	t.Helper()
+	pattern := regexp.MustCompile(`(?:from\s*|import\(\s*|import\s+)['"]\./(sysworld[\w-]*\.js)['"]`)
+	seen := map[string]bool{}
+	for queue := append([]string(nil), roots...); len(queue) > 0; {
+		name := queue[len(queue)-1]
+		queue = queue[:len(queue)-1]
+		if seen[name] {
+			continue
+		}
+		seen[name] = true
+		for _, match := range pattern.FindAllStringSubmatch(readDesktopAssetText(t, "js/desktop/apps/"+name), -1) {
+			queue = append(queue, match[1])
+		}
+	}
+	return seen
+}
+
+// Every System World module is part of the app: bundled with the island renderer or loaded by the desktop. The
+// flat city's material pipeline is no longer imported by either; only its own node tests still do.
+func TestDesktopSysWorldModulesBelongToTheIslandApp(t *testing.T) {
+	t.Parallel()
+	loader := readDesktopAssetText(t, "js/desktop/core/module-loader.js")
+	roots := []string{"sysworld-scene.js", "sysworld-nature-worker.js"}
+	for _, match := range regexp.MustCompile(`'/js/desktop/apps/(sysworld[\w-]*\.js)'`).FindAllStringSubmatch(loader, -1) {
+		roots = append(roots, match[1])
+	}
+	live := sysworldImports(t, roots)
+	for _, name := range []string{"sysworld-island-city.js", "sysworld-island-city-layout.js", "sysworld-land.js", "sysworld-kit.js", "sysworld-nature.js"} {
+		if !live[name] {
+			t.Errorf("the island app must load %s", name)
+		}
+	}
+	testOnly := map[string]bool{"sysworld-streetscape.js": true, "sysworld-studios.js": true, "sysworld-surfaces.js": true, "sysworld-windows.js": true}
+	files, err := filepath.Glob("js/desktop/apps/sysworld*.js")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("list System World modules: %v", err)
+	}
+	for _, file := range files {
+		name := filepath.Base(file)
+		if live[name] == testOnly[name] {
+			t.Errorf("%s: loaded by the app = %v, listed as test-only = %v", name, live[name], testOnly[name])
+		}
+	}
+}
+
+// The window app drives the renderer through the handle createCity returns, and closing it releases every owner.
+func TestDesktopSysWorldCityHandleContract(t *testing.T) {
+	t.Parallel()
+	scene := readDesktopAssetText(t, "js/desktop/apps/sysworld-scene.js")
+	start := strings.Index(scene, "districts, canvas, update,")
+	if start < 0 {
+		t.Fatal("createCity handle not found")
+	}
+	handle := scene[start:]
+	used := map[string]bool{}
+	for _, match := range regexp.MustCompile(`\binst\.city\??\.(\w+)`).FindAllStringSubmatch(readDesktopAssetText(t, "js/desktop/apps/sysworld.js"), -1) {
+		used[match[1]] = true
+	}
+	if len(used) < 10 {
+		t.Fatalf("expected the app to use the city handle, found %v", used)
+	}
+	for name := range used {
+		if !regexp.MustCompile(`\b` + name + `\b\s*[(,:}]`).MatchString(handle) {
+			t.Errorf("sysworld.js calls city.%s, which createCity does not return", name)
+		}
+	}
+	for _, owner := range []string{"city", "nature", "experience", "life", "companion", "markers", "hologram", "drones", "contact", "traffic", "lobbyRender", "harbour", "gulls", "sealife"} {
+		if !regexp.MustCompile(`\b` + owner + `\??\.dispose\(\)`).MatchString(scene) {
+			t.Errorf("closing the city must dispose %s", owner)
 		}
 	}
 }

@@ -3,7 +3,7 @@
 // front (glTF +Z) faces (sin a, cos a). SIZES mirror each design's navigation.colliders footprint (glTF, model-local
 // [x0,z0,x1,z1]); RESERVED mirrors the static ground placements of sysworld-experience.js init() and of
 // sysworld-scene.js `placements`. scripts/test-system-world-furnishing.mjs checks both and every rule.
-import {streets,surfaces,stations,hoverPads,towers,dronePad,interiors,tramWaypoints} from './sysworld-layout.js';
+import {streets,surfaces,stations,hoverPads,dronePad,interiors,tramWaypoints} from './sysworld-layout.js';
 import {kerb,zebras,pedestrianGraph,plotSlabs,streetProfile,streetSegments} from './sysworld-ground.js';
 import {climbsWall} from './sysworld-city-plan.js';
 import {PODIUMS,LOBBIES,DOORS,FLIGHT,lobbyGraph} from './sysworld-lobbies.js';
@@ -46,7 +46,6 @@ export const RESERVED=Object.freeze([
   ...landmarkPlaces.filter(l=>l.y>=0).map(l=>res('landmark-'+l.id,l.id,l.x,l.z,l.angle||0,l.id==='neon-gate'?[-7,-3,7,3]:[-6,-6,6,6])),
   ...LAMPS.flatMap((p,i)=>[res('lamp-'+i,'street-lamp',p.x,p.z,0,[-.3,-.3,.3,.3]),res('planter-'+i,'planter',planterX(p.x),p.z,0,[-1.78,-.85,1.83,1])]),
   ...[-55,-49].map((x,i)=>res('rack-'+i,'server-rack',x,-36.7,0,[-.7,-.6,.7,.66])),
-  ...towers.map((t,i)=>res('tower-'+i,'data-tower-a',t.x,t.z,0,[-7.5,-6.5,7.5,8.11])),
 ]);
 const ZEBRAS=zebras();
 const LINES=[...zs.flatMap(z=>[-P,P].map(o=>[streets.minX,z+o,streets.maxX,z+o])),...xs.flatMap(x=>[-P,P].map(o=>[x+o,streets.minZ,x+o,streets.quayZ]))];
@@ -190,14 +189,12 @@ function streetTrees(){
 }
 // Neon (decision 9), mount points from the facade registries: a wide sign standing on each rectangular hall's top beam
 // (ceiling + 0.9 m, 0.27 m in front of the facade line, centred on the hall); a round sign on the wall beside each
-// pavilion door (the pavilions face north); blade signs on the data towers' south fronts, 6 m up, projecting south.
-// Survey tuning ranges: wave y +0..+0.4, z +0.2..+0.5; ring y 2.4..3.4; blade TOWER_FRONT 6.3..8.1.
-export const TOWER_FRONT=6.5;
+// pavilion door (the pavilions face north).
+// Survey tuning ranges: wave y +0..+0.4, z +0.2..+0.5; ring y 2.4..3.4.
 export function neonSigns(){
   const out=[];
   for(const l of LOBBIES)if(l.rect)out.push(item('neon-wave',(l.rect[0]+l.rect[2])/2,l.front+.27,0,'neon',l.ceiling+.95));
   for(const r of interiors)out.push(item('neon-ring',r.x+4,r.doorZ-.2,PI,'neon',2.6));
-  for(const t of towers)for(const s of[-1,1])out.push(item('neon-blade',t.x+s*6.6,t.z+TOWER_FRONT,0,'neon',6));
   return out;
 }
 let cache=null;

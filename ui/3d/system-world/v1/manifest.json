@@ -6,7 +6,6 @@
   "units": "metres",
   "up_axis": "Y",
   "textures": 0,
-  "budget_bytes": 8388608,
   "assets": [
     {
       "id": "service-drone",

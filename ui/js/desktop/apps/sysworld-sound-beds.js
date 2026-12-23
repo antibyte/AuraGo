@@ -1,26 +1,31 @@
 // Zone-shaped beds (System World beauty pass, phase 5): wind in the leaves (the atmosphere's wind), lapping at the quay
-// (the sea shader's own wave), steam hiss at the foundry vents and drains, a traffic wash in the street canyons, rain
+// (the sea shader's own wave), steam hiss at the foundry urns, a traffic wash in the street canyons, rain
 // on stone, water and leaves, and rain patter on the glass indoors. One shared noise buffer plus a generated patter
 // loop; the graph is fixed per tier and update() allocates only for a lap. Low tier: traffic, rain and laps. Levels
 // are first estimates, tuned by the sound survey within the ranges of plans/2026-11-10-system-world-beauty-phase-5.md.
 import {seaHeight} from './sysworld-atmosphere.js';
-import {steamVents} from './sysworld-particles.js';
+import {districts} from './sysworld-island-city-layout.js';
+import {livingPlaces} from './sysworld-island-city-places.js';
 import {bearingPan} from './sysworld-zones.js';
 
 export const BEDS=Object.freeze({leaves:.1,laps:.16,steam:.06,fountain:.045,traffic:.05,rain:.04,patter:.05});
 export const LAP=Object.freeze({rise:.15,gap:.9,max:3,low:320,high:620,shortest:.24,longest:.44,quayZ:80});
-const FOUNTAIN=Object.freeze({x:8,y:1.2,z:40,reach:34,ref:6.5});
-const RICH=Object.freeze({low:false,medium:true,high:true,ultra:true}),VENTS=steamVents();
+const {x:FX,z:FZ}=livingPlaces.find(p=>p.id==='kinetic-fountain');
+const FOUNTAIN=Object.freeze({x:FX,y:1.2,z:FZ,reach:34,ref:6.5});
+const RICH=Object.freeze({low:false,medium:true,high:true,ultra:true});
+// The foundry's three urn mouths (URN_SPOTS of sysworld-island-city.js), where the island city draws its steam.
+const FOUNDRY=districts.find(d=>d.id==='infra');
+export const VENTS=Object.freeze([-7.5,0,7.5].map(dx=>Object.freeze({x:FOUNDRY.x+dx,y:23,z:FOUNDRY.z+5,size:2.4})));
 const clamp01=v=>v<0?0:v>1?1:v;
 export function leafLevel(green,strength){const s=clamp01(strength);return BEDS.leaves*clamp01(green)*(.12+.88*s*s);}
 export function trafficLevel(busy,w,rain){return BEDS.traffic*(busy?1.6:1)*(.2+.8*w.canyon+.3*w.plaza)*(1-.6*w.height)*(1-.5*w.harbour)*(rain?1.25:1);}
 export function rainLevel(rain,w){return rain?BEDS.rain*(.5+.5*w.harbour+.4*w.green+.3*w.canyon)*(1-.7*w.height):0;}
 export function patterLevel(rain,w){return rain&&!w.open?BEDS.patter*clamp01(w.interior):0;}
-// Each vent adds size/(1 + (d/6)^2); the loudest vent sets the direction.
+// Each urn adds size/(1 + (d/6)^2); the loudest vent sets the direction.
 export function steamLevel(x,y,z,out={}){let sum=0,best=0;out.x=x;out.z=z;
   for(let i=0;i<VENTS.length;i++){const v=VENTS[i],d=Math.hypot(v.x-x,v.y-y,v.z-z),l=v.size/(1+(d/6)*(d/6));sum+=l;if(l>best){best=l;out.x=v.x;out.z=v.z;}}
   out.level=BEDS.steam*Math.min(1,sum);return out;}
-// Central plaza kinetic fountain: cascading water jets and droplet shimmer within FOUNTAIN.reach.
+// The kinetic fountain: cascading water jets and droplet shimmer within FOUNTAIN.reach.
 export function fountainLevel(x,y,z,out={}){
   const d=Math.hypot(FOUNTAIN.x-x,(y-FOUNTAIN.y)*.5,FOUNTAIN.z-z);
   out.x=FOUNTAIN.x;out.z=FOUNTAIN.z;out.level=d>FOUNTAIN.reach?0:BEDS.fountain/(1+(d/FOUNTAIN.ref)*(d/FOUNTAIN.ref));return out;}

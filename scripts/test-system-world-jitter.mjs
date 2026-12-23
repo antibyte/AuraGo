@@ -94,14 +94,13 @@ import { createSociety } from '../ui/js/desktop/apps/sysworld-society.js';
         box.position.y = .9; root.add(box); return { root, animations: [clip('walk'), clip('idle')] };
     } };
     const { createCityLife } = await import('../ui/js/desktop/apps/sysworld-life.js');
-    const { obstacles } = await import('../ui/js/desktop/apps/sysworld-scene.js');
-    // A parked tram on the first street holds the residents back instead of letting
-    // them drive through: the standing resident is the one that must keep still.
+    // A blockade across the whole first street (wider than the outermost lane, 3.9 m) holds the residents back instead
+    // of letting them pass it: the standing resident is the one that must keep still.
     const world = createTraffic();
-    const tram = world.register('tram-0', { circles: [{ x: 0, z: 0, r: 2.6 }], minY: -4, maxY: 20, reach: 2.6 }, { x: -40, y: 0, z: -77, heading: 0 }, 3);
-    assert.ok(tram, 'The blocking tram registers');
+    const tram = world.register('tram-0', { circles: [{ x: 0, z: 0, r: 6.5 }], minY: -4, maxY: 20, reach: 6.5 }, { x: -40, y: 0, z: -77, heading: 0 }, 3);
+    assert.ok(tram, 'The blockade registers');
     const scene = new THREE.Scene();
-    const life = createCityLife(scene, [], { island, active: () => true, obstacles, traffic: world });
+    const life = createCityLife(scene, [], { island, active: () => true, traffic: world });
     try {
         for (let i = 0; i < 200 && life.stats().robots !== 5 && !life.stats().robotError; i++) await new Promise(r => setTimeout(r, 10));
         assert.equal(life.stats().robots, 5, 'All five residents load: ' + JSON.stringify(life.stats()));

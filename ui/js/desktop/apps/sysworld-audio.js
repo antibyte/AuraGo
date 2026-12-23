@@ -2,6 +2,8 @@ import { createTowerVoice } from './sysworld-voice.js';
 import { createCityEffects } from './sysworld-effects.js';
 import { createCityFoley } from './sysworld-foley.js';
 import {zoneWeights,createZoneTracker,doorState} from './sysworld-zones.js';
+import {toPlan} from './sysworld-land.js';
+import {ISLAND_BUOYS} from './sysworld-harbour.js';
 import {createSoundSpace} from './sysworld-sound-space.js';
 import {createSoundBeds} from './sysworld-sound-beds.js';
 import {createSoundMovers} from './sysworld-sound-movers.js';
@@ -36,7 +38,8 @@ export function createLimiter(context){
 }
 // Fixed places the city owns. An event either comes from one of these anchors or from a ring
 // around the listener, so the pan always matches the direction the sound arrives from.
-const ANCHORS={harbour:{x:0,z:79},quay:{x:0,z:72},buoy:{x:32,z:112},marina:{x:78,z:72},tower:{x:0,z:-12},square:{x:8,z:40}};
+// Plan metres: the quay, the first channel buoy (world space, taken back), the moored skiffs, the spire, the plaza.
+const ANCHORS={harbour:{x:0,z:79},quay:{x:0,z:72},buoy:toPlan(...ISLAND_BUOYS[0]),marina:{x:30,z:85.5},tower:{x:0,z:-12},square:{x:8,z:40}};
 // Weighted event table. Every entry carries its own mood condition, so the same city sounds different at noon, at
 // night, in rain and while the agent is busy. `zone` scales the weight by where the listener stands (outdoor shares
 // of sysworld-zones.js). Behind glass only `indoor` events stay (loud enough to pass it; the glass damps them), so no

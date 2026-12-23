@@ -77,13 +77,8 @@ export function createExperience(scene,options){
       const response=await fetch(options.assetURL(lod.file),{signal:controller.signal});if(!response.ok)throw Error('World asset unavailable');
       const data=await response.arrayBuffer();if(disposed)throw Error('Disposed');bytes+=data.byteLength;
       const gltf=await new GLTFLoader().parseAsync(data,'');
-      // Moving or articulated assets use object-space surface detail so it never slides over them.
-      const moving=gltf.animations.length>0||/^(tram|service-cart|robot-|door|lift|sky-lift|telescope)/.test(id);
-      gltf.scene.traverse(n=>{if(n.isMesh){geometries.add(n.geometry);for(const m of(Array.isArray(n.material)?n.material:[n.material])){if(m.isMeshStandardMaterial&&m.metalness>.5)m.roughness=Math.max(m.roughness,.45);materials.add(m);}n.castShadow=true;n.receiveShadow=true;if(!island)options.surfaces?.prepare(n,moving);}});
+      gltf.scene.traverse(n=>{if(n.isMesh){geometries.add(n.geometry);for(const m of(Array.isArray(n.material)?n.material:[n.material])){if(m.isMeshStandardMaterial&&m.metalness>.5)m.roughness=Math.max(m.roughness,.45);materials.add(m);}n.castShadow=true;n.receiveShadow=true;}});
       options.shape?.(gltf.scene);
-      // The garden conifers and the glass garden's plants grow here too (sysworld-foliage.js); the
-      // upgrade leaves every other design alone and returns without a change.
-      options.foliage?.upgrade(gltf.scene,id,level);
       if(island)await island.dress(gltf.scene,id,{animated:gltf.animations.length>0});
       if(disposed){geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());throw Error('Disposed');}
       loaded.add(id);return gltf;
@@ -121,12 +116,6 @@ export function createExperience(scene,options){
     for(const{n,matrices}of primitives.values()){const mesh=new THREE.InstancedMesh(n.geometry,n.material,matrices.length);matrices.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData={...n.userData};bindings.push(mesh);out.add(mesh);}
     parent.traverse(n=>{const index=bindings.indexOf(n);if(index>=0)bindings.splice(index,1);});
     parent.removeFromParent();staticGroups.set(out.uuid,out);return out;
-  }
-  // An island kit model that replaces the look of older pieces. Until the kit's manifest names the model nothing changes.
-  async function replaceLook(id,old,x,z,y=0){
-    if(!island?.manifest?.assets.some(a=>a.id===id))return;
-    const {root}=await island.model(id,0);if(disposed)return;
-    root.position.set(x,y,z);markUpright(root);group.add(root);old.visible=false;
   }
   // The older kit's colliders without its geometry: the island's own models are drawn over them.
   function solids(id,x,z,y=0,angle=0,scale=[1,1,1]){
@@ -192,13 +181,12 @@ export function createExperience(scene,options){
         const node=await part('pavilion-door',r.x,surfaces.room,r.z-5.6);if(disposed)return;
         doors.set(r.id,{node,left:node.getObjectByName('left'),right:node.getObjectByName('right'),value:0,open:false});
       }
-      const landing=new THREE.Group();group.add(landing);
-      tasks.push(place('pad',dronePad.x,dronePad.z,groundHeight(dronePad.x,dronePad.z),0,landing));
+      solids('pad',dronePad.x,dronePad.z,groundHeight(dronePad.x,dronePad.z));
+      tasks.push(part('landing-pad',dronePad.x,groundHeight(dronePad.x,dronePad.z),dronePad.z));
       tasks.push(place('sky-deck',skyDeck.x,skyDeck.z,skyDeck.floor,0,outdoors));
       for(const b of skyDeck.benches)tasks.push(place('bench',b.x,b.z,skyDeck.floor,b.angle,outdoors));
       for(const [x,z]of[[-60,-56],[-60,-46],[51,51]])tasks.push(place('charger',x,z,groundHeight(x,z),0,outdoors));
       await Promise.all(tasks);if(disposed)return;batch(outdoors);
-      await replaceLook('landing-pad',batch(landing),dronePad.x,dronePad.z,groundHeight(dronePad.x,dronePad.z));
       sky.base=groundHeight(skyDeck.lift.x,skyDeck.lift.z);
       sky.lift=await place('sky-lift',skyDeck.lift.x,skyDeck.lift.z,sky.base);if(disposed)return;
       sky.cab=sky.lift?.node.getObjectByName('cab')||null;sky.ready=!!sky.cab;

@@ -4042,11 +4042,9 @@
       ]
     }
   ],
-  "budget_bytes": 83886080,
-  "model_budget_bytes": 41943040,
   "sources": {
-    "build_city.py": "ba4ce3e0300a763b0ce02c43ce7b0a3abc42fbbf6aa0ac1ea3b32351729cb300",
-    "build_expansion.py": "aa0302dfcd96f2db8fe18dce13a6e0e5dd045167e51813ad8ec8c360995c1b86",
+    "build_city.py": "e6c3bcbcd1ee462b72f24e411da13e8db4285efce38d36b94488210bcd1d2eed",
+    "build_expansion.py": "806a35bad7d46a98b2ea5733fe75a64877fd53530bb074d0e1ded372667d951c",
     "living_assets.py": "21ca67e291914a3d40ec0b9179b0377dc887ffba940e2295cc409888e815057b",
     "landmark_assets.py": "4cf53ff1a292e5316751f39f8c73688c2efc8929911a4765651072eb922b0159",
     "robot_assets.py": "fbefc791b9211e78920307c0d4f3ff4cdfbb58a5dc1e88f612d865af3f96d117",

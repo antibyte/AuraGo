@@ -24,12 +24,10 @@ import validator from 'gltf-validator';
 const check = process.argv.includes('--check');
 const rawDir = 'disposable/system-world/v3-raw';
 const outDir = 'ui/3d/system-world/v3';
-const modelRoot = 'ui/3d/system-world';
 const sourceDir = 'assets/system-world';
 const PACK_VERSION = 'gltfpack@1.3.0';
 const PACK_FLAGS = ['-cc', '-kn', '-km', '-ke', '-kv', '-vtf'];
 const PACK_LABEL = PACK_VERSION + ' ' + PACK_FLAGS.join(' ');
-const CEILING = 40 * 1024 * 1024;
 const FILE_RE = /^[a-z0-9-]+\.lod[0-2]\.glb$/;
 const CONCURRENCY = 3;
 
@@ -37,15 +35,6 @@ const sha = data => createHash('sha256').update(data).digest('hex');
 const lfSha = data => sha(Buffer.from(data.toString('latin1').replaceAll('\r\n', '\n'), 'latin1'));
 const exists = p => fs.stat(p).then(() => true, () => false);
 const fail = message => { throw new Error(message); };
-
-async function size(dir) {
-  let total = 0;
-  for (const f of await fs.readdir(dir, { withFileTypes: true })) {
-    const p = path.join(dir, f.name);
-    total += f.isDirectory() ? await size(p) : (await fs.stat(p)).size;
-  }
-  return total;
-}
 
 function parseGlb(bytes, label) {
   if (bytes.length < 20 || bytes.readUInt32LE(0) !== 0x46546c67) fail(label + ': not a GLB');
@@ -129,12 +118,6 @@ async function checkSources(manifest) {
   }
 }
 
-async function checkCeiling() {
-  const total = await size(modelRoot);
-  if (total >= CEILING) fail('Model directory exceeds the 40 MiB ceiling: ' + total);
-  return total;
-}
-
 if (check) {
   const manifest = JSON.parse(await fs.readFile(path.join(outDir, 'manifest.json'), 'utf8'));
   checkTriangles(manifest);
@@ -162,9 +145,8 @@ if (check) {
     });
     repacked = 'reproduced ' + jobs.length + ' files';
   } else console.log('Repack comparison skipped: ' + rawDir + ' does not exist');
-  const dir = await checkCeiling();
   console.log('System World v3 verified: ' + manifest.assets.length + ' designs, ' + listed.size + ' files, ' +
-    total + ' bytes, repack ' + repacked + ', model directory ' + dir + ' bytes');
+    total + ' bytes, repack ' + repacked);
 } else {
   const raw = JSON.parse(await fs.readFile(path.join(rawDir, 'manifest.raw.json'), 'utf8'));
   if (raw.schema_version !== 3) fail('Raw manifest must have schema_version 3');
@@ -200,7 +182,6 @@ if (check) {
   await mapLimited(jobs, 6, (job, i) => writeStable(path.join(outDir, job.lod.file), packed[i]));
   await writeStable(path.join(outDir, 'LICENSE.txt'), Buffer.from((await fs.readFile('LICENSE', 'utf8')).replaceAll(String.fromCharCode(13, 10), String.fromCharCode(10)), 'utf8'));
   await writeStable(path.join(outDir, 'manifest.json'), Buffer.from(JSON.stringify(manifest, null, 2) + '\n', 'utf8'));
-  const dir = await checkCeiling();
   console.log('System World v3 built: ' + manifest.assets.length + ' designs, ' + jobs.length + ' files, ' +
-    total + ' bytes, model directory ' + dir + ' bytes');
+    total + ' bytes');
 }

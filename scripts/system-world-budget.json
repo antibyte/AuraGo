@@ -1,6 +1,24 @@
 {
   "reference": "ANGLE (Intel, Intel(R) Arc(TM) B580 Graphics (0x0000E20B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
   "margin": 0.1,
+  "disk": {
+    "totalMiB": 200,
+    "groupsMiB": {
+      "ui/3d/system-world/island/kit": 60,
+      "ui/3d/system-world/island/plants": 24,
+      "ui/3d/system-world/island/audio": 18,
+      "ui/3d/system-world/island/tex": 14,
+      "ui/3d/system-world/island/views": 4,
+      "ui/3d/system-world/island": 8,
+      "ui/3d/system-world/v1": 1,
+      "ui/3d/system-world/v2": 8,
+      "ui/3d/system-world/v3": 6,
+      "ui/3d/system-world": 6,
+      "ui/js/vendor/system-world": 4,
+      "ui/js/desktop/apps/sysworld": 3,
+      "ui/css/desktop-app-sysworld.css": 1
+    }
+  },
   "triangles": {
     "scene": "street-agent",
     "tier": "high",

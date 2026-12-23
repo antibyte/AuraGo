@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import * as THREE from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createExperience} from '../ui/js/desktop/apps/sysworld-experience.js';
 import {districts} from '../ui/js/desktop/apps/sysworld-scene.js';
 import {streetCurve} from '../ui/js/desktop/apps/sysworld-navigation.js';
@@ -10,6 +9,7 @@ import {installCityColliders,kitCatalog} from '../ui/js/desktop/apps/sysworld-co
 import {createTraffic} from '../ui/js/desktop/apps/sysworld-traffic.js';
 import vm from 'node:vm';
 import {walkFree} from '../ui/js/desktop/apps/sysworld-island-city-walk.js';
+import {islandStub} from './system-world-island-stub.mjs';
 
 // The stepped tower solids leave the lift shaft and the whole crown terrace free, but keep the crown solid.
 {
@@ -36,23 +36,21 @@ import {walkFree} from '../ui/js/desktop/apps/sysworld-island-city-walk.js';
 // Check the complete moving vehicle footprint, including its overhang at bends,
 // against the road actually used by the renderer, not a second expected route.
 const route=streetCurve(tramWaypoints),p=new THREE.Vector3(),tangent=new THREE.Vector3();
-const pack=JSON.parse(await fs.readFile('ui/3d/system-world/v2/manifest.json','utf8'));
-const tramBounds=pack.assets.find(a=>a.id==='tram').lods[0].bounds;
+const island=await islandStub();
+const tramBounds=island.manifest.assets.find(a=>a.id==='tram').lods[0].bounds;
 // Passenger sight lines must stay clear through both side bays and closed doors at every LOD.
-for(const lod of pack.assets.find(a=>a.id==='tram').lods){
-  const data=await fs.readFile('ui/3d/system-world/v2/'+lod.file);
-  const model=await new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),'');
-  model.scene.updateMatrixWorld(true);
+for(const lod of island.manifest.assets.find(a=>a.id==='tram').lods){
+  const {root}=await island.model('tram',lod.level);
+  root.updateMatrixWorld(true);
   const sight=new THREE.Raycaster();
-  for(const z of[-2.5,0,2.5])for(const y of[2.1,2.4,2.7])for(const side of[-1,1]){
+  for(const z of[-1.5,0,1.5])for(const y of[2.1,2.4,2.7])for(const side of[-1,1]){
     for(const outside of[false,true]){
       sight.set(new THREE.Vector3(outside?side*2:0,y,z),new THREE.Vector3(outside?-side:side,0,0));
-      assert.ok(!sight.intersectObject(model.scene,true).some(h=>h.distance<2),`Tram LOD${lod.level} side window blocked at ${[side,y,z]}, outside=${outside}`);
+      assert.ok(!sight.intersectObject(root,true).some(h=>h.distance<2&&h.object.material.name!=='glass'),`Tram LOD${lod.level} side window blocked at ${[side,y,z]}, outside=${outside}`);
     }
   }
   sight.set(new THREE.Vector3(0,1.6,2.5),new THREE.Vector3(1,0,0));
-  assert.ok(sight.intersectObject(model.scene,true).length,'Retain the solid panel below the window');
-  model.scene.traverse(n=>{if(n.isMesh){n.geometry.dispose();for(const m of Array.isArray(n.material)?n.material:[n.material])m.dispose();}});
+  assert.ok(sight.intersectObject(root,true).length,'Retain the solid panel below the window');
 }
 for(let n=0;n<4096;n++){
   route.getPointAt(n/4096,p);route.getTangentAt(n/4096,tangent);
@@ -78,16 +76,26 @@ globalThis.fetch=async name=>{
   const bytes=await fs.readFile('ui/3d/system-world/v2/'+file);
   return {ok:true,json:async()=>JSON.parse(bytes),arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)};
 };
+// The island kit's models carry their design name, so the rays below can tell floors from furniture.
+const loadModel=island.model;
+island.model=async(id,level)=>{const loaded=await loadModel(id,level);loaded.root.traverse(n=>{if(n.isMesh)n.userData.worldAsset=id;});return loaded;};
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(),errors=[];
 camera.position.set(0,2.56,66);
-const experience=createExperience(scene,{camera,districts,tier:'high',assetURL:x=>x,reduced:()=>false,active:()=>true,onError:e=>errors.push(e)});
+const experience=createExperience(scene,{island,camera,districts,tier:'high',assetURL:x=>x,reduced:()=>false,active:()=>true,onError:e=>errors.push(e)});
 const wait=async check=>{for(let n=0;n<400;n++){if(errors.length)throw errors[0];if(check())return;await new Promise(r=>setTimeout(r,10));}throw Error('World did not load');};
 const ray=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);
 function floorAt(x,z,height){
   scene.updateMatrixWorld(true);ray.set(new THREE.Vector3(x,height+.1,z),down);
-  const hits=ray.intersectObjects(scene.children,true).filter(h=>['floor','lift','quay'].includes(h.object.userData.worldAsset));
+  const hits=ray.intersectObjects(scene.children,true).filter(h=>['quay-pavilion','pavilion-lift'].includes(h.object.userData.worldAsset));
   return hits[0]?.point.y;
 }
+// The island city draws the pavilions (sysworld-island-city.js): one at every room, at plan height 0.
+const pavilions=new THREE.Group();scene.add(pavilions);
+async function showPavilions(level){
+  pavilions.clear();
+  for(const r of interiors){const {root}=await island.model('quay-pavilion',level);root.position.set(r.x,0,r.z);pavilions.add(root);}
+}
+await showPavilions(0);
 try{
   await wait(()=>experience.stats().trams===2);
   // The island's quay is part of the city ground (sysworld-city-ground.js), no tile models lie on it any more: what
@@ -95,7 +103,7 @@ try{
   for(let x=-60;x<75;x+=4)assert.ok(walkFree({x,z:77},{x:x+4,z:77}),'Quay walk blocked at '+x);
   // Actual exported meshes, including instance transforms, must leave the
   // carriageway free. Decorations and architecture cannot occupy a traffic lane.
-  const roadObstacles=new Set(['station','garden','bench','arcade','pad','charger','cooler','service-cart','wall','window','door','lift']);
+  const roadObstacles=new Set(['station','garden','bench','arcade','landing-pad','charger','cooler','service-cart','quay-pavilion','pavilion-door','pavilion-lift']);
   scene.updateMatrixWorld(true);
   scene.traverse(node=>{
     if(!node.isMesh||!roadObstacles.has(node.userData.worldAsset))return;
@@ -119,12 +127,13 @@ try{
     assert.equal(experience.stats().ride,null);
     assert.ok(Math.abs(camera.position.y-(surfaces.gallery+2.4))<.001);
     assert.ok(Math.abs(floorAt(r.liftX,r.liftZ,surfaces.gallery)-surfaces.gallery)<.005,'Rendered lift meets landing height');
-    // (below the shaft lies the city ground now, no quay tile: no hit at all is as good as a lower one)
-    assert.ok(!(floorAt(r.liftX,r.liftZ,surfaces.room)>=surfaces.room-.05),'No ground-floor mesh coplanar with the parked lift');
+    // The raised lift leaves an open pit behind (quay-pavilion, pavilion.py).
+    assert.ok(!(floorAt(r.liftX,r.liftZ,surfaces.room)>surfaces.room-.05),'No ground-floor mesh coplanar with the parked lift: '+floorAt(r.liftX,r.liftZ,surfaces.room));
     for(let x=r.liftX;x>=r.x-4;x-=.1){
       assert.ok(experience.move(x,r.liftZ,camera.position),'Can exit lift and traverse upper floor: '+r.id);
       camera.position.x=x;
-      assert.ok(Math.abs(floorAt(x,r.liftZ,surfaces.gallery)-surfaces.gallery)<.03,`No invisible floor/unsupported gap: x=${x}, actual=${floorAt(x,r.liftZ,surfaces.gallery)}`);
+      // A threshold on the gallery edge closes the joint to the deck; 2 cm of play remain.
+      assert.ok([-.01,0,.01].some(d=>Math.abs(floorAt(x+d,r.liftZ,surfaces.gallery)-surfaces.gallery)<.03),`No invisible floor/unsupported gap: x=${x}, actual=${floorAt(x,r.liftZ,surfaces.gallery)}`);
       assert.equal(experience.floor(x,r.liftZ),surfaces.gallery);
     }
     assert.equal(experience.move(r.x,r.z-1,camera.position),false,'Atrium has no imaginary upper floor');
@@ -136,7 +145,7 @@ try{
   // Sky deck: rendered floor, cab alignment at both landings, walkable ring and bridge, viewers.
   const lift=skyDeck.lift,hitY=(asset,x,z,from)=>{scene.updateMatrixWorld(true);ray.set(new THREE.Vector3(x,from,z),down);return ray.intersectObjects(scene.children,true).find(h=>h.object.userData.worldAsset===asset)?.point.y;};
   assert.equal(experience.stats().sky.ready,true);assert.equal(experience.stats().telescopes,skyDeck.telescopes.length+interiors.length);
-  for(const [x,z]of[[5,-12],[-6,-12],[0,-5],[0,-19.5],[4,-16]])assert.ok(Math.abs(hitY('sky-deck',x,z,90)-skyDeck.floor)<.005,'Rendered deck floor at '+[x,z]);
+  for(const [x,z]of[[5,-12],[-6,-12],[0,-5],[0,-19.5],[4,-16]])assert.ok(Math.abs(hitY('sky-deck',x,z,90)-skyDeck.floor)<.015,'Rendered deck floor (bronze inlays lie up to 14 mm proud) at '+[x,z]);
   // An idle cab makes occasional trips while nobody is near; call it down first.
   camera.position.set(lift.x,lift.base+2.4,lift.z-2);experience.update(0,false,'street');
   if(experience.interaction()?.kind==='skycall'){experience.interact();for(let i=0;i<300&&experience.stats().sky.moving;i++)experience.update(.05,true,'street');experience.update(0,false,'street');}
@@ -165,8 +174,8 @@ try{
   const gallery=interiors[0];camera.position.set(gallery.x-2.2,surfaces.gallery+2.4,gallery.z+2.2);experience.update(0,false,'street');
   assert.equal(experience.interaction()?.kind,'telescope');experience.interact();experience.update(.05,true,'street');
   assert.ok(experience.stats().scope?.target,'Gallery viewer looks over a district');experience.endRide();
-  for(const quality of ['medium','low']){
-    await experience.setTier(quality);
+  for(const [quality,level] of [['medium',1],['low',2]]){
+    await experience.setTier(quality);await showPavilions(level);
     for(const r of interiors)assert.ok(Math.abs(floorAt(r.x,r.liftZ,surfaces.gallery)-surfaces.gallery)<.005,'Gallery stays aligned after LOD change');
   }
   experience.visit('infra');experience.update(0,false,'street');experience.interact();

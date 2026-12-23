@@ -5,20 +5,30 @@
 // green + plaza + height = 1); `quay` is the raw harbour proximity; `interior` is 0 or 1 (smoothed by the tracker).
 // Green and canyon come from fields sampled every ZONE.cell metres, built once on first use, so zoneWeights,
 // doorState and the tracker never allocate. scripts/test-system-world-zones.mjs fixes the weights at known points.
-import {streets,interiors,stations,towers} from './sysworld-layout.js';
+import {streets,interiors,stations} from './sysworld-layout.js';
+import {CITY} from './sysworld-land.js';
+import {districts,cityItems} from './sysworld-island-city-layout.js';
+import {livingPlaces} from './sysworld-island-city-places.js';
+import {onStair,onFootbridge} from './sysworld-island-city-walk.js';
+import {BOTANIC,GROVE} from './sysworld-city-garden.js';
 import {streetProfile} from './sysworld-ground.js';
 import {LOBBIES,DOORS,SOLID_TOP,lobbyAt,lobbyGround,podiumAt} from './sysworld-lobbies.js';
 import {SURFACES,furnishing} from './sysworld-furnishing.js';
 import {roomAt} from './sysworld-exploration.js';
 
-export const ZONE=Object.freeze({quayZ:79,quayHalf:80,harbourNear:6,harbourReach:36,canyonHeight:24,canyonNear:3,canyonReach:24,canyonPair:1.6,
-  plotStreet:.6,lawnReach:14,gardenNear:3,gardenReach:12,courtReach:12,treeRadius:10,treeCount:6,treeShare:.7,heightFrom:14,heightTo:50,
+export const ZONE=Object.freeze({quayZ:CITY[3],quayHalf:CITY[2],harbourNear:6,harbourReach:36,canyonHeight:24,canyonNear:3,canyonReach:24,canyonPair:1.6,
+  plotStreet:.6,lawnReach:14,gardenReach:12,courtReach:12,treeRadius:10,treeCount:6,treeShare:.7,heightFrom:14,heightTo:50,
   pavilionTop:12,cell:4,outdoorTau:.8,interiorTau:.3,leakReach:12});
-export const TOWER_HEIGHT=38.79;
-// The seven districts of sysworld-scene.js `districts` (x, z, height, radius; checked by the test) and the data towers.
-export const BUILDINGS=Object.freeze([[0,-12,87,13],[-43,-53,24,18],[43,-10,34,14],[43,36,23,15],[-43,-10,37,14],[-43,36,28,17],[0,36,22,6],
-  ...towers.map(t=>[t.x,t.z,TOWER_HEIGHT*t.scale,7.5])].map(([x,z,height,radius])=>Object.freeze({x,z,height,radius})));
-export const GARDENS=Object.freeze([[-79,68],[-79,-67],[55,4],[8,40],[45,-23]]);
+// Height and footprint radius of the seven landmarks, from the island kit's bounds (the manifest is not importable at
+// runtime; the test compares).
+const LANDMARKS={'agent-spire':[116,12.4],'compute-foundry':[24.4,12.5],'integration-gate':[44.6,14],'mission-terminal':[27.6,17.9],
+  'memory-archive':[22,15.9],'knowledge-atrium':[33,13.5],'operations-beacon':[28.4,6]};
+export const BUILDINGS=Object.freeze(districts.map(d=>Object.freeze({x:d.x,z:d.z,height:LANDMARKS[d.asset][0],radius:LANDMARKS[d.asset][1]})));
+// Green places [x, z, radius that is wholly green]: the furnished planters, the glass garden's dome, the botanical
+// garden and the pine grove of the city ground.
+const PLANTERS=cityItems().items.filter(i=>i.asset==='garden');
+export const GARDENS=Object.freeze([...PLANTERS.map(p=>[p.x,p.z,3]),
+  ...livingPlaces.filter(p=>p.id==='glass-garden').map(p=>[p.x,p.z,4]),[BOTANIC.x,BOTANIC.z,12],[GROVE.x,GROVE.z,9]].map(g=>Object.freeze(g)));
 export const SURFACE_KINDS=Object.freeze(['road','pavement','kerb','stairs','quay','lobby','grating','garden']);
 // Rooms: tone (sysworld-sound-rooms.js ROOM_TONES), reverb space (sysworld-sound-space.js ROOM_SPACES), open to the sky.
 export const ROOMS=Object.freeze({
@@ -30,7 +40,7 @@ export const ROOMS=Object.freeze({
   'pavilion:missions':{tone:'pavilion',space:'small',open:false},
 });
 const LOBBY_ROOM=new Map(LOBBIES.map(l=>[l.id,'lobby:'+l.id])),PAVILION_ROOM=new Map(interiors.map(r=>[r.id,'pavilion:'+r.id]));
-const COURT=LOBBIES.find(l=>l.open).circle,LAWNS=SURFACES.filter(s=>s.kind==='lawn'),BRIDGE=[-82,28,-75,52];
+const COURT=LOBBIES.find(l=>l.open).circle,LAWNS=SURFACES.filter(s=>s.kind==='lawn');
 const DOOR_LIST=Object.freeze([...DOORS.map(d=>({key:d.key,room:'lobby:'+d.lobby,x:d.x,z:d.z})),...interiors.map(r=>({key:'pavilion:'+r.id,room:'pavilion:'+r.id,x:r.x,z:r.doorZ}))]);
 const ROOM_DOORS=new Map(Object.keys(ROOMS).map(room=>[room,DOOR_LIST.filter(d=>d.room===room)]));
 const SHARES=['harbour','canyon','green','plaza','height'];
@@ -51,7 +61,7 @@ let treeCache=null;const trees=()=>treeCache||(treeCache=furnishing().filter(f=>
 export function greenAt(x,z){
   let g=0;
   for(const s of LAWNS){const dx=Math.max(s.x0-x,0,x-s.x1),dz=Math.max(s.z0-z,0,z-s.z1);g=Math.max(g,clamp01(1-Math.hypot(dx,dz)/ZONE.lawnReach));}
-  for(const [gx,gz]of GARDENS)g=Math.max(g,clamp01(1-Math.max(0,Math.hypot(x-gx,z-gz)-ZONE.gardenNear)/ZONE.gardenReach));
+  for(const [gx,gz,near]of GARDENS)g=Math.max(g,clamp01(1-Math.max(0,Math.hypot(x-gx,z-gz)-near)/ZONE.gardenReach));
   g=Math.max(g,clamp01(1-Math.max(0,Math.hypot(x-COURT.x,z-COURT.z)-COURT.radius)/ZONE.courtReach));
   let n=0;for(const t of trees())if(Math.hypot(t.x-x,t.z-z)<ZONE.treeRadius)n++;
   return Math.max(g,clamp01(n/ZONE.treeCount)*ZONE.treeShare);
@@ -93,13 +103,14 @@ export function surfaceAt(x,y,z){
   if(y>40)return 'grating';
   if(y<SOLID_TOP){const l=lobbyAt(x,z);if(l)return l.id==='infra'?'grating':l.open?'garden':'lobby';}
   if(roomAt(x,z))return 'lobby';
-  if(x>=BRIDGE[0]&&x<=BRIDGE[2]&&z>=BRIDGE[1]&&z<=BRIDGE[3])return 'grating';
+  if(onFootbridge(x,z))return 'quay';   // the stone arch over a canal
+  if(onStair(x,z))return 'stairs';
   if(lobbyGround(x,z)!==null)return podiumAt(x,z)?'lobby':'stairs';
   for(const s of stations){const turned=!!s.angle&&Math.abs(s.angle)!==Math.PI;if(Math.abs(x-s.platformX)<(turned?2:4.5)&&Math.abs(z-s.platformZ)<(turned?4.5:2))return 'pavement';}
   const p=streetProfile(x,z);if(p)return p.kind==='road'?'road':p.kind==='kerb'?'kerb':'pavement';
-  if(z>=streets.quayZ&&z<=80.5&&Math.abs(x)<=80)return 'quay';
+  if(z>=streets.quayZ&&z<=ZONE.quayZ&&Math.abs(x)<=ZONE.quayHalf)return 'quay';
   if(onLawn(x,z))return 'garden';
-  for(const [gx,gz]of GARDENS)if(Math.hypot(x-gx,z-gz)<2.2)return 'garden';
+  for(const p of PLANTERS)if(Math.hypot(x-p.x,z-p.z)<2.2)return 'garden';
   return 'pavement';
 }
 // Smoothed weights for the reverb sends, the glass and the event table. Shares settle with ZONE.outdoorTau, the room

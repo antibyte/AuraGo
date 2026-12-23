@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import * as F from '../ui/js/desktop/apps/sysworld-furnishing.js';
-import {streets,stations,hoverPads,tramWaypoints,interiors,towers} from '../ui/js/desktop/apps/sysworld-layout.js';
+import {streets,stations,hoverPads,tramWaypoints,interiors} from '../ui/js/desktop/apps/sysworld-layout.js';
 import {LOBBIES} from '../ui/js/desktop/apps/sysworld-lobbies.js';
 import {kerb,zebras,pedestrianGraph,plotSlabs,streetProfile,onCarriageway} from '../ui/js/desktop/apps/sysworld-ground.js';
 import {PODIUMS,DOORS,FLIGHT,lobbyGround,lobbyGraph} from '../ui/js/desktop/apps/sysworld-lobbies.js';

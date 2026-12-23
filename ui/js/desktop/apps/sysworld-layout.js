@@ -41,8 +41,6 @@ export const hoverPads=[
   {id:'east',x:72.3,z:42,angle:-Math.PI/2},
   {id:'north',x:-8,z:-26.7,angle:Math.PI},
 ];
-// The island has no data towers; the name stays for the callers that place them (none then).
-export const towers=[];
 export function streetAt(x,z,halfWidth=streets.halfWidth){
   return x>=streets.minX&&x<=streets.maxX&&z>=streets.minZ&&z<=streets.maxZ&&
     (streets.xs.some(v=>Math.abs(x-v)<=halfWidth)||streets.zs.some(v=>Math.abs(z-v)<=halfWidth));
