@@ -374,7 +374,8 @@
             syncPanels(s);
             applyWidths(s);
             describeSplits(s);
-            if (panel.offsetHeight) {
+            // On a phone on its side the timeline stands beside the picture: the style sheet gives its height.
+            if (panel.getClientRects().length && (phone || !isPhone(s))) {
                 const air = phone ? 0 : compact ? 6 : clamp(6 + (H - 860) * .1, 6, 12);
                 // The source monitor hides the transport; the split stays where it is.
                 transportHeight = height('.vs-transport') || transportHeight || (compact ? 44 : 48);
