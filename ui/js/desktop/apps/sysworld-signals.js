@@ -10,7 +10,7 @@ export function createSocialSignals(scene) {
   for(let i=0;i<8;i++) {
     const meshes=[];
     for(let j=0;j<4;j++) {
-      const material=new THREE.MeshBasicMaterial({color:0x80ddd0,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
+      const material=new THREE.MeshBasicMaterial({color:0x80ddd0,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,toneMapped:false});
       const mesh=new THREE.Mesh(j===3?haloGeometry:geometry,material);mesh.visible=false;root.add(mesh);meshes.push(mesh);
     }
     pool.push({meshes,age:10,from:null,to:null});

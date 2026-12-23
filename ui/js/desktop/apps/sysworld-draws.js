@@ -55,9 +55,10 @@ const castsPlainly = mesh => mesh.castShadow && !mesh.customDepthMaterial && rig
    between instanced, batched and plain meshes has its program looked up at every change. Values stay live. */
 const twins = new WeakMap();
 function twin(material, key, own = {}) {
+  if (Object.hasOwn(material, 'swTwinOf')) material = material.swTwinOf;
   let found = twins.get(material);
   if (!found) twins.set(material, found = {});
-  return found[key] ||= Object.create(material, Object.fromEntries(Object.entries(own)
+  return found[key] ||= Object.create(material, Object.fromEntries(Object.entries({ ...own, swTwinOf: material })
     .map(([k, value]) => [k, { value, writable: true, enumerable: true }])));
 }
 
@@ -66,13 +67,14 @@ function twin(material, key, own = {}) {
 function twoPasses(mesh) {
   const m = mesh.material, g = mesh.geometry;
   if (Array.isArray(m) || !m.transparent || m.side !== THREE.DoubleSide || m.forceSinglePass || (m.name !== 'dome' && m.name !== 'city.pane')) return;
-  if (mesh.isInstancedMesh || g.groups.length > 0 && !g.userData.swTwoPasses) return;
+  if (g.groups.length > 0 && !g.userData.swTwoPasses) return;
   if (!g.userData.swTwoPasses) {
     const count = g.index ? g.index.count : g.attributes.position.count;
     g.addGroup(0, count, 0); g.addGroup(0, count, 1);
     g.userData.swTwoPasses = true;
   }
-  const back = twin(m, 'back', { side: THREE.BackSide }), front = twin(m, 'front', { side: THREE.FrontSide });
+  const kind = mesh.isInstancedMesh ? '-instanced' : '';
+  const back = twin(m, 'back' + kind, { side: THREE.BackSide }), front = twin(m, 'front' + kind, { side: THREE.FrontSide });
   mesh.material = [back, front];
 }
 
@@ -268,7 +270,7 @@ export function createCityDraws(scene, { compile = false } = {}) {
     const m = mesh.material, depth = mesh.castShadow ? mesh.customDepthMaterial : null;
     let batch = mains.get(key);
     if (!batch) {
-      batch = createBatch(m, indexed);
+      batch = createBatch(twin(m, 'batched'), indexed);
       batch.receive = mesh.receiveShadow;
       batch.depth = depth;
       batch.label = 'batch-' + (m.name || m.type);
@@ -367,7 +369,10 @@ export function createCityDraws(scene, { compile = false } = {}) {
     const merges = new Map();
     for (const mesh of candidates) {
       twoPasses(mesh);
-      if (!drawsInBatch(mesh)) continue;
+      if (!drawsInBatch(mesh)) {
+        if (mesh.isInstancedMesh && !Array.isArray(mesh.material) && !mesh.material.isShaderMaterial) mesh.material = twin(mesh.material, 'instanced');
+        continue;
+      }
       const key = keyOf(mesh);
       merges.set(key, (merges.get(key) || 0) + 1);
     }
