@@ -2701,9 +2701,9 @@ Siehe [Virtual Computers](../../virtual_computers.md) für Modi, Screenshots, VN
 
 ### System World
 
-**System World** ist eine lokale Three.js-Stadt mit sieben festen Bezirken im Virtual Desktop — keine Cloud, kein LLM: Erkundung und dekoratives Leben rufen nie ein Modell auf.
+**System World** (Systemwelt) zeigt Dein System als Insel auf dem Virtual Desktop: Terrassen über einer Lagune, Wasserfälle in den Klippen dahinter, Gärten, ein Hafen und sieben Gebäude. Jedes Gebäude steht für einen Bereich, zum Beispiel der Agent-Turm, das Gedächtnis-Archiv oder die Kupfergießerei für die Infrastruktur. Alles läuft lokal im Browser. Erkundung und dekoratives Leben rufen nie ein LLM auf.
 
-Die zweite Version bringt drei begehbare Annexbauten (Agent-Kontrollraum, Gedächtnis-Archiv, Missions-Depot am Südufer), eine siebenstationige Straßenbahn, eine optionale Drohnen-Tour, Entdeckungen, artikulierte Bewohner, Zeit-/Wetter-Regler und einen geteilten aufgezeichneten Systemblick. Der Agent-Turm trägt einen offenen Glaslift zur Sky-Deck-Terrasse in 72 m; Viewer auf jeder Galerie zoomen auf Bezirke und nennen Live-Status und Kennzahl. Roboter (Kuriere, Techniker, Archivare) führen zu existierenden Stationen; „City life"-Sequenzen sind dekoativ gekennzeichnet und behaupten keine erfolgreiche Systemarbeit.
+Die Laterne auf jedem Gebäude zeigt den Zustand: Bernstein heißt Leerlauf, Grün läuft, Rot ist ein Fehler, Grau sind alte oder fehlende Daten. Du kannst die Insel von oben ansehen, durch die Straßen und Hallen gehen, Straßenbahn fahren, mit dem Lift zum Sky-Deck hinauf und mit dem Schwebe-Rucksack fliegen. Fernrohre zoomen auf einen Bereich und nennen seinen aktuellen Zustand. Tageszeit und Wetter stellst Du in der App ein, Ton und Musik schaltest Du bei Bedarf dazu. Das Leben auf den Straßen ist Dekoration und behauptet keine erledigte Systemarbeit.
 
 Details: der [System-World-Deep-Dive](../../system-world-2.md).
 

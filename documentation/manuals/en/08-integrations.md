@@ -2686,9 +2686,9 @@ See [Virtual Computers](../../virtual_computers.md) for setup modes, screenshots
 
 ### System World
 
-**System World** is a local Three.js city with seven fixed districts on the Virtual Desktop — no cloud, no LLM: exploration and decorative life never call a model.
+**System World** shows your system as an island on the Virtual Desktop: terraces above a lagoon, waterfalls in the cliffs behind them, gardens, a harbour, and seven buildings. Each building stands for one area, for example the agent tower, the memory archive, or the copper foundry for the infrastructure. Everything runs locally in the browser. Exploration and decorative life never call an LLM.
 
-Version two adds three accessible annexes (agent control room, memory archive, mission depot on the south waterfront), a seven-stop tram, an optional drone tour, discoveries, articulated residents, time/weather controls and a shared recorded system view. The agent tower carries an open glass lift to the 72 m sky deck; viewers on every gallery zoom onto districts and name their live state and key figure. Robots (couriers, technicians, archivists) guide you to existing stations; "City life" sequences are clearly labelled decoration and claim no successful system work.
+The lantern on each building shows its state: amber is idle, green is running, red is an error, and grey means old or missing data. You can look at the island from above, walk through its streets and halls, ride the tram, take the lift to the sky deck, and fly with the hover pack. Telescopes zoom onto an area and name its current state. Set the time of day and the weather in the app, and turn on sound and music when you want them. Life in the streets is decoration and claims no completed system work.
 
 Details: the [System World deep dive](../../system-world-2.md).
 
