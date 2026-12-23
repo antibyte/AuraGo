@@ -1156,6 +1156,7 @@
   "game_maker.failure_details": "Tekniska detaljer",
   "game_maker.failure_hint_generic": "Skapandet avslutades oväntat. ”Försök igen” fortsätter från det aktuella läget.",
   "game_maker.failure_hint_model": "Språkmodellen svarade inte som förväntat. Kontrollera leverantör och modell eller försök igen senare.",
+  "game_maker.failure_hint_stream_idle_timeout": "Det tog för lång tid för modellen att skicka nästa del av svaret. Försök igen eller välj en annan modell.",
   "game_maker.failure_hint_planning": "Spelplanen kunde inte slutföras. Beskriv mål, kontroller och vinstvillkor mer exakt och försök igen.",
   "game_maker.failure_hint_planning_protocol": "Modellen använde inte Game Maker-verktygen korrekt, så ingen spelplan kom fram. Försök igen eller välj en modell med pålitliga verktygsanrop (”Försök igen med en annan modell”).",
   "game_maker.failure_hint_preview": "Det automatiska testet i webbläsaren kunde inte köras eftersom Studio-förhandsvisningen inte var öppen och synlig. Håll det här fönstret öppet i förgrunden och försök igen.",

@@ -1156,6 +1156,7 @@
   "game_maker.failure_details": "Détails techniques",
   "game_maker.failure_hint_generic": "La création s'est arrêtée de façon inattendue. « Réessayer » reprend à partir de l'état actuel.",
   "game_maker.failure_hint_model": "Le modèle de langage n'a pas répondu comme prévu. Vérifie le fournisseur et le modèle, ou réessaie plus tard.",
+  "game_maker.failure_hint_stream_idle_timeout": "Le modèle a mis trop de temps à envoyer la suite de sa réponse. Réessaie ou choisis un autre modèle.",
   "game_maker.failure_hint_planning": "Le plan du jeu n'a pas pu être finalisé. Décris plus précisément le but, les commandes et la condition de victoire, puis réessaie.",
   "game_maker.failure_hint_planning_protocol": "Le modèle n'a pas utilisé correctement les outils de Game Maker, donc aucun plan de jeu n'est arrivé. Réessaie ou choisis un modèle avec des appels d'outils fiables (« Réessayer avec un autre modèle »).",
   "game_maker.failure_hint_preview": "Le test automatique dans le navigateur n'a pas pu s'exécuter, car l'aperçu du Studio n'était pas ouvert et visible. Garde cette fenêtre ouverte au premier plan, puis réessaie.",

@@ -20,6 +20,9 @@ use optional local frameworks/assets and explicitly finish.
 - One tool-enabled run owns a draft. Cancellation, exhausted budgets, incomplete
   responses and storage failures preserve the draft and last published revision.
   Continuation restores private conversation checkpoints and draft files.
+- Report `stream_idle_timeout` through the failed job and its `job_status`
+  event only. A stalled model reply must not become a preview diagnostic
+  offered for code repair. Verify `TestStreamIdleTimeoutJobEvents`.
 - File/asset writes save only. Preserve atomic writes, expected hashes, bounded
   text reads, file/project limits and path/symlink/reparse confinement.
   Batch replacements check the whole original snapshot before writing.

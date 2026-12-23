@@ -346,6 +346,8 @@ func TestGameMakerLoopErrorCodes(t *testing.T) {
 		msg  string
 	}{
 		{&agent.IncompleteCompletionError{FinishReason: "length"}, "model", "Game Maker agent loop: model response incomplete (length); output was not applied"},
+		{fmt.Errorf("%w for 2m0s: %w", agent.ErrStreamIdleTimeout, context.DeadlineExceeded), "stream_idle_timeout", "Game Maker agent loop: model stream stalled for 2m0s: context deadline exceeded"},
+		{context.DeadlineExceeded, "", "Game Maker agent loop: context deadline exceeded"},
 		{fmt.Errorf("x: %w", agent.ErrToolLimitFinalResponseInvalid), "tool_limit", "Game Maker agent loop: x: tool_limit_final_response_invalid"},
 		{fmt.Errorf("boom"), "", "Game Maker agent loop: boom"},
 	} {

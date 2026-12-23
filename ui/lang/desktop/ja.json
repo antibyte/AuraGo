@@ -1156,6 +1156,7 @@
   "game_maker.failure_details": "技術的な詳細",
   "game_maker.failure_hint_generic": "作成が予期せず終了しました。「再試行」を押すと現在の状態から続行します。",
   "game_maker.failure_hint_model": "言語モデルが期待どおりに応答しませんでした。プロバイダーとモデルを確認するか、後でもう一度お試しください。",
+  "game_maker.failure_hint_stream_idle_timeout": "モデルの応答が途中で止まり、待ち時間の上限に達しました。もう一度試すか、別のモデルを選んでください。",
   "game_maker.failure_hint_planning": "ゲームプランを完成できませんでした。目標・操作方法・勝利条件をより詳しく記述してから、もう一度お試しください。",
   "game_maker.failure_hint_planning_protocol": "モデルが Game Maker のツールを正しく使えなかったため、ゲームプランが届きませんでした。もう一度お試しいただくか、ツール呼び出しが安定しているモデルを選んでください（「別のモデルで再試行」）。",
   "game_maker.failure_hint_preview": "Studio のプレビューが開かれておらず表示もされていなかったため、ブラウザーでの自動テストを実行できませんでした。このウィンドウを前面に開いたままにして、もう一度お試しください。",

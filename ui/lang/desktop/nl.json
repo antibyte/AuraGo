@@ -1156,6 +1156,7 @@
   "game_maker.failure_details": "Technische details",
   "game_maker.failure_hint_generic": "Het maken is onverwacht gestopt. ‘Opnieuw proberen’ gaat verder vanaf de huidige stand.",
   "game_maker.failure_hint_model": "Het taalmodel antwoordde niet zoals verwacht. Controleer provider en model of probeer het later opnieuw.",
+  "game_maker.failure_hint_stream_idle_timeout": "Het duurde te lang voordat het model het volgende deel van het antwoord stuurde. Probeer het opnieuw of kies een ander model.",
   "game_maker.failure_hint_planning": "Het spelplan kon niet worden afgerond. Beschrijf doel, besturing en winvoorwaarde nauwkeuriger en probeer het opnieuw.",
   "game_maker.failure_hint_planning_protocol": "Het model heeft de Game Maker-hulpmiddelen niet correct gebruikt, waardoor er geen spelplan is aangekomen. Probeer het opnieuw of kies een model met betrouwbare toolaanroepen (‘Opnieuw proberen met ander model’).",
   "game_maker.failure_hint_preview": "De automatische test in de browser kon niet draaien omdat het Studio-voorbeeld niet open en zichtbaar was. Houd dit venster op de voorgrond open en probeer het opnieuw.",

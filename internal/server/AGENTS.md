@@ -822,6 +822,9 @@ Server-owned HTTP and cross-component integration contracts.
 - One continuous tool-enabled run retains provider selection, continuation, stop
   and usage accounting. No model floor, mandatory design, source-only generation,
   separate repair budget or gameplay/visual publication phase.
+- Map exhausted `agent.ErrStreamIdleTimeout` retries to `stream_idle_timeout`.
+  Keep the job deadline (`timeout`) and cancellation separate. Verify
+  `TestGameMakerLoopErrorCodes`.
 - Explicit project finish builds and marks completion; the service publishes only
   if the run succeeds and that source/build snapshot is still current.
 - Agent preview is independent Chromium. Screenshot pixels enter BeforeContext

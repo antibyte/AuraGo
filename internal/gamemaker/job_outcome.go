@@ -12,6 +12,9 @@ import (
 
 const adoptPublicationSummary = "Checked workspace edits and published them."
 
+// JobErrorStreamIdleTimeout identifies a stalled model reply after retry.
+const JobErrorStreamIdleTimeout = "stream_idle_timeout"
+
 // ContinuationPrompt is the internal prompt stored when a job is resumed without a user prompt.
 const ContinuationPrompt = "Continue the previous task. Keep its original goal and completed work; fix the remaining failures."
 

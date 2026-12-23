@@ -5928,6 +5928,9 @@ registration lives in `internal/desktop/types.go`.
   limits are informational; no Game Maker minimum or compact editing mode.
 - Failed/cancelled jobs retain drafts and the last revision. Retry restores the
   draft; revision restore/adopt/export preserve server integrity and permissions.
+- Show the stream interruption hint for `stream_idle_timeout` and legacy
+  `model stream stalled` errors with a missing or `internal` code. Keep the
+  technical message in details. Verify `TestGameMakerStudioLayoutBrowser`.
 - Keep Voxel parent-only saved-game grants, CAS/version conflicts, flush-before-
   replacement, new-window player bridge and opaque iframe isolation. Agent-browser
   saves are temporary and never share published save credentials.

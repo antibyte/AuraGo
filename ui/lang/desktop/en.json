@@ -1156,6 +1156,7 @@
   "game_maker.failure_details": "Technical details",
   "game_maker.failure_hint_generic": "The build ended unexpectedly. “Try again” continues from the current state.",
   "game_maker.failure_hint_model": "The language model did not answer as expected. Check the provider and model, or try again later.",
+  "game_maker.failure_hint_stream_idle_timeout": "The model took too long to send the next part of its response. Try again or choose another model.",
   "game_maker.failure_hint_planning": "The game plan could not be completed. Describe the goal, the controls and the win condition in more detail, then try again.",
   "game_maker.failure_hint_planning_protocol": "The model did not use the Game Maker tools correctly, so no game plan arrived. Try again or pick a model with reliable tool calling (“Retry with another model”).",
   "game_maker.failure_hint_preview": "The automatic browser test could not run because the Studio preview was not open and visible. Keep this window open in the foreground and try again.",

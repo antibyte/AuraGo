@@ -1156,6 +1156,7 @@
   "game_maker.failure_details": "Tekniske detaljer",
   "game_maker.failure_hint_generic": "Opprettelsen ble avsluttet uventet. «Prøv igjen» fortsetter fra gjeldende tilstand.",
   "game_maker.failure_hint_model": "Språkmodellen svarte ikke som forventet. Kontroller leverandør og modell, eller prøv igjen senere.",
+  "game_maker.failure_hint_stream_idle_timeout": "Det tok for lang tid før modellen sendte neste del av svaret. Prøv igjen eller velg en annen modell.",
   "game_maker.failure_hint_planning": "Spillplanen kunne ikke fullføres. Beskriv mål, kontroller og seiersbetingelse mer presist, og prøv igjen.",
   "game_maker.failure_hint_planning_protocol": "Modellen brukte ikke Game Maker-verktøyene riktig, så ingen spillplan kom fram. Prøv igjen, eller velg en modell med pålitelige verktøykall («Prøv igjen med en annen modell»).",
   "game_maker.failure_hint_preview": "Den automatiske testen i nettleseren kunne ikke kjøres fordi Studio-forhåndsvisningen ikke var åpen og synlig. Hold dette vinduet åpent i forgrunnen, og prøv igjen.",

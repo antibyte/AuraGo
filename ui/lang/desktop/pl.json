@@ -1156,6 +1156,7 @@
   "game_maker.failure_details": "Szczegóły techniczne",
   "game_maker.failure_hint_generic": "Tworzenie zakończyło się nieoczekiwanie. „Spróbuj ponownie” kontynuuje od bieżącego stanu.",
   "game_maker.failure_hint_model": "Model językowy nie odpowiedział zgodnie z oczekiwaniami. Sprawdź dostawcę i model albo spróbuj ponownie później.",
+  "game_maker.failure_hint_stream_idle_timeout": "Model zbyt długo nie wysyłał dalszej części odpowiedzi. Spróbuj ponownie lub wybierz inny model.",
   "game_maker.failure_hint_planning": "Nie udało się ukończyć planu gry. Opisz dokładniej cel, sterowanie i warunek zwycięstwa, a potem spróbuj ponownie.",
   "game_maker.failure_hint_planning_protocol": "Model nie użył poprawnie narzędzi Game Makera, więc plan gry nie dotarł. Spróbuj ponownie albo wybierz model z niezawodnym wywoływaniem narzędzi („Ponów z innym modelem”).",
   "game_maker.failure_hint_preview": "Automatyczny test w przeglądarce nie mógł się uruchomić, ponieważ podgląd w Studio nie był otwarty i widoczny. Zostaw to okno otwarte na pierwszym planie i spróbuj ponownie.",

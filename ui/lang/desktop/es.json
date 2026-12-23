@@ -1156,6 +1156,7 @@
   "game_maker.failure_details": "Detalles técnicos",
   "game_maker.failure_hint_generic": "La creación terminó de forma inesperada. «Reintentar» continúa desde el estado actual.",
   "game_maker.failure_hint_model": "El modelo de lenguaje no respondió como se esperaba. Revisa el proveedor y el modelo o inténtalo más tarde.",
+  "game_maker.failure_hint_stream_idle_timeout": "El modelo tardó demasiado en enviar la siguiente parte de la respuesta. Vuelve a intentarlo o elige otro modelo.",
   "game_maker.failure_hint_planning": "No se pudo completar el plan del juego. Describe con más detalle el objetivo, los controles y la condición de victoria e inténtalo de nuevo.",
   "game_maker.failure_hint_planning_protocol": "El modelo no usó correctamente las herramientas de Game Maker, así que no llegó ningún plan de juego. Inténtalo de nuevo o elige un modelo con llamadas a herramientas fiables («Reintentar con otro modelo»).",
   "game_maker.failure_hint_preview": "La prueba automática en el navegador no pudo ejecutarse porque la vista previa de Studio no estaba abierta ni visible. Mantén esta ventana abierta en primer plano e inténtalo de nuevo.",
