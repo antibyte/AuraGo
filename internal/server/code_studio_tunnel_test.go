@@ -79,8 +79,14 @@ func tunnelTestRoundTrip(t *testing.T, conn net.Conn) {
 
 // tunnelTestHelper plays code_studio_tunnel.py for one exec.
 func tunnelTestHelper(x *processTestExec) {
-	argv := x.Cmd[len(x.Cmd)-2:]
-	conn, err := net.Dial("tcp", net.JoinHostPort(argv[1], argv[0]))
+	argv := x.Cmd[slices.Index(x.Cmd, "-S")+3:] // after the script: the port and the hosts
+	var conn net.Conn
+	err := errors.New("no host")
+	for _, host := range argv[1:] {
+		if conn, err = net.Dial("tcp", net.JoinHostPort(host, argv[0])); err == nil {
+			break
+		}
+	}
 	if err != nil {
 		x.send(1, "-")
 		_ = x.conn.Close()

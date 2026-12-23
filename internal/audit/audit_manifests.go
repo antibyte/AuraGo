@@ -180,6 +180,8 @@ func RouteContractManifest() []RouteContract {
 		{Pattern: "/api/desktop/", Methods: []string{"GET", "POST", "PUT"}, Auth: "session", Category: "desktop", ContentTypes: []string{"application/json", "websocket"}},
 		// Code Studio. Sockets and SSH workspaces need more than the method's scope: the handlers check it.
 		{Pattern: "/api/code-studio/", Methods: []string{"GET", "POST", "PUT", "PATCH", "DELETE"}, Auth: "session-or-desktop-token", Category: "desktop", ContentTypes: []string{"application/json", "multipart/form-data", "application/octet-stream", "websocket"}},
+		// Ports of a Code Studio workspace in path mode. codeStudioPortMiddleware answers them before the login and the routes: the token in the path is the capability.
+		{Pattern: "/code-studio-port/", Methods: []string{"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"}, Auth: "port-capability-token", Category: "desktop", ContentTypes: []string{"proxy", "websocket", "text/event-stream"}},
 		{Pattern: "/api/virtual-computers/", Methods: []string{"GET", "POST", "DELETE"}, Auth: "session-or-desktop-token", Category: "desktop", ContentTypes: []string{"application/json", "websocket", "proxy"}},
 		{Pattern: "/api/ecalc/catalog", Methods: []string{"GET"}, Auth: "session", Category: "desktop", ContentTypes: []string{"application/json"}},
 		{Pattern: "/api/daemons", Methods: []string{"GET", "POST"}, Auth: "session", Category: "skills"},
