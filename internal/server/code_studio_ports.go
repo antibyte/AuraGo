@@ -164,7 +164,7 @@ func (h codeStudioHandlers) openCodeStudioPort(r *http.Request, b codeStudioProc
 	workspace := b.Info().ID
 	resource := previewResource{kind: previewKindStudio, id: workspace, port: strconv.Itoa(port.Port)}
 	wanted := &codeStudioPortGrant{mode: mode, studio: h, workspace: workspace, port: port.Port}
-	wanted.user.Store(s.codeStudioPortUserOf(r))
+	wanted.user.Store(s.codeStudioPortUserOf(r, workspace))
 	if local, ok := b.(*codeStudioLocalBackend); ok {
 		wanted.container = local.containerID
 	}
@@ -183,9 +183,9 @@ func (h codeStudioHandlers) openCodeStudioPort(r *http.Request, b codeStudioProc
 	if err != nil {
 		return codeStudioPortOpened{}, err
 	}
-	if !s.codeStudioPortAllowed(grant) {
+	if refused := grant.user.Load().access.refusal(); refused != nil { // meanwhile
 		grant.revoke()
-		return codeStudioPortOpened{}, &codeStudioRemoteError{Status: http.StatusForbidden, Code: "code_studio_disabled", Message: "Code Studio is not enabled."}
+		return codeStudioPortOpened{}, refused
 	}
 	opened := codeStudioPortOpened{Mode: mode, ExpiresAt: time.Unix(0, grant.expires.Load()).UTC().Truncate(time.Second), Limits: codeStudioPortHostedLimits}
 	switch mode {

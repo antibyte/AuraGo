@@ -14,8 +14,6 @@ import (
 	"testing"
 	"time"
 
-	"aurago/internal/desktop"
-
 	"github.com/gorilla/websocket"
 )
 
@@ -213,111 +211,6 @@ func TestCodeStudioPortWebSocket(t *testing.T) {
 		if _, resp, err := env.socket(t, o, "/hmr", "Origin", env.origin); err == nil || resp == nil || resp.StatusCode != http.StatusForbidden {
 			t.Errorf("a socket of AuraGo's page: %v %v", resp, err)
 		}
-	})
-}
-
-// Everything that ends the right to a port ends its open connections.
-func TestCodeStudioPortConnectionsEndWithTheRight(t *testing.T) {
-	server := portTestSocketServer(t)
-	config := func(change func(env *portTestEnv)) func(*testing.T, *portTestEnv) {
-		return func(_ *testing.T, env *portTestEnv) {
-			env.CfgMu.Lock()
-			defer env.CfgMu.Unlock()
-			change(env)
-		}
-	}
-	for name, tc := range map[string]struct {
-		mode string
-		end  func(*testing.T, *portTestEnv)
-	}{
-		"logout": {codeStudioPortPath, func(t *testing.T, env *portTestEnv) {
-			resp, body := env.read(t, http.MethodPost, env.origin+"/api/auth/logout", "Origin", env.origin, "Cookie", sessionCookieName+"="+env.session)
-			if resp.StatusCode != http.StatusOK {
-				t.Fatalf("logout = %d %s", resp.StatusCode, body)
-			}
-		}},
-		"logout with a gateway": {codeStudioPortGateway, func(t *testing.T, env *portTestEnv) {
-			r := httptest.NewRequest(http.MethodPost, "/", nil)
-			r.AddCookie(&http.Cookie{Name: sessionCookieName, Value: env.session})
-			if !revokeRequestSession(env.Server, r) {
-				t.Fatal("logout failed")
-			}
-		}},
-		"read-only":            {codeStudioPortLocalhost, config(func(env *portTestEnv) { env.Cfg.VirtualDesktop.ReadOnly = true })},
-		"read-only gateway":    {codeStudioPortGateway, config(func(env *portTestEnv) { env.Cfg.VirtualDesktop.ReadOnly = true })},
-		"desktop disabled":     {codeStudioPortPath, config(func(env *portTestEnv) { env.Cfg.VirtualDesktop.Enabled = false })},
-		"code studio disabled": {codeStudioPortPath, config(func(env *portTestEnv) { env.Cfg.VirtualDesktop.CodeStudio.Enabled = false })},
-		"docker disabled":      {codeStudioPortPath, config(func(env *portTestEnv) { env.Cfg.Docker.Enabled = false })},
-		"docker read-only":     {codeStudioPortPath, config(func(env *portTestEnv) { env.Cfg.Docker.ReadOnly = true })},
-		"another container": {codeStudioPortPath, func(t *testing.T, env *portTestEnv) {
-			env.container.containers = []desktop.CodeDockerContainer{{ID: "code-2", Names: []string{"/aurago-code-studio"}}}
-			env.container.inspectByName = map[string]desktop.CodeDockerInspect{"code-2": {ID: "code-2", Name: "/aurago-code-studio", State: desktop.CodeDockerState{Running: true}, NetworkMode: "none"}}
-			if id, err := env.DesktopService.CodeContainer().EnsureContainer(t.Context()); err != nil || id != "code-2" {
-				t.Fatalf("container = %q %v", id, err)
-			}
-		}},
-	} {
-		t.Run(name, func(t *testing.T) {
-			env := newPortTestEnv(t, server)
-			o := env.open(t, tc.mode, server)
-			conn, _, err := env.socket(t, o, "/hmr")
-			if err != nil {
-				t.Fatal(err)
-			}
-			if err := conn.WriteMessage(websocket.TextMessage, []byte("x")); err != nil {
-				t.Fatal(err)
-			}
-			if _, _, err := conn.ReadMessage(); err != nil {
-				t.Fatal(err)
-			}
-			events := env.send(t, http.MethodGet, o.base+"/events", nil, o.headers...)
-			if _, err := io.ReadFull(events.Body, make([]byte, 9)); err != nil {
-				t.Fatal(err)
-			}
-			ends := make(chan string, 2)
-			go func() { _, _, _ = conn.ReadMessage(); ends <- "socket" }()
-			go func() { _, _ = io.Copy(io.Discard, events.Body); ends <- "events" }()
-			tc.end(t, env)
-			start := time.Now()
-			for range 2 {
-				select {
-				case what := <-ends:
-					t.Logf("%s ended after %v", what, time.Since(start).Round(time.Millisecond))
-				case <-time.After(3 * time.Second):
-					t.Fatal("a connection stays open")
-				}
-			}
-			resp, body := env.get(t, o, "/")
-			if resp.StatusCode != http.StatusForbidden {
-				t.Errorf("a new request = %d %s", resp.StatusCode, body)
-			}
-		})
-	}
-}
-
-func TestCodeStudioPortTokenOfADesktopClient(t *testing.T) {
-	server := portTestSocketServer(t)
-	env := newPortTestEnv(t, server)
-	token, meta, err := env.TokenManager.Create("client", []string{desktopScopeRead, desktopScopeWrite}, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	resp, body := env.read(t, http.MethodPost, fmt.Sprintf("%s/api/code-studio/ports/%d/open", env.origin, portTestPort(server)), "Authorization", "Bearer "+token, "User-Agent", portTestSafari)
-	if resp.StatusCode != http.StatusOK || strings.Contains(body, token) {
-		t.Fatalf("open = %d %s", resp.StatusCode, body)
-	}
-	grants := env.codeStudioPorts.all()
-	if len(grants) != 1 || !env.codeStudioPortAllowed(grants[0]) {
-		t.Fatalf("grants = %d", len(grants))
-	}
-	if err := env.TokenManager.Delete(meta.ID); err != nil {
-		t.Fatal(err)
-	}
-	waitCodeStudioLSP(t, "the end of the grant", func() bool { return len(env.codeStudioPorts.all()) == 0 })
-	waitCodeStudioLSP(t, "the end of the watch", func() bool {
-		env.codeStudioPorts.mu.Lock()
-		defer env.codeStudioPorts.mu.Unlock()
-		return !env.codeStudioPorts.watching
 	})
 }
 

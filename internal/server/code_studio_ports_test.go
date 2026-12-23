@@ -216,10 +216,14 @@ func (b *fakePortBackend) DialPort(_ context.Context, port int, hosts ...string)
 	return near, nil
 }
 
+func portTestUser(s *Server, workspace string) *codeStudioPortUser {
+	return s.codeStudioPortUserOf(httptest.NewRequest(http.MethodPost, "/", nil), workspace)
+}
+
 func portTestGrant(t *testing.T, s *Server, b codeStudioProcessBackend, workspace string, port int) *codeStudioPortGrant {
 	t.Helper()
 	g := &codeStudioPortGrant{mode: codeStudioPortPath, studio: codeStudioHandlers{server: s}, workspace: workspace, port: port}
-	g.user.Store(&codeStudioPortUser{open: true})
+	g.user.Store(portTestUser(s, workspace))
 	g, _, err := s.issueCodeStudioPort(g, b, codeStudioPort{Port: port, Hosts: []string{"127.0.0.1"}})
 	if err != nil {
 		t.Fatal(err)
@@ -247,7 +251,7 @@ func TestCodeStudioPortGrantLimits(t *testing.T) {
 		g.requests.Store(1)
 	}
 	g := &codeStudioPortGrant{mode: codeStudioPortPath, workspace: remote}
-	g.user.Store(&codeStudioPortUser{open: true})
+	g.user.Store(portTestUser(s, remote))
 	_, _, err := s.issueCodeStudioPort(g, b, codeStudioPort{Port: 2000})
 	requireCodeStudioError(t, err, http.StatusTooManyRequests, "ports_too_many")
 

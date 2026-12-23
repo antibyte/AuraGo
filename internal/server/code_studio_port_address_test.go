@@ -149,7 +149,7 @@ func TestCodeStudioPortKnowsAuraGo(t *testing.T) {
 		if tc.origin != "" {
 			r.Header.Set("Origin", tc.origin)
 		}
-		user := s.codeStudioPortUserOf(r)
+		user := s.codeStudioPortUserOf(r, codeStudioLocalWorkspaceID)
 		if got := user.home.String(); got != tc.home || strings.Join(user.names, " ") != tc.names {
 			t.Errorf("%s from %q is %q with the names %q", tc.host, tc.origin, got, user.names)
 		}

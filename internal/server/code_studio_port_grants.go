@@ -37,10 +37,9 @@ const (
 	codeStudioPortPath      = "path"
 )
 
-// codeStudioPortUser is who opened a port. open stands for everybody: login was off.
+// codeStudioPortUser is who opened a port.
 type codeStudioPortUser struct {
-	authorization, session string
-	open                   bool
+	access *codeStudioAccess // without a session when the login was off: everybody may use the port then
 
 	home     codeStudioPortAddress // AuraGo as the browser of the user knows it
 	names    []string              // its hosts, because a cookie belongs to a host with all its ports
@@ -49,7 +48,8 @@ type codeStudioPortUser struct {
 
 // same reports whether u and other are one login; its cookie is renewed from time to time.
 func (u *codeStudioPortUser) same(other *codeStudioPortUser) bool {
-	return u.authorization == other.authorization && u.open == other.open && sessionNonce(u.session) == sessionNonce(other.session)
+	a, b := u.access, other.access
+	return a.bearer == b.bearer && a.token == b.token && (a.session == "") == (b.session == "") && sessionNonce(a.session) == sessionNonce(b.session)
 }
 
 type codeStudioPortGrant struct {
@@ -118,8 +118,13 @@ func newCodeStudioPortToken(size int) (string, [32]byte, error) {
 	return token, sha256.Sum256([]byte(token)), nil
 }
 
-func (s *Server) codeStudioPortUserOf(r *http.Request) *codeStudioPortUser {
-	user := &codeStudioPortUser{password: codeStudioPortPassword(r.Header.Get("Authorization")) >= 0}
+func (s *Server) codeStudioPortUserOf(r *http.Request, workspace string) *codeStudioPortUser {
+	user := &codeStudioPortUser{access: s.codeStudioAccessOf(r, workspace), password: codeStudioPortPassword(r.Header.Get("Authorization")) >= 0}
+	s.CfgMu.RLock()
+	if s.Cfg != nil && !s.Cfg.Auth.Enabled {
+		user.access.session = "" // an old cookie does not count: the grant ends when the login is switched on
+	}
+	s.CfgMu.RUnlock()
 	scheme := "http://"
 	if previewRequestSecure(r) {
 		scheme = "https://"
@@ -135,49 +140,13 @@ func (s *Server) codeStudioPortUserOf(r *http.Request) *codeStudioPortUser {
 		}
 		user.names = withCodeStudioPortName(user.names, home.host)
 	}
-	if authorization := r.Header.Get("Authorization"); authorization != "" {
-		if _, bearer := bearerCredential(authorization); bearer {
-			user.authorization = authorization
-			return user
-		}
-	}
-	s.CfgMu.RLock()
-	user.open = s.Cfg != nil && !s.Cfg.Auth.Enabled
-	s.CfgMu.RUnlock()
-	if cookie, err := r.Cookie(sessionCookieName); err == nil && !user.open {
-		user.session = cookie.Value
-	}
 	return user
 }
 
 // codeStudioPortAllowed reports whether the user of g may still use it. It is asked for
 // every request and, while connections are open, four times a second.
 func (s *Server) codeStudioPortAllowed(g *codeStudioPortGrant) bool {
-	if g.ctx.Err() != nil || time.Now().UnixNano() >= g.expires.Load() {
-		return false
-	}
-	remote := g.workspace != codeStudioLocalWorkspaceID
-	s.CfgMu.RLock()
-	cfg := s.Cfg
-	if cfg == nil || !cfg.VirtualDesktop.Enabled || cfg.VirtualDesktop.ReadOnly || !cfg.VirtualDesktop.CodeStudio.Enabled ||
-		(!remote && (!cfg.Docker.Enabled || cfg.Docker.ReadOnly)) {
-		s.CfgMu.RUnlock()
-		return false
-	}
-	login, secret := cfg.Auth.Enabled, cfg.Auth.SessionSecret
-	s.CfgMu.RUnlock()
-	user := g.user.Load()
-	if token, bearer := bearerCredential(user.authorization); bearer {
-		scope := desktopScopeWrite
-		if remote {
-			scope = desktopScopeAdmin
-		}
-		return desktopTokenHasScope(s, token, scope)
-	}
-	if !login {
-		return user.open
-	}
-	return user.session != "" && validateSessionValue(secret, user.session)
+	return g.ctx.Err() == nil && time.Now().UnixNano() < g.expires.Load() && g.user.Load().access.allowed()
 }
 
 // issueCodeStudioPort creates a grant for g, or prolongs the one the same user has for the

@@ -850,9 +850,12 @@ Server-owned HTTP and cross-component integration contracts.
   outside of access log, tickets and login, because the token is in the address.
 - A port grant (`code_studio_port_grants.go`) belongs to one login, workspace,
   container and port. `codeStudioPortAllowed` decides for every request and four
-  times a second, and the end of a grant closes its open connections. Whoever
-  holds the lock of the registry or of a grant calls no host
-  (`code_studio_port_dial.go`): a silent one must not keep other grants alive.
+  times a second, and the end of a grant closes its open connections. The right of
+  the user is `codeStudioAccess`, as for the sockets: a renewed cookie keeps a
+  preview. A grant that was opened while the login was off has no session and ends
+  when the login is switched on. Whoever holds the lock of the registry or of a
+  grant calls no host (`code_studio_port_dial.go`): a silent one must not keep other
+  grants alive.
 - What a port answers must not lead the browser to AuraGo, whose page opened it:
   `codeStudioPortURLs.follow` decides by the address that a browser resolves
   (`code_studio_port_address.go`), never by the text of the header. Its table and

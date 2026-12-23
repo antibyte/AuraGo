@@ -114,7 +114,7 @@ func (g *codeStudioPortGrant) authorizationAllowed(value string) bool {
 				return false
 			}
 		}
-		return value != g.user.Load().authorization
+		return token != g.user.Load().access.token
 	}
 	password := codeStudioPortPassword(value)
 	return password < 0 || (g.mode != codeStudioPortPath && g.asked.Load()&(1<<password) != 0 && !g.guarded())
