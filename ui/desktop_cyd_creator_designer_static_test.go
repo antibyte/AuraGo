@@ -12,6 +12,8 @@ var cydDesignerMarkers = map[string][]string{
 	"cyd-creator-geometry.js":         {"P.geometry = {", "function snapMove(", "function resizeRect(", "function distribute("},
 	"cyd-creator-model.js":            {"P.model = {", "function createStore(", "coalesceMs", "RESERVED_NAMES", "function applyOps("},
 	"cyd-creator-render.js":           {"P.render = {", "function widget(spec, w, theme, assetUrl, opts)", "'image-rendering': 'pixelated'"},
+	"cyd-creator-ui.js":               {"P.ui = {", "function setBusy("},
+	"cyd-creator-thumbs.js":           {"P.thumbs = {", "function pcbOf("},
 	"cyd-creator-canvas.js":           {"P.designerCanvas = {", "cydc-device-frame", "dataset.ccWidgetId", "dataset.ccScreenId"},
 	"cyd-creator-interact.js":         {"P.designerInteract = {", "function startPaletteDrag(", "function handleKey("},
 	"cyd-creator-palette.js":          {"P.designerPalette = {", "'data-cc-palette': s.type"},
@@ -56,7 +58,7 @@ func TestCYDCreatorDesignerStaticContracts(t *testing.T) {
 					t.Errorf("%s calls a native dialog: %q", name, text[m[0]:m[1]])
 				}
 			}
-			if name == "cyd-creator-render.js" || name == "cyd-creator-canvas.js" || name == "cyd-creator-interact.js" {
+			if name == "cyd-creator-render.js" || name == "cyd-creator-ui.js" || name == "cyd-creator-canvas.js" || name == "cyd-creator-interact.js" {
 				if found := hex.FindString(text); found != "" {
 					t.Errorf("%s hard-codes the colour %s; device colours come from the API themes", name, found)
 				}
@@ -64,7 +66,7 @@ func TestCYDCreatorDesignerStaticContracts(t *testing.T) {
 		})
 	}
 	t.Run("css", func(t *testing.T) {
-		css := readDesktopAssetText(t, "css/desktop-app-cyd-creator.css")
+		css := cydCreatorCSS(t, readDesktopAssetText)
 		for _, marker := range []string{"CYD Creator designer (plan 4b) — begin", "CYD Creator designer (plan 4b) — end", "font-family: 'CYD Montserrat'", "font-family: 'CYD JetBrains Mono'", ".cydc-device-frame", ".cydc-handle-se", "@media (prefers-reduced-motion: reduce)"} {
 			if !strings.Contains(css, marker) {
 				t.Errorf("desktop-app-cyd-creator.css misses %q", marker)
@@ -252,8 +254,9 @@ func cydTargets(rule cydCSSRule, class string) bool {
 }
 
 // checkCYDDesignerStageMetrics pins the canvas geometry that fitZoom in cyd-creator-canvas.js
-// subtracts, in every rule of the section: the stage padding is PAD, the device frame's padding is
-// BEZEL, and the device label's margin-top + min-height is LABEL_H.
+// subtracts, in every rule of the section: the stage padding is PAD (a small stage may lower its
+// padding-block), the device frame's padding is
+// BEZEL on the long sides and BEZEL_SIDE on the short ones, and the device label's margin-top + min-height is LABEL_H.
 func checkCYDDesignerStageMetrics(t *testing.T, section string) {
 	t.Helper()
 	canvas := readDesktopAssetText(t, "js/desktop/apps/cyd-creator-canvas.js")
@@ -265,6 +268,7 @@ func checkCYDDesignerStageMetrics(t *testing.T, section string) {
 		return m[1]
 	}
 	rules := cydCSSRules(section)
+	long, short := constant("BEZEL")+"px", constant("BEZEL_SIDE")+"px"
 	for _, pin := range []struct{ constant, class string }{{"PAD", "cydc-canvas-stage"}, {"BEZEL", "cydc-device-frame"}} {
 		want := constant(pin.constant) + "px"
 		found := false
@@ -277,6 +281,20 @@ func checkCYDDesignerStageMetrics(t *testing.T, section string) {
 					continue
 				}
 				found = true
+				if pin.constant == "BEZEL" {
+					// the board is wider on its short sides: left and right, or top and bottom in portrait
+					if want = long + " " + short; strings.Contains(rule.selector, "portrait") {
+						want = short + " " + long
+					}
+				}
+				if pin.constant == "PAD" && d[0] == "padding-block" {
+					// a small stage may pad less than fitZoom subtracts (the fit stays on the safe side), never more
+					n, err := strconv.Atoi(strings.TrimSuffix(d[1], "px"))
+					if limit, _ := strconv.Atoi(constant("PAD")); err != nil || n < 0 || n > limit {
+						t.Errorf("%s { %s: %s } must be whole px up to %s (cyd-creator-canvas.js PAD, used by fitZoom)", rule.selector, d[0], d[1], want)
+					}
+					continue
+				}
 				if d[0] != "padding" || d[1] != want {
 					t.Errorf("%s { %s: %s } must be padding: %s (cyd-creator-canvas.js %s, used by fitZoom)", rule.selector, d[0], d[1], want, pin.constant)
 				}

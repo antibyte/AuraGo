@@ -43,7 +43,7 @@ const sandbox = {
 };
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
-for (const file of ['cyd-creator-core.js', 'cyd-creator-api.js', 'cyd-creator-events.js']) {
+for (const file of ['cyd-creator-core.js', 'cyd-creator-api.js', 'cyd-creator-events.js', 'cyd-creator-ui.js', 'cyd-creator-thumbs.js']) {
     const full = path.join(apps, file);
     vm.runInContext(fs.readFileSync(full, 'utf8'), sandbox, { filename: full });
 }
@@ -888,10 +888,14 @@ function attachedHost() {
     const buttons = confirm.el.querySelectorAll('button');
     eq('stacked dialogs share one key listener', docKeys.length, 1);
     check('the newest dialog takes the focus', sandbox.document.activeElement === buttons[0]);
+    // the header's close button is the dialog's last button: the first focus stays on the first action
+    eq('the dialog ends with its close button', [buttons.length, buttons[2].dataset.ccDialogClose, buttons[2].getAttribute('aria-label') !== ''], [3, '', true]);
     pressKey('Tab');
     const second = sandbox.document.activeElement === buttons[1];
     pressKey('Tab');
-    check('Tab cycles inside the newest dialog only', second && sandbox.document.activeElement === buttons[0]);
+    const third = sandbox.document.activeElement === buttons[2];
+    pressKey('Tab');
+    check('Tab cycles inside the newest dialog only', second && third && sandbox.document.activeElement === buttons[0]);
     pressKey('Escape');
     eq('Escape closes only the newest dialog', [confirm.closed, versions.closed], [true, false]);
     pressKey('Escape');
@@ -1538,6 +1542,10 @@ async function makeAgent(opts) {
 }
 
 // ── start screen (cyd-creator-home.js) on the fake DOM ──
+if (fs.existsSync(path.join(apps, 'cyd-creator-newproject.js'))) {
+    const full = path.join(apps, 'cyd-creator-newproject.js');
+    vm.runInContext(fs.readFileSync(full, 'utf8'), sandbox, { filename: full });
+}
 {
     const full = path.join(apps, 'cyd-creator-home.js');
     vm.runInContext(fs.readFileSync(full, 'utf8'), sandbox, { filename: full });
@@ -1697,6 +1705,10 @@ function rejectable() {
 }
 
 // ── window (cyd-creator-app.js) on the fake DOM: the real modules against a stubbed P.api ──
+for (const file of ['cyd-creator-toolbar.js', 'cyd-creator-panes.js']) {
+    const full = path.join(apps, file);
+    vm.runInContext(fs.readFileSync(full, 'utf8'), sandbox, { filename: full });
+}
 {
     const full = path.join(apps, 'cyd-creator-app.js');
     vm.runInContext(fs.readFileSync(full, 'utf8'), sandbox, { filename: full });
@@ -2425,6 +2437,41 @@ function holdLayout() {
         P.serial.manager = savedMgr;
         if (hadNav) sandbox.navigator = prevNav; else delete sandbox.navigator;
     }
+}
+// ── redesign: first-use dock fold and the pane bar ──
+{
+    // Nothing saved: a low window folds the dock without saving that as the user's choice.
+    const d = makeDock(null, null, null, 500);
+    eq('a low window starts with the dock folded and saves nothing', [d.dock.el.classList.contains('is-collapsed'), d.prefs()], [true, {}]);
+    d.inst.designer = {};
+    d.inst.mode = 'code';
+    d.inst.root.clientHeight = 900;
+    d.inst.bus.emit('mode:changed', 'code');
+    eq('until the user chooses, the window decides again', d.dock.el.classList.contains('is-collapsed'), false);
+    d.dock.show('log');
+    d.inst.mode = 'design';
+    d.inst.bus.emit('mode:changed', 'design');
+    eq('a tab the user showed stays open in the designer', d.dock.el.classList.contains('is-collapsed'), false);
+    d.dock.dispose();
+    const saved = makeDock({ collapsed: false, tab: 'log' }, null, null, 500);
+    eq('a saved open dock stays open in a low window', saved.dock.el.classList.contains('is-collapsed'), false);
+    saved.dock.dispose();
+}
+{
+    const a = await makeApp({ projectId: 'ccp_1' });
+    const pane = id => a.find('ccPaneTab', id);
+    const bench = () => findNode(a.inst.root, n => n.dataset && n.dataset.ccPane !== undefined);
+    const start = bench().dataset.ccPane;
+    pane('agent').click();
+    const picked = [bench().dataset.ccPane, pane('agent').getAttribute('aria-selected')];
+    pane('agent').click();
+    const folded = bench().dataset.ccPane;
+    a.find('ccAction', 'mode-code').click();
+    await settle();
+    eq('the pane bar picks one sheet, folds it on a second press and follows the mode',
+        [start, picked, folded, pane('files').hidden, pane('screens').hidden],
+        ['properties', ['agent', 'true'], 'none', false, true]);
+    a.dispose();
 }
 console.warn = consoleWarn;
 

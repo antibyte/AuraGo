@@ -362,8 +362,8 @@
             // Arrows nudge 1 px (Shift: 8 px); the store joins a burst into one undo step.
             const delta = G.nudgeDelta(key, event.shiftKey);
             if (delta) return d.selection.length || gesture ? () => c.nudge(delta.x, delta.y) : null;
-            if (key === '+' || key === '=') return () => d.setZoom((d.zoom || 1) + 1);
-            if (key === '-') return () => d.setZoom((d.zoom || 1) - 1);
+            if (key === '+' || key === '=') return () => d.setZoom(G.stepZoom(d.zoom || 1, 1));
+            if (key === '-') return () => d.setZoom(G.stepZoom(d.zoom || 1, -1));
             if (key === '0') return () => canvas.fit(true);
             return null;
         }
@@ -393,12 +393,26 @@
             return true;
         }
 
+        // Hovering outlines the widget under the pointer and shows the position in the status strip.
+        function onHover(event) {
+            if (typeof canvas.showHover !== 'function') return;
+            const over = !gesture && event.pointerType !== 'touch' && event.target && event.target.closest ? event.target : null;
+            const wEl = over && !locked() ? over.closest('[data-cc-widget-id]') : null;
+            canvas.showHover(wEl ? wEl.dataset.ccWidgetId : '');
+            canvas.showPointer(over ? canvas.clientToWorld(event.clientX, event.clientY) : null);
+        }
         bag.on(canvas.viewport, 'pointerdown', onPointerDown);
+        bag.on(canvas.viewport, 'pointermove', onHover);
+        bag.on(canvas.viewport, 'pointerleave', () => {
+            if (typeof canvas.showHover !== 'function') return;
+            canvas.showHover('');
+            canvas.showPointer(null);
+        });
         bag.on(canvas.viewport, 'wheel', event => {
             if (!event.ctrlKey && !event.metaKey) return;
             event.preventDefault();
             const step = event.deltaY < 0 ? 1 : (event.deltaY > 0 ? -1 : 0);
-            if (step) d.setZoom((d.zoom || 1) + step);
+            if (step) d.setZoom(G.stepZoom(d.zoom || 1, step));
         }, { passive: false });
         bag.on(canvas.viewport, 'dblclick', event => {
             if (locked() || gesture) return;
@@ -411,6 +425,7 @@
             for (const key of ['prop:text', 'prop:title', 'name']) {
                 const field = rootEl.querySelector('[data-cc-field="' + key + '"]');
                 if (field && !field.disabled) {
+                    for (let n = field.parentNode; n; n = n.parentNode) if (typeof n.ccSetOpen === 'function') n.ccSetOpen(true);
                     field.focus();
                     if (typeof field.select === 'function') field.select();
                     break;

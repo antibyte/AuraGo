@@ -168,11 +168,20 @@
     }
 
     P.format = {
+        // number writes v with the language's decimal sign and digits decimals; min drops trailing zeros down to that count.
+        number(v, digits, min) {
+            const n = Number(v) || 0;
+            try {
+                return new Intl.NumberFormat(locale(), { minimumFractionDigits: min == null ? digits : min, maximumFractionDigits: digits, useGrouping: false }).format(n);
+            } catch (_) {
+                return n.toFixed(digits);
+            }
+        },
         bytes(n) {
             const v = Number(n) || 0;
             if (v < 1024) return v + ' B';
-            if (v < 1024 * 1024) return (v / 1024).toFixed(1) + ' KiB';
-            return (v / 1024 / 1024).toFixed(2) + ' MiB';
+            if (v < 1024 * 1024) return P.format.number(v / 1024, 1, 0) + ' KiB';
+            return P.format.number(v / 1024 / 1024, 2, 0) + ' MiB';
         },
         percent(used, total) {
             const u = Number(used) || 0;
@@ -526,6 +535,38 @@
         if (entry) entry.onKey(event);
     }
 
+    // closeButton is the header's close icon. It takes the focus and sends a real Escape, so it does
+    // exactly what the key does, including a module's guard (flashing keeps its dialog open).
+    function closeButton(close) {
+        const label = P.i18n(null)('cyd_creator.app.close');
+        const spec = { label, icon: 'close', cls: 'cydc-dialog-close', dataset: { ccDialogClose: '' } };
+        const button = P.ui ? P.ui.iconButton(spec)
+            : P.util.el('button', { type: 'button', class: 'cydc-icon-btn cydc-dialog-close', 'aria-label': label, title: label, dataset: spec.dataset });
+        button.addEventListener('click', () => {
+            button.focus();
+            if (typeof KeyboardEvent === 'function' && typeof button.dispatchEvent === 'function') {
+                button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+            } else close();
+        });
+        return button;
+    }
+
+    // watchOverflow marks a dialog whose body scrolls (the footer then gets its hairline). Without
+    // observers (Node tests) nothing is watched. Returns the cleanup.
+    function watchOverflow(dialog, body) {
+        if (typeof ResizeObserver !== 'function' || typeof MutationObserver !== 'function') return () => {};
+        const sizes = new ResizeObserver(() => dialog.classList.toggle('is-scrollable', body.scrollHeight > body.clientHeight + 1));
+        const observe = () => {
+            sizes.disconnect();
+            sizes.observe(body);
+            Array.from(body.children).forEach(child => sizes.observe(child));
+        };
+        const content = new MutationObserver(observe);
+        content.observe(body, { childList: true, subtree: true });
+        observe();
+        return () => { sizes.disconnect(); content.disconnect(); };
+    }
+
     // P.dialog.open(host, spec) shows a modal inside host (the app root, so it stays in the window).
     // spec: {title, body (Node or array), actions: [{id, label, kind: 'primary'|'danger'|'', disabled}],
     // onAction(id, dialog), className, owner}. Escape, the backdrop and an action without onAction
@@ -540,24 +581,27 @@
         const titleId = util.uid('cc_dlg');
         const errorBox = util.el('p', { class: 'cydc-dialog-error', role: 'alert', hidden: true });
         const actions = util.el('div', { class: 'cydc-dialog-actions' });
+        const body = util.el('div', { class: 'cydc-dialog-body' }, s.body || null);
         const dialog = util.el('div', {
             class: 'cydc-dialog' + (s.className ? ' ' + s.className : ''),
             role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId
         },
         util.el('h2', { class: 'cydc-dialog-title', id: titleId, text: s.title || '' }),
-        util.el('div', { class: 'cydc-dialog-body' }, s.body || null),
+        body,
         errorBox,
         actions);
         const backdrop = util.el('div', { class: 'cydc-modal-backdrop' }, dialog);
         let closed = false;
         let entry = null;
         let release = () => {};
+        let unwatch = () => {};
         const api = {
             el: dialog,
             close(value) {
                 if (closed) return;
                 closed = true;
                 release();
+                unwatch();
                 const index = openDialogs.indexOf(entry);
                 if (index >= 0) openDialogs.splice(index, 1);
                 if (!openDialogs.length) document.removeEventListener('keydown', onDialogKey, true);
@@ -589,6 +633,8 @@
             });
             actions.appendChild(button);
         });
+        const dismiss = closeButton(() => api.close(null));
+        dialog.appendChild(dismiss);
         function focusables() {
             return Array.from(dialog.querySelectorAll('button,input,select,textarea,[tabindex]:not([tabindex="-1"]),a[href]'))
                 .filter(node => !node.disabled && node.getClientRects().length > 0);
@@ -615,8 +661,10 @@
         if (!openDialogs.length) document.addEventListener('keydown', onDialogKey, true);
         openDialogs.push(entry);
         host.appendChild(backdrop);
-        const first = dialog.querySelector('[autofocus]') || focusables()[0];
-        if (first) first.focus();
+        // The close button is never the first focus.
+        const first = dialog.querySelector('[autofocus]') || focusables().find(node => node !== dismiss) || dismiss;
+        first.focus();
+        unwatch = watchOverflow(dialog, body);
         api.promise = promise;
         if (s.owner && typeof s.owner.add === 'function') release = adoptDialog(s.owner, api);
         return api;

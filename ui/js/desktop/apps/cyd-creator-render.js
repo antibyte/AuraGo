@@ -585,7 +585,7 @@
             // title shows the screen title; Wi-Fi/clock follow the project settings when given.
             const set = x.settings;
             const parts = [];
-            if (x.bool('show_wifi') && (!set || set.wifi !== 'off')) parts.push(h('span', { class: 'cydc-glyph' }, symbolGlyph('wifi')));
+            if (x.bool('show_wifi') && (!set || set.wifi !== 'off')) parts.push(h('span', { class: 'cydc-glyph' }, icon('wifi')));
             if (x.bool('show_clock') && (!set || set.statusbar_clock === true)) parts.push(h('span', {}, '12:34'));
             const bw = x.c.bw === null ? (x.c.tk.border_width || 0) : x.c.bw;
             return h('div', { style: box(Object.assign({}, x.font, { display: 'flex', 'align-items': 'center', 'justify-content': 'space-between', gap: '8px', padding: '0 6px', color: x.c.text, background: fill(x.c, x.c.tk.surface), 'border-bottom': bw > 0 ? bw + 'px solid ' + x.c.border : 'none', 'border-radius': own(x.c.ownRadius, 0) + 'px', 'white-space': 'nowrap', 'font-size': smallSize((x.theme && x.theme.font_size) || 16) + 'px' })) },
@@ -634,7 +634,7 @@
             h('div', { style: center({ height: '36px', background: tk.accent, color: tk.on_accent, 'border-radius': (tk.radius || 0) + 'px' }) }, t('cyd_creator.designer.system_wifi_on_device')));
     }
 
-    // Chrome icons of the designer panels (24px stroke paths, currentColor).
+    // Chrome icons of the app (24 px grid stroke paths, currentColor), drawn by icon() and the shared primitives.
     const ICONS = {
         'zoom-out': 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM20 20l-4-4M8 11h6',
         'zoom-in': 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM20 20l-4-4M8 11h6M11 8v6',
@@ -648,8 +648,8 @@
         'align-bottom': 'M3 20h18M7 6h4v10H7zM14 10h4v6h-4z',
         'distribute-h': 'M4 4v16M20 4v16M9 8h6v8H9z',
         'distribute-v': 'M4 4h16M4 20h16M8 9h8v6H8z',
-        'z-front': 'M9 9h11v11H9zM4 15V4h11',
-        'z-back': 'M4 4h11v11H4zM9 18v2h11V9h-2',
+        'z-front': 'M5 4h14M12 20V8.5M6.5 14l5.5-5.5 5.5 5.5',
+        'z-back': 'M5 20h14M12 4v11.5M6.5 10l5.5 5.5 5.5-5.5',
         'z-forward': 'M12 19V5M6 11l6-6 6 6',
         'z-backward': 'M12 5v14M6 13l6 6 6-6',
         lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',
@@ -667,7 +667,96 @@
         code: 'M8 7l-5 5 5 5M16 7l5 5-5 5',
         undo: 'M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11',
         redo: 'M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13',
-        close: 'M6 6l12 12M18 6L6 18'
+        close: 'M6 6l12 12M18 6L6 18',
+        // Direction, state and commands.
+        'chevron-left': 'M15 5l-7 7 7 7',
+        'chevron-right': 'M9 5l7 7-7 7',
+        'chevron-down': 'M5 9l7 7 7-7',
+        'chevron-up': 'M5 15l7-7 7 7',
+        'arrow-right': 'M4 12h15M13 6l6 6-6 6',
+        check: 'M5 12.5l4.5 4.5L19 7.5',
+        'check-circle': 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0 -18zM8 12.2l2.8 2.8L16 9.5',
+        info: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0 -18zM12 11v5.5M12 7.6h.01',
+        alert: 'M10.3 4.3L2.7 17.5a2 2 0 0 0 1.7 3h15.2a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0zM12 9.5v4.5M12 17.2h.01',
+        error: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0 -18zM12 7.5v5.8M12 16.4h.01',
+        search: 'M11 4.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0 -13zM15.8 15.8L20.5 20.5',
+        more: 'M5 11a1 1 0 1 0 0 2a1 1 0 1 0 0 -2zM12 11a1 1 0 1 0 0 2a1 1 0 1 0 0 -2zM19 11a1 1 0 1 0 0 2a1 1 0 1 0 0 -2z',
+        history: 'M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.4M3.5 3.8v4.6h4.6M12 7.5V12l3.2 2',
+        restore: 'M4 12a8 8 0 1 0 2.4-5.7L4 8.5M4 3.5v5h5',
+        reset: 'M20 12a8 8 0 1 1-2.4-5.7L20 8.5M20 3.5v5h-5',
+        export: 'M12 14V3.5M8 7.5l4-4 4 4M8 11H5v9.5h14V11h-3',
+        import: 'M12 3.5V14M8 10l4 4 4-4M8 8H5v12.5h14V8h-3',
+        download: 'M12 3.5V15M7 10.5l5 5 5-5M4.5 20.5h15',
+        external: 'M14 4h6v6M20 4l-8.5 8.5M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5',
+        attach: 'M20 11.5l-7.9 7.9a5 5 0 0 1-7.1-7.1l8.4-8.4a3.35 3.35 0 0 1 4.75 4.75l-8.4 8.4a1.7 1.7 0 0 1-2.4-2.4l7.6-7.6',
+        send: 'M21 3L10.5 13.5M21 3l-6.8 18-3.7-7.5L3 9.8z',
+        play: 'M7.5 4.5L19 12 7.5 19.5z',
+        pause: 'M8.5 5v14M15.5 5v14',
+        clear: 'M4 6h16M4 12h9M4 18h7M15.5 14.5l5 5M20.5 14.5l-5 5',
+        eraser: 'M8.5 20l-4.8-4.8a1.5 1.5 0 0 1 0-2.1l9.4-9.4a1.5 1.5 0 0 1 2.1 0l5.1 5.1a1.5 1.5 0 0 1 0 2.1L11.4 20zM8.5 20H21M8.5 8.5l7 7',
+        rename: 'M12 6H4v12h8M18 6h2v12h-2M15 4v16M13 4h4M13 20h4M7.5 12H11',
+        move: 'M12 3v18M3 12h18M9.5 5.5L12 3l2.5 2.5M9.5 18.5L12 21l2.5-2.5M5.5 9.5L3 12l2.5 2.5M18.5 9.5L21 12l-2.5 2.5',
+        magnet: 'M5 4h4.5v8a2.5 2.5 0 0 0 5 0V4H19v8a7 7 0 0 1-14 0zM5 8h4.5M14.5 8H19',
+        target: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0 -17zM12 8a4 4 0 1 0 0 8a4 4 0 1 0 0 -8zM12 12h.01',
+        // Places, tools and hardware.
+        home: 'M3.5 11L12 3.8l8.5 7.2M5.5 9.5V20h13V9.5M10 20v-5.5h4V20',
+        devices: 'M3 10h12v8H3zM6 21h6M9 18v3M15 7a3 3 0 0 1 3 3M15 3.5a6.5 6.5 0 0 1 6.5 6.5',
+        flash: 'M13.5 2.5L5 13.5h6L10.5 21.5 19 10.5h-6z',
+        hammer: 'M11 6.5L13.5 4c1.6-1.2 3.6-1.2 5 .2l2.3 5.3-2.8 2.8-1.7-1.7-1.7 1.7-4.4-4.4zM11.6 9.7l-7.9 7.9a1.8 1.8 0 0 0 2.6 2.6l7.9-7.9',
+        'layout-design': 'M7.5 3v18M16.5 3v18M3 7.5h18M3 16.5h18',
+        sliders: 'M4 6.5h9M17 6.5h3M15 4.5v4M4 12h3M11 12h9M9 10v4M4 17.5h11M19 17.5h1M17 15.5v4',
+        sparkles: 'M10 4.5l1.7 4.8 4.8 1.7-4.8 1.7L10 17.5l-1.7-4.8L3.5 11l4.8-1.7zM18 3v4M16 5h4M18 16v4M16 18h4',
+        terminal: 'M3 5h18v14H3zM7 9.5l3 2.5-3 2.5M12.5 15H17',
+        activity: 'M3 12h4l3-7.5 4 15 3-7.5h4',
+        folder: 'M3 6a1 1 0 0 1 1-1h5l2 2.5h9a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z',
+        file: 'M14 3H6v18h12V7zM14 3v4h4',
+        'file-plus': 'M14 3H6v18h12V7zM14 3v4h4M12 11v6M9 14h6',
+        'file-code': 'M14 3H6v18h12V7zM14 3v4h4M10.5 11.5L8.5 14l2 2.5M13.5 11.5l2 2.5-2 2.5',
+        'file-header': 'M14 3H6v18h12V7zM14 3v4h4M9.5 11v6.5M14.5 11v6.5M9.5 14.2h5',
+        'file-config': 'M14 3H6v18h12V7zM14 3v4h4M9 12.5h6M9 16.5h6M11 11v3M13.5 15v3',
+        usb: 'M9 3h6v5H9zM7 8h10v7a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3zM12 18v3.5M10.8 5.5h.01M13.2 5.5h.01',
+        plug: 'M9 3v5M15 3v5M6 8h12v3.5a6 6 0 0 1-12 0zM12 17.5V21',
+        unplug: 'M7.5 10.5l6 6-1.8 1.8a4.24 4.24 0 0 1-6-6zM10.5 7.5l1.8-1.8a4.24 4.24 0 0 1 6 6l-1.8 1.8zM5.7 18.3L3 21M18.3 5.7L21 3',
+        wifi: 'M2.5 9a14 14 0 0 1 19 0M5.8 12.6a9.2 9.2 0 0 1 12.4 0M9.1 16.1a4.4 4.4 0 0 1 5.8 0M12 19.5h.01',
+        signal: 'M5 19.5v-3M9.7 19.5v-7M14.3 19.5V9M19 19.5V4.5',
+        clock: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0 -18zM12 7v5l3.5 2',
+        chip: 'M7 7h10v10H7zM10 10h4v4h-4zM9.5 3.5V7M14.5 3.5V7M9.5 17v3.5M14.5 17v3.5M3.5 9.5H7M3.5 14.5H7M17 9.5h3.5M17 14.5h3.5',
+        memory: 'M3 6.5h18v9H3zM6 15.5V19M10 15.5V19M14 15.5V19M18 15.5V19M7 9.5v3M12 9.5v3M17 9.5v3',
+        'cloud-off': 'M3 3l18 18M7.6 7.8A5.6 5.6 0 0 0 7 19h10.5M10.4 5.6A6 6 0 0 1 17.8 10a4.5 4.5 0 0 1 2.9 7.7',
+        'dot-circle': 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0 -17zM12 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0 -5zM12 11a1 1 0 1 0 0 2a1 1 0 1 0 0 -2z',
+        timeline: 'M6 5.5a2 2 0 1 0 0 4a2 2 0 1 0 0 -4zM6 14.5a2 2 0 1 0 0 4a2 2 0 1 0 0 -4zM6 2.5v3M6 9.5v5M6 18.5v3M12 7.5h9M12 16.5h6',
+        layers: 'M12 3l9 4.8-9 4.8-9-4.8zM3 12l9 4.8 9-4.8M3 16.2L12 21l9-4.8',
+        screens: 'M8 8V4h13v11h-4M3 8h14v11H3z',
+        palette: 'M12 3a9 9 0 1 0 0 18c1.3 0 2-.8 2-1.8 0-1.2-1-1.5-1-2.5s.8-1.7 1.9-1.7H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3zM7.5 11.5h.01M9.8 7.6h.01M14.3 7.6h.01M17 11h.01',
+        image: 'M4 5h16v14H4zM4 16.5l5-5 4 4 2.5-2.5 4.5 4.5M15.5 8.2a1.3 1.3 0 1 0 0 2.6a1.3 1.3 0 1 0 0 -2.6z',
+        // Widget types of the catalog (palette, layers, inspector).
+        'w-label': 'M5 7.5v-3h14v3M12 4.5v15M9 19.5h6',
+        'w-button': 'M6 7h12a3 3 0 0 1 3 3v4a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-4a3 3 0 0 1 3-3zM8 12h8',
+        'w-image': 'M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM4 17l5-5 5 5M13 16l2.5-2.5L20 18M15 7.5a1.3 1.3 0 1 0 0 2.6a1.3 1.3 0 1 0 0 -2.6z',
+        'w-panel': 'M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7.5 7.5h5',
+        'w-line': 'M6.5 17.5l11-11M5 17a2 2 0 1 0 0 4a2 2 0 1 0 0 -4zM19 3a2 2 0 1 0 0 4a2 2 0 1 0 0 -4z',
+        'w-switch': 'M8 6.5h8a5.5 5.5 0 0 1 0 11H8a5.5 5.5 0 0 1 0-11zM16 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0 -5z',
+        'w-checkbox': 'M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 12.2l2.8 2.8L16 9.5',
+        'w-slider': 'M3 12h9M18 12h3M15 9a3 3 0 1 0 0 6a3 3 0 1 0 0 -6z',
+        'w-arc': 'M6.34 17.66a8 8 0 1 1 13.3-3.2M18.9 17.7a1.9 1.9 0 1 1-3.8 0a1.9 1.9 0 0 1 3.8 0z',
+        'w-dropdown': 'M5 6h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM7 12h4.5M14 10.8l2.2 2.4 2.2-2.4',
+        'w-roller': 'M4 8.5h16v7H4zM9 12h6M9 4.8L12 2.5l3 2.3M9 19.2l3 2.3 3-2.3',
+        'w-textarea': 'M3 5.5h18v13H3zM7.5 9v6M6 9h3M6 15h3M12 12h5',
+        'w-spinbox': 'M3 6h18v12H3zM6.5 12h5M14.5 10.5l2-2 2 2M14.5 13.5l2 2 2-2',
+        'w-keypad': 'M6 4.9a1.1 1.1 0 1 0 0 2.2a1.1 1.1 0 1 0 0 -2.2zM12 4.9a1.1 1.1 0 1 0 0 2.2a1.1 1.1 0 1 0 0 -2.2zM18 4.9a1.1 1.1 0 1 0 0 2.2a1.1 1.1 0 1 0 0 -2.2zM6 10.9a1.1 1.1 0 1 0 0 2.2a1.1 1.1 0 1 0 0 -2.2zM12 10.9a1.1 1.1 0 1 0 0 2.2a1.1 1.1 0 1 0 0 -2.2zM18 10.9a1.1 1.1 0 1 0 0 2.2a1.1 1.1 0 1 0 0 -2.2zM6 16.9a1.1 1.1 0 1 0 0 2.2a1.1 1.1 0 1 0 0 -2.2zM12 16.9a1.1 1.1 0 1 0 0 2.2a1.1 1.1 0 1 0 0 -2.2zM18 16.9a1.1 1.1 0 1 0 0 2.2a1.1 1.1 0 1 0 0 -2.2z',
+        'w-bar': 'M6 8.5h12a3.5 3.5 0 0 1 0 7H6a3.5 3.5 0 0 1 0-7zM6.5 12H13',
+        'w-spinner': 'M20.5 12a8.5 8.5 0 1 1-5.9-8.1',
+        'w-led': 'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0 -8zM12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8',
+        'w-chart': 'M4 4v16h16M7 15l4-5 3 3 5-6.5',
+        'w-gauge': 'M5.6 18.4a9 9 0 1 1 12.8 0M12 12l4.2-4.2M12 10.4a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0 -3.2z',
+        'w-table': 'M4 4h16v16H4zM4 9.5h16M4 14.8h16M10.5 9.5V20',
+        'w-qrcode': 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.5v2.5M20 14v.01M14 20h.01M17.5 17.5H20V20h-2.5z',
+        'w-tabview': 'M3 9h18v11H3zM3 9V4h6v5M9 4h6v5',
+        'w-list': 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01',
+        'w-msgbox': 'M3 4.5h18v15H3zM3 9h18M6.5 12.5h11M13 16h4.5',
+        'w-canvas': 'M4 8V4h4M11 4h2M16 4h4v4M20 11v2M20 16v4h-4M13 20h-2M8 20H4v-4M4 13v-2M8 15l3-4 2 2.5 3-4',
+        'w-statusbar': 'M3 4.5h18v15H3zM3 9.5h18M6 7h5M15 7h.01M18 7h.01',
+        'w-unknown': 'M4 8V4h4M11 4h2M16 4h4v4M20 11v2M20 16v4h-4M13 20h-2M8 20H4v-4M4 13v-2M9.8 9.8a2.3 2.3 0 1 1 3.2 2.1c-.7.3-1 .8-1 1.6M12 16.5h.01'
     };
     function icon(name, cls) {
         return h('svg', { class: 'cydc-icon' + (cls ? ' ' + cls : ''), viewBox: '0 0 24 24', width: '16', height: '16', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' }, h('path', { d: ICONS[name] || ICONS.close }));
