@@ -55,7 +55,7 @@ VIEW_AGREE = 0.05                           # most the share of changed pixels o
 CHANGE_MIN = 0.12                           # a livery changes a pixel visibly when a colour channel moves by more than this
 REGISTER_IOU = 0.98                         # least overlap of a picture's silhouette and the model's through its camera
 SPRITE_LONG = {"top": 640, "side": 768, "hero": 1100}
-BUDGET = {"ship_glb": 2 * 1048576, "models": 30 * 1048576, "sprites": 5 * 1048576}
+BUDGET = {"ship_glb": 2 * 1048576, "models": 34 * 1048576, "sprites": 5 * 1048576}
 
 LICENSE = """AuraGo StarTrader model pack
 
@@ -66,6 +66,16 @@ assets/startrader/: by reconstruction from the three views, or by VARCO 3D image
 the three-quarter painting, then aligned, reduced and packed in Blender. Prompts, source
 hashes and generation records: assets/startrader/ships/provenance.json. No third-party scans,
 textures, meshes or fonts were used.
+
+The star whale and the five mining rocks (whale.glb, rocks.glb) start as pictures painted with
+Codex CLI image generation. Tripo Studio made the models from them (paid plan of the account
+holder, whose usage terms apply); Blender levelled, reduced and baked them. Prompts and model
+ids: assets/startrader/living/generation.json.
+
+The music and the recorded effects in audio/ were generated with ElevenLabs by the account
+holder under a paid plan, then cut, looped and levelled offline. The usage terms of that plan
+apply to these files instead of the licence below; they contain no third-party recordings.
+Prompts: assets/startrader/audio/generation.json.
 
 Copyright (c) 2026 AuraGo contributors
 
@@ -683,7 +693,7 @@ def pack(args):
     with open(os.path.join(PACK, "LICENSE.txt"), "w", encoding="utf-8", newline="\n") as fh:
         fh.write(LICENSE)
     for name in sorted(os.listdir(PACK)):
-        if name == "manifest.json":
+        if name == "manifest.json" or os.path.isdir(os.path.join(PACK, name)):
             continue
         manifest["files"].append(file_entry(name))
     manifest["pictures"] = [{"name": n, "bytes": os.path.getsize(os.path.join(SPRITES, n)),

@@ -5,6 +5,7 @@ are equal, and <code>And</code> combines two conditions. This chapter lists ever
 one does with each type, and gives the precedence table that the parser uses. When an expression has more than one
 operator, the precedence table decides which operation runs first. Values and their types are described in <a class="wbm-xref" href="#types" data-anchor="types">types</a>.</p>
 <h2 id="operators--arithmetic">Arithmetic</h2>
+<p>Integer values support <code>&lt;&lt;</code> and <code>&gt;&gt;</code>. Right shift preserves the sign. Shift counts use the low five bits for 32-bit integers and the low six bits for Long. Compound assignments include <code>And=</code>, <code>Or=</code>, <code>Xor=</code>, <code>Mod=</code>, <code>&lt;&lt;=</code> and <code>&gt;&gt;=</code>.</p>
 <p>The arithmetic operators are <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, <code>\</code>, <code>Mod</code> and <code>^</code>. Unary <code>-</code> and <code>+</code> change the sign of one value.</p>
 <ul>
 <li><code>+</code>, <code>-</code> and <code>*</code> give the wider of their two operand types, so two <code>Integer</code> values give an <code>Integer</code>, and an

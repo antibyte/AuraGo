@@ -364,5 +364,14 @@
   "config.nano.off": "Désactivé",
   "config.nano.fallback": "Relais sur le processeur",
   "config.nano.confirm_remove": "Supprimer le modèle local, le moteur et les téléchargements en cache ?",
+  "config.nano.help_mode": "Définit ce qui transforme la voix en texte. Cohere Nano est disponible dès qu’il est installé ci-dessous.",
+  "config.nano.help_engine": "Définit sur quoi le modèle s’exécute. Le choix automatique essaie d’abord un processeur graphique adapté.",
+  "config.nano.help_device": "Utile seulement si cet ordinateur a plusieurs périphériques graphiques. Le choix automatique préfère une carte graphique dédiée.",
+  "config.nano.help_cpu_fallback": "La reconnaissance continue alors, mais plus lentement. Si l’option est désactivée, elle signale une erreur tant que le processeur graphique n’est pas disponible.",
+  "config.nano.help_keep_loaded": "L’enregistrement suivant démarre sans attente, mais le modèle occupe de la mémoire. Si l’option est désactivée, il est libéré après chaque tâche.",
+  "config.nano.help_language": "La langue parlée dans les enregistrements. Le choix automatique la détecte.",
+  "config.nano.help_format": "La transcription épurée se lit facilement. Le mot à mot reste au plus près de ce qui a été dit.",
+  "config.nano.help_threads": "Nombre de fils du processeur que la reconnaissance vocale peut utiliser. Le choix automatique en utilise six au maximum.",
+  "config.nano.help_idle": "Libère la mémoire après cette durée sans enregistrement. L’enregistrement suivant met alors plus de temps à démarrer.",
   "config.nano.save_first": "Enregistrez d’abord les modifications de reconnaissance vocale."
 }

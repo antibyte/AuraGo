@@ -17,9 +17,11 @@
 
     // kbd draws one key per part of keys: "+" joins keys ("Ctrl+S"), but a leading "+" is a key
     // itself ("+" alone must not become an empty key). ED.actions.display names Delete and draws ⌘ and ⇧ on macOS.
+    // The caps read as they are printed on a keyboard of the reader's language (Strg, Maj, Espacio).
+    const CAPS = { Ctrl: 'easydrag.ui.key_ctrl', Shift: 'easydrag.ui.key_shift', Space: 'easydrag.ui.key_space' };
     function kbd(esc, keys, t) {
         const text = ED.actions.display(keys, t);
-        return (text.startsWith('+') ? [text] : text.split('+')).map(k => '<kbd>' + esc(k) + '</kbd>').join('<span class="ed-kbd-plus">+</span>');
+        return (text.startsWith('+') ? [text] : text.split('+')).map(k => '<kbd>' + esc(CAPS[k] ? t(CAPS[k]) : k) + '</kbd>').join('<span class="ed-kbd-plus">+</span>');
     }
 
     // Ctrl+K reads "Add a step" while one step is selected: view.search's bound label.

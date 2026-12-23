@@ -21,6 +21,16 @@
     const PREFS_KEY = 'aurago.cydcreator.monitor.v1';
     const STATUS_TONES = { connected: 'ok', flashing: 'warning', lost: 'danger', disconnected: '' };
 
+    // Log level of an ESP-IDF ("E (123) tag:") or Arduino ("[   123][E][file]", "[E]") prefix; words
+    // inside a message never colour a line. ANSI colour codes are not shown.
+    const ANSI = /\x1b\[[0-9;]*m/g;
+    const LEVEL = /^(?:([EWIDV]) \(\d+\)|\[\s*\d+\]\[([EWIDV])\]|\[([EWIDV])\])/;
+    const LEVELS = { E: 'error', W: 'warn', I: 'info', D: 'debug', V: 'debug' };
+    function levelOf(text) {
+        const m = LEVEL.exec(String(text || '').replace(ANSI, ''));
+        return m ? LEVELS[m[1] || m[2] || m[3]] : '';
+    }
+
     // createRing keeps the newest max entries; dropped counts the removed ones.
     function createRing(max) {
         const limit = Math.max(1, Number(max) || MAX_LINES);
@@ -115,25 +125,34 @@
         let renderTimer = 0;
         let copyTimer = 0;
 
-        const statusPill = el('span', { class: 'cydc-pill', role: 'status', dataset: { ccMonitorStatus: 'disconnected' } });
-        const connectBtn = el('button', { type: 'button', class: 'cydc-btn cydc-btn--small cydc-btn--primary', dataset: { ccMonitorAction: 'connect' }, text: t('cyd_creator.monitor.connect') });
-        const disconnectBtn = el('button', { type: 'button', class: 'cydc-btn cydc-btn--small', dataset: { ccMonitorAction: 'disconnect' }, text: t('cyd_creator.monitor.disconnect') });
-        const resetBtn = el('button', { type: 'button', class: 'cydc-btn cydc-btn--small', dataset: { ccMonitorAction: 'reset' }, text: t('cyd_creator.monitor.reset') });
+        const statusPill = el('span', { class: 'cydc-pill cydc-monitor-status', role: 'status', dataset: { ccMonitorStatus: 'disconnected' } });
+        const tool = (action, key, icon, opts) => P.ui.button(Object.assign({ label: t(key), icon, small: true, dataset: { ccMonitorAction: action }, attrs: { title: t(key) } }, opts));
+        const connectBtn = tool('connect', 'cyd_creator.monitor.connect', 'plug', { kind: 'primary' });
+        const disconnectBtn = tool('disconnect', 'cyd_creator.monitor.disconnect', 'unplug');
+        const resetBtn = tool('reset', 'cyd_creator.monitor.reset', 'reset', { kind: 'ghost' });
         const baudSelect = el('select', { class: 'cydc-select', dataset: { ccMonitorBaud: '' }, 'aria-label': t('cyd_creator.monitor.baud') },
             BAUD_RATES.map(rate => el('option', { value: String(rate), selected: rate === Number(prefs.baud), text: t('cyd_creator.monitor.baud_option', { baud: rate }) })));
         const stampBox = el('input', { type: 'checkbox', checked: !!prefs.timestamps, dataset: { ccMonitorTimestamps: '' } });
         const filterInput = el('input', { type: 'search', class: 'cydc-input cydc-monitor-filter', placeholder: t('cyd_creator.monitor.filter'), 'aria-label': t('cyd_creator.monitor.filter'), dataset: { ccMonitorFilter: '' } });
-        const pauseBtn = el('button', { type: 'button', class: 'cydc-btn cydc-btn--small', 'aria-pressed': 'false', dataset: { ccMonitorAction: 'pause' }, text: t('cyd_creator.monitor.pause') });
-        const clearBtn = el('button', { type: 'button', class: 'cydc-btn cydc-btn--small cydc-btn--ghost', dataset: { ccMonitorAction: 'clear' }, text: t('cyd_creator.monitor.clear') });
-        const copyBtn = el('button', { type: 'button', class: 'cydc-btn cydc-btn--small cydc-btn--ghost', dataset: { ccMonitorAction: 'copy' }, text: t('cyd_creator.monitor.copy') });
-        const attachBtn = el('button', { type: 'button', class: 'cydc-btn cydc-btn--small', dataset: { ccMonitorAction: 'attach' }, text: t('cyd_creator.monitor.attach') });
-        const notice = el('p', { class: 'cydc-monitor-notice', hidden: true, dataset: { ccMonitorNotice: '' } });
+        const pauseBtn = tool('pause', 'cyd_creator.monitor.pause', 'pause', { kind: 'ghost' });
+        pauseBtn.setAttribute('aria-pressed', 'false');
+        const clearBtn = tool('clear', 'cyd_creator.monitor.clear', 'eraser', { kind: 'ghost' });
+        const copyBtn = tool('copy', 'cyd_creator.monitor.copy', 'copy', { kind: 'ghost' });
+        const attachBtn = tool('attach', 'cyd_creator.monitor.attach', 'attach');
+        const noticeText = el('span', { class: 'cydc-banner-text' });
+        const notice = el('div', { class: 'cydc-banner cydc-banner--warn cydc-monitor-notice', hidden: true, dataset: { ccMonitorNotice: '' } }, noticeText, P.ui.icon('alert'));
         const lines = el('div', { class: 'cydc-monitor-lines', role: 'log', 'aria-live': 'off', tabindex: '0', dataset: { ccMonitorLines: '' } });
-        const empty = el('p', { class: 'cydc-empty', dataset: { ccMonitorEmpty: '' }, text: t('cyd_creator.monitor.empty') });
+        const emptyConnect = P.ui.button({ label: t('cyd_creator.monitor.connect'), icon: 'plug', small: true });
+        const empty = P.ui.empty({ icon: 'terminal', title: t('cyd_creator.monitor.empty_title'), text: t('cyd_creator.monitor.empty'), actions: [emptyConnect], cls: 'cydc-monitor-empty', dataset: { ccMonitorEmpty: '' } });
+        const emptyText = Array.from(empty.childNodes).find(n => n.className === 'cydc-empty-text');
+        const group = (cls, ...nodes) => el('div', { class: 'cydc-monitor-group ' + cls }, nodes);
         const panel = el('div', { class: 'cydc-monitor' },
-            el('div', { class: 'cydc-log-head cydc-monitor-head' }, statusPill, connectBtn, disconnectBtn, resetBtn, baudSelect,
-                el('label', { class: 'cydc-checkline' }, stampBox, el('span', { text: t('cyd_creator.monitor.timestamps') })),
-                filterInput, el('span', { class: 'cydc-dock-spacer' }), pauseBtn, clearBtn, copyBtn, attachBtn),
+            el('div', { class: 'cydc-log-head cydc-monitor-head' },
+                group('is-connection', statusPill, connectBtn, disconnectBtn, resetBtn, baudSelect),
+                group('is-view',
+                    el('label', { class: 'cydc-checkline cydc-monitor-stamps', title: t('cyd_creator.monitor.timestamps') }, stampBox, P.ui.icon('clock'), el('span', { text: t('cyd_creator.monitor.timestamps') })),
+                    el('span', { class: 'cydc-monitor-search' }, P.ui.icon('search'), filterInput)),
+                group('is-output', pauseBtn, clearBtn, copyBtn, attachBtn)),
             notice, empty, lines);
 
         // The agent panel is created after the monitor (app.js): look it up when it is needed.
@@ -153,7 +172,18 @@
             resetBtn.disabled = !connected;
             attachBtn.hidden = !(agent() || (P.agent && typeof P.agent.create === 'function'));
             notice.hidden = !noticeKey && support.ok;
-            notice.textContent = noticeKey ? t(noticeKey, vars) : (support.ok ? '' : t(unsupportedKey(support.reason)));
+            noticeText.textContent = noticeKey ? t(noticeKey, vars) : (support.ok ? '' : t(unsupportedKey(support.reason)));
+            // The empty view says what to do next.
+            emptyConnect.hidden = connected || !support.ok;
+            // Without serial access connecting is no next step; the notice says what is.
+            if (emptyText) emptyText.hidden = !support.ok;
+            if (emptyText) emptyText.textContent = t(connected ? 'cyd_creator.monitor.waiting' : 'cyd_creator.monitor.empty');
+        }
+
+        function showEmpty() {
+            const none = ring.size() === 0;
+            empty.hidden = !none;
+            panel.classList.toggle('is-empty', none);
         }
 
         // ── lines ──
@@ -161,13 +191,14 @@
             return !state.filter || entry.text.toLowerCase().includes(state.filter);
         }
         function lineNode(entry) {
-            const node = el('div', { class: 'cydc-monitor-line', dataset: { ccMonitorLine: String(entry.id) } },
+            const level = levelOf(entry.text);
+            const node = el('div', { class: 'cydc-monitor-line' + (level ? ' is-' + level : ''), dataset: { ccMonitorLine: String(entry.id) } },
                 prefs.timestamps ? el('span', { class: 'cydc-monitor-time', text: formatTime(entry.time) + ' ' }) : null,
-                el('span', { class: 'cydc-monitor-text', text: entry.text }));
+                el('span', { class: 'cydc-monitor-text', text: entry.text.replace(ANSI, '') }));
             const addresses = parseBacktrace(entry.text);
             if (addresses.length) {
                 node.classList.add('is-backtrace');
-                node.appendChild(el('button', { type: 'button', class: 'cydc-btn cydc-btn--small', dataset: { ccMonitorDecode: String(entry.id) }, text: t('cyd_creator.monitor.decode'), onClick: () => decode(entry, addresses, node) }));
+                node.appendChild(P.ui.button({ label: t('cyd_creator.monitor.decode'), icon: 'search', small: true, dataset: { ccMonitorDecode: String(entry.id) }, attrs: { onClick: () => decode(entry, addresses, node) } }));
                 const known = state.decoded.get(entry.id);
                 if (known) node.appendChild(known);
             }
@@ -177,7 +208,7 @@
             const entries = ring.all().filter(visible);
             lines.replaceChildren(...entries.map(lineNode));
             state.rendered = state.seq;
-            empty.hidden = ring.size() > 0;
+            showEmpty();
             lines.scrollTop = lines.scrollHeight;
         }
         function renderNew() {
@@ -188,7 +219,7 @@
             const stick = lines.scrollHeight - lines.scrollTop - lines.clientHeight < 24;
             fresh.forEach(entry => lines.appendChild(lineNode(entry)));
             while (lines.childElementCount > MAX_LINES) lines.firstElementChild.remove();
-            empty.hidden = ring.size() > 0;
+            showEmpty();
             if (stick) lines.scrollTop = lines.scrollHeight;
         }
         function addLine(text) {
@@ -287,6 +318,7 @@
         }
 
         b.on(connectBtn, 'click', () => connect({}));
+        b.on(emptyConnect, 'click', () => connect({}));
         b.on(disconnectBtn, 'click', disconnect);
         b.on(resetBtn, 'click', async () => {
             if (!state.lease) return;
@@ -302,7 +334,10 @@
         b.on(pauseBtn, 'click', () => {
             state.paused = !state.paused;
             pauseBtn.setAttribute('aria-pressed', state.paused ? 'true' : 'false');
-            pauseBtn.textContent = t(state.paused ? 'cyd_creator.monitor.resume' : 'cyd_creator.monitor.pause');
+            const pauseLabel = t(state.paused ? 'cyd_creator.monitor.resume' : 'cyd_creator.monitor.pause');
+            P.ui.setLabel(pauseBtn, pauseLabel);
+            P.ui.setIcon(pauseBtn, state.paused ? 'play' : 'pause');
+            pauseBtn.setAttribute('title', pauseLabel);
             if (!state.paused) renderAll();
         });
         b.on(clearBtn, 'click', () => { ring.clear(); state.decoded.clear(); renderAll(); });
@@ -311,9 +346,10 @@
             if (!text.trim()) { setStatus(state.status, 'cyd_creator.monitor.attach_empty'); return; }
             if (typeof navigator === 'undefined' || !navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') return;
             navigator.clipboard.writeText(text).then(() => {
-                copyBtn.textContent = t('cyd_creator.dock.copied');
+                P.ui.setLabel(copyBtn, t('cyd_creator.dock.copied'));
+                P.ui.setIcon(copyBtn, 'check');
                 clearTimeout(copyTimer);
-                copyTimer = setTimeout(() => { copyBtn.textContent = t('cyd_creator.monitor.copy'); }, 1500);
+                copyTimer = setTimeout(() => { P.ui.setLabel(copyBtn, t('cyd_creator.monitor.copy')); P.ui.setIcon(copyBtn, 'copy'); }, 1500);
             }, () => {});
         });
         b.on(attachBtn, 'click', () => {
@@ -360,5 +396,5 @@
         return controller;
     }
 
-    P.monitor = { attach, createRing, createLineSplitter, parseBacktrace, attachText, formatTime, MAX_LINES, ATTACH_MAX_BYTES, BAUD_RATES };
+    P.monitor = { attach, createRing, createLineSplitter, parseBacktrace, attachText, formatTime, levelOf, MAX_LINES, ATTACH_MAX_BYTES, BAUD_RATES };
 })();

@@ -23,7 +23,7 @@
         'animal.cow': -8.7, 'animal.sheep': -7.4, 'animal.penguin': -5.5, 'animal.llama': -9, 'animal.crab': 0.3,
         'spider.cross': -1.5, 'spider.hit': -1.1, 'spider.leg': 2, 'spider.ambient': 0.8, 'spider.web_shoot': 2.4, 'spider.web_snap': 6.7, 'zombie.hit': -2.8, 'zombie.groan': -2,
         'amb.wind': -17.5, 'amb.sea': -10, 'amb.forest': -14.1, 'amb.machinery': -8.1, 'amb.city': -18, 'amb.snow': -18, 'amb.desert': -16.4,
-        'weapon.oil': -1.9, 'weapon.mine_drop': -1.5, 'weapon.emp_charge': -8.8, 'weapon.emp_pulse': -5.5, 'weapon.rocket_fire': -10.5, 'weapon.rocket_lock': -17.5,
+        'weapon.oil': -1.9, 'weapon.mine_drop': -1.5, 'weapon.emp_charge': -8.8, 'weapon.emp_pulse': -5.5, 'weapon.rocket_fire': -10.5, 'weapon.rocket_lock': -13.5,
         'weapon.mg': -3, 'weapon.shield_on': -4, 'weapon.shield_hit': 1, 'weapon.duck_launch': -0.5, 'weapon.duck_quack': -1.5, 'weapon.rail_charge': -10.8,
         'weapon.rail_fire': -5, 'weapon.flame_loop': -14, 'weapon.frost_throw': 1, 'weapon.frost_burst': 3.5, 'weapon.horn_blast': -5, 'weapon.hole_loop': -15,
         'weapon.disco_on': -4, 'weapon.glove': -1.7, 'weapon.harpoon_fire': 2.5, 'weapon.harpoon_clank': 3, 'weapon.cow_launch': -6.8, 'weapon.cow_land': -6,
@@ -36,16 +36,19 @@
         'horn.vektor': -8, 'horn.kobalt': -10, 'horn.lumen': -7.8, 'horn.tundra': -7.1, 'horn.softeis': -3, 'horn.maehkoenig': -3.9, 'horn.couch': -8.9, 'horn.bertha': -7.9,
         'ufo.beam': -11.5, 'ui.count': -11, 'ui.go': -5.5, 'ui.lap': -6.5, 'ui.bank': -6.5, 'whoosh': -5.4,
         'stinger.final_lap': -3, 'stinger.disco': 0.5, 'fanfare.win': -4, 'fanfare.podium': -3.5, 'fanfare.lose': -7,
-        'sting.near_miss': -7.5, 'sting.style_bank': -7, 'sting.drift_link': -9, 'sting.cloak': -8, 'sting.sector': -7.5,
-        'sting.hit_confirm': -6, 'sting.clean_lap': -6.5, 'sting.hit_streak': -5.5,
+        'sting.near_miss': -7.5, 'sting.style_bank': -5.5, 'sting.drift_link': -4.5, 'sting.cloak': -6, 'sting.sector': -6.5,
+        'sting.hit_confirm': -5, 'sting.clean_lap': -6.5, 'sting.hit_streak': -5.5,
         /* recorded loops and one-shots of the engine and the tyres; the file levels are -24 (crowd), -14 (backfire) and -20 (the rest) active RMS */
         'amb.crowd': -7, 'engine.backfire': -4, 'engine.shift': -1, 'engine.blowoff': -1, 'tyre.roll': -8, 'tyre.gravel': -7, 'tyre.spray': -8, 'air.rush': -9,
-        'weather.thunder': -6.5, 'weather.gust': -9.6, 'weather.splash': -9.5, 'weather.shift': -8.5
+        'weather.thunder': -6.5, 'weather.gust': -9.6, 'weather.splash': -9.5, 'weather.shift': -8.5,
+        'pass.post': -2, 'pass.bridge': -2, 'pass.stand': -2, 'kerb.rumble': -7, 'nitro.ignite': -4.5, 'firework.burst': -3, 'confetti.pop': -6.5, 'garage.light': -9, 'photo.shutter': -6
     };
 
     /* Live recipes. 't' = tone(freq, dur, type, level, sweep, delay); 'n' = noise(level, dur, freq, filter, delay, q). */
     const T = (f, d, ty, l, sw, dl) => ['t', f, d, ty || 'triangle', l, sw || 0, dl || 0];
     const N = (l, d, f, ty, dl, q) => ['n', l, d, f, ty || 'bandpass', dl || 0, q || 1];
+    /* a swelling noise: peaks after `rise` of its length, the rush of something going past */
+    const W = (l, d, f, rise, dl, q, ty) => ['n', l, d, f, ty || 'bandpass', dl || 0, q || 0.8, rise];
     const run = (list, step) => list.map((f, i) => T(f, 0.3, 'triangle', 0.14, 0, i * step));
     const HORN = [T(440, 0.4, 'square', 0.08), T(550, 0.4, 'square', 0.07)];
     const BOOM = [N(0.4, 0.8, 350, 'lowpass'), T(70, 0.7, 'sine', 0.3, 30), N(0.15, 0.5, 1500)];
@@ -151,7 +154,15 @@
         'weather.shift': [N(0.1, 0.5, 1200), T(392, 0.4, 'triangle', 0.07, 660)],
         'engine.shift': [T(220, 0.05, 'square', 0.07, 150), N(0.05, 0.05, 2400)],
         'engine.backfire': [N(0.16, 0.12, 380), T(140, 0.09, 'triangle', 0.1, 80), N(0.09, 0.08, 520, 'bandpass', 0.055)],
-        'engine.blowoff': [N(0.11, 0.26, 2800, 'bandpass', 0, 1.4)]
+        'engine.blowoff': [N(0.11, 0.26, 2800, 'bandpass', 0, 1.4)],
+        'pass.post': [W(1.5, 0.24, 1700, 0.4), W(0.4, 0.18, 6500, 0.45, 0.02, 0.6, 'highpass')],
+        'pass.bridge': [W(2.8, 0.6, 420, 0.45), W(1.1, 0.45, 2600, 0.5, 0.06), W(0.3, 0.35, 7000, 0.5, 0.1, 0.6, 'highpass'), T(70, 0.5, 'sine', 0.4, 44, 0.12)],
+        'pass.stand': [W(1.6, 0.75, 900, 0.45), W(0.9, 0.7, 2300, 0.5, 0.04, 0.6), W(0.28, 0.5, 6000, 0.45, 0.1, 0.6, 'highpass')],
+        'nitro.ignite': [T(150, 0.45, 'sine', 0.24, 46), W(0.3, 0.55, 1500, 0.2, 0.02, 0.5), W(0.2, 0.7, 5200, 0.35, 0.04, 0.6, 'highpass')],
+        'firework.burst': [T(95, 0.35, 'sine', 0.2, 40), N(0.3, 0.3, 700, 'lowpass'), N(0.14, 0.9, 4200, 'highpass', 0.1), N(0.08, 0.7, 7500, 'highpass', 0.35)],
+        'confetti.pop': [N(0.3, 0.07, 2400), T(520, 0.09, 'triangle', 0.1, 190), W(0.1, 0.6, 6500, 0.2, 0.05, 0.6, 'highpass')],
+        'garage.light': [N(0.14, 0.05, 1800), T(100, 0.7, 'triangle', 0.06, 98, 0.03), N(0.05, 0.03, 5200, 'highpass', 0.09)],
+        'photo.shutter': [N(0.2, 0.025, 4800, 'highpass'), N(0.14, 0.04, 2600, 'bandpass', 0.07, 2), T(1900, 0.03, 'square', 0.03, 900, 0.07)]
     };
     for (const id of ['vektor', 'kobalt', 'lumen', 'tundra', 'softeis', 'maehkoenig', 'couch', 'bertha']) AD.SYNTH_FALLBACK['horn.' + id] = HORN;
 
@@ -172,7 +183,8 @@
         'tyre.roll': { filter: ['bandpass', 1900, 0.7], level: 0.05 },
         'tyre.gravel': { filter: ['bandpass', 1500, 1.2], level: 0.09 },
         'tyre.spray': { filter: ['highpass', 2600, 0.7], level: 0.085 },
-        'air.rush': { filter: ['highpass', 900, 0.7], level: 0.055 }
+        'air.rush': { filter: ['highpass', 900, 0.7], level: 0.055 },
+        'kerb.rumble': { osc: ['square', 34], filter: ['lowpass', 420, 0.9], level: 0.13 }
     };
 
     AD.createSampleBank = function (ctx, bus, options) {
@@ -294,8 +306,17 @@
             load([group], 40);
         }
 
+        /* Which input of the stage a group belongs to, and how much of the reverb it gets. */
+        const ROUTES = [[/^amb\./, 'amb', 0], [/^(ui\.|sting\.|roulette\.|turbo\.tick|fanfare\.|stinger\.|jingle\.|weapon\.rocket_lock|photo\.|garage\.)/, 'ui', 0],
+            [/^(explosion\.|bomb\.blast)/, 'hit', 0.5], [/^(crowd\.|animal\.|zombie\.|spider\.|firework\.|confetti\.)/, 'world', 0.42], [/^pass\./, 'world', 0.3],
+            [/^(impact\.|crate\.|prop\.|horn\.|weapon\.|land\.|weather\.thunder)/, 'sfx', 0.3], [/^engine\./, 'engine', 0.14]];
+        function route(group) {
+            for (const r of ROUTES) if (r[0].test(group)) return r;
+            return null;
+        }
         function destination(group, o) {
-            const key = o.bus || (group.indexOf('amb.') === 0 ? 'amb' : 'sfx');
+            const r = route(group);
+            const key = o.bus || (r ? r[1] : 'sfx');
             return buses[key] || buses.sfx || null;
         }
         function gainNode(value, at) {
@@ -320,7 +341,9 @@
             }
             if (dest) tail.connect(dest);
             let send = null;
-            if (o.send && buses.send) { send = gainNode(o.send); tail.connect(send); send.connect(buses.send); }
+            const r = o.send === undefined ? route(group) : null;
+            const wet = o.send === undefined ? (r ? r[2] + (o.far ? 0.15 : 0) : 0) : o.send;
+            if (wet && buses.send) { send = gainNode(wet); tail.connect(send); send.connect(buses.send); }
             return { gain: gain, filter: filter, pan: pan, send: send, tail: tail };
         }
 
@@ -368,7 +391,7 @@
             return h;
         }
 
-        function oneShot(kind, level, dur, f, type, sweep, q, delay, o) {
+        function oneShot(kind, level, dur, f, type, sweep, q, delay, o, rise) {
             const at = ctx.currentTime + (delay || 0) + (o.delay || 0);
             let src;
             if (kind === 't') {
@@ -381,13 +404,13 @@
             let tail = src;
             if (kind === 'n') {
                 const filter = ctx.createBiquadFilter();
-                filter.type = type; filter.frequency.value = f || 900; filter.Q.value = q || 1;
+                filter.type = type; filter.frequency.value = (f || 900) * (rise ? o.rate || 1 : 1); filter.Q.value = q || 1;
                 src.connect(filter); tail = filter;
             }
             const g = ctx.createGain();
             const peak = Math.max(0.001, level * (o.gain === undefined ? 1 : o.gain));
             g.gain.setValueAtTime(0.0001, at);
-            g.gain.exponentialRampToValueAtTime(peak, at + (kind === 't' ? 0.008 : 0.004));
+            g.gain.exponentialRampToValueAtTime(peak, at + (rise ? dur * rise : (kind === 't' ? 0.008 : 0.004)));
             g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
             tail.connect(g);
             const dest = o.dest || destination('', o);
@@ -397,20 +420,25 @@
                 g.connect(pan); last = pan;
             }
             if (dest) last.connect(dest);
+            let send = null;
+            if (o.wet && buses.send) { send = gainNode(o.wet); last.connect(send); send.connect(buses.send); }
             st.voices++;
-            src.onended = () => { st.voices = Math.max(0, st.voices - 1); try { src.disconnect(); g.disconnect(); if (last !== g) last.disconnect(); } catch (_) { /* gone */ } };
-            src.start(at); src.stop(at + dur + 0.03);
+            src.onended = () => { st.voices = Math.max(0, st.voices - 1); try { src.disconnect(); g.disconnect(); if (last !== g) last.disconnect(); if (send) send.disconnect(); } catch (_) { /* gone */ } };
+            /* a different slice of the noise every time */
+            src.start(at, kind === 'n' ? Math.random() * 0.4 : 0); src.stop(at + dur + 0.03);
         }
         const tone = (f, d, type, level, sweep, o) => { if (!disposed && st.voices < MAX_VOICES) oneShot('t', level, d, f, type || 'triangle', sweep, 0, 0, o || {}); };
         const noiseHit = (level, d, f, type, o, q) => { if (!disposed && st.voices < MAX_VOICES) oneShot('n', level, d, f, type || 'bandpass', 0, q, 0, o || {}); };
 
-        function playRecipe(group, o) {
+        function playRecipe(group, options) {
             const recipe = AD.SYNTH_FALLBACK[group];
+            const r = route(group);
+            const o = Object.assign({ dest: destination(group, options), wet: options.send === undefined ? (r ? r[2] : 0) : options.send }, options);
             if (recipe) {
                 for (const s of recipe) {
                     if (st.voices >= MAX_VOICES) { st.dropped++; break; }
                     if (s[0] === 't') oneShot('t', s[4], s[2], s[1], s[3], s[5], 0, s[6], o);
-                    else oneShot('n', s[1], s[2], s[3], s[4], 0, s[6], s[5], o);
+                    else oneShot('n', s[1], s[2], s[3], s[4], 0, s[6], s[5], o, s[7]);
                 }
             }
             return { synth: true, ended: false, setGain() {}, setRate() {}, setPan() {}, setLowpass() {}, stop() {} };

@@ -6,8 +6,9 @@ import {createExperience} from '../ui/js/desktop/apps/sysworld-experience.js';
 import {createCityLife} from '../ui/js/desktop/apps/sysworld-life.js';
 import {createDrones} from '../ui/js/desktop/apps/sysworld-drones.js';
 import {createTraffic,fixedSteps} from '../ui/js/desktop/apps/sysworld-traffic.js';
-import {installCityColliders,kitCatalog} from '../ui/js/desktop/apps/sysworld-colliders.js';
-import {districts,placements,kitPlacements,obstacles} from '../ui/js/desktop/apps/sysworld-scene.js';
+import {kitCatalog} from '../ui/js/desktop/apps/sysworld-colliders.js';
+import {districts} from '../ui/js/desktop/apps/sysworld-island-city-layout.js';
+import {islandStub} from './system-world-island-stub.mjs';
 
 // The tram pocket: with the street furniture as traffic solids, tram-1 and the patrol robot patrol-0 used to
 // lock each other near (-67,-69) after about 115 s and both trams stood still for good. A patrol that cannot step
@@ -25,12 +26,12 @@ const root='ui/3d/system-world/',catalog=JSON.parse(await fs.readFile(root+'v1/m
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(),traffic=createTraffic(),errors=[];
 camera.position.set(18,2.5,57);
 const v3=JSON.parse(await fs.readFile(root+'v3/manifest.json','utf8'));
-installCityColliders(traffic,kitCatalog(catalog,v3),districts,placements,kitPlacements);
+const island=await islandStub(traffic,kitCatalog(catalog,v3),districts);
 const visitor=traffic.register('visitor',{circles:[{x:0,z:0,r:.38}],minY:-2.3,maxY:.4,reach:.38},camera.position,100);
 assert.ok(visitor);
 let ready=false,active=true;
-const experience=createExperience(scene,{traffic,camera,districts,tier:'high',kit3:kitCatalog(v3),assetURL:x=>root+'v2/'+x,reduced:()=>false,active:()=>active,onError:e=>errors.push(e),onReady:()=>{ready=true;},onSociety:()=>{}});
-const life=createCityLife(scene,districts,{traffic,society:experience.society,robotURL:root+'white-robot.glb',obstacles,active:()=>active,onError:e=>errors.push(e)});
+const experience=createExperience(scene,{island,traffic,camera,districts,tier:'high',kit3:kitCatalog(v3),assetURL:x=>root+'v2/'+x,reduced:()=>false,active:()=>active,onError:e=>errors.push(e),onReady:()=>{ready=true;},onSociety:()=>{}});
+const life=createCityLife(scene,districts,{traffic,society:experience.society,island,obstacles:[],active:()=>active,onError:e=>errors.push(e)});
 const drones=createDrones(scene,{traffic});
 const droneBytes=await fs.readFile(root+'v1/service-drone.lod0.glb');
 const drone=await new GLTFLoader().parseAsync(droneBytes.buffer.slice(droneBytes.byteOffset,droneBytes.byteOffset+droneBytes.byteLength),'');
@@ -69,7 +70,7 @@ const simulate=fixedSteps(dt=>{
   }
 });
 try{
-  await wait(()=>ready&&experience.stats().society.places.length===14&&life.stats().robots===5);
+  await wait(()=>ready&&experience.stats().society.places.length>=14&&life.stats().robots===5);
   drones.setTemplate(drone.scene);
   assert.ok(traffic.relocate(visitor,{x:80,y:2.5,z:50,heading:0}));camera.position.set(visitor.x,visitor.y,visitor.z);
   const intervals=[1/120,1/60,1/30,.08,.013,.2];

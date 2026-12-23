@@ -211,3 +211,24 @@ func TestCoreMemoryFactPolicyBenignFactsAndAttackVariants(t *testing.T) {
 		t.Errorf("CoreMemoryRefusalRule(benign) = %q, want empty", got)
 	}
 }
+
+func TestCredentialsStatedInASentenceAreRefused(t *testing.T) {
+	for _, fact := range []string{
+		"Mein Passwort für die Fritzbox ist Hunter2!",
+		"Die PIN ist 4711",
+		"My password is Hunter2!",
+		"Mein API-Key lautet abc123def456",
+	} {
+		if !HasDurableCredential(fact) {
+			t.Errorf("HasDurableCredential(%q) = false", fact)
+		}
+		if rule := CoreMemoryRefusalRule(fact); rule != "credential" || ValidateCoreMemoryFact(fact) == nil {
+			t.Errorf("ValidateCoreMemoryFact(%q): rule = %q, want credential", fact, rule)
+		}
+	}
+	for _, fact := range []string{"Der Router ist eine Fritzbox 7590", "api_key: <your-api-key>"} {
+		if HasDurableCredential(fact) {
+			t.Errorf("HasDurableCredential(%q) = true", fact)
+		}
+	}
+}

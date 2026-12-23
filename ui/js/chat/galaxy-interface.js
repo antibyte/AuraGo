@@ -6,7 +6,7 @@
     const translate = key => typeof t === 'function' ? t(key) : key;
     const asset = name => '/img/galaxy/' + name + '?v=' + encodeURIComponent(window.BUILD_VERSION || 'galaxy-2');
     let active = false, moves = [], owned = [], observer = null, headerObserver = null, clockTimer = null;
-    let originalPlaceholder = '';
+    let originalPlaceholder = '', markCount = 0;
     // Robot dock, rail/footer metrics, send reaction and status-pill activity glow.
     let navRail = null, railObserver = null, statusObserver = null, sendTimer = null, submitHandler = null;
     const pillTimers = new Map();
@@ -35,20 +35,39 @@
         generic: 'sparkles', 'mood-creative': 'lightbulb', document: 'file-text',
         'chevron-down': 'chevron-down', speaker: 'volume-2', 'speaker-muted': 'volume-x', web: 'orbit'
     };
+    // Lucide outlines the control sprite lacks, so that no multicolour sprite icon stays in the chrome.
+    const paths = {
+        clear: 'm7 21-4.3-4.3a2.4 2.4 0 0 1 0-3.4l9.6-9.6a2.4 2.4 0 0 1 3.4 0l5.6 5.6a2.4 2.4 0 0 1 0 3.4L13 21H7zM22 21H7M5 11l9 9',
+        clipboard: 'M9 2h6v4H9zM16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 12h6M9 16h6',
+        bell: 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0',
+        feedback: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01',
+        stop: 'M7 6h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z',
+        close: 'M18 6 6 18M6 6l12 12',
+        soundscape: 'M2 13a2 2 0 0 0 2-2V7a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0V4a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0v-4a2 2 0 0 1 2-2',
+        'new-chat': 'M12 5v14M5 12h14',
+        'theme-galaxy': 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM6.8 11C4 12.6 2.4 14.4 3 15.6c.9 1.7 5.6 1 11-1.3s8.4-5.4 7.1-6.8c-.6-.6-2-.7-3.9-.2'
+    };
     function decorateIcon(node) {
-        const key = glyphs[node.dataset.chatIcon];
+        const name = node.dataset.chatIcon;
+        const key = glyphs[name], path = paths[name];
         let svg = node.querySelector('.galaxy-glyph');
-        if (!key) { svg?.remove(); return; }
+        if (!key && !path) { svg?.remove(); return; }
         if (!svg) {
             svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
             svg.classList.add('galaxy-glyph');
             svg.setAttribute('viewBox', '0 0 24 24');
             svg.setAttribute('aria-hidden', 'true');
-            svg.append(document.createElementNS('http://www.w3.org/2000/svg', 'use'));
             own(svg, node);
         }
-        const href = asset('control-symbols.svg') + '#' + key;
-        if (svg.firstChild.getAttribute('href') !== href) svg.firstChild.setAttribute('href', href);
+        const tag = path ? 'path' : 'use';
+        if (svg.firstChild?.localName !== tag) {
+            const shape = document.createElementNS('http://www.w3.org/2000/svg', tag);
+            if (path) for (const [attr, value] of [['fill', 'none'], ['stroke', 'currentColor'], ['stroke-width', '1.8'], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round']]) shape.setAttribute(attr, value);
+            svg.replaceChildren(shape);
+        }
+        const attr = path ? 'd' : 'href';
+        const value = path || asset('control-symbols.svg') + '#' + key;
+        if (svg.firstChild.getAttribute(attr) !== value) svg.firstChild.setAttribute(attr, value);
     }
     function icon(key) {
         const node = element('span', 'chat-ui-icon');
@@ -56,6 +75,30 @@
         node.dataset.chatIcon = key;
         decorateIcon(node);
         return node;
+    }
+    // The black hole mark: the disk's light lensed over the shadow, a thin photon ring and the
+    // tilted disk passing in front. Gradient ids must stay unique per instance.
+    function mark() {
+        const id = 'galaxy-mark-' + (++markCount);
+        const holder = document.createElement('template');
+        holder.innerHTML = `<svg class="galaxy-mark" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+            <defs>
+                <radialGradient id="${id}-halo"><stop offset=".36" stop-color="#ff9a48" stop-opacity=".55"/><stop offset=".62" stop-color="#ff8a3c" stop-opacity=".12"/><stop offset="1" stop-color="#ff8a3c" stop-opacity="0"/></radialGradient>
+                <linearGradient id="${id}-disk" gradientUnits="userSpaceOnUse" x1="2" x2="98" y1="0" y2="0"><stop offset="0" stop-color="#ff7a2e" stop-opacity="0"/><stop offset=".2" stop-color="#ff9446"/><stop offset=".48" stop-color="#fff3dc"/><stop offset=".8" stop-color="#ffb46a"/><stop offset="1" stop-color="#ff7a2e" stop-opacity="0"/></linearGradient>
+                <linearGradient id="${id}-lens" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffe2b8"/><stop offset=".55" stop-color="#ff9a48" stop-opacity=".75"/><stop offset="1" stop-color="#ff8a3c" stop-opacity=".12"/></linearGradient>
+            </defs>
+            <circle class="galaxy-mark-halo" cx="50" cy="50" r="44" fill="url(#${id}-halo)"/>
+            <g transform="rotate(-9 50 50)">
+                <path d="M2 50C20 40.5 80 40.5 98 50C80 45 20 45 2 50Z" fill="url(#${id}-disk)" opacity=".5"/>
+                <path d="M23 50a27 28 0 0 1 54 0a27 23 0 0 0-54 0Z" fill="url(#${id}-lens)"/>
+                <circle cx="50" cy="50" r="24.6" fill="none" stroke="url(#${id}-lens)" stroke-width="2.6"/>
+                <circle cx="50" cy="50" r="22.6" fill="#010208"/>
+                <circle cx="50" cy="50" r="22.6" fill="none" stroke="#ffe6c4" stroke-width="1"/>
+                <path d="M2 50C20 63 80 63 98 50C80 56.5 20 56.5 2 50Z" fill="url(#${id}-disk)"/>
+                <path class="galaxy-mark-orbit" d="M2 50C20 60 80 60 98 50" fill="none" stroke="#fff8ec" stroke-width="1.2" stroke-linecap="round" pathLength="100" stroke-dasharray="9 91" opacity=".8"/>
+            </g>
+        </svg>`;
+        return holder.content.firstElementChild;
     }
     function updateHeader() {
         if (!active) return;
@@ -71,7 +114,6 @@
         const node = element('a', className);
         node.href = href;
         node.setAttribute('aria-label', translate(label));
-        node.title = translate(label);
         node.append(icon(key), element('span', 'galaxy-control-label', translate(label)));
         return node;
     }
@@ -99,12 +141,7 @@
         content?.classList.toggle('galaxy-welcome-only', !!row && !content.querySelector('.msg-row'));
         if (!row || row.querySelector('.galaxy-welcome')) return;
         const card = element('div', 'galaxy-welcome');
-        const orb = element('img', 'galaxy-orb');
-        orb.src = asset('orb-companion.png');
-        orb.alt = '';
-        orb.width = 180;
-        orb.height = 180;
-        card.append(orb, element('span', 'galaxy-welcome-status'));
+        card.append(mark());
         const copy = element('div', 'galaxy-welcome-copy');
         copy.append(element('small', 'galaxy-eyebrow', translate('chat.galaxy_eyebrow')));
         copy.append(element('h1', '', translate('chat.galaxy_title')));
@@ -115,11 +152,7 @@
             const button = element('button', 'galaxy-suggestion');
             button.type = 'button';
             button.style.setProperty('--galaxy-chip-index', String(index));
-            button.append(
-                icon(symbol),
-                element('span', 'galaxy-suggestion-text', translate('chat.galaxy_' + key)),
-                element('span', 'galaxy-suggestion-arrow', '→')
-            );
+            button.append(icon(symbol), element('span', 'galaxy-suggestion-text', translate('chat.galaxy_' + key)));
             button.addEventListener('click', () => {
                 const input = byId('user-input');
                 if (!input || input.disabled) return;
@@ -129,28 +162,32 @@
             });
             choices.append(button);
         }
-        card.append(choices);
+        card.append(choices, element('span', 'galaxy-welcome-status'));
         own(card, row);
         updateHeader();
     }
-    // The robot stands centred in the empty space under the last navigation item. Without room
-    // (short viewports where the rail scrolls) it is parked, i.e. hidden.
+    // The robot docks right below the navigation; on phones, where the navigation is a strip,
+    // at its right end. Without room it is parked, i.e. hidden.
     function robotDock() {
-        if (!navRail || !navRail.lastElementChild) return null;
+        if (!navRail) return null;
         const rail = navRail.getBoundingClientRect();
-        const last = navRail.lastElementChild.getBoundingClientRect();
         if (!rail.height) return null;
-        const limit = window.innerWidth <= 767 ? 60 : 92;
-        let size = Math.min(limit, Math.round(rail.width + 12));
-        // Empty rail space under the last item; the extra headroom keeps the robot's 4px idle float off the item.
-        const free = Math.floor(rail.bottom - 8 - (last.bottom + 8));
-        size = Math.min(size, free);
+        if (window.innerWidth <= 767) {
+            const size = Math.min(44, Math.round(rail.height));
+            return { left: rail.right - size - 6, top: rail.top + (rail.height - size) / 2, size };
+        }
+        const footer = document.querySelector('.app-footer');
+        const floor = footer ? footer.getBoundingClientRect().top : window.innerHeight;
+        const top = rail.bottom + 10;
+        // The headroom keeps the robot's 4px idle float off the composer.
+        const size = Math.min(64, Math.floor(floor - 8 - top));
         if (size < 44) return { parked: true };
-        return { left: rail.left + (rail.width - size) / 2, top: rail.bottom - 8 - size, size };
+        return { left: Math.max(4, rail.left + (rail.width - size) / 2), top, size };
     }
+    // The space the composer takes from the bottom edge, including its margin and safe area.
     function syncBarMetrics() {
         const footer = document.querySelector('.app-footer');
-        if (footer) root.style.setProperty('--galaxy-footer-height', Math.round(footer.getBoundingClientRect().height) + 'px');
+        if (footer) root.style.setProperty('--galaxy-footer-height', Math.round(footer.offsetHeight + parseFloat(getComputedStyle(footer).marginBottom)) + 'px');
         window.ChatRobotMascot?.refresh?.();
     }
     function pulsePill(pill) {
@@ -173,9 +210,8 @@
         move(panel, form, input);
         for (const [id, key] of [['voice-btn', 'voice'], ['composer-more-btn', 'tools'], ['upload-btn', 'file'], ['send-btn', 'send'], ['realtime-speech-btn', 'live']]) label(byId(id), key);
 
-        const logo = document.querySelector('.app-header .logo');
-        logo.style.setProperty('--galaxy-mark', 'url("' + asset('orbit-mark.png') + '")');
-        own(element('small', 'galaxy-brand-tag', translate('chat.galaxy_eyebrow')), logo);
+        const logoIcon = document.querySelector('.app-header .logo-icon');
+        if (logoIcon) own(mark(), logoIcon);
         // Left rail: navigation with icon + caption. The two drawer toggles keep their handlers.
         const nav = own(element('nav', 'galaxy-nav'), document.body);
         navRail = nav;
@@ -210,6 +246,7 @@
         headerObserver.observe(byId('connectionPill'), {attributes: true, attributeFilter: ['class'], childList: true, characterData: true, subtree: true});
         observer.observe(byId('chat-content'), {childList: true});
         document.querySelectorAll('#chat-form [data-chat-icon], .galaxy-nav [data-chat-icon], .galaxy-status [data-chat-icon]').forEach(decorateIcon);
+        document.querySelectorAll('#session-drawer-close [data-chat-icon], #session-new-btn [data-chat-icon], #integrations-drawer-close [data-chat-icon]').forEach(decorateIcon);
         updateHeader();
 
         // Status pills glow briefly when their content changes. Attributes are not observed,
@@ -273,7 +310,6 @@
         window.ChatRobotMascot?.setPlacement?.(null);
         byId('chat-content')?.classList.remove('galaxy-welcome-only');
         byId('user-input').placeholder = originalPlaceholder;
-        document.querySelector('.app-header .logo')?.style.removeProperty('--galaxy-mark');
     }
     function sync() { root.dataset.theme === 'galaxy' ? mount() : unmount(); }
     window.addEventListener('aurago:themechange', sync);

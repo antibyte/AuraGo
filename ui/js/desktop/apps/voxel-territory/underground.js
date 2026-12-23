@@ -255,6 +255,8 @@ function lights(root, lamps, crypt) {
         flames.setColorAt(i, color.multiplyScalar(2.5));
     }
     flames.frustumCulled = false;
+    // Ray tracing burns real flames in place of these blocks.
+    flames.userData.torches = lamps;
     root.add(flames);
     function animate(time) {
         let i = 0;
@@ -493,6 +495,9 @@ export function undergroundView(world, scene, masonry, light, spots, Batch, soot
     const closest = lamps.slice();
     luminous.finish(scene, light, false);
     const fixtures = lights(root, lamps, crypt);
+    // Rays light the vault from every working lamp and see it while it is hidden.
+    world.tunnelLamps = lamps;
+    root.userData.traced = true;
     let seen = 0;
     const streetPower = spots[0].intensity;
     let submerged = false;

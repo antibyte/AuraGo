@@ -480,7 +480,8 @@ func (kg *KnowledgeGraph) IncrementCoOccurrence(a, b, date string) error {
 					ELSE COALESCE(json_extract(kg_edges.properties, '$.source'), 'pending')
 				END
 			),
-			updated_at = CURRENT_TIMESTAMP
+			updated_at = CURRENT_TIMESTAMP,
+			semantic_indexed_at = NULL
 	`, a, b, string(initProps), date, coOccurrenceThreshold)
 	if err != nil {
 		return fmt.Errorf("upsert co-occurrence: %w", err)
@@ -489,7 +490,8 @@ func (kg *KnowledgeGraph) IncrementCoOccurrence(a, b, date string) error {
 	if err := tx.Commit(); err != nil {
 		return err
 	}
-	kg.indexSemanticEdgeAfterWrite(Edge{Source: a, Target: b, Relation: "co_mentioned_with"})
+	// The caller holds the session write lock, so no provider call happens here.
+	kg.scheduleSemanticDrain()
 	return nil
 }
 

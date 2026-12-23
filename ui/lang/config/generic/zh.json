@@ -364,5 +364,14 @@
   "config.nano.off": "已停用",
   "config.nano.fallback": "已切换至 CPU",
   "config.nano.confirm_remove": "要删除本地模型、推理引擎和下载缓存吗？",
+  "config.nano.help_mode": "选择由哪个引擎将语音转为文字。在下方安装后即可选择 Cohere Nano。",
+  "config.nano.help_engine": "选择模型在哪里运行。自动模式会先尝试合适的图形处理器。",
+  "config.nano.help_device": "仅在这台电脑有多个图形设备时才有影响。自动模式优先使用独立显卡。",
+  "config.nano.help_cpu_fallback": "开启后识别会继续，但速度较慢。关闭后，图形处理器不可用时会报错。",
+  "config.nano.help_keep_loaded": "下一次录音无需等待即可开始，但模型会占用内存。关闭后，每次任务结束都会释放模型。",
+  "config.nano.help_language": "录音中所说的语言。自动模式会自行识别。",
+  "config.nano.help_format": "整理文本便于阅读。逐字转写尽量贴近原话。",
+  "config.nano.help_threads": "语音识别可使用的 CPU 线程数。自动模式最多使用六个。",
+  "config.nano.help_idle": "超过这段时间没有录音就释放内存。之后的下一次录音需要更长时间才能开始。",
   "config.nano.save_first": "请先保存语音识别设置的更改。"
 }

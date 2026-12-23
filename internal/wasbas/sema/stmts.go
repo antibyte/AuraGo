@@ -287,6 +287,26 @@ func (c *checker) forStmt(s *ast.ForStmt) {
 			return
 		}
 	}
+	if s.Type != nil {
+		// Bounds are evaluated in the enclosing scope before the counter exists.
+		vt := c.resolveType(s.Type)
+		for _, x := range []ast.Expr{s.Start, s.End, s.Step} {
+			if x != nil {
+				if t := c.expr(x); t != nil && vt != nil {
+					c.coerce(x, t, vt, ctxConvert)
+				}
+			}
+		}
+		c.openScope(s.S)
+		if s.Var != nil && vt != nil {
+			sym := c.declareVar(s.Var, vt, StorageLocal, false)
+			sym.Written = true
+		}
+		c.forVar(s)
+		c.block(s.Body, s.S)
+		c.closeScope()
+		return
+	}
 	var vt types.Type
 	if s.Var != nil {
 		vt = c.forVar(s)
@@ -319,6 +339,11 @@ func (c *checker) forVar(s *ast.ForStmt) types.Type {
 	c.use(sym)
 	c.record(s.Var, sym.Type)
 	if n := s.NextVar; n != nil && fold(n.Name) == fold(s.Var.Name) {
+		if c.qbAt(n.S) {
+			c.checkSuffix(n, sym.Type)
+		} else if n.Suffix != 0 {
+			c.suffixError(n, "WB4001")
+		}
 		c.info.Uses[n] = sym
 		if sym.Kind == SymResult {
 			c.info.Results[n] = sym.Proc

@@ -366,6 +366,45 @@ func TestFreeAgentFailuresPreserveRevisionAndDraft(t *testing.T) {
 	}
 }
 
+func TestStreamIdleTimeoutJobEvents(t *testing.T) {
+	s := newTestService(t)
+	project := createTestProject(t, s, "3d")
+	events, unsubscribe := s.Subscribe(project.ID)
+	defer unsubscribe()
+	s.SetRunner(freeAgentRunner(func(ctx context.Context, run JobRun) error {
+		if err := s.EmitAgentEvent(ctx, project.ID, run.Job.ID, "diagnostic", map[string]any{"level": "error", "message": "syntax error"}); err != nil {
+			return err
+		}
+		return &JobError{Code: JobErrorStreamIdleTimeout, Err: context.DeadlineExceeded}
+	}))
+	job, err := s.StartJob(t.Context(), project.ID, StartJobRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	timeout := time.After(10 * time.Second)
+	var diagnostics []string
+	for {
+		select {
+		case e := <-events:
+			if e.Type == "diagnostic" {
+				diagnostics = append(diagnostics, fmt.Sprint(e.Payload["message"]))
+			}
+			if e.Type != "job_status" || e.Payload["status"] != "failed" {
+				continue
+			}
+			if e.JobID != job.ID || e.Payload["error_code"] != JobErrorStreamIdleTimeout || e.Payload["error"] != context.DeadlineExceeded.Error() {
+				t.Fatalf("unexpected failure event: %+v", e)
+			}
+			if len(diagnostics) != 1 || diagnostics[0] != "syntax error" {
+				t.Fatalf("expected only the game error to be repairable, got %v", diagnostics)
+			}
+			return
+		case <-timeout:
+			t.Fatal("missing failed job status")
+		}
+	}
+}
+
 func TestFreeAgentHonorsConfiguredDeadline(t *testing.T) {
 	s := newTestService(t)
 	s.opts.JobTimeout = 20 * time.Millisecond

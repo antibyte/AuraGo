@@ -53,6 +53,7 @@ licences/linked-go-modules.tsv text eol=lf
 
 # System World authoring sources are hashed into the kit manifests, so they stay LF.
 assets/system-world/*.py text eol=lf
+ui/3d/system-world/island/*.bin binary
 
 # Procedural pet motions record this script's exact bytes in their provenance.
 scripts/build-creature-pet-motions.mjs text eol=lf
@@ -155,6 +156,8 @@ ui/unkernel/** -text -whitespace
 scripts/unkernel/patches/*.patch text eol=lf whitespace=-blank-at-eol,-space-before-tab
 # WasBas test data is compared byte for byte.
 internal/wasbas/testdata/** text eol=lf
+internal/wasbas/testdata/projects/*/assets/*.wav binary
+internal/wasbas/testdata/projects/*/assets/*.jpg binary
 internal/wasbas/examples/*/*.bas text eol=lf
 internal/wasbas/examples/*/assets/*.bfxr text eol=lf
 internal/wasbas/examples/gallery.zip binary

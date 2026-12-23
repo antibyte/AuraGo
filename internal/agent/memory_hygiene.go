@@ -170,7 +170,7 @@ func runAutomaticMemoryHygieneWithContext(ctx context.Context, cfg *config.Confi
 		"notes_archived", notesArchived,
 		"notes_review_required", notesReview,
 		"canonical_repaired", canonicalRepaired)
-	if cfg.Tools.Journal.Enabled && totalApplied > 0 {
+	if cfg.Tools.Journal.Enabled && !journalReadOnly(cfg) && totalApplied > 0 {
 		if _, err := stm.InsertJournalEntry(memory.JournalEntry{
 			EntryType:     "system_event",
 			Title:         "Memory hygiene maintenance",

@@ -185,6 +185,10 @@
                     ST.simAi.setState(sim, e, 'attack', { target: 1, timer: delay });
                     e.flags.sightedT = e.flags.sightedT === undefined ? sim.t : e.flags.sightedT;
                 });
+                if (o.duel && live) {
+                    live.flags.duel = true;
+                    ST.sim.setTarget(sim, live.id);
+                }
                 return true;
             }
             case 'flee':

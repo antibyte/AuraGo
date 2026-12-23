@@ -1,0 +1,34 @@
+{
+ "version": 1,
+ "reference": "Codex CLI image generation",
+ "tool": "tripo_image_to_model",
+ "model_version": "HD v3.1",
+ "texture": true,
+ "pbr": true,
+ "models": {
+  "whale": {
+   "model_id": "01a29e22-369f-714f-9c9e-0d3e69d089ac",
+   "reference_prompt": "Create an original production PNG reference picture of ONE creature for 3D modelling: a star whale, seen in a three-quarter view from the front left and slightly above, body stretched out straight. A long graceful whale body with a smooth blunt head, small dark eyes, long pale grooves on the throat, two wide manta-like side fins stretched out horizontally to both sides with gently curved tips, one slim curved back fin, a slender tail stock and a broad HORIZONTAL tail fluke like a real whale. Skin: deep indigo and violet on the back with a fine star-speckled pattern, turning pale lilac on the belly. A row of round glowing cyan light spots along each side of the body and small amber spots along the edge of the fins. No stripes, no checker pattern, no paint markings, no machine parts. Art style: 1970s science-fiction paperback cover airbrush illustration, painted materials, bold saturated colours, but lit evenly and softly from all sides with no hard shadows and no rim light, so that the true surface colours are visible. The whole object is inside the picture with a wide margin. Completely flat, uniform light-grey background (RGB 200,200,200), no ground, no shadow on the background, no text, no lines, no other objects. Square 1:1."
+  },
+  "volatile": {
+   "model_id": "01a29e22-b8f5-7b44-ac65-9a080fbfc0ab",
+   "reference_prompt": "Create an original production PNG reference picture of ONE object for 3D modelling: a compact chunky asteroid boulder of black, burnt, slag-like rock, roughly round, with bulging blisters. Wide glowing cracks run over the whole surface like a net, filled with bright orange-red molten gas, with one big swollen glowing blister on the side that faces the viewer. It looks dangerous, as if it could explode. Art style: 1970s science-fiction paperback cover airbrush illustration, painted materials, bold saturated colours, but lit evenly and softly from all sides with no hard shadows and no rim light, so that the true surface colours are visible. The whole object is inside the picture with a wide margin. Completely flat, uniform light-grey background (RGB 200,200,200), no ground, no shadow on the background, no text, no lines, no other objects. Square 1:1."
+  },
+  "ice": {
+   "model_id": "01a29e22-ce30-7776-ab0d-702b69b93e10",
+   "reference_prompt": "Create an original production PNG reference picture of ONE object for 3D modelling: a compact chunky asteroid boulder of dirty grey rock and frozen snow, roughly round, with broken facets. On the side that faces the viewer a big mass of clear pale-blue and white ice with stout angular ice blocks breaks out of the rock, covering about a third of the visible side. Art style: 1970s science-fiction paperback cover airbrush illustration, painted materials, bold saturated colours, but lit evenly and softly from all sides with no hard shadows and no rim light, so that the true surface colours are visible. The whole object is inside the picture with a wide margin. Completely flat, uniform light-grey background (RGB 200,200,200), no ground, no shadow on the background, no text, no lines, no other objects. Square 1:1."
+  },
+  "gems": {
+   "model_id": "01a29e22-fc84-7c7c-bcc7-8a15f36778c3",
+   "reference_prompt": "Create an original production PNG reference picture of ONE object for 3D modelling: a compact chunky asteroid boulder of dark charcoal rock, roughly round, split open like a geode on the side that faces the viewer. Inside the opening: a thick lining of large faceted magenta, violet and pink gemstones around a deep purple centre, covering about a third of the visible side. Art style: 1970s science-fiction paperback cover airbrush illustration, painted materials, bold saturated colours, but lit evenly and softly from all sides with no hard shadows and no rim light, so that the true surface colours are visible. The whole object is inside the picture with a wide margin. Completely flat, uniform light-grey background (RGB 200,200,200), no ground, no shadow on the background, no text, no lines, no other objects. Square 1:1."
+  },
+  "crystal": {
+   "model_id": "01a29e22-ffb8-798b-b11a-f89b0eb8f278",
+   "reference_prompt": "Create an original production PNG reference picture of ONE object for 3D modelling: a compact chunky asteroid boulder of dark blue-grey rock with broken facets, roughly round. On the side that faces the viewer a dense cluster of big, thick, six-sided teal and cyan crystals grows out of an open hollow in the rock, short and stout crystals pointing outwards, covering about a third of the visible side. Art style: 1970s science-fiction paperback cover airbrush illustration, painted materials, bold saturated colours, but lit evenly and softly from all sides with no hard shadows and no rim light, so that the true surface colours are visible. The whole object is inside the picture with a wide margin. Completely flat, uniform light-grey background (RGB 200,200,200), no ground, no shadow on the background, no text, no lines, no other objects. Square 1:1."
+  },
+  "ore": {
+   "model_id": "01a29e22-ba29-7e06-aaa5-cd0e990a27d8",
+   "reference_prompt": "Create an original production PNG reference picture of ONE object for 3D modelling: a compact chunky asteroid boulder of dark brown-grey rock with craters, cracks and broken facets, roughly round, a little longer than wide. On the side that faces the viewer a big wide vein of raw copper and gold ore breaks out of the rock: a rough, thick band of shining orange-gold metal nuggets, covering about a quarter of the visible side. Art style: 1970s science-fiction paperback cover airbrush illustration, painted materials, bold saturated colours, but lit evenly and softly from all sides with no hard shadows and no rim light, so that the true surface colours are visible. The whole object is inside the picture with a wide margin. Completely flat, uniform light-grey background (RGB 200,200,200), no ground, no shadow on the background, no text, no lines, no other objects. Square 1:1."
+  }
+ }
+}

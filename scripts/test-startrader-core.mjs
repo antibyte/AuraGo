@@ -623,10 +623,10 @@ await check('fuel.only-jump-items', () => {
 });
 
 await check('equipment.catalogue', () => {
-    assert.equal(equipment.LIST.length, 39);
-    const slotCounts = { primary: 6, secondary: 4, turret: 2, utility: 27 };
+    assert.equal(equipment.LIST.length, 46);
+    const slotCounts = { primary: 7, secondary: 5, turret: 2, utility: 32 };
     for (const [s, n] of Object.entries(slotCounts)) assert.equal(equipment.forSlot(s).length, n, s);
-    deq(equipment.forSlot('secondary').map((i) => i.id), ['seeker_missile', 'torpedo', 'emp_missile', 'mine']);
+    deq(equipment.forSlot('secondary').map((i) => i.id), ['seeker_missile', 'torpedo', 'emp_missile', 'mine', 'brood_rack']);
     deq(equipment.forSlot('turret').map((i) => i.id), ['gun_turret', 'point_defence']);
     deq(Array.from(equipment.SLOTS), ['primary', 'secondary', 'turret', 'utility']);
     const icons = new Set();
@@ -637,13 +637,17 @@ await check('equipment.catalogue', () => {
         icons.add(key);
         order.push(item.icon);
         assert.equal(equipment.get(item.id), item);
-        assert.ok(item.tier >= 1 && item.tier <= 3 && item.price > 0 && item.mass > 0 && item.techMin >= 0, item.id);
+        assert.ok(item.tier >= 1 && item.tier <= 3 && item.mass > 0 && item.techMin >= 0, item.id);
+        // only the trophies of the legends have no price
+        assert.ok(item.unique ? item.price === 0 && item.max === 1 : item.price > 0, item.id + ' price');
         assert.ok(item.max >= 1);
     }
     for (const s of Object.values(equipment.SERVICES)) icons.add(s.icon.join(':'));
-    assert.equal(icons.size, 42);
+    assert.equal(icons.size, 49);
+    deq(equipment.LIST.filter((i) => i.unique).map((i) => i.id), ['kettle_core', 'ram_prow', 'brood_rack', 'storm_coil', 'porcelain_drone', 'abbots_lantern']);
     let expected = 0;
     for (const item of equipment.LIST) {
+        if (expected === 39) expected += 3; // the last three frames of sheet 7 belong to the services
         assert.equal(item.icon[0], 'equip-' + (1 + Math.floor(expected / 6)), item.id + ' sheet');
         assert.equal(item.icon[1], expected % 6, item.id + ' frame');
         expected += 1;
@@ -682,7 +686,7 @@ await check('equipment.weapons', () => {
         if (w.kind === 'beam') assert.ok(w.rate === 0 && w.speed === 0);
         if (item.slot === 'turret') assert.ok(w.arc >= Math.PI, item.id + ' turret arc');
     }
-    assert.equal(weapons, 12);
+    assert.equal(weapons, 14);
     assert.equal(equipment.get('mine').weapon.range, 70);
     assert.equal(equipment.get('railgun').weapon.speed, 1600);
     assert.equal(equipment.get('torpedo').weapon.blast, 60);
@@ -708,8 +712,8 @@ await check('ships.energyBudget', () => {
 await check('equipment.stats', () => {
     const kinds = Object.values(equipment.STAT_KEYS);
     assert.equal(kinds.filter((k) => k === 'add').length, 14);
-    assert.equal(kinds.filter((k) => k === 'mul').length, 4);
-    assert.equal(kinds.filter((k) => k === 'max').length, 11);
+    assert.equal(kinds.filter((k) => k === 'mul').length, 7);
+    assert.equal(kinds.filter((k) => k === 'max').length, 13);
     for (const item of equipment.LIST) {
         for (const [k, v] of Object.entries(item.stats)) {
             assert.ok(equipment.STAT_KEYS[k], item.id + ' unknown stat ' + k);

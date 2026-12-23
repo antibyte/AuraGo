@@ -52,3 +52,27 @@ func TestGUIWindowOwnership(t *testing.T) {
 		t.Fatalf("first event = %q", got)
 	}
 }
+
+func TestGUIMediaHeadless(t *testing.T) {
+	it := mustInterp(t, newModule(), Options{})
+	str := func(s string) *strObj { return it.newStr(host.UTF16(s)) }
+	for _, kind := range []string{"Form", "FileTransfer", "Canvas2D"} {
+		if it.guiCall(host.IdxGuiAdd, []any{str(kind), str(kind + "1"), str(""), int64(0), int64(0), int64(100), int64(100)})[0].(int64) != 0 {
+			t.Fatal(kind)
+		}
+	}
+	get := func(key string) string {
+		return host.UTF8(argU16(it.guiCall(host.IdxGuiGet, []any{str("FileTransfer1"), str(key)}), 0))
+	}
+	if get("Format") != "JSON" {
+		t.Fatal("unexpected transfer default")
+	}
+	for _, op := range [][3]string{{"FileTransfer1", "Format", "Binary"}, {"FileTransfer1", "Action", "Import"}, {"Canvas2D1", "Focus", "1"}} {
+		if it.guiCall(host.IdxGuiSet, []any{str(op[0]), str(op[1]), str(op[2])})[0].(int64) != 0 {
+			t.Fatal(op)
+		}
+	}
+	if get("Format") != "Binary" || get("Result") != "" || get("Action") != "" || host.UTF8(argU16(it.guiCall(host.IdxGuiEvent, nil), 0)) != "Form1_Close" {
+		t.Fatal("headless import must leave the form ready to close")
+	}
+}

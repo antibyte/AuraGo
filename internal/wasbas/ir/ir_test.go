@@ -50,7 +50,7 @@ func TestHeapTypeInterning(t *testing.T) {
 	for _, f := range a.Fields {
 		names = append(names, f.Name+":"+f.Type.String())
 	}
-	if got := strings.Join(names, ","); got != "data:ref $data_f64,lb0:i32,len0:i32,lb1:i32,len1:i32" {
+	if got := strings.Join(names, ","); got != "data:ref $data_f64,lb0:i32,len0:i32,lb1:i32,len1:i32,fixed:i32" {
 		t.Fatalf("array fields = %s", got)
 	}
 	p := m.StructType("T_Point", []Field{{Name: "x", Type: F64}})

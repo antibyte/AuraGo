@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"aurago/internal/config"
+	"aurago/internal/llm"
 )
 
 const (
@@ -154,11 +155,17 @@ func preparePromptCacheRequest(req *http.Request) (*http.Request, *promptCacheSe
 			}
 		}
 	}
+	// The prefix is read from the request as sent, before system messages move.
+	prefix, prefixErr := localStablePrefix(object)
 	if err := normalizeLocalSystemMessages(object); err != nil {
 		return nil, nil, false, "", err
 	}
 
-	seed, err := seedFromChatRequest(object)
+	var seed *promptCacheSeed
+	err = prefixErr
+	if err == nil {
+		seed, err = seedFromChatRequest(object, prefix)
+	}
 	seedError := ""
 	if err != nil {
 		seed = nil
@@ -190,7 +197,8 @@ func isLingChatRequest(object map[string]json.RawMessage) bool {
 
 // Ling renders tools after its first system message and supports subsequent
 // system messages. Keep volatile data after those tools without changing its
-// authority, content, or the order of the conversation and tool results.
+// authority, content, or the order of the conversation and tool results. A first
+// message without the turn context needs no split.
 func splitLingTurnContext(object map[string]json.RawMessage, prefix string) error {
 	var messages []map[string]json.RawMessage
 	if json.Unmarshal(object["messages"], &messages) != nil || len(messages) == 0 {
@@ -199,6 +207,9 @@ func splitLingTurnContext(object map[string]json.RawMessage, prefix string) erro
 	var content string
 	if json.Unmarshal(messages[0]["content"], &content) != nil || !strings.HasPrefix(content, prefix) {
 		return fmt.Errorf("local_request_invalid")
+	}
+	if _, _, ok := llm.SplitTurnContext(content); !ok {
+		return nil
 	}
 	stable, _ := json.Marshal(prefix)
 	volatile, _ := json.Marshal(content[len(prefix):])
@@ -214,56 +225,112 @@ func splitLingTurnContext(object map[string]json.RawMessage, prefix string) erro
 	return nil
 }
 
-// normalizeLocalSystemMessages preserves the meaning of runtime recovery and
-// compaction notices while satisfying Qwen's embedded template contract:
-// exactly one system message, at the beginning of the conversation. Dynamic
-// notices are appended after the original message, so seedFromChatRequest still
-// stops at # TURN CONTEXT and never includes them in the reusable prefix.
+// localStablePrefix returns the reusable start of the system prompt: everything
+// before the turn context in the first system message, or that whole message
+// when the turn context travels in a system message of its own.
+func localStablePrefix(object map[string]json.RawMessage) (string, error) {
+	var messages []map[string]json.RawMessage
+	if json.Unmarshal(object["messages"], &messages) != nil {
+		return "", fmt.Errorf("prompt_cache_messages_invalid")
+	}
+	var first string
+	separate := false
+	for i, message := range messages {
+		var role string
+		_ = json.Unmarshal(message["role"], &role)
+		if role != "system" {
+			if i == 0 {
+				// Without a leading system prompt there is nothing to reuse.
+				return "", fmt.Errorf("prompt_cache_system_prefix_missing")
+			}
+			continue
+		}
+		content, err := localMessageText(message["content"])
+		if err != nil {
+			return "", fmt.Errorf("prompt_cache_system_content_unsupported")
+		}
+		if i > 0 {
+			separate = separate || llm.IsTurnContextText(content)
+			continue
+		}
+		if stable, _, ok := llm.SplitTurnContext(content); ok {
+			return stable, nil
+		}
+		first = content
+	}
+	if len(messages) == 0 {
+		return "", fmt.Errorf("prompt_cache_system_prefix_missing")
+	}
+	if !separate {
+		return "", fmt.Errorf("prompt_cache_turn_marker_missing")
+	}
+	return first, nil
+}
+
+// normalizeLocalSystemMessages adapts system messages to the model's embedded
+// template without moving anything across the history, so that llama.cpp can
+// reuse the older tokens. Qwen accepts exactly one system message at the start:
+// the leading run is merged and later ones become user notices in place. Ling
+// accepts later system messages, so all of them stay where they are.
 func normalizeLocalSystemMessages(object map[string]json.RawMessage) error {
 	var messages []map[string]json.RawMessage
 	if len(object["messages"]) == 0 || json.Unmarshal(object["messages"], &messages) != nil {
 		return fmt.Errorf("local_request_invalid")
 	}
-	var primaryMessage map[string]json.RawMessage
-	systemContents := make([]string, 0, 1)
-	nonSystem := make([]map[string]json.RawMessage, 0, len(messages))
-	for _, message := range messages {
+	ling := isLingChatRequest(object)
+	var leading []string
+	leadingCount := 0
+	changed := false
+	for i, message := range messages {
 		var role string
 		if json.Unmarshal(message["role"], &role) != nil {
 			return fmt.Errorf("local_request_invalid")
 		}
 		if role != "system" {
-			nonSystem = append(nonSystem, message)
 			continue
-		}
-		if primaryMessage == nil {
-			primaryMessage = message
 		}
 		content, err := localMessageText(message["content"])
 		if err != nil {
 			return err
 		}
-		systemContents = append(systemContents, content)
+		if i == leadingCount {
+			leadingCount++
+			leading = append(leading, content)
+		}
+		// Templates take system content as one string.
+		var text string
+		if json.Unmarshal(message["content"], &text) != nil {
+			encoded, err := json.Marshal(content)
+			if err != nil {
+				return fmt.Errorf("local_request_encode_failed")
+			}
+			message["content"] = encoded
+			changed = true
+		}
 	}
-	if primaryMessage == nil {
+	if !ling {
+		if adapted, demoted := llm.DemoteLaterSystemMessages(messages); demoted {
+			messages, changed = adapted, true
+		}
+		for i := leadingCount; i < len(messages); i++ {
+			if string(messages[i]["role"]) == `"system"` {
+				return fmt.Errorf("local_request_invalid")
+			}
+		}
+		if leadingCount > 1 {
+			encoded, err := json.Marshal(strings.Join(leading, "\n\n"))
+			if err != nil {
+				return fmt.Errorf("local_request_encode_failed")
+			}
+			messages[0]["content"] = encoded
+			messages = append(messages[:1:1], messages[leadingCount:]...)
+			changed = true
+		}
+	}
+	if !changed {
 		return nil
 	}
-	primary := systemContents[0]
-	if len(systemContents) > 1 {
-		primary += "\n\n# RUNTIME SYSTEM CONTEXT\n\n" +
-			strings.Join(systemContents[1:], "\n\n")
-	}
-	encodedContent, err := json.Marshal(primary)
-	if err != nil {
-		return fmt.Errorf("local_request_encode_failed")
-	}
-	encodedRole, _ := json.Marshal("system")
-	primaryMessage["role"] = encodedRole
-	primaryMessage["content"] = encodedContent
-	normalized := make([]map[string]json.RawMessage, 0, len(nonSystem)+1)
-	normalized = append(normalized, primaryMessage)
-	normalized = append(normalized, nonSystem...)
-	encodedMessages, err := json.Marshal(normalized)
+	encodedMessages, err := json.Marshal(messages)
 	if err != nil {
 		return fmt.Errorf("local_request_encode_failed")
 	}
@@ -324,29 +391,7 @@ func enablePromptCacheRequest(req *http.Request) (*http.Request, error) {
 	return clone, nil
 }
 
-func seedFromChatRequest(object map[string]json.RawMessage) (*promptCacheSeed, error) {
-	var messages []map[string]json.RawMessage
-	if json.Unmarshal(object["messages"], &messages) != nil {
-		return nil, fmt.Errorf("prompt_cache_messages_invalid")
-	}
-	var prefix string
-	for _, message := range messages {
-		var role string
-		_ = json.Unmarshal(message["role"], &role)
-		if role != "system" {
-			continue
-		}
-		var content string
-		if json.Unmarshal(message["content"], &content) != nil {
-			return nil, fmt.Errorf("prompt_cache_system_content_unsupported")
-		}
-		marker := strings.Index(content, "# TURN CONTEXT")
-		if marker < 0 {
-			return nil, fmt.Errorf("prompt_cache_turn_marker_missing")
-		}
-		prefix = content[:marker]
-		break
-	}
+func seedFromChatRequest(object map[string]json.RawMessage, prefix string) (*promptCacheSeed, error) {
 	if strings.TrimSpace(prefix) == "" {
 		return nil, fmt.Errorf("prompt_cache_system_prefix_missing")
 	}

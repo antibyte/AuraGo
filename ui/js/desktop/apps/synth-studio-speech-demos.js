@@ -39,7 +39,7 @@
     return { left: Math.round(left - origin.left), top: Math.round(top - origin.top), width: Math.round(width), maxHeight: Math.round(room), up };
   }
 
-  // o: { doc, win, button, menu, area, host, signal, list(), choose(id), tr, esc }
+  // o: { doc, win, button, menu, area, host, origin (the menu's offset parent, host if unset), signal, list(), choose(id), tr, esc }
   function create(o) {
     const { doc, win, button, menu, area } = o;
     const esc = o.esc || (s => String(s));
@@ -57,7 +57,7 @@
     }
 
     function position() {
-      const style = menu.style, b = rect(button), a = rect(area), host = rect(o.host);
+      const style = menu.style, b = rect(button), a = rect(area), host = rect(o.origin || o.host);
       if (!style || !b || !a || !host) return;
       style.maxHeight = '';
       style.width = '';

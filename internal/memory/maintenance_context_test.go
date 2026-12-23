@@ -34,6 +34,9 @@ func TestMaintenanceGraphDeadlineLeavesIndexWorkPending(t *testing.T) {
 			if err := kg.AddEdge("nas", "backup", "uses", nil); err != nil {
 				t.Fatal(err)
 			}
+			for _, id := range []string{"nas", "backup", "edge://nas\x00backup\x00uses"} {
+				forgetSemanticVector(t, kg, id)
+			}
 			if operation == "edges" {
 				if _, err := kg.db.Exec(`UPDATE kg_nodes SET semantic_indexed_at=CURRENT_TIMESTAMP`); err != nil {
 					t.Fatal(err)

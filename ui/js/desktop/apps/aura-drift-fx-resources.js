@@ -29,17 +29,14 @@
                     c.beginPath(); c.ellipse(40 + i * 16, 60 - i * 2.6 + Math.sin(i * 3) * 3, 3.5, 1.2, -.24, 0, TAU); c.fill();
                 }
             } else {
-                const gold = kind === 'amber', rgb = gold ? '255,154,38' : '44,199,255';
-                c.translate(0, 13);
-                c.save(); c.translate(167, 18); c.scale(105, 21);
-                const halo = c.createRadialGradient(0, 0, 0, 0, 0, 1);
-                halo.addColorStop(0, 'rgba(' + rgb + ',.72)'); halo.addColorStop(.45, 'rgba(' + rgb + ',.26)');
-                halo.addColorStop(1, 'rgba(' + rgb + ',0)'); c.fillStyle = halo; c.fillRect(-1,-1,2,2); c.restore();
-                const core = c.createLinearGradient(8, 0, 250, 0);
-                core.addColorStop(0, 'rgba(' + rgb + ',0)'); core.addColorStop(.5, 'rgba(' + rgb + ',.66)');
-                core.addColorStop(.85, gold ? '#fff1bd' : '#c9faff'); core.addColorStop(1, 'rgba(' + rgb + ',0)');
-                c.fillStyle = core; c.beginPath(); c.moveTo(7, 23);
-                c.quadraticCurveTo(133, 19, 243, 11); c.quadraticCurveTo(218, 29, 7, 23); c.fill();
+                /* A soft wash of exhaust light on the road, brightest close behind the car: no edges, no stripes. */
+                const rgb = kind === 'amber' ? '255,154,38' : '44,170,255';
+                for (const [x, y, rx, ry, a] of [[176, -34, 80, 30, .34], [120, -42, 112, 22, .2]]) {
+                    c.save(); c.translate(x, y + 64); c.scale(rx, ry);
+                    const halo = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+                    halo.addColorStop(0, 'rgba(' + rgb + ',' + a + ')'); halo.addColorStop(.5, 'rgba(' + rgb + ',' + a * .4 + ')');
+                    halo.addColorStop(1, 'rgba(' + rgb + ',0)'); c.fillStyle = halo; c.fillRect(-1, -1, 2, 2); c.restore();
+                }
             }
             c.restore();
         }
@@ -141,15 +138,14 @@
         cell(F.RING, () => radial(62, [[0, 0.03], [0.66, 0.08], [0.8, 1], [0.9, 0.45], [1, 0]]));
         cell(F.SHARD, () => {
             const lg = g.createLinearGradient(-40, -40, 40, 40);
-            lg.addColorStop(0, '#fff'); lg.addColorStop(1, 'rgb(120,120,120)'); g.fillStyle = lg; poly([[-42, 8], [-10, -40], [36, -20], [46, 16], [6, 42]]); g.fill();
-            g.fillStyle = 'rgba(255,255,255,0.8)'; poly([[-10, -40], [36, -20], [4, 0]]); g.fill();
+            lg.addColorStop(0, '#fff'); lg.addColorStop(1, 'rgb(120,120,120)'); g.fillStyle = lg; poly([[-50, 4], [-14, -20], [50, -8], [8, 10], [-22, 22]]); g.fill();
+            g.fillStyle = 'rgba(255,255,255,0.8)'; poly([[-14, -20], [50, -8], [-4, 0]]); g.fill();
         });
         cell(F.DROP, () => { radial(44, [[0, 1], [0.7, 0.9], [1, 0]]); blob(-12, -12, 14, 1, 255); });
+        /* A lens glint: hot core, four tapered rays, soft halo. */
         cell(F.STAR, () => {
-            blob(0, 0, 62, 0.5, 255);
-            const pts = [];
-            for (let k = 0; k < 10; k++) { const r = k % 2 ? 22 : 52, a = -Math.PI / 2 + k * Math.PI / 5; pts.push([Math.cos(a) * r, Math.sin(a) * r]); }
-            g.fillStyle = '#fff'; poly(pts); g.fill();
+            blob(0, 0, 40, 0.42, 255); blob(0, 0, 15, 1, 255);
+            for (const [sx, sy, r] of [[1, 0.07, 62], [0.07, 1, 62], [0.6, 0.06, 38], [0.06, 0.6, 38]]) { g.save(); g.scale(sx, sy); blob(0, 0, r, 1, 255); blob(0, 0, r * 0.5, 1, 255); g.restore(); }
         });
         cell(F.BOLT, () => {
             const pts = [[-56, -6], [-30, 10], [-14, -12], [6, 12], [24, -10], [56, 8]];
@@ -253,8 +249,8 @@
         /* Smoke thins out near the camera and behind the player car, so it never hides the road. */
         '    float dc = distance(cameraPosition, aPos.xyz);',
         '    float bh = dot(aPos.xz - uPlayer.xy, uPlayer.zw);',
-        '    fade = smoothstep(1.5, 5.5 + aPos.w, dc);',
-        '    fade *= 1.0 - 0.45 * smoothstep(0.5, 3.5, -bh) * (1.0 - smoothstep(9.0, 20.0, dc));',
+        '    fade = smoothstep(3.0, 9.0 + aPos.w * 1.6, dc);',
+        '    fade *= 1.0 - 0.6 * smoothstep(0.5, 3.5, -bh) * (1.0 - smoothstep(9.0, 20.0, dc));',
         '  }',
         '  vec3 L = normalize((viewMatrix * vec4(uSunDir, 0.0)).xyz);',
         '  vL = vec3(c * L.x + s * L.y, -s * L.x + c * L.y, L.z);',
@@ -268,6 +264,7 @@
         'uniform sampler2D uMap; uniform sampler2D uNoise; uniform vec3 uSunCol; uniform vec3 uAmb; uniform vec3 uFog; uniform vec2 uFogR; uniform float uAdd; uniform float uTime;',
         'varying vec2 vUv; varying vec2 vQ; varying vec4 vCol; varying float vLit; varying vec3 vL; varying float vDepth; varying float vSz;',
         'varying vec4 vX; varying float vCls;',
+        'float sq(float x) { return x * x; }',
         'void main() {',
         '  vec4 tx = texture2D(uMap, vUv);',
         '  float tt = vX.x; float cls = vCls;',
@@ -281,7 +278,9 @@
         '  float depthFade = smoothstep(vSz * 0.35, vSz * 1.3 + 1.0, vDepth);',
         '  float a = 0.0; vec3 col = vCol.rgb;',
         '  if (cls < 0.5) {',
-        '    a = tx.a * vCol.a * depthFade;',
+        '    a = tx.a * vCol.a * depthFade * smoothstep(vSz * 0.8 + 0.5, vSz * 2.0 + 4.0, vDepth);',
+        /* A blast or flash that the camera drives into fades instead of washing out the whole picture. */
+        '    if (uAdd > 0.5) a *= smoothstep(vSz * 0.6, vSz * 2.6 + 3.0, vDepth);',
         '    if (vLit > 0.5) {',
         '      vec3 n = normalize(vec3(vQ, sqrt(max(0.0, 1.0 - r2)) * 0.9 + 0.1));',
         '      float d = clamp(dot(n, normalize(vL)) * 0.5 + 0.5, 0.0, 1.0);',
@@ -290,11 +289,11 @@
         '  } else if (cls < 4.5) {',
         /* Smoke / dust / powder / mist: a soft disc eroded by warped noise, lit with the bump normal baked into the noise. */
         '    float sm = smoothstep(vSz * 0.5 + 0.8, vSz * 1.4 + 3.0, vDepth);',
-        '    float base = 1.0 - smoothstep(0.18, 1.0, r);',
+        '    float base = 1.0 - smoothstep(0.0, 0.98, r);',
         '    float n = n1.r * 0.6 + n2.r * 0.4;',
         '    float kk = cls < 1.5 ? 1.25 : (cls < 2.5 ? 1.5 : (cls < 3.5 ? 0.9 : 0.6));',
         '    float field = base * 1.3 + (n - 0.5) * kk - 0.15 - tt * 0.45;',
-        '    float dens = smoothstep(0.0, cls < 2.5 ? 0.42 : 0.6, field);',
+        '    float dens = smoothstep(0.0, cls < 2.5 ? 0.75 : 0.85, field);',
         '    if (cls > 1.5 && cls < 2.5) dens *= 0.55 + 0.9 * n2.a;',
         '    if (cls > 2.5 && cls < 3.5) dens *= 0.75 + 0.5 * n1.a;',
         '    float hf = smoothstep(0.0, vSz * 0.28 + 0.05, vX.z);',
@@ -305,7 +304,7 @@
         '    float dl = clamp(dot(nr, ld) * 0.5 + 0.5, 0.0, 1.0);',
         '    float back = clamp(-ld.z, 0.0, 1.0);',
         '    float rim = pow(1.0 - clamp(nr.z, 0.0, 1.0), 2.0) * back;',
-        '    vec3 lit = uAmb * (1.1 + 0.4 * n) + uSunCol * dl * dl * 1.05 + uSunCol * rim * 0.7;',
+        '    vec3 lit = uAmb * (0.75 + 0.35 * n) + uSunCol * dl * dl * dl * 1.3 + uSunCol * rim * 0.7;',
         '    lit *= 1.0 - 0.22 * clamp(dens * (1.0 - r), 0.0, 1.0) * (1.0 - dl);',
         '    col = vLit > 0.5 ? vCol.rgb * lit * (0.82 + 0.3 * n) : vCol.rgb * (0.78 + 0.35 * n);',
         '  } else if (cls < 5.5) {',
@@ -316,14 +315,14 @@
         '    float dens = smoothstep(0.0, 0.5, field);',
         '    float heat = clamp(field * 0.9 + (n2.a - 0.5) * 0.4, 0.0, 1.0);',
         '    col = vCol.rgb * (0.45 + 1.05 * heat) + vec3(1.0, 0.7, 0.32) * pow(heat, 3.0) * 0.55 * (1.0 - tt);',
-        '    a = dens * vCol.a * (0.4 + 0.6 * depthFade);',
+        '    a = dens * vCol.a * (0.4 + 0.6 * depthFade) * smoothstep(vSz * 0.3, vSz * 1.8 + 2.0, vDepth);',
         '  } else {',
         /* Spark streak: a tapered line whose head burns white-hot and whose tail takes the cooler colour. */
         '    float along = vQ.x * 0.5 + 0.5;',
         '    float wdt = abs(vQ.y) / (0.05 + 0.14 * along);',
-        '    float line = (1.0 - smoothstep(0.0, 1.0, wdt)) * pow(along, 1.3);',
-        '    float head = exp(-pow((vQ.x - 0.82) * 4.5, 2.0)) * (1.0 - smoothstep(0.0, 1.0, abs(vQ.y) * 5.0));',
-        '    col = mix(vCol.rgb, vec3(2.4, 2.1, 1.7), smoothstep(0.45, 1.0, along) * 0.85);',
+        '    float line = (1.0 - smoothstep(0.0, 1.0, wdt)) * pow(max(along, 0.0), 1.3);',
+        '    float head = exp(-sq((vQ.x - 0.82) * 4.5)) * (1.0 - smoothstep(0.0, 1.0, abs(vQ.y) * 5.0));',
+        '    col = mix(vCol.rgb, vCol.rgb * 0.7 + vec3(1.2, 1.1, 0.95), smoothstep(0.62, 1.0, along) * 0.75);',
         '    a = clamp(line + head, 0.0, 1.0) * vCol.a * depthFade;',
         '  }',
         '  float f = smoothstep(uFogR.x, uFogR.y, vDepth);',
@@ -334,36 +333,56 @@
         '#include <colorspace_fragment>',
         '}'
     ].join('\n');
-    /* Nitro jet: one ribbon per exhaust. Blue core, shock diamonds, orange turbulence streaming off the tip. */
+    /* Exhaust jet: a cone of revolution per layer (outer flame, core); aura-drift-flames.js instances it. */
     const JET_VS = [
-        'attribute float aKind; uniform vec3 uA; uniform vec3 uB; uniform float uW; varying vec2 vUv;',
+        'attribute vec3 iPos; attribute vec4 iDir; attribute vec4 iBend; attribute vec4 iCol; attribute vec4 iTip; attribute vec4 iPar;',
+        'uniform sampler2D uNoise; uniform float uTime;',
+        'varying vec3 vN; varying vec3 vW; varying vec3 vAxis; varying vec2 vUv; varying vec4 vCol; varying vec4 vTip; varying vec4 vPar;',
         'void main() {',
-        '  float t = position.x * 0.5 + 0.5; vec3 p = mix(uA, uB, t); vec3 ax = uB - uA;',
-        '  vec3 side = aKind < 0.5 ? cross(ax, cameraPosition - p) : cross(ax, vec3(0.0, 1.0, 0.0));',
-        '  side = normalize(side + vec3(0.000001, 0.0, 0.0));',
-        '  p += side * position.y * uW; vUv = vec2(t, position.y);',
+        '  float ang = position.x; float t = position.y;',
+        '  vec3 d = iDir.xyz; float len = iDir.w;',
+        '  vec3 U = normalize(cross(d, abs(d.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0))); vec3 V = cross(d, U);',
+        '  vec3 rad = U * cos(ang) + V * sin(ang);',
+        '  float n = texture2D(uNoise, vec2(t * 0.9 - uTime * 3.1 + iTip.w, ang * 0.15915494)).r - 0.5;',
+        /* Narrow at the pipe, a short belly, then a long taper to a point. */
+        '  float prof = mix(0.62, 1.0, smoothstep(0.0, 0.2, t)) * pow(max(1.0 - t, 0.0), 0.68);',
+        /* A torch (flamethrower) opens into a rolling fan instead of closing to a point. */
+        '  if (iPar.w > 0.5) prof = mix(0.1, 1.0, pow(t, 0.8)) * (1.0 - smoothstep(0.86, 1.0, t) * 0.7);',
+        '  float r = iBend.w * prof * (1.0 + n * iPar.z * (0.25 + 1.3 * t));',
+        '  vec3 p = iPos + d * (len * t) + iBend.xyz * (t * t) + rad * r;',
+        '  vN = rad; vW = p; vAxis = d; vUv = vec2(ang * 0.15915494, t); vCol = iCol; vTip = iTip; vPar = iPar;',
         '  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);',
         '}'
     ].join('\n');
     const JET_FS = [
-        'uniform sampler2D uNoise; uniform vec3 uCore; uniform vec3 uOuter; uniform vec3 uEnd; uniform float uAlpha; uniform float uTime; uniform float uSeed; uniform float uShock;',
-        'varying vec2 vUv;',
+        'uniform sampler2D uNoise; uniform float uTime;',
+        'varying vec3 vN; varying vec3 vW; varying vec3 vAxis; varying vec2 vUv; varying vec4 vCol; varying vec4 vTip; varying vec4 vPar;',
         'void main() {',
-        '  float t = clamp(vUv.x, 0.0, 1.0); float y = clamp(vUv.y, -1.0, 1.0);',
-        '  vec2 nu = vec2(t * 1.3 - uTime * 2.6 + uSeed, y * 0.35 + uSeed * 0.37);',
-        '  float n1 = texture2D(uNoise, nu).r;',
-        '  float n2 = texture2D(uNoise, nu * vec2(2.3, 2.1) + vec2(-uTime * 4.9, 0.37)).r;',
-        '  float turb = n1 * 0.6 + n2 * 0.4;',
-        '  float env = pow(max(1.0 - t, 0.0), 0.75) * (0.55 + 0.45 * smoothstep(0.0, 0.12, t));',
-        '  float d = abs(y) / max(env, 0.02);',
-        '  float tip = 1.0 - smoothstep(0.55, 1.0, t + (turb - 0.5) * 0.35);',
-        '  float outer = (1.0 - smoothstep(0.55, 1.0, d + (turb - 0.5) * 0.8 * (0.3 + t))) * tip;',
-        '  float inner = (1.0 - smoothstep(0.0, 0.66, d + (turb - 0.5) * 0.25)) * (1.0 - smoothstep(0.2, 0.78, t + (turb - 0.5) * 0.2));',
-        '  float dia = pow(max(0.0, sin(t * 21.0 - 0.6)), 4.0) * (1.0 - smoothstep(0.0, 0.8, d * 1.4)) * (1.0 - smoothstep(0.1, 0.75, t)) * uShock;',
-        '  vec3 col = mix(uOuter, uEnd, smoothstep(0.1, 0.9, t)) * outer * (0.7 + 0.6 * turb);',
-        '  col = mix(col, uCore * 1.5, inner * 0.9) + mix(uCore, vec3(1.8), 0.6) * dia * 1.3;',
-        '  float a = clamp(outer * 0.9 * (1.0 - 0.45 * t) + inner + dia, 0.0, 1.0) * uAlpha * smoothstep(0.0, 0.03, t);',
-        '  if (a < 0.003) discard;',
+        '  vec3 view = normalize(cameraPosition - vW);',
+        '  float side = length(cross(vAxis, view));',
+        '  float fn = clamp(abs(dot(normalize(vN), view)) / max(side, 0.35), 0.0, 1.0);',
+        '  float t = clamp(vUv.y, 0.0, 1.0);',
+        /* Two streak fields that rush down the jet; integer repeats around it keep the seam closed. */
+        '  float n1 = texture2D(uNoise, vec2(t * 0.8 - uTime * 4.3 + vTip.w, vUv.x * 2.0 + vTip.w * 0.37)).r;',
+        '  float n2 = texture2D(uNoise, vec2(t * 1.9 - uTime * 7.7 + vTip.w * 2.1, vUv.x * 3.0)).r;',
+        '  float turb = n1 * 0.62 + n2 * 0.38;',
+        '  float tip = 1.0 - smoothstep(0.5 + 0.22 * vPar.w, 1.0, t + (turb - 0.5) * 0.55);',
+        '  float a; vec3 col;',
+        '  if (vPar.x < 0.5) {',
+        '    float body = pow(fn, 1.4);',
+        '    float eat = smoothstep(t * 0.85 - 0.3, t * 0.85 + 0.28, turb + 0.04 + 0.22 * vPar.w);',
+        '    body = mix(body, pow(fn, 0.6), vPar.w);',
+        '    col = mix(vCol.rgb, vTip.rgb, smoothstep(0.2, 0.85, t + (turb - 0.5) * 0.4)) * (0.35 + 1.25 * turb);',
+        '    a = body * mix(1.0, eat, clamp(vPar.z, 0.0, 1.0)) * tip * (1.0 - 0.3 * t);',
+        '  } else {',
+        '    float body = pow(fn, 2.2);',
+        '    float dia = pow(0.5 + 0.5 * cos(t * 23.0 - 3.6), 8.0) * (1.0 - smoothstep(0.25, 0.85, t)) * vPar.y;',
+        '    vec3 hot = mix(vec3(0.95, 1.0, 1.12), vCol.rgb, 0.22);',
+        '    col = mix(hot, vCol.rgb * 1.3, smoothstep(0.02, 0.3, t)) + hot * dia * 1.4;',
+        '    a = clamp(body * (0.8 - 0.8 * smoothstep(0.04, 0.4, t)) + dia * body, 0.0, 1.0) * tip;',
+        '  }',
+        '  a *= vCol.a * smoothstep(0.0, 0.035, t);',
+        '  if (a < 0.004) discard;',
         '  gl_FragColor = vec4(col, a);',
         '#include <tonemapping_fragment>',
         '#include <colorspace_fragment>',
@@ -371,10 +390,10 @@
     ].join('\n');
     /* Skid marks: u across the print, running distance along it. */
     const SKID_VS = [
-        'attribute vec4 color; attribute vec2 aSk; varying vec4 vColor; varying vec2 vSk; varying float vDepth;',
+        'attribute vec4 color; attribute vec3 aSk; uniform float uTime; varying vec4 vColor; varying vec2 vSk; varying float vDepth;',
         'void main() {',
         '  vec4 mv = modelViewMatrix * vec4(position, 1.0);',
-        '  vColor = color; vSk = aSk; vDepth = -mv.z; gl_Position = projectionMatrix * mv;',
+        '  vColor = color; vColor.a *= 1.0 - smoothstep(16.0, 34.0, uTime - aSk.z); vSk = aSk.xy; vDepth = -mv.z; gl_Position = projectionMatrix * mv;',
         '}'
     ].join('\n');
     const SKID_FS = [
@@ -384,7 +403,7 @@
         '  vec4 n = texture2D(uNoise, vec2(u * 0.7 + 0.13, vSk.y * 0.045));',
         '  vec4 m = texture2D(uNoise, vec2(u * 2.3, vSk.y * 0.31 + 0.5));',
         '  float rag = n.r - 0.5;',
-        '  float edge = smoothstep(0.0, 0.22, u + rag * 0.18) * smoothstep(0.0, 0.22, 1.0 - u + rag * 0.18);',
+        '  float edge = smoothstep(0.0, 0.42, u + rag * 0.3) * smoothstep(0.0, 0.42, 1.0 - u + rag * 0.3);',
         '  float groove = 0.8 + 0.2 * sin(u * 25.0 + n.r * 4.0);',
         '  float pat = clamp(0.66 + 1.1 * (m.r * 0.55 + n.a * 0.45 - 0.35), 0.0, 1.0);',
         '  float a = clamp(vColor.a * edge * groove * pat * 1.2, 0.0, 1.0);',
@@ -447,15 +466,16 @@
     const AURA_G_VS = 'varying vec2 vP;\nvoid main() { vP = position.xz * 2.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
     const AURA_G_FS = [
         'uniform vec3 uColor; uniform vec3 uColor2; uniform float uAlpha; uniform float uSpin; varying vec2 vP;',
+        'float sq(float x) { return x * x; }',
         'void main() {',
         '  float r = length(vP);',
         '  if (r > 1.0) discard;',
         '  float ang = atan(vP.y, vP.x);',
         '  float core = exp(-r * r * 7.0) * 0.5;',
-        '  float edge = exp(-pow((r - 0.9) / 0.035, 2.0)) * 0.8;',
+        '  float edge = exp(-sq((r - 0.9) / 0.035)) * 0.8;',
         '  float dash = pow(max(0.0, sin(ang * 9.0 - uSpin * 2.0)), 3.0);',
-        '  float sweep = exp(-pow((r - 0.66) / 0.05, 2.0)) * (0.25 + 0.75 * dash);',
-        '  float inner = exp(-pow((r - 0.42) / 0.07, 2.0)) * 0.3;',
+        '  float sweep = exp(-sq((r - 0.66) / 0.05)) * (0.25 + 0.75 * dash);',
+        '  float inner = exp(-sq((r - 0.42) / 0.07)) * 0.3;',
         '  float a = (core + edge + sweep + inner) * uAlpha * smoothstep(1.0, 0.9, r);',
         '  if (a < 0.004) discard;',
         '  vec3 col = mix(uColor2, uColor, clamp(r * 1.15, 0.0, 1.0));',
@@ -530,13 +550,12 @@
     function buildPalettes(col) {
         return {
             white: col('#ffffff'), hot: col('#fff3d0', 2), fire: col('#ff9a2a', 1.7), ember: col('#d8280c', 1.1), black: col('#050505'),
-            fb0: col('#ff9a3a', 1.15), fb1: col('#2a0904', 0.7), fbHot: col('#ffe2a0', 1.6), fbDark: col('#c04a14', 0.9),
+            fb0: col('#ff9a3a', 1.15), fb1: col('#2a0904', 0.7), fbHot: col('#ffd27a', 1.15), fbDark: col('#c04a14', 0.9),
             smoke0: col('#f4f6fa'), smoke1: col('#a9b2c0'), soot0: col('#3a3a3e'), soot1: col('#17171a'), rock: col('#6c6258'),
             turbo: [col('#4fc3ff', 2.4), col('#ff9a3c', 2.4), col('#ff5ec4', 2.4)],
             turboSoft: [col('#4fc3ff', 1.1), col('#ff9a3c', 1.1), col('#ff5ec4', 1.1)],
-            nitroCore: col('#9fdcff', 3), nitroOut: col('#ffa23a', 2.6), nitroEnd: col('#ff4a10', 1.4),
             railAim: col('#ff3040', 2), rope: col('#d8e2ee', 1.4), ufo0: col('#8dffb0', 1.3), ufo1: col('#b8ffd0', 1.6),
-            overOut: col('#ff4a12', 2.6), overCore: col('#ffd27a', 3),
+            overCore: col('#ffd27a', 3),
             party: ['#ff4d6d', '#ffd166', '#06d6a0', '#4cc9f0', '#b388ff', '#ff9f1c', '#ffffff'].map(h => col(h, 1.1)),
             gold: col('#ffd23c', 2.2), ice0: col('#d8f2ff', 1.4), ice1: col('#8cc8f0'), purple: col('#b34cff', 2.4), pink: col('#ff5ec4', 2.4),
             teal: col('#5eead4', 2.2), elec: col('#9ad8ff', 3), straw0: col('#e8c85c'), straw1: col('#b58a2c'), wood: col('#a8743a'),
@@ -578,7 +597,7 @@
             /* Smoke classes sit just above the road and fade out below it in the shader (soft ground contact). */
             const soft = fr >= F.SMOKE && fr <= F.MIST;
             const yy = soft ? (y < fy + size * 0.22 ? fy + size * 0.22 : y) : (lit > 0 && y < size * 0.3 ? size * 0.3 : y);
-            const al = S.a[i] * Math.min(1, t * (soft ? 5 : 9)) * (lit > 0 ? Math.pow(1 - t, soft ? 1.25 : 1.5) : (1 - t));
+            const al = S.a[i] * (fr === F.STAR ? 0.55 + 0.45 * Math.sin(age * 34 + S.seed[i] * 40) : 1) * Math.min(1, t * (soft ? 5 : 9)) * (lit > 0 ? Math.pow(1 - t, soft ? 1.25 : 1.5) : (1 - t));
             const pa4 = pool.pos.array, pc = pool.color.array, pm = pool.misc.array, pv = pool.vel.array, pe = pool.extra.array;
             pa4[o4] = x; pa4[o4 + 1] = yy; pa4[o4 + 2] = z; pa4[o4 + 3] = size;
             pc[o4] = S.c0[c3] + (S.c1[c3] - S.c0[c3]) * t; pc[o4 + 1] = S.c0[c3 + 1] + (S.c1[c3 + 1] - S.c0[c3 + 1]) * t; pc[o4 + 2] = S.c0[c3 + 2] + (S.c1[c3 + 2] - S.c0[c3 + 2]) * t; pc[o4 + 3] = al;
@@ -597,7 +616,7 @@
         const cap = Math.max(100, capVal | 0);
         const geo = new T.BufferGeometry();
         const pos = new T.BufferAttribute(new Float32Array(cap * 12), 3), clr = new T.BufferAttribute(new Float32Array(cap * 16), 4);
-        const sk = new T.BufferAttribute(new Float32Array(cap * 8), 2);
+        const sk = new T.BufferAttribute(new Float32Array(cap * 12), 3);
         pos.setUsage(T.DynamicDrawUsage); clr.setUsage(T.DynamicDrawUsage); sk.setUsage(T.DynamicDrawUsage);
         const idx = new Uint32Array(cap * 6);
         for (let i = 0; i < cap; i++) idx.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 1, i * 4 + 3, i * 4 + 2], i * 6);
@@ -613,47 +632,7 @@
         root.add(mesh);
         return { cap: cap, cur: 0, filled: 0, lo: 1e9, hi: -1, full: false, geo: geo, mat: mat, mesh: mesh, pos: pos, clr: clr, sk: sk };
     }
-    /* Nitro jet ribbons: one mesh (a camera-facing and a flat ribbon) per exhaust. */
-    function createJet(T, root, uniforms) {
-        const geo = new T.BufferGeometry();
-        geo.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0, -1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
-        geo.setAttribute('aKind', new T.BufferAttribute(new Float32Array([0, 0, 0, 0, 1, 1, 1, 1]), 1));
-        geo.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
-        const mat = new T.ShaderMaterial({
-            uniforms: Object.assign({
-                uA: { value: new T.Vector3() }, uB: { value: new T.Vector3() }, uW: { value: 0.5 }, uCore: { value: new T.Color() }, uOuter: { value: new T.Color() },
-                uEnd: { value: new T.Color() }, uAlpha: { value: 1 }, uSeed: { value: 0 }, uShock: { value: 1 }
-            }, uniforms),
-            vertexShader: JET_VS, fragmentShader: JET_FS, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false
-        });
-        const mesh = new T.Mesh(geo, mat);
-        mesh.frustumCulled = false; mesh.visible = true; mesh.renderOrder = 7; mesh.name = 'fx-jet';
-        root.add(mesh);
-        return { mesh: mesh, mat: mat, geo: geo };
-    }
-
     /* The noise texture alone, so tests can check it without a canvas. */
-    /* A fixed set of nitro jets (limit by quality tier) with the per-frame bookkeeping. */
-    function createJetPool(T, root, uniforms, gl) {
-        const jets = [], max = gl.particles <= 300 ? 4 : gl.particles <= 900 ? 6 : gl.particles <= 2000 ? 10 : 14;
-        for (let i = 0; i < 14; i++) { const j = createJet(T, root, uniforms); j.mesh.visible = false; jets.push(j); }
-        let n = 0;
-        return {
-            reset() { n = 0; },
-            add(ax, ay, az, bx, by, bz, w, core, outer, end, alpha, seed, shock) {
-                if (n >= jets.length || n >= max) return;
-                const j = jets[n++], u = j.mat.uniforms;
-                u.uA.value.set(ax, ay, az); u.uB.value.set(bx, by, bz); u.uW.value = w;
-                u.uCore.value.setRGB(core[0] * 0.4, core[1] * 0.4, core[2] * 0.4);
-                u.uOuter.value.setRGB(outer[0] * 0.42, outer[1] * 0.42, outer[2] * 0.42); u.uEnd.value.setRGB(end[0] * 0.4, end[1] * 0.4, end[2] * 0.4);
-                u.uAlpha.value = alpha; u.uSeed.value = seed; u.uShock.value = shock;
-                j.mesh.visible = true;
-            },
-            hide(keep) { for (let i = n; i < jets.length; i++) jets[i].mesh.visible = keep; },
-            show(on) { for (const j of jets) j.mesh.visible = on; },
-            dispose() { for (const j of jets) { j.geo.dispose(); j.mat.dispose(); } }
-        };
-    }
     /* Exhaust pipe k (0 left, 1 right) of car i into out: world position and unit direction the gas leaves along. The measured
        anchors come from AD.fxExhausts(slot) (set by the renderer, backed by actors.carExhausts); without them the size table decides. */
     function exhaustAnchor(out, i, v, g, k, cy) {
@@ -670,20 +649,20 @@
     /* Writing wheel trails into the skid ribbon buffers. */
     const skidOps = (function () {
         /* One wheel trail: the previous end edge becomes the next start edge, so curves stay closed. */
-        function skidAdd(skid, w, x, y, z, width, c) {
+        function skidAdd(skid, w, x, y, z, width, c, born) {
             if (!w.has) { w.has = true; w.x = x; w.y = y; w.z = z; w.lx = w.rx = w.lz = w.rz = NaN; w.d = 0; w.n = 0; w.a = 0; w.q = -1; return; }
             const dx = x - w.x, dz = z - w.z, len = Math.hypot(dx, dz);
             if (len < 0.55) return;
             const nx = -dz / len * width * 0.5, nz = dx / len * width * 0.5;
             const lx = x + nx, lz = z + nz, rx = x - nx, rz = z - nz;
             if (w.lx !== w.lx) { w.lx = w.x + nx; w.lz = w.z + nz; w.rx = w.x - nx; w.rz = w.z - nz; }
-            const i = skid.cur, p = skid.pos.array, k = skid.clr.array, sk = skid.sk.array, o = i * 12, ko = i * 16, so = i * 8, y0 = w.y, y1 = y;
+            const i = skid.cur, p = skid.pos.array, k = skid.clr.array, sk = skid.sk.array, o = i * 12, ko = i * 16, so = i * 12, y0 = w.y, y1 = y;
             p[o] = w.lx; p[o + 1] = y0; p[o + 2] = w.lz; p[o + 3] = w.rx; p[o + 4] = y0; p[o + 5] = w.rz;
             p[o + 6] = lx; p[o + 7] = y1; p[o + 8] = lz; p[o + 9] = rx; p[o + 10] = y1; p[o + 11] = rz;
             /* The print fades in over its first segments and continues the previous segment's alpha, so there is no step between quads. */
             const a1 = c[3] * Math.min(1, (w.n + 1) / 4), a0 = w.a, d0 = w.d, d1 = w.d + len;
             for (let v = 0; v < 4; v++) { k[ko + v * 4] = c[0]; k[ko + v * 4 + 1] = c[1]; k[ko + v * 4 + 2] = c[2]; k[ko + v * 4 + 3] = v < 2 ? a0 : a1; }
-            sk[so] = 0; sk[so + 1] = d0; sk[so + 2] = 1; sk[so + 3] = d0; sk[so + 4] = 0; sk[so + 5] = d1; sk[so + 6] = 1; sk[so + 7] = d1;
+            for (let v = 0; v < 4; v++) { sk[so + v * 3] = v & 1; sk[so + v * 3 + 1] = v < 2 ? d0 : d1; sk[so + v * 3 + 2] = born || 0; }
             w.d = d1; w.n++; w.a = a1; w.q = i;
             skid.lo = Math.min(skid.lo, i); skid.hi = Math.max(skid.hi, i);
             skid.cur = (i + 1) % skid.cap;
@@ -705,18 +684,293 @@
             if (skid.hi < 0) return;
             const lo = skid.lo, hi = skid.hi;
             skid.pos.clearUpdateRanges(); skid.clr.clearUpdateRanges(); skid.sk.clearUpdateRanges();
-            skid.pos.addUpdateRange(lo * 12, (hi - lo + 1) * 12); skid.clr.addUpdateRange(lo * 16, (hi - lo + 1) * 16); skid.sk.addUpdateRange(lo * 8, (hi - lo + 1) * 8);
+            skid.pos.addUpdateRange(lo * 12, (hi - lo + 1) * 12); skid.clr.addUpdateRange(lo * 16, (hi - lo + 1) * 16); skid.sk.addUpdateRange(lo * 12, (hi - lo + 1) * 12);
             skid.pos.needsUpdate = true; skid.clr.needsUpdate = true; skid.sk.needsUpdate = true;
             skid.geo.setDrawRange(0, (skid.full ? skid.cap : skid.filled) * 6);
             skid.lo = 1e9; skid.hi = -1;
         }
         return { add: skidAdd, end: skidEnd, flush: flushSkid };
     })();
+    /* ---- impacts: shock rings, rain ripples, branched lightning, hex shield ripples, debris. ----------
+       Fixed pools; nothing is allocated per frame. */
+    const SHOCK_FS = [
+        'uniform vec3 uColor; uniform float uAlpha; uniform float uIn; uniform float uW; uniform sampler2D uNoise; uniform float uSeed; varying vec2 vP;',
+        'void main() {',
+        '  float d = length(vP); float w = uW;',
+        '  float n = texture2D(uNoise, vec2(atan(vP.y, vP.x) * 0.477, d * 0.6 + uSeed)).r;',
+        '  float dn = d + (n - 0.5) * w * 0.9;',
+        /* A hot leading edge, a ragged wake behind it, a faint lit disc inside. */
+        '  float front = smoothstep(uIn - w * 0.35, uIn, dn) * (1.0 - smoothstep(uIn, uIn + w * 0.3, dn));',
+        '  float wake = smoothstep(uIn - w * 2.0, uIn, dn) * (1.0 - step(uIn, dn)) * (0.25 + 0.55 * n);',
+        '  float a = (front + wake * 0.4 + (1.0 - smoothstep(0.0, uIn, d)) * 0.08) * uAlpha * (1.0 - smoothstep(0.95, 1.0, d));',
+        '  if (a < 0.003) discard; gl_FragColor = vec4(uColor * (1.0 + front * 0.6), a);',
+        '#include <tonemapping_fragment>',
+        '#include <colorspace_fragment>',
+        '}'
+    ].join('\n');
+    const ZAP_VS = [
+        'attribute vec3 aTan; attribute vec3 aInfo; attribute vec4 aCol; varying vec2 vY; varying vec4 vCol;',
+        'void main() {',
+        '  vec3 side = normalize(cross(aTan, cameraPosition - position) + vec3(0.000001, 0.0, 0.0));',
+        '  vec3 p = position + side * aInfo.x * aInfo.y;',
+        '  vY = vec2(aInfo.x, aInfo.z); vCol = aCol; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);',
+        '}'
+    ].join('\n');
+    const ZAP_FS = [
+        'varying vec2 vY; varying vec4 vCol;',
+        'void main() {',
+        '  float y = min(abs(vY.x), 1.0);',
+        '  float core = exp(-y * y * 55.0); float glow = pow(1.0 - y, 2.6) * 0.55;',
+        '  float a = (core + glow) * vCol.a;',
+        '  if (a < 0.004) discard;',
+        '  gl_FragColor = vec4(mix(vCol.rgb, vec3(2.4), core * 0.85), a);',
+        '#include <tonemapping_fragment>',
+        '#include <colorspace_fragment>',
+        '}'
+    ].join('\n');
+    const HEX_VS = [
+        'varying vec3 vP; varying vec3 vN; varying vec3 vW;',
+        'void main() {',
+        '  vP = position; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz;',
+        '  vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w;',
+        '}'
+    ].join('\n');
+    const HEX_FS = [
+        'uniform vec3 uColor; uniform vec3 uHit; uniform float uAge; uniform float uAlpha; varying vec3 vP; varying vec3 vN; varying vec3 vW;',
+        /* Distance to the nearest cell border of a hexagon grid (0 on the line). */
+        'float sq(float x) { return x * x; }',
+        'float hexLine(vec2 p) {',
+        '  vec2 r = vec2(1.0, 1.732); vec2 a = mod(p, r) - r * 0.5; vec2 b = mod(p - r * 0.5, r) - r * 0.5;',
+        '  vec2 g = dot(a, a) < dot(b, b) ? a : b; g = abs(g);',
+        '  return 0.5 - max(g.x, dot(g, vec2(0.5, 0.866)));',
+        '}',
+        'void main() {',
+        '  vec3 n = normalize(vP);',
+        /* Three planar grids blended by the normal: no pole, no seam. */
+        '  vec3 w = pow(abs(n), vec3(4.0)); w /= w.x + w.y + w.z;',
+        '  float h = hexLine(n.yz * 6.0) * w.x + hexLine(n.xz * 6.0) * w.y + hexLine(n.xy * 6.0) * w.z;',
+        '  float line = 1.0 - smoothstep(0.02, 0.1, h);',
+        '  float d = acos(clamp(dot(n, uHit), -1.0, 1.0));',
+        '  float front = uAge * 7.5;',
+        '  float wave = exp(-sq((d - front) * 3.2));',
+        '  float spot = exp(-d * d * 5.0) * max(0.0, 1.0 - uAge * 3.0);',
+        '  float rim = pow(1.0 - min(abs(dot(normalize(vN), normalize(cameraPosition - vW))), 1.0), 2.5);',
+        '  float a = (line * (0.1 + wave * 1.2 + spot + rim * 0.5) + wave * 0.16 + spot * 0.5 + rim * 0.12) * uAlpha;',
+        '  if (a < 0.004) discard;',
+        '  gl_FragColor = vec4(uColor * (1.0 + wave * 0.8 + spot * 1.5), min(a, 1.0));',
+        '#include <tonemapping_fragment>',
+        '#include <colorspace_fragment>',
+        '}'
+    ].join('\n');
+
+    AD.createImpacts = function (T, root, U) {
+        const add = o => Object.assign({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false }, o);
+        /* ---- flat rings on the road ---- */
+        const ringGeo = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+        const flat = (count, width, order, fs, name) => {
+            const list = [];
+            for (let i = 0; i < count; i++) {
+                const mat = new T.ShaderMaterial(add({
+                    uniforms: { uColor: { value: new T.Color() }, uAlpha: { value: 0 }, uIn: { value: 0.8 }, uW: { value: width }, uNoise: U.uNoise, uSeed: { value: rnd() } },
+                    vertexShader: RING_VS, fragmentShader: fs, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3
+                }));
+                const mesh = new T.Mesh(ringGeo, mat);
+                mesh.visible = false; mesh.renderOrder = order; mesh.frustumCulled = false; mesh.name = name;
+                root.add(mesh);
+                list.push({ mesh: mesh, mat: mat, on: false, r0: 0, r1: 0, life: 1, age: 0, a: 1 });
+            }
+            return list;
+        };
+        const rings = flat(12, 0.17, 4, SHOCK_FS, 'fx-ring'), ripples = flat(18, 0.05, 3, RING_FS, 'fx-ripple');
+        let ringCur = 0, rippleCur = 0;
+        const place = (r, x, h, z, r0, r1, life, c, a) => {
+            r.on = true; r.r0 = r0; r.r1 = r1; r.life = life; r.age = 0; r.a = a;
+            r.mesh.position.set(x, h, z);
+            r.mat.uniforms.uColor.value.setRGB(c[0], c[1], c[2]);
+            r.mesh.visible = true;
+        };
+        const stepFlat = (list, dt) => {
+            for (let i = 0; i < list.length; i++) {
+                const r = list[i];
+                if (!r.on) continue;
+                r.age += dt;
+                const t = r.age / r.life;
+                if (t >= 1) { r.on = false; r.mesh.visible = false; continue; }
+                const R = r.r0 + (r.r1 - r.r0) * (1 - (1 - t) * (1 - t));
+                r.mesh.scale.setScalar(Math.max(0.01, R * 2.5));
+                r.mat.uniforms.uAlpha.value = r.a * Math.pow(1 - t, 1.3);
+            }
+        };
+
+        /* ---- branched lightning: jittered strips that re-roll while they live ---- */
+        const BOLTS = 48, PTS = 13, verts = BOLTS * PTS * 2;
+        const zGeo = new T.BufferGeometry();
+        const zAttr = n => { const at = new T.BufferAttribute(new Float32Array(verts * n), n); at.setUsage(T.DynamicDrawUsage); return at; };
+        const zPos = zAttr(3), zTan = zAttr(3), zInfo = zAttr(3), zCol = zAttr(4), zList = [zPos, zTan, zInfo, zCol];
+        zGeo.setAttribute('position', zPos); zGeo.setAttribute('aTan', zTan); zGeo.setAttribute('aInfo', zInfo); zGeo.setAttribute('aCol', zCol);
+        const zIdx = new Uint16Array(BOLTS * (PTS - 1) * 6);
+        const zIndex = new T.BufferAttribute(zIdx, 1); zIndex.setUsage(T.DynamicDrawUsage); zGeo.setIndex(zIndex);
+        zGeo.setDrawRange(0, 0);
+        const zMat = new T.ShaderMaterial(add({ vertexShader: ZAP_VS, fragmentShader: ZAP_FS, side: T.DoubleSide }));
+        const zMesh = new T.Mesh(zGeo, zMat);
+        zMesh.frustumCulled = false; zMesh.renderOrder = 8; zMesh.name = 'fx-bolts';
+        root.add(zMesh);
+        const bolts = [];
+        for (let i = 0; i < BOLTS; i++) bolts.push({ on: false, a: [0, 0, 0], b: [0, 0, 0], c: [1, 1, 1], w: 0.3, age: 0, life: 0.2, jit: 1, roll: 0, p: new Float32Array(PTS * 3) });
+        let boltCur = 0, zLive = 0;
+        function reroll(z) {
+            const a = z.a, b = z.b, p = z.p, len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+            let ox = 0, oy = 0, oz = 0;
+            for (let i = 0; i < PTS; i++) {
+                const t = i / (PTS - 1), pin = Math.min(1, Math.min(t, 1 - t) * 5), k = z.jit * len * 0.07;
+                ox = ox * 0.45 + (rnd() - 0.5) * k * 1.7; oy = oy * 0.45 + (rnd() - 0.5) * k; oz = oz * 0.45 + (rnd() - 0.5) * k * 1.7;
+                p[i * 3] = a[0] + (b[0] - a[0]) * t + ox * pin; p[i * 3 + 1] = Math.max(Math.min(a[1], b[1]), a[1] + (b[1] - a[1]) * t + oy * pin); p[i * 3 + 2] = a[2] + (b[2] - a[2]) * t + oz * pin;
+            }
+            z.roll = 0.045;
+        }
+        function newBolt(ax, ay, az, bx, by, bz, c, width, life, jit) {
+            const z = bolts[boltCur]; boltCur = (boltCur + 1) % BOLTS;
+            z.on = true; z.age = 0; z.life = life; z.w = width; z.jit = jit;
+            z.a[0] = ax; z.a[1] = ay; z.a[2] = az; z.b[0] = bx; z.b[1] = by; z.b[2] = bz; z.c[0] = c[0]; z.c[1] = c[1]; z.c[2] = c[2];
+            reroll(z);
+            return z;
+        }
+        /* A trunk with `forks` side arms that leave it at random points. */
+        function bolt(ax, ay, az, bx, by, bz, c, width, life, forks) {
+            const trunk = newBolt(ax, ay, az, bx, by, bz, c, width, life, 1);
+            const len = Math.hypot(bx - ax, by - ay, bz - az);
+            for (let f = 0; f < (forks || 0); f++) {
+                const i = 2 + (rnd() * (PTS - 5) | 0), p = trunk.p, x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2], reach = len * (0.15 + rnd() * 0.22);
+                newBolt(x, y, z, x + (bx - ax) / (len || 1) * reach * 0.7 + (rnd() - 0.5) * reach * 1.4, Math.max(Math.min(ay, by), y + (rnd() - 0.4) * reach * 0.7), z + (bz - az) / (len || 1) * reach * 0.7 + (rnd() - 0.5) * reach * 1.4, c, width * 0.55, life * (0.5 + rnd() * 0.4), 1.5);
+            }
+        }
+        function stepBolts(dt) {
+            const pa = zPos.array, ta = zTan.array, ia = zInfo.array, ca = zCol.array;
+            let nv = 0, ni = 0;
+            for (let s = 0; s < BOLTS; s++) {
+                const z = bolts[s];
+                if (!z.on) continue;
+                z.age += dt;
+                if (z.age >= z.life) { z.on = false; continue; }
+                z.roll -= dt;
+                if (z.roll <= 0) reroll(z);
+                const fade = 1 - z.age / z.life, p = z.p, first = nv;
+                for (let i = 0; i < PTS; i++) {
+                    const a = Math.min(PTS - 1, i + 1) * 3, b = Math.max(0, i - 1) * 3;
+                    let tx = p[a] - p[b], ty = p[a + 1] - p[b + 1], tz = p[a + 2] - p[b + 2];
+                    const l = Math.hypot(tx, ty, tz) || 1; tx /= l; ty /= l; tz /= l;
+                    const w = z.w * (1 - 0.6 * i / (PTS - 1));
+                    for (let side = -1; side <= 1; side += 2) {
+                        pa[nv * 3] = p[i * 3]; pa[nv * 3 + 1] = p[i * 3 + 1]; pa[nv * 3 + 2] = p[i * 3 + 2];
+                        ta[nv * 3] = tx; ta[nv * 3 + 1] = ty; ta[nv * 3 + 2] = tz;
+                        ia[nv * 3] = side; ia[nv * 3 + 1] = w; ia[nv * 3 + 2] = i;
+                        ca[nv * 4] = z.c[0]; ca[nv * 4 + 1] = z.c[1]; ca[nv * 4 + 2] = z.c[2]; ca[nv * 4 + 3] = Math.min(1, fade * 1.8);
+                        nv++;
+                    }
+                }
+                for (let i = 0; i < PTS - 1; i++) { const v = first + i * 2; zIdx[ni++] = v; zIdx[ni++] = v + 1; zIdx[ni++] = v + 2; zIdx[ni++] = v + 1; zIdx[ni++] = v + 3; zIdx[ni++] = v + 2; }
+            }
+            zLive = ni;
+            zGeo.setDrawRange(0, ni); zMesh.visible = ni > 0;
+            if (!ni) return;
+            for (let i = 0; i < 4; i++) { const at = zList[i]; at.clearUpdateRanges(); at.addUpdateRange(0, nv * at.itemSize); at.needsUpdate = true; }
+            zIndex.clearUpdateRanges(); zIndex.addUpdateRange(0, ni); zIndex.needsUpdate = true;
+        }
+
+        /* ---- hex shells: shield hits and the EMP dome ---- */
+        const hexGeo = new T.SphereGeometry(1, 32, 20), shells = [];
+        for (let i = 0; i < 4; i++) {
+            const mat = new T.ShaderMaterial(add({ uniforms: { uColor: { value: new T.Color() }, uHit: { value: new T.Vector3(0, 0, 1) }, uAge: { value: 0 }, uAlpha: { value: 0 } }, vertexShader: HEX_VS, fragmentShader: HEX_FS, side: T.DoubleSide }));
+            const mesh = new T.Mesh(hexGeo, mat);
+            mesh.visible = false; mesh.renderOrder = 8; mesh.frustumCulled = false; mesh.name = 'fx-shell';
+            root.add(mesh);
+            shells.push({ mesh: mesh, mat: mat, on: false, age: 0, life: 1, r0: 1, r1: 1, v: null, sy: 1 });
+        }
+        let shellCur = 0;
+        /* (hx, hy, hz): direction from the centre to where it was hit. `v` keeps the shell on a car. */
+        function shell(x, y, z, r0, r1, sy, life, c, hx, hy, hz, v, alpha) {
+            const s = shells[shellCur]; shellCur = (shellCur + 1) % shells.length;
+            const l = Math.hypot(hx, hy, hz) || 1;
+            s.on = true; s.age = 0; s.life = life; s.a = alpha || 1; s.r0 = r0; s.r1 = r1; s.sy = sy; s.v = v || null;
+            s.mesh.position.set(x, y, z);
+            s.mat.uniforms.uColor.value.setRGB(c[0], c[1], c[2]);
+            s.mat.uniforms.uHit.value.set(hx / l, hy / l, hz / l);
+            s.mesh.visible = true;
+        }
+        function stepShells(dt) {
+            for (let i = 0; i < shells.length; i++) {
+                const s = shells[i];
+                if (!s.on) continue;
+                s.age += dt;
+                const t = s.age / s.life;
+                if (t >= 1) { s.on = false; s.mesh.visible = false; continue; }
+                const r = s.r0 + (s.r1 - s.r0) * (1 - (1 - t) * (1 - t) * (1 - t));
+                s.mesh.scale.set(r, r * s.sy, r);
+                if (s.v) s.mesh.position.set(s.v.x, (s.v.roadZ || 0) + (s.v.z || 0) + 0.75, s.v.y);
+                s.mat.uniforms.uAge.value = s.age;
+                s.mat.uniforms.uAlpha.value = (1 - t * t) * s.a;
+            }
+        }
+
+        /* ---- burning debris: flies, bounces, and drags a trail through `drop` ---- */
+        const debris = [];
+        for (let i = 0; i < 24; i++) debris.push({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, floor: 0, age: 0, life: 1, t: 0 });
+        let debrisCur = 0, drop = null;
+        function fling(x, y, z, vx, vy, vz, floor, life) {
+            const d = debris[debrisCur]; debrisCur = (debrisCur + 1) % debris.length;
+            d.on = true; d.x = x; d.y = y; d.z = z; d.vx = vx; d.vy = vy; d.vz = vz; d.floor = floor; d.life = life; d.age = 0; d.t = 0;
+        }
+        function stepDebris(dt) {
+            for (let i = 0; i < debris.length; i++) {
+                const d = debris[i];
+                if (!d.on) continue;
+                d.age += dt;
+                if (d.age >= d.life) { d.on = false; continue; }
+                d.vy -= 20 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt;
+                if (d.y < d.floor + 0.15 && d.vy < 0) { d.y = d.floor + 0.15; d.vy *= -0.38; d.vx *= 0.6; d.vz *= 0.6; }
+                d.t -= dt;
+                if (d.t <= 0 && drop && dt > 0) { d.t = 0.028; drop(d.x, d.y, d.z, d.floor, 1 - d.age / d.life); }
+            }
+        }
+
+        return {
+            ring(x, h, z, r0, r1, life, c, a) { place(rings[ringCur], x, h + 0.12, z, r0, r1, life, c, a === undefined ? 0.9 : a); ringCur = (ringCur + 1) % rings.length; },
+            ripple(x, h, z, r1, life, c, a, slope) {
+                const r = ripples[rippleCur]; rippleCur = (rippleCur + 1) % ripples.length;
+                place(r, x, h + 0.06, z, 0.06, r1, life, c, a === undefined ? 0.4 : a);
+                r.mesh.rotation.z = slope ? Math.atan(slope) : 0;
+            },
+            bolt: bolt, shell: shell, fling: fling,
+            onDrop(fn) { drop = fn; },
+            step(dt) { stepFlat(rings, dt); stepFlat(ripples, dt); stepShells(dt); stepBolts(dt); stepDebris(dt); },
+            /* Every program is drawn once while the scene compiles. */
+            show(on) {
+                for (const r of rings) r.mesh.visible = on || r.on;
+                for (const r of ripples) r.mesh.visible = on || r.on;
+                for (const s of shells) s.mesh.visible = on || s.on;
+                zMesh.visible = on || zLive > 0;
+            },
+            clear() {
+                for (const s of shells) { s.on = false; s.mesh.visible = false; s.v = null; }
+                for (const z of bolts) z.on = false;
+                for (const d of debris) d.on = false;
+            },
+            stats() { return { rings: rings.filter(r => r.on).length, ripples: ripples.filter(r => r.on).length, bolts: bolts.filter(z => z.on).length }; },
+            dispose() {
+                for (const r of rings) r.mat.dispose();
+                for (const r of ripples) r.mat.dispose();
+                for (const s of shells) s.mat.dispose();
+                ringGeo.dispose(); hexGeo.dispose(); zGeo.dispose(); zMat.dispose();
+            }
+        };
+    };
+
+    AD.jetShaders = { vs: JET_VS, fs: JET_FS };
     AD.createFxNoise = buildNoise;
     AD.createFxResources = function (T) {
         return { atlas: buildAtlas(T), noise: buildNoise(T), frames: F, surfaces: SURFACES, skidTints: SKID_TINTS, motes: MOTES,
             carGeo: CAR_GEO, featherSets: FEATHER_SETS, makeStore: makeStore, makePool: makePool, buildPalettes: buildPalettes,
-            stepParticles: stepParticles, createSkidRibbon: createSkidRibbon, createJet: createJet, createJetPool: createJetPool, exhaustAnchor: exhaustAnchor, skidOps: skidOps,
+            stepParticles: stepParticles, createSkidRibbon: createSkidRibbon, exhaustAnchor: exhaustAnchor, skidOps: skidOps,
             PARTICLE_VS, PARTICLE_FS, RING_VS, RING_FS, BEAM_VS, BEAM_FS, AURA_G_VS, AURA_G_FS };
     };
 })();

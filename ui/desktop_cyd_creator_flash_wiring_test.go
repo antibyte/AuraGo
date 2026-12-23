@@ -39,7 +39,7 @@ func TestCYDCreatorFlashModulesAreWired(t *testing.T) {
 }
 
 func TestCYDCreatorFlashStylesheetSection(t *testing.T) {
-	css := rawDesktopAssetText(t, "css/desktop-app-cyd-creator.css")
+	css := cydCreatorCSS(t, rawDesktopAssetText)
 	begin := strings.Index(css, "/* ==== CYD Creator flash, monitor and devices (plan 5) — begin")
 	end := strings.Index(css, "/* ==== CYD Creator flash, monitor and devices (plan 5) — end")
 	if begin < 0 || end < begin || !strings.Contains(css[:begin], "/* ==== CYD Creator designer (plan 4b) — end") {

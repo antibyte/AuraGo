@@ -1,7 +1,6 @@
 package desktop
 
 import (
-	"bytes"
 	"context"
 	"database/sql"
 	"errors"
@@ -72,19 +71,14 @@ func ResolveSSHDevice(inventoryDB *sql.DB, vault *security.Vault, deviceID strin
 
 // DescribeSSHDevice returns host/port/user without reading the vault (Secret stays nil).
 func DescribeSSHDevice(inventoryDB *sql.DB, device inventory.DeviceRecord) SSHAccess {
-	a := SSHAccess{DeviceID: device.ID, Name: device.Name, Host: strings.TrimSpace(device.IPAddress),
+	a := SSHAccess{DeviceID: device.ID, Name: device.Name, Host: device.ConnectHost(""),
 		Port: device.Port, Username: strings.TrimSpace(device.Username)}
-	if a.Host == "" {
-		a.Host = strings.TrimSpace(device.Name)
-	}
 	if a.Port <= 0 {
 		a.Port = 22
 	}
 	if id := strings.TrimSpace(device.CredentialID); id != "" && inventoryDB != nil {
 		if cred, err := credentials.GetByID(inventoryDB, id); err == nil {
-			if strings.TrimSpace(cred.Host) != "" {
-				a.Host = strings.TrimSpace(cred.Host)
-			}
+			a.Host = device.ConnectHost(cred.Host)
 			if strings.TrimSpace(cred.Username) != "" {
 				a.Username = strings.TrimSpace(cred.Username)
 			}
@@ -96,15 +90,12 @@ func DescribeSSHDevice(inventoryDB *sql.DB, device inventory.DeviceRecord) SSHAc
 // DialSSH connects without any interactive prompt. Unknown keys return *SSHHostKeyError
 // unless TrustFingerprint matches; changed keys always return *SSHHostKeyError (mismatch).
 func DialSSH(ctx context.Context, access SSHAccess, opts SSHDialOptions) (*ssh.Client, error) {
-	var auth []ssh.AuthMethod
-	if signer, err := ssh.ParsePrivateKey(access.Secret); err == nil {
-		auth = append(auth, ssh.PublicKeys(signer))
-	} else if bytes.Contains(access.Secret, []byte("-----BEGIN")) {
-		// Never send key material as a password: passphrase-protected or unsupported keys fail here.
-		return nil, errors.New("the stored SSH private key could not be used (passphrase-protected or unsupported key format)")
-	} else {
-		auth = append(auth, ssh.Password(string(access.Secret)))
+	// Unusable key material fails here with remote.ErrSSHKeyUnusable, before any dial.
+	cfg := &ssh.ClientConfig{User: access.Username}
+	if err := remote.SetSSHAuth(cfg, access.Secret, nil); err != nil {
+		return nil, err
 	}
+	address := net.JoinHostPort(access.Host, strconv.Itoa(access.Port))
 	var captured *SSHHostKeyError
 	callback := ssh.InsecureIgnoreHostKey() //nolint:gosec // explicit homelab opt-in, like Quick Connect
 	if !remote.InsecureHostKey {
@@ -116,13 +107,15 @@ func DialSSH(ctx context.Context, access SSHAccess, opts SSHDialOptions) (*ssh.C
 			}
 		}
 		callback = trustingKnownHostsCallback(file, strings.TrimSpace(opts.TrustFingerprint), opts.Logger, &captured)
+		plain, _ := knownhosts.New(file) // a missing file means no stored keys
+		cfg.HostKeyAlgorithms = remote.HostKeyAlgorithms(plain, address)
 	}
 	timeout := opts.Timeout
 	if timeout <= 0 {
 		timeout = 15 * time.Second
 	}
-	cfg := &ssh.ClientConfig{User: access.Username, Auth: auth, HostKeyCallback: callback, Timeout: timeout}
-	client, err := dialDesktopSSH(ctx, net.JoinHostPort(access.Host, strconv.Itoa(access.Port)), cfg)
+	cfg.HostKeyCallback, cfg.Timeout = callback, timeout
+	client, err := dialDesktopSSH(ctx, address, cfg)
 	if err != nil {
 		if captured != nil {
 			return nil, captured

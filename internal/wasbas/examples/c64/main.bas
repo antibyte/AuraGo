@@ -3,165 +3,278 @@
 ' F2 resets, F3 opens help, F4 breaks, F6 tests, F8 boots the ROM, Esc exits.
 ' Try PRINT 2+3*4, POKE 53280,0 or type a numbered program and RUN.
 ' This example ships its own mini BASIC and font. See payload.bas for ROMs.
-Import Board
-Import Alu
-Import Cpu
-Import Machine
-Import Charset
-Import Keyboard
-Import Terminal
-Import Video
-Import Audio
-Import Expressions
-Import Mini
-Import Flight
+Import Emulator
+Import C64Media
+Import ImageIO
+Import Panel
 
-Screen 768, 536
-CpuTables
-MakeFont
-InitVideo
-InitKeys
-BootMachine
-
-Dim tlast As Integer = Millisecs()
-Dim bankedTime As Integer = 20
-Dim tnow As Integer, frames As Integer, j As Integer, v As Integer
-Dim action As Integer, flash As Integer, previous As Integer
-Dim legend(3) As String, status As String
-legend(0) = "F1  DEMO"
-legend(1) = "F2  RESET"
-legend(2) = "F3  HELP"
-legend(3) = "F4  BREAK"
-
-' Break returns from a program without erasing the numbered BASIC listing.
-Sub BreakProgram()
-    activeCpu = 0
-    runningBasic = False
-    Wr 0,47
-    Wr 1,55
-    vic(17) = 27
-    vic(21) = 0
-    vic(22) = 8
-    vic(24) = 21
-    vic(32) = 14
-    vic(33) = 6
-    cia(16) = 3
-    sid(24) = 0
-    pen = 14
-    ResetCpu
-    ClearPage
-End Sub
-
+' <WasBas-Form 3cf8b8ff>
+Event wbEvent4_Click()
+Event wbEvent5_Click()
+Event wbEvent8_Click()
+Event wbEvent9_Click()
+Event wbEvent12_Click()
+Event wbEvent13_Click()
+Event wbEvent14_Click()
+Event wbEvent15_Click()
+Event wbEvent16_Click()
+Event wbEvent17_Click()
+Event wbEvent19_Click()
+Event wbEvent20_Imported()
+Event wbEvent20_Cancelled()
+Event wbEvent20_Error()
+GuiAdd "Form", "Form1", "Commodore 64", 0, 0, 1070, 584
+GuiSet "Form1", "Theme", "AuraGoDark"
+GuiAdd "Canvas2D", "Display", "", 16, 16, 768, 480
+GuiAdd "Label", "Heading", "C64   /   MEDIA", 804, 13, 246, 30
+GuiSet "Heading", "Bold", "1"
+GuiSet "Heading", "FontSize", "17"
+GuiAdd "Label", "Formats", "TAP   T64   PRG   P00   D64   D71   D81", 804, 45, 250, 22
+GuiSet "Formats", "FontSize", "11"
+GuiAdd "CommandButton", "Choose", "F7    Open image", 804, 79, 158, 34
+GuiAdd "CommandButton", "Eject", "Eject", 970, 79, 82, 34
+GuiAdd "Label", "FileLabel", "No image selected", 804, 124, 248, 26
+GuiSet "FileLabel", "Bold", "1"
+GuiAdd "ListBox", "Programs", "", 804, 154, 248, 212
+GuiSet "Programs", "Items", ""
+GuiSet "Programs", "Value", "0"
+GuiSet "Programs", "ToolTip", "Programs on disk or tape"
+GuiAdd "CommandButton", "LoadOnly", "Load", 804, 378, 108, 34
+GuiAdd "CommandButton", "Launch", "Load + Run", 920, 378, 132, 34
+GuiAdd "Label", "Note", "Load starts a fresh ROM session", 804, 424, 250, 24
+GuiSet "Note", "FontSize", "12"
+GuiAdd "Label", "KeysHint", "Arrows + Space    /    Esc to exit", 804, 456, 250, 24
+GuiSet "KeysHint", "FontSize", "12"
+GuiAdd "CommandButton", "Demo", "F1   Demo", 16, 509, 121, 34
+GuiAdd "CommandButton", "ResetBtn", "F2   Reset", 145, 509, 121, 34
+GuiAdd "CommandButton", "HelpBtn", "F3   Help", 274, 509, 121, 34
+GuiAdd "CommandButton", "BreakBtn", "F4   Break", 403, 509, 121, 34
+GuiAdd "CommandButton", "TestBtn", "F6   Test", 532, 509, 121, 34
+GuiAdd "CommandButton", "RomBtn", "F8   ROM", 661, 509, 121, 34
+GuiAdd "StatusBar", "MachineState", "Commodore 64   /   Ready", 16, 547, 1036, 28
+GuiAdd "CommandButton", "ReturnKey", "Focus keyboard", 804, 509, 248, 34
+' @component {"kind":"FileTransfer","name":"Files1","props":{"Format":"Binary"}}
+Dim wbFiles1Text As String
+GuiAdd "FileTransfer", "Files1", "", 0, 0, 0, 0
+GuiSet "Files1", "Format", "Binary"
+Screen 768, 480
+AddHandler wbEvent4_Click, AddressOf wbDispatch4_Click
+AddHandler wbEvent5_Click, AddressOf wbDispatch5_Click
+AddHandler wbEvent8_Click, AddressOf wbDispatch8_Click
+AddHandler wbEvent9_Click, AddressOf wbDispatch9_Click
+AddHandler wbEvent12_Click, AddressOf wbDispatch12_Click
+AddHandler wbEvent13_Click, AddressOf wbDispatch13_Click
+AddHandler wbEvent14_Click, AddressOf wbDispatch14_Click
+AddHandler wbEvent15_Click, AddressOf wbDispatch15_Click
+AddHandler wbEvent16_Click, AddressOf wbDispatch16_Click
+AddHandler wbEvent17_Click, AddressOf wbDispatch17_Click
+AddHandler wbEvent19_Click, AddressOf wbDispatch19_Click
+AddHandler wbEvent20_Imported, AddressOf wbDispatch20_Imported
+AddHandler wbEvent20_Cancelled, AddressOf wbDispatch20_Cancelled
+AddHandler wbEvent20_Error, AddressOf wbDispatch20_Error
+Form1_Load
 Do
-    HideCursor
-    If KeyHit(KEY_ESCAPE) Then End
-    action = 0
-    If KeyHit(KEY_F1) Then action = 1
-    If KeyHit(KEY_F2) Then action = 2
-    If KeyHit(KEY_F3) Then action = 3
-    If KeyHit(KEY_F4) Then action = 4
-    If KeyHit(KEY_F8) Then action = 5
-    If KeyHit(KEY_F6) Then action = 6
-    If MouseHit(1) AndAlso MouseY() >= 488 Then
-        If MouseX() >= 106 And MouseX() < 240 Then
-            If externalRom = 2 Then action = 6 Else action = 5
-        End If
-        If MouseX() >= 240 Then action = 1 + (MouseX() - 240) \ 132
-    End If
-    If action = 6 Then
-        runningBasic = False
-        StartDiagnostic
-        bankedTime = 20
-    ElseIf action = 5 Or (action = 2 And externalRom = 2) Then
-        runningBasic = False
-        BootOpenRom
-        bankedTime = 20
-    ElseIf action = 2 Then
-        NewProgram
-        BootMachine
-        bankedTime = 20
-    ElseIf action > 0 And externalRom <> 1 Then
-        If externalRom = 2 Then
-            MakeFont
-            BootMachine
-        End If
-        BreakProgram
-        If action = 1 Then
-            LaunchFlight
-            bankedTime = 20
-        ElseIf action = 3 Then
-            HelpPage
-        Else
-            Say "BREAK"
-            ReadyPrompt
-        End If
-    End If
-
-    ' Poll the matrix independently of the character queue for guest programs.
-    If externalRom = 2 Then
-        If checkState <> 1 And checkState <> 2 Then TypeAhead
-    ElseIf activeCpu <> 0 Then
-        ScanMatrix
-    End If
-    If activeCpu = 0 And Not runningBasic And checkState <> -2 Then
-        For j = 1 To 32
-            v = NextKey()
-            If v = 0 Then Exit For
-            EditorKey v
-            flash = 0
-            If activeCpu <> 0 Or runningBasic Then Exit For
-        Next
-    End If
-    If runningBasic Then RunLines
-    tnow = Millisecs()
-    bankedTime += Min(60, Max(0, tnow - tlast))
-    tlast = tnow
-    frames = Min(3, bankedTime \ 20)
-    bankedTime = bankedTime Mod 20
-    previous = activeCpu
-    For j = 1 To frames
-        If activeCpu = 0 Then Exit For
-        MachineFrame
-    Next
-    If previous <> 0 And activeCpu = 0 Then
-        If fault >= 0 Then
-            status = "?OPCODE $" & HexText(fault,2) & " AT $" & HexText((pc - 1) And 65535,4)
-            BreakProgram
-            Say status
-            ReadyPrompt
-        ElseIf previous = 1 And Not runningBasic Then
-            ReadyPrompt
-        End If
-    End If
-    UpdateSound
-    flash = (flash + frames) Mod 40
-    If activeCpu = 0 And Not runningBasic And flash < 20 Then ShowCursor
-    ShowVideo
-
-    ' A separate control strip leaves all 40 columns and 25 rows to the guest.
-    Rect 0,480,768,56,&H171822
-    Rect 0,480,768,2,&H373A49
-    Rect 16,505,6,6,&HFF5355
-    TextSize 16
-    DrawText 32,499,"C64",&HF3EAD9
-    For j = 0 To 4
-        Rect 75 + j*4,499,4,16,pal(2+j)
-    Next
-    status = "F8  ROM"
-    If runningBasic Then status = "RUN"
-    If activeCpu <> 0 Then status = "PC $" & HexText(pc,4)
-    If externalRom = 2 Then status = "F6  TEST"
-    If checkState = 1 Or checkState = 2 Then status = "TESTING"
-    If checkState = 3 Then status = "PASS 16/16"
-    If checkState = -1 Then status = "TEST FAILED"
-    If checkState = -2 Then status = "TIMEOUT"
-    TextSize 14
-    DrawText 111,500,status,&HABB0C3
-    For j = 0 To 3
-        Rect 244+j*132,494,116,31,&H0E0F16
-        Rect 244+j*132,491,116,31,&H373947
-        If action = j+1 Then Rect 244+j*132,491,116,31,&H574EC8
-        DrawText 257+j*132,500,legend(j),&HF4EBDD
-    Next
+    Files1_Poll
+    Select Case GuiEvent()
+        Case "Form1_Close"
+            Files1_Stop
+            RemoveHandler wbEvent4_Click, AddressOf wbDispatch4_Click
+            RemoveHandler wbEvent5_Click, AddressOf wbDispatch5_Click
+            RemoveHandler wbEvent8_Click, AddressOf wbDispatch8_Click
+            RemoveHandler wbEvent9_Click, AddressOf wbDispatch9_Click
+            RemoveHandler wbEvent12_Click, AddressOf wbDispatch12_Click
+            RemoveHandler wbEvent13_Click, AddressOf wbDispatch13_Click
+            RemoveHandler wbEvent14_Click, AddressOf wbDispatch14_Click
+            RemoveHandler wbEvent15_Click, AddressOf wbDispatch15_Click
+            RemoveHandler wbEvent16_Click, AddressOf wbDispatch16_Click
+            RemoveHandler wbEvent17_Click, AddressOf wbDispatch17_Click
+            RemoveHandler wbEvent19_Click, AddressOf wbDispatch19_Click
+            RemoveHandler wbEvent20_Imported, AddressOf wbDispatch20_Imported
+            RemoveHandler wbEvent20_Cancelled, AddressOf wbDispatch20_Cancelled
+            RemoveHandler wbEvent20_Error, AddressOf wbDispatch20_Error
+            Exit Do
+        Case "Choose_Click"
+            RaiseEvent wbEvent4_Click()
+        Case "Eject_Click"
+            RaiseEvent wbEvent5_Click()
+        Case "LoadOnly_Click"
+            RaiseEvent wbEvent8_Click()
+        Case "Launch_Click"
+            RaiseEvent wbEvent9_Click()
+        Case "Demo_Click"
+            RaiseEvent wbEvent12_Click()
+        Case "ResetBtn_Click"
+            RaiseEvent wbEvent13_Click()
+        Case "HelpBtn_Click"
+            RaiseEvent wbEvent14_Click()
+        Case "BreakBtn_Click"
+            RaiseEvent wbEvent15_Click()
+        Case "TestBtn_Click"
+            RaiseEvent wbEvent16_Click()
+        Case "RomBtn_Click"
+            RaiseEvent wbEvent17_Click()
+        Case "ReturnKey_Click"
+            RaiseEvent wbEvent19_Click()
+        Case "Files1_Imported"
+            RaiseEvent wbEvent20_Imported()
+        Case "Files1_Cancelled"
+            RaiseEvent wbEvent20_Cancelled()
+        Case "Files1_Error"
+            RaiseEvent wbEvent20_Error()
+    End Select
+    Display_Paint
     Flip
 Loop
+Sub Files1_Import()
+    GuiSet "Files1", "Action", "Import"
+End Sub
+Sub Files1_Export(value As String)
+    GuiSet "Files1", "Text", value
+    GuiSet "Files1", "Action", "Export"
+End Sub
+Function Files1_Value() As String
+    Return wbFiles1Text
+End Function
+Sub Files1_Poll()
+    wbFiles1Text = GuiGet("Files1", "Result")
+End Sub
+Sub Files1_Stop()
+End Sub
+Sub wbDispatch4_Click()
+    Choose_Click
+End Sub
+Sub wbDispatch5_Click()
+    Eject_Click
+End Sub
+Sub wbDispatch8_Click()
+    LoadOnly_Click
+End Sub
+Sub wbDispatch9_Click()
+    Launch_Click
+End Sub
+Sub wbDispatch12_Click()
+    Demo_Click
+End Sub
+Sub wbDispatch13_Click()
+    ResetBtn_Click
+End Sub
+Sub wbDispatch14_Click()
+    HelpBtn_Click
+End Sub
+Sub wbDispatch15_Click()
+    BreakBtn_Click
+End Sub
+Sub wbDispatch16_Click()
+    TestBtn_Click
+End Sub
+Sub wbDispatch17_Click()
+    RomBtn_Click
+End Sub
+Sub wbDispatch19_Click()
+    ReturnKey_Click
+End Sub
+Sub wbDispatch20_Imported()
+    Files1_Imported
+End Sub
+Sub wbDispatch20_Cancelled()
+    Files1_Cancelled
+End Sub
+Sub wbDispatch20_Error()
+    Files1_Error
+End Sub
+' </WasBas-Form>
+
+Sub Form1_Load()
+    Dim startup As Integer
+    InitSystem
+    GuiSet "Files1", "Accept", ".tap,.t64,.prg,.p00,.d64,.d71,.d81"
+    GuiSet "Files1", "Title", "C64   /   Tape, disk or program"
+    MediaControls
+    ' Prime video and keyboard before the first form event, also in headless runs.
+    For startup = 1 To 10
+        Display_Paint
+        Flip
+    Next
+End Sub
+
+Sub Display_Paint()
+    If KeyHit(KEY_F7) Then Choose_Click
+    RenderMachine
+End Sub
+
+Sub StartSelected(launchNow As Boolean)
+    If SelectProgram(CInt(Val(GuiGet("Programs","Value")))) Then
+        LoadSelection launchNow
+        notice = GuiGet("Programs","Text")
+    Else
+        notice = mediaError
+    End If
+    ReturnKey_Click
+End Sub
+
+Sub Demo_Click()
+    action = 1
+    ReturnKey_Click
+End Sub
+
+Sub ResetBtn_Click()
+    action = 2
+    ReturnKey_Click
+End Sub
+
+Sub HelpBtn_Click()
+    action = 3
+    ReturnKey_Click
+End Sub
+
+Sub BreakBtn_Click()
+    action = 4
+    ReturnKey_Click
+End Sub
+
+Sub RomBtn_Click()
+    action = 5
+    ReturnKey_Click
+End Sub
+
+Sub TestBtn_Click()
+    action = 6
+    ReturnKey_Click
+End Sub
+
+Sub ReturnKey_Click()
+    GuiSet "Display", "Focus", "1"
+End Sub
+
+Sub Choose_Click()
+    Files1_Import
+End Sub
+
+Sub Files1_Imported()
+    Dim title As String = GuiGet("Files1","FileName")
+    ShowDirectory title, MountImage(title, Files1_Value())
+End Sub
+
+Sub Files1_Error()
+    notice = "Cannot read file   /   Maximum size 4 MiB"
+    ReturnKey_Click
+End Sub
+
+Sub Files1_Cancelled()
+    ReturnKey_Click
+End Sub
+
+Sub Eject_Click()
+    Unmount
+    GuiSet "FileLabel", "Caption", "No image selected"
+    notice = "Image ejected"
+    MediaControls
+End Sub
+
+Sub LoadOnly_Click()
+    StartSelected False
+End Sub
+
+Sub Launch_Click()
+    StartSelected True
+End Sub

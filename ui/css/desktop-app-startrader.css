@@ -45,6 +45,7 @@
     --stt-warn: #f2c14e;
     --stt-shadow: 0 10px 28px rgba(0, 0, 0, .5);
     --stt-font-display: 'StarTrader Display', 'Barlow Condensed', var(--vd-font-ui, 'Geist'), system-ui, sans-serif;
+    --stt-font-head: var(--stt-font-display);
     --stt-font-mono: 'StarTrader Mono', 'Geist Mono', ui-monospace, Consolas, monospace;
     --stt-font-ui: var(--vd-font-ui, 'Geist', system-ui, sans-serif);
     --stt-stripe: linear-gradient(180deg, var(--stt-amber) 0 33.3%, var(--stt-orange) 33.3% 66.6%, var(--stt-red) 66.6%);

@@ -15,7 +15,7 @@
         const ctx = { ...context };
         ctx.esc ||= value => String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
         ctx.t ||= key=>key;
-        const root = document.createElement('div');root.className='sysworld sw-inspecting';root.tabIndex=-1;
+        const root = document.createElement('div');root.className='sysworld';root.tabIndex=-1;
         const canvasHost = document.createElement('div');canvasHost.className='sysworld-canvas';root.append(canvasHost);
         container.replaceChildren(root);
         const motion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -62,7 +62,7 @@
                 if(!response.ok)return;const data=await response.json();
                 if(inst.disposed||inst.selected!==entity.id||detailRequest!==controller)return;
                 if(Array.isArray(data.edges))entity.payload.related=data.edges.slice(0,100);
-                inst.hud.select(entity.id);
+                inst.hud.select(entity.id,false);
             }catch(_){}finally{clearTimeout(timeout);}
         }
         inst.setQuality=quality=>{
@@ -93,6 +93,8 @@
         };
         root.addEventListener('keydown',photoKeys,true);
         inst.cleanup.push(()=>root.removeEventListener('keydown',photoKeys,true));
+        // Retry from the arrival or message card starts the app over in the same window.
+        inst.retry=()=>render(container,windowId,context);
         inst.toggleSound=()=>inst.sound?.toggle();
         inst.setVolume=value=>inst.sound?.setVolume(value);
         inst.setMotion=value=>{
@@ -122,7 +124,7 @@
             const rows=NS().data.entities(snapshot,inst.L);inst.liveEntities=rows;if(!inst.replaying)inst.entities=rows;inst.snapshot=snapshot;
             if(!inst.replaying){inst.hud.update(snapshot,rows);inst.city?.setData(rows,snapshot.events);inst.city?.setWorld(snapshot.sources.world?.data,false);}inst.refreshArtifactFallback?.();
             inst.worldControls?.update(snapshot.sources.world?.data);
-            if(!inst.selected){inst.selected='agent';inst.hud.select('agent');}
+            if(!inst.selected){inst.selected='agent';inst.hud.select('agent',false);}
         }));
         const visibility=()=>syncVisibility();
         document.addEventListener('visibilitychange',visibility);
@@ -181,7 +183,8 @@
                     label:ctx.t('desktop.app_system_world'),memoryLabel:ctx.t('sysworld.zone.memory'),quality:inst.quality,reducedMotion:motionOff(),signal:inst.load.signal,
                     assetURL:file=>versioned('/3d/system-world/v1/'+file),resourceURL:versioned,
                     onListener:(x,y,z,fx,fz,ox,oz)=>{inst.sound?.setListener(x,y,z,fx,fz,ox,oz);inst.hud.orient(x,z,fx,fz);},
-                    onProgress:(loaded,expected)=>inst.hud.progress(loaded,expected),onHover:id=>inst.hud.hover(id),onCut:()=>inst.hud.cut(),onScope:view=>inst.hud.scope(view),onFlight:state=>inst.hud.flight(state),
+                    onProgress:(loaded,expected)=>inst.hud.progress(loaded,expected),onStep:step=>inst.hud.step(step),
+                    onSoundscape:api=>{inst.sound?.setEmitters?.(api.emitters);inst.sound?.setShore?.(api.shore);inst.sound?.setGreen?.(api.green);},onTravel:state=>inst.sound?.setTravel?.(state),onArrival:active=>inst.hud.arrivalShot(active),onHover:id=>inst.hud.hover(id),onCut:()=>inst.hud.cut(),onScope:view=>inst.hud.scope(view),onFlight:state=>inst.hud.flight(state),
                     onInteraction:(...args)=>inst.worldControls.interaction(...args),
                     onSociety:value=>inst.worldControls.society(value),replaying:()=>!!inst.replaying,
                     onDiscover:id=>inst.worldControls.discover(id),onTerminal:id=>inst.worldControls.terminal(id),
@@ -190,7 +193,7 @@
                     onThunder:delay=>inst.sound?.thunder(delay),onMood:mood=>inst.sound?.setMood(mood),
                     onSoundFrame:frame=>inst.sound?.frame?.(frame),
                     onRobotError:()=>{if(!inst.disposed){inst.robotError=true;inst.hud.error('sysworld.city.robot_error');}},
-                    onTourFocus:id=>{if(!inst.disposed){inst.selected=id;inst.hud.select(id);inst.hud.tour(id);}},
+                    onTourFocus:id=>{if(!inst.disposed){inst.selected=id;inst.hud.select(id,false);inst.hud.tour(id);}},
                     onSelect:id=>inst.select(id),busy:()=>inst.replaying?inst.entities.find(e=>e.id==='agent')?.state==='running':!!inst.snapshot?.sources.overview?.data?.agent?.busy,
                     onReady:()=>{if(!inst.disposed){inst.assetError=false;inst.hud.ready(!inst.robotError);}},
                     onError:()=>{if(!inst.disposed){inst.assetError=true;inst.hud.error('sysworld.city.asset_error');}},

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "hash": "576730f3a64adc8dfd0d1e49427c9911df41304356d5dd609150737aeb6389ee",
+  "hash": "f42edf2153015a41bbb2b539d7bef1fbd9a86c50c77b99de775c7614c583f362",
   "schema_version": 1,
   "grid": {
     "columns": {
@@ -25,9 +25,13 @@
   },
   "families": [
     "glass",
-    "tactile",
+    "aurora",
     "minimal",
-    "instrument"
+    "blueprint",
+    "tactile",
+    "clay",
+    "instrument",
+    "deco"
   ],
   "kinds": [
     "switch",

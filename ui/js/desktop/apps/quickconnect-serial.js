@@ -2,7 +2,7 @@
     // browser/host connection lifecycle for one Quick Connect window. The profile
     // model, markup and device I/O live in quickconnect-serial-{model,views,transport}.js.
     window.QuickConnectSerial = (() => {
-        const { STORAGE_KEY, MAX_PROFILES, MAX_PROFILE_BYTES, parseHex, formatHex, parseProfiles, normalizeProfile, errorKey, readProfileDraft } = QuickConnectSerialModel;
+        const { STORAGE_KEY, MAX_PROFILES, MAX_PROFILE_BYTES, parseHex, formatHex, parseProfiles, storedEntries, normalizeProfile, errorKey, readProfileDraft } = QuickConnectSerialModel;
         const { shellMarkup, profileListMarkup, portOptionsMarkup, profileFormMarkup } = QuickConnectSerialViews;
         const MAX_CAPTURE_BYTES = 10 * 1024 * 1024;
         const MAX_CAPTURE_RECORDS = 10000;
@@ -32,12 +32,22 @@
             const confirmDialog = opts.confirmDialog || (async () => false);
             const onSessionStart = opts.onSessionStart || (() => null);
             const onSessionEnd = opts.onSessionEnd || (() => {});
+            // May return false, or a promise for false, to keep what is running.
+            const confirmSwitch = opts.confirmSwitch || (() => true);
+            const onBlocked = opts.onBlocked || (() => {});
+            const notify = opts.notify || (() => {});
+            // Whether the serial view is on screen; only then a card shows as open in the editor.
+            const isViewShown = opts.isViewShown || (() => true);
             const { queueBrowserControl, sendHostControl, closeHostSocket, closePort } = QuickConnectSerialTransport.create({ Socket, ownerWindow });
             let profiles = [];
             let selectedId = '';
             let loaded = false;
             let loading = false;
+            let loadFailed = false;
             let loadGeneration = 0;
+            let writeChain = Promise.resolve();
+            let saving = false;
+            let editorDirty = false;
             let ports = [];
             let portsLoading = false;
             let portsError = false;
@@ -56,6 +66,7 @@
             let authEnded = false;
             let terminal = null;
             let terminalInputDisposable = null;
+            let terminalHookDisposer = null;
             let terminalActivityListeners = null;
             let fitAddon = null;
             let resizeObserver = null;
@@ -111,7 +122,23 @@
                 return '';
             }
             function serialErrorText(code, fallback) { return tr(errorKey(code, fallback)); }
+            // A running or starting connection marks its card active; the profile in
+            // the editor gets the quieter mark while the view is on screen.
+            function markProfiles() {
+                if (!list) return;
+                const shown = isViewShown();
+                list.querySelectorAll('.vd-qc-serial-profile').forEach(card => {
+                    const select = card.querySelector('[data-serial-profile]');
+                    const running = !!connection && connection.profileId === select.dataset.serialProfile;
+                    const selected = shown && selectedId === select.dataset.serialProfile;
+                    card.classList.toggle('active', running);
+                    card.classList.toggle('selected', selected);
+                    card.dataset.state = running ? (connection.ready ? 'connected' : 'connecting') : 'idle';
+                    select.setAttribute('aria-pressed', selected ? 'true' : 'false');
+                });
+            }
             function setStatus(message, kind) {
+                markProfiles();
                 if (typeof opts.onStatus === 'function') {
                     const profile = connection && connection.profile || profiles.find(item => item.id === selectedId);
                     try { opts.onStatus(kind || 'ready', message || '', { profileId: profile && profile.id || '', profileName: profile && profile.name || '' }); } catch (_) {}
@@ -183,25 +210,65 @@
                 conn.breakGeneration = (conn.breakGeneration || 0) + 1;
             }
 
+            function unreadableError() {
+                return Object.assign(new Error(tr('desktop.qc_serial_profiles_load_failed')), { unreadable: true });
+            }
+
+            // Always reads the server, so a change never starts from a stale list.
+            async function readStoredEntries() {
+                let body;
+                try { body = await request('/api/desktop/settings'); } catch (_) { throw unreadableError(); }
+                const settings = body && body.settings;
+                const entries = settings && typeof settings === 'object' ? storedEntries(settings[STORAGE_KEY]) : null;
+                if (!entries) throw unreadableError();
+                return entries;
+            }
+
+            async function writeStoredEntries(entries) {
+                const serialized = JSON.stringify({ version: 1, profiles: entries });
+                if (new TextEncoder().encode(serialized).byteLength > MAX_PROFILE_BYTES) throw new Error(tr('desktop.qc_serial_save_profile'));
+                await request('/api/desktop/settings', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ key: STORAGE_KEY, value: serialized })
+                });
+                profiles = parseProfiles(serialized);
+                const b = bootstrap();
+                if (b.settings && typeof b.settings === 'object') b.settings[STORAGE_KEY] = serialized;
+            }
+
+            // One read-change-write at a time within this window.
+            function queueWrite(task) {
+                const result = writeChain.then(task);
+                writeChain = result.catch(() => {});
+                return result;
+            }
+
             async function loadProfiles() {
                 const generation = ++loadGeneration;
+                const retry = loadFailed;
                 loading = true;
+                loadFailed = false;
+                if (retry) renderList();
                 try {
-                    const body = await request('/api/desktop/settings');
+                    const entries = await readStoredEntries();
                     if (disposed || generation !== loadGeneration) return;
-                    profiles = parseProfiles(body && body.settings && body.settings[STORAGE_KEY]);
-                    if (!profiles.some(profile => profile.id === selectedId)) selectedId = profiles[0] && profiles[0].id || '';
+                    profiles = parseProfiles({ version: 1, profiles: entries });
+                    if (!editorDirty && !profiles.some(profile => profile.id === selectedId)) selectedId = profiles[0] && profiles[0].id || '';
                     loaded = true;
+                    if (retry && !connection) writeStatus(tr('desktop.qc_serial_idle'), 'ready');
                 } catch (_) {
                     if (disposed || generation !== loadGeneration) return;
                     profiles = [];
-                    loaded = true;
+                    loaded = false;
+                    loadFailed = true;
                     writeStatus(tr('desktop.load_failed'), 'error');
                 } finally {
                     if (!disposed && generation === loadGeneration) {
                         loading = false;
                         renderList();
-                        renderEditor();
+                        // A draft the user already typed is kept.
+                        if (!editorDirty) renderEditor();
                         updateButtons();
                     }
                 }
@@ -258,6 +325,7 @@
                 fitAddon = new FitAddonCtor.FitAddon();
                 terminal.loadAddon(fitAddon);
                 terminal.open(mount);
+                terminalHookDisposer = typeof opts.onTerminal === 'function' ? opts.onTerminal(terminal, mount) : null;
                 if (typeof terminal.onData === 'function') {
                     const inputTerminal = terminal;
                     const inputGeneration = displayGeneration;
@@ -295,6 +363,7 @@
             }
 
             function disposeTerminal() {
+                if (terminalHookDisposer) { try { terminalHookDisposer(); } catch (_) {} terminalHookDisposer = null; }
                 if (terminalInputDisposable) {
                     try { terminalInputDisposable.dispose(); } catch (_) {}
                     terminalInputDisposable = null;
@@ -323,11 +392,13 @@
                 if (!list) return;
                 const query = String(searchInput && searchInput.value || '').trim().toLowerCase();
                 const filtered = profiles.filter(profile => !query || `${profile.name} ${profile.source} ${profile.port}`.toLowerCase().includes(query));
-                list.innerHTML = profileListMarkup({ profiles: filtered, total: profiles.length, selectedId, loading, readonly: readonly(), isConnectable: profile => allowed(profile.source) && !readonly(), diagnose: sourceDiagnostic, tr });
+                list.innerHTML = profileListMarkup({ profiles: filtered, total: profiles.length, loading, loadFailed, readonly: readonly(), isConnectable: profile => allowed(profile.source) && !readonly(), diagnose: sourceDiagnostic, tr });
+                list.querySelector('[data-serial-retry]')?.addEventListener('click', () => { void loadProfiles(); });
                 list.querySelector('[data-serial-create]')?.addEventListener('click', () => { selectedId = ''; renderEditor(); });
                 list.querySelectorAll('[data-serial-profile]').forEach(button => button.addEventListener('click', () => { selectedId = button.dataset.serialProfile; renderList(); renderEditor(); }));
                 list.querySelectorAll('[data-serial-connect]').forEach(button => button.addEventListener('click', () => { void connectProfile(button.dataset.serialConnect); }));
                 list.querySelectorAll('[data-serial-delete]').forEach(button => button.addEventListener('click', () => { void deleteProfile(button.dataset.serialDelete); }));
+                markProfiles();
             }
 
             function renderEditor() {
@@ -337,6 +408,9 @@
                 const current = profiles.find(profile => profile.id === selectedId);
                 editor.innerHTML = profileFormMarkup({ current, readonly: readonly(), ports, portsError, tr, hostStatus: grantStatus('host'), browserStatus: grantStatus('browser') });
                 const form = editor.querySelector('[data-serial-profile-form]');
+                editorDirty = false;
+                form.addEventListener('input', () => { editorDirty = true; });
+                form.addEventListener('change', () => { editorDirty = true; });
                 form.addEventListener('submit', event => { event.preventDefault(); void saveProfile(form); });
                 form.querySelector('[name="source"]').addEventListener('change', event => {
                     const nextSource = event.target.value;
@@ -447,31 +521,27 @@
             }
 
             async function saveProfile(form) {
-                if (readonly()) return;
+                if (readonly() || saving) return;
                 const status = form.querySelector('[data-serial-form-status]');
-                let profile;
                 try {
-                    profile = readProfileDraft(form, selectedId, tr);
-                    if (!profiles.some(item => item.id === profile.id) && profiles.length >= MAX_PROFILES) throw new Error(tr('desktop.qc_serial_no_profiles'));
-                    const next = profiles.filter(item => item.id !== profile.id).concat(profile);
-                    const serialized = JSON.stringify({ version: 1, profiles: next });
-                    if (new TextEncoder().encode(serialized).byteLength > MAX_PROFILE_BYTES) throw new Error(tr('desktop.qc_serial_save_profile'));
-                    const body = await request('/api/desktop/settings', {
-                        method: 'PUT',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ key: STORAGE_KEY, value: serialized })
+                    if (loadFailed) throw unreadableError();
+                    const profile = readProfileDraft(form, selectedId, tr);
+                    saving = true;
+                    await queueWrite(async () => {
+                        const entries = await readStoredEntries();
+                        const others = entries.filter(item => !(item && item.id === profile.id));
+                        if (others.length === entries.length && entries.length >= MAX_PROFILES) throw new Error(tr('desktop.qc_serial_no_profiles'));
+                        await writeStoredEntries(others.concat(profile));
                     });
                     if (disposed) return;
-                    profiles = next;
                     selectedId = profile.id;
-                    const b = bootstrap();
-                    if (b.settings && typeof b.settings === 'object') b.settings[STORAGE_KEY] = serialized;
                     if (status) status.textContent = tr('desktop.qc_serial_saved');
                     renderList();
                     updateButtons();
-                    void body;
                 } catch (error) {
                     if (status) status.textContent = error && error.message ? error.message : tr('desktop.qc_serial_open_failed');
+                } finally {
+                    saving = false;
                 }
             }
 
@@ -479,24 +549,25 @@
                 if (readonly()) return;
                 const profile = profiles.find(item => item.id === id);
                 if (!profile) return;
-                const message = tr('desktop.qc_delete_confirm_msg').replace('{{name}}', () => profile.name);
+                const message = tr('desktop.qc_serial_delete_confirm_msg').replace('{{name}}', () => profile.name);
                 if (!await confirmDialog(tr('desktop.qc_serial_delete_profile'), message)) return;
-                if (connection && connection.profileId === id) await disconnect('switch');
-                const next = profiles.filter(item => item.id !== id);
                 try {
-                    const serialized = JSON.stringify({ version: 1, profiles: next });
-                    await request('/api/desktop/settings', {
-                        method: 'PUT',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ key: STORAGE_KEY, value: serialized })
+                    await queueWrite(async () => {
+                        const entries = await readStoredEntries();
+                        if (connection && connection.profileId === id) await disconnect('switch');
+                        await writeStoredEntries(entries.filter(item => !(item && item.id === id)));
                     });
-                    profiles = next;
-                    if (selectedId === id) selectedId = profiles[0] && profiles[0].id || '';
+                    if (disposed) return;
+                    if (!profiles.some(item => item.id === selectedId)) selectedId = profiles[0] && profiles[0].id || '';
                     renderList();
                     renderEditor();
                     updateButtons();
-                } catch (_) {
-                    writeStatus(tr('desktop.qc_serial_open_failed'), 'error');
+                } catch (error) {
+                    if (disposed) return;
+                    const text = error && error.unreadable ? error.message : tr('desktop.qc_serial_open_failed');
+                    writeStatus(text, 'error');
+                    // The serial view may not be the one on screen.
+                    notify(text);
                 }
             }
 
@@ -508,15 +579,24 @@
                     writeStatus(tr('desktop.qc_serial_permission_disabled'), 'error');
                     return;
                 }
+                const blocked = profile.source === 'browser' ? sourceDiagnostic(profile) : '';
+                if (blocked) {
+                    connectionAttemptGeneration++;
+                    pendingAttemptSource = '';
+                    onBlocked();
+                    writeStatus(blocked, 'error');
+                    return;
+                }
+                // Only an actual question is awaited: the port chooser needs the click.
+                const answer = confirmSwitch(profile);
+                if (answer !== true) {
+                    if (!await answer) return;
+                    // The answer took time: the profile or the grant may be gone.
+                    if (disposed || chooserPending || readonly() || !allowed(profile.source) || !profiles.some(item => item.id === id)) return;
+                }
                 const attempt = ++connectionAttemptGeneration;
                 pendingAttemptSource = profile.source;
                 if (profile.source === 'browser') {
-                    const diagnostic = sourceDiagnostic(profile);
-                    if (diagnostic) {
-                        pendingAttemptSource = '';
-                        writeStatus(diagnostic, 'error');
-                        return;
-                    }
                     const serial = browserNavigator && browserNavigator.serial;
                     const filters = [];
                     if (profile.usb_vendor_id !== undefined || profile.usb_product_id !== undefined) {
@@ -928,6 +1008,7 @@
                 conn.closed = true;
                 clearSessionTimers(conn);
                 updateButtons();
+                markProfiles();
                 const stopGeneration = connectionGeneration;
                 conn.stopPromise = (async () => {
                     if (conn.source === 'host') await closeHostSocket(conn);
@@ -1003,7 +1084,10 @@
                 disconnect,
                 dispose,
                 refreshTheme,
-                get connected() { return !!connection; }
+                markProfiles,
+                fit: fitTerminal,
+                get connected() { return !!connection; },
+                get active() { return connection ? { session: connection.generation, profileId: connection.profileId, profileName: connection.profile.name } : null; }
             };
         }
 

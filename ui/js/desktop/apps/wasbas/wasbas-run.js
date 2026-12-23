@@ -162,6 +162,12 @@
             }
             case 'wb:store':
                 return isStore(msg.store) ? Object.assign(base, { store: msg.store }) : null;
+            case 'wb:download':
+                return typeof msg.text === 'string' && (msg.format === 'p8'
+                    ? msg.text.length <= 131072 && msg.text.startsWith('pico-8 cartridge // ') && !msg.text.includes('\0')
+                    : ['json','csv'].includes(msg.format) && msg.text.length <= 16384) &&
+                    typeof msg.name === 'string' && /^[a-z][a-z0-9_]{0,62}$/i.test(msg.name)
+                    ? Object.assign(base, { name:msg.name, format:msg.format, text:msg.text }) : null;
             default:
                 return null;
         }
@@ -618,6 +624,37 @@
             return clip(body.message, MAX_TEXT) || clip(body.error, MAX_TEXT) || clip(err.message, MAX_TEXT);
         }
 
+        let downloadDialog = null;
+        function offerDownload(msg) {
+            if (downloadDialog?.isConnected) {
+                post({ type:'wb:download-result', runId:msg.runId, name:msg.name, ok:false });
+                return;
+            }
+            const dialog = downloadDialog = document.createElement('dialog');
+            dialog.className = 'wb-download-dialog';
+            const title = document.createElement('p');
+            title.textContent = t('wasbas.export.download') + ' · export.' + msg.format;
+            const save = document.createElement('button'), cancel = document.createElement('button');
+            save.textContent = t('wasbas.export.download');
+            cancel.textContent = t('wasbas.export.cancel');
+            save.onclick = () => {
+                const url = URL.createObjectURL(new Blob([msg.text], { type:'text/plain;charset=utf-8' }));
+                const link = document.createElement('a');
+                link.href = url; link.download = 'export.' + msg.format;
+                document.body.append(link); link.click(); link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                dialog.close('saved');
+            };
+            cancel.onclick = () => dialog.close();
+            dialog.onclose = () => {
+                if (running && currentRunId === msg.runId) post({ type:'wb:download-result', runId:msg.runId, name:msg.name, ok:dialog.returnValue === 'saved' });
+                dialog.remove();
+                downloadDialog = null;
+            };
+            dialog.append(title, save, cancel);
+            document.body.append(dialog);
+            dialog.showModal();
+        }
         function onMessage(event) {
             if (disposed || !frame || !event || event.source !== frame.contentWindow) return;
             const msg = checkIncoming(event.data);
@@ -636,6 +673,10 @@
                 return;
             }
             if (!running || msg.runId !== currentRunId) return;
+            if (msg.type === 'wb:download') {
+                if (!stopping) offerDownload(msg);
+                return;
+            }
             if (msg.type === 'wb:host') { serviceRequest(msg); return; }
             if (msg.type === 'wb:net') {
                 if (stopping) return;

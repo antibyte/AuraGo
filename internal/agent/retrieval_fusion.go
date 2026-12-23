@@ -79,57 +79,54 @@ func applyRetrievalFusionWithBudget(
 		return result
 	}
 
+	var labels []string
+	if hasKG && longTermMem != nil && !longTermMem.IsDisabled() {
+		labels = extractKGEntityLabels(kgContext, fusionMaxEntities)
+	}
+	var graphQueries []string
+	if kg != nil {
+		graphQueries = fusionGraphQueries(topMemories)
+	}
+	warmFusionQueries(ctx, longTermMem, kg, labels, graphQueries)
+
 	// Direction 1: KG→RAG — extract entity labels from KG context, search LTM.
 	// This finds long-term memories related to the knowledge graph entities.
-	if hasKG && longTermMem != nil && !longTermMem.IsDisabled() {
-		labels := extractKGEntityLabels(kgContext, fusionMaxEntities)
-		if len(labels) > 0 {
-			var extraMemories []rankedMemory
-			for _, label := range labels {
-				ranked, err := searchRankedMemoriesOnly(ctx, longTermMem, stm, label, 1, nil, time.Now())
-				if ctx.Err() != nil {
-					break
-				}
-				if err != nil && logger != nil {
-					logger.Warn("[RAG] Related memory search incomplete", "error", err)
-				}
-				if len(ranked) == 0 {
-					continue
-				}
-				if strings.TrimSpace(ranked[0].docID) == "" {
-					continue
-				}
-				// Deduplicate against existing top memories and already-found extras.
-				if containsEquivalentRankedMemory(topMemories, ranked[0]) || containsEquivalentRankedMemory(extraMemories, ranked[0]) {
-					continue
-				}
-				if strings.TrimSpace(ranked[0].text) == "" {
-					continue
-				}
-				extraMemories = append(extraMemories, ranked[0])
-				if len(extraMemories) >= fusionMaxEntities {
-					break
-				}
+	if len(labels) > 0 {
+		var extraMemories []rankedMemory
+		for _, label := range labels {
+			ranked, err := searchRankedMemoriesOnly(ctx, longTermMem, stm, label, 1, nil, time.Now())
+			if ctx.Err() != nil {
+				break
 			}
-			result.EnrichedMemories = extraMemories
+			if err != nil && logger != nil {
+				logger.Warn("[RAG] Related memory search incomplete", "error", err)
+			}
+			if len(ranked) == 0 {
+				continue
+			}
+			if strings.TrimSpace(ranked[0].docID) == "" {
+				continue
+			}
+			// Deduplicate against existing top memories and already-found extras.
+			if containsEquivalentRankedMemory(topMemories, ranked[0]) || containsEquivalentRankedMemory(extraMemories, ranked[0]) {
+				continue
+			}
+			if strings.TrimSpace(ranked[0].text) == "" {
+				continue
+			}
+			extraMemories = append(extraMemories, ranked[0])
+			if len(extraMemories) >= fusionMaxEntities {
+				break
+			}
 		}
+		result.EnrichedMemories = extraMemories
 	}
 
 	// Direction 2: RAG→KG — use top RAG memories as queries for additional KG context.
 	// This discovers knowledge graph entities that are semantically related to retrieved memories.
 	if hasRAG && kg != nil {
 		var extraKGResults []memory.KnowledgeGraphContextResult
-		limit := len(topMemories)
-		if limit > fusionMaxRAGQueries {
-			limit = fusionMaxRAGQueries
-		}
-		for i := 0; i < limit; i++ {
-			// Search with the complete retrieved memory. Do not byte-slice a fact or
-			// turn it into an arbitrary substring that can change its meaning.
-			query := strings.TrimSpace(sanitizeMemoryForPrompt(topMemories[i].text))
-			if query == "" {
-				continue
-			}
+		for _, query := range graphQueries {
 			kgResult, searchErr := kg.SearchForContextStructuredContext(ctx, query, 2, maxChars)
 			if searchErr != nil || ctx.Err() != nil {
 				break
@@ -152,6 +149,31 @@ func applyRetrievalFusionWithBudget(
 	}
 
 	return result
+}
+
+// fusionGraphQueries returns the texts the RAG→KG direction searches with.
+func fusionGraphQueries(topMemories []rankedMemory) []string {
+	var queries []string
+	for _, item := range topMemories[:min(len(topMemories), fusionMaxRAGQueries)] {
+		// Search with the complete retrieved memory. Do not byte-slice a fact or
+		// turn it into an arbitrary substring that can change its meaning.
+		if query := strings.TrimSpace(sanitizeMemoryForPrompt(item.text)); query != "" {
+			queries = append(queries, query)
+		}
+	}
+	return queries
+}
+
+// warmFusionQueries starts the query vectors of both directions together; the
+// searches themselves then run one after another and find them.
+func warmFusionQueries(ctx context.Context, longTermMem memory.VectorDB, kg *memory.KnowledgeGraph, labels, graphQueries []string) {
+	queries := append([]string(nil), labels...)
+	for _, query := range graphQueries {
+		if kg.NeedsQueryVector(query) {
+			queries = append(queries, query)
+		}
+	}
+	warmQueryVectors(ctx, longTermMem, queries...)
 }
 
 func dedupeKGContextResults(baseContext string, results []memory.KnowledgeGraphContextResult) []memory.KnowledgeGraphContextResult {

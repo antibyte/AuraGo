@@ -44,8 +44,7 @@ func TestHelperDecisionsConfigBrowser(t *testing.T) {
 				return previous(url,options);
 			};
 		}`)
-		page.MustElement(`.sidebar-group:has([data-section="decisions"]) .sidebar-group-header`).MustClick()
-		page.MustElement(`[data-section="decisions"]`).MustClick()
+		openDecisionsSection(page)
 		page.MustEval(`async()=>{await selectSection('decisions',{scrollBehavior:'auto'});}`)
 		waitForJSBool(t, page, `()=>document.querySelector('[data-helper-decision-profile="helper_rag"]')?.textContent.includes('Helper calls avoided 1')`)
 		for _, size := range [][2]int{{1440, 900}, {390, 844}} {

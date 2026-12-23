@@ -53,7 +53,7 @@ func TestBuildSSHConfigRequiresKnownHostsUnlessExplicitlyInsecure(t *testing.T) 
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
 
-	_, err := buildSSHConfig("user", []byte("password"), slog.Default(), nil)
+	_, err := buildSSHConfig("127.0.0.1:22", "user", []byte("password"), slog.Default(), nil)
 	if err == nil {
 		t.Fatal("buildSSHConfig succeeded without known_hosts")
 	}
@@ -87,7 +87,7 @@ func TestBuildSSHConfigUsesKnownHostsWhenPresent(t *testing.T) {
 		t.Fatalf("write known_hosts: %v", err)
 	}
 
-	result, err := buildSSHConfig("user", []byte("password"), slog.Default(), nil)
+	result, err := buildSSHConfig("127.0.0.1:22", "user", []byte("password"), slog.Default(), nil)
 	if err != nil {
 		t.Fatalf("buildSSHConfig: %v", err)
 	}
@@ -115,7 +115,7 @@ func TestBuildSSHConfigPromptsAndStoresUnknownHostKey(t *testing.T) {
 	}
 
 	var prompted bool
-	result, err := buildSSHConfig("user", []byte("password"), slog.Default(), func(hostname string, remoteAddr net.Addr, key ssh.PublicKey) (bool, error) {
+	result, err := buildSSHConfig("127.0.0.1:22", "user", []byte("password"), slog.Default(), func(hostname string, remoteAddr net.Addr, key ssh.PublicKey) (bool, error) {
 		prompted = true
 		if hostname != "example.test:2222" {
 			t.Fatalf("hostname = %q, want example.test:2222", hostname)
@@ -146,7 +146,7 @@ func TestBuildSSHConfigPromptsAndStoresUnknownHostKey(t *testing.T) {
 		t.Fatalf("known_hosts = %q, want accepted host key line", text)
 	}
 
-	result, err = buildSSHConfig("user", []byte("password"), slog.Default(), nil)
+	result, err = buildSSHConfig("127.0.0.1:22", "user", []byte("password"), slog.Default(), nil)
 	if err != nil {
 		t.Fatalf("buildSSHConfig after storing known_hosts: %v", err)
 	}

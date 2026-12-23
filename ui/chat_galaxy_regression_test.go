@@ -7,10 +7,10 @@ import (
 	"testing"
 )
 
-// TestChatFrontend_GalaxyFrameStaysSymmetric pins the cockpit layout of the Galaxy
-// chat theme: header and footer span the full width with equal gaps, navigation and
-// status rails mirror each other, the clock is a header segment, and the decorative
-// mottos and horizontal welcome offset stay retired.
+// TestChatFrontend_GalaxyFrameStaysSymmetric pins the frame of the Galaxy chat
+// theme: navigation and status strips mirror each other at the same edge distance,
+// each only as tall as its content, the composer is one centred capsule, the clock is
+// a header segment, and the retired framed chrome and violet artwork stay gone.
 func TestChatFrontend_GalaxyFrameStaysSymmetric(t *testing.T) {
 	t.Parallel()
 
@@ -24,11 +24,13 @@ func TestChatFrontend_GalaxyFrameStaysSymmetric(t *testing.T) {
 	for _, marker := range []string{
 		`--galaxy-gap: 16px;`,
 		`--galaxy-lane-inset: calc(var(--galaxy-gap) * 2 + var(--galaxy-rail-width));`,
-		`margin: var(--galaxy-gap) var(--galaxy-gap) 0;`,
+		`--galaxy-rail-width: 56px;`,
 		`margin: 0 var(--galaxy-gap) var(--galaxy-gap);`,
+		`max-width: var(--galaxy-column); margin: 0 auto;`,
 		`[data-theme="galaxy"] .galaxy-nav,` + "\n" + `[data-theme="galaxy"] .galaxy-status {`,
-		`[data-theme="galaxy"] .galaxy-nav { left: var(--galaxy-gap); }`,
-		`[data-theme="galaxy"] .galaxy-status { right: var(--galaxy-gap); }`,
+		`[data-theme="galaxy"] .galaxy-nav { left: var(--galaxy-gap);`,
+		`[data-theme="galaxy"] .galaxy-status { right: var(--galaxy-gap);`,
+		`[data-theme="galaxy"] .galaxy-nav > :is(:hover, :focus-visible) .galaxy-control-label,`,
 		`[data-theme="galaxy"] .app-header .galaxy-clock {`,
 		`[data-theme="galaxy"] .galaxy-status .pill {`,
 		`[data-theme="galaxy"] #chat-box { position: relative; flex: 1; min-height: 0; z-index: 3; background: transparent; margin: 0 var(--galaxy-lane-inset);`,
@@ -40,13 +42,13 @@ func TestChatFrontend_GalaxyFrameStaysSymmetric(t *testing.T) {
 			t.Fatalf("chat-galaxy.css section missing frame marker %q", marker)
 		}
 	}
-	for _, retired := range []string{"galaxy-motto", "translateX(-24px)", "--galaxy-bar-right", "35px 19px 24px 30px"} {
+	for _, retired := range []string{"galaxy-motto", "translateX(-24px)", "--galaxy-bar-right", "35px 19px 24px 30px", "galaxy-orb", "--galaxy-mark", "--galaxy-edge"} {
 		if strings.Contains(css, retired) {
 			t.Fatalf("chat-galaxy.css section still carries the retired layout marker %q", retired)
 		}
 	}
-	if count := strings.Count(css, `position: fixed; top: calc(var(--galaxy-gap) * 2 + var(--galaxy-bar-height)); bottom: calc(var(--galaxy-gap) * 2 + var(--galaxy-bar-height));`); count != 1 {
-		t.Fatalf("rails must share one fixed vertical extent between the bars, found %d", count)
+	if count := strings.Count(css, `position: fixed; top: var(--galaxy-header-height); bottom: var(--galaxy-footer-height, 76px); margin-block: auto; height: fit-content;`); count != 1 {
+		t.Fatalf("rails must share one centred, content-high placement between the bars, found %d", count)
 	}
 
 	for _, marker := range []string{
@@ -56,6 +58,8 @@ func TestChatFrontend_GalaxyFrameStaysSymmetric(t *testing.T) {
 		`caption(byId('integrations-toggle-btn'), 'chat.integrations_title');`,
 		`caption(byId('session-toggle-btn'), 'chat.sessions_title');`,
 		`headerObserver.observe(byId('connectionPill'),`,
+		`if (logoIcon) own(mark(), logoIcon);`,
+		`card.append(mark());`,
 		`.galaxy-status [data-chat-icon]'`,
 	} {
 		if !strings.Contains(script, marker) {
@@ -72,26 +76,23 @@ func TestChatFrontend_GalaxyFrameStaysSymmetric(t *testing.T) {
 	}
 	scene := string(sceneContent)
 	for _, marker := range []string{
-		`float aurora =`,
-		`stormFlash`,
-		`cityShimmer`,
-		`nebulaWave`,
-		`thrusterPulse`,
-		`navStrobe`,
-		`pointerGoal`,
+		`AuraGalaxyHole.create(`,
+		`AuraGalaxyShip.create(`,
+		`AuraGalaxyPost.create(`,
+		`rt.renderer.compileAsync(`,
+		`window.addEventListener('aurago:chat-activity', activity);`,
 		`--galaxy-mx`,
 	} {
 		if !strings.Contains(scene, marker) {
-			t.Fatalf("js/chat/galaxy-scene.js missing polish marker %q", marker)
+			t.Fatalf("js/chat/galaxy-scene.js missing scene marker %q", marker)
 		}
 	}
 
 	for _, marker := range []string{
 		`--galaxy-mx: 50%;`,
-		`@keyframes galaxyRimBreath`,
-		`@keyframes galaxyOrbFloat`,
+		`@keyframes galaxyOrbitLight`,
+		`@keyframes galaxyRingGlow`,
 		`@keyframes galaxyStatusPulse`,
-		`@keyframes galaxySendBreath`,
 		`@keyframes galaxyMsgEnter`,
 		`@media (prefers-reduced-motion: no-preference)`,
 	} {

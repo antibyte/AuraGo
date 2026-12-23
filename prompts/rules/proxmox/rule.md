@@ -12,12 +12,10 @@ keywords:
   - vm
   - vms
   - virtual machine
+  - virtuelle maschine
+  - virtuellen maschine
   - lxc
-  - container
   - qemu
-  - node
-  - cluster
-  - snapshot
   - hypervisor
 ---
 

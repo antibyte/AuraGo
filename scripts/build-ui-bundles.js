@@ -36,6 +36,10 @@ const desktopMainParts = [
   'ui/js/desktop/core/pet-reactions.js',
   'ui/js/desktop/core/pet-runtime.js',
   'ui/js/desktop/core/icon-selection-runtime.js',
+  'ui/js/desktop/core/sip-phone-people.js',
+  'ui/js/desktop/core/sip-phone-look.js',
+  'ui/js/desktop/core/sip-phone-chrome.js',
+  'ui/js/desktop/core/sip-phone-audio.js',
   'ui/js/desktop/core/sip-phone-runtime.js',
   'ui/js/desktop/core/sip-phone-gadget-runtime.js',
   'ui/js/desktop/core/window-shell-runtime.js',
@@ -84,6 +88,8 @@ const desktopMainParts = [
   'ui/js/desktop/apps/calendar-editor.js',
   'ui/js/desktop/apps/calendar.js',
   'ui/js/desktop/apps/quickconnect-console.js',
+  'ui/js/desktop/apps/quickconnect-login.js',
+  'ui/js/desktop/apps/quickconnect-terminal.js',
   'ui/js/desktop/apps/quickconnect-sftp-navigator.js',
   'ui/js/desktop/apps/quickconnect-serial-model.js',
   'ui/js/desktop/apps/quickconnect-serial-views.js',
@@ -94,6 +100,8 @@ const desktopMainParts = [
   'ui/js/desktop/apps/editor-filemenu.js',
   'ui/js/desktop/apps/planning-gallery-music.js',
   'ui/js/desktop/apps/quickconnect-files.js',
+  'ui/js/desktop/apps/quickconnect-upload-queue.js',
+  'ui/js/desktop/apps/quickconnect-files-panel.js',
   'ui/js/desktop/apps/quickconnect-remote-agent.js',
   'ui/js/desktop/apps/quickconnect-launchpad-chat.js',
   'ui/js/desktop/core/sdk-events-bootstrap.js'
@@ -111,6 +119,7 @@ const chatMainParts = [
 const chatRuntimeParts = [
   'ui/js/shared/lazy-assets.js',
   'ui/js/shared/browser-audio-lease.js',
+  'ui/js/chat/chat-activity.js',
   'ui/js/shared/chat-core.js',
   'ui/js/shared/chat-stream-parser.js',
   'ui/js/chat/theme-effects.js',
@@ -128,6 +137,7 @@ const chatRuntimeParts = [
   'ui/js/chat/modules/session-drawer.js',
   'ui/js/chat/modules/integrations-drawer.js',
   ...chatMainParts,
+  'ui/js/chat/soundscape.js',
   'ui/js/chat/tool-icons.js',
   'ui/js/chat/robot-mascot.js',
   'ui/js/chat/chat-messages.js',
@@ -427,6 +437,7 @@ const cssBundles = [
       'ui/css/chat-themes.css',
       'ui/css/chat-header-controls.css',
       'ui/css/theme-optics.css',
+      'ui/css/chat-soundscape.css',
       'ui/css/chat-standard.css'
     ]
   },
@@ -442,7 +453,13 @@ const cssBundles = [
       'ui/css/homedash-family-minimal.css',
       'ui/css/homedash-family-instrument.css',
       'ui/css/homedash-widgets.css',
-      'ui/css/homedash-page.css'
+      'ui/css/homedash-page.css',
+      'ui/css/homedash-theme-palettes.css',
+      'ui/css/homedash-theme-classic.css',
+      'ui/css/homedash-theme-aurora.css',
+      'ui/css/homedash-theme-blueprint.css',
+      'ui/css/homedash-theme-clay.css',
+      'ui/css/homedash-theme-deco.css'
     ]
   }
 ];

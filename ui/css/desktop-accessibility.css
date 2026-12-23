@@ -10,6 +10,15 @@
     --vd-accessibility-focus: #1a45c4;
 }
 
+/* Standard and Fruity follow the user's accent: lifted on their dark panels, deepened on their light ones, so the
+   ring keeps 3:1 whatever the accent is. High contrast keeps the tokens above. */
+.desktop-body:where(:is([data-theme="standard"], [data-theme="fruity"]):not([data-high-contrast="true"])) {
+    --vd-accessibility-focus: color-mix(in srgb, var(--vd-accent) 65%, #fff);
+}
+.desktop-body:where(:is([data-theme="standard"], [data-theme="fruity"])[data-scheme="light"]:not([data-high-contrast="true"])) {
+    --vd-accessibility-focus: color-mix(in srgb, var(--vd-accent) 70%, #000);
+}
+
 /* One focus indicator for shell text fields: the keyboard ring above. The field's own focus border takes the ring's
    colour and its own glow is dropped, so the amber ring is never stacked on a second, different one. The raised
    specificity beats the per-surface and per-skin :focus rules. */
@@ -103,6 +112,14 @@
     background-color: Canvas !important;
     border: 2px solid CanvasText !important;
     box-shadow: none !important;
+}
+
+/* The bar above is Canvas now: a skin's own title ink or plate (white on Luna blue, for one) would vanish on it. */
+.desktop-body[data-high-contrast="true"] .vd-window-titlebar :is(.vd-window-title, .vd-window-subtitle) {
+    color: CanvasText !important;
+    background: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
 }
 
 .desktop-body[data-high-contrast="true"] .vd-settings-app

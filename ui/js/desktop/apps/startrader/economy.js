@@ -136,6 +136,12 @@
         return Math.min(K.TAX_CAP, tax);
     }
 
+    // The share of spread and tax that a broker saves, 0..0.8. Only the crew grants it (ship.mods), so a ship without one costs no lookup.
+    function feeCutOf(world) {
+        const ship = world.player ? world.player.ship : null;
+        return ship && ship.mods ? ST.ships.stats(ship).feeCut : 0;
+    }
+
     function effectsOf(world, dock) {
         if (ST.events && typeof ST.events.effects === 'function') return ST.events.effects(world, dock);
         return { factor: {}, kind: {} };
@@ -155,13 +161,14 @@
         const mood = ST.npc.mood(world, dock.id);
         const info = ST.species.TEMPER_INFO[merch.temper];
         const P = clamp(dock.pop, 0, 10);
+        const cut = feeCutOf(world);
         return {
             world: world, seed: seed, day: world.day, dock: dock, dockId: dock.id, systemId: dock.systemId, g: p.g, s: p.s,
             st: st, owner: jur.owner, jgov: jur.government, repOwner: repOwner, entry: entry, merch: merch, mood: mood,
             haggled: mer && mer.haggled && (mer.haggledDay === undefined || mer.haggledDay === Math.floor(world.day)) ? mer.haggled : {}, table: contrabandTable(world, jur.owner, jur.government),
             lawTable: lawTableOf(world, jur.owner, jur.government),
             fx: effectsOf(world, dock), P: P, T: dock.tech, e: dock.economy, size: (20 + 16 * P) * K.MARKET_SCALE,
-            tax: taxOf(dock, repOwner, st, jur.owner, world), backRoom: !!(dock.services && dock.services.blackMarket),
+            tax: taxOf(dock, repOwner, st, jur.owner, world) * (1 - cut), feeCut: cut, backRoom: !!(dock.services && dock.services.blackMarket),
             spreadRaw: info.spread - 0.015 * mood - 0.0002 * repOwner
         };
     }
@@ -242,9 +249,14 @@
         const h = ctx.haggled[gs.c.id];
         const base = clamp(ctx.spreadRaw + (gs.room === 'back' ? K.BACK_ROOM : 0), K.SPREAD_MIN, K.SPREAD_MAX);
         // the haggle moves the clamped base, so it still counts at a dock whose spread sits at the minimum
-        if (h === 1) return Math.max(K.HAGGLE_FLOOR, base - 0.02);
-        if (h === -1) return Math.min(K.SPREAD_MAX, base + 0.03);
-        return base;
+        if (h === 1) return brokered(ctx, Math.max(K.HAGGLE_FLOOR, base - 0.02));
+        if (h === -1) return brokered(ctx, Math.min(K.SPREAD_MAX, base + 0.03));
+        return brokered(ctx, base);
+    }
+
+    // A broker works on the final spread: the raw one mostly sits below the minimum, where a cut would change nothing.
+    function brokered(ctx, spread) {
+        return Math.max(K.HAGGLE_FLOOR, spread * (1 - ctx.feeCut));
     }
 
     function tasteOf(ctx, cid) {
@@ -331,7 +343,7 @@
         }
         return {
             dockId: ctx.dockId, systemId: ctx.systemId, day: world.day, owner: ctx.owner, government: ctx.dock.government,
-            tax: ctx.tax, spread: clamp(ctx.spreadRaw, K.SPREAD_MIN, K.SPREAD_MAX), backRoom: ctx.backRoom,
+            tax: ctx.tax, spread: brokered(ctx, clamp(ctx.spreadRaw, K.SPREAD_MIN, K.SPREAD_MAX)), backRoom: ctx.backRoom,
             fuel: fuelOf(ctx), rows: rows, goods: goods, order: order
         };
     }

@@ -11,7 +11,6 @@ import (
 	"net"
 	"os"
 	"path/filepath"
-	"sync"
 	"time"
 
 	"github.com/pkg/sftp"
@@ -24,27 +23,9 @@ import (
 // When false (default) AuraGo uses the user's known_hosts file if available.
 var InsecureHostKey bool
 
-// knownHostsCache caches the parsed known_hosts callback so every SSH
-// connection does not re-parse the file. The callback is refreshed every
-// 5 minutes to pick up newly added host keys.
-var knownHostsCache = struct {
-	mu        sync.RWMutex
-	path      string
-	callback  ssh.HostKeyCallback
-	expiresAt time.Time
-}{}
-
-const knownHostsCacheTTL = 5 * time.Minute
-
+// getKnownHostsCallback reads the file for every connection, so that added,
+// changed and removed host keys apply at once.
 func getKnownHostsCallback() (ssh.HostKeyCallback, error) {
-	knownHostsCache.mu.RLock()
-	if knownHostsCache.callback != nil && knownHostsCache.path != "" && time.Now().Before(knownHostsCache.expiresAt) {
-		cb := knownHostsCache.callback
-		knownHostsCache.mu.RUnlock()
-		return cb, nil
-	}
-	knownHostsCache.mu.RUnlock()
-
 	homeDir, err := os.UserHomeDir()
 	if err != nil {
 		return nil, fmt.Errorf("user home dir: %w", err)
@@ -59,25 +40,16 @@ func getKnownHostsCallback() (ssh.HostKeyCallback, error) {
 		return nil, fmt.Errorf("parse known_hosts: %w", err)
 	}
 
-	knownHostsCache.mu.Lock()
-	knownHostsCache.path = knownHostsFile
-	knownHostsCache.callback = cb
-	knownHostsCache.expiresAt = time.Now().Add(knownHostsCacheTTL)
-	knownHostsCache.mu.Unlock()
 	return cb, nil
 }
 
 // GetSSHConfig creates an ssh.ClientConfig from a username and a secret (password or private key).
+// It serves one connection; set HostKeyAlgorithms for the address before dialing.
 func GetSSHConfig(user string, secret []byte) (*ssh.ClientConfig, error) {
-	var auth []ssh.AuthMethod
-
-	// Try to parse as private key first
-	signer, err := ssh.ParsePrivateKey(secret)
-	if err == nil {
-		auth = append(auth, ssh.PublicKeys(signer))
-	} else {
-		// Fallback to password
-		auth = append(auth, ssh.Password(string(secret)))
+	// A private key or a password; unusable key material is never sent.
+	config := &ssh.ClientConfig{User: user, Timeout: 10 * time.Second}
+	if err := SetSSHAuth(config, secret, nil); err != nil {
+		return nil, err
 	}
 
 	// Host key verification: use known_hosts when available.
@@ -96,12 +68,8 @@ func GetSSHConfig(user string, secret []byte) (*ssh.ClientConfig, error) {
 		hostKeyCallback = cb
 	}
 
-	return &ssh.ClientConfig{
-		User:            user,
-		Auth:            auth,
-		HostKeyCallback: hostKeyCallback,
-		Timeout:         10 * time.Second,
-	}, nil
+	config.HostKeyCallback = hostKeyCallback
+	return config, nil
 }
 
 // ExecuteRemoteCommand runs a command on a remote host via SSH and returns the combined output.
@@ -112,6 +80,7 @@ func ExecuteRemoteCommand(ctx context.Context, host string, port int, user strin
 	}
 
 	addr := net.JoinHostPort(host, fmt.Sprint(port))
+	config.HostKeyAlgorithms = HostKeyAlgorithms(config.HostKeyCallback, addr)
 
 	// Use a dialer that supports context for the connection phase
 	d := net.Dialer{Timeout: config.Timeout}
@@ -180,6 +149,7 @@ func ExecuteRemoteScript(ctx context.Context, host string, port int, user string
 	}
 
 	addr := net.JoinHostPort(host, fmt.Sprint(port))
+	config.HostKeyAlgorithms = HostKeyAlgorithms(config.HostKeyCallback, addr)
 	d := net.Dialer{Timeout: config.Timeout}
 	conn, err := d.DialContext(ctx, "tcp", addr)
 	if err != nil {
@@ -267,6 +237,7 @@ func TransferFile(ctx context.Context, host string, port int, user string, secre
 	}
 
 	addr := net.JoinHostPort(host, fmt.Sprint(port))
+	config.HostKeyAlgorithms = HostKeyAlgorithms(config.HostKeyCallback, addr)
 
 	d := net.Dialer{Timeout: config.Timeout}
 	conn, err := d.DialContext(ctx, "tcp", addr)

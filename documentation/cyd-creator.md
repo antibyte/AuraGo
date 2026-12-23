@@ -9,6 +9,52 @@ flashing over Web Serial and updates over Wi-Fi. User guide: [manual chapter 25]
 CYD Creator is not the older **Cheap Yellow Display** companion (`cyd:` config section, with its own flasher on the
 config page); the two share only the hardware.
 
+## Workspace
+
+The app opens on the start screen. It lists the projects as cards with their board
+thumbnails and offers the ways to begin: describe the app to the agent, start in the
+designer, or import a project ZIP. A search field appears from five projects on.
+Rename and delete are icon buttons on each card. A new app opens a dialog for name,
+board, theme, orientation and device language; a live preview of the board's
+screen updates as you choose, and Enter in the name field creates the project.
+
+The project window has a toolbar with a way back to all projects, the project title
+and board, the Design/Code switch and a save state (saved, saving, changed, locked,
+offline, conflict). Versions, Export, Devices (the over-Wi-Fi update dialog), Flash
+and Build sit on its right. Below 620 px of width the toolbar moves less common
+actions under **More actions**, and the side panels become a bar of sheets: Screens,
+Widgets, Properties and Agent in Design mode, Files and Agent in Code mode.
+
+In Design mode the left column holds the screens, the screen settings and layers, and
+the widget palette. The centre shows the board drawn to scale, zoomed to fit the window by default. Select
+widgets there to align, distribute, order, duplicate, lock, hide or delete them;
+the bar shows these tools for the current selection. The status bar shows the
+selection, the snap step (off, 4 or 8 px), the grid toggle and zoom with fit to
+window. The right panel has **Properties** and **Agent**. Properties shows the project
+settings (Project, Theme, Display, Connection, Language and time, Libraries) or, for a
+selected widget, its name, position and size, properties, appearance and events.
+
+In Code mode the file list shows your files under `src/app`, the generated files and
+the template files. The editor opens next to the agent panel, and **Open designer**
+returns to the layout. Generated files are read-only.
+
+The agent panel starts with example requests that fill the input without sending it;
+Ctrl+Enter sends. When the agent has a plan, **Build it** starts the build and
+**Change plan** asks for changes. A running job can be cancelled from the panel.
+
+The dock at the bottom has three tabs: **Build log**, **Monitor** (the serial monitor)
+and **Problems**. On first use the dock starts collapsed in Design mode and in narrow
+windows; drag its handle to resize it, or use the collapse button.
+
+Flash opens a dialog. It offers the newest successful build by default, a choice of
+install mode (Automatic, Keep settings or Full install), and **Connect and flash**.
+The dialog shows the steps Prepare, Connect, Write, Verify and Restart. When it is
+done, the serial monitor opens by itself unless you switched that off; **Open monitor** brings it
+back. After a failure, **Try again** and **Change options** appear. Without Web Serial the dialog says why and offers **Download image**.
+
+Devices lists the boards that reported to AuraGo with their state (Online, Offline or
+Waiting for first contact) and lets you update a device to a build, rename it or remove it.
+
 ## Icon library
 
 Select an image or button in the designer and open **Icon library** in its
@@ -20,7 +66,7 @@ using their canvas handles or inspector width/height. Changing the selected
 icon or resolution preserves the widget rectangle, including concurrent edits.
 The two picker previews show the source pixels after RGB565
 conversion; monochrome masks inherit the device theme text colour unless an
-explicit icon colour is set. System reduced-motion preferences show posters.
+explicit icon colour is set. When the system asks for reduced motion, animated icons show their first frame.
 
 The 50 additional motifs cover home appliances, energy/weather/nature, network
 and security, media/everyday life and characters/animals. Twenty have new
@@ -218,8 +264,9 @@ back to 460800 and 115200), compares the chip with the board profile (`CYD_FLASH
 by MD5 and resets the board. Install modes:
 
 - **Full install** writes `merged.bin` at 0x0. This wipes NVS: touch calibration and Wi-Fi settings are gone.
-- **Keep settings** writes `firmware.bin` at app0 (0x10000) and erases `otadata` (8 KiB of 0xFF at 0xE000, so app0
-  boots even after an OTA update had switched to app1). Calibration and Wi-Fi stay.
+- **Keep settings** checks the board's partition table against the verified `merged.bin`. A mismatch or read
+  failure stops the flash without writing. If the tables match, it writes `firmware.bin` at app0 (0x10000)
+  and erases `otadata` (8 KiB at 0xE000) so app0 boots. Calibration and Wi-Fi stay.
 - **Automatic** (default) picks "keep settings" only when this browser's record (`localStorage`
   `aurago.cydcreator.boards.v1`) says this project flashed the connected board (same MAC, chip and board profile)
   and the partition table on the board still matches the build; otherwise a full install. The server keeps no MAC
@@ -297,8 +344,18 @@ and no token leaves the device before the pin matched. For a derived URL AuraGo 
 issued one yet; for `ota.public_url` it probes that URL (a reverse proxy may present its own certificate). An
 unreadable pin is `CYD_BAD_REQUEST` with `details.reason: tls_pin`. **A certificate change (Let's Encrypt renews
 about every 60 days, a regenerated self-signed certificate, a new proxy certificate) breaks the pin**: the device
-shows "AuraGo certificate changed – please reflash via USB" and needs one USB flash. With `http://` there is no pin
-and the token travels in clear text; firmware images are still checked by SHA-256.
+shows "AuraGo certificate changed – please reflash via USB" and needs one USB flash.
+
+**Use HTTPS for linked boards.** With HTTP, anyone who can intercept traffic can read the device token
+and replace both the firmware and its advertised SHA-256. A linked USB flash asks for explicit approval
+of the exact HTTP address. Cancelling leaves the board unchanged. The mint request must send that address
+in `confirmed_http_url`. A missing or stale confirmation returns `CYD_BAD_REQUEST` with reason `http_confirmation`.
+
+Template 1.0.1 builds existing 1.0.0 projects without rewriting them. New firmware accepts an HTTP update
+only when the USB configuration explicitly allows it. With an older HTTP configuration it still sends
+status and the token in clear text, but ignores updates. **Old firmware keeps its old behavior.** To protect
+an existing board, set the HTTPS URL, rebuild and flash the new build via USB. A matching partition table
+lets you keep Wi-Fi and calibration. Revoke any obsolete device records left by another browser.
 
 ## ZIP export and import
 

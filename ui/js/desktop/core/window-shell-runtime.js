@@ -1384,13 +1384,14 @@
         const presets = {
             kaggle: { width: 1180, height: 780 },
             'ha-switchboard': { width: 1300, height: 820 },
+            'fritz-deluxe': { width: 1160, height: 760 },
             files: { width: 920, height: 600 },
             writer: { width: 960, height: 700 },
             sheets: { width: 1040, height: 690 },
             calculator: { width: 380, height: 640 },
             todo: { width: 900, height: 600 },
             'music-player': { width: 430, height: 260 },
-            'audio-player': { width: 880, height: 600 },
+            'audio-player': { width: 1180, height: 760 },
             radio: { width: 960, height: 660 },
             'personal-radio': { width: 1060, height: 780 },
             'rtl-sdr': { width: 1000, height: 760 },
@@ -1464,6 +1465,7 @@
         if (appId === 'docker-manager') return { width: 440, height: 400 };
         if (appId === 'homedash') return { width: 420, height: 360 };
         if (appId === 'ha-switchboard') return { width: 360, height: 540 };
+        if (appId === 'fritz-deluxe') return { width: 340, height: 460 };
         if (appId === 'findit') return { width: 360, height: 480 };
         if (appId === 'ecalc') return { width: 640, height: 480 };
         if (appId === 'storymaker') return { width: 640, height: 480 };
@@ -1756,6 +1758,7 @@
                     .then(() => window.CalculatorApp?.openExpression?.(existing.id, context.expression))
                     .catch(() => {}); // The original lazy renderer reports load failures.
             }
+            if (appId === 'teevee') window.TeeVeeApp?.receive?.(existing.id);
             if (appId === 'sip-phone' && context && typeof context.dial === 'string' && context.dial.trim()) {
                 window.SipPhoneApp?.open?.(existing.id, context);
             }

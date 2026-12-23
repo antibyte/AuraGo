@@ -33,6 +33,8 @@ type sigGroup struct {
 	sig     *types.Signature
 	lambdas []*sema.Proc
 	call    *ir.Func
+	bound   []*sema.Call
+	equal   *ir.Func
 }
 
 // cellKey is the SSA variable that holds the current cell of a captured symbol.
@@ -105,6 +107,7 @@ func (l *lowerer) envHeap(p *sema.Proc) *ir.HeapType {
 //     params...).
 func (l *lowerer) declareLambdas() {
 	c := l.closures()
+	l.collectAddresses()
 	for e, p := range l.info.Lambdas {
 		if l.funcs[outerProc(p)] != nil {
 			c.expr[p] = e
@@ -237,7 +240,7 @@ func (l *lowerer) closureDispatcher(sig *types.Signature) *ir.Func {
 		results = append(results, l.irType(r))
 	}
 	g.call = l.genFunc("$call_"+strconv.Itoa(k), params, results, func(fs *fnState) {
-		if len(g.lambdas) == 0 {
+		if len(g.lambdas)+len(g.bound) == 0 {
 			fs.cur().SetUnreachable()
 			return
 		}
@@ -247,7 +250,7 @@ func (l *lowerer) closureDispatcher(sig *types.Signature) *ir.Func {
 		fid := fs.sget(ch, clo, 0)
 		env := fs.sget(ch, clo, 1)
 		none := fs.f.NewBlock()
-		cases := make([]ir.Edge, len(g.lambdas))
+		cases := make([]ir.Edge, len(g.lambdas)+len(g.bound))
 		for i := range cases {
 			cases[i] = ir.Edge{To: fs.f.NewBlock()}
 		}
@@ -261,6 +264,10 @@ func (l *lowerer) closureDispatcher(sig *types.Signature) *ir.Func {
 			} else {
 				fs.cur().SetReturn(call)
 			}
+		}
+		for i, target := range g.bound {
+			fs.start(cases[len(g.lambdas)+i].To)
+			fs.invokeAddress(target, env, args)
 		}
 		fs.start(none)
 		fs.cur().SetUnreachable()
@@ -392,7 +399,7 @@ func (fs *fnState) closure(e *ast.LambdaExpr) (*ir.Value, types.Type) {
 	c := l.closures()
 	root := l.envRoot()
 	var env *ir.Value
-	if len(c.caps[p]) == 0 && !c.me[p] {
+	if len(c.caps[p]) == 0 && !c.me[p] && !e.Async {
 		env = fs.dop(ir.OpConstNull, ir.Ref(root), root)
 	} else {
 		h := l.envHeap(p)

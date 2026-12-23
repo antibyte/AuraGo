@@ -25,6 +25,7 @@ def verify():
                 assert a['preview_file']['file']==a['preview'],a['id']
                 checked(root,a['preview_file'])
                 docs=[gltf(checked(root,f)) for f in a['lods']]
+                assert all(len(d.get('materials',[]))<=6 for d in docs),(a['id'],'materials')
                 nodes={n.get('name') for n in docs[0]['nodes']}
                 assert all(s['node'] in nodes for s in a['sockets']),a['id']
                 if a.get('animation_library'):docs.append(gltf(checked(root,a['animation_library'])))

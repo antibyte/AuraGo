@@ -24,6 +24,20 @@ func (fs *fnState) natural(e ast.Expr) (*ir.Value, types.Type) {
 	if c, ok := info.Consts[e]; ok {
 		return fs.constVal(c), c.Type
 	}
+	if sel, ok := e.(*ast.SelectorExpr); ok {
+		if sel.Await && fs.inTask() {
+			return fs.await(sel)
+		}
+		if at := info.ArrayLengths[sel]; at != nil {
+			obj, _ := fs.exprT(sel.X)
+			h, _ := fs.arrHeap(at)
+			n := fs.sget(h, obj, 2)
+			for d := 1; d < at.Rank; d++ {
+				n = fs.v(ir.OpMul, ir.I32, n, fs.sget(h, obj, 2+2*d))
+			}
+			return n, types.TInteger
+		}
+	}
 	if v, t, ok := fs.objectExpr(e); ok {
 		return v, t
 	}
@@ -31,6 +45,10 @@ func (fs *fnState) natural(e ast.Expr) (*ir.Value, types.Type) {
 		return v, t
 	}
 	switch e := e.(type) {
+	case *ast.InitExpr:
+		return fs.objectInitializer(e)
+	case *ast.IfExpr:
+		return fs.ifExpr(e), info.Types[e]
 	case *ast.ParenExpr:
 		return fs.exprT(e.X)
 	case *ast.Ident:
@@ -79,6 +97,16 @@ func (fs *fnState) natural(e ast.Expr) (*ir.Value, types.Type) {
 		return fs.strConst(e.Value), types.TString
 	case *ast.ArrayLit:
 		return fs.arrayLit(e)
+	case *ast.TupleExpr:
+		st := info.Types[e].(*types.StructType)
+		dst := fs.newStruct(st)
+		for i, item := range e.Items {
+			v, _ := fs.exprT(item)
+			fs.putValueField(dst, st, i, v)
+		}
+		return dst, st
+	case *ast.AddressExpr:
+		return fs.address(e)
 	case *ast.LambdaExpr:
 		return fs.closure(e)
 	case *ast.ThreadExpr:
@@ -135,7 +163,22 @@ func (fs *fnState) unary(e *ast.UnaryExpr) (*ir.Value, types.Type) {
 
 // binary lowers a binary operator on evaluated operands (also used by compound assignment).
 func (fs *fnState) binary(op ast.BinaryOp, a *ir.Value, at types.Type, b *ir.Value, bt types.Type) (*ir.Value, types.Type) {
+	if op != ast.BinConcat && (at.Kind() == types.Scalar || bt.Kind() == types.Scalar) {
+		return fs.scalarBinary(op, a, at, b, bt)
+	}
 	switch op {
+	case ast.BinShl, ast.BinShr:
+		t := types.Promote(at, bt)
+		x, y := fs.convert(a, at, t), fs.convert(b, bt, t)
+		irop := ir.OpShl
+		if op == ast.BinShr {
+			irop = ir.OpShrS
+		}
+		v := fs.v(irop, fs.l.irType(t), x, y)
+		if types.IsSmallInt(t) {
+			v = fs.wrapSmall(v, t)
+		}
+		return v, t
 	case ast.BinConcat:
 		return fs.rt("rt_str_concat", fs.toStr(a, at), fs.toStr(b, bt)), types.TString
 	case ast.BinPow:
@@ -320,6 +363,20 @@ func (fs *fnState) convert(v *ir.Value, from, to types.Type) *ir.Value {
 	if to == nil || from == nil || types.Identical(from, to) {
 		return v
 	}
+	if st, ok := to.(*types.StructType); ok && st.Nullable {
+		dst := fs.newStruct(st)
+		if from != types.TNothing {
+			fs.sset(fs.l.structs[st], dst, 0, fs.i32(-1))
+			fs.putValueField(dst, st, 1, fs.convert(v, from, st.Fields[1].Type))
+		}
+		return dst
+	}
+	if to.Kind() == types.Scalar {
+		return fs.scalarOp(to, "cast", fs.toStr(v, from), fs.strConst(""))
+	}
+	if from.Kind() == types.Scalar && to == types.TString {
+		return v
+	}
 	if r, ok := fs.convertRef(v, from, to); ok {
 		return r
 	}
@@ -391,6 +448,11 @@ func (fs *fnState) f2i(v *ir.Value, k ir.Kind) *ir.Value {
 
 // toStr is the Str conversion used by & (P0-3).
 func (fs *fnState) toStr(v *ir.Value, t types.Type) *ir.Value {
+	if st, ok := t.(*types.StructType); ok && st.Nullable {
+		h := fs.l.structs[st]
+		value := fs.toStr(fs.sget(h, v, 1), st.Fields[1].Type)
+		return fs.v(ir.OpSelect, value.Type, fs.sget(h, v, 0), value, fs.strConst("Nothing"))
+	}
 	switch t.Kind() {
 	case types.Integer, types.Enum, types.Byte, types.SByte, types.Short, types.UShort:
 		return fs.rt("rt_str_i32", v)
@@ -402,7 +464,7 @@ func (fs *fnState) toStr(v *ir.Value, t types.Type) *ir.Value {
 		return fs.host("wb.fmt_f64", v)
 	case types.Boolean:
 		return fs.rt("rt_str_bool", v)
-	case types.String, types.FixedString:
+	case types.String, types.FixedString, types.Scalar:
 		return v
 	}
 	panic(internalf("cannot convert %s to String", t))
@@ -453,6 +515,11 @@ func (fs *fnState) builtinCall(c *sema.Call) (*ir.Value, types.Type) {
 			args = append(args, fs.stmtVal()) // P3-12: the host raises the error itself
 		}
 		args = fs.fitHost(ov.Target, args)
+		if ov.Target == "wb.sleep" && fs.inTask() {
+			fs.callFunc(fs.l.tasks.delay, args...)
+			fs.pauseTask()
+			return nil, types.TVoid
+		}
 		v := fs.host(ov.Target, args...)
 		if ov.ErrCode {
 			fs.raiseIfNonZero(v)
@@ -490,6 +557,10 @@ func (fs *fnState) args(c *sema.Call, params []builtins.Param) ([]*ir.Value, []t
 
 // intrinsic lowers the BindIntrinsic builtins of Part 0 §4.6.
 func (fs *fnState) intrinsic(name string, args []*ir.Value, ts []types.Type) (*ir.Value, types.Type) {
+	if name == "copyarray" {
+		at := ts[0].(*types.ArrayType)
+		return fs.cloneArray(at, args[0]), at
+	}
 	if name == "lbound" || name == "ubound" {
 		return fs.bound(name, args, ts), types.TInteger
 	}

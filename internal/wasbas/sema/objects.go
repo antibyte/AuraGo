@@ -81,8 +81,7 @@ func (c *checker) objectExpr(e ast.Expr) (types.Type, bool) {
 
 // qualifiedExpr reports "Mod.Name" with Mod a module qualifier.
 func (c *checker) qualifiedExpr(e *ast.SelectorExpr) bool {
-	id, ok := e.X.(*ast.Ident)
-	return ok && c.moduleQualified(id)
+	return c.moduleQualified(c.qualifierExpr(e.X))
 }
 
 // ctorType recognizes "T(args)" and "Mod.T(args)": T must be a TYPE that
@@ -105,6 +104,12 @@ func (c *checker) ctorType(fun ast.Expr) (*types.StructType, *ast.Ident) {
 	st, ok := sym.Type.(*types.StructType)
 	if !ok || len(st.Ctors()) == 0 {
 		return nil, nil
+	}
+	c.typeSuffix(name)
+	if f, ok := fun.(*ast.SelectorExpr); ok {
+		if id, ok := f.X.(*ast.Ident); ok {
+			c.typeSuffix(id)
+		}
 	}
 	c.info.Uses[name] = sym
 	return st, name
@@ -186,6 +191,10 @@ func (c *checker) exprStmt(s ast.Stmt) bool {
 	es, ok := s.(*ast.ExprStmt)
 	if !ok {
 		return false
+	}
+	if sel, ok := es.X.(*ast.SelectorExpr); ok && sel.Await {
+		c.expr(sel)
+		return true
 	}
 	if call, isCall := es.X.(*ast.CallExpr); isCall && isBaseNew(call) {
 		c.baseNewStmt(es, call)
@@ -316,6 +325,9 @@ func (c *checker) memberCallStmt(s *ast.CallStmt) {
 // stmtMember binds a member Sub or Function called as a statement at node
 // (WB2004 for any other member).
 func (c *checker) stmtMember(node ast.Node, sel *ast.Ident, r recvInfo, args []ast.Expr, at source.Span) {
+	if sel.Suffix != 0 && !c.qbAt(sel.S) {
+		c.suffixError(sel, "WB4001")
+	}
 	ms := c.lookupMembers(at, sel, r)
 	if ms == nil {
 		c.exprs(args)

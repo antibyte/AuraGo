@@ -334,10 +334,12 @@ func TestWasBasProjectLibraryBrowser(t *testing.T) {
 		page.MustEval(`name=>{document.querySelector('.vd-modal-input').value=name}`, name)
 		click(".vd-modal [type=submit]")
 	}
-	wbnbWait(t, page, "grouped examples", `()=>document.querySelectorAll('.wb-groups details:not([data-group=apps]) [data-id]').length===54 &&
+	wbnbWait(t, page, "grouped examples", `()=>document.querySelectorAll('.wb-groups details:not([data-group=apps]) [data-id]').length===60 &&
 		document.querySelectorAll('.wb-groups [data-group=graphics] [data-id=c64]').length===1 &&
-        document.querySelectorAll('.wb-groups [data-group=apps] [data-id]').length===10 &&
-		document.querySelectorAll('.wb-groups [data-group=music] [data-id]').length===5 &&
+		document.querySelectorAll('.wb-groups [data-group=graphics] [data-id=zxspectrum]').length===1 &&
+		document.querySelectorAll('.wb-groups [data-group=graphics] [data-id=pico8]').length===1 &&
+		document.querySelectorAll('.wb-groups [data-group=apps] [data-id]').length===10 &&
+		document.querySelectorAll('.wb-groups [data-group=music] [data-id]').length===6 &&
 		document.querySelectorAll('.wb-groups [data-group=sprites] [data-id]').length===3 &&
 		document.querySelectorAll('.wb-groups [data-group=network] [data-id]').length===3 &&
 		document.querySelectorAll('.wb-groups [data-group=gui][open] [data-id]').length===3`)

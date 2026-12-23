@@ -2,6 +2,7 @@ package sema
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 
@@ -24,20 +25,26 @@ import (
 const maxInstDepth = 16
 
 // noLevel is the lookup level of a name that levels does not find.
-const noLevel = 3
+const noLevel = math.MaxInt
 
 // template is a generic class or procedure. span is its declaration, insts
 // its instances by typeKey, names the instance names already given.
 type template struct {
-	name   string
-	span   source.Span
-	class  *ast.ClassDecl
-	proc   *ast.ProcDecl
-	params []*ast.Ident
-	mod    *Module
-	public bool
-	insts  map[string]*instance
-	names  map[string]bool
+	name        string
+	span        source.Span
+	class       *ast.ClassDecl
+	iface       *ast.InterfaceDecl
+	methodScope *memberScope
+	method      *types.Member
+	ownerArgs   map[string]types.Type
+	slot        *template
+	slots       map[string]*types.Member
+	proc        *ast.ProcDecl
+	params      []*ast.Ident
+	mod         *Module
+	public      bool
+	insts       map[string]*instance
+	names       map[string]bool
 }
 
 // instance is one instantiation of a template. binds maps the folded type
@@ -53,6 +60,7 @@ type instance struct {
 	outer *instance
 	depth int
 	class *ClassInfo
+	iface *ifaceDecl
 	proc  *Proc
 }
 
@@ -63,6 +71,10 @@ type instance struct {
 // checked.
 type genericState struct {
 	templates    map[*Module]map[string]*template
+	methods      map[types.Type]map[string]*template
+	methodDecls  []*template
+	methodUses   []*instance
+	methodEdges  []methodEdge
 	instClass    map[*ClassInfo]*instance
 	instOf       map[*Proc]*instance
 	pendingInst  []*instance
@@ -87,13 +99,17 @@ func (c *checker) genericDecl(name *ast.Ident, params []*ast.Ident) bool {
 			if d.Name == name {
 				t.class, t.public, t.span = d, d.Public, d.S
 			}
+		case *ast.InterfaceDecl:
+			if d.Name == name {
+				t.iface, t.public, t.span = d, d.Public, d.S
+			}
 		case *ast.ProcDecl:
 			if d.Name == name {
 				t.proc, t.public, t.span = d, d.Public, d.S
 			}
 		}
 	}
-	if t.class == nil && t.proc == nil {
+	if t.class == nil && t.iface == nil && t.proc == nil {
 		return true
 	}
 	if c.templateClash(t, name) {
@@ -121,7 +137,7 @@ func declName(s ast.Stmt) (id *ast.Ident, isType, generic bool) {
 	case *ast.ClassDecl:
 		return d.Name, true, len(d.TypeParams) > 0
 	case *ast.InterfaceDecl:
-		return d.Name, true, false
+		return d.Name, true, len(d.TypeParams) > 0
 	case *ast.EnumDecl:
 		return d.Name, true, false
 	case *ast.TypeDecl:
@@ -138,7 +154,7 @@ func declName(s ast.Stmt) (id *ast.Ident, isType, generic bool) {
 // later by a declaration that is not generic.
 func (c *checker) templateClash(t *template, name *ast.Ident) bool {
 	key := fold(name.Name)
-	isType := t.class != nil
+	isType := t.class != nil || t.iface != nil
 	if isType && (c.typeSyms[key] != nil || types.Primitive(name.Name) != nil) {
 		return true
 	}
@@ -192,8 +208,8 @@ func (c *checker) sharedInits(d *ast.ClassDecl) {
 }
 
 // levels lists the modules that an unqualified name searches, nearest first:
-// the current module, its direct imports, the other prelude modules (Part 0
-// P4a-8). Past the first level only Public declarations count.
+// the lexical namespace chain, imports and prelude. Only the innermost
+// level includes Private declarations.
 func (c *checker) levels() [][]*Module {
 	if c.cur == nil {
 		return nil
@@ -204,7 +220,11 @@ func (c *checker) levels() [][]*Module {
 			prel = append(prel, m)
 		}
 	}
-	return [][]*Module{{c.cur}, c.cur.Imports, prel}
+	levels := [][]*Module{{c.cur}}
+	for ns := c.cur.parent; ns != nil; ns = ns.parent {
+		levels = append(levels, []*Module{ns})
+	}
+	return append(levels, c.cur.Imports, prel)
 }
 
 // findTemplate finds the nearest visible class template (class set) or
@@ -216,7 +236,7 @@ func (c *checker) findTemplate(key string, class bool) (*template, int) {
 	for i, mods := range c.levels() {
 		for _, m := range mods {
 			t := c.templates[m][key]
-			if t != nil && (t.class != nil) == class && (i == 0 || t.public) {
+			if t != nil && (t.class != nil || t.iface != nil) == class && (i == 0 || t.public) {
 				return t, i
 			}
 		}
@@ -273,7 +293,7 @@ func (c *checker) qualifiedTemplate(tr *ast.TypeRef) *template {
 	}
 	key := fold(tr.Name.Name)
 	t := c.templates[m][key]
-	if t != nil && t.class == nil {
+	if t != nil && t.class == nil && t.iface == nil {
 		t = nil
 	}
 	s := m.types[key]
@@ -318,6 +338,10 @@ func (c *checker) genericType(tr *ast.TypeRef) types.Type {
 	if in == nil {
 		return nil
 	}
+	if in.iface != nil {
+		c.info.Uses[tr.Name] = in.iface.sym
+		return in.iface.it
+	}
 	c.info.Uses[tr.Name] = in.class.Sym
 	return in.class.Type
 }
@@ -351,6 +375,9 @@ func (c *checker) typeArgCount(id *ast.Ident, expected, got int) bool {
 // checked with the other procedures. Past maxInstDepth it reports WB5009 at
 // the outermost site, stops all further instantiation and returns nil.
 func (c *checker) instantiate(t *template, args []types.Type, site source.Span) *instance {
+	if !c.checkConstraints(t, args, site) {
+		return nil
+	}
 	key := typeKey(args)
 	if in := t.insts[key]; in != nil {
 		return in
@@ -367,6 +394,9 @@ func (c *checker) instantiate(t *template, args []types.Type, site source.Span) 
 		c.add(diag.New("WB5009", in.root().site, "limit", strconv.Itoa(maxInstDepth)))
 		return nil
 	}
+	for k, v := range t.ownerArgs {
+		in.binds[k] = v
+	}
 	for i, p := range t.params {
 		in.binds[fold(p.Name)] = args[i]
 	}
@@ -376,6 +406,10 @@ func (c *checker) instantiate(t *template, args []types.Type, site source.Span) 
 	c.stmtCall, c.compound = false, false
 	if t.class != nil {
 		c.classInstance(in)
+	} else if t.iface != nil {
+		c.interfaceInstance(in)
+	} else if t.method != nil {
+		c.methodInstance(in)
 	} else {
 		c.procInstance(in)
 	}

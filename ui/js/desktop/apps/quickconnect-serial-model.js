@@ -104,6 +104,19 @@
             }
         }
 
+        // The stored list as raw entries to change and write back, or null when the
+        // value cannot be read safely (not JSON, unknown version). No value is an
+        // empty list. Entries parseProfiles would skip are kept as they are.
+        function storedEntries(raw) {
+            if (raw === undefined || raw === null || raw === '') return [];
+            try {
+                const stored = typeof raw === 'string' ? JSON.parse(raw) : raw;
+                return stored && stored.version === 1 && Array.isArray(stored.profiles) ? stored.profiles : null;
+            } catch (_) {
+                return null;
+            }
+        }
+
         function parseHexID(value) {
             const text = String(value || '').trim().replace(/^0x/i, '');
             if (!text) return undefined;
@@ -151,5 +164,5 @@
             return profile;
         }
 
-        return { STORAGE_KEY, MAX_PROFILES, MAX_PROFILE_BYTES, BAUD_PRESETS, DEFAULT_OPTIONS, parseHex, formatHex, normalizeOptions, normalizeProfile, parseProfiles, errorKey, readProfileDraft };
+        return { STORAGE_KEY, MAX_PROFILES, MAX_PROFILE_BYTES, BAUD_PRESETS, DEFAULT_OPTIONS, parseHex, formatHex, normalizeOptions, normalizeProfile, parseProfiles, storedEntries, errorKey, readProfileDraft };
     })();

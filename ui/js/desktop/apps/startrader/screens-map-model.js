@@ -1,4 +1,4 @@
-/* StarTrader screens-map-model: pure models of the star map screen (system panel, tooltip, search). DOM-free. */
+/* StarTrader screens-map-model: pure models of the star map screen (system panel, mining field and lair, tooltip, search). DOM-free. */
 (function (root) {
     'use strict';
     const ST = root.StarTrader = root.StarTrader || {};
@@ -116,6 +116,138 @@
         return plan && (plan.storm || plan.debris) ? { storm: !!plan.storm, debris: !!plan.debris } : null;
     }
 
+    // ---- the mining field and the lair of a legend ----------------------------------------------------------------------
+    // In flight both are read from the simulation. In port and for other systems of the own galaxy the same placement rules run on a
+    // quiet copy of the system (bodies, storm, no ships), so the chart shows them where the flight will find them.
+    const QUIET_MAX = 60;
+    const LAIRS = 6;
+    const FINEST = ['gem', 'crystal', 'ice', 'ore'];
+    const RICH_CRYSTALS = 5;
+    const quietCache = new Map();
+
+    function live(sim, g, s) {
+        return !!(sim && sim.g === g && sim.s === s && sim.info && Array.isArray(sim.bodies));
+    }
+
+    function quietSim(world, g, s) {
+        const system = ST.galaxy.system(world.seed, g, s);
+        const galaxy = system ? ST.galaxy.galaxy(world.seed, g) : null;
+        if (!galaxy) return null;
+        const bodies = [{ id: system.id + '-star', kind: 'star', x: 0, y: 0, r: system.star.radius, land: 0, dock: false }];
+        let far = 0;
+        let reach = 0;
+        system.bodies.forEach(function (b) {
+            const x = b.orbit * Math.cos(b.angle);
+            const y = b.orbit * Math.sin(b.angle);
+            far = Math.max(far, Math.hypot(x, y));
+            reach = Math.max(reach, Math.hypot(x, y) + b.radius);
+            bodies.push({ id: b.id, kind: b.kind, x: x, y: y, r: b.radius, land: b.radius + ST.sim.C.LAND_PAD, dock: !!b.dock });
+        });
+        const gate = system.gate ? ST.routes.gateOf(galaxy, s) : null;
+        if (gate) {
+            const rad = Math.min(19800, far + 2000);
+            bodies.push({ id: system.id + '-gate', kind: 'gate', x: Math.cos(gate.angle) * rad, y: Math.sin(gate.angle) * rad, r: 120, land: 600, dock: false });
+        }
+        const sim = {
+            g: g, s: s, t: 0, tick: 0, nextId: 2, playerId: 1, target: 0, bodies: bodies, ents: [], shots: [], pods: [], events: [],
+            nav: { kind: 'quiet', id: null, x: 0, y: 0 }, pois: null, field: null, lair: null, rockTarget: null, flags: { warnT: {} },
+            info: {
+                seed: world.seed, systemId: system.id, belt: system.belt ? { r0: system.belt.r0, r1: system.belt.r1 } : null,
+                ring: ST.util.clamp(reach + 2600, 4000, 19800)
+            }
+        };
+        ST.simTraffic.placePois(sim, world, null);
+        ST.simMining.place(sim, world);
+        // the ship leaves its port on the side away from the star: a lair keeps its distance from there
+        const port = world.loc.dock && g === world.loc.g && s === world.loc.s ? bodies.find(function (b) { return b.id === world.loc.dock; }) : null;
+        const out = port ? 1 + (port.land + 60) / (Math.hypot(port.x, port.y) || 1) : 0;
+        sim.ents.push(port ? { x: port.x * out, y: port.y * out } : { x: 1e7, y: 1e7 });
+        if (ST.legends) ST.legends.onCreate(sim, world);
+        return sim;
+    }
+
+    function quiet(world, g, s) {
+        const f = world.flags || {};
+        const id = 'g' + g + '-s' + s;
+        const parts = [world.seed, id, Math.floor((Number(world.day) || 0) / ST.simMining.M.WINDOW), f['mine.' + id], f['salvage.' + id], f.lgHunt, g === world.loc.g && s === world.loc.s ? world.loc.dock : ''];
+        for (let i = 1; i <= LAIRS; i++) parts.push(f['lg' + i], f['lgSys' + i]);
+        const key = parts.join('|');
+        if (!quietCache.has(key)) {
+            if (quietCache.size >= QUIET_MAX) quietCache.clear();
+            quietCache.set(key, safe(function () { return quietSim(world, g, s); }, null));
+        }
+        return quietCache.get(key);
+    }
+
+    // How many seconds the ship's fixed guns need for a rock of the commonest kind, now and with a mining laser.
+    function drill(world) {
+        const M = ST.simMining.M;
+        const speed = function (item) {
+            const w = item.weapon;
+            return w ? w.dmg * (w.kind === 'beam' ? 1 : w.rate) * (item.id === 'mining_laser' ? M.LASER : 1) : 0;
+        };
+        const laser = ST.equipment.get('mining_laser');
+        let now = 0;
+        let has = false;
+        ST.ships.fittedItems(world.player.ship).forEach(function (e) {
+            if (e.slot !== 'primary') return;
+            now += speed(e.item);
+            if (e.item.id === 'mining_laser') has = true;
+        });
+        const hp = ST.simMining.KINDS.ore.hp;
+        const secs = function (dps) { return dps > 0 ? Math.max(2, Math.round(hp / dps)) : null; };
+        return { has: has, now: secs(now), laser: secs(speed(laser)), price: laser.price, icon: laser.icon };
+    }
+
+    // The mining field of a system, or null: where it lies, what is left in it, how dangerous the neighbourhood is and when the next one comes.
+    function fieldOf(world, g, s, sim) {
+        if (!ST.simMining || g !== world.loc.g) return null;
+        const base = quiet(world, g, s);
+        const here = live(sim, g, s) ? sim : base;
+        const field = here && here.field;
+        if (!field) return null;
+        const own = field.rocks.filter(function (k) { return k.bit >= 0 && k.state === 'whole'; });
+        const all = safe(function () {
+            const full = Object.assign({}, base, { events: [] });
+            ST.simMining.place(full, { day: world.day, flags: {} });
+            return full.field ? full.field.rocks.length : 0;
+        }, 0);
+        if (!all && !own.length) return null;
+        const count = {};
+        own.forEach(function (k) { count[k.kind] = (count[k.kind] || 0) + 1; });
+        const kinds = FINEST.filter(function (k) { return count[k]; }).map(function (k) { return { kind: k, commodity: ST.simMining.KINDS[k].commodity, count: count[k] }; });
+        const stub = ST.galaxy.stub(world.seed, g);
+        const state = diploFor(world, g);
+        const security = state ? ST.diplomacy.security(world.seed, state, s) : ST.galaxy.system(world.seed, g, s).security0;
+        const window = ST.simMining.M.WINDOW;
+        return {
+            x: field.x, y: field.y, r: field.r, live: here === sim, rocks: own, left: own.length, total: Math.max(all, own.length), kinds: kinds,
+            volatile: own.filter(function (k) { return k.volatile; }).length, rich: !!count.gem || (count.crystal || 0) >= RICH_CRYSTALS,
+            danger: ST.simTraffic.danger(security, stub ? stub.dangerBias : 0.5, (world.settings && world.settings.difficulty) || 'normal'),
+            days: Math.max(1, Math.ceil(window - (Number(world.day) || 0) % window))
+        };
+    }
+
+    // The lair the captain knows in this system, or null: { id, x, y, r, live, name, poster }.
+    function lairOf(world, g, s, sim) {
+        if (!ST.legends) return null;
+        const own = lairMarks(world, g).filter(function (m) { return m.s === s && m.kind === 'lair'; });
+        if (!own.length) return null;
+        const flying = live(sim, g, s);
+        const lair = flying ? sim.lair : (quiet(world, g, s) || {}).lair;
+        if (!lair || lair.state === 'dead') return null;
+        const mark = own.find(function (m) { return m.id === lair.legend; });
+        if (!mark) return null;
+        const poster = safe(function () { return ST.legends.posters(world); }, []).find(function (p) { return p.id === mark.id; });
+        return { id: mark.id, x: lair.x, y: lair.y, r: lair.r, live: flying, name: mark.name, hunted: mark.hunted, poster: poster || null };
+    }
+
+    // What the captain knows about the legends in one galaxy: [{ id, s, kind: 'region' | 'lair', hunted, name }].
+    function lairMarks(world, g) {
+        if (!ST.legends) return [];
+        return safe(function () { return ST.legends.marks(world); }, []).filter(function (m) { return m.g === g; });
+    }
+
     function tooltip(world, g, s) {
         const galaxy = ST.galaxy.galaxy(world.seed, g);
         const system = galaxy && galaxy.systems[s];
@@ -194,6 +326,7 @@
     }
 
     ST.mapModel = {
-        pricePick: pricePick, panel: panel, econHint: econHint, econLabel: econLabel, tooltip: tooltip, search: search, checkLabel: checkLabel, diploFor: diploFor, shipStats: shipStats
+        pricePick: pricePick, panel: panel, econHint: econHint, econLabel: econLabel, tooltip: tooltip, search: search, checkLabel: checkLabel, diploFor: diploFor, shipStats: shipStats,
+        fieldOf: fieldOf, lairOf: lairOf, lairMarks: lairMarks, drill: drill
     };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -166,30 +166,33 @@ func (s *SQLiteMemory) prepareSessionLongTermTargets(ctx context.Context, sessio
 		return nil, err
 	}
 	rows.Close()
+	eligible, err := s.sessionExclusiveMemoryFingerprints(ctx, sessionID)
+	if err != nil {
+		return nil, fmt.Errorf("check chat memory ownership: %w", err)
+	}
+	var missing map[string]bool
+	if corpus, ok := ltm.(*ChromemVectorDB); ok && len(eligible) > 0 && canDeleteMemoryDocuments(ltm) {
+		if missing, err = corpus.absentCorpusMemories(ctx, ids); err != nil {
+			return nil, fmt.Errorf("inspect chat-owned memory candidates: %w", err)
+		}
+	}
 	targets := make([]privacyDeletionTarget, 0, len(ids))
 	for _, id := range ids {
 		target := privacyDeletionTarget{Store: "ltm", TargetID: id, SourceMarker: marker, State: "retained_review", ReasonCode: "ownership_uncertain"}
-		var eligible bool
-		err := s.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM memory_meta m WHERE m.doc_id=? AND m.protected=0 AND m.keep_forever=0
-			AND m.source_type IN ('memory_analysis','consolidation','chat','hierarchy')
-			AND NOT EXISTS(SELECT 1 FROM memory_extraction_sources x WHERE x.doc_id=m.doc_id AND (x.session_id<>? OR x.source_type NOT IN ('memory_analysis','consolidation','chat','hierarchy')))
-			AND NOT EXISTS(SELECT 1 FROM file_embedding_docs f WHERE f.doc_id=m.doc_id)
-			AND NOT EXISTS(SELECT 1 FROM memory_curation_events c WHERE c.doc_id=m.doc_id AND c.dry_run=0))`, id, sessionID).Scan(&eligible)
-		if err != nil {
-			return nil, fmt.Errorf("check chat memory ownership: %w", err)
-		}
-		if eligible {
-			if ltm == nil || ltm.IsDisabled() {
+		if metaFingerprint, ok := eligible[id]; ok {
+			if !canDeleteMemoryDocuments(ltm) {
 				return nil, fmt.Errorf("cannot inspect chat-owned memory candidate")
 			}
-			metaFingerprint, fingerprintErr := privacyMemoryMetaFingerprint(ctx, s.db, id)
-			if fingerprintErr != nil {
-				return nil, fmt.Errorf("fingerprint chat-owned memory metadata: %w", fingerprintErr)
-			}
 			target.ExpectedFingerprint = metaFingerprint
+			if missing[id] {
+				target.State = "pending"
+				target.ReasonCode = "vector_missing"
+				targets = append(targets, target)
+				continue
+			}
 			content, readErr := ltm.GetByID(id)
 			if readErr != nil {
-				if !isKnownVectorDocumentMissing(readErr, id) {
+				if !IsVectorDocumentMissing(readErr, id) {
 					return nil, fmt.Errorf("inspect chat-owned memory candidate: %w", readErr)
 				}
 				target.State = "pending"
@@ -204,6 +207,31 @@ func (s *SQLiteMemory) prepareSessionLongTermTargets(ctx context.Context, sessio
 		targets = append(targets, target)
 	}
 	return targets, nil
+}
+
+// sessionExclusiveMemoryFingerprints returns the metadata fingerprint of every
+// memory of the session that may be deleted with it. It is one query because a
+// chat can own thousands of memories and the caller answers an HTTP request.
+func (s *SQLiteMemory) sessionExclusiveMemoryFingerprints(ctx context.Context, sessionID string) (map[string]string, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT `+privacyMemoryMetaFingerprintColumns+` FROM memory_meta
+		WHERE doc_id IN (SELECT doc_id FROM memory_extraction_sources WHERE session_id=?1) AND protected=0 AND keep_forever=0
+		AND source_type IN ('memory_analysis','consolidation','chat','hierarchy')
+		AND NOT EXISTS(SELECT 1 FROM memory_extraction_sources x WHERE x.doc_id=memory_meta.doc_id AND (x.session_id<>?1 OR x.source_type NOT IN ('memory_analysis','consolidation','chat','hierarchy')))
+		AND doc_id NOT IN (SELECT doc_id FROM file_embedding_docs)
+		AND NOT EXISTS(SELECT 1 FROM memory_curation_events c WHERE c.doc_id=memory_meta.doc_id AND `+humanCurationEventSQL+`)`, sessionID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	fingerprints := make(map[string]string)
+	for rows.Next() {
+		id, fingerprint, err := scanPrivacyMemoryMetaFingerprint(rows.Scan)
+		if err != nil {
+			return nil, err
+		}
+		fingerprints[id] = fingerprint
+	}
+	return fingerprints, rows.Err()
 }
 
 func (s *SQLiteMemory) finishChatPrivacyScrub(ctx context.Context, jobID, sessionID string, kg *KnowledgeGraph) error {

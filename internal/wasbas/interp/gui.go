@@ -23,7 +23,7 @@ var guiIdentifier = regexp.MustCompile("^[A-Za-z][A-Za-z0-9_]{0,62}$")
 
 var guiKinds = func() map[string]string {
 	kinds := make(map[string]string)
-	for _, name := range strings.Fields("Form Label TextBox CommandButton CheckBox OptionButton ComboBox ListBox Frame PictureBox Image HScrollBar VScrollBar Slider SpinButton ProgressBar Timer Shape Line Canvas2D Canvas3D RichTextBox TreeView ListView DataGrid TabStrip ToolBar MenuBar StatusBar DatePicker TimePicker ColorPicker LinkLabel TextArea") {
+	for _, name := range strings.Fields("Form Label TextBox CommandButton CheckBox OptionButton ComboBox ListBox Frame PictureBox Image HScrollBar VScrollBar Slider SpinButton ProgressBar Timer Shape Line Canvas2D Canvas3D RichTextBox TreeView ListView DataGrid TabStrip ToolBar MenuBar StatusBar DatePicker TimePicker ColorPicker LinkLabel TextArea Chart Dialog FileTransfer") {
 		kinds[strings.ToLower(name)] = name
 	}
 	return kinds
@@ -66,6 +66,12 @@ func guiProperties(kind string) map[string]string {
 		p["value"] = "12:00"
 	case "ColorPicker":
 		p["value"] = "#126ac0"
+	case "Chart":
+		p["series"], p["charttype"] = "20|45|30|65", "Line"
+	case "Dialog":
+		p["mode"] = "Message"
+	case "FileTransfer":
+		p["format"] = "JSON"
 	default:
 		return nil
 	}
@@ -133,6 +139,12 @@ func (it *interp) guiCall(idx int, args []any) []any {
 		k := strings.ToLower(text(1))
 		if p == nil || !guiIdentifier.MatchString(k) || k == "name" || k == "kind" || k == "parent" || len(argU16(args, 2)) > 16384 {
 			return resI32(5)
+		}
+		// Browser actions do not create persistent properties or acquire a
+		// device or local file when a form is run headlessly.
+		if k == "action" && (p["kind"] == "Dialog" || p["kind"] == "FileTransfer") ||
+			k == "focus" && (p["kind"] == "Canvas2D" || p["kind"] == "Canvas3D") {
+			return resI32(0)
 		}
 		if p["kind"] == "Form" {
 			switch k {

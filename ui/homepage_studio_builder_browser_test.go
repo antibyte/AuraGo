@@ -183,6 +183,27 @@ func TestHomepageStudioBuilderBrowser(t *testing.T) {
 	if !page.MustEval(`()=>!!block('.hero')`).Bool() {
 		t.Fatalf("palette pointer drag failed: %s", page.MustEval(`()=>errors.join(',')`))
 	}
+	// The section line must not show through the expanded insert button.
+	page.Mouse.MustMoveTo(0, 0)
+	plus := page.MustElement(`.hpb-plus[data-gap="1"]:not([hidden])`)
+	offset := plus.MustEval(`function(){
+        const box=this.getBoundingClientRect(), icon=this.querySelector('svg').getBoundingClientRect();
+        return Math.hypot(icon.x+icon.width/2-box.x-box.width/2, icon.y+icon.height/2-box.y-box.height/2);
+    }`).Num()
+	if offset > .5 {
+		t.Errorf("section insert icon is %.2f px off center", offset)
+	}
+	plus.MustHover()
+	if !plus.MustEval(`async function(){
+        const label=this.querySelector('span');
+        await Promise.all(this.getAnimations({subtree:true}).map(a=>a.finished));
+        return this.matches(':hover') && !this.title && label.textContent===this.getAttribute('aria-label') &&
+            label.clientWidth>0 && label.clientWidth>=label.scrollWidth &&
+            getComputedStyle(this).backgroundColor.startsWith('rgb(');
+    }`).Bool() {
+		t.Error("section insert button needs one complete, accessible label on an opaque background")
+	}
+	shot("builder-insert-hover")
 	title := page.MustEval(`async()=>{
         const assert=(test,msg)=>{if(!test)throw new Error(msg+' '+errors.join(','))};
         const tile=k=>q('[data-type="'+k+'"]').click();

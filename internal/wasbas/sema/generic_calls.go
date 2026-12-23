@@ -25,13 +25,22 @@ func (c *checker) genericCall(e ast.Expr) (types.Type, bool) {
 	case *ast.CallExpr:
 		switch fun := e.Fun.(type) {
 		case *ast.GenericExpr:
+			if t, r, name := c.methodTemplate(fun.X); t != nil {
+				return c.genericMethodCall(e, name, t, r, fun.Args, e.Args, c.claimStmtCall()), true
+			}
 			return c.explicitCall(e, fun, c.claimStmtCall()), true
 		case *ast.Ident:
+			if t, r, name := c.methodTemplate(fun); t != nil {
+				return c.genericMethodCall(e, name, t, r, nil, e.Args, c.claimStmtCall()), true
+			}
 			if t := c.procTemplate(fun); t != nil {
 				return c.inferredCall(e, fun, t, e.Args, c.claimStmtCall()), true
 			}
 		case *ast.SelectorExpr:
-			q, _ := fun.X.(*ast.Ident)
+			if t, r, name := c.methodTemplate(fun); t != nil {
+				return c.genericMethodCall(e, name, t, r, nil, e.Args, c.claimStmtCall()), true
+			}
+			q := c.qualifierExpr(fun.X)
 			if t, ok := c.moduleTemplate(q, fun.Sel); ok {
 				inExpr := c.claimStmtCall()
 				if t == nil {
@@ -69,6 +78,14 @@ func (c *checker) genericStmt(s ast.Stmt) bool {
 	cs, ok := s.(*ast.CallStmt)
 	if !ok || cs.Name == nil {
 		return false
+	}
+	var expr ast.Expr = cs.Name
+	if cs.Qual != nil {
+		expr = &ast.SelectorExpr{Base: ast.Base{S: cs.S}, X: cs.Qual, Sel: cs.Name}
+	}
+	if t, r, name := c.methodTemplate(expr); t != nil {
+		c.genericMethodCall(cs, name, t, r, nil, cs.Args, false)
+		return true
 	}
 	var t *template
 	if cs.Qual == nil {
@@ -122,8 +139,8 @@ func (c *checker) moduleTemplate(q, name *ast.Ident) (*template, bool) {
 
 // calledTemplate finds the procedure template that the X of a GenericExpr
 // names, "Name" or "Mod.Name", and returns it with the called name. A class
-// template or another value is WB2004, an unknown name WB2001; "o.M(Of T)" is
-// WB4001 (there are no generic methods). The template is nil after an error.
+// template or another value is WB2004, an unknown name WB2001.
+// Method templates have already been checked on the receiver.
 func (c *checker) calledTemplate(x ast.Expr) (*template, *ast.Ident) {
 	switch x := x.(type) {
 	case *ast.Ident:
@@ -137,7 +154,7 @@ func (c *checker) calledTemplate(x ast.Expr) (*template, *ast.Ident) {
 		}
 		return nil, x
 	case *ast.SelectorExpr:
-		q, _ := x.X.(*ast.Ident)
+		q := c.qualifierExpr(x.X)
 		if t, handled := c.moduleTemplate(q, x.Sel); handled {
 			return t, x.Sel
 		}
@@ -147,7 +164,9 @@ func (c *checker) calledTemplate(x ast.Expr) (*template, *ast.Ident) {
 			}
 			return nil, x.Sel
 		}
-		c.unsupported(x.Sel.S, "Generic methods")
+		if r, ok := c.receiver(x.X); ok {
+			c.report("WB2122", x.Sel.S, "type", r.t.String(), "name", x.Sel.Name)
+		}
 		return nil, x.Sel
 	}
 	c.report("WB2004", nameSpan(x), "name", exprName(x))
@@ -246,7 +265,7 @@ func (c *checker) infer(name *ast.Ident, t *template, vals []argVal) []types.Typ
 // addCandidate records the candidate that argument v gives the type parameter
 // of prm. packed marks an element of a ParamArray.
 func addCandidate(t *template, cands [][]types.Type, prm *ast.Param, v argVal, packed bool) {
-	if v.x == nil || v.target || bad(v.t) || v.t.Kind() == types.Nothing {
+	if v.x == nil || bad(v.t) || v.t.Kind() == types.Nothing {
 		return
 	}
 	i, array := typeParamOf(t, prm)

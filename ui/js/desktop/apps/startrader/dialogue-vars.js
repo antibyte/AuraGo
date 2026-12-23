@@ -537,8 +537,10 @@
         if (!dock || count >= Math.min(RUMOUR_MAX, list.length) || world.player.credits < v.drink) return;
         ST.player.addCredits(world, -v.drink, 'drink');
         world.flags['rumour.' + dock.id] = Math.floor(world.day) + ':' + (count + 1);
-        v.rumour = list[count].text;
-        ST.events.noteTip(world, list[count]);
+        // a lead on a legend takes the place of the rumour that would have come (and of its price hint)
+        const lead = ST.legends ? ST.legends.rumour(world, dock.id) : null;
+        v.rumour = lead || list[count].text;
+        if (!lead) ST.events.noteTip(world, list[count]);
         v.rumoursLeft = Math.max(0, Math.min(RUMOUR_MAX, list.length) - (count + 1));
         v.credits = world.player.credits;
         v.lastOk = true;

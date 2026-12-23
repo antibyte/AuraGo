@@ -82,9 +82,10 @@ type DeviceEndpoint struct {
 // MintDeviceInput is POST /projects/{id}/devices plus the resolved endpoint.
 // Name is optional ("<project name> #<n>" when empty).
 type MintDeviceInput struct {
-	BuildID  string
-	Name     string
-	Endpoint DeviceEndpoint
+	BuildID          string
+	Name             string
+	Endpoint         DeviceEndpoint
+	ConfirmedHTTPURL string // exact endpoint shown in the flasher's risk confirmation
 }
 
 // MintedDevice is the answer of POST /projects/{id}/devices. ConfigBlob is the
@@ -348,6 +349,10 @@ func (s *Service) MintDevice(ctx context.Context, projectID string, in MintDevic
 	if err != nil {
 		return MintedDevice{}, err
 	}
+	httpOTA := strings.HasPrefix(endpoint.URL, "http://")
+	if httpOTA && in.ConfirmedHTTPURL != endpoint.URL {
+		return MintedDevice{}, deviceURLError("http_confirmation", "confirm the unencrypted device URL before flashing")
+	}
 	name := strings.TrimSpace(in.Name)
 	if name != "" {
 		if name, err = validDeviceName(name); err != nil {
@@ -401,7 +406,8 @@ func (s *Service) MintDevice(ctx context.Context, projectID string, in MintDevic
 		TokenHash: hash, RollbackBuildID: build.ID,
 		ExpiresAt: formatTime(now.Add(DevicePendingTTL)),
 	}
-	blob, err := EncodeDeviceConfig(DeviceConfig{URL: endpoint.URL, DeviceID: d.ID, Token: token, CertSHA256: endpoint.CertSHA256})
+	blob, err := EncodeDeviceConfig(DeviceConfig{URL: endpoint.URL, DeviceID: d.ID, Token: token,
+		CertSHA256: endpoint.CertSHA256, AllowHTTPOTA: httpOTA})
 	if err != nil {
 		return MintedDevice{}, err
 	}

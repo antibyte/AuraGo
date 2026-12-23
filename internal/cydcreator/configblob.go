@@ -19,7 +19,7 @@ import (
 //	byte  4    version (1)
 //	byte  5    reserved, 0
 //	bytes 6-7  little-endian uint16 payload length (1..ConfigMaxPayload)
-//	bytes 8-   JSON payload {"url","device_id","token","cert_sha256"}, then zero padding
+//	bytes 8-   JSON payload (four strings and optional allow_http_ota), then zero padding
 const (
 	ConfigMagic      = "AGCC"
 	ConfigVersion    = 1
@@ -33,10 +33,11 @@ const (
 // it, so printing the struct with fmt or slog is safe; JSON encoding (the blob
 // itself) still carries the token on purpose.
 type DeviceConfig struct {
-	URL        string `json:"url"`
-	DeviceID   string `json:"device_id"`
-	Token      string `json:"token"`
-	CertSHA256 string `json:"cert_sha256"` // lowercase hex of the DER leaf cert; "" for http://
+	URL          string `json:"url"`
+	DeviceID     string `json:"device_id"`
+	Token        string `json:"token"`
+	CertSHA256   string `json:"cert_sha256"`              // lowercase hex of the DER leaf cert; "" for http://
+	AllowHTTPOTA bool   `json:"allow_http_ota,omitempty"` // explicit USB provisioning consent, never supplied by a heartbeat
 }
 
 const redactedToken = "***"
@@ -81,6 +82,9 @@ func (c DeviceConfig) validate() error {
 	}
 	if problem := deviceCertProblem(c.URL, c.CertSHA256); problem != "" {
 		return configError(problem)
+	}
+	if c.AllowHTTPOTA && !strings.HasPrefix(c.URL, "http://") {
+		return configError("allow_http_ota requires an http:// URL")
 	}
 	return nil
 }
@@ -202,9 +206,9 @@ func EncodeDeviceConfig(c DeviceConfig) ([]byte, error) {
 }
 
 // DecodeDeviceConfig parses a cydcc blob. It is stricter than encoding/json on
-// purpose: the payload must be one JSON object with exactly the four keys
-// url, device_id, token and cert_sha256 (case-sensitive, each once, each a
-// string), nothing after the object, and the fields must pass the same
+// purpose: the payload must be one JSON object with the four required strings
+// and an optional boolean allow_http_ota (case-sensitive, each at most once),
+// nothing after the object, and the fields must pass the same
 // validation as EncodeDeviceConfig.
 func DecodeDeviceConfig(b []byte) (DeviceConfig, error) {
 	if len(b) != ConfigSize {
@@ -253,8 +257,20 @@ func decodeConfigPayload(payload []byte) (DeviceConfig, error) {
 			return DeviceConfig{}, configError("payload: " + err.Error())
 		}
 		key, _ := keyTok.(string)
+		if seen[key] {
+			return DeviceConfig{}, configError(fmt.Sprintf("payload repeats field %q", key))
+		}
+		seen[key] = true
 		var field *string
 		switch key {
+		case "allow_http_ota":
+			value, err := dec.Token()
+			allow, ok := value.(bool)
+			if err != nil || !ok {
+				return DeviceConfig{}, configError("payload field allow_http_ota must be a boolean")
+			}
+			c.AllowHTTPOTA = allow
+			continue
 		case "url":
 			field = &c.URL
 		case "device_id":
@@ -266,10 +282,6 @@ func decodeConfigPayload(payload []byte) (DeviceConfig, error) {
 		default:
 			return DeviceConfig{}, configError(fmt.Sprintf("payload has unknown field %q", key))
 		}
-		if seen[key] {
-			return DeviceConfig{}, configError(fmt.Sprintf("payload repeats field %q", key))
-		}
-		seen[key] = true
 		var raw json.RawMessage
 		if err := dec.Decode(&raw); err != nil {
 			return DeviceConfig{}, configError("payload: " + err.Error())

@@ -11,7 +11,7 @@ import { compass } from './compass.js';
 import { observerStrip } from './observer.js';
 import { RESPAWN_DELAY } from './rules.js';
 import { bindings } from './store.js';
-import { AUTO, ULTRA, qualityNames, TARGET_FPS } from './graphics.js';
+import { AUTO, ULTRA, RAYTRACING, qualityNames, TARGET_FPS } from './graphics.js';
 import { visible, withinReach } from './world.js';
 import { uniformSource, uniformSeconds } from './scouting.js';
 import { mapView } from './command-map.js';
@@ -177,11 +177,16 @@ export function createPanels(root, tr, actions, profile) {
         choices[AUTO] += ' · ' + TARGET_FPS + ' FPS';
         const quality = select(choices, opts.quality, (i) => {
             opts.quality = i;
+            if (i === RAYTRACING && opts.comic) {
+                opts.comic = false;
+                panel.querySelector('.vt-comic').checked = false;
+            }
             describeQuality();
         });
         quality.classList.add('vt-quality');
         quality.setAttribute('aria-label', tr('quality'));
         quality.options[ULTRA].disabled = !current.ultraAvailable;
+        quality.options[RAYTRACING].disabled = !current.rayAvailable;
         const description = el('p', 'hint');
         function describeQuality() {
             const lines = [];
@@ -191,6 +196,7 @@ export function createPanels(root, tr, actions, profile) {
                 else
                     lines.push(
                         choices[current.level] +
+                            (current.rtTier != null && current.level === ULTRA && !opts.comic ? ' · RT' + current.rtTier : '') +
                             ' · ' +
                             Math.round(current.scale * 100) +
                             ' % · ' +
@@ -198,7 +204,10 @@ export function createPanels(root, tr, actions, profile) {
                             ' FPS',
                     );
             }
-            if (!current.ultraAvailable && opts.quality >= ULTRA) lines.push(tr('qualityFallback'));
+            if (opts.quality === RAYTRACING) {
+                if (!current.rayAvailable) lines.push(tr('rayUnavailable'), choices[current.ultraAvailable ? ULTRA : 2]);
+                else lines.push(tr(opts.comic ? 'rayComic' : 'rayInfo'));
+            } else if (!current.ultraAvailable && opts.quality >= ULTRA) lines.push(tr('qualityFallback'));
             description.textContent = [lines.join(' '), current.backend].filter(Boolean).join(' · ');
             description.hidden = !description.textContent;
         }
@@ -211,6 +220,7 @@ export function createPanels(root, tr, actions, profile) {
             input.checked = opts[id];
             input.onchange = () => {
                 opts[id] = input.checked;
+                if (id === 'comic') describeQuality();
                 profile.save();
             };
             row.append(el('span', 'label', tr(id)), input);

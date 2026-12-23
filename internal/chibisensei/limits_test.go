@@ -23,7 +23,8 @@ func TestRunnerTimeoutFailsAndCancelStaysCancelled(t *testing.T) {
 		return JobResult{RowsAdded: 2}, ctx.Err()
 	}
 
-	limited, cancelLimit := context.WithTimeout(ctx, 50*time.Millisecond)
+	// Start stores the job under the same context, which takes longer than a few milliseconds on a busy machine.
+	limited, cancelLimit := context.WithTimeout(ctx, 2*time.Second)
 	defer cancelLimit()
 	j, err := r.Start(limited, nil, p.ID, "export", nil, 0, waitCtx)
 	if err != nil {

@@ -364,5 +364,14 @@
   "config.nano.off": "Aus",
   "config.nano.fallback": "CPU als Ersatz",
   "config.nano.confirm_remove": "Lokales Modell und Laufzeit einschließlich Downloads löschen?",
+  "config.nano.help_mode": "Legt fest, womit Sprache in Text umgewandelt wird. Cohere Nano ist verfügbar, sobald es unten installiert ist.",
+  "config.nano.help_engine": "Legt fest, worauf das Modell läuft. Automatisch versucht zuerst eine passende Grafikeinheit.",
+  "config.nano.help_device": "Nur wichtig, wenn dieser Rechner mehrere Grafikgeräte hat. Automatisch bevorzugt eine eigene Grafikkarte.",
+  "config.nano.help_cpu_fallback": "Die Erkennung läuft dann weiter, aber langsamer. Ausgeschaltet meldet sie einen Fehler, solange die Grafikeinheit nicht verfügbar ist.",
+  "config.nano.help_keep_loaded": "Die nächste Aufnahme startet ohne Wartezeit, dafür belegt das Modell Speicher. Ausgeschaltet wird es nach jedem Auftrag entladen.",
+  "config.nano.help_language": "Die Sprache, die in den Aufnahmen gesprochen wird. Automatisch erkennt sie selbst.",
+  "config.nano.help_format": "Bereinigt ergibt gut lesbaren Text. Wörtlich bleibt so nah wie möglich am Gesagten.",
+  "config.nano.help_threads": "So viele CPU-Threads darf die Spracherkennung nutzen. Automatisch verwendet höchstens sechs.",
+  "config.nano.help_idle": "Gibt den Speicher nach dieser Zeit ohne Aufnahme frei. Die nächste Aufnahme braucht dann länger zum Starten.",
   "config.nano.save_first": "Speichere zuerst Deine Änderungen an der Spracherkennung."
 }

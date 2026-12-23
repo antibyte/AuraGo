@@ -96,6 +96,7 @@ type lowerer struct {
 	initIDs  map[ast.Expr]int
 	gen      map[string]*ir.Func
 	dispatch map[dispatchKey]*ir.Func
+	tasks    *taskCalls
 	clo      *closureState
 	intr     map[*sema.Call]string
 	exc      *excProg
@@ -151,6 +152,7 @@ func (l *lowerer) run() {
 	l.declareLambdas()
 	l.declareCallerLines()
 	l.declareThreads()
+	l.declareTasks()
 	if l.cancelled() {
 		return
 	}
@@ -271,7 +273,7 @@ func (l *lowerer) irType(t types.Type) ir.Type {
 		return ir.F32
 	case types.Double:
 		return ir.F64
-	case types.String, types.FixedString:
+	case types.String, types.FixedString, types.Scalar:
 		return ir.Ref(l.str)
 	case types.Array:
 		a := t.(*types.ArrayType)
@@ -358,6 +360,9 @@ func (l *lowerer) lowerProc(p *sema.Proc, f *ir.Func) {
 		fs.lambdaBody()
 	} else {
 		fs.stmts(p.Body)
+		if f.Kind == ir.FuncMain && l.tasks != nil && fs.b != nil {
+			fs.callFunc(l.tasks.drain)
+		}
 	}
 	fs.finishLabels()
 	fs.jump(fs.exit)
@@ -366,6 +371,9 @@ func (l *lowerer) lowerProc(p *sema.Proc, f *ir.Func) {
 	fs.exit.SetReturn(fs.results()...)
 	fs.excEnd()
 	f.RemoveUnreachable()
+	if fs.inTask() {
+		fs.splitTask()
+	}
 }
 
 func (fs *fnState) results() []*ir.Value {

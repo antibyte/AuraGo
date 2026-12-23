@@ -144,6 +144,10 @@ simulate it. The chapter <a class="wbm-xref" href="#physics" data-anchor="physic
 <h4 id="ref-addbody--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-removebody" data-anchor="ref-removebody">RemoveBody</a> · <a class="wbm-xref" href="#ref-physicsstep" data-anchor="ref-physicsstep">PhysicsStep</a> · <a class="wbm-xref" href="#ref-bodymaterial" data-anchor="ref-bodymaterial">BodyMaterial</a> · <a class="wbm-xref" href="#ref-applyimpulse" data-anchor="ref-applyimpulse">ApplyImpulse</a> · <a class="wbm-xref" href="#physics" data-anchor="physics">physics</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-addhandler">
+<h2 id="ref-addhandler">AddHandler</h2>
+<p><code>AddHandler Changed, AddressOf Show</code> registers a matching Sub for an event. Registrations run in order. Keep the same callback or receiver for <a class="wbm-xref" href="#ref-removehandler" data-anchor="ref-removehandler">ref-removehandler</a>.</p>
+</section>
 <section class="wbm-entry" data-anchor="ref-addpoint">
 <h2 id="ref-addpoint">AddPoint</h2>
 <div class="wbm-sig">
@@ -193,6 +197,10 @@ simulate it. The chapter <a class="wbm-xref" href="#physics" data-anchor="physic
 </figure>
 <h4 id="ref-addpoint--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-createpoints" data-anchor="ref-createpoints">CreatePoints</a> · <a class="wbm-xref" href="#ref-createemitter" data-anchor="ref-createemitter">CreateEmitter</a> · <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-addressof">
+<h2 id="ref-addressof">AddressOf</h2>
+<p><code>AddressOf Show</code> creates a callback for a named procedure. <code>AddressOf view.Show</code> binds the current object. The expected signature selects a matching overload. See <a class="wbm-xref" href="#ref-delegate" data-anchor="ref-delegate">ref-delegate</a>.</p>
 </section>
 <section class="wbm-entry" data-anchor="ref-addtriangle">
 <h2 id="ref-addtriangle">AddTriangle</h2>
@@ -890,6 +898,10 @@ back again: B</pre>
 <h4 id="ref-asc--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-chr" data-anchor="ref-chr">Chr</a> · <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> · <a class="wbm-xref" href="#ref-mid" data-anchor="ref-mid">Mid</a> · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-async">
+<h2 id="ref-async">Async</h2>
+<p><code>Async Function Twice(n As Integer) As Task(Of Integer)</code> queues work on the calling instance. Use <code>Return n * 2</code> to supply the result. Methods can use <code>Me</code> and access the GUI. Use <code>Async Sub</code> or <code>As Task</code> for work without a result. See <a class="wbm-xref" href="#ref-await" data-anchor="ref-await">ref-await</a>.</p>
+</section>
 <section class="wbm-entry" data-anchor="ref-atn">
 <h2 id="ref-atn">Atn</h2>
 <div class="wbm-sig">
@@ -931,5 +943,9 @@ a 45 degree slope is 45 degrees</pre>
 </figure>
 <h4 id="ref-atn--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-cos" data-anchor="ref-cos">Cos</a> · <a class="wbm-xref" href="#ref-sin" data-anchor="ref-sin">Sin</a> · <a class="wbm-xref" href="#ref-tan" data-anchor="ref-tan">Tan</a> · <a class="wbm-xref" href="#math" data-anchor="math">math</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-await">
+<h2 id="ref-await">Await</h2>
+<p><code>Print Await pending</code> reads a task, thread or AI job result. Inside an async procedure, a pending wait lets other tasks run. Use <code>Await Save()</code> to wait without reading a value. Exceptions propagate at the wait. Use <code>pending.Done</code> to poll and <code>pending.Cancel()</code> to request cancellation.</p>
 </section>
 </article>

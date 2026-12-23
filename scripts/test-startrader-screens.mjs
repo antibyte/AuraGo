@@ -1732,7 +1732,7 @@ await gate('hub-hint-and-closed-tabs', CORE.concat(['screens-hub']), async () =>
 // H2/H3: price memory without a Trade Computer, the margin hint and the cheapest-seen line, locked controls that explain themselves.
 await gate('market-memory-and-locked-controls', CORE.concat(['screens-market']), async () => {
     const { dict } = loadKeys();
-    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-market']), dict);
+    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-market-deals', 'screens-market']), dict);
     const ST = H.ST;
     const world = ST.world.create({ seed: SEED, name: 'Tester', scenario: 'trader' });
     world.player.credits = 100000;
@@ -2055,7 +2055,7 @@ await check('abandon-cost-named', async () => {
 // F4/F8: trade journal (log line, toast with the gain, trip result) and the quantity stepper that follows the side.
 await gate('market-trade-journal-and-side', CORE.concat(['screens-market']), async () => {
     const { dict } = loadKeys();
-    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-market']), dict);
+    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-market-deals', 'screens-market']), dict);
     const ST = H.ST;
     const world = ST.world.create({ seed: SEED, name: 'Tester', scenario: 'trader' });
     world.player.credits = 100000;
@@ -2319,10 +2319,16 @@ await check('guide-state', async () => {
     assert.equal(sub({ tab: 'shipyard' }), 'buy_go');
     const sug = G.suggestBuy(world, dock);
     assert.ok(sug && sug.id, 'a good is suggested');
+    assert.equal(sub({}), 'buy_deal', 'the strip with the best deals is the easy way');
+    assert.equal(G.view(world, here).target.kind, 'deal');
+    // without a deal the guide names a good
+    const best = ST.deals.best;
+    ST.deals.best = () => ({ rows: [] });
     assert.ok(/^buy_pick/.test(sub({})), 'nothing picked yet');
     const pick = G.view(world, here);
     assert.equal(pick.target.id, sug.id, 'the ring points at the suggested good');
     assert.equal(pick.action.params.commodity, sug.id);
+    ST.deals.best = best;
     assert.equal(sub({ selected: sug.id }), 'buy_press');
     assert.equal(G.view(world, Object.assign({}, here, { selected: sug.id })).target.kind, 'buy');
     world.player.stats.trades = 1;
@@ -2339,10 +2345,20 @@ await check('guide-state', async () => {
     const gid = Object.keys(m.goods).find((id) => m.goods[id].sell > 2 && ST.economy.legality(world, dock, id).canSell);
     world.player.cargo[gid] = { qty: 3, cost: 3, hot: 0 };
     assert.equal(sub({ tab: 'shipyard' }), 'sell_go');
-    assert.equal(sub({}), 'sell_pick');
+    assert.equal(sub({}), 'sell_deal');
+    assert.equal(G.view(world, here).target.kind, 'deal');
     assert.equal(sub({ selected: gid }), 'sell_press');
+    // the strip offers nothing: the guide names the good itself; it sends the goods on: launch
+    ST.deals.best = () => ({ rows: [] });
+    assert.equal(sub({}), 'sell_pick');
+    ST.deals.best = best;
     world.player.cargo[gid].cost = 3000000;
+    ST.deals.best = () => ({ rows: [{ kind: 'sell', here: false, jumps: 0, set: false, profit: 5 }] });
+    assert.equal(sub({}), 'launch', 'a buyer in this system: take off');
+    assert.equal(G.view(world, here).step, 'sell');
+    ST.deals.best = () => ({ rows: [{ kind: 'sell', here: false, jumps: 1, set: false, profit: 5 }] });
     assert.equal(sub({}), 'sell_elsewhere');
+    ST.deals.best = best;
     delete world.player.cargo[gid];
     assert.equal(sub({}), 'sell_none');
     // hide for now holds until the sub-step changes
@@ -2432,7 +2448,7 @@ await gate('guide-hub-dom', CORE.concat(['screens-hub', 'screens-guide']), async
     h.hub.refresh();
     assert.ok(q(h.hub, '.stt-guide-overlay').hidden, 'the card is gone');
     assert.equal(q(h.hub, '.stt-guide-coach').hidden, false, 'the coach shows');
-    assert.ok(/^buy_pick/.test(q(h.hub, '.stt-guide-coach').dataset.sub), 'first step on the market: ' + q(h.hub, '.stt-guide-coach').dataset.sub);
+    assert.ok(/^buy_(deal|pick)/.test(q(h.hub, '.stt-guide-coach').dataset.sub), 'first step on the market: ' + q(h.hub, '.stt-guide-coach').dataset.sub);
     assert.equal(q(h.hub, '.stt-hub__hint').hidden, true, 'the chip has no step text while the coach shows');
     const launchLabels = [...q(h.hub, '.stt-guide-coach').querySelectorAll('.stt-btn__label')].map((b) => b.textContent);
     assert.ok(!launchLabels.includes('Launch'), 'the coach has no Launch button');

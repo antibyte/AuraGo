@@ -1433,3 +1433,85 @@ func TestFileIndexerScanDirectoryScrubsCollectedErrors(t *testing.T) {
 		t.Fatalf("collected error is not scrubbed: %s", errs[0])
 	}
 }
+
+func TestFileIndexerKeepsIndexOfUnavailableFolder(t *testing.T) {
+	var logs bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&logs, nil))
+	stm, err := memory.NewSQLiteMemory(":memory:", slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err != nil {
+		t.Fatalf("NewSQLiteMemory: %v", err)
+	}
+	defer stm.Close()
+	base := t.TempDir()
+	dir, away := filepath.Join(base, "docs"), filepath.Join(base, "away")
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	first, second := filepath.Join(dir, "first.txt"), filepath.Join(dir, "second.txt")
+	for _, path := range []string{first, second} {
+		if err := os.WriteFile(path, []byte("content of "+filepath.Base(path)), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := stm.UpsertFileIndexMetadata(path, IndexerCollection, map[string]string{"archive_title": "kept"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cfg := &config.Config{}
+	cfg.Indexing.Directories = []config.IndexingDirectory{{Path: dir}}
+	cfg.Indexing.Extensions = []string{".txt"}
+	vdb := &fakeIndexerVectorDB{}
+	fi := NewFileIndexer(cfg, &sync.RWMutex{}, vdb, stm, logger)
+	tracked := func() int {
+		t.Helper()
+		paths, err := stm.ListIndexedFiles(IndexerCollection)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(paths)
+	}
+
+	fi.scan(context.Background())
+	if len(vdb.stored) != 2 || tracked() != 2 {
+		t.Fatalf("first scan stored %d, tracked %d, errors %v", len(vdb.stored), tracked(), fi.Status().Errors)
+	}
+	if err := os.Rename(dir, away); err != nil {
+		t.Fatal(err)
+	}
+	fi.scan(context.Background())
+	fi.ensureDirectories() // a restart must not put an empty folder in its place
+	fi.scan(context.Background())
+	status := fi.Status()
+	if len(vdb.deleted) != 0 || tracked() != 2 {
+		t.Fatalf("unavailable folder: deleted %v, tracked %d", vdb.deleted, tracked())
+	}
+	if metadata, err := stm.GetFileIndexMetadata(first, IndexerCollection); err != nil || metadata["archive_title"] != "kept" {
+		t.Fatalf("metadata = %v, %v", metadata, err)
+	}
+	if status.TotalFiles != 2 || len(status.Errors) != 1 || !strings.Contains(status.Errors[0], dir) || !strings.Contains(status.Errors[0], "index is kept") {
+		t.Fatalf("status = %+v", status)
+	}
+	if got := strings.Count(logs.String(), "Indexing folder is unavailable"); got != 1 {
+		t.Fatalf("unavailable logged %d times, want once", got)
+	}
+
+	if err := os.Rename(away, dir); err != nil {
+		t.Fatal(err)
+	}
+	fi.scan(context.Background())
+	fi.scan(context.Background())
+	if len(vdb.stored) != 2 || len(vdb.deleted) != 0 || len(fi.Status().Errors) != 0 {
+		t.Fatalf("after return: stored %d, deleted %v, errors %v", len(vdb.stored), vdb.deleted, fi.Status().Errors)
+	}
+	if got := strings.Count(logs.String(), "Indexing folder is available again"); got != 1 {
+		t.Fatalf("return logged %d times, want once", got)
+	}
+
+	if err := os.Remove(second); err != nil {
+		t.Fatal(err)
+	}
+	fi.scan(context.Background())
+	paths, err := stm.ListIndexedFiles(IndexerCollection)
+	if err != nil || len(paths) != 1 || paths[0] != first || len(vdb.deleted) != 1 {
+		t.Fatalf("after one delete: tracked %v (%v), deleted %v", paths, err, vdb.deleted)
+	}
+}

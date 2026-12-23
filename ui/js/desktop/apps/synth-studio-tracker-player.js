@@ -119,6 +119,7 @@
       let markedRow = -1;
       let raf = 0;
       let lastLoud = 0;
+      let vuEls = [];
       let scopeBuf = null;
       let scopeColor = '';
 
@@ -128,24 +129,30 @@
       el.className = 'ss-tk-player';
       el.dataset.tkPlState = 'empty';
       el.dataset.tkPeak = '0';
+      const icon = (name, size) => (root.SynthStudioIcons ? root.SynthStudioIcons.svg(name, size || 16) : '');
+      const tkey = (action, key, symbol, cls) => `<button type="button" class="ss-key ${cls}" data-tk-action="${action}" title="${T(key)}" aria-label="${T(key)}" disabled>${icon(symbol, 20)}</button>`;
+      const bkey = (action, key, symbol, off) => `<button type="button" class="ss-key is-small ss-tk-pl-key" data-tk-action="${action}" title="${T(key)}"${off ? ' disabled' : ''}>${icon(symbol)}<span>${T(key)}</span></button>`;
       el.innerHTML = `
-          <div class="ss-tk-pl-bar">
-              <button type="button" class="ss-tk-pl-key" data-tk-action="pl-open">${T('tk_pl_open')}</button>
-              <button type="button" class="ss-tk-pl-key" data-tk-action="pl-upload">${T('tk_pl_upload')}</button>
-              <select class="ss-tk-pl-recent" data-tk-pl="recent" aria-label="${T('tk_pl_recent')}"></select>
-              <span class="ss-tk-pl-sep" aria-hidden="true"></span>
-              <button type="button" class="ss-tk-pl-key" data-tk-action="pl-play" disabled><span class="ss-tk-pl-led" aria-hidden="true"></span>${T('tk_pl_play')}</button>
-              <button type="button" class="ss-tk-pl-key" data-tk-action="pl-pause" disabled>${T('tk_pl_pause')}</button>
-              <button type="button" class="ss-tk-pl-key" data-tk-action="pl-stop" disabled>${T('tk_pl_stop')}</button>
-              <label class="ss-tk-pl-check"><input type="checkbox" data-tk-pl="loop">${T('tk_pl_loop')}</label>
-              <span class="ss-tk-pl-sep" aria-hidden="true"></span>
-              <button type="button" class="ss-tk-pl-key" data-tk-action="pl-export" disabled>${T('tk_pl_export')}</button>
-              <button type="button" class="ss-tk-pl-key" data-tk-action="pl-open-editor" disabled>${T('tk_pl_open_editor')}</button>
+          <div class="ss-dev-console ss-tk-console" role="toolbar" aria-label="${T('tk_view_player')}">
+              <div class="ss-tk-tbtns">${tkey('pl-play', 'tk_pl_play', 'play', 'is-primary ss-tk-play')}${tkey('pl-pause', 'tk_pl_pause', 'pause', '')}${tkey('pl-stop', 'tk_pl_stop', 'stop', '')}</div>
+              <div class="ss-display ss-glass ss-tk-display">
+                  <div class="ss-lcd-cell ss-tk-celltime"><span class="ss-lcd-cap">${T('tk_pl_duration')}</span><span class="ss-tk-big" data-tk-pl="time">--:-- / --:--</span></div>
+                  <div class="ss-lcd-cell ss-tk-celltext"><span class="ss-lcd-cap">${T('tk_pos')}</span><span class="ss-tk-pl-pos" data-tk-pl="pos"></span></div>
+                  <div class="ss-lcd-cell ss-tk-celltoggles"><label class="ss-tk-lcdtoggle"><input type="checkbox" data-tk-pl="loop"><span>${T('tk_pl_loop')}</span></label></div>
+              </div>
           </div>
-          <p class="ss-tk-pl-status" data-tk-pl="status" role="status" aria-live="polite">${T('tk_pl_drop')}</p>
+          <div class="ss-tk-tools ss-tk-pl-bar">
+              ${bkey('pl-open', 'tk_pl_open', 'open')}${bkey('pl-upload', 'tk_pl_upload', 'upload')}
+              <select class="ss-field ss-tk-pl-recent" data-tk-pl="recent" aria-label="${T('tk_pl_recent')}"></select>
+              ${bkey('pl-export', 'tk_pl_export', 'audio', true)}${bkey('pl-open-editor', 'tk_pl_open_editor', 'pencil', true)}
+              <span class="ss-tk-pl-sound">
+                  <label class="ss-tk-pl-field"><span class="ss-eng">${T('tk_pl_filter')}</span><select class="ss-field" data-tk-pl="filter">${FILTER_KEYS.map((k, i) => '<option value="' + i + '">' + T(k) + '</option>').join('')}</select></label>
+                  <label class="ss-tk-pl-field"><span class="ss-eng">${T('tk_pl_separation')}</span><input type="range" data-tk-pl="separation" data-ss-kind="hfader" min="0" max="200" step="5" value="100"><output class="ss-val" data-tk-pl="separation-out">100%</output></label>
+              </span>
+          </div>
           <div class="ss-tk-pl-main">
-              <section class="ss-tk-pl-panel ss-tk-pl-info-panel">
-                  <dl class="ss-tk-pl-info">
+              <section class="ss-plate ss-tk-pl-info-panel">
+                  <dl class="ss-tk-pl-glass ss-tk-pl-info">
                       <dt>${T('tk_pl_title')}</dt><dd data-tk-pl-info="title">-</dd>
                       <dt>${T('tk_pl_format')}</dt><dd data-tk-pl-info="type">-</dd>
                       <dt>${T('tk_pl_tracker')}</dt><dd data-tk-pl-info="tracker">-</dd>
@@ -154,23 +161,27 @@
                       <dt>${T('tk_pl_channels')}</dt><dd data-tk-pl-info="channels">-</dd>
                       <dt>${T('tk_pl_duration')}</dt><dd data-tk-pl-info="duration">-</dd>
                   </dl>
-                  <label class="ss-tk-pl-field">${T('tk_pl_subsong')}<select data-tk-pl="subsong" disabled></select></label>
-                  <h4>${T('tk_pl_message')}</h4>
-                  <pre class="ss-tk-pl-message" data-tk-pl-info="message"></pre>
-                  <h4 data-tk-pl="names-title">${T('tk_pl_samples')}</h4>
-                  <ol class="ss-tk-pl-names" data-tk-pl-info="names"></ol>
-              </section>
-              <section class="ss-tk-pl-panel ss-tk-pl-deck">
-                  <div class="ss-tk-pl-readout"><span data-tk-pl="time">--:-- / --:--</span><span data-tk-pl="pos"></span></div>
-                  <input type="range" class="ss-tk-pl-seek" data-tk-pl="seek" min="0" max="1" step="0.1" value="0" aria-label="${T('tk_pl_seek')}" hidden>
-                  <div class="ss-tk-pl-settings">
-                      <label class="ss-tk-pl-field">${T('tk_pl_filter')}<select data-tk-pl="filter">${FILTER_KEYS.map((k, i) => '<option value="' + i + '">' + T(k) + '</option>').join('')}</select></label>
-                      <label class="ss-tk-pl-field">${T('tk_pl_separation')}<input type="range" data-tk-pl="separation" min="0" max="200" step="5" value="100"><output data-tk-pl="separation-out">100%</output></label>
+                  <label class="ss-tk-pl-field"><span class="ss-eng">${T('tk_pl_subsong')}</span><select class="ss-field" data-tk-pl="subsong" disabled></select></label>
+                  <div class="ss-tk-pl-text" data-tk-pl="message-box" hidden>
+                      <h4 class="ss-eng">${T('tk_pl_message')}</h4>
+                      <pre class="ss-tk-pl-glass ss-tk-pl-message" data-tk-pl-info="message"></pre>
                   </div>
-                  <canvas class="ss-tk-pl-scope" data-tk-pl="scope" width="640" height="96" role="img" aria-label="${T('tk_pl_scope')}"></canvas>
-                  <div class="ss-tk-pl-vu" data-tk-pl="vu" role="img" aria-label="${T('tk_pl_vu')}"></div>
-                  <h4>${T('tk_pl_patterns')}</h4>
-                  <div class="ss-tk-pl-pattern" data-tk-pl="pattern" tabindex="0"><p class="ss-tk-pl-empty">${T('tk_pl_no_patterns')}</p></div>
+                  <h4 class="ss-eng" data-tk-pl="names-title">${T('tk_pl_samples')}</h4>
+                  <ol class="ss-tk-pl-glass ss-tk-pl-names" data-tk-pl-info="names"></ol>
+              </section>
+              <section class="ss-plate ss-tk-pl-deck">
+                  <div class="ss-tk-pl-glass ss-tk-pl-screen">
+                      <span class="ss-tk-pl-drop" aria-hidden="true">${icon('tracker', 44)}</span>
+                      <b class="ss-tk-pl-now" data-tk-pl="now" data-truncate></b>
+                      <p class="ss-tk-pl-status" data-tk-pl="status" role="status" aria-live="polite">${T('tk_pl_drop')}</p>
+                      <button type="button" class="ss-key is-primary ss-tk-pl-first" data-tk-action="pl-open">${icon('open')}<span>${T('tk_pl_open')}</span></button>
+                      <canvas class="ss-tk-pl-scope" data-tk-pl="scope" role="img" aria-label="${T('tk_pl_scope')}"></canvas>
+                  </div>
+                  <input type="range" class="ss-tk-pl-seek" data-tk-pl="seek" data-ss-kind="hfader" min="0" max="1" step="0.1" value="0" aria-label="${T('tk_pl_seek')}" hidden>
+                  <div class="ss-tk-gridwrap ss-tk-pl-grid" data-tk-pl="grid" tabindex="0" role="region" aria-label="${T('tk_pl_patterns')}">
+                      <div class="ss-tk-gridhead" data-tk-pl="vu" role="img" aria-label="${T('tk_pl_vu')}"></div>
+                      <div class="ss-tk-pl-pattern" data-tk-pl="pattern"></div>
+                  </div>
               </section>
           </div>`;
       container.appendChild(el);
@@ -178,6 +189,8 @@
       const infoEl = (name) => el.querySelector('[data-tk-pl-info="' + name + '"]');
       const act = (name) => el.querySelector('[data-tk-action="' + name + '"]');
       pl('filter').value = String(settings.filter);
+      const offFinish = v.on('finish', () => { scopeColor = ''; if (!raf) drawScope(null, 0); });
+      if (typeof offFinish === 'function') offs.push(offFinish);
 
       function say(text, tone) {
           const s = pl('status');
@@ -191,21 +204,23 @@
           if (playing && !(owns && v.live('player'))) playing = false;
           const has = !!current;
           el.dataset.tkPlState = busy ? 'loading' : !has ? 'empty' : playing ? 'playing' : 'ready';
-          act('pl-open').disabled = busy;
+          el.querySelectorAll('[data-tk-action="pl-open"]').forEach((b) => { b.disabled = busy; });
           act('pl-upload').disabled = busy;
-          act('pl-play').disabled = !has || busy || playing;
-          act('pl-play').classList.toggle('is-on', playing);
+          act('pl-play').disabled = !has || busy;
+          act('pl-play').setAttribute('aria-pressed', String(playing));
           act('pl-pause').disabled = !has || busy || !playing;
           act('pl-stop').disabled = !has || busy;
           act('pl-export').disabled = !has || busy || exporting;
           act('pl-open-editor').disabled = !has || busy || !current.info.editable;
           pl('subsong').disabled = !has || busy || current.info.subsongs <= 1;
+          pl('subsong').parentElement.hidden = !has || current.info.subsongs <= 1;
           pl('filter').disabled = has && current.engine === 'hvl';
       }
 
       function settle() {
           busy = false;
           sync();
+          if (v.refresh) v.refresh(); // the device bar shows the name
           if (leaveAfterLoad && !disposed) {
               leaveAfterLoad = false;
               release();
@@ -332,7 +347,7 @@
       }
 
       async function play() {
-          if (!current || busy) return;
+          if (!current || busy || playing) return;
           if (!v.live('player')) { owns = false; await reclaim(); }
           const live = owns ? v.live('player') : null;
           if (!live) return;
@@ -375,18 +390,29 @@
           set('engine', info.engine);
           set('channels', info.channels);
           renderDuration();
-          infoEl('message').textContent = info.message || '';
           const useInstruments = (info.instrumentNames || []).some(Boolean);
           pl('names-title').textContent = tr(useInstruments ? 'tk_pl_instruments' : 'tk_pl_samples');
           const names = useInstruments ? info.instrumentNames : (info.sampleNames || []);
           infoEl('names').innerHTML = names.map((n) => '<li>' + esc(n) + '</li>').join('');
+          // For a MOD the message is the list of sample names again: show it once.
+          const lines = (list) => list.map((n) => String(n).trim()).filter(Boolean).join('\n');
+          const message = info.message || '';
+          infoEl('message').textContent = message;
+          pl('message-box').hidden = !message.trim() || lines(message.split(/\r?\n/)) === lines(names);
+          pl('now').textContent = info.title || current.name;
           const subNames = info.subsongNames || [];
           pl('subsong').innerHTML = Array.from({ length: Math.max(1, info.subsongs) }, (_, i) =>
               '<option value="' + i + '">' + (i + 1) + (subNames[i] ? ' ' + esc(subNames[i]) : '') + '</option>').join('');
           pl('subsong').value = String(Math.max(0, info.subsong | 0));
           pl('seek').hidden = !info.seekable;
           pl('seek').value = '0';
-          pl('vu').innerHTML = '<i></i>'.repeat(Math.min(64, Math.max(0, info.channels | 0)));
+          const channels = Math.min(64, Math.max(0, info.channels | 0));
+          pl('vu').innerHTML = '<span></span>' + Array.from({ length: channels }, (_, c) => '<span class="ss-tk-chead" style="--ss-tk-hue: var(--ss-color-' + (c % 8) + ')">'
+              + '<span class="ss-tk-chnum">CH ' + (c + 1) + '</span><span class="ss-tk-vu"><i></i></span></span>').join('');
+          vuEls = Array.from(pl('vu').querySelectorAll('.ss-tk-vu > i'));
+          pl('grid').style.setProperty('--ss-tk-ch', String(Math.max(1, channels)));
+          pl('grid').scrollTop = 0;
+          drawScope(null, 0);
           pl('time').textContent = formatTime(0) + ' / ' + formatTime(info.duration);
           pl('pos').textContent = '';
           el.dataset.tkPlEngine = info.engine;
@@ -408,23 +434,34 @@
       }
 
       function renderVu(vu) {
-          const bars = pl('vu').children;
-          for (let c = 0; c < bars.length; c++) {
+          for (let c = 0; c < vuEls.length; c++) {
               const l = vu && vu.length > c * 2 ? vu[c * 2] : 0;
               const r = vu && vu.length > c * 2 + 1 ? vu[c * 2 + 1] : 0;
-              bars[c].style.setProperty('--ss-tk-v', Math.min(1, Math.sqrt(Math.max(0, l, r))).toFixed(3));
+              vuEls[c].style.transform = 'scaleX(' + Math.min(1, Math.sqrt(Math.max(0, l, r))).toFixed(3) + ')';
           }
       }
 
       function markRow(row) {
           if (row === markedRow) return;
-          if (rowEls[markedRow]) rowEls[markedRow].classList.remove('is-current');
+          if (rowEls[markedRow]) rowEls[markedRow].classList.remove('is-play');
           markedRow = row;
           const r = rowEls[row];
           if (!r) return;
-          r.classList.add('is-current');
-          const box = pl('pattern');
-          box.scrollTop = Math.max(0, r.offsetTop - (box.clientHeight - r.offsetHeight) / 2);
+          r.classList.add('is-play');
+          const box = pl('grid');
+          box.scrollTop = Math.max(0, r.offsetTop - (box.clientHeight + pl('vu').offsetHeight - r.offsetHeight) / 2);
+      }
+
+      // libopenmpt writes a cell as "C-5 03 v64 C1B"; the columns get the tones of the editor. A MOD has no volume column.
+      const FIELDS = ['note', 'sample', 'vol', 'effect'];
+      function cellMarkup(text, mod) {
+          const parts = String(text).trim().split(/\s+/);
+          if (parts.length !== 4) return '<span class="ss-tk-cell">' + esc(text) + '</span>';
+          return '<span class="ss-tk-cell">' + parts.map((part, i) => {
+              if (mod && i === 2) return '';
+              const none = /^\.+$/.test(part);
+              return '<span class="ss-tk-f ss-tk-f-' + FIELDS[i] + (none ? ' is-dim' : '') + '">' + (none && !i ? '---' : esc(part)) + '</span>';
+          }).join('') + '</span>';
       }
 
       async function showPattern(p) {
@@ -439,8 +476,9 @@
               patternCache.set(p, rows);
           }
           const box = pl('pattern');
-          box.innerHTML = rows.map((cells, r) => '<div class="ss-tk-pl-row" data-row="' + r + '"><span class="ss-tk-pl-rn">' + pad(r) + '</span>'
-              + cells.map((c) => '<span>' + esc(c) + '</span>').join('') + '</div>').join('');
+          const mod = /^mod$/i.test(current && current.info.type);
+          box.innerHTML = rows.map((cells, r) => '<div class="ss-tk-row' + (r % 16 === 0 ? ' is-bar' : r % 4 === 0 ? ' is-beat' : '') + '" data-row="' + r + '"><span class="ss-tk-rownum">' + pad(r) + '</span>'
+              + cells.map((c) => cellMarkup(c, mod)).join('') + '</div>').join('');
           rowEls = Array.from(box.children);
           markedRow = -1;
           markRow(snap ? snap.row : 0);
@@ -467,29 +505,38 @@
 
       // ---- oscilloscope and peak (the player's own data-tk-peak, plan 0 h semantics) -----------------
 
+      // Without an analyser it draws the resting beam.
       function drawScope(analyser, now) {
-          const n = analyser.fftSize;
-          if (!scopeBuf || scopeBuf.length !== n) scopeBuf = new Float32Array(n);
-          analyser.getFloatTimeDomainData(scopeBuf);
-          let peak = 0;
-          for (let i = 0; i < n; i++) { const a = Math.abs(scopeBuf[i]); if (a > peak) peak = a; }
-          if (peak > PEAK_LEVEL) lastLoud = now;
+          const n = analyser ? analyser.fftSize : 0;
+          if (analyser) {
+              if (!scopeBuf || scopeBuf.length !== n) scopeBuf = new Float32Array(n);
+              analyser.getFloatTimeDomainData(scopeBuf);
+              let peak = 0;
+              for (let i = 0; i < n; i++) { const a = Math.abs(scopeBuf[i]); if (a > peak) peak = a; }
+              if (peak > PEAK_LEVEL) lastLoud = now;
+          }
           const cv = pl('scope');
           const g = cv.getContext('2d');
           if (!g) return;
           if (!scopeColor) scopeColor = root.getComputedStyle(cv).color || '#86f3df';
-          const w = cv.width;
-          const h = cv.height;
+          const ratio = root.devicePixelRatio || 1;
+          const w = cv.clientWidth;
+          const h = cv.clientHeight;
+          if (!w || !h) return;
+          if (cv.width !== Math.round(w * ratio) || cv.height !== Math.round(h * ratio)) { cv.width = Math.round(w * ratio); cv.height = Math.round(h * ratio); }
+          g.setTransform(ratio, 0, 0, ratio, 0, 0);
           g.clearRect(0, 0, w, h);
           g.strokeStyle = scopeColor;
-          g.lineWidth = 1.5;
+          g.lineJoin = 'round';
           g.beginPath();
-          for (let x = 0; x < w; x++) {
-              const y = h / 2 - scopeBuf[Math.floor((x / w) * n)] * (h / 2) * 0.9;
+          for (let x = 0; x <= w; x++) {
+              const y = h / 2 - (n ? scopeBuf[Math.min(n - 1, Math.floor((x / w) * n))] : 0) * (h / 2) * 0.9;
               if (x) g.lineTo(x, y);
               else g.moveTo(x, y);
           }
-          g.stroke();
+          // a wide faint pass under the beam gives it the glow of the other displays
+          g.globalAlpha = 0.16; g.lineWidth = 6; g.stroke();
+          g.globalAlpha = 1; g.lineWidth = 1.5; g.stroke();
       }
 
       function startScope() {
@@ -645,6 +692,11 @@
               if (current && owns) { current.info = info; renderDuration(); }
           } catch (_err) { /* keep the previous info */ }
       });
+      if (typeof root.ResizeObserver === 'function') {
+          const watch = new root.ResizeObserver(() => { if (!raf) drawScope(null, 0); });
+          watch.observe(pl('scope'));
+          offs.push(() => watch.disconnect());
+      }
       // A drop on the player is the player's: the panel's own drop handler (editor) must not see it too.
       on(el, 'drop', (e) => e.stopPropagation());
       const offDrop = files.onDrop(el, async (list) => {
@@ -674,7 +726,13 @@
       renderRecent();
       sync();
       loadManifest(host);
-      return { open, stop, dispose };
+      // Space starts and stops, as in the editor.
+      function keydown(e) {
+          if (e.key !== ' ' || e.repeat || e.ctrlKey || e.metaKey || !current) return false;
+          if (playing) stop(); else play();
+          return true;
+      }
+      return { open, stop, dispose, keydown, name: () => (current ? current.name : '') };
   }
 
   return {

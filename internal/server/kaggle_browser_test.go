@@ -101,6 +101,7 @@ func TestKaggleNotebookBrowser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	assets := kaggleAppAssets(t)
 	var attacks atomic.Int32
 	mux := http.NewServeMux()
 	mux.HandleFunc("/attack", func(w http.ResponseWriter, r *http.Request) { attacks.Add(1); w.WriteHeader(204) })
@@ -133,8 +134,13 @@ func TestKaggleNotebookBrowser(t *testing.T) {
 					kaggleJSON(w, 200, map[string]any{"data": map[string]any{"blob": map[string]string{"source": raw}}})
 					return
 				}
-				titles := map[string]string{"datasets": "Iris flowers", "models": "Classification model", "notebooks": "Iris analysis", "competitions": "Tabular practice", "benchmarks": "Classification accuracy", "forums": "Working with notebook data"}
-				kaggleJSON(w, 200, map[string]any{"data": map[string]any{"items": []map[string]string{{"title": titles[request.Domain], "ref": "review/iris", "subtitle": "Synthetic local review data", "description": "Local fixture. External text stays inert: <script>alert(1)</script>"}}}})
+				item := map[string]any{"title": "Iris flowers", "ref": "review/iris", "subtitle": "Synthetic local review data", "description": "Local fixture. External text stays inert: <script>alert(1)</script>"}
+				lists := map[string]string{"list_datasets": "datasets", "list_models": "models", "list_kernels": "kernels", "list_competitions": "competitions"}
+				if key := lists[request.Operation]; key != "" {
+					kaggleJSON(w, 200, map[string]any{"data": map[string]any{key: []any{item}}})
+					return
+				}
+				kaggleJSON(w, 200, map[string]any{"data": item})
 				return
 			}
 		}
@@ -157,11 +163,11 @@ func TestKaggleNotebookBrowser(t *testing.T) {
 	})
 	mux.HandleFunc("/fixture", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		fmt.Fprintf(w, `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/css/desktop-app-kaggle.css"><style>body{margin:0;background:#0d1420}.host{height:760px;width:940px;margin:12px;display:inline-block;vertical-align:top}#b{width:360px}</style><body data-theme="standard"><div class="host" id="a"></div><div class="host" id="b"></div><script>window.I18N=%s;window.errors=[];window.addEventListener('error',e=>errors.push(e.message));window.addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));window.pwned=false;</script><script src="/js/vendor/purify.min.js"></script><script src="/js/desktop/apps/kaggle-notebook.js"></script><script src="/js/desktop/apps/kaggle.js"></script><script>const ctx={t:k=>I18N[k]||k};KaggleApp.render(document.getElementById('a'),'a',ctx);KaggleApp.render(document.getElementById('b'),'b',ctx);</script>`, translations)
+		fmt.Fprintf(w, `<!doctype html><html lang="de"><meta charset="utf-8"><style>body{margin:0;background:#0d1420;color:#e8edf5}.host{height:760px;width:940px;margin:12px;display:inline-block;vertical-align:top}#b{width:360px}</style><body data-theme="standard"><div class="host" id="a"></div><div class="host" id="b"></div><script>window.I18N=%s;window.errors=[];window.addEventListener('error',e=>errors.push(e.message));window.addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));window.pwned=false;window.q=sel=>document.querySelector(sel);</script>%s<script>const ctx={t:k=>I18N[k]||k};KaggleApp.render(document.getElementById('a'),'a',ctx);KaggleApp.render(document.getElementById('b'),'b',ctx);</script></html>`, translations, assets)
 	})
 	mux.HandleFunc("/review", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		fmt.Fprintf(w, `<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/css/desktop-app-kaggle.css"><style>body{margin:0;background:#0d1420}header{padding:8px;color:#cbd5e1;font:12px system-ui}header a{color:#7dd3fc;margin:0 10px}.host{height:calc(100vh - 38px);width:100%%;max-width:100%%}body.narrow .host{width:390px}body[data-theme=fruity]{background:#edf0f5}</style><body><header>Lokale UI-Prüfung · keine Kaggle-Verbindung <a href="?theme=standard">Standard</a><a href="?theme=fruity">Fruity</a><a href="?theme=standard&narrow=1">Schmal</a></header><div class="host" id="a"></div><script>window.I18N=%s;const query=new URLSearchParams(location.search);document.body.dataset.theme=query.get('theme')==='fruity'?'fruity':'standard';document.body.classList.toggle('narrow',query.has('narrow'));window.errors=[];window.addEventListener('error',e=>errors.push(e.message));window.addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));</script><script src="/js/vendor/purify.min.js"></script><script src="/js/desktop/apps/kaggle-notebook.js"></script><script src="/js/desktop/apps/kaggle.js"></script><script>KaggleApp.render(document.getElementById('a'),'review',{t:k=>I18N[k]||k});</script></html>`, translations)
+		fmt.Fprintf(w, `<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>body{margin:0;background:#0d1420;color:#e8edf5}header{padding:8px;color:#cbd5e1;font:12px system-ui}header a{color:#7dd3fc;margin:0 10px}.host{height:calc(100vh - 38px);width:100%%;max-width:100%%}body.narrow .host{width:390px}body[data-theme=fruity]{background:#edf0f5}</style><body><header>Lokale UI-Prüfung · keine Kaggle-Verbindung <a href="?theme=standard">Standard</a><a href="?theme=fruity">Fruity</a><a href="?theme=standard&narrow=1">Schmal</a></header><div class="host" id="a"></div><script>window.I18N=%s;const query=new URLSearchParams(location.search);document.body.dataset.theme=query.get('theme')==='fruity'?'fruity':'standard';document.body.classList.toggle('narrow',query.has('narrow'));window.errors=[];window.addEventListener('error',e=>errors.push(e.message));window.addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));</script>%s<script>KaggleApp.render(document.getElementById('a'),'review',{t:k=>I18N[k]||k});</script></html>`, translations, assets)
 	})
 	mux.Handle("/", http.FileServer(http.FS(ui.Content.FS)))
 	origin := httptest.NewServer(mux)
@@ -188,33 +194,41 @@ func TestKaggleNotebookBrowser(t *testing.T) {
 		}
 	}
 	browser := personalRadioBrowser(t)
-	page := browser.MustPage().Timeout(45 * time.Second)
+	page := browser.MustPage().Timeout(90 * time.Second)
 	defer page.Close()
 	page.MustNavigate(origin.URL + "/fixture").MustWaitLoad()
-	page.MustWait(`()=>document.querySelectorAll('.kg-resource a[download]').length===2`)
-	if !page.MustEval(`()=>getComputedStyle(document.querySelector('#b .kg-nav')).flexDirection==='row'`).Bool() {
+	// Both windows open the project through the rail; the narrow one has its navigation at the bottom.
+	for _, step := range []struct{ click, ready string }{
+		{`.kg-nav[data-page="projects"]`, `.kg-project .kg-card-open`},
+		{`.kg-project .kg-card-open`, `.kg-file[data-file="fixture.ipynb"] .kg-file-open`},
+	} {
+		page.MustWait(`sel=>document.querySelectorAll(sel).length===2`, step.click)
+		page.MustEval(`sel=>document.querySelectorAll(sel).forEach(node=>node.click())`, step.click)
+		page.MustWait(`sel=>document.querySelectorAll(sel).length===2`, step.ready)
+	}
+	if !page.MustEval(`()=>getComputedStyle(q('#b .kg-rail')).flexDirection==='row'`).Bool() {
 		t.Fatal("narrow window does not use horizontal navigation")
 	}
-	// Invalid and conflicting creation keeps the dialog and its draft available.
-	page.MustEval(`()=>{const button=[...document.querySelectorAll('#a button')].find(b=>b.textContent===I18N['kaggle.new_notebook']);button.focus();button.click();}`)
-	page.MustEval(`()=>[...document.querySelectorAll('#a dialog button')].find(b=>b.textContent===I18N['kaggle.continue']).click()`)
-	page.MustWait(`()=>document.querySelector('#a dialog[open] [role="alert"]')?.textContent.includes(I18N['kaggle.required'])`)
-	if !page.MustEval(`()=>document.activeElement===document.querySelector('#a dialog input')&&document.querySelector('#a dialog').getAttribute('aria-label')===I18N['kaggle.new_notebook']`).Bool() {
+	// Invalid and conflicting creation keeps the dialog open; a taken name gets a free one proposed.
+	page.MustEval(`()=>{const button=q('#a [data-action="new_notebook"]');button.focus();button.click();q('#a [data-action="dialog_submit"]').click();}`)
+	page.MustWait(`()=>q('#a dialog[open] .kg-field-error')?.textContent===I18N['kaggle.required']`)
+	if !page.MustEval(`()=>{const d=q('#a dialog');return document.activeElement===d.querySelector('input')&&document.getElementById(d.getAttribute('aria-labelledby')).textContent===I18N['kaggle.new_notebook']}`).Bool() {
 		t.Fatal("creation dialog lost its accessible name or invalid field focus")
 	}
 	page.MustElement("#a dialog input").MustInput("fixture.ipynb")
-	page.MustEval(`()=>[...document.querySelectorAll('#a dialog button')].find(b=>b.textContent===I18N['kaggle.continue']).click()`)
-	page.MustWait(`()=>document.querySelector('#a dialog[open] [role="alert"]')?.textContent.includes(I18N['kaggle.conflict'])`)
-	if page.MustElement("#a dialog input").MustProperty("value").Str() != "fixture.ipynb" {
-		t.Fatal("conflicting filename draft was lost")
+	page.MustEval(`()=>q('#a [data-action="dialog_submit"]').click()`)
+	page.MustWait(`()=>q('#a dialog[open] .kg-dialog-error')?.textContent===I18N['kaggle.notebook_exists'].replace('{0}','fixture.ipynb')`)
+	if got := page.MustElement("#a dialog input").MustProperty("value").Str(); got != "fixture-2" {
+		t.Fatal("no free name proposed for a taken one:", got)
 	}
-	page.MustEval(`()=>[...document.querySelectorAll('#a dialog button')].find(b=>b.textContent===I18N['kaggle.cancel']).click()`)
-	if !page.MustEval(`()=>document.activeElement.textContent===I18N['kaggle.new_notebook']`).Bool() {
+	page.MustEval(`()=>q('#a [data-action="dialog_cancel"]').click()`)
+	if !page.MustEval(`()=>document.activeElement===q('#a [data-action="new_notebook"]')`).Bool() {
 		t.Fatal("dialog close lost the originating keyboard focus")
 	}
-	page.MustElement("#a .kg-resource button").MustClick()
-	page.MustElement("#b .kg-resource button").MustClick()
-	page.MustWait(`()=>document.querySelectorAll('.cm-editor').length===6`)
+	page.MustElement("#a .kg-file-open").MustClick()
+	page.MustElement("#b .kg-file-open").MustClick()
+	// Text cells are rendered; only the two code cells of each window are editors.
+	page.MustWait(`()=>document.querySelectorAll('.cm-editor').length===4&&document.querySelectorAll('.kg-html-output').length===2`)
 	if !page.MustEval(`()=>[...document.querySelectorAll('.cm-content')].every(e=>e.getAttribute('aria-label'))`).Bool() {
 		t.Fatal("notebook editors have no accessible cell labels")
 	}
@@ -231,15 +245,34 @@ func TestKaggleNotebookBrowser(t *testing.T) {
 	page.MustWait(`()=>document.querySelector('#a .kg-state').textContent===I18N['kaggle.saved']`)
 	page.MustElement("#b .cm-content").MustKeyActions().Press(input.ControlLeft).Type(input.KeyA).Release(input.ControlLeft).MustDo()
 	page.MustElement("#b .cm-content").MustInput("answer = 99")
-	page.MustElement(`#b [data-action="save"]`).MustClick()
-	page.MustWait(`()=>document.querySelector('#b .kg-state').textContent.includes(I18N['kaggle.conflict'])`)
+	page.MustEval(`()=>q('#b [data-action="save"]').click()`)
+	page.MustWait(`()=>document.querySelector('#b .kg-nb-conflict:not([hidden])')?.textContent.includes(I18N['kaggle.nb_conflict'])`)
 	if !page.MustEval(`()=>Object.keys(localStorage).some(k=>k.startsWith('aurago.kaggle.draft.')&&JSON.parse(localStorage[k]).dirty)`).Bool() {
 		t.Fatal("conflicting draft lost")
 	}
+	// Both ways out of the conflict: drop the own changes, or save them over the newer version.
+	page.MustEval(`()=>q('#b [data-action="conflict_load"]').click()`)
+	page.MustElement(`dialog[open] [data-action="conflict_load_confirm"]`).MustClick()
+	page.MustWait(`()=>document.querySelector('#b .kg-nb-conflict').hidden&&document.querySelector('#b .cm-content').textContent.includes('answer = 41')`)
+	if !page.MustEval(`()=>!Object.keys(localStorage).some(k=>k.startsWith('aurago.kaggle.draft.'))`).Bool() {
+		t.Fatal("dropped draft still stored")
+	}
+	stale := func(window, text string) {
+		page.MustElement(window + " .cm-content").MustKeyActions().Press(input.ControlLeft).Type(input.KeyA).Release(input.ControlLeft).MustDo()
+		page.MustElement(window + " .cm-content").MustInput(text)
+		page.MustEval(`w=>q(w+' [data-action="save"]').click()`, window)
+	}
+	stale("#b", "answer = 40")
+	page.MustWait(`()=>document.querySelector('#b .kg-state').textContent===I18N['kaggle.saved']&&document.querySelector('#b .kg-savestate').dataset.dirty==='false'`)
+	stale("#a", "answer = 41")
+	page.MustWait(`()=>!!document.querySelector('#a .kg-nb-conflict:not([hidden])')`)
+	page.MustElement(`#a [data-action="conflict_keep"]`).MustClick()
+	page.MustWait(`()=>document.querySelector('#a .kg-nb-conflict').hidden&&document.querySelector('#a .kg-savestate').dataset.dirty==='false'`)
+	if doc, err := b.Documents.Load(p.ID, "fixture.ipynb"); err != nil || !strings.Contains(string(doc.Content), "answer = 41") {
+		t.Fatal("kept version is not the saved one", err)
+	}
 	// The ready/output events arrive before their POST responses.
 	page.MustElement(`#a [data-action="local"]`).MustClick()
-	page.MustWait(`()=>document.querySelector('#a dialog[open]')!==null`)
-	page.MustEval(`()=>[...document.querySelectorAll('#a dialog button')].find(b=>b.textContent===I18N['kaggle.continue']).click()`)
 	page.MustWait(`()=>document.querySelector('#a .kg-state').textContent===I18N['kaggle.kernel_ready']`)
 	page.MustElement(`#a [data-action="run_cell"]`).MustClick()
 	page.MustWait(`()=>document.querySelector('#a .kg-outputs').textContent.includes('42')`)
@@ -252,7 +285,7 @@ func TestKaggleNotebookBrowser(t *testing.T) {
 	page.MustWait(`()=>document.querySelector('#a .kg-state').textContent===I18N['kaggle.saved']`)
 	for _, theme := range []string{"standard", "fruity"} {
 		page.MustEval(`theme=>document.body.dataset.theme=theme`, theme)
-		if !page.MustEval(`()=>document.querySelector('#b .kg-main').scrollWidth<=document.querySelector('#b .kg-main').clientWidth+1`).Bool() {
+		if !page.MustEval(`()=>q('#b .kg-app').scrollWidth<=q('#b .kg-app').clientWidth+1&&q('#b .kg-nb-scroll').scrollWidth<=q('#b .kg-nb-scroll').clientWidth+1`).Bool() {
 			t.Fatal(theme, "horizontal overflow")
 		}
 		if dir := os.Getenv("AURAGO_KAGGLE_SCREENSHOTS"); dir != "" {

@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
+	"sort"
 	"strings"
 	"testing"
 
@@ -50,9 +52,14 @@ func TestAudioPlayerAssets(t *testing.T) {
 	for _, want := range []string{
 		"'audio-player'",
 		"/js/desktop/apps/audio-player.js",
+		"/js/desktop/apps/audio-player-kit.js",
+		"/js/desktop/apps/audio-player-tags.js",
+		"/js/desktop/apps/audio-player-library.js",
+		"/js/desktop/apps/audio-player-engine.js",
 		"/js/desktop/apps/audio-player-eq.js",
 		"/js/desktop/apps/audio-player-visualizer.js",
-		"/js/desktop/apps/audio-player-tags.js",
+		"/js/desktop/apps/audio-player-views.js",
+		"/js/desktop/apps/audio-player-panels.js",
 		"/css/desktop-app-audio-player.css",
 	} {
 		if !strings.Contains(loader, want) {
@@ -90,58 +97,49 @@ func TestAudioPlayerAssets(t *testing.T) {
 		t.Fatal("audio files must open in the player window instead of the gallery lightbox")
 	}
 
-	player := readDesktopAssetText(t, "js/desktop/apps/audio-player.js")
-	for _, want := range []string{
-		"window.AudioPlayerApp",
-		"window.AudioPlayerEQ",
-		"createMediaElementSource",
-		"createAnalyser",
-		"window.AuraDesktopMediaSession",
-		"/api/desktop/files?",
-		"desktop.audio_player_queue_count",
-		`data-shuffle aria-label="${esc(t('desktop.audio_player_shuffle'))}"`,
-		`data-prev aria-label="${esc(t('desktop.audio_player_previous'))}"`,
-		`data-play aria-label="${esc(t('desktop.audio_player_play'))}"`,
-		`data-next aria-label="${esc(t('desktop.audio_player_next'))}"`,
-		"data-eq-toggle",
-		"data-eq-panel",
+	// Files that are loaded on demand are named only inside the modules.
+	for file, wants := range map[string][]string{
+		"js/desktop/apps/audio-player.js":            {"window.AudioPlayerApp", "window.AudioPlayerEQ", "window.AuraDesktopMediaSession", "data-shuffle", "data-prev", "data-play", "data-next", "data-eq-toggle"},
+		"js/desktop/apps/audio-player-engine.js":     {"createMediaElementSource", "createAnalyser"},
+		"js/desktop/apps/audio-player-library.js":    {"/api/desktop/files?", "audio-player-analysis-worker.js", "readM3U", "writeM3U"},
+		"js/desktop/apps/audio-player-panels.js":     {"data-eq-panel", "/img/audio-player/"},
+		"js/desktop/apps/audio-player-eq.js":         {"AudioPlayerEQ = api", "createBiquadFilter", "aurago.audio-player.eq.v1", "buildChain", "computeCurve"},
+		"js/desktop/apps/audio-player-visualizer.js": {"audio-player-visualizer-2d.js", "failIfMajorPerformanceCaveat"},
+		"js/desktop/apps/audio-player-tags.js":       {"readID3v2", "TIT2", "TPE1", "TALB", "APIC"},
+		"css/desktop-app-audio-player.css":           {".vd-player-canvas", ".vd-player-queue", ".vd-player-seek"},
 	} {
-		if !strings.Contains(player, want) {
-			t.Fatalf("audio player implementation missing marker %q", want)
+		text := readDesktopAssetText(t, file)
+		if file == "js/desktop/apps/audio-player-visualizer.js" {
+			text += readDesktopAssetText(t, "js/desktop/apps/audio-player-viz-gl.js")
+		}
+		for _, want := range wants {
+			if !strings.Contains(text, want) {
+				t.Fatalf("%s is missing marker %q", file, want)
+			}
 		}
 	}
+}
 
-	eqEngine := readDesktopAssetText(t, "js/desktop/apps/audio-player-eq.js")
-	for _, want := range []string{
-		"AudioPlayerEQ = api",
-		"createBiquadFilter",
-		"aurago.audio-player.eq.v1",
-		"buildChain",
-		"computeCurve",
-	} {
-		if !strings.Contains(eqEngine, want) {
-			t.Fatalf("audio player EQ engine missing marker %q", want)
-		}
-	}
+// Every scene needs a picture in the chooser and a name in the texts.
+func TestAudioPlayerScenes(t *testing.T) {
+	t.Parallel()
 
 	visualizer := readDesktopAssetText(t, "js/desktop/apps/audio-player-visualizer.js")
-	for _, want := range []string{"'bars'", "'radial'", "'wave'", "'nebula'", "'horizon'", "getByteFrequencyData", "getByteTimeDomainData"} {
-		if !strings.Contains(visualizer, want) {
-			t.Fatalf("audio player visualizer missing marker %q", want)
-		}
+	list := regexp.MustCompile(`const MODES = Object\.freeze\(\[([^\]]+)\]`).FindStringSubmatch(visualizer)
+	if list == nil {
+		t.Fatal("scene list missing")
 	}
-
-	tags := readDesktopAssetText(t, "js/desktop/apps/audio-player-tags.js")
-	for _, want := range []string{"parseID3v2", "TIT2", "TPE1", "TALB", "APIC"} {
-		if !strings.Contains(tags, want) {
-			t.Fatalf("audio player tag reader missing marker %q", want)
-		}
+	modes := regexp.MustCompile(`'([a-z]+)'`).FindAllStringSubmatch(list[1], -1)
+	if len(modes) != 10 {
+		t.Fatalf("expected 10 scenes, got %d", len(modes))
 	}
-
-	css := readDesktopAssetText(t, "css/desktop-app-audio-player.css")
-	for _, want := range []string{".vd-player-canvas", ".vd-player-queue", ".vd-player-seek-fill"} {
-		if !strings.Contains(css, want) {
-			t.Fatalf("audio player CSS missing marker %q", want)
+	words := readMergedLangMap(t, "en")
+	for _, mode := range modes {
+		if _, err := Content.ReadFile("img/audio-player/" + mode[1] + ".webp"); err != nil {
+			t.Fatalf("scene %s has no embedded picture: %v", mode[1], err)
+		}
+		if words["desktop.audio_player_mode_"+mode[1]] == "" {
+			t.Fatalf("scene %s has no name", mode[1])
 		}
 	}
 }
@@ -151,9 +149,8 @@ func TestAudioPlayerKeepsFrameUpdatesOffThePlaylist(t *testing.T) {
 
 	// The visualizer writes --pl-pulse on every frame. A custom property is
 	// inherited, so writing it on the player root invalidates the style of the
-	// whole player subtree - with a long playlist that is thousands of queue
-	// nodes per frame and the entire desktop stalls. The pulse belongs to the
-	// glow, which is an empty element.
+	// whole player subtree on every frame and the entire desktop stalls. The
+	// pulse belongs to the glow, which is an empty element.
 	player := readDesktopAssetText(t, "js/desktop/apps/audio-player.js")
 	if !strings.Contains(player, "glow: host.querySelector('.vd-player-glow')") {
 		t.Fatal("audio player must keep a reference to the glow element")
@@ -173,31 +170,22 @@ func TestAudioPlayerKeepsFrameUpdatesOffThePlaylist(t *testing.T) {
 
 	// The stage must honour the shell's animation switch like every other
 	// animated part of the desktop, otherwise a calm desktop still runs a 60 fps
-	// canvas loop as soon as the player is opened.
-	visualizer := readDesktopAssetText(t, "js/desktop/apps/audio-player-visualizer.js")
-	for _, want := range []string{
-		"document.body.dataset.animations === 'false'",
-		"function motionAllowed()",
-		"reduced: !motionAllowed()",
-		"attributeFilter: ['data-animations']",
+	// canvas loop as soon as the player is opened. Its cost is fill rate, so
+	// both renderers also limit their backing store and pace their frames.
+	for file, wants := range map[string][]string{
+		"js/desktop/apps/audio-player-visualizer.js": {
+			"document.body.dataset.animations === 'false'", "function motionAllowed(", "attributeFilter: ['data-animations']", "IDLE_FRAME_MS",
+		},
+		"js/desktop/apps/audio-player-visualizer-2d.js": {
+			"document.body.dataset.animations === 'false'", "reduced: !motionAllowed()", "attributeFilter: ['data-animations']",
+			"ratio = Math.sqrt(MAX_BACKING_PIXELS / (width * height));", "function frameInterval()", "IDLE_FRAME_MS", "buildAtmosphereLayer(",
+		},
 	} {
-		if !strings.Contains(visualizer, want) {
-			t.Fatalf("audio player visualizer missing motion marker %q", want)
-		}
-	}
-
-	// The stage's cost is fill rate. A backing store that follows the screen's
-	// pixel ratio, an unpaced loop on a 144 Hz screen, a filter on the canvas or
-	// a backdrop blur over it each made the whole desktop lag while it played.
-	for _, want := range []string{
-		"MAX_BACKING_PIXELS",
-		"ratio = Math.sqrt(MAX_BACKING_PIXELS / (width * height));",
-		"function frameInterval()",
-		"IDLE_FRAME_MS",
-		"buildAtmosphereLayer(",
-	} {
-		if !strings.Contains(visualizer, want) {
-			t.Fatalf("audio player visualizer missing frame budget marker %q", want)
+		text := readDesktopAssetText(t, file)
+		for _, want := range wants {
+			if !strings.Contains(text, want) {
+				t.Fatalf("%s is missing motion or frame budget marker %q", file, want)
+			}
 		}
 	}
 	if strings.Contains(css, "backdrop-filter") {
@@ -209,63 +197,55 @@ func TestAudioPlayerKeepsFrameUpdatesOffThePlaylist(t *testing.T) {
 	}
 }
 
+// Every text the player asks for must exist in every language, with the same
+// placeholders as the English one.
 func TestAudioPlayerTranslations(t *testing.T) {
 	t.Parallel()
 
-	keys := []string{
-		"desktop.app_audio_player",
-		"desktop.audio_player_no_track",
-		"desktop.audio_player_play",
-		"desktop.audio_player_pause",
-		"desktop.audio_player_next",
-		"desktop.audio_player_previous",
-		"desktop.audio_player_shuffle",
-		"desktop.audio_player_repeat_off",
-		"desktop.audio_player_repeat_all",
-		"desktop.audio_player_repeat_one",
-		"desktop.audio_player_mute",
-		"desktop.audio_player_unmute",
-		"desktop.audio_player_volume",
-		"desktop.audio_player_seek",
-		"desktop.audio_player_queue",
-		"desktop.audio_player_queue_count",
-		"desktop.audio_player_queue_empty",
-		"desktop.audio_player_reload",
-		"desktop.audio_player_mode_bars",
-		"desktop.audio_player_mode_radial",
-		"desktop.audio_player_mode_wave",
-		"desktop.audio_player_mode_nebula",
-		"desktop.audio_player_mode_horizon",
-		"desktop.audio_player_visualizer",
-		"desktop.audio_player_eq",
-		"desktop.audio_player_eq_short",
-		"desktop.audio_player_eq_enable",
-		"desktop.audio_player_eq_reset",
-		"desktop.audio_player_eq_close",
-		"desktop.audio_player_eq_presets",
-		"desktop.audio_player_eq_profiles",
-		"desktop.audio_player_eq_custom",
-		"desktop.audio_player_eq_profile_placeholder",
-		"desktop.audio_player_eq_save",
-		"desktop.audio_player_eq_delete",
-		"desktop.audio_player_eq_saved",
-		"desktop.audio_player_eq_deleted",
-		"desktop.audio_player_eq_name_required",
-		"desktop.audio_player_eq_limit_reached",
-		"desktop.audio_player_eq_band",
-		"desktop.audio_player_eq_preset_flat",
-		"desktop.audio_player_eq_preset_bass_boost",
-		"desktop.audio_player_eq_preset_electronic",
-		"desktop.audio_player_eq_preset_rock",
-		"desktop.audio_player_eq_preset_pop",
-		"desktop.audio_player_eq_preset_vocal",
-		"desktop.audio_player_eq_preset_acoustic",
-		"desktop.audio_player_eq_preset_jazz",
-		"desktop.audio_player_eq_preset_classical",
-		"desktop.audio_player_eq_preset_late_night",
-		"desktop.audio_player_unknown_artist",
+	const prefix = "desktop.audio_player_"
+	files, err := filepath.Glob(filepath.Join("js", "desktop", "apps", "audio-player*.js"))
+	if err != nil || len(files) == 0 {
+		t.Fatalf("player modules missing: %v", err)
 	}
-	for _, lang := range []string{"cs", "da", "de", "el", "en", "es", "fr", "hi", "it", "ja", "nl", "no", "pl", "pt", "sv", "zh"} {
+	wanted := map[string]bool{"desktop.app_audio_player": true}
+	call := regexp.MustCompile(`\btr\(([^()]*?)[,)]`)
+	word := regexp.MustCompile(`'([a-z0-9_]+)'`)
+	for _, file := range files {
+		data, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, match := range call.FindAllStringSubmatch(string(data), -1) {
+			for _, key := range word.FindAllStringSubmatch(match[1], -1) {
+				// 'mode_' + mode: the parts below complete such names.
+				if !strings.HasSuffix(key[1], "_") {
+					wanted[prefix+key[1]] = true
+				}
+			}
+		}
+		for _, key := range regexp.MustCompile(`desktop\.audio_player_[a-z0-9_]+`).FindAllString(string(data), -1) {
+			if !strings.HasSuffix(key, "_") {
+				wanted[key] = true
+			}
+		}
+	}
+	for start, ends := range map[string]string{
+		"": "now songs albums artists folders favourites history queue lyrics sound visuals", "sort_": "folder title artist album newest length",
+		"history_": "recent top", "repeat_": "off all one", "space_": "room club hall cathedral", "quality_": "auto low medium high ultra",
+		"mode_": "singularity ferro fluid nebula bars tunnel horizon aurora mandala cover",
+	} {
+		for _, end := range strings.Fields(ends) {
+			wanted[prefix+start+end] = true
+		}
+	}
+	placeholder := regexp.MustCompile(`\{\{\w+\}\}`)
+	marks := func(text string) string {
+		found := placeholder.FindAllString(text, -1)
+		sort.Strings(found)
+		return strings.Join(found, " ")
+	}
+	var english map[string]string
+	for _, lang := range []string{"en", "cs", "da", "de", "el", "es", "fr", "hi", "it", "ja", "nl", "no", "pl", "pt", "sv", "zh"} {
 		path := filepath.Join("lang", "desktop", lang+".json")
 		data, err := os.ReadFile(path)
 		if err != nil {
@@ -275,16 +255,15 @@ func TestAudioPlayerTranslations(t *testing.T) {
 		if err := json.Unmarshal(data, &values); err != nil {
 			t.Fatalf("parse %s: %v", path, err)
 		}
-		for _, key := range keys {
+		if english == nil {
+			english = values
+		}
+		for key := range wanted {
 			if strings.TrimSpace(values[key]) == "" {
-				t.Fatalf("%s missing non-empty %s", path, key)
+				t.Errorf("%s missing non-empty %s", path, key)
+			} else if marks(values[key]) != marks(english[key]) {
+				t.Errorf("%s: %s has other placeholders than the English text", path, key)
 			}
-		}
-		if !strings.Contains(values["desktop.audio_player_queue_count"], "{{count}}") {
-			t.Fatalf("%s queue count must keep the {{count}} placeholder", path)
-		}
-		if !strings.Contains(values["desktop.audio_player_eq_band"], "{{freq}}") {
-			t.Fatalf("%s eq band label must keep the {{freq}} placeholder", path)
 		}
 	}
 }

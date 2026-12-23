@@ -61,10 +61,15 @@ of saved profiles and an icon-only **+** button (**Create serial profile**). Sel
 a profile and use its **Connect** button to open the session.
 
 While a serial session runs, the status bar under the console shows the state
-(Ready, Connecting, Online, Offline or Error), the protocol label **Serial**, the
-profile name as the target and, once online, the session time. The terminal size
-is not shown for serial sessions. The phosphor switch in the status bar works as
-it does for SSH sessions.
+(Ready, Connecting, Connected, Disconnected or Error), the protocol label **Serial**,
+the profile name as the target and, once connected, the session time. The terminal
+size is not shown for serial sessions. The phosphor switch in the status bar works
+as it does for SSH sessions.
+
+The serial terminal has the same context menu (right click or the Menu key), find
+bar (Ctrl+Shift+F) and text size keys (Ctrl+Plus, Ctrl+Minus, Ctrl+0) as the SSH
+terminal. **Disconnect** in the serial view also ends a connection that is still
+connecting.
 
 ### Profile options
 

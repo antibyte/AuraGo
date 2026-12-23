@@ -51,7 +51,7 @@ func TestRealtimeMemoryAnalysisCompletionBoundaries(t *testing.T) {
 		{name: "empty arrays", content: emptyRealtimeExtraction, wantCalls: 1},
 		{name: "empty content", content: "", wantCalls: 2},
 		{name: "malformed", content: "{broken", wantCalls: 2},
-		{name: "null arrays", content: `{"facts":null,"preferences":[],"corrections":[],"pending_actions":[]}`, wantCalls: 2},
+		{name: "null arrays", content: `{"facts":null,"preferences":[],"corrections":[],"pending_actions":[]}`, wantCalls: 1},
 		{name: "missing arrays", content: `{}`, wantCalls: 2},
 		{name: "invalid fact", content: `{"facts":[{"content":"","category":"fact","confidence":2}],"preferences":[],"corrections":[],"pending_actions":[]}`, wantCalls: 2},
 		{name: "quote only in the assistant text", content: validRealtimeExtraction, quote: "Assistant source marker", wantCalls: 1},

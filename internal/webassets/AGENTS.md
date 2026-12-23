@@ -12,11 +12,13 @@ integration and versioned HTTP serving. See `documentation/web-assets.md`.
 - Verify every file before use; keep reads under `os.Root` and manifest paths.
   Reject archive links, traversal, duplicates, modes and size/count violations.
   Serialize installs; publish a verified directory atomically. Keep old sets.
-- Archives are bounded to 1.5 GiB. Expanded resources are bounded to 3 GiB
-  and 25,000 files. Packaging, installation and verification share these limits.
+- Keep each compressed archive strictly below 2 GiB for GitHub Releases.
+  `Pin.ValidateForInstall` checks the limit before the packer renames its
+  temporary archive (including `-stage=`) and before installation reads data.
+  Expanded resources remain bounded to 3 GiB and 25,000 files.
   File count and expanded size errors report the total and the limit.
-  The packer uses gzip's default compression level. Oversized archives report
-  their byte count and limit separately from invalid pins, before reading data.
+  The packer hashes the gzip stream at the default compression level. Oversized
+  archives report their byte count and limit separately from invalid pins.
 - Set `Default` once before services start. Installation never hot-swaps captured
   templates or the active filesystem; restart activates the matching set.
 - A plain `--healthcheck` probes the running server without opening a local
@@ -27,8 +29,7 @@ integration and versioned HTTP serving. See `documentation/web-assets.md`.
 - QR caption fallbacks and their licences under `ui/fonts/qr/` belong to the verified external set. `QRRenderOptions` resolves only fixed catalog font IDs through that namespace; no CWD or network fallback and no large font embed. Read `ui/fonts/qr/AGENTS.md` before changing the font manifest.
 - Keep tests runnable with `go test ./internal/webassets ./cmd/assetpack`.
   `scripts/check-web-assets.mjs` checks embedded resources separately from
-  external assets. It allows 500 KB for Forma and 16 MB for other first-party
-  embeds, with a 1 MB recovery-page cap and a 200 MB stripped-binary cap (decimal).
+  external assets. See `scripts/AGENTS.md` for the current embed and binary budgets.
 - `ui.Content` and per-package test fixtures are test inputs, never production
   fallback sources. Maintain missing-set behavior for Desktop and Game Maker.
 

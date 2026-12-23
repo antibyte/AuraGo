@@ -24,6 +24,7 @@ from PIL import Image, ImageDraw, ImageFilter
 HERE = os.path.dirname(os.path.abspath(__file__))
 BASE, NORM, ORM = 2048, 1024, 512
 ROBE = (0.29, 0.35)
+GLASS = (0.66, 0.76)
 
 
 def glb(path):
@@ -96,11 +97,21 @@ def run(car, C, raw, work, out_dir):
         print("rough percentiles in region", np.percentile(ro[reg > 0.5], [5, 25, 50, 75, 95]).round(3))
     elif polys.get("man"):
         m *= 1 - np.asarray(polymask(polys["man"], BASE).filter(ImageFilter.MaxFilter(5)), np.float32) / 255
+    glass = np.zeros_like(m)
+    if polys.get("glass"):  # a window the generator painted: only its darker texels, the bodywork around it stays
+        reg = np.asarray(polymask(polys["glass"], BASE).filter(ImageFilter.MaxFilter(3)), np.float32) / 255
+        lo, hi = P.get("glassLevel", GLASS)
+        glass = reg * (1 - smooth(mx, lo, hi))
+        m = m * (1 - glass)
     lens = np.asarray(polymask(polys["head"] + polys["brake"], BASE), np.float32) / 255
     m *= 1 - lens
     ref = np.median(mx[m > 0.9])
     v = np.clip(mx / ref, 0, 1.0) ** 0.85  # shading of the paint without its colour
     out = m[..., None] * v[..., None] + (1 - m[..., None]) * rgb
+    if polys.get("glass"):
+        k = glass[..., None]
+        tint = np.array([0.026, 0.030, 0.036]) + 0.05 * np.clip((mx[..., None] - 0.35) / 0.3, 0, 1)
+        out = out * (1 - k) + k * tint
     if polys["brake"]:
         bk = np.asarray(polymask(polys["brake"], BASE), np.float32)[..., None] / 255
         lum = rgb.mean(2, keepdims=True)
@@ -112,6 +123,10 @@ def run(car, C, raw, work, out_dir):
     nrm = I["normal"].convert("RGB").resize((NORM, NORM), Image.LANCZOS)
     rm = np.asarray(I["rm"].convert("RGB").resize((ORM, ORM), Image.LANCZOS), np.float32) / 255
     rm[..., 0] = 1
+    if polys.get("glass"):
+        k = np.asarray(Image.fromarray((glass * 255).astype(np.uint8)).resize((ORM, ORM), Image.BOX), np.float32) / 255
+        rm[..., 1] = rm[..., 1] * (1 - k) + k * 0.2
+        rm[..., 2] *= 1 - k
     orm = Image.fromarray((rm * 255).astype(np.uint8), "RGB")
     g, bin_ = glb(os.path.join(work, f"{car}-geo.glb"))
     bin_ = bytearray(bin_[: g["buffers"][0]["byteLength"]])

@@ -15,7 +15,7 @@
     const resolveHistory = (entry, s) => { const h = entry && entry.history; return (h && typeof s === 'string' && h[s]) || (h && h.default) || { points: [], source: 'ring' }; };
 
     const DEG_C = String.fromCodePoint(0xb0) + 'C';
-    const FAMILIES = ['glass', 'tactile', 'minimal', 'instrument', 'placeholder'], PALETTES = ['theme', 'dark', 'light', 'custom'], MOTIONS = ['full', 'reduced', 'none'];
+    const FAMILIES = ['glass', 'aurora', 'minimal', 'blueprint', 'tactile', 'clay', 'instrument', 'deco', 'placeholder'], PALETTES = ['theme', 'dark', 'light', 'custom'], MOTIONS = ['full', 'reduced', 'none'];
     const LAB_STATES = ['off', 'on', 'pending', 'disabled', 'unavailable', 'stale', 'readonly', 'error', 'alert', 'min', 'max', 'focus', 'mid', 'armed', 'drag', 'colour', 'dimonly', 'open'];
     const PRIM_VARIANTS = { toggle: ['default'], rocker: ['default'], pushButton: ['chip', 'tile'], slider: ['h', 'v'], knob: ['ring', 'knob'], stepper: ['default'], segmented: ['default'], numeral: ['default'], segReadout: ['default'], arcGauge: ['default'], needleGauge: ['default'], bar: ['h', 'v', 'tank'], lamp: ['default'], badge: ['default'], iconBadge: ['default'], sparkline: ['default'], frame: ['default'], sheet: ['default'], colourWheel: ['default'], ctStrip: ['default'] };
     const LAB_WIDGET_SIZES = { entity: ['1x1', '2x1'] }, CELL = 96, GAP = 12;
@@ -113,7 +113,7 @@
     }
 
     function buildPanel(E, p) {
-        const root = E.el('section', { class: 'hd-lab-panel hd-root hd-backdrop', 'data-hd-host': p.palette === 'theme' ? 'desktop' : 'kiosk', 'data-hd-family': p.family, 'data-hd-palette': p.palette,
+        const root = E.el('section', { class: 'hd-lab-panel hd-root hd-backdrop', 'data-hd-host': p.palette === 'theme' ? 'desktop' : 'kiosk', ...(E.themes.has(p.family) ? E.themes.attrs(p.family) : { 'data-hd-family': p.family }), 'data-hd-palette': p.palette,
             'data-hd-scheme': p.scheme, 'data-hd-motion': p.motion, 'data-hd-mode': 'view', 'data-hd-density': 'comfortable', 'data-hd-backdrop': p.backdrop,
             'data-hd-ease': p.ease === 'fallback' ? 'fallback' : null });
         if (p.palette === 'custom') E.colour.applyPalette(root, E.colour.solvePalette({ accent: '#' + p.accent, surface_hue: p.hue, scheme: p.scheme }).tokens);

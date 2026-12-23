@@ -14,7 +14,8 @@ import (
 // names, so that the inclusion scan (P4a-8) selects the module; an empty
 // program would include nothing. Part E adds "exceptions".
 var uses = map[string]string{
-	"llm": "If LlmLoad(\"local\") Then Print LlmGenerate(\"Hi!\")\nLlmUnload\n",
+	"text": `Print Join(Split("a,b", ","), "-")` + "\n",
+	"llm":  "If LlmLoad(\"local\") Then Print LlmGenerate(\"Hi!\")\nLlmUnload\n",
 	"particles": "Dim e As Integer = CreateParticles(500, 0)\n" +
 		"ParticleRate e, 40, 1.5, 0.2\n" +
 		"ParticleMotion e, 80, 270, 30, 0, 120, 0.3\n" +
@@ -120,6 +121,14 @@ var uses = map[string]string{
 	"qbsound": "'$DIALECT: QB\n" +
 		"SOUND 440, 2\n" +
 		"PLAY \"MB CDE\"\n",
+	"tasks": `Async Function ReadNumber() As Task(Of Integer)
+    Return 42
+End Function
+Dim pending As TaskBase = ReadNumber()
+pending.Wait()
+Print pending.Done
+Print Await ReadNumber()
+`,
 	"threads": "Function Sq(n As Integer) As Integer\n" +
 		"    Return n * n\n" +
 		"End Function\n" +
@@ -171,7 +180,11 @@ func TestModulesCompile(t *testing.T) {
 		text := strings.ToLower(m.Text)
 		for _, n := range m.Names {
 			n = strings.ToLower(n)
-			if !strings.Contains(text, "public class "+n) && !strings.Contains(text, "public type "+n) &&
+			if m.Name == "text" {
+				// Builtins bind the internal prelude procedures by their prefixed names.
+				n = "__" + n
+			}
+			if !strings.Contains(text, "public mustinherit class "+n) && !strings.Contains(text, "public class "+n) && !strings.Contains(text, "public type "+n) &&
 				!strings.Contains(text, "public sub "+n+"(") && !strings.Contains(text, "public function "+n+"(") {
 				t.Errorf("%s: no Public declaration of %s", m.Name, n)
 			}

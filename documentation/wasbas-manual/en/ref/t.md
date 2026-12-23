@@ -82,6 +82,46 @@ Tan(0.5) * 1000 rounded down = 546
 #### See also
 [[Atn]] · [[Sin]] · [[Cos]] · [[Sqr]] · [[math]]
 
+## Task {#ref-task}
+
+`Dim pending As Task(Of Integer) = Compute(21)` stores the handle returned by an [[ref-async]] function. Use [[ref-await]] to read the result. `Done` advances the queue. `IsCompleted`, `IsFaulted` and `IsCanceled` read the status. `Wait()` waits for completion. `Cancel()` requests cancellation.
+
+### Task.New {#cls-task-new}
+
+`New Task(Of Integer)(Function() 42)` queues a callback. An async procedure creates its task automatically.
+
+### Task.Result {#cls-task-result}
+
+Reads the result, waiting if necessary. Repeated reads return the stored value or raise the stored exception.
+
+## TaskBase {#cls-taskbase}
+
+The common base of all tasks. Use it when the result type is unimportant.
+
+### TaskBase.Cancel {#cls-taskbase-cancel}
+
+`pending.Cancel()` requests cancellation. A suspended task runs its cleanup when it resumes.
+
+### TaskBase.Done {#cls-taskbase-done}
+
+Gives the queue a turn when called from the main program and returns whether the task has finished.
+
+### TaskBase.IsCanceled {#cls-taskbase-iscanceled}
+
+Returns `True` if cancellation was requested before completion.
+
+### TaskBase.IsCompleted {#cls-taskbase-iscompleted}
+
+Returns `True` after success, failure or completed cancellation. Reading this property leaves the queue untouched.
+
+### TaskBase.IsFaulted {#cls-taskbase-isfaulted}
+
+Returns `True` if an exception ended the task. Read `Result` to raise the exception.
+
+### TaskBase.Wait {#cls-taskbase-wait}
+
+`pending.Wait()` waits for completion. Use `Await pending` to propagate a failure.
+
 ## TextSize {#ref-textsize}
 
 {{signatures TextSize}}
@@ -1527,15 +1567,14 @@ copies every field.
 
 #### Parameters
 - *name* — the name of the type. Use it in `Dim` like any other type name.
-- *field* — the name of a field, followed by `As` and its type. A field can have a basic type, another `Type`, or a fixed
-  array, written with bounds such as `values(1 To 3) As Integer`.
+- *field* — the name of a field, followed by `As` and its type. A field can have a basic type, another `Type`, or an
+  array with fixed bounds such as `values(1 To 3) As Integer` or dynamic bounds such as `values() As Integer`.
 - *member* — a `Sub New`, `Sub`, `Function`, `Property`, `Operator` or `Const`. The chapters [[user-types]] and
   [[enums-operators]] show them.
 
 #### Errors
 - Compile error [[WB1019]] when the `Type` stands inside a `Sub` or `Function`.
 - Compile error [[WB1029]] when a field has no `As` clause.
-- Compile error [[WB1010]] when a field is a dynamic array, written with `()`. A field needs fixed bounds.
 - Compile error [[WB1031]] when the `Type` has an `Inherits` clause. Only a `Class` can inherit.
 
 #### Remarks

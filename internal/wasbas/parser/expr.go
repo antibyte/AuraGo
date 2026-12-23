@@ -33,6 +33,10 @@ func binaryOp(k lexer.Kind) (ast.BinaryOp, int) {
 		return ast.BinAndAlso, 5
 	case lexer.AMP:
 		return ast.BinConcat, 8
+	case lexer.SHL:
+		return ast.BinShl, 8
+	case lexer.SHR:
+		return ast.BinShr, 8
 	case lexer.PLUS:
 		return ast.BinAdd, 9
 	case lexer.MINUS:
@@ -122,10 +126,34 @@ func (p *parser) parseUnary() ast.Expr {
 
 func (p *parser) parsePrimary() ast.Expr {
 	t := p.cur()
+	if (t.Kind == lexer.INT || t.Kind == lexer.STRING) && !p.qb {
+		if name := scalarSuffix(t.Suffix); name != "" {
+			p.next()
+			b := ast.Base{S: t.Span}
+			return &ast.CastExpr{Base: b, Kind: ast.CastCType, X: &ast.StringLit{Base: b, Value: t.Text}, Type: &ast.TypeRef{Base: b, Name: &ast.Ident{Base: b, Name: name}}}
+		}
+	}
 	if x, ok := p.parseP4aPrimary(t); ok {
 		return x
 	}
 	switch t.Kind {
+	case lexer.INTERPOLATED:
+		p.next()
+		return p.interpolate(t)
+	case lexer.DOT:
+		if p.withName != "" {
+			return p.postfix(p.withIdent(t))
+		}
+	case lexer.IF:
+		p.next()
+		p.expect(lexer.LPAREN, "'('")
+		cond := p.parseExpr()
+		p.expect(lexer.COMMA, "','")
+		yes := p.parseExpr()
+		p.expect(lexer.COMMA, "','")
+		no := p.parseExpr()
+		p.expect(lexer.RPAREN, "')'")
+		return &ast.IfExpr{Base: ast.Base{S: p.span(t.Span.Start)}, Cond: cond, Then: yes, Else: no}
 	case lexer.INT:
 		p.next()
 		v, _ := lexer.IntValue(t.Text)
@@ -144,6 +172,9 @@ func (p *parser) parsePrimary() ast.Expr {
 		if p.qb && isWord(t, "err") && p.peekKind(1) != lexer.DOT {
 			return errNumber(p.next())
 		}
+		if p.awaitAhead() {
+			return p.awaitExpr()
+		}
 		if p.threadStart() {
 			return p.parseThreadExpr()
 		}
@@ -151,6 +182,17 @@ func (p *parser) parsePrimary() ast.Expr {
 	case lexer.LPAREN:
 		p.next()
 		x := p.parseExpr()
+		if !p.qb && p.got(lexer.COMMA) {
+			items := []ast.Expr{x}
+			for {
+				items = append(items, p.parseExpr())
+				if !p.got(lexer.COMMA) {
+					break
+				}
+			}
+			p.expect(lexer.RPAREN, "')'")
+			return p.postfixDot(&ast.TupleExpr{Base: ast.Base{S: p.span(t.Span.Start)}, Items: items})
+		}
 		p.expect(lexer.RPAREN, "')'")
 		return p.postfixDot(&ast.ParenExpr{Base: ast.Base{S: p.span(t.Span.Start)}, X: x})
 	}

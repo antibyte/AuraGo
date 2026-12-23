@@ -37,7 +37,17 @@ func CanonicalSpelling(k Kind) (string, bool) {
 
 // Keywords returns every keyword's canonical spelling, sorted case-insensitively.
 func Keywords() []string {
-	out := make([]string, 0, len(spellings))
+	return KeywordsForDialect(false)
+}
+
+// KeywordsForDialect includes modern contextual words only in modern files.
+func KeywordsForDialect(qb bool) []string {
+	var out []string
+	// Contextual words are offered by the editor and LSP even though the
+	// lexer can also read them as user-defined names.
+	if !qb {
+		out = []string{"AddHandler", "AddressOf", "Async", "Await", "Delegate", "Event", "Iterator", "Namespace", "RaiseEvent", "RemoveHandler", "Using", "With", "Yield"}
+	}
 	for k := keywordBeg + 1; k < keywordEnd; k++ {
 		if s, ok := spellings[k]; ok {
 			out = append(out, s)

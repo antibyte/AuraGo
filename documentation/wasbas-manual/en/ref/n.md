@@ -606,3 +606,20 @@ Print b.Size
 
 #### See also
 [[New]] · [[Is]] · [[classes]] · [[runtime-errors]]
+
+## Namespace {#ref-namespace}
+
+*Keyword*
+
+`Namespace Name ... End Namespace` groups declarations under a name. Use the name as a qualifier, for example `Model.Point`. Nest blocks or use `Namespace Model.Geometry`. An import can give the inner scope another name with `Import G = Model.Geometry`.
+
+```basic
+Namespace Model
+    Public Class Point
+        Public X As Integer
+    End Class
+End Namespace
+Dim p As New Model.Point
+p.X = 3
+Print p.X
+```

@@ -256,6 +256,17 @@ check('host app: a worker that overruns its deadline is terminated and reported'
     assert.equal(a.sent('time').length, 0);
 });
 
+check('host app: a code-scene worker gets the start time of the player, its own code only the build deadline', async () => {
+    const HELLO = 20011, BUILD = 20022, asked = [];
+    const a = makeApp({
+        limits: { helloDeadlineMs: HELLO, sceneBuildDeadlineMs: BUILD },
+        env: { setTimer: (fn, ms) => { asked.push(ms); return setTimeout(fn, ms); } }
+    });
+    await loaded(a);
+    assert.equal(asked.filter(ms => ms === HELLO).length, 2, 'the player and the code scene start with the same allowance');
+    assert.equal(asked.filter(ms => ms === BUILD).length, 1, 'the scene code has the whole build deadline and no more');
+});
+
 const failing = src => bundleScene(src, 'bad');
 check('host app: a code scene that fails to build is reported, its scene shows a placeholder', async () => {
     for (const [src, pattern] of [

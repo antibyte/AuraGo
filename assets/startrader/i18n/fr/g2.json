@@ -92,7 +92,7 @@
   "startrader.admin.no_war": "Cette puissance n’est pas en guerre : aucune lettre n’est proposée.",
   "startrader.admin.buy": "Acheter",
   "startrader.admin.insure": "Assurance",
-  "startrader.admin.insure_note": "Ne paie qu’avec une capsule de sauvetage en Normal ou Difficile : la capsule te ramène dans la même coque avec ses équipements, si le contrat est en vigueur.",
+  "startrader.admin.insure_note": "Ne paie qu’avec une capsule de survie en Normal ou Difficile : la capsule te ramène dans la même coque avec ses équipements, si le contrat est en vigueur.",
   "startrader.admin.insured": "Police signée pour {amount}.",
   "startrader.admin.insured_until": "Assuré jusqu’au {date}",
   "startrader.admin.gate": "Laissez-passer",

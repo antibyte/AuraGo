@@ -23,7 +23,7 @@ func TestNormalizeSFTPRemotePathTreatsClientRootAsRemoteHome(t *testing.T) {
 		`Documents\notes\a.md`: "Documents/notes/a.md",
 	}
 	for raw, want := range cases {
-		got, err := normalizeSFTPRemotePath(raw)
+		got, err := normalizeSFTPRemotePath(raw, false)
 		if err != nil {
 			t.Fatalf("normalizeSFTPRemotePath(%q): %v", raw, err)
 		}
@@ -33,19 +33,19 @@ func TestNormalizeSFTPRemotePathTreatsClientRootAsRemoteHome(t *testing.T) {
 	}
 }
 
-func TestNormalizeSFTPRemotePathRejectsTraversalAndSensitiveAbsolutePaths(t *testing.T) {
+func TestNormalizeSFTPRemotePathRejectsTraversal(t *testing.T) {
 	t.Parallel()
 
 	for _, raw := range []string{
 		"../.ssh/authorized_keys",
 		"/../etc/passwd",
-		"/etc/shadow",
-		"/root/.ssh/id_rsa",
 		"~/.ssh/config",
 		"Documents/\x00secret",
 	} {
-		if got, err := normalizeSFTPRemotePath(raw); err == nil {
-			t.Fatalf("normalizeSFTPRemotePath(%q) = %q, want error", raw, got)
+		for _, filesystem := range []bool{false, true} {
+			if got, err := normalizeSFTPRemotePath(raw, filesystem); err == nil {
+				t.Fatalf("normalizeSFTPRemotePath(%q, %v) = %q, want error", raw, filesystem, got)
+			}
 		}
 	}
 }
@@ -66,7 +66,7 @@ func TestNormalizeSFTPRemotePathRejectsWindowsDriveAndUNCPaths(t *testing.T) {
 		`\\server\share`,
 		`\\server`,
 	} {
-		got, err := normalizeSFTPRemotePath(raw)
+		got, err := normalizeSFTPRemotePath(raw, false)
 		if err == nil {
 			t.Fatalf("normalizeSFTPRemotePath(%q) = %q, want error", raw, got)
 		}

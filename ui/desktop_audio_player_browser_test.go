@@ -69,7 +69,9 @@ func TestDesktopAudioPlayerWindowBrowser(t *testing.T) {
                 window.mediaFallbackOwner={};
                 AuraDesktopMediaSession.claim(mediaFallbackOwner,{priority:10,playbackState:'paused',metadata:{title:'Fallback player'},handlers:{play:()=>{}}});
             }
-            fixtureTheme('standard');aurora.openApp('audio-player',{path:'Music/galaga.mp3'});await new Promise(r=>setTimeout(r,600));
+            fixtureTheme('standard');aurora.openApp('audio-player',{path:'Music/galaga.mp3'});
+            const end=performance.now()+15000;
+            while(!(document.querySelector('.vd-player audio[data-live]')?.currentTime>0)&&performance.now()<end)await new Promise(r=>setTimeout(r,50));
         }`)
 
 		if issues := page.MustEval(`()=>{
@@ -80,27 +82,23 @@ func TestDesktopAudioPlayerWindowBrowser(t *testing.T) {
 			const win=player.closest('.vd-window');
 			if(!win)issues.push('player is not inside a desktop window');
 			if(win&&win.classList.contains('maximized'))issues.push('player window must not be maximized');
-			const items=[...document.querySelectorAll('.vd-player-queue-item')];
-			if(items.length!==1)issues.push('playlist must hold the folder tracks, got '+items.length);
+			const queue=[...AudioPlayerApp.instances.values()][0].queue;
+			if(queue.items.length!==1)issues.push('queue must hold the folder tracks, got '+queue.items.length);
 			const title=(document.querySelector('.vd-player-title')||{}).textContent||'';
 			if(!title.trim())issues.push('title must show the track, got '+title);
-			const queueTitle=(document.querySelector('.vd-player-queue-title')||{}).textContent||'';
-			if(!queueTitle.trim())issues.push('playlist entry must show the track');
 			const canvas=document.querySelector('.vd-player-canvas');
 			if(!canvas)issues.push('visualizer canvas missing');
 			else if(canvas.width<10||canvas.height<10)issues.push('visualizer canvas is not sized: '+canvas.width+'x'+canvas.height);
 			for(const sel of ['[data-play]','[data-next]','[data-prev]','[data-seek]','[data-volume]','[data-visualizer-mode]','[data-shuffle]','[data-repeat]','[data-eq-toggle]']){
 				if(!document.querySelector('.vd-player '+sel))issues.push('control missing: '+sel);
 			}
-			const pills=document.querySelectorAll('.vd-player [data-viz-pill]');
-			if(pills.length!==5)issues.push('expected 5 visualizer pills, got '+pills.length);
 			const overlaps=(a,b)=>a&&b&&a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
 			const volume=document.querySelector('.vd-player [data-volume]')?.getBoundingClientRect();
 			const speed=document.querySelector('.vd-player [data-speed]')?.getBoundingClientRect();
 			const eqBtn=document.querySelector('.vd-player [data-eq-toggle]')?.getBoundingClientRect();
-			const modeBtn=document.querySelector('.vd-player [data-visualizer-mode]')?.getBoundingClientRect();
-			if(overlaps(volume,speed))issues.push('volume slider overlaps playback speed control');
-			if(overlaps(speed,modeBtn))issues.push('speed overlaps visualizer mode button');
+			if(volume?.width&&speed?.width&&overlaps(volume,speed))issues.push('volume slider overlaps playback speed control');
+			const covers=(document.querySelector('.vd-player-title')||{}).getBoundingClientRect?.();
+			if(overlaps(covers,document.querySelector('.vd-player-bar')?.getBoundingClientRect()))issues.push('stage title overlaps the player bar');
 			if(overlaps(eqBtn,document.querySelector('.vd-player [data-prev]')?.getBoundingClientRect()))issues.push('eq toggle overlaps transport controls');
 			const root=player.getBoundingClientRect();
 			if(root.width<200||root.height<200)issues.push('player is too small: '+root.width+'x'+root.height);
@@ -110,7 +108,7 @@ func TestDesktopAudioPlayerWindowBrowser(t *testing.T) {
 			t.Fatalf("audio player at %dx%d: %s", viewport[0], viewport[1], issues)
 		}
 
-		// The spectrum must actually paint in every single one of the 5 renderers.
+		// Without a graphics card the 2D renderer draws the stage.
 		painted := page.MustEval(`async()=>{
 			const canvas=document.querySelector('.vd-player-canvas');
 			await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
@@ -125,8 +123,8 @@ func TestDesktopAudioPlayerWindowBrowser(t *testing.T) {
 		}
 
 		// Playback must start with the opened track.
-		if !page.MustEval(`()=>{const a=document.querySelector('.vd-player audio');return !!a&&!a.paused&&a.currentTime>0;}`).Bool() {
-			diag := page.MustEval(`()=>{const a=document.querySelector('.vd-player audio');if(!a)return 'no audio element';return JSON.stringify({src:a.src,paused:a.paused,currentTime:a.currentTime,readyState:a.readyState,error:a.error?a.error.code:0});}`).Str()
+		if !page.MustEval(`()=>{const a=document.querySelector('.vd-player audio[data-live]');return !!a&&!a.paused&&a.currentTime>0;}`).Bool() {
+			diag := page.MustEval(`()=>{const a=document.querySelector('.vd-player audio[data-live]');if(!a)return 'no audio element';return JSON.stringify({src:a.src,paused:a.paused,currentTime:a.currentTime,readyState:a.readyState,error:a.error?a.error.code:0});}`).Str()
 			t.Fatalf("audio did not start playing at %dx%d: %s", viewport[0], viewport[1], diag)
 		}
 		if !page.MustEval(`()=>!!document.querySelector('.vd-player.is-playing')`).Bool() {
@@ -143,16 +141,16 @@ func TestDesktopAudioPlayerWindowBrowser(t *testing.T) {
 
 		// The play button pauses and resumes again.
 		page.MustEval(`()=>document.querySelector('.vd-player [data-play]').click()`)
-		if !page.MustEval(`()=>{const a=document.querySelector('.vd-player audio');return !!a&&a.paused;}`).Bool() {
+		if !page.MustEval(`()=>{const a=document.querySelector('.vd-player audio[data-live]');return !!a&&a.paused;}`).Bool() {
 			t.Fatalf("play button must pause at %dx%d", viewport[0], viewport[1])
 		}
 		page.MustEval(`async()=>{document.querySelector('.vd-player [data-play]').click();await new Promise(r=>setTimeout(r,300));}`)
-		if !page.MustEval(`()=>{const a=document.querySelector('.vd-player audio');return !!a&&!a.paused&&a.currentTime>0;}`).Bool() {
+		if !page.MustEval(`()=>{const a=document.querySelector('.vd-player audio[data-live]');return !!a&&!a.paused&&a.currentTime>0;}`).Bool() {
 			t.Fatalf("play button must resume at %dx%d", viewport[0], viewport[1])
 		}
 		if viewport[0] > 800 {
 			page.MustEval(`async()=>{
-                const audio=document.querySelector('.vd-player audio');
+                const audio=document.querySelector('.vd-player audio[data-live]');
                 audio.dispatchEvent(new Event('waiting'));
                 if(AuraDesktopMediaSession.snapshot().status!=='buffering')throw Error('waiting must publish buffering');
                 audio.dispatchEvent(new Event('playing'));
@@ -171,18 +169,17 @@ func TestDesktopAudioPlayerWindowBrowser(t *testing.T) {
             }`)
 		}
 
-		// The visualizer mode cycles through all 5 distinct renderers and every mode paints non-empty pixels.
+		// Stepping through the scenes shows a new one each time, and every scene paints.
 		seenModes := map[string]bool{}
-		for i := 0; i < 5; i++ {
+		for i := 0; i < 10; i++ {
 			modeResult := page.MustEval(`async()=>{
 				const label=document.querySelector('.vd-player [data-visualizer-mode]').textContent.trim();
 				await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
 				const canvas=document.querySelector('.vd-player-canvas');
-				const ctx=canvas.getContext('2d');
-				const data=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+				const data=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
 				let painted=0;
 				for(let p=3;p<data.length;p+=4){if(data[p]>0)painted++;}
-				document.querySelector('.vd-player [data-visualizer-mode]').click();
+				document.querySelector('.vd-player [data-scene="1"]').click();
 				await new Promise(r=>setTimeout(r,90));
 				return {label,painted};
 			}`)
@@ -195,29 +192,22 @@ func TestDesktopAudioPlayerWindowBrowser(t *testing.T) {
 			}
 			seenModes[lbl] = true
 		}
-		if len(seenModes) != 5 {
-			t.Fatalf("visualizer mode must cycle through 5 distinct renderers, got %v", seenModes)
+		if len(seenModes) != 10 {
+			t.Fatalf("the stage must offer 10 distinct scenes, got %v", seenModes)
 		}
 
 		// Desktop E2E verification for visualizer pills & 8-band EQ presets/profiles.
 		if viewport[0] > 800 {
-			if dir := os.Getenv("AURAGO_BROWSER_ARTIFACT_DIR"); dir != "" {
-				if err := os.MkdirAll(dir, 0755); err != nil {
-					t.Fatal(err)
-				}
-				for _, m := range []string{"bars", "radial", "wave", "nebula", "horizon"} {
-					page.MustEval(fmt.Sprintf(`async()=>{document.querySelector('.vd-player [data-viz-pill=%q]').click();await new Promise(r=>setTimeout(r,260));}`, m))
-					page.MustScreenshot(filepath.Join(dir, fmt.Sprintf("audio-player-viz-%s.png", m)))
-				}
-			}
 			page.MustEval(`async()=>{
 				localStorage.removeItem('aurago.audio-player.eq.v1');
+				document.querySelector('.vd-player [data-visualizer-mode]').click();
+				if(document.querySelectorAll('.vd-player [data-viz-pill]').length!==10)throw Error('the scene chooser must show 10 scenes');
 				document.querySelector('.vd-player [data-viz-pill="nebula"]').click();
 				await new Promise(r=>setTimeout(r,80));
 				if(!document.querySelector('.vd-player [data-viz-pill="nebula"]').classList.contains('is-active'))throw Error('nebula pill not activated');
 				document.querySelector('.vd-player [data-eq-toggle]').click();
 				const panel=document.querySelector('.vd-player [data-eq-panel]');
-				if(!panel||panel.hidden)throw Error('EQ panel did not open');
+				if(!panel||!panel.getClientRects().length)throw Error('EQ panel did not open');
 				const sliders=[...document.querySelectorAll('.vd-player [data-eq-band]')];
 				if(sliders.length!==8)throw Error('expected 8 EQ sliders, got '+sliders.length);
 				if(panel.scrollWidth>panel.clientWidth+2)throw Error('EQ panel overflows horizontally');
@@ -249,7 +239,7 @@ func TestDesktopAudioPlayerWindowBrowser(t *testing.T) {
 				await new Promise(r=>setTimeout(r,80));
 				aurora.openApp('audio-player',{path:'Music/galaga.mp3'});
 				await new Promise(r=>setTimeout(r,400));
-				document.querySelector('.vd-player [data-eq-toggle]').click();
+				if(!document.querySelector('.vd-player [data-eq-panel]')?.getClientRects().length)throw Error('the open panel did not come back');
 				const sliders=[...document.querySelectorAll('.vd-player [data-eq-band]')];
 				if(sliders[0].value!=='6.5'||sliders[3].value!=='4.5')throw Error('custom EQ profile did not persist across reopen: '+sliders[0].value+'/'+sliders[3].value);
 				document.querySelector('.vd-player [data-eq-delete]').click();
@@ -258,9 +248,9 @@ func TestDesktopAudioPlayerWindowBrowser(t *testing.T) {
 				document.querySelector('.vd-player [data-eq-reset]').click();
 				if(sliders.some(s=>s.value!=='0'))throw Error('EQ reset did not zero all bands');
 				document.querySelector('.vd-player [data-eq-enabled]').click();
-				if(!document.querySelector('.vd-player [data-eq-panel]').classList.contains('is-bypassed'))throw Error('EQ bypass toggle failed');
-				document.querySelector('.vd-player [data-eq-close]').click();
-				if(!document.querySelector('.vd-player [data-eq-panel]').hidden)throw Error('EQ close button did not hide panel');
+				if(!document.querySelector('.vd-player .vd-player-group.is-bypassed'))throw Error('EQ bypass toggle failed');
+				document.querySelector('.vd-player [data-eq-toggle]').click();
+				if(document.querySelector('.vd-player [data-eq-panel]').getClientRects().length)throw Error('the sound button did not close the panel');
 			}`)
 		}
 
@@ -271,7 +261,7 @@ func TestDesktopAudioPlayerWindowBrowser(t *testing.T) {
 			if viewport[0] < 800 {
 				page.MustEval(`()=>{document.querySelector('.vd-player [data-eq-toggle]').click();}`)
 				page.MustScreenshot(filepath.Join(dir, fmt.Sprintf("audio-player-eq-%dx%d.png", viewport[0], viewport[1])))
-				page.MustEval(`()=>{document.querySelector('.vd-player [data-eq-close]').click();}`)
+				page.MustEval(`()=>{document.querySelector('.vd-player [data-eq-toggle]').click();}`)
 			}
 			page.MustScreenshot(filepath.Join(dir, fmt.Sprintf("audio-player-%dx%d.png", viewport[0], viewport[1])))
 		}
@@ -285,8 +275,8 @@ func TestDesktopAudioPlayerWindowBrowser(t *testing.T) {
 	}
 
 	// Started without a file the player falls back to the music library.
-	page.MustEval(`async()=>{aurora.openApp('audio-player',{});await new Promise(r=>setTimeout(r,500));}`)
-	if !page.MustEval(`()=>document.querySelectorAll('.vd-player-queue-item').length>0`).Bool() {
+	page.MustEval(`async()=>{aurora.openApp('audio-player',{});await new Promise(r=>setTimeout(r,500));document.querySelector('.vd-player [data-nav="songs"]').click();await new Promise(r=>setTimeout(r,300));}`)
+	if !page.MustEval(`()=>document.querySelectorAll('.vd-player-library .vd-player-row').length>0`).Bool() {
 		t.Fatal("player opened without a file must show the music library")
 	}
 	page.MustEval(`()=>[...aurora.state.windows.keys()].forEach(id=>aurora.closeWindow(id))`)
@@ -298,8 +288,8 @@ func TestDesktopAudioPlayerWindowBrowser(t *testing.T) {
 	}
 }
 
-// Count DOM replacements and actual canvas paints instead of depending on the
-// speed of the CI runner. Use the full folder limit and real audio playback.
+// Count actual canvas paints instead of depending on the speed of the CI
+// runner. Use a large library and real audio playback.
 func TestDesktopAudioPlayerQueueAndVisualizerBrowser(t *testing.T) {
 	page := newDesktopAudioPlayerPage(t)
 	page.MustSetViewport(1366, 900, 1, false)
@@ -309,21 +299,19 @@ func TestDesktopAudioPlayerQueueAndVisualizerBrowser(t *testing.T) {
 	page.MustEval(`()=>{
 		const fetch = window.fetch;
 		window.musicFiles = Array.from({length:500}, (_,i)=>({
-			name:'Track '+i+'.mp3',path:'Music/'+i+'.mp3',type:'file',web_path:'/img/audio/galaga.mp3'
+			name:'Track '+String(i).padStart(3,'0')+'.mp3',path:'Music/Track '+String(i).padStart(3,'0')+'.mp3',type:'file',web_path:'/img/audio/galaga.mp3?'+i
 		}));
 		window.fetch = (url,options)=>String(url).startsWith('/api/desktop/files?path=Music')
 			? Promise.resolve(reply({files:musicFiles})) : fetch(url,options);
-		window.AudioPlayerTags = {read:async()=>({tags:{title:'Track <title>', artist:'Test artist'}})};
+		window.AudioPlayerTags = {read:async()=>({tags:{title:'Track <title>', artist:'Test artist'}, info:{}})};
 		document.body.dataset.animations='true';
-		aurora.openApp('audio-player',{path:'Music/0.mp3'});
+		aurora.openApp('audio-player',{path:'Music/Track 000.mp3'});
 	}`)
-	page.MustWait(`()=>document.querySelector('.vd-player.is-playing audio')?.currentTime>0`)
+	page.MustWait(`()=>document.querySelector('.vd-player.is-playing audio[data-live]')?.currentTime>0`)
 	page.MustEval(`async()=>{
 		const root=document.querySelector('.vd-player');
-		const list=root.querySelector('[data-queue]');
-		const rows=Array.from(list.children);
-		const audio=root.querySelector('audio');
-		const ctx=root.querySelector('canvas').getContext('2d');
+		const live$=()=>root.querySelector('audio[data-live]');
+		const ctx=root.querySelector('.vd-player-canvas').getContext('2d');
 		const clear=ctx.clearRect.bind(ctx);
 		let paints=0;
 		ctx.clearRect=(...args)=>{paints++;clear(...args);};
@@ -345,42 +333,43 @@ func TestDesktopAudioPlayerQueueAndVisualizerBrowser(t *testing.T) {
 			const before=paints;
 			await until(()=>paints>=before+3,label+' did not animate');
 		};
-		if(rows.length!==500)throw Error('missing playlist entries');
-		const timeline=getComputedStyle(root.querySelector('.vd-player-timeline'));
-		if(!timeline.contain.includes('layout')||!timeline.contain.includes('size'))throw Error('time updates can reflow the playlist');
+		root.querySelector('[data-panel="queue"]').click();
+		const player=[...AudioPlayerApp.instances.values()][0];
+		const list=root.querySelector('[data-queue]');
+		if(player.queue.items.length!==500)throw Error('missing queue entries: '+player.queue.items.length);
+		await until(()=>list.querySelector('.vd-player-row'),'the queue shows no rows');
+		if(list.querySelectorAll('.vd-player-row').length>60)throw Error('the queue builds rows nobody sees');
 		await live('playing');
-		rows[499].querySelector('button').click();
-		await until(()=>list.querySelector('.is-current .vd-player-queue-duration')?.textContent &&
-			list.querySelector('.is-current .vd-player-queue-meta')?.textContent==='Test artist' && !audio.paused,'last track did not load');
-		if(!rows[499].classList.contains('is-current')||list.querySelectorAll('.is-current').length!==1||
-			rows[499].querySelector('.vd-player-track-name').textContent!=='Track <title>'||list.scrollTop<=0)throw Error('wrong active track');
-		if(rows.some((row,i)=>row!==list.children[i]))throw Error('playback rebuilt the queue');
-		if(list.querySelectorAll('.vd-player-eq').length!==1)throw Error('each track has its own meter');
-		audio.pause();
+		list.scrollTop=list.scrollHeight;
+		await until(()=>list.querySelector('.vd-player-row[data-index="499"]:not([hidden])'),'the end of the queue does not appear');
+		list.querySelector('.vd-player-row[data-index="499"]').click();
+		await until(()=>player.queue.index===499&&!live$().paused&&live$().currentTime>0&&
+			list.querySelector('.is-current .vd-player-track-meta')?.textContent==='Test artist','last track did not load');
+		if(list.querySelectorAll('.is-current').length!==1||
+			list.querySelector('.is-current .vd-player-track-name').textContent!=='Track <title>'||list.scrollTop<=0)throw Error('wrong active track');
+		root.querySelector('[data-play]').click();
 		await until(()=>!root.classList.contains('is-playing'),'pause was ignored');
+		await new Promise(resolve=>setTimeout(resolve,1500));
 		await quiet('paused');
 		const before=paints;
 		root.querySelector('[data-visualizer-mode]').click();
-		await until(()=>paints>before,'paused mode change did not repaint');
-		await quiet('static preview');
-		await audio.play();
+		root.querySelector('[data-viz-pill="bars"]').click();
+		await until(()=>paints>before,'paused scene change did not repaint');
+		root.querySelector('[data-play]').click();
 		await live('resumed');
 		document.body.dataset.animations='false';
+		await frame();
 		await quiet('disabled animations');
 		document.body.dataset.animations='true';
 		await live('enabled animations');
 		const [id]=AudioPlayerApp.instances.keys();
 		aurora.minimizeWindow(id);
 		await until(()=>!root.getClientRects().length,'window did not minimize');
-		const position=audio.currentTime;
+		const position=live$().currentTime;
 		await quiet('minimized');
-		await until(()=>audio.currentTime>position,'minimizing stopped playback');
+		await until(()=>live$().currentTime>position,'minimizing stopped playback');
 		aurora.focusWindow(id);
 		await live('restored');
-		musicFiles.length=0;
-		root.querySelector('[data-reload]').click();
-		await until(()=>list.children.length===0 && audio.paused,'empty folder kept playing');
-		await quiet('empty folder');
 		aurora.closeWindow(id);
 		await until(()=>!AudioPlayerApp.instances.size,'player did not dispose');
 		await quiet('disposed');

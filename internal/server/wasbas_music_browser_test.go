@@ -10,19 +10,8 @@ import (
 	"github.com/go-rod/rod/lib/launcher"
 )
 
-// Exercise the actual gallery, asset picker, export and isolated offline player.
 // Observe the final Web Audio signal, including any effects, without a microphone.
-func TestWasBasMusicBrowser(t *testing.T) {
-	if os.Getenv("AURAGO_RUN_BROWSER_SMOKE") != "1" {
-		t.Skip("set AURAGO_RUN_BROWSER_SMOKE=1 to run the WasBas browser smoke test")
-	}
-	s, _, _ := testDesktopPermissionServer(t)
-	configureDesktopAppsHandlerTest(t, s)
-	s.Logger = slog.Default()
-	s.Cfg.Auth.Enabled = false
-	page := wbnbPageWith(t, s, func(l *launcher.Launcher) {
-		l.Set("autoplay-policy", "no-user-gesture-required")
-	})
+func installWasBasOutputMeter(page *rod.Page) {
 	page.MustEvalOnNewDocument(`
     const originalConnect=AudioNode.prototype.connect;
     AudioNode.prototype.connect=function(destination,...args){
@@ -40,6 +29,21 @@ func TestWasBasMusicBrowser(t *testing.T) {
       return originalConnect.call(this,destination,...args);
     };
   `)
+}
+
+// Exercise the actual gallery, asset picker, export and isolated offline player.
+func TestWasBasMusicBrowser(t *testing.T) {
+	if os.Getenv("AURAGO_RUN_BROWSER_SMOKE") != "1" {
+		t.Skip("set AURAGO_RUN_BROWSER_SMOKE=1 to run the WasBas browser smoke test")
+	}
+	s, _, _ := testDesktopPermissionServer(t)
+	configureDesktopAppsHandlerTest(t, s)
+	s.Logger = slog.Default()
+	s.Cfg.Auth.Enabled = false
+	page := wbnbPageWith(t, s, func(l *launcher.Launcher) {
+		l.Set("autoplay-policy", "no-user-gesture-required")
+	})
+	installWasBasOutputMeter(page)
 	page.MustEval(`()=>{
     const click=HTMLAnchorElement.prototype.click;
     HTMLAnchorElement.prototype.click=function(){

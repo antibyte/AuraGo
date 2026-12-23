@@ -14,7 +14,7 @@ inventory.
 The RDP client is [IronRDP](https://github.com/Devolutions/IronRDP) (MIT OR
 Apache-2.0), compiled to WebAssembly and shipped with AuraGo under
 `ui/js/vendor/ironrdp/`. No Internet access is needed. The WebAssembly module is
-about 4.3 MB and is loaded only when an RDP session starts.
+about 4.6 MB and is loaded only when an RDP session starts.
 
 ## Windows setup
 
@@ -55,8 +55,10 @@ only checks that the server confirms an X.224 connection. It does not attempt a
 login.
 
 Select the device and start the RDP connection. The browser loads the client,
-opens a WebSocket to `/api/desktop/rdp` and shows the sign-in state. If a
-password is not available, Quick Connect asks for it in a dialog.
+opens a WebSocket to `/api/desktop/rdp` and shows the status: **Ready**,
+**Connecting**, **Connected**, **Disconnected** or **Error**, the same words as for
+SSH and serial. If a password is not available, Quick Connect asks for it in a dialog.
+The typed password is used for this connection only and is not saved.
 
 ### Toolbar
 
@@ -65,6 +67,8 @@ password is not available, Quick Connect asks for it in a dialog.
 - **Ctrl+Alt+Del** sends the secure attention sequence to the remote machine.
 - **Win** sends the Windows key.
 - **Reconnect** starts a new session with the same device.
+- **Disconnect** in the tab bar ends the session, also while it is still
+  connecting. The end screen then offers **Reconnect**.
 
 The remote desktop resizes to the window (display control), so the session
 follows the size of the Quick Connect window.
@@ -137,6 +141,12 @@ Set the mode for each device in the server dialog:
 In Automatic mode, AuraGo remembers which protocol answered for 5 minutes. Each
 protocol probe waits at most 1.5 seconds before AuraGo moves on to the next
 one.
+
+AuraGo keeps a finished connection open for the next request, so that browsing
+does not log in again each time: at most 2 idle connections per device, closed
+after 60 seconds without use and no later than 10 minutes after they were
+opened. Every request still passes the same permission and credential checks,
+and a changed device or credential is used from the next request on.
 
 The other fields are:
 
@@ -212,9 +222,22 @@ from then on. If the key later changes, access is blocked. The dialog does not
 offer an override. Check that the change is expected, such as a reinstall, and
 then fix the entry in known_hosts on the AuraGo host.
 
+### Overwriting
+
+The Files tab asks before it replaces a file. For an upload it asks once for all
+files that already exist, with the choices **Overwrite**, **Only new files** and
+**Cancel**. Rename, copy and move ask about the one destination file. A folder is
+never replaced, and folders cannot be copied or uploaded. Symbolic links are
+marked in the list; a link to a folder opens like a folder, and deleting a link
+removes only the link.
+
 ### Transfers and timeouts
 
-- Uploads are limited to 50 MiB per upload request (all files of one upload together).
+- Each file is uploaded in a request of its own, and the limit of 50 MiB applies
+  to that request, so it counts per file. The request also carries a few hundred
+  bytes of form data, so a file of exactly 50 MiB is refused.
+- Uploads continue while you use other tabs or devices in the same window.
+  Closing the window asks first and then stops them.
 - The RDP session closes after it has been idle for a while (5 minutes by
   default). Browsing in the Files tab does not count as input to the remote
   desktop, so the desktop can disconnect while you work in Files. File access
@@ -255,6 +278,14 @@ then fix the entry in known_hosts on the AuraGo host.
 | The host rejected the stored credential. Try again in 30 s. (`file_access_auth_backoff`) | The login failed. File access pauses for 30 seconds to avoid lockouts. | Check the user name, password and file-access credential. Wait for the pause to end. |
 | The host key prompt has expired. (`host_key_not_pending`) | The pending host key confirmation is no longer available, so there is nothing left to trust. | Open the Files tab again to get the current host key prompt. |
 | File access is not available for this device. (`file_access_unsupported`) | The device is not an RDP device, so AuraGo offers no SFTP or SMB file access for it. | Use the device's own protocol; Quick Connect file access is limited to RDP devices. |
+| This is a protected system folder. (`remote_path_blocked`) | The path lies in `/etc`, `/root`, `/proc`, `/sys`, `/dev`, `/run` or `/var/run` outside the account's home folder. This rule applies to SFTP, not to SMB shares. | Choose another folder, or use a terminal on the host. |
+| The account on the remote host has no permission for this. (`remote_permission_denied`) | The remote account may not read or write there. | Change the rights on the host, or use another credential. |
+| This file or folder no longer exists. (`remote_not_found`) | The path was removed or renamed on the host. | Refresh the folder. |
+| An item with this name already exists. (`destination_exists`) | The destination exists and was not meant to be replaced. | Confirm the replace question, or choose another name. |
+| A folder with this name already exists. (`destination_is_directory`) | A folder is never replaced by a file or another folder. | Choose another name, or delete the folder first. |
+| Folders cannot be copied. (`copy_directory_unsupported`) | Copy works for single files only. | Copy the files one by one. |
+| The file is too large to upload. (`upload_too_large`) | The upload request is over 50 MiB. | Transfer the file in another way. |
+| The server does not know this location. (`invalid_root`) or the whole file system is not available (`root_not_available`) | The page is older than the server, or a full file system was asked for on an RDP device, which offers only the home folder or share. | Reload the page. |
 | Access denied on C$ | The account has no admin rights over the network. This is usually UAC remote restrictions on a local account. | Use a dedicated SMB share, or set `LocalAccountTokenFilterPolicy` to 1 (lowers protection). |
 
 ## Limits

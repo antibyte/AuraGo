@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
-	"maps"
 	"strings"
 	"time"
 
@@ -57,8 +56,18 @@ func (kg *KnowledgeGraph) EnableSemanticSearch(cfg *config.Config) error {
 // function from the long-term memory subsystem, avoiding a second database
 // handle for the same on-disk VectorDB directory.
 //
+// fingerprint names the embedding backend of embeddingFunc; vectors are only
+// kept across restarts when it is given.
+//
 // Use this instead of EnableSemanticSearch when longTermMem.IsDisabled() == false.
-func (kg *KnowledgeGraph) EnableSemanticSearchShared(db *chromem.DB, embeddingFunc chromem.EmbeddingFunc) error {
+func (kg *KnowledgeGraph) EnableSemanticSearchShared(db *chromem.DB, embeddingFunc chromem.EmbeddingFunc, fingerprint func() string) error {
+	return kg.EnableSemanticSearchSharedWithQueries(db, embeddingFunc, nil, fingerprint)
+}
+
+// EnableSemanticSearchSharedWithQueries is EnableSemanticSearchShared with a
+// separate function for search queries. Indexing keeps using embeddingFunc; a
+// nil queryFunc uses it for queries too.
+func (kg *KnowledgeGraph) EnableSemanticSearchSharedWithQueries(db *chromem.DB, embeddingFunc, queryFunc chromem.EmbeddingFunc, fingerprint func() string) error {
 	if db == nil {
 		return fmt.Errorf("shared db is required")
 	}
@@ -72,10 +81,10 @@ func (kg *KnowledgeGraph) EnableSemanticSearchShared(db *chromem.DB, embeddingFu
 	if kg.logger != nil {
 		kg.logger.Info("KG semantic search shared DB initialized")
 	}
-	return kg.enableSemanticSearchWithCollection(db, embeddingFunc, kg.logger)
+	return kg.enableSemanticSearch(db, embeddingFunc, queryFunc, fingerprint, kg.logger)
 }
 
-func (kg *KnowledgeGraph) enableSemanticSearchWithCollection(db *chromem.DB, embeddingFunc chromem.EmbeddingFunc, logger *slog.Logger) error {
+func (kg *KnowledgeGraph) enableSemanticSearch(db *chromem.DB, embeddingFunc, queryFunc chromem.EmbeddingFunc, fingerprint func() string, logger *slog.Logger) error {
 	if db == nil {
 		return fmt.Errorf("semantic db is required")
 	}
@@ -97,23 +106,31 @@ func (kg *KnowledgeGraph) enableSemanticSearchWithCollection(db *chromem.DB, emb
 	}
 	if collection.Count() == 0 {
 		// The shared index is now in memory; SQL facts remain authoritative.
-		if err := kg.ResetSemanticIndex(); err != nil {
+		if err := kg.markAllSemanticRowsDirty(); err != nil {
 			return err
 		}
 	}
 
 	index := &kgsemantic.Index{
-		Collection:    collection,
-		EmbeddingFunc: embeddingFunc,
-		Logger:        logger,
-		QueryCache:    make(map[string]kgsemantic.QueryCacheEntry),
-		QueryCacheTTL: kgsemantic.QueryCacheTTL,
-		ContentCache:  make(map[string]string),
-		ContentKeys:   make([]string, 0),
+		Collection:         collection,
+		EmbeddingFunc:      embeddingFunc,
+		QueryEmbeddingFunc: queryFunc,
+		Logger:             logger,
+		QueryCache:         make(map[string]kgsemantic.QueryCacheEntry),
+		QueryCacheTTL:      kgsemantic.QueryCacheTTL,
+		ContentCache:       make(map[string]string),
+		ContentKeys:        make([]string, 0),
 	}
 
-	if err := kg.validateSemanticIndex(index); err != nil {
+	dimension, err := kg.validateSemanticIndex(index)
+	if err != nil {
 		return err
+	}
+	if fingerprint != nil {
+		// Read after the validation call: a local backend settles on first use.
+		index.Fingerprint = fingerprint
+		index.EnabledFingerprint = fingerprint()
+		index.Dimension = dimension
 	}
 	kg.semanticMu.Lock()
 	if err := kg.workerCtx.Err(); err != nil {
@@ -127,531 +144,22 @@ func (kg *KnowledgeGraph) enableSemanticSearchWithCollection(db *chromem.DB, emb
 	if oldIndex != nil && oldIndex != index {
 		oldIndex.Close()
 	}
-	kg.startSemanticReindexBacklogDrain()
+	kg.scheduleSemanticDrain()
 	return nil
 }
 
-func (kg *KnowledgeGraph) validateSemanticIndex(index *kgsemantic.Index) error {
+// validateSemanticIndex returns the dimension of the provider's vectors.
+func (kg *KnowledgeGraph) validateSemanticIndex(index *kgsemantic.Index) (int, error) {
+	dimension := 0
 	err := kg.retrySemanticEmbeddingContext(kg.workerCtx, "validate", func(ctx context.Context) error {
-		_, err := index.EmbeddingFunc(ctx, "knowledge graph semantic validation")
+		vector, err := index.EmbeddingFunc(ctx, "knowledge graph semantic validation")
+		dimension = len(vector)
 		return err
 	})
 	if err != nil {
-		return fmt.Errorf("validate semantic embeddings: %w", err)
+		return 0, fmt.Errorf("validate semantic embeddings: %w", err)
 	}
-	return nil
-}
-
-func (kg *KnowledgeGraph) startSemanticReindexBacklogDrain() {
-	kg.semanticMu.Lock()
-	idx := kg.semantic
-	if idx == nil || kg.workerCtx.Err() != nil {
-		kg.semanticMu.Unlock()
-		return
-	}
-	kg.wg.Add(1)
-	kg.semanticMu.Unlock()
-	logger := idx.Logger
-	if logger != nil {
-		logger.Debug("KG semantic reindex backlog drain scheduled")
-	}
-	go func() {
-		defer kg.wg.Done()
-		attempted, err := kg.RunSemanticReindexIfDueContext(kg.workerCtx)
-		if err != nil {
-			if logger != nil && kg.workerCtx.Err() == nil {
-				logger.Warn("KG semantic reindex backlog drain failed", "error", err)
-			}
-			return
-		}
-		if attempted && logger != nil {
-			logger.Info("KG semantic reindex backlog drain completed")
-		}
-	}()
-}
-
-// RunSemanticReindex triggers a reindex of dirty KG nodes and edges into the
-// semantic vector index. It is safe to call concurrently with searches.
-func (kg *KnowledgeGraph) RunSemanticReindex() error {
-	return kg.RunSemanticReindexContext(context.Background())
-}
-
-// RunSemanticReindexContext preserves dirty rows when the caller stops.
-func (kg *KnowledgeGraph) RunSemanticReindexContext(ctx context.Context) error {
-	err := kg.reindexSemanticNodes(ctx)
-	if err == nil {
-		kg.markSemanticReindexComplete()
-	}
-	return err
-}
-
-// DrainSemanticReindexBacklog runs RunSemanticReindex up to maxPasses times while
-// dirty semantic rows remain. It is intended for maintenance follow-up passes.
-func (kg *KnowledgeGraph) DrainSemanticReindexBacklog(maxPasses int) (int, error) {
-	return kg.DrainSemanticReindexBacklogContext(context.Background(), maxPasses)
-}
-
-func (kg *KnowledgeGraph) DrainSemanticReindexBacklogContext(ctx context.Context, maxPasses int) (int, error) {
-	if kg == nil || kg.semanticIndex() == nil || maxPasses <= 0 {
-		return 0, nil
-	}
-
-	passes := 0
-	for pass := 0; pass < maxPasses; pass++ {
-		if err := ctx.Err(); err != nil {
-			return passes, err
-		}
-		backlog, _, _, err := kg.HasSemanticReindexBacklog()
-		if err != nil {
-			return passes, err
-		}
-		if !backlog {
-			break
-		}
-		if err := kg.RunSemanticReindexContext(ctx); err != nil {
-			return passes, err
-		}
-		passes++
-	}
-	return passes, nil
-}
-
-// RunSemanticReindexIfDue runs RunSemanticReindex only when the configured
-// semantic_reindex_interval has elapsed since the last successful reindex.
-// It returns whether a reindex was attempted.
-func (kg *KnowledgeGraph) RunSemanticReindexIfDue() (bool, error) {
-	return kg.RunSemanticReindexIfDueContext(context.Background())
-}
-
-func (kg *KnowledgeGraph) RunSemanticReindexIfDueContext(ctx context.Context) (bool, error) {
-	if err := ctx.Err(); err != nil {
-		return false, err
-	}
-	if kg.semanticIndex() == nil {
-		return false, nil
-	}
-	if !kg.reindexInProgress.CompareAndSwap(false, true) {
-		return false, nil
-	}
-	defer kg.reindexInProgress.Store(false)
-
-	kg.lastSemanticReindexMu.Lock()
-	interval := kg.semanticReindexInterval
-	if interval <= 0 {
-		interval = 5 * time.Minute
-	}
-	due := kg.lastSemanticReindex.IsZero() || time.Since(kg.lastSemanticReindex) >= interval
-	kg.lastSemanticReindexMu.Unlock()
-	if !due {
-		return false, nil
-	}
-
-	if err := kg.RunSemanticReindexContext(ctx); err != nil {
-		return true, err
-	}
-	return true, nil
-}
-
-func (kg *KnowledgeGraph) reindexSemanticNodes(ctx context.Context) error {
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	idx := kg.semanticIndex()
-	if idx == nil {
-		return nil
-	}
-
-	now := formatKGTimestamp(time.Now())
-
-	// Load dirty nodes under reindexMu, then release before expensive embedding I/O.
-	idx.ReindexMu.Lock()
-	rows, err := kg.db.QueryContext(ctx, `
-		SELECT id, label, properties, protected, COALESCE(updated_at, '')
-		FROM kg_nodes
-		WHERE semantic_indexed_at IS NULL OR semantic_indexed_at < updated_at
-		ORDER BY updated_at ASC, id ASC
-		LIMIT 5000
-	`)
-	var nodes []Node
-	nodeUpdatedAt := make(map[string]string)
-	loadedProperties := make(map[string]string)
-	loadedNodes := make(map[string]Node)
-	if err == nil {
-		for rows.Next() {
-			var n Node
-			var propsJSON string
-			var updatedAt string
-			var protected int
-			if scanErr := rows.Scan(&n.ID, &n.Label, &propsJSON, &protected, &updatedAt); scanErr != nil {
-				rows.Close()
-				idx.ReindexMu.Unlock()
-				return fmt.Errorf("scan dirty node for semantic reindex: %w", scanErr)
-			}
-			n.Properties = decodeKnowledgeGraphNodeProperties(idx.Logger, "reindex", n.ID, propsJSON, protected)
-			n.Protected = protected != 0
-			nodes = append(nodes, n)
-			nodeUpdatedAt[n.ID] = updatedAt
-			loadedProperties[n.ID] = propsJSON
-			loadedNodes[n.ID] = n
-		}
-		if rowErr := rows.Err(); rowErr != nil {
-			rows.Close()
-			idx.ReindexMu.Unlock()
-			return fmt.Errorf("iterate dirty nodes for semantic reindex: %w", rowErr)
-		}
-		rows.Close()
-	}
-	idx.ReindexMu.Unlock()
-	if err != nil {
-		return fmt.Errorf("load dirty nodes for semantic reindex: %w", err)
-	}
-
-	indexedNodeIDs, err := kg.upsertSemanticNodeReindexBatchWithSnapshot(ctx, idx, nodes, nodeUpdatedAt, loadedProperties)
-	if err != nil {
-		return err
-	}
-	if len(indexedNodeIDs) > 0 && idx.Logger != nil {
-		idx.Logger.Info("KG semantic reindex: nodes indexed", "count", len(indexedNodeIDs))
-	}
-	if len(indexedNodeIDs) > 0 {
-		idx.ReindexMu.Lock()
-		for _, id := range indexedNodeIDs {
-			loadedUpdatedAt := nodeUpdatedAt[id]
-			node := loadedNodes[id]
-			if _, err := kg.db.ExecContext(ctx, `UPDATE kg_nodes SET semantic_indexed_at = ?
-				WHERE id = ? AND updated_at = ? AND label = ? AND properties = ? AND protected = ?`,
-				now, id, loadedUpdatedAt, node.Label, loadedProperties[id], boolToInt(node.Protected)); err != nil {
-				idx.ReindexMu.Unlock()
-				return fmt.Errorf("complete reindexed node %s: %w", id, err)
-			}
-		}
-		idx.ReindexMu.Unlock()
-	}
-
-	// Load dirty edges under reindexMu, then release before expensive embedding I/O.
-	idx.ReindexMu.Lock()
-	edgeRows, err := kg.db.QueryContext(ctx, `
-		SELECT e.source, e.target, e.relation, e.properties, COALESCE(e.updated_at, ''),
-			COALESCE(e.status, ''), COALESCE(e.status_reason, ''),
-			COALESCE(e.superseded_by_claim_id, ''), COALESCE(e.retracted_at, '')
-		FROM kg_edges e
-		WHERE `+kgsemantic.EdgeDirtyCondition("e")+`
-		ORDER BY e.updated_at ASC,e.source ASC,e.target ASC,e.relation ASC
-		LIMIT 5000
-	`)
-	var edges []Edge
-	edgeSnapshots := make(map[string]semanticEdgeSnapshot)
-	if err == nil {
-		for edgeRows.Next() {
-			var e Edge
-			var propsJSON string
-			var snapshot semanticEdgeSnapshot
-			if scanErr := edgeRows.Scan(&e.Source, &e.Target, &e.Relation, &propsJSON,
-				&snapshot.updatedAt, &snapshot.status, &snapshot.statusReason,
-				&snapshot.supersededByClaimID, &snapshot.retractedAt); scanErr != nil {
-				edgeRows.Close()
-				idx.ReindexMu.Unlock()
-				return fmt.Errorf("scan dirty edge for semantic reindex: %w", scanErr)
-			}
-			if strings.TrimSpace(propsJSON) != "" {
-				if unmarshalErr := json.Unmarshal([]byte(propsJSON), &e.Properties); unmarshalErr != nil {
-					edgeRows.Close()
-					idx.ReindexMu.Unlock()
-					return fmt.Errorf("decode dirty edge properties for semantic reindex %s -> %s (%s): %w", e.Source, e.Target, e.Relation, unmarshalErr)
-				}
-			}
-			if e.Properties == nil {
-				e.Properties = make(map[string]string)
-			}
-			edges = append(edges, e)
-			snapshot.properties = propsJSON
-			edgeSnapshots[knowledgeGraphEdgeKey(e.Source, e.Target, e.Relation)] = snapshot
-		}
-		if rowErr := edgeRows.Err(); rowErr != nil {
-			edgeRows.Close()
-			idx.ReindexMu.Unlock()
-			return fmt.Errorf("iterate dirty edges for semantic reindex: %w", rowErr)
-		}
-		edgeRows.Close()
-	}
-	idx.ReindexMu.Unlock()
-	if err != nil {
-		return fmt.Errorf("load dirty edges for semantic reindex: %w", err)
-	} else {
-		indexedEdges, indexErr := kg.upsertSemanticEdgeReindexBatch(ctx, idx, edges)
-		if indexErr != nil {
-			return indexErr
-		}
-		if len(indexedEdges) > 0 {
-			idx.ReindexMu.Lock()
-			err := kg.markSemanticEdgesIndexedAt(ctx, indexedEdges, edgeSnapshots, now)
-			idx.ReindexMu.Unlock()
-			if err != nil {
-				return fmt.Errorf("complete reindexed edges: %w", err)
-			}
-		}
-	}
-
-	return nil
-}
-
-func (kg *KnowledgeGraph) upsertSemanticNodeReindexBatch(ctx context.Context, idx *kgsemantic.Index, nodes []Node) ([]string, error) {
-	return kg.upsertSemanticNodeReindexBatchWithSnapshot(ctx, idx, nodes, nil, nil)
-}
-
-type semanticNodeSnapshot struct {
-	label      string
-	properties string
-	protected  int
-	updatedAt  string
-}
-
-type semanticEdgeSnapshot struct {
-	updatedAt           string
-	properties          string
-	status              string
-	statusReason        string
-	supersededByClaimID string
-	retractedAt         string
-}
-
-func (kg *KnowledgeGraph) upsertSemanticNodeReindexBatchWithSnapshot(ctx context.Context, idx *kgsemantic.Index, nodes []Node, updatedAtByID, propertiesByID map[string]string) ([]string, error) {
-	if idx == nil || len(nodes) == 0 {
-		return nil, nil
-	}
-	if err := lockMemoryMutex(ctx, &idx.MutationMu); err != nil {
-		return nil, err
-	}
-	defer idx.MutationMu.Unlock()
-	docs := make([]chromem.Document, 0, len(nodes))
-	contentByID := make(map[string]string, len(nodes))
-	indexedIDs := make([]string, 0, len(nodes))
-	var withheldIDs []string
-	currentByID, err := kg.loadSemanticNodeSnapshots(ctx, nodes)
-	if err != nil {
-		return nil, err
-	}
-	for _, node := range nodes {
-		if err := ctx.Err(); err != nil {
-			return nil, err
-		}
-		current, exists := currentByID[node.ID]
-		if !exists || current.label != node.Label || current.protected != boolToInt(node.Protected) {
-			continue
-		}
-		currentProperties := decodeKnowledgeGraphNodeProperties(idx.Logger, "reindex-recheck", node.ID, current.properties, current.protected)
-		if !maps.Equal(currentProperties, node.Properties) {
-			continue
-		}
-		if snapshotUpdatedAt, hasSnapshot := updatedAtByID[node.ID]; hasSnapshot &&
-			(current.updatedAt != snapshotUpdatedAt || current.properties != propertiesByID[node.ID]) {
-			continue
-		}
-		if !kgsemantic.ShouldIndexNode(semanticNodeContent(node)) {
-			indexedIDs = append(indexedIDs, node.ID)
-			continue
-		}
-		content := kgsemantic.BuildNodeContent(semanticNodeContent(node))
-		if content == "" {
-			indexedIDs = append(indexedIDs, node.ID)
-			continue
-		}
-		doc := chromem.Document{
-			ID:      node.ID,
-			Content: content,
-			Metadata: map[string]string{
-				"node_id": node.ID,
-				"label":   node.Label,
-			},
-		}
-		// A rejected node counts as handled, so its dirty flag clears and the
-		// next pass does not pick it up again; its SQLite row stays untouched.
-		if !semanticDocumentAllowed(doc) {
-			withheldIDs = append(withheldIDs, node.ID)
-			indexedIDs = append(indexedIDs, node.ID)
-			continue
-		}
-		docs = append(docs, doc)
-		contentByID[node.ID] = content
-		indexedIDs = append(indexedIDs, node.ID)
-	}
-	if len(withheldIDs) > 0 {
-		if err := removeSemanticDocumentsLocked(ctx, idx, withheldIDs); err != nil {
-			if idx.Logger != nil {
-				idx.Logger.Warn("KG semantic node batch reindex could not drop withheld vectors", "count", len(withheldIDs), "error", err)
-			}
-			return nil, fmt.Errorf("drop withheld semantic nodes: %w", err)
-		}
-		if idx.Logger != nil {
-			idx.Logger.Info("KG semantic reindex: nodes withheld from embedding by the credential policy", "count", len(withheldIDs))
-		}
-	}
-	if len(docs) == 0 {
-		return indexedIDs, nil
-	}
-
-	for start := 0; start < len(docs); start += kgsemantic.ReindexDocumentBatchSize {
-		end := start + kgsemantic.ReindexDocumentBatchSize
-		if end > len(docs) {
-			end = len(docs)
-		}
-		chunk := docs[start:end]
-		err := kg.retrySemanticEmbeddingContext(ctx, "node_reindex_batch", func(ctx context.Context) error {
-			return idx.Collection.AddDocuments(ctx, chunk, 1)
-		})
-		if err != nil {
-			if idx.Logger != nil {
-				idx.Logger.Warn("KG semantic node batch reindex failed", "count", len(chunk), "total", len(docs), "error", err)
-			}
-			return nil, fmt.Errorf("semantic node batch reindex: %w", err)
-		}
-	}
-	idx.Mu.Lock()
-	for id, content := range contentByID {
-		idx.SetContentCacheEntry(id, content)
-	}
-	idx.Mu.Unlock()
-	return indexedIDs, nil
-}
-
-func (kg *KnowledgeGraph) loadSemanticNodeSnapshots(ctx context.Context, nodes []Node) (map[string]semanticNodeSnapshot, error) {
-	const chunkSize = 400
-	snapshots := make(map[string]semanticNodeSnapshot, len(nodes))
-	for start := 0; start < len(nodes); start += chunkSize {
-		end := start + chunkSize
-		if end > len(nodes) {
-			end = len(nodes)
-		}
-		chunk := nodes[start:end]
-		placeholders := make([]string, 0, len(chunk))
-		args := make([]interface{}, 0, len(chunk))
-		for _, node := range chunk {
-			placeholders = append(placeholders, "?")
-			args = append(args, node.ID)
-		}
-		rows, err := kg.db.QueryContext(ctx, `SELECT id,label,properties,protected,COALESCE(updated_at,'') FROM kg_nodes WHERE id IN (`+strings.Join(placeholders, ",")+")", args...)
-		if err != nil {
-			return nil, fmt.Errorf("batch recheck dirty semantic nodes: %w", err)
-		}
-		for rows.Next() {
-			var id string
-			var snapshot semanticNodeSnapshot
-			if err := rows.Scan(&id, &snapshot.label, &snapshot.properties, &snapshot.protected, &snapshot.updatedAt); err != nil {
-				rows.Close()
-				return nil, fmt.Errorf("scan current semantic node snapshot: %w", err)
-			}
-			snapshots[id] = snapshot
-		}
-		if err := rows.Err(); err != nil {
-			rows.Close()
-			return nil, fmt.Errorf("iterate current semantic node snapshots: %w", err)
-		}
-		if err := rows.Close(); err != nil {
-			return nil, fmt.Errorf("close current semantic node snapshots: %w", err)
-		}
-	}
-	return snapshots, nil
-}
-
-func (kg *KnowledgeGraph) upsertSemanticEdgeReindexBatch(ctx context.Context, idx *kgsemantic.Index, edges []Edge) ([]Edge, error) {
-	if idx == nil || len(edges) == 0 {
-		return nil, nil
-	}
-	docs := make([]chromem.Document, 0, len(edges))
-	indexedEdges := make([]Edge, 0, len(edges))
-	var withheldIDs []string
-	for _, edge := range edges {
-		content := kgsemantic.BuildEdgeContent(semanticEdgeContent(edge))
-		if content == "" {
-			indexedEdges = append(indexedEdges, edge)
-			continue
-		}
-		edgeDocID := "edge://" + edge.Source + "\x00" + edge.Target + "\x00" + edge.Relation
-		doc := chromem.Document{
-			ID:      edgeDocID,
-			Content: content,
-			Metadata: map[string]string{
-				"source":   edge.Source,
-				"target":   edge.Target,
-				"relation": edge.Relation,
-			},
-		}
-		// A rejected edge counts as handled, so markSemanticEdgesIndexedAt clears
-		// its dirty flag; its SQLite row stays untouched.
-		if !semanticDocumentAllowed(doc) {
-			withheldIDs = append(withheldIDs, edgeDocID)
-		} else {
-			docs = append(docs, doc)
-		}
-		indexedEdges = append(indexedEdges, edge)
-	}
-	if len(docs) == 0 && len(withheldIDs) == 0 {
-		return indexedEdges, nil
-	}
-
-	if err := lockMemoryMutex(ctx, &idx.MutationMu); err != nil {
-		return nil, err
-	}
-	defer idx.MutationMu.Unlock()
-	if len(withheldIDs) > 0 {
-		if err := removeSemanticDocumentsLocked(ctx, idx, withheldIDs); err != nil {
-			if idx.Logger != nil {
-				idx.Logger.Warn("KG semantic edge batch reindex could not drop withheld vectors", "count", len(withheldIDs), "error", err)
-			}
-			return nil, fmt.Errorf("drop withheld semantic edges: %w", err)
-		}
-		if idx.Logger != nil {
-			idx.Logger.Info("KG semantic reindex: edges withheld from embedding by the credential policy", "count", len(withheldIDs))
-		}
-	}
-	if len(docs) == 0 {
-		return indexedEdges, nil
-	}
-	for start := 0; start < len(docs); start += kgsemantic.ReindexDocumentBatchSize {
-		end := start + kgsemantic.ReindexDocumentBatchSize
-		if end > len(docs) {
-			end = len(docs)
-		}
-		chunk := docs[start:end]
-		err := kg.retrySemanticEmbeddingContext(ctx, "edge_reindex_batch", func(ctx context.Context) error {
-			return idx.Collection.AddDocuments(ctx, chunk, 1)
-		})
-		if err != nil {
-			if idx.Logger != nil {
-				idx.Logger.Warn("KG semantic edge batch reindex failed", "count", len(chunk), "total", len(docs), "error", err)
-			}
-			return nil, fmt.Errorf("semantic edge batch reindex: %w", err)
-		}
-	}
-	return indexedEdges, nil
-}
-
-func (kg *KnowledgeGraph) markSemanticEdgesIndexedAt(ctx context.Context, edges []Edge, snapshotsByKey map[string]semanticEdgeSnapshot, indexedAt string) error {
-	if kg == nil || kg.db == nil || len(edges) == 0 {
-		return nil
-	}
-	tx, err := kg.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin semantic edge timestamp update: %w", err)
-	}
-	defer tx.Rollback()
-	for _, edge := range edges {
-		snapshot, ok := snapshotsByKey[knowledgeGraphEdgeKey(edge.Source, edge.Target, edge.Relation)]
-		if !ok {
-			continue
-		}
-		if _, err := tx.ExecContext(ctx, `
-			UPDATE kg_edges
-			SET semantic_indexed_at = ?
-			WHERE source = ? AND target = ? AND relation = ? AND updated_at = ? AND properties = ?
-			  AND COALESCE(status,'') = ? AND COALESCE(status_reason,'') = ?
-			  AND COALESCE(superseded_by_claim_id,'') = ? AND COALESCE(retracted_at,'') = ?
-		`, indexedAt, edge.Source, edge.Target, edge.Relation, snapshot.updatedAt, snapshot.properties,
-			snapshot.status, snapshot.statusReason, snapshot.supersededByClaimID, snapshot.retractedAt); err != nil {
-			return fmt.Errorf("update semantic edge timestamp: %w", err)
-		}
-	}
-	return tx.Commit()
+	return dimension, nil
 }
 
 func (kg *KnowledgeGraph) upsertSemanticNodeIndex(node Node) bool {
@@ -1205,7 +713,22 @@ func getSemanticQueryEmbeddingFromIndexContext(ctx context.Context, idx *kgseman
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	return idx.QueryEmbedding(ctx, query, idx.EmbeddingFunc)
+	embed := idx.QueryEmbeddingFunc
+	if embed == nil {
+		embed = idx.EmbeddingFunc
+	}
+	// An optional lookup gives up on its limit; the search then goes on
+	// without semantic hits.
+	waitCtx, done := limitQueryVectorWait(ctx)
+	embedding, err := idx.QueryEmbedding(waitCtx, query, embed)
+	return embedding, done(err)
+}
+
+// NeedsQueryVector reports whether a context search for query would embed it
+// through the shared query cache, so that warming it saves time.
+func (kg *KnowledgeGraph) NeedsQueryVector(query string) bool {
+	idx := kg.semanticIndex()
+	return idx != nil && idx.QueryEmbeddingFunc != nil && !kgsemantic.ShouldSkipQuery(query)
 }
 
 // filterExcludedKnowledgeGraphNodeTypes returns the subset of ids whose node_type

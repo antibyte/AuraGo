@@ -37,6 +37,7 @@ const (
 	Short
 	UShort
 	FixedString
+	Scalar // canonical exact scalar payload, distinguished by Basic identity
 )
 
 // Type is any WasBas type. String gives "Integer", "String", "Integer()",
@@ -110,12 +111,13 @@ func NewArray(elem Type, rank int) *ArrayType {
 // StructType is a TYPE. Name is the declared spelling; Index is the position in
 // sema.Program.Types.
 type StructType struct {
-	Name    string
-	Fields  []*Field
-	Decl    source.Span
-	Index   int
-	Module  string    // IR prefix of the declaring module; "" for the entry module
-	Members []*Member // field members first, then the declared members (P4a-7)
+	Tuple, Nullable bool // compiler-generated structural values
+	Name            string
+	Fields          []*Field
+	Decl            source.Span
+	Index           int
+	Module          string    // IR prefix of the declaring module; "" for the entry module
+	Members         []*Member // field members first, then the declared members (P4a-7)
 }
 
 // IRName is the name lowering uses: the TYPE name, qualified by its module
@@ -163,6 +165,7 @@ type Dim struct{ Lower, Upper int64 }
 // P1); Default is non-nil iff Optional; Type is an *ArrayType for array params.
 // A ParamArray parameter is the last one and has a one-dimensional array Type.
 type Param struct {
+	CopyArray  bool // explicit ByVal on a modern array parameter
 	Name       string
 	Type       Type
 	ByRef      bool
@@ -174,8 +177,9 @@ type Param struct {
 
 // Signature is a procedure type; Result is TVoid for Subs.
 type Signature struct {
-	Params []*Param
-	Result Type
+	Iterator bool // a lazy sequence producer
+	Params   []*Param
+	Result   Type
 }
 
 // Kind returns Proc.
@@ -297,6 +301,16 @@ func Promote(a, b Type) Type {
 // nil otherwise. QB's INTEGER and LONG are mapped by sema per file (P4b-8).
 func Primitive(name string) Type {
 	switch strings.ToLower(name) {
+	case "uinteger":
+		return TUInteger
+	case "ulong":
+		return TULong
+	case "decimal":
+		return TDecimal
+	case "char":
+		return TChar
+	case "date":
+		return TDate
 	case "integer":
 		return TInteger
 	case "long":
@@ -493,7 +507,7 @@ func (c *ClassType) DerivesFrom(base *ClassType) bool {
 func (c *ClassType) Implements(i *InterfaceType) bool {
 	for k := c; k != nil; k = k.Base {
 		for _, x := range k.Ifaces {
-			if x == i {
+			if x.DerivesFrom(i) {
 				return true
 			}
 		}
@@ -561,6 +575,7 @@ func ofKind(members []*Member, kind MemberKind) []*Member {
 // InterfaceType is an interface (P4a-4); every member is Abstract and Virtual.
 // ID is the position in sema.Program.Interfaces.
 type InterfaceType struct {
+	Bases   []*InterfaceType
 	Name    string
 	Module  string
 	Decl    source.Span
@@ -579,7 +594,55 @@ func (i *InterfaceType) String() string { return i.Name }
 func (i *InterfaceType) IRName() string { return qualified(i.Module, i.Name) }
 
 // Lookup returns the members of i named name (case-insensitive).
-func (i *InterfaceType) Lookup(name string) []*Member { return lookupInto(nil, i.Members, name) }
+func (i *InterfaceType) Lookup(name string) []*Member {
+	var out []*Member
+	seen := map[*InterfaceType]bool{}
+	var visit func(*InterfaceType)
+	visit = func(t *InterfaceType) {
+		if seen[t] {
+			return
+		}
+		seen[t] = true
+		out = lookupInto(out, t.Members, name)
+		for _, b := range t.Bases {
+			visit(b)
+		}
+	}
+	visit(i)
+	return out
+}
+
+// DerivesFrom reports whether i is the same interface as, or extends, base.
+func (i *InterfaceType) DerivesFrom(base *InterfaceType) bool {
+	if i == base {
+		return true
+	}
+	for _, b := range i.Bases {
+		if b.DerivesFrom(base) {
+			return true
+		}
+	}
+	return false
+}
+
+// AllMembers returns the members of this interface and its bases, once each.
+func (i *InterfaceType) AllMembers() []*Member {
+	var out []*Member
+	seen := map[*InterfaceType]bool{}
+	var visit func(*InterfaceType)
+	visit = func(t *InterfaceType) {
+		if seen[t] {
+			return
+		}
+		seen[t] = true
+		out = append(out, t.Members...)
+		for _, b := range t.Bases {
+			visit(b)
+		}
+	}
+	visit(i)
+	return out
+}
 
 // EnumType is an enum (Part 0 section 4.6): its members are MemberConst
 // members whose Const.I holds the value. Index is the position in
@@ -691,6 +754,11 @@ func refWidens(from, to Type) bool {
 	if kindOf(from) == Nothing {
 		k := kindOf(to)
 		return k != Invalid && k != Void
+	}
+	if i, ok := from.(*InterfaceType); ok {
+		if b, ok := to.(*InterfaceType); ok {
+			return i.DerivesFrom(b)
+		}
 	}
 	c, ok := from.(*ClassType)
 	if !ok {

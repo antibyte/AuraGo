@@ -2,6 +2,7 @@ package sema
 
 import (
 	"path"
+	"sort"
 	"strings"
 
 	"aurago/internal/wasbas/ast"
@@ -16,13 +17,16 @@ import (
 // program; every other module is reached through Import. Name is the file name
 // without extension, Prefix the IR name prefix ("" for the entry module).
 type Module struct {
-	Name    string
-	Key     string
-	Prefix  string
-	Path    string
-	File    *ast.File
-	Entry   bool
-	Imports []*Module // direct imports in source order, without duplicates
+	Name       string
+	Key        string
+	Prefix     string
+	Path       string
+	File       *ast.File
+	Entry      bool
+	qualifiers map[string][]*Module
+	parent     *Module
+	children   map[string]*Module
+	Imports    []*Module // direct imports in source order, without duplicates
 	// Dialect is the file's dialect; Explicit is a QB file's own Option
 	// Explicit (modern files: the program's); OptionBase is 0 or 1 (P4b).
 	Dialect     source.Dialect
@@ -82,31 +86,45 @@ func loadImports(fs *source.FileSet, p *project.Project, files []*ast.File, ds [
 		}
 	}
 	root := moduleRoot(p.Entry)
-	loaded := map[string]bool{strings.ToLower(p.Entry): true}
-	var visit func(f *ast.File)
+	loaded := map[string]*ast.File{strings.ToLower(p.Entry): files[0]}
+	var visit func(*ast.File)
 	visit = func(f *ast.File) {
-		for _, imp := range topImports(f) {
+		importScopes(f.Body, func(imp *ast.ImportStmt, scope []string) {
 			name, expected := importTarget(root, imp.Path)
-			key := strings.ToLower(expected)
-			pf, ok := byPath[key]
-			if !ok {
-				ds = append(ds, diag.New("WB6005", imp.S, "name", name, "path", expected))
-				continue
+			parts := strings.Split(fold(name), ".")
+			for i := len(scope); i >= 0; i-- {
+				if namespacePath(f, append(scope[:i:i], parts...)) {
+					return
+				}
 			}
-			if loaded[key] {
-				continue
+			for i := len(imp.Path); i > 0; i-- {
+				_, file := importTarget(root, imp.Path[:i])
+				key := strings.ToLower(file)
+				pf, ok := byPath[key]
+				if !ok {
+					continue
+				}
+				mf := loaded[key]
+				if mf == nil {
+					sf := fs.AddWithDialect(pf.Path, pf.Text, manifestDialect(p))
+					if d, long := longLine(sf); long {
+						ds = append(ds, d)
+						return
+					}
+					var md []diag.Diagnostic
+					mf, md = parser.ParseFile(sf)
+					ds = append(ds, md...)
+					files = append(files, mf)
+					loaded[key] = mf
+					visit(mf)
+				}
+				if namespacePath(mf, parts[i:]) {
+					return
+				}
+				break
 			}
-			loaded[key] = true
-			sf := fs.AddWithDialect(pf.Path, pf.Text, manifestDialect(p))
-			if d, long := longLine(sf); long {
-				ds = append(ds, d)
-				continue
-			}
-			mf, md := parser.ParseFile(sf)
-			ds = append(ds, md...)
-			files = append(files, mf)
-			visit(mf)
-		}
+			ds = append(ds, diag.New("WB6005", imp.S, "name", name, "path", expected))
+		}, nil)
 	}
 	visit(files[0])
 	return files, ds
@@ -117,9 +135,11 @@ func loadImports(fs *source.FileSet, p *project.Project, files []*ast.File, ds [
 // a non-entry module (WB4003), and returns the modules that are reachable from
 // the entry in initialization order (imports first, the entry last).
 func (c *checker) buildModules(files []*ast.File) []*Module {
+	files, namespaces := expandNamespaces(files)
 	root := moduleRoot(files[0].Source.Path)
 	all := make([]*Module, 0, len(files))
 	byPath := map[string]*Module{}
+	byFile := map[*ast.File]*Module{}
 	for i, f := range files {
 		base := path.Base(f.Source.Path)
 		name := strings.TrimSuffix(base, path.Ext(base))
@@ -128,17 +148,38 @@ func (c *checker) buildModules(files []*ast.File) []*Module {
 		m.types = map[string]*Symbol{}
 		all = append(all, m)
 		byPath[strings.ToLower(f.Source.Path)] = m
+		byFile[f] = m
+	}
+	for f, children := range namespaces {
+		m := byFile[f]
+		m.children = map[string]*Module{}
+		for key, child := range children {
+			m.children[key] = byFile[child]
+			byFile[child].parent = m
+		}
 	}
 	type edge struct {
-		stmt   *ast.ImportStmt
-		target *Module
+		stmt      *ast.ImportStmt
+		target    *Module
+		namespace bool
 	}
 	edges := map[*Module][]edge{}
 	for _, m := range all {
+		keys := make([]string, 0, len(namespaces[m.File]))
+		for key := range namespaces[m.File] {
+			keys = append(keys, key)
+		}
+		sort.Strings(keys)
+		for _, key := range keys {
+			t := byFile[namespaces[m.File][key]]
+			if t != nil {
+				edges[m] = append(edges[m], edge{stmt: &ast.ImportStmt{Alias: &ast.Ident{Name: key}}, target: t, namespace: true})
+			}
+		}
 		for _, imp := range topImports(m.File) {
-			_, expected := importTarget(root, imp.Path)
-			if t := byPath[strings.ToLower(expected)]; t != nil {
-				edges[m] = append(edges[m], edge{imp, t})
+			t := m.resolveImport(root, imp.Path, byPath)
+			if t != nil {
+				edges[m] = append(edges[m], edge{stmt: imp, target: t})
 			}
 		}
 	}
@@ -149,8 +190,17 @@ func (c *checker) buildModules(files []*ast.File) []*Module {
 		state[m] = 1
 		stack = append(stack, m)
 		for _, e := range edges[m] {
-			switch state[e.target] {
+			// An import of a nested namespace exposes only that scope but
+			// initializes its source file, including enclosing declarations.
+			dependency := e.target
+			if !e.namespace && m.sourceModule() != e.target.sourceModule() {
+				dependency = e.target.sourceModule()
+			}
+			switch state[dependency] {
 			case 1:
+				if m.sourceModule() == dependency.sourceModule() && (m.parent != nil || dependency.parent != nil) {
+					break
+				}
 				names := make([]string, 0, len(stack)+1)
 				for _, s := range stack {
 					names = append(names, s.Key)
@@ -159,9 +209,19 @@ func (c *checker) buildModules(files []*ast.File) []*Module {
 				c.report("WB4002", e.stmt.S, "cycle", strings.Join(names, " → "))
 				continue
 			case 0:
-				visit(e.target)
+				visit(dependency)
 			}
-			if !containsModule(m.Imports, e.target) {
+			key := e.target.Key
+			if e.stmt.Alias != nil {
+				key = fold(e.stmt.Alias.Name)
+			}
+			if m.qualifiers == nil {
+				m.qualifiers = map[string][]*Module{}
+			}
+			if !containsModule(m.qualifiers[key], e.target) {
+				m.qualifiers[key] = append(m.qualifiers[key], e.target)
+			}
+			if !e.namespace && !containsModule(m.Imports, e.target) {
 				m.Imports = append(m.Imports, e.target)
 			}
 		}
@@ -170,6 +230,15 @@ func (c *checker) buildModules(files []*ast.File) []*Module {
 		order = append(order, m)
 	}
 	visit(all[0])
+	for _, m := range all {
+		for ns := m.parent; ns != nil; ns = ns.parent {
+			for _, imp := range ns.Imports {
+				if imp != m && !containsModule(m.Imports, imp) {
+					m.Imports = append(m.Imports, imp)
+				}
+			}
+		}
+	}
 	setPrefixes(order, root)
 	for _, m := range order {
 		m.body = c.moduleBody(m)
@@ -252,6 +321,11 @@ func (c *checker) importedSym(key string) (*Symbol, []*Module) {
 	if c.cur == nil {
 		return nil, nil
 	}
+	for ns := c.cur.parent; ns != nil; ns = ns.parent {
+		if sym := ns.global.syms[key]; sym != nil && sym.Public {
+			return sym, []*Module{ns}
+		}
+	}
 	for _, m := range c.cur.Imports {
 		if s := m.global.syms[key]; s != nil && s.Public && s.Module == m {
 			if found == nil {
@@ -289,13 +363,25 @@ func (c *checker) modulesNamed(name string) []*Module {
 	if c.cur == nil {
 		return nil
 	}
-	var out []*Module
-	for _, m := range c.cur.Imports {
-		if m.Key == fold(name) {
-			out = append(out, m)
+	root, path, nested := strings.Cut(fold(name), ".")
+	for ns := c.cur; ns != nil; ns = ns.parent {
+		mods := ns.qualifiers[root]
+		if len(mods) == 0 {
+			continue
 		}
+		if !nested {
+			return mods
+		}
+		var result []*Module
+		parts := strings.Split(path, ".")
+		for _, m := range mods {
+			if child := descend(m, parts); child != nil {
+				result = append(result, child)
+			}
+		}
+		return result
 	}
-	return out
+	return nil
 }
 
 // qualifier resolves id as the module qualifier of "id.Member". ok is false when
@@ -303,7 +389,7 @@ func (c *checker) modulesNamed(name string) []*Module {
 // keeps its own meaning); m is nil after a WB2119 for two modules of that name.
 func (c *checker) qualifier(id *ast.Ident) (m *Module, ok bool) {
 	mods := c.modulesNamed(id.Name)
-	if len(mods) == 0 || c.userVisible(id.Name) {
+	if len(mods) == 0 || c.qualifierShadowed(id.Name) {
 		return nil, false
 	}
 	if len(mods) > 1 {
@@ -331,8 +417,8 @@ func (c *checker) member(m *Module, sel *ast.Ident) *Symbol {
 // qualifiedSym resolves "Mod.Name" at e. handled is false when e.X is no module
 // qualifier (then e is a TYPE field access); sym is nil after an error.
 func (c *checker) qualifiedSym(e *ast.SelectorExpr) (sym *Symbol, handled bool) {
-	id, isIdent := e.X.(*ast.Ident)
-	if !isIdent || c.cur == nil || len(c.cur.Imports) == 0 {
+	id := c.qualifierExpr(e.X)
+	if id == nil || c.cur == nil {
 		return nil, false
 	}
 	m, ok := c.qualifier(id)
@@ -341,6 +427,12 @@ func (c *checker) qualifiedSym(e *ast.SelectorExpr) (sym *Symbol, handled bool) 
 	}
 	if m == nil {
 		return nil, true
+	}
+	if id.Suffix != 0 && !c.qbAt(id.S) {
+		c.suffixError(id, "WB4001")
+	}
+	if e.Sel.Suffix != 0 && !c.qbAt(e.Sel.S) {
+		c.suffixError(e.Sel, "WB4001")
 	}
 	sym = c.member(m, e.Sel)
 	if sym != nil {
@@ -439,6 +531,11 @@ func (c *checker) moduleType(tr *ast.TypeRef) (sym *Symbol, reported bool) {
 	}
 	if sym = c.typeSyms[key]; sym != nil || c.cur == nil {
 		return sym, false
+	}
+	for ns := c.cur.parent; ns != nil; ns = ns.parent {
+		if s := ns.types[key]; s != nil && s.Public {
+			return s, false
+		}
 	}
 	var from []*Module
 	for _, m := range c.cur.Imports {

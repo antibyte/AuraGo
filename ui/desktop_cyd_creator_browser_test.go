@@ -242,13 +242,15 @@ func TestDesktopCYDCreatorShellBrowser(t *testing.T) {
 	s.wait(`()=>{const es=cydFixture.state.streams.at(-1),last=cydFixture.state.events.get(cydFixture.inst().projectId).at(-1).seq;return es.ready && !es.closed && Number(new URL(es.url,location.origin).searchParams.get('after'))===last && document.querySelector('[data-cc-stream-stopped]').hidden && document.querySelector('[data-cc-stream-state]').hidden}`)
 	s.failOnPageErrors("stream")
 
-	// Both desktop themes keep the chrome readable; the editor follows a light theme (no One Dark).
+	// Both desktop themes keep the chrome readable; the editor sits on the theme's own well colour (never
+	// One Dark's grey) and is dark exactly in dark themes.
 	const oneDark = `getComputedStyle(document.querySelector('.cydc-code-editor .cm-editor')).backgroundColor==='rgb(40, 44, 52)'`
+	editorDark := `(()=>{const c=getComputedStyle(document.querySelector('.cydc-code-editor .cm-editor')).backgroundColor,n=c.match(/[\d.]+/g).slice(0,3).map(Number);return Math.max(...(c.startsWith('color')?n:n.map(v=>v/255)))<0.35})()`
 	page.MustEval(`()=>fixtureTheme('fruity-light')`)
-	s.wait(`()=>!(` + oneDark + `)`)
+	s.wait(`()=>!(` + oneDark + `) && !` + editorDark)
 	s.shot("project-fruity-light")
 	page.MustEval(`()=>fixtureTheme('fruity-dark')`)
-	s.wait(`()=>` + oneDark)
+	s.wait(`()=>!(` + oneDark + `) && ` + editorDark)
 	s.shot("project-fruity-dark")
 	page.MustEval(`()=>fixtureTheme('standard')`)
 

@@ -41,7 +41,6 @@ export const hoverPads=[
   {id:'east',x:72.3,z:42,angle:-Math.PI/2},
   {id:'north',x:-8,z:-26.7,angle:Math.PI},
 ];
-export const towers=[{x:30.5,z:-55,scale:1},{x:49,z:-55,scale:1.25},{x:-3,z:-57,scale:1.2}];
 export function streetAt(x,z,halfWidth=streets.halfWidth){
   return x>=streets.minX&&x<=streets.maxX&&z>=streets.minZ&&z<=streets.maxZ&&
     (streets.xs.some(v=>Math.abs(x-v)<=halfWidth)||streets.zs.some(v=>Math.abs(z-v)<=halfWidth));
@@ -70,3 +69,5 @@ export function upperWalkable(r,x,z,liftUp){
   if(!liftUp)return false;
   return x>=r.x+1.8&&x<=r.liftX+1.25&&Math.abs(z-r.liftZ)<1.25;
 }
+// The mouth of the foundry's chimney, from the centre of its district (assets/system-world/island/models/foundry.py): steam and hiss.
+export const foundryVents=[{x:-9.7,y:20.5,z:-8.3}];

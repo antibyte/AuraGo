@@ -31,8 +31,7 @@ func TestDecisionsOneClickSetupBrowser(t *testing.T) {
             return previous(url,options);
         };
     }`)
-	page.MustElement(`.sidebar-group:has([data-section="decisions"]) .sidebar-group-header`).MustClick()
-	page.MustElement(`[data-section="decisions"]`).MustClick()
+	openDecisionsSection(page)
 	waitForJSBool(t, page, `()=>document.querySelector('[data-decisions-action="setup"]')?.disabled===false`)
 	if !page.MustEval(`()=>!document.querySelector('[data-decisions-action="install"]') && document.querySelector('[data-decisions-setup-help]').hidden`).Bool() {
 		t.Fatal("normal setup still shows redundant download or instructions")
@@ -109,8 +108,7 @@ func TestDecisionsOptionalCheckRejectsLateDraftResponse(t *testing.T) {
           return previous(url,options);
         };
     }`)
-	page.MustElement(`.sidebar-group:has([data-section="decisions"]) .sidebar-group-header`).MustClick()
-	page.MustElement(`[data-section="decisions"]`).MustClick()
+	openDecisionsSection(page)
 	waitForJSBool(t, page, `()=>document.querySelector('[data-decisions-action="check"]')?.disabled===false`)
 	if page.MustEval(`()=>checkCalls!==0`).Bool() {
 		t.Fatal("opening settings performed a check")

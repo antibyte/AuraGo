@@ -184,6 +184,7 @@
     };
     appIconKeys['code-studio'] = 'code-studio';
     const appLogoPaths = {
+        'fritz-deluxe': '/img/fritz-deluxe.svg',
         runenpfad: '/img/runenpfad/icon.svg',
         detective: '/img/desktop-icons/detective.svg',
         kaggle: '/img/desktop-icons/kaggle.svg',
@@ -636,6 +637,7 @@
             'rtl-sdr': 'RTLSDRApp',
             bluetooth: 'BluetoothApp',
             'ha-switchboard': 'HASwitchboardApp',
+            'fritz-deluxe': 'FritzDeluxeApp',
             kaggle: 'KaggleApp',
             infra: 'InfraApp',
             'ruview': 'RuViewApp',

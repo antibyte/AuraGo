@@ -40,6 +40,7 @@
         'arrows-split': '<path d="M21 17h-8l-3.5-5H3M21 7h-8l-3.495 5"/><path d="M18 10l3-3-3-3M18 20l3-3-3-3"/>',
         'arrow-merge': '<path d="M8 7l4-4 4 4M12 3v5.394a6.737 6.737 0 0 1-3 5.606 6.737 6.737 0 0 0-3 5.606V21M12 3v5.394a6.737 6.737 0 0 0 3 5.606 6.737 6.737 0 0 1 3 5.606V21"/>',
         'hourglass': '<path d="M6.5 7h11M6.5 17h11M6 20v-2a6 6 0 1 1 12 0v2a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1zM6 4v2a6 6 0 1 0 12 0V4a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"/>',
+        'shield': '<path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1-8.5 15a12 12 0 0 1-8.5-15a12 12 0 0 0 8.5-3"/>',
         'pencil': '<path d="M4 20h4L18.5 9.5a2.828 2.828 0 1 0-4-4L4 16v4M13.5 6.5l4 4"/>',
         'player-stop': '<rect x="5" y="5" width="14" height="14" rx="2"/>',
         'plus': '<path d="M12 5v14M5 12h14"/>',
@@ -51,6 +52,11 @@
         'copy': '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
         'undo': '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
         'redo': '<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
+        'tidy': '<rect x="3" y="9" width="6" height="6" rx="1.5"/><rect x="15" y="3" width="6" height="6" rx="1.5"/><rect x="15" y="15" width="6" height="6" rx="1.5"/><path d="M9 12h3M15 6h-1a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h1"/>',
+        'maximize': '<path d="M14 4h6v6"/><path d="M20 4l-6 6"/><path d="M10 20H4v-6"/><path d="M4 20l6-6"/>',
+        'minimize': '<path d="M20 10h-6V4"/><path d="M14 10l6-6"/><path d="M4 14h6v6"/><path d="M10 14l-6 6"/>',
+        'compare': '<path d="M7 8h13l-4-4"/><path d="M17 16H4l4 4"/>',
+        'panel-width': '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/><path d="M11 9l-3 3 3 3"/>',
         'fit': '<path d="M4 8V6a2 2 0 0 1 2-2h2M4 16v2a2 2 0 0 0 2 2h2M16 4h2a2 2 0 0 1 2 2v2M16 20h2a2 2 0 0 0 2-2v-2"/><rect x="9" y="9" width="6" height="6" rx="1"/>',
         'chevron-left': '<path d="M15 6l-6 6 6 6"/>',
         'chevron-right': '<path d="M9 6l6 6-6 6"/>',
@@ -84,6 +90,7 @@
         'drag': '<path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01"/>',
         'pin': '<path d="M15 4.5l-4 4-4 1.5-1.5 1.5 7 7 1.5-1.5 1.5-4 4-4M9 15l-4.5 4.5M14.5 4L20 9.5"/>',
         'star': '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/>',
+        'adjustments': '<path d="M4 8h10M18 8h2M4 16h2M10 16h10"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/>',
         'filter': '<path d="M4 5h16l-6 7v6l-4 2v-8Z"/>'
     };
 
@@ -456,6 +463,8 @@
         };
         // A press on the backdrop must not move focus out of the dialog.
         overlay.addEventListener('mousedown', (event) => { if (event.target === overlay) event.preventDefault(); });
+        // text that scrolls under the title gets the footer's hairline there
+        dialog.body.addEventListener('scroll', () => dialog.el.classList.toggle('is-scrolled', dialog.body.scrollTop > 0), { passive: true });
         overlay.addEventListener('click', async (event) => {
             if (event.target === overlay) {
                 if (dismissible) dismiss();

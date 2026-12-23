@@ -151,7 +151,7 @@ func TestGameMakerEnhancementsDispatchAndSchemas(t *testing.T) {
 	case <-time.After(10 * time.Second):
 		t.Fatal("timed out waiting for runner")
 	}
-	for i := 0; i < 40; i++ {
+	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); {
 		got, err := service.GetJob(context.Background(), job.ID)
 		if err != nil {
 			t.Fatal(err)

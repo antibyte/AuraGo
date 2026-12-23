@@ -322,7 +322,7 @@ func newCodeStudioBrowser(t *testing.T) (*rod.Page, *codeStudioFixtureBackend) {
 	}
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
-	launch := launcher.New().Bin(bin).Headless(true).NoSandbox(true).Set("disable-gpu")
+	launch := launcher.New().Bin(bin).Headless(true).NoSandbox(true).Set("disable-gpu").Set("enable-unsafe-swiftshader") // see launchSmokeBrowser
 	browser := rod.New().ControlURL(launch.MustLaunch()).MustConnect()
 	t.Cleanup(launch.Cleanup)
 	t.Cleanup(browser.MustClose)

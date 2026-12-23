@@ -15,7 +15,9 @@ import (
 	"github.com/sashabaranov/go-openai"
 )
 
-var errStreamIdleTimeout = errors.New("model stream stalled")
+// ErrStreamIdleTimeout indicates that a model stream stopped making progress
+// after its first output. First-token and parent deadlines are separate.
+var ErrStreamIdleTimeout = errors.New("model stream stalled")
 var errStreamFirstTokenTimeout = errors.New("model first-token deadline exceeded")
 
 // streamingResponseResult holds the output of handleStreamingResponse.
@@ -174,9 +176,11 @@ func shouldSuppressStreamedToolCallText(content string) (int, bool) {
 }
 
 // handleStreamingResponse executes the streaming LLM call and assembles the response.
+// wire is what is sent and accounted; recovery works on req.
 func handleStreamingResponse(
 	llmCtx context.Context,
 	req openai.ChatCompletionRequest,
+	wire openai.ChatCompletionRequest,
 	client llm.ChatClient,
 	emptyRetried bool,
 	recoveryPolicy RecoveryPolicy,
@@ -197,9 +201,9 @@ func handleStreamingResponse(
 	var streamErr error
 	var midStreamError error
 	if emptyRetried {
-		stm, streamCancel, streamErr = llm.ExecuteStreamWithCustomRetry(llmCtx, client, req, currentLogger, broker, recoveryPolicy.emptyRetryIntervals(), recoveryPolicy.emptyRetryBaseDelay())
+		stm, streamCancel, streamErr = llm.ExecuteStreamWithCustomRetry(llmCtx, client, wire, currentLogger, broker, recoveryPolicy.emptyRetryIntervals(), recoveryPolicy.emptyRetryBaseDelay())
 	} else {
-		stm, streamCancel, streamErr = llm.ExecuteStreamWithRetry(llmCtx, client, req, currentLogger, broker)
+		stm, streamCancel, streamErr = llm.ExecuteStreamWithRetry(llmCtx, client, wire, currentLogger, broker)
 	}
 	if streamErr != nil {
 		cancelResp()
@@ -305,7 +309,7 @@ func handleStreamingResponse(
 			stm.Close()
 			ok = false
 		case <-timer.C:
-			midStreamError = fmt.Errorf("%w for %s: %w", errStreamIdleTimeout, waitTimeout, context.DeadlineExceeded)
+			midStreamError = fmt.Errorf("%w for %s: %w", ErrStreamIdleTimeout, waitTimeout, context.DeadlineExceeded)
 			operation := "stream_idle_timeout"
 			if !progressSeen {
 				midStreamError = fmt.Errorf("%w after %s: %w", errStreamFirstTokenTimeout, waitTimeout, context.DeadlineExceeded)
@@ -490,7 +494,7 @@ func handleStreamingResponse(
 		},
 		Usage: usage,
 	}
-	resp, promptTokens, completionTokens, totalTokens, tokenSource, usedFallbackEstimate, shouldAccount := normalizeResponseUsage(req, resp)
+	resp, promptTokens, completionTokens, totalTokens, tokenSource, usedFallbackEstimate, shouldAccount := normalizeResponseUsage(wire, resp)
 	if !shouldAccount {
 		promptTokens, completionTokens, totalTokens, tokenSource, usedFallbackEstimate = 0, 0, 0, "", false
 	}
@@ -522,9 +526,11 @@ type recoveryResult struct {
 }
 
 // handleSyncLLMCall executes the non-streaming LLM call with retry and recovery.
+// wire is what is sent; recovery works on req.
 func handleSyncLLMCall(
 	llmCtx context.Context,
 	req openai.ChatCompletionRequest,
+	wire openai.ChatCompletionRequest,
 	client llm.ChatClient,
 	emptyRetried bool,
 	recoveryPolicy RecoveryPolicy,
@@ -535,7 +541,7 @@ func handleSyncLLMCall(
 	retry422Count *int,
 ) recoveryResult {
 	if emptyRetried {
-		resp, err := llm.ExecuteWithCustomRetry(llmCtx, client, req, currentLogger, broker, recoveryPolicy.emptyRetryIntervals(), recoveryPolicy.emptyRetryBaseDelay())
+		resp, err := llm.ExecuteWithCustomRetry(llmCtx, client, wire, currentLogger, broker, recoveryPolicy.emptyRetryIntervals(), recoveryPolicy.emptyRetryBaseDelay())
 		if err != nil {
 			cancelResp()
 			telemetryScope = refreshTelemetryScope(telemetryScope, client, nil)
@@ -552,7 +558,7 @@ func handleSyncLLMCall(
 		}
 		return recoveryResult{resp: resp, content: resp.Choices[0].Message.Content, err: syncCompletionError(llmCtx, resp), telemetryScope: telemetryScope}
 	} else {
-		resp, err := llm.ExecuteWithRetry(llmCtx, client, req, currentLogger, broker)
+		resp, err := llm.ExecuteWithRetry(llmCtx, client, wire, currentLogger, broker)
 		if err != nil {
 			cancelResp()
 			telemetryScope = refreshTelemetryScope(telemetryScope, client, nil)

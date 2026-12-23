@@ -69,6 +69,9 @@ const CELL=16,WIDE=64;
 export function createTraffic({grid:useGrid=true}={}) {
   const bodies=new Map(),solids=new Map(),requests=new Map(),cells=new Map(),wide=new Set();
   let stops=0,steps=0,clock=0,revision=0,order=0,stamp=0;
+  // The world boxes behind the last revisions, oldest first: a route graph renews only what a moved solid touches.
+  const LOG=512,log=[];
+  function changed(...boxes){revision++;log.push(boxes.filter(Boolean));if(log.length>LOG)log.shift();}
   function index(s,add){
     const i0=Math.floor(s.world[0]/CELL),j0=Math.floor(s.world[1]/CELL),i1=Math.floor(s.world[2]/CELL),j1=Math.floor(s.world[3]/CELL);
     if(!useGrid||(i1-i0+1)*(j1-j0+1)>WIDE){if(add)wide.add(s);else wide.delete(s);return;}
@@ -148,10 +151,12 @@ export function createTraffic({grid:useGrid=true}={}) {
     remove(id){bodies.delete(id);requests.delete(id);},
     solid(id,box){const old=solids.get(id),next={id,x:0,z:0,heading:0,...box};if(old&&old.x===next.x&&old.z===next.z&&old.heading===next.heading&&old.enabled===next.enabled&&old.min.every((v,i)=>v===next.min[i])&&old.max.every((v,i)=>v===next.max[i]))return;
       const c=Math.cos(next.heading),s=Math.sin(next.heading),xs=[],zs=[];for(const x of [next.min[0],next.max[0]])for(const z of [next.min[2],next.max[2]]){xs.push(next.x+x*c+z*s);zs.push(next.z-x*s+z*c);}next.world=[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)];
-      next.order=old?old.order:order++;if(old)index(old,false);index(next,true);solids.set(id,next);revision++;},
-    removeSolid(id){const s=solids.get(id);if(s){index(s,false);solids.delete(id);revision++;}},
-    removeOwner(owner){for(const [id,s]of solids)if(s.owner===owner){index(s,false);solids.delete(id);revision++;}},
+      next.order=old?old.order:order++;if(old)index(old,false);index(next,true);solids.set(id,next);changed(old?.world,next.world);},
+    removeSolid(id){const s=solids.get(id);if(s){index(s,false);solids.delete(id);changed(s.world);}},
+    removeOwner(owner){for(const [id,s]of solids)if(s.owner===owner){index(s,false);solids.delete(id);changed(s.world);}},
     revision:()=>revision,
+    // Boxes [x0,z0,x1,z1] of every solid that came, went or moved after revision `since`; null when that is too long ago.
+    changes(since){const n=revision-since;return n>log.length?null:n?log.slice(-n).flat():[];},
     solidClear(solid){return [...bodies.values()].every(b=>b.enabled===false||(solid.owner&&b.ignore===solid.owner)||!solidHit(b,b,b,{x:0,z:0,heading:0,...solid}));},
     ceiling(body,x,z){let y=0;const r=body.reach+GAP;near(x-r,z-r,x+r,z+r,s=>{if(s.enabled!==false&&solidHit(body,{x,y:s.min[1],z,heading:0},{x,y:s.min[1],z,heading:0},s))y=Math.max(y,s.max[1]-body.minY+1);});return y;},
     body:id=>bodies.get(id),

@@ -6,8 +6,8 @@ import (
 )
 
 func TestCatalogShape(t *testing.T) {
-	if len(Catalog) != 168 {
-		t.Fatalf("catalog has %d entries, want 168", len(Catalog))
+	if len(Catalog) != 169 {
+		t.Fatalf("catalog has %d entries, want 169", len(Catalog))
 	}
 	warnings := map[Code]bool{"WB3001": true, "WB3002": true, "WB3003": true, "WB3101": true, "WB3204": true, "WB3205": true, "WB3206": true, "WB6003": true}
 	prev := Code("")

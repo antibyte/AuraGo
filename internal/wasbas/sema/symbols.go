@@ -5,6 +5,7 @@ import (
 
 	"aurago/internal/wasbas/ast"
 	"aurago/internal/wasbas/builtins"
+	"aurago/internal/wasbas/diag"
 	"aurago/internal/wasbas/source"
 	"aurago/internal/wasbas/types"
 )
@@ -92,7 +93,7 @@ func (c *checker) declSuffix(id *ast.Ident) {
 		return // QB: the suffix is part of the name (P4b-6)
 	}
 	if id.Suffix != 0 {
-		c.report("WB4004", id.S, "feature", "Type suffix '"+string(id.Suffix)+"'")
+		c.suffixError(id, "WB4004")
 	}
 }
 
@@ -102,7 +103,26 @@ func (c *checker) useSuffix(id *ast.Ident) {
 		return // QB: the suffix is part of the name (P4b-6)
 	}
 	if id.Suffix != 0 && !dollarBuiltin(id) {
-		c.report("WB4001", id.S, "feature", "Type suffix '"+string(id.Suffix)+"'")
+		c.suffixError(id, "WB4001")
+	}
+}
+
+// suffixError offers a local edit for a suffix rejected in modern code.
+func (c *checker) suffixError(id *ast.Ident, code diag.Code) {
+	n := len(c.diags)
+	c.report(code, id.S, "feature", "Type suffix '"+string(id.Suffix)+"'")
+	if len(c.diags) > n {
+		c.diags[len(c.diags)-1].Fixes = []diag.Fix{{
+			Title: "Remove the type suffix",
+			Edits: []diag.Edit{{Span: id.S, Text: id.Name}},
+		}}
+	}
+}
+
+// Type names never carry a type suffix, including in QB files.
+func (c *checker) typeSuffix(id *ast.Ident) {
+	if id != nil && id.Suffix != 0 {
+		c.suffixError(id, "WB4001")
 	}
 }
 
@@ -260,6 +280,11 @@ func (c *checker) resolveType(tr *ast.TypeRef) types.Type {
 	if tr == nil {
 		return nil
 	}
+	// Type names are not builtin function calls, even when their spelling
+	// happens to match a builtin.
+	for _, id := range []*ast.Ident{tr.Qual, tr.Name} {
+		c.typeSuffix(id)
+	}
 	t, handled := c.fixedType(tr)
 	if !handled {
 		t, handled = c.specialType(tr)
@@ -270,11 +295,29 @@ func (c *checker) resolveType(tr *ast.TypeRef) types.Type {
 		}
 		t = c.namedType(tr)
 	}
+	if t != nil && tr.Nullable {
+		if t.Kind() == types.Proc || t.Kind() == types.Void {
+			c.report("WB1031", tr.S, "member", t.String(), "container", "a nullable value")
+			return nil
+		}
+		t = c.valueRecord([]types.Type{types.TBoolean, t}, true)
+	}
 	if t != nil && tr.Rank > 0 {
 		t = c.arrayOf(t, tr.Rank, tr.S)
 	}
 	if t == nil {
 		return nil
+	}
+	if tr.Event {
+		// Isolate the hidden subscription list from ordinary arrays of
+		// delegates, even when both use the same interned element type.
+		if array, ok := t.(*types.ArrayType); ok {
+			event := *array
+			t = &event
+		}
+		if !c.eventList(tr, t) {
+			return nil
+		}
 	}
 	c.info.TypeRefs[tr] = t
 	return t
@@ -286,15 +329,33 @@ func (c *checker) resolveType(tr *ast.TypeRef) types.Type {
 // arguments (WB2219). handled is false for a plain name.
 func (c *checker) specialType(tr *ast.TypeRef) (types.Type, bool) {
 	switch {
+	case len(tr.Tuple) > 0:
+		return c.tupleType(tr.Tuple), true
 	case tr.Func != nil:
 		return c.funcType(tr.Func), true
 	case tr.Name == nil:
 		return nil, false
 	case len(tr.Args) > 0:
+		if tr.Qual == nil && fold(tr.Name.Name) == "ienumerable" && len(tr.Args) == 1 {
+			item := c.resolveType(tr.Args[0])
+			if bad(item) {
+				return nil, true
+			}
+			_, array := item.(*types.ArrayType)
+			visitor := &types.Signature{Params: []*types.Param{{Type: item, Array: array}}, Result: types.TBoolean}
+			return &types.Signature{Iterator: true, Params: []*types.Param{{Type: visitor}}, Result: types.TVoid}, true
+		}
 		return c.genericType(tr), true
 	case tr.Qual == nil && c.inst != nil:
 		if t := c.inst.binds[fold(tr.Name.Name)]; t != nil {
 			return t, true
+		}
+	}
+	if tr.Qual == nil && fold(tr.Name.Name) == "task" {
+		if t, level := c.findTemplate("task", true); t != nil && t.mod.isPrelude() && level <= c.typeLevel("task") {
+			task := *tr
+			task.Args = []*ast.TypeRef{{Base: tr.Base, Name: &ast.Ident{Base: tr.Base, Name: "Boolean"}}}
+			return c.genericType(&task), true
 		}
 	}
 	return c.bareTemplate(tr)

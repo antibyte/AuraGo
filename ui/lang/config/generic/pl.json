@@ -364,5 +364,14 @@
   "config.nano.off": "Wyłączono",
   "config.nano.fallback": "Przełączono na CPU",
   "config.nano.confirm_remove": "Usunąć lokalny model, silnik i pobrane pliki z pamięci podręcznej?",
+  "config.nano.help_mode": "Określa, co zamienia mowę na tekst. Cohere Nano jest dostępne po zainstalowaniu poniżej.",
+  "config.nano.help_engine": "Określa, na czym działa model. Tryb automatyczny najpierw próbuje użyć odpowiedniego procesora graficznego.",
+  "config.nano.help_device": "Ma znaczenie tylko wtedy, gdy komputer ma kilka urządzeń graficznych. Tryb automatyczny woli oddzielną kartę graficzną.",
+  "config.nano.help_cpu_fallback": "Rozpoznawanie działa wtedy dalej, ale wolniej. Gdy opcja jest wyłączona, zgłasza błąd, dopóki procesor graficzny nie jest dostępny.",
+  "config.nano.help_keep_loaded": "Następne nagranie zaczyna się bez czekania, ale model zajmuje pamięć. Gdy opcja jest wyłączona, jest zwalniany po każdym zadaniu.",
+  "config.nano.help_language": "Język, którym mówi się w nagraniach. Tryb automatyczny sam go rozpoznaje.",
+  "config.nano.help_format": "Oczyszczona transkrypcja dobrze się czyta. Dosłowna pozostaje jak najbliżej tego, co powiedziano.",
+  "config.nano.help_threads": "Ile wątków CPU może używać rozpoznawanie mowy. Tryb automatyczny używa najwyżej sześciu.",
+  "config.nano.help_idle": "Zwalnia pamięć po tym czasie bez nagrania. Następne nagranie zaczyna się wtedy później.",
   "config.nano.save_first": "Najpierw zapisz zmiany rozpoznawania mowy."
 }

@@ -199,6 +199,9 @@ func (s *Service) recordRecoveredDraft(ctx context.Context, row projectRow, id s
 	if row.DraftJob == id {
 		return nil
 	}
+	if err := syncDraft(s.stagingPath(id)); err != nil {
+		return err
+	}
 	res, err := s.db.ExecContext(ctx, `UPDATE cc_projects SET draft_job=? WHERE id=?`, id, row.ID)
 	if err != nil {
 		return err

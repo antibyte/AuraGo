@@ -112,7 +112,10 @@ func (s *easyDragSmoke) headerPositions() map[string]float64 {
 		` + easyDragVisibleJS + `
 		const head=document.querySelector('.ed-editor > .ed-head')||document.querySelector('.ed-head');
 		const out={};
-		head.querySelectorAll('button, input, [data-ed-stop-slot]').forEach(el=>{
+		const dock=document.querySelector('.ed-editor > .ed-dock');
+		[head,dock].flatMap(root=>[...root.querySelectorAll('button, input, [data-ed-stop-slot]')]).forEach(el=>{
+			// The last result and the Stop take turns inside the slot.
+			if(el.dataset.edCmd==='result')return;
 			const slot=el.hasAttribute('data-ed-stop-slot');
 			if(!slot&&!vis(el))return;
 			const name=slot?'stop-slot':el.dataset.edCmd||(el.hasAttribute('data-ed-pill')&&'pill')||(el.hasAttribute('data-ed-primary')&&'primary')||(el.dataset.edHistory&&'history-'+el.dataset.edHistory)||(el.hasAttribute('data-ed-name')&&'name')||el.className;
@@ -292,10 +295,10 @@ func (s *easyDragSmoke) headerRects() []string {
 	raw := s.page.MustEval(`async()=>{
 		await document.fonts.ready;
 		await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
-		const head=document.querySelector('.ed-head'),top=head.querySelector('.ed-head-actions').getBoundingClientRect().top;
+		const head=document.querySelector('.ed-head'),dock=document.querySelector('.ed-dock'),top=head.querySelector('.ed-head-actions').getBoundingClientRect().top;
 		return JSON.stringify(['[data-ed-stop-slot]','[data-ed-cmd="test"]','[data-ed-cmd="publish"]','[data-ed-history="undo"]','[data-ed-history="redo"]','[data-ed-cmd="more"]'].map(sel=>{
-			const el=head.querySelector(sel);if(!el)return sel+' missing';
-			const r=el.getBoundingClientRect();return sel+' '+[r.left,r.top-top,r.width,r.height].map(v=>Math.round(v*2)/2).join(',');
+			const el=head.querySelector(sel)||dock.querySelector(sel);if(!el)return sel+' missing';
+			const r=el.getBoundingClientRect();return sel+' '+[r.left,r.top-(dock.contains(el)?dock.getBoundingClientRect().top:top),r.width,r.height].map(v=>Math.round(v*2)/2).join(',');
 		}));
 	}`).Str()
 	var out []string

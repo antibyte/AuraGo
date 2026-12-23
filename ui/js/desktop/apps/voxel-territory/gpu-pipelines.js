@@ -74,5 +74,6 @@ export async function pipelines(device, format) {
         transport: device.createComputePipelineAsync({ layout: layout(trace), compute: { module: tracer, entryPoint: 'transport' } }),
     };
     const values = await Promise.all(Object.values(jobs));
-    return { frame, scene, trace, veil, resolve, ...Object.fromEntries(Object.keys(jobs).map((name, i) => [name, values[i]])) };
+    return { frame, scene, trace, veil, resolve,
+        ...Object.fromEntries(Object.keys(jobs).map((name, i) => [name, values[i]])) };
 }

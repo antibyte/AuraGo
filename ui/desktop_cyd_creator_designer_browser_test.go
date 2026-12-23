@@ -16,6 +16,7 @@ import (
 
 	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/input"
+	"github.com/go-rod/rod/lib/launcher"
 	"github.com/go-rod/rod/lib/proto"
 )
 
@@ -27,14 +28,24 @@ type cydDesignerSmoke struct {
 
 func (s *cydDesignerSmoke) wait(expr string) {
 	s.t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
-	for time.Now().Before(deadline) {
+	s.waitFor(expr, 5*time.Second)
+}
+
+// loaded waits for the fixture after a navigation; a busy machine needs longer for that than for a step.
+func (s *cydDesignerSmoke) loaded() {
+	s.t.Helper()
+	s.waitFor(`()=>!!window.cydFixture && (!!cydFixture.ready || cydFixture.errors.length>0)`, 30*time.Second)
+}
+
+func (s *cydDesignerSmoke) waitFor(expr string, timeout time.Duration) {
+	s.t.Helper()
+	for deadline := time.Now().Add(timeout); time.Now().Before(deadline); {
 		if s.page.MustEval(expr).Bool() {
 			return
 		}
 		time.Sleep(25 * time.Millisecond)
 	}
-	s.t.Fatalf("condition did not become true: %s\nstate: %s", expr, s.page.MustEval(`()=>JSON.stringify({errors:cydFixture.errors,notices:cydFixture.notices,pageKeys:cydFixture.pageKeys,selection:cydFixture.state.selection,screen:cydFixture.state.screenId,zoom:cydFixture.state.zoom,focus:document.activeElement?document.activeElement.outerHTML.slice(0,160):'',widget:cydFixture.state.selection[0]?cydFixture.widget(cydFixture.state.selection[0]):null})`).Str())
+	s.t.Fatalf("condition did not become true: %s\nstate: %s", expr, s.page.MustEval(`()=>!window.cydFixture?'the fixture has not loaded: '+document.readyState:JSON.stringify({errors:cydFixture.errors,notices:cydFixture.notices,pageKeys:cydFixture.pageKeys,selection:cydFixture.state.selection,screen:cydFixture.state.screenId,zoom:cydFixture.state.zoom,focus:document.activeElement?document.activeElement.outerHTML.slice(0,160):'',widget:cydFixture.state.selection[0]?cydFixture.widget(cydFixture.state.selection[0]):null})`).Str())
 }
 
 // shot saves a screenshot once two frames and a short pause let the layout settle.
@@ -189,7 +200,7 @@ func startCYDDesignerSmoke(t *testing.T, motion, lang, theme string) *cydDesigne
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = fmt.Fprintf(w, `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/shared-variables.css"><link rel="stylesheet" href="/css/desktop-shell.bundle.css"><link rel="stylesheet" href="/css/desktop-app-cyd-creator.css">
+<link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/shared-variables.css"><link rel="stylesheet" href="/css/desktop-shell.bundle.css"><link rel="stylesheet" href="/css/desktop-app-cyd-creator.css"><link rel="stylesheet" href="/css/desktop-app-cyd-creator-shell.css"><link rel="stylesheet" href="/css/desktop-app-cyd-creator-code.css"><link rel="stylesheet" href="/css/desktop-app-cyd-creator-designer.css"><link rel="stylesheet" href="/css/desktop-app-cyd-creator-device.css">
 <style>html,body{margin:0;height:100%%;overflow:hidden}</style></head>
 <body class="desktop-body" data-theme="%s" data-fruity-mode="light"><div class="cydc-app"><div class="cydc-workbench">
 <aside class="cydc-left"><div class="cydc-left-screens" id="screens"></div><div class="cydc-left-palette" id="palette"></div></aside>
@@ -199,7 +210,11 @@ func startCYDDesignerSmoke(t *testing.T, motion, lang, theme string) *cydDesigne
 	})
 	server := httptest.NewServer(mux)
 	t.Cleanup(server.Close)
-	page := newSmokeBrowser(t).MustPage().Timeout(120 * time.Second)
+	// The steps hover with a mouse; a machine without one (every CI runner) would get the touch rules.
+	browser := newSmokeBrowserWith(t, func(l *launcher.Launcher) {
+		l.Set("blink-settings", "primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4")
+	})
+	page := browser.MustPage().Timeout(240 * time.Second)
 	t.Cleanup(func() { _ = page.Close() })
 	page.MustSetViewport(1400, 900, 1, false)
 	// The Windows animation setting reaches headless Chrome: both motion modes are emulated.
@@ -217,7 +232,7 @@ func startCYDDesignerSmoke(t *testing.T, motion, lang, theme string) *cydDesigne
 		t.Fatal(err)
 	}
 	s := &cydDesignerSmoke{t: t, page: page, dir: dir}
-	s.wait(`()=>window.cydFixture && (cydFixture.ready || cydFixture.errors.length>0)`)
+	s.loaded()
 	s.noErrors("load")
 	if !page.MustEval(`m=>matchMedia('(prefers-reduced-motion: '+m+')').matches`, motion).Bool() {
 		t.Fatalf("motion emulation %s not active", motion)
@@ -711,12 +726,12 @@ func (s *cydDesignerSmoke) keyboardStaysInDesigner() {
 
 	// Toolbar buttons sit inside the canvas root: Enter still clicks natively (the grid toggles),
 	// and Enter, F2, Delete and Backspace never reach the document.
-	page.MustEval(`()=>{cydFixture.state.select([]);window.__ccGrid=cydFixture.state.showGrid;document.querySelector('.cydc-canvas-bar [data-cc-cmd="grid"]').focus()}`)
+	page.MustEval(`()=>{cydFixture.state.select([]);window.__ccGrid=cydFixture.state.showGrid;document.querySelector('.cydc-canvas-status [data-cc-cmd="grid"]').focus()}`)
 	s.keys(input.Enter)
 	s.wait(`()=>cydFixture.state.showGrid===!window.__ccGrid`)
 	s.keys(input.F2, input.Delete, input.Backspace, input.Enter)
 	s.wait(`()=>cydFixture.state.showGrid===window.__ccGrid`)
-	page.MustEval(`()=>document.querySelector('.cydc-canvas-bar [data-cc-cmd="zoom-fit"]').focus()`)
+	page.MustEval(`()=>document.querySelector('.cydc-canvas-status [data-cc-cmd="zoom-fit"]').focus()`)
 	s.keys(input.Enter, input.F2, input.Delete, input.Backspace)
 	s.noPageKeys("canvas toolbar")
 
@@ -755,13 +770,13 @@ func (s *cydDesignerSmoke) keyboardStaysInDesigner() {
 }
 
 // germanFruity: the Fruity light desktop theme in German renders without horizontal overflow, and
-// the palette at its narrowest entries (150 px) keeps whole words.
+// the palette at its narrowest entries (100 px) breaks names only at spaces and soft hyphens.
 func (s *cydDesignerSmoke) germanFruity() {
 	s.t.Helper()
 	page := s.page
 	page.MustNavigate(strings.Replace(page.MustInfo().URL, "theme=standard&lang=en", "theme=fruity&lang=de", 1))
 	page.MustWaitLoad()
-	s.wait(`()=>window.cydFixture && cydFixture.ready`)
+	s.loaded()
 	s.wait(`()=>document.querySelector('[data-cc-palette="button"]').textContent.includes('Schaltfläche')`)
 	if page.MustEval(`()=>['#palette','#screens','#inspector'].some(sel=>{const el=document.querySelector(sel);return el.scrollWidth>el.clientWidth+1})`).Bool() {
 		s.t.Fatal("a designer panel overflows horizontally")
@@ -770,23 +785,41 @@ func (s *cydDesignerSmoke) germanFruity() {
 	s.noRawKeys("fruity")
 	s.shot("designer-fruity-de")
 
-	// The palette column narrowed until its entries reach their 150 px minimum.
-	page.MustEval(`()=>{const host=document.getElementById('palette');const bar=host.offsetWidth-host.clientWidth;document.querySelector('.cydc-workbench').style.gridTemplateColumns=(170+bar)+'px minmax(0,1fr) minmax(270px,330px)'}`)
-	s.wait(`()=>Math.abs(document.querySelector('.cydc-palette-item').getBoundingClientRect().width-150)<0.6`)
+	// The palette column at the first width where two entries share a row: their 100 px minimum.
+	width := page.MustEval(`()=>{
+		const bench=document.querySelector('.cydc-workbench');
+		for(let w=200;w<=280;w++){
+			bench.style.gridTemplateColumns=w+'px minmax(0,1fr) minmax(270px,330px)';
+			const items=document.querySelectorAll('.cydc-palette-item');
+			if(items[0].offsetTop===items[1].offsetTop) return items[0].getBoundingClientRect().width;
+		}
+		return 0;
+	}`).Num()
+	if width < 100 || width > 103 {
+		s.t.Fatalf("two palette entries first share a row at %.1f px, want their 100 px minimum", width)
+	}
 	broken := page.MustEval(`()=>{
 		const out=[];
 		document.querySelectorAll('.cydc-palette-name').forEach(n=>{
-			const text=n.textContent;
-			const r=document.createRange();r.selectNodeContents(n);
-			const tops=new Set([...r.getClientRects()].filter(x=>x.width>0).map(x=>Math.round(x.top)));
-			// a single-word name on more than one line was broken inside the word
-			if(!/\s/.test(text.trim()) && tops.size>1) out.push(text);
+			const node=n.firstChild, text=node.data, r=document.createRange();
+			let top=null, lines=1;
+			for(let i=0;i<text.length;i++){
+				if(text[i]==='\u00ad') continue;
+				r.setStart(node,i);r.setEnd(node,i+1);
+				// after a soft hyphen the first box is the hyphen on the line above
+				const box=[...r.getClientRects()].pop();
+				if(!box||!box.width) continue;
+				// a new line may start after a space or a soft hyphen only
+				if(top!==null && box.top-top>4){ lines++; if(!/[\s\u00ad-]/.test(text[i-1])) out.push(text); }
+				top=box.top;
+			}
+			if(lines>2 || n.scrollWidth>n.clientWidth+1) out.push(text+' ('+lines+' lines)');
 		});
 		return JSON.stringify(out);
 	}`).Str()
-	s.shot("designer-palette-150-de")
+	s.shot("designer-palette-narrow-de")
 	if broken != "[]" {
-		s.t.Errorf("German palette names broken inside a word at 150 px: %s", broken)
+		s.t.Errorf("German palette names broken inside a word at 100 px: %s", broken)
 	}
 	if page.MustEval(`()=>{const el=document.getElementById('palette');return el.scrollWidth>el.clientWidth+1}`).Bool() {
 		s.t.Error("the palette overflows horizontally at its narrowest entries")

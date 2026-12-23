@@ -593,8 +593,13 @@ function toggleSpeakerMode() {
 }
 bindHeaderActivation(document.getElementById('speaker-toggle'), toggleSpeakerMode);
 
+// Spoken replies duck the soundscape from the first item until the queue is empty.
+function _reportSpeech(phase) {
+    if (typeof window !== 'undefined') window.AuraChatActivity?.audio(phase, 'tts', 'queue');
+}
+
 function _playNextInQueue() {
-    if (_audioQueue.length === 0) { _audioPlaying = false; return; }
+    if (_audioQueue.length === 0) { _audioPlaying = false; _reportSpeech('end'); return; }
     _audioPlaying = true;
     const src = _audioQueue.shift();
     const audio = new Audio(src);
@@ -610,6 +615,10 @@ function _playNextInQueue() {
         }
         next();
     };
+    _reportSpeech('start');
+    audio.addEventListener('playing', () => _reportSpeech('start'));
+    // Paused from outside (media keys, headset): quiet again until it resumes.
+    audio.addEventListener('pause', () => { if (!audio.ended) _reportSpeech('end'); });
     audio.addEventListener('ended', next, { once: true });
     audio.addEventListener('error', fail, { once: true });
     audio.play().catch(fail);
@@ -1207,6 +1216,7 @@ async function handleOutgoingMessage(inputMessage, displayMessageOverride = '') 
             : message;
     }
     appendMessage('user', displayMessage);
+    window.AuraChatActivity?.emit('sent');
     userInput.value = '';
     userInput.style.height = ''; // Reset height to CSS default (min-height from stylesheet)
 
@@ -1234,6 +1244,7 @@ async function handleOutgoingMessage(inputMessage, displayMessageOverride = '') 
     /* Show status bar immediately for instant feedback */
     agentStatusText.textContent = t('chat.sse_thinking');
     chatSetHidden(agentStatusDiv, false);
+    window.AuraChatActivity?.emit('busy');
 
     // Reset per-request response tracking for the SSE fallback
     _httpResponseRendered = false;
@@ -1276,6 +1287,7 @@ async function handleOutgoingMessage(inputMessage, displayMessageOverride = '') 
         if (!_httpResponseRendered) {
             appendMessage('assistant', assistantMessage.content);
             conversation.push(assistantMessage);
+            window.AuraChatActivity?.emit('received');
         }
         _httpResponseRendered = true;
         resetSSEDedupSets(); // reset after final response is rendered
@@ -1286,6 +1298,7 @@ async function handleOutgoingMessage(inputMessage, displayMessageOverride = '') 
         if (!current()) return;
         if (error.name === 'AbortError') {
             appendMessage('assistant', t('chat.error_timeout'));
+            window.AuraChatActivity?.emit('error');
         } else if (error instanceof TypeError && window.AuraSSE && window.AuraSSE.isConnected()) {
             // Network-level connection drop while SSE is still alive — the agent is
             // still running on the backend.  Suppress the error message and keep the
@@ -1299,6 +1312,7 @@ async function handleOutgoingMessage(inputMessage, displayMessageOverride = '') 
             if (!current()) return;
             if (!_httpResponseRendered) {
                 appendMessage('assistant', t('chat.error_connection') + error.message);
+                window.AuraChatActivity?.emit('error');
             }
         }
     } finally {
@@ -1309,6 +1323,7 @@ async function handleOutgoingMessage(inputMessage, displayMessageOverride = '') 
         if (!_fetchConnectionLost) {
             chatSetHidden(document.getElementById('agentStatusContainer'), true);
             stopBtn.disabled = true;
+            window.AuraChatActivity?.emit('idle');
         }
     }
 }

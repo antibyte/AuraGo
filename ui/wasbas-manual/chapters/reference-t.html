@@ -85,6 +85,46 @@ Tan(0.5) * 1000 rounded down = 546</pre>
 <h4 id="ref-tan--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-atn" data-anchor="ref-atn">Atn</a> · <a class="wbm-xref" href="#ref-sin" data-anchor="ref-sin">Sin</a> · <a class="wbm-xref" href="#ref-cos" data-anchor="ref-cos">Cos</a> · <a class="wbm-xref" href="#ref-sqr" data-anchor="ref-sqr">Sqr</a> · <a class="wbm-xref" href="#math" data-anchor="math">math</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-task">
+<h2 id="ref-task">Task</h2>
+<p><code>Dim pending As Task(Of Integer) = Compute(21)</code> stores the handle returned by an <a class="wbm-xref" href="#ref-async" data-anchor="ref-async">ref-async</a> function. Use <a class="wbm-xref" href="#ref-await" data-anchor="ref-await">ref-await</a> to read the result. <code>Done</code> advances the queue. <code>IsCompleted</code>, <code>IsFaulted</code> and <code>IsCanceled</code> read the status. <code>Wait()</code> waits for completion. <code>Cancel()</code> requests cancellation.</p>
+<section class="wbm-entry" data-anchor="cls-task-new">
+<h3 id="cls-task-new">Task.New</h3>
+<p><code>New Task(Of Integer)(Function() 42)</code> queues a callback. An async procedure creates its task automatically.</p>
+</section>
+<section class="wbm-entry" data-anchor="cls-task-result">
+<h3 id="cls-task-result">Task.Result</h3>
+<p>Reads the result, waiting if necessary. Repeated reads return the stored value or raise the stored exception.</p>
+</section>
+</section>
+<section class="wbm-entry" data-anchor="cls-taskbase">
+<h2 id="cls-taskbase">TaskBase</h2>
+<p>The common base of all tasks. Use it when the result type is unimportant.</p>
+<section class="wbm-entry" data-anchor="cls-taskbase-cancel">
+<h3 id="cls-taskbase-cancel">TaskBase.Cancel</h3>
+<p><code>pending.Cancel()</code> requests cancellation. A suspended task runs its cleanup when it resumes.</p>
+</section>
+<section class="wbm-entry" data-anchor="cls-taskbase-done">
+<h3 id="cls-taskbase-done">TaskBase.Done</h3>
+<p>Gives the queue a turn when called from the main program and returns whether the task has finished.</p>
+</section>
+<section class="wbm-entry" data-anchor="cls-taskbase-iscanceled">
+<h3 id="cls-taskbase-iscanceled">TaskBase.IsCanceled</h3>
+<p>Returns <code>True</code> if cancellation was requested before completion.</p>
+</section>
+<section class="wbm-entry" data-anchor="cls-taskbase-iscompleted">
+<h3 id="cls-taskbase-iscompleted">TaskBase.IsCompleted</h3>
+<p>Returns <code>True</code> after success, failure or completed cancellation. Reading this property leaves the queue untouched.</p>
+</section>
+<section class="wbm-entry" data-anchor="cls-taskbase-isfaulted">
+<h3 id="cls-taskbase-isfaulted">TaskBase.IsFaulted</h3>
+<p>Returns <code>True</code> if an exception ended the task. Read <code>Result</code> to raise the exception.</p>
+</section>
+<section class="wbm-entry" data-anchor="cls-taskbase-wait">
+<h3 id="cls-taskbase-wait">TaskBase.Wait</h3>
+<p><code>pending.Wait()</code> waits for completion. Use <code>Await pending</code> to propagate a failure.</p>
+</section>
+</section>
 <section class="wbm-entry" data-anchor="ref-textsize">
 <h2 id="ref-textsize">TextSize</h2>
 <div class="wbm-sig">
@@ -1455,8 +1495,8 @@ copies every field.</p>
 <h4 id="ref-type--parameters">Parameters</h4>
 <ul>
 <li><em>name</em> — the name of the type. Use it in <code>Dim</code> like any other type name.</li>
-<li><em>field</em> — the name of a field, followed by <code>As</code> and its type. A field can have a basic type, another <code>Type</code>, or a fixed
-array, written with bounds such as <code>values(1 To 3) As Integer</code>.</li>
+<li><em>field</em> — the name of a field, followed by <code>As</code> and its type. A field can have a basic type, another <code>Type</code>, or an
+array with fixed bounds such as <code>values(1 To 3) As Integer</code> or dynamic bounds such as <code>values() As Integer</code>.</li>
 <li><em>member</em> — a <code>Sub New</code>, <code>Sub</code>, <code>Function</code>, <code>Property</code>, <code>Operator</code> or <code>Const</code>. The chapters <a class="wbm-xref" href="#user-types" data-anchor="user-types">user-types</a> and
 <a class="wbm-xref" href="#enums-operators" data-anchor="enums-operators">enums-operators</a> show them.</li>
 </ul>
@@ -1464,7 +1504,6 @@ array, written with bounds such as <code>values(1 To 3) As Integer</code>.</li>
 <ul>
 <li>Compile error <a class="wbm-xref" href="#wb-1019" data-anchor="wb-1019">WB1019</a> when the <code>Type</code> stands inside a <code>Sub</code> or <code>Function</code>.</li>
 <li>Compile error <a class="wbm-xref" href="#wb-1029" data-anchor="wb-1029">WB1029</a> when a field has no <code>As</code> clause.</li>
-<li>Compile error <a class="wbm-xref" href="#wb-1010" data-anchor="wb-1010">WB1010</a> when a field is a dynamic array, written with <code>()</code>. A field needs fixed bounds.</li>
 <li>Compile error <a class="wbm-xref" href="#wb-1031" data-anchor="wb-1031">WB1031</a> when the <code>Type</code> has an <code>Inherits</code> clause. Only a <code>Class</code> can inherit.</li>
 </ul>
 <h4 id="ref-type--remarks">Remarks</h4>

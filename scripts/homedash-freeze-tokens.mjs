@@ -5,7 +5,8 @@ import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL }
 export const ROOT = path.resolve(import.meta.dirname, '..');
 export const FREEZE_PATH = 'ui/testdata/homedash-lab/token-freeze.json';
 export const FREEZE_FILES = ['ui/css/homedash-tokens.css', 'ui/css/homedash-bridge.css', 'ui/css/homedash-family-glass.css',
-  'ui/css/homedash-family-tactile.css', 'ui/css/homedash-family-minimal.css', 'ui/css/homedash-family-instrument.css'];
+  'ui/css/homedash-family-tactile.css', 'ui/css/homedash-family-minimal.css', 'ui/css/homedash-family-instrument.css',
+  'ui/css/homedash-theme-palettes.css', 'ui/css/homedash-theme-classic.css', 'ui/css/homedash-theme-aurora.css', 'ui/css/homedash-theme-blueprint.css', 'ui/css/homedash-theme-clay.css', 'ui/css/homedash-theme-deco.css'];
 // Rules are keyed by selector plus the at-rule chain (media, supports, container) they sit in: `@media (...) > @supports (...) :: selector`.
 // A selector outside any at-rule keeps its plain key, so a later declaration in another context can no longer overwrite an earlier one.
 export function tokenRules(text) {

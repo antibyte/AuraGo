@@ -72,6 +72,49 @@ func TestRestartRollsBackAnUncommittedSwap(t *testing.T) {
 	}
 }
 
+func TestRestartDropsSupersededPublicationReceipt(t *testing.T) {
+	env, _, p := newJobEnv(t)
+	ctx := context.Background()
+	publish := func(name string) publishReceipt {
+		t.Helper()
+		row, err := env.svc.loadProjectRow(ctx, p.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		stage := stageCopy(t, env, p, name)
+		writeTestFile(t, filepath.Join(stage, "src/app/app_main.cpp"), "// "+name)
+		id := receiptPublish + "_" + name
+		version, err := env.svc.publishStage(ctx, row, stage, receiptPublish, id, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return publishReceipt{Version: receiptFormat, ID: id, Kind: receiptPublish, ProjectID: p.ID,
+			Slug: p.Slug, Stage: name, PreviousVersion: row.Version, NewVersion: version}
+	}
+	first := publish("ccj_first")
+	// The first unlink did not survive. Another swap commits before restart.
+	if _, err := env.svc.writeReceipt(first); err != nil {
+		t.Fatal(err)
+	}
+	last := publish("ccj_last")
+	for range 2 {
+		_ = env.svc.Close()
+		env = reopenService(t, env)
+		row, err := env.svc.loadProjectRow(ctx, p.ID)
+		if err != nil || row.Version != last.NewVersion || row.PublishReview != "" || receiptsLeft(t, env) != 0 {
+			t.Fatalf("version=%d fence=%q receipts=%d err=%v", row.Version, row.PublishReview, receiptsLeft(t, env), err)
+		}
+		if got := readProjectFile(t, env, p, "src/app/app_main.cpp"); got != "// ccj_last" {
+			t.Fatalf("wrong working tree: %q", got)
+		}
+	}
+	b, err := env.svc.StartBuild(ctx, p.ID, BuildOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	waitBuild(t, env.svc, b.ID)
+}
+
 func TestRecoveryKeepsAnAmbiguousReceipt(t *testing.T) {
 	env, _, p := newJobEnv(t)
 	interruptSwap(t, env, p, "publish_ccj_odd", false)

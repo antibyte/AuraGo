@@ -78,6 +78,11 @@ contracts remain in `../tools/AGENTS.md`.
   from the Sent-folder append attempt.
 - Permission changes revoke active writes and prevent new ones. Check the gate
   immediately before every external mutation and before publishing local state.
+- Outgoing text/plain is derived from the HTML body (`plaintext.go`), because
+  `Draft.Text` holds the composer's markdown; the stored draft is not changed.
+  A caller that wrote its own text part sets `Draft.KeepText`. Drafts without
+  HTML send `Text` unchanged. Verify `TestPlainTextFromHTML` and
+  `TestBuildMIMEDerivesTheTextPartFromHTML`.
 - Attachments use generated IDs under a private configured root and enforce
   per-file and aggregate bounds. Never resolve a caller-provided path.
 - `Service.AttachmentLimits` advertises the effective upload-file cap, bounded by the existing outgoing cap, and the unchanged 25 MiB outgoing aggregate. Desktop app exports use ordinary revisioned draft uploads; they do not send or grant path access. Verify `TestAttachmentLimitsRespectUploadAndOutgoingBudgets` and server `TestMailerStateAdvertisesExistingAttachmentLimits`.

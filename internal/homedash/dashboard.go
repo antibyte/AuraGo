@@ -36,7 +36,9 @@ type Look struct {
 	RadiusScale float64  `json:"radius_scale"`
 }
 
-// Palette selects the colour source.
+// Palette selects the colour source: signature (the theme's own colours, light or dark like the
+// desktop), dark and light (the same colours with a fixed scheme), theme (the desktop's colours) or
+// custom.
 type Palette struct {
 	Mode     string            `json:"mode"`
 	Custom   *CustomPalette    `json:"custom,omitempty"`   // only with mode custom
@@ -222,7 +224,7 @@ func Normalize(d *Dashboard) {
 		d.Look.Family = "glass"
 	}
 	if d.Look.Palette.Mode == "" {
-		d.Look.Palette.Mode = "theme"
+		d.Look.Palette.Mode = "signature"
 	}
 	if d.Look.Backdrop.Kind == "" {
 		d.Look.Backdrop.Kind = "theme"

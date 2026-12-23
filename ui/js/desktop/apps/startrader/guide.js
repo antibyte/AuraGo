@@ -232,7 +232,7 @@
             const course = safe(() => ST.course.get(world), null);
             const here = world.loc ? world.loc.dock : null;
             done.buy = (Number(st.trades) || 0) > (Number(f.guideT0) || 0) || heldCargo(world);
-            done.plan = !!course || (Number(st.jumps) || 0) > (Number(f.guideJ0) || 0);
+            done.plan = !!course || (Number(st.jumps) || 0) > (Number(f.guideJ0) || 0) || (heldCargo(world) && !!here && !!safe(() => ST.deals.bound(world), null));
             done.land = !!here && typeof f.guideDock === 'string' && here !== f.guideDock;
             done.sell = profitSince(world) > 0;
         } else {
@@ -246,6 +246,11 @@
     function pick(sub, step, extra) {
         return Object.assign({ step: step, sub: sub, index: STEP_INDEX[step], total: TOTAL, textKey: 'startrader.guide.sub.' + sub,
             params: {}, target: null, action: null }, extra || {});
+    }
+
+    // The first row of the strip with the best deals.
+    function topDeal(world, dock) {
+        return dock ? safe(function () { return ST.deals.best(world, dock).rows[0] || null; }, null) : null;
     }
 
     function stepView(world, dock, ui) {
@@ -264,6 +269,9 @@
                 return !!g && !!lg && lg.canBuy && !lg.black && g.stock > 0 && g.buy <= world.player.credits;
             }, false) : false;
             if (sel) return pick('buy_press', 'buy', { target: { kind: 'buy' } });
+            // the strip above the goods does it with one press, and the way is planned as well
+            const deal = topDeal(world, dock);
+            if (deal && deal.kind === 'buy') return pick('buy_deal', 'buy', { target: { kind: 'deal' } });
             if (sug && sug.pct > 0) return pick('buy_pick', 'buy', { params: { goodKey: goodKey, pct: sug.pct }, target: { kind: 'good', id: sug.id }, action: { tab: 'market', params: { commodity: sug.id } } });
             return pick('buy_pick_any', 'buy', { params: { goodKey: goodKey }, target: sug ? { kind: 'good', id: sug.id } : null, action: sug ? { tab: 'market', params: { commodity: sug.id } } : null });
         }
@@ -277,6 +285,9 @@
         // sell
         if (!heldCargo(world)) return pick('sell_none', 'sell', { target: { kind: 'tab', tab: 'market' }, action: { tab: 'market', params: {} } });
         const sug = dock ? suggestSell(world, dock) : null;
+        const top = topDeal(world, dock);
+        // the goods bring more at the next port, and the way is known: go on
+        if (!sug && top && top.kind === 'sell' && !top.here && (!top.jumps || top.set)) return pick('launch', 'sell', { target: { kind: 'launch' } });
         if (!sug) return pick('sell_elsewhere', 'sell', { params: { key: TAB_KEY.map }, target: { kind: 'tab', tab: 'map' }, action: { tab: 'map', params: {} } });
         if (tab !== 'market') return pick('sell_go', 'sell', { params: { key: TAB_KEY.market }, target: { kind: 'tab', tab: 'market' }, action: { tab: 'market', params: { commodity: sug.id } } });
         const cargo = world.player.cargo;
@@ -284,6 +295,7 @@
         const selOk = !!selected && !!cargo[selected] && cargo[selected].qty > 0 && !!m && !!m.goods && !!m.goods[selected]
             && m.goods[selected].sell > costPerUnit(cargo[selected]);
         if (selOk) return pick('sell_press', 'sell', { target: { kind: 'sell' } });
+        if (top && top.kind === 'sell' && top.here && top.profit > 0) return pick('sell_deal', 'sell', { target: { kind: 'deal' } });
         return pick('sell_pick', 'sell', { params: { goodKey: ST.goods.nameKey(sug.id) }, target: { kind: 'good', id: sug.id }, action: { tab: 'market', params: { commodity: sug.id } } });
     }
 

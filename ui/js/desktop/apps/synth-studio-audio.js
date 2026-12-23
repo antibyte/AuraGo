@@ -27,6 +27,7 @@
     voiceReleaseSeconds,
     makeMix,
     createTrackBus,
+    createLevelTap,
     updateTrackBus,
     updateTrackParameter,
     scheduleMetronome,
@@ -422,6 +423,8 @@
     let playGeneration = 0;
     let retireBuses = false;
     let volume = 1, analyser=null, meterSamples=null, spectrumSamples=null;
+    let masterTap = null;
+    const SILENCE = Object.freeze({ level: 0, peak: 0, left: 0, right: 0 }), trackOut = { level: 0, peak: 0, left: 0, right: 0 };
     const manual=new Set();
     const voices = new Set();
     const liveStates = new Map();
@@ -446,6 +449,10 @@
         spectrumSamples = new Uint8Array(analyser.frequencyBinCount);
         mix.master.connect(analyser);
       }
+      // Room for a loud mix: with the default ceiling of -30 dB every bass band would sit at the top.
+      if (analyser) { analyser.minDecibels = -84; analyser.maxDecibels = -4; }
+      // After the limiter, beside the output: the stereo meter of the console and the mixer.
+      if (mix.output) masterTap = createLevelTap?.(context, mix.output);
       return context;
     }
 
@@ -473,11 +480,31 @@
     function busFor(track) {
       let bus = buses.get(track.id);
       if (!bus) {
-        bus = createTrackBus(ensureContext(), mix, track);
+        bus = liveBus(ensureContext(), track);
         buses.set(track.id, bus);
       }
       return bus;
     }
+
+    // A live bus with its level tap behind the fader; the tap is disconnected with the bus's other parts.
+    function liveBus(ctx, track) {
+      const bus = createTrackBus(ctx, mix, track);
+      bus.tap = createLevelTap?.(ctx, bus.gain);
+      return bus;
+    }
+
+    // Meters: { level, peak, left, right } after the fader and pan, zero while silent, reused by the next call.
+    function trackLevel(trackId) {
+      const playing = buses.get(trackId)?.tap?.read(), oneShot = bufferBuses.get(trackId)?.bus.tap?.read();
+      if (!oneShot) return playing || SILENCE;
+      if (!playing) return oneShot;
+      for (const key of Object.keys(trackOut)) trackOut[key] = Math.max(playing[key], oneShot[key]);
+      return trackOut;
+    }
+
+    function stereo() { return masterTap?.read() || SILENCE; }
+    // Gain reduction of the master compressor in dB (0 or negative).
+    function reduction() { return context?.state === 'running' && mix.masterStrip?.compressor.reduction || 0; }
 
     function updateTracks(project, smooth = true) {
       const info = normalizeProject(project, true);
@@ -962,7 +989,7 @@
       let entry = bufferBuses.get(track.id);
       if (entry && entry.ctx !== ctx) { releaseBufferBus(entry.bus); entry = null; }
       if (!entry) {
-        entry = { bus: createTrackBus(ctx, mix, track), ctx };
+        entry = { bus: liveBus(ctx, track), ctx };
         bufferBuses.set(track.id, entry);
       } else {
         updateTrackBus(entry.bus, track);
@@ -1045,6 +1072,7 @@
         const ctx = context;
         context = null;
         mix = null;
+        masterTap = null;
         try { ctx.close(); } catch (_) {}
       }
     }
@@ -1054,7 +1082,25 @@
     function meter(){if(!analyser)return 0;analyser.getFloatTimeDomainData(meterSamples);return meterSamples.reduce((peak,v)=>Math.max(peak,Math.abs(v)),0);}
     // The master spectrum and oscilloscope trace for the workbench analyser.
     // Feedback only: they never influence the audio path.
-    function spectrum(bins = 64){if(!analyser||!spectrumSamples)return null;analyser.getByteFrequencyData(spectrumSamples);const out=new Array(bins).fill(0);const step=spectrumSamples.length/bins;for(let i=0;i<bins;i++){let sum=0;const from=Math.floor(i*step);const to=Math.max(from+1,Math.floor((i+1)*step));for(let j=from;j<to&&j<spectrumSamples.length;j++)sum+=spectrumSamples[j];out[i]=sum/(to-from);}return out;}
+    // spectrum() returns `bins` bands spaced evenly by pitch from 32 Hz to 16 kHz. Bass bands narrower than one
+    // FFT bin interpolate; the tilt of 3 dB per octave above 100 Hz makes balanced music read as an even curve.
+    function spectrum(bins = 64) {
+      if (!analyser || !spectrumSamples) return null;
+      analyser.getByteFrequencyData(spectrumSamples);
+      const last = spectrumSamples.length - 1, perHertz = spectrumSamples.length / ((context?.sampleRate || 48000) / 2);
+      const out = new Array(bins).fill(0);
+      for (let i = 0; i < bins; i++) {
+        const from = 32 * Math.pow(500, i / bins), to = 32 * Math.pow(500, (i + 1) / bins);
+        const a = Math.min(last, from * perHertz), b = Math.min(last, to * perHertz);
+        let value = 0;
+        if (b - a < 1) {
+          const at = (a + b) / 2, low = Math.floor(at);
+          value = spectrumSamples[low] + (spectrumSamples[Math.min(last, low + 1)] - spectrumSamples[low]) * (at - low);
+        } else for (let j = Math.floor(a); j <= Math.min(last, Math.ceil(b)); j++) value = Math.max(value, spectrumSamples[j]);
+        out[i] = value > 0 ? Math.min(255, value + Math.max(0, Math.log2(from / 100)) * 9.6) : 0;
+      }
+      return out;
+    }
     function waveform(samples = 160){
       if(!analyser||!meterSamples)return null;
       analyser.getFloatTimeDomainData(meterSamples);
@@ -1077,7 +1123,7 @@
       return mix.masterStrip.perform ? mix.masterStrip.perform(kind, secondsPerBeat) : false;
     }
 
-    return { unlock, play, stop, currentTick, meter, spectrum, waveform, performance, setManual, setAutomation, running:()=>!!playback, elapsed:()=>playback?Math.max(0,context.currentTime-playback.transportStart):0, setStopAfter:seconds=>playback?.stopAfter(seconds), clock:()=>ensureContext().currentTime, scheduleNote, noteOn, playBuffer, addController, panic, setVolume, updateTracks, queueProject, pendingChange, dispose };
+    return { unlock, play, stop, currentTick, meter, stereo, trackLevel, reduction, spectrum, waveform, performance, setManual, setAutomation, running:()=>!!playback, elapsed:()=>playback?Math.max(0,context.currentTime-playback.transportStart):0, setStopAfter:seconds=>playback?.stopAfter(seconds), clock:()=>ensureContext().currentTime, scheduleNote, noteOn, playBuffer, addController, panic, setVolume, updateTracks, queueProject, pendingChange, dispose };
   }
 
   function checkRenderBudget(info, events, startTick, endTick, durationSeconds, secPerTick, seedEvents = events) {

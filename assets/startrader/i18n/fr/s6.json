@@ -1,0 +1,14 @@
+{
+  "startrader.help.key.next_step": "Étape suivante",
+  "startrader.help.start.title": "Premiers pas",
+  "startrader.help.start.p1": "Le gros bouton en bas montre toujours ce qu’il est utile de faire ensuite. Clique dessus ou appuie sur Entrée : il fait décoller ton vaisseau, vole jusqu’à la destination, saute et atterrit. Pour te battre et pour miner, garde-le enfoncé.",
+  "startrader.help.start.p2": "Au marché, « Bonnes affaires » te montre jusqu’à trois transactions intéressantes. Un clic achète la marchandise et fixe le cap. Vends-la sur place, et ta soute est libre pour le voyage suivant.",
+  "startrader.help.start.p3": "En vol, tu peux cliquer sur tout ce que tu vois. Le premier clic sélectionne un vaisseau, une planète ou un bloc, le second y vole ou attaque.",
+  "startrader.help.start.p4": "En cas de combat, garde le bouton d’attaque enfoncé. Quand l’aide à la visée est activée, le vaisseau se tourne vers l’ennemi et tire tout seul. Elle l’est dans les nouvelles carrières, sauf en Difficile. Le bouton « Visée » l’active et la désactive.",
+  "startrader.help.life.title": "Aventures",
+  "startrader.help.life.p1": "Après un saut ou en route, un signal peut apparaître : un appel de détresse, une épave, peut-être une baleine stellaire. C’est toi qui décides quoi faire. Chaque réponse indique ce qu’elle coûte, ce qu’elle peut rapporter et quelles sont tes chances.",
+  "startrader.help.life.p2": "Chaque ceinture d’astéroïdes abrite un gisement, et la carte stellaire te montre où. Vas-y et garde le bouton d’attaque enfoncé pour faire éclater les blocs. Le filon lumineux rapporte jusqu’à deux fois plus. Garde tes distances quand un bloc explosif éclate. Un clic ramasse ensuite tous les conteneurs.",
+  "startrader.help.life.p3": "À la cantina, tu peux engager un équipage, du canonnier au médecin. Chaque membre t’aide aussitôt, touche un salaire par jour et progresse avec le temps. Après deux jours sans salaire, l’équipage descend au prochain port.",
+  "startrader.help.life.p4": "La cantina a aussi une table de dés pour une partie de Comète : lance trois dés, garde les bons et relance les autres une fois. Le total le plus élevé gagne, et trois dés identiques battent n’importe quel total.",
+  "startrader.help.life.p5": "Six légendes sont recherchées. Leurs avis de recherche sont affichés à la cantina et au bureau de l’administration. Ouvre une chasse, achète des rumeurs et suis deux pistes jusqu’au repaire. L’avis explique comment déjouer la ruse de chaque légende, et ce que tu y gagnes ne s’achète nulle part."
+}

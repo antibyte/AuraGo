@@ -441,10 +441,7 @@ func HandleRDPPinReset(inventoryDB *sql.DB, logger *slog.Logger, allow func(*htt
 
 // resolveRDPTarget resolves host, port and username without touching the vault.
 func resolveRDPTarget(device inventory.DeviceRecord, inventoryDB *sql.DB) (host string, port int, username string, cred *credentials.Record, err error) {
-	host = strings.TrimSpace(device.IPAddress)
-	if host == "" {
-		host = strings.TrimSpace(device.Name)
-	}
+	host = device.ConnectHost("")
 	username = strings.TrimSpace(device.Username)
 	port = device.Port
 	if port <= 0 {
@@ -456,9 +453,7 @@ func resolveRDPTarget(device inventory.DeviceRecord, inventoryDB *sql.DB) (host 
 			return "", 0, "", nil, fmt.Errorf("linked credential could not be loaded")
 		}
 		cred = &c
-		if strings.TrimSpace(c.Host) != "" {
-			host = strings.TrimSpace(c.Host)
-		}
+		host = device.ConnectHost(c.Host)
 		if strings.TrimSpace(c.Username) != "" {
 			username = strings.TrimSpace(c.Username)
 		}

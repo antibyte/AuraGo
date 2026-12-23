@@ -31,6 +31,12 @@
         return recipes.recipeFor(theme);
     }
 
+    // The Ocean aquarium paints its own marine snow. The motes stay for its still
+    // picture, but no second WebGL backdrop runs while the live scene is on screen.
+    function sceneOwnsBackdrop(theme) {
+        return theme === 'ocean' && document.documentElement.dataset.oceanAquarium === 'on';
+    }
+
     function ensureRenderer() {
         if (renderer) return renderer;
         if (!window.AuraThemeOptics || typeof window.AuraThemeOptics.createRenderer !== 'function') return null;
@@ -48,7 +54,7 @@
     function sync() {
         const theme = activeTheme();
         currentTheme = theme;
-        const recipe = recipeFor(theme);
+        const recipe = sceneOwnsBackdrop(theme) ? null : recipeFor(theme);
 
         if (!recipe) {
             // The standard theme promises a plain surface, so it gets no canvas
@@ -70,6 +76,10 @@
     function init() {
         sync();
         window.addEventListener('aurago:themechange', sync);
+        new MutationObserver(sync).observe(document.documentElement, {
+            attributes: true,
+            attributeFilter: ['data-ocean-aquarium']
+        });
     }
 
     if (document.readyState === 'loading') {

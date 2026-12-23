@@ -142,6 +142,19 @@ func TestGenerateImagesScaleWithinWidgetBounds(t *testing.T) {
 	}
 }
 
+func TestGenerateIconStartsOnFirstFrame(t *testing.T) {
+	p := iconFixture(t, "esp32-2432s028r")
+	props := p.Screens[0].Widgets[0].Props
+	props["asset"] = props["icon_frames"].([]string)[1]
+	out, err := Generate(GenerateInput{Project: p, ProjectID: testProjectID, Assets: iconFixtureAssets(t, p), AppFiles: ScaffoldAppFiles(p)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(out.Files["src/generated/ui.cpp"], []byte("if(mode == 3) lv_image_set_src(obj, frames[0]);")) {
+		t.Fatal("the first frame must replace a different base image before the first timer tick")
+	}
+}
+
 func TestGenerateIconGolden(t *testing.T) {
 	boards, err := Boards()
 	if err != nil {

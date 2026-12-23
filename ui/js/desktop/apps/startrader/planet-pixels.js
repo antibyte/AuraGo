@@ -8,7 +8,7 @@
     const SIZES = [256, 512, 1024];
     const ATMO = {
         terran: '#7fb4ff', ocean: '#6fb0ff', desert: '#ffc48a', jungle: '#9fe0a0', ice: '#cfe8ff', tundra: '#b8cce0',
-        lava: '#ff7a3a', barren: null, toxic: '#cddc5a', gasgiant: null, city: '#c0a8ff', asteroid: null, station: null
+        lava: '#ff7a3a', barren: null, toxic: '#b7c765', gasgiant: null, city: '#c0a8ff', asteroid: null, station: null
     };
     const STAR_COLORS = {
         o: '#9bb0ff', b: '#aabfff', a: '#cad7ff', f: '#f8f7ff', g: '#fff4ea', k: '#ffd2a1', m: '#ffad51',
@@ -45,8 +45,8 @@
         lava: { f0: 2.4, oct: 6, land: ['#1c1412', '#2b1d18', '#3d2a22'], clouds: 0.18, cloudTint: '#3a3330',
             craters: 0 },
         barren: { f0: 2.6, oct: 5, land: ['#5a5550', '#77716a', '#96908a', '#b5afa6'], clouds: 0, craters: 140 },
-        toxic: { f0: 1.7, oct: 6, sea: 0.50, water: ['#5a6b12', '#8fa21e'],
-            land: ['#6b5a2a', '#8a7a3a', '#a8964a'], clouds: 0.82, cloudTint: '#d8e070', craters: 0 },
+        toxic: { f0: 1.7, oct: 6, sea: 0.50, water: ['#1f4018', '#527c2a'],
+            land: ['#4b382c', '#735536', '#9a7c48', '#b59a5e'], clouds: 0.60, cloudTint: '#beac7c', craters: 0 },
         gasgiant: { f0: 1.0, oct: 4, clouds: 0, craters: 0 },
         city: { f0: 2.8, oct: 5, sea: 0.40, water: ['#10223a', '#1c3a5a'], land: ['#4a4658', '#5d5870', '#77708a'],
             cap: 64, clouds: 0.30, cloudTint: '#9a8f86', craters: 0 },

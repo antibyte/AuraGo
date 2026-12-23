@@ -148,6 +148,8 @@ func normalizeLocalAgentTurnStatus(status string) string {
 }
 
 func insertLocalAgentActivityTurn(shortTermMem *memory.SQLiteMemory, kg *memory.KnowledgeGraph, logger *slog.Logger, sessionID, userMessage, status string, timestamp time.Time, toolNames []string, digest memory.ActivityDigest) error {
+	userMessage = redactAutomaticUserText(userMessage)
+	digest = redactActivityDigest(digest)
 	turnID, err := shortTermMem.InsertActivityTurn(memory.ActivityTurn{
 		Timestamp:       timestamp.Format(time.RFC3339),
 		Date:            timestamp.Format("2006-01-02"),
@@ -177,11 +179,11 @@ func insertLocalAgentActivityTurn(shortTermMem *memory.SQLiteMemory, kg *memory.
 }
 
 func insertLocalAgentStatusJournal(cfg *config.Config, shortTermMem *memory.SQLiteMemory, logger *slog.Logger, sessionID, status, userMessage string, toolNames []string) {
-	if cfg == nil || !cfg.Tools.Journal.Enabled || !cfg.Journal.AutoEntries {
+	if cfg == nil || !cfg.Tools.Journal.Enabled || !cfg.Journal.AutoEntries || journalReadOnly(cfg) {
 		return
 	}
 	title := "Local agent turn " + status
-	content := "User request: " + truncateActivityDigestInput(userMessage, 1200)
+	content := "User request: " + truncateActivityDigestInput(redactAutomaticUserText(userMessage), 1200)
 	if len(toolNames) > 0 {
 		content += "\nTools: " + strings.Join(toolNames, ", ")
 	}

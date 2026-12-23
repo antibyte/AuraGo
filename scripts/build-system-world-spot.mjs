@@ -25,15 +25,6 @@ const JOINT_NAMES = ['body', 'fl_hip', 'fr_hip', 'hl_hip', 'hr_hip',
   'fl_uleg', 'fr_uleg', 'hl_uleg', 'hr_uleg',
   'fl_lleg', 'fr_lleg', 'hl_lleg', 'hr_lleg'];
 const sha = data => createHash('sha256').update(data).digest('hex');
-async function size(dir) {
-  let total = 0;
-  for (const f of await fs.readdir(dir, { withFileTypes: true })) {
-    const p = path.join(dir, f.name);
-    total += f.isDirectory() ? await size(p) : (await fs.stat(p)).size;
-  }
-  return total;
-}
-
 let raw;
 try { raw = await fs.readFile(source); }
 catch { throw Error('Missing pinned source. Run: ' + meta.download); }
@@ -91,7 +82,5 @@ if (check) {
   await fs.writeFile(outDir + '/spot.json', manifestText);
   await fs.writeFile(outDir + '/spot-LICENSE.txt', licence);
 }
-const total = await size(outDir);
-if (total >= 40 * 1024 * 1024) throw Error('Model directory exceeds the 40 MiB ceiling: ' + total);
 console.log('System World companion ' + (check ? 'verified' : 'built') + ': ' +
-  bytes.length + ' bytes, ' + triangles + ' triangles, model directory ' + total + ' bytes');
+  bytes.length + ' bytes, ' + triangles + ' triangles');

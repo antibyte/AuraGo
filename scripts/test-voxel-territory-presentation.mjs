@@ -19,14 +19,15 @@ import { drawLists, meshCache } from '../ui/js/desktop/apps/voxel-territory/gpu-
 import { windDrift } from '../ui/js/desktop/apps/voxel-territory/wind.js';
 import { exposure } from '../ui/js/desktop/apps/voxel-territory/precipitation.js';
 import { turbulenceTexture } from '../ui/js/desktop/apps/voxel-territory/smoke.js';
-import { gpuLight, prepareWebGPU, reverseCameraDepth } from '../ui/js/desktop/apps/voxel-territory/webgpu.js';
+import { gpuLight, prepareWebGPU, rayKit, readyRayKit, reverseCameraDepth } from '../ui/js/desktop/apps/voxel-territory/webgpu.js';
 import { lens } from '../ui/js/desktop/apps/voxel-territory/postprocess.js';
 import { cutBounce } from '../ui/js/desktop/apps/voxel-territory/radiance.js';
 import { damagedFront, fracture } from '../ui/js/desktop/apps/voxel-territory/ruins.js';
 import { conflagration } from '../ui/js/desktop/apps/voxel-territory/fires.js';
 import { blastCloud, heatTick, ignite } from '../ui/js/desktop/apps/voxel-territory/heat.js';
 import { sites } from '../ui/js/desktop/apps/voxel-territory/maps.js';
-import { AUTO, ULTRA, graphicsControl, smokeBudget } from '../ui/js/desktop/apps/voxel-territory/graphics.js';
+import { AUTO, ULTRA, RAYTRACING, graphicsControl, smokeBudget } from '../ui/js/desktop/apps/voxel-territory/graphics.js';
+import { rayQuality } from '../ui/js/desktop/apps/voxel-territory/ray-quality.js';
 import { frontage } from '../ui/js/desktop/apps/voxel-territory/district.js';
 import { landmarkDetail } from '../ui/js/desktop/apps/voxel-territory/landmarks.js';
 import { observerControls } from '../ui/js/desktop/apps/voxel-territory/observer.js';
@@ -90,6 +91,42 @@ async function adapters() {
     cameraDepth();
     const controller = new AbortController();
     const { signal } = controller;
+    const kit = {};
+    let runs = 0;
+    const cold = rayKit(() => { runs++; return kit; }, signal);
+    assert.ok(cold.available && cold.idle && !cold.kit);
+    assert.equal(runs, 0, 'a capability query started ray tracing');
+    const requested = cold.prepare();
+    assert.equal(cold.idle, false);
+    assert.equal(cold.prepare(), requested, 'changing settings during compilation duplicated the request');
+    await requested;
+    assert.equal(cold.kit, kit);
+    await cold.prepare();
+    assert.equal(runs, 1, 'a second selection compiled the shaders again');
+    const failed = rayKit(() => { runs++; return null; }, signal);
+    await failed.prepare();
+    await failed.prepare();
+    assert.ok(!failed.available && !failed.idle);
+    assert.equal(runs, 2, 'a failed device kept retrying');
+    const stopped = new AbortController();
+    const closing = rayKit(() => { runs++; return kit; }, stopped.signal);
+    const cancelled = closing.prepare();
+    stopped.abort();
+    await cancelled;
+    assert.ok(!closing.available && !closing.kit);
+    assert.equal(runs, 2, 'compilation started after shutdown');
+    assert.equal(await readyRayKit(Promise.resolve(kit), signal), kit);
+    assert.equal(await readyRayKit(Promise.resolve(null), signal), null);
+    let complete;
+    const compiling = new Promise(resolve => { complete = resolve; });
+    const late = readyRayKit(compiling, signal, 1);
+    assert.equal(await late, null, 'a slow compiler blocked the classic renderer');
+    const window = new AbortController();
+    const interrupted = readyRayKit(compiling, window.signal);
+    window.abort();
+    assert.equal(await interrupted, null);
+    complete(kit);
+    assert.equal(await late, null, 'a late pipeline changed the selected renderer');
     assert.equal(await prepareWebGPU(signal, null), null);
     assert.equal(await prepareWebGPU(signal, { requestAdapter: async () => null }), null);
     let requests = 0, destroyed = 0;
@@ -210,7 +247,170 @@ function graphics() {
     const fallback = graphicsControl(false);
     assert.equal(run(12, 90, AUTO, false, fallback).level, 2);
     assert.equal(run(2, 60, ULTRA, false, fallback).level, 2);
+    assert.equal(run(2, 60, RAYTRACING, false, fallback).level, 2);
     assert.equal(controller.status().level, ULTRA, 'controllers shared state');
+
+    // Rays: the card's cost of a classic and of a ray-traced frame at scale 1.
+    function card(classic, traced, refresh = 60, requestRays) {
+        const device = graphicsControl(true);
+        let frame = { rays: false, scale: 1 };
+        const run = (seconds, menu = false, selected = AUTO, traceable = true, size = 1600) => {
+            let changes = 0, slowest = 0;
+            for (const end = time + seconds; time < end;) {
+                const ms = (frame.rays ? traced : classic) * frame.scale ** 2, before = frame.rays;
+                slowest = Math.max(slowest, ms);
+                time += Math.max(ms, 1000 / refresh) / 1000;
+                device.refresh(time * 1000);
+                frame = device.frame(selected, time, size, size * 9 / 16, 1, menu, ms, traceable, requestRays);
+                changes += frame.rays !== before;
+            }
+            return { ...frame, changes, slowest };
+        };
+        run.once = ms => { frame = device.frame(AUTO, (time += ms / 1000), 1600, 900, 1, false, ms, true); };
+        run.cost = ms => { traced = ms; };
+        return run;
+    }
+    const still = { level: ULTRA, scale: 1, rays: false, tier: 0 };
+    const full = { ...still, rays: true, tier: 4 };
+    let requests = 0;
+    const loaded = card(16, 45, 60, () => { requests++; });
+    loaded(30, false, AUTO, false);
+    const cold = card(7, 16, 60, () => { requests++; });
+    for (const preset of [0, 1, 2, ULTRA, AUTO]) {
+        assert.equal(cold(15, true, preset, false).tier, 0);
+        assert.equal(cold(preset === AUTO ? 8 : 15, false, preset, false).tier, 0);
+    }
+    assert.equal(requests, 0, 'a menu, manual preset or expensive frame requested the ray shaders');
+    assert.equal(cold(1.3, false, AUTO, false).tier, 0, 'a request alone enabled rays');
+    assert.equal(requests, 1, 'automatic did not wait for spare time in active play');
+    assert.equal(cold(2).tier, 1, 'automatic did not start with shadows after compilation');
+    assert.equal(requests, 1);
+    const fast = card(7, 16);
+    assert.equal(fast(6, true, AUTO, false).rays, false, 'rays before their shaders are ready');
+    assert.deepEqual({ ...fast(2, true), slowest: 0 }, { ...full, changes: 1, slowest: 0 }, 'no rays on a fast card');
+    assert.deepEqual({ ...fast(60), slowest: 0 }, { ...full, changes: 0, slowest: 0 }, 'rays did not hold');
+    // A stall while a match starts is no verdict on the card.
+    for (const ms of [250, 180, 90, 60]) fast.once(ms);
+    assert.equal(fast(3).changes, 0, 'short stall ended the rays');
+    assert.equal(fast(1, false, AUTO, false).rays, false, 'rays in the comic look');
+    const slow = card(35, 560);
+    assert.equal(slow(30, true).changes + slow(30).changes, 0, 'rays on an integrated card');
+    assert.equal(slow(1, false, ULTRA).rays, false, 'manual Ultra started tracing');
+    assert.equal(slow(1, false, RAYTRACING).tier, 4, 'manual ray tracing was throttled');
+    const early = card(7, 16);
+    early(0.8, true);
+    assert.equal(early(8).tier, 0, 'deploying during calibration switched renderer mid-fight');
+    assert.equal(early(2).tier, 1, 'a fast start should recover shadows first');
+    // Quick classic frames promised too much: leave at once, even in the menu.
+    const hasty = card(8, 300);
+    assert.deepEqual({ ...hasty(4, true), slowest: 0 }, { ...still, changes: 2, slowest: 0 }, 'slow rays stayed in the menu');
+    assert.equal(hasty(60).changes, 0, 'the look changed again in a fight');
+    assert.equal(hasty(4, true).changes, 2, 'no second attempt in the next menu');
+    hasty(1); hasty(4, true); hasty(1);
+    assert.equal(hasty(20, true).changes, 0, 'attempts never end');
+    // Slightly too slow: the rays go first, the rest of Ultra stays.
+    const middle = card(9, 44);
+    assert.equal(middle(3, true).rays, true);
+    const after = middle(8);
+    assert.deepEqual([after.level, after.scale, after.rays, after.changes], [ULTRA, 1, false, 1], 'lost Ultra together with the rays');
+    // A remote desktop shows 32 frames a second, whatever the card does.
+    const remote = card(9, 21, 32);
+    remote(3, true);
+    assert.deepEqual({ ...remote(60), slowest: 0 }, { ...full, changes: 0, slowest: 0 }, 'capped display ended the rays');
+    // At 60 Hz the menu draws every third callback (every twentieth with
+    // reduced motion). Neither throttle should hide a real drop to 40 FPS.
+    for (const interval of [3, 20]) {
+        const device = graphicsControl(true);
+        let frame;
+        for (let i = 1; i <= 60 * 7; i++) {
+            device.refresh(i * 1000 / 60);
+            if (!(i % interval)) frame = device.frame(AUTO, i / 60, 1920, 1080, 1, true, 7, true);
+        }
+        assert.equal(frame.tier, 4);
+        for (let i = 1; i <= 60 * 4; i++) {
+            device.refresh(7000 + i * 1000 / 60);
+            if (i % 3) frame = device.frame(AUTO, 7 + i / 60, 1920, 1080, 1, false, 18, true);
+        }
+        assert.equal(frame.tier, 3, 'menu throttle masked lost frames in play');
+    }
+    const large = card(13, 30);
+    const reduced = large(3, true);
+    assert.ok(reduced.tier === 1 && reduced.scale === 1, 'shadows should fit without resizing');
+    const detail = ({ rays, scale, tier }) => [rays, scale, tier];
+    // The browser stall check caps presentation below 20 Hz while the GPU
+    // still looks fast. Extra lighting steps must not delay the fallback.
+    let display = graphicsControl(true);
+    const present = (fps, seconds, menu = false) => {
+        let frame;
+        for (let i = 0; i < fps * seconds; i++) {
+            frame = display.frame(AUTO, time += 1 / fps, 1920, 1080, 1, menu, 7, true);
+        }
+        return frame;
+    };
+    present(60, 2, true);
+    assert.deepEqual(detail(present(60, 3)), [true, 1, 4]);
+    assert.deepEqual(detail(present(14, 3)), [true, 1, 1]);
+    const afterStall = present(14, 12);
+    assert.ok(afterStall.level < ULTRA && afterStall.scale < 1, 'sustained severe stalls delayed fallback');
+    display = graphicsControl(true);
+    present(60, 2, true);
+    assert.equal(present(60, 3).tier, 4);
+    assert.equal(present(47, 5).tier, 4, '47 FPS must not downgrade');
+    assert.equal(present(42, 4).tier, 3, 'short GPU completion times hid a real drop in delivered FPS');
+    assert.equal(present(55, 12).tier, 3, '55 FPS must not promote');
+    assert.equal(present(60, 10).tier, 4);
+    assert.equal(display.frame(RAYTRACING, time += 1 / 60, 1920, 1080, 1, false, 7, false).tier, 0,
+        'fixed ray tracing without a working ray backend reported RT4');
+    const resized = card(7, 25);
+    resized(3, true);
+    assert.deepEqual(detail(resized(6)), [true, 1, 3]);
+    assert.equal(resized(1, false, AUTO, true, 3840).tier, 3, 'resize lost lighting budget');
+    const borderline = card(10, 20);
+    assert.deepEqual(detail(borderline(3, true)), [true, 1, 3], 'reduced pixels before trying cheaper bounces');
+    assert.equal(borderline(10, true).tier, 3, 'menu timing promoted a ray budget');
+    assert.equal(borderline(25).tier, 3, '50 FPS did not retain the current tier');
+    const busy = card(7, 26);
+    assert.deepEqual(detail(busy(3, true)), [true, 1, 4]);
+    assert.deepEqual(detail(busy(3)), [true, 1, 4], 'short dip reduced detail');
+    for (const tier of [3, 2, 1, 0]) {
+        assert.deepEqual(detail(busy(tier === 3 ? 1 : 3.75)), [tier > 0, 1, tier], 'changed pixels before effects');
+    }
+    busy.cost(15);
+    assert.equal(busy(7).tier, 0, 'too early to retry on a fast classic frame');
+    assert.equal(busy(2).tier, 1, 'restart with shadows');
+    for (const tier of [2, 3, 4]) assert.equal(busy(8.9).tier, tier, 'recover one tier at a time');
+    busy.cost(26);
+    assert.equal(busy(4.5).tier, 3);
+    busy.cost(19);
+    assert.equal(busy(12).tier, 3, '52 FPS should hold');
+    busy.cost(15);
+    assert.equal(busy(10).tier, 3, 'failed promotion should delay the next attempt');
+    assert.equal(busy(10).tier, 4, 'full detail did not recover');
+    const fixed = card(7, 29);
+    fixed(3, true);
+    assert.equal(fixed(4).tier, 3);
+    assert.deepEqual(detail(fixed(10, false, ULTRA)), [false, 1, 0], 'automatic tracing leaked into manual Ultra');
+    assert.deepEqual(detail(fixed(10, false, RAYTRACING)), [true, 1, 4], 'automatic savings leaked into manual ray tracing');
+    assert.deepEqual(detail(fixed(4, false, AUTO, false)), [false, 1, 0], 'classic path inherited a ray budget');
+
+    let ceiling = 0;
+    const world = { exposure: { ceiling: () => ceiling } }, eye = { x: 0, y: 1.7, z: 0 };
+    const lighting = rayQuality();
+    const at = (tier, ms, wet = 0, sun = 0.6, reset = false) =>
+        [...lighting(tier, world, eye, wet, sun, false, ms, reset, false).weights];
+    assert.deepEqual(at(1, 0), [0, 0, 0, 0]);
+    assert.deepEqual(at(2, 225), [0, 0.5, 0, 2], 'mirror did not fade or clear stale history');
+    assert.deepEqual(at(2, 450), [0, 1, 0, 0]);
+    assert.deepEqual(at(3, 900), [1, 1, 0, 1]);
+    assert.deepEqual(at(4, 1350), [1, 1, 1, 4]);
+    ceiling = 8;
+    assert.deepEqual(at(2, 1800), [0, 1, 0, 0], 'flickered below doorway');
+    assert.deepEqual(at(2, 2600), [1, 0, 0, 1], 'no indirect light indoors');
+    ceiling = 0;
+    assert.deepEqual(at(2, 3000, 0.8, 0.42, true), [0, 1, 0, 2], 'rain needs mirrors');
+    assert.deepEqual(at(2, 3200, 0, 0.42, true), [0, 0, 1, 4], 'low sunlight needs shafts');
+    assert.deepEqual([...lighting(4, world, eye, 0, 0.42, false, 3201, false, true).weights],
+        [1, 1, 1, 3], 'fixed Ultra waited for an automatic fade');
 }
 
 function architecture() {

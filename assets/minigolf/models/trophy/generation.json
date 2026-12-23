@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "model": "trophy",
+  "date": "2026-12-21",
+  "tripo": {
+    "tool": "tripo_text_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "quad": false,
+    "face_limit": 9000,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "prompt_text": "A golden mini golf championship trophy: a polished gold cup with two elegant curved handles, a white dimpled golf ball resting in the top of the cup, a small triangular pennant flag relief on the front, standing on a round dark walnut wood plinth with a thin gold ring. Stylized chunky toy-like game prop for a family minigolf diorama. Smooth clean surfaces, flat matte hand-painted colours. One single closed solid object, isolated on a plain background: no ground plane, no cast shadow, no text.",
+    "negative_prompt": "ground plane, floor, cast shadow, scenery, background, text, letters, watermark, logo, people, photorealistic",
+    "state": "success",
+    "task_id": "01a29aa3-7918-7c6f-a665-62c5a535a22b",
+    "model_id": "01a29aa4-771f-79b1-9dda-e79f27509950",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "task_id": "01a29ab3-6906-76d4-b40c-228a7b96ea92",
+      "export_id": "01a29ab3-691c-7638-b5e7-4cb264ace506",
+      "file_name": "trophy.glb"
+    },
+    "raw_mesh_sha256": "d507710fcab9ea5fb1cfdc22b2a103d288aadc7a8cda494a5f448b09e8e422bd",
+    "raw_mesh_bytes": 806252,
+    "_note": "One text-to-3D task and one export per model, no silent re-runs. The raw download is the signed Tripo export; it stays outside the repository.",
+    "terms": "The model was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/minigolf/models/trophy.py",
+    "output": "ui/3d/minigolf/models-v1/trophy.glb",
+    "bytes": 446516,
+    "sha256": "364f3facbd3bb9febc15e0d751c5c9e58d5f098ab0abe4919251f4a2ea411610",
+    "triangles": 21718
+  }
+}

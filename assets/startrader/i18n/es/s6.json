@@ -1,0 +1,14 @@
+{
+  "startrader.help.key.next_step": "Siguiente paso",
+  "startrader.help.start.title": "Primeros pasos",
+  "startrader.help.start.p1": "El botón grande de abajo siempre muestra lo que conviene hacer a continuación. Haz clic en él o pulsa Intro: despega, vuela al destino, salta y aterriza. Para combatir y para picar roca, mantenlo pulsado.",
+  "startrader.help.start.p2": "En el mercado, «Ahora vale la pena» muestra hasta tres buenos negocios. Un clic compra la mercancía y fija el rumbo. Véndela allí y tendrás la bodega libre para el próximo viaje.",
+  "startrader.help.start.p3": "En vuelo puedes hacer clic en todo lo que ves. El primer clic elige una nave, un planeta o una roca; el segundo vuela hasta allí o ataca.",
+  "startrader.help.start.p4": "Si hay combate, mantén pulsado el botón de ataque. Con la ayuda de puntería activada, la nave gira hacia el enemigo y dispara sola. Viene activada en las carreras nuevas, salvo en Difícil. El botón «Apuntar» la activa y la desactiva.",
+  "startrader.help.life.title": "Aventuras",
+  "startrader.help.life.p1": "Tras un salto o por el camino puede aparecer una señal: una llamada de socorro, un pecio, quizá una ballena estelar. Tú decides qué hacer. Cada respuesta indica lo que cuesta, lo que puede dar y qué posibilidades tienes.",
+  "startrader.help.life.p2": "En cada cinturón de asteroides hay un campo minero, y el mapa estelar te muestra dónde. Vuela hasta allí y mantén pulsado el botón de ataque para abrir las rocas. La veta que brilla rinde hasta el doble. Guarda las distancias con las rocas explosivas cuando estallen. Después, un clic recoge todas las cápsulas.",
+  "startrader.help.life.p3": "En la cantina puedes contratar tripulación, de artillero a médico. Todos ayudan desde el primer momento, cobran por día y mejoran con el tiempo. Si pasan dos días sin cobrar, se van en el siguiente puerto.",
+  "startrader.help.life.p4": "En la cantina hay también una mesa de dados para echar una partida de Cometa: tira tres dados, quédate con los buenos y vuelve a tirar el resto. Gana la suma más alta, y tres iguales ganan a cualquier suma.",
+  "startrader.help.life.p5": "Se buscan seis leyendas. Sus carteles cuelgan en la cantina y en la oficina de administración. Empieza una caza, compra rumores y sigue dos pistas hasta la guarida. El cartel explica cómo esquivar el truco de cada leyenda, y su botín no se vende en ninguna parte."
+}

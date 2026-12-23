@@ -1,5 +1,6 @@
 // EasyDrag start page: flow cards with mini preview, search and filters, card menu,
-// template gallery, import and "new flow".
+// template gallery, import and "new flow". The frame (header, attention, tool row) is
+// easydrag-home-toolbar.js, the cards are easydrag-home-grid.js.
 (function () {
     'use strict';
 
@@ -30,35 +31,8 @@
     const pauseOps = ED.libraryPause;
     const PAUSE_LIMIT = pauseOps.LIMIT;
 
-    function previewSVG(nodes, esc, edges) {
-        if (!nodes || !nodes.length) return '<svg viewBox="0 0 240 110" aria-hidden="true"><rect class="ed-mini-empty" x="94" y="39" width="52" height="32" rx="8"></rect></svg>';
-        const xs = nodes.map(n => n.x);
-        const ys = nodes.map(n => n.y);
-        const minX = Math.min(...xs); const maxX = Math.max(...xs) + 232;
-        const minY = Math.min(...ys); const maxY = Math.max(...ys) + 72;
-        const scale = Math.min(220 / Math.max(maxX - minX, 1), 90 / Math.max(maxY - minY, 1), 0.35);
-        const ox = (240 - (maxX - minX) * scale) / 2;
-        const oy = (110 - (maxY - minY) * scale) / 2;
-        const pathBetween = (p, n) => {
-            const x1 = ox + (p.x - minX + 232) * scale; const y1 = oy + (p.y - minY + 36) * scale;
-            const x2 = ox + (n.x - minX) * scale; const y2 = oy + (n.y - minY + 36) * scale;
-            const dx = Math.max(6, Math.abs(x2 - x1) / 2);
-            return '<path d="M' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' C' + (x1 + dx).toFixed(1) + ' ' + y1.toFixed(1) + ' ' + (x2 - dx).toFixed(1) + ' ' + y2.toFixed(1) + ' ' + x2.toFixed(1) + ' ' + y2.toFixed(1) + '"></path>';
-        };
-        let lines = '';
-        if (Array.isArray(edges) && edges.length) {
-            lines = edges.map(pair => {
-                const a = Array.isArray(pair) ? nodes[pair[0]] : null;
-                const b = Array.isArray(pair) ? nodes[pair[1]] : null;
-                return a && b ? pathBetween(a, b) : '';
-            }).join('');
-        } else {
-            const sorted = nodes.slice().sort((a, b) => a.x - b.x);
-            lines = sorted.slice(1).map((n, i) => pathBetween(sorted[i], n)).join('');
-        }
-        const rects = nodes.map(n => '<rect data-cat="' + esc(String(n.category).startsWith('tool:') ? 'tool' : n.category) + '" x="' + (ox + (n.x - minX) * scale).toFixed(1) + '" y="' + (oy + (n.y - minY) * scale).toFixed(1) +
-            '" width="' + (232 * scale).toFixed(1) + '" height="' + (72 * scale).toFixed(1) + '" rx="' + (10 * scale + 2).toFixed(1) + '"></rect>').join('');
-        return '<svg viewBox="0 0 240 110" aria-hidden="true"><g class="ed-mini-wires">' + lines + '</g>' + rects + '</svg>';
+    function previewSVG(nodes, esc, edges, iconOf, room) {
+        return ED.homePreview.flow(nodes, esc, edges, iconOf, room);
     }
 
     // create builds the start page. opts.focusFlow: the flow the editor just left; its card takes
@@ -73,8 +47,7 @@
         let filter = core.storage.get(FILTER_KEY, 'all');
         let sortBy = 'updated';
         let query = '';
-        let templateQuery = '';
-        let templateCategory = '';
+        let templateCategory = '', templatesExpanded = false;
         let focusFlow = (opts && opts.focusFlow) || '';
         let prefs = preferences(core.storage.get(LIBRARY_KEY, {})), favoritesOnly = false, selectedFilter = '', volatilePrefs = false;
         let folders = [], foldersError = null, organizationFolder = '', organizationTag = '';
@@ -85,33 +58,14 @@
         let activePause = null, pauseSequence = 0;
         const hasOrganization = !!(ED.metadata && app.api.folders && app.api.library);
 
-        const el = core.el('<div class="ed-home">' +
-            '<header class="ed-home-hero"><div class="ed-home-brand"><span class="ed-logo" aria-hidden="true">' + core.icon('git-branch') + '</span>' +
-            '<div><h1>EasyDrag</h1><p>' + esc(t('easydrag.ui.home_tagline')) + '</p></div></div>' +
-            '<div class="ed-home-actions"><button type="button" class="ed-btn" data-ed-import>' + core.icon('upload') + '<span>' + esc(t('easydrag.ui.home_import')) + '</span></button>' +
-            '<button type="button" class="ed-btn" data-ed-pack-import>' + core.icon('upload') + '<span>' + esc(t('easydrag.ui.pack_import')) + '</span></button>' +
-            '<button type="button" class="ed-btn" data-ed-approval-inbox>' + core.icon('check') + '<span>' + esc(t('easydrag.ui.approval_inbox')) + '</span></button>' +
-            '<button type="button" class="ed-btn" data-ed-authoring>' + core.icon('sparkles') + '<span>' + esc(t('easydrag.ui.authoring_title')) + '</span></button>' +
-            '<button type="button" class="ed-btn ed-btn--primary" data-ed-new>' + core.icon('plus') + '<span>' + esc(t('easydrag.ui.home_new')) + '</span></button>' +
-            '<input type="file" accept=".json,.easydrag.json,application/json" hidden data-ed-import-file data-vd-picker="easydrag" data-vd-picker-path="Documents">' +
-            '<input type="file" accept=".easydrag-pack.json,.json,application/json" hidden data-ed-pack-import-file data-vd-picker="easydrag" data-vd-picker-path="Documents"></div></header>' +
-            '<div class="ed-pack-status" data-ed-pack-status hidden role="status" aria-live="polite"></div>' +
-            '<div class="ed-home-toolbar"><div class="ed-search">' + core.icon('search') + '<input type="search" maxlength="4000" placeholder="' + esc(t('easydrag.ui.home_search')) + '" aria-label="' + esc(t('easydrag.ui.home_search')) + '" enterkeyhint="search" inputmode="search" data-ed-home-search></div>' +
-            '<div class="ed-seg ed-seg--small" role="radiogroup" aria-label="' + esc(t('easydrag.ui.home_filter')) + '">' +
-            ['all', 'active', 'inactive', 'drafts', 'errors'].map(f => '<button type="button" role="radio" data-ed-filter="' + f + '" aria-checked="' + (f === filter) + '">' + esc(t('easydrag.ui.home_filter_' + f)) + '</button>').join('') + '</div>' +
-            '<select class="ed-input ed-input--small ed-home-sort" aria-label="' + esc(t('easydrag.ui.home_sort')) + '" data-ed-home-sort>' +
-            '<option value="updated">' + esc(t('easydrag.ui.home_sort_updated')) + '</option>' +
-            '<option value="last_run">' + esc(t('easydrag.ui.home_sort_last_run')) + '</option>' +
-            '<option value="name">' + esc(t('easydrag.ui.home_sort_name')) + '</option></select></div>' +
-            '<section class="ed-home-section"><div class="ed-library-heading"><h2>' + esc(t('easydrag.ui.home_flows')) + '</h2><div class="ed-library-tools" data-ed-library-tools>' +
-            '<div class="ed-seg ed-seg--small" role="radiogroup" aria-label="' + esc(t('easydrag.ui.library_view')) + '"><button type="button" role="radio" data-ed-library-view="cards" aria-checked="true">' + core.icon('grid') + esc(t('easydrag.ui.library_cards')) + '</button><button type="button" role="radio" data-ed-library-view="list" aria-checked="false">' + core.icon('list') + esc(t('easydrag.ui.library_list')) + '</button></div>' +
-            '<button type="button" class="ed-btn" aria-pressed="false" data-ed-library-favorites>' + core.icon('star') + esc(t('easydrag.ui.library_favorites')) + '</button>' +
-            ED.kit.disclosureMarkup({ className: 'ed-library-saved', title: t('easydrag.ui.library_saved_filters'), body: '<div class="ed-library-presets"><select class="ed-input" data-ed-library-filter aria-label="' + esc(t('easydrag.ui.library_saved_filters')) + '"></select><button type="button" class="ed-btn" data-ed-library-save>' + core.icon('plus') + esc(t('easydrag.ui.library_filter_save')) + '</button><button type="button" class="ed-icon-btn" data-ed-library-delete disabled aria-label="' + esc(t('easydrag.ui.library_filter_delete')) + '" title="' + esc(t('easydrag.ui.library_filter_delete')) + '">' + core.icon('trash') + '</button></div>' }) + '</div></div>' +
+        const el = core.el('<div class="ed-home">' + ED.homeToolbar.markup(app, filter) +
+            '<section class="ed-home-section ed-home-flows"><h2 class="ed-sr-only">' + esc(t('easydrag.ui.home_flows')) + '</h2>' +
             '<div class="ed-library-selection" data-ed-bulk-selection role="group" aria-label="' + esc(t('easydrag.ui.home_bulk_review')) + '" hidden><span data-ed-bulk-count aria-live="polite"></span><button type="button" class="ed-btn" data-ed-bulk-review>' + core.icon('pause') + '<span>' + esc(t('easydrag.ui.home_bulk_review')) + '</span></button><button type="button" class="ed-btn ed-btn--ghost" data-ed-bulk-clear>' + esc(t('easydrag.ui.home_bulk_clear')) + '</button></div>' +
-            '<p class="ed-hint" data-ed-library-local>' + esc(t('easydrag.ui.library_local')) + '</p><div class="ed-flow-grid"></div></section>' +
-            '<section class="ed-home-section"><h2>' + esc(t('easydrag.ui.home_templates')) + '</h2><p class="ed-hint">' + esc(t('easydrag.ui.home_templates_hint')) + '</p>' +
-            '<div class="ed-recipe-intro" data-ed-recipe-intro hidden><h2>' + esc(t('easydrag.ui.recipe_intro_title')) + '</h2><p>' + esc(t('easydrag.ui.recipe_intro_hint')) + '</p><div class="ed-recipe-steps">' + ['build', 'test', 'result'].map(id => '<span>' + esc(t('easydrag.ui.recipe_step_' + id)) + '</span>').join('') + '</div></div>' +
-            '<div class="ed-recipe-tools"><div class="ed-search">' + core.icon('search') + '<input type="search" data-ed-template-search aria-label="' + esc(t('easydrag.ui.template_search')) + '" placeholder="' + esc(t('easydrag.ui.template_search')) + '"></div><select class="ed-input" data-ed-template-category aria-label="' + esc(t('easydrag.ui.template_category')) + '"><option value="">' + esc(t('easydrag.ui.template_all')) + '</option></select></div><div class="ed-template-grid"></div></section>' +
+            '<div class="ed-flow-grid"></div></section>' +
+            '<section class="ed-home-section ed-home-templates"><div class="ed-tpl-head"><h2 title="' + esc(t('easydrag.ui.home_templates_hint')) + '">' + esc(t('easydrag.ui.home_templates')) + '</h2>' +
+            '<div class="ed-tpl-cats" role="radiogroup" aria-label="' + esc(t('easydrag.ui.template_category')) + '" data-ed-template-category hidden></div>' +
+            '<button type="button" class="ed-btn ed-btn--ghost ed-tpl-all" data-ed-templates-all aria-expanded="false"><span>' + esc(t('easydrag.ui.templates_all')) + '</span>' + core.icon('chevron-down') + '</button></div>' +
+            '<div class="ed-template-grid is-row"></div></section>' +
             '<div class="ed-sr-only" aria-live="polite" data-ed-home-live></div>' +
             '</div>');
         const grid = el.querySelector('.ed-flow-grid');
@@ -119,16 +73,19 @@
         if (approvalUI) bag.add(() => approvalUI.dispose());
         const packUI = ED.pack && ED.pack.createHome(app, el, { canWrite: () => mayChange(), onChanged: () => reload() });
         if (packUI) bag.add(() => packUI.dispose());
-        const organization = hasOrganization ? ED.kit.disclosure({ className: 'ed-library-organization', title: t('easydrag.ui.organization_filters'), body: '<div class="ed-library-organization-controls"><label class="ed-label">' + esc(t('easydrag.ui.folder')) + '<select class="ed-input" data-ed-folder-filter></select></label><label class="ed-label">' + esc(t('easydrag.ui.tags')) + '<select class="ed-input" data-ed-tag-filter></select></label><button type="button" class="ed-btn" data-ed-folders-manage>' + core.icon('folder') + esc(t('easydrag.ui.folders_manage')) + '</button></div><p class="ed-hint" data-ed-folder-error hidden></p>' }) : null;
-        if (organization) grid.parentElement.insertBefore(organization, grid);
+        const organization = hasOrganization ? core.el('<div class="ed-library-organization"><div class="ed-library-organization-controls"><label class="ed-home-field"><span>' + esc(t('easydrag.ui.folder')) + '</span><select class="ed-input ed-input--small" data-ed-folder-filter></select></label><label class="ed-home-field"><span>' + esc(t('easydrag.ui.tags')) + '</span><select class="ed-input ed-input--small" data-ed-tag-filter></select></label><button type="button" class="ed-btn ed-btn--small" data-ed-folders-manage>' + core.icon('folder') + '<span>' + esc(t('easydrag.ui.folders_manage')) + '</span></button></div><p class="ed-hint" data-ed-folder-error hidden></p></div>') : null;
+        if (organization) el.querySelector('[data-ed-home-organization]').appendChild(organization);
+        const morePanel = el.querySelector('[data-ed-home-more-panel]');
         if (ED.blocks && app.openBlock) {
-            const button = core.el('<button type="button" class="ed-btn ed-block-library-link">' + core.icon('grid') + esc(t('easydrag.ui.blocks_title')) + '</button>');
+            const button = core.el('<button type="button" class="ed-home-menu-item ed-block-library-link">' + core.icon('group-frame') + '<span>' + esc(t('easydrag.ui.blocks_title')) + '</span></button>');
             button.addEventListener('click', () => app.openHome({ section: 'blocks' }));
-            el.insertBefore(button, el.querySelector('.ed-home-toolbar'));
+            morePanel.appendChild(button);
         }
+        const toolbar = ED.homeToolbar.create({ app, el, bag, open: id => app.openFlow(id), showErrors: () => chooseFilter('errors') });
         const tplGrid = el.querySelector('.ed-template-grid');
-        const runtime = ED.durable && ED.durable.supported(app) ? ED.durable.observe(Object.assign({}, app, { root: el })) : null;
-        if (runtime) { el.insertBefore(runtime.el, el.querySelector('.ed-home-toolbar')); bag.add(() => runtime.dispose()); }
+        const bus = core.emitter();
+        const runtime = ED.durable && ED.durable.supported(app) ? ED.durable.observe(Object.assign({}, app, { root: el, bus })) : null;
+        if (runtime) { morePanel.appendChild(runtime.el); bag.add(() => runtime.dispose()); bag.add(bus.on('runtime', toolbar.runtimeChanged)); }
         const credentialHint = ED.credentialsPurge && ED.credentialsPurge.mountHint(el, app);
         if (credentialHint) bag.add(() => credentialHint.dispose());
         // The grid is no live region (every refresh would read all cards); meaningful changes
@@ -192,7 +149,13 @@
             if (select.innerHTML !== options) select.innerHTML = options;
             select.value = selectedFilter;
             el.querySelector('[data-ed-library-delete]').disabled = !selectedFilter;
+            toolbar.update({ flows, loaded: listed, error: !!loadError, changed: viewChanged() });
             selectionControls();
+        }
+
+        // viewChanged: something in the "View" panel differs from its defaults.
+        function viewChanged() {
+            return sortBy !== 'updated' || prefs.view !== 'cards' || favoritesOnly || !!organizationFolder || !!organizationTag || !!selectedFilter;
         }
 
         function selectionControls() {
@@ -203,6 +166,7 @@
             const locked = !mayChange() || !!activePause;
             controls.querySelector('[data-ed-bulk-review]').disabled = locked || !selectedFlows.size;
             controls.querySelector('[data-ed-bulk-clear]').disabled = !!activePause;
+            grid.classList.toggle('has-selection', !!selectedFlows.size);
             grid.querySelectorAll('[data-ed-select-flow]').forEach(input => {
                 const selected = selectedFlows.has(input.dataset.edSelectFlow);
                 input.checked = selected;
@@ -418,10 +382,10 @@
 
         // The grid render path (flow cards, badges, banners, error, empty and no-match cards,
         // template cards) is easydrag-home-grid.js; it reads this page's state at every render.
-        const runningNow = new Set(); const gridView = ED.homeGrid.create({
-            app, el, grid, tplGrid, previewSVG, libraryControls, organizationControls, selectionControls, createOff, blockReason, metadataOf, metadataMarkup,
-            state: () => ({ flows, templates, filter, sortBy, query, templateQuery, templateCategory, prefs, favoritesOnly,
-                organizationFolder, organizationTag, selectedFlows, loadError, staleError, timersRunning, templateError, runningNow })
+        const runningNow = new Set(); const iconOf = ED.homePreview.iconOf(app); const gridView = ED.homeGrid.create({
+            app, el, grid, tplGrid, previewSVG: (nodes, escape, edges, room) => previewSVG(nodes, escape, edges, iconOf, room), libraryControls, organizationControls, selectionControls, createOff, blockReason, metadataOf, metadataMarkup,
+            state: () => ({ flows, templates, filter, sortBy, query, templateCategory, templatesExpanded, prefs, favoritesOnly,
+                organizationFolder, organizationTag, selectedFlows, loadError, staleError, timersRunning, templateError, runningNow, listed })
         });
         function render() { gridView.render(); }
 
@@ -488,6 +452,7 @@
             render();
             reportLoaded();
             focusLeftFlow();
+            void toolbar.loadApprovals();
             if (credentialHint) void credentialHint.refresh();
         }
 
@@ -556,6 +521,17 @@
             } finally {
                 creating = false;
             }
+        }
+
+        // useTemplate shows the template first; only its primary button creates the flow.
+        let previewing = false;
+        async function useTemplate(id) {
+            const tp = templates.find(row => row.id === id);
+            if (!tp || createOff() || previewing || creating) return;
+            previewing = true;
+            const taken = await ED.homeTemplates.openPreview(app, el, tp).taken;
+            previewing = false;
+            if (taken) create({ template: id });
         }
 
         async function newFlow() {
@@ -716,6 +692,24 @@
             render();
         }
 
+        function chooseFilter(id) {
+            clearSelection();
+            selectedFilter = '';
+            filter = id;
+            core.storage.set(FILTER_KEY, filter);
+            el.querySelectorAll('[data-ed-filter]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.edFilter === id)));
+            render();
+        }
+
+        function resetView() {
+            clearSelection();
+            selectedFilter = ''; favoritesOnly = false; organizationFolder = ''; organizationTag = ''; sortBy = 'updated';
+            el.querySelector('[data-ed-home-sort]').value = sortBy;
+            if (prefs.view !== 'cards') changePreferences(next => { next.view = 'cards'; });
+            render();
+            el.querySelector('[data-ed-home-view]').focus();
+        }
+
         function clearFilter() {
             clearSelection();
             selectedFilter = ''; favoritesOnly = false;
@@ -735,6 +729,10 @@
             if (event.target.closest('[data-ed-bulk-clear]')) { clearSelection(); return; }
             const view = event.target.closest('[data-ed-library-view]');
             if (view) { changePreferences(next => { next.view = view.dataset.edLibraryView; }); libraryControls(); return; }
+            if (event.target.closest('[data-ed-home-reset]')) { resetView(); return; }
+            const category = event.target.closest('[data-ed-category]');
+            if (category) { templateCategory = category.dataset.edCategory; render(); return; }
+            if (event.target.closest('[data-ed-templates-all]')) { templatesExpanded = !templatesExpanded; render(); return; }
             if (event.target.closest('[data-ed-library-favorites]')) { clearSelection(); favoritesOnly = !favoritesOnly; selectedFilter = ''; render(); return; }
             if (event.target.closest('[data-ed-library-save]')) { saveFilter(); return; }
             if (event.target.closest('[data-ed-library-delete]')) { changePreferences(next => { next.filters = next.filters.filter(item => item.id !== selectedFilter); }); selectedFilter = ''; libraryControls(); return; }
@@ -751,22 +749,14 @@
             if (event.target.closest('[data-ed-pack-import]')) { el.querySelector('[data-ed-pack-import-file]').click(); return; }
             if (event.target.closest('[data-ed-import]')) { el.querySelector('[data-ed-import-file]').click(); return; }
             const f = event.target.closest('[data-ed-filter]');
-            if (f) {
-                clearSelection();
-                selectedFilter = '';
-                filter = f.dataset.edFilter;
-                core.storage.set(FILTER_KEY, filter);
-                el.querySelectorAll('[data-ed-filter]').forEach(b => b.setAttribute('aria-checked', String(b === f)));
-                render();
-                return;
-            }
+            if (f) { chooseFilter(f.dataset.edFilter); return; }
             const tg = event.target.closest('[data-ed-toggle]');
             if (tg) { event.stopPropagation(); toggle(flows.find(x => x.id === tg.dataset.edToggle), tg); return; }
             const menu = event.target.closest('[data-ed-card-menu]');
             // the desktop closes context menus on a document click; the opening click must not reach it
             if (menu) { event.stopPropagation(); const r = menu.getBoundingClientRect(); cardMenu(flows.find(x => x.id === menu.dataset.edCardMenu), r.left, r.bottom); return; }
             const tpl = event.target.closest('[data-ed-template]');
-            if (tpl) { if (!createOff()) create({ template: tpl.dataset.edTemplate }); return; }
+            if (tpl) { useTemplate(tpl.dataset.edTemplate); return; }
             const card = event.target.closest('[data-ed-flow]');
             if (card) { clearSelection(); app.openFlow(card.dataset.edFlow); }
         });
@@ -783,8 +773,6 @@
             } else selectedFlows.set(flow.id, { id: flow.id, name: flow.name });
             selectionControls();
         });
-        bag.listen(el.querySelector('[data-ed-template-search]'), 'input', event => { templateQuery = event.target.value.trim().toLocaleLowerCase(); render(); });
-        bag.listen(el.querySelector('[data-ed-template-category]'), 'change', event => { templateCategory = event.target.value; render(); });
         bag.listen(el, 'keydown', (event) => {
             if (event.repeat || (event.key !== 'Enter' && event.key !== ' ')) return;
             const card = event.target.closest('[data-ed-flow], [data-ed-template]');

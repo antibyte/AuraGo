@@ -8,8 +8,17 @@ import {livingPlaces,landmarkPlaces} from './sysworld-places.js';
 import {createSociety} from './sysworld-society.js';
 import {furnishingPlaces} from './sysworld-furnishing.js';
 import {createMachinery} from './sysworld-machinery.js';
+import {markUpright} from './sysworld-land-view.js';
+import {landHeight,landScale} from './sysworld-land.js';
+import {worldHeight} from './sysworld-island-city-walk.js';
+import {swapLevel} from './sysworld-island-city-lod.js';
+import {leisurePlaces} from './sysworld-island-city-goals.js';
 import {createHoverFlight} from './sysworld-hover.js';
 import {lobbyAt,lobbyGround,lobbyAirspace,createLobbyDoors,lobbyPlaces,DOORS,SENSE,PODIUM,SOLID_TOP} from './sysworld-lobbies.js';
+
+// These keep the coarser kit level they always had; other island designs follow the tier's level.
+const COARSE=/^(robot-|tram$|station$|kinetic-fountain$)/;
+export const RESIDENTS=24,BOGIE=3;
 
 // All art is Blender-authored. This layer owns poses, navigation, interactions and
 // animation mixers; it is stepped by the existing city RAF, never its own timer.
@@ -17,6 +26,7 @@ export function createExperience(scene,options){
   const group=new THREE.Group();group.name='world-2';scene.add(group);
   const cache=new Map(),geometries=new Set(),materials=new Set(),mixers=[],residents=[],trams=[],rooms=new Map(),doors=new Map(),landmarks=[];
   const staticGroups=new Map(),shells=new Map(),loaded=new Set(),bindings=[],textures=new Set(),freight=[],missionStates=new Map(),controller=new AbortController();
+  const island=options.island||null,islandModel=id=>!!island?.manifest?.assets.some(a=>a.id===id);   // the island kit wins for any design it has
   let memoryTexts=[],freightEvents=0,missionSeeded=false;
   let disposed=false,tier=options.tier||'high',manifest=null,bytes=0,clock=0,ride=null,near=null,footClock=0,visited=new Set(),room=null,loading=0,hoverKey='';
   const tmp=new THREE.Vector3(),ahead=new THREE.Vector3(),lastPosition=new THREE.Vector3(),camera=options.camera;
@@ -44,41 +54,32 @@ export function createExperience(scene,options){
   try{visited=new Set(JSON.parse(localStorage.getItem('aurago.desktop.sysworld.discoveries')||'[]').filter(id=>stations.some(s=>s.id===id)));}catch(_){}
   const route=streetCurve(tramWaypoints),length=route.getLength();
   const stops=stations.map(s=>{let best=Infinity,u=0;for(let i=0;i<3000;i++){route.getPointAt(i/3000,tmp);const d=Math.hypot(tmp.x-s.x,tmp.z-s.z);if(d<best){best=d;u=i/3000;}}return {...s,u};});
+  // Where the tram's floor sits and how it pitches: both bogies stand on the track, on ramps too.
+  const track={y:0,pitch:0};
+  function railY(at,dir){
+    const s=landScale(at.x,at.z),front=worldHeight(at.x+dir.x*BOGIE,at.z+dir.z*BOGIE),back=worldHeight(at.x-dir.x*BOGIE,at.z-dir.z*BOGIE);
+    track.y=((front+back)/2-landHeight(at.x,at.z))/s+.03;track.pitch=Math.atan2((front-back)/s,2*BOGIE);return track;
+  }
   const callSound=(kind,position,id)=>options.onSound?.(kind,position?.x||0,position?.y||0,position?.z||0,id);
-  // The visible rails use the exact bounded curve followed by both trams.
-  const railMaterial=new THREE.MeshStandardMaterial({color:0xb49360,metalness:.8,roughness:.35});materials.add(railMaterial);
-  for(const side of[-1,1]){
-    const points=[],indices=[],segments=512;
-    for(let i=0;i<=segments;i++){
-      route.getPointAt(i/segments,tmp);route.getTangentAt(i/segments,ahead);
-      // Rail heads 9 cm above the carriageway.
-      for(const width of[-.045,.045]){const offset=side*.85+width;points.push(tmp.x-ahead.z*offset,surfaces.road+.09,tmp.z+ahead.x*offset);}
-      if(i<segments){const n=i*2;indices.push(n,n+1,n+2,n+1,n+3,n+2);}
-    }
-    const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(points,3));geometry.setIndex(indices);geometry.computeVertexNormals();geometries.add(geometry);group.add(new THREE.Mesh(geometry,railMaterial));
-  }
-  // Flush cast-iron rail ties/clips anchor the twin rail ribbons into the carriageway in a single instanced draw.
-  {
-    const tieCount=Math.max(1,Math.floor(length/1.6)),tieGeo=new THREE.BoxGeometry(2.04,.026,.20),tieMat=new THREE.MeshStandardMaterial({color:0x1b2228,metalness:.48,roughness:.7});
-    geometries.add(tieGeo);materials.add(tieMat);
-    const ties=new THREE.InstancedMesh(tieGeo,tieMat,tieCount),tieM=new THREE.Matrix4(),tieQ=new THREE.Quaternion(),tieS=new THREE.Vector3(1,1,1),tieUp=new THREE.Vector3(0,1,0);
-    for(let i=0;i<tieCount;i++){route.getPointAt(i/tieCount,tmp);route.getTangentAt(i/tieCount,ahead);tmp.y=surfaces.road+.013;tieQ.setFromAxisAngle(tieUp,Math.atan2(ahead.x,ahead.z));ties.setMatrixAt(i,tieM.compose(tmp,tieQ,tieS));}
-    ties.receiveShadow=true;group.add(ties);
-  }
   async function template(id,level=tier==='low'?2:tier==='medium'?1:0){
     const key=id+':'+level;
+    if(islandModel(id)){
+      if(!cache.has(key))cache.set(key,(async()=>{
+        const loaded_=await island.model(id,level);if(disposed)throw Error('Disposed');
+        if(!loaded_.animations.length)markUpright(loaded_.root);
+        return {scene:loaded_.root,animations:loaded_.animations,island:id};
+      })());
+      return cache.get(key);
+    }
     if(!cache.has(key))cache.set(key,(async()=>{
       const entry=manifest.assets.find(a=>a.id===id),lod=entry?.lods.find(l=>l.level===level);
       if(!lod||!/^[\w-]+\.lod[0-2]\.glb$/.test(lod.file))throw Error('Invalid world asset');
       const response=await fetch(options.assetURL(lod.file),{signal:controller.signal});if(!response.ok)throw Error('World asset unavailable');
       const data=await response.arrayBuffer();if(disposed)throw Error('Disposed');bytes+=data.byteLength;
       const gltf=await new GLTFLoader().parseAsync(data,'');
-      // Moving or articulated assets use object-space surface detail so it never slides over them.
-      const moving=gltf.animations.length>0||/^(tram|service-cart|robot-|door|lift|sky-lift|telescope)/.test(id);
-      gltf.scene.traverse(n=>{if(n.isMesh){geometries.add(n.geometry);for(const m of(Array.isArray(n.material)?n.material:[n.material])){if(m.isMeshStandardMaterial&&m.metalness>.5)m.roughness=Math.max(m.roughness,.45);materials.add(m);}n.castShadow=true;n.receiveShadow=true;options.surfaces?.prepare(n,moving);}});
-      // The garden conifers and the glass garden's plants grow here too (sysworld-foliage.js); the
-      // upgrade leaves every other design alone and returns without a change.
-      options.foliage?.upgrade(gltf.scene,id,level);
+      gltf.scene.traverse(n=>{if(n.isMesh){geometries.add(n.geometry);for(const m of(Array.isArray(n.material)?n.material:[n.material])){if(m.isMeshStandardMaterial&&m.metalness>.5)m.roughness=Math.max(m.roughness,.45);materials.add(m);}n.castShadow=true;n.receiveShadow=true;}});
+      options.shape?.(gltf.scene);
+      if(island)await island.dress(gltf.scene,id,{animated:gltf.animations.length>0});
       if(disposed){geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());throw Error('Disposed');}
       loaded.add(id);return gltf;
     })());
@@ -86,10 +87,11 @@ export function createExperience(scene,options){
   }
   async function place(id,x,z,y=0,angle=0,parent=group,scale=[1,1,1],level){
     const gltf=await template(id,level);if(disposed)return null;
-    const node=gltf.scene.clone(true);node.position.set(x,y,z);node.rotation.y=angle;node.scale.set(...scale);parent.add(node);
-    node.traverse(n=>{if(n.isMesh){n.userData.worldAsset=id;n.userData.worldPart=n.name;bindings.push(n);}});
-    const entry=manifest.assets.find(a=>a.id===id),owner='furnishing:'+placementSequence++;
-    for(const [index,b]of(entry.navigation.colliders||[]).entries())traffic.solid(owner+':'+index,{owner,x,z,heading:angle,min:[b[0]*scale[0],y+b[1]*scale[1],b[2]*scale[2]],max:[b[3]*scale[0],y+b[4]*scale[1],b[5]*scale[2]]});
+    const node=islandModel(id)?(await island.model(id,level??(COARSE.test(id)?(tier==='low'?2:1):(tier==='low'?2:tier==='medium'?1:0)))).root:gltf.scene.clone(true);node.position.set(x,y,z);node.rotation.y=angle;node.scale.set(...scale);parent.add(node);
+    if(islandModel(id)&&!gltf.animations.length)markUpright(node);
+    node.traverse(n=>{if(n.isMesh){n.userData.worldAsset=id;n.userData.worldPart=n.name;if(!islandModel(id))bindings.push(n);}});
+    const entry=(islandModel(id)?island.manifest:manifest).assets.find(a=>a.id===id),owner='furnishing:'+placementSequence++;
+    for(const [index,b]of(entry.navigation?.colliders||[]).entries())traffic.solid(owner+':'+index,{owner,x,z,heading:angle,min:[b[0]*scale[0],y+b[1]*scale[1],b[2]*scale[2]],max:[b[3]*scale[0],y+b[4]*scale[1],b[5]*scale[2]]});
     const mixer=gltf.animations.length?new THREE.AnimationMixer(node):null;
     if(mixer)mixers.push(mixer);
     let current=null,currentName=null;
@@ -115,30 +117,37 @@ export function createExperience(scene,options){
     parent.traverse(n=>{const index=bindings.indexOf(n);if(index>=0)bindings.splice(index,1);});
     parent.removeFromParent();staticGroups.set(out.uuid,out);return out;
   }
+  // The older kit's colliders without its geometry: the island's own models are drawn over them.
+  function solids(id,x,z,y=0,angle=0,scale=[1,1,1]){
+    const owner='furnishing:'+placementSequence++;
+    for(const [index,b]of(manifest.assets.find(a=>a.id===id)?.navigation.colliders||[]).entries())traffic.solid(owner+':'+index,{owner,x,z,heading:angle,min:[b[0]*scale[0],y+b[1]*scale[1],b[2]*scale[2]],max:[b[3]*scale[0],y+b[4]*scale[1],b[5]*scale[2]]});
+  }
+  // A moving part of a quay pavilion (kit pavilion-door, pavilion-lift); without the island only its place.
+  async function part(id,x,y,z){
+    const root=island?(await island.model(id,0)).root:new THREE.Group();if(disposed)return root;
+    root.position.set(x,y,z);markUpright(root);group.add(root);return root;
+  }
+  // The pavilion itself is drawn by the island city (kit quay-pavilion); here its walls, floors and guards.
   function loadShell(r){
     if(shells.has(r.id))return shells.get(r.id);
-    const pending=(async()=>{
-      const shell=new THREE.Group();group.add(shell);
-      const tasks=[];
-      for(const tile of roomFloorTiles())tasks.push(place('floor',r.x+tile.x,r.z+tile.z,surfaces.room,0,shell,[tile.sx,1,tile.sz]));
-      for(let x=-4;x<=4;x+=4)for(let z=-4;z<=4;z+=4)tasks.push(place('ceiling',r.x+x,r.z+z,8.15+surfaces.room,0,shell));
-      for(let x=-4;x<=4;x+=4)tasks.push(place('wall',r.x+x,r.z+6,surfaces.room,0,shell));
-      for(let z=-4;z<=4;z+=4)for(const side of[-1,1])for(const level of[0,4])tasks.push(place('window',r.x+side*6,r.z+z,surfaces.room+level,Math.PI/2,shell));
-      for(let x=-4;x<=4;x+=4)for(const side of[-1,1])tasks.push(place('window',r.x+x,r.z+side*6,surfaces.gallery,0,shell));
-      for(const x of[-4,4])tasks.push(place('wall',r.x+x,r.doorZ,surfaces.room,0,shell));
-      // A six-metre-deep gallery, with a real shaft opening and guards. The
-      // floor ends exactly at the lift's left edge, never beneath its platform.
-      for(const [x,sx]of[[-4,1],[.2,1.1]]){
-        tasks.push(place('floor',r.x+x,r.z+3,surfaces.gallery,0,shell,[sx,1,1.5]));
-        tasks.push(place('railing',r.x+x,r.z,surfaces.gallery,0,shell,[sx,1,1]));
-      }
-      for(const z of[.7,5.3])tasks.push(place('railing',r.x+2.4,r.z+z,surfaces.gallery,Math.PI/2,shell,[.35,1,1]));
-      for(const x of[-5.6,1.9])tasks.push(place('wall',r.x+x,r.z+.15,surfaces.room,0,shell,[.05,1,.6]));
-      await Promise.all(tasks);if(!disposed)return batch(shell);
-    })();shells.set(r.id,pending);return pending;
+    for(const tile of roomFloorTiles())solids('floor',r.x+tile.x,r.z+tile.z,surfaces.room,0,[tile.sx,1,tile.sz]);
+    for(let x=-4;x<=4;x+=4)for(let z=-4;z<=4;z+=4)solids('ceiling',r.x+x,r.z+z,8.15+surfaces.room);
+    for(let x=-4;x<=4;x+=4)solids('wall',r.x+x,r.z+6,surfaces.room);
+    for(let z=-4;z<=4;z+=4)for(const side of[-1,1])for(const level of[0,4])solids('window',r.x+side*6,r.z+z,surfaces.room+level,Math.PI/2);
+    for(let x=-4;x<=4;x+=4)for(const side of[-1,1])solids('window',r.x+x,r.z+side*6,surfaces.gallery);
+    for(const x of[-4,4])solids('wall',r.x+x,r.doorZ,surfaces.room);
+    // A six-metre-deep gallery, with a real shaft opening and guards. The floor ends exactly at the lift's left
+    // edge, never beneath its platform.
+    for(const [x,sx]of[[-4,1],[.2,1.1]]){
+      solids('floor',r.x+x,r.z+3,surfaces.gallery,0,[sx,1,1.5]);
+      solids('railing',r.x+x,r.z,surfaces.gallery,0,[sx,1,1]);
+    }
+    for(const z of[.7,5.3])solids('railing',r.x+2.4,r.z+z,surfaces.gallery,Math.PI/2,[.35,1,1]);
+    for(const x of[-5.6,1.9])solids('wall',r.x+x,r.z+.15,surfaces.room,0,[.05,1,.6]);
+    const pending=Promise.resolve();shells.set(r.id,pending);return pending;
   }
   async function loadRoom(r){
-    if(rooms.has(r.id)||disposed)return;rooms.set(r.id,{ready:false,lift:null,liftValue:0,liftTarget:0});loading++;
+    if(rooms.has(r.id)||disposed)return;rooms.set(r.id,{ready:false,car:null,carY:0,liftValue:0,liftTarget:0});loading++;
     try{
       await loadShell(r);const furniture=new THREE.Group();group.add(furniture);const tasks=[];
       for(const x of[-3,0])tasks.push(place(r.id==='missions'?'cargo':r.id==='memory'?'archive-shelf':'console',r.x+x,r.z+3,surfaces.room,Math.PI,furniture));
@@ -149,7 +158,9 @@ export function createExperience(scene,options){
       const info=rooms.get(r.id);
       info.hologram=await place('hologram',r.x-1,r.z,surfaces.room);info.hologram?.play('operate');
       if(r.id==='memory')drawMemory();
-      info.lift=await place('lift',r.liftX,r.liftZ,surfaces.room);info.liftAction=info.lift?.play('operate',true);if(info.liftAction)info.liftAction.paused=true;
+      solids('lift',r.liftX,r.liftZ,surfaces.room);
+      const car=await part('pavilion-lift',r.liftX,surfaces.room,r.liftZ);if(disposed)return;
+      info.car=car.getObjectByName('structure')||car;info.carY=info.car.position.y;
       // Gallery viewer at the atrium railing, looking north over the city through the upper windows.
       await addScope(r.id,r.x-2.2,r.z+.9,surfaces.gallery,Math.PI,{skip:null,limit:.9,pitch:[-.14,.18],eye:0});
       info.ready=true;
@@ -157,33 +168,32 @@ export function createExperience(scene,options){
   }
   async function init(){
     try{
+      if(island){await island.ready;if(disposed)return;}
       const response=await fetch(options.assetURL('manifest.json'),{signal:controller.signal});if(!response.ok)throw Error('World manifest unavailable');manifest=await response.json();
       for(const {id,x,z} of livingPlaces)for(const surface of manifest.assets.find(a=>a.id===id)?.navigation.surfaces||[]){
         const [x0,z0,x1,z1]=surface.rect;
         platforms.push({x0:x+x0,z0:z+z0,x1:x+x1,z1:z+z1,y:groundHeight(x,z)+surface.height});
       }
       const outdoors=new THREE.Group();group.add(outdoors);const tasks=[];
-      for(const s of stations)tasks.push(place('station',s.platformX,s.platformZ,surfaces.pavement,s.angle,outdoors));
-      for(const r of interiors){tasks.push(loadShell(r));const d=await place('door',r.x,r.doorZ,surfaces.room,Math.PI);if(disposed)return;const a=d.play('open',true);a.paused=true;doors.set(r.id,{...d,action:a,value:0,open:false});}
-      for(let x=-76;x<=76;x+=8)tasks.push(place('quay',x,77,surfaces.quay,0,outdoors));
-      // Low warm lamps punctuate the quay between the pavilions. They stand off
-      // the street grid and clear of the harbour hover dock, so their small
-      // colliders never close a resident route.
-      for(const x of[-68,-52,-28,28,52,68])tasks.push(place('quay-lantern',x,75.5,surfaces.quay,0,outdoors));
-      for(const [x,z]of[[-79,68],[-79,-67],[55,4],[8,40],[45,-23]]){tasks.push(place('garden',x,z,0,0,outdoors));tasks.push(place('bench',x+3,z,0,Math.PI/2,outdoors));}
-      for(const [x,z]of[[-26,23],[30,23],[-28,72]])tasks.push(place('arcade',x,z,0,0,outdoors));
-      tasks.push(place('bridge',-78.5,40,2,0,outdoors,[1.75,1,1]),place('ramp',-80,49,0,Math.PI,outdoors),place('stairs',-76.8,49,0,Math.PI,outdoors),place('ramp',-78.5,31,0,0,outdoors));
-      tasks.push(place('pad',dronePad.x,dronePad.z,0,0,outdoors));
+      for(const s of stations)tasks.push(place('station',s.platformX,s.platformZ,groundHeight(s.platformX,s.platformZ)-.3,s.angle,group));
+      for(const r of interiors){
+        tasks.push(loadShell(r));solids('door',r.x,r.doorZ,surfaces.room,Math.PI);
+        const node=await part('pavilion-door',r.x,surfaces.room,r.z-5.6);if(disposed)return;
+        doors.set(r.id,{node,left:node.getObjectByName('left'),right:node.getObjectByName('right'),value:0,open:false});
+      }
+      solids('pad',dronePad.x,dronePad.z,groundHeight(dronePad.x,dronePad.z));
+      tasks.push(part('landing-pad',dronePad.x,groundHeight(dronePad.x,dronePad.z),dronePad.z));
       tasks.push(place('sky-deck',skyDeck.x,skyDeck.z,skyDeck.floor,0,outdoors));
       for(const b of skyDeck.benches)tasks.push(place('bench',b.x,b.z,skyDeck.floor,b.angle,outdoors));
-      for(const [x,z]of[[-60,-56],[-60,-46],[51,51]])tasks.push(place('charger',x,z,0,0,outdoors));
+      for(const [x,z]of[[-60,-56],[-60,-46],[51,51]])tasks.push(place('charger',x,z,groundHeight(x,z),0,outdoors));
       await Promise.all(tasks);if(disposed)return;batch(outdoors);
-      sky.lift=await place('sky-lift',skyDeck.lift.x,skyDeck.lift.z,skyDeck.lift.base);if(disposed)return;
+      sky.base=groundHeight(skyDeck.lift.x,skyDeck.lift.z);
+      sky.lift=await place('sky-lift',skyDeck.lift.x,skyDeck.lift.z,sky.base);if(disposed)return;
       sky.cab=sky.lift?.node.getObjectByName('cab')||null;sky.ready=!!sky.cab;
       // Deck viewers look from a virtual objective just beyond the balustrade, so steep views
       // down onto the districts are never blocked by the terrace floor.
       for(const t of skyDeck.telescopes)await addScope(t.id,t.x,t.z,skyDeck.floor,t.angle,{skip:'agent',limit:1.45,pitch:[-1.1,.3],eye:1.25});
-      for(const [x,z]of[[-59,-61],[-59,-52]]){const cooler=await place('cooler',x,z);cooler?.play('operate');}
+      for(const [x,z]of[[-59,-61],[-59,-52]]){const cooler=await place('cooler',x,z,groundHeight(x,z));cooler?.play('operate');}
       for(const p of livingPlaces) {
         const model=await place(p.id,p.x,p.z,groundHeight(p.x,p.z),0,group,[1,1,1],2);if(disposed)return;
         if(model){model.level=2;living.set(p.id,model);machinery.attach(p.id,model);society.addPlace(p,manifest.assets.find(a=>a.id===p.id));model.play('operate');}
@@ -191,7 +201,7 @@ export function createExperience(scene,options){
       // Civic landmarks keep their own animated parts, so they stay outside the
       // batched static group and play their exported clip continuously.
       for(const landmark of landmarkPlaces){
-        const model=await place(landmark.id,landmark.x,landmark.z,landmark.y,landmark.angle||0,group);
+        const model=await place(landmark.id,landmark.x,landmark.z,landmark.y<0?landmark.y:groundHeight(landmark.x,landmark.z),landmark.angle||0,group);
         if(!model){if(disposed)return;continue;}
         model.play(landmark.clip);landmarks.push({id:landmark.id,model});
       }
@@ -206,17 +216,19 @@ export function createExperience(scene,options){
           pads.push({...pad,model,pack:model.node.getObjectByName('pack')||null,docked:true,ix:pad.x+spot[0]*c+spot[2]*s,iz:pad.z-spot[0]*s+spot[2]*c});
         }
       }catch(e){if(!disposed)options.onError?.(e);}
-      const cart=await place('service-cart',55,51.2,surfaces.ground,Math.PI/2);if(cart)cart.play('open',true);
+      const cart=await place('service-cart',55,51.2,groundHeight(55,51.2),Math.PI/2);if(cart)cart.play('open',true);
       // Kit workplaces (phase 4): the charging plaza's posts and the harbour cafe. Registered before the residents so
       // their slots take part in the start rotation and every place has a resident beside it.
       for(const {place,entry}of furnishingPlaces(options.kit3))society.addPlace(place,entry);
-      for(let i=0;i<19;i++){
+      // somewhere to lean, sit, water, look out to sea
+      for(const {place:spot,entry} of leisurePlaces())society.addPlace(spot,entry);
+      for(let i=0;i<RESIDENTS;i++){
         const type=['courier','technician','archivist'][i%3],body=await place('robot-'+type,0,0);if(!body)return;
-        body.node.scale.setScalar(1.15);residents.push(body);society.add(body,i,body.bounds);body.play('idle');
+        body.node.scale.setScalar(island?1:1.15);residents.push(body);society.add(body,i,body.bounds);body.play('idle');
       }
       for(let i=0;i<2;i++){const body=await place('tram',0,0);if(!body)return;const door=body.play('open',true);door.paused=true;
-        const u=stops[i?3:0].u;route.getPointAt(u,tmp);route.getTangentAt(u,ahead);
-        const mover=traffic.register('tram-'+i,bodyShape(body.bounds),{x:tmp.x,y:surfaces.road+.03,z:tmp.z,heading:Math.atan2(ahead.x,ahead.z)},3);
+        const u=stops[i?3:0].u;route.getPointAt(u,tmp);route.getTangentAt(u,ahead);tmp.y=railY(tmp,ahead).y;
+        const mover=traffic.register('tram-'+i,bodyShape(body.bounds),{x:tmp.x,y:tmp.y,z:tmp.z,heading:Math.atan2(ahead.x,ahead.z)},3);
         trams.push({...body,body:mover,u,speed:0,dwell:5,stop:i?3:0,door});}
       for(let i=0;i<3;i++){const box=await place('cargo',43,70);if(box){traffic.removeOwner(box.owner);box.node.visible=false;freight.push({...box,body:null,elapsed:9,direction:1});}}
       // Lobby workplaces (kit v3 interiors' workpoints); the interiors themselves load in the scene on approach.
@@ -228,7 +240,12 @@ export function createExperience(scene,options){
   void init();
   async function livingLOD(id,model,level){
     if(model.level===level||model.requested===level)return;model.requested=level;
-    try{const gltf=await template(id,level);if(disposed||model.requested!==level)return;
+    try{if(islandModel(id)){
+        const {root,animations}=await island.model(id,level);if(disposed||model.requested!==level)return;
+        if(!animations.length)markUpright(root);swapLevel(model.node,root,id);
+        model.level=level;model.requested=null;options.onReady?.();return;
+      }
+      const gltf=await template(id,level);if(disposed||model.requested!==level)return;
       const parts=new Map();gltf.scene.traverse(n=>{if(n.isMesh)parts.set(n.name,n);});
       model.node.traverse(n=>{const replacement=parts.get(n.name);if(n.isMesh&&replacement){n.geometry=replacement.geometry;n.material=replacement.material;}});
       model.level=level;model.requested=null;options.onReady?.();
@@ -286,7 +303,7 @@ export function createExperience(scene,options){
     sky.motion={from:sky.value,to,t:0,duration:options.reduced()?0:duration};sky.idle=0;
     if(sound)callSound('lift',sky.lift.node.position);
   }
-  function cabCamera(){const lift=skyDeck.lift;camera.position.set(lift.x,lift.base+lift.cab+sky.value+2.4,lift.z);}
+  function cabCamera(){const lift=skyDeck.lift;camera.position.set(lift.x,(sky.base??lift.base)+lift.cab+sky.value+2.4,lift.z);}
   function rideSky(to){
     moveCab(to,15,true);ride={kind:'sky',to};cabCamera();
     // Face south through the unbraced shaft side, over the plaza and the bay; free look stays.
@@ -397,11 +414,12 @@ export function createExperience(scene,options){
       const panels=value=>[-1,1].map(side=>({owner:d.owner,x:d.node.position.x,z:d.node.position.z,min:[side*.8+side*1.6*value-.8,surfaces.room,-.13],max:[side*.8+side*1.6*value+.8,surfaces.room+3.6,.13]}));
       if(d.open||panels(next).every(p=>traffic.solidClear(p)))d.value=next;
       panels(d.value).forEach((p,i)=>traffic.solid(d.owner+':panel:'+i,p));
-      d.action.time=d.value*d.action.getClip().duration;d.mixer.update(0);
+      // the leaves slide 1.5 m apart
+      if(d.left)d.left.position.x=-1.5*d.value;if(d.right)d.right.position.x=1.5*d.value;
     }
     if(sky.ready)updateSky(dt,step);
     if(ride?.kind==='scope')updateScope(dt);
-    for(const [id,r]of rooms){if(!r.liftAction)continue;r.liftValue=THREE.MathUtils.damp(r.liftValue,r.liftTarget,1.8,Math.min(dt,.1));if(Math.abs(r.liftValue-r.liftTarget)<.02)r.liftValue=r.liftTarget;r.liftAction.time=r.liftValue/4*r.liftAction.getClip().duration;r.lift.mixer.update(0);if(ride?.kind==='lift'&&ride.id===id){const pos=interiors.find(i=>i.id===id);camera.position.set(pos.liftX,2.4+surfaces.room+r.liftValue,pos.liftZ);if(r.liftValue===r.liftTarget){ride=null;options.onRide?.(null);}}}
+    for(const [id,r]of rooms){if(!r.car)continue;r.liftValue=THREE.MathUtils.damp(r.liftValue,r.liftTarget,1.8,Math.min(dt,.1));if(Math.abs(r.liftValue-r.liftTarget)<.02)r.liftValue=r.liftTarget;r.car.position.y=r.carY+r.liftValue;if(ride?.kind==='lift'&&ride.id===id){const pos=interiors.find(i=>i.id===id);camera.position.set(pos.liftX,2.4+surfaces.room+r.liftValue,pos.liftZ);if(r.liftValue===r.liftTarget){ride=null;options.onRide?.(null);}}}
     society.update(step,animated);machinery.update(step,animated);
     // Lobby doors slide for residents on every tier and for the visitor once the interior is shown (never on low).
     const crowd=[];for(let i=0;i<residents.length;i++){const b=traffic.body('resident-'+i);if(b?.enabled)crowd.push(b);}
@@ -418,7 +436,7 @@ export function createExperience(scene,options){
         t.bellCooldown=Math.max(0,(t.bellCooldown||0)-step);
         for(let n=1;n<=3;n++){
           const u=(t.u+(1.2+t.speed*.7)*n/3/length)%1;route.getPointAt(u,tmp);route.getTangentAt(u,ahead);
-          const probe={x:tmp.x,y:surfaces.road+.03,z:tmp.z,heading:Math.atan2(ahead.x,ahead.z)};
+          const probe={x:tmp.x,y:railY(tmp,ahead).y,z:tmp.z,heading:Math.atan2(ahead.x,ahead.z)};
           if(!traffic.clear(t.body,probe,probe)){desired=0;blocked=true;break;}
         }
         if(blocked&&step>0&&t.bellCooldown<=0){t.bellCooldown=5.5;callSound('tram_bell',t.node.position);}
@@ -427,7 +445,8 @@ export function createExperience(scene,options){
         const next=stops.findIndex(s=>((s.u-previous+1)%1)>0&&((s.u-previous+1)%1)<=advance+.00001);
         if(next>=0){t.stop=next;t.u=stops[next].u;t.dwell=6;t.speed=0;arrived=true;}
       }
-      route.getPointAt(t.u,t.node.position);t.node.position.y=surfaces.road+.03;route.getTangentAt(t.u,ahead);t.node.rotation.y=Math.atan2(ahead.x,ahead.z);
+      route.getPointAt(t.u,t.node.position);route.getTangentAt(t.u,ahead);const rail=railY(t.node.position,ahead);
+      t.node.position.y=rail.y;t.node.rotation.order='YXZ';t.node.rotation.set(-rail.pitch,Math.atan2(ahead.x,ahead.z),0);
       if(t.body){t.body.enabled=t.node.visible;traffic.propose(t.body,{...t.node.position,heading:t.node.rotation.y},(accepted,b)=>{if(!accepted){Object.assign(t,previous);t.speed=0;}t.node.position.set(b.x,b.y,b.z);t.node.rotation.y=b.heading;if(accepted&&arrived)callSound('tram',t.node.position);});}
       t.door.time=(t.dwell>1?1:0)*t.door.getClip().duration;t.mixer.update(0);
       if(ride?.kind==='waiting'&&stops[t.stop].id===ride.station&&t.dwell>1){ride={kind:'tram',index:i,station:ride.station,offset:0};options.onRide?.('tram');}
@@ -453,7 +472,7 @@ export function createExperience(scene,options){
   }
   async function setTier(value){tier=value;lobbyDoors.setTier(value);if(!manifest)return;const level=value==='low'?2:value==='medium'?1:0;
     society.setTier(value);machinery.setTier(value);
-    try{const replacements=new Map(await Promise.all([...loaded].filter(id=>!living.has(id)).map(async id=>{const gltf=await template(id,level),parts=new Map();gltf.scene.traverse(n=>{if(n.isMesh)parts.set(n.name,n);});return [id,parts];})));
+    try{const replacements=new Map(await Promise.all([...loaded].filter(id=>!living.has(id)&&!islandModel(id)).map(async id=>{const gltf=await template(id,level),parts=new Map();gltf.scene.traverse(n=>{if(n.isMesh)parts.set(n.name,n);});return [id,parts];})));
       if(disposed||tier!==value)return;
       for(const mesh of bindings){const n=replacements.get(mesh.userData.worldAsset)?.get(mesh.userData.worldPart);if(n){mesh.geometry=n.geometry;mesh.material=n.material;}}
       options.onPoseModels?.(bindings);

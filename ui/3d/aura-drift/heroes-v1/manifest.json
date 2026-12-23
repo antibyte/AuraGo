@@ -1,0 +1,199 @@
+{
+  "version": 1,
+  "generator": "assets/aura-drift/heroes/build.py",
+  "totalBytes": 3572444,
+  "heroes": {
+    "glacier_ice_spires": {
+      "file": "glacier_ice_spires.glb",
+      "bytes": 376960,
+      "sha256": "ad1a3ea675aebf0e62cdf0612f0426edb88bff07a5e17e3bd93624324b7539a5",
+      "triangles": [
+        8000,
+        1200
+      ],
+      "height": 10.993,
+      "footprint": [
+        8.489,
+        8.33
+      ],
+      "radius": 5.956,
+      "biomes": [
+        "glacier"
+      ],
+      "textures": {
+        "base": 1024,
+        "normal": 1024,
+        "far": 256
+      },
+      "roughness": 0.16
+    },
+    "glacier_ice_arch": {
+      "file": "glacier_ice_arch.glb",
+      "bytes": 378880,
+      "sha256": "84be66112c51efea10382717e500f5858063f70f5688c37515b25dc4dff226bc",
+      "triangles": [
+        7999,
+        1200
+      ],
+      "height": 9.0,
+      "footprint": [
+        8.451,
+        14.821
+      ],
+      "radius": 8.533,
+      "biomes": [
+        "glacier"
+      ],
+      "textures": {
+        "base": 1024,
+        "normal": 1024,
+        "far": 256
+      },
+      "roughness": 0.2
+    },
+    "forest_giant_mushrooms": {
+      "file": "forest_giant_mushrooms.glb",
+      "bytes": 560312,
+      "sha256": "1d13729d0dc79528948dbcb911179c122a7080fd190918c7b62640fb4d338eb0",
+      "triangles": [
+        8988,
+        1388
+      ],
+      "height": 7.0,
+      "footprint": [
+        6.053,
+        7.577
+      ],
+      "radius": 4.852,
+      "biomes": [
+        "forest"
+      ],
+      "textures": {
+        "base": 1024,
+        "normal": 1024,
+        "far": 256
+      },
+      "roughness": 0.62
+    },
+    "forest_root_gate": {
+      "file": "forest_root_gate.glb",
+      "bytes": 521052,
+      "sha256": "82fbf64a66821e59c67298a84fe9d90404d18faa359061b92a768cde208d7656",
+      "triangles": [
+        8998,
+        1398
+      ],
+      "height": 6.001,
+      "footprint": [
+        6.374,
+        10.147
+      ],
+      "radius": 6.007,
+      "biomes": [
+        "forest"
+      ],
+      "textures": {
+        "base": 1024,
+        "normal": 1024,
+        "far": 256
+      },
+      "roughness": 0.85
+    },
+    "alpine_boulder": {
+      "file": "alpine_boulder.glb",
+      "bytes": 409016,
+      "sha256": "a7834ec97bdd83452e61392392dee6b84cc1312bf46885ba31275d5291ae7a0d",
+      "triangles": [
+        5896,
+        897
+      ],
+      "height": 3.597,
+      "footprint": [
+        4.257,
+        4.123
+      ],
+      "radius": 2.965,
+      "biomes": [
+        "alpine"
+      ],
+      "textures": {
+        "base": 1024,
+        "normal": 1024,
+        "far": 256
+      },
+      "roughness": 0.86
+    },
+    "desert_hoodoo": {
+      "file": "desert_hoodoo.glb",
+      "bytes": 373004,
+      "sha256": "1ee4958dbb82bdfcb9138840ed6cd62f714c025e052244ca175e551e49fd0504",
+      "triangles": [
+        8000,
+        1200
+      ],
+      "height": 12.982,
+      "footprint": [
+        7.992,
+        9.578
+      ],
+      "radius": 6.243,
+      "biomes": [
+        "desert"
+      ],
+      "textures": {
+        "base": 1024,
+        "normal": 1024,
+        "far": 256
+      },
+      "roughness": 0.9
+    },
+    "salt_crystal_cluster": {
+      "file": "salt_crystal_cluster.glb",
+      "bytes": 399132,
+      "sha256": "05e1472d1baeeb7026fd226b155c165767bb52c6bed3c43c8e955d0cfe067c84",
+      "triangles": [
+        6999,
+        1100
+      ],
+      "height": 2.995,
+      "footprint": [
+        3.804,
+        3.457
+      ],
+      "radius": 2.572,
+      "biomes": [
+        "salt"
+      ],
+      "textures": {
+        "base": 1024,
+        "normal": 1024,
+        "far": 256
+      },
+      "roughness": 0.14
+    },
+    "industry_pipe_stack": {
+      "file": "industry_pipe_stack.glb",
+      "bytes": 554088,
+      "sha256": "d751e07647179e9413449d627fbec530763dd5348582d7884cf5866cc603123e",
+      "triangles": [
+        9000,
+        1400
+      ],
+      "height": 4.996,
+      "footprint": [
+        2.931,
+        5.266
+      ],
+      "radius": 3.015,
+      "biomes": [
+        "industry"
+      ],
+      "textures": {
+        "base": 1024,
+        "normal": 1024,
+        "far": 256
+      },
+      "roughness": 0.45
+    }
+  }
+}

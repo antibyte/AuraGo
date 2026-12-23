@@ -1,5 +1,6 @@
 <article class="wbm-chapter" data-chapter="strings" data-part="language">
 <header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 17</p><h1 id="strings">Working with text</h1><p class="wbm-chapter-summary">Measure, cut, search and change text, convert numbers to text and back, and work with character codes.</p></header>
+<p>Use <code>$&quot;fps {fps:F2}&quot;</code> to insert a formatted value in a string. The format after <code>:</code> is passed to <code>Format</code>. Use <code>{{</code> and <code>}}</code> for literal braces.</p>
 <p>Most programs handle text: names, messages, file names, the words a player types. A <em>string</em> is a piece of text, and
 WasBas stores one as a row of characters. This chapter shows every string function that WasBas has. Each one gets an
 example, and the last sections explain how numbers become text, how <code>Print</code> shows them, and how characters map to
@@ -56,6 +57,21 @@ name, and this book uses the plain names.</p>
 <td><a class="wbm-xref" href="#ref-space" data-anchor="ref-space">Space</a></td>
 <td><code>String</code></td>
 <td>a text made of spaces</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-split" data-anchor="ref-split">Split</a></td>
+<td><code>String()</code></td>
+<td>text separated into parts</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-join" data-anchor="ref-join">Join</a></td>
+<td><code>String</code></td>
+<td>a String array joined with a separator</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-format" data-anchor="ref-format">Format</a></td>
+<td><code>String</code></td>
+<td>a number formatted with an invariant format</td>
 </tr>
 <tr>
 <td><a class="wbm-xref" href="#ref-str" data-anchor="ref-str">Str</a></td>
@@ -575,4 +591,7 @@ label:</p>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;next year: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-fn">Val</span>(text) <span class="hl-op">+</span> <span class="hl-num">1</span>)</code></pre>
 <pre class="wbm-output">next year: 2027</pre>
 </figure>
+<h2 id="strings--splitting-joining-and-formatting">Splitting, joining and formatting</h2>
+<p><code>Split(s, separator)</code> returns a String array. Adjacent separators and a trailing separator produce empty fields. An empty separator splits the text into UTF-16 code units. <code>Join(parts, separator)</code> inserts the separator between the elements of a String array. An empty array joins to an empty string.</p>
+<p><code>Format(value, format)</code> formats numbers without using the system locale. Use <code>F2</code> for two decimal places, <code>D4</code> for an integer padded to four digits, or <code>X</code> for hexadecimal integers. The formats <code>E</code> and <code>G</code> also accept a precision. An unrecognized format returns an empty string.</p>
 </article>

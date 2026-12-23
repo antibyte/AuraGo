@@ -80,7 +80,7 @@ func TestDesktopEasyDragUXBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	page.MustSetViewport(390, 844, 1, true)
-	s.wait(`()=>document.querySelector('.ed-app').getBoundingClientRect().width<=560 && getComputedStyle(document.querySelector('.ed-head-actions [data-ed-cmd="test"]')).display!=='none'`)
+	s.wait(`()=>document.querySelector('.ed-app').getBoundingClientRect().width<=560 && getComputedStyle(document.querySelector('.ed-dock [data-ed-cmd="test"]')).display!=='none'`)
 	page.MustElement(`[data-ed-cmd="more"]`).MustClick()
 	s.wait(`()=>{const ed=edFixture.editor();const items=[...document.querySelectorAll('.vd-context-menu .vd-context-item')].map(b=>b.textContent);return items.length>0 && !items.some(x=>x.includes(ed.t('easydrag.ui.runs_title'))) && !items.some(x=>x.includes(ed.t('easydrag.ui.test_draft')))}`)
 	page.MustEval(`()=>aurora.closeContextMenu()`)
@@ -107,6 +107,13 @@ func TestDesktopEasyDragUXBrowser(t *testing.T) {
 	s.wait(`()=>!!document.querySelector('[data-ed-home-templates]') && !!document.querySelector('.ed-empty-actions [data-ed-new]') && !!document.querySelector('.ed-empty-actions [data-ed-import]')`)
 	page.MustElement(`[data-ed-home-templates]`).MustClick()
 	s.wait(`()=>edFixture.state.flows.size===0 && document.activeElement.matches('[data-ed-template]')`)
+	// Enter on a template opens its preview (nothing is created yet), with the focus on "Use
+	// template"; Escape closes it and gives the focus back to the card.
+	page.Keyboard.MustType(input.Enter)
+	s.wait(`()=>{const d=document.querySelector('.ed-modal--template');return !!d && d.querySelectorAll('.ed-tpl-step').length>0 && !!d.querySelector('.ed-tpl-facts') && document.activeElement===d.querySelector('.ed-btn--primary') && edFixture.state.flows.size===0}`)
+	s.shot("ux-template-preview")
+	page.Keyboard.MustType(input.Escape)
+	s.wait(`()=>!document.querySelector('.ed-modal--template') && document.activeElement.matches('[data-ed-template]')`)
 	s.failOnPageErrors("responsive UX and home recovery")
 
 	// Initial load failure is not an empty list or a stale successful list.
@@ -116,11 +123,23 @@ func TestDesktopEasyDragUXBrowser(t *testing.T) {
 	page.MustElement(`[data-ed-home-retry]`).MustClick()
 	s.wait(`()=>document.querySelectorAll('.ed-flow-card').length===1`)
 	s.failOnPageErrors("initial load recovery")
+	// Card tools are only visually hidden until hover: the keyboard reaches and shows them.
+	page.MustEval(`()=>document.querySelector('.ed-flow-card').focus()`)
+	page.Keyboard.MustType(input.Tab)
+	s.wait(`()=>{const card=document.querySelector('.ed-flow-card'),menu=card.querySelector('[data-ed-card-menu]');if(document.activeElement===card||!card.contains(document.activeElement))return false;return getComputedStyle(menu).opacity==='1' && getComputedStyle(menu).visibility==='visible'}`)
 
+	// Sort, view, favourites and saved filters live in the one "View" panel. Escape closes it and
+	// returns the focus to its button; a click outside (here: a card star) closes it too.
+	page.MustElement(`[data-ed-home-view]`).MustClick()
+	s.wait(`()=>!document.querySelector('[data-ed-home-view-panel]').hidden`)
+	page.Keyboard.MustType(input.Escape)
+	s.wait(`()=>document.querySelector('[data-ed-home-view-panel]').hidden && document.activeElement===document.querySelector('[data-ed-home-view]')`)
+	page.MustElement(`[data-ed-home-view]`).MustClick()
 	page.MustElement(`[data-ed-library-view="list"]`).MustClick()
 	page.MustElement(`[data-ed-favorite]`).MustClick()
+	s.wait(`()=>document.querySelector('[data-ed-home-view-panel]').hidden`)
+	page.MustElement(`[data-ed-home-view]`).MustClick()
 	page.MustElement(`[data-ed-library-favorites]`).MustClick()
-	page.MustElement(`.ed-library-saved > .ed-disclosure-head`).MustClick()
 	page.MustElement(`[data-ed-library-save]`).MustClick()
 	s.wait(`()=>!!document.querySelector('.vd-modal-input')`)
 	page.MustElement(`.vd-modal-input`).MustInput("Favoriten")
@@ -129,14 +148,13 @@ func TestDesktopEasyDragUXBrowser(t *testing.T) {
 	page.MustElement(`[data-ed-filter="errors"]`).MustClick()
 	s.wait(`()=>!document.querySelector('.ed-flow-card')`)
 	page.MustEval(`()=>{const s=document.querySelector('[data-ed-library-filter]');s.value=JSON.parse(localStorage.getItem('aurago.easydrag.library')).filters[0].id;s.dispatchEvent(new Event('change',{bubbles:true}));}`)
-	s.wait(`()=>document.querySelectorAll('.ed-flow-card').length===1 && document.querySelector('[data-ed-library-favorites]').getAttribute('aria-pressed')==='true'`)
-	page.MustElement(`.ed-library-saved > .ed-disclosure-head`).MustClick()
+	s.wait(`()=>document.querySelectorAll('.ed-flow-card').length===1 && document.querySelector('[data-ed-library-favorites]').getAttribute('aria-pressed')==='true' && !document.querySelector('[data-ed-home-dot]').hidden`)
 	for _, theme := range []string{"standard", "fruity-light", "fruity-dark"} {
 		for _, width := range []int{390, 1440} {
 			page.MustSetViewport(width, 900, 1, width < 760)
 			page.MustEval(`theme=>fixtureTheme(theme)`, theme)
 			s.wait(`()=>{const home=document.querySelector('.ed-home'),card=document.querySelector('.ed-flow-card'),r=card.getBoundingClientRect();return home.scrollWidth<=home.clientWidth+1 && document.querySelector('.ed-flow-grid').classList.contains('is-list') && r.left>=-1 && r.right<=innerWidth+1 && getComputedStyle(card.querySelector('.ed-flow-preview')).display==='none';}`)
-			s.wait(`()=>[...document.querySelectorAll('.ed-home-actions button')].every(button=>{const r=button.getBoundingClientRect(),hero=button.closest('.ed-home-hero').getBoundingClientRect();return r.width>=44 && r.height>=30 && r.left>=hero.left && r.right<=hero.right && button.scrollWidth<=button.clientWidth+1;})`)
+			s.wait(`()=>[...document.querySelectorAll('.ed-home-actions button')].filter(button=>button.offsetParent!==null).every(button=>{const r=button.getBoundingClientRect(),hero=button.closest('.ed-home-hero').getBoundingClientRect();return r.width>=44 && r.height>=30 && r.left>=hero.left && r.right<=hero.right && button.scrollWidth<=button.clientWidth+1;})`)
 			s.shot(fmt.Sprintf("ux-library-%s-%d", theme, width))
 		}
 	}
@@ -168,6 +186,7 @@ func TestDesktopEasyDragUXBrowser(t *testing.T) {
 	s.wait(`()=>!!document.querySelector('[data-ed-test-mode]')`)
 	page.MustEval(`()=>{const s=document.querySelector('[data-ed-test-mode]');s.value='simulation';s.dispatchEvent(new Event('change',{bubbles:true}));}`)
 	s.wait(`()=>!!document.querySelector('[data-ed-scenario-name]') && !document.querySelector('.ed-simulation-fields').hidden`)
+	page.MustElement(`[data-ed-scenario-box] > .ed-disclosure-head`).MustClick()
 	page.MustElement(`[data-ed-assertion-add]`).MustClick()
 	page.MustEval(`()=>{document.querySelector('[data-ed-assertion-node]').value='n_greeting';}`)
 	page.MustElement(`[data-ed-assertion-output]`).MustInput(`{"greeting":"Hallo Welt"}`)
@@ -177,6 +196,8 @@ func TestDesktopEasyDragUXBrowser(t *testing.T) {
 	s.shot("ux-private-scenario-360")
 	page.MustElement(`[data-ed-action="run"]`).MustClick()
 	s.wait(`()=>!document.querySelector('.ed-modal') && edFixture.editor().run.mode==='simulation' && edFixture.editor().run.record.assertions[0].passed`)
+	// A successful run leaves the docked result panel shut; the dock's result button opens it.
+	s.clickSettled(`[data-ed-cmd="result"]`)
 	s.wait(`()=>document.querySelector('.ed-run-results > .ed-disclosure-head').getAttribute('aria-expanded')==='true' && document.querySelector('.ed-result-preview').textContent.includes('Hallo Welt')`)
 	s.shot("ux-scenario-result-360")
 	page.MustSetViewport(390, 844, 1, true)

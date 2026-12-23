@@ -145,6 +145,7 @@ mqtt_subscribe generic
 mqtt_unsubscribe generic
 netlify generic -set_env cancel_deploy check_connection create_hook create_site delete_env delete_hook delete_site get_deploy get_env get_site get_submissions list_deploys list_env list_files list_forms list_hooks list_sites provision_ssl rollback update_site
 network_ping generic
+network_radar generic get_device history interfaces list_devices probe_host scan
 network_shares generic create delete get list status update
 node_red generic list_flows trigger
 obsidian generic create_note daily_note delete_note document_map execute_command health list_commands list_files list_tags open_in_obsidian patch_note periodic_note read_note search search_dataview update_note
