@@ -59,7 +59,7 @@ var all = []Template{
 	},
 	{
 		ID:    DesktopApp,
-		Open:  []string{"app.js", "checklist.js", "style.css"},
+		Open:  []string{"app.js", "checklist.js", "index.html"},
 		Test:  "npm run test",
 		Tools: []string{"node", "npm"},
 	},

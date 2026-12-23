@@ -1,7 +1,8 @@
 'use strict';
 
-const { el, fs, menu, contextMenu, clipboard, ui } = AuraDesktop;
-const FILE = 'Documents/{{name}}.md';
+const { el, fs, menu, ui } = AuraDesktop;
+const FOLDER = 'Documents';
+const FILE = `${FOLDER}/{{name}}.md`;
 const EMPTY_LIST = '# {{title}}\n\n';
 
 const app = AuraDesktop.app({ title: '{{title}}' });
@@ -13,12 +14,8 @@ let text = '';
 let saving = Promise.resolve();
 
 async function load() {
-    try {
-        text = (await fs.read(FILE)).content;
-    } catch (error) {
-        if (error.status !== 404) throw error;
-        text = EMPTY_LIST;
-    }
+    const { files } = await fs.list(FOLDER);
+    text = files.some(file => file.path === FILE) ? (await fs.read(FILE)).content : EMPTY_LIST;
     render();
 }
 
@@ -39,19 +36,13 @@ function showError(error) {
 }
 
 function itemRow(item) {
-    const remove = () => change(Checklist.remove(text, item.line));
-    const row = [
+    return [
         el('label', { className: 'item' }, [
             el('input', { type: 'checkbox', checked: item.done, onchange: () => change(Checklist.toggle(text, item.line)) }),
             el('span', { text: item.text })
         ]),
-        ui.button({ icon: 'trash', title: 'Remove', variant: 'ghost', onClick: remove })
+        ui.button({ icon: 'trash', title: 'Remove', variant: 'ghost', onClick: () => change(Checklist.remove(text, item.line)) })
     ];
-    row[0].addEventListener('contextmenu', event => contextMenu.show([
-        { label: 'Copy text', icon: 'copy', action: () => clipboard.writeText(item.text).catch(error => ui.toast(error.message)) },
-        { label: 'Remove', icon: 'trash', action: remove }
-    ], event));
-    return row;
 }
 
 function render() {

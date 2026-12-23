@@ -805,6 +805,34 @@ Server-owned HTTP and cross-component integration contracts.
   New `limits`, reasons and error codes need a text in the studio. Verify
   `TestCodeStudioPort*`, `TestPreviewGateway*` and, with
   `AURAGO_RUN_BROWSER_SMOKE=1`, `TestCodeStudioPortsInABrowser`.
+- New projects and clones share `code_studio_new_folder.sh` for the container and
+  SSH. It prepares everything in `<folder>/.aurago-new`, which is also the claim,
+  and moves it up at the end. It only creates: a folder with content is refused,
+  links are not followed, and a failure removes exactly what this call made. Keep
+  it POSIX sh; its exit codes from 90 belong to `code_studio_new_folder.go`.
+- The templates are in `code_studio_templates/`: they need no download, their
+  tests pass, and `run-entries.js` finds their commands. A template file ends in
+  `.tmpl`, so that no tool takes it for a part of this repository. Verify
+  `go test ./internal/server/code_studio_templates` and
+  `TestCodeStudioProject*`.
+- A project from the template `desktop-app` is made in `Apps/<name>` of the local
+  workspace and then published. `POST projects/publish` signs the page again
+  after a change. Both need the scope `admin` like every installation of an app,
+  because they sign what is in the folder.
+  Its styles are in `index.html`: the sandboxed frame of an app has no session, so
+  `/files/desktop/` answers 401 for its other files while the login is on. Verify
+  `TestCodeStudioDesktopApp*`, in a browser with `AURAGO_RUN_BROWSER_SMOKE=1`.
+- `POST clone` is a run. Only the address and the folder are arguments; the script
+  and everything else travel in `Env`. Never put a login in the address, a name,
+  a log or an error. `GIT_ALLOW_PROTOCOL` permits https and ssh, and http for hosts
+  in the own network without redirects. It must stay the environment variable,
+  because that also covers `insteadOf` and redirects. Git asks nothing, trusts
+  known SSH hosts only and fetches no submodules. `reason_code` names the cause
+  from Git's own lines, never from `remote:` lines. Verify `TestCodeStudioClone*`
+  on Linux; Windows checks the addresses and causes only.
+- `codeStudioRunSpec.Settle` runs once when the processes of a run have ended and
+  before its final state is visible. It may change that state and clean up, but
+  not wait for its own run.
 
 ### Forma Studio and owner chat
 

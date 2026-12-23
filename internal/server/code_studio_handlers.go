@@ -139,6 +139,7 @@ func registerCodeStudioRoutes(mux *http.ServeMux, s *Server) {
 	mux.HandleFunc("/api/code-studio/dap", handlers.handleDAP)
 	mux.HandleFunc("/api/code-studio/tools", handlers.handleTools)
 	mux.HandleFunc("/api/code-studio/projects", handlers.handleProjects)
+	mux.HandleFunc("/api/code-studio/projects/publish", handlers.handlePublishProject)
 	mux.HandleFunc("/api/code-studio/clone", handlers.handleClone)
 	mux.HandleFunc("/api/code-studio/history", handlers.handleHistory)
 	mux.HandleFunc("/api/code-studio/history/{id}", handlers.handleHistoryVersion)
