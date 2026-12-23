@@ -8,6 +8,7 @@ import (
 
 	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/input"
+	"github.com/go-rod/rod/lib/launcher"
 	"github.com/go-rod/rod/lib/proto"
 )
 
@@ -23,7 +24,10 @@ func TestDesktopSIPPhoneBrowser(t *testing.T) {
 
 func TestDesktopSIPPhoneListsBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
-	browser := newSmokeBrowser(t)
+	// A mouse, not a touch screen: the tools of a row show under a pointer that can hover, and a machine without a mouse reports none.
+	browser := newSmokeBrowserWith(t, func(l *launcher.Launcher) {
+		l.Set("blink-settings", "primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4")
+	})
 
 	t.Run("contacts and handover", func(t *testing.T) { testSIPPhoneContactsAndHandover(t, browser) })
 	t.Run("lists and volume", func(t *testing.T) { testSIPPhoneListsAndVolume(t, browser) })
@@ -156,7 +160,8 @@ type sipPhonePage struct {
 // newSIPPhonePage loads the two stylesheets, the data and look modules and the app, but does not mount it yet.
 func newSIPPhonePage(t *testing.T, browser *rod.Browser, fixture sipPhoneFixture) *sipPhonePage {
 	t.Helper()
-	page := browser.MustPage()
+	// Chrome applies blink-settings to a loaded page only, not to the empty first page of a tab.
+	page := browser.MustPage("data:text/html,phone").MustWaitLoad()
 	t.Cleanup(func() { _ = page.Close() })
 	page.MustSetViewport(fixture.width, fixture.height, 1, false)
 	page.MustSetDocumentContent(`<!doctype html><html lang="` + fixture.lang + `"><head><meta charset="utf-8"></head><body class="desktop-body"><div id="phone"></div></body></html>`)

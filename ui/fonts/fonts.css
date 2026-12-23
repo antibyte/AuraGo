@@ -1,10 +1,13 @@
 /* ── Geist Sans (primary UI font) ─────────────────────────── */
+/* The Geist files draw small omega with the capital Omega glyph and hold only six Greek
+   letters, so unicode-range leaves the whole Greek block to the next font in the stack. */
 @font-face {
   font-family: 'Geist';
   font-style: normal;
   font-display: swap;
   font-weight: 300;
   src: url('/fonts/Geist-Light.woff2') format('woff2');
+  unicode-range: U+0000-036F, U+0400-10FFFF;
 }
 
 @font-face {
@@ -13,6 +16,7 @@
   font-display: swap;
   font-weight: 400;
   src: url('/fonts/Geist-Regular.woff2') format('woff2');
+  unicode-range: U+0000-036F, U+0400-10FFFF;
 }
 
 @font-face {
@@ -21,6 +25,7 @@
   font-display: swap;
   font-weight: 500;
   src: url('/fonts/Geist-Medium.woff2') format('woff2');
+  unicode-range: U+0000-036F, U+0400-10FFFF;
 }
 
 @font-face {
@@ -29,6 +34,7 @@
   font-display: swap;
   font-weight: 600;
   src: url('/fonts/Geist-SemiBold.woff2') format('woff2');
+  unicode-range: U+0000-036F, U+0400-10FFFF;
 }
 
 @font-face {
@@ -37,6 +43,7 @@
   font-display: swap;
   font-weight: 700;
   src: url('/fonts/Geist-Bold.woff2') format('woff2');
+  unicode-range: U+0000-036F, U+0400-10FFFF;
 }
 
 /* ── Geist Mono (data/code font) ─────────────────────────── */

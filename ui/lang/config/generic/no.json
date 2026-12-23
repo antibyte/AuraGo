@@ -364,5 +364,14 @@
   "config.nano.off": "Av",
   "config.nano.fallback": "Byttet til CPU",
   "config.nano.confirm_remove": "Slette lokal modell, motor og mellomlagrede nedlastinger?",
+  "config.nano.help_mode": "Velger hva som gjør tale om til tekst. Cohere Nano kan velges når det er installert nedenfor.",
+  "config.nano.help_engine": "Velger hva modellen kjører på. Automatisk prøver først en egnet grafikkprosessor.",
+  "config.nano.help_device": "Bare viktig hvis datamaskinen har flere grafikkenheter. Automatisk foretrekker et eget grafikkort.",
+  "config.nano.help_cpu_fallback": "Gjenkjenningen fortsetter da, men langsommere. Når dette er av, meldes det en feil så lenge grafikkprosessoren ikke er tilgjengelig.",
+  "config.nano.help_keep_loaded": "Neste opptak starter uten ventetid, men modellen bruker minne. Når dette er av, frigjøres den etter hver oppgave.",
+  "config.nano.help_language": "Språket som snakkes i opptakene. Automatisk finner språket selv.",
+  "config.nano.help_format": "Renset gir tekst som er lett å lese. Ordrett holder seg så nær det som ble sagt som mulig.",
+  "config.nano.help_threads": "Hvor mange CPU-tråder talegjenkjenningen kan bruke. Automatisk bruker høyst seks.",
+  "config.nano.help_idle": "Frigjør minnet etter denne tiden uten opptak. Neste opptak bruker da lengre tid på å starte.",
   "config.nano.save_first": "Lagre endringene i talegjenkjenning først."
 }

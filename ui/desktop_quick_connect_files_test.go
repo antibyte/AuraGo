@@ -26,6 +26,7 @@ type qcFilesFixture struct {
 	mu      sync.Mutex
 	trees   map[string]map[string][]qcFilesEntry // device + "|" + root
 	uploads []qcFilesUpload
+	arrived []string // slow uploads that have reached the server
 	aborted []string
 	posts   []map[string]any
 	lists   []string
@@ -262,6 +263,9 @@ func (f *qcFilesFixture) upload(w http.ResponseWriter, r *http.Request) {
 		}
 		name = path.Base(record.Fields["remote_path"])
 		if strings.HasPrefix(name, "slow") {
+			f.mu.Lock()
+			f.arrived = append(f.arrived, name)
+			f.mu.Unlock()
 			first, err := io.CopyN(io.Discard, part, 1<<20)
 			record.Size += first
 			if err != nil {
@@ -280,6 +284,9 @@ func (f *qcFilesFixture) upload(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if strings.HasPrefix(name, "hold") && !f.wait(r, name) {
+		return
+	}
+	if strings.HasPrefix(name, "slow") && f.gone(r, name) {
 		return
 	}
 	device, root, target := record.Fields["device_id"], record.Fields["root"], record.Fields["remote_path"]
@@ -311,6 +318,18 @@ func (f *qcFilesFixture) wait(r *http.Request, name string) bool {
 	case <-time.After(40 * time.Second):
 	}
 	return false
+}
+
+// gone reports whether the browser gave up an upload that had arrived in full:
+// Linux buffers a whole paused file, so reading on finds nothing missing.
+func (f *qcFilesFixture) gone(r *http.Request, name string) bool {
+	select {
+	case <-r.Context().Done():
+		f.abort(name)
+		return true
+	case <-time.After(250 * time.Millisecond):
+		return false
+	}
 }
 
 func (f *qcFilesFixture) abort(name string) {
@@ -412,7 +431,7 @@ func (f *qcFilesFixture) reset() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	fresh := newQCFilesFixture()
-	f.trees, f.uploads, f.aborted, f.posts, f.lists, f.gates = fresh.trees, nil, nil, nil, nil, map[string]chan struct{}{}
+	f.trees, f.uploads, f.arrived, f.aborted, f.posts, f.lists, f.gates = fresh.trees, nil, nil, nil, nil, nil, map[string]chan struct{}{}
 }
 
 // qcFilesPageHelpers drive the real desktop: q* work inside the newest Quick Connect window.
@@ -427,6 +446,8 @@ const qcFilesPageHelpers = `()=>{
 	qc.all=s=>[...(qc.win()?.querySelectorAll(s)||[])];
 	qc.wait=async(predicate,what,timeout=8000)=>{const end=Date.now()+timeout;for(;;){let value;try{value=predicate();}catch(_){}if(value)return value;if(Date.now()>end)throw Error('timeout: '+what+' | '+(qc.q('.vd-qc-terminal-area')?.innerText||'').slice(0,600)+' | '+fixtureErrors.join(';'));await new Promise(r=>setTimeout(r,10));}};
 	qc.sleep=ms=>new Promise(r=>setTimeout(r,ms));
+	// A cancelled request that never left the browser is nothing the server can see broken off.
+	qc.arrived=async name=>{for(const end=Date.now()+8000;;await qc.sleep(20)){if((await (await fetch('/qc-fixture/arrived')).json()).names?.includes(name))return;if(Date.now()>end)throw Error('timeout: '+name+' at the server');}};
 	qc.names=()=>qc.all('.vd-qc-sftp-row').map(row=>row.dataset.name).join(',');
 	qc.crumbs=()=>(qc.q('[data-sftp-breadcrumb]')?.textContent||'').replace(/\s+/g,'');
 	qc.row=name=>qc.all('.vd-qc-sftp-row').find(row=>row.dataset.name===name);
@@ -460,6 +481,11 @@ func newQCFilesPage(t *testing.T, fixture *qcFilesFixture) *rod.Page {
 		"/api/desktop/integrations/devices":     fixture,
 		"/api/desktop/integrations/credentials": fixture,
 		"/api/desktop/sftp/":                    fixture,
+		"/qc-fixture/arrived": http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			fixture.mu.Lock()
+			defer fixture.mu.Unlock()
+			fixture.reply(w, 200, map[string]any{"names": fixture.arrived})
+		}),
 	})
 	// One page serves all subtests, among them uploads that are paced on purpose.
 	page = page.CancelTimeout().Timeout(4 * time.Minute)
@@ -757,12 +783,12 @@ func TestDesktopQuickConnectFilesBrowser(t *testing.T) {
 		qcFresh(t, page, fixture)
 		result := qcRun(t, page, `async()=>{
 			const out={};
-			qc.pick([['slow-a.bin',8<<20],['b.txt',5],['slow-c.bin',8<<20],['d.txt',5]]);
-			await qc.wait(()=>qc.state('slow-a.bin')==='uploading','a');
+			qc.pick([['slow-a.bin',20<<20],['b.txt',5],['slow-c.bin',20<<20],['d.txt',5]]);
+			await qc.wait(()=>qc.state('slow-a.bin')==='uploading','a');await qc.arrived('slow-a.bin');
 			const cancel=name=>qc.all('.vd-qc-upload').find(r=>r.querySelector('.vd-qc-upload-name').textContent===name).querySelector('button');
 			out.label=cancel('b.txt').getAttribute('aria-label');
 			cancel('b.txt').click();cancel('slow-a.bin').click();
-			await qc.wait(()=>qc.state('slow-c.bin')==='uploading','c starts');
+			await qc.wait(()=>qc.state('slow-c.bin')==='uploading','c starts');await qc.arrived('slow-c.bin');
 			out.afterOne=qc.rows().map(r=>r.state).join(',');
 			qc.q('[data-uploads-cancel]').click();
 			out.afterAll=qc.rows().map(r=>r.state).join(',');
@@ -812,7 +838,7 @@ func TestDesktopQuickConnectFilesBrowser(t *testing.T) {
 		result := qcRun(t, page, `async()=>{
 			const out={};
 			const id=qc.win().dataset.windowId;
-			qc.pick([['slow-close.bin',8<<20],['later.txt',4]]);await qc.wait(()=>qc.state('slow-close.bin')==='uploading','running');
+			qc.pick([['slow-close.bin',20<<20],['later.txt',4]]);await qc.wait(()=>qc.state('slow-close.bin')==='uploading','running');await qc.arrived('slow-close.bin');
 			const unload=new Event('beforeunload',{cancelable:true});window.dispatchEvent(unload);
 			out.tabAsks=unload.defaultPrevented;
 			// Switching the session keeps the uploads.

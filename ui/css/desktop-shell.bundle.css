@@ -3015,10 +3015,10 @@
 
 /* Phone width: the tray (fullscreen, widgets, show desktop, status dot, bell, quick settings, clock, speech,
    agent) is wider than the bar and pushed the agent button out of it. Drop the two least useful items and
-   tighten the gaps so every remaining control stays inside the bar. */
+   the AM or PM of a 12-hour clock, and tighten the gaps so every remaining control stays inside the bar. */
 @media (max-width: 520px) {
     .vd-taskbar-system { gap: 4px; }
-    .vd-taskbar-system :is(.vd-fullscreen-button, .vd-status-dot) { display: none; }
+    .vd-taskbar-system :is(.vd-fullscreen-button, .vd-status-dot, .vd-clock-period) { display: none; }
 }
 
 /* Compact touch taskbar; Fruity keeps its separate dock layout. */
@@ -21888,11 +21888,12 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
    Palette: deep space #03040c to #0b1020, glass panels #0e1428, ice text #e8f1ff, signal cyan #5ce1ff (accent),
    nebula violet #8b7bff, ring amber #ffb547.
    Fonts: Geist (Vercel, SIL Open Font License 1.1, listed in THIRD_PARTY_LIBRARIES.md) and Barlow Condensed
-   (c) 2017 The Barlow Project Authors, SIL Open Font License 1.1, see /fonts/BarlowCondensed-LICENSE.txt. */
+   (c) 2017 The Barlow Project Authors, SIL Open Font License 1.1, see /fonts/BarlowCondensed-LICENSE.txt. Geist leaves Greek out, see fonts/fonts.css. */
 
 @font-face {
     font-family: "Desktop Theme Geist";
     src: url('/fonts/Geist-Regular.woff2') format('woff2');
+    unicode-range: U+0000-036F, U+0400-10FFFF;
     font-weight: 400;
     font-style: normal;
     font-display: swap;
@@ -21900,6 +21901,7 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 @font-face {
     font-family: "Desktop Theme Geist";
     src: url('/fonts/Geist-Medium.woff2') format('woff2');
+    unicode-range: U+0000-036F, U+0400-10FFFF;
     font-weight: 500;
     font-style: normal;
     font-display: swap;
@@ -21907,6 +21909,7 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 @font-face {
     font-family: "Desktop Theme Geist";
     src: url('/fonts/Geist-SemiBold.woff2') format('woff2');
+    unicode-range: U+0000-036F, U+0400-10FFFF;
     font-weight: 600;
     font-style: normal;
     font-display: swap;
@@ -24016,11 +24019,12 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
    Typography carries the look: Geist at 400/500, small capitals with wide tracking for titles and section labels.
    Icons are grayscale and gain their colour under the pointer. One soft shadow lifts the active window and floating
    panels; everything else is a hairline. Motion is a calm 100-200 ms fade with a few pixels of travel.
-   Geist (Vercel), SIL Open Font License 1.1, listed in THIRD_PARTY_LIBRARIES.md. */
+   Geist (Vercel), SIL Open Font License 1.1, listed in THIRD_PARTY_LIBRARIES.md; Greek is excluded, see fonts/fonts.css. */
 
 @font-face {
     font-family: "Desktop Theme Geist";
     src: url('/fonts/Geist-Light.woff2') format('woff2');
+    unicode-range: U+0000-036F, U+0400-10FFFF;
     font-weight: 300;
     font-style: normal;
     font-display: swap;
@@ -24028,6 +24032,7 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 @font-face {
     font-family: "Desktop Theme Geist";
     src: url('/fonts/Geist-Regular.woff2') format('woff2');
+    unicode-range: U+0000-036F, U+0400-10FFFF;
     font-weight: 400;
     font-style: normal;
     font-display: swap;
@@ -24035,6 +24040,7 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 @font-face {
     font-family: "Desktop Theme Geist";
     src: url('/fonts/Geist-Medium.woff2') format('woff2');
+    unicode-range: U+0000-036F, U+0400-10FFFF;
     font-weight: 500;
     font-style: normal;
     font-display: swap;
@@ -24042,6 +24048,7 @@ body.vd-spaces-overview-open .vd-taskbar-thumbnail {
 @font-face {
     font-family: "Desktop Theme Geist";
     src: url('/fonts/Geist-SemiBold.woff2') format('woff2');
+    unicode-range: U+0000-036F, U+0400-10FFFF;
     font-weight: 600;
     font-style: normal;
     font-display: swap;

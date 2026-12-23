@@ -13,6 +13,7 @@
     const DUCK_UP_S = 1.2;
     const MAX_RANDOM_VOICES = 3;
     const MAX_EVENT_VOICES = 6;
+    const MAX_SCENE_VOICES = 4; // of the event voices, so that chat sounds still find one
     const EVENT_GAP_S = { sent: 0.25, received: 0.25, start: 1, done: 1, error: 1 };
     const CHIME_WINDOW_S = 4;
     const LIMIT_THRESHOLD_DB = -3;
@@ -26,6 +27,16 @@
     function pick(value, rng, fallback) {
         if (Array.isArray(value)) return value[0] + (value[value.length - 1] - value[0]) * rng();
         return typeof value === 'number' ? value : fallback;
+    }
+
+    // Per shot changes from the detail of an activity event; anything that is not a finite number is ignored.
+    function shotTweak(detail) {
+        const clamp = (value, lo, hi, fallback) => (Number.isFinite(value) ? Math.min(hi, Math.max(lo, value)) : fallback);
+        return {
+            pan: clamp(detail?.pan, -1, 1),
+            gainDb: clamp(detail?.gainDb, -24, 6, 0),
+            rate: clamp(detail?.rate, 0.5, 2, 1)
+        };
     }
 
     function seededRandom(seed) {
@@ -59,15 +70,20 @@
         };
     }
 
-    // Rate limit per event type; "received" and "done" share one answer chime.
+    // Rate limit per event type; "received" and "done" share one answer chime, and all scene sounds
+    // share the pack's sceneGapS unless they have priority.
     function eventGate() {
         const last = new Map();
         let chime = -Infinity;
-        return function (type, now, minGapS) {
+        let lastScene = -Infinity;
+        return function (type, now, minGapS, sceneGapS, priority) {
             const gap = minGapS > 0 ? minGapS : (EVENT_GAP_S[type] || 0.25);
             if (now - (last.has(type) ? last.get(type) : -Infinity) < gap) return false;
             const answer = type === 'received' || type === 'done';
             if (answer && now - chime < CHIME_WINDOW_S) return false;
+            const scene = type.startsWith('scene:');
+            if (scene && !priority && now - lastScene < sceneGapS) return false;
+            if (scene) lastScene = now;
             last.set(type, now);
             if (answer || type === 'error') chime = now;
             return true;
@@ -209,6 +225,7 @@
         const reasons = new Map();
         const beds = [];
         const shots = new Set();
+        const waiting = new Set(); // event sounds that hold a voice while their file loads
         const gate = eventGate();
         const bags = new Map();
 
@@ -395,10 +412,10 @@
 
         // One shots ---------------------------------------------------------------------------
 
-        function playShot(buffer, spec, kind, when, name, rate) {
+        function playShot(buffer, spec, kind, when, name, rate, tweak = shotTweak()) {
             const source = ctx.createBufferSource();
             source.buffer = buffer;
-            source.playbackRate.value = pick(spec.rate, rng, rate || 1);
+            source.playbackRate.value = pick(spec.rate, rng, rate || 1) * tweak.rate;
             const chain = [source];
             const cutoff = pick(spec.lowpassHz, rng, 0);
             if (cutoff) {
@@ -407,11 +424,11 @@
                 filter.frequency.value = cutoff;
                 chain.push(filter);
             }
-            chain.push(gainNode(dbToGain(pick(spec.gainDb, rng, -18))));
+            chain.push(gainNode(dbToGain(pick(spec.gainDb, rng, -18) + tweak.gainDb)));
             const panner = ctx.createStereoPanner();
             panner.channelCount = 2;
             panner.channelCountMode = 'explicit';
-            panner.pan.value = pick(spec.pan, rng, 0);
+            panner.pan.value = tweak.pan ?? pick(spec.pan, rng, 0);
             chain.push(panner);
             for (let i = 1; i < chain.length; i++) chain[i - 1].connect(chain[i]);
             panner.connect(nodes.effectsIn);
@@ -432,20 +449,27 @@
 
         const nameOf = src => String(src).replace(/^.*\//, '').replace(/(-\d+)?\.[a-z0-9]+$/i, '');
 
-        function playEvent(type) {
+        function playEvent(type, detail) {
             const spec = manifest && manifest.events && manifest.events[type];
             if (!spec || !running() || hidden || stopped || duckGain(reasons) === 0) return;
             const list = [].concat(spec.src || []);
-            if (!list.length || Array.from(shots).filter(shot => shot.kind === 'event').length >= MAX_EVENT_VOICES) return;
-            if (!gate(type, ctx.currentTime, spec.minGapS)) return;
+            if (!list.length) return;
+            const scene = type.startsWith('scene:');
+            const voices = Array.from(shots).filter(shot => shot.kind === 'event').concat(Array.from(waiting));
+            if (voices.length >= MAX_EVENT_VOICES || (scene && voices.filter(voice => voice.scene).length >= MAX_SCENE_VOICES)) return;
+            if (!gate(type, ctx.currentTime, spec.minGapS, manifest.sceneGapS, spec.priority)) return;
             if (!bags.has(type)) bags.set(type, shuffleBag(list.length, rng));
             const src = list[bags.get(type)()];
             const asked = ctx.currentTime;
+            const tweak = shotTweak(detail);
+            const claim = { scene };
+            waiting.add(claim);
             load(src).then(buffer => {
+                waiting.delete(claim);
                 // A sound that arrives late no longer belongs to what happened.
                 if (!buffer || !running() || hidden || stopped || ctx.currentTime - asked > 1.5) return;
-                const name = type.indexOf('scene:') === 0 ? nameOf(src) : '';
-                playShot(buffer, spec, 'event', ctx.currentTime + 0.01, name, 0.97 + 0.06 * rng());
+                const name = spec.name || (scene ? nameOf(src) : '');
+                playShot(buffer, spec, 'event', ctx.currentTime + 0.01, name, 0.97 + 0.06 * rng(), tweak).scene = scene;
                 report();
             });
         }
@@ -725,10 +749,10 @@
             report();
         }
 
-        function activity(type) {
+        function activity(type, detail) {
             if (type === 'busy') setBusy(true);
             else if (type === 'idle') setBusy(false);
-            playEvent(String(type));
+            playEvent(String(type), detail);
         }
 
         function duck(reason, on, args) {
@@ -789,6 +813,6 @@
     if (typeof window !== 'undefined') window.AuraSoundscapeEngine = { create };
     // Node unit test of the scheduler and ducking rules.
     if (typeof module === 'object' && module.exports) {
-        module.exports = { pick, seededRandom, shuffleBag, eventGate, duckGain, randomSchedule, impulse, clipCurve, ramp, dbToGain };
+        module.exports = { pick, shotTweak, seededRandom, shuffleBag, eventGate, duckGain, randomSchedule, impulse, clipCurve, ramp, dbToGain };
     }
 })();

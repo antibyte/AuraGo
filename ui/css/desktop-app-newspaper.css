@@ -4,7 +4,7 @@
 @font-face{font-family:"Newspaper Text";src:url("/js/vendor/writer/assets/LiberationSerif-Regular.ttf") format("truetype");font-display:swap}
 @font-face{font-family:"Newspaper Text";src:url("/js/vendor/writer/assets/LiberationSerif-Italic.ttf") format("truetype");font-style:italic;font-display:swap}
 @font-face{font-family:"Newspaper Text";src:url("/js/vendor/writer/assets/LiberationSerif-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
-@font-face{font-family:"Newspaper Sans";src:url("/fonts/Geist-Regular.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Newspaper Sans";src:url("/fonts/Geist-Regular.woff2") format("woff2");font-display:swap;unicode-range:U+0000-036F,U+0400-10FFFF}
 .np-reader-layout{display:flex;flex-direction:column;height:100%;min-height:0}.np-reader-body{flex:1 1 auto;min-height:0}
 .np-player{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:8px 16px;background:var(--vd-theme-panel-bg);color:var(--vd-text);font:14px var(--np-sans)}.np-player[hidden]{display:none}.np-player audio{flex:1 1 220px;min-width:0;max-width:100%;height:36px}
 .np-app{--np-head:"Newspaper Caladea",Georgia,serif;--np-body:"Newspaper Text","Newspaper Caladea",Georgia,serif;--np-sans:"Newspaper Sans",Arial,sans-serif;--np-paper:#f5f2e9;--np-ink:#1b1b19;--np-muted:#55554e;--np-rule:#bcb7aa;--np-accent:#8b3338;--np-tint:#eee9df;--np-ok:#3c7a50;--np-warn:#8a6413;--np-bad:#a53535;display:flex;flex-direction:column;height:100%;min-height:0;background:var(--vd-mat-canvas,var(--vd-theme-app-bg));color:var(--vd-text);font:14px/1.45 var(--np-sans)}
