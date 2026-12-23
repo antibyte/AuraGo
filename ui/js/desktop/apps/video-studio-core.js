@@ -18,7 +18,7 @@
         { width: 2160, height: 2160, key: 'square2160' }, { width: 1080, height: 1350, key: 'feed1080' }
     ];
     // Actions that never change the project and stay available in read-only mode.
-    const READ_ONLY_SAFE = new Set(['play', 'step-back', 'step-forward', 'seek-start', 'seek-end', 'toggle-library', 'toggle-inspector', 'close-inspector', 'project-menu', 'jobs', 'shortcuts', 'dismiss-notice', 'fullscreen', 'filter', 'toggle-fine', 'loop', 'goto-time', 'media-view', 'media-sort', 'all-projects', 'safe-guides', 'palette', 'view-menu', 'before', 'split-view', 'back-to-project', 'ws-edit', 'close-sheet', 'monitor-mute', 'linked', 'inspector-size', 'clip-menu', 'scopes', 'project-versions']);
+    const READ_ONLY_SAFE = new Set(['play', 'step-back', 'step-forward', 'seek-start', 'seek-end', 'toggle-library', 'toggle-inspector', 'close-inspector', 'project-menu', 'jobs', 'shortcuts', 'dismiss-notice', 'fullscreen', 'filter', 'loop', 'goto-time', 'media-view', 'media-sort', 'all-projects', 'safe-guides', 'palette', 'view-menu', 'before', 'split-view', 'back-to-project', 'ws-edit', 'close-sheet', 'monitor-mute', 'linked', 'inspector-size', 'clip-menu', 'scopes', 'project-versions']);
     const TERMINAL = ['succeeded', 'failed', 'cancelled', 'interrupted'];
     const PREF_TIMELINE = 'aurago.videoStudio.timelineHeight';
     const PREF_SNAP = 'aurago.videoStudio.snap';

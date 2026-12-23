@@ -239,7 +239,6 @@
     function effectView(s) {
         const failed = new Set((s.preview && typeof s.preview.failedPrograms === 'function' ? s.preview.failedPrograms() : []).filter(item => item && item.kind === 'effect').map(item => item.id));
         const luts = ((s.project && s.project.assets) || []).filter(asset => asset.kind === 'lut').map(asset => ({ id: asset.id, name: P.assetDisplayName(s, asset) }));
-        keepPicker(s);
         return { failed, luts, collapsed: (entry, clip, index) => !openEntries(s).has(foldKey(clip, index)), panel: panelView(s) };
     }
     // Adds an effect entry to a clip in one edit (DOM-free; "+ Effect" and the effects library). A chroma_key entry goes
@@ -824,13 +823,6 @@
         const wait = I().paintPictures(s, host, head, again);
         s.inspWaits = wait ? (s.inspWaits || 0) + 1 : 0;
         if (wait && s.inspWaits < 80) s.inspPaint = setTimeout(() => paint(s, host, head), 400);
-    }
-    // The transition picker stays open while clips are looked through, as long as a clip follows the selected one.
-    // video-studio.js closes it with the selection; this runs just before the panel reads the flag.
-    function keepPicker(s) {
-        const found = s.project && s.selectedClipId ? T().clipFor(s.project, s.selectedClipId) : null, id = found ? found.clip.id : '';
-        if (s.txClip && id && s.txClip !== id && s.txWasOpen) s.transitionPickerOpen = found.track.kind !== 'audio' && found.track.clips.some(clip => clip.start > found.clip.start);
-        s.txClip = id; s.txWasOpen = !!s.transitionPickerOpen || !!s.txWasOpen && !id;
     }
     (P.onFrame = P.onFrame || []).push((s, frame, playing) => { const host = s.q && s.q('[data-inspector]'); if (!host) return; I().playhead(s, host); if (!playing) showValues(s, host); if (P.rows && P.rows.busy(s)) host._vsTouched = true; });
     (P.onLayout = P.onLayout || []).push(s => { const host = s.q && s.q('[data-inspector]'); if (host && s.project) paint(s, host, s.q('[data-insp-head]')); });

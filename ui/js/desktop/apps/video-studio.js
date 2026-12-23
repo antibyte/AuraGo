@@ -550,14 +550,12 @@
         const active = document.activeElement;
         if (selected && s.inspectorClipId === selected.clip.id && host.contains(active) && (active.matches('[data-text-field],[data-text-style]') || active._vsBefore)) { P.updateTextStatus(s); return; }
         if (selected && s.inspectorClipId === selected.clip.id && P.rows && P.rows.busy && P.rows.busy(s)) return;
-        // The transition picker closes when another clip (or none) is shown (index §4.9).
-        if (s.inspectorClipId !== (selected ? selected.clip.id : '')) s.transitionPickerOpen = false;
         s.inspectorClipId = selected ? selected.clip.id : '';
         const focus = focusKey(s);
         const keyframes = P.keyframeView ? P.keyframeView(s) : null;
         I().render(host, {
             tr: (key, fallback) => tr(s, key, fallback), esc: value => esc(s, value), icon, project: s.project,
-            locale: P.uiLocale(), selected, asset, assetName: asset ? assetDisplayName(s, asset) : '', transitionInfo, fineOpen: s.fineOpen == null ? !!(keyframes && keyframes.boxAnimated) : !!s.fineOpen, thumb: asset && asset.kind && !(selected && selected.clip.text) ? s.media.poster(asset) : '', textPending: P.artworkPending(s, s.selectedClipId),
+            locale: P.uiLocale(), selected, asset, assetName: asset ? assetDisplayName(s, asset) : '', transitionInfo, thumb: asset && asset.kind && !(selected && selected.clip.text) ? s.media.poster(asset) : '', textPending: P.artworkPending(s, s.selectedClipId),
             summary: { durationFrames: projectDuration(s), clipCount: totalClipCount(s.project) }, libraryAsset: P.libraryAssetInfo(s), markers: s.project.markers || [], inOut: P.inOut(s), caps: P.clipCapabilities(s), keyframes, effects: P.effectView ? P.effectView(s) : null, cropMode: !!s.cropMode, maskMode: !!s.maskMode, transitionPickerOpen: !!s.transitionPickerOpen,
             view: s.view, folds: s.view && s.view.folds, itab: s.view && s.view.itab
         }, { head: s.q('[data-insp-head]'), tabs: s.q('[data-insp-tabs]') });
@@ -567,8 +565,8 @@
     }
     function syncInspectorLock(s) {
         const selected = T().clipFor(s.project, s.selectedClipId);
-        // Looking stays possible: tabs, folds, the markers' jumps, the size and the menu of the panel.
-        const looking = '[data-marker-jump],[data-itab-button],[data-fold],[data-action="inspector-size"],[data-action="clip-menu"],[data-action="close-sheet"],[data-action="close-inspector"]';
+        // Looking stays possible: tabs, folds, the jumps to markers and keyframes, the size and the menu of the panel.
+        const looking = '[data-marker-jump],[data-itab-button],[data-fold],[data-fx-head],[data-kf-action="prev"],[data-kf-action="next"],[data-action="inspector-size"],[data-action="clip-menu"],[data-action="close-sheet"],[data-action="close-inspector"]';
         const locked = s.readonly || !!selected && selected.track.locked;
         (s.q('[data-inspector-root]') || s.q('[data-inspector]')).querySelectorAll('input,select,textarea,button').forEach(control => {
             // The head stays in place between renders: what a lock switched off, its end switches on again.
@@ -795,7 +793,6 @@
         else if (action === 'apply-text') { if (s.selectedClipId) applyTextArtwork(s, s.selectedClipId); }
         else if (action === 'open-ai') openAI(s);
         else if (action === 'open-voiceover') P.openVoiceover(s);
-        else if (action === 'toggle-fine') { s.fineOpen = button.getAttribute('aria-expanded') !== 'true'; renderInspector(s); syncInspectorLock(s); s.q('[data-action="toggle-fine"]')?.focus({ preventScroll: true }); }
         else if (action === 'crop-mode') P.setCropMode(s, !s.cropMode);
         else if (action === 'mask-mode') P.setMaskMode(s, !s.maskMode);
         else if (action === 'transition-picker') setTransitionPicker(s, !s.transitionPickerOpen);
@@ -846,7 +843,7 @@
             if (Object.values(POPOVERS).some(([, selector]) => !s.q(selector).hidden)) { closePopovers(s, null, true); event.preventDefault(); return; }
         }
         // Escape in the open transition picker closes it before the narrow drawer (index §4.9); its arrows, Home and End move focus (2f).
-        if (event.key === 'Escape' && s.transitionPickerOpen && target.closest('[data-inspector]')) { setTransitionPicker(s, false); event.preventDefault(); return; }
+        if (event.key === 'Escape' && s.transitionPickerOpen && target.closest('[data-inspector]') && s.q('[data-tx-picker]')) { setTransitionPicker(s, false); event.preventDefault(); return; }
         if (P.handleTransitionPickerKeys && P.handleTransitionPickerKeys(s, event)) return;
         if (event.key === 'Escape' && s.app.classList.contains('vs-show-inspector')) { closeInspector(s); event.preventDefault(); return; }
         // The range comparison: Escape closes it; plain keys on its own controls stay with them (video-studio-rangerender.js).
