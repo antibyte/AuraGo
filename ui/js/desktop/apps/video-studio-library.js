@@ -94,15 +94,6 @@
             xhr.send(form);
         });
     }
-    function renderPreviewEmpty(s) {
-        const el = s.q('[data-preview-empty]');
-        if (!el || !s.project) return;
-        const hasClips = s.project.tracks.some(track => track.clips.length);
-        el.hidden = hasClips;
-        if (hasClips) return;
-        const hasMedia = s.project.assets.some(asset => !window.VideoStudioMedia.isArtwork(asset));
-        el.innerHTML = `<span class="vs-preview-empty-icon">${icon(hasMedia ? 'layers' : 'upload', 26)}</span><strong>${esc(s, hasMedia ? tr(s, 'previewEmpty', 'Your edit takes shape here') : tr(s, 'previewImportTitle', 'Start with your media'))}</strong><small>${esc(s, hasMedia ? tr(s, 'previewPlaceHint', 'Drag media onto the timeline or press + on a clip in the library.') : tr(s, 'previewImportHint', 'Drop videos, music or pictures here, or upload them from the library.'))}</small>`;
-    }
     function assetKindLabel(s, asset) {
         if (!asset.kind) return tr(s, 'preparing', 'Preparing…');
         if (asset.kind === 'lut') return tr(s, 'assetLUT', 'LUT');
@@ -843,5 +834,5 @@
     (P.onDispose = P.onDispose || []).push(s => { const view = viewOf(s); view.observer?.disconnect(); cancelAnimationFrame(view.more); cancelAnimationFrame(view.mend); window.clearTimeout(view.refresh); views.delete(s); });
 
     (P.regions = P.regions || {}).library = { ws: 'edit', markup: libraryMarkup, mount: mountLibrary };
-    Object.assign(P, { upload, renderPreviewEmpty, assetKindLabel, renderFilters, renderAssets, scheduleMediaRefresh, isFileDrag, fileDrag, importFiles, uploadFile, importDesktopFile, setTab, handleTabKeys, renderAIPanel, uploadLabel, updateUploadCard, posterURL, thumbFor, formatBytes, frameRateLabel, resolutionLabel, readMediaPrefs, writeMediaPrefs, renderMediaBar, focusSelector, mediaKinds, markAssets, roveTo, showFolder, LIST_COLUMNS, SORT_KEYS });
+    Object.assign(P, { upload, assetKindLabel, renderFilters, renderAssets, scheduleMediaRefresh, isFileDrag, fileDrag, importFiles, uploadFile, importDesktopFile, setTab, handleTabKeys, renderAIPanel, uploadLabel, updateUploadCard, posterURL, thumbFor, formatBytes, frameRateLabel, resolutionLabel, readMediaPrefs, writeMediaPrefs, renderMediaBar, focusSelector, mediaKinds, markAssets, roveTo, showFolder, LIST_COLUMNS, SORT_KEYS });
 })();

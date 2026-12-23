@@ -292,7 +292,7 @@
         return { version: 3, name, width: 1280, height: 720, fps: 30, assets: [], tracks: defaultTracks(s) };
     }
     // Notices that report something finished show a check mark; all others, a refusal for example, show the info sign.
-    const DONE = new Set(['cameraImportReady', 'clipsCopied', 'duplicateDone', 'exportReady', 'frameExported', 'frameInLibrary', 'generationReady', 'mediaRemoved', 'projectDeleted', 'projectRenamed', 'reverseReady', 'versionRestored', 'versionSaved', 'voiceover.placed', 'voiceover.ready', 'voiceover.sceneReady']);
+    const DONE = new Set(['cameraImportReady', 'clipsCopied', 'duplicateDone', 'exportReady', 'frameExported', 'frameInLibrary', 'generationReady', 'mediaRemoved', 'projectDeleted', 'reverseReady', 'versionRestored', 'versionSaved', 'voiceover.placed', 'voiceover.ready', 'voiceover.sceneReady']);
     const ACTION_STAYS = 4000;
     // One line above the timeline.
     // - options.action: { label, run } is a button, { label, href, download } a link (also accepted as options itself).

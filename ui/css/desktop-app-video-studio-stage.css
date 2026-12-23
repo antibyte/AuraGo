@@ -37,9 +37,6 @@
 .vs-preview-mat:fullscreen > .vs-crop-box *, .vs-preview-mat:fullscreen > .vs-mask-box * { pointer-events: none; }
 
 .vs-preview-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 16px; color: var(--vs-dark-text); pointer-events: none; text-align: center; }
-.vs-preview-empty-icon { display: grid; place-items: center; margin-bottom: 4px; color: var(--vs-dark-text); }
-.vs-preview-empty strong { font-size: var(--vs-fs-xl); font-weight: 600; color: #eceef2; }
-.vs-preview-empty small { max-width: 340px; font-size: var(--vs-fs-sm); line-height: 1.5; color: var(--vs-dark-text); }
 .vs-preview-notice { position: absolute; left: 8px; bottom: 8px; z-index: 2; max-width: calc(100% - 16px); padding: 4px 8px; border-radius: 4px; background: rgba(8, 9, 11, .8); color: #eceef2; font-size: var(--vs-fs-xs); line-height: 16px; pointer-events: none; }
 
 /* Guide lines: a white line with a dark one beside it, so that they show on every picture. The pair of a centre line meets

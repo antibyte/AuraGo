@@ -552,19 +552,6 @@
         const divide = (a, b) => (b ? divide(b, a % b) : a), w = Number(project.width) || 16, h = Number(project.height) || 9, by = divide(w, h);
         return w / by + ':' + h / by;
     }
-    // "yesterday", "3 days ago"; after a week the date.
-    function changedAgo(value) {
-        const time = value ? new Date(value).getTime() : NaN;
-        if (!Number.isFinite(time) || new Date(time).getFullYear() < 1971) return '';
-        const locale = P.uiLocale(), seconds = Math.min(0, (time - Date.now()) / 1000), days = Math.round((new Date(time).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000);
-        try {
-            const words = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
-            if (seconds > -3600) return words.format(Math.round(seconds / 60), 'minute');
-            if (!days) return words.format(Math.round(seconds / 3600), 'hour');
-            if (days > -7) return words.format(days, 'day');
-            return new Date(time).toLocaleDateString(locale, { day: 'numeric', month: 'long', ...(new Date(time).getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
-        } catch (_) { return new Date(time).toLocaleDateString(); }
-    }
     const lengthOf = project => window.VideoStudioTime.clockSeconds(P.T().projectEnd(project) / window.VideoStudioTime.rate(project));
     function renderProjectPopover(s) {
         const pop = s.q('[data-project-popover]');
@@ -586,7 +573,7 @@
             + `<div class="vs-actions-list">${line('project-settings', 'gear', 'projectSettingsTitle', 'Project settings', true)}${line('project-versions', 'history', 'versionsTitle', 'Versions')}${line('duplicate-project', 'duplicate', 'duplicateTitle', 'Duplicate project', true)}</div><hr>` : '')
             + `<h3>${label('recentProjects', 'Recently opened')}</h3>`
             + (others.map(item => {
-                const data = item.project || {}, facts = [data.tracks ? lengthOf(data) : '', shortFormat(data), changedAgo(item.updated_at)].filter(Boolean).join(', ');
+                const data = item.project || {}, facts = [data.tracks ? lengthOf(data) : '', shortFormat(data), P.changedAgo(item.updated_at)].filter(Boolean).join(', ');
                 return `<button type="button" class="vs-project-item" data-project-id="${esc(s, projectId(item))}"><canvas data-poster-of="${esc(s, projectId(item))}" width="96" height="54" aria-hidden="true"></canvas><span><strong>${esc(s, data.name || tr(s, 'untitled', 'Untitled project'))}</strong><small>${esc(s, facts)}</small></span></button>`;
             }).join('') || `<p class="vs-pop-none">${label('noOtherProjects', 'No other projects yet.')}</p>`)
             + `<div class="vs-pop-actions"><button type="button" class="vs-button" data-action="new-project"${off}>${icon('plus', 18)}<span>${label('newProject', 'New project')}</span></button><button type="button" class="vs-button" data-action="all-projects"><span>${label('projectManagerTitle', 'All projects')}</span></button></div>`;
@@ -620,16 +607,6 @@
         storeName(s, value);
         closePopovers(s, null, true);
     }
-    // The versions stand in the project list, below the projects.
-    async function openVersions(s) {
-        const dialog = await P.openProjectManager(s), panel = dialog && dialog.querySelector('[data-manager-versions]');
-        if (!panel) return;
-        const show = () => { panel.scrollIntoView({ block: 'nearest' }); const field = panel.querySelector('input:not(:disabled), button:not(:disabled)'); if (field) field.focus({ preventScroll: true }); };
-        if (panel.querySelector('[data-version-form]') || typeof MutationObserver !== 'function') { show(); return; }
-        const observer = new MutationObserver(() => { observer.disconnect(); show(); });
-        observer.observe(panel, { childList: true });
-        s.abort.signal.addEventListener('abort', () => observer.disconnect(), { once: true });
-    }
 
-    Object.assign(P, { readView, saveView, unlinked, whenFree, WORKSPACES, inWorkspace, setWorkspace, syncWorkspace, inspectorToggle, syncInert, syncPanels, syncDrawer, setLibraryOpen, setInspectorOpen, fit, wireResize, POPOVERS, togglePopover, closePopovers, closePopoversOutside, renderProjectPopover, renameProject, drawPoster, paintPoster, openVersions });
+    Object.assign(P, { readView, saveView, unlinked, whenFree, WORKSPACES, inWorkspace, setWorkspace, syncWorkspace, inspectorToggle, syncInert, syncPanels, syncDrawer, setLibraryOpen, setInspectorOpen, fit, wireResize, POPOVERS, togglePopover, closePopovers, closePopoversOutside, renderProjectPopover, renameProject, drawPoster, paintPoster });
 })();
