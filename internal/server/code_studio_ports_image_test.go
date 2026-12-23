@@ -107,7 +107,7 @@ func TestCodeStudioPortsRealImage(t *testing.T) {
 			_ = conn.Close()
 
 			g := portTestGrant(t, s, b, codeStudioLocalWorkspaceID, port)
-			g.found(found)
+			g.target.Store(newCodeStudioPortTarget(b, found))
 			aurago := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				s.serveCodeStudioPort(w, r, g, "", r.URL.EscapedPath())
 			}))

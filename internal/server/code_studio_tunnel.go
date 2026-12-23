@@ -360,7 +360,10 @@ func newCodeStudioSSHTunnel(channel net.Conn, conn *codeStudioSSHConn) *codeStud
 
 func (t *codeStudioSSHTunnel) Read(p []byte) (int, error) {
 	n, err := t.in.Read(p)
-	if errors.Is(err, io.EOF) && t.conn.dead() {
+	switch {
+	case errors.Is(err, io.ErrClosedPipe):
+		err = net.ErrClosed
+	case errors.Is(err, io.EOF) && t.conn.dead():
 		err = io.ErrUnexpectedEOF // the end of the SSH connection, not of the answer
 	}
 	return n, err
@@ -376,7 +379,7 @@ func (t *codeStudioSSHTunnel) CloseWrite() error {
 // Close can wait for a host that takes nothing. Whoever reads is free at once.
 func (t *codeStudioSSHTunnel) Close() error {
 	t.once.Do(func() {
-		_ = t.in.CloseWithError(net.ErrClosed)
+		_ = t.in.Close()
 		t.conn.touch()
 		t.conn.tunnels.Add(-1)
 	})

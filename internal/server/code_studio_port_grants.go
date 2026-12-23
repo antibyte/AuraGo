@@ -5,11 +5,8 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"net"
 	"net/http"
-	"slices"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -67,13 +64,14 @@ type codeStudioPortGrant struct {
 	expires  atomic.Int64
 	checking atomic.Bool
 
-	mu      sync.Mutex // guards what a dial needs; held during a check, so parallel dials share it
-	backend codeStudioProcessBackend
-	hosts   []string
-	checked time.Time
+	target atomic.Pointer[codeStudioPortTarget]
+	mu     sync.Mutex // guards lookup and, like the lock of the registry, is never held during a call
+	lookup *codeStudioPortLookup
 }
 
-// codeStudioPortRegistry holds the grants by the SHA-256 of their token.
+// codeStudioPortRegistry holds the grants by the SHA-256 of their token. Whoever holds its
+// lock waits for nothing: one workspace that does not answer must not keep the grants of
+// the others from their end.
 type codeStudioPortRegistry struct {
 	mu       sync.Mutex
 	grants   map[[32]byte]*codeStudioPortGrant
@@ -140,7 +138,8 @@ func (s *Server) codeStudioPortAllowed(g *codeStudioPortGrant) bool {
 // issueCodeStudioPort creates a grant for g, or prolongs the one the same user has for the
 // same port. The page then keeps its origin, and with it its storage. The token of the
 // path mode is not kept, so that mode always gets a new one.
-func (s *Server) issueCodeStudioPort(g *codeStudioPortGrant, port codeStudioPort) (*codeStudioPortGrant, string, error) {
+func (s *Server) issueCodeStudioPort(g *codeStudioPortGrant, b codeStudioProcessBackend, port codeStudioPort) (*codeStudioPortGrant, string, error) {
+	g.target.Store(newCodeStudioPortTarget(b, port))
 	expires := time.Now().Add(codeStudioPortLifetime).UnixNano()
 	registry := &s.codeStudioPorts
 	registry.mu.Lock()
@@ -154,7 +153,7 @@ func (s *Server) issueCodeStudioPort(g *codeStudioPortGrant, port codeStudioPort
 			existing.container == g.container && existing.port == g.port && existing.user.Load().same(g.user.Load()) {
 			existing.user.Store(g.user.Load())
 			existing.expires.Store(expires)
-			existing.found(port)
+			existing.target.Store(g.target.Load())
 			return existing, "", nil
 		}
 	}
@@ -180,7 +179,6 @@ func (s *Server) issueCodeStudioPort(g *codeStudioPortGrant, port codeStudioPort
 	g.ctx, g.cancel = context.WithCancel(parent)
 	g.expires.Store(expires)
 	g.used.Store(time.Now().UnixNano())
-	g.found(port)
 	g.transport = &http.Transport{
 		DialContext:           func(ctx context.Context, _, _ string) (net.Conn, error) { return g.dial(ctx) },
 		MaxConnsPerHost:       16,
@@ -203,12 +201,6 @@ func (s *Server) issueCodeStudioPort(g *codeStudioPortGrant, port codeStudioPort
 	return g, token, nil
 }
 
-func (g *codeStudioPortGrant) found(port codeStudioPort) {
-	g.mu.Lock()
-	g.hosts, g.checked = port.Hosts, time.Now()
-	g.mu.Unlock()
-}
-
 func (g *codeStudioPortGrant) revoke() {
 	g.server.codeStudioPorts.mu.Lock()
 	defer g.server.codeStudioPorts.mu.Unlock()
@@ -219,7 +211,7 @@ func (r *codeStudioPortRegistry) dropLocked(key [32]byte) {
 	if g := r.grants[key]; g != nil {
 		delete(r.grants, key)
 		g.cancel() // closes the connections, see dial
-		g.transport.CloseIdleConnections()
+		go g.transport.CloseIdleConnections()
 	}
 }
 
@@ -287,178 +279,10 @@ func (s *Server) watchCodeStudioPorts() {
 }
 
 func (g *codeStudioPortGrant) containerReplaced() bool {
-	g.mu.Lock()
-	backend := g.backend
-	g.mu.Unlock()
-	b, ok := backend.(*codeStudioLocalBackend)
+	b, ok := g.target.Load().backend.(*codeStudioLocalBackend)
 	if !ok || b.container == nil || !b.container.IsRunning() {
 		return false // a stopped one can start again; its programs have ended anyway
 	}
 	id, err := b.container.ContainerID(g.ctx)
 	return err == nil && id != b.containerID
-}
-
-// takeSlot counts a tunnel. When all are taken, those that only wait for a next request
-// make room.
-func (r *codeStudioPortRegistry) takeSlot(ctx context.Context) (release func(), err error) {
-	r.slotOnce.Do(func() { r.slots = make(chan struct{}, codeStudioPortTunnels) })
-	release = sync.OnceFunc(func() { <-r.slots })
-	select {
-	case r.slots <- struct{}{}:
-		return release, nil
-	default:
-	}
-	for _, g := range r.all() {
-		g.transport.CloseIdleConnections()
-	}
-	wait := time.NewTimer(codeStudioPortSlotWait)
-	defer wait.Stop()
-	select {
-	case r.slots <- struct{}{}:
-		return release, nil
-	case <-ctx.Done():
-		return nil, ctx.Err()
-	case <-wait.C:
-		return nil, &codeStudioRemoteError{Status: http.StatusServiceUnavailable, Code: "ports_busy",
-			Message: "Too many connections to ports of workspaces are open."}
-	}
-}
-
-// dial opens a connection to the server of the workspace. It keeps the container from its
-// idle stop but never starts one, and it ends with the grant, with the right to run
-// programs and with the Docker admission.
-func (g *codeStudioPortGrant) dial(ctx context.Context) (net.Conn, error) {
-	if g.ctx.Err() != nil {
-		return nil, errCodeStudioPortRevoked
-	}
-	freeSlot, err := g.server.codeStudioPorts.takeSlot(ctx)
-	if err != nil {
-		return nil, err
-	}
-	backend, hosts, err := g.target(ctx, codeStudioPortRecheck)
-	if err != nil {
-		freeSlot()
-		return nil, err
-	}
-	held, done, err := g.server.beginCodeStudioProcesses(backend, codeStudioPortLifetime)
-	if err != nil {
-		freeSlot()
-		return nil, err
-	}
-	release := sync.OnceFunc(func() { done(); freeSlot() })
-	dialCtx, cancel := context.WithCancel(ctx)
-	defer cancel()
-	for _, end := range []context.Context{held, g.ctx} {
-		defer context.AfterFunc(end, cancel)()
-	}
-	conn, err := backend.DialPort(dialCtx, g.port, hosts...)
-	var refused *codeStudioRemoteError
-	if errors.As(err, &refused) && refused.Code == "port_refused" {
-		// A server that was started again can listen on another address.
-		var now []string
-		if backend, now, _ = g.target(ctx, time.Second); backend != nil && !slices.Equal(now, hosts) {
-			conn, err = backend.DialPort(dialCtx, g.port, now...)
-		}
-	}
-	if err != nil {
-		release()
-		if g.ctx.Err() != nil {
-			err = errCodeStudioPortRevoked
-		}
-		return nil, err
-	}
-	g.tunnels.Add(1)
-	tunnel := &codeStudioPortConn{Conn: conn, closed: make(chan struct{}), released: func() { g.tunnels.Add(-1); release() }}
-	go func() {
-		select {
-		case <-held.Done():
-		case <-g.ctx.Done():
-		case <-tunnel.closed:
-		}
-		_ = tunnel.Close()
-	}()
-	return tunnel, nil
-}
-
-var errCodeStudioPortRevoked = &codeStudioRemoteError{Status: http.StatusForbidden, Code: "port_expired",
-	Message: "The access to this port has ended. Open it again from Code Studio."}
-
-// target returns where to dial. What belongs to the workspace of an SSH host is looked up
-// again when that is older than maxAge; in the container everything belongs to it.
-func (g *codeStudioPortGrant) target(ctx context.Context, maxAge time.Duration) (codeStudioProcessBackend, []string, error) {
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	if g.workspace == codeStudioLocalWorkspaceID {
-		hosts := slices.Clone(g.hosts)
-		for _, host := range codeStudioLoopbackHosts {
-			if !slices.Contains(hosts, host) {
-				hosts = append(hosts, host)
-			}
-		}
-		return g.backend, hosts, nil
-	}
-	if time.Since(g.checked) <= maxAge {
-		return g.backend, g.hosts, nil
-	}
-	b, err := g.studio.codeStudioBackendByID(ctx, g.workspace) // it can be removed meanwhile
-	if err != nil {
-		return nil, nil, err
-	}
-	processes, err := codeStudioProcessesOf(b)
-	if err != nil {
-		return nil, nil, err
-	}
-	port, err := findCodeStudioPort(ctx, processes, g.port)
-	if err != nil {
-		return nil, nil, err
-	}
-	g.backend, g.hosts, g.checked = processes, port.Hosts, time.Now()
-	return g.backend, g.hosts, nil
-}
-
-// findCodeStudioPort looks for a port that is offered and takes local connections.
-func findCodeStudioPort(ctx context.Context, b codeStudioProcessBackend, number int) (codeStudioPort, error) {
-	ports, err := b.ListenPorts(ctx)
-	if err != nil {
-		return codeStudioPort{}, err
-	}
-	at := slices.IndexFunc(ports, func(p codeStudioPort) bool { return p.Port == number && !p.Internal })
-	if at < 0 {
-		return codeStudioPort{}, &codeStudioRemoteError{Status: http.StatusConflict, Code: "port_not_listening",
-			Message: "No program of this workspace listens on this port."}
-	}
-	if len(ports[at].Hosts) == 0 {
-		return codeStudioPort{}, &codeStudioRemoteError{Status: http.StatusConflict, Code: "port_not_loopback",
-			Message: "This server listens on " + strings.Join(ports[at].Addresses, ", ") + " only. Let it listen on localhost."}
-	}
-	return ports[at], nil
-}
-
-// codeStudioPortConn gives back what its tunnel holds when nothing of the tunnel is left.
-type codeStudioPortConn struct {
-	net.Conn
-	released func()
-	closed   chan struct{}
-	once     sync.Once
-}
-
-func (c *codeStudioPortConn) CloseWrite() error {
-	if closer, ok := c.Conn.(interface{ CloseWrite() error }); ok {
-		return closer.CloseWrite()
-	}
-	return errors.New("this connection has no half-close")
-}
-
-func (c *codeStudioPortConn) Close() error {
-	err := net.ErrClosed
-	c.once.Do(func() {
-		close(c.closed)
-		err = c.Conn.Close()
-		if tunnel, ok := c.Conn.(*codeStudioTunnelConn); ok {
-			go func() { <-tunnel.gone; c.released() }()
-			return
-		}
-		c.released()
-	})
-	return err
 }

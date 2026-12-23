@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/tls"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -219,9 +218,9 @@ func (b *fakePortBackend) DialPort(_ context.Context, port int, hosts ...string)
 
 func portTestGrant(t *testing.T, s *Server, b codeStudioProcessBackend, workspace string, port int) *codeStudioPortGrant {
 	t.Helper()
-	g := &codeStudioPortGrant{mode: codeStudioPortPath, studio: codeStudioHandlers{server: s}, workspace: workspace, port: port, backend: b}
+	g := &codeStudioPortGrant{mode: codeStudioPortPath, studio: codeStudioHandlers{server: s}, workspace: workspace, port: port}
 	g.user.Store(&codeStudioPortUser{open: true})
-	g, _, err := s.issueCodeStudioPort(g, codeStudioPort{Port: port, Hosts: []string{"127.0.0.1"}})
+	g, _, err := s.issueCodeStudioPort(g, b, codeStudioPort{Port: port, Hosts: []string{"127.0.0.1"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -249,7 +248,7 @@ func TestCodeStudioPortGrantLimits(t *testing.T) {
 	}
 	g := &codeStudioPortGrant{mode: codeStudioPortPath, workspace: remote}
 	g.user.Store(&codeStudioPortUser{open: true})
-	_, _, err := s.issueCodeStudioPort(g, codeStudioPort{Port: 2000})
+	_, _, err := s.issueCodeStudioPort(g, b, codeStudioPort{Port: 2000})
 	requireCodeStudioError(t, err, http.StatusTooManyRequests, "ports_too_many")
 
 	var conns []net.Conn
@@ -262,9 +261,8 @@ func TestCodeStudioPortGrantLimits(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
 	defer cancel()
-	if _, err := grants[2].dial(ctx); !errors.Is(err, context.DeadlineExceeded) {
-		t.Errorf("one tunnel too many: %v", err)
-	}
+	_, err = grants[2].dial(ctx)
+	requireCodeStudioError(t, err, http.StatusGatewayTimeout, "port_timeout")
 	_ = conns[0].Close()
 	conn, err := grants[2].dial(t.Context())
 	if err != nil {
@@ -274,20 +272,24 @@ func TestCodeStudioPortGrantLimits(t *testing.T) {
 	for _, conn := range conns {
 		_ = conn.Close()
 	}
-	if n, slots := grants[2].tunnels.Load(), len(s.codeStudioPorts.slots); n != 0 || slots != 0 {
-		t.Errorf("%d tunnels, %d slots are left", n, slots)
-	}
+	waitCodeStudioLSP(t, "the tunnels and their slots", func() bool { return grants[2].tunnels.Load() == 0 && len(s.codeStudioPorts.slots) == 0 })
 }
 
 // On an SSH host the port can go to a program of somebody else, such as a database.
 func TestCodeStudioPortFollowsItsServer(t *testing.T) {
 	s := testCodeStudioServerWithFakeCodeContainer(t, 1)
-	local := &fakePortBackend{refuse: []string{"127.0.0.1", "::1"}}
+	// In the container everything belongs to the workspace, so both addresses are tried.
+	for listening, want := range map[string][]string{"127.0.0.1": {"127.0.0.1", "::1"}, "::1": {"::1", "127.0.0.1"}} {
+		if got := newCodeStudioPortTarget(&codeStudioLocalBackend{}, codeStudioPort{Hosts: []string{listening}}).hosts; !slices.Equal(got, want) {
+			t.Errorf("a server on %s is dialed at %q", listening, got)
+		}
+	}
+	local := &fakePortBackend{refuse: []string{"127.0.0.1"}}
 	g := portTestGrant(t, s, local, codeStudioLocalWorkspaceID, 5173)
 	if _, err := g.dial(t.Context()); err == nil {
 		t.Error("a refused connection was no error")
 	}
-	if want := []string{"5173 [127.0.0.1 ::1]"}; !slices.Equal(local.dialed, want) {
+	if want := []string{"5173 [127.0.0.1]"}; !slices.Equal(local.dialed, want) {
 		t.Errorf("dialed %q, want %q", local.dialed, want)
 	}
 
@@ -301,9 +303,7 @@ func TestCodeStudioPortFollowsItsServer(t *testing.T) {
 	if remote.looked != 0 || !slices.Equal(remote.dialed, []string{"5432 [127.0.0.1]"}) {
 		t.Errorf("looked %d times, dialed %q", remote.looked, remote.dialed)
 	}
-	g.mu.Lock()
-	g.checked = time.Now().Add(-time.Hour)
-	g.mu.Unlock()
+	g.forget()
 	if _, err := g.dial(t.Context()); err == nil || len(remote.dialed) != 1 { // no such device any more
 		t.Errorf("a workspace that is gone: %v, dialed %q", err, remote.dialed)
 	}

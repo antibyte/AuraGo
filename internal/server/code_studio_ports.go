@@ -163,7 +163,7 @@ func (h codeStudioHandlers) openCodeStudioPort(r *http.Request, b codeStudioProc
 	mode, _ := s.codeStudioPortMode(r)
 	workspace := b.Info().ID
 	resource := previewResource{kind: previewKindStudio, id: workspace, port: strconv.Itoa(port.Port)}
-	wanted := &codeStudioPortGrant{mode: mode, studio: h, workspace: workspace, port: port.Port, backend: b}
+	wanted := &codeStudioPortGrant{mode: mode, studio: h, workspace: workspace, port: port.Port}
 	wanted.user.Store(s.codeStudioPortUserOf(r))
 	if local, ok := b.(*codeStudioLocalBackend); ok {
 		wanted.container = local.containerID
@@ -179,7 +179,7 @@ func (h codeStudioHandlers) openCodeStudioPort(r *http.Request, b codeStudioProc
 	case codeStudioPortLocalhost:
 		_, wanted.site, _ = net.SplitHostPort(r.Host)
 	}
-	grant, token, err := s.issueCodeStudioPort(wanted, port)
+	grant, token, err := s.issueCodeStudioPort(wanted, b, port)
 	if err != nil {
 		return codeStudioPortOpened{}, err
 	}
