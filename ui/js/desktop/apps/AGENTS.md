@@ -3909,46 +3909,55 @@ buttons and menu popovers remain excluded from those gestures.
 
 - Generation tasks show confirmed provider failures with the numeric HTTP status when available. The uncertainty warning applies when a provider outcome is still unconfirmed.
 
-- Video Studio is a lazy app. Load `desktop-app-video-studio.css` and `desktop-stickers.css`, then
-  `shared/sticker-catalog.js`, `shared/sticker-library.js`,
-  `video-studio-icons.js`, `video-studio-time.js`, `video-studio-effects.js` (DOM-free registry mirror and shared
-  math), `video-studio-picture.js` (DOM-free colour and picture math), `video-studio-anim.js` (DOM-free in/out animation math), `video-studio-scope-math.js` (DOM-free scope math), `video-studio-media.js`, `video-studio-gl.js`
-  (WebGL2 helper), `video-studio-shaders.js`,
-  `video-studio-compositor.js` (GL painter), `video-studio-painter2d.js` (2D painter), `video-studio-preview.js`,
-  `video-studio-timeline.js`,
-  `video-studio-ruler.js` (in/out shade, marker flags, overview strip),
-  `video-studio-edit.js` (DOM-free edit operations),
-  `video-studio-keyframe-edit.js` (DOM-free keyframe and ramp operations),
-  `video-studio-navigation.js` (DOM-free shuttle, edit points and track order),
-  `video-studio-source-edit.js` (DOM-free source rules),
-  `video-studio-folders.js` (DOM-free media folder model),
-  `video-studio-inspector.js`, `video-studio-colorwheel.js` (SVG colour wheel: model, markup, pointer and keys), then the app parts
-  `video-studio-core.js` (constants, requests, model, history, saving,
-  conflicts, drafts), `-library.js`, `-effects-library.js` (effects library tab, LUT drops and removal), `-artwork.js` (titles, stickers),
-  `-jobs.js` (jobs, refresh, export/AI dialogs), `-stage.js` (popovers,
-  drawer, timeline height, transform box, field edits), `-mask.js` (mask overlay and handles), `-editing.js`
-  (selection, clipboard, tools, edit commands and shortcuts), `-keyframes.js`
-  (keyframe controls, strip, speed lane and shortcuts), `-inspector-effects.js`
-  (Effects section, crop and flip edits, LUT picker, stack keys), `-source.js`
-  (source monitor), `-tracks.js` (track commands, targets, heights, solo),
-  `-markers.js` (marker commands and popover), `-transport.js` (JKL, in/out,
-  loop and navigation keys), `-rangerender.js` (render range exactly and its compare overlay), `-scopes.js` (scopes panel: transport toggle, dock, readback and drawing), `-derive.js`
-  (reverse, freeze frame and export frame as server jobs; the edit is applied
-  by the `onSucceeded` hook of `createJob`/`pollJob`, always directly before
-  `-projects.js`), `-projects.js` (settings and new-project dialogs),
-  `-mediabin.js` (media bin actions: folder dialogs, item and folder menus,
-  removal, drops onto folders, library metadata) and
-  `-menus.js` (context menus), `-plan-board.js` (plan mode storyboard DOM) and `-plan.js` (plan mode state, requests
-  and the Edit | Plan switch), and `video-studio.js` last (44 Video Studio scripts after the two shared
-  sticker scripts, so 46 in all; the same order in `module-loader.js`, both browser fixtures and
-  `TestVideoStudioNavigationLoadOrder`; lists only get insertions). The parts share
-  `window.VideoStudioParts`: each registers its functions with
-  `Object.assign(P, …)` and calls the others through call-time wrappers, so
-  every file stays below the 1100-line budget; the shell exposes
-  `VideoStudioApp.render(host, id, ctx)` and `dispose(id)`. The preview owns its media elements and shared frame clock
-  and creates only `<video>`/`<audio>`/`Image` (the node test asserts it);
-  dispose stops local playback, timers, uploads (XHR), thumbnail extraction and
-  requests but does not cancel server-owned jobs.
+- Video Studio is a lazy app. Load the styles `desktop-app-video-studio.css` (roles, header, frame, dialogs), then its
+  `-controls`, `-library`, `-stage`, `-inspector`, `-timeline`, `-colour`, `-export`, `-plan`, `-start` and `-phone`
+  sheets and `desktop-stickers.css`, then `shared/sticker-catalog.js`, `shared/sticker-library.js` and 59
+  `video-studio-*` scripts (61 in all) in this order:
+  - models, painters, timeline: `-icons`, `-time`, `-effects` (registry mirror, shared math), `-picture`, `-anim`,
+    `-scope-math`, `-media`, `-gl` (WebGL2 helper), `-shaders`, `-compositor` (GL painter), `-painter2d`, `-preview`,
+    `-timeline` (gestures), `-ruler`, `-edit`, `-keyframe-edit`, `-navigation`, `-source-edit`, `-folders`, `-inspector`,
+    `-colorwheel`;
+  - shell and controls: `-core` (requests, model, history, saving, conflicts, drafts, hooks), `-workspace` (workspaces,
+    view state, panels, splitters, popovers, `inert`), `-tips`, `-rows` (value rows), `-fields` (inspector fields);
+  - regions and commands: `-library`, `-effects-library`, `-artwork` (titles, stickers), `-jobs` (jobs, refresh, dialog
+    frame, export queue, AI and voiceover dialogs), `-export`, `-stage` (viewer, transform box, crop), `-mask`,
+    `-editing` (selection, clipboard, tools, edit keys), `-keyframes`, `-inspector-effects`, `-source`, `-tracks`,
+    `-markers`, `-transport`, `-jog`, `-rangerender`, `-scopes`, `-grade` (colour deck, scope panel), `-colour` (looks,
+    filmstrip, split picture), `-clip-canvas` (`P.TL`, the drawing side of the timeline), `-clip-handles` (fades, volume
+    line), `-meter`, `-derive` (reverse, freeze frame and export frame as server jobs; the edit is applied by the
+    `onSucceeded` hook of `createJob`/`pollJob`; always directly before `-projects`), `-projects` (settings, versions,
+    copies), `-mediabin`, `-menus`, `-start`, `-palette` (command search), `-phone`, `-plan-board`, `-plan`, `-layout`
+    (skeleton), and `video-studio.js` last.
+
+  The same order stands in `module-loader.js`, both browser fixtures and `TestVideoStudioNavigationLoadOrder`; lists only
+  get insertions. The parts share `window.VideoStudioParts` (`P`): each registers its functions with
+  `Object.assign(P, …)` and calls the others through call-time wrappers, so every file stays below the 1100-line budget;
+  the shell exposes `VideoStudioApp.render(host, id, ctx)` and `dispose(id)`. The preview owns its media elements and
+  shared frame clock and creates only `<video>`/`<audio>`/`Image` (the node test asserts it); dispose stops local
+  playback, timers, uploads (XHR), thumbnail extraction and requests but does not cancel server-owned jobs.
+- Shell contract:
+  - Regions register themselves: `P.regions.<name> = { ws, markup(s, label), mount(s), render(s) }`, every member
+    optional. `-layout.js` provides the hosts `[data-region]`; `data-ws` lists the workspaces that show an element.
+  - Handler lists `P.onClick`, `onInput`, `onChange`, `onKeyFirst` and `onKey`: an entry returns `true` when it handled
+    the event and stops the rest. Hooks: `onFrame(s, frame, playing)`, `onPlay(s, playing)`, `onPaint(s)`,
+    `onWorkspace(s, next, previous)`, `onSelection(s)`, `onLayout(s)`, `onJobs(s)`, `onScopeFrame(s, frame)`,
+    `onProject(s)`, `onDispose(s)`. Register with `(P.onX = P.onX || []).push(fn)`; the lists are global, `s` is per window.
+  - Workspaces `start`, `plan`, `edit`, `colour`, `export` (`s.workspace`, `data-mode` on `.vs-app`). Change them only
+    through `P.setWorkspace(s, name)`, which returns `false` when refused (a running drag or field gesture, no project,
+    plan not offered, export disabled). It closes floating layers and ends crop mode, the source monitor and (except
+    towards `colour`) mask mode; project, playhead and loaded media stay.
+  - Per-viewer choices live in `s.view` (`P.readView`, `P.saveView`; localStorage `aurago.videoStudio.view`, each damaged
+    field falls back alone) and never in the project.
+  - `P.whenFree(s, region, fn)` delays a rebuild while the pointer is pressed inside that region.
+  - Value gestures run through `P.gesture(s)`: `live(fn)` changes the project, `commit()` makes one undo step and saves,
+    `cancel()` restores; nothing saves in between. `P.rows` turns sliders and number fields into values that are dragged,
+    typed, stepped with arrows and reset with double-click or Delete; the native control keeps the value.
+  - `P.commands` feeds the command search (Ctrl/Cmd+K, `P.palette`): `{ id, label: [key, English], ws, keys, enabled(s),
+    run(s) }`; `enabled` returns `true`, `false` or a reason `[key, English]`. A later entry with the same id wins.
+  - Styles: chrome colours come from `--vd-mat-*` through the `--vs-*` roles in `desktop-app-video-studio.css`, without
+    `[data-theme]` selectors; picture areas stay neutral dark. The frame uses `overflow: clip`, never `hidden`, and every
+    container query names its container.
+  - Checks: `go test ./ui -run 'TestVideoStudio(ShellContractInNode|FrameNeverScrolls|ControlValues|TooltipKeys|MenuIndexes|CommandSearch|ClipHandles)' -count=1`.
 - Editing (phase 1a): `VideoStudioEdit` (`video-studio-edit.js`, DOM-free) changes a project in place and
   returns `true` or a reason (`locked`, `media`, `bounds`, `nothing`, `limit`, `kind`, `transition`); the app
   runs operations through `applyEdit` (one `mutate` undo step; a reason shows an info toast). Overwrite is the
@@ -3981,10 +3990,8 @@ buttons and menu popovers remain excluded from those gestures.
   export frame) send the clip position (`stillPayload`: `offset`, `clip_frame`, `speed`) with that `frame`, so the
   server samples at the clip's speed like the renderer. Reverse sends `name: E.reversedName(display name, localized
   videoStudio.reversedSuffix)`, which toggles the suffix so a reversed copy reversed again gets its plain name back.
-  Both edits are tried on a
-  copy before the job starts. Load order: `derive` loads directly before `projects` (`…-transport.js, -derive.js,
-  -projects.js, -menus.js, video-studio.js`). The inspector's label swatches share `data-action="clip-label"` and
-  differ by `data-value`, which `focusKey` remembers so a re-render keeps focus on the clicked swatch.
+  Both edits are tried on a copy before the job starts. The inspector's label swatches share `data-action="clip-label"`
+  and differ by `data-value`, which `focusKey` remembers so a re-render keeps focus on the clicked swatch.
   Node checks: `go test ./ui -run 'TestVideoStudioClipModelChecks|TestVideoStudioEditLinks'`.
 - Navigation and tracks (phase 1c): `video-studio-navigation.js` is DOM-free (`VideoStudioNavigation`: the JKL
   shuttle controller, edit points, marker steps, loop ranges, overview geometry, track order). Transport keys live in
@@ -3993,10 +4000,10 @@ buttons and menu popovers remain excluded from those gestures.
   per viewer and project in localStorage, solo session only). The preview takes signed rates (`setRate`), a loop range
   (`setLoop`) and audio solo (`setSolo`); `pause()` resets the rate to 1x. Markers (`markers`, in/out) are validated by
   `validateMarkers` in Go and `validMarkers` in JS; markers never render. Array order is paint order: `arraySideFor`
-  is the one place that maps "above/below" to array positions for visual and audio tracks. The timeline draws clips only
-  inside the visible window (`laneWindow`); the rubber band selects drawn clips. A frame-rate change keeps markers and
-  in/out (`rescaleProject`), is refused when a clip would pass 60 minutes (`rescaleFits`), and the playhead keeps its
-  time through it and through undo and redo (`frameAtRate`). Node checks:
+  is the one place that maps "above/below" to array positions for visual and audio tracks. The timeline keeps
+  elements only for clips near the visible window (`-clip-canvas.js`); the rubber band selects by time and track, drawn or
+  not. A frame-rate change keeps markers and in/out (`rescaleProject`), is refused when a clip would pass 60 minutes
+  (`rescaleFits`), and the playhead keeps its time through it and through undo and redo (`frameAtRate`). Node checks:
   `go test ./ui -run 'TestVideoStudio(Navigation|Ruler|Marker|Track|Rate)'`.
 - Source monitor (phase 1d): `VideoStudioSourceEdit` (`video-studio-source-edit.js`, DOM-free) plans the 3-point
   placement (`plan`) and the clips it places (`placements`: linked pair, picture-only or sound-only); the source
@@ -4006,33 +4013,50 @@ buttons and menu popovers remain excluded from those gestures.
   timeline. The position slider `[data-source-scrub]` is exempt from the text-field guard for every key but its own
   (arrows, Home, End, Page Up/Down), and a mouse scrub hands focus back to `.vs-app` (pointerup/change); an action that
   disables its own button (Clear in and out) does the same through `keepKeyFocus`, since keys are ignored on `<body>`.
-  Marks are per item and viewer in
-  `aurago.videoStudio.sourceMarks.<projectId>` (seconds, at most 200 entries). The picture and sound handles set
-  `application/x-video-studio-part`; the timeline drop passes it as the fifth argument of `onDropAsset`, and
+  Marks are per item and viewer in `aurago.videoStudio.sourceMarks.<projectId>` (seconds, at most 200 entries). The
+  picture and sound handles set `application/x-video-studio-part`; the timeline drop passes it as the fifth argument of `onDropAsset`, and
   `addAssetToTrack` hands such a drop to `P.dropSourcePart`, which places only on the lane dropped on. The handles are
   buttons too: a click, Enter or Space (`activatePart`) runs `sourceEdit(s, 'overwrite', part)` at the 3-point position on
   the matching target track, Ctrl/Cmd (click or Enter) inserts; a drag never counts as that click. The ResizeObserver
-  watches `.vs-app` as well as the preview stage, because the stage is hidden in source mode and the narrow drawer's
-  "widening closes it" logic depends on the app width. Node checks:
+  (`wireResize` in `video-studio-workspace.js`) watches `.vs-app` as well as the preview stage, because the stage is hidden
+  in source mode and the narrow drawer's "widening closes it" logic depends on the app width. Node checks:
   `go test ./ui -run TestVideoStudioSource`.
 - Media and projects (phase 1e): `VideoStudioFolders` (`video-studio-folders.js`, DOM-free) holds the folder rules
   (`normalizeFolder`, 1 to 4 segments of 1 to 64 runes, no control characters or `.`/`..`), the tree, usage counts, the
-  list sort and the folder and name edits; edits return `true` or a reason. The bin (`video-studio-library.js`: media bar,
-  grid, list, folder tiles, poster fallback) and its actions (`video-studio-mediabin.js`: dialogs, item and folder menus,
-  removal, drops, library metadata) run their edits through `folderEdit` (one `mutate` undo step). Names and folders are
-  project-owned: `keepOwnedAssetFields` keeps the local values in `adoptServerMedia` and `refreshProject`. While a removal
-  deletes files, `s.mediaRemoving` (a counter) makes `mutate` and `undo` refuse and disables undo/redo; afterwards
-  `P.forgetMedia` strips the deleted media and its clips from the project and its history. The list view is an ARIA
-  table: `[data-assets]` gets `role="table"` named after the open folder, the header row holds `role="columnheader"`
-  cells with the sort buttons (`aria-sort` only on the sorted column), and item, folder and upload rows are
+  list sort and the folder and name edits; edits return `true` or a reason. The bin (`video-studio-library.js`:
+  breadcrumb, grid, list, folder rows, batch bar) and its actions (`video-studio-mediabin.js`: dialogs, item, folder,
+  import, filter and sort menus, removal, drops, library metadata) run their edits through `folderEdit` (one `mutate` undo
+  step). Names and folders are project-owned: `keepOwnedAssetFields` keeps the local values in `adoptServerMedia` and
+  `refreshProject`. While a removal deletes files, `s.mediaRemoving` (a counter) makes `mutate` and `undo` refuse and
+  disables undo/redo; afterwards `P.forgetMedia` strips the deleted media and its clips from the project and its history.
+  The list view is an ARIA table: `[data-assets]` gets `role="table"` named after the open folder, the header row holds
+  `role="columnheader"` cells with the sort buttons (`aria-sort` only on the sorted column), and item, folder and upload rows are
   `role="row"` with `role="cell"` children (the thumbnail is `aria-hidden`); the grid has no table roles. The project
-  manager and versions live in `video-studio-projects.js`; a restore needs `If-Match` and a clean editor. The export
-  dialog offers the in/out range when both points are set (`P.inOut(s)` clamped to the enabled length, as Go's
-  `EnabledDuration`) and sends `range {start, end}`; `exportName(s, job)` adds ` (in-out)` for a range result. Node
-  checks: `go test ./ui -run TestVideoStudioFolderModel`.
+  gallery is the start page (`video-studio-start.js`, `[data-start-page]`), versions live in `video-studio-projects.js`; a
+  restore needs `If-Match` and a clean editor. Node checks: `go test ./ui -run TestVideoStudioFolderModel`.
+- Export workspace (`video-studio-export.js`): `P.openExport(s)` shows it, `P.startExport(s, choice)` starts the job. It
+  offers the in/out range when both points are set (`P.inOut(s)` clamped to the enabled length, as Go's
+  `EnabledDuration`) and sends `range {start, end}`. Choosing a size only previews it; the project changes at the start,
+  as one `mutate` undo step, followed by `flushArtwork` and `P.saveUntilClean`. The request carries `quality`
+  (`draft`, `standard`, `high`, `master`) or `audio_only`, `audio_bitrate` (`128k`..`320k`) and `normalize_audio`
+  (-14 LUFS). `exportName(s, job)` uses the name chosen in this browser, else the project name with ` (in-out)` for a
+  range; the extension is `.mp4`, or `.m4a` for sound only, which the server serves as `audio/mp4`. Checks:
+  `go test ./ui -run TestVideoStudioExportSendsTheSameRequests` and
+  `go test ./internal/server -run 'TestVideoStudio(ExportFileServesVideoAndSound|FrameExportAndRenderAudioOnly)'`.
+- Colour workspace (`video-studio-colour.js`, `video-studio-grade.js`): the graded clip is the selected picture clip at
+  the playhead, else the topmost one there. Its first `color` effect holds the grade and its first `lut` effect the look;
+  a missing one is added by the first change (`ensureEntry`). The inspector's Colour tab (`colourSections`) edits the same
+  two effects. One movement is one undo step. `window.VideoStudioColour` and `window.VideoStudioGrade` hold the rules.
+  - `P.previewProject(s)` returns a shallow copy for before/after pictures and unsaved export sizes; a preview never
+    writes to the project. `s.compare` is `''`, `'before'` or `'split'` (`[data-action="split-view"]`,
+    `canvas[data-compare]`, slider `[data-split-line]`).
+  - `P.paintLookTiles(s, host)` draws the look tiles for the looks panel and the inspector's Colour tab.
+    `P.studioPicture(s, picture, effects, again)` returns one shared canvas to copy at once, or `null` without WebGL2 or
+    while a table loads (`again` runs later).
+  - Checks: `go test ./ui -run TestVideoStudioGrade -count=1`.
 - Preview engine, proxies and range check (phase 2a): `video-studio-preview.js` keeps the clock, media sync and audio
-  and paints through a painter (`kind`, `canvas`, `frame(scene)`, `read(rect)`, `readScaled(width, height)` (2f), `release(clipId)`, `pending()` (2c), `dispose()`):
-  `VideoStudioCompositor` (WebGL2; `video-studio-compositor.js` with `VideoStudioGL` and `VideoStudioShaders`, named
+  and paints through a painter (`kind`, `canvas`, `frame(scene)`, `read(rect)`, `readScaled(width, height)` (2f),
+  `release(clipId)`, `pending()` (2c), `dispose()`): `VideoStudioCompositor` (WebGL2; `video-studio-compositor.js` with `VideoStudioGL` and `VideoStudioShaders`, named
   stages `sourceTexture`, `clipPasses`, `placeClip`, `compositeClip`, `drawTransition`, `present`) or
   `VideoStudioPainter2D`. `describeFrame` builds the scene (visual tracks in paint order, items with
   `VideoStudioEffects.clipState`, one transition pair per layer). The painter is chosen only by `options.painter`
@@ -4045,12 +4069,11 @@ buttons and menu popovers remain excluded from those gestures.
   program (that transition then renders as a hard cut at p ≥ 0.5); otherwise, and with no project open, it is hidden.
   Smokes read pixels through `capture(rect)`, `settle(ms)`, `painterKind()` and
   `VideoStudioApp.capturePreview(id, rect)`, never `getContext('2d')`. Hold-last-frame is GL-only; the 2D painter keeps
-  the earlier geometry. Paused seeks stay at frame starts (Task 13 found no off-by-one frames), so the preview adds no
-  frame-centre seeking. `VideoStudioEffects` (DOM-free) mirrors the Go registry (`BUILTIN`, parity-tested), adopts
+  the earlier geometry. Paused seeks stay at frame starts; the preview adds no frame-centre seeking. `VideoStudioEffects` (DOM-free) mirrors the Go registry (`BUILTIN`, parity-tested), adopts
   `status.registry`/`unavailable`, feeds the inspector's transition buttons and `validTimeline`, and holds
   `fadeBlackWeights`, the measured fade-through-black curve (not linear; the GL shader takes it as `u_weights`).
   An image is ready (`Item.ready`) only when `naturalWidth && naturalHeight && complete !== false`, and
-  `VideoStudioGL` refuses an incomplete image: a half-loaded PNG used to upload as black and never refresh
+  `VideoStudioGL` refuses an incomplete image: a half-loaded PNG would upload as black and never refresh
   (`TestDesktopVideoStudioSlowImageBrowser`).
   Proxies (`video-studio-jobs.js`): `P.queueProxy`/`P.pumpProxies` keep at most one queued or running `preview` job
   per project; `P.previewMediaURL` plays the proxy for Auto/Half/Quarter once ready and originals for Full or after a
@@ -4058,14 +4081,16 @@ buttons and menu popovers remain excluded from those gestures.
   not refresh the project for them; library cards carry `[data-proxy-state]` (in the list view the badge sits after
   the file name in the ellipsized name cell, so a very long name can clip it: known minor issue).
   Range check (`video-studio-rangerender.js`): `P.rangeRenderRange(s)` (both in/out points clamped to `P.enabledEnd`,
-  the helper the export dialog shares; else 5 s around the playhead; more than 60 s is `{error: 'too_long'}`, notice
+  the helper the export form shares; else 5 s around the playhead; more than 60 s is `{error: 'too_long'}`, notice
   `rangeTooLong`, never clamped); `P.startRangeRender(s, range?)` saves with `P.saveUntilClean`, posts
   `{kind: 'range_render', range}` with `If-Match` and polls without toasts; the overlay `[data-range-overlay]`
-  (`data-range-state`, `data-range-view`) sits in `.vs-preview-mat` with `<video data-range-video>` (same-origin URL
-  only) and the actions `range-view` (`data-view`), `range-retry`, `range-close`. Rendered → Live seeks to
-  `start + round(video.currentTime · fps)`; Live → Rendered puts the video at the playhead. Escape
+  (`data-range-state`, `data-range-view` = `rendered`, `split` or `live`) sits in `.vs-preview-mat` with
+  `<video data-range-video>` (same-origin URL only), the wipe slider `[data-range-wipe]` and the actions `range-view`
+  (`data-view`), `range-retry`, `range-close`. The rendered video follows the timeline and only one of the two sounds
+  plays. An edit that changes `P.rangePrint` marks the result out of date and offers `range-retry`. Leaving Rendered seeks
+  to `start + round(video.currentTime · fps)`; entering it puts the video at the playhead. Escape
   (`P.handleRangeKeys`, after dialogs, popovers and the narrow drawer) and Close cancel a running render; dispose and
-  project switches close it with `keepJob`, so server jobs outlive the editor as before. Range results come back with
+  project switches close it with `keepJob`, so server jobs outlive the editor. Range results come back with
   alphabetically ordered JSON keys, so tests compare fields, not strings. Node checks:
   `go test ./ui -run 'TestVideoStudio(Effects|Canonical|Preview|Navigation|Proxy|RangeRender)|TestDesktopVideoStudioPreviewMediaLifecycle' -count=1`;
   browser: `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run TestDesktopVideoStudio -count=1 -timeout 30m` (GL tests,
@@ -4094,15 +4119,17 @@ buttons and menu popovers remain excluded from those gestures.
   the inspector controls, the shortcuts and the strip.
   - Inspector controls: `[data-kf-path][data-kf-action="stopwatch|key|prev|next"]` (`P.keyframeView`,
     `P.handleKeyframeClick`, `P.syncKeyframeControls`; auto-key through `setValues`). A live drag whose auto-key is
-    refused restores the clip in place (`liveValues` in `-stage.js`).
+    refused restores the clip in place (`liveValues` in `-fields.js`).
   - Shortcuts: `P.keyframeCommand`, `P.isKeyframeShortcut` and `P.handleKeyframeKeys` (Alt+K, Alt+↑/↓, matched by
     `event.code`). `handleKeyframeKeys` runs after the text-field guard, so the keys also work while a button has focus;
     inside number inputs Alt+↑ still steps the field natively.
-  - Strip rendering: `timelineOptions.stripAfter` calls `P.keyframeStrip`, which draws `[data-kf-strip=<clipId>]` after
-    the selected visual clip's track row while the clip has keyframes or a ramp, or `s.kfBoard` holds copied keys. The
-    rows are `.vs-kf-row[data-kf-row="summary|<path>|speed"]` and carry no `data-track-row` and no `.vs-track-lane`, so
-    every timeline gesture (drag, band, drop, blade, context menu) passes them by. A key at the very first lane pixel
-    is half hidden under the sticky row head (known cosmetic issue).
+  - Strip rendering: the rows show on demand (`s.view.keyRows`, `P.toggleKeyRows(s, clipId)`: diamond in the clip's head,
+    clip menu, command search). `timelineOptions.stripAfter` then calls `P.keyframeStrip`, which draws
+    `[data-kf-strip=<clipId>]` after the selected visual clip's track row while `P.hasKeyRows(s, clipId)` holds: the clip
+    has keyframes or a ramp, or `s.kfBoard` holds copied keys. The rows are
+    `.vs-kf-row[data-kf-row="summary|<path>|speed"]` and carry no `data-track-row` and no `.vs-track-lane`, so every
+    timeline gesture (drag, band, drop, blade, context menu) passes them by. A key at the very first lane pixel is half
+    hidden under the sticky row head (known cosmetic issue).
   - Strip geometry comes from `VideoStudioKeyframes.stripModel(project, clip, pps, view)`, which places keys at
     `timelineAt` and flags keys outside the clip.
   - Strip input: `P.wireKeyframeStrip` (listeners on the timeline root with `s.abort.signal`) handles the diamonds
@@ -4112,10 +4139,10 @@ buttons and menu popovers remain excluded from those gestures.
     chevron `[data-kf-action="expand"]` and the ramp points `button[data-ramp-point]` (log-scale y, clamped to the
     clip; drags keep the last valid state). The strip restores focus after its own re-renders, because the timeline's
     `focusSelector` does not know the diamonds.
-  - Animation section: `[data-ramp-preset]`, `[data-ramp-keep]`, `[data-action="ramp-edit"]` (`P.applyRampPreset`), and
-    the notice `[data-ramp-notice]` (`rampMuted`, also in Sound). While ramped, the speed field is empty with the
-    placeholder `speedRampActive`. The clip badge is `.vs-clip-ramp`, and the timeline filmstrip samples `clipSource`
-    (`video-studio-library.js`).
+  - Speed ramp section (Motion tab): `[data-ramp-preset]`, `[data-ramp-keep]`, `[data-action="ramp-edit"]`
+    (`P.applyRampPreset`; it opens the key rows), and the notice `[data-ramp-notice]` (`rampMuted`, also in Sound). While
+    ramped, the speed field is empty with the placeholder `speedRampActive`. The clip badge is `.vs-clip-ramp`, and the
+    timeline filmstrip samples `clipSource` (both `video-studio-clip-canvas.js`).
   - Preview: `clipState` evaluates keyframes for both painters, media sync uses `sourceAt`/`speedAt`, and linked audio of
     ramped video-track clips is muted (`rules.audioAllowed`).
   - Node checks: `go test ./ui -run 'TestVideoStudio(Keyframe|Ramp|Effects|Canonical|ValidTimeline|Preview|Navigation)' -count=1`.
@@ -4131,13 +4158,14 @@ buttons and menu popovers remain excluded from those gestures.
     `resetEffect`, `setEffectParams`, `setCrop` and `setFlip`; every keyframe operation accepts `crop.*` and
     `effects.<i>.<param>`. Paste attributes has the groups `basePicture` (crop, flips; 2d adds blend and mask) and `effects`.
 - Colour and picture (phase 2c), UI part:
-  - Effects section (`video-studio-inspector-effects.js`, directly after `-keyframes.js`; `VideoStudioInspectorEffects`,
-    `P.wireEffectStack`, `P.handleEffectStackKeys`, `P.effectCommand`, `P.addEffect`, `P.uploadLUT`): "Add effect" by
-    category through `openMenu`, entries with collapse, on/off (`role="switch"`), reset, remove and drag reorder.
-    Alt+↑/↓ on a focused entry header moves the entry and stops the event (`P.handleEffectStackKeys` runs before
-    `P.handleKeyframeKeys`; elsewhere Alt+↑/↓ still jumps keyframes). Unavailable effects are badged `No export`, and
-    the inspector shows `effectsCropAnimatedHint` while the crop has keyframes. The section shows for every visual
-    clip, titles included; the crop block, the flips and crop mode skip titles (`clip.text`).
+  - Effects section (Picture tab; `video-studio-inspector-effects.js`, directly after `-keyframes.js`;
+    `VideoStudioInspectorEffects`, `P.wireEffectStack`, `P.handleEffectStackKeys`, `P.effectCommand`, `P.addEffect`,
+    `P.uploadLUT`): "Add effect" by category through `openMenu`, entries with collapse, on/off (`role="switch"`), remove,
+    drag reorder and a menu (reset, move, LUT upload). Alt+↑/↓ on a focused entry header moves the entry and stops the
+    event (`P.handleEffectStackKeys` runs before `P.handleKeyframeKeys`; elsewhere Alt+↑/↓ still jumps keyframes); Delete
+    there removes the effect, never the clip. Unavailable effects are badged `No export`, and the inspector shows
+    `effectsCropAnimatedHint` while the crop has keyframes. The section shows for every visual clip, titles included; the
+    crop section, the flips, crop mode and the Colour tab skip titles (`clip.text`).
   - Effect key selection: selected `effects.<i>.<param>` diamonds in the keyframe strip are dropped by
     `P.dropEffectKeySelection(s)` (`video-studio-core.js`) when an edit moves, removes or replaces stack entries
     (`P.mutate`), and always on undo and redo (`P.undo`), since the stack indexes in those ids no longer match.
@@ -4147,19 +4175,19 @@ buttons and menu popovers remain excluded from those gestures.
     `P.wireCropBox` and `P.handleCropKeys` (in `handleKeys` after `P.handleRangeKeys`). The overlay `[data-crop-box]`
     holds `[data-crop-source]`, `[data-crop-rect]` and eight `[data-crop-handle]` buttons; the inspector toggle is
     `[data-action="crop-mode"]`. A drag commits once through `setCrop` with the changed values only, and each arrow key
-    is one edit. The math (`P.cropGeometry`, `P.cropDrag`, `P.cropDragDelta`) is Node-tested. The source size comes from
-    `VideoStudioPicture.decodedSize` with the size the preview's `mediaSize(clipId)` reports, so the overlay of a
-    rotated phone video shows its upright aspect.
+    is one edit. Shift on a corner keeps the shape, Ctrl moves the opposite edge too. The math (`P.cropGeometry`,
+    `P.cropDrag`, `P.cropDragDelta`) is Node-tested. The source size comes from `VideoStudioPicture.decodedSize` with the
+    size the preview's `mediaSize(clipId)` reports, so the overlay of a rotated phone video shows its upright aspect.
   - Typed crop and box values next to an animated side: when one side of a crop pair (l/r, t/b) or a box pair
     (x/width, y/height) is animated, a typed value on either side is clamped to the room its animated partner leaves at
-    the playhead (`fitAnimatedPair` in `video-studio-keyframe-edit.js`). The static field of an animated path is never written.
-    A typed key next to a static partner stays as typed, because keys are checked per parameter only.
+    the playhead (`fitAnimatedPair` in `video-studio-keyframe-edit.js`). The static field of an animated path is never
+    written. A typed key next to a static partner stays as typed, because keys are checked per parameter only.
   - Effects library (`video-studio-effects-library.js`, directly after `-library.js`; `VideoStudioEffectsLibrary`,
     `P.renderEffectsLibrary`, `P.wireEffectsLibrary`): tab `effects` with `[data-effects-library]`, items
     `[data-effect-item]` (`<effect id>` or `look:<id>`), drag MIME `application/x-aurago-vs-effect` with a delegated drop
-    on `[data-timeline]` (wired after `T().attach`), and a double-click or keyboard click (Enter or Space) that adds to
-    the selected clip. Unavailable items are `aria-disabled` and greyed out.
-  - LUT media: `.cube` imports by extension, the LUT filter chip shows only while LUTs exist, a LUT card dropped on a clip
+    on `[data-timeline]` (wired after `T().attach`), and a click, Enter or Space that adds to the selected clip; a
+    double-click adds once. Unavailable items are `aria-disabled` and greyed out.
+  - LUT media: `.cube` imports by extension, the LUT filter entry shows only while LUTs exist, a LUT card dropped on a clip
     adds a lut effect (`P.dropLUTAsset`), effects that use a LUT count in `usageCounts`, and removing a LUT removes those
     effects in the same undo step (`removeLUTRefs` in `removeMediaFrom`; confirm copy `removeLUTUsedCopy`). `stripAssets`
     and `clipsUse` treat lut effect refs like clips. `dropRemovedMedia` (media removed in another window) treats a LUT
@@ -4184,10 +4212,10 @@ buttons and menu popovers remain excluded from those gestures.
     colour params (lowercased `#rrggbb`). `VideoStudioEdit`'s `ATTRIBUTE_GROUPS.basePicture` is crop, flips, blend and
     mask.
 - Compositing (phase 2d), UI part:
-  - Picture section (`video-studio-inspector.js`):
+  - Blend and mask section (Picture tab, `video-studio-inspector.js`):
     - `select[data-blend]`: unavailable modes are disabled, but the clip's own mode stays selected. `[data-blend-hint]`
       shows `blendTransitionHint` while a transition joins two modes (`blendJoins`).
-    - The mask block (`.vs-mask`, `maskMarkup`): `[data-mask-set="none|rect|ellipse"]` and
+    - The mask block (`.vs-mask`): `[data-mask-set="none|rect|ellipse"]` and
       `[data-mask-field="x|y|w|h|rotation|feather"]` with keyframe tools (`MASK_FIELDS`: percent of the box for x, y,
       width and height, degrees, percent of the box height for feather), then `[data-mask-invert]` and
       `[data-action="mask-mode"]` (`maskModeButton`).
@@ -4207,10 +4235,11 @@ buttons and menu popovers remain excluded from those gestures.
     - The overlay `[data-mask-box]` is built once in `.vs-preview-mat`. It holds `[data-mask-shape]` (value `rect` or
       `ellipse`) and the `[data-mask-handle]` buttons `nw`, `n`, `ne`, `e`, `se`, `s`, `sw`, `w`, `rotate` and `feather`.
     - Mask mode needs a mask, hides the transform box, and ends when the clip, its selection, the playhead, the lock or
-      the mask goes away. It ends crop mode and is ended by it; entering it closes the narrow inspector drawer.
-    - A drag moves only the overlay until pointerup, which commits once through `setMask` with the changed values.
-      Each arrow-key press is one `setMask` (`P.maskNudge`). `Enter` and `Escape` leave; `Delete` and `Backspace` are
-      swallowed in the overlay.
+      the mask goes away. It ends crop mode and is ended by it; entering it closes the narrow inspector drawer. It works
+      in the edit and colour workspaces; the mask tab of the colour deck turns it on.
+    - A drag moves only the overlay until pointerup, which commits once through `setMask` with the changed values;
+      Escape takes a running drag back. Each arrow-key press is one `setMask` (`P.maskNudge`). `Enter` and `Escape`
+      leave; `Delete` and `Backspace` are swallowed in the overlay.
   - Preview:
     - `clipPasses` runs the `KEY` pass (the chroma key). `placeClip` draws `PLACE_MASKED` for a clip with a mask (law L
       per fragment in box px, `maskUniforms` and `boxRect`). `MASK` is the GLSL `vsMask(p)` that `PLACE_MASKED` inlines.
@@ -4249,7 +4278,7 @@ buttons and menu popovers remain excluded from those gestures.
     - `piece()` keeps `anim_in` only on the piece that keeps the clip's start, and `anim_out` only on the one that keeps
       its end. Freeze frame gives the still none; detach gives the audio clip none.
 - Transitions and animation (phase 2e), UI part:
-  - Animation section (`video-studio-inspector.js`, every visual clip; the speed ramp part stays video-only):
+  - Animation section (Motion tab, `video-studio-inspector.js`, every visual clip; the speed ramp section stays video-only):
     - `select[data-anim-preset="in|out"]`;
     - `input[type="range"][data-anim-duration="in|out"]` (frames, with the output in seconds);
     - the clamp hint `[data-anim-clamped="in|out"]`.
@@ -4257,8 +4286,8 @@ buttons and menu popovers remain excluded from those gestures.
     The edits are `P.animChange` and `P.liveAnimDuration` in `video-studio-inspector-effects.js`, one undo step per
     commit.
   - Transition picker (`transitionSection`):
-    - Tiles have a 90px minimum so localized labels remain readable in the narrow drawer;
-      keep the German, Danish, Norwegian and Italian word-boundary browser checks.
+    - Tiles have an 84px minimum so localized labels remain readable in the narrow drawer; keep the German, Danish,
+      Norwegian and Italian word-boundary browser checks.
     - the summary `[data-action="transition-picker"]` (aria-expanded) and the inline panel `[data-tx-picker]`, with
       `none` and one `role="group"` per `transitionGroups()` category;
     - buttons `button[data-transition][aria-pressed]`; unavailable ones are disabled with `transitionUnavailable`, but
@@ -4274,14 +4303,14 @@ buttons and menu popovers remain excluded from those gestures.
       split.
     - The timeline's transition tooltip reads the registry `label_key`.
   - Effects library:
-    - The transition groups follow the effect groups: items `transition:<id>`, drag MIME
+    - Transitions have their own tab `transitions` in the same panel: items `transition:<id>`, drag MIME
       `application/x-aurago-vs-transition`.
     - Dragging over a clip marks its nearer cut (`is-cut-drop-before`, `is-cut-drop-after`) when the neighbour touches
       or overlaps (`VideoStudioEffectsLibrary.cutAt`). A drop elsewhere shows `effectsLibraryDropOnCut`.
-    - Drops, double-clicks and Enter/Space go through `P.addTransitionTo(s, clipId, type)`. It calls
+    - Drops, clicks and Enter/Space go through `P.addTransitionTo(s, clipId, type)`. It calls
       `P.applyTransition(s, type, frames, clipId)`, whose 4th parameter is the outgoing clip, which the edit selects.
   - Preview:
-    - `video-studio-shaders.js` holds the 20 new transition programs.
+    - `video-studio-shaders.js` holds the 20 transition programs of 2e.
     - PLACE and PLACE_MASKED read `v_box` and `u_reveal`, and `placeClip` always sets both.
     - The blur_in cascade (`blurPasses`, `blurCascade`) runs after the effects: two BLUR pairs at S and S/4, then two
       `ANIM_MIX` passes. It reports `('effect', 'anim:blur_in')` when the cascade fails.
@@ -4328,28 +4357,32 @@ buttons and menu popovers remain excluded from those gestures.
 - Scopes and polish (phase 2f), UI part:
   - Scopes panel (`video-studio-scopes.js`, directly after `-rangerender.js`). `P.wireScopes` runs once from
     `appRender`, after `P.wireMaskBox`, and inserts:
-    - the toggle `[data-action="scopes"]` (`aria-expanded`, `aria-controls`) before `[data-action="range-render"]`;
-    - the dock `.vs-scopes-dock[data-stage="timeline"]` after the timeline stage, holding
+    - the toggle `[data-action="scopes"]` (`aria-expanded`, `aria-controls`; edit workspace only) before
+      `[data-action="range-render"]`;
+    - the dock `.vs-scopes-dock[data-stage="timeline"]` beside the timeline stage in `.vs-stage-row`, holding
       `section.vs-scopes[data-scopes]` (`role="region"`).
-    The section holds the kind buttons `[data-scope="histogram|waveform|vectorscope"]` (`aria-pressed`; the last shown
-    kind stays pressed), the focusable tile row `.vs-scopes-tiles`, and one `figure[data-scope-tile]` per kind with a
-    `canvas[data-scope-canvas]` (`role="img"`).
+
+    The colour workspace has its own scope panel (`-grade.js`), fed by the same readback through `P.onScopeFrame`; its
+    kinds are kept in `s.view.colourScopes`. The dock's section holds the kind buttons
+    `[data-scope="histogram|waveform|vectorscope"]` (`aria-pressed`; the last shown kind stays pressed), the focusable
+    tile row `.vs-scopes-tiles`, and one `figure[data-scope-tile]` per kind with a `canvas[data-scope-canvas]`
+    (`role="img"`).
     - View state `s.scopes = {open, show, last, pending, dirty}`; preference `aurago.videoStudio.scopes`, read through
       `prefs`.
     - Parts: `P.syncScopes` (from `renderUI`), `P.setScopesOpen` and `P.toggleScope`; `P.handleScopeClick` (in
       `handleClick` after `P.handleRangeClick`) and `P.handleScopeKeys` (Esc, in `handleKeys` after `P.handleRangeKeys`);
       `P.scopesAfterPaint` (the `onPaint` hook), `P.readScopes` and `P.drawScopes`.
-  - Readback rule: a closed panel or source mode reads nothing. While playing, a paint reads at most every
-    `READ_INTERVAL_MS` (`due`); while paused, every paint reads. One read is in flight: a due paint during it sets
-    `dirty`, and one trailing read of the last frame follows; a paint that is not due is dropped. Opening the panel
-    reads at once.
+  - Readback rule: without a visible scope (`P.scopesWanted(s)`) or in source mode nothing is read. While playing, a paint
+    reads at most every `READ_INTERVAL_MS` (`due`); while paused, every paint reads. One read is in flight: a due paint
+    during it sets `dirty`, and one trailing read of the last frame follows; a paint that is not due is dropped. Opening
+    the panel reads at once.
   - Every 2f call in `video-studio.js` is guarded (`if (P.wireScopes) …`), because the camera handoff browser tests
     load shorter script lists.
   - Transition picker keys: `P.handleTransitionPickerKeys(s, event)` (`video-studio-inspector-effects.js`) runs in
     `handleKeys` directly after the picker's Esc line. It measures the columns (the buttons that share the first
     button's `offsetTop`), calls `pickerMove`, focuses the result and prevents the default. Choosing a type from None
     takes the length slider's value, whether or not the slider is disabled.
-  - Library and labels: a transition drop or double-click without a picture clip shows `effectsLibraryTransitionNeedsClip`
+  - Library and labels: a transition drop or click without a picture clip shows `effectsLibraryTransitionNeedsClip`
     (`NEEDS_CUT` in `video-studio-effects-library.js`); effects keep `effectsLibraryNeedsClip`. Every word of a transition
     label has at most 13 characters, except in ja and zh (`TestVideoStudioTransitionLabelsFitThePicker`).
     `animClamped` has U+00A0 before the unit in every locale that has a space there (`\xa0` in `animClampText`'s
@@ -4364,33 +4397,31 @@ buttons and menu popovers remain excluded from those gestures.
       measurement machine is that UHD chip, and `force_high_performance_gpu` selects the Arc B580),
       `AURAGO_VS_BENCH_REPS` (default 3), `AURAGO_VS_BENCH_SCENARIOS` (a comma list of scenario names; default all eight).
     - The Renoir container recipe is in plan index §6.
-- Layout: toolbar (project popover with switch/rename/new, save chip
-  `[data-action="save"]`, undo/redo, format `[data-canvas]`, tasks popover with
-  `[data-jobs]`, shortcuts, export), tabbed library (media/text/stickers/effects/AI;
-  all panels stay in the DOM), preview with transport, contextual inspector,
-  resizable timeline (`--vs-timeline-h`, per-viewer `localStorage`). Icons come
-  from `VideoStudioIcons`, never from the shell's `iconMarkup`. Notices are a
-  toast in `[data-notice]` (info hides after 5 s, a download toast after 15 s,
-  errors stay). An open dialog or the narrow drawer makes everything behind it
-  `inert` (`syncInert`, driven by a MutationObserver on both dialog hosts); Tab
-  cycles inside, Escape in the conflict dialog is "Keep editing", and a kept
-  conflict shows in the save chip until resolved. Finished probe
-  jobs are not listed; a finished render announces once with a download named
-  `<project>.mp4` (`<project> (in-out).mp4` for a range export). A cancel answered with 409 `job_finished` (ended, or already
-  saving its result) is not an error: the list reloads and polling reports it.
+- Layout (`video-studio-layout.js`): header (project popover with switch/rename/new, save chip `[data-action="save"]`,
+  workspace tabs `[data-workspace]`, undo/redo, command search, jobs popover with `[data-jobs]`, export); edit has the
+  library, viewer, inspector and resizable timeline (`--vs-timeline-h`, per-viewer `localStorage`), colour the looks,
+  scope panel and deck, export the form and queue. The library rail has the tabs media, text, stickers, effects,
+  transitions and AI; all panels stay in the DOM. The inspector shows a clip's sections by tab (`data-itab`, kept per clip
+  kind in `s.view.itab`); all its sections stay in the DOM. The format `[data-canvas]` sits in the monitor bar. The
+  transform box shows only in the edit workspace while nothing plays; Escape takes its drag back. Icons come from
+  `VideoStudioIcons`, never from the shell's `iconMarkup`. Notices are a toast in `[data-notice]` (info hides after 5 s, a
+  toast with an action after 15 s, errors stay). An open dialog, the command search or the narrow drawer makes everything
+  behind it `inert` (`syncInert`, driven by a MutationObserver on both dialog hosts); Tab cycles inside, Escape in the
+  conflict dialog is "Keep editing", and a kept conflict shows in the save chip until resolved. Finished probe jobs are
+  not listed; a finished render announces once with a download (`exportName`). A cancel answered with 409 `job_finished`
+  (ended, or already saving its result) is not an error: the list reloads and polling reports it.
 - `video-studio-media.js` extracts up to eight thumbnails per video with one
   hidden `<video>` and waveform peaks (`decodeAudioData`, ≤80 MB) sequentially;
   only the editor's own artwork names (`title-<Date.now()>.png`,
-  `sticker-<canvas name>.png`) and built-in stickers (`sticker-<id>.webp`, plus older `.png` names) are hidden from the media bin. Key names and
-  decimal seconds follow the UI language. Strings with `{{count}}` go through
+  `sticker-<canvas name>.png`) and built-in stickers (`sticker-<id>.webp`, plus older `.png` names) are hidden from the
+  media bin. Key names and decimal seconds follow the UI language. Strings with `{{count}}` go through
   `P.trCount(s, key, count, one, other)`: the `<key>_one` string for exactly one (the Desktop convention of
   `GalleryLibrary.countLabel`), the key itself for every other count. Each such key has `_one` in all sixteen
   locales; Czech and Polish plurals stay count-neutral (`Položky: {{count}}`), since one/other cannot express
   their 2–4 forms. Checks: `go test ./ui -run 'TestVideoStudio(CountStrings|TrCount)'`.
   The inspector shows seconds (`m:ss.cc`, input also `4,5`) and percent; the
-  model stays in integer frames at the project rate and 0..1 boxes. Its fine-tune fields toggle with
-  `hidden`, not `<details>`: closed `<details>` content still reports client
-  rects and broke the drawer focus trap.
+  model stays in integer frames at the project rate and 0..1 boxes. Its sections fold with `hidden`, not `<details>`:
+  closed `<details>` content still reports client rects and breaks the drawer focus trap.
 - A project loaded without tracks gets Video 1, Overlay 1 and Audio 1 once (no
   undo step). Placing media creates a missing track kind. The timeline lists
   visual tracks front-most first, then audio; array order stays the paint order.
@@ -4413,15 +4444,14 @@ buttons and menu popovers remain excluded from those gestures.
   conflict choice.
 - Timing goes through `window.VideoStudioTime` only (`rate`, `formatTime`, `parseTime`, `shortClock`,
   `formatSeconds(frames, project, locale)`, `framesAt`, `maxFrames`, `rescaleProject`); no part keeps an `FPS`
-  constant. The inspector's `formatSeconds(frames, locale, project)` wrapper keeps its old argument order.
+  constant. The inspector's wrapper has another argument order: `formatSeconds(frames, locale, project)`.
   Thumbnails are cached in seconds (`{time, url}`), waveform peaks per second. Changing the frame rate in
   Project settings rescales clip edges in one undo step after a confirm; durations are clamped by the source extent
-  rule with the clip's speed. The preview canvas backing store
-  follows the per-viewer quality (`aurago.videoStudio.previewQuality`: auto = long edge ≤ 1920 px, full, half,
-  quarter); the transform box stays in CSS pixels. Every quality but full caps the GL effect passes at 1280 px on the
+  rule with the clip's speed. The preview canvas backing store follows the per-viewer quality
+  (`aurago.videoStudio.previewQuality`: auto = long edge ≤ 1920 px, full, half, quarter); the transform box stays in CSS pixels. Every quality but full caps the GL effect passes at 1280 px on the
   long edge and sizes them to the drawn picture (`P.previewEffectCap`, 2f O2); full is the exact preview.
-- Timing and transitions use integer frames at the project rate (24/25/30/50/60, NTSC ×1000/1001). The outgoing clip owns an
-  exact overlap with the next clip on its track; transitions apply on change.
+- Timing and transitions use integer frames at the project rate (24/25/30/50/60, NTSC ×1000/1001). The outgoing clip
+  owns an exact overlap with the next clip on its track; transitions apply on change.
   `setTransition` moves the following clip and every later clip on the track
   together; `repairTransitions` runs after every edit (mutate, recordChange,
   dragClip) so a transition follows the actual overlap or disappears without one.
@@ -4459,23 +4489,26 @@ buttons and menu popovers remain excluded from those gestures.
 - Keep editor shortcuts off native controls: Space on buttons/links remains native,
   default-prevented events and unknown Ctrl/Meta/Alt shortcuts are ignored, while
   drawer Escape/Tab focus handling runs before control guards. Ctrl+Z remains
-  available for editor Undo without intercepting text-field Undo.
+  available for editor Undo without intercepting text-field Undo. Clip edit and zoom keys act only in the edit workspace,
+  keyframe keys not in export. Plan and start take no editor key except Ctrl/Cmd+S (in plan it saves the plan).
 - Offer/send AI aspect ratio only when the provider supports it (MiniMax currently
   does not). Localize stable job error codes; a terminal
   `external_status_unknown` warning takes precedence over retry-safe failure text,
   but a running job must not show that warning.
-- Prioritize the preview and full-width timeline. `wireResize` in `video-studio-stage.js` fits the timeline to
-  the window, picture aspect ratio and visible tools. Clamp a saved height to the available space without
-  overwriting it on window resize. Drag or use Up/Down to adjust, double-click or press Enter to restore automatic
-  sizing. Measure the monitor controls against `vs-center`, with image tools above the picture and transport below.
-- Library and inspector toggles are per-window view state, including in read-only mode. Closing a panel must
-  preserve its contents. At 920 px or less the inspector opens as a keyboard-dismissable drawer above the timeline.
+- Prioritize the preview and full-width timeline. `wireResize` in `video-studio-workspace.js` fits the timeline to
+  the window, picture aspect ratio and visible tools; it alone writes `--vs-timeline-h` and `--vs-top`, and other parts
+  call `P.fit(s)`. Clamp a saved height to the available space without overwriting it on window resize; the same holds for
+  the panel widths of the splitters `[data-split="library|inspector"]`. Drag or use the arrow keys to adjust, double-click
+  or press Enter to restore automatic sizing. Measure the monitor controls against `vs-center`, with image tools above the
+  picture and transport below.
+- Library and inspector toggles work in read-only mode too. Above 920 px their state is kept per viewer in `s.view`;
+  narrower it belongs to the window. Closing a panel must preserve its contents. At 920 px or less the inspector opens as
+  a keyboard-dismissable drawer above the timeline.
   At 650 px or less the library sits under the monitor, starts closed below 720 px height in edit mode and
-  shares the strip with scopes. Height queries on `vs-library` compact media tools and keep the bin scrollable.
-  A rail of 260 px or less keeps the media bar on one line with icon view buttons, uses two grid columns
-  and a two-line list that never scrolls sideways (name; duration and the sorted column, from `[data-assets]
-  [data-sort]` and the header cells' `data-column`). The wide rail keeps the full list, which scrolls sideways. On
-  phones the library strip is at most 184 px high. The
+  shares the strip with scopes. Width queries on `vs-library` choose the columns of the list, which never scrolls
+  sideways: 640 px or more shows all, below that the frame rate, codec and use go, below 420 px one column stays beside the
+  name; the sorted column always stays (`[data-assets][data-sort]` and the cells' `data-column`). At 231 px or less grid
+  and list become rows with a small picture, name and facts. On phones the library strip is at most 184 px high. The
   import buttons, view switch and folder actions share one row (`.vs-media-bar` is `display: contents` in the media
   panel's grid; labels end in an ellipsis instead of overflowing); search, filters and the count stay hidden. Grid,
   list and the Text and Stickers panels scroll vertically only. The list shows name, duration and the sorted column
@@ -4487,25 +4520,23 @@ buttons and menu popovers remain excluded from those gestures.
   and 650x900 in both themes and saves `phone-*.png` to `AURAGO_VIDEO_STUDIO_SCREENSHOTS`),
   `go test ./ui -run 'TestVideoStudio(Helpers|TimelineEdits)$'` and the real-FFmpeg
   `AURAGO_RUN_BROWSER_SMOKE=1 go test ./internal/server -run '^TestVideoStudioBrowserRealExport$'`.
-- Without a project (zero projects or the feature switched off),
-  `.vs-preview-stage.vs-no-project` hides the canvas and preview placeholder and
-  gives the empty-project card the whole stage; `vs-stage` height container
-  queries compact it so New project stays visible in a ~135px stage. `renderUI`
-  clears the state once a project loads. `TestDesktopVideoStudioStartMenuBrowser`
-  asserts the card is visibly hit-testable at 1280x800 and 1910x760 in both themes.
-- Plan mode (agent-planned clips, slice 1; spec `docs/superpowers/specs/2026-11-23-video-studio-plan-mode-design.md`
+- Without a project (zero projects or the feature switched off) the start workspace shows; `renderEmptyProject`
+  (`video-studio-start.js`) empties the timeline and sets `vs-without-project` on `.vs-app`, which `renderUI` clears once
+  a project loads. With zero projects the page shows the card `[data-no-project]` with New project.
+  `TestDesktopVideoStudioStartMenuBrowser` asserts the card is visibly hit-testable at 1280x800 and 1910x760 in both
+  themes. A project without clips shows the ways to begin in `[data-preview-empty]` (`P.renderPreviewEmpty`).
+- Plan workspace (agent-planned clips, slice 1; spec `docs/superpowers/specs/2026-11-23-video-studio-plan-mode-design.md`
   §6) adds two globals, not `VideoStudioParts` members. `VideoStudioPlan` (`video-studio-plan.js`): `install(s)` (from
   `appRender`; host listeners with `s.abort.signal`), `sync(s)` (from `renderToolbar`: shows `[data-plan-switch]` only
   with an open project and `status.plan.enabled`, leaves plan mode otherwise and, in plan mode, loads the plan again on a
-  project change), `setMode(s, on)`, `switchMarkup(s)`, `view(s)`, `load(s, conditional)`, `flush(s)` (the window close guard awaits
-  it), `startAgent(s, body)`, `stopAgent(s)`, `dispose(s)` and the pure `totalSeconds(plan)` (Σ `use_seconds` minus the
-  blend overlaps). `VideoStudioPlanBoard` (`video-studio-plan-board.js`, DOM only, draws from `view(s)`):
-  `shellMarkup(s)`, `render(s, view)` (keeps the focused `[data-plan-key]` field, its caret and the scroll position),
-  `refresh(s, view)` (bottom bar and duration chips only), `renderIssues(s, view)`, `openStart`, `openRevise`.
-  - Mode: `s.planMode` is per window session (default edit, never stored). `.vs-plan-mode` on `.vs-app` hides the
-    monitor bar, stage, transport, source monitor, scopes, timeline, inspector and the edit group (undo, redo,
-    format); the board `[data-plan-board]` fills `.vs-center` and the library stays. `handleKeys` ignores editor
-    shortcuts in plan mode (dialogs and Escape still work). At 600 px or less the switch takes its own toolbar row.
+  project change), `setMode(s, on)`, `view(s)`, `load(s, conditional)`, `flush(s)` (the window close guard awaits it),
+  `startAgent(s, body)`, `stopAgent(s)`, `jobsChanged(s)`, `dispose(s)` and the pure `totalSeconds(plan)` (Σ `use_seconds`
+  minus the blend overlaps). `VideoStudioPlanBoard` (`video-studio-plan-board.js`, DOM only, draws from `view(s)`):
+  `render(s, view)` patches the page in place, so the focused field, its caret, the scroll position and a playing
+  narration stay; `placeIssues(view)`, `openStart`, `openRevise`.
+  - Mode: `s.planMode` is per window session (default edit, never stored) and follows the `plan` workspace. The board
+    `[data-plan-board]` replaces library, viewer, inspector and timeline; dialogs and Escape still work.
+    At 600 px or less the switch takes its own toolbar row.
   - Requests: GET `…/projects/{id}/plan` on entering plan mode (404 = empty state, or the unsupported state when
     `status.plan.supported` is false; 409 `plan_invalid` = the empty state with a damaged-plan notice, whose create
     sends `replace: true`). While `plan.status` is `planning` or `agent.state` is `running` the board is
@@ -4516,45 +4547,46 @@ buttons and menu popovers remain excluded from those gestures.
     when the card changes shape. One PUT with `If-Match` 800 ms after the last edit (one in flight; a newer edit saves
     after it). A 412/428, `file_conflict`, `plan_not_found`, `plan_invalid` or a 409 `plan_agent_running` shows a notice
     and reloads the plan; `project_size_limit`, a 403 (read-only) and other failures show their own notice. Issues from
-    every response render next to their field (`scene_id` picks the card, the code picks the slot, a missing slot falls
-    back to the card; plan-level issues go to their section or the header) and as the blocking count in the bottom bar,
-    text `tr(s, 'plan.issue.' + code, message)`. Read-only shows the board with every field disabled and no edit or
-    agent actions (only Try again on a failed load).
+    every response render at their place (`scene_id` picks the scene, the code picks the slot, a missing slot falls back
+    to the scene; title, prompt and narration issues stand in the scene's row, the others in the side panel with a link in
+    the row; plan-level issues go to their section) and as the blocking count in the bottom bar, text
+    `tr(s, 'plan.issue.' + code, message)`. Read-only shows the board with every field disabled and no edit or agent
+    actions (only Try again on a failed load).
   - Every board control uses `data-plan-*` attributes only (the shell's handlers react to `data-action`, `data-field`,
     `data-transition` and similar names). The modal close and cancel buttons are the exception: they carry
     `data-modal-close`, which the shared modal wiring needs. Strings are `videoStudio.plan.*` in all sixteen desktop
     locales.
-    Checks: `go test ./ui -run '(?i)DesktopVideoStudioPlan' -count=1` (strings) and
+    Checks: `go test ./ui -run '(?i)VideoStudioPlan' -count=1` (strings, issue places) and
     `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run '(?i)DesktopVideoStudioPlan' -count=1 -timeout 15m` (tour).
-- Voiceover (no new script; `video-studio-jobs.js`, `video-studio-plan.js`, `video-studio-plan-board.js`): the import-bar
-  `[data-action="open-voiceover"]` (`.vs-import-voice`, hidden unless `status.voiceover.available`) runs
+- Voiceover (`video-studio-jobs.js`, `video-studio-plan.js`, `video-studio-plan-board.js`): `[data-action="open-voiceover"]`
+  in the library's AI tab and the entry in the import menu show only with `status.voiceover.available` and run
   `P.openVoiceover(s)`. Its voices come from `P.loadVoices(s)` (`GET …/voices`, cached 60 s per window and shared with
   the board; `force` bypasses). Submit calls `P.createJob(s, {kind:'voiceover', text, voice}, …, placeVoiceover)`; the
-  hook places the asset with `addAssetToTrack(s, id, '', frame)` at the frame captured at submit, once the refresh
-  that loaded it ran. Board controls: `data-plan-field="audio.voice"`, `data-plan-action="voice"` / `"voice-all"`,
-  `data-plan-voice`, `data-plan-audio`, `data-plan-measured`. `voiceScene` runs `flush` first (a failed save starts
-  nothing), then posts `{kind, scene_id, text, voice}`; `voiceNext` runs the Read-all queue. `createJob` takes an
-  optional sixth argument `onFailed(error, job)`, called when polling rejects (including a 404); the board passes `lost`
-  to unlock the scene. Hiding the board (`board.hidden`) pauses its `<audio>` players. `renderJobs` calls
+  hook (only while `[data-voiceover-place]` is checked) places the asset with `addAssetToTrack(s, id, '', frame)` at the
+  frame captured at submit, once the refresh that loaded it ran. Board controls: `data-plan-field="audio.voice"`,
+  `data-plan-action="voice"` / `"voice-all"`, `data-plan-voice`, `data-plan-audio`, `data-plan-measured`. `voiceScene`
+  runs `flush` first (a failed save starts nothing), then posts `{kind, scene_id, text, voice}`; `voiceNext` runs the
+  Read-all queue. `createJob` takes an optional sixth argument `onFailed(error, job)`, called when polling rejects
+  (including a 404); the board passes `lost` to unlock the scene. A seventh, `onCreated(job)`, runs once the server
+  accepted the job. Hiding the board (`board.hidden`) pauses its `<audio>` players. `renderJobs` calls
   `VideoStudioPlan.jobsChanged(s)` after every job list change, which runs `refreshNarration`; the 412 narration-only
   rebase is in `save()`. Plan mode also maintains a bounded undo/redo stack (up to 30 snapshots across structural edits,
   selects, and coalesced field typing) with bar controls (`[data-plan-action="undo|redo|save"]`) and `Ctrl+S` immediate
   flush. Strings: `videoStudio.voiceover.*` and `videoStudio.plan.*`. Checks:
   `go test ./ui -run '(?i)DesktopVideoStudioVoiceoverStrings' -count=1` and
   `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run '(?i)DesktopVideoStudioPlanVoiceoverBrowser' -count=1 -timeout 15m`.
-- Audit hardening & studio UX additions:
+- Hardening and smaller contracts:
   - WebGL compositor uses a bounded global LRU target pool (`16` targets / `128 MiB`) and clears custom LUTs on restore;
     preview sync ramps WebAudio gain via `setTargetAtTime` (falling back to direct `.gain.value` on test stubs) and
     pre-seeks `near` video elements when ready.
-  - Export modal sends `quality` (`draft`..`master`), `audio_bitrate` (`128k`..`320k`), `normalize_audio` (`-14 LUFS`), and
-    `audio_only` (`.m4a` download); `P.exportCompositeFrame` (`[data-action="export-frame"]`) starts `frame_export` PNG renders;
+  - `P.exportCompositeFrame` (`video-studio-derive.js`, `[data-action="export-frame"]`) starts `frame_export` PNG renders;
     error mapping includes `budget_blocked`, `request_too_large`, `no_audio`, and `frame_export_failed`.
-  - Text overlays support `outline_color`/`outline_width` in canonical `text_style` (`OutlineColor`/`OutlineWidth`); range
-    comparison adds interactive split wipe (`data-range-view="split"`, `[data-range-wipe]`); effects library adds live
-    search (`s.fxSearch`, updating `[data-effects-groups]` in live DOM and falling back to full host writes on stub DOMs);
-    stage adds toggleable safe-area/center snap guides (`[data-action="safe-guides"]`, `[data-stage-guides]`); sliders carry
-    `data-default` for double-click reset; `VideoStudioEdit.slide` accepts linked clip arrays across tracks; Media Bin adds
-    multi-select (`s.selectedAssets`, `[data-media-batch]`) and `Enter` key placement; shortcuts include `Ctrl+S` (save),
+  - Text overlays support `outline_color`/`outline_width` in canonical `text_style` (`OutlineColor`/`OutlineWidth`); the
+    effects library searches live (`s.fxSearch` for effects, `s.txSearch` for transitions, updating
+    `[data-effects-groups]`); the view menu (`P.openViewMenu`) toggles safe area, title area and centre lines
+    (`P.toggleGuides`, `s.view.guides`, `[data-stage-guides]`); sliders and number fields carry `data-default` for the
+    reset; `VideoStudioEdit.slide` accepts linked clip arrays across tracks; the media bin has multi-select
+    (`s.selectedAssets`, `[data-media-batch]`) and `Enter` key placement; shortcuts include `Ctrl+S` (save),
     `Ctrl+Y` (redo), and keyframe strip `Ctrl+C`/`Ctrl+V`. Checks:
     `go test ./ui -run '(?i)DesktopVideoStudio|TestVideoStudio' -count=1` and `node --check ui/js/desktop/apps/video-studio*.js`.
 
