@@ -307,7 +307,7 @@
     .vs-app .vs-zoom-range { width: 84px; }
 }
 /* Phones: the heads carry one button, and overview, meter and the finer tools step back. */
-@container vs-app (max-width: 650px) {
+@container vs-app (max-width: 650px) or (max-height: 420px) {
     .vs-app .vs-timeline-panel { --vs-head-w: 44px; --vs-meter-w: 0px; --vs-overview-h: 0px; }
     .vs-app .vs-timeline-toolbar { flex-wrap: nowrap; justify-content: space-between; gap: 0; padding: 0 4px; }
     .vs-app .vs-timeline-toolbar .vs-icon-button { width: 40px; height: 40px; }

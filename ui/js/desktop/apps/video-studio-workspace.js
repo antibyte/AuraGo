@@ -19,7 +19,8 @@
     const writePref = (...args) => P.writePref(...args);
     // The app's own breakpoints; the stylesheets use the same widths.
     const PHONE = 650, NARROW = 920, COMPACT_HEIGHT = 820;
-    const isPhone = s => s.app.clientWidth <= PHONE;
+    // A phone on its side counts as well (video-studio-phone.js).
+    const isPhone = s => (P.isPhone ? P.isPhone(s) : s.app.clientWidth <= PHONE);
     const isNarrow = s => s.app.clientWidth <= NARROW;
 
     // ---- The choices this viewer keeps (localStorage). A damaged value falls back field by field. ----
