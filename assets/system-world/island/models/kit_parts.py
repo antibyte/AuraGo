@@ -44,7 +44,20 @@ def animate(obs, clips, fps=24):
     sc.frame_start = 0; sc.frame_set(0)
 
 
-def make(SET, OUT, LOOK, sheet, ground=lambda n: 0.0, distance=2.5):
+def art(name, obs):
+    """Preview only: ART=model/part=picture;... shows the pictures that the runtime puts on printed parts."""
+    for line in filter(None, os.environ.get('ART', '').split(';')):
+        who, file = line.split('='); model, part = who.split('/')
+        if model != name or part not in obs: continue
+        m = bpy.data.materials.new(who); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = .3; t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(file); nt.links.new(t.outputs[0], b.inputs['Base Color']); m.use_backface_culling = True
+        if part in ('marquee', 'backglass', 'screen'): nt.links.new(t.outputs[0], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 1.6
+        me = obs[part].data
+        for i, s in enumerate(me.materials):
+            if s.name.split('.')[0] in ('print', 'screen'): me.materials[i] = m
+
+
+def make(SET, OUT, LOOK, sheet, ground=lambda n: 0.0, distance=2.5, scene=None):
+    """`scene(name)` may build the surroundings (terrain): they shade the bake and the preview and are not exported."""
     pick = [p for p in os.environ.get('PROPS', '').split(',') if p] or list(SET); reset(); shift = 0; places = []
     for name in pick:
         if not LOOK: reset()
@@ -58,13 +71,13 @@ def make(SET, OUT, LOOK, sheet, ground=lambda n: 0.0, distance=2.5):
             bpy.context.view_layer.update(); all_ = list(obs.values()); corners = np.array([np.array(o.matrix_world @ __import__('mathutils').Vector(c)) for o in all_ for c in o.bound_box]); lo, hi = corners.min(0), corners.max(0)
             print('PROP', name, q, 'tris', sum(sum(len(f.vertices) - 2 for f in o.data.polygons) for o in all_), 'x', lo[0].round(2), hi[0].round(2), 'y', lo[2].round(2), hi[2].round(2), 'z', (-hi[1]).round(2), (-lo[1]).round(2))
             if LOOK:
-                shift += -lo[0]; places.append((hi[2], ))
+                art(name, obs); shift = 0 if scene else shift - lo[0]; places.append((hi[2], ))
                 for o in all_:
                     if not o.parent: o.location.x += shift
-                shift += hi[0] + .7
+                shift += hi[0] + .7; scene and scene(name)
             else:
                 if q == 0 and Mesh.plants: save_plants(f'{OUT}/{name}-plants.json')
-                g = ground(name); bake_ao(all_, distance=distance, samples=24, ground=g)
+                g = ground(name); extra = scene(name) if scene else []; bake_ao(all_, distance=distance, samples=24, ground=g); [bpy.data.objects.remove(o) for o in extra]
                 if K.clips: animate(obs, K.clips); path = f'{OUT}/{name}-lod{q}.glb'; bpy.ops.object.select_all(action='SELECT'); bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_yup=True, export_animations=True, export_animation_mode='ACTIONS', export_vertex_color='ACTIVE', export_all_vertex_colors=False); print('EXPORT', os.path.basename(path), 'KB', os.path.getsize(path) // 1024)
                 else: export(all_, f'{OUT}/{name}-lod{q}.glb')
                 [bpy.data.objects.remove(o) for o in all_]; [bpy.data.actions.remove(a) for a in list(bpy.data.actions)]
