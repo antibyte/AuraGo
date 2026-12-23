@@ -62,6 +62,8 @@ Memory retrieval, hygiene, indexing, and maintenance.
   graph's worker context. `Close` cancels and joins them before closing SQLite;
   serialize worker admission with cancellation and reject late index publication.
   Interrupted rows remain dirty for the next startup.
+- The vector store's `Close` cancels its shared query embedding requests and waits
+  for them.
 - Close the knowledge graph before the shared long-term embedding runtime.
   Verify `TestKGCloseCancelsSemanticStartup`, including validation, active
   embedding cancellation, reopen and post-close admission.
@@ -180,11 +182,29 @@ Memory retrieval, hygiene, indexing, and maintenance.
 
 - Runtime graph context searches propagate the caller context through lexical SQL,
   node/edge expansion and semantic embedding. Compatibility wrappers are bounded.
-  Shared query embeddings count active waiters: one cancellation releases only that
-  waiter; the last cancels the provider. Removed flights cannot be reused, and late
+  Graph query embeddings count active waiters: one cancellation releases only that
+  waiter; the last ends the graph's flight. Removed flights cannot be reused, and late
   completions cannot overwrite a newer flight or cache entry. Closing or replacing
   the index cancels flights and releases every waiter; preserve cache/timeout bounds.
   Verify `TestKGSemanticIndexReplacementCancelsOldQueryWaiters`.
+
+### Query embeddings
+
+- Search queries of long-term memory and the graph share one cache and one request per
+  text (`query_embedding.go`; the graph gets `QueryEmbeddingFunc` through
+  `EnableSemanticSearchSharedWithQueries`). Indexing and reindexing keep the separate
+  document function. The shared request belongs to no caller: it ends by its own 30 s
+  limit or `Close`, recovers provider panics without their value, and stores its
+  answer itself, so an answer nobody waits for is still cached. A vector is stored and
+  served only for the embedding fingerprint it was made with. Never log query text.
+- `QueryVectorWait` limits how long optional lookups wait for a vector, with one
+  deadline and counter per stage, as a context value. It never sets a deadline on the
+  caller's context: database work continues, a dead context stays a cancellation, and
+  the graph search falls back to lexical hits. `WarmQueryVectors` starts requests
+  without waiting; callers pass only the few texts they are about to search.
+- Verify `TestLateQueryEmbeddingIsCached`, `TestQueryEmbeddingNotCachedAcrossBackendChange`,
+  `TestQueryEmbeddingPanicBecomesError`, `TestVectorDBCloseEndsDetachedQueryEmbedding`
+  and `TestGraphQueriesShareLongTermQueryVector`.
 
 - Every knowledge-graph `LIKE` parameter is escaped with `dbutil.EscapeLike` or the equivalent package-local `escapeLike`, and its predicate carries `ESCAPE '\'`, so `%`, `_` and `\` in a query match literally. Lexical search ORs independently escaped terms and ranks relevance; context type exclusions precede FTS/LIKE/important-node limits. Semantic search keeps the full query and backfills past excluded nodes/edges before applying its result limit. Verify `TestKGSearchForContextLikeFallbackTreatsWildcardsLiterally`, `TestKGSearchLikeTreatsBackslashLiterally`, `TestKGContextExclusionsPrecedeLexicalLimit` and `TestKGSemanticExpandsPastExcludedCandidatesAndUsesFullQuery`.
 

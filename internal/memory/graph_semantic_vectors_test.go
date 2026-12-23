@@ -26,7 +26,7 @@ const kgValidationText = "knowledge graph semantic validation"
 // enableSemanticSearchWithCollection enables semantic search without the durable
 // vector cache, for tests that only care about the index.
 func (kg *KnowledgeGraph) enableSemanticSearchWithCollection(db *chromem.DB, embeddingFunc chromem.EmbeddingFunc, logger *slog.Logger) error {
-	return kg.enableSemanticSearch(db, embeddingFunc, nil, logger)
+	return kg.enableSemanticSearch(db, embeddingFunc, nil, nil, logger)
 }
 
 // kgVectorProvider records what it was asked to embed and can fail on a text.
@@ -72,7 +72,7 @@ func openPlainKG(t *testing.T, path string) *KnowledgeGraph {
 func startVectorKG(t *testing.T, path string, provider *kgVectorProvider, fingerprint func() string) *KnowledgeGraph {
 	t.Helper()
 	kg := openPlainKG(t, path)
-	if err := kg.enableSemanticSearch(chromem.NewDB(), provider.embed, fingerprint, kg.logger); err != nil {
+	if err := kg.enableSemanticSearch(chromem.NewDB(), provider.embed, nil, fingerprint, kg.logger); err != nil {
 		t.Fatal(err)
 	}
 	deadline := time.Now().Add(30 * time.Second)

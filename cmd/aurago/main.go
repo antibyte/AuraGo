@@ -501,6 +501,11 @@ func main() {
 
 	}
 
+	// A service with a private /tmp would download the token vocabulary again in
+	// the first chat after every restart.
+	promptspkg.SetTokenizerCacheDir(filepath.Join(cfg.Directories.DataDir, "tokenizer"))
+	promptspkg.WarmTokenEncoder()
+
 	// Truncate prompts.log on each startup so it only contains entries from the
 	// current process run. This must not depend on regular file logging.
 	if cfg.Logging.EnablePromptLog {
@@ -1078,7 +1083,7 @@ func main() {
 
 	// Enable semantic search if embeddings are enabled (kg was initialized earlier)
 	enableKGSemantic := func() {
-		if err := kg.EnableSemanticSearchShared(longTermMem.GetDB(), longTermMem.GetEmbeddingFunc(), longTermMem.EmbeddingFingerprint); err != nil {
+		if err := kg.EnableSemanticSearchSharedWithQueries(longTermMem.GetDB(), longTermMem.GetEmbeddingFunc(), longTermMem.QueryEmbeddingFunc(), longTermMem.EmbeddingFingerprint); err != nil {
 			appLog.Warn("Failed to enable KG semantic search", "error", err)
 			return
 		}
