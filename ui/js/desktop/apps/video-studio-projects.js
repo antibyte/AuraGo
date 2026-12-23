@@ -1,8 +1,9 @@
 (function () {
     'use strict';
 
-    // Project settings, the new-project dialog and the project manager ("All projects…": open, rename, duplicate, delete,
-    // and the versions of the open project).
+    // What the start page and the header do with projects: the dialogs for a new project and for the settings of the open one, rename,
+    // copy and delete of a stored project, the versions of a project, and the choice of a project for a clip of the Camera app.
+    // The page itself is in video-studio-start.js.
     const P = window.VideoStudioParts = window.VideoStudioParts || {};
     const { CANVASES } = P;
     const canonicalProject = (...args) => P.canonicalProject(...args);
@@ -16,7 +17,6 @@
     const loadProjects = (...args) => P.loadProjects(...args);
     const mutate = (...args) => P.mutate(...args);
     const openModal = (...args) => P.openModal(...args);
-    const renderEmptyProject = (...args) => P.renderEmptyProject(...args);
     const request = (...args) => P.request(...args);
     const saveProject = (...args) => P.saveProject(...args);
     const saveUntilClean = (...args) => P.saveUntilClean(...args);
@@ -25,34 +25,109 @@
     const switchProject = (...args) => P.switchProject(...args);
     const tr = (...args) => P.tr(...args);
     const Time = () => window.VideoStudioTime;
+    const projectURL = id => P.API + '/projects/' + encodeURIComponent(id);
 
+    // ---- Shapes, sizes and frame rates ----
+    // The four shapes of a project, as the start page and the dialogs offer them.
+    const RATIOS = [
+        { id: '16:9', shape: 16 / 9, name: ['shapeLandscape', 'Landscape'], use: ['shapeLandscapeUse', 'YouTube, television, web'] },
+        { id: '9:16', shape: 9 / 16, name: ['shapePortrait', 'Portrait'], use: ['shapePortraitUse', 'Reels, Shorts, Stories'] },
+        { id: '1:1', shape: 1, name: ['shapeSquare', 'Square'], use: ['shapeSquareUse', 'Feed and ads'] },
+        { id: '4:5', shape: 4 / 5, name: ['shapeFeed', 'Feed'], use: ['shapeFeedUse', 'Instagram, upright'] }
+    ];
     function rateValue(rate) { return rate.fps + (rate.ntsc ? ':ntsc' : ''); }
     function parseRate(value) { const [fps, ntsc] = String(value).split(':'); return { fps: Number(fps) || 30, ntsc: ntsc === 'ntsc' }; }
     function sizes(s) { return s.status && s.status.limits && s.status.limits.canvas_sizes || CANVASES.map(c => ({ width: c.width, height: c.height })); }
     function rates(s) { return s.status && s.status.limits && s.status.limits.frame_rates || Time().FRAME_RATES; }
-
-    function fieldsMarkup(s, values) {
-        const locale = P.uiLocale();
-        const formats = sizes(s).map(size => {
-            const key = (CANVASES.find(c => c.width === size.width && c.height === size.height) || {}).key;
-            const value = `${Number(size.width)}x${Number(size.height)}`;
-            return `<option value="${value}" ${value === values.size ? 'selected' : ''}>${esc(s, key ? tr(s, key, `${size.width} × ${size.height}`) : `${size.width} × ${size.height}`)}</option>`;
-        }).join('');
-        const rateOptions = rates(s).map(rate => `<option value="${esc(s, rateValue(rate))}" ${rateValue(rate) === values.rate ? 'selected' : ''}>${esc(s, Time().rateLabel(rate, locale))}</option>`).join('');
-        return `<label class="vs-field vs-field-wide"><span>${esc(s, tr(s, 'projectNameLabel', 'Project name'))}</span><input type="text" data-settings-name maxlength="120" required value="${esc(s, values.name)}"></label><div class="vs-field-row vs-settings-row"><label class="vs-field"><span>${esc(s, tr(s, 'format', 'Format'))}</span><select data-settings-size>${formats}</select></label><label class="vs-field"><span>${esc(s, tr(s, 'frameRate', 'Frame rate'))}</span><select data-settings-rate>${rateOptions}</select></label></div>`;
+    function ratioOf(width, height) {
+        const divide = (a, b) => (b ? divide(b, a % b) : a), w = Number(width) || 0, h = Number(height) || 0, by = divide(w, h);
+        return by ? w / by + ':' + h / by : '';
+    }
+    function ratioSizes(s, id) { return sizes(s).filter(size => ratioOf(size.width, size.height) === id); }
+    // The outline of a shape in its true proportion, at most `size` wide and three quarters of it high.
+    function shapeMarkup(shape, size) {
+        const width = Math.min(size, size * shape), height = width / shape, scale = Math.min(1, size * .74 / height);
+        return `<i class="vs-shape" style="width:${Math.round(width * scale)}px;height:${Math.round(height * scale)}px"></i>`;
     }
 
+    // ---- The dialog for a new project and for the settings ----
+    const closeButton = (s, attr = 'data-modal-close') => `<button type="button" class="vs-modal-close" ${attr} aria-label="${esc(s, tr(s, 'close', 'Close'))}" data-tip="${esc(s, tr(s, 'close', 'Close'))}" data-keys="Esc">${icon('close', 18)}</button>`;
+    function head(s, id, title, attr) { return `<header><h2 id="${id}-${esc(s, s.id)}">${esc(s, title)}</h2>${closeButton(s, attr)}</header>`; }
+    function closeModal(s) { s.q('[data-modal-host]').replaceChildren(); s.app.focus({ preventScroll: true }); }
+
+    function sizeOptions(s, id, current) {
+        const list = ratioSizes(s, id), value = size => `${Number(size.width)}x${Number(size.height)}`;
+        // A project of another tool may have a size the menu does not offer: it stays selectable.
+        if (ratioOf(current.width, current.height) === id && !list.some(size => value(size) === value(current))) list.unshift(current);
+        const short = size => Math.min(Number(size.width), Number(size.height)), wanted = Math.min(current.width, current.height);
+        const chosen = list.find(size => value(size) === value(current)) || list.find(size => short(size) === wanted) || list.find(size => short(size) === 1080) || list[0];
+        return list.map(size => `<option value="${value(size)}"${size === chosen ? ' selected' : ''}>${Number(size.width)} × ${Number(size.height)}</option>`).join('');
+    }
+    function rateName(rate) { return Time().rateLabel(rate, P.uiLocale()).replace(/\s*fps$/, ''); }
+    function hasNTSC(s, fps) { return rates(s).some(rate => rate.ntsc && Number(rate.fps) === fps); }
+    // values: { name, width, height, fps, ntsc }
+    function fieldsMarkup(s, values) {
+        const label = (key, fallback) => esc(s, tr(s, key, fallback)), id = name => `vs-${name}-${esc(s, s.id)}`;
+        const ratio = ratioOf(values.width, values.height), shapes = RATIOS.filter(item => item.id === ratio || ratioSizes(s, item.id).length), first = shapes.some(item => item.id === ratio) ? ratio : shapes.length && shapes[0].id;
+        const speeds = Array.from(new Set(rates(s).map(rate => Number(rate.fps)).concat(values.fps))).sort((a, b) => a - b);
+        const special = rates(s).filter(rate => rate.ntsc).sort((a, b) => a.fps - b.fps).map(rateName).join(' / ');
+        const ntsc = special ? `<button type="button" class="vs-text-button vs-ntsc" data-ntsc aria-pressed="${!!values.ntsc}" aria-label="NTSC, ${esc(s, special)}" data-tip="${esc(s, special)}"><i>${icon('check', 12)}</i>NTSC</button>` : '';
+        return `<div class="vs-modal-body">
+<label class="vs-dialog-field"><span>${label('colName', 'Name')}</span><input type="text" data-settings-name maxlength="120" value="${esc(s, values.name)}" placeholder="${label('untitled', 'Untitled project')}" autocomplete="off" spellcheck="false"></label>
+<div class="vs-dialog-field"><span id="${id('format')}">${label('format', 'Format')}</span><div class="vs-ratios" role="radiogroup" aria-labelledby="${id('format')}">${shapes.map(item => `<button type="button" role="radio" class="vs-ratio" data-ratio="${item.id}" aria-checked="${item.id === ratio}" tabindex="${item.id === first ? 0 : -1}"><span>${shapeMarkup(item.shape, 64)}</span><strong>${label(...item.name)}</strong><small>${item.id}</small></button>`).join('')}</div></div>
+<div class="vs-dialog-pair"><label class="vs-dialog-field"><span>${label('colResolution', 'Resolution')}</span><select data-settings-size>${sizeOptions(s, ratio, values)}</select></label>
+<div class="vs-dialog-field"><span id="${id('rate')}">${label('framesPerSecond', 'Frames per second')}</span>${ntsc}<div class="vs-segmented" role="radiogroup" aria-labelledby="${id('rate')}">${speeds.map(fps => `<button type="button" role="radio" data-rate="${fps}" aria-checked="${fps === values.fps}" tabindex="${fps === values.fps ? 0 : -1}">${esc(s, rateName({ fps, ntsc: values.ntsc && hasNTSC(s, fps) }))}</button>`).join('')}</div><input type="hidden" data-settings-rate value="${esc(s, rateValue(values))}"></div></div></div>`;
+    }
+    function footMarkup(s, key, fallback) { return `<footer><p class="vs-dialog-note" data-dialog-note role="status"></p><button type="button" class="vs-button" data-modal-close>${esc(s, tr(s, 'cancel', 'Cancel'))}</button><button type="submit" class="vs-primary">${esc(s, tr(s, key, fallback))}</button></footer>`; }
+    // Click, arrow keys, Home and End in the two rows of choices; `changed` is called after each one.
+    function wireFields(s, form, values, changed) {
+        const size = form.querySelector('[data-settings-size]'), rate = form.querySelector('[data-settings-rate]'), toggle = form.querySelector('[data-ntsc]');
+        const current = { width: values.width, height: values.height };
+        const read = () => { const [width, height] = size.value.split('x').map(Number); return width && height ? { width, height } : current; };
+        const mark = (button, focus) => {
+            button.parentElement.querySelectorAll('[role="radio"]').forEach(item => { item.setAttribute('aria-checked', String(item === button)); item.tabIndex = item === button ? 0 : -1; });
+            if (focus) button.focus({ preventScroll: true });
+        };
+        const choose = (button, focus) => {
+            if (button.dataset.ratio) { if (button.getAttribute('aria-checked') !== 'true') size.innerHTML = sizeOptions(s, button.dataset.ratio, read()); }
+            else setRate(Number(button.dataset.rate));
+            mark(button, focus);
+            if (changed) changed();
+        };
+        const setRate = fps => { rate.value = rateValue({ fps, ntsc: !!toggle && toggle.getAttribute('aria-pressed') === 'true' && hasNTSC(s, fps) }); };
+        form.addEventListener('click', event => {
+            const button = event.target.closest('[data-ratio], [data-rate]');
+            if (button) { choose(button, true); return; }
+            if (!event.target.closest('[data-ntsc]')) return;
+            const on = toggle.getAttribute('aria-pressed') !== 'true';
+            toggle.setAttribute('aria-pressed', String(on));
+            form.querySelectorAll('[data-rate]').forEach(item => { const fps = Number(item.dataset.rate); item.textContent = rateName({ fps, ntsc: on && hasNTSC(s, fps) }); });
+            setRate(parseRate(rate.value).fps);
+            if (changed) changed();
+        });
+        form.addEventListener('keydown', event => {
+            const button = event.target.closest('[role="radio"]'), step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+            if (!button || event.ctrlKey || event.metaKey || event.altKey || !step && event.key !== 'Home' && event.key !== 'End') return;
+            const list = Array.from(button.parentElement.querySelectorAll('[role="radio"]')), at = list.indexOf(button);
+            event.preventDefault();
+            choose(list[event.key === 'Home' ? 0 : event.key === 'End' ? list.length - 1 : (at + step + list.length) % list.length], true);
+        });
+        size.addEventListener('change', () => { if (changed) changed(); });
+    }
     function readFields(host) {
         const [width, height] = host.querySelector('[data-settings-size]').value.split('x').map(Number);
         return Object.assign({ name: host.querySelector('[data-settings-name]').value.trim().slice(0, 120), width, height }, parseRate(host.querySelector('[data-settings-rate]').value));
     }
 
     function openProjectSettings(s) {
-        if (!s.project || s.readonly) return;
+        if (!s.project || P.refuse(s)) return;
         const projectId = s.projectId, epoch = s.projectEpoch;
-        const values = { name: s.project.name || '', size: `${s.project.width}x${s.project.height}`, rate: rateValue({ fps: Number(s.project.fps) || 30, ntsc: !!s.project.ntsc }) };
-        const host = openModal(s, `<form class="vs-modal" data-settings-form role="dialog" aria-modal="true" aria-labelledby="vs-settings-title-${esc(s, s.id)}"><button type="button" class="vs-modal-close" data-modal-close aria-label="${esc(s, tr(s, 'close', 'Close'))}">${icon('close', 18)}</button><span class="vs-modal-icon">${icon('sliders', 22)}</span><h2 id="vs-settings-title-${esc(s, s.id)}">${esc(s, tr(s, 'projectSettingsTitle', 'Project settings'))}</h2><p>${esc(s, tr(s, 'projectSettingsIntro', 'Boxes keep their position relative to the frame when the format changes.'))}</p>${fieldsMarkup(s, values)}<div class="vs-modal-actions"><button type="button" data-modal-close>${esc(s, tr(s, 'cancel', 'Cancel'))}</button><button type="submit" class="vs-primary">${esc(s, tr(s, 'apply', 'Apply'))}</button></div></form>`);
-        host.querySelector('[data-settings-form]').addEventListener('submit', async event => {
+        const values = { name: s.project.name || '', width: Number(s.project.width) || 1920, height: Number(s.project.height) || 1080, fps: Number(s.project.fps) || 30, ntsc: !!s.project.ntsc };
+        const host = openModal(s, `<form class="vs-modal" data-settings-form role="dialog" aria-modal="true" aria-labelledby="vs-settings-title-${esc(s, s.id)}">${head(s, 'vs-settings-title', tr(s, 'projectSettingsTitle', 'Project settings'))}${fieldsMarkup(s, values)}${footMarkup(s, 'apply', 'Apply')}</form>`);
+        const form = host.querySelector('[data-settings-form]'), note = form.querySelector('[data-dialog-note]'), size = form.querySelector('[data-settings-size]');
+        wireFields(s, form, values, () => { note.textContent = size.value === `${values.width}x${values.height}` ? '' : tr(s, 'settingsKeepPlace', 'Clips keep their place in the picture.'); });
+        form.querySelector('[data-settings-name]').select();
+        form.addEventListener('submit', async event => {
             event.preventDefault();
             const next = readFields(host);
             host.replaceChildren();
@@ -81,46 +156,63 @@
         });
     }
 
-    async function openNewProject(s) {
-        if (s.readonly) return showNotice(s, 'readonly', 'Read-only mode prevents editing.', true);
+    // options: ratio ('9:16' …) is the shape chosen on the start page; plan opens the storyboard of the new project.
+    async function openNewProject(s, options = {}) {
+        if (P.refuse(s)) return;
         await P.flushArtwork(s);
         if (s.dirty && !(await saveUntilClean(s))) return;
         if (s.disposed) return;
-        const values = { name: tr(s, 'untitled', 'Untitled project'), size: '1920x1080', rate: '30' };
-        const host = openModal(s, `<form class="vs-modal" data-new-project-form role="dialog" aria-modal="true" aria-labelledby="vs-new-title-${esc(s, s.id)}"><button type="button" class="vs-modal-close" data-modal-close aria-label="${esc(s, tr(s, 'close', 'Close'))}">${icon('close', 18)}</button><span class="vs-modal-icon">${icon('plus', 22)}</span><h2 id="vs-new-title-${esc(s, s.id)}">${esc(s, tr(s, 'newProject', 'New project'))}</h2>${fieldsMarkup(s, values)}<div class="vs-modal-actions"><button type="button" data-modal-close>${esc(s, tr(s, 'cancel', 'Cancel'))}</button><button type="submit" class="vs-primary">${icon('plus', 16)}<span>${esc(s, tr(s, 'createProject', 'Create project'))}</span></button></div></form>`);
-        host.querySelector('[data-settings-name]').select();
-        host.querySelector('[data-new-project-form]').addEventListener('submit', async event => {
+        const wanted = ratioSizes(s, options.ratio), size = wanted.find(item => Math.min(item.width, item.height) === 1080) || wanted[0] || sizes(s).find(item => Number(item.width) === 1920 && Number(item.height) === 1080) || sizes(s)[0] || { width: 1920, height: 1080 };
+        const values = { name: '', width: Number(size.width), height: Number(size.height), fps: 30, ntsc: false };
+        const host = openModal(s, `<form class="vs-modal" data-new-project-form role="dialog" aria-modal="true" aria-labelledby="vs-new-title-${esc(s, s.id)}">${head(s, 'vs-new-title', tr(s, 'newProject', 'New project'))}${fieldsMarkup(s, values)}${options.plan ? footMarkup(s, 'createAndPlan', 'Create and plan') : footMarkup(s, 'createProject', 'Create project')}</form>`);
+        const form = host.querySelector('[data-new-project-form]'), note = form.querySelector('[data-dialog-note]');
+        wireFields(s, form, values);
+        // The dialog stays until the project is there: nothing typed is lost when the server refuses.
+        const working = on => form.querySelectorAll('button, input, select').forEach(control => { control.disabled = on; });
+        form.addEventListener('submit', async event => {
             event.preventDefault();
-            const next = readFields(host);
-            host.replaceChildren();
-            if (!next.name) return;
-            const settings = { width: next.width, height: next.height, fps: next.fps };
+            if (form.classList.contains('is-working')) return;
+            const next = readFields(host), settings = { width: next.width, height: next.height, fps: next.fps };
             if (next.ntsc) settings.ntsc = true;
-            try {
-                const created = await createProject(s, next.name, settings);
-                if (!created && s.cameraImportAwaitCreate && P.resumeCameraImport) P.resumeCameraImport(s);
+            form.classList.add('is-working');
+            note.classList.remove('is-error');
+            note.textContent = tr(s, 'creatingProject', 'Creating…');
+            working(true);
+            let created = false, failed = false;
+            try { created = await createProject(s, next.name || tr(s, 'untitled', 'Untitled project'), settings); }
+            catch (_) { failed = true; }
+            if (s.disposed) return;
+            if (failed && form.isConnected && !s.cameraImportAwaitCreate) {
+                form.classList.remove('is-working');
+                working(false);
+                note.classList.add('is-error');
+                note.textContent = tr(s, 'createFailed', 'Could not create the project.');
+                form.querySelector('[type="submit"]').focus({ preventScroll: true });
+                return;
             }
-            catch (_) {
-                showNotice(s, 'createFailed', 'Could not create the project.', true);
-                if (s.cameraImportAwaitCreate && P.resumeCameraImport) P.resumeCameraImport(s);
-            }
+            if (form.isConnected) closeModal(s);
+            if (failed) showNotice(s, 'createFailed', 'Could not create the project.', true);
+            if (created) { if (options.plan) P.setWorkspace(s, 'plan'); }
+            else if (s.cameraImportAwaitCreate && P.resumeCameraImport) P.resumeCameraImport(s);
         });
     }
 
-    // ---- Project manager ----
-
-    // The asset of the first visual clip in timeline order (earliest start, then track order): the manager's picture.
-    // Audio tracks, hidden tracks and disabled clips do not count.
+    // ---- What the lists say about a project ----
+    // The picture that stands for a project: its first picture clip in timeline order (earliest start, then track order), else the first
+    // picture in its media, else its first title. Audio tracks, hidden tracks and disabled clips do not count.
     function firstVisualAsset(project) {
-        let best = null;
+        const assets = (project && project.assets) || [], byId = new Map(assets.map(asset => [asset.id, asset])), artwork = asset => window.VideoStudioMedia.isArtwork(asset);
+        let picture = null, title = null;
         ((project && project.tracks) || []).forEach((track, index) => {
             if (track.kind === 'audio' || track.hidden) return;
             (track.clips || []).forEach(clip => {
-                if (clip.disabled) return;
-                if (!best || clip.start < best.start || (clip.start === best.start && index < best.index)) best = { start: clip.start, index, assetId: clip.asset_id };
+                const asset = clip.disabled ? null : byId.get(clip.asset_id), before = other => !other || clip.start < other.start || clip.start === other.start && index < other.index;
+                if (!asset || !asset.has_poster) return;
+                if (!artwork(asset)) { if (before(picture)) picture = { start: clip.start, index, asset }; }
+                else if (before(title)) title = { start: clip.start, index, asset };
             });
         });
-        return best ? (project.assets || []).find(asset => asset.id === best.assetId) || null : null;
+        return picture ? picture.asset : assets.find(asset => (asset.kind === 'video' || asset.kind === 'image') && asset.has_poster && !artwork(asset)) || (title ? title.asset : null);
     }
     function listedId(item) { return item.id || item.project_id || ''; }
     function storedItem(s, id) { return (s.projects || []).find(entry => listedId(entry) === id) || null; }
@@ -131,76 +223,44 @@
     }
     // The listed storage (only GET /projects?sizes=1 has it): '' when the server's capped size walk gave up.
     function storageText(item) { return item && typeof item.storage_bytes === 'number' ? P.formatBytes(item.storage_bytes, P.uiLocale()) || '0 B' : ''; }
-    function changedText(item) {
-        const date = item.updated_at ? new Date(item.updated_at) : null;
-        return date && date.getFullYear() > 1970 ? date.toLocaleString(P.uiLocale(), { dateStyle: 'medium', timeStyle: 'short' }) : '–';
+    function dateOf(value) { const date = value ? new Date(value) : null; return date && date.getFullYear() > 1970 ? date : null; }
+    const daysAgo = date => Math.round((new Date(date).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000);
+    const upper = text => text.charAt(0).toLocaleUpperCase(P.uiLocale()) + text.slice(1);
+    const dayMonth = date => date.toLocaleDateString(P.uiLocale(), { day: 'numeric', month: 'long', ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
+    // "2 hours ago", "Yesterday"; after a week the date.
+    function changedAgo(value) {
+        const date = dateOf(value);
+        if (!date) return '';
+        const seconds = Math.min(0, (date - Date.now()) / 1000), days = daysAgo(date);
+        try {
+            const words = new Intl.RelativeTimeFormat(P.uiLocale(), { numeric: 'auto' });
+            if (seconds > -60) return upper(words.format(0, 'second'));
+            if (seconds > -3600) return upper(words.format(Math.round(seconds / 60), 'minute'));
+            if (!days) return upper(words.format(Math.round(seconds / 3600), 'hour'));
+            return days > -7 ? upper(words.format(days, 'day')) : dayMonth(date);
+        } catch (_) { return date.toLocaleDateString(); }
     }
-    // encodeURIComponent leaves quotes and parentheses alone; a CSS url() must not see them.
-    function cssURL(url) { return url.replace(/['()]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase()); }
-    function projectRow(s, item) {
-        const id = listedId(item), current = id === s.projectId && !!s.project;
-        const project = current ? s.project : item.project || {};
-        const asset = firstVisualAsset(project);
-        const poster = asset && asset.has_poster ? cssURL(P.API + '/projects/' + encodeURIComponent(id) + '/media/' + encodeURIComponent(asset.id) + '/poster.jpg') : '';
-        const format = `${Number(project.width) || 0}×${Number(project.height) || 0} · ${Time().rateLabel(project, P.uiLocale())}`;
-        const length = Time().formatTime(window.VideoStudioTimeline.projectEnd(project), project);
-        const button = (attr, key, fallback, off, cls) => `<button type="button"${cls ? ` class="${cls}"` : ''} ${attr}="${esc(s, id)}"${off ? ' disabled' : ''}>${esc(s, tr(s, key, fallback))}</button>`;
-        return `<article class="vs-manager-row${current ? ' is-current' : ''}" role="listitem" data-manager-row="${esc(s, id)}"${current ? ' aria-current="true"' : ''}>`
-            + `<span class="vs-manager-poster"${poster ? ` style="background-image:url('${esc(s, poster)}')"` : ''}>${poster ? '' : icon('film', 22)}</span>`
-            + `<span class="vs-manager-main"><strong>${esc(s, storedName(s, item))}</strong><small>${esc(s, format)} · ${esc(s, length)}</small><small>${esc(s, tr(s, 'colStorage', 'Storage'))}: ${esc(s, storageText(item) || '–')} · ${esc(s, tr(s, 'colChanged', 'Last change'))}: ${esc(s, changedText(item))}</small></span>`
-            + `<span class="vs-manager-actions">${button('data-manager-open', 'openProject', 'Open', current)}${button('data-manager-rename', 'rename', 'Rename', s.readonly)}${button('data-manager-duplicate', 'duplicate', 'Duplicate', s.readonly)}${button('data-manager-delete', 'delete', 'Delete', s.readonly, 'vs-danger')}</span></article>`;
+    // "Today, 14:32", "Yesterday, 09:10"; before that the date with the time.
+    function dayAndTime(value) {
+        const date = dateOf(value);
+        if (!date) return '';
+        const days = daysAgo(date), time = date.toLocaleTimeString(P.uiLocale(), { hour: '2-digit', minute: '2-digit' });
+        try { return (days > -2 ? upper(new Intl.RelativeTimeFormat(P.uiLocale(), { numeric: 'auto' }).format(Math.min(0, days), 'day')) : dayMonth(date)) + ', ' + time; }
+        catch (_) { return date.toLocaleString(); }
     }
-    function closeModal(s) { s.q('[data-modal-host]').replaceChildren(); s.app.focus({ preventScroll: true }); }
-    function managerRows(s) { return (s.projects || []).map(item => projectRow(s, item)).join('') || `<p class="vs-hint">${esc(s, tr(s, 'noProjectsYet', 'No projects yet.'))}</p>`; }
-    // All projects: poster, name, format, length, storage and last change, with open, rename, duplicate and delete; the
-    // versions of the open project below. `listed` reuses the list that was just loaded instead of asking for the sizes again.
-    async function openProjectManager(s, listed) {
+    // "1:08", or "Empty" for a project without clips.
+    function lengthText(s, project) { return !(project.tracks || []).some(track => (track.clips || []).length) ? tr(s, 'projectEmpty', 'Empty') : Time().clockSeconds(P.T().projectEnd(project) / Time().rate(project)); }
+
+    // "All projects" is the start page: it comes up with the list that is known and asks for the storage sizes.
+    async function openProjectManager(s) {
         if (s.disposed || s.featureDisabled) return null;
-        if (!listed) { try { await loadProjects(s, { sizes: true }); } catch (_) { /* the last list stays */ } }
-        if (s.disposed) return null;
-        const versions = s.projectId && s.project ? '' : `<p class="vs-hint">${esc(s, tr(s, 'versionsOpenFirst', 'Open this project to manage its versions.'))}</p>`;
-        const host = openModal(s, `<section class="vs-modal vs-manager" role="dialog" aria-modal="true" aria-labelledby="vs-manager-title-${esc(s, s.id)}" data-manager><button type="button" class="vs-modal-close" data-modal-close aria-label="${esc(s, tr(s, 'close', 'Close'))}">${icon('close', 18)}</button><h2 id="vs-manager-title-${esc(s, s.id)}">${esc(s, tr(s, 'projectManagerTitle', 'All projects'))}</h2><p>${esc(s, tr(s, 'projectManagerIntro', 'Open, rename, duplicate or delete projects. Storage includes media, exports and versions.'))}</p><div class="vs-manager-list" role="list">${managerRows(s)}</div><section class="vs-manager-versions" data-manager-versions>${versions}</section><div class="vs-modal-actions"><button type="button" data-modal-close>${esc(s, tr(s, 'close', 'Close'))}</button></div></section>`);
-        // The listener sits on the dialog, not on the modal host the other dialogs share, so it goes away with it.
-        const dialog = host.querySelector('[data-manager]');
-        dialog.addEventListener('click', event => handleManagerClick(s, event));
-        (dialog.querySelector('.vs-manager-actions button:not(:disabled)') || dialog.querySelector('.vs-modal-close')).focus();
-        if (s.projectId && s.project) renderVersions(s, dialog).catch(() => {});
-        return dialog;
+        if (s.workspace === 'start') P.closePopovers(s);
+        else if (!P.setWorkspace(s, 'start')) return null;
+        await P.refreshStart(s);
+        return s.disposed ? null : s.q('[data-manager]');
     }
-    // Shows the current project list in the open manager (after a background copy finished), keeping its versions panel.
-    function refreshManagerList(s) {
-        const list = s.q('[data-modal-host] [data-manager] .vs-manager-list');
-        if (list) list.innerHTML = managerRows(s);
-    }
-    function handleManagerClick(s, event) {
-        const button = event.target.closest('[data-manager-open],[data-manager-rename],[data-manager-duplicate],[data-manager-delete]');
-        if (!button || button.disabled) return;
-        const { managerOpen, managerRename, managerDuplicate, managerDelete } = button.dataset;
-        if (managerOpen) { closeModal(s); switchProject(s, managerOpen).catch(() => {}); }
-        else if (managerRename) openRenameStoredProject(s, managerRename);
-        else if (managerDuplicate) openDuplicateProject(s, managerDuplicate);
-        else if (managerDelete) deleteStoredProject(s, managerDelete).catch(() => {});
-    }
-    // A dialog opened from the manager returns to it when it is cancelled.
-    function backToManager(s, host) { host.querySelectorAll('[data-modal-close]').forEach(button => button.addEventListener('click', () => { openProjectManager(s, true).catch(() => {}); }, { once: true })); }
-    function openRenameStoredProject(s, id) {
-        const item = storedItem(s, id);
-        if (!item || s.disposed) return;
-        if (s.readonly) { showNotice(s, 'readonly', 'Read-only mode prevents editing.', true); return; }
-        const current = storedName(s, item);
-        const host = openModal(s, `<form class="vs-modal" data-rename-form role="dialog" aria-modal="true" aria-labelledby="vs-rename-title-${esc(s, s.id)}"><button type="button" class="vs-modal-close" data-modal-close aria-label="${esc(s, tr(s, 'close', 'Close'))}">${icon('close', 18)}</button><span class="vs-modal-icon">${icon('edit', 22)}</span><h2 id="vs-rename-title-${esc(s, s.id)}">${esc(s, tr(s, 'renameProjectTitle', 'Rename project'))}</h2><label class="vs-field vs-field-wide"><span>${esc(s, tr(s, 'projectNameLabel', 'Project name'))}</span><input type="text" data-rename-input maxlength="120" required value="${esc(s, current)}"></label><div class="vs-modal-actions"><button type="button" data-modal-close>${esc(s, tr(s, 'cancel', 'Cancel'))}</button><button type="submit" class="vs-primary">${esc(s, tr(s, 'apply', 'Apply'))}</button></div></form>`);
-        backToManager(s, host);
-        const input = host.querySelector('[data-rename-input]');
-        input.select();
-        host.querySelector('[data-rename-form]').addEventListener('submit', async event => {
-            event.preventDefault();
-            const value = input.value.trim().slice(0, 120);
-            closeModal(s);
-            if (s.disposed) return;
-            if (value && value !== current) await renameStoredProject(s, id, value);
-            if (!s.disposed) openProjectManager(s).catch(() => {});
-        });
-    }
+
+    // ---- Rename, delete ----
     // The open project is renamed through the normal edit and save path (one undo step). Another project's document is
     // read and saved again with the new name, with the If-Match of the copy just read.
     async function renameStoredProject(s, id, name) {
@@ -208,15 +268,12 @@
             if (id === s.projectId && s.project) {
                 if (!mutate(s, 'rename', project => { project.name = name; })) throw new Error('rename_refused');
                 // A failed save explains itself (its notice or the conflict choices).
-                if (!(await saveUntilClean(s))) return false;
-            } else {
-                const url = P.API + '/projects/' + encodeURIComponent(id);
-                const stored = await request(url, { signal: s.abort.signal });
-                const project = hydrateProject(s, stored.body.project || stored.body);
-                project.name = name;
-                await request(url, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'If-Match': stored.etag }, body: JSON.stringify(canonicalProject(project)), signal: s.abort.signal });
+                return !!(await saveUntilClean(s));
             }
-            showNotice(s, 'projectRenamed', 'Project renamed.', false);
+            const stored = await request(projectURL(id), { signal: s.abort.signal });
+            const project = hydrateProject(s, stored.body.project || stored.body);
+            project.name = name;
+            await request(projectURL(id), { method: 'PUT', headers: { 'Content-Type': 'application/json', 'If-Match': stored.etag }, body: JSON.stringify(canonicalProject(project)), signal: s.abort.signal });
             return true;
         } catch (_) {
             if (!s.disposed) showNotice(s, 'renameFailed', 'The project could not be renamed.', true);
@@ -237,201 +294,208 @@
         Object.assign(s, { projectId: '', project: null, etag: '', desktopPath: '', savedProject: null, dirty: false, conflict: false, conflictPromise: null, saveError: '', history: [], redo: [], textBefore: null, jobs: [], selectedClipId: '', selectedAssetId: '', mediaFolder: '', frame: 0 });
         s.artworkRevision++;
     }
-    // Opens the first remaining project, or shows the empty state when there is none (or it cannot be opened).
-    async function openFirstProject(s) {
-        const next = (s.projects || [])[0];
-        if (next) {
-            try { await loadProject(s, listedId(next)); } catch (_) { showNotice(s, 'loadFailed', 'Could not open this project.', true); }
-        }
-        if (s.project || s.disposed) return;
-        renderEmptyProject(s);
-        P.renderFilters(s);
-        P.renderToolbar(s);
-        P.renderJobs(s);
-    }
-    // Deletes a project after a confirm that names its size; the server cancels the project's running tasks. Deleting the
-    // open project opens the first remaining one, or the empty state when none is left. The manager shows the new list.
-    async function deleteStoredProject(s, id) {
+    // Deletes a project after a question that names it and what is lost; the server cancels its running tasks. The page stays: with the
+    // open project gone no project is open. Answers whether the project is gone. `started` runs after the yes.
+    async function deleteStoredProject(s, id, started) {
         const item = storedItem(s, id);
-        if (!item || s.disposed) return;
-        if (s.readonly) { showNotice(s, 'readonly', 'Read-only mode prevents editing.', true); return; }
+        if (!item || s.disposed || P.refuse(s)) return false;
         const name = storedName(s, item), size = storageText(item);
         const copy = size
             ? fill(tr(s, 'deleteProjectCopy', '{{name}} and its {{size}} (media, exports and versions) are deleted. Running tasks are cancelled. This cannot be undone.'), { name, size })
             : fill(tr(s, 'deleteProjectCopyUnknown', '{{name}} and all its media, exports and versions are deleted. Running tasks are cancelled. This cannot be undone.'), { name });
-        if (!(await s.ctx.confirmDialog(tr(s, 'deleteProjectTitle', 'Delete this project?'), copy)) || s.disposed) return;
+        if (!(await s.ctx.confirmDialog(tr(s, 'deleteProjectTitle', 'Delete this project?'), copy)) || s.disposed) return false;
+        if (started) started();
         if (id === s.projectId) {
             // A save that is still running would answer 404 after the delete; let it finish first.
             clearTimeout(s.autosaveTimer);
             if (s.savePromise) await s.savePromise.catch(() => {});
         }
         try {
-            await request(P.API + '/projects/' + encodeURIComponent(id), { method: 'DELETE', signal: s.abort.signal });
+            await request(projectURL(id), { method: 'DELETE', signal: s.abort.signal });
         } catch (error) {
-            // Deleted elsewhere already: the new list drops it like a delete from here.
-            if (error.status !== 404) { if (!s.disposed) showNotice(s, 'projectDeleteFailed', 'The project could not be deleted.', true); return; }
+            // Deleted elsewhere already: the list drops it like a delete from here.
+            if (error.status !== 404) { if (!s.disposed) showNotice(s, 'projectDeleteFailed', 'The project could not be deleted.', true); return false; }
         }
-        if (s.disposed) return;
-        const wasOpen = id === s.projectId;
-        if (wasOpen) leaveDeletedProject(s);
-        try { await loadProjects(s, { sizes: true }); } catch (_) { s.projects = (s.projects || []).filter(entry => listedId(entry) !== id); }
-        if (s.disposed) return;
-        if (wasOpen) await openFirstProject(s);
-        if (s.disposed) return;
+        if (s.disposed) return false;
+        s.projects = (s.projects || []).filter(entry => listedId(entry) !== id);
+        if (id === s.projectId) {
+            leaveDeletedProject(s);
+            P.renderEmptyProject(s);
+            P.renderFilters(s);
+            P.renderToolbar(s);
+            P.renderJobs(s);
+        }
         showNotice(s, 'projectDeleted', 'Project deleted.', false);
-        openProjectManager(s, true).catch(() => {});
+        return true;
     }
 
-    // ---- Duplicate ----
-
+    // ---- Copy ----
     const DUPLICATE_TEXT = { duplicateTooLarge: 'The copy would exceed this project\'s storage limit.', duplicateNoSpace: 'There is not enough free disk space for the copy.', duplicateFailed: 'The project could not be copied.' };
     function duplicateKey(code) { return code === 'duplicate_quota' ? 'duplicateTooLarge' : code === 'insufficient_disk_space' ? 'duplicateNoSpace' : 'duplicateFailed'; }
     // Polls one job of any project until it ends; the jobs part's pollJob is bound to the open project. Returns the job,
     // or null when the editor closed.
-    async function watchJob(s, jobId) {
-        while (!s.disposed) {
+    async function watchJob(s, jobId, progress) {
+        for (let round = 0; !s.disposed; round++) {
             const response = await request(P.API + '/jobs/' + encodeURIComponent(jobId), { signal: s.abort.signal });
             const job = response.body.job || response.body;
             if (P.TERMINAL.includes(job.status)) return job;
-            await new Promise(resolve => window.setTimeout(resolve, 1200));
+            if (progress) progress(Number(job.progress) || 0);
+            await new Promise(resolve => window.setTimeout(resolve, round < 4 ? 400 : 1200));
         }
         return null;
     }
-    // Copies a saved project (project file, media and posters) in a background job. The size is shown first; the server
-    // checks the quota and the free space.
+    function copyName(s, name) { return fill(tr(s, 'duplicateNameDefault', '{{name}} (copy)'), { name }).slice(0, 120); }
+    // Copies a stored project (its document, media and posters) in a background job and answers the id of the copy, '' when there is
+    // none. The server checks the quota and the free space.
+    async function duplicateProject(s, id, name, progress) {
+        // The server copies what is saved.
+        if (id === s.projectId && s.project) { await P.flushArtwork(s); if (s.dirty && !(await saveUntilClean(s))) return ''; }
+        let code = '';
+        try {
+            const response = await request(projectURL(id) + '/jobs', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': P.idempotencyKey() }, body: JSON.stringify({ kind: 'duplicate', name }), signal: s.abort.signal });
+            const job = response.body.job || response.body;
+            // The jobs list of the open project may show the copy too; the notice below is its only announcement.
+            s.notifiedJobs.add(job.id);
+            const done = await watchJob(s, job.id, progress);
+            if (!done || s.disposed || done.status === 'cancelled') return '';
+            if (done.status === 'succeeded') {
+                const copy = done.result && done.result.project_id || '';
+                showNotice(s, 'duplicateDone', 'Project copied.', false, copy ? { action: { label: tr(s, 'openProject', 'Open'), run: () => switchProject(s, copy).catch(() => {}) } } : undefined);
+                return copy || 'copied';
+            }
+            code = done.error;
+        } catch (error) { code = error.body && error.body.code; }
+        if (!s.disposed) { const key = duplicateKey(code); showNotice(s, key, DUPLICATE_TEXT[key], true); }
+        return '';
+    }
+    // On the start page the copy is named in a card beside its original, elsewhere in a dialog. The size is shown first.
     function openDuplicateProject(s, id) {
-        const item = storedItem(s, id);
-        if (!item || s.disposed) return;
-        if (s.readonly) { showNotice(s, 'readonly', 'Read-only mode prevents editing.', true); return; }
-        const name = storedName(s, item), size = storageText(item);
-        const copy = size
-            ? fill(tr(s, 'duplicateCopy', 'Copies the project file, its media and posters. Exports, previews and versions are not copied. The copy needs {{size}}.'), { size })
-            : tr(s, 'duplicateCopyUnknown', 'Copies the project file, its media and posters. Exports, previews and versions are not copied. The size of the copy could not be measured.');
-        const host = openModal(s, `<form class="vs-modal" data-duplicate-form role="dialog" aria-modal="true" aria-labelledby="vs-duplicate-title-${esc(s, s.id)}"><button type="button" class="vs-modal-close" data-modal-close aria-label="${esc(s, tr(s, 'close', 'Close'))}">${icon('close', 18)}</button><span class="vs-modal-icon">${icon('copy', 22)}</span><h2 id="vs-duplicate-title-${esc(s, s.id)}">${esc(s, tr(s, 'duplicateTitle', 'Duplicate project'))}</h2><p data-duplicate-size>${esc(s, copy)}</p><label class="vs-field vs-field-wide"><span>${esc(s, tr(s, 'duplicateNameLabel', 'Name of the copy'))}</span><input type="text" data-duplicate-name maxlength="120" required value="${esc(s, fill(tr(s, 'duplicateNameDefault', '{{name}} (copy)'), { name }).slice(0, 120))}"></label><div class="vs-modal-actions"><button type="button" data-modal-close>${esc(s, tr(s, 'cancel', 'Cancel'))}</button><button type="submit" class="vs-primary">${icon('copy', 16)}<span>${esc(s, tr(s, 'duplicateStart', 'Duplicate'))}</span></button></div></form>`);
-        backToManager(s, host);
-        const input = host.querySelector('[data-duplicate-name]');
+        const item = storedItem(s, id) || (id && id === s.projectId ? { id, project: s.project } : null);
+        if (!item || s.disposed || P.refuse(s)) return;
+        if (s.workspace === 'start' && P.startCopy(s, id)) return;
+        const text = entry => (storageText(entry)
+            ? fill(tr(s, 'duplicateCopy', 'Copies the project file, its media and posters. Exports, previews and versions are not copied. The copy needs {{size}}.'), { size: storageText(entry) })
+            : tr(s, 'duplicateCopyUnknown', 'Copies the project file, its media and posters. Exports, previews and versions are not copied. The size of the copy could not be measured.'));
+        const host = openModal(s, `<form class="vs-modal" data-duplicate-form role="dialog" aria-modal="true" aria-labelledby="vs-duplicate-title-${esc(s, s.id)}">${head(s, 'vs-duplicate-title', tr(s, 'duplicateTitle', 'Duplicate project'))}<div class="vs-modal-body"><label class="vs-dialog-field"><span>${esc(s, tr(s, 'duplicateNameLabel', 'Name of the copy'))}</span><input type="text" data-duplicate-name maxlength="120" required value="${esc(s, copyName(s, storedName(s, item)))}" autocomplete="off" spellcheck="false"></label><p class="vs-dialog-text" data-duplicate-size>${esc(s, text(item))}</p></div>${footMarkup(s, 'duplicateStart', 'Duplicate')}</form>`);
+        const form = host.querySelector('[data-duplicate-form]'), input = form.querySelector('[data-duplicate-name]');
         input.select();
-        host.querySelector('[data-duplicate-form]').addEventListener('submit', event => {
+        // The list of the header has no sizes yet.
+        if (!storageText(item)) loadProjects(s, { sizes: true }).then(() => { const size = form.querySelector('[data-duplicate-size]'), entry = storedItem(s, id); if (size.isConnected && entry) size.textContent = text(entry); }).catch(() => {});
+        form.addEventListener('submit', event => {
             event.preventDefault();
-            const copyName = input.value.trim().slice(0, 120);
+            const name = input.value.trim().slice(0, 120);
             closeModal(s);
-            if (copyName && !s.disposed) duplicateProject(s, id, copyName).catch(() => {});
+            if (!name || s.disposed || s.workspace === 'start' && P.startCopy(s, id, name)) return;
+            showNotice(s, 'duplicateStarted', 'The copy is being created. It appears in the project list when it is ready.', false);
+            duplicateProject(s, id, name).then(copy => { if (copy && !s.disposed) loadProjects(s).catch(() => {}); }).catch(() => {});
         });
     }
-    async function duplicateProject(s, id, name) {
-        let job;
-        try {
-            const response = await request(P.API + '/projects/' + encodeURIComponent(id) + '/jobs', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': P.idempotencyKey() }, body: JSON.stringify({ kind: 'duplicate', name }), signal: s.abort.signal });
-            job = response.body.job || response.body;
-        } catch (error) {
-            if (s.disposed) return;
-            const key = duplicateKey(error.body && error.body.code);
-            showNotice(s, key, DUPLICATE_TEXT[key], true);
-            openProjectManager(s, true).catch(() => {});
-            return;
-        }
-        // The jobs list of the open project may show the copy too; the notices below are its only announcement.
-        s.notifiedJobs.add(job.id);
-        showNotice(s, 'duplicateStarted', 'The copy is being created. It appears in the project list when it is ready.', false);
-        openProjectManager(s, true).catch(() => {});
-        try {
-            const done = await watchJob(s, job.id);
-            if (!done || s.disposed) return;
-            if (done.status === 'succeeded') {
-                await loadProjects(s, { sizes: true }).catch(() => {});
-                if (s.disposed) return;
-                refreshManagerList(s);
-                showNotice(s, 'duplicateDone', 'Project copied.', false);
-            } else if (done.status !== 'cancelled') {
-                const key = duplicateKey(done.error);
-                showNotice(s, key, DUPLICATE_TEXT[key], true);
-            }
-        } catch (_) {
-            if (!s.disposed) showNotice(s, 'duplicateFailed', DUPLICATE_TEXT.duplicateFailed, true);
-        }
-    }
 
-    // ---- Versions of the open project ----
-
+    // ---- Versions of a project ----
     const VERSION_KINDS = { auto: ['versionAuto', 'Automatic'], manual: ['versionManual', 'Saved version'], before_restore: ['versionBeforeRestore', 'Before restore'] };
     const RESTORE_TEXT = { versionNotFound: 'That version no longer exists.', versionMediaGone: 'This version uses media that was removed.', versionImportBusy: 'Media is still being imported. Try again when it is ready.', projectStorageFull: 'This project has reached its storage limit. Remove media or use another project.', versionRestoreFailed: 'The version could not be restored.' };
+    // The versions of the open project, or of the stored project `id`: a dialog over the page that is shown.
+    function openVersions(s, id) {
+        const target = id || s.projectId, item = storedItem(s, target) || (target && target === s.projectId ? { id: target, project: s.project } : null);
+        if (!item || s.disposed || s.featureDisabled) return null;
+        const off = s.readonly ? ' disabled' : '';
+        const host = openModal(s, `<section class="vs-modal vs-versions" role="dialog" aria-modal="true" aria-labelledby="vs-versions-title-${esc(s, s.id)}" data-manager-versions data-versions-of="${esc(s, target)}">${head(s, 'vs-versions-title', tr(s, 'versionsTitle', 'Versions'))}<div class="vs-modal-body"><p class="vs-dialog-text">${esc(s, storedName(s, item))}</p><form class="vs-version-form" data-version-form><input type="text" data-version-label maxlength="120" placeholder="${esc(s, tr(s, 'versionLabel', 'Label (optional)'))}" aria-label="${esc(s, tr(s, 'versionLabel', 'Label (optional)'))}" autocomplete="off"${off}><button type="submit" class="vs-button"${off}>${icon('save', 18)}<span>${esc(s, tr(s, 'saveVersion', 'Save version now'))}</span></button></form><div class="vs-version-list" data-version-list aria-busy="true">${'<i class="vs-version-wait"></i>'.repeat(3)}</div></div></section>`);
+        const dialog = host.querySelector('[data-manager-versions]');
+        if (s.readonly) dialog.querySelector('.vs-modal-close').focus({ preventScroll: true });
+        dialog.querySelector('[data-version-form]').addEventListener('submit', event => {
+            event.preventDefault();
+            const button = event.target.querySelector('[type="submit"]');
+            button.disabled = true;
+            saveVersion(s, dialog, dialog.querySelector('[data-version-label]').value).catch(() => {}).then(() => { button.disabled = s.readonly; });
+        });
+        dialog.addEventListener('click', event => {
+            const button = event.target.closest('[data-version-restore]');
+            if (button && !button.disabled) restoreVersion(s, button.dataset.versionRestore, dialog).catch(() => {});
+        });
+        renderVersions(s, dialog).catch(() => {});
+        return dialog;
+    }
     function versionRow(s, version) {
-        const kind = tr(s, ...(VERSION_KINDS[version.kind] || VERSION_KINDS.auto));
-        const date = new Date(version.created_at);
-        const facts = [version.label ? kind : '', Number.isNaN(date.getTime()) ? '' : date.toLocaleString(P.uiLocale(), { dateStyle: 'medium', timeStyle: 'short' }), P.formatBytes(version.size_bytes, P.uiLocale())].filter(Boolean).join(' · ');
-        return `<li class="vs-version-row" data-version-row="${esc(s, version.id)}"><span class="vs-version-main"><strong>${esc(s, version.label || kind)}</strong><small>${esc(s, facts)}</small></span><button type="button" data-version-restore="${esc(s, version.id)}"${s.readonly ? ' disabled' : ''}>${esc(s, tr(s, 'restoreVersion', 'Restore'))}</button></li>`;
+        const kind = tr(s, ...(VERSION_KINDS[version.kind] || VERSION_KINDS.auto)), when = dayAndTime(version.created_at);
+        const facts = [kind, version.label ? when : '', P.formatBytes(version.size_bytes, P.uiLocale())].filter(Boolean).join(', ');
+        return `<li data-version-row="${esc(s, version.id)}"><div><strong>${esc(s, version.label || when || kind)}</strong><small>${esc(s, facts)}</small></div><button type="button" class="vs-button is-dense" data-version-restore="${esc(s, version.id)}"${s.readonly ? ' disabled' : ''}>${esc(s, tr(s, 'restoreVersion', 'Restore'))}</button></li>`;
     }
     // Automatic, manual and before-restore copies of the saved document, newest first (the server lists the oldest first).
-    async function renderVersions(s, host) {
-        const panel = host && host.querySelector('[data-manager-versions]');
-        if (!panel || !s.projectId || !s.project) return;
-        const projectId = s.projectId, epoch = s.projectEpoch;
-        const title = `<h3>${esc(s, tr(s, 'versionsTitle', 'Versions'))} · ${esc(s, s.project.name || tr(s, 'untitled', 'Untitled project'))}</h3>`;
-        let versions;
-        try {
-            versions = (await request(P.API + '/projects/' + encodeURIComponent(projectId) + '/versions', { signal: s.abort.signal })).body.versions || [];
-        } catch (_) {
-            if (panel.isConnected) panel.innerHTML = `${title}<p class="vs-hint">${esc(s, tr(s, 'versionsUnavailable', 'Versions could not be loaded.'))}</p>`;
-            return;
-        }
-        if (!panel.isConnected || s.disposed || epoch !== s.projectEpoch || projectId !== s.projectId) return;
-        const rows = versions.slice().reverse().map(version => versionRow(s, version)).join('');
-        const off = s.readonly ? ' disabled' : '';
-        panel.innerHTML = `${title}<form class="vs-version-form" data-version-form><label class="vs-field"><span>${esc(s, tr(s, 'versionLabel', 'Label (optional)'))}</span><input type="text" data-version-label maxlength="120"${off}></label><button type="submit"${off}>${esc(s, tr(s, 'saveVersion', 'Save version now'))}</button></form>${rows ? `<ul class="vs-version-list">${rows}</ul>` : `<p class="vs-hint">${esc(s, tr(s, 'versionsEmpty', 'No versions yet.'))}</p>`}`;
-        panel.querySelector('[data-version-form]').addEventListener('submit', event => {
-            event.preventDefault();
-            event.target.querySelector('[type="submit"]').disabled = true;
-            saveVersion(s, host, panel.querySelector('[data-version-label]').value).catch(() => {});
-        });
-        panel.querySelectorAll('[data-version-restore]').forEach(button => button.addEventListener('click', () => { restoreVersion(s, button.dataset.versionRestore, host).catch(() => {}); }));
+    async function renderVersions(s, dialog) {
+        const panel = dialog && dialog.querySelector('[data-version-list]');
+        if (!panel) return;
+        const none = (title, hint) => `<div class="vs-version-none"><strong>${esc(s, title)}</strong>${hint ? esc(s, hint) : ''}</div>`;
+        let versions = null;
+        try { versions = (await request(projectURL(dialog.dataset.versionsOf) + '/versions', { signal: s.abort.signal })).body.versions || []; } catch (_) { /* said below */ }
+        if (!panel.isConnected || s.disposed) return;
+        const rows = (versions || []).slice().reverse().map(version => versionRow(s, version)).join('');
+        const lost = panel.contains(document.activeElement) || document.activeElement === document.body;
+        panel.removeAttribute('aria-busy');
+        panel.innerHTML = !versions ? none(tr(s, 'versionsUnavailable', 'Versions could not be loaded.')) : rows ? `<ul>${rows}</ul>` : none(tr(s, 'versionsEmpty', 'No versions yet.'), tr(s, 'versionsEmptyHint', 'They are made while you work, or with the button above.'));
+        // The pressed button is gone: the dialog keeps the keyboard.
+        if (lost) (panel.querySelector('[data-version-restore]:not(:disabled)') || dialog.querySelector('.vs-modal-close')).focus({ preventScroll: true });
     }
-    // "Save version now": the server copies the saved document, so pending titles and edits are saved first.
-    async function saveVersion(s, host, rawLabel) {
-        if (s.disposed || !s.projectId) return;
-        if (s.readonly) { showNotice(s, 'readonly', 'Read-only mode prevents editing.', true); return; }
-        const projectId = s.projectId, label = String(rawLabel || '').trim().slice(0, 120);
-        await P.flushArtwork(s);
-        if (!(await saveUntilClean(s)) || projectId !== s.projectId) { renderVersions(s, host).catch(() => {}); return; }
+    // "Save version now": the server copies the saved document, so pending titles and edits of the open project are saved first.
+    async function saveVersion(s, dialog, rawLabel) {
+        if (s.disposed || P.refuse(s)) return;
+        const id = dialog.dataset.versionsOf, label = String(rawLabel || '').trim().slice(0, 120);
+        if (id === s.projectId) {
+            await P.flushArtwork(s);
+            if (!(await saveUntilClean(s)) || id !== s.projectId) return;
+        }
         try {
-            await request(P.API + '/projects/' + encodeURIComponent(projectId) + '/versions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(label ? { label } : {}), signal: s.abort.signal });
-            showNotice(s, 'versionSaved', 'Version saved.', false);
+            await request(projectURL(id) + '/versions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(label ? { label } : {}), signal: s.abort.signal });
         } catch (error) {
             if (s.disposed) return;
             if (error.status === 413) showNotice(s, 'projectStorageFull', RESTORE_TEXT.projectStorageFull, true);
             else showNotice(s, 'versionSaveFailed', 'The version could not be saved.', true);
+            return;
         }
-        await renderVersions(s, host);
+        const field = dialog.querySelector('[data-version-label]');
+        if (field) field.value = '';
+        await renderVersions(s, dialog);
     }
-    // Restores a version of the open project. The editor must be clean: it saves first and refuses when it stays dirty.
-    // The server keeps the replaced document as a before_restore version and answers the new ETag; the editor then opens
-    // the restored project like a project switch (new ETag, fresh undo history).
-    async function restoreVersion(s, versionId, host) {
-        if (s.disposed || !s.projectId) return;
-        if (s.readonly) { showNotice(s, 'readonly', 'Read-only mode prevents editing.', true); return; }
-        if (!(await s.ctx.confirmDialog(tr(s, 'restoreVersionTitle', 'Restore this version?'), tr(s, 'restoreVersionCopy', 'Your changes are saved first, and the current state is kept as a version.'))) || s.disposed) return;
-        const projectId = s.projectId;
-        await P.flushArtwork(s);
-        const clean = await saveUntilClean(s);
-        if (s.disposed || projectId !== s.projectId) return;
-        if (!clean || s.dirty) { showNotice(s, 'versionRestoreDirty', 'Save your changes before restoring a version.', true); return; }
-        const epoch = s.projectEpoch;
+    // Restores a version. The open project must be clean: it saves first and refuses when it stays dirty. The server keeps the
+    // replaced document as a before_restore version and answers the new ETag; the editor then opens the restored project like a
+    // project switch (new ETag, fresh undo history). A project that is not open is restored where it lies.
+    async function restoreVersion(s, versionId, dialog) {
+        const id = dialog && dialog.dataset.versionsOf || s.projectId, open = id === s.projectId && !!s.project;
+        if (s.disposed || !id || P.refuse(s)) return;
+        const copy = open ? tr(s, 'restoreVersionCopy', 'Your changes are saved first, and the current state is kept as a version.') : tr(s, 'restoreVersionStored', 'The current state is kept as a version.');
+        const button = dialog && dialog.querySelector(`[data-version-restore="${CSS.escape(versionId)}"]`), agreed = await s.ctx.confirmDialog(tr(s, 'restoreVersionTitle', 'Restore this version?'), copy);
+        if (button && button.isConnected) button.focus({ preventScroll: true });
+        if (!agreed || s.disposed) return;
+        if (open) {
+            await P.flushArtwork(s);
+            const clean = await saveUntilClean(s);
+            if (s.disposed || id !== s.projectId) return;
+            if (!clean || s.dirty) { showNotice(s, 'versionRestoreDirty', 'Save your changes before restoring a version.', true); return; }
+        }
+        const epoch = s.projectEpoch, moved = () => s.disposed || open && (epoch !== s.projectEpoch || id !== s.projectId);
         try {
-            await request(P.API + '/projects/' + encodeURIComponent(projectId) + '/versions/' + encodeURIComponent(versionId) + '/restore', { method: 'POST', headers: { 'If-Match': s.etag }, signal: s.abort.signal });
+            const etag = open ? s.etag : (await request(projectURL(id), { signal: s.abort.signal })).etag;
+            await request(projectURL(id) + '/versions/' + encodeURIComponent(versionId) + '/restore', { method: 'POST', headers: { 'If-Match': etag }, signal: s.abort.signal });
         } catch (error) {
-            if (s.disposed || epoch !== s.projectEpoch || projectId !== s.projectId) return;
-            if (error.status === 412 || error.status === 428) { s.conflict = true; await showConflict(s); return; }
+            if (moved()) return;
+            if (open && (error.status === 412 || error.status === 428)) { s.conflict = true; await showConflict(s); return; }
             const code = error.body && error.body.code;
             const key = code === 'version_not_found' ? 'versionNotFound' : code === 'project_asset_invalid' ? 'versionMediaGone' : code === 'version_restore_dirty' ? 'versionImportBusy' : error.status === 413 ? 'projectStorageFull' : 'versionRestoreFailed';
             showNotice(s, key, RESTORE_TEXT[key], true);
             return;
         }
-        if (s.disposed || epoch !== s.projectEpoch || projectId !== s.projectId) return;
-        if (host) host.closest('[data-modal-host]')?.replaceChildren();
-        try { await loadProject(s, projectId); }
-        catch (_) { showNotice(s, 'loadFailed', 'Could not load the current server version.', true); return; }
+        if (moved()) return;
+        if (!open) {
+            if (s.workspace === 'start') P.refreshStart(s, { keep: true });
+            await renderVersions(s, dialog);
+        } else {
+            if (dialog) dialog.closest('[data-modal-host]')?.replaceChildren();
+            try { await loadProject(s, id); }
+            catch (_) { showNotice(s, 'loadFailed', 'Could not load the current server version.', true); return; }
+        }
         showNotice(s, 'versionRestored', 'Version restored.', false);
     }
 
+    // ---- A clip of the Camera app: which project takes it ----
     function cameraVideoPath(path) {
         return typeof path === 'string' && /^Videos\/[^/]+\.(webm|mp4|mov|m4v|mkv)$/i.test(path) && path.indexOf('..') < 0 ? path : '';
     }
@@ -469,13 +533,14 @@
         const offer = s.importOffer;
         if (!offer || s.disposed || offer.phase === 'importing' || offer.phase === 'creating') return;
         const rows = (s.projects || []).map(item => {
-            const id = listedId(item);
+            const id = listedId(item), project = item.project || {};
             if (!id) return '';
-            const name = (listedId(item) === s.projectId && s.project && s.project.name) || (item.project && item.project.name) || tr(s, 'untitled', 'Untitled project');
-            return `<button type="button" data-camera-project="${esc(s, id)}">${esc(s, name)}</button>`;
+            const facts = [project.tracks ? lengthText(s, project) : '', ratioOf(project.width, project.height), changedAgo(item.updated_at)].filter(Boolean).join(', ');
+            return `<button type="button" class="vs-project-item" data-camera-project="${esc(s, id)}"><canvas width="96" height="54" aria-hidden="true"></canvas><span><strong>${esc(s, storedName(s, item))}</strong>${facts ? `<small>${esc(s, facts)}</small>` : ''}</span></button>`;
         }).join('');
-        const host = openModal(s, `<section class="vs-modal" role="dialog" aria-modal="true" aria-labelledby="vs-cam-title-${esc(s, s.id)}" data-camera-import><h2 id="vs-cam-title-${esc(s, s.id)}">${esc(s, tr(s, 'cameraImportTitle', 'Add this clip'))}</h2><p>${esc(s, tr(s, 'cameraImportIntro', 'Choose a project. The clip goes into its media library. The timeline stays as it is.'))}</p><div class="vs-manager-list" role="list">${rows || `<p class="vs-hint">${esc(s, tr(s, 'cameraImportEmpty', 'No projects yet. Create one to add this clip.'))}</p>`}</div><div class="vs-modal-actions"><button type="button" data-camera-cancel>${esc(s, tr(s, 'cancel', 'Cancel'))}</button><button type="button" data-camera-new class="vs-primary">${esc(s, tr(s, 'cameraImportNew', 'New project'))}</button></div></section>`);
+        const host = openModal(s, `<section class="vs-modal" role="dialog" aria-modal="true" aria-labelledby="vs-cam-title-${esc(s, s.id)}" data-camera-import>${head(s, 'vs-cam-title', tr(s, 'cameraImportTitle', 'Add this clip'), 'data-camera-cancel')}<div class="vs-modal-body"><p class="vs-dialog-text">${esc(s, rows ? tr(s, 'cameraImportIntro', 'Choose a project. The clip goes into its media library. The timeline stays as it is.') : tr(s, 'cameraImportEmpty', 'No projects yet. Create one to add this clip.'))}</p>${rows ? `<div class="vs-pick-list">${rows}</div>` : ''}</div><footer><button type="button" class="vs-button" data-camera-cancel>${esc(s, tr(s, 'cancel', 'Cancel'))}</button><button type="button" class="vs-primary" data-camera-new>${esc(s, tr(s, 'cameraImportNew', 'New project'))}</button></footer></section>`);
         const dialog = host.querySelector('[data-camera-import]');
+        dialog.querySelectorAll('[data-camera-project]').forEach(button => { const id = button.dataset.cameraProject, item = storedItem(s, id); P.drawPoster(s, button.querySelector('canvas'), id, item && item.project); });
         dialog.addEventListener('click', event => {
             event.stopPropagation();
             const projectBtn = event.target.closest('[data-camera-project]');
@@ -515,6 +580,8 @@
                 return;
             }
         }
+        // The open project was chosen on the start page: its media are in the editor.
+        if (s.workspace === 'start') P.setWorkspace(s, 'edit', { focus: false });
         await runCameraImport(s, offer);
     }
     async function runCameraImport(s, offer) {
@@ -578,5 +645,9 @@
         renderCameraImport(s);
     }
 
-    Object.assign(P, { openProjectSettings, openNewProject, openProjectManager, openRenameStoredProject, deleteStoredProject, firstVisualAsset, handleManagerClick, openDuplicateProject, renderVersions, restoreVersion, watchJob, receiveCameraImport, beginCameraImport, finishCameraImport, resumeCameraImport });
+    Object.assign(P, {
+        RATIOS, ratioOf, ratioSizes, shapeMarkup, openProjectSettings, openNewProject, openProjectManager, firstVisualAsset, listedId, storedItem, storedName, storageText, changedAgo, lengthText,
+        renameStoredProject, deleteStoredProject, copyName, duplicateProject, openDuplicateProject, watchJob, openVersions, renderVersions, restoreVersion,
+        receiveCameraImport, beginCameraImport, finishCameraImport, resumeCameraImport
+    });
 })();
