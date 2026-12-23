@@ -44,7 +44,7 @@
     function libraryMarkup(s, label) {
         const viewId = esc(s, s.id);
         const tab = (name, iconName, key, fallback) => `<button type="button" role="tab" data-tab="${name}" aria-selected="${name === 'media'}" aria-controls="vs-panel-${viewId}-${name === 'transitions' ? 'effects' : name}" id="vs-tab-${viewId}-${name}" ${name === 'media' ? '' : 'tabindex="-1"'}>${icon(iconName, 20)}<span>${label(key, fallback)}</span></button>`;
-        const panel = (name, extra) => `class="vs-tab-panel vs-lib-panel${extra || ''}" data-panel="${name}" role="tabpanel" id="vs-panel-${viewId}-${name}" aria-labelledby="vs-tab-${viewId}-${name}"${name === 'media' ? '' : ' hidden'}`;
+        const panel = (name, extra) => `class="vs-tab-panel vs-lib-panel${extra || ''}" role="tabpanel" id="vs-panel-${viewId}-${name}" aria-labelledby="vs-tab-${viewId}-${name}"${name === 'media' ? '' : ' hidden'}`;
         const menu = (action, iconName, key, fallback) => `<button type="button" class="vs-icon-button" data-action="${action}" aria-haspopup="menu" aria-expanded="false" aria-label="${label(key, fallback)}" data-tip="${label(key, fallback)}">${icon(iconName, 18)}</button>`;
         const foot = (action, iconName, key, fallback) => `<button type="button" class="vs-icon-button is-dense is-quiet" data-action="${action}" aria-label="${label(key, fallback)}" data-tip="${label(key, fallback)}">${icon(iconName, 18)}</button>`;
         const line = (kind, key, fallback) => `<b class="is-${kind}">${label(key, fallback)}</b>`;
@@ -57,7 +57,7 @@
         return `<div class="vs-sheet-head"><strong data-sheet-title>${label('media', 'Media')}</strong><button type="button" class="vs-icon-button" data-action="close-sheet" aria-label="${label('close', 'Close')}">${icon('close', 20)}</button></div>
   <div class="vs-tabs vs-rail" role="tablist" aria-orientation="vertical" aria-label="${label('library', 'Library')}">${tab('media', 'film', 'media', 'Media')}${tab('text', 'text', 'titlesTab', 'Titles')}${tab('stickers', 'sticker', 'stickersTab', 'Stickers')}${tab('effects', 'effects', 'effectsTab', 'Effects')}${tab('transitions', 'transitions', 'transitionsTab', 'Transitions')}${tab('ai', 'sparkle', 'aiTab', 'AI')}</div>
   <div class="vs-panel">
-  <div ${panel('media', ' vs-media-panel')}>
+  <div data-panel="media" ${panel('media', ' vs-media-panel')}>
    ${head(`<h2>${label('media', 'Media')}</h2>`, `<div class="vs-import"><button type="button" class="vs-button has-menu is-dense" data-action="import-menu" aria-haspopup="menu" aria-expanded="false" aria-label="${label('import', 'Import')}">${icon('import', 16)}<span>${label('import', 'Import')}</span>${icon('chevronDown', 14)}</button><input type="file" data-file-input accept="video/*,audio/*,image/png,image/jpeg,image/webp,image/gif,.cube" multiple hidden data-vd-picker="video-studio" data-vd-picker-path="Videos"></div>`)}
    <div class="vs-panel-search"><label class="vs-search">${icon('search', 16)}<input type="search" data-search placeholder="${label('search', 'Search')}" aria-label="${label('searchMedia', 'Search media')}"></label>${menu('media-filter', 'filter', 'filterByKind', 'Filter by kind')}${menu('media-sort', 'sort', 'viewAndSort', 'View and sorting')}</div>
    <div class="vs-crumbs" data-media-bar></div>
@@ -65,10 +65,10 @@
     <div class="vs-bin-foot" data-media-foot hidden><span data-asset-count></span>${foot('new-folder', 'folderNew', 'newFolder', 'New folder')}${foot('remove-unused', 'trash', 'removeUnused', 'Remove unused media')}</div></div>
    <div data-media-batch-host></div>
   </div>
-  <div ${panel('text')}>${head(`<h2>${label('titlesTab', 'Titles')}</h2>`)}<div class="vs-panel-scroll"><div class="vs-tiles is-choice is-titles">${presets}</div><p class="vs-note">${label('titleNote', 'A click puts the title at the playhead on a free track.')}</p></div></div>
-  <div ${panel('stickers', ' vs-stickers-panel')}>${head(`<h2>${label('stickersTab', 'Stickers')}</h2>`)}<div class="vs-sticker-host" data-sticker-library></div></div>
-  <div ${panel('effects', ' vs-effects-panel')}>${head(`<h2 data-effects-title>${label('effectsTab', 'Effects')}</h2>`)}<div data-effects-library></div></div>
-  <div ${panel('ai')}>${head(`<h2>${label('aiTab', 'AI')}</h2>`)}<div class="vs-panel-scroll" data-ai-panel></div></div>
+  <div data-panel="text" ${panel('text')}>${head(`<h2>${label('titlesTab', 'Titles')}</h2>`)}<div class="vs-panel-scroll"><div class="vs-tiles is-choice is-titles">${presets}</div><p class="vs-note">${label('titleNote', 'A click puts the title at the playhead on a free track.')}</p></div></div>
+  <div data-panel="stickers" ${panel('stickers', ' vs-stickers-panel')}>${head(`<h2>${label('stickersTab', 'Stickers')}</h2>`)}<div class="vs-sticker-host" data-sticker-library></div></div>
+  <div data-panel="effects" ${panel('effects', ' vs-effects-panel')}>${head(`<h2 data-effects-title>${label('effectsTab', 'Effects')}</h2>`)}<div data-effects-library></div></div>
+  <div data-panel="ai" ${panel('ai')}>${head(`<h2>${label('aiTab', 'AI')}</h2>`)}<div class="vs-panel-scroll" data-ai-panel></div></div>
   </div>`;
     }
     // Multipart uploads go through XHR so the media bin can show upload progress.

@@ -109,7 +109,9 @@ const s = {id: 'w', project: {tracks: []}, readonly: false, q: selector => (sele
 P.renderEffectsLibrary(s);
 const tag = key => (host.innerHTML.match(new RegExp('<button[^>]*data-effect-item="' + key + '"[^>]*>')) || [''])[0];
 assert(tag('look:mono').includes('draggable="true"') && tag('look:mono').includes('aria-disabled="false"'), tag('look:mono'));
-assert(host.innerHTML.includes('[effectCategory_detail]') && host.innerHTML.includes('[look_mono]') && host.innerHTML.includes('[effectsLibraryIntro]'));
+assert(host.innerHTML.includes('[effectsPicture]') && host.innerHTML.includes('[look_mono]') && host.innerHTML.includes('[effectsClickNote]') && host.innerHTML.includes('[transitionsClickNote]'));
+assert(L.model().flatMap(group => group.items).every(entry => tag(entry.key)), 'every effect, look and transition has its tile');
+assert(!tag('look:mono').includes('title='), 'a tile that shows its name needs no tooltip');
 assert(host.innerHTML.includes('data-icon="lut"') && host.innerHTML.includes('data-icon="sliders"'));
 s.readonly = true;
 P.renderEffectsLibrary(s);
@@ -339,14 +341,18 @@ assert.equal(P.applyTransition(s, 'dissolve', 10), true);
 assert.deepEqual(at(s.project, 'b').transition, {type: 'dissolve', duration: 10});
 assert.equal(s.selectionSet.size, 0);
 
-// The tab's markup: transition items carry their generated icon; an unavailable one names the transition reason.
+// The tiles' markup: a transition carries its generated icon until its picture is painted; an unavailable one names the
+// transition reason.
 Object.assign(P, {esc: (st, value) => String(value == null ? '' : value).replace(/[&<>"']/g, ch => '&#' + ch.charCodeAt(0) + ';'), icon: name => '<i data-icon="' + name + '"></i>', tr: (st, key) => '[' + key + ']'});
 const host = {innerHTML: '', contains: () => false, querySelector: () => null};
 const tab = {id: 'w', project: lane(), readonly: false, q: selector => (selector === '[data-effects-library]' ? host : null)};
 P.renderEffectsLibrary(tab);
-assert(host.innerHTML.includes('data-effect-item="transition:circleopen" draggable="true" aria-disabled="false" title="[transition_circleopen]">' + window.VideoStudioIcons.transition('circleopen', 30) + '<span>[transition_circleopen]</span>'));
-assert(host.innerHTML.includes('<h3 id="vs-fxlib-w-tx-basic">[transitionCategory_basic]</h3>'));
-assert(host.innerHTML.indexOf('[effectCategory_key]') < host.innerHTML.indexOf('[transitionCategory_basic]'), 'the transitions follow the effects');
+assert(host.innerHTML.includes('data-effect-item="transition:circleopen" draggable="true" aria-disabled="false"><span class="vs-tile-pic vs-fx-pic" aria-hidden="true">' + window.VideoStudioIcons.transition('circleopen', 30) + '<canvas data-face '));
+assert(host.innerHTML.includes('</canvas></span><span class="vs-tile-name">[transition_circleopen]</span>'));
+assert(host.innerHTML.includes('<section class="vs-fxlib-group" data-kind="transition" aria-labelledby="vs-fxlib-w-tx-basic"><h3 id="vs-fxlib-w-tx-basic" class="vs-group-title">[transitionCategory_basic]</h3>'));
+const places = ['[effectsPicture]', '[looks]', '[transitionCategory_basic]'].map(text => host.innerHTML.indexOf(text));
+assert(places[0] >= 0 && places[0] < places[1] && places[1] < places[2], 'effects, looks, then the transitions: ' + places);
+assert.equal((host.innerHTML.match(/<section [^>]*data-kind="transition"/g) || []).length, 4, 'one group per kind of transition');
 FX.adopt(FX.registry(), {effects: [], transitions: ['radial'], blend_modes: [], anim_presets: []});
 P.renderEffectsLibrary(tab);
 assert(/data-effect-item="transition:radial" draggable="false" aria-disabled="true" title="\[transition_radial\] \(\[transitionUnavailable\]\)"/.test(host.innerHTML), 'an unavailable transition says why');
@@ -355,11 +361,10 @@ console.log('ok');
 `)
 }
 
-// The library strings of 2e Task 17 and 2f F1 in every desktop locale: the intro, the cut notice and the transition
-// notice without a picture clip. en and de are the plans' texts; every other locale translates them.
+// The library strings of 2e Task 17 and 2f F1 in every desktop locale: the cut notice and the transition notice without a
+// picture clip. en and de are the plans' texts; every other locale translates them.
 func TestVideoStudioEffectsLibraryTransitionLocales(t *testing.T) {
 	want := map[string][2]string{
-		"effectsLibraryIntro":               {"Drag an effect onto a clip, or a transition onto the cut between two clips. Double-click adds it to the selected clip.", "Ziehe einen Effekt auf einen Clip oder einen Übergang auf den Schnitt zwischen zwei Clips. Ein Doppelklick fügt ihn dem ausgewählten Clip hinzu."},
 		"effectsLibraryDropOnCut":           {"Drop a transition on the cut between two clips on one track.", "Lege einen Übergang auf den Schnitt zwischen zwei Clips einer Spur."},
 		"effectsLibraryTransitionNeedsClip": {"Select the picture clip before the cut first, or drop the transition on a cut.", "Wähle zuerst den Bildclip vor dem Schnitt aus oder lege den Übergang auf einen Schnitt."},
 	}

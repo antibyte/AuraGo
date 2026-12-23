@@ -109,7 +109,7 @@
     // The tab shows what the model holds in sections: the effects, the looks, then one per transition category.
     // data-kind says what a section belongs to: the panel shows the transitions or all others (CSS).
     function sections() {
-        const model = Lib.model(), effects = model.filter(group => group.kind !== 'transition'), items = effects.flatMap(group => group.items.map(entry => Object.assign(entry, { group: group.label_key })));
+        const model = Lib.model(), effects = model.filter(group => group.kind !== 'transition'), items = effects.flatMap(group => group.items.map(entry => Object.assign({}, entry, { group: group.label_key })));
         const own = [['effect', items.filter(entry => !entry.look)], ['look', items.filter(entry => entry.look)]].map(([kind, list]) => ({ kind, id: kind, title: SECTIONS[kind], items: list }));
         return own.concat(model.filter(group => group.kind === 'transition').map(group => ({ kind: 'transition', id: 'tx-' + group.category, title: [group.label_key, group.category], items: group.items })));
     }
