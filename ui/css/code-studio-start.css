@@ -1,0 +1,10 @@
+/* Code Studio: the page of the editor area while no tab is open, see js/desktop/apps/code-studio/start.js. */
+
+.cs-editor-empty { display: grid; height: 100%; padding: 24px; overflow: auto; place-items: safe center; }
+.cs-editor-empty-card { width: min(380px, 100%); }
+.cs-editor-empty-card h2 { margin: 0 8px 14px; font: 600 17px/1.4 var(--cs-ui-font); }
+.cs-editor-empty-card h3 { margin: 18px 8px 4px; color: var(--cs-muted); font: 400 var(--cs-ui-small)/1.4 var(--cs-ui-font); }
+.cs-editor-empty-list > .cs-row { gap: 10px; height: max(30px, var(--cs-row)); }
+.cs-editor-empty-list > .cs-row > svg:not(.cs-badge) { flex: none; color: var(--cs-muted); }
+.cs-editor-empty-list > .cs-row:hover { color: var(--cs-text); }
+.cs-empty-path { overflow: hidden; color: var(--cs-muted); font-size: var(--cs-ui-small); text-overflow: ellipsis; }

@@ -6066,7 +6066,8 @@ registration lives in `internal/desktop/types.go`.
   `registerView`, `registerCommand`, `registerStatusItem`, `registerEditorExtension`,
   `openEditorKind`, `registerStartSection`, and `on`/`emit` for events. Menus, palette,
   shortcuts and buttons call `runCommand(id)`; `unavailableReason(id)` is the one place that
-  says why a command is locked. A view is built once and is neither moved nor built again when
+  says why a command is locked. A command that changes something or runs code registers with
+  `writes: true`, so a read-only desktop locks it everywhere. A view is built once and is neither moved nor built again when
   docks, layouts or views change, so drafts, scroll positions, terminals and the preview frame stay.
 - The Code Studio frame follows `layout-model.js` (pure, no DOM): docks `left`, `right` and
   `bottom`, remembered layouts `code`, `debug` and `review`, zen mode, and the widths 900 px
@@ -6989,7 +6990,9 @@ registration lives in `internal/desktop/types.go`.
   existing modules; reuse the shared OfficeSession queue and native engine.
 - Keep Code Studio features in their domain modules. `core.js` owns the window
   lifecycle, `documents.js` the files in the tabs, `tabs.js` navigation and tab
-  controls. New parts stay below 600 lines.
+  controls, `start.js` the page without an open tab. All parts share one closure,
+  where a second function of the same name replaces the first without a message.
+  New parts stay below 600 lines.
 - Keep System World's data, HUD, scene, life, navigation, hologram, atmosphere,
   drones, audio and lifecycle in their owned files. Do not merge renderer
   dependencies or data polling into the Desktop shell.

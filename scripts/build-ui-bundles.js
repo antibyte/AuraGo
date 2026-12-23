@@ -320,6 +320,7 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/preview.js',
       'ui/js/desktop/apps/code-studio/run-entries.js',
       'ui/js/desktop/apps/code-studio/project.js',
+      'ui/js/desktop/apps/code-studio/start.js',
       'ui/js/desktop/apps/code-studio/status.js',
       'ui/js/desktop/apps/code-studio/deck.js',
       'ui/js/desktop/apps/code-studio/commands.js',

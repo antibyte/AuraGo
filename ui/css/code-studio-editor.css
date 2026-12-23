@@ -1,5 +1,5 @@
-/* Code Studio: the editor with CodeMirror, side-by-side editors, the page without a file, find and replace, and what the
-   language servers show. The colours of the code come from --cs-syn-*, see js/desktop/apps/code-studio/theme-tokens.js. */
+/* Code Studio: the editor with CodeMirror, side-by-side editors, find and replace, and what the language servers show.
+   The colours of the code come from --cs-syn-*, see js/desktop/apps/code-studio/theme-tokens.js. */
 
 .cs-editor { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .cs-kind { height: 100%; min-height: 0; overflow: hidden; }
@@ -105,16 +105,6 @@
 .split-down > .code-studio-split-divider::after { inset: 2px 0; }
 .code-studio-split-divider:is(:hover, .dragging)::after { background: var(--cs-accent); }
 .code-studio-split-pane.cs-split-pane-focused::after { content: ""; position: absolute; z-index: 4; inset: 0 0 auto; height: 2px; background: var(--cs-accent); pointer-events: none; }
-
-/* ---- Without a file ---- */
-.cs-editor-empty { display: grid; height: 100%; padding: 24px; overflow: auto; place-items: safe center; }
-.cs-editor-empty-card { width: min(380px, 100%); }
-.cs-editor-empty-card h2 { margin: 0 8px 14px; font: 600 17px/1.4 var(--cs-ui-font); }
-.cs-editor-empty-card h3 { margin: 18px 8px 4px; color: var(--cs-muted); font: 400 var(--cs-ui-small)/1.4 var(--cs-ui-font); }
-.cs-editor-empty-list > .cs-row { gap: 10px; height: max(30px, var(--cs-row)); }
-.cs-editor-empty-list > .cs-row > svg:not(.cs-badge) { flex: none; color: var(--cs-muted); }
-.cs-editor-empty-list > .cs-row:hover { color: var(--cs-text); }
-.cs-empty-path { overflow: hidden; color: var(--cs-muted); font-size: var(--cs-ui-small); text-overflow: ellipsis; }
 
 /* ---- Find and replace in the file ---- */
 .cs-find-widget {

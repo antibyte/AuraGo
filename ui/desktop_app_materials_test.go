@@ -669,6 +669,7 @@ var desktopAppMaterialsViaTokens = map[string]string{
 	"/css/code-studio-panel.css":     "/css/code-studio-base.css",
 	"/css/code-studio-aura.css":      "/css/code-studio-base.css",
 	"/css/code-studio-palette.css":   "/css/code-studio-base.css",
+	"/css/code-studio-start.css":     "/css/code-studio-base.css",
 	"/css/code-studio-settings.css":  "/css/code-studio-base.css",
 	"/css/code-studio-workspace.css": "/css/code-studio-base.css",
 	"/css/code-studio-preview.css":   "/css/code-studio-base.css",
