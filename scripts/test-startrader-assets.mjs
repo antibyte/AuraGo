@@ -22,7 +22,7 @@ const BUDGET = {
     pack: 34 * MIB,
     sprites: 5 * MIB,
     game: 74 * MIB,
-    lang: 4 * MIB,
+    lang: 6 * MIB,
     audio: 14 * MIB
 };
 

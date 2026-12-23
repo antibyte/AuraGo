@@ -71,7 +71,7 @@
 
     // The hostile ship to fight: the locked one first, else the nearest; a patrol only when there is nobody else.
     function foe(sim, p, last) {
-        const reach = last && last.id === 'fight' ? R.FIGHT_OUT : R.FIGHT;
+        const reach = last && (last.id === 'fight' || last.id === 'truce') ? R.FIGHT_OUT : R.FIGHT;
         let best = null;
         let bd = Infinity;
         for (let i = 1; i < sim.ents.length; i++) {
@@ -84,6 +84,16 @@
             if (rank < bd) { bd = rank; best = e; }
         }
         return best;
+    }
+
+    // A patrol lets go of a captain who gives in, so the button offers that and no fight: a shot at the law costs thousands. Only a captain who
+    // has answered with "fight", or has locked and hit the patrol, wants more. An outlaw has no such way out.
+    function truce(world, sim, e) {
+        if (e.role !== 'police' && e.role !== 'navy') return null;
+        if (e.flags.duel || (e.id === sim.target && (e.flags.firstHitBy || {})[1] !== undefined)) return null;
+        const law = safe(function () { return ST.law.status(world, e.faction); }, null);
+        if (!law || (law.state !== 'offender' && law.state !== 'wanted')) return null;
+        return step('truce', 'truce', 'truce', 'warn', e.id, { cost: { cr: law.fine + law.bounty } });
     }
 
     function podsNear(sim, p) {
@@ -140,6 +150,21 @@
     function nearestPort(world, sim, p, skip) {
         return (sim.bodies || []).filter(function (b) { return b.dock && b.id !== skip; }).sort(function (a, b) { return far(a, p) - far(b, p); })
             .find(function (b) { return allowed(world, b.id); }) || null;
+    }
+
+    // The port of this system a ship heads for that has no course, or null: the buyer of the goods aboard, or the port where a job ends.
+    // fromDock: the port just left, nothing after a jump.
+    function harbour(world, fromDock) {
+        const row = fromDock ? safe(function () { return ST.deals.bound(world, fromDock); }, null) : null;
+        if (row) return row.dockId;
+        const sys = safe(function () { return ST.world.system(world).id; }, '');
+        const job = safe(function () { return ST.missions.active(world); }, []).map(function (m) {
+            const d = safe(function () { return ST.missions.describe(world, m).dest; }, null);
+            return d && d.dockId && d.systemId === sys && d.dockId !== fromDock && allowed(world, d.dockId) ? { id: d.dockId, day: m.deadline } : null;
+        }).filter(Boolean).sort(function (a, b) { return a.day - b.day; })[0];
+        if (job) return job.id;
+        const p = fromDock ? null : safe(function () { return ST.deals.port(world); }, null);
+        return p ? p.dockId : null;
     }
 
     function lowTank(world) {
@@ -241,7 +266,7 @@
         if (sim.hail && sim.hail.state === 'incoming') return step('answer', 'answer', 'hail', 'good', sim.hail.from);
         if (p.disabled > 0) return wait('stunned');
         const e = foe(sim, p, last);
-        if (e) return step('fight', 'fight', 'fight', 'fight', e.id);
+        if (e) return truce(world, sim, e) || step('fight', 'fight', 'fight', 'fight', e.id);
         if (sim.janus && sim.janus.active) return wait('wait');
         if (sim.sweep) return wait('sweeping');
         const room = holdFree(world);
@@ -298,7 +323,7 @@
         const m = shown.get(sim);
         const next = of(world, sim, null, m ? m.step : null);
         if (m && mark(next) !== mark(m.step)) {
-            const urgent = next.id === 'fight' || next.id === 'answer' || next.id === 'wait' || m.step.id === 'wait';
+            const urgent = next.id === 'fight' || next.id === 'truce' || next.id === 'answer' || next.id === 'wait' || m.step.id === 'wait';
             // two words for the same deed (land, brake and land) may wait longer
             const hold = next.id === m.step.id && next.action === m.step.action ? 2 : R.BOUNCE;
             if (!urgent && mark(next) === m.before && sim.t - m.at < hold && sim.t >= m.at) return m.step;
@@ -313,6 +338,7 @@
         RULES: R,
         of: of,
         now: now,
-        port: nearestPort
+        port: nearestPort,
+        harbour: harbour
     };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -152,7 +152,12 @@ The modules whose `kind` is `core` in `modules.json` run in Node. The Go guard r
 - **The screens show the rule, not a copy.** Odds, wages, deals and strength come from the core module that applies them.
 - **One name for one thing.** The setting and the button of the aim assist have the same text in every language, and a new key binding needs a
   help label and a row in the key table (`help-texts` in `test-startrader-ui.mjs`).
-- **The assist never decides about the law.** It fires only at fair game (`fairGame` in `sim-assist.js`).
+- **The assist never decides about the law.** It fires only at fair game (`fairGame` in `sim-assist.js`). The big button follows the same
+  rule: against a patrol it offers to surrender (`truce` in `next-step.js`) until the captain has chosen the fight.
+- **No harmless-looking way into a crime.** A call that counts as an attack or a crime when it is broken off (`ST.dialogue.binding`) has no
+  end button; its replies say what they cost.
+- **No advice to lose money.** `deals.js` never offers to sell below the purchase price, and a bought deal sets its own destination
+  (`ST.deals.bound`, `ST.nextStep.harbour`).
 
 ## Traps this project already hit
 

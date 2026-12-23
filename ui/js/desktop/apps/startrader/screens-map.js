@@ -721,6 +721,8 @@
 
         function renderCard(w) {
             let ok = false;
+            // a click beside everything: the list of worlds and ports stays
+            if (!sel && mode === 'system') return cards().systemCard(w, view_.state().g, view_.state().s);
             if (sel && sel.kind === 'galaxy') ok = cards().galaxyCard(w, sel.g);
             else if (sel && sel.kind === 'body') ok = cards().bodyCard(w, sel);
             else if (sel && sel.kind === 'gate') ok = cards().gateCard(w, sel.g, sel.s);

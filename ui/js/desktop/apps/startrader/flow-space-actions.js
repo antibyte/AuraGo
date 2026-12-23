@@ -72,12 +72,15 @@
             return ST.course && ST.course.nextHop ? ST.course.nextHop(S.world) : null;
         }
 
-        // The route's next hop becomes the navigation target of a fresh sim.
-        function presetNav(sim) {
+        // The route's next hop becomes the navigation target of a fresh sim; without a route it is the port that waits for the ship here.
+        function presetNav(sim, fromDock) {
             const hop = guard(() => currentHop(), 'course');
-            if (!hop || !sim || !ST.sim || !ST.sim.setNav) return;
+            if (!sim || !ST.sim || !ST.sim.setNav) return;
             guard(() => {
-                if (hop.kind === 'gate') ST.sim.setNav(sim, { kind: 'gate' });
+                if (!hop) {
+                    const id = ST.nextStep ? ST.nextStep.harbour(S.world, fromDock || null) : null;
+                    if (id) ST.sim.setNav(sim, { kind: 'body', id: id });
+                } else if (hop.kind === 'gate') ST.sim.setNav(sim, { kind: 'gate' });
                 else if (hop.kind === 'jump') ST.sim.setNav(sim, { kind: 'jump', id: hop.s });
             }, 'nav');
         }
@@ -344,6 +347,14 @@
             none: sayWait,
             hail() { handlers.hail(); },
             fight(step) { engage('ship', step.targetId); },
+            // Calls the patrol that hunts the ship. What the captain has locked stays locked.
+            truce(step) {
+                const sim = S.sim;
+                const had = sim.rockTarget || sim.target;
+                if (!ST.sim.setTarget(sim, step.targetId)) return;
+                handlers.hail();
+                ST.sim.setTarget(sim, had);
+            },
             sweep() { sweep(); },
             dock(step) { landAt(step.targetId); },
             mine(step) { engage('rock', step.targetId); },

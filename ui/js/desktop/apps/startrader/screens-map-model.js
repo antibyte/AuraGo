@@ -195,7 +195,7 @@
             if (e.item.id === 'mining_laser') has = true;
         });
         const hp = ST.simMining.KINDS.ore.hp;
-        const secs = function (dps) { return dps > 0 ? Math.max(1, Math.round(hp / dps)) : null; };
+        const secs = function (dps) { return dps > 0 ? Math.max(2, Math.round(hp / dps)) : null; };
         return { has: has, now: secs(now), laser: secs(speed(laser)), price: laser.price, icon: laser.icon };
     }
 

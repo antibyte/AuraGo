@@ -1517,7 +1517,15 @@ await check('first-steps-and-charter-checks', () => {
     w.player.stats.profit = 3;
     const back = ST.save.clamp(jsonClone(w));
     assert.equal(back.flags.landedElsewhere, 1, 'the landing marker survives save and load');
-    eq(ST.player.firstSteps(back).map((x) => x.done), [false, false, true, true]);
+    eq(ST.player.firstSteps(back).map((x) => x.done), [false, true, true, true], 'whoever has landed elsewhere needs no route planning any more');
+    // goods aboard with a buyer in this very system: nothing to plan, just launch
+    const near = fresh();
+    const row = ST.deals.best(near, near.loc.dock).rows.find((r) => r.kind === 'buy' && !r.jumps);
+    if (row) {
+        assert.equal(ST.deals.take(near, near.loc.dock, row).ok, true);
+        assert.equal(ST.deals.bound(near).dockId, row.dockId, 'the goods go to the port of the deal');
+        assert.equal(ST.player.firstSteps(near)[1].done, true, 'no route to plan inside a system');
+    }
     const checks = ST.player.charterChecks(w, w.loc.dock);
     eq(checks.map((c) => c.key), ['tech', 'rep', 'legal', 'debt', 'no_credits']);
     assert.equal(checks[3].ok, true, 'no debt at the start');

@@ -39,7 +39,7 @@
         clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5.2l3.6 2.2',
         fuel: 'M12 2.8c4 4.8 6.2 7.9 6.2 11.2a6.2 6.2 0 0 1-12.4 0c0-3.3 2.2-6.4 6.2-11.2z M9 14.2a3 3 0 0 0 2.6 3'
     };
-    const ICON_OF = { hail: 'hail', fight: 'fight', sweep: 'crate', dock: 'land', mine: 'mine', jump: 'jump', autopilot: 'fly', map: 'map', sos: 'sos', none: 'clock' };
+    const ICON_OF = { hail: 'hail', truce: 'hail', fight: 'fight', sweep: 'crate', dock: 'land', mine: 'mine', jump: 'jump', autopilot: 'fly', map: 'map', sos: 'sos', none: 'clock' };
 
     function iconFor(step) {
         const name = step.key.slice('startrader.next.'.length);
@@ -57,6 +57,7 @@
         if (step.action === 'map') return { key: P + 'hint_map', params: {} };
         if (step.id === 'answer') return { key: P + (step.key === 'startrader.next.signal' ? 'hint_signal' : 'hint_call'), params: {} };
         if (step.id === 'sos') return { key: P + 'hint_sos', params: {} };
+        if (step.id === 'truce') return { key: P + 'hint_truce', params: step.params };
         return step.key === 'startrader.next.stunned' ? { key: P + 'hint_soon', params: {} } : '';
     }
 
@@ -298,7 +299,9 @@
             return true;
         }
 
+        let freeCloak = false; // the lantern of the abbot: a cloak that costs nothing
         function dressAll(sim, world, step) {
+            freeCloak = !!sim.ents[0].stats && sim.ents[0].stats.cloakEnergy === 0;
             const target = sim.target || sim.rockTarget;
             const full = !(sim.hail || world.player.ship.fuel < ((sim.ents[0].stats && sim.ents[0].stats.fuel) || 0) * 0.5);
             let changed = dress(small.map, 'map', false);
@@ -389,7 +392,7 @@
         function showTip(node, id) {
             const flag = node.getAttribute('data-flag');
             const words = flag ? '' : t(P + id);
-            const more = flag ? t(P + 'flag_' + flag) : t(P + 'tip_' + id + (id === 'assist' ? (o.assist() ? '_on' : '_off') : ''));
+            const more = flag ? t(P + 'flag_' + flag + (flag === 'cloak' && freeCloak ? '_free' : '')) : t(P + 'tip_' + id + (id === 'assist' ? (o.assist() ? '_on' : '_off') : ''));
             tipFor = node;
             const key = flag || id === 'assist' ? '' : small[id].key;
             put(tip.children[0].children[0], words);

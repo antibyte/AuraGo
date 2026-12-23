@@ -329,7 +329,7 @@
         const ac = ST.flowSpaceActions && ST.flowSpaceActions.create
             ? ST.flowSpaceActions.create(S, { guard: guard, hudMsg: hudMsg, report: report, camera: camera, syncInput: syncInput, toggleView: toggleView })
             : noActions;
-        const presetNav = (sim) => ac.presetNav(sim);
+        const presetNav = (sim, fromDock) => ac.presetNav(sim, fromDock);
         const cancelComm = () => ac.cancelComm();
         const checkHail = () => ac.checkHail();
 
@@ -466,9 +466,9 @@
             const courseResult = S.courseStep(world);
             const next = guard(() => ST.sim.create(world, { from: gate ? 'gate' : 'jump', fromS: fromS }), 'sim');
             if (!next) return;
-            // arrival: name the system; when the course ended here, say what comes next
-            guard(() => S.toast(ST.flowLogic.arrivalToast(courseResult, ST.world.system(world).name), 'info'), 'arrive');
             presetNav(next);
+            // arrival: name the system; when the course ended here and no port waits, say what comes next
+            guard(() => S.toast(ST.flowLogic.arrivalToast(next.nav.kind ? null : courseResult, ST.world.system(world).name), 'info'), 'arrive');
             S.gateOk = null;
             ac.showNews(jumped.news);
             if (r && r.strained) {
@@ -678,7 +678,7 @@
             S.pendingDays = 0;
             S.lastFlushAt = S.now();
             resetSimState();
-            presetNav(sim);
+            presetNav(sim, dockId);
             S.gateOk = null;
             S.transition('space');
             const entered = enterSpace('launch');

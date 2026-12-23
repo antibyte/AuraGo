@@ -55,9 +55,10 @@ Die Seite für eine neue Karriere nennt die tatsächlichen Wirkungen jeder Schwi
 
 ### Erste Schritte
 
-Wenn du nicht weiterweißt, drück den großen Knopf unten in der Mitte oder **Enter**. Er zeigt immer, was als
-Nächstes sinnvoll ist, und erledigt es für dich: zum Markt gehen, starten, zum Ziel fliegen, springen, landen (siehe
-Der Knopf für den nächsten Schritt). Die Hilfe (**F1**) beginnt mit denselben ersten Schritten.
+Wenn du im Flug nicht weiterweißt, drück den großen Knopf unten in der Mitte oder **Enter**. Er zeigt immer, was als
+Nächstes sinnvoll ist, und erledigt es für dich: zum Ziel fliegen, springen, kämpfen, landen (siehe Der Knopf für den
+nächsten Schritt). Im Hafen kaufst du bei **Lohnt sich gerade** ein und drückst dann unten rechts **Starten**. Die Hilfe
+(**F1**) beginnt mit denselben ersten Schritten.
 
 Eine neue Karriere zeigt ihren nächsten Schritt in der Fußzeile des Hafens. Die Schritte sind:
 
@@ -141,9 +142,12 @@ Jeder Kauf und jeder Verkauf schreibt eine Zeile ins Logbuch des Kapitäns. Ein 
 Über den Waren zeigt der Streifen **Lohnt sich gerade** bis zu drei gute Geschäfte, das beste zuerst. Ein Vorschlag nennt
 Menge, Ware, Zielhafen und den Gewinn nach Abzug des Treibstoffs. Der Knopf daneben erledigt alles in einem Klick:
 
-- **Kaufen und Kurs setzen** kauft die Ware und plant die Route. Danach musst du nur noch starten.
-- **Verkaufen** verkauft Ware aus deinem Laderaum gleich hier, wenn sich der Weg zu einem besseren Preis nicht lohnt.
-- **Kurs setzen** führt dich mit deiner Ware zu dem Hafen, der am meisten dafür zahlt.
+- **Kaufen** kauft die Ware und legt gleich das Ziel fest, auch wenn der Hafen im selben System liegt. Danach musst du nur
+  noch starten.
+- **Verkaufen** verkauft Ware aus deinem Laderaum gleich hier, wenn sich der Weg zu einem besseren Preis nicht lohnt. Mit
+  Verlust rät dir das Spiel dazu nur, wenn auch kein anderer Hafen in Reichweite mehr zahlt, als die Ware gekostet hat.
+- **Kurs setzen** führt dich mit deiner Ware zu dem Hafen, der sich dafür am meisten lohnt.
+- **Starten** steht dort, wenn deine Ware schon an Bord ist und das Ziel feststeht.
 
 Das Spiel prüft Häfen in höchstens zwei Sprüngen Entfernung. Es lässt dir immer genug Geld für Treibstoff und Löhne in der
 Kasse. Der Gewinn ist eine Schätzung, denn bis zur Ankunft können sich Preise ändern; auf den Credit genau rechnet nur ein
@@ -316,6 +320,7 @@ ihn aus. **Enter** tut dasselbe. Auf dem Knopf steht zum Beispiel:
 | Springen, Durchs Tor springen | Der Sprungantrieb lädt, oder das Schiff fliegt durch das Tor |
 | Landen, Bremsen und landen | Das Schiff bremst, wenn es zu schnell ist, und dockt an |
 | Angreifen | Halt den Knopf gedrückt: Das Schiff feuert auf den nächsten Gegner |
+| Ergeben | Eine Patrouille jagt dich: Ein Anruf genügt, du zahlst die Strafe und bist frei |
 | Gestein abbauen | Halt den Knopf gedrückt: Das Schiff schießt auf den Brocken |
 | Kapseln einsammeln | Das Schiff fliegt von selbst alle Frachtkapseln in der Nähe ab |
 | Signal ansehen, Ruf annehmen | Öffnet das Abenteuer oder das Gespräch |
@@ -621,6 +626,8 @@ wenn das Opfer überlebt.
 - **Bußgelder** zahlst du im Verwaltungsbüro der Fraktion. Bist du bei einer Fraktion gesucht, deckt die Zahlung dort auch das
   1,25-Fache des Kopfgelds. Zahlst du im Büro einer anderen Fraktion, kostet das 10 % mehr.
 - **Sich ergeben** gegenüber einer Patrouille, die dich anfunkt, während du gesucht wirst, begleicht Bußgeld und Kopfgeld. Was du nicht zahlen kannst, geht auf deine Schulden, mit Zinsen.
+  Jagt dich eine Patrouille, zeigt der große Knopf **Ergeben** und den Preis. Er greift eine Patrouille erst an, wenn du im
+  Gespräch **Kämpfen** gewählt oder sie anvisiert und getroffen hast. Flüchtigen macht niemand mehr dieses Angebot.
 - Ein **Kopfgeld** verblasst langsam: etwa 2 % alle zehn Tage, mindestens 25 Kredit jedes Mal. Ein Bußgeld, das 45 Tage
   unbezahlt bleibt, wird zu einem Kopfgeld in Höhe des 1,5-Fachen des Bußgelds.
 - Ein Flüchtiger kann im Verwaltungsbüro dieser Fraktion nichts begleichen; das Büro lässt sich auf einen Flüchtigen nicht ein.
@@ -954,7 +961,7 @@ taktischen Ansicht und sagt es. Eine Wahl von 3D in den Einstellungen probiert d
 
 ## Tipps für die erste Stunde
 
-- Drück **Enter** oder den großen Knopf, wenn du unsicher bist. Er zeigt immer einen sinnvollen nächsten Schritt.
+- Drück im Flug **Enter** oder den großen Knopf, wenn du unsicher bist. Er zeigt immer einen sinnvollen nächsten Schritt.
 - Nimm im Markt den obersten Vorschlag unter **Lohnt sich gerade**. So verdienst du vom ersten Flug an Geld.
 - Sieh dir jedes Signal an. Eine sichere Antwort ist fast immer dabei.
 - Fehlt dir Geld für Ware, bau in einem Asteroidengürtel Gestein ab. Das kostet nur ein bisschen Zeit.

@@ -211,13 +211,21 @@ All numbers below are constants in the named module; the screens and the manual 
 - **Next step** (`next-step.js`, `ST.nextStep.of`). One descriptor (`id`, text key, `action`, target) for the flight bar and the
   Enter key. The order is: an open call or signal, a fight, pods, landing at the port of the course, a rock, landing, the course.
   `hud-actions.js` draws it, `flow-space-actions.js` runs it. A hold-type step (attack, mine) works while the button is held.
+  A ship without a course gets a target port of the system at once (`harbour`, set by `presetNav`): after a launch the buyer of the
+  goods aboard (`ST.deals.bound`), then a port where a job ends; after a jump the job first, then the port that pays best for the
+  goods aboard. A patrol that hunts a captain with a fine or a bounty gives the step `truce` (surrender) and no fight, until the captain
+  has answered with "fight" (`flags.duel`) or has locked and hit it.
+- **Binding calls** (`dialogue.js`, `binding`). Where hanging up counts as an attack or a crime (patrol, pirate, hunter), the call screen
+  hides its end button and Escape does nothing: the captain picks a reply, and the reply says what it costs.
 - **Aim assist** (`sim-assist.js`, `ST.simAssist.apply`). It is the last word on the player's controls of a tick, and it runs only
   while the input has `assist: true`. Steering wins at once and for 1.2 seconds longer. It fires only at hostile pirates, wanted ships
   and ships that hit the player first, never at police or navy, and it holds fire while a bystander could come near the shot. With the
   setting `auto` it is on in careers that began with it (`world.flags.assist`); saves from before have no flag, so it is off there.
 - **Deals** (`deals.js`). `best(world, dock)` returns up to three rows: a good to buy here, goods aboard to sell here, or goods aboard to
   carry on. It looks at most two jumps away, keeps 100 credits plus fuel and wages in the till, and drops a deal under 25 credits
-  or 5 % gain. It uses only what the captain knows: prices of other systems are estimates without a trade computer.
+  or 5 % gain. It uses only what the captain knows: prices of other systems are estimates without a trade computer. A sale at a loss is
+  advised only when no port within reach pays more than the goods have cost. The beginner's guide (`guide.js`) points at the strip
+  first (`buy_deal`, `sell_deal`), and a buyer in the same system counts as a planned trip.
 - **Signals** (`signals.js`, `signals-data.js`). The chance is 35 % after a jump and 22 % after a quick travel. The trip after a
   signal has none, and after two trips without one the next trip has one for sure. The first signal needs a landing at another port
   and is a friendly one. A signal does not repeat within the last ten unless nothing else fits. Rewards are multiples of
@@ -232,7 +240,7 @@ All numbers below are constants in the named module; the screens and the manual 
   sure), from pirates shot down in lawless systems and from the ancient probe. The stage, and so the strength and the bounty, depends on the
   number already defeated, not on the legend. A long fight burns out the shield and then the hull of the legend, so no fight lasts for ever.
 - **Dice** (`dice.js`). `chance` and `hint` enumerate every throw, so the odds on the table are exact. The hint follows the best odds
-  of winning. With the hint and the 6 % cut the expected loss is about 2.7 % of the stake.
+  of winning. With the hint and the 6 % cut the expected loss is 1.8 % of the stake, and no other choice does better.
 - **Clicking** (`view-pick.js`). Both views give screen places of the same things; the first click selects, the second acts.
 
 State:
@@ -767,7 +775,7 @@ autosaves and errors), `setView(kind)`, `freeze(on)`, `sim()` and `world()`. The
 
 Run `npm run test:startrader` for the quick set. It runs `scripts/startrader-i18n.mjs --check`,
 `scripts/test-startrader-music.mjs` and `scripts/test-startrader-assets.mjs --allow-missing`. The first
-step needs the generated locale files (see Status).
+step needs the generated locale files (see Status). `npm run test:startrader:play` plays the parts a new captain meets.
 
 The Node suites in `scripts/` (run with `node scripts/<name>.mjs`; each prints `PASS <name>` per check
 and exits 1 at the first failure). The suites that take `--allow-missing` report files that are not on
@@ -790,6 +798,8 @@ disk as pending instead of failing.
 | `test-startrader-art.mjs` | Atlas loader and drawing, planet painter, ship sprites, prop art and portraits, with a fake DOM and canvas |
 | `test-startrader-music.mjs` | Music templates, the sound-effect recipes, the music host against a fake frame, and static checks |
 | `test-startrader-assets.mjs` | The model pack against its manifest and the budgets, and the pictures (`--allow-missing`) |
+| `test-startrader-life.mjs` | Signals, mining, crew, legends and what a save keeps of them, flown from start to end through the real simulation; who answers for a collision, a mine and a rock |
+| `test-startrader-helm.mjs` | What leads the captain by the hand: aim assist, next step, first trip, deals, dice odds, fair boss and beginner fights, clicking and framing in the 2D view, recorded sound, unchanged old worlds |
 | `test-startrader-janus.mjs` | Flight with all four starters, cargo locks, wave damage, settlement, save continuity, time trials, mass and order book prices |
 | `test-startrader-soak.mjs` | A bot plays whole careers in Node through the real modules, in the order the flow uses them. Size: `ST_SOAK_DAYS` (game days per career, default 60), `ST_SOAK_SEEDS` (seeds per scenario, default 2), `ST_SOAK_ONLY` (for example `trader:0` runs one career), `ST_SOAK_TRACE` (a trace) |
 
@@ -832,7 +842,7 @@ Every new or changed `.js` file also needs `node --check <file>` (the contract's
 | Generated image WebP files | 36 MiB in total, the cap of `build_startrader_art.py` (`TOTAL_CAP`) | `build_startrader_art.py` |
 | Generated locale file | 640 KiB | `startrader-i18n.mjs` |
 | Locale file loaded by the game | 1 048 576 characters | `app.js` |
-| All generated locale files (`ui/lang/startrader`) | 4 MiB | `test-startrader-assets.mjs` |
+| All generated locale files (`ui/lang/startrader`) | 6 MiB | `test-startrader-assets.mjs` |
 | Save export | 400 000 characters (trimmed to fit) | `save.js` |
 | Save import | 1 000 000 characters | `save.js` |
 | Stored value in browser storage | 1 048 576 characters | `flow-logic.js` |

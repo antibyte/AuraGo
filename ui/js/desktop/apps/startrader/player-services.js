@@ -819,10 +819,13 @@
                 if (Object.keys(prices).some(function (id) { return id !== start; })) seenElsewhere = true;
             });
         }
+        const landed = !!flags.landedElsewhere || seenElsewhere || (!!world.loc.dock && world.loc.dock !== start);
+        // a buyer in this very system needs no route
+        const near = function () { return held && !!world.loc.dock && !!ST.deals && !!ST.deals.bound(world); };
         return [
             { id: 'buy', done: stats.trades > 0 || held },
-            { id: 'plan', done: !!course || stats.jumps > 0 },
-            { id: 'land', done: !!flags.landedElsewhere || seenElsewhere || (!!world.loc.dock && world.loc.dock !== start) },
+            { id: 'plan', done: !!course || stats.jumps > 0 || landed || near() },
+            { id: 'land', done: landed },
             { id: 'sell', done: stats.profit > 0 }
         ];
     }

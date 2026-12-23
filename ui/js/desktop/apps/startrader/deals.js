@@ -293,6 +293,7 @@
             const share = now ? Math.min(1, Math.max(now.qty / worth.free, now.revenue / Math.max(1, worth.credits))) : 0;
             const perDay = now ? Math.max(K.DAY_RATE * now.revenue, worth.day * share) : 0;
             let top = null;
+            let plus = null;
             [here].concat(list).forEach(function (port) {
                 if (port !== here) visit(world, port);
                 const p = port === here ? now : proceeds(port, c, entry, false);
@@ -300,12 +301,18 @@
                 const t = port.trip;
                 const fuelCost = Math.ceil(t.fuel * purse.fuelPrice);
                 const value = (p.revenue - fuelCost) * (port !== here && t.s === bound ? K.COURSE_BONUS : 1) - (port === here ? 0 : t.effort * perDay);
-                if ((top && top.value >= value) || (port !== here && !clearWay(world, tables, port, cid))) return;
-                top = {
+                const wins = !top || value > top.value;
+                const gains = p.revenue - p.cost > fuelCost && (!plus || value > plus.value);
+                if (!(wins || gains) || (port !== here && !clearWay(world, tables, port, cid))) return;
+                const r = {
                     kind: 'sell', c: c, port: port, here: port === here, qty: p.qty, cost: p.cost, revenue: p.revenue, profit: p.revenue - p.cost,
                     fuelCost: fuelCost, perDay: (p.revenue - p.cost - fuelCost) / t.effort, reserve: reserveFor(purse, t), value: value, set: port !== here && t.s === bound
                 };
+                if (wins) top = r;
+                if (gains) plus = r;
             });
+            // a loss is never good advice while another port within reach pays more than the goods have cost
+            if (top && top.profit < 0 && plus) top = plus;
             if (!top || !(top.revenue > top.fuelCost)) return;
             if (!top.here) {
                 top.revenue = proceeds(top.port, c, entry, true).revenue;
@@ -437,6 +444,12 @@
         return out;
     }
 
+    // The row of the goods aboard that go to another port of this system next, or null: nothing to plan, just take off.
+    function bound(world, dockId) {
+        const row = best(world, dockId || world.loc.dock).rows[0];
+        return row && row.kind === 'sell' && !row.here && !row.jumps ? row : null;
+    }
+
     // In flight: the port of this system that pays best for the goods aboard, or null.
     function port(world) {
         if (!world.player || !Object.keys(world.player.cargo).length) return null;
@@ -461,6 +474,7 @@
         K: K,
         best: best,
         take: take,
+        bound: bound,
         port: port
     };
 })(typeof window !== 'undefined' ? window : globalThis);

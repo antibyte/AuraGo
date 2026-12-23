@@ -55,9 +55,9 @@ The new-career screen repeats the real effects of each difficulty:
 
 ### First steps
 
-Whenever you are unsure, press the big button at the bottom or **Enter**. It always shows what makes sense next and does it for
-you: go to the market, launch, fly to the destination, jump, land (see The next-step button). The help (**F1**) starts with the same
-first steps.
+Whenever you are unsure in flight, press the big button at the bottom or **Enter**. It always shows what makes sense next and does it
+for you: fly to the destination, jump, fight, land (see The next-step button). In port, buy what **Worth doing now** offers and then press
+**Launch** at the bottom right. The help (**F1**) starts with the same first steps.
 
 A new career shows its next step in the footer of the hub. The steps are:
 
@@ -136,9 +136,12 @@ Every buy and sell writes a line in the captain's log. A sale also shows its gai
 Above the goods, the strip **Worth doing now** shows up to three good deals, the best one first. Each suggestion names the
 quantity, the good, the port to sell at and the profit after fuel. The button next to it does everything in one click:
 
-- **Buy and set course** buys the goods and plans the route. All that is left to do is to launch.
-- **Sell** sells goods from your hold right here when the trip to a better price is not worth it.
-- **Set course** takes you and your goods to the port that pays most for them.
+- **Buy** buys the goods and sets the destination as well, even when the port is in the same system. All that is left to do
+  is to launch.
+- **Sell** sells goods from your hold right here when the trip to a better price is not worth it. The game suggests a sale at
+  a loss only when no other port within reach pays more than the goods cost you.
+- **Set course** takes you and your goods to the port that is most worthwhile for them.
+- **Launch** is there when your goods are aboard and the destination is known.
 
 The game looks at ports up to two jumps away. It always leaves enough money in the till for fuel and wages. The profit is an
 estimate, because prices can change before you arrive; only a trade computer gets it right to the credit. When there is no good
@@ -306,6 +309,7 @@ out. **Enter** does the same. The button says, for example:
 | Jump, Go through the gate | The jump drive charges, or the ship passes through the gate |
 | Land, Brake and land | The ship brakes if it is too fast, and docks |
 | Attack | Keep the button pressed: the ship fires at the nearest enemy |
+| Surrender | A patrol hunts you: one call is enough, you pay the fine and go free |
 | Mine the rock | Keep the button pressed: the ship fires at the rock |
 | Collect the pods | The ship picks up all the cargo pods nearby by itself |
 | Look at the signal, Answer the call | Opens the adventure or the conversation |
@@ -602,6 +606,8 @@ survives.
 - **Fines** are paid at the admin office of the faction. When you are wanted by a faction, paying there also
   settles 1.25 times the bounty. Paying at another faction's office costs 10 per cent more.
 - **Surrender** to a patrol that hails you while you are wanted settles the fine and the bounty. A shortfall goes on your debt, with interest.
+  When a patrol hunts you, the big button shows **Surrender** and the price. It attacks a patrol only after you have chosen **Fight** in
+  the call, or have locked and hit it. Nobody makes this offer to an outlaw any more.
 - A **bounty** fades slowly: about 2 per cent every ten days, at least 25 credits each time. A fine that is
   not paid for 45 days turns into a bounty of 1.5 times the fine.
 - A fugitive cannot settle anything at that faction's office; the office refuses to deal with a fugitive. A
@@ -929,7 +935,7 @@ so. A choice of 3D in the settings tries the 3D view again.
 
 ## Tips for the first hour
 
-- Press **Enter** or the big button when you are unsure. It always shows a sensible next step.
+- In flight, press **Enter** or the big button when you are unsure. It always shows a sensible next step.
 - In the market, take the first suggestion under **Worth doing now**. It earns you money from the first flight on.
 - Look at every signal. There is nearly always a safe answer.
 - If you are short of money for goods, mine some rock in an asteroid belt. It costs only a little time.
