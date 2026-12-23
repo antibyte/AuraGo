@@ -75,10 +75,9 @@ cross-repository push.
 
 The synthetic pack contains 5,600 rows, including DE/EN direct coverage for every
 operation and selector-free tool, at least 500 multi-call scenarios and all negative
-cases. The Store expansion adds 30 rows to retain paired coverage and 712 multi-call
-scenarios at 1,569 operation/selector-free fixtures; the exporter's budget formula
-yields 3,138 direct and 712 multi rows for that operation count. Review the fixed
-budget before catalog growth would reduce those minima.
+cases. The current catalog has 1,608 operation/selector-free fixtures; the exporter's
+budget formula yields 3,216 direct and 634 multi-call rows for that count. Review the
+fixed budget before catalog growth would reduce those minima.
 
 ## Migration and retained material
 
