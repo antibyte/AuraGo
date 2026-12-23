@@ -8047,6 +8047,7 @@
   "sysworld.hud.arrival_terrain": "断崖を築いています…",
   "sysworld.hud.arrival_sea": "海を満たしています…",
   "sysworld.hud.arrival_city": "街を建てています…",
+  "sysworld.hud.arrival_gardens": "庭園に花が咲いています…",
   "sysworld.hud.arrival_residents": "住人を起こしています…",
   "sysworld.hud.arrival_failed": "島にたどり着けませんでした",
   "sysworld.hud.retry": "もう一度試す",

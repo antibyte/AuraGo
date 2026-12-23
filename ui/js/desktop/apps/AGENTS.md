@@ -6267,8 +6267,12 @@ registration lives in `internal/desktop/types.go`.
   - `sysworld-hud-quiet.js` (`NS.createQuiet`, `NS.createPlaces`): quiet mode and the large place names.
   - `sysworld-hud-arrival.js` (`NS.createArrival`): the arrival and failure screen with loading progress.
 - Scene and tiers (`sysworld-scene.js`, `createCity`):
-  - `onReady` fires once the city is whole.
-  - Loading progress: `progress(stage, part)` weights ground 0.5, city 0.44 and life 0.06 (`SHARE`).
+  - Planting (`plant()`) starts when the city stands and runs beside the residents. `onReady` fires once the city is
+    whole and planted; `GARDEN_PATIENCE_MS` (20 s after the city stands) bounds the wait, after which the gardens
+    follow in the revealed city. A failed planting only warns. Harbour craft, gulls, sea life and the soundscape
+    start after the first drawn frame and the planting.
+  - Loading progress: `progress(stage, part)` weights ground 0.34, city 0.3, gardens 0.32 and life 0.04 (`SHARE`).
+    The shown step only moves on: terrain, sea, city, gardens, residents.
   - Quality tiers: low LOD 2 at pixel ratio 1; medium LOD 1 at 1.25; high LOD 0 at 1.5; ultra LOD 0 at 2.
   - Automatic quality (`AUTO`) steps one tier at a time through low, medium and high. It uses GPU
     milliseconds when the nature build reports them and frame time otherwise.

@@ -45,6 +45,9 @@ export function kitFor(id, v3Catalog) { return v3Catalog?.has(id) ? 'v3' : 'v1';
 // within STEER_HOLD seconds; entering a lobby levels it at once.
 export const PITCH_TAU = 1.5, STEER_HOLD = .8;
 export function easePitch(pitch, dt, tau = PITCH_TAU) { return dt > 0 && tau > 0 && Number.isFinite(pitch) ? pitch * Math.exp(-dt / tau) : pitch; }
+// How long the arrival screen waits for the gardens, counted from the moment the city stands. On a slow line the city is
+// then revealed without them and they follow.
+export const GARDEN_PATIENCE_MS = 20000;
 export async function createCity(host, options) {
   let disposed = false, visible = true, mode = 'orbit', quality = options.quality || 'auto';
   let stills = null, veil = null, veilTimer = 0;   // the arrival picture; dispose() may run before it is ever shown
@@ -78,18 +81,19 @@ export async function createCity(host, options) {
   controls.minDistance = 14; controls.maxDistance = 520; controls.maxPolarAngle = Math.PI * .495;
   controls.update();
   // The arrival screen's progress: each stage reports how far it is and counts by the time it takes.
-  const SHARE = { ground: .5, city: .44, life: .06 }, reached = { ground: 0, city: 0, life: 0 };
+  const SHARE = { ground: .34, city: .3, gardens: .32, life: .04 }, reached = { ground: 0, city: 0, gardens: 0, life: 0 };
   let step = '';
   const progress = (stage, part) => {
     if (part <= reached[stage]) return;
     reached[stage] = Math.min(1, part);
-    const now = reached.life ? 'residents' : reached.city ? 'city' : reached.ground < .8 ? 'terrain' : 'sea';
+    // the gardens and the residents load side by side; the shown step only moves on
+    const now = reached.life && reached.gardens === 1 ? 'residents' : reached.gardens ? 'gardens' : reached.city ? 'city' : reached.ground < .8 ? 'terrain' : 'sea';
     if (now !== step) options.onStep?.(step = now);
     options.onProgress?.(Object.keys(SHARE).reduce((sum, key) => sum + SHARE[key] * reached[key], 0), 1);
   };
   // Sky, terrain, sea, sun, post chain, weather, running water and planting (sysworld-nature.js).
   const nature = createNature({ renderer, scene, resourceURL: options.resourceURL, quality: tier, reduced: !!reduced, signal: abort.signal,
-    onThunder: delay => options.onThunder?.(delay), onProgress: (stage, part) => { if (stage !== 'gardens') progress('ground', part); } });
+    onThunder: delay => options.onThunder?.(delay), onProgress: (stage, part) => progress(stage === 'gardens' ? 'gardens' : 'ground', part) });
   const world = new THREE.Group();
   scene.add(world);
   // static and moving meshes are merged into few draws (sysworld-draws.js)
@@ -132,6 +136,16 @@ export async function createCity(host, options) {
   try { await nature.ready; } catch (error) { dispose(); throw error; }
   nature.update(0, 0, view); nature.render(scene, view, 0);
   try { await city.ready; } catch (error) { dispose(); throw error; }
+  // The planting runs beside the residents. A failure only leaves the island without its gardens.
+  const planted = plant().catch(error => { if (!disposed) console.warn('sysworld: gardens failed to load', error); })
+    .then(() => { if (!disposed) progress('gardens', 1); });
+  let patienceTimer = 0;
+  const patience = new Promise(resolve => {
+    const release = () => { clearTimeout(patienceTimer); resolve(); };
+    patienceTimer = setTimeout(release, GARDEN_PATIENCE_MS);
+    abort.signal.addEventListener('abort', release, { once: true });
+    if (abort.signal.aborted) release();
+  });
   experience=createExperience(scene,{
     island:city,
     shadows:contact,
@@ -555,8 +569,7 @@ export async function createCity(host, options) {
     // Cold shader compilation can occupy the main thread longer than the
     // fetch timeout. Start the optional harbour traffic after that first draw.
     if (frames === 1) {
-      void plant().then(() => { if (!disposed) { harbour.start(); gulls.start(); sealife.start(); soundscape(); } })
-        .catch(error => { if (!disposed) console.warn('sysworld: gardens failed to load', error); });
+      void planted.then(() => { if (!disposed) { harbour.start(); gulls.start(); sealife.start(); soundscape(); } });
     }
     if (quality === 'auto' && dt > 0 && dt < .2) autoTier(dt, elapsed);
   }
@@ -645,6 +658,9 @@ export async function createCity(host, options) {
   draws.adopt(scene);
   await compileObjects(renderer, scene, scene, { samples: tier === 'low' ? 2 : 4 });
   progress('life', 1);
+  // the arrival screen dissolves into the planted island
+  await Promise.race([planted, patience]);
+  clearTimeout(patienceTimer);
   if (whole && !disposed) options.onReady?.();
   return {
     districts, canvas, update, focus(id) { cancelTour(); focus(id); }, setMode, setQuality, setData, dispose,

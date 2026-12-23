@@ -8047,6 +8047,7 @@
   "sysworld.hud.arrival_terrain": "Si innalzano le scogliere…",
   "sysworld.hud.arrival_sea": "Si riempie il mare…",
   "sysworld.hud.arrival_city": "Si costruisce la città…",
+  "sysworld.hud.arrival_gardens": "Fioriscono i giardini…",
   "sysworld.hud.arrival_residents": "Si svegliano gli abitanti…",
   "sysworld.hud.arrival_failed": "Impossibile raggiungere l’isola",
   "sysworld.hud.retry": "Riprova",

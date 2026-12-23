@@ -8047,6 +8047,7 @@
   "sysworld.hud.arrival_terrain": "चट्टानें उठ रही हैं…",
   "sysworld.hud.arrival_sea": "समुद्र भर रहा है…",
   "sysworld.hud.arrival_city": "शहर बन रहा है…",
+  "sysworld.hud.arrival_gardens": "बगीचे खिल रहे हैं…",
   "sysworld.hud.arrival_residents": "निवासी जाग रहे हैं…",
   "sysworld.hud.arrival_failed": "द्वीप तक नहीं पहुँचा जा सका",
   "sysworld.hud.retry": "फिर कोशिश करें",

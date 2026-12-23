@@ -62,7 +62,8 @@ func assertRenderedCity(t *testing.T, path string) {
 }
 
 // cityArrivalWatch runs before the app opens: it records the arrival screen's progress values, the moments the screen
-// leaves (sw-done) and the canvas is revealed (sw-ready), and the System World requests finished at first display.
+// leaves (sw-done) and the canvas is revealed (sw-ready), whether the island is planted when the screen leaves, and
+// the System World requests finished at first display.
 // Asset and texture problems that the app only warns about are collected too.
 const cityArrivalWatch = `()=>{
     performance.setResourceTimingBufferSize(5000);
@@ -70,11 +71,15 @@ const cityArrivalWatch = `()=>{
         .filter(e=>/\/3d\/system-world\/|\/js\/vendor\/system-world\/|sysworld/.test(e.path));
     window.cityWarnings=[];const warn=console.warn.bind(console);
     console.warn=(...args)=>{const text=args.map(String).join(' ');if(/sysworld|THREE|shader|WebGL/i.test(text))cityWarnings.push(text.slice(0,900));warn(...args);};
-    const seen=window.cityArrival={values:[],done:0,ready:0,files:null};
+    const seen=window.cityArrival={values:[],done:0,ready:0,files:null,planted:null};
     const watch=new MutationObserver(()=>{
         const loading=document.querySelector('.sysworld .sw-loading');if(!loading)return;
         const value=Number(loading.getAttribute('aria-valuenow'));if(seen.values.at(-1)!==value)seen.values.push(value);
-        if(!seen.done&&loading.classList.contains('sw-done')){seen.done=performance.now();seen.files=cityResources();}
+        if(!seen.done&&loading.classList.contains('sw-done')){
+            seen.done=performance.now();seen.files=cityResources();
+            // one task later the app holds the city and inspect() answers; no frame has been drawn in between
+            setTimeout(()=>{seen.planted=!!window.SysWorldApp?.inspect(aurora.state.activeWindowId)?.nature?.plants;});
+        }
         if(!seen.ready&&loading.closest('.sysworld').classList.contains('sw-ready'))seen.ready=performance.now();
         if(seen.done&&seen.ready)watch.disconnect();
     });
@@ -90,18 +95,20 @@ const cityFilesSound = `files=>{
     if(old.length)throw Error('Retired kit files were fetched: '+JSON.stringify(old.map(f=>f.path)));
 }`
 
-// cityFirstLoadCap bounds the body bytes of the System World requests finished when the city is first shown.
-const cityFirstLoadCap = 24 * 1024 * 1024
+// cityFirstLoadCap bounds the body bytes of the System World requests finished when the city is first shown,
+// the plants of the gardens included.
+const cityFirstLoadCap = 45 * 1024 * 1024
 
 // verifySystemWorldArrival checks the arrival screen and the first load recorded by cityArrivalWatch.
 func verifySystemWorldArrival(t *testing.T, page *rod.Page, dir string) {
 	t.Helper()
-	page.Timeout(10 * time.Second).MustWait(`()=>!!(cityArrival.done&&cityArrival.ready)`)
+	page.Timeout(10 * time.Second).MustWait(`()=>!!(cityArrival.done&&cityArrival.ready)&&cityArrival.planted!==null`)
 	seen := page.MustEval(`()=>{
         const a=cityArrival,between=new Set(a.values.filter(v=>v>=5&&v<=95));
         if(a.values.some((v,i)=>i&&v<a.values[i-1]))throw Error('Arrival progress fell: '+a.values);
         if(between.size<5)throw Error('Arrival progress shows too few steps: '+a.values);
         if(Math.abs(a.ready-a.done)>1000)throw Error('Canvas not revealed within a second of the arrival screen leaving: '+(a.ready-a.done)+' ms');
+        if(!a.planted)throw Error('The arrival screen left before the island was planted');
         return 'values='+a.values.join(',')+' revealAfterDone='+(a.ready-a.done).toFixed(1)+'ms';
     }`).Str()
 	t.Logf("arrival: %s", seen)

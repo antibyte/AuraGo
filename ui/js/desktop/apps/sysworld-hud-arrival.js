@@ -3,7 +3,7 @@
 (function () {
     'use strict';
     const NS = window.SysWorld = window.SysWorld || {};
-    const STEPS = ['terrain', 'sea', 'city', 'residents'];
+    const STEPS = ['terrain', 'sea', 'city', 'gardens', 'residents'];
     NS.createArrival = function (inst, shell) {
         const L = inst.L, { el } = NS.hudKit;
         const screen = el('div', 'sw-arrival');
@@ -55,7 +55,7 @@
                 const next = expected > 0 ? Math.min(99, Math.floor(loaded / expected * 100)) : 0;
                 if (next <= percent) return;
                 percent = next; loading.setAttribute('aria-valuenow', String(next)); bar.style.transform = 'scaleX(' + next / 100 + ')';
-                if (!named) say(STEPS[Math.min(3, Math.floor(next / 25))]);
+                if (!named) say(STEPS[Math.min(STEPS.length - 1, Math.floor(next * STEPS.length / 100))]);
             },
             ready() { percent = 100; loading.setAttribute('aria-valuenow', '100'); bar.style.transform = 'scaleX(1)'; dissolve(); },
             // Returns true when this screen shows the failure (nothing has been revealed yet).
