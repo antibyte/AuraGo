@@ -466,6 +466,8 @@ def server_rack(g):
 
 # Kit v3 (build_world3.py) superseded the buildings, towers, skybridge, street tiles, lamp and planter;
 # their factories above stay as reference, only the designs below are still built and shipped.
+# Designs whose GLBs ship; the others stay in the manifest as numbers (level, bounds, triangles).
+SHIPPED = {'service-drone'}
 ASSETS = [
     ('service-drone', 'Service quadrotor', 'vehicle', service_drone),
     ('data-tram', 'Data transit tram', 'vehicle', data_tram),
@@ -574,6 +576,9 @@ def build():
             root = create_asset(asset_id, factory, lod, collection, mats)
             result = export_asset(root, OUT / f'{asset_id}.lod{lod}.glb')
             result['level'] = lod
+            if asset_id not in SHIPPED:  # the manifest keeps the numbers only
+                (OUT / result.pop('file')).unlink()
+                del result['bytes'], result['sha256']
             entry['lods'].append(result)
             if lod == 0:
                 preview_roots.append(root)
@@ -586,8 +591,8 @@ def build():
                 bpy.data.objects.remove(root, do_unlink=True)
         entry['components'] = [child.get('component') for child in preview_roots[-1].children]
         manifest['assets'].append(entry)
-        print('EXPORTED', asset_id, sum(v['bytes'] for v in entry['lods']))
-    manifest['total_model_bytes'] = sum(l['bytes'] for a in manifest['assets'] for l in a['lods'])
+        print('EXPORTED', asset_id, sum(v.get('bytes', 0) for v in entry['lods']))
+    manifest['total_model_bytes'] = sum(l.get('bytes', 0) for a in manifest['assets'] for l in a['lods'])
     (OUT / 'manifest.json').write_text(json.dumps(manifest, indent=2)+'\n', encoding='utf-8', newline='\n')
     (OUT / 'LICENSE.txt').write_text((ROOT / 'LICENSE').read_text(encoding='utf-8'), encoding='utf-8', newline='\n')
     # A clean authoring contact sheet; scene dressing is added by a separate preview script.

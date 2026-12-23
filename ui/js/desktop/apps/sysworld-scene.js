@@ -37,9 +37,6 @@ const tiers = { low: { lod: 2, dpr: 1 }, medium: { lod: 1, dpr: 1.25 }, high: { 
 const AUTO = { order: ['low', 'medium', 'high'], gpu: [13, 5.5], frame: [.028, .0172], down: [90, 5], up: [600, 30] };
 // Craft and gulls live on the world sea: their models get their own world-space materials.
 const WORLD_DESIGNS = new Set(['gull']);
-// Shared kit materials are keyed by name plus vertex colours: a material with baked AO (COLOR_0) must never be
-// reused by a mesh without that attribute.
-export function sharedMaterialKey(material) { return material.name + (material.vertexColors ? '|vertex-colours' : ''); }
 // The furniture, lamps and masts that stand in the city, as placements.
 export const placements = cityItems().items.map(i => ({ asset: i.asset, x: i.x, z: i.z, y: i.y, angle: i.angle, scale: [1, 1, 1] }));
 // Which kit a design comes from: v3 wins where both ship an id.

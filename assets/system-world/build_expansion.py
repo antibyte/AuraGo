@@ -20,6 +20,8 @@ from robot_assets import (KINDS as ROBOT_KINDS, create_robot_asset, animate_robo
 from hover_assets import ASSETS as HOVER_ASSETS, create_hover_asset, animate_hover, hover_navigation
 
 OUT = ROOT / 'ui/3d/system-world/v2'
+# GLBs ship only for designs something reads (the island models are authored from these); the rest are numbers.
+SHIPPED = {'robot-courier','robot-technician','robot-archivist','tram'}
 PIVOTS = {}
 # Landmark clip per design; the animator owns the motion of the named parts.
 LANDMARK_CLIPS = {'tidal-turbine': 'spin', 'data-monument': 'spin',
@@ -510,6 +512,9 @@ def build():
             actual=sorted(a['name'] for a in doc.get('animations',[]))
             assert set(clips)==set(actual),(asset,clips,actual)
             entry['lods'].append({'level':lod,'file':output.name,'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest(),'bounds':bounds,'triangles':triangles})
+            if asset not in SHIPPED:  # the manifest keeps the numbers only
+                output.unlink()
+                for key in ('file','bytes','sha256'): del entry['lods'][-1][key]
             entry['animations']=actual;entry['components']=[o.get('component') for o in root.children_recursive]
             if lod==0: roots.append(root)
             else:

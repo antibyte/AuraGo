@@ -7,6 +7,7 @@ import struct
 
 ROOT = Path(__file__).resolve().parents[2]
 DIRECTORY = ROOT / 'ui/3d/system-world/v1'
+SHIPPED = {'service-drone'}
 
 
 def check():
@@ -22,6 +23,10 @@ def check():
         assert [item['level'] for item in asset['lods']] == [0, 1, 2]
         counts = []
         for lod in asset['lods']:
+            counts.append(lod['triangles'])
+            if asset['id'] not in SHIPPED:  # numbers only, no GLB
+                assert 'file' not in lod and 'bytes' not in lod and 'sha256' not in lod, asset['id']
+                continue
             name = lod['file']
             assert Path(name).name == name and name.endswith('.glb')
             assert name not in files
@@ -64,7 +69,6 @@ def check():
             assert all(math.isfinite(v) for v in bounds['min']+bounds['max'])
             assert all(a < b for a, b in zip(bounds['min'], bounds['max'])), name
             assert abs(bounds['min'][1]) < .5, (name, 'Pivot must be near ground level')
-            counts.append(count)
             total += len(data)
             buffers += doc['buffers'][0]['byteLength']
             triangles += count

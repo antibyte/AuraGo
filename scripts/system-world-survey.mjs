@@ -437,7 +437,7 @@ async function main() {
       if (!hidden) throw Error('hideCompanion: the companion group was not found');
     }
     const hiddenWas = hidden && hidden.visible;
-    // hideNames: every scene node whose name starts with one of these (e.g. city-white-robot, the hovering life robots) is hidden for the run.
+    // hideNames: every scene node whose name starts with one of these (e.g. city-robot, the hovering life robots) is hidden for the run.
     const hideList = [];
     if (scene.hideNames) sw.scene.traverse(n => { if (n.name && scene.hideNames.some(h => n.name.indexOf(h) === 0)) hideList.push([n, n.visible]); });
     // followGull N: the target is the world position of flock gull N, read from the module's own gullPose at the sea clock, before every picture.

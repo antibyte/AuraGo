@@ -45,7 +45,6 @@ export const RESERVED=Object.freeze([
   ...livingPlaces.map(p=>res('living-'+p.id,p.id,p.x,p.z,0,[-4,-4,4,4],'living')),
   ...landmarkPlaces.filter(l=>l.y>=0).map(l=>res('landmark-'+l.id,l.id,l.x,l.z,l.angle||0,l.id==='neon-gate'?[-7,-3,7,3]:[-6,-6,6,6])),
   ...LAMPS.flatMap((p,i)=>[res('lamp-'+i,'street-lamp',p.x,p.z,0,[-.3,-.3,.3,.3]),res('planter-'+i,'planter',planterX(p.x),p.z,0,[-1.78,-.85,1.83,1])]),
-  ...[-55,-49].map((x,i)=>res('rack-'+i,'server-rack',x,-36.7,0,[-.7,-.6,.7,.66])),
 ]);
 const ZEBRAS=zebras();
 const LINES=[...zs.flatMap(z=>[-P,P].map(o=>[streets.minX,z+o,streets.maxX,z+o])),...xs.flatMap(x=>[-P,P].map(o=>[x+o,streets.minZ,x+o,streets.quayZ]))];

@@ -84,9 +84,6 @@
       "category": "vehicle",
       "lods": [
         {
-          "file": "data-tram.lod0.glb",
-          "bytes": 26664,
-          "sha256": "ac41e42c3c0b2be2d812493790c9149a68cf18c70915b4ac0c991d47429a7710",
           "triangles": 396,
           "bounds": {
             "min": [
@@ -103,9 +100,6 @@
           "level": 0
         },
         {
-          "file": "data-tram.lod1.glb",
-          "bytes": 17188,
-          "sha256": "672c5bbc15b839271d338913d63b676f22b4f78f1e8e80c8f8cd47abaa71a8a6",
           "triangles": 228,
           "bounds": {
             "min": [
@@ -122,9 +116,6 @@
           "level": 1
         },
         {
-          "file": "data-tram.lod2.glb",
-          "bytes": 17188,
-          "sha256": "7493c39a79cc9349fc40e7be5bb7bf7e39a167a05d3a6b9323359bc9b1454eee",
           "triangles": 228,
           "bounds": {
             "min": [
@@ -151,9 +142,6 @@
       "category": "prop",
       "lods": [
         {
-          "file": "server-rack.lod0.glb",
-          "bytes": 32836,
-          "sha256": "debae3e9b3d834018efa70d29360c01727642505dc3d196f2ccf7b44d72a740b",
           "triangles": 504,
           "bounds": {
             "min": [
@@ -170,9 +158,6 @@
           "level": 0
         },
         {
-          "file": "server-rack.lod1.glb",
-          "bytes": 14636,
-          "sha256": "09b03831eec525f415719bfc31bd8deea738a26dec739fe57cb23d1193a9f2f1",
           "triangles": 216,
           "bounds": {
             "min": [
@@ -189,9 +174,6 @@
           "level": 1
         },
         {
-          "file": "server-rack.lod2.glb",
-          "bytes": 9732,
-          "sha256": "2b528eae75b000f9ebab88002a5bdf2d1a5e7e14bf8e7ced98b763cf9782361a",
           "triangles": 120,
           "bounds": {
             "min": [
@@ -213,5 +195,5 @@
       ]
     }
   ],
-  "total_model_bytes": 280116
+  "total_model_bytes": 161872
 }

@@ -20,8 +20,7 @@ export function obstacles() {
     const [x0, z0, x1, z1] = footprint(item), grow = item.asset.startsWith('tree') ? .9 : .25;
     add(x0 - grow, z0 - grow, x1 + grow, z1 + grow, item.asset.startsWith('tree') ? 'tree' : 'solid');
   }
-  // the old data towers leave the scene with the beauty pass, their plots become gardens
-  for (const r of RESERVED) if (!r.id.startsWith('tower-')) add(r.box[0] - .25, r.box[1] - .25, r.box[2] + .25, r.box[3] + .25, r.kind === 'living' ? 'living' : 'solid');
+  for (const r of RESERVED) add(r.box[0] - .25, r.box[1] - .25, r.box[2] + .25, r.box[3] + .25, r.kind === 'living' ? 'living' : 'solid');
   for (const h of hoverPads) add(h.x - 2, h.z - 2, h.x + 2, h.z + 2);
   for (const s of stations) add(s.platformX - 5, s.platformZ - 2.5, s.platformX + 5, s.platformZ + 2.5);
   for (const r of interiors) add(r.x - 6.4, r.z - 7, r.x + 6.4, r.z + 6.4);

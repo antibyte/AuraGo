@@ -91,7 +91,6 @@ func TestDesktopSysWorldAppMarkers(t *testing.T) {
 		"js/desktop/apps/sysworld-experience.js":       {"'sky-deck'", "'sky-lift'", "'telescope'", "function rideSky", "function updateScope", "skyWalkable(", "options.onScope?.(null)", "'hover-pack'", "function startHover", "options.onFlight?.(null)", "function seat()", "createLobbyDoors()", "lobbyAirspace(", "lobbyGround(x,z)!==null", "furnishingPlaces(options.kit3)", "function doorValue(", "lobby:()=>lobby", "traffic.relocate(b,camera.position)"},
 		"js/desktop/apps/sysworld-hover.js":            {"export function createHoverFlight", "export const hoverLimits", "land(instant", "cancel(){"},
 		"js/desktop/apps/sysworld-layout.js":           {"export const skyDeck", "export function skyWalkable", "export const hoverPads"},
-		"js/desktop/apps/sysworld-surfaces.js":         {"export function createSurfaces", "onBeforeCompile", "customProgramCacheKey", "export function windowSeeds", "Promise.allSettled", "texture.source.data?.close?.()", "#define SW_LEVEL ", "SW_SWAY"},
 		"js/desktop/apps/sysworld-navigation.js":       {"export function createNavigator", "export function obstaclesFrom", "export function streetRoute", "a.state = 'turn'", "firstConflict", "laneClear", "sizes[p.asset]"},
 		"js/desktop/apps/sysworld-hologram.js":         {"export function createMemoryHologram", "export function sanitizeArtifacts", "fillText", "AdditiveBlending", "setReducedMotion(value)"},
 		"js/desktop/apps/sysworld-atmosphere.js":       {"export function windAt(", "export function seaHeight("},
@@ -100,7 +99,6 @@ func TestDesktopSysWorldAppMarkers(t *testing.T) {
 		"js/desktop/apps/sysworld-nature-weather.js":   {"export function createRain("},
 		"js/desktop/apps/sysworld-nature-markers.js":   {"export function createMarkers("},
 		"js/desktop/apps/sysworld-shots.js":            {"export const HOME", "export const INTRO", "export const TOUR", "export function keepAbove("},
-		"js/desktop/apps/sysworld-windows.js":          {"export function createWindows", "export function windowLighting", "export const WINDOW_MATERIAL", "onBeforeCompile", "customProgramCacheKey", "#define WIN_LEVEL ", "USE_INSTANCING", "vWinRoom=vec2(uv.x,1.0-uv.y)", "dispose()", "export const WINDOW_TONES", "export const WINDOW_ENV", "vec3 winTone(float h)"},
 		"js/desktop/apps/sysworld-audio.js":            {"export function createCityAmbience", "createConvolver", "clearTimeout(eventTimer)", "thunder(", "setMood(", "createDynamicsCompressor", "export const LIMITER", "createSoundSpace(", "zoneWeights(", "aurago.desktop.sysworld.volume", "createSoundBeds(", "createSoundMovers(", "createRoomTones(", "createSoundRecordings("},
 		"js/desktop/apps/sysworld-zones.js":            {"export function zoneWeights(", "export function surfaceAt(", "export function doorState(", "export const ROOMS", "export const SURFACE_KINDS", "export function createZoneTracker("},
 		"js/desktop/apps/sysworld-sound-space.js":      {"export function createSoundSpace(", "export function glassLaw(", "export const ROOM_SPACES", "createConvolver()"},
@@ -177,8 +175,7 @@ func sysworldImports(t *testing.T, roots []string) map[string]bool {
 	return seen
 }
 
-// Every System World module is part of the app: bundled with the island renderer or loaded by the desktop. The
-// flat city's material pipeline is no longer imported by either; only its own node tests still do.
+// Every System World module is part of the app: bundled with the island renderer or loaded by the desktop.
 func TestDesktopSysWorldModulesBelongToTheIslandApp(t *testing.T) {
 	t.Parallel()
 	loader := readDesktopAssetText(t, "js/desktop/core/module-loader.js")
@@ -192,15 +189,14 @@ func TestDesktopSysWorldModulesBelongToTheIslandApp(t *testing.T) {
 			t.Errorf("the island app must load %s", name)
 		}
 	}
-	testOnly := map[string]bool{"sysworld-streetscape.js": true, "sysworld-studios.js": true, "sysworld-surfaces.js": true, "sysworld-windows.js": true}
 	files, err := filepath.Glob("js/desktop/apps/sysworld*.js")
 	if err != nil || len(files) == 0 {
 		t.Fatalf("list System World modules: %v", err)
 	}
 	for _, file := range files {
 		name := filepath.Base(file)
-		if live[name] == testOnly[name] {
-			t.Errorf("%s: loaded by the app = %v, listed as test-only = %v", name, live[name], testOnly[name])
+		if !live[name] {
+			t.Errorf("%s is not loaded by the app", name)
 		}
 	}
 }

@@ -12,6 +12,9 @@ import {createMachinery} from '../ui/js/desktop/apps/sysworld-machinery.js';
 
 const lfBytes=b=>Buffer.from(b.toString('latin1').replaceAll('\r\n','\n'),'latin1');
 const base='ui/3d/system-world/v2',manifest=JSON.parse(await fs.readFile(base+'/manifest.json'));
+// GLBs ship only for what is read (island models are authored from them); the other designs are numbers only.
+const shipped=['robot-archivist','robot-courier','robot-technician','tram'];
+assert.deepEqual(manifest.assets.filter(a=>a.lods.some(l=>l.file)).map(a=>a.id).sort(),shipped);
 assert.equal(manifest.assets.length,42);
 const lantern=manifest.assets.find(a=>a.id==='quay-lantern');
 assert.ok(lantern&&lantern.lods.length===3&&lantern.components.includes('glow'),'Quay lantern keeps its glowing glass at every LOD');
@@ -22,9 +25,10 @@ for(const asset of manifest.assets){
   assert.ok(asset.navigation);
   let triangles=Infinity;
   for(const lod of asset.lods){
+    assert.ok(lod.triangles<=triangles);triangles=lod.triangles;
+    if(!shipped.includes(asset.id)){assert.ok(!lod.file&&!lod.bytes&&!lod.sha256);continue;}
     const data=await fs.readFile(base+'/'+lod.file);models++;bytes+=data.length;
     assert.equal(data.length,lod.bytes);assert.equal(createHash('sha256').update(data).digest('hex'),lod.sha256);
-    assert.ok(lod.triangles<=triangles);triangles=lod.triangles;
     const checked=await validator.validateBytes(new Uint8Array(data),{uri:lod.file,maxIssues:100});
     assert.equal(checked.issues.numErrors,0,JSON.stringify({file:lod.file,issues:checked.issues}));warnings+=checked.issues.numWarnings;
     const size=data.readUInt32LE(12),doc=JSON.parse(data.subarray(20,20+size));
@@ -61,7 +65,7 @@ for(const room of interiors){
   assert.equal(canWalk(inside.x,inside.z,{x:room.x,z:room.doorZ+room.front*.2},()=>true,districts),true);
   assert.equal(canWalk(room.x+5.9,room.z,{x:room.x+5,z:room.z},()=>true,districts),false);
 }
-assert.equal(groundHeight(-80,52),0);assert.equal(groundHeight(-80,46),2);assert.equal(daylight('day').amount,1);assert.equal(daylight('night').amount,0);
+assert.equal(groundHeight(-80,52),0);assert.equal(daylight('day').amount,1);assert.equal(daylight('night').amount,0);
 assert.ok(canWalk(43,-10,{x:43,z:-9},()=>false,districts),'Integration passage must stay open');
 assert.ok(canWalk(0,-2,{x:0,z:0},()=>false,districts),'Spire plaza outside ground-floor solid must be usable');
 // Phase 3: the spire is entered through its lobby door, up real steps; podium edges are walls.

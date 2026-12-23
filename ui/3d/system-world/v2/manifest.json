@@ -12,9 +12,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "arcade.lod0.glb",
-          "bytes": 13008,
-          "sha256": "c44b9adbef3ce8d24099d031f02a068ae0bdb97d1630e755faacd85ef9118c86",
           "bounds": {
             "min": [
               -3.25,
@@ -31,9 +28,6 @@
         },
         {
           "level": 1,
-          "file": "arcade.lod1.glb",
-          "bytes": 5508,
-          "sha256": "7af46c60798ab6f8da5409dd97e993c44659d3df2b71ea87c5c5407134823a0a",
           "bounds": {
             "min": [
               -3.25,
@@ -50,9 +44,6 @@
         },
         {
           "level": 2,
-          "file": "arcade.lod2.glb",
-          "bytes": 5508,
-          "sha256": "b3e2ed5773bf8292ec2ad5087c92ed5bb17be471ecd72e17222fd6e52695f985",
           "bounds": {
             "min": [
               -3.25,
@@ -111,9 +102,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "bridge.lod0.glb",
-          "bytes": 14984,
-          "sha256": "8134964a0d5e227eb77c9bd55ee5d46308bca7be9e907f6d22811f2c4c2e0c15",
           "bounds": {
             "min": [
               -2.059999942779541,
@@ -130,9 +118,6 @@
         },
         {
           "level": 1,
-          "file": "bridge.lod1.glb",
-          "bytes": 5752,
-          "sha256": "b2c9aa01533296b1314e0a1a6b27cd0358ae6532340f952f9a943615d928556c",
           "bounds": {
             "min": [
               -2.059999942779541,
@@ -149,9 +134,6 @@
         },
         {
           "level": 2,
-          "file": "bridge.lod2.glb",
-          "bytes": 5752,
-          "sha256": "843aab7efaa54ea16265c950ba5a3f1d0ccde1e32ed838427ba21e0327e03b1d",
           "bounds": {
             "min": [
               -2.059999942779541,
@@ -193,9 +175,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "stairs.lod0.glb",
-          "bytes": 38072,
-          "sha256": "1ea2a9ccbb79b0fdabd2e2b604c07d488cb211628e7f99419f2b15053aed5ce5",
           "bounds": {
             "min": [
               -1.5399999618530273,
@@ -212,9 +191,6 @@
         },
         {
           "level": 1,
-          "file": "stairs.lod1.glb",
-          "bytes": 11180,
-          "sha256": "7fc71561d78f217d96b7c98597840f0b394d145788bb8a190ae17af043ff70c1",
           "bounds": {
             "min": [
               -1.5399999618530273,
@@ -231,9 +207,6 @@
         },
         {
           "level": 2,
-          "file": "stairs.lod2.glb",
-          "bytes": 11180,
-          "sha256": "581a498db65abb82a0db33720c13575338fc4a7f6251c56cc2192e5c64340a82",
           "bounds": {
             "min": [
               -1.5399999618530273,
@@ -277,9 +250,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "ramp.lod0.glb",
-          "bytes": 7712,
-          "sha256": "f64b99682d624f30ee498055ed65a7808dd5419421de7952c8b94a1b92d201d0",
           "bounds": {
             "min": [
               -1.5399999618530273,
@@ -296,9 +266,6 @@
         },
         {
           "level": 1,
-          "file": "ramp.lod1.glb",
-          "bytes": 3868,
-          "sha256": "1d90b778e904fdaddf7df67b92cfe627d4aae2fa886170922495e3aa7c2bf56c",
           "bounds": {
             "min": [
               -1.5399999618530273,
@@ -315,9 +282,6 @@
         },
         {
           "level": 2,
-          "file": "ramp.lod2.glb",
-          "bytes": 3868,
-          "sha256": "cca2963825cc34ba9e9c241b7960afb303fa41287678b97fa8a77c2e7133a5a7",
           "bounds": {
             "min": [
               -1.5399999618530273,
@@ -361,9 +325,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "garden.lod0.glb",
-          "bytes": 43928,
-          "sha256": "7dfd174c7f8885c639749cdd9dc618faa7f350804ec4854360668b67cf355529",
           "bounds": {
             "min": [
               -2.009999990463257,
@@ -380,9 +341,6 @@
         },
         {
           "level": 1,
-          "file": "garden.lod1.glb",
-          "bytes": 30000,
-          "sha256": "b9322e97efa52a0fd695c92fa3a0221c22a67a766170098e253f5b64b576d385",
           "bounds": {
             "min": [
               -2.009999990463257,
@@ -399,9 +357,6 @@
         },
         {
           "level": 2,
-          "file": "garden.lod2.glb",
-          "bytes": 16144,
-          "sha256": "be5920109039c690c15a21abded93fd41f021b9094fa5300dc16a0e9b7508260",
           "bounds": {
             "min": [
               -2.0,
@@ -442,9 +397,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "quay.lod0.glb",
-          "bytes": 36020,
-          "sha256": "884310f9c775ca4747f34302803b0bddde39db9dd9404c7181df464e231c7f7d",
           "bounds": {
             "min": [
               -4.0,
@@ -461,9 +413,6 @@
         },
         {
           "level": 1,
-          "file": "quay.lod1.glb",
-          "bytes": 19692,
-          "sha256": "bc7ab63aa587134cc03f3addc1d21f0c89a0f1cd5571fc4a398ef111fb479b27",
           "bounds": {
             "min": [
               -4.0,
@@ -480,9 +429,6 @@
         },
         {
           "level": 2,
-          "file": "quay.lod2.glb",
-          "bytes": 7432,
-          "sha256": "7ebec2d85d68a17a4b83059fb036a77779bc29507ec3793969535f3fcf0b77e2",
           "bounds": {
             "min": [
               -4.0,
@@ -513,9 +459,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "floor.lod0.glb",
-          "bytes": 4012,
-          "sha256": "31706ff41f857538c58a624a397a2523872cc16604e3620c75f14aa7a493b561",
           "bounds": {
             "min": [
               -2.0,
@@ -532,9 +475,6 @@
         },
         {
           "level": 1,
-          "file": "floor.lod1.glb",
-          "bytes": 4016,
-          "sha256": "14921b90cc78a7ab037dae14e93c0dc771ff18f10c087565395c3cc002090c58",
           "bounds": {
             "min": [
               -2.0,
@@ -551,9 +491,6 @@
         },
         {
           "level": 2,
-          "file": "floor.lod2.glb",
-          "bytes": 4016,
-          "sha256": "78c3452b04ebaa635169ebdb6824c67e2b806307c527977aa1fbf70b8ee110ef",
           "bounds": {
             "min": [
               -2.0,
@@ -595,9 +532,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "wall.lod0.glb",
-          "bytes": 3828,
-          "sha256": "9baea9d0b258c64665d993d86d019f5de8f1cd129e0f0fa7689c7854f2c913bf",
           "bounds": {
             "min": [
               -2.0,
@@ -614,9 +548,6 @@
         },
         {
           "level": 1,
-          "file": "wall.lod1.glb",
-          "bytes": 1904,
-          "sha256": "6410ecfea7d2df036ccf736ce79b4cb84b85157f7317012093ffe68a34fc242a",
           "bounds": {
             "min": [
               -2.0,
@@ -633,9 +564,6 @@
         },
         {
           "level": 2,
-          "file": "wall.lod2.glb",
-          "bytes": 1904,
-          "sha256": "a0f16e5d1f9671a7ad3d4636221ac0d7dde91bddbdfa5cb9c23513561e5c1ffb",
           "bounds": {
             "min": [
               -2.0,
@@ -676,9 +604,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "ceiling.lod0.glb",
-          "bytes": 5256,
-          "sha256": "08102a13c0b3e13899aa77cb608d62894d48710bff3839eb06507d7c978db902",
           "bounds": {
             "min": [
               -2.0,
@@ -695,9 +620,6 @@
         },
         {
           "level": 1,
-          "file": "ceiling.lod1.glb",
-          "bytes": 3136,
-          "sha256": "12e8c4b2c0fc58b2df7a2749929f221d8971ce96d0d98eae55c75123994241bd",
           "bounds": {
             "min": [
               -2.0,
@@ -714,9 +636,6 @@
         },
         {
           "level": 2,
-          "file": "ceiling.lod2.glb",
-          "bytes": 3136,
-          "sha256": "838ffa5a8b2ca7bbc1276f12e5c26fc71d7de874a0d0383132389e8e26773beb",
           "bounds": {
             "min": [
               -2.0,
@@ -747,9 +666,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "window.lod0.glb",
-          "bytes": 14900,
-          "sha256": "f2f22187191e12d68185d2ad2d7b058113fe625a64ad15adc6bd09f2e0fee6f2",
           "bounds": {
             "min": [
               -2.0,
@@ -766,9 +682,6 @@
         },
         {
           "level": 1,
-          "file": "window.lod1.glb",
-          "bytes": 5292,
-          "sha256": "b989fab4ee67e7922bbfc316346be5dda8899defb8b9297000b0b886c5fd76be",
           "bounds": {
             "min": [
               -2.0,
@@ -785,9 +698,6 @@
         },
         {
           "level": 2,
-          "file": "window.lod2.glb",
-          "bytes": 5292,
-          "sha256": "b76feb587a1f492d152b9f61bb8a8d4486f5204058441d1541a65e378a4b0b7b",
           "bounds": {
             "min": [
               -2.0,
@@ -828,9 +738,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "door.lod0.glb",
-          "bytes": 26320,
-          "sha256": "04eeadb680024c27483e3783a37392774a341c1c58b1224c71ae87632bae410a",
           "bounds": {
             "min": [
               -2.0,
@@ -847,9 +754,6 @@
         },
         {
           "level": 1,
-          "file": "door.lod1.glb",
-          "bytes": 13424,
-          "sha256": "2c416bc997f5be72c4a1b22b60669c36a56a4c93505529644218b2865cf4abf1",
           "bounds": {
             "min": [
               -2.0,
@@ -866,9 +770,6 @@
         },
         {
           "level": 2,
-          "file": "door.lod2.glb",
-          "bytes": 13424,
-          "sha256": "e739bad084da657c3f33ab124f4e657a9f2f12dee744b0d92a1dce053ba3911f",
           "bounds": {
             "min": [
               -2.0,
@@ -930,9 +831,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "lift.lod0.glb",
-          "bytes": 22900,
-          "sha256": "2f65e76fbd2232c175584e9f0f1089d7d292b26e1a085e4d0ca8981ef71f6294",
           "bounds": {
             "min": [
               -1.7700001001358032,
@@ -949,9 +847,6 @@
         },
         {
           "level": 1,
-          "file": "lift.lod1.glb",
-          "bytes": 9456,
-          "sha256": "57624bcd0810bb89dc3a335d5c3f1b08b6ec1738de2bcffe1aacdfc75d141e43",
           "bounds": {
             "min": [
               -1.7700001001358032,
@@ -968,9 +863,6 @@
         },
         {
           "level": 2,
-          "file": "lift.lod2.glb",
-          "bytes": 9456,
-          "sha256": "4cab80901b8f72b270820b63409512c9579cac3bc6cdbe30a8775be7a7e97379",
           "bounds": {
             "min": [
               -1.7700001001358032,
@@ -1017,9 +909,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "railing.lod0.glb",
-          "bytes": 12380,
-          "sha256": "e47155ad9f24f2b7053c28acefcf72ba58faf97aa4472b8461e342e0c4c33d9e",
           "bounds": {
             "min": [
               -2.0,
@@ -1036,9 +925,6 @@
         },
         {
           "level": 1,
-          "file": "railing.lod1.glb",
-          "bytes": 4692,
-          "sha256": "7407eaeeb8dbc205cb33138c405c96008b5c51f088cb00c0d17daa2f8bde8d7f",
           "bounds": {
             "min": [
               -2.0,
@@ -1055,9 +941,6 @@
         },
         {
           "level": 2,
-          "file": "railing.lod2.glb",
-          "bytes": 4692,
-          "sha256": "5807b438ecda1d2db6826b84abc520bf3cf87f1d95eedf6143cc8888e16b69f4",
           "bounds": {
             "min": [
               -2.0,
@@ -1203,9 +1086,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "station.lod0.glb",
-          "bytes": 46856,
-          "sha256": "5004a4725b5693055c2879afa3b511be3ddbef5ef05bde6a1c256173d2654440",
           "bounds": {
             "min": [
               -4.5,
@@ -1222,9 +1102,6 @@
         },
         {
           "level": 1,
-          "file": "station.lod1.glb",
-          "bytes": 23148,
-          "sha256": "b11a8279010f8551cbd19a94da06757caa7f2db2fbc97afe1b54f370bc6f7fcc",
           "bounds": {
             "min": [
               -4.5,
@@ -1241,9 +1118,6 @@
         },
         {
           "level": 2,
-          "file": "station.lod2.glb",
-          "bytes": 9580,
-          "sha256": "b0804139b8e3fd1584685a01195788ce29c3ef891268c0683cec66b0e57c2a14",
           "bounds": {
             "min": [
               -4.5,
@@ -1313,9 +1187,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "service-cart.lod0.glb",
-          "bytes": 58112,
-          "sha256": "2ea4a7196c5b2e5cc5751e812fc480ddd2378a6900759ce6b79a6a225c4d8b28",
           "bounds": {
             "min": [
               -1.5,
@@ -1332,9 +1203,6 @@
         },
         {
           "level": 1,
-          "file": "service-cart.lod1.glb",
-          "bytes": 20076,
-          "sha256": "4ee208cea70a0ad93c0fa671331ab8751e2683b20fb74a7b0147ef3e2a11c584",
           "bounds": {
             "min": [
               -1.5,
@@ -1351,9 +1219,6 @@
         },
         {
           "level": 2,
-          "file": "service-cart.lod2.glb",
-          "bytes": 20076,
-          "sha256": "fa8c0f186d543a9c1c5aee8a353f47c1460a739a5d4cdc48d44bb9260c1d6e73",
           "bounds": {
             "min": [
               -1.5,
@@ -1398,9 +1263,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "pad.lod0.glb",
-          "bytes": 41700,
-          "sha256": "67c4f2c1163dca9b2bc6ed4dd46c050cec6b67162b833a552c43a9745dacf34a",
           "bounds": {
             "min": [
               -4.0,
@@ -1417,9 +1279,6 @@
         },
         {
           "level": 1,
-          "file": "pad.lod1.glb",
-          "bytes": 29072,
-          "sha256": "c134a2373f468861c433065b330f9a150f274b0d37db2c690032495c4d646bea",
           "bounds": {
             "min": [
               -4.0,
@@ -1436,9 +1295,6 @@
         },
         {
           "level": 2,
-          "file": "pad.lod2.glb",
-          "bytes": 9824,
-          "sha256": "0c1b4e35ef083f69839958354dc802f38ead8a4125fa42b2b0ebeed4a58c83e4",
           "bounds": {
             "min": [
               -4.0,
@@ -1469,9 +1325,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "console.lod0.glb",
-          "bytes": 15640,
-          "sha256": "e1c7dfa76147ae5343adbf93196ae3c4e1d61068660e058e336f3db1408cdda2",
           "bounds": {
             "min": [
               -0.8500000238418579,
@@ -1488,9 +1341,6 @@
         },
         {
           "level": 1,
-          "file": "console.lod1.glb",
-          "bytes": 6220,
-          "sha256": "530980e3e0511f5e33d2dc19b77857dd7becd64ebc3cb8d244138f50d2d2b1e0",
           "bounds": {
             "min": [
               -0.8500000238418579,
@@ -1507,9 +1357,6 @@
         },
         {
           "level": 2,
-          "file": "console.lod2.glb",
-          "bytes": 6220,
-          "sha256": "0cf5294e398fc2e490b0680dfb0744c7b85e68e7ac2388ca822c79d89e15b9fa",
           "bounds": {
             "min": [
               -0.8500000238418579,
@@ -1550,9 +1397,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "hologram.lod0.glb",
-          "bytes": 50624,
-          "sha256": "f8c0c9e25b7ae6e6c7dd2d88046895f9fe021844742edff70dc4182f72640526",
           "bounds": {
             "min": [
               -1.2999999523162842,
@@ -1569,9 +1413,6 @@
         },
         {
           "level": 1,
-          "file": "hologram.lod1.glb",
-          "bytes": 27776,
-          "sha256": "473bcbb2fb771efe9b723218170e340705321a144ab6c0921fa8b505af981dde",
           "bounds": {
             "min": [
               -1.2999999523162842,
@@ -1588,9 +1429,6 @@
         },
         {
           "level": 2,
-          "file": "hologram.lod2.glb",
-          "bytes": 15764,
-          "sha256": "c1469633dbacb2a4e9f17f8bf2d9f58d470a581c96e7d2e7a170c87fd9a03d19",
           "bounds": {
             "min": [
               -1.2999999523162842,
@@ -1634,9 +1472,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "charger.lod0.glb",
-          "bytes": 9160,
-          "sha256": "86808acaf38e0306f8fe93bdae2abefd1e682c7c18d8cc76e2a7098fda516b68",
           "bounds": {
             "min": [
               -0.3499999940395355,
@@ -1653,9 +1488,6 @@
         },
         {
           "level": 1,
-          "file": "charger.lod1.glb",
-          "bytes": 5028,
-          "sha256": "e5da6ebac27f2486b71343e9a70269852eb1f734fd8ed4c4d15e61dfa80623d8",
           "bounds": {
             "min": [
               -0.3499999940395355,
@@ -1672,9 +1504,6 @@
         },
         {
           "level": 2,
-          "file": "charger.lod2.glb",
-          "bytes": 4784,
-          "sha256": "a7ddca2eb77c44d7c603aca6dd7d3571c7c016472ae23f24b4fbebd4cf2e204c",
           "bounds": {
             "min": [
               -0.3499999940395355,
@@ -1715,9 +1544,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "cargo.lod0.glb",
-          "bytes": 9844,
-          "sha256": "592335418c9d54d88759d1f4157f8c7e575b70d416e6fd135f2ec6b319d70eae",
           "bounds": {
             "min": [
               -0.8999999761581421,
@@ -1734,9 +1560,6 @@
         },
         {
           "level": 1,
-          "file": "cargo.lod1.glb",
-          "bytes": 4076,
-          "sha256": "0f761cdd7a399943c2c9e05577257191bc5f72f1486f857a4378a4983e6e3f89",
           "bounds": {
             "min": [
               -0.8999999761581421,
@@ -1753,9 +1576,6 @@
         },
         {
           "level": 2,
-          "file": "cargo.lod2.glb",
-          "bytes": 4076,
-          "sha256": "dac5613d8f612b31e027d75d929e38370155e0c00293099766a3d2ac657f4171",
           "bounds": {
             "min": [
               -0.8999999761581421,
@@ -1796,9 +1616,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "cooler.lod0.glb",
-          "bytes": 22580,
-          "sha256": "f692d6ee625374201b43ce613f44834c48336310f10439632eb27deb593acfe6",
           "bounds": {
             "min": [
               -1.5,
@@ -1815,9 +1632,6 @@
         },
         {
           "level": 1,
-          "file": "cooler.lod1.glb",
-          "bytes": 11460,
-          "sha256": "c39efbbf7397a92e6bebfe7d8d5a4508f15d13b2b0923f547261ce75f5398bf7",
           "bounds": {
             "min": [
               -1.5,
@@ -1834,9 +1648,6 @@
         },
         {
           "level": 2,
-          "file": "cooler.lod2.glb",
-          "bytes": 8696,
-          "sha256": "0330c605757044ce84236c3f1dfca0850c50528b387fea15ffdcf94710723598",
           "bounds": {
             "min": [
               -1.5,
@@ -1880,9 +1691,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "bench.lod0.glb",
-          "bytes": 12748,
-          "sha256": "8fa64f0f7fd2d453ad29792e5fdaaf6012c395f60329ed836d9ac4e4fc4844de",
           "bounds": {
             "min": [
               -1.5,
@@ -1899,9 +1707,6 @@
         },
         {
           "level": 1,
-          "file": "bench.lod1.glb",
-          "bytes": 5248,
-          "sha256": "5b03a4a271ec27ef70b58e145efce73a09b11ab3f1ecf8913fc4469a95d96e71",
           "bounds": {
             "min": [
               -1.5,
@@ -1918,9 +1723,6 @@
         },
         {
           "level": 2,
-          "file": "bench.lod2.glb",
-          "bytes": 5248,
-          "sha256": "d4ad3ed07daa4cd9d33428abdae1b36c7492d646bf4f496480a86d97d7ae0abb",
           "bounds": {
             "min": [
               -1.5,
@@ -1961,9 +1763,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "archive-shelf.lod0.glb",
-          "bytes": 57888,
-          "sha256": "744aef35033e05891b2b0c33b1f7e667ff68d7487cb3e6826f3597295afd6679",
           "bounds": {
             "min": [
               -1.2700001001358032,
@@ -1980,9 +1779,6 @@
         },
         {
           "level": 1,
-          "file": "archive-shelf.lod1.glb",
-          "bytes": 22316,
-          "sha256": "2808e8ab3445d6e087bdcc25359fd1d4dd46c16586112afe2da6a30bd60053d2",
           "bounds": {
             "min": [
               -1.2700001001358032,
@@ -1999,9 +1795,6 @@
         },
         {
           "level": 2,
-          "file": "archive-shelf.lod2.glb",
-          "bytes": 22316,
-          "sha256": "77d06ff91b26a6ac4bd5b2b648b96cf3c52c5b82bb7c177996fbdb0442f021ae",
           "bounds": {
             "min": [
               -1.2700001001358032,
@@ -2042,9 +1835,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "quay-lantern.lod0.glb",
-          "bytes": 40280,
-          "sha256": "c4693a57a70096fc38c4748d9e659f58b370b07691fd81a5e5ee97a8d73bef92",
           "bounds": {
             "min": [
               -0.36000001430511475,
@@ -2061,9 +1851,6 @@
         },
         {
           "level": 1,
-          "file": "quay-lantern.lod1.glb",
-          "bytes": 26080,
-          "sha256": "250d7dccfa10aca5141a667cc1e12cba8b471fedd88d400ec6396db82f025448",
           "bounds": {
             "min": [
               -0.36000001430511475,
@@ -2080,9 +1867,6 @@
         },
         {
           "level": 2,
-          "file": "quay-lantern.lod2.glb",
-          "bytes": 10656,
-          "sha256": "de671fc16fdb8ef4f4793569bf8bac8023936beb7a81747548f578561b1291ad",
           "bounds": {
             "min": [
               -0.36000001430511475,
@@ -2433,9 +2217,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "repair-bay.lod0.glb",
-          "bytes": 68116,
-          "sha256": "0e12f720f08faad3ede6d3cda7957a69fc032a494a63a923d305b85c0a236cb3",
           "bounds": {
             "min": [
               -2.5,
@@ -2452,9 +2233,6 @@
         },
         {
           "level": 1,
-          "file": "repair-bay.lod1.glb",
-          "bytes": 37964,
-          "sha256": "db62b2fe94f8e658965b0229dbd6a278bb0d1c1df2e7605f1bcbcf8ed23ebfc3",
           "bounds": {
             "min": [
               -2.5,
@@ -2471,9 +2249,6 @@
         },
         {
           "level": 2,
-          "file": "repair-bay.lod2.glb",
-          "bytes": 26388,
-          "sha256": "43ad419de98dfb8b7b12a1145ec9b606eddd57d23fd4b1f88d5495e7798bf705",
           "bounds": {
             "min": [
               -2.5,
@@ -2569,9 +2344,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "parcel-sorter.lod0.glb",
-          "bytes": 74040,
-          "sha256": "7c82bb171673c591555fb9d327e56ca40c99a72f584bb1eff39f4b73511818c0",
           "bounds": {
             "min": [
               -3.1500000953674316,
@@ -2588,9 +2360,6 @@
         },
         {
           "level": 1,
-          "file": "parcel-sorter.lod1.glb",
-          "bytes": 36868,
-          "sha256": "dabff7404dddcb9a0e958c503a02ae296157fef41a853d923b9d496efe51e83c",
           "bounds": {
             "min": [
               -3.1500000953674316,
@@ -2607,9 +2376,6 @@
         },
         {
           "level": 2,
-          "file": "parcel-sorter.lod2.glb",
-          "bytes": 31912,
-          "sha256": "90cb8b75c4055bb21e664c2cb93c733d0d678bf0f8aae973de038bf0fba4cfb2",
           "bounds": {
             "min": [
               -3.1500000953674316,
@@ -2703,9 +2469,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "relay-mast.lod0.glb",
-          "bytes": 149144,
-          "sha256": "2b168269d6e68841d10f5100746c7c4cbcb92c853a63d08ddfc517b6734d0acb",
           "bounds": {
             "min": [
               -1.600000023841858,
@@ -2722,9 +2485,6 @@
         },
         {
           "level": 1,
-          "file": "relay-mast.lod1.glb",
-          "bytes": 74896,
-          "sha256": "8526cff00bb8518b916e8f04b96acc8180497c498028dc558249e336a050e8bb",
           "bounds": {
             "min": [
               -1.600000023841858,
@@ -2741,9 +2501,6 @@
         },
         {
           "level": 2,
-          "file": "relay-mast.lod2.glb",
-          "bytes": 35540,
-          "sha256": "7cf23a4ee929007821faee07ec6106c8e715ab1d3b288cf0002736813a73c2da",
           "bounds": {
             "min": [
               -1.600000023841858,
@@ -2828,9 +2585,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "kinetic-fountain.lod0.glb",
-          "bytes": 97712,
-          "sha256": "e4548018a76a375600c854a6e94e702e9e0b0c4621fda961401134edeea00ad6",
           "bounds": {
             "min": [
               -3.069999933242798,
@@ -2847,9 +2601,6 @@
         },
         {
           "level": 1,
-          "file": "kinetic-fountain.lod1.glb",
-          "bytes": 57164,
-          "sha256": "1962c3f208868389b8c731e75028fafe43d9a3ef2cbb0ead583a86b4cb443c44",
           "bounds": {
             "min": [
               -3.069999933242798,
@@ -2866,9 +2617,6 @@
         },
         {
           "level": 2,
-          "file": "kinetic-fountain.lod2.glb",
-          "bytes": 33896,
-          "sha256": "9b6e25416078c4006cb1fc122ff4cba6fb5277ef0abd81442d524ef57cea17a4",
           "bounds": {
             "min": [
               -3.069999933242798,
@@ -2953,9 +2701,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "glass-garden.lod0.glb",
-          "bytes": 64848,
-          "sha256": "98911249936463d31cb3b14e15a1049806b061979babfcd896f994cbef20f129",
           "bounds": {
             "min": [
               -2.700000047683716,
@@ -2972,9 +2717,6 @@
         },
         {
           "level": 1,
-          "file": "glass-garden.lod1.glb",
-          "bytes": 29508,
-          "sha256": "6e713881a84940d6022cac18756ab5cfc562c2871211dee25516602d224997a3",
           "bounds": {
             "min": [
               -2.700000047683716,
@@ -2991,9 +2733,6 @@
         },
         {
           "level": 2,
-          "file": "glass-garden.lod2.glb",
-          "bytes": 26116,
-          "sha256": "2ebc18716416a6dfb2331cbd5a0e8d295f50c0e57add5f2794630f0d31060ccd",
           "bounds": {
             "min": [
               -2.700000047683716,
@@ -3143,9 +2882,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "meeting-charge.lod0.glb",
-          "bytes": 73444,
-          "sha256": "340fb8f67a5242da7bd52f60e7eb7fb95c07da3e9685a64a49fbc118033b253c",
           "bounds": {
             "min": [
               -3.299999952316284,
@@ -3162,9 +2898,6 @@
         },
         {
           "level": 1,
-          "file": "meeting-charge.lod1.glb",
-          "bytes": 38372,
-          "sha256": "8427c0cfe51bf24cc881a0a04df82060564e148383de586ffc3afc3abe8e5f9f",
           "bounds": {
             "min": [
               -3.299999952316284,
@@ -3181,9 +2914,6 @@
         },
         {
           "level": 2,
-          "file": "meeting-charge.lod2.glb",
-          "bytes": 21420,
-          "sha256": "0612cf17d1e489380a95f4046fd779c7f021f005ec847cc031fb8b1800e5bc67",
           "bounds": {
             "min": [
               -3.299999952316284,
@@ -3303,9 +3033,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "tidal-turbine.lod0.glb",
-          "bytes": 127300,
-          "sha256": "c4fbd98d0f7f6c53d9236b04f7061d1b2f056e246c82e06d036a28261acd62f3",
           "bounds": {
             "min": [
               -5.161984920501709,
@@ -3322,9 +3049,6 @@
         },
         {
           "level": 1,
-          "file": "tidal-turbine.lod1.glb",
-          "bytes": 68032,
-          "sha256": "1cdf70163ad4120df5713e73bc0e7fa7118e707101a63e8b0d60e9ba87480783",
           "bounds": {
             "min": [
               -5.161984920501709,
@@ -3341,9 +3065,6 @@
         },
         {
           "level": 2,
-          "file": "tidal-turbine.lod2.glb",
-          "bytes": 59264,
-          "sha256": "033565b32d56e14f6dbeac54aafb642b1985312590264947a627a95e9c913c09",
           "bounds": {
             "min": [
               -5.161984920501709,
@@ -3377,9 +3098,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "data-monument.lod0.glb",
-          "bytes": 150416,
-          "sha256": "0ac27742980b7e35858395b6d910258472bd79ffdead82c21d7697ec3ffdbaba",
           "bounds": {
             "min": [
               -3.3299999237060547,
@@ -3396,9 +3114,6 @@
         },
         {
           "level": 1,
-          "file": "data-monument.lod1.glb",
-          "bytes": 87132,
-          "sha256": "a40468ccb8c7a0f03367e7b439ed1878547d7041878797c24c51516762234a51",
           "bounds": {
             "min": [
               -3.3299999237060547,
@@ -3415,9 +3130,6 @@
         },
         {
           "level": 2,
-          "file": "data-monument.lod2.glb",
-          "bytes": 60392,
-          "sha256": "14caaed5c2556e06c96c46742f23e74da424f1c93418bb84664d425788021958",
           "bounds": {
             "min": [
               -3.3299999237060547,
@@ -3464,9 +3176,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "neon-gate.lod0.glb",
-          "bytes": 54616,
-          "sha256": "5eb871e8a9d14904d8d355a342c4b2e25f2845e98a90477818e3dcd337cac5da",
           "bounds": {
             "min": [
               -5.150000095367432,
@@ -3483,9 +3192,6 @@
         },
         {
           "level": 1,
-          "file": "neon-gate.lod1.glb",
-          "bytes": 31740,
-          "sha256": "6ee863478f34e41c0aeb8585a98e14c00ddb8da7722bbe37ce8cb4379230f5e2",
           "bounds": {
             "min": [
               -5.150000095367432,
@@ -3502,9 +3208,6 @@
         },
         {
           "level": 2,
-          "file": "neon-gate.lod2.glb",
-          "bytes": 30776,
-          "sha256": "376387013e52766ad9453b3f1027476afa26d50332dec8e0dfbfc49c4e336195",
           "bounds": {
             "min": [
               -5.150000095367432,
@@ -3557,9 +3260,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "sky-pod.lod0.glb",
-          "bytes": 175780,
-          "sha256": "f2b86e2deade9139dbc1be5a932f2581807521b6c7f6b29737eb8341a942b8ce",
           "bounds": {
             "min": [
               -2.5199999809265137,
@@ -3576,9 +3276,6 @@
         },
         {
           "level": 1,
-          "file": "sky-pod.lod1.glb",
-          "bytes": 76532,
-          "sha256": "8d049b46c7ffd98e8a1a4c4e11d94965bf54db5bb140000ec0ce46769167b790",
           "bounds": {
             "min": [
               -2.5199999809265137,
@@ -3595,9 +3292,6 @@
         },
         {
           "level": 2,
-          "file": "sky-pod.lod2.glb",
-          "bytes": 58640,
-          "sha256": "80eba342cd520f727f39bcc8b3262cd12004d51a51f7e6bb9e11bf87d6e96ce5",
           "bounds": {
             "min": [
               -2.5199999809265137,
@@ -3641,9 +3335,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "telescope.lod0.glb",
-          "bytes": 29992,
-          "sha256": "42170f909de98146a8e380eb153a80b8c2cc2680d9a690e40591642c1ac7f17b",
           "bounds": {
             "min": [
               -0.41999998688697815,
@@ -3660,9 +3351,6 @@
         },
         {
           "level": 1,
-          "file": "telescope.lod1.glb",
-          "bytes": 17392,
-          "sha256": "b14491e57308ab1b0aac271ab371c9ef1966f9bb78bded0d61623ad8deff12f7",
           "bounds": {
             "min": [
               -0.41999998688697815,
@@ -3679,9 +3367,6 @@
         },
         {
           "level": 2,
-          "file": "telescope.lod2.glb",
-          "bytes": 14456,
-          "sha256": "28c120e3d2bf1af014d8d151548f2f7e6be139bd442db518b398dc5537766b48",
           "bounds": {
             "min": [
               -0.41999998688697815,
@@ -3723,9 +3408,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "sky-deck.lod0.glb",
-          "bytes": 82456,
-          "sha256": "09662fee6ae8f6aab156b95c36d1b8652961e258736d89a8a3afa188d4335ce6",
           "bounds": {
             "min": [
               -8.399999618530273,
@@ -3742,9 +3424,6 @@
         },
         {
           "level": 1,
-          "file": "sky-deck.lod1.glb",
-          "bytes": 51072,
-          "sha256": "6d5fb6fbccc6548a1da2bbd1aac0592db573fbc7a73cbb398f4cfa08e04715da",
           "bounds": {
             "min": [
               -8.399999618530273,
@@ -3761,9 +3440,6 @@
         },
         {
           "level": 2,
-          "file": "sky-deck.lod2.glb",
-          "bytes": 31060,
-          "sha256": "06631160726c26213a2ccf83458cd16ea8c61a4fafc3c068438b33f3956e332c",
           "bounds": {
             "min": [
               -8.399999618530273,
@@ -3823,9 +3499,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "sky-lift.lod0.glb",
-          "bytes": 139132,
-          "sha256": "38b350feab13fe9a3edbe959b64f4ee29e99c70bb11ced95ce5238a89d547fd0",
           "bounds": {
             "min": [
               -6.800000190734863,
@@ -3842,9 +3515,6 @@
         },
         {
           "level": 1,
-          "file": "sky-lift.lod1.glb",
-          "bytes": 81516,
-          "sha256": "291e48eb5801f8c3147f2407068027f6f4aadfe2336a61dcf28207c213f785e4",
           "bounds": {
             "min": [
               -6.800000190734863,
@@ -3861,9 +3531,6 @@
         },
         {
           "level": 2,
-          "file": "sky-lift.lod2.glb",
-          "bytes": 43280,
-          "sha256": "3fdc02d3fe6412e3dfd40174559b8c80ed42a92b148a2bae83ce63ece8d7edf0",
           "bounds": {
             "min": [
               -6.800000190734863,
@@ -3945,9 +3612,6 @@
       "lods": [
         {
           "level": 0,
-          "file": "hover-pack.lod0.glb",
-          "bytes": 160912,
-          "sha256": "6e9a3b68b295c1576fa49a259815bd64e119f10b5dbe660728407c034f6bef7c",
           "bounds": {
             "min": [
               -0.6550000309944153,
@@ -3964,9 +3628,6 @@
         },
         {
           "level": 1,
-          "file": "hover-pack.lod1.glb",
-          "bytes": 86440,
-          "sha256": "c5e84e07b2c0a7d03972d05ebfc34cb8c7896ba321e1d3a294ad1f44c1d18f9e",
           "bounds": {
             "min": [
               -0.6499999761581421,
@@ -3983,9 +3644,6 @@
         },
         {
           "level": 2,
-          "file": "hover-pack.lod2.glb",
-          "bytes": 44760,
-          "sha256": "25304a654bca15abf38d20a4f59b54a9e09fcf51b2e87c7702c9cc6a10fff7e4",
           "bounds": {
             "min": [
               -0.6499999761581421,
@@ -4043,8 +3701,8 @@
     }
   ],
   "sources": {
-    "build_city.py": "e6c3bcbcd1ee462b72f24e411da13e8db4285efce38d36b94488210bcd1d2eed",
-    "build_expansion.py": "806a35bad7d46a98b2ea5733fe75a64877fd53530bb074d0e1ded372667d951c",
+    "build_city.py": "6c9b45abb6215d8f71a7824659dbac11722cf7201ddb330de9a2c08a2b9765b2",
+    "build_expansion.py": "2dac7515e610635ada4647bafbe8975dc0b40e771341fc320d6de12f3f092b3a",
     "living_assets.py": "21ca67e291914a3d40ec0b9179b0377dc887ffba940e2295cc409888e815057b",
     "landmark_assets.py": "4cf53ff1a292e5316751f39f8c73688c2efc8929911a4765651072eb922b0159",
     "robot_assets.py": "fbefc791b9211e78920307c0d4f3ff4cdfbb58a5dc1e88f612d865af3f96d117",

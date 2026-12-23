@@ -79,7 +79,7 @@ for(const id of shipped){
     const box=new THREE.Box3().setFromObject(leaf);near(box.max.x-box.min.x,door.width/2,.08,door.key+side+' leaf width');
   }
 }
-for(const a of manifest.assets)if(!shipped.includes(a.id))for(const lod of a.lods)
+for(const a of manifest.assets)if(!shipped.includes(a.id))for(const lod of a.lods)if(lod.file)
   assert.ok(!docOf(await fs.readFile(base+'/'+lod.file)).materials.some(m=>m.name==='city.pane'),lod.file+' must not carry lobby glazing');
 assert.ok(interiorBytes<2.5*1024*1024,'Interiors exceed 2.5 MiB: '+interiorBytes);
 console.log(`System World lobby contract: ${PODIUMS.length} podiums, ${treads} treads, ${DOORS.length} doors verified; interiors: `+(shipped.length?`${shipped.length} designs, ${interiorBytes} bytes verified`:'none shipped yet'));

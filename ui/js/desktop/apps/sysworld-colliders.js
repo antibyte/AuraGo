@@ -1,6 +1,6 @@
 import {LOBBIES,lobbySolids} from './sysworld-lobbies.js';
 
-// Solids of the enterable buildings and of the towers above them. Everything else of the island city (canals,
+// Solids of the enterable buildings and of what rises above them. Everything else of the island city (canals,
 // walls, furniture, trees, landmark feet) is installed by createIslandCity (sysworld-island-city-layout.js).
 
 // One catalog for colliders and tests: entries of later catalogs replace earlier ones with the same id. Accepts
@@ -11,7 +11,7 @@ export function kitCatalog(...catalogs){
   return merged;
 }
 // Upper solids [half width, from, to]: the spire's stepped shaft keeps the sky deck and the east lift free; the
-// other towers are one box up to their crown. Drones and the hover pack fly around them.
+// other tall district buildings are one box up to their crown. Drones and the hover pack fly around them.
 export const upperSolids={agent:[[5.9,8,13],[5.4,13,29],[4.7,29,42.5],[4.2,42.5,61.5],[3.6,61.5,72.2],[2.6,72.2,116]]};
 export function installCityColliders(traffic,catalog,districts) {
   for(const d of districts) {

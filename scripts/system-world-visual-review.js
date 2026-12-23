@@ -4,7 +4,8 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 export async function reviewSystemWorld(page=0,animations=false){
     const manifest=await(await fetch('/3d/system-world/v2/manifest.json')).json(),loader=new GLTFLoader();
-    const entries=animations?manifest.assets.filter(a=>a.animations.length):manifest.assets;
+    const shipped=manifest.assets.filter(a=>a.lods[0].file);   // the other designs are numbers only
+    const entries=animations?shipped.filter(a=>a.animations.length):shipped;
     const selected=animations?entries.slice(page,page+1):entries.slice(page*8,page*8+8);
     const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true});
     renderer.setSize(300,200);renderer.setPixelRatio(1);renderer.outputColorSpace=THREE.SRGBColorSpace;

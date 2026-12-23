@@ -5,7 +5,9 @@
  * build_world3.py). This script compresses every GLB with the pinned
  * gltfpack (meshopt, no simplification), validates the packed bytes with the
  * Khronos validator, checks the kit contract and writes ui/3d/system-world/v3/
- * with a manifest that pins bytes and SHA-256 of the packed files.
+ * with a manifest that pins bytes and SHA-256 of the packed files. Only the SHIPPED designs
+ * get GLBs; every other design stays in the manifest as numbers (level, bounds, triangles,
+ * components, navigation), which the colliders and tests still read.
  *
  * -vtf keeps window room coordinates (TEXCOORD_0, up to about 70) as floats; quantised texture
  * coordinates would be normalised to 0..1 because the kit has no textures to carry the transform.
@@ -30,6 +32,10 @@ const PACK_FLAGS = ['-cc', '-kn', '-km', '-ke', '-kv', '-vtf'];
 const PACK_LABEL = PACK_VERSION + ' ' + PACK_FLAGS.join(' ');
 const FILE_RE = /^[a-z0-9-]+\.lod[0-2]\.glb$/;
 const CONCURRENCY = 3;
+// The gull flies over the island; the lobby and district building models are what the lobby registry is checked against.
+const SHIPPED = new Set(['gull', 'lobby-agent', 'lobby-memory', 'lobby-integrations', 'lobby-missions', 'lobby-infra', 'lobby-graph',
+  'agent-spire', 'compute-foundry', 'integration-gate', 'mission-terminal', 'memory-archive', 'knowledge-atrium', 'operations-beacon']);
+const shippedJobs = manifest => manifest.assets.filter(asset => SHIPPED.has(asset.id)).flatMap(asset => asset.lods.map(lod => ({ asset, lod })));
 
 const sha = data => createHash('sha256').update(data).digest('hex');
 const lfSha = data => sha(Buffer.from(data.toString('latin1').replaceAll('\r\n', '\n'), 'latin1'));
@@ -124,7 +130,9 @@ if (check) {
   await checkSources(manifest);
   const listed = new Set();
   let total = 0;
-  for (const asset of manifest.assets) for (const lod of asset.lods) {
+  for (const asset of manifest.assets) if (!SHIPPED.has(asset.id))
+    for (const lod of asset.lods) if (lod.file || lod.bytes || lod.sha256) fail(asset.id + ': ships no GLB, so LOD ' + lod.level + ' must hold numbers only');
+  for (const { asset, lod } of shippedJobs(manifest)) {
     listed.add(lod.file);
     const data = await fs.readFile(path.join(outDir, lod.file)).catch(() => fail('Missing file: ' + lod.file));
     if (data.length !== lod.bytes) fail(lod.file + ': size differs from the manifest');
@@ -138,7 +146,7 @@ if (check) {
   if (manifest.total_model_bytes !== total) fail('total_model_bytes differs from the files');
   let repacked = 'skipped (no ' + rawDir + ')';
   if (await exists(rawDir)) {
-    const jobs = manifest.assets.flatMap(asset => asset.lods.map(lod => ({ asset, lod })));
+    const jobs = shippedJobs(manifest);
     await mapLimited(jobs, CONCURRENCY, async ({ asset, lod }) => {
       const bytes = await packOne(asset, lod);
       if (sha(bytes) !== lod.sha256) fail(lod.file + ': repack does not reproduce the committed file');
@@ -152,12 +160,14 @@ if (check) {
   if (raw.schema_version !== 3) fail('Raw manifest must have schema_version 3');
   checkTriangles(raw);
   await checkSources(raw);
-  const jobs = raw.assets.flatMap(asset => asset.lods.map(lod => ({ asset, lod })));
+  const jobs = shippedJobs(raw);
   const packed = await mapLimited(jobs, CONCURRENCY, ({ asset, lod }) => packOne(asset, lod));
 
   const manifest = structuredClone(raw);
   let total = 0, index = 0;
-  for (const asset of manifest.assets) for (const lod of asset.lods) {
+  for (const asset of manifest.assets) if (!SHIPPED.has(asset.id))
+    for (const lod of asset.lods) { delete lod.file; delete lod.bytes; delete lod.sha256; }
+  for (const { lod } of shippedJobs(manifest)) {
     const bytes = packed[index++];
     lod.bytes = bytes.length;
     lod.sha256 = sha(bytes);
