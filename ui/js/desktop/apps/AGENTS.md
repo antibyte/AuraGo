@@ -5589,18 +5589,10 @@ buttons and menu popovers remain excluded from those gestures.
   Univer OSS 1.6.3 instance. `sheets-data.js` owns localized inputs, CSV and
   templates; `sheets-panels.js` owns formatting, data, search, AI and print;
   `sheets-charts.js` renders five editable Chart.js chart types on the sheet.
-- `code-studio/*.js` implements Code Studio, a full IDE with file explorer,
-  CodeMirror editor, terminal, search, agent chat, Git integration, a synced
-  split editor, and keyboard shortcuts. Split across `core.js`
-  (state management, API client, lifecycle, shell, tabs, status bar, dialogs,
-  shared context menu), `tabs.js` (tab picker, pins and navigation),
-  `sidebar.js` (keyboard-navigable file tree, path
-  crumbs, tree context menu), `editor.js` (CodeMirror/textarea views),
-  `terminal.js` (xterm.js sessions, ResizeObserver fit), `search.js`
-  (search-in-files), `agent.js` (agent chat, markdown, diff preview),
-  `git.js` (Git panel, closable diff view, commit), `panels.js` (two synced
-  split panes), `shortcuts.js` (keyboard shortcuts, command table,
-  window.CodeStudioApp), and `command-palette.js` (separate IIFE).
+- `code-studio/*.js` implements Code Studio, a full IDE. A deck in the window
+  title bar, a rail and three docks surround the editor; every region is a
+  registered view, every action a registered command. The parts and their duties
+  are in the Child DOX Index below.
 - `sysworld*.js` implements System World's Blender-authored data metropolis:
   seven fixed districts, live read-only inspector, entity search, map, explicit
   tour and street-level WASD/touch exploration. The isolated Three.js 0.187.0
@@ -6065,12 +6057,31 @@ registration lives in `internal/desktop/types.go`.
   Print and exports serialize the current editor, never stale server content.
   Unknown package parts and authored font names must survive native saves.
 - Code Studio exposes `window.CodeStudioApp = { render, dispose, state, instances,
-  api, command, knownFiles, trapDialogFocus, loadState, saveState, refreshFiles, openFile, openPath,
-  openFileFromDialog, saveCurrentFile, uploadFile, downloadFile }`. All
-  non-command-palette modules share a single IIFE closure; `core.js` opens the
-  IIFE, `shortcuts.js` closes it. Function declarations are hoisted across the
-  entire IIFE scope. All `const`/`let` declarations must stay in `core.js` (the
-  first module in the bundle load order).
+  api, command, knownFiles, documentSymbols, parseDiagnostics, trapDialogFocus, loadState, saveState,
+  refreshFiles, openFile, openPath, openFileFromDialog, saveCurrentFile, uploadFile, downloadFile }`.
+  All parts share one IIFE closure; `core.js` opens it, `app.js` closes it. Function
+  declarations are hoisted across the closure; a `const` or `let` belongs to the part
+  that uses it and is only read after the bundle has loaded, except by parts further down.
+- Code Studio parts register what they add while the bundle loads (`extensions.js`):
+  `registerView`, `registerCommand`, `registerStatusItem`, `registerEditorExtension`,
+  `openEditorKind`, `registerStartSection`, and `on`/`emit` for events. Menus, palette,
+  shortcuts and buttons call `runCommand(id)`; `unavailableReason(id)` is the one place that
+  says why a command is locked. A view is built once and is neither moved nor built again when
+  docks, layouts or views change, so drafts, scroll positions, terminals and the preview frame stay.
+- The Code Studio frame follows `layout-model.js` (pure, no DOM): docks `left`, `right` and
+  `bottom`, remembered layouts `code`, `debug` and `review`, zen mode, and the widths 900 px
+  (right dock lies over the editor) and 640 px (both side docks do). The container queries in
+  `css/code-studio*.css` use the same numbers; `TestCodeStudioStylesFollowTheLayoutModel` compares
+  them. `aurago.codeStudio.state.v2` stores docks per browser, `workspaceSessions.v1` the tabs per
+  workspace; version 1 is migrated once and never written. `saveState()` leaves the stored tabs
+  alone until the workspace is open. Verify `TestCodeStudioSurface*Browser` and
+  `node --test ui/js/desktop/apps/code-studio/layout-model.test.cjs`.
+- The Code Studio deck lies in the title bar slot of the window (`setWindowTitlebarSlot`) and is
+  the first row of the app where the slot is refused. It gives way in measured steps and never overlaps.
+- `shellPart()` answers null when a Code Studio window is closed or not built; only `render()`
+  writes the frame, because it also wires it.
+- Code Studio writes no keyboard shortcuts on `(hover: none) and (pointer: coarse)`, apart from
+  the overview that lists them. Verify `TestCodeStudioSurfaceTouchShowsNoShortcutsBrowser`.
 - The command palette captures its originating window and uses
   `CodeStudioApp.command(name, args, windowId)` and `knownFiles(windowId)`;
   never dispatch synthetic keys or click hidden buttons from the palette.
@@ -6117,10 +6128,6 @@ registration lives in `internal/desktop/types.go`.
   `promptDialog`, `confirmDialog`, `notify`. Modified tabs block tab close,
   close-others/all and window close until the user confirms with
   `codeStudio.unsavedClosePrompt` / `unsavedTabsPrompt` / `unsavedWindowPrompt`.
-- `.code-studio-body` and `.code-studio-main` are flex layouts; hidden
-  sidebar/agent/git/terminal panels use `display: none`. Never model panel
-  visibility with collapsed grid tracks (zen mode and the Git panel must keep
-  the editor visible).
 - Explorer rows are `role="treeitem"` with `tabindex="0"`: arrows, Home/End,
   Enter, F2 and Delete work; the active tab is highlighted; right-click opens
   the shared context menu. New file/folder/upload target `targetDirectory()`
@@ -6167,17 +6174,16 @@ registration lives in `internal/desktop/types.go`.
   `AURAGO_RUN_BROWSER_SMOKE=1`; set `AURAGO_BROWSER_ARTIFACT_DIR` for
   screenshots.
 - `scripts/build-ui-bundles.js` owns Code Studio bundle order. Load `core.js`
-  first, then `tabs.js`, the editor and feature modules with their models
-  before their consumers, then `shortcuts.js` and `command-palette.js`.
+  first, then the shared parts (`api.js` to `dialogs.js`), the editor and feature
+  parts with their models before their consumers, and `app.js` last.
 - Code Studio visible UI strings use `codeStudio.*` keys in all
   `ui/lang/desktop/*.json` files.
 - Code Studio overlays mounted on `document.body` (command palette, shortcut sheet,
   modals, context menu) get their `--cs-*` scope from the shared token rule in
   `css/code-studio.css`; keep those roots in that selector list, otherwise the danger
   button falls back to a transparent background and the palette loses its match
-  highlight. Action glyphs the shared 64 px mini sprite cannot render legibly come
-  from `CS_LINE_GLYPHS` in `core.js` as inline `currentColor` SVG; keep that map in
-  `core.js` with the other `const` declarations.
+  highlight. Signs of functions and file types come from `code-studio/icons.js`
+  (`csIcon`, `fileBadge`) as inline `currentColor` SVG.
 - Code Studio New File uses the file API's `create_only` mode; a conflict leaves
   the existing disk file and open editor unchanged and uses the shared localized
   `desktop.fm.paste_exists` message. Save retains overwrite semantics.
@@ -6975,8 +6981,9 @@ registration lives in `internal/desktop/types.go`.
   file.
 - Keep Sheets lifecycle, data conversion, panels and charts in their four
   existing modules; reuse the shared OfficeSession queue and native engine.
-- Keep Code Studio features in their domain modules. `core.js` owns shared
-  shell and document lifecycles, `tabs.js` owns navigation and tab controls.
+- Keep Code Studio features in their domain modules. `core.js` owns the window
+  lifecycle, `documents.js` the files in the tabs, `tabs.js` navigation and tab
+  controls. New parts stay below 600 lines.
 - Keep System World's data, HUD, scene, life, navigation, hologram, atmosphere,
   drones, audio and lifecycle in their owned files. Do not merge renderer
   dependencies or data polling into the Desktop shell.
@@ -7902,18 +7909,29 @@ registration lives in `internal/desktop/types.go`.
   Exposes `window.SheetsPanels`.
 - `sheets-charts.js` - Chart.js overlay, sheet anchoring and undoable chart
   operations. Exposes `window.SheetsCharts`.
-- `code-studio/core.js` - Code Studio core: state management, API client, path
-  utilities, lifecycle (render/dispose), shell markup, toolbar, tabs, breadcrumbs,
-  status bar, file operations, window menus. Zen-mode exit title reuses
-  `codeStudio.exitZen`. Opens the shared IIFE. No child DOX
-  file needed.
+- `code-studio/core.js` - Window lifecycle (render/dispose), instance state,
+  policy, container start, running a file, path helpers. Opens the shared IIFE.
+- `code-studio/documents.js` - Files in the tabs: open, restore, reload, save
+  queue, close, rename. `session.js` stores docks and open files.
+- `code-studio/api.js`, `extensions.js`, `dom.js`, `icons.js`, `dialogs.js`,
+  `theme-tokens.js` - Requests, registries and events, keyed DOM helpers, icon
+  set, small dialogs, code colours and density.
+- `code-studio/layout-model.js`, `layout.js`, `deck.js`, `status.js`,
+  `breadcrumbs.js` - Dock arrangement without DOM, the drawn frame, the deck,
+  the status bar and the path above the editor.
+- `code-studio/overlay-model.js`, `overlays.js` - Popovers, menus and bottom
+  sheets with one stack per window.
+- `code-studio/commands.js`, `shortcuts.js`, `command-palette.js`, `app.js` -
+  Command registry and menus, keys and their overview, the palette, and
+  `window.CodeStudioApp`, which closes the shared IIFE.
+- `code-studio/project.js`, `run-entries.js` - Project name and what can be run
+  in it.
 - `code-studio/tabs.js` - Window-local navigation, pins, tab picker,
   duplicate-name labels and recently closed files. `workspace-model.js`
   validates pin paths and `workspace.js` applies each workspace session.
-- `code-studio/sidebar.js` - File explorer: keyboard-navigable tree view,
-  path crumbs and header tools, expand/collapse, drag & drop upload into the
-  hovered folder, file actions (rename/delete/download), tree context menu,
-  active-file highlight, activity bar. No child DOX file needed.
+- `code-studio/file-tree.js`, `files-view.js`, `outline.js` - Keyboard-navigable
+  tree with drag & drop upload into the hovered folder and row menu, the files
+  view with its scope and file actions, and the document outline.
 - `code-studio/editor.js` - CodeMirror and textarea editor views, linked-view
   sync for split panes, Ctrl+wheel zoom, syntax highlighting integration. No
   child DOX file needed.
@@ -7932,12 +7950,6 @@ registration lives in `internal/desktop/types.go`.
   `git-history.js` owns history, commit tabs and blame.
 - `code-studio/panels.js` - Split editor (right/down) with two files or linked
   views of one tab and a resizable divider. No child DOX file needed.
-- `code-studio/shortcuts.js` - Keyboard shortcuts, shortcut overlay, command
-  table, exposed API, `window.CodeStudioApp` assignment. Closes the shared
-  IIFE. No child DOX file needed.
-- `code-studio/command-palette.js` - Command palette overlay with fuzzy search
-  over commands, open/recent/tree files, keyboard navigation; executes through
-  `CodeStudioApp.command`. Separate IIFE. No child DOX file needed.
 - `sysworld.js` - Per-window lifecycle, lazy ESM loading, visibility, menus,
   selection, bounded neighbourhood requests and the visibility-gated memory
   artifact feed for the hologram. Exposes `window.SysWorldApp`.
