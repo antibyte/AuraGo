@@ -860,7 +860,11 @@ Server-owned HTTP and cross-component integration contracts.
 - A project from the template `desktop-app` is made in `Apps/<name>` of the local
   workspace and then published. `POST projects/publish` signs the page again
   after a change. Both need the scope `admin` like every installation of an app,
-  because they sign what is in the folder.
+  because they sign what is in the folder. `GET projects/publish?dir=` answers with
+  the permissions in the manifest, those of the published version and the new ones.
+  New ones need the consent of the user: `POST` refuses them with
+  `app_permissions_new` unless its `permissions` name them. Verify
+  `TestCodeStudioProjectPublish*`.
   Its styles are in `index.html`: the sandboxed frame of an app has no session, so
   `/files/desktop/` answers 401 for its other files while the login is on. Verify
   `TestCodeStudioDesktopApp*`, in a browser with `AURAGO_RUN_BROWSER_SMOKE=1`.

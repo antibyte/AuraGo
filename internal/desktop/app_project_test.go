@@ -53,11 +53,11 @@ func TestPublishAppProject(t *testing.T) {
 		return testFindApp(t, bootstrap.InstalledApps, "list").HealthReason
 	}
 	for range 2 { // new, then again
-		published, err := svc.PublishAppProject(ctx, "list", SourceUser)
+		published, err := svc.PublishAppProject(ctx, "list", []string{"files:read"}, SourceUser)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if signed := slices.Sorted(maps.Keys(published.Integrity.Hashes)); !slices.Equal(signed, slices.Sorted(slices.Values(files))) {
+		if signed := slices.Sorted(maps.Keys(published.Manifest.Integrity.Hashes)); !slices.Equal(signed, slices.Sorted(slices.Values(files))) {
 			t.Fatalf("signed files = %q", signed)
 		}
 		if reason := health(); reason != "" {
@@ -76,7 +76,7 @@ func TestPublishAppProject(t *testing.T) {
 
 	refused := func(id, want string) {
 		t.Helper()
-		_, err := svc.PublishAppProject(ctx, id, SourceUser)
+		_, err := svc.PublishAppProject(ctx, id, []string{"files:read"}, SourceUser)
 		var project *AppProjectError
 		if !errors.As(err, &project) || !strings.Contains(project.Message, want) || !strings.HasSuffix(project.Message, ".") {
 			t.Fatalf("%s: %v, want %q", id, err, want)
@@ -103,7 +103,8 @@ func TestPublishAppProject(t *testing.T) {
 	// What only AuraGo may say about an app is not taken from the project.
 	write(appProjectManifest, `{"id":"list","name":"List","entry":"index.html","builtin":true,"internal":true,"health":"ok",
 		"metadata":{"store_app_id":"x"},"integrity":{"hashes":{"index.html":"sha256:0"}}}`)
-	published, err := svc.PublishAppProject(ctx, "list", SourceUser)
+	review, err := svc.PublishAppProject(ctx, "list", nil, SourceUser)
+	published := review.Manifest
 	if err != nil || published.Builtin || published.Internal || published.Metadata != nil || len(published.Integrity.Hashes) != len(files) {
 		t.Fatalf("published %+v, %v", published, err)
 	}
@@ -121,18 +122,84 @@ func TestPublishAppProject(t *testing.T) {
 	refused("List", "lowercase")
 	refused("../list", "lowercase")
 	for _, id := range []string{"calculator", "wbapp-" + strings.Repeat("0", 32)} {
-		if _, err := svc.PublishAppProject(ctx, id, SourceUser); !errors.Is(err, ErrAppExists) {
+		if _, err := svc.PublishAppProject(ctx, id, nil, SourceUser); !errors.Is(err, ErrAppExists) {
 			t.Fatalf("%s: %v", id, err)
 		}
 		if err := svc.CheckNewAppProject(ctx, id); !errors.Is(err, ErrAppExists) {
 			t.Fatalf("%s: %v", id, err)
 		}
 	}
-	if _, err := svc.PublishAppProject(WithReadOnly(ctx), "list", SourceUser); !errors.Is(err, ErrReadOnlyContext) {
+	if _, err := svc.PublishAppProject(WithReadOnly(ctx), "list", nil, SourceUser); !errors.Is(err, ErrReadOnlyContext) {
 		t.Fatalf("a reader published: %v", err)
 	}
 	if err := svc.CheckNewAppProject(ctx, "free"); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// Programs in the workspace can change the manifest. That must not give an app more than its
+// user has agreed to.
+func TestPublishAppProjectPermissions(t *testing.T) {
+	svc := testAppProjectService(t)
+	ctx := context.Background()
+	folder := filepath.Join(svc.Config().WorkspaceDir, "Apps", "list")
+	manifest := func(permissions string) {
+		t.Helper()
+		if err := errors.Join(os.MkdirAll(folder, 0o755), os.WriteFile(filepath.Join(folder, "index.html"), []byte("page"), 0o644),
+			os.WriteFile(filepath.Join(folder, appProjectManifest), []byte(`{"id":"list","name":"List","entry":"index.html","permissions":[`+permissions+`]}`), 0o644)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, step := range []struct {
+		manifest  string
+		agreed    []string
+		added     []string
+		published bool // is there a version before this step
+		refused   bool
+	}{
+		{`"files:read"`, nil, []string{"files:read"}, false, true},
+		{`"files:read"`, []string{"files:write"}, []string{"files:read"}, false, true},
+		{`"files:read"`, []string{"files:read"}, []string{"files:read"}, false, false},
+		{`"files:read"`, nil, []string{}, true, false},
+		{`"Files:Read ", "files:write", "notifications"`, []string{"files:read", "files:write"}, []string{"files:write", "notifications"}, true, true},
+		{`"files:read", "files:write", "notifications"`, []string{"notifications", "files:write"}, []string{"files:write", "notifications"}, true, false},
+		{``, nil, []string{}, true, false}, // fewer need no consent
+		{`"files:write"`, nil, []string{"files:write"}, true, true},
+	} {
+		manifest(step.manifest)
+		before, _, err := svc.findApp(ctx, "list")
+		if err != nil {
+			t.Fatal(err)
+		}
+		check := func(what string, review AppProjectReview) {
+			t.Helper()
+			if review.Published != step.published || !slices.Equal(review.PublishedPermissions, before.Permissions) || !slices.Equal(review.NewPermissions(), step.added) {
+				t.Fatalf("%+v: %s = %+v, new %q", step, what, review, review.NewPermissions())
+			}
+		}
+		review, err := svc.ReviewAppProject(ctx, "list")
+		if err != nil {
+			t.Fatal(err)
+		}
+		check("review", review)
+		published, err := svc.PublishAppProject(ctx, "list", step.agreed, SourceUser)
+		after, _, findErr := svc.findApp(ctx, "list")
+		if findErr != nil {
+			t.Fatal(findErr)
+		}
+		if step.refused {
+			if !errors.Is(err, ErrAppPermissions) || !slices.Equal(after.Permissions, before.Permissions) || !after.UpdatedAt.Equal(before.UpdatedAt) {
+				t.Fatalf("%+v: %v, the app may %q", step, err, after.Permissions)
+			}
+			continue
+		}
+		if err != nil || !slices.Equal(after.Permissions, review.Manifest.Permissions) {
+			t.Fatalf("%+v: %v, the app may %q", step, err, after.Permissions)
+		}
+		check("publication", published)
+	}
+	if _, err := svc.ReviewAppProject(ctx, "calculator"); !errors.Is(err, ErrAppExists) {
+		t.Fatalf("a built-in app: %v", err)
 	}
 }
 
@@ -148,14 +215,14 @@ func TestPublishAppProjectSignsNoLinks(t *testing.T) {
 	if err := os.Symlink(outside, filepath.Join(folder, "secret.txt")); err != nil {
 		t.Skipf("NOT CHECKED: this system makes no links: %v", err)
 	}
-	published, err := svc.PublishAppProject(context.Background(), "list", SourceUser)
-	if err != nil || len(published.Integrity.Hashes) != 1 {
-		t.Fatalf("signed %v, %v", published.Integrity, err)
+	published, err := svc.PublishAppProject(context.Background(), "list", nil, SourceUser)
+	if err != nil || len(published.Manifest.Integrity.Hashes) != 1 {
+		t.Fatalf("signed %v, %v", published.Manifest.Integrity, err)
 	}
 	if err := errors.Join(os.Rename(folder, folder+"-real"), os.Symlink(folder+"-real", folder)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.PublishAppProject(context.Background(), "list", SourceUser); err == nil {
+	if _, err := svc.PublishAppProject(context.Background(), "list", nil, SourceUser); err == nil {
 		t.Fatal("a linked folder was published")
 	}
 }

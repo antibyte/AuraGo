@@ -28,6 +28,9 @@ const (
 // ErrAppExists refuses an app whose ID or folder is taken.
 var ErrAppExists = errors.New("the desktop already has an app or a folder with this ID")
 
+// ErrAppPermissions refuses an app that asks for more than its user has agreed to.
+var ErrAppPermissions = errors.New("the app asks for permissions that nobody has agreed to")
+
 // AppProjectError says in one sentence what the author of an app has to correct.
 type AppProjectError struct{ Message string }
 
@@ -75,93 +78,149 @@ func checkAppProjectID(id string) error {
 	return nil
 }
 
+// AppProjectReview compares an app project with the version that the desktop has.
+type AppProjectReview struct {
+	Manifest AppManifest // of the project
+	// Published tells whether the desktop has a version, or had one before this publication,
+	// and PublishedPermissions what that version may do.
+	Published            bool
+	PublishedPermissions []string
+}
+
+// NewPermissions are those that the published version does not have.
+func (r AppProjectReview) NewPermissions() []string {
+	added := []string{}
+	for _, permission := range r.Manifest.Permissions {
+		if !slices.Contains(r.PublishedPermissions, permission) {
+			added = append(added, permission)
+		}
+	}
+	return added
+}
+
+// ReviewAppProject says what publishing the project in Apps/<id> would change now.
+func (s *Service) ReviewAppProject(ctx context.Context, id string) (AppProjectReview, error) {
+	if err := s.ensureReady(ctx); err != nil {
+		return AppProjectReview{}, err
+	}
+	manifest, _, err := s.readAppProject(id)
+	if err != nil {
+		return AppProjectReview{}, err
+	}
+	return s.reviewAppProject(ctx, manifest)
+}
+
+func (s *Service) reviewAppProject(ctx context.Context, manifest AppManifest) (AppProjectReview, error) {
+	published, found, err := s.findApp(ctx, manifest.ID)
+	if err != nil {
+		return AppProjectReview{}, fmt.Errorf("look for the published version of the app: %w", err)
+	}
+	return AppProjectReview{Manifest: manifest, Published: found, PublishedPermissions: published.Permissions}, nil
+}
+
 // PublishAppProject signs the files in Apps/<id> as they are now and adds the app to the
 // desktop or updates it. Only call it when the user asks for it: the signature stands for
-// the consent to run this code with the permissions in its manifest.
-func (s *Service) PublishAppProject(ctx context.Context, id, source string) (AppManifest, error) {
+// the consent to run this code. Programs can change the manifest at any time, so new
+// permissions have to be among those that the user has agreed to.
+func (s *Service) PublishAppProject(ctx context.Context, id string, agreed []string, source string) (AppProjectReview, error) {
 	if err := s.ensureReady(ctx); err != nil {
-		return AppManifest{}, err
+		return AppProjectReview{}, err
 	}
 	switch cfg := s.Config(); {
 	case IsReadOnly(ctx):
-		return AppManifest{}, ErrReadOnlyContext
+		return AppProjectReview{}, ErrReadOnlyContext
 	case cfg.ReadOnly:
-		return AppManifest{}, errors.New("virtual desktop is read-only")
+		return AppProjectReview{}, errors.New("virtual desktop is read-only")
 	case !cfg.AllowGeneratedApps:
-		return AppManifest{}, errors.New("generated desktop apps are disabled")
+		return AppProjectReview{}, errors.New("generated desktop apps are disabled")
 	}
 	desktopMutationMu.Lock()
 	defer desktopMutationMu.Unlock()
-	manifest, err := s.readAppProject(id)
+	manifest, folder, err := s.readAppProject(id)
 	if err != nil {
-		return AppManifest{}, err
+		return AppProjectReview{}, err
+	}
+	review, err := s.reviewAppProject(ctx, manifest)
+	if err != nil {
+		return AppProjectReview{}, err
+	}
+	for _, permission := range review.NewPermissions() {
+		if !slices.Contains(agreed, permission) {
+			return AppProjectReview{}, ErrAppPermissions
+		}
+	}
+	if err := s.signAppProject(&review.Manifest, folder); err != nil {
+		return AppProjectReview{}, err
 	}
 	tx, err := s.getDB().BeginTx(ctx, nil)
 	if err != nil {
-		return AppManifest{}, fmt.Errorf("begin desktop app publication: %w", err)
+		return AppProjectReview{}, fmt.Errorf("begin desktop app publication: %w", err)
 	}
 	defer tx.Rollback()
-	if err := registerApp(ctx, tx, &manifest, time.Now().UTC()); err != nil {
-		return AppManifest{}, fmt.Errorf("save desktop app manifest: %w", err)
+	if err := registerApp(ctx, tx, &review.Manifest, time.Now().UTC()); err != nil {
+		return AppProjectReview{}, fmt.Errorf("save desktop app manifest: %w", err)
 	}
 	if err := tx.Commit(); err != nil {
-		return AppManifest{}, fmt.Errorf("commit desktop app manifest: %w", err)
+		return AppProjectReview{}, fmt.Errorf("commit desktop app manifest: %w", err)
 	}
-	_ = s.Audit(ctx, "publish_app", manifest.ID, manifest, source)
+	_ = s.Audit(ctx, "publish_app", id, review.Manifest, source)
 	s.InvalidateApps()
-	return manifest, nil
+	return review, nil
 }
 
-// readAppProject returns the signed manifest of the files in Apps/<id>.
-func (s *Service) readAppProject(id string) (AppManifest, error) {
+// readAppProject returns the manifest in Apps/<id> and that folder.
+func (s *Service) readAppProject(id string) (AppManifest, string, error) {
 	if err := checkAppProjectID(id); err != nil {
-		return AppManifest{}, err
+		return AppManifest{}, "", err
 	}
 	folder, err := s.resolveWorkspacePathNoSymlinks("Apps/"+id, false)
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
-			return AppManifest{}, appProjectError("There is no folder Apps/%s on the desktop.", id)
+			return AppManifest{}, "", appProjectError("There is no folder Apps/%s on the desktop.", id)
 		}
-		return AppManifest{}, err
+		return AppManifest{}, "", err
 	}
 	data, _, err := secureReadWorkspaceFile(filepath.Join(folder, appProjectManifest))
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
-			return AppManifest{}, appProjectError("The app needs a file %s.", appProjectManifest)
+			return AppManifest{}, "", appProjectError("The app needs a file %s.", appProjectManifest)
 		}
-		return AppManifest{}, fmt.Errorf("read the manifest of the app: %w", err)
+		return AppManifest{}, "", fmt.Errorf("read the manifest of the app: %w", err)
 	}
 	var manifest AppManifest
 	if err := json.Unmarshal(data, &manifest); err != nil {
-		return AppManifest{}, appProjectError("%s is not valid: %v.", appProjectManifest, err)
+		return AppManifest{}, "", appProjectError("%s is not valid: %v.", appProjectManifest, err)
 	}
 	if manifest, err = normalizeAppManifest(manifest); err != nil {
-		return AppManifest{}, appProjectError("%s is not valid: %v.", appProjectManifest, err)
+		return AppManifest{}, "", appProjectError("%s is not valid: %v.", appProjectManifest, err)
 	}
 	if manifest.ID != id {
-		return AppManifest{}, appProjectError("The id in %s must be the name of the folder, %s.", appProjectManifest, id)
+		return AppManifest{}, "", appProjectError("The id in %s must be the name of the folder, %s.", appProjectManifest, id)
 	}
 	if manifest.Runtime != AuraDesktopRuntime {
-		return AppManifest{}, appProjectError("The runtime in %s must be %s.", appProjectManifest, AuraDesktopRuntime)
+		return AppManifest{}, "", appProjectError("The runtime in %s must be %s.", appProjectManifest, AuraDesktopRuntime)
 	}
 	// An author decides only this. The other fields belong to AuraGo and its store: builtin,
 	// for example, switches the check of the signature off.
-	manifest = AppManifest{ID: id, Name: manifest.Name, Version: manifest.Version, Icon: manifest.Icon,
+	return AppManifest{ID: id, Name: manifest.Name, Version: manifest.Version, Icon: manifest.Icon,
 		Entry: filepath.ToSlash(manifest.Entry), Runtime: manifest.Runtime, Description: manifest.Description,
-		Category: manifest.Category, Permissions: manifest.Permissions, Requires: manifest.Requires}
+		Category: manifest.Category, Permissions: manifest.Permissions, Requires: manifest.Requires}, folder, nil
+}
+
+func (s *Service) signAppProject(manifest *AppManifest, folder string) error {
 	hashes, err := s.hashAppPage(folder)
 	if err != nil {
-		return AppManifest{}, err
+		return err
 	}
 	if hash := hashes[manifest.Entry]; hash == "" || hash == appFileHash(nil) {
-		return AppManifest{}, appProjectError("The entry %s of the app does not exist or is empty.", manifest.Entry)
+		return appProjectError("The entry %s of the app does not exist or is empty.", manifest.Entry)
 	}
-	signature, err := s.signDesktopIntegrity("app", id, hashes)
+	signature, err := s.signDesktopIntegrity("app", manifest.ID, hashes)
 	if err != nil {
-		return AppManifest{}, fmt.Errorf("sign the app: %w", err)
+		return fmt.Errorf("sign the app: %w", err)
 	}
 	manifest.Integrity = &IntegrityData{Hashes: hashes, Signature: &IntegritySignature{Algorithm: "ed25519", Value: signature}}
-	return manifest, nil
+	return nil
 }
 
 // hashAppPage returns the hashes of the files that the page of an app can use.

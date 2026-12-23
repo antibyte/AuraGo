@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -50,6 +51,7 @@ var (
 	errCodeStudioLocalOnly       = codeStudioProjectError(http.StatusConflict, "local_only", "Desktop apps live in the local workspace.")
 	errCodeStudioAppsDisabled    = codeStudioProjectError(http.StatusConflict, "apps_disabled", "Own apps are switched off in the settings of the desktop.")
 	errCodeStudioAppExists       = codeStudioProjectError(http.StatusConflict, "app_exists", "The desktop already has an app or a folder with this name. Choose another one.")
+	errCodeStudioAppPermissions  = codeStudioProjectError(http.StatusConflict, "app_permissions_new", "The app asks for new permissions. Check them before you publish it.")
 	errCodeStudioAppFolder       = codeStudioProjectError(http.StatusBadRequest, "invalid_path", "The folder of a desktop app is Apps/<id> in the workspace.")
 )
 
@@ -147,7 +149,11 @@ func (h codeStudioHandlers) createDesktopApp(r *http.Request, name, _ string, te
 	if err != nil {
 		return codeStudioNewProject{}, err
 	}
-	if err := h.publishDesktopApp(r.Context(), svc, hub, name); err != nil {
+	agreed, err := codeStudioTemplatePermissions(files)
+	if err == nil {
+		_, err = h.publishDesktopApp(r.Context(), svc, hub, name, agreed)
+	}
+	if err != nil {
 		// The folder is moments old and all of it comes from this call.
 		b, backendErr := h.backendFor(r)
 		if backendErr == nil {
@@ -160,14 +166,56 @@ func (h codeStudioHandlers) createDesktopApp(r *http.Request, name, _ string, te
 	return project, nil
 }
 
-// handlePublishProject is POST /api/code-studio/projects/publish: signs the files of a
-// desktop app as they are now, so that the desktop opens them. It needs the same rights as
-// the installation of an app.
+// codeStudioTemplatePermissions returns what the template of a desktop app asks for. Who
+// chooses it agrees to that, but not to what a program makes of the manifest afterwards.
+func codeStudioTemplatePermissions(files []templates.File) ([]string, error) {
+	for _, file := range files {
+		if file.Path == "manifest.json" {
+			var manifest desktop.AppManifest
+			err := json.Unmarshal([]byte(file.Content), &manifest)
+			return manifest.Permissions, err
+		}
+	}
+	return nil, nil
+}
+
+// codeStudioAppPublication says what an app may do. Permissions are those in its manifest,
+// PreviousPermissions those of the version that was published before, null if there is none,
+// and NewPermissions the difference.
+type codeStudioAppPublication struct {
+	Status              string   `json:"status"`
+	AppID               string   `json:"app_id"`
+	Name                string   `json:"name"`
+	Permissions         []string `json:"permissions"`
+	PreviousPermissions []string `json:"previous_permissions"`
+	NewPermissions      []string `json:"new_permissions"`
+}
+
+func newCodeStudioAppPublication(review desktop.AppProjectReview) codeStudioAppPublication {
+	publication := codeStudioAppPublication{Status: "ok", AppID: review.Manifest.ID, Name: review.Manifest.Name,
+		Permissions: append([]string{}, review.Manifest.Permissions...), NewPermissions: review.NewPermissions()}
+	if review.Published {
+		publication.PreviousPermissions = append([]string{}, review.PublishedPermissions...)
+	}
+	return publication
+}
+
+// handlePublishProject is /api/code-studio/projects/publish. POST signs the files of a
+// desktop app as they are now, so that the desktop opens them, and needs the same rights as
+// the installation of an app. GET with ?dir= says beforehand which permissions the app asks
+// for. New ones are published only if the request names them.
 func (h codeStudioHandlers) handlePublishProject(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		Dir string `json:"dir"`
+		Dir         string   `json:"dir"`
+		Permissions []string `json:"permissions"` // the user has agreed to these
 	}
-	if !h.readProjectRequest(w, r, desktopScopeAdmin, desktopWrite, &body) {
+	review := r.Method == http.MethodGet
+	if review {
+		if !h.permit(w, r, http.MethodGet, desktopScopeRead, desktopRead) {
+			return
+		}
+		body.Dir = r.URL.Query().Get("dir")
+	} else if !h.readProjectRequest(w, r, desktopScopeAdmin, desktopWrite, &body) {
 		return
 	}
 	svc, hub, err := h.codeStudioAppDesktop(r)
@@ -181,21 +229,30 @@ func (h codeStudioHandlers) handlePublishProject(w http.ResponseWriter, r *http.
 		h.writeProjectError(w, r, errCodeStudioAppFolder)
 		return
 	}
-	if err := h.publishDesktopApp(r.Context(), svc, hub, id); err != nil {
+	var app desktop.AppProjectReview
+	if review {
+		if app, err = svc.ReviewAppProject(r.Context(), id); err != nil {
+			err = codeStudioAppError(err)
+		}
+	} else {
+		app, err = h.publishDesktopApp(r.Context(), svc, hub, id, body.Permissions)
+	}
+	if err != nil {
 		h.writeProjectError(w, r, err)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	writeJSON(w, map[string]string{"status": "ok", "app_id": id})
+	writeJSON(w, newCodeStudioAppPublication(app))
 }
 
-func (h codeStudioHandlers) publishDesktopApp(ctx context.Context, svc *desktop.Service, hub *desktop.Hub, id string) error {
-	if _, err := svc.PublishAppProject(ctx, id, desktop.SourceUser); err != nil {
-		return codeStudioAppError(err)
+func (h codeStudioHandlers) publishDesktopApp(ctx context.Context, svc *desktop.Service, hub *desktop.Hub, id string, agreed []string) (desktop.AppProjectReview, error) {
+	app, err := svc.PublishAppProject(ctx, id, agreed, desktop.SourceUser)
+	if err != nil {
+		return app, codeStudioAppError(err)
 	}
 	broadcastDesktopEvent(h.server, hub, desktop.Event{Type: "desktop_changed", CreatedAt: time.Now().UTC(),
 		Payload: map[string]any{"operation": "install_app", "app_id": id}})
-	return nil
+	return app, nil
 }
 
 // codeStudioAppError gives the errors of an app project a code.
@@ -204,6 +261,8 @@ func codeStudioAppError(err error) error {
 	switch {
 	case errors.Is(err, desktop.ErrAppExists):
 		return errCodeStudioAppExists
+	case errors.Is(err, desktop.ErrAppPermissions):
+		return errCodeStudioAppPermissions
 	case errors.As(err, &project):
 		return codeStudioProjectError(http.StatusUnprocessableEntity, "app_invalid", project.Message)
 	}
