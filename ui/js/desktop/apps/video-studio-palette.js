@@ -390,7 +390,7 @@
         ['source-overwrite', 'overwrite', ['cmdSourceOverwrite', 'Overwrite with the source'], '.', s => P.sourceEdit(s, 'overwrite'), all(write, source), { ...EDIT, words: 'quellmonitor quelle überschreiben' }]
     ]);
     add('library', [
-        ...[['media', 'media', 'cmdLibMedia', 'Show media'], ['titles', 'titles', 'cmdLibTitles', 'Show titles'], ['stickers', 'stickers', 'cmdLibStickers', 'Show stickers'], ['effects', 'effects', 'cmdLibEffects', 'Show effects'], ['transitions', 'transitions', 'cmdLibTransitions', 'Show transitions'], ['ai', 'ai', 'cmdLibAI', 'Show AI']]
+        ...[['media', 'media', 'cmdLibMedia', 'Show media'], ['text', 'titles', 'cmdLibTitles', 'Show titles'], ['stickers', 'stickers', 'cmdLibStickers', 'Show stickers'], ['effects', 'effects', 'cmdLibEffects', 'Show effects'], ['transitions', 'transitions', 'cmdLibTransitions', 'Show transitions'], ['ai', 'ai', 'cmdLibAI', 'Show AI']]
             .map(([name, icon, key, english]) => ['lib-' + name, icon, [key, english], '', s => { if (P.setLibraryOpen) P.setLibraryOpen(s, true); P.setTab(s, name); }, project, { ...EDIT, words: 'bibliothek library', has: s => !!s.q(`.vs-library [data-tab="${name}"]`) }]),
         ['search-media', 'search', ['searchMedia', 'Search media'], '', s => { if (P.setLibraryOpen) P.setLibraryOpen(s, true); P.setTab(s, 'media'); const input = s.q('[data-search]'); if (input) { input.focus(); input.select(); } }, project, { ...EDIT, words: 'finden find' }],
         ['new-folder', 'folderNew', ['newFolder', 'New folder'], '', s => P.openFolderDialog(s, 'create'), write, { ...EDIT, words: 'ordner medien' }],

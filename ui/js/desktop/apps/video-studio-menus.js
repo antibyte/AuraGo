@@ -163,6 +163,8 @@
         // A list of alternatives opens at the chosen one, every other menu at its first item.
         const list = enabled(), radio = button => !!button && button.getAttribute('role') === 'menuitemradio';
         focus(radio(list[0]) && list.find(button => radio(button) && button.getAttribute('aria-checked') === 'true') || list[0]);
+        // Nothing to choose: the menu itself takes the focus, so that Escape closes it.
+        if (!list.length) { el.tabIndex = -1; el.focus({ preventScroll: true }); }
         return el;
     }
     function plain(text) { return String(text).trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, ''); }

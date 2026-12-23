@@ -312,8 +312,16 @@
     function openModal(s, markup) {
         const host = s.q('[data-modal-host]');
         closePopovers(s);
+        // Closing gives the focus back to the control that opened the dialog.
+        const from = document.activeElement, opener = from !== s.app && s.app.contains(from) && !host.contains(from) ? from : null;
         host.innerHTML = `<div class="vs-modal-backdrop">${markup}</div>`;
-        host.querySelectorAll('[data-modal-close]').forEach(button => button.addEventListener('click', () => { host.replaceChildren(); s.app.focus({ preventScroll: true }); }, { once: true }));
+        host.querySelectorAll('[data-modal-close]').forEach(button => button.addEventListener('click', () => {
+            host.replaceChildren();
+            // Everything behind the dialog is inert until the shell notices that it is gone.
+            if (P.syncInert) P.syncInert(s);
+            if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+            if (!opener || document.activeElement !== opener) s.app.focus({ preventScroll: true });
+        }, { once: true }));
         host.querySelector('.vs-modal textarea,.vs-modal select,.vs-modal input,.vs-modal [type="submit"]')?.focus({ preventScroll: true });
         return host;
     }

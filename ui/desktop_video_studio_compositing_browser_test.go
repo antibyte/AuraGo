@@ -376,6 +376,8 @@ func videoStudioMaskHandlesPart(t *testing.T) {
 		t.Fatal("the title fixture was refused")
 	}
 	seek(30)
+	// A title opens on its text; the mask is in the picture tab.
+	videoStudioInspectorTab(t, page, "picture")
 	enter()
 	top := maskOf()["y"]
 	page.MustElement(`[data-mask-shape]`).MustFocus()
