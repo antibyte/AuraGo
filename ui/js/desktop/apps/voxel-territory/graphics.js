@@ -2,8 +2,9 @@
 // choice belongs to the profile. A window's measurements stay local to it.
 export const ULTRA = 3,
     AUTO = 4,
+    RAYTRACING = 5,
     TARGET_FPS = 50;
-export const qualityNames = ['low', 'normal', 'high', 'ultra', 'automatic'];
+export const qualityNames = ['low', 'normal', 'high', 'ultra', 'automatic', 'raytracing'];
 // Automatic starts with the best supported effects and a bounded pixel budget.
 const steps = [
     { level: ULTRA, scale: 1.6 },
@@ -96,6 +97,9 @@ function rayGate() {
             }
             if (held && restart && tries < 3 && fast >= 8 * tries) held = false;
             since ??= now + 0.65;
+            // Only the flyover may jump straight to the estimated tier.
+            // Deploying before it has enough samples starts on classic Ultra.
+            if (!menu && !on && fast < 8) return;
             if (held || now < since || !(renderMs > 0)) return;
             samples.push(renderMs);
             if (samples.length < (on ? 3 : 16) || (on && now - since < 1)) return;
@@ -105,7 +109,7 @@ function rayGate() {
             const usual = samples[samples.length >> 1];
             if (!on) {
                 const ms = samples[4] * RAY_COST;
-                let fit = tries ? 1 : 4;
+                let fit = tries || !menu ? 1 : 4;
                 while (fit && ms * tierCosts[fit] > RAY_MS) fit--;
                 if (fit) return turn(fit);
             }
@@ -261,10 +265,11 @@ export function graphicsControl(ultraAvailable, software = false) {
             scale = automaticScale(step);
             if (!rays.tier && software && step === initial) scale = 0.5;
         } else {
-            level = selected === ULTRA && !ultraAvailable ? 2 : selected;
+            // Both fixed presets use Ultra geometry and renderer level 3.
+            level = selected >= ULTRA ? (ultraAvailable ? ULTRA : 2) : selected;
             scale = level === 0 ? 0.73 : level === 1 ? 1 : Math.min(1.6, dpr || 1);
         }
-        const tier = choice === ULTRA && traceable && level === ULTRA ? 4 : rays.tier;
+        const tier = choice === RAYTRACING && traceable && level === ULTRA ? 4 : rays.tier;
         return { level, scale, rays: tier > 0, tier };
     }
     const frameRate = () => Math.round(fps);

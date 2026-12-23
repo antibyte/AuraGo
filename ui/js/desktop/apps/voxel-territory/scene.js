@@ -840,6 +840,6 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         refresh: now => graphics.refresh(now),
         frameRate: () => graphics.frameRate(),
         suspend() { graphics.suspend(); gpu?.reset(); },
-        graphics: () => ({ ...graphics.status(), ...(gpu?.status() ?? { backend: 'WebGL 2' }) }),
+        graphics: () => ({ ...graphics.status(), ...(gpu?.status() ?? { backend: 'WebGL 2', rayAvailable: false }) }),
     };
 }

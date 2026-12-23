@@ -22,6 +22,26 @@ export function gpuLight() {
     } };
 }
 
+// Freeze the optional pipeline choice before showing the first frame. A late
+// compiler result must not replace the lighting during a match.
+export async function readyRayKit(pending, signal, limit = 10000) {
+    if (!pending || signal?.aborted) return null;
+    let timer, cancel;
+    try {
+        return await Promise.race([pending, new Promise(resolve => {
+            cancel = () => resolve(null);
+            timer = setTimeout(cancel, limit);
+            signal?.addEventListener('abort', cancel, { once: true });
+        })]);
+    } catch (error) {
+        console.warn('Voxel Territory ray tracing unavailable', error);
+        return null;
+    } finally {
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', cancel);
+    }
+}
+
 // Finish pipeline validation before requesting a presentation context. A
 // rejected adapter, cancellation or late startup leaves the canvas unbound.
 export async function prepareWebGPU(signal, api = globalThis.navigator?.gpu) {
@@ -47,9 +67,14 @@ export async function prepareWebGPU(signal, api = globalThis.navigator?.gpu) {
             adapter: [adapter.info?.vendor, adapter.info?.architecture].filter(Boolean).join(' ') || 'WebGPU' };
     };
     try {
-        return await Promise.race([init(), new Promise(resolve => {
+        const result = await Promise.race([init(), new Promise(resolve => {
             timeout = setTimeout(() => { cancelled = true; destroy(); resolve(null); }, 10000);
         })]);
+        clearTimeout(timeout);
+        if (!result) return null;
+        result.pipes.ultra = await readyRayKit(result.pipes.ultra, signal);
+        if (signal?.aborted || fault) { destroy(); return null; }
+        return result;
     } catch (error) {
         destroy();
         console.warn('Voxel Territory WebGPU initialization failed', error.message);
@@ -143,10 +168,8 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, adapter
     const qualityForView = rayQuality();
     let effects;
     let budget = smokeBudget();
-    // The ray-traced path joins once its pipelines are ready and leaves for good
-    // after a failure. The classic path below stays complete on its own.
-    let kit = null, ultra = null, broken = false, traced = false, adapting = 0, lastClock = 0;
-    pipes.ultra?.then(value => { kit = value; });
+    const kit = pipes.ultra;
+    let ultra = null, broken = false, traced = false, adapting = 0, lastClock = 0;
     function fail(reason) {
         broken = true;
         console.warn('Voxel Territory ray tracing stopped', reason);
@@ -426,7 +449,8 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, adapter
         ready: () => pending < 2 || !!error() || !!stalled,
         frameMillis: () => millis,
         traceable: () => !!kit && !broken,
-        status: () => ({ backend: 'WebGPU', adapter, traced: history, rays: traced, bounce: traced ? bounceMode : null, volumes: volumeCount,
+        status: () => ({ backend: 'WebGPU', adapter, rayAvailable: !!kit && !broken, traced: history, rays: traced,
+            bounce: traced ? bounceMode : null, volumes: volumeCount,
             rtTier: traced ? effects.tier : 0, rayProfile: traced ? effects.profile : null,
             rayWeights: traced ? Array.from(effects.weights.subarray(0, 3)) : null,
             submissions: serial, completed, renderMs: Math.round(millis * 10) / 10 }),

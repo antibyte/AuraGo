@@ -164,9 +164,11 @@ Automatic measures active play in one-second windows, ignoring the longest frame
 
 On **WebGPU**, High uses compute shaders to trace rays through the scene. The renderer combines the current view with a coarser 3D grid of the surrounding buildings. Indirect light reacts to lamps, fires and new openings. Reflections pick up moving objects, fire and smoke where they appear on screen. Water ripples distort reflections, while wet paving reflects the scene unevenly. Moving objects outside the view may be missing from reflections. Every quality level draws smoke by sampling its density between the camera and the nearest solid surface.
 
-On **WebGPU**, Ultra traces light through the whole scene. It shows real shadows from the sun and lamps, light bounced from walls, the ground and objects, and reflections on wet and smooth surfaces, glass and water. Water has depth: the bed and the walls under the surface show through, with light nets and foam where the water meets a wall. Church windows colour the light that falls through them. Smoke and fire are lit volumes, and fog and light shafts fill the air. Moving objects cast shadows and appear in reflections. Ultra on WebGPU needs a fast graphics card. A fixed **Ultra** setting always traces rays, so it can be very slow on integrated graphics.
+Choose **Settings → Graphics → Ray tracing** on WebGPU for fixed RT4. This setting needs a fast graphics card. Sunlight and lamps cast moving shadows, light bounces off nearby surfaces and wet streets reflect the scene. You can see the bed beneath the water and light patterns along the banks. Church windows colour the incoming light. Smoke curls upward, casts soft shadows and catches light along its thinner edges. Explosions cool into drifting soot. **Ultra** keeps the classic lighting at the same detail level. Selecting Ray tracing switches off comic style. Turning comic style back on pauses ray tracing.
 
-**Automatic** starts by timing classic Ultra frames, including behind the menu. It chooses the highest ray tier expected to fit at the same resolution. Classic Ultra stays available while shaders compile and if they fail.
+The game prepares WebGPU shaders before the menu opens. If ray tracing is unavailable, the option is disabled for this window. A saved choice falls back to Ultra or High. A delayed shader cannot switch the lighting during a match.
+
+**Automatic** estimates the starting tier from classic Ultra frames during the menu flyover. Deploying before calibration finishes starts you on classic Ultra. If frame rates stay high, the game then adds shadows first.
 
 | Tier | Typical outdoor lighting |
 | --- | --- |

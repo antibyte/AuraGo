@@ -1,4 +1,4 @@
-// Fire, smoke, blasts and dust of the ray-traced Ultra level. The other levels
+// Fire, smoke, blasts and dust of the ray-traced path. The other levels
 // keep gpu-mist.js.
 //
 // A small light grid per volume holds what reaches it: the sun through the
@@ -19,6 +19,36 @@ const TILES = vec2f(${ACROSS}.,${DOWN}.);
 struct Info { count: vec4f }
 @group(1) @binding(0) var<uniform> info: Info;
 @group(1) @binding(1) var<uniform> bodies: array<Cloud,${MAX}>;
+@group(1) @binding(4) var turbulence: texture_3d<f32>;
+@group(1) @binding(5) var repeatNoise: sampler;
+fn curl(q:vec3f) -> f32 { return textureSampleLevel(turbulence,repeatNoise,q,0.).r; }
+
+// Use the same rising, sheared eddies for the light volume and the camera.
+// The core stays dense while the outside separates into thin filaments.
+struct Plume { q: vec3f, large: f32, small: f32 }
+fn plume(p:vec3f, seed:vec3f, flow:vec3f) -> Plume {
+    let q=p*0.82+seed+flow+vec3f(-0.28,0.,0.12)*p.y*p.y;
+    let large=curl(q);
+    let small=curl((p*1.63+flow*1.81).zxy+seed.yzx+vec3f(0.57,-0.41,0.3)*(large-0.5));
+    return Plume(q,large,small);
+}
+fn smokeShape(p:vec3f, puff:Plume, erosion:f32) -> f32 {
+    let radius=length(p);
+    let edge=smoothstep(0.21,0.74,radius);
+    // The top drifts downwind and spreads, the stem stays closer to the source.
+    let lift=smoothstep(-0.45,0.92,p.y);
+    let axis=p.xz-vec2f(0.21,-0.09)*lift;
+    let shape=length(vec3f(axis*(1.17-0.29*lift),p.y*0.93));
+    let noise=(puff.large-0.5)*1.58+(puff.small-0.5)*1.16+erosion;
+    let mass=smoothstep(-0.18,0.32,0.78-shape+noise*(0.57+0.69*edge));
+    let wisps=smoothstep(0.18,0.67,puff.small+erosion);
+    return mass*(1.-smoothstep(0.68,1.18,radius))*mix(1.,0.13+0.87*wisps,edge);
+}
+fn drift() -> vec3f { return vec3f(0.047,-0.12,0.036)*f.eye.w; }
+fn smokeFraction(c:Cloud) -> f32 {
+    if(c.center.w==1.){return smoothstep(0.53,1.25,c.params.x);}
+    return select(0.,1.,c.center.w==0. || c.center.w==4.);
+}
 
 // Extinction per metre at full density, as the other levels use it.
 fn thickness(kind: i32, strength: f32) -> f32 {
@@ -64,11 +94,29 @@ const gridShader = common + tracing + shapes + /* wgsl */ `
     if(c.center.y>0.){p.y=max(p.y,0.08);}
 
     var tau=0.;
-    for(var i=0u;i<u32(info.count.x);i++){tau+=bodyDepth(bodies[i],p,f.sun.xyz);}
+    // Sample folds at grid resolution, not on every camera step. Other
+    // clouds still cast cheap analytical shadows through this volume.
+    let smoke=smokeFraction(c);
+    for(var i=0u;i<u32(info.count.x);i++){
+        if(i!=index){tau+=bodyDepth(bodies[i],p,f.sun.xyz);}
+    }
+    if(smoke<1.){tau+=bodyDepth(c,p,f.sun.xyz)*(1.-smoke);}
     var sun=0.;
     var sky=0.;
     if(p.y>-0.3){
-        sun=select(1.,0.,blocked(p,f.sun.xyz,200.))*exp(-tau);
+        if(!blocked(p,f.sun.xyz,200.)){
+            if(smoke>0.){
+                let dir=f.sun.xyz/c.extent.xyz;
+                let step=0.31/length(dir);
+                let sigma=thickness(i32(c.center.w),c.extent.w);
+                for(var j=0;j<4;j++){
+                    let at=local+dir*step*(f32(j)+0.55);
+                    if(dot(at,at)>1.3924){continue;}
+                    tau+=smokeShape(at,plume(at,c.center.xyz*0.073,drift()),0.)*step*sigma*smoke;
+                }
+            }
+            sun=exp(-tau);
+        }
         sky=select(1.,0.,blocked(p,normalize(vec3f(local.x*0.4,1.,local.z*0.4)),60.));
     }
     var lamps=vec3f(0);
@@ -97,7 +145,7 @@ const gridShader = common + tracing + shapes + /* wgsl */ `
         let span=length(from_);
         if(blocked(p,from_/max(span,0.0001),max(0.,span-0.5))){lamps-=strongest;}
     }
-    let open=mix(0.12,1.,sky)*(1.-0.5*smoothstep(-0.2,-1.,local.y));
+    let open=mix(0.12,1.,sky)*mix(0.5,1.,smoothstep(-1.,-0.2,local.y));
     let fill=(skyLight(vec3f(0,1,0),4.)*0.75+skyLight(normalize(vec3f(1,0.2,0.3)),4.)*0.25)*open;
     textureStore(atlas,id,vec4f(max(lamps*0.7+fill,vec3f(0)),sun));
 }
@@ -106,8 +154,6 @@ const gridShader = common + tracing + shapes + /* wgsl */ `
 const marchShader = common + tracingView + shapes + /* wgsl */ `
 @group(1) @binding(2) var atlas: texture_3d<f32>;
 @group(1) @binding(3) var linearClamp: sampler;
-@group(1) @binding(4) var turbulence: texture_3d<f32>;
-@group(1) @binding(5) var repeatNoise: sampler;
 @group(1) @binding(6) var zmap: texture_depth_2d;
 
 struct Rect {
@@ -118,7 +164,6 @@ struct Rect {
 fn corner(i:u32) -> vec2f {
     return vec2f(f32(i&1u),f32(i>>1u))*2.-1.;
 }
-fn curl(q:vec3f) -> f32 { return textureSampleLevel(turbulence,repeatNoise,q,0.).r; }
 ${jetWGSL}
 fn luminance(c: vec3f) -> f32 { return dot(c,vec3f(0.2126,0.7152,0.0722)); }
 fn surface(pixel: vec2i) -> vec3f {
@@ -136,7 +181,16 @@ fn surface(pixel: vec2i) -> vec3f {
     for(var i=0u;i<u32(info.count.x);i++){
         let c=bodies[i];
         // Inside the cloud the march itself covers the surface.
-        tau+=bodyDepth(c,p+f.sun.xyz*0.06,f.sun.xyz);
+        var amount=bodyDepth(c,p+f.sun.xyz*0.06,f.sun.xyz);
+        if(amount>0. && smokeFraction(c)>0.){
+            // Feather the projected shadow with the folds along the chord.
+            let o=(p-c.center.xyz)/c.extent.xyz;
+            let dir=normalize(f.sun.xyz/c.extent.xyz);
+            let at=o-dir*min(0.,dot(o,dir));
+            let mass=smokeShape(at,plume(at,c.center.xyz*0.073,drift()),0.);
+            amount*=mix(1.,0.12+0.88*mass,smokeFraction(c));
+        }
+        tau+=amount;
     }
     if(tau<0.02){discard;}
     // The normal from the neighbours that lie on the same surface.
@@ -194,12 +248,21 @@ fn blaze(t: f32) -> vec3f {
     return mix(c,vec3f(30.,24.,15.),smoothstep(0.82,1.,t));
 }
 struct Matter { density: f32, heat: f32, soot: f32, folds: f32, q: vec3f, billow: f32, noise: f32 }
+fn smokeMatter(c:Cloud, p:vec3f, detail:bool) -> Matter {
+    let flow=drift();
+    let puff=plume(p,c.center.xyz*0.073,flow);
+    let fine=curl(p*3.85+flow*2.7+vec3f(0.46,-0.28,0.63)*puff.small);
+    var erosion=(fine-0.5)*0.52;
+    if(detail){erosion+=(curl(p*8.3+flow*5.+vec3f(fine*0.45))-0.5)*0.22;}
+    let density=smokeShape(p,puff,erosion);
+    return Matter(density,0.,0.,puff.small,puff.q,puff.large,erosion);
+}
 // Density and temperature at a point of the unit ellipsoid.
 fn matter(c: Cloud, kind: i32, p: vec3f, detail: bool) -> Matter {
     let age=c.params.x;
     let seed=c.center.xyz*0.073;
     var base=p;
-    var flow=vec3f(0.047,-0.12,0.036)*f.eye.w;
+    var flow=drift();
     if(kind==1){
         // The fireball rolls outwards and down around a rising core.
         let r=length(p.xz);
@@ -208,7 +271,8 @@ fn matter(c: Cloud, kind: i32, p: vec3f, detail: bool) -> Matter {
         let turned=mat2x2f(cos(angle),sin(angle),-sin(angle),cos(angle))*around;
         let radial=select(vec2f(1,0),p.xz/r,r>0.001);
         base=vec3f(radial.x*(turned.x+0.5),turned.y+0.05,radial.y*(turned.x+0.5));
-        flow=vec3f(0.03,-0.1-0.25*exp(-age),0.02)*f.eye.w;
+        // Integrate the decaying updraft over the blast's own lifetime.
+        flow=vec3f(0.03,-0.1,0.02)*f.eye.w-vec3f(0.,0.25*(1.-exp(-age)),0.);
     }
     if(kind==2){flow=vec3f(0.047,-0.62,0.036)*f.eye.w;}
     if(kind==5){flow=vec3f(-0.19,-0.032,0.021)*f.eye.w;}
@@ -226,7 +290,6 @@ fn matter(c: Cloud, kind: i32, p: vec3f, detail: bool) -> Matter {
     var m=Matter(0.,0.,0.,eddy,q,billow,noise);
     m.density=smoothstep(-0.15,0.39,0.88-radius+noise)*(1.-smoothstep(0.81,1.18,radius));
     if(kind==5){m.density=smoothstep(-0.19,0.44,0.66-radius+noise-0.21*p.y)*(1.-smoothstep(0.64,1.,radius));}
-    if(kind==0){m.density*=mix(0.38+1.24*eddy,1.,c.extent.w);}
     // Thrown dust is torn into clumps.
     if(kind==3){m.density*=smoothstep(0.28,0.68,fine+(grain-0.5)*0.7+(0.6-radius)*0.35)*1.7;}
     if(kind==1){
@@ -298,6 +361,8 @@ fn matter(c: Cloud, kind: i32, p: vec3f, detail: bool) -> Matter {
         let age=c.params.x;
         let strength=c.extent.w;
         let hot=kind==1 || kind==2;
+        let smoke=smokeFraction(c);
+        let haze=1.-exp(-min(near,90.)*f.fog.w*f.air.y*mix(0.28,0.17,f.sky.w));
         // Steps follow the size on screen: a far cloud needs fewer.
         let wide=max(extent.x,max(extent.y,extent.z))*f.size.w*f.size.y/max(near,1.);
         let steps=clamp(wide*0.12,14.,select(44.,56.,hot));
@@ -318,12 +383,19 @@ fn matter(c: Cloud, kind: i32, p: vec3f, detail: bool) -> Matter {
         var t=near+jitter*ds;
         for(var i=0;i<56 && t<end;i++){
             let p=o+d*t;
-            var m=matter(c,kind,p,t<28.);
+            // Crossfade both density and lighting as the blast cools.
+            var m:Matter;
+            var cold:Matter;
+            if(smoke<1.){m=matter(c,kind,p,t<28.);}
+            if(smoke>0.){
+                cold=smokeMatter(c,p,t<28.);
+                m.density=mix(m.density,cold.density,smoke);
+            }
             // Fade out where the cloud meets geometry.
             m.density*=smoothstep(0.,0.45,limit-t);
             if(m.density<0.004 && m.heat<0.004){
                 // Empty air is crossed in longer strides.
-                t+=ds*1.6;
+                t+=ds*mix(1.6,1.18,smoke);
                 continue;
             }
             // Deep inside, detail hardly shows: longer strides.
@@ -333,17 +405,30 @@ fn matter(c: Cloud, kind: i32, p: vec3f, detail: bool) -> Matter {
             // A torch burns clean, only a thin veil of soot leaves its tips.
             if(kind==2){extinction*=select(mix(0.35,1.9,m.soot),0.09,c.params.y>0.5);}
             let opacity=1.-exp(-extinction*stride);
-            if(opacity*trans>0.003){
+            if(opacity*trans>0.00015){
                 let light=lit(u32(n),p);
-                // Fine self shadow: the billows one step towards the sun.
-                var shadow=1.;
-                if(light.a>0.02){
-                    let ahead=m.noise+(curl(m.q+toSun*0.22)-m.billow)*1.6;
-                    shadow=exp(-smoothstep(-0.15,0.39,0.88-length(p+toSun*0.32)+ahead)*sigma*0.55);
+                var source=vec3f(0.);
+                if(smoke>0.){
+                    // Soft sky fill inside the cloud, directional detail in
+                    // the folds and a narrow silver lining in backlight.
+                    let slope=cold.billow-curl(cold.q+toSun*0.105);
+                    let fold=clamp(0.5+2.42*slope+1.12*(cold.folds-0.5)+cold.noise,0.,1.);
+                    let diffuse=mix(0.4,1.45,fold)+0.16*p.y;
+                    let rim=0.11*forward*(1.-m.density);
+                    let scatter=(0.24+0.43*fold+rim)*light.a;
+                    let fill=light.rgb*diffuse+f.ambient.rgb*(0.12+0.25*fold);
+                    source=albedo*(fill+f.glow.rgb*scatter);
                 }
-                // Powder: the deepest creases keep less of the diffuse light.
-                let crease=0.55+0.45*smoothstep(0.25,0.75,m.folds)+0.25*clamp(p.y,-0.6,0.8);
-                var source=albedo*(sun*light.a*shadow+light.rgb*crease);
+                if(smoke<1.){
+                    var shadow=1.;
+                    if(light.a>0.02){
+                        let ahead=m.noise+(curl(m.q+toSun*0.22)-m.billow)*1.6;
+                        shadow=exp(-smoothstep(-0.15,0.39,0.88-length(p+toSun*0.32)+ahead)*sigma*0.55);
+                    }
+                    let crease=0.55+0.45*smoothstep(0.25,0.75,m.folds)+0.25*clamp(p.y,-0.6,0.8);
+                    source=mix(albedo*(sun*light.a*shadow+light.rgb*crease),source,smoke);
+                }
+                source=mix(source,f.fog.rgb,haze);
                 if(hot){source+=albedo*fire*exp(-dot(p,p)*2.6)*0.5;}
                 total+=trans*opacity*source;
             }
@@ -389,6 +474,8 @@ export function createSmoke(device, frameLayout) {
         { binding: 0, visibility: COMPUTE, buffer: { type: 'uniform' } },
         { binding: 1, visibility: COMPUTE, buffer: { type: 'uniform' } },
         { binding: 2, visibility: COMPUTE, storageTexture: { access: 'write-only', format: 'rgba16float', viewDimension: '3d' } },
+        { binding: 4, visibility: COMPUTE, texture: { viewDimension: '3d' } },
+        { binding: 5, visibility: COMPUTE, sampler: {} },
     ] });
     const marchLayout = device.createBindGroupLayout({ entries: [
         { binding: 0, visibility: all, buffer: { type: 'uniform' } },
@@ -411,7 +498,8 @@ export function createSmoke(device, frameLayout) {
     ] });
     const entries = resources => resources.map((resource, binding) => ({ binding, resource }));
     const gridGroup = device.createBindGroup({ layout: gridLayout,
-        entries: entries([{ buffer: info }, { buffer: bodies }, atlas]) });
+        entries: [...entries([{ buffer: info }, { buffer: bodies }, atlas]),
+            { binding: 4, resource: noiseView }, { binding: 5, resource: repeat }] });
     const layouts = traceLayouts(device);
     const gridModule = device.createShaderModule({ label: 'Smoke light', code: gridShader });
     const marchModule = device.createShaderModule({ label: 'Smoke', code: marchShader });

@@ -420,7 +420,8 @@ await start();window.loaded=true;
 	if !page.MustEval(`()=>{const q=document.querySelector('.vt-quality');
         return document.querySelector('.vt-dialog .vt-hint').textContent.includes(vt().graphics.backend)&&
             document.querySelector('.vt-byline').textContent.includes('AuraGo contributors · antibyte')&&
-            q?.value==='4'&&q.options.length===5&&q.options[4].text.includes('50 FPS')&&
+            q?.value==='4'&&q.options.length===6&&q.options[4].text.includes('50 FPS')&&
+            q.options[5].text==='Raytracing'&&q.options[5].disabled===!vt().graphics.rayAvailable&&
             q.options[3].disabled===!vt().graphics.ultraAvailable&&vt().graphics.fps===0&&
             (!vt().graphics.ultraAvailable||vt().graphics.level===3)}`).Bool() {
 		t.Fatal("automatic graphics, renderer capabilities or menu timing mismatch")
@@ -456,8 +457,22 @@ await start();window.loaded=true;
 	page.MustEval(`()=>click('.vt-gear')`)
 	if initial == 3 {
 		quality(3, 3)
+		if page.MustEval(`()=>vt().graphics.rays`).Bool() {
+			t.Fatal("manual Ultra enabled ray tracing")
+		}
 		shot("ultra")
 		page.MustEval(`()=>click('.vt-gear')`)
+		if native && !comic {
+			if !page.MustEval(`()=>vt().graphics.rayAvailable`).Bool() {
+				t.Fatal("ray tracing was not ready in the graphics menu")
+			}
+			quality(5, 3)
+			if !page.MustEval(`()=>vt().graphics.rays&&vt().graphics.rtTier===4`).Bool() {
+				t.Fatal("fixed ray tracing did not start at RT4")
+			}
+			shot("raytracing")
+			page.MustEval(`()=>click('.vt-gear')`)
+		}
 	}
 	quality(4, initial)
 	t.Logf("Initial rendering settings %s", page.MustEval(`()=>JSON.stringify(vt().graphics)`).Str())

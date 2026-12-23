@@ -30,8 +30,8 @@ const entries = (device, label, visibility, types) => device.createBindGroupLayo
 const group = (device, layout, resources) => device.createBindGroup({ layout,
     entries: resources.map((resource, binding) => ({ binding, resource })) });
 
-// Compile everything in the background. The promise resolves to null when any
-// part fails: Ultra then keeps the classic path, and the device stays healthy.
+// Validate the full ray path during loading. Classic Ultra stays usable if
+// any optional pipeline fails.
 export function ultraPipelines(device, format, { frame, scene }) {
     let jobs;
     const checks = [];

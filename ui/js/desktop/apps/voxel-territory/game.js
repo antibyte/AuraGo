@@ -24,23 +24,28 @@ export async function loadResources(asset, signal) {
     newspapers.src = asset('newspapers.webp');
     portraits.src = asset('portraits.webp');
     const opening = profile();
+    const preparing = prepareWebGPU(signal);
     // An asset may reject before IndexedDB has opened. Close even a late
     // result without delaying the error or blocking a new window's retry.
-    const release = () => opening.then(store => store.close(), () => {});
+    let released = false;
+    function release() {
+        if (released) return;
+        released = true;
+        opening.then(store => store.close(), () => {});
+        preparing.then(native => native?.destroy(), () => {});
+    }
     signal.addEventListener('abort', release, { once: true });
     try {
-        const [store, kit] = await Promise.all([
+        const [store, kit, native] = await Promise.all([
             opening,
             fetch(asset('kit.json'), { signal }).then((r) => {
                 if (!r.ok) throw Error('Missing figure kit');
                 return r.json();
             }),
-            posters.decode(), newspapers.decode(), portraits.decode(),
+            preparing, posters.decode(), newspapers.decode(), portraits.decode(),
         ]);
-        const native = await prepareWebGPU(signal);
         if (!signal.aborted) return { kit, store, posters, newspapers, portraits, native };
-        native?.destroy();
-        store.close();
+        release();
     } catch (error) {
         release();
         throw error;
@@ -54,6 +59,7 @@ export async function mountGame(host, ctx) {
     const tr = (k) => ctx.t(prefix + k);
     const asset = (path) => ctx.assetURL('/3d/voxel-territory/' + path);
     const { signal } = ctx;
+    if (navigator.gpu) host.textContent = tr('shaderLoading');
     const resources = await loadResources(asset, signal);
     if (!resources) return;
     const { kit, store, posters, newspapers, portraits, native } = resources;

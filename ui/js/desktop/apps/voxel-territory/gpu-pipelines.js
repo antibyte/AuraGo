@@ -75,7 +75,7 @@ export async function pipelines(device, format) {
         transport: device.createComputePipelineAsync({ layout: layout(trace), compute: { module: tracer, entryPoint: 'transport' } }),
     };
     const values = await Promise.all(Object.values(jobs));
-    // Ray tracing compiles on its own: startup never waits for it.
+    // Keep optional shader validation separate from the classic pipelines.
     const ultra = ultraPipelines(device, format, { frame, scene });
     return { frame, scene, trace, veil, resolve, ultra,
         ...Object.fromEntries(Object.keys(jobs).map((name, i) => [name, values[i]])) };
