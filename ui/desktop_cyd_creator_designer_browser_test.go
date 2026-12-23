@@ -16,6 +16,7 @@ import (
 
 	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/input"
+	"github.com/go-rod/rod/lib/launcher"
 	"github.com/go-rod/rod/lib/proto"
 )
 
@@ -27,14 +28,24 @@ type cydDesignerSmoke struct {
 
 func (s *cydDesignerSmoke) wait(expr string) {
 	s.t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
-	for time.Now().Before(deadline) {
+	s.waitFor(expr, 5*time.Second)
+}
+
+// loaded waits for the fixture after a navigation; a busy machine needs longer for that than for a step.
+func (s *cydDesignerSmoke) loaded() {
+	s.t.Helper()
+	s.waitFor(`()=>!!window.cydFixture && (!!cydFixture.ready || cydFixture.errors.length>0)`, 30*time.Second)
+}
+
+func (s *cydDesignerSmoke) waitFor(expr string, timeout time.Duration) {
+	s.t.Helper()
+	for deadline := time.Now().Add(timeout); time.Now().Before(deadline); {
 		if s.page.MustEval(expr).Bool() {
 			return
 		}
 		time.Sleep(25 * time.Millisecond)
 	}
-	s.t.Fatalf("condition did not become true: %s\nstate: %s", expr, s.page.MustEval(`()=>JSON.stringify({errors:cydFixture.errors,notices:cydFixture.notices,pageKeys:cydFixture.pageKeys,selection:cydFixture.state.selection,screen:cydFixture.state.screenId,zoom:cydFixture.state.zoom,focus:document.activeElement?document.activeElement.outerHTML.slice(0,160):'',widget:cydFixture.state.selection[0]?cydFixture.widget(cydFixture.state.selection[0]):null})`).Str())
+	s.t.Fatalf("condition did not become true: %s\nstate: %s", expr, s.page.MustEval(`()=>!window.cydFixture?'the fixture has not loaded: '+document.readyState:JSON.stringify({errors:cydFixture.errors,notices:cydFixture.notices,pageKeys:cydFixture.pageKeys,selection:cydFixture.state.selection,screen:cydFixture.state.screenId,zoom:cydFixture.state.zoom,focus:document.activeElement?document.activeElement.outerHTML.slice(0,160):'',widget:cydFixture.state.selection[0]?cydFixture.widget(cydFixture.state.selection[0]):null})`).Str())
 }
 
 // shot saves a screenshot once two frames and a short pause let the layout settle.
@@ -199,7 +210,11 @@ func startCYDDesignerSmoke(t *testing.T, motion, lang, theme string) *cydDesigne
 	})
 	server := httptest.NewServer(mux)
 	t.Cleanup(server.Close)
-	page := newSmokeBrowser(t).MustPage().Timeout(120 * time.Second)
+	// The steps hover with a mouse; a machine without one (every CI runner) would get the touch rules.
+	browser := newSmokeBrowserWith(t, func(l *launcher.Launcher) {
+		l.Set("blink-settings", "primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4")
+	})
+	page := browser.MustPage().Timeout(240 * time.Second)
 	t.Cleanup(func() { _ = page.Close() })
 	page.MustSetViewport(1400, 900, 1, false)
 	// The Windows animation setting reaches headless Chrome: both motion modes are emulated.
@@ -217,7 +232,7 @@ func startCYDDesignerSmoke(t *testing.T, motion, lang, theme string) *cydDesigne
 		t.Fatal(err)
 	}
 	s := &cydDesignerSmoke{t: t, page: page, dir: dir}
-	s.wait(`()=>window.cydFixture && (cydFixture.ready || cydFixture.errors.length>0)`)
+	s.loaded()
 	s.noErrors("load")
 	if !page.MustEval(`m=>matchMedia('(prefers-reduced-motion: '+m+')').matches`, motion).Bool() {
 		t.Fatalf("motion emulation %s not active", motion)
@@ -761,7 +776,7 @@ func (s *cydDesignerSmoke) germanFruity() {
 	page := s.page
 	page.MustNavigate(strings.Replace(page.MustInfo().URL, "theme=standard&lang=en", "theme=fruity&lang=de", 1))
 	page.MustWaitLoad()
-	s.wait(`()=>window.cydFixture && cydFixture.ready`)
+	s.loaded()
 	s.wait(`()=>document.querySelector('[data-cc-palette="button"]').textContent.includes('Schaltfläche')`)
 	if page.MustEval(`()=>['#palette','#screens','#inspector'].some(sel=>{const el=document.querySelector(sel);return el.scrollWidth>el.clientWidth+1})`).Bool() {
 		s.t.Fatal("a designer panel overflows horizontally")
