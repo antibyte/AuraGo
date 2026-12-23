@@ -87,19 +87,22 @@ func (s *Store) GetBlob(ctx context.Context, sha string) ([]byte, error) {
 	}
 	defer blob.release()
 	var size int64
-	err = s.db.QueryRowContext(ctx, `SELECT size FROM blobs WHERE sha = ?`, sha).Scan(&size)
+	var packed []byte
+	err = s.db.QueryRowContext(ctx, `SELECT size, data FROM blobs LEFT JOIN contents USING (sha) WHERE sha = ?`, sha).Scan(&size, &packed)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrBlobNotFound
 	}
 	if err != nil {
 		return nil, fmt.Errorf("find code history content: %w", err)
 	}
-	packed, err := readFile(ctx, s.blobPath(sha))
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil, fmt.Errorf("%w: file is missing", ErrBlobDamaged)
-	}
-	if err != nil {
-		return nil, fmt.Errorf("read code history content: %w", err)
+	if packed == nil {
+		packed, err = readFile(ctx, s.blobPath(sha))
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil, fmt.Errorf("%w: file is missing", ErrBlobDamaged)
+		}
+		if err != nil {
+			return nil, fmt.Errorf("read code history content: %w", err)
+		}
 	}
 	data, err := decompress(packed, size)
 	if err != nil {
@@ -182,14 +185,21 @@ func (s *Store) claimRemoval(sha string) (done func(), ok bool) {
 	}, true
 }
 
-// writeBlob makes sure that the complete content is on disk and known, and returns its
-// size there.
+// isInline is the SQL condition "the content of this row of blobs is in the database".
+const isInline = `EXISTS (SELECT 1 FROM contents WHERE contents.sha = blobs.sha)`
+
+// writeBlob makes sure that the complete content is stored and known, and returns its size
+// there. A small one is on the disk with the next sync of the database, like the row that
+// will point to it; see durably.
 func (s *Store) writeBlob(ctx context.Context, blob *blobUse, data []byte) (stored int64, err error) {
 	blob.writing.Lock()
 	defer blob.writing.Unlock()
 	sha, target := blob.sha, s.blobPath(blob.sha)
-	err = s.db.QueryRowContext(ctx, `SELECT stored FROM blobs WHERE sha = ?`, sha).Scan(&stored)
+	var inline bool
+	err = s.db.QueryRowContext(ctx, `SELECT stored, `+isInline+` FROM blobs WHERE sha = ?`, sha).Scan(&stored, &inline)
 	switch {
+	case inline:
+		return stored, nil
 	case err == nil:
 		if info, statErr := os.Stat(target); statErr == nil && info.Size() == stored {
 			return stored, nil
@@ -201,21 +211,38 @@ func (s *Store) writeBlob(ctx context.Context, blob *blobUse, data []byte) (stor
 	if err != nil {
 		return 0, fmt.Errorf("compress code history content: %w", err)
 	}
-	dir := filepath.Dir(target)
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return 0, fmt.Errorf("create code history content folder: %w", err)
+	stored, inline = int64(len(packed)), len(packed) <= s.inline
+	if !inline {
+		if err := writeBlobFile(ctx, target, packed); err != nil {
+			return 0, err
+		}
 	}
-	// A synced file under a temporary name, then a rename: the final name never shows a part.
-	if err := fileutil.WriteFileContext(withoutValues{ctx}, target, packed, 0o600); err != nil {
-		return 0, fmt.Errorf("write code history content: %w", err)
-	}
-	syncDir(dir)
-	stored = int64(len(packed))
-	if _, err := s.db.ExecContext(ctx, `INSERT INTO blobs (sha, size, stored) VALUES (?, ?, ?)
-		ON CONFLICT(sha) DO UPDATE SET stored = excluded.stored`, sha, len(data), stored); err != nil {
-		return 0, fmt.Errorf("register code history content: %w", err)
+	err = s.tx(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `INSERT INTO blobs (sha, size, stored) VALUES (?, ?, ?)
+			ON CONFLICT(sha) DO UPDATE SET stored = excluded.stored`, sha, len(data), stored)
+		if err == nil && inline {
+			_, err = tx.ExecContext(ctx, `INSERT INTO contents (sha, data) VALUES (?, ?)`, sha, packed)
+		}
+		return err
+	})
+	if err != nil {
+		return 0, fmt.Errorf("store code history content: %w", err)
 	}
 	return stored, nil
+}
+
+// writeBlobFile writes a synced file under a temporary name and renames it: the final name
+// never shows a part.
+func writeBlobFile(ctx context.Context, target string, packed []byte) error {
+	dir := filepath.Dir(target)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return fmt.Errorf("create code history content folder: %w", err)
+	}
+	if err := fileutil.WriteFileContext(withoutValues{ctx}, target, packed, 0o600); err != nil {
+		return fmt.Errorf("write code history content: %w", err)
+	}
+	syncDir(dir)
+	return nil
 }
 
 // withoutValues keeps the deadline of a context but not its publication gate: that gate
@@ -261,9 +288,15 @@ func (s *Store) removeBlob(ctx context.Context, sha string) error {
 		return nil
 	}
 	defer done()
-	// The row goes first: a crash in between leaves a file without a row, which the next
-	// start removes, and never a row without its file.
-	result, err := s.db.ExecContext(ctx, `DELETE FROM blobs WHERE sha = ? AND kept_until <= ? AND `+unreferenced, sha, millis(s.now()))
+	// The row goes first, and on the disk as well: a crash in between leaves a file without
+	// a row, which the next start removes, and never a row without its file.
+	remove := s.db.ExecContext
+	if file, err := s.needsFile(ctx, sha); err != nil {
+		return err
+	} else if file {
+		remove = s.durably
+	}
+	result, err := remove(ctx, `DELETE FROM blobs WHERE sha = ? AND kept_until <= ? AND `+unreferenced, sha, millis(s.now()))
 	if err != nil {
 		return fmt.Errorf("forget code history content: %w", err)
 	}
@@ -288,7 +321,7 @@ func (s *Store) sweep(ctx context.Context) error {
 // reconcile repairs what a crash or a power failure can leave behind: files without a
 // row, temporary files, and rows whose file is gone.
 func (s *Store) reconcile(ctx context.Context) error {
-	rows, err := scanStrings(s.db.QueryContext(ctx, `SELECT sha FROM blobs`))
+	rows, err := scanStrings(s.db.QueryContext(ctx, `SELECT sha FROM blobs WHERE NOT `+isInline))
 	if err != nil {
 		return fmt.Errorf("list code history content: %w", err)
 	}
@@ -337,21 +370,27 @@ func (s *Store) reconcile(ctx context.Context) error {
 	return nil
 }
 
-// removeStray removes the file of a blob that has no row.
+// needsFile reports whether a blob is known and its content is not in the database.
+func (s *Store) needsFile(ctx context.Context, sha string) (needed bool, err error) {
+	err = s.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM blobs WHERE sha = ? AND NOT `+isInline+`)`, sha).Scan(&needed)
+	if err != nil {
+		return false, fmt.Errorf("check code history content: %w", err)
+	}
+	return needed, nil
+}
+
+// removeStray removes a file that no blob needs.
 func (s *Store) removeStray(ctx context.Context, sha string) error {
 	done, ok := s.claimRemoval(sha)
 	if !ok {
 		return nil
 	}
 	defer done()
-	var known int
-	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM blobs WHERE sha = ?`, sha).Scan(&known); err != nil {
-		return fmt.Errorf("check code history content: %w", err)
-	}
-	if known == 0 {
+	needed, err := s.needsFile(ctx, sha)
+	if err == nil && !needed {
 		_ = os.Remove(s.blobPath(sha))
 	}
-	return nil
+	return err
 }
 
 // forgetMissing drops what points to a blob without a file: versions go, checkpoint files
@@ -364,6 +403,9 @@ func (s *Store) forgetMissing(ctx context.Context, sha string) error {
 	defer done()
 	if _, err := os.Stat(s.blobPath(sha)); !errors.Is(err, fs.ErrNotExist) {
 		return nil
+	}
+	if needed, err := s.needsFile(ctx, sha); err != nil || !needed { // stored again meanwhile
+		return err
 	}
 	var lost int64
 	err := s.tx(ctx, func(tx *sql.Tx) error {

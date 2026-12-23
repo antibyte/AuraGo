@@ -4,7 +4,6 @@ import (
 	"context"
 	"net/http"
 	"os"
-	"path/filepath"
 	"reflect"
 	"runtime"
 	"slices"
@@ -392,12 +391,13 @@ func TestCodeStudioUndoReportsFailures(t *testing.T) {
 	if i := slices.IndexFunc(c.Files, func(f codeStudioCheckpointEntry) bool { return f.Path == "/workspace/p/huge.bin" }); !c.Truncated || i < 0 || c.Files[i].Restorable {
 		t.Fatalf("a content that was not kept is not shown: %+v", c)
 	}
-	sha := codehistory.SHA256([]byte("before b"))
-	kept, _ := filepath.Glob(filepath.Join(codeStudioHistoryDir(b.server.Cfg.Directories.DataDir), "*", sha[:2], sha+"*"))
-	if len(kept) != 1 {
-		t.Fatalf("kept contents: %q", kept)
+	damaged, err := b.database().Exec(`UPDATE contents SET data = x'00' WHERE sha = ?`, codehistory.SHA256([]byte("before b")))
+	if err != nil {
+		t.Fatal(err)
 	}
-	studioMust(t, os.Remove(kept[0]))
+	if n, _ := damaged.RowsAffected(); n != 1 {
+		t.Fatalf("%d kept contents", n)
+	}
 	undone := b.restore(http.StatusOK, c.ID, false)
 	if !slices.Equal(undone.Restored, []string{"/workspace/p/a.txt", "/workspace/p/c.txt", "/workspace/p/new.txt"}) || undone.State != "sealed" {
 		t.Errorf("restored = %+v", undone)

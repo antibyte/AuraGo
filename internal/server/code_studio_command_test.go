@@ -403,14 +403,14 @@ func testCodeStudioUndoWithLostConnection(t *testing.T, short bool) {
 	}
 	b.mu.Lock()
 	b.short = short
-	b.cut = func() bool { // as soon as some files are back; for the last one, the answer is missing
+	b.cut = func() bool { // when more files are back than answers can be missing
 		back := 0
 		for i := range files {
 			if content, err := os.ReadFile(b.path(fmt.Sprintf("%d.txt", i+1))); err == nil && strings.HasPrefix(string(content), "before") {
 				back++
 			}
 		}
-		return back >= 5
+		return back > codeStudioUndoWorkers
 	}
 	b.mu.Unlock()
 	half := b.restore(http.StatusOK, c.ID, false)

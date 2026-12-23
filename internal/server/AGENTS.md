@@ -797,6 +797,14 @@ Server-owned HTTP and cross-component integration contracts.
   take equal size and time for equal content: when an undo could not tell two
   such files apart, `codehistory.Checkpoint` reports them as not restorable.
   Verify `TestCodeStudioUndoOfLookalikes`.
+- `internal/codehistory` keeps contents up to 256 KiB (compressed) in `history.db`,
+  because one sync brings many of them to the disk; larger ones are files, each
+  synced before its row. Rows survive a crash at once, a power failure after a
+  sync: `Seal` syncs a turn, the end of a history job its versions (`Sync`), and a
+  row is gone on the disk before its file goes. An unfinished turn stays
+  `interrupted`. `Prune` gives freed space back. Verify
+  `TestPowerFailureLeavesNothingHalf` (sees the syncs only on Linux),
+  `TestKilledProcessLeavesNothingHalf` and `TestDatabaseShrinks`.
 - Code Studio language servers are `gopls`, `typescript-language-server`,
   `pyright-langserver`, `clangd` and `wasbas-lsp` (`codeStudioLSPServerFor`,
   language `wasbas` for `.bas`). The SSH capability probe reports

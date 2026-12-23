@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"aurago/internal/dbutil"
@@ -20,9 +21,13 @@ import (
 )
 
 const (
-	schemaVersion   = 2
-	historyDBName   = "history.db"
-	blobDirName     = "blobs"
+	schemaVersion = 3
+	historyDBName = "history.db"
+	blobDirName   = "blobs"
+	// inlineBytes is the largest compressed content that is kept in the database. Its log
+	// brings many contents to the disk with one sync, while every file needs its own, and
+	// an agent turn can change hundreds.
+	inlineBytes     = 256 << 10
 	pruneInterval   = time.Hour
 	pruneHysteresis = 10 // a full workspace is pruned to cap - cap/10, not to the exact cap
 )
@@ -74,15 +79,19 @@ func DefaultLimits() Limits {
 	}
 }
 
-// Store holds file versions and agent checkpoints of all workspaces: rows in SQLite,
-// contents as compressed files named by their hash. It is safe for concurrent use. No
-// lock is held while a blob is read, compressed or written.
+// Store holds file versions and agent checkpoints of all workspaces in SQLite. Contents
+// are compressed and known by their hash; large ones are files next to the database. It is
+// safe for concurrent use. No lock is held while a file is read, compressed or written.
 type Store struct {
 	db     *sql.DB
 	blobs  string
 	limits Limits
+	inline int // see inlineBytes
 	now    func() time.Time
 	logger *slog.Logger
+
+	syncing  sync.Mutex
+	unsynced atomic.Bool // a version may not be on the disk yet, see Sync
 
 	mu         sync.Mutex
 	inUse      map[string]*blobUse // blobs being written, read or removed right now
@@ -98,6 +107,11 @@ CREATE TABLE IF NOT EXISTS blobs (
 	stored INTEGER NOT NULL,
 	kept_until INTEGER NOT NULL DEFAULT 0
 ) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS contents (
+	sha TEXT PRIMARY KEY REFERENCES blobs(sha) ON DELETE CASCADE,
+	data BLOB NOT NULL
+);
+CREATE TABLE IF NOT EXISTS syncs (id INTEGER PRIMARY KEY, count INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS versions (
 	seq INTEGER PRIMARY KEY AUTOINCREMENT,
 	id TEXT NOT NULL UNIQUE,
@@ -204,7 +218,7 @@ func Open(dir string, logger *slog.Logger) (*Store, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open code history database: %w", err)
 	}
-	s := &Store{db: db, blobs: blobs, limits: DefaultLimits(), now: time.Now, logger: logger,
+	s := &Store{db: db, blobs: blobs, limits: DefaultLimits(), inline: inlineBytes, now: time.Now, logger: logger,
 		inUse: map[string]*blobUse{}, usage: map[string]int64{}}
 	if err := s.initSchema(); err != nil {
 		_ = db.Close()
@@ -220,6 +234,11 @@ func (s *Store) initSchema() error {
 	}
 	if version > schemaVersion {
 		return fmt.Errorf("code history database has version %d, this build knows %d", version, schemaVersion)
+	}
+	if version < 3 {
+		if err := s.enableShrinking(); err != nil {
+			return err
+		}
 	}
 	if _, err := s.db.Exec(schema); err != nil {
 		return fmt.Errorf("create code history tables: %w", err)
@@ -241,6 +260,22 @@ func (s *Store) initSchema() error {
 	return s.sealAbandoned()
 }
 
+// enableShrinking lets shrink work. The mode of a database only changes with VACUUM, on
+// the same connection.
+func (s *Store) enableShrinking() error {
+	conn, err := s.db.Conn(context.Background())
+	if err != nil {
+		return fmt.Errorf("prepare code history database: %w", err)
+	}
+	defer conn.Close()
+	for _, stmt := range []string{`PRAGMA auto_vacuum = INCREMENTAL`, `VACUUM`} {
+		if _, err := conn.ExecContext(context.Background(), stmt); err != nil {
+			return fmt.Errorf("prepare code history database: %w", err)
+		}
+	}
+	return nil
+}
+
 // Close closes the database. Calls after it return an error.
 func (s *Store) Close() error { return s.db.Close() }
 
@@ -255,6 +290,38 @@ func (s *Store) tx(ctx context.Context, fn func(tx *sql.Tx) error) error {
 		return err
 	}
 	return tx.Commit()
+}
+
+// durably runs one change and returns when it is on the disk, together with everything
+// stored before it: SQLite syncs its log as a whole. Changes without it survive a crash of
+// the program, but a power failure can take the last ones back. A statement that changes
+// nothing syncs nothing.
+func (s *Store) durably(ctx context.Context, change string, args ...any) (sql.Result, error) {
+	conn, err := s.db.Conn(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer conn.Close()
+	defer conn.ExecContext(context.WithoutCancel(ctx), `PRAGMA synchronous = NORMAL`)
+	if _, err := conn.ExecContext(ctx, `PRAGMA synchronous = FULL`); err != nil {
+		return nil, err
+	}
+	return conn.ExecContext(ctx, change, args...)
+}
+
+// Sync returns when every version recorded so far is on the disk. One call for many
+// versions is much cheaper than a sync for each, so Record leaves it to the caller.
+func (s *Store) Sync(ctx context.Context) error {
+	s.syncing.Lock() // a second caller waits for versions the first one is syncing
+	defer s.syncing.Unlock()
+	if !s.unsynced.Swap(false) {
+		return nil
+	}
+	if _, err := s.durably(ctx, `INSERT INTO syncs VALUES (1, 1) ON CONFLICT (id) DO UPDATE SET count = count + 1`); err != nil {
+		s.unsynced.Store(true)
+		return fmt.Errorf("sync code history: %w", err)
+	}
+	return nil
 }
 
 // newID returns an ID that cannot be guessed.

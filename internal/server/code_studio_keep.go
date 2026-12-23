@@ -32,8 +32,8 @@ const (
 	codeStudioKeepRead = 2 * codeStudioKeepFiles
 	codeStudioKeepWire = 2 * codeStudioKeepBytes
 
-	// codeStudioKeepWriters store files side by side: every one is synced to the disk, and
-	// a disk syncs many files in hardly more time than one.
+	// codeStudioKeepWriters store files side by side: every large one is synced to the disk
+	// by itself, and a disk syncs many files in hardly more time than one.
 	codeStudioKeepWriters = 16
 
 	codeStudioKeepNames   = 32 << 20        // for the names of all files that go

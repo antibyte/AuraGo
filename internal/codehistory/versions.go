@@ -88,7 +88,8 @@ func scanVersion(row interface{ Scan(...any) error }) (Version, error) {
 }
 
 // Record stores a new state of a file. It returns the version that stands for the content
-// now, which is an older one if nothing changed, or the reason why the file gets none.
+// now, which is an older one if nothing changed, or the reason why the file gets none. The
+// version survives a crash of the program at once, and a power failure after Sync.
 func (s *Store) Record(ctx context.Context, v NewVersion) (Version, Skip, error) {
 	if v.Workspace == "" || v.Path == "" || !v.Source.valid() {
 		return Version{}, "", errors.New("code history version needs a workspace, a path and a known source")
@@ -122,6 +123,7 @@ func (s *Store) Record(ctx context.Context, v NewVersion) (Version, Skip, error)
 	if err != nil {
 		return Version{}, "", fmt.Errorf("record code history version: %w", err)
 	}
+	s.unsynced.Store(true)
 	release()
 	// The version is safe from here on. A clean-up that fails is repeated by the next prune.
 	if err := s.removeUnused(ctx, freed); err != nil {

@@ -360,7 +360,7 @@ func (r *codeStudioTurnRecorder) save(ctx context.Context, store *codehistory.St
 		err  error
 	}
 	for {
-		// Side by side, because every content is synced to the disk (codeStudioKeepWriters).
+		// Side by side, because every large content is synced by itself (codeStudioKeepWriters).
 		var batch []*item
 		r.mu.Lock()
 		for _, path := range r.dirty[:min(len(r.dirty), codeStudioKeepWriters)] {

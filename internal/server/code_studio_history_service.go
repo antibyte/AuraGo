@@ -220,6 +220,9 @@ func (s *Server) recordCodeStudioHistory(ws string) {
 		ctx, cancel := context.WithTimeout(rt.jobs, codeStudioHistoryJobLimit)
 		if err == nil {
 			err = job.run(ctx, store)
+			if failed := store.Sync(ctx); err == nil { // versions of a finished job survive a power failure
+				err = failed
+			}
 		}
 		cancel()
 		job.err = err

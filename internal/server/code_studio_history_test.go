@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"io"
@@ -451,6 +452,34 @@ func (s *Server) recordAtShutdown(t *testing.T, ws string) {
 	defer store.Close()
 	if versions, _, err := store.List(t.Context(), ws, "/workspace/late.go", 0); err != nil || len(versions) != 1 {
 		t.Fatalf("the last save is not in the history: %v, %v", versions, err)
+	}
+}
+
+// database opens the database of the history next to the store.
+func (b *codeStudioHistoryBench) database() *sql.DB {
+	b.t.Helper()
+	db, err := sql.Open("sqlite", filepath.Join(codeStudioHistoryDir(b.server.Cfg.Directories.DataDir), "history.db"))
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	b.t.Cleanup(func() { _ = db.Close() })
+	return db
+}
+
+// When a job is finished, its versions survive a power failure. A save that changes nothing
+// needs no sync.
+func TestCodeStudioHistoryJobSyncsItsVersions(t *testing.T) {
+	b := newCodeStudioHistoryBench(t)
+	syncsAfter := func(content string) (n int) {
+		job := b.handlers.queueCodeStudioVersion(b.one, codehistory.NewVersion{Path: "/workspace/a.go", Content: []byte(content), Source: codehistory.SourceSave}, nil)
+		<-job.done
+		if err := errors.Join(job.err, b.database().QueryRow(`SELECT count FROM syncs`).Scan(&n)); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	if one, two, same := syncsAfter("one"), syncsAfter("two"), syncsAfter("two"); one != 1 || two != 2 || same != 2 {
+		t.Fatalf("%d, %d and %d syncs", one, two, same)
 	}
 }
 

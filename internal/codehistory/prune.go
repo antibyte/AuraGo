@@ -56,7 +56,24 @@ func (s *Store) Prune(ctx context.Context) error {
 		step("limit workspace", s.capWorkspace(ctx, ws))
 	}
 	step("remove unused content", s.sweep(ctx))
+	step("give back disk space", s.shrink(ctx))
 	return failed
+}
+
+// shrink takes the free pages out of the database file, some at a time: nobody else can
+// write meanwhile.
+func (s *Store) shrink(ctx context.Context) error {
+	const pages = 1000 // 4 MiB
+	var free int
+	if err := s.db.QueryRowContext(ctx, `PRAGMA freelist_count`).Scan(&free); err != nil {
+		return err
+	}
+	for ; free > 0; free -= pages {
+		if _, err := s.db.ExecContext(ctx, fmt.Sprintf(`PRAGMA incremental_vacuum(%d)`, pages)); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // addUsage counts a new version and reports whether the workspace may be over its cap.

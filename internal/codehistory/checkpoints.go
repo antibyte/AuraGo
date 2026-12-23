@@ -140,11 +140,11 @@ func (s *Store) checkpointState(ctx context.Context, q queryer, ws, id string) (
 // Seal ends the turn: the checkpoint takes no more files, after is asked for the current
 // state of each one, and files that did not change are dropped. Files whose state after
 // cannot say stay listed with AfterKnown false. Seal also completes a checkpoint that
-// was interrupted; one that is already sealed is returned as it is. Pass a context that
-// outlives an aborted turn.
+// was interrupted; one that is already sealed is returned as it is. What Seal returns is on
+// the disk with all contents. Pass a context that outlives an aborted turn.
 func (s *Store) Seal(ctx context.Context, ws, id string, after func(ctx context.Context, path string) (AfterFile, error)) (Checkpoint, error) {
 	// Interrupted until the last file is done, so that a crash in between is not hidden.
-	_, err := s.db.ExecContext(ctx, `UPDATE checkpoints SET state = 'sealed', interrupted = 1, sealed_at = ? WHERE ws = ? AND id = ? AND state = 'open'`,
+	_, err := s.durably(ctx, `UPDATE checkpoints SET state = 'sealed', interrupted = 1, sealed_at = ? WHERE ws = ? AND id = ? AND state = 'open'`,
 		millis(s.now()), ws, id)
 	if err != nil {
 		return Checkpoint{}, fmt.Errorf("seal checkpoint: %w", err)
@@ -168,7 +168,7 @@ func (s *Store) Seal(ctx context.Context, ws, id string, after func(ctx context.
 			return Checkpoint{}, err
 		}
 	}
-	if _, err := s.db.ExecContext(ctx, `UPDATE checkpoints SET interrupted = 0 WHERE ws = ? AND id = ?`, ws, id); err != nil {
+	if _, err := s.durably(ctx, `UPDATE checkpoints SET interrupted = 0 WHERE ws = ? AND id = ?`, ws, id); err != nil {
 		return Checkpoint{}, fmt.Errorf("seal checkpoint: %w", err)
 	}
 	return s.Checkpoint(ctx, ws, id)

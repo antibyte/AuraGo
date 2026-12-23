@@ -19,6 +19,8 @@ import (
 
 const testWS = "local"
 
+var testInline = inlineBytes // see TestContentsInFiles
+
 type testClock struct {
 	mu sync.Mutex
 	t  time.Time
@@ -44,7 +46,7 @@ func openTestStore(t *testing.T, dir string) (*Store, *testClock) {
 	}
 	t.Cleanup(func() { _ = s.Close() })
 	clock := &testClock{t: time.Now()}
-	s.now = clock.now
+	s.now, s.inline = clock.now, testInline
 	return s, clock
 }
 
@@ -82,10 +84,13 @@ func wantContents(t *testing.T, s *Store, path string, want ...string) {
 	}
 }
 
-// blobFiles counts the files below the blob folder.
+// blobFiles counts the contents in the database and the files below the blob folder.
 func blobFiles(t *testing.T, s *Store) int {
 	t.Helper()
 	n := 0
+	if err := s.db.QueryRow(`SELECT COUNT(*) FROM contents`).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
 	err := filepath.WalkDir(s.blobs, func(_ string, entry fs.DirEntry, err error) error {
 		if err == nil && !entry.IsDir() {
 			n++
@@ -96,6 +101,66 @@ func blobFiles(t *testing.T, s *Store) int {
 		t.Fatal(err)
 	}
 	return n
+}
+
+// The store makes the same promises for contents that are too large for the database.
+func TestContentsInFiles(t *testing.T) {
+	testInline = 0
+	defer func() { testInline = inlineBytes }()
+	for name, test := range map[string]func(*testing.T){
+		"merge": TestRecordDedupesAndMergesSaves, "version limits": TestVersionLimits, "size": TestWorkspaceSizeHoldsUnderAFlood,
+		"rename": TestRenameMovesTheHistory, "concurrent": TestConcurrentSavesNeverLoseSharedContent, "loose": TestPutBlobKeepsContentForItsCaller,
+		"private": TestStoreFilesArePrivate, "seal": TestCheckpointFirstWriteWinsAndSeal, "shared": TestCheckpointAndVersionShareContent,
+		"checkpoint limits": TestCheckpointLimits, "forget": TestCheckpointForgetsAFile, "results": TestCheckpointResultsDuringTheTurn,
+	} {
+		t.Run(name, test)
+	}
+}
+
+// What is deleted gives its space back, and a store at its limit does not grow further.
+func TestDatabaseShrinks(t *testing.T) {
+	dir := t.TempDir()
+	s, _ := openTestStore(t, dir)
+	ctx := context.Background()
+	size := func() (sum int64) {
+		for _, name := range []string{historyDBName, historyDBName + "-wal"} {
+			if info, err := os.Stat(filepath.Join(dir, name)); err == nil {
+				sum += info.Size()
+			}
+		}
+		return sum
+	}
+	s.limits.WorkspaceBytes = 8 << 20
+	flood := func(round int) {
+		for file := range 60 { // 12 MiB
+			record(t, s, fmt.Sprintf("/workspace/f%02d.txt", file), noise(200<<10, uint64(round*100+file)), SourceAgent)
+		}
+	}
+	flood(0)
+	full := size()
+	if n := blobFiles(t, s); n < 30 || full < 6<<20 {
+		t.Fatalf("%d contents, %d bytes", n, full)
+	}
+	for round := range 4 {
+		flood(round + 1)
+	}
+	if grown := size(); grown > full+full/4 {
+		t.Fatalf("the full store grew from %d to %d bytes", full, grown)
+	}
+	if err := s.PurgeWorkspace(ctx, testWS); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Prune(ctx); err != nil {
+		t.Fatal(err)
+	}
+	empty := size()
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("full %d, after a purge and a prune %d, closed %d bytes", full, empty, size())
+	if closed := size(); closed > 1<<20 {
+		t.Fatalf("the empty store has %d bytes", closed)
+	}
 }
 
 func TestRecordDedupesAndMergesSaves(t *testing.T) {
@@ -315,6 +380,17 @@ func TestBlobsAreCompleteOrNotServed(t *testing.T) {
 	dir := t.TempDir()
 	s, _ := openTestStore(t, dir)
 	ctx := context.Background()
+	inline := record(t, s, "/workspace/inline.go", "in the database", SourceSave)
+	if _, err := s.db.Exec(`UPDATE contents SET data = substr(data, 1, 9)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, content, err := s.Get(ctx, testWS, inline.ID); !errors.Is(err, ErrBlobDamaged) || content != nil {
+		t.Fatalf("%q, %v", content, err)
+	}
+	if _, err := s.ClearVersions(ctx, testWS, ""); err != nil {
+		t.Fatal(err)
+	}
+	s.inline = 0 // the rest is about files
 	v := record(t, s, "/workspace/a.go", "content", SourceSave)
 	kept := record(t, s, "/workspace/b.go", "kept", SourceSave)
 	file := s.blobPath(v.SHA)
