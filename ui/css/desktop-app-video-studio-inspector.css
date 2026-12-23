@@ -46,7 +46,6 @@
 .vs-app .vs-inspector .vs-hint { margin: 0; padding: 4px 16px; color: var(--vs-muted); font-size: var(--vs-fs-sm); line-height: 18px; }
 .vs-app .vs-inspector .vs-hint.has-icon { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; }
 .vs-app .vs-inspector .vs-hint.has-icon > .vs-icon { margin-top: 1px; }
-.vs-app .vs-inspector .vs-ramp-notice > .vs-icon { color: var(--vs-warn); }
 .vs-app .vs-inspector .vs-section-body > .vs-hint:first-child { padding-top: 0; }
 .vs-app .vs-inspector .vs-hint[data-multi-hint] { padding-block: 12px; }
 /* The word for different values takes room from its slider, whose thumb stands for one of the clips only. */
