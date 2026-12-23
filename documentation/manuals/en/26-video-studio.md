@@ -12,7 +12,7 @@ Technical details for administrators are in the [operator reference](../../video
 2. [First Steps](#first-steps)
 3. [Media and the Timeline](#media-and-the-timeline)
 4. [Keyframes and Speed Ramps](#keyframes-and-speed-ramps)
-5. [Colour, Effects, Masks and Keying](#colour-effects-masks-and-keying)
+5. [Color, Effects, Masks and Keying](#color-effects-masks-and-keying)
 6. [Transitions and Animations](#transitions-and-animations)
 7. [Preview, Range Check and Export](#preview-range-check-and-export)
 8. [Projects and Versions](#projects-and-versions)
@@ -46,96 +46,181 @@ disabled in Settings."
 
 ## First Steps
 
-1. Open **Video Studio** from the start menu. It opens maximized.
-2. Click **New project**, choose a name, format and frame rate, then click **Create project**. Formats are landscape
-   720p, 1080p, 1440p or 4K; portrait 720p, 1080p or 4K; square 720p, 1080p or 2160p; and 4:5 at 1080 × 1350. Frame
-   rates are 24, 25, 30, 50 and 60 fps, plus the NTSC rates 23.976, 29.97 and 59.94 fps.
-3. Add media with **Upload**, with **From files** (Desktop files), or by dropping files into the window.
-4. Press **+** on a library item to place it at the playhead, or drag it onto a track. Play with the transport buttons
-   or with `J`, `K` and `L`.
+1. Open **Video Studio** from the start menu (category **Creative**). It opens maximized and shows the start page or your
+   project.
+2. Under **New project**, click a shape: **Landscape**, **Portrait**, **Square** or **Feed**. Choose a name, size and
+   frame rate, then click **Create project**. Sizes are landscape 720p, 1080p, 1440p or 4K; portrait 720p, 1080p or 4K;
+   square 720p, 1080p or 2160p; and 4:5 at 1080 × 1350. Frame rates are 24, 25, 30, 50 and 60 fps, plus the NTSC rates
+   23.976, 29.97 and 59.94 fps.
+3. Add media with **Upload media** or **Choose from Files** (files on the Desktop), or drop files into the window. Later
+   you find both under **Import** in the library.
+4. Press **+** on a library item to place it at the playhead, or drag it onto a track. `Space` plays and stops.
+5. Click **Export** at the top right when the video is done.
+
+**The window.** The header has the project button, the save state, the workspaces and **Search commands**. A workspace is
+an arrangement of the window for one kind of work:
+
+- **Plan** turns an idea into a storyboard (see [Plan Mode](#plan-mode)). It appears only when plan mode is available. On
+  the start page, **Plan with the agent** begins a project this way.
+- **Edit** has the library on the left, the picture in the middle, the inspector on the right and the timeline below. The
+  inspector shows the settings of the selected clip.
+- **Color** is for correcting the color.
+- **Export** turns the project into a file.
+
+Drag the borders between the panels to change their size. In narrow windows and on phones the same functions are arranged
+differently, and some panels open only on demand.
+
+**Can't find something?** Press `Ctrl+K` or click **Search commands** and type what you want to do. The list runs the
+command, shows its shortcut and says why something is not possible at the moment. It also finds clips and markers. `?`
+opens the list of all shortcuts.
+
+The project saves itself. The header shows **Saved**; `Ctrl+S` saves at once. `Ctrl+Z` undoes a step.
 
 ## Media and the Timeline
 
-Imports are copied into the project, so your original file never changes. The file picker offers video, audio, PNG and
-WebP images, and `.cube` LUT files. Common formats work, for example MP4, MOV, MKV, WebM, AVI, MP3, WAV, FLAC and GIF.
-A video whose longer side is more than 16 times its shorter side is refused.
+Imports are copied into the project, so your original file never changes. Under **Import** you find **Upload…** for files
+from your device and **From files…** for files on the Desktop. Common formats work, for example MP4, MOV, MKV, WebM, MP3,
+WAV, FLAC, PNG, JPEG and WebP, and `.cube` files with color tables. A GIF gives its first picture. JPEG and GIF pictures
+go through **Upload…** or into the window by drag and drop. A video whose longer side is more than 16 times its shorter
+side is refused.
+
+- **Keep order:** **New folder** is under **Import**. Drag media onto a folder. **Filter by kind** shows only one kind of
+  media, and **View and sorting** switches between tiles and list.
+- **Several items:** select them with `Ctrl` or `Shift`+click. A bar adds, moves or removes them together. A right-click
+  opens the menu of an item.
+- **From the Camera app:** **Send to Video Studio** there adds a recorded video to a project of your choice. It appears in
+  the media; the timeline stays as it is.
 
 The timeline has up to eight video, eight audio and eight overlay tracks, with up to 2000 clips. Dropping a clip
 overwrites what lies under it. Hold `Ctrl` while dropping to insert it instead. Each track header has mute, hide and
-lock buttons and a `…` menu for height, paste target and deletion.
+lock buttons and a `…` menu, for example for the height, the target track and deletion. Double-click the name to rename
+the track.
 
-- **Tools:** Selection tool (`V`), Trim tool (`T`) and Blade tool (`B`). With Trim, drag a cut to roll it, or drag a
-  free edge to ripple the track. With Blade, click a clip to cut it.
-- **Editing:** `Del` deletes, `Shift+Del` deletes and closes the gap. **Snap** (`N`) snaps edits to clips, the playhead
-  and the in and out points. **Magnetic** closes gaps when you move or delete clips.
-- **Sound:** `Ctrl+L` links the selected clips, so a video and its sound move together (again to unlink).
-  **Detach audio** gives the sound its own clip, and **Reattach audio** brings it back. Speed runs from 0.25× to 16×.
-  Audio keeps its pitch up to 4×.
-- **Overlays:** stack video tracks for picture-in-picture. The **Title**, **Subtitle**, **Lower third** and **Credits**
-  presets and stickers land at the playhead on an overlay track. Stickers are static.
-- **Source monitor:** double-click a library item to open it. The **Source** and **Timeline** switch sits above the
-  preview. `I` and `O` mark in and out points, `,` inserts and `.` overwrites on the target tracks. Drag **Picture
-  only** or **Sound only** onto a track to place one part.
+- **Tools:** Selection tool (`V`), Trim tool (`T`) and Blade tool (`B`). With Selection, drag the edge of a clip to
+  shorten or lengthen it. With Trim, drag a cut to move it, or drag a free edge so that the rest of the track follows.
+  With Blade, click a clip to cut it. A line in the timeline says what the mouse does at the moment.
+- **Editing:** `S` splits the selected clip at the playhead. `Del` deletes, `Shift+Del` deletes and closes the gap.
+  **Snapping (N)** makes clips stick to other clips, the playhead, markers and the in and out points. **Magnetic: close
+  gaps** closes gaps when you move or delete clips.
+- **Sound:** drag the line on an audio clip to change its volume, and the grips at its ends to fade in and out. `Ctrl+L`
+  links the selected clips, so a video and its sound move together (again to unlink). **Detach audio** gives the sound
+  its own clip, and **Reattach audio** brings it back.
+- **Speed:** you find it in the inspector's **Clip** tab, from 0.25× to 16×. Audio keeps its pitch up to 4×. **Play
+  backwards** and **Freeze frame** are there too.
+- **Position and size:** click a picture and drag it, or drag its corners. Exact values are in the inspector's
+  **Picture** tab. Stack video tracks to show a small picture in a large one.
+- **Titles and stickers:** a click on **Title**, **Subtitle**, **Lower third**, **Credits** or a sticker puts it at the
+  playhead on an overlay track. Double-click a title on the timeline to change its text. Stickers do not move by
+  themselves.
+- **Markers:** `M` sets a marker at the playhead. Double-click the flag to give it a name, a color and a note.
+- **Source monitor:** double-click a library item to look at it first. **Source** and **Program** above the picture switch
+  between the item and your timeline. `I` and `O` mark the part you need. **Insert** (`,`) and **Overwrite** (`.`) put it
+  on the target tracks, which you choose with the icon at the start of a track header. Drag **Picture only** or **Sound
+  only** onto a track to place one part.
+
+In the inspector, drag a value sideways to change it, or click it and type. A double-click resets it.
 
 ## Keyframes and Speed Ramps
 
-Position, size, rotation, opacity, crop and effect values can change over time. Click the stopwatch next to a value in
-the inspector's **Picture** section. The current value becomes the first keyframe, and later changes at the playhead add
-keyframes. The diamond adds or removes one, and ◀ and ▶ jump between them. Keyframes stay with the picture, so trims and
-splits keep them on the same frame. A property holds 64 keyframes, a clip 512.
+A keyframe stores a value at one moment. Between two keyframes the value changes by itself, so a picture can move or
+grow. Position, size, rotation, opacity, crop, mask and most effect values can change over time:
 
-Speed ramps are in the **Animation** section of a video clip: **Ramp up**, **Ramp down**, **Slow middle**, **Custom** and
-**None**. **Keep duration** keeps the clip's length. For a custom curve, choose **Edit in the timeline** and drag points
-in the speed lane. A ramp holds up to 16 points. A ramped clip's own sound is muted; **Detach audio** keeps it.
+1. Place the playhead in the selected clip.
+2. Click the empty diamond next to a value in the inspector. The current value becomes the first keyframe.
+3. Move the playhead and change the value. This adds the next keyframe.
 
-## Colour, Effects, Masks and Keying
+The diamond adds or removes a keyframe, and the arrows beside it jump between them. To stop the animation, right-click the
+value and choose **End the animation, keep the value**. **Show the keyframes below the clip** in the clip menu opens rows
+in which you can drag the keyframes. A right-click there sets how the movement starts and ends. Keyframes stay with the
+picture, so trims and splits keep them on the same frame. A property holds 64 keyframes, a clip 512.
 
-**Crop and flip** are in the **Picture** section, and **Crop in the preview** lets you drag the crop on the picture. Each
-visual clip holds up to eight effects. The library's **Effects** tab groups them under **Color**, **Detail**, **Stylize**
-and **Key**.
+Speed ramps change the speed within a clip. They are in the **Motion** tab of a video clip: **Ramp up**, **Ramp down**,
+**Slow middle**, **Custom** and **None**. **Keep duration** keeps the clip's length. For a custom curve, choose **Edit in
+the timeline** and drag the points in the speed lane. A ramp holds up to 16 points. A ramped clip's own sound is muted;
+**Detach audio** keeps it.
 
-- **Color:** exposure, contrast, saturation, temperature, tint and lift, gamma and gain colour wheels.
-- **LUT:** one of eight built-in looks or a project LUT, or **Upload .cube**. Only 3D `.cube` files work: 2 to 65 points
-  per axis, at most 16 MB each, 32 per project.
+## Color, Effects, Masks and Keying
+
+**Correct the color.** Click **Color** in the header.
+
+1. Choose a clip in the film strip below the picture.
+2. If you like, choose a look on the left. Point at a tile to see it, click to use it, and set its strength above the
+   tiles. **Load LUT** adds your own `.cube` file, a table that converts colors.
+3. Adjust the picture below. The three wheels color the **Shadows**, **Midtones** and **Highlights**; the dial below each
+   wheel makes them brighter or darker. **Exposure and color** has exposure, contrast, saturation, temperature and tint.
+4. Compare with **Before**, or split the picture into before and after with the button beside it.
+
+The scopes on the right measure brightness and color, so you do not depend on your screen alone.
+
+**Use effects.** The library's **Effects** tab shows the effects and looks on a picture of your project. A click puts one
+on the selected clip; you can also drag it onto a clip. The settings are in the inspector's **Picture** tab under
+**Effects**. A clip holds up to eight effects, which work from top to bottom.
+
+- **Color:** exposure, contrast, saturation, temperature, tint and the three color wheels.
+- **LUT:** one of eight built-in looks or your own file. Only 3D `.cube` files work: 2 to 65 points per axis, at most
+  16 MB each, 32 per project.
 - **Blur**, **Sharpen** and **Vignette** are the other basic effects.
-- **Chroma key:** set the **Key color** (or press **Green screen** or **Blue screen**), raise **Similarity**, then
-  soften the edge with **Smoothness**. **Spill suppression** removes colour fringes.
+- **Chroma key** makes a color transparent, for example a green screen. Set the **Key color** (or press **Green screen**
+  or **Blue screen**; in the Color workspace, **Pick in the picture** takes it from the picture). Raise **Similarity**
+  until the background is gone, then soften the edge with **Smoothness**. **Spill suppression** removes color fringes.
 
-The **Blend mode** list mixes a clip with the tracks below it: Normal, Multiply, Screen, Overlay, Soft light, Hard light,
-Darken, Lighten, Difference, Exclusion, Add, Subtract, Color dodge and Color burn. **Mask shape** offers **None**,
-**Rectangle** and **Ellipse**. **Feather** softens the edge and **Invert mask** shows the outside. The mask follows its
-clip when you move, scale or rotate it.
+**Crop and flip** are in the **Picture** tab under **Crop**. **Crop in the picture** lets you drag the edges on the
+picture; `Enter` finishes.
 
-The WebGL2 preview draws effects, blend modes, masks and keying with the export's formulas. The simple 2D preview shows
-crop and flip, but no effects, blend modes or masks, and says so.
+**Blend and mask** is in the same tab. The **Blend mode** list mixes a clip with the tracks below it: Normal, Multiply,
+Screen, Overlay, Soft light, Hard light, Darken, Lighten, Difference, Exclusion, Add, Subtract, Color dodge and Color
+burn. **Mask shape** offers **None**, **Rectangle** and **Ellipse** and shows only a part of the clip. **Edit in the
+picture** lets you drag the mask, **Feather** softens its edge and **Invert mask** shows the outside. The mask follows
+its clip when you move, scale or rotate it.
+
+The normal preview (WebGL2) draws effects, blend modes, masks and keying with the export's formulas. The simple 2D
+preview shows crop and flip, but no effects, blend modes or masks, and says so.
 
 ## Transitions and Animations
 
 A transition joins a clip to the next clip on the same video or overlay track. The clips overlap by its length, and the
-transition belongs to the outgoing clip. Open **Transition to next clip** in the inspector and pick one of 24 types in
-four groups: **Basic transitions** (Dissolve, Through black, Through white, Through grayscale, Pixelate), **Wipes**,
-**Push and zoom** and **Shapes**. A new transition is half a second long, up to three seconds, and shorter than both
-clips. Types that the server's FFmpeg cannot render are greyed out.
+transition belongs to the outgoing clip. There are 24 types in four groups: **Basic transitions** (Dissolve, Through
+black, Through white, Through grayscale, Pixelate), **Wipes**, **Push and zoom** and **Shapes**.
 
-Pictures, titles and stickers also have an **In animation** and an **Out animation**: **Fade**, **Slide up**, **Slide
-down**, **Slide left**, **Slide right**, **Pop**, **Wipe** and **Blur**. Each lasts 0.2 to 3 seconds, half a second by
-default.
+- In the library's **Transitions** tab, click a type to put it behind the selected clip, or drag it onto a cut.
+- In the inspector's **Motion** tab, **Transition to next clip** changes the type and the length.
+- Click the mark on the timeline to change a transition, or press `Del` to remove it.
+
+A new transition is half a second long, up to three seconds, and shorter than both clips. Types that the server's FFmpeg
+cannot render are greyed out.
+
+Pictures, titles and stickers can also appear and disappear with an animation. In the **Motion** tab under **Animation**,
+choose **At the start** and **At the end**: **Fade**, **Slide up**, **Slide down**, **Slide left**, **Slide right**,
+**Pop**, **Wipe** and **Blur**. Each lasts 0.2 to 3 seconds, half a second by default.
 
 ## Preview, Range Check and Export
 
-The timeline preview uses WebGL2 when the browser offers it. If it is missing or fails, the preview switches to a simpler
-2D drawing and shows a notice. Editing and export are not affected. **Preview quality** (next to full screen) plays the
-**Full** originals, or **Auto**, **Half** or **Quarter** previews. These are 960 × 540 proxies that are made in the
-background after an import. If a proxy fails, the original plays.
+**Preview.** The preview uses WebGL2, the browser's fast graphics, when the browser offers it. If it is missing or fails,
+the preview switches to a simpler 2D drawing and shows a notice. Editing and export are not affected. **Preview quality**
+above the picture plays the originals with **Full**; **Auto**, **Half** and **Quarter** play small copies (proxies, at
+most 960 × 540) that are made in the background after an import. If a proxy fails, the original plays.
 
-**Render range exactly** renders the in and out range, or five seconds around the playhead, through the export pipeline.
-Ranges over 60 seconds are refused. Switch between **Rendered** and **Live preview** to compare; `Escape` closes the
-comparison.
+The eye button above the picture shows guides (**Safe area**, **Title area**, **Center lines**) and the scopes, and saves
+the finished picture at the playhead with **Export current frame (PNG)**.
 
-**Export**, then **Export video**, offers **Whole project** or **Only the in/out range**. The result is an H.264 / AAC MP4
-with a download link. Exports render in the background in segments of about ten seconds, so you can keep editing. Follow
-them in **Tasks**; **Cancel job** stops one. Closing the window does not cancel a task. The server needs free disk space
-for the segments, the mixed audio and the output file.
+**Range check.** **Render range exactly** below the picture renders the in and out range, or five seconds around the
+playhead, exactly like the export. Ranges over 60 seconds are refused. Compare with **Rendered**, **Split** and **Live
+preview**; `Esc` closes the comparison.
+
+**Export.**
+
+1. Click **Export** in the header.
+2. Choose a card: **Project size**, **Full HD**, **4K**, **Portrait**, **Square** or **Sound only**. Another size also
+   changes the project; one undo brings the old size back.
+3. Set video quality, audio quality and file name if you like. **Normalize loudness** brings the sound to a usual level.
+4. Choose **Whole project** or, with in and out points set, **In to out** as the range.
+5. Click **Start export**. You see the estimated size before you start.
+
+The result is an H.264 / AAC MP4, or an M4A file with **Sound only**. Exports are rendered on the server in the
+background, so you can keep editing. The list on the right shows them under **Running**, **Not finished** and
+**Finished**. There you cancel an export, start it again, play it or download it. Closing the window does not cancel an
+export. The server needs free disk space for the parts, the mixed audio and the output file. Other tasks are under
+**Background jobs**, the round button in the header.
 
 Admins set **Hardware encoding** (`video_studio.hardware_encoding`). **Automatic**, the default, tests the graphics
 hardware and uses the first encoder that works; the result is kept for ten minutes. The GPU only encodes. If a GPU
@@ -143,9 +228,11 @@ export fails, it restarts once on the CPU. **Off (CPU only)** always uses the pr
 
 ## Projects and Versions
 
-**All projects…** in the **Project** menu lists your projects with their size and last change. You can open, rename,
-duplicate or delete them there. A copy keeps the project file, its media and posters, but not exports or versions.
-Deleting a project removes its media, exports and versions and cancels its tasks. This cannot be undone.
+The project button at the left of the header opens a panel: rename the project, open **Project settings** or **Versions**,
+duplicate the project, or switch to a recently opened one. **All projects** opens the start page with every project. There
+you can search, sort, open, rename, duplicate or delete projects; the `…` button on a card opens its menu. A copy keeps
+the project file, its media and posters, but not exports or versions. Deleting a project removes its media, exports and
+versions and cancels its tasks. This cannot be undone.
 
 When you save and the newest version is at least ten minutes old, the previous state is kept as an automatic version (up
 to 20). **Save version now** adds a version with an optional label. Up to 10 manual versions are kept. **Restore** saves
@@ -155,42 +242,47 @@ your changes first. A version that uses media you have since removed cannot be r
 
 The **AI** tab in the library creates short clips from a text prompt through the provider set under
 **Config → Media → Video Generation** (`video_generation.enabled`, default `false`). Video Studio's own switch is not enough: the
-integration must be on, with a provider and its API key. Otherwise the tab explains what is missing. The provider decides
-which durations, resolutions and start images you can pick. Generation uses the existing `video_generation` budget and
-stops when the budget is used up or the project is at its storage limit. Finished clips appear in the library.
-Agnes Video 2.5 generates text-to-video clips from 4 to 12 seconds here. If the provider profile uses a chat model,
-the automatic choice is Agnes Video 2.5 Flash at 720p.
+integration must be on, with a provider and its API key. Otherwise the tab offers no clip generation or does not appear.
+
+Write what the clip should show under **Describe a clip** and click **Generate a clip**. **Start from a picture…** lets
+you add a start image if the provider supports it. The provider also decides which durations you can pick. Generation uses
+the existing `video_generation` budget and stops when the budget is used up or the project is at its storage limit.
+Finished clips appear in the library. Agnes Video 2.5 generates text-to-video clips from 4 to 12 seconds here. If the
+provider profile uses a chat model, the automatic choice is Agnes Video 2.5 Flash at 720p.
+
+**Voiceover.** When text to speech is set up, **Create a voiceover** in the same tab, or **Create a voiceover…** under
+**Import**, reads up to 5000 characters aloud. The sound lands in the media and, if you like, at the playhead. Cloud
+voices can cost money.
 
 ### Plan Mode
 
-Next to the **AI** tab, Video Studio has a second mode of work: the toolbar carries a segmented switch **Edit / Plan**.
-It appears as soon as a project is open and plan mode is available; in **Plan** mode the middle shows the **Storyboard**
-instead of the timeline.
+The **Plan** workspace in the header turns your idea into a storyboard: a list of scenes with picture, action, narration
+and length. It appears as soon as a project is open and plan mode is available. The agent plans, and you review and edit.
+Planning only uses the language model; it generates no images, voices or videos.
 
-The agent turns your idea into a storyboard of scenes that you review and edit. Planning only uses the language model;
-it generates no images, voices or videos.
-
-- **Create plan**: describe your idea (at most 4000 characters) and pick the **Target length**. The agent plans; the bar
-  names the phase: *Scene outline*, *Scene details*, *Checking the plan* or *Revising a scene*. Every two seconds the
-  view asks for the current state. While the agent works, nothing on the storyboard can be changed.
-- **Plan again** has the agent plan a new storyboard; it replaces the current plan and your edits.
+- **Create plan**: describe your idea (at most 4000 characters) and pick the **Target length**. The agent plans; the board
+  names the phase: *Scene outline*, *Scene details*, *Checking the plan* or *Revising a scene*. While the agent works,
+  nothing on the storyboard can be changed.
+- **Plan again…** has the agent plan a new storyboard; it replaces the current plan and your edits.
 - **Stop** ends the running planning. The plan keeps what was planned so far.
-- **Revise scene** gives the agent a job for exactly one scene and its transitions. **Add scene**, **Remove scene**,
-  **Move up** and **Move down** reorder the storyboard.
-- **Style and sound**, **Characters**, **Music prompt** and **Clip sound** apply to the whole plan. Every scene has a
-  **Title**, a **Video prompt**, a **Negative prompt**, a **Start image**, a **Transition**, a **Narration** and the lengths
-  **Generate** and **Use (s)**.
+- **Let the agent revise the scene…** gives the agent a job for exactly one scene and its transitions. **Add scene**,
+  **Remove scene**, **Move up** and **Move down** change the storyboard. You can also drag a scene by its grip.
+- Click a title, an action or a narration to change it. The panel on the right shows the rest of the chosen scene: the
+  **Start image**, the **Transition to the next scene**, the image prompt, the **Negative prompt** and the lengths
+  **Generate** and **Use**.
+- **Style and sound** in the same panel applies to the whole plan: **Style**, **Characters**, **Music**, the narration
+  voice, **Clip sound** and the **Target length**. With text to speech set up, **Read aloud** and **Read all aloud** speak
+  the narration.
 - Video Studio saves your edits in the project's plan shortly after the last input; **Save plan** saves at once. If
   another window edits the plan, the view shows the latest version.
 - The bar at the bottom names the total length, the number of scenes and the open problems, for example "3 problems to
-  fix". A problem stands at the scene it belongs to, such as a missing title, a prompt that is too long or a length the
-  provider cannot generate.
+  fix". Click it to go to the first one. A problem stands at the scene it belongs to, such as a missing title, a prompt
+  that is too long or a length the provider cannot generate.
 
 **Limits.** A plan holds at most 12 scenes and 6 characters. The idea takes at most 4000 characters, the title 120, the
 style 2000, the narration 600, a character's description 600 and the note of a revision 1000. The target length lies
-between 5 and 120 seconds; the list offers 10 to 120 seconds in steps of 5. The total length may reach 120 seconds and
-deviate from the target by at most 15 %, and at most 4 scenes may follow each other seamlessly. The plan document itself
-holds at most 256 KiB.
+between 5 and 120 seconds. The total length may reach 120 seconds and deviate from the target by at most 15 %, and at most
+4 scenes may follow each other seamlessly. The plan document itself holds at most 256 KiB.
 
 **Configuration.** Under **Config → Apps & workspaces → Virtual Desktop** → Video Studio → **Plan mode**:
 - **Enable plan mode** (`video_studio.plan.enabled`, on by default) switches plan mode on.
@@ -204,7 +296,7 @@ holds at most 256 KiB.
 
 Plan mode needs a video provider that supports it, such as MiniMax or Google Veo, and a configured video generation;
 otherwise the view shows "Plan mode is not available". If the agent has no language model, it says "No language model is
-available for planning", and if the daily limit is reached, "Today's planning limit is reached".
+available for planning.", and if the daily limit is reached, "Today's planning limit is reached. Try again tomorrow."
 
 ## Good to Know: Limits
 
@@ -231,23 +323,35 @@ available for planning", and if the daily limit is reached, "Today's planning li
 
 ## Keyboard Shortcuts
 
+`?` shows this list in the app. The editing keys work in the **Edit** workspace.
+
 | Key | Action |
 |---|---|
-| `V`, `T`, `B` | Selection, Trim and Blade tools |
-| `J`, `K`, `L` | Shuttle back, stop, forward |
+| `Ctrl+K`, `?` | Search commands; show the shortcuts |
+| `Space` | Play or pause |
+| `J`, `K`, `L` | Play backwards, stop, play forwards (again: faster) |
+| `←`, `→` | One frame back or forward (with Shift: one second) |
+| `Home`, `End` | Go to the start or the end |
+| `↑`, `↓` | Previous or next edit point |
 | `I`, `O` | Set the in or out point at the playhead |
 | `Shift+I`, `Shift+O`, `Alt+X` | Go to the in or out point; clear both |
 | `M`, `Shift+M`, `Ctrl+Shift+M` | Add a marker; next marker; previous marker |
 | `Ctrl+G` | Go to a timecode |
+| `V`, `T`, `B` | Selection, Trim and Blade tools |
 | `N`, `S` | Toggle snapping; split the selected clips at the playhead |
+| `Q`, `W` | Trim the start or the end of the clip to the playhead |
 | `Del`, `Shift+Del` | Delete; with Shift, close the gap too |
 | `Ctrl+C`, `Ctrl+X`, `Ctrl+V` | Copy, cut, paste at the playhead (`Ctrl+Shift+V` inserts) |
-| `Ctrl+Alt+V` | Paste picture or sound attributes onto the selected clips |
+| `Ctrl+Alt+V` | Paste attributes such as picture, sound or effects onto the selected clips |
 | `Ctrl+D`, `Ctrl+A`, `Ctrl+L` | Duplicate; select all; link or unlink clips |
 | `Alt+←`, `Alt+→` | Move the selection one frame (with Shift: ten frames) |
-| `Shift+E`, `Shift+Z` | Disable or enable the selected clips; fit the timeline |
-| `↑`, `↓` | Previous or next edit point |
+| `Alt+K`, `Alt+↑`, `Alt+↓` | Set or remove keyframes; previous or next keyframe |
+| `Shift+E`, `Shift+F10` | Disable or enable the selected clips; open the clip menu |
+| `+`, `-`, `Shift+Z` | Zoom the timeline in or out; fit the timeline |
+| `Ctrl`+wheel, `Shift`+wheel | Zoom at the pointer; scroll the timeline sideways |
 | `,`, `.` | Insert or overwrite the source monitor item |
+| `#` (hold) | Show the picture without color correction in the **Color** workspace |
+| `Ctrl+Z`, `Ctrl+Y`, `Ctrl+S` | Undo; redo (also `Ctrl+Shift+Z`); save |
 
 ## Privacy and Safety
 
@@ -256,10 +360,11 @@ available for planning", and if the daily limit is reached, "Today's planning li
 - **Storage.** Project media, posters, exports and versions live in the Desktop files under
   `Documents/Video Studio/<project-id>/`, by default inside `agent_workspace/virtual_desktop/`. Job state and preview
   files are kept under `data/video_studio/`.
-- **Leaving the machine.** Only an AI clip request that you submit leaves the server: your prompt and the start image
-  you chose. Provider keys are never written into project files.
-- **Audit and agent.** Video Studio writes no audit entries of its own, and the agent has no access to it. The
-  read-only switches block every change. Stopping a running task still works.
+- **Leaving the machine.** Only requests that you start leave the server: an AI clip sends your prompt and the start image
+  you chose, planning sends your idea and the plan to the language model, and a voiceover with a cloud voice sends its
+  text. Provider keys are never written into project files.
+- **Audit and agent.** Video Studio writes no audit entries of its own, and the agent has no tool for it; plan mode only
+  works on the plan. The read-only switches block every change. Stopping a running task still works.
 
 ## When Something Goes Wrong
 
@@ -269,22 +374,22 @@ available for planning", and if the daily limit is reached, "Today's planning li
 | "FFmpeg is not available on this server." | Install FFmpeg and FFprobe, or set the path under **FFmpeg executable**, then click **Check Video Studio**. |
 | "Enable Video Studio and install FFmpeg/FFprobe on the server. Open the app for details." | The check failed. Fix the two points above, save, and check again. |
 | "Read-only mode prevents editing." | Read-only projects or the desktop's **Read-only mode** is on. An administrator must turn it off. |
-| "Save failed" | Check the connection, then make the change again. |
-| "Not saved: changed elsewhere" | Another window changed the project and autosave is paused. Click the chip and choose the version to keep. |
+| "Save failed" | Check the connection, then click the message in the header to save again. |
+| "Changed elsewhere" | Another window changed the project and autosave is paused. Click the message and choose the version to keep. |
 | "The project changed again. Review the conflict and try again." | Choose the version to keep, then try again. |
 | "Could not load the project. Check your connection and try again." | Check the connection and reload the window. |
 | "Could not import this media." | Check that another player opens the file. Video Studio reads it with FFprobe. |
 | "This file is larger than the server limit." | Use a smaller file, or ask an administrator to raise the media size limit. |
-| "This project has reached its storage limit. Remove media or use another project." | Remove unused media (**Remove unused media**) or delete old versions. |
+| "This project has reached its storage limit. Remove media or use another project." | Remove unused media (**Remove unused media**) or use another project. |
 | "This video is too wide or too tall. Its longer side may be at most 16 times its shorter side." | Crop or convert the video outside the editor, then import it again. |
 | "The project reached its 60-minute limit." / "This project reached its clip limit." | Shorten the timeline or remove unused clips. |
 | "Render range exactly works on up to 60 seconds. Move the in and out points closer together." | Shorten the in and out range. |
 | "Rendering failed between … and …. Check the clips there and try again." | Check the clips in that part, then export again. |
 | "The video is larger than the export size limit set in the Video Studio settings." | Export only a range, or ask an administrator to raise the export size limit. |
 | "The server does not have enough free disk space for this export." | Ask an administrator to free disk space on the server. |
-| "This task could not be completed." | Open **Tasks**, check the job and try again. |
+| "This task could not be completed." | Open **Background jobs** or the export list, check the entry and try again. |
 | "The server's FFmpeg lacks a filter this project needs. Update FFmpeg or remove that effect or transition." | Remove that effect or transition, or ask an administrator to update FFmpeg. |
-| "AI video generation is not set up. An administrator can enable it under Configuration → Video generation." | An administrator configures **Video Generation**. |
+| The **AI** tab is missing or offers no clip generation | An administrator configures **Video Generation**. |
 | "The video generation budget is used up for now." | Wait, or ask an administrator to check the budget. |
 | "The provider status is unclear; it may still be processing. Check its status before making another paid request." | Check the provider's status before you start another paid generation. |
 | "This .cube file cannot be used: line … is not valid." | Use a 3D `.cube` file with 2 to 65 points per axis. |

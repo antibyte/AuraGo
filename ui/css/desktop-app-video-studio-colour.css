@@ -14,7 +14,7 @@
 .vs-look-tiles > .vs-group-title { margin: 14px 0 6px; }
 .vs-app .vs-look-tile { display: block; width: auto; height: auto; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--vs-muted); font-size: var(--vs-fs-sm); font-weight: 400; line-height: 16px; text-align: left; transition: color .12s; --ring: 2px; }
 .vs-look-tile canvas { display: block; width: 100%; aspect-ratio: 16 / 9; margin-bottom: 5px; border-radius: 5px; background: var(--vs-dark); }
-.vs-look-tile > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-look-tile > span { display: block; overflow-wrap: break-word; white-space: normal; text-wrap: balance; }
 .vs-app .vs-look-tile:is(:hover, :focus-visible, [aria-pressed="true"]) { background: none; color: var(--vs-text); font-weight: 400; }
 .vs-look-tile:hover canvas { box-shadow: 0 0 0 1.5px var(--vs-muted); }
 .vs-look-tile[aria-pressed="true"] canvas { box-shadow: 0 0 0 2px var(--vs-panel), 0 0 0 4px var(--vs-text); }
@@ -30,7 +30,6 @@
 .vs-app .vs-inspector .vs-look-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 8px; margin: 0; padding: 3px 0; }
 .vs-app .vs-inspector .vs-look-tile { font-size: var(--vs-fs-xs); line-height: 14px; }
 .vs-inspector .vs-look-tile canvas { margin-bottom: 3px; border-radius: 4px; }
-.vs-inspector .vs-look-tile > span { white-space: normal; text-wrap: balance; }
 .vs-app .vs-inspector .vs-look-load { margin-top: 8px; }
 
 /* ---------------------------------------------------------------------------------------- over the picture */
@@ -107,7 +106,7 @@
 .vs-deck-tone, .vs-deck-stack { border-left: 1px solid var(--vs-border); }
 .vs-deck-wheels { display: flex; gap: clamp(12px, calc(23px + (100cqw - 1440px) * .05), 48px); padding: 0 clamp(12px, calc(20px + (100cqw - 1440px) * .03), 36px); }
 .vs-grade-wheel { display: flex; flex-direction: column; align-items: center; width: max(148px, var(--vs-wheel)); }
-.vs-grade-wheel > header { align-self: stretch; display: flex; align-items: center; gap: 6px; height: 32px; }
+.vs-grade-wheel > header { align-self: stretch; display: flex; align-items: center; gap: 4px; height: 32px; margin-right: -8px; }
 .vs-grade-wheel > header > strong { font-weight: 600; }
 .vs-grade-wheel > header > small { flex: 1; min-width: 0; overflow: hidden; color: var(--vs-muted); font-size: var(--vs-fs-sm); text-overflow: ellipsis; white-space: nowrap; }
 /* The reset button lies over the end of the second name and shows only while there is something to reset. */

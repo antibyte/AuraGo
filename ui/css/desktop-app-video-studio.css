@@ -222,7 +222,7 @@
 .vs-app .vs-toolbar .vs-command { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; height: 32px; padding: 0 7px 0 9px; border-radius: var(--vs-field-radius); background: var(--vs-control); color: color-mix(in srgb, var(--vs-muted) 82%, var(--vs-text)); transition: background-color .12s, color .12s; }
 .vs-app .vs-toolbar .vs-command:is(:hover, [aria-expanded="true"]) { background: var(--vs-on); color: var(--vs-text); }
 .vs-tb-actions > * { flex: none; }
-.vs-tb-actions > .vs-menu-anchor:has(> .vs-command) { flex: 0 1 196px; margin: 0 4px 0 12px; }
+.vs-tb-actions > .vs-menu-anchor:has(> .vs-command) { flex: 0 1 clamp(196px, calc(196px + (100cqw - 1360px)), 256px); margin: 0 4px 0 12px; }
 .vs-app[data-mode="start"] .vs-menu-anchor:has(> .vs-command) { width: 196px; }
 .vs-command-word { flex: 1 1 0; width: 0; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

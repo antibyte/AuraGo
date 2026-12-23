@@ -2,7 +2,7 @@
    and what only this panel has. Everything keeps two edges: 16 px on the left, and on the right 16 px or the keyframe column. */
 
 /* ---------------------------------------------------------------------------------------- head and tabs: they stay while the sections scroll */
-.vs-app .vs-inspector > .vs-insp-head { flex: none; display: flex; align-items: center; justify-content: flex-start; gap: 12px; height: 60px; padding: 0 8px 0 16px; border-bottom: 0; }
+.vs-app .vs-inspector > .vs-insp-head { flex: none; display: flex; align-items: center; justify-content: flex-start; gap: 10px; height: 60px; padding: 0 8px 0 16px; border-bottom: 0; }
 .vs-app .vs-insp-thumb { flex: none; position: relative; display: grid; place-items: center; width: 56px; height: 32px; overflow: hidden; border-radius: 4px; background-color: var(--vs-dark); background-position: center; background-size: cover; background-repeat: no-repeat; color: var(--vs-muted); }
 .vs-app .vs-insp-thumb > b { color: var(--vd-mat-ink, var(--vs-text)); font: 600 17px/1 Georgia, "Times New Roman", serif; }
 .vs-app .vs-insp-thumb.vs-kind-text { background-color: var(--vs-clip-text-body); }
@@ -21,10 +21,10 @@
 .vs-app .vs-insp-size[aria-pressed="false"] > .vs-icon:last-child, .vs-app .vs-insp-size[aria-pressed="true"] > .vs-icon:first-child { display: none; }
 .vs-app .vs-inspector-close { display: none; }
 
-.vs-app .vs-insp-tabs { flex: none; display: flex; gap: 4px; height: 36px; padding: 0 8px; border-bottom: 1px solid var(--vs-border); }
-.vs-app .vs-insp-tabs > button { position: relative; flex: 0 1 auto; min-width: 28px; height: 36px; overflow: hidden; padding: 0 8px; border: 0; background: none; color: var(--vs-muted); font-size: var(--vs-fs); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; --ring: -3px; }
+.vs-app .vs-insp-tabs { flex: none; display: flex; gap: 0; height: 36px; padding: 0 9px; border-bottom: 1px solid var(--vs-border); }
+.vs-app .vs-insp-tabs > button { position: relative; flex: 0 1 auto; min-width: 28px; height: 36px; overflow: hidden; padding: 0 7px; border: 0; background: none; color: var(--vs-muted); font-size: var(--vs-fs); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; --ring: -3px; }
 .vs-app .vs-insp-tabs > button:is(:hover, [aria-selected="true"]) { color: var(--vs-text); }
-.vs-app .vs-insp-tabs > button[aria-selected="true"]::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 0; height: 2px; background: var(--vs-accent); pointer-events: none; }
+.vs-app .vs-insp-tabs > button[aria-selected="true"]::after { content: ""; position: absolute; left: 7px; right: 7px; bottom: 0; height: 2px; background: var(--vs-accent); pointer-events: none; }
 
 /* All sections are in the DOM; the open tab shows its own. */
 .vs-app .vs-inspector[data-itab="picture"] .vs-insp-section:not([data-itab~="picture"]),
@@ -58,7 +58,7 @@
 .vs-app .vs-choices { display: flex; align-items: center; gap: 8px; padding: 8px 16px 0; }
 .vs-app .vs-section-body > .vs-choices:first-child { padding-top: 0; }
 .vs-app .vs-choices > * { flex: 1; min-width: 0; margin: 0; }
-.vs-app .vs-inspector .vs-choices > .vs-segmented { margin: 0; }
+.vs-app .vs-inspector .vs-choices > .vs-segmented { grid-auto-columns: minmax(0, auto); margin: 0; }
 .vs-app .vs-choices > .is-square, .vs-app .vs-fx-lut > .is-square { flex: none; width: 32px; padding: 0; }
 .vs-app .vs-choices > .is-square[aria-pressed="true"] { background: color-mix(in srgb, var(--vs-text) 20%, transparent); }
 
@@ -216,8 +216,7 @@
 @container vs-inspector (max-width: 303px) {
     .vs-app .vs-inspector > .vs-insp-head { gap: 8px; }
     .vs-app .vs-insp-thumb { width: 48px; }
-    .vs-app .vs-insp-tabs { gap: 0; padding: 0 6px 0 8px; }
-    .vs-app .vs-insp-tabs > button { padding: 0 7px; }
+    .vs-app .vs-insp-tabs { padding: 0 6px 0 8px; }
     .vs-app .vs-pad-row { gap: 12px; }
     .vs-app .vs-pad-values .vs-row-reset { left: -14px; }
     .vs-app .vs-inspector .vs-kf-field { grid-template-columns: minmax(0, 1fr) 64px 30px; }

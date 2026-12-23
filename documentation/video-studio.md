@@ -37,7 +37,7 @@ be available. The regular AuraGo Docker image already includes FFmpeg; Video
 Studio does not create another container. Native installations must provide a
 compatible FFmpeg build separately.
 
-Newer effects and transitions need further FFmpeg filters. **Check Video Studio** and the editor report what the
+Some effects and transitions need further FFmpeg filters. **Check Video Studio** and the editor report what the
 server's FFmpeg lacks; the editor greys those choices out, and an export or range check of a project that uses one
 stops at once with a message saying so.
 
@@ -53,7 +53,7 @@ window of at least fifteen minutes (longer for large asset limits, sized for
 
 **Plan mode.** Plan mode is on by default and has its own block in the Video Studio part of the Virtual Desktop
 configuration, under the heading **Plan mode**. The agent turns an idea into a storyboard of scenes that you review and
-edit in Video Studio. Planning only uses the LLM: it generates no images, voices or videos, and it needs Video
+edit in the **Plan** workspace. Planning only uses the LLM: it generates no images, voices or videos, and it needs Video
 Generation with MiniMax or Google Veo. Its five settings are **Enable plan mode**, **Planning provider** (the LLM
 provider for planning jobs: **Main LLM** uses the main route with its configured failover, a chosen provider is pinned
 to the job without failover), **Planning model (optional)** (replaces the model for planning jobs; empty is the model of
@@ -62,180 +62,250 @@ the provider), **Planning jobs per day** (new plans and scene revisions, between
 
 ## Editing
 
-Create a project in landscape (720p, 1080p, 1440p, 4K), portrait (720p, 1080p, 4K),
-square (720p, 1080p, 2160p) or 4:5 (1080 × 1350) format at 24, 25, 30, 50 or 60
-fps, or at the NTSC rates 23.976, 29.97 and 59.94 fps. Project settings (project
-menu) change the name, format and frame rate. A frame-rate change rounds every
-clip time to the new rate in one undoable step. The preview quality next to the
-full-screen button (**Auto**, **Full**, **Half**, **Quarter**) trades preview detail for smooth playback; it does not
-affect exports (see Preview engine, proxies and range check). The timeline supports up to sixty
-minutes, eight video, eight audio and eight overlay tracks, and 2000 clips.
-Projects saved by earlier versions open unchanged at 30 fps. Import
-video, audio, and still images from the Desktop or upload them from the browser.
-Imports are copied; editing never modifies the original file. Videos wider or taller than 16:1 are refused
-on import. Export, range render and frame export refuse a timeline that uses such a video, with a message.
-Still images are not limited. A very wide or tall still on a cover (fill) clip is trimmed around its centre to at most
-16 times the clip's shape before scaling; the clip shows the same picture and the export no longer runs out of memory.
+**Start page.** Under **New project** choose a shape: **Landscape**, **Portrait**, **Square** or **Feed** (4:5). A dialog
+asks for name, size and frame rate; **Create project** opens the project. **Plan with the agent** starts a project with a
+storyboard and appears when plan mode is available. Below that, **Projects** lists your projects (see Media and projects).
 
-The window has a toolbar (project menu, save state, undo/redo, format, tasks,
-keyboard shortcuts, export), a library on the left with tabs for media, text,
-stickers and AI clips, a large preview, an inspector for the selected clip on
-the right, and a timeline whose height can be dragged. Drop files anywhere into
-the window to import them; the library shows upload progress and thumbnails.
-Use **+** on a library item to place it at the playhead, or drag it onto a track.
-Text presets (title, subtitle, lower third, credits) and stickers land at the
-playhead on a free overlay track. A selected picture, title or sticker can be
-moved and scaled directly in the preview. The inspector uses seconds
-(`4,5` or `1:04.5`) and percent; the shortcut list opens with the keyboard
-button or `?`.
+Sizes are landscape 720p, 1080p, 1440p and 4K, portrait 720p, 1080p and 4K, square 720p, 1080p and 2160p, and 4:5 at
+1080 × 1350. Frame rates are 24, 25, 30, 50 and 60 fps and the NTSC rates 23.976, 29.97 and 59.94 fps. **Project
+settings** change the name, size and frame rate later. A frame-rate change rounds every clip time to the new rate in one
+undoable step. The timeline supports up to sixty minutes, eight video, eight audio and eight overlay tracks, and 2000
+clips.
 
-The media library, preview, clip inspector, and timeline support trimming,
-splitting, moving, duplicating, deleting, snapping, frame stepping, and undo /
-redo. Video tracks can be layered for picture-in-picture, with position, size,
-rotation, opacity, and contain / cover fit. Music, voice, and video sound have
-independent clip volume, mute, and fades. Text and static stickers are image
-overlays; editable title text and style remain in the project. Text is rasterized
-by the browser before import so preview and export use the same pixels.
+**Header.** From left to right:
+- The project button with the project's name. It opens a panel to rename the project and to reach **Project settings**,
+  **Versions**, **Duplicate project**, the recently opened projects, **New project** and **All projects**.
+- The save state: **Saved**, **Not saved**, **Saving…**, **Save failed** or **Changed elsewhere**. Click it to save now,
+  to try again, or to choose which version to keep.
+- The workspaces **Plan** (with plan mode), **Edit** and **Color**. A workspace is an arrangement of the window for one
+  kind of work; all of them show the same project.
+- Undo and redo, and **Search commands**.
+- **Background jobs**, a round button with the number of tasks. It appears while there is something to show.
+- **Export**, which opens the export workspace.
+
+The window menus **Project** and **Edit** hold the same project and clipboard commands.
+
+**Command search.** Press `Ctrl+K` or click **Search commands** and type what you want to do. The list finds commands,
+clips and markers, shows the shortcut of each command, and says why a command is not possible at the moment. Every
+effect, transition and sticker is in the list too.
+
+**Edit workspace.** The library is on the left, the viewer in the middle, the inspector (the settings of the selected
+clip) on the right and the timeline below. Drag the borders between them to change their size; double-click a border for
+the standard size. Tabs at the window's edges close and reopen the library and the inspector. In narrow windows and on
+phones the same functions are arranged differently, and some panels open only on demand.
+
+The library has the tabs **Media**, **Titles**, **Stickers**, **Effects**, **Transitions** and, when the server can
+generate clips or read text aloud, **AI**.
+- Import with **Import** → **Upload…** or **From files…** (files that are already on the Desktop), or drop files into the
+  window. Imports are copied; editing never modifies the original file.
+- **+** on a library item places it at the playhead. You can also drag an item onto a track. Video tracks take still
+  images as well as videos.
+- A click on a title (**Title**, **Subtitle**, **Lower third**, **Credits**) or a sticker puts it at the playhead on a
+  free overlay track. An overlay track holds titles, stickers and other pictures.
+
+Uploaded JPEG and GIF pictures are stored as PNG; a GIF gives its first picture. The **From files…** dialog offers video,
+audio, PNG and WebP pictures and `.cube` files. Videos wider or taller than 16:1 are refused on import. Export, range
+render and frame export refuse a timeline that uses such a video, with a message. Still images are not limited. A very
+wide or tall still on a **Cover** clip is trimmed around its center to at most 16 times the clip's shape before scaling;
+the clip shows the same picture and the export does not run out of memory.
+
+**Viewer.** The bar above the picture switches between **Source** and **Program** (the timeline), and offers the project
+format, the preview quality (**Auto**, **Full**, **Half**, **Quarter**) and full screen. The preview quality trades
+detail for smooth playback and does not affect exports (see Preview engine, proxies and range check). The eye button
+opens the view menu: **Safe area**, **Title area** and **Center lines** draw guides on the picture that are never
+exported, **Scopes** opens the measuring instruments, and **Export current frame (PNG)** saves the whole picture at the
+playhead with all tracks, titles, masks and effects.
+
+Under the picture:
+- Click the time, or press `Ctrl+G`, to go to a timecode.
+- Drag the wheel next to it to move frame by frame (`Shift`: ten frames).
+- The other buttons go to the start and the end, step one frame, play, set the in and out points, loop, add a marker,
+  open the scopes and render a range exactly.
+
+Click a picture, title or sticker to select it. Drag it to move it (`Shift`: along one axis) and drag a corner to scale
+it (`Shift`: width and height freely, `Ctrl`: around its center). It snaps to the edges, the middle and the guides; `Alt`
+switches snapping off while you drag, and `Esc` takes the drag back.
+
+**Inspector.** It has tabs for the kind of clip: **Picture**, **Color**, **Motion**, **Sound** and **Clip**, and **Text**
+for titles. Sections fold with a click on their heading. Drag a value sideways to change it (`Shift`: faster, `Alt`:
+finer), or click it and type. Time fields take seconds or minutes and seconds (`4,5` or `1:04.5`). Double-click a value
+to reset it. The arrow on a section heading resets the section. Right-click a value for **Reset** and the keyframe
+commands. With several clips selected, the inspector offers what they have in common. Without a selection it shows the
+project, the in and out points with **Set in** and **Set out**, and the list of markers.
+
+Text is rasterized by the browser before import, so preview and export use the same pixels; the text and its style stay
+editable in the project. Double-click a title on the timeline to edit its text. The **Text** tab sets font, size, color,
+alignment, background and outline.
+
 If a source's audio continues after its video ends, both preview and export hold
 the final video frame for the remaining clip duration, including trimmed tails.
 
-The timeline has three tools: Selection (`V`), Trim (`T`) and Blade (`B`). Dropping or dragging a clip
-overwrites what lies underneath; hold `Ctrl` while dropping to insert instead, which moves later clips on every
-unlocked track. Locked tracks never change. With the Trim tool, dragging the cut between two clips rolls it
-(hold `Shift` to ripple that edge instead), a free edge ripples the rest of the track, and dragging the middle
-of a clip slips its content (`Alt`: slides the clip between its neighbors); the preview shows the edited frame
-while you drag. The Blade cuts the clicked clip (`Shift`: every unlocked track). Select several clips with
-`Shift`/`Ctrl`+click, a rubber band on empty track space or `Ctrl+A`. `Del` deletes and `Shift+Del` deletes
-and closes the gap; the Magnetic toggle closes gaps whenever clips are moved or deleted. `Ctrl+C`, `Ctrl+X`
-and `Ctrl+V` copy, cut and paste at the playhead (`Ctrl+Shift+V` inserts), `Ctrl+Alt+V` pastes picture or
-sound attributes onto the selected clips, `Ctrl+D` duplicates, `Alt+←`/`Alt+→` nudge by one frame (`Shift`:
-ten), `Q`/`W` ripple trim the start or end of the clip under the playhead to it, `N` toggles snapping and
-`Shift+Z` fits the timeline. Right-click a clip or empty track space (or press `Shift+F10` on a focused clip)
-for a menu with these actions.
+**Timeline tools.** Selection (`V`), Trim (`T`) and Blade (`B`). A line in the timeline says what the mouse and the
+modifier keys do at the pointer.
+- *Selection:* dragging or dropping a clip overwrites what lies underneath. Hold `Ctrl` to insert instead, which moves
+  later clips on every unlocked track. Drag an edge to trim; with `Shift` the gap closes too. Locked tracks never change.
+- *Trim:* dragging the cut between two clips rolls it, so one clip gets longer and the other shorter (hold `Shift` to
+  ripple that edge instead). A free edge ripples the rest of the track. Dragging the middle of a clip slips its content,
+  and with `Alt` slides the clip between its neighbors. The viewer shows the edited frame while you drag.
+- *Blade:* a click cuts the clip (`Shift`: every unlocked track, `Alt`: without its linked sound).
 
-Navigation: `J`, `K` and `L` shuttle back, stop and forward; repeated presses double the speed up to eight times, and
-`K` with `J` or `L` steps one frame. `I` and `O` set the in and out points at the playhead, `Shift+I` and `Shift+O` go to
-them and `Alt+X` clears both; the loop button in the transport plays from in to out (or the whole timeline when they are
-not set). `↑` and `↓` jump to the previous or next edit point on the unlocked, visible tracks. `M` adds a marker at the
-playhead (a second `M` on a marker opens it), `Shift+M` and `Ctrl+Shift+M` step to the next and previous marker, and
-`Ctrl+G` (or a click on the time) goes to a timecode. Markers appear as flags in the ruler: click to go there, drag to
-move (snapping to clips, the playhead and the in/out points), double-click to edit the name, colour, note and duration.
-The overview strip above the ruler shows the whole project; drag the window to scroll, its edges to zoom. The
-Properties panel lists the markers and the in and out points when no clip is selected; its Set in and Set out buttons
-set a point at the playhead (the transport's In and Out buttons make room for other controls in a narrow window).
-`Shift`+wheel scrolls the timeline sideways.
+`Esc` takes back a drag that is still running. Select several clips with `Shift`/`Ctrl`+click, a frame drawn on empty
+track space or `Ctrl+A`. `Del` deletes, and `Shift+Del` deletes and closes the gap. The **Magnetic: close gaps** button
+closes gaps whenever clips are moved or deleted, and **Snapping (N)** makes edits stick to clips, the playhead, markers
+and the in and out points. Right-click a clip or empty track space (or press `Shift+F10` on a focused clip) for a menu; a
+command that is not possible stays gray and says why.
 
-Tracks: each track header has a kind badge that makes it the paste target (one per kind), a solo button on audio tracks
-(it only changes what the preview plays, and is not saved), mute, hide and lock buttons, and a `…` menu. In narrow
-windows the mute, hide and lock buttons leave the header and are offered in the `…` menu instead. Double-click a name to
-rename it. The track menu (also on right-click) adds a track above or below, sets the height (small, medium or large),
-toggles the paste target, solo, mute, hide and lock, and deletes the track: an empty track goes at once, a track with clips
-asks first (and a locked track must be unlocked first); the deletion can be undone. Drag a header onto another header of
-the same kind to move it. Heights and targets are remembered on this computer for each project.
+`S` splits the selected clips at the playhead. `Q` and `W` trim the start or the end of the clip under the playhead to
+it. `Ctrl+C`, `Ctrl+X` and `Ctrl+V` copy, cut and paste at the playhead (`Ctrl+Shift+V` inserts). `Ctrl+Alt+V` pastes
+chosen attributes onto the selected clips. `Ctrl+D` duplicates, and `Alt+←`/`Alt+→` move clips by one frame (`Shift`:
+ten).
 
-Clips can be linked: `Ctrl+L` links the selected clips, or unlinks them when they already share a link. Clicking or
-selecting a linked clip selects its whole link group; hold `Alt` while clicking to select the clip alone. Delete, copy,
-duplicate, nudge and the other commands act on the selection as it is. Dragging a selected clip moves the selection
-(hold `Alt` when you start the drag to move only that clip); trims and cuts follow the link group (hold `Alt` to act on
-one clip alone, for example for a J or L cut). Detach audio (inspector or clip menu) moves a video clip's sound to an audio clip
-on a free audio track, and Reattach audio removes that audio clip again (if the audio clip was deleted on its own,
-Reattach audio gives the video clip its sound back; a copy pasted without its audio clip keeps its sound). A link group
-holds up to 16 clips; cuts, overwrites and inserts inside linked clips put the parts after the cut into a new group, and
-a cut inside a transition is refused for the whole group. Speed (inspector, paste attributes) plays a
-clip faster or slower, from 0.25 to 16×: by default the clip keeps its source range and changes length, and Keep
-duration changes the source range instead. Audio keeps its pitch up to 4× and is silent above that. `Shift+E` disables
-or enables the selected clips: a disabled clip stays on the timeline but is neither shown nor exported. Colour labels
-mark a clip's body. Reverse, Freeze frame and Export frame as PNG are in the clip menu and the inspector. Reverse works
-on up to five minutes of a clip, counted together with its linked parts of the same media (such as the audio of a J- or
-L-cut), and imports a `(reversed)` media item in your language; reversing a reversed clip again gives back the plain
-name instead of a second suffix. The reversed clip keeps its place and its linked parts of the same media
-are mirrored around it, so picture and sound stay in sync (a J-cut becomes an L-cut); if a mirrored part would not fit
-on its track, Reverse is refused until you make room or unlink it; freeze frame inserts a two-second still at the playhead; the PNG download
-appears in the tasks list. Export frame as PNG on a video clip saves its original source frame at the playhead, while the
-composited **Export current frame (PNG)** button in the transport bar exports the full timeline composite (all active tracks,
-transform, text, masks, effects, and LUTs) via a `frame_export` job. `Ctrl+S` saves immediately, `Ctrl+Z` / `Ctrl+Y` (and
-`Ctrl+Shift+Z`) undo/redo (with up to 30 undo steps also available in Plan mode alongside an explicit Save button), double-clicking
-any inspector slider resets it to its default (`data-default`), linked `slide` trims move linked partners on separate tracks
-together, text clips support custom outline colour and width, the Effects library supports live search filtering, the stage
-offers safe-area & center snap guides, the comparison overlay offers an interactive split wipe, and the Media Bin supports
-`Ctrl`/`Shift` multi-select batch actions and `Enter` to insert at the playhead. Video tracks take still images as well as videos.
+**Sound on the timeline.** A clip with its own sound has two grips for fading in and out (up to five seconds). Audio
+clips also have a line for the volume: drag it (`Shift`: finer) or double-click it for 100 %. The same values are in the
+**Sound** tab. The meter beside the timeline shows the level in dB; the loudspeaker above it switches only the playback
+sound in the browser, never the export.
 
-Transitions (24 types, see Transitions and animation) belong to the outgoing clip. Adjacent clips overlap by exactly
-the transition duration; arbitrary overlap on the same track is rejected. Place simultaneous elements on separate
-tracks.
+**Moving around.** `Space` plays and stops. `J`, `K` and `L` play backwards, stop and play forwards; repeated presses
+double the speed up to eight times, and `K` with `J` or `L` steps one frame. `←` and `→` step one frame (`Shift`: one
+second), and `Home` and `End` go to the start and the end. `↑` and `↓` jump to the previous or next edit point on the
+unlocked, visible tracks. `I` and `O` set the in and out points at the playhead, `Shift+I` and `Shift+O` go to them and
+`Alt+X` clears both; you can also drag the points in the ruler. The loop button plays from in to out, or the whole
+timeline when they are not set.
 
-Project saves use strong ETags. A second window cannot silently overwrite a
-newer save. The editor retains a small local timeline draft for recovery; copied
-media stays on the server. Closing the editor waits for its save guard.
+`Ctrl`+wheel zooms at the pointer, `Shift`+wheel scrolls sideways and `Shift+Z` shows the whole project. The overview strip
+above the ruler shows the whole project: drag the window to scroll, its edges to zoom.
+
+**Markers.** `M` adds a marker at the playhead; a second `M` on a marker opens it. `Shift+M` and `Ctrl+Shift+M` step to
+the next and the previous marker. Markers are flags in the ruler: click to go there, drag to move, double-click to edit
+name, color, note and duration. Right-click a flag for more commands.
+
+**Tracks.** The icon at the start of a track header makes the track the target for pasting and for the source monitor
+(one track per kind). Next to the name are mute, hide, lock and, on audio tracks, **Solo**. Solo changes only what the
+preview plays and is not saved. The `…` menu, also on right-click, renames and moves the track, adds a track above or
+below, sets the height (small, medium or large) and deletes the track. An empty track goes at once; a track with clips
+asks first, and a locked track must be unlocked first. The deletion can be undone. Double-click a name to rename the
+track. Drag a header onto another header of the same kind to change the order. Heights and targets are remembered in this
+browser for each project.
+
+**Linked clips.** `Ctrl+L` links the selected clips, or unlinks them when they already share a link. Clicking a linked
+clip selects its whole link group; hold `Alt` while clicking to select the clip alone, or switch off **Select picture and
+sound together** above the timeline. Dragging a selected clip moves the selection (`Alt` when you start the drag: only that clip);
+trims and cuts follow the link group (`Alt`: one clip alone, for example to let the sound start earlier than the
+picture). **Detach audio** in the inspector or the clip menu moves a video clip's sound to an audio clip on a free audio
+track, and **Reattach audio** removes that audio clip again (if the audio clip was deleted on its own, it gives the video
+clip its sound back; a copy pasted without its audio clip keeps its sound). A link group holds up to 16 clips; cuts,
+overwrites and inserts inside linked clips put the parts after the cut into a new group, and a cut inside a transition is
+refused for the whole group.
+
+**Speed, reverse and freeze frame.** These are in the inspector's **Clip** tab and the clip menu.
+- **Speed** plays a clip faster or slower, from 0.25 to 16×. The clip keeps its source range and changes length; **Keep
+  duration** changes the source range instead. Audio keeps its pitch up to 4× and is silent above that.
+- **Reverse** (**Play backwards** in the inspector) works on up to five minutes of a clip, counted together with its
+  linked parts of the same media, and imports a media item marked as reversed. Reversing a reversed clip again gives back
+  the plain name. The clip keeps its place and its linked parts of the same media are mirrored around it, so picture and
+  sound stay in sync; if a mirrored part would not fit on its track, Reverse is refused until you make room or unlink it.
+- **Freeze frame** inserts a two-second still at the playhead.
+- **Export frame as PNG** saves the original source frame of the clip at the playhead. The download appears in
+  **Background jobs**. **Export current frame (PNG)** in the view menu saves the finished picture of all tracks instead.
+- `Shift+E` disables or enables the selected clips: a disabled clip stays on the timeline but is neither shown nor
+  exported. A label gives a clip a color on the timeline.
+
+**Overlaps.** Transitions (24 types, see Transitions and animation) belong to the outgoing clip. Adjacent clips overlap
+by exactly the transition duration; arbitrary overlap on the same track is rejected. Place simultaneous elements on
+separate tracks.
+
+**Saving.** The project saves itself; `Ctrl+S` saves at once. `Ctrl+Z` undoes and `Ctrl+Y` or `Ctrl+Shift+Z` redoes, up to 30
+steps, also in the Plan workspace. Project saves use strong ETags. A second window cannot silently overwrite a
+newer save. The editor retains a small local timeline draft for recovery and offers it when it is newer than the saved
+project; copied media stays on the server. Closing the editor waits for its save guard.
+
+`?` or the command **Keyboard shortcuts** opens the list of all shortcuts. Editing keys work in the Edit workspace.
 
 ### Source monitor
 
-The **Source | Timeline** switch above the preview shows one library item in the source monitor, with its own
-transport, `J`/`K`/`L` shuttle, `I`/`O` marks (`Shift+I`/`Shift+O` go to them, `Alt+X` clears them) and a waveform for
-audio. Double-click a library item to open it; `Escape` returns to the timeline. Playback stops at the end of the item
-(it does not wrap). Marks are remembered per item in this browser.
+Here you look at one library item and choose the part you need before it goes onto the timeline. Double-click an item in
+the library, or choose **Open in source monitor** in its menu. **Source** and **Program** above the picture switch
+between the item and the timeline; `Esc` returns to the timeline. The source has its own transport with `J`/`K`/`L`, in
+and out marks with `I`/`O` (`Shift+I`/`Shift+O` go to them, `Alt+X` clears them) and a strip with pictures or a waveform.
+Playback stops at the end of the item. Marks are remembered per item in this browser.
 
-`,` inserts and `.` overwrites the item on the target tracks (the Video, Audio and Overlay targets); the item stays
-loaded when you return to the timeline, so both keys work there too. With timeline in and out set, the item lands at in
-with out − in frames, and its in mark decides where the source starts; nothing is stretched, so a source too short for
-that length is refused. With only in set, it lands at in with its full length; with only out set, it ends at out; with
-neither, it lands at the playhead. Afterwards the playhead moves to the end of the edit. Images last 5 s unless the in
-and out points define the length. A video with sound lands as a linked pair (picture detached from its sound, sound on
-the audio target) when an audio target is active, otherwise as one clip with its sound.
+**Insert** (`,`) inserts and **Overwrite** (`.`) overwrites the item on the target tracks (the video, audio and overlay
+targets); the item stays loaded when you return to the timeline, so both keys work there too. With timeline in and out
+set, the item lands at in with out − in frames, and its in mark decides where the source starts; nothing is stretched, so
+a source too short for that length is refused. With only in set, it lands at in with its full length; with only out set,
+it ends at out; with neither, it lands at the playhead. Afterwards the playhead moves to the end of the edit. Images last
+5 s unless the in and out points define the length. A video with sound lands as a linked pair (picture detached from its
+sound, sound on the audio target) when an audio target is active, otherwise as one clip with its sound.
 
-Drag the **Picture only** or **Sound only** handle onto a track to place only that part at the drop point (`Ctrl`
-inserts). A drop places the marked range, or the whole item, and ignores the timeline in and out points; the picture
-needs a track that accepts it and the sound needs an audio track, otherwise the drop is refused and nothing changes. A
-picture-only video clip keeps its embedded sound silent.
+Drag the picture onto a track to place the item, or drag the **Picture only** or **Sound only** handle to place only that
+part at the drop point (`Ctrl` inserts). A drop places the marked range, or the whole item, and ignores the timeline in
+and out points; the picture needs a track that accepts it and the sound needs an audio track, otherwise the drop is
+refused and nothing changes. A picture-only video clip keeps its embedded sound silent.
 
-The handles also work from the keyboard and with a plain click: `Enter`, `Space` or a click on **Picture only** or
-**Sound only** places that part at the edit position on the matching target track (picture on the Video target, or on
-the Overlay target when that one takes the media; sound on the Audio target), overwriting what is there; `Ctrl+Enter`
-(or a `Ctrl`-click) inserts instead. The same rules as for `,` and `.` apply (timeline in and out, the playhead, the
-marks), the same refusals appear, and the playhead moves to the end of the edit. Opening a library item is by
-double-click for now; opening one from the keyboard comes with the library's item menu.
+The handles also work from the keyboard and with a plain click: `Enter`, `Space` or a click places that part at the edit
+position on the matching target track (picture on the video target, or on the overlay target when that one takes the
+media; sound on the audio target), overwriting what is there; `Ctrl+Enter` (or a `Ctrl`-click) inserts instead. The same
+rules as for `,` and `.` apply (timeline in and out, the playhead, the marks), the same refusals appear, and the playhead
+moves to the end of the edit.
 
 ## Media and projects
 
-The media bin shows the open folder as a breadcrumb. Folders are created with **New folder** (use `/` for subfolders, up
-to four levels), renamed and deleted from their menus; deleting a folder moves its media and subfolders to the folder
-above after a confirm. Drag media onto a folder or a breadcrumb crumb to move it, or use the item menu's **Move to
-folder**. Switch between grid and list with the view buttons; in the list, click a column header to sort (click again to
-reverse). In a narrow window the list fits the library without sideways scrolling: the name, and below it the duration
-and the column you sorted by. On a phone, or in a window 650 px wide or less, the library is a strip below the preview:
-grid and list scroll up and down, and the list shows the name, the duration and the column you sorted by (also resolution
-and size when there is room); search and the type filters need a wider window. Search looks through every folder. The item menu opens a clip in the source monitor, renames it, moves it,
-selects the clips that use it, or removes it. Removing media that the timeline uses first takes its clips off the timeline
+**Find media.** The search field looks through every folder. **Filter by kind** shows only videos, audio, images or LUTs
+(color tables). **View and sorting** switches between **Tiles** and **List** and sets the order; in the list, click a
+column header to sort and click again to reverse. Move the pointer over a video tile to look through it. The inspector
+shows the metadata of the selected media.
+
+**Folders.** **New folder** is in the **Import** menu and below the media (use `/` for subfolders, up to four levels).
+Rename and delete folders from their right-click menu; deleting a folder moves its media and subfolders to the folder
+above after a confirm. Drag media onto a folder, or onto a name in the path above the media, to move it, or use **Move to
+folder…** in the item menu.
+
+**Item menu.** Right-click an item to open it in the source monitor, add it to the timeline, show the clips that use it
+(**Show in timeline**), rename it (`F2`), move it, create a preview proxy, or remove it (`Del`). `Enter` adds the focused
+item at the playhead. Select several items with `Ctrl` or `Shift`+click: a bar at the bottom adds, moves or removes them
+together.
+
+**Clips from the Camera app.** **Send to Video Studio** in the Camera app opens Video Studio with the dialog **Add this
+clip**. Choose a project, or start one with **New project**. The clip goes into the project's media; the timeline stays as
+it is. The video itself stays in the Desktop's `Videos` folder, also when you cancel.
+
+**Remove media.** Removing media that the timeline uses first takes its clips off the timeline
 (one undo step, gaps stay) and then deletes the file; **Remove unused media** deletes every item no clip uses. While the
 files are deleted, editing and undo wait a moment. If a removal is interrupted (for example by a restart), the media is
 already gone from the bin; removing it again finishes the job, and so do the next start and the next time the bin loads,
 which also clears files that interrupted imports left behind. A window that has the same project open drops removed media it does not
 use the next time it saves; if its timeline still uses that media, it asks which version to keep, and **Replace the latest
-version** keeps its changes without the removed media and the clips that used it. The inspector shows the metadata of the
-selected media. Visual media gets a poster when it is imported; older media gets one in the background (while no export or other task runs) and shows it the next time the bin loads.
+version** keeps its changes without the removed media and the clips that used it. Visual media gets a poster when it is
+imported; media without one gets it in the background (while no export or other task runs) and shows it the next time the
+bin loads.
 
-Each project keeps automatic versions: when you save and the newest version is at least ten minutes old, the previous
-saved state is kept (up to 20). **Save version now** keeps a copy with an optional label (up to 10). Versions count toward
-the project's storage limit. Restoring a version first saves your changes and keeps the current state as a version, then
-reloads the restored project; a version that uses media you have since removed cannot be restored.
+**Versions.** Each project keeps automatic versions: when you save and the newest version is at least ten minutes old, the
+previous saved state is kept (up to 20). Open **Versions** from the project button. **Save version now** keeps a copy with
+an optional label (up to 10). Versions count toward the project's storage limit. **Restore** first saves your changes and
+keeps the current state as a version, then reloads the restored project; a version that uses media you have since removed
+cannot be restored.
 
-**All projects…** in the project menu lists every project with its poster, format, length, storage and last change. Open,
-rename, duplicate or delete from there. A duplicate copies the project file, its media and posters (not exports, previews
-or versions) in the background and shows up in the list when it is ready; a copy that the server could not finish (it
-stopped during the copy) is removed when it starts again. Deleting a project asks you first and cancels its running tasks.
-
-Export can render only the in/out range when both points are set: the export dialog offers the range with its times, and
-the download is named `<project> (in-out).mp4`.
+**Projects.** **All projects** in the panel of the project button, or in the **Project** menu, opens the start page. Each
+card shows the project's picture, length, shape, last change and storage. Click a card to open the project. Search by
+name and sort by **Last changed** or name. The `…` button or a right-click opens, renames (`F2`), duplicates or deletes
+(`Del`) a project and opens its versions; `Esc` returns to the open project. A duplicate copies the project file, its
+media and posters (not exports, previews or versions) in the background; a copy that the server could not finish (it
+stopped during the copy) is removed when it starts again. Deleting a project asks you first and cancels its running
+tasks.
 
 ## Keyframes and speed ramps
 
-**Animate a clip.** The position, width, height, rotation and opacity of a picture, title or sticker can change over
-time. In the inspector's Picture section each of them has a stopwatch: turn it on and the current value becomes the
-first keyframe at the playhead. The diamond next to it adds or removes a keyframe at the playhead, and ◀ ▶ jump to the
-previous or next keyframe. While a property is animated, every change at the playhead sets a keyframe there: a slider,
-a field, a position button, Full frame or dragging the box in the preview. A new keyframe takes the easing of the
-keyframe before it. Turning the stopwatch off removes the property's keyframes and keeps the value at the playhead. The
-keyframe controls work only while the playhead is inside the selected clip.
+**Animate a clip.** A keyframe stores a value at one moment; between two keyframes the value changes by itself. Position,
+width, height, rotation, opacity, crop, mask and most effect values can change over time. To animate a value:
+1. Move the playhead into the selected clip.
+2. Click the empty diamond next to the value in the inspector. The current value becomes the first keyframe.
+3. Move the playhead and change the value. Every change at the playhead sets a keyframe there: a field, a position
+   button, **Full frame** or dragging the box in the viewer.
+
+The diamond adds or removes a keyframe at the playhead, and the arrows beside it jump to the previous or next keyframe. A
+new keyframe takes the easing of the keyframe before it. To stop animating, right-click the value and choose **End the
+animation, keep the value**: this removes its keyframes and keeps the value at the playhead. The keyframe controls work
+only while the playhead is inside the selected clip.
 
 **Keyframes stay with the picture.** A keyframe belongs to a frame of the source, not to a place on the timeline.
 Trimming, splitting, slipping, sliding and speed changes keep every keyframe on the same picture content. A split copies
@@ -246,7 +316,7 @@ group writes a key at the playhead for each animated value and changes the field
 value is skipped while the playhead is outside the clip. With the Keyframes group in the same paste, the target's keys
 are replaced instead.
 
-**Easing.** Between two keyframes the easing of the first one applies:
+**Easing.** Between two keyframes the easing (the curve) of the first one applies:
 - Linear.
 - Ease in, Ease out, and Ease in and out (smooth cubic curves).
 - Hold: the value jumps at the next keyframe.
@@ -254,31 +324,33 @@ are replaced instead.
 Before the first and after the last keyframe the value stays constant. A property holds up to 64 keyframes and a clip
 up to 512.
 
-**Keyframe strip.** When the selected clip has keyframes or a speed ramp, a strip opens below its track. Its summary row
-has a diamond for every frame that holds keyframes, and the chevron shows one row per property and the speed lane. A
-diamond's shape shows its easing: a diamond for Linear, a circle for the smooth curves, a square for Hold.
+**Keyframe rows on the timeline.** Click the diamond in the head of a clip, or choose **Show the keyframes below the
+clip** in the clip menu, to open rows below the clip. The summary row has a diamond for every frame that holds keyframes,
+and the chevron shows one row per property and the speed lane. A mark's shape shows its easing: a diamond for Linear, a
+circle for the smooth curves, a square for Hold.
 - Click a diamond to select it; `Shift` adds to the selection.
 - Drag a diamond along the timeline in whole frames; with snapping on, it snaps to the playhead.
 - `←`/`→` move the selection by one frame (`Shift`: ten), and `Del` deletes it. `Del` never deletes the clip there.
 - Double-click a diamond to put the playhead on it.
-- Right-click a diamond, or press `Shift+F10`, for its easing, Copy keyframes, Paste keyframes at the playhead and Delete.
+- Right-click a diamond, or press `Shift+F10`, for its easing, **Copy keyframes**, **Paste keyframes at the playhead**
+  and **Delete the selected keyframes**.
 
-While keyframes are copied, the strip also opens under other picture clips, so the keyframes can be pasted there with
-the same spacing.
+Copied keyframes can be pasted on another picture clip with the same spacing.
 
-**Speed ramps.** A video clip on a video track has an Animation section in the inspector with speed ramp presets:
-- Ramp up: up to twice the speed, easing in and out.
-- Ramp down: from twice the speed down.
-- Slow middle: a quarter of the speed between 40 % and 60 % of the clip.
-- Custom: a flat ramp that you shape in the speed lane.
-- None: back to 1×.
+**Speed ramps.** A speed ramp changes the speed within a clip. A video clip on a video track has a **Speed ramp** section
+in the inspector's **Motion** tab:
+- **Ramp up:** up to twice the speed, easing in and out.
+- **Ramp down:** from twice the speed down.
+- **Slow middle:** a quarter of the speed between 40 % and 60 % of the clip.
+- **Custom:** a flat ramp that you shape in the speed lane.
+- **None:** back to 1×.
 
 Presets start from the clip's speed (1× when it already has a ramp). They keep the clip's source range and move the
-later clips on the track, like a speed change. With **Keep duration** checked they keep the clip's length and use more
+later clips on the track, like a speed change. With **Keep duration** on they keep the clip's length and use more
 or less of the source, which needs enough media.
 
-**Edit in the timeline** opens the speed lane. It draws the speed on a logarithmic scale, from 0.25× at the bottom to
-16× at the top. In the lane:
+**Edit in the timeline** opens the speed lane (**Speed over time**). It draws the speed on a logarithmic scale, from 0.25×
+at the bottom to 16× at the top. In the lane:
 - Drag a point sideways to move it, and up or down to change its speed.
 - `←`/`→` move the point by a frame (`Shift`: ten), and `↑`/`↓` change its speed (`Shift`: by a factor of two).
 - Double-click the lane to add a point, and press `Del` to remove one.
@@ -286,19 +358,19 @@ or less of the source, which needs enough media.
 
 A ramp holds up to 16 points. An edit the media cannot hold is not applied.
 
-While a clip has a ramp, its Speed field is empty and shows **Ramp**. Entering a number replaces the ramp with that
+While a clip has a ramp, its Speed field shows **Ramp**. Entering a number replaces the ramp with that
 constant speed; undo brings the ramp back. Slip and Reverse are not available on a ramped clip: reverse it first, then
 add the ramp. Reverse is also unavailable when another clip of the same media that is linked to this one has a ramp;
 its menu item and button are disabled. Freeze frame and Export frame as PNG take the frame the ramp shows at the playhead.
 
-**Sound of ramped clips.** A ramped clip's own sound is muted in the preview and in the export. The inspector says so in
-the Animation and Sound sections, and the clip shows a ramp badge with a crossed-out speaker. Use **Detach audio** to
+**Sound of ramped clips.** A ramped clip's own sound is muted in the preview and in the export. The inspector says so,
+and the clip shows a ramp badge with a crossed-out speaker. Use **Detach audio** to
 keep the sound: the detached audio clip plays at normal speed and is not ramped.
 
 **Shortcuts.**
 - `Alt+K` adds or removes keyframes of every animated property of the selected clip at the playhead.
 - `Alt+↑` and `Alt+↓` jump to the previous or next keyframe.
-- `Del` in the keyframe strip deletes the selected keyframes.
+- `Del` in the keyframe rows deletes the selected keyframes.
 
 The shortcuts also work on keyboards where Option or AltGr changes the typed character, and while a button has focus.
 In a text or number field they keep their usual meaning there. The keyboard overview lists them.
@@ -309,33 +381,55 @@ every frame, whatever segments it renders in. Exports of keyframed clips need FF
 FFmpeg 5.1 builds of supported systems include. When it is missing, **Check Video Studio** reports it and such an export
 stops with a message.
 
-## Colour and picture
+## Color and picture
 
-**Crop and flip.** The Picture section of a video, image or sticker crops it by percent of its source on each side
-(left, top, right and bottom; at most 95 % per side and per pair of opposite sides) and flips it horizontally or
-vertically. Crop values always refer to the unflipped source, so a flip keeps the crop on the same content. Titles
-take no crop or flip.
+**The Color workspace.** Click **Color** in the header to correct the color of the film clip by clip. It works on the
+selected picture clip under the playhead, otherwise on the topmost one there.
+- **Choose a clip** in the film strip below the picture. A click goes to the clip; a sideways drag runs through it.
+- **Choose a look** on the left: **No look**, one of the eight built-in looks or one of your **Own LUTs**. Point at a
+  tile to see it in the viewer; click to use it. The strength is set above the tiles. **Load LUT** adds your own `.cube`
+  file.
+- **Adjust the color** below the picture. The three wheels are Lift (**Shadows**), Gamma (**Midtones**) and Gain
+  (**Highlights**). Drag the point of a wheel towards a color, and turn the dial below it for the brightness (`Shift`:
+  finer, double-click: reset). Beside them, **Exposure and color** holds exposure, contrast, saturation, temperature and
+  tint. The color effect is added by itself with the first change.
+- **Effects, Mask and Key** are at the right end of the same area. **+** adds an effect.
+- **Compare** with the buttons above the picture. **Before** shows the picture without color correction: click to switch,
+  or hold the button or the `#` key to look only briefly. The button beside it splits the picture into before and after;
+  drag the line, or double-click it to put it back in the middle. If the computer cannot paint both halves in time, the
+  split picture waits until playback stops.
+- **Measure** with the scopes on the right: waveform, RGB parade and vectorscope. The button **Scopes to show** chooses
+  which are open.
 
-**Crop in the preview** shows the crop on the picture. A dashed outline marks the whole source, and the crop has
-handles on its corners and edges. Use the **Crop in the preview** button in the inspector while the playhead is inside
+The inspector's **Color** tab in the Edit workspace has the same exposure, look and wheels in a smaller form, and **Open
+in the Color workspace** leads here.
+
+**Crop and flip.** The **Crop** section in the inspector's **Picture** tab crops a video, image or sticker by percent of
+its source on each side (left, top, right and bottom; at most 95 % per side and per pair of opposite sides) and flips it
+horizontally or vertically. Crop values always refer to the unflipped source, so a flip keeps the crop on the same
+content. Titles take no crop or flip.
+
+**Crop in the picture** shows the crop in the viewer. A dashed outline marks the whole source, and the crop has
+handles on its corners and edges. Use the button while the playhead is inside
 the clip. Cropping ends when you select another clip, move the playhead out of the clip, or press `Enter` or `Esc`.
-- Drag a handle to crop, or drag inside the crop to move it.
+- Drag a handle to crop, or drag inside the crop to move it. `Shift` keeps the shape at a corner and one axis while
+  moving; `Ctrl` moves the opposite edge too.
 - With the crop focused, the arrow keys move it by 1 % (`Shift`: 10 %); on a focused handle they move that edge.
 - Each drag and each key press is one undo step.
 
-Crop values have keyframes like the position: with a crop stopwatch on, a drag or key at the playhead sets a keyframe
-there.
+Crop values have keyframes like the position: while a crop value is animated, a drag or key at the playhead sets a
+keyframe there.
 
-**Effects.** The Effects section below Picture holds up to 8 effects per visual clip, titles and stickers included,
-applied from top to bottom. **Add effect** lists the effects by category. Each effect can be collapsed, switched off,
-reset and removed. Drag its grip, or press `Alt+↑` or `Alt+↓` on its header, to change the order. Every number except
-the blur radius can have keyframes, with the same stopwatch and diamonds as the position.
+**Effects.** The **Effects** section of the **Picture** tab holds up to 8 effects per visual clip, titles and stickers
+included, applied from top to bottom. **Add effect** lists the effects by category. Each effect can be folded, switched
+off, reset and removed. Drag its grip, or press `Alt+↑` or `Alt+↓` on its header, to change the order. Every number except
+the blur radius can have keyframes, with the same diamonds as the position.
 - **Color:** exposure (in stops), contrast, saturation, temperature (in kelvin; higher values warm the picture), tint
-  (positive values add magenta), and three colour wheels for lift (shadows), gamma (midtones) and gain (highlights).
-  Drag on a wheel to set its point: the angle is the hue and the distance from the centre is the strength. The arrow
+  (positive values add magenta), and three color wheels for lift (shadows), gamma (midtones) and gain (highlights).
+  Drag on a wheel to set its point: the angle is the hue and the distance from the center is the strength. The arrow
   keys move the point (`Shift`: larger steps), and a double-click or `Del` resets it. Each wheel's level has its own
-  slider.
-- **LUT:** a look table with an intensity. Its **Look** list offers none (no change), the eight built-in looks (Warm,
+  control.
+- **LUT:** a look table with an intensity. Its **Look** offers none (no change), the eight built-in looks (Warm,
   Cool, Teal and orange, Black and white, Faded film, High contrast, Vintage, Bleach bypass) and the project's LUTs.
   **Upload .cube** imports a file and selects it for that effect.
 - **Blur:** a soft blur. Its radius is a share of the picture height (up to 5 %), so it looks the same at every size.
@@ -344,24 +438,25 @@ the blur radius can have keyframes, with the same stopwatch and diamonds as the 
 
 **Crop before or after the effects.** With a fixed crop, the effects see only the cropped picture. When the crop has
 keyframes, the effects run on the whole picture first and the crop follows. The Effects section says so: a vignette
-then centres on the uncropped picture, and a blur uses the full picture height.
+then centers on the uncropped picture, and a blur uses the full picture height.
 
 **LUT files.** Import `.cube` files like other media: upload them, drop them into the window, pick them from the
-Desktop files, or use **Upload .cube** in a LUT effect. Video Studio accepts 3D LUTs:
+Desktop files, or use **Load LUT** in the Color workspace or **Upload .cube** in a LUT effect. Video Studio accepts 3D
+LUTs:
 - 2 to 65 points per axis (`LUT_3D_SIZE`), optionally with `DOMAIN_MIN`/`DOMAIN_MAX` or `LUT_3D_INPUT_RANGE`;
 - at most 16 MB per file and 32 LUTs per project.
 
 1D LUTs and unknown keywords are refused, and a file that cannot be parsed names the bad line. A render refuses more than
 64 LUT effects playing at the same time (only enabled clips on visible tracks count), with a message that too many LUT
 effects play at the same time in one part of the timeline. In the library a LUT
-shows as a **LUT** card, with its own **LUTs** filter while the project has LUTs. Drag it onto a clip to add a LUT
+shows as a tile with its colors, with its own **LUTs** filter while the project has LUTs. Drag it onto a clip to add a LUT
 effect with it, or press its **+** to add it to the selected clip. A LUT that an effect uses counts as used. Removing
 it asks first, removes those effects in the same undo step, and then deletes the file.
 
-**Effects library.** The library's **Effects** tab lists the effects and the built-in looks by category: **Color**,
-**Detail**, **Stylize** and **Key** (the looks are listed under Color). Drag one onto a clip in the timeline, or double-click it,
-or press `Enter` or `Space`, to add it to the selected clip. Effects that the server's FFmpeg lacks are greyed out.
-The transitions follow in their own groups (see Transitions and animation).
+**Effects in the library.** The **Effects** tab shows the effects (**Color and picture**) and the built-in looks
+(**Looks**) on a picture of your project. Click one, or press `Enter` or `Space`, to put it on the selected clip, or drag
+it onto any clip in the timeline. The search field above the tiles filters them while you type. Effects that the server's
+FFmpeg lacks are greyed out. The transitions have their own tab with its own search (see Transitions and animation).
 
 **Paste attributes** has two more groups: **Crop, flip, blend mode and mask** (the crop, the flips, the blend mode and
 the mask; mask values that the target animates get a keyframe at the playhead, and a source without a mask removes the
@@ -387,10 +482,10 @@ An export that needs them stops with a message, and **Check Video Studio** lists
 
 ## Compositing
 
-**Blend modes.** The Picture section's **Blend mode** list decides how a visual clip mixes with the tracks below it.
-Titles and stickers have the list too. The modes are **Normal** (the default), **Multiply**, **Screen**, **Overlay**,
-**Soft light**, **Hard light**, **Darken**, **Lighten**, **Difference**, **Exclusion**, **Add**, **Subtract**,
-**Color dodge** and **Color burn**.
+**Blend modes.** The **Blend mode** list in the section **Blend and mask** (inspector, **Picture** tab) decides how a
+visual clip mixes with the tracks below it. Titles and stickers have the list too. The modes are **Normal** (the
+default), **Multiply**, **Screen**, **Overlay**, **Soft light**, **Hard light**, **Darken**, **Lighten**, **Difference**,
+**Exclusion**, **Add**, **Subtract**, **Color dodge** and **Color burn**.
 - The clip's opacity, its mask and its transparent areas still count. Where the clip is half transparent, the result
   lies halfway between the picture below and the blended picture.
 - Gaps and fully transparent parts change nothing in any mode.
@@ -399,45 +494,48 @@ Titles and stickers have the list too. The modes are **Normal** (the default), *
 - A mode that the server's FFmpeg cannot export is greyed out in the list. A clip that already uses one keeps it, and
   an export that needs it stops with a message; **Check Video Studio** lists the missing filters.
 
-**Masks.** A mask shows one part of a visual clip and hides the rest. The **Mask** block in the Picture section offers
-**None**, **Rectangle** and **Ellipse**. Choosing a shape adds a mask in the middle of the clip; **None** removes the
-mask with its keyframes. The mask belongs to the clip's box: moving, resizing or rotating the clip carries the mask
-along, while crop, flips and effects change only the picture under it.
-- **Mask X** and **Mask Y** place the top left corner of the unrotated mask, as percentages of the clip box's width and
-  height. **Mask width** and **Mask height** set its size in the same way. **Mask rotation** turns the mask about its
-  centre.
-- **Feather** softens the edge: it is the width of the soft band, centred on the outline, in percent of the clip box
+**Masks.** A mask shows one part of a visual clip and hides the rest. The same section offers **None**, **Rectangle** and
+**Ellipse** as **Mask shape**; the Color workspace has them in the **Mask** tab. Choosing a shape adds a mask in the
+middle of the clip; **None** removes the mask with its keyframes. The mask belongs to the clip's box: moving, resizing or
+rotating the clip carries the mask along, while crop, flips and effects change only the picture under it.
+- X and Y place the top left corner of the unrotated mask, as percentages of the clip box's width and
+  height. Width and height set its size in the same way. Rotation turns the mask about its center.
+- **Feather** softens the edge: it is the width of the soft band, centered on the outline, in percent of the clip box
   height (0 to 50 %).
 - **Invert mask** shows the outside instead of the inside.
-- Position, size, rotation and feather can have keyframes, with the same stopwatch and diamonds as the position.
+- Position, size, rotation and feather can have keyframes, with the same diamonds as the position.
 
-**Edit mask in the preview** shows the mask on the picture while the playhead is inside the clip:
+**Edit in the picture** shows the mask in the viewer while the playhead is inside the clip:
 - Drag inside the outline to move the mask, or drag a corner or edge handle to resize it while the opposite side stays
   in place. The round handle above the mask rotates it, and the handle below it softens the edge.
+- `Shift` keeps to one axis while moving, keeps the shape at a corner and rotates in steps of 15°. `Ctrl` moves the
+  opposite edge too.
 - With the mask focused, the arrow keys move it by 1 % of the box (`Shift`: 10 %). On a focused size handle they move
   that edge; on the rotate handle they turn the mask by 1° (`Shift`: 15°); on the feather handle they change the
   feather by 0.1 % (`Shift`: 1 %).
 - `Enter` or `Esc` ends mask editing; so do selecting another clip and moving the playhead out of the clip. Mask
-  editing and **Crop in the preview** replace each other.
-- Each drag and each key press is one undo step. With a stopwatch on, a drag or key at the playhead sets a keyframe
-  there.
+  editing and **Crop in the picture** replace each other.
+- Each drag and each key press is one undo step. While a mask value is animated, a drag or key at the playhead sets a
+  keyframe there.
 
-**Chroma key.** The **Chroma key** effect makes a coloured background transparent, for example a green screen. It is
-in the **Key** category of **Add effect** and of the effects library. A new chroma key goes to the top of the effect
-stack, so it sees the camera picture before any colour effect.
-- **Key color** is the background colour. Pick it, or press **Green screen** or **Blue screen**.
-- **Similarity** sets how close a colour must be to the key colour to disappear; raise it until the background is gone.
-- **Smoothness** softens the step between kept and removed colours; 0 makes a hard edge.
-- **Spill suppression** removes the green or blue cast that the background leaves on edges and hair. Other key colours
-  use whichever of green and blue is stronger in them.
-- Similarity and smoothness can have keyframes. The key colour cannot. Spill suppression can have keyframes too.
+**Chroma key.** The **Chroma key** effect makes a colored background transparent, for example a green screen. It is
+in the **Key** category of **Add effect** and in the library's **Effects** tab; in the Color workspace, use **Add a key**
+in the **Key** tab. A new chroma key goes to the top of the effect stack, so it sees the camera picture before any color
+effect.
+- **Key color** is the background color. Pick it, press **Green screen** or **Blue screen** in the inspector, or use
+  **Pick in the picture** in the Color workspace and click the background.
+- **Similarity** sets how close a color must be to the key color to disappear; raise it until the background is gone.
+- **Smoothness** softens the step between kept and removed colors; 0 makes a hard edge.
+- **Spill suppression** (**Color fringe** in the Color workspace) removes the green or blue cast that the background
+  leaves on edges and hair. Other key colors use whichever of green and blue is stronger in them.
+- Similarity, smoothness and spill suppression can have keyframes. The key color cannot.
 
 **Editing.** Splitting, duplicating, copying and pasting a clip keep its blend mode, mask and mask keyframes.
 **Reverse** reverses mask keyframes like the other keyframes. **Freeze frame** keeps the blend mode and the mask as they
 are at that frame, without keyframes. **Detach audio** gives the sound clip neither.
 
 **Preview and export.** The WebGL2 preview draws blend modes, masks and chroma keys with the export's formulas. Golden
-tests compare it with FFmpeg's frames, and each 2d golden case also checks that the change the preview makes follows the
+tests compare it with FFmpeg's frames, and each of these cases also checks that the change the preview makes follows the
 change the export makes. The 2D drawing shows none of them, and its notice says so; mask editing still works there and
 shows the outline. If the graphics driver cannot draw a blend mode or a mask, the preview shows the clip in Normal or
 without its mask, and a notice says so; the export is not affected.
@@ -462,11 +560,11 @@ transparency. This also applies when such a clip is keyed.
 ## Transitions and animation
 
 **Transitions.** A transition joins a clip to the clip after it on the same video or overlay track. It belongs to the
-outgoing clip, and the two clips overlap by its length. In the inspector, the **Transition to next clip** section has a
-button that shows the current type; its tooltip says **Choose a transition**. Press it to open the list. It starts with
-**None**, then four groups. Choosing a type applies it and closes the list. `Esc` closes the list without a change and
-returns the focus to the button. `Tab`, `Enter` and `Space` work in the list, and the arrow keys move between the
-types:
+outgoing clip, and the two clips overlap by its length. In the inspector's **Motion** tab, the **Transition to next clip**
+section has a button that shows the current type; its tooltip says **Choose a transition**. Press it to open the list. It
+starts with **None**, then four groups. Choosing a type applies it and closes the list. `Esc` closes the list without a
+change and returns the focus to the button. `Tab`, `Enter` and `Space` work in the list, and the arrow keys move between
+the types:
 - `←` and `→` go to the previous or next type.
 - `↑` and `↓` go to the type above or below, also into the group before or after.
 - `Home` and `End` go to the first or last type.
@@ -475,12 +573,13 @@ Types that the server's FFmpeg lacks are skipped, and the keys stop at the ends 
 
 **Length** sets the overlap. It moves in steps of about a tenth of a second, goes up to three seconds, and stays shorter
 than both clips. It is off while the clip has no transition. Choosing a type from **None** gives the transition half a
-second, or less when the clips are short, as the effects library does. Only clips too short for any transition refuse
-it, with a notice.
+second, or less when the clips are short, as the library does. Only clips too short for any transition refuse
+it, with a notice. On the timeline, click the transition mark to open these settings, press `Del` to remove the
+transition, or right-click it for **Edit transition** and **Remove transition**.
 - **Basic transitions:**
   - **Dissolve** is a cross-fade.
-  - **Through black** and **Through white** pass through that colour.
-  - **Through grayscale** turns the outgoing picture grey, then brings the incoming one in from grey.
+  - **Through black** and **Through white** pass through that color.
+  - **Through grayscale** turns the outgoing picture gray, then brings the incoming one in from gray.
   - **Pixelate** cross-fades through square blocks that are largest in the middle.
 - **Wipes:**
   - **Wipe from left**, **Wipe from right**, **Wipe from bottom** and **Wipe from top** move a hard edge across the
@@ -494,11 +593,11 @@ it, with a notice.
     push the outgoing one out.
   - **Squeeze vertically** squeezes the outgoing picture into a band across the middle of the frame, with the incoming
     picture showing above and below it.
-  - **Zoom in** magnifies the outgoing picture about its centre until the frame shows only its centre, then cross-fades
+  - **Zoom in** magnifies the outgoing picture about its center until the frame shows only its center, then cross-fades
     to the incoming clip.
 - **Shapes:**
-  - **Circle opens** opens the incoming clip from the centre, with a soft edge.
-  - **Circle closes** shrinks the outgoing picture into a circle at the centre, while the incoming clip fills the frame
+  - **Circle opens** opens the incoming clip from the center, with a soft edge.
+  - **Circle closes** shrinks the outgoing picture into a circle at the center, while the incoming clip fills the frame
     from the corners.
   - **Circle through black** and **Rectangle through black**: the outgoing picture shrinks into black, then the incoming
     one grows out of it.
@@ -506,7 +605,7 @@ it, with a notice.
 Every type has a small picture in the list. Blue is the outgoing clip, orange the incoming one, and white arrows show
 the direction.
 - **Through black**, **Through white**, **Circle through black** and **Rectangle through black** are opaque. On an
-  overlay track their colour covers the tracks below, as in FFmpeg. **Through grayscale** keeps each picture's own
+  overlay track their color covers the tracks below, as in FFmpeg. **Through grayscale** keeps each picture's own
   transparency, so the transparent parts of an overlay clip stay transparent during it.
 - **Through grayscale** needs an FFmpeg that computes it correctly. When Video Studio checks the server's FFmpeg, it
   renders a tiny test of this transition. FFmpeg 5.1 (as in Debian 12) fails the test, so the type is greyed out there
@@ -516,21 +615,21 @@ the direction.
 - A type that the server's FFmpeg lacks is greyed out in the list and in the library. A clip that already uses one
   keeps it.
 
-**Transitions in the effects library.** The **Effects** tab lists the transitions after the effects, in the same four
-groups.
-- Drag one onto the cut between two clips that touch or overlap on one track. The half of the clip under the pointer
-  decides which cut, and that cut is marked while you drag. Dropping anywhere else changes nothing, and a notice
-  explains where to drop.
-- Double-click a transition, or press `Enter` or `Space` on it, to set it between the selected clip and the clip after
+**Transitions in the library.** The **Transitions** tab lists the types in the same four groups. Point at one to see it
+move.
+- Click a transition, or press `Enter` or `Space` on it, to set it between the selected clip and the clip after
   it. The selected clip must be on a video or overlay track; without one, a notice asks you to select the clip before
   the cut or to drop the transition on a cut. As in the inspector, the later clips on the track move so that the two
   clips overlap by the transition's length.
+- Drag one onto the cut between two clips that touch or overlap on one track. The half of the clip under the pointer
+  decides which cut, and that cut is marked while you drag. Dropping anywhere else changes nothing, and a notice
+  explains where to drop.
 - A new transition is half a second long, or shorter when the clips are short. A transition that is already there
-  keeps its length. Each drop or double-click is one undo step and selects the outgoing clip.
+  keeps its length. Each drop or click is one undo step and selects the outgoing clip.
 
-**In and out animations.** Every picture, title and sticker has an **Animation** section with **In animation** and
-**Out animation**. Each has a preset and a **Length** from 0.2 to 3 seconds; a new animation is half a second long. The
-in animation plays at the clip's start and the out animation at its end. The presets:
+**In and out animations.** Every picture, title and sticker has an **Animation** section in the **Motion** tab with the
+lists **At the start** and **At the end**. Each has a preset and a **Length** from 0.2 to 3 seconds; a new animation is
+half a second long. The presets:
 - **Fade** fades the clip in or out.
 - **Slide up**, **Slide down**, **Slide left** and **Slide right** move the clip in that direction. The in animation
   arrives from 15 % of the frame's width (left and right) or height (up and down) away, and slows down as it lands. The
@@ -547,7 +646,7 @@ Timing and composition:
 - On a short clip, each animation plays over at most half of the clip, and the inspector says how long it really plays.
   The stored length stays, so the animation gets its full length again when the clip grows.
 - Animations add to keyframes. Opacity multiplies, slides move the box that the keyframes give, and Pop scales it about
-  its centre; the keyframe values themselves never change. A slide or pop may take the clip partly outside the frame.
+  its center; the keyframe values themselves never change. A slide or pop may take the clip partly outside the frame.
 - A mask moves and scales with the animated box. The wipe works on the clip's box after the mask.
 - Blend modes see the animated opacity. Inside a transition, each clip plays its own animation, and the transition
   mixes the two.
@@ -584,7 +683,7 @@ other transitions as a dissolve. It shows Fade, the slides, Pop and Wipe, but no
 ## Preview engine, proxies and range check
 
 **Preview engine.** The timeline preview draws with WebGL2 when the browser offers it. It shows what the export
-renders for position, size, rotation, opacity, contain / cover, the effects, blend modes, masks and keys, every
+renders for position, size, rotation, opacity, **Contain** / **Cover**, the effects, blend modes, masks and keys, every
 transition and the in and out animations; the
 opaque transitions (through black or white, and the circle and rectangle through black) cover the tracks below as well,
 like the export. When WebGL2 is missing, fails to start, or the browser loses the graphics
@@ -599,45 +698,45 @@ reopen Video Studio; `localStorage.removeItem('aurago.videoStudio.previewEngine'
 
 Known differences between preview and export:
 - Hold last frame: while a video seeks or buffers, the WebGL2 preview keeps the clip's last frame. The 2D drawing skips
-  a clip that has no decoded frame yet, as before.
-- Sources without colour tags: browsers and FFmpeg may convert untagged video with different colour matrices (FFmpeg
+  a clip that has no decoded frame yet.
+- Sources without color tags: browsers and FFmpeg may convert untagged video with different color matrices (FFmpeg
   assumes BT.601 for untagged input). Such sources can look slightly different in the preview than in the export;
   BT.709-tagged sources, which cameras and phones write for HD video, match.
 - Fade through black uses the curve measured from FFmpeg's `fadeblack` output. Go, the preview and the golden tests
   share the same numbers, so preview and export agree within two brightness steps of 255 on the FFmpeg versions tested
   (5.1 and 8.1).
 
-**Scopes.** The **Scopes** button in the transport, next to **Render range exactly**, opens a panel below the preview.
-It shows three scopes of the picture the preview draws:
+**Scopes.** Scopes are instruments that measure brightness and color. In the Edit workspace, the scopes button below the
+picture or **Scopes** in the view menu opens a panel beside the picture:
 - **Histogram:** how many pixels have each brightness, from dark on the left to bright on the right. Red, green and blue
-  are coloured bars, and luma (BT.709 weights) is the white line. Pure black and pure white may reach the top without
+  are colored bars, and luma (BT.709 weights) is the white line. Pure black and pure white may reach the top without
   flattening the rest.
 - **Waveform:** the luma of every column of the picture, from left to right, with 0 % at the bottom and 100 % at the
   top. The lines mark 0, 25, 50, 75 and 100 %.
-- **Vectorscope:** the colour of every pixel, as BT.709 Cb to the right and Cr upwards. Grey sits in the centre, and
-  stronger colours lie further out. Two circles help judge saturation, the small squares mark the 75 % colour bars (red,
+- **Vectorscope:** the color of every pixel, as BT.709 Cb to the right and Cr upwards. Gray sits in the center, and
+  stronger colors lie further out. Two circles help judge saturation, the small squares mark the 75 % color bars (red,
   yellow, green, cyan, blue and magenta), and the skin-tone line points to the upper left.
 
-The buttons on the left of the panel show or hide each one; at least one stays shown. This browser remembers whether
-the panel is open and which scopes it shows. `Esc` in the panel closes it and returns to the button; there is no
-keyboard shortcut.
+The buttons in the panel show or hide each one; at least one stays shown. This browser remembers whether
+the panel is open and which scopes it shows. `Esc` in the panel closes it. The Color workspace has its own scopes
+(waveform, RGB parade and vectorscope) on the right.
 - The scopes read a small copy of the finished frame (256 × 144 pixels): at most ten times a second while playing, and
   while paused after every change to the picture. A closed panel costs nothing.
 - They show the timeline preview only. The source monitor has no scopes, and the panel hides there.
 - With the simpler 2D drawing they show that drawing, which has no effects.
 - While **Render range exactly** compares, they show the live preview, not the rendered video.
-- Full screen shows only the picture. In a window 650 px wide or less the panel is lower, the library strip below the
-  preview is hidden while the panel is open, and the scopes scroll sideways when they do not fit.
+- Full screen shows only the picture.
 
-**Proxies.** As soon as a video's import finishes, the editor asks the server for a preview proxy: 960 × 540 at the
+**Proxies.** A proxy is a small copy of a video for smooth playback. As soon as a video's import finishes, the editor asks
+the server for one: at most 960 × 540 at the
 source frame rate (at most 60 fps; an unknown rate uses 30 fps). Proxies are made one at a time per project so exports
-are not held up. The library shows each video's proxy state. The preview quality decides what plays: **Full** plays the originals, and
+are not held up. The library marks videos whose proxy is waiting, in progress or failed. The preview quality decides what plays: **Full** plays the originals, and
 **Auto**, **Half** and **Quarter** play the proxy once it is ready. If a proxy fails, the original plays. The source
-monitor always plays originals. Media imported before this version gets a proxy from its item menu with **Create
-preview proxy**. Proxies count toward the project's storage.
+monitor always plays originals. **Create preview proxy** in the item menu makes one for a video that has none. Proxies
+count toward the project's storage.
 
 **Performance.** Video Studio was measured in Chrome with a 1080p project at 30 fps: four full-frame video layers, each
-with two effects (colour and blur; a look and a vignette; sharpening and colour; a chroma key and a vignette). A
+with two effects (color and blur; a look and a vignette; sharpening and color; a chroma key and a vignette). A
 preview is smooth when every layer shows all 30 frames per second.
 - A discrete graphics card (Intel Arc B580) plays the project smoothly at every preview quality, from the originals
   too.
@@ -655,24 +754,45 @@ preview is smooth when every layer shows all 30 frames per second.
   that time. Exports always apply the effects at the source's full resolution; the preview settings never change an
   export.
 
-**Render range exactly.** The transport button next to full screen renders a short part of the timeline through the
+**Render range exactly.** This button below the picture renders a short part of the timeline through the
 export pipeline, so you can check what the export will show: the in/out range when both points are set, otherwise
 5 seconds around the playhead. It renders at 540 lines (the width follows the project's aspect ratio) with the export
 encoder, falling back to the CPU like an export. A range longer than 60 seconds is refused with a notice; nothing is
-shortened. The project is saved first. While the range renders, the preview shows the progress; then the result plays
-over the preview with its own controls. **Rendered** and **Live preview** switch between the rendered video and the
-live preview at the same timeline frame. `Escape` or the close button ends the comparison and cancels a render that is
-still running; closing the window lets it finish like other jobs. A failure shows in the comparison with **Render
-again**. Each project keeps one temporary result in its preview folder: it counts toward the project's storage, is
+shortened. The project is saved first. While the range renders, the viewer shows the progress; then the rendered picture
+lies over the preview and follows the timeline.
+- **Rendered** shows the rendered video with its sound, **Live preview** the preview, and **Split** both halves at the
+  same frame; drag the line between them or move it with the arrow keys.
+- **Out of date** appears after an edit inside the range; **Render again** renders it anew, also after a failure.
+- `Esc` or **Close the comparison** ends the comparison and cancels a render that is
+  still running; closing the window lets it finish like other jobs.
+
+Each project keeps one temporary result in its preview folder: it counts toward the project's storage, is
 replaced by the next range check, and is removed with the project or when old jobs are cleaned up. It is never listed
 among exports.
 
-**Project version 3.** Projects are now saved as version 3. Older projects and older saved versions are upgraded
-step by step to version 3 when they are opened, restored or saved. The step from version 2 to 3 changes no content
-(version 1 projects first get the version 2 duration backfill as before). The upgrade is one-way: older AuraGo builds
-cannot open version 3 projects, so update every AuraGo installation that opens the same projects.
+**Project version 3.** Projects are saved in format version 3. Projects and saved versions in an older format are
+upgraded step by step to version 3 when they are opened, restored or saved. The step from version 2 to 3 changes no
+content; version 1 projects first get the version 2 duration backfill and open at 30 fps. The upgrade is one-way: older
+AuraGo builds cannot open version 3 projects, so update every AuraGo installation that opens the same projects.
 
 ## Exports and background jobs
+
+**Export a video.**
+1. Click **Export** in the header. The button needs at least one clip on the timeline.
+2. Choose a card: **Project size**, **Full HD**, **4K**, **Portrait** (1080 × 1920), **Square** (1080 × 1080) or **Sound
+   only** (an `.m4a` file with AAC sound). A size other than the project's changes the project to that size when the
+   export starts; one undo brings the old size back.
+3. Set what you need: the resolution, the video quality (**Draft (fast)**, **Standard (balanced)**, **High**, **Master
+   (visually lossless)**), the audio quality (128, 192, 256 or 320 kbit/s), the file name and **Normalize loudness**
+   (−14 LUFS after EBU R128, a usual level for online video).
+4. For a part of the project choose **In to out** as the range. You can drag the two grips on the film strip or move them
+   with the arrow keys (`Shift`: ten frames).
+5. Check length, format and estimated size, then click **Start export**.
+
+The list **Exports** on the right has three groups. **Running** shows the progress and the time left, and can cancel an
+export. **Not finished** names the reason and offers **Start again**. **Finished** plays the video, downloads it and,
+when email is set up on the Desktop, sends it. An export of a range without a file name of its own is downloaded as
+`<project> (in-out).mp4`. You can go on editing while an export runs.
 
 Exports are rendered in segments of about ten seconds. Every clip is read from its own position in the
 source, so late clips in long recordings start quickly. Audio is mixed for the whole export and encoded once.
@@ -681,12 +801,11 @@ export stops early with a clear message when the space is missing. A failed expo
 timeline where it failed. `max_export_size_mb` limits one export file (at most the project limit); a bigger
 export stops with a message that names the export size limit or the project storage limit.
 
-Export produces H.264 / AAC MP4 (or AAC-only `.m4a` when **Audio only** is enabled) in the Desktop project files, with a
-download link; optional presets select video quality (**Draft**, **Standard**, **High**, **Master**), AAC bitrate (`128k`–`320k`),
-and `-14 LUFS` EBU R128 loudness normalization, alongside composited PNG current-frame exports (`frame_export`). Preview proxies,
-import probing, rendering, range checks, project duplication, and AI generation are background jobs; proxies and range checks show where they are used (the library and the preview), not in the job list. Closing an
-app window does not cancel a job. Reopening the project reattaches to its status, and the job list offers explicit
-cancellation.
+The result is an H.264 / AAC MP4 (or an AAC `.m4a`) in the Desktop project files. Preview proxies,
+import probing, rendering, range checks, frame exports, project duplication, voiceovers and AI generation are background
+jobs; proxies and range checks show where they are used (the library and the viewer), not in the job list. Closing an
+app window does not cancel a job. Reopening the project reattaches to its status, and **Background jobs** offers explicit
+cancellation. For AI generation the list offers **Stop tracking**, because the provider may go on working.
 
 Shutdown interrupts unfinished work. Interrupted imports and renders are not
 reported as successful. An interrupted AI request may already have incurred a
@@ -730,11 +849,14 @@ Native installations: install the VA driver for your GPU (for example `mesa-va-d
 
 ## Optional AI clips
 
-Configure the existing **Video Generation** integration and its provider first.
+Configure the existing **Video Generation** integration and its provider first; the library then has the **AI** tab.
+Write what the clip should show under **Describe a clip**, choose aspect ratio and duration if they are offered, and
+click **Generate a clip**. **Start from a picture…** opens a dialog in which you can also choose a start image, when the
+provider supports it.
+
 Video Studio uses the configured model, provider credentials in the Vault,
-generation limits, and the existing video-generation budget category. Provider
-availability, duration, resolution, and start-image support determine the choices
-shown by the editor. Generated clips are imported into the project library and
+generation limits, and the existing video-generation budget category. The provider determines the durations and
+start-image support shown by the editor. Generated clips are imported into the project library and
 can be cut like uploaded clips.
 
 A project that has already reached its storage quota cannot start a paid
@@ -755,9 +877,11 @@ landscape, portrait, or square export format remains independently selectable.
 
 ## Voiceover (Vertonung)
 
-The **Voiceover** button in the import bar appears when the text-to-speech voice for Video Studio is ready. Enter
-up to 5000 characters; a blank line makes a longer pause. The text is split at the provider's limit and each piece is
-synthesized separately. Pieces pause 150 ms after a split, 350 ms after a sentence and 800 ms at a blank line. The
+A voiceover reads a text aloud and turns it into an audio file. Open it with **Import** → **Create a voiceover…** or with
+**Create a voiceover** in the **AI** tab. Both appear when the text-to-speech voice for Video Studio is ready. Enter
+up to 5000 characters; a blank line makes a longer pause. **Create voiceover** starts the job. The text is split at the
+provider's limit and each piece is synthesized separately. Pieces pause 150 ms after a split, 350 ms after a sentence and
+800 ms at a blank line. The
 result is one `.m4a` file (AAC, 48 kHz mono) in the media library, named after the first words, for example
 `Voiceover – Es war einmal ein alter Fischer, der….m4a`. With **Place at the playhead** ticked (the default), it is
 also placed on the timeline at the playhead captured when you start the job.
@@ -766,13 +890,13 @@ The voice picker appears only for providers with a voice list: Phonon (installed
 OpenAI. Every other provider, xAI included, speaks its configured voice. The dialog names the provider and voice
 before you start.
 
-In plan mode, the plan board has a narration voice field, and each scene with narration text offers **Read aloud**
-(**Read again** once it has audio). Its player and measured length show beside the scene; a length that would not fit
-the scene is marked red. **Read all aloud** voices the scenes that have text but no audio, one after another. Pending
+In the Plan workspace, **Style and sound** has a narration voice field, and each scene with narration text offers **Read
+aloud** (**Read again** once it has audio). Its player and measured length show beside the scene; a length that would not
+fit the scene is marked red. **Read all aloud** voices the scenes that have text but no audio, one after another. Pending
 edits are saved before a voiceover starts. Changing a scene's narration text drops that scene's stored audio, because
 the audio no longer matches the text.
 
-Each voiceover is a job in the job list and can be cancelled between pieces. Starting one needs write access to Video
+Each voiceover is a job in **Background jobs** and can be cancelled between pieces. Starting one needs write access to Video
 Studio. Local providers (Phonon, Piper, Sanotts, Supertonic and speech_lab) need nothing more. Cloud providers (ElevenLabs,
 Google, MiniMax, Mistral, OpenAI, Resemble, StepFun and xAI) bill per use, so they need admin rights as generation does;
 a write token gets 403 `desktop_scope_required`. A read-only setup refuses both. Restoring a version is refused while a

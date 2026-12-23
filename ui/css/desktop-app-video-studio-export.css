@@ -26,14 +26,14 @@
 .vs-export-wave { background: var(--vs-clip-audio-body); color: var(--vs-wave); border-color: var(--vs-wave-peak); }
 
 .vs-export-rows { margin-top: 16px; }
-.vs-export-row { display: grid; grid-template-columns: 100px minmax(0, 1fr); align-items: center; height: clamp(34px, calc(34px + (100cqh - 776px) * .05), 40px); padding: 0 16px; }
-.vs-export-row > span:first-child { min-width: 0; padding-right: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-export-row { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: center; height: clamp(34px, calc(34px + (100cqh - 776px) * .05), 40px); padding: 0 16px; }
+.vs-export-row > span:first-child { min-width: 0; padding-right: 8px; line-height: 16px; overflow-wrap: break-word; }
 .vs-export-row.is-switch { grid-template-columns: minmax(0, 1fr) auto; padding-right: 12px; }
 .vs-export-row small { margin-left: 8px; color: var(--vs-muted); font-size: var(--vs-fs-sm); }
 .vs-app .vs-export-row select { width: 100%; }
 /* The longer word takes the room that the shorter one leaves. */
 .vs-app .vs-export-row .vs-segmented { grid-auto-columns: auto; }
-.vs-app .vs-export-row .vs-segmented button { padding: 0 6px; }
+.vs-app .vs-export-row .vs-segmented button { padding: 0 4px; }
 .vs-app .vs-export-row [data-export-scope][aria-disabled="true"] { color: color-mix(in srgb, var(--vs-muted) 62%, transparent); }
 .vs-app .vs-name-field { display: flex; align-items: center; min-width: 0; height: 28px; padding: 0 8px; border: 1px solid var(--vs-field-border); border-radius: var(--vs-field-radius); background: var(--vs-field); }
 .vs-app .vs-name-field:hover:not(:focus-within) { border-color: var(--vs-border-strong); }
