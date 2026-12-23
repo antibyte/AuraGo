@@ -9,7 +9,70 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/sashabaranov/go-openai"
 )
+
+func TestHomepageInventoryRefreshesBetweenRequestsButNotLayoutRetries(t *testing.T) {
+	run, client, cleanup := newPromptPipelineTestRunConfig(t, t.Name(), "web")
+	defer cleanup()
+	db, err := tools.InitHomepageRegistryDB(filepath.Join(t.TempDir(), "sites.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	run.HomepageRegistryDB = db
+	run.AllowedTools = []string{"homepage_registry"}
+	site, err := tools.EnsureHomepageProjectForDir(db, tools.HomepageConfig{WorkspacePath: t.TempDir()}, "site-one", "Original", "html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := openai.ChatCompletionRequest{Model: run.Config.LLM.Model, Messages: []openai.ChatCompletionMessage{{Role: "user", Content: "List sites"}}}
+	state := initAgentLoopState(req, run, NoopBroker{}, false)
+	if state.flags.ManagedSitesContext != "" {
+		t.Fatal("inventory was built during initialization")
+	}
+	budget, err := newRequestBudget(t.Context(), run.Config, client, req, testLogger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	run.PreparedPrompt, err = NewPreparedPromptProfile("site-preview", "Fixed instructions.", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := turnPromptInput{runCfg: run, budget: budget, model: req.Model, budgetMessages: req.Messages}
+	cache := &turnPromptCache{}
+	tokens := newTokenCountCache(128)
+	build := func(in *turnPromptInput) string {
+		t.Helper()
+		result, err := buildTurnSystemPrompt(t.Context(), in, &state.flags, cache, tokens, testLogger)
+		if err != nil || result.BudgetExceeded != nil || cache.prompt != "Fixed instructions." {
+			t.Fatalf("fit error %v, overflow %v, base %q", err, result.BudgetExceeded, cache.prompt)
+		}
+		return result.Text
+	}
+	first := base
+	before := build(&first)
+	if !strings.Contains(before, "Original") || strings.Count(before, "<external_data>") != 1 {
+		t.Fatal("missing or multiply isolated inventory")
+	}
+	if err := tools.UpdateProject(db, site.ID, map[string]any{"name": "Changed <name>"}); err != nil {
+		t.Fatal(err)
+	}
+	first.rebuild = true
+	if build(&first) != before {
+		t.Fatal("layout retry read a different inventory")
+	}
+	next := base
+	if got := build(&next); !strings.Contains(got, "Changed &lt;name&gt;") || strings.Contains(got, "Original") {
+		t.Fatal("next request did not refresh the isolated inventory")
+	}
+	restricted := base
+	restricted.runCfg.AllowedTools = []string{}
+	if got := build(&restricted); got != run.PreparedPrompt.SystemPrompt() {
+		t.Fatal("restricted request inherited inventory from a previous request")
+	}
+}
 
 func TestHomepageInventorySurvivesReusePolicyAndRequiredPromptFitting(t *testing.T) {
 	db, err := tools.InitHomepageRegistryDB(filepath.Join(t.TempDir(), "homepage.db"))

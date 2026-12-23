@@ -52,7 +52,7 @@
             <div class="fdx-notice" role="status" hidden></div><dialog></dialog>`;
         const q = sel => root.querySelector(sel);
         const main = q('main'), dialog = q('dialog');
-        let status = {}, caps = {}, page = 'overview', revision = '', data = {}, classic = readPref('layout', '') === 'classic';
+        let status = {}, caps = {}, pendingCaps, pendingOverview, page = 'overview', revision = '', data = {}, classic = readPref('layout', '') === 'classic';
         let disposed = false, epoch = 0, busy = false, timer, noticeTimer, callback, source, tvEntries = [], listLimit = 100;
         let cable = [], online = [], channel, lease, pendingTuner, hls, playEpoch = 0, loadingCatalog = false;
         const abort = new AbortController();
@@ -91,8 +91,15 @@
             root.classList.toggle('fdx-classic', classic);
             q('[data-do="layout"]').textContent = f(classic ? 'quick' : 'classic');
             q('.fdx-model').textContent = caps.model || '';
-            q('nav').innerHTML = nav.map(k => btn('go',icon(k) + e(label(k)) + (k === 'phone' && unread().length ? `<i>${unread().length}</i>` : ''), k, (group[page] || page) === k ? 'fdx-active' : '')).join('') +
+            q('nav').innerHTML = nav.map(k => btn('go',icon(k) + e(label(k)) + (k === 'phone' ? '<i hidden></i>' : ''), k, (group[page] || page) === k ? 'fdx-active' : '')).join('') +
                 `<small>AuraGo Desktop</small>`;
+            updateBadge();
+        }
+        function updateBadge() {
+            const badge = q('nav [data-value=phone] i');
+            const count = unread().length;
+            badge.hidden = !count;
+            badge.textContent = count || '';
         }
         function webLink(url) {
             return url ? `<a href="${e(url)}" target="_blank" rel="noopener noreferrer">${e(f('open'))} ↗</a>` : '';
@@ -137,20 +144,21 @@
         async function start() {
             const n = ++epoch;
             clearTimeout(timer);
+            pendingOverview?.abort();
+            caps = {}; data = {}; pendingCaps = null; revision = '';
+            root.classList.add('fdx-setup');
             main.innerHTML = note(tr('loading'));
             try {
-                status = await api('status');
+                const current = await api('status');
                 if (disposed || n !== epoch) return;
-                if (!status.connected) { caps = {}; data = {}; setup(); return; }
-                caps = await api('capabilities');
-                if (disposed || n !== epoch) return;
+                status = current;
+                if (!status.connected) { setup(); return; }
                 root.classList.remove('fdx-setup');
-                await navigate('overview');
+                pendingCaps = api('capabilities');
+                // Release the login form as soon as the interactive shell is ready.
+                navigate('overview').catch(showError);
             } catch (err) {
-                if (disposed) return;
-                if (status.connected) {
-                    main.innerHTML = card('FRITZ!Box',note(f('failure')) + btn('refresh', e(tr('retry'))) + btn('disconnect',e(tr('qc_disconnect'))) + webLink(status.web));
-                } else setup(f('failure'));
+                if (!disposed && n === epoch) setup(f('failure'));
             }
         }
         const boxes = () => data.mailboxes?.boxes || [];
@@ -178,31 +186,66 @@
             const access = link?.access_type?.replace('X_AVM-DE_', '') || '';
             const accessName = /^(dsl|cable|ethernet|fiber|mobile)$/i.test(access) ? w('access_'+access.toLowerCase()) : access;
             return `<div class="fdx-hero"><img src="${images}-unit.svg" alt=""><div><small>${e(accessName || f('lines'))}</small>
-                <h3>${e(caps.model)}</h3>FRITZ!OS ${e(caps.version)}<small>${rate(link?.max_downstream_bps)} / ${rate(link?.max_upstream_bps)} Mbit/s</small></div>
+                <h3>${e(caps.model || 'FRITZ!Box')}</h3>FRITZ!OS ${e(caps.version || '…')}<small>${rate(link?.max_downstream_bps)} / ${rate(link?.max_upstream_bps)} Mbit/s</small></div>
                 <div class="fdx-graph"><b>Online-Monitor</b><span>${e(net?.connected ? w('online') : net ? w('offline') : '—')}</span>
                 ${path}<div>↓ ${rate(dn == null ? null : dn * 8)} Mbit/s <span>↑ ${rate(ul == null ? null : ul * 8)} Mbit/s</span></div></div></div>`;
         }
         function overview() {
-            const r = data.wlan?.radios || [];
-            const guest = r.find(v => v.Kind === 'guest');
-            const hosts = data.network?.hosts;
-            const last = unread().sort((a,b) => byDate(b)-byDate(a))[0] || messages().sort((a,b) => byDate(b)-byDate(a))[0];
-            const active = r.filter(v => v.Enabled && v.Kind !== 'guest');
-            const stats = [[ 'network',w('page_devices'),hosts?.filter(h => h.active).length ],['wlan','WLAN',r.length ? state(active.length) : '—'],['guest',f('guest'),guest ? state(guest.Enabled) : '—']];
-            const latest = last ? `<div class="fdx-person"><i>${e((last.Name || '#')[0])}</i><div><b>${e(last.Name || last.Number || w('unknown_caller'))}</b>
-                <small>${e(last.Date)} · ${e(last.Duration)}</small></div></div>${last.Text ? note(last.Text.slice(0,120)) : ''}` : note(f('empty'));
+            const stats = [['network',w('page_devices')],['wlan','WLAN'],['guest',f('guest')]];
             if (classic) return `<div class="fdx-grid">
-              ${card(w('page_connection'),row('Internet',data.internet?.status ? w(data.internet.status.connected ? 'online':'offline') : '—','internet')+row('FRITZ!OS',caps.version,'system')+row(f('logs'),'', 'diagnosis'))}
-              ${card(f('network'),stats.map(x => row(x[1],x[2],x[0])).join(''))}
-              ${card(label('phone'),row(f('mail'),unread().length,'mail') + row(f('calls'),'','calls') + row(f('contacts'),'','contacts'))}
-              ${card(f('tv'),(caps.services?.['X_AVM-DE_Media'] ? btn('tv-source',e(f('cable'))+icon('next'),'cable','fdx-line') : '') + btn('tv-source','Internet-TV'+icon('next'),'online','fdx-line') + btn('teevee','TeeVee ↗'))}</div>`;
-            return `<div data-monitor>${monitor()}</div><div class="fdx-cards">${stats.map(([dest,title,value]) => go(dest, icon(dest)+`<span><b>${e(title)}</b><small>${e(value ?? '—')}</small></span>`,'fdx-short')).join('')}</div>
+              ${card(w('page_connection'),row('Internet','…','internet')+row('FRITZ!OS','…','system')+row(f('logs'),'', 'diagnosis'))}
+              ${card(f('network'),stats.map(([dest,title]) => row(title,'…',dest)).join(''))}
+              ${card(label('phone'),row(f('mail'),'…','mail') + row(f('calls'),'','calls') + row(f('contacts'),'','contacts'))}
+              ${card(f('tv'),btn('tv-source',e(f('cable'))+icon('next'),'cable','fdx-line') + btn('tv-source','Internet-TV'+icon('next'),'online','fdx-line') + btn('teevee','TeeVee ↗'))}</div>`;
+            return `<div data-monitor></div><div class="fdx-cards">${stats.map(([dest,title]) => go(dest, icon(dest)+`<span><b>${e(title)}</b><small>…</small></span>`,'fdx-short')).join('')}</div>
             <div class="fdx-grid">
-                ${card(e(f('mail'))+`<i>${unread().length} ${e(f('new').toLocaleLowerCase())}</i>`,latest+`<div class="fdx-tools">${dialButton(last?.Number,true)}${go('mail',e(f('mail'))+' ›')}</div>`,'fdx-feature')}
+                ${card(e(f('mail'))+'<i data-new></i>',`<div data-latest></div><div class="fdx-tools"><span data-dial></span>${go('mail',e(f('mail'))+' ›')}</div>`,'fdx-feature')}
                 ${card(e(f('tv')),`<div class="fdx-film"><b>${e(readPref('last','Live-TV'))}</b></div><div class="fdx-tools">${go('tv',icon('play')+e(f('live')),'fdx-primary')}${btn('teevee','TeeVee ↗')}</div>`,'fdx-feature')}
             </div>`;
         }
 
+        // Leave navigation, focus and scroll position intact while each card loads.
+        function updateOverview(part) {
+            const put = (dest, value) => {
+                const field = main.querySelector(`[data-value="${dest}"] ${classic ? 'b' : 'small'}`);
+                if (field) field.textContent = value;
+            };
+            const pending = key => data[key] === undefined ? '…' : '—';
+            if (classic && (!part || part === 'capabilities')) {
+                put('system', caps.version || '…');
+                q('main [data-value=cable]').hidden = !caps.services?.['X_AVM-DE_Media'];
+            }
+            if (!part || part === 'internet' || part === 'capabilities') {
+                const net = data.internet?.status;
+                const text = net ? w(net.connected ? 'online' : 'offline') : '';
+                q('.fdx-heading span').textContent = readonly() ? tr('ha_readonly') : text;
+                if (classic) put('internet', text || pending('internet'));
+                else q('[data-monitor]').innerHTML = monitor();
+            }
+            if (!part || part === 'network') {
+                const net = data.network;
+                put('network', net?.active_hosts ?? net?.hosts?.filter(h => h.active).length ?? pending('network'));
+            }
+            if (!part || part === 'wlan') {
+                const radios = data.wlan?.radios || [];
+                const guest = radios.find(r => r.Kind === 'guest');
+                const home = radios.filter(r => r.Kind !== 'guest');
+                put('wlan', home.length ? state(home.some(r => r.Enabled)) : pending('wlan'));
+                put('guest', guest ? state(guest.Enabled) : pending('wlan'));
+            }
+            if (!part || part === 'mailboxes') {
+                updateBadge();
+                const available = !!data.mailboxes?.boxes;
+                const count = unread().length;
+                if (classic) { put('mail', available ? count : pending('mailboxes')); return; }
+                const last = unread().sort((a,b) => byDate(b)-byDate(a))[0] || messages().sort((a,b) => byDate(b)-byDate(a))[0];
+                q('[data-new]').textContent = available ? count+' '+f('new').toLocaleLowerCase() : '';
+                q('[data-latest]').innerHTML = last ? `<div class="fdx-person"><i>${e((last.Name || '#')[0])}</i><div><b>${e(last.Name || last.Number || w('unknown_caller'))}</b>
+                    <small>${e(last.Date)} · ${e(last.Duration)}</small></div></div>${last.Text ? note(last.Text.slice(0,120)) : ''}` : note(available ? f('empty') : data.mailboxes === undefined ? tr('loading') : f('noaccess'));
+                q('[data-dial]').innerHTML = dialButton(last?.Number,true);
+                q('[data-dial]').hidden = !phoneOK(last?.Number);
+            }
+        }
 
         function change(action,target,value,before,text,extra = {},cls = '') {
             return btn('change',e(text),JSON.stringify({action,target,value,before,...extra}),cls,readonly());
@@ -443,36 +486,77 @@
         }
         const views = {overview,internet,ports,wlan,guest:wlan,network,phone,mail:phone,calls:phone,contacts:phone,home,storage,diagnosis:system,system,tv:television};
         const needs = {overview:['internet','wlan','network','mailboxes'],phone:['calls','mailboxes'],mail:['mailboxes'],guest:['wlan'],diagnosis:['system'],tv:['tv','channels']};
+        const heading = () => `<div class="fdx-heading"><h2>${e(label(page))}</h2><span>${e(readonly() ? tr('ha_readonly') : '')}</span></div>`;
+        function showOverview() {
+            main.innerHTML = heading() + overview();
+            updateOverview();
+        }
         async function navigate(dest, force = false) {
             if (!views[dest] || disposed) return;
             const n = ++epoch;
             clearTimeout(timer);
+            pendingOverview?.abort();
             if (page === 'tv') stop();
             page = dest;
             root.classList.remove('fdx-expanded');
             navPaint();
-            main.innerHTML = note(tr('loading'));
+            const home = dest === 'overview';
+            if (home) showOverview();
+            else main.innerHTML = note(tr('loading'));
             main.scrollTop = 0;
-            const sections = needs[page] || [page];
-            let failed = false;
-            await Promise.all(sections.map(async k => {
+            if (pendingCaps) {
                 try {
-                    const value = await api(k+(force?'?refresh=1':''));
-                    if (n !== epoch) return;
-                    data[k] = value;
-                    revision = value.revision;
-                    if (k === 'channels') cable = tv.entries(value);
+                    const value = await pendingCaps;
+                    if (disposed || n !== epoch) return;
+                    pendingCaps = null;
+                    caps = value;
+                    q('.fdx-model').textContent = caps.model || '';
+                    if (home) updateOverview('capabilities');
                 } catch (err) {
-                    if (n!==epoch) return;
+                    if (disposed || n !== epoch) return;
                     if (err.message === 'login') { start(); return; }
+                    root.classList.add('fdx-setup');
+                    main.innerHTML = card('FRITZ!Box',note(f('failure')) + btn('refresh', e(tr('retry'))) + btn('disconnect',e(tr('qc_disconnect'))) + webLink(status.web));
+                    return;
+                }
+            }
+            const sections = needs[page] || [page];
+            const signal = home ? (pendingOverview = new AbortController()).signal : abort.signal;
+            const suffix = home ? '?summary=1' + (force ? '&refresh=1' : '') : force ? '?refresh=1' : '';
+            let failed = false;
+            const requests = sections.map(async k => {
+                try {
+                    if (home && k === 'mailboxes' && !caps.services?.['X_AVM-DE_TAM']) {
+                        data[k] = null;
+                    } else {
+                        const value = await tv.request(k + suffix, undefined, signal);
+                        if (disposed || n !== epoch) return;
+                        data[k] = value;
+                        revision = value.revision;
+                        if (k === 'channels') cable = tv.entries(value);
+                    }
+                } catch (err) {
+                    if (disposed || n !== epoch) return;
+                    if (err.message === 'login') { start(); return; }
+                    data[k] = null;
                     if (k!=='mailboxes' || caps.services?.['X_AVM-DE_TAM']) failed=true;
                 }
-            }));
+                if (home) updateOverview(k);
+            });
+            if (dest === 'tv') {
+                try {
+                    await window.AuraDesktopModules?.loadFritzTVAssets?.();
+                } catch (_) {
+                    if (n === epoch) main.innerHTML = heading() + note(tr('teevee_stream_unavailable')) + btn('refresh', e(tr('retry')));
+                    return;
+                }
+            }
+            await Promise.all(requests);
             if (disposed || n !== epoch) return;
-            navPaint();
-            const net = data.internet?.status;
-            const top = `<div class="fdx-heading"><h2>${e(label(page))}</h2><span>${e(readonly() ? tr('ha_readonly') : page === 'overview' && net ? w(net.connected ? 'online':'offline') : '')}</span></div>`;
-            main.innerHTML = top + (failed ? note(f('noaccess')) : '') + views[page]() + (page!=='overview' ? linkOS(page) : '');
+            if (!home) {
+                updateBadge();
+                main.innerHTML = heading() + (failed ? note(f('noaccess')) : '') + views[page]() + linkOS(page);
+            } else if (failed) flash(f('noaccess'));
             if (page === 'tv') { catalog(); channels(); }
             let ticks=0;
             if (['overview','internet','tv','mail'].includes(page)) timer = setTimeout(poll,5000);
@@ -486,11 +570,17 @@
                             const a = await api('mailboxes');
                             if (epoch === n && JSON.stringify(a.boxes) !== JSON.stringify(data.mailboxes?.boxes) && !Array.from(main.querySelectorAll('audio')).some(el => !el.paused)) await navigate('mail');
                         } else {
-                            const v = await api('internet');
-                            if (epoch===n && q('[data-monitor]')) {data.internet=v;q('[data-monitor]').innerHTML=monitor();}
-                            if (epoch===n && page==='overview' && ++ticks%6===0 && caps.services?.['X_AVM-DE_TAM']) {
-                                const result=await api('mailboxes');
-                                if (epoch===n && !dialog.open && !busy && JSON.stringify(result.boxes)!==JSON.stringify(data.mailboxes?.boxes)) await navigate('overview');
+                            const v = await api(home ? 'internet?summary=1' : 'internet');
+                            if (n !== epoch) return;
+                            data.internet = v;
+                            if (home) updateOverview('internet');
+                            else q('[data-monitor]').innerHTML = monitor();
+                            if (home && ++ticks%6===0 && caps.services?.['X_AVM-DE_TAM']) {
+                                const result = await api('mailboxes?summary=1');
+                                if (epoch===n && !dialog.open && !busy && JSON.stringify(result.boxes)!==JSON.stringify(data.mailboxes?.boxes)) {
+                                    data.mailboxes = result;
+                                    updateOverview('mailboxes');
+                                }
                             }
                         }
                     }
@@ -562,7 +652,13 @@
                 case 'cancel': dialog.close(); break;
                 case 'go': return navigate(value);
                 case 'refresh': return status.connected && caps.model ? navigate(page,true) : start();
-                case 'layout': classic=!classic; savePref('layout',classic?'classic':'quick'); return navigate('overview');
+                case 'layout':
+                    classic = !classic;
+                    savePref('layout',classic ? 'classic' : 'quick');
+                    if (page !== 'overview') return navigate('overview');
+                    navPaint();
+                    showOverview();
+                    break;
                 case 'change': return prepare(JSON.parse(value),button);
                 case 'disconnect': return modal(tr('qc_disconnect'),note(f('unlink')),tr('qc_disconnect'),async () => { await api('disconnect',{}); await start(); });
                 case 'callback': return callbackDialog(value);
@@ -643,7 +739,7 @@
         });
         root.addEventListener('error',ev=>{if(ev.target.matches('img')) ev.target.hidden=true;},true);
         const unwatch=tv.watch(channels);
-        windows.set(id,()=>{disposed=true;epoch++;clearTimeout(timer);clearTimeout(noticeTimer);abort.abort();stop();unwatch();dialog.close();root.remove();});
+        windows.set(id,()=>{disposed=true;epoch++;clearTimeout(timer);clearTimeout(noticeTimer);pendingOverview?.abort();abort.abort();stop();unwatch();dialog.close();root.remove();});
         start();
     }
     window.FritzDeluxeApp = {render,dispose};

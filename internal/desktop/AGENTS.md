@@ -12,6 +12,7 @@ The Service owns authorization, read-only state, mutation locks and cache invali
 
 ## Local Contracts
 
+- `GeneratedAppCoversFiles` (`service_integrity.go`) is the manifest rule behind cookie-less app tickets: exact app ID, never builtin, a non-nil integrity manifest and every file listed in `Integrity.Hashes`; no manifest covers nothing. Manifests signed on Windows spell subfolders with backslashes: compare through `IntegrityData.lists`, never by a direct map lookup. Content checks stay with `VerifyGeneratedAssetIntegrity`. Verify server `TestDesktopAppTicketServesOnlyPublishedAppFiles`.
 - `service_wasbas.go` reserves the `wasbas@1` runtime and random `wbapp-<32 hex digits>` IDs for compiled WasBas installations. Bind updates to the previous signed package under the common mutation lock. Verify the signature and the bytes read at launch. Only the package belongs in `Apps/<id>`. Keep user files in `WasBasData/<id>` across updates and removal. Reinstallation after removal gets a new identity. Check desktop app integrity tests and `TestWasBasInstall` in the server package.
 - WasBas launchers use the catalog fallback `run` and optional `wasbas_icon_png` metadata. Carry the server-generated thumbnail with its installation revision. The desktop draws automatic artwork for apps without a thumbnail, including legacy JSON shortcuts.
 

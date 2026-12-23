@@ -2,6 +2,8 @@
 
 Open **Fritz Deluxe** from the AuraGo Desktop start menu. **Direct access** shows the online monitor, network shortcuts, the latest voicemail and TV. Switch to **Classic** in the header for a compact list. On narrow windows the menu button opens the navigation. This is an independent AuraGo application with original artwork.
 
+With an existing connection, you can use the start page while the router responds. An ellipsis marks a pending value. Each card updates independently, and changing the layout keeps requests in progress. Refresh requests fresh readings. The TV player loads when you open Television.
+
 ## Connect
 
 1. Make the router reachable from the AuraGo server. In FRITZ!OS, enable application access via TR-064 under Home Network → Network → Network Settings. Menu names vary by firmware. Use a FRITZ!Box account with the rights needed for your tasks.

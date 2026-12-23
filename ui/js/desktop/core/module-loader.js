@@ -390,7 +390,7 @@
         'ha-switchboard': { styles: appStyles('/css/ha-switchboard.css'), scripts: ['/js/desktop/apps/ha-switchboard.js'] },
         'fritz-deluxe': {
             styles: appStyles('/css/desktop-app-fritz-deluxe.css'),
-            scripts: ['/js/vendor/hls.min.js', '/js/desktop/core/media-helpers.js', '/js/desktop/apps/teevee-catalog.js', '/js/desktop/apps/teevee-playback.js', '/js/desktop/apps/fritz-tv.js', '/js/desktop/apps/fritz-deluxe.js']
+            scripts: ['/js/desktop/apps/fritz-tv.js', '/js/desktop/apps/fritz-deluxe.js']
         },
         'files': {
             styles: appStyles('/css/desktop-app-file-manager.css'),
@@ -1309,6 +1309,14 @@
     }
 
     window.AuraDesktopModules.DESKTOP_APP_ASSETS = DESKTOP_APP_ASSETS;
+    // Load the TV decoder only when the operator opens the television page.
+    window.AuraDesktopModules.loadFritzTVAssets = () => Promise.all([
+        loadScript('/js/vendor/hls.min.js'),
+        loadScript('/js/desktop/core/media-helpers.js').then(() => Promise.all([
+            loadScript('/js/desktop/apps/teevee-catalog.js'),
+            loadScript('/js/desktop/apps/teevee-playback.js')
+        ]))
+    ]);
     window.AuraDesktopModules.loadBundle = loadBundle;
     window.AuraDesktopModules.loadScriptParts = loadScriptParts;
     window.AuraDesktopModules.loadAppAssets = loadAppAssets;

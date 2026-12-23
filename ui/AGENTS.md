@@ -296,6 +296,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   The injected receiver supports SDK-less apps and preserves normal keyboard
   events; navigation or frame disposal revokes forwarding. Verify
   `TestDesktopSDKKeyboardBridgeUsesLivePortForSDKAndLegacyApps`.
+- SDK context menus take frame-local points (`clientX`/`clientY`). The shell converts them
+  (`sdkContextMenuPoint`: frame border, padding and on-screen scale), clamps them to that frame and
+  shows nothing for a frame without a box. Verify `TestDesktopSDKContextMenuPositionBrowser`.
 - Desktop icon keys (Enter, Delete, F2) act only from the desktop: a focused
   icon, or the page body after the last pointer press landed
   on the desktop surface (`trackDesktopKeyboardScope`). Keys from windows,
@@ -1705,6 +1708,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 ### Fritz Deluxe
 
+- Open the router window with `fritz-tv.js` and `fritz-deluxe.js`. Load the decoder, media helpers, catalog and playback policy through `loadFritzTVAssets` on entering TV. Keep the independent TeeVee launch path intact.
 - Keep the `fritz-deluxe` registration, custom icon, lazy assets, shell disposal and TeeVee receiver aligned with `js/desktop/apps/AGENTS.md`. Use the Desktop language bundles. Regenerate the main bundle after changing shell modules.
 - With `AURAGO_RUN_BROWSER_SMOKE=1` run `go test ./ui -run 'Desktop(Fritz|TeeVee|SIPPhone)' -count=1`. The Fritz Deluxe fixtures require no router or public broadcast. The shell test uses the local transport stream and the real lazy loader.
 

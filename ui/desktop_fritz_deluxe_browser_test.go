@@ -74,7 +74,7 @@ func TestDesktopFritzDeluxeBrowser(t *testing.T) {
 	waitForJSBool(t, page, `()=>!!document.querySelector('[data-login]')`)
 	shoot("setup")
 	page.MustElement("[data-login] button").MustClick()
-	waitForJSBool(t, page, `()=>!!document.querySelector('[data-monitor]')`)
+	waitForJSBool(t, page, `()=>!!document.querySelector('[data-monitor]') && !!document.querySelector('main [data-do=callback]')`)
 	shoot("overview")
 	page.MustElement("[data-do=callback]").MustClick()
 	waitForJSBool(t, page, `()=>document.querySelector('dialog').open`)
@@ -172,6 +172,9 @@ func TestDesktopFritzDeluxeShellBrowser(t *testing.T) {
 	const nativeFetch=window.fetch.bind(window);
 	let opened=0,stopped=0,holdTuning=false,waiting=false,aborted=0;
 	const attempts=[];
+	let allowCaps,allowNetwork,networkRequests=0;
+	const capsGate=new Promise(resolve=>{allowCaps=resolve});
+	const networkGate=new Promise(resolve=>{allowNetwork=resolve});
 	window.fetch=async (url,options)=>{
 	    const path=String(url).split('?')[0];
 	    if(path.includes('iptv-org.github.io')){
@@ -181,6 +184,8 @@ func TestDesktopFritzDeluxeShellBrowser(t *testing.T) {
 	    }
 	    if(path.startsWith('/api/desktop/fritz-deluxe/')){
 	        const k=path.split('/').pop();
+	        if(k==='capabilities')await capsGate;
+	        if(k==='network' && String(url).includes('summary=1')){networkRequests++;await networkGate}
 	        if(options?.method==='DELETE')stopped++;
 	        if(k==='sessions'){
 	            if(holdTuning){
@@ -194,7 +199,7 @@ func TestDesktopFritzDeluxeShellBrowser(t *testing.T) {
 	            attempts.push([JSON.parse(options.body).convert,stopped]);
 	        }
 	        const data={status:{connected:true},capabilities:{model:'FRITZ!Box 6591 Cable',version:'8.20',web:'http://fritz.box',services:{'X_AVM-DE_Media':{GetInfo:true}}},
-	          wlan:{radios:[]},internet:{status:{connected:true}},network:{hosts:[]},mailboxes:{boxes:[]},
+	          wlan:{radios:[{Kind:'normal',Enabled:true}]},internet:{status:{connected:true}},network:{active_hosts:23},mailboxes:{boxes:[]},
 	          channels:{channels:[{id:'one',name:'Test HD'}]},sessions:{url:'/cable/index.m3u8',id:'lease'}};
 	        return new Response(JSON.stringify(data[k]||{}));
 	    }
@@ -258,6 +263,24 @@ func TestDesktopFritzDeluxeShellBrowser(t *testing.T) {
 		}
 	}()
 	waitForJSBool(t, p, `()=>!!document.querySelector('.fdx [data-monitor]')`)
+	// No timing thresholds. Keep the router blocked until both layouts can
+	// be used, then hold the device count while unrelated cards finish.
+	p.MustElement(".fdx [data-do=layout]").MustClick()
+	waitForJSBool(t, p, `()=>!!document.querySelector('.fdx-classic main [data-value=network]')`)
+	p.MustEval(`()=>allowCaps()`)
+	waitForJSBool(t, p, `()=>networkRequests===1 &&
+	    document.querySelector('.fdx main [data-value=wlan] b')?.textContent==='An' &&
+	    document.querySelector('.fdx main [data-value=internet] b')?.textContent==='Online'`)
+	if !p.MustEval(`()=>document.querySelector('.fdx main [data-value=network] b').textContent==='…' &&
+	    !window.Hls && !window.AuraTeeVeeCatalog && !window.AuraTeeVeePlayback`).Bool() {
+		t.Fatal("pending host count or deferred TV startup was lost")
+	}
+	p.MustElement(".fdx [data-do=layout]").MustClick()
+	p.MustEval(`()=>{document.querySelector('.fdx main [data-value=guest]').focus();allowNetwork()}`)
+	waitForJSBool(t, p, `()=>document.querySelector('.fdx main [data-value=network] small')?.textContent==='23'`)
+	if !p.MustEval(`()=>networkRequests===1 && document.activeElement.dataset.value==='guest'`).Bool() {
+		t.Fatal("a late response changed focus or layout switching restarted the request")
+	}
 	shoot := func(name string) {
 		if dir := os.Getenv("AURAGO_BROWSER_ARTIFACT_DIR"); dir != "" {
 			if err := os.MkdirAll(dir, 0755); err != nil {

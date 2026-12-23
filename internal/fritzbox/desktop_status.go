@@ -15,6 +15,10 @@ type Radio struct {
 }
 
 func (d *Desktop) radio(s Service) (Radio, error) {
+	return d.readRadio(s, true)
+}
+
+func (d *Desktop) readRadio(s Service, withChannels bool) (Radio, error) {
 	a, e := d.act(s, "GetInfo", nil)
 	if e != nil {
 		return Radio{}, e
@@ -27,6 +31,9 @@ func (d *Desktop) radio(s Service) (Radio, error) {
 	}
 	known := (kind == "guest" || kind == "normal") && (enabled == "1" || enabled == "0")
 	r := Radio{ID: s.Type, Name: a["NewSSID"], Enabled: enabled == "1", Channel: a["NewChannel"], Band: ext["NewX_AVM-DE_FrequencyBand"], Kind: kind, Encryption: a["NewBeaconType"], Switchable: known && s.Has("SetEnable"), Editable: known && s.Has("SetSSID")}
+	if !withChannels {
+		return Radio{Kind: kind, Enabled: r.Enabled}, nil
+	}
 	if v, err := d.act(s, "GetChannelInfo", nil); err == nil {
 		r.Channel = v["NewChannel"]
 		if band := v["NewX_AVM-DE_FrequencyBand"]; band != "" {
@@ -63,6 +70,21 @@ func reason(err error) string {
 
 // Section returns a presentation model. It never forwards an unfiltered SOAP result.
 func (d *Desktop) Section(name string) (fieldMap, error) {
+	return d.section(name, false)
+}
+
+// Overview returns only the status needed by the start page. Keep expensive
+// configuration and device detail reads on their respective pages.
+func (d *Desktop) Overview(name string) (fieldMap, error) {
+	switch name {
+	case "internet", "network", "wlan":
+		return d.section(name, true)
+	default:
+		return nil, ErrUnsupported
+	}
+}
+
+func (d *Desktop) section(name string, overview bool) (fieldMap, error) {
 	out := fieldMap{}
 	failures := map[string]string{}
 	put := func(key string, value any, err error) {
@@ -96,7 +118,7 @@ func (d *Desktop) Section(name string) (fieldMap, error) {
 		out["version"] = d.Info.SoftwareVersion
 		out["web"] = d.WebURL()
 	case "internet":
-		status, e := d.GetWANStatus()
+		status, e := d.wanStatus(!overview)
 		put("status", status, e)
 		link, e := d.GetWANLinkInfo()
 		put("link", link, e)
@@ -109,7 +131,7 @@ func (d *Desktop) Section(name string) (fieldMap, error) {
 		var radios []Radio
 		for _, s := range d.Services {
 			if s.Kind() == "WLANConfiguration" {
-				r, e := d.radio(s)
+				r, e := d.readRadio(s, !overview)
 				if e != nil {
 					failures[s.Type] = reason(e)
 				} else {
@@ -120,6 +142,16 @@ func (d *Desktop) Section(name string) (fieldMap, error) {
 		out["radios"] = radios
 	case "network":
 		rows, e := d.hostList()
+		if overview {
+			active := 0
+			for _, row := range rows {
+				if row.Active {
+					active++
+				}
+			}
+			put("active_hosts", active, e)
+			break
+		}
 		put("hosts", rows, e)
 		mesh, e := d.mesh()
 		put("mesh", mesh, e)

@@ -7490,6 +7490,7 @@ Verification (System World):
 
 ### Fritz Deluxe and TeeVee
 
+- On a connected session, paint both start layouts before waiting for router discovery. Fill overview fields independently, preserve focus and ignore stale results after navigation. Layout changes reuse the current data and in-flight requests. Keep summary data separate from editable detail views.
 - `fritz-deluxe.js` owns the router window. Default to Direct access, keep Classic selectable and retain visible FRITZ!OS menu guidance. Open only the router origin in a separate tab. Escape all device, contact, transcript and station data. Confirm consequential changes and keep both callback paths explicit.
 - Display TR-064 wireless security modes as familiar Wi-Fi names on all radios, including guest access. Keep the original value for unknown modes. Distinguish cable reception errors from public stream failures in both players.
 - `fritz-tv.js` shares station identities, browser favorites and a short-lived handoff with `teevee.js`. Transfer ownership of the current cable lease on successful playback. Keep the original player usable on failure. Never persist a stream URL or pass LAN streams to the public IPTV proxy. Release decoders, listeners and leases on disposal.

@@ -118,6 +118,7 @@ var (
 type guideCacheEntry struct {
 	content    string
 	conditions []string
+	excerpts   *guideExcerpts
 	mtime      time.Time
 	size       int64
 	digest     [32]byte
@@ -550,7 +551,9 @@ func FitSystemPromptToBudget(ctx context.Context, req PromptFitRequest, logger *
 		}
 	}
 	inputChars, inputTokens := len(text), tokens
-	if req.TokenBudget <= 0 {
+	// Section counts are only estimates for choosing what to shed. The
+	// assembled prompt already has its model-specific total at this point.
+	if req.TokenBudget <= 0 || tokens <= req.TokenBudget {
 		return PromptBuildResult{
 			Text: text, Tokens: tokens, InputChars: inputChars, InputTokens: inputTokens, Revision: PromptRevision(text), GuideExposures: exposedToolGuides(text, req.OptionalSections), ExposedSections: exposedOptionalSections(text, req.OptionalSections),
 		}, nil

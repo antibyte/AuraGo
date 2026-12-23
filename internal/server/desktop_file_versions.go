@@ -54,7 +54,7 @@ func desktopFilePrecondition(r *http.Request) (desktop.FileWritePrecondition, er
 func writeDesktopFileError(w http.ResponseWriter, err error) {
 	var conflict *desktopFileConflict
 	if !errors.As(err, &conflict) {
-		jsonError(w, err.Error(), http.StatusBadRequest)
+		writeDesktopServiceError(w, err)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")

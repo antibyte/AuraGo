@@ -49,16 +49,21 @@ func listHomepageSiteEvents(db *sql.DB, projectID int64, limit int, after int64,
 		if err := rows.Scan(&e.ID, &e.CreatedAt, &e.Actor, &e.Source, &e.EventType, &e.Summary, &e.OperationID, &payload); err != nil {
 			return nil, err
 		}
-		json.Unmarshal([]byte(payload), &e.Payload)
-		e.Reason = ledgerString(e.Payload, "reason")
-		if e.Reason == "" {
-			e.Reason = "unknown"
-		}
-		e.Outcome = ledgerString(e.Payload, "outcome")
+		e.parsePayload(payload)
 		events = append(events, e)
 	}
 	return events, rows.Err()
 }
+
+func (e *HomepageSiteEvent) parsePayload(payload string) {
+	json.Unmarshal([]byte(payload), &e.Payload)
+	e.Reason = ledgerString(e.Payload, "reason")
+	if e.Reason == "" {
+		e.Reason = "unknown"
+	}
+	e.Outcome = ledgerString(e.Payload, "outcome")
+}
+
 func HomepageLedgerVersion(db *sql.DB) (int64, error) {
 	var version int64
 	err := db.QueryRow("SELECT COALESCE(MAX(id),0) FROM homepage_site_events").Scan(&version)

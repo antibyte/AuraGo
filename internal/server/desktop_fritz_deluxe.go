@@ -13,6 +13,8 @@ import (
 	"sync"
 	"time"
 
+	"golang.org/x/sync/singleflight"
+
 	"aurago/internal/config"
 	fb "aurago/internal/fritzbox"
 )
@@ -30,6 +32,8 @@ type deluxeProfile struct {
 
 type deluxeSession struct {
 	mu              sync.Mutex
+	overviewReads   singleflight.Group
+	readers         sync.WaitGroup
 	profile         deluxeProfile
 	generation      string
 	box             *fb.Desktop
@@ -65,6 +69,7 @@ func (d *deluxeSession) close() {
 	defer d.mu.Unlock()
 	d.closed = true
 	if d.box != nil {
+		d.readers.Wait()
 		d.box.Close()
 	}
 	for _, st := range d.streams {
@@ -81,6 +86,7 @@ func (d *deluxeSession) open() error {
 	previousVersion := ""
 	if d.box != nil {
 		previousVersion = d.box.Info.SoftwareVersion
+		d.readers.Wait()
 		d.box.Close()
 		d.box = nil
 	}
@@ -330,6 +336,53 @@ func (rt *deluxeRuntime) disconnect(w http.ResponseWriter, r *http.Request, key 
 	deluxeJSON(w, map[string]bool{"connected": false})
 }
 
+// overview is called with d.mu held. Only the four independent, read-only
+// router requests may run outside the session lock. A close or client renewal
+// waits for their transport use to finish before releasing the client.
+func (d *deluxeSession) overview(path string, refresh bool) (map[string]any, error) {
+	ttl := 20 * time.Second
+	switch path {
+	case "internet":
+		ttl = 4 * time.Second
+	case "mailboxes":
+		ttl = 10 * time.Second
+	case "wlan", "network":
+	default:
+		return nil, fb.ErrUnsupported
+	}
+	key := "overview/" + path
+	item := d.cache[key]
+	if refresh || item.data == nil || time.Since(item.at) >= ttl || item.data["revision"] != d.generation {
+		box, revision := d.box, d.generation
+		d.readers.Add(1)
+		d.mu.Unlock()
+		result, err, _ := d.overviewReads.Do(revision+":"+path, func() (any, error) {
+			if path == "mailboxes" {
+				boxes, err := box.Mailboxes()
+				return map[string]any{"boxes": boxes}, err
+			}
+			return box.Overview(path)
+		})
+		// Finish the lease before taking the mutex needed by close/open.
+		d.readers.Done()
+		d.mu.Lock()
+		if d.ctx.Err() != nil || d.box != box || revision != d.generation {
+			return nil, fb.ErrConflict
+		}
+		if err != nil {
+			return nil, err
+		}
+		item = deluxeCache{result.(map[string]any), time.Now()}
+		item.data["revision"] = revision
+		item.data["time"] = item.at
+		d.cache[key] = item
+	}
+	if boxes, ok := item.data["boxes"].([]fb.Mailbox); ok {
+		d.annotate(boxes)
+	}
+	return item.data, nil
+}
+
 func (rt *deluxeRuntime) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -413,6 +466,22 @@ func (rt *deluxeRuntime) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	defer d.mu.Unlock()
 	if r.Method == "GET" {
+		if r.URL.Query().Get("summary") == "1" {
+			result, err := d.overview(path, r.URL.Query().Get("refresh") == "1")
+			switch {
+			case r.Context().Err() != nil || d.ctx.Err() != nil:
+				return
+			case errors.Is(err, fb.ErrConflict):
+				jsonError(w, "conflict", 409)
+			case errors.Is(err, fb.ErrUnsupported):
+				jsonError(w, "unavailable", 404)
+			case err != nil:
+				jsonError(w, "unavailable", 502)
+			default:
+				deluxeJSON(w, result)
+			}
+			return
+		}
 		switch path {
 		case "mailboxes":
 			boxes, e := d.box.Mailboxes()

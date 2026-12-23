@@ -897,27 +897,31 @@ func listHomepageManagedSites(db *sql.DB, id int64) ([]HomepageManagedSite, erro
 			&site.GitSHA, &site.LastReconciledAt, &site.DriftStatus, &site.DriftMessage, &site.WorkspaceRoot, &site.Origin, &site.CreationRunID, &site.LastEditReason, &site.DesignID); err != nil {
 			return nil, err
 		}
-		site.LocalStatus = "unknown"
-		if site.LocalRoot != "" {
-			if info, err := os.Stat(site.LocalRoot); err == nil {
-				site.LocalStatus = "missing"
-				if info.IsDir() {
-					site.LocalStatus = "available"
-				}
-			} else if os.IsNotExist(err) {
-				site.LocalStatus = "missing"
-			}
-		}
-		if site.ProjectDir == "" {
-			site.ContainerPath = ""
-			site.LocalStatus = "remote_only"
-			site.DriftStatus = "remote_unknown"
-		} else {
-			site.ContainerPath = "/workspace/" + site.ProjectDir
-		}
+		site.resolveLocalStatus()
 		sites = append(sites, site)
 	}
 	return sites, rows.Err()
+}
+
+func (site *HomepageManagedSite) resolveLocalStatus() {
+	if site.ProjectDir == "" {
+		site.ContainerPath = ""
+		site.LocalStatus = "remote_only"
+		site.DriftStatus = "remote_unknown"
+		return
+	}
+	site.ContainerPath = "/workspace/" + site.ProjectDir
+	site.LocalStatus = "unknown"
+	if site.LocalRoot != "" {
+		if info, err := os.Stat(site.LocalRoot); err == nil {
+			site.LocalStatus = "missing"
+			if info.IsDir() {
+				site.LocalStatus = "available"
+			}
+		} else if os.IsNotExist(err) {
+			site.LocalStatus = "missing"
+		}
+	}
 }
 
 // GetHomepageManagedSite returns one managed site with recent deployments.
@@ -996,13 +1000,17 @@ func ListHomepageManagedDeployTargets(db *sql.DB, projectID int64) ([]HomepageMa
 		if err := rows.Scan(&target.ID, &target.Provider, &target.ProviderTargetID, &target.URL, &target.RemotePath, &target.LastSeenAt, &target.UpdatedAt, &target.Status, &metadata); err != nil {
 			return nil, err
 		}
-		var details map[string]interface{}
-		json.Unmarshal([]byte(metadata), &details)
-		target.Account = firstLedgerString(details, "account_id", "account", "team_id")
-		target.Environment = firstLedgerString(details, "target", "environment")
+		target.parseMetadata(metadata)
 		targets = append(targets, target)
 	}
 	return targets, rows.Err()
+}
+
+func (target *HomepageManagedDeployTarget) parseMetadata(metadata string) {
+	var details map[string]interface{}
+	json.Unmarshal([]byte(metadata), &details)
+	target.Account = firstLedgerString(details, "account_id", "account", "team_id")
+	target.Environment = firstLedgerString(details, "target", "environment")
 }
 
 // ListHomepageManagedRemoteObservations returns recent remote observations for a project.

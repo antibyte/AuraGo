@@ -27,6 +27,9 @@ import (
 // than the built-in integration. All traffic stays on this local test server.
 func TestDesktopFritzDeluxeIndependentGuestAccess(t *testing.T) {
 	var writes atomic.Int32
+	var holdRadio atomic.Bool
+	var radioReads, channelReads atomic.Int32
+	entered, resume := make(chan struct{}), make(chan struct{})
 	router := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/login_sid.lua":
@@ -35,7 +38,7 @@ func TestDesktopFritzDeluxeIndependentGuestAccess(t *testing.T) {
 			fmt.Fprint(w, `<root><device><serviceList><service><serviceType>urn:dslforum-org:service:DeviceInfo:1</serviceType><controlURL>/upnp/control/info</controlURL><SCPDURL>/info.xml</SCPDURL></service></serviceList>
  <deviceList><device><serviceList><service><serviceType>urn:dslforum-org:service:WLANConfiguration:7</serviceType><controlURL>/upnp/control/visitor</controlURL><SCPDURL>/radio.xml</SCPDURL></service></serviceList></device></deviceList></device></root>`)
 		case "/radio.xml", "/info.xml":
-			fmt.Fprint(w, `<scpd><actionList><action><name>GetInfo</name></action><action><name>X_AVM-DE_GetWLANExtInfo</name></action><action><name>SetEnable</name></action></actionList></scpd>`)
+			fmt.Fprint(w, `<scpd><actionList><action><name>GetInfo</name></action><action><name>X_AVM-DE_GetWLANExtInfo</name></action><action><name>GetChannelInfo</name></action><action><name>SetEnable</name></action></actionList></scpd>`)
 		case "/upnp/control/info", "/upnp/control/visitor":
 			header := strings.Trim(r.Header.Get("SoapAction"), "\"")
 			_, act, _ := strings.Cut(header, "#")
@@ -43,7 +46,18 @@ func TestDesktopFritzDeluxeIndependentGuestAccess(t *testing.T) {
 			if r.URL.Path == "/upnp/control/visitor" {
 				switch act {
 				case "GetInfo":
+					radioReads.Add(1)
+					if holdRadio.CompareAndSwap(true, false) {
+						close(entered)
+						select {
+						case <-resume:
+						case <-r.Context().Done():
+						}
+					}
 					value = fmt.Sprintf("<NewEnable>%d</NewEnable><NewSSID>Guests</NewSSID>", writes.Load())
+				case "GetChannelInfo":
+					channelReads.Add(1)
+					value = "<NewChannel>11</NewChannel>"
 				case "X_AVM-DE_GetWLANExtInfo":
 					value = "<NewX_AVM-DE_APType>guest</NewX_AVM-DE_APType>"
 				case "SetEnable":
@@ -96,7 +110,55 @@ func TestDesktopFritzDeluxeIndependentGuestAccess(t *testing.T) {
 		t.Fatalf("connect: %d %s", w.Code, w.Body)
 	}
 	defer rt.sessions["admin"].close()
+	t.Run("independent overview reads", func(t *testing.T) {
+		holdRadio.Store(true)
+		asyncRead := func(path string) <-chan *httptest.ResponseRecorder {
+			done := make(chan *httptest.ResponseRecorder, 1)
+			go func() { done <- call(path, "", origin, admin) }()
+			return done
+		}
+		wait := func(done <-chan *httptest.ResponseRecorder) *httptest.ResponseRecorder {
+			select {
+			case result := <-done:
+				return result
+			case <-time.After(4 * time.Second):
+				t.Fatal("blocked by another router section")
+			}
+			return nil
+		}
+		first := asyncRead("wlan?summary=1")
+		select {
+		case <-entered:
+		case <-time.After(4 * time.Second):
+			close(resume)
+			t.Fatal("wireless request never reached the router")
+		}
+		func() {
+			defer close(resume)
+			if w := wait(asyncRead("internet?summary=1")); w.Code != 200 {
+				t.Fatal("Internet card unavailable")
+			}
+			if w := wait(asyncRead("capabilities")); w.Code != 200 {
+				t.Fatal("navigation blocked")
+			}
+		}()
+		if w := wait(first); w.Code != 200 || !strings.Contains(w.Body.String(), `"Kind":"guest"`) || strings.Contains(w.Body.String(), "Guests") || channelReads.Load() != 0 {
+			t.Fatal("wireless overview requested unnecessary details")
+		}
+		if w := call("wlan?summary=1", "", origin, admin); w.Code != 200 || radioReads.Load() != 1 {
+			t.Fatal("overview did not reuse short-lived snapshot")
+		}
+		if w := call("wlan?summary=1&refresh=1", "", origin, admin); w.Code != 200 || radioReads.Load() != 2 {
+			t.Fatal("manual refresh did not bypass the snapshot")
+		}
+		if w := call("channels?summary=1", "", origin, admin); w.Code != 404 {
+			t.Fatal("invalid overview section accepted")
+		}
+	})
 	overview := call("wlan", "", origin, admin)
+	if channelReads.Load() != 1 || !strings.Contains(overview.Body.String(), `"Channel":"11"`) {
+		t.Fatal("overview leaked into full wireless details")
+	}
 	var snapshot struct {
 		Revision string
 		Radios   []fb.Radio
@@ -124,6 +186,9 @@ func TestDesktopFritzDeluxeIndependentGuestAccess(t *testing.T) {
 	}
 	if !strings.Contains(call("wlan", "", origin, admin).Body.String(), `"Enabled":true`) {
 		t.Fatal("stale guest state")
+	}
+	if !strings.Contains(call("wlan?summary=1", "", origin, admin).Body.String(), `"Enabled":true`) {
+		t.Fatal("stale overview after guest change")
 	}
 	if _, err := fb.NewClientContext(context.Background(), *cfg); err == nil || cfg.FritzBox.Enabled || !cfg.FritzBox.Network.ReadOnly {
 		t.Fatal("app changed agent admission")

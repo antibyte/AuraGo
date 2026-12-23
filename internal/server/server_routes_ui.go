@@ -535,7 +535,7 @@ func serveDesktopExactIndexFile(w http.ResponseWriter, r *http.Request, desktopD
 		http.NotFound(w, r)
 		return true
 	}
-	content = inlineDesktopAppSiblingScripts(content, desktopDir, relPath)
+	content = inlineDesktopAppSiblingScripts(content, desktopDir, relPath, desktopSiblingFilter(r))
 	embedToken := desktopTicketFromRequest(r)
 	content = prepareDesktopHTMLContentForEmbed(content, cfg, embedToken)
 	content = injectDesktopSDKChannelHTML(content)
@@ -554,7 +554,7 @@ func serveDesktopExactIndexFile(w http.ResponseWriter, r *http.Request, desktopD
 // index.html at the slash-separated indexRelPath inside desktopDir. A sibling
 // must name a path inside the index's folder; it is read root-bound to
 // desktopDir, so links that stay inside the desktop directory keep working.
-func inlineDesktopAppSiblingScripts(content []byte, desktopDir, indexRelPath string) []byte {
+func inlineDesktopAppSiblingScripts(content []byte, desktopDir, indexRelPath string, allowed ...func(string) bool) []byte {
 	if len(content) == 0 || !bytes.Contains(content, []byte(`<script`)) {
 		return content
 	}
@@ -578,7 +578,13 @@ func inlineDesktopAppSiblingScripts(content []byte, desktopDir, indexRelPath str
 		if err != nil || !desktopPathWithinRoot(indexDirAbs, assetAbs) {
 			return match
 		}
-		data, _, err := readRootBoundFile(desktopDir, pathpkg.Join(indexRelDir, src))
+		sibling := pathpkg.Join(indexRelDir, src)
+		for _, allow := range allowed {
+			if allow != nil && !allow(sibling) {
+				return match
+			}
+		}
+		data, _, err := readRootBoundFile(desktopDir, sibling)
 		if err != nil || len(data) == 0 {
 			return match
 		}
@@ -1200,7 +1206,9 @@ func (s *Server) registerUIRoutes(mux *http.ServeMux, shutdownCh chan struct{}) 
 			http.NotFound(w, r)
 			return
 		}
-		if !requireDesktopPermission(s, w, r, desktopScopeRead) {
+		if ticketRequest, ok := s.desktopAppTicketAccess(w, r); ok {
+			r = ticketRequest
+		} else if !requireDesktopPermission(s, w, r, desktopScopeRead) {
 			s.Logger.Warn("unauthorized access attempt to desktop files", "path", r.URL.Path, "remote_addr", r.RemoteAddr)
 			return
 		}

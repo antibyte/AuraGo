@@ -924,6 +924,19 @@ Tools are defined in `internal/tools/`:
   even when an unchanged prepared prompt exceeds its budget. Verify
   `TestMinimalLoopPreparedPromptCacheTelemetry`,
   `TestPreparedPromptFitTelemetryBothLoops` and prompt metrics tests.
+- Once the complete system text fits, return its model-specific total and
+  exposure metadata without tokenizing individual sections. Recount changed
+  text as a whole before deciding whether to shed. Memory telemetry reuses the
+  run's text/model cache. Hash each composed system revision once for all route
+  logs and recompute for a wire copy changed by `BeforeRequest`.
+- Tool guide excerpts belong to the digest-validated canonical entry. Recheck
+  conditions on every read. Keep at most the 2048-token manual and one
+  512-token chunk keyed by its content. A matching source revision selects the
+  chunk directly. Never retain a character-estimate fallback. Verify
+  `TestGuideExcerpts*`, `TestFitSystemPromptCountsOnlyAssembledTextWhenWithinBudget`
+  and `TestCountMemoryPromptTelemetryTokensIncludesAllMemorySections`.
+  Compare `go test -p 1 ./internal/prompts ./internal/agent -run '^$' -bench '^BenchmarkPreSend' -benchmem`
+  with the verified vocabulary available. Agent timing stops at the mock provider.
 - Keep bundled identity/rules concise without removing policy obligations or
   applying sentence deduplication to user/external content. Preserve disk
   overrides, required section boundaries and source revisions. The real
@@ -1135,9 +1148,12 @@ None.
 - Homepage `install_library` and `compile_tailwind` bind the existing project or managed-site ID and require effective network permission. Tailwind also requires managed Homepage container permission and Docker writes. Keep discovery, A2A denial, manuals, and the external training catalog aligned with dispatch.
 - Managed-site context is a required request-local addendum independent of ReuseContext, including prepared/stable and scoped minimal loops. Refresh after cache lookup on every physical request; never widen scoped registry access.
 - Keep active identity, locations, unknown outcomes and reasons visible. The registry overview/get_site/list_events operations expose the complete paginated read model.
-- Verify rendered-inventory and focused dispatch regression tests.
+- Loop initialization omits the inventory. Only a layout retry of the same
+  request may reuse its snapshot. Standalone context flags retain the preview.
+  Verify `TestHomepageInventory*`, `TestHomepageReviewInventory*` and focused dispatch tests.
 - Existing inventory follows database availability even while the Homepage runtime is disabled; explicit tool scopes still gate exposure.
-- Bound the required inventory preview after external-data escaping; retain stable IDs, total counts and full lookup routes. Verbose reasons or metadata must not exhaust the system prompt budget.
+- Limit the isolated inventory to 3500 UTF-8 bytes including its footer and
+  omitted count. Preserve stable IDs, total counts and full lookup routes.
 
 ## Native workspace application routing
 
