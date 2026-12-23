@@ -200,13 +200,15 @@ func (b *codeStudioFixtureBackend) register(mux *http.ServeMux) {
 	mux.HandleFunc("/api/code-studio/git/commit", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]interface{}{"status": "ok", "hash": "deadbeefcafe"})
 	})
-	mux.HandleFunc("/api/desktop/chat", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/api/desktop/chat/stream", func(w http.ResponseWriter, r *http.Request) {
 		b.mu.Lock()
 		defer b.mu.Unlock()
 		var body map[string]interface{}
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		b.chats = append(b.chats, body)
-		writeJSON(w, map[string]interface{}{"answer": "Hier ist ein Vorschlag:\n\n```go\npackage main\n\n// # not a heading\nfunc main() {\n\tx := a * b * c\n}\n```\n\n- Punkt eins\n- Punkt *zwei*\n\n1. erstens\n2. zweitens"})
+		w.Header().Set("Content-Type", "text/event-stream; charset=utf-8")
+		frame, _ := json.Marshal(map[string]string{"event": "final_response", "detail": "Hier ist ein Vorschlag:\n\n```go\npackage main\n\n// # not a heading\nfunc main() {\n\tx := a * b * c\n}\n```\n\n- Punkt eins\n- Punkt *zwei*\n\n1. erstens\n2. zweitens"})
+		_, _ = fmt.Fprintf(w, "data: %s\n\ndata: [DONE]\n\n", frame)
 	})
 	upgrader := websocket.Upgrader{CheckOrigin: func(r *http.Request) bool { return true }}
 	mux.HandleFunc("/api/code-studio/terminal", func(w http.ResponseWriter, r *http.Request) {

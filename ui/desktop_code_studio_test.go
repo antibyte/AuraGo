@@ -167,9 +167,10 @@ func TestCodeStudioMarkdownLinksRejectUnsafeProtocols(t *testing.T) {
 
 	source := readDesktopAssetText(t, "js/desktop/apps/code-studio.js")
 	for _, marker := range []string{
-		"function sanitizeMarkdownHref(rawHref)",
-		"protocol === 'http:' || protocol === 'https:' || protocol === 'mailto:'",
-		"href=\"${sanitizeMarkdownHref(href)}\"",
+		"markdownit({ html: false, linkify: true })",
+		"if (name !== 'http' && name !== 'https' && name !== 'mailto') return null;",
+		"auraLink(AURA_MODEL.linkTarget(token.attrGet('href')))",
+		"link.rel = 'noopener noreferrer';",
 	} {
 		if !strings.Contains(source, marker) {
 			t.Fatalf("Code Studio markdown link sanitizer missing marker %q", marker)
