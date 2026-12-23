@@ -373,7 +373,7 @@
     // (choose, seek, open), with the handles of the chosen clip (trim) and after a long press (menu, or move).
     const HOLD = 450, SLOP = 9, TWICE = 380;
     // What follows the finger from the first pixel on: a slow, small turn is not a long press.
-    const FINE = '[role="slider"], input[type="range"], .vs-wheel, .vs-dial, .vs-jog, .vs-position-grid, .vs-transform, .vs-crop-rect, .vs-mask-shape, .vs-split-line, .vs-export-film, .vs-curve';
+    const FINE = '[role="slider"], input[type="range"], .vs-wheel, .vs-dial, .vs-jog, .vs-position-grid, .vs-transform, .vs-crop-rect, .vs-mask-shape, .vs-split-line, .vs-export-film, .vs-kf-diamond, .vs-ramp-point';
     let replaying = false;
     // The timeline asks what a press of a finger is: 'taken' = not a gesture of the timeline, 'ruler' = a flag that must not
     // hide the ruler, '' = as with a mouse.

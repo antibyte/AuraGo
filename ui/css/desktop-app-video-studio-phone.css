@@ -195,7 +195,8 @@
 }
 
 /* The handles of the film may stick out, the page must not get wider for them. A problem stands in line with the text. */
-@container vs-app (max-width: 650px) {
+@container vs-app (max-width: 650px) or (max-height: 420px) {
+    .vs-app.vs-app .vs-export-form [data-export-start], .vs-app.vs-app .vs-scenes [data-plan-field="title"] { height: 40px; }
     .vs-app[data-mode="export"] .vs-center { overflow-x: clip; }
     .vs-app .vs-scenes .vs-plan-issue { padding-inline: 0; }
 }
@@ -212,7 +213,7 @@
     .vs-app > * { --vs-header-h: 40px; --vs-transport-h: 44px; --vs-tools-h: 40px; --vs-ruler-h: 34px; --vs-bar-h: 56px; --vs-low-w: min(44cqw, calc((100cqh - 84px) * 1.7778)); --vs-lib-now: 0px; --vs-insp-now: 0px; --vs-air: 0px; }
     .vs-app .vs-toolbar :is(.vs-icon-button, .vs-command, .vs-jobs-button, .vs-save-chip) { width: 40px; height: 40px; }
     .vs-app .vs-toolbar :is(.vs-project-button, .vs-back) { height: 40px; }
-    .vs-app .vs-toolbar .vs-tb-actions .vd-email-export-button { width: 40px; height: 40px; min-height: 0; }
+    .vs-app.vs-app .vs-toolbar .vs-tb-actions .vd-email-export-button { flex: none; width: 40px; min-width: 40px; height: 40px; min-height: 0; }
     .vs-app .vs-toolbar .vs-export-button { height: 40px; border-block: 4px solid transparent; background-clip: padding-box; }
     .vs-app .vs-toolbar .vs-popover { max-height: calc(100cqh - 48px); }
 
@@ -224,7 +225,7 @@
     .vs-app :is(.vs-transport, .vs-source-bar) { grid-template-columns: auto auto minmax(0, 1fr); gap: 0; padding: 0 4px; }
     .vs-app .vs-transport .vs-icon-button { width: 40px; height: 40px; }
     .vs-app :is(.vs-transport, .vs-source-bar) :is(.vs-play, .vs-time-button) { height: 40px; }
-    .vs-app .vs-source-bar .vs-button { width: 40px; height: 40px; }
+    .vs-app.vs-app .vs-source-bar :is(.vs-button, .vs-transport-right .vs-icon-button) { flex: none; width: 40px; min-width: 40px; height: 40px; }
     .vs-app .vs-source-strip { display: none; }
     .vs-time-current { min-width: 56px; font-size: 15px; line-height: 40px; }
     .vs-app .vs-transport-right [data-action]:not([data-action="add-marker"]) { display: none; }
@@ -237,6 +238,7 @@
     .vs-app .vs-library, .vs-app .vs-inspector, .vs-app.vs-hide-inspector .vs-inspector { left: var(--vs-low-w); right: var(--vs-bar-h); top: var(--vs-top, var(--vs-header-h)); bottom: 0; border-top: 0; border-left: 1px solid var(--vs-border); }
     .vs-more-sheet { left: var(--vs-low-w); max-height: calc(100cqh - var(--vs-top, var(--vs-header-h))); border-radius: 14px 0 0 0; }
     .vs-more-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .vs-app .vs-scene-head { display: none; }
     .vs-app .vs-layer > .vs-context-menu { max-height: calc(100cqh - 16px); }
 
     .vs-app[data-mode="colour"] .vs-workspace { display: grid; grid-template-columns: var(--vs-low-w) minmax(0, 1fr); grid-auto-rows: max-content; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
