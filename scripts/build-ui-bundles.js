@@ -281,6 +281,7 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/session.js',
       'ui/js/desktop/apps/code-studio/dialogs.js',
       // Editor area
+      'ui/js/desktop/apps/code-studio/documents.js',
       'ui/js/desktop/apps/code-studio/tabs.js',
       'ui/js/desktop/apps/code-studio/breadcrumbs.js',
       'ui/js/desktop/apps/code-studio/editor.js',

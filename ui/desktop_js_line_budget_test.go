@@ -22,7 +22,6 @@ func TestVirtualDesktopFirstPartyJSFilesStayBelowLineBudget(t *testing.T) {
 		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "quickconnect-launchpad-chat.js")): true,
 		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "galaxa-sprites.js")):              true,
 		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "sheets.js")):                      true,
-		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "code-studio", "core.js")):         true,
 		filepath.ToSlash(filepath.Join("js", "desktop", "apps", "openscad.js")):                    true,
 		// Pixel Pro: pure image libraries (they must stay DOM-free single files because the worker imports them) and
 		// the large feature modules of the editor.

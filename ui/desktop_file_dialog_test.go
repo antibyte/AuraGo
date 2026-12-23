@@ -91,7 +91,7 @@ func TestDesktopFirstPartyAppsReceiveFileDialogCallbacks(t *testing.T) {
 		"js/desktop/apps/sheets.js",
 		"js/desktop/apps/viewer.js",
 		"js/desktop/apps/viewer-3d.js",
-		"js/desktop/apps/code-studio/core.js",
+		"js/desktop/apps/code-studio/documents.js",
 	} {
 		source := readDesktopFileDialogAsset(t, path)
 		if !strings.Contains(source, "exportDesktopFile") && !strings.Contains(source, "importFilesFromHost") &&
