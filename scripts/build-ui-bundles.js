@@ -337,6 +337,7 @@ const jsBundles = [
       // Preview, running, and what is built from the registries
       'ui/js/desktop/apps/code-studio/preview-model.js',
       'ui/js/desktop/apps/code-studio/preview.js',
+      'ui/js/desktop/apps/code-studio/preview-view.js',
       'ui/js/desktop/apps/code-studio/run-entries.js',
       'ui/js/desktop/apps/code-studio/project.js',
       'ui/js/desktop/apps/code-studio/start.js',

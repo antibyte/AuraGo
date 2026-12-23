@@ -1,5 +1,5 @@
-/* Code Studio HTML preview helpers: previewable files, workspace-relative addresses, preview URLs, the
-   pane width, device scaling and the message shape of the sandboxed preview. Pure functions without DOM access.
+/* Code Studio HTML preview helpers: previewable files, workspace-relative addresses, preview URLs, device sizes,
+   reasons of a failed load and the message shape of the sandboxed preview. Pure functions without DOM access.
    The same file runs inside the code-studio bundle (window.CodeStudioPreviewModel) and under node
    (preview-model.test.cjs). */
 (function (root, factory) {
@@ -12,11 +12,12 @@
 
     var WORKSPACE_ROOT = '/workspace';
     var PREVIEWABLE = { html: true, htm: true, svg: true };
-    var VIEWPORTS = { tablet: { width: 768, height: 1024 }, mobile: { width: 375, height: 812 } };
-    var MIN_WIDTH = 280;
-    var MIN_EDITOR_WIDTH = 320;
-    var DEFAULT_WIDTH = 480;
-    var NO_CONTAINER_MAX = 1600;
+    // A large screen fills the stage from edge to edge, the others stand in it with a rim.
+    var VIEWPORTS = {
+        mobile: { width: 375, height: 812, minScale: 0.25 },
+        tablet: { width: 768, height: 1024, minScale: 0.25 },
+        desktop: { width: 1280, height: 800, minScale: 0.15, fill: true }
+    };
     var MESSAGE_KINDS = { console: true, error: true, rejection: true, resource: true, location: true, reloaded: true, expired: true };
     var ERROR_KINDS = { console: true, error: true, rejection: true, resource: true };
     var MAX_TEXT = 4000;
@@ -85,21 +86,32 @@
         return String(base || '') + encodePath(rel) + (directory && rel ? '/' : '') + String(suffix || '');
     }
 
-    // The pane may grow until the editor keeps MIN_EDITOR_WIDTH of the space both share (available).
-    function clampWidth(width, available) {
-        var numeric = Number(width);
-        if (!Number.isFinite(numeric)) numeric = DEFAULT_WIDTH;
-        var max = available > 0 ? Math.max(MIN_WIDTH, available - MIN_EDITOR_WIDTH) : NO_CONTAINER_MAX;
-        return Math.round(Math.min(max, Math.max(MIN_WIDTH, numeric)));
-    }
-
     function deviceScale(viewport, stageWidth, stageHeight, inset) {
         var size = own(VIEWPORTS, viewport) ? VIEWPORTS[viewport] : null;
         if (!size) return 1;
+        if (size.fill) return Math.min(1, Math.max(size.minScale, stageWidth / size.width)) || 1;
         var pad = inset == null ? 24 : inset;
         var scale = Math.min(1, (stageWidth - 2 * pad) / size.width, (stageHeight - 2 * pad) / size.height);
         if (!Number.isFinite(scale)) return 1;
-        return Math.max(0.25, Math.round(scale * 100) / 100);
+        return Math.max(size.minScale, Math.round(scale * 100) / 100);
+    }
+
+    // The size of the page in its own pixels, and how much smaller it is shown. Null: the page is as large as the stage.
+    function deviceSize(viewport, stageWidth, stageHeight, inset) {
+        var size = own(VIEWPORTS, viewport) ? VIEWPORTS[viewport] : null;
+        if (!size) return null;
+        var scale = deviceScale(viewport, stageWidth, stageHeight, inset);
+        var height = size.fill ? Math.max(1, Math.round(stageHeight / scale)) : size.height;
+        return { width: size.width, height: height, scale: scale, fill: !!size.fill };
+    }
+
+    // Why a page is not there: from the status of the page (or of the request for its address) and the code of the server.
+    function failureKind(status, code) {
+        if (status === 401 || status === 403) return 'signed-out';
+        if (status === 404) return code === 'workspace_not_found' ? 'workspace' : 'missing';
+        if (status === 413) return 'too-large';
+        if (/^(ssh_|sftp_|unknown_host_key|host_key_mismatch)/.test(String(code || ''))) return 'disconnected';
+        return status ? 'unreadable' : 'offline';
     }
 
     function normalizeMessage(data) {
@@ -113,8 +125,14 @@
         return own(ERROR_KINDS, String(kind));
     }
 
+    // The same message again, for example from every frame of an animation, only counts up.
     function pushEntry(list, entry, max) {
         var next = Array.isArray(list) ? list.slice() : [];
+        var last = next[next.length - 1];
+        if (last && last.kind === entry.kind && last.text === entry.text) {
+            next[next.length - 1] = Object.assign({}, last, { at: entry.at, count: (last.count || 1) + 1 });
+            return next;
+        }
         next.push(entry);
         var limit = max || MAX_ENTRIES;
         return next.length > limit ? next.slice(next.length - limit) : next;
@@ -133,7 +151,8 @@
         parseAddress: parseAddress,
         addressText: addressText,
         buildUrl: buildUrl,
-        clampWidth: clampWidth,
+        deviceSize: deviceSize,
+        failureKind: failureKind,
         deviceScale: deviceScale,
         normalizeMessage: normalizeMessage,
         isErrorKind: isErrorKind,
