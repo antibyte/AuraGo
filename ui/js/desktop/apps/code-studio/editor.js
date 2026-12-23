@@ -266,6 +266,7 @@
         const mark = document.createElement('span');
         mark.className = 'cs-fold-mark';
         mark.dataset.open = String(open);
+        mark.title = commandTitle(open ? 'fold' : 'unfold');
         mark.innerHTML = csIcon(open ? 'chevron-down' : 'chevron-right', 12);
         return mark;
     }

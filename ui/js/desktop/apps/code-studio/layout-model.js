@@ -32,6 +32,8 @@
     const FRAME = { rail: 44, gap: 6 };
     // An overlay dock leaves this strip of the editor free, so a press beside it can close it.
     const OVERLAY_REST = 24;
+    // It shares the width with nothing, so it is at least this wide where the window has the room.
+    const OVERLAY_WIDTH = 320;
     const MODES = { wide: 'wide', overlayRight: 'overlay-right', overlaySides: 'overlay-sides' };
 
     const DEFAULT_LAYOUTS = {
@@ -232,10 +234,12 @@
         for (const dock of DOCKS) {
             const visible = isVisible(model, dock, windowMode);
             const range = sizeRange(model, dock, bounds);
+            const overlay = overlays(windowMode, dock);
+            const wished = dockState(model, dock).size;
             result[dock] = {
                 visible,
-                overlay: overlays(windowMode, dock),
-                size: visible ? clamp(dockState(model, dock).size, range.min, range.max) : 0,
+                overlay,
+                size: visible ? clamp(overlay ? Math.max(wished, OVERLAY_WIDTH) : wished, range.min, range.max) : 0,
                 min: range.min,
                 max: range.max
             };

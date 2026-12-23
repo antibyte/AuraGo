@@ -22,6 +22,7 @@
             policyRevision: 0,
             phase: 'loading', // 'loading', 'ready' or 'error'
             booted: false,    // the workspace, its files and the tabs of last time are there
+            saveWaits: false, // the tabs were not stored yet, see saveState()
             disposers: [],
 
             // The frame: which docks and views are open (layout.js) and the deck above it (deck.js).
@@ -347,6 +348,7 @@
     // The files and tabs of a workspace are there: the editor appears, and what waits for a workspace starts.
     function workspaceReady() {
         state.booted = true;
+        if (state.saveWaits) saveState();
         uncoverEditor();
         startTerminal();
         scheduleGitRefresh();
@@ -2335,6 +2337,8 @@
     const FRAME = { rail: 44, gap: 6 };
     // An overlay dock leaves this strip of the editor free, so a press beside it can close it.
     const OVERLAY_REST = 24;
+    // It shares the width with nothing, so it is at least this wide where the window has the room.
+    const OVERLAY_WIDTH = 320;
     const MODES = { wide: 'wide', overlayRight: 'overlay-right', overlaySides: 'overlay-sides' };
 
     const DEFAULT_LAYOUTS = {
@@ -2535,10 +2539,12 @@
         for (const dock of DOCKS) {
             const visible = isVisible(model, dock, windowMode);
             const range = sizeRange(model, dock, bounds);
+            const overlay = overlays(windowMode, dock);
+            const wished = dockState(model, dock).size;
             result[dock] = {
                 visible,
-                overlay: overlays(windowMode, dock),
-                size: visible ? clamp(dockState(model, dock).size, range.min, range.max) : 0,
+                overlay,
+                size: visible ? clamp(overlay ? Math.max(wished, OVERLAY_WIDTH) : wished, range.min, range.max) : 0,
                 min: range.min,
                 max: range.max
             };
@@ -4135,15 +4141,19 @@
         state.activeTabIndex = state.openTabs.length && Number.isInteger(active) ? Math.min(Math.max(active, 0), state.openTabs.length - 1) : -1;
     }
 
-    function storedState() {
-        try {
-            const value = JSON.parse(localStorage.getItem(LAYOUT_MODEL.STATE_KEY) || 'null');
-            return value && typeof value === 'object' ? value : {};
-        } catch (_) {
-            return {};
-        }
+    // What is stored about the tabs of the local workspace, also when only version 1 is there.
+    function storedTabs() {
+        const saved = LAYOUT_MODEL.readState(localStorage, 0) || {};
+        return {
+            openTabs: Array.isArray(saved.openTabs) ? saved.openTabs : [],
+            activeTabIndex: Number.isInteger(saved.activeTabIndex) ? saved.activeTabIndex : -1,
+            recentFiles: Array.isArray(saved.recentFiles) ? saved.recentFiles : [],
+            split: saved.split || null
+        };
     }
 
+    // The docks can be moved while a workspace still opens. Its list of tabs is not complete then, so what is stored about the
+    // tabs stays as it is until workspaceReady().
     function saveState() {
         if (!state || !state.layout) return;
         const openPaths = normalizePersistedPaths(state.openTabs.filter(tab => !isVirtualTab(tab)));
@@ -4151,18 +4161,12 @@
         const pinnedTabs = state.openTabs.filter(tab => tab.pinned && isSourceTab(tab)).map(tab => tab.path);
         const activeIndex = openPaths.length ? Math.max(0, openPaths.indexOf(activeTab()?.path)) : -1;
         const split = splitStatePayload();
-        workspaceSaveSession({ openTabs: openPaths, pinnedTabs, activeTabIndex: activeIndex, recentFiles: recentPaths, split });
-        const payload = Object.assign(LAYOUT_MODEL.serialize(state.layout), {
+        state.saveWaits = !state.booted;
+        if (state.booted) workspaceSaveSession({ openTabs: openPaths, pinnedTabs, activeTabIndex: activeIndex, recentFiles: recentPaths, split });
+        // The tabs belong to the workspace. An SSH workspace must not replace the ones of the local workspace here.
+        const payload = Object.assign(LAYOUT_MODEL.serialize(state.layout), !state.booted || workspaceIsRemote() ? storedTabs() : {
             openTabs: openPaths.map(path => ({ path })), activeTabIndex: activeIndex, recentFiles: recentPaths, split
         });
-        // The tabs belong to the workspace. An SSH workspace must not replace the ones of the local workspace here.
-        if (workspaceIsRemote()) {
-            const local = storedState();
-            payload.openTabs = Array.isArray(local.openTabs) ? local.openTabs : [];
-            payload.activeTabIndex = Number.isInteger(local.activeTabIndex) ? local.activeTabIndex : -1;
-            payload.recentFiles = Array.isArray(local.recentFiles) ? local.recentFiles : [];
-            payload.split = local.split || null;
-        }
         if (state.editorFontSize !== DEFAULT_EDITOR_FONT_SIZE) Object.assign(payload, { editorFontSize: state.editorFontSize, editorZoomExplicit: true });
         if (Object.keys(state.runEntries).length) payload.runEntries = state.runEntries;
         if (Object.keys(state.projectNames).length) payload.projectNames = state.projectNames;
@@ -5179,6 +5183,7 @@
         const mark = document.createElement('span');
         mark.className = 'cs-fold-mark';
         mark.dataset.open = String(open);
+        mark.title = commandTitle(open ? 'fold' : 'unfold');
         mark.innerHTML = csIcon(open ? 'chevron-down' : 'chevron-right', 12);
         return mark;
     }
@@ -9588,8 +9593,11 @@
         }).join('');
         const tasks = [['explain', 'ai-explain', tr('codeStudio.explain', 'Explain')], ['tests', 'ai-test', tr('codeStudio.generateTests', 'Tests')],
             ['comments', 'ai-document', tr('codeStudio.generateComments', 'Comments')], ['refactor', 'ai-edit', tr('codeStudio.refactor', 'Refactor')]];
-        const quickActions = `<div class="cs-quick-actions">${tasks.map(([id, icon, label]) =>
+        // An empty chat offers the four tasks with their names. Once there is a conversation they stay at hand in the field below.
+        const quickActions = messages ? '' : `<div class="cs-quick-actions">${tasks.map(([id, icon, label]) =>
             `<button type="button" class="cs-quick-action cs-row" data-code-action="${id}">${csIcon(icon, 15)}<span class="cs-row-label">${esc(label)}</span></button>`).join('')}</div>`;
+        const taskButtons = !messages ? '' : tasks.map(([id, icon, label]) =>
+            `<button type="button" class="cs-iconbtn" data-code-action="${id}" aria-label="${esc(label)}">${csIcon(icon, 15)}</button>`).join('');
         const welcome = `<div class="cs-agent-welcome"><p>${esc(tr('codeStudio.agentWelcome', 'Ask about this project or give a task. Aura sees the open file and your selection.'))}</p>${quickActions}</div>`;
 
         const pending = state.pendingSuggestion;
@@ -9614,7 +9622,7 @@
         <form class="cs-agent-form" data-agent-form>
             <div class="cs-agent-context" data-agent-context></div>
             <textarea name="message" rows="1" autocomplete="off" spellcheck="false" enterkeyhint="send" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}">${esc(state.agentDraft || '')}</textarea>
-            <div class="cs-agent-tools"><span class="cs-agent-space"></span>
+            <div class="cs-agent-tools">${taskButtons}<span class="cs-agent-space"></span>
                 ${window.AuraDictation ? window.AuraDictation.buttonMarkup({ target: '[name="message"]', scope: '[data-agent-form]' }) : ''}
                 ${send}
             </div>
@@ -9712,9 +9720,11 @@
         const panel = viewHost('aura');
         if (!panel) return;
         panel.querySelectorAll('[data-code-action]').forEach(button => {
-            const reason = unavailableReason(button.dataset.codeAction);
-            button.disabled = !!reason;
-            setAttribute(button, 'title', reason || null);
+            const id = button.dataset.codeAction;
+            const label = button.getAttribute('aria-label'); // only the buttons without a written name have one
+            const reason = unavailableReason(id);
+            button.disabled = !!reason || state.agentBusy;
+            setAttribute(button, 'title', label ? titleWithReason(label, id) : reason || null);
         });
     }
 
@@ -10499,20 +10509,6 @@
         applyDiagnosticsToOpenTabs();
         renderStatus();
         emit('problems', problemCounts());
-    }
-
-    function addProblems(problems) {
-        if (!problems || !problems.length) return;
-        const existing = new Set((state.problems || []).map(problem => `${problem.file}|${problem.line}|${problem.column}|${problem.message}`));
-        const merged = (state.problems || []).slice();
-        problems.map(normalizeProblem).forEach(problem => {
-            const key = `${problem.file}|${problem.line}|${problem.column}|${problem.message}`;
-            if (existing.has(key)) return;
-            existing.add(key);
-            merged.push(problem);
-        });
-        state.problems = merged.slice(0, MAX_PROBLEMS);
-        problemsChanged();
     }
 
     function clearProblems() {
@@ -16642,12 +16638,21 @@
 
     registerStatusItem({ id: 'language-server', side: 'right', order: 40, render: lspStatusItem });
 
-    // Only a size other than the standard is worth a place in the bar.
+    // Only a size other than the standard is worth a place in the bar. The item stays while its menu is open: stepping through
+    // the standard size must not take the menu away from under the pointer.
     registerStatusItem({
         id: 'zoom', side: 'right', order: 50,
-        render: () => (state.editorFontSize === DEFAULT_EDITOR_FONT_SIZE ? null : {
+        render: () => (state.editorFontSize === DEFAULT_EDITOR_FONT_SIZE && !(state.zoomMenu && state.zoomMenu.open) ? null : {
             icon: 'text-size', text: tr('codeStudio.pixels', '{{count}} px', { count: state.editorFontSize }), title: tr('codeStudio.settingsFontSize', 'Font size'), menu: true,
-            className: 'cs-status-zoom', dataset: { statusZoom: '' }, run: element => openMenu(element, () => commandMenu(['zoom-in', 'zoom-out', '-', 'zoom-reset']).map(item => Object.assign(item, { keepOpen: true })))
+            className: 'cs-status-zoom', dataset: { statusZoom: '' }, run(element) {
+                const items = () => commandMenu(['zoom-in', 'zoom-out', '-', 'zoom-reset']).map(item => Object.assign(item, { keepOpen: true }));
+                state.zoomMenu = openMenu(element, items, {
+                    onClose() {
+                        renderStatus();
+                        if (document.activeElement === document.body) focusEditor(); // the item had the keyboard and is gone
+                    }
+                });
+            }
         })
     });
 

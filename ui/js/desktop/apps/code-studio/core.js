@@ -17,6 +17,7 @@
             policyRevision: 0,
             phase: 'loading', // 'loading', 'ready' or 'error'
             booted: false,    // the workspace, its files and the tabs of last time are there
+            saveWaits: false, // the tabs were not stored yet, see saveState()
             disposers: [],
 
             // The frame: which docks and views are open (layout.js) and the deck above it (deck.js).
@@ -342,6 +343,7 @@
     // The files and tabs of a workspace are there: the editor appears, and what waits for a workspace starts.
     function workspaceReady() {
         state.booted = true;
+        if (state.saveWaits) saveState();
         uncoverEditor();
         startTerminal();
         scheduleGitRefresh();

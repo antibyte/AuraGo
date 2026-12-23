@@ -71,20 +71,6 @@
         emit('problems', problemCounts());
     }
 
-    function addProblems(problems) {
-        if (!problems || !problems.length) return;
-        const existing = new Set((state.problems || []).map(problem => `${problem.file}|${problem.line}|${problem.column}|${problem.message}`));
-        const merged = (state.problems || []).slice();
-        problems.map(normalizeProblem).forEach(problem => {
-            const key = `${problem.file}|${problem.line}|${problem.column}|${problem.message}`;
-            if (existing.has(key)) return;
-            existing.add(key);
-            merged.push(problem);
-        });
-        state.problems = merged.slice(0, MAX_PROBLEMS);
-        problemsChanged();
-    }
-
     function clearProblems() {
         setProblems([]);
     }

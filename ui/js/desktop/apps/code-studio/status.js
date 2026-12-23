@@ -137,12 +137,21 @@
 
     registerStatusItem({ id: 'language-server', side: 'right', order: 40, render: lspStatusItem });
 
-    // Only a size other than the standard is worth a place in the bar.
+    // Only a size other than the standard is worth a place in the bar. The item stays while its menu is open: stepping through
+    // the standard size must not take the menu away from under the pointer.
     registerStatusItem({
         id: 'zoom', side: 'right', order: 50,
-        render: () => (state.editorFontSize === DEFAULT_EDITOR_FONT_SIZE ? null : {
+        render: () => (state.editorFontSize === DEFAULT_EDITOR_FONT_SIZE && !(state.zoomMenu && state.zoomMenu.open) ? null : {
             icon: 'text-size', text: tr('codeStudio.pixels', '{{count}} px', { count: state.editorFontSize }), title: tr('codeStudio.settingsFontSize', 'Font size'), menu: true,
-            className: 'cs-status-zoom', dataset: { statusZoom: '' }, run: element => openMenu(element, () => commandMenu(['zoom-in', 'zoom-out', '-', 'zoom-reset']).map(item => Object.assign(item, { keepOpen: true })))
+            className: 'cs-status-zoom', dataset: { statusZoom: '' }, run(element) {
+                const items = () => commandMenu(['zoom-in', 'zoom-out', '-', 'zoom-reset']).map(item => Object.assign(item, { keepOpen: true }));
+                state.zoomMenu = openMenu(element, items, {
+                    onClose() {
+                        renderStatus();
+                        if (document.activeElement === document.body) focusEditor(); // the item had the keyboard and is gone
+                    }
+                });
+            }
         })
     });
 

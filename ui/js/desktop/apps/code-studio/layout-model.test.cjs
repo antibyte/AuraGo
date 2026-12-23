@@ -183,6 +183,10 @@ test('bottom dock and overlays stay inside the window', () => {
     const phone = M.fit(M.show(M.defaults(390), 'right', 'aura', M.mode(390)), 390, 800);
     deepEq([phone.right.visible, phone.right.overlay, phone.left.visible], [true, true, false]);
     assert.ok(44 + 6 + phone.right.size + 6 + 24 <= 390, 'overlay is ' + phone.right.size);
+    // An overlay dock is wide enough to read, whatever the dock measures beside the editor, and the size stays the user's.
+    const files = M.show(M.defaults(390), 'left', 'files', 'overlay-sides');
+    deepEq([M.fit(files, 639, 700).left.size, M.fit(files, 390, 700).left.size, M.fit(files, 358, 700).left.size], [320, 310, 278]);
+    assert.equal(M.dockState(files, 'left').size, 264);
 });
 
 test('a drag stops where the other dock and the editor need their space', () => {

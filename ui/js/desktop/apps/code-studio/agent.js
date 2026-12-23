@@ -38,8 +38,11 @@
         }).join('');
         const tasks = [['explain', 'ai-explain', tr('codeStudio.explain', 'Explain')], ['tests', 'ai-test', tr('codeStudio.generateTests', 'Tests')],
             ['comments', 'ai-document', tr('codeStudio.generateComments', 'Comments')], ['refactor', 'ai-edit', tr('codeStudio.refactor', 'Refactor')]];
-        const quickActions = `<div class="cs-quick-actions">${tasks.map(([id, icon, label]) =>
+        // An empty chat offers the four tasks with their names. Once there is a conversation they stay at hand in the field below.
+        const quickActions = messages ? '' : `<div class="cs-quick-actions">${tasks.map(([id, icon, label]) =>
             `<button type="button" class="cs-quick-action cs-row" data-code-action="${id}">${csIcon(icon, 15)}<span class="cs-row-label">${esc(label)}</span></button>`).join('')}</div>`;
+        const taskButtons = !messages ? '' : tasks.map(([id, icon, label]) =>
+            `<button type="button" class="cs-iconbtn" data-code-action="${id}" aria-label="${esc(label)}">${csIcon(icon, 15)}</button>`).join('');
         const welcome = `<div class="cs-agent-welcome"><p>${esc(tr('codeStudio.agentWelcome', 'Ask about this project or give a task. Aura sees the open file and your selection.'))}</p>${quickActions}</div>`;
 
         const pending = state.pendingSuggestion;
@@ -64,7 +67,7 @@
         <form class="cs-agent-form" data-agent-form>
             <div class="cs-agent-context" data-agent-context></div>
             <textarea name="message" rows="1" autocomplete="off" spellcheck="false" enterkeyhint="send" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}">${esc(state.agentDraft || '')}</textarea>
-            <div class="cs-agent-tools"><span class="cs-agent-space"></span>
+            <div class="cs-agent-tools">${taskButtons}<span class="cs-agent-space"></span>
                 ${window.AuraDictation ? window.AuraDictation.buttonMarkup({ target: '[name="message"]', scope: '[data-agent-form]' }) : ''}
                 ${send}
             </div>
@@ -162,9 +165,11 @@
         const panel = viewHost('aura');
         if (!panel) return;
         panel.querySelectorAll('[data-code-action]').forEach(button => {
-            const reason = unavailableReason(button.dataset.codeAction);
-            button.disabled = !!reason;
-            setAttribute(button, 'title', reason || null);
+            const id = button.dataset.codeAction;
+            const label = button.getAttribute('aria-label'); // only the buttons without a written name have one
+            const reason = unavailableReason(id);
+            button.disabled = !!reason || state.agentBusy;
+            setAttribute(button, 'title', label ? titleWithReason(label, id) : reason || null);
         });
     }
 

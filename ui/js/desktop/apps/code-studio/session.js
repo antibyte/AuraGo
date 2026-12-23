@@ -45,15 +45,19 @@
         state.activeTabIndex = state.openTabs.length && Number.isInteger(active) ? Math.min(Math.max(active, 0), state.openTabs.length - 1) : -1;
     }
 
-    function storedState() {
-        try {
-            const value = JSON.parse(localStorage.getItem(LAYOUT_MODEL.STATE_KEY) || 'null');
-            return value && typeof value === 'object' ? value : {};
-        } catch (_) {
-            return {};
-        }
+    // What is stored about the tabs of the local workspace, also when only version 1 is there.
+    function storedTabs() {
+        const saved = LAYOUT_MODEL.readState(localStorage, 0) || {};
+        return {
+            openTabs: Array.isArray(saved.openTabs) ? saved.openTabs : [],
+            activeTabIndex: Number.isInteger(saved.activeTabIndex) ? saved.activeTabIndex : -1,
+            recentFiles: Array.isArray(saved.recentFiles) ? saved.recentFiles : [],
+            split: saved.split || null
+        };
     }
 
+    // The docks can be moved while a workspace still opens. Its list of tabs is not complete then, so what is stored about the
+    // tabs stays as it is until workspaceReady().
     function saveState() {
         if (!state || !state.layout) return;
         const openPaths = normalizePersistedPaths(state.openTabs.filter(tab => !isVirtualTab(tab)));
@@ -61,18 +65,12 @@
         const pinnedTabs = state.openTabs.filter(tab => tab.pinned && isSourceTab(tab)).map(tab => tab.path);
         const activeIndex = openPaths.length ? Math.max(0, openPaths.indexOf(activeTab()?.path)) : -1;
         const split = splitStatePayload();
-        workspaceSaveSession({ openTabs: openPaths, pinnedTabs, activeTabIndex: activeIndex, recentFiles: recentPaths, split });
-        const payload = Object.assign(LAYOUT_MODEL.serialize(state.layout), {
+        state.saveWaits = !state.booted;
+        if (state.booted) workspaceSaveSession({ openTabs: openPaths, pinnedTabs, activeTabIndex: activeIndex, recentFiles: recentPaths, split });
+        // The tabs belong to the workspace. An SSH workspace must not replace the ones of the local workspace here.
+        const payload = Object.assign(LAYOUT_MODEL.serialize(state.layout), !state.booted || workspaceIsRemote() ? storedTabs() : {
             openTabs: openPaths.map(path => ({ path })), activeTabIndex: activeIndex, recentFiles: recentPaths, split
         });
-        // The tabs belong to the workspace. An SSH workspace must not replace the ones of the local workspace here.
-        if (workspaceIsRemote()) {
-            const local = storedState();
-            payload.openTabs = Array.isArray(local.openTabs) ? local.openTabs : [];
-            payload.activeTabIndex = Number.isInteger(local.activeTabIndex) ? local.activeTabIndex : -1;
-            payload.recentFiles = Array.isArray(local.recentFiles) ? local.recentFiles : [];
-            payload.split = local.split || null;
-        }
         if (state.editorFontSize !== DEFAULT_EDITOR_FONT_SIZE) Object.assign(payload, { editorFontSize: state.editorFontSize, editorZoomExplicit: true });
         if (Object.keys(state.runEntries).length) payload.runEntries = state.runEntries;
         if (Object.keys(state.projectNames).length) payload.projectNames = state.projectNames;
