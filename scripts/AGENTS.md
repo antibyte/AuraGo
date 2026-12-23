@@ -234,7 +234,9 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   frames and event-driven flashes in both camera views there as well. Cover
   the grouped scout rifle, pistol swaps, lens order and a missing barrel. Verify
   both renderers' light volume updates and disposal, GPU cancellation, changed index
-  uploads and display-limited quality there. Check depth reconstruction and
+  uploads and display-limited quality there. Check the automatic ray budgets,
+  sparse bounce admission, filter and resolution recovery, and fixed Ultra.
+  Check depth reconstruction and
   millimetre separation under both camera projections. Check both exterior ladder orientations
   for players and bots in the specialist suite. Check both directions through
   wells and stairs, including physical sight separation between floors.

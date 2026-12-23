@@ -118,7 +118,12 @@ fn phase(c: f32, g: f32) -> f32 {
 }
 fn luminance(c: vec3f) -> f32 { return dot(c,vec3f(0.2126,0.7152,0.0722)); }
 
-@compute @workgroup_size(8,8,1) fn inject(@builtin(global_invocation_id) id: vec3u) {
+@compute @workgroup_size(8,8,1) fn inject(@builtin(global_invocation_id) tid: vec3u) {
+    // Four groups cover 32 columns. Keep (x+y) mod 4 constant within
+    // each group so its lanes trace the same lamp, sun or sky phase.
+    // The true column still drives the noise, history and light schedule.
+    let offset=((tid.x>>3u)+4u-(tid.y&3u))&3u;
+    let id=vec3u((tid.x & ~31u)+(tid.x&7u)*4u+offset,tid.yz);
     if(any(id.xy>=FOG_SIZE.xy)){return;}
     let random=fogRandom(id);
     let uv=fogColumn(id.xy);
@@ -357,7 +362,7 @@ export function createFog(device, frameLayout, { sky }) {
         pass.dispatchWorkgroups(x, y);
         pass.setPipeline(inject);
         pass.setBindGroup(1, injects[side]);
-        pass.dispatchWorkgroups(x, y, SIZE[2]);
+        pass.dispatchWorkgroups(Math.ceil(SIZE[0] / 32) * 4, y, SIZE[2]);
         pass.setPipeline(integrate);
         pass.setBindGroup(0, gatherGroup);
         pass.dispatchWorkgroups(x, y);

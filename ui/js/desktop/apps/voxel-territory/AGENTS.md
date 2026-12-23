@@ -846,8 +846,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   (new profile default). Persist only the choice. Sample active gameplay at the real
   frame cadence. Ignore pauses, menus and the worst frame of each sample.
   Allow three slow samples before downgrading, two for severe sustained
-  pressure on hardware and one for severe pressure on software. Reduce resolution before
-  dropping effects and wait for sustained recovery before increasing quality.
+  pressure on hardware and one for severe pressure on software. On ray-traced Ultra,
+  reduce diffuse samples first. Otherwise reduce resolution before dropping
+  effects. Wait for sustained recovery before increasing quality.
   Keep HUD text at display resolution and gameplay independent of rendering.
   Persist `showFps` as an opt-in boolean. In play and Spectate, show the measured
   frame rate under the clock on every quality setting. Reuse the controller's
@@ -882,6 +883,15 @@ return only in a later menu, at most three times. The gate reads the display rat
 from the quick frames: a capped display (32 Hz over remote desktop) must not end
 the rays. A manual Ultra always traces.
 
+Automatic uses a separate ladder while the gate is open. Try full detail, then
+sparse bounces at the same size, then smaller distinct sizes with sparse bounces.
+Shorten the filter (`fast`) only at the smallest size. Sustained sub-20 FPS
+after sparse bounces may skip straight to that last budget. Never use that
+saving to admit an adapter. Recover in reverse order.
+The gate still rejects exceptionally slow frames. Manual Ultra, the first frame
+without history, a turn over five degrees and the onset of a blast use full
+bounces. Inspect `graphics.bounce` for the submitted WebGPU mode.
+
 - `ray-shapes.js` turns the outer faces of a voxel model into a few axis-aligned
   boxes with the same volume. It also builds the threaded box trees.
 - `ray-scene.js` reads the boxes of the Three scene on the CPU. It keeps a
@@ -913,10 +923,11 @@ Pass order in `gpu-ultra.js` `render()`:
    hands. The emission alpha carries the motion slot.
 4. `motion` writes the motion vectors and the history masks.
 5. `direct` finds sun and lamp visibility. Group 3 carries the windows.
-6. `diffuse` traces half the pixels per dispatch.
+6. `diffuse` traces one in two or one in four surface pixels per dispatch.
 7. `specular` traces mirror rays for smooth surfaces.
 8. `denoise direct`: temporal, then a-trous steps 1 and 2.
-9. `denoise diffuse`: temporal, then a-trous steps 1, 2, 4 and 8.
+9. `denoise diffuse`: temporal, then a-trous steps 1, 2, 4 and 8. Only `fast`
+   stops after 2. Both paths write history first and finish in `bounce[0]`.
 10. `denoise specular`: temporal, then spatial.
 11. `resolve` turns the filtered light and the materials into linear light.
 12. `glass` draws panes (painted water is skipped), hand lenses and sparks.
@@ -939,10 +950,12 @@ Contracts:
 - The motion matrix slot travels as half-float bits in the alpha of the emission
   target. The G-buffer writes `u32(emission.w) + 1024` (`gpu-surfaces.js`).
   `motion` reads the bits, subtracts 1024 and treats 0 as no slot (`gpu-denoise.js`).
-- Diffuse rays take turns like the squares of a chessboard. Each invocation serves
-  two neighbours. A waiting pixel stores alpha -2. Water stores alpha -1 and is
-  traced on every frame. The temporal filter fills in the waiting pixels
-  (`gpu-raylight.js`).
+- Keep the diffuse pipeline's `STRIDE` (2 or 4) and dispatch width in sync.
+  Stagger rows by half a period so waiting pixels (alpha -2) have an axial
+  neighbour for the temporal filter. Water (alpha -1) traces every pixel every
+  frame. Keep direct light and specular resolution independent of this choice.
+- Fog injection assigns four workgroups to each 32-column block. Each group
+  shares one light phase. Use the remapped cell for noise, history and writes.
 - The water surface is not in the ray scene. Transparent meshes are skipped, and
   so are meshes that are neither boxes nor casters (`ray-scene.js`).
   The water plane in `scene.js` casts no shadow. Water is shaded in the

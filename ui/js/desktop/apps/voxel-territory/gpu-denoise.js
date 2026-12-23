@@ -272,7 +272,7 @@ export const temporalDiffuseShader = head + histories + /* wgsl */ `
     }
     mean/=max(samples,1.);
     let spread=sqrt(max(square/max(samples,1.)-mean*mean,vec3f(0)));
-    // Another pixel's turn: the four neighbours have rays. They count for less.
+    // Another pixel's turn: gather the available axial rays with less weight.
     var share=1.;
     if(own.a<0.){
         let n=normalize(stored.xyz*2.-1.);
