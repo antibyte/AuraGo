@@ -30,6 +30,7 @@ This folder owns the Ansible, Browser Automation and browser-egress Dockerfiles,
 - The Engine API builds `Dockerfile.code-studio` with the classic builder, and a release install sends it without other files: no heredocs, `RUN --mount`, `ADD --checksum` or `COPY` from the context outside the marked stage.
 - Every download in `Dockerfile.code-studio` is checked against a pinned hash or the Go checksum database before it is unpacked, each layer starts its tool, and the last one lets the three debug adapters answer `initialize` as `developer`. A new version needs its new hash in the same change. No tool is loaded when a container runs.
 - The debuggers are `dlv` in `/usr/local/bin` and, below `/opt/aurago-debug`, `debugpy/` (a `PYTHONPATH` entry), `js-debug/src/dapDebugServer.js` and `delve/licenses/`. `codeStudioDebugAdapterPaths` (`internal/server/code_studio_tools.go`) holds the same paths. They stay out of the runtime probe (`internal/desktop/code_container.go`): `GET /api/code-studio/tools` reports `image_outdated`, and a container is never recreated because a debugger is missing.
+- The Code Studio image has no `sudo`: its containers run with `no-new-privileges`, so it could never work. Users install into their home folder. Verify `TestCodeStudioDockerfileHasNoSudo`.
 - `tini` is the first process of the Code Studio image. In a custom image without an init, ended processes that lost their parent stay as zombies until the container stops.
 
 ## Work Guidance

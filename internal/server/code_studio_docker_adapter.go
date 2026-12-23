@@ -21,6 +21,8 @@ type codeStudioDockerAdapter struct {
 	logger *slog.Logger
 }
 
+var _ desktop.CodeContainerImages = codeStudioDockerAdapter{}
+
 const legacyLocalCodeStudioImage = "aurago/code-studio:latest"
 const publishedCodeStudioImage = "ghcr.io/antibyte/aurago-code-studio:latest"
 const runtimeFallbackCodeStudioImage = "aurago/code-studio-runtime:latest"
@@ -177,17 +179,30 @@ func (a codeStudioDockerAdapter) refreshPublishedCodeStudioImage(ctx context.Con
 }
 
 func (a codeStudioDockerAdapter) imageExists(ctx context.Context, image string) (bool, error) {
+	_, exists, err := a.LocalImage(ctx, image)
+	return exists, err
+}
+
+// LocalImage is part of desktop.CodeContainerImages.
+func (a codeStudioDockerAdapter) LocalImage(ctx context.Context, image string) (desktop.CodeDockerImage, bool, error) {
 	data, code, err := tools.DockerRequestContext(ctx, a.cfg, "GET", "/images/"+url.PathEscape(image)+"/json", "")
 	if err != nil {
-		return false, fmt.Errorf("inspect code studio image %s: %w", image, err)
-	}
-	if code == 200 {
-		return true, nil
+		return desktop.CodeDockerImage{}, false, fmt.Errorf("inspect code studio image %s: %w", image, err)
 	}
 	if code == 404 {
-		return false, nil
+		return desktop.CodeDockerImage{}, false, nil
 	}
-	return false, fmt.Errorf("inspect code studio image %s returned HTTP %d: %s", image, code, strings.TrimSpace(string(data)))
+	if code != 200 {
+		return desktop.CodeDockerImage{}, false, fmt.Errorf("inspect code studio image %s returned HTTP %d: %s", image, code, strings.TrimSpace(string(data)))
+	}
+	var found struct {
+		ID     string `json:"Id"`
+		Config struct{ Env []string }
+	}
+	if err := json.Unmarshal(data, &found); err != nil {
+		return desktop.CodeDockerImage{}, false, fmt.Errorf("parse code studio image %s: %w", image, err)
+	}
+	return desktop.CodeDockerImage{ID: found.ID, Env: found.Config.Env}, true, nil
 }
 
 func (a codeStudioDockerAdapter) buildDefaultImage(ctx context.Context, image string) error {
@@ -283,7 +298,7 @@ func (a codeStudioDockerAdapter) ContainerAction(ctx context.Context, container,
 }
 
 func (a codeStudioDockerAdapter) ExecContainer(ctx context.Context, container string, cmd []string, user string, timeout time.Duration) (desktop.CodeDockerExecResult, error) {
-	result, err := a.exec(ctx, container, cmd, user, timeout)
+	result, err := a.exec(ctx, container, cmd, user, nil, timeout)
 	if err != nil {
 		return desktop.CodeDockerExecResult{}, err
 	}

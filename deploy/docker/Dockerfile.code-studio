@@ -106,7 +106,6 @@ RUN apt-get update \
         python3-pytest \
         python3-venv \
         ripgrep \
-        sudo \
         tini \
         unzip \
     && rm -rf /var/lib/apt/lists/* \
@@ -205,9 +204,7 @@ RUN if getent passwd 1000 >/dev/null; then \
         useradd -m -u 1000 -g developer -s /bin/bash developer; \
     fi \
     && mkdir -p "$WORKSPACE" /home/developer/.npm /home/developer/.cache \
-    && chown -R developer:developer "$WORKSPACE" /home/developer \
-    && echo "developer ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/developer \
-    && chmod 0440 /etc/sudoers.d/developer
+    && chown -R developer:developer "$WORKSPACE" /home/developer
 
 USER developer
 WORKDIR /workspace

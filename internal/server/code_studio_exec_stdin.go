@@ -74,6 +74,7 @@ func (a codeStudioDockerAdapter) ExecWithStdin(ctx context.Context, containerID 
 		"AttachStdout": true,
 		"AttachStderr": true,
 		"Cmd":          cmd,
+		"Env":          codeStudioContainerEnv(ctx, a.cfg, containerID),
 		"Tty":          false,
 	})
 	if err != nil {

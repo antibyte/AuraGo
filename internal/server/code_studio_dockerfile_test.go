@@ -77,6 +77,15 @@ func TestCodeStudioDockerfileChecksWhatItDownloads(t *testing.T) {
 	}
 }
 
+// The container has no-new-privileges, so a sudo in the image only promises what never works.
+func TestCodeStudioDockerfileHasNoSudo(t *testing.T) {
+	for _, instruction := range codeStudioDockerfileInstructions(readCodeStudioDockerfile(t)) {
+		if regexp.MustCompile(`(^|[ /])sudo(ers)?([ ./]|$)`).MatchString(instruction) {
+			t.Errorf("the image offers sudo: %.200s", instruction)
+		}
+	}
+}
+
 func TestCodeStudioDockerfileHasDebuggersAndPytest(t *testing.T) {
 	dockerfile := readCodeStudioDockerfile(t)
 	for _, want := range []string{

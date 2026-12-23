@@ -311,7 +311,7 @@ func (s *CodeContainerService) createCodeStudioContainerLocked(ctx context.Conte
 	createdID, err := s.docker.CreateContainer(ctx, CodeDockerCreateRequest{
 		Name:        codeContainerName,
 		Image:       image,
-		Env:         codeContainerEnv(),
+		Env:         s.newContainerEnv(ctx, image),
 		Ports:       map[string]string{},
 		Volumes:     []string{codeWorkspaceDir + ":" + codeWorkspaceInContainer},
 		Cmd:         []string{"sleep", "infinity"},
@@ -807,15 +807,6 @@ func codeContainerMatches(container CodeDockerContainer) bool {
 		}
 	}
 	return false
-}
-
-func codeContainerEnv() []string {
-	return []string{
-		"HOME=/home/developer",
-		"USER=developer",
-		"GOPATH=/home/developer/go",
-		"CARGO_HOME=/usr/local/cargo",
-	}
 }
 
 func codeStudioImage(cfg CodeStudioConfig) string {

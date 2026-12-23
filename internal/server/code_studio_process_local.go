@@ -223,18 +223,7 @@ func (a codeStudioDockerAdapter) createCodeStudioExec(ctx context.Context, conta
 // codeStudioProcessEnv are the variables of a managed process. A variable of the caller
 // replaces a default; none can replace the tag.
 func codeStudioProcessEnv(spec codeStudioProcessSpec) []string {
-	env := make([]string, 0, len(spec.Env)+3)
-	for _, preset := range []string{"GOTOOLCHAIN=local", "TERM=xterm-256color"} {
-		name, _, _ := strings.Cut(preset, "=")
-		replaced := false
-		for _, entry := range spec.Env {
-			replaced = replaced || strings.HasPrefix(entry, name+"=")
-		}
-		if !replaced {
-			env = append(env, preset)
-		}
-	}
-	return append(append(env, spec.Env...), codeStudioSessionEnv+"="+spec.Tag)
+	return append(joinCodeStudioEnv([]string{"GOTOOLCHAIN=local", "TERM=xterm-256color"}, spec.Env), codeStudioSessionEnv+"="+spec.Tag)
 }
 
 func codeStudioProcessSize(spec codeStudioProcessSpec) (cols, rows int) {
@@ -264,6 +253,7 @@ func (a codeStudioDockerAdapter) StartProcess(ctx context.Context, containerID s
 	if err != nil {
 		return nil, err
 	}
+	spec.Env = joinCodeStudioEnv(codeStudioContainerEnv(ctx, a.cfg, containerID), spec.Env)
 	execID, err := a.createCodeStudioExec(ctx, containerID, "process exec", codeStudioProcessPayload(spec, tag.Nonce))
 	if err != nil {
 		return nil, codeStudioDockerStartError(ctx, err)

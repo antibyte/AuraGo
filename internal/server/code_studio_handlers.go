@@ -1379,10 +1379,10 @@ func parsePositiveInt(raw string, fallback int) int {
 }
 
 func (a codeStudioDockerAdapter) Exec(ctx context.Context, containerID string, cmd []string, timeout time.Duration) (codeStudioExecResult, error) {
-	return a.exec(ctx, containerID, cmd, "", timeout)
+	return a.exec(ctx, containerID, cmd, "", codeStudioContainerEnv(ctx, a.cfg, containerID), timeout)
 }
 
-func (a codeStudioDockerAdapter) exec(ctx context.Context, containerID string, cmd []string, user string, timeout time.Duration) (codeStudioExecResult, error) {
+func (a codeStudioDockerAdapter) exec(ctx context.Context, containerID string, cmd []string, user string, env []string, timeout time.Duration) (codeStudioExecResult, error) {
 	if timeout <= 0 || timeout > codeStudioMaxExecTime {
 		timeout = codeStudioMaxExecTime
 	}
@@ -1396,6 +1396,9 @@ func (a codeStudioDockerAdapter) exec(ctx context.Context, containerID string, c
 	}
 	if strings.TrimSpace(user) != "" {
 		payload["User"] = strings.TrimSpace(user)
+	}
+	if len(env) > 0 {
+		payload["Env"] = env
 	}
 	body, _ := json.Marshal(payload)
 	data, code, err := tools.DockerRequestContext(ctx, a.cfg, http.MethodPost, "/containers/"+url.PathEscape(containerID)+"/exec", string(body))

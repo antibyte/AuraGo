@@ -186,6 +186,13 @@ The Service owns authorization, read-only state, mutation locks and cache invali
   requires `node` but not `tsx`: a container without the TypeScript runner keeps
   working for every other language. Verify `TestCodeStudioNodeSampleWorkspace`
   and `TestDesktopCodeStudioNode`.
+- A new container gets `CARGO_HOME`, `RUSTUP_HOME` and `PATH` for a Rust in the home
+  folder (`CodeContainerRustEnv`), computed from the environment of its image. An image
+  with its own Rust keeps it, and `PATH` is never guessed. An older container is not
+  replaced for it: `codeStudioContainerEnv` in `internal/server` gives the same
+  variables to each process of the user. Verify `TestCodeContainerRustEnv`,
+  `TestCodeContainerGetsTheEnvironmentForRust` and
+  `TestCodeStudioProcessesFindRustInAnOldContainer`.
 - Managed probes and workspace scripts use non-login shells to retain the image
   PATH, including `/usr/local/go/bin`. Never rebuild a healthy image because a
   login profile hid its tools. Verify `TestCodeStudioRuntimeRequiresCCompiler`.

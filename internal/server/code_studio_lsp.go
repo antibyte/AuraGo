@@ -308,7 +308,9 @@ func codeStudioLSPExecPayload(cmd []string, nonce string) map[string]interface{}
 // StartLSP creates the exec and attaches its raw stream. The stream outlives
 // ctx; the bridge closes it.
 func (a codeStudioDockerAdapter) StartLSP(ctx context.Context, containerID string, cmd []string, nonce string) (codeStudioLSPStream, error) {
-	execID, err := a.createCodeStudioExec(ctx, containerID, "language server exec", codeStudioLSPExecPayload(cmd, nonce))
+	payload := codeStudioLSPExecPayload(cmd, nonce)
+	payload["Env"] = joinCodeStudioEnv(codeStudioContainerEnv(ctx, a.cfg, containerID), payload["Env"].([]string))
+	execID, err := a.createCodeStudioExec(ctx, containerID, "language server exec", payload)
 	if err != nil {
 		return nil, err
 	}

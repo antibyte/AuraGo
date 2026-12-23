@@ -282,7 +282,9 @@ func startCodeStudioTerminalSession(ctx context.Context, cfg tools.DockerConfig,
 	if err != nil {
 		return nil, fmt.Errorf("create terminal session tag: %w", err)
 	}
-	body, err := json.Marshal(codeStudioTerminalExecPayload(cmd, nonce))
+	payload := codeStudioTerminalExecPayload(cmd, nonce)
+	payload["Env"] = joinCodeStudioEnv(codeStudioContainerEnv(ctx, cfg, containerID), payload["Env"].([]string))
+	body, err := json.Marshal(payload)
 	if err != nil {
 		return nil, fmt.Errorf("encode code studio terminal exec: %w", err)
 	}
