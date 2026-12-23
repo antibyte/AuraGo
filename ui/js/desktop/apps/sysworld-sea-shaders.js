@@ -336,8 +336,15 @@ void main(){
     float bed=(swSeaFieldAt(under).y*2.0+swSeaFieldAt(under+vec2(2.4,1.7)).y+swSeaFieldAt(under-vec2(2.4,1.7)).y)*0.25;
     float aim=clamp(min(P.y-bed,thick*1.4),0.02,12.0);
     seenThick=aim;
-    float reach=1.0;
-    for(int i=0;i<3;i++){
+    // The bend dies away towards the border of the picture: past it nothing was drawn, and its last row would be
+    // drawn out into streaks.
+    float reach=0.0;
+    vec4 full=swSeaViewProj*vec4(P+bent*(aim/-bent.y),1.0);
+    if(full.w>0.01){
+      vec2 shift=full.xy/full.w*0.5+0.5-uv,room=mix(uv,1.0-uv,step(0.0,shift)),ease=smoothstep(vec2(0.0),abs(shift)*3.0+1e-4,room);
+      reach=ease.x*ease.y;
+    }
+    for(int i=0;i<3&&reach>0.02;i++){
       vec3 goal=P+bent*(aim*reach/-bent.y);
       vec4 c=swSeaViewProj*vec4(goal,1.0);
       vec2 tryUv=c.xy/c.w*0.5+0.5;
@@ -418,6 +425,22 @@ void main(){
   float Fh=0.02+0.98*pow(1.0-clamp(dot(V,H),0.0,1.0),5.0);
   vec3 tint=swSeaSunLight/max(max(swSeaSunLight.r,swSeaSunLight.g),max(swSeaSunLight.b,1e-3));
   vec3 spec=swSeaSunLight*mix(vec3(1.0),tint,0.7)*min(D*Fh*0.25/(LoH*LoH),5.0)*NoL*lit*smoothstep(-0.02,0.05,L.y);
+  // Far off, the facets are smaller than a pixel and their flashes would melt into one white sheet. There the path is
+  // told as single flashes over a glow in the colour of the sun: few at its rim, crowded at its heart.
+  float power=max(spec.r,max(spec.g,spec.b)),melt=smoothstep(0.03,0.3,footprint)*(1.0-onSand);
+  if(power>0.004&&melt>0.0){
+    float grain=footprint*sqrt(clamp(V.y,0.02,1.0)),level=log2(max(grain,0.02)*2.2),whole=floor(level);
+    float flick=0.0;
+    for(int i=0;i<2;i++){
+      vec2 q=P.xz/exp2(whole+float(i));
+      float n=swSeaValue(q+swSeaClock*vec2(0.55,-0.38))*0.5+swSeaValue(q.yx*1.31-swSeaClock*vec2(0.47,0.62)+float(i)*19.0)*0.5;
+      flick=i==0?n:mix(flick,n,smoothstep(0.3,0.7,level-whole));
+    }
+    float crowd=power/(power+0.55),edge=mix(0.82,0.45,crowd);
+    float flash=smoothstep(edge-0.05,edge+0.07,flick);
+    vec3 glowing=spec/power*(tint*0.40*crowd+flash*(0.3+2.3*crowd));
+    spec=mix(spec,glowing*min(1.0,max(swSeaSunLight.r,swSeaSunLight.b)),melt);
+  }
   color+=spec*surface*(onSand>0.5?0.25:1.0);
 
   // ---- foam ----

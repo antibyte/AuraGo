@@ -116,7 +116,10 @@ void main(){
   float column = clamp(P.y - floor0.y, 0.0, 3.0);
   // shift the picture by the bent ray; keep the straight one where that would grab something above the water
   vec4 c = wViewProj * vec4(P + vec3(-N.x, 0.0, -N.z) * (0.6 * min(column, 1.0)), 1.0);
-  vec2 ruv = clamp(c.xy / c.w * 0.5 + 0.5, vec2(0.001), vec2(0.999));
+  // the shift dies away towards the border of the picture, or its last row would be drawn out into streaks
+  vec2 shift = c.xy / c.w * 0.5 + 0.5 - uv, room = mix(uv, 1.0 - uv, step(0.0, shift));
+  vec2 ease = smoothstep(vec2(0.0), abs(shift) * 3.0 + 1e-4, room);
+  vec2 ruv = clamp(uv + shift * ease.x * ease.y, vec2(0.001), vec2(0.999));
   float d1 = texture(swWDepth, ruv).r;
   vec3 floorP = swWorldAt(ruv, d1);
   if (floorP.y > P.y - 0.01) { ruv = uv; floorP = floor0; d1 = d0; }
