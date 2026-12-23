@@ -518,7 +518,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         contacts.length = 0;
         const dt = clamp(clock - last, 0, 0.1);
         last = clock;
-        const { level, scale, rays, bounce } = graphics.frame(
+        const { level, scale, rays, tier } = graphics.frame(
             options.quality,
             clock,
             canvas.clientWidth,
@@ -527,6 +527,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
             menu || !!s.aerial,
             gpu?.frameMillis(),
             !options.comic && gpu?.traceable(),
+            !options.comic && gpu?.requestRays,
         );
         resize(level, scale);
         const reset =
@@ -777,7 +778,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         if (gpu) {
             try {
                 gpu.draw(scene, camera, overlay, hud, sun, lamp, mat, world, soot.texture, post?.uniforms,
-                    reduced ? 0 : t, level, scale, started, options.comic, options.quality === AUTO, rays, bounce);
+                    reduced ? 0 : t, level, scale, started, options.comic, options.quality === AUTO, rays, tier);
             } catch (error) {
                 webgl(error);
             }
@@ -837,8 +838,9 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
             return { x, y, z, yaw: -camera.rotation.y - Math.PI / 2, pitch: camera.rotation.x };
         },
         ready: () => !gpu || gpu.ready(),
+        refresh: now => graphics.refresh(now),
         frameRate: () => graphics.frameRate(),
         suspend() { graphics.suspend(); gpu?.reset(); },
-        graphics: () => ({ ...graphics.status(), ...(gpu?.status() ?? { backend: 'WebGL 2' }) }),
+        graphics: () => ({ ...graphics.status(), ...(gpu?.status() ?? { backend: 'WebGL 2', rayAvailable: false }) }),
     };
 }

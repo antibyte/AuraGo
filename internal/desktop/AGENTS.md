@@ -277,6 +277,10 @@ Keep temporary files private and clean them on failure.
 
 `go test ./internal/desktop` and server Desktop archive/read-only tests.
 
+### Fritz Deluxe
+
+- Keep `fritz-deluxe` as an independent built-in communication app with `fritz` and `fritzbox` launcher aliases. Availability is independent of the FRITZ!Box agent tools and widget. The server owns operator access and the router profile. Verify with `go test ./internal/desktop` and `TestDesktopFritzDeluxeShellBrowser` in `ui`.
+
 ## Child DOX Index
 
 - `pets_assets/AGENTS.md` owns OpenPets sprites, licensing and asset validation.

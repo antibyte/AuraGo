@@ -404,6 +404,66 @@
    "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
   },
   {
+   "file": "char-l-1.webp",
+   "sha256": "7a607ae05ae25c66669fd0759dc965c169b9550449cd6a22819239e4779897a1",
+   "bytes": 258004,
+   "prompt": "Create an original production PNG character expression sheet for an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). The attached reference image shows the rendering style to match exactly (airbrush technique, lighting, level of detail, a bust on a transparent background). Draw the NEW character described below, not the one in the reference. Asset: expression sheet of ONE character. Exactly 4 cells, precisely arranged in a regular 2-column by 2-row grid, every cell exactly the same size, no visible cell borders. Every cell shows the SAME character as a bust (head, shoulders and upper chest, hands not visible) with identical design, clothing, accessories, colours, size and position in all four cells, in three-quarter view facing slightly to the right and looking at the viewer. Only the facial expression changes: cell 1 (top left) calm and attentive; cell 2 (top right) speaking, mouth open in mid-sentence; cell 3 (bottom left) pleased, a warm grandmotherly laugh with a dangerous twinkle; cell 4 (bottom right) annoyed, a stern scolding stare over the nose. In each cell the bust is horizontally centred, the top of the head stays a little below the top of the cell, and the bust is cut off cleanly by the bottom edge of its cell without touching the side edges. Square image. Character: a feared human pirate matriarch in her seventies, grandmotherly and round, silver hair in a bun held by a screwdriver, small round brass goggles pushed up on the forehead, rosy cheeks, a flowered kitchen apron with grenades in its pocket worn over an oil-stained olive flight suit, a pearl necklace Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork; not a painted checkerboard, not white, not black, no solid colour). No mist, no glow backdrop, no fog, no gradient, no floor, no cast shadow, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking.",
+   "tool": "Codex CLI image generation",
+   "source": "char-l-1.png",
+   "sourceSha256": "1aa7483ed4826efd5d57315ce91bb9f1afee7c328e735ecf788781d3b35a1e7c",
+   "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
+  },
+  {
+   "file": "char-l-2.webp",
+   "sha256": "521388e0a5cf60f70714be665ab5ea0402dce1debbba46882ca615864b523c44",
+   "bytes": 330066,
+   "prompt": "Create an original production PNG character expression sheet for an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). The attached reference image shows the rendering style to match exactly (airbrush technique, lighting, level of detail, a bust on a transparent background). Draw the NEW character described below, not the one in the reference. Asset: expression sheet of ONE character. Exactly 4 cells, precisely arranged in a regular 2-column by 2-row grid, every cell exactly the same size, no visible cell borders. Every cell shows the SAME character as a bust (head, shoulders and upper chest, hands not visible) with identical design, clothing, accessories, colours, size and position in all four cells, in three-quarter view facing slightly to the right and looking at the viewer. Only the facial expression changes: cell 1 (top left) calm and attentive; cell 2 (top right) speaking, mouth open in mid-sentence; cell 3 (bottom left) pleased, a grinding metal grin; cell 4 (bottom right) annoyed, a roaring rage with sparks from the jaw. In each cell the bust is horizontally centred, the top of the head stays a little below the top of the cell, and the bust is cut off cleanly by the bottom edge of its cell without touching the side edges. Square image. Character: a gigantic GORR warlord (hulking species as in the reference): grey-brown scarred hide, four small burning eyes, the whole lower jaw replaced by a massive welded iron jaw with rust streaks and rivets, a ship's anchor chain across the chest, shoulder plates cut from red-and-white striped hull metal Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork; not a painted checkerboard, not white, not black, no solid colour). No mist, no glow backdrop, no fog, no gradient, no floor, no cast shadow, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking.",
+   "tool": "Codex CLI image generation",
+   "source": "char-l-2.png",
+   "sourceSha256": "e0c18d7a10917ddd56cc57d62e00847431c803be102ce65f1649a1fa953e7351",
+   "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
+  },
+  {
+   "file": "char-l-3.webp",
+   "sha256": "762b901fb3db76abd7e95ffe134e0c536803d86219b6af25ed76c7875620d96b",
+   "bytes": 339976,
+   "prompt": "Create an original production PNG character expression sheet for an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). The attached reference image shows the rendering style to match exactly (airbrush technique, lighting, level of detail, a bust on a transparent background). Draw the NEW character described below, not the one in the reference. Asset: expression sheet of ONE character. Exactly 4 cells, precisely arranged in a regular 2-column by 2-row grid, every cell exactly the same size, no visible cell borders. Every cell shows the SAME character as a bust (head, shoulders and upper chest, hands not visible) with identical design, clothing, accessories, colours, size and position in all four cells, in three-quarter view facing slightly to the right and looking at the viewer. Only the facial expression changes: cell 1 (top left) calm and attentive; cell 2 (top right) speaking, mouth open in mid-sentence; cell 3 (bottom left) pleased, an amused haughty tilt of the head; cell 4 (bottom right) annoyed, mandibles spread, eyes glowing. In each cell the bust is horizontally centred, the top of the head stays a little below the top of the cell, and the bust is cut off cleanly by the bottom edge of its cell without touching the side edges. Square image. Character: a regal CHITARI queen (insect-like species as in the reference): iridescent emerald and gold chitin, a tall crown-like head crest, large faceted violet eyes, delicate mandibles, a high collar made of polished mine casings with small red lamps, silk veils in dark purple Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork; not a painted checkerboard, not white, not black, no solid colour). No mist, no glow backdrop, no fog, no gradient, no floor, no cast shadow, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking.",
+   "tool": "Codex CLI image generation",
+   "source": "char-l-3.png",
+   "sourceSha256": "f65cdaaa505a60997d84947d8129fa6a6b3fed7d4943af85be6292a0de481216",
+   "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
+  },
+  {
+   "file": "char-l-4.webp",
+   "sha256": "6b5d99843fc597e0dd162ecfb4225207980967da7ba33fdc28838d9d0d30b996",
+   "bytes": 368352,
+   "prompt": "Create an original production PNG character expression sheet for an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). The attached reference image shows the rendering style to match exactly (airbrush technique, lighting, level of detail, a bust on a transparent background). Draw the NEW character described below, not the one in the reference. Asset: expression sheet of ONE character. Exactly 4 cells, precisely arranged in a regular 2-column by 2-row grid, every cell exactly the same size, no visible cell borders. Every cell shows the SAME character as a bust (head, shoulders and upper chest, hands not visible) with identical design, clothing, accessories, colours, size and position in all four cells, in three-quarter view facing slightly to the right and looking at the viewer. Only the facial expression changes: cell 1 (top left) calm and attentive; cell 2 (top right) speaking, mouth open in mid-sentence; cell 3 (bottom left) pleased, a triumphant laugh with open beak; cell 4 (bottom right) annoyed, a piercing furious look, crest raised. In each cell the bust is horizontally centred, the top of the head stays a little below the top of the cell, and the bust is cut off cleanly by the bottom edge of its cell without touching the side edges. Square image. Character: a proud AVENI storm captain (bird-like species as in the reference): snow-white feathers with electric-blue tips, a tall windswept crest, a curved ivory beak, bright yellow eyes with a thin scar through one, a silver-grey long coat with copper coils on the shoulders that carry tiny sparks Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork; not a painted checkerboard, not white, not black, no solid colour). No mist, no glow backdrop, no fog, no gradient, no floor, no cast shadow, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking.",
+   "tool": "Codex CLI image generation",
+   "source": "char-l-4.png",
+   "sourceSha256": "ca206273e4a1e75b05bd3af9d7374c22bd7554f1aaa87bbc9dd7ec50de76b941",
+   "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
+  },
+  {
+   "file": "char-l-5.webp",
+   "sha256": "b436710e5285b7ed134a408160f18f0a0b4c9a07ed115991c2d8ec12169cbf20",
+   "bytes": 277458,
+   "prompt": "Create an original production PNG character expression sheet for an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). The attached reference image shows the rendering style to match exactly (airbrush technique, lighting, level of detail, a bust on a transparent background). Draw the NEW character described below, not the one in the reference. Asset: expression sheet of ONE character. Exactly 4 cells, precisely arranged in a regular 2-column by 2-row grid, every cell exactly the same size, no visible cell borders. Every cell shows the SAME character as a bust (head, shoulders and upper chest, hands not visible) with identical design, clothing, accessories, colours, size and position in all four cells, in three-quarter view facing slightly to the right and looking at the viewer. Only the facial expression changes: cell 1 (top left) calm and attentive; cell 2 (top right) speaking, mouth open in mid-sentence; cell 3 (bottom left) pleased, a faint polite smile; cell 4 (bottom right) annoyed, eyes narrowed and burning red, the crack glowing. In each cell the bust is horizontally centred, the top of the head stays a little below the top of the cell, and the bust is cut off cleanly by the bottom edge of its cell without touching the side edges. Square image. Character: an elegant SYNTH assassin (android species): a white porcelain face with one long golden repaired crack in kintsugi style, glowing rose-coloured eyes, a sleek black hood, a high-necked midnight-blue suit with silver seams, two tiny porcelain drones hovering near the shoulders Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork; not a painted checkerboard, not white, not black, no solid colour). No mist, no glow backdrop, no fog, no gradient, no floor, no cast shadow, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking.",
+   "tool": "Codex CLI image generation",
+   "source": "char-l-5.png",
+   "sourceSha256": "9d19556281e4b8cded9ec6adad1d007e26552556f93508aaea2c064ff3fb0c9f",
+   "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
+  },
+  {
+   "file": "char-l-6.webp",
+   "sha256": "459a5d093b97142d7ab711fc816195916830cd90be51ac05ffcf9267af07d866",
+   "bytes": 307652,
+   "prompt": "Create an original production PNG character expression sheet for an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). The attached reference image shows the rendering style to match exactly (airbrush technique, lighting, level of detail, a bust on a transparent background). Draw the NEW character described below, not the one in the reference. Asset: expression sheet of ONE character. Exactly 4 cells, precisely arranged in a regular 2-column by 2-row grid, every cell exactly the same size, no visible cell borders. Every cell shows the SAME character as a bust (head, shoulders and upper chest, hands not visible) with identical design, clothing, accessories, colours, size and position in all four cells, in three-quarter view facing slightly to the right and looking at the viewer. Only the facial expression changes: cell 1 (top left) calm and attentive; cell 2 (top right) speaking, mouth open in mid-sentence; cell 3 (bottom left) pleased, a serene unsettling smile of the eyes; cell 4 (bottom right) annoyed, the lantern flares, eyes white with wrath. In each cell the bust is horizontally centred, the top of the head stays a little below the top of the cell, and the bust is cut off cleanly by the bottom edge of its cell without touching the side edges. Square image. Character: a ghostly OSSARI abbot (squid-like species as in the reference): bone-white translucent skin with faint blue light under it, a tall dome head, long thin face tentacles like a beard, sunken black eyes with pale pinpoints of light, a heavy charcoal monk's hood and robe with silver embroidery, a small iron lantern with green flame hanging at the collar Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork; not a painted checkerboard, not white, not black, no solid colour). No mist, no glow backdrop, no fog, no gradient, no floor, no cast shadow, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking.",
+   "tool": "Codex CLI image generation",
+   "source": "char-l-6.png",
+   "sourceSha256": "8791d7485965416b3e3133c8c4c929ac5cb824344e64d93bf3d3f74f183d2efa",
+   "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
+  },
+  {
    "file": "goods-1.webp",
    "sha256": "e65b0dedf80ca3efe1b468843783b42760398d15718543e1024a1239a543edee",
    "bytes": 129312,
@@ -531,6 +591,26 @@
    "tool": "Codex CLI image generation",
    "source": "equip-7.png",
    "sourceSha256": "e0d01a964f4ab2a0eb6f4644b6f81a9b380e870a6d1bf87882cc8c38ba7ccf8a",
+   "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
+  },
+  {
+   "file": "equip-8.webp",
+   "sha256": "136d48dbc4a9335ef098dd9a500d0f5abd0b2f5b8bf3ece0e0f85bdea7b4b571",
+   "bytes": 106802,
+   "prompt": "Create an original production PNG icon sheet for an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). The attached reference image shows the rendering style, lighting, level of detail and object scale to match exactly; draw the NEW objects listed below. Asset: a sheet of ship equipment icons. Exactly 6 cells, precisely arranged in a regular 3-column by 2-row grid, read left to right then top to bottom, every cell exactly the same size, no visible cell borders. Each cell shows ONE item as a detailed, appetising object seen in three-quarter view from slightly above, centred, filling about 75 percent of its cell with fully transparent padding, never touching the cell edges: 1 MINING LASER: a stubby industrial mining laser head with a ribbed yellow-and-black striped housing and a glowing orange focusing crystal; 2 KETTLE CORE: a small reactor core shaped like a brass tea kettle with a glowing orange window, pipes and a pressure gauge; 3 RAM PROW: a massive rusty iron ram prow with welded teeth and red-and-white stripes; 4 BROOD RACK: a rack of three round mines made of iridescent green insect shell with small red lamps; 5 STORM COIL: a tall copper coil on a ceramic insulator with a crackling blue spark on top; 6 PORCELAIN DRONE: a small hovering white porcelain repair drone with golden crack lines and one rose-coloured eye. Consistent light from the upper left, consistent scale and outline across all six. 3:2 landscape image. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork; not a painted checkerboard, not white, not black, no solid colour). No mist, no glow backdrop, no fog, no gradient, no floor, no cast shadow, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking.",
+   "tool": "Codex CLI image generation",
+   "source": "equip-8.png",
+   "sourceSha256": "28ba80956710b4185f2b2f2dabe151eeec622ceb548ae13486a533504207d69d",
+   "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
+  },
+  {
+   "file": "equip-9.webp",
+   "sha256": "d35449824a47310ab04c368ffb899304ffcc9612fde8a373d92ac5fc482a53d9",
+   "bytes": 127940,
+   "prompt": "Create an original production PNG icon sheet for an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). The attached reference image shows the rendering style, lighting, level of detail and object scale to match exactly; draw the NEW objects listed below. Asset: a sheet of game item icons. Exactly 6 cells, precisely arranged in a regular 3-column by 2-row grid, read left to right then top to bottom, every cell exactly the same size, no visible cell borders. Each cell shows ONE item as a detailed, appetising object seen in three-quarter view from slightly above, centred, filling about 75 percent of its cell with fully transparent padding, never touching the cell edges: 1 ABBOT'S LANTERN: an old iron lantern with a ghostly green flame and silver ornaments; 2 ORE CHUNK: a rough brown rock chunk with bright rusty-orange metal veins; 3 CRYSTAL CHUNK: a grey rock chunk with a cluster of glowing cyan crystals; 4 GEM CHUNK: a dark rock chunk with sparkling magenta and golden gemstones; 5 ICE CHUNK: a chunk of clear blue-white ice with frost; 6 DICE: three well-worn ivory dice with inlaid brass edges and round dark dots, stacked casually. Consistent light from the upper left, consistent scale and outline across all six. 3:2 landscape image. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork; not a painted checkerboard, not white, not black, no solid colour). No mist, no glow backdrop, no fog, no gradient, no floor, no cast shadow, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking.",
+   "tool": "Codex CLI image generation",
+   "source": "equip-9.png",
+   "sourceSha256": "33359326a0db69219e0eb6f85e275608a19db2ec18b56fb700a679facb32d8d1",
    "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
   },
   {
@@ -934,6 +1014,156 @@
    "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
   },
   {
+   "file": "event-whale.webp",
+   "sha256": "1560842004b8800cb92b9915fb66a35554cfe691494f172a1a3f5655b422ec79",
+   "bytes": 171318,
+   "prompt": "Create an original production PNG story illustration for an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Spaceships in this universe are chunky, asymmetrical, industrial 'used future' machines with bold striped and checkered hull markings in saturated colours. Asset: dramatic scene: a colossal star whale with a long graceful body, broad wing-like fins and rows of glowing cyan and amber light organs gliding past a violet nebula, a tiny cargo ship beside it for scale. No people, no faces. Fully opaque 16:9 landscape image filling the whole frame; no text, labels, letters, numbers, logos, signatures or watermarks, no frame or border. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking.",
+   "tool": "Codex CLI image generation",
+   "source": "event-whale.png",
+   "sourceSha256": "3b828eb2a06cd4cda4484d9d924a873fcfef24c36dcc163e7552a61ef74be9f3",
+   "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
+  },
+  {
+   "file": "event-artvault.webp",
+   "sha256": "799c5321be76089f61ee1b05b14243937395f8920109253a1800cbba2f4198b9",
+   "bytes": 326014,
+   "prompt": "Create an original production PNG story illustration for an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Spaceships in this universe are chunky, asymmetrical, industrial 'used future' machines with bold striped and checkered hull markings in saturated colours. Asset: dramatic scene: a broken armoured transport with its hull torn open, statues, framed paintings and golden urns floating out of it in the light of a red sun. No people, no faces. Fully opaque 16:9 landscape image filling the whole frame; no text, labels, letters, numbers, logos, signatures or watermarks, no frame or border. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking.",
+   "tool": "Codex CLI image generation",
+   "source": "event-artvault.png",
+   "sourceSha256": "cbcc456e6903e1acd23bc7d362ab02786945c54e52060adf22694d676e450f50",
+   "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
+  },
+  {
+   "file": "event-cache.webp",
+   "sha256": "b6b4942518d62c3b44dcc8b41260cd7320752baec9cb111cf92f812cbda88a43",
+   "bytes": 311252,
+   "prompt": "Create an original production PNG story illustration for an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Spaceships in this universe are chunky, asymmetrical, industrial 'used future' machines with bold striped and checkered hull markings in saturated colours. Asset: dramatic scene: a hidden smuggler cache: a cluster of cargo containers with checkered markings chained to the shadow side of a craggy asteroid, one of them half open with golden light inside. No people, no faces. Fully opaque 16:9 landscape image filling the whole frame; no text, labels, letters, numbers, logos, signatures or watermarks, no frame or border. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking.",
+   "tool": "Codex CLI image generation",
+   "source": "event-cache.png",
+   "sourceSha256": "93ec574e634f537f3f7a4deea2487faff3d49035061aeb47f67aa0f0b2072645",
+   "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
+  },
+  {
+   "file": "event-comet.webp",
+   "sha256": "014e04268706dccb4bd483f91d8009bec42a8790690e8c9143d6695810467e09",
+   "bytes": 262766,
+   "prompt": "Create an original production PNG story illustration for an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Spaceships in this universe are chunky, asymmetrical, industrial 'used future' machines with bold striped and checkered hull markings in saturated colours. Asset: dramatic scene: a brilliant comet with a turquoise ice nucleus and a double tail of blue gas and golden dust, a small mining ship flying close to its glittering surface. No people, no faces. Fully opaque 16:9 landscape image filling the whole frame; no text, labels, letters, numbers, logos, signatures or watermarks, no frame or border. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking.",
+   "tool": "Codex CLI image generation",
+   "source": "event-comet.png",
+   "sourceSha256": "9afca41915ade92fb53c94c4f4d7232333441f807d9c886e17bbfb98bb79b5b3",
+   "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
+  },
+  {
+   "file": "event-crystalsong.webp",
+   "sha256": "cdcf7b6ebd74515e7c7d42b4fbcd6a28a2c611720a670b3e5663893e59a848bc",
+   "bytes": 247934,
+   "prompt": "Create an original production PNG story illustration for an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Spaceships in this universe are chunky, asymmetrical, industrial 'used future' machines with bold striped and checkered hull markings in saturated colours. Asset: dramatic scene: an asteroid cave open to space, filled with giant singing crystals in magenta, cyan and gold that throw rippling rings of light onto a small hovering ship. No people, no faces. Fully opaque 16:9 landscape image filling the whole frame; no text, labels, letters, numbers, logos, signatures or watermarks, no frame or border. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking.",
+   "tool": "Codex CLI image generation",
+   "source": "event-crystalsong.png",
+   "sourceSha256": "7af0df3939b841ad3617c3712370823e7c44a3a0c8942046eb3491d35b4cc8f6",
+   "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
+  },
+  {
+   "file": "event-engine.webp",
+   "sha256": "0f1818ff76cfc682174cc547e562a1a64881dfa0fad4f7a319d10e96fc7c1bcf",
+   "bytes": 252470,
+   "prompt": "Create an original production PNG story illustration for an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Spaceships in this universe are chunky, asymmetrical, industrial 'used future' machines with bold striped and checkered hull markings in saturated colours. Asset: dramatic scene: close view of a spaceship engine room with a huge copper-coloured reactor glowing dangerously, steam jets, warning lamps, a wrench floating in zero gravity. No people, no faces. Fully opaque 16:9 landscape image filling the whole frame; no text, labels, letters, numbers, logos, signatures or watermarks, no frame or border. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking.",
+   "tool": "Codex CLI image generation",
+   "source": "event-engine.png",
+   "sourceSha256": "4f31f4fd57932a780f2315bb7eff26fe4e11eaa12f170949e14f7307d08dbf77",
+   "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
+  },
+  {
+   "file": "event-flare.webp",
+   "sha256": "17bea79da72aaa12b69a53de3d78a641f3efdf5d9dc36dc5c8a43bcf172bf4f5",
+   "bytes": 202760,
+   "prompt": "Create an original production PNG story illustration for an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Spaceships in this universe are chunky, asymmetrical, industrial 'used future' machines with bold striped and checkered hull markings in saturated colours. Asset: dramatic scene: a gigantic solar flare arching off an orange star, a wave of glowing plasma rolling toward a tiny cargo ship that turns away from it. No people, no faces. Fully opaque 16:9 landscape image filling the whole frame; no text, labels, letters, numbers, logos, signatures or watermarks, no frame or border. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking.",
+   "tool": "Codex CLI image generation",
+   "source": "event-flare.png",
+   "sourceSha256": "e49193edadaa887bcd9aaed9306036a1e209fc62296cf93d67b9e966a29bed27",
+   "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
+  },
+  {
+   "file": "event-ghostship.webp",
+   "sha256": "ae87d92c7270d26bf7ed41dcb530110389f318cb709373c35e2969d21c219a33",
+   "bytes": 185384,
+   "prompt": "Create an original production PNG story illustration for an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Spaceships in this universe are chunky, asymmetrical, industrial 'used future' machines with bold striped and checkered hull markings in saturated colours. Asset: dramatic scene: a long dead passenger liner covered in ice crystals, all windows dark except one that glows faint green, drifting through a grey-blue mist of dust. No people, no faces. Fully opaque 16:9 landscape image filling the whole frame; no text, labels, letters, numbers, logos, signatures or watermarks, no frame or border. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking.",
+   "tool": "Codex CLI image generation",
+   "source": "event-ghostship.png",
+   "sourceSha256": "20554d9dd8ccf18ac472b450213b17d3bfee04444e84ad9d16c5552d1f0a3ac4",
+   "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
+  },
+  {
+   "file": "event-greenhouse.webp",
+   "sha256": "79d6fcc60abce05784ad9dfe698cf7470c54ad78e82a0d9bab59f25ee23b15df",
+   "bytes": 278052,
+   "prompt": "Create an original production PNG story illustration for an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Spaceships in this universe are chunky, asymmetrical, industrial 'used future' machines with bold striped and checkered hull markings in saturated colours. Asset: dramatic scene: an abandoned greenhouse ship: a chain of huge glass domes overgrown with luxuriant jungle plants glowing warm green from inside, drifting dark and silent among the stars. No people, no faces. Fully opaque 16:9 landscape image filling the whole frame; no text, labels, letters, numbers, logos, signatures or watermarks, no frame or border. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking.",
+   "tool": "Codex CLI image generation",
+   "source": "event-greenhouse.png",
+   "sourceSha256": "1c37d6adbe63d03f77ff19712ba6c2a575669fa84d672a47b90e0f9f216b8fa0",
+   "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
+  },
+  {
+   "file": "event-lifepod.webp",
+   "sha256": "b2673475b31976bdb3f138c035b949ed66d2abde1d7e8eb0c7c3e1e54e938ae7",
+   "bytes": 187866,
+   "prompt": "Create an original production PNG story illustration for an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Spaceships in this universe are chunky, asymmetrical, industrial 'used future' machines with bold striped and checkered hull markings in saturated colours. Asset: dramatic scene: a small battered orange-and-white striped escape pod tumbling slowly in front of a huge blue planet, its red beacon lamp blinking, frost on its round window. No people, no faces. Fully opaque 16:9 landscape image filling the whole frame; no text, labels, letters, numbers, logos, signatures or watermarks, no frame or border. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking.",
+   "tool": "Codex CLI image generation",
+   "source": "event-lifepod.png",
+   "sourceSha256": "fa674bb1546cebab3c6e3c7db45bff0cc033d1933b465324257fa0a4e78ad2b3",
+   "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
+  },
+  {
+   "file": "event-monolith.webp",
+   "sha256": "478539e7f6d0a77be5a40fbc0cb4ae85ecfb7e76545fbee0a23214545fea6122",
+   "bytes": 175464,
+   "prompt": "Create an original production PNG story illustration for an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Spaceships in this universe are chunky, asymmetrical, industrial 'used future' machines with bold striped and checkered hull markings in saturated colours. Asset: dramatic scene: a ring of seven enormous black stone monoliths with glowing amber circuit-like grooves floating in a perfect circle around a small white star. No people, no faces. Fully opaque 16:9 landscape image filling the whole frame; no text, labels, letters, numbers, logos, signatures or watermarks, no frame or border. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking.",
+   "tool": "Codex CLI image generation",
+   "source": "event-monolith.png",
+   "sourceSha256": "b478f1f38247a22f67928321926b4a191171afe2b1852fea8041b738e0a92b8d",
+   "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
+  },
+  {
+   "file": "event-oldprobe.webp",
+   "sha256": "ee81e1f8d35d75b1c99c40a8ce1a16afe9e2dfd0989aca67fd92ddf9233dbf7f",
+   "bytes": 191496,
+   "prompt": "Create an original production PNG story illustration for an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Spaceships in this universe are chunky, asymmetrical, industrial 'used future' machines with bold striped and checkered hull markings in saturated colours. Asset: dramatic scene: an ancient golden space probe from a forgotten age with a dish antenna and long booms, drifting in front of a pale ringed planet, dust and micro scratches on the gold foil. No people, no faces. Fully opaque 16:9 landscape image filling the whole frame; no text, labels, letters, numbers, logos, signatures or watermarks, no frame or border. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking.",
+   "tool": "Codex CLI image generation",
+   "source": "event-oldprobe.png",
+   "sourceSha256": "766cdac8838121d938ea6731c771ad96cd4ebdf6643bdaa42f13ec5b92abb8fd",
+   "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
+  },
+  {
+   "file": "event-race.webp",
+   "sha256": "c76215fd4830a4ff5e96f10508b6fa20c6bc89f37ab94833d693420e0864abd1",
+   "bytes": 322486,
+   "prompt": "Create an original production PNG story illustration for an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Spaceships in this universe are chunky, asymmetrical, industrial 'used future' machines with bold striped and checkered hull markings in saturated colours. Asset: dramatic scene: two sleek striped racing ships side by side at a starting line of floating lamp buoys between asteroids, engines blazing, sparks and speed lines. No people, no faces. Fully opaque 16:9 landscape image filling the whole frame; no text, labels, letters, numbers, logos, signatures or watermarks, no frame or border. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking.",
+   "tool": "Codex CLI image generation",
+   "source": "event-race.png",
+   "sourceSha256": "2ec71441f7be8d0c4b71910fee290100af4a79a9c7ab1310b393eae6565d095e",
+   "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
+  },
+  {
+   "file": "event-stowaway.webp",
+   "sha256": "1bea444c90536af6616cfc2a0ce82e175c0e5f9c7e5795be07f36021e14ba5a6",
+   "bytes": 256822,
+   "prompt": "Create an original production PNG story illustration for an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Spaceships in this universe are chunky, asymmetrical, industrial 'used future' machines with bold striped and checkered hull markings in saturated colours. Asset: dramatic scene: a dim cargo hold full of striped crates and nets, a pair of big shining alien eyes peeking out from behind a crate, a torch beam cutting through dust. No complete figure, only the eyes. Fully opaque 16:9 landscape image filling the whole frame; no text, labels, letters, numbers, logos, signatures or watermarks, no frame or border. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking.",
+   "tool": "Codex CLI image generation",
+   "source": "event-stowaway.png",
+   "sourceSha256": "57e5aa03b4246dad8c201b137daf2b917a26b9e1054209d62ff0b38926490d79",
+   "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
+  },
+  {
+   "file": "event-lair.webp",
+   "sha256": "bdb4ad83ca98c4a594d3a7b853e08cb5423126795bd64bc92346fe910a390ba0",
+   "bytes": 284702,
+   "prompt": "Create an original production PNG story illustration for an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Spaceships in this universe are chunky, asymmetrical, industrial 'used future' machines with bold striped and checkered hull markings in saturated colours. Asset: dramatic scene: a hidden pirate base built into a hollowed-out asteroid, landing platforms with red lamps, improvised gun towers, black-and-red checkered hull plates, a menacing ship leaving the cavern. No people, no faces. Fully opaque 16:9 landscape image filling the whole frame; no text, labels, letters, numbers, logos, signatures or watermarks, no frame or border. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking.",
+   "tool": "Codex CLI image generation",
+   "source": "event-lair.png",
+   "sourceSha256": "8005b980f640b70d2af8b66533b0e44f0668a0aead1ab4046fcd07182486adb4",
+   "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
+  },
+  {
    "file": "key-title.webp",
    "sha256": "01ba79cf3c2d38d635e0b36a258abd6fb3fc541c9b8012376332c3a52bb0b51c",
    "bytes": 244228,
@@ -991,6 +1221,86 @@
    "tool": "Codex CLI image generation",
    "source": "map-universe.png",
    "sourceSha256": "7f2c816186081d8412ef3fb24a01f7c0b1612e0199a166604565fd81760652a7",
+   "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
+  },
+  {
+   "file": "sky-nebula-1.webp",
+   "sha256": "0f39eb90302d34e482d04c0e7fe501a3113f9cb48ddc37d2bc851693bffc5a2f",
+   "bytes": 233500,
+   "prompt": "Create an original production PNG sky element for an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Asset: a single painted space nebula cloud for use as a transparent overlay on a starry sky: a wide billowing emission nebula like a slow explosion of smoke, soft layered curtains with bright rims and darker folds. Paint it ONLY in neutral pale tones, from soft white to light grey with a faint warm and cool variation (it is tinted later), airy and luminous, with rich fine detail inside. The cloud is centred, all edges dissolve softly into full transparency well before the image border; nothing touches the border. No stars, no planets, no ships, no text. 3:2 landscape. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork; not a painted checkerboard, not white, not black, no solid colour). The transparency of the cloud itself is gradual, semi-transparent wisps are wanted. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking.",
+   "tool": "Codex CLI image generation",
+   "source": "sky-nebula-1.png",
+   "sourceSha256": "c99504b22a39187d73b03dedbb975da23a8c19a6f92293cffd8c97efcb487e27",
+   "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
+  },
+  {
+   "file": "sky-nebula-2.webp",
+   "sha256": "2a310568be7bb134710fbff72a0803276b4414226b59d3fc331c68005fe5ac29",
+   "bytes": 185838,
+   "prompt": "Create an original production PNG sky element for an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Asset: a single painted space nebula cloud for use as a transparent overlay on a starry sky: tall pillar-like dust columns with glowing edges rising out of a soft cloud bank. Paint it ONLY in neutral pale tones, from soft white to light grey with a faint warm and cool variation (it is tinted later), airy and luminous, with rich fine detail inside. The cloud is centred, all edges dissolve softly into full transparency well before the image border; nothing touches the border. No stars, no planets, no ships, no text. 3:2 landscape. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork; not a painted checkerboard, not white, not black, no solid colour). The transparency of the cloud itself is gradual, semi-transparent wisps are wanted. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking.",
+   "tool": "Codex CLI image generation",
+   "source": "sky-nebula-2.png",
+   "sourceSha256": "9370b8e22bf3e3bb1b124329dfcfd4c7abf1fdb5030ba8dd4f1537299833389e",
+   "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
+  },
+  {
+   "file": "sky-nebula-3.webp",
+   "sha256": "3b46dbe970c83877ab069a88b881170d0e279996a29402d89bfbba48e98014a6",
+   "bytes": 136388,
+   "prompt": "Create an original production PNG sky element for an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Asset: a single painted space nebula cloud for use as a transparent overlay on a starry sky: a thin veil nebula made of delicate interwoven filaments and arcs like torn silk. Paint it ONLY in neutral pale tones, from soft white to light grey with a faint warm and cool variation (it is tinted later), airy and luminous, with rich fine detail inside. The cloud is centred, all edges dissolve softly into full transparency well before the image border; nothing touches the border. No stars, no planets, no ships, no text. 3:2 landscape. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork; not a painted checkerboard, not white, not black, no solid colour). The transparency of the cloud itself is gradual, semi-transparent wisps are wanted. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking.",
+   "tool": "Codex CLI image generation",
+   "source": "sky-nebula-3.png",
+   "sourceSha256": "0991ae753717d86870a52b45a71d2afe04f5a6d2e6ef407d1b10b7733408e14f",
+   "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
+  },
+  {
+   "file": "sky-nebula-4.webp",
+   "sha256": "eb46eea3e69401a4e3336f137a4701532ee74277cc70dff8205bfe4f1c8e581d",
+   "bytes": 186682,
+   "prompt": "Create an original production PNG sky element for an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Asset: a single painted space nebula cloud for use as a transparent overlay on a starry sky: a swirling vortex-shaped cloud with a brighter heart and long curling arms. Paint it ONLY in neutral pale tones, from soft white to light grey with a faint warm and cool variation (it is tinted later), airy and luminous, with rich fine detail inside. The cloud is centred, all edges dissolve softly into full transparency well before the image border; nothing touches the border. No stars, no planets, no ships, no text. 3:2 landscape. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork; not a painted checkerboard, not white, not black, no solid colour). The transparency of the cloud itself is gradual, semi-transparent wisps are wanted. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking.",
+   "tool": "Codex CLI image generation",
+   "source": "sky-nebula-4.png",
+   "sourceSha256": "b112d30d486a4054da18d7746986d5c834d455a1e9a4e76a65530f6df755d7d4",
+   "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
+  },
+  {
+   "file": "sky-nebula-5.webp",
+   "sha256": "5c7298ba096e81f4544f5b9f4fe8e49b4f8002f43284a136e6001cf593344c18",
+   "bytes": 125782,
+   "prompt": "Create an original production PNG sky element for an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Asset: a single painted space nebula cloud for use as a transparent overlay on a starry sky: a flat horizontal bank of puffy clouds with deep dark lanes cutting through it. Paint it ONLY in neutral pale tones, from soft white to light grey with a faint warm and cool variation (it is tinted later), airy and luminous, with rich fine detail inside. The cloud is centred, all edges dissolve softly into full transparency well before the image border; nothing touches the border. No stars, no planets, no ships, no text. 3:2 landscape. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork; not a painted checkerboard, not white, not black, no solid colour). The transparency of the cloud itself is gradual, semi-transparent wisps are wanted. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking.",
+   "tool": "Codex CLI image generation",
+   "source": "sky-nebula-5.png",
+   "sourceSha256": "e04409dc3e991d137feade0db2baeab7d9c25421cf91c66c553aab23c8af61fe",
+   "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
+  },
+  {
+   "file": "sky-nebula-6.webp",
+   "sha256": "ab58fe8cdc4c2bda1157652ebd5bb330bdc763f33545e286f9c6f057931af994",
+   "bytes": 200186,
+   "prompt": "Create an original production PNG sky element for an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Asset: a single painted space nebula cloud for use as a transparent overlay on a starry sky: a loose group of small wispy cloud fragments with a few bright knots. Paint it ONLY in neutral pale tones, from soft white to light grey with a faint warm and cool variation (it is tinted later), airy and luminous, with rich fine detail inside. The cloud is centred, all edges dissolve softly into full transparency well before the image border; nothing touches the border. No stars, no planets, no ships, no text. 3:2 landscape. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork; not a painted checkerboard, not white, not black, no solid colour). The transparency of the cloud itself is gradual, semi-transparent wisps are wanted. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking.",
+   "tool": "Codex CLI image generation",
+   "source": "sky-nebula-6.png",
+   "sourceSha256": "ffafc8dfe0581859b0c3647289cb326706b78000d4d4f8dd5e1cf45cb9a6e275",
+   "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
+  },
+  {
+   "file": "sky-band.webp",
+   "sha256": "1b9187f8e6175616d3363412c1e3a08f6a59a5c0383ed3eeb8e3fc616568776f",
+   "bytes": 98918,
+   "prompt": "Create an original production PNG sky element for an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Asset: a long horizontal band of the galaxy seen edge-on, for use as a transparent overlay: countless tiny stars merging into a soft pale glowing band with dark dust lanes and small cloud knots, brightest in the middle, thinning out to both ends. Neutral pale tones from white to light warm grey only (it is tinted later). The band runs exactly horizontally through the centre and occupies the middle third of the height; it dissolves softly into full transparency above, below and at both ends. No planets, no ships, no text. 3:2 landscape. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork; not a painted checkerboard, not white, not black, no solid colour). The transparency of the band is gradual. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking.",
+   "tool": "Codex CLI image generation",
+   "source": "sky-band.png",
+   "sourceSha256": "2e9b880b74e1d1e05cd4896993da100557ae59a519d8a32d2392127ee1858eab",
+   "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
+  },
+  {
+   "file": "poster-paper.webp",
+   "sha256": "78f93926edd32f09cbf1cbafcbb9ce0611553c8d925e55cd1dc7d8da15956952",
+   "bytes": 209496,
+   "prompt": "Create an original production PNG user-interface texture for an original space trading simulation game (the player flies between hundreds of planets, haggles with alien merchants, buys and sells goods, meets pirates, traders and the space police). Asset: one blank sheet of old wanted-poster paper seen straight from the front, portrait format 3:4, warm cream paper with subtle stains, slightly torn and curled edges, four rusty nail holes in the corners, a simple printed double border line in dark red-brown near the edge, completely empty in the middle. No text, no letters, no numbers, no picture on it. The sheet fills about 94 percent of the image. Genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork; not a painted checkerboard, not white, not black, no solid colour). No cast shadow, no glow. Art style: 1970s science-fiction paperback cover airbrush illustration: smooth airbrushed gradients, bold saturated colours, chunky industrial 'used future' design with striped and checkered markings, fine grainy print texture, dramatic lighting, huge sense of scale and wonder. Retro, yet breathtaking and atmospheric. Not pixel art, not a photo, not 3D-render looking.",
+   "tool": "Codex CLI image generation",
+   "source": "poster-paper.png",
+   "sourceSha256": "2e5d15fb7d406866bb5af85636d16392c26c495cf5b1b77ead808cecf910e579",
    "note": "Original generated art for AuraGo StarTrader; not copied from any third-party game or asset pack."
   },
   {

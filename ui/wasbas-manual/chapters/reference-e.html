@@ -467,8 +467,8 @@ the accessor blocks <code>End Get</code> and <code>End Set</code>.</p>
 </ul>
 <h4 id="ref-end--errors">Errors</h4>
 <ul>
-<li><code>End With</code>, <code>End Using</code>, <code>End SyncLock</code>, <code>End Structure</code>, <code>End Module</code> and <code>End Namespace</code> are not supported in
-this version of WasBas; each is compile error WB4001.</li>
+<li><code>End Namespace</code>, <code>End With</code> and <code>End Using</code> close their matching blocks.</li>
+<li><code>End SyncLock</code>, <code>End Structure</code> and <code>End Module</code> produce compile error WB4001.</li>
 <li>A block closed with the wrong word, or not closed at all, is compile error WB1013 or WB1014.</li>
 </ul>
 <h4 id="ref-end--remarks">Remarks</h4>

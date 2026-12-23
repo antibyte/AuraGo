@@ -1,0 +1,1066 @@
+{
+ "version": 1,
+ "tool": "ElevenLabs",
+ "takes": [
+  {
+   "node_type": "music",
+   "model_id": "eleven_music_v2_5",
+   "prompt": "Instrumental main theme for a retro science fiction trading game. Warm 1970s analog synthesizers, a memorable noble brass-like synth melody in D major, sequenced bass arpeggios, wide string machine pads, live drums with big toms entering after a short build, 100 bpm. Adventurous, hopeful, sense of wonder. Starts immediately with sound, keeps going at full energy until the very end, no fade-out, no vocals.",
+   "model_parameters": {
+    "duration_seconds": 100,
+    "lyrics_type": "instrumental"
+   }
+  },
+  {
+   "node_type": "music",
+   "model_id": "eleven_music_v2_5",
+   "prompt": "Instrumental cruising music for flying a small cargo ship between planets. Laid-back 1970s space rock meets analog synth: steady soft groove at 92 bpm, round electric bass, brushed drums, gentle Rhodes chords, a gliding monosynth lead that comes and goes, sparkling slow arpeggio. Relaxed, curious, pleasantly forward moving, not distracting. Constant energy from first to last second, no intro silence, no fade-out, no vocals.",
+   "model_parameters": {
+    "duration_seconds": 120,
+    "lyrics_type": "instrumental"
+   }
+  },
+  {
+   "node_type": "music",
+   "model_id": "eleven_music_v2_5",
+   "prompt": "Instrumental deep space ambient music. Slow evolving analog synthesizer pads, distant choir-like string machine, soft low drone, sparse glassy bell notes with long echo, no drums, about 60 bpm feel. Lonely, vast, beautiful and mysterious. Even level throughout, no fade-out at the end, no vocals.",
+   "model_parameters": {
+    "duration_seconds": 120,
+    "lyrics_type": "instrumental"
+   }
+  },
+  {
+   "node_type": "music",
+   "model_id": "eleven_music_v2_5",
+   "prompt": "Instrumental music for a busy, wealthy space station market. Elegant retro-futuristic lounge: warm analog synth chords, vibraphone, walking synth bass, light shuffling percussion, tasteful flute-like synth melody, 104 bpm. Friendly, bustling, cosmopolitan, a little playful. Constant energy, starts at once, no fade-out, no vocals.",
+   "model_parameters": {
+    "duration_seconds": 100,
+    "lyrics_type": "instrumental"
+   }
+  },
+  {
+   "node_type": "music",
+   "model_id": "eleven_music_v2_5",
+   "prompt": "Instrumental music for a dusty frontier spaceport cantina. Space western: twangy baritone guitar, slide guitar, warm analog synth pad, slow swinging drums with rim clicks, upright bass, a lonely whistling-like synth lead, 84 bpm. Easygoing, dusty, humorous and warm. Constant energy, starts at once, no fade-out, no vocals.",
+   "model_parameters": {
+    "duration_seconds": 100,
+    "lyrics_type": "instrumental"
+   }
+  },
+  {
+   "node_type": "music",
+   "model_id": "eleven_music_v2_5",
+   "prompt": "Instrumental music for a pirate haven hidden in an asteroid. Dirty distorted bass synth riff, stomping junk-metal percussion, sneaky organ, dark surf guitar licks, 96 bpm, minor key. Dangerous but fun, swaggering, smoky. Constant energy, starts at once, no fade-out, no vocals.",
+   "model_parameters": {
+    "duration_seconds": 90,
+    "lyrics_type": "instrumental"
+   }
+  },
+  {
+   "node_type": "music",
+   "model_id": "eleven_music_v2_5",
+   "prompt": "Instrumental tension music, danger is near but the fight has not begun. Pulsing low analog sequencer at 108 bpm, muted ticking percussion, uneasy string machine swells, deep sub hits, minor key. Suspenseful, restrained, steadily holding the tension without a climax. Even level, starts at once, no fade-out, no vocals.",
+   "model_parameters": {
+    "duration_seconds": 75,
+    "lyrics_type": "instrumental"
+   }
+  },
+  {
+   "node_type": "music",
+   "model_id": "eleven_music_v2_5",
+   "prompt": "Instrumental space dogfight music. Fast driving 1970s progressive rock with analog synths, 140 bpm: galloping bass, energetic live drums with fills, aggressive arpeggiated synth, heroic lead line in E minor, punchy stabs. Exciting, fast, heroic. Full energy from the first second to the last, no intro, no fade-out, no vocals.",
+   "model_parameters": {
+    "duration_seconds": 90,
+    "lyrics_type": "instrumental"
+   }
+  },
+  {
+   "node_type": "music",
+   "model_id": "eleven_music_v2_5",
+   "prompt": "Instrumental boss battle music against a legendary pirate captain. Heavy distorted synth bass, pounding double-time drums at 150 bpm, dramatic pipe organ and string machine, sharp brass-like synth stabs, dark C minor with a grand menacing theme. Epic, threatening, relentless. Full energy from first to last second, no fade-out, no vocals.",
+   "model_parameters": {
+    "duration_seconds": 90,
+    "lyrics_type": "instrumental"
+   }
+  },
+  {
+   "node_type": "music",
+   "model_id": "eleven_music_v2_5",
+   "prompt": "Instrumental hyperspace travel music. Rushing fast analog arpeggios at 132 bpm, swirling phaser pads, rising energy, shimmering, weightless, thrilling. Continuous motion, starts at once, no fade-out, no vocals.",
+   "model_parameters": {
+    "duration_seconds": 30,
+    "lyrics_type": "instrumental"
+   }
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Single short retro science fiction laser pulse shot, punchy analog synth zap with a crisp snappy attack and fast falling pitch, tight and dry, no reverb tail, one shot only",
+   "model_parameters": {
+    "duration_seconds": 0.6,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 4
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Short science fiction laser beam burst, buzzing electric energy beam with a bright sizzling edge, starts at once, ends quickly, dry",
+   "model_parameters": {
+    "duration_seconds": 0.7,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 4
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Heavy plasma cannon shot, thick wobbling energy ball launched with a deep whoomp and hot sizzle, one shot, dry",
+   "model_parameters": {
+    "duration_seconds": 0.9,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 4
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Electromagnetic railgun shot, hard metallic crack with a deep thump and a short magnetic ring, one shot, very punchy, dry",
+   "model_parameters": {
+    "duration_seconds": 1,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 4
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Ion disruptor shot, crackling electric discharge with a warbling synth tone, one shot, dry",
+   "model_parameters": {
+    "duration_seconds": 0.7,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 4
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Flak cannon single shot, short heavy mechanical gun thump with a burst of metal shrapnel, dry",
+   "model_parameters": {
+    "duration_seconds": 0.7,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 4
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Tiny fast point defence laser tick, very short light high pitched electronic zap, dry",
+   "model_parameters": {
+    "duration_seconds": 0.5,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 4
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Missile launch from a spaceship, clunk of the release then rocket motor igniting and rushing away, one missile",
+   "model_parameters": {
+    "duration_seconds": 1.6,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 4
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Space mine dropped, metal latch opens, heavy clunk, then two soft arming beeps, dry",
+   "model_parameters": {
+    "duration_seconds": 1.1,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 4
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Small spaceship explosion, quick punchy blast with metal debris scattering, short tail",
+   "model_parameters": {
+    "duration_seconds": 1.5,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 4
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Huge spaceship explosion, massive deep boom with a roaring fireball, tearing metal and a long rumbling tail, cinematic",
+   "model_parameters": {
+    "duration_seconds": 3.5,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 4
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Energy shield hit, a shot absorbed by a force field, glassy electric ripple with a soft thud, short, dry",
+   "model_parameters": {
+    "duration_seconds": 0.7,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 4
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Bullet impact on thick metal spaceship hull heard from inside, heavy metallic clang with a rattle, short",
+   "model_parameters": {
+    "duration_seconds": 0.8,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 4
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Cargo pod scooped into a ship, soft magnetic whoosh then a satisfying metal clunk and a short positive blip",
+   "model_parameters": {
+    "duration_seconds": 1,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Spaceship cruise drive engaging, rising turbine whine that locks in with a deep satisfying surge",
+   "model_parameters": {
+    "duration_seconds": 1.8,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Spaceship cruise drive shutting down, turbine whine falling quickly to a soft low hum and a click",
+   "model_parameters": {
+    "duration_seconds": 1.4,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Starship hyperspace jump, short sucking build-up then a huge deep whoosh boom as the ship leaps away",
+   "model_parameters": {
+    "duration_seconds": 2.6,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 3
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Starship arriving out of hyperspace, reversed whoosh ending in a deep thump and a fading shimmer",
+   "model_parameters": {
+    "duration_seconds": 1.8,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Hyperdrive charging up, steady rising electric hum with fast pulsing energy, constant loop",
+   "model_parameters": {
+    "duration_seconds": 4,
+    "prompt_influence": 0.6,
+    "loop": true
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Spaceship docking clamps lock on, two heavy metal clunks, a hydraulic hiss and a settling creak",
+   "model_parameters": {
+    "duration_seconds": 2,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 3
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Spaceship launches from a station, clamp release clunk, then thrusters ignite and push away with a warm roar",
+   "model_parameters": {
+    "duration_seconds": 2.4,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 3
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Afterburner kick, sudden roaring rocket burst with a strong punch at the start",
+   "model_parameters": {
+    "duration_seconds": 1.3,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Constant low spaceship engine rumble heard from inside the cockpit, warm steady hum with soft air flow, even level, seamless loop",
+   "model_parameters": {
+    "duration_seconds": 8,
+    "prompt_influence": 0.6,
+    "loop": true
+   },
+   "generations_count": 3
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Retro spaceship cockpit warning alarm, two urgent buzzer tones, once, dry",
+   "model_parameters": {
+    "duration_seconds": 0.9,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Futuristic space police siren, short two tone electronic wail, once",
+   "model_parameters": {
+    "duration_seconds": 1.6,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Missile lock warning, three fast rising electronic beeps, cockpit, dry",
+   "model_parameters": {
+    "duration_seconds": 0.8,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Incoming radio call on a retro spaceship, warm three note analog synth chime with a tiny radio crackle",
+   "model_parameters": {
+    "duration_seconds": 1.3,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Retro scanner sweep, smooth electronic tone gliding up and down with a soft radar ping at the end",
+   "model_parameters": {
+    "duration_seconds": 1.4,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Coins and a mechanical cash register, short satisfying purchase sound, coins dropping into a metal tray",
+   "model_parameters": {
+    "duration_seconds": 0.8,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Bright cha-ching, cash register bell with a handful of coins sliding, rewarding sale sound",
+   "model_parameters": {
+    "duration_seconds": 1,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Triumphant short level up fanfare on warm analog synth brass, four rising notes with sparkle",
+   "model_parameters": {
+    "duration_seconds": 2,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Contract accepted, rubber stamp thump on paper followed by a soft two note synth confirmation",
+   "model_parameters": {
+    "duration_seconds": 1,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Mission complete jingle, cheerful warm analog synth melody of five notes with a final chord",
+   "model_parameters": {
+    "duration_seconds": 2.2,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Mission failed, three slow falling notes on a sad detuned analog synth",
+   "model_parameters": {
+    "duration_seconds": 1.8,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Mysterious signal found in space, curious theremin-like tone rising with soft glassy bells, sense of wonder",
+   "model_parameters": {
+    "duration_seconds": 2.4,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Lucky outcome, bright rising harp-like synth glissando with a warm chord",
+   "model_parameters": {
+    "duration_seconds": 1.5,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Unlucky outcome, low wobbling synth drop with a dull metallic thud",
+   "model_parameters": {
+    "duration_seconds": 1.3,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Mining laser cutting into rock, steady grinding energy beam with crackling stone and hot sizzle, constant level loop",
+   "model_parameters": {
+    "duration_seconds": 3,
+    "prompt_influence": 0.6,
+    "loop": true
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Small chunk of stone chipped off a boulder, short sharp rock crack with falling gravel, dry",
+   "model_parameters": {
+    "duration_seconds": 0.5,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 4
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Huge asteroid boulder splits apart, loud deep rock crack and rumble with chunks tumbling and glittering crystals",
+   "model_parameters": {
+    "duration_seconds": 1.8,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 3
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Unstable rock about to explode, hissing gas and fast accelerating warning beeps",
+   "model_parameters": {
+    "duration_seconds": 1.5,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Three bone dice rolled on a wooden tavern table, rattle and settle",
+   "model_parameters": {
+    "duration_seconds": 1.2,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 3
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Winning a tavern game, a pile of coins pushed over the table and a short happy cheer from a few people",
+   "model_parameters": {
+    "duration_seconds": 1.8,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Losing a tavern game, coins scraped away over a wooden table and a low disappointed groan of a few people",
+   "model_parameters": {
+    "duration_seconds": 1.6,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "New crew member comes aboard, boots on a metal ramp, airlock hiss, friendly two note chime",
+   "model_parameters": {
+    "duration_seconds": 1.8,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Villain appears, massive low brass braam with distorted analog synth and a dark metallic hit, cinematic",
+   "model_parameters": {
+    "duration_seconds": 3,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 3
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Majestic whale song echoing through deep space, long low gliding call with a soft shimmering answer, huge reverb",
+   "model_parameters": {
+    "duration_seconds": 6,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 3
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Autopilot engaged, solid switch click followed by two calm rising electronic tones",
+   "model_parameters": {
+    "duration_seconds": 0.9,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Good trade deal sealed, crates thump into a cargo hold, coins jingle and a bright short chime",
+   "model_parameters": {
+    "duration_seconds": 1.4,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "music",
+   "model_id": "eleven_music_v2_5",
+   "prompt": "Short victory fanfare, instrumental, 1970s analog synth brass and big drums in D major, heroic rising phrase, ends on one long bright final chord that rings out. No vocals.",
+   "model_parameters": {
+    "duration_seconds": 10,
+    "lyrics_type": "instrumental"
+   }
+  },
+  {
+   "node_type": "music",
+   "model_id": "eleven_music_v2_5",
+   "prompt": "Short defeat cue, instrumental, lonely analog synth lead over a dark string machine in D minor, slow falling phrase, ends on one long low fading chord. No vocals, no drums.",
+   "model_parameters": {
+    "duration_seconds": 10,
+    "lyrics_type": "instrumental"
+   }
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Missile lock warning, three fast rising electronic beeps, cockpit, dry",
+   "model_parameters": {
+    "duration_seconds": 0.8,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Incoming radio call on a retro spaceship, warm three note analog synth chime with a tiny radio crackle",
+   "model_parameters": {
+    "duration_seconds": 1.3,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Retro scanner sweep, smooth electronic tone gliding up and down with a soft radar ping at the end",
+   "model_parameters": {
+    "duration_seconds": 1.4,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Coins and a mechanical cash register, short satisfying purchase sound, coins dropping into a metal tray",
+   "model_parameters": {
+    "duration_seconds": 0.8,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Bright cha-ching, cash register bell with a handful of coins sliding, rewarding sale sound",
+   "model_parameters": {
+    "duration_seconds": 1,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Triumphant short level up fanfare on warm analog synth brass, four rising notes with sparkle",
+   "model_parameters": {
+    "duration_seconds": 2,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Contract accepted, rubber stamp thump on paper followed by a soft two note synth confirmation",
+   "model_parameters": {
+    "duration_seconds": 1,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Mission complete jingle, cheerful warm analog synth melody of five notes with a final chord",
+   "model_parameters": {
+    "duration_seconds": 2.2,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Mission failed, three slow falling notes on a sad detuned analog synth",
+   "model_parameters": {
+    "duration_seconds": 1.8,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Mysterious signal found in space, curious theremin-like tone rising with soft glassy bells, sense of wonder",
+   "model_parameters": {
+    "duration_seconds": 2.4,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Lucky outcome, bright rising harp-like synth glissando with a warm chord",
+   "model_parameters": {
+    "duration_seconds": 1.5,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Unlucky outcome, low wobbling synth drop with a dull metallic thud",
+   "model_parameters": {
+    "duration_seconds": 1.3,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Mining laser cutting into rock, steady grinding energy beam with crackling stone and hot sizzle, constant level loop",
+   "model_parameters": {
+    "duration_seconds": 3,
+    "prompt_influence": 0.6,
+    "loop": true
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Small chunk of stone chipped off a boulder, short sharp rock crack with falling gravel, dry",
+   "model_parameters": {
+    "duration_seconds": 0.5,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 4
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Huge asteroid boulder splits apart, loud deep rock crack and rumble with chunks tumbling and glittering crystals",
+   "model_parameters": {
+    "duration_seconds": 1.8,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 3
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Unstable rock about to explode, hissing gas and fast accelerating warning beeps",
+   "model_parameters": {
+    "duration_seconds": 1.5,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Three bone dice rolled on a wooden tavern table, rattle and settle",
+   "model_parameters": {
+    "duration_seconds": 1.2,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 3
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Winning a tavern game, a pile of coins pushed over the table and a short happy cheer from a few people",
+   "model_parameters": {
+    "duration_seconds": 1.8,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Losing a tavern game, coins scraped away over a wooden table and a low disappointed groan of a few people",
+   "model_parameters": {
+    "duration_seconds": 1.6,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "New crew member comes aboard, boots on a metal ramp, airlock hiss, friendly two note chime",
+   "model_parameters": {
+    "duration_seconds": 1.8,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Villain appears, massive low brass braam with distorted analog synth and a dark metallic hit, cinematic",
+   "model_parameters": {
+    "duration_seconds": 3,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 3
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Majestic whale song echoing through deep space, long low gliding call with a soft shimmering answer, huge reverb",
+   "model_parameters": {
+    "duration_seconds": 6,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 3
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Autopilot engaged, solid switch click followed by two calm rising electronic tones",
+   "model_parameters": {
+    "duration_seconds": 0.9,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Good trade deal sealed, crates thump into a cargo hold, coins jingle and a bright short chime",
+   "model_parameters": {
+    "duration_seconds": 1.4,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 2
+  },
+  {
+   "node_type": "music",
+   "model_id": "eleven_music_v2_5",
+   "prompt": "Short victory fanfare, instrumental, 1970s analog synth brass and big drums in D major, heroic rising phrase, ends on one long bright final chord that rings out. No vocals.",
+   "model_parameters": {
+    "duration_seconds": 10,
+    "lyrics_type": "instrumental"
+   }
+  },
+  {
+   "node_type": "music",
+   "model_id": "eleven_music_v2_5",
+   "prompt": "Short defeat cue, instrumental, lonely analog synth lead over a dark string machine in D minor, slow falling phrase, ends on one long low fading chord. No vocals, no drums.",
+   "model_parameters": {
+    "duration_seconds": 10,
+    "lyrics_type": "instrumental"
+   }
+  },
+  {
+   "node_type": "music",
+   "model_id": "eleven_music_v2_5",
+   "prompt": "Heroic space victory theme, instrumental. Starts immediately at full volume: big analog synth brass fanfare with thundering drums in D major, rising melody, then one long bright final chord. No vocals.",
+   "model_parameters": {
+    "duration_seconds": 12,
+    "lyrics_type": "instrumental"
+   }
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Spaceship computer confirms autopilot, loud clear two rising synth tones, bright and friendly",
+   "model_parameters": {
+    "duration_seconds": 1.2,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 3
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Loud close pickaxe strike on hard rock, sharp crack and stone chips flying off",
+   "model_parameters": {
+    "duration_seconds": 0.9,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 4
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Science fiction plasma cannon shot, loud wet electric blast with a fizzing hot tail, midrange",
+   "model_parameters": {
+    "duration_seconds": 1,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 4
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Spaceship force field hit, bright electric zap with a glassy shimmering ripple, loud, science fiction",
+   "model_parameters": {
+    "duration_seconds": 0.9,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 4
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Spaceship ion engine seen from the cockpit, steady airy turbine whoosh with a warm hum in the midrange, constant level loop",
+   "model_parameters": {
+    "duration_seconds": 8,
+    "prompt_influence": 0.6,
+    "loop": true
+   },
+   "generations_count": 3
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Cargo canister grabbed, loud magnetic clunk, short servo whirr and a happy pickup blip",
+   "model_parameters": {
+    "duration_seconds": 1,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 3
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Spaceship accelerates to cruise speed, turbines spool up with a loud rising whoosh, midrange, science fiction",
+   "model_parameters": {
+    "duration_seconds": 2,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 3
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Spaceship leaves cruise speed, turbines wind down with a falling whoosh and an air brake hiss, midrange",
+   "model_parameters": {
+    "duration_seconds": 1.6,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 3
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Bad luck in a space game, falling detuned synth notes with a hollow metal clank, midrange, clear",
+   "model_parameters": {
+    "duration_seconds": 1.4,
+    "prompt_influence": 0.6
+   },
+   "generations_count": 3
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Metal ship hull struck by a projectile, loud metallic clang with a short crunch, close, dry",
+   "model_parameters": {
+    "duration_seconds": 0.8,
+    "prompt_influence": 0.7
+   },
+   "generations_count": 4
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Video game item pickup in space, magnetic snap and a bright rising two note synth blip, loud and clear",
+   "model_parameters": {
+    "duration_seconds": 0.8,
+    "prompt_influence": 0.7
+   },
+   "generations_count": 4
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Jet turbine powering down, pitch falling quickly from high to low, loud and clear",
+   "model_parameters": {
+    "duration_seconds": 1.8,
+    "prompt_influence": 0.7
+   },
+   "generations_count": 4
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Heavy boots walk three steps on a metal ramp, then a sliding spaceship door closes with a hiss",
+   "model_parameters": {
+    "duration_seconds": 2,
+    "prompt_influence": 0.7
+   },
+   "generations_count": 3
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "A pouch full of gold coins dropped on a table, heavy jingling, then one bright bell ding",
+   "model_parameters": {
+    "duration_seconds": 1.4,
+    "prompt_influence": 0.7
+   },
+   "generations_count": 3
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Metal ship hull struck by a projectile, loud metallic clang with a short crunch, close, dry",
+   "model_parameters": {
+    "duration_seconds": 0.8,
+    "prompt_influence": 0.7
+   },
+   "generations_count": 4
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Video game item pickup in space, magnetic snap and a bright rising two note synth blip, loud and clear",
+   "model_parameters": {
+    "duration_seconds": 0.8,
+    "prompt_influence": 0.7
+   },
+   "generations_count": 4
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Jet turbine powering down, pitch falling quickly from high to low, loud and clear",
+   "model_parameters": {
+    "duration_seconds": 1.8,
+    "prompt_influence": 0.7
+   },
+   "generations_count": 4
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "Heavy boots walk three steps on a metal ramp, then a sliding spaceship door closes with a hiss",
+   "model_parameters": {
+    "duration_seconds": 2,
+    "prompt_influence": 0.7
+   },
+   "generations_count": 3
+  },
+  {
+   "node_type": "sfx",
+   "model_id": "eleven_text_to_sound_v3",
+   "prompt": "A pouch full of gold coins dropped on a table, heavy jingling, then one bright bell ding",
+   "model_parameters": {
+    "duration_seconds": 1.4,
+    "prompt_influence": 0.7
+   },
+   "generations_count": 3
+  }
+ ]
+}

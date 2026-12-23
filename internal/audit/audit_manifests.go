@@ -291,6 +291,7 @@ func NetworkClientInventory() []NetworkClientUse {
 		{Path: "internal/obsidian/", Classification: "configured-local-api", AllowsLocalNet: true, Credentialed: true},
 		{Path: "internal/onvif/", Classification: "bounded-private-onvif-discovery-and-setup", AllowsLocalNet: true, Credentialed: true},
 		{Path: "internal/prompts/", Classification: "tokenizer-download", RequiresSSRF: true},
+		{Path: "internal/radar/", Classification: "validated-private-ip-read-only-lan-probes-and-upnp-descriptions-no-redirects-no-credentials", RequiresSSRF: true, AllowsLocalNet: true},
 		{Path: "internal/realtimespeech/", Classification: "fixed-realtime-speech-provider-api", Credentialed: true},
 		{Path: "internal/rocketchat/", Classification: "configured-messaging", Credentialed: true},
 		{Path: "internal/security/", Classification: "ssrf-policy-implementation", RequiresSSRF: true},

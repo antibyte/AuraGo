@@ -3,7 +3,6 @@ import { vertexLayout } from './gpu-batches.js';
 import { rays } from './gpu-rays.js';
 import { mist, sprites } from './gpu-mist.js';
 import { finish } from './gpu-compose.js';
-import { ultraPipelines } from './gpu-ultra.js';
 
 export function bindings(device, layout, resources) {
     return device.createBindGroup({ layout, entries: resources.map((resource, binding) => ({ binding, resource })) });
@@ -75,8 +74,6 @@ export async function pipelines(device, format) {
         transport: device.createComputePipelineAsync({ layout: layout(trace), compute: { module: tracer, entryPoint: 'transport' } }),
     };
     const values = await Promise.all(Object.values(jobs));
-    // Ray tracing compiles on its own: startup never waits for it.
-    const ultra = ultraPipelines(device, format, { frame, scene });
-    return { frame, scene, trace, veil, resolve, ultra,
+    return { frame, scene, trace, veil, resolve,
         ...Object.fromEntries(Object.keys(jobs).map((name, i) => [name, values[i]])) };
 }

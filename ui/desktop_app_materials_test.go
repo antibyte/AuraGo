@@ -639,6 +639,8 @@ var desktopAppMaterialsExempt = map[string]string{
 	"/css/desktop-app-startrader-talk.css":       "theme-independent skin: StarTrader cantina, admin office, comm overlay and ending screens",
 	"/css/desktop-app-startrader-map.css":        "theme-independent skin: the StarTrader star map",
 	"/css/desktop-app-startrader-flight.css":     "theme-independent skin: the StarTrader flight HUD and tactical view",
+	"/css/desktop-app-startrader-life.css":       "theme-independent skin: StarTrader signals, crew, dice table and wanted posters",
+	"/css/desktop-app-startrader-bar.css":        "theme-independent skin: the StarTrader flight action bar and the pick label",
 	"/css/xterm.css":                             "vendor: the xterm.js terminal emulator stylesheet",
 	"/css/cm-chessboard.css":                     "vendor: the cm-chessboard board widget stylesheet",
 	"/css/hljs-github.min.css":                   "vendor: highlight.js light syntax theme",

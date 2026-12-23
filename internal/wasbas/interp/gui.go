@@ -68,7 +68,10 @@ func guiProperties(kind string) map[string]string {
 		p["value"] = "#126ac0"
 	case "Chart":
 		p["series"], p["charttype"] = "20|45|30|65", "Line"
-	case "Dialog", "FileTransfer":
+	case "Dialog":
+		p["mode"] = "Message"
+	case "FileTransfer":
+		p["format"] = "JSON"
 	default:
 		return nil
 	}
@@ -136,6 +139,12 @@ func (it *interp) guiCall(idx int, args []any) []any {
 		k := strings.ToLower(text(1))
 		if p == nil || !guiIdentifier.MatchString(k) || k == "name" || k == "kind" || k == "parent" || len(argU16(args, 2)) > 16384 {
 			return resI32(5)
+		}
+		// Browser actions do not create persistent properties or acquire a
+		// device or local file when a form is run headlessly.
+		if k == "action" && (p["kind"] == "Dialog" || p["kind"] == "FileTransfer") ||
+			k == "focus" && (p["kind"] == "Canvas2D" || p["kind"] == "Canvas3D") {
+			return resI32(0)
 		}
 		if p["kind"] == "Form" {
 			switch k {

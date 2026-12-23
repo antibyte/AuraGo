@@ -25,6 +25,9 @@ func (fs *fnState) natural(e ast.Expr) (*ir.Value, types.Type) {
 		return fs.constVal(c), c.Type
 	}
 	if sel, ok := e.(*ast.SelectorExpr); ok {
+		if sel.Await && fs.inTask() {
+			return fs.await(sel)
+		}
 		if at := info.ArrayLengths[sel]; at != nil {
 			obj, _ := fs.exprT(sel.X)
 			h, _ := fs.arrHeap(at)
@@ -512,6 +515,11 @@ func (fs *fnState) builtinCall(c *sema.Call) (*ir.Value, types.Type) {
 			args = append(args, fs.stmtVal()) // P3-12: the host raises the error itself
 		}
 		args = fs.fitHost(ov.Target, args)
+		if ov.Target == "wb.sleep" && fs.inTask() {
+			fs.callFunc(fs.l.tasks.delay, args...)
+			fs.pauseTask()
+			return nil, types.TVoid
+		}
 		v := fs.host(ov.Target, args...)
 		if ov.ErrCode {
 			fs.raiseIfNonZero(v)

@@ -141,7 +141,7 @@ func TestStreamFirstTokenAndIdleHaveSeparateBudgets(t *testing.T) {
 		result := handleStreamingResponse(ctx, openai.ChatCompletionRequest{Model: "test"}, openai.ChatCompletionRequest{Model: "test"}, boundaryStreamClient{stream}, false,
 			defaultRecoveryPolicy(), slog.New(slog.NewTextHandler(io.Discard, nil)), NoopBroker{}, AgentTelemetryScope{}, cancel, 25*time.Millisecond, &retries)
 		cancel()
-		if heartbeat && !errors.Is(result.err, errStreamIdleTimeout) {
+		if heartbeat && !errors.Is(result.err, ErrStreamIdleTimeout) {
 			t.Fatalf("empty keepalives bypassed idle limit: %v", result.err)
 		}
 		if !heartbeat && result.err != nil {

@@ -43,7 +43,8 @@
     }
 
     function tabParams(id, params) {
-        if (id === 'map') return { from: 'hub', tab: true, sim: null, mode: 'galaxy' };
+        // the map opens on the galaxy, or where the caller points (a system of a wanted poster)
+        if (id === 'map') return Object.assign({ mode: 'galaxy' }, params, { from: 'hub', tab: true, sim: null });
         if (id === 'status') return { from: 'hub', section: params && params.section ? params.section : 'ship', sim: null };
         return params || {};
     }
@@ -486,7 +487,7 @@
             });
             launch.classList.add('stt-hub__launch');
             foot.replaceChildren(credits, cargo, fuel, hullMeter, ticker, hop, hint, launch);
-            footer = { credits: credits, cargoBar: cargoBar, fuelBar: fuelBar, hullBar: hullBar, tickerText: tickerText, ticker: ticker, hop: hop, hint: hint, hintText: hintText };
+            footer = { launch: launch, credits: credits, cargoBar: cargoBar, fuelBar: fuelBar, hullBar: hullBar, tickerText: tickerText, ticker: ticker, hop: hop, hint: hint, hintText: hintText };
         }
 
         function hopText(world) {
@@ -549,6 +550,9 @@
             }, () => { launchAsking = false; });
             return true;
         }
+
+        // the tabs start the ship the same way as the button and the key
+        ctx.hubLaunch = launchShip;
 
         // Without a course the slot of the next hop teaches the next step, or points at the star map.
         function updateHint(world, hasHop) {
@@ -688,6 +692,12 @@
             }
             if (ev.key === 'l' || ev.key === 'L') {
                 launchShip();
+                return true;
+            }
+            // Enter with nothing in focus goes to the launch button; the next one presses it. So a second Enter after the landing never starts the ship.
+            const at = rootEl.ownerDocument.activeElement;
+            if (ev.key === 'Enter' && !ev.repeat && footer && !(at && at !== rootEl && rootEl.contains(at))) {
+                footer.launch.focus();
                 return true;
             }
             return false;

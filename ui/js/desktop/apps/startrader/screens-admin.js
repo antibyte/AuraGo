@@ -593,6 +593,20 @@
             ]);
         }
 
+        // The posters of the legends hang here too; their bounty is paid with the other claims above.
+        function wantedCard(world) {
+            const wall = ST.legends && ST.screens.legends && ST.screens.legends.mini ? ST.screens.legends : null;
+            if (!wall) return null;
+            const list = ST.legends.posters(world);
+            const open = kit.button({ labelKey: 'startrader.legend.ui.open', kind: 'primary', size: 'sm', onClick: function () { ctx.actions.openOverlay('legends'); } });
+            open.dataset.entry = 'legends';
+            return card('wanted', 'startrader.legend.ui.title', [
+                list.length ? el('div', { className: 'stt-adm__posters', attrs: { 'aria-hidden': 'true' } }, list.map(function (p) { return wall.mini(ctx, p, 92, buildAc.signal); })) : null,
+                note(list.length ? fill('startrader.legend.ui.count', { n: list.filter(function (p) { return p.state === 3; }).length, max: ST.legends.LIST.length }) : t('startrader.legend.ui.free_first'), 'stt-adm__dim'),
+                open
+            ]);
+        }
+
         function marqueCard(m) {
             const rows = m.marque.map(function (r) {
                 return el('div', { className: 'stt-mq', data: { vs: r.vsKey } }, [
@@ -731,7 +745,7 @@
             const url = ctx.art && ctx.art.url ? ctx.art.url('room-admin') : null;
             roomBox.style.backgroundImage = url ? 'url("' + url + '")' : '';
             renderHead(m, world, dock);
-            const rest = [repCard(m), bankCard(m), bountyCard(m), marqueCard(m), insuranceCard(m), gateCard(m), charterCard(m)];
+            const rest = [repCard(m), bankCard(m), bountyCard(m), wantedCard(world), marqueCard(m), insuranceCard(m), gateCard(m), charterCard(m)].filter(Boolean);
             gridBox.appendChild(legalCard(m, world, dock));
             if (m.refused) {
                 rest.forEach(function (c) {

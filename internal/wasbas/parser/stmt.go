@@ -271,8 +271,12 @@ func (p *parser) parseSimple() ast.Stmt {
 	if !p.qb && isWord(t, "with") && p.peekKind(1) != lexer.EQ && p.peekKind(1) != lexer.DOT && p.peekKind(1) != lexer.LPAREN && !p.eosAt(1) {
 		return p.parseWith()
 	}
-	if !p.qb && isWord(t, "async") && p.peekKind(1) == lexer.FUNCTION {
-		return p.asyncDecl()
+	if p.awaitAhead() {
+		x := p.awaitExpr()
+		return &ast.ExprStmt{Base: ast.Base{S: x.Span()}, X: x}
+	}
+	if p.asyncAhead(0) {
+		return p.asyncDecl(false)
 	}
 	if !p.qb && isWord(t, "iterator") && p.peekKind(1) == lexer.FUNCTION {
 		return p.iteratorDecl()
@@ -385,10 +389,7 @@ func parseCall(p *parser) ast.Stmt {
 		return p.bad(t)
 	}
 	s := &ast.CallStmt{Name: p.ident(), Explicit: true}
-	if p.kind() == lexer.DOT && p.peekKind(1) == lexer.IDENT {
-		p.next()
-		s.Qual, s.Name = s.Name, p.ident()
-	}
+	s.Qual, s.Name = p.qualifiedName(s.Name)
 	if p.got(lexer.LPAREN) {
 		s.Args = p.parseArgList()
 	} else {

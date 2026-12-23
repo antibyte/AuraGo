@@ -275,6 +275,11 @@ func (p *parser) member(ml *memberList) {
 		ml.add(&ast.FieldDecl{Base: ast.Base{S: p.span(t.Span.Start)}, Mods: mods, Name: name, Type: tr})
 	case k.Kind == lexer.SUB || k.Kind == lexer.FUNCTION:
 		p.memberProc(ml, mods, t.Span.Start)
+	case p.asyncAhead(0):
+		d := p.asyncDecl(iface || mods.MustOverride)
+		d.Mods = mods
+		d.S.Start = t.Span.Start
+		ml.add(d)
 	case p.toolAhead():
 		tool := p.next()
 		p.toolTok = &tool

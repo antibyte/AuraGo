@@ -291,7 +291,7 @@ The array `cells` holds the indexes 0 to 3, so the store at index 4 raises runti
 WasBas has a deliberately small set of generic features. Each of the following is a compile error, and the table in the next section gives the code:
 
 - **Constraint forms.** Use `As Class`, `As Structure` or a named type constraint after a type parameter. The compiler checks it when specializing the declaration.
-- **Generic declarations.** Classes, interfaces, procedures and nonvirtual methods can take type parameters. A `Type` value cannot. Virtual generic methods are unsupported.
+- **Generic declarations.** Classes, interfaces, procedures and methods can take type parameters. A `Type` value cannot.
 - **No generic function without its arguments.** Naming a generic procedure with `Of` and no argument list is [[WB4001]], "Generic call without an argument list".
 - **No Shared initializers in a generic class.** A `Shared` member of a generic class may not have an initial value, because no program statement creates the instances that could run it. The compiler reports [[WB4001]].
 - **No variance.** A `Box(Of Integer)` is never a `Box(Of Object)`, and no conversion connects two instances.
@@ -401,7 +401,7 @@ Remove the initializer and set the value in a `Sub New` that runs for each objec
 - When every candidate is a number, the widest number type is chosen. Other candidates must agree, or the compiler reports [[WB2220]].
 - Each list of type arguments makes a separate class or procedure, with its own `Shared` members.
 - The body is checked for each type that is used. An error in an instance is reported as [[WB2301]] at the use.
-- WasBas supports constraints, generic interfaces and nonvirtual generic methods. Generic TYPE values and virtual generic methods are unsupported.
+- A generic method can implement an interface or override a base method. The type parameters may have different names in the override.
 
 The reference entries [[Class]], [[Function]] and [[Sub]] describe the declarations that this chapter uses.
 
@@ -526,6 +526,25 @@ status: ok
 
 ## Generic methods and interfaces
 
-A nonvirtual method can declare type parameters after its name, as in `Function Echo(Of T)(value As T) As T`. Call it with `obj.Echo(42)` or `obj.Echo(Of Integer)(42)`. Generic interfaces use the same `Interface IBox(Of T)` syntax and can be implemented with concrete type arguments.
+A method can declare type parameters after its name, as in `Function Echo(Of T)(value As T) As T`. Call it with `obj.Echo(42)` or `obj.Echo(Of Integer)(42)`. Generic interfaces use the same `Interface IBox(Of T)` syntax and can be implemented with concrete type arguments.
 
-A type parameter may have an `As Class`, `As Structure` or named type constraint. The compiler checks the constraint when it specializes the declaration. Type inference uses array literal element types when they have a common type. Virtual generic methods are currently unsupported.
+A type parameter may have an `As Class`, `As Structure` or named type constraint. The compiler checks the constraint when it specializes the declaration. Type inference uses array literal element types when they have a common type. An override must match the parameter types, passing modes, result and constraints of the base declaration. Use `MyBase` to call a concrete base implementation.
+
+The variable below has type `Formatter`. Its object chooses the method body, and the argument determines the type parameter.
+
+```basic title="Overriding a generic method"
+Class Formatter
+    Overridable Function LabelFor(Of T)(item As T) As String
+        Return "item"
+    End Function
+End Class
+Class ShortFormatter
+    Inherits Formatter
+    Overrides Function LabelFor(Of A)(item As A) As String
+        Return MyBase.LabelFor(item) & "!"
+    End Function
+End Class
+Dim view As Formatter = New ShortFormatter()
+Print view.LabelFor(42)
+Print view.LabelFor(Of String)("hello")
+```

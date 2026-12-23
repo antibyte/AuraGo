@@ -226,6 +226,51 @@
       "kind": "core"
     },
     {
+      "file": "signals-data.js",
+      "wp": "D",
+      "kind": "core"
+    },
+    {
+      "file": "signals.js",
+      "wp": "D",
+      "kind": "core"
+    },
+    {
+      "file": "sim-mining.js",
+      "wp": "E",
+      "kind": "core"
+    },
+    {
+      "file": "crew.js",
+      "wp": "D",
+      "kind": "core"
+    },
+    {
+      "file": "legends.js",
+      "wp": "D",
+      "kind": "core"
+    },
+    {
+      "file": "dice.js",
+      "wp": "D",
+      "kind": "core"
+    },
+    {
+      "file": "deals.js",
+      "wp": "D",
+      "kind": "core"
+    },
+    {
+      "file": "next-step.js",
+      "wp": "D",
+      "kind": "core"
+    },
+    {
+      "file": "sim-assist.js",
+      "wp": "E",
+      "kind": "core"
+    },
+    {
       "file": "art.js",
       "wp": "I",
       "kind": "dom"
@@ -266,12 +311,22 @@
       "kind": "dom"
     },
     {
+      "file": "sfx-samples.js",
+      "wp": "L",
+      "kind": "dom"
+    },
+    {
       "file": "music-tracks.js",
       "wp": "L",
       "kind": "core"
     },
     {
       "file": "music.js",
+      "wp": "L",
+      "kind": "dom"
+    },
+    {
+      "file": "music-recorded.js",
       "wp": "L",
       "kind": "dom"
     },
@@ -311,6 +366,16 @@
       "kind": "dom"
     },
     {
+      "file": "hud-actions.js",
+      "wp": "J",
+      "kind": "dom"
+    },
+    {
+      "file": "view-pick.js",
+      "wp": "J",
+      "kind": "dom"
+    },
+    {
       "file": "view2d-fx.js",
       "wp": "J",
       "kind": "dom"
@@ -336,6 +401,11 @@
       "kind": "dom"
     },
     {
+      "file": "view2d-wonders.js",
+      "wp": "J",
+      "kind": "dom"
+    },
+    {
       "file": "view2d.js",
       "wp": "J",
       "kind": "dom"
@@ -351,12 +421,27 @@
       "kind": "dom"
     },
     {
+      "file": "view3d-star.js",
+      "wp": "K",
+      "kind": "dom"
+    },
+    {
       "file": "view3d-sky.js",
       "wp": "K",
       "kind": "dom"
     },
     {
+      "file": "view3d-planet-shaders.js",
+      "wp": "K",
+      "kind": "dom"
+    },
+    {
       "file": "view3d-planets.js",
+      "wp": "K",
+      "kind": "dom"
+    },
+    {
+      "file": "view3d-wonders.js",
       "wp": "K",
       "kind": "dom"
     },
@@ -451,6 +536,11 @@
       "kind": "dom"
     },
     {
+      "file": "screens-market-deals.js",
+      "wp": "F",
+      "kind": "dom"
+    },
+    {
       "file": "screens-market.js",
       "wp": "F",
       "kind": "dom"
@@ -506,6 +596,26 @@
       "kind": "dom"
     },
     {
+      "file": "screens-signal.js",
+      "wp": "G",
+      "kind": "dom"
+    },
+    {
+      "file": "screens-crew.js",
+      "wp": "G",
+      "kind": "dom"
+    },
+    {
+      "file": "screens-dice.js",
+      "wp": "G",
+      "kind": "dom"
+    },
+    {
+      "file": "screens-legends.js",
+      "wp": "G",
+      "kind": "dom"
+    },
+    {
       "file": "screens-comm.js",
       "wp": "G",
       "kind": "dom"
@@ -531,7 +641,17 @@
       "kind": "dom"
     },
     {
+      "file": "flow-space-audio.js",
+      "wp": "F",
+      "kind": "dom"
+    },
+    {
       "file": "flow-space.js",
+      "wp": "F",
+      "kind": "dom"
+    },
+    {
+      "file": "flow-keys.js",
       "wp": "F",
       "kind": "dom"
     },

@@ -59,6 +59,10 @@
         let nearR = -1;
         let shake = 0;
         let dead = null;   // the death shot: { x, y, ev, hd, a, t }
+        // the port, gate, field or lair the captain flies to stays in the picture: how far the view is turned towards it and tilted down to it
+        const follow = ST.propArt && typeof ST.propArt.follower === 'function' ? ST.propArt.follower() : null;
+        let subject = null;
+        let landYaw = 0, landTilt = 0, landSide = 0, landBack = 0;
         let orbit = { id: null, angle: 0, radius: 120, elev: 18 * DEG };
         let dragId = null;
         let lastX = 0, lastY = 0;
@@ -94,6 +98,37 @@
         }
         function abs(x, y, h, v) { return v.set(x, h, -y); }
 
+        /* Turns the view towards the subject only as far as needed: its bearing stays within "room" of the middle of the picture. While the
+           view is turned it stands still under a steering ship (turn: how far the view itself went round in this frame). A subject straight
+           behind keeps the side it came from, so the view never swings from one side to the other. */
+        function lean(dt, sx, sy, turn) {
+            let f = subject && !subject.quiet && mode === 'chase' ? subject : null;
+            const place = !!f && (f.kind === 'field' || f.kind === 'lair');
+            if (f && !place && Math.hypot(f.x - sx, f.y - sy) < 0.8 * f.r) f = null;        // inside the ring of a gate there is no side to turn to
+            let to = 0, down = 0, back = 0;
+            if (f) {
+                let off = wrap(Math.atan2(f.y - sy, f.x - sx) - yaw);
+                if (landSide && Math.abs(off) > 2.4 && Math.sign(off) !== landSide) off += landSide * 2 * Math.PI;
+                const cam = K.near.camera;
+                const half = Math.atan(Math.tan(cam.fov * DEG / 2) * (cam.aspect || 1.6));
+                const room = clamp(half * 0.55, 0.2, 0.5);
+                if (Math.abs(off) > room) to = off - Math.sign(off) * room;
+                landSide = Math.abs(off) > 0.3 ? Math.sign(off) : 0;
+                if (f.r > 200 && !place) down = clamp(Math.atan2(f.r + 60, Math.hypot(f.x - sx, f.y - sy)) - 0.42, 0, 0.3);
+                /* a gate stands upright and high: near by the camera steps back and lowers itself until the ring fits */
+                if (f.kind === 'gate') { back = 0.5 * clamp(1.5 - (Math.hypot(f.x - sx, f.y - sy) - f.r) / 260, 0, 1); down = -0.2 * back; }
+            } else landSide = 0;
+            if (landYaw && to) landYaw -= turn;
+            const k = !started ? 1 : 1 - Math.exp(-dt / (f ? 0.4 : 0.7));
+            /* never faster than the boom can follow: it goes round the ship in an arc, not straight through it */
+            const most = started ? 2.1 * dt : 9;
+            landYaw = to + wrap(landYaw - to);      // the short way round
+            landYaw += clamp((to - landYaw) * k, -most, most);
+            landTilt += (down - landTilt) * k;
+            landBack += (back - landBack) * k;
+            if (Math.abs(landYaw) < 1e-4) landYaw = 0;
+        }
+
         /* ---- poses ---- */
         function aim(pos, target, roll, q) {
             tmp.copy(target).sub(pos);
@@ -108,13 +143,15 @@
             const heading = p ? p.heading : 0;
             const speed = p ? Math.hypot(p.vx, p.vy) : 0;
             const cruise = p ? p.cruise : false;
+            const before = yaw;
             if (free) yaw = freeYaw;
             else yaw += wrap(heading - yaw) * (1 - Math.exp(-dt / 0.18));
-            const D = (3.3 * r + 22) * (cruise ? 1.25 : 1) * zoom;
+            lean(dt, sx, sy, wrap(yaw - before));
+            const D = (3.3 * r + 22) * (cruise ? 1.25 : 1) * zoom * (1 + landBack);
             const H = 0.32 * D + 6;
             const dist = Math.hypot(D, H);
-            const pitch = clamp(Math.atan2(H, D) + offPitch, -0.35, 1.45);
-            const az = yaw + offYaw;
+            const pitch = clamp(Math.atan2(H, D) + offPitch + landTilt, -0.35, 1.45);
+            const az = yaw + offYaw + landYaw;
             const cp = Math.cos(pitch);
             // Spring only the boom. A rendered pose can repeat at high refresh rates or
             // while single-stepping. Integrating the stored hull velocity again on those
@@ -133,8 +170,8 @@
             }
             tgt.pos.set(sx + spPos.x, spPos.y, -sy + spPos.z);
             const ahead = free ? 0 : 2 * r + Math.min(220, 0.35 * speed);
-            abs(sx + Math.cos(heading) * ahead, sy + Math.sin(heading) * ahead, 0, look);
-            tgt.roll = reduced() || free ? 0 : -0.35 * (p ? p.bank : 0);
+            abs(sx + Math.cos(heading + landYaw) * ahead, sy + Math.sin(heading + landYaw) * ahead, 0, look);
+            tgt.roll = reduced() || free ? 0 : -0.35 * (p ? p.bank : 0) * Math.max(0, Math.cos(landYaw));
             aim(tgt.pos, look, tgt.roll, tgt.q);
         }
         function orbitPose(dt, target) {
@@ -298,6 +335,7 @@
             const dt = K.dt;
             const sim = frame && frame.sim ? frame.sim : K.sim;
             const p = playerOf(sim);
+            subject = follow ? follow(sim, frame && frame.world, K.time) : null;
             if (shot && shot.kind === 'launch' && sim && sim.janus && sim.janus.active && p) {
                 // Let the pilot see the first gate before crossing it at full thrust.
                 shot = trans = null;
@@ -431,6 +469,7 @@
         function snap() {
             started = false; trans = null; shot = null; dead = null; mode = 'chase';
             offYaw = 0; offPitch = 0; zoom = 1; idle = 0;
+            landYaw = landTilt = landSide = landBack = 0; subject = null;
             settle();
         }
         function zoomBy(f) { zoom = clamp(zoom * f, 0.5, 3); idle = 0; }
@@ -439,7 +478,8 @@
         return {
             set, update, attach, detach, setTier() {}, dispose, snap, zoomBy, resetOffsets, death: deathBegin,
             shake(amount) { if (!reduced()) shake = Math.min(8, shake + Math.max(0, Number(amount) || 0)); },
-            state() { return { mode, fov, shot: shot ? shot.kind : null }; }
+            port() { return follow ? follow.port : null; },      // what the landing prompt speaks of, for the marker at the edge
+            state() { return { mode, fov, shot: shot ? shot.kind : null, turned: landYaw }; }
         };
     }
 

@@ -42,7 +42,7 @@
         hp: 1, shield: 1, shieldRegen: 1, energy: 1, energyRegen: 1, range: 1, fuel: 1, cargo: 1, hidden: 1, scan: 1,
         scoop: 1, repair: 1, boostEnergy: 1, cloakEnergy: 1, boost: 1, scanCargo: 1, scanHidden: 1, cargoScoop: 1,
         tractor: 1, trade: 1, escape: 1, autodock: 1, cloak: 1, ecm: 1, pd: 1,
-        hpMul: 1, speedMul: 1, accelMul: 1, turnMul: 1
+        hpMul: 1, speedMul: 1, accelMul: 1, turnMul: 1, dmgMul: 1
     };
 
     const cache = new Map();
@@ -85,13 +85,14 @@
         return out;
     }
 
-    function aggregate(items) {
+    // extra: a stats object that belongs to no item (ship.mods: the crew, a legend's own strength), counted like one more item.
+    function aggregate(items, extra) {
         const m = modes();
         const A = {};
         const keys = Object.keys(m);
         for (let k = 0; k < keys.length; k++) A[keys[k]] = m[keys[k]] === 'mul' ? 1 : 0;
-        for (let i = 0; i < items.length; i++) {
-            const st = items[i].item.stats || {};
+        for (let i = 0; i < items.length + (extra ? 1 : 0); i++) {
+            const st = (i < items.length ? items[i].item.stats : extra) || {};
             for (let k = 0; k < keys.length; k++) {
                 const v = st[keys[k]];
                 if (typeof v !== 'number' || !Number.isFinite(v)) continue;
@@ -124,11 +125,11 @@
         return { use: round1(use), regen: round1(regen), net: round1(regen - use) };
     }
 
-    function computeStats(hull, fit) {
+    function computeStats(hull, fit, mods) {
         const R = ST.hulls.RULES;
         const Q = ST.equipment.RULES;
         const items = fittedItems(fit);
-        const agg = aggregate(items);
+        const agg = aggregate(items, mods);
         const A = agg.A;
         const num = function (v) { return typeof v === 'number' && Number.isFinite(v) ? v : 0; };
         let mass = hull.mass;
@@ -166,9 +167,9 @@
             scan: R.sensor + A.scan, scanTier: ST.util.clamp(scanTier, 0, 3), scanCargo: A.scanCargo, scanHidden: A.scanHidden,
             scoop: A.scoop, repair: A.repair, ecm: A.ecm, pd: A.pd, tractor: A.tractor, cargoScoop: A.cargoScoop,
             boost: A.boost > 0 ? Q.afterburnerMult : 0, boostEnergy: A.boost > 0 ? Q.afterburnerEnergy : 0,
-            cloak: A.cloak, cloakEnergy: A.cloak > 0 ? Q.cloakDrain : 0,
+            cloak: A.cloak, cloakEnergy: A.cloak > 0 ? Math.max(0, Q.cloakDrain + A.cloakEnergy) : 0,
             autodock: A.autodock, trade: A.trade, escape: A.escape,
-            ionDecay: Q.ionDecay, dps: round1(dps), mounts: mounts, ammoCap: ammoCap
+            ionDecay: Q.ionDecay, dmg: A.dmgMul, dps: round1(dps * A.dmgMul), mounts: mounts, ammoCap: ammoCap
         };
         out.hidden = Math.min(out.cargo, hull.hidden + A.hidden);
         out.hidden = Math.max(0, out.hidden);
@@ -195,7 +196,8 @@
 
     function fitKey(ship) {
         const f = ship.fit || {};
-        return ship.hull + '|' + SLOTS.map(function (s) { return (f[s] || []).join(','); }).join('/');
+        const key = ship.hull + '|' + SLOTS.map(function (s) { return (f[s] || []).join(','); }).join('/');
+        return ship.mods ? key + '|' + JSON.stringify(ship.mods) : key;
     }
 
     function stats(ship) {
@@ -204,7 +206,7 @@
         const key = fitKey(ship);
         let hit = cache.get(key);
         if (!hit) {
-            hit = computeStats(hull, ship.fit);
+            hit = computeStats(hull, ship.fit, ship.mods);
             if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
             cache.set(key, hit);
         }
@@ -314,6 +316,7 @@
             hull: hull.id, name: String(o.name || '').slice(0, NAME_MAX), livery: copyLivery(o.livery),
             hp: 0, fuel: 0, fit: layout, ammo: {}
         };
+        if (o.mods && typeof o.mods === 'object') ship.mods = Object.assign({}, o.mods);
         const st = stats(ship);
         ship.hp = st.hp;
         ship.fuel = st.fuel;

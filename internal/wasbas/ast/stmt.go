@@ -153,6 +153,7 @@ type ProcDecl struct {
 	Base
 	Public     bool
 	Function   bool
+	AsyncSub   bool // Calls return a Task. AddressOf retains the Sub signature.
 	Name       *Ident
 	Params     []*Param
 	Result     *TypeRef

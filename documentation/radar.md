@@ -184,6 +184,7 @@ In **host network mode** (`network_mode: host`), Radar can inspect physical Laye
 ## Security & Storage
 
 - Scan targets are strictly restricted to private RFC1918 LAN, link-local, and Tailscale ranges (public internet ranges are rejected).
+- Radar's web requests go only to private addresses, do not follow redirects and send no credentials. UPnP description addresses that contain a user name or password are ignored.
 - All device-supplied strings (hostnames, banners, titles, certificates, mDNS TXT, UPnP, SMB/NetBIOS/SNMP) are treated as untrusted external data. The user interface shows them as plain text only.
 - Scan history and user metadata persist in SQLite at `data/radar.db` (`config.RadarDBFilename`), retaining up to 50 completed scans.
 - Optional sonar audio pings are muted by default and use local Web Audio synthesis (zero external assets).

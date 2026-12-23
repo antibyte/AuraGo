@@ -1713,6 +1713,9 @@
                 focusWindow: winId => { if (state.windows.has(winId)) focusWindow(winId); }
             }));
         }
+        if (appId === 'fritz-deluxe' && window.FritzDeluxeApp) {
+            return window.FritzDeluxeApp.render(contentEl(id), id, { esc, t, openApp, readonly: desktopReadonly() });
+        }
         if (appId === 'ha-switchboard' && window.HASwitchboardApp) {
             return window.HASwitchboardApp.render(contentEl(id), id, { esc, t, api, saveSetting, settingValue, state });
         }

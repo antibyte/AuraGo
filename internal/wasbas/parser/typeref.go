@@ -40,10 +40,7 @@ func (p *parser) typeRef(rank bool) *ast.TypeRef {
 			tr.Fixed = fixed
 			break
 		}
-		if p.kind() == lexer.DOT && p.peekKind(1) == lexer.IDENT {
-			p.next()
-			tr.Qual, tr.Name = tr.Name, p.ident()
-		}
+		tr.Qual, tr.Name = p.qualifiedName(tr.Name)
 		if p.ofAhead() {
 			tr.Args = p.parseTypeArgs()
 		}

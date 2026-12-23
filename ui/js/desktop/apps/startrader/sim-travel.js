@@ -6,7 +6,7 @@
     const H = function () { return ST.sim.H; };
     const K = function () { return ST.sim.C; };
     const T = Object.freeze({
-        SPOOL: 0.6, TRAVEL: 1.4, DROP: 0.5, STAND: 0.85, GATE_STAND: 350, MIN_TRIP: 2500, DROP_SPEED: 40,
+        SPOOL: 0.6, TRAVEL: 1.4, DROP: 0.5, STAND: 0.85, GATE_STAND: 350, SHIP_STAND: 700, MIN_TRIP: 2500, DROP_SPEED: 40,
         ENC_MIN: 0.3, ENC_MAX: 0.7, CHANCE_BASE: 0.14, CHANCE_PER_SEC: 0.062, CHANCE_CAP: 0.5, CLEAR: 800, RAID_SHARE: 0.4
     });
     const KINDS = Object.freeze(['pirate', 'police', 'trader', 'distress', 'derelict', 'hunter']);
@@ -40,6 +40,11 @@
         return null;
     }
 
+    // The mining field or the lair the nav target means: { id, x, y, r, stand } or null when it is gone.
+    function fieldPoint(sim) {
+        return ST.simMining ? ST.simMining.navPoint(sim, sim.nav.id) : null;
+    }
+
     // Where the ship drops out for the navigation target: { x, y, heading, kind } or { close: true } or null.
     function arrival(sim, p) {
         const nav = sim.nav;
@@ -47,10 +52,13 @@
         let out = null;
         if (nav.kind === 'jump') {
             out = { x: nav.x, y: nav.y, heading: Math.atan2(nav.y - p.y, nav.x - p.x), kind: 'jump' };
-        } else if (nav.kind === 'ship') {
-            // drops out short of the stricken ship; the last stretch is flown
+        } else if (nav.kind === 'ship' || nav.kind === 'field') {
+            // drops out short of the stricken ship, the mining field or the lair; the last stretch is flown
+            const at = nav.kind === 'field' ? fieldPoint(sim) : null;
+            if (nav.kind === 'field' && !at) return null;
+            const stand = at ? at.stand : T.SHIP_STAND;
             const a = Math.atan2(p.y - nav.y, p.x - nav.x);
-            out = { x: nav.x + Math.cos(a) * 700, y: nav.y + Math.sin(a) * 700, heading: a + Math.PI, kind: 'ship' };
+            out = { x: nav.x + Math.cos(a) * stand, y: nav.y + Math.sin(a) * stand, heading: a + Math.PI, kind: nav.kind };
         } else {
             const b = H().body(sim, nav.id);
             if (!b) return null;
@@ -276,6 +284,10 @@
     function finish(sim, world, tv) {
         sim.travel = null;
         H().emit(sim, { type: 'travel', id: 1, state: 'end', enc: tv.landed ? null : tv.enc });
+        if (ST.signals) {
+            if (tv.landed) ST.signals.afterTravel(sim, world, tv);
+            else ST.signals.encounter(world);
+        }
         if (tv.landed && tv.dock) {
             const b = sim.nav.kind === 'body' ? H().body(sim, sim.nav.id) : null;
             if (b && b.dock) {

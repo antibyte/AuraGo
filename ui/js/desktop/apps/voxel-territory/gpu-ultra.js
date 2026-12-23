@@ -30,8 +30,8 @@ const entries = (device, label, visibility, types) => device.createBindGroupLayo
 const group = (device, layout, resources) => device.createBindGroup({ layout,
     entries: resources.map((resource, binding) => ({ binding, resource })) });
 
-// Compile everything in the background. The promise resolves to null when any
-// part fails: Ultra then keeps the classic path, and the device stays healthy.
+// Validate the full ray path on demand. Classic Ultra stays usable if
+// any optional pipeline fails.
 export function ultraPipelines(device, format, { frame, scene }) {
     let jobs;
     const checks = [];
@@ -79,7 +79,7 @@ function build(device, format, frame, scene) {
         direct: [...gbuffer, 'write', 'write'],
         diffuse: [...gbuffer, 'write'],
         specular: [...gbuffer, 'float', 'depth', 'write'],
-        resolve: [...gbuffer, 'float', 'float', 'float', 'float', 'float', 'write'],
+        resolve: [...gbuffer, 'float', 'float', 'float', 'float', 'float', 'write', 'volume', 'filter'],
         temporalDirect: [...history, 'float', 'float', 'float', 'float', 'float', 'write', 'write', 'write'],
         temporalDiffuse: [...history, 'float', 'float', 'float', 'write', 'write'],
         temporalSpecular: [...gbuffer, 'depth', 'float', 'float', 'float', 'float', 'write'],
@@ -106,6 +106,7 @@ function build(device, format, frame, scene) {
     const diffuse = shader('diffuse', diffuseShader);
     compute('diffuse', diffuse, 'diffuse', true, { STRIDE: 2 });
     compute('sparseDiffuse', diffuse, 'diffuse', true, { STRIDE: 4 }, 'diffuse');
+    compute('water', diffuse, 'submerged', true, undefined, 'diffuse');
     compute('specular', specularShader, 'specular', true);
     compute('motion', motionShader, 'motion');
     compute('resolve', resolveShader, 'resolve');
@@ -228,6 +229,7 @@ export function ultraRenderer(device, kit) {
             motion: make('motion', [...g, v.depth[j], v.normal[j], v.emission, { buffer: moves }, v.motion]),
             direct: make('direct', [...g, v.rawLamp, v.rawShine]),
             diffuse: make('diffuse', [...g, v.rawBounce]),
+            water: make('diffuse', [...g, v.bounce[0]]),
             specular: make('specular', [...g, v.lit[j], v.depth[j], v.rawMirror]),
             temporalDirect: make('temporalDirect', [...h, v.rawLamp, v.rawShine, v.lampHistory[j], v.shineHistory[j],
                 v.moments[j], v.lampHistory[i], v.shineHistory[i], v.moments[i]]),
@@ -249,7 +251,8 @@ export function ultraRenderer(device, kit) {
                 make('atrousDiffuse', [...g, v.bounce[1], v.bounce[0]]),
             ],
             spatialSpecular: make('spatialSpecular', [...g, v.mirrorHistory[i], v.rawMirror, v.mirror]),
-            resolve: make('resolve', [...g, v.emission, v.lamp[1], v.shine[1], v.bounce[0], v.mirror, v.lit[i]]),
+            resolve: make('resolve', [...g, v.emission, v.lamp[1], v.shine[1], v.bounce[0], v.mirror, v.lit[i],
+                lastMaps.field, linear]),
             seen: group(device, kit.seen, [v.lit[j], v.depth[j]]),
             compose: group(device, kit.compose, [v.depth[i], v.lit[i], smoke.view, linear, fog.view, fog.sampler]),
         };
@@ -263,11 +266,11 @@ export function ultraRenderer(device, kit) {
 
     // Encode one frame. `draw` submits a list of meshes, `maps` holds the
     // textures of the current map, `shared` the frame bind group.
-    function render(encoder, { shared, items, maps, classic, draw, side, screen, reset, leaded, bounce }) {
+    function render(encoder, { shared, items, maps, classic, draw, side, screen, reset, leaded, water, bounce, weights }) {
         const v = views, { w, h } = size;
         if (lastMaps !== maps) {
             lastMaps = maps;
-            materials = null;
+            bound = materials = null;
         }
         materials ??= maps.material(v.shadow, v.front);
         bound ??= [bind(0), bind(1)];
@@ -311,18 +314,21 @@ export function ultraRenderer(device, kit) {
         dispatch('motion', ['motion', b.motion], w, h);
 
         dispatch('direct', ['direct', b.direct], w, h, true);
-        const sparse = bounce !== 'full';
-        dispatch('diffuse', [sparse ? 'sparseDiffuse' : 'diffuse', b.diffuse], w / (sparse ? 4 : 2), h, true);
-        dispatch('specular', ['specular', b.specular], w, h, true);
+        const [indirect, reflections, shafts, restart] = weights;
+        if (indirect) {
+            const sparse = bounce === 'sparse';
+            dispatch('diffuse', [sparse ? 'sparseDiffuse' : 'diffuse', b.diffuse], w / (sparse ? 4 : 2), h, true);
+        } else if (water) {
+            // Refraction shares the bounce target but needs no surface rays or filtering.
+            dispatch('water', ['water', b.water], w, h, true);
+        }
+        if (reflections) dispatch('specular', ['specular', b.specular], w, h, true);
         dispatch('denoise direct', ['temporalDirect', b.temporalDirect,
             'atrousDirect1', b.atrousDirect[0], 'atrousDirect2', b.atrousDirect[1]], w, h);
-        // The second and fourth pass both finish in bounce[0]. The first
-        // writes the next frame's history, even on the lowest ray budget.
-        const filters = ['temporalDiffuse', b.temporalDiffuse,
-            'atrousDiffuse1', b.atrousDiffuse[0], 'atrousDiffuse2', b.atrousDiffuse[1]];
-        if (bounce !== 'fast') filters.push('atrousDiffuse4', b.atrousDiffuse[2], 'atrousDiffuse8', b.atrousDiffuse[3]);
-        dispatch('denoise diffuse', filters, w, h);
-        dispatch('denoise specular', ['temporalSpecular', b.temporalSpecular,
+        if (indirect) dispatch('denoise diffuse', ['temporalDiffuse', b.temporalDiffuse,
+            'atrousDiffuse1', b.atrousDiffuse[0], 'atrousDiffuse2', b.atrousDiffuse[1],
+            'atrousDiffuse4', b.atrousDiffuse[2], 'atrousDiffuse8', b.atrousDiffuse[3]], w, h);
+        if (reflections) dispatch('denoise specular', ['temporalSpecular', b.temporalSpecular,
             'spatialSpecular', b.spatialSpecular], w, h);
         dispatch('resolve', ['resolve', b.resolve], w, h);
 
@@ -344,7 +350,8 @@ export function ultraRenderer(device, kit) {
         smoke.encode(encoder, { frameGroup: shared, computeGroup: traced, viewGroup: viewed,
             depth: v.depth[side], volumes: items.volumes });
         // Haze and light shafts in froxels around the eye.
-        fog.encode(encoder, { frameGroup: shared, traceGroup: traced, glassGroup: coloured, reset });
+        if (shafts) fog.encode(encoder, { frameGroup: shared, traceGroup: traced, glassGroup: coloured,
+            reset: reset || !!(restart & 4) });
         p = pass('compose', [colour(v.hdr)]);
         p.setPipeline(pipes.compose);
         p.setBindGroup(1, b.compose);

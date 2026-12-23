@@ -23,7 +23,7 @@
         '  c = max(c, vec3(0.0));',
         '  float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));',
         '  c = mix(vec3(luma), c, 1.08);',
-        '  c = max((c - 0.18) * 1.04 + 0.18, vec3(0.0));',
+        '  c = max((c - 0.06) * 1.04 + 0.06, vec3(0.0));',
         '  c += uLift * 0.004 * (1.0 - smoothstep(0.0, 0.5, luma));',
         '  float mean = (c.r + c.g + c.b) / 3.0;',
         '  c *= mix(vec3(1.0), 1.0 + 0.06 * (c - vec3(mean)), smoothstep(0.4, 1.5, luma));',

@@ -399,7 +399,7 @@ func (fs *fnState) closure(e *ast.LambdaExpr) (*ir.Value, types.Type) {
 	c := l.closures()
 	root := l.envRoot()
 	var env *ir.Value
-	if len(c.caps[p]) == 0 && !c.me[p] {
+	if len(c.caps[p]) == 0 && !c.me[p] && !e.Async {
 		env = fs.dop(ir.OpConstNull, ir.Ref(root), root)
 	} else {
 		h := l.envHeap(p)

@@ -4,6 +4,7 @@ import { slots as itemSlots } from './loadout.js';
 import { emptyExplosive } from './devices.js';
 import { createView } from './scene.js';
 import { prepareWebGPU } from './webgpu.js';
+import { RAYTRACING } from './graphics.js';
 import { profile } from './store.js';
 import { createAudio } from './audio.js';
 import { radioPadding } from './receiver.js';
@@ -18,29 +19,41 @@ import { clearMapLayers } from './command-map.js';
 
 const anthemSeconds = 15;
 
-export async function loadResources(asset, signal) {
+function prepareFixedRays(native, options, showLoading) {
+    if (options.quality !== RAYTRACING || options.comic || !native?.ray.available || native.ray.kit) return;
+    showLoading?.();
+    return native.ray.prepare();
+}
+
+export async function loadResources(asset, signal, showLoading) {
     const posters = new Image(), newspapers = new Image(), portraits = new Image();
     posters.src = asset('posters.webp');
     newspapers.src = asset('newspapers.webp');
     portraits.src = asset('portraits.webp');
     const opening = profile();
+    const preparing = prepareWebGPU(signal);
     // An asset may reject before IndexedDB has opened. Close even a late
     // result without delaying the error or blocking a new window's retry.
-    const release = () => opening.then(store => store.close(), () => {});
+    let released = false;
+    function release() {
+        if (released) return;
+        released = true;
+        opening.then(store => store.close(), () => {});
+        preparing.then(native => native?.destroy(), () => {});
+    }
     signal.addEventListener('abort', release, { once: true });
     try {
-        const [store, kit] = await Promise.all([
+        const [store, kit, native] = await Promise.all([
             opening,
             fetch(asset('kit.json'), { signal }).then((r) => {
                 if (!r.ok) throw Error('Missing figure kit');
                 return r.json();
             }),
-            posters.decode(), newspapers.decode(), portraits.decode(),
+            preparing, posters.decode(), newspapers.decode(), portraits.decode(),
         ]);
-        const native = await prepareWebGPU(signal);
+        if (!signal.aborted) await prepareFixedRays(native, store.data.options, showLoading);
         if (!signal.aborted) return { kit, store, posters, newspapers, portraits, native };
-        native?.destroy();
-        store.close();
+        release();
     } catch (error) {
         release();
         throw error;
@@ -54,7 +67,7 @@ export async function mountGame(host, ctx) {
     const tr = (k) => ctx.t(prefix + k);
     const asset = (path) => ctx.assetURL('/3d/voxel-territory/' + path);
     const { signal } = ctx;
-    const resources = await loadResources(asset, signal);
+    const resources = await loadResources(asset, signal, () => { host.textContent = tr('shaderLoading'); });
     if (!resources) return;
     const { kit, store, posters, newspapers, portraits, native } = resources;
     const game = el('section', 'game'),
@@ -246,7 +259,15 @@ export async function mountGame(host, ctx) {
     function settings() {
         const previous = mode;
         mode = 'settings';
-        panels.settings(() => (previous === 'menu' ? menu() : show('pause')));
+        panels.settings(async () => {
+            const pending = prepareFixedRays(native, opts, () => {
+                layer.replaceChildren(el('p', 'dialog', tr('shaderLoading')));
+            });
+            if (pending) await pending;
+            if (dead || mode !== 'settings') return;
+            if (previous === 'menu') menu();
+            else show('pause');
+        });
     }
     function end() {
         if (ended) return;
@@ -629,6 +650,7 @@ export async function mountGame(host, ctx) {
         if (!visible && active) suspend();
         if (visible && !active && (mode === 'menu' || mode === 'result' || mode === 'film')) sound.pause(false);
         active = visible;
+        if (visible) view.refresh(now);
         if (visible && reel && mode === 'film' && view.ready() && now - menuFrame >= 1000 / 24) {
             const dt = menuFrame ? (now - menuFrame) / 1000 : 0;
             menuFrame = now;

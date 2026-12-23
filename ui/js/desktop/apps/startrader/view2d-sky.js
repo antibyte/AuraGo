@@ -14,6 +14,24 @@
         return c;
     }
 
+    // The painted clouds of a galaxy, the same ones for both views: four different pictures, one per quarter of the sky, with
+    // their place, turn, mirror and share of warm light. Angles in radians; the flight camera looks a little down, so do they.
+    const RAD = Math.PI / 180;
+    function paint(seed, g) {
+        const rng = ST.rng.stream(seed, 'sky-paint', g);
+        const pool = [1, 2, 3, 4, 5, 6];
+        const sizes = rng.next() < 0.5 ? [92, 78, 66, 58] : [84, 88, 60, 70];
+        const az0 = rng.range(0, 360);
+        const spots = [0, 180, 90, 270].map((q, i) => {
+            const pic = 'sky-nebula-' + pool.splice(rng.int(pool.length), 1)[0];
+            return {
+                pic, az: (az0 + q + rng.range(-17, 17)) * RAD, el: rng.range(-27, -5) * RAD, width: (sizes[i] + rng.range(-5, 5)) * RAD,
+                roll: rng.range(-24, 24) * RAD, flip: rng.next() < 0.5, warm: rng.range(0.15, 0.95), gain: rng.range(0.8, 1)
+            };
+        });
+        return { spots, band: { pic: 'sky-band', az: rng.range(0, 360) * RAD, gain: rng.range(0.7, 1) } };
+    }
+
     // env = { ctx, cam, R }: cam carries x, y, zoom, W, H, dpr, quality and reduced for the current frame, R the clock.
     function create(env) {
         const ctx = env.ctx;
@@ -216,7 +234,7 @@
             yield;
             g.putImageData(img, 0, 0);
             yield;
-            return { canvas: c, band: bandMap, res, colours: col, focus: yield* focusOf(field, res, lo, hi) };
+            return { canvas: c, band: bandMap, phase, res, colours: col, focus: yield* focusOf(field, res, lo, hi) };
         }
 
         // Unit-square positions with a size class, a colour and a brightness; sorted by bucket on build.
@@ -270,7 +288,7 @@
             for (let i = 0; i < 26; i++) {
                 bright.push({ u: rng.next(), v: rng.next(), ci: pickColour(rng), size: rng.range(18, 54), spike: i < 5, ph: rng.range(0, 6.28) });
             }
-            return { neb: neb.canvas, nebRes: res, layers, bright, focus: neb.focus };
+            return { neb: neb.canvas, nebRes: res, layers, bright, focus: neb.focus, phase: neb.phase, clouds: null, bandPic: null };
         }
 
         function runAll(it) {
@@ -284,6 +302,156 @@
             return groundOf(rng, runAll(nebulaSteps(rng, pal, res)), res);
         }
 
+        // ---- the painted clouds ----------------------------------------------------------------------------------
+        // The galaxy's four painted clouds and its band, tinted once into canvases of their own and added over the nebula. The
+        // pictures give the form only: a blurred copy of their alpha melts the outline, a slow noise lets parts of a cloud fade,
+        // light above the local mean becomes the glowing rims; the colours are the ones of the sky palette.
+        const CLOUD_W = { low: 480, medium: 720, high: 960, ultra: 1152 };
+        const CLOUD_AT = [[0.10, -0.04], [0.60, 0.02], [0.04, 0.50], [0.56, 0.54]];
+        const PIC_WAIT_MS = 1200;
+
+        function planOf(where, quality) {
+            if (!where || !ST.art || typeof ST.art.image !== 'function') return null;
+            const all = paint(where.seed, where.g);
+            const low = quality === 'low';
+            return { spots: all.spots.slice(0, low ? 2 : 4), band: low ? null : all.band, where };
+        }
+        // The pictures of a plan: an array, null while they are still loading, false when one of them will not come.
+        function picturesOf(plan) {
+            if (typeof ST.art.ready === 'function' && !ST.art.ready()) return false;
+            const ids = plan.spots.map((p) => p.pic).concat(plan.band ? [plan.band.pic] : []);
+            const list = ids.map((id) => ST.art.image(id));
+            if (list.every(Boolean)) return list;
+            const lost = ids.some((id) => {
+                const sh = ST.art.sheet(id);
+                return !sh || sh.state === 'error';
+            });
+            return lost ? false : null;
+        }
+
+        function* tintSteps(img, nz, col, warmShare, gain, quality, isBand) {
+            const w = CLOUD_W[quality] || 720;
+            const h = Math.round(w / 1.5);
+            const mk = (cw, ch) => {
+                const c = mkCanvas(cw, ch);
+                const x = c.getContext('2d', { willReadFrequently: true });
+                x.imageSmoothingQuality = 'high';
+                return { c, x };
+            };
+            const small = mk(48, 32);
+            small.x.drawImage(img, 0, 0, 48, 32);
+            const sm = small.x.getImageData(0, 0, 48, 32);
+            const ox = nz.shift[0];
+            const oy = nz.shift[1];
+            nz.shift[0] += 7.7;
+            for (let y = 0; y < 32; y++) {
+                for (let x = 0; x < 48; x++) {
+                    const i = (y * 48 + x) * 4;
+                    const soft = sm.data[i + 3];
+                    sm.data[i] = soft;
+                    sm.data[i + 1] = 255 * (0.3 + 0.7 * smooth(0.36, 0.58, nz.fbm(x / 48, y / 48, 3, 3, ox, oy)));
+                    sm.data[i + 2] = 255 * smooth(0.36, 0.64, nz.fbm(x / 48, y / 48, 2, 3, oy, ox));
+                    sm.data[i + 3] = 255;
+                }
+            }
+            small.x.putImageData(sm, 0, 0);
+            const mask = mk(w, h);
+            mask.x.drawImage(small.c, 0, 0, w, h);
+            yield;
+            const mid = mk(Math.round(w / 8), Math.round(h / 8));
+            mid.x.drawImage(img, 0, 0, mid.c.width, mid.c.height);
+            const blur = mk(w, h);
+            blur.x.drawImage(mid.c, 0, 0, w, h);
+            yield;
+            const out = mk(w, h);
+            out.x.drawImage(img, 0, 0, w, h);
+            const od = out.x.getImageData(0, 0, w, h);
+            yield;
+            const md = mask.x.getImageData(0, 0, w, h).data;
+            const bd = blur.x.getImageData(0, 0, w, h).data;
+            yield;
+            const px = od.data;
+            const lum = (d, i) => (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
+            for (let y = 0; y < h; y++) {
+                if ((y & 15) === 0) yield;
+                for (let x = 0; x < w; x++) {
+                    const i = (y * w + x) * 4;
+                    const a = px[i + 3] / 255;
+                    if (a < 0.004) {
+                        px[i] = 0;
+                        px[i + 1] = 0;
+                        px[i + 2] = 0;
+                        px[i + 3] = 255;
+                        continue;
+                    }
+                    const l = lum(px, i);
+                    const form = Math.max(0, Math.min(1, (l - 0.5) / 0.48));
+                    const cover = isBand ? a * gain : a * smooth(0.12, 0.92, md[i] / 255) * (md[i + 1] / 255) * gain;
+                    const f2 = form * form;
+                    const rim = smooth(0.02, 0.2, l - lum(bd, i)) * 0.6 + f2 * f2 * 0.8;
+                    const wm = Math.min(1, isBand ? 0.35 + 0.4 * f2 : warmShare * (0.3 + 1.1 * md[i + 2] / 255));
+                    const kb = cover * (0.2 + 0.8 * f2) * (isBand ? 0.20 : 0.24);
+                    const kr = cover * rim * (isBand ? 0.24 : 0.34);
+                    for (let c = 0; c < 3; c++) {
+                        const v = (col.cool[c] + (col.warm[c] - col.cool[c]) * 0.3 * wm) * kb + (col.cool[c] + (col.warm[c] - col.cool[c]) * wm) * kr;
+                        px[i + c] = Math.min(150, v);
+                    }
+                    px[i + 3] = 255;
+                }
+            }
+            out.x.putImageData(od, 0, 0);
+            yield;
+            return out.c;
+        }
+
+        // Finishes a ground with its painted clouds (a generator like the nebula's).
+        function* paintSteps(ground, plan, imgs, col, quality) {
+            const rng = ST.rng.stream(plan.where.seed, 'sky-paint-2d', plan.where.g);
+            const nz = makeNoise(rng);
+            nz.shift = [rng.range(0, 30), rng.range(0, 30)];
+            const list = [];
+            for (let i = 0; i < plan.spots.length; i++) {
+                const p = plan.spots[i];
+                const canvas = yield* tintSteps(imgs[i], nz, col, p.warm, p.gain, quality, false);
+                const at = CLOUD_AT[i];
+                list.push({
+                    canvas, u: ground.focus.u + at[0] + rng.range(-0.06, 0.06), v: ground.focus.v + at[1] + rng.range(-0.05, 0.05),
+                    w: 0.54 * p.width / (92 * RAD), roll: p.roll, flip: p.flip
+                });
+            }
+            ground.clouds = list;
+            if (plan.band) ground.bandPic = yield* tintSteps(imgs[imgs.length - 1], nz, col, 0.5, plan.band.gain, quality, true);
+        }
+
+        // One tinted picture centred at (u, v) of the repeating sky picture of size S.
+        function drawPiece(piece, u, v, w, roll, flip, par, S) {
+            const org = nebulaOrigin(par, S);
+            const half = w * 0.62;
+            for (let x = org[0] + mod(u, 1) * S - S; x < W + half; x += S) {
+                if (x < -half) continue;
+                for (let y = org[1] + mod(v, 1) * S - S; y < H + half; y += S) {
+                    if (y < -half) continue;
+                    ctx.save();
+                    ctx.translate(x, y);
+                    ctx.rotate(roll);
+                    if (flip) ctx.scale(-1, 1);
+                    ctx.drawImage(piece, -w / 2, -w / 3, w, w / 1.5);
+                    ctx.restore();
+                }
+            }
+        }
+
+        function drawPainted(S) {
+            if (!cur.clouds) return;
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = 0.9;
+            // the band crosses a tile from its upper left to its lower right corner (bandAt)
+            if (cur.bandPic) drawPiece(cur.bandPic, cur.focus.u, cur.focus.u + cur.phase, S * 1.25, Math.PI / 4, false, 0.01, S);
+            cur.clouds.forEach((c) => drawPiece(c.canvas, c.u, c.v, c.w * S, c.roll, c.flip, 0.014, S));
+            ctx.globalAlpha = 1;
+            ctx.globalCompositeOperation = 'source-over';
+        }
+
         // The same picture in slices: unless wantPreview is false, a coarse preview at once (about a tenth of the work, the same seed and so the same clouds),
         // the full picture over the next frames, each slice at most SLICE_MS long. done(ground) is called when it is ready.
         const SLICE_MS = 5;
@@ -293,14 +461,19 @@
             return root.performance && typeof root.performance.now === 'function' ? root.performance.now() : Date.now();
         }
 
-        function buildSliced(rng, pal, quality, done, wantPreview) {
+        // where: { seed, g } of the galaxy, for its painted clouds; when their pictures do not arrive in time the sky does without them.
+        function buildSliced(rng, pal, quality, done, wantPreview, where) {
             const res = resOf(quality);
             let preview = null;
             if (wantPreview !== false && res > PREVIEW_RES && ST.rng && typeof ST.rng.fromState === 'function' && typeof rng.state === 'function') {
                 const lo = ST.rng.fromState(rng.state());
                 preview = groundOf(lo, runAll(nebulaSteps(lo, pal, PREVIEW_RES)), PREVIEW_RES);
             }
-            const it = nebulaSteps(rng, pal, res);
+            const plan = planOf(where, quality);
+            if (plan) picturesOf(plan);          // ask early: they load while the nebula is computed
+            let it = nebulaSteps(rng, pal, res);
+            let ground = null;
+            let until = 0;
             let timer = null;
             let dead = false;
             const job = {
@@ -319,17 +492,34 @@
                 if (dead) return;
                 const t0 = clock();
                 try {
-                    let r = it.next();
-                    while (!r.done && clock() - t0 < SLICE_MS) r = it.next();
-                    if (!r.done) {
-                        timer = root.setTimeout(tick, 0);
-                        return;
+                    if (it) {
+                        let r = it.next();
+                        while (!r.done && clock() - t0 < SLICE_MS) r = it.next();
+                        if (!r.done) {
+                            timer = root.setTimeout(tick, 0);
+                            return;
+                        }
+                        if (!ground) {
+                            ground = groundOf(rng, r.value, res);
+                            ground.colours = r.value.colours;
+                            until = plan ? t0 + PIC_WAIT_MS : 0;
+                        } else until = 0;
+                        it = null;
+                    }
+                    if (until) {
+                        const imgs = picturesOf(plan);
+                        if (imgs) it = paintSteps(ground, plan, imgs, ground.colours, quality);
+                        if (imgs || (imgs === null && t0 < until)) {
+                            timer = root.setTimeout(tick, imgs ? 0 : 40);
+                            return;
+                        }
                     }
                     dead = true;
-                    done(groundOf(rng, r.value, res));
+                    done(ground);
                 } catch (e) {
                     dead = true;
                     if (root.console && root.console.warn) root.console.warn('StarTrader view2d: sky failed', e);
+                    if (ground) done(ground);          // the clouds failed, the sky itself is there
                 }
             }
             timer = root.setTimeout(tick, 0);
@@ -498,6 +688,7 @@
             const low = cam.quality === 'low';
             const dprNow = Math.max(1, cam.dpr || 1);
             const S = drawNebula(0.01);
+            drawPainted(S);
             drawBandStars(0.01, S, dprNow);
             drawStarLayer(cur.layers.far, 0.02, 900, dprNow);
             if (!low) drawStarLayer(cur.layers.mid, 0.045, 260, dprNow);
@@ -515,5 +706,5 @@
         };
     }
 
-    ST.view2dSky = { create };
+    ST.view2dSky = { create, paint };
 })(typeof window !== 'undefined' ? window : globalThis);

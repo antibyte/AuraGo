@@ -103,6 +103,9 @@ func (c *Client) GetHostList() ([]HostEntry, error) {
 	count := 0
 	fmt.Sscanf(countRes["NewHostNumberOfEntries"], "%d", &count)
 
+	if count < 0 || count > 4096 {
+		return nil, fmt.Errorf("invalid router host count")
+	}
 	entries := make([]HostEntry, 0, count)
 	for i := 0; i < count; i++ {
 		res, err := c.SOAP(svcHosts, ctlHosts, "GetGenericHostEntry",
@@ -142,14 +145,18 @@ func (c *Client) GetPortForwardingList() ([]PortForwardEntry, error) {
 	if err != nil {
 		return nil, fmt.Errorf("fritzbox network: GetPortMappingNumberOfEntries: %w", err)
 	}
-	count := 0
-	fmt.Sscanf(countRes["NewPortMappingNumberOfEntries"], "%d", &count)
-
+	count, countErr := strconv.Atoi(strings.TrimSpace(countRes["NewPortMappingNumberOfEntries"]))
+	if countErr != nil || count < 0 || count > 2048 {
+		return nil, fmt.Errorf("invalid port mapping count")
+	}
 	entries := make([]PortForwardEntry, 0, count)
 	for i := 0; i < count; i++ {
 		res, err := c.SOAP(svcWANIPConn, ctlWANIPConn, "GetGenericPortMappingEntry",
 			map[string]string{"NewPortMappingIndex": fmt.Sprintf("%d", i)})
 		if err != nil {
+			if c.directory != nil {
+				return nil, fmt.Errorf("incomplete router port list: %w", err)
+			}
 			break
 		}
 		entries = append(entries, PortForwardEntry{

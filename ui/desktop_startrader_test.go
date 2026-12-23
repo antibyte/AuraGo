@@ -26,8 +26,8 @@ var startraderKeyRE = regexp.MustCompile(`^startrader(\.[A-Za-z0-9_]+){2,}$`)
 
 const (
 	startraderModuleDir    = "js/desktop/apps/startrader"
-	startraderModuleCount  = 109
-	startraderCoreCount    = 47
+	startraderModuleCount  = 133
+	startraderCoreCount    = 56
 	startraderMinEnKeys    = 900
 	startraderMaxIconBytes = 8192
 )
@@ -39,6 +39,8 @@ var startraderStylesheets = []string{
 	"css/desktop-app-startrader-talk.css",
 	"css/desktop-app-startrader-map.css",
 	"css/desktop-app-startrader-flight.css",
+	"css/desktop-app-startrader-life.css",
+	"css/desktop-app-startrader-bar.css",
 }
 
 type startraderManifest struct {

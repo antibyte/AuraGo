@@ -735,6 +735,8 @@
             });
             const excess = ST.ships.cargoUsed(world.player, world) - r.stats.cargo;
             if (excess > 0) body += ' ' + ctx.fill('startrader.yard.confirm_cargo', { n: excess });
+            const off = ST.crew.leaving(world, r.hull);
+            if (off.length) body += ' ' + ctx.fill('startrader.crew.leaving', { names: off.map(function (m) { return m.name; }).join(', ') });
             if (offer && offer.moved && offer.moved.length) body += ' ' + ctx.fill('startrader.yard.confirm_moved', { n: offer.moved.length });
             if (offer && offer.sold && offer.sold.length) {
                 const refund = offer.sold.reduce(function (acc, x) { return acc + (x.refund || 0); }, 0);

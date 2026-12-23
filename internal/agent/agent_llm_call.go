@@ -15,7 +15,9 @@ import (
 	"github.com/sashabaranov/go-openai"
 )
 
-var errStreamIdleTimeout = errors.New("model stream stalled")
+// ErrStreamIdleTimeout indicates that a model stream stopped making progress
+// after its first output. First-token and parent deadlines are separate.
+var ErrStreamIdleTimeout = errors.New("model stream stalled")
 var errStreamFirstTokenTimeout = errors.New("model first-token deadline exceeded")
 
 // streamingResponseResult holds the output of handleStreamingResponse.
@@ -307,7 +309,7 @@ func handleStreamingResponse(
 			stm.Close()
 			ok = false
 		case <-timer.C:
-			midStreamError = fmt.Errorf("%w for %s: %w", errStreamIdleTimeout, waitTimeout, context.DeadlineExceeded)
+			midStreamError = fmt.Errorf("%w for %s: %w", ErrStreamIdleTimeout, waitTimeout, context.DeadlineExceeded)
 			operation := "stream_idle_timeout"
 			if !progressSeen {
 				midStreamError = fmt.Errorf("%w after %s: %w", errStreamFirstTokenTimeout, waitTimeout, context.DeadlineExceeded)

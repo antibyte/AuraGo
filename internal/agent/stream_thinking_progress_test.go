@@ -95,7 +95,7 @@ func TestMinimalStreamSeparatesFirstTokenIdleAndParentDeadline(t *testing.T) {
 		stream := &boundaryStream{ctx: ctx, heartbeat: heartbeat}
 		_, err := minimalLoopStreamText(ctx, boundaryStreamClient{stream}, openai.ChatCompletionRequest{Model: "fixture"}, 25*time.Millisecond)
 		cancel()
-		if heartbeat && !errors.Is(err, errStreamIdleTimeout) {
+		if heartbeat && !errors.Is(err, ErrStreamIdleTimeout) {
 			t.Fatalf("empty keepalives bypassed minimal idle limit: %v", err)
 		}
 		if !heartbeat && err != nil {

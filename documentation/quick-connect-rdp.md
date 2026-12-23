@@ -14,7 +14,7 @@ inventory.
 The RDP client is [IronRDP](https://github.com/Devolutions/IronRDP) (MIT OR
 Apache-2.0), compiled to WebAssembly and shipped with AuraGo under
 `ui/js/vendor/ironrdp/`. No Internet access is needed. The WebAssembly module is
-about 4.3 MB and is loaded only when an RDP session starts.
+about 4.6 MB and is loaded only when an RDP session starts.
 
 ## Windows setup
 

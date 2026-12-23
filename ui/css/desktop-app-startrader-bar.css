@@ -1,0 +1,550 @@
+/* StarTrader flight bar sheet: the big button with the next step, its six small neighbours, their explanations and the label of the picking.
+   It also makes room for them: the weapons stand above the gauges, the status chips can be read and hovered, and the picture takes clicks. */
+
+/* ---- the picture takes the pointer: a click on a ship or a planet, the mouse aim, the wheel ------------------------------------ */
+.stt-app .stt-stage .stt-view-canvas:not(.stt-view-marks) {
+    pointer-events: auto;
+}
+
+.stt-app .stt-stage.stt-is-pick .stt-view-canvas {
+    cursor: pointer;
+}
+
+/* ---- the bar -------------------------------------------------------------------------------------------------------------------- */
+.stt-app .stt-actbar {
+    --stt-act-ink: var(--stt-hud-cream);
+    --stt-act-line: var(--stt-hud-amber);
+    --stt-act-top: #4a3420;
+    --stt-act-low: #24182a;
+    --stt-act-glow: rgba(255, 179, 71, 0.22);
+    grid-column: 1 / -1;
+    grid-row: 3;
+    justify-self: center;
+    align-self: end;
+    position: relative;
+    left: var(--stt-act-x, 0);
+    top: var(--stt-act-y, 0);
+    z-index: 2;
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+    padding: 7px 6px 6px;
+    border: 1px solid var(--stt-hud-edge);
+    border-radius: 3px 16px 3px 16px;
+    background: linear-gradient(180deg, rgba(16, 14, 34, 0.95), rgba(10, 8, 22, 0.93));
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 8px 22px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+}
+
+.stt-app .stt-actbar::before {
+    content: "";
+    position: absolute;
+    left: 12px;
+    right: 18px;
+    top: -1px;
+    height: 3px;
+    background: linear-gradient(90deg, var(--stt-hud-amber) 0 38%, var(--stt-hud-orange) 38% 62%, var(--stt-hud-cream) 62% 100%);
+    opacity: 0.85;
+}
+
+.stt-app .stt-actbar button {
+    pointer-events: auto;
+    cursor: pointer;
+    margin: 0;
+    font: inherit;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+
+.stt-app .stt-actbar button:focus-visible {
+    outline: 2px solid var(--stt-amber-hi);
+    outline-offset: 2px;
+}
+
+/* ---- the big button --------------------------------------------------------------------------------------------------------------- */
+.stt-app .stt-actbar-next {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-content: center;
+    align-items: center;
+    gap: 1px 10px;
+    width: 244px;
+    min-height: 50px;
+    padding: 4px 9px 5px 12px;
+    overflow: hidden;
+    border: 1px solid var(--stt-act-line);
+    border-radius: 2px 12px 2px 12px;
+    background: linear-gradient(180deg, var(--stt-act-top), var(--stt-act-low));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -2px 0 rgba(0, 0, 0, 0.35), 0 0 14px var(--stt-act-glow);
+    color: var(--stt-act-ink);
+    text-align: left;
+}
+
+.stt-app .stt-actbar-next > :not(.stt-actbar-fill) {
+    position: relative;
+}
+
+.stt-app .stt-actbar-fill {
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 4px;
+    display: block;
+    background: var(--stt-act-line);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+}
+
+.stt-app .stt-actbar-icon {
+    flex: none;
+    display: block;
+    width: 22px;
+    height: 22px;
+}
+
+.stt-app .stt-actbar-next .stt-actbar-icon {
+    grid-row: 1 / 3;
+    width: 27px;
+    height: 27px;
+    color: var(--stt-act-line);
+}
+
+.stt-app .stt-actbar-words {
+    display: contents;
+}
+
+.stt-app .stt-actbar-label {
+    grid-column: 2 / 4;
+    grid-row: 1;
+    font: 600 20px/1.1 var(--stt-font-display);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+.stt-app .stt-actbar-detail {
+    grid-column: 2;
+    grid-row: 2;
+    font: 500 15px/1.2 var(--stt-font-display);
+    letter-spacing: 0.025em;
+    color: var(--stt-act-ink);
+    opacity: 0.86;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.stt-app .stt-actbar-cap {
+    grid-column: 3;
+    grid-row: 2;
+    height: 17px;
+    padding: 0 5px;
+    font-size: 12px;
+    color: var(--stt-act-ink);
+    border-color: var(--stt-act-line);
+    text-shadow: none;
+}
+
+.stt-app .stt-actbar-next:hover {
+    filter: brightness(1.16);
+}
+
+.stt-app .stt-actbar-next:active,
+.stt-app .stt-actbar-next.stt-is-held,
+.stt-app .stt-actbar-next.stt-is-on {
+    box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.5), 0 0 22px var(--stt-act-glow);
+    filter: brightness(1.22);
+}
+
+/* green: the goal is reached, press now */
+.stt-app .stt-actbar[data-tone="good"] {
+    --stt-act-ink: #e2ffee;
+    --stt-act-line: var(--stt-hud-green);
+    --stt-act-top: #1b5a40;
+    --stt-act-low: #0e2c24;
+    --stt-act-glow: rgba(100, 224, 160, 0.38);
+}
+
+.stt-app .stt-actbar[data-tone="warn"] {
+    --stt-act-ink: var(--stt-ink-dark);
+    --stt-act-line: #ffe0a3;
+    --stt-act-top: #ffc665;
+    --stt-act-low: #e78a34;
+    --stt-act-glow: rgba(255, 179, 71, 0.45);
+}
+
+.stt-app .stt-actbar[data-tone="fight"] {
+    --stt-act-ink: #fff4ea;
+    --stt-act-line: #ffb09f;
+    --stt-act-top: #c9371f;
+    --stt-act-low: #761710;
+    --stt-act-glow: rgba(255, 91, 69, 0.55);
+    border-color: rgba(255, 91, 69, 0.75);
+}
+
+.stt-app .stt-actbar[data-tone="warn"] .stt-actbar-next,
+.stt-app .stt-actbar[data-tone="warn"] .stt-actbar-next * {
+    text-shadow: none;
+}
+
+.stt-app .stt-actbar[data-tone="warn"] .stt-actbar-next .stt-actbar-icon {
+    color: var(--stt-ink-dark);
+}
+
+.stt-app .stt-actbar[data-tone="warn"] .stt-actbar-cap {
+    background: rgba(27, 22, 38, 0.12);
+    border-color: rgba(27, 22, 38, 0.55);
+    box-shadow: 0 2px 0 rgba(27, 22, 38, 0.35);
+}
+
+.stt-app .stt-actbar[data-tone="fight"] .stt-actbar-next .stt-actbar-icon {
+    color: #fff4ea;
+}
+
+/* nothing to press: the button says what the ship is doing */
+.stt-app .stt-actbar.stt-is-idle {
+    --stt-act-line: rgba(111, 227, 255, 0.55);
+    --stt-act-top: #1a1c3c;
+    --stt-act-low: #100f24;
+    --stt-act-glow: rgba(0, 0, 0, 0);
+}
+
+.stt-app .stt-actbar.stt-is-idle .stt-actbar-next {
+    cursor: default;
+}
+
+.stt-app .stt-actbar.stt-is-idle .stt-actbar-fill {
+    background: var(--stt-hud-cyan);
+}
+
+/* ---- the small buttons -------------------------------------------------------------------------------------------------------------- */
+.stt-app .stt-actbar-small {
+    display: flex;
+    gap: 4px;
+}
+
+.stt-app .stt-actbar-btn {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    width: 44px;
+    min-height: 50px;
+    padding: 8px 0 1px;
+    border: 1px solid rgba(255, 179, 71, 0.3);
+    border-radius: 2px 9px 2px 9px;
+    background: linear-gradient(180deg, #23204a, #131129);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 -2px 0 rgba(0, 0, 0, 0.3);
+    color: var(--stt-hud-cream);
+}
+
+/* the letter of the key stands in the corner, so the drawing moves a little out of its way */
+.stt-app .stt-actbar-btn .stt-actbar-icon {
+    margin-right: 7px;
+}
+
+.stt-app .stt-actbar-word {
+    font: 600 14px/1.1 var(--stt-font-display);
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+}
+
+.stt-app .stt-actbar-key {
+    position: absolute;
+    top: 3px;
+    right: 4px;
+    font: 400 11px/1 var(--stt-font-mono);
+    color: var(--stt-hud-amber);
+}
+
+/* three letters do not fit beside the drawing here; the explanation under the mouse names the key */
+.stt-app .stt-actbar-btn[aria-keyshortcuts="Escape"] .stt-actbar-key {
+    display: none;
+}
+
+.stt-app .stt-actbar-btn[aria-keyshortcuts="Escape"] .stt-actbar-icon {
+    margin-right: 0;
+}
+
+.stt-app .stt-actbar-btn.stt-is-on .stt-actbar-key {
+    color: #b9f3ff;
+}
+
+.stt-app .stt-actbar-btn:hover {
+    border-color: var(--stt-hud-amber);
+    background: linear-gradient(180deg, #37306a, #1d1a3c);
+}
+
+.stt-app .stt-actbar-btn:active {
+    box-shadow: inset 0 3px 7px rgba(0, 0, 0, 0.5);
+    transform: translateY(1px);
+}
+
+.stt-app .stt-actbar-btn[aria-disabled="true"] {
+    border-color: rgba(255, 179, 71, 0.16);
+    background: linear-gradient(180deg, #17152f, #100e22);
+    color: rgba(244, 230, 200, 0.55);
+}
+
+.stt-app .stt-actbar-btn[aria-disabled="true"] .stt-actbar-key {
+    color: rgba(255, 179, 71, 0.72);
+}
+
+.stt-app .stt-actbar-btn.stt-is-on {
+    border-color: var(--stt-hud-cyan);
+    background: linear-gradient(180deg, #1f5a78, #123044);
+    color: #e6fbff;
+}
+
+/* ---- narrow: the big button gets a row of its own -------------------------------------------------------------------------------------- */
+.stt-app .stt-actbar[data-rows="2"] {
+    flex-direction: column;
+}
+
+.stt-app .stt-actbar[data-rows="2"] .stt-actbar-next {
+    width: 100%;
+    min-height: 46px;
+}
+
+.stt-app .stt-actbar[data-rows="2"] .stt-actbar-btn {
+    min-height: 44px;
+}
+
+@container (min-width: 1400px) {
+    .stt-app .stt-actbar-next {
+        width: 280px;
+    }
+
+    .stt-app .stt-actbar-btn {
+        width: 46px;
+    }
+}
+
+@container (min-width: 1700px) and (min-height: 820px) {
+    .stt-app .stt-actbar-next {
+        width: 340px;
+        min-height: 58px;
+        gap: 2px 14px;
+        padding: 5px 12px 6px 16px;
+    }
+
+    .stt-app .stt-actbar-label {
+        font-size: 24px;
+    }
+
+    .stt-app .stt-actbar-detail {
+        font-size: 17px;
+    }
+
+    .stt-app .stt-actbar-next .stt-actbar-icon {
+        width: 32px;
+        height: 32px;
+    }
+
+    .stt-app .stt-actbar-btn {
+        width: 52px;
+        min-height: 58px;
+    }
+
+    .stt-app .stt-actbar-icon {
+        width: 25px;
+        height: 25px;
+    }
+
+    .stt-app .stt-actbar-word {
+        font-size: 16px;
+    }
+
+    .stt-app .stt-actbar-key {
+        font-size: 12px;
+    }
+}
+
+/* ---- the explanations and the label under the mouse ---------------------------------------------------------------------------------------- */
+.stt-app .stt-actbar-tip,
+.stt-app .stt-pick {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-width: 270px;
+    padding: 7px 11px 8px;
+    border: 1px solid var(--stt-hud-edge);
+    border-left: 3px solid var(--stt-hud-amber);
+    border-radius: 2px 9px 2px 9px;
+    background: linear-gradient(180deg, rgba(20, 17, 42, 0.97), rgba(11, 9, 24, 0.97));
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 6px 18px rgba(0, 0, 0, 0.5);
+    color: var(--stt-hud-cream);
+    font: 400 14px/1.35 var(--stt-font-mono);
+    pointer-events: none;
+}
+
+.stt-app .stt-actbar-tip-name,
+.stt-app .stt-pick-name {
+    font: 600 18px/1.1 var(--stt-font-display);
+    letter-spacing: 0.02em;
+    color: var(--stt-hud-amber);
+}
+
+.stt-app .stt-actbar-tip-name {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.stt-app .stt-actbar-tip [hidden],
+.stt-app .stt-pick [hidden] {
+    display: none;
+}
+
+.stt-app .stt-pick {
+    white-space: nowrap;
+    max-width: none;
+    padding: 5px 10px 6px;
+}
+
+.stt-app .stt-pick-name {
+    color: var(--stt-hud-cream);
+}
+
+.stt-app .stt-pick-do {
+    color: var(--stt-hud-amber);
+}
+
+.stt-app .stt-pick[data-tone="hostile"] {
+    border-left-color: var(--stt-hud-red);
+}
+
+.stt-app .stt-pick[data-tone="friendly"] {
+    border-left-color: var(--stt-hud-green);
+}
+
+.stt-app .stt-pick[data-tone="place"] {
+    border-left-color: var(--stt-hud-cyan);
+}
+
+.stt-app .stt-actbar-live {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* ---- the neighbours make room ------------------------------------------------------------------------------------------------------------- */
+
+/* the weapons stand on top of the gauges, so the bottom centre is free */
+.stt-app .stt-hud-dash {
+    display: grid;
+    grid-template-columns: auto auto;
+    grid-template-rows: auto auto;
+    align-items: end;
+    justify-content: start;
+}
+
+.stt-app .stt-hud-dash .stt-hud-radar {
+    grid-column: 1;
+    grid-row: 1 / 3;
+}
+
+.stt-app .stt-hud-dash .stt-hud-weapons {
+    grid-column: 2;
+    grid-row: 1;
+}
+
+.stt-app .stt-hud-dash .stt-hud-gauges {
+    grid-column: 2;
+    grid-row: 2;
+}
+
+/* the big button calls for help already: one call is enough */
+.stt-app .stt-hud[data-next="sos"] .stt-hud-sos {
+    display: none;
+}
+
+/* the status chips can be read while they are off, and they explain themselves under the mouse */
+.stt-app .stt-hud-flag {
+    pointer-events: auto;
+}
+
+.stt-app .stt-hud-flag[data-on="0"]:not([data-state="ready"]):not([data-state="blocked"]) {
+    color: rgba(244, 230, 200, 0.62);
+}
+
+/* ---- touch: the thumbs have their own buttons, only the big one stays ------------------------------------------------------------------------ */
+.stt-app:has(.stt-touch:not([hidden])) .stt-actbar {
+    left: 0;
+    top: 0;
+    z-index: 6;
+    justify-self: start;
+    margin-left: calc(40cqw + 8px);
+    width: min(260px, calc(60cqw - 280px));
+}
+
+.stt-app:has(.stt-touch:not([hidden])) .stt-actbar-small,
+.stt-app:has(.stt-touch:not([hidden])) .stt-actbar-cap {
+    display: none;
+}
+
+.stt-app:has(.stt-touch:not([hidden])) .stt-actbar-next {
+    width: 100%;
+}
+
+@container (max-width: 640px) {
+    .stt-app:has(.stt-touch:not([hidden])) .stt-actbar {
+        justify-self: end;
+        margin: 0 0 112px;
+        width: 56cqw;
+    }
+
+    .stt-app:has(.stt-touch:not([hidden])) .stt-actbar-next {
+        gap: 1px 7px;
+        padding: 4px 6px 5px 8px;
+    }
+
+    .stt-app:has(.stt-touch:not([hidden])) .stt-actbar-next .stt-actbar-icon {
+        width: 22px;
+        height: 22px;
+    }
+
+    .stt-app:has(.stt-touch:not([hidden])) .stt-actbar-label {
+        font-size: 18px;
+        letter-spacing: 0;
+    }
+}
+
+/* a phone held sideways: the column of the thumb buttons becomes two, so none lies under the fire button or over the status chips */
+.stt-app:has(.stt-actbar.stt-is-low) .stt-touch-group[data-group="side"] {
+    align-self: start;
+    width: 244px;
+    padding-top: 0;
+}
+
+/* ---- the picture of the music player: an empty open host is no box on the screen -------------------------------------------------------------- */
+.stt-app .stt-music-host.stt-is-open:empty {
+    display: none;
+}
+
+/* ---- motion: a calm breath while a step is ready, never a blink --------------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+    .stt-app:not(.stt-reduced) .stt-actbar-btn,
+    .stt-app:not(.stt-reduced) .stt-actbar-next {
+        transition: filter 0.15s ease-out;
+    }
+
+    .stt-app:not(.stt-reduced) .stt-actbar[data-tone="good"]:not(.stt-is-idle) .stt-actbar-next:not(.stt-is-held) {
+        animation: stt-act-breathe 3.6s ease-in-out infinite;
+    }
+
+    @keyframes stt-act-breathe {
+        0%, 100% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -2px 0 rgba(0, 0, 0, 0.35), 0 0 10px rgba(100, 224, 160, 0.26); }
+        50% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 -2px 0 rgba(0, 0, 0, 0.35), 0 0 22px rgba(100, 224, 160, 0.52); }
+    }
+}

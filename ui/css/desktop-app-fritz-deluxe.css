@@ -1,0 +1,170 @@
+/* Fritz Deluxe keeps its receiver blue and gold in both desktop themes. */
+.fdx {
+    --fdx-bg: #edf3fa; --fdx-card: #fff; --fdx-ink: #143456; --fdx-sub: #4a6682;
+    --fdx-line: #d3e1ef; --fdx-soft: #e3f2ff; --fdx-blue: #0069af; --fdx-green: #007954;
+    --fdx-radius: var(--vd-mat-card-radius,14px);
+    container: fdx / inline-size;
+    position: relative; display:grid; grid-template-rows:auto minmax(0,1fr);
+    width:100%; height:100%; min-width:0; min-height:0; overflow:hidden;
+    background:var(--fdx-bg); color:var(--fdx-ink); color-scheme:light;
+    font:14px/1.45 var(--vd-font-ui,"Segoe UI",sans-serif); text-align:start;
+}
+[data-scheme="dark"] .fdx, [data-theme="dark"] .fdx {
+    --fdx-bg:#101f30; --fdx-card:#192f45; --fdx-ink:#eff7ff; --fdx-sub:#b7cde4; --fdx-soft:#194467;
+    --fdx-line:#34506a; --fdx-blue:#80ceff; --fdx-green:#5cdbbb; color-scheme:dark;
+}
+.fdx *, .fdx *::before,.fdx *::after {box-sizing:border-box;min-width:0}
+.fdx [hidden],.fdx .fdx-menu,.fdx.fdx-setup [data-do=layout],.fdx.fdx-setup nav {display:none}
+.fdx :is(button,input,select,a,summary) {font:inherit;line-height:1.35}
+.fdx :is(button,a,summary) {cursor:pointer}
+.fdx button,.fdx a,.fdx .fdx-file {
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    background:transparent;border:0;border-radius:var(--vd-mat-btn-radius,8px);
+    color:var(--fdx-blue);padding:8px 11px;min-height:36px;font-weight:550;
+    text-decoration:none;overflow-wrap:anywhere;transition:background .15s,box-shadow .15s;
+}
+.fdx button:disabled{opacity:.52;cursor:not-allowed}
+.fdx :is(button,a,summary):focus-visible,.fdx input:focus-visible {outline:3px solid #e6ad11;outline-offset:1px}
+.fdx :is(button,a,.fdx-file):hover:not(:disabled) {background:var(--fdx-soft)}
+.fdx .fdx-primary,.fdx .fdx-toggle.is-on {background:#006bb3;color:#fff}
+.fdx .fdx-primary:hover:not(:disabled),.fdx .fdx-toggle.is-on:hover:not(:disabled){background:#005997}
+.fdx .fdx-danger {color:#dc4545}
+.fdx :is(input:not([type=checkbox],[type=radio]),select) {background:var(--fdx-card);border:1px solid var(--fdx-line);color:inherit;border-radius:8px;padding:9px 10px;width:100%}
+.fdx input {accent-color:#006bb3}
+.fdx label {display:grid;gap:5px;font-weight:550}
+.fdx .fdx-check {display:flex;align-items:center;gap:8px;font-weight:450}
+.fdx .fdx-check input {height:17px;width:17px;flex-shrink:0}
+.fdx :is(form,details[open]) {display:grid;gap:13px}
+.fdx :is(details,summary) {color:var(--fdx-sub)}
+.fdx :is(h2,h3,p) {margin:0;color:inherit}
+.fdx h2 {font-size:clamp(20px,2.4cqw,26px);font-weight:680;letter-spacing:-.03em}
+.fdx h3 {font-size:16px;display:flex;gap:8px;align-items:center;justify-content:space-between}
+.fdx small,.fdx-muted,.fdx-os {color:var(--fdx-sub);font-size:13px;overflow-wrap:anywhere}
+.fdx small {display:block}
+.fdx b {font-weight:650;overflow-wrap:anywhere}
+.fdx i {display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-style:normal;font-size:12px;background:var(--fdx-soft);color:var(--fdx-blue);padding:3px 9px;border-radius:16px}
+.fdx svg[viewBox="0 0 24 24"] {flex:none;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.fdx header {background:linear-gradient(112deg,#014d89,#006bb0);border-bottom:3px solid #ffcf34;color:#fff;display:flex;align-items:center;gap:10px;padding:10px 18px}
+.fdx header img {width:35px;height:35px}
+.fdx header strong {white-space:nowrap;font-size:21px;letter-spacing:-.03em;color:white}
+.fdx header strong span {font-weight:400}
+.fdx .fdx-model {border-left:1px solid #ffffff55;padding-left:17px;margin-left:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fdx header button {font-size:13px;color:white}
+.fdx.fdx header button:hover:not(:disabled) {background:#ffffff22}
+.fdx [data-do=layout],.fdx-setup [data-do=refresh] {margin-left:auto}
+.fdx-body {display:grid;grid-template-columns:clamp(180px,18cqw,220px) minmax(0,1fr);grid-template-rows:minmax(0,1fr);min-height:0;position:relative}
+.fdx-setup .fdx-body {grid-template-columns:1fr}
+.fdx nav {display:flex;flex-direction:column;gap:4px;padding:16px 10px 10px;background:var(--fdx-card);border-right:1px solid var(--fdx-line);overflow:auto}
+.fdx nav button {flex:none;justify-content:start;padding:12px;gap:12px;font-weight:450;color:var(--fdx-ink)}
+.fdx nav button svg {color:var(--fdx-blue)}
+.fdx nav i {margin-left:auto;background:#006bb3;color:white;padding:2px 6px}
+.fdx nav small {margin-top:auto;padding:8px;font-size:12px}
+.fdx nav .fdx-active {box-shadow:inset 3px 0 var(--fdx-blue);background:var(--fdx-soft);color:var(--fdx-blue);font-weight:650}
+.fdx main {min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:15px;padding:clamp(14px,2.1cqw,28px);outline:0}
+.fdx main>* {flex-shrink:0}
+.fdx .fdx-heading, .fdx .fdx-line,.fdx-os,.fdx-person,.fdx-tools {display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.fdx .fdx-heading,.fdx .fdx-line,.fdx-os {justify-content:space-between}
+.fdx-heading span {color:var(--fdx-green);font-size:13px}
+.fdx-heading span:not(:empty)::before {content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px #14aa7425;margin-right:8px}
+.fdx .fdx-line {width:100%;text-align:left;padding:11px 2px;min-height:41px;border-radius:0;border-bottom:1px solid var(--fdx-line);overflow-wrap:anywhere}
+.fdx .fdx-line>span {flex:1 1 105px;overflow-wrap:anywhere}
+.fdx .fdx-line:last-child {border-bottom:0}
+.fdx-grid,.fdx-cards,.fdx-viewer {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.fdx-cards {grid-template-columns:repeat(3,minmax(0,1fr))}
+.fdx-card,.fdx .fdx-short,.fdx-hero,.fdx-welcome,.fdx-viewer>div {
+    background:var(--fdx-card);border:1px solid var(--fdx-line);border-radius:var(--fdx-radius);
+    box-shadow:0 2px 6px #14345606;padding:17px;overflow-wrap:anywhere;
+}
+.fdx .fdx-short {text-align:left;justify-content:flex-start;gap:16px;color:var(--fdx-ink)}
+.fdx .fdx-short svg {width:24px;height:24px;color:var(--fdx-blue)}
+.fdx .fdx-short:hover {box-shadow:0 3px 10px #00487919}
+.fdx-card h3 {margin-bottom:10px}
+.fdx-hero {background:linear-gradient(110deg,var(--fdx-soft),var(--fdx-card) 55%);display:grid;grid-template-columns:95px minmax(115px,1fr) minmax(220px,1.7fr);align-items:center;gap:14px;padding:17px 20px}
+.fdx-hero img {width:100%;height:142px}
+.fdx-hero h3 {font-size:19px;margin:4px 0}
+.fdx-hero small {color:var(--fdx-blue);margin:4px 0}
+.fdx-graph svg {display:block;width:100%;height:85px;margin:8px 0;color:var(--fdx-blue);background:repeating-linear-gradient(0deg,var(--fdx-line),var(--fdx-line) 1px,transparent 1px,transparent 25%)}
+.fdx-graph span {float:right;color:var(--fdx-green)}
+.fdx-graph div {color:var(--fdx-blue);font-weight:650}
+.fdx-feature {display:flex;flex-direction:column;gap:10px}
+.fdx-feature h3 {margin-bottom:0}
+.fdx-feature .fdx-tools {margin-top:auto}
+.fdx-person i {background:#ffe5cb;color:#995620;width:38px;height:38px;border-radius:50%;font-weight:700;font-size:17px}
+.fdx-film {flex:1;min-height:92px;border-radius:9px;background:#1a4678 url('/img/fritz-deluxe-movie.svg') center/cover;display:flex;align-items:end;overflow:hidden}
+.fdx-film b {width:100%;color:white;padding:16px 10px 8px;background:linear-gradient(transparent,#08254bdd)}
+.fdx .fdx-os {padding:12px;border-top:1px solid var(--fdx-line);margin-top:5px}
+.fdx-os>div {flex:1 1 240px;line-height:1.8}
+.fdx .fdx-os a {background:var(--fdx-card)}
+.fdx pre {margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.75 var(--vd-font-ui,system-ui)}
+.fdx-classic .fdx-grid .fdx-card {border-radius:5px;padding:0 14px}
+.fdx-classic .fdx-grid .fdx-card h3 {padding:10px 14px;margin:0 -14px;background:var(--fdx-soft);font-size:14px;color:var(--fdx-blue)}
+.fdx-classic nav {padding:0;gap:0}
+.fdx-classic nav button {border-radius:0;border-bottom:1px solid var(--fdx-line)}
+.fdx-classic nav .fdx-active,.fdx-classic nav .fdx-active svg {color:white;background:#006bb3}
+.fdx-viewer {grid-template-columns:1.4fr 1fr}
+.fdx-viewer video {width:100%;aspect-ratio:16/9;background:#071a2a;object-fit:contain;border-radius:8px}
+.fdx-viewer .fdx-tools {padding:8px 0}
+.fdx-viewer details {margin-top:12px}
+.fdx .fdx-file {display:inline-flex;cursor:pointer;position:relative;overflow:hidden}
+.fdx-file input {position:absolute;inset:0;opacity:0;cursor:pointer}
+.fdx-file:focus-within {outline:2px solid currentColor}
+.fdx [data-channels] {overflow:auto;max-height:360px;overscroll-behavior:contain;margin-top:8px}
+.fdx-channel {display:flex;align-items:center;border-bottom:1px solid var(--fdx-line)}
+.fdx-channel button:first-child {text-align:left;justify-content:start;flex:1;color:inherit}
+.fdx-channel img {width:28px;height:28px;object-fit:contain}
+.fdx .fdx-star {font-size:21px}
+.fdx-message {padding:14px 0;border-top:1px solid var(--fdx-line)}
+.fdx-message i {margin-left:10px}
+.fdx-message audio {max-width:100%;width:410px;display:block;margin:10px 0}
+.fdx-message p {line-height:1.6;margin:8px 0;color:inherit}
+.fdx-setup main {background:radial-gradient(ellipse at 50% 25%,var(--fdx-soft),var(--fdx-bg) 75%)}
+.fdx-map,.fdx-map ul {list-style:none;padding:0;margin:0}
+.fdx-map {max-height:360px;overflow:auto}
+.fdx-map ul {margin-left:17px;padding-left:17px;border-left:1px solid var(--fdx-line)}
+.fdx-map li {position:relative;padding-block:4px}
+.fdx-map ul li::before {content:"";position:absolute;top:24px;left:-17px;width:17px;border-top:1px solid var(--fdx-line)}
+.fdx-map li>div {display:flex;align-items:center;gap:12px;border-radius:8px;padding:8px 12px;background:var(--fdx-soft);overflow-wrap:anywhere}
+.fdx-map li svg {flex:none;color:var(--fdx-blue)}
+.fdx-map ul li>div {background:var(--fdx-card);border:1px solid var(--fdx-line)}
+.fdx-welcome {width:min(100%,490px);padding:0;overflow:hidden;align-self:center;margin:auto;box-shadow:0 15px 50px #07457612}
+.fdx-intro {background:linear-gradient(108deg,var(--fdx-soft),var(--fdx-card));display:flex;align-items:center;gap:20px;padding:20px 30px;border-bottom:1px solid var(--fdx-line)}
+.fdx-intro img {width:84px}
+.fdx-intro small {color:var(--fdx-blue);font-weight:650}
+.fdx-welcome form {padding:22px 26px}
+.fdx-login {display:grid;gap:11px}
+.fdx dialog {max-width:min(420px,90vw);max-height:90vh;background:var(--fdx-card);color:inherit;border:1px solid var(--fdx-line);border-radius:var(--fdx-radius);padding:22px;box-shadow:0 20px 70px #00183433}
+.fdx dialog::backdrop {background:#06193768}
+.fdx dialog .fdx-tools {justify-content:flex-end}
+.fdx-notice {position:absolute;bottom:15px;left:50%;transform:translateX(-50%);z-index:6;border-radius:10px;padding:12px 18px;background:#103856;color:#fff;box-shadow:0 6px 18px #10385630;max-width:94%;width:max-content}
+@container fdx (max-width:920px) {
+    .fdx-hero {grid-template-columns:70px minmax(120px,1fr) 1.4fr;gap:10px;padding:13px}
+    .fdx .fdx-short {padding:12px;gap:8px}
+    .fdx-viewer {grid-template-columns:1fr}
+}
+@container fdx (max-width:805px) {
+    .fdx .fdx-body {grid-template-columns:minmax(0,1fr)}
+    .fdx nav {display:none;position:absolute;inset:0 auto 0 0;z-index:3;box-shadow:10px 0 30px #002d5726;width:min(250px,85%)}
+    .fdx-expanded:not(.fdx-setup) nav {display:flex}
+    .fdx:not(.fdx-setup) .fdx-menu {display:inline-flex}
+    .fdx .fdx-model {display:none}
+    .fdx header {gap:5px;padding:8px}
+}
+@container fdx (max-width:600px) {
+    .fdx-hero {grid-template-columns:72px auto}
+    .fdx-hero img {height:100px}
+    .fdx-graph {grid-column:1/-1}
+    .fdx-grid,.fdx-cards {grid-template-columns:1fr;gap:8px}
+    .fdx .fdx-short {padding:8px 13px}
+    .fdx .fdx-short span {display:flex;gap:12px;justify-content:space-between;align-items:center;flex:1;flex-wrap:wrap}
+    .fdx .fdx-card,.fdx-welcome form,.fdx-viewer>div {padding:13px}
+    .fdx header strong {font-size:17px}
+    .fdx .fdx-intro {padding:16px}
+    .fdx header img {width:26px;height:26px}
+    .fdx header button {padding:5px;font-size:12px}
+    .fdx main {gap:10px}
+}
+@container fdx (max-width:365px) {
+    .fdx header strong {font-size:15px}
+    .fdx header {gap:3px}
+}
+@media (prefers-reduced-motion: reduce) { .fdx button {transition:none} }

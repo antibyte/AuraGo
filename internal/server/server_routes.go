@@ -545,6 +545,7 @@ func (s *Server) run(shutdownCh chan struct{}) error {
 	mux.HandleFunc("/api/desktop/system-world/entity", handleSystemWorldRead(s, "entity"))
 	mux.HandleFunc("/api/desktop/system-world/actions", handleSystemWorldAction(s))
 	mux.HandleFunc("/api/desktop/fritzbox/overview", handleDesktopFritzBoxOverview(s))
+	mux.Handle("/api/desktop/fritz-deluxe/", newDeluxeRuntime(s))
 	mux.HandleFunc("/api/desktop/files", handleDesktopFiles(s))
 	mux.HandleFunc("/api/desktop/storage/", handleDesktopStorage(s))
 	mux.HandleFunc(desktopDiskRoute, s.handleDesktopDisks)

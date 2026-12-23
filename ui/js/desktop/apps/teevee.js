@@ -14,11 +14,12 @@
     const MAX_VISIBLE_CHANNELS = 160;
     const VISIBLE_BATCH = 40;
     const STREAM_UNAVAILABLE_FALLBACK = 'Stream unavailable';
-    const TEEVEE_STREAM_PROXY = '/api/desktop/teevee/stream';
+    const { isHLSURL, streamPlaybackURL, canProxy, createHls } = window.AuraTeeVeePlayback;
     const DEFAULT_COUNTRY = 'DE';
     const ALL_COUNTRIES = 'all';
     const ALL_RESOLUTIONS = 'all';
     const disposers = new Map();
+    const receivers = new Map();
 
     const Media = window.AuraDesktopMediaHelpers;
     const clean = Media.clean;
@@ -263,7 +264,8 @@
         }
 
         function renderFilters() {
-            filtersEl.innerHTML = filters.map(filter => {
+            const available = state.entries.some(e => e.cable) ? [...filters, { id: 'dvbc', icon: 'play', label: 'desktop.fdx_cable', fallback: 'DVB-C' }] : filters;
+            filtersEl.innerHTML = available.map(filter => {
                 const active = state.activeFilter === filter.id;
                 const count = filter.favorites ? favoriteEntries().length : '';
                 return `<button class="teevee-filter ${active ? 'active' : ''}" type="button" data-filter="${esc(filter.id)}" aria-pressed="${active ? 'true' : 'false'}">
@@ -275,6 +277,10 @@
             filtersEl.querySelectorAll('[data-filter]').forEach(button => {
                 button.addEventListener('click', () => {
                     state.activeFilter = button.dataset.filter || 'all';
+                    if (state.activeFilter === 'dvbc') {
+                        state.countryFilter = ALL_COUNTRIES;
+                        countrySelect.value = ALL_COUNTRIES;
+                    }
                     state.visibleLimit = VISIBLE_BATCH;
                     updateVisible();
                     renderAll();
@@ -443,7 +449,8 @@
             const query = normalizeSearch(state.search);
             const favoriteIDs = new Set(state.favorites);
             let entries = state.entries;
-            if (state.countryFilter !== ALL_COUNTRIES) entries = entries.filter(countryMatches);
+            if (state.activeFilter === 'dvbc') entries = entries.filter(entry => entry.cable);
+            else if (state.countryFilter !== ALL_COUNTRIES) entries = entries.filter(entry => entry.cable ? state.activeFilter === 'favorites' : countryMatches(entry));
             if (state.resolutionFilter !== ALL_RESOLUTIONS) entries = entries.filter(resolutionMatches);
             const filter = currentFilter();
             if (filter.favorites) {
@@ -501,10 +508,18 @@
             state.loading = true;
             state.error = '';
             renderAll();
+            const cable = window.FritzTV?.request('channels').then(window.FritzTV.entries).catch(() => []) || Promise.resolve([]);
+            cable.then(rows => {
+                if (!rows.length || state.disposed || request !== state.catalogRequest) return;
+                state.entries = [...rows, ...state.entries.filter(e => !e.cable)];
+                state.loading = false;
+                updateVisible();
+                renderAll();
+            });
             try {
                 const data = await fetchCatalog(force);
                 if (state.disposed || request !== state.catalogRequest) return;
-                state.entries = data.entries;
+                state.entries = [...state.entries.filter(e => e.cable), ...data.entries];
                 state.countries = data.countries || new Set();
                 state.catalogLoadedAt = data.loadedAt;
                 updateVisible();
@@ -512,8 +527,13 @@
                 renderFilterControls();
             } catch (_) {
                 if (state.disposed || request !== state.catalogRequest) return;
-                state.error = t('desktop.teevee_catalog_error');
-                state.visible = [];
+                if (!state.entries.some(e => e.cable)) {
+                    state.error = t('desktop.teevee_catalog_error');
+                    state.visible = [];
+                } else {
+                    state.activeFilter = 'dvbc';
+                    updateVisible();
+                }
             } finally {
                 if (!state.disposed && request === state.catalogRequest) {
                     state.loading = false;
@@ -534,7 +554,13 @@
             return true;
         }
 
-        async function playChannel(entry) {
+        function retryCableDecode() {
+            if (!state.cableLease?.retryWithConversion()) return false;
+            playChannel(state.current);
+            return true;
+        }
+
+        async function playChannel(entry, offer) {
             if (!entry || state.disposed) return;
             if (!state.current || state.current.id !== entry.id) state.forceProxy = false;
             state.powered = true;
@@ -555,20 +581,36 @@
             state.hlsErrorCount = 0;
             renderPlayer();
             try {
+                if (entry.cable) {
+                    if (!offer?.lease) state.pendingTuner = new AbortController();
+                    const lease = offer?.lease || await window.FritzTV.acquire(entry, false, state.pendingTuner.signal);
+                    if (state.disposed || playbackID !== state.playbackID) { lease.release(); return; }
+                    state.pendingTuner = null;
+                    state.cableLease = lease;
+                    entry = state.current = { ...entry, url: lease.url };
+                }
+                if (offer) video.muted = true;
                 await attachVideoSource(entry, playbackID);
                 if (state.playbackID !== playbackID || state.current !== entry) return;
                 await video.play();
                 if (state.playbackID !== playbackID || state.current !== entry) return;
                 state.playing = true;
+                if (offer) {
+                    offer.complete(true);
+                    video.muted = state.muted;
+                }
                 state.buffering = false;
                 state.error = '';
                 rememberRecent(entry);
+                window.FritzTV?.remember?.(entry);
                 updateMediaSession(entry, 'AuraGo TeeVee', state, {
                     play: () => { if (!state.disposed && video.paused) togglePlayback(); },
                     pause: () => video.pause(), stop: stopPlayback
                 });
             } catch (err) {
+                if (offer) { offer.complete(false); video.muted = state.muted; }
                 if (state.playbackID !== playbackID || state.current !== entry) return;
+                if (!offer && err.name === 'NotSupportedError' && retryCableDecode()) return;
                 state.playing = false;
                 state.error = formatPlaybackError(err);
                 showToast(state.error);
@@ -593,70 +635,35 @@
 
         function attachHlsSource(entry, playbackID) {
             return new Promise((resolve, reject) => {
-                let settled = false;
-
-                const isCurrentPlayback = () => (
-                    state.playbackID === playbackID &&
-                    state.current === entry
-                );
-                const unavailableError = () => new Error(
-                    t('desktop.teevee_stream_unavailable', STREAM_UNAVAILABLE_FALLBACK)
-                );
-                const fail = () => {
-                    if (!isCurrentPlayback()) return;
-                    if (!settled) {
-                        settled = true;
-                        reject(unavailableError());
+                const hls = entry.cable ? new window.Hls({ maxBufferLength: 18 }) : createHls();
+                state.hls = hls;
+                let ready = false;
+                const isCurrent = () => state.playbackID === playbackID && state.current === entry && state.hls === hls;
+                hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
+                    if (!isCurrent()) return;
+                    ready = true;
+                    resolve();
+                });
+                hls.on(window.Hls.Events.ERROR, (_event, data) => {
+                    if (!isCurrent()) return;
+                    if (!data?.fatal) {
+                        state.hlsErrorCount = (state.hlsErrorCount || 0) + 1;
+                        if (state.hlsErrorCount <= 5) return;
+                    } else if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR && retryCableDecode()) {
+                        if (!ready) reject(new Error(STREAM_UNAVAILABLE_FALLBACK));
                         return;
                     }
-                    state.playing = false;
-                    state.error = t('desktop.teevee_stream_unavailable', STREAM_UNAVAILABLE_FALLBACK);
+                    if (!ready) {
+                        reject(new Error(STREAM_UNAVAILABLE_FALLBACK));
+                        return;
+                    }
+                    state.error = formatPlaybackError();
                     showToast(state.error);
                     resetPlayback();
                     renderAll();
-                };
-                const loadAttempt = forceProxy => {
-                    if (!isCurrentPlayback()) return;
-                    destroyHls();
-                    state.hlsErrorCount = 0;
-
-                    const useProxy = teeveeUseStreamProxy(entry.url, forceProxy);
-                    const resumeWhenReady = settled;
-                    const hls = teeveeCreateHls(useProxy);
-                    state.hls = hls;
-                    hls.on(window.Hls.Events.MANIFEST_PARSED, function () {
-                        if (!isCurrentPlayback() || state.hls !== hls) return;
-                        if (!settled) {
-                            settled = true;
-                            resolve();
-                            return;
-                        }
-                        if (resumeWhenReady) {
-                            video.play().catch(fail);
-                        }
-                    });
-                    hls.on(window.Hls.Events.ERROR, function (_event, data) {
-                        if (!isCurrentPlayback() || state.hls !== hls) return;
-                        if (data && data.fatal) {
-                            const networkError = (
-                                window.Hls.ErrorTypes &&
-                                data.type === window.Hls.ErrorTypes.NETWORK_ERROR
-                            );
-                            if (networkError && !useProxy && teeveeCanProxyStream(entry.url)) {
-                                loadAttempt(true);
-                                return;
-                            }
-                            fail();
-                            return;
-                        }
-                        state.hlsErrorCount = (state.hlsErrorCount || 0) + 1;
-                        if (state.hlsErrorCount > 5) fail();
-                    });
-                    hls.attachMedia(video);
-                    hls.loadSource(streamPlaybackURL(entry.url, useProxy));
-                };
-
-                loadAttempt(state.forceProxy);
+                });
+                hls.attachMedia(video);
+                hls.loadSource(entry.cable ? entry.url : streamPlaybackURL(entry.url));
             });
         }
 
@@ -668,6 +675,10 @@
         }
 
         function resetPlayback() {
+            state.pendingTuner?.abort();
+            state.pendingTuner = null;
+            state.cableLease?.release();
+            state.cableLease = null;
             window.AuraDesktopMediaSession?.release(state);
             clearTimeout(fullscreenHideTimer);
             fullscreenHideTimer = 0;
@@ -737,6 +748,7 @@
                 if (state.favorites.length > MAX_FAVORITES) state.favorites.length = MAX_FAVORITES;
             }
             saveFavorites(state.favorites);
+            window.FritzTV?.changed();
             updateVisible();
             renderAll();
         }
@@ -759,7 +771,8 @@
 
         function setWindowMenus() {
             if (state.disposed || typeof ctx.setWindowMenus !== 'function') return;
-            const canReconnect = state.crtMode === 'basic' && state.current && teeveeCanProxyStream(state.current.url) && !state.forceProxy;
+            const canReconnect = state.crtMode === 'basic' && state.current && !state.current.cable &&
+                canProxy(state.current.url) && streamPlaybackURL(state.current.url, state.forceProxy) === state.current.url;
             const menuKey = JSON.stringify([state.appearance, !!state.current, !!state.current?.unsupported, state.muted, state.powered, isFavorite(state.current), !!canReconnect]);
             // Video events must not replace a menu while the user is navigating it.
             if (menuKey === state.menuKey) return;
@@ -806,6 +819,9 @@
 
         function formatPlaybackError(err) {
             const message = err && err.message ? err.message : '';
+            if (state.current?.cable) {
+                return t(message === 'ffmpeg' ? 'desktop.fdx_ffmpeg' : 'desktop.fdx_cable_error', STREAM_UNAVAILABLE_FALLBACK);
+            }
             if (message.includes('timed out')) return t('desktop.teevee_timeout');
             if (message.includes('network')) return t('desktop.teevee_network_error');
             if (message.includes('CORS') || message.includes('cross-origin') || message.includes('cross origin')) {
@@ -875,9 +891,11 @@
             renderPlayer();
         });
         video.addEventListener('error', () => {
-            if (state.disposed || !state.powered || !video.getAttribute('src') || !state.current || state.hls) return;
+            if (state.disposed || !state.powered || !video.getAttribute('src') || !state.current) return;
+            if ((video.error?.code === 3 || video.error?.code === 4) && retryCableDecode()) return;
+            if (state.hls) return;
             state.playing = false;
-            state.error = t('desktop.teevee_stream_unavailable', STREAM_UNAVAILABLE_FALLBACK);
+            state.error = formatPlaybackError();
             showToast(state.error);
             renderAll();
         });
@@ -923,7 +941,22 @@
             }
         });
 
+        const unwatch = window.FritzTV?.watch(() => {
+            state.favorites = loadFavorites();
+            updateVisible();
+            renderAll();
+        });
+        function receive() {
+            const offer = window.FritzTV?.take();
+            if (!offer) return;
+            state.activeFilter = offer.entry.cable ? 'dvbc' : 'all';
+            state.countryFilter = ALL_COUNTRIES;
+            playChannel(offer.entry, offer);
+        }
+        receivers.set(windowId, receive);
         disposers.set(windowId, () => {
+            receivers.delete(windowId);
+            unwatch?.();
             state.disposed = true;
             state.catalogRequest++;
             searchDebounce.clear();
@@ -936,6 +969,7 @@
 
         renderAll();
         loadCatalog(false);
+        receive();
     }
 
     function dispose(windowId) {
@@ -943,78 +977,6 @@
         if (!cleanup) return;
         cleanup();
         disposers.delete(windowId);
-    }
-
-    function teeveeCanProxyStream(url) {
-        if (typeof location === 'undefined' || location.protocol !== 'https:') return false;
-        return /^https?:\/\//i.test(teeveeUnwrapStreamURL(url));
-    }
-
-
-    function teeveeUseStreamProxy(url, forceProxy) {
-        if (!teeveeCanProxyStream(url)) return false;
-        return !!forceProxy || /^http:\/\//i.test(teeveeUnwrapStreamURL(url));
-    }
-
-
-    function teeveeUnwrapStreamURL(url) {
-        let raw = clean(url);
-        for (let i = 0; i < 8; i++) {
-            if (!raw) return '';
-            if (raw.indexOf(TEEVEE_STREAM_PROXY + '?') === 0) {
-                const inner = new URLSearchParams(raw.slice(raw.indexOf('?') + 1)).get('url');
-                if (inner) {
-                    raw = inner;
-                    continue;
-                }
-                return raw;
-            }
-            let parsed;
-            try {
-                parsed = new URL(raw, typeof location !== 'undefined' ? location.href : 'https://localhost/');
-            } catch (_) {
-                return raw;
-            }
-            const path = parsed.pathname || '';
-            if (path.indexOf(TEEVEE_STREAM_PROXY) < 0) return raw;
-            const inner = parsed.searchParams.get('url');
-            if (!inner) return raw;
-            raw = inner;
-        }
-        return raw;
-    }
-
-    function teeveeHlsXhrSetup(forceProxy) {
-        return function (xhr, url) {
-            if (!teeveeUseStreamProxy(url, forceProxy)) return;
-            const raw = clean(url);
-            if (!raw) return;
-            const proxied = streamPlaybackURL(raw, forceProxy);
-            if (!proxied || proxied === raw) return;
-            xhr.open('GET', proxied, true);
-        };
-    }
-
-    function teeveeCreateHls(forceProxy) {
-        return new window.Hls({
-            enableWorker: true,
-            lowLatencyMode: true,
-            backBufferLength: 60,
-            xhrSetup: teeveeHlsXhrSetup(forceProxy)
-        });
-    }
-
-    function streamPlaybackURL(url, forceProxy) {
-        const upstream = teeveeUnwrapStreamURL(url);
-        if (!upstream) return '';
-        if (teeveeUseStreamProxy(upstream, forceProxy)) {
-            return TEEVEE_STREAM_PROXY + '?url=' + encodeURIComponent(upstream);
-        }
-        return upstream;
-    }
-
-    function isHLSURL(url) {
-        return /\.m3u8(?:[?#].*)?$/i.test(clean(url)) || /\/hls(?:\/|\?|$)/i.test(clean(url));
     }
 
     function loadFavorites() {
@@ -1060,5 +1022,7 @@
         } catch (_) {}
     }
 
-    window.TeeVeeApp = { render, dispose };
+    window.TeeVeeApp = {
+        render, dispose, receive(id) { receivers.get(id)?.(); }
+    };
 })();

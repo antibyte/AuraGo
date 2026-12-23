@@ -102,6 +102,15 @@
         return typeof owner === 'string' && owner.indexOf('-f') > 0 && P().repTier(world, owner) >= 3;
     }
 
+    // The captain's own trophies (ST.legends): every outfitter refits one for nothing while it is not on the ship.
+    function trophyEntries(world) {
+        const own = ST.legends && typeof ST.legends.owned === 'function' ? ST.legends.owned(world) : [];
+        if (!own.length) return [];
+        const fitted = ST.ships.fittedItems(world.player.ship).map(function (e) { return e.item.id; });
+        return own.map(ST.equipment.get).filter(function (item) { return item && item.unique && fitted.indexOf(item.id) < 0; })
+            .map(function (item) { return { item: item, present: true, elite: false, price: 0 }; });
+    }
+
     function outfitEntries(world, dock) {
         const out = [];
         const tier = dock.services.outfitter;
@@ -111,6 +120,7 @@
         ST.equipment.LIST.forEach(function (item) {
             const presence = rng.next();
             const jitter = rng.range(-1, 1);
+            if (item.unique) return;
             if (elite) {
                 out.push({ item: item, present: true, elite: true, price: Math.round(item.price * 0.9) });
                 return;
@@ -120,7 +130,7 @@
                 item: item, present: item.tier <= 1 || presence < PRESENT_P, elite: false, price: Math.round(item.price * (1 + 0.08 * jitter))
             });
         });
-        return out;
+        return out.concat(trophyEntries(world));
     }
 
     function outfitterStock(world, dockArg) {
@@ -128,7 +138,9 @@
         if (!dock) return [];
         return outfitEntries(world, dock).map(function (e) {
             const reason = e.item.techMin > dock.tech && !e.elite ? 'tech' : !e.present ? 'stock' : null;
-            return { id: e.item.id, kind: 'item', price: e.price, available: reason === null, reason: reason, elite: e.elite };
+            const row = { id: e.item.id, kind: 'item', price: e.price, available: reason === null, reason: reason, elite: e.elite };
+            if (e.item.unique) row.unique = true;
+            return row;
         });
     }
 
@@ -259,6 +271,7 @@
         P().addCredits(world, -offer.net, 'ship');
         p.ship = both.carry.ship;
         p.insurance = 0;
+        if (ST.crew) ST.crew.apply(world);
         // the new hull may have another jump range or tank: a planned course it cannot fly is planned anew or dropped (course.js is optional)
         if (typeof ST.course === 'object' && ST.course !== null && typeof ST.course.step === 'function') ST.course.step(world);
         P().log(world, textOf('startrader.log.ship_bought', { hull: { hull: hullId } }));
@@ -296,7 +309,10 @@
         if (st.cargo < ST.ships.cargoUsed(world.player, world)) return bad('no_space');
         const item = entry.item;
         let ammoCost = 0;
-        if (item.weapon && item.weapon.ammo > 0) {
+        // a trophy launcher costs nothing and comes empty; its ammunition is bought like any other (buyAmmo)
+        if (item.weapon && item.weapon.ammo > 0 && item.unique) {
+            plan.copy.ammo[item.id] = 0;
+        } else if (item.weapon && item.weapon.ammo > 0) {
             const fill = st.ammoCap[item.id] - (plan.copy.ammo[item.id] || 0);
             ammoCost = Math.max(0, fill) * item.weapon.ammoPrice;
             plan.copy.ammo[item.id] = st.ammoCap[item.id];
@@ -721,6 +737,7 @@
         });
         p.claims = {};
         p.ship = ST.ships.create('sparrow', { fit: 'default', name: p.ship.name });
+        if (ST.crew) ST.crew.apply(world);
         if (typeof ST.course === 'object' && ST.course !== null && typeof ST.course.step === 'function') ST.course.step(world);
         p.insurance = 0;
         p.debt = 0;
@@ -802,10 +819,13 @@
                 if (Object.keys(prices).some(function (id) { return id !== start; })) seenElsewhere = true;
             });
         }
+        const landed = !!flags.landedElsewhere || seenElsewhere || (!!world.loc.dock && world.loc.dock !== start);
+        // a buyer in this very system needs no route
+        const near = function () { return held && !!world.loc.dock && !!ST.deals && !!ST.deals.bound(world); };
         return [
             { id: 'buy', done: stats.trades > 0 || held },
-            { id: 'plan', done: !!course || stats.jumps > 0 },
-            { id: 'land', done: !!flags.landedElsewhere || seenElsewhere || (!!world.loc.dock && world.loc.dock !== start) },
+            { id: 'plan', done: !!course || stats.jumps > 0 || landed || near() },
+            { id: 'land', done: landed },
             { id: 'sell', done: stats.profit > 0 }
         ];
     }

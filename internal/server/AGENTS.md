@@ -822,6 +822,9 @@ Server-owned HTTP and cross-component integration contracts.
 - One continuous tool-enabled run retains provider selection, continuation, stop
   and usage accounting. No model floor, mandatory design, source-only generation,
   separate repair budget or gameplay/visual publication phase.
+- Map exhausted `agent.ErrStreamIdleTimeout` retries to `stream_idle_timeout`.
+  Keep the job deadline (`timeout`) and cancellation separate. Verify
+  `TestGameMakerLoopErrorCodes`.
 - Explicit project finish builds and marks completion; the service publishes only
   if the run succeeds and that source/build snapshot is still current.
 - Agent preview is independent Chromium. Screenshot pixels enter BeforeContext
@@ -1730,6 +1733,13 @@ depends on the API, SSE and error contracts below; its side is in `ui/js/desktop
   `scripts/build-webauthn-locales.mjs --check`, `scripts/webauthn-client.test.mjs`,
   `TestWebAuthn*`, auth bypass/lockdown/step-up and asset-recovery tests passing.
   `documentation/webauthn.md` owns operator guidance and device acceptance limits.
+
+### Fritz Deluxe
+
+- `desktop_fritz_deluxe*.go` owns browser-admin `/api/desktop/fritz-deluxe/` and its shutdown-bound worker. Preserve same-origin mutations, Desktop read-only checks, revision fencing and independent router authentication. Reject bearer access. With AuraGo authentication off require an isolated temporary login against the configured router and never reuse the administrator profile.
+- Only the Vault key `fritzbox_deluxe_profile` holds saved credentials, tuning data, transcript text and processing state. Keep it out of tool exports. Baseline each mailbox separately. Persist an uncertain outcome before provider submission, respect Desktop cancellation and budget, and never retry an uncertain submission automatically.
+- Cable sessions accept known channel IDs only. Validate SAT>IP fields on import and playback. Keep the router's tuning order and literal PID commas, repairing previously sorted FRITZ!Box queries without changing station IDs. Resolve only the configured router to IPv4 for FFmpeg. Return the actual conversion mode with the lease, keep private HLS files viewer-bound and allow stop during read-only mode. Release on disconnect, inactivity and shutdown. Run `go test ./internal/server -run 'FritzDeluxe|DesktopReadonly|TeeVee'`.
+- Publish a cable lease only after FFmpeg publishes its first playlist. Wait outside the session lock, cancel abandoned starts and return `unavailable` on early exit (502) or a 15-second timeout (504). Verify `TestFritzDeluxeTVStartup`.
 
 ## Child DOX Index
 

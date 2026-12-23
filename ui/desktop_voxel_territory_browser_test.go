@@ -42,11 +42,26 @@ func TestDesktopVoxelTerritoryBrowser(t *testing.T) {
 window.errors=[];
 window.menuTracks=[];
 window.observerCommands=[];
+// Count shader requests on each fresh device, including work that has
+// started but has not finished by the first menu frame.
+window.shaderCounts={};
+if(window.GPUDevice){
+    const create=GPUDevice.prototype.createShaderModule;
+    GPUDevice.prototype.createShaderModule=function(descriptor){
+        if(this===window.vtDevice){
+            shaderCounts.total++;
+            if(descriptor.label==='Ray-traced surfaces')shaderCounts.ray++;
+        }
+        return create.call(this,descriptor);
+    };
+}
 // Hold the actual device in the fixture only, to exercise recovery mid-match.
 if(window.GPUAdapter){
     const request=GPUAdapter.prototype.requestDevice;
     GPUAdapter.prototype.requestDevice=async function(...args){
-        return window.vtDevice=await request.apply(this,args);
+        window.vtDevice=await request.apply(this,args);
+        window.shaderCounts={total:0,ray:0};
+        return window.vtDevice;
     };
 }
 // Inject display fixtures without altering live simulation. The rule tests
@@ -420,13 +435,16 @@ await start();window.loaded=true;
 	if !page.MustEval(`()=>{const q=document.querySelector('.vt-quality');
         return document.querySelector('.vt-dialog .vt-hint').textContent.includes(vt().graphics.backend)&&
             document.querySelector('.vt-byline').textContent.includes('AuraGo contributors · antibyte')&&
-            q?.value==='4'&&q.options.length===5&&q.options[4].text.includes('50 FPS')&&
+            q?.value==='4'&&q.options.length===6&&q.options[4].text.includes('50 FPS')&&
+            q.options[5].text==='Raytracing'&&q.options[5].disabled===!vt().graphics.rayAvailable&&
             q.options[3].disabled===!vt().graphics.ultraAvailable&&vt().graphics.fps===0&&
             (!vt().graphics.ultraAvailable||vt().graphics.level===3)}`).Bool() {
 		t.Fatal("automatic graphics, renderer capabilities or menu timing mismatch")
 	}
-	if native && !page.MustEval(`()=>vt().graphics.backend==='WebGPU'&&vt().graphics.traced&&vt().graphics.submissions>0`).Bool() {
-		t.Fatalf("expected native WebGPU tracing, got %s", page.MustEval(`()=>JSON.stringify(vt().graphics)`).Str())
+	if native && !page.MustEval(`()=>vt().graphics.backend==='WebGPU'&&vt().graphics.traced&&vt().graphics.submissions>0&&
+        vt().graphics.rayAvailable&&vt().graphics.rayReady===false&&!vt().graphics.rays&&
+        shaderCounts.total>0&&shaderCounts.ray===0`).Bool() {
+		t.Fatalf("expected classic WebGPU without ray shader preparation, got %s", page.MustEval(`()=>JSON.stringify(vt().graphics)`).Str())
 	}
 	if !native && !benchmark && page.MustEval(`()=>vt().graphics.backend`).Str() != "WebGL 2" {
 		t.Fatal("WebGL fallback not selected")
@@ -456,8 +474,29 @@ await start();window.loaded=true;
 	page.MustEval(`()=>click('.vt-gear')`)
 	if initial == 3 {
 		quality(3, 3)
+		if page.MustEval(`()=>vt().graphics.rays`).Bool() {
+			t.Fatal("manual Ultra enabled ray tracing")
+		}
 		shot("ultra")
 		page.MustEval(`()=>click('.vt-gear')`)
+		if native && !comic {
+			if !page.MustEval(`()=>vt().graphics.rayAvailable&&!vt().graphics.rayReady&&shaderCounts.ray===0`).Bool() {
+				t.Fatal("classic presets must keep ray tracing selectable without compiling it")
+			}
+			t.Logf("Classic startup shader modules %d", page.MustEval(`()=>shaderCounts.total`).Int())
+			quality(5, 3)
+			if !page.MustEval(`()=>vt().graphics.rayReady&&vt().graphics.rays&&vt().graphics.rtTier===4&&shaderCounts.ray===1`).Bool() {
+				t.Fatal("fixed ray tracing did not start at RT4")
+			}
+			shot("raytracing")
+			page.MustEval(`async()=>{await start()}`)
+			page.Timeout(time.Minute).MustWait(`()=>vt()?.mode==='menu'&&vt().graphics.submissions>0`)
+			if !page.MustEval(`()=>vt().graphics.choice===5&&vt().graphics.rayReady&&vt().graphics.rtTier===4&&shaderCounts.ray===1`).Bool() {
+				t.Fatal("saved ray tracing did not prepare before the first menu frame")
+			}
+			t.Logf("Ray tracing startup shader modules %d", page.MustEval(`()=>shaderCounts.total`).Int())
+			page.MustEval(`()=>click('.vt-gear')`)
+		}
 	}
 	quality(4, initial)
 	t.Logf("Initial rendering settings %s", page.MustEval(`()=>JSON.stringify(vt().graphics)`).Str())

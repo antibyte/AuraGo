@@ -246,7 +246,7 @@ names.Store(<span class="hl-num">4</span>, <span class="hl-str">&quot;four&quot;
 <p>WasBas has a deliberately small set of generic features. Each of the following is a compile error, and the table in the next section gives the code:</p>
 <ul>
 <li><strong>Constraint forms.</strong> Use <code>As Class</code>, <code>As Structure</code> or a named type constraint after a type parameter. The compiler checks it when specializing the declaration.</li>
-<li><strong>Generic declarations.</strong> Classes, interfaces, procedures and nonvirtual methods can take type parameters. A <code>Type</code> value cannot. Virtual generic methods are unsupported.</li>
+<li><strong>Generic declarations.</strong> Classes, interfaces, procedures and methods can take type parameters. A <code>Type</code> value cannot.</li>
 <li><strong>No generic function without its arguments.</strong> Naming a generic procedure with <code>Of</code> and no argument list is <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>, &quot;Generic call without an argument list&quot;.</li>
 <li><strong>No Shared initializers in a generic class.</strong> A <code>Shared</code> member of a generic class may not have an initial value, because no program statement creates the instances that could run it. The compiler reports <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>.</li>
 <li><strong>No variance.</strong> A <code>Box(Of Integer)</code> is never a <code>Box(Of Object)</code>, and no conversion connects two instances.</li>
@@ -375,7 +375,7 @@ The compiler infers a separate type for each call.</p>
 <li>When every candidate is a number, the widest number type is chosen. Other candidates must agree, or the compiler reports <a class="wbm-xref" href="#wb-2220" data-anchor="wb-2220">WB2220</a>.</li>
 <li>Each list of type arguments makes a separate class or procedure, with its own <code>Shared</code> members.</li>
 <li>The body is checked for each type that is used. An error in an instance is reported as <a class="wbm-xref" href="#wb-2301" data-anchor="wb-2301">WB2301</a> at the use.</li>
-<li>WasBas supports constraints, generic interfaces and nonvirtual generic methods. Generic TYPE values and virtual generic methods are unsupported.</li>
+<li>A generic method can implement an interface or override a base method. The type parameters may have different names in the override.</li>
 </ul>
 <p>The reference entries <a class="wbm-xref" href="#ref-class" data-anchor="ref-class">Class</a>, <a class="wbm-xref" href="#ref-function" data-anchor="ref-function">Function</a> and <a class="wbm-xref" href="#ref-sub" data-anchor="ref-sub">Sub</a> describe the declarations that this chapter uses.</p>
 <h2 id="generics--exercises">Exercises</h2>
@@ -477,6 +477,24 @@ ratio: 0.5
 status: ok</pre>
 </figure>
 <h2 id="generics--generic-methods-and-interfaces">Generic methods and interfaces</h2>
-<p>A nonvirtual method can declare type parameters after its name, as in <code>Function Echo(Of T)(value As T) As T</code>. Call it with <code>obj.Echo(42)</code> or <code>obj.Echo(Of Integer)(42)</code>. Generic interfaces use the same <code>Interface IBox(Of T)</code> syntax and can be implemented with concrete type arguments.</p>
-<p>A type parameter may have an <code>As Class</code>, <code>As Structure</code> or named type constraint. The compiler checks the constraint when it specializes the declaration. Type inference uses array literal element types when they have a common type. Virtual generic methods are currently unsupported.</p>
+<p>A method can declare type parameters after its name, as in <code>Function Echo(Of T)(value As T) As T</code>. Call it with <code>obj.Echo(42)</code> or <code>obj.Echo(Of Integer)(42)</code>. Generic interfaces use the same <code>Interface IBox(Of T)</code> syntax and can be implemented with concrete type arguments.</p>
+<p>A type parameter may have an <code>As Class</code>, <code>As Structure</code> or named type constraint. The compiler checks the constraint when it specializes the declaration. Type inference uses array literal element types when they have a common type. An override must match the parameter types, passing modes, result and constraints of the base declaration. Use <code>MyBase</code> to call a concrete base implementation.</p>
+<p>The variable below has type <code>Formatter</code>. Its object chooses the method body, and the argument determines the type parameter.</p>
+<figure class="wbm-example" data-example="generics-20" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Overriding a generic method</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Formatter
+    Overridable <span class="hl-kw">Function</span> LabelFor(Of T)(item <span class="hl-kw">As</span> T) <span class="hl-kw">As</span> <span class="hl-type">String</span>
+        <span class="hl-kw">Return</span> <span class="hl-str">&quot;item&quot;</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+<span class="hl-kw">Class</span> ShortFormatter
+    <span class="hl-kw">Inherits</span> Formatter
+    Overrides <span class="hl-kw">Function</span> LabelFor(Of A)(item <span class="hl-kw">As</span> A) <span class="hl-kw">As</span> <span class="hl-type">String</span>
+        <span class="hl-kw">Return</span> <span class="hl-kw">MyBase</span>.LabelFor(item) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;!&quot;</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+<span class="hl-kw">Dim</span> view <span class="hl-kw">As</span> Formatter <span class="hl-op">=</span> <span class="hl-kw">New</span> ShortFormatter()
+<span class="hl-kw">Print</span> view.LabelFor(<span class="hl-num">42</span>)
+<span class="hl-kw">Print</span> view.LabelFor(Of <span class="hl-type">String</span>)(<span class="hl-str">&quot;hello&quot;</span>)</code></pre>
+</figure>
 </article>

@@ -4,27 +4,27 @@
     const ST = root.StarTrader = root.StarTrader || {};
 
     const STATES = ['boot', 'title', 'newgame', 'hub', 'space', 'hyper', 'end'];
-    const OVERLAYS = ['pause', 'map', 'load', 'save', 'settings', 'help', 'comm', 'status'];
+    const OVERLAYS = ['pause', 'map', 'load', 'save', 'settings', 'help', 'comm', 'status', 'signal', 'crew', 'dice', 'legends'];
     const TRANSITIONS = {
         boot: ['title'], title: ['newgame', 'hub', 'end'], newgame: ['title', 'hub'], hub: ['hub', 'space', 'end', 'title'],
         space: ['hub', 'hyper', 'end', 'title'], hyper: ['space'], end: ['hub', 'title', 'newgame']
     };
     const OVERLAYS_IN = {
-        boot: [], title: ['load', 'settings', 'help'], newgame: ['help'], hub: ['pause', 'load', 'save', 'settings', 'help', 'comm'],
-        space: ['pause', 'map', 'load', 'settings', 'help', 'comm', 'status'], hyper: [], end: ['load']
+        boot: [], title: ['load', 'settings', 'help'], newgame: ['help'], hub: ['pause', 'load', 'save', 'settings', 'help', 'comm', 'crew', 'dice', 'legends'],
+        space: ['pause', 'map', 'load', 'settings', 'help', 'comm', 'status', 'signal', 'legends'], hyper: [], end: ['load']
     };
     const ACTION_MAP = {
         pause: 'openPause', map: 'openMap', status: 'openStatus', help: 'openHelp', view: 'toggleView', hail: 'hail', dock: 'dock',
         jump: 'jump', autopilot: 'autopilot', cruise: 'cruise', board: 'board', target_next: 'targetHostile',
         target_nearest: 'targetNearest', target_cycle: 'targetNext', warp: 'warp', zoom_in: 'zoomIn', zoom_out: 'zoomOut',
-        cloak: 'cloak', sos: 'sos'
+        cloak: 'cloak', sos: 'sos', next_step: 'nextStep'
     };
     const DT = 1 / 60;
     const MAX_STEPS = 30;
     const SLOTS = ['auto', '1', '2', '3'];
     // A dock is forced too: a landing within the gap after a launch must not leave the autosave at the place the flight began.
     // Leaving (close, quit) is forced as well: a sale made within the gap must not be lost by closing the window.
-    const FORCED_AUTOSAVES = ['newgame', 'launch', 'dock', 'respawn', 'victory', 'close', 'quit'];
+    const FORCED_AUTOSAVES = ['newgame', 'launch', 'dock', 'respawn', 'victory', 'close', 'quit', 'dice'];
     const MAX_OVERLAYS = 2;
     const LOAD_REASONS = ['too_big', 'json', 'format', 'version', 'invalid'];
     const STORAGE_PREFIX = 'aurago.desktop.startrader.';
@@ -33,11 +33,11 @@
 
     const DEFAULTS = Object.freeze({
         music: 0.7, sfx: 0.8, muted: false, quality: 'auto', view: '3d', reducedMotion: false, grain: true, controls: 'keys',
-        lastSlot: 'auto', textSize: 'normal', guideNew: true
+        lastSlot: 'auto', textSize: 'normal', guideNew: true, aimAssist: 'auto', musicMode: 'recorded'
     });
     const ENUMS = {
         quality: ['auto', 'low', 'medium', 'high', 'ultra'], view: ['3d', '2d'], controls: ['keys', 'mouse'], lastSlot: SLOTS,
-        textSize: ['normal', 'large', 'xlarge']
+        textSize: ['normal', 'large', 'xlarge'], aimAssist: ['auto', 'on', 'off'], musicMode: ['recorded', 'synth']
     };
 
     // ---- settings and storage (pure) ----
@@ -53,7 +53,8 @@
             music: level(o.music, DEFAULTS.music), sfx: level(o.sfx, DEFAULTS.sfx), muted: o.muted === true,
             quality: DEFAULTS.quality, view: DEFAULTS.view, reducedMotion: o.reducedMotion === true,
             grain: typeof o.grain === 'boolean' ? o.grain : DEFAULTS.grain, controls: DEFAULTS.controls, lastSlot: DEFAULTS.lastSlot,
-            textSize: DEFAULTS.textSize, guideNew: typeof o.guideNew === 'boolean' ? o.guideNew : DEFAULTS.guideNew
+            textSize: DEFAULTS.textSize, guideNew: typeof o.guideNew === 'boolean' ? o.guideNew : DEFAULTS.guideNew,
+            aimAssist: DEFAULTS.aimAssist, musicMode: DEFAULTS.musicMode
         };
         Object.keys(ENUMS).forEach((key) => {
             if (typeof o[key] === 'string' && ENUMS[key].indexOf(o[key]) >= 0) out[key] = o[key];
@@ -66,6 +67,15 @@
     function textZoom(settings) {
         const k = settings && typeof settings === 'object' ? TEXT_ZOOM[settings.textSize] : 1;
         return typeof k === 'number' ? k : 1;
+    }
+
+    // Does the ship help with aiming? The setting decides; 'auto' means careers that began with the help (world.flags.assist), except
+    // on hard. A save from before the help existed has no flag and flies as it always did.
+    function assistOn(settings, world) {
+        const want = settings && settings.aimAssist;
+        if (want === 'on') return true;
+        if (want === 'off' || !world || !world.flags || world.flags.assist !== 1) return false;
+        return !(world.settings && world.settings.difficulty === 'hard');
     }
 
     function makeStorage(ls) {
@@ -127,7 +137,8 @@
         explode: ['view', 'sfx'], kill: ['view', 'hud'], crime: ['sfx', 'hud'], death: ['view'], spawn: ['view', 'hud'],
         despawn: ['view'], jumpin: ['view', 'sfx'], jumpout: ['view', 'sfx'], dock: [], launch: ['view', 'sfx'], pod: ['view'],
         scoop: ['view', 'sfx', 'hud'], board: [], hail: ['sfx', 'hud'], msg: ['sfx', 'hud'], alarm: ['sfx', 'hud'],
-        charge: ['sfx', 'hud'], cruise: ['sfx', 'hud'], warp: ['hud']
+        charge: ['sfx', 'hud'], cruise: ['sfx', 'hud'], warp: ['hud'],
+        rock: ['view', 'sfx'], signal: ['sfx', 'hud'], legend: ['view', 'sfx', 'hud']
     };
     const ROUTE_ORDER = ['view', 'sfx', 'hud', 'law', 'missions'];
     const SIM_TYPES_FALLBACK = ['kill', 'explode', 'board', 'dock', 'jumpout', 'crime'];
@@ -376,7 +387,7 @@
         launchHint: launchHint, failedMissions: failedMissions, arrivalToast: arrivalToast, newFailures: newFailures,
         STATES: STATES, OVERLAYS: OVERLAYS, TRANSITIONS: TRANSITIONS, OVERLAYS_IN: OVERLAYS_IN, ACTION_MAP: ACTION_MAP, DT: DT, MAX_STEPS: MAX_STEPS,
         SLOTS: SLOTS, FORCED_AUTOSAVES: FORCED_AUTOSAVES, MAX_OVERLAYS: MAX_OVERLAYS, LOAD_REASONS: LOAD_REASONS, IDLE_INPUT: IDLE_INPUT,
-        DEFAULTS: DEFAULTS, TEXT_ZOOM: TEXT_ZOOM, textZoom: textZoom, sanitize: sanitize, makeStorage: makeStorage, stepCount: stepCount, routeEvent: routeEvent,
+        DEFAULTS: DEFAULTS, TEXT_ZOOM: TEXT_ZOOM, textZoom: textZoom, assistOn: assistOn, sanitize: sanitize, makeStorage: makeStorage, stepCount: stepCount, routeEvent: routeEvent,
         musicFor: musicFor, createMusicGate: createMusicGate, archetypeFor: archetypeFor, deathPlan: deathPlan
     };
 })(typeof window !== 'undefined' ? window : globalThis);

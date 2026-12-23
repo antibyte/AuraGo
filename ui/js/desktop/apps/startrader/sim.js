@@ -378,7 +378,7 @@
     function copySpecFlags(ent, spec) {
         const sf = spec.flags;
         if (!sf) return;
-        ['mission', 'mrole', 'group', 'leader', 'distress', 'derelict', 'smuggler', 'customs'].forEach(function (k) {
+        ['mission', 'mrole', 'group', 'leader', 'distress', 'derelict', 'smuggler', 'customs', 'legend'].forEach(function (k) {
             if (sf[k] !== undefined && sf[k] !== null) ent.flags[k] = sf[k];
         });
     }
@@ -416,7 +416,7 @@
             return null;
         }
         const fit = spec.fit || ST.ships.loadout(hullId, role, tier, r);
-        const shipState = ST.ships.create(hullId, { fit: fit });
+        const shipState = ST.ships.create(hullId, { fit: fit, mods: spec.mods });
         const stats = ST.ships.stats(shipState);
         const ent = newEnt(sim, sim.nextId, role, hullId, shipState, stats);
         const minD = free ? 0 : (spec.minDist !== undefined ? spec.minDist : ((role === 'pirate' || role === 'hunter' || spec.stance === 'hostile') ? C.SPAWN_MIN_HOSTILE : C.SPAWN_MIN));
@@ -527,7 +527,7 @@
             nav: { kind: null, id: null, x: 0, y: 0 }, cruise: false, autopilot: false, jump: null, travel: null, hail: null, events: [],
             traffic: { timer: 0, counts: { trader: 0, police: 0, pirate: 0, navy: 0, hunter: 0, civ: 0 },
                 targets: { trader: 0, police: 0, pirate: 0, navy: 0, hunter: 0, civ: 0 }, queue: [], backup: {} },
-            alert: 0, info: null, end: null,
+            alert: 0, info: null, end: null, signal: null, field: null, lair: null, rockTarget: null, sweep: false,
             flags: { hailCool: 0, lastGreet: -1e9, scanned: {}, scanRoll: {}, distressDone: false, derelictDone: false,
                 pending: [], fire2Prev: false, warnT: {}, pirateKills: 0, piratePauseUntil: 0, starter: false,
                 ultimatums: [], mass: false, targetOut: 0, hullAlarmT: -1e9, navyWarned: false }
@@ -541,6 +541,8 @@
         if ((!o.from || o.from === 'dock') && ST.janus) ST.janus.depart(sim, world);
         recompute(sim, world, null);
         withRng(sim, function (r) { ST.simTraffic.init(sim, world, r); });
+        if (ST.legends) ST.legends.onCreate(sim, world);
+        if (ST.signals && (o.from === 'jump' || o.from === 'gate')) ST.signals.afterJump(sim, world);
         return sim;
     }
 
@@ -617,7 +619,10 @@
         return contacts(sim).filter(function (c) { return c.kind === 'ship' && (!hostileOnly || c.hostile); });
     }
 
+    // A string id is a rock of the mining field. A lock on a ship and a lock on a rock exclude each other.
     function setTarget(sim, id) {
+        if (typeof id === 'string') return ST.simMining ? ST.simMining.target(sim, id) : false;
+        sim.rockTarget = null;
         if (id === 0 || id === null || id === undefined) {
             sim.target = 0;
             return true;
@@ -632,11 +637,22 @@
 
     function cycleTarget(sim, mode) {
         if (mode === 'clear') {
-            sim.target = 0;
+            setTarget(sim, 0);
             return 0;
         }
         const list = shipContacts(sim, mode === 'hostile');
-        if (!list.length) return mode === 'nearest' ? (sim.target = 0) : sim.target;
+        if (mode === 'nearest' && sim.field && ST.simMining) {
+            const rock = ST.simMining.nearest(sim);
+            if (rock && (!list.length || rock.dist < list[0].dist)) {
+                // a rock is the nearest thing to aim at, unless somebody out there means harm
+                const foe = list.find(function (c) { return c.hostile; });
+                if (setTarget(sim, foe ? foe.id : rock.id)) return foe ? foe.id : rock.id;
+            }
+        }
+        if (!list.length) {
+            if (mode === 'nearest') setTarget(sim, 0);
+            return sim.target;
+        }
         if (mode === 'nearest') {
             setTarget(sim, list[0].id);
             return sim.target;
@@ -672,6 +688,10 @@
             if (typeof nav.id !== 'number' || nav.id === sim.s) return null;
             const p = jumpPoint(sim, nav.id);
             sim.nav = { kind: 'jump', id: nav.id, x: p.x, y: p.y };
+        } else if (nav.kind === 'field') {
+            const at = ST.simMining ? ST.simMining.navPoint(sim, nav.id) : null;
+            if (!at) return null;
+            sim.nav = { kind: 'field', id: at.id, x: at.x, y: at.y };
         } else {
             return null;
         }
@@ -744,6 +764,7 @@
         if (!sim.nav.kind) return { ok: false, reason: 'no_nav' };
         if (p.flags.docking) return { ok: false, reason: 'docking' };
         if (p.disabled > 0) return { ok: false, reason: 'disabled' };
+        if (sim.sweep) ST.simMining.setSweep(sim, false);
         if (!sim.autopilot) msg(sim, 'startrader.sim.ap.engaged');
         sim.autopilot = true;
         return { ok: true, reason: null };
@@ -845,18 +866,28 @@
         ST.simHit.pods(sim, world, r);
         ST.simTraffic.step(sim, world, r);
         if (sim.janus) ST.janus.fly(sim, world);
+        if (ST.simMining) ST.simMining.tick(sim, world);
+        if (ST.legends) ST.legends.tick(sim, world);
+        if (ST.signals) ST.signals.tick(sim, world);
         ST.simHails.tick(sim, world, r);
         bookkeeping(sim, world);
         sim.rng = r.state();
     }
 
+    // The simulation stands still at its end, while a conversation is open and while a signal shows its choices or its result.
+    function halted(sim) {
+        if (sim.end || (sim.hail && sim.hail.state === 'open')) return true;
+        const sg = sim.signal;
+        return !!sg && (sg.state === 'open' || sg.state === 'result');
+    }
+
     function step(sim, world, input) {
-        if (sim.end || (sim.hail && sim.hail.state === 'open')) return;
+        if (halted(sim)) return;
         const inp = input || {};
         const n = sim.speed === 4 ? C.WARP : 1;
         for (let i = 0; i < n; i++) {
             tickOnce(sim, world, inp);
-            if (sim.end || (sim.hail && sim.hail.state === 'open')) break;
+            if (halted(sim)) break;
         }
     }
 

@@ -172,7 +172,7 @@ func (p *parser) parsePrimary() ast.Expr {
 		if p.qb && isWord(t, "err") && p.peekKind(1) != lexer.DOT {
 			return errNumber(p.next())
 		}
-		if !p.qb && isWord(t, "await") && (p.callbackAhead(1) || p.peekKind(1) == lexer.LPAREN) {
+		if p.awaitAhead() {
 			return p.awaitExpr()
 		}
 		if p.threadStart() {

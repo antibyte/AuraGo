@@ -397,11 +397,13 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   branches with unchanged ancestry. Pack the active unindexed vertex range.
   Sort alpha surfaces and surviving window boxes back to front within each
   render order. Keep cutouts, additive draws and volumetric effects separate.
-  `gpu-pipelines.js` owns bindings and render/compute layouts. It starts the
-  ray-traced Ultra pipelines in `gpu-ultra.js` in the background.
+  `gpu-pipelines.js` owns bindings and classic render/compute layouts.
+  `webgpu.js` prepares the optional `gpu-ultra.js` pipelines once per device
+  on demand. Keep a cold device selectable (`rayAvailable`) and report
+  compiled shaders separately (`rayReady`).
   Keep the classic WGSL in `gpu-common.js`, `gpu-surfaces.js`, `gpu-mist.js`,
   `gpu-rays.js` and `gpu-compose.js`. The ray-traced WGSL lives in the modules
-  listed under Ray-traced Ultra. Share scene data, event clocks, cuts and the light
+  listed under Ray tracing. Share scene data, event clocks, cuts and the light
   bake across backends. Keep the WebGPU path independent of a WebGL context.
   Batch identical opaque uniform pieces by geometry for both colour and shadow
   passes. `webgl-units.js` restores the animated hierarchy after each WebGL draw.
@@ -842,13 +844,13 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   IndexedDB `aurago.voxel-territory`. Storage denial leaves the session playable.
   Close late opens on cancelled or failed loads, even after a blocked request.
   Translate every key in the sixteen desktop dictionaries, including captions.
-- Keep quality IDs 0–2 for existing manual choices, 3 for Ultra and 4 for Automatic
-  (new profile default). Persist only the choice. Sample active gameplay at the real
+- Keep quality IDs 0–2 for existing manual choices, 3 for classic Ultra, 4 for
+  Automatic (new profile default) and 5 for fixed Ray tracing. Persist only
+  the choice. Sample active gameplay at the real
   frame cadence. Ignore pauses, menus and the worst frame of each sample.
   Allow three slow samples before downgrading, two for severe sustained
-  pressure on hardware and one for severe pressure on software. On ray-traced Ultra,
-  reduce diffuse samples first. Otherwise reduce resolution before dropping
-  effects. Wait for sustained recovery before increasing quality.
+  pressure on hardware and one for severe pressure on software on the classic path.
+  Shed ray effects before reducing classic resolution. Wait for sustained recovery.
   Keep HUD text at display resolution and gameplay independent of rendering.
   Persist `showFps` as an opt-in boolean. In play and Spectate, show the measured
   frame rate under the clock on every quality setting. Reuse the controller's
@@ -867,30 +869,40 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   ray-traced targets and both light volumes on shutdown or downgrade. Keep movable
   and breakable props out of the bake.
 
-## Ray-traced Ultra
+## Ray tracing
 
-Ultra on WebGPU traces light in compute shaders. `webgpu.js` uses this path for a
-frame when quality is 3, comic mode is off, the pipelines are built and no earlier
-failure has stopped it. Other frames use the classic path. Low, Normal, High, WebGL 2 and comic mode
-keep their look. `gpu-ultra.js` owns the pipelines, the per-window targets, the
+On WebGPU, fixed Ray tracing requests RT4 and Automatic can select RT0–RT4.
+Both use renderer level 3 for Ultra geometry. Manual Ultra stays on RT0.
+Disable the ray choice without `graphics.rayAvailable`. Selecting it clears
+comic mode. Enabling comic mode pauses rays until it is turned off.
+`gpu-ultra.js` owns the pipelines, the per-window targets, the
 bind groups and the frame graph.
 
-Automatic asks `rayGate()` in `graphics.js` first. It opens after quick classic
-Ultra frames and closes on slow ray-traced ones, also behind the menu, where the
-resolution steps rest. Integrated GPUs need ten times as long for rays, so never
-let Automatic trace without this check. Rays leave before classic Ultra does, and
-return only in a later menu, at most three times. The gate reads the display rate
-from the quick frames: a capped display (32 Hz over remote desktop) must not end
-the rays. A manual Ultra always traces.
+Automatic starts on classic Ultra. On a cold device, keep ray compilation
+out of the menu and films. Request it asynchronously in play only after
+eight fast samples and a successful cost estimate. Recheck spare time
+before admitting RT1. With an already compiled kit, `rayGate()` in
+`graphics.js` can estimate a starting tier during the menu flyover.
+Keep the same pixel budget
+for RT4 through RT0. In play drop a tier after three sustained samples below
+47 FPS, one below 30, or go straight to shadows below 20. Probe one tier up
+after eight samples above 55 FPS. Back off failed promotions. Respect a capped
+display (e.g. 32 Hz over remote desktop). Measure visible animation callbacks
+before the menu/film throttle and submission limit, separately from delivered
+play frames. Keep that baseline across tier switches. After overload, retry from
+RT1 on sustained recovery. Catastrophic failures wait for a later menu. Stop
+after three failed admissions.
 
-Automatic uses a separate ladder while the gate is open. Try full detail, then
-sparse bounces at the same size, then smaller distinct sizes with sparse bounces.
-Shorten the filter (`fast`) only at the smallest size. Sustained sub-20 FPS
-after sparse bounces may skip straight to that last budget. Never use that
-saving to admit an adapter. Recover in reverse order.
-The gate still rejects exceptionally slow frames. Manual Ultra, the first frame
-without history, a turn over five degrees and the onset of a blast use full
-bounces. Inspect `graphics.bounce` for the submitted WebGPU mode.
+`ray-quality.js` chooses effects per camera. RT0 uses classic rendering. RT1
+traces sun and lamp shadows. RT2 adds reflections, RT3 also sparse indirect
+light, RT4 adds shafts and dense indirect light. Prefer indirect light under
+roofs, reflections in rain and shafts in low dry sunlight. Hold scene changes
+for 750 ms. Blend optional effects for 450 ms, skip their dispatches and
+filters at zero and reset their own histories when they return. The last vec4
+in `Frame` holds the three weights (indirect, mirror, fog) and restart bits.
+Keep smoke and water refraction independent. When indirect light is active,
+use dense samples on its first frame, turns over five degrees and the onset
+of a blast. Inspect `graphics.rtTier`, `rayProfile`, `rayWeights` and `bounce`.
 
 - `ray-shapes.js` turns the outer faces of a voxel model into a few axis-aligned
   boxes with the same volume. It also builds the threaded box trees.
@@ -924,16 +936,19 @@ Pass order in `gpu-ultra.js` `render()`:
    hands. The emission alpha carries the motion slot.
 4. `motion` writes the motion vectors and the history masks.
 5. `direct` finds sun and lamp visibility. Group 3 carries the windows.
-6. `diffuse` traces one in two or one in four surface pixels per dispatch.
-7. `specular` traces mirror rays for smooth surfaces.
+6. `diffuse` traces one in two or one in four surface pixels. Without it,
+   `water` writes refraction directly to `bounce[0]` on maps with open water.
+   Dry maps skip both passes when indirect light is off.
+7. With reflections, `specular` traces mirror rays for smooth surfaces.
 8. `denoise direct`: temporal, then a-trous steps 1 and 2.
-9. `denoise diffuse`: temporal, then a-trous steps 1, 2, 4 and 8. Only `fast`
-   stops after 2. Both paths write history first and finish in `bounce[0]`.
-10. `denoise specular`: temporal, then spatial.
-11. `resolve` turns the filtered light and the materials into linear light.
+9. With indirect light, `denoise diffuse` runs temporal and a-trous steps 1, 2,
+   4 and 8, writing history first and finishing in `bounce[0]`.
+10. With reflections, `denoise specular` runs temporal then spatial filtering.
+11. `resolve` combines materials with filtered light or classic sky visibility.
+    Rebind the map's probe volume even if the screen size has not changed.
 12. `glass` draws panes (painted water is skipped), hand lenses and sparks.
 13. `smoke.encode` lights smoke and fire into their own full-resolution target.
-14. `fog.encode` writes the froxels and light shafts. Group 3 carries the windows.
+14. With shafts, `fog.encode` writes the froxels and light shafts. Group 3 carries the windows.
 15. `compose` adds sky, lit surfaces, fog and smoke into the HDR target.
 16. `post.encode` runs TAA, bloom, exposure and tone mapping into the output.
 17. `flash` draws the muzzle flash over the hands with `classic.flash`.
@@ -1023,9 +1038,11 @@ To add a material:
 
 What falls back, and when:
 
-- Pipelines that are still compiling or failed to compile: quality 3 draws the
-  classic WebGPU Ultra. The switch happens when the pipelines are ready
-  (`gpu-ultra.js`, `webgpu.js`).
+- Load classic WebGPU alongside the game resources. Only explicit Ray tracing
+  with comic style off waits for the optional kit before the menu opens or
+  settings close. Bound each compile to ten seconds. On failure or timeout keep
+  the classic renderer for that window. Ignore late results. Abort releases
+  the device and profile. A saved unavailable ray choice runs on Ultra or High.
 - An exception in a ray frame makes that frame draw again on the classic path. A
   validation or out-of-memory error from the frame's error scopes arrives later.
   Either one calls `fail()`, which sets `broken` for this renderer. Frames after
@@ -1253,7 +1270,9 @@ search, before and after cuts.
   switch dense, slow smoke to quarter resolution. Share its texture between
   reflections and composition and restore half resolution after recovery.
   The ray-traced level keeps its smoke at full resolution. It lights the smoke after
-  its rays and never feeds the smoke to them.
+  its rays and never feeds the smoke to them. Share the rising plume between
+  light cells, ground shadows and camera samples in `gpu-smoke.js`. Keep the
+  centre opaque and blend both density and scattering as blasts cool.
   Combine screen hits with voxel traversal, nearby lights and reprojection.
   Invalidate history on cuts, quality and map changes, large jumps and resize.
   The ray-traced level differs: a cut only speeds up its radiance cache, and its
@@ -1380,7 +1399,8 @@ search, before and after cuts.
   casualties can remove eligible bots. With `AURAGO_VT_BENCHMARK=1`, inspect both the
   standard sample and the separate frame rate inside smoke. Add `AURAGO_VT_WEBGPU=1`
   on hardware to check moving views of coincident and millimetre-spaced faces,
-  tracing, volumes and live device-loss recovery. Check the backend again on
+  cold Automatic and classic presets, first-use RT4, volumes and live
+  device-loss recovery. Check the backend again on
   standalone launch with `AURAGO_VT_PREVIEW=1`.
   Default software checks disable WebGPU to exercise WebGL 2.
   Check observer input isolation, free flight, both teams and save continuity.

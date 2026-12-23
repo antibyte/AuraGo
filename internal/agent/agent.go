@@ -1346,8 +1346,8 @@ type RunConfig struct {
 	// RequireCompleteStream prevents interrupted or truncated provider output
 	// from being treated as executable work in an isolated coding workflow.
 	RequireCompleteStream bool
-	// RetryStreamIdle allows one stalled-stream retry per isolated run. It
-	// requires complete-stream validation and retains the current tool budget.
+	// RetryStreamIdle allows one retry of a stalled, incomplete stream. Only
+	// Game Maker renews it after a successful tool call. All run budgets apply.
 	RetryStreamIdle bool
 	// StreamThroughput replaces the fixed per-call timeout of streamed calls
 	// with a progress-based deadline: the configured LLM timeout is its base

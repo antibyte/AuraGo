@@ -45,6 +45,12 @@ Workspace adoption builds and publishes saved edits without calling a model.
 Restore and ZIP export retain source/build integrity checks and historical revisions.
 Technical learnings, when enabled, stay with the game project that produced them.
 
+If a model starts a reply and then stops sending data, Studio discards incomplete
+tool calls and retries the model request once. Each successful tool call allows
+one retry for a later interruption. The same time, tool and cost limits still
+apply. If the reply stalls again before a tool succeeds, use **Try again** to
+resume the draft or choose another model.
+
 ## Custom 3D models
 
 Enable [Forma Studio](forma-studio.md) and its Game Maker permission. In a 3D

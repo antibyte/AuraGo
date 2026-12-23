@@ -1,4 +1,4 @@
-' Await preserves typed results and continuations across a worker call.
+' Await preserves typed results and continuations across a nested call.
 Async Function DoubleValue(value As Integer) As Task(Of Integer)
     Return value * 2
 End Function
@@ -16,7 +16,7 @@ Dim failed = Divide(0)
 Try
     Print Await failed
 Catch e As ThreadError
-    Print "worker failure"
+    Print "task failure"
 End Try
 Dim stopped = DoubleValue(5)
 stopped.Cancel()

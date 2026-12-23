@@ -1,4 +1,4 @@
-/* StarTrader map-math: pure camera maths, picking, overlay colours, price cells and jump reach of the star map. DOM-free. */
+/* StarTrader map-math: pure camera maths, picking, overlay colours, price cells, jump reach and the shared marks of the star map. DOM-free. */
 (function (root) {
     'use strict';
     const ST = root.StarTrader = root.StarTrader || {};
@@ -164,6 +164,197 @@
     }
 
     /** Sky colour plus a slowly sliding painted backdrop (parallax 0.3) when the art exists. */
+    // The mark of a legend's lair, size = half its height: a skull with a heavy brow. The radar and both charts draw the same one.
+    function skull(c2d, x, y, size, color, dark) {
+        const k = size;
+        c2d.save();
+        c2d.translate(x, y);
+        c2d.beginPath();
+        c2d.moveTo(-0.5 * k, 0.95 * k);
+        c2d.lineTo(-0.56 * k, 0.5 * k);
+        c2d.bezierCurveTo(-1.02 * k, 0.4 * k, -1.02 * k, -0.02 * k, -0.94 * k, -0.3 * k);
+        c2d.bezierCurveTo(-0.8 * k, -1.24 * k, 0.8 * k, -1.24 * k, 0.94 * k, -0.3 * k);
+        c2d.bezierCurveTo(1.02 * k, -0.02 * k, 1.02 * k, 0.4 * k, 0.56 * k, 0.5 * k);
+        c2d.lineTo(0.5 * k, 0.95 * k);
+        c2d.closePath();
+        c2d.lineJoin = 'round';
+        c2d.lineWidth = Math.max(1.6, 0.34 * k);
+        c2d.strokeStyle = dark;
+        c2d.stroke();
+        c2d.fillStyle = color;
+        c2d.fill();
+        // the sockets slant like a frown; the nose and the teeth need a few pixels to be readable
+        c2d.fillStyle = dark;
+        [-1, 1].forEach(function (s) {
+            c2d.beginPath();
+            c2d.moveTo(s * 0.13 * k, -0.02 * k);
+            c2d.lineTo(s * 0.74 * k, -0.4 * k);
+            c2d.bezierCurveTo(s * 0.86 * k, 0.06 * k, s * 0.56 * k, 0.3 * k, s * 0.36 * k, 0.26 * k);
+            c2d.bezierCurveTo(s * 0.2 * k, 0.24 * k, s * 0.12 * k, 0.12 * k, s * 0.13 * k, -0.02 * k);
+            c2d.fill();
+        });
+        if (k >= 6) {
+            c2d.beginPath();
+            c2d.moveTo(0, 0.24 * k);
+            c2d.lineTo(0.12 * k, 0.48 * k);
+            c2d.lineTo(-0.12 * k, 0.48 * k);
+            c2d.closePath();
+            c2d.fill();
+            [-0.22, 0, 0.22].forEach(function (t) {
+                c2d.fillRect((t - 0.03) * k, 0.64 * k, 0.07 * k, 0.32 * k);
+            });
+        }
+        c2d.restore();
+    }
+
+    // A rock without its picture: a lit lump, cut from the same corners every time.
+    const LUMP = [[1, 0.1], [0.62, 0.74], [-0.12, 0.96], [-0.82, 0.55], [-0.98, -0.22], [-0.4, -0.9], [0.42, -0.86]];
+    function lump(c2d, x, y, r, color) {
+        c2d.beginPath();
+        LUMP.forEach(function (p, i) {
+            if (i === 0) c2d.moveTo(x + p[0] * r, y + p[1] * r);
+            else c2d.lineTo(x + p[0] * r, y + p[1] * r);
+        });
+        c2d.closePath();
+        c2d.fillStyle = color;
+        c2d.fill();
+    }
+
+    // The five rock pictures of the model pack and the colours that stand in for them.
+    const ROCKS = {
+        ore: ['vein-ore', '#c98545'], ice: ['vein-ice', '#9fd0ef'], crystal: ['vein-crystal', '#3fd0c0'], gem: ['vein-gems', '#e052b8'], volatile: ['volatile', '#ff7a35']
+    };
+
+    // One rock of a mining field; r is about half its drawn size.
+    function rock(c2d, propArt, kind, x, y, r, angle) {
+        const k = ROCKS[kind] || ROCKS.ore;
+        const real = propArt && typeof propArt.draw === 'function' && propArt.draw(c2d, k[0], x, y, { length: r * 2, angle: angle || 0 }) === true;
+        if (!real) lump(c2d, x, y, r, k[1]);
+        return real;
+    }
+
+    // The mark of a mining field: up to five of its rocks in a loose heap, the big one in front. kinds = the rocks to show, the finest first.
+    const HEAP = [[0.06, 0.2, 0.62], [-0.66, -0.3, 0.44], [0.62, -0.46, 0.4], [-0.72, 0.56, 0.32], [0.8, 0.5, 0.28]];
+    function heap(c2d, propArt, kinds, x, y, size) {
+        for (let i = Math.min(HEAP.length, kinds.length) - 1; i >= 0; i--) {
+            rock(c2d, propArt, kinds[i], x + HEAP[i][0] * size, y + HEAP[i][1] * size, HEAP[i][2] * size, 0);
+        }
+    }
+
+    const FIELD_INK = '#7dffd0'; // the light of the mining laser
+    const LAIR_INK = '#ff9d8c';
+    const LAIR_RED = '#ff5b45';
+
+    // A dark pool under a mark lifts it off the dotted belt and the orbit lines.
+    function pool(c2d, x, y, r) {
+        const g = c2d.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, 'rgba(4,7,18,0.95)');
+        g.addColorStop(0.72, 'rgba(4,7,18,0.82)');
+        g.addColorStop(1, 'rgba(4,7,18,0)');
+        c2d.fillStyle = g;
+        c2d.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+
+    // The rocks of the heap: one of every kind first, the finest in front, then more of what there is most of.
+    function heapOf(field) {
+        const out = field.kinds.map(function (k) { return k.kind; });
+        const most = field.kinds.slice().sort(function (a, b) { return b.count - a.count; });
+        for (let i = 0; out.length < Math.min(5, field.left) && i < 5; i++) out.push(most[i % most.length].kind);
+        return out;
+    }
+
+    // The mark of a mining field (a model of ST.mapModel.fieldOf): a heap of the very rocks that drift there inside a six-cornered frame.
+    // An empty field keeps its frame, faintly.
+    function fieldMark(c2d, propArt, field, x, y, r) {
+        c2d.save();
+        pool(c2d, x, y, r * 1.35);
+        c2d.globalAlpha = field.left ? 1 : 0.3;
+        heap(c2d, propArt, field.left ? heapOf(field) : ['ore', 'ore', 'ore'], x, y, r * 0.92);
+        c2d.globalAlpha = field.left ? 0.95 : 0.4;
+        c2d.strokeStyle = FIELD_INK;
+        c2d.lineWidth = 1.4;
+        c2d.lineJoin = 'round';
+        c2d.beginPath();
+        for (let i = 0; i < 6; i++) {
+            const a = i * Math.PI / 3 - Math.PI / 2;
+            const cx = x + Math.cos(a) * r;
+            const cy = y + Math.sin(a) * r;
+            const toward = function (s) {
+                const b = a + s * Math.PI / 3;
+                return [cx + (x + Math.cos(b) * r - cx) * 0.3, cy + (y + Math.sin(b) * r - cy) * 0.3];
+            };
+            const p = toward(-1);
+            const q = toward(1);
+            c2d.moveTo(p[0], p[1]);
+            c2d.lineTo(cx, cy);
+            c2d.lineTo(q[0], q[1]);
+        }
+        c2d.stroke();
+        c2d.restore();
+    }
+
+    // The field close up: every rock at its own place (pos maps the simulation to the chart).
+    function fieldSpread(c2d, propArt, field, p, r, pos, z) {
+        c2d.save();
+        c2d.strokeStyle = FIELD_INK;
+        c2d.globalAlpha = 0.5;
+        c2d.lineWidth = 1.2;
+        c2d.setLineDash([2, 5]);
+        c2d.beginPath();
+        c2d.arc(p[0], p[1], r, 0, Math.PI * 2);
+        c2d.stroke();
+        c2d.setLineDash([]);
+        c2d.globalAlpha = 1;
+        field.rocks.forEach(function (k) {
+            const at = pos(k.x, k.y);
+            rock(c2d, propArt, k.volatile ? 'volatile' : k.kind, at[0], at[1], Math.max(8, k.r * z), -k.rot);
+        });
+        c2d.restore();
+    }
+
+    // The lair of a legend: a skull in a red ring; the hunted one glows.
+    function lairMark(c2d, x, y, r, hunted) {
+        c2d.save();
+        pool(c2d, x, y, r * 1.5);
+        if (hunted) {
+            const g = c2d.createRadialGradient(x, y, 0, x, y, r * 1.7);
+            g.addColorStop(0, rgba(LAIR_RED, 0.38));
+            g.addColorStop(1, rgba(LAIR_RED, 0));
+            c2d.fillStyle = g;
+            c2d.fillRect(x - r * 1.7, y - r * 1.7, r * 3.4, r * 3.4);
+        }
+        c2d.strokeStyle = LAIR_RED;
+        c2d.lineWidth = 1.5;
+        c2d.beginPath();
+        c2d.arc(x, y, r, 0, Math.PI * 2);
+        for (let i = 0; i < 4; i++) {
+            const a = i * Math.PI / 2 + Math.PI / 4;
+            c2d.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+            c2d.lineTo(x + Math.cos(a) * (r + 4), y + Math.sin(a) * (r + 4));
+        }
+        c2d.stroke();
+        c2d.restore();
+        skull(c2d, x, y, r * 0.6, '#ffd9cf', '#1a0a10');
+    }
+
+    // The small arrow beside a mark that waits on the rim of the chart: it points to where the place really is.
+    function pointer(c2d, x, y, r, angle, color) {
+        c2d.save();
+        c2d.translate(x, y);
+        c2d.rotate(angle);
+        c2d.beginPath();
+        c2d.moveTo(r + 11, 0);
+        c2d.lineTo(r + 4, -5);
+        c2d.lineTo(r + 4, 5);
+        c2d.closePath();
+        c2d.lineWidth = 3;
+        c2d.strokeStyle = 'rgba(8, 6, 18, 0.85)';
+        c2d.stroke();
+        c2d.fillStyle = color;
+        c2d.fill();
+        c2d.restore();
+    }
+
     function backdrop(c2d, cam, w, h, look, artId, sky, cx, cy) {
         c2d.fillStyle = sky;
         c2d.fillRect(0, 0, w, h);
@@ -467,6 +658,12 @@
         backdrop: backdrop,
         vignette: vignette,
         outlined: outlined,
+        skull: skull,
+        fieldMark: fieldMark,
+        fieldSpread: fieldSpread,
+        lairMark: lairMark, pointer: pointer,
+        FIELD_INK: FIELD_INK,
+        LAIR_INK: LAIR_INK,
         NO_DATA: NO_DATA
     };
 })(typeof window !== 'undefined' ? window : globalThis);

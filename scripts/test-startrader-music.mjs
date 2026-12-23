@@ -275,7 +275,7 @@ async function strudelEnv() {
     const s = box.__strudel;
     await s.evalScope(s);
     const errors = [];
-    const repl = s.repl({ defaultOutput() {}, getTime: () => 0, transpiler: s.transpiler, onEvalError: e => errors.push(String(e && e.message)) });
+    const repl = s.repl({ onSchedule() {}, getTime: () => 0, transpiler: s.transpiler, onEvalError: e => errors.push(String(e && e.message)) });
     return { repl, errors };
 }
 
@@ -570,9 +570,9 @@ const ST_SFX = load(domSandbox(), ['core', 'rng', 'sfx-recipes', 'sfx']);
 
 check('sfx-recipes-complete', () => {
     const R = ST_SFX.sfxRecipes.RECIPES, S = ST_SFX.sfx;
-    assert.equal(S.NAMES.length, 37);
+    assert.equal(S.NAMES.length, 52);
     assert.equal(S.LOOPS.length, 5);
-    assert.equal(Object.keys(R).length, 42);
+    assert.equal(Object.keys(R).length, 57);
     assert.equal(Object.keys(R).length, S.NAMES.length + S.LOOPS.length);
     const buses = ['weapons', 'impacts', 'engine', 'ui', 'alerts'];
     const expected = {
@@ -580,7 +580,9 @@ check('sfx-recipes-complete', () => {
         mine_drop: 0.12, explosion_small: 0.70, explosion_large: 2.0, shield_hit: 0.30, hull_hit: 0.40, pod_scoop: 0.22, cruise_engage: 1.10,
         cruise_disengage: 0.70, jump: 1.60, jump_in: 0.70, dock_clamp: 0.80, launch: 1.0, afterburner: 0.50, alarm_once: 0.50, siren: 1.20,
         missile_lock: 0.30, hail_chime: 0.55, scan_sweep: 1.0, message: 0.14, buy: 0.18, sell: 0.20, error: 0.25, click: 0.03, hover: 0.03,
-        tab: 0.06, level_up: 0.80, mission_accept: 0.22, mission_complete: 0.70, mission_fail: 0.50
+        tab: 0.06, level_up: 0.80, mission_accept: 0.22, mission_complete: 0.70, mission_fail: 0.50,
+        signal_open: 1.55, signal_good: 1.05, signal_bad: 0.95, mining_laser: 0.55, mining_hit: 0.12, mining_crack: 0.95, mining_warn: 1.55,
+        dice_roll: 0.95, dice_win: 0.80, dice_lose: 0.80, crew_join: 1.10, legend_appear: 3.0, whale_song: 3.20, autopilot_on: 0.55, deal: 0.65
     };
     for (const name of S.NAMES) {
         const r = R[name];
@@ -745,7 +747,7 @@ check('sfx-event-mapping', () => {
     ST.hulls = { get: id => { if (id === 'unknown') throw new Error('x'); return { size: id === 'big' ? 3 : 1 }; } };
     ST.equipment = { get: id => ({ weapon: { kind: { odd_bolt: 'bolt', odd_beam: 'beam', odd_missile: 'missile', odd_mine: 'mine' }[id] } }) };
     const ev = (e, extra) => ST.sfx.eventSound(Object.assign({}, e), Object.assign({ playerId: 1, x: 0, y: 0 }, extra));
-    const items = { pulse_laser: ['laser_pulse', 1], beam_laser: ['laser_beam', 1], plasma_cannon: ['plasma', 1], railgun: ['railgun', 1], ion_disruptor: ['ion', 1], flak_cannon: ['flak', 1], seeker_missile: ['missile_launch', 1], torpedo: ['missile_launch', 0.7], emp_missile: ['missile_launch', 1.2], mine: ['mine_drop', 1], gun_turret: ['laser_pulse', 0.8], point_defence: ['point_defence', 1] };
+    const items = { pulse_laser: ['laser_pulse', 1], beam_laser: ['laser_beam', 1], plasma_cannon: ['plasma', 1], railgun: ['railgun', 1], ion_disruptor: ['ion', 1], flak_cannon: ['flak', 1], seeker_missile: ['missile_launch', 1], torpedo: ['missile_launch', 0.7], emp_missile: ['missile_launch', 1.2], mine: ['mine_drop', 1], gun_turret: ['laser_pulse', 0.8], point_defence: ['point_defence', 1], mining_laser: ['mining_laser', 1] };
     for (const [item, [name, pitch]] of Object.entries(items)) {
         const own = ev({ type: 'fire', owner: 1, item });
         assert.equal(own.name, name); assert.equal(own.opts.pitch, pitch); assert.equal(own.opts.gain, 0.7); assert.equal(own.opts.pan, 0);
@@ -811,6 +813,16 @@ check('sfx-event-mapping', () => {
     assert.equal(ev({ type: 'cruise', id: 1, on: true }).name, 'cruise_engage');
     assert.equal(ev({ type: 'cruise', id: 1, on: false }).name, 'cruise_disengage');
     assert.equal(ev({ type: 'cruise', id: 2, on: true, x: 0, y: 0 }), null);
+    // round 8: rocks, signals and legends
+    const rock = (state, more) => ev(Object.assign({ type: 'rock', state, id: 'r0', by: 1, x: 200, y: 0 }, more));
+    assert.equal(rock('hit').name, 'mining_hit');
+    assert.ok(rock('hit', { vein: true }).opts.pitch > rock('hit').opts.pitch, 'the vein rings brighter');
+    assert.equal(rock('warn').name, 'mining_warn');
+    assert.equal(rock('break').name, 'mining_crack');
+    assert.equal(rock('blast').name, 'mining_crack');
+    assert.equal(ev({ type: 'signal', state: 'ready', id: 'whale' }).name, 'signal_open', 'a signal has no place and is always heard');
+    assert.equal(ev({ type: 'legend', state: 'spawn', id: 9, x: 2600, y: 0 }).name, 'legend_appear', 'a legend is heard however far away');
+    for (const state of ['lair', 'warn', 'trick', 'down']) assert.equal(ev({ type: 'legend', state, id: 9, x: 0, y: 0 }), null, state);
     for (const type of ['spawn', 'despawn', 'kill', 'pod']) assert.equal(ev({ type, id: 1, x: 0, y: 0 }), null, type);
     assert.equal(ST.sfx.eventSound(null, {}), null);
     assert.equal(ST.sfx.eventSound({ type: 'unknown', id: 1 }, { playerId: 1 }), null);

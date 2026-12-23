@@ -3,7 +3,8 @@ import { bindings, pipelines } from './gpu-pipelines.js';
 import { drawLists, meshCache } from './gpu-batches.js';
 import { mapTextures, targets } from './gpu-targets.js';
 import { smokeBudget } from './graphics.js';
-import { ultraRenderer } from './gpu-ultra.js';
+import { rayQuality } from './ray-quality.js';
+import { ultraPipelines, ultraRenderer } from './gpu-ultra.js';
 import { jitterSequence } from './gpu-post.js';
 
 import { comicGPU } from './comic.js';
@@ -21,15 +22,53 @@ export function gpuLight() {
     } };
 }
 
-// Finish pipeline validation before requesting a presentation context. A
+// Ignore compiler results after timeout or cancellation.
+export async function readyRayKit(pending, signal, limit = 10000) {
+    if (!pending || signal?.aborted) return null;
+    let timer, cancel;
+    try {
+        return await Promise.race([pending, new Promise(resolve => {
+            cancel = () => resolve(null);
+            timer = setTimeout(cancel, limit);
+            signal?.addEventListener('abort', cancel, { once: true });
+        })]);
+    } catch (error) {
+        console.warn('Voxel Territory ray tracing unavailable', error);
+        return null;
+    } finally {
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', cancel);
+    }
+}
+
+// One lazy compilation per device. A cold kit is selectable. A failed one
+// stays disabled, even if the driver finishes after the deadline.
+export function rayKit(compile, signal) {
+    let kit, pending;
+    function prepare() {
+        if (kit !== undefined || signal?.aborted) return;
+        return pending ??= readyRayKit(Promise.resolve().then(() => signal?.aborted ? null : compile()), signal)
+            .then(result => { kit = signal?.aborted ? null : result; });
+    }
+    return {
+        prepare,
+        get kit() { return kit; },
+        get available() { return kit !== null && !signal?.aborted; },
+        get idle() { return !pending && !signal?.aborted; },
+    };
+}
+
+// Finish classic validation before requesting a presentation context. A
 // rejected adapter, cancellation or late startup leaves the canvas unbound.
 export async function prepareWebGPU(signal, api = globalThis.navigator?.gpu) {
     if (!api || signal?.aborted) return null;
     let device, timeout, cancelled = false, fault = null, destroyed = false;
+    const lifetime = new AbortController();
     // Timeout, late initialization and fallback share ownership of one device.
     function destroy() {
         if (!device || destroyed) return;
         destroyed = true;
+        lifetime.abort();
         device.destroy();
     }
     const init = async () => {
@@ -42,13 +81,18 @@ export async function prepareWebGPU(signal, api = globalThis.navigator?.gpu) {
         const format = api.getPreferredCanvasFormat();
         const pipes = await pipelines(device, format);
         if (cancelled || signal?.aborted || fault) { destroy(); return null; }
-        return { device, destroy, format, pipes, error: () => fault,
+        const ray = rayKit(() => ultraPipelines(device, format, pipes), lifetime.signal);
+        return { device, destroy, format, pipes, ray, error: () => fault,
             adapter: [adapter.info?.vendor, adapter.info?.architecture].filter(Boolean).join(' ') || 'WebGPU' };
     };
     try {
-        return await Promise.race([init(), new Promise(resolve => {
+        const result = await Promise.race([init(), new Promise(resolve => {
             timeout = setTimeout(() => { cancelled = true; destroy(); resolve(null); }, 10000);
         })]);
+        clearTimeout(timeout);
+        if (!result) return null;
+        if (signal?.aborted || fault) { destroy(); return null; }
+        return result;
     } catch (error) {
         destroy();
         console.warn('Voxel Territory WebGPU initialization failed', error.message);
@@ -71,7 +115,7 @@ export function reverseCameraDepth(matrix) {
 const hudInverseOffset = 124 + 16 * 8;
 // still, oldStill, look, ray, lens, glow, air, oldInverse, oldLook: see gpu-common.js.
 const traceOffset = hudInverseOffset + 16;
-const frameFloats = traceOffset + 16 * 3 + 4 * 4 + 16 * 2;
+const frameFloats = traceOffset + 16 * 3 + 4 * 4 + 16 * 2 + 4;
 function frameBuffers(device, layout) {
     const create = (size, usage) => device.createBuffer({ size, usage: usage | GPUBufferUsage.COPY_DST });
     const frame = create(frameFloats * 4, GPUBufferUsage.UNIFORM);
@@ -121,7 +165,7 @@ function submitMeshes(pass, jobs, pipeline, material, alpha) {
     }
 }
 
-export function nativeRenderer(canvas, { device, destroy, format, pipes, adapter, error }) {
+export function nativeRenderer(canvas, { device, destroy, format, pipes, ray, adapter, error }) {
     const context = canvas.getContext('webgpu');
     if (!context) throw Error('WebGPU presentation is unavailable');
     context.configure({ device, format, alphaMode: 'opaque' });
@@ -139,11 +183,10 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, adapter
     // motion sampling in the game loop until another frame can be submitted.
     let pending = 0, millis = 0, completed = 0, stalled, comic;
     let bounceMode = 'full', hadBlast = false;
+    const qualityForView = rayQuality();
+    let effects;
     let budget = smokeBudget();
-    // The ray-traced path joins once its pipelines are ready and leaves for good
-    // after a failure. The classic path below stays complete on its own.
-    let kit = null, ultra = null, broken = false, traced = false, adapting = 0, lastClock = 0;
-    pipes.ultra?.then(value => { kit = value; });
+    let ultra = null, broken = false, traced = false, adapting = 0, lastClock = 0;
     function fail(reason) {
         broken = true;
         console.warn('Voxel Territory ray tracing stopped', reason);
@@ -158,11 +201,11 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, adapter
         return matrix;
     }
     function draw(scene, camera, overlay, hud, sun, lamp, mat, world, soot, post, time,
-        quality, scale, started, illustrated, automatic, rays, requestedBounce = 'full') {
+        quality, scale, started, illustrated, automatic, rays, tier = 4) {
         if (error() || stalled) throw Error(error() || stalled);
         const w = canvas.width, h = canvas.height;
         // The comic look flattens light into steps and keeps its own balance.
-        const rich = quality === 3 && rays && !!kit && !broken && !illustrated;
+        const rich = quality === 3 && rays && !!ray.kit && !broken && !illustrated;
         if (map !== world) {
             budget = smokeBudget();
             textures?.dispose();
@@ -249,19 +292,23 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, adapter
             device.pushErrorScope('validation');
             device.pushErrorScope('out-of-memory');
             try {
-                ultra ??= ultraRenderer(device, kit);
+                ultra ??= ultraRenderer(device, ray.kit);
                 // A cut only changes what rays find locally: keep the history.
                 reset = !(history && last.distanceToSquared(eye) < 6.25);
                 reset = ultra.resize(w, h) || reset;
                 frame[87] = +!reset;
                 ultra.rays.sync(scene, eye, items.lamps, world, time, overlay, camera);
                 traceFrame(scene, camera, sun, world, time, started);
+                effects = qualityForView(tier, world, eye, frame[112], direction.y, night, started, reset, !automatic);
+                frame.set(effects.weights, frameFloats - 4);
                 // Refresh newly exposed surfaces on camera cuts, abrupt turns (>5 degrees)
                 // and the leading edge of a blast. Keep the budget during its tail.
                 const a = turn.elements, b = lastTurn.elements;
                 const sharpTurn = a[8] * b[8] + a[9] * b[9] + a[10] * b[10] < 0.9962;
                 const blast = !!items.lamps[0]?.userData.blast;
-                bounceMode = reset || sharpTurn || (blast && !hadBlast) ? 'full' : requestedBounce;
+                const fresh = effects.weights[3] & 1;
+                bounceMode = !effects.weights[0] ? 'off'
+                    : tier === 4 || fresh || sharpTurn || (blast && !hadBlast) ? 'full' : 'sparse';
                 hadBlast = blast;
             } catch (error) {
                 fail(error.message);
@@ -277,8 +324,8 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, adapter
             const output = context.getCurrentTexture().createView();
             try {
                 ultra.render(encoder, { shared, items, maps: textures, classic: pipes, draw: submitMeshes,
-                    side: serial & 1, screen: output, reset, bounce: bounceMode,
-                    leaded: scene.userData.leaded });
+                    side: serial & 1, screen: output, reset, bounce: bounceMode, weights: effects.weights,
+                    water: !!world.site.water, leaded: scene.userData.leaded });
             } catch (error) {
                 fail(error.message);
                 scopes();
@@ -418,8 +465,13 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, adapter
         draw,
         ready: () => pending < 2 || !!error() || !!stalled,
         frameMillis: () => millis,
-        traceable: () => !!kit && !broken,
-        status: () => ({ backend: 'WebGPU', adapter, traced: history, rays: traced, bounce: traced ? bounceMode : null, volumes: volumeCount,
+        traceable: () => !!ray.kit && !broken,
+        get requestRays() { return !broken && ray.idle ? ray.prepare : undefined; },
+        status: () => ({ backend: 'WebGPU', adapter, rayAvailable: ray.available && !broken,
+            rayReady: !!ray.kit && !broken, traced: history, rays: traced,
+            bounce: traced ? bounceMode : null, volumes: volumeCount,
+            rtTier: traced ? effects.tier : 0, rayProfile: traced ? effects.profile : null,
+            rayWeights: traced ? Array.from(effects.weights.subarray(0, 3)) : null,
             submissions: serial, completed, renderMs: Math.round(millis * 10) / 10 }),
         reset() { history = false; millis = 0; },
         dispose() {

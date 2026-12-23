@@ -2,6 +2,7 @@
 
 ## WasBas
 
+- Keep the `c64` and `zxspectrum` previews in Graphics & simulation. Their `gui` tag starts the editable forms on open. File selection stays an explicit guest action.
 - The designer uses the shared `runtime/gui.js` control and component catalog. Keep visible controls on the form and nonvisual components in the tray. `wasbas-form-source.js` owns the checksummed BASIC block, generated operations and typed event bindings; preserve editable handlers outside the block. The reference interpreter mirrors GUI kinds and defaults.
 - Component operations start explicitly. Keep device and model consent in the existing runtime, check HostCan for database and document operations, and release resources on close or cancellation. File downloads use the bounded parent confirmation bridge. Verify the source round trip in `scripts/wasbas/test-editor-unit.mjs` and the live workflow in `TestWasBasDesignerComponentsBrowser`.
 
@@ -3695,6 +3696,11 @@ buttons and menu popovers remain excluded from those gestures.
     `cleanTerminalText` and are set as text in their own elements under a label that
     names the remote side; AuraGo's own sentence is a separate element. Answers live
     only in the inputs and the returned array.
+  - `quickconnect-rdp.js` hands user, domain and password to IronRDP only through
+    `backend.credentialsCallback`. Since 0.9.0 the client ignores `withUsername`,
+    `withPassword` and `withServerDomain` and refuses every NLA connection without the
+    callback. Verify the real client with `TestDesktopQuickConnectRDPSignInBrowser`,
+    also after every IronRDP update.
   - `quickconnect-terminal.js` (`QuickConnectTerminal.attach`) owns the context menu,
     the find bar, the keys, the clipboard and the text size of the SSH and serial
     terminals. Ctrl+C interrupts unless text is selected; F5 and Ctrl+N are never
@@ -5917,6 +5923,9 @@ registration lives in `internal/desktop/types.go`.
   limits are informational; no Game Maker minimum or compact editing mode.
 - Failed/cancelled jobs retain drafts and the last revision. Retry restores the
   draft; revision restore/adopt/export preserve server integrity and permissions.
+- Show the stream interruption hint for `stream_idle_timeout` and legacy
+  `model stream stalled` errors with a missing or `internal` code. Keep the
+  technical message in details. Verify `TestGameMakerStudioLayoutBrowser`.
 - Keep Voxel parent-only saved-game grants, CAS/version conflicts, flush-before-
   replacement, new-window player bridge and opaque iframe isolation. Agent-browser
   saves are temporary and never share published save credentials.
@@ -7164,7 +7173,9 @@ Verification (System World):
   `getBoundingClientRect().width`) and inline text editing.
   `homepage-studio-overlay.js` draws everything over the paper unscaled:
   selection, handles, guides, distance labels, section bar, quick bar and "+"
-  buttons. `homepage-studio-drag.js` owns every pointer gesture in one state
+  buttons. Keep the collapsed "+" centered. On hover or keyboard focus,
+  show the section label once on an opaque theme surface over the page.
+  `homepage-studio-drag.js` owns every pointer gesture in one state
   machine (idle, armed, active, idle); every exit goes through `cleanup()`.
   Block gestures use pointer events. HTML5 drag and drop is only used for
   image files from the operating system. Thresholds: 4 px for mouse, 8 px for
@@ -7447,6 +7458,15 @@ Verification (System World):
 - `go test ./ui/ -run TestDesktopLooper`
 - `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run TestDesktopLooperBrowser`
 - `go build ./cmd/aurago`
+
+### Fritz Deluxe and TeeVee
+
+- `fritz-deluxe.js` owns the router window. Default to Direct access, keep Classic selectable and retain visible FRITZ!OS menu guidance. Open only the router origin in a separate tab. Escape all device, contact, transcript and station data. Confirm consequential changes and keep both callback paths explicit.
+- Display TR-064 wireless security modes as familiar Wi-Fi names on all radios, including guest access. Keep the original value for unknown modes. Distinguish cable reception errors from public stream failures in both players.
+- `fritz-tv.js` shares station identities, browser favorites and a short-lived handoff with `teevee.js`. Transfer ownership of the current cable lease on successful playback. Keep the original player usable on failure. Never persist a stream URL or pass LAN streams to the public IPTV proxy. Release decoders, listeners and leases on disposal.
+- Both players cancel pending tuner requests on stop, replacement or disposal. Load `teevee-playback.js` before either player. Route external HLS manifests and subsequent HLS requests through the same-origin TeeVee proxy from the first request. Keep local playback, cable sessions and native HTTPS video direct. Preserve the explicit per-station CRT reconnect.
+- Both players may retry a cable decode failure once with conversion after releasing the original tuner. Keep this choice in memory per station. Skip shared leases, converted streams and network errors.
+- Verify `TestDesktopFritzDeluxeBrowser` and `TestDesktopFritzDeluxeShellBrowser` with the TeeVee browser and SIP phone tests. See `documentation/fritz-deluxe.md` for setup and device limitations.
 
 ## Child DOX Index
 
@@ -8145,8 +8165,8 @@ Verification (System World):
   stream identities, search and display labels. Catalog HTTP throws the
   sentinel `iptv-org HTTP` without a status. `fetchJSON` must
   not call `t()`. `loadCatalog` shows `desktop.teevee_catalog_error`.
-  Loaded lazily after `teevee-crt.js` and `teevee-catalog.js` (which exposes
-  `window.AuraTeeVeeCatalog`). Exposes `window.TeeVeeApp`. The real-shell
+  Loaded lazily after `teevee-crt.js`, `teevee-catalog.js` (`window.AuraTeeVeeCatalog`),
+  `teevee-playback.js` and `fritz-tv.js`. Exposes `window.TeeVeeApp`. The real-shell
   `TestDesktopTeeVeeBrowser` covers video, HLS/AES, origin fallback, controls and
   lifecycle; opt in with `AURAGO_RUN_BROWSER_SMOKE=1`. No child DOX file needed.
 - `game-maker-studio.js` - Game Maker Studio shell. The shell hosts

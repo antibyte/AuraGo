@@ -8917,6 +8917,28 @@
       "image": ""
     },
     {
+      "id": "modules-18",
+      "chapter": "modules",
+      "source": "en/21-modules.md",
+      "line": 447,
+      "title": "Referring to a nested namespace",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Import G = Model.Geometry\nNamespace Model\n    Public Const Scale = 2\n    Namespace Geometry\n        Public Function Width(n As Integer) As Integer\n            Return Scale * n\n        End Function\n    End Namespace\nEnd Namespace\nNamespace Model.Geometry\n    Public Const Units = 5\nEnd Namespace\nPrint G.Width(Model.Geometry.Units)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "errors-1",
       "chapter": "errors",
       "source": "en/22-errors.md",
@@ -15454,6 +15476,28 @@
       "image": ""
     },
     {
+      "id": "generics-20",
+      "chapter": "generics",
+      "source": "en/37-generics.md",
+      "line": 535,
+      "title": "Overriding a generic method",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Class Formatter\n    Overridable Function LabelFor(Of T)(item As T) As String\n        Return \"item\"\n    End Function\nEnd Class\nClass ShortFormatter\n    Inherits Formatter\n    Overrides Function LabelFor(Of A)(item As A) As String\n        Return MyBase.LabelFor(item) & \"!\"\n    End Function\nEnd Class\nDim view As Formatter = New ShortFormatter()\nPrint view.LabelFor(42)\nPrint view.LabelFor(Of String)(\"hello\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "collections-1",
       "chapter": "collections",
       "source": "en/38-collections.md",
@@ -16778,11 +16822,11 @@
       "chapter": "threads",
       "source": "en/51-threads.md",
       "line": 108,
-      "title": "Two steps on one worker",
+      "title": "Awaiting another method",
       "files": [
         {
           "name": "main.bas",
-          "text": "Async Function Twice(n As Integer) As Task(Of Integer)\n    Return n * 2\nEnd Function\nAsync Function Compute(n As Integer) As Task(Of Integer)\n    Return Await Twice(n) + 1\nEnd Function\nDim pending As Task(Of Integer) = Compute(21)\nPrint \"started\"\nPrint Await pending\n"
+          "text": "Class Calculator\n    Public Offset As Integer\n    Public Async Function Twice(n As Integer) As Task(Of Integer)\n        Return n * 2\n    End Function\n    Public Async Function Compute(n As Integer) As Task(Of Integer)\n        Dim stepOne = Me.Twice(n)\n        Return Await stepOne + Me.Offset\n    End Function\nEnd Class\nDim calc As New Calculator()\ncalc.Offset = 1\nDim pending As Task(Of Integer) = calc.Compute(21)\nPrint \"started\"\nPrint Await pending\n"
         }
       ],
       "mode": "run",
@@ -16799,7 +16843,7 @@
       "id": "threads-5",
       "chapter": "threads",
       "source": "en/51-threads.md",
-      "line": 138,
+      "line": 145,
       "title": "A thread works on a copy of the objects",
       "files": [
         {
@@ -16821,7 +16865,7 @@
       "id": "threads-6",
       "chapter": "threads",
       "source": "en/51-threads.md",
-      "line": 168,
+      "line": 175,
       "title": "The thread gets the value at its start",
       "files": [
         {
@@ -16843,7 +16887,7 @@
       "id": "threads-7",
       "chapter": "threads",
       "source": "en/51-threads.md",
-      "line": 189,
+      "line": 196,
       "title": "A list that a Parallel For body adds to",
       "files": [
         {
@@ -16865,7 +16909,7 @@
       "id": "threads-8",
       "chapter": "threads",
       "source": "en/51-threads.md",
-      "line": 199,
+      "line": 206,
       "title": "Fill an array element by element",
       "files": [
         {
@@ -16887,7 +16931,7 @@
       "id": "threads-9",
       "chapter": "threads",
       "source": "en/51-threads.md",
-      "line": 213,
+      "line": 220,
       "title": "A thread that adds to a list outside it",
       "files": [
         {
@@ -16909,7 +16953,7 @@
       "id": "threads-10",
       "chapter": "threads",
       "source": "en/51-threads.md",
-      "line": 224,
+      "line": 231,
       "title": "Return the value and add it in the main program",
       "files": [
         {
@@ -16931,7 +16975,7 @@
       "id": "threads-11",
       "chapter": "threads",
       "source": "en/51-threads.md",
-      "line": 251,
+      "line": 258,
       "title": "A producer thread and the main program",
       "files": [
         {
@@ -16953,7 +16997,7 @@
       "id": "threads-12",
       "chapter": "threads",
       "source": "en/51-threads.md",
-      "line": 276,
+      "line": 283,
       "title": "Available and Receive in one program",
       "files": [
         {
@@ -16975,7 +17019,7 @@
       "id": "threads-13",
       "chapter": "threads",
       "source": "en/51-threads.md",
-      "line": 287,
+      "line": 294,
       "title": "Receivers are served in the order in which they wait",
       "files": [
         {
@@ -16997,7 +17041,7 @@
       "id": "threads-14",
       "chapter": "threads",
       "source": "en/51-threads.md",
-      "line": 340,
+      "line": 347,
       "title": "A procedure that reads the loop variable",
       "files": [
         {
@@ -17019,7 +17063,7 @@
       "id": "threads-15",
       "chapter": "threads",
       "source": "en/51-threads.md",
-      "line": 350,
+      "line": 357,
       "title": "Pass the loop variable as an argument",
       "files": [
         {
@@ -17041,7 +17085,7 @@
       "id": "threads-16",
       "chapter": "threads",
       "source": "en/51-threads.md",
-      "line": 364,
+      "line": 371,
       "title": "A whole number reduced by a fraction",
       "files": [
         {
@@ -17063,7 +17107,7 @@
       "id": "threads-17",
       "chapter": "threads",
       "source": "en/51-threads.md",
-      "line": 372,
+      "line": 379,
       "title": "A Double reduction accepts a fraction",
       "files": [
         {
@@ -17085,7 +17129,7 @@
       "id": "threads-18",
       "chapter": "threads",
       "source": "en/51-threads.md",
-      "line": 386,
+      "line": 393,
       "title": "A Parallel For that sums and fills a grid",
       "files": [
         {
@@ -17107,7 +17151,7 @@
       "id": "threads-19",
       "chapter": "threads",
       "source": "en/51-threads.md",
-      "line": 421,
+      "line": 428,
       "title": "UseCores changes the speed, not the result",
       "files": [
         {
@@ -17129,7 +17173,7 @@
       "id": "threads-20",
       "chapter": "threads",
       "source": "en/51-threads.md",
-      "line": 478,
+      "line": 485,
       "title": "The error of a thread, raised by Result",
       "files": [
         {
@@ -17151,7 +17195,7 @@
       "id": "threads-21",
       "chapter": "threads",
       "source": "en/51-threads.md",
-      "line": 502,
+      "line": 509,
       "title": "An error inside a Parallel For",
       "files": [
         {
@@ -17173,7 +17217,7 @@
       "id": "threads-22",
       "chapter": "threads",
       "source": "en/51-threads.md",
-      "line": 562,
+      "line": 569,
       "title": "Thread in a QB file",
       "files": [
         {
@@ -34795,7 +34839,7 @@
       "id": "reference-t-3",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 110,
+      "line": 146,
       "title": "Three text sizes",
       "files": [
         {
@@ -34817,7 +34861,7 @@
       "id": "reference-t-4",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 124,
+      "line": 160,
       "title": "Example T.4",
       "files": [
         {
@@ -34839,7 +34883,7 @@
       "id": "reference-t-5",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 163,
+      "line": 199,
       "title": "Example T.5",
       "files": [
         {
@@ -34861,7 +34905,7 @@
       "id": "reference-t-6",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 199,
+      "line": 235,
       "title": "Example T.6",
       "files": [
         {
@@ -34883,7 +34927,7 @@
       "id": "reference-t-7",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 229,
+      "line": 265,
       "title": "Example T.7",
       "files": [
         {
@@ -34905,7 +34949,7 @@
       "id": "reference-t-8",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 293,
+      "line": 329,
       "title": "Example T.8",
       "files": [
         {
@@ -34927,7 +34971,7 @@
       "id": "reference-t-9",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 326,
+      "line": 362,
       "title": "Example T.9",
       "files": [
         {
@@ -34949,7 +34993,7 @@
       "id": "reference-t-10",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 342,
+      "line": 378,
       "title": "Example T.10",
       "files": [
         {
@@ -34971,7 +35015,7 @@
       "id": "reference-t-11",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 381,
+      "line": 417,
       "title": "Example T.11",
       "files": [
         {
@@ -34993,7 +35037,7 @@
       "id": "reference-t-12",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 421,
+      "line": 457,
       "title": "Example T.12",
       "files": [
         {
@@ -35015,7 +35059,7 @@
       "id": "reference-t-13",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 460,
+      "line": 496,
       "title": "Example T.13",
       "files": [
         {
@@ -35037,7 +35081,7 @@
       "id": "reference-t-14",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 489,
+      "line": 525,
       "title": "Example T.14",
       "files": [
         {
@@ -35059,7 +35103,7 @@
       "id": "reference-t-15",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 509,
+      "line": 545,
       "title": "Example T.15",
       "files": [
         {
@@ -35081,7 +35125,7 @@
       "id": "reference-t-16",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 533,
+      "line": 569,
       "title": "Example T.16",
       "files": [
         {
@@ -35103,7 +35147,7 @@
       "id": "reference-t-17",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 564,
+      "line": 600,
       "title": "Example T.17",
       "files": [
         {
@@ -35125,7 +35169,7 @@
       "id": "reference-t-18",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 591,
+      "line": 627,
       "title": "Example T.18",
       "files": [
         {
@@ -35147,7 +35191,7 @@
       "id": "reference-t-19",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 626,
+      "line": 662,
       "title": "Example T.19",
       "files": [
         {
@@ -35169,7 +35213,7 @@
       "id": "reference-t-20",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 653,
+      "line": 689,
       "title": "Example T.20",
       "files": [
         {
@@ -35191,7 +35235,7 @@
       "id": "reference-t-21",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 674,
+      "line": 710,
       "title": "Example T.21",
       "files": [
         {
@@ -35213,7 +35257,7 @@
       "id": "reference-t-22",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 723,
+      "line": 759,
       "title": "Example T.22",
       "files": [
         {
@@ -35235,7 +35279,7 @@
       "id": "reference-t-23",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 766,
+      "line": 802,
       "title": "Example T.23",
       "files": [
         {
@@ -35257,7 +35301,7 @@
       "id": "reference-t-24",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 801,
+      "line": 837,
       "title": "Example T.24",
       "files": [
         {
@@ -35279,7 +35323,7 @@
       "id": "reference-t-25",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 852,
+      "line": 888,
       "title": "Example T.25",
       "files": [
         {
@@ -35301,7 +35345,7 @@
       "id": "reference-t-26",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 879,
+      "line": 915,
       "title": "Example T.26",
       "files": [
         {
@@ -35323,7 +35367,7 @@
       "id": "reference-t-27",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 937,
+      "line": 973,
       "title": "Example T.27",
       "files": [
         {
@@ -35345,7 +35389,7 @@
       "id": "reference-t-28",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 978,
+      "line": 1014,
       "title": "Example T.28",
       "files": [
         {
@@ -35367,7 +35411,7 @@
       "id": "reference-t-29",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 1014,
+      "line": 1050,
       "title": "Example T.29",
       "files": [
         {
@@ -35389,7 +35433,7 @@
       "id": "reference-t-30",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 1061,
+      "line": 1097,
       "title": "Example T.30",
       "files": [
         {
@@ -35411,7 +35455,7 @@
       "id": "reference-t-31",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 1090,
+      "line": 1126,
       "title": "Example T.31",
       "files": [
         {
@@ -35433,7 +35477,7 @@
       "id": "reference-t-32",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 1108,
+      "line": 1144,
       "title": "Example T.32",
       "files": [
         {
@@ -35455,7 +35499,7 @@
       "id": "reference-t-33",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 1126,
+      "line": 1162,
       "title": "Example T.33",
       "files": [
         {
@@ -35477,7 +35521,7 @@
       "id": "reference-t-34",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 1144,
+      "line": 1180,
       "title": "Example T.34",
       "files": [
         {
@@ -35499,7 +35543,7 @@
       "id": "reference-t-35",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 1162,
+      "line": 1198,
       "title": "Example T.35",
       "files": [
         {
@@ -35521,7 +35565,7 @@
       "id": "reference-t-36",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 1193,
+      "line": 1229,
       "title": "Example T.36",
       "files": [
         {
@@ -35543,7 +35587,7 @@
       "id": "reference-t-37",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 1233,
+      "line": 1269,
       "title": "A filled and an outlined triangle",
       "files": [
         {
@@ -35565,7 +35609,7 @@
       "id": "reference-t-38",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 1269,
+      "line": 1305,
       "title": "Example T.38",
       "files": [
         {
@@ -35587,7 +35631,7 @@
       "id": "reference-t-39",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 1310,
+      "line": 1346,
       "title": "Example T.39",
       "files": [
         {
@@ -35609,7 +35653,7 @@
       "id": "reference-t-40",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 1385,
+      "line": 1421,
       "title": "Example T.40",
       "files": [
         {
@@ -35631,7 +35675,7 @@
       "id": "reference-t-41",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 1450,
+      "line": 1486,
       "title": "Example T.41",
       "files": [
         {
@@ -35653,7 +35697,7 @@
       "id": "reference-t-42",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 1496,
+      "line": 1532,
       "title": "Example T.42",
       "files": [
         {
@@ -35675,7 +35719,7 @@
       "id": "reference-t-43",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 1561,
+      "line": 1597,
       "title": "Example T.43",
       "files": [
         {
@@ -35697,7 +35741,7 @@
       "id": "reference-t-44",
       "chapter": "reference-t",
       "source": "en/ref/t.md",
-      "line": 1628,
+      "line": 1664,
       "title": "Example T.44",
       "files": [
         {

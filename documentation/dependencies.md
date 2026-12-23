@@ -287,6 +287,11 @@ and WebGL2; keep each app's fallback. Game Maker versions both module and core
 filenames so updates do not overwrite runtimes used by older games. Unused Quill,
 Tailwind and the replaced xterm canvas addon are not shipped.
 
+IronRDP 0.9.0 and later take the RDP account only through the backend's
+`credentialsCallback` extension. After an IronRDP update run
+`TestDesktopQuickConnectRDPSignInBrowser` with `AURAGO_RUN_BROWSER_SMOKE=1`; it
+signs in with the real WebAssembly client.
+
 ## Verification
 
 - Run the Go test wrapper from root `AGENTS.md`, `go vet` and `govulncheck`.

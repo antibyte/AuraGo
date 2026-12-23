@@ -952,6 +952,10 @@ Tools are defined in `internal/tools/`:
   tools for the complete job. Project build and finish replace mandatory plans and
   validation. Legacy validate dispatch is build-only and absent from current schemas.
   Operation normalization remains server-job-bound and cannot widen tool scope.
+- `RetryStreamIdle` grants one retry for `ErrStreamIdleTimeout` in a complete-stream
+  run. Only Game Maker renews it after a dispatched tool returns `ToolResultSuccess`.
+  Preserve completed results, usage and budgets. Never dispatch partial calls.
+  Verify `TestIsolatedStreamIdleRetry`.
 - Forma `generate` with `kind=model3d` and `reference` with `topic=forma` require
   a matching bound 3D Game Maker job and live feature grants. The complete
   Forma-Pipe source compiles locally. Verify `TestGameMakerFormaDispatch`.

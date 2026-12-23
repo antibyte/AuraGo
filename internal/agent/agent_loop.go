@@ -157,6 +157,7 @@ type agentLoopState struct {
 	progressFeedback        *agentProgressFeedback
 
 	emptyRetried           bool
+	streamIdleRetried      bool
 	homepageUsedInChain    bool
 	homepageRuleProjectDir string
 	lastResponseWasTool    bool
@@ -453,7 +454,6 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 	sessionTokens := s.sessionTokens
 	recoveryPolicy := s.recoveryPolicy
 	emptyRetried := s.emptyRetried
-	streamIdleRetried := false
 	retry422Count := s.retry422Count
 	homepageUsedInChain := s.homepageUsedInChain
 	helperManager := s.helperManager
@@ -1997,10 +1997,10 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 						continue
 					}
 				}
-				if runCfg.RequireCompleteStream && runCfg.RetryStreamIdle && !streamIdleRetried && ctx.Err() == nil && errors.Is(result.err, errStreamIdleTimeout) {
+				if runCfg.RequireCompleteStream && runCfg.RetryStreamIdle && !s.streamIdleRetried && ctx.Err() == nil && errors.Is(result.err, ErrStreamIdleTimeout) {
 					// No calls from the incomplete response were dispatched. Keep
 					// completed rounds and tool counts instead of restarting the job.
-					streamIdleRetried = true
+					s.streamIdleRetried = true
 					broker.Send("model_progress", "retrying")
 					req.Messages = append(req.Messages, openai.ChatCompletionMessage{Role: openai.ChatMessageRoleUser, Content: "The previous response stream stalled. Its incomplete source and tool calls were discarded. Continue the current task from the completed tool results above; do not repeat completed actions."})
 					continue

@@ -175,6 +175,7 @@ type CastExpr struct {
 // lambda (Multi) its body in Body and its End line in EndSpan.
 type LambdaExpr struct {
 	Base
+	Async   bool // Body of an async procedure, with a private continuation.
 	Sub     bool
 	Params  []*Param
 	Result  *TypeRef // multi-line Function only

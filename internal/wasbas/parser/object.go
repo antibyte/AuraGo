@@ -160,6 +160,13 @@ func parseObjectStmt(p *parser) ast.Stmt {
 // (a(i).M(1), Me.M, F(Of T)(1)). A BadExpr gives a silent BadStmt. Anything
 // else is WB1010 "expected '='".
 func (p *parser) exprStmt(t lexer.Token, x ast.Expr) ast.Stmt {
+	if _, ok := x.(*ast.SelectorExpr); ok && !p.isEOS() {
+		args := p.parseBareArgs()
+		if misplaced(args) != nil {
+			return p.bad(t)
+		}
+		x = &ast.CallExpr{Base: ast.Base{S: p.span(t.Span.Start)}, Fun: x, Args: args}
+	}
 	switch x.(type) {
 	case *ast.BadExpr:
 		p.skipToEOS()

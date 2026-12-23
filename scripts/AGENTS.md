@@ -234,8 +234,10 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   frames and event-driven flashes in both camera views there as well. Cover
   the grouped scout rifle, pistol swaps, lens order and a missing barrel. Verify
   both renderers' light volume updates and disposal, GPU cancellation, changed index
-  uploads and display-limited quality there. Check the automatic ray budgets,
-  sparse bounce admission, filter and resolution recovery, and fixed Ultra.
+  uploads and display-limited quality there. Check RT0–RT4 admission, sustained
+  and severe pressure, recovery and failed probes, scene priority, effect fades,
+  history resets, on-demand shader compilation, reuse, timeouts, cancellation,
+  early deployment, classic Ultra and fixed RT4 in the presentation suite.
   Check depth reconstruction and
   millimetre separation under both camera projections. Check both exterior ladder orientations
   for players and bots in the specialist suite. Check both directions through
@@ -353,7 +355,7 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `node scripts/test-aura-drift-fx-resources.mjs` checks ordered FX initialization
   and the optional fallback when a stale loader omits its resource module.
 - Runenpfad: `node scripts/test-runenpfad-sim.mjs` validates sprite packs, campaign and tower stages, hero abilities, enemy counterplay, rune trails, sky rays, upgrades, saves and floating-label keys. `node scripts/test-runenpfad-obstacles.mjs` covers thorn rollers and moon steps. `node scripts/test-runenpfad-gauntlets.mjs` covers the campaign gauntlets (structure, scripted solutions for both heroes, fairness windows and naive-run failures). `node scripts/test-runenpfad-audio.mjs` checks the event audio. `node scripts/test-runenpfad-echo.mjs` verifies the six puzzles, hints, both endings, saves, comet races, cues and locales. `scripts/build_runenpfad_art.py --check` verifies generated sheets and provenance. `TestDesktopRunenpfadBrowser` plays through the encounters in Chrome.
-- StarTrader: `npm run test:startrader` runs the locale check (`startrader-i18n.mjs --check`), the music suite and the asset check (`test-startrader-assets.mjs --allow-missing`). The 17 Node suites `test-startrader-*.mjs` include `test-startrader-janus.mjs` for the rescue, time trials, cargo and market depth. The simulation tests share `startrader-test-kit.mjs`, which loads the DOM-free core in a guarded `vm` sandbox from `assets/startrader/modules.json`. `startrader-i18n.mjs` writes `ui/lang/startrader/*.json` from the text fragments (`--check`, `--report`). `startrader-dev-server.mjs [port]` serves the game without the desktop at `/harness` (default port 8794, 127.0.0.1 only). The art build is `build_startrader_art.py` (`--import`, `--write`, `--check`, `--list`). Asset steps are in `assets/startrader/AGENTS.md`.
+- StarTrader: `npm run test:startrader` runs the locale check (`startrader-i18n.mjs --check`), the music suite and the asset check (`test-startrader-assets.mjs --allow-missing`). `npm run test:startrader:play` flies the new captain's game (`test-startrader-life.mjs`, `test-startrader-helm.mjs`). The 19 Node suites `test-startrader-*.mjs` include `test-startrader-janus.mjs` for the rescue, time trials, cargo and market depth. The simulation tests share `startrader-test-kit.mjs`, which loads the DOM-free core in a guarded `vm` sandbox from `assets/startrader/modules.json`. `startrader-i18n.mjs` writes `ui/lang/startrader/*.json` from the text fragments (`--check`, `--report`). `startrader-dev-server.mjs [port]` serves the game without the desktop at `/harness` (default port 8794, 127.0.0.1 only). The art build is `build_startrader_art.py` (`--import`, `--write`, `--check`, `--list`). Asset steps are in `assets/startrader/AGENTS.md`.
 - Sprite packing: `pack_game_sprites.py` fills the declared ten-column grid from
   reviewed rectangles and anchors in the production manifest; human packs append
   two climbing rows without renumbering existing cells. `test_pack_game_sprites.py`

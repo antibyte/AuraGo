@@ -956,6 +956,7 @@
         const code = String(job && job.error_code || '');
         if (code && code !== 'internal') return code;
         const text = String(job && job.error || '');
+        if (text.includes('model stream stalled')) return 'stream_idle_timeout';
         if (text.includes('model response incomplete')) return 'model';
         if (text.includes('tool_limit_final_response_invalid')) return 'tool_limit';
         if (text.includes('agent stopped without finish')) return 'unfinished';

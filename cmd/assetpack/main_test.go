@@ -42,12 +42,19 @@ func TestDeterministicProductionPack(t *testing.T) {
 	}
 	s.Close()
 	os.WriteFile("ui/index.html", []byte("hello\nworld\n"), 0644)
-	if err := build("out", "installed", "v-test"); err != nil {
+	if err := build("out", "", "v-test"); err != nil {
 		t.Fatal(err)
 	}
 	after, _ := os.ReadFile(filepath.Join("out", "web-assets.json"))
 	if string(after) != string(b) {
-		t.Fatal("line endings or repeat build changed resource identity")
+		t.Fatal("line endings or packaging without staging changed resource identity")
+	}
+	archive, err := os.ReadFile(filepath.Join("out", "aurago-web-assets-"+first.ID+".tar.gz"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if int64(len(archive)) != first.Bytes || webassets.Digest(archive) != first.SHA256 {
+		t.Fatal("archive size or digest does not match the release pin")
 	}
 	if err := build("out", "installed", ""); err != nil {
 		t.Fatal(err)

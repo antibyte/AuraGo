@@ -1,0 +1,9 @@
+waiting
+fast
+done fast
+ 5
+done cancel
+slow
+done slow
+ 50
+ 0.05

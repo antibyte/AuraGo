@@ -515,18 +515,8 @@
             claimFocus();
         }
 
-        // Decision J2: the keys of the game listen on its root element, so after every change of screen or overlay the root holds the
-        // focus when the node that had it went away with the old screen. Only while this window is the active one, and never from
-        // a field of the game (a text field keeps the focus while the player types).
         function claimFocus() {
-            if (S.disposed || typeof rootEl.focus !== 'function') return;
-            let active = false;
-            try { active = ctx.isActive() === true; } catch (e) { active = false; }
-            if (!active) return;
-            const doc = rootEl.ownerDocument;
-            const at = doc ? doc.activeElement : null;
-            if (at && at !== doc.body && at !== doc.documentElement && rootEl.contains(at)) return;
-            try { rootEl.focus({ preventScroll: true }); } catch (e) { /* a node that cannot take focus stays as it is */ }
+            if (keys) keys.claimFocus();
         }
         S.claimFocus = claimFocus;
 
@@ -712,6 +702,7 @@
             const v = next[key];
             if (key === 'music' && ctx.music) safe(() => ctx.music.setVolume(v), 'music');
             else if (key === 'sfx' && ctx.sfx) safe(() => ctx.sfx.setVolume(v), 'sfx');
+            else if (key === 'musicMode' && ctx.music && typeof ctx.music.setMode === 'function') safe(() => ctx.music.setMode(v), 'music');
             else if (key === 'muted') {
                 if (ctx.music) safe(() => ctx.music.setMuted(v), 'music');
                 if (ctx.sfx) safe(() => ctx.sfx.setMuted(v), 'sfx');
@@ -763,60 +754,15 @@
             refresh('settings');
         }
 
-        // ---- keys ----
-
-        function editable(el) {
-            if (!el || !el.tagName) return false;
-            const tag = String(el.tagName).toUpperCase();
-            return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable === true;
-        }
-
-        function onKey(ev) {
-            if (ev.defaultPrevented || ev.ctrlKey || ev.altKey || ev.metaKey || editable(ev.target)) return;
-            if (!ctx.isActive() || kit.modalOpen()) return;
-            // A held Escape would open the pause menu and close it again on the next repeat.
-            if (ev.repeat && ev.key === 'Escape') return;
-            const top = S.overlays[S.overlays.length - 1];
-            const taken = () => ev.preventDefault();
-            if (top && typeof top.screen.key === 'function' && safe(() => top.screen.key(ev), 'key')) {
-                taken();
-                return;
-            }
-            if (!top && S.main && typeof S.main.screen.key === 'function' && safe(() => S.main.screen.key(ev), 'key')) {
-                taken();
-                return;
-            }
-            const key = ev.key;
-            // In flight the input module owns the keys; without it Escape still opens the pause menu.
-            if (S.state === 'space' && !top && S.input) return;
-            if (key === 'F1') {
-                if (openOverlay('help', { topic: 'controls' })) taken();
-                return;
-            }
-            if (key === 'Escape') {
-                if (top) closeOverlay();
-                else if (S.state === 'hub' || S.state === 'space') openOverlay('pause');
-                else if (S.state === 'newgame' || S.state === 'end') back();
-                else return;
-                taken();
-                return;
-            }
-            if (S.state === 'hub' && !top) {
-                const tabs = ST.screens && ST.screens.hub && ST.screens.hub.TABS ? ST.screens.hub.TABS : [];
-                const n = /^[1-9]$/.test(key) ? Number(key) - 1 : -1;
-                if (n >= 0 && n < tabs.length) {
-                    tab(tabs[n]);
-                    taken();
-                } else if (key === 'l' || key === 'L') {
-                    launchFlight();
-                    taken();
-                }
-            }
-        }
-
         function launchFlight() {
             if (space) space.launch();
         }
+
+        // ---- keys (their own module; without it only the mouse works) ----
+
+        const keys = ST.flowKeys && ST.flowKeys.create ? ST.flowKeys.create(S, {
+            safe: safe, openOverlay: openOverlay, closeOverlay: closeOverlay, back: back, tab: tab, launch: launchFlight
+        }) : null;
 
         // ---- resize ----
 
@@ -827,6 +773,7 @@
             const z = FL.textZoom(ctx.settings); // the DOM layers are zoomed by the text size: lay out by the zoomed size
             rootEl.classList.toggle('stt-w-narrow', w / z < 1000);
             rootEl.classList.toggle('stt-w-compact', w / z < 820);
+            rootEl.classList.toggle('stt-w-phone', w / z < 560);
             rootEl.classList.toggle('stt-h-short', h / z < 640);
             if (space) space.resize(w, h, dpr);
             S.visibleScreens().forEach((sc) => {
@@ -845,7 +792,7 @@
             nextHop: () => (ST.course && S.world ? ST.course.nextHop(S.world) : null),
             endComm: (convo) => { if (space) space.endComm(convo); },
             continueAfterDeath: continueAfterDeath, victory: victory, quitToTitle: quitToTitle, setSetting: setSetting,
-            changed: changed, commit: changed, toast: (ref, tone) => S.toast(ref, tone),
+            changed: changed, commit: changed, autosave: autosave, toast: (ref, tone) => S.toast(ref, tone),
             music: () => (ctx.music ? ctx.music.state() : { state: 'unavailable' }), isActive: () => ctx.isActive()
         };
 
@@ -961,7 +908,7 @@
             };
         }
 
-        rootEl.addEventListener('keydown', onKey, { signal: ctx.signal });
+        if (keys) rootEl.addEventListener('keydown', keys.onKey, { signal: ctx.signal });
 
         function start() {
             if (S.state !== 'boot') return;

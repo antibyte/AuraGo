@@ -2,6 +2,7 @@ package sema
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 
@@ -24,7 +25,7 @@ import (
 const maxInstDepth = 16
 
 // noLevel is the lookup level of a name that levels does not find.
-const noLevel = 3
+const noLevel = math.MaxInt
 
 // template is a generic class or procedure. span is its declaration, insts
 // its instances by typeKey, names the instance names already given.
@@ -35,6 +36,9 @@ type template struct {
 	iface       *ast.InterfaceDecl
 	methodScope *memberScope
 	method      *types.Member
+	ownerArgs   map[string]types.Type
+	slot        *template
+	slots       map[string]*types.Member
 	proc        *ast.ProcDecl
 	params      []*ast.Ident
 	mod         *Module
@@ -68,6 +72,9 @@ type instance struct {
 type genericState struct {
 	templates    map[*Module]map[string]*template
 	methods      map[types.Type]map[string]*template
+	methodDecls  []*template
+	methodUses   []*instance
+	methodEdges  []methodEdge
 	instClass    map[*ClassInfo]*instance
 	instOf       map[*Proc]*instance
 	pendingInst  []*instance
@@ -201,8 +208,8 @@ func (c *checker) sharedInits(d *ast.ClassDecl) {
 }
 
 // levels lists the modules that an unqualified name searches, nearest first:
-// the current module, its direct imports, the other prelude modules (Part 0
-// P4a-8). Past the first level only Public declarations count.
+// the lexical namespace chain, imports and prelude. Only the innermost
+// level includes Private declarations.
 func (c *checker) levels() [][]*Module {
 	if c.cur == nil {
 		return nil
@@ -213,7 +220,11 @@ func (c *checker) levels() [][]*Module {
 			prel = append(prel, m)
 		}
 	}
-	return [][]*Module{{c.cur}, c.cur.Imports, prel}
+	levels := [][]*Module{{c.cur}}
+	for ns := c.cur.parent; ns != nil; ns = ns.parent {
+		levels = append(levels, []*Module{ns})
+	}
+	return append(levels, c.cur.Imports, prel)
 }
 
 // findTemplate finds the nearest visible class template (class set) or
@@ -383,12 +394,8 @@ func (c *checker) instantiate(t *template, args []types.Type, site source.Span) 
 		c.add(diag.New("WB5009", in.root().site, "limit", strconv.Itoa(maxInstDepth)))
 		return nil
 	}
-	if t.methodScope != nil && t.methodScope.ci != nil {
-		if owner := c.instClass[t.methodScope.ci]; owner != nil {
-			for k, v := range owner.binds {
-				in.binds[k] = v
-			}
-		}
+	for k, v := range t.ownerArgs {
+		in.binds[k] = v
 	}
 	for i, p := range t.params {
 		in.binds[fold(p.Name)] = args[i]
