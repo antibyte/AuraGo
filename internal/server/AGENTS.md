@@ -814,6 +814,16 @@ Server-owned HTTP and cross-component integration contracts.
   without WasBas sources builds the image without that stage. Verify
   `go test ./internal/server -run 'CodeStudio|WasBas' -count=1`; Security
   Gates repeats both tool checks inside the image.
+- `entry` of `POST runs` is a mark of the page: it comes back with the run, has no
+  meaning here and stays out of the log. `dir` of a clone is relative to the
+  workspace in every run, and the whole path only in the answer of `POST clone`.
+  Verify `TestCodeStudioRunEntry` and `TestCodeStudioClone`.
+- The desktop event `code_studio_run` (`code_studio_runs_events.go`) reports the
+  start and the end of a run with IDs, state and codes only, never a name, a command
+  or a path. A short run has only its end, and a flood is thinned out to ten events
+  a second. The last event always comes, so a page reads `GET runs` after one that
+  it does not know. Tokens with `desktop:read` get those of the container, SSH
+  needs `desktop:admin`. Verify `TestCodeStudioRunEvents*`.
 - Code Studio `GET ports` (`code_studio_ports_detect.go`) lists listening
   sockets with one POSIX script over `/proc`. It neither starts the container
   nor keeps it from its idle stop. An SSH workspace offers only sockets of the

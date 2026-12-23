@@ -71,6 +71,7 @@ func (h codeStudioHandlers) handleClone(w http.ResponseWriter, r *http.Request) 
 	w.WriteHeader(http.StatusCreated)
 	writeJSON(w, struct {
 		codeStudioRun
+		// The whole path, unlike the field of the run, which every later answer has.
 		Dir string `json:"dir"`
 	}{run, clone.dir()})
 }
@@ -178,7 +179,7 @@ func (h codeStudioHandlers) startClone(r *http.Request, clone codeStudioClone) (
 		release()
 		return codeStudioRun{}, err
 	}
-	run, err := runs.Start(ctx, b, codeStudioRunSpec{Name: "Clone " + clone.name, Kind: codeStudioRunKindClone, Cwd: codeStudioWorkspaceRoot,
+	run, err := runs.Start(ctx, b, codeStudioRunSpec{Name: "Clone " + clone.name, Kind: codeStudioRunKindClone, Cwd: codeStudioWorkspaceRoot, Dir: clone.target,
 		Argv: []string{"sh", "-c", codeStudioCloneCommand, "git clone", clone.url, clone.target},
 		Env: map[string]string{"CLONE_STEPS": codeStudioNewFolderScript, "CLONE_ROOT": b.Info().Root, "CLONE_MARK": mark,
 			"CLONE_BRANCH": clone.branch, "CLONE_HTTP": private},

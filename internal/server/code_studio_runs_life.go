@@ -78,7 +78,8 @@ func newCodeStudioRunEntry(tag codeStudioProcessTag, workspace string, spec code
 		output: newCodeStudioRunOutput(codeStudioRunRing), input: make(chan codeStudioRunInput, codeStudioRunInputs),
 		size: make(chan [2]int, 1), stop: make(chan struct{}, 1), done: make(chan struct{}), cancel: cancel, onExit: spec.OnExit, settle: spec.Settle,
 		run: codeStudioRun{ID: tag.Nonce, Workspace: workspace, Name: spec.Name, Kind: spec.Kind, Command: spec.Command,
-			Argv: append([]string{}, spec.Argv...), Cwd: spec.Cwd, EnvNames: envNames, PTY: pty, State: codeStudioRunRunning, StartedAt: time.Now().UTC()}}
+			Argv: append([]string{}, spec.Argv...), Cwd: spec.Cwd, Entry: spec.Entry, Dir: spec.Dir,
+			EnvNames: envNames, PTY: pty, State: codeStudioRunRunning, StartedAt: time.Now().UTC()}}
 }
 
 // show makes the run visible: its start is decided.
@@ -414,6 +415,7 @@ func (s *codeStudioRuns) finish(e *codeStudioRunEntry, release func(), final cod
 		fields = append(fields, "exit_code", *final.ExitCode)
 	}
 	s.logger.Info("Code Studio run ended", fields...)
+	s.events.note(e.snapshot())
 	if e.onExit != nil {
 		e.onExit(e.snapshot())
 	}

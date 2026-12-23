@@ -24,6 +24,11 @@ type codeStudioRunSpec struct {
 	Env     map[string]string `json:"env,omitempty"`
 	Cols    int               `json:"cols,omitempty"`
 	Rows    int               `json:"rows,omitempty"`
+	// Entry is a mark of the page, which gets it back with the run. It has no meaning here
+	// and is not logged.
+	Entry string `json:"entry,omitempty"`
+	// Dir is the new folder of a clone, relative to the workspace.
+	Dir string `json:"-"`
 	// OnExit is called once with the final state, outside the locks of the service. For a
 	// run that failed to start this happens before Start returns.
 	OnExit func(codeStudioRun) `json:"-"`
@@ -42,7 +47,9 @@ type codeStudioRun struct {
 	Command   string   `json:"command"`
 	Argv      []string `json:"argv"`
 	Cwd       string   `json:"cwd"`
-	EnvNames  []string `json:"env_names"` // values are never returned
+	Entry     string   `json:"entry"`
+	Dir       string   `json:"dir,omitempty"` // of a clone, relative to the workspace
+	EnvNames  []string `json:"env_names"`     // values are never returned
 	PTY       bool     `json:"pty"`
 	State     string   `json:"state"`     // running, exited, stopped, lost or failed
 	ExitCode  *int     `json:"exit_code"` // null while running and when unknown

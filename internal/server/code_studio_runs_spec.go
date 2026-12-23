@@ -15,7 +15,8 @@ const (
 	codeStudioRunKindTest  = "test"
 	codeStudioRunKindClone = "clone"
 
-	codeStudioRunNameLimit = 200
+	codeStudioRunNameLimit  = 200
+	codeStudioRunEntryLimit = 200
 	// codeStudioRunCommandLimit stays below the 128 KiB Linux allows for one argument.
 	codeStudioRunCommandLimit = 100 << 10
 	codeStudioRunEnvEntries   = 50
@@ -61,6 +62,9 @@ func checkCodeStudioRunSpec(spec codeStudioRunSpec) (codeStudioRunSpec, error) {
 	spec.Cwd = folder
 	if err := checkCodeStudioRunEnv(spec.Env); err != nil {
 		return spec, err
+	}
+	if utf8.RuneCountInString(spec.Entry) > codeStudioRunEntryLimit || strings.ContainsFunc(spec.Entry, unicode.IsControl) {
+		return spec, codeStudioRunRefusal("invalid_entry", "The entry can have up to 200 characters and no control characters.")
 	}
 	if spec.Name = codeStudioRunName(spec.Name); spec.Name == "" {
 		spec.Name = spec.Kind

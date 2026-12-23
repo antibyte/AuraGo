@@ -14,7 +14,8 @@ import (
 // Run service of Code Studio: it starts programs, tests and tasks of a workspace, keeps
 // their output and ends them with everything they started. The interface and the shutdown
 // are in code_studio_run_service.go, the life of one run in code_studio_runs_life.go, the
-// routes in code_studio_runs_http.go and code_studio_runs_ws.go.
+// routes in code_studio_runs_http.go and code_studio_runs_ws.go, the events for the desktop
+// in code_studio_runs_events.go.
 
 const (
 	codeStudioRunsPerWorkspace = 8
@@ -30,6 +31,7 @@ const (
 type codeStudioRuns struct {
 	server *Server
 	logger *slog.Logger
+	events codeStudioRunEvents
 
 	mu      sync.Mutex
 	closing bool
@@ -54,7 +56,7 @@ func newCodeStudioRunService(s *Server) codeStudioRunService {
 	if s.Logger != nil {
 		logger = s.Logger
 	}
-	return &codeStudioRuns{server: s, logger: logger, entries: map[string]*codeStudioRunEntry{}, swept: map[string]bool{},
+	return &codeStudioRuns{server: s, logger: logger, events: codeStudioRunEvents{send: s.sendCodeStudioRunEvent}, entries: map[string]*codeStudioRunEntry{}, swept: map[string]bool{},
 		cleaning: map[string]chan struct{}{}}
 }
 
@@ -131,6 +133,7 @@ func (s *codeStudioRuns) Start(ctx context.Context, b codeStudioBackend, spec co
 	}
 	entry.show()
 	s.logger.Info("Code Studio run started", "run", entry.id, "workspace", entry.workspace, "kind", spec.Kind)
+	s.events.note(entry.snapshot())
 	go s.supervise(runCtx, release, entry, processes, process)
 	return entry.snapshot(), nil
 }
@@ -367,6 +370,7 @@ func (s *codeStudioRuns) pruneLocked(now time.Time) {
 }
 
 func (s *codeStudioRuns) Shutdown(ctx context.Context) error {
+	defer s.events.close()
 	s.mu.Lock()
 	s.closing = true
 	if s.expiry != nil {

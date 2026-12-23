@@ -295,7 +295,7 @@ func TestCodeStudioClone(t *testing.T) {
 			{"git@example.org:repo.git", "ssh", "", ""},
 		} {
 			run, output := c.clone(t, tc.url, tc.dir, tc.branch)
-			if run.State != "exited" || run.ExitCode == nil || *run.ExitCode != 0 || run.ReasonCode != tc.reason || !run.PTY || !strings.Contains(output, "Cloning into") {
+			if run.State != "exited" || run.ExitCode == nil || *run.ExitCode != 0 || run.ReasonCode != tc.reason || run.Dir != tc.dir || !run.PTY || !strings.Contains(output, "Cloning into") {
 				t.Fatalf("%s: %+v %s", tc.dir, run, output)
 			}
 			root := filepath.Join(c.dir, filepath.FromSlash(tc.dir))
