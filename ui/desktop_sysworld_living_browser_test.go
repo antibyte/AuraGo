@@ -10,13 +10,21 @@ import (
 	"github.com/go-rod/rod/lib/proto"
 )
 
+// livingPanelClear fails when the open exploration panel comes within 6 px of the walking help below it. It measures
+// the panel at rest, after its opening animation.
+const livingPanelClear = `async()=>{
+	const node=document.querySelector('.sw-world');await Promise.all(node.getAnimations().map(a=>a.finished));
+	const panel=node.getBoundingClientRect(),help=document.querySelector('.sw-street-help').getBoundingClientRect();
+	if(panel.bottom>help.top-6)throw Error('Exploration panel covers walking controls: '+JSON.stringify({panel,help}));
+}`
+
 func verifySystemWorldLiving(t *testing.T, page *rod.Page, dir string) {
 	t.Helper()
 	if err := (proto.EmulationSetEmulatedMedia{Features: []*proto.EmulationMediaFeature{{Name: "prefers-reduced-motion", Value: "no-preference"}}}).Call(page); err != nil {
 		t.Fatal(err)
 	}
 	page.MustSetViewport(1366, 900, 1, false)
-	page.Timeout(40 * time.Second).MustWait(`()=>SysWorldApp.inspect(cityId).experience.society.places.length===6`)
+	page.Timeout(40 * time.Second).MustWait(`()=>['repair-bay','parcel-sorter','relay-mast','kinetic-fountain','glass-garden','meeting-charge'].every(id=>SysWorldApp.inspect(cityId).experience.society.places.includes(id))`)
 	page.MustEval(`()=>{document.body.dataset.animations='true';document.querySelector('[data-sw-action="close"]').click();document.querySelector('input[data-world-time][value=day]').click();}`)
 	for _, id := range []string{"repair-bay", "parcel-sorter", "relay-mast", "kinetic-fountain", "glass-garden", "meeting-charge"} {
 		page.MustEval(`id=>{document.querySelector('.sw-world').open=true;document.querySelector('[data-world-place="'+id+'"]').click();}`, id)
@@ -24,7 +32,7 @@ func verifySystemWorldLiving(t *testing.T, page *rod.Page, dir string) {
 		page.Timeout(10 * time.Second).MustWait(`()=>!document.querySelector('.sw-interaction').hidden`)
 		page.MustElement(".sw-interaction").MustClick()
 		page.MustEval(`()=>{if(/sysworld\.world\./.test(document.querySelector('.sw-world').innerText))throw Error('Untranslated local interaction');}`)
-		page.MustEval(`()=>{const panel=document.querySelector('.sw-world').getBoundingClientRect(),help=document.querySelector('.sw-street-help').getBoundingClientRect();if(panel.bottom>help.top-6)throw Error('Exploration panel covers walking controls');}`)
+		page.MustEval(livingPanelClear)
 		page.MustEval(`()=>{if(getComputedStyle(document.querySelector('.sw-interaction')).display!=='none')throw Error('Interaction prompt overlays the open panel');}`)
 		time.Sleep(600 * time.Millisecond)
 		page.MustScreenshot(filepath.Join(dir, "living-"+id+".png"))
@@ -61,7 +69,7 @@ func verifySystemWorldLiving(t *testing.T, page *rod.Page, dir string) {
 	page.MustEval(`()=>{const s=document.querySelector('.sw-society select');if(s.getBoundingClientRect().width<s.parentElement.getBoundingClientRect().width-2)throw Error('Guide destination should fill the field');}`)
 	page.MustScreenshot(filepath.Join(dir, "living-greeting.png"))
 	page.MustSetViewport(1366, 768, 1, false)
-	page.MustEval(`()=>{const panel=document.querySelector('.sw-world').getBoundingClientRect(),help=document.querySelector('.sw-street-help').getBoundingClientRect();if(panel.bottom>help.top-6)throw Error('Short desktop panel covers walking controls');}`)
+	page.MustEval(livingPanelClear)
 	page.MustEval(`()=>{const s=document.querySelector('.sw-society select');if(!s)throw Error('Missing guide destinations');s.value='missions';document.querySelector('.sw-society>button').click();window.livingCamera=JSON.stringify(SysWorldApp.inspect(cityId).position);}`)
 	page.Timeout(5 * time.Second).MustWait(`()=>SysWorldApp.inspect(cityId).experience.society.residents.some(r=>r.guided)`)
 	time.Sleep(700 * time.Millisecond)
@@ -80,7 +88,7 @@ func verifySystemWorldLiving(t *testing.T, page *rod.Page, dir string) {
 	time.Sleep(400 * time.Millisecond)
 	page.MustEval(`()=>{const s=SysWorldApp.inspect(cityId);if(s.experience.machinery.time!==livingStill||s.experience.society.signals.active!==0)throw Error('Reduced motion did not freeze local effects');}`)
 	page.MustElement(".sw-interaction").MustClick()
-	page.MustEval(`()=>{const panel=document.querySelector('.sw-world').getBoundingClientRect(),help=document.querySelector('.sw-street-help').getBoundingClientRect();if(panel.bottom>help.top-6)throw Error('Touch exploration covers walking controls');}`)
+	page.MustEval(livingPanelClear)
 	page.MustScreenshot(filepath.Join(dir, "living-reduced.png"))
 	page.MustEval(`()=>{document.querySelector('[data-world-close]').focus();document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));if(document.querySelector('.sw-world').open||document.activeElement!==document.querySelector('.sysworld-gl'))throw Error('Escape did not return to exploration');}`)
 	if errs := page.MustEval(`()=>JSON.stringify(cityErrors)`).Str(); errs != "[]" {

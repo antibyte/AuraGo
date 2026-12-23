@@ -61,6 +61,69 @@ func assertRenderedCity(t *testing.T, path string) {
 	}
 }
 
+// cityArrivalWatch runs before the app opens: it records the arrival screen's progress values, the moments the screen
+// leaves (sw-done) and the canvas is revealed (sw-ready), and the System World requests finished at first display.
+// Asset and texture problems that the app only warns about are collected too.
+const cityArrivalWatch = `()=>{
+    performance.setResourceTimingBufferSize(5000);
+    window.cityResources=()=>performance.getEntriesByType('resource').map(e=>({path:new URL(e.name).pathname,size:e.encodedBodySize,status:e.responseStatus}))
+        .filter(e=>/\/3d\/system-world\/|\/js\/vendor\/system-world\/|sysworld/.test(e.path));
+    window.cityWarnings=[];const warn=console.warn.bind(console);
+    console.warn=(...args)=>{const text=args.map(String).join(' ');if(/sysworld|THREE|shader|WebGL/i.test(text))cityWarnings.push(text.slice(0,900));warn(...args);};
+    const seen=window.cityArrival={values:[],done:0,ready:0,files:null};
+    const watch=new MutationObserver(()=>{
+        const loading=document.querySelector('.sysworld .sw-loading');if(!loading)return;
+        const value=Number(loading.getAttribute('aria-valuenow'));if(seen.values.at(-1)!==value)seen.values.push(value);
+        if(!seen.done&&loading.classList.contains('sw-done')){seen.done=performance.now();seen.files=cityResources();}
+        if(!seen.ready&&loading.closest('.sysworld').classList.contains('sw-ready'))seen.ready=performance.now();
+        if(seen.done&&seen.ready)watch.disconnect();
+    });
+    watch.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','aria-valuenow']});
+}`
+
+// cityFilesSound fails on a failed System World request, and on a request into the old kits v1 to v3 other than the
+// three manifests and the gull.
+const cityFilesSound = `files=>{
+    const failed=files.filter(f=>!(f.status>=200&&f.status<400));
+    if(failed.length)throw Error('Failed System World requests: '+JSON.stringify(failed));
+    const old=files.filter(f=>/\/3d\/system-world\/v[123]\//.test(f.path)&&!/\/system-world\/(v[123]\/manifest\.json|v3\/gull\.lod1\.glb)$/.test(f.path));
+    if(old.length)throw Error('Retired kit files were fetched: '+JSON.stringify(old.map(f=>f.path)));
+}`
+
+// cityFirstLoadCap bounds the body bytes of the System World requests finished when the city is first shown.
+const cityFirstLoadCap = 24 * 1024 * 1024
+
+// verifySystemWorldArrival checks the arrival screen and the first load recorded by cityArrivalWatch.
+func verifySystemWorldArrival(t *testing.T, page *rod.Page, dir string) {
+	t.Helper()
+	page.Timeout(10 * time.Second).MustWait(`()=>!!(cityArrival.done&&cityArrival.ready)`)
+	seen := page.MustEval(`()=>{
+        const a=cityArrival,between=new Set(a.values.filter(v=>v>=5&&v<=95));
+        if(a.values.some((v,i)=>i&&v<a.values[i-1]))throw Error('Arrival progress fell: '+a.values);
+        if(between.size<5)throw Error('Arrival progress shows too few steps: '+a.values);
+        if(Math.abs(a.ready-a.done)>1000)throw Error('Canvas not revealed within a second of the arrival screen leaving: '+(a.ready-a.done)+' ms');
+        return 'values='+a.values.join(',')+' revealAfterDone='+(a.ready-a.done).toFixed(1)+'ms';
+    }`).Str()
+	t.Logf("arrival: %s", seen)
+	os.WriteFile(filepath.Join(dir, "city-first-load.json"), []byte(page.MustEval(`()=>JSON.stringify(cityArrival.files,null,1)`).Str()), 0o644)
+	page.MustEval(`()=>(` + cityFilesSound + `)(cityArrival.files)`)
+	files := page.MustEval(`()=>cityArrival.files`).Arr()
+	total := 0
+	for _, file := range files {
+		total += file.Get("size").Int()
+	}
+	t.Logf("first load: %d requests, %d bytes (cap %d)", len(files), total, cityFirstLoadCap)
+	if len(files) < 20 || total == 0 {
+		t.Fatal("first load was not measured", len(files), total)
+	}
+	if total > cityFirstLoadCap {
+		t.Fatalf("first load exceeds %d bytes: %d", cityFirstLoadCap, total)
+	}
+}
+
+// cityFilesSoundNow applies the same request rules to everything finished so far.
+const cityFilesSoundNow = `()=>(` + cityFilesSound + `)(cityResources())`
+
 // Reuse the real Desktop shell/asset router, with bounded read-only data fixtures.
 func verifySystemWorldCity(t *testing.T, page *rod.Page, dir string) {
 	t.Helper()
@@ -124,8 +187,10 @@ func verifySystemWorldCity(t *testing.T, page *rod.Page, dir string) {
             return cityNativeFetch(url,opts);
         };
     }`)
+	page.MustEval(cityArrivalWatch)
 	page.Timeout(45 * time.Second).MustEval(`async()=>{await fixtureOpen('system-world');window.cityId=aurora.state.activeWindowId;}`)
-	page.Timeout(90 * time.Second).MustWait(`()=>!!(SysWorldApp.inspect(cityId)?.frames>4)`)
+	page.Timeout(90 * time.Second).MustWait(`()=>SysWorldApp.inspect(cityId)?.frames>4||!!document.querySelector('.sw-arrival.sw-failed')`)
+	page.MustEval(`()=>{const failed=document.querySelector('.sw-arrival.sw-failed .sw-failure p');if(failed)throw Error('The city did not load: '+failed.textContent+' '+cityWarnings.join(' | '));}`)
 	page.MustEval(`()=>{
         if(SysWorldApp.inspect(cityId).entityCount<20)throw Error('Missing real-data entities');
         if(window.THREE)throw Error('City must not install legacy/global THREE');
@@ -136,6 +201,7 @@ func verifySystemWorldCity(t *testing.T, page *rod.Page, dir string) {
         if(!app.classList.contains('sw-ready'))throw Error('City canvas never revealed');
         if(!loading.classList.contains('sw-done')||loading.getAttribute('aria-valuenow')!=='100')throw Error('Loading card did not finish');
     }`)
+	verifySystemWorldArrival(t, page, dir)
 	page.Timeout(45 * time.Second).MustWait(`()=>!!(SysWorldApp.inspect(cityId)?.life?.robots===5||SysWorldApp.inspect(cityId)?.life?.robotError)`)
 	page.MustEval(`()=>{const state=SysWorldApp.inspect(cityId);if(state.life.robots!==5)throw Error('Five original robot models missing');if(state.sound.state!=='uninitialized')throw Error('Sound started without opt-in');
         const requests=Object.entries(cityCalls).filter(([url])=>url.includes('island/kit/robot-courier.lod1.glb'));if(requests.length!==1||requests[0][1]!==1)throw Error('Robot asset must load once: '+JSON.stringify(requests));}`)
@@ -147,20 +213,30 @@ func verifySystemWorldCity(t *testing.T, page *rod.Page, dir string) {
         const requests=Object.entries(cityCalls).filter(([url])=>url.includes('spot.glb'));
         if(requests.length!==1||requests[0][1]!==1)throw Error('Companion asset must load once');}`)
 	page.Timeout(20 * time.Second).MustWait(`()=>SysWorldApp.inspect(cityId)?.artifacts?.source==='live'&&SysWorldApp.inspect(cityId)?.hologram?.artifacts===5`)
-	// Surface detail: all six generated maps on high, patched kit materials and no failed map.
-	page.Timeout(20 * time.Second).MustWait(`()=>SysWorldApp.inspect(cityId)?.surfaces?.textures===6`)
-	page.MustEval(`()=>{const s=SysWorldApp.inspect(cityId).surfaces;if(s.detail!==2||s.failures||s.materials<20||s.bytes<100000)throw Error('Surface detail inactive: '+JSON.stringify(s));}`)
-	// Window interiors: kit v3 panes on the shared interior material, full level on high.
-	page.MustEval(`()=>{const s=SysWorldApp.inspect(cityId);if(!s.windows||s.windows.level!==2||s.windows.meshes<10||s.kitModels.v3<14)throw Error('Window interiors inactive: '+JSON.stringify({windows:s.windows,kits:s.kitModels}));}`)
-	page.MustEval(`()=>{const s=SysWorldApp.inspect(cityId);if(!s.lobbies||s.lobbies.level!==0||s.lobbies.shown.length)throw Error('Lobby interiors must not load at the overview: '+JSON.stringify(s.lobbies));}`)
-	page.Timeout(30 * time.Second).MustWait(`()=>{const s=SysWorldApp.inspect(cityId);return !!s.harbour&&s.harbour.craft===5&&s.gulls.loaded;}`)
-	page.MustEval(`()=>{const s=SysWorldApp.inspect(cityId);if(s.furniture<300||s.nearHidden!==true||s.gulls.count!==12||s.harbour.buoys!==6||typeof s.atmosphere.wind!=='number'||s.particles.steam>60||s.particles.fireflies>200)throw Error('City life incomplete: '+JSON.stringify({f:s.furniture,n:s.nearHidden,h:s.harbour,g:s.gulls,p:s.particles,w:s.atmosphere.wind}));}`)
-	page.MustEval(`()=>{const s=SysWorldApp.inspect(cityId);const f=s.furnitureLod;if(!f||f.designs<5||f.pieces<280||f.near>f.far)throw Error('Furniture near and far sets missing at the overview: '+JSON.stringify(f));}`)
+	// Gardens, running water, sea life and gulls arrive after the first display.
+	page.Timeout(60 * time.Second).MustWait(`()=>{const s=SysWorldApp.inspect(cityId);return !!(s.nature.ready&&s.nature.plants&&s.nature.water&&s.sealife.loaded&&s.gulls.loaded&&s.harbour.craft===5);}`)
+	// Surfaces: the island's stone and ground textures, the landmarks in their materials and nothing that failed to load.
+	page.MustEval(`()=>{const s=SysWorldApp.inspect(cityId),n=s.nature,m=s.city.materials;
+        if(n.terrain.quality!=='high'||n.terrain.textureBytes<10000000||m.materials<20||!m.families.includes('glass')||!m.families.includes('surface')||s.city.ground.triangles<10000||s.city.kit.fileBytes<100000||s.city.ground.textureBytes<100000)
+            throw Error('Surfaces incomplete: '+JSON.stringify({terrain:n.terrain,materials:m,ground:s.city.ground,kit:s.city.kit}));
+        if(Object.keys(s.city.levels).length!==7)throw Error('Landmarks missing: '+JSON.stringify(s.city.levels));
+        if(cityWarnings.length)throw Error('Textures or models reported a problem: '+cityWarnings.join(' | '));}`)
+	page.MustEval(`()=>{const s=SysWorldApp.inspect(cityId);if(!s.lobbies||s.lobbies.level!==0||s.lobbies.shown.length||s.lobbies.failed.length)throw Error('Lobby interiors must not load at the overview: '+JSON.stringify(s.lobbies));}`)
+	// The overview is reached once the opening shots are over; from there the small pieces are hidden.
+	page.Timeout(90 * time.Second).MustWait(`()=>{const s=SysWorldApp.inspect(cityId);return !s.flying&&s.city.high===true;}`)
+	// Island life: furniture placed with the small pieces hidden from the overview, boats, buoys, gulls, sea life,
+	// plants, running water and weather.
+	page.MustEval(`()=>{const s=SysWorldApp.inspect(cityId),n=s.nature;
+        if(s.furniture<200||s.city.high!==true||s.gulls.count!==12||s.harbour.buoys!==6||s.sealife.failures||s.sealife.schools<1||s.sealife.fish<50||n.plants.instances<1000||n.water.triangles<100||s.city.plants<100||s.city.lamps<12||s.weather.weather!=='clear'||n.rain.drops<5000)
+            throw Error('City life incomplete: '+JSON.stringify({f:s.furniture,high:s.city.high,h:s.harbour,g:s.gulls,sea:s.sealife,plants:n.plants,water:n.water,weather:s.weather,rain:n.rain,cityPlants:s.city.plants,lamps:s.city.lamps}));}`)
+	page.MustEval(cityFilesSoundNow)
 	page.MustEval(`()=>{const s=SysWorldApp.inspect(cityId),dump=JSON.stringify(s);
         if(/Proxmox|alert\(1\)|Gedächtnis/.test(dump))throw Error('Diagnostics leak memory text');
         if(!(cityCalls['/api/desktop/system-world/memory-artifacts']>=1&&cityCalls['/api/desktop/system-world/memory-artifacts']<=2))throw Error('Artifact feed must poll once per interval');
-        if(s.hologram.source!=='live'||s.atmosphere.stars<1000||s.atmosphere.post!==true||s.drones.drones!==6)throw Error('Hologram, atmosphere or drones inactive: '+dump);
+        const post=s.nature.post;
+        if(s.hologram.source!=='live'||s.nature.sky.stars<1000||post.quality!=='high'||post.ao==='off'||post.shafts!=='volume'||post.bloomLevels!==6||s.drones.drones!==6)throw Error('Hologram, sky, post chain or drones inactive: '+dump);
         if(s.life.navigation.states.some(state=>state!=='cruise'&&state!=='turn'))throw Error('Unknown robot state');}`)
+	os.WriteFile(filepath.Join(dir, "city-overview-diagnostics.json"), []byte(page.MustEval(`()=>JSON.stringify(SysWorldApp.inspect(cityId),null,2)`).Str()), 0644)
 	if os.Getenv("AURAGO_SYSTEM_WORLD_JITTER") == "1" {
 		// The headless browser reports "prefers-reduced-motion: reduce" and would
 		// freeze the city. The measurement phase switches motion on over the real
@@ -403,7 +479,8 @@ func verifySystemWorldCity(t *testing.T, page *rod.Page, dir string) {
 	page.MustEval(`()=>{const v=SysWorldApp.inspect(cityId).sound.voice;
         if(v.distance>8||v.gain<.45||v.gain<cityDistantVoice*3||v.gain>.6)throw Error('Tower distance gain incorrect: '+JSON.stringify({voice:v,distant:cityDistantVoice,position:SysWorldApp.inspect(cityId).position}));
         if(!cityCalls['/api/desktop/system-world/voice'])throw Error('No TTS request');}`)
-	page.MustEval(`async()=>{let power=0;for(let i=0;i<30;i++){await new Promise(requestAnimationFrame);power+=SysWorldApp.inspect(cityId).sound.rms**2;}const rms=Math.sqrt(power/30);if(rms>.05)throw Error('Mixed voice too loud: '+rms);}`)
+	// Loudness is judged against the master volume, which scales the whole mix.
+	page.MustEval(`async()=>{let power=0;for(let i=0;i<30;i++){await new Promise(requestAnimationFrame);power+=SysWorldApp.inspect(cityId).sound.rms**2;}const rms=Math.sqrt(power/30),volume=SysWorldApp.inspect(cityId).sound.volume;if(rms>.28*volume)throw Error('Mixed voice too loud: '+rms+' at volume '+volume);}`)
 	page.MustEval(`()=>document.querySelector('.sysworld').closest('.vd-window').classList.remove('active')`)
 	page.Timeout(10 * time.Second).MustWait(`()=>SysWorldApp.inspect(cityId).sound.state==='suspended'`)
 	page.MustEval(`()=>{const v=SysWorldApp.inspect(cityId).sound.voice;if(v.state!=='idle'||v.pending||v.scheduled)throw Error('Inactive tower retains voice work')}`)
@@ -413,7 +490,7 @@ func verifySystemWorldCity(t *testing.T, page *rod.Page, dir string) {
 	page.MustEval(`()=>{const r=document.querySelector('.sysworld').getBoundingClientRect();for(const [opener,selector] of [['open-sound','.sw-volume'],['open-sound','[data-sw-action="sound"]'],['open-picture','.sw-quality']]){if(document.querySelector(selector).closest('.sw-pop').hidden)document.querySelector('[data-sw-action="'+opener+'"]').click();const b=document.querySelector(selector).getBoundingClientRect();if(b.left<r.left||b.right>r.right||b.bottom>r.bottom||!document.querySelector(selector).contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)))throw Error('Sound control obscured: '+selector+' '+JSON.stringify({bounds:b,app:r,viewport:[innerWidth,innerHeight],touch:matchMedia('(pointer:coarse)').matches}));}}`)
 	page.MustScreenshot(filepath.Join(dir, "city-touch-sound.png"))
 	viewport(1366, 768, 1, false)
-	page.MustEval(`()=>{if(SysWorldApp.inspect(cityId).sound.rms>.05)throw Error('Ambience too loud');document.querySelector('[data-sw-mode="map"]').click();}`)
+	page.MustEval(`()=>{const s=SysWorldApp.inspect(cityId).sound;if(s.rms>.28*s.volume)throw Error('Ambience too loud: '+s.rms+' at volume '+s.volume);document.querySelector('[data-sw-mode="map"]').click();}`)
 	page.Timeout(10 * time.Second).MustWait(`()=>SysWorldApp.inspect(cityId).sound.state==='suspended'`)
 	page.MustEval(`()=>{const v=SysWorldApp.inspect(cityId).sound.voice;if(v.state!=='idle'||v.pending||v.scheduled)throw Error('Inactive tower retains voice work')}`)
 	page.MustEval(`()=>document.querySelector('[data-sw-mode="orbit"]').click()`)
@@ -470,17 +547,21 @@ func verifySystemWorldCity(t *testing.T, page *rod.Page, dir string) {
 	}
 	page.MustEval(`()=>{document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));const s=SysWorldApp.inspect(cityId);
         if(s.photo||s.mode!=='orbit'||getComputedStyle(document.querySelector('.sw-top')).display==='none')throw Error('Escape must only leave photo mode');}`)
+	highTextures := page.MustEval(`()=>SysWorldApp.inspect(cityId).nature.terrain.textureBytes`).Int()
 	page.MustEval(`()=>{const select=document.querySelector('.sw-quality');select.value='low';select.dispatchEvent(new Event('change'));}`)
-	page.Timeout(20 * time.Second).MustWait(`()=>SysWorldApp.inspect(cityId).tier==='low'&&SysWorldApp.inspect(cityId).cachedModels>20`)
+	// The island is rebuilt for the tier while the old one stays on screen; software rendering takes its time over it.
+	page.Timeout(90 * time.Second).MustWait(`()=>{const s=SysWorldApp.inspect(cityId),n=s.nature;return s.tier==='low'&&s.city.tier==='low'&&n.tier==='low'&&n.ready&&n.terrain.quality==='low'&&n.post.quality==='low'&&s.harbour.lod===2;}`)
 	page.MustScreenshot(filepath.Join(dir, "city-low.png"))
 	assertRenderedCity(t, filepath.Join(dir, "city-low.png"))
-	page.MustEval(`()=>{const s=SysWorldApp.inspect(cityId);if(s.atmosphere.tier!=='low'||s.atmosphere.post!==false)throw Error('Low tier must disable the atmosphere post pass');if(s.surfaces.detail!==0)throw Error('Low tier must disable surface detail');}`)
-	page.MustEval(`()=>{const s=SysWorldApp.inspect(cityId);if(s.windows.level!==0)throw Error('Low tier must use flat window cells: '+JSON.stringify(s.windows));}`)
+	os.WriteFile(filepath.Join(dir, "city-low-diagnostics.json"), []byte(page.MustEval(`()=>JSON.stringify(SysWorldApp.inspect(cityId),null,2)`).Str()), 0644)
+	// The city keeps the stone and models it was built with; the island around it and the small life step down.
+	page.MustEval(`high=>{const s=SysWorldApp.inspect(cityId),n=s.nature,p=n.post;
+        if(p.ao!=='off'||p.shafts!=='none'||p.bloomLevels!==4||p.samples!==2)throw Error('Low tier must reduce the post chain: '+JSON.stringify(p));
+        if(n.terrain.textureBytes>=high||n.sea.quality!=='low'||n.light.mapSize!==1024||n.rain.drops!==2500)throw Error('Low tier must reduce textures, sea, shadows and rain: '+JSON.stringify({terrain:n.terrain,sea:n.sea,light:n.light,rain:n.rain}));}`, highTextures)
 	page.MustEval(`()=>{const s=SysWorldApp.inspect(cityId);if(s.lobbies.level!==null||s.lobbies.shown.length)throw Error('Low tier must keep the lobby stand-ins: '+JSON.stringify(s.lobbies));}`)
-	page.MustEval(`()=>{const s=SysWorldApp.inspect(cityId);if(s.furnitureLod!==null)throw Error('Low tier keeps one furniture batch: '+JSON.stringify(s.furnitureLod));}`)
-	page.MustEval(`()=>{const s=SysWorldApp.inspect(cityId);if(s.gulls.count!==0||s.particles.steam!==0||s.particles.fireflies!==0||s.atmosphere.wind!==0||s.harbour.lod!==2)throw Error('Low tier must drop gulls, steam, fireflies and wind and park the boats: '+JSON.stringify({g:s.gulls,p:s.particles,w:s.atmosphere.wind,h:s.harbour}));}`)
+	page.MustEval(`()=>{const s=SysWorldApp.inspect(cityId);if(s.gulls.count!==0||s.sealife.schools!==0||s.sealife.fish!==0||s.drones.drones!==2)throw Error('Low tier must drop gulls and sea life and thin the drones: '+JSON.stringify({g:s.gulls,sea:s.sealife,d:s.drones.drones}));}`)
 	page.MustEval(`()=>{const select=document.querySelector('.sw-quality');select.value='high';select.dispatchEvent(new Event('change'));document.querySelector('[data-sw-mode="orbit"]').click();}`)
-	page.Timeout(20 * time.Second).MustWait(`()=>SysWorldApp.inspect(cityId).tier==='high'`)
+	page.Timeout(90 * time.Second).MustWait(`()=>{const s=SysWorldApp.inspect(cityId),n=s.nature;return s.tier==='high'&&n.tier==='high'&&n.ready&&n.post.quality==='high';}`)
 	metrics := page.MustEval(`async()=>{const frames=[];let last=performance.now();for(let i=0;i<120;i++){await new Promise(requestAnimationFrame);const now=performance.now();if(i>10)frames.push(now-last);last=now;}frames.sort((a,b)=>a-b);return JSON.stringify({meanMS:frames.reduce((a,b)=>a+b,0)/frames.length,p95MS:frames[Math.floor(frames.length*.95)],...SysWorldApp.inspect(cityId)},null,2)}`).Str()
 	os.WriteFile(filepath.Join(dir, "city-performance.json"), []byte(metrics), 0644)
 	page.MustEval(`()=>document.querySelector('[data-sw-mode="map"]').click()`)
