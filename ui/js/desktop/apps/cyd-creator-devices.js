@@ -12,7 +12,9 @@
 
     Object.assign(P.api, {
         listDevices: projectId => P.api.request('GET', '/projects/' + enc(projectId) + '/devices').then(r => r.data.devices || []),
-        mintDevice: (projectId, buildId) => P.api.request('POST', '/projects/' + enc(projectId) + '/devices', { json: { build_id: buildId } }).then(r => r.data),
+        mintDevice: (projectId, buildId, confirmedHTTPURL) => P.api.request('POST', '/projects/' + enc(projectId) + '/devices', {
+            json: { build_id: buildId, confirmed_http_url: confirmedHTTPURL || undefined }
+        }).then(r => r.data),
         updateDevice: (deviceId, patch) => P.api.request('PATCH', '/devices/' + enc(deviceId), { json: patch }).then(r => r.data.device),
         revokeDevice: deviceId => P.api.request('DELETE', '/devices/' + enc(deviceId)).then(() => true)
     });

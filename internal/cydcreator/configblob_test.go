@@ -315,11 +315,15 @@ func TestDecodeDeviceConfigHeaderMessages(t *testing.T) {
 
 func TestDecodeDeviceConfigPayloadRules(t *testing.T) {
 	const httpBody = `{"url":"http://x.example","device_id":"d1","token":"t","cert_sha256":""}`
-	if _, err := DecodeDeviceConfig(blobWithPayload(t, httpBody)); err != nil {
-		t.Fatalf("baseline payload rejected: %v", err)
+	if cfg, err := DecodeDeviceConfig(blobWithPayload(t, httpBody)); err != nil || cfg.AllowHTTPOTA {
+		t.Fatalf("legacy HTTP must not grant OTA: %v", err)
 	}
 	pin := strings.Repeat("ab", 32)
 	cases := map[string]struct{ body, want string }{
+		"string consent":    {`{"allow_http_ota":"true"}`, "must be a boolean"},
+		"null consent":      {`{"allow_http_ota":null}`, "must be a boolean"},
+		"duplicate consent": {`{"allow_http_ota":false,"allow_http_ota":true}`, "repeats"},
+		"consent with pin":  {`{"url":"https://x.example","device_id":"d1","token":"t","cert_sha256":"` + pin + `","allow_http_ota":true}`, "requires an http:// URL"},
 		"unknown field": {
 			`{"url":"http://x.example","device_id":"d1","token":"t","cert_sha256":"","x":1}`, "unknown field"},
 		"case-variant key": {

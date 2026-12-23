@@ -254,6 +254,32 @@ func TestExportProjectWithAGeneratorFailureKeepsTheSources(t *testing.T) {
 	}
 }
 
+func TestGeneratePatchesLegacyTemplateWithoutMigratingLayout(t *testing.T) {
+	env, _ := newDeviceEnv(t)
+	env.svc.generate = Generate
+	ctx := context.Background()
+	layout := importLayout(t, "Legacy", func(p *Project) { p.TemplateVersion = "1.0.0" })
+	p, err := env.svc.ImportProject(ctx, zipOf(t, zipEntry{name: ProjectFile, data: layout}), "legacy.zip")
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := readProjectFile(t, env, p, ProjectFile)
+	data, _, err := env.svc.ExportProject(ctx, p.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	files := unzipForTest(t, data)
+	prefix := p.Slug + "/"
+	if !bytes.Contains(files[prefix+"include/board_config.h"], []byte(`#define CYD_TEMPLATE_VERSION "`+TemplateVersion+`"`)) ||
+		!bytes.Contains(files[prefix+"lib/cyd_template/src/cyd_link.cpp"], []byte("g_cfg.ota_allowed")) ||
+		!bytes.Contains(files[prefix+ExportReadme], []byte("Included runtime: "+TemplateVersion)) {
+		t.Fatal("legacy project did not receive the patched device runtime")
+	}
+	if after := readProjectFile(t, env, p, ProjectFile); before != after || !bytes.Equal(files[prefix+ProjectFile], layout) {
+		t.Fatal("building a legacy project changed its layout")
+	}
+}
+
 // TestExportProjectArchivesTheRealGeneratorOutput: with the real generator
 // the archive is exactly its tree plus cyd_build_id.h, the layout, the image
 // and the README; no generated or template path is skipped.

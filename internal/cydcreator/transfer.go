@@ -77,6 +77,9 @@ func exportReadme(p Project, board Board, generated bool, fonts exportFontState,
 	fmt.Fprintf(&b, "Exported from AuraGo CYD Creator on %s.\n\n", exported.UTC().Format("2006-01-02"))
 	fmt.Fprintf(&b, "- Board: %s (`%s`)\n", board.Label, board.ID)
 	fmt.Fprintf(&b, "- Template version: %s\n", p.TemplateVersion)
+	if generated && p.TemplateVersion != TemplateVersion {
+		fmt.Fprintf(&b, "- Included runtime: %s\n", TemplateVersion)
+	}
 	fmt.Fprintf(&b, "- Theme: %s\n\n", p.Theme)
 	if generated {
 		b.WriteString("## Build and flash with PlatformIO\n\n")
