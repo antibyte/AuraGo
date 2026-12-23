@@ -135,7 +135,7 @@ def palms(K, q):
             sweep(M, s + [0, .055, 0], .62, .09, q, 3, mat='hide', rim='hide', up=(0, 1, .25), bulge=-.02); pillow(M, (0, .80, -.86), (.46, .12, .24), 'red', q, e=3, tilt=-.55)
         placed(M, g, yaw, bed)
     G.stop('lounger', 183.6, 92.7, 1.7)
-    X, Z = 184.6, 91.3; g = G.at(X, Z); G.block(X, Z, .3); lathe(M, [(.20, 0), (.19, .02), (.035, .05), (.03, .36), (.10, .40), (.24, .41), (.25, .43), (0, .43)], q, 'mahogany', g, (24, 12, 6)); 
+    X, Z = 184.6, 91.3; g = G.at(X, Z); G.block(X, Z, .3); lathe(M, [(.20, 0), (.19, .02), (.035, .05), (.03, .36), (.10, .40), (.24, .41), (.25, .43), (0, .43)], q, 'mahogany', g, (24, 12, 6));
     if q < 2: lathe(M, [(.045, .43), (.055, .50), (.050, .58), (.022, .64), (.028, .70)], q, 'glass', g + [.06, 0, .04], (16, 9, 5)); [lathe(M, [(.022, .43), (.028, .53)], q, 'glass', g + [dx, 0, dz], (12, 7, 4)) for dx, dz in ((-.10, .06), (-.02, -.12))]
     X, Z = 184.9, 94.1; g = G.at(X, Z); G.block(X, Z, .15); w = np.linspace(0, TAU, N(q, 48, 24, 12) + 1)[:-1]; sc = np.abs(np.sin(w * 4)); T = np.linspace(0, 1, N(q, 8, 5, 3)); C = np.array([np.stack([(.03 + 1.5 * t) * (1 - .06 * t * sc) * np.sin(w), 2.55 - .52 * t ** 1.35 - .05 * t * sc, (.03 + 1.5 * t) * (1 - .06 * t * sc) * np.cos(w)], -1) for t in T]) + g; k = len(w); M.grid(C[::-1], 'fabric', close_u=True, mats=lambda i, j: 'red' if (j * 8 // k) % 2 else 'fabric'); M.grid(C - [0, .012, 0], 'fabric', close_u=True); M.tube([g - [0, .4, 0], g + [0, 2.62, 0]], .030, 'wood', N(q, 8, 5, 3))
     # Message in a bottle at the water line.
