@@ -6084,6 +6084,8 @@ registration lives in `internal/desktop/types.go`.
   and menu items, also in popovers and dialogs. New controls use one of these elements or roles and set no
   `:active` colours of their own. A new root on the body, or a frame that lights up for the button in it, joins
   that rule. Verify `TestCodeStudioSurfacePressedLookBrowser`.
+- Code Studio takes a shortcut when the focus is in its window or deck. While nothing on the page has the focus,
+  the active, visible window takes it, unless a dialog is open. Verify `TestCodeStudioSurfaceTwoWindowsBrowser`.
 - Code Studio writes no keyboard shortcuts on `(hover: none) and (pointer: coarse)`, apart from
   the overview that lists them. Verify `TestCodeStudioSurfaceTouchShowsNoShortcutsBrowser`.
 - The command palette captures its originating window and uses

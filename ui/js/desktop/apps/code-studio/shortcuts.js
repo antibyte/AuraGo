@@ -44,10 +44,14 @@
         return key === want.key || (/^[a-z]$/.test(want.key) && event.code === 'Key' + want.key.toUpperCase()) || (want.key === String.fromCharCode(92) && event.code === 'Backslash');
     }
 
-    // Does the keyboard belong to this window? The deck lies in the title bar, outside of the app.
+    // Does the keyboard belong to this window? The deck lies in the title bar, outside of the app. While nothing has the
+    // focus, as right after opening, the keys go to the active window, unless a dialog is open.
     function studioHasFocus() {
-        const active = document.activeElement;
-        return !!active && (state.root.contains(active) || !!(state.deck && state.deck.element.contains(active)));
+        const focused = document.activeElement;
+        if (focused && focused !== document.body) return state.root.contains(focused) || !!(state.deck && state.deck.element.contains(focused));
+        const shown = element => element.getClientRects().length > 0;
+        const frame = state.root.closest('.vd-window.active');
+        return !!frame && shown(frame) && !Array.from(document.querySelectorAll('[aria-modal="true"], .vd-modal-backdrop')).some(shown);
     }
 
     function onStudioKey(event) {

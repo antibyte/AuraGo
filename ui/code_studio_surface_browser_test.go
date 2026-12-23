@@ -593,6 +593,24 @@ func TestCodeStudioSurfaceTwoWindowsBrowser(t *testing.T) {
 		if(twice.length)problems.push('ids used twice: '+twice.join(', '));
 		return problems.join('; ');
 	}`)
+	check("while nothing has the focus, the keys go to the active window", `async()=>{
+		const rootOf=target=>target.root.querySelector('[data-code-studio]'),a=rootOf(windowA),b=rootOf(windowB),problems=[];
+		const press=()=>{document.activeElement.blur();const was=[a.dataset.left,b.dataset.left];csKey(document.body,{key:'b',ctrlKey:true});return [a.dataset.left!==was[0],b.dataset.left!==was[1]].join();};
+		const activate=target=>target.root.closest('.vd-window').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
+		activate(windowB);
+		if(press()!=='false,true'||press()!=='false,true')problems.push('the second window is active and did not get Ctrl+B alone');
+		activate(windowA);
+		if(press()!=='true,false'||press()!=='true,false')problems.push('the first window is active and did not get Ctrl+B alone');
+		CodeStudioApp.command('open-settings',[],windowA.windowId);
+		const dialog=await csWait(()=>document.querySelector('.cs-modal-backdrop [aria-modal="true"]'),3000);
+		if(press()!=='false,false')problems.push('a key went past an open dialog');
+		csKey(dialog.querySelector('button, select'),{key:'Escape'});await csWait(()=>!document.querySelector('.cs-modal-backdrop'),3000);
+		windowA.root.closest('.vd-window').querySelector('[data-action="minimize"]').click();
+		await csWait(()=>!csShown(windowA.root),5000);
+		if(press()!=='false,false')problems.push('a minimised window took the key');
+		activate(windowA);await csWait(()=>csShown(windowA.root),5000);
+		return problems.join('; ');
+	}`)
 	check("close the second window", closeSecond)
 	check("remember what is open now", `()=>{window.csBefore=csOpenCount();return '';}`)
 	check("open it again", openSecond)
