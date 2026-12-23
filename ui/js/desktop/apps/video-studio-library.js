@@ -493,10 +493,15 @@
         card.querySelector('.vs-tile-ring')?.classList.toggle('is-turning', stageOf(item) === 'turning');
         card.querySelector('.vs-asset-meta').textContent = uploadLabel(s, item);
     }
+    // Pictures and waveforms arrive one by one while a bin is scrolled: the first is shown at once, those that follow come
+    // in groups, because the timeline is drawn again as well.
     function scheduleMediaRefresh(s) {
         if (s.mediaFrame || s.disposed) return;
+        const view = viewOf(s), wait = (view.refreshed || 0) + 160 - performance.now();
+        if (wait > 0) { if (!view.refresh) view.refresh = window.setTimeout(() => { view.refresh = 0; scheduleMediaRefresh(s); }, wait); return; }
         s.mediaFrame = requestAnimationFrame(() => {
             s.mediaFrame = 0;
+            view.refreshed = performance.now();
             if (s.disposed || !s.project) return;
             renderAssets(s);
             if (P.renderSource) P.renderSource(s);
@@ -790,7 +795,6 @@
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!s.disposed) fitRail(s); });
         if (!scroller) return;
         // Each folder keeps its place while another one is open.
-        scroller.addEventListener('scroll', () => viewOf(s).scroll.set(s.mediaFolder || '', scroller.scrollTop), { signal, passive: true });
         // The shared sticker picker brings a plain search field.
         const search = s.q('[data-sticker-library] input[type="search"]');
         if (search) search.insertAdjacentHTML('beforebegin', icon('search', 16));
@@ -804,6 +808,7 @@
     }
     function showFolder(s, path) {
         const view = viewOf(s), scroller = s.q('[data-media-scroll]'), place = view.scroll.get(path || '') || 0;
+        if (scroller && scroller.checkVisibility()) view.scroll.set(s.mediaFolder || '', scroller.scrollTop);
         s.mediaFolder = path || '';
         view.deep = place > 0;
         renderAssets(s);
@@ -815,7 +820,7 @@
         if (viewOf(s).railSize !== size) { viewOf(s).railSize = size; fitRail(s); }
     });
     (P.onProject = P.onProject || []).push(s => { const view = viewOf(s); view.observer?.disconnect(); Object.assign(view, { observer: null, seen: new Set(), art: new Map(), broken: new Set(), scroll: new Map(), rove: '' }); renderAIPanel(s); });
-    (P.onDispose = P.onDispose || []).push(s => { const view = viewOf(s); view.observer?.disconnect(); cancelAnimationFrame(view.more); cancelAnimationFrame(view.mend); views.delete(s); });
+    (P.onDispose = P.onDispose || []).push(s => { const view = viewOf(s); view.observer?.disconnect(); cancelAnimationFrame(view.more); cancelAnimationFrame(view.mend); window.clearTimeout(view.refresh); views.delete(s); });
 
     (P.regions = P.regions || {}).library = { ws: 'edit', markup: libraryMarkup, mount: mountLibrary };
     Object.assign(P, { upload, renderPreviewEmpty, assetKindLabel, renderFilters, renderAssets, scheduleMediaRefresh, isFileDrag, fileDrag, importFiles, uploadFile, importDesktopFile, setTab, handleTabKeys, renderAIPanel, uploadLabel, updateUploadCard, posterURL, thumbFor, formatBytes, frameRateLabel, resolutionLabel, readMediaPrefs, writeMediaPrefs, renderMediaBar, focusSelector, mediaKinds, markAssets, roveTo, showFolder, LIST_COLUMNS, SORT_KEYS });

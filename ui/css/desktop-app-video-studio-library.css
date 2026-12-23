@@ -32,6 +32,8 @@
 /* 4 px above the list belong to it: the frame of a selected tile needs them. */
 .vs-panel-scroll { flex: 1; min-height: 0; padding: 4px 12px 16px; overflow: hidden auto; overscroll-behavior: contain; }
 .vs-panel-head + .vs-panel-scroll { margin-top: -4px; }
+/* Tiles that come into view change nothing outside the list: without this every step of scrolling lays the whole desktop out. */
+[data-media-scroll] { contain: strict; }
 .vs-crumbs { flex: none; padding: 4px 8px 0; }
 .vs-crumbs:empty { display: none; }
 .vs-app .vs-breadcrumb { display: flex; align-items: center; gap: 2px; height: 32px; color: var(--vs-muted); font-size: var(--vs-fs-sm); }
@@ -79,7 +81,7 @@
 .vs-app .vs-tile-tools .vs-tile-add:hover:not(:disabled) { background-color: #e4e6ea; }
 .vs-app .vs-tile-tools .vs-tile-add:disabled { opacity: .5; }
 .vs-tile:is(:hover, :focus-visible, :has(:focus-visible)) .vs-tile-tools { opacity: 1; }
-.vs-tile:is(:hover, :focus-visible, :has(:focus-visible)) :is(.vs-tile-time, .vs-tile-pic > .vs-proxy-badge) { opacity: 0; }
+.vs-tile:is(:hover, :focus-visible, :has(:focus-visible)) .vs-tile-time, .vs-tile:is(:hover, :focus-visible, :has(:focus-visible)) .vs-tile-pic > .vs-proxy-badge { opacity: 0; }
 .vs-tile.is-selected .vs-tile-pic { outline: 2px solid var(--vs-text); outline-offset: 1px; }
 .vs-tile:not(.vs-asset-row):focus-visible .vs-tile-pic { outline: 2px solid var(--vs-accent-ink); outline-offset: 1px; }
 .vs-tile.is-selected:not(.vs-asset-row):focus-visible .vs-tile-pic { outline-color: var(--vs-text); }
@@ -196,7 +198,7 @@
     .vs-bin .vs-tile-pic > .vs-proxy-badge { left: 2px; bottom: 2px; }
     .vs-bin > .vs-tile > .vs-tile-tools { grid-area: 1 / 2 / 3 / 3; align-self: center; justify-self: end; margin-right: -4px; }
     .vs-app .vs-bin > .vs-tile > .vs-tile-tools .vs-tile-open { margin-right: -5px; }
-    .vs-bin > .vs-tile:is(:hover, :focus-visible, :has(:focus-visible)) > :is(.vs-tile-name, .vs-tile-sub) { margin-right: 54px; }
+    .vs-bin > .vs-tile:is(:hover, :focus-visible, :has(:focus-visible)) > .vs-tile-name, .vs-bin > .vs-tile:is(:hover, :focus-visible, :has(:focus-visible)) > .vs-tile-sub { margin-right: 54px; }
     .vs-bin > .vs-tile .vs-tile-ring { width: 22px; height: 22px; }
     .vs-bin[data-view="list"] > .vs-tile > .vs-asset-cell-add { grid-area: auto; }
     .vs-app .vs-bin[data-view="list"] > .vs-tile .vs-asset-cell:not(.vs-asset-cell-name) { grid-area: 2 / 2; align-self: start; width: auto; font-size: var(--vs-fs-xs); line-height: 15px; text-align: left; }
@@ -288,7 +290,20 @@
 
 /* A finger has no hover: the add button is always there, the duration goes to the other side. */
 @media (hover: none) {
-    .vs-app .vs-tile > .vs-tile-tools, .vs-app .vs-asset-cell-add > .vs-tile-tools { opacity: 1; }
+    .vs-app .vs-asset-head, .vs-app .vs-bin[data-view="list"] > .vs-asset-row { padding-right: 44px; }
+    .vs-app .vs-tile .vs-tile-tools { justify-content: flex-end; opacity: 1; }
+    .vs-app .vs-tile .vs-tile-open { display: none; }
+    .vs-app .vs-tile .vs-tile-time { right: auto; left: 5px; opacity: 1; }
+}
+@container vs-app (max-width: 650px) {
+    .vs-app .vs-media-panel:not([hidden]) { display: flex; align-items: stretch; column-gap: 0; }
+    .vs-app .vs-media-bar { display: block; }
+    .vs-app .vs-panel-head .vs-import .vs-button, .vs-app .vs-folder-row, .vs-app .vs-breadcrumb button, .vs-app .vs-form .vs-text-button, .vs-app .vs-button.is-wide, .vs-app .vs-empty .vs-button { height: auto; min-height: 40px; }
+    .vs-app .vs-bin-foot .vs-icon-button, .vs-app .vs-media-batch .vs-icon-button { width: 40px; height: 40px; }
+    .vs-app .vs-tile-tools .vs-tile-add { width: 40px; height: 40px; }
+    .vs-app .vs-asset-head, .vs-app .vs-bin[data-view="list"] > .vs-asset-row { padding-right: 44px; }
+    .vs-app .vs-asset-cell-add { top: 2px; }
+    .vs-app .vs-tile .vs-tile-tools { justify-content: flex-end; opacity: 1; }
     .vs-app .vs-tile .vs-tile-open { display: none; }
     .vs-app .vs-tile .vs-tile-time { right: auto; left: 5px; opacity: 1; }
 }
