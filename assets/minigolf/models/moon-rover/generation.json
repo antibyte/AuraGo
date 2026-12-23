@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "model": "moon-rover",
+  "date": "2026-12-21",
+  "tripo": {
+    "tool": "tripo_text_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "quad": false,
+    "face_limit": 6000,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "prompt_text": "A cute small lunar rover with four big mesh wheels, an open two-seat frame, a white body with orange stripes, a gold foil battery box and a small round dish antenna on a short mast. Stylized chunky toy-like game prop for a family minigolf diorama. Smooth clean surfaces, flat matte hand-painted colours, no gloss. One single closed solid object, isolated on a plain background: no ground plane, no base, no pedestal, no cast shadow, no text.",
+    "negative_prompt": "ground plane, base, pedestal, grass, floor, sand, water, cast shadow, scenery, background, text, watermark, logo, people, astronaut, animals, glossy, metallic, photorealistic",
+    "state": "success",
+    "task_id": "01a29ab4-033d-797a-9114-79e284612d32",
+    "model_id": "01a29ab5-0f65-7813-9a1e-abd08ce749b0",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "task_id": "01a29abe-1da4-7a77-a175-9d136a9e4a88",
+      "export_id": "01a29abe-1dba-7f15-b8ab-8ce6249bf292",
+      "file_name": "moon_rover.glb"
+    },
+    "raw_mesh_sha256": "5ffd7cd491f716ecc6984182f95f5d4ecadc43daf8496ef28584f9c4e66718cd",
+    "raw_mesh_bytes": 847608,
+    "_note": "One text-to-3D task and one export per model, no silent re-runs. The raw download is the signed Tripo export; it stays outside the repository.",
+    "terms": "The model was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/minigolf/models/build.py",
+    "roster": "assets/minigolf/models/models.json"
+  }
+}

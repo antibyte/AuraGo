@@ -2,21 +2,10 @@
     'use strict';
 
     const instances = new Map();
-    let instanceSequence = 0;
-    const dialKeys = [
-        ['1', ''],
-        ['2', 'ABC'],
-        ['3', 'DEF'],
-        ['4', 'GHI'],
-        ['5', 'JKL'],
-        ['6', 'MNO'],
-        ['7', 'PQRS'],
-        ['8', 'TUV'],
-        ['9', 'WXYZ'],
-        ['*', ''],
-        ['0', '+'],
-        ['#', '']
-    ];
+    const GADGET_WINDOW = 'sip-phone-gadget';
+    const SEEN_KEY = 'aurago.sip-phone.recents-seen.v1';
+    const MAX_TARGET = 40;
+    const DOUBLE_PRESS_MS = 600;
     const dtmfFrequencies = {
         1: [697, 1209], 2: [697, 1336], 3: [697, 1477],
         4: [770, 1209], 5: [770, 1336], 6: [770, 1477],
@@ -24,128 +13,54 @@
         '*': [941, 1209], 0: [941, 1336], '#': [941, 1477]
     };
 
-    function text(instance, key, fallback, params) {
-        const translationKey = 'desktop.sip_phone_' + key;
-        const value = instance.context.t(translationKey, params || {});
-        return value === translationKey ? fallback : value;
-    }
-
-    function sharedText(instance, key, fallback, params) {
-        const translationKey = 'desktop.' + key;
-        const value = instance.context.t(translationKey, params || {});
-        return value === translationKey ? fallback : value;
-    }
-
-    function focusAttribute(instance, key) {
-        return ` data-sip-focus-key="${instance.context.esc(String(key))}"`;
-    }
-
-    function emptyStateMarkup(instance, icon, title, detail, action, hidden, emptyKey) {
-        return `<div class="sip-phone-empty-state" role="status"${emptyKey ? ` data-sip-contact-empty="${instance.context.esc(emptyKey)}"` : ''}${hidden ? ' hidden' : ''}>
-            <span class="sip-phone-empty-icon" aria-hidden="true">${instance.context.iconMarkup(icon, '•', 'sip-phone-glyph', 22)}</span>
-            <strong>${instance.context.esc(title)}</strong>
-            ${detail ? `<p>${instance.context.esc(detail)}</p>` : ''}
-            ${action || ''}
-        </div>`;
-    }
+    const view = () => window.SipPhoneView;
+    const calls = () => window.SipPhoneCall;
+    const look = () => window.SipPhoneLook;
+    const people = () => window.SipPhonePeople;
+    const runtime = () => window.SipPhoneRuntime;
 
     function launchDial(context) {
         return context && typeof context.dial === 'string' ? context.dial.trim() : '';
     }
 
-    function normalizeParty(value) {
-        let result = String(value || '').trim().toLowerCase();
-        if (result.startsWith('sip:')) result = result.slice(4);
-        return result.replace(/[\s().-]/g, '');
+    const alive = ui => !ui.disposed && instances.get(ui.windowId) === ui;
+
+    function fail(ui, error) {
+        if (alive(ui)) view().toast(ui, (error && error.message) || String(error));
     }
 
-    function contactDisplayName(contact) {
-        const name = String(contact && contact.name || '').trim();
-        if (name) return name;
-        return [contact && contact.first_name, contact && contact.last_name]
-            .filter(Boolean)
-            .map(part => String(part).trim())
-            .filter(Boolean)
-            .join(' ');
-    }
-
-    function contactName(instance, remoteParty) {
-        const target = normalizeParty(remoteParty);
-        const user = target.includes('@') ? target.split('@')[0] : target;
-        const contact = instance.contacts.find(item => {
-            const candidates = [item.sip_address, item.email, item.phone, item.mobile]
-                .filter(Boolean)
-                .map(normalizeParty);
-            return candidates.some(candidate => candidate === target || candidate === user);
-        });
-        return contact ? contactDisplayName(contact) : '';
-    }
-
-    function partyLabel(instance, remoteParty) {
-        return contactName(instance, remoteParty) || String(remoteParty || text(instance, 'unknown_party', 'Unknown caller'));
-    }
-
-    function avatarHue(label) {
-        const value = String(label || '');
-        let hash = 0;
-        for (let index = 0; index < value.length; index += 1) {
-            hash = (hash * 31 + value.charCodeAt(index)) >>> 0;
+    /* Runtime actions may throw or reject; either way the reason ends up in the phone's toast. */
+    function run(ui, action) {
+        try {
+            const result = action();
+            if (result && typeof result.catch === 'function') result.catch(error => fail(ui, error));
+        } catch (error) {
+            fail(ui, error);
         }
-        return hash % 360;
     }
 
-    function initialOf(label) {
-        const first = Array.from(String(label || '').trim())[0];
-        return first ? first.toUpperCase() : '?';
-    }
+    /* ---------- key tones ---------- */
 
-    function formatDuration(seconds) {
-        const value = Math.max(0, Number(seconds) || 0);
-        const hours = Math.floor(value / 3600);
-        const minutes = Math.floor((value % 3600) / 60);
-        const remainder = Math.floor(value % 60);
-        return hours
-            ? [hours, minutes, remainder].map(part => String(part).padStart(2, '0')).join(':')
-            : [minutes, remainder].map(part => String(part).padStart(2, '0')).join(':');
-    }
-
-    function callDuration(call) {
-        if (!call || !call.answered_at) return 0;
-        const end = call.ended_at ? new Date(call.ended_at).getTime() : Date.now();
-        return Math.max(0, Math.floor((end - new Date(call.answered_at).getTime()) / 1000));
-    }
-
-    function callTime(call) {
-        const value = new Date(call.started_at);
-        return Number.isNaN(value.getTime()) ? '' : value.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    }
-
-    function backspaceGlyph() {
-        return '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8.2 5h10.3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8.2L2 12l6.2-7z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m11 9.2 5.6 5.6m0-5.6L11 14.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
-    }
-
-    function ensureToneContext(instance) {
+    function ensureToneContext(ui) {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContextClass) return null;
-        if (!instance.toneContext) {
+        if (!AudioContextClass || ui.disposed) return null;
+        if (!ui.toneContext) {
             try {
-                instance.toneContext = new AudioContextClass();
+                ui.toneContext = new AudioContextClass();
             } catch (_) {
                 return null;
             }
         }
-        if (instance.toneContext.state === 'suspended') instance.toneContext.resume().catch(() => {});
-        return instance.toneContext;
+        if (ui.toneContext.state === 'suspended') ui.toneContext.resume().catch(() => {});
+        return ui.toneContext;
     }
 
-    function startKeyTone(instance, digit) {
-        const frequencies = dtmfFrequencies[digit];
-        const context = ensureToneContext(instance);
-        if (!frequencies || !context) return null;
-        stopKeyTone(instance);
+    function playTone(ui, frequencies, gainValue) {
+        const context = ensureToneContext(ui);
+        if (!context) return null;
         const gain = context.createGain();
         gain.gain.setValueAtTime(0, context.currentTime);
-        gain.gain.linearRampToValueAtTime(0.16, context.currentTime + 0.006);
+        gain.gain.linearRampToValueAtTime(gainValue, context.currentTime + 0.006);
         gain.connect(context.destination);
         const oscillators = frequencies.map(frequency => {
             const oscillator = context.createOscillator();
@@ -155,17 +70,14 @@
             oscillator.start();
             return oscillator;
         });
-        const tone = { gain, oscillators, timeout: null, startedAt: context.currentTime };
-        tone.timeout = setTimeout(() => stopKeyTone(instance, tone), 650);
-        instance.keyTone = tone;
-        return tone;
+        return { gain, oscillators, timeout: null, startedAt: context.currentTime };
     }
 
-    function stopKeyTone(instance, expectedTone) {
-        const tone = instance.keyTone;
-        const context = instance.toneContext;
-        if (!tone || (expectedTone && tone !== expectedTone) || !context) return;
-        instance.keyTone = null;
+    function stopKeyTone(ui, expected) {
+        const tone = ui.keyTone;
+        const context = ui.toneContext;
+        if (!tone || (expected && tone !== expected) || !context) return;
+        ui.keyTone = null;
         clearTimeout(tone.timeout);
         const stopAt = Math.max(context.currentTime + 0.02, tone.startedAt + 0.07);
         tone.gain.gain.cancelScheduledValues(context.currentTime);
@@ -178,519 +90,394 @@
         });
     }
 
-    function wireKeyTones(instance, button) {
-        button.addEventListener('pointerdown', () => {
-            if (button.disabled) return;
-            instance.keyToneFromPointer = true;
-            startKeyTone(instance, button.dataset.sipDigit);
+    function startKeyTone(ui, key, length) {
+        const frequencies = dtmfFrequencies[key];
+        if (!frequencies) return;
+        stopKeyTone(ui);
+        const tone = playTone(ui, frequencies, 0.16);
+        if (!tone) return;
+        ui.keyTone = tone;
+        tone.timeout = setTimeout(() => stopKeyTone(ui, tone), length || 650);
+    }
+
+    /* a short two-sided signal, scheduled ahead: the end of an own call */
+    function beep(ui, frequencies, seconds, gainValue, delay) {
+        const context = ensureToneContext(ui);
+        if (!context) return;
+        const start = context.currentTime + delay;
+        const gain = context.createGain();
+        gain.gain.setValueAtTime(0, start);
+        gain.gain.linearRampToValueAtTime(gainValue, start + 0.008);
+        gain.gain.setValueAtTime(gainValue, start + seconds - 0.02);
+        gain.gain.linearRampToValueAtTime(0, start + seconds);
+        gain.connect(context.destination);
+        frequencies.forEach(frequency => {
+            const oscillator = context.createOscillator();
+            oscillator.frequency.value = frequency;
+            oscillator.connect(gain);
+            oscillator.start(start);
+            oscillator.stop(start + seconds + 0.02);
         });
-        button.addEventListener('pointerup', () => stopKeyTone(instance));
-        button.addEventListener('pointerleave', () => {
-            instance.keyToneFromPointer = false;
-            stopKeyTone(instance);
-        });
-        button.addEventListener('pointercancel', () => {
-            instance.keyToneFromPointer = false;
-            stopKeyTone(instance);
-        });
     }
 
-    function callIdentity(call) {
-        if (!call) return '';
-        return 'call:' + String(call.id || [call.remote_party, call.started_at].join(':'));
-    }
+    /* ---------- missed badge ---------- */
 
-    function viewIdentity(instance, snapshot) {
-        return callIdentity(snapshot.call) || 'tab:' + (instance.tab || 'keypad');
-    }
-
-    function volumeValue(snapshot) {
-        const value = Number(snapshot && snapshot.preferences && snapshot.preferences.volume);
-        return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
-    }
-
-    function syncVolumeInput(input, value, instance) {
-        if (!input) return;
-        input.value = String(value);
-        input.setAttribute('aria-valuetext', `${Math.round(value * 100)} %`);
-    }
-
-    function captureViewState(instance) {
-        const active = document.activeElement;
-        const owned = !!(active && active !== document.body && instance.host.contains(active));
-        const focusNode = owned ? active.closest('[data-sip-focus-key]') : null;
-        const focusKey = focusNode && instance.host.contains(focusNode) ? focusNode.dataset.sipFocusKey : '';
-        let selection = null;
-        if (owned && active && typeof active.selectionStart === 'number') {
-            try {
-                selection = {
-                    start: active.selectionStart,
-                    end: active.selectionEnd,
-                    direction: active.selectionDirection || 'none'
-                };
-            } catch (_) {}
-        }
-        const scrollHost = instance.host.querySelector('.sip-phone-view, .sip-phone-active-call');
-        return {
-            key: instance.renderedViewKey || '',
-            owned,
-            focusKey,
-            selection,
-            scrollTop: scrollHost ? scrollHost.scrollTop : 0
-        };
-    }
-
-    function findFocusTarget(instance, key) {
-        if (!key) return null;
-        return Array.from(instance.host.querySelectorAll('[data-sip-focus-key]'))
-            .find(element => element.dataset.sipFocusKey === key) || null;
-    }
-
-    function focusElement(element) {
-        if (!element) return;
+    function seenMissed(ui) {
         try {
-            element.focus({ preventScroll: true });
+            return Math.max(ui.seenAt, Number(localStorage.getItem(SEEN_KEY)) || 0);
         } catch (_) {
-            element.focus();
+            return ui.seenAt;
         }
     }
 
-    function restoreViewState(instance, state, snapshot) {
-        if (!state.owned) return;
-        if (state.key && state.key === instance.renderedViewKey) {
-            const target = findFocusTarget(instance, state.focusKey);
-            if (target && !target.disabled) {
-                focusElement(target);
-                if (state.selection && typeof target.setSelectionRange === 'function') {
-                    try {
-                        target.setSelectionRange(state.selection.start, state.selection.end, state.selection.direction);
-                    } catch (_) {}
-                }
+    function markMissedSeen(ui, time) {
+        ui.seenAt = time;
+        try {
+            localStorage.setItem(SEEN_KEY, String(time));
+        } catch (_) {}
+    }
+
+    /* ---------- rendering ---------- */
+
+    function rebuildPeople(ui) {
+        const favorites = view().favoritesOf(ui.state);
+        const signature = ui.contactsVersion + '|' + JSON.stringify(favorites);
+        if (signature === ui.peopleSignature) return;
+        ui.peopleSignature = signature;
+        ui.people = people().build(ui.contacts, favorites);
+        if (ui.contactsLoaded) people().remember(ui.contacts, favorites);
+    }
+
+    function renderViews(ui) {
+        rebuildPeople(ui);
+        view().renderShell(ui);
+        view().renderDial(ui);
+        view().renderFavorites(ui);
+        view().renderList(ui);
+    }
+
+    function syncRetryTimer(ui) {
+        const wanted = view().renderRetry(ui) > 0;
+        if (wanted && !ui.retryTimer) {
+            ui.retryTimer = setInterval(() => syncRetryTimer(ui), 1000);
+        } else if (!wanted && ui.retryTimer) {
+            clearInterval(ui.retryTimer);
+            ui.retryTimer = null;
+        }
+    }
+
+    /* A new runtime error is told once; the call pane shows its own. */
+    function reportError(ui) {
+        const message = ui.state.error || '';
+        if (message === ui.lastError) return;
+        ui.lastError = message;
+        const covered = view().blockerOf(ui.state);
+        if (message && !ui.session && !(covered && covered.full)) view().toast(ui, message);
+    }
+
+    function render(ui, snapshot, atMount) {
+        if (ui.disposed || !ui.host.isConnected) return;
+        if (snapshot) ui.state = snapshot;
+        const callID = ui.state.call ? ui.state.call.id : '';
+        /* a call that arrives takes the whole phone */
+        if (callID && callID !== ui.callID) closeSheet(ui);
+        ui.callID = callID;
+        renderViews(ui);
+        calls().sync(ui, atMount);
+        /* a call that was just taken up has emptied the field */
+        view().renderDial(ui);
+        view().updateSheet(ui);
+        calls().syncInert(ui);
+        syncRetryTimer(ui);
+        reportError(ui);
+        calls().kick(ui);
+    }
+
+    const refresh = ui => render(ui, runtime().getState());
+
+    /* ---------- contacts ---------- */
+
+    async function loadContacts(ui) {
+        const request = ++ui.contactsRequest;
+        ui.contactsStatus = 'loading';
+        if (ui.listMode === 'contacts') view().renderList(ui);
+        let response = null;
+        let failed = false;
+        try {
+            response = await ui.context.api('/api/desktop/integrations/contacts');
+        } catch (_) {
+            failed = true;
+        }
+        if (request !== ui.contactsRequest || !alive(ui) || !ui.host.isConnected) return;
+        if (failed) {
+            ui.contactsStatus = 'error';
+        } else {
+            ui.contacts = Array.isArray(response) ? response : (response && Array.isArray(response.contacts) ? response.contacts : []);
+            ui.contactsLoaded = true;
+            ui.contactsStatus = 'ready';
+            ui.contactsVersion += 1;
+        }
+        renderViews(ui);
+        if (ui.session) calls().render(ui);
+    }
+
+    /* ---------- views ---------- */
+
+    function setView(ui, name) {
+        ui.view = name;
+        if (name !== 'keypad') setListMode(ui, name, true);
+        else renderViews(ui);
+    }
+
+    function setListMode(ui, mode, fromNav) {
+        ui.listMode = mode;
+        if (!fromNav && ui.view !== 'keypad') ui.view = mode;
+        renderViews(ui);
+        if (mode === 'contacts') loadContacts(ui);
+    }
+
+    function focusSearch(ui) {
+        if (!view().isWide(ui) && ui.view === 'keypad') setView(ui, ui.listMode);
+        ui.el.search.focus({ preventScroll: true });
+    }
+
+    /* ---------- calling ---------- */
+
+    function flightSource(node) {
+        const avatar = node && node.querySelector('.sip-av');
+        if (!avatar) return null;
+        const holder = node.matches('[data-sip-focus]') ? node : node.querySelector('[data-sip-focus]');
+        return { node: avatar, rect: avatar.getBoundingClientRect(), key: holder ? holder.dataset.sipFocus : '' };
+    }
+
+    function preparing(ui) {
+        const state = ui.state;
+        return !!(ui.pending || state.call || state.dialing || state.phase === 'preparing');
+    }
+
+    function dial(ui, number, from) {
+        if (preparing(ui) || !number) return;
+        if (!view().canDial(ui.state)) {
+            view().toast(ui, view().refusal(ui));
+            return;
+        }
+        view().closeMenu(ui, false);
+        ui.flight = flightSource(from);
+        ui.pending = 'dial';
+        const done = () => {
+            ui.pending = '';
+            ui.flight = null;
+            if (alive(ui)) refresh(ui);
+        };
+        const failed = error => {
+            done();
+            /* a dial that got as far as the call pane shows its reason there */
+            if (!(ui.session && ui.session.result)) fail(ui, error);
+        };
+        let started;
+        try {
+            started = runtime().dial(number);
+        } catch (error) {
+            failed(error);
+            return;
+        }
+        refresh(ui);
+        Promise.resolve(started).then(done, failed);
+    }
+
+    /* The green button: with a number it calls, with an empty field it first puts in the number dialled last. */
+    function dialPress(ui) {
+        const target = view().currentTarget(ui);
+        if (!target) {
+            const last = view().lastNumber(ui);
+            if (last) setTarget(ui, last);
+            else view().toast(ui, ui.text('error_target_required', 'Enter a SIP number or name.'));
+            return;
+        }
+        const first = ui.matches[0];
+        const chip = first && target.person && first.person.key === target.person.key ? ui.el.matches.querySelector('[data-sip-match="0"]') : null;
+        dial(ui, target.number, chip);
+    }
+
+    function answer(ui) {
+        const state = ui.state;
+        const call = state.call;
+        if (!call || call.direction !== 'inbound' || call.state !== 'ringing') return;
+        if (ui.pending || state.phase === 'preparing' || calls().isRouted(ui)) return;
+        ui.pending = 'answer';
+        const done = () => {
+            ui.pending = '';
+            if (alive(ui)) refresh(ui);
+        };
+        const failed = error => {
+            done();
+            fail(ui, error);
+        };
+        let started;
+        try {
+            started = runtime().answer();
+        } catch (error) {
+            failed(error);
+            return;
+        }
+        refresh(ui);
+        Promise.resolve(started).then(done, failed);
+    }
+
+    /* Leaves the result view; the runtime forgets the call. */
+    function finishResult(ui) {
+        if (!ui.session || !ui.session.result) return;
+        calls().close(ui);
+        run(ui, () => runtime().dismissLastCall?.());
+    }
+
+    /* The countdown ran out here. Another phone may still be looking at the result, under its own countdown. */
+    function expireResult(ui) {
+        const key = ui.session && ui.session.resultKey;
+        calls().close(ui);
+        const watched = Array.from(instances.values()).some(other => other !== ui && other.session && other.session.resultKey === key && calls().visible(other));
+        if (!watched) run(ui, () => runtime().dismissLastCall?.());
+    }
+
+    function callAgain(ui) {
+        const session = ui.session;
+        if (!session || !session.result || ui.pending) return;
+        const number = session.remote;
+        if (!view().canDial(ui.state)) {
+            view().toast(ui, view().refusal(ui));
+            return;
+        }
+        /* the pane stays open while the old result makes way for the new call */
+        ui.holdCall = true;
+        run(ui, () => runtime().dismissLastCall?.());
+        ui.holdCall = false;
+        dial(ui, number, null);
+    }
+
+    function toggleMute(ui) {
+        const session = ui.session;
+        if (!session || session.result || session.phase === 'incoming' || calls().isObserver(ui)) return;
+        run(ui, () => runtime().setMuted(!ui.state.muted));
+    }
+
+    function toggleKeys(ui) {
+        const session = ui.session;
+        if (!session || session.result || calls().isObserver(ui)) return;
+        if (session.phase !== 'active' || !ui.state.call || ui.state.call.state !== 'active') {
+            view().toast(ui, ui.text('keys_wait', 'Keys work once the call is answered'));
+            return;
+        }
+        session.keypad = !session.keypad;
+        session.audio = null;
+        calls().render(ui);
+    }
+
+    /* ---------- keys and the number ---------- */
+
+    function setTarget(ui, value) {
+        ui.target = value;
+        view().renderDial(ui);
+    }
+
+    function sendKey(ui, key, silent) {
+        const session = ui.session;
+        const call = ui.state.call;
+        if (!session || session.result || session.phase !== 'active' || !call || call.state !== 'active' || calls().isObserver(ui)) return;
+        session.digits += key;
+        calls().render(ui);
+        if (!silent) startKeyTone(ui, key, 140);
+        run(ui, () => runtime().sendDTMF(key));
+    }
+
+    function typeKey(ui, key, silent) {
+        if (ui.session) {
+            sendKey(ui, key, silent);
+            return;
+        }
+        if (ui.target.length >= MAX_TARGET) return;
+        setTarget(ui, ui.target + key);
+        if (!silent) startKeyTone(ui, key, 140);
+        if (dtmfFrequencies[key]) view().pluck(ui, dtmfFrequencies[key]);
+    }
+
+    function eraseKey(ui) {
+        setTarget(ui, ui.target.slice(0, -1));
+    }
+
+    /* ---------- favourites ---------- */
+
+    function storeFavorites(ui, favorites) {
+        run(ui, () => runtime().setPreferences({ favorites }));
+        /* a runtime that answers without an event still has to show the change */
+        refresh(ui);
+    }
+
+    function dropFavorite(ui, person, number) {
+        const same = people().sameNumber;
+        return view().favoritesOf(ui.state).filter(item => person
+            ? !person.nums.some(num => same(num.value, item.target))
+            : !same(item.target, number));
+    }
+
+    function toggleFavorite(ui, person, number) {
+        const V = view();
+        const favorite = V.isFavorite(ui, number, person);
+        const name = person ? person.name : V.displayNumber(number);
+        let next;
+        if (favorite) {
+            next = dropFavorite(ui, person, number);
+        } else {
+            if (V.favoritesOf(ui.state).length >= V.MAX_FAVORITES) {
+                V.toast(ui, ui.text('favorites_limit', 'A maximum of 24 favorites is supported.'));
+                return;
             }
-            const scrollHost = instance.host.querySelector('.sip-phone-view, .sip-phone-active-call');
-            if (scrollHost) scrollHost.scrollTop = state.scrollTop;
+            const typed = number && (!person || person.nums.some(num => people().sameNumber(num.value, number)));
+            next = V.favoritesOf(ui.state).concat({ target: typed ? number : person.nums[0].value, label: name });
+        }
+        storeFavorites(ui, next);
+        V.toast(ui, favorite
+            ? ui.text('favorite_removed', '{name} removed from favorites', { name })
+            : ui.text('favorite_added', '{name} is now a favorite', { name }));
+    }
+
+    function addFavorite(ui) {
+        const target = view().currentTarget(ui);
+        if (!target) {
+            setView(ui, 'contacts');
+            view().toast(ui, ui.text('favorite_pick', 'Tap the star next to a person'));
+            if (window.matchMedia('(hover: hover)').matches) focusSearch(ui);
             return;
         }
-        const wasCall = state.key.startsWith('call:');
-        const isCall = !!snapshot.call;
-        if (wasCall === isCall) return;
-        const incoming = isCall && snapshot.call.direction === 'inbound' && snapshot.call.state === 'ringing' && !snapshot.observer;
-        const fallback = isCall
-            ? (incoming ? '[data-sip-phone-action="answer"]' : '[data-sip-focus-key="call-status"]')
-            : '[data-sip-phone-action="dial"]';
-        focusElement(instance.host.querySelector(fallback));
+        if (view().isFavorite(ui, target.number, target.person)) view().toast(ui, ui.text.shared('saved', 'Saved'));
+        else toggleFavorite(ui, target.person, target.number);
     }
 
-    function cancelLongPress(instance) {
-        if (!instance.longPress) return;
-        clearTimeout(instance.longPress.timer);
-        instance.longPress = null;
+    function favoriteAt(ui, button) {
+        const entries = people().favorites(ui.people, view().favoritesOf(ui.state));
+        return entries[Number(button.dataset.sipFavorite)] || null;
     }
 
-    function render(instance, snapshot) {
-        if (!instance.host || !instance.host.isConnected) return;
-        const appState = snapshot.appState || {};
-        const status = appState.status || {};
-        const call = snapshot.call;
-        const capabilities = appState.capabilities || {};
-        const viewState = captureViewState(instance);
-        const nextViewKey = viewIdentity(instance, snapshot);
-        const nextCallID = call ? String(call.id || '') : '';
-        if (nextCallID !== instance.callID) {
-            instance.keypadOpen = false;
-            instance.callID = nextCallID;
-        }
-        instance.snapshot = snapshot;
-        instance.renderedViewKey = nextViewKey;
-        if (instance.suppressVolumeRender) {
-            syncVolumeInput(instance.host.querySelector('[data-sip-phone="volume"]'), volumeValue(snapshot), instance);
-            return;
-        }
-        cancelLongPress(instance);
-        stopKeyTone(instance);
-        instance.keyToneFromPointer = false;
-        instance.host.innerHTML = `
-            <div class="sip-phone ${call ? 'has-call' : ''} ${call && call.state === 'ringing' ? 'is-ringing' : ''}">
-                <div class="sip-phone-audio-viz" aria-hidden="true">
-                    <div class="sip-phone-viz-ring sip-phone-viz-mic"></div>
-                    <div class="sip-phone-viz-ring sip-phone-viz-speaker"></div>
-                </div>
-                <div class="sip-phone-device">
-                    <span class="sip-phone-hw sip-phone-hw-mute" aria-hidden="true"></span>
-                    <span class="sip-phone-hw sip-phone-hw-vol-up" aria-hidden="true"></span>
-                    <span class="sip-phone-hw sip-phone-hw-vol-down" aria-hidden="true"></span>
-                    <span class="sip-phone-hw sip-phone-hw-power" aria-hidden="true"></span>
-                    <div class="sip-phone-screen-clip">
-                        <div class="sip-phone-screen">
-                            <div class="sip-phone-wallpaper"></div>
-                            ${renderStatusBar(instance, status, call)}
-                            ${call ? renderActiveCall(instance, snapshot) : renderViews(instance, snapshot, capabilities, status)}
-                            <div class="sip-phone-glare" aria-hidden="true"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>`;
-        wireEvents(instance);
-        syncVolumeInput(instance.host.querySelector('[data-sip-phone="volume"]'), volumeValue(snapshot), instance);
-        updateDuration(instance);
-        restoreViewState(instance, viewState, snapshot);
+    function favoriteMenu(ui, button, x, y) {
+        const entry = favoriteAt(ui, button);
+        if (!entry) return;
+        const rect = button.getBoundingClientRect();
+        view().openMenu(ui, x || rect.left, y || rect.bottom, [
+            { icon: 'phone', label: ui.text('call', 'Call'), action: () => dial(ui, entry.target, button.isConnected ? button : null) },
+            { icon: 'copy', label: ui.text('copy_number', 'Copy number'), action: () => copy(ui, entry.target) },
+            { icon: 'x', label: ui.text('favorite_remove', 'Remove from favorites'), action: () => removeFavorite(ui, entry) }
+        ]);
     }
 
-    function renderStatusBar(instance, status, call) {
-        const level = !status.enabled ? 0 : (status.registered ? 4 : 1);
-        return `<header class="sip-phone-statusbar">
-            <span class="sip-phone-clock" data-sip-phone-clock>${instance.context.esc(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</span>
-            <div class="sip-phone-island">${call
-                ? `<span class="sip-phone-island-live" aria-hidden="true"><span class="sip-phone-island-pulse"></span><span class="sip-phone-island-label">${instance.context.esc(partyLabel(instance, call.remote_party))}</span></span>`
-                : '<span class="sip-phone-island-camera" aria-hidden="true"></span>'}</div>
-            <span class="sip-phone-status-right">
-                <span class="sip-phone-signal" aria-hidden="true">${[1, 2, 3, 4].map(bar => `<i class="${bar <= level ? 'is-on' : ''}"></i>`).join('')}</span>
-                <span class="sip-phone-carrier">${instance.context.esc(text(instance, 'carrier', 'AuraGo'))}</span>
-                <span class="sip-phone-battery" aria-hidden="true"><i></i></span>
-            </span>
-        </header>`;
+    function removeFavorite(ui, entry) {
+        const name = (entry.person && !entry.person.only && entry.person.name) || entry.label || view().displayNumber(entry.target);
+        storeFavorites(ui, view().favoritesOf(ui.state).filter(item => !people().sameNumber(item.target, entry.target)));
+        view().toast(ui, ui.text('favorite_removed', '{name} removed from favorites', { name }));
     }
 
-    function renderViews(instance, snapshot, capabilities, status) {
-        const tab = instance.tab || 'keypad';
-        let view;
-        if (tab === 'favorites') view = renderFavoritesView(instance, (snapshot.preferences || {}).favorites || []);
-        else if (tab === 'recents') view = renderHistory(instance, (snapshot.appState || {}).recent_calls || []);
-        else if (tab === 'contacts') view = renderContactsView(instance);
-        else if (tab === 'settings') view = renderSettingsView(instance, snapshot, status);
-        else view = renderKeypadView(instance, snapshot, capabilities, status);
-        return `<div class="sip-phone-views" id="${instance.domID}-panel" role="tabpanel" aria-labelledby="${instance.domID}-tab-${tab}" tabindex="0"${focusAttribute(instance, 'panel:' + tab)}>${view}</div>
-            ${renderTabBar(instance, tab)}
-            <div class="sip-phone-home" aria-hidden="true"></div>`;
-    }
+    /* ---------- copy and menus ---------- */
 
-    function renderTabBar(instance, active) {
-        const tabs = [
-            ['favorites', 'star', 'F', text(instance, 'favorites', 'Favorites')],
-            ['recents', 'clock', 'R', text(instance, 'tab_recents', 'Recents')],
-            ['contacts', 'users', 'C', text(instance, 'contacts', 'Contacts')],
-            ['keypad', 'grid', 'K', text(instance, 'keypad', 'Keypad')],
-            ['settings', 'settings', 'S', text(instance, 'settings', 'Settings')]
-        ];
-        return `<nav class="sip-phone-tabbar" role="tablist" aria-label="${instance.context.esc(text(instance, 'app_name', 'Phone'))}">${tabs.map(([id, icon, fallback, label]) => `
-            <button type="button" id="${instance.domID}-tab-${id}" data-sip-tab="${id}"${focusAttribute(instance, 'tab:' + id)} class="${id === active ? 'is-active' : ''}" role="tab" aria-selected="${id === active}" aria-controls="${instance.domID}-panel" tabindex="${id === active ? '0' : '-1'}">
-                ${instance.context.iconMarkup(icon, fallback, 'sip-phone-glyph', 22)}<span>${instance.context.esc(label)}</span>
-            </button>`).join('')}
-        </nav>`;
-    }
-
-    function setupBlocker(instance, snapshot) {
-        const appState = snapshot.appState || {};
-        const blockers = appState.blockers || [];
-        if (!snapshot.secureContext) return ['insecure_context', text(instance, 'insecure_context', 'Open AuraGo over HTTPS or localhost to use the microphone.')];
-        if (blockers.includes('disabled')) return ['disabled', text(instance, 'disabled_detail', 'Enable the SIP endpoint before using the phone.')];
-        if (blockers.includes('readonly')) return ['readonly', text(instance, 'readonly_detail', 'SIP is in read-only mode. Calling controls are disabled.')];
-        if (blockers.includes('browser_media_disabled')) return ['browser_media_disabled', text(instance, 'browser_media_disabled_detail', 'Enable browser media for the Virtual Desktop phone.')];
-        if (blockers.includes('browser_media_restart_required')) return ['browser_media_restart_required', text(instance, 'browser_media_restart_required_detail', 'Restart AuraGo to apply the saved browser media settings.')];
-        if (blockers.includes('outbound_policy_migration_required')) return ['outbound_policy_migration_required', text(instance, 'outbound_policy_migration_required_detail', 'Replace legacy wildcard outbound rules with exact destinations in SIP settings.')];
-        if (blockers.includes('not_registered')) return ['not_registered', text(instance, 'not_registered_detail', 'The SIP account is not registered yet. Check the account and PBX connection.')];
-        if (blockers.includes('outbound_disabled')) return ['outbound_disabled', text(instance, 'outbound_disabled_detail', 'Outgoing calls are not enabled or no allowed destinations are configured.')];
-        return null;
-    }
-
-    function renderKeypadView(instance, snapshot, capabilities, status) {
-        const blocker = setupBlocker(instance, snapshot);
-        const disabled = blocker || !capabilities.dial;
-        const preparing = snapshot.phase === 'preparing' && !disabled;
-        const registered = !!status.registered;
-        const favorites = (snapshot.preferences || {}).favorites || [];
-        const saved = favorites.some(item => normalizeParty(item.target) === normalizeParty(instance.target));
-        const state = status.enabled
-            ? (registered ? text(instance, 'registered', 'Registered') : text(instance, 'not_registered', 'Not registered'))
-            : text(instance, 'disabled', 'Disabled');
-        return `<section class="sip-phone-view sip-phone-view-keypad">
-            <div class="sip-phone-account-pill"><span class="sip-phone-status-dot ${registered ? 'is-ready' : ''}" aria-hidden="true"></span><span>${instance.context.esc(state)}</span></div>
-            ${blocker ? `<div class="sip-phone-blocker" data-blocker="${instance.context.esc(blocker[0])}" role="status">
-                <strong>${instance.context.esc(text(instance, 'unavailable', 'Calling is unavailable'))}</strong>
-                <span>${instance.context.esc(blocker[1])}</span>
-                <a href="/config#sip" target="_blank" rel="noopener">${instance.context.esc(text(instance, 'open_configuration', 'Open Configuration → SIP Phone'))}</a>
-            </div>` : ''}
-            ${snapshot.error ? `<div class="sip-phone-inline-error" role="alert">${instance.context.esc(snapshot.error)}</div>` : ''}
-            <div class="sip-phone-target">
-                <button type="button" data-sip-phone-action="favorite"${focusAttribute(instance, 'favorite')} class="${saved ? 'is-saved' : ''}" aria-label="${instance.context.esc(text(instance, 'add_favorite', 'Add to favorites'))}" aria-pressed="${saved}" title="${instance.context.esc(saved ? sharedText(instance, 'saved', 'Saved') : text(instance, 'add_favorite', 'Add to favorites'))}" ${disabled ? 'disabled' : ''}>${instance.context.iconMarkup('star', 'F', 'sip-phone-glyph', 15)}</button>
-                <input type="text" data-sip-phone="target"${focusAttribute(instance, 'target')} value="${instance.context.esc(instance.target)}"
-                    aria-label="${instance.context.esc(text(instance, 'dial_prompt', 'Enter a SIP number or name'))}"
-                    placeholder="${instance.context.esc(text(instance, 'target_placeholder', 'SIP number or name'))}"
-                    inputmode="text" autocapitalize="off" enterkeyhint="dial" autocomplete="off" spellcheck="false" ${disabled ? 'disabled' : ''}>
-                <button type="button" data-sip-phone-action="clear"${focusAttribute(instance, 'clear')} aria-label="${instance.context.esc(text(instance, 'clear', 'Clear'))}" ${disabled ? 'disabled' : ''}>×</button>
-            </div>
-            ${renderKeypad(instance, disabled, false)}
-            <div class="sip-phone-call-row">
-                <span aria-hidden="true"></span>
-                <button type="button" class="sip-phone-call-button${preparing ? ' is-preparing' : ''}" data-sip-phone-action="dial"${focusAttribute(instance, 'dial')} aria-busy="${preparing}" aria-disabled="${preparing || !!disabled}" ${disabled ? 'disabled' : ''}>
-                    ${instance.context.iconMarkup('phone', 'P', 'sip-phone-glyph', 30)}
-                    <span>${instance.context.esc(text(instance, preparing ? 'preparing' : 'call', preparing ? 'Preparing…' : 'Call'))}</span>
-                </button>
-                <button type="button" class="sip-phone-backspace" data-sip-phone-action="backspace"${focusAttribute(instance, 'backspace')} aria-label="${instance.context.esc(text(instance, 'backspace', 'Delete'))}" ${disabled ? 'disabled' : ''}>${backspaceGlyph()}</button>
-            </div>
-            ${blocker ? '' : `<p class="sip-phone-ready">${instance.context.esc(disabled ? text(instance, 'unavailable', 'Calling is unavailable') : text(instance, 'ready', 'Ready to call'))}</p>`}
-        </section>`;
-    }
-
-    function renderKeypad(instance, disabled, compact) {
-        return `<div class="sip-phone-keypad ${compact ? 'is-compact' : ''}">
-            ${dialKeys.map(([digit, letters]) => `<button type="button" data-sip-digit="${digit}"${focusAttribute(instance, 'digit:' + digit)} ${disabled ? 'disabled' : ''}>
-                <strong>${digit}</strong><small>${letters || '&nbsp;'}</small>
-            </button>`).join('')}
-        </div>`;
-    }
-
-    function renderFavoritesView(instance, favorites) {
-        return `<section class="sip-phone-view sip-phone-view-favorites">
-            <div class="sip-phone-view-header"><h2>${instance.context.esc(text(instance, 'favorites', 'Favorites'))}</h2><span class="sip-phone-count-badge">${favorites.length}/24</span></div>
-            <div class="sip-phone-favorite-list">
-                ${favorites.length
-                    ? favorites.map((favorite, index) => {
-                        const label = String(favorite.label || favorite.target);
-                        return `<button type="button" data-sip-favorite="${index}"${focusAttribute(instance, 'favorite:' + normalizeParty(favorite.target))} title="${instance.context.esc(favorite.target)}">
-                        <span class="sip-phone-avatar" style="--sip-hue:${avatarHue(label)}" aria-hidden="true">${instance.context.esc(initialOf(label))}</span>
-                        <span><strong>${instance.context.esc(label)}</strong><small>${instance.context.esc(favorite.target)}</small></span>
-                        <span aria-hidden="true">${instance.context.iconMarkup('phone', 'P', 'sip-phone-glyph', 14)}</span>
-                    </button>`;
-                    }).join('')
-                    : emptyStateMarkup(instance, 'star', text(instance, 'favorites', 'Favorites'), text(instance, 'favorites_empty', 'Save frequently used numbers for one-click calling.'))}
-            </div>
-        </section>`;
-    }
-
-    function contactEntries(instance) {
-        const entries = [];
-        (instance.contacts || []).forEach(contact => {
-            const name = contactDisplayName(contact);
-            if (!name) return;
-            [['phone', text(instance, 'phone_label', 'Phone')], ['mobile', text(instance, 'mobile_label', 'Mobile')]].forEach(([field, label]) => {
-                const number = String(contact[field] || '').trim();
-                if (number) entries.push({ name, number, label });
-            });
-        });
-        return entries;
-    }
-
-    function contactsViewState(instance, entries, query, visible) {
-        const visibleCount = Array.isArray(visible) ? visible.length : (Number(visible) || 0);
-        if (instance.contactsStatus === 'loading' || instance.contactsStatus === 'idle') return 'loading';
-        if (instance.contactsStatus === 'error') return 'error';
-        if (instance.contactsStatus === 'ready') {
-            if (!entries.length) return 'empty';
-            if (query && !visibleCount) return 'no-results';
-        }
-        return 'ready';
-    }
-
-    function renderContactsView(instance) {
-        const entries = contactEntries(instance);
-        const query = String(instance.contactSearch || '').trim().toLowerCase();
-        const visible = entries.filter(entry => !query || (entry.name + ' ' + entry.number).toLowerCase().includes(query));
-        const loading = instance.contactsStatus === 'loading' || instance.contactsStatus === 'idle';
-        const failed = instance.contactsStatus === 'error';
-        const searchDisabled = !instance.contactsLoaded && entries.length === 0;
-        const clearAction = `<button type="button" data-sip-phone-action="clear-contact-search" data-sip-contact-clear${focusAttribute(instance, 'clear-contact-search')}>${instance.context.esc(sharedText(instance, 'clear', 'Clear'))}</button>`;
-        return `<section class="sip-phone-view sip-phone-view-contacts" data-sip-contacts-state="${contactsViewState(instance, entries, query, visible)}">
-            <div class="sip-phone-view-header"><h2>${instance.context.esc(text(instance, 'contacts', 'Contacts'))}</h2><span class="sip-phone-count-badge" data-sip-contact-count>${visible.length}${query ? '/' + entries.length : ''}</span></div>
-            <input type="text" class="sip-phone-contact-search" data-sip-phone="contact-search"${focusAttribute(instance, 'contact-search')} value="${instance.context.esc(instance.contactSearch)}"
-                aria-label="${instance.context.esc(text(instance, 'contacts_search', 'Search contacts'))}"
-                placeholder="${instance.context.esc(text(instance, 'contacts_search', 'Search contacts'))}"
-                autocomplete="off" spellcheck="false" ${searchDisabled ? 'disabled' : ''}>
-            ${loading ? `<div class="sip-phone-contact-notice is-loading" role="status"><span class="sip-phone-spinner" aria-hidden="true"></span><span>${instance.context.esc(sharedText(instance, 'loading', 'Loading...'))}</span></div>` : ''}
-            ${failed ? `<div class="sip-phone-contact-notice is-error" role="alert"><span>${instance.context.esc(sharedText(instance, 'load_failed', 'Could not load this view.'))}</span><button type="button" data-sip-phone-action="retry-contacts" data-sip-contact-retry${focusAttribute(instance, 'retry-contacts')}>${instance.context.esc(sharedText(instance, 'retry', 'Retry'))}</button></div>` : ''}
-            <div class="sip-phone-contact-list" aria-busy="${loading}">
-                ${entries.map(entry => `<button type="button" data-sip-contact-dial="${instance.context.esc(entry.number)}" data-sip-contact-search="${instance.context.esc((entry.name + ' ' + entry.number).toLowerCase())}"${focusAttribute(instance, 'contact:' + normalizeParty(entry.number) + ':' + entry.name)} title="${instance.context.esc(entry.number)}"${query && !(entry.name + ' ' + entry.number).toLowerCase().includes(query) ? ' hidden' : ''}>
-                    <span class="sip-phone-avatar" style="--sip-hue:${avatarHue(entry.name)}" aria-hidden="true">${instance.context.esc(initialOf(entry.name))}</span>
-                    <span><strong>${instance.context.esc(entry.name)}</strong><small>${instance.context.esc(entry.label)} · ${instance.context.esc(entry.number)}</small></span>
-                    <span aria-hidden="true">${instance.context.iconMarkup('phone', 'P', 'sip-phone-glyph', 14)}</span>
-                </button>`).join('')}
-            </div>
-            ${emptyStateMarkup(instance, 'users', text(instance, 'contacts', 'Contacts'), text(instance, 'contacts_empty', 'No contacts with a phone number yet.'), '', !(instance.contactsStatus === 'ready' && !query && entries.length === 0), 'base')}
-            ${emptyStateMarkup(instance, 'search', text(instance, 'contacts', 'Contacts'), text(instance, 'contacts_no_results', 'No contacts match your search.'), clearAction, !(instance.contactsStatus === 'ready' && entries.length > 0 && !!query && visible.length === 0), 'no-results')}
-        </section>`;
-    }
-
-    function applyContactFilter(instance) {
-        const input = instance.host.querySelector('[data-sip-phone="contact-search"]');
-        if (!input) return;
-        const query = String(input.value || '').trim().toLowerCase();
-        instance.contactSearch = input.value || '';
-        const entries = contactEntries(instance);
-        let visibleCount = 0;
-        instance.host.querySelectorAll('[data-sip-contact-dial]').forEach(row => {
-            const visible = !query || (row.dataset.sipContactSearch || '').includes(query);
-            row.hidden = !visible;
-            if (visible) visibleCount += 1;
-        });
-        const count = instance.host.querySelector('[data-sip-contact-count]');
-        if (count) count.textContent = `${visibleCount}${query ? '/' + entries.length : ''}`;
-        const section = instance.host.querySelector('[data-sip-contacts-state]');
-        if (section) section.dataset.sipContactsState = contactsViewState(instance, entries, query, visibleCount);
-        const empty = instance.host.querySelector('[data-sip-contact-empty]');
-        const noResults = instance.host.querySelector('[data-sip-contact-empty="no-results"]');
-        if (empty) empty.hidden = !(instance.contactsStatus === 'ready' && !query && entries.length === 0);
-        if (noResults) noResults.hidden = !(instance.contactsStatus === 'ready' && entries.length > 0 && !!query && visibleCount === 0);
-    }
-
-    function renderSettingsView(instance, snapshot, status) {
-        const preferences = snapshot.preferences || {};
-        const inputs = snapshot.devices.inputs || [];
-        const outputs = snapshot.devices.outputs || [];
-        const registered = !!status.registered;
-        const state = status.enabled
-            ? (registered ? text(instance, 'registered', 'Registered') : text(instance, 'not_registered', 'Not registered'))
-            : text(instance, 'disabled', 'Disabled');
-        return `<section class="sip-phone-view sip-phone-view-settings">
-            <div class="sip-phone-view-header"><h2>${instance.context.esc(text(instance, 'settings', 'Settings'))}</h2></div>
-            <div class="sip-phone-card">
-                <h3>${instance.context.esc(text(instance, 'account', 'Account'))}</h3>
-                <div class="sip-phone-account-row">
-                    <span class="sip-phone-status-dot ${registered ? 'is-ready' : ''}" aria-hidden="true"></span>
-                    <div><strong>${instance.context.esc(state)}</strong>
-                        <small>${instance.context.esc(status.enabled ? (status.bind_address || '') : text(instance, 'configure_hint', 'Configure SIP to start calling.'))}</small>
-                    </div>
-                </div>
-            </div>
-            <div class="sip-phone-card">
-                <h3>${instance.context.esc(text(instance, 'devices', 'Devices'))}</h3>
-                <label class="sip-phone-row">
-                    <span class="sip-phone-device-icon">${instance.context.iconMarkup('microphone', 'M', 'sip-phone-glyph', 16)}</span>
-                    <span><strong>${instance.context.esc(text(instance, 'microphone', 'Microphone'))}</strong>
-                        <select data-sip-phone="input-device"${focusAttribute(instance, 'input-device')} aria-label="${instance.context.esc(text(instance, 'microphone', 'Microphone'))}">
-                            <option value="">${instance.context.esc(text(instance, 'system_default', 'System default'))}</option>
-                            ${inputs.map((device, index) => `<option value="${instance.context.esc(device.deviceId)}" ${device.deviceId === preferences.input_device ? 'selected' : ''}>${instance.context.esc(device.label || text(instance, 'microphone_number', 'Microphone {number}', { number: index + 1 }))}</option>`).join('')}
-                        </select>
-                    </span>
-                </label>
-                <label class="sip-phone-row">
-                    <span class="sip-phone-device-icon">${instance.context.iconMarkup('audio-player', 'S', 'sip-phone-glyph', 16)}</span>
-                    <span><strong>${instance.context.esc(text(instance, 'speaker', 'Speaker'))}</strong>
-                        ${snapshot.sinkSelectionSupported
-                            ? `<select data-sip-phone="output-device"${focusAttribute(instance, 'output-device')} aria-label="${instance.context.esc(text(instance, 'speaker', 'Speaker'))}">
-                                <option value="">${instance.context.esc(text(instance, 'system_default', 'System default'))}</option>
-                                ${outputs.map((device, index) => `<option value="${instance.context.esc(device.deviceId)}" ${device.deviceId === preferences.output_device ? 'selected' : ''}>${instance.context.esc(device.label || text(instance, 'speaker_number', 'Speaker {number}', { number: index + 1 }))}</option>`).join('')}
-                            </select>`
-                            : `<small>${instance.context.esc(text(instance, 'speaker_browser_default', 'Browser default output'))}</small>`}
-                    </span>
-                </label>
-                <label class="sip-phone-row sip-phone-ringtone">
-                    <span class="sip-phone-device-icon">${instance.context.iconMarkup('audio', 'R', 'sip-phone-glyph', 16)}</span>
-                    <span><strong>${instance.context.esc(text(instance, 'ringtone', 'Ringtone'))}</strong>
-                        <input type="checkbox" data-sip-phone="ringtone"${focusAttribute(instance, 'ringtone')} ${preferences.ringtone_enabled !== false ? 'checked' : ''}>
-                    </span>
-                </label>
-            </div>
-            <div class="sip-phone-card">
-                <a class="sip-phone-settings-link" href="/config#sip" target="_blank" rel="noopener"${focusAttribute(instance, 'open-configuration')}>
-                    <span>${instance.context.esc(text(instance, 'open_configuration', 'Open Configuration → SIP Phone'))}</span>
-                    ${instance.context.iconMarkup('settings', 'S', 'sip-phone-glyph', 16)}
-                </a>
-            </div>
-        </section>`;
-    }
-
-    function renderActiveCall(instance, snapshot) {
-        const call = snapshot.call;
-        const name = partyLabel(instance, call.remote_party);
-        const subtitle = name === call.remote_party ? '' : call.remote_party;
-        const status = call.direction === 'outbound' && call.state === 'ringing'
-            ? text(instance, 'outgoing_ringing', 'The other phone is ringing')
-            : call.direction === 'outbound' && call.state === 'connecting'
-                ? text(instance, 'calling', 'Calling…')
-                : call.state === 'ringing'
-                    ? text(instance, 'incoming_title', 'Incoming call')
-                    : text(instance, 'call_active', 'Call active');
-        const incomingRinging = call.direction === 'inbound' && call.state === 'ringing' && !snapshot.observer;
-        const preparing = snapshot.phase === 'preparing';
-        const callActive = call.state === 'active';
-        return `<div class="sip-phone-active-call">
-            ${snapshot.observer ? `<div class="sip-phone-observer" role="status">${instance.context.esc(text(instance, 'observer_mode', 'This tab cannot take over the call audio. You can still hang up here.'))}</div>` : ''}
-            ${snapshot.error ? `<div class="sip-phone-inline-error" role="alert">${instance.context.esc(snapshot.error)}</div>` : ''}
-            ${snapshot.audioPlaybackBlocked ? `<div class="sip-phone-audio-gate" role="status">
-                <span>${instance.context.esc(text(instance, 'audio_blocked', 'The browser blocked call audio.'))}</span>
-                <button type="button" data-sip-phone-action="enable-audio"${focusAttribute(instance, 'enable-audio')}>${instance.context.esc(text(instance, 'enable_audio', 'Enable sound'))}</button>
-            </div>` : ''}
-            <div class="sip-phone-call-avatar" style="--sip-hue:${avatarHue(name)}" aria-hidden="true">${instance.context.esc(initialOf(name))}</div>
-            <p aria-live="polite"><span data-sip-focus-key="call-status" tabindex="-1">${instance.context.esc(status)}</span></p>
-            <h1>${instance.context.esc(name)}</h1>
-            ${subtitle ? `<span>${instance.context.esc(subtitle)}</span>` : ''}
-            ${call.answered_at ? `<time data-sip-phone-duration>${formatDuration(callDuration(call))}</time>` : ''}
-            ${incomingRinging ? `<div class="sip-phone-call-actions">
-                <button type="button" class="sip-phone-call-action sip-phone-decline" data-sip-phone-action="reject"${focusAttribute(instance, 'reject')}>
-                    <span aria-hidden="true">${instance.context.iconMarkup('phone', 'P', 'sip-phone-glyph', 27)}</span><span>${instance.context.esc(text(instance, 'reject', 'Reject'))}</span>
-                </button>
-                <button type="button" class="sip-phone-call-action sip-phone-answer${preparing ? ' is-preparing' : ''}" data-sip-phone-action="answer"${focusAttribute(instance, 'answer')} aria-busy="${preparing}" aria-disabled="${preparing}">
-                    <span aria-hidden="true">${instance.context.iconMarkup('phone', 'P', 'sip-phone-glyph', 27)}</span><span>${instance.context.esc(text(instance, 'answer', 'Answer'))}</span>
-                </button>
-            </div>` : `<fieldset class="sip-phone-call-controls"${callActive ? '' : ' disabled'}>
-                <button type="button" data-sip-phone-action="mute" class="${snapshot.muted ? 'is-active' : ''}" ${snapshot.observer ? 'disabled' : ''}${focusAttribute(instance, 'mute')} aria-label="${instance.context.esc(text(instance, 'mute', 'Mute'))}" aria-pressed="${snapshot.muted}" aria-disabled="${snapshot.observer || !callActive}">
-                    ${instance.context.iconMarkup('microphone', 'M', 'sip-phone-glyph', 22)}<span>${instance.context.esc(text(instance, snapshot.muted ? 'unmute' : 'mute', snapshot.muted ? 'Unmute' : 'Mute'))}</span>
-                </button>
-                <button type="button" data-sip-phone-action="toggle-keypad" ${snapshot.observer ? 'disabled' : ''}${focusAttribute(instance, 'toggle-keypad')} aria-expanded="${instance.keypadOpen}" aria-controls="${instance.domID}-active-keypad" aria-disabled="${snapshot.observer || !callActive}">
-                    ${instance.context.iconMarkup('grid', 'K', 'sip-phone-glyph', 22)}<span>${instance.context.esc(text(instance, 'keypad', 'Keypad'))}</span>
-                </button>
-            </fieldset>
-            <label class="sip-phone-volume"><span>${instance.context.esc(text(instance, 'speaker_volume', 'Speaker volume'))}</span>
-                <input type="range" data-sip-phone="volume" min="0" max="1" step="0.05" value="${Number(snapshot.preferences.volume || 0)}" ${snapshot.observer ? 'disabled' : ''}${focusAttribute(instance, 'volume')} aria-label="${instance.context.esc(text(instance, 'speaker_volume', 'Speaker volume'))}" aria-valuetext="${Math.round(volumeValue(snapshot) * 100)} %">
-            </label>
-            <div class="sip-phone-active-keypad" id="${instance.domID}-active-keypad" ${instance.keypadOpen ? '' : 'hidden'}>${renderKeypad(instance, snapshot.observer || !callActive, true)}</div>
-            <button type="button" class="sip-phone-hangup" data-sip-phone-action="hangup"${focusAttribute(instance, 'hangup')}>
-                ${instance.context.iconMarkup('phone', 'P', 'sip-phone-glyph', 27)}<span>${instance.context.esc(text(instance, 'hangup', 'Hang up'))}</span>
-            </button>`}
-        </div>`;
-    }
-
-    function renderHistory(instance, calls) {
-        const runtime = window.SipPhoneRuntime;
-        return `<section class="sip-phone-view sip-phone-view-recents">
-            <div class="sip-phone-view-header"><h2>${instance.context.esc(text(instance, 'recent_calls', 'Recent calls'))}</h2><span class="sip-phone-count-badge">${Math.min(calls.length, 50)}</span></div>
-            <div class="sip-phone-history-list">
-                ${calls.length ? calls.slice(0, 50).map(call => {
-                    const label = partyLabel(instance, call.remote_party);
-                    const statusClass = call.direction === 'inbound' ? 'is-inbound' : 'is-outbound';
-                    const endReason = runtime && typeof runtime.describeEndReason === 'function'
-                        ? runtime.describeEndReason(call.end_reason)
-                        : '';
-                    return `<article class="sip-phone-history-item ${statusClass}">
-                        <button type="button" class="sip-phone-history-main" data-sip-redial="${instance.context.esc(call.remote_party)}"${focusAttribute(instance, 'redial:' + normalizeParty(call.remote_party))}>
-                            <span class="sip-phone-avatar-wrap"><span class="sip-phone-avatar" style="--sip-hue:${avatarHue(label)}" aria-hidden="true">${instance.context.esc(initialOf(label))}</span><span class="sip-phone-history-icon" aria-hidden="true">${instance.context.iconMarkup('phone', 'P', 'sip-phone-glyph', 9)}</span></span>
-                            <span><strong>${instance.context.esc(label)}</strong><small>${instance.context.esc(call.remote_party)}</small></span>
-                            <time>${instance.context.esc(callTime(call))}</time>
-                        </button>
-                        <div>
-                            <small>${instance.context.esc(text(instance, call.direction === 'inbound' ? 'incoming' : 'outgoing', call.direction === 'inbound' ? 'Incoming' : 'Outgoing'))} · ${formatDuration(callDuration(call))}${endReason ? ` · ${instance.context.esc(endReason)}` : ''}</small>
-                            <button type="button" data-sip-copy="${instance.context.esc(call.remote_party)}"${focusAttribute(instance, 'copy:' + normalizeParty(call.remote_party))} aria-label="${instance.context.esc(text(instance, 'copy', 'Copy'))}" title="${instance.context.esc(text(instance, 'copy', 'Copy'))}">${instance.context.iconMarkup('copy', 'C', 'sip-phone-glyph', 13)}</button>
-                        </div>
-                    </article>`;
-                }).join('') : emptyStateMarkup(instance, 'clock', text(instance, 'recent_calls', 'Recent calls'), text(instance, 'history_empty', 'No calls yet.'))}
-            </div>
-        </section>`;
-    }
-
-    function isCallActive(call) {
-        return !!call && call.state === 'active';
-    }
-
-    function selectTab(instance, id, moveFocus) {
-        const nextTab = id || 'keypad';
-        if (instance.tab === 'contacts' && nextTab !== 'contacts') instance.contactsRequest += 1;
-        instance.tab = nextTab;
-        render(instance, window.SipPhoneRuntime.getState());
-        if (moveFocus) focusElement(instance.host.querySelector(`[data-sip-tab="${instance.tab}"]`));
-        if (instance.tab === 'contacts') loadContacts(instance);
-    }
-
-    function notifyFeedback(instance, key, fallback, type) {
-        if (!instance.context.notify || instances.get(instance.windowId) !== instance) return;
-        instance.context.notify({
-            title: text(instance, 'app_name', 'Phone'),
-            message: sharedText(instance, key, fallback),
-            type
-        });
-    }
-
-    async function copyText(instance, value) {
-        const previousFocus = document.activeElement;
+    async function copy(ui, value) {
+        const previous = document.activeElement;
         let copied = false;
         try {
             if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
@@ -698,322 +485,575 @@
                 copied = true;
             }
         } catch (_) {}
+        if (!alive(ui)) return;
         if (!copied) {
-            const textarea = document.createElement('textarea');
-            textarea.value = value;
-            textarea.setAttribute('readonly', '');
-            textarea.setAttribute('aria-hidden', 'true');
-            textarea.tabIndex = -1;
-            textarea.style.position = 'fixed';
-            textarea.style.left = '-9999px';
-            textarea.style.top = '0';
-            document.body.appendChild(textarea);
+            const field = document.createElement('textarea');
+            field.value = value;
+            field.setAttribute('readonly', '');
+            field.setAttribute('aria-hidden', 'true');
+            field.tabIndex = -1;
+            field.style.cssText = 'position:fixed;left:-9999px;top:0';
+            document.body.appendChild(field);
             try {
-                textarea.select();
+                field.select();
                 copied = !!document.execCommand('copy');
             } catch (_) {}
-            textarea.remove();
+            field.remove();
+            if (previous && previous.isConnected) previous.focus({ preventScroll: true });
         }
-        if (previousFocus && previousFocus.isConnected) focusElement(previousFocus);
-        notifyFeedback(instance, copied ? 'copied' : 'clipboard_write_unavailable', copied ? 'Copied!' : 'Clipboard write is not available.', copied ? 'success' : 'error');
+        view().toast(ui, copied
+            ? ui.text('number_copied', 'Number copied')
+            : ui.text.shared('clipboard_write_unavailable', 'Clipboard write is not available.'));
     }
 
-    function setVolumeInput(instance, input) {
-        const value = Number(input.value);
-        instance.suppressVolumeRender = true;
-        try {
-            const result = window.SipPhoneRuntime.setVolume(value);
-            if (result && typeof result.catch === 'function') result.catch(error => showError(instance, error));
-        } catch (error) {
-            showError(instance, error);
-        } finally {
-            instance.suppressVolumeRender = false;
-        }
-        syncVolumeInput(input, volumeValue(window.SipPhoneRuntime.getState()), instance);
+    function personByKey(ui, key) {
+        return ui.people.find(person => person.key === key) || null;
     }
 
-    async function answerCall(instance) {
-        const snapshot = instance.snapshot;
-        if (!snapshot.call || snapshot.observer || snapshot.phase === 'preparing') return;
-        if (snapshot.call.direction !== 'inbound' || snapshot.call.state !== 'ringing') return;
-        try {
-            await window.SipPhoneRuntime.answer();
-        } catch (error) {
-            showError(instance, error);
+    function rowMenu(ui, button, event) {
+        const number = button.dataset.sipMore;
+        const found = people().byNumber(ui.people, number);
+        const rect = button.getBoundingClientRect();
+        const items = [{ icon: 'copy', label: ui.text('copy_number', 'Copy number'), action: () => copy(ui, number) }];
+        if (found) {
+            const favorite = found.person.fav;
+            items.push({
+                icon: 'star',
+                label: favorite ? ui.text('favorite_remove', 'Remove from favorites') : ui.text('add_favorite', 'Add to favorites'),
+                action: () => toggleFavorite(ui, found.person, number)
+            });
         }
+        view().openMenu(ui, event.clientX || rect.left, event.clientY || rect.bottom, items);
     }
 
-    function wireEvents(instance) {
-        const runtime = window.SipPhoneRuntime;
-        const input = instance.host.querySelector('[data-sip-phone="target"]');
-        if (input) {
-            input.addEventListener('input', event => { instance.target = event.target.value; });
-            input.addEventListener('keydown', event => {
-                if (event.key === 'Enter') {
-                    event.preventDefault();
-                    startDial(instance);
-                }
-            });
-        }
-        instance.host.querySelectorAll('[data-sip-digit="0"]').forEach(button => {
-            let triggered = false;
-            const clearLongPress = () => {
-                if (instance.longPress && instance.longPress.button === button) {
-                    clearTimeout(instance.longPress.timer);
-                    instance.longPress = null;
-                }
-            };
-            const insertPlus = () => {
-                triggered = true;
-                instance.longPress = null;
-                instance.target += '+';
-                const target = instance.host.querySelector('[data-sip-phone="target"]');
-                if (target) target.value = instance.target;
-            };
-            button.addEventListener('pointerdown', () => {
-                if (instance.snapshot.call || button.disabled) return;
-                clearLongPress();
-                triggered = false;
-                instance.longPress = { button, timer: setTimeout(insertPlus, 550) };
-            });
-            ['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach(type => button.addEventListener(type, clearLongPress));
-            button.addEventListener('click', event => {
-                if (triggered) {
-                    triggered = false;
-                    instance.keyToneFromPointer = false;
-                    stopKeyTone(instance);
-                    event.preventDefault();
-                    event.stopImmediatePropagation();
-                }
-            }, true);
-        });
-        instance.host.querySelectorAll('[data-sip-digit]').forEach(button => {
-            wireKeyTones(instance, button);
-            button.addEventListener('click', () => {
-                if (button.disabled) return;
-                const digit = button.dataset.sipDigit;
-                if (instance.keyToneFromPointer) instance.keyToneFromPointer = false;
-                else {
-                    const tone = startKeyTone(instance, digit);
-                    if (tone) setTimeout(() => stopKeyTone(instance, tone), 140);
-                }
-                if (instance.snapshot.call) {
-                    if (isCallActive(instance.snapshot.call) && !instance.snapshot.observer) {
-                        runtime.sendDTMF(digit).catch(error => showError(instance, error));
-                    }
-                } else {
-                    instance.target += digit;
-                    const target = instance.host.querySelector('[data-sip-phone="target"]');
-                    if (target) target.value = instance.target;
-                }
-            });
-        });
-        instance.host.querySelectorAll('[data-sip-tab]').forEach(button => {
-            button.addEventListener('click', () => selectTab(instance, button.dataset.sipTab, true));
-            button.addEventListener('keydown', event => {
-                const tabs = Array.from(instance.host.querySelectorAll('[data-sip-tab]'));
-                const index = tabs.indexOf(button);
-                let next = index;
-                if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
-                else if (event.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length;
-                else if (event.key === 'Home') next = 0;
-                else if (event.key === 'End') next = tabs.length - 1;
-                else return;
-                event.preventDefault();
-                selectTab(instance, tabs[next].dataset.sipTab, true);
-            });
-        });
-        instance.host.querySelector('[data-sip-phone-action="clear"]')?.addEventListener('click', () => {
-            instance.target = '';
-            const target = instance.host.querySelector('[data-sip-phone="target"]');
-            if (target) target.value = '';
-        });
-        instance.host.querySelector('[data-sip-phone-action="backspace"]')?.addEventListener('click', () => {
-            if (instance.snapshot.call) return;
-            instance.target = instance.target.slice(0, -1);
-            const target = instance.host.querySelector('[data-sip-phone="target"]');
-            if (target) target.value = instance.target;
-        });
-        instance.host.querySelector('[data-sip-phone-action="dial"]')?.addEventListener('click', () => startDial(instance));
-        instance.host.querySelector('[data-sip-phone-action="favorite"]')?.addEventListener('click', () => addFavorite(instance));
-        instance.host.querySelector('[data-sip-phone-action="mute"]')?.addEventListener('click', () => {
-            if (!isCallActive(instance.snapshot.call) || instance.snapshot.observer) return;
-            runtime.setMuted(!instance.snapshot.muted);
-        });
-        instance.host.querySelector('[data-sip-phone-action="toggle-keypad"]')?.addEventListener('click', () => {
-            if (!isCallActive(instance.snapshot.call) || instance.snapshot.observer) return;
-            instance.keypadOpen = !instance.keypadOpen;
-            render(instance, runtime.getState());
-        });
-        instance.host.querySelector('[data-sip-phone-action="hangup"]')?.addEventListener('click', () => runtime.hangup().catch(error => showError(instance, error)));
-        instance.host.querySelector('[data-sip-phone-action="answer"]')?.addEventListener('click', () => answerCall(instance));
-        instance.host.querySelector('[data-sip-phone-action="reject"]')?.addEventListener('click', () => runtime.reject().catch(error => showError(instance, error)));
-        instance.host.querySelector('[data-sip-phone-action="enable-audio"]')?.addEventListener('click', () => runtime.enableAudio().catch(error => showError(instance, error)));
-        instance.host.querySelector('[data-sip-phone="input-device"]')?.addEventListener('change', event => runtime.setInputDevice(event.target.value).catch(error => showError(instance, error)));
-        instance.host.querySelector('[data-sip-phone="output-device"]')?.addEventListener('change', event => runtime.setOutputDevice(event.target.value).catch(error => showError(instance, error)));
-        instance.host.querySelector('[data-sip-phone="volume"]')?.addEventListener('input', event => setVolumeInput(instance, event.target));
-        instance.host.querySelector('[data-sip-phone="ringtone"]')?.addEventListener('change', event => {
+    function deviceChooser(ui, button) {
+        const key = button.dataset.sipSelect;
+        const current = view().currentDevice(ui, key);
+        const rect = button.getBoundingClientRect();
+        view().openMenu(ui, rect.left, rect.bottom + 4, view().deviceOptions(ui, key).map(option => ({
+            icon: option.id === current.id ? 'check' : key === 'mic' ? 'mic' : 'vol',
+            label: option.label,
+            checked: option.id === current.id,
+            action: () => chooseDevice(ui, key, option.id)
+        })), rect.width);
+    }
+
+    function chooseDevice(ui, key, id) {
+        run(ui, () => (key === 'mic' ? runtime().setInputDevice(id) : runtime().setOutputDevice(id)));
+        if (key === 'mic' && ui.micTest) calls().setMicTest(ui, true);
+    }
+
+    /* ---------- settings sheet ---------- */
+
+    function openSheet(ui) {
+        if (ui.sheet) return;
+        view().closeMenu(ui, false);
+        calls().closeAudio(ui, false);
+        view().openSheet(ui);
+        ui.el.gear.setAttribute('aria-expanded', 'true');
+        calls().syncInert(ui);
+        ui.sheet.scrim.addEventListener('click', () => closeSheet(ui));
+        ui.sheet.node.querySelector('.sip-sclose').focus({ preventScroll: true });
+        run(ui, () => runtime().refreshDevices?.());
+    }
+
+    function closeSheet(ui) {
+        if (!ui.sheet) return false;
+        const focused = ui.sheet.node.contains(document.activeElement);
+        view().closeMenu(ui, false);
+        calls().setMicTest(ui, false);
+        view().removeSheet(ui);
+        ui.el.gear.setAttribute('aria-expanded', 'false');
+        calls().syncInert(ui);
+        if (focused) (ui.el.head.inert ? ui.el.root : ui.el.gear).focus({ preventScroll: true });
+        return true;
+    }
+
+    function trapTab(ui, event) {
+        const items = Array.from(ui.sheet.node.querySelectorAll('a[href],button:not(:disabled),input:not(:disabled)'))
+            .filter(node => node.getClientRects().length);
+        if (!items.length) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        const inside = items.includes(document.activeElement);
+        if (event.shiftKey && (!inside || document.activeElement === first)) last.focus();
+        else if (!event.shiftKey && (!inside || document.activeElement === last)) first.focus();
+        else return;
+        event.preventDefault();
+    }
+
+    /* ---------- events ---------- */
+
+    const actions = {
+        settings: openSheet,
+        'close-sheet': closeSheet,
+        favorite: ui => {
+            const target = view().currentTarget(ui);
+            if (target) toggleFavorite(ui, target.person, target.number);
+        },
+        'favorite-add': addFavorite,
+        dial: dialPress,
+        answer,
+        reject: ui => run(ui, () => runtime().reject()),
+        hangup: ui => run(ui, () => runtime().hangup()),
+        mute: toggleMute,
+        'toggle-keypad': toggleKeys,
+        'toggle-volume': ui => calls().toggleAudio(ui, 'volume'),
+        'toggle-audio': ui => calls().toggleAudio(ui, 'audio'),
+        silence: ui => run(ui, () => runtime().silence?.(!ui.state.silenced)),
+        'enable-audio': async ui => {
             try {
-                runtime.setPreferences({ ringtone_enabled: event.target.checked });
+                await runtime().enableAudio();
+                if (!alive(ui)) return;
+                refresh(ui);
+                if (!ui.state.audioPlaybackBlocked) {
+                    view().toast(ui, ui.text('sound_on', 'Sound is on'));
+                    ui.el.pane.hang.focus({ preventScroll: true });
+                }
             } catch (error) {
-                showError(instance, error);
+                fail(ui, error);
+            }
+        },
+        again: callAgain,
+        done: finishResult,
+        'clear-search': ui => {
+            ui.query = '';
+            view().renderList(ui);
+            ui.el.search.focus({ preventScroll: true });
+        },
+        'contacts-retry': loadContacts,
+        'mic-test': ui => calls().setMicTest(ui, !ui.micTest),
+        'test-tone': ui => run(ui, () => runtime().playTestTone?.()),
+        ringtone: (ui, button) => run(ui, () => runtime().setPreferences({ ringtone_enabled: button.getAttribute('aria-checked') !== 'true' }))
+    };
+
+    /* Dialling, hanging up and closing a result put another control under the pointer and under the focus. The second
+       half of a double click, a second Enter and a held Enter still mean the control that was pressed first. */
+    function strayPress(ui, event) {
+        const keyboard = event.type === 'keydown';
+        const last = ui.lastPress;
+        const button = event.target.closest('button,a,[data-sip-row]');
+        const data = (button || event.target).dataset;
+        const name = data.sipPhoneAction || data.sipDigit || data.sipFocus || data.sipTab || data.sipList || data.sipPhone || (button || event.target).className;
+        /* detail counts the clicks of a double click, however slowly the system lets people make it */
+        const soon = !!last && last.keyboard === keyboard && (event.detail > 1 || event.timeStamp - last.at < DOUBLE_PRESS_MS);
+        const same = keyboard || (!!last && Math.hypot(event.clientX - last.x, event.clientY - last.y) < 12);
+        const held = keyboard && event.repeat;
+        const stray = !!button && !!last && name !== last.name && (held || soon) && same;
+        if (!stray && !held && event.type !== 'pointerdown') ui.lastPress = { keyboard, name, at: event.timeStamp, x: event.clientX, y: event.clientY };
+        return stray;
+    }
+
+    function dropStrayPress(ui, event) {
+        /* a click without a count was made by a key or a script */
+        if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') {
+            /* the key in between shows that the next press is meant */
+            ui.lastPress = null;
+            return;
+        }
+        if (event.type === 'click' && !event.detail) return;
+        if (!strayPress(ui, event)) return;
+        event.preventDefault();
+        event.stopPropagation();
+    }
+
+    function onClick(ui, event) {
+        const target = event.target;
+        const hit = selector => {
+            const node = target.closest(selector);
+            return node && ui.el.root.contains(node) ? node : null;
+        };
+        let node = hit('[data-sip-phone-action]');
+        if (node) {
+            const action = node.dataset.sipPhoneAction;
+            /* backspace has its own press handling, the configuration links open by themselves */
+            if (action !== 'backspace' && action !== 'configure' && actions[action]) actions[action](ui, node);
+            return;
+        }
+        if ((node = hit('[data-sip-digit]'))) return pressKey(ui, node, event);
+        if ((node = hit('[data-sip-tab]'))) return setView(ui, node.dataset.sipTab);
+        if ((node = hit('[data-sip-list]'))) return setListMode(ui, node.dataset.sipList);
+        if ((node = hit('[data-sip-filter]'))) {
+            ui.filter = node.dataset.sipFilter;
+            return view().renderList(ui);
+        }
+        if ((node = hit('[data-sip-select]'))) return deviceChooser(ui, node);
+        if ((node = hit('[data-sip-device]'))) return chooseDevice(ui, node.dataset.sipDevice, node.dataset.sipValue);
+        if ((node = hit('[data-sip-favorite]'))) {
+            const entry = favoriteAt(ui, node);
+            if (entry) dial(ui, entry.target, node);
+            return;
+        }
+        if ((node = hit('[data-sip-match]'))) {
+            const match = ui.matches[Number(node.dataset.sipMatch)];
+            if (match) dial(ui, match.num.value, node);
+            return;
+        }
+        if ((node = hit('[data-sip-copy]'))) return copy(ui, node.dataset.sipCopy);
+        if ((node = hit('[data-sip-star]'))) {
+            const person = personByKey(ui, node.dataset.sipStar);
+            if (person) toggleFavorite(ui, person, '');
+            return;
+        }
+        if ((node = hit('[data-sip-more]'))) return rowMenu(ui, node, event);
+        if ((node = hit('[data-sip-number],[data-sip-row]')) && !ui.session) {
+            dial(ui, node.dataset.sipNumber || node.dataset.sipRow, node.closest('.sip-item'));
+        }
+    }
+
+    function pressKey(ui, button, event) {
+        const key = button.dataset.sipDigit;
+        /* a held 0 has already written its "+" */
+        if (ui.swallowKey === button) {
+            ui.swallowKey = null;
+            event.preventDefault();
+            return;
+        }
+        const sounded = ui.pointerKey === button;
+        ui.pointerKey = null;
+        typeKey(ui, key, sounded);
+    }
+
+    function release(ui) {
+        clearTimeout(ui.holdTimer);
+        ui.pressed?.classList.remove('is-down');
+        ui.pressed = null;
+        stopKeyTone(ui);
+    }
+
+    function onPointerDown(ui, event) {
+        const key = event.target.closest('[data-sip-digit]');
+        const back = event.target.closest('[data-sip-phone-action="backspace"]');
+        const favorite = event.target.closest('[data-sip-favorite]');
+        ui.swallowKey = null;
+        ui.pointerKey = null;
+        ui.swallowFavorite = false;
+        if (event.button || strayPress(ui, event)) return;
+        if (key && !key.disabled) {
+            const rect = key.getBoundingClientRect();
+            key.style.setProperty('--x', (event.clientX - rect.left) + 'px');
+            key.style.setProperty('--y', (event.clientY - rect.top) + 'px');
+            release(ui);
+            key.classList.add('is-down');
+            ui.pressed = key;
+            ui.pointerKey = key;
+            const digit = key.dataset.sipDigit;
+            const live = !ui.session || (ui.session.phase === 'active' && !calls().isObserver(ui));
+            if (live) startKeyTone(ui, digit);
+            if (digit === '0' && !ui.session) {
+                ui.holdTimer = setTimeout(() => {
+                    ui.swallowKey = key;
+                    typeKey(ui, '+', true);
+                }, 500);
+            }
+        } else if (back) {
+            clearTimeout(ui.holdTimer);
+            ui.backHeld = false;
+            ui.holdTimer = setTimeout(() => {
+                ui.backHeld = true;
+                setTarget(ui, '');
+            }, 550);
+        } else if (favorite && event.pointerType !== 'mouse') {
+            clearTimeout(ui.holdTimer);
+            ui.holdTimer = setTimeout(() => {
+                ui.swallowFavorite = true;
+                favoriteMenu(ui, favorite);
+            }, 500);
+        }
+    }
+
+    function onKeyDown(ui, event) {
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
+        const target = event.target;
+        const inField = target.matches('input:not([type="range"]),select,textarea');
+        if (event.key === 'Escape') {
+            if (escape(ui, target, inField)) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            return;
+        }
+        if (ui.sheet) {
+            if (event.key === 'Tab') trapTab(ui, event);
+            return;
+        }
+        if (event.key === 'Enter') {
+            if (target !== ui.el.root && target.matches('button,a,[tabindex]')) return;
+            if (target === ui.el.search || target === ui.el.number) return;
+            event.preventDefault();
+            if (ui.session && ui.session.phase === 'incoming') answer(ui);
+            else if (!ui.session && !event.repeat) dialPress(ui);
+            return;
+        }
+        if (target === ui.el.search || (inField && !ui.session)) return;
+        const digit = /^[\d*#+]$/.test(event.key);
+        if (ui.session) {
+            if (event.key.toLowerCase() === 'm' && ui.session.phase === 'active') {
+                event.preventDefault();
+                toggleMute(ui);
+            } else if (digit && event.key !== '+') {
+                event.preventDefault();
+                sendKey(ui, event.key);
+            }
+            return;
+        }
+        const blocker = view().blockerOf(ui.state);
+        if (blocker && blocker.full) return;
+        if (event.key === '/') {
+            event.preventDefault();
+            focusSearch(ui);
+        } else if (digit) {
+            event.preventDefault();
+            if (ui.view !== 'keypad') setView(ui, 'keypad');
+            typeKey(ui, event.key);
+        } else if (event.key === 'Backspace') {
+            event.preventDefault();
+            eraseKey(ui);
+        } else if (/^\p{L}$/u.test(event.key)) {
+            /* a letter typed anywhere starts a name search: the field takes over and receives it */
+            if (ui.view !== 'keypad' && !view().isWide(ui)) setView(ui, 'keypad');
+            ui.el.number.focus({ preventScroll: true });
+            ui.el.number.setSelectionRange(ui.el.number.value.length, ui.el.number.value.length);
+        }
+    }
+
+    function escape(ui, target, inField) {
+        if (view().closeMenu(ui, true)) return true;
+        if (calls().closeAudio(ui, true)) return true;
+        if (closeSheet(ui)) return true;
+        if (ui.session && ui.session.keypad) {
+            ui.session.keypad = false;
+            calls().render(ui);
+            ui.el.pane.keys.focus({ preventScroll: true });
+            return true;
+        }
+        if (!ui.session && ui.view === 'keypad' && ui.target) {
+            setTarget(ui, '');
+            return true;
+        }
+        if (inField) {
+            ui.el.root.focus({ preventScroll: true });
+            return target !== ui.el.root;
+        }
+        return false;
+    }
+
+    function onListKeys(ui, event) {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        const mode = event.key === 'Home' ? 'recents' : event.key === 'End' ? 'contacts' : ui.listMode === 'recents' ? 'contacts' : 'recents';
+        event.preventDefault();
+        setListMode(ui, mode);
+        ui.el.seg.querySelector(`[data-sip-list="${mode}"]`).focus({ preventScroll: true });
+    }
+
+    function wireEvents(ui) {
+        const root = ui.el.root;
+        const el = ui.el;
+        ['click', 'keydown'].forEach(type => root.addEventListener(type, event => dropStrayPress(ui, event), true));
+        root.addEventListener('click', event => {
+            /* the click that ends a long press belongs to the menu */
+            if (ui.swallowFavorite && event.target.closest('[data-sip-favorite]')) {
+                ui.swallowFavorite = false;
+                event.preventDefault();
+                return;
+            }
+            onClick(ui, event);
+        });
+        root.addEventListener('pointerdown', event => onPointerDown(ui, event));
+        /* pressing a key leaves the focus on the phone, so that Enter dials and typing goes on */
+        root.addEventListener('mousedown', event => {
+            if (!event.target.closest('[data-sip-digit],[data-sip-phone-action="backspace"]')) return;
+            event.preventDefault();
+            root.focus({ preventScroll: true });
+        });
+        root.addEventListener('keydown', event => onKeyDown(ui, event));
+        root.addEventListener('contextmenu', event => {
+            const favorite = event.target.closest('[data-sip-favorite]');
+            if (!favorite) return;
+            event.preventDefault();
+            event.stopPropagation();
+            clearTimeout(ui.holdTimer);
+            favoriteMenu(ui, favorite, event.clientX, event.clientY);
+        });
+        root.addEventListener('input', event => {
+            if (event.target === el.number) {
+                const value = el.number.value;
+                const added = value.length > ui.target.length ? value.slice(-1) : '';
+                setTarget(ui, value);
+                if (dtmfFrequencies[added]) {
+                    startKeyTone(ui, added, 140);
+                    view().pluck(ui, dtmfFrequencies[added]);
+                }
+            } else if (event.target === el.search) {
+                ui.query = el.search.value;
+                view().renderList(ui);
+            } else if (event.target.dataset.sipPhone === 'volume') {
+                const percent = Number(event.target.value);
+                event.target.style.setProperty('--v', percent + '%');
+                event.target.setAttribute('aria-valuetext', `${percent} %`);
+                event.target.nextElementSibling.textContent = `${percent} %`;
+                run(ui, () => runtime().setVolume(percent / 100));
             }
         });
-        instance.host.querySelectorAll('[data-sip-favorite]').forEach(button => button.addEventListener('click', () => {
-            const favorite = (instance.snapshot.preferences.favorites || [])[Number(button.dataset.sipFavorite)];
-            if (!favorite) return;
-            instance.target = favorite.target;
-            if (!instance.snapshot.call) startDial(instance);
-        }));
-        instance.host.querySelectorAll('[data-sip-redial]').forEach(button => button.addEventListener('click', () => {
-            instance.target = button.dataset.sipRedial || '';
-            if (!instance.snapshot.call) startDial(instance);
-        }));
-        instance.host.querySelectorAll('[data-sip-copy]').forEach(button => button.addEventListener('click', () => {
-            copyText(instance, button.dataset.sipCopy || '');
-        }));
-        instance.host.querySelectorAll('[data-sip-contact-dial]').forEach(button => button.addEventListener('click', () => {
-            instance.target = button.dataset.sipContactDial || '';
-            if (!instance.snapshot.call) startDial(instance);
-        }));
-        instance.host.querySelector('[data-sip-phone-action="retry-contacts"]')?.addEventListener('click', () => loadContacts(instance));
-        instance.host.querySelector('[data-sip-phone-action="clear-contact-search"]')?.addEventListener('click', () => {
-            instance.contactSearch = '';
-            const search = instance.host.querySelector('[data-sip-phone="contact-search"]');
-            if (search) search.value = '';
-            applyContactFilter(instance);
-            if (search) focusElement(search);
+        el.number.addEventListener('keydown', event => {
+            if (event.key !== 'Enter' || event.ctrlKey || event.metaKey || event.altKey) return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (!ui.session && !event.repeat) dialPress(ui);
         });
-        instance.host.querySelector('[data-sip-phone="contact-search"]')?.addEventListener('input', () => applyContactFilter(instance));
-        applyContactFilter(instance);
+        ['focus', 'blur'].forEach(type => el.number.addEventListener(type, () => view().drawThread(ui, null)));
+        el.back.addEventListener('click', () => {
+            if (!ui.backHeld && !ui.session) eraseKey(ui);
+            ui.backHeld = false;
+        });
+        el.pad.addEventListener('pointerleave', () => release(ui));
+        el.back.addEventListener('pointerleave', () => clearTimeout(ui.holdTimer));
+        el.pane.call.querySelector('.sip-cpad').addEventListener('pointerleave', () => release(ui));
+        el.favs.addEventListener('pointerleave', () => clearTimeout(ui.holdTimer));
+        el.favs.addEventListener('scroll', () => {
+            clearTimeout(ui.holdTimer);
+            view().fadeFavorites(ui);
+        }, { passive: true });
+        el.seg.addEventListener('keydown', event => onListKeys(ui, event));
     }
 
-    async function startDial(instance) {
-        const snapshot = instance.snapshot;
-        if (!snapshot || snapshot.call || snapshot.phase === 'preparing') return;
-        const appState = snapshot.appState || {};
-        if (setupBlocker(instance, snapshot) || !(appState.capabilities || {}).dial) return;
-        try {
-            await window.SipPhoneRuntime.dial(instance.target);
-        } catch (error) {
-            showError(instance, error);
-        }
+    function wireGlobal(ui) {
+        ui.onRelease = () => release(ui);
+        ui.onOutside = event => {
+            if (ui.menu && !ui.menu.node.contains(event.target)) view().closeMenu(ui, false);
+        };
+        window.addEventListener('pointerup', ui.onRelease);
+        window.addEventListener('pointercancel', ui.onRelease);
+        document.addEventListener('pointerdown', ui.onOutside, true);
+        ui.resize = new ResizeObserver(() => {
+            if (ui.disposed) return;
+            view().renderShell(ui);
+            calls().syncInert(ui);
+            view().fadeFavorites(ui);
+            view().drawThread(ui, null);
+            if (ui.session) calls().render(ui);
+            calls().kick(ui);
+        });
+        ui.resize.observe(ui.el.root);
+        ui.unwatchTheme = look().watchTheme(() => {
+            if (ui.disposed) return;
+            ui.theme();
+            if (ui.menu) ui.menu.node.dataset.sipLight = ui.el.root.dataset.sipLight || '';
+            view().drawThread(ui, null);
+            if (ui.session) calls().render(ui);
+        });
     }
 
-    function addFavorite(instance) {
-        if (!instance.target.trim()) return;
-        const preferences = instance.snapshot.preferences || {};
-        const favorites = Array.isArray(preferences.favorites) ? preferences.favorites.slice() : [];
-        const target = instance.target.trim();
-        const saved = favorites.some(item => normalizeParty(item.target) === normalizeParty(target));
-        if (saved) {
-            notifyFeedback(instance, 'saved', 'Saved', 'success');
-            return;
-        }
-        if (favorites.length >= 24) {
-            showError(instance, new Error(text(instance, 'favorites_limit', 'A maximum of 24 favorites is supported.')));
-            return;
-        }
-        favorites.push({ target, label: partyLabel(instance, target) });
-        try {
-            window.SipPhoneRuntime.setPreferences({ favorites });
-            notifyFeedback(instance, 'saved', 'Saved', 'success');
-        } catch (error) {
-            showError(instance, error);
-        }
-    }
+    /* ---------- lifecycle ---------- */
 
-    function showError(instance, error) {
-        if (instance.context.notify) {
-            instance.context.notify({ title: text(instance, 'app_name', 'Phone'), message: error.message || String(error) });
-        }
-    }
-
-    function updateDuration(instance) {
-        const timer = instance.host.querySelector('[data-sip-phone-duration]');
-        if (timer && instance.snapshot.call) timer.textContent = formatDuration(callDuration(instance.snapshot.call));
-        const clock = instance.host.querySelector('[data-sip-phone-clock]');
-        if (clock) clock.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    }
-
-    async function loadContacts(instance) {
-        const request = ++instance.contactsRequest;
-        instance.contactsStatus = 'loading';
-        if (instance.tab === 'contacts' && !instance.snapshot.call) render(instance, window.SipPhoneRuntime.getState());
-        try {
-            const response = await instance.context.api('/api/desktop/integrations/contacts');
-            if (request !== instance.contactsRequest || instances.get(instance.windowId) !== instance || !instance.host.isConnected) return;
-            instance.contacts = Array.isArray(response) ? response : (response && Array.isArray(response.contacts) ? response.contacts : []);
-            instance.contactsLoaded = true;
-            instance.contactsStatus = 'ready';
-            if (instance.tab === 'contacts' && !instance.snapshot.call) render(instance, window.SipPhoneRuntime.getState());
-        } catch (_) {
-            if (request !== instance.contactsRequest || instances.get(instance.windowId) !== instance || !instance.host.isConnected) return;
-            instance.contactsStatus = 'error';
-            if (instance.tab === 'contacts' && !instance.snapshot.call) render(instance, window.SipPhoneRuntime.getState());
-        }
+    function createInstance(host, windowId, context, parts) {
+        return Object.assign(parts, {
+            host, windowId, context,
+            gadget: windowId === GADGET_WINDOW,
+            text: view().createText(context),
+            disposed: false,
+            el: null,
+            view: 'keypad', listMode: 'recents', filter: 'all', query: '',
+            people: [], peopleSignature: '', matches: [],
+            contacts: [], contactsRequest: 0, contactsStatus: 'idle', contactsLoaded: false, contactsVersion: 0,
+            session: null, pending: '', flight: null, holdCall: false, callID: '',
+            sheet: null, menu: null, micTest: null, lastPress: null,
+            aura: null, auraTimer: null,
+            anim: { frame: 0, wait: null, last: 0, time: 0, drift: 0, fade: 0, muted: 0 },
+            toneContext: null, keyTone: null,
+            pressed: null, pointerKey: null, swallowKey: null, swallowFavorite: false, backHeld: false, holdTimer: null,
+            toastTimer: null, retryTimer: null, lastError: '', seenAt: 0,
+            pluck: null, threadFrame: 0, threadTimer: null,
+            unsubscribe: null
+        });
     }
 
     function mount(host, windowId, context) {
         dispose(windowId);
-        const runtime = window.SipPhoneRuntime;
-        if (!runtime) throw new Error('SIP phone runtime is unavailable');
-        const snapshot = runtime.getState();
-        const instance = {
-            host,
-            windowId,
-            context,
-            domID: 'sip-phone-' + (++instanceSequence),
-            contacts: [],
-            contactsRequest: 0,
-            contactsStatus: 'idle',
-            contactsLoaded: false,
-            contactSearch: '',
+        if (!runtime()) throw new Error('SIP phone runtime is unavailable');
+        const launch = {
             target: launchDial(context),
-            tab: 'keypad',
-            keypadOpen: false,
-            callID: snapshot.call ? String(snapshot.call.id || '') : '',
-            renderedViewKey: '',
-            suppressVolumeRender: false,
-            longPress: null,
-            snapshot,
-            unsubscribe: null,
-            timer: null,
-            toneContext: null,
-            keyTone: null,
-            keyToneFromPointer: false
+            from: launchDial(context)
         };
-        instances.set(windowId, instance);
-        instance.unsubscribe = runtime.subscribe(next => render(instance, next));
-        instance.timer = setInterval(() => updateDuration(instance), 1000);
-        runtime.initialize();
-        runtime.refreshDevices().catch(() => {});
-        loadContacts(instance);
+        const ui = createInstance(host, windowId, context, launch);
+        instances.set(windowId, ui);
+        host.innerHTML = view().skeleton(ui.text, calls().markup(ui.text));
+        const root = host.querySelector('.sip-phone');
+        /* the focus target of the whole phone needs no ring of its own */
+        root.style.outline = 'none';
+        ui.el = view().collect(root);
+        ui.el.pane = calls().collect(root);
+        ui.theme = () => look().theme(root);
+        ui.visible = () => calls().visible(ui);
+        ui.seenMissed = () => seenMissed(ui);
+        ui.markMissedSeen = time => markMissedSeen(ui, time);
+        ui.renderViews = () => renderViews(ui);
+        ui.closeSheet = () => closeSheet(ui);
+        ui.expireResult = () => expireResult(ui);
+        ui.beep = (frequencies, seconds, gain, delay) => beep(ui, frequencies, seconds, gain, delay);
+        ui.fail = error => fail(ui, error);
+        ui.state = runtime().getState();
+        ui.lastError = ui.state.error || '';
+        ui.theme();
+        wireEvents(ui);
+        wireGlobal(ui);
+        render(ui, null, true);
+        if (!ui.gadget) {
+            const wanted = ui.from && !ui.session ? ui.el.dialcall : root;
+            wanted.focus({ preventScroll: true });
+        }
+        let first = true;
+        ui.unsubscribe = runtime().subscribe(next => {
+            render(ui, next, first);
+        });
+        first = false;
+        run(ui, () => runtime().initialize());
+        run(ui, () => runtime().refreshDevices?.());
+        loadContacts(ui);
     }
 
     function dispose(windowId) {
-        const instance = instances.get(windowId);
-        if (!instance) return;
-        instance.contactsRequest += 1;
-        cancelLongPress(instance);
-        if (instance.unsubscribe) instance.unsubscribe();
-        if (instance.timer) clearInterval(instance.timer);
-        stopKeyTone(instance);
-        instance.keyToneFromPointer = false;
-        if (instance.toneContext) {
-            instance.toneContext.close().catch(() => {});
-            instance.toneContext = null;
+        const ui = instances.get(windowId);
+        if (!ui) return;
+        ui.contactsRequest += 1;
+        if (ui.unsubscribe) ui.unsubscribe();
+        if (ui.unwatchTheme) ui.unwatchTheme();
+        ui.resize?.disconnect();
+        window.removeEventListener('pointerup', ui.onRelease);
+        window.removeEventListener('pointercancel', ui.onRelease);
+        document.removeEventListener('pointerdown', ui.onOutside, true);
+        if (ui.el) {
+            view().closeMenu(ui, false);
+            release(ui);
+            calls().dispose(ui);
+            view().removeSheet(ui);
+        }
+        ui.disposed = true;
+        clearTimeout(ui.toastTimer);
+        clearTimeout(ui.threadTimer);
+        cancelAnimationFrame(ui.threadFrame);
+        clearInterval(ui.retryTimer);
+        if (ui.toneContext) {
+            ui.toneContext.close().catch(() => {});
+            ui.toneContext = null;
         }
         instances.delete(windowId);
     }
 
+    /* A number handed over by another app: preselected, never dialled. */
     function open(windowId, context) {
-        const instance = instances.get(windowId);
-        const dial = launchDial(context);
-        if (!instance || !dial) return;
-        instance.target = dial;
-        instance.tab = 'keypad';
-        render(instance, window.SipPhoneRuntime.getState());
+        const ui = instances.get(windowId);
+        const number = launchDial(context);
+        if (!ui || !number) return;
+        view().closeMenu(ui, false);
+        closeSheet(ui);
+        ui.target = number;
+        ui.from = number;
+        ui.view = 'keypad';
+        if (ui.session && ui.session.result) finishResult(ui);
+        renderViews(ui);
+        calls().syncInert(ui);
+        if (!ui.session) ui.el.dialcall.focus({ preventScroll: true });
     }
 
     window.SipPhoneApp = { render: mount, dispose, open };

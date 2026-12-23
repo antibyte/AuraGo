@@ -213,7 +213,9 @@ function main([command, ...rest]) {
   }
   if (command === 'budget-init') {
     const budget = budgetInit(list(o.reports).map(d => readReport(path.resolve(d))), { margin: Number(o.margin || .1), triangles: Number(o.triangles || 650000) });
-    fs.writeFileSync(path.resolve(o.out), JSON.stringify(budget, null, 2) + '\n'); console.log('budget written: ' + o.out); return 0;
+    // the disk limits are decided, not measured: keep them
+    const out = path.resolve(o.out), disk = fs.existsSync(out) ? JSON.parse(fs.readFileSync(out, 'utf8')).disk : undefined;
+    fs.writeFileSync(out, JSON.stringify({ ...budget, disk }, null, 2) + '\n'); console.log('budget written: ' + o.out); return 0;
   }
   if (command === 'budget-check') {
     const budget = JSON.parse(fs.readFileSync(path.resolve(o.budget), 'utf8')), result = budgetCheck(budget, list(o.reports).map(d => readReport(path.resolve(d))));

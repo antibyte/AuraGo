@@ -53,7 +53,7 @@ func (s *agentLoopState) applyToolOutcome(ctx context.Context, tc ToolCall, rawR
 	content = s.recordCorrectionEvidence(tc, content, executed && policyResult.Status == ToolResultSuccess)
 	diagnosticTC := toolCallForExecutionTracking(tc)
 	diagnosticTC.DispatchStatus = policyResult.Status
-	s.noteGameMakerToolProgress(policyResult.Failed, opts.Blocked)
+	s.noteGameMakerToolProgress(policyResult.Status, executed)
 	recordVirtualDesktopAppVerification(tc, content, policyResult.Failed, &s.recoveryState)
 	deferredRecoveryMessages := detachNewSystemMessages(&s.req, opts.RecoveryMessageStart)
 	invalidateTurnSnapshotAfterTool(s, tc, policyResult.Status != ToolResultSuccess)

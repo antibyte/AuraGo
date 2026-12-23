@@ -1,4 +1,4 @@
-// HomeDash gauge, temperature and sensor widgets. Heroes: gauge/needle (H5), gauge/arc (H6, Tactile substitutes the needle gauge),
+// HomeDash gauge, temperature and sensor widgets. Heroes: gauge/needle (H5), gauge/arc (H6, Tactile draws it as a needle gauge with the same scale, unit and zones),
 // temperature/numeral (H7), sensor/sparkline (H8) and sensor/numeral (the H7 builder without degree and trend). G13 adds the level displays gauge/bar and gauge/tank,
 // temperature/thermometer (glass tube with 24 h min/max marks) and temperature/comfort (temperature and humidity on a comfort zone), and sensor/icon (icon and value).
 // These widgets are read-only displays: they check no capability, so the state line never shows the "blocked" text.
@@ -21,6 +21,8 @@
     }
     // SCR-M2-3: a widget's options.decimals (integer 0-3) sets the readout precision of gauges and sensors; anything else keeps the default (0).
     const decimalsOf = (api, dflt) => { const d = api.widget.options && api.widget.options.decimals; return Number.isInteger(d) && d >= 0 && d <= 3 ? d : dflt; };
+    // The catalog default is one decimal: a sensor that reports a whole number (742 ppm, 46 %) shows it without an empty ",0". A precision of 2 or 3 is a choice and stays.
+    const shownDecimals = (v, dec) => (dec === 1 && Number.isInteger(v) ? 0 : dec);
     const flip = node => setAttr(node, 'data-hd-tick', node.getAttribute('data-hd-tick') === 'a' ? 'b' : 'a');
     const valid = pts => (Array.isArray(pts) ? pts.filter(p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])) : []);
     function extent(points) {
@@ -45,14 +47,17 @@
         const z = api.widget.options && api.widget.options.zones;
         return Array.isArray(z) ? z.filter(x => x && Number.isFinite(x.from) && Number.isFinite(x.to) && (x.tone === 'warn' || x.tone === 'crit')) : [];
     }
+    // Scale steps that read well: the first division whose step is 1, 2, 2.5 or 5 times a power of ten (0-100 in 5, 0-8 in 4, 0-3000 in 3).
+    function divisions(span) {
+        for (const n of [5, 4, 3, 2]) { const s = span / n, m = s / Math.pow(10, Math.floor(Math.log10(s) + 1e-9)); if ([1, 2, 2.5, 5].some(k => Math.abs(m - k) < 1e-6)) return n; }
+        return 5;
+    }
     function gauge(api, kind) {
         const inst = api.family === 'instrument', tact = api.family === 'tactile', glass = api.family === 'glass', o = api.widget.options || {};
-        const substitute = kind === 'arc' && tact;
-        const min = substitute ? 0 : Number.isFinite(o.min) ? o.min : 0, max = substitute ? 100 : Number.isFinite(o.max) ? o.max : 100;
-        const zones = substitute ? [{ from: 80, to: 92, tone: 'warn' }, { from: 92, to: 100, tone: 'crit' }] : zonesOf(api), unit = substitute ? '%' : o.unit;
+        const min = Number.isFinite(o.min) ? o.min : 0, max = Number.isFinite(o.max) && o.max > min ? o.max : min + 100, zones = zonesFor(api, max), unit = o.unit, n = divisions(max - min);
         const readout = inst ? 'seg7' : 'numeral', label = api.widget.title, lang = api.lang, dec = decimalsOf(api, 0);
-        const prim = kind === 'needle' || substitute
-            ? api.prim.needleGauge({ label, min, max, unit, decimals: dec, zones, majors: 10, minors: 50, numerals: 6, crop: tact ? 200 : 168, face: tact, needleFx: tact || inst, readout, lang })
+        const prim = kind === 'needle' || tact
+            ? api.prim.needleGauge({ label, min, max, unit, decimals: dec, zones, majors: n * 2, minors: n * 10, numerals: n + 1, crop: tact ? 200 : 168, face: tact, needleFx: tact || inst, readout, lang })
             : api.prim.arcGauge({ label, min, max, unit, decimals: dec, zones, quantize: inst ? 40 : 0, crop: 172, glow: glass || inst, gaps: inst ? 40 : 0, lead: inst, zoneOverlay: true, readout, lang });
         api.body.appendChild(prim.el);
         setAttr(api.body, 'data-hd-nodata', api.t('homedash.state.no_data'));
@@ -61,7 +66,7 @@
             update(view) {
                 const e = view.entities.primary, v = e ? numberOf(e.value) : null, shown = hostWord(e) ? null : v;
                 api.setTone(e && e.tone ? e.tone : zoneTone(shown));
-                prim.set({ value: shown, unit: substitute ? '%' : (e && e.unit) || unit, tone: e && e.tone ? e.tone : null, status: e ? e.status : 'unavailable', pending: !!(e && e.pending),
+                prim.set({ value: shown, unit: (e && e.unit) || unit, tone: e && e.tone ? e.tone : null, status: e ? e.status : 'unavailable', pending: !!(e && e.pending),
                     stale: !!(e && e.stale), readonly: !!(e && e.readonly) });
                 api.setStatus(statusText(api, e, null));
             },
@@ -73,7 +78,7 @@
     // cfg: {chars, decimals, degree, trend}. Returns the primitive plus a render(state) that flips data-hd-tick when the displayed value changes.
     function readoutOf(api, cfg) {
         const inst = api.family === 'instrument', label = api.widget.title, lang = api.lang;
-        const prim = inst ? api.prim.segReadout({ digits: cfg.chars, decimals: cfg.decimals, unit: cfg.degree ? DEG_C : '', label, lang })
+        const prim = inst ? api.prim.segReadout({ digits: cfg.chars, fit: 3, decimals: cfg.decimals, unit: cfg.degree ? DEG_C : '', label, lang })
             : api.prim.numeral({ chars: cfg.chars, decimals: cfg.decimals, unit: cfg.degree ? 'C' : '', degree: cfg.degree, trendIcon: cfg.trend, lang });
         return { prim, inst };
     }
@@ -83,7 +88,7 @@
         return raw;
     }
     function readoutText(api, cfg, unit, v, trend) {
-        const text = F.valueText(v, { decimals: cfg.decimals, lang: api.lang, unit: cfg.degree ? DEG + unit : unit });
+        const text = F.valueText(v, { decimals: cfg.degree ? cfg.decimals : shownDecimals(v, cfg.decimals), lang: api.lang, unit: cfg.degree ? DEG + unit : unit });
         return trend ? text + ', ' + api.t(TREND_WORDS[trend]) : text;
     }
 
@@ -102,7 +107,7 @@
             const e = lastView && lastView.entities.primary, v = e && !hostWord(e) ? numberOf(e.value) : null, unit = unitFor(cfg, inst, e);
             const t = isTemperature && v !== null ? trend : null;
             api.setTone(e && e.tone ? e.tone : null);
-            prim.set({ value: v, unit, trend: t, status: e ? e.status : 'unavailable', stale: !!(e && e.stale), readonly: !!(e && e.readonly) });
+            prim.set({ value: v, decimals: isTemperature ? cfg.decimals : shownDecimals(v, cfg.decimals), unit, trend: t, status: e ? e.status : 'unavailable', stale: !!(e && e.stale), readonly: !!(e && e.readonly) });
             if (sr) sr.textContent = readoutText(api, cfg, cfg.degree ? unit.replace(DEG, '') : unit, v, t);
             if (lastShown !== undefined && lastShown !== v) flip(node);
             lastShown = v;
@@ -150,7 +155,7 @@
         function render() {
             const e = lastView && lastView.entities.primary, v = e && !hostWord(e) ? numberOf(e.value) : null;
             api.setTone(e && e.tone ? e.tone : null);
-            prim.set({ value: v, unit: (e && e.unit) || '', status: e ? e.status : 'unavailable', stale: !!(e && e.stale), readonly: !!(e && e.readonly) });
+            prim.set({ value: v, decimals: shownDecimals(v, cfg.decimals), unit: (e && e.unit) || '', status: e ? e.status : 'unavailable', stale: !!(e && e.stale), readonly: !!(e && e.readonly) });
             if (sr) sr.textContent = readoutText(api, cfg, (e && e.unit) || '', v, null);
             if (lastShown !== undefined && lastShown !== v) flip(prim.el);
             lastShown = v;
@@ -211,7 +216,7 @@
         if (marks) { prim.track.appendChild(lo); prim.track.appendChild(hi); }
         api.body.appendChild(prim.el);
         setAttr(api.body, 'data-hd-nodata', api.t('homedash.state.no_data'));
-        let lastView = null, range = null;
+        let lastView = null, range = null, narrow = false;
         function render() {
             const e = lastView && lastView.entities.primary, v = e && !hostWord(e) ? numberOf(e.value) : null, raw = e && typeof e.unit === 'string' ? e.unit : '', fahrenheit = /F/i.test(raw);
             const unit = (raw.replace(DEG, '') || 'C'), a = fahrenheit ? 14 : -10, b = fahrenheit ? 104 : 40;
@@ -219,12 +224,13 @@
             prim.set(Object.assign({ value: v, min: a, max: b, unit, degree: true }, flagsOf(e)));
             const known = marks && range && v !== null;
             for (const [node, val] of [[lo, range && range.min], [hi, range && range.max]]) { setAttr(node, 'hidden', known ? null : ''); if (known) E.core.setVars(node, { '--hd-at': unit01(val, a, b).toFixed(4) }); }
-            const text = F.valueText(v, { decimals: dec, lang: api.lang, unit: DEG + unit }), rangeText = range ? api.t('homedash.temperature.range', { min: F.valueText(range.min, { decimals: 1, lang: api.lang }), max: F.valueText(range.max, { decimals: 1, lang: api.lang, unit: DEG + unit }) }) : null;
+            const text = F.valueText(v, { decimals: dec, lang: api.lang, unit: DEG + unit }), lowHigh = range ? { min: F.valueText(range.min, { decimals: 1, lang: api.lang }), max: F.valueText(range.max, { decimals: 1, lang: api.lang, unit: narrow ? DEG : DEG + unit }) } : null;
+            const rangeText = !lowHigh ? null : narrow ? lowHigh.min + ' ' + F.DASH + ' ' + lowHigh.max.replace(F.NBSP, '') : api.t('homedash.temperature.range', lowHigh); // one column has room for the range, not for the word "today"
             setAttr(prim.el, 'aria-valuetext', text);
             api.setStatus(statusText(api, e, rangeText));
         }
         if (marks) history(api, s => { range = extent(s.points); if (lastView) render(); });
-        return { update(view) { lastView = view; render(); }, destroy() { prim.destroy(); } };
+        return { update(view) { lastView = view; render(); }, resize(size) { const w = size && size.px && size.px.width, next = Number.isFinite(w) && w < 140; if (next !== narrow) { narrow = next; if (lastView) render(); } }, destroy() { prim.destroy(); } };
     }
 
     // temperature/comfort: the reading and the humidity, and a plot of both with the comfort zone (20-26 C, 40-60 %; 68-79 F). The plot spans 12-32 C (54-90 F) and 20-80 % so the zone is a third of
@@ -271,7 +277,7 @@
                 const e = view.entities.primary, v = e && !hostWord(e) ? numberOf(e.value) : null, unit = (e && e.unit) || '';
                 api.setTone(e && e.tone ? e.tone : null);
                 badge.set(Object.assign({ icon: E.widgets.iconFor(api.widget, e) || 'gauge' }, flagsOf(e)));
-                prim.set(Object.assign({ value: v, unit }, flagsOf(e)));
+                prim.set(Object.assign({ value: v, decimals: shownDecimals(v, cfg.decimals), unit }, flagsOf(e)));
                 if (sr) sr.textContent = readoutText(api, cfg, unit, v, null);
                 api.setStatus(statusText(api, e, null));
             },

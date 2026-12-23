@@ -102,23 +102,29 @@ for(const lang of ['cs','da','de','el','en','es','fr','hi','it','ja','nl','no','
 }
 console.log('System World: truthful states, shared polling, stale retention, SSE ordering, cleanup and 16 locales passed.');
 
-// Exercise the real exported geometry and resident transforms without decoding textures in Node.
+// Exercise the island kit's real robot geometry on the island's real colliders (without decoding textures in Node).
 const THREE = await import('three');
-const { createCityLife } = await import('../ui/js/desktop/apps/sysworld-life.js');
-const robotBytes = await fs.readFile('ui/3d/system-world/white-robot.glb');
-const jsonLength = robotBytes.readUInt32LE(12);
-const robotDoc = JSON.parse(robotBytes.subarray(20,20+jsonLength));
-for (const key of ['images','textures','materials','samplers']) delete robotDoc[key];
-for (const mesh of robotDoc.meshes) for (const primitive of mesh.primitives) delete primitive.material;
-const jsonBytes = Buffer.from(JSON.stringify(robotDoc));
-const padded = Buffer.concat([jsonBytes,Buffer.alloc((4-jsonBytes.length%4)%4,32)]);
-const header = Buffer.from(robotBytes.subarray(0,20));
-const geometryGLB = Buffer.concat([header,padded,robotBytes.subarray(20+jsonLength)]);
-geometryGLB.writeUInt32LE(geometryGLB.length,8);geometryGLB.writeUInt32LE(padded.length,12);
-const nativeFetch = globalThis.fetch;
-globalThis.fetch = async () => new Response(geometryGLB);
-const { districts, obstacles } = await import('../ui/js/desktop/apps/sysworld-scene.js');
+const { createCityLife, routes } = await import('../ui/js/desktop/apps/sysworld-life.js');
+const { districts } = await import('../ui/js/desktop/apps/sysworld-scene.js');
 const { createNavigator } = await import('../ui/js/desktop/apps/sysworld-navigation.js');
+const { createTraffic } = await import('../ui/js/desktop/apps/sysworld-traffic.js');
+const { kitCatalog } = await import('../ui/js/desktop/apps/sysworld-colliders.js');
+const { islandSolids } = await import('../ui/js/desktop/apps/sysworld-island-city-layout.js');
+const { groundHeight } = await import('../ui/js/desktop/apps/sysworld-exploration.js');
+const { islandStub } = await import('./system-world-island-stub.mjs');
+const traffic = createTraffic();
+const v3 = JSON.parse(await fs.readFile('ui/3d/system-world/v3/manifest.json','utf8'));
+const island = await islandStub(traffic, kitCatalog(v3), districts);
+// Everything solid that stands in the island city, at walking height; 0.3 m is a resident's half width.
+const solids = islandSolids({ catalog: island.manifest }).map(([id, box]) => ({ id, ...box }));
+function inside(x, z) {
+    const floor = groundHeight(x, z);
+    return solids.find(b => {
+        if (b.max[1] <= floor + .3 || b.min[1] >= floor + 1.8) return false;
+        const dx = x - b.x, dz = z - b.z, c = Math.cos(b.heading), s = Math.sin(b.heading), lx = dx * c - dz * s, lz = dx * s + dz * c;
+        return lx > b.min[0] - .3 && lx < b.max[0] + .3 && lz > b.min[2] - .3 && lz < b.max[2] + .3;
+    })?.id;
+}
 // Pure steering: residents never enter street furniture and turn around when a street is blocked.
 {
     const square=[[0,0],[60,0],[60,60],[0,60]];
@@ -134,14 +140,13 @@ const { createNavigator } = await import('../ui/js/desktop/apps/sysworld-navigat
     assert.equal(sidestep.stats().turns,0,'A single lamp is passed by changing lanes');
     assert.ok(sidestep.agents.every(a=>a.speed>1),'Residents keep moving after the sidestep');
     // One simulated hour on the real street network: no overlaps, no furniture hits, no deadlocks.
-    const { routes } = await import('../ui/js/desktop/apps/sysworld-life.js');
-    const city=createNavigator({routes,obstacles});
+    const city=createNavigator({routes});
     let closest=Infinity, stopped=0, worstFace=1;
     for(let frame=0;frame<108000;frame++) {
         const before=city.agents.map(a=>[a.x,a.z]);
         city.step(1/30);
         city.agents.forEach((a,i)=>{
-            assert.ok(!city.hitsObstacle(a.x,a.z),`city robot ${i} entered street furniture (frame ${frame})`);
+            assert.equal(inside(a.x,a.z),undefined,`city robot ${i} entered street furniture (frame ${frame})`);
             if(a.speed<.3)stopped++;
             const vx=a.x-before[i][0],vz=a.z-before[i][1],travel=Math.hypot(vx,vz);
             if(travel>.02)worstFace=Math.min(worstFace,(Math.sin(a.heading)*vx+Math.cos(a.heading)*vz)/travel);
@@ -154,23 +159,23 @@ const { createNavigator } = await import('../ui/js/desktop/apps/sysworld-navigat
     assert.ok(worstFace>.9,`moving robots always face their travel direction (worst ${worstFace.toFixed(2)})`);
 }
 const nativeNow=Date.now;let clock=nativeNow(), lifeActive=true;Date.now=()=>clock;
-const scene = new THREE.Scene(), life = createCityLife(scene,districts,{robotURL:'robot-test.glb',active:()=>lifeActive,obstacles});
+const scene = new THREE.Scene(), life = createCityLife(scene,districts,{island,traffic,active:()=>lifeActive});
 try {
-    for(let i=0;i<100&&life.stats().robots!==5&&!life.stats().robotError;i++) await new Promise(r=>setTimeout(r,10));
+    for(let i=0;i<200&&life.stats().robots!==5&&!life.stats().robotError;i++) await new Promise(r=>setTimeout(r,10));
     assert.equal(life.stats().robots,5,'All five real robot meshes must load');
-    const residents=scene.getObjectByName('city-life').children.filter(n=>n.name.startsWith('city-white-robot-'));
+    assert.equal(island.manifest.front_axis,'Z','The kit faces its travel direction along +Z');
+    const residents=scene.getObjectByName('city-life').children.filter(n=>n.name.startsWith('city-robot-'));
     let minSpacing=Infinity, moving=0;
     for(let frame=0;frame<3600;frame++) {
         const before=residents.map(r=>r.position.clone());
-        life.update(1/30,true);scene.updateMatrixWorld(true);
+        traffic.begin();life.update(1/30,true);traffic.solve(1/30);scene.updateMatrixWorld(true);
         residents.forEach((resident,i)=>{
             const travel=resident.position.clone().sub(before[i]).setY(0);
             if(travel.length()<.02)return; // Stopped or turning residents may rotate in place.
             moving++;travel.normalize();
-            // Four cardinal Blender renders establish +X as the exported mesh's face.
-            const face=new THREE.Vector3(1,0,0).transformDirection(resident.children[0].children[0].matrixWorld).setY(0).normalize();
+            const face=new THREE.Vector3(0,0,1).transformDirection(resident.matrixWorld).setY(0).normalize();
             assert.ok(face.dot(travel)>.9,`${resident.name} must face its travel direction (frame ${frame})`);
-            for(const o of obstacles) assert.ok(Math.hypot(resident.position.x-o.x,resident.position.z-o.z)>o.r+.9,`${resident.name} passes through ${o.asset} (frame ${frame})`);
+            assert.equal(inside(resident.position.x,resident.position.z),undefined,`${resident.name} passes through a solid (frame ${frame})`);
         });
         for(let i=0;i<residents.length;i++)for(let j=i+1;j<residents.length;j++)
             minSpacing=Math.min(minSpacing,Math.hypot(residents[i].position.x-residents[j].position.x,residents[i].position.z-residents[j].position.z));
@@ -204,4 +209,4 @@ try {
     assert.equal(life.stats().transmissions.length,0,'Hidden/map activity is not queued for replay');
     console.log('System World: verified routes, request/reply, expiry, deduplication, burst limits and reduced motion passed.');
     console.log('System World: all five robots face their travel direction, keep clear of street furniture and never overlap.');
-} finally {life.dispose();globalThis.fetch=nativeFetch;Date.now=nativeNow;}
+} finally {life.dispose();traffic.dispose();Date.now=nativeNow;}

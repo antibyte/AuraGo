@@ -13,6 +13,9 @@ import (
 
 // SmartHomeDevice represents a Fritz!Box smart home device (DECT-ULE or ZigBee).
 type SmartHomeDevice struct {
+	simpleSwitch    bool
+	PowerMW         *int   `json:"power_mw,omitempty"`
+	EnergyWh        *int   `json:"energy_wh,omitempty"`
 	AIN             string `json:"ain"`  // actor identification number (unique ID)
 	Name            string `json:"name"` // device name (external – wrap in <external_data>)
 	ProductName     string `json:"product_name"`
@@ -50,6 +53,7 @@ type SmartHomeTemplate struct {
 type deviceListXML struct {
 	XMLName xml.Name    `xml:"devicelist"`
 	Devices []deviceXML `xml:"device"`
+	Groups  []deviceXML `xml:"group"`
 }
 
 type deviceXML struct {
@@ -58,6 +62,9 @@ type deviceXML struct {
 	Manufacturer    string `xml:"manufacturer,attr"`
 	FirmwareVersion string `xml:"fwversion,attr"`
 	Present         string `xml:"present,attr"`
+	Online          string `xml:"present"`
+	Power           string `xml:"powermeter>power"`
+	Energy          string `xml:"powermeter>energy"`
 	Name            string `xml:"name"`
 
 	Switch *struct {
@@ -70,7 +77,7 @@ type deviceXML struct {
 
 	Hkr *struct {
 		Tsoll string `xml:"tsoll"` // target temp in 0.5°C steps starting from 8°C
-		Tist  string `xml:"tist"`  // actual temp in 0.1°C
+		Tist  string `xml:"tist"`  // HKR temperature in half-degree steps
 	} `xml:"hkr"`
 
 	Blind *struct {
@@ -82,7 +89,8 @@ type deviceXML struct {
 	} `xml:"simpleonoff"`
 
 	LevelControl *struct {
-		Level string `xml:"level"` // 0–255
+		Percent string `xml:"levelpercentage"`
+		Level   string `xml:"level"` // 0–255
 	} `xml:"levelcontrol"`
 
 	ColorControl *struct {
@@ -102,6 +110,9 @@ func (c *Client) GetSmartHomeDevices() ([]SmartHomeDevice, error) {
 		return nil, fmt.Errorf("fritzbox smarthome: parse device list: %w", err)
 	}
 
+	if c.directory != nil {
+		doc.Devices = append(doc.Devices, doc.Groups...)
+	}
 	devices := make([]SmartHomeDevice, 0, len(doc.Devices))
 	for _, d := range doc.Devices {
 		dev := SmartHomeDevice{
@@ -113,11 +124,23 @@ func (c *Client) GetSmartHomeDevices() ([]SmartHomeDevice, error) {
 			Present:         d.Present == "1",
 		}
 
-		if d.Switch != nil {
+		if d.Online != "" {
+			dev.Present = d.Online == "1"
+		}
+		if c.directory != nil {
+			if p, e := strconv.Atoi(d.Power); e == nil && p >= 0 {
+				dev.PowerMW = &p
+			}
+			if v, e := strconv.Atoi(d.Energy); e == nil && v >= 0 {
+				dev.EnergyWh = &v
+			}
+		}
+		if d.Switch != nil && (d.Switch.State == "0" || d.Switch.State == "1") {
 			state := d.Switch.State == "1"
 			dev.SwitchState = &state
 		}
-		if d.SimpleonOff != nil {
+		if d.SimpleonOff != nil && (d.SimpleonOff.State == "0" || d.SimpleonOff.State == "1") {
+			dev.simpleSwitch = d.Switch == nil
 			state := d.SimpleonOff.State == "1"
 			dev.SwitchState = &state
 		}
@@ -129,7 +152,7 @@ func (c *Client) GetSmartHomeDevices() ([]SmartHomeDevice, error) {
 		}
 		if d.Hkr != nil {
 			if v, err := strconv.ParseFloat(d.Hkr.Tist, 64); err == nil {
-				t := v / 10.0
+				t := v / 2.0
 				dev.ActualTemp = &t
 			}
 			if v, err := strconv.ParseFloat(d.Hkr.Tsoll, 64); err == nil {
@@ -141,13 +164,15 @@ func (c *Client) GetSmartHomeDevices() ([]SmartHomeDevice, error) {
 				case "254":
 					setTemp = 30 // ON = max heating
 				default:
-					setTemp = (v / 2.0) + 8.0
+					setTemp = v / 2.0
 				}
 				dev.SetTemp = &setTemp
 			}
 		}
-		if d.LevelControl != nil {
-			if v, err := strconv.Atoi(d.LevelControl.Level); err == nil {
+		if d.LevelControl != nil && (c.directory == nil || d.Blind == nil) {
+			if pct, err := strconv.Atoi(d.LevelControl.Percent); err == nil && pct >= 0 && pct <= 100 {
+				dev.LampBrightness = &pct
+			} else if v, err := strconv.Atoi(d.LevelControl.Level); err == nil {
 				pct := (v * 100) / 255
 				dev.LampBrightness = &pct
 			}

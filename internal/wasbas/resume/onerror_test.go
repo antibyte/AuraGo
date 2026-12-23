@@ -1,4 +1,4 @@
-package resume
+package resume_test
 
 import (
 	"context"
@@ -10,6 +10,7 @@ import (
 	"aurago/internal/wasbas/lower"
 	"aurago/internal/wasbas/opt"
 	"aurago/internal/wasbas/project"
+	"aurago/internal/wasbas/resume"
 	"aurago/internal/wasbas/sema"
 )
 
@@ -78,7 +79,7 @@ func compileUnderTry(t *testing.T, l2 bool, p ir.Profile) *ir.Module {
 	if err := opt.Run(m, opt.DefaultOptions()); err != nil {
 		t.Fatalf("opt: %v", err)
 	}
-	if err := Lower(m, Options{Profile: p}); err != nil {
+	if err := resume.Lower(m, resume.Options{Profile: p}); err != nil {
 		t.Fatalf("resume.Lower(%s): %v", p, err)
 	}
 	return m

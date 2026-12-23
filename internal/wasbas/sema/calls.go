@@ -53,7 +53,7 @@ func (c *checker) callHandler(e ast.Expr) (types.Type, bool) {
 		if sym == nil || !callable(sym) {
 			return nil, sym == nil
 		}
-		return c.call(e, e.Sel, sym, nil, true), true
+		return c.call(e, e.Sel, sym, nil, !c.stmtCalls[e]), true
 	}
 	return nil, false
 }
@@ -143,7 +143,7 @@ func (c *checker) callExpr(e *ast.CallExpr) types.Type {
 				return nil
 			}
 			if callable(sym) {
-				return c.call(e, sel.Sel, sym, e.Args, true)
+				return c.call(e, sel.Sel, sym, e.Args, !c.stmtCalls[e])
 			}
 		}
 	}

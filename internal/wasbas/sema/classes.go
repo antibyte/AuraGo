@@ -363,6 +363,7 @@ func (c *checker) finishClass(ci *ClassInfo) {
 		c.mustImplement(ct)
 	}
 	c.implementInterfaces(ct)
+	c.genericContracts(ct)
 }
 
 // layout lists the instance storage: the base fields first, then the own

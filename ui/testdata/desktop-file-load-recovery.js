@@ -157,7 +157,8 @@ async docxBase64 => {
             await load('zipper');const el = host('recovery-zipper');notices = [];chosen = 'Documents/existing.zip';
             ZipperApp.render(el, 'recovery', context({path: 'Documents/missing.zip'}));await wait(() => notices.length);
             el.querySelector('[data-action="open"]').click();await wait(() => el.querySelector('.zipper-path').textContent === chosen);
-            el.querySelector('[data-action="new-archive"]').click();await wait(() => writes.includes('new.zip'));
+            // The save picker returns the whole path, so the new archive goes exactly where it says.
+            chosen = 'Documents/new.zip';el.querySelector('[data-action="new-archive"]').click();await wait(() => writes.includes(chosen));
             ZipperApp.dispose('recovery');el.remove();
         },
         async viewer() {

@@ -114,6 +114,7 @@ Server-owned HTTP and cross-component integration contracts.
 - `POST /api/wasbas/build` accepts optional boolean `simd`. Only a Release request with that capability may use SIMD. Keep older requests scalar and preserve the build response and validation gates. Verify `TestWasBasBuildSIMDNegotiation`. The compiler contract lives in `../wasbas/AGENTS.md`.
 - `wasbas_build_cache.go` shares identical validated client builds only after authorization and project checks. Partition by authenticated session or bearer, or by random IDE window ID when login is disabled. Bypass reuse without a partition. Match every file, entry, profile and effective SIMD. Cancel work when the last waiter leaves. Retain only successful JSON responses in memory for up to two minutes, 32 entries and 16 MiB total. Preserve HTTP `no-store`. Verify `TestWasBasBuildCache` and `BenchmarkWasBasBuildHTTP`.
 - `TestWasBasGfxDevicesBrowser` runs compiled sprites in both forced WebGL2 and Canvas2D runners. Check the actual device, live mask, frame selection and mirrored, warped output alongside the original asset sprite.
+- `TestWasBasPico8Browser` runs the gallery console through the IDE. Check cartridge selection, pause, code edits, guest pixels and a confirmed text export followed by local re-import. Keep the default autoplay policy, start audio with real keyboard input and meter the Web Audio output for each game, mute and unmute.
 - `TestWasBasC64Browser` opens the C64 gallery example and checks the blue monitor, Night Flight's rendered colors, audible Space key and F4 return in the sandboxed player.
 - WasBas project services require administrator and Desktop policy checks at `/api/wasbas/host/`. Keep run tokens out of the iframe, recheck integration permissions and limit project tools to explicit read-only selections. `wasbas_projects.go` assembles the ten editable form demos from `wasbas_apps/`. Share `jobs.bas` across importing clients. Keep the server module and manifest together. Opening a form must never send a service request or change project data. Check `TestWasBasApplicationProjects`, `TestWasBasApplicationGalleryBrowser` and `TestWasBasHostBrowser`.
 - `POST /api/wasbas/generate` requires admin, same-origin session or scoped bearer, desktop execution and a non-empty description. Use a tool-free, isolated minimal loop with Guardian and WasBas budget tracking. Compile only a single in-memory entry, retry once on compiler errors and return the source with sensitive imports. Never execute, save or attach an existing project. Verify `TestWasBasGenerate` cases including the browser workflow.
@@ -302,14 +303,22 @@ Server-owned HTTP and cross-component integration contracts.
 
 - `GET /api/devices?quick_connect=1` (also through Desktop integrations) is an
   admin-only, no-store projection with a `quick_connect` flag per device. Only
-  explicit SSH/VNC protocols qualify. Configured usernames/credential references
+  explicit SSH, VNC and RDP protocols qualify. Configured usernames/credential references
   retain offline connections; unconfigured legacy discovery rows require a real
-  SSH/RFB greeting on their stored endpoint, never just an open port or device type.
+  SSH or RFB greeting, or an RDP X.224 confirmation, on their stored endpoint, never
+  just an open port or device type.
 - Probes read at most 4 KiB without authentication, writes or Vault access; use a
-  one-second deadline, at most sixteen workers and request cancellation. Do not
-  rewrite inventory records or filter the ordinary inventory API. Verify
+  one-second deadline, at most sixteen workers and request cancellation. The RDP probe
+  sends only the X.224 connection request, never a login. Do not rewrite inventory
+  records or filter the ordinary inventory API. Verify
   `TestQuickConnectDevices*`, `TestHandleListDevicesQuickConnect*` and the Desktop
   Quick Connect/serial browser tests in both themes.
+- Device and credential create/update errors carry a stable `code` next to `error`
+  (`jsonCodedError` in `credential_handlers.go`; status and text unchanged). The codes
+  are the Quick Connect dialog's contract: `name_required`, `host_required`,
+  `username_required`, `credential_type_invalid`, `credential_invalid`,
+  `protocol_invalid`, `credential_not_found`, `device_not_found`, `file_access_invalid`
+  and `file_access_credential_not_found`.
 
 ### Quick Connect serial access
 
@@ -814,6 +823,9 @@ Server-owned HTTP and cross-component integration contracts.
 - One continuous tool-enabled run retains provider selection, continuation, stop
   and usage accounting. No model floor, mandatory design, source-only generation,
   separate repair budget or gameplay/visual publication phase.
+- Map exhausted `agent.ErrStreamIdleTimeout` retries to `stream_idle_timeout`.
+  Keep the job deadline (`timeout`) and cancellation separate. Verify
+  `TestGameMakerLoopErrorCodes`.
 - Explicit project finish builds and marks completion; the service publishes only
   if the run succeeds and that source/build snapshot is still current.
 - Agent preview is independent Chromium. Screenshot pixels enter BeforeContext
@@ -1461,6 +1473,9 @@ depends on the API, SSE and error contracts below; its side is in `ui/js/desktop
   `cyd_creator.ota.public_url`, which `cydError` passes to the flash dialog; never `CYD_INTERNAL`. A renewed leaf
   certificate (Let's Encrypt about every 60 days) breaks the pin, and pinned boards need a USB re-flash (v1
   limitation).
+- For a plain HTTP endpoint, minting requires the admin request's `confirmed_http_url` to match the
+  resolved URL exactly. Otherwise return `CYD_BAD_REQUEST` with reason `http_confirmation` before creating
+  a device. HTTPS still requires the pin. Verify `TestCYDCreatorDeviceDesktopRoutes`.
 - `GET capabilities` replaces `ota.public_url` with the resolved URL and sets `ota.insecure` for `http://`
   (`cydCreatorOTACapability`) only while OTA is on and the URL passes the device rule. Capabilities never read a
   certificate or dial out; only minting resolves the pin.
@@ -1722,6 +1737,14 @@ depends on the API, SSE and error contracts below; its side is in `ui/js/desktop
   `scripts/build-webauthn-locales.mjs --check`, `scripts/webauthn-client.test.mjs`,
   `TestWebAuthn*`, auth bypass/lockdown/step-up and asset-recovery tests passing.
   `documentation/webauthn.md` owns operator guidance and device acceptance limits.
+
+### Fritz Deluxe
+
+- `GET` with `summary=1` is limited to Internet, WLAN, network and mailbox cards. Coalesce concurrent reads per session, revision and section. Keep overview caches separate from full details, bypass on manual refresh and discard replies after a revision or client change. Release the session lock during these router reads and drain readers before closing the client.
+- `desktop_fritz_deluxe*.go` owns browser-admin `/api/desktop/fritz-deluxe/` and its shutdown-bound worker. Preserve same-origin mutations, Desktop read-only checks, revision fencing and independent router authentication. Reject bearer access. With AuraGo authentication off require an isolated temporary login against the configured router and never reuse the administrator profile.
+- Only the Vault key `fritzbox_deluxe_profile` holds saved credentials, tuning data, transcript text and processing state. Keep it out of tool exports. Baseline each mailbox separately. Persist an uncertain outcome before provider submission, respect Desktop cancellation and budget, and never retry an uncertain submission automatically.
+- Cable sessions accept known channel IDs only. Validate SAT>IP fields on import and playback. Keep the router's tuning order and literal PID commas, repairing previously sorted FRITZ!Box queries without changing station IDs. Resolve only the configured router to IPv4 for FFmpeg. Return the actual conversion mode with the lease, keep private HLS files viewer-bound and allow stop during read-only mode. Release on disconnect, inactivity and shutdown. Run `go test ./internal/server -run 'FritzDeluxe|DesktopReadonly|TeeVee'`.
+- Publish a cable lease only after FFmpeg publishes its first playlist. Wait outside the session lock, cancel abandoned starts and return `unavailable` on early exit (502) or a 15-second timeout (504). Verify `TestFritzDeluxeTVStartup`.
 
 ## Child DOX Index
 

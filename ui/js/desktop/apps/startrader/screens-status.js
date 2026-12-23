@@ -269,6 +269,12 @@
             ]);
         }
 
+        // the berths: who flies along; in port with the way to part with someone
+        const people = ST.screensLife ? ST.screensLife.faces(ctx) : null;
+        function berthsCard(world) {
+            return people && ST.crew && ST.screens.crew && ST.screens.crew.card ? ST.screens.crew.card(ctx, world, { people: people, docked: !state.sim && !!ctx.dock() }) : null;
+        }
+
         // -- sections
         function renderShip(world) {
             const ship = world.player.ship;
@@ -360,7 +366,8 @@
             const fitBox = h('div', { className: 'stt-status-fits' }, fitRows);
             const right = h('div', { className: 'stt-status-shipright' }, [
                 h('div', { className: 'stt-g-panel stt-status-card' }, [barBox]),
-                h('div', { className: 'stt-g-panel stt-status-card' }, [h('h3', { className: 'stt-status-sub', text: ctx.t('startrader.status.fittings') }), fitBox])
+                h('div', { className: 'stt-g-panel stt-status-card' }, [h('h3', { className: 'stt-status-sub', text: ctx.t('startrader.status.fittings') }), fitBox]),
+                berthsCard(world)
             ]);
             body.appendChild(h('div', { className: 'stt-status-shipwrap' }, [goalsCard(world), h('div', { className: 'stt-status-ship' }, [left, right])]));
         }
@@ -630,6 +637,7 @@
             const world = ctx.world();
             state.paints = [];
             state.fits = [];
+            if (people) people.clear();
             body.replaceChildren();
             SECTIONS.forEach(function (id) {
                 const on = id === state.section;
@@ -710,6 +718,7 @@
 
         function dispose() {
             hide();
+            if (people) people.clear();
             unsubs.forEach(function (fn) { if (typeof fn === 'function') fn(); });
             unsubs.length = 0;
             ac.abort();

@@ -41,16 +41,7 @@ func DiscoverUPnP(ctx context.Context, timeout time.Duration, allowLoopback bool
 		return out
 	}
 
-	client := &http.Client{
-		Timeout: 1500 * time.Millisecond,
-		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
-			return http.ErrUseLastResponse
-		},
-		Transport: &http.Transport{
-			DialContext:       (&net.Dialer{Timeout: 1000 * time.Millisecond}).DialContext,
-			DisableKeepAlives: true,
-		},
-	}
+	client := newUPnPDescriptionClient()
 
 	seenLocs := make(map[string]struct{})
 	for _, resp := range resps {
@@ -128,6 +119,19 @@ func DiscoverUPnP(ctx context.Context, timeout time.Duration, allowLoopback bool
 	return out
 }
 
+func newUPnPDescriptionClient() *http.Client {
+	return &http.Client{
+		Timeout: 1500 * time.Millisecond,
+		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+		Transport: &http.Transport{
+			DialContext:       (&net.Dialer{Timeout: 1000 * time.Millisecond}).DialContext,
+			DisableKeepAlives: true,
+		},
+	}
+}
+
 func fetchSafeUPnPRoot(ctx context.Context, client *http.Client, loc *url.URL) *goupnp.RootDevice {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, loc.String(), nil)
 	if err != nil {
@@ -160,6 +164,10 @@ func validateSafeUPnPLocation(u *url.URL, allowLoopback bool) (string, bool) {
 	}
 	scheme := strings.ToLower(u.Scheme)
 	if scheme != "http" && scheme != "https" {
+		return "", false
+	}
+	// The device chooses this URL, and net/http would send its user info as Basic auth.
+	if u.User != nil {
 		return "", false
 	}
 	host := u.Hostname()

@@ -46,10 +46,12 @@
     // changes since the live version, or null when the server sent none (or the flow was never published).
     function primaryOf(ed) {
         if (ed.readonly) return { kind: 'none', show: false, count: null };
+        // A flow without steps has nothing to test or publish: the empty stage is the one invitation.
+        const empty = !ed.model.doc.nodes.length;
         const incomplete = !!ed.publishIncomplete;
         if (!incomplete && ed.flow.live && !changed(ed)) return { kind: 'none', show: false, count: null };
         const count = ed.flow.live ? ED.flowState.changeCount(ed) : null;
-        return { kind: incomplete || ED.flowState.isTested(ed) ? 'publish' : 'test', show: true, count: count > 0 ? count : null };
+        return { kind: empty ? 'none' : incomplete || ED.flowState.isTested(ed) ? 'publish' : 'test', show: true, count: count > 0 ? count : null };
     }
 
     function markup() {
@@ -92,7 +94,7 @@
             delete attrs['aria-label'];
             const reason = attrs['aria-disabled'] ? attrs['aria-description'] || '' : '';
             parts.push('<button type="button" class="ed-switch-btn ed-pop-item" role="switch" aria-checked="' + (ed.flowEnabled ? 'true' : 'false') + '" data-ed-pop="active"' + ED.actions.attrString(attrs) +
-                '><span class="ed-switch" aria-hidden="true"><span></span></span><span data-ed-fill="active"></span>' + (reason ? '<small class="ed-pop-reason" data-ed-fill="active-reason"></small>' : '') + '</button>');
+                '>' + ED.core.icon('power') + '<span data-ed-fill="active"></span><span class="ed-switch" aria-hidden="true"><span></span></span>' + (reason ? '<small class="ed-pop-reason" data-ed-fill="active-reason"></small>' : '') + '</button>');
             texts.active = ED.actions.label('flow.active', c);
             if (reason) texts['active-reason'] = reason;
         }
@@ -110,11 +112,11 @@
             const parts = ['<div class="ed-pop-body"><p class="ed-pop-state">' + (d.status ? ED.status.disc(d.status, 14, { t, hidden: true }) : '') + '<strong data-ed-fill="state"></strong></p>'];
             if (d.hint) { parts.push('<p class="ed-hint" data-ed-fill="hint"></p>'); texts.hint = d.hint; }
             if (!ed.isBlock) {
-                switchEntry(parts, texts);
                 const title = ed.flow.live && ed.flowEnabled && ed.flow.next_run ? ' title="' + esc(ED.format.date(ed.flow.next_run.at)) + '"' : '';
                 parts.push('<p class="ed-pop-row"><span class="ed-pop-label" data-ed-fill="next-label"></span><span class="ed-pop-value" data-ed-next-run data-ed-fill="next"' + title + '></span></p>');
                 texts['next-label'] = t('easydrag.ui.pill_next_run');
                 texts.next = nextRunText();
+                switchEntry(parts, texts);
                 if (ed.flow.live) entry(parts, texts, 'flow.run_now', 'run-now', ED.icons.of('run'));
                 entry(parts, texts, 'view.runs', 'runs', ED.icons.of('runs'));
             }
@@ -140,7 +142,8 @@
             const d = describe(ed, facts());
             const word = wordOf(ed, d);
             if (label.textContent !== word) label.textContent = word;
-            const mark = d.status ? ED.status.disc(d.status, 14, { t, hidden: true }) : '';
+            // A stored run has no state of the flow to show, but a phone shows the pill without its words: it needs a sign there.
+            const mark = d.status ? ED.status.disc(d.status, 14, { t, hidden: true }) : ED.icons.of('runs');
             if (disc.dataset.mark !== mark) { disc.dataset.mark = mark; disc.innerHTML = mark; }
             anchor.setAttribute('data-ed-pill-kind', d.kind);
             anchor.setAttribute('data-status', d.status || 'none');

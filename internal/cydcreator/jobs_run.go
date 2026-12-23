@@ -544,14 +544,14 @@ func (s *Service) storeJobCompletion(job Job, end *jobEnding) error {
 	job.FinishedAt = formatTime(s.now())
 	unlock := s.lockProject(job.ProjectID)
 	defer unlock()
-	err := s.finishJobOnce(job, end)
+	err := s.finishJobOnce(job, end, syncDraft)
 	for _, delay := range terminalSaveDelays {
 		if err == nil || ErrorCode(err) == CodeJobNotFound {
 			return err
 		}
 		s.logger.Warn("CYD Creator retrying job completion", "job_id", job.ID, "error", err)
 		time.Sleep(delay)
-		err = s.finishJobOnce(job, end)
+		err = s.finishJobOnce(job, end, syncDraft)
 	}
 	if err != nil && ErrorCode(err) != CodeJobNotFound {
 		s.logger.Error("CYD Creator could not finish the job; cancel it or restart AuraGo to retry", "job_id", job.ID, "error", err)
@@ -560,7 +560,7 @@ func (s *Service) storeJobCompletion(job Job, end *jobEnding) error {
 }
 
 // The caller holds the project mutex. Files and notifications follow the commit.
-func (s *Service) finishJobOnce(job Job, end *jobEnding) error {
+func (s *Service) finishJobOnce(job Job, end *jobEnding, persistDraft func(string) error) error {
 	ctx := context.Background()
 	row, err := s.loadProjectRow(ctx, job.ProjectID)
 	if err != nil && ErrorCode(err) != CodeNotFound {
@@ -578,6 +578,11 @@ func (s *Service) finishJobOnce(job Job, end *jobEnding) error {
 			staged, err1 := treeFingerprint(stage)
 			current, err2 := treeFingerprint(s.projectDir(row.Slug))
 			keep = err1 != nil || err2 != nil || staged != current
+			if keep {
+				if err := persistDraft(stage); err != nil {
+					return err
+				}
+			}
 		case err != nil && !errors.Is(err, os.ErrNotExist):
 			return err
 		}

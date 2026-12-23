@@ -216,10 +216,10 @@
       const el = document.createElement('section');
       el.className = 'ss-sd-pl-lib';
       el.setAttribute('aria-label', tr('sd_pl_lists'));
-      el.innerHTML = '<div class="ss-sd-pl-tabs" role="tablist">'
+      el.innerHTML = '<div class="ss-seg ss-sd-pl-tabs" role="tablist">'
           + TABS.map((id) => '<button type="button" role="tab" class="ss-sd-pl-tab" data-sd-pl-tab="' + id + '" aria-selected="false">' + T(TAB_KEYS[id]) + '</button>').join('')
           + '</div>'
-          + '<input type="search" class="ss-sd-pl-search" data-sd-pl="search" placeholder="' + T('sd_pl_search') + '" aria-label="' + T('sd_pl_search') + '">'
+          + '<input type="search" class="ss-field ss-sd-pl-search" data-sd-pl="search" placeholder="' + T('sd_pl_search') + '" aria-label="' + T('sd_pl_search') + '">'
           + '<nav class="ss-sd-pl-crumbs" data-sd-pl-crumbs hidden></nav>'
           + TABS.map((id) => '<div class="ss-sd-pl-list" role="tabpanel" data-sd-pl-list="' + id + '" hidden></div>').join('');
       container.appendChild(el);
@@ -227,12 +227,16 @@
       const searchEl = el.querySelector('[data-sd-pl="search"]');
       const crumbsEl = el.querySelector('[data-sd-pl-crumbs]');
 
+      let picked = '', playing = '';    // "<attribute>=<value>" of the clicked and of the loaded entry
       // Names and header strings are untrusted: textContent only.
       function item(attrs, title, sub) {
           const b = document.createElement('button');
           b.type = 'button';
           b.className = 'ss-sd-pl-item';
-          for (const name of Object.keys(attrs)) b.setAttribute(name, attrs[name]);
+          for (const name of Object.keys(attrs)) {
+              b.setAttribute(name, attrs[name]);
+              if (playing === name + '=' + attrs[name]) b.setAttribute('aria-current', 'true');
+          }
           const t = document.createElement('b');
           t.textContent = title;
           b.appendChild(t);
@@ -310,7 +314,7 @@
           if (!shown) box.appendChild(emptyNote(tr('sd_pl_no_match')));
           const clear = document.createElement('button');
           clear.type = 'button';
-          clear.className = 'ss-sd-pl-clear';
+          clear.className = 'ss-key is-small ss-sd-pl-clear';
           clear.setAttribute('data-sd-pl-recent-clear', '');
           clear.textContent = tr('sd_pl_recent_clear');
           box.appendChild(clear);
@@ -643,6 +647,9 @@
       on(el, 'click', (e) => {
           const b = e.target.closest('button');
           if (!b || !el.contains(b) || b.disabled) return;
+          const key = ['data-sd-hvsc-item', 'data-sd-pl-demo', 'data-sd-pl-recent'].find((name) => b.hasAttribute(name));
+          // the opened tune moves to the top of the recent list
+          if (key) picked = key === 'data-sd-pl-recent' ? key + '=0' : key + '=' + b.getAttribute(key);
           if (b.hasAttribute('data-sd-pl-tab')) setTab(b.getAttribute('data-sd-pl-tab'));
           else if (b.hasAttribute('data-sd-pl-crumb')) { clearSearch(); showDir(b.getAttribute('data-sd-pl-crumb')); }
           else if (b.hasAttribute('data-sd-pl-dir')) { clearSearch(); showDir(b.getAttribute('data-sd-pl-dir')); }
@@ -703,6 +710,16 @@
           partnerFor,
           openFolder,
           pickFolder,
+          // The player loaded a tune: mark the entry it came from (none when it came from a dialog or a drop).
+          opened() {
+              playing = picked;
+              picked = '';
+              for (const b of el.querySelectorAll('.ss-sd-pl-item')) {
+                  const on = !!playing && b.getAttribute(playing.slice(0, playing.indexOf('='))) === playing.slice(playing.indexOf('=') + 1);
+                  if (on) b.setAttribute('aria-current', 'true');
+                  else b.removeAttribute('aria-current');
+              }
+          },
           recentChanged: () => { if (tab === 'recent') renderRecent(); },
           dispose
       };

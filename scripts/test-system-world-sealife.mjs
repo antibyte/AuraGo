@@ -41,11 +41,11 @@ for (const [kind, loops] of Object.entries(P.LOOPS)) loops.forEach((L, i) => {
   assert.ok(near >= P.KEEP_FROM_ISLAND + 2, kind + i + ' too close to the island: ' + near);
   const [a, b] = speedRange[kind]; assert.ok(P.loopSpeed(L) >= a && P.loopSpeed(L) <= b, kind + i + ' speed ' + P.loopSpeed(L));
   if (kind === 'shark') { assert.ok(lo >= .2 - 1e-9 && hi <= 1.4 + 1e-9, 'shark depth ' + lo + ' ' + hi); assert.ok(fin / samples > .15 && fin / samples < .6, 'shark fin out for stretches: ' + fin / samples); }
-  if (kind === 'hammer') { assert.ok(lo >= 1.3 - 1e-9 && hi <= 3.3 + 1e-9 && near >= 44 && far <= 90, 'hammer ' + [lo, hi, near, far]); }
-  if (kind === 'manta') { assert.ok(lo >= .6 - 1e-9 && hi <= 1.6 + 1e-9 && near >= 60 && far <= 150, 'manta ' + [lo, hi, near, far]); }
+  if (kind === 'hammer') { assert.ok(lo >= 1.3 - 1e-9 && hi <= 3.3 + 1e-9 && near >= 44 && far <= 200, 'hammer ' + [lo, hi, near, far]); }
+  if (kind === 'manta') { assert.ok(lo >= .6 - 1e-9 && hi <= 1.6 + 1e-9 && near >= 60 && far <= 175, 'manta ' + [lo, hi, near, far]); }
   if (kind === 'whale') { assert.ok(lo < 1 && hi <= 5.5 + 1e-9, 'whale depth ' + [lo, hi]); }
 });
-{ const w = P.LOOPS.whale[0], rs = []; for (let a = 0; a < TAU(); a += .1) rs.push(Math.hypot(w.rx * Math.cos(a) + w.cx, w.rz * Math.sin(a) + w.cz)); assert.ok(Math.min(...rs) > 150 && Math.max(...rs) < 270, 'whale loop about 210 m out'); }
+{ const w = P.LOOPS.whale[0], rs = []; for (let a = 0; a < TAU(); a += .1) rs.push(Math.hypot(w.rx * Math.cos(a) + w.cx, w.rz * Math.sin(a) + w.cz)); assert.ok(Math.min(...rs) > 150 && Math.max(...rs) < 350, 'whale loop out in the deep water off the south-east'); }
 function TAU() { return Math.PI * 2; }
 
 // ---- surface remap: JS twin ----

@@ -3,8 +3,8 @@
   "order": 47,
   "tags": [
     "emulator",
+    "gui",
     "retro",
-    "graphics",
     "sound"
   ],
   "title": {
@@ -12,7 +12,7 @@
     "de": "Commodore 64 – Emulator"
   },
   "description": {
-    "en": "F6 starts a fresh machine and tests the CPU, memory, I/O and ROMs. F8 boots Aura BASIC. Try Night Flight with F1, arrows and Space. F2 resets, F3 opens help and F4 returns to the monitor.",
-    "de": "F6 startet den C64 neu und prüft CPU, Speicher, Ein- und Ausgabe sowie ROMs. F8 startet Aura BASIC. Mit F1 spielst Du Night Flight mit Pfeiltasten und Leertaste. F2 setzt zurück, F3 zeigt Hilfe und F4 führt zum Monitor."
+    "en": "Open a tape, disk or PRG with F7 and choose a program. F6 starts a fresh machine and tests the CPU, memory, I/O and ROMs. F8 boots Aura BASIC. Try Night Flight with F1, arrows and Space. F2 resets, F3 opens help and F4 returns to the monitor.",
+    "de": "Öffne mit F7 eine Kassette, eine Diskette oder ein PRG und wähle ein Programm. F6 startet den C64 neu und prüft CPU, Speicher, Ein- und Ausgabe sowie ROMs. F8 startet Aura BASIC. Mit F1 spielst Du Night Flight mit Pfeiltasten und Leertaste. F2 setzt zurück, F3 zeigt Hilfe und F4 führt zum Monitor."
   }
 }

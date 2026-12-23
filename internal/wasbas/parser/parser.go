@@ -30,8 +30,6 @@ type openBlock struct {
 }
 
 type parser struct {
-	async      bool
-	generated  []ast.Stmt
 	iterator   bool
 	f          *source.File
 	toks       []lexer.Token
@@ -67,7 +65,6 @@ func ParseFile(f *source.File) (*ast.File, []diag.Diagnostic) {
 	p.diags = append(p.diags, lexDiags...)
 	file := &ast.File{Source: f, Dialect: f.Dialect}
 	file.Body = p.parseBlock()
-	file.Body = append(file.Body, p.generated...)
 	file.QBNeeds = p.qbFinish()
 	file.S = f.SpanAt(0, len(f.Text))
 	diag.Sort(p.diags)

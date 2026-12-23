@@ -335,7 +335,7 @@ AuraGo enthält einen SIP-User-Agent im Go-Prozess, ein Vault-geschütztes Konto
 2. Speichere das Digest-Passwort über die UI. Es liegt ausschließlich unter dem Vault-Schlüssel `sip_endpoint_password`.
 3. Konfiguriere Signaling-Bind-Adresse, Transport, vertrauenswürdige Peer-CIDRs, Caller-Allowlist, Zielrichtlinie und RTP-Bereich.
 4. Setze in Docker vor aktiven Gesprächen `advertised_signaling_host` und `media.advertised_host` auf vom PBX erreichbare Adressen.
-5. Öffne die Virtual-Desktop-App **SIP-Telefon** für das authentifizierte Browser-Telefon. Der Kontakte-Tab nutzt das AuraGo-Kontaktregister; das optionale schwebende Telefon-Gadget ist ein weiterer Einstieg in dieselbe App.
+5. Öffne die Virtual-Desktop-App **Telefon** für das authentifizierte Browser-Telefon (siehe [Die Telefon-App benutzen](#die-telefon-app-benutzen)). Das optionale Telefon auf dem Desktop ist ein weiterer Einstieg in dieselbe App.
 
 ```yaml
 sip:
@@ -352,6 +352,19 @@ sip:
 ```
 
 V1 unterstützt G.711 PCMA/PCMU und bietet kein STUN, ICE, keine automatische Router-Konfiguration, kein WS/WSS und kein SRTP. Docker-Desktop-NAT ist ungeeignet, wenn der PBX die angekündigte RTP-Adresse nicht erreichen kann; Linux-Host-Networking ist eine explizite Alternative mit geringerer Netzwerktrennung.
+
+#### Die Telefon-App benutzen
+
+Die Virtual-Desktop-App **Telefon** hat drei Ansichten: **Wählen**, **Anrufe** und **Kontakte**. Die Einstellungen liegen hinter dem Zahnrad. Kontakte kommen aus dem AuraGo-Adressbuch.
+
+- **Wählen:** Gib eine Nummer oder einen Namen in **Name oder Nummer** ein. Buchstaben finden Namen wie auf einer Telefontastatur. Passende Kontakte erscheinen unter dem Feld, und **Anrufen** oder Enter wählt. Favoriten stehen über dem Feld: Halte einen gedrückt oder klicke ihn mit der rechten Maustaste an für **Anrufen**, **Nummer kopieren** oder **Aus Favoriten entfernen**. Ist das Feld leer, setzt **Anrufen** zuerst die zuletzt gewählte Nummer ein.
+- **Anrufe und Kontakte:** Bei den Anrufen tippst du auf eine Zeile, um sie anzurufen, und filterst mit **Alle** oder **Verpasst**. Bei den Kontakten tippst du auf eine Nummer. Der Stern neben einer Person fügt einen Favoriten hinzu oder entfernt ihn.
+- **Im Gespräch:** Der Lichtschein um das Porträt zeigt beide Stimmen live: oben die Gegenseite, unten du. **Tasten** öffnet das Tastenfeld für Tonwahl, etwa in Telefonmenüs. **Lautstärke** und **Audio** öffnen den Lautstärkeregler und die Auswahl von Mikrofon und Lautsprecher. **Stumm** schaltet dein Mikrofon ab. Ein Gespräch, das in einem anderen Tab läuft, kannst du hier nur beenden.
+- **Nach dem Gespräch:** **Erneut anrufen** wählt neu. **Fertig** schließt das Ergebnis nach 6 Sekunden von selbst; ein fehlgeschlagener Anruf bleibt, bis du **Schließen** wählst. Beendete Gespräche ab drei Sekunden zeigen ihren Verlauf.
+- **Einstellungen:** Kontostatus, Mikrofon mit **Testen**, Lautsprecher, Lautstärke, **Ton abspielen** und der Schalter **Klingelton**.
+- **Eingehende Anrufe** zeigen eine Karte auf dem Desktop mit **Annehmen** und **Ablehnen**. Ein laufendes Gespräch erscheint als Pille in der Taskleiste: Ein Klick öffnet das Gespräch, von dort kannst du auch auflegen. Ein Anruf, den eine konfigurierte SIP-Route übernimmt, zeigt nur eine Benachrichtigung.
+- **Telefon auf dem Desktop:** dasselbe Telefon als kleines Gerät auf dem Desktop. Schalte es in der Einstellungen-App unter **Telefon auf dem Desktop** ein und verschiebe es am Griff oben. Das Menü bietet **Im Fenster öffnen**, **Immer im Vordergrund** und **Vom Desktop entfernen**. Auf Bildschirmen bis 640 px Breite ist es ausgeblendet.
+- **Tastatur:** Ziffern, `*` und `#` wählen; ein Buchstabe startet die Namenssuche; Enter wählt oder nimmt an; Esc schließt offene Bereiche; M schaltet im Gespräch dein Mikrofon stumm; `/` springt zur Suche.
 
 #### Vertrauen, Agent-Routing und Datenschutz
 
@@ -2688,9 +2701,9 @@ Siehe [Virtual Computers](../../virtual_computers.md) für Modi, Screenshots, VN
 
 ### System World
 
-**System World** ist eine lokale Three.js-Stadt mit sieben festen Bezirken im Virtual Desktop — keine Cloud, kein LLM: Erkundung und dekoratives Leben rufen nie ein Modell auf.
+**System World** (Systemwelt) zeigt Dein System als Insel auf dem Virtual Desktop: Terrassen über einer Lagune, Wasserfälle in den Klippen dahinter, Gärten, ein Hafen und sieben Gebäude. Jedes Gebäude steht für einen Bereich, zum Beispiel der Agent-Turm, das Gedächtnis-Archiv oder die Kupfergießerei für die Infrastruktur. Alles läuft lokal im Browser. Erkundung und dekoratives Leben rufen nie ein LLM auf.
 
-Die zweite Version bringt drei begehbare Annexbauten (Agent-Kontrollraum, Gedächtnis-Archiv, Missions-Depot am Südufer), eine siebenstationige Straßenbahn, eine optionale Drohnen-Tour, Entdeckungen, artikulierte Bewohner, Zeit-/Wetter-Regler und einen geteilten aufgezeichneten Systemblick. Der Agent-Turm trägt einen offenen Glaslift zur Sky-Deck-Terrasse in 72 m; Viewer auf jeder Galerie zoomen auf Bezirke und nennen Live-Status und Kennzahl. Roboter (Kuriere, Techniker, Archivare) führen zu existierenden Stationen; „City life"-Sequenzen sind dekoativ gekennzeichnet und behaupten keine erfolgreiche Systemarbeit.
+Die Laterne auf jedem Gebäude zeigt den Zustand: Bernstein heißt Leerlauf, Grün läuft, Rot ist ein Fehler, Grau sind alte oder fehlende Daten. Du kannst die Insel von oben ansehen, durch die Straßen und Hallen gehen, Straßenbahn fahren, mit dem Lift zum Sky-Deck hinauf und mit dem Schwebe-Rucksack fliegen. Fernrohre zoomen auf einen Bereich und nennen seinen aktuellen Zustand. Tageszeit und Wetter stellst Du in der App ein, Ton und Musik schaltest Du bei Bedarf dazu. Das Leben auf den Straßen ist Dekoration und behauptet keine erledigte Systemarbeit.
 
 Details: der [System-World-Deep-Dive](../../system-world-2.md).
 

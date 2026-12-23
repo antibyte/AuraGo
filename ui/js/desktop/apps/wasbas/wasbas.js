@@ -190,8 +190,8 @@
         const agent = IDE.createAgent({ root, api, t, esc, state, openSource });
         const commands = IDE.createCommands({ root, t, state, layout, showBuffer, projectFiles, jumpTo, isBas, readStore, writeStore, getEditor: () => editor });
         const designer = IDE.createDesigner(root.querySelector('.wb-designer'), {
-            t, esc,
-            assets: () => state.project?.assets || [],
+            t, esc, menu: ctx.showContextMenu,
+            assets: () => state.project?.assets || (assetRoot() ? projects.listAssets(assetRoot()) : []),
             write: text => {
                 editor.setText(text, state.current);
                 onChange(text);
@@ -392,7 +392,7 @@
 
         function showBuffer(path) {
             if (state.disposed) return;
-            syncCurrent();
+            designer.flush(); syncCurrent(); // pending design edits still belong to the old buffer
             const buf = findBuffer(path);
             if (!buf) return;
             // Design edits belong to the entry file, even if a new module opens from the sidebar.
@@ -936,7 +936,7 @@
         }
 
         async function confirmDiscard(key) {
-            syncCurrent();
+            designer.flush(); syncCurrent();
             if (!dirtyBuffers().length) return true;
             if (typeof ctx.confirmDialog !== 'function') return false;
             return !!(await ctx.confirmDialog(t('wasbas.app.unsaved_title'), t(key)));
@@ -945,14 +945,14 @@
         // The window's beforeClose: a truthy answer lets the desktop close the window.
         async function confirmClose() {
             if (state.disposed) return true;
-            syncCurrent();
+            designer.flush(); syncCurrent();
             if (!dirtyBuffers().length || typeof ctx.confirmDialog !== 'function') return true;
             return !!(await ctx.confirmDialog(t('wasbas.app.unsaved_title'), t('wasbas.app.unsaved_message')));
         }
 
         // act runs one user action; an unexpected failure becomes a notice instead of an unhandled rejection.
         function act(fn) {
-            return Promise.resolve().then(fn).catch(err => {
+            return Promise.resolve().then(() => { designer.flush(); return fn(); }).catch(err => {
                 if (state.disposed || isAbort(err)) return;
                 notifyError(errorText(err));
             });
@@ -986,7 +986,7 @@
             if (event.defaultPrevented || state.disposed) return;
             const mod = event.ctrlKey || event.metaKey;
             if (root.dataset.view === 'design' && (event.key === 'F5' || (mod && event.key.toLowerCase() === 's'))) {
-                event.target.closest?.('[data-prop]')?.blur();
+                designer.flush();
             }
             if (event.key === 'F5' && !mod && !event.altKey) {
                 event.preventDefault();

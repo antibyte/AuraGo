@@ -26,6 +26,9 @@ const compressionCooldown = 5
 // of the context window (after reserving the completion margin).
 const compressionThresholdPct = 0.80
 
+// compressionToolBlockMaxChars caps one tool block in the summary transcript.
+const compressionToolBlockMaxChars = 12000
+
 // compressionKeepTail is the number of recent messages (excluding system) to always preserve.
 // These are never compressed so the LLM retains recent conversational context.
 const compressionKeepTail = 6
@@ -189,24 +192,9 @@ func compressHistoryForTaskAnchor(
 		return messages, lastCompressionMsg, result
 	}
 
-	// Build a condensed transcript for the summary LLM call
-	var transcript strings.Builder
-	for _, m := range compressible {
-		role := m.Role
-		content := messageText(m)
-		maxMsgLen := 500
-		if role == openai.ChatMessageRoleTool || role == openai.ChatMessageRoleSystem || role == openai.ChatMessageRoleUser {
-			maxMsgLen = 2000
-		}
-		if len(content) > maxMsgLen {
-			content = truncateUTF8ToLimit(content, maxMsgLen+3, "...")
-		}
-		fmt.Fprintf(&transcript, "[%s]: %s\n", role, content)
-	}
-
 	summaryPrompt := buildSafeConversationSummaryPrompt(
 		"Compress the conversation into a bounded factual recap with these headings when applicable: Decisions, Fixed requirements, Open work, Errors, Results, References. Preserve identifiers and output references. Omit greetings and repetition. Output only the recap.",
-		transcript.String(),
+		buildCompressionTranscript(compressible),
 	)
 
 	summaryReq := openai.ChatCompletionRequest{
@@ -271,4 +259,44 @@ func compressHistoryForTaskAnchor(
 		"new_message_count", len(newMessages))
 
 	return newMessages, len(newMessages), result
+}
+
+// buildCompressionTranscript condenses messages for the summary LLM call.
+func buildCompressionTranscript(messages []openai.ChatCompletionMessage) string {
+	var transcript strings.Builder
+	for _, m := range messages {
+		role := m.Role
+		content := messageText(m)
+		maxMsgLen := 500
+		if role == openai.ChatMessageRoleTool || role == openai.ChatMessageRoleSystem || role == openai.ChatMessageRoleUser {
+			maxMsgLen = 2000
+		}
+		switch {
+		case isToolSummarySystem(m):
+			content = newestToolBlockEntries(content, compressionToolBlockMaxChars)
+		case len(content) > maxMsgLen:
+			content = truncateUTF8ToLimit(content, maxMsgLen+3, "...")
+		}
+		fmt.Fprintf(&transcript, "[%s]: %s\n", role, content)
+	}
+	return transcript.String()
+}
+
+// newestToolBlockEntries shortens a long tool block by dropping its oldest
+// entries whole. The newest entry always stays.
+func newestToolBlockEntries(content string, maxChars int) string {
+	if len(content) <= maxChars {
+		return content
+	}
+	block := parseTaskStateBlock(content)
+	if len(block.entries) == 0 {
+		return content
+	}
+	chars := func(message openai.ChatCompletionMessage) int { return len(message.Content) }
+	shortened := renderTaskStateBlock(block, maxChars, chars)
+	if len(parseTaskStateBlock(shortened.Content).entries) == 0 {
+		last := len(block.entries) - 1
+		shortened = renderTaskStateBlock(taskStateBlock{entries: block.entries[last:], omitted: block.omitted + last}, -1, chars)
+	}
+	return shortened.Content
 }

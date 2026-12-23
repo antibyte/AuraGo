@@ -31,10 +31,14 @@ func (s *agentLoopState) restrictToolsAfterCircuitBreaker() {
 	s.req.ToolChoice = "none"
 }
 
-func (s *agentLoopState) noteGameMakerToolProgress(failed, blocked bool) {
-	if !failed && !blocked {
-		// A successful different step is progress. Failed or skipped calls must
-		// not buy another series of duplicate-feedback/model rounds.
-		s.gameMakerDuplicateBlocks = 0
+func (s *agentLoopState) noteGameMakerToolProgress(status ToolResultStatus, executed bool) {
+	if s.runCfg.MessageSource != "game_maker" || !executed || status.IsError() {
+		return
+	}
+	s.gameMakerDuplicateBlocks = 0
+	// A later stall after a completed step belongs to a new model request.
+	// Deferred and unknown outcomes cannot renew the retry.
+	if status == ToolResultSuccess {
+		s.streamIdleRetried = false
 	}
 }

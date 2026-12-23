@@ -89,9 +89,59 @@ The compiler emits host rows 245–264. The runner loads only the required modul
 
 `Speak` accepts up to 2048 UTF-16 code units per line. Only browser voices marked local are eligible. Up to 16 lines can wait behind the active line. The player waits up to 2.5 seconds for the initial voice list. Stop and restart cancel pending speech. The interpreter and Node test host check arguments and asset availability without decoding or speaking. They never record speech commands.
 
+## Pico Station
+
+Open **Graphics & simulation → Pico Station** to run the independent PICO-8 fantasy console example. The whole console, including the Lua compiler, virtual machine, display, synthesizer driver and editors, is a WasBas project. It needs no external emulator, firmware, network access or game download.
+
+| Key | Cartridge | Controls |
+| --- | --- | --- |
+| 1 | [Neon Wake](../internal/wasbas/testdata/pico8/neonwake.p8) | Press Z to race. Steer between the green gates with Left and Right. Hold X to boost. |
+| 2 | [Moon Orchard](../internal/wasbas/testdata/pico8/moonorchard.p8) | Move with Left and Right. Press Z twice to double jump. Gather all the fruit and avoid the creature on the ground. |
+| 3 | [Relay Zero](../internal/wasbas/testdata/pico8/relayzero.p8) | Move with Left and Right, hold Z to shoot and press X for a spread shot when charged. |
+
+The three original, editable games and their music are covered by the [repository MIT license](../LICENSE). The matching source strings are embedded in the demo so the gallery can run offline. **P** pauses and **Restart** boots the current cartridge. The two gamepads use arrows with Z/X (also C/V), and ESDF with A/Q. Both Z and Y work for the first action on QWERTZ keyboards.
+
+**Sound** starts with a game key, a click on the display or **Enable sound**. Selecting a game also starts its music. Use **M** or **Mute** / **Unmute** to switch audio on and off. Muting persists across cartridge changes. Each built-in game uses three voices for its looping music and leaves one free for effects. Imported cartridges supply their own music and effects.
+
+### Loading and editing
+
+1. **F7** or **Open cart** reads one local `.p8` text cartridge, `.lua` source, `.rom` image or 160 × 205 non-interlaced RGBA `.p8.png`. The console limits inputs to 512 KiB. Compressed ROMs may use legacy or PXA code. The loader extracts the guest data from the image. An ordinary cover picture has no runnable cartridge.
+2. **New** opens a starter program. **Code** edits Lua in pages of 16,384 characters. **Sprites** paints an 8 × 8 tile and its flags. **Map** places tiles in a 128 × 64 map. Its lower 32 rows overlap the lower half of the sprite sheet.
+3. **SFX** paints up to 32 notes per effect. Select pitch by height and use zero volume to erase. **Music** assigns up to four effects per pattern and sets song loop and stop flags. **Play** starts the current version from the beginning.
+4. Use **Save .p8** and confirm the text download in the IDE before switching cartridges. This writes source, sprites, flags, map, sound effects and song patterns. The original cover, running RAM and game saves are separate. Guest `cartdata`, `dget` and `dset` use the WasBas program store.
+
+### Compatibility
+
+The project implements a 128 × 128 packed display, 16 drawing colors with palette remapping, memory operations, two gamepads, 30 and 60 Hz callbacks and cooperative `flip()`. It interprets a PICO Lua subset with 16.16 arithmetic, tables, functions, closures and shorthand operators. The frame budget bounds guest loops. A cartridge error leaves the library and editors available.
+
+Timing, font glyphs, random sequences and synthesis are approximations. The example does not implement every Lua feature, custom hardware extension, multi-cartridge loading or the online services of the original console. Use the [PICO-8 manual](https://www.lexaloffle.com/dl/docs/pico-8_manual.html), [controller glyphs](https://nerdyteachers.com/PICO-8/Guide/p8scii), [text format](https://pico8wiki.com/index.php?title=P8FileFormat) and [PNG layout](https://pico8wiki.com/index.php?title=P8PNGFileFormat) as format references. Check specific external games in the console before relying on compatibility.
+
+## Loading tapes and disks in the emulators
+
+Open **Graphics & simulation** and choose **ZX Spectrum 48K** or **Commodore 64 Emulator**. The gallery starts an editable WasBas form with a `Canvas2D` display. Both examples work offline.
+
+1. Click **F7 Open image** and select a local file up to 4 MiB. The browser reads it into the current session. Opening an image lists its files and leaves guest RAM alone.
+2. Select an entry. **Load** starts a fresh machine and loads the file without requesting execution. **Load + Run** starts a fresh machine and also requests execution. Both discard the current guest session. Use **Load** for screens, data or code with a separate entry point.
+3. **Focus keyboard** sends keystrokes to the guest again after navigating the list. **Eject** releases the image and leaves loaded RAM in place. Use **F2** to reset or **Esc** to exit.
+
+| Machine | Media | What the loader reads |
+| --- | --- | --- |
+| C64 | `.prg`, `.p00`, `.t64` | Programs with a load address, including individual entries in tape archives. |
+| C64 | `.tap` | [C64 raw tape v0/v1](https://www.computerbrains.com/tapformat.html) with [standard ROM pulses](https://www.c64-wiki.com/wiki/Datassette_Encoding), odd parity and XOR checksums. |
+| C64 | `.d64`, `.d71`, `.d81` | PRG directory entries and linked sectors. D64 supports 35, 40 and 42 tracks. Sector error tables may be present. |
+| Spectrum | `.tap`, `.tzx` | BASIC and CODE header/data pairs. [TZX](https://worldofspectrum.net/TZXformat.html) supports standard blocks and byte-aligned turbo and pure data blocks with ROM framing. |
+| Spectrum | `.trd`, `.scl` | B and C files from [TR-DOS](https://sinclair.wiki.zxnet.co.uk/wiki/TR-DOS_filesystem) disks and [SCL archives](https://sinclair.wiki.zxnet.co.uk/wiki/SCL_format). |
+| Spectrum | `.dsk` | Standard and extended containers with the [40-track, single-sided +3 layout](https://worldofspectrum.net/ZXSpectrum128%2B3Manual/chapter8pt27.html), nine 512-byte sectors per track and a +3DOS file header. |
+
+On the C64, Aura BASIC issues `RUN` for `$0801` or `SYS` at another load address. On the Spectrum, the 48K ROM reads BASIC through `LOAD ""` and can read following blocks via [LD-BYTES](https://skoolkid.github.io/rom/asm/0556.html). **Load + Run** uses the saved start line or the first BASIC line. CODE loads directly into RAM and starts at its load address on request. **F1** types the Spectrum demo, **F3** toggles turbo and arrows plus Tab act as a Kempston joystick.
+
+These readers extract files. They do not emulate a drive controller, write to images or reproduce custom loader timing. A program that needs a 1541, TR-DOS, +3DOS calls, banked 128K RAM or a custom tape protocol may stop after its initial load. The catalog holds up to 256 program entries or 512 Spectrum blocks. The two machines use different `.tap` formats.
+
+For a custom form, set the `FileTransfer` component's `Format` to `Binary` and optionally set `Accept` to a comma-separated extension list such as `.tap,.tzx`. Call `Files1_Import` from a user action. In `Files1_Imported`, read `Files1_Value()` and `GuiGet("Files1", "FileName")`. Each string code unit holds one byte, so `Asc(Mid(content, offset + 1, 1))` reads a zero-based offset. Clear `Result` after consuming it. The host retains one binary result per run. Binary import uses the browser picker and has no export operation. JSON and CSV keep their 16 KiB limit.
+
 ## Commodore 64 emulator
 
-Open **Graphics & simulation → Commodore 64 Emulator** in the gallery, press **Run** and click the screen. The example runs offline. Its own character generator, reset routine, Mini BASIC and machine-code demo are included in the editable WasBas project. No Commodore ROMs are bundled.
+Open **Graphics & simulation → Commodore 64 Emulator** in the gallery and click the screen. The example runs offline. Its own character generator, reset routine, Mini BASIC and machine-code demo are included in the editable WasBas project. No Commodore ROMs are bundled.
 
 | Key | Action |
 | --- | --- |
@@ -100,6 +150,7 @@ Open **Graphics & simulation → Commodore 64 Emulator** in the gallery, press *
 | F3 | Show the command reference. |
 | F4 | Return to the monitor and keep the BASIC listing. |
 | F6 | Cold boot Aura BASIC and run the system diagnostic. Discards the current ROM session. |
+| F7 | Open a local program, tape or disk image. |
 | F8 | Boot Aura BASIC 64 and its KERNAL on the emulated 6510. |
 | Esc | Exit the example. |
 
@@ -114,7 +165,7 @@ Try the following lines in ROM mode. `LIST` lets you inspect the program before 
 RUN
 ```
 
-Press **F6** or click **F6 TEST** in ROM mode to start the diagnostic. Its 16 groups cover the CPU, RAM banking, I/O, KERNAL calls, BASIC execution and typed arrays. A green border and `ALL 16 GROUPS PASSED` confirm that run. A red border marks a failure or timeout. Use F4 to leave or F6 to repeat. The [firmware guide](../internal/wasbas/c64rom/README.md) explains how to build the same PRG, run the independent tests and compare ROMs. The BASIC and KERNAL images are a matched pair.
+Press **F6** or click **F6 Test** to start the diagnostic. Its 16 groups cover the CPU, RAM banking, I/O, KERNAL calls, BASIC execution and typed arrays. A green border and `ALL 16 GROUPS PASSED` confirm that run. A red border marks a failure or timeout. Use F4 to leave or F6 to repeat. The [firmware guide](../internal/wasbas/c64rom/README.md) explains how to build the same PRG, run the independent tests and compare ROMs. The BASIC and KERNAL images are a matched pair.
 
 In the monitor, enter one line at a time at the `READY.` prompt. Try this short loop, then use `LIST` to see the stored lines or `NEW` to clear them.
 
@@ -127,9 +178,9 @@ RUN
 
 Mini BASIC supports 128 numbered lines, integer variables A–Z, arithmetic, `PRINT` or `?`, `CHR$`, `PEEK`, `POKE`, `IF … THEN` with a line number, `GOTO`, `SYS`, `CLS` and `END`. Use one statement per line. Type `POKE 53280,0` for a black border. For a machine-code example enter `M C000 EE20D060`, inspect the bytes with `D C000`, then use `SYS 49152`. The 6510 increments the border register and returns. Night Flight also uses $C000 and will overwrite that sample.
 
-The CPU implements 151 documented and 86 additional NMOS opcodes, page-crossing penalties, decimal mode, read-modify-write bus writes, bank switching, interrupts and the indirect jump wrap. Twelve JAM codes and seven unstable opcodes stop with a diagnostic. The frame-based VIC-II draws text, bitmaps, multicolor cells and sprites. CIA timers, the keyboard matrix and joystick port 2 feed the machine. Three synth channels approximate the SID. Cycle-exact raster effects, disk and tape drives and full BASIC V2 compatibility remain open.
+The CPU implements 151 documented and 86 additional NMOS opcodes, page-crossing penalties, decimal mode, read-modify-write bus writes, bank switching, interrupts and the indirect jump wrap. Twelve JAM codes and seven unstable opcodes stop with a diagnostic. The frame-based VIC-II draws text, bitmaps, multicolor cells and sprites. CIA timers, the keyboard matrix and joystick port 2 feed the machine. Three synth channels approximate the SID. Cycle-exact raster effects, hardware-level drive emulation and full BASIC V2 compatibility remain open.
 
-To try private software, save a copy of the project and edit `src/payload.bas`. For a machine-code PRG, the first two bytes give the little-endian load address. Place the remaining bytes at that address with `HexBytes` and enter `SYS` with the program's entry point. The optional firmware hooks accept user-supplied KERNAL, BASIC and character data. Enabling external firmware bypasses Mini BASIC and the replacement KERNAL. Keep private images out of shared projects and exports.
+To embed private software in your own copy, edit `src/payload.bas`. For a PRG, the first two bytes give the little-endian load address. Place the remaining bytes at that address with `HexBytes` and enter `SYS` with the program's entry point. The optional firmware hooks accept user-supplied KERNAL, BASIC and character data. Enabling external firmware bypasses Mini BASIC and the replacement KERNAL. Keep private images out of shared projects and exports.
 
 The [6502 reference](https://www.pagetable.com/c64ref/6502/) and the C64-Wiki pages on the [memory map](https://www.c64-wiki.com/wiki/Memory_Map), [CIA](https://www.c64-wiki.com/wiki/CIA) and [SID](https://www.c64-wiki.com/wiki/SID) explain the hardware behind the example.
 
@@ -328,7 +379,7 @@ A project can split its code over several `.bas` files (spec section 3.9). Only 
 - **Initialization order.** The top-level statements of the imported modules run before the entry statements, dependencies first (ties follow the depth-first walk of the imports from the entry), each module once.
 - **IR names.** Entry-module names are unchanged. Declarations of an imported module carry the lower-case module name: globals `g_<module>.<name>`, statics `s_<module>.<owner>_<name>`, procedures `<module>.<name>`, TYPEs `T_<module>.<name>` (with `$new_`/`$copy_` helpers). Two modules with the same name (`a/util.bas`, `b/util.bas`) use their dotted path (`a.util`) instead.
 - **Debug info.** Every imported file is in the IR module's file list; statement positions and runtime errors report the file of the statement.
-- **IDE library.** Browse collapsible groups, search across closed groups, or use Ctrl+P for files, projects and examples. Ctrl+Shift+P includes editor commands. Ctrl+Shift+F searches all loaded files, including edits, for up to 100 matching lines. Project rows support local pins, rename (F2), duplicate of the saved folder and confirmed Desktop trash (Delete). Examples 32–34 open as running GUI previews. WaveScope demonstrates theme changes and 2D plotting, Orbit Lab animates a 3D sculpture, and Step Grid uses a timer and a clickable sequencer with opt-in sound.
+- **IDE library.** Browse collapsible groups, search across closed groups, or use Ctrl+P for files, projects and examples. Ctrl+Shift+P includes editor commands. Ctrl+Shift+F searches all loaded files, including edits, for up to 100 matching lines. Project rows support local pins, rename (F2), duplicate of the saved folder and confirmed Desktop trash (Delete). The two emulators and examples 32–34 open as running GUI previews. WaveScope demonstrates theme changes and 2D plotting, Orbit Lab animates a 3D sculpture, and Step Grid uses a timer and a clickable sequencer with opt-in sound.
 - **Demos.** A demo folder holds `main.bas` plus module files `<name>.bas` (`^[a-z][a-z0-9]*\.bas$`); `GET /api/wasbas/examples/{id}` returns `wasbas.json`, `src/main.bas`, then the modules sorted. Every `.bas` is at most 300 lines.
 - **Agent tool.** A path that names one `.bas` file below `WasBas/<project>/` is checked as a one-file project that keeps its folder inside the project (`src/util.bas`), so its own imports resolve against the same root; sibling modules are only read when the path names the project folder.
 

@@ -29,7 +29,7 @@ func TestDesktopEasyDragTestModeBrowser(t *testing.T) {
 	if err := (proto.AccessibilityEnable{}).Call(p); err != nil {
 		t.Fatal(err)
 	}
-	desc, err := p.MustElement(`.ed-modal [data-ed-test-mode]`).Describe(0, false)
+	desc, err := p.MustElement(`.ed-modal .ed-choice-cards`).Describe(0, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,13 +43,13 @@ func TestDesktopEasyDragTestModeBrowser(t *testing.T) {
 			name = n.Name.Value.Str()
 		}
 	}
-	if name != "Testart" {
-		t.Fatalf("test mode name = %q, want Testart", name)
+	if name != "Wie testen?" {
+		t.Fatalf("test mode name = %q, want \"Wie testen?\"", name)
 	}
 
 	// Real mode: Enter starts nothing and confirms nothing.
 	p.MustEval(`()=>{window.__edRequests=edFixture.state.requests.length;const s=document.querySelector('.ed-modal [data-ed-test-mode]');s.value='real';s.dispatchEvent(new Event('change',{bubbles:true}));}`)
-	for _, selector := range []string{`.ed-modal [data-ed-test-mode]`, `.ed-modal [data-ed-test-remember]`, `.ed-modal [data-ed-action="run"]`} {
+	for _, selector := range []string{`.ed-modal .ed-choice-cards [aria-checked="true"]`, `.ed-modal [data-ed-test-remember]`, `.ed-modal [data-ed-action="run"]`} {
 		p.MustElement(selector).MustFocus()
 		p.Keyboard.MustType(input.Enter)
 	}

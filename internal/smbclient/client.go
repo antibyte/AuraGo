@@ -49,7 +49,6 @@ type Entry struct {
 
 // Client holds a single authenticated SMB session and mounted share.
 type Client struct {
-	ctx     context.Context
 	session *smb2.Session
 	share   *smb2.Share
 	maxList int
@@ -68,8 +67,12 @@ func Dial(ctx context.Context, cfg Config) (*Client, error) {
 	}
 	dialCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
+	credential := &dialCredential{ntlm: &auth.NTLMCredential{User: cfg.Username, Password: cfg.Password, Domain: authDomain(cfg.Domain)}}
+	// The library keeps its credentials for the whole session; a kept
+	// connection must not hold the password.
+	defer func() { credential.ntlm = nil }()
 	dialer := &smb2.Dialer{
-		Credentials:           auth.NTLMCredential{User: cfg.Username, Password: cfg.Password, Domain: authDomain(cfg.Domain)},
+		Credentials:           credential,
 		TransportDialer:       smb2.TCPDialer{Port: cfg.Port, Dialer: &net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}},
 		RequireMessageSigning: true,
 		SpecifiedDialects:     []smb2.Dialect{smb2.SMB311, smb2.SMB302, smb2.SMB300, smb2.SMB210, smb2.SMB202},
@@ -83,7 +86,17 @@ func Dial(ctx context.Context, cfg Config) (*Client, error) {
 		_ = session.Close()
 		return nil, fmt.Errorf("mount configured SMB share: %w", err)
 	}
-	return &Client{ctx: ctx, session: session, share: share, maxList: cfg.MaxListEntries}, nil
+	return &Client{session: session, share: share, maxList: cfg.MaxListEntries}, nil
+}
+
+// dialCredential hands the NTLM credential to the library for the dial only.
+type dialCredential struct{ ntlm *auth.NTLMCredential }
+
+func (c *dialCredential) NewInitiator(ctx context.Context, serverName string) (auth.Initiator, error) {
+	if c.ntlm == nil {
+		return nil, errors.New("SMB credential is no longer available")
+	}
+	return c.ntlm.NewInitiator(ctx, serverName)
 }
 
 // An omitted domain uses the server challenge. An explicit empty string would

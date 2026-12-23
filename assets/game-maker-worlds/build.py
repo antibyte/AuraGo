@@ -1,6 +1,11 @@
-"""Blender authoring/export. --only produces an explicitly partial review build."""
+"""Blender authoring/export. --only produces an explicitly partial review build.
+
+--out <dir> writes a draft (models/, previews/, animations/, manifest.json and
+source/) and leaves the repository untouched.
+"""
 from pathlib import Path
 import sys, json, hashlib, argparse, importlib.util, math
+sys.dont_write_bytecode=True
 import bpy
 from mathutils import Matrix, Vector
 
@@ -12,9 +17,14 @@ sys.path.insert(0,str(HERE));sys.path.insert(0,str(HERE.parent/'game-maker-low-p
 import build as base
 from geometry import xyz
 from characters import armature, animate
-from maritime import ship, person, fish, sea_animal
-spec=importlib.util.spec_from_file_location('maritime_scenery',HERE/'environment.py')
-scenery=importlib.util.module_from_spec(spec);spec.loader.exec_module(scenery)
+from ships import ship
+from sailors import person
+from sealife import fish, sea_animal
+from submarines import submarine
+from nature import nature
+from coast import coast
+from harbor import harbor
+from equipment import equipment
 
 OUT=ROOT/'internal/gamemaker/asset_packs/aurago-pirates-3d'
 PRODUCTION=HERE/'production'
@@ -39,15 +49,19 @@ def parts_animation(g,objects):
                     value=min(1,t*4) if action=='damaged' else max(0,1-t*4)
                     obj.scale=(value,)*3;obj.keyframe_insert('scale',frame=f)
                 elif kind=='recoil':
-                    obj.location=rest-axis*.3*math.sin(min(1,t*3)*math.pi);obj.keyframe_insert('location',frame=f)
+                    obj.location=rest-axis*getattr(g,'recoil',.3)*math.sin(min(1,t*3)*math.pi);obj.keyframe_insert('location',frame=f)
                 else:
-                    value=t*math.tau if kind=='rotate' else .08*math.sin(t*math.tau) if kind=='sway' else (t if action=='open' else 1-t)*math.pi*.55
+                    value=t*math.tau if kind=='rotate' else .08*math.sin(t*math.tau) if kind=='sway' else (t if action=='open' else 1-t)*math.pi*.55*(-1 if part['node'].split('__')[-1] in getattr(g,'outward',()) else 1)
                     obj.rotation_mode='QUATERNION';obj.rotation_quaternion=axis.rotation_difference(axis) if value==0 else Matrix.Rotation(value,4,axis).to_quaternion();obj.keyframe_insert('rotation_quaternion',frame=f)
             track=obj.animation_data.nla_tracks.new();track.name=action;track.strips.new(action,1,clip);track.mute=True
             obj.animation_data.action=None;obj.location=rest;obj.rotation_quaternion=(1,0,0,0)
             if kind=='damage':obj.scale=(0,0,0)
             clips[action]=dict(id=action,duration=(frames-1)/30,loop=action in ('sailing','sway','operate'),speed=0,events=[dict(time=.033,name='shot')] if action=='fire' else [])
     return list(clips.values())
+
+# Changed pixels per step in LOD1 and LOD2: a little more than in the low-poly
+# pack, because this pack has to stay below 48 MiB.
+LEVEL_LIMITS=(0,5,4)
 
 def entry_mechanism(id):
     return id.startswith('equipment-') or id.startswith('objects-')
@@ -56,11 +70,11 @@ def create(entry):
     category=entry['category']
     if category=='ships':return ship(entry)
     if category=='people':return person(entry)
-    if category=='submarines':return scenery.submarine(entry)
-    if category=='nature':return scenery.nature(entry)
-    if category=='coast':return scenery.coast(entry)
-    if category=='harbor':return scenery.harbor(entry)
-    if category=='equipment':return scenery.equipment(entry)
+    if category=='submarines':return submarine(entry)
+    if category=='nature':return nature(entry)
+    if category=='coast':return coast(entry)
+    if category=='harbor':return harbor(entry)
+    if category=='equipment':return equipment(entry)
     if category=='animals' and entry['design'] in ('reef-fish','schooling-fish','tuna','dolphin','reef-shark','hammerhead'):return fish(entry)
     if category=='animals':return sea_animal(entry)
     raise ValueError('Not yet authored: '+entry['id'])
@@ -96,31 +110,24 @@ def build_one(entry):
             record,_=base.export({'root':rig},lib,True);record['level']=0
             write_json(OUT/'animations/humanoid-marine.json',dict(file=record,clips=clips))
         shared=json.loads((OUT/'animations/humanoid-marine.json').read_text());desc['animation_library']=shared['file'];desc['animations']=shared['clips']
-    meshes=[o for o in objects.values() if o.type=='MESH'];original={o:o.data for o in meshes}
-    for level,ratio in enumerate((1,.5,.2) if entry['category'] in ('ships','submarines','coast','harbor') else (1,)):
-        if level:
-            for obj in meshes:
-                obj.data=original[obj].copy();bpy.context.view_layer.objects.active=obj
-                mod=obj.modifiers.new('LOD','DECIMATE');mod.ratio=ratio
-                if len(obj.modifiers)>1:bpy.ops.object.modifier_move_up(modifier=mod.name)
-                bpy.ops.object.modifier_apply(modifier=mod.name)
-                # Clean collapsed edges on the LOD copy before glTF extraction.
-                obj.data.validate(verbose=False)
-        record,doc=base.export(objects,OUT/'models'/f"{entry['id']}.lod{level}.glb",bool(clips) and not human)
-        if not human:assert {c['id'] for c in clips}<={c['name'] for c in doc.get('animations',[])},entry['id']
-        record['level']=level;desc['lods'].append(record)
-        for obj in meshes:
-            if obj.data!=original[obj]:reduced=obj.data;obj.data=original[obj];bpy.data.meshes.remove(reduced)
+    record,doc=base.export(objects,OUT/'models'/f"{entry['id']}.lod0.glb",bool(clips) and not human)
+    if not human:assert {c['id'] for c in clips}<={c['name'] for c in doc.get('animations',[])},entry['id']
+    record['level']=0;desc['lods'].append(record)
+    if entry['category'] in ('ships','submarines','coast','harbor'):
+        desc['lods']+=base.export_levels(objects,g,record['triangles'],[b-a for a,b in zip(low,high)],LEVEL_LIMITS)
     source=PRODUCTION/entry['id'];source.mkdir(parents=True,exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(source/'source.blend'),compress=True)
     write_json(source/'metadata.json',desc)
     return desc
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--only')
+    parser=argparse.ArgumentParser();parser.add_argument('--only');parser.add_argument('--out')
     options=parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
     ids=set(options.only.split(',')) if options.only else {e['id'] for e in catalog.entries()};entries=[e for e in catalog.entries() if e['id'] in ids]
     assert len(entries)==len(ids),'Unknown IDs'
+    if options.out:
+        base.PACK=OUT
+        OUT,PRODUCTION=base.draft(options.out,('humanoid-marine',));base.OUT=OUT
     OUT.mkdir(parents=True,exist_ok=True);records=[]
     for e in entries:
         records.append(build_one(e));print('MARITIME_EXPORTED',e['id'],flush=True)

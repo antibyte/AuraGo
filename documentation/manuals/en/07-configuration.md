@@ -220,7 +220,7 @@ kaggle:           # Kaggle workspace and notebook IDE
 
 ## Task Rules
 
-Task rules are Markdown guardrails that AuraGo loads before matching workflows or tools. They live under `prompts/rules/<id>/rule.md`, can be edited in **Config → Agent behavior → Rules**, and are matched by tool name, workflow tag, or keyword. Built-in rules are embedded in the binary, disk files override them, and the UI can restore the embedded version.
+Task rules are Markdown guardrails that AuraGo loads before matching workflows or tools. They live under `prompts/rules/<id>/rule.md`, can be edited in **Config → Agent behavior → Rules**, and are matched by tool name, workflow tag, or keyword. Built-in rules are embedded in the binary, disk files override them, and the UI can restore the embedded version. Keywords match whole words only (a plural or inflection ending such as `s`, `en` or `'s` is accepted after keywords of four or more letters), and URLs and external data such as mail or web content are not searched.
 
 > 🖥️ **Web UI:** Go to **Config → Agent behavior → Rules** to enable rules and edit individual rule files.
 

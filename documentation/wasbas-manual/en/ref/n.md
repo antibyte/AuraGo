@@ -611,7 +611,7 @@ Print b.Size
 
 *Keyword*
 
-`Namespace Name ... End Namespace` groups declarations under a name. Use the name as a qualifier, for example `Model.Point`. An import can give a namespace another name with `Import M = Model`.
+`Namespace Name ... End Namespace` groups declarations under a name. Use the name as a qualifier, for example `Model.Point`. Nest blocks or use `Namespace Model.Geometry`. An import can give the inner scope another name with `Import G = Model.Geometry`.
 
 ```basic
 Namespace Model

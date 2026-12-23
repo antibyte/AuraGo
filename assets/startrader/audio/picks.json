@@ -1,0 +1,548 @@
+{
+ "sfx": {
+  "laser_pulse": [
+   "laser_pulse-3",
+   "laser_pulse-4",
+   "laser_pulse-2",
+   "laser_pulse-1"
+  ],
+  "laser_beam": [
+   "laser_beam-1",
+   "laser_beam-4"
+  ],
+  "plasma": [
+   "plasmab-2",
+   "plasmab-4",
+   "plasmab-1"
+  ],
+  "railgun": [
+   "railgun-4",
+   "railgun-1",
+   "railgun-3"
+  ],
+  "ion": [
+   "ion-2",
+   "ion-4"
+  ],
+  "flak": [
+   "flak-2",
+   "flak-1",
+   "flak-3",
+   "flak-4"
+  ],
+  "point_defence": [
+   "point_defence-3",
+   {
+    "take": "point_defence-3",
+    "rate": 1.09
+   }
+  ],
+  "missile_launch": [
+   "missile_launch-2",
+   "missile_launch-3",
+   "missile_launch-4"
+  ],
+  "mine_drop": [
+   "mine_drop-3",
+   "mine_drop-4"
+  ],
+  "explosion_small": [
+   {
+    "take": "explosion_small-4",
+    "eq": [
+     [
+      "ls",
+      140,
+      -6
+     ],
+     [
+      "pk",
+      900,
+      5,
+      0.8
+     ]
+    ],
+    "drive": 1.4
+   },
+   {
+    "take": "explosion_small-2",
+    "eq": [
+     [
+      "ls",
+      140,
+      -6
+     ],
+     [
+      "pk",
+      900,
+      5,
+      0.8
+     ]
+    ],
+    "drive": 1.4
+   },
+   {
+    "take": "explosion_small-1",
+    "eq": [
+     [
+      "ls",
+      140,
+      -6
+     ],
+     [
+      "pk",
+      900,
+      5,
+      0.8
+     ]
+    ],
+    "drive": 1.4
+   },
+   {
+    "take": "explosion_small-3",
+    "eq": [
+     [
+      "ls",
+      140,
+      -6
+     ],
+     [
+      "pk",
+      900,
+      5,
+      0.8
+     ]
+    ],
+    "drive": 1.4
+   }
+  ],
+  "explosion_large": [
+   {
+    "take": "explosion_large-1",
+    "eq": [
+     [
+      "ls",
+      110,
+      -7
+     ],
+     [
+      "pk",
+      700,
+      6,
+      0.7
+     ],
+     [
+      "hs",
+      2500,
+      3
+     ]
+    ],
+    "drive": 1.5
+   },
+   {
+    "take": "explosion_large-3",
+    "eq": [
+     [
+      "ls",
+      110,
+      -7
+     ],
+     [
+      "pk",
+      700,
+      6,
+      0.7
+     ],
+     [
+      "hs",
+      2500,
+      3
+     ]
+    ],
+    "drive": 1.5
+   },
+   {
+    "take": "explosion_large-2",
+    "eq": [
+     [
+      "ls",
+      110,
+      -14
+     ],
+     [
+      "pk",
+      700,
+      6,
+      0.7
+     ],
+     [
+      "hs",
+      2500,
+      3
+     ]
+    ],
+    "drive": 1.5
+   }
+  ],
+  "shield_hit": [
+   "shield_hitb-4",
+   "shield_hitb-1",
+   "shield_hitb-2"
+  ],
+  "hull_hit": [
+   {
+    "take": "hull_hitb-2",
+    "eq": [
+     [
+      "ls",
+      150,
+      -4
+     ],
+     [
+      "pk",
+      1600,
+      4,
+      0.8
+     ]
+    ]
+   },
+   {
+    "take": "hull_hitb-3",
+    "eq": [
+     [
+      "ls",
+      150,
+      -4
+     ],
+     [
+      "pk",
+      1600,
+      4,
+      0.8
+     ]
+    ]
+   },
+   {
+    "take": "hull_hitb-4",
+    "eq": [
+     [
+      "ls",
+      150,
+      -4
+     ],
+     [
+      "pk",
+      1600,
+      4,
+      0.8
+     ]
+    ]
+   },
+   {
+    "take": "hull_hitb-1",
+    "eq": [
+     [
+      "ls",
+      150,
+      -4
+     ],
+     [
+      "pk",
+      1600,
+      4,
+      0.8
+     ]
+    ]
+   }
+  ],
+  "cruise_engage": [
+   "cruise_engageb-3",
+   "cruise_engageb-2"
+  ],
+  "cruise_disengage": [
+   "cruise_disengagec-3",
+   "cruise_disengagec-4"
+  ],
+  "jump": [
+   "jump-3",
+   "jump-2"
+  ],
+  "jump_in": [
+   {
+    "take": "jump_in-2",
+    "eq": [
+     [
+      "ls",
+      130,
+      -12
+     ],
+     [
+      "pk",
+      800,
+      6,
+      0.7
+     ]
+    ],
+    "drive": 1.5
+   }
+  ],
+  "dock_clamp": [
+   "dock_clamp-2"
+  ],
+  "launch": [
+   {
+    "take": "launch-1",
+    "eq": [
+     [
+      "ls",
+      140,
+      -7
+     ],
+     [
+      "pk",
+      900,
+      4,
+      0.7
+     ]
+    ]
+   },
+   {
+    "take": "launch-2",
+    "eq": [
+     [
+      "ls",
+      140,
+      -7
+     ],
+     [
+      "pk",
+      900,
+      4,
+      0.7
+     ]
+    ]
+   }
+  ],
+  "afterburner": [
+   "afterburner-2",
+   "afterburner-1"
+  ],
+  "engine": [
+   {
+    "take": "engineb-3",
+    "loop": 0.7
+   }
+  ],
+  "alarm_once": [
+   "alarm_once-1"
+  ],
+  "siren": [
+   "siren-2"
+  ],
+  "missile_lock": [
+   "missile_lock-2"
+  ],
+  "hail_chime": [
+   "hail_chime-2",
+   "hail_chime-1"
+  ],
+  "buy": [
+   "buy-1"
+  ],
+  "sell": [
+   "sell-1"
+  ],
+  "level_up": [
+   "level_up-1"
+  ],
+  "mission_accept": [
+   "mission_accept-1"
+  ],
+  "mission_complete": [
+   "mission_complete-2"
+  ],
+  "mission_fail": [
+   "mission_fail-2"
+  ],
+  "signal_open": [
+   "signal_open-1"
+  ],
+  "signal_good": [
+   "signal_good-1"
+  ],
+  "signal_bad": [
+   "signal_badb-1"
+  ],
+  "mining_laser": [
+   "mining_laser-2"
+  ],
+  "mining_hit": [
+   "mining_hitb-2",
+   "mining_hitb-1",
+   "mining_hitb-3",
+   "mining_hitb-4"
+  ],
+  "mining_crack": [
+   {
+    "take": "mining_crack-2",
+    "eq": [
+     [
+      "ls",
+      150,
+      -6
+     ],
+     [
+      "pk",
+      1200,
+      4,
+      0.8
+     ]
+    ]
+   },
+   {
+    "take": "mining_crack-1",
+    "eq": [
+     [
+      "ls",
+      150,
+      -6
+     ],
+     [
+      "pk",
+      1200,
+      4,
+      0.8
+     ]
+    ]
+   },
+   {
+    "take": "mining_crack-3",
+    "eq": [
+     [
+      "ls",
+      150,
+      -6
+     ],
+     [
+      "pk",
+      1200,
+      4,
+      0.8
+     ]
+    ]
+   }
+  ],
+  "mining_warn": [
+   "mining_warn-1"
+  ],
+  "dice_roll": [
+   "dice_roll-1",
+   "dice_roll-3",
+   "dice_roll-2"
+  ],
+  "dice_win": [
+   "dice_win-1"
+  ],
+  "dice_lose": [
+   "dice_lose-1"
+  ],
+  "crew_join": [
+   "crew_joinb-3"
+  ],
+  "legend_appear": [
+   {
+    "take": "legend_appear-1",
+    "eq": [
+     [
+      "ls",
+      90,
+      -5
+     ],
+     [
+      "pk",
+      600,
+      4,
+      0.7
+     ]
+    ],
+    "drive": 1.4
+   }
+  ],
+  "whale_song": [
+   {
+    "take": "whale_song-2",
+    "rate": 1.3,
+    "eq": [
+     [
+      "ls",
+      180,
+      -6
+     ],
+     [
+      "pk",
+      650,
+      9,
+      0.6
+     ]
+    ],
+    "drive": 2.6
+   },
+   {
+    "take": "whale_song-1",
+    "rate": 1.3,
+    "eq": [
+     [
+      "ls",
+      180,
+      -6
+     ],
+     [
+      "pk",
+      650,
+      9,
+      0.6
+     ]
+    ],
+    "drive": 2.6
+   },
+   {
+    "take": "whale_song-3",
+    "rate": 1.3,
+    "eq": [
+     [
+      "ls",
+      180,
+      -6
+     ],
+     [
+      "pk",
+      650,
+      9,
+      0.6
+     ]
+    ],
+    "drive": 2.6
+   }
+  ],
+  "autopilot_on": [
+   "autopilot_onb-3"
+  ],
+  "deal": [
+   "dealb-1"
+  ],
+  "sting_win": [
+   {
+    "take": "sting_win2-1",
+    "from": 1.9,
+    "tail": 50,
+    "fade": 0.6
+   }
+  ],
+  "sting_loss": [
+   {
+    "take": "sting_loss-1",
+    "fade": 0.8
+   }
+  ]
+ }
+}

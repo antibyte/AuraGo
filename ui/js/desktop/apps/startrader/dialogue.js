@@ -55,6 +55,7 @@
         if (c.flag && !world.flags[c.flag]) return false;
         if (c.entFlag && !entFlagHolds(sim, convo, c.entFlag)) return false;
         if (c.lawful !== undefined && !!v.lawful !== c.lawful) return false;
+        if (c.stance && (V().entOf(sim, convo.from) || {}).stance !== c.stance) return false;
         return true;
     }
 
@@ -250,6 +251,13 @@
         applyAll(world, sim, convo, abort.effects, ST.rng.stream(world.seed, 'dlg', convo.id, 'abort'));
     }
 
+    // Breaking off this call now would count as an attack or a crime: the captain has to pick one of the replies instead.
+    function binding(convo) {
+        if (!convo || convo.done || convo.kind === 'port' || !(convo.choices || []).some(function (c) { return c.enabled; })) return false;
+        const abort = treeOf(convo).abort;
+        return !!abort && abort.effects.some(function (e) { return !!e.lawCrime || (!!e.out && e.out.kind === 'attack'); });
+    }
+
     function forceEnd(world, sim, convo) {
         applyAbort(world, sim, convo);
         finish(world, convo);
@@ -421,6 +429,7 @@
         open: open,
         choose: choose,
         close: close,
+        binding: binding,
         portTalk: portTalk,
         strength: function (sim, entId) { return V().strengthOf(V().entOf(sim, entId)); },
         trapChance: function (world, security) { return V().trapChance(world, security); },

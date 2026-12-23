@@ -118,6 +118,7 @@
             }
             try {
                 if (resumeError) throw resumeError;
+                window.AuraChatActivity?.audio('start', 'record', 'speech-lab');
                 this.stream = await navigator.mediaDevices.getUserMedia({
                     audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
                 });
@@ -318,6 +319,7 @@
             if (this.source) try { this.source.disconnect(); } catch (_) {}
             if (this.silence) try { this.silence.disconnect(); } catch (_) {}
             if (this.stream) this.stream.getTracks().forEach(track => track.stop());
+            window.AuraChatActivity?.audio('end', 'record', 'speech-lab');
             if (this.audioContext) await this.audioContext.close().catch(() => {});
             this.node = this.source = this.silence = this.stream = this.audioContext = null;
             if (this.overlay) this.overlay.style.display = 'none';

@@ -37,6 +37,7 @@
         let sys = null;
         const beltSeen = [];
         let surfaceCtl = null; // aborts the surface renders of the system just left
+        let fineAsked = {}; // planets of this system whose fine surface was asked for
         let W = 1;
         let H = 1;
         let camX = 0;
@@ -92,7 +93,7 @@
                             sys.ground = g;
                             sys.job = null;
                         }
-                    }, !kept);
+                    }, !kept, { seed, g });
                     ground = kept || job.preview;
                 } else {
                     ground = sky ? sky.build(rng, pal, cam.quality) : null;
@@ -140,21 +141,30 @@
             if (surfaceCtl) surfaceCtl.abort();
             surfaceCtl = typeof root.AbortController === 'function' ? new root.AbortController() : null;
             const sig = surfaceCtl ? surfaceCtl.signal : env.signal;
+            fineAsked = {};
             wanted.forEach((w) => {
                 if (ST.planetArt && ST.planetArt.request) ST.planetArt.request(w.body, 512, sig).catch(() => {});
             });
+            if (wanted.length) fineSurface(wanted[0].body);
             sys = {
                 key, systemId, pal, ground, job, belt, beltSeed: { seed: seed, g: g, s: s }, beltGen: null, bodies, system,
                 binary: !!(system && system.star && system.star.binary),
                 starClass: (system && system.star && system.star.cls) || 'G', starR: (system && system.star && system.star.radius) || 400
             };
-            warmProps(bodies);
+            warmProps(bodies, sim, world);
             return true;
         }
 
+        // The finer surface of a planet that fills the picture; it is made after all others and dropped with the system.
+        function fineSurface(body) {
+            if (cam.quality === 'low' || !ST.planetArt || !ST.planetArt.request || !surfaceCtl || fineAsked[body.id]) return;
+            fineAsked[body.id] = true;
+            ST.planetArt.request(body, 1024, surfaceCtl.signal).catch(() => {});
+        }
+
         // Ask for the prop pictures this system will show before they are needed, so they do not pop in while flying:
-        // the station models of its docks, the gate, the belt's rocks and the small props of a fight.
-        function warmProps(list) {
+        // the station models of its docks, the gate, the belt's rocks, the small props of a fight, mining rocks, the whale and the things round a lair.
+        function warmProps(list, sim, world) {
             const P = ST.propArt;
             if (!P || typeof P.sprite !== 'function') return;
             const ids = ['pod', 'mine', 'missile', 'escape-pod'];
@@ -168,6 +178,10 @@
             });
             if (sys && sys.belt) belt = true;
             if (belt && typeof P.rockNode === 'function') for (let i = 0; i < 3; i++) ids.push(P.rockNode(i));
+            if (P.rockLook && sim.field) sim.field.rocks.forEach((k) => ids.push(P.rockLook(k).prop));
+            if (P.whale && P.whale(sim, world)) ids.push('whale');
+            const nest = P.lairNest ? P.lairNest(sim) : null;
+            if (nest) nest.pieces.forEach((p) => ids.push(p.node || p.prop));
             ids.forEach((id) => {
                 try {
                     P.sprite(id, null);
@@ -285,12 +299,13 @@
             }
         }
 
-        function ringVisible(sx, sy, rpx) {
+        function ringVisible(sx, sy, rpx, half) {
             const dx = Math.max(0, -sx, sx - W);
             const dy = Math.max(0, -sy, sy - H);
             const dmin = Math.hypot(dx, dy);
             const dmax = Math.hypot(Math.max(sx, W - sx), Math.max(sy, H - sy));
-            return rpx >= dmin - 1 && rpx <= dmax + 1;
+            const w = half || 0;
+            return rpx + w >= dmin - 1 && rpx - w <= dmax + 1;
         }
 
         function layerOrbits() {
@@ -310,16 +325,27 @@
             ctx.stroke();
             if (!sys.belt) return;
             const c0 = cam.toScreen(0, 0);
-            ctx.strokeStyle = 'rgba(255,255,255,0.06)';
-            ctx.beginPath();
-            [sys.belt.r0, sys.belt.r1].forEach((r) => {
-                const rpx = r * cam.zoom;
-                if (rpx < 2 || !ringVisible(c0[0], c0[1], rpx)) return;
-                ctx.moveTo(c0[0] + rpx, c0[1]);
-                ctx.arc(c0[0], c0[1], rpx, 0, Math.PI * 2);
-            });
-            ctx.stroke();
+            drawBeltDust(c0, sys.belt.r0 * cam.zoom, sys.belt.r1 * cam.zoom);
             drawBeltRocks(c0);
+        }
+
+        // The dust of the belt: one wide soft ring under the rocks, with a few lanes like the ones of the 3D view. It gets thinner
+        // where the ring is wider than the window, or it would lie over the whole sky like a grey veil.
+        function drawBeltDust(c0, r0, r1) {
+            const w = r1 - r0;
+            if (r1 < 3 || !ringVisible(c0[0], c0[1], (r0 + r1) / 2, w / 2)) return;
+            const g = ctx.createRadialGradient(c0[0], c0[1], r0, c0[0], c0[1], r1);
+            const k = 0.15 * Math.max(0.45, Math.min(1, 420 / w));
+            for (let i = 0; i <= 24; i++) {
+                const t = i / 24;
+                const lanes = 0.72 + 0.18 * Math.sin(t * 17 + 0.6) + 0.10 * Math.sin(t * 41 + 2);
+                g.addColorStop(t, 'rgba(178,146,112,' + (k * Math.pow(Math.sin(Math.PI * t), 1.3) * lanes).toFixed(4) + ')');
+            }
+            ctx.fillStyle = g;                      // filled, not stroked: a stroke this wide shows a seam along its middle
+            ctx.beginPath();
+            ctx.arc(c0[0], c0[1], r1, 0, Math.PI * 2);
+            ctx.arc(c0[0], c0[1], r0, 0, Math.PI * 2, true);
+            ctx.fill();
         }
 
         // The belt's rocks are the ones the 3D view shows (ST.propArt.belt): the cells around the camera, the quality tier's
@@ -517,7 +543,8 @@
                     drawRockBody(b, s, r);
                 } else if (ST.planetArt && ST.planetArt.sphere) {
                     const light = Math.atan2(sb.y, -sb.x);
-                    if (ST.planetArt.sphere(ctx, b.body, s[0], s[1], r, { light }) === true) spheres++;
+                    if (r * cam.dpr > 170) fineSurface(b.body);
+                    if (ST.planetArt.sphere(ctx, b.body, s[0], s[1], r, { light, px: cam.dpr }) === true) spheres++;
                 }
                 if (nav && nav.kind === 'body' && nav.id === sb.id && sb.land > 0) {
                     ctx.setLineDash([6, 6]);

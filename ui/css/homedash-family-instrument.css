@@ -76,7 +76,7 @@
 .hd-widget[data-hd-family="instrument"] .hd-dial-readout > .hd-seg7 { --hd-i-seg-h: calc(min(var(--hd-body-w), var(--hd-body-h)) * 0.2); }
 .hd-widget[data-hd-family="instrument"] .hd-gauge[data-hd-gauge="arc"] .hd-gauge-readout .hd-seg7 { --hd-i-seg-h: 0.8em; }
 .hd-widget[data-hd-family="instrument"] .hd-gauge[data-hd-gauge="needle"] .hd-gauge-readout .hd-seg7 { --hd-i-seg-h: 1em; }
-.hd-widget[data-hd-family="instrument"] .hd-tread .hd-seg7 { --hd-i-seg-h: min(calc(var(--hd-body-h) * 0.92), calc((var(--hd-body-w) - 24px) / 3.2)); }
+.hd-widget[data-hd-family="instrument"] .hd-tread .hd-seg7 { --hd-i-seg-h: min(calc(var(--hd-body-h) * 0.76), calc((var(--hd-body-w) - 6px) / var(--hd-seg-em, 4))); }
 .hd-widget[data-hd-family="instrument"] .hd-seg7-svg { display: block; flex: none; block-size: 100%; inline-size: auto; overflow: visible; }
 .hd-widget[data-hd-family="instrument"] .hd-seg7-unit { flex: none; font: 400 max(11px, calc(var(--hd-i-seg-h) * 0.42)) / 1 var(--hd-font-num); color: var(--hd-ink-muted); }
 .hd-widget[data-hd-family="instrument"] .hd-seg7-seg, .hd-widget[data-hd-family="instrument"] .hd-seg7-dp { fill: var(--hd-i-ghost); }
@@ -170,8 +170,8 @@
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-tone="crit"] .hd-dial-lead,
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-tone="crit"] .hd-dial-readout .hd-seg7 { animation: hd-pulse 1s linear 6; }
 }
-/* H4 at 2 x 2 (ring 107 px): the stack of two readouts fills the ring, so the TARGET and CURRENT captions would touch the tick scale. They are left out there; the 3 x 3 ring has room. */
-@container hd-widget (max-height: 259px) { .hd-widget[data-hd-family="instrument"] .hd-dial-caption { display: none; } }
+/* H4 up to 3 x 3: the stack of two readouts and the keys fill the ring, so the captions are left out (the action word names the target, the thermometer the current reading). A larger ring has room. */
+@container hd-widget (max-height: 359px) { .hd-widget[data-hd-family="instrument"] .hd-dial-caption { display: none; } }
 
 /* Head icon badge: a hairline box in the HUD tint (the icon is the widget's own glyph). */
 .hd-widget[data-hd-family="instrument"] .hd-head > .hd-icon { box-shadow: inset 0 0 0 var(--hd-stroke-hair) color-mix(in srgb, var(--hd-i-hud) 30%, transparent); border-radius: var(--hd-radius-control); }
@@ -237,7 +237,7 @@
 .hd-widget[data-hd-family="instrument"] .hd-dial-caption[data-for="main"] { display: none; }
 .hd-widget[data-hd-family="instrument"][data-hd-type="climate"] .hd-dial-readout { gap: 4px; }
 /* H6: the digits are 0.66 em so the unit stays clear of the 2 px zone arc. */
-.hd-widget[data-hd-family="instrument"] .hd-gauge[data-hd-gauge="arc"] .hd-gauge-readout .hd-seg7 { --hd-i-seg-h: 0.66em; }
+.hd-widget[data-hd-family="instrument"] .hd-gauge[data-hd-gauge="arc"] .hd-gauge-readout .hd-seg7 { --hd-i-seg-h: 0.66em; gap: 0.12em; }
 /* H8 at 2 x 1: the readout is 15 px high, the cap height of the other families numeral, and the 11 px state text (the smallest the label scale allows) may end in an ellipsis; the 12 px column gap stays. */
 @container hd-widget (aspect-ratio >= 1.6) { .hd-widget[data-hd-family="instrument"][data-hd-type="sensor"] .hd-body > .hd-seg7 { --hd-i-seg-h: calc(22cqmin * 0.72); }
   .hd-widget[data-hd-family="instrument"][data-hd-type="sensor"] .hd-state { font-size: 11px; } }

@@ -1,7 +1,7 @@
 // Pure street ground contract, shared by the renderer, the residents and the tests. Metres, Y up.
 // One continuous height profile describes every street: carriageway, splayed kerb, dropped kerbs and
 // flares at the zebra crossings, rounded corner kerbs and the end caps at the island and quay edges.
-// The kit v3 street modules are authored to it (scripts/test-system-world-street-models.mjs).
+// Walking and the furnishing rules read it (scripts/test-system-world-ground.mjs).
 import {streets,surfaces} from './sysworld-layout.js';
 
 export const kerb={line:3.30,run:.14,top:.14,rise:.14,droppedRun:1.2,opening:1.2,flare:.8,zebraOffset:8,cornerRadius:1.2,endDepth:.5,pavementLine:4.75};

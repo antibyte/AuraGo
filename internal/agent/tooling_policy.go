@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"context"
 	"fmt"
 	"sort"
 	"strings"
@@ -565,6 +566,12 @@ func resolveToolFeatureState(runCfg RunConfig, policy ToolingPolicy) resolvedToo
 }
 
 func buildPromptContextFlags(runCfg RunConfig, policy ToolingPolicy, opts promptContextOptions) prompts.ContextFlags {
+	flags := buildBasePromptContextFlags(runCfg, policy, opts)
+	flags.ManagedSitesContext = buildManagedSitesPromptContext(runCfg)
+	return flags
+}
+
+func buildBasePromptContextFlags(runCfg RunConfig, policy ToolingPolicy, opts promptContextOptions) prompts.ContextFlags {
 	cfg := runCfg.Config
 	if cfg == nil {
 		return prompts.ContextFlags{}
@@ -700,7 +707,6 @@ func buildPromptContextFlags(runCfg RunConfig, policy ToolingPolicy, opts prompt
 		TelnyxEnabled:            state.TelnyxEnabled,
 		AdditionalPrompt:         cfg.Agent.AdditionalPrompt,
 		MessageSource:            runCfg.MessageSource,
-		ManagedSitesContext:      buildManagedSitesPromptContext(runCfg),
 		ChatChannelsContext:      buildReachableChatChannelsContext(runCfg),
 		ComposioServicesContext:  buildComposioServicesPromptContext(cfg),
 		ToolsDir:                 "",
@@ -761,6 +767,12 @@ func buildComposioServicesPromptContext(cfg *config.Config) string {
 }
 
 func buildManagedSitesPromptContext(runCfg RunConfig) string {
+	return managedSitesPromptContext(context.Background(), runCfg)
+}
+
+const managedSitesPreviewBytes = 3500
+
+func managedSitesPromptContext(ctx context.Context, runCfg RunConfig) string {
 	if runCfg.AllowedTools != nil {
 		allowed := normalizedAllowedToolSet(runCfg.AllowedTools)
 		if _, ok := allowed["homepage_registry"]; !ok {
@@ -770,40 +782,25 @@ func buildManagedSitesPromptContext(runCfg RunConfig) string {
 	if runCfg.Config == nil || runCfg.HomepageRegistryDB == nil {
 		return ""
 	}
-	sites, err := tools.ListHomepageManagedSites(runCfg.HomepageRegistryDB)
-	if err != nil || len(sites) == 0 {
+	inventory, err := tools.ReadHomepagePromptInventory(ctx, runCfg.HomepageRegistryDB, runCfg.SessionID, runTaskIntent(runCfg))
+	if err != nil || inventory.Total == 0 {
 		return ""
 	}
-	activeID := int64(0)
-	if runCfg.SessionID != "" {
-		_ = runCfg.HomepageRegistryDB.QueryRow("SELECT project_id FROM homepage_site_events WHERE json_extract(CASE WHEN json_valid(payload_json) THEN payload_json ELSE '{}' END,'$.session_id')=? ORDER BY id DESC LIMIT 1", runCfg.SessionID).Scan(&activeID)
-	}
-	intent := strings.ToLower(runTaskIntent(runCfg))
-	sort.SliceStable(sites, func(i, j int) bool {
-		score := func(site tools.HomepageManagedSite) int {
-			if site.ID == activeID {
-				return 2
-			}
-			if intent != "" && (site.ProjectDir != "" && strings.Contains(intent, strings.ToLower(site.ProjectDir)) || site.Name != "" && strings.Contains(intent, strings.ToLower(site.Name))) {
-				return 1
-			}
-			return 0
+	const footer = "Values may be shortened. Use get_site for full paths/URLs and list_events for reasons before editing."
+	omitted := func(n int) string {
+		if n == 0 {
+			return ""
 		}
-		return score(sites[i]) > score(sites[j])
-	})
+		return fmt.Sprintf("- ...and %d more managed website(s)\n", n)
+	}
 	var b strings.Builder
-	version, _ := tools.HomepageLedgerVersion(runCfg.HomepageRegistryDB)
-	b.WriteString(fmt.Sprintf("# MANAGED WEBSITES\nInventory version=%d; total=%d. Use homepage_registry overview (limit/offset) for the complete inventory, get_site for the exact site and list_events for what changed and why. Query before editing; never invent a folder or remote URL.\n", version, len(sites)))
-	limit := len(sites)
-	if limit > 8 {
-		limit = 8
-	}
+	fmt.Fprintf(&b, "# MANAGED WEBSITES\nInventory version=%d; total=%d. Use homepage_registry overview (limit/offset) for the complete inventory, get_site for the exact site and list_events for what changed and why. Query before editing; never invent a folder or remote URL.\n", inventory.Version, inventory.Total)
+	// Each row is newline-delimited. Charge the isolation wrapper only once
+	// and reserve the complete footer, including the omitted count.
+	wrapper := len(security.IsolateExternalData(".")) - 1
+	remaining := managedSitesPreviewBytes - len(security.IsolateExternalData(b.String()+footer))
 	shown := 0
-	for i := 0; i < limit; i++ {
-		site := sites[i]
-		if detailed, detailErr := tools.GetHomepageManagedSite(runCfg.HomepageRegistryDB, site.ID); detailErr == nil {
-			site = detailed
-		}
+	for _, site := range inventory.Sites {
 		line := fmt.Sprintf("- id=%d %s (`%s`): origin=%s, drift=%s", site.ID, Truncate(site.Name, 64), Truncate(site.ProjectDir, 160), site.Origin, site.DriftStatus)
 		line += ", local_status=" + site.LocalStatus
 		if site.LastEditReason != "" {
@@ -836,11 +833,7 @@ func buildManagedSitesPromptContext(runCfg RunConfig) string {
 		}
 		if len(site.DeployTargets) > 0 {
 			var targets []string
-			for targetIndex, target := range site.DeployTargets {
-				if targetIndex >= 2 {
-					targets = append(targets, fmt.Sprintf("+%d targets", len(site.DeployTargets)-targetIndex))
-					break
-				}
+			for _, target := range site.DeployTargets {
 				value := target.URL
 				if value == "" {
 					value = target.RemotePath
@@ -854,6 +847,9 @@ func buildManagedSitesPromptContext(runCfg RunConfig) string {
 					targets = append(targets, target.Provider)
 				}
 			}
+			if site.ExtraTargets > 0 {
+				targets = append(targets, fmt.Sprintf("+%d targets", site.ExtraTargets))
+			}
 			line += ", targets=" + strings.Join(targets, "|")
 		}
 		if len(site.RemoteObservations) > 0 {
@@ -863,22 +859,23 @@ func buildManagedSitesPromptContext(runCfg RunConfig) string {
 				line += fmt.Sprintf("@%s", obs.ObservedAt)
 			}
 		}
-		// Keep a bounded required index; detailed history remains available through get_site/list_events.
-		if len(security.IsolateExternalData(b.String()+line)) > 3500 {
+		available := remaining - len(omitted(inventory.Total-shown-1))
+		cost := len(security.IsolateExternalData(line)) - wrapper + 1
+		if cost > available {
 			line = fmt.Sprintf("- id=%d %s (`%s`): use get_site for locations and history", site.ID, Truncate(site.Name, 64), Truncate(site.ProjectDir, 160))
-			if len(security.IsolateExternalData(b.String()+line)) > 3500 {
+			cost = len(security.IsolateExternalData(line)) - wrapper + 1
+			if cost > available {
 				break
 			}
 		}
+		remaining -= cost
 		b.WriteString(line)
 		b.WriteByte('\n')
 		shown++
 	}
-	if len(sites) > shown {
-		b.WriteString(fmt.Sprintf("- ...and %d more managed website(s)\n", len(sites)-shown))
-	}
-	b.WriteString("Values may be shortened. Use get_site for full paths/URLs and list_events for reasons before editing.\n")
-	return strings.TrimSpace(b.String())
+	b.WriteString(omitted(inventory.Total - shown))
+	b.WriteString(footer)
+	return b.String()
 }
 
 func buildToolFeatureFlags(runCfg RunConfig, policy ToolingPolicy) ToolFeatureFlags {

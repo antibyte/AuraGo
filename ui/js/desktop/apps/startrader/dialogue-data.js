@@ -7,6 +7,8 @@
 
     function out(kind, o) { return { out: Object.assign({ kind: kind }, o || {}) }; }
     function attack(delay) { return out('attack', { delay: delay }); }
+    // The captain chooses to fight: the ship on the line is locked, and the big button attacks it (ST.nextStep).
+    const STRIKE = out('attack', { delay: 0, duel: true });
     function leave(calm) { return out('leave', { calm: !!calm }); }
     function choice(id, o) { return Object.assign({ id: id }, o || {}); }
     function node(mood, o) { return Object.assign({ mood: mood, choices: [] }, o || {}); }
@@ -49,7 +51,7 @@
                 roll: okFail('pHelp', [REINFORCE, attack(0)], 'help_coming', [attack(0)], 'help_none')
             }),
             fleeChoice(),
-            choice('fight', { text: 'c.fight', effects: [attack(0)], to: 'fight' })
+            choice('fight', { text: 'c.fight', effects: [STRIKE], to: 'fight' })
         );
         return list;
     }
@@ -74,7 +76,7 @@
                 tempered: true, params: ['toll'],
                 choices: [
                     choice('pay', { enable: { credits: 'toll' }, hint: 'no_credits', effects: [{ pay: 'toll' }, { rep: 1, who: 'clan' }], to: 'paid' }),
-                    choice('fight', { text: 'c.fight', effects: [attack(0)], to: 'fight' }),
+                    choice('fight', { text: 'c.fight', effects: [STRIKE], to: 'fight' }),
                     fleeChoice()
                 ]
             }),
@@ -108,7 +110,7 @@
                     choice('surrender', { if: { state: ['wanted'] }, effects: [{ settle: 1, debt: true }, leave(false)], to: 'surrendered' }),
                     choice('bribe', Object.assign({ if: ifVar('bribeWanted') }, bribeBranch('bribeCostWanted', 'bribe_fail'))),
                     choice('run', { effects: [{ lawCrime: 'scan_refusal' }, attack(3)], to: 'ran' }),
-                    choice('fight', { text: 'c.fight', effects: [{ lawCrime: 'scan_refusal' }, attack(0)], to: 'fight' })
+                    choice('fight', { text: 'c.fight', effects: [{ lawCrime: 'scan_refusal' }, STRIKE], to: 'fight' })
                 ]
             }),
             request: node(1, {
@@ -117,7 +119,7 @@
                     choice('comply', { text: 'c.comply', to: 'scanning' }),
                     choice('bribe', bribeBranch('bribeCost', 'bribe_fail')),
                     choice('run', { effects: [{ lawCrime: 'scan_refusal' }, attack(3)], to: 'ran' }),
-                    choice('fight', { text: 'c.fight', effects: [{ lawCrime: 'scan_refusal' }, attack(0)], to: 'fight' })
+                    choice('fight', { text: 'c.fight', effects: [{ lawCrime: 'scan_refusal' }, STRIKE], to: 'fight' })
                 ]
             }),
             scanning: node(1, {
@@ -143,7 +145,7 @@
                 choices: [
                     choice('comply', { text: 'c.comply', to: 'scanning' }),
                     choice('run', { effects: [{ lawCrime: 'scan_refusal' }, attack(3)], to: 'ran' }),
-                    choice('fight', { text: 'c.fight', effects: [{ lawCrime: 'scan_refusal' }, attack(0)], to: 'fight' })
+                    choice('fight', { text: 'c.fight', effects: [{ lawCrime: 'scan_refusal' }, STRIKE], to: 'fight' })
                 ]
             }),
             surrendered: node(1), ran: node(3), fight: node(3)
@@ -322,7 +324,7 @@
                 choices: [
                     choice('payoff', { enable: { credits: 'payoff' }, hint: 'no_credits', effects: [{ pay: 'payoff', quiet: true }], to: 'paid' }),
                     choice('bluff', { text: 'c.bluff', roll: okFail('pBluff', [out('flee')], 'bluff_ok', [attack(0)], 'bluff_fail') }),
-                    choice('fight', { text: 'c.fight', effects: [attack(0)], to: 'fight' }),
+                    choice('fight', { text: 'c.fight', effects: [STRIKE], to: 'fight' }),
                     fleeChoice()
                 ]
             }),
@@ -385,7 +387,7 @@
 
     TREES.hail_police = {
         id: 'hail_police', scene: null, vars: [],
-        start: [{ if: { state: ['wanted'] }, to: 'surrender_offer' }, { if: { state: ['fugitive'] }, to: 'reminder_fugitive' }, { if: { state: ['offender'] }, to: 'reminder' }, { to: 'chat' }],
+        start: [{ if: { state: ['wanted'] }, to: 'surrender_offer' }, { if: { state: ['offender'], stance: 'hostile' }, to: 'surrender_offer' }, { if: { state: ['fugitive'] }, to: 'reminder_fugitive' }, { if: { state: ['offender'] }, to: 'reminder' }, { to: 'chat' }],
         abort: { effects: [], to: null },
         nodes: {
             surrender_offer: node(1, {
@@ -435,7 +437,7 @@
     const HAIL_TREE = {
         pirate: 'pirate_demand', police: 'police_scan', trader: 'trader_greet', distress: 'distress', derelict: 'derelict',
         hunter: 'hunter', navy: 'navy_warning', smuggler: 'smuggler_offer',
-        player: { board: 'boarded', trader: 'trader_greet', police: 'hail_police', pirate: 'hail_pirate', '*': 'hail_generic' }
+        player: { board: 'boarded', trader: 'trader_greet', police: 'hail_police', navy: 'hail_police', pirate: 'hail_pirate', '*': 'hail_generic' }
     };
 
     ST.dialogueData = { TREES: TREES, PORT: {}, HAIL_TREE: HAIL_TREE };

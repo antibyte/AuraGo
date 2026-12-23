@@ -329,6 +329,8 @@
             youEl.textContent = world && world.player
                 ? fill('startrader.comm.you_have', { credits: { cr: world.player.credits | 0 } })
                 : '';
+            // hanging up on a patrol or a pirate is an answer with consequences: the way out is one of the replies, which say so
+            endBtn.hidden = ST.dialogue.binding(st.convo);
         }
 
         // The head always names the sender: the captain, else the ship, else the role with the faction.
@@ -399,7 +401,10 @@
                     reveal();
                 } else {
                     const cur = rootEl.querySelector('button:focus');
+                    const first = choicesEl.querySelector('.stt-choice:not([aria-disabled])');
                     if (cur) cur.click();
+                    else if (first) first.focus();
+                    else if (nowMs() >= st.lockUntil) finish();
                 }
                 return true;
             }
@@ -426,7 +431,7 @@
                 pick(choice);
             } else if (k === 'Escape') {
                 ev.preventDefault();
-                if (nowMs() >= st.lockUntil) finish();
+                if (nowMs() >= st.lockUntil && !ST.dialogue.binding(st.convo)) finish();
             }
             return true;
         }

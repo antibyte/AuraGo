@@ -441,8 +441,8 @@ the accessor blocks `End Get` and `End Set`.
 - *exit code* — an expression that gives the exit code of the program. `End 3` stops the program with exit code 3.
 
 #### Errors
-- `End With`, `End Using`, `End SyncLock`, `End Structure`, `End Module` and `End Namespace` are not supported in
-  this version of WasBas; each is compile error WB4001.
+- `End Namespace`, `End With` and `End Using` close their matching blocks.
+- `End SyncLock`, `End Structure` and `End Module` produce compile error WB4001.
 - A block closed with the wrong word, or not closed at all, is compile error WB1013 or WB1014.
 
 #### Remarks

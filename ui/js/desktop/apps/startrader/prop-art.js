@@ -532,6 +532,185 @@
         return { x: ev.x + Math.cos(a) * CAPSULE_SPEED * t, y: ev.y + Math.sin(a) * CAPSULE_SPEED * t, angle: a };
     }
 
+    // ---- wonders: what both views share about mining rocks, the space whale and the lairs ------------------------------
+    // The model of a rock, the colour of what glows in it and a lighter one for marks on top of that. A volatile rock wears its lava crust whatever it holds.
+    const ROCK_LOOK = Object.freeze({
+        ore: Object.freeze({ prop: 'vein-ore', glow: '#ffab3d', mark: '#ffdca6' }), crystal: Object.freeze({ prop: 'vein-crystal', glow: '#4fe3e6', mark: '#c4fbfc' }),
+        gem: Object.freeze({ prop: 'vein-gems', glow: '#ff6fc4', mark: '#ffd0ec' }), ice: Object.freeze({ prop: 'vein-ice', glow: '#8fd4ff', mark: '#e2f5ff' }),
+        volatile: Object.freeze({ prop: 'volatile', glow: '#ff5a26', mark: '#ffc7b0' })
+    });
+    function rockLook(rock) {
+        return ROCK_LOOK[rock && rock.volatile ? 'volatile' : rock && rock.kind] || ROCK_LOOK.ore;
+    }
+
+    // The whale is 360 units long and swims below the flight plane: it never covers a ship from above, and nothing can hit it.
+    const WHALE = Object.freeze({ LENGTH: 360, SPEED: 24, DEPTH: 100, CHANCE: 0.07, WAY: 400, ROOM: 300 });
+    const whales = new WeakMap();   // sim -> the whale that lives there or null
+
+    function clearWay(sim, w) {
+        const ux = Math.cos(w.heading);
+        const uy = Math.sin(w.heading);
+        const far = WHALE.SPEED * WHALE.WAY;
+        return sim.bodies.concat(sim.field || [], sim.lair || []).every(function (b) {
+            const along = Math.max(0, Math.min(far, (b.x - w.x) * ux + (b.y - w.y) * uy));
+            return Math.hypot(b.x - w.x - ux * along, b.y - w.y - uy * along) > (b.r || 0) + WHALE.ROOM;
+        });
+    }
+
+    // On about one day in fourteen a whale passes one of the ports of a system, always the same one on the same day.
+    function wildWhale(sim, world) {
+        const r = ST.rng.stream(sim.info.seed, 'whale', sim.info.systemId, Math.floor(Number(world.day) || 0));
+        const ports = sim.bodies.filter(function (b) { return b.dock; });
+        if (!r.chance(WHALE.CHANCE) || !ports.length) return null;
+        for (let n = 0; n < 10; n++) {
+            const b = r.pick(ports);
+            const a = r.range(0, TAU);
+            const q = b.r + r.range(750, 1250);
+            const h = a + (r.chance(0.5) ? 0.5 : -0.5) * Math.PI;
+            const back = WHALE.SPEED * r.range(20, 110);
+            const w = { x: b.x + Math.cos(a) * q - Math.cos(h) * back, y: b.y + Math.sin(a) * q - Math.sin(h) * back, heading: h, t: 0 };
+            if (clearWay(sim, w)) return w;
+        }
+        return null;
+    }
+
+    // whale(sim, world) -> null or { x, y, heading, t } with t = seconds since it appeared: the same place in both views at the same
+    // simulation time. The whale of a signal (sim.flags.whale) wins over the wild one.
+    function whale(sim, world) {
+        if (!sim || !sim.info || !Array.isArray(sim.bodies)) return null;
+        let w = sim.flags && sim.flags.whale;
+        if (!w || typeof w !== 'object') {
+            if (!whales.has(sim)) {
+                if (!world) return null;
+                whales.set(sim, wildWhale(sim, world));
+            }
+            w = whales.get(sim);
+        }
+        if (!w || !finite(w.x) || !finite(w.y) || !finite(w.heading)) return null;
+        const t = (Number(sim.t) || 0) - (Number(w.t) || 0);
+        return { x: w.x + Math.cos(w.heading) * WHALE.SPEED * t, y: w.y + Math.sin(w.heading) * WHALE.SPEED * t, heading: w.heading, t: t };
+    }
+
+    // The nest of every legend: how many pieces of what lie around, and how many lamps burn. All of it lies below the flight plane.
+    const NEST = Object.freeze({
+        kettle: { rock: 3, derelict: 1, pod: 9, lamps: 11 }, rustjaw: { rock: 2, derelict: 5, pod: 3, lamps: 6 }, sszil: { rock: 6, mine: 9, lamps: 14 },
+        iikra: { 'vein-ice': 7, rock: 1, lamps: 6 }, vesper: { derelict: 2, rock: 1, buoy: 6, lamps: 12 }, abbot: { derelict: 6, rock: 1, lamps: 7 }
+    });
+    const NEST_SIZE = Object.freeze({ rock: [34, 70], derelict: [30, 52], pod: [5, 9], mine: [8, 13], buoy: [9, 13], 'vein-ice': [22, 62] });
+    let nestMemo = null;
+
+    // lairNest(sim) -> null or { key, glow, pieces: [{ prop, node, x, y, h, r, rot, spin, tilt }], lamps: [{ x, y, h, size, phase }] }.
+    function lairNest(sim) {
+        const L = sim && sim.lair;
+        if (!L || !ST.rng || !NEST[L.legend]) return null;
+        const key = [sim.info.seed, sim.info.systemId, L.legend, L.x, L.y].join('|');
+        if (nestMemo && nestMemo.key === key) return nestMemo;
+        const r = ST.rng.stream(sim.info.seed, 'lair-nest', L.legend, sim.info.systemId);
+        const x = ST.legends && ST.legends.LIST ? ST.legends.LIST.find(function (q) { return q.id === L.legend; }) : null;
+        const plan = NEST[L.legend];
+        const out = { key: key, glow: (x && x.livery.glow) || '#ffb050', pieces: [], lamps: [] };
+        Object.keys(NEST_SIZE).forEach(function (id) {
+            for (let i = 0; i < (plan[id] || 0); i++) {
+                const size = r.range(NEST_SIZE[id][0], NEST_SIZE[id][1]);
+                let p = null;
+                for (let n = 0; n < 20 && !p; n++) {
+                    const a = r.range(0, TAU);
+                    const d = L.r * r.range(0.16, 0.92);
+                    const q = { x: L.x + Math.cos(a) * d, y: L.y + Math.sin(a) * d };
+                    if (n === 19 || out.pieces.every(function (o) { return Math.hypot(o.x - q.x, o.y - q.y) > o.r + size + 14; })) p = q;
+                }
+                const wreck = id === 'derelict';
+                out.pieces.push({
+                    prop: id === 'rock' ? 'asteroids' : id, node: id === 'rock' ? rockNode(i) : null, x: p.x, y: p.y, h: -(size + r.range(34, 90)), r: size,
+                    rot: r.range(0, TAU), spin: r.range(0.01, 0.05) * (r.chance(0.5) ? 1 : -1), tilt: wreck ? r.range(-0.25, 0.25) : 0
+                });
+            }
+        });
+        for (let i = 0; i < plan.lamps; i++) {
+            const o = out.pieces[i % out.pieces.length];
+            const a = r.range(0, TAU);
+            out.lamps.push({ x: o.x + Math.cos(a) * o.r * 0.7, y: o.y + Math.sin(a) * o.r * 0.7, h: o.h + o.r * 0.5, size: r.range(9, 18), phase: i / plan.lamps });
+        }
+        nestMemo = out;
+        return out;
+    }
+
+    // ---- what both cameras keep in the picture ----------------------------------------------------------------------------
+    // FAR: how far outside its radius a port counts as soon as it is the course (PAD: without a course); HOLD: seconds it stays after that.
+    const SEEN = Object.freeze({ FAR: 1600, PAD: 500, GATE: 800, FIELD: 900, LAIR: 1300, FIGHT: 1600, HOLD: 1.5, EVERY: 0.2, AWAY: 45 });
+
+    function bodyById(sim, id) {
+        for (let i = 0; i < sim.bodies.length; i++) if (sim.bodies[i].id === id) return sim.bodies[i];
+        return null;
+    }
+
+    function inFight(sim) {
+        const M = ST.viewMarks;
+        return !!M && typeof M.engaged === 'function' && M.engaged(sim, SEEN.FIGHT).length > 0;
+    }
+
+    function wantedOf(sim, world, p) {
+        const nav = sim.nav || {};
+        const gap = function (o) { return Math.hypot(o.x - p.x, o.y - p.y) - (o.r || 0); };
+        const spot = function (kind, o, r) { return { kind: kind, id: o.id || kind, x: o.x, y: o.y, r: r || o.r || 0, port: false }; };
+        const dk = p.flags && p.flags.docking ? bodyById(sim, p.flags.docking.dockId) : null;
+        if (dk) return spot('dock', dk);
+        const info = ST.sim && typeof ST.sim.landInfo === 'function' ? ST.sim.landInfo(sim, world) : null;
+        const port = info ? bodyById(sim, info.bodyId) : null;
+        let f = null;
+        if (inFight(sim)) f = null;
+        else if (port && gap(port) <= (nav.kind === 'body' && nav.id === port.id ? SEEN.FAR : SEEN.PAD)) f = spot('port', port);
+        else if (nav.kind === 'body' && bodyById(sim, nav.id) && gap(bodyById(sim, nav.id)) <= SEEN.FAR) f = spot('port', bodyById(sim, nav.id));
+        else {
+            const gate = sim.bodies.find(function (b) { return b.kind === 'gate'; });
+            if (gate && gap(gate) <= (nav.kind === 'gate' ? SEEN.FAR : SEEN.GATE)) f = spot('gate', gate);
+            else if (sim.field && nav.kind === 'field' && nav.id !== 'lair' && gap(sim.field) <= SEEN.FIELD && gap(sim.field) > -0.35 * sim.field.r) f = spot('field', sim.field);
+            else if (sim.lair && sim.lair.state === 'hidden' && gap(sim.lair) <= SEEN.LAIR) f = spot('lair', sim.lair);
+        }
+        if (port) return Object.assign(f || spot('none', port), { port: true, px: port.x, py: port.y, pr: port.r, pid: port.id, pkind: port.kind });
+        return f;
+    }
+
+    // follower() -> look(sim, world, now in seconds) -> null or { kind, id, x, y, r, quiet, port }: the port, gate, field or lair the captain is
+    // flying to. A fight or flying away lets go of it, everything else keeps it for HOLD seconds. quiet: the port the ship has just left, as long as nobody
+    // asks for it. look.port is the port the landing prompt speaks of, for the marker at the edge. Every view keeps a follower of its own.
+    function follower() {
+        let of = null;
+        let at = -1e9;
+        let held = null;
+        let until = 0;
+        let home = '';
+        let away = false;
+        const look = function (sim, world, now) {
+            const p = sim && Array.isArray(sim.ents) ? sim.ents[0] : null;
+            if (of !== sim) { of = sim; at = -1e9; held = null; home = null; away = false; look.port = null; }
+            if (!p || !world || sim.end || sim.travel || sim.cruise || !(p.hp > 0) || (sim.janus && sim.janus.active)) { look.port = null; held = null; return null; }
+            if (now - at < SEEN.EVERY && now >= at) return held;
+            at = now;
+            const w = wantedOf(sim, world, p);
+            look.port = w && w.port ? { id: w.pid, kind: w.pkind, x: w.px, y: w.py, r: w.pr } : null;
+            if (home === null) home = look.port ? look.port.id : '';
+            else if (home && (!look.port || look.port.id !== home)) home = '';
+            const f = w && w.kind !== 'none' ? w : null;
+            if (f) {
+                const d = Math.hypot(p.x - f.x, p.y - f.y) || 1;
+                const out = ((p.x - f.x) * (p.vx || 0) + (p.y - f.y) * (p.vy || 0)) / d;
+                const course = f.kind === 'dock' || (sim.autopilot && sim.nav && (sim.nav.id === f.id || sim.nav.kind === f.kind));
+                if (course || out < 8) away = false;
+                else if (out > SEEN.AWAY) away = true;
+                if (home === f.id && (course || out < -20)) home = '';
+                if (!away) {
+                    held = { kind: f.kind, id: f.id, x: f.x, y: f.y, r: f.r, quiet: home === f.id };
+                    until = now + SEEN.HOLD;
+                }
+            }
+            if (held && (now > until || inFight(sim))) held = null;
+            return held;
+        };
+        look.port = null;
+        return look;
+    }
+
     // The projected bearing is shared by the tactical view and the perspective overlay.
     // Keep an off-screen objective visible even if the player turned past the wheel.
     function bearing(ctx, sim, w, h, x, y, behind) {
@@ -666,6 +845,7 @@
         wheelImage = null;
         epoch++;
         beltMemo = null;
+        nestMemo = null;
         images.forEach(function (rec) {
             if (rec.img) {
                 rec.img.onload = null;
@@ -689,6 +869,6 @@
     ST.propArt = {
         stationProp: stationProp, info: info, sprite: sprite, draw: draw, buoys: buoys, rockNode: rockNode, onChange: onChange,
         belt: belt, beltShare: beltShare, beltBudget: beltBudget, topAngle: topAngle, capsule: capsule, CAPSULE_SECONDS: CAPSULE_SECONDS,
-        guidance, wheelURL, bearing, clear: clear
+        guidance, wheelURL, bearing, rockLook: rockLook, whale: whale, WHALE: WHALE, lairNest: lairNest, follower: follower, clear: clear
     };
 })(typeof window !== 'undefined' ? window : globalThis);

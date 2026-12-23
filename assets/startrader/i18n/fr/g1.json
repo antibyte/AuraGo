@@ -194,7 +194,7 @@
   "startrader.status.noto_dis": "Inconvénients",
   "startrader.status.bounty_bonus": "Les primes paient +{n} %",
   "startrader.yard.insure_title": "Assurer ton nouveau vaisseau ?",
-  "startrader.yard.insure_body": "Une police coûte {cost} pour {days} jours et verse une capsule de sauvetage en Normal ou Difficile.",
+  "startrader.yard.insure_body": "Une police coûte {cost} pour {days} jours et verse une capsule de survie en Normal ou Difficile.",
   "startrader.yard.insured": "Police signée : le vaisseau est couvert pour {days} jours.",
   "startrader.outfit.elite": "Intendance",
   "startrader.status.goals_tycoon": "Nabab : fortune {cr}",

@@ -459,6 +459,17 @@ func TestAuthenticatedMediaIsPrivatelyCached(t *testing.T) {
 	if got := rec.Header().Get("Cache-Control"); got != "public, max-age=3600" {
 		t.Errorf("/img/logo.png: Cache-Control = %q, want the static asset cache", got)
 	}
+	// Soundscape audio is cached like the images; audio below /api/ stays private.
+	for path, want := range map[string]string{
+		"/img/soundscapes/ocean/bed-deep.ogg": "public, max-age=3600",
+		"/img/aurago_logo_dark.webp":          "public, max-age=3600",
+		"/api/agodesk/tts/reply.ogg":          "no-store, no-cache, must-revalidate, private",
+	} {
+		rec := rootBoundGet(t, securityHeadersMiddleware(http.NotFoundHandler(), false, false), path, nil)
+		if got := rec.Header().Get("Cache-Control"); got != want {
+			t.Errorf("%s: Cache-Control = %q, want %q", path, got, want)
+		}
+	}
 }
 
 func TestServeDesktopExactIndexFileRefusesIndexOutsideDesktopDir(t *testing.T) {

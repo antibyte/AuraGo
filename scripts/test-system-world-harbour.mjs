@@ -1,16 +1,12 @@
-// Phase 4 harbour: the JS wave is the shader's, ten minutes inside the keep-out, wave ride, rigs, lanterns, tiers,
+// Phase 4 harbour: a bounded swell, ten minutes inside the keep-out, wave ride, rigs, lanterns, tiers,
 // no per-frame allocation, dispose.
 import assert from 'node:assert/strict';
-import fs from 'node:fs/promises';
 import * as THREE from 'three';
 import {seaHeight} from '../ui/js/desktop/apps/sysworld-atmosphere.js';
 import {CRAFT,KEEP_OUT,SEA_LEVEL,HEAVE,craftPoses,createHarbour} from '../ui/js/desktop/apps/sysworld-harbour.js';
 import {streets} from '../ui/js/desktop/apps/sysworld-layout.js';
 import {landmarkPlaces} from '../ui/js/desktop/apps/sysworld-places.js';
-const source=await fs.readFile('ui/js/desktop/apps/sysworld-atmosphere.js','utf8');
-const glsl=/float height\(vec2 p\)\{return ([\s\S]*?);\}/.exec(source)[1].replace(/\s+/g,'').replace(/p\.x/g,'x').replace(/p\.y/g,'z').replace(/time/g,'t').replace(/sin\(/g,'Math.sin(');
-const shader=new Function('x','z','t','return '+glsl);
-for(let i=0;i<500;i++){const x=(Math.random()-.5)*600,z=(Math.random()-.5)*600,t=Math.random()*900;assert.ok(Math.abs(shader(x,z,t)-seaHeight(x,z,t))<1e-9,'seaHeight differs from the SEA shader');}
+for(let i=0;i<500;i++){const h=seaHeight((Math.random()-.5)*600,(Math.random()-.5)*600,Math.random()*900);assert.ok(Number.isFinite(h)&&Math.abs(h)<=.81+1e-9,'swell stays bounded');}
 const turbine=landmarkPlaces.find(l=>l.id==='tidal-turbine'),poses=craftPoses(0);
 const corners=(c,p)=>[[1,1],[1,-1],[-1,1],[-1,-1]].map(([a,b])=>{const lx=a*c.length/2,lz=b*c.beam/2,co=Math.cos(p.heading),si=Math.sin(p.heading);return [p.x+lx*co+lz*si,p.z-lx*si+lz*co];});
 const island=([x,z])=>Math.hypot(Math.max(0,streets.minX-x,x-streets.maxX),Math.max(0,streets.minZ-z,z-streets.maxZ));

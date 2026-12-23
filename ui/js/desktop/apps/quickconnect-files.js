@@ -117,8 +117,18 @@
                     const seconds = Number(err.retryAfter || body.retry_after) || DEFAULT_BACKOFF_SECONDS;
                     return t('desktop.qc_files_auth_backoff').replace('{seconds}', String(seconds));
                 }
+                case 'invalid_root': return t('desktop.qc_sftp_err_invalid_root');
+                case 'root_not_available': return t('desktop.qc_sftp_err_root_unavailable');
+                case 'remote_path_blocked': return t('desktop.qc_sftp_err_blocked');
+                case 'remote_permission_denied': return t('desktop.qc_sftp_err_permission');
+                case 'remote_not_found': return t('desktop.qc_sftp_err_not_found');
+                case 'destination_exists': return t('desktop.qc_sftp_err_exists');
+                case 'destination_is_directory': return t('desktop.qc_sftp_err_is_directory');
+                case 'copy_directory_unsupported': return t('desktop.qc_sftp_err_copy_folder');
+                case 'upload_too_large': return t('desktop.qc_sftp_err_too_large');
                 default:
-                    return body.error || (err && err.message) || t('desktop.qc_sftp_error');
+                    // Sign-in and connection failures share their texts with the terminal.
+                    return QuickConnectLogin.errorText(codeOf(err), t) || body.error || (err && err.message) || t('desktop.qc_sftp_error');
             }
         }
 

@@ -25,7 +25,7 @@ const sandbox = {
 };
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
-for (const file of ['cyd-creator-core.js', 'cyd-creator-api.js', 'cyd-creator-serial.js', 'firmware-md5.js', 'cyd-creator-flasher.js', 'cyd-creator-monitor.js', 'cyd-creator-devices.js', 'cyd-creator-transfer.js']) {
+for (const file of ['cyd-creator-core.js', 'cyd-creator-ui.js', 'cyd-creator-api.js', 'cyd-creator-serial.js', 'firmware-md5.js', 'cyd-creator-flasher.js', 'cyd-creator-monitor.js', 'cyd-creator-devices.js', 'cyd-creator-transfer.js']) {
     const full = path.join(apps, file);
     vm.runInContext(fs.readFileSync(full, 'utf8'), sandbox, { filename: full });
 }
@@ -329,14 +329,25 @@ const partTable = Uint8Array.from({ length: 0xC00 }, (_, i) => (i * 7 + 3) & 0xf
 const mergedImage = new Uint8Array(0x9000);
 mergedImage.set(partTable, 0x8000);
 {
-    const keep = await flashWith({ mac: 'AA:BB:CC:DD:EE:01' }, { mode: 'keep', app: new Uint8Array(700) });
+    const keep = await flashWith({ mac: 'AA:BB:CC:DD:EE:01', partTable }, { mode: 'keep', image: mergedImage, app: new Uint8Array(700) });
     const result = await keep.run;
+    eq('explicit keep checks the partition table before writing', keep.fake.calls.md5sum, [0x8000, 0xC00]);
     eq('D1 keep settings: the app at 0x10000, otadata erased at 0xE000, then the blob', keep.fake.calls.files, [[0x10000, 700], [0xE000, 0x2000], [0x3D0000, 4096]]);
     const otadata = keep.fake.calls.data[1];
     check('D1 keep settings: the otadata entry is a Uint8Array of 8 KiB 0xFF', otadata instanceof Uint8Array && otadata.length === 8192 && otadata.every(b => b === 0xff));
     check('D1 every fileArray entry is a Uint8Array (esptool-js 0.7.0)', keep.fake.calls.data.every(d => d instanceof Uint8Array));
     eq('D1 the result names the mode and the board MAC', [result.mode, result.mac], ['keep', 'aa:bb:cc:dd:ee:01']);
-    await rejects('D1 keep settings needs firmware.bin', (await flashWith({}, { mode: 'keep', app: null })).run, 'FLASH_FAILED');
+    await rejects('D1 keep settings needs firmware.bin', (await flashWith({ partTable }, { mode: 'keep', image: mergedImage, app: null })).run, 'FLASH_FAILED');
+    for (const [label, plan, image] of [
+        ['different', {}, mergedImage],
+        ['unreadable', { md5sumError: new Error('timeout') }, mergedImage],
+        ['truncated', { partTable }, mergedImage.slice(0, 0x8001)]
+    ]) {
+        let prepared = false;
+        const attempt = await flashWith(plan, { mode: 'keep', image, app: new Uint8Array(700), onMode: () => { prepared = true; } });
+        await rejects('keep refuses a ' + label + ' table', attempt.run, 'PARTITION_MISMATCH');
+        eq('no write, erase, retry or retained port on ' + label, [attempt.fake.calls.files, prepared, attempt.fake.calls.attempts, attempt.manager.owner()], [null, false, [921600], '']);
+    }
 
     P.flasher.rememberBoard('ccp_1', { mac: 'AA:BB:CC:DD:EE:01', chip: 'ESP32', board: 'esp32-2432s028r', device: 'ccd_1' });
     const known = info => P.flasher.knownBoard('ccp_1', { mac: info.mac, chip: 'esp32', board: 'esp32-2432s028r' });
@@ -403,7 +414,7 @@ mergedImage.set(partTable, 0x8000);
     const zero = await flashWith({}, { blob: null, configOffset: 0 });
     await rejects('I4 a zero board config offset is refused before anything is written', zero.run, 'FLASH_FAILED');
     eq('…nothing was written', zero.fake.calls.files, null);
-    const keepErase = await flashWith({}, { mode: 'keep', app: new Uint8Array(700), blob: null, configOffset: 0xC90000 });
+    const keepErase = await flashWith({ partTable }, { mode: 'keep', image: mergedImage, app: new Uint8Array(700), blob: null, configOffset: 0xC90000 });
     await keepErase.run;
     eq('I4 keep settings without a link erases the config partition too', keepErase.fake.calls.files, [[0x10000, 700], [0xE000, 0x2000], [0xC90000, 4096]]);
 }
@@ -488,7 +499,7 @@ mergedImage.set(partTable, 0x8000);
         return [result, notes.at(-1)];
     };
     eq('import: images over the asset budget name the limit', await refuse({ reason: 'asset', limit: 'asset_bytes', max: 16 * 1024 * 1024, path: 'assets/big.png' }),
-        [null, ['error', 'Images over 16.00 MiB.']]);
+        [null, ['error', 'Images over 16 MiB.']]);
     eq('import: too many source files use the src/app limit sentence', await refuse({ reason: 'app_files', limit: 64 }), [null, ['error', 'Too many source files.']]);
     eq('import: a letter-case clash names the path', await refuse({ reason: 'app_files', path: 'src/app/Lib/a.cpp', existing: 'src/app/lib' }),
         [null, ['error', 'Not an export. (src/app/Lib/a.cpp)']]);

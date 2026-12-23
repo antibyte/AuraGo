@@ -1,14 +1,17 @@
 // CYD Creator designer geometry: integer rects, snapping, alignment guides, resize handles,
 // align/distribute maths, zoom and hit testing. Pure functions in device pixels ("world"
-// coordinates of the CYD screen); the canvas multiplies by an integer zoom. Ideas forked from
+// coordinates of the CYD screen); the canvas multiplies by a zoom step (ZOOM_STEPS). Ideas forked from
 // easydrag-geometry.js (rect ops, fit), not shared with it.
 (function () {
     'use strict';
 
     const P = window.CYDCreatorParts = window.CYDCreatorParts || {};
 
+    // ZOOM_MIN..ZOOM_MAX are the steps a user can reach by hand; ZOOM_STEPS adds what only the
+    // automatic fit uses: 1.5 between 1× and 2×, and 0.75 when the screen does not fit at 1×.
     const ZOOM_MIN = 1;
     const ZOOM_MAX = 4;
+    const ZOOM_STEPS = [0.75, 1, 1.5, 2, 3, 4];
     const SNAP_STEPS = [0, 4, 8];
     const GUIDE_RADIUS = 4; // default snap radius in device px when the caller passes none; the canvas passes its own (screen px / zoom)
     const MIN_SIZE = 4;
@@ -19,15 +22,30 @@
     function rect(x, y, w, h) { return { x: int(x), y: int(y), w: int(w), h: int(h) }; }
     // edges builds a rect from rounded edges, so rounding never moves the opposite edge.
     function edges(x1, y1, x2, y2) { const x = int(x1), y = int(y1); return { x, y, w: int(x2) - x, h: int(y2) - y }; }
-    function clampZoom(z) { const n = Math.round(Number(z)); return Number.isFinite(n) ? Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, n)) : ZOOM_MIN; }
+    // clampZoom keeps a zoom step (0.75, 1.5) and rounds anything else to a whole zoom.
+    function clampZoom(z) {
+        const v = Number(z);
+        if (ZOOM_STEPS.includes(v)) return v;
+        const n = Math.round(v);
+        return Number.isFinite(n) ? Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, n)) : ZOOM_MIN;
+    }
+    // stepZoom is one manual step in (dir > 0) or out: 1 → 2 → 3 → 4, from 1.5 to 2 or 1, from
+    // 0.75 in to 1; it never goes below 1 by hand (0.75 stays when stepping out).
+    function stepZoom(z, dir) {
+        const v = clampZoom(z);
+        if (dir > 0) return v < 1 ? 1 : Math.min(ZOOM_MAX, Math.floor(v) + 1);
+        if (dir < 0) return v <= 1 ? v : Math.max(ZOOM_MIN, Math.ceil(v) - 1);
+        return v;
+    }
     function snapStep(v) { const n = Number(v); return SNAP_STEPS.includes(n) ? n : 0; }
 
-    // fitZoom is the largest integer zoom (1..4) at which a frame of size fits into the viewport.
+    // fitZoom is the largest zoom step at which a frame of size fits into the viewport, else the
+    // smallest step. A viewport without any size (hidden) says nothing: 1.
     function fitZoom(size, viewport, padding) {
         const pad = padding == null ? 24 : padding;
-        const zx = Math.floor((viewport.w - pad * 2) / Math.max(1, size.w));
-        const zy = Math.floor((viewport.h - pad * 2) / Math.max(1, size.h));
-        return clampZoom(Math.min(zx, zy));
+        if (!viewport.w && !viewport.h) return 1;
+        const limit = Math.min((viewport.w - pad * 2) / Math.max(1, size.w), (viewport.h - pad * 2) / Math.max(1, size.h));
+        return ZOOM_STEPS.reduce((best, step) => (step <= limit ? step : best), ZOOM_STEPS[0]);
     }
 
     // screenSize mirrors Go Board.ScreenSize: the native size, swapped when the orientation's
@@ -297,7 +315,7 @@
     }
 
     P.geometry = {
-        ZOOM_MIN, ZOOM_MAX, SNAP_STEPS, GUIDE_RADIUS, MIN_SIZE, MAX_SIDE, HANDLES,
+        ZOOM_MIN, ZOOM_MAX, ZOOM_STEPS, stepZoom, SNAP_STEPS, GUIDE_RADIUS, MIN_SIZE, MAX_SIDE, HANDLES,
         rect, clampZoom, snapStep, fitZoom, screenSize, snapValue, contains, intersects, normalizeRect, translate,
         insideAll, bounds, lines, guideTargets, snapMove, resizeRect, snapResize, align, distribute, hitTest, inBox,
         nudgeDelta, toWorld, clampInto, restack, reorderIndexes, clampDelta

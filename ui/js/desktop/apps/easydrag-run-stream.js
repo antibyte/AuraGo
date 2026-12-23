@@ -144,7 +144,7 @@
         // clearRun() attaches it when the run view ends.
         function attach(runId, meta) {
             const mode = (meta && meta.mode) || 'test';
-            if (ed.runView) { rc.parked = { id: runId, mode }; watchParked(); return; }
+            if (ed.runView) { rc.parked = { id: runId, mode, onlyNode: meta && meta.onlyNode }; watchParked(); return; }
             closeStream();
             rc.lastSeq = 0;
             rc.retryDelay = RETRY_MS;
@@ -152,7 +152,7 @@
             rc.parked = null;
             clearTimeout(rc.parkTimer);
             rc.failedSpoken = new Set();
-            setRun({ id: runId, status: 'queued', mode, steps: new Map(), changes: [], record: null, error: '', draftRevision: meta && meta.draftRevision });
+            setRun({ id: runId, status: 'queued', mode, steps: new Map(), changes: [], record: null, error: '', draftRevision: meta && meta.draftRevision, onlyNode: meta && meta.onlyNode });
             connect(runId);
         }
 

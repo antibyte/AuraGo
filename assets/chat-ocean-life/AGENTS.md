@@ -2,13 +2,17 @@
 
 ## Purpose
 Own the deterministic Blender generator and source scene for the sea creatures
-(reef fish, sharks, turtle, whale) of the Ocean chat theme.
+(reef fish, sharks, turtle, whale) first made for the Ocean chat theme.
 
 ## Ownership
 - Authoring: `build_ocean_life.py`, `check_assets.py`, `production/aurago-ocean-life.blend`.
 - Runtime payload: `ui/3d/chat-ocean-life/v1/` (GLBs, `manifest.json`, `LICENSE.txt`).
-- Runtime consumers: `ui/js/chat/ocean-life-*.js`, `ui/js/chat/ocean-life.js`
-  (they read the files by name and assign shaders by material name).
+- Runtime consumers: System World (`ui/js/desktop/apps/sysworld-sealife.js`, `FOLDERS.chat`) and AuraGolf
+  minigolf (`ui/js/desktop/apps/minigolf-sealife.js`, `chat: 'chat-ocean-life/v1/'`). They read the files by
+  name and assign shaders by material name through `ui/js/chat/ocean-life-shaders.js`, `ocean-life-boids.js`
+  and `ocean-life-species.js`. The Ocean chat theme no longer uses this kit; its own kit is
+  `ui/3d/chat-ocean-aquarium/v1/`. Checks: `scripts/test-system-world-sealife.mjs`,
+  `scripts/test-minigolf-sealife.mjs`, `npm run test:chat-ocean-glbs`.
 - Temporary tools and preview renders stay outside the repository.
 
 ## Local Contracts

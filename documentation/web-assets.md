@@ -71,8 +71,11 @@ to pin its immutable GitHub release download URL. `scripts/make_release.bat` doe
 with its selected tag; `scripts/make_deploy.sh` uses `AURAGO_RELEASE_TAG` when provided.
 Local builds have no download URL. Never substitute a `latest` resource set.
 
-The compressed archive limit is 1.5 GiB. The expanded set can contain up to
-3 GiB across 25,000 files. The updater installs resources with the staged candidate
+The compressed archive must be smaller than 2 GiB (at most 2,147,483,647 bytes)
+to fit the [GitHub release asset limit](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases#storage-and-bandwidth-quotas).
+The packer checks this before publishing the archive, even with `-stage=`.
+The expanded set can contain up to 3 GiB across 25,000 files.
+The updater installs resources with the staged candidate
 binary, so it applies the matching version's limits before activation.
 If the file count or expanded size exceeds its limit, the manifest error reports
 the total and the limit.
@@ -170,8 +173,9 @@ reusing stale `deploy/web-assets.ldflags`, or selecting an installed directory
 by date cannot repair the executable's missing pin.
 
 `node scripts/check-web-assets.mjs <stripped-binary>...` enforces a
-225 MB (225,000,000 bytes) executable ceiling, a 16 MB first-party package embed budget and a 1 MB bootstrap
-limit. The embed budget includes the bundled sanoTTS wheel, CYD firmware and design
+225 MB (225,000,000 bytes) executable ceiling, a 14 MB first-party package embed budget and a 1 MB bootstrap
+limit. The compressed Forma runtime (500 KB) and the WasBas demo gallery (6 MB) have their own budgets. The
+embed budget includes the bundled sanoTTS wheel, CYD firmware and design
 templates; it never permits the full UI. Security Gates checks embeds before the
 Go tests, and release CI repeats the check before cross-building. The packaging CI
 checks Windows and Linux. Production assets are never

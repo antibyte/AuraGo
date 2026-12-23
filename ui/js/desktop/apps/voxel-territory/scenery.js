@@ -215,6 +215,8 @@ export class Batch {
                 geo.setAttribute('normal', new T.BufferAttribute(n, 3));
             }
             geo.computeBoundingSphere();
+            // Every 24 vertices are one box: the ray scene reads them back.
+            geo.userData.boxes = true;
             const mesh = new T.Mesh(geo, material);
             mesh.castShadow = shadow;
             mesh.receiveShadow = shadow;

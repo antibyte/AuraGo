@@ -16,6 +16,10 @@
     const GATE_MAX = 19800;
     const DOCK_COLOR = '#f2a93b';
     const SHIP_PX = 26;
+    const FIELD_PX = 17;
+    const LAIR_PX = 14;
+    const RIM_PX = 14; // how far a mark on the rim of the chart keeps from the edge
+    const SPREAD_PX = 46; // a field drawn larger than this shows every rock at its own place
 
     function clamp(v, lo, hi) {
         return v < lo ? lo : (v > hi ? hi : v);
@@ -68,7 +72,8 @@
 
         const data = {
             mode: 'system', g: g, s: s, system: system, galaxy: galaxy, bodies: bodies, bodyPos: bodyPos, gate: gate, live: live,
-            bounds: { x0: -extent, y0: -extent, x1: extent, y1: extent }, specks: specks, contacts: [], player: null, lay: null
+            bounds: { x0: -extent, y0: -extent, x1: extent, y1: extent }, specks: specks, contacts: [], player: null, lay: null,
+            field: safe(function () { return ST.mapModel.fieldOf(world, g, s, sim); }, null), lair: safe(function () { return ST.mapModel.lairOf(world, g, s, sim); }, null)
         };
         if (live && ST.sim) {
             const list = safe(function () { return ST.sim.contacts(sim); }, []) || [];
@@ -175,6 +180,55 @@
         fn.shift = shift;
         fn.outer = last; // the stretch beyond the outermost orbit, in pixels
         return fn;
+    }
+
+    // The mining field and the lair, at a size a player can read. Where a mark would sit on a body, the gate or the star it slides along its
+    // own orbit to the nearest free place (never far; a field drawn at its true size stays where it is). A mark outside the chart waits on its
+    // rim, in its true direction from the middle, with `off` as the angle its pointer shows.
+    function marksOf(data, lay, z, f, w, h) {
+        const out = [];
+        const busy = lay.items.map(function (it) { return [it.p[0], it.p[1], it.r * (it.b.body.rings ? 1.7 : (it.b.dock ? 1.3 : 1)) + (it.b.dock ? 5 : 0)]; });
+        busy.push([lay.star[0], lay.star[1], lay.starClear]);
+        if (data.gate) busy.push(lay.pos(data.gate.x, data.gate.y).concat(15));
+        [['field', data.field, FIELD_PX], ['lair', data.lair, LAIR_PX]].forEach(function (e) {
+            const at = e[1];
+            if (!at) return;
+            const size = e[2] * clamp(f, 0.72, 1.35);
+            const real = lay.pos(at.x, at.y);
+            const wide = at.r * z;
+            const inside = real[0] > -wide && real[1] > -wide && real[0] < w + wide && real[1] < h + wide;
+            const spread = e[0] === 'field' && wide > SPREAD_PX && inside;
+            const r = spread ? wide : size;
+            const fit = function (x, y) { return rim(x, y, w, h, r + RIM_PX); };
+            const p = spread ? real : freeSpot(busy, lay.star, real, r, fit);
+            const off = !spread && (real[0] < 0 || real[1] < 0 || real[0] > w || real[1] > h) ? Math.atan2(real[1] - p[1], real[0] - p[0]) : null;
+            out.push({ kind: e[0], p: p, r: r, spread: spread, off: off });
+            busy.push([p[0], p[1], r]);
+        });
+        return out;
+    }
+
+    // The point itself, or where its line from the middle of the chart meets the rim (gap: how far the rim keeps from the edge).
+    function rim(x, y, w, h, gap) {
+        const dx = x - w / 2;
+        const dy = y - h / 2;
+        const k = Math.min(1, Math.max(1, w / 2 - gap) / Math.max(1e-6, Math.abs(dx)), Math.max(1, h / 2 - gap) / Math.max(1e-6, Math.abs(dy)));
+        return [w / 2 + dx * k, h / 2 + dy * k];
+    }
+
+    function freeSpot(busy, star, p, r, fit) {
+        const d = Math.hypot(p[0] - star[0], p[1] - star[1]);
+        const a = Math.atan2(p[1] - star[1], p[0] - star[0]);
+        for (let i = 0; i < 24 && d > 1; i++) {
+            const b = a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 6 / d;
+            const q = fit(star[0] + Math.cos(b) * d, star[1] + Math.sin(b) * d);
+            if (busy.every(function (o) { return Math.hypot(o[0] - q[0], o[1] - q[1]) >= o[2] + r + 3; })) return q;
+        }
+        return fit(p[0], p[1]);
+    }
+
+    function markOf(lay, kind) {
+        return lay.marks.find(function (m) { return m.kind === kind; }) || null;
     }
 
     function layoutOf(data, cam, w, h) {
@@ -327,7 +381,9 @@
             seenOrbit.add(orbit);
             orbits.push(radial(orbit * z));
         });
-        data.lay = { key: key, items: items, byId: byId, star: star, pos: pos, radial: radial, warped: warped, orbits: orbits, band: belt ? [b0, b1] : null, starClear: starClear, sr: sr };
+        const lay = { items: items, star: star, starClear: starClear, pos: pos };
+        const marks = marksOf(data, lay, z, f, w, h);
+        data.lay = { key: key, marks: marks, items: items, byId: byId, star: star, pos: pos, radial: radial, warped: warped, orbits: orbits, band: belt ? [b0, b1] : null, starClear: starClear, sr: sr };
         return data.lay;
     }
 
@@ -581,9 +637,16 @@
             c2d.restore();
         }
 
+        lay.marks.forEach(function (m) {
+            if (m.kind === 'lair') M.lairMark(c2d, m.p[0], m.p[1], m.r, data.lair.hunted);
+            else if (m.spread) M.fieldSpread(c2d, look.propArt, data.field, m.p, m.r, Q, z);
+            else M.fieldMark(c2d, look.propArt, data.field, m.p[0], m.p[1], m.r);
+            if (m.off !== null) M.pointer(c2d, m.p[0], m.p[1], m.r, m.off, m.kind === 'lair' ? M.LAIR_INK : M.FIELD_INK);
+        });
+
         // the nav target of the flight: a diamond, and a dashed line from the ship
         if (data.nav) {
-            const navIt = data.nav.id ? lay.byId[data.nav.id] : null;
+            const navIt = data.nav.id ? lay.byId[data.nav.id] || markOf(lay, data.nav.id) : null;
             const p = navIt ? navIt.p : Q(data.nav.x, data.nav.y);
             c2d.save();
             if (data.player) {
@@ -659,6 +722,9 @@
             } else if (pick.kind === 'gate' && data.gate) {
                 p = Q(data.gate.x, data.gate.y);
                 rr = 15;
+            } else if ((pick.kind === 'field' || pick.kind === 'lair') && markOf(lay, pick.kind)) {
+                p = markOf(lay, pick.kind).p;
+                rr = markOf(lay, pick.kind).r;
             } else if (pick.kind === 'system') {
                 p = star;
                 rr = sr * 0.9;
@@ -704,6 +770,10 @@
             const gp = o.lay.pos(data.gate.x, data.gate.y);
             placer.block(gp[0] - 17, gp[1] - 17, 34, 34);
         }
+        o.lay.marks.forEach(function (m) {
+            const mr = Math.min(m.r, SPREAD_PX) + 4;
+            placer.block(m.p[0] - mr, m.p[1] - mr, mr * 2, mr * 2);
+        });
         if (o.shipAt) placer.block(o.shipAt.x - SHIP_PX * 0.7, o.shipAt.y - SHIP_PX * 0.7, SHIP_PX * 1.4, SHIP_PX * 1.4);
         if (data.nav) {
             const np = o.lay.pos(data.nav.x, data.nav.y);
@@ -793,6 +863,19 @@
             }
             M.outlined(c2d, text, at.x, at.y, e.b.dock ? accent : ink, SHADE);
         });
+        // the field and the lair say what they are, right beside their mark
+        o.lay.marks.forEach(function (m) {
+            const key = m.kind === 'lair' ? data.lair.name.key : 'startrader.map.field.name';
+            const text = look.labels && look.labels[key];
+            if (!text) return;
+            const tw = c2d.measureText(text).width;
+            const rr = m.r + 7;
+            const x = m.p[0];
+            const y = m.p[1];
+            const at = placer.place([[x - tw / 2, y + rr + 11], [x + rr, y + 4], [x - rr - tw, y + 4], [x - tw / 2, y - rr - 3],
+                [x + rr * 0.8, y + rr + 6], [x - rr * 0.8 - tw, y + rr + 6], [x + rr * 0.8, y - rr], [x - rr * 0.8 - tw, y - rr]], tw, 14);
+            if (at) M.outlined(c2d, text, at.x, at.y, m.kind === 'lair' ? M.LAIR_INK : M.FIELD_INK, SHADE);
+        });
         const zoneLabel = look.labels && look.labels['startrader.map.jump_zone'];
         if (zoneLabel && o.zone > 24) {
             const zw = c2d.measureText(zoneLabel).width;
@@ -828,6 +911,9 @@
             const p = lay.pos(data.gate.x, data.gate.y);
             out.push({ kind: 'gate', g: data.g, s: data.s, sx: p[0], sy: p[1] });
         }
+        lay.marks.forEach(function (m) {
+            out.push({ kind: m.kind, g: data.g, s: data.s, sx: m.p[0], sy: m.p[1], hitR: m.r + 3 });
+        });
         const sp = M.toScreen(cam, 'system', w, h, 0, 0);
         out.push({ kind: 'system', g: data.g, s: data.s, sx: sp[0], sy: sp[1], hitR: Math.max(6, data.system.star.radius * cam.zoom) });
         return out;

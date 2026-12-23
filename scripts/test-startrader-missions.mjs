@@ -2559,6 +2559,40 @@ await check('cantina-rumour-is-a-choice', () => {
     keys.filter((k) => k.startsWith('startrader.port.bartender.') || k === 'startrader.dlg.c.bye_port').forEach((k) => assert.ok(k in EN_D, 'text for ' + k));
 });
 
+await check('comm-binding-calls-and-truce', () => {
+    // hanging up on a patrol, a pirate or a hunter is an answer with consequences, so these calls end with a reply
+    ['police_scan', 'pirate_demand', 'hunter'].forEach((id) => {
+        // some variants open with a last word and no reply (a fugitive, a hunter without a deal)
+        const list = [1, 2, 3, 4, 5, 6, 7, 8].map((v) => openScenario(id, v).convo);
+        assert.ok(list.some((c) => c.choices.length), id + ' offers a reply');
+        list.forEach((c) => assert.equal(ST.dialogue.binding(c), !c.done && c.choices.some((x) => x.enabled), id));
+    });
+    ['trader_greet', 'smuggler_offer', 'hail_police'].forEach((id) => assert.equal(ST.dialogue.binding(openScenario(id, 1).convo), false, id));
+    assert.equal(ST.dialogue.binding(null), false);
+    // a captain with a fine can give in to the patrol that hunts the ship, a peaceful patrol only reminds
+    const call = (stance, law) => {
+        const w = dWorld((x) => { x.player.legal[OWNER] = law; });
+        const sim = makeSim(w, entOf(2, 'police', { faction: OWNER, hull: 'lancer', stance }));
+        sim.hail = { from: 2, kind: 'player', state: 'open', data: { reason: 'open', role: 'police', group: [2] } };
+        return { w, sim, c: ST.dialogue.open(w, sim, sim.hail) };
+    };
+    const fined = { fine: 600, bounty: 0, crimes: 1, last: 0 };
+    assert.equal(call('neutral', fined).c.node, 'reminder');
+    const hunted = call('hostile', fined);
+    assert.equal(hunted.c.node, 'surrender_offer');
+    const purse = hunted.w.player.credits;
+    const over = ST.dialogue.close(hunted.w, hunted.sim, ST.dialogue.choose(hunted.w, hunted.sim, hunted.c, 'surrender'));
+    assert.ok(over.some((o) => o.kind === 'leave'), 'the patrol leaves');
+    assert.equal(ST.law.status(hunted.w, OWNER).state, 'clean');
+    assert.equal(purse - hunted.w.player.credits + hunted.w.player.debt, 600);
+    // only the answer "fight" marks the duel that lets the big button attack a patrol
+    ['run', 'fight'].forEach((id) => {
+        const s = openScenario('police_scan', 6);
+        const row = ST.dialogue.close(s.w, s.sim, ST.dialogue.choose(s.w, s.sim, s.convo, id)).find((o) => o.kind === 'attack');
+        assert.equal(!!row.duel, id === 'fight', id);
+    });
+});
+
 await check('comm-end-label-by-kind', () => {
     const C = STX.screens.comm;
     assert.equal(C.endKey({ kind: 'port' }), 'startrader.comm.end_port');

@@ -431,7 +431,7 @@
   "startrader.log.rank_up": "Ny rang: {rank}.",
   "startrader.log.tycoon": "Formuen din har passert 100 000 000 kreditter: du er en storkapitalist.",
   "startrader.log.insolvent": "Konkurs erklært: gjeld på {cr} slettet, kreditter, last og skip avgitt.",
-  "startrader.news.tycoon": "Kaptein {name} er verdt over 100 millioner kreditter.",
-  "startrader.news.insolvent": "Kaptein {name} har erklært konkurs og mistet alt unntatt en Sparrow.",
+  "startrader.news.tycoon": "{name} er verdt over 100 millioner kreditter.",
+  "startrader.news.insolvent": "{name} har erklært konkurs og mistet alt unntatt en Sparrow.",
   "startrader.rumour.cheap": "Varer er billige i {dock} ({system}): {goods} går for en slikk og ingenting der."
 }

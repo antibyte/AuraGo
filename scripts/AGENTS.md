@@ -37,7 +37,7 @@ This folder owns the maintained helpers and the `start.*`, `kill_all.*`, `instal
 - Storymaker model/catalog builders use committed Desktop pet derivatives and image masters offline. Preserve source pets, per-model provenance and the asset contract in ../assets/storymaker/AGENTS.md; publish catalog files atomically and skip unchanged bytes.
 - Retained license inputs copied verbatim by vendor generators must be LF-pinned in `.gitattributes`. The Windows runtime CI job checks Storymaker vendor bytes after its clean npm install, before release cross-builds.
 - Storymaker's vendor input scan accepts dependency paths outside the checkout when a worktree links `node_modules`; these inputs must retain the same dependency notices as a local install. Verify `node scripts/build-ui-bundles.js --check` without changing vendor bytes.
-- `check-web-assets.mjs` allows 500 KB for the compressed Forma runtime and 16 MB for the remaining first-party embeds, including speech runtimes, the calculator catalog, firmware and design templates. Full UI embedding stays forbidden; recovery assets stay below 1 MB and stripped binaries at or below 225 MB (225,000,000 bytes). Security Gates checks embeds before the Go test suite, and release CI checks them before cross-building.
+- `check-web-assets.mjs` allows 500 KB for the compressed Forma runtime, 6 MB for the WasBas demo gallery and 14 MB for the remaining first-party embeds, including speech runtimes, the calculator catalog, firmware and design templates. Full UI embedding stays forbidden; recovery assets stay below 1 MB and stripped binaries at or below 225 MB (225,000,000 bytes). Security Gates checks embeds before the Go test suite, and release CI checks them before cross-building.
 - Sibling helpers are relative to this folder; `deploy/`, `bin/`, `.env` and source inputs remain relative to the repository root.
 - Layerling uses `layerling/export.mjs` for both the vendor build and the standalone source archive. Ship both font licenses and the original guide and font inputs. Verify the rebuilt help links with `node scripts/test-layerling-vendor.mjs`. The Layerling contract generator keeps nested schemas compact with one-space indentation. Keep the embedded resource limit stable and verify the generated schemas with the Layerling and training exporter tests.
 - Source paths may change; release asset names and installed config/notice paths stay stable. The English third-party notices come from `../licences/`.
@@ -234,7 +234,11 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   frames and event-driven flashes in both camera views there as well. Cover
   the grouped scout rifle, pistol swaps, lens order and a missing barrel. Verify
   both renderers' light volume updates and disposal, GPU cancellation, changed index
-  uploads and display-limited quality there. Check depth reconstruction and
+  uploads and display-limited quality there. Check RT0–RT4 admission, sustained
+  and severe pressure, recovery and failed probes, scene priority, effect fades,
+  history resets, on-demand shader compilation, reuse, timeouts, cancellation,
+  early deployment, classic Ultra and fixed RT4 in the presentation suite.
+  Check depth reconstruction and
   millimetre separation under both camera projections. Check both exterior ladder orientations
   for players and bots in the specialist suite. Check both directions through
   wells and stairs, including physical sight separation between floors.
@@ -351,7 +355,7 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `node scripts/test-aura-drift-fx-resources.mjs` checks ordered FX initialization
   and the optional fallback when a stale loader omits its resource module.
 - Runenpfad: `node scripts/test-runenpfad-sim.mjs` validates sprite packs, campaign and tower stages, hero abilities, enemy counterplay, rune trails, sky rays, upgrades, saves and floating-label keys. `node scripts/test-runenpfad-obstacles.mjs` covers thorn rollers and moon steps. `node scripts/test-runenpfad-gauntlets.mjs` covers the campaign gauntlets (structure, scripted solutions for both heroes, fairness windows and naive-run failures). `node scripts/test-runenpfad-audio.mjs` checks the event audio. `node scripts/test-runenpfad-echo.mjs` verifies the six puzzles, hints, both endings, saves, comet races, cues and locales. `scripts/build_runenpfad_art.py --check` verifies generated sheets and provenance. `TestDesktopRunenpfadBrowser` plays through the encounters in Chrome.
-- StarTrader: `npm run test:startrader` runs the locale check (`startrader-i18n.mjs --check`), the music suite and the asset check (`test-startrader-assets.mjs --allow-missing`). The 17 Node suites `test-startrader-*.mjs` include `test-startrader-janus.mjs` for the rescue, time trials, cargo and market depth. The simulation tests share `startrader-test-kit.mjs`, which loads the DOM-free core in a guarded `vm` sandbox from `assets/startrader/modules.json`. `startrader-i18n.mjs` writes `ui/lang/startrader/*.json` from the text fragments (`--check`, `--report`). `startrader-dev-server.mjs [port]` serves the game without the desktop at `/harness` (default port 8794, 127.0.0.1 only). The art build is `build_startrader_art.py` (`--import`, `--write`, `--check`, `--list`). Asset steps are in `assets/startrader/AGENTS.md`.
+- StarTrader: `npm run test:startrader` runs the locale check (`startrader-i18n.mjs --check`), the music suite and the asset check (`test-startrader-assets.mjs --allow-missing`). `npm run test:startrader:play` flies the new captain's game (`test-startrader-life.mjs`, `test-startrader-helm.mjs`). The 19 Node suites `test-startrader-*.mjs` include `test-startrader-janus.mjs` for the rescue, time trials, cargo and market depth. The simulation tests share `startrader-test-kit.mjs`, which loads the DOM-free core in a guarded `vm` sandbox from `assets/startrader/modules.json`. `startrader-i18n.mjs` writes `ui/lang/startrader/*.json` from the text fragments (`--check`, `--report`). `startrader-dev-server.mjs [port]` serves the game without the desktop at `/harness` (default port 8794, 127.0.0.1 only). The art build is `build_startrader_art.py` (`--import`, `--write`, `--check`, `--list`). Asset steps are in `assets/startrader/AGENTS.md`.
 - Sprite packing: `pack_game_sprites.py` fills the declared ten-column grid from
   reviewed rectangles and anchors in the production manifest; human packs append
   two climbing rows without renumbering existing cells. `test_pack_game_sprites.py`
@@ -393,14 +397,12 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
 - System World: `node scripts/build-system-world.js --check` verifies the pinned
   Three.js 0.187.0 renderer bundle; `node scripts/build-system-world-spot.mjs --check`
   reproduces the meshopt companion from its hash-pinned BSD-3-Clause source;
-  `node scripts/test-system-world-companion.mjs` checks its patrol, provenance,
-  licence texts and the 40 MiB model budget. `node scripts/test-system-world-harbour-kit.mjs`
-  validates the v4 GLBs, source hashes, Tripo provenance, flight path and loader lifetime.
-  `node scripts/test-system-world-windows.mjs` checks pane alignment and tier switches.
+  `node scripts/test-system-world-companion.mjs` checks the companion's patrol and provenance.
   `node scripts/test-system-world-draws.mjs` checks camera culling, colour alignment,
   shadow refreshes, animated part visibility and instance buffer teardown.
-  The picture survey includes `harbour-day`, `harbour-evening`, `harbour-night`,
-  `studio-night` and `studio-side` for the opening view and the 3D window interiors.
+  `node scripts/system-world-picture-checks.mjs budget-check` reads the frame budget
+  (`scripts/system-world-budget.json`). The survey's harbour scenes (`harbour-day`, `harbour-evening`,
+  `harbour-night`) and `overview-day` are in `scripts/system-world-survey.scenes.json`.
 
 - Run `bash -n <path>` for each changed shell script.
 - Parse changed PowerShell with `System.Management.Automation.Language.Parser`.

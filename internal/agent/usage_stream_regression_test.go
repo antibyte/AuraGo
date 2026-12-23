@@ -134,7 +134,7 @@ func TestStreamingResponseAssemblesAndAccountsPartialToolOutput(t *testing.T) {
 			chunks = append(chunks, usageRegressionChunk("actual-route-model", nil, openai.ChatCompletionStreamChoiceDelta{}, openai.FinishReasonToolCalls))
 			client := &usageRegressionClient{routes: usageRegressionRoutes(), streams: []*usageRegressionStream{{chunks: chunks}}}
 			retries := 0
-			result := handleStreamingResponse(context.Background(), openai.ChatCompletionRequest{Model: "primary-model", Stream: true}, client, false, defaultRecoveryPolicy(), slog.New(slog.NewTextHandler(io.Discard, nil)), &NoopBroker{}, AgentTelemetryScope{}, func() {}, time.Second, &retries, true)
+			result := handleStreamingResponse(context.Background(), openai.ChatCompletionRequest{Model: "primary-model", Stream: true}, openai.ChatCompletionRequest{Model: "primary-model", Stream: true}, client, false, defaultRecoveryPolicy(), slog.New(slog.NewTextHandler(io.Discard, nil)), &NoopBroker{}, AgentTelemetryScope{}, func() {}, time.Second, &retries, true)
 			if result.err != nil || result.promptTokens != tc.wantPrompt || result.completionTokens <= 0 || result.totalTokens != result.promptTokens+result.completionTokens {
 				t.Fatalf("stream usage = prompt %d completion %d total %d source %q estimated %v err=%v", result.promptTokens, result.completionTokens, result.totalTokens, result.tokenSource, result.usedFallbackEstimate, result.err)
 			}

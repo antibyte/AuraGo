@@ -6,6 +6,11 @@
     const P = 'startrader.flightguide.';
     const CAP_PARAMS = { key: 1, auto: 1, jump: 1, map: 1 };
     const WRITE_MS = 250;
+    // Which goal says in more words what a step of ST.nextStep means. A goal that does not fit the step gives way to the step's own label.
+    const SAYS = Object.freeze({
+        sos: ['sos'], charging: ['wait'], travel: ['wait'], land: ['land'], land_wait: [], jump: ['jump'], clear: ['fly'], to_jump: [],
+        jump_blocked: [], to_port: ['fly'], pick_port: ['choose']
+    });
 
     // ---- pure ----------------------------------------------------------------------------------------------------
 
@@ -70,9 +75,25 @@
         }
     }
 
-    // The next thing to do: { id, params } (the text is startrader.flightguide.goal_<id>) or null.
-    // keys: the labels of the bound keys { land, jump, auto, map, sos }.
+    // The next thing to do: { id, params } (the text is startrader.flightguide.goal_<id>) or null. The big button of the flight bar and this
+    // panel show one decision, the one of ST.nextStep: where the longer goal text means something else, the panel shows the label of the
+    // button instead: { id: 'step', params, step }.
+    // keys: the labels of the bound keys { land, jump, auto, map, sos, next }.
     function objective(world, sim, keys) {
+        const goal = goalOf(world, sim, keys);
+        const next = goal && ST.nextStep ? ST.nextStep.now(world, sim) : null;
+        if (!next || fits(goal, next)) return goal;
+        return { id: 'step', params: { key: next.action === 'none' ? '' : (keys && keys.next) || '', port: next.params.name || '' }, step: next };
+    }
+
+    function fits(goal, next) {
+        const p = goal.params;
+        if ((SAYS[goal.id] || []).indexOf(next.id) < 0) return false;
+        const name = p.port || p.system;
+        return !name || !next.params.name || name === next.params.name;
+    }
+
+    function goalOf(world, sim, keys) {
         const k = keys || {};
         const p = sim && sim.ents && sim.ents[0];
         if (!world || !sim || sim.end || !p || !(p.hp > 0)) return null;
@@ -180,11 +201,12 @@
         function keysFor() {
             const B = (ST.input && ST.input.BINDINGS) || {};
             const f = (a) => label((B[a] && B[a][0]) || '');
-            return { land: f('dock'), jump: f('jump'), auto: f('autopilot'), map: f('map'), sos: f('sos') };
+            return { land: f('dock'), jump: f('jump'), auto: f('autopilot'), map: f('map'), sos: f('sos'), next: f('next_step') };
         }
 
         function writeGoal(obj) {
-            const text = t(P + 'goal_' + obj.id);
+            // the label of the big button, the name of its target and its key
+            const text = obj.step ? t(obj.step.key) + (obj.params.port ? ' · {port}' : '') + (obj.params.key ? ' {key}' : '') : t(P + 'goal_' + obj.id);
             clear(goal);
             String(text).split(/(\{\w+\})/).forEach((part) => {
                 const m = /^\{(\w+)\}$/.exec(part);
@@ -278,7 +300,7 @@
                 show(false);
                 return;
             }
-            const sig = obj.id + '|' + JSON.stringify(obj.params) + '|' + keys.land + keys.jump + keys.auto + keys.map;
+            const sig = obj.id + '|' + (obj.step ? obj.step.key : '') + '|' + JSON.stringify(obj.params) + '|' + keys.land + keys.jump + keys.auto + keys.map;
             if (sig !== goalSig) {
                 goalSig = sig;
                 writeGoal(obj);
@@ -307,5 +329,5 @@
         return { root: rootEl, update: update, dispose: dispose };
     }
 
-    ST.hudGuide = { objective: objective, legend: legend, quiet: quiet, create: create };
+    ST.hudGuide = { objective: objective, fits: fits, legend: legend, quiet: quiet, create: create };
 })(typeof window !== 'undefined' ? window : globalThis);

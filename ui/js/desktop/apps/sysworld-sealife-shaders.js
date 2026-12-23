@@ -1,5 +1,7 @@
 import {CREATURE_SWIM, CREATURE_COLORS, CREATURE_ALBEDO, JELLY_FN, JELLY_SWIM, JELLY_COLOR, MANTA_SWIM, MANTA_ALBEDO, SHADER_ID, MATERIAL_KIND, DOUBLE_SIDED, JELLY_PART} from '../../chat/ocean-life-shaders.js';
 import {SEA, ISLAND} from './sysworld-sealife-paths.js';
+import {LAND_GLSL} from './sysworld-land.js';
+import {landActive} from './sysworld-land-view.js';
 // Sea life materials of the System World. The swim deformation and the procedural colours are the chat's own GLSL
 // (ui/js/chat/ocean-life-shaders.js, pasted in as chunks); what is new is how the animals sit in the city's water:
 //  - The sea is one opaque plane that never changes. A transparent animal below it is drawn where the view ray through each
@@ -223,13 +225,28 @@ void main(){
   gl_FragColor=vec4(vec3(0.85,0.93,1.0)*(0.18+0.72*uDay),a);
 #include <fog_fragment>
 }`;
+// On the island the animals swim in the world sea (y = 0): x/z take the bend, heights keep their distance to the sea.
+// Lighting stays in that frame shifted up by uSea, so depth below the surface reads as before.
+export function onIsland(vertexShader) {
+  const at = 'vec4 world=modelMatrix*instanceMatrix*vec4(', centre = 'vec3 centre=(modelMatrix*instanceMatrix*vec4(0.0,0.0,0.0,1.0)).xyz;';
+  const head = LAND_GLSL + (vertexShader.includes('uniform float uSea;') ? '' : 'uniform float uSea;\n') + 'vec3 swSea(vec3 p){vec3 w=landPoint(p);return vec3(w.x,p.y,w.z);}\n';
+  return head + vertexShader
+    .replace('vec3 C=cameraPosition;', 'vec3 C=cameraPosition+vec3(0.0,uSea,0.0);').replace('return projectionMatrix*viewMatrix*vec4(S,1.0);', 'return projectionMatrix*viewMatrix*vec4(S-vec3(0.0,uSea,0.0),1.0);')
+    .replace(/vec4 world=(modelMatrix\*instanceMatrix\*vec4\([^;]*\));/, 'vec4 world=$1;world.xyz=swSea(world.xyz);')
+    .replace('vec4 mvPosition=viewMatrix*world;', 'vec4 mvPosition=viewMatrix*vec4(world.xyz-vec3(0.0,uSea,0.0),1.0);')
+    .replace(centre, centre + 'centre=swSea(centre)-vec3(0.0,uSea,0.0);');
+}
 // water: the atmosphere's live uniform objects (day, dusk, sunDir, sunColor, shallow, sky); clock: {value} of the sea life.
 export function createSeaMaterials(THREE, water, clock) {
   const fog = { fogColor: { value: new THREE.Color(0x08121e) }, fogDensity: { value: .004 }, fogNear: { value: 1 }, fogFar: { value: 1000 } };
   const common = { uSea: { value: SEA }, uIsle: { value: new THREE.Vector4(ISLAND.x0, ISLAND.x1, ISLAND.z0, ISLAND.z1) }, uTime: clock, uDay: water.day, uDusk: water.dusk, uSunDir: water.sunDir, uSunColor: water.sunColor, uShallow: water.shallow, uSky: water.sky, ...fog };
   const all = [];
+  const island = landActive();
+  // The land occludes what is under it, so the plan-space island box is switched off (x0 > x1).
+  if (island) common.uIsle.value.set(1, -1, 1, -1);
   const make = (vertexShader, fragmentShader, extra, options) => {
-    const m = new THREE.ShaderMaterial({ uniforms: { ...common, ...extra }, vertexShader, fragmentShader, fog: true, transparent: true, ...options }); all.push(m); return m;
+    const m = new THREE.ShaderMaterial({ uniforms: { ...common, ...extra }, vertexShader: island ? onIsland(vertexShader) : vertexShader,
+      fragmentShader: island ? fragmentShader.replaceAll('cameraPosition-vWorldPos', 'cameraPosition+vec3(0.0,uSea,0.0)-vWorldPos') : fragmentShader, fog: true, transparent: true, ...options }); all.push(m); return m;
   };
   return {
     // part: the glTF material name (body, fin, eye, shell, flipper, fluke); species: {spec, front}.

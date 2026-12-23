@@ -72,7 +72,9 @@
             sim.flags.dockOnArrive = null;
             H().msg(sim, 'startrader.sim.ap.off');
         }
+        if (sim.sweep && (Math.abs(ctl.thrust) > 0.1 || Math.abs(ctl.turn) > 0.1)) ST.simMining.setSweep(sim, false);
         if (sim.cruise && (ctl.fire || ctl.fire2)) dropCruise(sim, 'fire');
+        if (inp.assist && ST.simAssist) ST.simAssist.apply(sim, p, ctl, inp);
     }
 
     function targetOf(sim, dest) {
@@ -165,14 +167,23 @@
         }
     }
 
+    // A signal that has just become ready holds the ship for a moment: it must open before an automatic docking starts.
+    const SIGNAL_HOLD = 0.5;
+
     function autopilot(sim, world) {
-        if (!sim.autopilot) return;
         const p = sim.ents[0];
+        if (sim.sweep) {
+            if (!sim.end && p.hp > 0 && p.disabled <= 0 && !p.flags.docking && !sim.jump && !sim.travel) return ST.simMining.sweep(sim, world);
+            ST.simMining.setSweep(sim, false);
+        }
+        if (!sim.autopilot) return;
         const nav = sim.nav;
         if (sim.end || p.disabled > 0 || p.flags.docking || !nav.kind) {
             sim.autopilot = false;
             return;
         }
+        const sg = sim.signal;
+        if (sg && sg.state === 'ready' && sim.t - sg.readyAt < SIGNAL_HOLD) return;
         let dest;
         let stop = 0;
         let body = null;
@@ -181,6 +192,14 @@
         } else if (nav.kind === 'ship') {
             dest = { kind: 'point', x: nav.x, y: nav.y };
             stop = 180;
+        } else if (nav.kind === 'field') {
+            const at = ST.simMining ? ST.simMining.navPoint(sim, nav.id) : null;
+            if (!at) {
+                sim.autopilot = false;
+                return;
+            }
+            dest = { kind: 'point', x: at.x, y: at.y };
+            stop = at.stand;
         } else {
             body = H().body(sim, nav.id);
             if (!body) {
@@ -205,7 +224,7 @@
             H().msg(sim, 'startrader.sim.ap.arrived');
             const res = requestJump(sim, world, null);
             if (!res.ok) H().msg(sim, 'startrader.sim.reason.' + res.reason, {}, 'warn');
-        } else if (nav.kind === 'ship') {
+        } else if (nav.kind === 'ship' || nav.kind === 'field') {
             if (d <= stop + 20 && speed <= 40) {
                 sim.autopilot = false;
                 H().msg(sim, 'startrader.sim.ap.arrived');

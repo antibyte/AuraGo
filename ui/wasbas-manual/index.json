@@ -121,6 +121,34 @@
       "chapter": "ide",
       "title": "Layout and properties"
     },
+    "ide--several-elements-and-frames": {
+      "chapter": "ide",
+      "title": "Several elements and frames"
+    },
+    "ide--properties": {
+      "chapter": "ide",
+      "title": "Properties"
+    },
+    "ide--events": {
+      "chapter": "ide",
+      "title": "Events"
+    },
+    "ide--windows-structure-and-tab-order": {
+      "chapter": "ide",
+      "title": "Windows, structure and tab order"
+    },
+    "ide--zoom-and-pan": {
+      "chapter": "ide",
+      "title": "Zoom and pan"
+    },
+    "ide--keys": {
+      "chapter": "ide",
+      "title": "Keys"
+    },
+    "ide--controls-and-their-properties": {
+      "chapter": "ide",
+      "title": "Controls and their properties"
+    },
     "ide--timers-and-graphics": {
       "chapter": "ide",
       "title": "Timers and graphics"
@@ -19085,6 +19113,42 @@
       "chapter": "reference-t",
       "title": "Task"
     },
+    "cls-task-new": {
+      "chapter": "reference-t",
+      "title": "Task.New"
+    },
+    "cls-task-result": {
+      "chapter": "reference-t",
+      "title": "Task.Result"
+    },
+    "cls-taskbase": {
+      "chapter": "reference-t",
+      "title": "TaskBase"
+    },
+    "cls-taskbase-cancel": {
+      "chapter": "reference-t",
+      "title": "TaskBase.Cancel"
+    },
+    "cls-taskbase-done": {
+      "chapter": "reference-t",
+      "title": "TaskBase.Done"
+    },
+    "cls-taskbase-iscanceled": {
+      "chapter": "reference-t",
+      "title": "TaskBase.IsCanceled"
+    },
+    "cls-taskbase-iscompleted": {
+      "chapter": "reference-t",
+      "title": "TaskBase.IsCompleted"
+    },
+    "cls-taskbase-isfaulted": {
+      "chapter": "reference-t",
+      "title": "TaskBase.IsFaulted"
+    },
+    "cls-taskbase-wait": {
+      "chapter": "reference-t",
+      "title": "TaskBase.Wait"
+    },
     "ref-textsize": {
       "chapter": "reference-t",
       "title": "TextSize"
@@ -25012,6 +25076,15 @@
     "tab": "ref-tab",
     "tan": "ref-tan",
     "task": "ref-task",
+    "task.new": "cls-task-new",
+    "task.result": "cls-task-result",
+    "taskbase": "cls-taskbase",
+    "taskbase.cancel": "cls-taskbase-cancel",
+    "taskbase.done": "cls-taskbase-done",
+    "taskbase.iscanceled": "cls-taskbase-iscanceled",
+    "taskbase.iscompleted": "cls-taskbase-iscompleted",
+    "taskbase.isfaulted": "cls-taskbase-isfaulted",
+    "taskbase.wait": "cls-taskbase-wait",
     "textsize": "ref-textsize",
     "texture": "cls-texture",
     "texture.free": "cls-texture-free",

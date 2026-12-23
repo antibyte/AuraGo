@@ -844,7 +844,7 @@ Print "code: " & Asc(empty)
 
 ## Async {#ref-async}
 
-`Async Function Twice(n As Integer) As Task(Of Integer)` starts a worker when called. Use `Return n * 2` to supply the result. See [[ref-await]].
+`Async Function Twice(n As Integer) As Task(Of Integer)` queues work on the calling instance. Use `Return n * 2` to supply the result. Methods can use `Me` and access the GUI. Use `Async Sub` or `As Task` for work without a result. See [[ref-await]].
 
 ## Atn {#ref-atn}
 
@@ -886,4 +886,4 @@ a 45 degree slope is 45 degrees
 
 ## Await {#ref-await}
 
-`Print Await pending` reads a task result. A failed worker raises `ThreadError`. Use `pending.Done` to poll and `pending.Cancel()` to request cancellation.
+`Print Await pending` reads a task, thread or AI job result. Inside an async procedure, a pending wait lets other tasks run. Use `Await Save()` to wait without reading a value. Exceptions propagate at the wait. Use `pending.Done` to poll and `pending.Cancel()` to request cancellation.

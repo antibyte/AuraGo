@@ -1,9 +1,10 @@
-package analysis
+package analysis_test
 
 import (
 	"slices"
 	"testing"
 
+	"aurago/internal/wasbas/analysis"
 	"aurago/internal/wasbas/ir"
 	"aurago/internal/wasbas/lower"
 	"aurago/internal/wasbas/sema"
@@ -22,7 +23,7 @@ func TestLoops(t *testing.T) {
 	b3.SetJump(b2)
 	b4.SetJump(b1)
 	b5.SetReturn()
-	fo := Loops(f)
+	fo := analysis.Loops(f)
 	if fo.Irreducible || len(fo.Loops) != 2 {
 		t.Fatalf("irreducible %v, %d loops", fo.Irreducible, len(fo.Loops))
 	}
@@ -30,16 +31,16 @@ func TestLoops(t *testing.T) {
 	if outer.Header != b1 || outer.Depth != 1 || outer.Parent != nil || !slices.Equal(outer.Latches, []*ir.Block{b4}) || !slices.Equal(outer.Blocks, []*ir.Block{b1, b2, b4, b3}) {
 		t.Fatalf("outer loop: header b%d depth %d, %d blocks", outer.Header.ID, outer.Depth, len(outer.Blocks))
 	}
-	if inner.Header != b2 || inner.Depth != 2 || inner.Parent != outer || !slices.Equal(outer.Children, []*Loop{inner}) || !slices.Equal(inner.Latches, []*ir.Block{b3}) || !slices.Equal(inner.Blocks, []*ir.Block{b2, b3}) {
+	if inner.Header != b2 || inner.Depth != 2 || inner.Parent != outer || !slices.Equal(outer.Children, []*analysis.Loop{inner}) || !slices.Equal(inner.Latches, []*ir.Block{b3}) || !slices.Equal(inner.Blocks, []*ir.Block{b2, b3}) {
 		t.Fatalf("inner loop: header b%d depth %d, %d blocks", inner.Header.ID, inner.Depth, len(inner.Blocks))
 	}
-	if !slices.Equal(outer.Exits, []Exit{{From: b1, Succ: 1}}) || outer.Exits[0].To() != b5 || !slices.Equal(inner.Exits, []Exit{{From: b2, Succ: 1}}) {
+	if !slices.Equal(outer.Exits, []analysis.Exit{{From: b1, Succ: 1}}) || outer.Exits[0].To() != b5 || !slices.Equal(inner.Exits, []analysis.Exit{{From: b2, Succ: 1}}) {
 		t.Fatalf("exits %v and %v", outer.Exits, inner.Exits)
 	}
 	if fo.Innermost(b3) != inner || fo.Innermost(b4) != outer || fo.Innermost(b5) != nil || !outer.Contains(b3) || inner.Contains(b4) {
 		t.Fatal("Innermost or Contains is wrong")
 	}
-	df := Frontiers(f, fo.Dom)
+	df := analysis.Frontiers(f, fo.Dom)
 	if !slices.Equal(df[b4], []*ir.Block{b1}) || !slices.Equal(df[b2], []*ir.Block{b1, b2}) || len(df[b5]) != 0 {
 		t.Fatalf("frontiers: b4 %v, b2 %v", df[b4], df[b2])
 	}
@@ -50,7 +51,7 @@ func TestLoops(t *testing.T) {
 	c1.SetIf(c0.Params[0], ir.Edge{To: c2}, ir.Edge{To: c3})
 	c2.SetJump(c1)
 	c3.SetReturn()
-	if gf := Loops(g); !gf.Irreducible || len(gf.Loops) != 0 {
+	if gf := analysis.Loops(g); !gf.Irreducible || len(gf.Loops) != 0 {
 		t.Fatalf("two-entry cycle: irreducible %v, %d loops", gf.Irreducible, len(gf.Loops))
 	}
 }
@@ -93,8 +94,8 @@ func TestEffects(t *testing.T) {
 	host.Sym = m.Hosts[0].FullName()
 	mb.SetReturn()
 
-	e := Analyze(m)
-	gc, hc, qc := Class{Kind: ClassGlobal, Global: g}, Class{Kind: ClassGlobal, Global: h}, Class{Kind: ClassGlobal, Global: q}
+	e := analysis.Analyze(m)
+	gc, hc, qc := analysis.Class{Kind: analysis.ClassGlobal, Global: g}, analysis.Class{Kind: analysis.ClassGlobal, Global: h}, analysis.Class{Kind: analysis.ClassGlobal, Global: q}
 	cs := e.Func(caller)
 	if !cs.Writes.Has(gc) || cs.Writes.Has(hc) || cs.Writes.Any || cs.Raises || cs.Suspends || !e.Writes(toCaller, gc) {
 		t.Fatalf("Caller summary %+v: a global written through a call belongs to the caller's Writes", *cs)
@@ -102,7 +103,7 @@ func TestEffects(t *testing.T) {
 	if !e.MainOnly(h) || e.MainOnly(q) || e.MainOnly(g) {
 		t.Fatal("MainOnly: h is used only in $main, QBFlush reads q, Set writes g")
 	}
-	if e.Writes(host, hc) || !e.Writes(host, qc) || !e.Writes(host, Class{Kind: ClassData, Heap: str}) || !e.Func(mainFn).Raises {
+	if e.Writes(host, hc) || !e.Writes(host, qc) || !e.Writes(host, analysis.Class{Kind: analysis.ClassData, Heap: str}) || !e.Func(mainFn).Raises {
 		t.Fatal("a host call writes everything except main-only globals, and it may raise")
 	}
 	if cg := e.Calls(); len(cg.SCCs) != 4 || cg.SCCs[0][0] != set || cg.Sites[set] != 1 || cg.Recursive[set] {
@@ -138,11 +139,11 @@ func TestTrip(t *testing.T) {
 		if f == nil {
 			t.Fatalf("no function %s", c.name)
 		}
-		fo := Loops(f)
+		fo := analysis.Loops(f)
 		if len(fo.Loops) != 1 {
 			t.Fatalf("%s: %d loops", c.name, len(fo.Loops))
 		}
-		got, ok := Trip(f, fo.Loops[0])
+		got, ok := analysis.Trip(f, fo.Loops[0])
 		if ok != c.ok || got.Start != c.start || got.Step != c.step || got.N != c.n || (ok && (!got.Single || got.IV == nil)) {
 			t.Fatalf("%s: Trip = %+v, %v", c.name, got, ok)
 		}
@@ -160,9 +161,9 @@ func TestUsesReplace(t *testing.T) {
 	a := b0.NewValue(ir.OpAdd, ir.I32, x, x)
 	b0.SetIf(x, ir.Edge{To: b1, Args: []*ir.Value{a}}, ir.Edge{To: b1, Args: []*ir.Value{x}})
 	b1.SetReturn(p)
-	u := Uses(f)
-	want := []Use{{Kind: UseArg, Block: b0, User: a}, {Kind: UseArg, Block: b0, User: a, Index: 1}, {Kind: UseCond, Block: b0}, {Kind: UseEdge, Block: b0, Succ: 1}}
-	if !slices.Equal(u[x], want) || !slices.Equal(u[a], []Use{{Kind: UseEdge, Block: b0}}) || !slices.Equal(u[p], []Use{{Kind: UseRet, Block: b1}}) {
+	u := analysis.Uses(f)
+	want := []analysis.Use{{Kind: analysis.UseArg, Block: b0, User: a}, {Kind: analysis.UseArg, Block: b0, User: a, Index: 1}, {Kind: analysis.UseCond, Block: b0}, {Kind: analysis.UseEdge, Block: b0, Succ: 1}}
+	if !slices.Equal(u[x], want) || !slices.Equal(u[a], []analysis.Use{{Kind: analysis.UseEdge, Block: b0}}) || !slices.Equal(u[p], []analysis.Use{{Kind: analysis.UseRet, Block: b1}}) {
 		t.Fatalf("uses: x %v, a %v, p %v", u[x], u[a], u[p])
 	}
 	c := b0.InsertValue(0, ir.OpConstI32, ir.I32)

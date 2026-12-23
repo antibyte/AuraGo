@@ -49,6 +49,12 @@ func rootReadFile(root *os.Root, rel string, max int64) ([]byte, error) {
 // temporary sibling is renamed over the target (fileutil retries Windows
 // sharing violations and honours the context's publication gate).
 func rootWriteFile(ctx context.Context, root *os.Root, rel string, data []byte) error {
+	return rootWriteFileWithSync(ctx, root, rel, data, func(dir string) error {
+		return syncDirectory(root.Open, filepath.FromSlash(dir))
+	})
+}
+
+func rootWriteFileWithSync(ctx context.Context, root *os.Root, rel string, data []byte, syncParent func(string) error) error {
 	dir := path.Dir(rel)
 	if dir != "." {
 		if err := root.MkdirAll(filepath.FromSlash(dir), 0o750); err != nil {
@@ -76,5 +82,15 @@ func rootWriteFile(ctx context.Context, root *os.Root, rel string, data []byte) 
 		_ = root.Remove(tmp)
 		return fmt.Errorf("write %s: %w", rel, werr)
 	}
-	return nil
+	// Flush the rename and each directory entry MkdirAll may have created,
+	// from the leaf back to the project root. Stay inside the same os.Root.
+	for {
+		if err := syncParent(dir); err != nil {
+			return fmt.Errorf("sync directory %s after writing %s: %w", dir, rel, err)
+		}
+		if dir == "." {
+			return nil
+		}
+		dir = path.Dir(dir)
+	}
 }

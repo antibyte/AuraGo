@@ -157,7 +157,8 @@
 
 /* Switch tile: the whole body is the key and has no outline of its own; the glyph sits in a ring, an ink disc with the inverted glyph when on, and the body takes a flat ink wash. */
 .hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-type="switch"] .hd-push[data-hd-variant="tile"] { color: var(--hd-ink); background: transparent; border-radius: var(--hd-m-rect-r); }
-.hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-type="switch"] .hd-push[data-hd-variant="tile"][aria-checked="true"] { background: color-mix(in srgb, var(--hd-ink) 8%, transparent); }
+.hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-type="switch"] .hd-push[data-hd-variant="tile"][aria-checked="true"] { background: transparent; }
+.hd-widget[data-hd-family="minimal"][data-hd-type="switch"][data-hd-variant="tile"][data-hd-on="true"]:not([data-hd-status="unavailable"]) > .hd-frame { background: linear-gradient(color-mix(in srgb, var(--hd-ink) 9%, transparent), color-mix(in srgb, var(--hd-ink) 9%, transparent)), var(--hd-card-bg); } /* on: the whole card is toned, not a slab inside it */
 .hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-type="switch"] .hd-push[data-hd-variant="tile"] .hd-ico { border-radius: var(--hd-radius-pill); box-shadow: 0 0 0 6px var(--hd-surface-solid), 0 0 0 calc(6px + var(--hd-stroke-1)) var(--hd-track-line); }
 .hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-type="switch"] .hd-push[data-hd-variant="tile"][aria-checked="true"] .hd-ico { color: var(--hd-thumb-on); background: var(--hd-track-fill); box-shadow: 0 0 0 calc(6px + var(--hd-stroke-1)) var(--hd-track-fill); }
 @container hd-widget (min-height: 200px) {
@@ -169,15 +170,20 @@
 @container hd-widget (min-height: 200px) { .hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-type="switch"] .hd-push[data-hd-variant="tile"]::after { inline-size: 76px; block-size: 76px; } }
 .hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-pending="true"] .hd-push[data-hd-variant="tile"]::after { opacity: 1; }
 
-/* Light tile: a hairline tile; the wash is flat light colour, the badge is a ring (an ink disc with the inverted glyph when on) and the dark scheme washes at a calm opaque burnt-amber (oklch mix, no alpha over the card) so the light ink keeps 4.5:1 on the lit part,
-   (stronger than the 18-40 % of structure, the lit width carries the level). */
-.hd-widget[data-hd-family="minimal"] .hd-ltile { color: var(--hd-ink); border: var(--hd-stroke-hair) solid var(--hd-hairline); border-radius: var(--hd-m-rect-r); }
-.hd-widget[data-hd-family="minimal"] .hd-ltile .hd-ltile-wash { background: var(--hd-light-on); }
-.hd-root[data-hd-scheme="dark"] .hd-widget[data-hd-family="minimal"] .hd-ltile .hd-ltile-wash { opacity: 1; background: color-mix(in oklch, var(--hd-light-on) 58%, var(--hd-shadow-ink)); }
+/* Light tile: the card itself is the tile. The level is a bar at its foot (the lit part, a 3px gap, the rest of the track) and the lamp throws its light over the card, stronger with the level. */
+.hd-widget[data-hd-family="minimal"] .hd-ltile { --hd-lt-badge: 36px; --hd-lt-bar: 6px; --hd-lt-pct: calc(var(--hd-value, 0) * 100%); padding: 2px 0 calc(var(--hd-lt-bar) + 10px); overflow: visible; background: transparent; border: 0; border-radius: min(var(--hd-m-rect-r), 3px); box-shadow: none; color: var(--hd-ink); }
+.hd-widget[data-hd-family="minimal"] .hd-ltile::before { content: ""; position: absolute; inset: -70px -30px; z-index: 0; background: radial-gradient(farthest-side at 24% 30%, color-mix(in srgb, var(--hd-value-colour) 15%, transparent), transparent); opacity: 0; pointer-events: none; }
+.hd-widget[data-hd-family="minimal"] .hd-ltile[data-hd-on="true"]::before { opacity: calc(0.45 + 0.55 * var(--hd-value, 0)); }
+.hd-widget[data-hd-family="minimal"] .hd-ltile .hd-ltile-wash, .hd-widget[data-hd-family="minimal"] .hd-ltile[data-hd-on="true"][data-hd-empty="true"] .hd-ltile-wash { inset: auto 0 0; z-index: 1; block-size: var(--hd-lt-bar); transform: none; opacity: 1; border-radius: min(var(--hd-m-rect-r), 3px);
+  background: linear-gradient(90deg, var(--hd-value-colour) calc(var(--hd-lt-pct) - 1px), transparent var(--hd-lt-pct), transparent calc(var(--hd-lt-pct) + 3px), color-mix(in srgb, var(--hd-ink) 16%, transparent) calc(var(--hd-lt-pct) + 4px)); }
+.hd-widget[data-hd-family="minimal"] .hd-ltile:not([data-hd-on="true"]) .hd-ltile-wash { background: color-mix(in srgb, var(--hd-ink) 16%, transparent); }
+.hd-widget[data-hd-family="minimal"] .hd-ltile[data-hd-on="true"][data-hd-empty="true"] .hd-ltile-wash { background: var(--hd-value-colour); }
+@container hd-widget (max-height: 139px) { .hd-widget[data-hd-family="minimal"] .hd-ltile { --hd-lt-badge: 26px; --hd-lt-bar: 6px; padding: 0 0 12px; } }
+@container hd-widget (min-height: 140px) and (min-width: 140px) { .hd-widget[data-hd-family="minimal"] .hd-ltile > .hd-numeral { font-size: min(24cqmin, calc(var(--hd-body-h) - var(--hd-lt-badge) - 34px)); } }
 .hd-widget[data-hd-family="minimal"] .hd-ltile > .hd-iconbadge { border-radius: var(--hd-radius-pill); color: var(--hd-ink); box-shadow: inset 0 0 0 var(--hd-stroke-1) var(--hd-track-line); }
 .hd-widget[data-hd-family="minimal"] .hd-ltile[data-hd-on="true"] > .hd-iconbadge { color: var(--hd-thumb-on); background: var(--hd-track-fill); }
 .hd-widget[data-hd-family="minimal"] .hd-ltile .hd-num-unit, .hd-widget[data-hd-family="minimal"] .hd-ltile[data-hd-stale="true"] .hd-numeral, .hd-widget[data-hd-family="minimal"][data-hd-stale="true"] .hd-ltile .hd-numeral { color: color-mix(in srgb, var(--hd-ink-muted) 35%, var(--hd-ink)); } /* the muted ink measured under 4.5:1 on the wash */
-.hd-widget[data-hd-family="minimal"] .hd-ltile > .hd-numeral { font-weight: var(--hd-num-weight-small); letter-spacing: var(--hd-num-tracking); }
+.hd-widget[data-hd-family="minimal"] .hd-ltile > .hd-numeral { font-weight: var(--hd-num-weight); letter-spacing: var(--hd-num-tracking); }
 .hd-widget[data-hd-family="minimal"] .hd-ltile > .hd-iconbadge::after { content: ""; position: absolute; box-sizing: border-box; inset: -3px; border-radius: var(--hd-radius-pill); box-shadow: inset 0 0 0 var(--hd-stroke-hair) var(--hd-ink); -webkit-mask: var(--hd-arc-mask-75); mask: var(--hd-arc-mask-75); opacity: 0; pointer-events: none; }
 .hd-widget[data-hd-family="minimal"][data-hd-pending="true"] .hd-ltile > .hd-iconbadge::after { opacity: 1; }
 @container hd-widget (max-width: 139px) and (max-height: 139px) {
@@ -258,7 +264,6 @@
 .hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-status="unavailable"] :is(.hd-push[data-hd-variant="chip"], .hd-pick, .hd-stepper .hd-step) { color: var(--hd-ink); background: transparent; border-style: dashed; border-color: var(--hd-ink-muted); }
 .hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-status="unavailable"] .hd-push[data-hd-variant="tile"][aria-checked] { background: transparent; }
 .hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-status="unavailable"] .hd-push[data-hd-variant="tile"][aria-checked] .hd-ico { color: var(--hd-ink); background: transparent; box-shadow: 0 0 0 6px var(--hd-surface-solid), 0 0 0 calc(6px + var(--hd-stroke-1)) var(--hd-ink-muted); }
-.hd-widget[data-hd-family="minimal"][data-hd-status="unavailable"] .hd-ltile { border-style: dashed; }
 .hd-widget[data-hd-family="minimal"][data-hd-status="unavailable"] :is(.hd-ltile-wash, .hd-slider-fill, .hd-bar-fill, .hd-bar-bulb) { display: none; }
 .hd-widget[data-hd-family="minimal"][data-hd-status="unavailable"] .hd-ltile > .hd-iconbadge { color: var(--hd-ink); background: transparent; }
 .hd-widget[data-hd-family="minimal"][data-hd-status="unavailable"] :is(.hd-slider-thumb, .hd-ct-thumb)::before { background: var(--hd-surface-solid); border: var(--hd-stroke-1) solid var(--hd-ink); }

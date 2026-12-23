@@ -321,17 +321,35 @@ func TestBuildAvailableMemoryIndexUsesStableIDsAndLimits(t *testing.T) {
 
 func TestCountMemoryPromptTelemetryTokensIncludesAllMemorySections(t *testing.T) {
 	flags := prompts.ContextFlags{
-		RetrievedMemories:   "[Recent Day Anchors]\n- 2026-06-11: deployment",
-		PredictedMemories:   "NAS backup retention",
-		KnowledgeContext:    "KG: nas -> backup_server",
-		ErrorPatternContext: "Tool: deploy | Error: timeout",
-		LearnedRulesContext: "Rule: verify service health after restart",
+		RetrievedMemories:              "[Recent Day Anchors]\n- 2026-06-11: deployment",
+		AvailableMemoryContextIndex:    "Available memory: deployment retention",
+		AvailableKnowledgeContextIndex: "Available knowledge: deployment policy",
+		PredictedMemories:              "NAS backup retention",
+		KnowledgeContext:               "KG: nas -> backup_server",
+		ErrorPatternContext:            "Tool: deploy | Error: timeout",
+		LearnedRulesContext:            "Rule: verify service health after restart",
 	}
-	got := countMemoryPromptTelemetryTokens(flags, "test-model")
-	withoutLearned := flags
-	withoutLearned.LearnedRulesContext = ""
-	if got <= countMemoryPromptTelemetryTokens(withoutLearned, "test-model") {
-		t.Fatalf("expected learned rules to add telemetry tokens, got %d", got)
+	cache := newTokenCountCache(32)
+	for _, model := range []string{"gpt-4o", "claude"} {
+		want := 0
+		for _, section := range []string{flags.RetrievedMemories, flags.AvailableMemoryContextIndex,
+			flags.AvailableKnowledgeContextIndex, flags.PredictedMemories, flags.KnowledgeContext,
+			flags.ErrorPatternContext, flags.LearnedRulesContext} {
+			want += prompts.CountTokensForModel(section, model)
+		}
+		for range 2 {
+			if got := countMemoryPromptTelemetryTokens(flags, model, cache); got != want {
+				t.Fatalf("%s telemetry = %d, want %d", model, got, want)
+			}
+		}
+	}
+	if len(cache.counts) != 14 {
+		t.Fatalf("expected seven distinct entries for each model, got %d", len(cache.counts))
+	}
+	flags.LearnedRulesContext = "   "
+	countMemoryPromptTelemetryTokens(flags, "claude", cache)
+	if len(cache.counts) != 14 {
+		t.Fatal("blank sections should not enter the cache")
 	}
 }
 

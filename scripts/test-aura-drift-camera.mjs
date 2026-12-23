@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { loadSim } from './aura-drift-sim-loader.mjs';
 
-const AD = loadSim(['camera']);
+const AD = loadSim(['camera', 'carlight']);
 const failures = [];
 function check(name, condition, detail) {
     if (condition) console.log('  ok  ' + name);
@@ -224,6 +224,18 @@ for (const dir of [1, -1]) {
     check('lookBack flips camera pose heading by ~180 deg',
         rearPose.lookBack === true && !fwdPose.lookBack &&
         Math.abs(AD.wrapAngle(rearPose.heading - fwdPose.heading - Math.PI)) < 0.05);
+}
+
+{
+    /* The view stays clear: a rival at the eye or between eye and player is gone, one beside or ahead is drawn. */
+    const pose = { eye: [-9.5, 3.7, 0], target: [7, 1, 0] }, player = { x: 0, y: 0, z: 0, psi: 0 };
+    const car = { l: 4.6, w: 2, h: 1.4 }, truck = { l: 7, w: 3, h: 3.4 };
+    const fade = (x, y, size) => AD.carCamFade(pose, { x, y, z: 0, psi: 0 }, player, size);
+    check('a rival between camera and player is gone', fade(-4.6, 0, car) === 0 && fade(-4.6, 0.8, truck) === 0);
+    check('a truck around the eye is gone although its centre is far', fade(-12.8, 0, truck) === 0);
+    check('a rival ahead or two lanes beside is solid', fade(12, 0, truck) === 1 && fade(-3, 6, car) === 1);
+    check('only points well behind the eye count as behind the view',
+        AD.behindView(pose, -60, 5, 40) && !AD.behindView(pose, -40, 5, 40) && !AD.behindView(pose, 30, 0, 40));
 }
 
 if (failures.length) {

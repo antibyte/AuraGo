@@ -5,7 +5,6 @@ package remote
 import (
 	"strings"
 	"testing"
-	"time"
 )
 
 func TestGetSSHConfigNamesTheRealInsecureHostKeySetting(t *testing.T) {
@@ -15,9 +14,6 @@ func TestGetSSHConfigNamesTheRealInsecureHostKeySetting(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
-	knownHostsCache.mu.Lock()
-	knownHostsCache.callback, knownHostsCache.path, knownHostsCache.expiresAt = nil, "", time.Time{}
-	knownHostsCache.mu.Unlock()
 
 	_, err := GetSSHConfig("fixture", []byte("fixture"))
 	if err == nil {

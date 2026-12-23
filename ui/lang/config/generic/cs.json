@@ -364,5 +364,14 @@
   "config.nano.off": "Vypnuto",
   "config.nano.fallback": "Přepnuto na CPU",
   "config.nano.confirm_remove": "Smazat místní model, výpočetní jádro a stažené soubory v mezipaměti?",
+  "config.nano.help_mode": "Určuje, čím se řeč převádí na text. Cohere Nano je k dispozici, jakmile ho níže nainstalujete.",
+  "config.nano.help_engine": "Určuje, na čem model běží. Automatická volba nejprve zkusí vhodný grafický procesor.",
+  "config.nano.help_device": "Důležité jen tehdy, má-li počítač více grafických zařízení. Automatická volba dává přednost samostatné grafické kartě.",
+  "config.nano.help_cpu_fallback": "Rozpoznávání pak běží dál, ale pomaleji. Je-li volba vypnutá, hlásí chybu, dokud není grafický procesor dostupný.",
+  "config.nano.help_keep_loaded": "Další nahrávka začne bez čekání, model ale zabírá paměť. Je-li volba vypnutá, uvolní se po každé úloze.",
+  "config.nano.help_language": "Jazyk, kterým se v nahrávkách mluví. Automatická volba ho rozpozná sama.",
+  "config.nano.help_format": "Upravený přepis se dobře čte. Doslovný zůstává co nejblíže tomu, co zaznělo.",
+  "config.nano.help_threads": "Kolik vláken CPU smí rozpoznávání řeči používat. Automatická volba použije nejvýše šest.",
+  "config.nano.help_idle": "Po této době bez nahrávky uvolní paměť. Další nahrávka pak začne později.",
   "config.nano.save_first": "Nejprve uložte změny rozpoznávání řeči."
 }

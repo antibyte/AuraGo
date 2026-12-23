@@ -900,7 +900,7 @@ back again: B</pre>
 </section>
 <section class="wbm-entry" data-anchor="ref-async">
 <h2 id="ref-async">Async</h2>
-<p><code>Async Function Twice(n As Integer) As Task(Of Integer)</code> starts a worker when called. Use <code>Return n * 2</code> to supply the result. See <a class="wbm-xref" href="#ref-await" data-anchor="ref-await">ref-await</a>.</p>
+<p><code>Async Function Twice(n As Integer) As Task(Of Integer)</code> queues work on the calling instance. Use <code>Return n * 2</code> to supply the result. Methods can use <code>Me</code> and access the GUI. Use <code>Async Sub</code> or <code>As Task</code> for work without a result. See <a class="wbm-xref" href="#ref-await" data-anchor="ref-await">ref-await</a>.</p>
 </section>
 <section class="wbm-entry" data-anchor="ref-atn">
 <h2 id="ref-atn">Atn</h2>
@@ -946,6 +946,6 @@ a 45 degree slope is 45 degrees</pre>
 </section>
 <section class="wbm-entry" data-anchor="ref-await">
 <h2 id="ref-await">Await</h2>
-<p><code>Print Await pending</code> reads a task result. A failed worker raises <code>ThreadError</code>. Use <code>pending.Done</code> to poll and <code>pending.Cancel()</code> to request cancellation.</p>
+<p><code>Print Await pending</code> reads a task, thread or AI job result. Inside an async procedure, a pending wait lets other tasks run. Use <code>Await Save()</code> to wait without reading a value. Exceptions propagate at the wait. Use <code>pending.Done</code> to poll and <code>pending.Cancel()</code> to request cancellation.</p>
 </section>
 </article>

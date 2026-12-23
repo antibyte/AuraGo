@@ -7,6 +7,7 @@
     const FONT = '11px "Share Tech Mono", monospace';
     const FONT_SMALL = '10px "Share Tech Mono", monospace';
     const DANGER = '#e04a3a';
+    const LAIR_AT = 12; // the skull of a lair stands this far up and left of its star
     const PAD_GALAXY = 40;
     const PAD_EDGE_PX = 36;
 
@@ -70,7 +71,8 @@
             factions: ST.factions ? ST.factions.list(world.seed, g) : [], visited: visited,
             extent: { x0: x0, y0: y0, x1: x1, y1: y1 },
             bounds: { x0: x0 - PAD_GALAXY, y0: y0 - PAD_GALAXY, x1: x1 + PAD_GALAXY, y1: y1 + PAD_GALAXY },
-            gateNames: gateNames, haze: null, info: {}, front: null, paint: {}
+            gateNames: gateNames, haze: null, info: {}, front: null, paint: {},
+            lairs: safe(function () { return ST.mapModel.lairMarks(world, g); }, [])
         };
     }
 
@@ -397,6 +399,7 @@
         if (look.sel && look.sel.kind === 'system' && look.sel.g === data.g) add(look.sel.s, 1);
         if (look.hover && look.hover.kind === 'system' && look.hover.g === data.g) add(look.hover.s, 2);
         onRoute.forEach(function (s) { add(s, 3); });
+        data.lairs.forEach(function (m) { add(m.s, 3); });
         data.visited.forEach(function (s) { add(s, 4); });
         if (cam.zoom >= 1.6 * cam.z0) for (let s = 0; s < systems.length; s++) add(s, 5);
         const order = Array.from(cand.entries()).sort(function (a, b) { return a[1] - b[1] || a[0] - b[0]; });
@@ -415,6 +418,10 @@
             const r = discR(s) + (systems[s].star.binary ? 5 : 2) + (gateAt.has(s) ? 5 : 0);
             placer.block(p[0] - r, p[1] - r, r * 2, r * 2);
         }
+        data.lairs.forEach(function (m) {
+            const p = sxy[m.s];
+            if (p) placer.block(p[0] - LAIR_AT - 10, p[1] - LAIR_AT - 11, 20, 20);
+        });
         const ringR = new Map();
         [[look.sel, 6], [look.hover, 4]].forEach(function (e) {
             const pick = e[0];
@@ -462,9 +469,38 @@
         }
     }
 
+    // What the captain knows of the legends: a skull beside the star of a lair, a question mark where somebody has seen her.
+    function drawLairs(c2d, data, sxy) {
+        data.lairs.forEach(function (m) {
+            const p = sxy[m.s];
+            if (!p) return;
+            const x = p[0] - LAIR_AT;
+            const y = p[1] - LAIR_AT;
+            c2d.save();
+            c2d.fillStyle = 'rgba(20,8,14,0.92)';
+            c2d.strokeStyle = m.hunted ? '#ff5b45' : 'rgba(255,91,69,0.6)';
+            c2d.lineWidth = 1.4;
+            c2d.beginPath();
+            c2d.arc(x, y, 9, 0, TWO_PI);
+            c2d.fill();
+            c2d.stroke();
+            if (m.kind === 'lair') {
+                ST.mapMath.skull(c2d, x, y + 0.3, 5.6, '#ffd9cf', '#1a0a10');
+            } else {
+                c2d.font = 'bold 12px "Share Tech Mono", monospace';
+                c2d.textAlign = 'center';
+                c2d.textBaseline = 'middle';
+                c2d.fillStyle = '#ffb4a6';
+                c2d.fillText('?', x, y + 0.8);
+            }
+            c2d.restore();
+        });
+    }
+
     function drawGalaxyMarks(c2d, cam, data, look, sxy, here, course) {
         const loc = look.world.loc;
         const k = cam.zoom / cam.z0;
+        drawLairs(c2d, data, sxy);
         function ring(pick, width, color, extra) {
             if (!pick || pick.kind !== 'system' || pick.g !== data.g || !sxy[pick.s]) return;
             const p = sxy[pick.s];

@@ -8,7 +8,13 @@ import (
 	"aurago/internal/config"
 )
 
-const vectorDBReadyPollInterval = 500 * time.Millisecond
+const (
+	vectorDBReadyPollInterval = 500 * time.Millisecond
+	// vectorDBRecoveryPollInterval paces the wait for a disabled store to switch
+	// itself on.
+	vectorDBRecoveryPollInterval = 5 * time.Second
+	vectorDBWarningID            = "vectordb_validation_failed"
+)
 
 // VectorDBHealth exposes the runtime readiness state needed for warning producers.
 type VectorDBHealth interface {
@@ -45,21 +51,68 @@ func (m *VectorDBMonitor) Start() {
 }
 
 func (m *VectorDBMonitor) watch() {
-	waitUntilVectorDBReady(m.vdb)
-	if !m.vdb.IsDisabled() {
+	watchVectorDBHealth(m.reg, m.vdb, m.logger, vectorDBRecoveryPollInterval, func() bool { return false })
+}
+
+// watchVectorDBHealth keeps the warning in step with one store: it adds it when
+// the store comes up disabled and removes it once the store is enabled. It ends
+// without removing the warning when the watch is stale or the store is closed,
+// because a newer store may own the warning then.
+func watchVectorDBHealth(reg *Registry, vdb VectorDBHealth, logger *slog.Logger, poll time.Duration, stale func() bool) {
+	if !waitUntilVectorDBReady(vdb, stale) || stale() {
+		return
+	}
+	if !vdb.IsDisabled() {
+		clearVectorDBWarning(reg, logger)
 		return
 	}
 
-	m.reg.Add(Warning{
-		ID:       "vectordb_validation_failed",
-		Severity: SeverityWarning,
-		Title:    "Long-Term Memory Unavailable",
-		Description: "Embedding validation failed at startup, so long-term memory search and storage are disabled until AuraGo is restarted with a working embedding provider. " +
-			"Check the application log for provider errors and verify your embeddings configuration in the Web UI.",
-		Category: CategorySystem,
+	description := "The embedding service did not pass the startup check, so long-term memory search and storage are off for now. " +
+		"AuraGo keeps checking and switches long-term memory back on by itself. " +
+		"If you changed the embedding configuration or this warning stays, check the application log and your embeddings settings in the Web UI."
+	// A deliberately paused store is not checked again.
+	if recovering, ok := vdb.(interface{ RecoveryPending() bool }); ok && !recovering.RecoveryPending() && vdb.IsDisabled() {
+		description = "Long-term memory search and storage are off and AuraGo cannot switch them on by itself. " +
+			"Check the application log and your embeddings settings in the Web UI, then restart AuraGo."
+	}
+	reg.Add(Warning{
+		ID:          vectorDBWarningID,
+		Severity:    SeverityWarning,
+		Title:       "Long-Term Memory Unavailable",
+		Description: description,
+		Category:    CategorySystem,
 	})
-	if m.logger != nil {
-		m.logger.Warn("Registered warning: embedding pipeline validation failed at startup")
+	if logger != nil {
+		logger.Warn("Registered warning: long-term memory is unavailable")
+	}
+
+	for {
+		time.Sleep(poll)
+		if stale() || vectorDBClosed(vdb) || !vdb.IsReady() {
+			return
+		}
+		if !vdb.IsDisabled() {
+			clearVectorDBWarning(reg, logger)
+			return
+		}
+	}
+}
+
+func vectorDBClosed(vdb VectorDBHealth) bool {
+	closable, ok := vdb.(interface{ IsClosed() bool })
+	return ok && closable.IsClosed()
+}
+
+func clearVectorDBWarning(reg *Registry, logger *slog.Logger) {
+	for _, warning := range reg.Warnings() {
+		if warning.ID != vectorDBWarningID {
+			continue
+		}
+		reg.Remove(vectorDBWarningID)
+		if logger != nil {
+			logger.Info("Cleared vectordb_validation_failed: long-term memory is available again")
+		}
+		return
 	}
 }
 
@@ -99,8 +152,7 @@ func (c *VectorDBRecoveryCoordinator) isStale(gen uint64) bool {
 }
 
 // WatchVectorDBRecovery monitors a replacement VectorDB after hot-reload (e.g. setup
-// wizard). It starts the standard validation monitor and clears
-// vectordb_validation_failed only after validation completes successfully.
+// wizard) and keeps vectordb_validation_failed in step with it.
 func WatchVectorDBRecovery(reg *Registry, cfg *config.Config, vdb VectorDBHealth, logger *slog.Logger) {
 	defaultVectorDBRecoveryCoordinator.Watch(reg, cfg, vdb, logger)
 }
@@ -111,50 +163,19 @@ func (c *VectorDBRecoveryCoordinator) Watch(reg *Registry, cfg *config.Config, v
 		return
 	}
 	gen := c.nextGeneration()
-	go c.watchValidation(reg, cfg, vdb, logger, gen)
-	go c.watchClear(reg, vdb, logger, gen)
-}
-
-func (c *VectorDBRecoveryCoordinator) watchValidation(reg *Registry, cfg *config.Config, vdb VectorDBHealth, logger *slog.Logger, gen uint64) {
-	waitUntilVectorDBReady(vdb)
-	if c.isStale(gen) {
-		return
-	}
-	if !vdb.IsDisabled() {
-		return
-	}
-	reg.Add(Warning{
-		ID:       "vectordb_validation_failed",
-		Severity: SeverityWarning,
-		Title:    "Long-Term Memory Unavailable",
-		Description: "Embedding validation failed at startup, so long-term memory search and storage are disabled until AuraGo is restarted with a working embedding provider. " +
-			"Check the application log for provider errors and verify your embeddings configuration in the Web UI.",
-		Category: CategorySystem,
-	})
-	if logger != nil {
-		logger.Warn("Registered warning: embedding pipeline validation failed after VectorDB recovery")
-	}
-}
-
-func (c *VectorDBRecoveryCoordinator) watchClear(reg *Registry, vdb VectorDBHealth, logger *slog.Logger, gen uint64) {
-	waitUntilVectorDBReady(vdb)
-	if c.isStale(gen) {
-		return
-	}
-	if vdb.IsDisabled() {
-		return
-	}
-	reg.Remove("vectordb_validation_failed")
-	if logger != nil {
-		logger.Info("Cleared vectordb_validation_failed after successful VectorDB recovery")
-	}
+	go watchVectorDBHealth(reg, vdb, logger, vectorDBRecoveryPollInterval, func() bool { return c.isStale(gen) })
 }
 
 // waitUntilVectorDBReady blocks until startup embedding validation completes.
-// ChromemVectorDB always sets ready in its validation goroutine (including on failure),
-// so this loop terminates without a hard timeout.
-func waitUntilVectorDBReady(vdb VectorDBHealth) {
+// ChromemVectorDB always sets ready in its validation goroutine (including on
+// failure) unless it is closed first, so this needs no hard timeout. It returns
+// false for a closed store or a stale watch.
+func waitUntilVectorDBReady(vdb VectorDBHealth, stale ...func() bool) bool {
 	for !vdb.IsReady() {
+		if vectorDBClosed(vdb) || (len(stale) > 0 && stale[0]()) {
+			return false
+		}
 		time.Sleep(vectorDBReadyPollInterval)
 	}
+	return true
 }

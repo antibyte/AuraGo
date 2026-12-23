@@ -433,6 +433,10 @@ func appendType(out []string, name string, members []string) []string {
 	lower := strings.ToLower(name)
 	out = append(out, lower)
 	for _, m := range members {
+		// Reserved prelude names are rejected in user code by scanIdents.
+		if strings.HasPrefix(m, "__") {
+			continue
+		}
 		out = append(out, lower+"."+strings.ToLower(m))
 	}
 	return out

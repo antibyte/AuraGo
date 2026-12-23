@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "template_version": "1.0.0",
+  "template_version": "1.0.1",
   "name": "All \"Widgets\" \\ Ünï – Test",
   "board": "esp32-2432s028r",
   "orientation": "landscape",

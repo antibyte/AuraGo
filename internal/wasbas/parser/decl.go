@@ -261,8 +261,8 @@ func parseProc(p *parser) ast.Stmt { return p.procDecl(false) }
 // procDecl parses a Sub or Function: the header, then the body up to End Sub or
 // End Function unless abstract (an Interface or MustOverride member has none).
 // "Sub New" is a constructor named "New"; outside a Class or TYPE it is
-// WB1031. "(Of T, ...)" after the name declares type parameters; on a member it
-// is WB1031 (no generic methods). "Handles ..." is WB4001 and skipped.
+// WB1031. "(Of T, ...)" after the name declares type parameters.
+// "Handles ..." is WB4001 and skipped.
 func (p *parser) procDecl(abstract bool) *ast.ProcDecl {
 	t := p.next()
 	d := &ast.ProcDecl{Function: t.Kind == lexer.FUNCTION}

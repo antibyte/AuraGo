@@ -25,7 +25,7 @@ var (
 // easyDragStatusAllowed lists what may stay, as "file|needle" with the reason. A needle that matches nothing fails the test,
 // so the list cannot go stale.
 var easyDragStatusAllowed = map[string]string{
-	"js/desktop/apps/easydrag-canvas.js|'status-' +":            "the card ring: the card's state border keyed to the step record, not a rendered status (browser tests select .ed-node.status-*)",
+	"js/desktop/apps/easydrag-card.js|'status-' +":            "the card ring: the card's state border keyed to the step record, not a rendered status (browser tests select .ed-node.status-*)",
 	"css/desktop-app-easydrag.css|.ed-node.status-":             "the card ring rules",
 	"css/desktop-app-easydrag.css|.ed-node.is-selected.status-": "the selected card ring",
 	"css/desktop-app-easydrag.css|rect[data-status=":            "the minimap tint of a node: a few pixels of fill keyed to the raw step status, with no disc or word of its own",
@@ -115,7 +115,7 @@ func TestEasyDragStatusLintCatchesProbes(t *testing.T) {
 	allowed := []struct{ file, line string }{
 		{css, `.ed-node.status-success { border-color: red; }`},
 		{css, `.ed-node.is-selected.status-error { border-color: red; }`},
-		{"js/desktop/apps/easydrag-canvas.js", `cls.push('status-' + status)`},
+		{"js/desktop/apps/easydrag-card.js", `cls.push('status-' + status)`},
 	}
 	for _, probe := range allowed {
 		if easyDragStatusViolation(probe.file, probe.line, false, map[string]bool{}) {

@@ -5,9 +5,11 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/go-rod/rod/lib/proto"
 )
 
-// Exercise the actual drag payload, designer history, editor, compiled timer and opaque runner.
+// Exercise real mouse drags from the element list, designer history, editor, compiled timer and opaque runner.
 func TestWasBasFormBrowser(t *testing.T) {
 	if os.Getenv("AURAGO_RUN_BROWSER_SMOKE") != "1" {
 		t.Skip("set AURAGO_RUN_BROWSER_SMOKE=1 to run the WasBas browser smoke test")
@@ -38,21 +40,46 @@ func TestWasBasFormBrowser(t *testing.T) {
 	for _, theme := range []string{"VB6", "AuraGoDark", "AuraGoLight", "iOS", "Futuristic", "GlossyBlack", "Glass"} {
 		click("[data-theme-choice=" + theme + "]")
 		wbnbWait(t, page, "apply "+theme, `()=>document.querySelector('.wb-fd-work .wbf-window').dataset.skin===`+wbnbJS(theme)+` &&
-			document.querySelector('[data-prop=Theme]').value===`+wbnbJS(theme))
+			document.querySelector('[data-theme-choice=`+theme+`]').getAttribute('aria-pressed')==='true'`)
 	}
 	click("[data-fd=undo]")
-	wbnbWait(t, page, "undo theme", `()=>document.querySelector('[data-prop=Theme]').value==='GlossyBlack'`)
+	wbnbWait(t, page, "undo theme", `()=>document.querySelector('[data-theme-choice=GlossyBlack]').getAttribute('aria-pressed')==='true' &&
+		document.querySelector('.wb-fd-work .wbf-window').dataset.skin==='GlossyBlack'`)
 	click("[data-fd=redo]")
-	page.MustEval(`()=>{
-		const sheet=document.querySelector('[data-fd=sheet]');
-		const r=sheet.getBoundingClientRect();
-		for(const [type,y] of [['CommandButton',16],['Timer',88]]){
-			const dataTransfer=new DataTransfer();
-			const tool=document.querySelector('[data-tool='+type+']');
-			tool.dispatchEvent(new DragEvent('dragstart',{dataTransfer,bubbles:true}));
-			sheet.dispatchEvent(new DragEvent('drop',{dataTransfer,bubbles:true,clientX:r.left+24,clientY:r.top+y}));
+	// drag places a tool with real mouse input so that its center is released at (x, y) of the window's client area.
+	drag := func(kind, name string, x, y float64) {
+		t.Helper()
+		tool := wbnbRoot + " [data-tool=" + kind + "]"
+		wbnbWait(t, page, kind+" tool is reachable", `()=>{
+			const tool=document.querySelector(`+wbnbJS(tool)+`);
+			if(!tool)return false;
+			tool.scrollIntoView({block:'nearest'});
+			const r=tool.getBoundingClientRect();
+			return tool.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+		}`)
+		at := page.MustEval(`(tool,x,y)=>{
+			const r=document.querySelector(tool).getBoundingClientRect();
+			const sheet=document.querySelector('[data-fd=sheet]'), s=sheet.getBoundingClientRect();
+			const z=s.width/sheet.offsetWidth;
+			return {fromX:r.left+r.width/2, fromY:r.top+r.height/2, toX:s.left+x*z, toY:s.top+y*z};
+		}`, tool, x, y)
+		to := proto.NewPoint(at.Get("toX").Num(), at.Get("toY").Num())
+		page.Mouse.MustMoveTo(at.Get("fromX").Num(), at.Get("fromY").Num()).MustDown(proto.InputMouseButtonLeft)
+		if err := page.Mouse.MoveLinear(to, 8); err != nil {
+			t.Fatal(err)
 		}
-	}`)
+		page.Mouse.MustUp(proto.InputMouseButtonLeft)
+		item := `.wb-fd-item[data-name=` + name + `]`
+		wbnbWait(t, page, name+" is placed", `()=>!!document.querySelector('`+item+`')`)
+		if off := page.MustEval(`(item,x,y)=>{
+			const e=document.querySelector(item);
+			return Math.max(Math.abs(e.offsetLeft+e.offsetWidth/2-x), Math.abs(e.offsetTop+e.offsetHeight/2-y));
+		}`, item, x, y).Num(); off > 8 {
+			t.Fatalf("%s lies %.1f px away from the drop point", name, off)
+		}
+	}
+	drag("CommandButton", "Command1", 85, 37)
+	drag("Timer", "Timer1", 61, 123)
 	wbnbWait(t, page, "two controls", `()=>document.querySelectorAll('.wb-fd-item').length===2`)
 	click("[data-fd=undo]")
 	wbnbWait(t, page, "timer removed", `()=>document.querySelectorAll('.wb-fd-item').length===1`)
@@ -80,12 +107,12 @@ func TestWasBasFormBrowser(t *testing.T) {
 	wbnbWait(t, page, "two forms with separate controls", `()=>document.querySelectorAll('.wb-fd-work .wbf-window').length===2 &&
 		!!document.querySelector('.wb-fd-work [data-form=Form2] [data-control=Text1]') &&
 		!!document.querySelector('.wb-fd-work [data-form=Form1] [data-control=Timer1]')`)
-	page.MustEval(`() => {
-		const picker=document.querySelector('[data-fd=windows]');
-		picker.selectedIndex=1;
-		picker.dispatchEvent(new Event('change'));
+	click(".wb-fd-wins [role=tab]:nth-of-type(2)")
+	wbnbWait(t, page, "second window is selected", `()=>{
+		const tab=document.querySelector('.wb-fd-wins [role=tab]:nth-of-type(2)');
+		return tab.getAttribute('aria-selected')==='true' && !!document.querySelector('[data-theme-choice=Futuristic][aria-pressed=true]');
 	}`)
-	click("[data-fd=remove]")
+	click("[data-fd=removeWindow]")
 	wbnbWait(t, page, "removing a window removes its widgets", `()=>!document.querySelector('.wb-fd-work [data-control=Text1]')`)
 	click("[data-fd=undo]")
 	click("[data-wb=run]")

@@ -97,7 +97,8 @@
                     dom.src = library.url(item.id, true);
                     dom.width = dom.height = 192;
                     dom.className = 'vd-mailer-sticker-image';
-                } else if (!String(node.attrs.src).startsWith('cid:')) dom.src = node.attrs.src;
+                } else if (/^(?:blob|data):/i.test(node.attrs.src)) dom.src = node.attrs.src;
+                else if (!String(node.attrs.src).startsWith('cid:')) dom.alt = node.attrs.alt || node.attrs.src;   // never fetched here
                 return { dom };
             },
             uploaded(file, previousIDs) {

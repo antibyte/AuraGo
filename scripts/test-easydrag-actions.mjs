@@ -40,7 +40,7 @@ for (const row of A.ROWS) {
 }
 assert.deepEqual(A.ROWS.filter(r => r.risk !== 'safe').map(r => r.id + ':' + r.risk), ['flow.delete:confirm', 'edit.cut:undoable', 'edit.delete:undoable']);
 assert.ok(Object.isFrozen(A.ROWS) && Object.isFrozen(A.ROWS[0]), 'the table is frozen');
-assert.deepEqual([...A.TOOLS.map(([tool, id]) => tool + ':' + id + ':' + A.row(id).glyph)], ['add:step.add_next:plus', 'connect:step.connect:link', 'test:step.test:flask', 'disable:step.toggle:eye-off', 'duplicate:edit.duplicate:copy', 'delete:edit.delete:trash'], 'the card tools and their glyphs');
+assert.deepEqual([...A.TOOLS.map(([tool, id]) => tool + ':' + id + ':' + A.row(id).glyph)], ['test:step.test:flask', 'disable:step.toggle:eye-off', 'duplicate:edit.duplicate:copy', 'connect:step.connect:link', 'delete:edit.delete:trash'], 'the card tools and their glyphs'); // design A2: "add" is the "+" on the output, "more" opens the step menu
 // the shortcuts the editor shows today, spelled canonically
 assert.deepEqual(['flow.save', 'flow.test', 'view.search', 'view.find_step', 'edit.undo', 'edit.redo', 'edit.delete', 'view.zoom_fit', 'view.zoom_reset', 'view.shortcuts', 'edit.auto_layout']
     .map(id => A.row(id).shortcut), ['Ctrl+S', 'Ctrl+Enter', 'Ctrl+K', 'Ctrl+F', 'Ctrl+Z', 'Ctrl+Shift+Z', 'Delete', 'Shift+1', 'Ctrl+0', '?', 'Alt+Shift+F']);

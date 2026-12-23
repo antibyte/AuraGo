@@ -101,7 +101,6 @@
             n.type = 'button';
             n.innerHTML = svg('plus', 14) + '<span></span>';
             n.lastChild.textContent = label('addHere');
-            n.title = label('addHere');
             n.setAttribute('aria-label', label('addHere'));
         });
         const bar = make('div', 'hpb-secbar');

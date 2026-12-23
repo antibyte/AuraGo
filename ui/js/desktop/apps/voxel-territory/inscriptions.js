@@ -147,7 +147,7 @@ function sheets(scene, texture, cols, rows, metal, coat, luminous = false) {
             }
         if (changed) refresh();
     }
-    return { add, refresh, sync };
+    return { add, refresh, sync, map: texture };
 }
 
 // Paste inside the glazing. Keep a single batch for all four editions,
@@ -188,6 +188,8 @@ export function inscriptions(w, scene, image, coat, newspapers) {
                     p.h,
                 );
         glass.refresh();
+        // The ray-traced level lets sunlight through them.
+        scene.userData.leaded = { map: glass.map, windows: w.cathedral.windows };
     }
     for (const room of w.rooms)
         for (const p of room.prints)

@@ -1,25 +1,16 @@
+// Mailer mailbox window: shell, state, list loading, the open conversation and the page lifecycle.
+// The parts of the window live in their own modules and talk to this file through inst.app.
 (function () {
     'use strict';
     const instances = new Map();
     const PAGE_SIZE = 40;
-    // Pure rendering helpers live in mailer-views.js (loaded before this file).
-    const safeMailHTML = (...args) => window.MailerViews.safeMailHTML(...args);
-    const displayName = value => window.MailerViews.displayName(value);
-    const parseSender = value => window.MailerViews.parseSender(value);
-    const formatDate = (value, timezone) => window.MailerViews.formatDate(value, timezone);
-    const formatBytes = size => window.MailerViews.formatBytes(size);
-    const avatar = (name, extraClass) => window.MailerViews.avatar(name, extraClass);
-    const emptyState = (options) => window.MailerViews.emptyState(esc, options);
-    const skeleton = rows => window.MailerViews.skeleton(rows);
-    function esc(value) {
-        return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-    }
-    function t(ctx, key, vars) {
-        return ctx.t('mailer.' + key, vars);
-    }
-    const iconSVG = name => window.MailerViews.iconSVG(name);
+    const VIEWS = ['inbox', 'all', 'starred', 'snoozed', 'drafts', 'outbox'];
+    const EVENT_PAUSE = 300;
 
-    function apiRoot() { return '/api/desktop/mailer'; }
+    const V = () => window.MailerViews;
+    const esc = value => V().esc(value);
+    const t = (ctx, key, vars) => V().t(ctx, key, vars);
+    const special = inst => inst.view === 'drafts' || inst.view === 'outbox';
 
     function responseItems(value, key) {
         if (Array.isArray(value)) return value;
@@ -27,257 +18,209 @@
         return value && Array.isArray(value[key]) ? value[key] : [];
     }
 
-    function localPrefs() {
-        try { return JSON.parse(localStorage.getItem('aurago.desktop.mailer.prefs') || '{}'); } catch (_) { return {}; }
+    // ---- window --------------------------------------------------------------------------------
+
+    function createInstance(host, windowId, ctx, prefs) {
+        return {
+            windowId, host, ctx, prefs, api: window.MailerAPI.create(ctx.api), state: null, folders: [],
+            threads: [], drafts: [], outbox: [], outboxDrafts: new Map(), outboxCursor: '', outboxHasMore: false, total: 0, nextCursor: '',
+            view: prefs.view, accountId: prefs.accountId, scopeAccountId: prefs.accountId, folderId: '',
+            query: '', filters: prefs.unreadOnly ? { unread: true } : {}, oldestFirst: false, remoteSearch: false, searchResult: null,
+            selected: new Set(), selectionAnchor: '', cursorId: '', bulkBusy: false,
+            activeThread: null, activeThreadData: null, readerError: false, expanded: new Map(), ruleRunsByMessage: Object.create(null), remoteImages: new Set(),
+            loadGeneration: 0, listScopeKey: '', placeKey: '', loading: true, showSkeleton: false, loadingMore: false, loadingRemote: false, loadError: null,
+            leaving: null, returned: null, newRows: null, arrived: 0, abort: null,
+            counts: null, countsMark: 0, sync: { state: 'idle', at: 0, reason: '' },
+            density: prefs.density, settingsTab: 'accounts', records: {}, shortcutReturnFocus: null,
+            readTimer: 0, refreshSoon: 0, sideSoon: 0, skeletonTimer: 0, refreshTimer: 0,
+            disposed: false, listeners: [], cleanups: [], eventHandler: null
+        };
     }
 
-    function savePrefs(prefs) {
-        try { localStorage.setItem('aurago.desktop.mailer.prefs', JSON.stringify(prefs)); } catch (_) {}
+    function shell(inst) {
+        const { ctx } = inst;
+        const label = key => esc(t(ctx, key));
+        const resizer = (which, key) => `<div class="vd-mailer-resizer" data-resizer="${which}" role="separator" aria-orientation="vertical" tabindex="0" aria-label="${label(key)}"></div>`;
+        return `<section class="vd-mailer ${ctx.readonly ? 'is-readonly' : ''}" data-mailer-app data-density="${esc(inst.density)}" data-rail="${esc(inst.prefs.rail)}" tabindex="-1" aria-label="${label('title')}">
+            <div class="vd-mailer-readonly-banner" data-readonly-banner hidden role="status">${label('readonly')}</div>
+            <div class="vd-mailer-workspace" data-mailer-workspace aria-busy="true">
+                <nav class="vd-mailer-folders" data-folder-nav aria-label="${label('folders')}">
+                    <div class="vd-mailer-rail-head" data-rail-head></div>
+                    <div class="vd-mailer-rail-scroll" data-rail-body></div>
+                    <div class="vd-mailer-rail-foot" data-rail-foot></div>
+                </nav>
+                ${resizer('side', 'resize_folder_panel')}
+                <section class="vd-mailer-list-panel" aria-label="${label('message_list')}">
+                    <header class="vd-mailer-list-head" data-list-head>
+                        <div class="vd-mailer-search" role="search" data-search-box></div>
+                        <div class="vd-mailer-list-title" data-list-title></div>
+                        <div class="vd-mailer-pills" data-list-pills></div>
+                    </header>
+                    <button type="button" class="vd-mailer-new-pill" data-new-mail hidden></button>
+                    <div class="vd-mailer-items" data-thread-list role="grid" tabindex="-1" aria-label="${label('message_list')}">
+                        <div data-list-rows role="rowgroup"></div>
+                        <div class="vd-mailer-list-footer" data-list-footer>
+                            <span data-list-count></span><span data-search-notice></span>
+                            <button type="button" class="vd-mailer-button" data-provider-search hidden>${label('search_provider')}</button>
+                            <button type="button" class="vd-mailer-button" data-load-more hidden>${label('load_more')}</button>
+                        </div>
+                    </div>
+                    <div class="vd-mailer-selection" data-bulk-tools hidden></div>
+                </section>
+                ${resizer('list', 'resize_message_panel')}
+                <section class="vd-mailer-reader" data-reader tabindex="-1" aria-label="${label('message_reader')}"></section>
+                <div class="vd-mailer-scrim" data-do="close-rail" hidden></div>
+            </div>
+            <button type="button" class="vd-mailer-fab" data-do="compose" data-compose title="${label('compose')}">${window.MailerIcons.icon('compose', 20)}<span>${label('compose')}</span></button>
+            <div class="vd-mailer-toasts"><div data-mail-toast></div><div class="vd-mailer-status" data-status role="status" aria-live="polite" hidden></div></div>
+            <div data-mail-layer></div>
+            <section class="vd-mailer-settings" data-settings hidden aria-label="${label('settings')}"></section>
+            <div class="vd-mailer-shortcuts" data-shortcuts hidden></div>
+        </section>`;
     }
 
     function render(host, windowId, ctx, launchContext) {
         dispose(windowId);
         if (launchContext && launchContext.compose) return window.MailerCompose.render(host, windowId, ctx, launchContext);
-        const inst = {
-            windowId, host, ctx, api: window.MailerAPI.create(ctx.api), state: null, folders: [], threads: [], drafts: [], outbox: [],
-            view: localPrefs().view || 'inbox', accountId: localPrefs().accountId || '', folderId: '', query: '', nextCursor: '', outboxCursor: '', outboxHasMore: false, loadingMore: false,
-            density: localPrefs().density === 'compact' ? 'compact' : 'comfortable', keyboardIndex: -1, pendingFocusThread: '', snoozing: false, shortcutReturnFocus: null,
-            selected: new Set(), activeThread: null, activeThreadData: null, ruleRunsByMessage: Object.create(null), loadGeneration: 0, searchTimer: 0, remoteSearch: false,
-            refreshTimer: 0, disposed: false, listeners: [], abort: null, remoteImages: new Set(), inlineImageURLs: new Set(), readerRenderGeneration: 0, readerAbort: null, selectedLabel: '',
-            resizeState: null, settingsTab: 'accounts', records: {}, eventHandler: null, footerMessage: '',
-            filters: {}, oldestFirst: false, selectionAnchor: '', listScopeKey: '', listPaint: { value: '' }, readerPaint: { value: '' }
-        };
-        inst.workflow = window.MailerWorkflow.create({
-            t, esc, clamp, savePrefs, localPrefs, localDateTime, openCompose, runOneAction, openThread,
-            selectedReadOnly, showError, setStatus, refreshCurrent, loadCurrent, paintList, iconSVG, selectedHasCapability, hasMutableSelection
-        });
-        inst.settings = window.MailerSettings.create(inst, {
-            esc, t, responseItems, accountSettingsRecord, showError, setStatus, reloadState, refreshCurrent, localDateTime
-        });
+        const inst = createInstance(host, windowId, ctx, window.MailerWorkflow.readPrefs());
+        const showSettings = !!launchContext?.showSettings;
+        if (launchContext) {
+            if (VIEWS.includes(launchContext.view)) inst.view = launchContext.view;
+            delete launchContext.showSettings;
+            delete launchContext.view;
+        }
         instances.set(windowId, inst);
-        host.innerHTML = `<section class="vd-mailer ${ctx.readonly ? 'is-readonly' : ''}" data-mailer-app data-density="${esc(inst.density)}" tabindex="-1">
-            <header class="vd-mailer-topbar"><div class="vd-mailer-brand"><span class="vd-mailer-logo" aria-hidden="true">${ctx.iconMarkup ? ctx.iconMarkup('mail', '✉', 'vd-mailer-logo-icon', 24) : '✉'}</span><div class="vd-mailer-brand-text"><p class="vd-mailer-eyebrow">AuraGo Desktop</p><h1>Mailer</h1></div></div>
-                <label class="vd-mailer-account-picker"><span>${esc(t(ctx, 'account'))}</span><select data-account-picker aria-label="${esc(t(ctx, 'account'))}"></select></label>
-                <div class="vd-mailer-search" role="search"><span aria-hidden="true">${iconSVG('search')}</span><input type="search" data-search placeholder="${esc(t(ctx, 'search_placeholder'))}" aria-label="${esc(t(ctx, 'search'))}" autocomplete="off"><button type="button" data-clear-search aria-label="${esc(t(ctx, 'clear_search'))}" hidden>×</button><button type="button" data-toggle-filters aria-expanded="false" title="${esc(t(ctx, 'filter_title'))}" aria-label="${esc(t(ctx, 'filter_title'))}">${iconSVG('filter')}</button></div>
-                <div class="vd-mailer-top-actions"><button type="button" class="vd-mailer-button" data-provider-search hidden>${esc(t(ctx, 'search_provider'))}</button><button type="button" class="vd-mailer-button" data-refresh aria-label="${esc(t(ctx, 'refresh'))}" title="${esc(t(ctx, 'refresh'))}">${iconSVG('refresh')}</button><button type="button" class="vd-mailer-button" data-open-shortcuts aria-label="${esc(t(ctx, 'shortcuts_title'))}" title="${esc(t(ctx, 'shortcuts_title'))}">${iconSVG('help')}</button><button type="button" class="vd-mailer-button" data-open-settings>${esc(t(ctx, 'settings'))}</button><button type="button" class="vd-mailer-button vd-mailer-primary" data-compose><span>${iconSVG('compose')}</span>${esc(t(ctx, 'compose'))}</button></div>
-            </header>
-            ${inst.workflow.searchPanel(inst)}
-            <div class="vd-mailer-readonly-banner" data-readonly-banner hidden role="status">${esc(t(ctx, 'readonly'))}</div>
-            <div class="vd-mailer-workspace" data-mailer-workspace aria-busy="true">
-                <nav class="vd-mailer-folders" data-folder-nav aria-label="${esc(t(ctx, 'folders'))}"></nav>
-                <div class="vd-mailer-resizer" data-resizer="side" role="separator" aria-orientation="vertical" tabindex="0" aria-label="${esc(t(ctx, 'resize_folder_panel'))}"></div>
-                <section class="vd-mailer-list-panel" aria-label="${esc(t(ctx, 'message_list'))}">
-                    ${inst.workflow.listToolbar(inst)}
-                    <div class="vd-mailer-items" data-thread-list aria-live="polite"></div>
-                    <div class="vd-mailer-list-footer"><span data-search-notice></span><span data-list-count></span><button type="button" class="vd-mailer-button" data-load-more hidden>${esc(t(ctx, 'load_more'))}</button></div>
-                </section>
-                <div class="vd-mailer-resizer" data-resizer="list" role="separator" aria-orientation="vertical" tabindex="0" aria-label="${esc(t(ctx, 'resize_message_panel'))}"></div>
-                <section class="vd-mailer-reader" data-reader aria-label="${esc(t(ctx, 'message_reader'))}"><div class="vd-mailer-empty-reader"><span class="vd-mailer-empty-badge" aria-hidden="true">✉</span><p>${esc(t(ctx, 'select_message'))}</p></div></section>
-            </div>
-            <div class="vd-mailer-status" data-status role="status" aria-live="polite"></div>
-            <section class="vd-mailer-settings" data-settings hidden aria-label="${esc(t(ctx, 'settings'))}"></section>
-            <div class="vd-mailer-shortcuts" data-shortcuts hidden></div>
-        </section>`;
+        inst.app = controller(inst);
+        inst.workflow = window.MailerWorkflow.create(inst);
+        inst.settings = window.MailerSettings.create(inst, {
+            esc, t, responseItems, accountSettingsRecord, showError, setStatus, reloadState, refreshCurrent: refresh, localDateTime
+        });
+        host.innerHTML = shell(inst);
         inst.mailerRoot = host.querySelector('[data-mailer-app]');
-        bind(inst);
+        mountParts(inst);
+        bindShell(inst);
+        inst.settings.bind();
         inst.workflow.syncDensity(inst);
         // A newly opened window owns the keyboard, so shortcuts work without
         // an extra click. tabindex="-1" keeps the root out of the tab order.
         inst.mailerRoot.focus({ preventScroll: true });
         inst.workflow.restoreSizes(inst);
         subscribe(inst);
-        const showSettings = !!launchContext?.showSettings;
-        if (launchContext) delete launchContext.showSettings;
         loadState(inst).then(() => showSettings && !inst.disposed ? inst.settings.show() : undefined).catch(error => errorState(inst, error));
         inst.refreshTimer = setInterval(() => {
-            if (!document.hidden && !inst.disposed && !host.closest('.vd-window')?.classList.contains('minimized')) refreshCurrent(inst, true);
+            if (!document.hidden && !inst.disposed && !host.closest('.vd-window')?.classList.contains('minimized')) refresh(inst, true);
         }, 90000);
+        window.MailerSessionActions.registerMailbox(ctx, windowId, inst);
         ctx.registerWindowCleanup?.(windowId, () => dispose(windowId));
         return inst;
     }
 
-    function bind(inst) {
-        const host = inst.host;
-        const listen = (target, type, handler, options) => { target.addEventListener(type, handler, options); inst.listeners.push([target, type, handler, options]); };
-        listen(host, 'input', event => {
-            if (event.target.matches('[data-filter-form] input[type="date"]')) {
-                event.target.form.elements.through.setCustomValidity('');
-            }
-            if (!event.target.matches('[data-search]')) return;
-            inst.query = event.target.value.trim();
-            if (!inst.query) inst.remoteSearch = false;
-            inst.workflow.syncFilters(inst);
-            syncProviderSearchButton(inst);
-            clearTimeout(inst.searchTimer);
-            inst.searchTimer = setTimeout(() => loadCurrent(inst), 260);
+    function mountParts(inst) {
+        const { host } = inst;
+        inst.hooks = window.MailerWorkflow.createHooks(host);
+        inst.paint = window.MailerWorkflow.createPainters(inst);
+        inst.layer = window.MailerPopover.createLayer(inst);
+        inst.queue = window.MailerQueue.create({
+            send: (id, action) => inst.api.action(id, action),
+            unload: (id, action) => { const { url, init } = inst.api.actionRequest(id, action); fetch(url, init).catch(() => {}); },
+            leave: (batch, entries) => inst.actions.leave(batch, entries),
+            back: (batch, entries) => inst.actions.back(batch, entries),
+            settled: (batch, failed) => inst.actions.settled(batch, failed),
+            show: batch => { if (!inst.disposed) inst.toast.show(toastView(inst, batch)); },
+            hide: () => { if (!inst.disposed) hideToast(inst); }
         });
-        listen(host, 'submit', event => {
-            if (!event.target.matches('[data-filter-form]')) return;
+        inst.toast = window.MailerFeedback.createToast(host.querySelector('[data-mail-toast]'), {
+            undoLabel: t(inst.ctx, 'undo'),
+            onUndo: () => inst.queue.undo(),
+            onPause: reason => inst.queue.pause(reason), onResume: reason => inst.queue.resume(reason)
+        });
+        inst.actions = window.MailerActions.create(inst);
+        inst.home = window.MailerHome.mount(inst);
+        inst.rail = window.MailerRail.mount(inst);
+        inst.palette = window.MailerPalette.mount(inst);
+        inst.list = window.MailerList.mount(inst);
+        inst.reader = window.MailerReader.mount(inst);
+        inst.inline = window.MailerInlineReply.mount(inst);
+        inst.gestures = window.MailerGestures.mount(inst);
+    }
+
+    function listen(inst, target, type, handler) {
+        target.addEventListener(type, handler);
+        inst.listeners.push([target, type, handler]);
+    }
+
+    function bindShell(inst) {
+        const { hooks } = inst;
+        hooks.on('click', '[data-compose]', () => openCompose(inst));
+        hooks.on('click', '[data-do="compose"]', () => openCompose(inst));
+        hooks.on('click', '[data-open-shortcuts]', () => inst.workflow.openShortcuts(inst));
+        hooks.on('click', '[data-close-shortcuts]', () => inst.workflow.closeShortcuts(inst));
+        hooks.on('click', '[data-shortcuts]', (event, node) => event.target === node ? inst.workflow.closeShortcuts(inst) : false);
+        hooks.on('pointerdown', '[data-resizer]', (event, node) => inst.workflow.startResize(inst, event, node.dataset.resizer));
+        hooks.on('keydown', '[data-resizer]', (event, node) => {
+            if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return false;
             event.preventDefault();
-            inst.workflow.applyFilters(inst, event.target);
+            inst.workflow.resizeKeyboard(inst, node.dataset.resizer, event.key === 'ArrowRight' ? 24 : -24);
         });
-        listen(host, 'change', event => {
-            if (event.target.matches('[data-account-picker]')) {
-                inst.accountId = event.target.value;
-                if (inst.view === 'folder') { inst.view = 'inbox'; inst.folderId = ''; }
-                changeMailbox(inst);
-            }
-            if (event.target.matches('[data-sort]')) {
-                inst.oldestFirst = event.target.value === 'oldest';
-                loadCurrent(inst);
-            }
-            if (event.target.matches('[data-select-all]') && !inst.state.readonly && !inst.bulkBusy) {
-                inst.selectionAnchor = '';
-                inst.selected = new Set(event.target.checked ? inst.threads.map(item => item.id) : []);
-                paintList(inst);
-            }
-            if (event.target.matches('[data-move-folder]') && event.target.value) runBulkAction(inst, 'move', { destination_folder_id: event.target.value });
-            if (event.target.matches('[data-label-select]') && event.target.value) runBulkAction(inst, 'label_add', { label_id: event.target.value });
-        });
-        listen(host, 'click', event => {
-            if (event.target.matches('[data-shortcuts]')) { inst.workflow.closeShortcuts(inst); return; }
-            if (event.target.closest('[data-open-shortcuts]')) { inst.workflow.openShortcuts(inst); return; }
-            if (event.target.closest('[data-close-shortcuts]')) { inst.workflow.closeShortcuts(inst); return; }
-            if (event.target.closest('[data-density-toggle]')) { inst.workflow.toggleDensity(inst); return; }
-            const preset = event.target.closest('[data-snooze-preset]');
-            if (preset) { inst.workflow.submitSnooze(inst, inst.workflow.snoozePresetDate(preset.dataset.snoozePreset).toISOString()); return; }
-            const view = event.target.closest('[data-view]');
-            if (inst.workflow.filterClick(inst, event)) return;
-            const folder = event.target.closest('[data-folder-id]');
-            if (view || folder) {
-                inst.view = view ? view.dataset.view : 'folder';
-                inst.folderId = folder?.dataset.folderId || '';
-                inst.accountId = (view || folder).dataset.accountId || '';
-                inst.selectedLabel = view?.dataset.labelId || '';
-                changeMailbox(inst);
-                return;
-            }
-            const toggle = event.target.closest('[data-select-thread]');
-            if (toggle) { inst.workflow.toggleSelection(inst, toggle.value, event.shiftKey); return; }
-            if (event.target.closest('.vd-mailer-thread-check')) return;
-            const star = event.target.closest('[data-star-thread]');
-            if (star) { event.stopPropagation(); runOneAction(inst, star.dataset.starThread, star.getAttribute('aria-pressed') === 'true' ? 'unstar' : 'star'); return; }
-            const item = event.target.closest('[data-thread-id]');
-            if (item) { openThread(inst, item.dataset.threadId); return; }
-            const action = event.target.closest('[data-action]');
-            if (action) { runToolbarAction(inst, action.dataset.action); return; }
-            if (event.target.closest('[data-refresh]')) { refreshCurrent(inst, false); return; }
-            if (event.target.closest('[data-provider-search]')) { inst.remoteSearch = !inst.remoteSearch; syncProviderSearchButton(inst); loadCurrent(inst); return; }
-            if (event.target.closest('[data-compose]')) { openCompose(inst); return; }
-            if (event.target.closest('[data-open-settings]')) { inst.settings.show(); return; }
-            if (event.target.closest('[data-settings-close]')) { host.querySelector('[data-settings]').hidden = true; return; }
-            const settingTab = event.target.closest('[data-setting-tab]');
-            if (settingTab) { inst.settingsTab = settingTab.dataset.settingTab; inst.settings.paint(); return; }
-            if (event.target.closest('[data-create-folder]')) { inst.settings.createFolder(event.target.closest('[data-create-folder]').dataset.createFolder); return; }
-            if (event.target.closest('[data-cancel-account-form]')) { inst.settings.paint(); return; }
-            if (event.target.closest('[data-load-more]')) { if ((inst.view === 'outbox' ? inst.outboxHasMore : inst.nextCursor) && !inst.loadingMore) loadCurrent(inst, true); return; }
-            const remoteImages = event.target.closest('[data-load-images]');
-            if (remoteImages) { inst.remoteImages.add(inst.activeThread); paintReader(inst); return; }
-            if (event.target.closest('[data-reader-back]')) { resetReader(inst); paintList(inst); return; }
-            if (event.target.closest('[data-remove-label]')) { const button = event.target.closest('[data-remove-label]'); runOneAction(inst, inst.activeThread, 'label_remove', { label_id: button.dataset.removeLabel }); return; }
-            if (event.target.closest('[data-reader-action]')) { const button = event.target.closest('[data-reader-action]'); readerAction(inst, button.dataset.readerAction, button); return; }
-            if (event.target.closest('[data-eml]')) { const message = findMessage(inst, event.target.closest('[data-eml]').dataset.eml); if (message) window.open(inst.api.emlURL(message.id), '_blank', 'noopener'); return; }
-            const retryRuleRuns = event.target.closest('[data-retry-rule-runs]');
-            if (retryRuleRuns) { loadRuleRuns(inst, inst.activeThread, [findMessage(inst, retryRuleRuns.dataset.retryRuleRuns)].filter(Boolean)); return; }
-            const retryRuleRun = event.target.closest('[data-retry-rule-run]');
-            if (retryRuleRun) { retryMessageRule(inst, retryRuleRun.dataset.messageId, retryRuleRun.dataset.retryRuleRun, retryRuleRun.dataset.runStatus); return; }
-            if (event.target.closest('[data-retry]')) { retryOutbox(inst, event.target.closest('[data-retry]').dataset.retry); return; }
-            if (event.target.closest('[data-cancel-send]')) { cancelOutbox(inst, event.target.closest('[data-cancel-send]').dataset.cancelSend); return; }
-            if (event.target.closest('[data-connect-source]')) { inst.settings.connectSource(event.target.closest('[data-connect-source]').dataset.connectSource); return; }
-            if (event.target.closest('[data-disconnect-account]')) { inst.settings.disconnectAccount(event.target.closest('[data-disconnect-account]').dataset.disconnectAccount); return; }
-            if (event.target.closest('[data-test-account]')) { inst.settings.testAccount(event.target.closest('[data-test-account]').dataset.testAccount, event.target.closest('[data-test-account]').dataset.direction); return; }
-            if (event.target.closest('[data-add-account]')) { inst.settings.paintAccountForm(event.target.closest('[data-add-account]').dataset.type); return; }
-            if (event.target.closest('[data-save-account]')) { inst.settings.saveAccountForm(); return; }
-            if (event.target.closest('[data-enable-app]')) { inst.settings.toggleEnabled(event.target.closest('[data-enable-app]').checked); return; }
-            if (event.target.closest('[data-save-record]')) { inst.settings.saveRecord(); return; }
-            if (event.target.closest('[data-delete-record]')) { inst.settings.deleteRecord(event.target.closest('[data-delete-record]').dataset.deleteRecord); return; }
-            if (event.target.closest('[data-create-record]')) { inst.settings.editRecord(event.target.closest('[data-create-record]').dataset.createRecord); return; }
-            if (event.target.closest('[data-edit-record]')) { inst.settings.editRecord(event.target.closest('[data-edit-record]').dataset.editRecord); return; }
-            if (event.target.closest('[data-edit-draft]')) {
-                const draft = inst.drafts.find(item => item.id === event.target.closest('[data-edit-draft]').dataset.editDraft);
-                if (draft) openCompose(inst, { draft, accountId: draft.account_id });
-                return;
-            }
-            if (event.target.closest('[data-rule-preview]')) { inst.settings.previewRule(); return; }
-            if (event.target.closest('[data-rule-apply]')) { inst.settings.applyRule(); return; }
-            if (event.target.closest('[data-rule-enabled]')) { inst.settings.toggleRule(event.target.closest('[data-rule-enabled]').dataset.ruleEnabled, event.target.closest('[data-rule-enabled]').checked); return; }
-            if (event.target.closest('[data-snooze-submit]')) { inst.workflow.submitSnooze(inst); return; }
-            if (event.target.closest('[data-close-snooze]')) { inst.workflow.closeSnooze(inst); return; }
-        });
-        listen(host, 'keydown', event => {
-            const separator = event.target.closest('[data-resizer]');
-            if (separator && ['ArrowLeft', 'ArrowRight'].includes(event.key)) {
-                event.preventDefault(); inst.workflow.resizeKeyboard(inst, separator.dataset.resizer, event.key === 'ArrowRight' ? 24 : -24); return;
-            }
-            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') { event.preventDefault(); host.querySelector('[data-search]').focus(); return; }
+        hooks.on('keydown', '[data-mailer-app]', event => {
             if (event.key === 'Escape' && inst.workflow.shortcutEscape(inst)) { event.preventDefault(); return; }
-            const row = event.target.closest('[data-thread-id]');
-            if (row && ['Enter', ' '].includes(event.key) && !event.target.closest('button,input,a,select')) { event.preventDefault(); openThread(inst, row.dataset.threadId); return; }
             inst.workflow.shortcutKey(inst, event);
         });
-        for (const handle of host.querySelectorAll('[data-resizer]')) {
-            listen(handle, 'pointerdown', event => inst.workflow.startResize(inst, event, handle.dataset.resizer));
-        }
+        const unload = () => inst.queue.flushUnload();
+        window.addEventListener('pagehide', unload);
+        inst.stopUnload = () => window.removeEventListener('pagehide', unload);
+        listen(inst, window, 'pageshow', event => { if (event.persisted) { inst.queue.reset(); refresh(inst, true); } });
+        // Phones may kill a hidden page without pagehide, so everything leaves at once there.
+        listen(inst, document, 'visibilitychange', () => {
+            if (document.hidden && window.matchMedia('(pointer: coarse)').matches) inst.queue.commit({ all: true });
+        });
     }
 
-    function resetReader(inst) {
-        clearInlineImages(inst);
-        inst.activeThread = null;
-        inst.activeThreadData = null;
-        inst.mailerRoot.classList.remove('has-active-reader');
-        repaintStable(inst.host.querySelector('[data-reader]'), `<div class="vd-mailer-empty-reader"><span class="vd-mailer-empty-badge" aria-hidden="true">✉</span><p>${esc(t(inst.ctx, 'select_message'))}</p></div>`, inst.readerPaint);
+    function toastView(inst, batch) {
+        const count = batch.entries.length;
+        const folder = (inst.state.folders || []).find(item => item.id === batch.payload.destination_folder_id);
+        return {
+            text: V().tn(inst.ctx, 'toast_' + batch.kind, count, {
+                count, folder: V().folderName(inst.ctx, folder, inst.state.folders),
+                time: batch.payload.until ? V().formatDate(batch.payload.until, inst.state.timezone) : ''
+            }),
+            left: batch.left, total: window.MailerQueue.WINDOW_MS, paused: batch.paused
+        };
     }
 
-    async function changeMailbox(inst) {
-        inst.remoteSearch = false;
-        inst.host.querySelector('[data-account-picker]').value = inst.accountId;
-        if (inst.view !== 'folder') savePrefs(Object.assign(localPrefs(), { accountId: inst.accountId, view: inst.view }));
-        await loadFolders(inst);
-        if (inst.disposed) return;
-        paintFolders(inst);
-        paintMoveLabels(inst);
-        loadCurrent(inst);
+    function hideToast(inst) {
+        const focused = inst.toast.contains(document.activeElement);
+        inst.toast.hide();
+        if (focused) inst.list.focusCursor();
     }
 
-    async function loadState(inst) {
-        const response = await inst.api.state();
-        if (inst.disposed) return;
-        inst.state = response;
-        inst.state.accounts = response.accounts || [];
-        inst.state.sources = response.sources || [];
-        inst.state.account_settings = response.account_settings || {};
-        for (const account of inst.state.accounts) Object.assign(account, accountSettingsRecord(inst.state, account.id));
-        inst.state.folders = response.folders || [];
-        inst.state.labels = normalizeLabels(response.labels || inst.state.folders.filter(folder => folder.kind === 'label'));
-        inst.state.readonly = !!(inst.ctx.readonly || response.readonly);
-        inst.host.querySelector('[data-compose]').disabled = inst.state.readonly;
-        inst.host.querySelector('[data-readonly-banner]').hidden = !inst.state.readonly;
-        paintAccountPicker(inst);
-        paintFolders(inst);
-        paintMoveLabels(inst);
-        await loadFolders(inst);
-        paintFolders(inst);
-        await loadCurrent(inst);
+    function controller(inst) {
+        return {
+            can: (item, capability) => canThreadCapability(inst, item, capability),
+            accountOf: item => accountForThread(inst, item),
+            identity: item => threadIdentity(inst, item),
+            notice: (text, options) => notice(inst, text, options),
+            showError: error => showError(inst, error),
+            folderUnread: (accountId, folderId) => folderUnread(inst, accountId, folderId),
+            inboxUnread: () => inboxUnread(inst),
+            providerEligible: query => providerSearchEligible(inst, query),
+            reloadSide: () => loadSide(inst),
+            openThread: (threadId, options) => openThread(inst, threadId, options),
+            closeReader: options => closeReader(inst, options),
+            step: delta => step(inst, delta),
+            changeMailbox: options => changeMailbox(inst, options),
+            search: patch => search(inst, patch),
+            loadCurrent: append => loadCurrent(inst, append),
+            refresh: quiet => refresh(inst, quiet),
+            scheduleRefresh: ms => scheduleRefresh(inst, ms),
+            openCompose: options => openCompose(inst, options),
+            composeOptions: options => composeOptions(inst, options),
+            retryOutbox: id => retryOutbox(inst, id),
+            cancelOutbox: id => cancelOutbox(inst, id)
+        };
     }
 
-    function paintAccountPicker(inst) {
-        const select = inst.host.querySelector('[data-account-picker]');
-        const accounts = inst.state.accounts || [];
-        if (inst.accountId && !accounts.some(account => account.id === inst.accountId)) inst.accountId = '';
-        select.innerHTML = `<option value="">${esc(t(inst.ctx, 'all_accounts'))}</option>` + accounts.map(account => `<option value="${esc(account.id)}" ${account.id === inst.accountId ? 'selected' : ''}>${esc(account.name || account.address)}</option>`).join('');
-    }
-
-    async function loadFolders(inst) {
-        if (!inst.state) return;
-        if (inst.accountId && !inst.state.folders.some(folder => folder.account_id === inst.accountId)) {
-            const accountId = inst.accountId;
-            try {
-                const fetched = responseItems(await inst.api.request('/accounts/' + encodeURIComponent(accountId) + '/folders'), 'folders');
-                inst.state.folders = inst.state.folders.filter(folder => folder.account_id !== accountId).concat(fetched);
-            } catch (_) { /* keep the folders already known */ }
-        }
-        inst.folders = inst.state.folders.filter(folder => !inst.accountId || folder.account_id === inst.accountId);
-    }
+    // ---- state and counters --------------------------------------------------------------------
 
     function normalizeLabels(labels) {
         return (labels || []).map(label => Object.assign({}, label, {
@@ -286,51 +229,152 @@
         }));
     }
 
-    function paintFolders(inst) {
-        const root = inst.host.querySelector('[data-folder-nav]');
-        const count = kind => inst.state.folders.filter(folder => folder.kind === kind)
-            .reduce((sum, folder) => sum + (Number(folder.unread_count) || 0), 0);
-        const inboxCount = accountId => {
-            const found = inst.state.folders.find(folder => folder.account_id === accountId && folder.kind === 'inbox');
-            return found && Number(found.unread_count) ? `<small>${Number(found.unread_count)}</small>` : '';
-        };
-        const views = [
-            ['inbox', 'inbox', count('inbox')], ['all', 'all_mail', ''], ['unread', 'unread', ''], ['starred', 'starred', ''], ['snoozed', 'snoozed', ''],
-            ['drafts', 'drafts', String(inst.drafts.length || '')], ['outbox', 'outbox', String(inst.outbox.filter(item => ['scheduled', 'sending', 'unknown', 'failed'].includes(item.status)).length || '')]
-        ];
-        root.innerHTML = `<div class="vd-mailer-folder-group"><p>${esc(t(inst.ctx, 'mailboxes'))}</p>${views.map(([id, label, badge]) => `<button type="button" data-view="${id}" class="vd-mailer-folder ${inst.view === id && !inst.accountId ? 'is-active' : ''}" aria-current="${inst.view === id && !inst.accountId ? 'page' : 'false'}"><span class="vd-mailer-folder-icon" aria-hidden="true">${folderGlyph(id)}</span><span>${esc(t(inst.ctx, label))}</span>${badge ? `<small>${esc(badge)}</small>` : ''}</button>`).join('')}</div>
-            <div class="vd-mailer-folder-group"><p>${esc(t(inst.ctx, 'accounts'))}</p>${(inst.state.accounts || []).map(account => `<div class="vd-mailer-account-folder-set"><p class="vd-mailer-account-label">${esc(account.name || account.address)}</p><button type="button" data-view="inbox" data-account-id="${esc(account.id)}" class="vd-mailer-folder ${account.id === inst.accountId && inst.view === 'inbox' ? 'is-active' : ''}"><span class="vd-mailer-folder-icon" aria-hidden="true">${folderGlyph('inbox')}</span><span>${esc(t(inst.ctx, 'inbox'))}</span>${inboxCount(account.id)}</button>${inst.state.folders.filter(folder => folder.account_id === account.id && folder.kind !== 'inbox').map(folder => `<button type="button" data-folder-id="${esc(folder.id)}" data-account-id="${esc(folder.account_id)}" class="vd-mailer-folder vd-mailer-subfolder ${inst.view === 'folder' && folder.id === inst.folderId ? 'is-active' : ''}"><span class="vd-mailer-folder-icon" aria-hidden="true">${folderGlyph(folder.kind)}</span><span>${esc(folder.name)}</span>${Number(folder.unread_count) ? `<small>${Number(folder.unread_count)}</small>` : ''}</button>`).join('')}${account.capabilities?.includes('folders_create') && !inst.state.readonly && !account.read_only ? `<button type="button" class="vd-mailer-new-folder" data-create-folder="${esc(account.id)}">＋ ${esc(t(inst.ctx, 'new_folder'))}</button>` : ''}</div>`).join('')}</div>
-            ${labelsForAccount(inst).length ? `<div class="vd-mailer-folder-group"><p>${esc(t(inst.ctx, 'labels'))}</p>${labelsForAccount(inst).map(label => `<button type="button" data-folder-id="${esc(label.folder_id)}" data-account-id="${esc(label.account_id)}" class="vd-mailer-folder vd-mailer-subfolder"><span class="vd-mailer-label-dot" style="--label-color:${safeColor(label.color)}"></span><span>${esc(label.name || label.id)}</span></button>`).join('')}</div>` : ''}`;
+    function accountSettingsRecord(state, accountId) {
+        const value = state.account_settings || {};
+        const record = Array.isArray(value) ? value.find(item => item.account_id === accountId) : value[accountId];
+        return { disabled: !!record?.disabled, read_only: !!record?.read_only, agent_access: !!record?.agent_access, signature_id: record?.signature_id || '', folder_map: Object.assign({}, record?.folder_map || {}) };
     }
 
-    function folderGlyph(kind) {
-        return iconSVG(({ all: 'all', unread: 'unread', starred: 'star', inbox: 'inbox', sent: 'outbox', drafts: 'drafts', archive: 'archive', trash: 'trash', junk: 'junk', spam: 'junk', snoozed: 'snooze', label: 'label' })[kind] || 'folder');
+    // mark: queue.mark() taken before the request, so counters know which moves the server had seen.
+    function applyState(inst, response, mark) {
+        const state = inst.state = response;
+        state.accounts = response.accounts || [];
+        state.sources = response.sources || [];
+        state.account_settings = response.account_settings || {};
+        for (const account of state.accounts) Object.assign(account, accountSettingsRecord(state, account.id));
+        state.folders = response.folders || [];
+        state.labels = normalizeLabels(response.labels || state.folders.filter(folder => folder.kind === 'label'));
+        state.readonly = !!(inst.ctx.readonly || response.readonly);
+        inst.counts = response.counts || null;
+        inst.countsMark = mark;
+        window.MailerViews.rememberAccounts?.(state.accounts);
+        window.MailerViews.rememberLabels?.(state.folders.concat(state.labels));
+        const known = id => !id || state.accounts.some(account => account.id === id);
+        if (!known(inst.scopeAccountId)) inst.scopeAccountId = '';
+        if (!known(inst.accountId)) inst.accountId = inst.scopeAccountId;
+        inst.mailerRoot.classList.toggle('is-readonly', state.readonly);
+        inst.host.querySelector('[data-readonly-banner]').hidden = !state.readonly;
+        inst.host.querySelector('[data-do="compose"]').disabled = state.readonly;
     }
 
-    function safeColor(value) { return /^#[0-9a-f]{3,8}$/i.test(String(value || '')) ? value : '#8d9bb0'; }
-
-    function labelsForAccount(inst) {
-        return inst.accountId ? (inst.state.labels || []).filter(label => String(label.account_id) === String(inst.accountId)) : [];
+    async function loadFolders(inst) {
+        if (!inst.state) return;
+        const accountId = inst.accountId;
+        if (accountId && !inst.state.folders.some(folder => folder.account_id === accountId)) {
+            try {
+                const fetched = responseItems(await inst.api.request('/accounts/' + encodeURIComponent(accountId) + '/folders'), 'folders');
+                inst.state.folders = inst.state.folders.filter(folder => folder.account_id !== accountId).concat(fetched);
+            } catch (_) { /* keep the folders already known */ }
+        }
+        inst.folders = inst.state.folders.filter(folder => !inst.accountId || folder.account_id === inst.accountId);
     }
 
-    function paintMoveLabels(inst) {
-        const move = inst.host.querySelector('[data-move-folder]');
-        move.innerHTML = `<option value="">${esc(t(inst.ctx, 'move_to'))}</option>` + inst.folders.map(folder => `<option data-account-id="${esc(folder.account_id)}" value="${esc(folder.id)}">${esc(folder.name)}</option>`).join('');
-        const labels = inst.host.querySelector('[data-label-select]');
-        const available = labelsForAccount(inst);
-        labels.disabled = !inst.accountId || inst.state.readonly;
-        labels.title = inst.accountId ? '' : t(inst.ctx, 'select_account');
-        labels.innerHTML = `<option value="">${esc(t(inst.ctx, 'add_label'))}</option>` + available.map(label => `<option value="${esc(label.id || label.name)}">${esc(label.name || label.id)}</option>`).join('');
+    async function fetchState(inst) {
+        const mark = inst.queue.mark();
+        const response = await inst.api.state();
+        if (inst.disposed) return false;
+        applyState(inst, response, mark);
+        await loadFolders(inst);
+        return !inst.disposed;
+    }
+
+    function paintState(inst) {
+        inst.paint.now('rail');
+        inst.paint.now('foot');
+        inst.paint.invalidate('head', 'palette', 'selection', 'reader');
+    }
+
+    async function loadState(inst) {
+        setSync(inst, 'busy');
+        if (!await fetchState(inst)) return;
+        paintState(inst);
+        await loadCurrent(inst);
+        loadSide(inst);
+    }
+
+    async function loadCounts(inst) {
+        try {
+            if (await fetchState(inst)) { paintState(inst); inst.paint.invalidate('list'); }
+        } catch (_) { if (!inst.disposed) setSync(inst, 'error', 'load_failed'); }
+    }
+
+    // Used by the settings: read everything again and show it.
+    async function reloadState(inst) {
+        if (!await fetchState(inst)) return;
+        paintState(inst);
+        if (!inst.host.querySelector('[data-settings]').hidden) await inst.settings.paint();
+        await loadCurrent(inst);
+    }
+
+    // Drafts and outbox are read quietly for their counters.
+    async function loadSide(inst) {
+        try {
+            const [drafts, outbox] = await Promise.all([inst.api.drafts(), inst.api.outbox({ limit: 50 })]);
+            if (inst.disposed) return;
+            if (inst.view !== 'drafts') inst.drafts = responseItems(drafts, 'drafts');
+            if (inst.view !== 'outbox') inst.outbox = responseItems(outbox, 'items');
+            inst.paint.invalidate('rail', 'home');
+        } catch (_) { /* the counters stay as they are */ }
+    }
+
+    function unreadGone(inst, matches) {
+        return inst.queue.outstanding(inst.countsMark)
+            .filter(({ entry, batch }) => entry.item.unread && batch.kind !== 'unsnooze' && matches(entry.item)).length;
+    }
+
+    function folderUnread(inst, accountId, folderId) {
+        const value = inst.counts?.folders?.[accountId]?.[folderId];
+        if (value == null) return null;
+        return Math.max(0, Number(value) - unreadGone(inst, item => item.folder_id === folderId));
+    }
+
+    function inboxUnread(inst) {
+        const value = inst.counts?.inbox_unread;
+        if (value == null) return null;
+        const inboxes = new Set((inst.state.folders || []).filter(folder => folder.kind === 'inbox').map(folder => folder.id));
+        return Math.max(0, Number(value) - unreadGone(inst, item => inboxes.has(item.folder_id)));
+    }
+
+    function setSync(inst, state, reason) {
+        inst.sync = { state, at: state === 'ok' ? Date.now() : inst.sync.at, reason: reason ? t(inst.ctx, reason) : '' };
+        inst.paint.invalidate('foot');
+    }
+
+    // ---- the list ------------------------------------------------------------------------------
+
+    async function changeMailbox(inst, options) {
+        if (options.scope) inst.scopeAccountId = options.accountId || '';
+        inst.view = options.view || 'inbox';
+        inst.folderId = options.folderId || '';
+        inst.accountId = options.accountId || '';
+        inst.remoteSearch = false;
+        if (inst.view !== 'folder') window.MailerWorkflow.writePrefs(inst, { accountId: inst.scopeAccountId, view: inst.view });
+        await loadFolders(inst);
+        if (inst.disposed || !inst.state) return;
+        inst.paint.now('rail');
+        inst.paint.now('palette');
+        loadCurrent(inst);
+    }
+
+    function search(inst, patch) {
+        if (patch.query !== undefined) inst.query = patch.query;
+        if (patch.filters) inst.filters = patch.filters;
+        if (patch.oldestFirst !== undefined) inst.oldestFirst = patch.oldestFirst;
+        if (patch.remote !== undefined) inst.remoteSearch = patch.remote;
+        if (!inst.query) inst.remoteSearch = false;
+        inst.paint.now('palette');
+        inst.paint.invalidate('head');
+        return loadCurrent(inst);
     }
 
     function queryFor(inst, append) {
-        const params = { limit: PAGE_SIZE, query: inst.query };
+        // Sleeping mails are sorted by their return, which needs all of them.
+        const params = { limit: inst.view === 'snoozed' ? 200 : PAGE_SIZE, query: inst.query };
         if (append && inst.nextCursor) params.cursor = inst.nextCursor;
         if (inst.remoteSearch && inst.query) { delete params.query; params.q = inst.query; params.remote = 'true'; }
         if (inst.accountId) params.account_id = inst.accountId;
         if (inst.view === 'folder') params.folder_id = inst.folderId;
-        else if (['all', 'inbox', 'unread', 'starred', 'snoozed'].includes(inst.view)) params.view = inst.view;
-        else if (inst.view === 'label') params.folder_id = inst.selectedLabel;
+        else params.view = inst.view;
         if (inst.remoteSearch && inst.query) {
             const folderId = providerSearchFolder(inst);
             if (folderId) { params.folder_id = folderId; delete params.view; }
@@ -347,564 +391,280 @@
         return inbox ? inbox.id : '';
     }
 
-    function providerSearchEligible(inst) {
+    // query: the text of the current search, or one that is still being typed.
+    function providerSearchEligible(inst, query = inst.query) {
         const account = inst.state?.accounts?.find(item => item.id === inst.accountId);
-        if (!inst.query || !inst.accountId || !providerSearchFolder(inst) || !account || (inst.view !== 'folder' && inst.view !== 'inbox')) return false;
+        // The provider takes words only: with a filter or the other order the search stays local.
+        if (Object.keys(inst.filters).length || inst.oldestFirst) return false;
+        if (!query || !inst.accountId || !providerSearchFolder(inst) || !account || (inst.view !== 'folder' && inst.view !== 'inbox')) return false;
         const source = String(account.source || '').toLowerCase();
         return account.protocol === 'imap' || ['gog', 'google', 'google_workspace', 'gmail'].includes(source) || (account.capabilities || []).includes('search_remote');
     }
 
-    function syncProviderSearchButton(inst) {
-        const button = inst.host.querySelector('[data-provider-search]');
-        if (!button) return;
-        button.hidden = !providerSearchEligible(inst) || !!Object.keys(inst.filters).length || inst.oldestFirst;
-        button.setAttribute('aria-pressed', inst.remoteSearch ? 'true' : 'false');
-        button.disabled = !!inst.loadingRemote;
+    // Another view, folder, account or search starts with an empty list.
+    function startScope(inst, scope) {
+        const place = JSON.stringify([inst.view, inst.folderId, inst.accountId]);
+        const moved = place !== inst.placeKey;
+        inst.listScopeKey = scope;
+        inst.placeKey = place;
+        inst.threads = [];
+        inst.total = 0;
+        inst.selected.clear();
+        inst.selectionAnchor = '';
+        inst.cursorId = '';
+        inst.nextCursor = '';
+        inst.searchResult = null;
+        inst.loadError = null;
+        inst.newRows = inst.leaving = inst.returned = null;
+        inst.loading = inst.view === 'drafts' ? !inst.drafts.length : inst.view === 'outbox' ? !inst.outbox.length : true;
+        inst.showSkeleton = false;
+        clearTimeout(inst.skeletonTimer);
+        // A fast answer never shows the skeleton.
+        inst.skeletonTimer = setTimeout(() => { inst.showSkeleton = true; if (inst.loading) inst.paint.now('list'); }, 150);
+        if (moved && inst.activeThread) closeReader(inst, { focus: false });
+        inst.list.scrollTop();
+        inst.paint.now('list');
     }
 
-    function updateSearchNotice(inst, result) {
-        const notice = inst.host.querySelector('[data-search-notice]');
-        if (!notice) return;
-        if (!inst.query && !Object.keys(inst.filters).length) { notice.textContent = ''; return; }
-        if (result?.search_scope === 'provider') {
-            notice.textContent = result.partial ? t(inst.ctx, 'provider_search_partial') : t(inst.ctx, 'provider_search_notice');
-        } else notice.textContent = t(inst.ctx, 'local_search_notice');
+    // Rows that were loaded by scrolling and lie behind the freshly loaded first page.
+    function tailAfter(page, old, oldestFirst) {
+        const time = row => new Date(row.date || row.last_message_at || 0).getTime() || 0;
+        const known = new Set(page.map(row => row.id)), edge = time(page[page.length - 1]);
+        return old.filter(row => !known.has(row.id) && (oldestFirst ? time(row) > edge : time(row) < edge));
+    }
+
+    // There is no event for new mail: a row is new when it is unread and newer than everything shown before.
+    function arrivals(old, rows) {
+        if (!old.length) return new Set();
+        const time = row => new Date(row.date || 0).getTime() || 0;
+        const before = new Map(old.map(row => [row.id, time(row)])), newest = Math.max(...before.values());
+        return new Set(rows.filter(row => row.unread && time(row) > newest && time(row) > (before.get(row.id) || 0)).map(row => row.id));
+    }
+
+    async function loadSpecial(inst, append, current) {
+        if (inst.view === 'drafts') {
+            const result = await inst.api.drafts();
+            if (!current()) return;
+            inst.drafts = responseItems(result, 'drafts');
+        } else {
+            const cursor = append && inst.outboxCursor ? { cursor: inst.outboxCursor } : {};
+            // The outbox names no subject, its draft does.
+            const [result, drafts] = await Promise.all([inst.api.outbox(Object.assign({ limit: 50 }, cursor)), inst.api.drafts().catch(() => null)]);
+            if (!current()) return;
+            if (drafts) inst.outboxDrafts = new Map(responseItems(drafts, 'drafts').map(draft => [draft.id, draft]));
+            const rows = responseItems(result, 'items');
+            inst.outbox = append ? inst.outbox.concat(rows) : rows;
+            inst.outboxCursor = String(result?.next_cursor || '');
+            inst.outboxHasMore = !!result?.has_more && !!inst.outboxCursor;
+        }
+        inst.loading = false;
+        inst.loadError = null;
+        inst.paint.now('list');
+        inst.paint.invalidate('selection', 'head', 'rail');
+        setSync(inst, 'ok');
     }
 
     async function loadCurrent(inst, append) {
         if (!inst.state || inst.disposed) return;
-        clearTimeout(inst.searchTimer);
+        if (append && (inst.loadingMore || !(inst.view === 'outbox' ? inst.outboxHasMore : inst.nextCursor))) return;
         if (!providerSearchEligible(inst)) inst.remoteSearch = false;
-        if (inst.abort) inst.abort.abort();
-        const controller = new AbortController();
-        inst.abort = controller;
+        inst.abort?.abort();
+        const abort = inst.abort = new AbortController();
         const generation = ++inst.loadGeneration;
-        const list = inst.host.querySelector('[data-thread-list]');
-        inst.loadingRemote = inst.remoteSearch && !!inst.query;
+        const current = () => generation === inst.loadGeneration && !inst.disposed;
+        const scope = JSON.stringify([inst.view, inst.folderId, inst.accountId, inst.remoteSearch, inst.query, inst.filters, inst.oldestFirst]);
+        const fresh = !append && scope !== inst.listScopeKey;
         inst.loadingMore = !!append;
-        if (!append) inst.nextCursor = '';
-        syncProviderSearchButton(inst);
-        const more = inst.host.querySelector('[data-load-more]');
-        if (more) more.disabled = !!append;
-        // The skeleton announces a new scope (view, folder, account, remote
-        // mode); a background reload keeps the rows it already painted.
-        if (!append) {
-            const scope = JSON.stringify([inst.view, inst.folderId, inst.accountId, inst.remoteSearch, inst.selectedLabel, inst.query, inst.filters, inst.oldestFirst]);
-            if (scope !== inst.listScopeKey || !list.children.length) {
-                inst.threads = [];
-                inst.selected.clear();
-                inst.selectionAnchor = '';
-                inst.pendingFocusThread = '';
-                inst.keyboardIndex = -1;
-                if (inst.activeThread) resetReader(inst);
-                if (inst.host.querySelector('[data-snooze-time]')) inst.workflow.closeSnooze(inst);
-                inst.workflow.updateSelection(inst);
-                list.innerHTML = skeleton(6);
-                list.scrollTop = 0;
-                inst.listPaint.value = '';
-                inst.listScopeKey = scope;
-                inst.host.querySelector('[data-search-notice]').textContent = '';
-                inst.host.querySelector('[data-list-count]').textContent = '';
-                more.hidden = true;
-            }
-        }
-        if (!append && inst.view === 'outbox') { inst.outbox = []; inst.outboxCursor = ''; inst.outboxHasMore = false; }
-        inst.workflow.syncFilters(inst);
+        inst.loadingRemote = inst.remoteSearch && !!inst.query;
+        if (fresh) startScope(inst, scope);
         inst.workflow.setBusy(inst, true);
+        setSync(inst, 'busy');
+        inst.paint.invalidate('head', 'selection', 'list');
+        const since = inst.queue.mark();
         try {
-            if (['drafts', 'outbox'].includes(inst.view)) {
-                const result = inst.view === 'drafts' ? await inst.api.drafts() : await inst.api.outbox(Object.assign({ limit: 50 }, append && inst.outboxCursor ? { cursor: inst.outboxCursor } : {}));
-                if (generation !== inst.loadGeneration || inst.disposed) return;
-                if (inst.view === 'drafts') inst.drafts = responseItems(result, 'drafts'); else {
-                    const rows = responseItems(result, 'items');
-                    inst.outbox = append ? inst.outbox.concat(rows) : rows;
-                    inst.outboxCursor = String(result?.next_cursor || '');
-                    inst.outboxHasMore = !!result?.has_more && !!inst.outboxCursor;
-                }
-                paintFolders(inst); paintSpecialList(inst);
-                return;
-            }
-            const result = await inst.api.threads(Object.assign(queryFor(inst, append), { signal: controller.signal }));
-            if (generation !== inst.loadGeneration || inst.disposed) return;
-            updateSearchNotice(inst, result);
-            const rows = responseItems(result, 'items');
-            inst.threads = append ? Array.from(new Map(inst.threads.concat(rows).map(row => [row.id, row])).values()) : rows;
-            inst.total = Number(result.total);
+            if (special(inst)) { await loadSpecial(inst, append, current); return; }
+            const result = await inst.api.threads(Object.assign(queryFor(inst, append), { signal: abort.signal }));
+            if (!current()) return;
+            const answer = inst.queue.filter(responseItems(result, 'items'), since, inst.actions.leaves);
+            const old = inst.threads;
+            const next = String(result?.next_cursor || '');
+            if (append) inst.threads = [...new Map(old.concat(answer.rows).map(row => [row.id, row])).values()];
+            else if (fresh || !next || !answer.rows.length) inst.threads = answer.rows;
+            else inst.threads = answer.rows.concat(tailAfter(answer.rows, old, inst.oldestFirst));
+            const keepsTail = !append && !fresh && inst.threads.length > answer.rows.length;
+            if (!keepsTail) inst.nextCursor = next;
+            inst.total = Math.max(0, (Number(result.total) || 0) - answer.hidden);
+            inst.searchResult = { scope: result.search_scope, partial: !!result.partial };
+            inst.loadError = null;
+            inst.loading = false;
+            inst.newRows = append || fresh ? null : arrivals(old, answer.rows);
             const visible = new Set(inst.threads.map(row => row.id));
             for (const id of inst.selected) if (!visible.has(id)) inst.selected.delete(id);
-            inst.nextCursor = String(result?.next_cursor || '');
-            paintList(inst);
-            if (inst.activeThread && !append) await loadOpenThread(inst, inst.activeThread, false);
+            if (!visible.has(inst.cursorId)) inst.cursorId = inst.threads[0]?.id || '';
+            inst.paint.now('list');
+            inst.paint.invalidate('selection', 'head', 'rail', 'reader');
+            setSync(inst, 'ok');
+            if (inst.threads.length < 12 && inst.nextCursor) setTimeout(() => { if (current()) loadCurrent(inst, true); });
+            if (inst.activeThread && !append) await loadOpenThread(inst, inst.activeThread, { quiet: true });
         } catch (error) {
-            if (error.name !== 'AbortError' && generation === inst.loadGeneration) {
-                if (!append) {
-                    inst.threads = [];
-                    inst.selected.clear();
-                    inst.workflow.updateSelection(inst);
-                }
-                updateSearchNotice(inst, null);
-                if (append) { showError(inst, error); return; }
-                repaintStable(list, emptyState({ icon: '!', title: t(inst.ctx, 'load_failed'), action: 'refresh', actionLabel: t(inst.ctx, 'retry') }), inst.listPaint);
-            }
+            if (error.name === 'AbortError' || !current()) return;
+            inst.loading = false;
+            // Rows that are already there stay; the foot tells that the reload failed.
+            if (append) showError(inst, error);
+            else if (!(special(inst) ? inst[inst.view] : inst.threads).length) inst.loadError = error;
+            setSync(inst, 'error', 'load_failed');
+            inst.paint.now('list');
         } finally {
-            if (generation === inst.loadGeneration && !inst.disposed) {
-                inst.loadingRemote = false;
-                inst.loadingMore = false;
-                syncProviderSearchButton(inst);
-                if (more) more.disabled = inst.view === 'outbox' ? !inst.outboxHasMore : !inst.nextCursor;
+            if (current()) {
+                inst.loadingMore = inst.loadingRemote = false;
                 inst.workflow.setBusy(inst, false);
+                inst.paint.invalidate('head', 'selection', 'list');
             }
         }
     }
 
-    // repaintStable writes a pane only when its markup changed, so a background
-    // reload neither flashes the painted surface nor drops its scroll position
-    // or keyboard focus. Every write that bypasses it must clear state.value.
-    function repaintStable(root, markup, state) {
-        if (markup === state.value) return false;
-        const active = root.contains(document.activeElement) ? document.activeElement : null, top = root.scrollTop;
-        const focusSig = active?.dataset ? Object.entries(active.dataset).map(([key, value]) => `[data-${key.replace(/[A-Z]/g, ch => '-' + ch.toLowerCase())}="${cssEscape(value)}"]`).join('') : '';
-        root.innerHTML = markup;
-        state.value = markup; root.scrollTop = top;
-        if (focusSig) root.querySelector(focusSig)?.focus({ preventScroll: true });
+    // quiet: a refresh of the app's own; one the user asked for is answered in the rail.
+    async function refresh(inst, quiet) {
+        if (inst.disposed) return;
+        if (!quiet) inst.refreshAsked = true;
+        if (!inst.state) return loadState(inst).catch(error => errorState(inst, error));
+        await Promise.all([loadCounts(inst), loadCurrent(inst)]);
+        if (!quiet && !inst.disposed && inst.sync.state === 'ok') notice(inst, t(inst.ctx, 'refreshed'));
+    }
+
+    function scheduleRefresh(inst, ms) {
+        if (inst.disposed) return;
+        clearTimeout(inst.refreshSoon);
+        inst.refreshSoon = setTimeout(() => { if (!inst.disposed && inst.state) refresh(inst, true); }, ms || 0);
+    }
+
+    function errorState(inst) {
+        if (inst.disposed) return;
+        const rows = inst.host.querySelector('[data-list-rows]');
+        rows.innerHTML = `<div class="vd-mailer-empty" role="alert"><span class="vd-mailer-empty-badge" aria-hidden="true">${window.MailerIcons.icon('warning', 28)}</span><b>${esc(t(inst.ctx, 'load_failed'))}</b><button type="button" class="vd-mailer-button" data-do="reload">${esc(t(inst.ctx, 'retry'))}</button></div>`;
+        inst.workflow.setBusy(inst, false);
+    }
+
+    // ---- the open conversation -----------------------------------------------------------------
+
+    // auto: the app opened it by itself, so it is marked as read only after a moment.
+    async function openThread(inst, threadId, options) {
+        if (!threadId) return;
+        const auto = !!options?.auto;
+        clearTimeout(inst.readTimer);
+        if (inst.activeThread !== threadId) {
+            inst.activeThreadData = null;
+            inst.remoteImages.delete(threadId);
+            inst.host.querySelector('[data-reader]').scrollTop = 0;
+        }
+        inst.activeThread = threadId;
+        inst.readerError = false;
+        inst.mailerRoot.classList.add('has-active-reader');
+        inst.paint.now('reader');
+        inst.paint.now('list');
+        if (options?.focus) inst.reader.focus();
+        await loadOpenThread(inst, threadId, { auto });
+    }
+
+    async function loadOpenThread(inst, threadId, options) {
+        try {
+            const thread = await inst.api.thread(threadId);
+            if (inst.disposed || inst.activeThread !== threadId) return;
+            const item = inst.threads.find(row => row.id === threadId);
+            const messages = thread.messages || [];
+            const last = messages[messages.length - 1] || {};
+            const known = item || inst.activeThreadData || {};
+            inst.activeThreadData = Object.assign({ id: threadId }, thread, {
+                account_id: thread.account_id || known.account_id || last.account_id || '',
+                folder_id: thread.folder_id || known.folder_id || last.folder_id || '',
+                starred: item ? !!item.starred : messages.some(message => message.starred),
+                unread: item ? !!(item.unread || item.unread_count) : messages.some(message => message.unread),
+                labels: item?.labels || thread.labels || last.labels || []
+            });
+            inst.readerError = false;
+            inst.paint.now('reader');
+            inst.reader.loadRuns(threadId, messages);
+            if (!options?.quiet) scheduleRead(inst, threadId, options?.auto);
+        } catch (_) {
+            if (inst.disposed || inst.activeThread !== threadId || (options?.quiet && inst.activeThreadData?.id === threadId)) return;
+            inst.readerError = true;
+            inst.paint.now('reader');
+        }
+    }
+
+    function scheduleRead(inst, threadId, auto) {
+        const mode = inst.prefs.markRead;
+        clearTimeout(inst.readTimer);
+        if (mode === 'manual') return;
+        inst.readTimer = setTimeout(() => markRead(inst, threadId), mode === '3s' ? 3000 : auto ? 2000 : 0);
+    }
+
+    async function markRead(inst, threadId) {
+        if (inst.disposed || inst.activeThread !== threadId) return;
+        const item = inst.threads.find(row => row.id === threadId) || inst.activeThreadData;
+        if (!item || !canThreadCapability(inst, item, 'read_state')) return;
+        const wasUnread = !!(item.unread || item.unread_count);
+        try {
+            await inst.api.read(threadId, true);
+        } catch (_) {
+            if (!inst.disposed) notice(inst, t(inst.ctx, 'action_failed'), { error: true });
+            return;
+        }
+        if (inst.disposed) return;
+        for (const target of [inst.threads.find(row => row.id === threadId), inst.activeThreadData?.id === threadId ? inst.activeThreadData : null]) {
+            if (target) { target.unread = false; target.unread_count = 0; }
+        }
+        inst.paint.now('list');
+        inst.paint.invalidate('selection', 'reader', 'head', 'rail');
+        if (wasUnread) loadCounts(inst);
+    }
+
+    function closeReader(inst, options) {
+        clearTimeout(inst.readTimer);
+        if (inst.activeThread && inst.threads.some(row => row.id === inst.activeThread)) inst.cursorId = inst.activeThread;
+        inst.activeThread = null;
+        inst.activeThreadData = null;
+        inst.readerError = false;
+        inst.mailerRoot.classList.remove('has-active-reader');
+        inst.paint.now('reader');
+        inst.paint.now('list');
+        if (options?.focus) inst.list.focusCursor();
+    }
+
+    function step(inst, delta) {
+        const at = inst.threads.findIndex(row => row.id === inst.activeThread);
+        const next = at < 0 ? null : inst.threads[at + delta];
+        if (!next) return false;
+        inst.cursorId = next.id;
+        openThread(inst, next.id, { focus: true });
+        inst.list.rowNode(next.id)?.scrollIntoView({ block: 'nearest' });
+        if (at + delta >= inst.threads.length - 3 && inst.nextCursor) loadCurrent(inst, true);
         return true;
     }
 
-    function paintList(inst) {
-        const root = inst.host.querySelector('[data-thread-list]');
-        const items = inst.threads;
-        inst.workflow.updateSelection(inst);
-        const searching = inst.query || Object.keys(inst.filters).length;
-        repaintStable(root, items.length ? items.map(item => {
-            const account = accountForThread(inst, item);
-            const accountName = !inst.accountId && account ? (account.name || account.address) : '';
-            const senderName = threadIdentity(inst, item) || t(inst.ctx, 'unknown_sender');
-            return `<article class="vd-mailer-thread ${inst.selected.has(item.id) ? 'is-checked' : ''} ${(item.unread_count || item.unread) ? 'is-unread' : ''} ${item.id === inst.activeThread ? 'is-selected' : ''}" data-thread-id="${esc(item.id)}" tabindex="0" role="button" aria-label="${esc(t(inst.ctx, 'open_message_label', { subject: item.subject || t(inst.ctx, 'no_subject'), from: senderName }))}" aria-current="${item.id === inst.activeThread ? 'true' : 'false'}">
-            <label class="vd-mailer-thread-check" aria-label="${esc(t(inst.ctx, 'select_message'))}"><input type="checkbox" data-select-thread="${esc(item.id)}" ${inst.state.readonly || inst.bulkBusy ? 'disabled' : ''} value="${esc(item.id)}" ${inst.selected.has(item.id) ? 'checked' : ''}></label>
-            <button type="button" class="vd-mailer-star" data-star-thread="${esc(item.id)}" aria-label="${esc(item.starred ? t(inst.ctx, 'unstar') : t(inst.ctx, 'star'))}" aria-pressed="${item.starred ? 'true' : 'false'}" ${!canThreadCapability(inst, item, 'star') ? 'disabled' : ''}>${iconSVG('star')}</button>
-            ${avatar(senderName, 'vd-mailer-avatar--row')}
-            <div class="vd-mailer-thread-copy"><div class="vd-mailer-thread-line"><b title="${esc(senderName)}">${esc(senderName)}</b>${accountName ? `<small class="vd-mailer-thread-account">${esc(accountName)}</small>` : ''}<time>${esc(formatDate(item.last_message_at || item.date, inst.state.timezone))}</time></div><strong>${item.message_count > 1 ? `<small class="vd-mailer-thread-size">${Number(item.message_count)}</small>` : ''}${esc(item.subject || t(inst.ctx, 'no_subject'))}</strong><p>${esc(item.preview || item.snippet || '')}</p>${item.attachment_count ? `<span class="vd-mailer-attachment-count">📎 ${Number(item.attachment_count)}</span>` : ''}</div>
-            </article>`;
-        }).join('') : emptyState(searching
-            ? { icon: '⌕', title: t(inst.ctx, 'filter_no_results'), action: 'clear-search', actionLabel: t(inst.ctx, 'clear_search') }
-            : { icon: '✉', title: t(inst.ctx, 'empty_title'), hint: t(inst.ctx, 'empty_view_' + inst.view) }), inst.listPaint);
-        inst.host.querySelector('[data-list-count]').textContent = !inst.remoteSearch && inst.total > items.length
-            ? t(inst.ctx, 'loaded_count', { count: items.length, total: inst.total })
-            : t(inst.ctx, 'messages_count', { count: items.length });
-        const more = inst.host.querySelector('[data-load-more]');
-        more.hidden = !inst.nextCursor;
-        more.disabled = !inst.nextCursor || inst.loadingMore;
-        if (!items.length && !inst.activeThread) repaintStable(inst.host.querySelector('[data-reader]'), `<div class="vd-mailer-empty-reader"><span class="vd-mailer-empty-badge" aria-hidden="true">✉</span><p>${esc(t(inst.ctx, 'select_message'))}</p></div>`, inst.readerPaint);
-        if (inst.pendingFocusThread) {
-            const focusRow = root.querySelector(`[data-thread-id="${cssEscape(inst.pendingFocusThread)}"]`);
-            inst.pendingFocusThread = '';
-            if (focusRow) focusRow.focus({ preventScroll: true });
-        }
-    }
+    // ---- accounts and capabilities -------------------------------------------------------------
 
-    function paintSpecialList(inst) {
-        const root = inst.host.querySelector('[data-thread-list]');
-        if (inst.view === 'drafts') {
-            repaintStable(root, inst.drafts.length ? inst.drafts.map(draft => `<article class="vd-mailer-thread vd-mailer-draft-item" data-draft-id="${esc(draft.id)}"><button type="button" data-edit-draft="${esc(draft.id)}"><b>${esc((draft.to || []).join(', ') || t(inst.ctx, 'no_recipients'))}</b><strong>${esc(draft.subject || t(inst.ctx, 'no_subject'))}</strong><p>${esc(draft.text || '')}</p></button></article>`).join('') : emptyHTML(inst, 'empty_view_drafts'), inst.listPaint);
-        } else {
-            repaintStable(root, inst.outbox.length ? inst.outbox.map(item => `<article class="vd-mailer-thread"><div class="vd-mailer-outbox-item"><b>${esc(item.status === 'unknown' ? t(inst.ctx, 'outbox_unknown') : t(inst.ctx, 'outbox_' + item.status))}</b><time>${esc(formatDate(item.updated_at || item.created_at, inst.state.timezone))}</time>${outboxDiagnostics(inst, item)}${item.status === 'failed' ? `<button type="button" class="vd-mailer-button" data-retry="${esc(item.id)}">${esc(t(inst.ctx, 'retry_send'))}</button>` : ''}${['scheduled', 'sending'].includes(item.status) ? `<button type="button" class="vd-mailer-button" data-cancel-send="${esc(item.id)}">${esc(t(inst.ctx, 'cancel_send'))}</button>` : ''}</div></article>`).join('') : emptyHTML(inst, 'empty_view_outbox'), inst.listPaint);
-        }
-        inst.host.querySelector('[data-selection-count]').textContent = t(inst.ctx, 'no_selection');
-        inst.host.querySelector('[data-select-all]').disabled = true;
-        inst.host.querySelectorAll('[data-action], [data-move-folder], [data-label-select]').forEach(button => button.disabled = true);
-        inst.host.querySelector('[data-list-count]').textContent = t(inst.ctx, 'messages_count', { count: inst.view === 'drafts' ? inst.drafts.length : inst.outbox.length });
-        const more = inst.host.querySelector('[data-load-more]');
-        more.hidden = inst.view !== 'outbox' || !inst.outboxHasMore;
-        more.disabled = inst.view !== 'outbox' || !inst.outboxHasMore || inst.loadingMore;
-    }
+    function accountForThread(inst, thread) { return (inst.state?.accounts || []).find(account => account.id === thread.account_id); }
 
-    function outboxDiagnostics(inst, item) {
-        const error = item.error || item.error_code;
-        const sendDetail = error ? t(inst.ctx, 'outbox_error_detail', { code: String(error) }) : item.remote_id || '';
-        const appendDetail = item.append_error ? `${t(inst.ctx, 'action_failed')}: ${String(item.append_error)}` : '';
-        return [sendDetail, appendDetail].filter(Boolean).map(detail => `<p>${esc(detail)}</p>`).join('');
-    }
-
-    function emptyHTML(inst, key) { return emptyState({ icon: '✉', title: t(inst.ctx, 'empty_title'), hint: t(inst.ctx, key) }); }
-
-    async function openThread(inst, threadId) {
-        clearInlineImages(inst);
-        inst.readerPaint.value = '';
-        if (inst.activeThread !== threadId) { inst.activeThreadData = null; inst.host.querySelector('[data-reader]').scrollTop = 0; }
-        inst.activeThread = threadId;
-        inst.remoteImages.delete(threadId);
-        inst.mailerRoot.classList.add('has-active-reader');
-        // Reopening the shown thread keeps its body visible (no loading flash).
-        if (!inst.activeThreadData || inst.activeThreadData.id !== threadId)
-            repaintStable(inst.host.querySelector('[data-reader]'), `<div class="vd-mailer-reader-loading" role="status">${esc(t(inst.ctx, 'loading_message'))}</div>`, inst.readerPaint);
-        inst.host.querySelectorAll('[data-thread-id]').forEach(node => node.classList.toggle('is-selected', node.dataset.threadId === threadId));
-        await loadOpenThread(inst, threadId, true);
-    }
-
-    async function loadOpenThread(inst, threadId, markRead) {
-        const current = inst.loadGeneration;
-        try {
-            const listThread = inst.threads.find(item => item.id === threadId) || {};
-            let readConfirmed = false;
-            if (markRead && canThreadCapability(inst, listThread, 'read_state')) {
-                try { await inst.api.read(threadId, true); readConfirmed = true; }
-                catch (_) { setStatus(inst, t(inst.ctx, 'action_failed'), true); }
-            }
-            const thread = await inst.api.thread(threadId);
-            if (inst.disposed || inst.activeThread !== threadId) return;
-            inst.activeThreadData = Object.assign({ id: threadId }, thread);
-            const item = inst.threads.find(row => row.id === threadId);
-            if (item && readConfirmed) { item.unread_count = 0; item.unread = false; }
-            paintReader(inst);
-            loadRuleRuns(inst, threadId, thread.messages || []);
-            if (markRead) paintList(inst);
-        } catch (_) {
-            if (!inst.disposed && inst.activeThread === threadId && current === inst.loadGeneration) repaintStable(inst.host.querySelector('[data-reader]'), `<div class="vd-mailer-empty"><span class="vd-mailer-empty-badge" aria-hidden="true">!</span><b>${esc(t(inst.ctx, 'message_load_failed'))}</b><button type="button" class="vd-mailer-button" data-reader-action="reload">${esc(t(inst.ctx, 'retry'))}</button></div>`, inst.readerPaint);
-        }
-    }
-
-    // readerActionButton renders one action of the reader toolbar. Response
-    // actions keep their label, utility and file actions collapse into an
-    // icon with a tooltip, so the reader header never becomes a wall of
-    // full-text buttons.
-    function readerActionButton(inst, action, labelKey, glyph, iconOnly, primary, danger) {
-        const label = t(inst.ctx, labelKey);
-        const classes = ['vd-mailer-reader-action'];
-        if (iconOnly) classes.push('vd-mailer-reader-action--icon');
-        if (primary) classes.push('vd-mailer-primary');
-        if (danger) classes.push('vd-mailer-danger');
-        const attributes = iconOnly ? ` title="${esc(label)}" aria-label="${esc(label)}"` : '';
-        return `<button type="button" class="${classes.join(' ')}" data-reader-action="${action}"${attributes}>${glyph}${iconOnly ? '' : `<span>${esc(label)}</span>`}</button>`;
-    }
-
-    function paintReader(inst) {
-        const thread = inst.activeThreadData;
-        const root = inst.host.querySelector('[data-reader]');
-        if (!thread) return;
-        const messages = thread.messages || [];
-        const first = messages[0] || {};
-        const current = messages[messages.length - 1] || first;
-        const trashView = inst.view === 'folder' && inst.folders.find(folder => folder.id === inst.folderId)?.kind === 'trash';
-        const canSend = canThreadCapability(inst, thread, 'send');
-        const canArchive = canThreadCapability(inst, thread, 'archive');
-        const canTrash = canThreadCapability(inst, thread, 'trash');
-        const canRestore = canThreadCapability(inst, thread, 'restore');
-        const canLabel = canThreadCapability(inst, thread, 'labels_write');
-        const folderAction = trashView
-            ? (canRestore ? readerActionButton(inst, 'restore', 'restore', iconSVG('restore'), true) : '')
-            : (canArchive ? readerActionButton(inst, 'archive', 'archive', iconSVG('archive'), true) : '');
-        const responseGroup = canSend
-            ? `<span class="vd-mailer-reader-action-group">${readerActionButton(inst, 'reply', 'reply', iconSVG('reply'), false, true)}${readerActionButton(inst, 'reply_all', 'reply_all', iconSVG('replyAll'), false)}${readerActionButton(inst, 'forward', 'forward', iconSVG('forward'), false)}</span>`
-            : '';
-        const readButton = canThreadCapability(inst, thread, 'read_state')
-            ? (thread.unread ? readerActionButton(inst, 'mark_read', 'mark_read', iconSVG('read'), true)
-                : readerActionButton(inst, 'mark_unread', 'mark_unread', iconSVG('unread'), true)) : '';
-        const unsnooze = inst.view === 'snoozed' && canThreadCapability(inst, thread, 'read')
-            ? readerActionButton(inst, 'unsnooze', 'unsnooze', iconSVG('unsnooze'), true) : '';
-        const utilityGroup = `<span class="vd-mailer-reader-action-group">${readButton}${unsnooze}${readerActionButton(inst, 'print', 'print', iconSVG('print'), true)}${readerActionButton(inst, 'eml', 'download_eml', iconSVG('download'), true)}</span>`;
-        const fileGroup = folderAction || canTrash || canDeleteThread(inst, thread)
-            ? `<span class="vd-mailer-reader-action-group vd-mailer-reader-action-group--files">${folderAction}${canTrash ? readerActionButton(inst, 'trash', 'trash', iconSVG('trash'), true) : ''}${canDeleteThread(inst, thread) ? readerActionButton(inst, 'delete', 'delete', iconSVG('delete'), true, false, true) : ''}</span>`
-            : '';
-        const toolbar = `<div class="vd-mailer-reader-actions"><button type="button" class="vd-mailer-reader-back" data-reader-back>${iconSVG('back')}<span>${esc(t(inst.ctx, 'back_to_list'))}</span></button>${responseGroup}${utilityGroup}${fileGroup}</div>`;
-        const threadLabels = thread.labels || current.labels || [];
-        const knownLabelIDs = new Set((inst.state.labels || []).map(label => String(label.id)));
-        const visibleLabels = threadLabels.filter(label => knownLabelIDs.has(String(typeof label === 'string' ? label : label.id)));
-        // The reader has room for the thread roster, the list row does not.
-        const participantCount = (thread.participants || []).filter(Boolean).length;
-        const participantChip = participantCount > 2 ? `<span class="vd-mailer-participant-chip">${esc(t(inst.ctx, 'participants_count', { count: participantCount }))}</span>` : '';
-        if (!repaintStable(root, `<header class="vd-mailer-reader-head"><div class="vd-mailer-reader-subject"><h2>${esc(thread.subject || t(inst.ctx, 'no_subject'))}</h2><p>${participantChip}${visibleLabels.map(label => { const id = typeof label === 'string' ? label : label.id; const known = inst.state.labels.find(item => String(item.id) === String(id)); return `<span class="vd-mailer-label-chip">${esc(known?.name || id)}${canLabel ? `<button type="button" data-remove-label="${esc(id)}" aria-label="${esc(t(inst.ctx, 'remove_label'))}">×</button>` : ''}</span>`; }).join('')}</p></div>${toolbar}</header>
-            <div class="vd-mailer-message-stack">${messages.map((message, index) => renderMessage(inst, message, index, messages.length)).join('')}</div>`, inst.readerPaint)) return;
-        paintMessageFrames(inst);
-    }
-
-    function accountForThread(inst, thread) { return (inst.state.accounts || []).find(account => account.id === thread.account_id); }
     // threadIdentity resolves the person a list row belongs to. Received
     // mail shows the sender, sent mail the recipient, so the avatar letters
     // and the row label always name the other party. The participant list
     // of a thread mixes recipients and the sender and therefore never
     // describes one person.
     function threadIdentity(inst, item) {
-        const folder = (inst.folders || []).find(entry => entry.id === item.folder_id);
+        const folder = (inst.state.folders || []).find(entry => entry.id === item.folder_id);
         const recipients = (item.to || []).filter(Boolean);
-        if (folder && folder.kind === 'sent' && recipients.length) return displayName(recipients[0]);
+        if (folder && folder.kind === 'sent' && recipients.length) return V().displayName(recipients[0]);
         const participants = (item.participants || []).filter(Boolean);
-        return displayName(item.from || participants[participants.length - 1] || '');
+        return V().displayName(item.from || participants[participants.length - 1] || '');
     }
-    function threadReadOnly(inst, thread) { return !!accountForThread(inst, thread)?.read_only; }
+
     function canThreadCapability(inst, thread, capability) {
         const account = accountForThread(inst, thread);
         return !!account && !inst.state.readonly && !account.disabled && !account.read_only && (account.capabilities || []).includes(capability);
     }
-    function hasMutableSelection(inst) {
-        const selected = inst.threads.filter(item => inst.selected.has(item.id));
-        return selected.length > 0 && selected.length === inst.selected.size && !inst.state.readonly && selected.every(item => !threadReadOnly(inst, item));
-    }
-    function selectedHasCapability(inst, capability) {
-        const selected = inst.threads.filter(item => inst.selected.has(item.id));
-        return selected.length > 0 && selected.length === inst.selected.size && selected.every(item => canThreadCapability(inst, item, capability));
-    }
-    function canDeleteThread(inst, thread) { return canThreadCapability(inst, thread, 'delete'); }
 
-    function renderMessage(inst, message, index, total) {
-        const remoteEnabled = inst.remoteImages.has(inst.activeThread);
-        const attachments = message.attachments || [];
-        const hasRemoteImages = !!message.html && messageHasRemoteImages(message.html);
-        const readErrorKey = message.read_error === 'message_unavailable' || message.read_error === 'message_unparsed' ? message.read_error : (message.read_error ? 'message_unavailable' : '');
-        const notices = `${readErrorKey ? `<p class="vd-mailer-message-notice">${esc(t(inst.ctx, readErrorKey))}</p>` : ''}${message.html_skipped ? `<p class="vd-mailer-message-notice">${esc(t(inst.ctx, 'html_skipped'))}</p>` : ''}`;
-        const body = message.html ? `<div class="vd-mailer-html-wrap"><iframe sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" title="${esc(t(inst.ctx, 'email_content'))}" data-email-frame="${esc(message.id)}"></iframe></div>` : `<pre class="vd-mailer-plain-body">${esc(message.text || '')}</pre>`;
-        const responses = total > 1 && canThreadCapability(inst, inst.activeThreadData, 'send')
-            ? `<span class="vd-mailer-message-replies" data-response-id="${esc(message.id)}">${['reply', 'reply_all', 'forward'].map(action =>
-                readerActionButton(inst, action, action, iconSVG(action === 'reply_all' ? 'replyAll' : action), true)).join('')}</span>` : '';
-        const sender = parseSender(message.from || t(inst.ctx, 'unknown_sender'));
-        const recipientLine = [message.to, message.cc?.length ? 'Cc: ' + message.cc.join(', ') : ''].flat().filter(Boolean).join(' · ');
-        return `<article class="vd-mailer-message"><header class="vd-mailer-message-head">${avatar(sender.name, 'vd-mailer-avatar--message')}<div class="vd-mailer-message-meta"><b>${esc(sender.name)}</b>${sender.address ? `<details class="vd-mailer-sender-address"><summary>${esc(t(inst.ctx, 'email_address'))}</summary><span>${esc(sender.address)}</span></details>` : ''}<span>${esc(recipientLine)}</span></div><time>${esc(formatDate(message.date, inst.state.timezone))}</time>${canThreadCapability(inst, inst.activeThreadData || {}, 'star') ? `<button type="button" class="vd-mailer-reader-star" data-reader-action="${message.starred ? 'unstar' : 'star'}" data-message-id="${esc(message.id)}" aria-label="${esc(t(inst.ctx, message.starred ? 'unstar' : 'star'))}" aria-pressed="${message.starred ? 'true' : 'false'}">${message.starred ? '★' : '☆'}</button>` : ''}</header>
-            ${hasRemoteImages ? `<div class="vd-mailer-remote-warning"><span>${esc(t(inst.ctx, remoteEnabled ? 'remote_images_loaded' : 'remote_images_blocked'))}</span>${remoteEnabled ? '' : `<button type="button" data-load-images>${esc(t(inst.ctx, 'load_remote_images'))}</button>`}</div>` : ''}
-            ${notices}
-            <div class="vd-mailer-message-body">${body}</div>
-            ${attachments.length ? `<ul class="vd-mailer-message-attachments" aria-label="${esc(t(inst.ctx, 'attachments'))}">${attachments.map(item => `<li><a href="${esc(inst.api.attachmentURL(message.id, item.id))}" download="${esc(item.filename)}">📎 ${esc(item.filename)} <small>${formatBytes(item.size)}</small></a></li>`).join('')}</ul>` : ''}
-            <div class="vd-mailer-rule-runs" data-rule-runs-for="${esc(message.id)}"></div>
-            <footer><button type="button" data-eml="${esc(message.id)}">${iconSVG('download')}<span>${esc(t(inst.ctx, 'download_message_eml'))}</span></button>${index + 1 < total ? `<span>${esc(t(inst.ctx, 'quoted_message'))}</span>` : ''}${responses}</footer></article>`;
-    }
-
-    function paintRuleRunsForMessage(inst, messageId) {
-        const root = inst.host.querySelector(`[data-rule-runs-for="${cssEscape(messageId)}"]`);
-        if (!root) return;
-        const state = inst.ruleRunsByMessage[String(messageId)] || {};
-        let markup = '';
-        if (state.loading) markup = `<p role="status">${esc(t(inst.ctx, 'rule_runs_loading'))}</p>`;
-        else if (state.error) markup = `<p>${esc(t(inst.ctx, 'rule_runs_unavailable'))}</p><button type="button" class="vd-mailer-button" data-retry-rule-runs="${esc(messageId)}">${esc(t(inst.ctx, 'retry'))}</button>`;
-        else if ((state.items || []).length) markup = `<section aria-label="${esc(t(inst.ctx, 'rule_runs_title'))}"><h3>${esc(t(inst.ctx, 'rule_runs_title'))}</h3><ul>${(state.items || []).map(run => {
-            const runStatus = String(run.status);
-            const statusKey = ({ pending: 'rule_run_pending', executing: 'rule_run_executing', unknown: 'rule_run_unknown', failed: 'rule_run_failed', completed: 'rule_run_completed', skipped: 'rule_run_skipped' })[runStatus] || 'rule_run_unknown';
-            const actionCount = Number(run.action_count) || 0;
-            const actionNumber = runStatus === 'completed' ? actionCount : Math.min(actionCount || Number.MAX_SAFE_INTEGER, (Number(run.action_index) || 0) + 1);
-            const progress = actionCount && runStatus !== 'skipped' ? `<small>${esc(t(inst.ctx, 'rule_run_action_progress', { current: actionNumber, total: actionCount }))}</small>` : '';
-            const explanationKey = ({ unknown: 'rule_run_unknown_help', failed: 'rule_run_failed_help' })[runStatus];
-            const explanation = explanationKey ? `<p class="vd-mailer-rule-run-error">${esc(t(inst.ctx, explanationKey))}</p>` : '';
-            const diagnostic = run.error ? `<details class="vd-mailer-rule-run-diagnostic"><summary>${esc(t(inst.ctx, 'rule_run_error_details'))}</summary><p>${esc(run.error)}</p></details>` : '';
-            const retry = ['failed', 'unknown'].includes(String(run.status)) && !inst.state.readonly
-                ? `<button type="button" class="vd-mailer-button" data-retry-rule-run="${esc(run.rule_id)}" data-message-id="${esc(messageId)}" data-run-status="${esc(run.status)}">${esc(t(inst.ctx, 'retry'))}</button>` : '';
-            return `<li data-rule-id="${esc(run.rule_id)}"><b>${esc(t(inst.ctx, statusKey))}</b>${progress}${explanation}${diagnostic}${retry}</li>`;
-        }).join('')}</ul></section>`;
-        if (markup === state.markup) return;
-        state.markup = markup; root.innerHTML = markup;
-    }
-
-    async function loadRuleRuns(inst, threadId, messages) {
-        if (!threadId || !messages.length || typeof inst.api.ruleRuns !== 'function') return;
-        const targets = messages.filter(message => message.id);
-        for (const message of targets) {
-            const id = String(message.id);
-            const state = inst.ruleRunsByMessage[id] || (inst.ruleRunsByMessage[id] = {});
-            // Known runs stay visible while they refresh (no loading flash).
-            if (state.items || state.error) continue;
-            state.loading = true;
-            state.error = false;
-            paintRuleRunsForMessage(inst, id);
-        }
-        await Promise.all(targets.map(async message => {
-            const id = String(message.id);
-            const state = inst.ruleRunsByMessage[id];
-            try {
-                const response = await inst.api.ruleRuns(id);
-                state.items = responseItems(response, 'items');
-                state.error = false;
-            } catch (_) { state.error = true; }
-            finally {
-                state.loading = false;
-                if (!inst.disposed && inst.activeThread === threadId) paintRuleRunsForMessage(inst, id);
-            }
-        }));
-    }
-
-    async function retryMessageRule(inst, messageId, ruleId, status) {
-        if (inst.state.readonly || !messageId || !ruleId) return;
-        if (status === 'unknown') {
-            const accepted = await inst.ctx.confirmDialog(t(inst.ctx, 'rule_run_retry_unknown_title'), t(inst.ctx, 'rule_run_retry_unknown_confirm'));
-            if (!accepted || inst.disposed) return;
-        }
-        try {
-            await inst.api.retryRuleRun(messageId, ruleId);
-            setStatus(inst, t(inst.ctx, 'rule_run_retry_queued'));
-            const threadId = inst.activeThread;
-            const messages = inst.activeThreadData?.messages || [];
-            await loadRuleRuns(inst, threadId, messages);
-        } catch (error) { showError(inst, error); }
-    }
-
-    function messageHasRemoteImages(html) {
-        const template = document.createElement('template');
-        template.innerHTML = String(html || '');
-        return Array.from(template.content.querySelectorAll('img[src]')).some(image => /^(?:https?:)?\/\//i.test((image.getAttribute('src') || '').trim()));
-    }
-
-    function findMessage(inst, messageId) { return inst.activeThreadData?.messages?.find(item => String(item.id) === String(messageId)); }
-
-    function paintMessageFrames(inst) {
-        const generation = clearInlineImages(inst);
-        inst.readerAbort = new AbortController();
-        const messages = inst.activeThreadData?.messages || [];
-        for (const message of messages) {
-            if (!message.html) continue;
-            const frame = inst.host.querySelector(`[data-email-frame="${cssEscape(message.id)}"]`);
-            if (frame) frame.srcdoc = safeMailHTML(message.html, inst.remoteImages.has(inst.activeThread), null, t(inst.ctx, 'quoted_message'));
-        }
-        Promise.all(messages.map(message => loadInlineImages(inst, message, inst.readerAbort.signal))).then(results => {
-            const urls = results.flatMap(result => Array.from(result.urls));
-            if (inst.disposed || generation !== inst.readerRenderGeneration) {
-                urls.forEach(url => URL.revokeObjectURL(url));
-                return;
-            }
-            for (const url of urls) inst.inlineImageURLs.add(url);
-            for (const result of results) {
-                if (!result.message.html) continue;
-                const frame = inst.host.querySelector(`[data-email-frame="${cssEscape(result.message.id)}"]`);
-                if (frame && result.images.size > 0) frame.srcdoc = safeMailHTML(result.message.html, inst.remoteImages.has(inst.activeThread), result.images, t(inst.ctx, 'quoted_message'));
-            }
-        }).catch(() => {});
-    }
-
-    function clearInlineImages(inst) {
-        inst.readerRenderGeneration++;
-        if (inst.readerAbort) inst.readerAbort.abort();
-        inst.readerAbort = null;
-        for (const url of inst.inlineImageURLs || []) URL.revokeObjectURL(url);
-        inst.inlineImageURLs?.clear();
-        return inst.readerRenderGeneration;
-    }
-
-    const INLINE_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
-
-    function normalizeContentID(value) { return window.MailerViews.normalizeContentID(value); }
-
-    async function loadInlineImages(inst, message, signal) {
-        const images = new Map();
-        const urls = new Set();
-        if (!message.html) return { message, images, urls };
-        const source = document.createElement('template');
-        source.innerHTML = String(message.html);
-        const referenced = new Set(Array.from(source.content.querySelectorAll('img[src]'))
-            .map(image => image.getAttribute('src') || '')
-            .filter(src => /^cid:/i.test(src))
-            .map(normalizeContentID));
-        if (!referenced.size) return { message, images, urls };
-        for (const attachment of message.attachments || []) {
-            const contentID = normalizeContentID(attachment.content_id);
-            const declaredType = String(attachment.content_type || '').split(';')[0].trim().toLowerCase();
-            if (!contentID || !referenced.has(contentID) || !INLINE_IMAGE_TYPES.has(declaredType)) continue;
-            try {
-                const response = await fetch(inst.api.attachmentURL(message.id, attachment.id), { credentials: 'same-origin', cache: 'no-store', signal });
-                if (!response.ok) continue;
-                const responseType = String(response.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
-                if (responseType && responseType !== 'application/octet-stream' && !INLINE_IMAGE_TYPES.has(responseType)) continue;
-                const blob = await response.blob();
-                if (blob.size > 8 * 1024 * 1024) continue;
-                const url = URL.createObjectURL(new Blob([blob], { type: declaredType }));
-                images.set(contentID, url);
-                urls.add(url);
-            } catch (_) {
-                if (signal.aborted) break;
-            }
-        }
-        return { message, images, urls };
-    }
-
-    function cssEscape(value) { return window.CSS && CSS.escape ? CSS.escape(String(value)) : String(value).replace(/[^a-zA-Z0-9_-]/g, '\\$&'); }
-
-    async function readerAction(inst, action, button) {
-        if (action === 'reload') { loadOpenThread(inst, inst.activeThread, false); return; }
-        if (action === 'reply' || action === 'reply_all' || action === 'forward') {
-            if (!canThreadCapability(inst, inst.activeThreadData || {}, 'send')) return;
-            const id = button.closest('[data-response-id]')?.dataset.responseId;
-            const source = id ? findMessage(inst, id) : null;
-            if (id && !source) return;
-            const thread = inst.activeThreadData;
-            openCompose(inst, { replyType: action, thread: source ? { ...thread, subject: source.subject, messages: [source] } : thread });
-            return;
-        }
-        if (action === 'print') { printThread(inst); return; }
-        if (action === 'eml') { const message = inst.activeThreadData?.messages?.slice(-1)[0]; if (message) window.open(inst.api.emlURL(message.id), '_blank', 'noopener'); return; }
-        if (['star', 'unstar'].includes(action)) {
-            const messageId = button?.dataset.messageId;
-            if (messageId && canThreadCapability(inst, inst.activeThreadData || {}, 'star')) runOneAction(inst, inst.activeThread, action);
-            return;
-        }
-        if (inst.state.readonly) return;
-        const required = inst.workflow.capabilities[action];
-        if (required && !canThreadCapability(inst, inst.activeThreadData || {}, required)) return;
-        if (action === 'delete' && !canDeleteThread(inst, inst.activeThreadData || {})) return;
-        const id = inst.activeThread;
-        if (action === 'delete' && !await inst.ctx.confirmDialog(t(inst.ctx, 'delete'), t(inst.ctx, 'delete_threads', { count: 1 }))) return;
-        if (inst.disposed || inst.activeThread !== id) return;
-        if (['archive', 'trash', 'restore', 'delete', 'mark_read', 'mark_unread', 'unsnooze'].includes(action)) runOneAction(inst, inst.activeThread, action);
-    }
-
-    function printThread(inst) {
-        const thread = inst.activeThreadData;
-        if (!thread) return;
-        const content = thread.messages.map(message => `<article><h2>${esc(message.subject || thread.subject || '')}</h2><p><b>${esc(message.from || '')}</b> · ${esc(formatDate(message.date, inst.state.timezone))}</p>${message.html ? safeMailHTML(message.html, false, null, t(inst.ctx, 'quoted_message'), false).match(/<body>([\s\S]*)<\/body>/i)?.[1] || esc(message.text) : `<pre>${esc(message.text || '')}</pre>`}</article>`).join('<hr>');
-        const popup = window.open('', '_blank');
-        if (!popup) { setStatus(inst, t(inst.ctx, 'print_blocked'), true); return; }
-        popup.opener = null;
-        popup.onload = () => { try { popup.print(); } catch (_) {} };
-        popup.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'none'; style-src 'unsafe-inline'; script-src 'none'; form-action 'none'; base-uri 'none'"><title>${esc(thread.subject || t(inst.ctx, 'title'))}</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:850px;margin:40px auto;color:#1d2632}img{max-width:100%;height:auto}pre{white-space:pre-wrap}</style></head><body>${content}</body></html>`);
-        popup.document.close();
-    }
-
-    function openCompose(inst, options) {
-        if (inst.state.readonly) return;
-        options = options || {};
-        let draft = options.draft || null;
-        const thread = options.thread || (options.replyType ? inst.activeThreadData : null);
-        let forwardMessage = null;
-        let assistContext = '';
-        if (!draft && thread) {
-            const messages = thread.messages || [];
-            const last = messages[messages.length - 1] || {};
-            const account = inst.state.accounts.find(item => item.id === thread.account_id);
-            const own = account?.address || '';
-            const ownLower = own.toLowerCase();
-            const validRecipient = value => {
-                const address = mailboxAddress(value);
-                return /^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/.test(address) ? address : '';
-            };
-            const replyToValues = Array.isArray(last.reply_to) ? last.reply_to : String(last.reply_to || '').split(/[;,]+/);
-            const replyToAddresses = replyToValues.map(validRecipient).filter(Boolean);
-            const replyAddresses = [...new Set((replyToAddresses.length ? replyToAddresses : [validRecipient(last.from || '')]).filter(Boolean))];
-            const toAddresses = options.replyType === 'reply_all' ? [...new Set([...replyAddresses, ...(last.to || []).map(validRecipient).filter(Boolean)])] : replyAddresses;
-            const allTo = toAddresses.filter(address => address.toLowerCase() !== ownLower);
-            const allToLower = new Set(allTo.map(address => address.toLowerCase()));
-            const allCc = options.replyType === 'reply_all' ? [...new Set((last.cc || []).map(validRecipient).filter(address => address && address.toLowerCase() !== ownLower && !allToLower.has(address.toLowerCase())))] : [];
-            const prefix = options.replyType === 'forward' ? 'Fwd: ' : 'Re: ';
-            const original = messageText(last);
-            const quoted = original.split('\n').map(line => '> ' + line).join('\n');
-            if (options.replyType === 'reply' || options.replyType === 'reply_all') assistContext = messageText(last).slice(0, 6000);
-            if (options.replyType === 'forward') forwardMessage = last;
-            const references = Array.isArray(last.references) ? last.references.slice() : String(last.references || '').split(/\s+/).filter(Boolean);
-            if (last.message_id && !references.includes(last.message_id)) references.push(last.message_id);
-            draft = { account_id: thread.account_id, to: options.replyType === 'forward' ? [] : allTo, cc: options.replyType === 'forward' ? [] : allCc, bcc: [], subject: (options.replyType === 'forward' ? /^fwd:/i : /^re:/i).test(thread.subject || '') ? thread.subject : prefix + (thread.subject || ''), text: options.replyType === 'forward' ? `\n\n---------- ${t(inst.ctx, 'forwarded_message')} ----------\n${quoted}` : `\n\n${quoted}`, html: '', in_reply_to: options.replyType === 'forward' ? '' : last.message_id || '', references: options.replyType === 'forward' ? [] : references, reply_remote_id: account?.source === 'agentmail' && ['reply', 'reply_all'].includes(options.replyType) ? last.remote_id || '' : '' };
-        }
-        let accountId = draft?.account_id || thread?.account_id || options.accountId || inst.accountId || '';
-        if (!draft && !thread) {
-            const preferred = inst.state.accounts.find(account => account.id === accountId && canThreadCapability(inst, { account_id: account.id }, 'send'));
-            const account = preferred || inst.state.accounts.find(item => canThreadCapability(inst, { account_id: item.id }, 'send'));
-            if (!account) { setStatus(inst, t(inst.ctx, 'no_accounts'), true); return; }
-            accountId = account.id;
-        }
-        if (!canThreadCapability(inst, { account_id: accountId }, 'send')) {
-            setStatus(inst, t(inst.ctx, 'reason_missing_scope'), true);
-            return;
-        }
-        inst.ctx.openApp?.('mailer', { forceNew: true, compose: true, draft: draft || undefined, accountId, replyType: options.replyType, forwardMessage: forwardMessage || undefined, assistContext, state: inst.state });
-    }
-
-    function messageText(message) {
-        if (message.text) return String(message.text);
-        if (!message.html) return '';
-        const safe = window.DOMPurify ? window.DOMPurify.sanitize(String(message.html), { FORBID_TAGS: ['script', 'style', 'iframe', 'object', 'embed', 'svg', 'math'] }) : String(message.html).replace(/<[^>]*>/g, ' ');
-        const doc = new DOMParser().parseFromString(safe, 'text/html');
-        return String(doc.body.textContent || '').replace(/\s+/g, ' ').trim();
-    }
+    // ---- writing -------------------------------------------------------------------------------
 
     function mailboxAddress(value) {
         const text = String(value || '').trim();
@@ -912,134 +672,129 @@
         return bracketed ? bracketed[1] : text;
     }
 
-    async function runToolbarAction(inst, action) {
-        if (action === 'snooze') { inst.workflow.openSnooze(inst); return; }
-        if (action === 'junk') return runBulkAction(inst, 'junk');
-        if (action === 'delete' && !canDeleteSelected(inst)) return;
-        if (action === 'delete') {
-            const ids = [...inst.selected];
-            if (!await inst.ctx.confirmDialog(t(inst.ctx, 'delete'), t(inst.ctx, 'delete_threads', { count: ids.length }))) return;
-            if (inst.disposed || inst.selected.size !== ids.length || !ids.every(id => inst.selected.has(id))) return;
-        }
-        runBulkAction(inst, action);
+    // The draft of an answer or a forward, from the newest message of the conversation.
+    function prepareReply(inst, thread, replyType) {
+        const messages = thread.messages || [];
+        const last = messages[messages.length - 1] || {};
+        const account = inst.state.accounts.find(item => item.id === thread.account_id);
+        const own = String(account?.address || '').toLowerCase();
+        const validRecipient = value => {
+            const address = mailboxAddress(value);
+            return /^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/.test(address) ? address : '';
+        };
+        const forward = replyType === 'forward';
+        const replyToValues = Array.isArray(last.reply_to) ? last.reply_to : String(last.reply_to || '').split(/[;,]+/);
+        const replyToAddresses = replyToValues.map(validRecipient).filter(Boolean);
+        // Answering below one's own message goes to the people it went to.
+        const mine = !!own && validRecipient(last.from || '').toLowerCase() === own;
+        const replyAddresses = [...new Set((mine ? (last.to || []).map(validRecipient) : replyToAddresses.length ? replyToAddresses : [validRecipient(last.from || '')]).filter(Boolean))];
+        const toAddresses = replyType === 'reply_all' ? [...new Set([...replyAddresses, ...(last.to || []).map(validRecipient).filter(Boolean)])] : replyAddresses;
+        const allTo = toAddresses.filter(address => address.toLowerCase() !== own);
+        const allToLower = new Set(allTo.map(address => address.toLowerCase()));
+        const allCc = replyType === 'reply_all' ? [...new Set((last.cc || []).map(validRecipient).filter(address => address && address.toLowerCase() !== own && !allToLower.has(address.toLowerCase())))] : [];
+        const original = window.MailerContent.messageText(last);
+        const quoted = original.split('\n').map(line => '> ' + line).join('\n');
+        const references = Array.isArray(last.references) ? last.references.slice() : String(last.references || '').split(/\s+/).filter(Boolean);
+        if (last.message_id && !references.includes(last.message_id)) references.push(last.message_id);
+        const subject = (forward ? /^fwd:/i : /^re:/i).test(thread.subject || '') ? thread.subject : (forward ? 'Fwd: ' : 'Re: ') + (thread.subject || '');
+        return {
+            draft: {
+                account_id: thread.account_id, to: forward ? [] : allTo, cc: forward ? [] : allCc, bcc: [], subject,
+                text: forward ? `\n\n---------- ${t(inst.ctx, 'forwarded_message')} ----------\n${quoted}` : `\n\n${quoted}`,
+                html: '', in_reply_to: forward ? '' : last.message_id || '', references: forward ? [] : references,
+                reply_remote_id: account?.source === 'agentmail' && ['reply', 'reply_all'].includes(replyType) ? last.remote_id || '' : ''
+            },
+            forwardMessage: forward ? last : undefined,
+            assistContext: replyType === 'reply' || replyType === 'reply_all' ? original.slice(0, 6000) : ''
+        };
     }
 
-    function canDeleteSelected(inst) {
-        return selectedHasCapability(inst, 'delete');
+    function composeOptions(inst, options) {
+        if (!inst.state || inst.state.readonly) return null;
+        options = options || {};
+        let draft = options.draft || null;
+        const thread = options.thread || (options.replyType ? inst.activeThreadData : null);
+        let prepared = {};
+        if (!draft && thread) {
+            prepared = prepareReply(inst, thread, options.replyType);
+            draft = prepared.draft;
+        }
+        let accountId = draft?.account_id || thread?.account_id || options.accountId || inst.accountId || '';
+        if (!draft && !thread) {
+            const preferred = inst.state.accounts.find(account => account.id === accountId && canThreadCapability(inst, { account_id: account.id }, 'send'));
+            const account = preferred || inst.state.accounts.find(item => canThreadCapability(inst, { account_id: item.id }, 'send'));
+            if (!account) { notice(inst, t(inst.ctx, 'no_accounts'), { error: true }); return null; }
+            accountId = account.id;
+            if (options.mailto) draft = { account_id: accountId, to: [options.mailto], subject: '', text: '' };
+        }
+        if (!canThreadCapability(inst, { account_id: accountId }, 'send')) {
+            notice(inst, t(inst.ctx, 'reason_missing_scope'), { error: true });
+            return null;
+        }
+        return { draft: draft || undefined, accountId, replyType: options.replyType, forwardMessage: prepared.forwardMessage, assistContext: prepared.assistContext || '' };
     }
 
-    function selectedReadOnly(inst) { return inst.threads.some(item => inst.selected.has(item.id) && inst.state.accounts.find(account => account.id === item.account_id)?.read_only); }
-
-    async function runOneAction(inst, threadId, action, extra) {
-        const thread = inst.activeThreadData?.id === threadId ? inst.activeThreadData : inst.threads.find(item => item.id === threadId);
-        const required = inst.workflow.capabilities[action];
-        if (!thread || !required || !canThreadCapability(inst, thread, required)) return;
-        try {
-            await inst.api.action(threadId, Object.assign({ action }, extra || {}));
-            if (inst.disposed) return;
-            if (inst.activeThread === threadId && ['archive', 'trash', 'move', 'delete', 'junk', 'restore', 'unsnooze'].includes(action)) resetReader(inst);
-            await refreshCurrent(inst, true);
-        } catch (error) {
-            if (error?.status === 409 || error?.body?.code === 'partial_action' || error?.body?.error === 'partial_action') {
-                await refreshCurrent(inst, true);
-                setStatus(inst, t(inst.ctx, 'partial_action'), true);
-                return;
-            }
-            showError(inst, error);
-        }
+    function openCompose(inst, options) {
+        const prepared = composeOptions(inst, options);
+        if (prepared) inst.ctx.openApp?.('mailer', Object.assign({ forceNew: true, compose: true, state: inst.state }, prepared));
     }
 
-    async function runBulkAction(inst, action, extra) {
-        const required = inst.workflow.capabilities[action];
-        if (inst.bulkBusy || !required || !selectedHasCapability(inst, required)) return;
-        const ids = [...inst.selected];
-        const scope = inst.listScopeKey;
-        inst.bulkBusy = true;
-        paintList(inst);
-        const failed = new Set();
-        try {
-            // Limit concurrent provider writes. Never replay a failed or uncertain mutation.
-            for (let i = 0; i < ids.length && !inst.disposed; i += 4) {
-                const group = ids.slice(i, i + 4);
-                const results = await Promise.allSettled(group.map(id => inst.api.action(id, { action, ...extra })));
-                results.forEach((result, index) => { if (result.status === 'rejected') failed.add(group[index]); });
-            }
-        } finally {
-            inst.bulkBusy = false;
-        }
-        if (inst.disposed) return;
-        if (inst.listScopeKey === scope) {
-            inst.selected = new Set(inst.threads.filter(row => failed.has(row.id)).map(row => row.id));
-            if (ids.includes(inst.activeThread) && !failed.has(inst.activeThread) && ['archive', 'trash', 'move', 'delete', 'junk', 'restore', 'unsnooze'].includes(action)) resetReader(inst);
-        }
-        await refreshCurrent(inst, true);
-        setStatus(inst, failed.size ? t(inst.ctx, 'batch_failed', { failed: failed.size, count: ids.length }) : t(inst.ctx, 'action_complete'), !!failed.size);
-    }
+    // ---- messages, events, outbox --------------------------------------------------------------
 
     function localDateTime(date) { const d = new Date(date.getTime() - date.getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); }
 
-    async function refreshCurrent(inst, quiet) {
-        if (!inst.state || inst.disposed) return;
-        if (inst.view === 'drafts' || inst.view === 'outbox') return loadCurrent(inst);
-        await loadCurrent(inst);
-        if (!quiet) setStatus(inst, t(inst.ctx, 'refreshed'));
+    function notice(inst, text, options) {
+        const node = inst.host.querySelector('[data-status]');
+        if (node && !inst.disposed) window.MailerFeedback.notice(node, text, options);
     }
 
-    function setStatus(inst, message, isError) {
-        const node = inst.host.querySelector('[data-status]');
-        if (!node) return;
-        node.textContent = message;
-        node.classList.toggle('is-error', !!isError);
-    }
+    function setStatus(inst, message, isError) { notice(inst, message, { error: !!isError }); }
 
     function showError(inst, error) {
-        const key = error?.status === 403 ? 'readonly' : 'action_failed';
-        setStatus(inst, t(inst.ctx, key), true);
+        setStatus(inst, t(inst.ctx, error?.status === 403 ? 'readonly' : 'action_failed'), true);
     }
 
-    function errorState(inst) {
-        const root = inst.host.querySelector('[data-thread-list]');
-        repaintStable(root, emptyState({ icon: '!', title: t(inst.ctx, 'load_failed'), action: 'refresh', actionLabel: t(inst.ctx, 'retry') }), inst.listPaint);
-        inst.workflow.setBusy(inst, false);
+    function handleEvent(inst, change) {
+        const type = change.type, accountId = change.account_id || '';
+        const here = !accountId || !inst.accountId || accountId === inst.accountId;
+        if (type === 'rule_run') {
+            const message = inst.activeThreadData?.messages?.find(item => String(item.id) === String(change.id));
+            if (message) inst.reader.loadRuns(inst.activeThread, [message]);
+        }
+        if (type === 'account_sync') {
+            if (here) refreshAccountSyncStatus(inst, change);
+            return;
+        }
+        if (['settings', 'account', 'account_settings', 'folder'].includes(type)) { scheduleRefresh(inst, EVENT_PAUSE); return; }
+        if (['draft', 'draft_attachment', 'outbox'].includes(type)) {
+            clearTimeout(inst.sideSoon);
+            inst.sideSoon = setTimeout(() => { if (!inst.disposed) loadSide(inst); }, EVENT_PAUSE);
+            if (special(inst)) scheduleRefresh(inst, EVENT_PAUSE);
+            return;
+        }
+        if (here) scheduleRefresh(inst, EVENT_PAUSE);
     }
 
     function subscribe(inst) {
         const handler = event => {
             const envelope = event && (event.detail || event) || {};
-            if (envelope.type !== 'mailer_changed') return;
-            const change = envelope.payload || {};
-            const accountId = change.account_id || '';
-            if (change.type === 'rule_run' && inst.activeThreadData?.messages?.some(message => String(message.id) === String(change.id))) {
-                const message = inst.activeThreadData.messages.find(item => String(item.id) === String(change.id));
-                loadRuleRuns(inst, inst.activeThread, [message]);
-            }
-            if (change.type === 'account_sync' && (!inst.accountId || !accountId || accountId === inst.accountId)) refreshAccountSyncStatus(inst, change);
-            if (!accountId || !inst.accountId || accountId === inst.accountId) refreshCurrent(inst, true);
+            if (envelope.type === 'mailer_changed' && !inst.disposed) handleEvent(inst, envelope.payload || {});
         };
-        inst.eventHandler = handler;
-        if (window.AuraSSE?.on) window.AuraSSE.on('virtual_desktop_event', handler);
-        else {
-            const domHandler = event => handler(event.detail);
-            inst.listeners.push([document, 'aurago:mailer-change', domHandler]);
-            document.addEventListener('aurago:mailer-change', domHandler);
-        }
+        if (window.AuraSSE?.on) {
+            inst.eventHandler = handler;
+            window.AuraSSE.on('virtual_desktop_event', handler);
+        } else listen(inst, document, 'aurago:mailer-change', event => handler(event.detail));
     }
 
     async function refreshAccountSyncStatus(inst, change) {
-        try {
-            const latest = await inst.api.state();
-            if (inst.disposed) return;
-            inst.state.accounts = latest.accounts || inst.state.accounts || [];
-            inst.state.sources = latest.sources || inst.state.sources || [];
-            inst.state.account_settings = latest.account_settings || inst.state.account_settings || {};
-            for (const account of inst.state.accounts) Object.assign(account, accountSettingsRecord(inst.state, account.id));
-            // A background sync event must not open the settings overlay.
-            if (!inst.host.querySelector('[data-settings]').hidden) await inst.settings.paint();
-            const account = inst.state.accounts.find(item => item.id === change.account_id);
-            const code = account?.sync_error || (change.status === 'error' ? 'sync_failed' : '');
-            if (code) setStatus(inst, inst.settings.reasonText(code), true);
-            else if (change.status === 'ok') setStatus(inst, t(inst.ctx, 'refreshed'));
-        } catch (error) { showError(inst, error); }
+        await loadCounts(inst);
+        if (inst.disposed || !inst.state) return;
+        // A background sync event must not open the settings overlay.
+        if (!inst.host.querySelector('[data-settings]').hidden) await inst.settings.paint();
+        const account = inst.state.accounts.find(item => item.id === change.account_id);
+        const code = account?.sync_error || (change.status === 'error' ? 'sync_failed' : '');
+        if (code) notice(inst, inst.settings.reasonText(code), { error: true });
+        scheduleRefresh(inst, EVENT_PAUSE);
     }
 
     async function retryOutbox(inst, id) {
@@ -1054,42 +809,26 @@
         try { await inst.api.cancelSend(id); await loadCurrent(inst); } catch (error) { showError(inst, error); }
     }
 
-    async function reloadState(inst) {
-        inst.state = await inst.api.state();
-        inst.state.accounts = inst.state.accounts || []; inst.state.sources = inst.state.sources || []; inst.state.folders = inst.state.folders || []; inst.state.labels = normalizeLabels(inst.state.labels || inst.state.folders.filter(folder => folder.kind === 'label'));
-        inst.state.account_settings = inst.state.account_settings || {};
-        for (const account of inst.state.accounts) Object.assign(account, accountSettingsRecord(inst.state, account.id));
-        inst.state.readonly = !!(inst.ctx.readonly || inst.state.readonly);
-        inst.host.querySelector('[data-compose]').disabled = inst.state.readonly;
-        paintAccountPicker(inst); await loadFolders(inst); paintFolders(inst); paintMoveLabels(inst); await inst.settings.paint(); await loadCurrent(inst);
-    }
-
-    function accountSettingsRecord(state, accountId) {
-        const value = state.account_settings || {};
-        const record = Array.isArray(value) ? value.find(item => item.account_id === accountId) : value[accountId];
-        return { disabled: !!record?.disabled, read_only: !!record?.read_only, agent_access: !!record?.agent_access, signature_id: record?.signature_id || '', folder_map: Object.assign({}, record?.folder_map || {}) };
-    }
-
-    async function reloadStateQuiet(inst) {
-        try { await reloadState(inst); } catch (error) { showError(inst, error); }
-    }
-
-    function clamp(value, min, max) { return Math.max(min, Math.min(max, Number(value) || min)); }
-
     function dispose(windowId) {
         const inst = instances.get(windowId);
         if (!inst) { window.MailerCompose.dispose(windowId); return; }
         inst.disposed = true;
+        // The page lives on, so what still waits for its undo window is sent the normal way.
+        inst.queue.dispose().finally(inst.stopUnload);
+        for (const timer of ['readTimer', 'refreshSoon', 'sideSoon', 'skeletonTimer']) clearTimeout(inst[timer]);
+        clearInterval(inst.refreshTimer);
+        inst.abort?.abort();
+        inst.inline.dispose();
+        inst.reader.dispose();
+        inst.cleanups.splice(0).forEach(cleanup => cleanup());
+        inst.layer.dispose();
+        inst.hooks.dispose();
+        inst.listeners.splice(0).forEach(([target, type, handler]) => target.removeEventListener(type, handler));
+        if (inst.eventHandler) window.AuraSSE?.off?.('virtual_desktop_event', inst.eventHandler);
         inst.shortcutReturnFocus = null;
-        inst.pendingFocusThread = '';
-        clearInlineImages(inst);
-        clearInterval(inst.refreshTimer); clearTimeout(inst.searchTimer);
-        if (inst.abort) inst.abort.abort();
-        inst.listeners.forEach(([target, type, handler, options]) => target.removeEventListener(type, handler, options));
-        if (inst.eventHandler && window.AuraSSE?.off) window.AuraSSE.off('virtual_desktop_event', inst.eventHandler);
         instances.delete(windowId);
         window.MailerCompose.dispose(windowId);
     }
 
-    window.MailerApp = { render, dispose, safeMailHTML };
+    window.MailerApp = { render, dispose };
 })();

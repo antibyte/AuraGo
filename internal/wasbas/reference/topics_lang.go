@@ -217,8 +217,8 @@ Next
 		ID:       "async",
 		Title:    "Starting and awaiting tasks",
 		Keywords: []string{"Async", "Await", "Task"},
-		Body: "An Async Function at module scope returns Task(Of T). Calling it starts a worker and returns a handle. Return supplies a value of type T. Await reads it or propagates a ThreadError. Use Done to poll and Cancel() to request cancellation.\n" +
-			"Worker arguments and globals are snapshots. Keep the interface, devices and host operations on the main thread. A directly awaited local async function inside another async function runs on the same worker. For a form, poll Done between events and cancel outstanding work when closing.",
+		Body: "An Async Function returns Task(Of T). Use As Task or Async Sub for work without a value. Calling a module procedure or a method queues a new task. Its body can use Me, globals, callbacks and forms. A task runs until it returns, fails or awaits a pending task, thread or AI job. Await evaluates its operand once. A pending wait saves the local variables and lets other tasks run.\n" +
+			"Read the value with Await pending or pending.Result. Call pending.Wait() to wait for completion. Done advances the queue, while IsCompleted only reads the status. Cancel() requests cancellation. A suspended task runs its Finally blocks on cancellation. Await propagates exceptions and reports runtime failures and cancellation as ThreadError. Keep CPU-intensive parallel work in an explicit Thread.",
 		Example: `Async Function Twice(n As Integer) As Task(Of Integer)
     Return n * 2
 End Function
@@ -227,10 +227,23 @@ Print Await pending
 `,
 	},
 	{
+		ID:       "namespaces",
+		Title:    "Grouping declarations in namespaces",
+		Keywords: []string{"Namespace", "End Namespace", "Import"},
+		Body:     "Namespace Model.Geometry and a Namespace Geometry inside Namespace Model describe the same scope in a file. You can reopen a scope to add declarations. Use dots to reach public types, constants and procedures. Inside a namespace, public names from its enclosing scopes are available directly. Import G = Model.Geometry gives the scope a local alias. For a namespace in lib.bas, use Import G = Lib.Model.Geometry.",
+		Example: `Import G = Model.Geometry
+Namespace Model.Geometry
+    Public Const Sides = 3
+End Namespace
+Print G.Sides
+Print Model.Geometry.Sides
+`,
+	},
+	{
 		ID:       "generics",
 		Title:    "Generics and collections",
 		Keywords: []string{"Of", "List", "Map", "Set", "Queue", "Stack"},
-		Body: "Class Box(Of T) and Function Pick(Of T)(a As T, b As T) As T are generic: T stands for a type given at the use, as in Dim b As Box(Of String) or Pick(Of Double)(1, 2.5). A call can leave out (Of ...) when every type parameter appears as T or T() in a parameter: Pick(3, 5). Type parameters may have As Class, As Structure or a named type constraint. Generic interfaces and nonvirtual generic methods also use (Of ...).\n" +
+		Body: "Class Box(Of T) and Function Pick(Of T)(a As T, b As T) As T are generic: T stands for a type given at the use, as in Dim b As Box(Of String) or Pick(Of Double)(1, 2.5). A call can leave out (Of ...) when every type parameter appears as T or T() in a parameter: Pick(3, 5). Type parameters may have As Class, As Structure or a named type constraint. Generic methods support Overridable, Overrides, MustOverride and interfaces. A call selects the override on the actual receiver.\n" +
 			"Built-in collections keep insertion order. List(Of T): Add, Insert, RemoveAt, Remove, RemoveAll(predicate), Contains, IndexOf, Sort(compare), ToArray, Count and list(i). Map(Of K, V): map(key) reads (error 9 when missing) and writes, ContainsKey, GetOrDefault, Remove, Keys() and Values(). Set(Of T): Add (False when present), Contains, Remove, ToList(). Queue(Of T): Enqueue, Dequeue, Peek; Stack(Of T): Push, Pop, Peek; both raise error 5 when empty.\n" +
 			"Map keys and Set items are numbers, Booleans, Strings or enums. Every collection has Count and Clear().",
 		Example: `' Generic procedures and classes take type parameters with (Of ...).

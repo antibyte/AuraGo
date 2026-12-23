@@ -7,26 +7,33 @@
         const timer=setInterval(()=>{if(playing&&inst.visible){range.value=Math.min(0,Number(range.value)+5);void loadReplay();}},2000);
         const el=(tag,cls,text)=>{const n=document.createElement(tag);n.className=cls||'';if(text!=null)n.textContent=text;return n;};
         const button=(label,fn)=>{const n=el('button','sw-btn',label);n.type='button';n.addEventListener('click',fn);return n;};
-        const panel=el('details','sw-world sw-glass'),summary=el('summary','',L('explore'));
+        const panel=el('details','sw-world sw-glass'),summary=el('summary','');
+        summary.innerHTML=NS.hudKit.svg('compass');summary.append(el('span','sw-world-title',L('explore')));summary.title=L('explore');
         const openPanel=()=>{panel.open=true;if(document.pointerLockElement===inst.city?.canvas)document.exitPointerLock();};
         const closePanel=()=>{panel.open=false;inst.city?.canvas.focus({preventScroll:true});};
-        const close=button('×',e=>{e.preventDefault();closePanel();});close.className='sw-world-close sw-btn';close.dataset.worldClose='';close.setAttribute('aria-label',inst.L('desktop.close'));close.title=inst.L('desktop.close');
+        const close=button('',e=>{e.preventDefault();closePanel();});close.className='sw-world-close sw-btn';close.innerHTML=NS.hudKit.svg('close');close.dataset.worldClose='';close.setAttribute('aria-label',inst.L('desktop.close'));close.title=inst.L('desktop.close');
         const motionStatus=el('span','sw-motion-status');motionStatus.hidden=true;
         summary.append(motionStatus,close);panel.append(summary);root.append(panel);
         panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closePanel();}});
         const content=el('div','sw-world-body');panel.append(content);
         const notice=el('p','sw-world-notice');notice.setAttribute('role','status');content.append(notice);
-        const selects={};
-        const select=(key,values,prefix='')=>{const label=el('label','sw-world-field',L(key)),input=el('select','sw-quality');input.setAttribute('aria-label',L(key));for(const value of values)input.add(new Option(L(prefix+value),value));label.append(input);content.append(label);selects[key]=input;return input;};
-        const time=select('time',['local','day','evening','night']),weather=select('weather',['clear','rain','fog']);
+        const select=(key,values,prefix='')=>{const label=el('label','sw-world-field',L(key)),input=el('select','sw-quality');input.setAttribute('aria-label',L(key));for(const value of values)input.add(new Option(L(prefix+value),value));label.append(input);content.append(label);return input;};
+        const sky=createSky(),time=sky.time,weather=sky.weather;time.value='local';weather.value='clear';
         try{const saved=JSON.parse(localStorage.getItem('aurago.desktop.sysworld.environment')||'{}');if(['local','day','evening','night'].includes(saved.time))time.value=saved.time;if(['clear','rain','fog'].includes(saved.weather))weather.value=saved.weather;}catch(_){}
-        const environment=()=>{const value={time:time.value,weather:weather.value};inst.city?.setEnvironment(value);inst.sound?.setEnvironment(inside,weather.value);try{localStorage.setItem('aurago.desktop.sysworld.environment',JSON.stringify(value));}catch(_){} };
-        time.addEventListener('change',environment);weather.addEventListener('change',environment);
+        const environment=()=>{const value={time:time.value,weather:weather.value};sky.paint();inst.city?.setEnvironment(value);inst.sound?.setEnvironment(inside,weather.value);try{localStorage.setItem('aurago.desktop.sysworld.environment',JSON.stringify(value));}catch(_){} };
+        sky.paint();
         const motion=select('motion',['auto','on','off'],'motion_');motion.dataset.worldMotion='';motion.addEventListener('change',()=>inst.setMotion(motion.value));
         content.append(el('p','sw-muted',L('motion_hint')));
-        const sound=el('details','sw-world-section');sound.append(el('summary','',L('audio')));
+        // Sound mix: the channels sit under the master slider in the dock's sound popover.
         const channel=key=>{try{const v=JSON.parse(localStorage.getItem('aurago.desktop.sysworld.channels')||'{}')[key];return Number.isFinite(v)?Math.max(0,Math.min(1,v)):1;}catch(_){return 1;}};
-        for(const key of['ambience','effects','voice']){const label=el('label','sw-world-field',L(key)),input=el('input');input.type='range';input.min=0;input.max=100;input.value=String(Math.round(channel(key)*100));input.setAttribute('aria-label',L(key));input.addEventListener('input',()=>inst.sound?.setChannel(key,Number(input.value)/100));label.append(input);sound.append(label);}content.append(sound);
+        const mixer=el('div','sw-mixer');mixer.setAttribute('role','group');mixer.setAttribute('aria-label',L('audio'));
+        for(const key of['music','ambience','effects','voice']){
+            const label=el('label','sw-slider'),input=el('input'),shown=el('output');input.type='range';input.min=0;input.max=100;input.dataset.channel=key;
+            input.value=String(Math.round(channel(key)*100));input.setAttribute('aria-label',L(key));shown.textContent=input.value+'%';
+            input.addEventListener('input',()=>{shown.textContent=input.value+'%';inst.sound?.setChannel(key,Number(input.value)/100);});
+            label.append(el('span','',L(key)),input,shown);mixer.append(label);
+        }
+        inst.hud.slot('sound').append(mixer);
         const destinations=el('div','sw-world-destinations');content.append(el('h3','',L('stations')),destinations);
         for(const[id,key]of NS.districts){const row=el('div','sw-world-destination');const stop=button(inst.L(key),()=>{inst.city?.visit(id);panel.open=false;});stop.dataset.worldStation=id;row.append(stop);if(['agent','memory','missions'].includes(id)){const room=button(L('interior'),()=>{inst.city?.enter(id);panel.open=false;});room.dataset.worldRoom=id;row.append(room);}if(id==='agent'){const deck=button(L('skydeck'),()=>{inst.city?.visit('skydeck');panel.open=false;inst.city?.canvas.focus({preventScroll:true});});deck.dataset.worldSky='';row.append(deck);}destinations.append(row);}
         destinations.append(button(L('interact_drone'),()=>{inst.city?.visit('drone');panel.open=false;}));
@@ -37,6 +44,40 @@
         }
         const social=el('section','sw-society');social.hidden=true;content.append(social);
         social.setAttribute('aria-label',L('city_life'));
+        // Time of day as an arc with a sun that can be dragged; the radio group below is the accessible control.
+        function createSky(){
+            const slot=inst.hud.slot('sky'),SVG='http://www.w3.org/2000/svg';
+            const STOPS={day:[100,20],evening:[172,70],night:[190,108]};
+            const arc=document.createElementNS(SVG,'svg');arc.setAttribute('class','sw-arc');arc.setAttribute('viewBox','0 0 220 120');arc.setAttribute('aria-hidden','true');
+            arc.innerHTML='<path class="sw-arc-path" d="M14 100C24 46 62 20 100 20S172 44 192 108"/><path class="sw-arc-horizon" d="M6 92H214"/>'
+                +'<circle class="sw-arc-stop" data-stop="day" cx="100" cy="20" r="3"/><circle class="sw-arc-stop" data-stop="evening" cx="172" cy="70" r="3"/><circle class="sw-arc-stop" data-stop="night" cx="190" cy="108" r="3"/>'
+                +'<g class="sw-arc-body"><circle class="sw-arc-halo" r="15"/><circle class="sw-arc-sun" r="8"/><path class="sw-arc-moon" d="M3-7.5A8.500 8.500 0 1 0 7.500 4A7 7 0 0 1 3-7.500z"/></g>';
+            const group=(name,legend,values,label)=>{
+                const set=el('fieldset','sw-segments');set.append(el('legend','',legend));const inputs={};
+                for(const value of values){
+                    const item=el('label'),input=el('input');input.type='radio';input.name='sw-'+name+'-'+inst.windowId;input.value=value;
+                    input.dataset[name==='time'?'worldTime':'worldWeather']=value;inputs[value]=input;item.append(input,el('span','',label(value)));set.append(item);
+                }
+                return{set,inputs,get value(){return values.find(v=>inputs[v].checked)||values[0];},set value(v){if(inputs[v])inputs[v].checked=true;}};
+            };
+            const times=group('time',L('time'),['local','day','evening','night'],v=>v==='local'?inst.L('sysworld.city.auto'):L(v));
+            const skies=group('weather',L('weather'),['clear','rain','fog'],L);
+            slot.append(arc,times.set,skies.set);
+            const sunAt=()=>{
+                let value=times.value;
+                if(value==='local'){const h=new Date().getHours();value=h>=9&&h<17?'day':h>=6&&h<21?'evening':'night';}
+                const[x,y]=STOPS[value];arc.querySelector('.sw-arc-body').style.transform='translate('+x+'px,'+y+'px)';arc.dataset.time=value;arc.dataset.auto=String(times.value==='local');
+            };
+            const pick=e=>{
+                const r=arc.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*220,y=(e.clientY-r.top)/r.height*120;
+                const next=Object.keys(STOPS).reduce((a,b)=>Math.hypot(STOPS[a][0]-x,STOPS[a][1]-y)<=Math.hypot(STOPS[b][0]-x,STOPS[b][1]-y)?a:b);
+                if(times.value!==next){times.value=next;sunAt();environment();}
+            };
+            arc.addEventListener('pointerdown',e=>{e.preventDefault();arc.setPointerCapture(e.pointerId);pick(e);});
+            arc.addEventListener('pointermove',e=>{if(arc.hasPointerCapture(e.pointerId))pick(e);});
+            times.set.addEventListener('change',()=>{sunAt();environment();});skies.set.addEventListener('change',()=>environment());
+            return{time:times,weather:skies,paint:sunAt};
+        }
         function showSociety(value){
             if(value?.refresh){const status=social.querySelector('[role="status"]');if(status){status.textContent=L('state_'+value.state);status.dataset.state=value.state;}return;}
             const destination=social.dataset.id===value?.id?social.querySelector('select')?.value:null;
@@ -104,16 +145,34 @@
         }
         async function loadReplay(){const sequence=++request;if(Number(range.value)===0){setReplay(null);return;}inst.replaying=true;showActions();const at=Date.now()+Number(range.value)*60000;try{const snap=await fetchJSON('snapshot?at='+Math.floor(at));if(disposed||sequence!==request)return;setReplay(snap);}catch(_){if(!disposed&&sequence===request){playing=false;replay={at,metrics:{},entities:[]};inst.applyWorldSnapshot?.(replay);timeLabel.textContent=L('gap');play.textContent=L('play');}}}
         range.addEventListener('change',()=>void loadReplay());
+        // "Fly" and "Ride": jump to the drone pad or a tram platform, then use the same prompt a visitor would.
+        let journey=null;
+        function travel(kind){
+            if(!inst.city||inst.reducedMotion?.())return;
+            let station='agent';
+            try{station=JSON.parse(localStorage.getItem('aurago.desktop.sysworld.discoveries')||'[]')[0]||station;}catch(_){}
+            panel.open=false;inst.setMode('street');journey={kind:kind==='fly'?'drone':'tram',station,until:Date.now()+4000};
+            inst.city.visit(kind==='fly'?'drone':station);
+        }
+        function follow(kind){
+            if(!journey)return;
+            if(Date.now()>journey.until){journey=null;return;}
+            if(kind===journey.kind){journey=null;queueMicrotask(()=>{if(!disposed)inst.city?.interact();});}
+            // An unvisited station is discovered on arrival; the platform is then one visit away.
+            else if(kind==='discover'&&journey.kind==='tram'){queueMicrotask(()=>{if(disposed||!journey)return;inst.city?.interact();panel.open=false;inst.city?.visit(journey.station);});}
+        }
+        inst.travel=travel;
         const interaction=button('',()=>inst.city?.interact()),interactionLabel=el('span'),interactionKey=el('kbd','','E');interactionKey.setAttribute('aria-hidden','true');interaction.append(interactionLabel,interactionKey);interaction.className='sw-interaction sw-glass';interaction.hidden=true;root.append(interaction);
         return {
             ready:environment,
-            motion(value,reduced){motion.value=value;motionStatus.hidden=!reduced;motionStatus.textContent=reduced?L('motion_stopped'):'';},
+            motion(value,reduced){motion.value=value;inst.hud.reduced?.(reduced);motionStatus.hidden=!reduced;motionStatus.textContent=reduced?L('motion_stopped'):'';},
             society:showSociety,
             terminal(id){openPanel();actions.open=true;inst.select(id,false);},
             discover(id){openPanel();notice.textContent=inst.L(NS.districts.find(d=>d[0]===id)?.[1]||'sysworld.zone.core')+' — '+L('about_'+id);},
             environment(value){if(inside===value)return;inside=value;inst.sound?.setEnvironment(value,weather.value);},
             interaction(near,count){
                 const kind=near?.kind||'';
+                follow(kind);
                 if(kind!==lastInteraction){lastInteraction=kind;interaction.hidden=!near;interactionLabel.textContent=near?L('interact_'+kind):'';interaction.dataset.kind=kind;}
                 if(count!==lastDiscoveries){lastDiscoveries=count;discoveries.textContent=L('discoveries')+': '+count+' / 7';}
             },
@@ -125,7 +184,7 @@
                     else if(Date.now()-actionPending.at>60000){notice.textContent=L('unconfirmed');actionPending=null;}
                 }showActions();
             },
-            dispose(){disposed=true;clearInterval(timer);abort.abort();panel.remove();interaction.remove();},
+            dispose(){disposed=true;clearInterval(timer);abort.abort();panel.remove();interaction.remove();mixer.remove();},
         };
     };
 })();

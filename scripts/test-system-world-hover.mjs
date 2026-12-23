@@ -3,11 +3,12 @@ import fs from 'node:fs/promises';
 import * as THREE from 'three';
 import {createHoverFlight,hoverLimits} from '../ui/js/desktop/apps/sysworld-hover.js';
 import {createExperience} from '../ui/js/desktop/apps/sysworld-experience.js';
-import {districts,placements,kitPlacements} from '../ui/js/desktop/apps/sysworld-scene.js';
+import {districts} from '../ui/js/desktop/apps/sysworld-scene.js';
 import {streetCurve} from '../ui/js/desktop/apps/sysworld-navigation.js';
 import {canWalk,groundHeight,roomAt,tramWaypoints,dronePad} from '../ui/js/desktop/apps/sysworld-exploration.js';
 import {streets,streetAt,hoverPads} from '../ui/js/desktop/apps/sysworld-layout.js';
-import {installCityColliders,kitCatalog} from '../ui/js/desktop/apps/sysworld-colliders.js';
+import {kitCatalog} from '../ui/js/desktop/apps/sysworld-colliders.js';
+import {islandStub} from './system-world-island-stub.mjs';
 import {createTraffic} from '../ui/js/desktop/apps/sysworld-traffic.js';
 import {pedestrianGraph} from '../ui/js/desktop/apps/sysworld-ground.js';
 
@@ -144,37 +145,25 @@ const takeoff=(flight,at)=>{flight.start(at);return run(flight,hoverLimits.takeo
 }
 
 // ---- The five docks in the real city ----
+// The island's streets lie at y = 0: a visitor standing at a dock has its eyes at the eye height.
+const eye=hoverLimits.eye;
+for(const p of hoverPads)assert.equal(groundHeight(p.x,p.z),0,p.id+': the dock stands on the street');
 const original={fetch:globalThis.fetch,localStorage:globalThis.localStorage};
 globalThis.localStorage={getItem:()=>null,setItem:()=>{}};
 const real=JSON.parse(await fs.readFile('ui/3d/system-world/v2/manifest.json','utf8')),v1=JSON.parse(await fs.readFile('ui/3d/system-world/v1/manifest.json','utf8')),v3=JSON.parse(await fs.readFile('ui/3d/system-world/v3/manifest.json','utf8'));
-const realAsset=real.assets.find(a=>a.id==='hover-pack');
-// Until the Blender asset is exported the contract is served from a synthetic one: a dock holding a
-// removable 'pack' (fan_l, fan_r), one 'idle' clip, a 1.4 x 2.1 x 1.0 m collider and an interaction spot.
-function syntheticGLB(){
-  const bin=Buffer.alloc(40);bin.writeFloatLE(0,0);bin.writeFloatLE(2,4);[0,0,0,1,0,.866,0,.5].forEach((v,i)=>bin.writeFloatLE(v,8+i*4));
-  const doc={asset:{version:'2.0'},scene:0,scenes:[{nodes:[0]}],nodes:[{name:'hover-pack',children:[1,2]},{name:'dock'},{name:'pack',children:[3,4]},{name:'fan_l'},{name:'fan_r'}],
-    animations:[{name:'idle',samplers:[{input:0,output:1,interpolation:'LINEAR'}],channels:[{sampler:0,target:{node:3,path:'rotation'}}]}],
-    accessors:[{bufferView:0,componentType:5126,count:2,type:'SCALAR',min:[0],max:[2]},{bufferView:1,componentType:5126,count:2,type:'VEC4'}],
-    bufferViews:[{buffer:0,byteOffset:0,byteLength:8},{buffer:0,byteOffset:8,byteLength:32}],buffers:[{byteLength:40}]};
-  let json=Buffer.from(JSON.stringify(doc));json=Buffer.concat([json,Buffer.alloc((4-json.length%4)%4,32)]);
-  const head=Buffer.alloc(12),jh=Buffer.alloc(8),bh=Buffer.alloc(8);head.write('glTF',0);head.writeUInt32LE(2,4);head.writeUInt32LE(12+8+json.length+8+bin.length,8);
-  jh.writeUInt32LE(json.length,0);jh.write('JSON',4);bh.writeUInt32LE(bin.length,0);bh.write('BIN\0',4);return Buffer.concat([head,jh,json,bh,bin]);
-}
-const synthetic=syntheticGLB(),syntheticEntry={id:'hover-pack',lods:[0,1,2].map(level=>({level,file:'hover-pack.lod'+level+'.glb',bytes:synthetic.length,sha256:'',bounds:{min:[-.7,0,-.5],max:[.7,2.1,.5]},triangles:0})),
-  navigation:{colliders:[[-.7,0,-.5,.7,2.1,.5]],surfaces:[],portals:[],interaction:[{id:'use',position:[0,1.5,1.2]}]},animations:['idle'],components:[]};
+assert.ok(real.assets.some(a=>a.id==='hover-pack'),'The dock contract (colliders, interaction spot) comes from the v2 manifest');
 async function city({withPack,reduced=false}){
   globalThis.fetch=async name=>{
     const file=String(name).split('/').at(-1);assert.match(file,/^[\w.-]+$/);
-    let bytes;
-    if(file==='manifest.json'){const m=JSON.parse(JSON.stringify(real));m.assets=m.assets.filter(a=>a.id!=='hover-pack');if(withPack)m.assets.push(realAsset||syntheticEntry);bytes=Buffer.from(JSON.stringify(m));}
-    else if(/^hover-pack\.lod\d\.glb$/.test(file)&&!realAsset)bytes=synthetic;else bytes=await fs.readFile('ui/3d/system-world/v2/'+file);
-    return {ok:true,json:async()=>JSON.parse(bytes),arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)};
+    assert.equal(file,'manifest.json','The island kit supplies every model: nothing else is fetched');
+    const m=JSON.parse(JSON.stringify(real));if(!withPack)m.assets=m.assets.filter(a=>a.id!=='hover-pack');
+    return {ok:true,json:async()=>m};
   };
   const traffic=createTraffic(),scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(),errors=[],flights=[],sounds=[],state={reduced,ready:false};
-  installCityColliders(traffic,kitCatalog(v1,v3),districts,placements,kitPlacements);
-  const pad=hoverPads[0],stand={x:pad.x+1.2*Math.sin(pad.angle),z:pad.z+1.2*Math.cos(pad.angle)};camera.position.set(stand.x,2.9,stand.z);
+  const island=await islandStub(traffic,kitCatalog(v1,v3),districts);
+  const pad=hoverPads[0],stand={x:pad.x+1.2*Math.sin(pad.angle),z:pad.z+1.2*Math.cos(pad.angle)};camera.position.set(stand.x,eye,stand.z);
   const visitor=traffic.register('visitor',walker,camera.position,100);assert.ok(visitor,'The visitor fits at the first dock');
-  const experience=createExperience(scene,{camera,districts,tier:'high',traffic,assetURL:x=>x,reduced:()=>state.reduced,active:()=>true,onError:e=>errors.push(e),onReady:()=>{state.ready=true;},
+  const experience=createExperience(scene,{island,camera,districts,tier:'high',traffic,assetURL:x=>x,reduced:()=>state.reduced,active:()=>true,onError:e=>errors.push(e),onReady:()=>{state.ready=true;},
     clear:(a,b)=>traffic.clear(visitor,pose(a),pose(b),false),onFlight:s=>flights.push(s),onSound:(kind)=>sounds.push(kind)});
   const wait=async check=>{for(let n=0;n<1500;n++){if(errors.length)throw errors[0];if(check())return;await new Promise(r=>setTimeout(r,10));}throw Error('World did not load');};
   // The scene's fixed step: move first, then update, then the visitor's own proposal.
@@ -187,6 +176,12 @@ const clearance=(traffic,x,z)=>{
   const probe=r=>traffic.clear({id:'probe',circles:[{x:0,z:0,r}],minY:0,maxY:2.5,reach:r},{x,y:.6,z,heading:0},{x,y:.6,z,heading:0},false);
   let lo=0,hi=12;if(!probe(.05))return 0;for(let i=0;i<10;i++){const m=(lo+hi)/2;if(probe(m))lo=m;else hi=m;}return lo;
 };
+// The traffic test grows a solid's box by the probe radius, so its corners reach further than the radius. A true disc
+// of small probes measures the distance itself: the island's trees stand on the diagonal of a dock.
+const discClear=(traffic,x,z,radius)=>{
+  const circles=[];for(let dx=-radius;dx<=radius;dx+=.2)for(let dz=-radius;dz<=radius;dz+=.2)if(Math.hypot(dx,dz)<=radius-.05)circles.push({x:dx,z:dz,r:.05});
+  const p={x,y:.6,z,heading:0};return traffic.clear({id:'disc',circles,minY:0,maxY:2.5,reach:radius},p,p,false);
+};
 const route=streetCurve(tramWaypoints),railPoints=Array.from({length:3000},(_,i)=>route.getPointAt(i/3000));
 const lane=(x,z)=>streetAt(x,z,streets.laneHalfWidth);
 // A visitor reaches a carriageway from the standing spot on open pavement (8-neighbour flood fill, 0.5 m cells).
@@ -196,7 +191,7 @@ function reachesLane(traffic,x0,z0){
     const [x,z]=queue.shift();if(lane(x,z))return true;
     for(const [dx,dz]of[[.5,0],[-.5,0],[0,.5],[0,-.5],[.5,.5],[-.5,.5],[.5,-.5],[-.5,-.5]]){
       const nx=x+dx,nz=z+dz,key=nx+','+nz;if(seen.has(key)||Math.hypot(nx-x0,nz-z0)>14)continue;seen.add(key);
-      if(canWalk(nx,nz,{x,z},()=>false,districts)&&traffic.clear({id:'v',...walker},{x,y:2.9,z,heading:0},{x:nx,y:2.9,z:nz,heading:0},false))queue.push([nx,nz]);
+      if(canWalk(nx,nz,{x,z},()=>false,districts)&&traffic.clear({id:'v',...walker},{x,y:eye,z,heading:0},{x:nx,y:eye,z:nz,heading:0},false))queue.push([nx,nz]);
     }
   }
   return false;
@@ -206,7 +201,7 @@ try{
   {
     const c=await city({withPack:false});await c.wait(()=>c.state.ready);
     assert.equal(c.experience.stats().hover.pads,0);assert.equal(c.experience.stats().hover.docked,0);assert.equal(c.errors.length,0);
-    for(const p of hoverPads){const s=c.stand(p);c.put(s.x,2.9,s.z);c.tick(dt);assert.notEqual(c.experience.interaction()?.kind,'hoverpack','No pack, no prompt: '+p.id);}
+    for(const p of hoverPads){const s=c.stand(p);c.put(s.x,eye,s.z);c.tick(dt);assert.notEqual(c.experience.interaction()?.kind,'hoverpack','No pack, no prompt: '+p.id);}
     // The five docks stand on open pavement, well apart from each other and from every other placement.
     assert.equal(hoverPads.length,5);assert.equal(new Set(hoverPads.map(p=>p.id)).size,5);
     for(const [i,p] of hoverPads.entries()){
@@ -218,12 +213,12 @@ try{
         assert.ok(Math.abs(groundHeight(x,z)-groundHeight(p.x,p.z))<1e-9,`${p.id}: uneven ground at ${x},${z}`);
       }
       assert.ok(railPoints.every(r=>Math.hypot(r.x-stand.x,r.z-stand.z)>2.5&&Math.hypot(r.x-p.x,r.z-p.z)>3),`${p.id}: too close to the tram rails`);
-      assert.ok(clearance(c.traffic,p.x,p.z)>=3,`${p.id}: another placement within 3 m (${clearance(c.traffic,p.x,p.z).toFixed(2)} m)`);
+      assert.ok(discClear(c.traffic,p.x,p.z,3),`${p.id}: another placement within 3 m`);
       assert.ok(clearance(c.traffic,stand.x,stand.z)>=1.5,`${p.id}: the standing spot is crowded`);
       assert.ok(Math.hypot(p.x-dronePad.x,p.z-dronePad.z)>=6,`${p.id}: on the drone pad`);
       // Docks stay off the zebra crossings: no pedestrian node within 2 m of a dock centre.
       for(const n of pedestrianGraph().nodes)assert.ok(Math.hypot(n.x-p.x,n.z-p.z)>=2,`${p.id}: blocks the pavement node at ${n.x}, ${n.z}`);
-      assert.ok(c.traffic.clear({id:'v',...walker},{x:stand.x,y:2.9,z:stand.z,heading:0},{x:stand.x,y:2.9,z:stand.z,heading:0},false),`${p.id}: the visitor cannot stand in front of the dock`);
+      assert.ok(c.traffic.clear({id:'v',...walker},{x:stand.x,y:eye,z:stand.z,heading:0},{x:stand.x,y:eye,z:stand.z,heading:0},false),`${p.id}: the visitor cannot stand in front of the dock`);
       assert.ok([1.5,2.5,3.5,4.5,5.5].some(d=>lane(p.x+d*s,p.z+d*k)),`${p.id}: does not face the street`);
       assert.ok(reachesLane(c.traffic,stand.x,stand.z),`${p.id}: not reachable on foot from a street`);
       for(const q of hoverPads.slice(i+1))assert.ok(Math.hypot(p.x-q.x,p.z-q.z)>=30,`${p.id} and ${q.id} are too close`);
@@ -235,16 +230,16 @@ try{
     const c=await city({withPack:true});await c.wait(()=>c.experience.stats().hover.pads===5);await c.wait(()=>c.state.ready);
     const packs=()=>{const list=[];c.scene.traverse(n=>{if(n.name==='pack')list.push(n);});return list;},mixers=c.experience.stats();
     assert.equal(mixers.hover.docked,5);assert.equal(packs().length,5,'Every dock holds a removable pack');assert.ok(packs().every(n=>n.visible));
-    for(const p of hoverPads){const s=c.stand(p);c.put(s.x,2.9,s.z);c.tick(dt);const near=c.experience.interaction();assert.equal(near?.kind,'hoverpack',p.id+' offers its pack');assert.equal(near.id,p.id);assert.ok(reachesLane(c.traffic,s.x,s.z),p.id+': the dock leaves the way to the street open');}
+    for(const p of hoverPads){const s=c.stand(p);c.put(s.x,eye,s.z);c.tick(dt);const near=c.experience.interaction();assert.equal(near?.kind,'hoverpack',p.id+' offers its pack');assert.equal(near.id,p.id);assert.ok(reachesLane(c.traffic,s.x,s.z),p.id+': the dock leaves the way to the street open');}
     // A reduced-motion visitor is offered no pack.
-    {const s=c.stand(hoverPads[1]);c.put(s.x,2.9,s.z);c.state.reduced=true;c.tick(dt);assert.notEqual(c.experience.interaction()?.kind,'hoverpack','No hover pack under reduced motion');c.state.reduced=false;}
+    {const s=c.stand(hoverPads[1]);c.put(s.x,eye,s.z);c.state.reduced=true;c.tick(dt);assert.notEqual(c.experience.interaction()?.kind,'hoverpack','No hover pack under reduced motion');c.state.reduced=false;}
     // Strap it on at the harbour dock.
-    const pad=hoverPads[1],s=c.stand(pad);c.put(s.x,2.9,s.z);c.camera.lookAt(s.x,2.9,s.z-10);c.tick(dt);
+    const pad=hoverPads[1],s=c.stand(pad);c.put(s.x,eye,s.z);c.camera.lookAt(s.x,eye,s.z-10);c.tick(dt);
     assert.equal(c.experience.interaction().id,pad.id);c.experience.interact();
     assert.ok(c.experience.hovering()&&c.experience.isRiding()&&c.experience.rideBody()===null);
     let hover=c.experience.stats();assert.equal(hover.ride,'hover');assert.equal(hover.hover.docked,4);assert.equal(hover.hover.flying,true);assert.equal(packs().filter(n=>!n.visible).length,1,'The pad\'s pack leaves its dock');
     assert.ok(c.sounds.includes('hover'),'Takeoff sound');assert.deepEqual(c.flights.at(-1),{altitude:0,speed:0,landing:false});
-    c.tick(.9);assert.ok(Math.abs(c.camera.position.y-(2.9+hoverLimits.takeoff))<.05,'Takeoff rises 1.5 m: '+c.camera.position.y);
+    c.tick(.9);assert.ok(Math.abs(c.camera.position.y-(eye+hoverLimits.takeoff))<.05,'Takeoff rises 1.5 m: '+c.camera.position.y);
     assert.ok(c.experience.interaction()?.kind==='land','While hovering the prompt is Land');assert.equal(c.experience.walkRide(1,.1),true,'The walking code stays out of a ride');assert.equal(c.experience.move(0,0,c.camera.position),false);
     const z0=c.camera.position.z;c.tick(1.5,{forward:1});assert.ok(c.camera.position.z<z0-5,'Forward flies where the visitor looks: '+(c.camera.position.z-z0));
     c.tick(3,{up:1});assert.ok(c.camera.position.y>15,'Climbing: '+c.camera.position.y);
@@ -260,19 +255,19 @@ try{
     const end=c.camera.position;assert.ok(Math.abs(end.y-(groundHeight(end.x,end.z)+hoverLimits.eye))<1e-6,'Standing on the street again: '+end.y);
     assert.ok(c.experience.move(end.x,end.z,end),'The landing spot is walkable');assert.equal(c.sounds.filter(k=>k==='hover').length,2,'Takeoff and landing sounds');
     // Another ride ends cleanly from the outside (Escape, a visit, reduced motion): instant landing, pack docked.
-    c.put(c.stand(hoverPads[2]).x,2.9,c.stand(hoverPads[2]).z);c.tick(dt);c.experience.interact();c.tick(2.5,{forward:1,up:1});
+    c.put(c.stand(hoverPads[2]).x,eye,c.stand(hoverPads[2]).z);c.tick(dt);c.experience.interact();c.tick(2.5,{forward:1,up:1});
     // A teleporting landing writes its pose into the visitor body, so the next traffic step does not sweep from the air.
     const seated=what=>{const p=c.camera.position,b=c.visitor;assert.ok(Math.abs(b.x-p.x)+Math.abs(b.y-p.y)+Math.abs(b.z-p.z)<1e-6,what+': the body stays in the air: '+JSON.stringify([b.x,b.y,b.z,p.toArray()]));c.tick(.1);assert.ok(Math.abs(p.y-(groundHeight(p.x,p.z)+hoverLimits.eye))<1e-6,what+': the camera snapped back up: '+p.y);};
     assert.ok(c.camera.position.y>8,'Airborne before the ride ends: '+c.camera.position.y);assert.ok(c.visitor.y>8,'The body followed the flight');c.experience.endRide();seated('endRide');
     hover=c.experience.stats();assert.equal(hover.ride,null);assert.equal(hover.hover.docked,5,'endRide re-docks the pack');assert.equal(c.flights.at(-1),null);
     const after=c.camera.position;assert.ok(Math.abs(after.y-(groundHeight(after.x,after.z)+hoverLimits.eye))<1e-6&&c.experience.move(after.x,after.z,after),'endRide puts the visitor on walkable ground');
     // A visit from the air and the reduced-motion switch behave the same.
-    c.put(c.stand(hoverPads[3]).x,2.9,c.stand(hoverPads[3]).z);c.tick(dt);c.experience.interact();c.tick(1,{up:1});c.experience.visit('infra');assert.equal(c.experience.stats().hover.docked,5);assert.equal(c.experience.stats().ride,null);
-    c.put(c.stand(hoverPads[4]).x,2.9,c.stand(hoverPads[4]).z);c.tick(dt);c.experience.interact();c.tick(1,{up:1});c.state.reduced=true;c.experience.endRide();assert.equal(c.experience.stats().hover.docked,5);seated('reduced-motion switch');
+    c.put(c.stand(hoverPads[3]).x,eye,c.stand(hoverPads[3]).z);c.tick(dt);c.experience.interact();c.tick(1,{up:1});c.experience.visit('infra');assert.equal(c.experience.stats().hover.docked,5);assert.equal(c.experience.stats().ride,null);
+    c.put(c.stand(hoverPads[4]).x,eye,c.stand(hoverPads[4]).z);c.tick(dt);c.experience.interact();c.tick(1,{up:1});c.state.reduced=true;c.experience.endRide();assert.equal(c.experience.stats().hover.docked,5);seated('reduced-motion switch');
     // E under reduced motion (the preference changed in flight) lands at once, with the body seated too.
-    c.put(c.stand(hoverPads[0]).x,2.9,c.stand(hoverPads[0]).z);c.state.reduced=false;c.tick(dt);c.experience.interact();c.tick(2,{up:1});c.state.reduced=true;c.experience.interact();
+    c.put(c.stand(hoverPads[0]).x,eye,c.stand(hoverPads[0]).z);c.state.reduced=false;c.tick(dt);c.experience.interact();c.tick(2,{up:1});c.state.reduced=true;c.experience.interact();
     assert.equal(c.experience.stats().ride,null,'E under reduced motion lands at once');seated('instant E');c.state.reduced=false;
     assert.equal(c.errors.length,0);c.experience.dispose();
   }
-  console.log('Hover pack: takeoff, easing, boost, collision sliding, floor/ceiling/limits, landing glide, reduced motion, 5 docks on open pavement (rules checked against the real colliders), prompt, ride, re-docking passed'+(realAsset?' with the exported asset.':' with the synthetic asset contract.'));
+  console.log('Hover pack: takeoff, easing, boost, collision sliding, floor/ceiling/limits, landing glide, reduced motion, 5 docks on open pavement (rules checked against the real colliders), prompt, ride, re-docking passed with the island kit.');
 }finally{globalThis.fetch=original.fetch;globalThis.localStorage=original.localStorage;}

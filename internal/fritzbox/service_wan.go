@@ -60,6 +60,10 @@ const onlineMonitorInterval = 5
 // PPPoE uplinks (DSL) answer on WANPPPConnection, IP/cable/fiber uplinks on
 // WANIPConnection; the first service that answers GetStatusInfo wins.
 func (c *Client) GetWANStatus() (*WANStatus, error) {
+	return c.wanStatus(true)
+}
+
+func (c *Client) wanStatus(withAddresses bool) (*WANStatus, error) {
 	if !c.NetworkEnabled() {
 		return nil, fmt.Errorf("fritzbox wan: network feature group is disabled")
 	}
@@ -83,6 +87,9 @@ func (c *Client) GetWANStatus() (*WANStatus, error) {
 			Uptime:    atoiDefault(res["NewUptime"], 0),
 			LastError: res["NewLastConnectionError"],
 			Service:   cand.name,
+		}
+		if !withAddresses {
+			return status, nil
 		}
 		// External addresses are best-effort: an IPv6-only or disconnected uplink
 		// legitimately has no IPv4 address and older firmware lacks the IPv6 action.

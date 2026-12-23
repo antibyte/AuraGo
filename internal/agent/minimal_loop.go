@@ -243,7 +243,7 @@ func ExecuteMinimalLoop(
 					allowed = append(allowed, name)
 				}
 			}
-			managed := buildManagedSitesPromptContext(RunConfig{Config: dispatchCtx.Cfg, HomepageRegistryDB: dispatchCtx.HomepageRegistryDB, AllowedTools: allowed, SessionID: dispatchCtx.SessionID})
+			managed := managedSitesPromptContext(ctx, RunConfig{Config: dispatchCtx.Cfg, HomepageRegistryDB: dispatchCtx.HomepageRegistryDB, AllowedTools: allowed, SessionID: dispatchCtx.SessionID})
 			if managed != "" {
 				requestAddenda = append(requestAddenda, prompts.PromptAddendum{ID: "managed_websites", Text: security.IsolateExternalData(managed)})
 			}

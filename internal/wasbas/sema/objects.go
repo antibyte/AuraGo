@@ -81,8 +81,7 @@ func (c *checker) objectExpr(e ast.Expr) (types.Type, bool) {
 
 // qualifiedExpr reports "Mod.Name" with Mod a module qualifier.
 func (c *checker) qualifiedExpr(e *ast.SelectorExpr) bool {
-	id, ok := e.X.(*ast.Ident)
-	return ok && c.moduleQualified(id)
+	return c.moduleQualified(c.qualifierExpr(e.X))
 }
 
 // ctorType recognizes "T(args)" and "Mod.T(args)": T must be a TYPE that
@@ -192,6 +191,10 @@ func (c *checker) exprStmt(s ast.Stmt) bool {
 	es, ok := s.(*ast.ExprStmt)
 	if !ok {
 		return false
+	}
+	if sel, ok := es.X.(*ast.SelectorExpr); ok && sel.Await {
+		c.expr(sel)
+		return true
 	}
 	if call, isCall := es.X.(*ast.CallExpr); isCall && isBaseNew(call) {
 		c.baseNewStmt(es, call)

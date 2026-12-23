@@ -119,7 +119,7 @@ func fitsTargetVal(v argVal, to types.Type) bool {
 		}
 	case *ast.AddressExpr:
 		for _, addr := range v.addresses {
-			if types.Identical(addr.Proc.Sig, to) {
+			if types.Identical(addr.Proc.CallbackSignature(), to) {
 				return true
 			}
 		}

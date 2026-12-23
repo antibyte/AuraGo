@@ -84,6 +84,7 @@ static void ui__icon_delete(lv_event_t *event) {
 }
 
 static void ui__icon_start(lv_obj_t *obj, const lv_image_dsc_t *const *frames, uint8_t count, uint8_t mode) {
+    if(mode == 3) lv_image_set_src(obj, frames[0]);
     auto *s = static_cast<ui__icon_state *>(lv_malloc(sizeof(ui__icon_state)));
     if(!s) return;
     *s = {obj, nullptr, frames, 0, count, mode, 0, false};

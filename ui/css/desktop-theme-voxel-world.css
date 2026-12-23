@@ -166,7 +166,7 @@
 .desktop-body[data-theme="voxel_world"] .vd-taskbar-system { gap: 8px; }
 .desktop-body[data-theme="voxel_world"] .vd-taskbar-system .vd-space-pager { gap: 4px; margin: 0; }
 
-.desktop-body[data-theme="voxel_world"] .vd-taskbar :is(.vd-task-button, .vd-taskbar-pin, .vd-fullscreen-button, .vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-notification-button, .vd-quick-settings-button, .vd-live-speech-button, .vd-agent-button, .vd-space-pager-btn) {
+.desktop-body[data-theme="voxel_world"] .vd-taskbar :is(.vd-task-button, .vd-taskbar-pin, .vd-fullscreen-button, .vd-leafy-shell, .vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-notification-button, .vd-quick-settings-button, .vd-live-speech-button, .vd-agent-button, .vd-space-pager-btn) {
     box-sizing: border-box;
     height: 40px;
     margin: 0;
@@ -182,12 +182,12 @@
     transition: none;
     animation: none;
 }
-.desktop-body[data-theme="voxel_world"] .vd-taskbar :is(.vd-task-button, .vd-taskbar-pin, .vd-fullscreen-button, .vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-notification-button, .vd-quick-settings-button, .vd-live-speech-button, .vd-agent-button, .vd-space-pager-btn):is(:hover, :focus-visible):not(:disabled) { background: #adadad; border-color: #1b1b1b; }
-.desktop-body[data-theme="voxel_world"] .vd-taskbar :is(.vd-task-button, .vd-taskbar-pin, .vd-fullscreen-button, .vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-notification-button, .vd-quick-settings-button, .vd-live-speech-button, .vd-agent-button, .vd-space-pager-btn):active:not(:disabled) { background: #8b8b8b; box-shadow: var(--vd-theme-voxel-pressed); transform: none; filter: none; }
-.desktop-body[data-theme="voxel_world"] .vd-taskbar :is(.vd-task-button, .vd-taskbar-pin, .vd-fullscreen-button, .vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-notification-button, .vd-quick-settings-button, .vd-live-speech-button, .vd-agent-button, .vd-space-pager-btn):disabled { opacity: .6; }
+.desktop-body[data-theme="voxel_world"] .vd-taskbar :is(.vd-task-button, .vd-taskbar-pin, .vd-fullscreen-button, .vd-leafy-shell, .vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-notification-button, .vd-quick-settings-button, .vd-live-speech-button, .vd-agent-button, .vd-space-pager-btn):is(:hover, :focus-visible):not(:disabled) { background: #adadad; border-color: #1b1b1b; }
+.desktop-body[data-theme="voxel_world"] .vd-taskbar :is(.vd-task-button, .vd-taskbar-pin, .vd-fullscreen-button, .vd-leafy-shell, .vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-notification-button, .vd-quick-settings-button, .vd-live-speech-button, .vd-agent-button, .vd-space-pager-btn):active:not(:disabled) { background: #8b8b8b; box-shadow: var(--vd-theme-voxel-pressed); transform: none; filter: none; }
+.desktop-body[data-theme="voxel_world"] .vd-taskbar :is(.vd-task-button, .vd-taskbar-pin, .vd-fullscreen-button, .vd-leafy-shell, .vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-notification-button, .vd-quick-settings-button, .vd-live-speech-button, .vd-agent-button, .vd-space-pager-btn):disabled { opacity: .6; }
 .desktop-body[data-theme="voxel_world"] .vd-taskbar .vd-task-button { max-width: 186px; padding: 0 12px 0 10px; gap: 8px; font-size: 12.5px; }
 .desktop-body[data-theme="voxel_world"] .vd-taskbar .vd-taskbar-pin { width: 40px; min-width: 40px; padding: 0; display: inline-grid; place-items: center; }
-.desktop-body[data-theme="voxel_world"] .vd-taskbar :is(.vd-fullscreen-button, .vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-notification-button, .vd-quick-settings-button, .vd-live-speech-button) { width: 40px; min-width: 40px; padding: 0; }
+.desktop-body[data-theme="voxel_world"] .vd-taskbar :is(.vd-fullscreen-button, .vd-leafy-shell, .vd-taskbar-widget-btn, .vd-show-desktop-btn, .vd-notification-button, .vd-quick-settings-button, .vd-live-speech-button) { width: 40px; min-width: 40px; padding: 0; }
 /* Open tray popover: the button stays sunken, like the pressed state. */
 .desktop-body[data-theme="voxel_world"] .vd-taskbar :is(.vd-notification-button, .vd-quick-settings-button)[aria-expanded="true"] { background: #8b8b8b; box-shadow: var(--vd-theme-voxel-pressed); }
 .desktop-body[data-theme="voxel_world"] .vd-taskbar .vd-agent-button { min-width: 0; padding: 0 12px; gap: 8px; font-size: 12.5px; }
@@ -443,16 +443,36 @@
 .desktop-body[data-theme="voxel_world"] .vd-toast[data-type="error"]::after { background: #b33a2b; }
 .desktop-body[data-theme="voxel_world"] .vd-toast.vd-toast-paused { border-color: #1e1e1e; translate: none; }
 .desktop-body[data-theme="voxel_world"] :is(.vd-notification-header, .vd-clock-popup-head) { padding: 10px 12px; border-bottom: 2px solid #8b8b8b; }
-.desktop-body[data-theme="voxel_world"] .vd-notification-item { border-bottom: 1px solid #a8a8a8; }
-.desktop-body[data-theme="voxel_world"] .vd-notification-item.unread { background: #d3e5bd; }
-.desktop-body[data-theme="voxel_world"] .vd-notification-item.unread::before { border-radius: 0; background: #3f7a2a; box-shadow: 0 0 0 2px #1e1e1e; }
+/* Entries are inventory blocks: read ones worn stone, unread ones grass-tinted with a solid bar; errors redstone in frame and title. */
+.desktop-body[data-theme="voxel_world"] .vd-notification-item { border: 2px solid #1e1e1e; background: #b4b4b4; box-shadow: inset 2px 2px 0 #d6d6d6, inset -2px -2px 0 #6a6a6a; }
+.desktop-body[data-theme="voxel_world"] .vd-notification-item:not(.unread) .vd-notification-item-title { font-weight: 500; }
+.desktop-body[data-theme="voxel_world"] .vd-notification-item.unread { background: #d3e5bd; box-shadow: inset 2px 2px 0 #eef8df, inset -2px -2px 0 #7c9863; }
+.desktop-body[data-theme="voxel_world"] .vd-notification-item[data-level="error"] { border-color: #a02a1c; }
+.desktop-body[data-theme="voxel_world"] .vd-notification-item[data-level="error"] .vd-notification-item-title { color: #8a1d10; }
+.desktop-body[data-theme="voxel_world"] .vd-notification-item.unread[data-level="error"] { background: #ecc5bc; box-shadow: inset 2px 2px 0 #fbe3de, inset -2px -2px 0 #a8695e; }
+.desktop-body[data-theme="voxel_world"] .vd-notification-item.unread::before { top: 6px; bottom: 6px; left: 4px; width: 4px; border-radius: 0; background: #2f5a1f; }
+.desktop-body[data-theme="voxel_world"] .vd-notification-item.unread[data-level="error"]::before { background: #8a1d10; }
+.desktop-body[data-theme="voxel_world"] .vd-notification-item-icon { border-radius: 0; background: #8b8b8b; box-shadow: var(--vd-theme-voxel-sunken); }
+.desktop-body[data-theme="voxel_world"] .vd-notification-count { border: 2px solid #1e1e1e; border-radius: 0; background: #a0a0a0; box-shadow: inset 1px 1px 0 #dcdcdc, inset -1px -1px 0 #5a5a5a; color: #151515; line-height: 16px; }
+/* Switches: a sunken slot with a stone block that slides onto grass. */
+.desktop-body[data-theme="voxel_world"] :is(.vd-quick-settings-toggle input, .vd-notification-policy input[type="checkbox"]) { width: 34px; height: 20px; border: 2px solid #1e1e1e; border-radius: 0; background: #6a6a6a; box-shadow: inset 2px 2px 0 #3d3d3d; }
+.desktop-body[data-theme="voxel_world"] :is(.vd-quick-settings-toggle input, .vd-notification-policy input[type="checkbox"])::before { border-radius: 0; background: #c6c6c6; box-shadow: inset 2px 2px 0 #fdfdfd, inset -2px -2px 0 #555555; }
+.desktop-body[data-theme="voxel_world"] :is(.vd-quick-settings-toggle input, .vd-notification-policy input[type="checkbox"]):checked { background: #3f7a2a; box-shadow: inset 2px 2px 0 #2f5a1f; }
 .desktop-body[data-theme="voxel_world"] :is(.vd-notification-item-message, .vd-notification-item-time, .vd-clock-popup-loading, .vd-notification-empty, .vd-clock-popup-empty, .vd-clock-popup-section, .vd-clock-event-time) { color: #3d3d3d; opacity: 1; }
 .desktop-body[data-theme="voxel_world"] .vd-clock-popup-events li { border-bottom: 1px solid #a8a8a8; }
 .desktop-body[data-theme="voxel_world"] .vd-clock-popup-time { color: #1b1b1b; }
 .desktop-body[data-theme="voxel_world"] .vd-taskbar-thumbnail { padding: 8px; }
 .desktop-body[data-theme="voxel_world"] :is(.vd-taskbar-thumb-viewport, .vd-taskbar-thumb-fallback, .vd-overview-card-viewport) { border: 2px solid #1e1e1e; border-radius: 0; background: #e8e8e8; color: #3d3d3d; }
-.desktop-body[data-theme="voxel_world"] :is(.vd-space-column, .vd-space-window-card) { border: 2px solid #1e1e1e; border-radius: 0; background: #b4b4b4; color: #2a2a2a; }
-.desktop-body[data-theme="voxel_world"] .vd-space-column.active { box-shadow: inset 0 0 0 2px #476b3c; }
+/* Spaces overview: the window overview's materials (parchment, oak bar, cobble bays, stone cards); the current space is grass. */
+.desktop-body[data-theme="voxel_world"] .vd-spaces-overview-panel { background: var(--vd-mat-canvas); }
+.desktop-body[data-theme="voxel_world"] .vd-spaces-overview-header { border-bottom: 0; background: var(--vd-mat-bar); box-shadow: var(--vd-mat-bar-edge); }
+.desktop-body[data-theme="voxel_world"] .vd-spaces-overview-header .vd-spaces-overview-title { color: var(--vd-mat-heading-color); }
+.desktop-body[data-theme="voxel_world"] .vd-space-column { border: 2px solid #1e1e1e; border-radius: 0; background: var(--vd-mat-side); box-shadow: inset 2px 2px 0 rgba(0, 0, 0, .18); color: #2a2a2a; }
+.desktop-body[data-theme="voxel_world"] .vd-space-column.active { box-shadow: inset 0 0 0 3px #3f7a2a; }
+.desktop-body[data-theme="voxel_world"] .vd-space-column-head { border-bottom: 2px solid #1e1e1e; background: #b4b4b4; box-shadow: inset 2px 2px 0 #e6e6e6, inset -2px -2px 0 #6a6a6a; font-weight: 900; }
+.desktop-body[data-theme="voxel_world"] .vd-space-column.active .vd-space-column-head { background: #3f7a2a; box-shadow: inset 2px 2px 0 #7cbd4a, inset -2px -2px 0 #2f5a1f; color: #fff; text-shadow: 1px 1px 0 #1d3a12; }
+.desktop-body[data-theme="voxel_world"] .vd-space-window-card { border: 2px solid #1e1e1e; border-radius: 0; background: var(--vd-mat-card); box-shadow: var(--vd-mat-card-shadow); color: #2a2a2a; }
+.desktop-body[data-theme="voxel_world"] .vd-space-window-card:hover { box-shadow: inset 0 0 0 2px #476b3c; }
 .desktop-body[data-theme="voxel_world"] .vd-space-column-empty { color: #3d3d3d; }
 
 /* ---- Desktop icons: square selection frame, the label sits on its own dark plate (see desktop-wallpaper-themes.css) ---- */
@@ -493,8 +513,7 @@
 /* The drawn tile has a 2px frame: a 2px narrower label keeps the plate and its 1px outline inside it. */
 .desktop-body[data-theme="voxel_world"] .vd-icon { --vd-icon-label-max: calc(var(--vd-icon-glyph-size) + 44px); }
 .desktop-body[data-theme="voxel_world"] .vd-icon:hover > :not(.vd-icon-label) { transform: translateY(-4px); }
-/* Unread notifications: a green block that blinks twice in hard steps when the centre opens. */
-.desktop-body[data-theme="voxel_world"] .vd-notification-item.unread::before { top: 15px; left: 10px; width: 8px; height: 8px; }
+/* Unread notifications: the bar blinks twice in hard steps when the centre opens. */
 @keyframes vd-theme-voxel-world-place {
     from { opacity: 0; transform: translateY(6px) scale(.96); }
     to { opacity: 1; transform: translateY(0) scale(1); }
@@ -533,9 +552,8 @@
 .desktop-body[data-theme="voxel_world"] .vd-sticky-paper::before,
 .desktop-body[data-theme="voxel_world"] .vd-sticky-paper::after { display: none; }
 .desktop-body[data-theme="voxel_world"] .vd-sticky-menu { border-radius: 0; }
-/* Shortcuts: pixel key caps with a hard lower edge, rows with a green marker. */
-.desktop-body[data-theme="voxel_world"] .vd-shortcuts-list kbd { padding: 2px 7px; background: #b4b4b4; box-shadow: inset 2px 2px 0 #e6e6e6, inset -2px -2px 0 #555555, 0 2px 0 #1e1e1e; }
-.desktop-body[data-theme="voxel_world"] .vd-shortcuts-list li { border-left: 4px solid #476b3c; }
+/* Shortcuts: pixel key caps with a hard lower edge. */
+.desktop-body[data-theme="voxel_world"] .vd-shortcuts-list kbd { min-width: 26px; padding: 0 7px; background: #b4b4b4; box-shadow: inset 2px 2px 0 #e6e6e6, inset -2px -2px 0 #555555, 0 2px 0 #1e1e1e; font-weight: 700; }
 /* Spotlight and file dialog: slot-style details. */
 .desktop-body[data-theme="voxel_world"] .vd-spotlight-results { border: 2px solid #1e1e1e; background: #e8e8e8; box-shadow: var(--vd-theme-voxel-sunken); }
 .desktop-body[data-theme="voxel_world"] .vd-spotlight-item-sub { color: #3d3d3d; opacity: 1; }

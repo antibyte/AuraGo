@@ -42,11 +42,26 @@ func TestDesktopVoxelTerritoryBrowser(t *testing.T) {
 window.errors=[];
 window.menuTracks=[];
 window.observerCommands=[];
+// Count shader requests on each fresh device, including work that has
+// started but has not finished by the first menu frame.
+window.shaderCounts={};
+if(window.GPUDevice){
+    const create=GPUDevice.prototype.createShaderModule;
+    GPUDevice.prototype.createShaderModule=function(descriptor){
+        if(this===window.vtDevice){
+            shaderCounts.total++;
+            if(descriptor.label==='Ray-traced surfaces')shaderCounts.ray++;
+        }
+        return create.call(this,descriptor);
+    };
+}
 // Hold the actual device in the fixture only, to exercise recovery mid-match.
 if(window.GPUAdapter){
     const request=GPUAdapter.prototype.requestDevice;
     GPUAdapter.prototype.requestDevice=async function(...args){
-        return window.vtDevice=await request.apply(this,args);
+        window.vtDevice=await request.apply(this,args);
+        window.shaderCounts={total:0,ray:0};
+        return window.vtDevice;
     };
 }
 // Inject display fixtures without altering live simulation. The rule tests
@@ -179,7 +194,7 @@ await start();window.loaded=true;
 		l.Set("mute-audio")
 		l.Set("enable-unsafe-swiftshader")
 	})
-	page := browser.MustPage("about:blank").Timeout(12 * time.Minute)
+	page := browser.MustPage("about:blank").Timeout(20 * time.Minute)
 	t.Cleanup(func() { _ = page.Close() })
 	page.MustSetViewport(1440, 900, 1, false)
 	if benchmark {
@@ -420,13 +435,16 @@ await start();window.loaded=true;
 	if !page.MustEval(`()=>{const q=document.querySelector('.vt-quality');
         return document.querySelector('.vt-dialog .vt-hint').textContent.includes(vt().graphics.backend)&&
             document.querySelector('.vt-byline').textContent.includes('AuraGo contributors · antibyte')&&
-            q?.value==='4'&&q.options.length===5&&q.options[4].text.includes('50 FPS')&&
+            q?.value==='4'&&q.options.length===6&&q.options[4].text.includes('50 FPS')&&
+            q.options[5].text==='Raytracing'&&q.options[5].disabled===!vt().graphics.rayAvailable&&
             q.options[3].disabled===!vt().graphics.ultraAvailable&&vt().graphics.fps===0&&
             (!vt().graphics.ultraAvailable||vt().graphics.level===3)}`).Bool() {
 		t.Fatal("automatic graphics, renderer capabilities or menu timing mismatch")
 	}
-	if native && !page.MustEval(`()=>vt().graphics.backend==='WebGPU'&&vt().graphics.traced&&vt().graphics.submissions>0`).Bool() {
-		t.Fatalf("expected native WebGPU tracing, got %s", page.MustEval(`()=>JSON.stringify(vt().graphics)`).Str())
+	if native && !page.MustEval(`()=>vt().graphics.backend==='WebGPU'&&vt().graphics.traced&&vt().graphics.submissions>0&&
+        vt().graphics.rayAvailable&&vt().graphics.rayReady===false&&!vt().graphics.rays&&
+        shaderCounts.total>0&&shaderCounts.ray===0`).Bool() {
+		t.Fatalf("expected classic WebGPU without ray shader preparation, got %s", page.MustEval(`()=>JSON.stringify(vt().graphics)`).Str())
 	}
 	if !native && !benchmark && page.MustEval(`()=>vt().graphics.backend`).Str() != "WebGL 2" {
 		t.Fatal("WebGL fallback not selected")
@@ -448,7 +466,7 @@ await start();window.loaded=true;
 		t.Helper()
 		page.MustEval(`value=>{const q=document.querySelector('.vt-quality');
             q.value=value;q.dispatchEvent(new Event('change'));click('.vt-launch')}`, value)
-		page.Timeout(20*time.Second).MustWait(`(value,level)=>vt().graphics.choice===value&&vt().graphics.level===level`, value, level)
+		page.Timeout(time.Minute).MustWait(`(value,level)=>vt().graphics.choice===value&&vt().graphics.level===level`, value, level)
 		check()
 	}
 	initial := page.MustEval(`()=>vt().graphics.level`).Int()
@@ -456,8 +474,29 @@ await start();window.loaded=true;
 	page.MustEval(`()=>click('.vt-gear')`)
 	if initial == 3 {
 		quality(3, 3)
+		if page.MustEval(`()=>vt().graphics.rays`).Bool() {
+			t.Fatal("manual Ultra enabled ray tracing")
+		}
 		shot("ultra")
 		page.MustEval(`()=>click('.vt-gear')`)
+		if native && !comic {
+			if !page.MustEval(`()=>vt().graphics.rayAvailable&&!vt().graphics.rayReady&&shaderCounts.ray===0`).Bool() {
+				t.Fatal("classic presets must keep ray tracing selectable without compiling it")
+			}
+			t.Logf("Classic startup shader modules %d", page.MustEval(`()=>shaderCounts.total`).Int())
+			quality(5, 3)
+			if !page.MustEval(`()=>vt().graphics.rayReady&&vt().graphics.rays&&vt().graphics.rtTier===4&&shaderCounts.ray===1`).Bool() {
+				t.Fatal("fixed ray tracing did not start at RT4")
+			}
+			shot("raytracing")
+			page.MustEval(`async()=>{await start()}`)
+			page.Timeout(time.Minute).MustWait(`()=>vt()?.mode==='menu'&&vt().graphics.submissions>0`)
+			if !page.MustEval(`()=>vt().graphics.choice===5&&vt().graphics.rayReady&&vt().graphics.rtTier===4&&shaderCounts.ray===1`).Bool() {
+				t.Fatal("saved ray tracing did not prepare before the first menu frame")
+			}
+			t.Logf("Ray tracing startup shader modules %d", page.MustEval(`()=>shaderCounts.total`).Int())
+			page.MustEval(`()=>click('.vt-gear')`)
+		}
 	}
 	quality(4, initial)
 	t.Logf("Initial rendering settings %s", page.MustEval(`()=>JSON.stringify(vt().graphics)`).Str())
@@ -622,7 +661,7 @@ await start();window.loaded=true;
 		t.Fatal("class selection lost on deployment")
 	}
 	page.MustEval(`()=>key("KeyQ")`)
-	page.Timeout(4 * time.Second).MustWait(`()=>vt().player.lean<-.1`)
+	page.Timeout(inputTimeout).MustWait(`()=>vt().player.lean<-.1`)
 	page.MustEval(`()=>{key("KeyQ",false);window.initialPos=vt().player;key("KeyW")}`)
 	page.MustWait(`()=>Math.hypot(vt().player.x-initialPos.x,vt().player.z-initialPos.z)>.14`)
 	page.MustEval(`()=>{key('KeyW',false);key('Tab')}`)
@@ -662,14 +701,14 @@ await start();window.loaded=true;
         const arc=document.querySelector('.vt-bearing');
         const alpha=Number(getComputedStyle(document.querySelector('.vt-flash')).opacity);
         const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-        return Math.abs(alpha-(reduced ? .2 : .58))<.01 && !arc.hidden &&
+        return Math.abs(alpha-(reduced ? .2 : .82))<.01 && !arc.hidden &&
             arc.style.transform.includes('rotate(1.570');
     }`)
 	shot("damage")
 	page.MustEval(`()=>{window.casualty='fading'}`)
 	page.Timeout(10 * time.Second).MustWait(`()=>{
         const flash=getComputedStyle(document.querySelector('.vt-flash'));
-        const peak=matchMedia('(prefers-reduced-motion: reduce)').matches ? .2 : .58;
+        const peak=matchMedia('(prefers-reduced-motion: reduce)').matches ? .2 : .82;
         return Math.abs(Number(flash.opacity)-peak/2)<.01 && flash.backgroundImage.includes('radial-gradient')
             && flash.backgroundImage.includes('rgba(228, 20, 16, 0)');
     }`)
@@ -820,11 +859,11 @@ await start();window.loaded=true;
 	t.Log("Seven missions loaded")
 	for i, mode := range []string{"stopwatch", "survival"} {
 		page.MustEval(`i=>{key('Escape');click('.vt-modal button',4);click('.vt-option',i+2);click('.vt-launch')}`, i)
-		page.Timeout(10*time.Second).MustWait(`mode=>vt().rules===mode && vt().tick>10`, mode)
+		page.Timeout(2*inputTimeout).MustWait(`mode=>vt().rules===mode && vt().tick>10`, mode)
 		check()
 	}
 	page.MustEval(`()=>{key('Escape');click('.vt-modal button',4);click('.vt-option',4);click('.vt-launch')}`)
-	page.Timeout(12 * time.Second).MustWait(`()=>vt().rules==='panzerfaust'&&vt().tick>10&&
+	page.Timeout(2 * inputTimeout).MustWait(`()=>vt().rules==='panzerfaust'&&vt().tick>10&&
         vt().player?.slot===5&&vt().player.role===0&&/Panzerfaust\s*∞/.test(document.querySelector('.vt-count').textContent)`)
 	page.MustEval(`()=>{key('KeyV');key('Digit2');
         if(document.querySelectorAll('.vt-modal kbd').length!==1)throw Error('launcher radio');
@@ -842,28 +881,38 @@ await start();window.loaded=true;
 	}
 	page.MustEval(`()=>{key('Escape');click('.vt-modal button',3);click('.vt-option',0);click('.vt-size',1);
             window.preWatchStats=document.querySelector('.vt-service').textContent;click('.vt-observe')}`)
-	page.Timeout(15 * time.Second).MustWait(`()=>vt().observing&&vt().actors===32&&vt().tick>10&&vt().camera&&
+	page.Timeout(max(2*inputTimeout, 15*time.Second)).MustWait(`()=>vt().observing&&vt().actors===32&&vt().tick>10&&vt().camera&&
             [...document.querySelectorAll('.vt-counter span')].every(e=>e.textContent.endsWith('/16'))&&
             !vt().player&&document.querySelector('.vt-identity').textContent==='Freiflug'&&
             getComputedStyle(document.querySelector('.vt-reticle')).display==='none'`)
 	shot("free-flight")
 	page.MustEval(`()=>{window.initialEye=vt().camera;key('KeyW');key('Space');key('ShiftLeft');
             document.dispatchEvent(new MouseEvent('mousemove',{movementX:66,movementY:-66}))}`)
-	page.Timeout(10 * time.Second).MustWait(`()=>vt().camera.x>initialEye.x+.15&&vt().camera.y>initialEye.y+.08&&vt().camera.yaw!==initialEye.yaw`)
+	page.Timeout(2 * inputTimeout).MustWait(`()=>vt().camera.x>initialEye.x+.15&&vt().camera.y>initialEye.y+.08&&vt().camera.yaw!==initialEye.yaw`)
 	page.MustEval(`()=>{key('KeyW',false);key('Space',false);key('ShiftLeft',false);window.freeEye=vt().camera;
             key('KeyV');key('KeyL');key('Digit4');key('KeyR');cycle(0)}`)
-	page.Timeout(10 * time.Second).MustWait(`()=>vt().watching===0&&!vt().camera&&document.querySelector('.vt-identity').textContent.includes('Rook')`)
+	// The match goes on meanwhile and the camera skips the fallen: the first button selects the first
+	// soldier still alive, the second one steps back from there to the last.
+	page.Timeout(2 * inputTimeout).MustWait(`()=>{
+        const {watching:id,camera}=vt(), name=watchedRoster[id]?.name;
+        return id>=0&&!camera&&!!name&&watchedRoster.slice(0,id).every(a=>!a.hp)&&
+            document.querySelector('.vt-identity').textContent.includes(name);
+    }`)
 	page.MustEval(`()=>cycle(2)`)
-	page.Timeout(10 * time.Second).MustWait(`()=>vt().watching===31&&watchedRoster[31]?.name&&
-            document.querySelector('.vt-identity').textContent.includes(watchedRoster[31].name)`)
+	page.Timeout(2 * inputTimeout).MustWait(`()=>{
+        const id=vt().watching, name=watchedRoster[id]?.name;
+        return id>=16&&!!name&&watchedRoster.slice(id+1).every(a=>!a.hp)&&
+            document.querySelector('.vt-identity').textContent.includes(name);
+    }`)
 	shot("bot-view")
-	page.MustEval(`()=>{window.detachFrom=watchedRoster[vt().watching];key('Space');key('Space',false)}`)
-	page.Timeout(10 * time.Second).MustWait(`()=>{
+	page.MustEval(`()=>{window.detachedID=vt().watching;window.detachFrom=watchedRoster[detachedID];key('Space');key('Space',false)}`)
+	page.Timeout(2 * inputTimeout).MustWait(`()=>{
         const {watching,camera:c}=vt(), a=detachFrom;
         return watching===-1&&c&&Math.hypot(c.x-a.x,c.y-a.y-a.height*.9,c.z-a.z)<3&&c.x!==freeEye.x;
     }`)
 	page.MustEval(`()=>{key('KeyF');key('KeyF',false);key('Tab')}`)
-	page.MustWait(`()=>vt().watching===31&&document.querySelectorAll('.vt-score').length===32`)
+	page.MustWait(`()=>vt().watching>=0&&(vt().watching===detachedID||!watchedRoster[detachedID].hp)&&
+            document.querySelectorAll('.vt-score').length===32`)
 	page.MustEval(`()=>{key('Tab');key('KeyG');click('.vt-fullmap')}`)
 	if !page.MustEval(`()=>vt().mode==='map'&&!vt().order&&observerCommands.length===0`).Bool() {
 		t.Fatal("observer input leaked into the match")

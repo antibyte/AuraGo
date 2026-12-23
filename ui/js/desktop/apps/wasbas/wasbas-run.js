@@ -163,7 +163,9 @@
             case 'wb:store':
                 return isStore(msg.store) ? Object.assign(base, { store: msg.store }) : null;
             case 'wb:download':
-                return ['json','csv'].includes(msg.format) && typeof msg.text === 'string' && msg.text.length <= 16384 &&
+                return typeof msg.text === 'string' && (msg.format === 'p8'
+                    ? msg.text.length <= 131072 && msg.text.startsWith('pico-8 cartridge // ') && !msg.text.includes('\0')
+                    : ['json','csv'].includes(msg.format) && msg.text.length <= 16384) &&
                     typeof msg.name === 'string' && /^[a-z][a-z0-9_]{0,62}$/i.test(msg.name)
                     ? Object.assign(base, { name:msg.name, format:msg.format, text:msg.text }) : null;
             default:

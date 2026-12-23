@@ -118,6 +118,7 @@ var (
 type guideCacheEntry struct {
 	content    string
 	conditions []string
+	excerpts   *guideExcerpts
 	mtime      time.Time
 	size       int64
 	digest     [32]byte
@@ -330,6 +331,9 @@ type ContextFlags struct {
 	EnabledNativeTools []string
 	// AdaptiveFilteredTools lists enabled native tools hidden from this turn.
 	AdaptiveFilteredTools []string
+	// SeparateTurnContext keeps everything before "# TURN CONTEXT" stable within
+	// a conversation; the wire layer moves the rest behind the history.
+	SeparateTurnContext bool
 }
 
 // DetermineTierAdaptive returns a prompt tier based on both conversation length and
@@ -429,6 +433,8 @@ func BuildSystemPromptDetailed(ctx context.Context, promptsDir string, flags *Co
 		Tokens:           base.Tokens,
 		Model:            flags.Model,
 		TokenBudget:      flags.TokenBudget,
+
+		SeparateTurnContext: flags.SeparateTurnContext,
 	}, logger)
 	if err != nil {
 		result.BuildError = err
@@ -472,6 +478,10 @@ func BuildSystemPromptBaseDetailed(ctx context.Context, promptsDir string, flags
 // FitSystemPromptToBudget appends trusted request-local addenda and sheds only
 // optional sections. It never truncates required system instructions.
 func FitSystemPromptToBudget(ctx context.Context, req PromptFitRequest, logger *slog.Logger) (result PromptBuildResult, fitErr error) {
+	inserted := false
+	if req.SeparateTurnContext {
+		req, inserted = placeTurnContextAddenda(req)
+	}
 	// Count actual guide sections, including guides without optimizer provenance.
 	defer func() {
 		for _, section := range req.OptionalSections {
@@ -534,14 +544,16 @@ func FitSystemPromptToBudget(ctx context.Context, req PromptFitRequest, logger *
 	if strings.TrimSpace(req.Text) == "" {
 		return safeResult(), errors.New("system prompt fit input is empty")
 	}
-	if len(addendumSections) > 0 || tokens < 0 {
+	if inserted || len(addendumSections) > 0 || tokens < 0 {
 		tokens = countTokensWithModelContext(ctx, text, req.Model)
 		if err := promptContextErr(ctx); err != nil {
 			return safeResult(), err
 		}
 	}
 	inputChars, inputTokens := len(text), tokens
-	if req.TokenBudget <= 0 {
+	// Section counts are only estimates for choosing what to shed. The
+	// assembled prompt already has its model-specific total at this point.
+	if req.TokenBudget <= 0 || tokens <= req.TokenBudget {
 		return PromptBuildResult{
 			Text: text, Tokens: tokens, InputChars: inputChars, InputTokens: inputTokens, Revision: PromptRevision(text), GuideExposures: exposedToolGuides(text, req.OptionalSections), ExposedSections: exposedOptionalSections(text, req.OptionalSections),
 		}, nil
@@ -549,7 +561,7 @@ func FitSystemPromptToBudget(ctx context.Context, req PromptFitRequest, logger *
 
 	collector := &promptBuildDetailsCollector{}
 	fitCtx := promptBuildContextWithCollector(ctx, collector)
-	flags := &ContextFlags{Model: req.Model, TokenBudget: req.TokenBudget}
+	flags := &ContextFlags{Model: req.Model, TokenBudget: req.TokenBudget, SeparateTurnContext: req.SeparateTurnContext}
 	var fittedText string
 	var fittedTokens int
 	var err error
@@ -669,6 +681,10 @@ func fallbackSystemPromptContext(ctx context.Context, promptsDir string, flags *
 		}
 	}
 	prompt := sb.String()
+	if flags.SeparateTurnContext {
+		// No marker here: the whole fallback is sent as the system prompt.
+		prompt = escapeTurnContextHeading(prompt)
+	}
 	return prompt, countTokensWithModelContext(ctx, prompt, flags.Model)
 }
 
@@ -772,6 +788,7 @@ func buildSystemPromptInnerContext(ctx context.Context, promptsDir string, flags
 	}
 
 	// 4. Assemble modules
+	var turnModules strings.Builder
 	for _, mod := range selectedModules {
 		if err := promptContextErr(ctx); err != nil {
 			return "", 0, err
@@ -782,10 +799,14 @@ func buildSystemPromptInnerContext(ctx context.Context, promptsDir string, flags
 		}
 		content = strings.ReplaceAll(content, "{{SPECIALISTS_STATUS}}", flags.SpecialistsStatus)
 		content = strings.ReplaceAll(content, "{{SPECIALISTS_SUGGESTION}}", flags.SpecialistsSuggestion)
-		finalPrompt.WriteString(content)
-		finalPrompt.WriteString("\n\n")
+		target := &finalPrompt
+		if flags.SeparateTurnContext && isTurnVolatileModule(mod) {
+			target = &turnModules
+		}
+		target.WriteString(content)
+		target.WriteString("\n\n")
 	}
-	sectionModules := finalPrompt.Len()
+	sectionModules := finalPrompt.Len() + turnModules.Len()
 
 	// 5. Add dynamic content — tier-aware
 
@@ -805,6 +826,9 @@ func buildSystemPromptInnerContext(ctx context.Context, promptsDir string, flags
 	// Native API models get the standard native prompt. Text-mode models (MiniMax, GLM)
 	// get an explicit JSON format prompt because they cannot use the native function calling API.
 	writeActionLedgerReminder(&finalPrompt)
+	if flags.SeparateTurnContext {
+		finalPrompt.WriteString(turnContextAuthorityRule)
+	}
 	if flags.NativeToolsEnabled {
 		finalPrompt.WriteString("## TOOL CALLING MODE\n")
 		finalPrompt.WriteString("[NATIVE_TOOLS] Use native function calls only. No raw JSON/XML/tool tags, markdown code fences, manual-preload tags, or prose in a message that includes tool_calls. Start single-step tool actions with the tool call; explain after results. The call_method of discover_tools get_tool_info, and of a search result marked direct, is binding; follow the instruction of other search results. Once a tool is in your tool list, call it directly, not through invoke_tool. Guardian or policy blocks are final: never search credentials or secret environment variables and never experiment with _guardian_justification.\n\n")
@@ -862,8 +886,10 @@ func buildSystemPromptInnerContext(ctx context.Context, promptsDir string, flags
 	}
 	sectionPersonality := finalPrompt.Len() - posBeforePersonality
 
+	turnOffset := finalPrompt.Len()
 	finalPrompt.WriteString("# TURN CONTEXT\n")
 	finalPrompt.WriteString("The following sections are specific to the current turn and may change between requests.\n\n")
+	finalPrompt.WriteString(turnModules.String())
 	posBeforeMemoryContext := finalPrompt.Len()
 
 	// High-priority open notes — inject as reminders
@@ -1081,9 +1107,14 @@ func buildSystemPromptInnerContext(ctx context.Context, promptsDir string, flags
 	}
 	sectionPersonality += finalPrompt.Len() - posBeforeVolatilePersonality
 
-	finalPrompt.WriteString("# NOW\n")
-	finalPrompt.WriteString(now.Format(time.RFC3339))
-	finalPrompt.WriteString("\n")
+	if flags.SeparateTurnContext {
+		// The wire layer writes the time, so the built text does not change with it.
+		finalPrompt.WriteString(turnContextRuntimeNote)
+	} else {
+		finalPrompt.WriteString("# NOW\n")
+		finalPrompt.WriteString(now.Format(time.RFC3339))
+		finalPrompt.WriteString("\n")
+	}
 
 	// Message source channel hint
 	if flags.MessageSource != "" {
@@ -1182,7 +1213,14 @@ func buildSystemPromptInnerContext(ctx context.Context, promptsDir string, flags
 	// 6. Apply the cheap structural optimization before the two-pass budget
 	// ledger. This makes the ledger operate on the exact text that will be sent
 	// and avoids a third full-prompt tokenization after shedding.
-	optimized, saved := OptimizePrompt(rawPrompt)
+	var optimized string
+	var saved int
+	if flags.SeparateTurnContext {
+		optimized = optimizeSeparatedPrompt(rawPrompt, turnOffset)
+		saved = rawLen - len(optimized)
+	} else {
+		optimized, saved = OptimizePrompt(rawPrompt)
+	}
 	optimizedBeforeShedLen := len(optimized)
 
 	// 7. Token budget shedding uses one initial and one final full-document
@@ -1839,6 +1877,10 @@ func budgetShedPromptDocumentContextWithTokens(ctx context.Context, prompt strin
 
 	logger.Info("[Budget] Token budget exceeded, shedding content", "tokens", tokens, "budget", flags.TokenBudget)
 
+	if flags.SeparateTurnContext {
+		requireStableSections(document, turnContextOffset(prompt))
+	}
+
 	var shedList []string
 	removedGroups := make(map[string]bool)
 	estimatedTokens := document.estimatedTokens()
@@ -1873,10 +1915,18 @@ func budgetShedPromptDocumentContextWithTokens(ctx context.Context, prompt strin
 	if estimatedTokens > flags.TokenBudget && !flags.UnifiedMemoryBlock && document.hasOptionalGroup(promptSectionRetrievedMemories) {
 		var partial, full bool
 		var err error
-		result, partial, full, estimatedTokens, err = trimRetrievedMemoriesLedgerContext(ctx, result, flags.TokenBudget, estimatedTokens, flags.Model)
+		// Never trim before the marker: a heading there must not be mistaken
+		// for the memory ledger.
+		head := 0
+		if flags.SeparateTurnContext {
+			head = max(0, turnContextOffset(result))
+		}
+		var tail string
+		tail, partial, full, estimatedTokens, err = trimRetrievedMemoriesLedgerContext(ctx, result[head:], flags.TokenBudget, estimatedTokens, flags.Model)
 		if err != nil {
 			return "", nil, 0, err
 		}
+		result = result[:head] + tail
 		if partial {
 			appendShed("# RETRIEVED MEMORIES (partial)")
 		}
@@ -2492,42 +2542,10 @@ func ensureTokenEncoderContext(ctx context.Context) tokenEncoder {
 		return nil
 	}
 	tiktokenMu.Lock()
-	if tiktokenEnc != nil {
-		enc := tiktokenEnc
+	enc, done := tokenEncoderOrLoadLocked()
+	if done == nil {
 		tiktokenMu.Unlock()
 		return enc
-	}
-
-	now := time.Now()
-	if !tiktokenNextRetry.IsZero() && now.Before(tiktokenNextRetry) {
-		tiktokenMu.Unlock()
-		return nil
-	}
-
-	done := tiktokenInitDone
-	if !tiktokenInitInFlight {
-		done = make(chan struct{})
-		tiktokenInitDone = done
-		tiktokenInitInFlight = true
-		loader := tiktokenLoadEncoding
-		go func(done chan struct{}) {
-			enc, err := loader()
-			tiktokenMu.Lock()
-			defer tiktokenMu.Unlock()
-			if err != nil {
-				tiktokenNextRetry = time.Now().Add(tiktokenRetryBackoff)
-				slog.Warn("[TokenCount] tiktoken init failed", "error", err, "retry_after", tiktokenRetryBackoff)
-			} else if enc != nil {
-				tiktokenEnc = enc
-				tiktokenNextRetry = time.Time{}
-				slog.Info("[TokenCount] tiktoken encoder initialized")
-			} else {
-				tiktokenNextRetry = time.Now().Add(tiktokenRetryBackoff)
-				slog.Warn("[TokenCount] tiktoken init returned nil encoder", "retry_after", tiktokenRetryBackoff)
-			}
-			tiktokenInitInFlight = false
-			close(done)
-		}(done)
 	}
 	timeout := tiktokenInitTimeout
 	tiktokenMu.Unlock()
@@ -2560,6 +2578,64 @@ func ensureTokenEncoderContext(ctx context.Context) tokenEncoder {
 			"timeout", timeout, "retry_after", tiktokenRetryBackoff)
 		return nil
 	}
+}
+
+// WarmTokenEncoder starts loading the token encoder in the background and
+// returns at once, so the first prompt does not pay for the load. It shares the
+// running load and the retry backoff with token counting.
+func WarmTokenEncoder() {
+	tiktokenMu.Lock()
+	defer tiktokenMu.Unlock()
+	tokenEncoderOrLoadLocked()
+}
+
+// tokenEncoderOrLoadLocked returns the ready encoder, or else the completion
+// signal of the single running load, which it starts if needed. Both results are
+// nil during the retry backoff. The caller holds tiktokenMu.
+func tokenEncoderOrLoadLocked() (tokenEncoder, <-chan struct{}) {
+	if tiktokenEnc != nil {
+		return tiktokenEnc, nil
+	}
+	if !tiktokenNextRetry.IsZero() && time.Now().Before(tiktokenNextRetry) {
+		return nil, nil
+	}
+	if tiktokenInitInFlight {
+		return nil, tiktokenInitDone
+	}
+	done := make(chan struct{})
+	tiktokenInitDone = done
+	tiktokenInitInFlight = true
+	loader := tiktokenLoadEncoding
+	go func() {
+		enc, err := loadTokenEncoderRecovered(loader)
+		tiktokenMu.Lock()
+		defer tiktokenMu.Unlock()
+		if err != nil {
+			tiktokenNextRetry = time.Now().Add(tiktokenRetryBackoff)
+			slog.Warn("[TokenCount] tiktoken init failed", "error", err, "retry_after", tiktokenRetryBackoff)
+		} else if enc != nil {
+			tiktokenEnc = enc
+			tiktokenNextRetry = time.Time{}
+			slog.Info("[TokenCount] tiktoken encoder initialized")
+		} else {
+			tiktokenNextRetry = time.Now().Add(tiktokenRetryBackoff)
+			slog.Warn("[TokenCount] tiktoken init returned nil encoder", "retry_after", tiktokenRetryBackoff)
+		}
+		tiktokenInitInFlight = false
+		close(done)
+	}()
+	return nil, done
+}
+
+// loadTokenEncoderRecovered keeps a panic in the background load from ending the
+// process; token counting then falls back as after any other failed load.
+func loadTokenEncoderRecovered(loader func() (tokenEncoder, error)) (enc tokenEncoder, err error) {
+	defer func() {
+		if recover() != nil {
+			enc, err = nil, errors.New("token encoder loader panicked")
+		}
+	}()
+	return loader()
 }
 
 // tokenMultiplier returns a conservative model-specific safety margin.

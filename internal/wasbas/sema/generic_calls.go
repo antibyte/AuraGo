@@ -40,7 +40,7 @@ func (c *checker) genericCall(e ast.Expr) (types.Type, bool) {
 			if t, r, name := c.methodTemplate(fun); t != nil {
 				return c.genericMethodCall(e, name, t, r, nil, e.Args, c.claimStmtCall()), true
 			}
-			q, _ := fun.X.(*ast.Ident)
+			q := c.qualifierExpr(fun.X)
 			if t, ok := c.moduleTemplate(q, fun.Sel); ok {
 				inExpr := c.claimStmtCall()
 				if t == nil {
@@ -139,8 +139,8 @@ func (c *checker) moduleTemplate(q, name *ast.Ident) (*template, bool) {
 
 // calledTemplate finds the procedure template that the X of a GenericExpr
 // names, "Name" or "Mod.Name", and returns it with the called name. A class
-// template or another value is WB2004, an unknown name WB2001; "o.M(Of T)" is
-// WB4001 (there are no generic methods). The template is nil after an error.
+// template or another value is WB2004, an unknown name WB2001.
+// Method templates have already been checked on the receiver.
 func (c *checker) calledTemplate(x ast.Expr) (*template, *ast.Ident) {
 	switch x := x.(type) {
 	case *ast.Ident:
@@ -154,7 +154,7 @@ func (c *checker) calledTemplate(x ast.Expr) (*template, *ast.Ident) {
 		}
 		return nil, x
 	case *ast.SelectorExpr:
-		q, _ := x.X.(*ast.Ident)
+		q := c.qualifierExpr(x.X)
 		if t, handled := c.moduleTemplate(q, x.Sel); handled {
 			return t, x.Sel
 		}
@@ -164,7 +164,9 @@ func (c *checker) calledTemplate(x ast.Expr) (*template, *ast.Ident) {
 			}
 			return nil, x.Sel
 		}
-		c.unsupported(x.Sel.S, "Generic methods")
+		if r, ok := c.receiver(x.X); ok {
+			c.report("WB2122", x.Sel.S, "type", r.t.String(), "name", x.Sel.Name)
+		}
 		return nil, x.Sel
 	}
 	c.report("WB2004", nameSpan(x), "name", exprName(x))

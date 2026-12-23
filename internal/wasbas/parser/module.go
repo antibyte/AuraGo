@@ -15,7 +15,7 @@ func init() { stmtParsers[lexer.IMPORT] = parseImport }
 // (WB1030); a misplaced one is dropped after the diagnostic.
 func parseImport(p *parser) ast.Stmt {
 	t := p.next()
-	misplaced := p.proc != nil || len(p.open) > 0 || p.codeSeen
+	misplaced := !p.moduleLevel() || p.codeSeen
 	if misplaced {
 		p.errorAt(t.Span, "WB1030")
 	}
@@ -64,11 +64,12 @@ func (p *parser) parseModifier() (ast.Stmt, bool) {
 	}
 	next := p.peekKind(1)
 	short := false
+	async := p.asyncAhead(1)
 	tool := p.pos+1 < len(p.toks) && isWord(p.toks[p.pos+1], "tool") && (p.peekKind(2) == lexer.SUB || p.peekKind(2) == lexer.FUNCTION)
 	switch next {
 	case lexer.DIM, lexer.CONST, lexer.SUB, lexer.FUNCTION, lexer.TYPE:
 	case lexer.IDENT:
-		if tool {
+		if tool || async {
 			next = p.peekKind(2)
 			break
 		}
@@ -97,7 +98,9 @@ func (p *parser) parseModifier() (ast.Stmt, bool) {
 		tt := p.next()
 		p.toolTok = &tt
 	}
-	if short {
+	if async {
+		s = p.asyncDecl(false)
+	} else if short {
 		s = p.parseShortDim(t)
 	} else {
 		s = stmtParsers[p.kind()](p)

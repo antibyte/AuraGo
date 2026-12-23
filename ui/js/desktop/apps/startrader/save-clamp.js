@@ -217,6 +217,7 @@
         out.passes = { gate: !!(isObj(p.passes) && p.passes.gate === true) };
         if (p.debtLender !== undefined) out.debtLender = typeof p.debtLender === 'string' && FKEY_RE.test(p.debtLender) ? p.debtLender : null;
         if (fin(p.heat)) out.heat = clampNum(p.heat, 0, 100, 0);
+        out.crew = ST.crew ? ST.crew.sanitize(p.crew, hull) : [];
         return out;
     }
 
@@ -387,8 +388,9 @@
         return [1, 0];
     }
 
-    // Short-lived flag families (valid on the day they were written only): cut before any mission or story flag.
-    function isShortFlag(k) { return k.indexOf('rumour.') === 0 || k.indexOf('stsim.pk.') === 0; }
+    // Short-lived flag families (valid for the day or the 5-day window they were written in): cut before any mission or story flag.
+    const SHORT_FLAGS = ['rumour.', 'stsim.pk.', 'mine.', 'dice.'];
+    function isShortFlag(k) { return SHORT_FLAGS.some(function (p) { return k.indexOf(p) === 0; }); }
 
     // Flag overflow (rule 4): undotted keys first, then dotted keys by numeric value (day stamps) descending, strings last;
     // the short-lived families come after every other flag.
@@ -484,6 +486,8 @@
         world.events = cleanEvents(seed, raw.events, note);
         world.news = cleanNews(raw.news, note);
         world.log = cleanLog(raw.log, note);
+        // the effects of the crew are worked out again from its rows: ship.mods is never read from a save
+        if (ST.crew) ST.crew.apply(world);
         world.course = cleanCourse(raw.course, world);
         return world;
     }

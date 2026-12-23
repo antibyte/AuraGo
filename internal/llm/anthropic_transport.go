@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -595,15 +596,16 @@ func translateOpenAIToAnthropic(oai openaiRequest, thinkingCfg anthropicThinking
 		ant.Metadata = &anthropicMetadata{UserID: oai.User}
 	}
 
-	// messages: extract system messages, convert tool results, merge consecutive users
-	system, messages, err := translateMessages(oai.Messages)
+	// messages: extract the leading system run, convert tool results, merge consecutive users
+	leading, messages, err := translateMessages(oai.Messages)
 	if err != nil {
 		return ant, fmt.Errorf("translate messages: %w", err)
 	}
-	if strings.TrimSpace(system) != "" {
-		ant.System = cacheableAnthropicSystem(system)
+	if blocks := anthropicSystemBlocks(leading); len(blocks) > 0 {
+		ant.System = blocks
 	}
 	ant.Messages = messages
+	placeAnthropicMessageBreakpoints(&ant)
 
 	return ant, nil
 }
@@ -662,20 +664,36 @@ func translateTools(rawTools []json.RawMessage) ([]anthropicToolDef, error) {
 }
 
 func cacheableAnthropicSystem(system string) []anthropicContentBlock {
-	boundary := strings.Index(system, "# TURN CONTEXT")
-	if boundary < 0 {
-		boundary = strings.Index(system, "#TURN CONTEXT")
+	if strings.TrimSpace(system) == "" {
+		return nil
 	}
-	if boundary == 0 {
+	stable, turn, split := SplitTurnContext(system)
+	if split && strings.TrimSpace(stable) == "" {
 		return []anthropicContentBlock{{Type: "text", Text: system}}
 	}
-	if boundary > 0 {
-		return []anthropicContentBlock{
-			{Type: "text", Text: system[:boundary], CacheControl: &anthropicCacheControl{Type: "ephemeral"}},
-			{Type: "text", Text: system[boundary:]},
-		}
+	blocks := []anthropicContentBlock{{Type: "text", Text: stable, CacheControl: &anthropicCacheControl{Type: "ephemeral"}}}
+	if split {
+		blocks = append(blocks, anthropicContentBlock{Type: "text", Text: turn})
 	}
-	return []anthropicContentBlock{{Type: "text", Text: system, CacheControl: &anthropicCacheControl{Type: "ephemeral"}}}
+	return blocks
+}
+
+// anthropicSystemBlocks caches the first leading system message up to its turn
+// context. All further leading text travels in one uncached block.
+func anthropicSystemBlocks(leading []string) []anthropicContentBlock {
+	if len(leading) == 0 {
+		return nil
+	}
+	blocks := cacheableAnthropicSystem(leading[0])
+	rest := strings.Join(leading[1:], "\n\n")
+	if strings.TrimSpace(rest) == "" {
+		return blocks
+	}
+	if last := len(blocks) - 1; last >= 0 && blocks[last].CacheControl == nil {
+		blocks[last].Text += "\n\n" + rest
+		return blocks
+	}
+	return append(blocks, anthropicContentBlock{Type: "text", Text: rest})
 }
 
 func translateToolChoice(tc any) (*anthropicToolChoice, error) {
@@ -711,26 +729,36 @@ func translateToolChoice(tc any) (*anthropicToolChoice, error) {
 	return nil, fmt.Errorf("unsupported tool_choice shape")
 }
 
-func translateMessages(rawMsgs []json.RawMessage) (string, []anthropicMessage, error) {
-	var systemParts []string
+// translateMessages returns the texts of the leading system run and the
+// conversation. Later system messages stay in place as labelled user text.
+func translateMessages(rawMsgs []json.RawMessage) ([]string, []anthropicMessage, error) {
+	var leading []string
 	var antMsgs []anthropicMessage
+	inLeadingRun := true
 
 	for _, raw := range rawMsgs {
 		var msg openaiMessage
 		if err := json.Unmarshal(raw, &msg); err != nil {
-			return "", nil, fmt.Errorf("unmarshal message: %w", err)
+			return nil, nil, fmt.Errorf("unmarshal message: %w", err)
 		}
 		if msg.Role != "user" {
 			if err := validateAnthropicTextContent(msg.Content); err != nil {
-				return "", nil, err
+				return nil, nil, err
 			}
 		}
+		isSystem := msg.Role == "system" || msg.Role == "developer"
+		inLeadingRun = inLeadingRun && isSystem
 
 		switch msg.Role {
 		case "system", "developer":
 			text := extractTextContent(msg.Content)
-			if text != "" {
-				systemParts = append(systemParts, text)
+			switch {
+			case strings.TrimSpace(text) == "":
+			case inLeadingRun:
+				leading = append(leading, text)
+			default:
+				block := anthropicContentBlock{Type: "text", Text: DemotedSystemText(text)}
+				antMsgs = appendMergedMessage("user", []anthropicContentBlock{block}, antMsgs)
 			}
 
 		case "assistant":
@@ -739,7 +767,7 @@ func translateMessages(rawMsgs []json.RawMessage) (string, []anthropicMessage, e
 				blocks := buildAssistantBlocks(msg)
 				antMsgs = appendMergedMessage("assistant", blocks, antMsgs)
 			} else {
-				text := extractTextContent(msg.Content)
+				text := NeutralizeSystemNoticeLabels(extractTextContent(msg.Content))
 				if text == "" {
 					text = "\u200b" // Zero-Width Space: non-empty but invisible
 				}
@@ -751,7 +779,7 @@ func translateMessages(rawMsgs []json.RawMessage) (string, []anthropicMessage, e
 			block := anthropicContentBlock{
 				Type:      "tool_result",
 				ToolUseID: msg.ToolCallID,
-				Content:   extractTextContent(msg.Content),
+				Content:   NeutralizeSystemNoticeLabels(extractTextContent(msg.Content)),
 			}
 			// Must merge into a user message
 			antMsgs = appendToolResultBlock(block, antMsgs)
@@ -759,11 +787,19 @@ func translateMessages(rawMsgs []json.RawMessage) (string, []anthropicMessage, e
 		case "user":
 			content, err := translateUserContent(msg.Content)
 			if err != nil {
-				return "", nil, err
+				return nil, nil, err
+			}
+			switch value := content.(type) {
+			case string:
+				content = NeutralizeSystemNoticeLabels(value)
+			case []anthropicContentBlock:
+				for i := range value {
+					value[i].Text = NeutralizeSystemNoticeLabels(value[i].Text)
+				}
 			}
 			antMsgs = appendMergedMessage("user", content, antMsgs)
 		default:
-			return "", nil, fmt.Errorf("unsupported message role for the Anthropic bridge")
+			return nil, nil, fmt.Errorf("unsupported message role for the Anthropic bridge")
 		}
 	}
 
@@ -772,7 +808,7 @@ func translateMessages(rawMsgs []json.RawMessage) (string, []anthropicMessage, e
 		antMsgs = append([]anthropicMessage{{Role: "user", Content: " "}}, antMsgs...)
 	}
 
-	return strings.Join(systemParts, "\n\n"), antMsgs, nil
+	return leading, antMsgs, nil
 }
 
 func validateAnthropicTextContent(content any) error {
@@ -826,7 +862,7 @@ func buildAssistantBlocks(msg openaiMessage) []anthropicContentBlock {
 	}
 
 	// Add text content first if present
-	text := extractTextContent(msg.Content)
+	text := NeutralizeSystemNoticeLabels(extractTextContent(msg.Content))
 	if text != "" {
 		blocks = append(blocks, anthropicContentBlock{Type: "text", Text: text})
 	}
@@ -860,12 +896,17 @@ func appendMergedMessage(role string, content any, msgs []anthropicMessage) []an
 	return append(msgs, anthropicMessage{Role: role, Content: content})
 }
 
-// appendToolResultBlock appends a tool_result block as a user message,
-// merging with an existing trailing user message if present.
+// appendToolResultBlock adds a tool_result block to the trailing user message,
+// after its earlier results and before any other block, or starts a new one.
 func appendToolResultBlock(block anthropicContentBlock, msgs []anthropicMessage) []anthropicMessage {
 	if len(msgs) > 0 && msgs[len(msgs)-1].Role == "user" {
 		last := &msgs[len(msgs)-1]
-		last.Content = appendToContentBlocks(last.Content, block)
+		blocks := toContentBlocks(last.Content)
+		at := 0
+		for at < len(blocks) && blocks[at].Type == "tool_result" {
+			at++
+		}
+		last.Content = slices.Insert(blocks, at, block)
 		return msgs
 	}
 	return append(msgs, anthropicMessage{
@@ -879,11 +920,6 @@ func mergeContent(existing, new any) any {
 	existingBlocks := toContentBlocks(existing)
 	newBlocks := toContentBlocks(new)
 	return append(existingBlocks, newBlocks...)
-}
-
-func appendToContentBlocks(existing any, block anthropicContentBlock) []anthropicContentBlock {
-	blocks := toContentBlocks(existing)
-	return append(blocks, block)
 }
 
 func toContentBlocks(content any) []anthropicContentBlock {

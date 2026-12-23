@@ -6,13 +6,9 @@ import (
 )
 
 // genericMethodDecl records an instance method template separately from ordinary
-// overloads. Each specialization gets its own nonvirtual method procedure.
+// overloads. Concrete argument lists specialize the whole dispatch slot.
 func (c *checker) genericMethodDecl(ms *memberScope, d *ast.ProcDecl) {
 	if d.Name == nil {
-		return
-	}
-	if d.Abstract || d.Mods.Overridable || d.Mods.Overrides || d.Mods.MustOverride || isIface(ms.owner) {
-		c.unsupported(d.Name.S, "Virtual generic methods")
 		return
 	}
 	c.typeParams(d.TypeParams)
@@ -29,10 +25,15 @@ func (c *checker) genericMethodDecl(ms *memberScope, d *ast.ProcDecl) {
 	}
 	mods := d.Mods
 	c.checkMods(ms, types.MemberMethod, d.Name, &mods)
-	m := c.newMember(ms, types.MemberMethod, d.Name, mods, false, false)
-	c.methods[ms.owner][key] = &template{name: d.Name.Name, span: d.S, proc: d, params: d.TypeParams,
+	m := c.newMember(ms, types.MemberMethod, d.Name, mods, d.Abstract, false)
+	t := &template{name: d.Name.Name, span: d.S, proc: d, params: d.TypeParams,
 		mod: c.cur, public: m.Access == types.AccessPublic, methodScope: ms, method: m,
 		insts: map[string]*instance{}, names: map[string]bool{}}
+	if c.inst != nil {
+		t.ownerArgs = c.inst.binds
+	}
+	c.methods[ms.owner][key] = t
+	c.methodDecls = append(c.methodDecls, t)
 }
 
 // methodTemplate resolves a generic method on a receiver or implicit Me.
@@ -41,12 +42,12 @@ func (c *checker) methodTemplate(x ast.Expr) (*template, recvInfo, *ast.Ident) {
 	var name *ast.Ident
 	switch e := x.(type) {
 	case *ast.Ident:
-		if c.owner == nil || c.methods[c.owner][fold(e.Name)] == nil {
+		if c.owner == nil || c.methodNamed(c.owner, fold(e.Name)) == nil {
 			return nil, r, nil
 		}
 		r, name = recvInfo{t: c.owner, me: true}, e
 	case *ast.SelectorExpr:
-		if q, ok := e.X.(*ast.Ident); ok && c.moduleQualified(q) {
+		if c.moduleQualified(c.qualifierExpr(e.X)) {
 			return nil, r, nil
 		}
 		found := false
@@ -68,20 +69,22 @@ func (c *checker) methodTemplate(x ast.Expr) (*template, recvInfo, *ast.Ident) {
 	default:
 		return nil, r, nil
 	}
-	for t := r.t; t != nil; {
-		if m := c.methods[t][fold(name.Name)]; m != nil {
-			return m, r, name
-		}
-		ct, ok := t.(*types.ClassType)
-		if !ok || ct.Base == nil {
-			break
-		}
-		t = ct.Base
+	if t := c.methodNamed(r.t, fold(name.Name)); t != nil {
+		return t, r, name
 	}
 	return nil, r, nil
 }
 
 func (c *checker) genericMethodCall(node ast.Node, name *ast.Ident, t *template, r recvInfo, explicit []*ast.TypeRef, args []ast.Expr, inExpr bool) types.Type {
+	if !t.method.Shared && (r.static || (r.me && (c.proc == nil || c.proc.Me == nil))) {
+		c.report("WB2209", name.S, "name", name.Name)
+		c.exprs(args)
+		return nil
+	}
+	if c.abstractBase(name, t.method, r) {
+		c.exprs(args)
+		return nil
+	}
 	if !c.accessible(t.method) {
 		c.report("WB2123", name.S, "name", name.Name, "access", t.method.Access.String(), "type", t.method.Owner.String())
 		c.exprs(args)
@@ -131,12 +134,18 @@ func (c *checker) methodInstance(in *instance) {
 	defer c.restore(saved)
 	m := *t.method
 	m.Name = in.name
-	c.memberSymbol(&m, nil, ms.ownerSym, ms.span)
+	c.memberSymbol(&m, d.Name, ms.ownerSym, ms.span)
 	p := c.memberProc(ms, d, &m, RoleMethod)
 	m.Sig, m.Type = p.Sig, p.Sig.Result
 	info := c.prog.Members[&m]
 	info.Sym.Type, info.Sym.Proc, info.Proc = p.Sig, p, p
 	in.proc = p
+	if m.Virtual {
+		c.methodUses = append(c.methodUses, in)
+	}
+	if m.Abstract {
+		return
+	}
 	first := len(c.prog.Procs)
 	c.prog.Procs = append(c.prog.Procs, p)
 	c.adoptProcs(first, in)

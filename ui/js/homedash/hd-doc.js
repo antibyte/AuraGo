@@ -23,7 +23,7 @@
     function normalise(raw, opts) {
         const d = isObj(raw) ? raw : {}, look = isObj(d.look) ? d.look : {}, grid = isObj(d.grid) ? d.grid : {};
         const sizeOf = (opts && opts.sizeOf) || (() => ({ w: 2, h: 1 }));
-        const palette = isObj(look.palette) ? clone(look.palette) : {}; palette.mode = pick(palette.mode, ['theme', 'dark', 'light', 'custom'], 'theme');
+        const palette = isObj(look.palette) ? clone(look.palette) : {}; palette.mode = pick(palette.mode, E.themes.PALETTE_MODES, 'signature');
         const limitOf = opts && opts.constraints;
         const pages = (Array.isArray(d.pages) && d.pages.length ? d.pages : [{}]).map((p, i) => normalisePage(p, i, sizeOf, limitOf)), used = new Set();
         for (const p of pages) { while (used.has(p.id)) p.id += '_'; used.add(p.id); }
@@ -31,7 +31,7 @@
         if (!pages.some(p => p.id === k.start_page)) k.start_page = pages[0].id;
         return Object.assign({}, clone(d), {
             schema_version: 1,
-            look: Object.assign({}, clone(look), { family: pick(look.family, ['glass', 'tactile', 'minimal', 'instrument'], 'glass'), palette, backdrop: isObj(look.backdrop) ? clone(look.backdrop) : { kind: 'theme' }, density: pick(look.density, ['compact', 'comfortable', 'spacious'], 'comfortable'), radius_scale: clamp(Number(look.radius_scale) || 1, 0.5, 1.5) }),
+            look: Object.assign({}, clone(look), { family: pick(look.family, E.themes.IDS, 'glass'), palette, backdrop: isObj(look.backdrop) ? clone(look.backdrop) : { kind: 'theme' }, density: pick(look.density, ['compact', 'comfortable', 'spacious'], 'comfortable'), radius_scale: clamp(Number(look.radius_scale) || 1, 0.5, 1.5) }),
             grid: { row_unit: grid.row_unit === undefined || grid.row_unit === 'auto' ? 'auto' : clamp(Number(grid.row_unit) || 96, 48, 200), gap: Number.isInteger(grid.gap) && grid.gap >= 0 && grid.gap <= 32 ? grid.gap : null, fit: grid.fit === 'fit_screen' ? 'fit_screen' : 'scroll' },
             pages, kiosk: k
         });

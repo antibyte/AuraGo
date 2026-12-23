@@ -285,6 +285,9 @@
                 el('p', { className: 'stt-label stt-cantina__idle', text: fill('startrader.cantina.bartender_idle', { name: npc.name }) }),
                 el('div', { className: 'stt-cantina__buttons' }, buttons)
             ]));
+            // crew table, dice and wanted posters
+            const doors = ST.screens.crew && ST.screens.crew.doors ? ST.screens.crew.doors(ctx, world, dock, barAc.signal) : null;
+            if (doors) barBox.appendChild(doors);
         }
 
         // ---- cards -----------------------------------------------------------------------------------

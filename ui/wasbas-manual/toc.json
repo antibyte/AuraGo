@@ -168,6 +168,41 @@
               "level": 3
             },
             {
+              "id": "ide--several-elements-and-frames",
+              "title": "Several elements and frames",
+              "level": 3
+            },
+            {
+              "id": "ide--properties",
+              "title": "Properties",
+              "level": 3
+            },
+            {
+              "id": "ide--events",
+              "title": "Events",
+              "level": 3
+            },
+            {
+              "id": "ide--windows-structure-and-tab-order",
+              "title": "Windows, structure and tab order",
+              "level": 3
+            },
+            {
+              "id": "ide--zoom-and-pan",
+              "title": "Zoom and pan",
+              "level": 3
+            },
+            {
+              "id": "ide--keys",
+              "title": "Keys",
+              "level": 3
+            },
+            {
+              "id": "ide--controls-and-their-properties",
+              "title": "Controls and their properties",
+              "level": 3
+            },
+            {
               "id": "ide--timers-and-graphics",
               "title": "Timers and graphics",
               "level": 3
@@ -9152,6 +9187,51 @@
               "id": "ref-task",
               "title": "Task",
               "level": 2
+            },
+            {
+              "id": "cls-task-new",
+              "title": "Task.New",
+              "level": 3
+            },
+            {
+              "id": "cls-task-result",
+              "title": "Task.Result",
+              "level": 3
+            },
+            {
+              "id": "cls-taskbase",
+              "title": "TaskBase",
+              "level": 2
+            },
+            {
+              "id": "cls-taskbase-cancel",
+              "title": "TaskBase.Cancel",
+              "level": 3
+            },
+            {
+              "id": "cls-taskbase-done",
+              "title": "TaskBase.Done",
+              "level": 3
+            },
+            {
+              "id": "cls-taskbase-iscanceled",
+              "title": "TaskBase.IsCanceled",
+              "level": 3
+            },
+            {
+              "id": "cls-taskbase-iscompleted",
+              "title": "TaskBase.IsCompleted",
+              "level": 3
+            },
+            {
+              "id": "cls-taskbase-isfaulted",
+              "title": "TaskBase.IsFaulted",
+              "level": 3
+            },
+            {
+              "id": "cls-taskbase-wait",
+              "title": "TaskBase.Wait",
+              "level": 3
             },
             {
               "id": "ref-textsize",

@@ -6,9 +6,10 @@ import {createExperience} from '../ui/js/desktop/apps/sysworld-experience.js';
 import {createCityLife} from '../ui/js/desktop/apps/sysworld-life.js';
 import {createDrones} from '../ui/js/desktop/apps/sysworld-drones.js';
 import {createTraffic,fixedSteps} from '../ui/js/desktop/apps/sysworld-traffic.js';
-import {installCityColliders,kitCatalog} from '../ui/js/desktop/apps/sysworld-colliders.js';
+import {kitCatalog} from '../ui/js/desktop/apps/sysworld-colliders.js';
 import {onCarriageway} from '../ui/js/desktop/apps/sysworld-ground.js';
-import {districts,placements,kitPlacements,obstacles} from '../ui/js/desktop/apps/sysworld-scene.js';
+import {districts} from '../ui/js/desktop/apps/sysworld-island-city-layout.js';
+import {islandStub} from './system-world-island-stub.mjs';
 import {LOBBIES,WALL,WALL_OUT} from '../ui/js/desktop/apps/sysworld-lobbies.js';
 
 // Run the real controllers and exported model dimensions, without a WebGL context.
@@ -26,12 +27,12 @@ const root='ui/3d/system-world/',catalog=JSON.parse(await fs.readFile(root+'v1/m
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(),traffic=createTraffic(),errors=[];
 camera.position.set(18,2.5,57);
 const v3=JSON.parse(await fs.readFile(root+'v3/manifest.json','utf8'));
-installCityColliders(traffic,kitCatalog(catalog,v3),districts,placements,kitPlacements);
+const island=await islandStub(traffic,kitCatalog(catalog,v3),districts);
 const visitor=traffic.register('visitor',{circles:[{x:0,z:0,r:.38}],minY:-2.3,maxY:.4,reach:.38},camera.position,100);
 assert.ok(visitor);
 let ready=false,active=true,selected=null;
-const experience=createExperience(scene,{traffic,camera,districts,tier:'high',kit3:kitCatalog(v3),assetURL:x=>root+'v2/'+x,reduced:()=>false,active:()=>active,onError:e=>errors.push(e),onReady:()=>{ready=true;},onSociety:s=>{selected=s;}});
-const life=createCityLife(scene,districts,{traffic,society:experience.society,robotURL:root+'white-robot.glb',obstacles,active:()=>active,onError:e=>errors.push(e)});
+const experience=createExperience(scene,{island,traffic,camera,districts,tier:'high',kit3:kitCatalog(v3),assetURL:x=>root+'v2/'+x,reduced:()=>false,active:()=>active,onError:e=>errors.push(e),onReady:()=>{ready=true;},onSociety:s=>{selected=s;}});
+const life=createCityLife(scene,districts,{traffic,society:experience.society,island,obstacles:[],active:()=>active,onError:e=>errors.push(e)});
 const drones=createDrones(scene,{traffic});
 const droneBytes=await fs.readFile(root+'v1/service-drone.lod0.glb');
 const drone=await new GLTFLoader().parseAsync(droneBytes.buffer.slice(droneBytes.byteOffset,droneBytes.byteOffset+droneBytes.byteLength),'');
@@ -54,10 +55,10 @@ const simulate=fixedSteps(dt=>{
   }
 });
 try{
-  await wait(()=>ready&&experience.stats().society.places.length===14&&life.stats().robots===5);
+  await wait(()=>ready&&experience.stats().society.places.length>=14&&life.stats().robots===5);
   drones.setTemplate(drone.scene);
-  assert.equal(experience.stats().society.residents.length,24,'All five patrols and nineteen residents have safe spawn positions');
-  assert.equal(experience.stats().society.rigs,19,'Every resident exposes its leg rig (structure, leg/shin/foot per side) with soles at its origin');
+  assert.equal(experience.stats().society.residents.length,29,'All five patrols and twenty-four residents have safe spawn positions');
+  assert.equal(experience.stats().society.rigs,24,'Every resident exposes its leg rig (structure, leg/shin/foot per side) with soles at its origin');
   assert.equal(drones.stats().drones,6);
   const intervals=[1/120,1/60,1/30,.08,.013,.2];
   for(let i=0;time<seconds;i++){
@@ -86,9 +87,9 @@ try{
   experience.society.suspend();
   assert.equal(experience.stats().society.reservations,0);assert.equal(experience.stats().society.meetings,0);assert.equal(experience.stats().society.signals.active,0);
   await experience.setTier('low');drones.setTier('low');simulate(1/60);
-  assert.equal(experience.stats().residents,3);assert.equal(drones.stats().drones,2);
+  /* island city brief: 8 residents on low and 24 on high (the neon city had 3 and 19) */assert.equal(experience.stats().residents,8);assert.equal(drones.stats().drones,2);
   await experience.setTier('high');drones.setTier('high');simulate(1/60);
-  assert.equal(experience.stats().residents,19);assert.equal(drones.stats().drones,6);
+  assert.equal(experience.stats().residents,24);assert.equal(drones.stats().drones,6);
   const now=Date.now();experience.society.event({state:'failed',from:'agent',to:'infra',at:now});
   assert.equal(experience.stats().machinery.places.find(p=>p.id==='repair-bay').source,'live');
   experience.setWorld(null,true);experience.society.event({state:'succeeded',from:'agent',to:'infra',at:now});

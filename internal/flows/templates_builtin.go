@@ -20,7 +20,25 @@ type TemplateInfo struct {
 	Effects        []Effect `json:"effects"`
 	EffectsKnown   bool     `json:"effects_known"`
 	LocalOnly      bool     `json:"local_only"`
-	textKeys       []string
+	// Steps and Links are the template's steps and connections, for the gallery's picture of
+	// it. DescribeTemplates fills them.
+	Steps    []TemplateStep `json:"steps,omitempty"`
+	Links    []TemplateLink `json:"links,omitempty"`
+	textKeys []string
+}
+
+// TemplateStep is one step of a template as the gallery draws it.
+type TemplateStep struct {
+	Type string  `json:"type"`
+	X    float64 `json:"x"`
+	Y    float64 `json:"y"`
+}
+
+// TemplateLink connects two steps of a template by their index in Steps.
+type TemplateLink struct {
+	From int    `json:"from"`
+	To   int    `json:"to"`
+	Port string `json:"port"`
 }
 
 type templateNode struct {
@@ -78,8 +96,12 @@ func chainEdges(keys ...string) []templateEdge {
 	return edges
 }
 
+// columnPitch is the distance between two columns of laid-out steps. It matches COL_PITCH of the
+// editor (easydrag-geometry.js): 128 px between two cards, so a wire's item count pill fits.
+const columnPitch = 360
+
 // templateCol is the x position of the i-th column of nodes on the canvas.
-func templateCol(i int) float64 { return 80 + float64(i)*300 }
+func templateCol(i int) float64 { return 80 + float64(i)*columnPitch }
 
 // starterTemplates are listed in gallery order. Node keys are fixed
 // English identifiers so that template strings can reference them in every language.
@@ -256,7 +278,15 @@ func DescribeTemplates(reg *Registry) []TemplateInfo {
 		info := &infos[i]
 		info.Effects = []Effect{}
 		info.EffectsKnown, info.LocalOnly = reg != nil, reg != nil
-		nodes, _ := tmpl.build(func(n int) string { return templateKey(tmpl.info.ID, fmt.Sprintf("text_%d", n)) })
+		nodes, edges := tmpl.build(func(n int) string { return templateKey(tmpl.info.ID, fmt.Sprintf("text_%d", n)) })
+		index := map[string]int{}
+		for at, node := range nodes {
+			index[node.key] = at
+			info.Steps = append(info.Steps, TemplateStep{Type: node.typ, X: node.x, Y: node.y})
+		}
+		for _, edge := range edges {
+			info.Links = append(info.Links, TemplateLink{From: index[edge.from], To: index[edge.to], Port: edge.port})
+		}
 		seen := map[Effect]bool{}
 		for _, node := range nodes {
 			if reg == nil {

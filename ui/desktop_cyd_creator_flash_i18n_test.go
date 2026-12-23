@@ -64,6 +64,14 @@ func TestCYDCreatorFlashKeysExistInAllLocales(t *testing.T) {
 	en := readCYDCreatorShellLang(t, "en")
 	for _, lang := range cydCreatorLocales {
 		words := readCYDCreatorShellLang(t, lang)
+		for _, key := range []string{"cyd_creator.devices.insecure", "cyd_creator.flash.link_insecure"} {
+			if !strings.Contains(words[key], "HTTPS") || strings.Contains(words[key], "still checked") {
+				t.Errorf("%s %s must recommend HTTPS without implying an authenticated HTTP update", lang, key)
+			}
+		}
+		if !strings.Contains(words["cyd_creator.flash.link_insecure"], "{{url}}") || !strings.Contains(words["cyd_creator.flash.http_confirm"], "HTTP") {
+			t.Errorf("%s must identify the endpoint and transport before enabling HTTP OTA", lang)
+		}
 		for key := range used {
 			if strings.TrimSpace(words[key]) == "" {
 				t.Errorf("lang/cyd_creator/%s.json misses %s", lang, key)

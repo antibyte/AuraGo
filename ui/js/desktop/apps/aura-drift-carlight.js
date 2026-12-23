@@ -1,11 +1,9 @@
 /* Aura Drift - car readability in the 3D renderer.
  *
- * AD.carRimFor(look)            -> { key, rim:[r,g,b], fill } shading constants for one biome (data only).
- * AD.carShade(material, rim)    adds a fresnel rim and a small albedo fill to a standard or physical
- *                               material. The constants are baked into the shader, so every car of a biome
- *                               shares one program and no uniform is touched per frame.
+ * The car paint itself lives in aura-drift-paint.js.
+ *
  * AD.createCarLights(T, scene, q, camera, look)
- *                               -> { update(race, halfOf, lampsOf), setQuality(q), dispose() }: two instanced draws for all cars,
+ *                               -> { update(race, halfOf, lampsOf), setQuality(q), dispose() }: three instanced draws for all cars,
  *                               additive lamp and tail glows (billboards, they bloom) and a headlight pool on the
  *                               road at night. halfOf(idx) is the half length of a car, lampsOf(idx) its lamp
  *                               anchors in world space ({ head: [l, r], tail: [l, r] } or null). */
@@ -14,41 +12,10 @@
     const AD = window.AuraDriftCore;
     const clamp = AD.clamp;
 
-    const lin = hex => {
-        const n = parseInt(String(hex || '#ffffff').slice(1), 16);
-        return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255].map(c => Math.pow(c, 2.2));
-    };
-
-    AD.carRimFor = function (look) {
-        if (!look) return null;
-        const h = lin(look.skyHorizon), s = lin(look.hemiSky || look.skyHorizon);
-        const night = !!look.night, k = night ? 0.9 : 0.3;
-        /* Horizon and dome colour, pulled towards white so a pink or teal sky does not tint the paint. */
-        const rim = [0, 1, 2].map(i => (0.5 * h[i] + 0.5 * s[i]) * 0.55 * k + 0.5 * k * 0.3);
-        const fill = night ? 0.16 : 0.02;
-        return { key: rim.map(c => c.toFixed(2)).join(',') + '/' + fill, rim: rim, fill: fill };
-    };
-
-    AD.carShade = function (material, spec) {
-        if (!material || !spec) return;
-        const f = n => n.toFixed(3);
-        const code = [
-            '{',
-            '  float agRim = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.2);',
-            '  outgoingLight += vec3(' + spec.rim.map(f).join(',') + ') * agRim + diffuseColor.rgb * ' + f(spec.fill) + ';',
-            '}'
-        ].join('\n');
-        material.onBeforeCompile = shader => {
-            shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', code + '\n#include <opaque_fragment>');
-        };
-        const key = 'agrim:' + spec.key;
-        material.customProgramCacheKey = () => key;
-    };
-
     const SHARED_TUNE = {
         glass: m => { m.envMapIntensity = 1.8; m.transparent = m.opacity < 0.995; m.depthWrite = !m.transparent; m.roughness = 0.05; },
         chrome: m => { m.metalness = 1; m.roughness = 0.1; m.envMapIntensity = 1.5; },
-        tyre: m => { m.envMapIntensity = 0.35; },
+        tyre: m => { m.envMapIntensity = 0.16; },
         trim: m => { m.envMapIntensity = 0.7; },
         /* The wheel wells are plain black matte: no maps, no shine. */
         well: m => { m.envMapIntensity = 0; m.roughness = 1; m.metalness = 0; }
@@ -61,60 +28,6 @@
         const n = parseInt(hex.slice(1), 16);
         const lum = (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
         return lum < 0.3 ? '#ffa01e' : hex;
-    };
-
-    /* The paint material of a car. `src` is the template's own `paint` material (or an object with the same maps);
-       a bare texture is the old atlas-only call. The atlas alpha is the livery mask: 0.5 keeps the texel, 1.0 turns it
-       into paint (livery colour times the texel). Inside the mask the showroom lacquer applies (roughness, metalness and,
-       on the physical tiers, the clearcoat); outside it the roughness and metalness of the model's own ORM texture
-       decide and the clearcoat is zero, so glass, rubber, chrome, carbon, fabric and the driver stay what they are.
-       The normal map is taken over everywhere. */
-    AD.carPaint = function (T, hex, gl, vertexColors, ghost, rim, src) {
-        const maps = src && src.isTexture ? { map: src } : (src || {});
-        const map = maps.map || null, physical = !!gl.clearcoat;
-        const base = { color: hex, vertexColors: vertexColors, map: map, roughness: physical ? 0.17 : 0.22, metalness: physical ? 0.35 : 0.30 };
-        if (map && maps.normalMap) {
-            base.normalMap = maps.normalMap;
-            base.normalScale = maps.normalScale ? maps.normalScale.clone() : new T.Vector2(1, 1);
-        }
-        if (map && maps.roughnessMap) base.roughnessMap = maps.roughnessMap;
-        if (map && maps.metalnessMap) base.metalnessMap = maps.metalnessMap;
-        const m = physical
-            ? new T.MeshPhysicalMaterial(Object.assign(base, { clearcoat: 1, clearcoatRoughness: 0.07 }))
-            : new T.MeshStandardMaterial(base);
-        m.envMapIntensity = physical ? 1.0 : 1.35;
-        if (ghost) { m.transparent = true; m.opacity = 0.35; m.depthWrite = false; } else if (rim && AD.carShade) AD.carShade(m, rim);
-        if (map) {
-            const shade = m.onBeforeCompile, key = m.customProgramCacheKey();
-            m.onBeforeCompile = shader => {
-                shade(shader);
-                let f = shader.fragmentShader;
-                f = f.replace('#include <map_fragment>', [
-                    'vec4 agTexel = texture2D(map, vMapUv);',
-                    'float agMask = clamp((agTexel.a - 0.5) * 2.0, 0.0, 1.0);',
-                    'vec3 agPaint = diffuseColor.rgb * agTexel.rgb;',
-                    'agPaint = mix(vec3(dot(agPaint, vec3(0.2126, 0.7152, 0.0722))), agPaint, 1.2);',
-                    'diffuseColor.rgb = mix(agTexel.rgb, agPaint, agMask);'
-                ].join('\n'));
-                /* The material's roughness and metalness are the lacquer; the maps rule everything outside the mask. */
-                f = f.replace('#include <roughnessmap_fragment>', [
-                    'float roughnessFactor = roughness;',
-                    '#ifdef USE_ROUGHNESSMAP',
-                    '  roughnessFactor = mix(texture2D(roughnessMap, vRoughnessMapUv).g, roughness, agMask);',
-                    '#endif'
-                ].join('\n'));
-                f = f.replace('#include <metalnessmap_fragment>', [
-                    'float metalnessFactor = metalness;',
-                    '#ifdef USE_METALNESSMAP',
-                    '  metalnessFactor = mix(texture2D(metalnessMap, vMetalnessMapUv).b, metalness, agMask);',
-                    '#endif'
-                ].join('\n'));
-                if (physical) f = f.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\n  material.clearcoat *= agMask;\n#endif');
-                shader.fragmentShader = f;
-            };
-            m.customProgramCacheKey = () => key + '/paint-pbr' + (maps.normalMap ? 'n' : '') + (maps.roughnessMap ? 'r' : '') + (maps.metalnessMap ? 'm' : '');
-        }
-        return m;
     };
 
     /* The 2048 px atlases are halved on the lean tiers (low, medium: no clearcoat). The shared template textures swap their
@@ -191,6 +104,7 @@
         for (let k = 0; k < 2; k++) { L.head[k].getWorldPosition(out.head[k]); L.tail[k].getWorldPosition(out.tail[k]); }
         /* The roof cone of the ice cream van pulses at night: its glow sits in the middle of the cone. */
         const cone = s.rig.parts.cone;
+        out.fade = s.rig.fade;
         if (cone) {
             out.cone = out.cone || new T.Vector3();
             cone.getWorldPosition(out.cone);
@@ -202,17 +116,30 @@
     /* Exhausts of the car slot `s` for flames and smoke: { pos: [Vector3, Vector3], dir: [Vector3, Vector3], halfWidth, tail }
        ([left, right]; world positions and unit directions the gas leaves along; halfWidth and tail, the distance from the
        centre to the rear, in world metres). Null without the anchors. The vectors are reused between calls. */
-    /* Opacity 0..1 of a rival for the camera: gone inside ~2.5 m, solid from 6 m, and faded while it sits between the camera and the player car. */
-    AD.carCamFade = function (pose, v, lead) {
+    /* True while the eye sits inside this car (bumper view): its own body is not drawn then. */
+    AD.carCamInside = function (pose, v, size) {
+        const e = pose && pose.eye;
+        if (!e) return false;
+        const dx = e[0] - v.x, dz = e[2] - v.y, c = Math.cos(v.psi), s = Math.sin(v.psi);
+        return Math.abs(dx * c + dz * s) < size.l / 2 + 0.3 && Math.abs(dz * c - dx * s) < size.w / 2 + 0.2 && e[1] - (v.roadZ || 0) - v.z < size.h + 0.2;
+    };
+
+    /* Opacity 0..1 of a rival for the camera: gone inside ~3 m, solid from 6.5 m, and gone while it sits between the camera and the player car:
+       even a trace of it leaves its lamps, shade and reflections on the road. A truck reaches much further than its centre, so its size counts.
+       The actors turn it into a quick full fade: half-faded bodies keep their dark contact shades. */
+    AD.carCamFade = function (pose, v, lead, size) {
         const e = pose && pose.eye;
         if (!e || !lead) return 1;
         const ex = e[0], ey = e[1], ez = e[2], rx = v.x - ex, rz = v.y - ez, ry = (v.roadZ || 0) + 0.7 - ey;
-        const d = Math.hypot(rx, ry, rz), near = Math.min(1, Math.max(0, (d - 2.5) / 3.5));
+        const d = Math.hypot(rx, ry, rz), c = Math.cos(v.psi), s = Math.sin(v.psi);
+        const gap = Math.hypot(Math.max(0, Math.abs(rx * c + rz * s) - size.l / 2), Math.max(0, Math.abs(rz * c - rx * s) - size.w / 2),
+            Math.max(0, ey - (v.roadZ || 0) - v.z - size.h));
+        const near = Math.min(1, Math.max(0, Math.min((d - 3.2) / 3.3, (gap - 0.5) / 2.2)));
         const px = lead.x - ex, pz = lead.y - ez, pl2 = px * px + pz * pz;
         if (pl2 < 1) return near;
         const t = (rx * px + rz * pz) / pl2, side = Math.hypot(rx - px * t, rz - pz * t);
-        const between = t > 0 && t < 1.05 ? Math.min(1, Math.max(0, (side - 1.4) / 1.6)) : 1;
-        return Math.min(near, 0.12 + 0.88 * between);
+        const between = t > 0 && t < 1.05 ? Math.min(1, Math.max(0, (side - size.w / 2 - 0.4) / 1.6)) : 1;
+        return Math.min(near, between);
     };
 
     AD.carExhaustPoints = function (T, s) {
@@ -281,7 +208,11 @@
         const beamGeo = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0.5, 0, 0);
         const glows = new T.InstancedMesh(glowGeo, glowMat, MAX * 6);
         const beams = new T.InstancedMesh(beamGeo, beamMat, MAX * 5);
-        for (const m of [glows, beams]) {
+        /* Soft red light on the road behind a braking car. */
+        const poolGeo = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+        const pools = new T.InstancedMesh(poolGeo, glowMat, MAX);
+        const all = [glows, beams, pools];
+        for (const m of all) {
             m.frustumCulled = false; m.count = 0; m.renderOrder = 4;
             m.instanceMatrix.setUsage(T.DynamicDrawUsage);
             m.setColorAt(0, new T.Color(0, 0, 0));
@@ -301,7 +232,7 @@
 
         return {
             update(race, halfOf, lampsOf) {
-                let gi = 0, bi = 0;
+                let gi = 0, bi = 0, pi = 0;
                 const eye = camera.position;
                 const wetBase = look && look.wet ? look.wet : 0;
                 const wetNow = clamp(wetBase + (race.conditions && race.conditions.state ? race.conditions.state.wetness || 0 : 0), 0, 1);
@@ -317,6 +248,7 @@
                     /* Only a frame that draws a glow needs the anchors. */
                     const anchors = (night || braking || reversing || car.carId === 'softeis') && lampsOf ? lampsOf(idx) : null;
                     const baseZ = (v.roadZ || 0) + v.z;
+                    const seen = anchors && anchors.fade !== undefined ? anchors.fade : 1;
                     const lift = baseZ + 0.7;
                     /* Seen from the front the lamps glow, seen from behind the tail lights do. */
                     const fx = eye.x - v.x, fz = eye.z - v.y, fl = Math.hypot(fx, fz) || 1;
@@ -332,10 +264,13 @@
                         const hz = h ? h.z + s * 0.04 : v.y + s * (half + 0.12) + c * wid * side;
                         const tx = t ? t.x - c * 0.04 : v.x - c * (half + 0.1) - s * wid * side;
                         const tz = t ? t.z - s * 0.04 : v.y - s * (half + 0.1) + c * wid * side;
-                        if (night) put(glows, gi++, hx, h ? h.y : lift, hz, camera.quaternion, 0.45, 0.45, 1, 1.8 * headK * headK2, 1.65 * headK * headK2, 1.3 * headK * headK2);
+                        const hk = headK * headK2 * seen, tk = tailK * seen;
+                        if (night) {
+                            put(glows, gi++, hx, h ? h.y : lift, hz, camera.quaternion, 0.5, 0.5, 1, 1.7 * hk, 1.55 * hk, 1.25 * hk);
+                        }
                         if (night || braking) {
-                            const big = braking ? 0.46 : 0.28;
-                            put(glows, gi++, tx, t ? t.y : lift, tz, camera.quaternion, big, big, 1, (braking ? 2.4 : 1.5) * tailK, (braking ? 0.18 : 0.09) * tailK, (braking ? 0.1 : 0.05) * tailK);
+                            const big = braking ? 0.62 : 0.28;
+                            put(glows, gi++, tx, t ? t.y : lift, tz, camera.quaternion, big, big, 1, (braking ? 3.4 : 1.4) * tk, (braking ? 0.14 : 0.06) * tk, (braking ? 0.07 : 0.035) * tk);
                         }
                         if (!anchors && reversing && tailK > 0.05 && gi < MAX * 6) {
                             put(glows, gi++, v.x - c * (half + 0.11) - s * wid * side * 0.55, lift - 0.04, v.y - s * (half + 0.11) + c * wid * side * 0.55, camera.quaternion, 0.42, 0.42, 1, 1.5 * tailK, 1.55 * tailK, 1.7 * tailK);
@@ -377,6 +312,12 @@
                         /* Tail lamps on the road: a dry road only shows a faint, short glow while braking; a wet road
                            mirrors each lamp in a long, narrow streak (longer and redder under the brakes). */
                         const wetK = clamp((wetNow - 0.22) / 0.55, 0, 1);
+                        if (braking && pi < MAX) {
+                            const pk = (night ? 0.55 : 0.28) * seen;
+                            e0.set(0, -v.psi, v.pitch || 0);
+                            qB.setFromEuler(e0);
+                            put(pools, pi++, v.x - c * (half + 0.6), baseZ + 0.075, v.y - s * (half + 0.6), qB, 3.4, 1, half * 1.5, pk, 0.03 * pk, 0.015 * pk);
+                        }
                         if (wetK > 0.02 && (night || braking) && bi + 2 <= MAX * 5) {
                             const rk = (braking ? 0.62 : 0.2) * wetK, len = (braking ? 6.5 : 3.6) * (0.55 + 0.45 * wetK);
                             e0.set(0, -v.psi + Math.PI, -(v.pitch || 0));
@@ -386,24 +327,20 @@
                                 const tx = t ? t.x : v.x - c * (half + 0.06) - s * wid * side, tz = t ? t.z : v.y - s * (half + 0.06) + c * wid * side;
                                 put(beams, bi++, tx, baseZ + 0.07, tz, qB, len, 1, 0.75, 0.9 * rk, 0.06 * rk, 0.03 * rk);
                             }
-                        } else if (braking && bi < MAX * 5) {
-                            e0.set(0, -v.psi + Math.PI, -(v.pitch || 0));
-                            qB.setFromEuler(e0);
-                            put(beams, bi++, v.x - c * (half + 0.06), baseZ + 0.07, v.y - s * (half + 0.06), qB, 1.9, 1, half * 1.1, 0.2, 0.025, 0.012);
                         }
                     }
                 }
-                glows.count = gi; beams.count = bi;
-                glows.visible = gi > 0; beams.visible = bi > 0;
-                for (const m of [glows, beams]) {
+                glows.count = gi; beams.count = bi; pools.count = pi;
+                glows.visible = gi > 0; beams.visible = bi > 0; pools.visible = pi > 0;
+                for (const m of all) {
                     m.instanceMatrix.needsUpdate = true;
                     if (m.instanceColor) m.instanceColor.needsUpdate = true;
                 }
             },
             setQuality(next) { q = next; useBeams = night && !(q && q.shadows === 0); },
             dispose() {
-                for (const m of [glows, beams]) { m.removeFromParent(); m.dispose(); }
-                glowGeo.dispose(); beamGeo.dispose(); glowMat.dispose(); beamMat.dispose(); glowTex.dispose(); beamTex.dispose();
+                for (const m of all) { m.removeFromParent(); m.dispose(); }
+                glowGeo.dispose(); beamGeo.dispose(); poolGeo.dispose(); glowMat.dispose(); beamMat.dispose(); glowTex.dispose(); beamTex.dispose();
             }
         };
     };

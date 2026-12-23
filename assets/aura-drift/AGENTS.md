@@ -17,13 +17,14 @@ Own the Blender 5.2 generator of the Aura Drift model pack and its pure-Python k
   its node to `scripts/test-aura-drift-assets.mjs`, its tags to `kit/meta_*.py`, and its placement
   to `AD.SCATTER` or `AD.furnitureProps` so it is actually visible. A prop in `shared.glb` can only
   be reached through `AD.furnitureProps`: `AD.scatterProps` places into the biome's own kit.
-- Audio inputs: `audio/sources.json` (13 hash-pinned CC0 sources, 17 sfx group overrides)
-  and `audio/README.md`. The sound pack itself is `ui/3d/aura-drift/audio/` and is written only by
-  `scripts/build-aura-drift-audio.mjs --write --sources D:\tmp\agdrift-cc0` (downloads in one folder per source id,
-  never committed); its synthesis code is in `scripts/aura-drift-synth/`. Credits are in
-  `ui/3d/aura-drift/audio/LICENSE.txt`; engines, menu/results music and all other groups are own synthesis.
-  The eight race songs (`music/<biome>-song.ogg`) are YuE2 Studio generations (licence terms NOT verified, open item),
-  recorded in `audio/yue2-songs.json` and re-encoded from FLAC masters with `build-aura-drift-audio.mjs --songs <dir>`.
+- Audio inputs: `audio/sources.json` (8 hash-pinned CC0 sources, 9 sfx group overrides),
+  `audio/elevenlabs-masters.json` (every other sfx and engine file), `audio/elevenlabs-songs.json`
+  (menu, results and the eight race loops) and `audio/README.md`. The sound pack itself is
+  `ui/3d/aura-drift/audio/` and is written only by `scripts/build-aura-drift-audio.mjs`
+  (`--masters <dir>`, `--songs <dir>`, `--write --sources <dir>`; masters and downloads are never
+  committed). Credits are in `ui/3d/aura-drift/audio/LICENSE.txt`. No shipped file is synthesised
+  by the build; `scripts/aura-drift-synth/` only keeps the recipe names the CC0 overrides need
+  and the music arranger.
 - Check: `scripts/test-aura-drift-assets.mjs`.
 - Trackside mascots reuse nine reviewed Desktop pet GLBs. Three-clip motion
   subsets are built by `scripts/build-aura-drift-pets.mjs`, separately from the
@@ -34,6 +35,14 @@ Own the Blender 5.2 generator of the Aura Drift model pack and its pure-Python k
   models are PRIVATE and not MIT; the notice is `ui/3d/aura-drift/landmarks-v1/NOTICE.txt`. Its
   contract is `landmarks/AGENTS.md`, the pack's `ui/3d/aura-drift/landmarks-v1/AGENTS.md`. These
   models are not written by `generate.py` and are outside the MIT pack.
+- Hero props: `heroes/` holds the eight image-to-3D props (roster `heroes.json`, one `<id>/generation.json`
+  and `reference-prompt.txt` per prop, `build.py` for Blender 5.3). The built GLBs are
+  `ui/3d/aura-drift/heroes-v1/` (manifest written by `build.py`, notice `NOTICE.txt`, not MIT). Never edit
+  the built files; the raw Tripo downloads stay outside the repository and are checked by SHA-256.
+- Picture pack: `pictures/` holds `pictures.json` (prompts and SHA-256 pins of the raw 1024 px pictures:
+  portraits, marshal, weapon icons, brand mascots). `scripts/build-aura-drift-pictures.py --raw DIR` builds
+  `ui/3d/aura-drift/pictures-v1/`; `--check` compares it with the manifest. The raw pictures are not
+  committed. Notice `pictures-v1/NOTICE.txt`, not MIT.
 - Rigged road animals: `animals/` holds the Tripo-generated and Tripo-rigged cow, sheep, llama, penguin
   and crab (roster `animals.json`, build `build.py`, per-animal `generation.json` provenance). Its
   models are PRIVATE and not MIT; the notice is `ui/3d/aura-drift/animals-v1/NOTICE.txt`. Its contract
@@ -70,6 +79,7 @@ Own the Blender 5.2 generator of the Aura Drift model pack and its pure-Python k
 - `AURAGO_AURA_DRIFT_ASSETS_PARTIAL=1 node scripts/test-aura-drift-assets.mjs` (partial packs) or without the variable (full pack).
 - `node scripts/test-aura-drift-animals.mjs` (rigged animal pack contract and clip rate helper).
 - `node scripts/build-aura-drift-audio.mjs --check` (audio pack, read-only, no ffmpeg) and `node scripts/test-aura-drift-audio.mjs`.
+- `node scripts/test-aura-drift-heroes.mjs` (hero pack) and `node scripts/test-aura-drift-pictures.mjs` plus `python scripts/build-aura-drift-pictures.py --check` (picture pack).
 - Visual review: `--preview <abs scratch dir>`, then read the PNGs.
 - `"D:\Blender 5.2\blender.exe" --background --factory-startup --python-exit-code 1 --python <abs>/assets/aura-drift/check_export.py` (atomic-export self-check).
 - Model and sound changes are followed by a regenerate and a commit of the pack together with the kit.
@@ -86,3 +96,5 @@ Own the Blender 5.2 generator of the Aura Drift model pack and its pure-Python k
 | Landmark pack | `../../ui/3d/aura-drift/landmarks-v1/AGENTS.md` | Built landmark and spider GLBs, manifest, NOTICE; never edited by hand. |
 | Rigged road animals | `animals/AGENTS.md` | Tripo animal sources, roster, authored clips, provenance; models are not MIT. |
 | Animal pack | `../../ui/3d/aura-drift/animals-v1/AGENTS.md` | Built rigged animal GLBs, manifest, NOTICE; never edited by hand. |
+| Hero props | `heroes/README.md` | Tripo hero sources, `build.py`, provenance; built pack `ui/3d/aura-drift/heroes-v1/` (not MIT, NOTICE). |
+| Picture pack | `pictures/README.md` | Raw picture pins and the builder; built pack `ui/3d/aura-drift/pictures-v1/` (not MIT, NOTICE). |

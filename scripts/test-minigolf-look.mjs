@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createGround } from '../ui/js/desktop/apps/minigolf-ground.js';
+import { createPictureFx } from '../ui/js/desktop/apps/minigolf-post.js';
 import fs from 'node:fs';
 import * as THREE from 'three';
 import { LOOKS, LOOK_IDS, TIERS, lookOf, placementMatrix, tierConfig } from '../ui/js/desktop/apps/minigolf-looks.js';
@@ -630,6 +633,98 @@ close(look, target, 'ends on the overview target');
     assert.ok(particles(LOOKS.moon, 'water').splash >= 26, 'the void look puffs dust');
     assert.ok(particles(LOOKS.mars, 'water').splash >= 26, 'the mars look puffs dust');
     assert.equal(scene.children.length, 0, 'dispose removes every effect node');
+}
+
+// The ground grid answers like the downward raycast it replaces: two holes of every world, random points
+// over the course and beside the lane, and points on triangle corners and edges.
+{
+    globalThis.self ??= globalThis;
+    const pack = new URL('../ui/3d/minigolf/', import.meta.url);
+    const manifest = JSON.parse(fs.readFileSync(new URL('manifest.json', pack), 'utf8'));
+    const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), origin = new THREE.Vector3(), vertex = new THREE.Vector3();
+    let seed = 7, loose = 0, checked = 0, hits = 0, ringMs = 0;
+    const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    for (const number of [1, 4, 7, 12, 13, 18, 19, 24, 25, 30, 31, 36]) {
+        const course = manifest.courses.find(entry => entry.number === number);
+        const file = fs.readFileSync(new URL(course.model, pack));
+        const gltf = await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength), '');
+        gltf.scene.updateMatrixWorld(true);
+        const floors = [], land = [];
+        gltf.scene.traverse(node => {
+            if (!node.isMesh) return;
+            if (!node.userData?.aurago_hidden && node.name.startsWith('floor-')) floors.push(node);
+            if (node.name === 'scenery-matte') land.push(node);
+        });
+        for (const [name, meshes] of [['floor', floors], ['land', land]]) {
+            const ground = createGround(meshes), box = new THREE.Box3();
+            for (const mesh of meshes) box.expandByObject(mesh);
+            box.expandByScalar(1);
+            const points = [];
+            for (let i = 0; i < 120; i++) points.push([box.min.x + random() * (box.max.x - box.min.x), random() < .5 ? box.max.y : box.min.y + random() * (box.max.y - box.min.y), box.min.z + random() * (box.max.z - box.min.z)]);
+            for (let i = 0; i < 60; i++) {
+                const mesh = meshes[Math.floor(random() * meshes.length)], position = mesh.geometry.attributes.position, index = mesh.geometry.index;
+                const triangle = Math.floor(random() * (index ? index.count : position.count) / 3) * 3;
+                const [a, b] = [0, 1].map(c => new THREE.Vector3().fromBufferAttribute(position, index ? index.getX(triangle + c) : triangle + c).applyMatrix4(mesh.matrixWorld));
+                vertex.copy(a).lerp(b, i % 3 ? random() : 0);
+                points.push([vertex.x, vertex.y + .2, vertex.z]);
+            }
+            const cast = (x, y, z) => { ray.set(origin.set(x, y, z), down); return ray.intersectObjects(meshes, false)[0]?.point.y; };
+            const same = (a, b) => a === null ? b === undefined : Math.abs(a - b) <= 1e-4;
+            points.forEach(([x, y, z], i) => {
+                const actual = ground.heightAt(x, y, z);
+                let agrees = same(actual, cast(x, y, z));
+                // Exactly on an edge the raycaster's float test may miss every triangle meeting there;
+                // then both must agree, with the same height, a micrometre beside the point.
+                if (!agrees && i >= 120 && actual !== null) {
+                    agrees = Array.from({ length: 16 }, (_, n) => n * Math.PI / 8).some(angle => {
+                        const nx = x + Math.cos(angle) * 1e-6, nz = z + Math.sin(angle) * 1e-6, beside = ground.heightAt(nx, y, nz);
+                        return beside !== null && Math.abs(beside - actual) < 1e-3 && same(beside, cast(nx, y, nz));
+                    });
+                    loose++;
+                }
+                assert.ok(agrees, `hole ${number} ${name} at ${x}, ${y}, ${z}: ${actual}`);
+                if (actual !== null) hits++;
+                checked++;
+            });
+            if (name !== 'floor') continue;
+            // One ring probes 36 x 8 points around the cup.
+            const started = performance.now();
+            for (let s = 0; s < 36; s++) for (let r = 1; r <= 8; r++) ground.heightAt(course.cup[0] + Math.cos(s / 36 * Math.PI * 2) * r * .2, course.cup[1] + .6, course.cup[2] + Math.sin(s / 36 * Math.PI * 2) * r * .2);
+            ringMs = Math.max(ringMs, performance.now() - started);
+        }
+    }
+    assert.ok(hits > checked / 5 && hits < checked, `the points cover ground and gaps (${hits} of ${checked})`);
+    assert.ok(ringMs < 5, `one ring takes ${ringMs.toFixed(2)} ms`);
+    console.log(`minigolf ground: ${checked} points match the raycaster (${hits} hits, ${loose} on an edge the raycaster leaks), slowest ring ${ringMs.toFixed(2)} ms`);
+}
+
+// The sinking copy of the ball keeps the shader patch of the original.
+{
+    const scene = new THREE.Scene(), fx = createFx(scene, LOOKS.pirate);
+    const material = new THREE.MeshStandardMaterial();
+    material.onBeforeCompile = () => {}; material.customProgramCacheKey = () => 'auragolf-ball-d';
+    const ball = new THREE.Group(), skin = new THREE.Mesh(new THREE.SphereGeometry(.16), material);
+    skin.name = 'skin'; ball.add(skin);
+    fx.swirl(ball, [.2, .16, 0], [0, 0, 0], .32);
+    const copy = scene.children.map(child => child.getObjectByName('skin')).find(Boolean).material;
+    assert.notEqual(copy, material);
+    assert.equal(copy.onBeforeCompile, material.onBeforeCompile);
+    assert.equal(copy.customProgramCacheKey(), 'auragolf-ball-d');
+    fx.dispose();
+}
+
+// Leaving the high tier frees the render targets of the picture passes.
+{
+    const passes = [];
+    const composer = { renderTarget1: new THREE.WebGLRenderTarget(4, 4), renderTarget2: new THREE.WebGLRenderTarget(4, 4), insertPass: pass => passes.push(pass) };
+    const picture = createPictureFx(composer, new THREE.PerspectiveCamera());
+    let freed = 0;
+    for (const target of [passes[0].raw, passes[0].smooth, passes[1].target]) target.addEventListener('dispose', () => freed++);
+    picture.setTier('high');
+    assert.equal(freed, 0);
+    picture.setTier('medium');
+    assert.equal(freed, 3);
+    picture.dispose();
 }
 
 console.log('AuraGolf look tests: ok');

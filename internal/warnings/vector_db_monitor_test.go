@@ -3,6 +3,7 @@ package warnings
 import (
 	"io"
 	"log/slog"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -185,5 +186,43 @@ func TestCheckVectorDBDisabled_ConfigDisabled(t *testing.T) {
 	}
 	if reg.Warnings()[0].ID != "vectordb_disabled" {
 		t.Fatalf("id = %q, want vectordb_disabled", reg.Warnings()[0].ID)
+	}
+}
+
+type recoveringVectorDBHealth struct{ disabled atomic.Bool }
+
+func (f *recoveringVectorDBHealth) IsReady() bool    { return true }
+func (f *recoveringVectorDBHealth) IsDisabled() bool { return f.disabled.Load() }
+
+func TestVectorDBMonitor_RemovesWarningAfterRecovery(t *testing.T) {
+	done := make(chan struct{})
+	reg := NewRegistry()
+	vdb := &recoveringVectorDBHealth{}
+	vdb.disabled.Store(true)
+
+	go func() {
+		defer close(done)
+		watchVectorDBHealth(reg, vdb, slog.New(slog.NewTextHandler(io.Discard, nil)), 5*time.Millisecond, func() bool { return false })
+	}()
+	t.Cleanup(func() {
+		vdb.disabled.Store(false)
+		<-done
+	})
+
+	deadline := time.Now().Add(10 * time.Second)
+	for total, _ := reg.Count(); total != 1; total, _ = reg.Count() {
+		if time.Now().After(deadline) {
+			t.Fatal("warning was not registered")
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	vdb.disabled.Store(false)
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
+		t.Fatal("watch did not end after recovery")
+	}
+	if total, _ := reg.Count(); total != 0 {
+		t.Fatalf("warning left after recovery: %d", total)
 	}
 }

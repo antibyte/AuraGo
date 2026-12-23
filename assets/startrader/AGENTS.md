@@ -14,8 +14,12 @@ The game code that reads these files is `../../ui/js/desktop/apps/startrader/AGE
 | `build_extras.py` | Blender script | Step 4: poses the VARCO models of stations, the derelict and the small props, renders their pictures with `render_sprites`, and writes `props.glb`. `--masks-only` does the picture masks of the stations and the derelict |
 | `build_relay.py` | Blender script | Builds the Janus wheel and tactical sprite from one mesh |
 | `ship_pack.py` | Script | Step 5: writes `ui/3d/startrader/v1/`, `ui/img/startrader/ships/` and `ships/provenance.json`; `--check` verifies the files and that the two views agree (`--table` prints the numbers) |
+| `living/build.py`, `living/render.py`, `living/pack.py` | Blender scripts | The star whale and the five mining rocks: level, reduce, bake colour, relief and glow, render the pictures, write `rocks.glb`. The work folder comes from `STT_WORK`. `living/generation.json` has the prompts and model ids |
+| `audio/chain.py`, `audio/loops.py`, `audio/music.py` | Scripts | Cut, loop and level the generated takes. `audio/picks.json` names the chosen takes, `audio/loops.json` the loop points, `audio/generation.json` the prompts |
+| `audio/mix.json` | Source | Gain and loop points of every track, gain of every recorded effect. Run `living_pack.py --mix` after a change |
+| `living_pack.py` | Script | Step 6, after `ship_pack.py` (which writes the manifest from scratch): adds the whale, the rocks and `audio/` to `ui/3d/startrader/v1/`; `--check` verifies them |
 | `modules.json` | Source | The module load order of the game (read by the test kit and the dev server; see the game guide) |
-| `i18n/en/*.json`, `i18n/<locale>/*.json` | Source | Text fragments of every locale; merged by `scripts/startrader-i18n.mjs` |
+| `i18n/en/*.json`, `i18n/<locale>/*.json` | Source | Text fragments of every locale; merged by `scripts/startrader-i18n.mjs`. `s1` to `s6` belong to the living space (see the game guide) |
 | `art/catalog.json` | Generated | Prompts and source hashes of the generated images; written by `scripts/build_startrader_art.py --import` |
 | `ships/provenance.json` | Generated | Prompts, hashes and generation records of the painted design sheets; written by `ship_pack.py` |
 | `__pycache__/` | Cache | Python bytecode from earlier runs; not source, do not commit it |

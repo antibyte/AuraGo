@@ -397,10 +397,14 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   branches with unchanged ancestry. Pack the active unindexed vertex range.
   Sort alpha surfaces and surviving window boxes back to front within each
   render order. Keep cutouts, additive draws and volumetric effects separate.
-  `gpu-pipelines.js` owns bindings and render/compute layouts.
-  Keep WGSL in `gpu-common.js`, `gpu-surfaces.js`, `gpu-mist.js`, `gpu-rays.js` and
-  `gpu-compose.js`. Share scene data, event clocks, cuts and the light bake across
-  backends. Keep the WebGPU path independent of a WebGL context.
+  `gpu-pipelines.js` owns bindings and classic render/compute layouts.
+  `webgpu.js` prepares the optional `gpu-ultra.js` pipelines once per device
+  on demand. Keep a cold device selectable (`rayAvailable`) and report
+  compiled shaders separately (`rayReady`).
+  Keep the classic WGSL in `gpu-common.js`, `gpu-surfaces.js`, `gpu-mist.js`,
+  `gpu-rays.js` and `gpu-compose.js`. The ray-traced WGSL lives in the modules
+  listed under Ray tracing. Share scene data, event clocks, cuts and the light
+  bake across backends. Keep the WebGPU path independent of a WebGL context.
   Batch identical opaque uniform pieces by geometry for both colour and shadow
   passes. `webgl-units.js` restores the animated hierarchy after each WebGL draw.
   Cull with Three.js matrices. Convert camera and hand depth to reverse Z
@@ -424,8 +428,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   The WebGPU depth prepass reuses opaque draw ranges and skips cutouts and
   glass. Keep the conservative reverse-Z margin for both faces. Use corrected
   main-pass depth for all subsequent effects.
-  `vegetation.js` supplies Ultra foliage. `plumes.js` integrates fire, smoke
-  and dust through 3D volumes on every tier, including the overhead spectator view.
+  `vegetation.js` supplies Ultra foliage. `plumes.js` supplies fire, smoke and dust
+  volumes on every tier, including the overhead spectator view. WebGL integrates them
+  in `plumes.js`. WebGPU integrates them in `gpu-mist.js`, or in `gpu-smoke.js` on the
+  ray-traced level.
   `smoke.js` draws depth-tested grenade volumes and shares its turbulence texture.
   Keep blast centres and extents aligned with bot visibility via `heat.js`. Preserve
   transmittance in HDR alpha so hidden edges stay hidden after compositing.
@@ -838,12 +844,13 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   IndexedDB `aurago.voxel-territory`. Storage denial leaves the session playable.
   Close late opens on cancelled or failed loads, even after a blocked request.
   Translate every key in the sixteen desktop dictionaries, including captions.
-- Keep quality IDs 0–2 for existing manual choices, 3 for Ultra and 4 for Automatic
-  (new profile default). Persist only the choice. Sample active gameplay at the real
+- Keep quality IDs 0–2 for existing manual choices, 3 for classic Ultra, 4 for
+  Automatic (new profile default) and 5 for fixed Ray tracing. Persist only
+  the choice. Sample active gameplay at the real
   frame cadence. Ignore pauses, menus and the worst frame of each sample.
   Allow three slow samples before downgrading, two for severe sustained
-  pressure on hardware and one for severe pressure on software. Reduce resolution before
-  dropping effects and wait for sustained recovery before increasing quality.
+  pressure on hardware and one for severe pressure on software on the classic path.
+  Shed ray effects before reducing classic resolution. Wait for sustained recovery.
   Keep HUD text at display resolution and gameplay independent of rendering.
   Persist `showFps` as an opt-in boolean. In play and Spectate, show the measured
   frame rate under the clock on every quality setting. Reuse the controller's
@@ -852,13 +859,206 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   internal pixels and reuse existing town geometry across adaptive quality changes.
   Manual settings retain up to 160% scale on high-DPI screens.
   Prefer WebGPU. On missing capability, initialization failure or device loss,
-  use WebGL 2 without restarting the match or replacing the input canvas.
+  use WebGL 2 without restarting the match or replacing the input canvas. Failures
+  of the ray-traced level (shader or frame errors) keep WebGPU and use the classic path.
   Show the active API in graphics settings. Bound WebGPU submissions to two
   outstanding frames. Use completion times to avoid downgrading on a slow
   display when rendering fits the 20 ms budget. Report actual frame cadence.
   Start software rendering at 50% scale and keep the adaptive recovery path.
-  Fall back to High when Ultra is unavailable. Release render targets and both
-  light volumes on shutdown or downgrade. Keep movable and breakable props out of the bake.
+  Fall back to High when Ultra is unavailable. Release render targets, the
+  ray-traced targets and both light volumes on shutdown or downgrade. Keep movable
+  and breakable props out of the bake.
+
+## Ray tracing
+
+On WebGPU, fixed Ray tracing requests RT4 and Automatic can select RT0–RT4.
+Both use renderer level 3 for Ultra geometry. Manual Ultra stays on RT0.
+Disable the ray choice without `graphics.rayAvailable`. Selecting it clears
+comic mode. Enabling comic mode pauses rays until it is turned off.
+`gpu-ultra.js` owns the pipelines, the per-window targets, the
+bind groups and the frame graph.
+
+Automatic starts on classic Ultra. On a cold device, keep ray compilation
+out of the menu and films. Request it asynchronously in play only after
+eight fast samples and a successful cost estimate. Recheck spare time
+before admitting RT1. With an already compiled kit, `rayGate()` in
+`graphics.js` can estimate a starting tier during the menu flyover.
+Keep the same pixel budget
+for RT4 through RT0. In play drop a tier after three sustained samples below
+47 FPS, one below 30, or go straight to shadows below 20. Probe one tier up
+after eight samples above 55 FPS. Back off failed promotions. Respect a capped
+display (e.g. 32 Hz over remote desktop). Measure visible animation callbacks
+before the menu/film throttle and submission limit, separately from delivered
+play frames. Keep that baseline across tier switches. After overload, retry from
+RT1 on sustained recovery. Catastrophic failures wait for a later menu. Stop
+after three failed admissions.
+
+`ray-quality.js` chooses effects per camera. RT0 uses classic rendering. RT1
+traces sun and lamp shadows. RT2 adds reflections, RT3 also sparse indirect
+light, RT4 adds shafts and dense indirect light. Prefer indirect light under
+roofs, reflections in rain and shafts in low dry sunlight. Hold scene changes
+for 750 ms. Blend optional effects for 450 ms, skip their dispatches and
+filters at zero and reset their own histories when they return. The last vec4
+in `Frame` holds the three weights (indirect, mirror, fog) and restart bits.
+Keep smoke and water refraction independent. When indirect light is active,
+use dense samples on its first frame, turns over five degrees and the onset
+of a blast. Inspect `graphics.rtTier`, `rayProfile`, `rayWeights` and `bounce`.
+
+- `ray-shapes.js` turns the outer faces of a voxel model into a few axis-aligned
+  boxes with the same volume. It also builds the threaded box trees.
+- `ray-scene.js` reads the boxes of the Three scene on the CPU. It keeps a
+  half-metre grid of 256 x 72 x 172 cells from `layout.origin`, a far tree for
+  boxes outside that grid, up to 4096 moving parts, of which the last 256 are kept
+  for what the player holds.
+- `ray-lamps.js` gathers up to 128 lamps for `ray-scene.js` and uploads them with
+  the light tiles, which say which lamps reach a place.
+- `gpu-trace.js` owns the layout constants, the WGSL traversal (`nearest`,
+  `blocked`, `blockedAll`, `nearestHand`), lamp sampling (`sampleLamp`,
+  `rayLampMask`), the radiance cache and the blue-noise texture.
+- `gpu-raylight.js` owns the direct pass (sun and lamp visibility), the diffuse pass
+  (cosine rays and underwater rays), the specular pass (mirror rays only for
+  surfaces smoother than roughness 0.6), resolve and the composition.
+- `gpu-denoise.js` owns the motion pass and the temporal and a-trous filters.
+- `gpu-surfaces.js` holds the G-buffer entry, the glass entries (`paneEntry`,
+  `lensEntry`) and the wave slopes. The classic entries stay above them.
+- `gpu-sky.js` paints the sky map and the functions for clouds, stars, moon and sun disc.
+- `gpu-fog.js` runs froxel fog and light shafts from 0.3 m to 90 m.
+- `gpu-smoke.js` lights and integrates smoke, fire and dust volumes, up to 48 per frame.
+- `gpu-post.js` runs TAA, bloom, automatic and local exposure, white balance and
+  the tone curve.
+- `gpu-leaded.js` finds the coloured light of the leaded windows for group 3.
+
+Pass order in `gpu-ultra.js` `render()`:
+
+1. `sky.encode` repaints the sky map.
+2. `prepass` draws the occluders into the visibility target with the classic `front` pipeline.
+3. `gbuffer` writes albedo, normal, params and emission for solid items and the
+   hands. The emission alpha carries the motion slot.
+4. `motion` writes the motion vectors and the history masks.
+5. `direct` finds sun and lamp visibility. Group 3 carries the windows.
+6. `diffuse` traces one in two or one in four surface pixels. Without it,
+   `water` writes refraction directly to `bounce[0]` on maps with open water.
+   Dry maps skip both passes when indirect light is off.
+7. With reflections, `specular` traces mirror rays for smooth surfaces.
+8. `denoise direct`: temporal, then a-trous steps 1 and 2.
+9. With indirect light, `denoise diffuse` runs temporal and a-trous steps 1, 2,
+   4 and 8, writing history first and finishing in `bounce[0]`.
+10. With reflections, `denoise specular` runs temporal then spatial filtering.
+11. `resolve` combines materials with filtered light or classic sky visibility.
+    Rebind the map's probe volume even if the screen size has not changed.
+12. `glass` draws panes (painted water is skipped), hand lenses and sparks.
+13. `smoke.encode` lights smoke and fire into their own full-resolution target.
+14. With shafts, `fog.encode` writes the froxels and light shafts. Group 3 carries the windows.
+15. `compose` adds sky, lit surfaces, fog and smoke into the HDR target.
+16. `post.encode` runs TAA, bloom, exposure and tone mapping into the output.
+17. `flash` draws the muzzle flash over the hands with `classic.flash`.
+
+Contracts:
+
+- Depths above 0.5 belong to what the player holds. `heldAt()` maps them with the
+  hand projection and `positionAt()` places them in the world (`gpu-raylight.js`).
+  Held depth is `0.5 + 0.5 * depth`. World depth is clamped to at most
+  0.4999 (`gpu-surfaces.js`). The flash pass uses the depth range 0.5 to 1
+  (`gpu-ultra.js`).
+- Lamp light in the rays and in the radiance cache is irradiance divided by pi
+  (`gpu-trace.js`). The sun is a visibility bit. It multiplies the sun
+  radiance in `f.glow` at shading.
+- The motion matrix slot travels as half-float bits in the alpha of the emission
+  target. The G-buffer writes `u32(emission.w) + 1024` (`gpu-surfaces.js`).
+  `motion` reads the bits, subtracts 1024 and treats 0 as no slot (`gpu-denoise.js`).
+- Keep the diffuse pipeline's `STRIDE` (2 or 4) and dispatch width in sync.
+  Stagger rows by half a period so waiting pixels (alpha -2) have an axial
+  neighbour for the temporal filter. Water (alpha -1) traces every pixel every
+  frame. Keep direct light and specular resolution independent of this choice.
+- Fog injection assigns four workgroups to each 32-column block. Each group
+  shares one light phase. Use the remapped cell for noise, history and writes.
+- The water surface is not in the ray scene. Transparent meshes are skipped, and
+  so are meshes that are neither boxes nor casters (`ray-scene.js`).
+  The water plane in `scene.js` casts no shadow. Water is shaded in the
+  G-buffer as class 1 and refracts its diffuse rays in `underwater()`.
+- A source with a radius between 0.11 and 0.8 m has a housing that the rays can
+  hit. The mirror draws the other sources as spheres (`gpu-raylight.js`,
+  `ray-scene.js`).
+- Group 3 of the direct, diffuse and specular passes and of the fog pass carries
+  the leaded windows (`gpu-ultra.js`, `gpu-fog.js`). Group 3 of the glass pass
+  holds the last frame instead (`gpu-ultra.js`).
+- `userData.torches` burn as volumes only on the ray path (`gpu-batches.js`).
+- The painted halos around lamps (points without vertex colours) stay out of the
+  ray path. Bloom and the lit air draw that glow from the real light.
+- Only the default WebGPU limits are requested (`webgpu.js`).
+- Reduced motion passes time 0 (`scene.js`). Clouds, caustics, water, smoke
+  and fog drift read the time, so they stop. Sampling runs on the frame index in
+  `f.ray.x`, so it continues (`webgpu.js`).
+- WGSL reads `a<b,c>d` as a template list. Put comparisons that are arguments of
+  `select()` in parentheses.
+- Write new shader code and data here. Do not add third-party shader code or assets.
+
+To add a glowing object:
+
+- Use `MeshBasicMaterial`. The G-buffer treats it as unlit and emissive, and the
+  ray scene reads its colour as light (`gpu-batches.js`, `ray-scene.js`).
+  Keep it opaque.
+- A small solid glowing box lights the room by itself near the eye. Its faces must
+  total at least 0.15 m², its sides must be 0.05 to 1.3 m, and its brightness must
+  be enough (`ray-lamps.js`). Only fittings within 40 m of the eye become
+  lights (`FITTING_REACH`).
+- For a light of its own, add a visible `PointLight`. Its radius is 0.3 m, or 0.05 m
+  when its reach is under 4 m. `userData.blast` gives 0.9 m (`ray-lamps.js`).
+  A 0.3 m source needs a real housing box, because the mirror shows that
+  box instead of a sphere.
+
+To add a moving object:
+
+- A box mesh enters the ray scene when it is visible and opaque. It is either a
+  `BoxGeometry` or a batch with `userData.boxes`, indexed, with 24 vertices per box.
+  It must have no `uniformPart` and no `map`. A box that is turned or moves becomes
+  a moving box (`ray-scene.js`).
+- Any other mesh enters when it casts shadows. Its voxel boxes are used when there
+  are at most 2048. Otherwise its bounding box is used, and only when it is at most
+  8 m across. A casting instanced mesh enters as instances (`ray-scene.js`).
+- Hidden branches stay out unless a node has `userData.traced === true`
+  (`ray-scene.js`). Set `userData.viewer` on the player's own body so that
+  hand rays pass it (`ray-scene.js`).
+- Moving parts keep no radiance cache. When there are more than 3840 of them, the
+  nearest are kept (`ray-scene.js`).
+
+To add a material:
+
+- Choose its G-buffer kind in `gpu-batches.js`. `userData.windowGlass` gives 4
+  (translucent glass). A `map` gives 2. A `MeshPhongMaterial` gives 3 (water). The
+  masonry material or one with `uniforms.bulbs` gives 1 (wet, scorched and downward
+  faces). Anything else gives 0.
+- `userData.liquid` and `userData.foam` set params.z to -1 and -2. The glass pass
+  reads them (`gpu-batches.js`, `gpu-surfaces.js`).
+- Finish and grain come from the `vtSurface` attribute (`surface-materials.js`).
+- Transparent materials never enter the ray scene. Unless they are alpha-tested
+  cutouts, they go to the glass pass.
+- Add ray-traced shading next to `gbufferEntry` or `paneEntry`. Leave the classic
+  `surfaces` code unchanged.
+
+What falls back, and when:
+
+- Load classic WebGPU alongside the game resources. Only explicit Ray tracing
+  with comic style off waits for the optional kit before the menu opens or
+  settings close. Bound each compile to ten seconds. On failure or timeout keep
+  the classic renderer for that window. Ignore late results. Abort releases
+  the device and profile. A saved unavailable ray choice runs on Ultra or High.
+- An exception in a ray frame makes that frame draw again on the classic path. A
+  validation or out-of-memory error from the frame's error scopes arrives later.
+  Either one calls `fail()`, which sets `broken` for this renderer. Frames after
+  that use the classic path (`webgpu.js`).
+- Device loss or an uncaptured error: `draw()` throws and `scene.js` moves
+  the view to WebGL 2. This does not reach the classic WebGPU Ultra
+  (`webgpu.js`).
+- Map or quality change, resize, or an eye move of more than 2.5 m: the histories
+  reset (`webgpu.js`). A cut keeps the histories and only lets
+  the radiance cache adapt faster (`webgpu.js`, `gpu-trace.js`).
+- Classic frames release the ray-traced targets (`webgpu.js`).
+
+Test: `scripts/test-voxel-territory-rays.mjs`, called from
+`scripts/test-voxel-territory.mjs`. It needs no GPU. It compares the box grid, the
+far tree, the light tiles, the shape boxes and the traversal with a brute-force
+search, before and after cuts.
 
 ## Work Guidance
 
@@ -1059,17 +1259,24 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   alpha channel and the highest remaining cover in the upper six. Update
   affected areas after cuts. Use this same mask for rain and both renderers.
   Keep sheltered floors dry and wet soil rough with a faint grazing sheen.
-  Keep depth-based reflections on wet paving, flat roofs and water in Ultra. Blend into
-  world-space radiance and sky where the depth buffer has no reliable hit.
+  On classic Ultra, keep depth-based reflections on wet paving, flat roofs and water.
+  Blend into world-space radiance and sky where the depth buffer has no reliable hit.
+  The ray-traced level traces its mirror rays instead.
   Keep the two-metre cut lookup separate from the six-metre patch groups.
   Preserve per-box offsets in excavation batches. Restrict draws to the
   remaining index interval and pack surviving patches in exact-size buffers.
-  On WebGPU High and Ultra, integrate depth-clipped smoke before tracing.
+  On classic WebGPU High and Ultra, integrate depth-clipped smoke before tracing.
   Bound each plume by its projected ellipsoid. Only Auto may temporarily
   switch dense, slow smoke to quarter resolution. Share its texture between
   reflections and composition and restore half resolution after recovery.
+  The ray-traced level keeps its smoke at full resolution. It lights the smoke after
+  its rays and never feeds the smoke to them. Share the rising plume between
+  light cells, ground shadows and camera samples in `gpu-smoke.js`. Keep the
+  centre opaque and blend both density and scattering as blasts cool.
   Combine screen hits with voxel traversal, nearby lights and reprojection.
   Invalidate history on cuts, quality and map changes, large jumps and resize.
+  The ray-traced level differs: a cut only speeds up its radiance cache, and its
+  history resets on map and quality changes, on resize and on eye moves beyond 2.5 m.
   Keep smoke visible inside a cloud and in all viewing directions on every tier.
 - Fit window frames and lintels below the cornice on every block. Check multiple
   phases of forward, backward and prone falls including ground contact. Reserve
@@ -1192,7 +1399,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   casualties can remove eligible bots. With `AURAGO_VT_BENCHMARK=1`, inspect both the
   standard sample and the separate frame rate inside smoke. Add `AURAGO_VT_WEBGPU=1`
   on hardware to check moving views of coincident and millimetre-spaced faces,
-  tracing, volumes and live device-loss recovery. Check the backend again on
+  cold Automatic and classic presets, first-use RT4, volumes and live
+  device-loss recovery. Check the backend again on
   standalone launch with `AURAGO_VT_PREVIEW=1`.
   Default software checks disable WebGPU to exercise WebGL 2.
   Check observer input isolation, free flight, both teams and save continuity.

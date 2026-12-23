@@ -50,8 +50,8 @@
           const rs = { signal: renderLife.signal };
           box = container;
           box.innerHTML = '<div class="ss-tk-smpb">'
-              + '<div class="ss-tk-smpb-head"><label>' + esc(tr('tk_smp_br_disk')) + ' <select data-tk-smpb="disk"></select></label>'
-              + '<input type="search" spellcheck="false" placeholder="' + esc(tr('tk_smp_br_filter')) + '" aria-label="' + esc(tr('tk_smp_br_filter')) + '" data-tk-smpb="filter">'
+              + '<div class="ss-tk-smpb-head"><label>' + esc(tr('tk_smp_br_disk')) + ' <select class="ss-field" data-tk-smpb="disk"></select></label>'
+              + '<input class="ss-field" type="search" spellcheck="false" placeholder="' + esc(tr('tk_smp_br_filter')) + '" aria-label="' + esc(tr('tk_smp_br_filter')) + '" data-tk-smpb="filter">'
               + '<span class="ss-tk-smpb-count" data-tk-smpb="count"></span></div>'
               + '<p class="ss-tk-smpb-hint">' + esc(tr('tk_smp_br_drag')) + '</p>'
               + '<ul class="ss-tk-smpb-list" data-tk-smpb="list"><li class="ss-tk-smpb-msg">' + esc(tr('tk_smp_br_loading')) + '</li></ul>'
@@ -83,7 +83,7 @@
               rows.push('<li class="ss-tk-smpb-item' + (playing === disk + ':' + i ? ' is-playing' : '') + '" draggable="true" data-tk-smpb-item="' + i + '">'
                   + '<button type="button" class="ss-tk-smpb-name" data-tk-smpb-act="play" title="' + esc(tr('tk_smp_br_preview')) + '">' + esc(s.name) + '</button>'
                   + '<span class="ss-tk-smpb-meta">' + esc(tr('tk_smp_bytes', { n: s.length })) + (s.loopLength > 2 ? ' · ' + esc(tr('tk_smp_loop')) : '') + '</span>'
-                  + '<button type="button" class="ss-tk-smp-btn" data-tk-smpb-act="use" title="' + esc(tr('tk_smp_br_use_title')) + '">' + esc(tr('tk_smp_br_use')) + '</button></li>');
+                  + '<button type="button" class="ss-key is-mini ss-tk-smp-btn" data-tk-smpb-act="use" title="' + esc(tr('tk_smp_br_use_title')) + '">' + esc(tr('tk_smp_br_use')) + '</button></li>');
           });
           els.list.innerHTML = rows.join('');
           els.count.textContent = tr('tk_smp_br_count', { n: rows.length });

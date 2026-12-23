@@ -283,10 +283,10 @@
                 language: p.plan.language, fontChain: p.plan.fontChain,
                 environment: p.plan.scenes[id].environment, variant: p.plan.scenes[id].variant
             };
-            var started = env.now();
-            await channel.hello(env.limits.sceneBuildDeadlineMs);
-            var left = Math.max(50, env.limits.sceneBuildDeadlineMs - (env.now() - started));
-            var reply = await channel.call({ type: 'build', opts: opts }, left);
+            // The worker says hello before it runs a line of the scene: it starts as slowly as the player's worker does, so it
+            // gets the same time. The build deadline is for the scene's own code alone.
+            await channel.hello(env.limits.helloDeadlineMs);
+            var reply = await channel.call({ type: 'build', opts: opts }, env.limits.sceneBuildDeadlineMs);
             if (generation !== this.loadId) { channel.kill(fail('cancelled', 'superseded')); return { error: fail('cancelled', 'superseded') }; }
             this.sceneChannels[id] = channel;
             return { duration: reply.duration, explicit: reply.explicit === true, cuts: reply.cuts || [], needs: reply.needs || [], issues: reply.issues || [], blocks: reply.blocks || null };

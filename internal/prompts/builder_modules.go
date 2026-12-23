@@ -690,17 +690,63 @@ func parseToolGuideRaw(filename, raw string, logger *slog.Logger) (content strin
 	return mod.Content, mod.Metadata.Conditions, status, nil
 }
 
+// Each canonical source revision owns two bounded slots. Cache entries are
+// copied by value, so readers share these slots without holding guideCacheMu
+// while the tokenizer runs. Semantic matches can vary within one revision.
+type guideExcerpts struct {
+	mu          sync.Mutex
+	manual      string
+	chunkDigest [32]byte
+	chunk       string
+}
+
+func (entry guideCacheEntry) excerpt(chunk string) string {
+	raw, limit := entry.content, 2048
+	if chunk != "" {
+		raw, limit = chunk, 512
+	}
+	if strings.TrimSpace(raw) == "" {
+		return ""
+	}
+	// A temporary character-count fallback must not outlive encoder recovery.
+	if ensureTokenEncoder() == nil {
+		return truncateGuide(raw, limit)
+	}
+	cache := entry.excerpts
+	cache.mu.Lock()
+	defer cache.mu.Unlock()
+	if chunk == "" {
+		if cache.manual == "" {
+			cache.manual = truncateGuide(raw, limit)
+		}
+		return cache.manual
+	}
+	digest := sha256.Sum256([]byte(chunk))
+	if cache.chunk == "" || cache.chunkDigest != digest {
+		cache.chunk = strings.Clone(truncateGuide(raw, limit))
+		cache.chunkDigest = digest
+	}
+	return cache.chunk
+}
+
 // readToolGuide reads a tool guide file with caching.
 // Guides exceeding the token limit are truncated to prevent prompt bloat.
 // It first tries the on-disk path (allowing user overrides), then falls back
 // to the embedded FS baked into the binary. When flags is nil, frontmatter
 // conditions are not enforced (used by explicit discover_tools lookups).
 func readToolGuide(path string, flags *ContextFlags) (string, bool) {
+	return readToolGuideMatch(path, flags, "", "")
+}
+
+func readToolGuideMatch(path string, flags *ContextFlags, revision, chunk string) (string, bool) {
 	entry, ok := canonicalToolGuide(path)
 	if !ok || !guideConditionsAllow(entry.conditions, flags) {
 		return "", false
 	}
-	return truncateGuide(entry.content, 2048), true
+	if chunk != "" && revision != PromptRevision(entry.content) {
+		chunk = ""
+	}
+	return entry.excerpt(chunk), true
 }
 
 func canonicalToolGuide(path string) (guideCacheEntry, bool) {
@@ -756,7 +802,7 @@ func canonicalToolGuide(path string) (guideCacheEntry, bool) {
 	}
 	content := body
 	now := time.Now()
-	entry := guideCacheEntry{content: content, conditions: conditions, source: guideSourceEmbed, lastUsed: now}
+	entry := guideCacheEntry{content: content, conditions: conditions, excerpts: &guideExcerpts{}, source: guideSourceEmbed, lastUsed: now}
 	if fallbackFromMalformedDisk {
 		entry.source = guideSourceDiskFallbackEmbed
 		entry.mtime = diskRevision.modTime
@@ -1175,12 +1221,7 @@ func PrepareDynamicGuidesWithStrategyContext(ctx context.Context, vdb memory.Vec
 			}
 			guideKey := guideMapKey(cleanPath)
 			if !guideMap[guideKey] {
-				if content, ok := readToolGuide(cleanPath, strategy.Flags); ok {
-					// Only use a chunk while its canonical source revision still matches.
-					full, valid := canonicalToolGuide(cleanPath)
-					if valid && match.Revision == PromptRevision(full.content) && match.Content != "" {
-						content = truncateGuide(match.Content, 512)
-					}
+				if content, ok := readToolGuideMatch(cleanPath, strategy.Flags, match.Revision, match.Content); ok {
 					guides = append(guides, bindGuide(content, cleanPath))
 					guideMap[guideKey] = true
 				}

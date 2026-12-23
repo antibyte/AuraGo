@@ -28,6 +28,7 @@ func DialSSH(ctx context.Context, host string, port int, user string, secret []b
 	}
 
 	addr := net.JoinHostPort(host, fmt.Sprint(port))
+	config.HostKeyAlgorithms = HostKeyAlgorithms(config.HostKeyCallback, addr)
 	d := net.Dialer{Timeout: config.Timeout}
 	conn, err := d.DialContext(ctx, "tcp", addr)
 	if err != nil {

@@ -9,8 +9,8 @@ import { execFileSync } from 'node:child_process';
 import { APP_DIR, ROOT_DIR, loadInto } from './startrader-test-kit.mjs';
 
 const allowMissing = process.argv.includes('--allow-missing');
-const F_JS = ['ui-kit-text', 'ui-kit', 'ui-kit-icons', 'flow-space-view', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'flow-logic', 'flow', 'app', 'screens-title', 'screens-menus', 'screens-hub', 'screens-market'];
-const F_OWN = ['flow-space-view', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'flow-logic', 'flow', 'app', 'screens-hub', 'screens-market'];
+const F_JS = ['ui-kit-text', 'ui-kit', 'ui-kit-icons', 'flow-space-view', 'flow-space-loading', 'flow-space-actions', 'flow-space-audio', 'flow-space', 'flow-keys', 'flow-logic', 'flow', 'app', 'screens-title', 'screens-menus', 'screens-hub', 'screens-market'];
+const F_OWN = ['flow-space-view', 'flow-space-loading', 'flow-space-actions', 'flow-space-audio', 'flow-space', 'flow-keys', 'flow-logic', 'flow', 'app', 'screens-hub', 'screens-market'];
 const REAL_CORE = ['core', 'rng', 'names', 'data-goods', 'data-hulls', 'data-equipment', 'data-species', 'galaxy', 'galaxy-layout',
     'galaxy-attrs', 'galaxy-routes', 'factions', 'diplomacy', 'ships', 'economy', 'economy-trade', 'events', 'npc', 'player',
     'player-services', 'law', 'missions-data', 'missions-gen', 'missions', 'missions-spawn', 'dialogue-data', 'dialogue-data-port',
@@ -187,7 +187,7 @@ const settleN = async (n = 6) => { for (let i = 0; i < n; i++) await settle(); }
 
 function stubHarness(opts = {}) {
     const env = makeEnv();
-    env.load((opts.real ? REAL_CORE : ['core', 'rng']).concat(['music-tracks', 'flow-space-view', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'flow-logic', 'flow']));
+    env.load((opts.real ? REAL_CORE : ['core', 'rng']).concat(['music-tracks', 'flow-space-view', 'flow-space-loading', 'flow-space-actions', 'flow-space-audio', 'flow-space', 'flow-keys', 'flow-logic', 'flow']));
     const ST = env.ST();
     const log = { advance: [], order: [], shows: [], toasts: [], modes: [], loops: [], plays: [], setSystem: 0, msgs: [], errors: [] };
     const doc = env.g.document;
@@ -367,7 +367,7 @@ await run('ui-load-without-dom', F_JS, () => {
         seen.push(Object.assign({}, kit));
         for (let j = 0; j < i; j++) Object.keys(seen[j]).forEach((k) => assert.equal(kit[k], seen[j][k], n + ' overwrote kit.' + k));
     });
-    env.load(['flow-space-loading', 'flow-space-actions', 'flow-space', 'flow-logic', 'flow', 'screens-title', 'screens-menus', 'screens-hub', 'screens-market', 'app']);
+    env.load(['flow-space-loading', 'flow-space-actions', 'flow-space-audio', 'flow-space', 'flow-keys', 'flow-logic', 'flow', 'screens-title', 'screens-menus', 'screens-hub', 'screens-market', 'app']);
     const ST = env.ST();
     ['format', 'makeText', 'maxAffordable', 'el', 'create', 'SHARED_CLASSES'].forEach((k) => assert.ok(ST.kit[k], 'kit.' + k));
     assert.equal(typeof ST.kitIcons.attach, 'function');
@@ -526,7 +526,7 @@ await run('kit-max-affordable', ['ui-kit-text'], () => {
 
 function flowModule(extra = []) {
     const env = makeEnv({ dom: false });
-    env.load(['core', 'rng', 'music-tracks'].concat(extra, ['flow-space-loading', 'flow-space-actions', 'flow-space', 'flow-logic', 'flow']));
+    env.load(['core', 'rng', 'music-tracks'].concat(extra, ['flow-space-loading', 'flow-space-actions', 'flow-space-audio', 'flow-space', 'flow-keys', 'flow-logic', 'flow']));
     return { env, ST: env.ST() };
 }
 
@@ -558,12 +558,25 @@ await run('flow-settings-sanitize', ['flow'], () => {
     assert.equal(s.sanitize({ guideNew: false }).guideNew, false);
     assert.equal(s.sanitize({ guideNew: 'no' }).guideNew, true);
     assert.equal(s.sanitize({}).guideNew, true);
+    // aim assist and the music player (round 8)
+    assert.equal(s.DEFAULTS.aimAssist, 'auto');
+    assert.equal(s.sanitize({ aimAssist: 'off' }).aimAssist, 'off');
+    assert.equal(s.sanitize({ aimAssist: true }).aimAssist, 'auto');
+    assert.equal(s.DEFAULTS.musicMode, 'recorded');
+    assert.equal(s.sanitize({ musicMode: 'synth' }).musicMode, 'synth');
+    assert.equal(s.sanitize({ musicMode: 'tape' }).musicMode, 'recorded');
     const FLG = ST.flowLogic;
     assert.equal(FLG.textZoom({ textSize: 'xlarge' }), 1.25);
     assert.equal(FLG.textZoom({ textSize: 'large' }), 1.12);
     assert.equal(FLG.textZoom({ textSize: 'bogus' }), 1);
     assert.equal(FLG.textZoom(null), 1);
     assert.equal(FLG.TEXT_ZOOM.normal, 1);
+    const career = (assist, difficulty) => ({ flags: assist ? { assist: 1 } : {}, settings: { difficulty } });
+    assert.equal(FLG.assistOn({ aimAssist: 'auto' }, career(true, 'normal')), true);
+    assert.equal(FLG.assistOn({ aimAssist: 'auto' }, career(true, 'hard')), false);
+    assert.equal(FLG.assistOn({ aimAssist: 'auto' }, career(false, 'normal')), false, 'an old save flies as before');
+    assert.equal(FLG.assistOn({ aimAssist: 'on' }, career(false, 'hard')), true);
+    assert.equal(FLG.assistOn({ aimAssist: 'off' }, career(true, 'easy')), false);
 });
 
 // the text size zooms the DOM layers: the setting reaches the root, and the width classes follow the zoomed layout size
@@ -640,7 +653,8 @@ await run('flow-route-event', ['flow'], () => {
         explode: ['view', 'sfx', 'missions'], kill: ['view', 'hud', 'law', 'missions'], crime: ['sfx', 'hud', 'law', 'missions'], death: ['view'],
         spawn: ['view', 'hud'], despawn: ['view'], jumpin: ['view', 'sfx'], jumpout: ['view', 'sfx', 'missions'], dock: ['missions'],
         launch: ['view', 'sfx'], pod: ['view'], scoop: ['view', 'sfx', 'hud'], board: ['missions'], hail: ['sfx', 'hud'], msg: ['sfx', 'hud'],
-        alarm: ['sfx', 'hud'], charge: ['sfx', 'hud'], cruise: ['sfx', 'hud'], warp: ['hud']
+        alarm: ['sfx', 'hud'], charge: ['sfx', 'hud'], cruise: ['sfx', 'hud'], warp: ['hud'],
+        rock: ['view', 'sfx'], signal: ['sfx', 'hud'], legend: ['view', 'sfx', 'hud']
     };
     Object.keys(expect).forEach((type) => assert.deepEqual(r({ type, id: 2 }), expect[type], type));
     assert.deepEqual(r({ type: 'shield', id: 1 }), ['view', 'sfx', 'hud']);
@@ -695,7 +709,7 @@ async function killPlayer(h) {
     for (let i = 0; i < 40 && h.flow.state().state === 'space'; i++) dbg.step(30);
 }
 
-const REAL_FILES = REAL_CORE.concat(['music-tracks', 'flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space']);
+const REAL_FILES = REAL_CORE.concat(['music-tracks', 'flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space-audio', 'flow-space', 'flow-keys']);
 
 await run('flow-death-difficulties', REAL_FILES, async () => {
     for (const [difficulty, pod, expectState, expectCanLoad, removed] of [
@@ -801,7 +815,7 @@ await run('flow-headless-career', REAL_FILES, async () => {
 
 // stub based flow checks (always run)
 
-await run('flow-stub-clock-flush', ['flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'music-tracks'], async () => {
+await run('flow-stub-clock-flush', ['flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space-audio', 'flow-space', 'flow-keys', 'music-tracks'], async () => {
     const h = stubHarness();
     let steps = 0;
     const orig = h.ST.sim.step;
@@ -822,7 +836,7 @@ await run('flow-stub-clock-flush', ['flow-logic', 'flow', 'flow-space-loading', 
     assert.equal(h.flow.state().state, 'hub');
 });
 
-await run('flow-stub-death-plans', ['flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'music-tracks'], async () => {
+await run('flow-stub-death-plans', ['flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space-audio', 'flow-space', 'flow-keys', 'music-tracks'], async () => {
     for (const [outcome, state, removed] of [['rescued', 'hub', false], ['pod', 'hub', false], ['dead', 'end', false], ['gameover', 'end', true]]) {
         const h = stubHarness();
         h.state.deathRes = { outcome, dock: 'g0-s0-b1', lostCargo: 0, fee: 5 };
@@ -838,7 +852,7 @@ await run('flow-stub-death-plans', ['flow-logic', 'flow', 'flow-space-loading', 
     }
 });
 
-await run('flow-hyper-mid', ['flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'music-tracks'], async () => {
+await run('flow-hyper-mid', ['flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space-audio', 'flow-space', 'flow-keys', 'music-tracks'], async () => {
     for (const callMid of [false, true]) {
         const h = stubHarness({ hyper: (o) => { if (callMid) o.mid(); return new Promise(() => {}); } });
         const sim = await launchStub(h, 'normal');
@@ -855,7 +869,7 @@ await run('flow-hyper-mid', ['flow-logic', 'flow', 'flow-space-loading', 'flow-s
     }
 });
 
-await run('flow-sos-overlay-news-models', ['flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'music-tracks'], async () => {
+await run('flow-sos-overlay-news-models', ['flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space-audio', 'flow-space', 'flow-keys', 'music-tracks'], async () => {
     // sos: refusals are named, a success shows nothing of its own (the hail opens the conversation)
     const h = stubHarness();
     const sim = await launchStub(h, 'normal');
@@ -938,7 +952,7 @@ await run('flow-sos-overlay-news-models', ['flow-logic', 'flow', 'flow-space-loa
     assert.ok(h4.log.modes.includes('mode:flight'), 'released after 8 s');
 });
 
-await run('flow-overlay-class-hud-actions', ['flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'music-tracks'], async () => {
+await run('flow-overlay-class-hud-actions', ['flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space-audio', 'flow-space', 'flow-keys', 'music-tracks'], async () => {
     const h = stubHarness();
     const sim = await launchStub(h, 'normal');
     const on = () => h.rootEl.classList.contains('stt-is-overlay');
@@ -1004,7 +1018,7 @@ await run('flow-overlay-class-hud-actions', ['flow-logic', 'flow', 'flow-space-l
 });
 
 // Follow-up round FLOW: view fall-back texts, the too-slow 3D view, course messages, a stale title, the close question over another question
-await run('flow-followup-view-course-close', ['flow-space-view', 'flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'music-tracks'], async () => {
+await run('flow-followup-view-course-close', ['flow-space-view', 'flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space-audio', 'flow-space', 'flow-keys', 'music-tracks'], async () => {
     const stub3d = (h, log) => (o) => {
         log.opts = o;
         log.created += 1;
@@ -1340,7 +1354,7 @@ await run('flow-leave-saves-at-every-difficulty', REAL_FILES, async () => {
     assert.ok(!read('app').includes("difficulty !== 'hard'"), 'app.js has no hard exception for the close save');
 });
 
-await run('flow-final-faults', ['flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'music-tracks'], async () => {
+await run('flow-final-faults', ['flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space-audio', 'flow-space', 'flow-keys', 'music-tracks'], async () => {
     // R2: a death that throws still ends the flight with the end screen, not a half-torn-down flight behind the pause menu
     {
         const h = stubHarness();
@@ -1510,7 +1524,7 @@ await run('flow-actions-map', ['flow', 'input'], async () => {
     const env = makeEnv();
     env.load(['core', 'rng', 'input']);
     const input = env.ST().input;
-    env.load(['music-tracks', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'flow-logic', 'flow']);
+    env.load(['music-tracks', 'flow-space-loading', 'flow-space-actions', 'flow-space-audio', 'flow-space', 'flow-keys', 'flow-logic', 'flow']);
     const actions = Array.from(input.ACTIONS);
     Object.keys(env.ST().flow.ACTION_MAP).forEach((k) => assert.ok(actions.includes(k), k + ' is an input action'));
     actions.forEach((k) => assert.ok(k in env.ST().flow.ACTION_MAP, k + ' has a flow handler'));
@@ -1531,7 +1545,7 @@ await run('flow-sfx-names', ['sfx'], () => {
     });
 });
 
-await run('flow-overlays-port-comm', ['flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'music-tracks'], async () => {
+await run('flow-overlays-port-comm', ['flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space-audio', 'flow-space', 'flow-keys', 'music-tracks'], async () => {
     const h = stubHarness();
     await h.flow.debug.newGame({});
     const a = h.flow.actions;
@@ -1550,7 +1564,7 @@ await run('flow-overlays-port-comm', ['flow-logic', 'flow', 'flow-space-loading'
     assert.equal(h.flow.state().sim, null);
 });
 
-await run('flow-stub-career', ['flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'music-tracks'], async () => {
+await run('flow-stub-career', ['flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space-audio', 'flow-space', 'flow-keys', 'music-tracks'], async () => {
     const h = stubHarness();
     await launchStub(h, 'normal');
     assert.equal(h.flow.debug.dock(), true);
@@ -1566,7 +1580,7 @@ await run('flow-stub-career', ['flow-logic', 'flow', 'flow-space-loading', 'flow
     assert.equal(h.flow.goto('hyper'), false, 'hub to hyper is not in the table');
 });
 
-await run('flow-screen-fault', ['flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'music-tracks'], async () => {
+await run('flow-screen-fault', ['flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space-audio', 'flow-space', 'flow-keys', 'music-tracks'], async () => {
     const h = stubHarness();
     // a screen that throws while it shows: logged once, the transition completes, a card with a way out replaces the broken screen
     const orig = h.ST.screens.hub.create;
@@ -1602,7 +1616,7 @@ await run('flow-screen-fault', ['flow-logic', 'flow', 'flow-space-loading', 'flo
     assert.equal(h.flow.state().state, 'title');
 });
 
-await run('flow-mission-news', ['flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'music-tracks'], async () => {
+await run('flow-mission-news', ['flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space-audio', 'flow-space', 'flow-keys', 'music-tracks'], async () => {
     const h = stubHarness();
     await launchStub(h, 'normal');
     // the core hands the mission answer to ST.missions.onEvent and drops it: the flow collects it around land
@@ -1716,9 +1730,9 @@ await run('market-portrait-mood', ['screens-market'], () => {
     assert.equal(m.portraitMood(0.39, null, 0, false), 0);
 });
 
-await run('screens-hub-market-render', ['screens-hub', 'screens-market', 'ui-kit', 'ui-kit-icons', 'ui-kit-text'], async () => {
+await run('screens-hub-market-render', ['screens-hub', 'screens-market', 'screens-market-deals', 'ui-kit', 'ui-kit-icons', 'ui-kit-text'], async () => {
     const env = makeEnv();
-    env.load(['core', 'rng', 'data-goods', 'data-species', 'ui-kit-text', 'ui-kit', 'ui-kit-icons', 'screens-hub', 'screens-market']);
+    env.load(['core', 'rng', 'data-goods', 'data-species', 'ui-kit-text', 'ui-kit', 'ui-kit-icons', 'screens-hub', 'screens-market-deals', 'screens-market']);
     const ST = env.ST();
     const doc = env.g.document;
     const ctl = new AbortController();
@@ -1779,7 +1793,7 @@ await run('screens-hub-market-render', ['screens-hub', 'screens-market', 'ui-kit
     ctl.abort();
 });
 
-await run('app-lifecycle', ['app', 'flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'ui-kit', 'ui-kit-text', 'ui-kit-icons'], async () => {
+await run('app-lifecycle', ['app', 'flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space-audio', 'flow-space', 'flow-keys', 'ui-kit', 'ui-kit-text', 'ui-kit-icons'], async () => {
     const env = makeEnv();
     const urls = [];
     env.g.fetch = async (url) => {
@@ -1787,7 +1801,7 @@ await run('app-lifecycle', ['app', 'flow-logic', 'flow', 'flow-space-loading', '
         return { ok: true, text: async () => JSON.stringify({ 'startrader.boot.loading': 'Go', 'bad': 5 }) };
     };
     env.g.StarTraderDebug = true;
-    env.load(['core', 'rng', 'music-tracks', 'ui-kit-text', 'ui-kit', 'ui-kit-icons', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'flow-logic', 'flow', 'app']);
+    env.load(['core', 'rng', 'music-tracks', 'ui-kit-text', 'ui-kit', 'ui-kit-icons', 'flow-space-loading', 'flow-space-actions', 'flow-space-audio', 'flow-space', 'flow-keys', 'flow-logic', 'flow', 'app']);
     const ST = env.ST();
     const doc = env.g.document;
     const quiet = () => ({ unlock: () => Promise.resolve(true), play() {}, loop() { return null; }, suspend() {}, resume() {}, setVolume() {}, setMuted() {}, setSituation: () => true, state: () => ({ state: 'blocked' }), dispose() {} });
@@ -1859,17 +1873,17 @@ await run('app-lifecycle', ['app', 'flow-logic', 'flow', 'flow-space-loading', '
     assert.equal(app.debug.step(3).length, 0);
 });
 
-await run('app-debug-switch-before-close', ['app', 'flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'ui-kit', 'ui-kit-text', 'ui-kit-icons'], async () => {
+await run('app-debug-switch-before-close', ['app', 'flow-logic', 'flow', 'flow-space-loading', 'flow-space-actions', 'flow-space-audio', 'flow-space', 'flow-keys', 'ui-kit', 'ui-kit-text', 'ui-kit-icons'], async () => {
     // G4: without window.StarTraderDebug the page gets no debug interface at all
     const bare = makeEnv();
-    bare.load(['core', 'rng', 'music-tracks', 'ui-kit-text', 'ui-kit', 'ui-kit-icons', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'flow-logic', 'flow', 'app']);
+    bare.load(['core', 'rng', 'music-tracks', 'ui-kit-text', 'ui-kit', 'ui-kit-icons', 'flow-space-loading', 'flow-space-actions', 'flow-space-audio', 'flow-space', 'flow-keys', 'flow-logic', 'flow', 'app']);
     const shipped = bare.run('StarTraderApp');
     assert.equal(shipped.debug, undefined, 'the shipped desktop has no debug object');
     assert.equal(typeof shipped.render, 'function');
     assert.equal(bare.run('typeof StarTraderApp.debug'), 'undefined');
     const harness = makeEnv();
     harness.g.StarTraderDebug = true;
-    harness.load(['core', 'rng', 'music-tracks', 'ui-kit-text', 'ui-kit', 'ui-kit-icons', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'flow-logic', 'flow', 'app']);
+    harness.load(['core', 'rng', 'music-tracks', 'ui-kit-text', 'ui-kit', 'ui-kit-icons', 'flow-space-loading', 'flow-space-actions', 'flow-space-audio', 'flow-space', 'flow-keys', 'flow-logic', 'flow', 'app']);
     assert.equal(typeof harness.run('StarTraderApp').debug.newGame, 'function');
     const lax = makeEnv();
     lax.g.StarTraderDebug = 'yes';
@@ -1905,7 +1919,7 @@ await run('app-debug-switch-before-close', ['app', 'flow-logic', 'flow', 'flow-s
     const env = makeEnv();
     env.g.fetch = async () => ({ ok: true, text: async () => '{}' });
     env.g.StarTraderDebug = true;
-    env.load(['core', 'rng', 'music-tracks', 'ui-kit-text', 'ui-kit', 'ui-kit-icons', 'flow-space-loading', 'flow-space-actions', 'flow-space', 'flow-logic', 'flow', 'app']);
+    env.load(['core', 'rng', 'music-tracks', 'ui-kit-text', 'ui-kit', 'ui-kit-icons', 'flow-space-loading', 'flow-space-actions', 'flow-space-audio', 'flow-space', 'flow-keys', 'flow-logic', 'flow', 'app']);
     const ST = env.ST();
     ST.world = { dock: () => null };
     ST.sim = {};
@@ -2033,6 +2047,24 @@ await run('i18n-f-coverage', ['json:f2', 'json:f1', 'json:a'].concat(F_OWN), () 
         pendingCount += 1;
         console.log('PENDING i18n-f-coverage keys of ' + absentOwners.join(', ') + '.json (not on disk yet): ' + pendingKeys.length + ' (' + pendingKeys.slice(0, 6).join(', ') + ')');
     }
+});
+
+// the help screen builds its text keys from lists: every key the game listens to has a label there, every topic all its paragraphs
+await run('help-texts', ['input', 'screens-menus'], () => {
+    const env = makeEnv({ dom: false });
+    env.load(['input', 'screens-menus']);
+    const { input, screens } = env.ST();
+    const dir = path.join(ROOT_DIR, 'assets/startrader/i18n/en');
+    const en = Object.assign({}, ...fs.readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'))));
+    Object.keys(input.BINDINGS).concat(Object.keys(input.CONTINUOUS)).forEach((id) => assert.ok(en['startrader.help.key.' + id], 'the help has no label for the key ' + id));
+    const { TOPICS, PARAGRAPHS } = screens.help;
+    assert.deepStrictEqual(Object.keys(PARAGRAPHS).sort(), Array.from(TOPICS).sort());
+    TOPICS.forEach((id) => {
+        assert.ok(en['startrader.help.' + id + '.title'], 'no title for the topic ' + id);
+        const n = Object.keys(en).filter((k) => new RegExp('^startrader\\.help\\.' + id + '\\.p\\d+$').test(k)).length;
+        assert.equal(PARAGRAPHS[id], n, 'paragraphs of the topic ' + id);
+        for (let i = 1; i <= n; i++) assert.ok(en['startrader.help.' + id + '.p' + i], id + ' p' + i);
+    });
 });
 
 await run('i18n-glossary', [], () => {

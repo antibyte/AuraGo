@@ -26,7 +26,7 @@ func (l *lowerer) collectAddresses() {
 		return a.Proc.IRName() < b.Proc.IRName()
 	})
 	for _, c := range calls {
-		_, g := l.groupOf(c.Proc.Sig)
+		_, g := l.groupOf(c.Proc.CallbackSignature())
 		if g.addressID(c) < 0 {
 			g.bound = append(g.bound, c)
 		}
@@ -50,7 +50,7 @@ func (fs *fnState) address(e *ast.AddressExpr) (*ir.Value, types.Type) {
 	l := fs.l
 	c := l.info.Calls[e]
 	p := c.Proc
-	_, g := l.groupOf(p.Sig)
+	_, g := l.groupOf(p.CallbackSignature())
 	id := g.addressID(c)
 	if id < 0 {
 		panic(internalf("address of undeclared procedure %s", p.IRName()))
@@ -64,7 +64,7 @@ func (fs *fnState) address(e *ast.AddressExpr) (*ir.Value, types.Type) {
 		env = fs.dop(ir.OpConstNull, ir.Ref(root), root)
 	}
 	ch := l.closureHeap()
-	return fs.dop(ir.OpStructNew, ir.Ref(ch), ch, fs.i32(int64(id)), env), p.Sig
+	return fs.dop(ir.OpStructNew, ir.Ref(ch), ch, fs.i32(int64(id)), env), p.CallbackSignature()
 }
 
 func (fs *fnState) boundReceiver(p *sema.Proc, env *ir.Value) *ir.Value {
@@ -83,7 +83,7 @@ func (fs *fnState) invokeAddress(c *sema.Call, env *ir.Value, args []*ir.Value) 
 		args = append([]*ir.Value{recv}, args...)
 	}
 	result := fs.callFunc(f, args...)
-	if len(f.Results) == 0 {
+	if len(fs.f.Results) == 0 {
 		fs.cur().SetReturn()
 	} else {
 		fs.cur().SetReturn(result)

@@ -9,16 +9,16 @@ Read this before you touch `ui/js/desktop/apps/startrader/`. The operator and fe
 ## What the game is
 
 A built-in offline game: app id `startrader`, window global `StarTraderApp` (`render`, `dispose`, `debug`),
-category `games`. Namespace `window.StarTrader`. Every file is one classic script in one IIFE. There are 109
-modules in the load order (47 core, 62 DOM); `app.js` is last. No ES modules, no dynamic `import(`.
+category `games`. Namespace `window.StarTrader`. Every file is one classic script in one IIFE. There are 133
+modules in the load order (56 core, 77 DOM); `app.js` is last. No ES modules, no dynamic `import(`.
 
 ## Load order: three places must agree
 
 1. `assets/startrader/modules.json` is the order. It holds one row per file (`file`, `wp`, `kind`) and the
    vendor list. The test kit (`scripts/startrader-test-kit.mjs`) and the dev server read it.
-2. `ui/js/desktop/core/module-loader.js`, the `startrader` entry: the six stylesheets and every script, in the
+2. `ui/js/desktop/core/module-loader.js`, the `startrader` entry: the eight stylesheets and every script, in the
    same order.
-3. `ui/desktop_startrader_test.go`: `startraderModuleCount` (currently 109) and `startraderCoreCount` (currently 47), and the rule that `app.js` is last.
+3. `ui/desktop_startrader_test.go`: `startraderModuleCount` (currently 133) and `startraderCoreCount` (currently 56), and the rule that `app.js` is last.
    The guard also compares the loader's script list with `modules.json`.
 
 A new file needs a row in `modules.json` and a line in the loader, and the count in the Go guard changes with it.
@@ -63,6 +63,8 @@ The modules whose `kind` is `core` in `modules.json` run in Node. The Go guard r
   - `startrader.log.*` and `startrader.rumour.*`: the fragment of the package whose file uses them.
   - Names of hulls, goods, equipment and species (`startrader.hull.*`, `startrader.goods.*`,
     `startrader.equip.*`, `startrader.species.*`): `a.json`. Difficulty and help texts: `f1.json`.
+  - Living space: signals `s1.json`; mining, deals and map `s2.json`; crew and dice `s3.json`; legends `s4.json`; flight bar, next step,
+    picking and settings `s5.json`; the help pages "First steps" and "Adventures" `s6.json`.
 - `ui/lang/startrader/<locale>.json` is generated. Never edit it; run `node scripts/startrader-i18n.mjs`. The tool never
   fills a missing translation with English on disk. At run time the game falls back to English for a missing key.
 - Names of places, people, factions and ships are generated and never translated.
@@ -103,11 +105,18 @@ The modules whose `kind` is `core` in `modules.json` run in Node. The Go guard r
 | Mission templates, chains, threat pools | `missions-data.js`; generation `missions-gen.js`; state `missions.js` |
 | Hail trees and port talks | `dialogue-data.js`, `dialogue-data-port.js`; variables `dialogue-vars.js`; engine `dialogue.js` |
 | Simulation constants | `sim.js` (`C`); the player's own actions (hail, call for help, board, cloak) `sim-services.js`; flight `sim-flight.js`; weapons `sim-weapons*.js`; AI `sim-ai*.js`; traffic `sim-traffic.js`; hails `sim-hails.js` |
+| Next step (flight bar and Enter) | `next-step.js` decides (`ST.nextStep.of`), `hud-actions.js` draws, `flow-space-actions.js` runs it |
+| Aim assist | `sim-assist.js`; when it is on: `assistOn` in `flow-logic.js` |
+| Clicking and hovering in flight | `view-pick.js` for both views |
+| Signals | `signals-data.js` (the 20 events, choices, odds), `signals.js` (`K`, when and what), card `screens-signal.js` |
+| Mining | `sim-mining.js` (`M`, `KINDS`); drawn by `view2d-wonders.js` and `view3d-wonders.js` |
+| Crew, dice, legends, deals | `crew.js`, `dice.js`, `legends.js`, `deals.js`; screens `screens-crew.js`, `screens-dice.js`, `screens-legends.js`, `screens-market-deals.js`; shared parts in `ST.screensLife` (`screens-signal.js`) |
 | Keys and pad buttons | `input.js` (`BINDINGS`, `CONTINUOUS`, `PAD_EDGES`); the flight actions `flow-space-actions.js` |
 | States, overlays, transitions, autosave points | `flow-logic.js` (`TRANSITIONS`, `OVERLAYS_IN`, `FORCED_AUTOSAVES`, `MAX_OVERLAYS`); `flow.js` runs them |
 | Flight loop, events routed to view, sound, HUD, law, missions | `flow-space.js`, `flow.js` (`routeEvent`); the flight actions and the strained jump question `flow-space-actions.js`; the loading card `flow-space-loading.js` |
 | Save export, import, slots, trimming | `save.js` (`K`); validation of a loaded world `save-clamp.js` |
 | Settings keys and defaults | `flow-logic.js` (`DEFAULTS`, `ENUMS`, `sanitize`) |
+| Recorded music and effects | `music-recorded.js`, `sfx-samples.js`; gains and loops in `assets/startrader/audio/mix.json`; lasting flight sounds and cues `flow-space-audio.js` |
 | Music situations and templates | `music-tracks.js` (`SITUATIONS`, `ARCHETYPES`); host `music.js`; frame `strudel-player.js` |
 | Ship and prop pictures, liveries, the rules both views share | `ship-art.js` (`recolour`, `DAMAGE`, `wreckSpin`, `blastOf`, `stanceColor`), `prop-art.js` (station rule, buoys) |
 | Models, manifest, stand-ins | `models.js`, `models-props.js` |
@@ -133,6 +142,22 @@ The modules whose `kind` is `core` in `modules.json` run in Node. The Go guard r
   copies of itinerary legs to callers and keep avoid lists local to each search. `galaxy-layout.js`
   keeps cumulative weights only for the fixed planet and moon tables. Keep draw order and seeds
   identical. Run `test-startrader-universe.mjs` for generation, route optimality and timing.
+
+## Living space rules
+
+- **Old saves load.** `world.player.crew` and the flags of signals, mining, legends and dice may be missing. A reader treats a missing
+  field as "nothing yet". Never write a default into a loaded world just to read it.
+- **Nothing new may move an old draw.** Signals, fields, lairs, candidates and dice use their own `ST.rng.stream` labels. The universe,
+  the prices and the job boards of a seed stay as they were.
+- **The screens show the rule, not a copy.** Odds, wages, deals and strength come from the core module that applies them.
+- **One name for one thing.** The setting and the button of the aim assist have the same text in every language, and a new key binding needs a
+  help label and a row in the key table (`help-texts` in `test-startrader-ui.mjs`).
+- **The assist never decides about the law.** It fires only at fair game (`fairGame` in `sim-assist.js`). The big button follows the same
+  rule: against a patrol it offers to surrender (`truce` in `next-step.js`) until the captain has chosen the fight.
+- **No harmless-looking way into a crime.** A call that counts as an attack or a crime when it is broken off (`ST.dialogue.binding`) has no
+  end button; its replies say what they cost.
+- **No advice to lose money.** `deals.js` never offers to sell below the purchase price, and a bought deal sets its own destination
+  (`ST.deals.bound`, `ST.nextStep.harbour`).
 
 ## Traps this project already hit
 

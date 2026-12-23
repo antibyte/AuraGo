@@ -12,6 +12,7 @@ import (
 	"aurago/internal/config"
 	"aurago/internal/prompts"
 	taskrules "aurago/internal/rules"
+	"aurago/internal/security"
 	promptsembed "aurago/prompts"
 )
 
@@ -47,6 +48,7 @@ func buildTaskRulePromptContext(cfg *config.Config, prompt string, tools, workfl
 		logger.Warn("[TaskRules] failed to load rule catalog", "error", err)
 		return taskRulePromptContext{}
 	}
+	prompt = ruleSearchText(prompt)
 	workflows = append(workflows, inferRuleWorkflows(prompt, tools)...)
 	selection := catalog.Match(taskrules.MatchContext{
 		Prompt:    prompt,
@@ -77,6 +79,34 @@ func buildTaskRulePromptContext(cfg *config.Config, prompt string, tools, workfl
 	}
 }
 
+// ruleURLPattern matches scheme://... and www.... addresses. It stops at quotes,
+// angle brackets and at CJK or Thai text written directly behind the address.
+var ruleURLPattern = regexp.MustCompile(`(?i)\b(?:[a-z][a-z0-9+.-]*://|www\.)[^\s<>"\x60\p{Han}\p{Hiragana}\p{Katakana}\p{Thai}\p{Hangul}\x{3000}-\x{303F}\x{FF00}-\x{FF65}]+`)
+
+// ruleSearchText is the part of a prompt that may select task rules: without
+// external data and without URLs, whose words are nobody's request.
+func ruleSearchText(prompt string) string {
+	return ruleURLPattern.ReplaceAllString(security.WithoutExternalData(prompt), " ")
+}
+
+// taskRuleMessage is the message task rules are selected from. Chat channels
+// fence the owner's own message as external data, so the authenticated human
+// text wins over the message. A voice transcript is fenced as a whole and is
+// unwrapped here.
+func taskRuleMessage(run RunConfig, message string) string {
+	if run.DelegatedTask != "" || run.HumanInput == nil || strings.TrimSpace(run.HumanInput.Text) == "" {
+		return message
+	}
+	text := strings.TrimSpace(run.HumanInput.Text)
+	body, opened := strings.CutPrefix(text, "<external_data>")
+	body, closed := strings.CutSuffix(body, "</external_data>")
+	if opened && closed && !strings.Contains(body, "<external_data>") && !strings.Contains(body, "</external_data>") {
+		payload, _ := security.IsolatedPayload(body)
+		return payload
+	}
+	return text
+}
+
 func applyTaskRulePromptContext(flags *prompts.ContextFlags, ctx taskRulePromptContext) {
 	if flags == nil {
 		return
@@ -94,7 +124,7 @@ func ensureTaskRulesBeforeToolExecution(s *agentLoopState, tc ToolCall, lastUser
 	if projectDir == "" {
 		projectDir = toolArgString(tc.Params, "project_dir")
 	}
-	ctx := buildTaskRulePromptContext(s.runCfg.Config, lastUserMsg, []string{tc.Action}, nil, projectDir, s.currentLogger)
+	ctx := buildTaskRulePromptContext(s.runCfg.Config, taskRuleMessage(s.runCfg, lastUserMsg), []string{tc.Action}, nil, projectDir, s.currentLogger)
 	if len(ctx.RuleIDs) == 0 {
 		return "", false
 	}

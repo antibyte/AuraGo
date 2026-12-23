@@ -774,6 +774,11 @@ func TestApplyOpsNewDuplicateNameIsStillRejected(t *testing.T) {
 		ops  []LayoutOp
 	}{
 		{"rename", []LayoutOp{{Op: "update_widget", ID: "btn_go", Set: map[string]any{"name": "tabs"}}}},
+		{"third occurrence", []LayoutOp{{Op: "update_widget", ID: "btn_go", Set: map[string]any{"name": "lbl"}}}},
+		{"increase after repair", []LayoutOp{
+			{Op: "update_widget", ID: "w_0002", Set: map[string]any{"name": "repaired"}},
+			{Op: "update_widget", ID: "btn_go", Set: map[string]any{"name": "lbl"}},
+		}},
 		{"add", []LayoutOp{{Op: "add_widget", Screen: "details", Widget: &Widget{Type: "label", Name: "tabs"}}}},
 		{"second op of the call", []LayoutOp{
 			{Op: "add_widget", Screen: "details", Widget: &Widget{Type: "label", Name: "fresh"}},
@@ -784,9 +789,13 @@ func TestApplyOpsNewDuplicateNameIsStillRejected(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			p, ids := patchFixture(t)
 			p.Screens[0].Widgets[1].Name = "lbl" // pre-existing duplicate "lbl"
-			_, _, err := ApplyOps(p, tc.ops, ids)
+			before := mustMarshal(t, p)
+			out, results, err := ApplyOps(p, tc.ops, ids)
 			if ErrorCode(err) != CodeInvalidLayout {
 				t.Fatalf("err = %v, want CYD_INVALID_LAYOUT", err)
+			}
+			if results != nil || mustMarshal(t, p) != before || mustMarshal(t, out) != before {
+				t.Fatal("duplicate rejection changed the layout or returned partial results")
 			}
 			if d := err.(*Error).Details; d["code"] != IssueNameDuplicate || d["index"] != len(tc.ops)-1 {
 				t.Fatalf("details = %v", d)

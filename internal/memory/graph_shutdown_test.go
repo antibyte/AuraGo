@@ -45,7 +45,7 @@ func TestKGCloseCancelsSemanticStartup(t *testing.T) {
 				}
 			}
 			enabled := make(chan error, 1)
-			go func() { enabled <- kg.EnableSemanticSearchShared(chromem.NewDB(), embed) }()
+			go func() { enabled <- kg.EnableSemanticSearchShared(chromem.NewDB(), embed, nil) }()
 			var embeddingCtx context.Context
 			select {
 			case embeddingCtx = <-started:
@@ -80,7 +80,7 @@ func TestKGCloseCancelsSemanticStartup(t *testing.T) {
 			if kg.semanticIndex() != nil {
 				t.Fatal("semantic index was published after Close")
 			}
-			if err := kg.EnableSemanticSearchShared(chromem.NewDB(), embed); !errors.Is(err, context.Canceled) {
+			if err := kg.EnableSemanticSearchShared(chromem.NewDB(), embed, nil); !errors.Is(err, context.Canceled) {
 				t.Fatalf("startup after Close = %v, want cancellation", err)
 			}
 

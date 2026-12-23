@@ -15,6 +15,9 @@ worker. Keep packaging, recovery and offline instructions in
 Shipped pages load fonts, images, styles and libraries only from AuraGo itself.
 Vendoring scripts must rewrite upstream CDN, Google Fonts and analytics references;
 `TestShippedWebAssetsLoadNothingExternal` guards `ui/` and the bundled desktop apps.
+The `fonts/Geist-*.woff2` files draw small omega with the capital glyph and hold only six Greek
+letters. Every `@font-face` that loads one leaves U+0370-03FF out through `unicode-range`, so a
+Greek word comes from one fallback font; `TestGeistFacesLeaveGreekToTheFallbackFont` guards it.
 Never use the cookieconsent `cc-` prefix for classes or IDs: cookie-banner blockers hide
 `.cc-banner`, `.cc-modal-backdrop` and similar on every site (CYD Creator uses `cydc-`,
 the config device tables/dialogs `cfgdev-`); `TestUIAvoidsCookieConsentClassPrefix` guards it.
@@ -345,6 +348,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
   `sandbox="allow-same-origin"`. Start times over 48 hours are rejected. Verify
   `TestChatFrontend_VideoPlayerFlowRemainsPresent`.
 
+- Ocean aquarium and chat soundscapes are documented in `../documentation/chat-soundscapes.md`. Rebuild the aquarium bundle after any edit in `js/chat/ocean-aquarium/` (`node scripts/build-chat-ocean-aquarium.js`, verify with `--check`). A new soundscape is data, not engine code: a folder under `img/soundscapes/`, its `manifest.json` and one registry line in `js/chat/soundscape.js`. `soundscape.js` is part of the chat runtime bundle, so run `npm run build:ui` after editing it.
+
 ## Local Contracts
 
 - Music Generation exposes ACE-Step by default and optional ACE Music V1
@@ -369,6 +374,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - The WasBas desktop or exported player owns microphone consent and capture. The sandbox receives only run-scoped `wb:levels` messages (four normalized numbers or null). Keep audio analysis local, never grant the frame microphone access, and test with simulated devices. See `js/desktop/apps/AGENTS.md` for lifecycle and `../internal/wasbas/AGENTS.md` for handbook and compiler checks.
 - WasBas loads its project library and command palette before the IDE root through `js/desktop/core/module-loader.js`. Keep the script order test and 16 WasBas locales aligned. Preview assets belong to one run and must be copied before transfer to the sandbox. See `js/desktop/apps/AGENTS.md` for library and editor behavior.
 - WasBas player windows live inside one sandbox viewport. Keep a window's controls mounted when raising, dragging, closing or reopening it. Use pointer capture and keyboard movement on title bars. Clamp positions after resize and retain one shared graphics surface. Test overlapping windows, the window strip and headless behavior with the interpreter contract in `../internal/wasbas/AGENTS.md`.
+- WasBas `FileTransfer` binary import reads one user-selected file up to 4 MiB locally. Preserve each byte as a string code unit. Discard late reads on cancel or teardown, keep JSON/CSV at 16 KiB and prohibit binary export. P8 is a separate text-only export. Assemble the caption and up to seven 16 KiB parts, require the cartridge header, reject NULs and cap the confirmed download at 131072 code units. Check `scripts/wasbas/test-designer-adapters.mjs` and the C64, Spectrum and Pico Station browser tests.
 - WasBas forms share `js/wasbas/runtime/gui.js` and `css/wasbas-forms.css` between Design, the sandbox and standalone HTML. Use native controls, plain text and the existing graphics canvas. Keep all form palettes and stage artwork offline in the shared CSS. Apply only the fixed theme identifiers and preserve widget nodes, focus and canvas state on theme changes. Release the observer, DOM and event queue on stop, replacement or exit. Verify the desktop form test and offline export with timer, input, 2D and 3D.
 - A standalone WasBas export embeds `js/wasbas/standalone.js`, `css/wasbas-standalone.css`, the runner bridge and required runtime files. Keep them available in the packaged UI, including `js/vendor/wasbas/LICENSES.txt` for 3D, Bfxr and tracker playback. A downloaded app must start without AuraGo or network dependencies and use a separate browser store per export. Include the optional opaque transport only for network imports.
 - WasBas `runtime/data.js` and `net.js` expose document operations and polling handles. Keep the runner offline and use a private MessageChannel to a separate `transport.js` frame after the trusted player authorizes a request. Bound fetch bodies and socket queues, omit HTTP credentials and redirects, reject binary messages and close on teardown. Check real local connections in the IDE and an exported HTML file.
@@ -628,6 +634,11 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - Motion: `prefers-reduced-motion: reduce` is enforced globally by the override in `desktop-shell-overrides.css`, which sets transition and animation durations to 0 ms and animation iteration counts to one, so skins need no reduced-motion query of their own. Skins additionally gate every `animation` behind `:not([data-animations="false"])` (the Window animations switch). Keyframes are named `vd-theme-<id>-*` and animate only `transform`, `opacity`, `offset` and `animation-timing-function`. A skin stays under 1150 lines (`desktopThemeCSSMaxLines`) and Crazy has at most 6 `infinite` animations. `will-change` goes on decorative animated layers and the effects layer, never on a window; `!important` only beats a base rule that is itself `!important` (say so in a comment); `clip-path` only on decorative pseudo-elements. `@font-face` families start with `Desktop Theme `.
 - Skins restyle shell surfaces (taskbar or dock, menus, window frames, controls, icons, dialogs) and must not target an app's own classes, except an App tokens rule on an app root that sets the tokens the app exposes for fixed accents (`.vs-app` `--vs-accent-strong`/`--vs-accent-hover`, `.code-studio` `--cs-accent-contrast`). App interiors read `--vd-theme-*`; see the App theme bridge contract in `js/desktop/apps/AGENTS.md`. On coarse pointers the global menu bar is 44 px with 44 px tray controls, and below 1024 px the window menus take a second 44 px row (`desktop-chrome.css`); Amiga sizes its gadgets from the bar height and opts out of the second row in its skin.
 - Skin shell contracts (round 6; details in `../documentation/desktop-themes.md`, "Shell contracts for skins"): the focus ring is the token `--vd-accessibility-focus` (amber in dark schemes, deep blue in light schemes, `desktop-accessibility.css`); a skin changes the ring through that token in its root rule, not by restyling each control's focus outline. Tray popovers (clock, notification centre, quick settings) are placed by `placeTrayPopover` 8 px from the bar that holds their anchor, with `data-placement`; a skin must not offset them, and their bar-side `clip-path` stays. Task buttons are a grid: a skin caps them with `min-width`/`max-width` or grid columns, never `flex`.
+- Notification cards (`notificationIconMarkup()` and `renderNotificationCenter()` in `core/shell-chrome-runtime.js`) are `article.vd-notification-item` grids of icon, title and time. Their tone is `--vd-notification-tone` (accent, or the danger colour under `data-level="error"`); the unread bar, frame, error title and icon all read it, so skins restyle through that variable.
+- Tray family: new tray buttons join the shared hover, press, focus and open lists in `desktop-polish.css`, and the tray list of each skin that has one. `.vd-leafy-shell` (potted plant) is in those lists.
+- The clock (`.vd-clock`, a `role="button"` span) keeps a low-specificity radius rule and a 28 px plate in a taskbar (`:where()` scoped). Do not raise either specificity or add `!important`, so skins can reshape it.
+- Panel titles use the single `:where(...)` rule in `desktop-chrome.css`, fed by `--vd-mat-heading-*`. New shell titles join that list instead of a per-skin rule.
+- High contrast (`desktop-accessibility.css`): window titles use `CanvasText` with `!important` and drop the skin's ink, plate and shadow. Skins must not put titlebar ink or plates back under high contrast.
 - Effects: `fx: true` loads the lazy `desktop-theme-fx` bundle (`theme-fx/fx-core.js`, then `theme-fx/<id>.js`, which calls `register('<id>', { start })`). `staticFx: true` keeps material rendering when motion is disabled; the host receives `{ motion, wallpaper }`. Mobile uses the complete CSS skin. Theme/wallpaper changes invalidate late loads and dispose the previous instance. The host owns `.vd-theme-fx-layer`, the AbortSignal, hidden-tab pause and pagehide cleanup. `AuraDesktopThemeFx.inspect()` exposes copied diagnostics for browser verification.
 - Experience themes consume `aurago:desktop-window` from `core/window-effects-runtime.js` and `aurago:desktop-windows-refresh`; never mutate window/application state from effects. `close` fires only after the close guard accepts. `silent` suppresses bursts/sound but never static materials. Geometry snapshots exclude closed, hidden and inactive-space windows. Motion updates follow the manager's animation-frame batching. App contents and foreground windows must be masked; desktop icons/widgets behind a window must not cut holes in its frame. Dragged widgets, menus and dialogs remain foreground masks. All effect layers use `pointer-events: none`. Electronic Dreams reserves a separate component strip in the titlebar grid; never paint it over menus or app content. Verify `TestDesktopLivingMaterialsIdleBrowser` and `TestDesktopExperienceEffectOcclusionBrowser`.
 - Green Slime springs store local offsets, never delayed screen positions. Fill the membrane between the deforming outer contour and the fixed, rounded DOM aperture; use the actual corner radii for masks. Paint manager motion events in the same compositor frame. Keep window overflow visible for resize handles and menu popovers while content clips to its own corners. Invariants: one canvas, `.vd-fx-slime-canvas`; the Canvas 2D fallback replaces it and never adds a second, because a canvas keeps its WebGL context. The simulation (`green_slime_geometry.js`, `_bubbles.js`, `_touch.js`, `_sim.js`) stays DOM-free and runs in Node via `vm` (`testGreenSlimeSimulation`, `scripts/test-ui-regressions.mjs`). Gel radius is clamped to `MIN_GEL_RADIUS` (10 px) and `MAX_GEL_RADIUS` (44 px). Coverage contract: alpha of at least 220 near the frame (2 px and 7 px outside each edge and in the corners), alpha 0 inside content. Pointer input uses passive capture listeners on motion only and never calls `preventDefault` or `stopPropagation`; presses on `POKE_BLOCKERS` never poke the gel. WebGL2 (`green_slime_gl.js`) falls back to Canvas 2D on missing WebGL2, software GL (unless `window.__auraSlimeSoftwareGL`), shader build failure, `webglcontextlost` (for the rest of the instance) and sustained slow frames. Keep each file under 1100 lines; the split follows that convention (`scripts/test-infra-ui.mjs` enforces the limit only for the infra app). Sounds: bursts and strand snaps reach the sound system as `slime.pop`/`slime.snap` through `DesktopSounds.play` (the sim queues events, `takeEvents()` and `soundCue()` map them, the bridge's `sound()` calls); the effect never plays audio itself, and `sound-runtime.js` (theme FX table `THEME_FX`, shared with Voxel World) owns the gates and rate limits. Verify real drag/reversal/resize pixel coverage with `TestDesktopGreenSlimeAttachedMembraneBrowser`, six-window pause/disposal with `TestDesktopGreenSlimeSixWindowsBrowser`, the bubble, strand and drop paths with `TestDesktopGreenSlimeInteractionBrowser`, and review close-ups with `TestDesktopGreenSlimeCloseUpsBrowser` (`AURAGO_THEME_RECORDINGS=1`).
@@ -659,36 +670,15 @@ New app-scoped prefixes must contain no `ad` substring; verify
   shows variant decisions separately from legacy traces. Chat action indicators
   distinguish unknown, deferred and needs-setup results from successful execution.
 
-- System World uses the Blender GLB kits in `3d/system-world/v1/` through `v4/` and its own
-  MIT Three.js 0.187.0 ESM bundle, isolated from the shared global Three.js.
-  Run `node scripts/build-system-world.js --check` before packaging. The harbour
-  kit adds coastal scenery, an airship and modelled rooms with articulated
-  robots in nearby windows from medium quality. Preserve the separate Tripo
-  Studio notice in `3d/system-world/v4/`. The app
-  owns city exploration, five optimized ThreeDee robots that
-  steer around furniture and each other, state-driven effects, a night
-  atmosphere (aurora sky, stars, moon, sea, mist, drones, lamp cones,
-  vignette/grain). The street trees and planted beds are rebuilt when the model
-  loads (`sysworld-foliage.js`): the kit GLBs stay as authored, the crowns grow
-  leaf clumps with a bark trunk instead of the city's bronze, and the v2 gardens'
-  conifers and glass-house plants grow from the pieces of the kit's own leaf mesh.
-  The moon is drawn in the sky dome, not as a billboard, so it
-  cannot show a square frame. Memory-archive hologram is fed by sanitized excerpts from
-  `/api/desktop/system-world/memory-artifacts`, rendered as canvas text only.
-  Optional Web Audio ambience pauses with the inactive scene. The same sound
-  control includes quiet spatial tower TTS with echo/reverb;
-  generation and playback stop on mute, hidden or inactive windows. Its responsive layout must fit the touch viewport; do not put it in
-  the mobile wide-window allowlist. V2 adds a bounded 24-hour telemetry history
-  and confirmed terminal actions through existing server permissions.
-  The polish round adds six emissive quay lanterns, a dusk-only lantern hum, a
-  faint lamp flicker, a dim idle reactor glow and one decorative BSD-3-Clause
-  quadruped patrolling the waterfront (`sysworld-companion.js`, meshopt-decoded
-  GLB with pinned source provenance and a shipped licence). The companion is
-  scenery with no traffic, telemetry or foley voice.
-  Rendering/lifecycle and real-shell test contracts live in
-  `js/desktop/apps/AGENTS.md`. The v2 expansion adds three waterfront interiors,
-  street-bound trams and recorded telemetry. `sysworld-layout.js` owns the shared
-  road/plot/surface contract; geometry acceptance uses actual exported GLBs.
+- System World (desktop app `system-world`): an island city. Its renderer is the isolated Three.js 0.187.0 ESM
+  bundle `js/vendor/system-world/city.esm.js`, built by `scripts/build-system-world.js` (`--check` before packaging);
+  it does not replace the shared global Three.js. Models come from `3d/system-world/` (island kit, plus v1, v2, v3,
+  sea-life and `spot.glb`; see `3d/system-world/AGENTS.md`). The app owns the island map, the visitor's exploration,
+  resident robots, the memory-archive hologram, the sky, sea and weather, and the opt-in Web Audio mixer.
+  The hologram draws sanitized artifacts from `/api/desktop/system-world/memory-artifacts` as canvas text only.
+  Tower speech is a quiet spatial voice from `/api/desktop/system-world/voice`; playback and requests stop on mute,
+  hide or close. Rendering, lifecycle, module contracts and real-shell test commands live in
+  `js/desktop/apps/AGENTS.md`. `sysworld-layout.js` owns the shared road, plot and surface contract.
 
 - Desktop UI sounds are opt-in shell feedback: `core/sound-runtime.js` in
   `main.bundle.js`, synthesis in lazy `bundles/desktop-sounds.bundle.js`
@@ -1089,8 +1079,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   grant host-file access or bypass Desktop policy. Verify
   `node scripts/test-realtime-speech.mjs` and
   `TestDesktopVoiceControlOpensAppsAndFilesBrowser` (browser smoke enabled).
-- SIP Phone surfaces `outbound_policy_migration_required` as a localized setup
-  blocker.
+- SIP Phone surfaces `outbound_policy_migration_required` as a localized soft
+  blocker: the line below its dial field links to the configuration, the lists
+  stay usable and the call button is `aria-disabled`.
 - Live Speech remembers the selected/started profile ID in browser storage
   `aurago.realtimeSpeech.profileId.v1`, shared by Chat and Desktop. Restore only
   selectable profiles; otherwise use the available configured default or first
@@ -1289,19 +1280,34 @@ New app-scoped prefixes must contain no `ad` substring; verify
   Motion is gated by `data-animations` and `prefers-reduced-motion`; the
   pointer-light target list in `ui/js/desktop/core/polish-runtime.js` must
   match the CSS (`desktop_polish_layer_test.go`).
+- ThreeDee is a duel on a neon sea. `js/chat/threedee-shader.js` owns the fight (movement, weapons, hits, chat
+  reactions, sound events); the modules in `js/chat/threedee/` own the picture (sky, crystals, water, reflection,
+  rigged robots, post-processing, quality levels). They ship as one bundle: after any edit there run
+  `npm run build:chat-threedee`, and `npm run build:ui` after CSS or `theme-effects.js` edits. `three` stays the
+  page global `window.THREE`; the bundle must not contain a second copy.
+- Start of the ThreeDee stage: draw nothing before both robots are loaded and every shader program is ready.
+  `stage.compile()` starts the builds in parallel, `stage.prepare()` uploads textures in small steps per frame.
+  A picture drawn earlier forces the browser to finish the shaders on the spot and freezes the chat for seconds.
+  A new material or pass therefore belongs into the compile step; the combat smoke test fails when a program is
+  added during the fight. `data-threedee-stage="on"` on `<html>` marks the running stage.
+- Without the stage (phones, reduced motion, no WebGL) the page shows a still from `3d/chat-threedee/v1/`:
+  `poster.webp` (wide windows), `poster-medium.webp` (up to 8:5) or `poster-portrait.webp` (up to 11:10). Both robots must
+  stay inside the window over the whole range of each picture. `#chat-box` stays transparent so the picture is visible. Capture new stills
+  from the running scene after visible changes and bump the `?v=` in the CSS. ThreeDee has no theme-optics recipe:
+  a second WebGL context only delayed the start.
 - ThreeDee combat uses a fixed four-light impact pool, at most 240 sprites
-  (40 slots reserved for smoke/debris), six unlit, shadow-free blink ghosts,
-  four surface mines, and five fuel slicks. The white robot deploys fuel slicks
-  that ignite and incapacitate the red robot (`burningUntil`); the red robot
+  (40 slots reserved for smoke/debris), six blink ghosts, at most six mines and six fuel slicks. The white robot
+  deploys fuel slicks that ignite and incapacitate the red robot (`burningUntil`); the red robot
   counters with stasis mines (`mineType: 'stasis'`) that stun and incapacitate
   the white robot (`stunnedUntil`) with lightning arcs. Continuous particle
   emission follows simulation time; cinematic slow motion expires on wall time,
   and every blink entry point enforces its cooldown. Helix volleys and
   damage-triggered EMP counterpulses reuse projectile/effect cleanup and
   respect the existing 18-projectile limit. EMP must not interrupt a paired
-  nova clash. Robot GLTF/Draco assets resolve through `BUILD_VERSION`, retain
-  live Draco workers across in-flight theme resets, and retry failed loads with
-  bounded backoff. Keep reduced-motion and theme-exit disposal intact.
+  nova clash. Robot GLTF/Draco assets (`3d/chat-threedee/v1/`, built by `../assets/chat-threedee/`) resolve
+  through `BUILD_VERSION`, retain live Draco workers across in-flight theme resets, and retry failed loads with
+  bounded backoff. Bone, empty and mesh names are a contract with the rig code. Keep reduced-motion and theme-exit
+  disposal intact.
 - Shared chat theme optics (`js/shared/theme-optics-core.js`) paint one WebGL
   backdrop per recipe; `8bit` and `retro-crt` both use the `lattice` grid.
   `gl_FragCoord` is bottom-up, so the grid belongs above `horizon = 0.52` and
@@ -1377,41 +1383,32 @@ New app-scoped prefixes must contain no `ad` substring; verify
   `debug.where()`. Tests: `TestSandstormDesertLifeCompanionStaysWired`,
   `TestSandstormDesertLifeVulturesAvoidTheChat` and
   `TestSandstormDesertLifeBrowserSmoke`.
-- Galaxy uses the shared Three.js 0.187.0 and a single lazy renderer/RAF loop.
-  Keep the ten draw calls, shared sphere geometry and fixed 3500/850-star
-  buffers. Exactly 20 stars flicker subtly with individually randomized pauses;
-  four distinct low-poly ships (saucer cruiser, cargo freighter, ring explorer,
-  shuttle) each bake their lit hull, bridge, engines and thruster plumes into
-  one mesh with shader-driven thruster/strobe glow. Keep diagonal courses
-  visible at every aspect ratio and wrap fully offscreen. Planet/backdrop
-  shaders include subtle aurora, city-light shimmer, storm lightning and
-  micro-meteors; pointer movement drives gentle parallax and `--galaxy-mx` /
-  `--galaxy-my` glass highlights. All effects use scene time and the existing
-  pause/disposal lifecycle.
-  No full-screen postprocessing. Start desktop at high quality with
-  at most 1.5 DPR / 3840x2160 pixels, then lower resolution after sustained
-  slow frames. Calibrate the idle display cadence during the first-frame fade;
-  30/32 Hz displays must not trigger quality reduction. Mobile starts with 2K
-  maps and the simpler atmosphere.
-  Pause hidden tabs; release all GPU resources on exit and reject stale loads.
-  Reduced motion, unavailable WebGL, missing textures and context loss expose
-  the complete local poster. Keep posters aligned with the rendered scene and
-  preserve source provenance in `img/galaxy/CREDITS.md`.
-  Galaxy chat is an orbital-glass cockpit: a violet/cyan/gold outlined header
-  with the local orbit wordmark and a clock segment at its right end, a footer
-  composer ordered Voice, Live, File, Tools, input, Send, and two equal glass
-  rails between them: navigation on the left (Desktop, Integrations,
-  Conversations, Dashboard, Missions, Config as icon + caption) and the live
-  status pills (connection, tokens, budget, credits, debug) on the right, moved
-  there by `galaxy-interface.js` and restored on exit. Header and footer span
-  the full width with 16px gaps on every side and share their resting height;
-  the rails sit 16px below/above them with the same width (`--galaxy-rail-width`)
-  and the chat lane is centered between them (`--galaxy-lane-inset`). The orb
-  welcome card is a centered column with a connection chip. No floating clock
-  plate, no mottos, no horizontal offsets. Narrow touch views hide logo, clock
-  and status rail, keep a 46px icon-only navigation rail, retain the input above
-  the controls and use 12px edge gaps. Static contract:
-  `TestChatFrontend_GalaxyFrameStaysSymmetric`.
+- Galaxy is a research ship at the event horizon of a black hole. `js/chat/galaxy-scene.js` owns start and stop, the
+  slow camera, chat reactions, sound events and the quality levels; `galaxy-hole.js` the bent light, gas disk and sky;
+  `galaxy-ship.js` ship, probe, plumes and lamps; `galaxy-post.js` bloom, waves, the darkened chat lane and the final
+  picture. They load in this order from `theme-effects.js`, so run `npm run build:ui` after changes there.
+- Light paths depend only on the angle between ray and hole: they are integrated once on the CPU into a table. Keep the
+  per-pixel pass a few table reads, never a ray march.
+- Nothing is drawn before textures, model and every shader are ready (`build()` with `compileAsync`); the still picture
+  stays until then. A new material or pass belongs into that step.
+- Shader traps: read textures inside branches with `textureLod(..., 0.0)`, and clamp a varying before `pow`; with
+  multisampling it can leave its range at a mesh edge. Both showed as black dots.
+- The chat steers the scene through `aurago:chat-activity`: `sent` launches a probe that dives into the disk, `busy` heats
+  the disk and lights the jets, `received` sends a wave through the picture, `error` turns the disk ember red. After a
+  quiet stretch a star is torn apart. The scene emits `scene:probe`, `scene:flare`, `scene:wave`, `scene:star` with `pan`.
+- The governor measures GPU time where the browser offers it, otherwise frame time, and changes one level at a time. A
+  level that failed is not tried again. Never judge by frame rate alone: remote displays run at 30 or 32 Hz.
+- Pause hidden tabs, release all GPU resources on exit, reject stale loads. Reduced motion, missing WebGL, failed loads
+  and context loss show the still `img/galaxy/poster-{4k,2k,mobile}.webp`. Capture new stills through
+  `AuraGoGalaxy.debug()` after visible changes and bump `?v=galaxy-N` in the CSS. Galaxy has no theme-optics recipe.
+- The ship (`3d/chat-galaxy/v1/`) is built by `../assets/chat-galaxy/`; node names are the contract. Sky pictures and
+  their provenance: `img/galaxy/CREDITS.md`.
+- Galaxy chrome stays slim so that the world remains visible: a header without a frame, a 56px icon rail on the left
+  (Desktop, Integrations, Conversations, Dashboard, Missions, Config; labels appear on hover and focus), the status pills
+  as a matching strip on the right, and one centred composer capsule ordered Voice, Live, File, Tools, input, Send. No
+  gold or violet frames. Rails share the gap, are only as tall as their content and are centred between the bars; the
+  chat lane sits between them (`--galaxy-lane-inset`). Phones show the navigation as a strip and hide the status
+  rail. Static contract: `TestChatFrontend_GalaxyFrameStaysSymmetric`.
   Keep its styles scoped to `[data-theme="galaxy"]` in `css/chat-themes.css`.
   `galaxy-interface.js` lazily relocates the real composer/drawer controls;
   comment anchors restore the exact original order on theme exit. Do not clone
@@ -1420,11 +1417,11 @@ New app-scoped prefixes must contain no `ad` substring; verify
   indicators. The Tools popover owns the remaining controls, including Stop.
   Suggestions only prepare a draft and never send automatically. Rebuild the
   welcome card after chat reset.
-  Use local Geist, the licensed Lucide control sprite and generated image assets.
+  Use local Geist and the licensed Lucide control sprite.
   Preserve 44px targets, visible keyboard focus, real connection/persona/mood and
   notification state, and all 16 chat locales. The welcome status mirrors the
-  real connection pill. On mobile use a scrollable header, compact left rail,
-  input above the five composer controls and an accessible Tools popover.
+  real connection pill. On mobile use a scrollable header, the navigation strip and an
+  accessible Tools popover.
   Theme exit removes owned nodes/observers/timers; hidden tabs pause the clock.
   No additional render loop. Keep matching full-scene fallback posters current.
 
@@ -1606,6 +1603,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - UI delivery regressions: `npm run test:ui-regressions`.
 - ThreeDee real-model WebGL combat, resource budgets and lifecycle:
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run ThreeDeeCombatBrowserSmoke`.
+- ThreeDee fight pacing and bundle: `npm run test:chat-threedee-director`,
+  `node scripts/build-chat-threedee.js --check`.
 - Sandstorm WebGL/2D weather, resource bounds and lifecycle:
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run SandstormWeatherBrowserSmoke`.
   With `AURAGO_BROWSER_ARTIFACT_DIR` and `AURAGO_SANDSTORM_RECORD=1`, capture
@@ -1617,9 +1616,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - Galaxy picker, real rendering, responsive controls, drawers, dialogs,
   disposal and failure modes:
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run GalaxyBrowserSmoke`.
-  Scheduler assertions observe Galaxy callbacks only; shared theme optics remains active.
-  Add `AURAGO_GALAXY_BENCHMARK=1` for the two-minute native-RAF benchmark and
-  `AURAGO_BROWSER_ARTIFACT_DIR` for screenshots and measured GPU/FPS data.
+  Page layout is checked over the still picture, the scene itself at one size. Steps are advanced through
+  `AuraGoGalaxy.debug()`. `AURAGO_BROWSER_ARTIFACT_DIR` saves screenshots.
 - Dashboard knowledge-graph visual (3D constellation, 2D fallback, view switch,
   reduced motion, theme change):
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run TestDashboardKnowledgeGraphVisualBrowserSmoke`.
@@ -1704,6 +1702,12 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - Translations of the window, applet and notes are the locale area `ui/lang/unkernel/` (16 locales, `unkernel.<key>`, served as the i18n section `unkernel`). Translate every key into all 16 locales.
 - The Config UI has a toggle for `unkernel.agent_access`; `ui/config_unkernel_test.go` covers the unkernel Config strings.
 - The guest bridge accepts requests only while active. File writes use a staged replacement. Reads choose Base64 when UTF-8 text would exceed the JSON reply limit. Verify `TestDesktopUnkernelAgentBridgeBrowser` and `TestDesktopUnkernelTabHandoffBrowser` with `AURAGO_RUN_BROWSER_SMOKE=1`.
+
+### Fritz Deluxe
+
+- Open the router window with `fritz-tv.js` and `fritz-deluxe.js`. Load the decoder, media helpers, catalog and playback policy through `loadFritzTVAssets` on entering TV. Keep the independent TeeVee launch path intact.
+- Keep the `fritz-deluxe` registration, custom icon, lazy assets, shell disposal and TeeVee receiver aligned with `js/desktop/apps/AGENTS.md`. Use the Desktop language bundles. Regenerate the main bundle after changing shell modules.
+- With `AURAGO_RUN_BROWSER_SMOKE=1` run `go test ./ui -run 'Desktop(Fritz|TeeVee|SIPPhone)' -count=1`. The Fritz Deluxe fixtures require no router or public broadcast. The shell test uses the local transport stream and the real lazy loader.
 
 ## Child DOX Index
 

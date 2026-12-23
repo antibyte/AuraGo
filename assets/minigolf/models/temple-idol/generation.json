@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "model": "temple-idol",
+  "date": "2026-12-21",
+  "tripo": {
+    "tool": "tripo_text_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "quad": false,
+    "face_limit": 6000,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "prompt_text": "A sitting jungle temple guardian statue, a smiling round stone jaguar with a feather headdress, carved from warm sandstone, with turquoise inlays and a golden sun disc on its chest, light moss on the shoulders. Stylized chunky toy-like game prop for a family minigolf diorama. Smooth clean surfaces, flat matte hand-painted colours, no gloss. One single closed solid object, isolated on a plain background: no ground plane, no base, no pedestal, no cast shadow, no text.",
+    "negative_prompt": "ground plane, base, pedestal, grass, floor, sand, water, cast shadow, scenery, background, text, watermark, logo, people, glossy, metallic, photorealistic",
+    "state": "success",
+    "task_id": "01a29ab5-0534-7c85-833e-e91f51278963",
+    "model_id": "01a29ab6-33a9-715b-bb21-9e74b4e352ce",
+    "export": {
+      "tool": "tripo_export_model",
+      "format": "glb",
+      "task_id": "01a29abf-ce59-7375-a688-761b6028e369",
+      "export_id": "01a29abf-ce6e-72e5-aa77-e9450ec057f9",
+      "file_name": "temple_idol.glb"
+    },
+    "raw_mesh_sha256": "be508d133b0c994d1a2157f6ccb6778c18ecbfa52cdefd0dc974709520320077",
+    "raw_mesh_bytes": 795544,
+    "_note": "One text-to-3D task and one export per model, no silent re-runs. The raw download is the signed Tripo export; it stays outside the repository.",
+    "terms": "The model was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/minigolf/models/build.py",
+    "roster": "assets/minigolf/models/models.json"
+  }
+}

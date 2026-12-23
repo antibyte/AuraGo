@@ -335,7 +335,7 @@ AuraGo includes one in-process SIP user agent, one Vault-backed account, and at 
 2. Store the digest password through the UI. It is kept only under Vault key `sip_endpoint_password`.
 3. Configure the signaling bind address, transport, trusted peer CIDRs, caller allowlist, destination policy, and RTP range.
 4. In Docker, set both `advertised_signaling_host` and `media.advertised_host` to addresses reachable by the PBX before enabling calls.
-5. Open the Virtual Desktop **SIP Phone** app for the authenticated browser phone. Its Contacts tab uses the AuraGo contact registry; the optional floating phone gadget is another entry point to the same app.
+5. Open the Virtual Desktop **Phone** app for the authenticated browser phone (see [Using the Phone app](#using-the-phone-app)). The optional phone on the desktop is another entry point to the same app.
 
 ```yaml
 sip:
@@ -352,6 +352,19 @@ sip:
 ```
 
 V1 supports G.711 PCMA/PCMU and does not provide STUN, ICE, automatic router configuration, WS/WSS, or SRTP. Docker Desktop NAT is unsuitable when the PBX cannot route to the advertised RTP address; Linux host networking is an explicit alternative with less network isolation.
+
+#### Using the Phone app
+
+The Virtual Desktop **Phone** app has three views, **Dial**, **Recents** and **Contacts**. Settings sit behind the gear icon. Contacts come from the AuraGo address book.
+
+- **Dial:** type a number or a name into **Name or number**. Letters also match names the way a phone keypad does. Matching contacts appear below the field, and **Call** or Enter dials. Favorites sit above the field: hold one, or right-click it, for **Call**, **Copy number** or **Remove from favorites**. With an empty field, **Call** first inserts the last dialled number.
+- **Recents and Contacts:** in Recents tap a row to call it, and filter with **All** or **Missed**. In Contacts tap a number. The star next to a person adds or removes a favorite.
+- **During a call:** the light around the portrait shows both voices live: the upper side is the other person, the lower side is you. **Keys** opens the keypad for tones, for example in phone menus. **Volume** and **Audio** open the volume control and the choice of microphone and speaker. **Mute** switches your microphone off. A call running in another tab can only be hung up here.
+- **After a call:** **Call again** redials. **Done** closes the result by itself after 6 seconds; a failed call stays until you choose **Close**. Finished calls of three seconds or more show their course as a trace.
+- **Settings:** account status, microphone with **Test**, speaker, volume, **Play sound** and the **Ringtone** switch.
+- **Incoming calls** show a card on the desktop with **Answer** and **Reject**. A running call shows as a pill in the taskbar: click it to open the call, or hang up from it. A call that a configured SIP route handles only shows a notification.
+- **Phone on the desktop:** the same phone as a small body on the desktop. Turn it on in the Settings app under **Phone on the desktop**, and move it by the handle at its top. Its menu offers **Open in window**, **Always on top** and **Remove from desktop**. It is hidden on screens 640 px wide or narrower.
+- **Keyboard:** digits, `*` and `#` dial; a letter starts a name search; Enter dials or answers; Esc closes open panels; M mutes during a call; `/` moves to the search.
 
 #### Trust, Agent Routing, and Privacy
 
@@ -2673,9 +2686,9 @@ See [Virtual Computers](../../virtual_computers.md) for setup modes, screenshots
 
 ### System World
 
-**System World** is a local Three.js city with seven fixed districts on the Virtual Desktop — no cloud, no LLM: exploration and decorative life never call a model.
+**System World** shows your system as an island on the Virtual Desktop: terraces above a lagoon, waterfalls in the cliffs behind them, gardens, a harbour, and seven buildings. Each building stands for one area, for example the agent tower, the memory archive, or the copper foundry for the infrastructure. Everything runs locally in the browser. Exploration and decorative life never call an LLM.
 
-Version two adds three accessible annexes (agent control room, memory archive, mission depot on the south waterfront), a seven-stop tram, an optional drone tour, discoveries, articulated residents, time/weather controls and a shared recorded system view. The agent tower carries an open glass lift to the 72 m sky deck; viewers on every gallery zoom onto districts and name their live state and key figure. Robots (couriers, technicians, archivists) guide you to existing stations; "City life" sequences are clearly labelled decoration and claim no successful system work.
+The lantern on each building shows its state: amber is idle, green is running, red is an error, and grey means old or missing data. You can look at the island from above, walk through its streets and halls, ride the tram, take the lift to the sky deck, and fly with the hover pack. Telescopes zoom onto an area and name its current state. Set the time of day and the weather in the app, and turn on sound and music when you want them. Life in the streets is decoration and claims no completed system work.
 
 Details: the [System World deep dive](../../system-world-2.md).
 

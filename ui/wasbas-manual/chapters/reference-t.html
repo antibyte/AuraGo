@@ -87,7 +87,43 @@ Tan(0.5) * 1000 rounded down = 546</pre>
 </section>
 <section class="wbm-entry" data-anchor="ref-task">
 <h2 id="ref-task">Task</h2>
-<p><code>Dim pending As Task(Of Integer) = Compute(21)</code> stores the handle returned by an <a class="wbm-xref" href="#ref-async" data-anchor="ref-async">ref-async</a> function. Use <a class="wbm-xref" href="#ref-await" data-anchor="ref-await">ref-await</a> to read the result.</p>
+<p><code>Dim pending As Task(Of Integer) = Compute(21)</code> stores the handle returned by an <a class="wbm-xref" href="#ref-async" data-anchor="ref-async">ref-async</a> function. Use <a class="wbm-xref" href="#ref-await" data-anchor="ref-await">ref-await</a> to read the result. <code>Done</code> advances the queue. <code>IsCompleted</code>, <code>IsFaulted</code> and <code>IsCanceled</code> read the status. <code>Wait()</code> waits for completion. <code>Cancel()</code> requests cancellation.</p>
+<section class="wbm-entry" data-anchor="cls-task-new">
+<h3 id="cls-task-new">Task.New</h3>
+<p><code>New Task(Of Integer)(Function() 42)</code> queues a callback. An async procedure creates its task automatically.</p>
+</section>
+<section class="wbm-entry" data-anchor="cls-task-result">
+<h3 id="cls-task-result">Task.Result</h3>
+<p>Reads the result, waiting if necessary. Repeated reads return the stored value or raise the stored exception.</p>
+</section>
+</section>
+<section class="wbm-entry" data-anchor="cls-taskbase">
+<h2 id="cls-taskbase">TaskBase</h2>
+<p>The common base of all tasks. Use it when the result type is unimportant.</p>
+<section class="wbm-entry" data-anchor="cls-taskbase-cancel">
+<h3 id="cls-taskbase-cancel">TaskBase.Cancel</h3>
+<p><code>pending.Cancel()</code> requests cancellation. A suspended task runs its cleanup when it resumes.</p>
+</section>
+<section class="wbm-entry" data-anchor="cls-taskbase-done">
+<h3 id="cls-taskbase-done">TaskBase.Done</h3>
+<p>Gives the queue a turn when called from the main program and returns whether the task has finished.</p>
+</section>
+<section class="wbm-entry" data-anchor="cls-taskbase-iscanceled">
+<h3 id="cls-taskbase-iscanceled">TaskBase.IsCanceled</h3>
+<p>Returns <code>True</code> if cancellation was requested before completion.</p>
+</section>
+<section class="wbm-entry" data-anchor="cls-taskbase-iscompleted">
+<h3 id="cls-taskbase-iscompleted">TaskBase.IsCompleted</h3>
+<p>Returns <code>True</code> after success, failure or completed cancellation. Reading this property leaves the queue untouched.</p>
+</section>
+<section class="wbm-entry" data-anchor="cls-taskbase-isfaulted">
+<h3 id="cls-taskbase-isfaulted">TaskBase.IsFaulted</h3>
+<p>Returns <code>True</code> if an exception ended the task. Read <code>Result</code> to raise the exception.</p>
+</section>
+<section class="wbm-entry" data-anchor="cls-taskbase-wait">
+<h3 id="cls-taskbase-wait">TaskBase.Wait</h3>
+<p><code>pending.Wait()</code> waits for completion. Use <code>Await pending</code> to propagate a failure.</p>
+</section>
 </section>
 <section class="wbm-entry" data-anchor="ref-textsize">
 <h2 id="ref-textsize">TextSize</h2>

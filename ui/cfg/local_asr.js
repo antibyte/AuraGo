@@ -14,8 +14,16 @@ window.mountLocalASR = async function (root) {
     const current = configData.whisper?.mode || 'whisper';
     const fields = {};
     let queryID = 0, pending = false, timer, last, submitted, working = false;
-    const field = (parent, name, label, options) => {
-        const group = el('label', 'field-group');
+    // The description stands outside the label, so a screen reader reads it after the name.
+    const describe = (group, input, name, help) => {
+        const text = el('div', 'field-help', tr('help_' + help));
+        input.id = 'nano-asr-' + name;
+        text.id = input.id + '-help';
+        input.setAttribute('aria-describedby', text.id);
+        group.append(text);
+    };
+    const field = (parent, name, label, help, options) => {
+        const group = el('div', 'field-group');
         const input = el(options ? 'select' : 'input', options ? 'field-select' : 'field-input');
         input.dataset.nano = name;
         if (options) options.forEach(([key, text]) => input.add(new Option(text, key)));
@@ -25,12 +33,15 @@ window.mountLocalASR = async function (root) {
             input.max = name === 'cpu_threads' ? '64' : '86400';
             input.required = true;
         }
-        group.append(el('span', 'field-label', label), input);
+        const caption = el('label', 'field-label', label);
+        caption.htmlFor = 'nano-asr-' + name;
+        group.append(caption, input);
+        describe(group, input, name, help);
         parent.append(group);
         fields[name] = input;
         return input;
     };
-    const mode = field(root, 'mode', tr('mode'), [
+    const mode = field(root, 'mode', tr('mode'), 'mode', [
         ['whisper', 'Whisper API'], ['multimodal', tr('multimodal')], ['local', 'URL'],
         ['cohere_nano', 'Cohere Nano']
     ]);
@@ -54,25 +65,53 @@ window.mountLocalASR = async function (root) {
     const actions = el('div', 'cfg-actions-row');
     root.append(title, info, size, warning, hardware, controls, advanced, status, progress, actions);
     const auto = ['auto', tr('auto')];
-    field(hardware, 'backend', tr('engine'), [auto, ['cpu', 'CPU'], ['vulkan', 'Vulkan'], ['metal', 'Metal']]);
-    field(hardware, 'device', tr('device'), [auto]);
+    field(hardware, 'backend', tr('engine'), 'engine', [auto, ['cpu', 'CPU'], ['vulkan', 'Vulkan'], ['metal', 'Metal']]);
+    field(hardware, 'device', tr('device'), 'device', [auto]);
+    // A switch without data-path: it belongs to the lifecycle request, not to the configuration draft.
+    const isSwitch = input => input.classList.contains('toggle');
     const toggle = (parent, key) => {
-        const label = el('label', 'field-group');
-        const input = el('input');
-        input.type = 'checkbox';
+        const group = el('div', 'field-group');
+        const label = el('div', 'field-label', tr(key));
+        label.id = 'nano-asr-' + key + '-label';
+        const wrap = el('div', 'toggle-wrap');
+        const input = el('div', 'toggle');
+        const state = el('span', 'toggle-label');
         input.dataset.nano = key;
-        label.append(input, ' ' + tr(key));
-        parent.append(label);
+        input.setAttribute('aria-labelledby', label.id);
+        Object.defineProperties(input, {
+            checked: {
+                get: () => input.classList.contains('on'),
+                set: value => {
+                    input.classList.toggle('on', !!value);
+                    state.textContent = t(value ? 'config.toggle.active' : 'config.toggle.inactive');
+                    syncToggleA11y(input);
+                }
+            },
+            disabled: {
+                get: () => input.classList.contains('cfg-toggle-disabled'),
+                set: value => { input.classList.toggle('cfg-toggle-disabled', !!value); input.removeAttribute('aria-disabled'); syncToggleA11y(input); }
+            }
+        });
+        input.checked = false;
+        input.addEventListener('click', () => {
+            if (input.disabled) return;
+            input.checked = !input.checked;
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        wrap.append(input, state);
+        group.append(label, wrap);
+        describe(group, input, key, key);
+        parent.append(group);
         fields[key] = input;
     };
     toggle(controls, 'cpu_fallback');
     toggle(controls, 'keep_loaded');
     const names = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames([document.documentElement.lang || 'de'], { type: 'language' }) : null;
     const languages = 'ar de el en es fr it ja ko nl pl pt vi zh'.split(' ');
-    field(advanced, 'language', tr('language'), [auto, ...languages.map(id => [id, names?.of(id) || id])]);
-    field(advanced, 'transcript_mode', tr('format'), [['clean', tr('clean')], ['verbatim', tr('verbatim')]]);
-    field(advanced, 'cpu_threads', 'CPU · ' + tr('threads'));
-    field(advanced, 'idle_timeout_seconds', tr('idle'));
+    field(advanced, 'language', tr('language'), 'language', [auto, ...languages.map(id => [id, names?.of(id) || id])]);
+    field(advanced, 'transcript_mode', tr('format'), 'format', [['clean', tr('clean')], ['verbatim', tr('verbatim')]]);
+    field(advanced, 'cpu_threads', 'CPU · ' + tr('threads'), 'threads');
+    field(advanced, 'idle_timeout_seconds', tr('idle'), 'idle');
     const buttons = {};
     for (const action of ['install', 'test', 'repair', 'cancel', 'disable', 'remove']) {
         const button = el('button', action === 'install' ? 'btn-save' : 'btn-secondary', tr(action));
@@ -87,7 +126,7 @@ window.mountLocalASR = async function (root) {
         const result = {};
         for (const [name, input] of Object.entries(fields)) {
             if (name === 'mode') continue;
-            result[name] = input.type === 'checkbox' ? input.checked : input.type === 'number' ? input.valueAsNumber : input.value;
+            result[name] = isSwitch(input) ? input.checked : input.type === 'number' ? input.valueAsNumber : input.value;
         }
         return result;
     }
@@ -106,7 +145,7 @@ window.mountLocalASR = async function (root) {
                 Object.entries(data.settings).forEach(([name, value]) => {
                     const input = fields[name];
                     if (!input) return;
-                    if (input.type === 'checkbox') input.checked = value;
+                    if (isSwitch(input)) input.checked = value;
                     else input.value = value;
                 });
             }
@@ -179,7 +218,7 @@ window.mountLocalASR = async function (root) {
         if (action === 'remove' && !await showConfirm(tr('confirm_remove'))) return;
         if (['install', 'repair'].includes(action)) {
             for (const input of Object.values(fields)) {
-                if (!input.checkValidity()) { advanced.open = true; input.reportValidity(); return; }
+                if (!isSwitch(input) && !input.checkValidity()) { advanced.open = true; input.reportValidity(); return; }
             }
             if (window.AuraConfigState?.dirtyPaths().some(path => path.startsWith('whisper.'))) {
                 status.textContent = tr('save_first');

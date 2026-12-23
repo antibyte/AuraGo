@@ -15,7 +15,7 @@
         const list = el('ul', { class: 'hd-listbox', role: 'listbox', id, tabindex: '0', 'aria-label': o.label || null });
         const items = o.options.map((x, i) => el('li', { class: 'hd-option', role: 'option', id: id + '-' + i, 'aria-selected': x.id === o.value ? 'true' : 'false', 'data-hd-option': x.id }, [E.icons.icon('check'), el('span', { class: 'hd-option-label', text: x.label })]));
         list.append(...items);
-        const panel = el('div', { class: 'hd-sheet hd-widget', 'data-kind': 'listbox', 'data-hd-family': o.family || 'glass' }, list); layer.appendChild(panel);
+        const panel = el('div', { class: 'hd-sheet hd-widget', 'data-kind': 'listbox', ...E.themes.attrs(o.family) }, list); layer.appendChild(panel);
         const rr = root.getBoundingClientRect(), ar = o.anchor.getBoundingClientRect(), narrow = rr.width < NARROW, h = Math.min(MAX_H, items.length * ROW + 2 * PAD), w = Math.min(rr.width - 16, Math.max(ar.width, 200));
         let y = ar.bottom - rr.top + 4; if (y + h > rr.height && ar.top - rr.top - 4 - h >= 0) y = ar.top - rr.top - 4 - h;
         const x = Math.max(8, Math.min(ar.left - rr.left, rr.width - w - 8));

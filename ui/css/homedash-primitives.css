@@ -72,12 +72,12 @@
 .hd-widget .hd-tread .hd-numeral[data-hd-empty="true"] :is(.hd-num-frac, .hd-num-deg, .hd-num-unit, .hd-num-trend), .hd-widget .hd-tread .hd-seg7[data-hd-empty="true"] .hd-seg7-unit { display: revert; visibility: hidden; }
 /* H7 temperature readout */
 .hd-tread { display: flex; align-items: flex-end; inline-size: 100%; }
-/* Width term: the widest fixture value "-12.5 C" with trend icon is 3.30em wide (1.95em integer box + frac + degree + unit + trend), so body-w / 3.5 leaves 4.5px at 1x1; 2x1 stays height-limited (170 / 3.5 = 48.6 = body-h / 0.74). */
-.hd-tread .hd-numeral { font-size: min(calc(var(--hd-body-h) / var(--hd-num-cap)), calc(var(--hd-body-w) / 3.5), var(--hd-num-hero-max)); line-height: var(--hd-num-cap);
+/* Width term: hd-prim-displays.js estimates the width of the readout in em of its integer (--hd-num-em, at least 3.3), so a long value (1,234.5 Mbit/s) gets smaller instead of leaving the card. */
+.hd-tread .hd-numeral { font-size: min(calc(var(--hd-body-h) / var(--hd-num-cap)), calc(var(--hd-body-w) / var(--hd-num-em, 3.5)), var(--hd-num-hero-max)); line-height: var(--hd-num-cap);
   font-weight: var(--hd-num-weight); letter-spacing: var(--hd-num-tracking); display: inline-flex; align-items: flex-start; }
-.hd-tread .hd-num-int { min-inline-size: calc((var(--hd-num-chars) - 1) * 0.65em); text-align: end; } /* 0.65em per integer digit slot (a tabular digit is 0.63em): 1.95em for chars 4 holds "-12" (1.94em), so no value shifts the numeral */
-.hd-tread :is(.hd-num-frac, .hd-num-deg) { line-height: 1; } .hd-tread .hd-num-frac { font-size: 0.5em; } .hd-tread .hd-num-deg { font-size: 0.45em; }
-.hd-tread .hd-num-unit { font-size: calc(var(--hd-unit-scale) * 1em); color: var(--hd-ink-muted); line-height: 1; }
+/* The numeral starts where the title starts; integer and fraction share one size and one baseline, the unit is small, muted and at cap height. */
+.hd-tread .hd-num-deg { font-size: 0.45em; line-height: 1; color: var(--hd-ink-muted); margin-inline-start: 0.12em; }
+.hd-tread .hd-num-unit { font-size: calc(var(--hd-unit-scale) * 1em); color: var(--hd-ink-muted); line-height: 1; margin-inline-start: 0.12em; } .hd-tread .hd-num-deg:not(:empty) + .hd-num-unit { margin-inline-start: 0; }
 .hd-tread .hd-num-trend { align-self: flex-end; margin-inline-start: 0.08em; } .hd-tread .hd-num-trend .hd-ico { inline-size: 0.3em; block-size: 0.3em; }
 .hd-tread .hd-seg7 { block-size: calc(var(--hd-body-h) * 0.92); }
 /* M3 controls (SCR-M3-4, SCR-M3-6, SCR-M3-7). Structure only: every control has a 44px hit area; thumbs move by transform in container units (the track,

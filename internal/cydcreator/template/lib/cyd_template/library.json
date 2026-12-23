@@ -1,6 +1,6 @@
 {
   "name": "cyd_template",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "CYD Creator device runtime: board, LVGL glue, Wi-Fi setup, AuraGo link and OTA",
   "license": "MIT",
   "frameworks": "arduino",

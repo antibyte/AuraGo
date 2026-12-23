@@ -290,6 +290,16 @@
         const visible = new Set();
         const timers = new Set();
         const dialogs = new Set();
+        let binaryOwner;
+        // A WasBas string holds one code unit per byte, including NUL and 0x80..0xff.
+        // Decoding as text would change both data and offsets.
+        function binaryString(bytes) {
+            const chunks = [];
+            for (let i = 0; i < bytes.length; i += 8192) {
+                chunks.push(String.fromCharCode(...bytes.subarray(i, i + 8192)));
+            }
+            return chunks.join('');
+        }
         let main, parent, active, viewport, desktop, strip, canvasOwner, observer, depth = 0, picturePixels = 0;
         function enqueue(p, event) {
             const key = p.name + '_' + event;
@@ -473,10 +483,12 @@
             const done = event => {
                 if (!item.closed) enqueue(p, event);
             };
-            const panel = element('dialog');
+            if (!surface || item.dialog) return;
+            const panel = item.dialog = element('dialog');
             dialogs.add(panel);
             const finish = event => {
                 if (!dialogs.delete(panel)) return;
+                item.dialog = null;
                 panel.close();
                 panel.remove();
                 done(event);
@@ -498,35 +510,59 @@
                 button('OK', () => { p.result = input ? input.value : '1'; finish('Accepted'); });
                 if (String(p.mode).toLowerCase() !== 'message') button('×', () => { p.result = '0'; finish('Cancelled'); });
             } else if (p.kind === 'FileTransfer' && ['import','export'].includes(action)) {
-                panel.append(element('h3', action === 'import' ? 'Import' : 'Export'));
+                const format = String(p.format).toUpperCase();
+                const binary = format === 'BINARY';
+                if ((binary && action !== 'import') || (format === 'P8' && action !== 'export')) { finish('Error'); return; }
+                panel.append(element('h3', p.title || (action === 'import' ? 'Import' : 'Export')));
                 if (action === 'import') {
                     const input = element('input');
                     input.type = 'file';
-                    input.accept = String(p.format).toUpperCase() === 'CSV' ? '.csv,text/csv' : '.json,application/json';
+                    if (binary) {
+                        if (/^\.[a-z0-9]{1,8}(,\.[a-z0-9]{1,8}){0,15}$/i.test(p.accept)) input.accept = p.accept;
+                    } else input.accept = format === 'CSV' ? '.csv,text/csv' : '.json,application/json';
                     input.onchange = async () => {
                         const file = input.files?.[0];
                         if (!file) return;
-                        if (file.size > 16384) { finish('Error'); return; }
+                        if (input.disabled || !dialogs.has(panel)) return;
+                        input.disabled = true;
+                        if (file.size > (binary ? 4194304 : 16384)) { finish('Error'); return; }
                         try {
-                            const text = await file.text();
+                            const data = binary ? await file.arrayBuffer() : await file.text();
                             if (!dialogs.has(panel)) return;
-                            if (text.length > 16384) {
-                                finish('Error'); return;
+                            if (binary) {
+                                if (data.byteLength !== file.size) { finish('Error'); return; }
+                                // Bound retained binary storage to one image per run.
+                                if (binaryOwner) binaryOwner.result = '';
+                                binaryOwner = p;
+                                p.result = binaryString(new Uint8Array(data));
+                            } else {
+                                if (data.length > 16384) { finish('Error'); return; }
+                                if (format !== 'CSV') JSON.parse(data);
+                                if (binaryOwner === p) binaryOwner = null;
+                                p.result = data;
                             }
-                            if (String(p.format).toUpperCase() !== 'CSV') JSON.parse(text);
-                            p.result = text;
+                            p.filename = String(file.name || '').split(/[\\/]/).pop().slice(-255);
+                            p.size = String(file.size);
                             finish('Imported');
                         } catch (_) { finish('Error'); }
                     };
                     panel.append(input);
                 } else button('Download', () => {
-                    const ext = String(p.format).toLowerCase() === 'csv' ? 'csv' : 'json';
+                    const ext = format === 'P8' ? 'p8' : format === 'CSV' ? 'csv' : 'json';
+                    let text = p.caption || '';
+                    // A complete text cartridge spans several bounded GUI properties.
+                    if (ext === 'p8') {
+                        for (let i = 1; i <= 7; i++) text += p['part' + i] || '';
+                        if (!text.startsWith('pico-8 cartridge // ') || text.includes('\0')) { finish('Error'); return; }
+                    }
                     if (!host.downloadText) { finish('Error'); return; }
-                    host.downloadText(p.name, ext, p.caption || '');
-                    if (dialogs.delete(panel)) { panel.close(); panel.remove(); }
+                    host.downloadText(p.name, ext, text);
+                    if (dialogs.delete(panel)) { item.dialog = null; panel.close(); panel.remove(); }
                 });
                 button('×', () => finish('Cancelled'));
-            } else { dialogs.delete(panel); return; }
+            } else { item.dialog = null; dialogs.delete(panel); return; }
+            // Escape belongs to the dialog, even when the guest binds it to Exit.
+            panel.addEventListener('keydown', e => e.stopPropagation());
             panel.oncancel = e => { e.preventDefault(); finish('Cancelled'); };
             document.body.append(panel);
             panel.showModal();
@@ -604,6 +640,7 @@
         }, dispose() {
             for (const dialog of dialogs) { dialog.close(); dialog.remove(); }
             dialogs.clear();
+            binaryOwner = null;
             observer?.disconnect();
             if (surface && canvasOwner) document.getElementById('wb-screen').after(surface);
             viewport?.remove();
@@ -652,6 +689,14 @@
             if (!item || !identifier.test(k) || k === 'name' || k === 'kind' || k === 'parent' || value.length > 16384 ||
                 (!(k in item.p) && Object.keys(item.p).length >= 32)) return 5;
             const p = item.p;
+            if (canvasKind(p.kind) && k === 'focus') {
+                if (surface && on(value)) {
+                    surface.tabIndex = 0;
+                    surface.focus({ preventScroll:true });
+                }
+                return 0;
+            }
+            if (binaryOwner === p && k === 'result') binaryOwner = null;
             if (['Dialog','FileTransfer'].includes(p.kind) && k === 'action') {
                 componentAction(item, value.toLowerCase());
                 return 0;

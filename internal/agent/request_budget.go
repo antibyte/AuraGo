@@ -23,6 +23,10 @@ const (
 	historyWorkingSetMaxTokens  = 128 * 1024
 	historyWorkingSetPercent    = 70
 	historySummaryMaxTokens     = 8 * 1024
+	// Old conversation is shed in steps of this share of the history limit.
+	historyShedStepPercent = 20
+	// Room kept free for the recap, so its text does not depend on the headroom.
+	historyRecapReserveTokens = 2 * 1024
 )
 
 type historyWorkingSetStats struct {
@@ -538,9 +542,41 @@ func (b *RequestBudget) trimHistoryWorkingSetWithTaskAnchor(messages []openai.Ch
 			}
 		}
 	}
+	shed := func(phase historyShedPhase) {
+		for i := 1; i < len(messages) && !fits(); i++ {
+			if !removed[i] && shedPhaseAt(messages, i, anchorIndex) == phase {
+				remove(i, i+1)
+			}
+		}
+	}
+	// Order: earlier requests' tool block, old conversation, recaps, and the
+	// current request's tool block last.
+	shed(shedEarlierTools)
+	// Old conversation leaves in whole steps counted from the oldest message. The
+	// cut, and with it the provider's cached prefix, then stays put until the
+	// history grows by another step.
+	goals := make([]int, len(counts))
+	over := !fits()
+	for r, count := range counts {
+		goals[r] = count.dropped
+		limit := max(count.limit, 0)
+		excess := count.carried - (count.limit - min(historyRecapReserveTokens, limit/10))
+		if over && excess > 0 {
+			step := max(limit*historyShedStepPercent/100, 1)
+			goals[r] += (excess + step - 1) / step * step
+		}
+	}
+	stepDone := func() bool {
+		for r, count := range counts {
+			if count.dropped < goals[r] {
+				return false
+			}
+		}
+		return true
+	}
 	protectedRounds := newestNativeToolRoundIndices(messages, 2)
 	for _, group := range buildConversationGroups(messages) {
-		if fits() || group.end > anchorIndex {
+		if fits() && stepDone() || group.end > anchorIndex {
 			break
 		}
 		if !groupContainsAnyIndex(group, protectedRounds) {
@@ -550,11 +586,8 @@ func (b *RequestBudget) trimHistoryWorkingSetWithTaskAnchor(messages []openai.Ch
 
 	// Compacted tool summaries and old recaps are system messages after the
 	// generated system prompt. They are history, not immutable policy.
-	for i := 1; i < len(messages) && !fits(); i++ {
-		if !removed[i] && isSheddableHistorySystem(messages[i]) {
-			remove(i, i+1)
-		}
-	}
+	shed(shedRecaps)
+	shed(shedCurrentTools)
 
 	working := make([]openai.ChatCompletionMessage, 0, len(messages)-len(dropped))
 	for i, message := range messages {
@@ -689,8 +722,12 @@ func isSheddableHistorySystem(message openai.ChatCompletionMessage) bool {
 	content := strings.TrimSpace(message.Content)
 	return strings.HasPrefix(content, "[CONTEXT_RECAP]:") ||
 		strings.HasPrefix(content, "[TRIMMED_CONTEXT_RECAP]:") ||
-		strings.HasPrefix(content, "[TaskStateSummary]") ||
+		strings.HasPrefix(content, taskStateSummaryHeader) ||
 		strings.HasPrefix(content, "[RELEVANT_CONVERSATION_CONTEXT]")
+}
+
+func isToolSummarySystem(message openai.ChatCompletionMessage) bool {
+	return message.Role == openai.ChatMessageRoleSystem && strings.HasPrefix(strings.TrimSpace(message.Content), taskStateSummaryHeader)
 }
 
 func fixedSystemAddendaTokens(messages []openai.ChatCompletionMessage, model string, cache *tokenCountCache, routes ...llm.ModelRoute) int {
@@ -886,6 +923,8 @@ func (b *RequestBudget) trimHistoryWithTaskAnchor(messages []openai.ChatCompleti
 	// schemas and fixed reserves. Group-aware chronological trimming remains the
 	// fail-safe and establishes the hard postcondition.
 	protectedRounds := newestNativeToolRoundIndices(working, 2)
+	// The earlier requests' tool block goes before any conversation.
+	working, dropped, anchorIndex, protectedRounds = b.shedHistorySystem(working, tools, cache, shedEarlierTools, anchorIndex, protectedRounds)
 	if importance && len(b.Routes) > 0 {
 		target := b.historyAndSystemLimit(tools, cache)
 		original := append([]openai.ChatCompletionMessage(nil), working...)
@@ -948,6 +987,12 @@ func (b *RequestBudget) trimOldestConversationGroupsPreserving(messages []openai
 	working := append([]openai.ChatCompletionMessage(nil), messages...)
 	protectedRounds = append([]int(nil), protectedRounds...)
 	var dropped []openai.ChatCompletionMessage
+	shed := func(phase historyShedPhase) {
+		var removed []openai.ChatCompletionMessage
+		working, removed, anchorIndex, protectedRounds = b.shedHistorySystem(working, tools, cache, phase, anchorIndex, protectedRounds)
+		dropped = append(dropped, removed...)
+	}
+	shed(shedEarlierTools)
 	for pass := 0; pass < 2; pass++ {
 		for {
 			if _, err := b.validate(working, tools, cache); err == nil {
@@ -955,7 +1000,7 @@ func (b *RequestBudget) trimOldestConversationGroupsPreserving(messages []openai
 			}
 			groups := buildConversationGroups(working)
 			if len(groups) == 0 {
-				return working, dropped, anchorIndex
+				break
 			}
 			protectedGroup := -1
 			for i, group := range groups {
@@ -977,7 +1022,7 @@ func (b *RequestBudget) trimOldestConversationGroupsPreserving(messages []openai
 				}
 			}
 			if candidateIndex < 0 {
-				return working, dropped, anchorIndex
+				break
 			}
 			candidate := groups[candidateIndex]
 			remainingNonSystem := 0
@@ -1000,7 +1045,54 @@ func (b *RequestBudget) trimOldestConversationGroupsPreserving(messages []openai
 			working = next
 		}
 	}
+	shed(shedRecaps)
+	shed(shedCurrentTools)
 	return working, dropped, anchorIndex
+}
+
+// historyShedPhase orders the sheddable system messages.
+type historyShedPhase int
+
+const (
+	shedNever historyShedPhase = iota
+	shedEarlierTools
+	shedRecaps
+	shedCurrentTools
+)
+
+// shedPhaseAt classifies a history message. A tool block before the anchor
+// belongs to earlier requests; without an anchor it counts as current.
+func shedPhaseAt(messages []openai.ChatCompletionMessage, index, anchorIndex int) historyShedPhase {
+	switch {
+	case index == 0 || !isSheddableHistorySystem(messages[index]):
+		return shedNever
+	case !isToolSummarySystem(messages[index]):
+		return shedRecaps
+	case index < anchorIndex:
+		return shedEarlierTools
+	}
+	return shedCurrentTools
+}
+
+// shedHistorySystem removes one phase's messages until the request is valid.
+func (b *RequestBudget) shedHistorySystem(working []openai.ChatCompletionMessage, tools []openai.Tool, cache *tokenCountCache, phase historyShedPhase, anchorIndex int, protectedRounds []int) ([]openai.ChatCompletionMessage, []openai.ChatCompletionMessage, int, []int) {
+	var dropped []openai.ChatCompletionMessage
+	for i := 1; i < len(working); {
+		if shedPhaseAt(working, i, anchorIndex) != phase {
+			i++
+			continue
+		}
+		if _, err := b.validate(working, tools, cache); err == nil {
+			break
+		}
+		dropped = append(dropped, working[i])
+		if i < anchorIndex {
+			anchorIndex--
+		}
+		protectedRounds = rebaseProtectedIndicesAfterRemoval(protectedRounds, i, i+1)
+		working = append(working[:i:i], working[i+1:]...)
+	}
+	return working, dropped, anchorIndex, protectedRounds
 }
 
 // protectedTaskMessageIndex requires an exact identity when the caller supplies
@@ -1117,7 +1209,7 @@ func appendRecapWithinBudgetWithTaskAnchor(budget *RequestBudget, messages []ope
 	if remaining <= 4 {
 		return messages, anchorIndex
 	}
-	recap := buildTrimmedContextRecap(dropped, remaining-4)
+	recap := buildTrimmedContextRecap(recapSources(dropped), remaining-4)
 	if recap == "" {
 		return messages, anchorIndex
 	}
@@ -1158,7 +1250,7 @@ func appendRecapWithinWorkingSetWithTaskAnchor(budget *RequestBudget, messages [
 	if remaining > historySummaryMaxTokens {
 		remaining = historySummaryMaxTokens
 	}
-	recap := buildTrimmedContextRecap(dropped, remaining-4)
+	recap := buildTrimmedContextRecap(recapSources(dropped), remaining-4)
 	if recap == "" {
 		return messages, anchorIndex
 	}
@@ -1178,6 +1270,18 @@ func appendRecapWithinWorkingSetWithTaskAnchor(budget *RequestBudget, messages [
 		return messages, anchorIndex
 	}
 	return candidate, newAnchorIndex
+}
+
+// recapSources leaves out tool blocks: they change between requests, and the
+// recap near the front of the prompt must not change with them.
+func recapSources(dropped []openai.ChatCompletionMessage) []openai.ChatCompletionMessage {
+	sources := make([]openai.ChatCompletionMessage, 0, len(dropped))
+	for _, message := range dropped {
+		if !isToolSummarySystem(message) {
+			sources = append(sources, message)
+		}
+	}
+	return sources
 }
 
 func requiredToolSchemasForState(s *agentLoopState) map[string]bool {

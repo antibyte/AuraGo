@@ -11,7 +11,10 @@
     const TERMINAL = new Set(['succeeded', 'failed', 'cancelled', 'interrupted']);
     const LOG_MAX_BYTES = 16 * 1024;
     const MAX_STEPS = 200;
-    const STEP_ICONS = { layout: '▦', file: '✎', build: '⚙', repair: '↻', info: '•' };
+    // STEP_ICONS names the icon of each step kind (P.render.ICONS).
+    const STEP_ICONS = { layout: 'layout-design', file: 'file-code', build: 'hammer', repair: 'reset', info: 'info' };
+    const EXAMPLE_KEYS = ['cyd_creator.agent.example_weather', 'cyd_creator.agent.example_timer', 'cyd_creator.agent.example_switches'];
+    const JOB_ICONS = { awaiting_confirmation: 'sparkles', failed: 'error', interrupted: 'alert' };
     // CODE_RE is the shape of a server text code (internal/cydcreator texts.go).
     const CODE_RE = /^[a-z][a-z0-9_]{0,63}$/;
 
@@ -71,28 +74,50 @@
         };
 
         // ── DOM ──
-        const revisionsBtn = el('button', { type: 'button', class: 'cydc-btn cydc-btn--small cydc-btn--ghost', dataset: { ccAgentAction: 'revisions' }, text: t('cyd_creator.revisions.open') });
-        const resumeBtn = el('button', { type: 'button', class: 'cydc-btn cydc-btn--small', dataset: { ccAgentAction: 'resume' }, text: t('cyd_creator.agent.draft_resume') });
-        const discardBtn = el('button', { type: 'button', class: 'cydc-btn cydc-btn--small cydc-btn--ghost', dataset: { ccAgentAction: 'discard' }, text: t('cyd_creator.agent.draft_discard') });
-        const draftBanner = el('div', { class: 'cydc-banner cydc-banner--warn', dataset: { ccDraft: '' }, hidden: true },
-            el('span', { class: 'cydc-banner-text', text: t('cyd_creator.agent.draft_text') }), resumeBtn, discardBtn);
+        const revisionsBtn = P.ui.iconButton({ label: t('cyd_creator.revisions.open'), icon: 'history', cls: 'cydc-btn--small', dataset: { ccAgentAction: 'revisions' } });
+        const resumeBtn = P.ui.button({ label: t('cyd_creator.agent.draft_resume'), icon: 'play', small: true, dataset: { ccAgentAction: 'resume' } });
+        const discardBtn = P.ui.button({ label: t('cyd_creator.agent.draft_discard'), kind: 'ghost', small: true, dataset: { ccAgentAction: 'discard' } });
+        const draftBanner = P.ui.callout({ tone: 'warn', text: t('cyd_creator.agent.draft_text'), actions: [resumeBtn, discardBtn], dataset: { ccDraft: '' } });
+        draftBanner.hidden = true;
         const log = el('div', { class: 'cydc-agent-log', role: 'log', 'aria-live': 'polite', 'aria-label': t('cyd_creator.agent.history'), dataset: { ccAgentLog: '' } });
-        const emptyNote = el('p', { class: 'cydc-empty cydc-agent-empty', text: t('cyd_creator.agent.empty') });
+        // Example prompts only fill the input; sending stays the user's decision.
+        const examples = el('div', { class: 'cydc-examples' }, EXAMPLE_KEYS.map(key => el('button', {
+            type: 'button', class: 'cydc-example', dataset: { ccAgentExample: '' }, onClick: () => useExample(t(key)), text: t(key)
+        })));
+        const emptyNote = P.ui.empty({ icon: 'sparkles', title: t('cyd_creator.agent.empty_title'), text: t('cyd_creator.agent.empty'), actions: [examples], cls: 'cydc-agent-empty' });
         const jobCard = el('section', { class: 'cydc-job', dataset: { ccJob: '' }, hidden: true });
         const attachmentsRow = el('div', { class: 'cydc-attachments', hidden: true });
-        const input = el('textarea', { class: 'cydc-input cydc-agent-input', rows: '3', placeholder: t('cyd_creator.agent.placeholder'), 'aria-label': t('cyd_creator.agent.placeholder'), dataset: { ccAgentInput: '' } });
-        const generateBtn = el('button', { type: 'button', class: 'cydc-btn cydc-btn--ghost', dataset: { ccAgentAction: 'generate' }, text: t('cyd_creator.agent.generate_code'), title: t('cyd_creator.agent.generate_code_hint') });
-        const sendBtn = el('button', { type: 'submit', class: 'cydc-btn cydc-btn--primary', dataset: { ccAgentAction: 'send' }, text: t('cyd_creator.agent.send'), title: t('cyd_creator.agent.send') + ' (Ctrl+Enter)' });
+        const input = el('textarea', { class: 'cydc-input cydc-agent-input', rows: '2', placeholder: t('cyd_creator.agent.placeholder'), 'aria-label': t('cyd_creator.agent.placeholder'), dataset: { ccAgentInput: '' } });
+        const generateBtn = P.ui.button({ label: t('cyd_creator.agent.generate_code'), icon: 'code', kind: 'ghost', small: true, cls: 'cydc-generate', dataset: { ccAgentAction: 'generate' }, attrs: { title: t('cyd_creator.agent.generate_code_hint') } });
+        const sendBtn = P.ui.iconButton({ label: t('cyd_creator.agent.send'), icon: 'send', cls: 'cydc-send', dataset: { ccAgentAction: 'send' }, attrs: { type: 'submit', title: t('cyd_creator.agent.send') + ' (Ctrl+Enter)' } });
         const micBtn = window.AuraDictation ? window.AuraDictation.createButton({ target: '[data-cc-agent-input]', scope: '[data-cc-composer]' }) : null;
-        const composerHint = el('p', { class: 'cydc-form-help', dataset: { ccComposerHint: '' }, hidden: true });
+        const composerHint = el('p', { class: 'cydc-composer-hint', dataset: { ccComposerHint: '' }, hidden: true });
+        const keyHint = el('p', { class: 'cydc-composer-hint cydc-composer-keys', text: t('cyd_creator.agent.send_hint') });
         const composer = el('form', { class: 'cydc-agent-composer', dataset: { ccComposer: '' } },
-            attachmentsRow, input, composerHint, el('div', { class: 'cydc-composer-actions' }, generateBtn, el('span', { class: 'cydc-dock-spacer' }), micBtn, sendBtn));
-        // History and job card scroll together (one scroller): the plan card grows with its facts
-        // and keeps its actions in view (sticky), the composer stays below.
+            composerHint, keyHint,
+            el('div', { class: 'cydc-composer-frame' }, attachmentsRow, input,
+                el('div', { class: 'cydc-composer-actions' }, generateBtn, el('span', { class: 'cydc-dock-spacer' }), micBtn, sendBtn)));
+        // History and job card scroll together (one scroller): the plan card grows with its facts,
+        // its actions follow them, and the composer stays below.
         const scroller = el('div', { class: 'cydc-agent-scroll', dataset: { ccAgentScroll: '' } }, emptyNote, log, jobCard);
         const root = el('div', { class: 'cydc-agent', dataset: { ccAgent: '' } },
             el('div', { class: 'cydc-agent-head' }, el('span', { class: 'cydc-agent-title', text: t('cyd_creator.agent.title') }), el('span', { class: 'cydc-dock-spacer' }), revisionsBtn),
             draftBanner, scroller, composer);
+
+        // autosize grows the field with its text where CSS field-sizing is missing.
+        function autosize() {
+            if (typeof CSS !== 'undefined' && CSS.supports && CSS.supports('field-sizing', 'content')) return;
+            input.style.height = 'auto';
+            if (input.scrollHeight) input.style.height = input.scrollHeight + 'px';
+        }
+
+        function useExample(text) {
+            if (inst.readonly) return;
+            input.value = text;
+            autosize();
+            input.focus();
+            if (input.setSelectionRange) input.setSelectionRange(text.length, text.length);
+        }
 
         // ── history ──
         // serverText shows a server-written line (job step, system message) in the UI language: the
@@ -115,14 +140,15 @@
             const attachments = Array.isArray(message.attachments) ? message.attachments : [];
             return el('div', { class: 'cydc-msg cydc-msg--' + role + (message.pending ? ' is-pending' : ''), dataset: { ccMessage: message.id, role } },
                 el('div', { class: 'cydc-msg-text', text: role === 'system' ? serverText('cyd_creator.msg.', message) : String(message.text || '') }),
-                attachments.length ? el('div', { class: 'cydc-msg-attachments' }, attachments.map(a => el('span', { class: 'cydc-pill', text: t('cyd_creator.agent.attachment_log', { lines: String(a.text || '').split('\n').length }) }))) : null,
+                attachments.length ? el('div', { class: 'cydc-msg-attachments' }, attachments.map(a => el('span', { class: 'cydc-pill' },
+                    P.ui.icon('attach'), el('span', { text: t('cyd_creator.agent.attachment_log', { lines: String(a.text || '').split('\n').length }) })))) : null,
                 message.created_at ? el('time', { class: 'cydc-msg-time', datetime: message.created_at, text: P.format.time(message.created_at) }) : null);
         }
 
         function stepNode(step) {
             const kind = STEP_ICONS[step.kind] ? step.kind : 'info';
             return el('div', { class: 'cydc-step', dataset: { ccStep: kind } },
-                el('span', { class: 'cydc-step-icon', 'aria-hidden': 'true', text: STEP_ICONS[kind] }),
+                el('span', { class: 'cydc-step-icon', 'aria-hidden': 'true' }, P.ui.icon(STEP_ICONS[kind])),
                 el('span', { class: 'cydc-step-text', text: serverText('cyd_creator.step.', step) }));
         }
 
@@ -219,7 +245,8 @@
             const index = PHASES.indexOf(current);
             return el('ol', { class: 'cydc-phases', 'aria-label': t('cyd_creator.agent.phases') }, PHASES.filter(p => p !== 'repairing' || job.phase === 'repairing' || Number(job.repair_attempt) > 0).map(phase => {
                 const pos = PHASES.indexOf(phase);
-                const mode = phase === current ? 'is-current' : (index >= 0 && pos < index ? 'is-done' : '');
+                const stopped = job.status === 'failed' || job.status === 'interrupted';
+                const mode = phase === current ? (stopped ? 'is-current is-failed' : 'is-current') : (index >= 0 && pos < index ? 'is-done' : '');
                 const label = phase === 'repairing' && Number(job.repair_attempt) > 0
                     ? t('cyd_creator.agent.repair_attempt', { n: job.repair_attempt })
                     : t('cyd_creator.job.phase_' + phase);
@@ -227,38 +254,48 @@
             }));
         }
 
+        // fact is one definition row of the plan: an icon, the term and its value (a list as items).
+        function fact(icon, termKey, value) {
+            const list = Array.isArray(value);
+            return el('div', { class: 'cydc-fact' }, P.ui.icon(icon),
+                el('dt', { text: t(termKey) }),
+                el('dd', list ? { class: 'cydc-fact-list' } : {}, list ? value.map(v => el('span', { class: 'cydc-fact-item', text: v })) : String(value)));
+        }
+
         function planCard(job) {
             const plan = job.plan || {};
+            const libraries = (plan.libraries || []).map(id => {
+                const lib = ((inst.caps && inst.caps.libraries) || []).find(l => l.id === id);
+                return lib ? lib.name : id;
+            });
             const rows = [
-                ['cyd_creator.agent.plan_screens', (plan.screens || []).join(', ')],
-                ['cyd_creator.agent.plan_widgets', (plan.widgets || []).join(', ')],
-                ['cyd_creator.agent.plan_data', (plan.data_sources || []).join(', ')],
-                ['cyd_creator.agent.plan_wifi', plan.wifi ? t('cyd_creator.agent.wifi_' + plan.wifi) : ''],
-                ['cyd_creator.agent.plan_link', t(plan.aurago_link ? 'cyd_creator.app.yes' : 'cyd_creator.app.no')],
-                ['cyd_creator.agent.plan_libraries', (plan.libraries || []).map(id => {
-                    const lib = ((inst.caps && inst.caps.libraries) || []).find(l => l.id === id);
-                    return lib ? lib.name : id;
-                }).join(', ')]
-            ].filter(row => row[1]);
+                ['screens', 'cyd_creator.agent.plan_screens', plan.screens || []],
+                ['layers', 'cyd_creator.agent.plan_widgets', plan.widgets || []],
+                ['activity', 'cyd_creator.agent.plan_data', plan.data_sources || []],
+                ['wifi', 'cyd_creator.agent.plan_wifi', plan.wifi ? t('cyd_creator.agent.wifi_' + plan.wifi) : ''],
+                ['plug', 'cyd_creator.agent.plan_link', t(plan.aurago_link ? 'cyd_creator.app.yes' : 'cyd_creator.app.no')],
+                ['file-config', 'cyd_creator.agent.plan_libraries', libraries]
+            ].filter(row => row[2] && row[2].length);
             // The edited description survives re-renders (opening/closing the box, a finished request).
             const replanInput = el('textarea', { class: 'cydc-input', rows: '4', 'aria-label': t('cyd_creator.agent.replan_label'), dataset: { ccReplanInput: '' }, onInput: () => { state.replanText = replanInput.value; } });
             replanInput.value = state.replanText == null ? lastUserPrompt(job.id) : state.replanText;
             // Confirm and re-plan change the project and wait for one answer; Cancel stays usable for
             // read-only viewers (the server allows the cancel routes in read-only mode).
             const disabled = inst.readonly || state.confirming;
+            // While the description box is open, "Plan again" is the one primary action.
             const replanBox = el('div', { class: 'cydc-replan', hidden: !state.replanOpen },
-                el('label', { class: 'cydc-form-field' }, el('span', { text: t('cyd_creator.agent.replan_label') }), replanInput),
-                el('div', { class: 'cydc-composer-actions cydc-dictate-row' }, window.AuraDictation ? window.AuraDictation.createButton({ target: '[data-cc-replan-input]', scope: '.cydc-replan', disabled }) : null,
-                    el('button', { type: 'button', class: 'cydc-btn cydc-btn--primary', dataset: { ccAgentAction: 'replan-send' }, disabled, text: t('cyd_creator.agent.replan_send'), onClick: () => replan(replanInput) })));
+                el('label', { class: 'cydc-form-field' }, el('span', { class: 'cydc-form-label', text: t('cyd_creator.agent.replan_label') }), replanInput),
+                el('div', { class: 'cydc-dictate-row' }, window.AuraDictation ? window.AuraDictation.createButton({ target: '[data-cc-replan-input]', scope: '.cydc-replan', disabled }) : null,
+                    P.ui.button({ label: t('cyd_creator.agent.replan_send'), icon: 'sparkles', kind: 'primary', dataset: { ccAgentAction: 'replan-send' }, attrs: { disabled, onClick: () => replan(replanInput) } })));
             return el('article', { class: 'cydc-plan-card', dataset: { ccPlan: job.id } },
                 el('h3', { text: t('cyd_creator.agent.plan_title') }),
                 plan.summary ? el('p', { class: 'cydc-plan-summary', text: plan.summary }) : null,
-                el('dl', { class: 'cydc-plan-facts' }, rows.map(row => [el('dt', { text: t(row[0]) }), el('dd', { text: row[1] })])),
+                el('dl', { class: 'cydc-plan-facts' }, rows.map(row => fact(row[0], row[1], row[2]))),
                 el('p', { class: 'cydc-form-help', text: t('cyd_creator.agent.plan_hint') }),
                 el('div', { class: 'cydc-plan-actions' },
-                    el('button', { type: 'button', class: 'cydc-btn cydc-btn--primary', dataset: { ccAgentAction: 'confirm' }, disabled, text: t('cyd_creator.agent.plan_confirm'), onClick: () => confirmJob('') }),
-                    el('button', { type: 'button', class: 'cydc-btn', dataset: { ccAgentAction: 'replan' }, disabled, 'aria-expanded': state.replanOpen ? 'true' : 'false', text: t('cyd_creator.agent.plan_replan'), onClick: () => { state.replanOpen = !state.replanOpen; renderJob(); } }),
-                    el('button', { type: 'button', class: 'cydc-btn cydc-btn--ghost', dataset: { ccAgentAction: 'cancel' }, text: t('cyd_creator.agent.cancel'), onClick: cancelJob })),
+                    P.ui.button({ label: t('cyd_creator.agent.plan_confirm'), icon: 'hammer', kind: state.replanOpen ? '' : 'primary', cls: 'cydc-plan-confirm', dataset: { ccAgentAction: 'confirm' }, attrs: { disabled, onClick: () => confirmJob('') } }),
+                    P.ui.button({ label: t('cyd_creator.agent.plan_replan'), icon: 'edit', dataset: { ccAgentAction: 'replan' }, attrs: { disabled, 'aria-expanded': state.replanOpen ? 'true' : 'false', onClick: () => { state.replanOpen = !state.replanOpen; renderJob(); } } }),
+                    P.ui.button({ label: t('cyd_creator.agent.cancel'), kind: 'ghost', dataset: { ccAgentAction: 'cancel' }, attrs: { onClick: cancelJob } })),
                 replanBox);
         }
 
@@ -333,6 +370,12 @@
             renderDraft();
         }
 
+        function jobMark(status) {
+            const name = JOB_ICONS[status];
+            return el('span', { class: 'cydc-job-mark', 'aria-hidden': 'true', dataset: { status } },
+                name ? P.ui.icon(name) : el('span', { class: 'cydc-spinner' }));
+        }
+
         function drawJob() {
             const job = state.job;
             if (!job || (!isActive(job) && job.status !== 'failed' && job.status !== 'interrupted')) {
@@ -341,20 +384,22 @@
             } else {
                 jobCard.hidden = false;
                 const statusText = t('cyd_creator.job.status_' + job.status);
+                const stopped = job.status === 'failed' || job.status === 'interrupted';
                 const error = job.error_code || job.error_message
-                    ? el('p', { class: 'cydc-job-error', role: 'alert', text: jobError(job) })
+                    ? el('div', { class: 'cydc-job-error', role: 'alert' }, el('span', { text: jobError(job) }), P.ui.icon('error'))
                     : null;
                 // replaceChildren turns null into the text "null": pass real nodes only.
                 jobCard.replaceChildren(...[
                     el('div', { class: 'cydc-job-head' },
+                        jobMark(job.status),
                         el('span', { class: 'cydc-job-status', dataset: { status: job.status }, text: statusText }),
-                        el('span', { class: 'cydc-job-elapsed', dataset: { ccJobElapsed: '' }, text: elapsed(job) }),
-                        el('span', { class: 'cydc-dock-spacer' }),
-                        isActive(job) && job.status !== 'awaiting_confirmation'
-                            ? el('button', { type: 'button', class: 'cydc-btn cydc-btn--small cydc-btn--ghost', dataset: { ccAgentAction: 'cancel' }, text: t('cyd_creator.agent.cancel'), onClick: cancelJob })
-                            : null),
+                        el('span', { class: 'cydc-job-elapsed', dataset: { ccJobElapsed: '' }, text: elapsed(job) })),
                     job.status === 'awaiting_confirmation' ? planCard(job) : phaseList(job),
-                    error].filter(Boolean));
+                    isActive(job) && job.status !== 'awaiting_confirmation'
+                        ? el('div', { class: 'cydc-job-foot' }, P.ui.button({ label: t('cyd_creator.agent.cancel'), icon: 'close', kind: 'ghost', small: true, cls: 'cydc-job-cancel', dataset: { ccAgentAction: 'cancel' }, attrs: { onClick: cancelJob } }))
+                        : null,
+                    error,
+                    stopped ? el('p', { class: 'cydc-form-help cydc-job-next', text: t('cyd_creator.agent.failed_hint') }) : null].filter(Boolean));
             }
         }
 
@@ -392,17 +437,23 @@
             generateBtn.disabled = blocked;
             let hintText = '';
             if (inst.readonly) hintText = t('cyd_creator.app.readonly_hint');
-            else if (active) hintText = t('cyd_creator.agent.busy_hint');
+            else if (active) hintText = t(state.job.status === 'awaiting_confirmation' ? 'cyd_creator.agent.composer_plan_hint' : 'cyd_creator.agent.busy_hint');
             composerHint.textContent = hintText;
             composerHint.hidden = !hintText;
+            keyHint.hidden = !!hintText;
+            examples.hidden = inst.readonly;
+            P.ui.setBusy(sendBtn, state.sending);
+            autosize();
         }
 
         function renderAttachment() {
             if (!state.attachment) { attachmentsRow.hidden = true; attachmentsRow.replaceChildren(); return; }
             attachmentsRow.hidden = false;
+            const remove = t('cyd_creator.agent.attachment_remove');
             attachmentsRow.replaceChildren(el('span', { class: 'cydc-pill', dataset: { ccAttachment: 'log' } },
+                P.ui.icon('attach'),
                 el('span', { text: t('cyd_creator.agent.attachment_log', { lines: state.attachment.split('\n').length }) }),
-                el('button', { type: 'button', class: 'cydc-pill-remove', 'aria-label': t('cyd_creator.agent.attachment_remove'), title: t('cyd_creator.agent.attachment_remove'), text: '×', onClick: () => { state.attachment = ''; renderAttachment(); } })));
+                el('button', { type: 'button', class: 'cydc-pill-remove', 'aria-label': remove, title: remove, onClick: () => { state.attachment = ''; renderAttachment(); } }, P.ui.icon('close'))));
         }
 
         async function startJob(body) {
@@ -515,16 +566,20 @@
         function diffNode(file) {
             const lines = String(file.diff || '').split('\n');
             return el('section', { class: 'cydc-diff-file' },
-                el('h4', {}, el('span', { text: file.path }), el('span', { class: 'cydc-tag', dataset: { tone: file.status === 'deleted' ? 'danger' : (file.status === 'added' ? 'ok' : 'accent') }, text: t('cyd_creator.revisions.status_' + file.status) })),
+                el('h4', {}, P.ui.icon('file-code'), el('span', { class: 'cydc-diff-path', text: file.path }), el('span', { class: 'cydc-tag', dataset: { tone: file.status === 'deleted' ? 'danger' : (file.status === 'added' ? 'ok' : 'accent') }, text: t('cyd_creator.revisions.status_' + file.status) })),
                 el('pre', { class: 'cydc-diff' }, lines.map(line => el('span', {
                     class: line.startsWith('+') ? 'is-add' : (line.startsWith('-') ? 'is-del' : (line.startsWith('@@') ? 'is-hunk' : '')),
                     text: line + '\n'
                 }))));
         }
 
+        function loadingNode(tag) {
+            return el(tag, { class: 'cydc-loading' }, el('span', { class: 'cydc-spinner', 'aria-hidden': 'true' }), el('span', { text: t('cyd_creator.app.loading') }));
+        }
+
         async function openRevisions() {
-            const list = el('ul', { class: 'cydc-rev-list', dataset: { ccRevisions: '' } }, el('li', { class: 'cydc-empty', text: t('cyd_creator.app.loading') }));
-            const detail = el('div', { class: 'cydc-rev-detail', dataset: { ccRevisionDiff: '' } }, el('p', { class: 'cydc-empty', text: t('cyd_creator.revisions.pick') }));
+            const list = el('ul', { class: 'cydc-rev-list', dataset: { ccRevisions: '' } }, loadingNode('li'));
+            const detail = el('div', { class: 'cydc-rev-detail', dataset: { ccRevisionDiff: '' } }, P.ui.empty({ icon: 'history', text: t('cyd_creator.revisions.pick') }));
             let selected = null;
             let token = 0;
             let restoreBtn = null;
@@ -537,7 +592,7 @@
             }
             const d = P.dialog.open(inst.root, {
                 title: t('cyd_creator.revisions.title'),
-                className: 'cydc-dialog--wide',
+                className: 'cydc-dialog--wide cydc-revisions-dialog',
                 body: el('div', { class: 'cydc-rev' }, list, detail),
                 actions: [{ id: 'close', label: t('cyd_creator.app.close') }, { id: 'restore', label: t('cyd_creator.revisions.restore'), kind: 'danger', disabled: true }],
                 owner: b,
@@ -575,27 +630,28 @@
             try {
                 const revisions = await inst.api.listRevisions(inst.projectId);
                 if (d.closed) return;
-                if (!revisions.length) { list.replaceChildren(el('li', { class: 'cydc-empty', text: t('cyd_creator.revisions.none') })); return; }
+                if (!revisions.length) { list.replaceChildren(el('li', { class: 'cydc-rev-none' }, P.ui.empty({ icon: 'history', title: t('cyd_creator.revisions.none') }))); return; }
                 list.replaceChildren(...revisions.map(rev => {
                     const button = el('button', { type: 'button', class: 'cydc-rev-item', dataset: { ccRevision: rev.id } },
                         el('span', { class: 'cydc-rev-label', text: rev.label || t('cyd_creator.revisions.reason_' + rev.reason) }),
-                        el('span', { class: 'cydc-tag', text: t('cyd_creator.revisions.reason_' + rev.reason) }),
-                        el('time', { datetime: rev.created_at, text: P.format.time(rev.created_at) }));
+                        el('span', { class: 'cydc-rev-meta' },
+                            el('span', { class: 'cydc-tag', text: t('cyd_creator.revisions.reason_' + rev.reason) }),
+                            el('time', { datetime: rev.created_at, text: P.format.time(rev.created_at) })));
                     button.addEventListener('click', async () => {
                         selected = rev;
                         list.querySelectorAll('[data-cc-revision]').forEach(node => node.setAttribute('aria-pressed', node === button ? 'true' : 'false'));
                         syncRestore();
                         const mine = ++token;
-                        detail.replaceChildren(el('p', { class: 'cydc-empty', text: t('cyd_creator.app.loading') }));
+                        detail.replaceChildren(loadingNode('p'));
                         try {
                             const diff = await inst.api.revisionDiff(rev.id);
                             if (mine !== token || d.closed) return;
                             const files = Array.isArray(diff.files) ? diff.files : [];
                             detail.replaceChildren(
-                                el('p', { class: 'cydc-rev-layout', text: t(diff.layout_changed ? 'cyd_creator.revisions.layout_changed' : 'cyd_creator.revisions.layout_same') }),
-                                ...(files.length ? files.map(diffNode) : [el('p', { class: 'cydc-empty', text: t('cyd_creator.revisions.no_file_changes') })]));
+                                P.ui.callout({ tone: diff.layout_changed ? 'info' : 'ok', icon: diff.layout_changed ? 'layout-design' : 'check', cls: 'cydc-rev-layout', text: t(diff.layout_changed ? 'cyd_creator.revisions.layout_changed' : 'cyd_creator.revisions.layout_same') }),
+                                ...(files.length ? files.map(diffNode) : [P.ui.empty({ icon: 'check', text: t('cyd_creator.revisions.no_file_changes') })]));
                         } catch (err) {
-                            if (mine === token && !d.closed) detail.replaceChildren(el('p', { class: 'cydc-dialog-error', text: P.errors.message(t, err) }));
+                            if (mine === token && !d.closed) detail.replaceChildren(P.ui.callout({ tone: 'danger', text: P.errors.message(t, err), role: 'alert' }));
                         }
                     });
                     return el('li', {}, button);
@@ -629,6 +685,7 @@
         b.on(input, 'keydown', event => {
             if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); send('change'); }
         });
+        b.on(input, 'input', autosize);
         b.on(generateBtn, 'click', () => send('generate_code'));
         b.on(revisionsBtn, 'click', openRevisions);
         b.on(resumeBtn, 'click', resumeDraft);

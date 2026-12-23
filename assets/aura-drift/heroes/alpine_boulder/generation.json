@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "model": "alpine_boulder",
+  "date": "2026-12-21",
+  "reference": {
+    "file": "reference.png",
+    "sha256": "6385e7491fc78a198a0b886fdab3f6f6683c9ef2c39b33a7677dfcdf94433dc0",
+    "prompt_file": "reference-prompt.txt",
+    "prompt_sha256": "73f1e7858f58877055c0c4363f6c2de125278ce5f4779ff4d07fa305e92dbf2d",
+    "generator": "Codex CLI built-in image generation (one image per prompt)",
+    "prepared_by": "assets/aura-drift/flora/prepare_reference.py"
+  },
+  "tripo": {
+    "tool": "tripo_image_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "geometry_quality": "detailed",
+    "quad": false,
+    "face_limit": 60000,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "delight": false,
+    "state": "success",
+    "task_id": "01a29ada-a556-7ce3-9378-d8bf44ef8d1a",
+    "model_id": "01a29adc-c3bf-720f-9214-8d1d9bd6a274",
+    "raw_mesh_sha256": "9156f79aae44957165a85661c44724b61e511178a2a808fffc62d2e4c2e6c278",
+    "_note": "The raw mesh is the signed Tripo download; it stays outside the repository.",
+    "terms": "The mesh was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/aura-drift/heroes/build.py",
+    "roster": {
+      "biomes": [
+        "alpine"
+      ],
+      "height": 3.6,
+      "triangles": 6000,
+      "far_triangles": 900,
+      "base_px": 1024,
+      "normal_px": 1024,
+      "far_px": 256,
+      "roughness": 0.86,
+      "metallic": 0.0
+    }
+  }
+}

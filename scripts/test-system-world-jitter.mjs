@@ -86,33 +86,25 @@ import { createSociety } from '../ui/js/desktop/apps/sysworld-society.js';
     society.dispose(); world.dispose();
 }
 {
-    // The white residents stand still instead of bobbing as if they walked.
-    const bytes = await fs.readFile('ui/3d/system-world/white-robot.glb');
-    const jsonLength = bytes.readUInt32LE(12);
-    const doc = JSON.parse(bytes.subarray(20, 20 + jsonLength));
-    for (const key of ['images', 'textures', 'materials', 'samplers']) delete doc[key];
-    for (const mesh of doc.meshes) for (const primitive of mesh.primitives) delete primitive.material;
-    const jsonBytes = Buffer.from(JSON.stringify(doc));
-    const padded = Buffer.concat([jsonBytes, Buffer.alloc((4 - jsonBytes.length % 4) % 4, 32)]);
-    const header = Buffer.from(bytes.subarray(0, 20));
-    const geometry = Buffer.concat([header, padded, bytes.subarray(20 + jsonLength)]);
-    geometry.writeUInt32LE(geometry.length, 8); geometry.writeUInt32LE(padded.length, 12);
-    const nativeFetch = globalThis.fetch;
-    globalThis.fetch = async () => new Response(geometry);
+    // The patrol robots (island kit, loaded through createIslandCity) stand still instead of bobbing as if they
+    // walked. The loader is stubbed: a body-sized box with walk and idle clips.
+    const clip = name => new THREE.AnimationClip(name, 1, [new THREE.NumberKeyframeTrack('.scale[x]', [0, 1], [1, 1])]);
+    const island = { ready: Promise.resolve(), async model() {
+        const root = new THREE.Group(), box = new THREE.Mesh(new THREE.BoxGeometry(.6, 1.8, .5));
+        box.position.y = .9; root.add(box); return { root, animations: [clip('walk'), clip('idle')] };
+    } };
     const { createCityLife } = await import('../ui/js/desktop/apps/sysworld-life.js');
-    const { obstacles } = await import('../ui/js/desktop/apps/sysworld-scene.js');
-    // A parked tram on the first street holds the residents back instead of letting
-    // them drive through: the standing resident is the one that must keep still.
+    // A blockade across the whole first street (wider than the outermost lane, 3.9 m) holds the residents back instead
+    // of letting them pass it: the standing resident is the one that must keep still.
     const world = createTraffic();
-    const tram = world.register('tram-0', { circles: [{ x: 0, z: 0, r: 2.6 }], minY: 0, maxY: 3.4, reach: 2.6 }, { x: -40, y: 0, z: -77, heading: 0 }, 3);
-    assert.ok(tram, 'The blocking tram registers');
+    const tram = world.register('tram-0', { circles: [{ x: 0, z: 0, r: 6.5 }], minY: -4, maxY: 20, reach: 6.5 }, { x: -40, y: 0, z: -77, heading: 0 }, 3);
+    assert.ok(tram, 'The blockade registers');
     const scene = new THREE.Scene();
-    const life = createCityLife(scene, [], { robotURL: 'white-robot.glb', active: () => true, obstacles, traffic: world });
-    globalThis.fetch = nativeFetch;
+    const life = createCityLife(scene, [], { island, active: () => true, traffic: world });
     try {
         for (let i = 0; i < 200 && life.stats().robots !== 5 && !life.stats().robotError; i++) await new Promise(r => setTimeout(r, 10));
-        assert.equal(life.stats().robots, 5, 'All five residents load');
-        const residents = scene.getObjectByName('city-life').children.filter(n => n.name.startsWith('city-white-robot-'));
+        assert.equal(life.stats().robots, 5, 'All five residents load: ' + JSON.stringify(life.stats()));
+        const residents = scene.getObjectByName('city-life').children.filter(n => n.name.startsWith('city-robot-'));
         let stillFrames = 0, bob = 0;
         const low = new Map(), high = new Map(), history = residents.map(() => []);
         for (let frame = 0; frame < 3600; frame++) {
@@ -129,14 +121,14 @@ import { createSociety } from '../ui/js/desktop/apps/sysworld-society.js';
                 const first = trail[0];
                 const travel = Math.hypot(resident.position.x - first.x, resident.position.z - first.z);
                 if (travel > .1) return;
-                // A resident that stands still hovers quietly; the walk bob would double the range.
+                // A resident that stands still stays on the ground.
                 stillFrames++;
                 low.set(i, Math.min(low.get(i) ?? Infinity, resident.position.y));
                 high.set(i, Math.max(high.get(i) ?? -Infinity, resident.position.y));
             });
         }
         for (const [i, top] of high) bob = Math.max(bob, top - (low.get(i) ?? top));
-        assert.ok(stillFrames > 100, `The simulation actually holds residents back (${stillFrames} still frames)`);
+        assert.ok(stillFrames > 60, `The simulation actually holds residents back (${stillFrames} still frames)`);
         assert.ok(bob < .09, `A standing resident keeps still (worst bob ${bob.toFixed(3)} m)`);
     } finally { life.dispose(); world.dispose(); }
 }

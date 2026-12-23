@@ -26,7 +26,7 @@ func TestNewProjectCanonicalJSON(t *testing.T) {
 	}
 	want := `{
   "format": 1,
-  "template_version": "1.0.0",
+  "template_version": "` + TemplateVersion + `",
   "name": "Wetterstation",
   "board": "esp32-2432s028r",
   "orientation": "landscape",

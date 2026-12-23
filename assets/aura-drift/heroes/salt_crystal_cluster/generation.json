@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "model": "salt_crystal_cluster",
+  "date": "2026-12-21",
+  "reference": {
+    "file": "reference.png",
+    "sha256": "acae6aa5d4f9322b75c3fe174763cf9f86437a639b7aa37b5eb52f9719250128",
+    "prompt_file": "reference-prompt.txt",
+    "prompt_sha256": "5679a269bcca3a9587f196e32ecd8f4468c28ddb98fc39e1ed0253f8c9551164",
+    "generator": "Codex CLI built-in image generation (one image per prompt)",
+    "prepared_by": "assets/aura-drift/flora/prepare_reference.py"
+  },
+  "tripo": {
+    "tool": "tripo_image_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "geometry_quality": "detailed",
+    "quad": false,
+    "face_limit": 60000,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "delight": false,
+    "state": "success",
+    "task_id": "01a29adb-971a-7104-b862-af8c4342084c",
+    "model_id": "01a29add-bd2f-7365-a337-070b38c2a4e6",
+    "raw_mesh_sha256": "a77f7ee29af3ff054518f00292f6a04936ef268e28bd13ab7df2fd73e6b626ae",
+    "_note": "The raw mesh is the signed Tripo download; it stays outside the repository.",
+    "terms": "The mesh was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/aura-drift/heroes/build.py",
+    "roster": {
+      "biomes": [
+        "salt"
+      ],
+      "height": 3.0,
+      "triangles": 7000,
+      "far_triangles": 1100,
+      "base_px": 1024,
+      "normal_px": 1024,
+      "far_px": 256,
+      "roughness": 0.14,
+      "metallic": 0.0
+    }
+  }
+}

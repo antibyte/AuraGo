@@ -165,6 +165,17 @@ func TestGameMakerStudioLayoutBrowser(t *testing.T) {
 	send(41, "job_status", map[string]any{"status": "failed", "error": "build failed: src/main.ts:12: Unexpected end of file"})
 	page.MustWait(`()=>document.querySelector('[data-gm-drift]').hidden&&document.querySelector('[data-gm-drift-hint]').hidden`)
 
+	// Older jobs only have the technical error. New jobs carry a stable code.
+	for i, failure := range []struct{ code, detail string }{
+		{"internal", "Game Maker agent loop: model stream stalled for 2m0s: context deadline exceeded"},
+		{"stream_idle_timeout", "Provider stopped sending data"},
+	} {
+		send(42+i, "job_status", map[string]any{"status": "failed", "error_code": failure.code, "error": failure.detail})
+		page.MustWait(`detail=>document.querySelector('.gm-result-details p')?.textContent===detail`, failure.detail)
+		check("stalled stream: "+failure.code, `()=>{const card=document.querySelector('.gm-result-card.is-error');return card.querySelector('.gm-result-hint').textContent===fixtureLang['game_maker.failure_hint_stream_idle_timeout']&&!card.querySelector('details').open&&!!card.querySelector('[data-gm-retry]')&&!!card.querySelector('[data-gm-retry-model]')}`)
+	}
+	snapshot("studio-03b-stalled")
+
 	page.MustElement(`[data-gm-action="new"]`).MustClick()
 	page.MustWait(`()=>!!document.querySelector('[data-gm-create]')`)
 	dialog := `()=>{const s=document.querySelector('.gm-studio').getBoundingClientRect(),modal=document.querySelector('.gm-create-modal'),m=modal.getBoundingClientRect(),submit=modal.querySelector('footer .gm-primary').getBoundingClientRect(),close=modal.querySelector('header [data-modal-close]').getBoundingClientRect();

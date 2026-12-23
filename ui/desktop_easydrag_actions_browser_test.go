@@ -61,10 +61,10 @@ const easyDragActionsHelper = `()=>{
 		},
 		header(){
 			const ids={test:'flow.test',cancel:'flow.stop',publish:'flow.publish','run-now':'flow.run_now',active:'flow.active'};
-			document.querySelectorAll('.ed-head [data-ed-cmd]').forEach(b=>{
+			document.querySelectorAll('.ed-head [data-ed-cmd], .ed-dock [data-ed-cmd]').forEach(b=>{
 				const id=ids[b.dataset.edCmd];
 				if(!id||b.hidden||!b.getClientRects().length)return;
-				const label=strip(b.textContent);
+				const label=strip((b.querySelector('.ed-dock-label')||b).textContent);
 				push('header',rowOf(id),label,titleKeys(b.title,label),b.getAttribute('aria-disabled')!=='true'&&!b.disabled,b.getAttribute('aria-description'));
 			});
 			document.querySelectorAll('.ed-head [data-ed-history]').forEach(b=>{

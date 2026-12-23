@@ -20,6 +20,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -152,7 +153,7 @@ func TestValidateSafeUPnPLocation(t *testing.T) {
 	if ip, ok := validateSafeUPnPLocation(mustURL("http://192.168.178.1:49000/igddesc.xml"), false); !ok || ip != "192.168.178.1" {
 		t.Fatalf("expected private LAN UPnP URL allowed, got (%q, %v)", ip, ok)
 	}
-	for _, bad := range []string{"http://8.8.8.8/desc.xml", "file:///etc/passwd", "http://evil.example/desc.xml", "http://127.0.0.1:8080/x.xml"} {
+	for _, bad := range []string{"http://8.8.8.8/desc.xml", "file:///etc/passwd", "http://evil.example/desc.xml", "http://127.0.0.1:8080/x.xml", "http://admin:admin@192.168.178.1/desc.xml", "http://admin@192.168.178.1/desc.xml", "http://[::ffff:127.0.0.1]/x.xml"} {
 		if _, ok := validateSafeUPnPLocation(mustURL(bad), false); ok {
 			t.Fatalf("expected %q to be rejected", bad)
 		}
@@ -209,6 +210,81 @@ func TestHTTPAndTLSFingerprintingNoRedirectAndBodyCap(t *testing.T) {
 	tInfo := probeTLS(t.Context(), tu.Hostname(), tPort)
 	if tInfo == nil || tInfo.SubjectCN != "lab.local" || !tInfo.SelfSigned || !tInfo.Expired || !slices.Contains(tInfo.SANs, "pve.local") {
 		t.Fatalf("probeTLS = %+v", tInfo)
+	}
+}
+
+func TestRadarHTTPClientsDoNotFollowRedirects(t *testing.T) {
+	t.Parallel()
+
+	var followed atomic.Int32
+	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		followed.Add(1)
+	}))
+	defer target.Close()
+
+	headers := make(chan http.Header, 2)
+	redirector := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		headers <- r.Header.Clone()
+		w.Header().Set("Location", target.URL)
+		w.WriteHeader(http.StatusFound)
+	}))
+	defer redirector.Close()
+
+	u := mustURL(redirector.URL)
+	port, _ := strconv.Atoi(u.Port())
+	info := probeHTTP(t.Context(), u.Hostname(), port, "http")
+	if info == nil || info.StatusCode != http.StatusFound || info.RedirectLocation == "" {
+		t.Fatalf("probeHTTP = %+v", info)
+	}
+	if root := fetchSafeUPnPRoot(t.Context(), newUPnPDescriptionClient(), u); root != nil {
+		t.Fatalf("fetchSafeUPnPRoot followed or accepted a redirect: %+v", root)
+	}
+	if n := followed.Load(); n != 0 {
+		t.Fatalf("redirect target was requested %d times", n)
+	}
+	if len(headers) != 2 {
+		t.Fatalf("redirecting server received %d requests, want 2", len(headers))
+	}
+	for range 2 {
+		h := <-headers
+		if h.Get("Authorization") != "" || h.Get("Cookie") != "" {
+			t.Fatalf("request carried credentials: %v", h)
+		}
+	}
+}
+
+func TestRadarHTTPBodyCaps(t *testing.T) {
+	t.Parallel()
+
+	const desc = `<root xmlns="urn:schemas-upnp-org:device-1-0"><device><friendlyName>Test Box</friendlyName></device></root>`
+	padded := strings.Replace(desc, "<device>", "<!--"+strings.Repeat("a", maxUPnPDescBytes)+"--><device>", 1)
+	lateTitle := strings.Repeat("a", maxHTTPProbeBytes) + "<title>Too Late</title>"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/small.xml":
+			_, _ = w.Write([]byte(desc))
+		case "/huge.xml":
+			_, _ = w.Write([]byte(padded))
+		default:
+			_, _ = w.Write([]byte(lateTitle))
+		}
+	}))
+	defer srv.Close()
+
+	u := mustURL(srv.URL)
+	port, _ := strconv.Atoi(u.Port())
+	info := probeHTTP(t.Context(), u.Hostname(), port, "http")
+	if info == nil || info.Title != "" {
+		t.Fatalf("probeHTTP read past the body cap: %+v", info)
+	}
+
+	client := newUPnPDescriptionClient()
+	root := fetchSafeUPnPRoot(t.Context(), client, mustURL(srv.URL+"/small.xml"))
+	if root == nil || root.Device.FriendlyName != "Test Box" {
+		t.Fatalf("fetchSafeUPnPRoot small = %+v", root)
+	}
+	if big := fetchSafeUPnPRoot(t.Context(), client, mustURL(srv.URL+"/huge.xml")); big != nil {
+		t.Fatalf("fetchSafeUPnPRoot read past the body cap: %+v", big)
 	}
 }
 

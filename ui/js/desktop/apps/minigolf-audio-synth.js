@@ -396,6 +396,7 @@ export function createAmbience(ctx, destination, world, { random = Math.random }
   let phase = 0;
   let nodes = [];
   let out = null;
+  let bed = null;
   const timers = new Set();
   const live = new Set();
 
@@ -432,7 +433,7 @@ export function createAmbience(ctx, destination, world, { random = Math.random }
     out = gainOf(ctx, 0);
     out.gain.linearRampToValueAtTime(1, now + 1.2);
     out.connect(destination);
-    const bed = gainOf(ctx, spec.level);
+    bed = gainOf(ctx, spec.level);
     bed.connect(out);
     nodes = [out, bed, ...spec.bed(ctx, bed)];
     for (const node of nodes) node.start?.(now);
@@ -458,5 +459,13 @@ export function createAmbience(ctx, destination, world, { random = Math.random }
     setTimeout(finish, fade * 1000 + 60);
   }
 
-  return { start, stop };
+  // A recorded bed took over the continuous part: keep `share` of the synthesized one. The sparse events stay.
+  function under(share, seconds = 1.5) {
+    if (phase !== 1 || !bed) return;
+    const now = ctx.currentTime;
+    bed.gain.setValueAtTime(spec.level, now);
+    bed.gain.linearRampToValueAtTime(spec.level * share, now + seconds);
+  }
+
+  return { start, stop, under };
 }
