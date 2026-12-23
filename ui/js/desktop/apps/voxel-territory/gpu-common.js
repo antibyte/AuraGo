@@ -13,7 +13,8 @@ struct Frame {
     // air: sky scale, fog scale, exposure bias, saturation. look and oldLook: view to world.
     still: mat4x4f, oldStill: mat4x4f, look: mat4x4f,
     ray: vec4f, lens: vec4f, glow: vec4f, air: vec4f,
-    oldInverse: mat4x4f, oldLook: mat4x4f
+    // rt: indirect light, reflections, shafts, histories to restart (bit mask).
+    oldInverse: mat4x4f, oldLook: mat4x4f, rt: vec4f
 }
 struct ObjectData { model: mat4x4f, tint: vec4f, params: vec4f, emission: vec4f }
 struct Cloud { center: vec4f, extent: vec4f, params: vec4f }

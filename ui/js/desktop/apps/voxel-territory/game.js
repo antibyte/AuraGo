@@ -629,6 +629,7 @@ export async function mountGame(host, ctx) {
         if (!visible && active) suspend();
         if (visible && !active && (mode === 'menu' || mode === 'result' || mode === 'film')) sound.pause(false);
         active = visible;
+        if (visible) view.refresh(now);
         if (visible && reel && mode === 'film' && view.ready() && now - menuFrame >= 1000 / 24) {
             const dt = menuFrame ? (now - menuFrame) / 1000 : 0;
             menuFrame = now;
