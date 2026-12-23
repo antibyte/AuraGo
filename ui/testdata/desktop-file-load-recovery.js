@@ -131,12 +131,18 @@ async docxBase64 => {
             check(NotesApp.instances.get('recovery').path === chosen, 'Notes Open failed');NotesApp.dispose('recovery');el.remove();
         },
         async codeStudio() {
-            await wait(() => csRoot()?.querySelector('.cs-tree-item'));
-            const id = csState().windowId;
-            localStorage.setItem('aurago.codeStudio.state.v1', JSON.stringify({openTabs: ['/workspace/missing.go', '/workspace/main.go'], activeTabIndex: 0}));
+            await wait(() => csState()?.booted && csRoot().querySelector('.cs-tree-item'));
+            const id = csState().windowId, api = CodeStudioApp.api;
+            await api.writeFile('/workspace/missing.go', 'package main\n');
+            await CodeStudioApp.openFile('/workspace/main.go', true, id);
+            await CodeStudioApp.openFile('/workspace/missing.go', true, id);
+            const remembered = JSON.parse(localStorage.getItem('aurago.codeStudio.state.v2'));
+            check(remembered.openTabs[remembered.activeTabIndex]?.path === '/workspace/missing.go', 'Code Studio did not remember its open files');
+            await api.deletePath('/workspace/missing.go');
             await CodeStudioApp.render(csState().root, id, {...csState().context, path: '/workspace/missing.go'});
-            await wait(() => csRoot()?.querySelector('.cs-tree-item'));
-            check(!csRoot().querySelector('.code-studio-error') && csState().openTabs.some(tab => tab.path === '/workspace/main.go') && !csState().openTabs.some(tab => tab.path === '/workspace/missing.go'), 'Code Studio failed to skip a missing restored tab');
+            await wait(() => csState().booted && csRoot()?.querySelector('.cs-tree-item'));
+            const restored = csState().openTabs.map(tab => tab.path);
+            check(csRoot().dataset.phase === 'ready' && restored.includes('/workspace/main.go') && !restored.includes('/workspace/missing.go'), 'Code Studio failed to skip a missing restored tab: ' + csRoot().dataset.phase + ' ' + restored);
             const creating = CodeStudioApp.command('createNewFile', [], id);
             const form = document.querySelector('.cs-modal-backdrop form');form.elements.value.value = 'recovered.go';form.requestSubmit();await creating;
             check(csState().openTabs.some(tab => tab.path === '/workspace/recovered.go'), 'Code Studio New failed');

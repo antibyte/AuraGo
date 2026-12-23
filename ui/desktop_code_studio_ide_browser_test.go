@@ -45,38 +45,35 @@ func TestDesktopCodeStudioIDEPanelBrowser(t *testing.T) {
 		t.Fatalf("Code Studio did not open: %v", err)
 	}
 
-	// The bottom panel carries the three Visual Studio views and hosts the terminal.
+	// The bottom dock carries the three Visual Studio views and hosts the terminal.
 	check("bottom panel exposes problems, output and terminal", `()=>{
-		const tabs=[...csRoot().querySelectorAll('[data-panel-tab]')].map(b=>b.dataset.panelTab);
+		const tabs=[...csRoot().querySelectorAll('.cs-dock[data-dock="bottom"] [data-dock-tab]')].map(b=>b.dataset.dockTab);
 		return tabs.length===3 && tabs.includes('problems') && tabs.includes('output') && tabs.includes('terminal');
 	}`)
 	check("terminal lives inside the bottom panel", `()=>{
-		const panel=csRoot().querySelector('[data-panel]');
-		return !!panel && !!panel.querySelector('[data-terminal]') && !!panel.querySelector('[data-terminal-screen]');
+		const dock=csRoot().querySelector('.cs-dock[data-dock="bottom"]');
+		return dock.contains(csView('terminal')) && !!csView('terminal').querySelector('[data-terminal-screen]');
 	}`)
 	check("terminal view is the active one on start", `()=>{
-		const tab=csRoot().querySelector('[data-panel-tab="terminal"]');
-		const pane=csRoot().querySelector('[data-panel-pane="terminal"]');
-		return tab.classList.contains('active') && !pane.hidden;
+		return csTab('terminal').getAttribute('aria-selected')==='true' && csShown(csView('terminal'));
 	}`)
 
 	// Switching to the problems view hides the terminal pane.
-	page.MustEval(`()=>{csRoot().querySelector('[data-panel-tab="problems"]').click();}`)
+	page.MustEval(`()=>{csTab('problems').click();}`)
 	check("problems view replaces the terminal view", `()=>{
-		return csRoot().querySelector('[data-panel-tab="problems"]').classList.contains('active')
-			&& !csRoot().querySelector('[data-panel-pane="problems"]').hidden
-			&& csRoot().querySelector('[data-panel-pane="terminal"]').hidden;
+		return csTab('problems').getAttribute('aria-selected')==='true' && csTab('terminal').getAttribute('aria-selected')==='false'
+			&& csShown(csView('problems')) && !csShown(csView('terminal'));
 	}`)
 
 	// Ctrl+Shift+M opens the problems panel from anywhere in the studio.
-	page.MustEval(`()=>{csRoot().querySelector('[data-panel-tab="terminal"]').click();}`)
+	page.MustEval(`()=>{csTab('terminal').click();csDeck().querySelector('[data-command="bottom-dock"]').click();}`)
 	page.MustEval(`async()=>{[...csRoot().querySelectorAll('.cs-tree-item')].find(el=>el.dataset.filePath==='/workspace/main.go').click();await csWait(()=>csRoot().querySelector('.cm-editor'),10000);}`)
 	page.MustEval(`()=>{csRoot().querySelector('.cm-content').focus();csKey(csRoot().querySelector('.cm-content'),{key:'m',ctrlKey:true,shiftKey:true});}`)
-	check("Ctrl+Shift+M focuses the problems panel", `()=>csState().activePanel==='problems' && csState().panelVisible`)
+	check("Ctrl+Shift+M focuses the problems panel", `()=>csRoot().dataset.bottom==='open' && csShown(csView('problems'))`)
 
 	// Running the checks turns the compiler output into problems.
-	if _, err := page.Eval(`async()=>{csRoot().querySelector('[data-panel-action="diagnostics"]').click();await csWait(()=>csState().problems.length>0,10000);}`); err != nil {
-		t.Fatalf("the check run did not report a problem: %v; state=%s", err, page.MustEval(`()=>JSON.stringify({active:csState().activePanel,running:csState().diagnosticsRunning,problems:csState().problems,files:csState().files.map(f=>f.name),tabs:csState().openTabs.map(x=>x.path),status:csRoot().querySelector('[data-statusbar]').textContent})`).Str())
+	if _, err := page.Eval(`async()=>{csRoot().querySelector('[data-view-action="run-checks"]').click();await csWait(()=>csState().problems.length>0,10000);}`); err != nil {
+		t.Fatalf("the check run did not report a problem: %v; state=%s", err, page.MustEval(`()=>JSON.stringify({running:csState().diagnosticsRunning,problems:csState().problems,files:csState().files.map(f=>f.name),tabs:csState().openTabs.map(x=>x.path),status:csRoot().querySelector('[data-statusbar]').textContent})`).Str())
 	}
 	check("the check run reports the compiler error", `()=>{
 		const problems=csState().problems;
@@ -89,20 +86,20 @@ func TestDesktopCodeStudioIDEPanelBrowser(t *testing.T) {
 	}`)
 	snapshot("cs-ide-01-problems")
 	check("the status bar counts the errors", `()=>{
-		const badge=csRoot().querySelector('.cs-status-problems .cs-status-badge.error');
-		return !!badge && badge.textContent.includes('1');
+		const item=csRoot().querySelector('.cs-status-problems');
+		return !!item && item.dataset.csTone==='danger' && item.textContent.includes('1') && csTab('problems').querySelector('.cs-count').textContent==='1';
 	}`)
 	check("the check output lands in the output view", `()=>{
-		csRoot().querySelector('[data-panel-tab="output"]').click();
-		return csRoot().querySelector('[data-output-panel]').textContent.includes('missingSymbol');
+		csTab('output').click();
+		return csShown(csView('output')) && csView('output').textContent.includes('missingSymbol');
 	}`)
 
 	// Clicking a problem jumps to the offending line.
-	page.MustEval(`()=>{csRoot().querySelector('[data-panel-tab="problems"]').click();}`)
+	page.MustEval(`()=>{csTab('problems').click();}`)
 	page.MustEval(`()=>{csRoot().querySelector('.cs-problem').click();}`)
 	check("clicking a problem jumps to its line", `async()=>{
 		await csWait(()=>{
-			const text=csRoot().querySelector('.code-studio-statusbar').textContent;
+			const text=csRoot().querySelector('[data-statusbar]').textContent;
 			return text.includes('6:') || text.includes('Zeile 6');
 		},5000);
 		return true;
@@ -118,9 +115,10 @@ func TestDesktopCodeStudioIDEPanelBrowser(t *testing.T) {
 		return !!widget && !widget.hidden && !!widget.querySelector('[data-find-input]');
 	}`)
 	page.MustEval(`()=>{const input=csRoot().querySelector('[data-find-input]');input.focus();input.value='fmt';input.dispatchEvent(new Event('input',{bubbles:true}));}`)
-	check("the find widget counts the matches", `()=>{
+	// The cursor is on line 6, so the match there counts, not the first one of the file.
+	check("the find widget counts the matches from the cursor on", `()=>{
 		const counter=csRoot().querySelector('[data-find-count]');
-		return !!counter && /1/.test(counter.textContent);
+		return !!counter && /^2\D+2$/.test(counter.textContent.trim());
 	}`)
 	check("the find input keeps the focus while typing", `()=>document.activeElement===csRoot().querySelector('[data-find-input]')`)
 	snapshot("cs-ide-02-find")
@@ -131,8 +129,9 @@ func TestDesktopCodeStudioIDEPanelBrowser(t *testing.T) {
 	check("replace all rewrites the document", `()=>csState().openTabs.some(tab=>tab.content.includes('format.Println'))`)
 
 	// The outline lists the symbols of the active file.
-	page.MustEval(`()=>{csRoot().querySelector('[data-activity="outline"]').click();}`)
+	page.MustEval(`()=>{csRoot().querySelector('[data-activity="search"]').click();csMenuAction('view','outline');}`)
 	check("the outline lists the symbols of the active file", `()=>{
+		if(!csShown(csView('files'))||!csShown(csRoot().querySelector('.cs-outline-name')))return false;
 		const names=[...csRoot().querySelectorAll('.cs-outline-name')].map(el=>el.textContent);
 		return names.includes('main');
 	}`)

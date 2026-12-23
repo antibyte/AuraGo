@@ -107,8 +107,8 @@ func TestDesktopCodeStudioPreviewBrowser(t *testing.T) {
 
 	scenario("open the html file, the eye button appears", `async()=>{
 		await CodeStudioApp.openFile('/workspace/index.html');
-		const eye=await csWait(()=>csRoot().querySelector('[data-breadcrumbs] [data-hp-eye]'),10000);
-		return {ok:eye.getAttribute('aria-pressed')==='false'&&csRoot().dataset.preview==='hidden'};
+		const eye=await csWait(()=>csRoot().querySelector('.cs-tab-bar [data-hp-eye]'),10000);
+		return {ok:eye.getAttribute('aria-pressed')==='false'&&csShown(eye)&&!csShown(csView('preview'))};
 	}`)
 
 	scenario("Ctrl+Shift+V shows the sandboxed preview", `async()=>{
@@ -121,7 +121,7 @@ func TestDesktopCodeStudioPreviewBrowser(t *testing.T) {
 		const sandbox=frame.getAttribute('sandbox');
 		const head=await fetch(frame.src,{method:'HEAD'});
 		const csp=head.headers.get('content-security-policy')||'';
-		return {ok:csRoot().dataset.preview==='visible'&&pane.classList.contains('code-studio-htmlpreview')&&sandbox==='allow-scripts allow-forms allow-modals allow-popups allow-downloads'&&!/allow-same-origin/.test(sandbox)&&/^sandbox /.test(csp)&&!/allow-same-origin/.test(csp)&&frame.getAttribute('src').endsWith('/code-studio-preview/fixture-token/index.html')&&csRoot().querySelector('[data-hp-eye]').getAttribute('aria-pressed')==='true',sandbox,csp,src:frame.getAttribute('src')};
+		return {ok:csShown(csView('preview'))&&csView('preview').contains(pane)&&sandbox==='allow-scripts allow-forms allow-modals allow-popups allow-downloads'&&!/allow-same-origin/.test(sandbox)&&/^sandbox /.test(csp)&&!/allow-same-origin/.test(csp)&&frame.getAttribute('src').endsWith('/code-studio-preview/fixture-token/index.html')&&csRoot().querySelector('[data-hp-eye]').getAttribute('aria-pressed')==='true',sandbox,csp,src:frame.getAttribute('src')};
 	}`)
 	if got := frameText(); got != "Hallo Vorschau" {
 		t.Fatalf("preview frame did not render the page, got %q; errors=%s", got, browserErrors())
@@ -165,8 +165,8 @@ func TestDesktopCodeStudioPreviewBrowser(t *testing.T) {
 
 	scenario("the eye button closes the preview", `async()=>{
 		csRoot().querySelector('[data-hp-eye]').click();
-		await csWait(()=>csRoot().dataset.preview==='hidden'&&csRoot().querySelector('[data-html-preview]').hidden,3000);
-		return {ok:true};
+		await csWait(()=>!csShown(csView('preview')),3000);
+		return {ok:csRoot().querySelector('[data-hp-eye]').getAttribute('aria-pressed')==='false'};
 	}`)
 
 	scenario("no browser errors", `()=>({ok:fixtureErrors.length===0,errors:fixtureErrors})`)

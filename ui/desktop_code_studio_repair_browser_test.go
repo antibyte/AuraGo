@@ -11,7 +11,7 @@ func TestDesktopCodeStudioMenuIconsBrowser(t *testing.T) {
 			t.Run(theme+"/"+scheme, func(t *testing.T) {
 				page, _ := newCodeStudioBrowser(t)
 				result, err := page.Eval(`async(theme,scheme)=>{
-                    await csWait(()=>csState()?.root.querySelector('[data-action="save"]'));
+                    await csWait(()=>csState()?.phase==='ready'&&csRunButton());
                     const settings=codeStudioTest.state.bootstrap.settings;
                     settings['appearance.theme']=theme;
                     settings['appearance.fruity_mode']=scheme;
@@ -29,7 +29,7 @@ func TestDesktopCodeStudioMenuIconsBrowser(t *testing.T) {
                         }
                     };
                     check(document,'.vd-window-menu-icon:not(.empty)');
-                    csMenuAction('edit','command-palette');
+                    csMenuAction('view','command-palette');
                     const palette=await csWait(()=>document.querySelector('.cs-command-palette-backdrop'));
                     await Promise.all([...palette.querySelectorAll('img')].map(img=>img.decode()));
                     check(palette,'.cs-cp-item-icon');
@@ -67,16 +67,18 @@ func TestDesktopCodeStudioLivePolicyAndDrafts(t *testing.T) {
                 const locked=target.readOnly&&tab.views.length===2&&tab.views.every(v=>fallback?v.textarea.readOnly:v.state.readOnly);
                 const blocked=await app.saveCurrentFile(id)===false;
                 await app.command('createNewFile',[],id);await app.command('runCurrentFile',[],id);
-                const runMenu=codeStudioTest.state.windowMenus.get(id).rawMenus.find(m=>m.id==='run').items.find(i=>i.id==='run-current');
-                const controls=runMenu.disabled&&target.root.querySelector('[data-action="save"]').disabled&&target.root.querySelector('[data-terminal-add]').disabled&&target.root.querySelector('[data-git-commit]').disabled;
+                await csFrame();
+                const newTerminal=()=>target.root.querySelector('[data-view-action="new-terminal"]');
+                const controls=csMenuItem('run','run-current',id).disabled&&csMenuItem('file','save',id).disabled&&csRunButton(target).disabled&&newTerminal().disabled&&target.root.querySelector('[data-git-commit]').disabled;
                 await csWait(()=>oldSocket.readyState===3);
                 const preserved=tab.content===draft&&tab.modified&&target.gitCommitMessage==='retained commit draft'&&!document.querySelector('.cs-modal-backdrop');
                 await app.refreshFiles('/workspace/src',id);
                 const readable=target.files.some(f=>f.name==='app.js');
                 policy(false);
-                const unlocked=!target.readOnly&&tab.views.every(v=>fallback?!v.textarea.readOnly:!v.state.readOnly)&&!target.root.querySelector('[data-action="save"]').disabled;
+                await csFrame();
+                const unlocked=!target.readOnly&&tab.views.every(v=>fallback?!v.textarea.readOnly:!v.state.readOnly)&&!csMenuItem('file','save',id).disabled&&!csRunButton(target).disabled;
                 const saved=await app.saveCurrentFile(id);
-                target.root.querySelector('[data-terminal-add]').click();
+                newTerminal().click();
                 await csWait(()=>target.terminalSessions[0]?.ws?.readyState===1);
                 return {locked,blocked,controls,preserved,readable,unlocked,saved,errors:fixtureErrors};
             }`, fallback)
@@ -100,13 +102,13 @@ func TestDesktopCodeStudioPersistentTerminalDOMAndCleanup(t *testing.T) {
 	result, err := page.Eval(`async()=>{
         await csWait(()=>csState()?.terminalSessions[0]?.ws?.readyState===1);
         const app=CodeStudioApp,target=csState(),first=target.terminalSessions[0],firstElement=first.term.element,baseline=target.disposers.length;
-        target.root.querySelector('[data-terminal-add]').click();
+        target.root.querySelector('[data-view-action="new-terminal"]').click();
         await csWait(()=>target.terminalSessions[1]?.ws?.readyState===1);
         const second=target.terminalSessions[1],secondSocket=second.ws;
         for(let i=0;i<6;i++)target.root.querySelector('[data-terminal-tab="'+(i%2)+'"]').click();
         target.root.querySelector('[data-terminal-tab="0"]').click();
         const visible=first.term.element===firstElement&&firstElement.isConnected&&firstElement.getBoundingClientRect().height>0&&firstElement.getBoundingClientRect().width>0&&second.pane.hidden;
-        target.root.querySelector('[data-terminal-close="1"]').click();
+        target.root.querySelector('[data-terminal-tab="1"] [data-terminal-close]').click();
         await csWait(()=>secondSocket.readyState===3);
         const released=!second.pane.isConnected&&!second.dataSubscription&&target.disposers.length===baseline;
         const socket=first.ws;app.dispose(target.windowId);await csWait(()=>socket.readyState===3);
@@ -120,8 +122,8 @@ func TestDesktopCodeStudioPersistentTerminalDOMAndCleanup(t *testing.T) {
 func TestDesktopCodeStudioLateStatusKeepsCurrentPolicy(t *testing.T) {
 	page, _ := newCodeStudioBrowser(t)
 	result, err := page.Eval(`async()=>{
-        await csWait(()=>window.CodeStudioApp&&csState()?.root.querySelector('[data-action="save"]'));
-        const app=CodeStudioApp,fetchBefore=window.fetch,host=document.createElement('div');document.body.appendChild(host);
+        await csWait(()=>window.CodeStudioApp&&csState()?.phase==='ready'&&csRunButton());
+        const app=CodeStudioApp,fetchBefore=window.fetch,host=document.createElement('div');host.style.cssText='width:900px;height:600px';document.body.appendChild(host);
         let release,seen=false;
         window.fetch=(url,options)=>{
             if(String(url)==='/api/code-studio/status')return new Promise(resolve=>{seen=true;release=()=>resolve(new Response(JSON.stringify({status:'ok',code_studio:{enabled:true,running:true,read_only:false}}),{headers:{'Content-Type':'application/json'}}));});
@@ -133,7 +135,11 @@ func TestDesktopCodeStudioLateStatusKeepsCurrentPolicy(t *testing.T) {
             document.dispatchEvent(new CustomEvent('aurago:desktop-policy',{detail:{readonly:true}}));
             release();await opening;
             const target=app.instances.get('late-policy');
-            return {locked:target.readOnly&&target.containerInfo.read_only&&target.terminalSessions.length===0&&target.root.querySelector('[data-action="save"]').disabled,errors:fixtureErrors};
+            // With a file open, only the policy can lock the button.
+            await app.openFile('/workspace/main.go',true,'late-policy');
+            const locked=target.readOnly&&target.containerInfo.read_only&&target.terminalSessions.length===0&&csRunButton(target).disabled;
+            document.dispatchEvent(new CustomEvent('aurago:desktop-policy',{detail:{readonly:false}}));
+            return {locked:locked&&!csRunButton(target).disabled,errors:fixtureErrors};
         } finally {window.fetch=fetchBefore;app.dispose('late-policy');host.remove();}
     }`)
 	if err != nil || !result.Value.Get("locked").Bool() || len(result.Value.Get("errors").Arr()) != 0 {
@@ -219,7 +225,8 @@ func TestDesktopCodeStudioRenderCostAndWindowWidth(t *testing.T) {
         for(let i=0;i<20;i++)tab.view.dispatch({changes:{from:0,insert:'x'}});
         const bounded=observer.takeRecords().length===1;observer.disconnect();
         root.style.width='600px';await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
-        const narrow=innerWidth>1000&&getComputedStyle(root.querySelector('.code-studio-activity-bar')).display==='none'&&root.querySelector('[data-editor]').clientWidth>200;
+        // The width of the app decides, not the one of the browser: the docks give their room to the editor.
+        const narrow=innerWidth>1000&&root.dataset.mode==='overlay-sides'&&root.dataset.left==='closed'&&root.dataset.right==='closed'&&getComputedStyle(root.querySelector('.cs-dock[data-dock="left"]')).position==='absolute'&&root.querySelector('[data-editor]').clientWidth>500;
         target.editorType='textarea';let highlights=0;window.hljs={highlight:(_text,options)=>{if(options.language==='css')highlights++;return {value:'preview'};}};
         await app.openFile('/workspace/styles.css',true,id);
         const fallback=target.openTabs[target.activeTabIndex];

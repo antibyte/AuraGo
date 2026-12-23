@@ -43,7 +43,12 @@ func TestDesktopLearningsBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	page.MustEval(`async(words)=>{
-  await csWait(()=>csRoot()&&csRoot().querySelector('[data-action="knowledge"]'),20000);
+  await csWait(()=>csState()?.booted,20000);
+  // Insights is in the menu of the files view.
+  window.openInsights=async()=>{
+   csRoot().querySelector('.cs-dock[data-dock="left"] [data-view-action="more"]').click();
+   await csWait(()=>csEntry(i18n.t('codeStudio.knowledge')));csEntry(i18n.t('codeStudio.knowledge')).click();
+  };
 		window.knowledgeWords=words;window.knowledgeFixture={writable:true,enabled:true,writes:[],failWrite:false,failRead:false};
   const original=window.fetch.bind(window);
   window.fetch=async(input,init={})=>{
@@ -69,7 +74,7 @@ func TestDesktopLearningsBrowser(t *testing.T) {
 		}
 	}
 	for _, theme := range []string{"standard", "fruity"} {
-		if _, err := page.Eval(`async(theme)=>{codeStudioTest.state.bootstrap.settings['appearance.theme']=theme;codeStudioTest.applyDesktopSettings();csRoot().querySelector('[data-action="knowledge"]').click();await csWait(()=>document.querySelector('.learning-item'));await csWait(()=>document.querySelector('.learning-graph .learning-item'));}`, theme); err != nil {
+		if _, err := page.Eval(`async(theme)=>{codeStudioTest.state.bootstrap.settings['appearance.theme']=theme;codeStudioTest.applyDesktopSettings();await openInsights();await csWait(()=>document.querySelector('.learning-item'));await csWait(()=>document.querySelector('.learning-graph .learning-item'));}`, theme); err != nil {
 			t.Fatalf("knowledge opening: %v; %s", err, page.MustEval(`()=>JSON.stringify({errors:fixtureErrors,library:typeof AuraGoLearnings,dialog:document.querySelector('.learning-dialog')?.outerHTML,buttons:[...csRoot().querySelectorAll('button')].map(b=>b.dataset.action)})`).Str())
 		}
 		check("source text escaped", `()=>!window.injected&&!document.querySelector('.learning-view img')&&document.querySelector('.learning-item h4').textContent.includes('<img')`)
@@ -91,7 +96,7 @@ func TestDesktopLearningsBrowser(t *testing.T) {
 		page.MustSetViewport(1440, 920, 1, false)
 		page.MustEval(`async()=>{document.querySelector('.learning-graph .learning-item button').click();await csWait(()=>!document.querySelector('.learning-dialog'));await csWait(()=>csState().openTabs.some(tab=>tab.path==='/workspace/main.go'));}`)
 	}
-	page.MustEval(`async()=>{csRoot().querySelector('[data-action="knowledge"]').click();await csWait(()=>document.querySelector('.learning-item'));[...document.querySelectorAll('.learning-list button')].find(b=>b.textContent===knowledgeWords['learnings.archive']).click();await csWait(()=>document.querySelector('.learning-review'));knowledgeFixture.failWrite=true;const f=document.querySelector('.learning-review');f.querySelector('textarea[placeholder]').value='Prüfung abgeschlossen';f.requestSubmit();await csWait(()=>knowledgeFixture.writes.length===1&&!f.querySelector('[type="submit"]').disabled);}`)
+	page.MustEval(`async()=>{await openInsights();await csWait(()=>document.querySelector('.learning-item'));[...document.querySelectorAll('.learning-list button')].find(b=>b.textContent===knowledgeWords['learnings.archive']).click();await csWait(()=>document.querySelector('.learning-review'));knowledgeFixture.failWrite=true;const f=document.querySelector('.learning-review');f.querySelector('textarea[placeholder]').value='Prüfung abgeschlossen';f.requestSubmit();await csWait(()=>knowledgeFixture.writes.length===1&&!f.querySelector('[type="submit"]').disabled);}`)
 	check("uncertain writes not retried", `()=>knowledgeFixture.writes.length===1&&document.querySelector('.learning-status').textContent.length>0`)
 	page.MustEval(`async()=>{knowledgeFixture.writable=false;window.dispatchEvent(new Event('aurago:desktop-policy'));await csWait(()=>!document.querySelector('.learning-review'));}`)
 	check("revoked write controls removed", `()=>![...document.querySelectorAll('.learning-list button')].some(b=>b.textContent===knowledgeWords['learnings.archive'])`)

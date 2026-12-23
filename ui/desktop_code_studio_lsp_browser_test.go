@@ -130,14 +130,14 @@ func TestDesktopCodeStudioLSPBrowser(t *testing.T) {
 		await CodeStudioApp.openFile('/workspace/lsp/main.go',true,id);
 		await csWait(()=>csState().lsp&&csState().lsp.connections.go&&csState().lsp.connections.go.state==='ready',15000);
 		await csWait(()=>csState().problems.some(p=>p.source==='gopls'),10000);
-		await CodeStudioApp.command('setActivePanel',['problems'],id);
+		await CodeStudioApp.command('showView',['problems'],id);
 		await csWait(()=>csRoot().querySelector('[data-status-lsp="go"]')&&csRoot().querySelector('.cm-lintRange-error'),5000);
 		const problem=csState().problems.find(p=>p.source==='gopls');
 		return {
-			panel:csRoot().querySelector('[data-problems-panel]').textContent.includes('undefined: fmtx'),
+			panel:csView('problems').textContent.includes('undefined: fmtx'),
 			message:problem.message,line:problem.line,column:problem.column,endColumn:problem.endColumn,
 			lspSource:problem.lsp?problem.lsp.source:'',lspCode:problem.lsp?problem.lsp.code:'',lspLine:problem.lsp?problem.lsp.range.start.line:-1,
-			panelTabs:csRoot().querySelectorAll('[data-panel-tab]').length,
+			panelTabs:csRoot().querySelectorAll('.cs-dock[data-dock="bottom"] [data-dock-tab]').length,
 			status:csRoot().querySelector('[data-status-lsp="go"]').dataset.lspState,
 			squiggle:csRoot().querySelector('.cm-lintRange-error').textContent
 		};

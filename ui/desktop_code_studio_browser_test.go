@@ -273,8 +273,19 @@ window.fixtureReady=(async()=>{
 window.csRoot=()=>document.querySelector('[data-code-studio]');
 window.csState=()=>window.CodeStudioApp&&window.CodeStudioApp.state;
 window.csKey=(target,init)=>{const el=target||document.activeElement||document.body;el.dispatchEvent(new KeyboardEvent('keydown',Object.assign({bubbles:true,cancelable:true},init)));};
-window.csWait=(fn,ms)=>new Promise((resolve,reject)=>{const start=Date.now();const tick=()=>{let v;try{v=fn();}catch(e){}if(v)return resolve(v);if(Date.now()-start>(ms||5000))return reject(new Error('timeout waiting'));setTimeout(tick,40);};tick();});
-window.csMenuAction=(menuId,itemId)=>{const id=codeStudioTest.state.windows.keys().next().value;const entry=codeStudioTest.state.windowMenus.get(id);const menus=(entry&&entry.rawMenus)||[];const menu=menus.find(m=>m.id===menuId);const item=menu&&menu.items.find(i=>i.id===itemId);if(item&&item.action){item.action();return true;}return false;};
+window.csWait=(fn,ms)=>new Promise((resolve,reject)=>{const start=Date.now();const tick=()=>{let v;try{v=fn();}catch(e){}if(v)return resolve(v);if(Date.now()-start>(ms||15000))return reject(new Error('timeout waiting'));setTimeout(tick,40);};tick();});
+// Menus and layout are drawn once in the next frame, however many things asked for it.
+window.csFrame=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+window.csMenuItem=(menuId,itemId,windowId)=>{const entry=codeStudioTest.state.windowMenus.get(windowId||codeStudioTest.state.windows.keys().next().value);const menu=((entry&&entry.rawMenus)||[]).find(m=>m.id===menuId);return menu&&menu.items.find(i=>i.id===itemId);};
+window.csMenuAction=(menuId,itemId)=>{const item=csMenuItem(menuId,itemId);if(item&&item.action){item.action();return true;}return false;};
+// The deck lies in the title bar of the window, outside the app root.
+window.csDeck=target=>(target||csState()).deck.element;
+window.csRunButton=target=>csDeck(target).querySelector('[data-action="run"]');
+window.csView=id=>csRoot().querySelector('.cs-view[data-view="'+id+'"]');
+window.csShown=element=>!!element&&element.checkVisibility({visibilityProperty:true});
+window.csTab=id=>csRoot().querySelector('[data-dock-tab="'+id+'"]');
+// An entry of the open menu by its label.
+window.csEntry=label=>[...document.querySelectorAll('.cs-menu-item')].find(el=>el.querySelector('.cs-menu-label').textContent===label);
 `
 
 func newCodeStudioBrowser(t *testing.T) (*rod.Page, *codeStudioFixtureBackend) {
@@ -364,7 +375,7 @@ func TestDesktopCodeStudioBrowser(t *testing.T) {
 	// File actions must be discoverable on hover.
 	page.MustElement(`.cs-tree-item[data-file-path="/workspace/README.md"]`).MustHover()
 	check("tree file actions visible on hover", `()=>{const row=csRoot().querySelector('.cs-tree-item[data-file-path="/workspace/README.md"]');return parseFloat(getComputedStyle(row.querySelector('.cs-file-actions')).opacity)>0.9;}`)
-	check("tree rows are keyboard focusable", `()=>csRoot().querySelector('.cs-tree-item').tabIndex===0`)
+	check("the tree is one tab stop, on the open file", `()=>{const stops=[...csRoot().querySelectorAll('.cs-tree-item')].filter(row=>row.tabIndex===0);return stops.length===1&&stops[0].dataset.filePath==='/workspace/main.go';}`)
 
 	// Typing "?" inside the editor must not open the shortcut overlay.
 	page.MustEval(`()=>{csRoot().querySelector('.cm-content').focus();csKey(csRoot().querySelector('.cm-content'),{key:'?'});}`)
@@ -373,18 +384,22 @@ func TestDesktopCodeStudioBrowser(t *testing.T) {
 
 	// Zoom shortcuts advertised in the menus must work.
 	page.MustEval(`()=>{csRoot().querySelector('.cm-content').focus();csKey(csRoot().querySelector('.cm-content'),{key:'=',ctrlKey:true});}`)
-	check("Ctrl+= zooms the editor", `()=>csState().editorFontSize===12`)
+	check("Ctrl+= zooms the editor", `()=>csState().editorFontSize===14`)
 	page.MustEval(`()=>{csKey(csRoot().querySelector('.cm-content'),{key:'0',ctrlKey:true});}`)
-	check("Ctrl+0 resets zoom", `()=>csState().editorFontSize===11`)
+	check("Ctrl+0 resets zoom", `()=>csState().editorFontSize===13`)
 
-	// The status bar font size buttons must step and reset the editor zoom.
-	check("status bar shows the font size steppers", `()=>{const g=csRoot().querySelector('.cs-status-zoom');return !!g&&!!g.querySelector('[data-status-zoom-out]')&&!!g.querySelector('[data-status-zoom-in]')&&g.querySelector('[data-status-zoom]').textContent==='11px';}`)
-	page.MustEval(`()=>{csRoot().querySelector('[data-status-zoom-out]').click();}`)
-	check("status bar zoom out button shrinks the editor font", `()=>csState().editorFontSize===10`)
-	page.MustEval(`()=>{csRoot().querySelector('[data-status-zoom-in]').click();csRoot().querySelector('[data-status-zoom-in]').click();}`)
-	check("status bar zoom in button grows the editor font", `()=>csState().editorFontSize===12`)
-	page.MustEval(`()=>{csRoot().querySelector('[data-status-zoom]').click();}`)
-	check("status bar font size value resets the zoom", `()=>csState().editorFontSize===11`)
+	// Another font size than the standard one shows in the status bar; its menu steps and resets the zoom and stays open.
+	check("the standard font size takes no room in the status bar", `()=>!csRoot().querySelector('[data-status-zoom]')`)
+	page.MustEval(`()=>{csKey(csRoot().querySelector('.cm-content'),{key:'-',ctrlKey:true});}`)
+	check("Ctrl+- shrinks the editor font and the status bar names the size", `()=>csState().editorFontSize===12&&csRoot().querySelector('[data-status-zoom]').textContent.includes('12')`)
+	page.MustEval(`async()=>{csRoot().querySelector('[data-status-zoom]').click();await csWait(()=>csEntry(t('codeStudio.zoomOut')),3000);csEntry(t('codeStudio.zoomOut')).click();}`)
+	check("the font size menu shrinks the editor font", `()=>csState().editorFontSize===11`)
+	page.MustEval(`()=>{for(let i=0;i<3;i++)csEntry(t('codeStudio.zoomIn')).click();}`)
+	check("the font size menu grows the editor font", `()=>csState().editorFontSize===14&&csRoot().querySelector('[data-status-zoom]').textContent.includes('14')`)
+	page.MustEval(`()=>{csEntry(t('codeStudio.zoomReset')).click();}`)
+	check("the font size menu resets the zoom and stays", `()=>csState().editorFontSize===13&&!!csEntry(t('codeStudio.zoomIn'))`)
+	page.MustEval(`async()=>{csKey(document.activeElement,{key:'Escape'});await csWait(()=>!document.querySelector('.cs-menu'),3000);}`)
+	check("the item leaves the status bar with its menu", `()=>!csRoot().querySelector('[data-status-zoom]')`)
 
 	// Zen mode must be exitable through its own button.
 	page.MustEval(`()=>{csKey(csRoot().querySelector('.cm-content'),{key:'k',ctrlKey:true});}`)
@@ -393,29 +408,33 @@ func TestDesktopCodeStudioBrowser(t *testing.T) {
 	page.MustEval(`()=>{csRoot().querySelector('[data-zen-exit]').click();}`)
 	check("zen exit button leaves zen mode", `()=>csRoot().dataset.zen==='false' && csState().zenMode===false`)
 
-	// Git panel must sit beside the editor, not below the body grid.
+	// The Git view takes the left dock, beside the editor over the full height.
 	page.MustEval(`async()=>{csRoot().querySelector('[data-activity="git"]').click();await csWait(()=>csRoot().querySelector('.cs-git-change'),10000);}`)
 	snapshot("cs-04-git")
-	check("git panel is laid out inside the body row", `()=>{const body=csRoot().querySelector('.code-studio-body').getBoundingClientRect(),git=csRoot().querySelector('[data-git-panel]').getBoundingClientRect(),main=csRoot().querySelector('.code-studio-main').getBoundingClientRect();return Math.abs(git.top-body.top)<2 && git.height>body.height-2 && main.height>body.height-2 && git.left>=main.right-1;}`)
-	check("git badge shows change count", `()=>csRoot().querySelector('[data-activity="git"] .cs-activity-badge')?.textContent==='2'`)
+	check("the Git view fills the left dock beside the editor", `()=>{const dock=csRoot().querySelector('.cs-dock[data-dock="left"]'),d=dock.getBoundingClientRect(),git=csRoot().querySelector('[data-git-panel]').getBoundingClientRect(),center=csRoot().querySelector('.cs-center').getBoundingClientRect();return dock.contains(csRoot().querySelector('[data-git-panel]')) && Math.abs(d.top-center.top)<1 && Math.abs(d.height-center.height)<1 && git.bottom<=d.bottom+1 && git.height>d.height-60 && d.right<=center.left;}`)
+	check("the file tree gives way to the Git view", `()=>csShown(csView('git')) && !csShown(csView('files'))`)
+	check("git badge shows change count", `()=>csRoot().querySelector('[data-activity="git"] .cs-rail-badge')?.textContent==='2'`)
 	page.MustEval(`async()=>{csRoot().querySelector('.cs-git-change').click();await csWait(()=>csRoot().querySelector('.cs-diff-view'),10000);}`)
 	snapshot("cs-05-diff")
 	check("diff view can be closed back to the editor", `()=>{const close=csRoot().querySelector('[data-diff-close]');if(!close)return false;close.click();return !!csRoot().querySelector('.cm-editor');}`)
 	page.MustEval(`()=>{csRoot().querySelector('[data-activity="git"]').click();}`)
+	check("a second press on the rail closes the left dock", `()=>csRoot().dataset.left==='closed' && !csShown(csView('git'))`)
 
 	// Agent chat renders code blocks without mangling them.
-	page.MustEval(`async()=>{csRoot().querySelector('[data-activity="agent"]').click();const form=csRoot().querySelector('[data-agent-form]');form.elements.message.value='Hilf mir';form.requestSubmit();await csWait(()=>csRoot().querySelector('.cs-agent-message.agent pre code'),10000);}`)
+	page.MustEval(`async()=>{CodeStudioApp.command('showView',['aura']);const form=csRoot().querySelector('[data-agent-form]');form.elements.message.value='Hilf mir';form.requestSubmit();await csWait(()=>csRoot().querySelector('.cs-agent-message.agent pre code'),10000);}`)
 	snapshot("cs-06-agent")
 	check("agent code block keeps its lines intact", `()=>{const code=csRoot().querySelector('.cs-agent-message.agent pre code');return !!code && code.textContent.includes('x := a * b * c') && code.textContent.includes('// # not a heading') && !code.querySelector('p,h1,em,strong');}`)
 	check("agent markdown lists render as lists", `()=>csRoot().querySelectorAll('.cs-agent-message.agent ul li').length===2 && csRoot().querySelectorAll('.cs-agent-message.agent ol li').length===2`)
-	check("agent panel and git panel share the grid", `()=>{const body=csRoot().querySelector('.code-studio-body').getBoundingClientRect(),chat=csRoot().querySelector('[data-agent-panel]').getBoundingClientRect();return Math.abs(chat.top-body.top)<2 && chat.height>body.height-2;}`)
-	page.MustEval(`()=>{csRoot().querySelector('[data-activity="agent"]').click();}`)
+	check("the agent takes the right dock beside the editor", `()=>{const dock=csRoot().querySelector('.cs-dock[data-dock="right"]'),d=dock.getBoundingClientRect(),center=csRoot().querySelector('.cs-center').getBoundingClientRect();return dock.contains(csRoot().querySelector('[data-agent-panel]')) && Math.abs(d.top-center.top)<1 && Math.abs(d.height-center.height)<1 && d.left>=center.right;}`)
+	page.MustEval(`()=>{csDeck().querySelector('[data-command="right-dock"]').click();}`)
+	check("the deck closes the right dock", `()=>csRoot().dataset.right==='closed' && !csShown(csView('aura'))`)
 
 	// Search in files shows its own empty state and results.
 	page.MustEval(`async()=>{csRoot().querySelector('[data-activity="search"]').click();const form=csRoot().querySelector('[data-search-form]');form.elements.q.value='return';form.requestSubmit();await csWait(()=>csRoot().querySelectorAll('.cs-search-result').length>0,10000);}`)
 	snapshot("cs-07-search")
 	check("search results found", `()=>csRoot().querySelectorAll('.cs-search-result').length>=3`)
-	page.MustEval(`()=>{csRoot().querySelector('[data-activity="search"]').click();}`)
+	page.MustEval(`()=>{csRoot().querySelector('[data-activity="files"]').click();}`)
+	check("the rail brings the file tree back", `()=>csShown(csRoot().querySelector('.cs-tree-item'))`)
 
 	// Modified tabs must not close silently.
 	page.MustEval(`async()=>{const view=csState().openTabs[0].view;view.dispatch({changes:{from:0,insert:'// edit\n'}});await csWait(()=>csState().openTabs[0].modified,2000);csRoot().querySelector('.cs-tab-close').click();}`)
@@ -437,11 +456,11 @@ func TestDesktopCodeStudioBrowser(t *testing.T) {
 
 	// Terminal is connected and survives toggling.
 	check("terminal socket connected", `()=>!!csState().ws && csState().ws.readyState===1 && csRoot().querySelector('.xterm')!==null`)
-	page.MustEval(`()=>{csRoot().querySelector('[data-activity="terminal"]').click();csRoot().querySelector('[data-activity="terminal"]').click();}`)
-	check("terminal survives toggling", `()=>csRoot().dataset.terminal==='visible' && csRoot().querySelector('.xterm')!==null`)
+	page.MustEval(`()=>{window.keptTerminal=csRoot().querySelector('.xterm');csDeck().querySelector('[data-command="bottom-dock"]').click();window.closedBottom=csRoot().dataset.bottom;csDeck().querySelector('[data-command="bottom-dock"]').click();}`)
+	check("terminal survives toggling", `()=>closedBottom==='closed' && csRoot().dataset.bottom==='open' && csShown(csView('terminal')) && csRoot().querySelector('.xterm')===keptTerminal && csState().ws.readyState===1`)
 
 	// Run sends the command through the active terminal session.
-	page.MustEval(`async()=>{csRoot().querySelector('[data-action="run"]').click();await new Promise(r=>setTimeout(r,400));}`)
+	page.MustEval(`async()=>{csRunButton().click();await new Promise(r=>setTimeout(r,400));}`)
 	backend.mu.Lock()
 	inputs := strings.Join(backend.inputs, "")
 	execs := append([]string{}, backend.execs...)

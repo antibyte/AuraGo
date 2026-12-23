@@ -177,7 +177,10 @@ func openDesktopMobileApp(t *testing.T, page *rod.Page, appID string) {
 			!!c.firstElementChild && !c.firstElementChild.classList.contains('vd-empty');
 	}`, appID, appID))
 	if appID == "code-studio" {
-		page.MustWait(`() => !!document.querySelector('[data-code-studio] .cs-tree-item[data-file-path="/workspace/main.go"]')`)
+		// A narrow window starts with the editor alone; the files come over it with the first button of the rail.
+		page.MustWait(`() => window.CodeStudioApp?.state?.phase === 'ready'`)
+		page.MustEval(`() => { if (document.querySelector('[data-code-studio]').dataset.left !== 'open') document.querySelector('[data-code-studio] [data-activity="files"]').click(); }`)
+		page.MustWait(`() => !!document.querySelector('[data-code-studio] .cs-tree-item[data-file-path="/workspace/main.go"]')?.checkVisibility()`)
 		page.MustEval(`async () => { await window.CodeStudioApp.openPath('/workspace/main.go', false); }`)
 		page.MustWait(`() => !!document.querySelector('[data-code-studio] .cm-editor')`)
 	}

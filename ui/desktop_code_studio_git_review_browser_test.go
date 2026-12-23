@@ -133,12 +133,16 @@ func TestDesktopCodeStudioGitReviewBrowser(t *testing.T) {
         const {root}=gitFixture;
         root.style.width='min(100%, 358px)';root.style.maxWidth='358px';root.style.minWidth='0';
         await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        // Docks that would lie above the editor close when the window gets narrow.
+        CodeStudioApp.command('showView',['git'],gitFixture.target.windowId);
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
         const panel=root.querySelector('[data-git-panel]');
         return {width:root.clientWidth,panel:panel.clientWidth,overflow:panel.scrollWidth-panel.clientWidth,
             right:panel.getBoundingClientRect().right,inside:panel.getBoundingClientRect().right<=root.getBoundingClientRect().right+1};
     }`)
 	snapshot("git-review-portrait")
-	if narrow.Get("width").Int() > 390 || narrow.Get("panel").Int() < 300 || narrow.Get("overflow").Int() > 2 || !narrow.Get("inside").Bool() || narrow.Get("right").Num() > 390 {
+	// 358 px less the rail, the gaps and the strip beside the dock that closes it.
+	if narrow.Get("width").Int() > 390 || narrow.Get("panel").Int() < 276 || narrow.Get("overflow").Int() > 2 || !narrow.Get("inside").Bool() || narrow.Get("right").Num() > 390 {
 		t.Fatalf("narrow review: %s", narrow.JSON("", ""))
 	}
 	diff := page.MustEval(`async()=>{
@@ -146,13 +150,13 @@ func TestDesktopCodeStudioGitReviewBrowser(t *testing.T) {
         root.querySelector('[data-git-section="changes"] [data-git-file="main.go"]').click();
         await csWait(()=>root.querySelector('[data-git-hunk]'));
         const back=root.querySelector('[data-git-back]'),view=root.querySelector('.cs-diff-view');
-        return {panel:root.dataset.git,back:back.offsetWidth,width:view.clientWidth,right:view.getBoundingClientRect().right};
+        return {panel:csShown(csView('git'))?'visible':'hidden',back:back.offsetWidth,width:view.clientWidth,right:view.getBoundingClientRect().right};
     }`)
 	snapshot("git-diff-portrait")
 	if diff.Get("panel").Str() != "hidden" || diff.Get("back").Int() == 0 || diff.Get("width").Int() < 300 || diff.Get("right").Num() > 390 {
 		t.Fatalf("diff must use the full narrow pane and offer a way back: %s", diff.JSON("", ""))
 	}
-	if !page.MustEval(`()=>{const {root}=gitFixture;root.querySelector('[data-git-back]').click();return root.dataset.git==='visible'}`).Bool() {
+	if !page.MustEval(`()=>{const {root}=gitFixture;root.querySelector('[data-git-back]').click();return csShown(csView('git'))}`).Bool() {
 		t.Fatal("Git panel did not reopen")
 	}
 }

@@ -53,21 +53,23 @@ func TestDesktopCodeStudioTabNavigation(t *testing.T) {
 		command('jumpToLine',5,1);
 		tab.view.dispatch({changes:{from:0,insert:'// draft\n'}});
 		const position=tab.view.state.selection.main.head;
-		el('[data-tab-back]').click();
+		command('navigate-back');
 		const previous=tab.view.state.selection.main;
 		if(previous.anchor!==11||previous.head!==15)return false;
 		csKey(tab.view.contentDOM,{key:'ArrowRight',altKey:true});
-		return tab.view.state.selection.main.head===position && el('[data-tab-forward]').disabled;
+		await csFrame();
+		return tab.view.state.selection.main.head===position && csMenuItem('go','navigate-forward',id).disabled && !csMenuItem('go','navigate-back',id).disabled;
 	`)
 	check("cross-file navigation, a new branch and duplicate names", `
 		await open('src/app.js');
 		current().view.dispatch({selection:{anchor:7,head:12}});
 		await open('docs/app.js');
-		el('[data-tab-back]').click();
+		command('navigate-back');
 		if(current().path!=='/workspace/src/app.js'||current().view.state.selection.main.head!==12)return false;
 		await open('README.md');
 		const labels=[...root.querySelectorAll('.cs-tab-context')].map(e=>e.textContent);
-		return el('[data-tab-forward]').disabled && labels.join(',')==='src,docs' && target.openTabs[0].modified;
+		await csFrame();
+		return csMenuItem('go','navigate-forward',id).disabled && labels.join(',')==='src,docs' && target.openTabs[0].modified;
 	`)
 	check("pinning from the picker preserves the editor, and filtering uses paths", `
 		const active=current(),view=active.view;
@@ -115,7 +117,7 @@ func TestDesktopCodeStudioTabNavigation(t *testing.T) {
 		root.closest('.vd-window').style.width='600px';
 		await open('package.json');await open('styles.css');await open('src/util/format.py');
 		el('[data-tab-toggle]').click();await tick();
-		const bounds=el('.code-studio-main').getBoundingClientRect(), panel=picker().getBoundingClientRect();
+		const bounds=el('.cs-editor-isle').getBoundingClientRect(), panel=picker().getBoundingClientRect();
 		const tabs=el('[data-tabs]').getBoundingClientRect(), tab=el('.cs-tab.active').getBoundingClientRect();
 		return panel.width>180 && panel.left>=bounds.left && panel.right<=bounds.right && panel.bottom<=bounds.bottom
 			&& tab.right<=tabs.right+1 && tab.left>=tabs.left-1 && picker().scrollWidth<=picker().clientWidth+1;
@@ -138,7 +140,10 @@ func TestDesktopCodeStudioTabNavigation(t *testing.T) {
 		const tab=current();
 		tab.view.dispatch({changes:{from:0,insert:'// saved\n'}});
 		const closeSaved=()=>codeStudioTest.state.windowMenus.get(id).rawMenus.find(menu=>menu.id==='file').items.find(item=>item.id==='close-saved');
-		if(!closeSaved().disabled||!await command('saveCurrentFile')||closeSaved().disabled)return false;
+		await csFrame();
+		if(!closeSaved().disabled||!await command('saveCurrentFile'))return false;
+		await csFrame();
+		if(closeSaved().disabled)return false;
 		const button=el('.cs-tab.active');
 		button.focus();button.querySelector('[data-close]').click();
 		if(!root.contains(document.activeElement)||!current().pinned)return false;

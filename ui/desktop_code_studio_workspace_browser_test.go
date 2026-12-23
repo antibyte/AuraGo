@@ -45,17 +45,21 @@ func TestDesktopCodeStudioWorkspaceBrowser(t *testing.T) {
 		};
 		csState().context.notify=p=>{stub.toasts.push(p);};
 		const chip=csRoot().querySelector('[data-status-remote]');
-		if(!chip||chip.dataset.remoteState!=='local'||csRoot().querySelector('.code-studio-statusbar').firstElementChild!==chip)throw new Error('local chip is not first');
-		if(!csRoot().querySelector('[data-ws-switcher]'))throw new Error('switcher missing');
+		if(!chip||chip.dataset.remoteState!=='local'||csRoot().querySelector('[data-statusbar] .cs-status-item')!==chip)throw new Error('local chip is not first');
+		if(!csShown(csDeck().querySelector('[data-ws-switcher]')))throw new Error('switcher missing');
 		return true;
 	}`)
 
 	run("menu keyboard", `async()=>{
-		csRoot().querySelector('[data-status-remote]').click();
-		await csWait(()=>document.querySelector('.cs-ws-menu'),3000);
-		if(document.activeElement.getAttribute('aria-checked')!=='true')throw new Error('current workspace not focused');
+		const chip=csRoot().querySelector('[data-status-remote]');
+		chip.focus();csKey(chip,{key:'Enter'});chip.click();
+		const menu=await csWait(()=>document.querySelector('.cs-ws-menu'),3000);
+		const active=()=>menu.querySelector('.cs-menu-item.is-active');
+		if(!menu.contains(document.activeElement))throw new Error('the menu did not take the keyboard');
+		if(!active())csKey(document.activeElement,{key:'Home'});
+		if(active().getAttribute('aria-checked')!=='true')throw new Error('current workspace is not the first entry');
 		csKey(document.activeElement,{key:'ArrowDown'});
-		if(document.activeElement.dataset.wsAction!=='connect')throw new Error('ArrowDown did not reach connect');
+		if(active()!==csEntry(t('codeStudio.workspaceConnect')))throw new Error('ArrowDown did not reach connect: '+active().textContent);
 		csKey(document.activeElement,{key:'Escape'});
 		await csWait(()=>!document.querySelector('.cs-ws-menu'),2000);
 		await csWait(()=>document.activeElement&&document.activeElement.matches('[data-status-remote]'),2000);
@@ -64,7 +68,7 @@ func TestDesktopCodeStudioWorkspaceBrowser(t *testing.T) {
 
 	run("connect dialog", `async()=>{
 		csRoot().querySelector('[data-status-remote]').click();
-		(await csWait(()=>document.querySelector('.cs-ws-menu [data-ws-action="connect"]'),3000)).click();
+		(await csWait(()=>csEntry(t('codeStudio.workspaceConnect')),3000)).click();
 		const dialog=await csWait(()=>document.querySelector('.cs-wsd[role="dialog"][aria-modal="true"]'),3000);
 		const host=await csWait(()=>dialog.querySelector('[data-wsd-host="dev-1"]'),5000);
 		if(!host.textContent.includes('dev@10.0.0.5:22'))throw new Error('host address missing');
@@ -94,9 +98,9 @@ func TestDesktopCodeStudioWorkspaceBrowser(t *testing.T) {
 
 	run("remote chrome, requests and sockets", `async()=>{
 		await csWait(()=>csRoot().querySelectorAll('.cs-tree-item').length>0&&wsStub.requests.some(r=>r.url.startsWith('/api/code-studio/files')&&r.ws==='ws-1'),8000);
-		const chip=csRoot().querySelector('[data-status-remote]'),sw=csRoot().querySelector('[data-ws-switcher]');
+		const chip=csRoot().querySelector('[data-status-remote]'),sw=csDeck().querySelector('[data-ws-switcher]');
 		if(chip.dataset.remoteState!=='connected'||!chip.textContent.includes('Build box'))throw new Error('chip '+chip.outerHTML.slice(0,160));
-		if(!sw.textContent.includes('Build box · ~/proj')||!sw.textContent.includes('dev@10.0.0.5'))throw new Error('switcher '+sw.textContent);
+		if(sw.textContent.trim()!=='proj'||!sw.title.includes('dev@10.0.0.5'))throw new Error('switcher '+sw.textContent);
 		if(csRoot().closest('.vd-window').querySelector('.vd-window-subtitle').textContent!=='dev@10.0.0.5:~/proj')throw new Error('subtitle');
 		if(JSON.parse(localStorage.getItem('aurago.codeStudio.workspace.v1')).id!=='ws-1')throw new Error('active workspace not stored');
 		if(wsStub.requests.some(r=>r.url.startsWith('/api/code-studio/workspaces')&&r.ws))throw new Error('workspace API must stay unscoped');
@@ -135,7 +139,7 @@ func TestDesktopCodeStudioWorkspaceBrowser(t *testing.T) {
 	}`)
 
 	run("dirty switch asks first", `async()=>{
-		const ask=async()=>{csRoot().querySelector('[data-ws-switcher]').click();(await csWait(()=>document.querySelector('.cs-ws-menu [data-ws-id="local"]'),3000)).click();return csWait(()=>document.querySelector('.cs-ws-dirty'),3000);};
+		const ask=async()=>{csDeck().querySelector('[data-ws-switcher]').click();(await csWait(()=>document.querySelector('.cs-ws-menu [role="menuitemradio"][aria-checked="false"]'),3000)).click();return csWait(()=>document.querySelector('.cs-ws-dirty'),3000);};
 		(await ask()).querySelector('[data-choice="cancel"]').click();
 		await csWait(()=>!document.querySelector('.cs-ws-dirty'),2000);
 		if(csState().workspaceId!=='ws-1')throw new Error('cancel switched anyway');

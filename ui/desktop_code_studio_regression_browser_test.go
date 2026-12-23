@@ -221,7 +221,7 @@ func TestDesktopCodeStudioSuggestions(t *testing.T) {
                 const app=CodeStudioApp,target=csState(),id=target.windowId;
                 await app.openFile('/workspace/README.md',true,id);
                 const tab=target.openTabs[0],before=tab.content;
-                app.command('toggleAgentPanel',[],id);
+                app.command('showView',['aura'],id);
                 const suggest=async(action)=>{
                     target.pendingSuggestion=null;
                     csRoot().querySelector('[data-code-action="'+action+'"]').click();
@@ -339,14 +339,15 @@ func TestDesktopCodeStudioTerminalRouting(t *testing.T) {
                 await csWait(()=>csState()?.terminalSessions[0]?.ws?.readyState===1);
                 const app=CodeStudioApp,target=csState(),id=target.windowId;
                 await app.openFile('/workspace/src/app.js',true,id);
-                csRoot().querySelector('[data-terminal-add]').click();
+                csRoot().querySelector('[data-view-action="new-terminal"]').click();
                 await csWait(()=>target.terminalSessions[1]?.ws?.readyState===1);
                 const origin=target.terminalSessions[1],first=target.terminalSessions[0];
                 const aliases=target.terminal===origin.term&&target.ws===origin.ws&&target.fitAddon===origin.fitAddon;
-                const text=term=>Array.from({length:term.buffer.active.length},(_,i)=>term.buffer.active.getLine(i)?.translateToString()||'').join('\n');
+                // The dock is narrower than the command, so a wrapped line belongs to the one before it.
+                const text=term=>Array.from({length:term.buffer.active.length},(_,i)=>term.buffer.active.getLine(i)).reduce((out,line)=>out+(line.isWrapped?'':'\n')+line.translateToString(),'');
                 const marker="node '/workspace/src/app.js'";
                 await app.command('runCurrentFile',[],id);
-                csRoot().querySelector(closeOrigin?'[data-terminal-close="1"]':'[data-terminal-tab="0"]').click();
+                csRoot().querySelector(closeOrigin?'[data-terminal-tab="1"] [data-terminal-close]':'[data-terminal-tab="0"]').click();
                 await new Promise(r=>requestAnimationFrame(r));
                 if(!closeOrigin)await csWait(()=>text(origin.term).includes(marker));
                 return aliases && !text(first.term).includes(marker) && target.terminal===first.term && fixtureErrors.length===0;
