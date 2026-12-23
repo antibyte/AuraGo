@@ -145,18 +145,11 @@ func TestRemoteCommandUsesTheStoredHostKeyType(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(home, ".ssh"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	forget := func() {
-		knownHostsCache.mu.Lock()
-		defer knownHostsCache.mu.Unlock()
-		knownHostsCache.callback = nil
-	}
-	t.Cleanup(forget)
 	run := func(stored ssh.PublicKey) (string, error) {
 		line := knownhosts.Line([]string{listener.Addr().String()}, stored) + "\n"
 		if err := os.WriteFile(filepath.Join(home, ".ssh", "known_hosts"), []byte(line), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		forget()
 		port := listener.Addr().(*net.TCPAddr).Port
 		return ExecuteRemoteCommand(context.Background(), "127.0.0.1", port, "u", []byte("pw"), "true")
 	}
@@ -167,5 +160,77 @@ func TestRemoteCommandUsesTheStoredHostKeyType(t *testing.T) {
 	}
 	if _, err := run(testHostSigner(t, "ecdsa").PublicKey()); err == nil || !strings.Contains(err.Error(), "key mismatch") {
 		t.Fatalf("changed key: %v", err)
+	}
+}
+
+func TestKnownHostsChangesApplyToTheNextConnection(t *testing.T) {
+	const address = "10.0.0.12:22"
+	prior := InsecureHostKey
+	InsecureHostKey = false
+	defer func() { InsecureHostKey = prior }()
+
+	useHome := func() string {
+		home := t.TempDir()
+		t.Setenv("HOME", home)
+		t.Setenv("USERPROFILE", home)
+		if err := os.MkdirAll(filepath.Join(home, ".ssh"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		return filepath.Join(home, ".ssh", "known_hosts")
+	}
+	store := func(file string, keys ...ssh.PublicKey) {
+		var lines strings.Builder
+		for _, key := range keys {
+			lines.WriteString(knownhosts.Line([]string{address}, key) + "\n")
+		}
+		if err := os.WriteFile(file, []byte(lines.String()), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	connect := func() ssh.HostKeyCallback {
+		config, err := GetSSHConfig("u", []byte("pw"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return config.HostKeyCallback
+	}
+	expect := func(check ssh.HostKeyCallback, key ssh.PublicKey, accepted bool) {
+		t.Helper()
+		if err := check(address, hostKeyAddr(address), key); (err == nil) != accepted {
+			t.Fatalf("%s accepted = %v, want %v: %v", key.Type(), err == nil, accepted, err)
+		}
+	}
+	keyA := testHostSigner(t, "ed25519").PublicKey()
+	keyB := testHostSigner(t, "ecdsa").PublicKey()
+	keyC := testHostSigner(t, "ed25519").PublicKey()
+
+	file := useHome()
+	store(file, keyA)
+	check := connect()
+	expect(check, keyA, true)
+	expect(check, keyB, false)
+
+	store(file, keyA, keyB)
+	expect(connect(), keyB, true)
+
+	store(file, keyB)
+	check = connect()
+	expect(check, keyA, false)
+	if got := HostKeyAlgorithms(check, address); len(got) == 0 || got[0] != keyB.Type() {
+		t.Fatalf("algorithms = %v, want %s first", got, keyB.Type())
+	}
+
+	other := useHome()
+	store(other, keyC)
+	check = connect()
+	expect(check, keyC, true)
+	expect(check, keyA, false)
+	expect(check, keyB, false)
+
+	if err := os.Remove(other); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := GetSSHConfig("u", []byte("pw")); err == nil || !strings.Contains(err.Error(), "known_hosts file not found at "+other) {
+		t.Fatalf("deleted file: %v", err)
 	}
 }

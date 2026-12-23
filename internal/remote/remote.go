@@ -11,7 +11,6 @@ import (
 	"net"
 	"os"
 	"path/filepath"
-	"sync"
 	"time"
 
 	"github.com/pkg/sftp"
@@ -24,27 +23,9 @@ import (
 // When false (default) AuraGo uses the user's known_hosts file if available.
 var InsecureHostKey bool
 
-// knownHostsCache caches the parsed known_hosts callback so every SSH
-// connection does not re-parse the file. The callback is refreshed every
-// 5 minutes to pick up newly added host keys.
-var knownHostsCache = struct {
-	mu        sync.RWMutex
-	path      string
-	callback  ssh.HostKeyCallback
-	expiresAt time.Time
-}{}
-
-const knownHostsCacheTTL = 5 * time.Minute
-
+// getKnownHostsCallback reads the file for every connection, so that added,
+// changed and removed host keys apply at once.
 func getKnownHostsCallback() (ssh.HostKeyCallback, error) {
-	knownHostsCache.mu.RLock()
-	if knownHostsCache.callback != nil && knownHostsCache.path != "" && time.Now().Before(knownHostsCache.expiresAt) {
-		cb := knownHostsCache.callback
-		knownHostsCache.mu.RUnlock()
-		return cb, nil
-	}
-	knownHostsCache.mu.RUnlock()
-
 	homeDir, err := os.UserHomeDir()
 	if err != nil {
 		return nil, fmt.Errorf("user home dir: %w", err)
@@ -59,11 +40,6 @@ func getKnownHostsCallback() (ssh.HostKeyCallback, error) {
 		return nil, fmt.Errorf("parse known_hosts: %w", err)
 	}
 
-	knownHostsCache.mu.Lock()
-	knownHostsCache.path = knownHostsFile
-	knownHostsCache.callback = cb
-	knownHostsCache.expiresAt = time.Now().Add(knownHostsCacheTTL)
-	knownHostsCache.mu.Unlock()
 	return cb, nil
 }
 
