@@ -34,7 +34,6 @@
 /* The longer word takes the room that the shorter one leaves. */
 .vs-app .vs-export-row .vs-segmented { grid-auto-columns: auto; }
 .vs-app .vs-export-row .vs-segmented button { padding: 0 6px; }
-.vs-app .vs-export-row .vs-segmented button:not([aria-pressed="true"], [aria-disabled="true"], :hover) { color: color-mix(in srgb, var(--vs-text) 60%, var(--vs-muted)); }
 .vs-app .vs-export-row [data-export-scope][aria-disabled="true"] { color: color-mix(in srgb, var(--vs-muted) 62%, transparent); }
 .vs-app .vs-name-field { display: flex; align-items: center; min-width: 0; height: 28px; padding: 0 8px; border: 1px solid var(--vs-field-border); border-radius: var(--vs-field-radius); background: var(--vs-field); }
 .vs-app .vs-name-field:hover:not(:focus-within) { border-color: var(--vs-border-strong); }

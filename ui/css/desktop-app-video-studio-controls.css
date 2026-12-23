@@ -78,7 +78,7 @@
 .vs-app .vs-segmented button {
     --plate: max(2px, calc(var(--vs-btn-radius) - 2px)); --ring: -1px;
     position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 30px; height: 28px; min-height: 0; padding: 0 8px; border: solid transparent; border-width: 2px 1px;
-    border-radius: calc(var(--plate) + 1px) / calc(var(--plate) + 2px); background: none; background-clip: padding-box; box-shadow: none; color: var(--vs-muted); font-size: var(--vs-fs-sm); font-weight: 400;
+    border-radius: calc(var(--plate) + 1px) / calc(var(--plate) + 2px); background: none; background-clip: padding-box; box-shadow: none; color: color-mix(in srgb, var(--vs-text) 60%, var(--vs-muted)); font-size: var(--vs-fs-sm); font-weight: 400;
     line-height: 24px; white-space: nowrap;
 }
 .vs-app .vs-segmented button:not(:has(.vs-icon, svg)) { display: block; overflow: hidden; text-align: center; text-overflow: ellipsis; }
