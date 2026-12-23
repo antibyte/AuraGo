@@ -246,6 +246,7 @@ type LLMStreamDonePayload struct {
 	SessionID    string `json:"session_id,omitempty"`
 	FinishReason string `json:"finish_reason,omitempty"`
 	Error        string `json:"error,omitempty"`
+	Code         string `json:"code,omitempty"` // of the error, see desktopTurnErrorCode
 }
 
 type AgentErrorPayload struct {

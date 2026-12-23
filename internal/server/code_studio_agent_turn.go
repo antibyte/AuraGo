@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"regexp"
@@ -117,23 +116,6 @@ func buildCodeStudioAskContext(chat desktopChatContext) string {
 	}
 	writeCodeStudioEditorContext(&b, chat)
 	return b.String()
-}
-
-// writeDesktopChatRefusal ends the stream of a turn that never started. The page finds
-// the reason in the field code of llm_stream_done.
-func writeDesktopChatRefusal(w http.ResponseWriter, sessionID string, err error) {
-	code, message := "turn_failed", "The request could not be started."
-	var coded *codeStudioRemoteError
-	if errors.As(err, &coded) {
-		code, message = coded.Code, coded.Message
-	}
-	sseWriteData(w, "error_recovery", message)
-	payload, _ := json.Marshal(struct {
-		LLMStreamDonePayload
-		Code string `json:"code"`
-	}{LLMStreamDonePayload{SessionID: sessionID, FinishReason: "error", Error: message}, code})
-	sseWriteJSON(w, "llm_stream_done", payload)
-	sseWriteDone(w)
 }
 
 // ---- the turn ----
