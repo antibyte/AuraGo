@@ -921,6 +921,108 @@
     display: none;
 }
 
+/* ---- the mining field and the lair of a legend ---- */
+
+.stt-app .stt-map__actions .stt-map__go {
+    flex: 1 1 100%;
+    min-height: 44px;
+    font-size: 17px;
+    letter-spacing: 0.06em;
+    white-space: normal;
+}
+
+.stt-app .stt-map__medal {
+    display: block;
+    flex: none;
+    overflow: hidden;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--stt-space-1) 0 66%, var(--stt-ink-dark) 100%);
+    box-shadow: 0 0 0 2px var(--stt-ink-dark);
+}
+
+.stt-app .stt-map__face {
+    display: block;
+    flex: none;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 35%, var(--stt-space-2), var(--stt-space-0));
+    box-shadow: 0 0 0 3px var(--stt-red), 0 0 0 5px var(--stt-ink-dark);
+}
+
+.stt-app .stt-map__finds {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+    gap: 6px;
+    margin: 6px 0 10px;
+}
+
+.stt-app .stt-map__find {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 5px 7px;
+    border: 1px solid var(--stt-h-line);
+    border-radius: var(--stt-radius);
+    background: color-mix(in srgb, var(--stt-space-2) 55%, transparent);
+}
+
+.stt-app .stt-map__find-name {
+    font-size: 13px;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+
+.stt-app .stt-map__fill {
+    height: 7px;
+    margin: 3px 0 7px;
+    overflow: hidden;
+    border: 1px solid var(--stt-h-line);
+    border-radius: 4px;
+    background: var(--stt-space-0);
+}
+
+.stt-app .stt-map__fill i {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, var(--stt-teal), color-mix(in srgb, var(--stt-teal) 60%, var(--stt-cream)));
+}
+
+.stt-app .stt-map__level[data-level="0"] {
+    color: var(--stt-good);
+}
+
+.stt-app .stt-map__level[data-level="2"] {
+    color: var(--stt-warn);
+}
+
+.stt-app .stt-map__level[data-level="3"] {
+    color: var(--stt-bad);
+}
+
+.stt-app .stt-map__state[data-state="warn"] {
+    color: var(--stt-warn);
+}
+
+.stt-app .stt-map__item {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    line-height: 1.35;
+}
+
+.stt-app .stt-map__side-body .stt-map__hot {
+    padding-left: 10px;
+    border-left: 4px solid var(--stt-warn);
+}
+
+.stt-app .stt-map__trail {
+    margin-top: 6px;
+    padding: 6px 10px;
+    border-left: 4px solid var(--stt-bad);
+    background: color-mix(in srgb, var(--stt-bad) 10%, transparent);
+    font-size: 13px;
+}
+
 /* ---- focus rings ---- */
 
 .stt-app .stt-map__mode:focus-visible,

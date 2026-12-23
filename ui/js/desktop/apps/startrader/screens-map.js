@@ -24,10 +24,6 @@
         return ST.mapModel;
     }
 
-    function diploFor(world, g) {
-        return model().diploFor(world, g);
-    }
-
     function shipStats(world) {
         return model().shipStats(world);
     }
@@ -38,10 +34,6 @@
 
     function tooltip(world, g, s) {
         return model().tooltip(world, g, s);
-    }
-
-    function checkLabel(m, here) {
-        return model().checkLabel(m, here);
     }
 
     function search(world, g, query) {
@@ -86,7 +78,6 @@
         const repaints = [];
         const legendPaints = [];
         let warpOn = false; // the system chart is drawn apart near the star (the legend says so)
-        let warpEl = null;
         const pickerPaints = [];
         const unsubs = [];
         const homed = new Set();
@@ -146,15 +137,23 @@
         root_.appendChild(E('div', { className: 'stt-map__main' }, [stage, side_]));
 
         // ---- map view ----
+        // the words the chart writes on its own: the no-jump zone, the mining field and the names of the legends
+        function chartLabels() {
+            const out = {};
+            ['startrader.map.jump_zone', 'startrader.map.field.name'].concat((ST.legends ? ST.legends.LIST : []).map(function (x) { return 'startrader.legend.' + x.id + '.name'; }))
+                .forEach(function (k) { out[k] = T(k); });
+            return out;
+        }
+
         const mvOpts = {
             canvas: canvas, world: world, sim: null, art: ctx.art, planetArt: ctx.planetArt, accent: FALLBACK_ACCENT,
             ink: FALLBACK_INK, dim: FALLBACK_DIM, reducedMotion: reduced, onHover: onHover, onSelect: onSelect, signal: sig,
             onWarp: function (on) {
                 warpOn = on;
-                syncWarpNote();
+                legendLine.syncWarp();
             },
             isActive: function () { return typeof ctx.isActive === 'function' ? ctx.isActive() !== false : true; },
-            labels: { 'startrader.map.jump_zone': T('startrader.map.jump_zone') }
+            labels: chartLabels()
         };
         const mv = ST.mapView && ST.mapView.create ? ST.mapView.create(mvOpts) : null;
         const view_ = mv || {
@@ -174,7 +173,7 @@
         if (ctx.art && ctx.art.onChange) unsubs.push(ctx.art.onChange(function () { repaintAll(); }));
         if (ST.shipArt && ST.shipArt.onChange) unsubs.push(ST.shipArt.onChange(function () { view_.redraw(); }));
         if (ctx.planetArt && ctx.planetArt.onChange) unsubs.push(ctx.planetArt.onChange(function () { view_.redraw(); repaintAll(); }));
-        if (ST.propArt && ST.propArt.onChange) unsubs.push(ST.propArt.onChange(function () { view_.redraw(); }));
+        if (ST.propArt && ST.propArt.onChange) unsubs.push(ST.propArt.onChange(function () { view_.redraw(); repaintAll(); }));
 
         function repaintAll() {
             [repaints, legendPaints, pickerPaints].forEach(function (list) {
@@ -191,152 +190,15 @@
             return v || fallback;
         }
 
-        // ---- small builders ----
-        function iconCanvas(ref, px, list) {
-            const ratio = Math.min(2, root.devicePixelRatio || 1);
-            const c = el('canvas', { className: 'stt-map__icon', attrs: { width: Math.round(px * ratio), height: Math.round(px * ratio) }, style: { width: px + 'px', height: px + 'px' } });
-            const g2 = c.getContext && c.getContext('2d');
-            const paint = function () {
-                if (!g2 || !ctx.art) return;
-                g2.setTransform(ratio, 0, 0, ratio, 0, 0);
-                g2.clearRect(0, 0, px, px);
-                ctx.art.draw(g2, ref[0], ref[1], 0, 0, px, px, { fit: 'contain' });
-            };
-            paint();
-            list.push(paint);
-            return c;
-        }
-
-        function emblemCanvas(faction, px, list) {
-            const e = ST.factions.emblem(faction);
-            const ratio = Math.min(2, root.devicePixelRatio || 1);
-            const c = el('canvas', { className: 'stt-map__icon stt-emblem', attrs: { width: Math.round(px * ratio), height: Math.round(px * ratio) }, style: { width: px + 'px', height: px + 'px' } });
-            const g2 = c.getContext && c.getContext('2d');
-            const paint = function () {
-                if (!g2 || !ctx.art) return;
-                g2.setTransform(ratio, 0, 0, ratio, 0, 0);
-                g2.clearRect(0, 0, px, px);
-                ctx.art.draw(g2, e.sheet, e.frame, 0, 0, px, px, { tint: faction.colors.a, fit: 'contain' });
-            };
-            paint();
-            list.push(paint);
-            return c;
-        }
-
-        function swatch(color) {
-            return el('span', { className: 'stt-map__sw', style: { 'background-color': color } });
-        }
-
-        function pips(value, color) {
-            const kids = [];
-            for (let i = 0; i < 5; i++) {
-                const on = i < value;
-                kids.push(el('span', { className: on ? 'stt-map__pip stt-is-on' : 'stt-map__pip', style: on ? { 'background-color': color } : {} }));
-            }
-            return el('span', { className: 'stt-map__pips', attrs: { 'aria-label': String(value) } }, kids);
-        }
-
-        function button(label, kind, onClick, disabled) {
-            return E('button', {
-                className: 'stt-btn stt-btn--' + kind + ' stt-btn--sm', text: label, attrs: { type: 'button' },
-                on: { click: onClick }, ref: function (n) { n.disabled = !!disabled; }
-            });
-        }
-
-        function section(titleKey) {
-            return E('h3', { className: 'stt-map__sec', text: T(titleKey) });
-        }
-
-        function kv(labelKey, value) {
-            return E('div', { className: 'stt-map__kv' }, [
-                E('span', { className: 'stt-map__k', text: T(labelKey) }),
-                value instanceof Object ? value : E('span', { className: 'stt-map__v stt-num', text: String(value) })
-            ]);
-        }
-
-        // ---- legend ----
-        function renderLegend() {
-            clear(legend);
-            legendPaints.length = 0;
-            const w = world();
-            if (!w) return;
-            const st = view_.state();
-            const items = [];
-            const chip = function (color, text, title) {
-                return E('span', { className: 'stt-map__lg', attrs: title ? { title: title } : {} }, [swatch(color), E('span', { text: text })]);
-            };
-            if (mode === 'galaxy') {
-                if (overlay === 'political') {
-                    const galaxy = ST.galaxy.galaxy(w.seed, st.g);
-                    const state = diploFor(w, st.g);
-                    const list = ST.factions.list(w.seed, st.g);
-                    const counts = {};
-                    if (galaxy) galaxy.systems.forEach(function (sys, s) {
-                        const idx = state && ST.diplomacy ? ST.diplomacy.ownerOf(state, s) : galaxy.owner0[s];
-                        if (idx >= 0) counts[idx] = (counts[idx] || 0) + 1;
-                    });
-                    Object.keys(counts).map(Number).sort(function (a, b) { return counts[b] - counts[a] || a - b; }).forEach(function (idx) {
-                        const f = list[idx];
-                        if (!f) return;
-                        items.push(E('span', { className: 'stt-map__lg stt-map__lg--faction' }, [
-                            emblemCanvas(f, 18, legendPaints), E('span', { text: f.short + ' ' + f.name }), swatch(f.colors.a)
-                        ]));
-                    });
-                    const wars = state && state.wars ? state.wars : [];
-                    wars.forEach(function (war) {
-                        const a = list[war.a];
-                        const b = list[war.b];
-                        if (a && b) items.push(E('span', { className: 'stt-map__lg stt-map__lg--war', text: F('startrader.map.war', { a: a.name, b: b.name }) }));
-                    });
-                } else if (overlay === 'security') {
-                    items.push(E('span', { className: 'stt-map__lg', text: T('startrader.map.legend_security_low') }));
-                    for (let i = 0; i <= 5; i++) items.push(swatch(ST.mapMath.securityColor(i)));
-                    items.push(E('span', { className: 'stt-map__lg', text: T('startrader.map.legend_security_high') }));
-                } else if (overlay === 'economy') {
-                    ST.goods.ECONOMIES.forEach(function (id) {
-                        items.push(chip(ST.mapMath.economyColor(id), T(ST.goods.econKey(id)), ST.mapModel.econLabel(id, T, F)));
-                    });
-                } else if (overlay === 'price') {
-                    const good = commodity ? ST.goods.get(commodity) : null;
-                    if (good) {
-                        items.push(E('span', { className: 'stt-map__lg stt-map__lg--good' }, [
-                            iconCanvas(good.icon, 20, legendPaints), E('span', { text: T(ST.goods.nameKey(good.id)) + ' · ' + T(side === 'sell' ? 'startrader.map.sell' : 'startrader.map.buy') })
-                        ]));
-                    }
-                    items.push(E('span', { className: 'stt-map__lg', text: T('startrader.map.legend_price_cheap') }));
-                    for (let i = 0; i <= 6; i++) items.push(swatch(ST.util.mixHex('#3fbf6a', '#e04a3a', side === 'sell' ? 1 - i / 6 : i / 6)));
-                    items.push(E('span', { className: 'stt-map__lg', text: T('startrader.map.legend_price_dear') }));
-                    items.push(E('span', { className: 'stt-map__lg stt-map__lg--note', text: T('startrader.map.price_age') }));
-                } else {
-                    ['startrader.map.legend_range', 'startrader.map.legend_fuel', 'startrader.map.legend_course', 'startrader.map.legend_planned', 'startrader.map.legend_gate'].forEach(function (k) {
-                        items.push(E('span', { className: 'stt-map__lg stt-map__lg--' + k.split('legend_')[1], text: T(k) }));
-                    });
-                }
-            } else if (mode === 'system') {
-                ['startrader.map.legend_dock', 'startrader.map.legend_zone'].forEach(function (k) {
-                    items.push(E('span', { className: 'stt-map__lg stt-map__lg--' + k.split('legend_')[1], text: T(k) }));
-                });
-                if (sim) {
-                    ['hostile', 'neutral', 'friendly'].forEach(function (stance) {
-                        items.push(chip(ST.mapMath.STANCE[stance], T('startrader.stance.' + stance)));
-                    });
-                }
-            } else {
-                ['startrader.map.legend_home', 'startrader.map.legend_links', 'startrader.map.legend_unknown'].forEach(function (k) {
-                    items.push(E('span', { className: 'stt-map__lg stt-map__lg--' + k.split('legend_')[1], text: T(k) }));
-                });
-            }
-            items.forEach(function (n) { legend.appendChild(n); });
-            syncWarpNote();
-        }
-
-        // The legend line "inner orbits are drawn apart" is there only while the system chart is drawn that way.
-        function syncWarpNote() {
-            if (!warpEl) warpEl = E('span', { className: 'stt-map__lg stt-map__lg--inner', text: T('startrader.map.legend_inner') });
-            const want = warpOn && mode === 'system';
-            if (want && warpEl.parentNode !== legend) legend.appendChild(warpEl);
-            else if (!want && warpEl.parentNode === legend) legend.removeChild(warpEl);
-        }
+        // ---- small builders and the legend line (screens-map-side.js) ----
+        const kit = ST.mapSide.builders({ ctx: ctx, el: el, E: E, T: T });
+        const iconCanvas = kit.iconCanvas;
+        const button = kit.button;
+        const legendLine = ST.mapSide.legend({
+            node: legend, paints: legendPaints, kit: kit, E: E, T: T, F: F, clear: clear, world: world,
+            now: function () { return { mode: mode, overlay: overlay, commodity: commodity, side: side, g: view_.state().g, s: view_.state().s, sim: sim, warp: warpOn }; }
+        });
+        const renderLegend = legendLine.render;
 
         // ---- price picker ----
         function renderPicker() {
@@ -448,51 +310,8 @@
             tip.hidden = true;
         }
 
-        function tipContent(pick) {
-            const w = world();
-            const kids = [];
-            if (!w || !pick) return kids;
-            if (pick.kind === 'system') {
-                const m = tooltip(w, pick.g, pick.s);
-                kids.push(E('strong', { className: 'stt-map__tip-name', text: m.name }));
-                if (mode === 'system') return kids;
-                if (m.dist !== null) {
-                    const here = pick.g === w.loc.g && pick.s === w.loc.s;
-                    if (!here) {
-                        kids.push(E('span', { className: 'stt-map__tip-line stt-num', text: F('startrader.map.tip_line', { dist: num(m.dist, 1), days: num(m.days, 2), fuel: num(m.fuel || 0, 2) }) }));
-                    }
-                    const key = checkLabel(m, here);
-                    if (key) kids.push(E('span', { className: 'stt-map__tip-state', data: { state: m.check && m.check.ok ? 'ok' : 'bad' }, text: T(key) }));
-                } else {
-                    kids.push(E('span', { className: 'stt-map__tip-line', text: T('startrader.map.other_galaxy') }));
-                }
-            } else if (pick.kind === 'body') {
-                const body = ST.galaxy.body(w.seed, pick.bodyId);
-                if (body) {
-                    kids.push(E('strong', { className: 'stt-map__tip-name', text: body.name }));
-                    kids.push(E('span', { className: 'stt-map__tip-line', text: T('startrader.body.' + body.kind) }));
-                }
-            } else if (pick.kind === 'galaxy') {
-                const stub = ST.galaxy.stub(w.seed, pick.g);
-                if (stub) {
-                    kids.push(E('strong', { className: 'stt-map__tip-name', text: stub.name }));
-                    kids.push(E('span', { className: 'stt-map__tip-line', text: T('startrader.galaxy.shape.' + stub.shape) }));
-                }
-            } else if (pick.kind === 'gate') {
-                const info = gateInfo(w, pick.g, pick.s);
-                kids.push(E('strong', { className: 'stt-map__tip-name', text: info ? F('startrader.map.gate_to', { galaxy: info.toName }) : T('startrader.map.legend_gate') }));
-            } else if (pick.kind === 'ship') {
-                const c = sim && ST.sim ? safe(function () { return ST.sim.ent(sim, pick.entId); }, null) : null;
-                if (c) {
-                    kids.push(E('strong', { className: 'stt-map__tip-name', text: c.name || '' }));
-                    kids.push(E('span', { className: 'stt-map__tip-line', text: T('startrader.stance.' + (c.stance || 'neutral')) }));
-                }
-            }
-            return kids;
-        }
-
         function onHover(pick, sx, sy) {
-            const kids = tipContent(pick);
+            const kids = cards().tip(world(), pick);
             if (!kids.length) {
                 hideTip();
                 return;
@@ -508,15 +327,12 @@
             tip.style.top = Math.max(6, Math.min(sy + 16, vh - th - 8)) + 'px';
         }
 
-        function gateInfo(w, g, s) {
-            const galaxy = ST.galaxy.galaxy(w.seed, g);
-            const info = galaxy ? ST.routes.gateOf(galaxy, s) : null;
-            if (!info) return null;
-            const stub = ST.galaxy.stub(w.seed, info.toG);
-            return { toG: info.toG, toName: stub ? stub.name : '' };
+        // ---- selection ----
+        // A system, or something in one the course can lead to.
+        function goalOf(pick) {
+            return pick && typeof pick.s === 'number' && (pick.kind === 'system' || pick.kind === 'field' || pick.kind === 'lair') ? pick : null;
         }
 
-        // ---- selection ----
         function onSelect(pick, dbl) {
             const w = world();
             if (!w) return;
@@ -537,7 +353,9 @@
                     return;
                 }
             } else if (pick && pick.kind === 'body' && dbl && from === 'space') {
-                setNavBody(pick.bodyId);
+                setNavTo(pick.bodyId);
+            } else if (pick && (pick.kind === 'field' || pick.kind === 'lair') && dbl && from === 'space') {
+                setNavTo({ kind: 'field', id: pick.kind });
             }
             renderSide();
         }
@@ -662,7 +480,7 @@
 
         function planRoute() {
             const w = world();
-            if (!w || !sel || sel.kind !== 'system' || sel.g !== w.loc.g || sel.s === w.loc.s) return null;
+            if (!w || !goalOf(sel) || sel.g !== w.loc.g || sel.s === w.loc.s) return null;
             const galaxy = ST.galaxy.galaxy(w.seed, sel.g);
             const route = galaxy ? ST.routes.plan(galaxy, w.loc.s, sel.s, shipStats(w)) : null;
             if (!route || !route.ok) {
@@ -676,7 +494,7 @@
             plan = route;
             plan.target = sel.s;
             view_.setRoute({ g: sel.g, path: route.path });
-            frameRoute(galaxy, route.path);
+            if (mode === 'galaxy') frameRoute(galaxy, route.path);
             play('tab');
             renderSide();
             return route;
@@ -703,7 +521,7 @@
 
         function setCourse() {
             const w = world();
-            if (!w || !sel || sel.kind !== 'system') return;
+            if (!w || !goalOf(sel)) return;
             const route = plan && plan.target === sel.s ? plan : planRoute();
             if (!route) return;
             const dest = ST.galaxy.system(w.seed, sel.g, sel.s);
@@ -759,10 +577,12 @@
             afterCourse();
         }
 
-        function setNavBody(bodyId, quiet) {
+        // target: the id of a body, or { kind: 'field', id: 'field' | 'lair' } (the simulation knows where they are).
+        function setNavTo(target, quiet) {
             if (from !== 'space' || !ctx.actions || !ctx.actions.setNav) return Promise.resolve(false);
-            const b = sim && Array.isArray(sim.bodies) ? sim.bodies.find(function (e) { return e.id === bodyId; }) : null;
-            return Promise.resolve(ctx.actions.setNav({ kind: 'body', id: bodyId, x: b ? b.x : 0, y: b ? b.y : 0 })).then(function (ok) {
+            const b = sim && Array.isArray(sim.bodies) ? sim.bodies.find(function (e) { return e.id === target; }) : null;
+            const nav = typeof target === 'string' ? { kind: 'body', id: target, x: b ? b.x : 0, y: b ? b.y : 0 } : target;
+            return Promise.resolve(ctx.actions.setNav(nav)).then(function (ok) {
                 if (ok !== false) {
                     view_.invalidate();
                     if (!quiet) {
@@ -783,6 +603,26 @@
             return true;
         }
 
+        // The row of the mining field or of a lair opens its card on the system chart, whatever chart is on.
+        function selectMark(kind, g, s) {
+            if (mode !== 'system') switchMode('system', { g: g, s: s });
+            const pick = { kind: kind, g: g, s: s };
+            view_.select(pick);
+            onSelect(pick, false);
+        }
+
+        function focusGo() {
+            const go = sideFoot.querySelector ? sideFoot.querySelector('.stt-map__go') : null;
+            if (go) go.focus({ preventScroll: true });
+        }
+
+        // The big button of the field or the lair, for the pointer, the keyboard and the Enter key of the chart.
+        function goNow() {
+            const w = world();
+            const go = w && sel ? cards().goal(w, sel) : null;
+            if (go && !go.off) go.run();
+        }
+
         function close() {
             const a = ctx.actions;
             if (!a) return;
@@ -796,9 +636,9 @@
             if (!cardSet) {
                 cardSet = ST.mapSide.build({
                     ctx: ctx, sim: function () { return sim; }, E: E, el: el, T: T, F: F, num: num, head: sideHead, body: sideBody, repaints: repaints,
-                    iconCanvas: iconCanvas, emblemCanvas: emblemCanvas, pips: pips, kv: kv, section: section,
-                    selectBody: selectBody, canSelect: function () { return mode === 'system'; },
-                    setNav: setNavBody, world: world, toast: toast, close: close
+                    iconCanvas: iconCanvas, emblemCanvas: kit.emblemCanvas, pips: kit.pips, kv: kit.kv, section: kit.section, markCanvas: kit.markCanvas,
+                    selectBody: selectBody, canSelect: function () { return mode === 'system'; }, selectMark: selectMark, focusGo: focusGo,
+                    setNav: setNavTo, setCourse: setCourse, from: function () { return from; }, root: root_, world: world, toast: toast, close: close
                 });
             }
             return cardSet;
@@ -829,8 +669,15 @@
                 if (sel.g !== w.loc.g) row.appendChild(button(T('startrader.map.gate_course'), 'primary', setGateCourse, !ST.course.gatePlan(w, w.loc.g, w.loc.s, sel.g)));
                 row.appendChild(button(T('startrader.map.open_galaxy'), 'secondary', function () { openGalaxy(sel.g); }, false));
             } else if (mode === 'system' && from === 'space' && sel && sel.kind === 'body') {
-                row.appendChild(button(T('startrader.map.set_nav'), 'primary', function () { setNavBody(sel.bodyId); }, false));
+                row.appendChild(button(T('startrader.map.set_nav'), 'primary', function () { setNavTo(sel.bodyId); }, false));
                 row.appendChild(button(T('startrader.map.fly_there'), 'secondary', function () { cards().flyThere(sel.bodyId); }, false));
+            } else if (sel && (sel.kind === 'field' || sel.kind === 'lair')) {
+                const go = cards().goal(w, sel);
+                if (go) {
+                    const big = button(T(go.label), 'primary', goNow, go.off);
+                    big.classList.add('stt-map__go');
+                    row.appendChild(big);
+                }
             }
             if (mine) row.appendChild(button(T('startrader.map.clear_course'), 'ghost', clearCourse, false));
             // the buttons are kept while the same set is wanted (a press that began on one must end on it);
@@ -878,6 +725,8 @@
             else if (sel && sel.kind === 'body') ok = cards().bodyCard(w, sel);
             else if (sel && sel.kind === 'gate') ok = cards().gateCard(w, sel.g, sel.s);
             else if (sel && sel.kind === 'ship') ok = cards().shipCard(sel.entId);
+            else if (sel && sel.kind === 'field') ok = cards().fieldCard(w, sel);
+            else if (sel && sel.kind === 'lair') ok = cards().lairCard(w, sel);
             else if (sel && sel.kind === 'system') {
                 ok = cards().systemCard(w, sel.g, sel.s);
             }
@@ -909,7 +758,11 @@
                 return true;
             }
             if (k === 'Enter') {
-                if (mode === 'galaxy' && sel && sel.kind === 'system') {
+                // a focused button is pressed by the browser, a row has taken its Enter already
+                if (ev.target && ev.target.tagName === 'BUTTON') return false;
+                if (ev.defaultPrevented) return true;
+                if (sel && (sel.kind === 'field' || sel.kind === 'lair')) goNow();
+                else if (mode === 'galaxy' && sel && sel.kind === 'system') {
                     if (plan && plan.target === sel.s) setCourse();
                     else planRoute();
                 } else if (mode === 'universe' && sel && sel.kind === 'galaxy' && sel.g !== (world() || { loc: {} }).loc.g) {
@@ -936,7 +789,7 @@
             mvOpts.accent = token('--stt-h-accent', FALLBACK_ACCENT);
             mvOpts.ink = token('--stt-h-ink', FALLBACK_INK);
             mvOpts.dim = token('--stt-h-ink-dim', FALLBACK_DIM);
-            mvOpts.labels = { 'startrader.map.jump_zone': T('startrader.map.jump_zone') };
+            mvOpts.labels = chartLabels();
             input.placeholder = placeholderFor();
             view_.setLabels(mvOpts.labels);
             paused.hidden = from !== 'space';

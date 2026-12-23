@@ -10,7 +10,6 @@
     const REASON_SET = {};
     SIM_REASONS.forEach((r) => { REASON_SET[r] = true; });
     const FALLBACK = { dock: 'startrader.hud.msg_dock_denied', jump: 'startrader.hud.msg_jump_blocked' };
-    const STANCES = ['hostile', 'neutral', 'friendly'];
     const TONES = { info: 'info', good: 'good', warn: 'warn', alert: 'alert', bad: 'alert' };
     const FLAGS = ['cruise', 'auto', 'mass', 'jump', 'warp', 'cloak'];
     const WEAPON_SLOTS = ['primary', 'secondary', 'turret'];
@@ -26,7 +25,11 @@
     const CACHE_MS = 5000;
     const STATS_MS = 500;
     const RADAR_PX = 168;
-    const SPRITE_PX = 112;
+    // The target panel lives in hud-radar.js; its texts stay with the HUD.
+    const TARGET_KEYS = {
+        title: 'startrader.hud.target', bounty: 'startrader.hud.bounty', unknown: 'startrader.hud.unknown',
+        cargoUnknown: 'startrader.hud.cargo_unknown', cargoLine: 'startrader.hud.cargo_line', cargoEmpty: 'startrader.hud.cargo_empty'
+    };
 
     function isRef(v) {
         return !!v && typeof v === 'object' && typeof v.key === 'string';
@@ -88,10 +91,7 @@
         let statsAt = -1e9;
         let statsVal = null;
         let lowFuelFor = null;
-        let spriteKey = '';
-        let unsub = null;
         let weaponSig = null;
-        let cargoSig = null;
 
         function res(x) {
             if (typeof x === 'string') return x;
@@ -150,15 +150,16 @@
             return { root: b, fill: fillEl, v: -1 };
         }
 
-        function gauge(kind) {
+        function gauge(kind, name) {
             const b = bar(kind);
             const value = mk('span', 'stt-hud-value', '');
             const row = mk('div', 'stt-hud-gauge');
+            const label = mk('span', 'stt-hud-label', name || t('startrader.hud.bar_' + kind));
             row.setAttribute('data-kind', kind);
-            row.appendChild(mk('span', 'stt-hud-label', t('startrader.hud.bar_' + kind)));
+            row.appendChild(label);
             row.appendChild(b.root);
             row.appendChild(value);
-            return { root: row, bar: b, value, v: '' };
+            return { root: row, label, bar: b, value, v: '' };
         }
 
         const root_ = mk('div', 'stt-hud');
@@ -231,29 +232,10 @@
         dash.appendChild(gaugeBox);
         dash.appendChild(weaponsBox);
 
-        const tg = {
-            root: mk('div', 'stt-hud-target stt-hud-panel'), sprite: mk('canvas', 'stt-hud-sprite'), name: mk('div', 'stt-hud-target-name', ''),
-            sub: mk('div', 'stt-hud-target-sub', ''), tag: mk('div', 'stt-hud-target-tag', ''), dist: mk('div', 'stt-hud-target-dist', ''),
-            hull: gauge('hull'), shield: gauge('shield'), cargo: mk('div', 'stt-hud-cargo'), bounty: mk('div', 'stt-hud-bounty', ''),
-            intent: mk('div', 'stt-hud-target-intent', ''), threat: mk('div', 'stt-hud-target-threat', '')
-        };
-        tg.sprite.width = SPRITE_PX;
-        tg.sprite.height = SPRITE_PX;
-        tg.root.hidden = true;
-        const tgHead = mk('div', 'stt-hud-target-head');
-        tgHead.appendChild(mk('span', 'stt-hud-target-title', t('startrader.hud.target')));
-        tgHead.appendChild(tg.dist);
-        tg.root.appendChild(tgHead);
-        tg.root.appendChild(tg.sprite);
-        tg.root.appendChild(tg.name);
-        tg.root.appendChild(tg.sub);
-        tg.root.appendChild(tg.tag);
-        tg.root.appendChild(tg.intent);
-        tg.root.appendChild(tg.hull.root);
-        tg.root.appendChild(tg.shield.root);
-        tg.root.appendChild(tg.threat);
-        tg.root.appendChild(tg.cargo);
-        tg.root.appendChild(tg.bounty);
+        // what the panels in hud-radar.js build and write with
+        const tools = { mk, bar, gauge, t, fill, num, dist, setText, setAttr, setHidden, setBar, hullName, stats, keys: TARGET_KEYS };
+        const target = ST.hudRadar.targetPanel(tools);
+        const sweep = ST.hudRadar.sweepLine(tools);
 
         // The call for help appears when the tank is below a quarter; it raises the same action as the G key.
         const sosBtn = mk('button', 'stt-hud-sos', null, { type: 'button', 'aria-label': t('startrader.hud.sos') });
@@ -276,10 +258,11 @@
         travel.root.hidden = true;
         const prompts = mk('div', 'stt-hud-prompts');
         prompts.appendChild(travel.root);
+        prompts.appendChild(sweep.root);
         prompts.appendChild(land);
 
-        [top, ticker, dash, tg.root, sosBtn, prompts].forEach((n) => root_.appendChild(n));
-        const panels = [top, dash, tg.root, prompts];
+        [top, ticker, dash, target.root, sosBtn, prompts].forEach((n) => root_.appendChild(n));
+        const panels = [top, dash, target.root, prompts];
         if (o.host && typeof o.host.appendChild === 'function') o.host.appendChild(root_);
 
         // ---- write helpers (DOM is touched only when a value changed) ------------------------------------------
@@ -463,101 +446,6 @@
             }
         }
 
-        // ---- target panel ---------------------------------------------------------------------------------------
-        function redrawSprite(e) {
-            const c = tg.sprite.getContext('2d');
-            if (!c) return;
-            c.clearRect(0, 0, SPRITE_PX, SPRITE_PX);
-            if (ST.shipArt && ST.shipArt.draw) ST.shipArt.draw(c, e.hull, 'top', e.livery || null, SPRITE_PX / 2, SPRITE_PX / 2, { rot: 0, length: 96 });
-            stats.sprite++;
-        }
-
-        function watchArt() {
-            if (unsub || !ST.shipArt || typeof ST.shipArt.onChange !== 'function') return;
-            unsub = ST.shipArt.onChange((id) => {
-                if (id === '*manifest' || id === spriteKey.split('|')[1]) spriteKey = '';
-            });
-        }
-
-        function writeTarget(sim, world, p, st) {
-            const e = sim.target ? findEnt(sim, sim.target) : null;
-            if (!e) {
-                setHidden(tg.root, true);
-                spriteKey = '';
-                return;
-            }
-            setHidden(tg.root, false);
-            watchArt();
-            const key = e.id + '|' + e.hull + '|' + (e.livery ? e.livery.a + e.livery.b + e.livery.glow : '');
-            if (key !== spriteKey) {
-                spriteKey = key;
-                redrawSprite(e);
-            }
-            setText(tg.name, e.name || t('startrader.hud.unknown'));
-            let sub = hullName(e.hull);
-            if (e.faction && ST.factions && ST.factions.get) {
-                let f = null;
-                try {
-                    f = ST.factions.get(world.seed, e.faction);
-                } catch (err) {
-                    f = null;
-                }
-                if (f && f.short) sub += ' · ' + f.short;
-            }
-            setText(tg.sub, sub);
-            const role = ['trader', 'police', 'pirate', 'navy', 'hunter', 'civ'].indexOf(e.role) >= 0 ? t('startrader.hud.role_' + e.role) : '';
-            const stance = STANCES.indexOf(e.stance) >= 0 ? t('startrader.hud.stance_' + e.stance) : '';
-            setText(tg.tag, role && stance ? role + ' · ' + stance : role || stance);
-            setAttr(tg.tag, 'data-stance', e.stance || 'neutral');
-            const d = Math.hypot(e.x - p.x, e.y - p.y);
-            setText(tg.dist, dist(d));
-            setBar(tg.hull.bar, e.maxHp > 0 ? e.hp / e.maxHp : 0);
-            setBar(tg.shield.bar, e.maxShield > 0 ? e.shield / e.maxShield : 0);
-            writeIntent(sim, e, p, d);
-            writeCargo(e, d, st);
-            setHidden(tg.bounty, !(e.bounty > 0));
-            if (e.bounty > 0) setText(tg.bounty, fill('startrader.hud.bounty', { amount: num(e.bounty) }));
-        }
-
-        // What the target is doing (its AI state), or its disabled timer with the boarding hint when the player can board it now.
-        function writeIntent(sim, e, p, d) {
-            const C = (ST.sim && ST.sim.C) || {};
-            let line;
-            if (e.disabled > 0) {
-                const adrift = !!(e.flags && (e.flags.derelict || e.flags.distress));
-                line = adrift ? t('startrader.hud.target_adrift') : fill('startrader.hud.target_disabled', { s: num(Math.ceil(e.disabled)) });
-                const near = d <= (e.stats.radius || 0) + (p.stats.radius || 0) + (C.BOARD_GAP || 60) && Math.hypot(e.vx - p.vx, e.vy - p.vy) <= (C.BOARD_SPEED || 30);
-                if (near) line += ' · ' + t('startrader.hud.target_board');
-            } else {
-                const s = e.ai ? e.ai.state : 'idle';
-                const key = s === 'attack' || s === 'pursue' ? (e.ai.target === p.id ? 'attack' : 'fight') : s === 'flee' ? 'flee' : s === 'loot' ? 'loot' : s === 'escort' ? 'escort' : s === 'wait' ? 'wait'
-                    : s === 'patrol' || s === 'scan' ? 'patrol' : (s === 'travel' || s === 'dock' || s === 'jumpout' || s === 'leave') && e.role === 'trader' ? 'trade' : 'idle';
-                line = t('startrader.hud.intent_' + key);
-            }
-            setText(tg.intent, line);
-            const sw = ST.simWeapons;
-            const hasDps = sw && typeof sw.dps === 'function';
-            setHidden(tg.threat, !hasDps);
-            if (hasDps) setText(tg.threat, fill('startrader.hud.target_threat', { theirs: num(sw.dps(e)), yours: num(sw.dps(p)) }));
-        }
-
-        function writeCargo(e, d, st) {
-            let rows;
-            if (!(st.scanCargo > 0) || !(d <= st.scan)) {
-                rows = [t('startrader.hud.cargo_unknown')];
-            } else {
-                const list = e.cargo ? Object.keys(e.cargo).filter((k) => e.cargo[k] > 0).sort((a, b) => e.cargo[b] - e.cargo[a]).slice(0, 4) : [];
-                rows = list.length
-                    ? list.map((id) => fill('startrader.hud.cargo_line', { qty: num(e.cargo[id]), name: ST.goods && ST.goods.nameKey ? t(ST.goods.nameKey(id)) : id }))
-                    : [t('startrader.hud.cargo_empty')];
-            }
-            const sig = rows.join('\n');
-            if (sig === cargoSig) return;
-            cargoSig = sig;
-            while (tg.cargo.firstChild) tg.cargo.removeChild(tg.cargo.firstChild);
-            rows.forEach((r) => tg.cargo.appendChild(mk('div', 'stt-hud-cargo-line', r)));
-        }
-
         // ---- weapons --------------------------------------------------------------------------------------------
         let weaponRows = [];
 
@@ -646,23 +534,14 @@
                 setText(nav.eta, '');
                 return;
             }
-            let name = '';
             let x = nv.x;
             let y = nv.y;
-            if (nv.kind === 'body') {
-                name = bodyName(world, nv.id) || t('startrader.hud.unknown');
-                if (!Number.isFinite(x)) {
-                    const sb = sim.bodies.find((b) => b.id === nv.id);
-                    if (sb) {
-                        x = sb.x;
-                        y = sb.y;
-                    }
-                }
-            } else {
-                name = t(nv.kind === 'gate' ? 'startrader.hud.nav_gate' : (nv.kind === 'ship' ? 'startrader.hud.nav_ship' : 'startrader.hud.nav_jump'));
-            }
-            setText(nav.name, name);
             const sb = nv.kind === 'body' ? sim.bodies.find((b) => b.id === nv.id) : null;
+            if (sb && !Number.isFinite(x)) {
+                x = sb.x;
+                y = sb.y;
+            }
+            setText(nav.name, navLabel(nv, world, sim));
             setHidden(nav.noport, !(sb && !sb.dock));
             if (!Number.isFinite(x) || !Number.isFinite(y)) {
                 setText(nav.dist, '');
@@ -772,11 +651,12 @@
             } catch (e) {
                 name = '';
             }
-            return fill(key || 'startrader.hud.jump_ready', { name: name || navLabel(nv, world) });
+            return fill(key || 'startrader.hud.jump_ready', { name: name || navLabel(nv, world, sim) });
         }
 
-        function navLabel(nv, world) {
+        function navLabel(nv, world, sim) {
             if (nv.kind === 'body') return bodyName(world, nv.id) || t('startrader.hud.unknown');
+            if (nv.kind === 'field') return ST.hudRadar.placeName(nv.id, sim, t, fill);
             return t(nv.kind === 'gate' ? 'startrader.hud.nav_gate' : (nv.kind === 'ship' ? 'startrader.hud.nav_ship' : 'startrader.hud.nav_jump'));
         }
 
@@ -823,7 +703,7 @@
             setHidden(travel.root, !tv);
             if (!tv) return;
             const nv = sim.nav && sim.nav.kind ? sim.nav : { kind: 'body', id: tv.to };
-            setText(travel.label, fill('startrader.hud.travel', { name: navLabel(nv, world) }));
+            setText(travel.label, fill('startrader.hud.travel', { name: navLabel(nv, world, sim) }));
             setBar(travel.bar, tv.total > 0 ? tv.t / tv.total : 0);
         }
 
@@ -928,11 +808,13 @@
             writeFlags(sim, p, st);
             writeLaw(sim, world, now);
             writeWeapons(p);
-            writeTarget(sim, world, p, st);
+            const locked = sim.target ? findEnt(sim, sim.target) : null;
+            target.write(sim, world, p, st, locked);
+            sweep.write(sim, world, p);
             if (now - lastRadar >= RADAR_MS) {
                 lastRadar = now;
                 fitRadar();
-                const rs = ST.hudRadar ? ST.hudRadar.draw(radarCanvas, sim, p, sim.target ? findEnt(sim, sim.target) : null, viewKind) : null;
+                const rs = ST.hudRadar.draw(radarCanvas, sim, p, locked, viewKind);
                 if (rs) {
                     stats.radar++;
                     stats.plotted = rs.plotted;
@@ -945,8 +827,7 @@
             if (disposed) return;
             disposed = true;
             ac.abort();
-            if (unsub) unsub();
-            unsub = null;
+            target.dispose();
             if (root_.parentNode) root_.parentNode.removeChild(root_);
             queue.length = 0;
             cache.clear();

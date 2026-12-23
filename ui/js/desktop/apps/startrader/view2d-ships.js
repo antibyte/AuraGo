@@ -12,7 +12,7 @@
     const AIM_SHOW_MS = 3000;
     const NPC_MIN_PX = 14;          // other ships are drawn at least this long once the zoom is 0.15 or more
     const NPC_MIN_ZOOM = 0.15;
-    const PLAYER_MIN_PX = 22;       // the player's ship stays a recognisable ship when the view is zoomed far out
+    const PLAYER_MIN_PX = 28;       // the player's ship stays a recognisable ship when the view is zoomed far out
 
     function clamp(v, lo, hi) {
         return v < lo ? lo : v > hi ? hi : v;
@@ -105,6 +105,8 @@
             // and of the top row (the navigation panel on the left, the flag chips on the right)
             const band = (W < 600 ? 112 : 78) * k;
             if (py < band && (px < W * 0.62 || px > W - 260 * k)) py = band;
+            // and of the flight bar in the middle of the bottom edge
+            if (Math.abs(px - W / 2) < 300 * k && py > H - 98 * k) py = H - 98 * k;
         }
         // never on top of a rectangle to keep free (the player's own ship in the 3D view): out sideways, along the edge
         if (avoid && px > avoid.x0 && px < avoid.x1 && py > avoid.y0 && py < avoid.y1) px = px - avoid.x0 < avoid.x1 - px ? Math.max(12, avoid.x0) : Math.min(W - 12, avoid.x1);
@@ -178,15 +180,104 @@
         ctx.lineWidth = 1.5;   // the aim and range rings drawn after the marks keep their own width
     }
 
+    // The locked rock: the brackets of a ship lock in a colour of their own, and on the side of its vein a thick arc as wide as the part
+    // that counts as a hit on the vein, with an arrow that points at it. The arc runs round the rock in the flight plane, so it lies
+    // where the vein is in both views. It turns white as soon as a shot from here would meet the vein.
+    const ROCK_COLOR = '#ffe2a8';
+    const VEIN_HALF = 0.45;         // half the angle of the vein (ST.simMining)
+    function rockMark(ctx, o) {
+        const M = ST.simMining;
+        const rock = M && typeof M.locked === 'function' ? M.locked(o.sim) : null;
+        if (!rock) return;
+        const s = o.proj(rock.x, rock.y);
+        const d = Math.hypot(rock.x - o.from[0], rock.y - o.from[1]);
+        if (!s.on) {
+            edge(ctx, o.W, o.H, s.x, s.y, ROCK_COLOR, distText(d, o.t, o.fmt), 'arrow', o.hud, o.avoid);
+            return;
+        }
+        const k = o.scaleAt ? o.scaleAt(rock.x, rock.y) : o.scale(rock);
+        const rr = Math.max(rock.r * k * 1.2, 10) + 6;
+        bracket(ctx, s.x, s.y, rr, ROCK_COLOR);
+        const look = ST.propArt && typeof ST.propArt.rockLook === 'function' ? ST.propArt.rockLook(rock) : null;
+        const dir = rock.rot + rock.vein;
+        const to = Math.atan2(o.from[1] - rock.y, o.from[0] - rock.x);
+        const facing = Math.abs(Math.atan2(Math.sin(to - dir), Math.cos(to - dir))) <= VEIN_HALF;
+        const beat = o.still ? 1 : 0.5 + 0.5 * Math.sin((o.sim.t || 0) * 7);
+        const at = function (a, q, h) { return o.proj(rock.x + Math.cos(a) * q, rock.y + Math.sin(a) * q, h || 0); };
+        // seen from the side (o.deep) the arc becomes a curved frame around the vein, with the arrow above it; dimmer while the rock is in between
+        const deep = !!o.deep;
+        const behind = deep && Math.cos(to - dir) < -0.1;
+        const q0 = rock.r * (deep ? 1.05 : 1.16) + (deep ? 2 : 5) / Math.max(k, 0.02);
+        const run = function (list) {
+            ctx.beginPath();
+            list.forEach(function (p, i) { if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); });
+            ctx.stroke();
+        };
+        // a place on the ball: side -1..1 across the vein, up in radians; the vein of the models looks 0.6 up
+        const ball = function (side, up) { return at(dir + side * 0.62, q0 * Math.cos(up), q0 * Math.sin(up)); };
+        const arc = function () {
+            const l = [];
+            for (let i = 0; i <= 10; i++) l.push(deep ? ball(i / 5 - 1, 1.02) : at(dir + (i / 5 - 1) * VEIN_HALF, q0));
+            if (!deep) { run(l); return; }
+            const low = l.map(function (_, i) { return ball(i / 5 - 1, 0.02); });
+            run([ball(-1, 0.76)].concat(l, [ball(1, 0.76)]));
+            run([ball(-1, 0.28)].concat(low, [ball(1, 0.28)]));
+        };
+        const top = q0 * Math.sin(1.02);
+        const tip = deep ? at(dir, q0 * Math.cos(1.02), top + 6 / k) : at(dir, q0 + 5 / k);
+        const tail = deep ? at(dir, q0 * Math.cos(1.02), top + 18 / k) : at(dir, q0 + 17 / k);
+        const a = Math.atan2(tip.y - tail.y, tip.x - tail.x);
+        const arrow = function (g) {
+            ctx.beginPath();
+            ctx.moveTo(tip.x + Math.cos(a) * g, tip.y + Math.sin(a) * g);
+            ctx.lineTo(tip.x - Math.cos(a) * 11 + Math.sin(a) * (6 + g), tip.y - Math.sin(a) * 11 - Math.cos(a) * (6 + g));
+            ctx.lineTo(tip.x - Math.cos(a) * 11 - Math.sin(a) * (6 + g), tip.y - Math.sin(a) * 11 + Math.cos(a) * (6 + g));
+            ctx.closePath();
+            ctx.fill();
+        };
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(8,6,14,0.75)';
+        ctx.fillStyle = 'rgba(8,6,14,0.75)';
+        ctx.globalAlpha = behind ? 0.45 : 1;
+        ctx.lineWidth = deep ? 5 : 7;
+        arc();
+        arrow(2);
+        const color = facing ? '#ffffff' : (deep ? look && look.mark : look && look.glow) || ROCK_COLOR;
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = (facing ? 4.5 : 3.5) * (deep ? 0.75 : 1);
+        ctx.globalAlpha = behind ? 0.5 : facing ? 0.75 + 0.25 * beat : 0.95;
+        arc();
+        arrow(0);
+        ctx.restore();
+    }
+
+    // The port the landing prompt speaks of, when it is not in the picture: a green arrow with the distance. land = { x, y, r, id } plus sx, sy (its middle on
+    // the screen) and rr (its radius there); a planet counts as in the picture as soon as a good piece of its disc is.
+    function landMark(ctx, o) {
+        const b = o.land;
+        if (!b) return;
+        const m = 26 * o.hud;
+        const nx = Math.max(m, Math.min(o.W - m, b.sx));
+        const ny = Math.max(m, Math.min(o.H - 96 * o.hud, b.sy));
+        if (b.ahead !== false && Math.hypot(nx - b.sx, ny - b.sy) <= b.rr - Math.min(34, b.rr * 0.5)) return;
+        const nav = o.sim.nav;
+        if (nav && nav.kind === 'body' && nav.id === b.id && !o.proj(nav.x, nav.y).on) return;      // the course marker says it already
+        edge(ctx, o.W, o.H, b.sx, b.sy, '#7dffb0', distText(Math.max(0, Math.hypot(b.x - o.from[0], b.y - o.from[1]) - b.r), o.t, o.fmt), 'arrow', o.hud, o.avoid);
+    }
+
     // All the marks of one frame. o = { W, H, sim, hud, t, fmt, from: [x, y], pos(e) -> [x, y], proj(x, y) -> { x, y, on },
-    // scale(e) -> pixels per world unit, radius(e) -> world units, avoid: { x0, y0, x1, y1 } optional, a screen rectangle the edge markers keep out of }.
+    // scale(e) -> pixels per world unit, radius(e) -> world units, avoid: { x0, y0, x1, y1 } optional, a screen rectangle the edge markers keep out of;
+    // optional too: scaleAt(x, y) -> pixels per world unit there, land (see landMark), still: no pulsing, deep: proj takes a height as its third number }.
     function drawAll(ctx, o) {
         const sim = o.sim;
         const hud = o.hud > 0 ? o.hud : 1;
+        o.hud = hud;
         ctx.lineWidth = 1.5;
         ctx.font = '12px "Share Tech Mono", monospace';
         const tg = sim.target ? sim.ents.find((e) => e.id === sim.target) : null;
-        if (tg) {
+        if (tg && !tg.cloaked) {
             const tp = o.pos(tg);
             const color = stanceColor(tg.stance);
             const s = o.proj(tp[0], tp[1]);
@@ -198,6 +289,9 @@
             const s = o.proj(nav.x, nav.y);
             if (!s.on) edge(ctx, o.W, o.H, s.x, s.y, '#6fe3ff', distText(Math.hypot(nav.x - o.from[0], nav.y - o.from[1]), o.t, o.fmt), 'diamond', hud, o.avoid);
         }
+        rockMark(ctx, o);
+        landMark(ctx, o);
+        ctx.lineWidth = 1.5;
         const color = stanceColor('hostile');
         const ticks = [];
         const placed = [];
@@ -544,7 +638,10 @@
             ctx.lineWidth = 1.5;
             ctx.font = '12px "Share Tech Mono", monospace';
             const pos = p ? drawnPos(p, R.alpha) : [camX, camY];
+            const port = R.port || null;
+            const at = port ? cam.toScreen(port.x, port.y) : null;
             ST.viewMarks.drawAll(ctx, {
+                still: cam.reduced, land: port ? { id: port.id, x: port.x, y: port.y, r: port.r, sx: at[0], sy: at[1], rr: port.r * cam.zoom } : null,
                 W, H, sim, hud: ST.viewMarks.hudZoom(env.settings && env.settings()), t: env.t, fmt: env.fmt, from: pos,
                 pos: (e) => drawnPos(e, R.alpha),
                 proj: (x, y) => {

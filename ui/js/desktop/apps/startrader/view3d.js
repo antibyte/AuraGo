@@ -467,12 +467,16 @@
                     const q = project(gate.x, gate.y);
                     ST.propArt.bearing(marksCtx, sm, W, H, q.x, q.y, !q.visible);
                 }
+                const port = parts.cameras.port ? parts.cameras.port() : null;
+                const pq = port ? project(port.x, port.y, bodyDepth(port)) : null;
                 M.drawAll(marksCtx, {
-                    avoid,
+                    avoid, still: K.opts.reducedMotion, deep: true,
+                    land: port ? { id: port.id, x: port.x, y: port.y, r: port.r, sx: pq.x, sy: pq.y, rr: port.r * pq.scale, ahead: pq.visible } : null,
+                    scaleAt: (x, y) => project(x, y).scale,
                     W, H, sim: sm, hud: M.hudZoom(settings()), t: opts.t, fmt: opts.fmt, from: [K.origin.x, K.origin.y],
                     pos: (e) => { const q = parts.ships.entPos(e.id); return q ? [q.x, q.y] : [e.x, e.y]; },
-                    proj: (x, y) => {
-                        const q = project(x, y);
+                    proj: (x, y, h) => {
+                        const q = project(x, y, h || 0);
                         return { x: q.x, y: q.y, on: q.onScreen && q.x >= 8 && q.x <= W - 8 && q.y >= 8 && q.y <= H - 8 };
                     },
                     scale: (e) => { const q = parts.ships.entPos(e.id); const p = q ? project(q.x, q.y) : null; return p ? p.scale : 0; },
@@ -702,6 +706,12 @@
             const scale = (vh / 2) / (Math.tan(cam.fov * Math.PI / 360) * Math.max(1, Math.abs(depth)));
             return { x: px, y: py, visible, onScreen, dirX: dx, dirY: dy, scale };
         }
+        /* How deep a body hangs under the flight plane: the picture and the pick must agree. */
+        function bodyDepth(b) {
+            if (b.kind === 'star') return -(b.r + 150);
+            if (b.kind === 'station') return -0.3 * b.r;
+            return b.kind === 'gate' || b.kind === 'asteroid' ? 0 : -(b.r + 60);
+        }
         function projectEnt(id) {
             const p = parts.ships.entPos(id);
             return p ? project(p.x, p.y) : null;
@@ -730,15 +740,20 @@
             for (const b of sim && sim.bodies ? sim.bodies : []) {
                 if (b.kind !== 'star') continue;
                 const r = b.r || (K.system && K.system.star ? K.system.star.radius : 200);
-                bodies.push({ id: b.id, x: b.x, y: b.y, h: -(r + 150), r, kind: 'star' });   // the sky draws it that deep
+                bodies.push({ id: b.id, x: b.x, y: b.y, r, kind: 'star' });
             }
-            let bestR = Infinity;
+            /* a ball near by is not a circle on the screen: the ray through the pixel tells what lies under the pointer, the nearest body wins */
+            const cam = near.camera, m = cam.matrixWorld.elements, c = cam.position;
+            const tan = Math.tan(cam.fov * Math.PI / 360), u = (2 * x / K.size.w - 1) * tan * cam.aspect, v = (1 - 2 * y / K.size.h) * tan;
+            const ray = [0, 1, 2].map((i) => m[i] * u + m[4 + i] * v - m[8 + i]);
+            const len = Math.hypot(ray[0], ray[1], ray[2]);
+            let near3 = Infinity;
             for (const b of bodies) {
-                const sp = project(b.x, b.y, b.h || 0);
-                if (!sp.visible) continue;
-                const rad = Math.max(8, b.r * sp.scale);
-                const d = Math.hypot(sp.x - x, sp.y - y);
-                if (d <= rad && rad < bestR) { bestR = rad; best = { kind: 'body', id: b.id }; }
+                const dx = b.x - K.origin.x - c.x, dy = bodyDepth(b) - c.y, dz = -(b.y - K.origin.y) - c.z;
+                const d = Math.hypot(dx, dy, dz) || 1;
+                const ang = Math.acos(clamp((ray[0] * dx + ray[1] * dy + ray[2] * dz) / (len * d), -1, 1));
+                const size = Math.max(Math.asin(Math.min(1, b.r / d)), 16 * tan / K.size.h);
+                if (ang <= size && d < near3) { near3 = d; best = { kind: 'body', id: b.id }; }
             }
             return best;
         }
