@@ -28,7 +28,7 @@
     const COLUMN_KEYS = { name: 'colName', duration: 'colDuration', resolution: 'colResolution', frame_rate: 'colFrameRate', codec: 'colCodec', size: 'colSize', usage: 'colUsage' };
     const COLUMN_FALLBACKS = { name: 'Name', duration: 'Duration', resolution: 'Resolution', frame_rate: 'Frame rate', codec: 'Codec', size: 'Size', usage: 'Used' };
     // Waveform columns of an audio tile, and the most a LUT file may weigh to be read for its tile.
-    const FIRST_ITEMS = 240, WAVE_STEPS = 72, LUT_READ_MAX = 8 * 1024 * 1024;
+    const FIRST_ITEMS = 120, WAVE_STEPS = 72, LUT_READ_MAX = 8 * 1024 * 1024;
 
     // Per window: which tiles were in view, their drawn pictures, the scroll place of each folder, the AI form's values.
     const views = new WeakMap();
@@ -181,8 +181,24 @@
         host.innerHTML = markup;
         if (focus) host.querySelector(focus)?.focus({ preventScroll: true });
     }
-    // Brings the children of host to the list [{ key, sig, html() }]: a child with the same key and signature stays the
-    // same element, with its picture, hover and focus. Returns how many are new.
+    // Brings an element to new markup in place: a button stays the same element, so a press that is under way still counts.
+    // The skimming layers are not part of the markup and stay.
+    const SKIM_LAYERS = '.vs-skim-picture, .vs-skim-wash, .vs-tile-skim';
+    function refresh(el, next) {
+        Array.from(el.attributes).forEach(({ name }) => { if (!next.hasAttribute(name)) el.removeAttribute(name); });
+        Array.from(next.attributes).forEach(({ name, value }) => { if (el.getAttribute(name) !== value) el.setAttribute(name, value); });
+        delete el._vsArt;
+        const nodes = Array.from(el.childNodes), layer = nodes.find(node => node.matches && node.matches(SKIM_LAYERS)) || null, own = nodes.filter(node => !node.matches || !node.matches(SKIM_LAYERS)), made = Array.from(next.childNodes);
+        made.forEach((node, index) => {
+            const was = own[index];
+            if (!was) el.insertBefore(node, layer);
+            else if (!was.isEqualNode(node)) { if (sameKind(was, node)) refresh(was, node); else was.replaceWith(node); }
+        });
+        own.slice(made.length).forEach(node => node.remove());
+    }
+    function sameKind(was, node) { return was instanceof HTMLElement && was.nodeName === node.nodeName && was.classList[0] === node.classList[0] && was.getAttribute('src') === node.getAttribute('src'); }
+    // Brings the children of host to the list [{ key, sig, html() }]: a child with the same key stays the same element, with
+    // its picture, hover and focus. Returns how many are new or changed.
     function patch(host, items) {
         const old = host._vsItems || new Map(), next = new Map(), active = host.contains(document.activeElement) ? document.activeElement : null, focus = focusSelector(active);
         const fresh = items.filter(item => { const was = old.get(item.key); return !was || was.sig !== item.sig || was.el.parentNode !== host; });
@@ -190,7 +206,11 @@
             const holder = document.createElement('template');
             holder.innerHTML = fresh.map(item => item.html()).join('');
             const made = Array.from(holder.content.children);
-            fresh.forEach((item, index) => { item.el = made[index]; });
+            fresh.forEach((item, index) => {
+                const was = old.get(item.key);
+                item.el = made[index];
+                if (was && was.el.parentNode === host && sameKind(was.el, item.el)) { refresh(was.el, item.el); item.el = was.el; }
+            });
         }
         items.forEach(item => next.set(item.key, { sig: item.sig, el: item.el || old.get(item.key).el }));
         const keep = new Set(Array.from(next.values(), entry => entry.el));
