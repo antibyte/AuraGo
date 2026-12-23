@@ -218,7 +218,7 @@
         TL.paintClips(view);
         TL.showHelp(view);
         rendering = null;
-        if (view.rename) { const field = view.rename; view.rename = null; field.focus({ preventScroll: true }); field.select(); } else if (held && document.activeElement !== held) (held.isConnected ? held : selector && root.querySelector(selector))?.focus({ preventScroll: true });
+        if (view.rename) { const field = view.rename; view.rename = null; field.focus({ preventScroll: true }); field.select(); } else if (held && document.activeElement !== held) (held.isConnected ? held : selector && root.querySelector(selector) || root.closest('.vs-app'))?.focus({ preventScroll: true });
     }
 
     function scrollTo(view, left) {
@@ -651,6 +651,8 @@
 
         function pointerDown(event) {
             suppressClick = false;
+            root.classList.add('is-pointing');
+            if (event.button === 0) takeFocus();
             if (event.button !== 0 || !look() || !s().project) return;
             const hit = commitOpenRename(event), view = look(), readonly = s().readonly;
             const edgeEl = hit.closest('[data-range-edge]'), markerEl = hit.closest('[data-marker-id]');
@@ -734,6 +736,12 @@
             // (Delete, S, Ctrl+L, Shift+E…) reach the editor after a click.
             focusClip(id);
             event.preventDefault();
+        }
+        // A press here belongs to the timeline: a field elsewhere takes over its value now, before a gesture holds the project,
+        // and the keys of the editor work afterwards.
+        function takeFocus() {
+            const app = root.closest('.vs-app'), active = document.activeElement;
+            if (app && active !== app && !root.contains(active)) app.focus({ preventScroll: true });
         }
         function focusClip(id) { root.querySelector(`[data-clip-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }); }
         function openText(id, unlinked) {
@@ -852,6 +860,7 @@
         }
         // Escape puts back what the running drag changed.
         function escape(event) {
+            if (!['Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) root.classList.remove('is-pointing');
             if (event.key !== 'Escape' || !(drag || band || grip)) return;
             event.preventDefault(); event.stopImmediatePropagation();
             cancelGesture();

@@ -44,12 +44,15 @@
             entry.handles = [make('vs-fade-grip', 'fade', 'in'), make('vs-fade-grip', 'fade', 'out')].concat(audio ? [make('vs-volume-hit', 'volume', '')] : []);
             entry.face.append(...entry.handles);
         }
-        const y = audio ? TL.volumeY(clip, h) : TL.BAND + 9, inside = 5, a = clamp((clip.fade_in || 0) * k, TRIM + inside, w - TRIM - inside), b = clamp(w - (clip.fade_out || 0) * k, TRIM + inside, w - TRIM - inside);
+        const y = audio ? TL.volumeY(clip, h) : TL.BAND + 9, inside = 5;
+        // A transition at an end takes that end: the grip stands beside its mark.
+        const from = TRIM + (entry.lead > 0 ? Math.min(entry.lead * k + 2, w / 3) : 0), to = w - TRIM - (entry.tail > 0 ? Math.min(entry.tail * k + 2, w / 3) : 0);
+        const a = clamp(((clip.fade_in || 0) - entry.lead) * k, from + inside, to - inside), b = clamp(w - ((clip.fade_out || 0) - entry.tail) * k, from + inside, to - inside);
         // Tall enough to catch; in low rows a little higher, so that the middle of the clip stays free for moving it.
-        const band = Math.min(GRIP, h), top = clamp(y - band / 2, 0, h - band), left = clamp(a - reach / 2, TRIM, w / 2 - reach), right = clamp(b - reach / 2, w / 2, w - TRIM - reach);
+        const band = Math.min(GRIP, h), top = clamp(y - band / 2, 0, h - band), left = clamp(a - reach / 2, from, w / 2 - reach), right = clamp(b - reach / 2, w / 2, to - reach);
         TL.put(entry, 'handles', [y, a, b, reach, left, right, band].map(value => value.toFixed(1)).join('|'), () => {
             const [first, second, line] = entry.handles;
-            [[first, clip.fade_in ? clamp(a - reach / 2, TRIM, w - TRIM - reach) : left, a], [second, clip.fade_out ? clamp(b - reach / 2, TRIM, w - TRIM - reach) : right, b]].forEach(([node, x, dot]) => {
+            [[first, clip.fade_in ? clamp(a - reach / 2, from, to - reach) : left, a], [second, clip.fade_out ? clamp(b - reach / 2, from, to - reach) : right, b]].forEach(([node, x, dot]) => {
                 node.style.cssText = `left:${x.toFixed(1)}px;top:${top.toFixed(1)}px;width:${reach}px;height:${band}px`;
                 node.firstChild.style.cssText = `left:${(dot - x).toFixed(1)}px;top:${(y - top).toFixed(1)}px`;
             });
@@ -143,9 +146,13 @@
             const points = E().snapPoints(project, [], options.snapExtras ? options.snapExtras() : [s.frame]);
             result.start = Math.max(0, at + E().snapDelta([at, at + duration], 0, points, host.snapFrames));
             result.snap = snapped([result.start, result.start + duration], points, host.snapFrames);
+            // The edit itself, tried on a copy of the tracks, says what it refuses and which clips it moves.
+            const next = Object.assign({}, project, { tracks: JSON.parse(JSON.stringify(project.tracks)) }), clip = Object.assign(T().makeClip(asset, result.start, undefined, project), { duration });
+            const place = [{ trackId, clips: [clip] }], done = insert ? E().insertClips(next, result.start, place) : E().overwrite(next, place);
+            if (done === true) result.next = next; else Object.assign(result, { refused: true, reason: done });
             return result;
         }
-        if (part || over.locked) return Object.assign(result, { refused: true });
+        if (part || over.locked) return Object.assign(result, { refused: true, reason: over.locked ? 'locked' : '' });
         const kind = asset.kind === 'image' ? 'overlay' : asset.kind === 'audio' ? 'audio' : 'video', other = project.tracks.find(item => item.kind === kind && !item.locked);
         return other ? Object.assign(result, { trackId: other.id, start: P.freeStart(other, at, duration), mode: 'free' }) : null;
     }
@@ -163,20 +170,22 @@
         view.dropKey = key;
         if (!spot) return null;
         if (spot.lut) { const entry = view.clips.get(spot.clipId); if (entry) { entry.el.classList.add('is-effect-drop'); view.dropMarks = [entry.el]; } return spot; }
-        const row = rowOf(view, spot.trackId), top = rowTop(view, spot.trackId), end = spot.start + spot.duration, x = view.headW + spot.start * view.k, width = Math.max(4, spot.duration * view.k - 1);
+        const row = rowOf(view, spot.trackId), top = rowTop(view, spot.trackId), x = view.headW + spot.start * view.k, width = Math.max(4, spot.duration * view.k - 1);
         view.drop.className = 'vs-drop' + (spot.refused ? ' is-refused' : spot.mode === 'insert' ? ' is-insert' : '');
         view.drop.style.cssText = `left:${x.toFixed(1)}px;top:${top + 1}px;width:${width.toFixed(1)}px;height:${row.height - 3}px`;
         view.drop.innerHTML = `<span>${options.esc(spot.name)}</span>`;
         view.drop.hidden = false;
-        const words = spot.refused ? options.label(rowOf(view, trackId).track.locked ? 'trackLocked' : 'dropRefused', 'This track does not take it') : spot.mode === 'insert' ? options.label('tlInserts', 'inserts') : options.label('tlOverwrites', 'overwrites');
-        const covers = [];
-        s.project.tracks.forEach(track => track.clips.forEach(clip => {
-            const entry = view.clips.get(clip.id);
-            if (!entry || spot.refused || spot.mode === 'free') return;
-            if (spot.mode === 'insert') { if (!track.locked && clip.start >= spot.start) { entry.el.classList.add('is-pushed'); entry.el.style.translate = (spot.duration * view.k).toFixed(1) + 'px'; covers.push(entry.el); } } else if (track.id === spot.trackId && clip.start < end && clip.start + clip.duration > spot.start) { entry.el.classList.add('is-covered'); covers.push(entry.el); }
-        }));
-        view.dropMarks = covers;
-        bubble(view, `${options.esc(Time().formatTime(spot.start, s.project))} <small>${TL.seconds(view, spot.duration, 1)}${spot.refused || spot.mode === 'insert' || covers.length ? ', ' + options.esc(words) : ''}</small>`, x + Math.min(width / 2, 80), top - 2);
+        const marks = view.dropMarks = [], mark = (entry, cls) => { entry.el.classList.add(cls); marks.push(entry.el); };
+        let replaces = false;
+        if (spot.next) view.clips.forEach((entry, id) => {
+            const after = T().clipFor(spot.next, id), change = !after ? NaN : after.clip.start - entry.clip.start;
+            if (!after) mark(entry, 'is-covered');
+            else if (spot.mode === 'insert' && change) { mark(entry, 'is-pushed'); entry.el.style.translate = (change * view.k).toFixed(1) + 'px'; }
+            replaces = replaces || !after || after.clip.duration !== entry.clip.duration;
+        });
+        const refusal = { locked: ['trackLockedShort', 'Track locked'], transition: ['dropInTransition', 'Not inside a transition'] }[spot.reason] || ['dropRefused', 'Not possible here'];
+        const words = spot.mode === 'insert' ? options.label('tlInserts', 'inserts') : replaces ? options.label('tlOverwrites', 'overwrites') : '';
+        bubble(view, spot.refused ? options.esc(options.label(...refusal)) : `${options.esc(Time().formatTime(spot.start, s.project))} <small>${TL.seconds(view, spot.duration, 1)}${words ? ', ' + options.esc(words) : ''}</small>`, x + Math.min(width / 2, 80), top - 2);
         snapMark(view, spot.snap);
         return spot;
     }
@@ -210,7 +219,7 @@
             range: [[DRAG, ['tlMovesPoint', 'moves the point']], [['^', 'Alt X'], ['tlClearsRange', 'clears in and out']]], marker: [[CLICK, ['tlJumps', 'jumps here']], [DRAG, ['tlMoves', 'moves']], [DOUBLE, ['tlMarkerEdit', 'name, colour, note']]],
             transition: [[CLICK, ['tlShowsTransition', 'shows the transition in the inspector']], [['^keyDel', 'Del'], ['tlRemoves', 'removes it']]], fade: [[DRAG, ['tlFade', 'changes the length of the fade']]],
             label: [[['tlIconClick', 'Click the icon'], ['tlTarget', 'chooses the target track']], [DRAG, ['tlReorder', 'changes the order']], [['tlRight', 'Right-click'], ['trackActions', 'Track actions']]],
-            overview: [[DRAG, ['tlScrolls', 'scrolls']], [['tlEdgesDrag', 'Drag the edges'], ['tlZooms', 'zooms']]], locked: [[null, ['trackLocked', 'This track is locked']]]
+            overview: [[DRAG, ['tlScrolls', 'scrolls']], [['tlEdgesDrag', 'Drag the edges'], ['tlZooms', 'zooms']]], locked: [[null, ['trackLockedShort', 'Track locked']]]
         }
     };
     // The place under the pointer, as the help tells them apart.

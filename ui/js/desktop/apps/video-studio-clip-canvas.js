@@ -15,7 +15,7 @@
     const clamp = (value, lo, hi) => Math.max(lo, Math.min(hi, value));
     // BAND is the height of the name above a film strip. Clips are drawn KEEP px beyond the visible lanes and their pictures
     // MARGIN px, both in steps, so that scrolling draws rarely.
-    const BAND = 17, KEEP = 600, KEEP_STEP = 400, MARGIN = 300, MARGIN_STEP = 200, MAX_DEVICE = 4096;
+    const BAND = 17, KEEP = 600, KEEP_STEP = 400, MARGIN = 300, MARGIN_STEP = 200, MAX_DEVICE = 4096, MAX_PICTURES = 600;
     const TINTS = ['wave', 'peak', 'line', 'shade', 'label', 'off', 'track', 'control', 'video', 'overlay', 'text', 'audio'];
     const views = new WeakMap();
 
@@ -132,9 +132,9 @@
         el.dataset.clipId = id;
         el.tabIndex = 0;
         el.setAttribute('role', 'button');
-        el.innerHTML = '<div class="vs-clip-face"><div class="vs-clip-band"><span class="vs-clip-name"></span><span class="vs-clip-badges"></span></div><span class="vs-trim vs-trim-start" data-trim="start"></span><span class="vs-trim vs-trim-end" data-trim="end"></span></div>';
+        el.innerHTML = '<div class="vs-clip-face"><div class="vs-clip-band"><span class="vs-clip-title"><span class="vs-clip-name"></span></span><span class="vs-clip-badges"></span></div><span class="vs-trim vs-trim-start" data-trim="start"></span><span class="vs-trim vs-trim-end" data-trim="end"></span></div>';
         const face = el.firstChild, band = face.firstChild;
-        return { id, el, face, name: band.firstChild, badges: band.lastChild, canvas: null, handles: null, tx: null, text: {}, sig: '', rev: 0, missing: false };
+        return { id, el, face, name: band.firstChild.firstChild, badges: band.lastChild, canvas: null, handles: null, tx: null, text: {}, sig: '', rev: 0, missing: false };
     }
     // Writes something only when it differs from what was written last.
     function put(entry, key, value, write) { if (entry.text[key] !== value) { entry.text[key] = value; write(value); } }
@@ -160,18 +160,20 @@
     function placeClip(view, entry, row, item) {
         const { s, options, k } = view, { track } = row, { clip } = item, project = s.project, { el } = entry;
         const asset = project.assets.find(candidate => candidate.id === clip.asset_id) || null, kind = kindOf(track, clip);
-        const x = item.from * k, w = Math.max(3, (item.to - item.from) * k - 1), h = row.height - 3, low = h < 44, selected = view.isSelected(clip.id);
+        const x = item.from * k, w = Math.max(3, (item.to - item.from) * k - 1), h = row.height - 3, low = h < 44, still = kind === 'overlay' && h < 30, selected = view.isSelected(clip.id);
         const name = clip.text ? clip.text.split(/\r?\n/)[0] : asset ? (options.assetName ? options.assetName(asset) : asset.name) : options.label('missingMedia', 'Missing media');
         const range = `${T().shortClock(clip.start, project)}–${T().shortClock(clip.start + clip.duration, project)}`;
         const states = (clip.disabled ? `, ${options.label('disabledClip', 'Disabled')}` : '') + (FX().hasRamp(clip) ? `, ${options.label('rampBadge', 'Speed ramp')}` : '');
         const partner = !selected && !!clip.link && view.links.has(clip.link);
-        Object.assign(entry, { x, w, h, k, kind, clip, track, asset, low, selected, lead: item.from - clip.start });
-        put(entry, 'class', `vs-clip vs-clip-${kind}${selected ? ' is-selected' : ''}${partner ? ' is-partner' : ''}${clip.disabled ? ' is-disabled' : ''}${clip.link ? ' is-linked' : ''}${clip.audio_detached ? ' is-detached' : ''}${asset ? '' : ' is-offline'}${w < 72 ? ' is-narrow' : ''}${w < 34 ? ' is-tiny' : ''}${low ? ' is-low' : ''}`, value => { el.className = value; });
+        Object.assign(entry, { x, w, h, k, kind, clip, track, asset, low, still, selected, lead: item.from - clip.start, tail: clip.start + clip.duration - item.to });
+        put(entry, 'class', `vs-clip vs-clip-${kind}${selected ? ' is-selected' : ''}${partner ? ' is-partner' : ''}${clip.disabled ? ' is-disabled' : ''}${clip.link ? ' is-linked' : ''}${clip.audio_detached ? ' is-detached' : ''}${asset ? '' : ' is-offline'}${w < 72 ? ' is-narrow' : ''}${w < 34 ? ' is-tiny' : ''}${low ? ' is-low' : ''}${still ? ' is-still' : ''}`, value => { el.className = value; });
         put(entry, 'style', `left:${x.toFixed(2)}px;width:${w.toFixed(2)}px;--c:${T().LABEL_COLORS.includes(clip.label) ? `var(--vs-label-${clip.label})` : `var(--vs-clip-${kind})`}`, value => { el.style.cssText = value; });
         put(entry, 'track', track.id, value => { el.dataset.trackId = value; });
         put(entry, 'label', clip.label || '', value => { if (value) el.dataset.label = value; else delete el.dataset.label; });
         put(entry, 'pressed', String(selected), value => el.setAttribute('aria-pressed', value));
-        put(entry, 'title', `${name} · ${range}${states}`, value => { el.title = value; el.setAttribute('aria-label', `${name} ${range}${states}`); });
+        put(entry, 'said', `${name} ${range}${states}`, value => el.setAttribute('aria-label', value));
+        // The tip says what cannot be read on the clip; over a clip that shows its whole name it would only be in the way.
+        put(entry, 'title', states || !asset && !clip.text || w < name.length * 6.6 + 54 ? `${name} · ${range}${states}` : '', value => { if (value) el.title = value; else el.removeAttribute('title'); });
         put(entry, 'name', name, value => { entry.name.textContent = value; });
         put(entry, 'badges', badgesOf(options, clip, asset, name, w), value => { entry.badges.innerHTML = value; });
         put(entry, 'media', asset && options.clipMedia ? options.clipMedia(asset, clip, track, k, w) : '', value => {
@@ -243,8 +245,8 @@
     }
     // Draws the part of a clip that lies in the range, and only when something about it changed.
     function paintClip(view, entry, range) {
-        const { canvas, clip, asset, x, w } = entry, wave = canvas.dataset.clipCanvas === 'wave', h = wave ? entry.h : entry.h - BAND;
-        const x0 = Math.floor(Math.max(0, range.from - x)), x1 = Math.ceil(Math.min(w, range.to - x));
+        const { canvas, clip, asset, x, w } = entry, wave = canvas.dataset.clipCanvas === 'wave', h = wave || entry.still ? entry.h : entry.h - BAND;
+        const x0 = Math.floor(Math.max(0, range.from - x)), x1 = Math.ceil(Math.min(entry.still ? Math.min(w, h) : w, range.to - x));
         if (x1 <= x0 || h < 4) { if (!canvas.hidden) { canvas.hidden = true; entry.sig = ''; } return; }
         const media = view.s.media, data = wave ? media.peaks(asset) : null, thumbs = wave ? null : media.thumbs(asset), phase = wave ? 0 : phaseOf(view, entry);
         const sig = [x0, x1, w.toFixed(1), h, view.dpr, view.k, asset.id, clip.offset, clip.speed, clip.ramp ? JSON.stringify(clip.ramp) : '', entry.lead, clip.duration, phase.toFixed(1)]
@@ -266,7 +268,7 @@
     }
     function paintFilm(view, entry, ctx, thumbs, x0, x1, h, phase) {
         const { clip, asset, lead, k, w } = entry, dpr = ctx.getTransform().a;
-        const tile = Math.max(8, h * clamp((Number(asset.width) || 16) / (Number(asset.height) || 9), .45, 2.4));
+        const tile = entry.still ? h : Math.max(8, h * clamp((Number(asset.width) || 16) / (Number(asset.height) || 9), .45, 2.4));
         ctx.imageSmoothingQuality = 'high';
         for (let i = Math.floor((x0 - phase) / tile); i * tile + phase < x1; i++) {
             const at = i * tile + phase, frame = lead + clamp(at + tile * .3, 0, w) / k, face = faceAt(view, thumbs, (clip.offset + FX().clipSource(clip, frame)) / view.fps);
@@ -294,6 +296,8 @@
         if (!item) {
             item = { face: null };
             view.pictures.set(url, item);
+            // Long sessions with much media: the oldest pictures go; one that comes back into view is loaded again.
+            if (view.pictures.size > MAX_PICTURES) view.pictures.delete(view.pictures.keys().next().value);
             const image = new Image();
             image.decoding = 'async';
             image.onload = () => {

@@ -107,16 +107,18 @@
         pop.setAttribute('aria-label', tr(s, 'marker', 'Marker'));
         pop.innerHTML = `<div class="vs-marker-head"><strong>${label(s, 'marker', 'Marker')}</strong><span class="vs-hint">${esc(s, Time().formatTime(marker.frame, s.project))}</span></div>`
             + `<label class="vs-field vs-field-wide"><span>${label(s, 'markerName', 'Name')}</span><input type="text" maxlength="120" data-marker-name value="${esc(s, marker.name || '')}"></label>`
-            + `<div class="vs-field"><span>${label(s, 'markerColor', 'Color')}</span><div class="vs-swatches" role="group" aria-label="${label(s, 'markerColor', 'Color')}">${swatch('', 'markerNoColor', 'No color')}${palette().map(value => swatch(value, 'color_' + value, value)).join('')}</div></div>`
-            + `<label class="vs-field vs-field-wide"><span>${label(s, 'markerNote', 'Note')}</span><textarea rows="3" maxlength="2000" data-marker-note>${esc(s, marker.note || '')}</textarea></label>`
-            + `<div class="vs-field-row"><label class="vs-field"><span>${label(s, 'duration', 'Duration')}</span><input type="text" inputmode="decimal" spellcheck="false" data-marker-duration value="${esc(s, Time().formatTime(marker.duration || 0, s.project))}"></label></div>`
-            + `<p class="vs-hint">${label(s, 'timeHint', 'Enter seconds (4,5) or minutes:seconds (1:04.5).')}</p>`
-            + `<div class="vs-marker-actions"><button type="button" class="vs-chip-button" data-marker-range ${canRange ? '' : `disabled title="${label(s, 'markerNeedsRange', 'Set the in and out points first.')}"`}>${label(s, 'markerRange', 'Range from in/out')}</button><button type="button" class="vs-chip-button vs-danger" data-marker-delete>${label(s, 'markerDelete', 'Delete marker')}</button><span class="vs-spacer"></span><button type="button" class="vs-chip-button" data-marker-cancel>${label(s, 'cancel', 'Cancel')}</button><button type="submit" class="vs-primary">${label(s, 'apply', 'Apply')}</button></div>`;
+            + `<div class="vs-swatches" role="group" aria-label="${label(s, 'markerColor', 'Color')}">${swatch('', 'markerNoColor', 'No color')}${palette().map(value => swatch(value, 'color_' + value, value)).join('')}</div>`
+            + `<label class="vs-field vs-field-wide"><span>${label(s, 'markerNote', 'Note')}</span><textarea rows="2" maxlength="2000" data-marker-note>${esc(s, marker.note || '')}</textarea></label>`
+            + `<div class="vs-field-row"><label class="vs-field"><span>${label(s, 'duration', 'Duration')}</span><input type="text" inputmode="decimal" spellcheck="false" data-marker-duration title="${label(s, 'timeHint', 'Enter seconds (4,5) or minutes:seconds (1:04.5).')}" value="${esc(s, Time().formatTime(marker.duration || 0, s.project))}"></label>`
+            + `<button type="button" class="vs-button" data-marker-range ${canRange ? '' : `disabled title="${label(s, 'markerNeedsRange', 'Set the in and out points first.')}"`}>${label(s, 'markerRange', 'Range from in/out')}</button></div>`
+            + `<div class="vs-marker-actions"><button type="button" class="vs-icon-button vs-danger" data-marker-delete title="${label(s, 'markerDelete', 'Delete marker')}" aria-label="${label(s, 'markerDelete', 'Delete marker')}">${window.VideoStudioIcons.svg('trash', 16)}</button><button type="button" class="vs-button" data-marker-cancel>${label(s, 'cancel', 'Cancel')}</button><button type="submit" class="vs-primary">${label(s, 'apply', 'Apply')}</button></div>`;
         const abort = new AbortController(), signal = abort.signal;
         s.app.append(pop);
         const box = s.app.getBoundingClientRect(), place = point || pointOfPlayhead(s);
         pop.style.left = clamp(place.x - box.left, 4, Math.max(4, box.width - pop.offsetWidth - 4)) + 'px';
-        pop.style.top = clamp(place.y - box.top + 6, 4, Math.max(4, box.height - pop.offsetHeight - 4)) + 'px';
+        // Below the flag, or above the ruler where the window ends: the flag stays in view.
+        const y = place.y - box.top, above = y - pop.offsetHeight - 36, room = box.height - pop.offsetHeight - 4;
+        pop.style.top = (y + 6 > room && above >= 4 ? above : clamp(y + 6, 4, Math.max(4, room))) + 'px';
         s.markerPop = { el: pop, id, abort };
         pop.addEventListener('submit', event => {
             event.preventDefault();

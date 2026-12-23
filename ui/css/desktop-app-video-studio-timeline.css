@@ -35,7 +35,7 @@
 .vs-ruler-scale { position: relative; flex: 1; cursor: ew-resize; touch-action: none; }
 .vs-ruler-scale > canvas { position: absolute; top: 0; }
 /* In and out: a bar over the scale whose ends can be dragged. */
-.vs-range-shade { --bar: color-mix(in srgb, var(--vs-text) 76%, var(--vs-bg)); position: absolute; z-index: 1; top: 1px; height: 3px; background: var(--bar); pointer-events: none; }
+.vs-range-shade { --bar: color-mix(in srgb, var(--vs-text) 76%, var(--vs-bg)); position: absolute; z-index: 3; top: 1px; height: 3px; background: var(--bar); pointer-events: none; }
 .vs-range-edge { position: absolute; top: -1px; width: 28px; height: 16px; cursor: ew-resize; pointer-events: auto; }
 .vs-range-edge i { position: absolute; top: 1px; width: 5px; height: 7px; background: var(--bar); pointer-events: none; }
 .vs-range-edge:hover i { background: var(--vs-text); }
@@ -44,12 +44,13 @@
 .vs-range-edge[data-range-edge="out"] { right: -12px; }
 .vs-range-edge[data-range-edge="out"] i { right: 12px; border-radius: 0 0 2px 0; }
 /* A marker: the button is the press area over the lower part of the ruler, the flag stands at its foot. */
-.vs-app .vs-marker { position: absolute; z-index: 2; bottom: 0; display: flex; align-items: flex-end; min-width: 28px; height: calc(100% - 5px); max-height: 30px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--vs-text); cursor: pointer; --c: var(--vs-marker-color, var(--vs-label-blue)); }
+.vs-app .vs-marker { position: absolute; z-index: 2; bottom: -1px; display: flex; align-items: flex-end; min-width: 28px; height: calc(100% + 1px); max-height: 30px; padding: 0 0 1px; border: 0; background: none; box-shadow: none; color: var(--vs-text); cursor: pointer; --c: var(--vs-marker-color, var(--vs-label-blue)); }
 .vs-marker-flag { display: flex; align-items: center; min-width: 0; height: var(--vs-flag-h); padding: 0 6px 0 5px; border-radius: 0 3px 3px 0; background: color-mix(in srgb, var(--c) 40%, var(--vs-bg)); box-shadow: inset 2px 0 0 var(--c); font-size: var(--vs-fs-xs); font-weight: 500; line-height: var(--vs-flag-h); pointer-events: none; }
-.vs-marker-flag > span { min-width: 0; padding-left: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-marker-flag > span { min-width: 0; padding-left: 3px; overflow-x: clip; text-overflow: ellipsis; white-space: nowrap; }
+.vs-marker.is-range .vs-marker-flag { position: relative; z-index: 1; line-height: calc(var(--vs-flag-h) - 2px); align-items: flex-start; box-shadow: inset 2px 0 0 var(--c), inset 0 -2px 0 var(--c); }
 .vs-marker:hover .vs-marker-flag { background: color-mix(in srgb, var(--c) 62%, var(--vs-bg)); }
 .vs-marker.is-bare .vs-marker-flag { width: 9px; padding: 0; border-radius: 0 2px 2px 0; background: color-mix(in srgb, var(--c) 72%, var(--vs-bg)); }
-.vs-marker-span { position: absolute; bottom: 0; height: 3px; background: var(--c); opacity: .8; pointer-events: none; }
+.vs-marker-span { position: absolute; bottom: 1px; height: 2px; background: var(--c); pointer-events: none; }
 .vs-playhead-head { position: absolute; z-index: 4; top: 0; left: 0; width: 29px; height: 100%; margin-left: -14.5px; cursor: ew-resize; touch-action: none; }
 .vs-playhead-head svg { position: absolute; left: 8px; top: 0; pointer-events: none; }
 .vs-playhead-head::before { content: ""; position: absolute; left: 13.75px; top: 15px; bottom: 0; width: 1.5px; background: var(--vs-playhead); pointer-events: none; }
@@ -61,7 +62,7 @@
 .vs-track-row { --c: var(--vs-clip-video); display: flex; height: var(--vs-row-h, 40px); border-bottom: 1px solid var(--vs-border); }
 .vs-row-overlay { --c: var(--vs-clip-text); }
 .vs-row-audio { --c: var(--vs-clip-audio); }
-.vs-track-label { position: sticky; z-index: 6; left: 0; flex: none; display: grid; grid-template: 1fr / 4px 32px minmax(0, 1fr) auto; align-items: center; width: var(--vs-head-w); border-right: 1px solid var(--vs-border); background: var(--vs-panel); }
+.vs-track-label { position: sticky; z-index: 6; left: 0; flex: none; display: grid; grid-template: 1fr / 4px 32px minmax(0, 1fr) auto; align-items: center; width: var(--vs-head-w); margin-bottom: -1px; border: solid var(--vs-border); border-width: 0 1px 1px 0; background: var(--vs-panel); }
 .vs-track-label::before { content: ""; align-self: stretch; background: var(--c); pointer-events: none; }
 .vs-app .vs-track-label button { display: grid; place-items: center; width: 28px; min-width: 0; height: 28px; min-height: 0; max-height: var(--vs-row-h); padding: 0; border: 0; border-radius: 4px; background: none; box-shadow: none; color: var(--vs-muted); --ring: -2px; }
 .vs-app .vs-track-label .vs-track-target { width: 32px; }
@@ -92,7 +93,7 @@
 .vs-track-label.is-drop-above { box-shadow: inset 0 2px 0 var(--vs-accent-ink); }
 .vs-track-label.is-drop-below { box-shadow: inset 0 -2px 0 var(--vs-accent-ink); }
 
-.vs-track-lane { position: relative; flex: 1; min-width: 0; }
+.vs-track-lane { position: relative; flex: 1; min-width: 0; isolation: isolate; }
 .vs-track-row.is-hidden .vs-clip, .vs-row-audio:is(.is-muted, .is-quiet) .vs-clip { opacity: .42; }
 .vs-track-row.is-locked .vs-track-lane { background: repeating-linear-gradient(135deg, transparent 0 7px, var(--vs-hover) 7px 8px); }
 .vs-lane-hint { position: sticky; left: calc(var(--vs-head-w) + 12px); display: inline-flex; align-items: center; gap: 6px; height: 100%; padding: 0 12px; color: var(--vs-muted); font-size: var(--vs-fs-sm); white-space: nowrap; pointer-events: none; }
@@ -100,7 +101,7 @@
 
 /* ------------------------------------------------------------------------------------------------ clips */
 .vs-clip { position: absolute; top: 1px; bottom: 1px; color: #fff; }
-.vs-clip-face { position: absolute; inset: 0; border-radius: 5px; overflow: clip; background: #1b1d22; }
+.vs-clip-face { position: absolute; inset: 0; isolation: isolate; border-radius: 5px; overflow: clip; background: #1b1d22; }
 .vs-clip-text .vs-clip-face { background: var(--vs-clip-text-body); }
 .vs-clip-audio .vs-clip-face { background: var(--vs-clip-audio-body); }
 .vs-clip-face > canvas { position: absolute; left: 0; bottom: 0; pointer-events: none; }
@@ -109,14 +110,22 @@
 .vs-clip-text[data-label] .vs-clip-face { background: color-mix(in srgb, var(--c) 68%, #15161a); }
 .vs-clip-audio .vs-clip-band { z-index: 3; width: max-content; min-width: 100%; max-width: 100%; height: 15px; background: none; color: color-mix(in srgb, var(--vs-clip-audio) 14%, var(--vs-text)); pointer-events: none; }
 .vs-clip-audio[data-label] .vs-clip-face { box-shadow: inset 0 3px 0 var(--c); background: color-mix(in srgb, var(--c) 27%, var(--vs-bg)); }
-/* The name stays in sight while its clip reaches to the left out of the view. */
+/* The name stays in sight while its clip reaches to the left out of the view, and never runs into the marks. */
+.vs-clip-title { flex: 1; display: flex; min-width: 0; }
 .vs-clip-name { position: sticky; left: var(--vs-head-w); min-width: 0; padding: 0 7px; overflow: hidden; font-size: var(--vs-fs-xs); font-weight: 600; line-height: 17px; text-overflow: ellipsis; white-space: nowrap; }
 .vs-clip-text .vs-clip-name { padding-left: 10px; font-size: var(--vs-fs-sm); }
 .vs-clip-audio .vs-clip-name { font-weight: 500; line-height: 15px; pointer-events: auto; }
 .vs-clip-audio.is-low :is(.vs-clip-name, .vs-clip-badges) { border-radius: 0 0 5px 0; background: color-mix(in srgb, var(--vs-clip-audio-body) 86%, transparent); }
 .vs-clip-audio.is-low .vs-clip-badges { border-radius: 0 0 0 5px; }
+/* Room for the grip of a fade that has no length yet. */
+.vs-clip-audio.is-low .vs-clip-name { padding-left: 20px; }
 .vs-clip.is-narrow .vs-clip-name { padding: 0 4px; text-overflow: clip; }
+/* A picture on a low track: one still beside the name instead of a film. */
+.vs-clip.is-still .vs-clip-band { height: 100%; }
+.vs-clip.is-still .vs-clip-face > canvas { z-index: 1; }
+.vs-clip.is-still .vs-clip-name { padding-left: calc(var(--vs-row-h) + 3px); font-size: var(--vs-fs-sm); }
 .vs-clip.is-tiny .vs-clip-name, .vs-clip.is-tiny .vs-clip-ramp { visibility: hidden; }
+.vs-clip.is-narrow .vs-clip-ramp svg + svg { display: none; }
 .vs-clip-badges { flex: none; display: flex; align-items: center; gap: 4px; margin-left: auto; padding: 0 5px 0 2px; }
 .vs-clip-badges:empty { padding: 0; }
 .vs-clip-badges :is(.vs-clip-mark, .vs-clip-ramp) { display: inline-flex; gap: 2px; }
@@ -125,12 +134,16 @@
 .vs-clip-face::after { content: ""; position: absolute; z-index: 6; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09); pointer-events: none; }
 .vs-clip:hover .vs-clip-face::after { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .5); }
 .vs-clip.is-partner .vs-clip-face::after { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .62), inset 0 0 0 2.5px rgba(0, 0, 0, .4); }
-.vs-clip.is-selected { z-index: 3; }
 .vs-clip.is-selected .vs-clip-face { box-shadow: 0 0 0 1px rgba(0, 0, 0, .6); }
 .vs-clip.is-selected .vs-clip-face::after { box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3px rgba(0, 0, 0, .5); }
 .vs-clip.is-effect-drop .vs-clip-face::after { box-shadow: inset 0 0 0 2.5px var(--vs-accent); }
 .vs-app.vs-app.vs-app.vs-app .vs-clip:focus-visible { outline: none; }
+.vs-app .vs-clip:focus-visible { z-index: 2; }
 .vs-app .vs-clip:focus-visible .vs-clip-face { outline: 2px solid var(--vs-accent-ink); outline-offset: 0; }
+/* A press focuses the clip too, for its keys; the ring belongs to the keyboard. */
+.vs-app .is-pointing .vs-clip:focus-visible .vs-clip-face { outline: none; }
+/* Locked: dark stripes over the clips and light ones over the free lane. */
+.vs-track-row.is-locked .vs-clip-face::before { content: ""; position: absolute; z-index: 4; inset: 0; background: repeating-linear-gradient(135deg, transparent 0 7px, rgba(0, 0, 0, .34) 7px 9px); pointer-events: none; }
 /* Switched off: pale and hatched. Media missing: a warning ground. */
 .vs-clip.is-disabled .vs-clip-face { opacity: .5; }
 .vs-clip.is-disabled .vs-clip-face::before { content: ""; position: absolute; z-index: 4; inset: 0; background: repeating-linear-gradient(135deg, transparent 0 5px, rgba(255, 255, 255, .24) 5px 6px); pointer-events: none; }
@@ -148,7 +161,8 @@
 .is-locked .vs-trim, .is-readonly .vs-trim, [data-tool="blade"] .vs-trim { display: none; }
 /* The transition stands on the cut, over both clips. */
 .vs-transition { position: absolute; z-index: 4; top: 19px; bottom: 2px; display: flex; align-items: center; justify-content: center; gap: 5px; border-radius: 4px; overflow: hidden; background: rgba(12, 13, 16, .78); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .42); color: #fff; }
-.vs-clip-text > .vs-transition, .vs-clip.is-low > .vs-transition { top: 2px; }
+.vs-clip:is(.vs-clip-text, .vs-clip-overlay.is-low) > .vs-transition { top: 2px; }
+.vs-clip-audio > .vs-transition { top: 16px; }
 .vs-transition:hover, .vs-transition.is-selected { box-shadow: inset 0 0 0 1.5px #fff; }
 .vs-transition.is-selected { background: var(--vs-accent-strong); }
 .vs-transition svg { flex: none; pointer-events: none; }
@@ -211,7 +225,7 @@
 .vs-overview-needle { position: absolute; z-index: 1; left: 0; top: -1px; bottom: -1px; width: 1.5px; background: var(--vs-playhead); pointer-events: none; }
 
 /* ------------------------------------------------------------------------------------------------ level meter */
-.vs-meter { position: absolute; z-index: 1; top: var(--vs-tools-h); right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; width: var(--vs-meter-w); border-left: 1px solid var(--vs-border); background: var(--vs-side); }
+.vs-meter { position: absolute; z-index: 1; top: var(--vs-tools-h); right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; width: var(--vs-meter-w); border-left: 1px solid var(--vs-border); background: var(--vs-panel); }
 .vs-meter canvas { flex: 1; width: 43px; min-height: 0; }
 .vs-app .vs-meter-mute { color: var(--vs-muted); }
 .vs-app .vs-meter-mute[aria-pressed="true"] { background: var(--vs-on); color: var(--vs-warn); }
@@ -269,12 +283,12 @@
 .vs-marker-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .vs-marker-head strong { font-weight: 600; }
 .vs-marker-pop .vs-hint { margin: 0; }
-.vs-marker-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.vs-marker-actions .vs-spacer { flex: 1 0 100%; height: 0; }
+.vs-marker-pop .vs-swatches { justify-content: space-between; }
+.vs-marker-actions { display: flex; align-items: center; gap: 8px; }
 .vs-marker-actions [data-marker-cancel] { margin-left: auto; }
 
 /* ------------------------------------------------------------------------------------------------ widths */
-@container vs-app (max-width: 1100px) {
+@container vs-app (max-width: 920px) {
     .vs-context-help { visibility: hidden; }
 }
 @container vs-app (max-width: 860px) {
