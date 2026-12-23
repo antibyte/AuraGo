@@ -22,20 +22,14 @@
  *        The GPU is pinned (--force_high_performance_gpu); report info.renderer names it, and budget-check refuses a different one. The camera
  *        is compared before and after the loop: a move over 0.05 m is a scene error and no frameMs. The old flat ~10 ms figures of
  *        2026-11-10 measured the overview (the visitor body pulled the camera up), not each scene.
- *   --without-furniture: measuring aid for A/B runs. Patches the in-memory copy of sysworld-scene.js so kitPlacements holds only the
- *        street pieces (no furnishing() pieces); report.json gets withoutFurniture: true. Nothing on disk changes.
  *
  * How it works: a DEBUG bundle of sysworld-scene.js is built in memory with esbuild. An onLoad plugin
  * patches the source text (every patch asserted to match exactly once; nothing under ui/ is modified):
- *   - sysworld-scene.js: exposes globalThis.__sw = {THREE, camera, controls, scene, renderer, nature,
- *     experience, traffic, surfaces, windows, drones, lobbies, staticCity, nearHeight, harbour, gulls, sealife, particles, furniture(), cancelFlight(), mode()}
+ *   - sysworld-scene.js: exposes globalThis.__sw = {THREE, camera, viewCamera, rig, mapPoint, unmapPoint, controls, scene, renderer, nature,
+ *     experience, traffic, drones, model, catalogV3(), lobbies, island(), harbour, gulls, sealife, companion(), cancelFlight(), mode(), draws}
  *   - sysworld-society.js: adds `actors` to the society object, so residents are reached through
  *     __sw.experience.society.actors (each has .id "resident-N", .body {x,y,z,heading,enabled}, .node).
  * ui/ is served as the web root; the harness page drives the city with its own animation loop.
- *
- * Near furniture: sysworld-scene.js hides meshes with userData.near above NEAR_HEIGHT by ITS camera logic. The harness
- * poses its own camera, so it sets that visibility itself from the survey camera's height (syncNear: before every
- * capture and after every frame of the city's update) and reports the applied state as stats.nearHidden.
  *
  * Scene format (JSON array; see system-world-survey.scenes.json):
  *   name           file name (sanitised to [a-z0-9-])
@@ -57,15 +51,15 @@
  *   stepDt, sequenceFrames, stepsPerFrame  sequence mode (phase 6): the animation loop is held and sequenceFrames pictures <name>-NN are taken with
  *                  stepsPerFrame (default 1) fixed simulation steps of stepDt seconds between them. Optional: waitUntil (expression over city and __sw, 0.1 s steps
  *                  until true, at most waitSteps = 1200), aimAt (traffic body id fixed as the camera target after the wait), path (keyframes [x,y,z,tx,ty,tz],
- *                  linear in time; relative to anchor {asset,index} when given), mode "street" (street mode; the eye spring owns y; the visitor body is carried
- *                  along), settleMs (wait per frame). The furniture-set sync is not forced per frame, so a walk shows what the app itself does. After the run each
+ *                  linear in time), mode "street" (street mode; the eye spring owns y; the visitor body is carried
+ *                  along), settleMs (wait per frame).  After the run each
  *                  sequence is composed into <name>-sheet.png (at most 16 frames per sheet), and report.json shots carry sequence and lobbiesShown.
  *   eval           JS source run in the page before the final camera is applied; has `city`, `__sw`,
  *                  `scene` (the scene object). If the scene has no position/followResident the camera
  *                  is left as eval set it.
  *   freeze         true: the city's update stops (no resident, tram or weather motion) before the toggles apply and the pictures are taken.
- *   toggles        array of switches applied while frozen and undone after the scene: "bloom-off", "env-off", "window-env-off",
- *                  "windows-dark", "surface-day", "emissive-all-off", "emissive-off:<material name>", "light-off:<index>"
+ *   toggles        array of switches applied while frozen and undone after the scene: "bloom-off", "env-off",
+ *                  "emissive-all-off", "emissive-off:<material name>", "light-off:<index>"
  *                  (index = order in the light inventory).
  *   building       district id; the picture's glare rectangle is that building's screen box (whole frame if a corner is behind the camera).
  *   glare          {rect:[x0,y0,x1,y1]} fractions of the frame to measure blown-out (clipped) pixels in; overrides building's rectangle.
@@ -104,7 +98,7 @@ const uiRoot = path.join(root, 'ui');
 // ---------- CLI ----------
 function parseArgs(argv) {
   const o = { out: 'reports/system-world-survey/latest', scenes: path.join(here, 'system-world-survey.scenes.json'),
-    only: null, tier: 'high', width: 1600, height: 900, timeout: 300, keepOpen: false, timing: false, withoutFurniture: false, strict: false, inventory: false, still: false, overlay: null, profile: false };
+    only: null, tier: 'high', width: 1600, height: 900, timeout: 300, keepOpen: false, timing: false, strict: false, inventory: false, still: false, overlay: null, profile: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i], next = () => { if (i + 1 >= argv.length) throw Error('Missing value for ' + a); return argv[++i]; };
     if (a === '--out') o.out = next();
@@ -116,7 +110,6 @@ function parseArgs(argv) {
     else if (a === '--timeout') o.timeout = Number(next());
     else if (a === '--keep-open') o.keepOpen = true;
     else if (a === '--timing') o.timing = true;
-    else if (a === '--without-furniture') o.withoutFurniture = true;
     else if (a === '--strict') o.strict = true;
     else if (a === '--inventory') o.inventory = true;
     else if (a === '--still') o.still = true;
@@ -140,7 +133,7 @@ const EXPOSE = 'globalThis.__sw = { THREE, camera, viewCamera: view, rig, mapPoi
   + 'model, catalogV3: () => catalog3, lobbies: lobbyRender, island: () => city, harbour, gulls, sealife, companion: () => companion, '
   + 'cancelFlight: () => { flight = null; }, mode: () => mode, draws };\n  ';
 
-async function buildBundle(withoutFurniture, overlay) {
+async function buildBundle(overlay) {
   const sceneFile = path.join(uiRoot, 'js/desktop/apps/sysworld-scene.js');
   const societyFile = path.join(uiRoot, 'js/desktop/apps/sysworld-society.js');
   const same = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
@@ -218,12 +211,8 @@ async function main() {
   const probe = config.inventory || config.timing || config.profile ? (await import('/__survey/perf.js')).createProbe(sw) : null;
   city.setData([], []); city.setWorld(undefined, false); city.setMode('orbit'); sw.cancelFlight();
   // Own animation loop, like the app's tick().
-  // Near furniture follows the SURVEY camera's height, like the scene's own rule (camera.y > NEAR_HEIGHT hides it).
-  // The island city shows and hides its small pieces by the rendered camera itself.
-  let nearApplied = null, surveying = false;
-  const syncNear = () => {};
   let last = 0, elapsed = 0;
-  const tick = time => { const dt = last ? Math.min(0.2, (time - last) / 1000) : 1 / 60; last = time; elapsed += dt; if (!timingLoop && !frozen) { city.update(dt, elapsed); if (surveying) syncNear(); }
+  const tick = time => { const dt = last ? Math.min(0.2, (time - last) / 1000) : 1 / 60; last = time; elapsed += dt; if (!timingLoop && !frozen) { city.update(dt, elapsed); }
     tickCount++; requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
   // Loading settled: createCity resolved (kit loaded); the experience (v2 models, residents) streams on.
@@ -292,7 +281,7 @@ async function main() {
   }
   const sub = s => ({ tier: s.tier, mode: s.mode, calls: s.calls, triangles: s.triangles, geometries: s.geometries, loadedBytes: s.loadedBytes, frames: s.frames,
     weather: s.weather && { time: s.weather.time, weather: s.weather.weather, daylight: round(s.weather.daylight) },
-    furniture: s.furniture, furnitureLod: s.furnitureLod, nearHidden: nearApplied });
+    furniture: s.furniture });
   // ---- phase 6 instruments: building rectangle, camera check, inventory, toggles, masks, feet ----
   const T = sw.THREE;
   function districtObject(id) { let target = null; sw.scene.traverse(n => { if (!target && n.userData && n.userData.district === id) target = n; }); if (!target) throw Error('no district ' + id); return target; }
@@ -396,7 +385,6 @@ async function main() {
   // One picture: flush a pending shadow pass first (so triangles counts the view only), then PNG, camera check, extras.
   async function captureFrame(scene, name, wanted) {
     wanted = applyCamera(scene) || wanted;
-    syncNear();
     sw.renderer.info.reset();
     const pending = city.capture();
     const stats = sub(city.stats());
@@ -421,13 +409,11 @@ async function main() {
   // Sequence mode (phase 6): sequenceFrames pictures with stepsPerFrame fixed simulation steps of stepDt seconds between
   // them; the animation loop is held. Optional: waitUntil (expression; 0.1 s steps until true, at most waitSteps),
   // aimAt (traffic body id: the target is fixed on it after the wait), path (keyframes [x,y,z,tx,ty,tz], linear in
-  // time; relative to anchor {asset,index} when given), mode "street" (the eye spring owns y), settleMs per frame.
+  // time), mode "street" (the eye spring owns y), settleMs per frame.
   async function runSequence(scene) {
     const n = scene.sequenceFrames, steps = scene.stepsPerFrame || 1, dt = scene.stepDt, total = Math.max(1, (n - 1) * steps), street = scene.mode === 'street';
-    let path = scene.path || null;
+    const path = scene.path || null;
     const inPlan = scene.space === 'plan';
-    if (path && scene.anchor) { const p = module.kitPlacements.filter(q => q.asset === scene.anchor.asset)[scene.anchor.index || 0]; if (!p) throw Error('no anchor ' + scene.anchor.asset);
-      path = path.map(k => [k[0] + p.x, k[1] + p.y, k[2] + p.z, k[3] + p.x, k[4] + p.y, k[5] + p.z]); }
     frozen = true;
     // hideCompanion: the companion's root group (an unnamed scene child standing where companion.stats().position says) is hidden for the run.
     let hidden = null;
@@ -460,7 +446,7 @@ async function main() {
       place(0);
       if (scene.waitUntil) {
         const until = new AsyncFunction('city', '__sw', 'return (' + scene.waitUntil + ');'), limit = scene.waitSteps || 1200; let k = 0;
-        for (; k < limit && !(await until(city, sw)); k++) { elapsed += .1; city.update(.1, elapsed); syncNear(); }
+        for (; k < limit && !(await until(city, sw)); k++) { elapsed += .1; city.update(.1, elapsed); }
         if (k >= limit) {
           const note = scene.waitReport ? ' [' + JSON.stringify(await new AsyncFunction('city', '__sw', 'return (' + scene.waitReport + ');')(city, sw)) + ']' : '';
           throw Error('waitUntil never held: ' + scene.waitUntil + note);
@@ -468,7 +454,7 @@ async function main() {
       }
       if (scene.aimAt) { const b = sw.traffic.body(scene.aimAt); if (!b) throw Error('no body ' + scene.aimAt); sw.controls.target.fromArray(mapped([b.x, b.y + 1.5, b.z])); sw.controls.update(); }
       for (let f = 0, k = 0; f < n; f++) {
-        if (f > 0) for (let s = 0; s < steps; s++) { k++; place(k); elapsed += dt; city.update(dt, elapsed); syncNear(); }
+        if (f > 0) for (let s = 0; s < steps; s++) { k++; place(k); elapsed += dt; city.update(dt, elapsed); }
         if (hidden) hidden.visible = false;
         for (const h of hideList) h[0].visible = false;
         aimGull();
@@ -488,7 +474,6 @@ async function main() {
     try {
       city.setEnvironment({ time: scene.environment || 'day', weather: scene.weather || 'clear' });
       let wanted = applyCamera(scene);
-      surveying = true; syncNear();
       await nextFrames(scene.frames === undefined ? 40 : scene.frames);
       await sleep(scene.waitMs === undefined ? 400 : scene.waitMs);
       if (scene.eval) await new AsyncFunction('city', '__sw', 'scene', scene.eval)(city, sw, scene);
@@ -501,7 +486,7 @@ async function main() {
           wanted = await captureFrame(scene, count > 1 ? scene.name + '-' + String(i).padStart(2, '0') : scene.name, wanted);
         }
       }
-      const step = () => { elapsed += 1 / 60; city.update(1 / 60, elapsed); syncNear(); };
+      const step = () => { elapsed += 1 / 60; city.update(1 / 60, elapsed); };
       if (config.inventory) {
         applyCamera(scene); await nextFrames(2); timingLoop = true;
         shots[shots.length - 1].inventoryDraws = probe.inventory(step);
@@ -516,9 +501,9 @@ async function main() {
         timingLoop = false;
       }
       if (config.timing) {
-        applyCamera(scene); syncNear();
+        applyCamera(scene);
         await nextFrames(2); timingLoop = true; const gl = sw.renderer.getContext(), ms = [], p0 = sw.viewCamera.position.clone();
-        for (let i = 0; i < 100; i++) { const t0 = performance.now(); elapsed += 1 / 60; city.update(1 / 60, elapsed); syncNear(); gl.finish(); if (i >= 10) ms.push(performance.now() - t0); }
+        for (let i = 0; i < 100; i++) { const t0 = performance.now(); elapsed += 1 / 60; city.update(1 / 60, elapsed); gl.finish(); if (i >= 10) ms.push(performance.now() - t0); }
         timingLoop = false; ms.sort((a, b) => a - b);
         const moved = sw.viewCamera.position.distanceTo(p0);
         if (moved > 0.05) throw Error('timing: the camera moved during the timed loop (' + round(moved, 3) + ' m)');
@@ -635,9 +620,9 @@ async function main() {
   await fs.mkdir(outDir, { recursive: true });
 
   console.log('building debug bundle ...');
-  const bundles = await buildBundle(opts.withoutFurniture, opts.overlay);
+  const bundles = await buildBundle(opts.overlay);
   const perf = await fs.readFile(path.join(here, 'system-world-survey-perf.js'));
-  const config = Buffer.from(JSON.stringify({ tier: opts.tier, scenes, timing: opts.timing, withoutFurniture: opts.withoutFurniture, inventory: opts.inventory, still: opts.still, profile: opts.profile }));
+  const config = Buffer.from(JSON.stringify({ tier: opts.tier, scenes, timing: opts.timing, inventory: opts.inventory, still: opts.still, profile: opts.profile }));
 
   const notFound = new Set();
   let devtools = null;

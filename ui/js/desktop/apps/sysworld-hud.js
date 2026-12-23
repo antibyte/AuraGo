@@ -312,8 +312,6 @@
                 const inside=NS.districts.find(d=>Math.hypot(d[3]-x,d[4]-z)<d[5]+6);
                 if(!inside)places.show(null);else if(moved||ready)places.show(placeAt(inside[0]));
             },
-            // Integrator events: a named landmark, and the arrival camera.
-            place(value){if(!value)places.show(null);else places.show(value);},
             arrivalShot(on){quiet.arrival(on);},
             step(name){arrival.step(name);},
             cut(){if(!inst.reducedMotion())fade.animate([{opacity:.92},{opacity:0}],{duration:420,easing:'ease-out'});},
