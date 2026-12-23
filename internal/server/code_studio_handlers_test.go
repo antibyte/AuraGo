@@ -149,6 +149,9 @@ func TestParseCodeStudioGrepOutputCapsResults(t *testing.T) {
 
 func TestCodeStudioStatusOmitsHostPathAndReportsInspectedNetwork(t *testing.T) {
 	s := testCodeStudioServerWithFakeCodeContainer(t, 1)
+	if err := s.DesktopService.Init(t.Context()); err != nil {
+		t.Fatal(err)
+	}
 	h := codeStudioHandlers{server: s}
 	rec := httptest.NewRecorder()
 	h.handleStatus(rec, httptest.NewRequest(http.MethodGet, "/api/code-studio/status", nil))

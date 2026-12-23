@@ -91,7 +91,7 @@ func TestCodeStudioAIReview(t *testing.T) {
 	}
 	// No commit yet: everything is new.
 	studioGitWrite(t, dir, "a.go", lines("one\n"))
-	if got := studioJSON(t, review("worktree", finding("a.go", 21))); got != `{"findings":[{"detail":"Fix it.","line":21,"path":"a.go","severity":"high","title":"Bad"}],"skipped":[],"truncated":false}` {
+	if got := studioJSON(t, review("worktree", finding("a.go", 21))); got != `{"findings":[{"detail":"Fix it.","line":21,"line_text":"one","path":"a.go","severity":"high","title":"Bad"}],"skipped":[],"truncated":false}` {
 		t.Fatalf("without a commit: %s", got)
 	}
 	git("add", "-A")
@@ -114,7 +114,7 @@ func TestCodeStudioAIReview(t *testing.T) {
 	studioGitWrite(t, dir, "ignored.txt", "ignored content\n")
 	links := os.Symlink(dir+"/ignored.txt", dir+"/link.txt") == nil // Windows may refuse
 	reply := review("worktree", finding("a.go", 3))
-	if got := studioJSON(t, reply["findings"]); !strings.Contains(got, `"line":21,"path":"a.go"`) || strings.Contains(got, "else.go") {
+	if got := studioJSON(t, reply["findings"]); !strings.Contains(got, `"line":21,"line_text":"three","path":"a.go"`) || strings.Contains(got, "else.go") {
 		t.Fatalf("findings = %s", got)
 	}
 	skipped := `[{"path":"bin.dat","reason":"binary"},{"path":"huge.txt","reason":"too_large"},{"path":"large.txt","reason":"too_large"},`
@@ -232,7 +232,7 @@ func TestCodeStudioAIPullRequest(t *testing.T) {
 
 	// The review of a branch uses the same base, or the one of the request.
 	model.answers = []string{`[{"path":"b.go","line":9,"severity":"low","title":"x","detail":"y"}]`, `{"findings":[]}`}
-	if got := studioJSON(t, studioAICall(t, h.handleAIReview, studioBody{"scope": "branch", "base": "main"}, 200, "")); !strings.Contains(got, `"line":1,"path":"b.go"`) {
+	if got := studioJSON(t, studioAICall(t, h.handleAIReview, studioBody{"scope": "branch", "base": "main"}, 200, "")); !strings.Contains(got, `"line":1,"line_text":"b","path":"b.go"`) {
 		t.Fatalf("branch review: %s", got)
 	}
 	for _, name := range []string{"nope", "--output=x", "a..b"} {

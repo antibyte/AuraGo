@@ -84,10 +84,38 @@ func resolveCodeStudioAIRoute(ctx context.Context, s *Server, providerID, model 
 		})
 		return found.cfg, found.client, found.route, nil
 	}
-	if s.LLMClient == nil {
+	if s.LLMClient == nil || !hasChatModel(&cfg) {
 		return unavailable("No language model is configured.", nil)
 	}
 	return cfg, s.LLMClient, codeStudioAIModelRoute(&cfg), nil
+}
+
+// codeStudioAIState tells the page before the first request whether AI requests can work.
+// It names provider and model and nothing else of them: no key, no address.
+type codeStudioAIState struct {
+	Available bool   `json:"available"`
+	Provider  string `json:"provider"` // ID and model of a request that chooses none
+	Model     string `json:"model"`
+	// AgentModel answers in the chat, and AgentEnabled says that it may use the desktop
+	// there. A question (mode Ask) works without that.
+	AgentModel   string `json:"agent_model"`
+	AgentEnabled bool   `json:"agent_enabled"`
+	// BudgetBlocked is about the AI requests. A budget that spares the main chat blocks them
+	// earlier than the agent.
+	BudgetBlocked bool `json:"budget_blocked"`
+}
+
+// codeStudioAIState asks no model.
+func (h codeStudioHandlers) codeStudioAIState(ctx context.Context) codeStudioAIState {
+	state := codeStudioAIState{BudgetBlocked: h.server.budgetTrackerSnapshot().IsBlocked(codeStudioAIComplete.category)}
+	if cfg := h.server.ConfigSnapshot(); cfg != nil {
+		state.AgentEnabled = cfg.VirtualDesktop.Enabled && cfg.VirtualDesktop.AllowAgentControl && cfg.Tools.VirtualDesktop.Enabled
+	}
+	if cfg, _, route, err := resolveCodeStudioAIRoute(ctx, h.server, "", ""); err == nil {
+		state.Available, state.Provider, state.Model = true, route.ProviderID, route.Model
+		state.AgentModel = cfg.LLM.Model // the chat of the desktop resolves its model the same way
+	}
+	return state
 }
 
 // codeStudioAIModelRoute describes cfg.LLM for the budget. The limits of a provider

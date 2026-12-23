@@ -8,8 +8,10 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"aurago/internal/codehistory"
+	"aurago/internal/security"
 )
 
 // A diff as a model gets it: whole files where they fit, without what must not leave the
@@ -22,11 +24,13 @@ const (
 	codeStudioSkipBinary    = "binary" // also links and nested repositories: no text to read
 	codeStudioSkipGenerated = "generated"
 	codeStudioSkipConflict  = "conflict"
+	codeStudioSkipIgnored   = "ignored" // by Git; only ghost text leaves it out
 )
 
 const (
 	codeStudioDiffChunkLines = 200
 	codeStudioDiffNamesShown = 100
+	codeStudioLineTextMax    = 200 // characters
 )
 
 // codeStudioAISkipped names a file whose content the model did not get.
@@ -353,6 +357,37 @@ func (f codeStudioAIFile) changedLines() []int {
 		}
 	}
 	return lines
+}
+
+// lineText returns the start of a line of the new file, without its sign and otherwise as
+// it is. It is empty when the hunks do not have the line or when it shows a credential: a
+// line with a placeholder in it would look like one that somebody changed.
+func (f codeStudioAIFile) lineText(wanted int) string {
+	for _, hunk := range f.Hunks {
+		line := hunk.Start
+		for _, content := range hunk.Lines {
+			if content[0] == '-' {
+				continue
+			}
+			if line == wanted {
+				text := content[1:]
+				if security.RedactForDisplay(text) != text {
+					return ""
+				}
+				return codeStudioFirstRunes(text, codeStudioLineTextMax)
+			}
+			line++
+		}
+	}
+	return ""
+}
+
+// codeStudioFirstRunes cuts text to a number of characters without marking the cut.
+func codeStudioFirstRunes(text string, limit int) string {
+	if utf8.RuneCountInString(text) <= limit {
+		return text
+	}
+	return string([]rune(text)[:limit])
 }
 
 // nearestCodeStudioLine returns the changed line closest to line, or 0 when there is none.

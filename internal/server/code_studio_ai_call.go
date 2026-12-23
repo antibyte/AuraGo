@@ -44,6 +44,14 @@ func codeStudioAIError(status int, code, message string) *codeStudioRemoteError 
 	return &codeStudioRemoteError{Status: status, Code: code, Message: message}
 }
 
+// codeStudioAIFailure is a call that the provider did not answer. The page chooses its
+// words by the reason: auth, quota, rate_limit, refused or no_answer.
+func codeStudioAIFailure(reason, message string) *codeStudioRemoteError {
+	failure := codeStudioAIError(http.StatusBadGateway, "ai_failed", message)
+	failure.Reason = reason
+	return failure
+}
+
 var (
 	errCodeStudioAIBudget   = codeStudioAIError(http.StatusTooManyRequests, "ai_budget", "The budget for AI requests is used up.")
 	errCodeStudioAITimeout  = codeStudioAIError(http.StatusGatewayTimeout, "ai_timeout", "The model took too long.")
@@ -152,7 +160,7 @@ func (run *codeStudioAIRun) ask(messages []openai.ChatCompletionMessage, output,
 	}
 	choice := response.Choices[0]
 	if choice.FinishReason == openai.FinishReasonContentFilter {
-		return "", false, run.log(codeStudioAIError(http.StatusBadGateway, "ai_failed", "The provider refused this request."), "content_filter")
+		return "", false, run.log(codeStudioAIFailure("refused", "The provider refused this request."), "content_filter")
 	}
 	return choice.Message.Content, strings.EqualFold(string(choice.FinishReason), string(openai.FinishReasonLength)), nil
 }
@@ -171,15 +179,18 @@ func (run *codeStudioAIRun) failed(err error) error {
 	case run.ctx.Err() != nil, errors.Is(err, context.DeadlineExceeded):
 		return run.log(errCodeStudioAITimeout, string(category))
 	}
-	message := map[llm.ErrorCategory]string{
-		llm.ErrCategoryAuthError:     "The provider refused the API key.",
-		llm.ErrCategoryQuotaExceeded: "The quota at the provider is used up.",
-		llm.ErrCategoryRateLimit:     "The provider accepts no more requests at the moment.",
-	}[category]
-	if message == "" {
-		message = "The model did not answer."
+	failure := codeStudioAIFailure("no_answer", "The model did not answer.")
+	switch category {
+	case llm.ErrCategoryAuthError:
+		failure = codeStudioAIFailure("auth", "The provider refused the API key.")
+	case llm.ErrCategoryQuotaExceeded:
+		failure = codeStudioAIFailure("quota", "The quota at the provider is used up.")
+	case llm.ErrCategoryRateLimit:
+		failure = codeStudioAIFailure("rate_limit", "The provider accepts no more requests at the moment.")
+	case llm.ErrCategoryNonRetryableConfig: // for example an unknown model or a filter for content
+		failure = codeStudioAIFailure("refused", "The provider refused this request.")
 	}
-	return run.log(codeStudioAIError(http.StatusBadGateway, "ai_failed", message), string(category))
+	return run.log(failure, string(category))
 }
 
 func (run *codeStudioAIRun) log(err *codeStudioRemoteError, category string) error {

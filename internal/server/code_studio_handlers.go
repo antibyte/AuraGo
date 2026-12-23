@@ -193,7 +193,7 @@ func (h codeStudioHandlers) handleStatus(w http.ResponseWriter, r *http.Request)
 	}
 	status := svc.CodeContainer().Status(r.Context())
 	status.ReadOnly = svc.Config().ReadOnly
-	writeJSON(w, map[string]interface{}{"status": "ok", "code_studio": status})
+	writeJSON(w, map[string]interface{}{"status": "ok", "code_studio": status, "ai": h.codeStudioAIState(r.Context())})
 }
 
 func (h codeStudioHandlers) handleFiles(w http.ResponseWriter, r *http.Request) {

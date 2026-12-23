@@ -95,9 +95,13 @@ func useStudioAIModel(t *testing.T, s *Server, answers ...string) (*studioAIMode
 		t.Fatal(err)
 	}
 	// A busy machine needs its time for real Git commands.
-	usual := codeStudioAIGitTimeout
-	codeStudioAIGitTimeout = time.Hour
-	t.Cleanup(func() { codeStudioAIGitTimeout = usual; codeStudioAILimiters.Delete(s) })
+	usual, wait, limit := codeStudioAIGitTimeout, codeStudioIgnoredWait, codeStudioIgnoredTimeout
+	codeStudioAIGitTimeout, codeStudioIgnoredWait, codeStudioIgnoredTimeout = time.Hour, time.Hour, time.Hour
+	t.Cleanup(func() {
+		codeStudioAIGitTimeout, codeStudioIgnoredWait, codeStudioIgnoredTimeout = usual, wait, limit
+		codeStudioAILimiters.Delete(s)
+		codeStudioIgnoredCaches.Delete(s)
+	})
 	return model, log
 }
 
@@ -476,14 +480,22 @@ func TestCodeStudioAIErrorsSayNothingPrivate(t *testing.T) {
 		err    error
 		status int
 		code   string
+		reason any
 	}{
-		"key":     {&openai.APIError{HTTPStatusCode: 401, Message: private}, 502, "ai_failed"},
-		"other":   {errors.New(private), 502, "ai_failed"},
-		"context": {&openai.APIError{HTTPStatusCode: 400, Code: "context_length_exceeded", Message: "maximum context length exceeded " + private}, 413, "ai_too_large"},
-		"time":    {context.DeadlineExceeded, 504, "ai_timeout"},
+		"key":     {&openai.APIError{HTTPStatusCode: 401, Message: private}, 502, "ai_failed", "auth"},
+		"quota":   {&openai.APIError{HTTPStatusCode: 402, Message: private}, 502, "ai_failed", "quota"},
+		"rate":    {&openai.APIError{HTTPStatusCode: 429, Message: private}, 502, "ai_failed", "rate_limit"},
+		"filter":  {&openai.APIError{HTTPStatusCode: 400, Message: "content policy " + private}, 502, "ai_failed", "refused"},
+		"down":    {&openai.APIError{HTTPStatusCode: 503, Message: private}, 502, "ai_failed", "no_answer"},
+		"other":   {errors.New(private), 502, "ai_failed", "no_answer"},
+		"context": {&openai.APIError{HTTPStatusCode: 400, Code: "context_length_exceeded", Message: "maximum context length exceeded " + private}, 413, "ai_too_large", nil},
+		"time":    {context.DeadlineExceeded, 504, "ai_timeout", nil},
 	} {
 		model.err = test.err
 		reply := studioAICall(t, h.handleAIComplete, studioBody{"prefix": "SECRETCODE"}, test.status, test.code)
+		if reply["reason"] != test.reason {
+			t.Errorf("%s: reason %v, want %v", name, reply["reason"], test.reason)
+		}
 		if text := studioJSON(t, reply) + log.String(); strings.Contains(text, "hunter2") || strings.Contains(text, "SECRETCODE") || strings.Contains(text, "example.org") {
 			t.Errorf("%s: %s", name, text)
 		}
@@ -492,7 +504,9 @@ func TestCodeStudioAIErrorsSayNothingPrivate(t *testing.T) {
 		t.Fatalf("the log does not say what failed: %s", log.String())
 	}
 	model.err, model.finish = nil, openai.FinishReasonContentFilter
-	studioAICall(t, h.handleAIComplete, studioBody{"prefix": "a"}, 502, "ai_failed")
+	if reply := studioAICall(t, h.handleAIComplete, studioBody{"prefix": "a"}, 502, "ai_failed"); reply["reason"] != "refused" {
+		t.Fatalf("filtered: %v", reply)
+	}
 }
 
 func TestCodeStudioAITimeout(t *testing.T) {

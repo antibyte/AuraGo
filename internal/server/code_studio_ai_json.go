@@ -123,6 +123,9 @@ type codeStudioAIFinding struct {
 	Severity string `json:"severity"`
 	Title    string `json:"title"`
 	Detail   string `json:"detail"`
+	// LineText is the line as it was reviewed, so that the page can find it again after an
+	// edit. It comes from the diff, not from the model.
+	LineText string `json:"line_text"`
 }
 
 var codeStudioSeverities = []string{"high", "medium", "low"}
@@ -174,6 +177,7 @@ func readCodeStudioFindings(text string, files []codeStudioAIFile) ([]codeStudio
 		}) {
 			continue
 		}
+		finding.LineText = file.lineText(line)
 		findings = append(findings, finding)
 	}
 	slices.SortStableFunc(findings, func(a, b codeStudioAIFinding) int {

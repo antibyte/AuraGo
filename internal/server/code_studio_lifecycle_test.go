@@ -51,6 +51,9 @@ func TestCodeStudioOperationBindsCurrentDockerHostAndContainer(t *testing.T) {
 
 func TestCodeStudioStatusUsesLiveReadOnlyPolicy(t *testing.T) {
 	s := testCodeStudioServerWithFakeCodeContainer(t, 1)
+	if err := s.DesktopService.Init(t.Context()); err != nil {
+		t.Fatal(err)
+	}
 	h := newCodeStudioHandlers(s)
 	for _, readOnly := range []bool{true, false} {
 		s.CfgMu.Lock()

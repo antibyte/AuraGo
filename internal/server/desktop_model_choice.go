@@ -52,6 +52,12 @@ func usableChatProvider(cfg *config.Config, id string) *config.ProviderEntry {
 	return provider
 }
 
+// hasChatModel reports whether cfg.LLM names anything that could answer. A server that was
+// never set up has a client all the same, one without an address and without a model.
+func hasChatModel(cfg *config.Config) bool {
+	return strings.TrimSpace(cfg.LLM.Model) != "" || strings.TrimSpace(cfg.LLM.BaseURL) != ""
+}
+
 // applyChosenChatModel points cfg at a chosen provider and returns its client. The
 // choice is exact: an empty model means the provider's own, and no fallback answers in
 // its place.

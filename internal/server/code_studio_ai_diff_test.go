@@ -113,6 +113,21 @@ func studioAIFile(path string, lines int) codeStudioAIFile {
 	return file
 }
 
+func TestCodeStudioAILineText(t *testing.T) {
+	long := strings.Repeat("ü", codeStudioLineTextMax+50)
+	file := codeStudioAIFile{Path: "a.go", Hunks: []codeStudioAIHunk{
+		{Start: 4, Lines: []string{" \tsame ", "-gone", "+", "+  indented", "+" + long}},
+		{Start: 20, Lines: []string{"-removed at the end"}},
+		{Start: 30, Lines: []string{"+api_key = \"abcdefghijklmnop1234567890\"", "+url := \"https://user:hunter2@example.org/x\"", "+func apiKey(name string) string {"}},
+	}}
+	for line, want := range map[int]string{4: "\tsame ", 5: "", 6: "  indented", 7: long[:2*codeStudioLineTextMax], 8: "", 19: "", 20: "",
+		30: "", 31: "", 32: "func apiKey(name string) string {"} {
+		if got := file.lineText(line); got != want {
+			t.Errorf("line %d = %q, want %q", line, got, want)
+		}
+	}
+}
+
 func TestFitCodeStudioAIDiff(t *testing.T) {
 	secret := codeStudioAIFile{Path: ".env", Status: 'M', Skip: codeStudioSkipSecret, Hunks: []codeStudioAIHunk{{Start: 1, Lines: []string{"+KEY=hunter2"}}}}
 	gone := codeStudioAIFile{Path: "gone.go", Status: 'D', Deleted: 7, Hunks: []codeStudioAIHunk{{Start: 1, Lines: []string{"-old"}}}}
@@ -183,8 +198,8 @@ func TestReadCodeStudioFindings(t *testing.T) {
 		finding("src/main.go", "2", "low", "exact"),
 	}, ",") + `]}`
 	want := []codeStudioAIFinding{
-		{"src/main.go", 22, "high", "moved", "d"}, {"src/main.go", 40, "high", "only the name", "d"},
-		{"src/main.go", 2, "medium", "no line", "d"}, {"src/main.go", 2, "low", "exact", "d"},
+		{"src/main.go", 22, "high", "moved", "d", "\tz()"}, {"src/main.go", 40, "high", "only the name", "d", "last()"},
+		{"src/main.go", 2, "medium", "no line", "d", "var a = 2"}, {"src/main.go", 2, "low", "exact", "d", "var a = 2"},
 	}
 	for name, text := range map[string]string{
 		"plain":            answer,

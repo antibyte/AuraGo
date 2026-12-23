@@ -128,6 +128,7 @@ func codeStudioExistsError(msg string) error {
 type codeStudioRemoteError struct {
 	Status                     int
 	Code, Message              string
+	Reason                     string // narrows down a code, for example why a model did not answer
 	Host, KeyType, Fingerprint string
 	Err                        error
 }
@@ -163,6 +164,9 @@ func codeStudioWorkspaceID(r *http.Request) (string, error) {
 
 func writeCodeStudioRemoteError(w http.ResponseWriter, e *codeStudioRemoteError) {
 	payload := map[string]string{"error": e.Message, "code": e.Code}
+	if e.Reason != "" {
+		payload["reason"] = e.Reason
+	}
 	if e.Host != "" {
 		payload["host"] = e.Host
 	}
