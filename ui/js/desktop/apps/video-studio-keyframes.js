@@ -363,7 +363,7 @@
     function openSpeedLane(s) {
         const found = s.project && s.selectedClipId ? P.T().clipFor(s.project, s.selectedClipId) : null;
         if (!found || !window.VideoStudioEffects.hasRamp(found.clip)) return false;
-        if (s.app.classList.contains('vs-show-inspector') && s.app.getBoundingClientRect().width <= 920) P.setInspectorOpen(s, false, false);
+        if (s.sheet || s.app.classList.contains('vs-show-inspector') && s.app.getBoundingClientRect().width <= 920) P.setInspectorOpen(s, false, false);
         stripView(s, found.clip.id).expanded = true;
         setKeyRows(s, true);
         P.renderTimeline(s);

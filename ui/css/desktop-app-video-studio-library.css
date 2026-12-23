@@ -303,7 +303,7 @@
     .vs-app .vs-tile .vs-tile-open { display: none; }
     .vs-app .vs-tile .vs-tile-time { right: auto; left: 5px; opacity: 1; }
 }
-@container vs-app (max-width: 650px) {
+@container vs-app (max-width: 650px) or (max-height: 420px) {
     .vs-app .vs-media-panel:not([hidden]) { display: flex; align-items: stretch; column-gap: 0; }
     .vs-app .vs-media-bar { display: block; }
     .vs-app .vs-panel-head .vs-import .vs-button, .vs-app .vs-folder-row, .vs-app .vs-breadcrumb button, .vs-app .vs-form .vs-text-button, .vs-app .vs-button.is-wide, .vs-app .vs-empty .vs-button { height: auto; min-height: 40px; }

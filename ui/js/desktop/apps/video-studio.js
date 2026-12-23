@@ -597,7 +597,7 @@
             onSelect: (id, altKey) => {
                 altKey = P.unlinked ? P.unlinked(s, altKey) : altKey;
                 P.setSelection(s, id ? P.linkedIds(s, [id], altKey) : [], id);
-                if (id && s.app.clientWidth <= 920 && s.app.clientWidth > 650) setInspectorOpen(s, true, false);
+                if (id && s.app.clientWidth <= 920 && !(P.isPhone && P.isPhone(s))) setInspectorOpen(s, true, false);
             },
             onToggleSelect: id => P.toggleSelection(s, id),
             onSelectMany: (ids, primary, altKey) => {

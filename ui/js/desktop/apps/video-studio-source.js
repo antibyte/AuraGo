@@ -152,6 +152,8 @@
         else pauseSource(s);
         s.stageMode = mode === 'source' ? 'source' : 'timeline';
         renderStageMode(s);
+        // On a phone the library covers what the source monitor needs.
+        if (mode === 'source' && s.sheet) P.closeSheet(s, { focus: false });
         return true;
     }
     // Opens a library item in the source monitor (double-click; slice 1e's library menu calls this too). A new item

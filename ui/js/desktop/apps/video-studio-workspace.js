@@ -19,7 +19,8 @@
     const writePref = (...args) => P.writePref(...args);
     // The app's own breakpoints; the stylesheets use the same widths.
     const PHONE = 650, NARROW = 920, COMPACT_HEIGHT = 820;
-    const isPhone = s => s.app.clientWidth <= PHONE;
+    // A phone on its side counts as well (video-studio-phone.js).
+    const isPhone = s => (P.isPhone ? P.isPhone(s) : s.app.clientWidth <= PHONE);
     const isNarrow = s => s.app.clientWidth <= NARROW;
 
     // ---- The choices this viewer keeps (localStorage). A damaged value falls back field by field. ----
@@ -373,7 +374,8 @@
             syncPanels(s);
             applyWidths(s);
             describeSplits(s);
-            if (panel.offsetHeight) {
+            // On a phone on its side the timeline stands beside the picture: the style sheet gives its height.
+            if (panel.getClientRects().length && (phone || !isPhone(s))) {
                 const air = phone ? 0 : compact ? 6 : clamp(6 + (H - 860) * .1, 6, 12);
                 // The source monitor hides the transport; the split stays where it is.
                 transportHeight = height('.vs-transport') || transportHeight || (compact ? 44 : 48);
@@ -383,7 +385,7 @@
                 // What a picture as wide as its column leaves, and the share the timeline gets at least.
                 const rest = available - overhead - (center.clientWidth - 2 * air) * ratio;
                 const share = compact ? clamp(H - 456, 200, 285) : Math.max(300, H * .383 - 23);
-                const auto = phone ? available - overhead - Math.min(W * .5625, H * .34) : Math.max(share, Math.min(H * .6, rest));
+                const auto = phone ? available - overhead - Math.min(W * .5625, Math.max(H * .34, H * .44 - 60)) : Math.max(share, Math.min(H * .6, rest));
                 minimum = Math.min(phone ? 180 : 156, Math.floor(available * .45));
                 maximum = Math.max(minimum, Math.floor(available - overhead - Math.min(150, available * .26)));
                 handle.setAttribute('aria-valuemin', String(minimum));
