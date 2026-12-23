@@ -365,6 +365,9 @@ func TestCodeStudioDownloadOverSFTP(t *testing.T) {
 		t.Fatalf("file name = %q from %q, %v", params["filename"], resp.Header.Get("Content-Disposition"), err)
 	}
 	awaitDownloadEnd(t, returned)
+	if files.opened.Load() != 1 || files.open.Load() != 0 {
+		t.Fatalf("%d of %d files are still open", files.open.Load(), files.opened.Load())
+	}
 
 	resp = getDownload(t, srv, "/workspace/"+name, b.one)
 	if _, err := io.ReadFull(resp.Body, make([]byte, 1000)); err != nil {
@@ -372,8 +375,10 @@ func TestCodeStudioDownloadOverSFTP(t *testing.T) {
 	}
 	_ = resp.Body.Close()
 	awaitDownloadEnd(t, returned)
-	if files.opened.Load() != 2 || files.open.Load() != 0 {
-		t.Fatalf("%d of %d files are still open", files.open.Load(), files.opened.Load())
+	// Nobody waits for the host any more once the client is gone, so the file closes later.
+	waitCodeStudioLSP(t, "the end of the file on the host", func() bool { return files.open.Load() == 0 })
+	if files.opened.Load() != 2 {
+		t.Fatalf("%d files opened", files.opened.Load())
 	}
 	if resp := getDownload(t, srv, "/workspace/missing.bin", b.one); resp.StatusCode != http.StatusBadRequest {
 		t.Fatalf("missing file = %d", resp.StatusCode)
