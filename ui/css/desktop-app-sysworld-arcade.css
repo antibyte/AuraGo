@@ -1,0 +1,2 @@
+/* System World: arcade overlay (loader entry system-world-arcade). Surfaces come from the app materials. */
+.sysworld { --sw-arcade-well: var(--vd-mat-well, #05070c); }

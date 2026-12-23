@@ -5,6 +5,7 @@ import { buildCliffs, buildSkirt, heightGrid, boxBlur } from './sysworld-terrain
 import { computeSeaField } from './sysworld-sea-field.js';
 import { scatterIsland } from './sysworld-plant-scatter.js';
 import { toPlan, CITY } from './sysworld-land.js';
+import { clearOfPaths } from './sysworld-isles.js';
 
 // Shape hints the terrain shader needs: R sharp convex edges, G hollows and feet of faces, B bumps of the sea floor.
 export function shapeData(field) {
@@ -52,5 +53,7 @@ export function scatterFromFields({ meta, heights, masks, maskSize, quality, see
     const i = Math.min(maskSize - 1, Math.max(0, u * maskSize | 0)), j = Math.min(maskSize - 1, Math.max(0, v * maskSize | 0)), k = (j * maskSize + i) * 4;
     return [masks[k] / 255, masks[k + 1] / 255, masks[k + 2] / 255];
   };
-  return scatterIsland({ heightAt, maskAt, normalAt, seed, quality, exclude: cityPolygon() });
+  // nor on the trails, levelled places and jetties of the small islands
+  const city = cityPolygon(), exclude = (x, z) => city(x, z) || !clearOfPaths(x, z);
+  return scatterIsland({ heightAt, maskAt, normalAt, seed, quality, exclude });
 }

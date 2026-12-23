@@ -106,7 +106,7 @@
         let current=[], snapshot={sources:{},events:[]}, selected='agent', activeTab='overview', panelSignature='', resultSignature='';
         let focusDistrict=null, hovered=null, photoOn=false, sparkAt=0, observer=null, panels=[], bounds={width:0,height:0}, heading=null, ready=false;
         const districtKeys = e => {
-            if(e.key!=='/'||e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('input,select,textarea,[contenteditable]'))return;
+            if(e.key!=='/'||e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('input,select,textarea,[contenteditable],[data-sw-own-keys]'))return;
             e.preventDefault();openRail(true);
         };
         root.addEventListener('keydown',districtKeys);
@@ -293,8 +293,9 @@
             reduced(on){dock.reduced(on);},
             tour(id){overlays.tourAt(id);quiet.mode('tour');},
             // Street heading; only redrawn after a turn of 1.5° or a step of 1.5 m.
-            orient(x,z,fx,fz) {
-                map.see(x,z,fx,fz);
+            // `ear` (world) is given while the visitor is on the boat or an island, beyond the reach of the plan.
+            orient(x,z,fx,fz,ear) {
+                map.see(x,z,fx,fz,ear);
                 if(compass.hidden)return;
                 const h=Math.atan2(fx,-fz)*180/Math.PI;
                 if(heading&&Math.abs(wrap(h-heading[0]))<1.5&&Math.hypot(x-heading[1],z-heading[2])<1.5)return;
@@ -307,6 +308,7 @@
                 const text=ahead?L(ahead.key)+' · '+Math.round(ahead.d).toLocaleString()+' m':'';
                 if(facing.textContent!==text)facing.textContent=text;
                 // Entering a district names it once; the first fix after a mode change is where one already stands.
+                if(ear)return;
                 const inside=NS.districts.find(d=>Math.hypot(d[3]-x,d[4]-z)<d[5]+6);
                 if(!inside)places.show(null);else if(moved||ready)places.show(placeAt(inside[0]));
             },
@@ -315,7 +317,10 @@
             cut(){if(!inst.reducedMotion())fade.animate([{opacity:.92},{opacity:0}],{duration:420,easing:'ease-out'});},
             scope(view){overlays.scope(view);quiet.scoping(!!view);},
             // Taking off clears the view: the district card closes, so that the climb buttons have their corner.
-            flight(state){if(state&&!root.classList.contains('sw-flying'))showInspector(false);overlays.flight(state);quiet.flying(!!state);dock.flying(!!state);},
+            // `{kind:'boat'}` is the race boat; else the hover pack, which also marks its button in the dock.
+            flight(state){if(state&&!root.classList.contains('sw-flying'))showInspector(false);overlays.flight(state);quiet.flying(!!state);dock.flying(!!state&&state.kind!=='boat');},
+            // A named place outside the city: {id, name, line}, or null.
+            place(value){places.show(value);},
             progress(loaded,expected){arrival.progress(loaded,expected);},
             photo(on){photoOn=on;root.classList.toggle('sw-photo',on);overlays.photoBar.hidden=!on;dock.photo(on);if(on){openRail(false);places.hide();}},
             quality(value,actual){dock.quality(value,actual);},

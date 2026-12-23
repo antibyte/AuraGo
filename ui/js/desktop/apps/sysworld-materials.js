@@ -38,6 +38,14 @@ const TABLE = {
   aqua: { kind: K.aqua, rough: .30, tint: [1, 1, 1] },
   glass: { glass: true },
   dome: { clear: true },
+  // The race boat, the games hall, the booth and the terminals.
+  lacquer: { kind: K.plain, rough: .16, tint: [.42, .018, .016], bump: .03, coat: [1, .05] },
+  mahogany: { kind: K.wood, set: 'teak', tile: .9, rough: .22, tint: [.62, .26, .15], bump: .16, coat: [1, .06] },
+  hide: { kind: K.plain, rough: .50, tint: [.78, .69, .55], bump: .5 },
+  maple: { kind: K.plain, rough: .34, tint: [.78, .60, .36], bump: .1, coat: [.7, .10] },
+  print: { kind: K.plain, rough: .34, tint: [.08, .10, .18], bump: 0 },
+  carpet: { kind: K.cloth, set: 'linen', tile: .5, rough: .96, tint: [.07, .055, .11], bump: .9 },
+  screen: { kind: K.plain, rough: .12, tint: [.006, .012, .016], bump: 0, coat: [1, .04] },
 };
 export const MATERIAL_NAMES = Object.freeze(Object.keys(TABLE));
 const ACTIVE = new Set(['warm', 'aqua', 'glass', 'dome']);

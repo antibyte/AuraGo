@@ -3,7 +3,7 @@ import { PHASES } from './sysworld-phases.js';
 import { createSeaField } from './sysworld-sea-field.js';
 import { createSeaTextures, createSunShadow } from './sysworld-sea-textures.js';
 import { createSeaHeight } from './sysworld-sea-waves.js';
-import { SHORE_GLSL, MESH_WAVES, seaVertexShader, seaFragmentShader } from './sysworld-sea-shaders.js';
+import { SHORE_GLSL, MESH_WAVES, idleWake, seaVertexShader, seaFragmentShader } from './sysworld-sea-shaders.js';
 // The sea of the island: a camera-centred polar grid out to 6 km, world space. It draws after the opaque scene and
 // reads that scene's colour and depth (grab) for refraction and reflections. World metres, sea level y = 0.
 
@@ -33,7 +33,7 @@ function polarGeometry(rings, segments) {
 
 const uniformOf = (value, fallback) => value && typeof value === 'object' && 'value' in value ? value : { value: value ?? fallback };
 
-export function createSea({ renderer, island, quality = 'high', reduced = false, sky, grabUniforms = {} }) {
+export function createSea({ renderer, island, quality = 'high', reduced = false, sky, grabUniforms = {}, wake = null }) {
   const tier = TIERS[quality] || TIERS.high;
   const field = createSeaField(island);
   const textures = createSeaTextures(renderer, quality);
@@ -56,7 +56,7 @@ export function createSea({ renderer, island, quality = 'high', reduced = false,
     if (source.resolution !== undefined) uniforms.swSeaResolution.value.copy(uniformOf(source.resolution).value);
   }
   const uniforms = {
-    ...(sky?.uniforms || {}), ...shore,
+    ...(sky?.uniforms || {}), ...shore, ...(wake?.uniforms || idleWake()),
     // Uniform objects handed in by the pipeline are shared, so a resize needs no call.
     swSeaColor: grabUniforms.colorTexture?.value !== undefined ? grabUniforms.colorTexture : grab.swSeaColor,
     swSeaDepth: grabUniforms.depthTexture?.value !== undefined ? grabUniforms.depthTexture : grab.swSeaDepth,

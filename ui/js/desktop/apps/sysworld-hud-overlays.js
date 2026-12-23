@@ -36,6 +36,7 @@
             ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => button.addEventListener(type, () => release(key)));
         };
         const move = el('div', 'sw-pad sw-pad-move'), climb = el('div', 'sw-pad sw-pad-flight');
+        const text = (key, fallback) => { const value = L(key); return value && value !== key ? value : fallback; };
         for (const [key, label] of [['KeyW', '↑'], ['KeyA', '←'], ['KeyS', '↓'], ['KeyD', '→']]) {
             const button = btn(key, label, ''); button.setAttribute('aria-label', L('sysworld.city.move') + ' ' + label);
             holdKey(button, key); move.append(button);
@@ -45,6 +46,14 @@
             const button = btn(action, symbol, ''), text = L(name); button.classList.add('sw-flight-key'); button.title = text; button.setAttribute('aria-label', text);
             holdKey(button, key); climb.append(button);
         }
+        // On the boat the two climb buttons give way to boost (held) and the change of view.
+        const climbKeys = [...climb.children];
+        const boost = btn('boat-boost', '»', ''), sight = btn('boat-view', 'V', '');
+        for (const [button, name] of [[boost, text('sysworld.hook.boost', 'Boost')], [sight, text('sysworld.hook.view', 'Change view')]]) {
+            button.classList.add('sw-flight-key'); button.title = name; button.setAttribute('aria-label', name); button.hidden = true; climb.append(button);
+        }
+        holdKey(boost, 'ShiftLeft');
+        sight.addEventListener('mousedown', e => e.preventDefault()); sight.addEventListener('click', () => inst.city?.toggleView());
         shell.append(move, climb);
         // Whatever hides a button (mode, flight, a panel, the switch) also lets go of its key.
         const watch = new ResizeObserver(entries => { for (const { target } of entries) if (!target.offsetWidth) release(keyOf.get(target)); });
@@ -73,7 +82,11 @@
                 if (on === flying) return; flying = on;
                 if (on) drop();
                 // The buttons vanish with the flight: a key still held then must not carry into the next one.
-                else for (const key of ['Space', 'KeyC']) release(key);
+                else for (const key of ['Space', 'KeyC', 'ShiftLeft']) release(key);
+            },
+            boat(on) {
+                for (const button of climbKeys) button.hidden = on;
+                boost.hidden = sight.hidden = !on;
             },
             pad: () => pad,
             setPad(on) { pad = !!on; store(PAD_KEY, pad ? 'on' : 'off'); root.classList.toggle('sw-pad-on', pad); },
@@ -105,6 +118,18 @@
         const flightHint = el('div', 'sw-flight-hint', L('sysworld.city.flight_hint')); let flightTimer = 0;
         flightView.append(el('strong', 'sw-flight-title', L('sysworld.city.flight_title')), flightStats, flightState, flightHint); shell.append(flightView);
         // Tour lower third: station, district, state and one key figure.
+        // The race boat shares the read-out: its own words, no altitude.
+        const words = (key, fallback) => { const value = L(key); return value && value !== key ? value : fallback; };
+        const flightTitle = flightView.querySelector('.sw-flight-title'), altitudeStat = flightStats.firstChild;
+        let craft = '';
+        function dress(kind) {
+            if (kind === craft) return; craft = kind;
+            const boat = kind === 'boat';
+            flightTitle.textContent = boat ? words('sysworld.hook.boat_title', 'Race boat') : L('sysworld.city.flight_title');
+            flightHint.textContent = boat ? words('sysworld.hook.boat_hint', 'W/S throttle, A/D steer, Shift boost, V view, E dock') : L('sysworld.city.flight_hint');
+            flightView.setAttribute('aria-label', flightTitle.textContent);
+            altitudeStat.hidden = boat; walk.boat(boat);
+        }
         const tour = el('div', 'sw-tour sw-glass'), tourStep = el('div', 'sw-eyebrow'), tourTitle = el('strong', 'sw-tour-title'), tourMeta = el('div', 'sw-tour-meta');
         const tourState = el('span', 'sw-state'), tourMetric = el('span', 'sw-muted'); tourMeta.append(tourState, tourMetric); tour.append(tourStep, tourTitle, tourMeta); tour.hidden = true; shell.append(tour);
 
@@ -148,8 +173,11 @@
                     if (on) flightTimer = setTimeout(() => flightHint.classList.add('sw-gone'), HINT_MS);
                 }
                 walk.flight(on);
+                dress(on && state.kind === 'boat' ? 'boat' : '');
                 if (!on) return;
-                const altitude = state.altitude.toLocaleString() + ' m', speed = state.speed.toLocaleString() + ' km/h', note = state.landing ? L('sysworld.city.flight_landing') : '';
+                const boat = state.kind === 'boat';
+                const altitude = boat ? '' : state.altitude.toLocaleString() + ' m', speed = Math.round(state.speed).toLocaleString() + ' km/h';
+                const note = boat ? (state.current ? words('sysworld.hook.current', 'Strong current: it carries you back') : '') : state.landing ? L('sysworld.city.flight_landing') : '';
                 if (flightAltitude.textContent !== altitude) flightAltitude.textContent = altitude;
                 if (flightSpeed.textContent !== speed) flightSpeed.textContent = speed;
                 if (flightState.textContent !== note) flightState.textContent = note;

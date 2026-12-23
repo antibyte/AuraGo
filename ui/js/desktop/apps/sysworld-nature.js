@@ -10,6 +10,7 @@ import { createMaterialSets } from './sysworld-terrain-textures.js';
 import { createSea } from './sysworld-sea.js';
 import { createWater } from './sysworld-water.js';
 import { createPlants, scatterIsland } from './sysworld-plants.js';
+import { createWake } from './sysworld-wake.js';
 import { createRain } from './sysworld-nature-weather.js';
 import { createTimeline } from './sysworld-nature-time.js';
 import { createJobs } from './sysworld-nature-jobs.js';
@@ -27,6 +28,8 @@ export function createNature({ renderer, scene, resourceURL, quality = 'high', r
   onThunder = null, time = 'local', weather = 'clear', now = () => new Date() }) {
   const timeline = createTimeline({ mode: time, weather, now }), look = timeline.look;
   const jobs = createJobs(resourceURL('/js/vendor/system-world/nature-worker.js'));
+  // One wake map for the life of the renderer: the sea of every tier samples the same uniforms.
+  const wake = createWake(renderer);
   const timer = createGpuTimer(renderer);
   const wind = { x: 1, z: 0, strength: 0 }, air = { x: 0, z: 0 };
   const sunDirection = new THREE.Vector3(0, 1, 0), haze = new THREE.Color();
@@ -76,7 +79,7 @@ export function createNature({ renderer, scene, resourceURL, quality = 'high', r
     const seaShaders = await seaReady;
     alive();
     const sea = createSea({
-      renderer, island: { meta: terrain.meta, heights: terrain.heights, field: terrain.seaField }, quality: q, reduced,
+      renderer, island: { meta: terrain.meta, heights: terrain.heights, field: terrain.seaField }, quality: q, reduced, wake,
       sky: { glsl: sky.panorama.GLSL, uniforms: sky.panorama.uniforms }, grabUniforms: post.grab.uniforms,
     });
     seaShaders.dispose();
@@ -221,7 +224,7 @@ export function createNature({ renderer, scene, resourceURL, quality = 'high', r
   }
 
   const api = {
-    ready, built, look, water,
+    ready, built, look, water, wake,
     get terrain() { return parts?.terrain; },
     get sea() { return parts?.sea; },
     get sky() { return parts?.sky; },
@@ -262,6 +265,7 @@ export function createNature({ renderer, scene, resourceURL, quality = 'high', r
     },
     setTier(next) {
       if (next === tier && !building) return building || Promise.resolve();
+      wake.setTier(next); wake.clear();
       const run = (building || ready).then(() => (next === tier || disposed ? null : rebuild(next)));
       building = run.catch(error => { if (!disposed) console.error('sysworld nature: tier change failed', error); holding = false; })
         .finally(() => { if (building === mine) building = null; });
@@ -315,6 +319,7 @@ export function createNature({ renderer, scene, resourceURL, quality = 'high', r
       disposed = true;
       jobs.dispose();
       timer.dispose();
+      wake.dispose();
       if (parts) {
         for (const mesh of meshesOf(parts)) mesh.removeFromParent();
         disposeParts(parts);

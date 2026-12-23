@@ -12,7 +12,7 @@ const manifestText=readFileSync(new URL('manifest.json',folder),'utf8'),manifest
 const files=Object.fromEntries(manifest.filter(s=>s.kind==='music').map(s=>[s.id,s.file]));
 const near=(a,b,msg,eps=1e-6)=>assert.ok(Math.abs(a-b)<=eps,msg+' '+a+' vs '+b);
 const seeded=seed=>{let s=seed>>>0;return()=>(s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296;};
-assert.equal(manifest.length,26);for(const s of manifest)assert.ok(existsSync(new URL(s.file,folder)),s.file);
+assert.equal(manifest.length,47);for(const s of manifest)assert.ok(existsSync(new URL(s.file,folder)),s.file);
 
 // --- music choice ---------------------------------------------------------------------------------------------------
 {

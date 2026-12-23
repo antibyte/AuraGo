@@ -29,6 +29,9 @@ export function turnedBox(local,x,z,angle=0){
 }
 export const footprint=item=>turnedBox(SIZES[item.asset]||[0,0,0,0],item.x,item.z,item.angle);
 export const LAMPS=zs.flatMap(z=>[-55,-31,31,55].map(x=>({x,z:z-4.5})));
+// The games hall and the phone booth (plan metres, `angle` turns the design's front, +Z): both face the city.
+export const HALL_PLACE=Object.freeze({x:56,z:69,angle:PI});
+export const BOOTH_PLACE=Object.freeze({x:18,z:77,angle:PI});
 const planterX=x=>x+4*Math.sign(Math.sign(x)*43-x);
 const res=(id,asset,x,z,angle,local,kind='solid')=>({id,asset,x,z,angle,kind,local,box:turnedBox(local,x,z,angle)});
 export const RESERVED=Object.freeze([
@@ -42,6 +45,8 @@ export const RESERVED=Object.freeze([
   ...[-68,-52,-28,28,52,68].map((x,i)=>res('quay-lantern-'+i,'quay-lantern',x,75.5,0,[-.34,-.34,.34,.34])),
   ...stations.map(s=>res('station-'+s.id,'station',s.platformX,s.platformZ,s.angle,[-4.5,-2,4.5,2],'platform')),
   ...interiors.map(r=>res('pavilion-'+r.id,null,r.x,r.z,0,[-6.2,-6.2,6.2,6.2])),
+  res('games-hall',null,HALL_PLACE.x,HALL_PLACE.z,HALL_PLACE.angle,[-5.83,-3.98,5.83,3.98]),
+  res('phone-booth',null,BOOTH_PLACE.x,BOOTH_PLACE.z,BOOTH_PLACE.angle,[-.64,-.64,.64,.64]),
   ...livingPlaces.map(p=>res('living-'+p.id,p.id,p.x,p.z,0,[-4,-4,4,4],'living')),
   ...landmarkPlaces.filter(l=>l.y>=0).map(l=>res('landmark-'+l.id,l.id,l.x,l.z,l.angle||0,l.id==='neon-gate'?[-7,-3,7,3]:[-6,-6,6,6])),
   ...LAMPS.flatMap((p,i)=>[res('lamp-'+i,'street-lamp',p.x,p.z,0,[-.3,-.3,.3,.3]),res('planter-'+i,'planter',planterX(p.x),p.z,0,[-1.78,-.85,1.83,1])]),

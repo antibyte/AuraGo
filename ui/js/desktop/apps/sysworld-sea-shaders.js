@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { WAVES } from './sysworld-sea-waves.js';
 // GLSL of the sea. SHORE_GLSL is also handed to the terrain material for the wet sand band.
 
@@ -55,6 +56,21 @@ float wetness(vec2 worldXZ,float t){
 
 export const MESH_WAVES = 6;
 
+// The race boat's wake (sysworld-wake.js owns the uniforms). Off (swWakeFrame.w = 0, no hull size) the sea is as if it
+// were not there.
+export const idleWake = () => ({
+  swWakeMap: { value: null }, swWakeFrame: { value: new THREE.Vector4(0, 0, 1, 0) },
+  swWakeHull: { value: new THREE.Vector4(0, 0, 1, 0) }, swWakeHullSize: { value: new THREE.Vector2() },
+});
+// foam (x, 0..1) and height in metres (y) of the wake at world xz, fading out towards the border of the map
+const WAKE_GLSL = `
+uniform sampler2D swWakeMap;uniform vec4 swWakeFrame;
+vec2 swWakeAt(vec2 p){
+  if(swWakeFrame.w<0.5)return vec2(0.0);
+  vec2 uv=(p-swWakeFrame.xy)*swWakeFrame.z+0.5,edge=smoothstep(vec2(0.0),vec2(0.06),min(uv,1.0-uv));
+  return textureLod(swWakeMap,uv,0.0).rg*(edge.x*edge.y);
+}`;
+
 const waveDefines = count => `#define SW_WAVES ${count}
 const vec4 swSeaDir[8]=vec4[8](${WAVES.map(w => `vec4(${w.dx.toFixed(6)},${w.dz.toFixed(6)},${w.k.toFixed(6)},${w.amplitude.toFixed(5)})`).join(',')});
 const vec4 swSeaMore[8]=vec4[8](${WAVES.map(w => `vec4(${w.omega.toFixed(6)},${w.phase.toFixed(4)},${w.steep.toFixed(3)},${w.shelter.toFixed(3)})`).join(',')});
@@ -67,6 +83,7 @@ export function seaVertexShader(count) {
   return `${waveDefines(count)}
 #define SW_MESH_WAVES ${Math.min(count, MESH_WAVES)}
 ${SHORE_GLSL}
+${WAKE_GLSL}
 uniform vec4 swSeaGrid;uniform vec2 swSeaPolar;
 varying vec3 vSwWorld;varying vec2 vSwRest;varying float vSwWave;
 void main(){
@@ -81,6 +98,7 @@ void main(){
     float theta=swSeaTheta(i,p,swSeaClock);
     d.xz+=swSeaDir[i].xy*(cos(theta)*a*swSeaMore[i].z);d.y+=sin(theta)*a;
   }
+  d.y+=swWakeAt(p).y;
   vec3 world=vec3(p.x+d.x,d.y,p.y+d.z);
   vSwWave=d.y;
   // Over beaches the mesh is lifted above the sand so that the run-up can be drawn per pixel on the true terrain.
@@ -101,6 +119,7 @@ uniform sampler2D swSeaColor;uniform sampler2D swSeaDepth;uniform vec2 swSeaReso
 uniform mat4 swSeaViewProj;uniform mat4 swSeaInvViewProj;uniform vec2 swSeaProj;
 uniform vec3 swSeaSun;uniform vec3 swSeaSunLight;uniform vec3 swSeaDeepColor;uniform vec3 swSeaShallowColor;uniform vec3 swSeaScatterColor;
 uniform float swSeaDebug;
+uniform vec4 swWakeHull;uniform vec2 swWakeHullSize;
 varying vec3 vSwWorld;varying vec2 vSwRest;varying float vSwWave;
 vec3 swSeaWorldAt(vec2 uv,float depth){vec4 w=swSeaInvViewProj*vec4(vec3(uv,depth)*2.0-1.0,1.0);return w.xyz/w.w;}
 float swSeaViewDist(float depth){return swSeaProj.y/(depth*2.0-1.0+swSeaProj.x);}
@@ -185,6 +204,12 @@ void main(){
   float lifted=step(0.004,vSwWorld.y-vSwWave);
   if(lifted>0.5&&ray.y<-0.001&&cameraPosition.y>vSwWave+0.05)P=cameraPosition+ray*((cameraPosition.y-vSwWave)/-ray.y);
   vec3 V=-ray;
+  if(swWakeHullSize.x>0.0){
+    vec2 off=P.xz-swWakeHull.xy;
+    float along=dot(off,swWakeHull.zw)/swWakeHullSize.x,across=abs(dot(off,vec2(-swWakeHull.w,swWakeHull.z)));
+    float fore=clamp((along-0.2)/0.8,0.0,1.0);
+    if(abs(along)<1.0&&across<swWakeHullSize.y*(1.0-fore*fore))discard;
+  }
 
   vec2 uv=gl_FragCoord.xy/swSeaResolution;
   float depth=texture(swSeaDepth,uv).r;
@@ -266,6 +291,8 @@ void main(){
     float surf=min(max(max(band,wash)*torn,trail*0.62),0.7+0.12*hit)*(1.0-beach);
     if(surf>foam){foam=surf;carried=-w*2.6;shoreAt=P.xz;drips=max(wash,trail*0.5)*(1.0-beach);}
   }
+  float churn=swWakeAt(P.xz).x;
+  if(churn>foam){foam=churn;shoreAt=P.xz;carried=0.0;}
   // anything standing in the water (rocks and hulls that are not in the height field)
   if(!open&&thick>0.0&&thick<0.35&&beach<0.5&&floorPos.y>-0.35){
     float touch=(1.0-smoothstep(0.02,0.35,thick))*0.5*smoothstep(0.02,0.12,abs(ground.y-floorPos.y));
@@ -314,6 +341,10 @@ void main(){
   variance+=(1.0-keep*keep)*dot(slope,slope)*0.5;
   slope*=keep;
   slope+=-inland*crestSlope;
+  if(swWakeFrame.w>0.5){
+    vec2 e=vec2(0.35,0.0);
+    slope+=vec2(swWakeAt(P.xz+e.xy).y-swWakeAt(P.xz-e.xy).y,swWakeAt(P.xz+e.yx).y-swWakeAt(P.xz-e.yx).y)/(2.0*e.x);
+  }
   if(onSand>0.5){slope*=0.3;variance*=0.2;}
   vec3 N=normalize(vec3(-slope.x,1.0,-slope.y));
   float facing=dot(N,V);
@@ -465,6 +496,7 @@ export function seaFragmentShader({ waves, ssr, layers, skyGlsl }) {
 #define SW_LAYERS ${layers}
 ${waveDefines(waves)}
 ${SHORE_GLSL}
+${WAKE_GLSL}
 ${FRAGMENT_PARS}
 ${skyGlsl}
 ${REFLECT}

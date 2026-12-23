@@ -89,6 +89,18 @@ export function createHarbour({group,load,seaHeight=planSea}){
   const wakes=new THREE.InstancedMesh(wakeGeo,wakeMat,CRAFT.length);wakes.name='harbour-wakes';wakes.renderOrder=11;wakes.frustumCulled=false;wakes.castShadow=false;holder.add(wakes);
   let tier='high',lod=null,parts=new Map(),travel=0,started=false,disposed=false,rigAngle=0,lampOn=false;
   const rigTurn=name=>name==='rig'?turn.makeRotationY(rigAngle):null,lampTurn=name=>name==='lamp'&&!lampOn?zero:null;
+  // What the race boat must not sail through, reused from call to call: craft() is every moving craft with its pose
+  // (world), circles() the same as {x, z, r} with the long barge as three of them, and the channel buoys.
+  const craft=CRAFT.map((c,i)=>({id:c.id,pose:poses[i],length:c.length,beam:c.beam}));
+  const rings=[];
+  function circles(){
+    let n=0;const add=(x,z,r)=>{const o=rings[n]||(rings[n]={x:0,z:0,r:0});o.x=x;o.z=z;o.r=r;n++;};
+    for(const c of craft){const {x,z,heading}=c.pose;
+      if(c.length>3*c.beam){const step=c.length/3,dx=Math.cos(heading),dz=-Math.sin(heading);for(let k=-1;k<=1;k++)add(x+dx*step*k,z+dz*step*k,Math.max(c.beam,step)/2);}
+      else add(x,z,(c.length+c.beam)/4);}
+    for(const [x,z]of buoyAt)add(x,z,.8);
+    rings.length=n;return rings;
+  }
   async function build(level){
     lod=level;const ids=[...new Set([...CRAFT.map(c=>c.asset),'harbour-buoy'])],loaded=await Promise.allSettled(ids.map(id=>load(id,level)));
     if(disposed||lod!==level)return;
@@ -118,6 +130,8 @@ export function createHarbour({group,load,seaHeight=planSea}){
       for(const p of parts.values())p.commit();
     },
     barge:()=>poses[1],
+    craft:()=>craft,
+    circles:()=>circles(),
     meshes:id=>parts.get(id)?.meshes||[],
     stats:()=>({craft:CRAFT.filter(c=>parts.has(c.asset)).length,buoys:parts.has('harbour-buoy')?BUOYS.length:0,wakes:wakes.visible?CRAFT.length:0,lod,travel:+travel.toFixed(1)}),
     dispose(){disposed=true;for(const p of parts.values())p.dispose();parts.clear();wakes.dispose();wakeGeo.dispose();wakeMat.dispose();holder.removeFromParent();},

@@ -1,0 +1,2 @@
+/* System World: phone overlay (loader entry system-world-phone). Surfaces come from the app materials. */
+.sysworld { --sw-phone-card: var(--vd-mat-side, #111821); }

@@ -1073,7 +1073,29 @@
                 '/js/desktop/apps/sysworld-hud-dock.js',
                 '/js/desktop/apps/sysworld-hud.js',
                 '/js/desktop/apps/sysworld-controls.js',
+                '/js/desktop/apps/sysworld-terminal-pages.js',
+                '/js/desktop/apps/sysworld-terminal.js',
+                '/js/desktop/apps/sysworld-arcade.js',
+                '/js/desktop/apps/sysworld-phone.js',
                 '/js/desktop/apps/sysworld.js'
+            ]
+        },
+        // Loaded on demand from inside System World: the games on the first cabinet, the telephone on the first call.
+        'system-world-arcade': {
+            styles: appStyles('/css/desktop-app-sysworld-arcade.css'),
+            scripts: [
+                '/js/desktop/apps/sysworld-game-synth.js',
+                '/js/desktop/apps/sysworld-regatta-sim.js',
+                '/js/desktop/apps/sysworld-regatta.js',
+                '/js/desktop/apps/sysworld-coral-sim.js',
+                '/js/desktop/apps/sysworld-coral.js'
+            ]
+        },
+        'system-world-phone': {
+            styles: appStyles('/css/desktop-app-sysworld-phone.css'),
+            scripts: [
+                '/js/desktop/apps/sysworld-phone-tones.js',
+                '/js/realtime-speech/phone-line.js'
             ]
         }
     };
