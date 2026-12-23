@@ -7421,7 +7421,9 @@ registration lives in `internal/desktop/types.go`.
   `getBoundingClientRect().width`) and inline text editing.
   `homepage-studio-overlay.js` draws everything over the paper unscaled:
   selection, handles, guides, distance labels, section bar, quick bar and "+"
-  buttons. `homepage-studio-drag.js` owns every pointer gesture in one state
+  buttons. Keep the collapsed "+" centered. On hover or keyboard focus,
+  show the section label once on an opaque theme surface over the page.
+  `homepage-studio-drag.js` owns every pointer gesture in one state
   machine (idle, armed, active, idle); every exit goes through `cleanup()`.
   Block gestures use pointer events. HTML5 drag and drop is only used for
   image files from the operating system. Thresholds: 4 px for mouse, 8 px for
