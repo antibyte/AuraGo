@@ -47,7 +47,7 @@
   "startrader.signal.chip.none": "Nichts verloren",
   "startrader.signal.whale.title": "Sternenwal",
   "startrader.signal.whale.text": "Die Sensoren melden einen Berg voraus. Dann blinzelt der Berg. Ein Sternenwal zieht vorbei, die Flanke voller Lichter wie eine Fähre bei Nacht, und beachtet dich so wenig wie eine Fliege.",
-  "startrader.signal.whale.watch": "Einfach zusehen",
+  "startrader.signal.whale.watch": "Nur zusehen",
   "startrader.signal.whale.watch_good": "Du stellst den Antrieb ab und treibst eine Stunde neben ihm her. Sein Leuchten sickert in die Tanks, die Anzeige steht danach höher als zuvor. Im Hafen wird dir das keiner glauben.",
   "startrader.signal.whale.ride": "Im Sog mitreiten",
   "startrader.signal.whale.ride_good": "Der Sog nimmt dein Schiff mit wie ein Blatt. Er ist voll von warmem Plasma, und deine Kollektoren trinken sich satt.",
@@ -285,5 +285,18 @@
   "startrader.signal.lair.retreat": "Umkehren",
   "startrader.signal.lair.retreat_good": "Du stoppst die Triebwerke und bleibst im Dunkeln, weit genug weg. Das Versteck läuft dir nicht davon, und jetzt weißt du, wo es ist.",
   "startrader.signal.lair.sneak": "Anschleichen",
-  "startrader.signal.lair.sneak_good": "Dein Späher findet einen Weg an den Lampen vorbei. Als endlich jemand aufsieht, sind die Schilde erst halb geladen."
+  "startrader.signal.lair.sneak_good": "Dein Späher findet einen Weg an den Lampen vorbei. Als endlich jemand aufsieht, sind die Schilde erst halb geladen.",
+  "startrader.signal.ui.at": "Signal bei {system}",
+  "startrader.signal.ui.lair": "Versteck bei {system}",
+  "startrader.signal.ui.choose": "Was machst du?",
+  "startrader.signal.ui.free": "kostet nichts",
+  "startrader.signal.ui.helper": "{name} hilft",
+  "startrader.signal.ui.good": "Geglückt",
+  "startrader.signal.ui.bad": "Schiefgegangen",
+  "startrader.signal.ui.done": "Erledigt",
+  "startrader.signal.ui.next": "Weiter",
+  "startrader.signal.ui.bounty": "Kopfgeld {cr}",
+  "startrader.signal.ui.lair_attack": "Es gibt einen Kampf",
+  "startrader.signal.ui.lair_retreat": "Du kannst wiederkommen",
+  "startrader.signal.ui.lair_sneak": "Kampf gegen halbe Schilde"
 }

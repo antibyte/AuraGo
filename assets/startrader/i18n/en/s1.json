@@ -285,5 +285,18 @@
   "startrader.signal.lair.retreat": "Turn back",
   "startrader.signal.lair.retreat_good": "You stop the engines and stay in the dark, far enough away. The lair isn’t going anywhere, and now you know where it is.",
   "startrader.signal.lair.sneak": "Slip in",
-  "startrader.signal.lair.sneak_good": "Your scout finds a way past the lamps. When somebody finally looks up, their shields are only half charged."
+  "startrader.signal.lair.sneak_good": "Your scout finds a way past the lamps. When somebody finally looks up, their shields are only half charged.",
+  "startrader.signal.ui.at": "Signal near {system}",
+  "startrader.signal.ui.lair": "Hideout near {system}",
+  "startrader.signal.ui.choose": "What do you do?",
+  "startrader.signal.ui.free": "costs nothing",
+  "startrader.signal.ui.helper": "{name} helps",
+  "startrader.signal.ui.good": "It worked",
+  "startrader.signal.ui.bad": "It went wrong",
+  "startrader.signal.ui.done": "Done",
+  "startrader.signal.ui.next": "Carry on",
+  "startrader.signal.ui.bounty": "Bounty {cr}",
+  "startrader.signal.ui.lair_attack": "This means a fight",
+  "startrader.signal.ui.lair_retreat": "You can come back",
+  "startrader.signal.ui.lair_sneak": "A fight against half shields"
 }
