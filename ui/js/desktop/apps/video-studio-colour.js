@@ -23,7 +23,7 @@
     const FACE_W = 256, FACE_H = 144;   // the size the studio paints
     const POSTER = 0.42;                // where in a clip its picture in the strip is taken
     const FACE_WAIT = 130, FACE_PLAY = 900; // ms after the last paint, and between two rounds while the project plays
-    const SPLIT_SAMPLES = 30, SPLIT_BUDGET = 10; // ms on average
+    const SPLIT_SAMPLES = 30, SPLIT_BUDGET = 10; // ms, the median of the samples
     const HOLD = 350;                   // a longer press on "Before" is a look, not a switch
     const NO_PIXELS = { x: 0, y: 0, width: 0, height: 0 };
     const COLOUR = ['color', 'lut'];

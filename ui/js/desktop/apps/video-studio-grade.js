@@ -193,6 +193,7 @@
         }, { signal });
     }
     P.gradeRows = { wire: wireRows, sync: syncRows };
+    window.VideoStudioGrade = { write, isNeutral, valuesOf, move, finish };
 
     /* ---------------------------------------------------------------- wheels */
     const wheelMarkup = (s, [id, key, name]) => {
