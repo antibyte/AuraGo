@@ -194,9 +194,7 @@ func (c *hostKeyCapture) classify(err error) error {
 	return err
 }
 
-func isSSHAuthFailure(err error) bool {
-	return err != nil && strings.Contains(err.Error(), "unable to authenticate")
-}
+func isSSHAuthFailure(err error) bool { return remote.IsSSHAuthFailure(err) }
 
 // dialSFTPClient dials host:port, authenticates and opens an SFTP client. With
 // a non-nil hk the host key is captured instead of prompted for, and host key
@@ -206,7 +204,8 @@ func dialSFTPClient(ctx context.Context, host string, port int, user string, sec
 	if hk != nil {
 		prompter = hk.prompter()
 	}
-	res, err := buildSSHConfig(user, secret, logger, prompter)
+	addr := net.JoinHostPort(host, strconv.Itoa(port))
+	res, err := buildSSHConfig(addr, user, secret, logger, prompter)
 	if errors.Is(err, remote.ErrSSHKeyUnusable) {
 		return nil, nil, nil, newFileAccessError(http.StatusConflict, remote.CodeSSHKeyUnusable, err.Error())
 	}
@@ -226,8 +225,11 @@ func dialSFTPClient(ctx context.Context, host string, port int, user string, sec
 			return err
 		}
 	}
-	addr := net.JoinHostPort(host, strconv.Itoa(port))
 	sshClient, err := dialDesktopSSH(ctx, addr, res.Config)
+	if errors.Is(err, remote.ErrSSHQuestion) {
+		// Coded, so that it is not counted as a rejected password.
+		return nil, nil, nil, newFileAccessError(http.StatusConflict, codeSSHInteractiveLogin, err.Error())
+	}
 	if err != nil {
 		return nil, nil, nil, hk.classify(fmt.Errorf("SSH dial: %w", err))
 	}

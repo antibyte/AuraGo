@@ -3,6 +3,8 @@ package remote
 import (
 	"errors"
 	"testing"
+
+	"golang.org/x/crypto/ssh"
 )
 
 func TestSSHAuthMethodNeverSendsKeyMaterialAsPassword(t *testing.T) {
@@ -11,14 +13,16 @@ func TestSSHAuthMethodNeverSendsKeyMaterialAsPassword(t *testing.T) {
 		"PuTTY-User-Key-File-3: ssh-ed25519\nEncryption: aes256-cbc",
 		"---- BEGIN SSH2 ENCRYPTED PRIVATE KEY ----",
 	} {
-		if method, err := SSHAuthMethod([]byte(secret)); !errors.Is(err, ErrSSHKeyUnusable) || method != nil {
-			t.Errorf("%.20q: method %v, err %v", secret, method, err)
+		config := &ssh.ClientConfig{}
+		if err := SetSSHAuth(config, []byte(secret), nil); !errors.Is(err, ErrSSHKeyUnusable) || config.Auth != nil {
+			t.Errorf("%.20q: methods %v, err %v", secret, config.Auth, err)
 		}
 		if _, err := GetSSHConfig("u", []byte(secret)); !errors.Is(err, ErrSSHKeyUnusable) {
 			t.Errorf("GetSSHConfig(%.20q) err = %v", secret, err)
 		}
 	}
-	if method, err := SSHAuthMethod([]byte("correct horse")); err != nil || method == nil {
-		t.Fatalf("password: %v %v", method, err)
+	config := &ssh.ClientConfig{}
+	if err := SetSSHAuth(config, []byte("correct horse"), nil); err != nil || len(config.Auth) != 2 {
+		t.Fatalf("password: %v %v", config.Auth, err)
 	}
 }

@@ -72,7 +72,7 @@ func handleGetCredential(s *Server) http.HandlerFunc {
 		item, err := credentials.GetByID(s.InventoryDB, id)
 		if err != nil {
 			if strings.Contains(err.Error(), "not found") {
-				jsonError(w, "credential not found", http.StatusNotFound)
+				jsonCodedError(w, "credential_not_found", "credential not found", http.StatusNotFound)
 			} else {
 				jsonLoggedError(w, s.Logger, http.StatusInternalServerError, "Failed to load credential", "Failed to load credential", err, "credential_id", id)
 			}
@@ -116,7 +116,8 @@ func handleCreateCredential(s *Server) http.HandlerFunc {
 			AllowVirtualComputers: req.AllowVirtualComputers != nil && *req.AllowVirtualComputers,
 		}
 		if err := validateCredentialRequest(rec); err != nil {
-			jsonError(w, credentialValidationMessage(err), http.StatusBadRequest)
+			message := credentialValidationMessage(err)
+			jsonCodedError(w, credentialValidationCode(message), message, http.StatusBadRequest)
 			return
 		}
 
@@ -202,7 +203,7 @@ func handleUpdateCredential(s *Server) http.HandlerFunc {
 		existing, err := credentials.GetByID(s.InventoryDB, id)
 		if err != nil {
 			if strings.Contains(err.Error(), "not found") {
-				jsonError(w, "credential not found", http.StatusNotFound)
+				jsonCodedError(w, "credential_not_found", "credential not found", http.StatusNotFound)
 			} else {
 				jsonLoggedError(w, s.Logger, http.StatusInternalServerError, "Failed to load credential", "Failed to load credential", err, "credential_id", id)
 			}
@@ -228,7 +229,8 @@ func handleUpdateCredential(s *Server) http.HandlerFunc {
 			existing.AllowVirtualComputers = *req.AllowVirtualComputers
 		}
 		if err := validateCredentialRequest(existing); err != nil {
-			jsonError(w, credentialValidationMessage(err), http.StatusBadRequest)
+			message := credentialValidationMessage(err)
+			jsonCodedError(w, credentialValidationCode(message), message, http.StatusBadRequest)
 			return
 		}
 
@@ -267,7 +269,7 @@ func handleUpdateCredential(s *Server) http.HandlerFunc {
 
 		if err := credentials.Update(s.InventoryDB, existing); err != nil {
 			if strings.Contains(err.Error(), "not found") {
-				jsonError(w, "credential not found", http.StatusNotFound)
+				jsonCodedError(w, "credential_not_found", "credential not found", http.StatusNotFound)
 			} else {
 				jsonLoggedError(w, s.Logger, http.StatusInternalServerError, "Failed to update credential", "Failed to update credential", err, "credential_id", id)
 			}
@@ -299,7 +301,7 @@ func handleDeleteCredential(s *Server) http.HandlerFunc {
 		item, err := credentials.GetByID(s.InventoryDB, id)
 		if err != nil {
 			if strings.Contains(err.Error(), "not found") {
-				jsonError(w, "credential not found", http.StatusNotFound)
+				jsonCodedError(w, "credential_not_found", "credential not found", http.StatusNotFound)
 			} else {
 				jsonLoggedError(w, s.Logger, http.StatusInternalServerError, "Failed to load credential", "Failed to load credential", err, "credential_id", id)
 			}
@@ -308,7 +310,7 @@ func handleDeleteCredential(s *Server) http.HandlerFunc {
 
 		if err := credentials.Delete(s.InventoryDB, id); err != nil {
 			if strings.Contains(err.Error(), "not found") {
-				jsonError(w, "credential not found", http.StatusNotFound)
+				jsonCodedError(w, "credential_not_found", "credential not found", http.StatusNotFound)
 			} else {
 				jsonLoggedError(w, s.Logger, http.StatusInternalServerError, "Failed to delete credential", "Failed to delete credential", err, "credential_id", id)
 			}
@@ -366,6 +368,29 @@ func credentialValidationMessage(err error) string {
 	}
 }
 
+// credentialValidationCode is the stable code of a validation message.
+func credentialValidationCode(message string) string {
+	switch message {
+	case "name is required":
+		return "name_required"
+	case "host is required for SSH credentials":
+		return "host_required"
+	case "username is required":
+		return "username_required"
+	case "unsupported credential type":
+		return "credential_type_invalid"
+	default:
+		return "credential_invalid"
+	}
+}
+
+// jsonCodedError is jsonError with a machine code next to the text.
+func jsonCodedError(w http.ResponseWriter, code, message string, status int) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(map[string]string{"error": message, "code": code})
+}
+
 func handleListPythonAccessibleCredentials(s *Server) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
@@ -421,7 +446,7 @@ func handleExportCredential(s *Server) http.HandlerFunc {
 		item, err := credentials.GetByID(s.InventoryDB, id)
 		if err != nil {
 			if strings.Contains(err.Error(), "not found") {
-				jsonError(w, "credential not found", http.StatusNotFound)
+				jsonCodedError(w, "credential_not_found", "credential not found", http.StatusNotFound)
 			} else {
 				jsonLoggedError(w, s.Logger, http.StatusInternalServerError, "Failed to load credential", "Failed to load credential", err, "credential_id", id)
 			}

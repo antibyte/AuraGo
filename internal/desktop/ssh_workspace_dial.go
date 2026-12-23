@@ -91,10 +91,11 @@ func DescribeSSHDevice(inventoryDB *sql.DB, device inventory.DeviceRecord) SSHAc
 // unless TrustFingerprint matches; changed keys always return *SSHHostKeyError (mismatch).
 func DialSSH(ctx context.Context, access SSHAccess, opts SSHDialOptions) (*ssh.Client, error) {
 	// Unusable key material fails here with remote.ErrSSHKeyUnusable, before any dial.
-	method, err := remote.SSHAuthMethod(access.Secret)
-	if err != nil {
+	cfg := &ssh.ClientConfig{User: access.Username}
+	if err := remote.SetSSHAuth(cfg, access.Secret, nil); err != nil {
 		return nil, err
 	}
+	address := net.JoinHostPort(access.Host, strconv.Itoa(access.Port))
 	var captured *SSHHostKeyError
 	callback := ssh.InsecureIgnoreHostKey() //nolint:gosec // explicit homelab opt-in, like Quick Connect
 	if !remote.InsecureHostKey {
@@ -106,13 +107,15 @@ func DialSSH(ctx context.Context, access SSHAccess, opts SSHDialOptions) (*ssh.C
 			}
 		}
 		callback = trustingKnownHostsCallback(file, strings.TrimSpace(opts.TrustFingerprint), opts.Logger, &captured)
+		plain, _ := knownhosts.New(file) // a missing file means no stored keys
+		cfg.HostKeyAlgorithms = remote.HostKeyAlgorithms(plain, address)
 	}
 	timeout := opts.Timeout
 	if timeout <= 0 {
 		timeout = 15 * time.Second
 	}
-	cfg := &ssh.ClientConfig{User: access.Username, Auth: []ssh.AuthMethod{method}, HostKeyCallback: callback, Timeout: timeout}
-	client, err := dialDesktopSSH(ctx, net.JoinHostPort(access.Host, strconv.Itoa(access.Port)), cfg)
+	cfg.HostKeyCallback, cfg.Timeout = callback, timeout
+	client, err := dialDesktopSSH(ctx, address, cfg)
 	if err != nil {
 		if captured != nil {
 			return nil, captured
