@@ -189,4 +189,3 @@ export function buildRim(mason, ground, bag, heightAt, quality) {
     }
   }
 }
-
