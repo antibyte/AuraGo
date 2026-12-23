@@ -163,6 +163,14 @@ function page(extra = {}) {
     audioContext.onstatechange();
     assert.equal(audio.muted, false, 'a tap that cannot play must not mute the call');
     out.setLine(null);
+
+    // Speaking over the agent pauses the element; its next answer plays again.
+    audio.pause = () => { audio.paused = true; };
+    audio.play = async () => { audio.paused = false; };
+    adapter.interruptOutput();
+    assert.equal(audio.paused, true);
+    adapter.handleEvent({ type: 'response.created' });
+    assert.equal(audio.paused, false, 'the answer after an interruption is heard');
 }
 
 // --- start({ noTakeover }) and error codes ------------------------------------

@@ -232,6 +232,8 @@
             }
             if (type === 'response.created') {
                 this.responseActive = true;
+                // interruptOutput() paused the element; the next answer must be heard.
+                if (this.remoteAudio && this.remoteAudio.paused) void this.remoteAudio.play().catch(() => { });
                 this.emit('audio', { active: true, pending: true });
             }
             if (type === 'response.done' || type === 'response.cancelled') {
