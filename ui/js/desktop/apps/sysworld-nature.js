@@ -21,6 +21,7 @@ import { prepareSeaTextures } from './sysworld-sea-textures.js';
 
 const WATER_FLOW = { clear: .6, fog: .65, rain: 1 };
 const rest = () => new Promise(resolve => setTimeout(resolve, 0));
+const FIRST_FILES = 36;   // about as many files as the ground needs, for its progress before all are asked for
 
 export function createNature({ renderer, scene, resourceURL, quality = 'high', reduced = false, signal = null, onProgress = null,
   onThunder = null, time = 'local', weather = 'clear', now = () => new Date() }) {
@@ -38,12 +39,17 @@ export function createNature({ renderer, scene, resourceURL, quality = 'high', r
   lastCamera.lookAt(0, 22, -24);
 
   const alive = () => { if (disposed || signal?.aborted) throw Error('Disposed'); };
+  const report = (stage, fraction) => onProgress?.(stage, fraction);
+  let asked = 0, arrived = 0;   // files of the first picture: terrain, stone, water
   const load = async (url, type) => {
+    asked++;
     const response = await fetch(resourceURL('/3d/system-world/' + url), { signal });
     if (!response.ok) throw Error('sysworld nature: ' + response.status + ' ' + url);
-    return response[type]();
+    const body = await response[type]();
+    arrived++;
+    if (!parts) report('cliffs', .1 + .6 * arrived / Math.max(FIRST_FILES, asked));
+    return body;
   };
-  const report = (stage, fraction) => onProgress?.(stage, fraction);
 
   // The stone, sand and wood of the whole world outlive a change of quality: the city draws with them too.
   let sets = null;

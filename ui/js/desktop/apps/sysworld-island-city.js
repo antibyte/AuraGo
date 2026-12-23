@@ -53,7 +53,12 @@ export function createIslandCity({ renderer, scene, resourceURL, quality = 'high
     mapPoint(at.set(x, y, z));
     return { kind, x: at.x, y: at.y, z: at.z, size: size * landScale(x, z), yaw: yaw - landAngle(x, z) };
   };
-  const step = (done, total) => onProgress?.(done, total);
+  // Progress by the time a stage takes: from one share of the whole to the next, by the number of finished loads.
+  const step = part => onProgress?.(part);
+  const counted = (loads, from, to) => {
+    let done = 0;
+    return Promise.all(loads.map(load => load.then(value => { step(from + (to - from) * ++done / loads.length); return value; })));
+  };
   let settled;
   const ready = new Promise((resolve, reject) => { settled = { resolve, reject }; });
 
@@ -112,7 +117,7 @@ export function createIslandCity({ renderer, scene, resourceURL, quality = 'high
     const manifest = await kit.ready;
     api.manifest = manifest;
     materialsDone();
-    step(1, 6);
+    step(.1);
     ground = createCityGround({ materials, sets: materials.sets, kit, quality, land: terrain, reduced });
     ground.setPhase(phase);
     group.add(ground.group);
@@ -125,9 +130,8 @@ export function createIslandCity({ renderer, scene, resourceURL, quality = 'high
       handles.push(handle);
       landmarks.add(handle.group);
     }
-    await Promise.all(handles.map(h => h.ready));
-    await Promise.all(districts.map(caster));
-    step(2, 6);
+    await counted(handles.map(h => h.ready), .1, .3);
+    await counted(districts.map(caster), .3, .35);
 
     const { items, lamps: lampItems } = cityItems();
     const byAsset = new Map();
@@ -153,10 +157,10 @@ export function createIslandCity({ renderer, scene, resourceURL, quality = 'high
       const handle = kit.landmark('quay-pavilion', new THREE.Matrix4().makeTranslation(room.x, 0, room.z));
       props.push(handle); group.add(handle.group);
     }
-    await Promise.all(props.map(p => p.ready));
+    await counted(props.map(p => p.ready), .35, .6);
     await ground.ready;
     if (disposed) return;
-    step(3, 6);
+    step(.65);
 
     // planting: the ground's beds and tree pits, and the troughs the models bring with them
     for (const [kind, x, y, z, size, yaw, space] of ground.plantSpots) {
@@ -202,7 +206,7 @@ export function createIslandCity({ renderer, scene, resourceURL, quality = 'high
     const catalog = new Map(manifest.assets.map(a => [a.id, a]));
     if (traffic) installIslandColliders(traffic, { catalog, ground: ground.colliders });
     api.colliders = islandSolids({ catalog, ground: ground.colliders });
-    step(4, 6);
+    step(.7);
 
     // the meadow grows on the city's lawns too
     if (terrain) api.grass = ground.grassField({ heightAt: terrain.heightAt, maskAt: terrain.maskAt, normalAt: terrain.normalAt });
@@ -215,7 +219,7 @@ export function createIslandCity({ renderer, scene, resourceURL, quality = 'high
       if (api.grass) plants.addGrass(api.grass);
       group.add(plants.group);
     }
-    step(5, 6);
+    step(.75);
 
     for (const l of lampItems) {
       // the lantern hangs at the end of the arm, 2.0 m out and 6.0 m up
@@ -238,7 +242,7 @@ export function createIslandCity({ renderer, scene, resourceURL, quality = 'high
     await Promise.all([shaders, compileObjects(renderer, scene, draws ? [group, draws.group] : group, { samples })]);
     if (disposed) return;
     scene.add(group);
-    step(6, 6);
+    step(1);
     onReady?.();
   }
 

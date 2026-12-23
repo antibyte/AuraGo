@@ -77,11 +77,19 @@ export async function createCity(host, options) {
   controls.target.copy(homeLook); controls.enableDamping = true; controls.dampingFactor = .085;
   controls.minDistance = 14; controls.maxDistance = 520; controls.maxPolarAngle = Math.PI * .495;
   controls.update();
-  let expectedBytes = 0;
-  const reportProgress = () => options.onProgress?.(loadBytes, expectedBytes);
+  // The arrival screen's progress: each stage reports how far it is and counts by the time it takes.
+  const SHARE = { ground: .5, city: .44, life: .06 }, reached = { ground: 0, city: 0, life: 0 };
+  let step = '';
+  const progress = (stage, part) => {
+    if (part <= reached[stage]) return;
+    reached[stage] = Math.min(1, part);
+    const now = reached.life ? 'residents' : reached.city ? 'city' : reached.ground < .8 ? 'terrain' : 'sea';
+    if (now !== step) options.onStep?.(step = now);
+    options.onProgress?.(Object.keys(SHARE).reduce((sum, key) => sum + SHARE[key] * reached[key], 0), 1);
+  };
   // Sky, terrain, sea, sun, post chain, weather, running water and planting (sysworld-nature.js).
   const nature = createNature({ renderer, scene, resourceURL: options.resourceURL, quality: tier, reduced: !!reduced, signal: abort.signal,
-    onThunder: delay => options.onThunder?.(delay), onProgress: stage => options.onStep?.({ cliffs: 'terrain', gardens: 'residents' }[stage] || stage) });
+    onThunder: delay => options.onThunder?.(delay), onProgress: (stage, part) => { if (stage !== 'gardens') progress('ground', part); } });
   const world = new THREE.Group();
   scene.add(world);
   // static and moving meshes are merged into few draws (sysworld-draws.js)
@@ -89,7 +97,7 @@ export async function createCity(host, options) {
   scene.onBeforeRender = draws.prepare;
   // Enterable lobbies: interiors load on approach, hide each building's `lobby` stand-in and own the `city.pane` glass.
   const lobbyRender = createLobbyRender({ group: world, doors: () => experience?.lobbies,
-    load: (id, lod) => { if (!cache.has('v3:' + id + ':' + lod)) expectedBytes += catalog3.get(id)?.lods.find(l => l.level === lod)?.bytes || 0; return model(id, lod, 'v3'); } });
+    load: (id, lod) => model(id, lod, 'v3') });
   const contact = createContactShadows(scene);
   const memoryDistrict = districts.find(d => d.id === 'memory');
   const hologram = createMemoryHologram(scene, memoryDistrict, { roof: 21, label: options.memoryLabel });
@@ -118,11 +126,10 @@ export async function createCity(host, options) {
   try { resize(); await Promise.race([nature.built, nature.ready]); } catch (error) { dispose(); throw error; }
   // Landmarks, ground, furniture, lamps, boats and the small life (sysworld-island-city.js).
   city = createIslandCity({ renderer, scene, resourceURL: options.resourceURL, quality: tier, reduced: !!reduced,
-    signal: abort.signal, traffic, land: nature.terrain, ownPlants: false, samples: tier === 'low' ? 2 : 4, draws });
+    signal: abort.signal, traffic, land: nature.terrain, ownPlants: false, samples: tier === 'low' ? 2 : 4, draws, onProgress: part => progress('city', part) });
   city.ready.catch(() => {});
   // The first picture of the island: sky, sea and terrain, shown while the city still loads.
   try { await nature.ready; } catch (error) { dispose(); throw error; }
-  options.onStep?.('city');
   nature.update(0, 0, view); nature.render(scene, view, 0);
   try { await city.ready; } catch (error) { dispose(); throw error; }
   experience=createExperience(scene,{
@@ -139,7 +146,7 @@ export async function createCity(host, options) {
     v1: { catalog, url: file => options.assetURL(file), loader: () => new GLTFLoader() },
     v3: { catalog: catalog3, url: file => options.resourceURL('/3d/system-world/v3/' + file), loader: () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder) },
   };
-  // Harbour craft and gulls load after the first display (not part of expectedBytes).
+  // Harbour craft and gulls load after the first display.
   const lifeLoad = (id, lod) => catalog3.has(id) ? model(id, lod, 'v3') : Promise.reject(Error('Kit v3 design missing: ' + id));
   const harbour = createHarbour({ group: world, load: islandBoat, seaHeight: nature.seaHeight }); const gulls = createGulls({ group: world, load: lifeLoad });
   // Sea life: plain GLBs from the System World, chat and abyss kits, loaded after first display (outside the byte accounting); a failed load leaves the sea empty.
@@ -167,7 +174,7 @@ export async function createCity(host, options) {
         if (kit === 'v3') await MeshoptDecoder.ready;
         const gltf = await kitSource.loader().parseAsync(bytes, '');
         if (disposed) { gltf.scene.traverse(n => { if(n.isMesh) { n.geometry.dispose(); n.material.dispose(); } }); throw Error('Disposed'); }
-        loadBytes += bytes.byteLength; reportProgress();
+        loadBytes += bytes.byteLength;
         gltf.scene.traverse(n => {
           if (!n.isMesh) return;
           geoSet.add(n.geometry); n.castShadow = true; n.receiveShadow = true;
@@ -192,10 +199,9 @@ export async function createCity(host, options) {
     return found;
   }
   // Loads what depends on the tier: the drone model. The city, its levels and the residents follow setTier.
-  async function rebuild() {
+  // `first`: the caller reports the city as ready, once everything in it can be drawn.
+  async function rebuild(first = false) {
     const token = ++generation, lod = tiers[tier].lod, kit = kitFor('service-drone', catalog3);
-    const bytes = (kit === 'v3' ? catalog3 : catalog).get('service-drone')?.lods.find(l => l.level === lod)?.bytes || 0;
-    expectedBytes = loadBytes + (cache.has(kit + ':service-drone:' + lod) ? 0 : bytes);
     try {
       const drone = await model('service-drone', lod, kit);
       if (disposed || token !== generation) return;
@@ -206,7 +212,8 @@ export async function createCity(host, options) {
         const at = mapPoint(new THREE.Vector3(d.x, 0, d.z));
         return { x: at.x, z: at.z, radius: d.radius * .8, top: at.y + d.height + 3 };
       });
-      nature.light?.invalidate(); options.onReady?.();
+      nature.light?.invalidate(); if (!first) options.onReady?.();
+      return true;
     } catch (e) { if (!disposed && token === generation) options.onError?.(e); }
   }
   function resize() {
@@ -631,10 +638,14 @@ export async function createCity(host, options) {
   companion = createCompanion({scene, resourceURL:options.resourceURL, signal:abort.signal, shadows:contact, onError:options.onCompanionError});
   soundFrame = createSoundFrame({ traffic, experience, companion });
   hologram.setReducedMotion(!!reduced);
-  try { applyTier(); await rebuild(); } catch(e) { dispose(); throw e; }
+  let whole = false;
+  try { applyTier(); whole = await rebuild(true); } catch(e) { dispose(); throw e; }
+  progress('life', .4);
   // residents, machines and vehicles too: nothing of the city compiles on its first frame
   draws.adopt(scene);
   await compileObjects(renderer, scene, scene, { samples: tier === 'low' ? 2 : 4 });
+  progress('life', 1);
+  if (whole && !disposed) options.onReady?.();
   return {
     districts, canvas, update, focus(id) { cancelTour(); focus(id); }, setMode, setQuality, setData, dispose,
     interact(){experience.interact();},socialAction:experience.socialAction,

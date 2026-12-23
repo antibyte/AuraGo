@@ -203,6 +203,8 @@ async function main() {
   const opened = performance.now(), steps = [], waited = config.profile ? (await import('/__survey/perf.js')).watchPrograms() : null;
   const city = await module.createCity(host, {
     onStep: step => steps.push(step + ' ' + Math.round(performance.now() - opened)),
+    onProgress: part => Math.round(part * 100) % 4 === 0 && steps.push(Math.round(part * 100) + '% ' + Math.round(performance.now() - opened)),
+    onReady: () => steps.push('ready ' + Math.round(performance.now() - opened)),
     label: 'survey', memoryLabel: 'memory', quality: config.tier, reducedMotion: !!config.still, signal: undefined,
     assetURL: file => '/3d/system-world/v1/' + file, resourceURL: url => url,
     busy: () => false, replaying: () => false,
