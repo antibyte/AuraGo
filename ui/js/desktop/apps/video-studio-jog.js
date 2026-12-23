@@ -68,6 +68,9 @@
             if (event.button !== 0 || !s.project) return;
             WHEELS[jog.name].stop(s);
             drag = { x: event.clientX, way: 0, from: Math.round(WHEELS[jog.name].frame(s)) };
+            // Escape brings back the frame from which the wheel was turned.
+            const from = drag.from;
+            s.stageDrag = { cancel() { release(); turnTo(s, jog, from); } };
             if (P.tips) P.tips.hide(s);
             try { root.setPointerCapture(event.pointerId); } catch (_) { /* synthetic pointer */ }
             root.classList.add('is-dragging');
@@ -85,7 +88,7 @@
             if (wish < 0 || wish > last) drag.way = ((wish < 0 ? 0 : last) - drag.from) * PX_PER_FRAME;
             turnTo(s, jog, wish);
         }, { signal });
-        const release = () => { drag = null; root.classList.remove('is-dragging'); };
+        const release = () => { if (!drag) return; drag = null; s.stageDrag = null; root.classList.remove('is-dragging'); };
         ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(name => root.addEventListener(name, release, { signal }));
         root.addEventListener('wheel', event => {
             if (!s.project || event.ctrlKey) return;

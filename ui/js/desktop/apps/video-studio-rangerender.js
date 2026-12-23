@@ -22,6 +22,7 @@
     const FIRST_POLL_MS = 300;
     const POLL_MS = 1000;
     const MAX_POLL_ERRORS = 5;
+    const WIPE_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'Tab']);
     const MAX_DRIFT = 0.08; // s the rendered picture may run ahead or behind before it is set again
 
     // Go's MaxRangeRenderFrames: 60 s rounded down to whole frames (1798 at 29.97 fps).
@@ -89,7 +90,7 @@
         if (!host || host.querySelector('[data-range-video]')) return host;
         const label = (key, fallback) => esc(s, tr(s, key, fallback));
         const view = (name, key, fallback, on) => `<button type="button" data-action="range-view" data-view="${name}" aria-pressed="${on}">${label(key, fallback)}</button>`;
-        host.innerHTML = `<video class="vs-range-video" data-range-video controls playsinline preload="auto" aria-label="${label('rangeRendered', 'Rendered')}" hidden></video><div class="vs-range-tags" aria-hidden="true"><span>${label('rangeRendered', 'Rendered')}</span><span>${label('rangeLive', 'Live preview')}</span></div><div class="vs-range-wipe" data-range-wipe role="slider" tabindex="0" aria-label="${label('rangeWipeHandle', 'Comparison split position')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" hidden></div><div class="vs-range-bar" role="group" aria-label="${label('job_range_render', 'Range check')}"><span class="vs-range-status" data-range-status role="status" aria-live="polite"></span><div class="vs-segmented vs-range-switch" role="group" aria-label="${label('rangeShow', 'Picture to show')}">${view('rendered', 'rangeRendered', 'Rendered', true)}${view('split', 'rangeSplit', 'Split', false)}${view('live', 'rangeLive', 'Live preview', false)}</div><button type="button" class="vs-button is-dense" data-action="range-retry" hidden>${icon('rangeRender', 16)}<span>${label('rangeRetry', 'Render again')}</span></button><button type="button" class="vs-icon-button is-dense" data-action="range-close" aria-label="${label('rangeClose', 'Close the comparison')}" title="${label('rangeClose', 'Close the comparison')} (Esc)">${icon('close', 16)}</button><progress data-range-progress max="100" value="0" aria-label="${label('job_range_render', 'Range check')}"></progress></div>`;
+        host.innerHTML = `<video class="vs-range-video" data-range-video playsinline preload="auto" aria-label="${label('rangeRendered', 'Rendered')}" hidden></video><div class="vs-range-tags" aria-hidden="true"><span>${label('rangeRendered', 'Rendered')}</span><span>${label('rangeLive', 'Live preview')}</span></div><div class="vs-range-wipe" data-range-wipe role="slider" tabindex="0" aria-label="${label('rangeWipeHandle', 'Comparison split position')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" hidden></div><div class="vs-range-bar" role="group" aria-label="${label('job_range_render', 'Range check')}"><span class="vs-range-status" data-range-status role="status" aria-live="polite"></span><div class="vs-segmented vs-range-switch" role="group" aria-label="${label('rangeShow', 'Picture to show')}">${view('rendered', 'rangeRendered', 'Rendered', true)}${view('split', 'rangeSplit', 'Split', false)}${view('live', 'rangeLive', 'Live preview', false)}</div><button type="button" class="vs-button is-dense" data-action="range-retry" aria-label="${label('rangeRetry', 'Render again')}" title="${label('rangeRetry', 'Render again')}" hidden>${icon('rangeRender', 16)}<span>${label('rangeRetry', 'Render again')}</span></button><button type="button" class="vs-icon-button is-dense" data-action="range-close" aria-label="${label('rangeClose', 'Close the comparison')}" title="${label('rangeClose', 'Close the comparison')} (Esc)">${icon('close', 16)}</button><progress data-range-progress max="100" value="0" aria-label="${label('job_range_render', 'Range check')}"></progress></div>`;
         const video = host.querySelector('[data-range-video]'), wipe = host.querySelector('[data-range-wipe]');
         video.addEventListener('error', () => { if (s.rangeCompare && video.getAttribute('src')) { s.rangeCompare.videoError = true; renderRangeOverlay(s); } });
         video.addEventListener('loadedmetadata', () => { if (s.rangeCompare && s.rangeCompare.videoError) { s.rangeCompare.videoError = false; renderRangeOverlay(s); } });
@@ -111,6 +112,8 @@
             wipe.focus({ preventScroll: true });
             event.preventDefault();
         });
+        // A click on the picture gives the keys back to the editor; the line keeps them.
+        wipe.addEventListener('click', event => event.stopPropagation());
         wipe.addEventListener('pointermove', event => { if (grip) moveWipe(event.clientX); });
         ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(name => wipe.addEventListener(name, endWipe));
         wipe.addEventListener('keydown', event => {
@@ -138,24 +141,31 @@
         const host = overlay(s), video = host.querySelector('[data-range-video]'), inside = insideRange(s, rc);
         if (rc.inside !== inside) { rc.inside = inside; renderRangeOverlay(s); }
         if (!playing) { showRendered(s, frame); return; }
+        voice(s, video, inside);
         if (!inside) { if (!video.paused) video.pause(); return; }
         if (Math.abs(video.currentTime - secondsAt(s, frame)) > MAX_DRIFT && !video.seeking) showRendered(s, frame);
         if (video.paused) startRendered(s, video);
     }
-    // The sound comes from the timeline; the picture beside it stays silent while both play.
+    // One of the two sounds: in the rendered view the rendered one, so that its mix can be checked, else the timeline.
+    function voice(s, video, playing) {
+        const rc = s.rangeCompare, own = !!(playing && rc && rc.open && rc.status === 'ready' && rc.view === 'rendered' && !rc.videoError);
+        if (video) video.muted = !own || !!s.muted;
+        if (s.preview && s.preview.setMuted) s.preview.setMuted(own || !!s.muted);
+    }
     function startRendered(s, video) {
         const rate = s.preview && typeof s.preview.rate === 'function' ? s.preview.rate() : 1;
         if (!(rate > 0)) return;
-        video.muted = true;
         video.playbackRate = Math.max(0.0625, Math.min(16, rate));
         video.play().catch(() => { /* paused again meanwhile */ });
     }
     function followPlay(s, playing) {
         const rc = s.rangeCompare, video = rc && rc.open && rc.status === 'ready' ? overlay(s)?.querySelector('[data-range-video]') : null;
-        if (!video || rc.view === 'live') return;
-        if (playing) { if (insideRange(s, rc)) { showRendered(s, s.frame); startRendered(s, video); } return; }
+        if (!video) return;
+        const inside = insideRange(s, rc);
+        voice(s, video, playing && inside);
+        if (rc.view === 'live') return;
+        if (playing) { if (inside) { showRendered(s, s.frame); startRendered(s, video); } return; }
         video.pause();
-        video.muted = false;
         video.playbackRate = 1;
         showRendered(s, s.frame);
     }
@@ -177,8 +187,8 @@
         const text = rc.status === 'rendering'
             ? fill(tr(s, 'rangeRendering', 'Rendering {{range}} exactly… {{percent}} %'), { range: rangeText(s, rc.range), percent: String(percent) })
             : failed ? (rc.failure || tr(s, 'rangeFailed', 'The range could not be rendered. Try again.'))
-                : rc.stale ? tr(s, 'rangeStale', 'Out of date: the edit has changed')
-                    : rc.view === 'split' && !rc.inside ? fill(tr(s, 'rangeOutside', 'Rendered is {{range}}'), { range: rangeText(s, rc.range) }) : rangeText(s, rc.range);
+                : rc.stale ? tr(s, 'rangeStale', 'Out of date')
+                    : rc.view !== 'live' && !rc.inside ? fill(tr(s, 'rangeOutside', 'Rendered is {{range}}'), { range: rangeText(s, rc.range) }) : rangeText(s, rc.range);
         if (status.textContent !== text) status.textContent = text;
         status.classList.toggle('is-error', failed);
         status.classList.toggle('is-stale', rc.stale);
@@ -187,9 +197,7 @@
         host.querySelectorAll('[data-action="range-view"]').forEach(button => { button.disabled = !ready; button.setAttribute('aria-pressed', String(button.dataset.view === rc.view)); });
         host.querySelector('.vs-range-switch').hidden = !ready || failed;
         host.querySelector('[data-action="range-retry"]').hidden = !failed && !rc.stale;
-        video.hidden = !ready || failed || !(rc.view === 'rendered' || rc.view === 'split' && rc.inside);
-        // Its own bar would lie under the line and move only one half.
-        video.controls = rc.view === 'rendered';
+        video.hidden = !ready || failed || rc.view === 'live' || !rc.inside;
         if (ready && rc.url && video.getAttribute('src') !== rc.url) {
             video.src = rc.url;
             try { video.currentTime = secondsAt(s, s.frame); } catch (_) { /* metadata still loading */ }
@@ -213,6 +221,8 @@
             else if (TERMINAL.includes(job.status)) Object.assign(rc, { status: 'failed', failure: failureText(s, job.status === 'succeeded' ? { status: 'failed', error: 'range_render_failed' } : job) });
             else rc.status = 'rendering';
         }
+        // The result is to be seen at once: a playhead outside the range goes to its start.
+        if (rc.status === 'ready' && !insideRange(s, rc) && s.preview && !s.preview.isPlaying()) s.preview.seek(rc.range.start);
         renderRangeOverlay(s);
         if (opening) overlay(s)?.querySelector('[data-action="range-close"]')?.focus({ preventScroll: true });
         return true;
@@ -232,6 +242,7 @@
         const current = () => !s.disposed && s.rangeCompare && s.rangeCompare.token === token && projectId === s.projectId && epoch === s.projectEpoch;
         const fail = text => { if (current()) { s.rangeCompare.status = 'failed'; s.rangeCompare.failure = text; renderRangeOverlay(s); } };
         resetVideo(s);
+        voice(s, null, false);
         openRangeCompare(s, null);
         await P.flushArtwork(s);
         if (!current()) return null;
@@ -290,13 +301,13 @@
         const video = host.querySelector('[data-range-video]');
         if (view === 'live') {
             if (video) video.pause();
-            const frame = frameAt(s, video ? video.currentTime : 0);
+            const frame = video && !video.hidden ? frameAt(s, video.currentTime) : s.frame;
             rc.view = 'live';
             renderRangeOverlay(s);
             if (s.preview) { s.preview.pause(); s.preview.seek(frame); }
         } else if (view === 'split') {
             if (video) video.pause();
-            const frame = frameAt(s, video && rc.view === 'rendered' ? video.currentTime : secondsAt(s, s.frame));
+            const frame = video && !video.hidden ? frameAt(s, video.currentTime) : s.frame;
             rc.view = 'split';
             if (s.preview) { s.preview.pause(); s.preview.seek(frame); }
             if (video) { try { video.currentTime = secondsAt(s, frame); } catch (_) {} }
@@ -315,6 +326,7 @@
         const rc = s.rangeCompare, opts = options || {};
         if (!rc) return false;
         s.rangeCompare = null;
+        voice(s, null, false);
         if (!opts.keepJob && rc.jobId && !(rc.job && TERMINAL.includes(rc.job.status))) cancelRemote(rc.jobId);
         resetVideo(s);
         const host = overlay(s);
@@ -367,7 +379,15 @@
         if (!rc || !rc.open || s.stageMode === 'source') return false;
         if (event.key === 'Escape') { event.preventDefault(); closeRangeCompare(s); return true; }
         if (event.ctrlKey || event.metaKey || event.altKey) return false;
-        return !!(event.target && typeof event.target.closest === 'function' && event.target.closest('[data-range-overlay]'));
+        const target = event.target && typeof event.target.closest === 'function' ? event.target : null;
+        if (!target) return false;
+        if (!target.closest('[data-range-wipe]')) return !!target.closest('[data-range-overlay]');
+        // The line takes only its own keys; the picture still plays and moves under it.
+        if (WIPE_KEYS.has(event.key)) return true;
+        if (event.code !== 'Space') return P.handleNavKeys(s, event);
+        event.preventDefault();
+        P.togglePlay(s);
+        return true;
     }
 
     (P.onFrame = P.onFrame || []).push(followFrame);

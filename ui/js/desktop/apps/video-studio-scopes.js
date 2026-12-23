@@ -47,8 +47,8 @@
     const TARGET_LETTERS = Object.freeze([['R', 1, 0, 0], ['M', 1, 0, 1], ['B', 0, 0, 1], ['C', 0, 1, 1], ['G', 0, 1, 0], ['Y', 1, 1, 0]]);
     function scaleMarkup(kind) {
         const marks = kind === 'vectorscope' ? TARGET_LETTERS.map(([letter, r, g, b]) => {
-            // On the ray of the 75 % target, a little further out.
-            const { cb, cr } = M().chroma(r * 191.25, g * 191.25, b * 191.25), reach = Math.hypot(cb, cr), out = (reach + 0.085) / reach;
+            // On the ray of the 75 % target, a little further in.
+            const { cb, cr } = M().chroma(r * 191.25, g * 191.25, b * 191.25), reach = Math.hypot(cb, cr), out = (reach - 0.09) / reach;
             return [letter, 50 + cb * out * 100, 50 - cr * out * 100];
         }) : SCALES[kind];
         return `<span class="vs-scope-scale" aria-hidden="true">${marks.map(([text, x, y]) => `<i style="left:${Number(x).toFixed(1)}%;top:${Number(y).toFixed(1)}%">${text}</i>`).join('')}</span>`;

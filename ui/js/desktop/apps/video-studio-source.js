@@ -268,6 +268,14 @@
         });
     }
     // Readouts, marks, drag handles and insert buttons for the open item (or the empty state).
+    // The two ways into the timeline carry their word as long as every word fits, in every language.
+    function fitSourceBar(s) {
+        const right = s.q && s.q('.vs-source-bar .vs-transport-right');
+        if (!right || !right.clientWidth) return;
+        right.classList.remove('is-tight');
+        // The row stands at its end, so what does not fit sticks out at the start.
+        right.classList.toggle('is-tight', right.firstElementChild.getBoundingClientRect().left < right.getBoundingClientRect().left);
+    }
     function renderSource(s) {
         const root = s.q('[data-source]');
         if (!root || !s.project) return;
@@ -454,7 +462,7 @@
         else if (action === 'mark-out') setMark(s, 'out');
         else if (action === 'go-in') goMark(s, 'in');
         else if (action === 'go-out') goMark(s, 'out');
-        else if (action === 'clear-marks') clearMarks(s);
+        else if (action === 'clear-marks') { clearMarks(s); s.app.focus({ preventScroll: true }); }
         else if (action === 'insert') sourceEdit(s, 'insert');
         else if (action === 'overwrite') sourceEdit(s, 'overwrite');
         keepKeyFocus(s);
@@ -563,7 +571,8 @@
         renderStageMode(s);
     }
 
-    (P.regions = P.regions || {}).source = { ws: 'edit', markup: sourceMarkup };
+    (P.regions = P.regions || {}).source = { ws: 'edit', markup: sourceMarkup, render: s => { if (s.stageMode === 'source') fitSourceBar(s); } };
+    (P.onLayout = P.onLayout || []).push(s => { if (s.stageMode === 'source') fitSourceBar(s); });
     // The marks and the two parts in the command search; insert and overwrite stand there already.
     const opened = s => (!s.sourceAssetId ? ['cmdNoSource', 'No source open'] : s.stageMode === 'source' ? true : ['cmdNotNow', 'Not possible right now']);
     const editable = s => (s.readonly ? ['cmdReadonly', 'Read-only'] : opened(s));

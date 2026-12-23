@@ -63,12 +63,17 @@
         const project = s.project;
         const plain = name => String(name || '').replace(/\.[a-z0-9]{2,5}$/i, '');
         if (s.stageMode === 'source') return P.sourceName ? plain(P.sourceName(s)) : '';
+        // From the front: the first picture that fills the frame, or else the lowest one. A small picture lies on that one.
+        let name = '';
         for (const track of I().displayTracks(project.tracks)) {
             if (track.kind === 'audio' || track.hidden) continue;
             const clip = track.clips.find(item => !item.text && !item.disabled && s.frame >= item.start && s.frame < item.start + item.duration);
             const asset = clip && project.assets.find(item => item.id === clip.asset_id);
-            if (asset) return plain(P.assetDisplayName(s, asset));
+            if (!asset) continue;
+            name = plain(P.assetDisplayName(s, asset));
+            if (Number(clip.width) >= 0.9 && Number(clip.height) >= 0.9) break;
         }
+        if (name) return name;
         return project.name || tr(s, 'untitled', 'Untitled project');
     }
     function setText(el, text) { if (el && el.textContent !== text) el.textContent = text; }
@@ -118,8 +123,18 @@
         const full = document.fullscreenElement, mat = s.q(s.stageMode === 'source' ? '.vs-source-mat' : '.vs-preview-mat');
         if (full && s.app.contains(full)) { document.exitFullscreen().catch(() => {}); return; }
         if (!mat || !mat.requestFullscreen) return;
-        // The focus leaves the button: the space bar would press it again instead of playing.
-        mat.requestFullscreen().then(() => s.app.focus({ preventScroll: true })).catch(() => {});
+        mat.requestFullscreen().catch(() => {});
+    }
+    // In full screen the browser takes no keys for anything outside the picture, so the picture itself gets the focus.
+    function fullscreenFocus(s) {
+        [s.q('.vs-preview-mat'), s.q('.vs-source-mat')].filter(Boolean).forEach(mat => {
+            if (document.fullscreenElement === mat) { mat.tabIndex = -1; mat.focus({ preventScroll: true }); }
+            else if (mat.hasAttribute('tabindex')) {
+                const focused = document.activeElement === mat || document.activeElement === document.body;
+                mat.removeAttribute('tabindex');
+                if (focused) s.app.focus({ preventScroll: true });
+            }
+        });
     }
 
     // ---- What a drag on the picture shows ------------------------------------------------------------------------------
@@ -487,8 +502,10 @@
         el.style.left = pct(g.box.x / pw); el.style.top = pct(g.box.y / ph); el.style.width = pct(g.box.w / pw); el.style.height = pct(g.box.h / ph);
         el.style.transform = g.angle ? `rotate(${g.angle}rad)` : '';
         turnCursors(el, 'crop-handle', g.angle * 180 / Math.PI);
-        put(el.querySelector('[data-crop-source]'), g.full);
-        const e = PIC().mirroredCrop(crop, g.flipH, g.flipV), rect = el.querySelector('[data-crop-rect]');
+        const e = PIC().mirroredCrop(crop, g.flipH, g.flipV), rect = el.querySelector('[data-crop-rect]'), source = el.querySelector('[data-crop-source]');
+        put(source, g.full);
+        // The sheet darkens what the crop takes away, while it is dragged.
+        source.style.setProperty('--hole', `${pct(e.l)} ${pct(e.t)}, ${pct(1 - e.r)} ${pct(e.t)}, ${pct(1 - e.r)} ${pct(1 - e.b)}, ${pct(e.l)} ${pct(1 - e.b)}, ${pct(e.l)} ${pct(e.t)}`);
         put(rect, live ? { x: g.full.x + e.l * g.full.w, y: g.full.y + e.t * g.full.h, w: g.full.w * (1 - e.l - e.r), h: g.full.h * (1 - e.t - e.b) } : g.draw);
         rect.setAttribute('aria-label', ['l', 't', 'r', 'b'].reduce((text, key) => text.split('{{' + key + '}}').join(percent(crop[key])), tr(s, 'cropBoxLabel', 'Crop: left {{l}} %, top {{t}} %, right {{r}} %, bottom {{b}} %')));
     }
@@ -605,7 +622,7 @@
     }
 
     // ---- Registration --------------------------------------------------------------------------------------------------
-    (P.regions = P.regions || {}).viewer = { ws: 'edit colour export', markup: viewerMarkup, render: renderViewer };
+    (P.regions = P.regions || {}).viewer = { ws: 'edit colour export', markup: viewerMarkup, render: renderViewer, mount: s => document.addEventListener('fullscreenchange', () => fullscreenFocus(s), { signal: s.abort.signal }) };
     (P.onFrame = P.onFrame || []).push(syncMonitorName);
     // Playing hides the box of the selected clip and stopping shows it again.
     (P.onPlay = P.onPlay || []).push(updateTransform);

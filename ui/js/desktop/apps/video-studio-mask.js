@@ -223,9 +223,13 @@
     }
     // One undo step with the values that changed (maskDrag and maskNudge return the others untouched); setMask keys
     // animated mask paths at the playhead, so a number that did not change must not reach it.
-    function commitMask(s, clipId, before, after) {
+    function changedValues(before, after) {
         const values = {};
         NUMBERS.forEach(key => { if (Math.abs(after[key] - before[key]) > 1e-9) values[key] = after[key]; });
+        return values;
+    }
+    function commitMask(s, clipId, before, after) {
+        const values = changedValues(before, after);
         if (!Object.keys(values).length) return false;
         return P.applyEdit(s, 'mask', project => window.VideoStudioKeyframeEdit.setMask(project, clipId, values, s.frame));
     }
@@ -258,6 +262,11 @@
                 clipId: found.clip.id, handle: handle ? handle.dataset.maskHandle : 'move', x: event.clientX, y: event.clientY, geometry, values: geometry.mask,
                 kx: pw / (area.width || pw), ky: ph / (area.height || ph), scale: (area.height || ph) / ph, epoch: s.projectEpoch
             };
+            const clip = found.clip, kept = JSON.stringify({ mask: clip.mask, keyframes: clip.keyframes });
+            // Puts the clip back as it was; the edit itself is made once, at the end.
+            s.maskDrag.restore = () => { const old = JSON.parse(kept); ['mask', 'keyframes'].forEach(key => { if (old[key] === undefined) delete clip[key]; else clip[key] = old[key]; }); };
+            s.timelineDragging = true;
+            clearTimeout(s.autosaveTimer);
             (handle || shape).focus({ preventScroll: true });
             try { shape.setPointerCapture(event.pointerId); } catch (_) { /* synthetic pointer */ }
             el.classList.add('is-dragging');
@@ -272,6 +281,10 @@
             s.stageDrag.last = event;
             const delta = maskDragDelta((event.clientX - drag.x) * drag.kx, (event.clientY - drag.y) * drag.ky, drag.geometry.angle);
             drag.values = Object.assign({}, drag.geometry.mask, maskDragWith(drag.geometry.mask, drag.handle, delta.dx, delta.dy, { w: drag.geometry.box.w, h: drag.geometry.box.h, scale: drag.scale }, event));
+            // The picture follows at once.
+            drag.restore();
+            window.VideoStudioKeyframeEdit.setMask(s.project, drag.clipId, changedValues(drag.geometry.mask, drag.values), s.frame);
+            s.preview.seek(s.frame);
             drawMaskBox(s, el, drag.geometry, drag.values);
             P.stageBubble(s, maskText(drag.values, drag.handle), event.clientX, event.clientY);
         };
@@ -279,12 +292,17 @@
         const finish = event => {
             const drag = s.maskDrag;
             if (!drag) return;
-            s.maskDrag = null; s.stageDrag = null;
+            s.maskDrag = null; s.stageDrag = null; s.timelineDragging = false;
             el.classList.remove('is-dragging');
             shape.style.cursor = '';
             P.stageBubble(s, '');
-            if (event.type !== 'pointercancel' && drag.epoch === s.projectEpoch) commitMask(s, drag.clipId, drag.geometry.mask, drag.values);
+            drag.restore();
+            if (drag.epoch !== s.projectEpoch) return;
+            if (event.type === 'pointercancel' || !commitMask(s, drag.clipId, drag.geometry.mask, drag.values)) s.preview.seek(s.frame);
             updateMaskBox(s);
+            // pointerdown paused both.
+            if (s.dirty && !s.conflict) P.queueAutosave(s);
+            if (s.pendingRefresh) { s.pendingRefresh = false; P.refreshProject(s).catch(() => {}); }
         };
         shape.addEventListener('pointerup', finish, { signal });
         shape.addEventListener('pointercancel', finish, { signal });
