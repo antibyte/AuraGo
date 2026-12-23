@@ -298,6 +298,7 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/tab-history.js',
       'ui/js/desktop/apps/code-studio/tab-picker.js',
       'ui/js/desktop/apps/code-studio/tabs.js',
+      'ui/js/desktop/apps/code-studio/crumb-model.js',
       'ui/js/desktop/apps/code-studio/breadcrumbs.js',
       'ui/js/desktop/apps/code-studio/wrap-indent.js',
       'ui/js/desktop/apps/code-studio/editor.js',
