@@ -194,6 +194,12 @@
     .vs-app .vs-film-name { display: none; }
 }
 
+/* The handles of the film may stick out, the page must not get wider for them. A problem stands in line with the text. */
+@container vs-app (max-width: 650px) {
+    .vs-app[data-mode="export"] .vs-center { overflow-x: clip; }
+    .vs-app .vs-scenes .vs-plan-issue { padding-inline: 0; }
+}
+
 /* Between a phone and a small window the name of the project needs the room of its picture. */
 @container vs-app (min-width: 650.02px) and (max-width: 760px) {
     .vs-app .vs-toolbar .vs-project-poster { display: none; }
@@ -248,6 +254,7 @@
     /* The chosen clip shows what a finger can pull: a white bar at each end. The press area reaches 40 px, mostly outside of
        the clip (edgeAt in video-studio-phone.js). */
     .vs-app .vs-clip.is-selected .vs-trim { z-index: 6; width: 12px; background: linear-gradient(#3a3d44, #3a3d44) center / 2px 14px no-repeat #fff; opacity: 1; pointer-events: none; }
+    .vs-app .vs-clip.is-selected .vs-clip-name { padding-left: 16px; }
     /* Fades and volume have their sliders in the sound tab; on the clip they would catch the finger that scrolls. */
     .vs-app .vs-clip :is(.vs-fade-grip, .vs-volume-hit) { display: none; }
 }
