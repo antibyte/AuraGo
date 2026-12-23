@@ -340,7 +340,7 @@ func dispatchPlatform(ctx context.Context, tc ToolCall, dc *DispatchContext) (st
 					Priority:     req.Priority,
 					OutputSchema: req.OutputSchema,
 				}
-				id, state, err := SpawnCoAgent(newCoAgentSpawnContext(dc), coReq, nil)
+				id, state, err := SpawnCoAgent(newCoAgentSpawnContext(dc).from(ctx), coReq, nil)
 				if err != nil {
 					return platformJSON(map[string]interface{}{"status": "error", "message": err.Error()})
 				}
@@ -368,7 +368,7 @@ func dispatchPlatform(ctx context.Context, tc ToolCall, dc *DispatchContext) (st
 					Priority:     req.Priority,
 					OutputSchema: req.OutputSchema,
 				}
-				id, state, err := SpawnCoAgent(newCoAgentSpawnContext(dc), coReq, nil)
+				id, state, err := SpawnCoAgent(newCoAgentSpawnContext(dc).from(ctx), coReq, nil)
 				if err != nil {
 					return platformJSON(map[string]interface{}{"status": "error", "message": err.Error()})
 				}

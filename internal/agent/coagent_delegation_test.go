@@ -180,6 +180,51 @@ func TestCoAgentInheritedProvenanceStillBlocksExfiltration(t *testing.T) {
 	}
 }
 
+// A host attaches values to its turn that a co-agent needs as well, such as an observer of
+// file changes. The co-agent gets them without ending together with the turn.
+func TestCoAgentCarriesTheValuesOfItsHost(t *testing.T) {
+	type hostKey struct{}
+	cfg := &config.Config{}
+	cfg.CoAgents.Enabled, cfg.CoAgents.QueueWhenBusy = true, true
+	cfg.CoAgents.MaxConcurrent, cfg.CoAgents.CircuitBreaker.TimeoutSeconds = 1, 60
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	registry := NewCoAgentRegistry(1, logger)
+	defer registry.Shutdown()
+	if _, err := registry.Register("occupied", func() {}); err != nil {
+		t.Fatal(err)
+	}
+	dc := &DispatchContext{Cfg: cfg, Logger: logger, CoAgentRegistry: registry, SessionID: "host"}
+	var lifetimes []context.Context
+	turn, end := context.WithCancel(WithDelegatedValues(t.Context(), func(ctx context.Context) context.Context {
+		ctx = context.WithValue(ctx, hostKey{}, "observer")
+		lifetimes = append(lifetimes, ctx)
+		return ctx
+	}))
+	for _, call := range []ToolCall{{Action: "co_agent", Operation: "spawn", Task: "waits for a slot"},
+		{Action: "co_agent", Operation: "spawn_specialist", Task: "waits for a slot", Specialist: "coder"}} {
+		cfg.CoAgents.Specialists.Coder.Enabled = true
+		if answer, _ := dispatchPlatform(turn, call, dc); !strings.Contains(answer, string(CoAgentQueued)) {
+			t.Fatalf("%s: %s", call.Operation, answer)
+		}
+	}
+	end()
+	if len(lifetimes) != 2 {
+		t.Fatalf("%d co-agents have the values of the host", len(lifetimes))
+	}
+	for _, ctx := range lifetimes {
+		if ctx.Value(hostKey{}) != "observer" || ctx.Err() != nil {
+			t.Error("a co-agent ends with the turn")
+		}
+	}
+	registry.Shutdown()
+	if lifetimes[0].Err() == nil {
+		t.Error("a co-agent outlives the registry")
+	}
+	if ctx := newCoAgentSpawnContext(dc).from(t.Context()).lifetime(); ctx != registry.Context() {
+		t.Error("without a host there is another context than before")
+	}
+}
+
 func TestCoAgentQueueRechecksAdmission(t *testing.T) {
 	for _, reason := range []string{"quota", "revoked", "cancelled"} {
 		t.Run(reason, func(t *testing.T) {
