@@ -17,7 +17,7 @@
 
     // id, name, size ('' = the size of the project), what the format is for. "Full HD" and "4K" are names in every language.
     const PRESETS = [
-        ['project', ['exportAsProject', 'Like the project'], ''],
+        ['project', ['exportAsProject', 'Project size'], ''],
         ['fhd', 'Full HD', '1920x1080', ['shapeLandscapeUse', 'YouTube, television, web']],
         ['uhd', '4K', '3840x2160', ['shapeLandscapeUse', 'YouTube, television, web']],
         ['tall', ['shapePortrait', 'Portrait'], '1080x1920', ['shapePortraitUse', 'Reels, Shorts, Stories']],

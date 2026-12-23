@@ -34,6 +34,7 @@
 /* The longer word takes the room that the shorter one leaves. */
 .vs-app .vs-export-row .vs-segmented { grid-auto-columns: auto; }
 .vs-app .vs-export-row .vs-segmented button { padding: 0 6px; }
+.vs-app .vs-export-row .vs-segmented button:not([aria-pressed="true"], [aria-disabled="true"], :hover) { color: color-mix(in srgb, var(--vs-text) 60%, var(--vs-muted)); }
 .vs-app .vs-export-row [data-export-scope][aria-disabled="true"] { color: color-mix(in srgb, var(--vs-muted) 62%, transparent); }
 .vs-app .vs-name-field { display: flex; align-items: center; min-width: 0; height: 28px; padding: 0 8px; border: 1px solid var(--vs-field-border); border-radius: var(--vs-field-radius); background: var(--vs-field); }
 .vs-app .vs-name-field:hover:not(:focus-within) { border-color: var(--vs-border-strong); }
@@ -99,16 +100,19 @@
 .is-running > .vs-queue-tools { bottom: 16px; }
 .is-running > .vs-queue-words small { margin-right: 34px; }
 .vs-queue-bar { height: 3px; margin: 5px 34px 3px 0; border-radius: 1.5px; background: var(--vs-track); overflow: hidden; }
-.vs-queue-bar i { display: block; width: 0; height: 100%; background: var(--vs-accent); transition: width .3s linear; }
+.vs-queue-bar i { display: block; width: 0; height: 100%; background: var(--vs-accent-ink); transition: width .3s linear; }
 /* A reason takes the lines it needs; the buttons stand beside the name. */
 .vs-queue-item.is-open { align-items: flex-start; padding: 8px 0; }
+/* What does not fit beside the buttons goes on in the next line; day and time stay together. */
+:is(.is-done, .is-open) > .vs-queue-words small { overflow: visible; white-space: normal; }
+.vs-queue-item.is-done { box-sizing: border-box; padding: 6px 0; }
 .is-open > .vs-queue-tools { top: 12px; bottom: auto; }
 .is-open > .vs-queue-words strong { margin-right: 60px; }
-.vs-queue-words .vs-queue-reason { margin-right: 0; overflow: visible; overflow-wrap: anywhere; color: color-mix(in srgb, var(--vs-danger) 62%, var(--vs-text)); white-space: normal; }
+.vs-queue-words .vs-queue-reason { margin-right: 0; overflow: visible; overflow-wrap: anywhere; color: color-mix(in srgb, var(--vs-danger) 40%, var(--vs-text)); white-space: normal; }
 .vs-queue-pic { position: relative; flex: none; display: grid; place-items: center; width: 80px; height: 45px; border-radius: 4px; background: var(--vs-stage); overflow: hidden; }
 .vs-queue-pic > * { grid-area: 1 / 1; }
 .vs-queue-pic > .vs-icon { color: #8b98a9; }
-.vs-queue-pic.has-face > .vs-icon { display: none; }
+.vs-queue-pic.has-face > .vs-icon, .vs-queue-item:hover .vs-queue-pic:has(> button) > .vs-icon, .vs-queue-pic:has(> button:focus-visible) > .vs-icon { display: none; }
 .vs-queue-pic img { display: block; max-width: 100%; max-height: 45px; }
 .vs-queue-pic canvas { display: block; width: 100%; height: 100%; background: none; }
 .vs-queue-pic.is-sound { background: var(--vs-clip-audio-body); }
@@ -188,6 +192,7 @@
     .vs-app .vs-name-field { height: 40px; }
     .vs-export-row { height: 48px; }
     .vs-app .vs-queue-pic button { background: rgba(8, 9, 11, .34); opacity: 1; }
+    .vs-queue-pic:has(> button) > .vs-icon { display: none; }
     .vs-film-window b { width: 40px; border-width: 0 16px; }
     .vs-film-window b[data-range-grip="in"] { left: -16px; border-radius: 21px 0 0 21px / 5px 0 0 5px; }
     .vs-film-window b[data-range-grip="out"] { right: -16px; border-radius: 0 21px 21px 0 / 0 5px 5px 0; }

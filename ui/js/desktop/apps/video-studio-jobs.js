@@ -212,7 +212,7 @@
         if (!value || Number.isNaN(date.getTime())) return '';
         const days = Math.round((new Date(date).setHours(0, 0, 0, 0) - midnight.setHours(0, 0, 0, 0)) / 86400000);
         try {
-            if (days > -2) return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(Math.min(0, days), 'day') + ' ' + date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+            if (days > -2) return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(Math.min(0, days), 'day') + '\xa0' + date.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' }).replace(/\s/g, '\xa0');
             return date.toLocaleDateString(locale, Object.assign({ day: 'numeric', month: 'short' }, days < -300 ? { year: 'numeric' } : {}));
         } catch (_) { return date.toLocaleDateString(); }
     }
@@ -266,7 +266,7 @@
     function renderQueue(s) {
         const host = s.q('[data-queue-list]');
         if (!host || !s.project) return;
-        const jobs = visibleJobs(s).filter(job => job.kind === 'render'), rows = new Map(Array.from(host.querySelectorAll('[data-queue-job]'), row => [row.dataset.queueJob, row]));
+        const jobs = visibleJobs(s).filter(job => job.kind === 'render' && (job.status !== 'cancelled' || s.exportsSeen && s.exportsSeen.has(job.id))), rows = new Map(Array.from(host.querySelectorAll('[data-queue-job]'), row => [row.dataset.queueJob, row]));
         const active = document.activeElement, focused = host.contains(active) ? active.closest('[data-queue-job]') : null, focusedAt = focused ? Array.from(rows.values()).indexOf(focused) : -1;
         rows.forEach((row, id) => { if (!jobs.some(job => job.id === id)) { row.remove(); rows.delete(id); } });
         QUEUE.forEach(([group]) => {
@@ -350,7 +350,13 @@
         else P.openExport(s);
         return true;
     }
-    const drawQueue = s => { if (s.workspace === 'export') P.whenFree(s, 'queue', () => renderQueue(s)); };
+    // A cancelled export stays in the queue of the window that saw it run, for "Start again". Older ones are only in the list of
+    // tasks: what was given up on purpose does not stand above the finished files for ever.
+    function drawQueue(s) {
+        const seen = s.exportsSeen || (s.exportsSeen = new Set());
+        s.jobs.forEach(job => { if (job.kind === 'render' && !TERMINAL.includes(job.status)) seen.add(job.id); });
+        if (s.workspace === 'export') P.whenFree(s, 'queue', () => renderQueue(s));
+    }
     P.regions = P.regions || {};
     P.regions.queue = { ws: 'export', markup: queueMarkup, mount: mountQueue, render: renderQueue };
     (P.onJobs = P.onJobs || []).push(drawQueue);
