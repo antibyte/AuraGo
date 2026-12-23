@@ -207,7 +207,7 @@ void cgGround(){
         }
       } else if (d < run + .2) {
         // bevelled border stones, flush across the dropped kerbs
-        Q = vec2(alongS, abs(across) - 3.3 + 8.0*sign(across)); L = vec3(1.5, run + .2, 41.0);
+        L = vec3(1.5, run + .2, 41.0); Q = vec2(alongS, d + 8.0*sign(across)*L.y);
         s.tint = CG_CREAM*1.03; bevel = 1.0; s.joint = .007;
         if (sz <= 2.0) { s.tint = mix(CG_CREAM, CG_HONEY, .3); }
       } else {
