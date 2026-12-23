@@ -232,18 +232,32 @@
     }
     function studioOf(s) {
         let studio = studios.get(s);
-        if (!studio) { studio = { gl: undefined, canvas: null, source: null, wanted: '', entries: new Map(), faces: new Map(), tables: new Map(), visible: new Set(), waiting: new Set(), queue: [], raf: 0, live: null, observer: null, timer: 0 }; studios.set(s, studio); }
+        if (!studio) { studio = { gl: undefined, canvas: null, source: null, wanted: '', entries: new Map(), faces: new Map(), tables: new Map(), visible: new Set(), waiting: new Set(), queue: [], raf: 0, live: null, observer: null, timer: 0, guests: new Set() }; studios.set(s, studio); }
         return studio;
+    }
+    // The table of a built-in look (builtin:<id>) or of a LUT of the project (its asset id).
+    function fetchTable(s, ref) {
+        const own = /^builtin:/.test(ref) ? null : ((s.project && s.project.assets) || []).find(asset => asset.id === ref && asset.kind === 'lut');
+        const url = own ? P.previewMediaURL(s, own) : /^builtin:/.test(ref) ? '/api/desktop/video-studio/luts/builtin/' + encodeURIComponent(ref.replace(/^builtin:/, '')) + '.cube' : '';
+        if (!url) return Promise.reject(new Error('lut_not_found'));
+        return fetch(url, { credentials: 'same-origin', signal: s.abort.signal }).then(response => (response.ok ? response.text() : Promise.reject(new Error('lut_http')))).then(text => window.VideoStudioPicture.parseCube(text));
     }
     function painterOf(s, studio) {
         if (studio.gl !== undefined) return studio.gl;
         studio.canvas = newCanvas(FACE_W, FACE_H);
         studio.gl = window.VideoStudioCompositor ? window.VideoStudioCompositor.create(studio.canvas, {
             loadLUT: ref => {
-                if (!studio.tables.has(ref)) studio.tables.set(ref, fetch('/api/desktop/video-studio/luts/builtin/' + encodeURIComponent(ref.replace(/^builtin:/, '')) + '.cube', { credentials: 'same-origin', signal: s.abort.signal }).then(response => (response.ok ? response.text() : Promise.reject(new Error('lut_http')))).then(text => window.VideoStudioPicture.parseCube(text)));
+                if (!studio.tables.has(ref)) studio.tables.set(ref, fetchTable(s, ref));
                 return studio.tables.get(ref);
             },
-            onResource: () => { studio.waiting.forEach(key => studio.queue.push(key)); studio.waiting.clear(); pump(s); }
+            onResource: () => {
+                studio.waiting.forEach(key => studio.queue.push(key));
+                studio.waiting.clear();
+                pump(s);
+                const guests = Array.from(studio.guests);
+                studio.guests.clear();
+                guests.forEach(again => again());
+            }
         }) : null;
         return studio.gl;
     }
@@ -295,6 +309,23 @@
         const { a, b, serial } = studio.source, transition = { type, progress, index: Math.round(progress * STEPS), duration: STEPS, out: layer('a' + serial, a), inc: layer('b' + serial, b) };
         return compose(studio, [{ trackId: 'pair', items: [], transition }]);
     }
+    // The studio paints for other parts too (the look tiles and the clip strip of the colour workspace). picture is a canvas of
+    // FACE_W x FACE_H, effects a list of [id, params]. Returns the shared canvas, to be copied at once, or null: without
+    // WebGL, and while a table is loading (again is then called once it may be there).
+    function studioPicture(s, picture, effects, again) {
+        const studio = studioOf(s);
+        if (s.disposed || !painterOf(s, studio)) return null;
+        if (compose(studio, [single(layer('guest', picture, effects))])) return studio.canvas;
+        if (again) studio.guests.add(again);
+        return null;
+    }
+    // Another project: its own LUTs are loaded anew.
+    (P.onProject = P.onProject || []).push(s => {
+        const studio = studios.get(s);
+        if (!studio) return;
+        Array.from(studio.tables.keys()).forEach(ref => { if (!/^builtin:/.test(ref)) studio.tables.delete(ref); });
+        if (studio.gl && studio.gl.clearCustomLUTs) studio.gl.clearCustomLUTs();
+    });
     function snapshot(canvas) { const copy = newCanvas(FACE_W, FACE_H); copy.getContext('2d').drawImage(canvas, 0, 0); return copy; }
     // A face: { after, before }. before is the picture without the effect, for the comparison under the pointer.
     function makeFace(studio, entry) {
@@ -576,5 +607,5 @@
         window.addEventListener('dragend', clear, { signal });
     }
 
-    Object.assign(P, { syncEffectsTab, samplePicture, renderEffectsLibrary, wireEffectsLibrary, addEffectTo, addTransitionTo, addLibraryItem, dropLUTAsset, lutUploadNotice });
+    Object.assign(P, { syncEffectsTab, samplePicture, renderEffectsLibrary, wireEffectsLibrary, addEffectTo, addTransitionTo, addLibraryItem, dropLUTAsset, lutUploadNotice, studioPicture });
 })();
