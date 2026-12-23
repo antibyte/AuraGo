@@ -171,6 +171,42 @@ func TestRecoveryFinishesACommittedSwapAfterLaterSaves(t *testing.T) {
 	}
 }
 
+func TestRecoveryDistinguishesLaterSavesFromLaterSwaps(t *testing.T) {
+	for _, laterSwap := range []bool{false, true} {
+		t.Run(fmt.Sprintf("laterSwap=%v", laterSwap), func(t *testing.T) {
+			env, p := newProjectEnv(t)
+			ctx := context.Background()
+			previous := "publish_ccj_previous"
+			r := swapWithoutCommit(t, env, p, "ccj_leftover", false)
+			_, backup, _, err := env.svc.receiptPaths(r)
+			if err != nil {
+				t.Fatal(err)
+			}
+			// A receipt with a backup may be discarded only when another swap
+			// replaced the marker it saw. Layout saves alone do not prove that.
+			if err := env.svc.removeReceipt(filepath.Join(env.svc.receiptsDir(), r.ID+".json")); err != nil {
+				t.Fatal(err)
+			}
+			r.PreviousReceipt = &previous
+			if _, err := env.svc.writeReceipt(r); err != nil {
+				t.Fatal(err)
+			}
+			marker := previous
+			if laterSwap {
+				marker = "restore_later"
+			}
+			if _, err := env.svc.db.Exec(`UPDATE cc_projects SET version=version+4,publish_receipt=? WHERE id=?`, marker, p.ID); err != nil {
+				t.Fatal(err)
+			}
+			recovery := env.svc.recoverReceipts(ctx)
+			if (env.svc.publicationFence(p.ID) == "") != laterSwap || (receiptsLeft(t, env) == 0) != laterSwap ||
+				dirExists(backup) == laterSwap || len(recovery.Committed) != 0 {
+				t.Fatalf("unexpected recovery for marker %q", marker)
+			}
+		})
+	}
+}
+
 func TestRecoveryRollsBackAnUncommittedSwap(t *testing.T) {
 	env, p := newProjectEnv(t)
 	ctx := context.Background()

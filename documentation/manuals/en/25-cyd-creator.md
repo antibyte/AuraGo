@@ -89,8 +89,8 @@ Technical details for administrators (configuration, Docker, OTA protocol, error
 
 The Flash dialog asks for the **Install mode**:
 
-- **Keep settings** writes only the app. The touch calibration and Wi-Fi settings stay on the board. This needs a
-  board that was flashed with CYD Creator before.
+- **Keep settings** checks the board's partition table first. If it matches the build, touch calibration
+  and Wi-Fi settings stay on the board. A mismatch or read failure stops the flash before anything is written.
 - **Full install (wipes calibration and Wi-Fi)** writes the complete image from address 0x0. Set up calibration and
   Wi-Fi again afterwards.
 - **Automatic** (the default) keeps the settings only when this browser flashed this board for this project before
@@ -155,12 +155,19 @@ For this to work the board must reach AuraGo. AuraGo derives the address from th
 behind a reverse proxy or NAT an administrator enters the right one under **Config → Apps & workspaces → CYD Creator** → AuraGo address for
 devices (`cyd_creator.ota.public_url`). The host name may contain only letters, digits, dots and hyphens, no
 underscores; IPv6 addresses do not work. When in doubt, use the IPv4 address, for example
-`http://192.168.1.20:8088`.
+`https://192.168.1.20:8443` if AuraGo serves HTTPS there.
 
 With HTTPS the board remembers the fingerprint of AuraGo's certificate when it is flashed. When the certificate
 changes (a Let's Encrypt certificate is renewed about every 60 days, a self-signed one may be regenerated), the board
-shows "AuraGo certificate changed – please reflash via USB". Only a new flash over USB helps then. `http://` has no
-fingerprint, but the key travels unencrypted; the device still checks the update images.
+shows "AuraGo certificate changed – please reflash via USB". Only a new flash over USB helps then.
+
+**Use HTTPS whenever possible.** With HTTP, someone on the network can read the device key and replace
+both the firmware and its checksum. Flashing requires explicit approval of the displayed HTTP address.
+Cancelling leaves the board unchanged.
+
+For existing HTTP boards, change the URL to HTTPS, rebuild the project and flash the new build over USB.
+Updating the server alone cannot protect older firmware. Starting with template 1.0.1, boards with an old
+HTTP configuration ignore updates but continue reporting status over an unencrypted connection.
 
 ## Icon Library
 

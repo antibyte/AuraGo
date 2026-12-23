@@ -67,7 +67,7 @@ func TestDesktopCYDCreatorFlashBrowser(t *testing.T) {
 	page.MustElement(`.cydc-dialog [data-cc-dialog-action="flash"]`).MustClick()
 	s.wait(`()=>{const c=document.querySelector('[data-cc-flash-mode-chosen]');return document.querySelector('[data-cc-flash-phase]')?.dataset.ccFlashPhase==='done' && document.querySelector('[data-cc-flash-progress]').value===100 && !c.hidden && c.textContent===t('cyd_creator.flash.mode_chosen_full')}`)
 	s.wait(`()=>{const e=cydFlashFixture.state.esptool;return JSON.stringify(e.attempts)==='[921600,460800]' && e.writes.length===1 && e.writes[0].baud===460800 && JSON.stringify(e.writes[0].files)===JSON.stringify([[0,36864,'ccb_green_000002/merged.bin'],[3997696,4096,'blob1']]) && e.after.at(-1)==='no_reset_stub'}`)
-	s.wait(`()=>cydFlashFixture.state.mints.length===1 && cydFlashFixture.state.mints[0].build_id==='ccb_green_000002' && cydFlashFixture.state.deletes.length===0`)
+	s.wait(`()=>cydFlashFixture.state.mints.length===1 && cydFlashFixture.state.mints[0].build_id==='ccb_green_000002' && !('confirmed_http_url' in cydFlashFixture.state.mints[0]) && cydFlashFixture.state.deletes.length===0`)
 	s.noRawKeys("flash done")
 	s.shot("flash-done")
 	s.wait(`()=>document.querySelector('[data-cc-dock-tab="monitor"]').getAttribute('aria-selected')==='true' && document.querySelector('[data-cc-monitor-status]')?.dataset.ccMonitorStatus==='connected'`)
@@ -88,9 +88,19 @@ func TestDesktopCYDCreatorFlashBrowser(t *testing.T) {
 	// D1: the same board again. Automatic keeps the settings (this browser's board record and the
 	// partition table read back from the board match): firmware.bin at app0, otadata erased (8 KiB
 	// 0xFF at 0xE000) and the new device's blob; the board's previous device is revoked.
+	page.MustEval(`()=>{cydFixture.inst().caps.ota={enabled:true,public_url:'http://192.168.1.5:8088',insecure:true};}`)
 	page.MustElement(`[data-cc-action="flash"]`).MustClick()
 	s.wait(`()=>{const b=document.querySelector('.cydc-dialog [data-cc-dialog-action="flash"]');return !!b && !b.hidden && document.querySelector('[data-cc-flash-mode]')?.value==='auto'}`)
+	// No consent is remembered, including after a cancelled attempt.
 	page.MustElement(`.cydc-dialog [data-cc-dialog-action="flash"]`).MustClick()
+	s.wait(`()=>document.querySelectorAll('.cydc-dialog').length===2 && document.querySelector('[data-cc-dialog-action="ok"]')?.closest('.cydc-dialog').textContent.includes('http://192.168.1.5:8088')`)
+	s.noRawKeys("HTTP confirmation")
+	s.shot("flash-http-confirmation")
+	page.MustElement(`[data-cc-dialog-action="cancel"]`).MustClick()
+	s.wait(`()=>document.querySelector('[data-cc-flash-phase]')?.dataset.ccFlashPhase==='cancelled' && cydFlashFixture.state.mints.length===1 && cydFlashFixture.state.esptool.writes.length===1 && !cydFlashFixture.state.deletes.length`)
+	page.MustElement(`.cydc-dialog [data-cc-dialog-action="flash"]`).MustClick()
+	page.MustElement(`[data-cc-dialog-action="ok"]`).MustClick()
+	s.wait(`()=>cydFlashFixture.state.mints[1]?.confirmed_http_url==='http://192.168.1.5:8088'`)
 	s.wait(`()=>{const c=document.querySelector('[data-cc-flash-mode-chosen]');return document.querySelector('[data-cc-flash-phase]')?.dataset.ccFlashPhase==='done' && !c.hidden && c.textContent===t('cyd_creator.flash.mode_chosen_keep')}`)
 	s.wait(`()=>{const st=cydFlashFixture.state,w=st.esptool.writes;return w.length===2 && w[1].baud===921600 && JSON.stringify(w[1].files)===JSON.stringify([[65536,8192,'ccb_green_000002/firmware.bin'],[57344,8192,'ff'],[3997696,4096,'blob2']]) && st.mints.length===2 && JSON.stringify(st.deletes)==='["ccd_000000000001"]'}`)
 	s.wait(`()=>document.querySelector('[data-cc-monitor-status]')?.dataset.ccMonitorStatus==='connected'`)
@@ -99,7 +109,6 @@ func TestDesktopCYDCreatorFlashBrowser(t *testing.T) {
 	s.failOnPageErrors("keep settings")
 
 	// OTA dialog: the minted device, a live device_changed update, the rollback hint, rename and a new target.
-	page.MustEval(`()=>{cydFixture.inst().caps.ota={enabled:true,public_url:'http://192.168.1.5:8088',insecure:true};}`)
 	page.MustElement(`[data-cc-action="ota"]`).MustClick()
 	s.wait(`()=>document.querySelectorAll('[data-cc-device]').length===1 && document.querySelector('[data-cc-device]').dataset.ccDevice==='ccd_000000000002' && document.querySelector('[data-cc-device-state]')?.dataset.ccDeviceState==='pending' && !!document.querySelector('[data-cc-devices-insecure]')`)
 	page.MustEval(`()=>cydFlashFixture.deviceChanged('ccd_000000000002',{status:'active',online:true,ip:'192.168.1.77',rssi:-58,last_seen:new Date().toISOString(),template_version:'1.0.0',ota_state:'idle'})`)
@@ -137,6 +146,15 @@ func TestDesktopCYDCreatorFlashBrowser(t *testing.T) {
 	page.MustEval(`()=>[...document.querySelectorAll('.cydc-dialog [data-cc-dialog-action="ok"]')].at(-1).click()`)
 	s.wait(`()=>JSON.stringify(cydFlashFixture.state.deletes)==='["ccd_000000000001","ccd_000000000002"]' && !!document.querySelector('[data-cc-devices-empty]')`)
 	page.Keyboard.MustType(input.Escape)
+	s.wait(`()=>!document.querySelector('.cydc-dialog')`)
+
+	// An explicit Keep must fetch both images and stop before writing to a foreign layout.
+	page.MustElement(`[data-cc-action="flash"]`).MustClick()
+	s.wait(`()=>!!document.querySelector('[data-cc-flash-mode]')`)
+	page.MustEval(`()=>{cydFlashFixture.state.esptool.table='0'.repeat(32);document.querySelector('[data-cc-flash-build]').value='ccb_green_000001';document.querySelector('[data-cc-flash-mode]').value='keep';}`)
+	page.MustElement(`.cydc-dialog [data-cc-dialog-action="flash"]`).MustClick()
+	s.wait(`()=>{const st=cydFlashFixture.state;return document.querySelector('.cydc-flasher-dialog .cydc-dialog-error')?.textContent===t('cyd_creator.flash.error_partition') && st.calls.slice(-2).join()==='artifact:ccb_green_000001/merged.bin,artifact:ccb_green_000001/firmware.bin' && st.esptool.writes.length===2 && st.mints.length===2;}`)
+	page.MustElement(`.cydc-dialog [data-cc-dialog-action="close"]`).MustClick()
 	s.wait(`()=>!document.querySelector('.cydc-dialog')`)
 
 	// A build without the AuraGo link, full install, monitor off: nothing is minted, the config

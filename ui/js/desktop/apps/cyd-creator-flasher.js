@@ -40,7 +40,7 @@
     const MODES = ['auto', 'keep', 'full'];
     const MODE_LABELS = { auto: 'cyd_creator.flash.mode_auto', keep: 'cyd_creator.flash.mode_keep', full: 'cyd_creator.flash.mode_full' };
     const MODE_HINTS = { auto: 'cyd_creator.flash.mode_hint', keep: 'cyd_creator.flash.mode_keep_hint', full: 'cyd_creator.flash.mode_full_hint' };
-    const FATAL = new Set(['CYD_FLASH_WRONG_CHIP', 'CYD_FLASH_DISCONNECTED', 'CYD_FLASH_PORT_BUSY', 'CYD_SERIAL_UNSUPPORTED', 'FLASH_ABORTED', 'FLASH_FAILED']);
+    const FATAL = new Set(['CYD_FLASH_WRONG_CHIP', 'CYD_FLASH_DISCONNECTED', 'CYD_FLASH_PORT_BUSY', 'CYD_SERIAL_UNSUPPORTED', 'FLASH_ABORTED', 'FLASH_FAILED', 'PARTITION_MISMATCH']);
 
     function flashError(code, message, details) {
         const err = new Error(message || code);
@@ -223,13 +223,15 @@
                     }
                     if (!files) {
                         mac = await readMac(loader);
-                        let known = !!o.app && typeof o.isKnownBoard === 'function' && !!mac && !!o.isKnownBoard({ mac, chip: chipName });
-                        // A record can outlive the layout (a failed full install, another tool): check it.
-                        if (known && o.mode === 'auto' && !(await samePartitionTable(loader, o.image))) {
-                            known = false;
+                        const known = !!o.app && typeof o.isKnownBoard === 'function' && !!mac && !!o.isKnownBoard({ mac, chip: chipName });
+                        chosen = pickMode(o.mode, known);
+                        // Only Automatic permits falling back to an erase. An explicit
+                        // Keep request must never write to unverified offsets.
+                        if (chosen === 'keep' && !(await samePartitionTable(loader, o.image))) {
+                            if (o.mode === 'keep') throw flashError('PARTITION_MISMATCH', 'Cannot verify the board partition table');
+                            chosen = 'full';
                             log('The partition table on the board differs from this build: full install.');
                         }
-                        chosen = pickMode(o.mode, known);
                         files = flashFiles(chosen, o);
                         total = files.reduce((sum, f) => sum + f.data.length, 0);
                         log('Install mode: ' + chosen + (mac ? ' (board ' + mac + ')' : ''));
@@ -567,7 +569,7 @@
             if (!link) return null;
             const insecure = !!ota().insecure;
             const note = P.ui.callout({ tone: insecure ? 'warn' : 'info', icon: insecure ? 'alert' : 'wifi', text: t('cyd_creator.flash.link_on', { url: ota().public_url || '' }), dataset: { ccFlashLink: 'on' } });
-            if (insecure) note.appendChild(el('strong', { class: 'cydc-flasher-insecure', text: t('cyd_creator.flash.link_insecure') }));
+            if (insecure) note.appendChild(el('strong', { class: 'cydc-flasher-insecure', text: t('cyd_creator.flash.link_insecure', { url: ota().public_url }) }));
             return note;
         }
 
@@ -641,7 +643,7 @@
         // While flashing, Escape and the backdrop must not close the dialog (the board would be left
         // half-written; recoverable, but confusing).
         const backdrop = d.el.parentElement;
-        const guardKey = event => { if (state.busy && event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); } };
+        const guardKey = event => { if (state.busy && !state.confirming && event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); } };
         const guardMouse = event => { if (state.busy && event.target === backdrop) event.stopImmediatePropagation(); };
         window.addEventListener('keydown', guardKey, true);
         backdrop.addEventListener('mousedown', guardMouse, true);
@@ -718,8 +720,24 @@
                 let blob = null;
                 let offset = 0;
                 if (buildLink && mayMint()) {
+                    // The linked build may predate the current layout. Ask after
+                    // examining the image and bind consent to the displayed URL.
+                    const url = ota().public_url || '';
+                    const plain = url.startsWith('http://');
+                    if (plain) {
+                        state.confirming = true;
+                        let confirmed;
+                        try {
+                            confirmed = await inst.confirm({ titleKey: 'cyd_creator.flash.http_title', bodyKey: 'cyd_creator.flash.link_insecure',
+                                vars: { url }, okKey: 'cyd_creator.flash.http_confirm', danger: true });
+                        } finally {
+                            state.confirming = false;
+                        }
+                        if (aborted()) return;
+                        if (!confirmed || !mayMint() || !manager.support().ok) { setPhase('cancelled', {}, 0); return; }
+                    }
                     setPhase('device', {}, 0);
-                    state.minted = await P.api.mintDevice(projectId, build.id);
+                    state.minted = await P.api.mintDevice(projectId, build.id, plain ? url : undefined);
                     if (aborted()) throw flashError('FLASH_ABORTED', 'window closed');
                     blob = base64Bytes(state.minted.config_blob);
                     offset = configAddress(state.minted.config_offset, 'the device config');
@@ -761,12 +779,11 @@
             }
         }
 
-        // fetchImages downloads what mode needs: merged.bin (full, automatic) and firmware.bin (keep,
-        // automatic when the build has it), each checked against its SHA-256.
+        // All modes need verified merged.bin, including Keep for the partition table.
         async function fetchImages(build, mode) {
             const hasApp = !!artifact(build, 'firmware.bin');
             if (mode === 'keep' && !hasApp) throw flashError('FLASH_FAILED', 'this build has no firmware.bin');
-            const merged = mode === 'keep' ? null : await fetchImage(build, 'merged.bin');
+            const merged = await fetchImage(build, 'merged.bin');
             const app = mode !== 'full' && hasApp ? await fetchImage(build, 'firmware.bin') : null;
             return { merged, app };
         }
@@ -789,9 +806,11 @@
             const details = (err && err.details) || {};
             const reason = typeof details.reason === 'string' ? details.reason : '';
             if (code === 'IMAGE_CHECK') return t('cyd_creator.flash.error_image');
+            if (code === 'PARTITION_MISMATCH') return t('cyd_creator.flash.error_partition');
             if (code === 'CYD_SERIAL_UNSUPPORTED' && reason) return t('cyd_creator.flash.unsupported_' + reason);
             // D4: the server cannot give the board an address or a certificate pin (MintDevice).
             if (code === 'CYD_BAD_REQUEST' && reason === 'device_url') return t('cyd_creator.flash.error_device_url');
+            if (code === 'CYD_BAD_REQUEST' && reason === 'http_confirmation') return t('cyd_creator.flash.error_http_changed');
             if (code === 'CYD_BAD_REQUEST' && (reason === 'tls_pin' || reason === 'tls_certificate')) return t('cyd_creator.flash.error_tls_pin');
             if (err && err.name === 'ApiError') return P.errors.message(t, err);
             if (code && t.has('cyd_creator.error.' + code)) return t('cyd_creator.error.' + code);

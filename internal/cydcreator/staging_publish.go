@@ -21,8 +21,8 @@ import (
 // internal/gamemaker/fs_receipt.go). The commit point is the transaction that
 // bumps the version and stores the receipt id in cc_projects.publish_receipt:
 // recovery treats a receipt as committed exactly when the row names it. A
-// receipt that is not committed is rolled back only while the version is
-// still PreviousVersion; anything else is left for review. While a receipt of
+// later swap can supersede an earlier cleanup record. Rollback requires
+// PreviousVersion; ambiguous copies stay for review. While a receipt of
 // a project is unresolved (a failed put-back, a recovery error) the project is
 // fenced in memory: every write refuses with CYD_BUSY (reason
 // publication_review) until a restart resolves it.
@@ -42,6 +42,8 @@ type publishReceipt struct {
 	Stage           string `json:"stage"`
 	PreviousVersion int64  `json:"previous_version"`
 	NewVersion      int64  `json:"new_version"`
+	// Older receipts did not record the marker preceding their swap.
+	PreviousReceipt *string `json:"previous_receipt,omitempty"`
 }
 
 var (
@@ -74,7 +76,7 @@ func (s *Service) setPublicationFence(projectID, receiptID string) {
 }
 
 func publicationReviewError() error {
-	return NewError(CodeBusy, "an interrupted publication of this project needs review; restart AuraGo or see the server log",
+	return NewError(CodeBusy, "an interrupted publication of this project needs review. See the server log",
 		map[string]any{"reason": "publication_review"})
 }
 
@@ -97,10 +99,14 @@ func swapError(what string, err error) error {
 // directory fsync (NTFS journals its metadata), so it is a no-op there, and a
 // file system without directory fsync (EINVAL) is accepted.
 func syncDir(dir string) error {
+	return syncDirectory(os.Open, dir)
+}
+
+func syncDirectory(open func(string) (*os.File, error), dir string) error {
 	if runtime.GOOS == "windows" {
 		return nil
 	}
-	f, err := os.Open(dir)
+	f, err := open(dir)
 	if err != nil {
 		return err
 	}
@@ -188,11 +194,27 @@ func (s *Service) writeReceipt(r publishReceipt) (string, error) {
 	if err := fileutil.WriteFileContext(context.Background(), p, data, 0o600); err != nil {
 		return "", fmt.Errorf("persist receipt: %w", err)
 	}
-	if err := syncDir(s.receiptsDir()); err != nil {
-		_ = os.Remove(p)
+	// The first publication also creates transactions/ itself.
+	if err := errors.Join(syncDir(s.receiptsDir()), syncDir(filepath.Dir(s.receiptsDir()))); err != nil {
+		s.cleanupReceipt(p)
 		return "", fmt.Errorf("persist receipt: %w", err)
 	}
 	return p, nil
+}
+
+// Make the unlink durable too. A cleanup failure cannot undo a committed
+// swap. Startup can retry it even after another publication.
+func (s *Service) removeReceipt(p string) error {
+	if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return syncDir(s.receiptsDir())
+}
+
+func (s *Service) cleanupReceipt(p string) {
+	if err := s.removeReceipt(p); err != nil {
+		s.logger.Warn("CYD Creator receipt cleanup failed", "receipt", filepath.Base(p), "error", err)
+	}
 }
 
 // publishStage replaces the project directory with stage. commit runs inside
@@ -206,7 +228,7 @@ func (s *Service) publishStage(ctx context.Context, row projectRow, stage, kind,
 		return 0, publicationReviewError()
 	}
 	r := publishReceipt{Version: receiptFormat, ID: id, Kind: kind, ProjectID: row.ID, Slug: row.Slug,
-		Stage: filepath.Base(stage), PreviousVersion: row.Version, NewVersion: row.Version + 1}
+		Stage: filepath.Base(stage), PreviousVersion: row.Version, NewVersion: row.Version + 1, PreviousReceipt: &row.PublishReceipt}
 	target, backup, stagePath, err := s.receiptPaths(r)
 	if err != nil {
 		return 0, err
@@ -224,11 +246,11 @@ func (s *Service) publishStage(ctx context.Context, row projectRow, stage, kind,
 		return 0, err
 	}
 	if err := ctx.Err(); err != nil {
-		_ = os.Remove(receipt)
+		s.cleanupReceipt(receipt)
 		return 0, context.Cause(ctx)
 	}
 	if err := fileutil.RenameContext(ctx, target, backup); err != nil {
-		_ = os.Remove(receipt)
+		s.cleanupReceipt(receipt)
 		if ctx.Err() != nil {
 			return 0, context.Cause(ctx)
 		}
@@ -242,13 +264,17 @@ func (s *Service) publishStage(ctx context.Context, row projectRow, stage, kind,
 		if err == nil {
 			err = fileutil.Rename(backup, target)
 		}
+		if err == nil {
+			// A durable receipt removal must not outrun the rollback renames.
+			err = errors.Join(syncDir(s.projectsDir), syncDir(s.stagingRoot()))
+		}
 		if err != nil {
 			s.setPublicationFence(row.ID, r.ID)
 			s.logger.Error("CYD Creator project could not be put back; the receipt stays for recovery at the next start",
 				"receipt", r.ID, "project_id", row.ID, "error", err, "cause", cause)
 			return 0, publicationReviewError()
 		}
-		_ = os.Remove(receipt)
+		s.cleanupReceipt(receipt)
 		return 0, cause
 	}
 	if err := fileutil.Rename(stage, target); err != nil {
@@ -284,7 +310,7 @@ func (s *Service) publishStage(ctx context.Context, row projectRow, stage, kind,
 	if err := os.RemoveAll(backup); err != nil {
 		s.logger.Warn("CYD Creator publication backup could not be removed; it is removed at the next start", "receipt", r.ID, "error", err)
 	}
-	_ = os.Remove(receipt)
+	s.cleanupReceipt(receipt)
 	return r.NewVersion, nil
 }
 
@@ -322,7 +348,7 @@ func (s *Service) recoverReceipts(ctx context.Context) receiptRecovery {
 	for _, e := range entries {
 		p := filepath.Join(s.receiptsDir(), e.Name())
 		if strings.Contains(e.Name(), ".json.tmp") || strings.HasPrefix(e.Name(), ".") {
-			_ = os.Remove(p) // an unfinished receipt write: no swap started
+			s.cleanupReceipt(p) // an unfinished receipt write: no swap started
 			continue
 		}
 		r, committed, err := s.recoverReceipt(ctx, p)
@@ -387,7 +413,27 @@ func (s *Service) recoverReceipt(ctx context.Context, p string) (publishReceipt,
 		if err := os.RemoveAll(backup); err != nil {
 			return r, false, err
 		}
-		return r, true, os.Remove(p)
+		s.cleanupReceipt(p)
+		return r, true, nil
+	case version > r.NewVersion && receiptIDPattern.MatchString(committed) && dirExists(target):
+		// A save can advance the version without changing the last swap.
+		// Only a different marker from the one before this swap proves
+		// supersession. For legacy receipts only discard a bare record:
+		// never touch an ambiguous backup or working copy.
+		if _, err := os.Lstat(stage); !errors.Is(err, os.ErrNotExist) {
+			return r, false, errors.New("the earlier publication still has a stage or it cannot be checked")
+		}
+		if r.PreviousReceipt == nil {
+			if _, err := os.Lstat(backup); !errors.Is(err, os.ErrNotExist) {
+				return r, false, errors.New("the earlier publication backup needs review")
+			}
+		} else if committed == *r.PreviousReceipt {
+			return r, false, errors.New("the project version advanced without a later publication")
+		} else if err := os.RemoveAll(backup); err != nil {
+			return r, false, err
+		}
+		s.cleanupReceipt(p)
+		return r, false, nil // never replay an older job's post-commit actions
 	case version == r.PreviousVersion:
 		// Not committed, and nothing was saved since (a commit always bumps
 		// the version): put the old directory back.
@@ -415,7 +461,7 @@ func (s *Service) recoverReceipt(ctx context.Context, p string) (publishReceipt,
 	default:
 		return r, false, fmt.Errorf("the receipt is not committed but the project version moved from %d to %d", r.PreviousVersion, version)
 	}
-	return r, false, os.Remove(p)
+	return r, false, s.removeReceipt(p)
 }
 
 // sweepOrphanBackups removes <slug>.cyd-backup-<receipt> directories whose

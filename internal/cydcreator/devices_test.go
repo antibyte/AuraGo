@@ -196,6 +196,7 @@ func TestMintDeviceChecksOTAAndTheEndpoint(t *testing.T) {
 		{DeviceEndpoint{URL: "https://aurago.example?x=1", CertSHA256: testDeviceEndpoint.CertSHA256}, "device_url"},
 		{DeviceEndpoint{URL: "https://aurago.example"}, "cert_sha256"},
 		{DeviceEndpoint{URL: "http://aurago.example", CertSHA256: testDeviceEndpoint.CertSHA256}, "cert_sha256"},
+		{DeviceEndpoint{URL: "http://aurago.example"}, "http_confirmation"},
 		{DeviceEndpoint{URL: "aurago.example"}, "device_url"},
 		{DeviceEndpoint{URL: "HTTPS://aurago.example", CertSHA256: testDeviceEndpoint.CertSHA256}, "device_url"},
 		{DeviceEndpoint{URL: "http://[fd00::5]:8088"}, "device_url"},
@@ -214,12 +215,14 @@ func TestMintDeviceChecksOTAAndTheEndpoint(t *testing.T) {
 	if _, err := mint(testDeviceEndpoint, "\x07bell"); ErrorCode(err) != CodeBadRequest {
 		t.Errorf("control character name: %v", err)
 	}
-	insecure, err := mint(DeviceEndpoint{URL: "http://192.168.1.20:8088"}, "Küche")
+	const plain = "http://192.168.1.20:8088"
+	insecure, err := env.svc.MintDevice(ctx, p.ID, MintDeviceInput{BuildID: build.ID, Name: "Küche",
+		Endpoint: DeviceEndpoint{URL: plain}, ConfirmedHTTPURL: plain})
 	if err != nil {
 		t.Fatal(err)
 	}
 	cfg, err := DecodeDeviceConfig(insecure.ConfigBlob)
-	if err != nil || cfg.URL != "http://192.168.1.20:8088" || cfg.CertSHA256 != "" || insecure.Device.Name != "Küche" {
+	if err != nil || cfg.URL != plain || cfg.CertSHA256 != "" || !cfg.AllowHTTPOTA || insecure.Device.Name != "Küche" {
 		t.Fatalf("insecure config = %+v, device %+v (%v)", cfg, insecure.Device, err)
 	}
 

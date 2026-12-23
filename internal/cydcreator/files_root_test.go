@@ -6,8 +6,33 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 )
+
+func TestRootWriteFileSyncsParentsAfterRename(t *testing.T) {
+	root, err := os.OpenRoot(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	const file = "src/app/main.cpp"
+	var synced []string
+	failure := errors.New("directory sync failed")
+	err = rootWriteFileWithSync(context.Background(), root, file, []byte("new"), func(dir string) error {
+		if data, err := root.ReadFile(file); err != nil || string(data) != "new" {
+			t.Fatalf("sync before rename: %q, %v", data, err)
+		}
+		synced = append(synced, dir)
+		if dir == "." {
+			return failure
+		}
+		return nil
+	})
+	if !errors.Is(err, failure) || !slices.Equal(synced, []string{"src/app", "src", "."}) {
+		t.Fatalf("synced %v, error %v", synced, err)
+	}
+}
 
 func TestRootReadFileStaysInsideAndBounded(t *testing.T) {
 	base := t.TempDir()

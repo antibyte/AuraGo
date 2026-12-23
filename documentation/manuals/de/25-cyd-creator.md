@@ -93,8 +93,9 @@ Technische Details für Admins (Konfiguration, Docker, OTA-Protokoll, Fehlercode
 
 Der Flash-Dialog fragt nach der **Installationsart**:
 
-- **Einstellungen behalten** schreibt nur die App. Touch-Kalibrierung und WLAN-Daten bleiben auf dem Board. Das
-  geht nur, wenn das Board schon einmal mit CYD Creator geflasht wurde.
+- **Einstellungen behalten** prüft zuerst die Partitionstabelle des Boards. Passt sie zum Build,
+  bleiben Touch-Kalibrierung und WLAN-Daten erhalten. Bei einer Abweichung oder einem Lesefehler bricht
+  der Vorgang ab, bevor etwas geschrieben wird.
 - **Vollständige Installation (löscht Kalibrierung und WLAN)** schreibt das komplette Image ab Adresse 0x0. Danach
   richtest du Kalibrierung und WLAN neu ein.
 - **Automatisch** (Voreinstellung) behält die Einstellungen nur, wenn dieser Browser dieses Board schon für dieses
@@ -161,13 +162,19 @@ Damit das klappt, muss das Board AuraGo erreichen. Die Adresse leitet AuraGo aus
 Docker, hinter einem Reverse-Proxy oder NAT trägt ein Admin unter **Konfiguration → Apps & Arbeitsbereiche → CYD Creator** → AuraGo-Adresse für
 Geräte (`cyd_creator.ota.public_url`) die richtige ein. Der Hostname darf nur Buchstaben, Ziffern, Punkte und
 Bindestriche enthalten, keine Unterstriche; IPv6-Adressen gehen nicht. Im Zweifel nimm die IPv4-Adresse, zum
-Beispiel `http://192.168.1.20:8088`.
+Beispiel `https://192.168.1.20:8443`, wenn AuraGo dort HTTPS anbietet.
 
 Bei HTTPS merkt sich das Board beim Flashen den Fingerabdruck des AuraGo-Zertifikats. Ändert sich das Zertifikat
 (ein Let's-Encrypt-Zertifikat wird etwa alle 60 Tage erneuert, ein selbstsigniertes neu erzeugt), zeigt das Board
-„AuraGo-Zertifikat geändert – bitte per USB neu flashen“. Dann hilft nur ein neuer Flash über USB. Mit `http://`
-gibt es keinen Fingerabdruck, dafür geht der Schlüssel unverschlüsselt übers Netz; die Update-Images prüft das Gerät
-trotzdem.
+„AuraGo-Zertifikat geändert – bitte per USB neu flashen“. Dann hilft nur ein neuer Flash über USB.
+
+**Nutze möglichst HTTPS.** Bei HTTP kann jemand im Netzwerk den Geräteschlüssel mitlesen und sowohl
+die Firmware als auch ihre Prüfsumme austauschen. Beim Flashen musst du die angezeigte HTTP-Adresse
+deshalb ausdrücklich bestätigen. Brichst du ab, bleibt das Board unverändert.
+
+Für bisherige HTTP-Boards stellst du die Adresse auf HTTPS um, baust das Projekt neu und flashst den
+neuen Build über USB. Ein Server-Update allein schützt alte Firmware nicht. Ab Vorlage 1.0.1 ignoriert
+das Board mit einer alten HTTP-Konfiguration Updates, meldet seinen Status aber weiterhin unverschlüsselt.
 
 ## Icon-Bibliothek
 

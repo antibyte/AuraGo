@@ -3088,11 +3088,16 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   and `X-CYD-SHA256` before anything is written. The build decides the AuraGo link: its image contains the
   heartbeat path literal `/api/cyd-creator/device/heartbeat` (only link firmware has it). When it does and the user
   may mint (not read-only, OTA on), the flasher mints a device after the download (`P.api.mintDevice`) and writes
-  the blob at its `config_offset`, which must equal the board's `caps.boards[].config_offset`. Install modes
+  the blob at its `config_offset`, which must equal the board's `caps.boards[].config_offset`. For HTTP, ask
+  after detecting the link in the downloaded build, before minting or writing. Send the exact displayed
+  `confirmed_http_url` for that attempt only. Cancellation leaves the board and device record unchanged.
+  Install modes
   (decision D1): Automatic (default) keeps the settings only when this browser's board record (`localStorage`
   `aurago.cydcreator.boards.v1`, per project and MAC: chip, board profile, minted device; server device rows have
   no MAC) matches the connected board's MAC, chip and board profile and the partition table on the board (MD5 of
-  0x8000, 3 KiB, read back) equals merged.bin's; else it is a full install. Keep settings writes firmware.bin at
+  0x8000, 3 KiB, read back) equals merged.bin's. Otherwise Automatic performs a full install. Explicit Keep
+  checks the same table even without a record. Mismatch or read failure stops before any write, record
+  change or baud retry (`PARTITION_MISMATCH`). Keep settings writes firmware.bin at
   0x10000 and erases otadata (8 KiB 0xFF at 0xE000, so app0 boots even after an OTA into app1); Full install
   writes merged.bin at 0x0 (wipes touch calibration and Wi-Fi) and drops the board's records before writing.
   Every flash rewrites the cydcc config partition (the blob, else 4 KiB 0xFF at `config_offset`), so no earlier

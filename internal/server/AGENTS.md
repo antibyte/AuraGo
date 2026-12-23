@@ -1473,6 +1473,9 @@ depends on the API, SSE and error contracts below; its side is in `ui/js/desktop
   `cyd_creator.ota.public_url`, which `cydError` passes to the flash dialog; never `CYD_INTERNAL`. A renewed leaf
   certificate (Let's Encrypt about every 60 days) breaks the pin, and pinned boards need a USB re-flash (v1
   limitation).
+- For a plain HTTP endpoint, minting requires the admin request's `confirmed_http_url` to match the
+  resolved URL exactly. Otherwise return `CYD_BAD_REQUEST` with reason `http_confirmation` before creating
+  a device. HTTPS still requires the pin. Verify `TestCYDCreatorDeviceDesktopRoutes`.
 - `GET capabilities` replaces `ota.public_url` with the resolved URL and sets `ota.insecure` for `http://`
   (`cydCreatorOTACapability`) only while OTA is on and the URL passes the device rule. Capabilities never read a
   certificate or dial out; only minting resolves the pin.

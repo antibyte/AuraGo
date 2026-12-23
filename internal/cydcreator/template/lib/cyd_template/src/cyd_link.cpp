@@ -2,7 +2,7 @@
 //
 // Config partition "cydcc" (data, subtype 0x41, 4 KiB): "AGCC", version 1,
 // byte 5 = 0, little-endian uint16 payload length at bytes 6-7, JSON
-// {url, device_id, token, cert_sha256} from byte 8, zero padded.
+// {url, device_id, token, cert_sha256, allow_http_ota?} from byte 8, zero padded.
 // HTTPS connections are opened first, the leaf certificate's SHA-256 is
 // compared with cert_sha256, and only then is the bearer token sent. Requests
 // only ever go to paths below the configured URL, so the token cannot be sent
@@ -44,6 +44,7 @@ struct LinkConfig {
   String device_id;
   String token;
   String cert_sha256;
+  bool ota_allowed = false;
 };
 
 struct UpdateOffer {
@@ -143,6 +144,10 @@ bool read_config(LinkConfig* out) {
     log::error("link: https URL without a valid certificate pin, link disabled");
     return false;
   }
+  // Only USB provisioning can opt into unauthenticated OTA. Legacy HTTP
+  // configurations keep reporting status, but cannot install an offer.
+  out->ota_allowed = https || (doc["allow_http_ota"].is<bool>() && doc["allow_http_ota"].as<bool>());
+  if (!out->ota_allowed) log::warn("link: HTTP updates disabled, reflash via USB to use HTTPS");
   return true;
 }
 
@@ -525,7 +530,7 @@ void send_heartbeat() {
     r.code = link_json(true, "/api/cyd-creator/device/heartbeat", body, &resp, &r.err);
     r.ok = r.code == 200 && r.err.length() == 0;
     r.interval_s = resp["interval_s"] | 60;
-    bool offered = r.ok && !resp["update"].isNull();
+    bool offered = g_cfg.ota_allowed && r.ok && !resp["update"].isNull();
     r.has_update = offered && resp["update"].is<JsonObject>();
     if (r.has_update) {
       r.offer.build_id = resp["update"]["build_id"] | "";

@@ -264,8 +264,9 @@ back to 460800 and 115200), compares the chip with the board profile (`CYD_FLASH
 by MD5 and resets the board. Install modes:
 
 - **Full install** writes `merged.bin` at 0x0. This wipes NVS: touch calibration and Wi-Fi settings are gone.
-- **Keep settings** writes `firmware.bin` at app0 (0x10000) and erases `otadata` (8 KiB of 0xFF at 0xE000, so app0
-  boots even after an OTA update had switched to app1). Calibration and Wi-Fi stay.
+- **Keep settings** checks the board's partition table against the verified `merged.bin`. A mismatch or read
+  failure stops the flash without writing. If the tables match, it writes `firmware.bin` at app0 (0x10000)
+  and erases `otadata` (8 KiB at 0xE000) so app0 boots. Calibration and Wi-Fi stay.
 - **Automatic** (default) picks "keep settings" only when this browser's record (`localStorage`
   `aurago.cydcreator.boards.v1`) says this project flashed the connected board (same MAC, chip and board profile)
   and the partition table on the board still matches the build; otherwise a full install. The server keeps no MAC
@@ -343,8 +344,18 @@ and no token leaves the device before the pin matched. For a derived URL AuraGo 
 issued one yet; for `ota.public_url` it probes that URL (a reverse proxy may present its own certificate). An
 unreadable pin is `CYD_BAD_REQUEST` with `details.reason: tls_pin`. **A certificate change (Let's Encrypt renews
 about every 60 days, a regenerated self-signed certificate, a new proxy certificate) breaks the pin**: the device
-shows "AuraGo certificate changed – please reflash via USB" and needs one USB flash. With `http://` there is no pin
-and the token travels in clear text; firmware images are still checked by SHA-256.
+shows "AuraGo certificate changed – please reflash via USB" and needs one USB flash.
+
+**Use HTTPS for linked boards.** With HTTP, anyone who can intercept traffic can read the device token
+and replace both the firmware and its advertised SHA-256. A linked USB flash asks for explicit approval
+of the exact HTTP address. Cancelling leaves the board unchanged. The mint request must send that address
+in `confirmed_http_url`. A missing or stale confirmation returns `CYD_BAD_REQUEST` with reason `http_confirmation`.
+
+Template 1.0.1 builds existing 1.0.0 projects without rewriting them. New firmware accepts an HTTP update
+only when the USB configuration explicitly allows it. With an older HTTP configuration it still sends
+status and the token in clear text, but ignores updates. **Old firmware keeps its old behavior.** To protect
+an existing board, set the HTTPS URL, rebuild and flash the new build via USB. A matching partition table
+lets you keep Wi-Fi and calibration. Revoke any obsolete device records left by another browser.
 
 ## ZIP export and import
 
