@@ -23,7 +23,9 @@ import (
 // AuraGo, and it adds even a cookie with SameSite=Strict. Opt-in like
 // TestCodeStudioPortsInABrowser.
 
-type portRedirectSeen struct{ strict, lax int }
+// portRedirectSeen counts the requests for a page of AuraGo, those with a cookie, and
+// those that AuraGo took for the user.
+type portRedirectSeen struct{ all, strict, lax, login int }
 
 func TestCodeStudioPortRedirectsInABrowser(t *testing.T) {
 	browser := previewGatewayBrowser(t)
@@ -74,6 +76,7 @@ func TestCodeStudioPortRedirectsInABrowser(t *testing.T) {
 			mu.Lock()
 			defer mu.Unlock()
 			row := seen[r.URL.Query().Get("row")]
+			row.all++
 			if strict != nil {
 				row.strict++
 			}
@@ -83,6 +86,13 @@ func TestCodeStudioPortRedirectsInABrowser(t *testing.T) {
 			seen[r.URL.Query().Get("row")] = row
 		}
 		env.watch.Store(&watch)
+		env.mux.HandleFunc("/api/secret", func(_ http.ResponseWriter, r *http.Request) { // behind the login
+			mu.Lock()
+			defer mu.Unlock()
+			row := seen[r.URL.Query().Get("row")]
+			row.login++
+			seen[r.URL.Query().Get("row")] = row
+		})
 		agent, origin := portTestChrome, env.origin
 		switch mode {
 		case codeStudioPortGateway:
@@ -104,9 +114,9 @@ func TestCodeStudioPortRedirectsInABrowser(t *testing.T) {
 		}
 		all := len(locations)
 		evil := "https://evil.preview.test:" + strconv.Itoa(portTestPort(bounce)) + "/"
-		locations = append(locations, evil, evil+"?by=+page", origin+"/api/secret?row=meta", origin+"/api/secret?row=direct")
+		locations = append(locations, evil, evil+"?by=+page", origin+"/api/secret?row=meta", origin+"/api/secret?row=direct", evil+"?by=+frame", evil+"?by=+refresh")
 		mu.Unlock()
-		foreign, foreignByPage, meta, direct := all, all+1, all+2, all+3
+		foreign, foreignByPage, meta, direct, foreignFrame := all, all+1, all+2, all+3, all+4
 
 		page := func() *rod.Page {
 			page := browser.MustPage("about:blank")
@@ -156,6 +166,21 @@ func TestCodeStudioPortRedirectsInABrowser(t *testing.T) {
 		if !slices.Equal(got, want) {
 			t.Errorf("the frames show %q, want %q", got, want)
 		}
+		// The way through a foreign host is open, and Chrome adds the cookie at its end. In a
+		// frame AuraGo does not take it for the user.
+		for i, header := range []string{"Location", "Refresh"} {
+			row := []string{"foreign frame", "foreign refresh"}[i]
+			frames.MustEval(`(src) => { const f = document.createElement('iframe'); f.src = src; document.body.append(f); }`, open(fmt.Sprintf("/to/%d/%s", foreignFrame+i, header)))
+			waitCodeStudioLSP(t, "the "+row, func() bool { return requests()[row].all > 0 })
+			got := requests()[row]
+			if got.login != 0 || header == "Location" && got.strict == 0 {
+				t.Errorf("%s: %+v", row, got)
+			}
+			mu.Lock()
+			delete(seen, row)
+			mu.Unlock()
+			t.Logf("%s: %+v", row, got)
+		}
 		frames.MustClose()
 
 		// In a tab, opened by the page of AuraGo.
@@ -187,10 +212,10 @@ func TestCodeStudioPortRedirectsInABrowser(t *testing.T) {
 		}
 		// Without the check: the server itself, not through AuraGo.
 		visit(fmt.Sprintf("http://localhost:%d/to/%d/Location", portTestPort(server), direct))
-		if got := requests()["direct"]; got.strict == 0 {
+		if got := requests()["direct"]; got.strict == 0 || got.login == 0 {
 			t.Errorf("the redirect that this test is about does nothing: %+v", got)
 		}
-		// Not prevented here: the server sends the browser to a foreign host, and that one
+		// Not prevented in a tab: the server sends the browser to a foreign host, and that one
 		// sends it to AuraGo. Only if the page itself goes there, the login stays away.
 		visit(open(fmt.Sprintf("/to/%d/Location", foreign)))
 		visit(open(fmt.Sprintf("/to/%d/meta", foreignByPage)))

@@ -1094,6 +1094,15 @@ Server-owned HTTP and cross-component integration contracts.
   Preserve HttpOnly, SameSite=Strict and trusted-proxy Secure handling. GET auth status is
   non-cacheable and reports remaining seconds without renewing; ordinary API
   polling and streams cannot extend sessions. Verify `TestAuthSession*`.
+- A frame that comes over another site has no login: `authMiddleware` first calls
+  `dropForeignFrameLogin` (`auth_foreign_frame.go`), because browsers send a Strict
+  cookie after a redirect through a foreign host. Nothing before `authMiddleware` may
+  read the session cookie, and no flow of AuraGo may lead a frame through another
+  site and back; OAuth uses its own window. Browsers send `Sec-Fetch-*` only to HTTPS
+  and to this machine. A tab still arrives with the login, so a GET must not change
+  anything that matters. Verify `TestForeignFramesHaveNoLogin` and, with
+  `AURAGO_RUN_BROWSER_SMOKE=1`, `TestOwnFramesKeepTheirLoginInABrowser` and
+  `TestCodeStudioPortRedirectsInABrowser`.
 - Forwarded host, scheme, and client IP count only when `server.https.behind_proxy` is enabled and the immediate peer matches `server.https.trusted_proxy_cidrs`; other forwarding headers are removed before auth and URL construction.
 - An auth-disabled remote listener requires `auth.allow_unauthenticated_remote` before startup, config save or setup save (`applyConfigPatch`). The check uses the effective bind host, including `AURAGO_SERVER_HOST`. This exception never opens `/speech-lab/`.
 - With login disabled, every request must pass `rebindingSafeHost`: IP literals (including IPv6 zone identifiers), localhost/local machine names

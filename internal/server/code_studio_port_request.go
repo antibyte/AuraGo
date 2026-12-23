@@ -79,7 +79,7 @@ func (g *codeStudioPortGrant) rewriteRequest(pr *httputil.ProxyRequest, path str
 		h.Del("Cookie")
 		h.Set("Accept-Encoding", "identity") // HTML and CSS are changed on their way
 	} else {
-		keepCodeStudioPortCookies(h)
+		dropCookies(h, reservedCodeStudioPortCookie)
 	}
 	if slices.ContainsFunc(h.Values("Authorization"), func(value string) bool { return !g.authorizationAllowed(value) }) {
 		h.Del("Authorization")
@@ -148,21 +148,5 @@ func (g *codeStudioPortGrant) challenged(resp *http.Response) {
 				g.asked.Or(1 << password)
 			}
 		}
-	}
-}
-
-func keepCodeStudioPortCookies(h http.Header) {
-	var kept []string
-	for _, line := range h.Values("Cookie") {
-		for cookie := range strings.SplitSeq(line, ";") {
-			cookie = strings.TrimSpace(cookie)
-			if name, _, _ := strings.Cut(cookie, "="); cookie != "" && !reservedCodeStudioPortCookie(strings.TrimSpace(name)) {
-				kept = append(kept, cookie)
-			}
-		}
-	}
-	h.Del("Cookie")
-	if len(kept) > 0 {
-		h.Set("Cookie", strings.Join(kept, "; "))
 	}
 }

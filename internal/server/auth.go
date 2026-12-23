@@ -961,6 +961,7 @@ func setupWizardRedirectTarget(s *Server) string {
 // auth.enabled is true. API paths return 401 JSON; browser paths redirect to /auth/login.
 func authMiddleware(s *Server, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		dropForeignFrameLogin(r)
 		if _, _, ok := validateInternalChatHeaders(r, s); !ok {
 			writeInvalidInternalChatHeaders(w)
 			return

@@ -247,7 +247,7 @@ func TestCodeStudioPortCookies(t *testing.T) {
 		}
 	}
 	h := http.Header{"Cookie": {sessionCookieName + "=s; app=1; CF_Authorization=a.b.c; " + previewCookieName + "=p", `odd="a b"; aurago_x=2;;c`}}
-	keepCodeStudioPortCookies(h)
+	dropCookies(h, reservedCodeStudioPortCookie)
 	if got := h.Values("Cookie"); !slices.Equal(got, []string{`app=1; odd="a b"; c`}) {
 		t.Errorf("cookies = %q", got)
 	}
