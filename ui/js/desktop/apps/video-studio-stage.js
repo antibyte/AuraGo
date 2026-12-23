@@ -189,9 +189,9 @@
         // Crop mode (2c) and mask mode (2d, video-studio-mask.js) show their overlay instead of the transform box.
         updateCropBox(s);
         if (P.updateMaskBox) P.updateMaskBox(s);
-        // While the film plays the picture stands alone.
+        // The place of a clip in the picture is changed in the edit workspace only. While the film plays the picture stands alone.
         const playing = !!s.preview && typeof s.preview.isPlaying === 'function' && s.preview.isPlaying();
-        const found = s.project && !playing && !s.q('.vs-no-project') && !s.cropMode && !s.maskMode ? transformTarget(s) : null;
+        const found = s.project && !playing && (!s.workspace || s.workspace === 'edit') && !s.q('.vs-no-project') && !s.cropMode && !s.maskMode ? transformTarget(s) : null;
         box.hidden = !found;
         if (!found) return;
         // The box at the playhead, keyframes included.

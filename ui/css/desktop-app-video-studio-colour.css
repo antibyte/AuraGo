@@ -40,8 +40,6 @@
 .vs-monitor-lead > small { flex: none; color: var(--vs-muted); font-size: var(--vs-fs-sm); }
 .vs-app .vs-monitor-tools .vs-before { margin-right: 4px; }
 .vs-app .vs-monitor-tools .vs-toggle[data-action="split-view"][aria-pressed="true"] { color: var(--vs-text); }
-/* The colour of the clip is graded here, not its place in the picture. */
-.vs-app[data-mode="colour"] .vs-preview-mat > .vs-transform { display: none; }
 .vs-preview-mat > canvas.vs-compare { clip-path: inset(0 calc(100% - var(--at, 50%)) 0 0); }
 .vs-split-view { overflow: clip; }
 .vs-split-view > * { display: none; }
