@@ -61,6 +61,13 @@ func (kg *KnowledgeGraph) EnableSemanticSearch(cfg *config.Config) error {
 //
 // Use this instead of EnableSemanticSearch when longTermMem.IsDisabled() == false.
 func (kg *KnowledgeGraph) EnableSemanticSearchShared(db *chromem.DB, embeddingFunc chromem.EmbeddingFunc, fingerprint func() string) error {
+	return kg.EnableSemanticSearchSharedWithQueries(db, embeddingFunc, nil, fingerprint)
+}
+
+// EnableSemanticSearchSharedWithQueries is EnableSemanticSearchShared with a
+// separate function for search queries. Indexing keeps using embeddingFunc; a
+// nil queryFunc uses it for queries too.
+func (kg *KnowledgeGraph) EnableSemanticSearchSharedWithQueries(db *chromem.DB, embeddingFunc, queryFunc chromem.EmbeddingFunc, fingerprint func() string) error {
 	if db == nil {
 		return fmt.Errorf("shared db is required")
 	}
@@ -74,10 +81,10 @@ func (kg *KnowledgeGraph) EnableSemanticSearchShared(db *chromem.DB, embeddingFu
 	if kg.logger != nil {
 		kg.logger.Info("KG semantic search shared DB initialized")
 	}
-	return kg.enableSemanticSearch(db, embeddingFunc, fingerprint, kg.logger)
+	return kg.enableSemanticSearch(db, embeddingFunc, queryFunc, fingerprint, kg.logger)
 }
 
-func (kg *KnowledgeGraph) enableSemanticSearch(db *chromem.DB, embeddingFunc chromem.EmbeddingFunc, fingerprint func() string, logger *slog.Logger) error {
+func (kg *KnowledgeGraph) enableSemanticSearch(db *chromem.DB, embeddingFunc, queryFunc chromem.EmbeddingFunc, fingerprint func() string, logger *slog.Logger) error {
 	if db == nil {
 		return fmt.Errorf("semantic db is required")
 	}
@@ -105,13 +112,14 @@ func (kg *KnowledgeGraph) enableSemanticSearch(db *chromem.DB, embeddingFunc chr
 	}
 
 	index := &kgsemantic.Index{
-		Collection:    collection,
-		EmbeddingFunc: embeddingFunc,
-		Logger:        logger,
-		QueryCache:    make(map[string]kgsemantic.QueryCacheEntry),
-		QueryCacheTTL: kgsemantic.QueryCacheTTL,
-		ContentCache:  make(map[string]string),
-		ContentKeys:   make([]string, 0),
+		Collection:         collection,
+		EmbeddingFunc:      embeddingFunc,
+		QueryEmbeddingFunc: queryFunc,
+		Logger:             logger,
+		QueryCache:         make(map[string]kgsemantic.QueryCacheEntry),
+		QueryCacheTTL:      kgsemantic.QueryCacheTTL,
+		ContentCache:       make(map[string]string),
+		ContentKeys:        make([]string, 0),
 	}
 
 	dimension, err := kg.validateSemanticIndex(index)
@@ -705,7 +713,22 @@ func getSemanticQueryEmbeddingFromIndexContext(ctx context.Context, idx *kgseman
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	return idx.QueryEmbedding(ctx, query, idx.EmbeddingFunc)
+	embed := idx.QueryEmbeddingFunc
+	if embed == nil {
+		embed = idx.EmbeddingFunc
+	}
+	// An optional lookup gives up on its limit; the search then goes on
+	// without semantic hits.
+	waitCtx, done := limitQueryVectorWait(ctx)
+	embedding, err := idx.QueryEmbedding(waitCtx, query, embed)
+	return embedding, done(err)
+}
+
+// NeedsQueryVector reports whether a context search for query would embed it
+// through the shared query cache, so that warming it saves time.
+func (kg *KnowledgeGraph) NeedsQueryVector(query string) bool {
+	idx := kg.semanticIndex()
+	return idx != nil && idx.QueryEmbeddingFunc != nil && !kgsemantic.ShouldSkipQuery(query)
 }
 
 // filterExcludedKnowledgeGraphNodeTypes returns the subset of ids whose node_type
