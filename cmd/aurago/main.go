@@ -501,6 +501,11 @@ func main() {
 
 	}
 
+	// A service with a private /tmp would download the token vocabulary again in
+	// the first chat after every restart.
+	promptspkg.SetTokenizerCacheDir(filepath.Join(cfg.Directories.DataDir, "tokenizer"))
+	promptspkg.WarmTokenEncoder()
+
 	// Truncate prompts.log on each startup so it only contains entries from the
 	// current process run. This must not depend on regular file logging.
 	if cfg.Logging.EnablePromptLog {

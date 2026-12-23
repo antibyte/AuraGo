@@ -2539,42 +2539,10 @@ func ensureTokenEncoderContext(ctx context.Context) tokenEncoder {
 		return nil
 	}
 	tiktokenMu.Lock()
-	if tiktokenEnc != nil {
-		enc := tiktokenEnc
+	enc, done := tokenEncoderOrLoadLocked()
+	if done == nil {
 		tiktokenMu.Unlock()
 		return enc
-	}
-
-	now := time.Now()
-	if !tiktokenNextRetry.IsZero() && now.Before(tiktokenNextRetry) {
-		tiktokenMu.Unlock()
-		return nil
-	}
-
-	done := tiktokenInitDone
-	if !tiktokenInitInFlight {
-		done = make(chan struct{})
-		tiktokenInitDone = done
-		tiktokenInitInFlight = true
-		loader := tiktokenLoadEncoding
-		go func(done chan struct{}) {
-			enc, err := loader()
-			tiktokenMu.Lock()
-			defer tiktokenMu.Unlock()
-			if err != nil {
-				tiktokenNextRetry = time.Now().Add(tiktokenRetryBackoff)
-				slog.Warn("[TokenCount] tiktoken init failed", "error", err, "retry_after", tiktokenRetryBackoff)
-			} else if enc != nil {
-				tiktokenEnc = enc
-				tiktokenNextRetry = time.Time{}
-				slog.Info("[TokenCount] tiktoken encoder initialized")
-			} else {
-				tiktokenNextRetry = time.Now().Add(tiktokenRetryBackoff)
-				slog.Warn("[TokenCount] tiktoken init returned nil encoder", "retry_after", tiktokenRetryBackoff)
-			}
-			tiktokenInitInFlight = false
-			close(done)
-		}(done)
 	}
 	timeout := tiktokenInitTimeout
 	tiktokenMu.Unlock()
@@ -2607,6 +2575,64 @@ func ensureTokenEncoderContext(ctx context.Context) tokenEncoder {
 			"timeout", timeout, "retry_after", tiktokenRetryBackoff)
 		return nil
 	}
+}
+
+// WarmTokenEncoder starts loading the token encoder in the background and
+// returns at once, so the first prompt does not pay for the load. It shares the
+// running load and the retry backoff with token counting.
+func WarmTokenEncoder() {
+	tiktokenMu.Lock()
+	defer tiktokenMu.Unlock()
+	tokenEncoderOrLoadLocked()
+}
+
+// tokenEncoderOrLoadLocked returns the ready encoder, or else the completion
+// signal of the single running load, which it starts if needed. Both results are
+// nil during the retry backoff. The caller holds tiktokenMu.
+func tokenEncoderOrLoadLocked() (tokenEncoder, <-chan struct{}) {
+	if tiktokenEnc != nil {
+		return tiktokenEnc, nil
+	}
+	if !tiktokenNextRetry.IsZero() && time.Now().Before(tiktokenNextRetry) {
+		return nil, nil
+	}
+	if tiktokenInitInFlight {
+		return nil, tiktokenInitDone
+	}
+	done := make(chan struct{})
+	tiktokenInitDone = done
+	tiktokenInitInFlight = true
+	loader := tiktokenLoadEncoding
+	go func() {
+		enc, err := loadTokenEncoderRecovered(loader)
+		tiktokenMu.Lock()
+		defer tiktokenMu.Unlock()
+		if err != nil {
+			tiktokenNextRetry = time.Now().Add(tiktokenRetryBackoff)
+			slog.Warn("[TokenCount] tiktoken init failed", "error", err, "retry_after", tiktokenRetryBackoff)
+		} else if enc != nil {
+			tiktokenEnc = enc
+			tiktokenNextRetry = time.Time{}
+			slog.Info("[TokenCount] tiktoken encoder initialized")
+		} else {
+			tiktokenNextRetry = time.Now().Add(tiktokenRetryBackoff)
+			slog.Warn("[TokenCount] tiktoken init returned nil encoder", "retry_after", tiktokenRetryBackoff)
+		}
+		tiktokenInitInFlight = false
+		close(done)
+	}()
+	return nil, done
+}
+
+// loadTokenEncoderRecovered keeps a panic in the background load from ending the
+// process; token counting then falls back as after any other failed load.
+func loadTokenEncoderRecovered(loader func() (tokenEncoder, error)) (enc tokenEncoder, err error) {
+	defer func() {
+		if recover() != nil {
+			enc, err = nil, errors.New("token encoder loader panicked")
+		}
+	}()
+	return loader()
 }
 
 // tokenMultiplier returns a conservative model-specific safety margin.

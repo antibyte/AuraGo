@@ -930,6 +930,15 @@ Tools are defined in `internal/tools/`:
   chat, mission and co-agent prompt sizes independently of budget shedding.
   Missing tokenizer data must fail this test, never skip it. The Go test CI job
   provisions the checksummed vocabulary through `TIKTOKEN_CACHE_DIR`.
+- The token vocabulary cache folder is `TIKTOKEN_CACHE_DIR`, else
+  `DATA_GYM_CACHE_DIR`, else the folder set once at startup through
+  `prompts.SetTokenizerCacheDir` (the data directory, so it survives restarts with
+  a private `/tmp`), else the temporary directory. Cached and downloaded content
+  is verified (pinned SHA-256 for `cl100k_base`, strict rank parse otherwise): a
+  damaged cached file is downloaded again and a damaged download is never stored.
+  Writes are atomic and best-effort. `prompts.WarmTokenEncoder` loads in the
+  background and shares the single load and retry backoff with token counting.
+  Verify `TestTiktokenCache*` and `TestWarmTokenEncoder*` in `internal/prompts`.
 - Focused Homepage schemas and manuals must expose the canonical text-edit sub-operations and their arguments. Keep unique marker-line semantics and distinguish recorded ledger attempts from execution success; never advertise ambiguous `replace`/`insert` aliases.
 - Homepage visual work follows `prompts/rules/homepage/rule.md`: inspect the existing
   page, derive a product-specific direction, apply only warranted design passes,
