@@ -294,7 +294,7 @@
         const st = state(s), card = cardOf(s, id), near = card ? [card.nextElementSibling, card.previousElementSibling].find(other => other && other.dataset.managerRow && !other.hidden) : null, next = near ? near.dataset.managerRow : '';
         const gone = await P.deleteStoredProject(s, id, () => { if (card) card.classList.add('is-leaving'); });
         if (s.disposed) return;
-        if (!gone) { if (card) card.classList.remove('is-leaving'); return; }
+        if (!gone) { if (card) card.classList.remove('is-leaving'); focusCard(s, id); return; }
         st.copies = st.copies.filter(copy => copy.source !== id);
         renderStart(s);
         if (next) focusCard(s, next); else { const first = page(s).querySelector('[data-autofocus], .vs-new-card:not(:disabled)'); if (first) first.focus({ preventScroll: true }); }

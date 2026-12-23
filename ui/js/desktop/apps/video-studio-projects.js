@@ -234,6 +234,7 @@
         const seconds = Math.min(0, (date - Date.now()) / 1000), days = daysAgo(date);
         try {
             const words = new Intl.RelativeTimeFormat(P.uiLocale(), { numeric: 'auto' });
+            if (seconds > -60) return upper(words.format(0, 'second'));
             if (seconds > -3600) return upper(words.format(Math.round(seconds / 60), 'minute'));
             if (!days) return upper(words.format(Math.round(seconds / 3600), 'hour'));
             return days > -7 ? upper(words.format(days, 'day')) : dayMonth(date);
@@ -427,8 +428,11 @@
         try { versions = (await request(projectURL(dialog.dataset.versionsOf) + '/versions', { signal: s.abort.signal })).body.versions || []; } catch (_) { /* said below */ }
         if (!panel.isConnected || s.disposed) return;
         const rows = (versions || []).slice().reverse().map(version => versionRow(s, version)).join('');
+        const lost = panel.contains(document.activeElement) || document.activeElement === document.body;
         panel.removeAttribute('aria-busy');
         panel.innerHTML = !versions ? none(tr(s, 'versionsUnavailable', 'Versions could not be loaded.')) : rows ? `<ul>${rows}</ul>` : none(tr(s, 'versionsEmpty', 'No versions yet.'), tr(s, 'versionsEmptyHint', 'They are made while you work, or with the button above.'));
+        // The pressed button is gone: the dialog keeps the keyboard.
+        if (lost) (panel.querySelector('[data-version-restore]:not(:disabled)') || dialog.querySelector('.vs-modal-close')).focus({ preventScroll: true });
     }
     // "Save version now": the server copies the saved document, so pending titles and edits of the open project are saved first.
     async function saveVersion(s, dialog, rawLabel) {
@@ -457,7 +461,9 @@
         const id = dialog && dialog.dataset.versionsOf || s.projectId, open = id === s.projectId && !!s.project;
         if (s.disposed || !id || P.refuse(s)) return;
         const copy = open ? tr(s, 'restoreVersionCopy', 'Your changes are saved first, and the current state is kept as a version.') : tr(s, 'restoreVersionStored', 'The current state is kept as a version.');
-        if (!(await s.ctx.confirmDialog(tr(s, 'restoreVersionTitle', 'Restore this version?'), copy)) || s.disposed) return;
+        const button = dialog && dialog.querySelector(`[data-version-restore="${CSS.escape(versionId)}"]`), agreed = await s.ctx.confirmDialog(tr(s, 'restoreVersionTitle', 'Restore this version?'), copy);
+        if (button && button.isConnected) button.focus({ preventScroll: true });
+        if (!agreed || s.disposed) return;
         if (open) {
             await P.flushArtwork(s);
             const clean = await saveUntilClean(s);

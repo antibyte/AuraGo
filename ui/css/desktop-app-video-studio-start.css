@@ -65,6 +65,9 @@
 .vs-copy-over p strong { font-size: var(--vs-fs); font-weight: 600; line-height: 20px; }
 .vs-copy-over p span { color: var(--vs-dark-text); }
 .vs-copy-over > div:not(.vs-copy-bar) { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.vs-app .vs-copy-over .vs-button { border-color: transparent; background: rgba(255, 255, 255, .16); box-shadow: none; color: #eceef2; }
+.vs-app .vs-copy-over .vs-button:hover:not(:disabled) { border-color: transparent; background: rgba(255, 255, 255, .26); color: #fff; }
+.vs-app .vs-copy-over button:focus-visible { outline-color: #fff; }
 .vs-app .vs-copy-over .vs-primary { height: 28px; padding: 0 12px; }
 .vs-copy-bar { width: 62%; height: 4px; overflow: hidden; border-radius: 2px; background: rgba(255, 255, 255, .2); }
 .vs-copy-bar i { display: block; width: 0; height: 100%; border-radius: 2px; background: #fff; transition: width .3s linear; }
@@ -151,6 +154,11 @@
 
 /* ------------------------------------------------------------------------------------------------ smaller windows */
 @container vs-start (max-width: 1080px) { .vs-projects { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); } }
+/* Five narrow tiles: the last one keeps its whole name on the two lines of the others. */
+@container vs-start (max-width: 900px) {
+    .vs-new-card[data-new-plan] strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 19px; white-space: normal; }
+    .vs-new-card[data-new-plan] > span:last-child { display: none; }
+}
 @container vs-start (max-width: 760px) { .vs-new-row { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
 @container vs-app (max-width: 650px) {
     .vs-start-page { padding: 16px 16px 40px; }
@@ -159,6 +167,7 @@
     .vs-new-pic .vs-shape { zoom: .8; }
     .vs-app .vs-new-card[data-new-plan] { grid-column: 1 / 3; display: grid; grid-template-columns: 40px 1fr; align-items: center; column-gap: 12px; padding: 10px 14px; }
     .vs-new-card[data-new-plan] .vs-new-pic { grid-row: 1 / 3; height: 40px; margin: 0; }
+    .vs-new-card[data-new-plan] > span:last-child { display: block; }
     .vs-first { padding-bottom: 24px; }
     .vs-app .vs-first .vs-primary { height: 44px; }
     .vs-start-bar { flex-wrap: wrap; gap: 0; margin-bottom: 12px; }
