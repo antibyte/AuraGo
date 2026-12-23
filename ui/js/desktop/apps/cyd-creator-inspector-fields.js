@@ -73,7 +73,9 @@
     function create(t, env) {
         const announce = env && typeof env.announce === 'function' ? env.announce : () => {};
         const text = s => document.createTextNode(s);
-        const field = (label, id, control, ...extra) => h('div', { class: 'cydc-field' }, h('label', { class: 'cydc-field-label', for: id }, label), control, extra);
+        // Short controls sit beside their label (is-row), long texts and lists below it.
+        const field = (label, id, control, ...extra) => h('div', { class: control.tag === 'textarea' ? 'cydc-field' : 'cydc-field is-row' }, h('label', { class: 'cydc-field-label', for: id }, label), control, extra);
+        const resetLabel = () => t.or('cyd_creator.designer.use_theme', 'Use theme');
 
         // note is the line under a control: the static hint, or the message o.check returns for the
         // shown value. show(input, msg) shows a message (or the hint again); update(input, raw)
@@ -204,7 +206,7 @@
             const shown = own ? value : (typeof fallback === 'string' && HEX.test(fallback) ? fallback : '#000000');
             let code = null;
             let reset = null;
-            return h('div', { class: 'cydc-field' }, h('label', { class: 'cydc-field-label', for: id }, label),
+            return h('div', { class: 'cydc-field is-row' }, h('label', { class: 'cydc-field-label', for: id }, label),
                 h('div', { class: 'cydc-color-row' },
                     h('input', {
                         id, type: 'color', value: shown.toLowerCase(), 'data-cc-field': key, 'data-cc-focus': key,
@@ -220,8 +222,9 @@
                         }
                     }),
                     h('code', { class: 'cydc-color-value', ref: x => { code = x; } }, value ? String(value) : t.or('cyd_creator.designer.theme_value', 'Theme')),
-                    h('button', { type: 'button', class: 'cydc-chip', 'aria-pressed': value ? 'false' : 'true', 'data-cc-focus': key + ':reset', ref: x => { reset = x; }, on: { click: onReset } },
-                        t.or('cyd_creator.designer.use_theme', 'Use theme'))));
+                    // Quiet while the theme's colour applies (CSS shows it only for an own colour or focus).
+                    h('button', { type: 'button', class: 'cydc-icon-btn cydc-btn--small cydc-reset', 'aria-pressed': value ? 'false' : 'true', title: resetLabel(), 'aria-label': resetLabel(), 'data-cc-focus': key + ':reset', ref: x => { reset = x; }, on: { click: onReset } },
+                        P.render.icon('reset'))));
         }
 
         // list edits one item per line (listItems); with rowBreaks an empty line stands for a "\n"
@@ -243,10 +246,10 @@
             const assets = Array.isArray(d.project().assets) ? d.project().assets : [];
             const base = file => String(file || '').split('/').pop();
             const statusId = P.util.uid('cc_hint');
-            return h('div', { class: 'cydc-field' },
+            return h('div', { class: 'cydc-field cydc-asset' },
                 select(label, key, [['', t.or('cyd_creator.designer.asset_none', 'No image')]].concat(assets.map(a => [String(a.id), base(a.file) + ' (' + a.w + '×' + a.h + ')'])), value, onSelect),
                 h('div', { class: 'cydc-asset-row' },
-                    h('label', { class: 'cydc-chip cydc-upload' + (uploading ? ' is-busy' : '') }, P.render.icon('upload'), h('span', {}, t.or('cyd_creator.designer.asset_upload', 'Upload image')),
+                    h('label', { class: 'cydc-btn cydc-btn--small cydc-upload' + (uploading ? ' is-busy' : '') }, P.render.icon('upload'), h('span', { class: 'cydc-btn-label' }, t.or('cyd_creator.designer.asset_upload', 'Upload image')),
                         h('input', {
                             type: 'file', class: 'cydc-sr-only', disabled: !!uploading, accept: '.png,.jpg,.jpeg,.svg,image/png,image/jpeg,image/svg+xml', 'aria-describedby': statusId,
                             'data-cc-field': key + ':upload', 'data-cc-focus': key + ':upload', 'data-vd-picker': 'cyd-creator', 'data-vd-picker-path': 'Pictures',

@@ -585,7 +585,7 @@
             // title shows the screen title; Wi-Fi/clock follow the project settings when given.
             const set = x.settings;
             const parts = [];
-            if (x.bool('show_wifi') && (!set || set.wifi !== 'off')) parts.push(h('span', { class: 'cydc-glyph' }, symbolGlyph('wifi')));
+            if (x.bool('show_wifi') && (!set || set.wifi !== 'off')) parts.push(h('span', { class: 'cydc-glyph' }, icon('wifi')));
             if (x.bool('show_clock') && (!set || set.statusbar_clock === true)) parts.push(h('span', {}, '12:34'));
             const bw = x.c.bw === null ? (x.c.tk.border_width || 0) : x.c.bw;
             return h('div', { style: box(Object.assign({}, x.font, { display: 'flex', 'align-items': 'center', 'justify-content': 'space-between', gap: '8px', padding: '0 6px', color: x.c.text, background: fill(x.c, x.c.tk.surface), 'border-bottom': bw > 0 ? bw + 'px solid ' + x.c.border : 'none', 'border-radius': own(x.c.ownRadius, 0) + 'px', 'white-space': 'nowrap', 'font-size': smallSize((x.theme && x.theme.font_size) || 16) + 'px' })) },
@@ -648,8 +648,8 @@
         'align-bottom': 'M3 20h18M7 6h4v10H7zM14 10h4v6h-4z',
         'distribute-h': 'M4 4v16M20 4v16M9 8h6v8H9z',
         'distribute-v': 'M4 4h16M4 20h16M8 9h8v6H8z',
-        'z-front': 'M9 9h11v11H9zM4 15V4h11',
-        'z-back': 'M4 4h11v11H4zM9 18v2h11V9h-2',
+        'z-front': 'M5 4h14M12 20V8.5M6.5 14l5.5-5.5 5.5 5.5',
+        'z-back': 'M5 20h14M12 4v11.5M6.5 10l5.5 5.5 5.5-5.5',
         'z-forward': 'M12 19V5M6 11l6-6 6 6',
         'z-backward': 'M12 5v14M6 13l6 6 6-6',
         lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',

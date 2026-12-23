@@ -53,7 +53,7 @@ func TestDesktopCYDCreatorIconsBrowser(t *testing.T) {
 				page.MustEval(`()=>{for(const [key,value] of [['tone','mono'],['animated','true']]){const el=document.querySelector('[data-cc-icon-filter="'+key+'"]');el.value=value;el.dispatchEvent(new Event('change',{bubbles:true}))}}`)
 				page.MustElement(`[data-cc-icon="gopher"]`).MustClick()
 				s.wait(`()=>document.querySelectorAll('.cydc-icon-detail .cydc-icon-frame').length===12`)
-				s.wait(`()=>{const card=document.querySelector('.cydc-icon-choice');return getComputedStyle(card.querySelector('.cydc-icon-art')).color===getComputedStyle(card).color}`)
+				s.wait(`()=>{const plate=document.querySelector('.cydc-icon-choice .cydc-icon-plate');return getComputedStyle(plate.querySelector('.cydc-icon-art')).color===getComputedStyle(plate).color}`)
 				if motion == "reduce" {
 					s.wait(`()=>[...document.querySelectorAll('.cydc-icon-detail .cydc-icon-frame')].every(el=>getComputedStyle(el).animationName==='none')`)
 				}

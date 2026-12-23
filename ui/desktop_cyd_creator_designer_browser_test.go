@@ -711,12 +711,12 @@ func (s *cydDesignerSmoke) keyboardStaysInDesigner() {
 
 	// Toolbar buttons sit inside the canvas root: Enter still clicks natively (the grid toggles),
 	// and Enter, F2, Delete and Backspace never reach the document.
-	page.MustEval(`()=>{cydFixture.state.select([]);window.__ccGrid=cydFixture.state.showGrid;document.querySelector('.cydc-canvas-bar [data-cc-cmd="grid"]').focus()}`)
+	page.MustEval(`()=>{cydFixture.state.select([]);window.__ccGrid=cydFixture.state.showGrid;document.querySelector('.cydc-canvas-status [data-cc-cmd="grid"]').focus()}`)
 	s.keys(input.Enter)
 	s.wait(`()=>cydFixture.state.showGrid===!window.__ccGrid`)
 	s.keys(input.F2, input.Delete, input.Backspace, input.Enter)
 	s.wait(`()=>cydFixture.state.showGrid===window.__ccGrid`)
-	page.MustEval(`()=>document.querySelector('.cydc-canvas-bar [data-cc-cmd="zoom-fit"]').focus()`)
+	page.MustEval(`()=>document.querySelector('.cydc-canvas-status [data-cc-cmd="zoom-fit"]').focus()`)
 	s.keys(input.Enter, input.F2, input.Delete, input.Backspace)
 	s.noPageKeys("canvas toolbar")
 
@@ -755,7 +755,7 @@ func (s *cydDesignerSmoke) keyboardStaysInDesigner() {
 }
 
 // germanFruity: the Fruity light desktop theme in German renders without horizontal overflow, and
-// the palette at its narrowest entries (150 px) keeps whole words.
+// the palette at its narrowest entries (100 px) breaks names only at spaces and soft hyphens.
 func (s *cydDesignerSmoke) germanFruity() {
 	s.t.Helper()
 	page := s.page
@@ -770,23 +770,41 @@ func (s *cydDesignerSmoke) germanFruity() {
 	s.noRawKeys("fruity")
 	s.shot("designer-fruity-de")
 
-	// The palette column narrowed until its entries reach their 150 px minimum.
-	page.MustEval(`()=>{const host=document.getElementById('palette');const bar=host.offsetWidth-host.clientWidth;document.querySelector('.cydc-workbench').style.gridTemplateColumns=(170+bar)+'px minmax(0,1fr) minmax(270px,330px)'}`)
-	s.wait(`()=>Math.abs(document.querySelector('.cydc-palette-item').getBoundingClientRect().width-150)<0.6`)
+	// The palette column at the first width where two entries share a row: their 100 px minimum.
+	width := page.MustEval(`()=>{
+		const bench=document.querySelector('.cydc-workbench');
+		for(let w=200;w<=280;w++){
+			bench.style.gridTemplateColumns=w+'px minmax(0,1fr) minmax(270px,330px)';
+			const items=document.querySelectorAll('.cydc-palette-item');
+			if(items[0].offsetTop===items[1].offsetTop) return items[0].getBoundingClientRect().width;
+		}
+		return 0;
+	}`).Num()
+	if width < 100 || width > 103 {
+		s.t.Fatalf("two palette entries first share a row at %.1f px, want their 100 px minimum", width)
+	}
 	broken := page.MustEval(`()=>{
 		const out=[];
 		document.querySelectorAll('.cydc-palette-name').forEach(n=>{
-			const text=n.textContent;
-			const r=document.createRange();r.selectNodeContents(n);
-			const tops=new Set([...r.getClientRects()].filter(x=>x.width>0).map(x=>Math.round(x.top)));
-			// a single-word name on more than one line was broken inside the word
-			if(!/\s/.test(text.trim()) && tops.size>1) out.push(text);
+			const node=n.firstChild, text=node.data, r=document.createRange();
+			let top=null, lines=1;
+			for(let i=0;i<text.length;i++){
+				if(text[i]==='\u00ad') continue;
+				r.setStart(node,i);r.setEnd(node,i+1);
+				// after a soft hyphen the first box is the hyphen on the line above
+				const box=[...r.getClientRects()].pop();
+				if(!box||!box.width) continue;
+				// a new line may start after a space or a soft hyphen only
+				if(top!==null && box.top-top>4){ lines++; if(!/[\s\u00ad-]/.test(text[i-1])) out.push(text); }
+				top=box.top;
+			}
+			if(lines>2 || n.scrollWidth>n.clientWidth+1) out.push(text+' ('+lines+' lines)');
 		});
 		return JSON.stringify(out);
 	}`).Str()
-	s.shot("designer-palette-150-de")
+	s.shot("designer-palette-narrow-de")
 	if broken != "[]" {
-		s.t.Errorf("German palette names broken inside a word at 150 px: %s", broken)
+		s.t.Errorf("German palette names broken inside a word at 100 px: %s", broken)
 	}
 	if page.MustEval(`()=>{const el=document.getElementById('palette');return el.scrollWidth>el.clientWidth+1}`).Bool() {
 		s.t.Error("the palette overflows horizontally at its narrowest entries")

@@ -168,11 +168,20 @@
     }
 
     P.format = {
+        // number writes v with the language's decimal sign and digits decimals; min drops trailing zeros down to that count.
+        number(v, digits, min) {
+            const n = Number(v) || 0;
+            try {
+                return new Intl.NumberFormat(locale(), { minimumFractionDigits: min == null ? digits : min, maximumFractionDigits: digits, useGrouping: false }).format(n);
+            } catch (_) {
+                return n.toFixed(digits);
+            }
+        },
         bytes(n) {
             const v = Number(n) || 0;
             if (v < 1024) return v + ' B';
-            if (v < 1024 * 1024) return (v / 1024).toFixed(1) + ' KiB';
-            return (v / 1024 / 1024).toFixed(2) + ' MiB';
+            if (v < 1024 * 1024) return P.format.number(v / 1024, 1, 0) + ' KiB';
+            return P.format.number(v / 1024 / 1024, 2, 0) + ' MiB';
         },
         percent(used, total) {
             const u = Number(used) || 0;

@@ -671,6 +671,9 @@
                 '/js/desktop/apps/cyd-creator-monitor.js',
                 '/js/desktop/apps/cyd-creator-devices.js',
                 '/js/desktop/apps/cyd-creator-transfer.js',
+                '/js/desktop/apps/cyd-creator-newproject.js',
+                '/js/desktop/apps/cyd-creator-toolbar.js',
+                '/js/desktop/apps/cyd-creator-panes.js',
                 '/js/desktop/apps/cyd-creator-app.js'
             ]
         },

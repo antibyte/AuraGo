@@ -65,7 +65,7 @@
         const root = dom(h('div', { class: 'cydc-inspector', role: 'region', tabindex: '-1', 'aria-label': t.or('cyd_creator.designer.inspector_title', 'Properties') }));
         host.appendChild(root);
         const current = id => { const f = d.find(id); return f ? f.widget : null; };
-        const widgetLabel = type => t.or('cyd_creator.widget.' + type, pretty(type));
+        const widgetLabel = type => t.or('cyd_creator.widget.' + type, pretty(type)).replace(/\xAD/g, '');
         const str = v => (typeof v === 'string' ? v : v == null ? '' : String(v));
         const themeDefault = () => t.or('cyd_creator.designer.theme_default', 'Theme default');
         const hookReady = () => !!(d.inst.code && typeof d.inst.code.ensureHook === 'function');
@@ -78,7 +78,18 @@
         const setWidget = (id, set, coalesce, rerender) => edit('edit', [{ op: 'update_widget', id, set }], coalesce, rerender);
         const setSettings = (set, coalesce, rerender) => edit('settings', [{ op: 'set_settings', set }], coalesce, rerender);
         const setProject = (set, coalesce, rerender) => edit('project', [{ op: 'set_project', set }], coalesce, rerender);
-        const section = (title, ...body) => h('section', { class: 'cydc-insp-section' }, h('h4', {}, title), body);
+        // section is a remembered disclosure around its own fieldset, so it opens and closes also
+        // while the fields are disabled.
+        const section = (key, title, ro, ...body) => h('div', {
+            class: 'cydc-insp-section',
+            ref: el => {
+                const node = P.ui.disclosure({ title, storageKey: 'inspector.' + key, body: dom(h('fieldset', { class: 'cydc-fieldset', disabled: ro }, body)) });
+                node.ccToggle.setAttribute('data-cc-focus', 'section:' + key);
+                el.appendChild(node);
+            }
+        });
+        const head = (name, title, ...extra) => h('div', { class: 'cydc-insp-head' }, h('span', { class: 'cydc-insp-plate', 'aria-hidden': 'true' }, icon(name)), h('h3', {}, title), extra);
+        const button = (focus, name, label, onClick, disabled) => h('button', { type: 'button', class: 'cydc-btn cydc-btn--small', 'data-cc-focus': focus, disabled: !!disabled, on: { click: onClick } }, icon(name), h('span', { class: 'cydc-btn-label' }, label));
         // guard gives a checked field its refused entry (draft) and keeps the next one.
         const guard = (key, check, extra) => Object.assign({ check, draft: drafts.get(key), onRefuse: raw => drafts.set(key, raw), onAccept: () => drafts.delete(key) }, extra || {});
 
@@ -116,7 +127,7 @@
         };
 
         // ── issues (replaced in place when the shell reports a new list) ────
-        const issueList = list => (list.length ? h('ul', { class: 'cydc-issues', role: 'list' }, list.map(i => h('li', { class: 'cydc-issue is-' + (i.severity === 'error' ? 'error' : 'warning') }, d.issueText(i)))) : null);
+        const issueList = list => (list.length ? h('ul', { class: 'cydc-issues', role: 'list' }, list.map(i => h('li', { class: 'cydc-issue is-' + (i.severity === 'error' ? 'error' : 'warning') }, icon(i.severity === 'error' ? 'error' : 'alert'), h('span', {}, d.issueText(i))))) : null);
         const issueBox = () => h('div', { class: 'cydc-insp-issues', ref: el => { live.issues = el; } }, issueList(ui.issuesOf ? ui.issuesOf() : []));
         const issueKey = list => JSON.stringify(list.map(i => [i.code, i.severity, i.path || '']));
         function refreshIssues() {
@@ -133,6 +144,16 @@
         // ── project settings ────────────────────────────────────────────────
         function themeGrid(currentId) {
             const themes = d.inst.caps.themes || [];
+            const size = d.screenSize();
+            const board = d.board();
+            // card draws the theme on a small board (P.thumbs), painted once it is in the document.
+            const card = th => el => {
+                if (!P.thumbs) return;
+                const mini = P.thumbs.device({ size, pcb: P.thumbs.pcbOf(board ? board.id : '') });
+                el.appendChild(mini.el);
+                const paint = () => P.thumbs.paint(mini.canvas, { theme: th, size, screen: null });
+                if (typeof requestAnimationFrame === 'function') requestAnimationFrame(paint);
+            };
             const pick = id => { d.setPreviewTheme(''); edit('theme', [{ op: 'set_theme', theme: id }], null, true); };
             const tabbable = Math.max(0, themes.findIndex(x => x.id === currentId));
             return h('div', {
@@ -152,15 +173,14 @@
                     pointerleave() { d.setPreviewTheme(''); }
                 }
             }, themes.map((th, index) => {
-                const tk = th.tokens || {};
                 const on = th.id === currentId;
                 return h('button', {
                     type: 'button', role: 'radio', class: 'cydc-theme-swatch', 'aria-checked': on ? 'true' : 'false', tabindex: index === tabbable ? '0' : '-1',
                     'data-cc-theme': th.id, 'data-cc-focus': 'theme:' + th.id,
                     on: { click: () => pick(th.id), pointerenter: () => d.setPreviewTheme(th.id), focus: () => d.setPreviewTheme(th.id), blur: () => d.setPreviewTheme('') }
-                }, h('span', { class: 'cydc-swatch', style: { background: tk.bg, color: tk.text, 'border-color': tk.border, 'font-family': P.render.fontFamily(th.font) } },
-                    h('span', { class: 'cydc-swatch-surface', style: { background: tk.surface } }), h('span', { class: 'cydc-swatch-accent', style: { background: tk.accent } }), 'Aa'),
-                h('span', { class: 'cydc-theme-name' }, t.or('cyd_creator.theme.' + th.id, pretty(th.id))));
+                }, h('span', { class: 'cydc-swatch', 'aria-hidden': 'true', ref: card(th) }),
+                h('span', { class: 'cydc-theme-name' }, t.or('cyd_creator.theme.' + th.id, pretty(th.id))),
+                on ? h('span', { class: 'cydc-theme-tick', 'aria-hidden': 'true' }, icon('check')) : null);
             }));
         }
 
@@ -180,12 +200,11 @@
             const libs = new Set(Array.isArray(s.libraries) ? s.libraries : []);
             let out = null;
             return h('div', { class: 'cydc-insp', 'data-cc-inspect': 'project' },
-                h('div', { class: 'cydc-insp-head' }, h('h3', {}, t.or('cyd_creator.designer.project_title', 'Project')), h('span', { class: 'cydc-insp-sub' }, str(p.name))),
+                head('sliders', t.or('cyd_creator.designer.project_title', 'Project'), h('span', { class: 'cydc-insp-sub' }, str(p.name))),
                 issueBox(),
-                h('fieldset', { class: 'cydc-fieldset', disabled: ro },
-                    section(t.or('cyd_creator.designer.section_theme', 'Theme'), themeGrid(p.theme)),
-                    section(t.or('cyd_creator.designer.section_display', 'Display'),
-                        board ? h('p', { class: 'cydc-board' }, h('span', {}, board.label), h('span', { class: 'cydc-badge cydc-badge-' + board.status }, t.or('cyd_creator.board.status_' + board.status, pretty(board.status)))) : null,
+                    section('theme', t.or('cyd_creator.designer.section_theme', 'Theme'), ro, themeGrid(p.theme)),
+                    section('display', t.or('cyd_creator.designer.section_display', 'Display'), ro,
+                        board ? h('p', { class: 'cydc-board' }, h('span', {}, board.label), h('span', { class: 'cydc-tag', 'data-tone': board.status === 'verified' ? 'ok' : 'warning' }, t.or('cyd_creator.board.status_' + board.status, pretty(board.status)))) : null,
                         F.select(t.or('cyd_creator.designer.orientation', 'Orientation'), 'orientation',
                             M.ORIENTATIONS.map(o => [o, t.or('cyd_creator.orientation.' + o, pretty(o)), !!native && o.startsWith('portrait') !== (native === 'portrait')]),
                             p.orientation, v => setProject({ orientation: v }, null, true)),
@@ -194,6 +213,7 @@
                                 h('input', {
                                     id: rangeId, type: 'range', min: String(LIMITS.backlight[0]), max: String(LIMITS.backlight[1]), step: '5', value: String(backlight),
                                     'data-cc-field': 'backlight', 'data-cc-focus': 'backlight', 'aria-describedby': outId,
+                                    ref: el => { if (P.ui) P.ui.range(el); },
                                     on: {
                                         input: e => {
                                             const n = P.designerFields.clampInt(e.target.value, LIMITS.backlight[0], LIMITS.backlight[1]);
@@ -204,7 +224,7 @@
                                     }
                                 }),
                                 h('output', { id: outId, ref: el => { out = el; } }, backlight + ' %')))),
-                    section(t.or('cyd_creator.designer.section_connectivity', 'Connection'),
+                    section('connection', t.or('cyd_creator.designer.section_connectivity', 'Connection'), ro,
                         F.select(t.or('cyd_creator.designer.wifi', 'Wi-Fi'), 'wifi', M.WIFI_MODES.map(m => [m, t.or('cyd_creator.designer.wifi_' + m, pretty(m))]), s.wifi,
                             v => setSettings(v === 'off' ? { wifi: v, aurago_link: false } : { wifi: v }, null, true)),
                         // The link needs Wi-Fi; a link left on while Wi-Fi is off can still be switched off.
@@ -212,18 +232,18 @@
                             { disabled: wifiOff && !s.aurago_link, hint: t.or('cyd_creator.designer.aurago_link_hint', 'Needs Wi-Fi.') }),
                         F.check(t.or('cyd_creator.designer.statusbar_clock', 'Clock in the status bar'), 'statusbar_clock', !!s.statusbar_clock, v => setSettings({ statusbar_clock: v }, null, true),
                             { hint: t.or('cyd_creator.designer.statusbar_clock_hint', 'The time comes from the internet and needs Wi-Fi.') })),
-                    section(t.or('cyd_creator.designer.section_region', 'Language and time'),
+                    section('region', t.or('cyd_creator.designer.section_region', 'Language and time'), ro,
                         F.select(t.or('cyd_creator.designer.language', 'Device language'), 'language', (caps.languages || []).map(c => [c, languageName(c)]), p.language, v => setProject({ language: v }, null, true)),
                         F.text(t.or('cyd_creator.designer.timezone', 'Time zone'), 'timezone', str(p.timezone),
                             guard('timezone', timezoneCheck, { maxlength: LIMITS.timezoneBytes, list: tzList, hint: t.or('cyd_creator.designer.timezone_hint', 'POSIX time zone, e.g. CET-1CEST,M3.5.0,M10.5.0/3 for Berlin.') }),
                             v => setProject({ timezone: v.trim() }, 'timezone', false)),
                         h('datalist', { id: tzList }, TIMEZONES.map(([label, value]) => h('option', { value, label })))),
-                    section(t.or('cyd_creator.designer.section_libraries', 'Libraries'),
+                    section('libraries', t.or('cyd_creator.designer.section_libraries', 'Libraries'), ro,
                         h('div', { class: 'cydc-check-list' }, (caps.libraries || []).map(lib => F.check(lib.name, 'lib:' + lib.id, libs.has(lib.id), on => {
                             const next = new Set(Array.isArray((d.project().settings || {}).libraries) ? d.project().settings.libraries : []);
                             if (on) next.add(lib.id); else next.delete(lib.id);
                             setSettings({ libraries: (caps.libraries || []).map(l => l.id).filter(id => next.has(id)) }, null, true);
-                        }))))));
+                        })))));
         }
 
         // ── widget panel ────────────────────────────────────────────────────
@@ -248,7 +268,11 @@
             const w = f.widget;
             const labels = { x: t.or('cyd_creator.designer.geo_x', 'X'), y: t.or('cyd_creator.designer.geo_y', 'Y'), w: t.or('cyd_creator.designer.geo_w', 'Width'), h: t.or('cyd_creator.designer.geo_h', 'Height') };
             const range = key => (key === 'w' || key === 'h' ? { min: 1, max: MAX_SIDE } : { min: -LIMITS.coord, max: LIMITS.coord });
-            const num = key => F.number(labels[key], 'geo:' + key, w[key], range(key), v => setWidget(w.id, { [key]: v }, 'geo:' + w.id + ':' + key, false));
+            // The letter in the field is decoration (the first letter of the label); the label itself
+            // stays for screen readers and as the tooltip.
+            const num = key => h('div', { class: 'cydc-geo', title: labels[key] },
+                h('span', { class: 'cydc-axis', 'aria-hidden': 'true' }, Array.from(String(labels[key]))[0] || ''),
+                F.number(labels[key], 'geo:' + key, w[key], range(key), v => setWidget(w.id, { [key]: v }, 'geo:' + w.id + ':' + key, false)));
             const tabs = f.parent && f.parent.type === 'tabview' ? (M.propValue(f.parent, d.spec('tabview'), 'tabs') || []) : null;
             return [
                 h('div', { class: 'cydc-grid-2' }, num('x'), num('y'), num('w'), num('h')),
@@ -300,7 +324,7 @@
             case 'asset': return F.asset(d, label, key, str(value), ui.uploading.has(w.id),
                 v => setWidget(w.id, { props: { [ps.name]: v || null, icon_frames: null, icon_animate: null, icon_origin: null } }, null, true),
                 file => upload(w.id, file),
-                P.iconLibrary ? h('button', { type: 'button', class: 'cydc-chip', 'data-cc-focus': 'icon-library', on: { click: () => P.iconLibrary.open(d, w.id, bag) } }, t.or('cyd_creator.icons.title', 'Icon library')) : null);
+                P.iconLibrary ? button('icon-library', 'palette', t.or('cyd_creator.icons.title', 'Icon library'), () => P.iconLibrary.open(d, w.id, bag)) : null);
             default: return F.text(label, key, str(value), guard(key, textCheck(limit), { maxlength: limit }), v => commit(v));
             }
         }
@@ -313,7 +337,7 @@
             const color = ([k, token]) => F.color(label(k), 'style:' + k, str(st[k]), tk[token], v => setStyle(k, v), () => setStyle(k, null, true));
             const num = k => F.optionalNumber(label(k), 'style:' + k, st[k], { min: 0, max: LIMITS.style[k] }, t.or('cyd_creator.designer.theme_value', 'Theme'), v => setStyle(k, v));
             return [STYLE_COLORS.slice(0, 1).map(color), num('bg_opacity'), STYLE_COLORS.slice(1).map(color),
-                h('div', { class: 'cydc-grid-2' }, num('border_width'), num('radius'))];
+                num('border_width'), num('radius')];
         }
 
         function eventsEditor(w, spec) {
@@ -369,8 +393,16 @@
                         if (button) button.disabled = hookOff(name);
                     });
                 }
+                const removeLabel = t.or('cyd_creator.designer.event_remove', 'Remove event');
                 return h('div', { class: 'cydc-event', 'data-cc-event': String(i) },
                     h('div', { class: 'cydc-event-head' },
+                        h('span', { class: 'cydc-event-icon', 'aria-hidden': 'true' }, icon(action.type === 'goto_screen' ? 'screens' : action.type === 'logic' ? 'code' : action.type === 'back' ? 'undo' : 'wifi')),
+                        h('strong', { class: 'cydc-event-title' }, t.or('cyd_creator.event.' + on, pretty(on))),
+                        h('button', {
+                            type: 'button', class: 'cydc-icon-btn cydc-btn--small cydc-icon-btn--danger', 'data-cc-focus': 'event:' + i + ':remove', title: removeLabel, 'aria-label': removeLabel,
+                            on: { click: () => { const list = listOf(); list.splice(i, 1); dropEventDrafts(); save(list, true); } }
+                        }, icon('trash'))),
+                    h('div', { class: 'cydc-event-body' },
                         F.select(t.or('cyd_creator.designer.event_on', 'Event'), 'event:' + i + ':on', allowed.map(e => [e, t.or('cyd_creator.event.' + e, pretty(e)), used.has(e)]), on, v => {
                             // An event of another type, or one bound already, would be EVENT_NOT_ALLOWED.
                             if (!allowed.includes(v) || listOf().some((e, j) => j !== i && e && e.on === v)) return;
@@ -378,11 +410,7 @@
                         }),
                         F.select(t.or('cyd_creator.designer.event_action', 'Action'), 'event:' + i + ':action',
                             M.ACTIONS.map(a => [a, t.or('cyd_creator.action.' + a, pretty(a)), a === 'open_wifi_setup' && wifiOff]), str(action.type),
-                            v => patch(i, b => { b.action = normalize(b.action || {}, v); }, true)),
-                        h('button', {
-                            type: 'button', class: 'cydc-tool', 'data-cc-focus': 'event:' + i + ':remove', title: t.or('cyd_creator.designer.event_remove', 'Remove event'), 'aria-label': t.or('cyd_creator.designer.event_remove', 'Remove event'),
-                            on: { click: () => { const list = listOf(); list.splice(i, 1); dropEventDrafts(); save(list, true); } }
-                        }, icon('trash'))),
+                            v => patch(i, b => { b.action = normalize(b.action || {}, v); }, true))),
                     action.type === 'goto_screen' ? h('div', { class: 'cydc-event-body' },
                         F.select(t.or('cyd_creator.designer.event_screen', 'Target screen'), 'event:' + i + ':screen', screens.map(s => [s.id, str(s.name)]), str(action.screen),
                             v => { if (screens.some(s => s.id === v)) patch(i, b => { b.action.screen = v; }, true); }, t.or('cyd_creator.designer.screen_missing', 'Missing screen')),
@@ -396,16 +424,14 @@
                         h('div', { class: 'cydc-hook-row' },
                             h('code', { class: 'cydc-hook-name', ref: el => { code = el; } }, hookName(w.name)),
                             h('button', {
-                                type: 'button', class: 'cydc-chip', 'data-cc-focus': 'event:' + i + ':hook', disabled: hookOff(w.name), ref: el => { button = el; },
+                                type: 'button', class: 'cydc-btn cydc-btn--small', 'data-cc-focus': 'event:' + i + ':hook', disabled: hookOff(w.name), ref: el => { button = el; },
                                 on: { click: () => createHook(w.id, on) }
-                            }, icon('code'), t.or('cyd_creator.designer.create_hook', 'Create hook')))) : null);
+                            }, icon('code'), h('span', { class: 'cydc-btn-label' }, t.or('cyd_creator.designer.create_hook', 'Create hook'))))) : null);
             });
             if (!allowed.length) return [none, rows];
             const free = allowed.filter(e => !events.some(b => b && b.on === e));
-            return [rows, h('button', {
-                type: 'button', class: 'cydc-chip', 'data-cc-focus': 'event:add', disabled: !free.length,
-                on: { click: () => { const list = listOf(); list.push({ on: free[0], action: { type: 'logic', hint: '' } }); dropEventDrafts(); save(list, true); } }
-            }, icon('plus'), t.or('cyd_creator.designer.event_add', 'Add event'))];
+            return [rows, button('event:add', 'plus', t.or('cyd_creator.designer.event_add', 'Add event'),
+                () => { const list = listOf(); list.push({ on: free[0], action: { type: 'logic', hint: '' } }); dropEventDrafts(); save(list, true); }, !free.length)];
         }
 
         // createHook asks the code editor for on_<name>_<event>(); ensureHook reports its own
@@ -476,41 +502,42 @@
             const w = f.widget;
             const spec = d.spec(w.type);
             return h('div', { class: 'cydc-insp', 'data-cc-inspect': w.id },
-                h('div', { class: 'cydc-insp-head' },
-                    h('span', { class: 'cydc-insp-glyph', 'aria-hidden': 'true' }, (P.designerPalette && P.designerPalette.GLYPHS[w.type]) || '◆'),
-                    h('h3', {}, widgetLabel(w.type)), h('code', { class: 'cydc-insp-id' }, str(w.id))),
+                head((P.designerPalette && P.designerPalette.GLYPHS[w.type]) || 'w-unknown', widgetLabel(w.type), h('code', { class: 'cydc-insp-id', title: str(w.id) }, str(w.id))),
                 issueBox(),
-                h('fieldset', { class: 'cydc-fieldset', disabled: ro },
-                    section(t.or('cyd_creator.designer.section_name', 'Name'), nameField(w)),
-                    section(t.or('cyd_creator.designer.section_geometry', 'Position and size'), geometry(f)),
-                    spec && (spec.props || []).length ? section(t.or('cyd_creator.designer.section_props', 'Properties'), spec.props.filter(ps => !['icon_frames', 'icon_motion', 'icon_origin'].includes(ps.name)).map(ps => propField(w, spec, ps))) : null,
-                    section(t.or('cyd_creator.designer.section_style', 'Appearance'), styleFields(w)),
-                    section(t.or('cyd_creator.designer.section_events', 'Events'), eventsEditor(w, spec))));
+                section('name', t.or('cyd_creator.designer.section_name', 'Name'), ro, nameField(w)),
+                section('geometry', t.or('cyd_creator.designer.section_geometry', 'Position and size'), ro, geometry(f)),
+                spec && (spec.props || []).length ? section('props', t.or('cyd_creator.designer.section_props', 'Properties'), ro, spec.props.filter(ps => !['icon_frames', 'icon_motion', 'icon_origin'].includes(ps.name)).map(ps => propField(w, spec, ps))) : null,
+                section('style', t.or('cyd_creator.designer.section_style', 'Appearance'), ro, styleFields(w)),
+                section('events', t.or('cyd_creator.designer.section_events', 'Events'), ro, eventsEditor(w, spec)));
         }
 
         function multiPanel(ids, ro) {
             const rects = ids.map(id => M.absRect(d.project(), id, d.env())).filter(Boolean);
             const bounds = rects.length ? P.geometry.bounds(rects) : null;
-            const glyphs = (P.designerPalette && P.designerPalette.GLYPHS) || {};
+            const action = (focus, name, label, run, danger) => h('button', { type: 'button', class: 'cydc-icon-btn' + (danger ? ' cydc-icon-btn--danger' : ''), 'data-cc-focus': focus, title: label, 'aria-label': label, on: { click: run } }, icon(name));
             return h('div', { class: 'cydc-insp', 'data-cc-inspect': 'multi' },
-                h('div', { class: 'cydc-insp-head' },
-                    h('h3', {}, t.or('cyd_creator.designer.multi_title', '{count} widgets selected', { count: ids.length })),
+                head('layers', t.or('cyd_creator.designer.multi_title', '{count} widgets selected', { count: ids.length }),
                     bounds ? h('span', { class: 'cydc-insp-sub' }, Math.round(bounds.x) + ', ' + Math.round(bounds.y) + ' · ' + Math.round(bounds.w) + ' × ' + Math.round(bounds.h)) : null),
                 h('fieldset', { class: 'cydc-fieldset', disabled: ro },
                     h('div', { class: 'cydc-multi-actions' },
-                        h('button', { type: 'button', class: 'cydc-chip', 'data-cc-focus': 'multi:duplicate', on: { click: () => d.commands.duplicate() } }, icon('copy'), t.or('cyd_creator.designer.duplicate', 'Duplicate (Ctrl+D)')),
-                        h('button', { type: 'button', class: 'cydc-chip', 'data-cc-focus': 'multi:lock', on: { click: () => d.commands.toggle('locked') } }, icon('lock'), t.or('cyd_creator.designer.lock', 'Lock')),
-                        h('button', { type: 'button', class: 'cydc-chip', 'data-cc-focus': 'multi:hide', on: { click: () => d.commands.toggle('hidden') } }, icon('eye-off'), t.or('cyd_creator.designer.hide', 'Hide')),
-                        h('button', { type: 'button', class: 'cydc-chip', 'data-cc-focus': 'multi:delete', on: { click: () => d.commands.remove() } }, icon('trash'), t.or('cyd_creator.designer.delete', 'Delete')))),
+                        action('multi:duplicate', 'copy', t.or('cyd_creator.designer.duplicate', 'Duplicate (Ctrl+D)'), () => d.commands.duplicate()),
+                        action('multi:lock', 'lock', t.or('cyd_creator.designer.lock', 'Lock'), () => d.commands.toggle('locked')),
+                        action('multi:hide', 'eye-off', t.or('cyd_creator.designer.hide', 'Hide'), () => d.commands.toggle('hidden')),
+                        action('multi:delete', 'trash', t.or('cyd_creator.designer.delete', 'Delete'), () => d.commands.remove(), true))),
                 h('ul', { class: 'cydc-multi-list', role: 'list' }, ids.map(id => {
                     const w = current(id);
                     if (!w) return null;
                     return h('li', {}, h('button', { type: 'button', class: 'cydc-multi-item', 'data-cc-multi-id': id, on: { click: () => d.select([id]) } },
-                        h('span', { class: 'cydc-insp-glyph', 'aria-hidden': 'true' }, glyphs[w.type] || '◆'),
+                        P.designerPalette ? P.designerPalette.glyph('cydc-insp-glyph', w.type) : null,
                         h('span', { class: 'cydc-layer-name' }, str(w.name) || widgetLabel(w.type)),
                         h('span', { class: 'cydc-layer-type' }, widgetLabel(w.type))));
                 })),
                 h('p', { class: 'cydc-panel-hint' }, t.or('cyd_creator.designer.multi_hint', 'Use the toolbar above the screen to align, distribute, lock or delete them.')));
+        }
+
+        // revealSection opens the sections around a field.
+        function revealSection(field) {
+            for (let n = field; n && n !== root; n = n.parentNode) if (typeof n.ccSetOpen === 'function') n.ccSetOpen(true);
         }
 
         function render() {
@@ -528,7 +555,7 @@
             ui.issuesOf = null;
             let node;
             if (panel === 'system') {
-                node = h('div', { class: 'cydc-insp', 'data-cc-inspect': 'system' }, h('div', { class: 'cydc-insp-head' }, h('h3', {}, t.or('cyd_creator.designer.system_wifi', 'Wi-Fi setup'))),
+                node = h('div', { class: 'cydc-insp', 'data-cc-inspect': 'system' }, head('wifi', t.or('cyd_creator.designer.system_wifi', 'Wi-Fi setup')),
                     h('p', { class: 'cydc-panel-hint' }, t.or('cyd_creator.designer.system_hint', 'This screen comes from the template and appears while Wi-Fi still needs to be set up. It follows the theme and cannot be edited.')));
             } else if (one) {
                 const id = one.widget.id;
@@ -543,6 +570,8 @@
             ui.issueKey = ui.issuesOf ? issueKey(ui.issuesOf()) : '';
             swap(root, node);
             root.classList.toggle('is-readonly', ro);
+            // A refused entry never hides in a closed section.
+            Array.from(root.querySelectorAll('[aria-invalid="true"]')).forEach(revealSection);
             // A field disabled by the lock (or one that is gone) cannot keep the focus: it goes to the
             // panel, never to the page (the desktop acts on its selected icons from the page's keys).
             if (hadFocus && (ro || !root.contains(document.activeElement))) root.focus({ preventScroll: true });

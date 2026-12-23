@@ -117,7 +117,8 @@ func TestCYDCreatorKeysExistInAllLocales(t *testing.T) {
 	// Only the shell modules: the designer modules of plan 4b and the device modules of plan 5 carry
 	// their own key tests.
 	shell := map[string]bool{"cyd-creator-core.js": true, "cyd-creator-api.js": true, "cyd-creator-events.js": true, "cyd-creator-dock.js": true,
-		"cyd-creator-code.js": true, "cyd-creator-agent.js": true, "cyd-creator-home.js": true, "cyd-creator-app.js": true}
+		"cyd-creator-code.js": true, "cyd-creator-agent.js": true, "cyd-creator-home.js": true, "cyd-creator-app.js": true,
+		"cyd-creator-toolbar.js": true, "cyd-creator-panes.js": true, "cyd-creator-newproject.js": true}
 	used := map[string]bool{}
 	files, err := filepath.Glob(filepath.Join("js", "desktop", "apps", "cyd-creator-*.js"))
 	if err != nil {
@@ -440,7 +441,9 @@ func TestCYDCreatorAgentModule(t *testing.T) {
 func TestCYDCreatorHomeModule(t *testing.T) {
 	checkCYDCreatorModule(t, "cyd-creator-home.js",
 		"P.home = { create, posixTimezone };", "P.transfer && typeof P.transfer.importZip === 'function'", "ccAction: action",
-		"'cyd_creator.board.status_' + board.status", "dispose() {")
+		"dispose() {")
+	// The new-project dialog, with the verified/community badge of each board, is its own module.
+	checkCYDCreatorModule(t, "cyd-creator-newproject.js", "'cyd_creator.board.status_' + board.status")
 	// Review fixes: the ICU zone alias, a create dismissed in flight opens nothing, one DELETE per
 	// row and only the newest list answer is applied (behaviour: scripts/test-cyd-creator-shell.mjs).
 	checkCYDCreatorModule(t, "cyd-creator-home.js",
@@ -460,6 +463,7 @@ var cydCreatorShellModules = []string{
 	"cyd-creator-icons.js", "cyd-creator-inspector.js", "cyd-creator-screens.js", "cyd-creator-designer.js",
 	"cyd-creator-code.js", "cyd-creator-dock.js", "cyd-creator-agent.js", "cyd-creator-home.js",
 	"cyd-creator-serial.js", "firmware-md5.js", "cyd-creator-flasher.js", "cyd-creator-monitor.js", "cyd-creator-devices.js", "cyd-creator-transfer.js",
+	"cyd-creator-newproject.js", "cyd-creator-toolbar.js", "cyd-creator-panes.js",
 	"cyd-creator-app.js",
 }
 
@@ -475,6 +479,8 @@ func TestCYDCreatorAppModule(t *testing.T) {
 		"P.designer.create(inst)", "inst.bus.emit('layout:issues'", "inst.bus.emit('designer:reveal', spec || {})",
 		"inst.bus.emit('lock:changed'", "P.flasher && typeof P.flasher.open === 'function'",
 		"P.devices && typeof P.devices.open === 'function'", "P.transfer && typeof P.transfer.exportProject === 'function'")
+	// The toolbar module builds the actions; its Design/Code buttons are segments.
+	checkCYDCreatorModule(t, "cyd-creator-toolbar.js", "'cydc-seg');")
 	var all strings.Builder
 	for _, name := range cydCreatorShellModules {
 		all.WriteString(rawDesktopAssetText(t, "js/desktop/apps/"+name))
@@ -603,8 +609,7 @@ func TestCYDCreatorAppCarriesTheModuleContracts(t *testing.T) {
 		"inst.code ? inst.code.refreshFiles() : null", "inst.dock.trackBuild(build);",
 		"bus.on('events:failed'", "await P.api.getProject(inst.projectId);", "stopStream(inst, err);",
 		"dataset: { ccPublishReview: '' }", "v.reviewBanner.hidden = !project.publish_review;",
-		"if (!(await flushAll(inst))) throw unsavedError(inst);", "class: 'cydc-btn cydc-seg'",
-		"'aurago:desktop-policy'", "if (inst.code) inst.code.updateReadOnly();", "if (inst.home) inst.home.refresh();")
+		"if (!(await flushAll(inst))) throw unsavedError(inst);", "'aurago:desktop-policy'", "if (inst.code) inst.code.updateReadOnly();", "if (inst.home) inst.home.refresh();")
 	checkCYDCreatorModule(t, "cyd-creator-events.js", "inst.bus.emit('events:failed', attempt);")
 }
 

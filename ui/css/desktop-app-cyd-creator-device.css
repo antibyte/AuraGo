@@ -2,54 +2,240 @@
    Surfaces: the shell's --vd-mat-* materials through the --cc-mat-* aliases of desktop-app-cyd-creator.css. */
 
 /* ==== CYD Creator flash, monitor and devices (plan 5) — begin ============================== */
-.cydc-app .cydc-flasher { display: grid; gap: 12px; min-width: min(560px, 100%); }
-.cydc-app .cydc-flasher-phase { margin: 0; font-weight: 600; }
-.cydc-app .cydc-flasher .cydc-progress { width: 100%; }
-.cydc-app .cydc-flasher-details summary { cursor: pointer; color: var(--cc-muted); }
-.cydc-app .cydc-flasher-log { max-height: 180px; margin: 6px 0 0; padding: 8px; overflow: auto; border: 1px solid var(--cc-border); border-radius: var(--cc-radius); background: var(--cc-code-bg); font: 12px/1.45 var(--cc-mono); white-space: pre-wrap; }
-.cydc-app .cydc-flasher-insecure { display: block; margin-top: 4px; color: var(--cc-warn-ink); }
-.cydc-app .cydc-dialog-actions a.cydc-btn.is-disabled { pointer-events: none; opacity: 0.5; }
 
-.cydc-app .cydc-monitor { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
-.cydc-app .cydc-monitor-head { gap: 6px; padding: 4px 10px; }
-.cydc-app .cydc-monitor-head .cydc-select, .cydc-app .cydc-monitor-head .cydc-input { width: auto; min-height: 28px; padding: 2px 8px; font-size: 12px; }
-.cydc-app .cydc-monitor-filter { width: 160px; }
-.cydc-app .cydc-monitor-notice { margin: 4px 8px; color: var(--cc-warn-ink); }
-.cydc-app .cydc-monitor-lines { flex: 1; min-height: 0; overflow: auto; padding: 6px 8px; font: 12px/1.45 var(--cc-mono); background: var(--cc-code-bg); }
-.cydc-app .cydc-monitor-line { white-space: pre-wrap; overflow-wrap: anywhere; }
-.cydc-app .cydc-monitor-line.is-backtrace { border-left: 3px solid var(--cc-warn); padding-left: 6px; }
-.cydc-app .cydc-monitor-line .cydc-btn { margin-left: 8px; min-height: 22px; }
-.cydc-app .cydc-monitor-time { color: var(--cc-muted); }
-.cydc-app .cydc-monitor-frames { margin: 4px 0 6px 12px; color: var(--cc-text); }
-.cydc-app .cydc-monitor-frames ol { margin: 2px 0 0; padding-left: 20px; }
-.cydc-app .cydc-monitor-frames-head { margin: 0; color: var(--cc-muted); }
-.cydc-app .cydc-monitor-where { color: var(--cc-accent-ink); }
-/* The monitor's status pill: connected (ok) and lost (danger); flashing uses the shell's warning tone. */
-.cydc-app .cydc-pill[data-tone="ok"] { color: var(--cc-ok-ink); border-color: color-mix(in srgb, var(--cc-ok) 50%, transparent); }
-.cydc-app .cydc-pill[data-tone="danger"] { color: var(--cc-danger-ink); border-color: color-mix(in srgb, var(--cc-danger) 50%, transparent); }
+/* ── flash dialog ───────────────────────────────────────────────────────────── */
+.cydc-app .cydc-flasher { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--cc-s4); min-width: 0; container: cydcflash / inline-size; }
 
-.cydc-app .cydc-devices { display: grid; gap: 10px; min-width: min(640px, 100%); }
-.cydc-app .cydc-device-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.cydc-app .cydc-device { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--cc-mat-card-border); border-radius: var(--cc-mat-card-radius); background: var(--cc-mat-card); box-shadow: var(--cc-mat-card-shadow); }
-.cydc-app .cydc-device-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.cydc-app .cydc-device-name { font-size: 14px; }
-.cydc-app .cydc-device-rename { display: flex; gap: 6px; align-items: center; }
-.cydc-app .cydc-device-facts { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 0; }
-.cydc-app .cydc-device-facts dt { color: var(--cc-muted); }
-.cydc-app .cydc-device-facts dd { margin: 0; overflow-wrap: anywhere; }
-.cydc-app .cydc-device-error { margin: 0; color: var(--cc-danger-ink); }
-.cydc-app .cydc-device-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.cydc-app .cydc-device-update { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-@container cydc-app (max-width: 820px) {
-    .cydc-app .cydc-device-facts { grid-template-columns: 1fr; }
-    .cydc-app .cydc-monitor-filter { width: 100%; }
+/* board, USB cable, computer */
+.cydc-app .cydc-flash-art { display: flex; align-items: center; justify-content: center; gap: var(--cc-s1); padding: var(--cc-s3) var(--cc-s2); border-radius: var(--cc-mat-card-radius); background: var(--cc-mat-well-color); color: var(--cc-muted); }
+.cydc-app .cydc-flash-art .cydc-flash-mini { --cc-mini-size: 112px; }
+.cydc-app .cydc-flash-cable { position: relative; display: flex; flex: 0 1 200px; align-items: center; justify-content: center; min-width: 56px; }
+.cydc-app .cydc-flash-wire { width: 100%; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 5 6; }
+.cydc-app .cydc-flash-plug { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--cc-mat-divider); border-radius: 50%; background: var(--cc-mat-card-color); transform: translate(-50%, -50%); }
+.cydc-app .cydc-flash-host { flex: none; width: 92px; height: 65px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.cydc-app [data-cc-flash-state="run"] .cydc-flash-cable { color: var(--cc-accent-ink); }
+.cydc-app [data-cc-flash-state="run"] .cydc-flash-wire { animation: cydc-wire 0.7s linear infinite; }
+.cydc-app [data-cc-flash-state="done"] .cydc-flash-cable { color: var(--cc-ok-ink); }
+.cydc-app [data-cc-flash-state="done"] .cydc-flash-wire { stroke-dasharray: none; }
+.cydc-app [data-cc-flash-state="failed"] .cydc-flash-cable { color: var(--cc-danger-ink); }
+.cydc-app [data-cc-flash-support="no"] .cydc-flash-wire { opacity: 0.5; }
+
+/* idle: one sentence that says what to do; running and after: rail, bar and status */
+.cydc-app .cydc-flash-run { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cc-s3); }
+.cydc-app [data-cc-flash-state="idle"] :is(.cydc-flash-rail, .cydc-flash-meter, .cydc-flash-mark) { display: none; }
+/* while it runs the rail pulses and the button spins: a third spinner beside the text is noise */
+.cydc-app [data-cc-flash-state="run"] .cydc-flash-mark { display: none; }
+.cydc-app [data-cc-flash-state="idle"] .cydc-flasher-details { display: none; }
+.cydc-app :is([data-cc-flash-state="run"], [data-cc-flash-state="done"], [data-cc-flash-state="failed"]) .cydc-flash-form { display: none; }
+.cydc-app :is([data-cc-flash-state="done"], [data-cc-flash-state="failed"]) .cydc-flash-meter { display: none; }
+
+.cydc-app .cydc-flash-rail { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); list-style: none; margin: 0; padding: 0; }
+.cydc-app .cydc-flash-rail li { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--cc-s2); min-width: 0; color: var(--cc-muted); font-size: var(--cc-fs-xs); font-weight: 600; text-align: center; }
+.cydc-app .cydc-flash-rail li + li::before { content: ''; position: absolute; top: 9px; right: calc(50% + 14px); width: calc(100% - 28px); height: 2px; border-radius: 2px; background: var(--cc-track); }
+.cydc-app .cydc-flash-rail li:is(.is-done, .is-current) + li.is-done::before, .cydc-app .cydc-flash-rail li.is-done + li.is-current::before { background: var(--cc-ok); }
+.cydc-app .cydc-flash-dot { position: relative; box-sizing: border-box; width: 20px; height: 20px; border: 2px solid var(--cc-mark-border); border-radius: 50%; }
+.cydc-app .cydc-flash-step { max-width: 100%; padding: 0 2px; overflow-wrap: anywhere; line-height: 1.3; }
+.cydc-app .cydc-flash-rail li.is-done { color: var(--cc-text); }
+.cydc-app .cydc-flash-rail li.is-done .cydc-flash-dot { border-color: var(--cc-ok); background: color-mix(in srgb, var(--cc-ok) 20%, transparent); }
+.cydc-app .cydc-flash-rail li.is-done .cydc-flash-dot::after { content: ''; position: absolute; top: 2px; left: 5.5px; width: 4px; height: 8px; border: solid var(--cc-ok-ink); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.cydc-app .cydc-flash-rail li.is-current { color: var(--cc-text); }
+.cydc-app .cydc-flash-rail li.is-current .cydc-flash-dot { border-color: var(--cc-accent); }
+.cydc-app .cydc-flash-rail li.is-current .cydc-flash-dot::after { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: var(--cc-accent); animation: cydc-step-pulse 1.4s ease-in-out infinite; }
+.cydc-app .cydc-flash-rail li.is-failed { color: var(--cc-danger-ink); }
+.cydc-app .cydc-flash-rail li.is-failed .cydc-flash-dot { border-color: var(--cc-danger); }
+.cydc-app .cydc-flash-rail li.is-failed .cydc-flash-dot::after { inset: auto; top: 7px; left: 3px; width: 10px; height: 2px; border-radius: 1px; background: var(--cc-danger); animation: none; }
+
+.cydc-app .cydc-flash-meter { display: flex; align-items: center; gap: var(--cc-s3); }
+.cydc-app .cydc-flash-meter .cydc-progress { flex: 1 1 auto; width: auto; min-width: 0; }
+.cydc-app .cydc-flash-percent { flex: none; min-width: 5ch; font-size: var(--cc-fs-sm); font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
+
+.cydc-app .cydc-flash-status { display: flex; align-items: center; justify-content: center; gap: var(--cc-s2); text-align: center; }
+.cydc-app .cydc-flash-words { display: flex; flex-direction: column; align-items: center; gap: var(--cc-s1); min-width: 0; }
+.cydc-app .cydc-flash-mark { display: inline-grid; flex: none; place-items: center; }
+.cydc-app .cydc-flasher-phase { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cydc-app [data-cc-flash-state="idle"] .cydc-flasher-phase { color: var(--cc-muted); font-weight: 400; }
+.cydc-app .cydc-flash-chosen, .cydc-app .cydc-flash-next { max-width: 56ch; color: var(--cc-muted); font-size: var(--cc-fs-sm); }
+.cydc-app .cydc-flash-options { margin-top: var(--cc-s2); }
+.cydc-app :is([data-cc-flash-state="done"], [data-cc-flash-state="failed"]) .cydc-flash-status { flex-direction: column; padding: var(--cc-s4) var(--cc-s3); border: 1px solid color-mix(in srgb, var(--cc-ok) 40%, transparent); border-radius: var(--cc-mat-card-radius); background: color-mix(in srgb, var(--cc-ok) 8%, var(--cc-mat-card-color)); }
+.cydc-app [data-cc-flash-state="failed"] .cydc-flash-status { border-color: color-mix(in srgb, var(--cc-danger) 40%, transparent); background: color-mix(in srgb, var(--cc-danger) 8%, var(--cc-mat-card-color)); }
+.cydc-app :is([data-cc-flash-state="done"], [data-cc-flash-state="failed"]) .cydc-flash-mark { width: 40px; height: 40px; border-radius: 50%; background: color-mix(in srgb, var(--cc-ok) 20%, transparent); color: var(--cc-ok-ink); }
+.cydc-app [data-cc-flash-state="failed"] .cydc-flash-mark { background: color-mix(in srgb, var(--cc-danger) 18%, transparent); color: var(--cc-danger-ink); }
+.cydc-app .cydc-flash-mark .cydc-icon { width: 20px; height: 20px; }
+.cydc-app :is([data-cc-flash-state="done"], [data-cc-flash-state="failed"]) .cydc-flasher-phase { font-size: var(--cc-fs-lg); font-weight: 650; }
+
+.cydc-app .cydc-flash-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cc-s4); }
+.cydc-app .cydc-flash-extras { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--cc-s1); }
+.cydc-app .cydc-flash-extras .cydc-checkline { color: var(--cc-text); }
+.cydc-app .cydc-flash-boot { display: flex; align-items: flex-start; gap: var(--cc-s2); }
+.cydc-app .cydc-flash-boot .cydc-icon { flex: none; width: 16px; height: 16px; margin-top: 1px; }
+
+/* callouts with a second line: icon column, text column */
+.cydc-app :is([data-cc-flash-link], [data-cc-flash-unsupported]) { display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: start; gap: var(--cc-s1) var(--cc-s3); margin: 0; padding: var(--cc-s3); }
+.cydc-app :is([data-cc-flash-link], [data-cc-flash-unsupported]) > * { grid-column: 2; min-width: 0; overflow-wrap: anywhere; }
+.cydc-app :is([data-cc-flash-link], [data-cc-flash-unsupported]) > .cydc-icon { grid-area: 1 / 1; }
+.cydc-app .cydc-flasher-insecure { font-weight: 600; color: var(--cc-warn-ink); }
+
+.cydc-app .cydc-flasher-details summary { display: inline-flex; align-items: center; gap: var(--cc-s1); min-height: var(--cc-h-sm); margin-left: calc(-1 * var(--cc-s2)); padding: 0 var(--cc-s2) 0 var(--cc-s1); border-radius: var(--cc-radius-sm); color: var(--cc-muted); font-size: var(--cc-fs-sm); font-weight: 600; list-style: none; cursor: pointer; }
+.cydc-app .cydc-flasher-details summary::-webkit-details-marker { display: none; }
+.cydc-app .cydc-flasher-details summary:hover { background: var(--cc-control-hover); color: var(--cc-text); }
+.cydc-app .cydc-flasher-details summary .cydc-icon { width: 14px; height: 14px; }
+.cydc-app .cydc-flasher-details[open] summary .cydc-icon { transform: rotate(90deg); }
+.cydc-app .cydc-flasher-log { max-height: 160px; margin: var(--cc-s2) 0 0; padding: var(--cc-s2) var(--cc-s3); overflow: auto; border: 1px solid var(--cc-mat-divider); border-radius: var(--cc-mat-card-radius); background: var(--cc-mat-well-color); font-family: var(--cc-mono); font-size: var(--cc-fs-sm); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cydc-app .cydc-dialog-actions a.cydc-btn.is-disabled { pointer-events: none; opacity: 0.45; }
+.cydc-app .cydc-dialog-actions .cydc-btn .cydc-spinner + .cydc-btn-label { min-width: 0; }
+
+/* errors of the two dialogs read as a callout with a drawn mark */
+.cydc-app :is(.cydc-flasher-dialog, .cydc-devices-dialog) > .cydc-dialog-error:not([hidden]) { position: relative; margin: 0 var(--cc-s5); padding: var(--cc-s2) var(--cc-s3) var(--cc-s2) 40px; border: 1px solid color-mix(in srgb, var(--cc-danger) 45%, transparent); border-radius: var(--cc-mat-card-radius); background: color-mix(in srgb, var(--cc-danger) 9%, var(--cc-mat-card-color)); color: var(--cc-text); font-size: var(--cc-fs-sm); line-height: 1.5; max-height: 96px; overflow: auto; overflow-wrap: anywhere; }
+.cydc-app :is(.cydc-flasher-dialog, .cydc-devices-dialog) > .cydc-dialog-error:not([hidden])::before { content: ''; position: absolute; top: 9px; left: var(--cc-s3); box-sizing: border-box; width: 16px; height: 16px; border: 1.5px solid var(--cc-danger-ink); border-radius: 50%; background: linear-gradient(var(--cc-danger-ink), var(--cc-danger-ink)) 50% 3px / 1.5px 5px no-repeat, linear-gradient(var(--cc-danger-ink), var(--cc-danger-ink)) 50% 10px / 1.5px 1.5px no-repeat; }
+
+@container cydcflash (max-width: 460px) {
+    .cydc-app .cydc-flash-art .cydc-flash-mini { --cc-mini-size: 88px; }
+    .cydc-app .cydc-flash-host { width: 64px; height: 45px; }
+    .cydc-app .cydc-flash-rail { grid-template-columns: minmax(0, 1fr); gap: var(--cc-s2); justify-content: center; }
+    .cydc-app .cydc-flash-rail li { flex-direction: row; gap: var(--cc-s3); text-align: left; font-size: var(--cc-fs-sm); }
+    .cydc-app .cydc-flash-rail li + li::before { top: -8px; right: auto; left: 9px; width: 2px; height: 8px; }
 }
 
-/* Forced colours: the tone tints vanish, so the device state keeps a frame, the backtrace mark a
-   system colour and a disabled download link reads as disabled. */
+/* ── serial monitor ─────────────────────────────────────────────────────────── */
+.cydc-app .cydc-monitor { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; min-height: 0; container: cydcmon / inline-size; }
+.cydc-app .cydc-monitor .cydc-monitor-head { display: flex; flex: none; flex-wrap: nowrap; align-items: center; gap: var(--cc-s2); min-height: 40px; padding: var(--cc-s1) var(--cc-s2); border-bottom: 1px solid var(--cc-mat-divider); }
+.cydc-app .cydc-monitor-group { display: flex; align-items: center; gap: var(--cc-s1); min-width: 0; }
+.cydc-app .cydc-monitor-group.is-connection { flex: 0 0 auto; }
+.cydc-app .cydc-monitor-group.is-view { flex: 1 1 0; gap: var(--cc-s2); padding-left: var(--cc-s2); border-left: 1px solid var(--cc-mat-divider); }
+.cydc-app .cydc-monitor-group.is-output { flex: 0 0 auto; padding-left: var(--cc-s2); border-left: 1px solid var(--cc-mat-divider); }
+.cydc-app .cydc-monitor-head .cydc-btn { min-width: var(--cc-h-sm); }
+.cydc-app .cydc-monitor-head select.cydc-select:not([multiple]):not([size]) { width: auto; min-height: var(--cc-h-sm); height: var(--cc-h-sm); padding-block: 0; padding-left: var(--cc-s2); font-size: var(--cc-fs-sm); font-variant-numeric: tabular-nums; }
+.cydc-app .cydc-monitor-head .cydc-monitor-status { min-height: var(--cc-h-sm); margin-right: var(--cc-s1); }
+.cydc-app .cydc-monitor-status::before { content: ''; flex: none; width: 6px; height: 6px; margin-right: 2px; border-radius: 50%; background: var(--cc-mark-border); }
+.cydc-app .cydc-pill[data-tone="ok"] { color: var(--cc-ok-ink); border-color: color-mix(in srgb, var(--cc-ok) 50%, transparent); }
+.cydc-app .cydc-pill[data-tone="ok"]::before { background: var(--cc-ok); }
+.cydc-app .cydc-pill[data-tone="danger"] { color: var(--cc-danger-ink); border-color: color-mix(in srgb, var(--cc-danger) 50%, transparent); }
+.cydc-app .cydc-pill[data-tone="danger"]::before { background: var(--cc-danger); }
+.cydc-app .cydc-monitor-stamps { flex: none; gap: 6px; white-space: nowrap; }
+.cydc-app .cydc-monitor-stamps > .cydc-icon { display: none; }
+.cydc-app .cydc-monitor-search { position: relative; display: flex; flex: 1 1 80px; align-items: center; min-width: 64px; max-width: 260px; }
+.cydc-app .cydc-monitor-search > .cydc-icon { position: absolute; left: var(--cc-s2); width: 14px; height: 14px; color: var(--cc-muted); pointer-events: none; }
+.cydc-app .cydc-monitor-search .cydc-monitor-filter { width: 100%; min-width: 0; min-height: var(--cc-h-sm); height: var(--cc-h-sm); padding: 0 var(--cc-s2) 0 28px; font-size: var(--cc-fs-sm); }
+
+.cydc-app .cydc-monitor .cydc-monitor-notice { flex: none; margin: var(--cc-s2) var(--cc-s2) 0; padding: 6px var(--cc-s3); font-size: var(--cc-fs-sm); }
+.cydc-app .cydc-monitor.is-empty .cydc-monitor-lines { display: none; }
+.cydc-app .cydc-monitor .cydc-monitor-empty { flex: 1 1 auto; justify-content: safe center; gap: var(--cc-s1); min-height: 0; overflow: auto; padding: var(--cc-s2) var(--cc-s3); }
+.cydc-app .cydc-monitor-empty .cydc-empty-icon { flex: none; width: 28px; height: 28px; margin: 0; }
+.cydc-app .cydc-monitor-empty .cydc-empty-text { max-width: 80ch; }
+.cydc-app .cydc-monitor-empty .cydc-empty-icon .cydc-icon { width: 16px; height: 16px; }
+.cydc-app .cydc-monitor-empty .cydc-empty-actions { margin-top: var(--cc-s1); }
+/* under a notice the dock is low: the title and sentence keep the room */
+.cydc-app .cydc-monitor-notice:not([hidden]) ~ .cydc-monitor-empty .cydc-empty-icon { display: none; }
+
+.cydc-app .cydc-monitor-lines { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 6px 0; font-family: var(--cc-mono); font-size: var(--cc-fs-sm); line-height: 18px; background: var(--cc-mat-well-color); }
+.cydc-app .cydc-monitor-line { padding: 0 var(--cc-s3) 0 calc(var(--cc-s3) + 2ch); border-left: 2px solid transparent; white-space: pre-wrap; overflow-wrap: anywhere; text-indent: -2ch; }
+.cydc-app .cydc-monitor-line.is-error { border-left-color: var(--cc-danger); background: color-mix(in srgb, var(--cc-danger) 10%, transparent); color: var(--cc-danger-ink); }
+.cydc-app .cydc-monitor-line.is-warn { border-left-color: var(--cc-warn); background: color-mix(in srgb, var(--cc-warn) 9%, transparent); color: var(--cc-warn-ink); }
+.cydc-app .cydc-monitor-line.is-info { color: var(--cc-ok-ink); }
+.cydc-app .cydc-monitor-line.is-debug { color: var(--cc-muted); }
+.cydc-app .cydc-monitor-time { color: var(--cc-muted); }
+.cydc-app .cydc-monitor-line.is-backtrace { margin: var(--cc-s1) var(--cc-s2); padding: var(--cc-s2) var(--cc-s3); border: 1px solid color-mix(in srgb, var(--cc-warn) 50%, transparent); border-left: 3px solid var(--cc-warn); border-radius: var(--cc-radius-sm); background: color-mix(in srgb, var(--cc-warn) 8%, transparent); text-indent: 0; }
+.cydc-app .cydc-monitor-line .cydc-btn { min-height: 24px; margin-left: var(--cc-s2); vertical-align: middle; text-indent: 0; font-family: var(--cc-mat-label-font); }
+.cydc-app .cydc-monitor-line .cydc-btn .cydc-icon { width: 14px; height: 14px; }
+.cydc-app .cydc-monitor-frames { margin: var(--cc-s2) 0 0; padding-top: var(--cc-s2); border-top: 1px solid var(--cc-mat-divider); color: var(--cc-text); text-indent: 0; white-space: normal; }
+.cydc-app .cydc-monitor-frames ol { margin: 2px 0 0; padding-left: 24px; }
+.cydc-app .cydc-monitor-frames-head { margin: 0; color: var(--cc-muted); }
+.cydc-app .cydc-monitor-where { color: var(--cc-accent-ink); }
+
+/* labels leave before the bar would wrap; the names stay for screen readers and tooltips */
+@container cydcmon (max-width: 1100px) {
+    .cydc-app .cydc-monitor-group.is-output .cydc-btn { width: var(--cc-h-sm); padding: 0; }
+    .cydc-app .cydc-monitor-group.is-output .cydc-btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@container cydcmon (max-width: 900px) {
+    .cydc-app .cydc-monitor-group.is-connection .cydc-btn:not(.cydc-btn--primary) { width: var(--cc-h-sm); padding: 0; }
+    .cydc-app .cydc-monitor-group.is-connection .cydc-btn:not(.cydc-btn--primary) .cydc-btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .cydc-app .cydc-monitor-stamps > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .cydc-app .cydc-monitor-stamps > .cydc-icon { display: block; }
+}
+@container cydcmon (max-width: 640px) {
+    .cydc-app .cydc-monitor .cydc-monitor-head { gap: var(--cc-s1); }
+    .cydc-app .cydc-monitor-group.is-view, .cydc-app .cydc-monitor-group.is-output { padding-left: var(--cc-s1); }
+    .cydc-app .cydc-monitor-group.is-connection .cydc-btn--primary { width: var(--cc-h-sm); padding: 0; }
+    .cydc-app .cydc-monitor-group.is-connection .cydc-btn--primary .cydc-btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .cydc-app .cydc-monitor-head .cydc-monitor-status { justify-content: center; width: var(--cc-h-sm); margin: 0; padding: 0; gap: 0; font-size: 0; }
+    .cydc-app .cydc-monitor-head .cydc-monitor-status::before { width: 8px; height: 8px; margin: 0; }
+}
+@container cydcmon (max-width: 500px) {
+    .cydc-app .cydc-monitor .cydc-monitor-head { flex-wrap: wrap; }
+    .cydc-app .cydc-monitor-group.is-view { order: 3; flex: 1 1 100%; padding-left: 0; border-left: 0; }
+    .cydc-app .cydc-monitor-search { max-width: none; }
+    .cydc-app .cydc-monitor-group.is-output { margin-left: auto; }
+}
+
+/* ── devices ────────────────────────────────────────────────────────────────── */
+.cydc-app .cydc-devices { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cc-s3); min-width: 0; }
+.cydc-app .cydc-devices-url { display: flex; align-items: center; gap: var(--cc-s2); color: var(--cc-muted); font-size: var(--cc-fs-sm); overflow-wrap: anywhere; }
+.cydc-app .cydc-devices-url .cydc-icon { flex: none; width: 14px; height: 14px; }
+.cydc-app .cydc-device-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cc-s3); margin: 0; padding: 0; list-style: none; }
+.cydc-app .cydc-device-list > .cydc-loading { display: flex; align-items: center; justify-content: center; gap: var(--cc-s2); margin: 0; }
+.cydc-app .cydc-device { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cc-s3); padding: var(--cc-s3) var(--cc-s4) var(--cc-s4); border: 1px solid var(--cc-mat-card-border); border-radius: var(--cc-mat-card-radius); background: var(--cc-mat-card); box-shadow: var(--cc-mat-card-shadow); }
+.cydc-app .cydc-device-head { display: flex; align-items: center; gap: var(--cc-s3); min-width: 0; }
+.cydc-app .cydc-device-art { position: relative; display: inline-flex; flex: none; justify-content: center; width: 76px; }
+.cydc-app .cydc-device-art .cydc-device-mini { --cc-mini-size: 60px; }
+.cydc-app .cydc-device-art::after { content: ''; position: absolute; right: 0; bottom: -2px; width: 10px; height: 10px; border: 2px solid var(--cc-mat-card-color); border-radius: 50%; background: var(--cc-muted); }
+.cydc-app .cydc-device[data-online="yes"] .cydc-device-art::after { background: var(--cc-ok); }
+.cydc-app .cydc-device-ident { display: grid; flex: 1 1 0; gap: 2px; min-width: 0; }
+.cydc-app .cydc-device-title, .cydc-app .cydc-device-rename { display: flex; align-items: center; gap: var(--cc-s1); min-width: 0; }
+.cydc-app .cydc-device-rename .cydc-input { min-width: 0; max-width: 240px; }
+.cydc-app .cydc-device-rename .cydc-btn { flex: none; }
+.cydc-app .cydc-device-name { min-width: 0; font-size: var(--cc-fs-lg); font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
+.cydc-app .cydc-device-board { color: var(--cc-muted); font-size: var(--cc-fs-sm); line-height: 1.4; overflow-wrap: anywhere; }
+.cydc-app .cydc-device-state { flex: none; }
+.cydc-app .cydc-device-state[data-tone="off"]::before { background: var(--cc-muted); }
+.cydc-app .cydc-device-remove { flex: none; color: var(--cc-muted); }
+.cydc-app .cydc-device-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--cc-s3) var(--cc-s4); margin: 0; }
+.cydc-app .cydc-device-facts dd { font-variant-numeric: tabular-nums; }
+.cydc-app .cydc-device-error { display: flex; align-items: flex-start; gap: var(--cc-s3); padding: var(--cc-s3); border: 1px solid color-mix(in srgb, var(--cc-danger) 45%, transparent); border-radius: var(--cc-mat-card-radius); background: color-mix(in srgb, var(--cc-danger) 9%, var(--cc-mat-card-color)); font-size: var(--cc-fs-sm); line-height: 1.45; }
+.cydc-app .cydc-device-error > .cydc-icon { order: -1; flex: none; width: 16px; height: 16px; margin-top: 1px; color: var(--cc-danger-ink); }
+.cydc-app .cydc-device-error-body { display: grid; gap: var(--cc-s1); min-width: 0; overflow-wrap: anywhere; }
+.cydc-app .cydc-device-error-title { font-weight: 600; }
+.cydc-app .cydc-device-error-detail { color: var(--cc-muted); font-family: var(--cc-mono); font-size: var(--cc-fs-xs); }
+.cydc-app .cydc-device-error-next { color: var(--cc-muted); }
+.cydc-app .cydc-device-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-s2); padding-top: var(--cc-s3); border-top: 1px solid var(--cc-mat-divider); }
+.cydc-app .cydc-device-update { display: flex; flex: 1 1 280px; flex-wrap: wrap; align-items: center; gap: var(--cc-s1) var(--cc-s2); min-width: 0; font-size: var(--cc-fs-sm); }
+.cydc-app .cydc-device-update select.cydc-select { flex: 1 1 180px; width: auto; max-width: 320px; min-width: 0; font-size: var(--cc-fs-md); }
+.cydc-app .cydc-device-actions .cydc-btn { flex: none; min-height: var(--cc-h-lg); }
+.cydc-app .cydc-device-actions .cydc-btn--primary:disabled { border-color: var(--cc-mat-btn-border); background: var(--cc-mat-btn); box-shadow: none; color: var(--cc-mat-btn-text); }
+.cydc-app .cydc-device-waiting { flex: 1 0 100%; color: var(--cc-muted); font-size: var(--cc-fs-sm); }
+
+@container cydc-app (max-width: 560px) {
+    .cydc-app .cydc-device { padding: var(--cc-s3); }
+    .cydc-app .cydc-device-art { width: 56px; }
+    .cydc-app .cydc-device-art .cydc-device-mini { --cc-mini-size: 44px; }
+    .cydc-app .cydc-device-head { flex-wrap: wrap; row-gap: var(--cc-s1); }
+    .cydc-app .cydc-device-ident { flex-basis: 140px; }
+    .cydc-app .cydc-device-facts { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+    .cydc-app .cydc-device-actions .cydc-btn { flex: 1 0 100%; }
+    .cydc-app .cydc-device-update select.cydc-select { flex-basis: 100%; max-width: none; }
+    .cydc-app .cydc-device-remove { margin-left: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cydc-app .cydc-flash-wire, .cydc-app .cydc-flash-dot::after { animation: none; }
+}
+/* Forced colours: the tone tints vanish, so states keep a system colour and a disabled download link
+   reads as disabled. */
 @media (forced-colors: active) {
-    .cydc-app .cydc-device .cydc-tag[data-tone="ok"], .cydc-app .cydc-device .cydc-tag[data-tone="warning"] { outline: 1px solid CanvasText; outline-offset: -1px; }
-    .cydc-app .cydc-monitor-line.is-backtrace { border-left-color: Highlight; }
+    .cydc-app .cydc-device .cydc-pill { outline: 1px solid CanvasText; outline-offset: -1px; }
+    .cydc-app .cydc-monitor-line.is-backtrace, .cydc-app .cydc-monitor-line.is-error, .cydc-app .cydc-monitor-line.is-warn { border-left-color: Highlight; }
+    .cydc-app .cydc-flash-rail li + li::before { forced-color-adjust: none; background: CanvasText; }
+    .cydc-app .cydc-monitor-status::before, .cydc-app .cydc-device-state::before { forced-color-adjust: none; background: CanvasText; }
+    .cydc-app .cydc-flash-rail li.is-done .cydc-flash-dot { border-color: CanvasText; }
+    .cydc-app .cydc-flash-rail li.is-done .cydc-flash-dot::after { border-color: CanvasText; }
+    .cydc-app .cydc-flash-rail li.is-current .cydc-flash-dot { border-color: Highlight; }
+    .cydc-app .cydc-flash-rail li.is-current .cydc-flash-dot::after, .cydc-app .cydc-flash-rail li.is-failed .cydc-flash-dot::after { forced-color-adjust: none; background: Highlight; }
     .cydc-app .cydc-dialog-actions a.cydc-btn.is-disabled { color: GrayText; }
 }
 /* ==== CYD Creator flash, monitor and devices (plan 5) — end ================================ */
+
+/* Keyframes and the desktop-wide animation switch stand outside the section: they cannot start at .cydc-app. */
+@keyframes cydc-wire { to { stroke-dashoffset: -11; } }
+.desktop-body[data-animations="false"] .cydc-app .cydc-flash-wire { animation: none; }
+@keyframes cydc-step-pulse { 50% { opacity: 0.35; } }
+.desktop-body[data-animations="false"] .cydc-app .cydc-flash-dot::after { animation: none; }

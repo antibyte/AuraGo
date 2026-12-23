@@ -65,7 +65,9 @@ function fails(name, fn, text) {
 // ── geometry ──
 eq('clampZoom rounds and clamps', [G.clampZoom(0), G.clampZoom(2.4), G.clampZoom(9), G.clampZoom('x')], [1, 2, 4, 1]);
 eq('fitZoom picks the largest integer zoom', G.fitZoom({ w: 320, h: 240 }, { w: 1000, h: 800 }, 24), 2);
-eq('fitZoom never below 1', G.fitZoom({ w: 800, h: 480 }, { w: 300, h: 200 }, 24), 1);
+eq('fitZoom below 1x falls back to the 0.75 step', G.fitZoom({ w: 800, h: 480 }, { w: 300, h: 200 }, 24), 0.75);
+eq('fitZoom offers the 1.5 step between 1x and 2x', G.fitZoom({ w: 320, h: 240 }, { w: 500, h: 370 }, 0), 1.5);
+eq('manual zoom steps are 1-4 and leave 0.75/1.5 sensibly', [G.stepZoom(0.75, 1), G.stepZoom(1.5, 1), G.stepZoom(1.5, -1), G.stepZoom(1, -1), G.stepZoom(4, 1), G.stepZoom(3, -1)], [1, 2, 1, 1, 4, 2]);
 eq('fitZoom caps at 4', G.fitZoom({ w: 100, h: 100 }, { w: 2000, h: 2000 }, 0), 4);
 const board = caps.boards[0];
 eq('screenSize landscape', G.screenSize(board, 'landscape'), { w: 320, h: 240 });
@@ -616,7 +618,7 @@ const sbOut = (props, opts) => R.html(R.tree(specs.get('statusbar'), { type: 'st
 check('statusbar falls back to the screen title', sbOut({}, { screenTitle: 'Home' }).includes('>Home<') && sbOut({ title: 'Own' }, { screenTitle: 'Home' }).includes('>Own<'));
 const sbOff = sbOut({}, { settings: { wifi: 'off', statusbar_clock: false } });
 const sbOn = sbOut({}, { settings: { wifi: 'optional', statusbar_clock: true } });
-check('statusbar follows the Wi-Fi and clock settings', !sbOff.includes('12:34') && !sbOff.includes(R.SYMBOLS.wifi) && sbOn.includes('12:34') && sbOn.includes(R.SYMBOLS.wifi), sbOff + ' / ' + sbOn);
+check('statusbar follows the Wi-Fi and clock settings', !sbOff.includes('12:34') && !sbOff.includes('cydc-glyph') && sbOn.includes('12:34') && sbOn.includes('cydc-glyph'), sbOff + ' / ' + sbOn);
 const clearTheme = caps.themes.find(t => t.id === 'clear');
 const lblSquare = R.html(R.tree(specs.get('label'), { type: 'label', w: 80, h: 20, style: { bg_color: '#000000' } }, clearTheme, {}));
 const lblOwn = R.html(R.tree(specs.get('label'), { type: 'label', w: 80, h: 20, style: { bg_color: '#000000', radius: 5 } }, clearTheme, {}));
@@ -1386,7 +1388,7 @@ for (const file of ['cyd-creator-designer.js', 'cyd-creator-interact.js']) {
     const order = ['basic', 'input', 'display', 'structure', 'composite'];
     eq('every catalog widget has one entry, grouped in catalog order', types(), order.flatMap(g => caps.widgets.filter(s => s.group === g).map(s => s.type)));
     eq('GLYPHS covers every catalog type', caps.widgets.map(s => s.type).filter(type => !GLYPHS[type]), []);
-    eq('every entry shows its type\'s glyph', items().filter(el => textOf(glyphOf(el)) !== GLYPHS[el.dataset.ccPalette]).map(el => el.dataset.ccPalette), []);
+    eq('every entry shows its type\'s glyph', items().filter(el => glyphOf(el).dataset.ccGlyph !== GLYPHS[el.dataset.ccPalette]).map(el => el.dataset.ccPalette), []);
     eq('group headings are translated or fall back to the catalog group id', all(pal, el => el.tagName === 'H4').map(textOf), ['Grundlagen', 'input', 'display', 'structure', 'composite']);
     eq('every group is a role=group labelled like its heading', all(pal, el => el.attrs.class === 'cydc-palette-group').map(g => [g.attrs.role, g.attrs['aria-label']]), [['group', 'Grundlagen'], ['group', 'input'], ['group', 'display'], ['group', 'structure'], ['group', 'composite']]);
     eq('glyphs are hidden from assistive technology', items().filter(el => glyphOf(el).attrs['aria-hidden'] !== 'true').length, 0);
@@ -1542,7 +1544,7 @@ for (const file of ['cyd-creator-designer.js', 'cyd-creator-interact.js']) {
     const pal2 = host2.kids[0];
     eq('an unknown catalog group is listed after the known ones under its id', all(pal2, el => el.tagName === 'H4').map(textOf), ['Grundlagen'].concat(order.slice(1), ['extra']));
     const gizmo = all(pal2, el => el.dataset.ccPalette === 'gizmo')[0];
-    eq('its entry has the fallback glyph and its type as the name', gizmo && [textOf(glyphOf(gizmo)), nameOf(gizmo), gizmo.parent.parent.attrs['aria-label']], ['◆', 'gizmo', 'extra']);
+    eq('its entry has the fallback glyph and its type as the name', gizmo && [glyphOf(gizmo).dataset.ccGlyph, nameOf(gizmo), gizmo.parent.parent.attrs['aria-label']], ['w-unknown', 'gizmo', 'extra']);
     other.dispose();
     delete sandbox.window.I18N;
     P.designerCanvas = realCanvas;

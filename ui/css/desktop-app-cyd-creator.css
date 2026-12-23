@@ -130,7 +130,7 @@
     flex-direction: column;
     height: 100%;
     min-height: 0;
-    overflow: hidden;
+    overflow: clip; /* not hidden: a hidden frame still scrolls when a control in it takes the focus */
     color: var(--cc-text);
     background: var(--cc-mat-canvas);
     accent-color: var(--cc-accent);
@@ -336,7 +336,7 @@
     transition: background-color var(--cc-t-fast) var(--cc-ease), border-color var(--cc-t-fast) var(--cc-ease);
 }
 .cydc-app input[type="radio"] { border-radius: 50%; }
-.cydc-app input[type="checkbox"]::before, .cydc-app input[type="radio"]::before { content: ''; opacity: 0; transition: opacity var(--cc-t-fast) var(--cc-ease); }
+.cydc-app input[type="checkbox"]::before, .cydc-app input[type="radio"]::before { content: ''; opacity: 0; pointer-events: none; transition: opacity var(--cc-t-fast) var(--cc-ease); }
 .cydc-app input[type="checkbox"]::before { width: 5px; height: 9px; border: solid var(--cc-on-accent); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
 /* the dot is a border, so forced colours keep it */
 .cydc-app input[type="radio"]::before { width: 6px; height: 6px; border: 3px solid var(--cc-on-accent); border-radius: 50%; }
@@ -586,6 +586,8 @@
    one row in a standard dialog. */
 .cydc-app .cydc-dialog:where(:not(.cydc-dialog--wide):has(> .cydc-dialog-actions > :nth-child(3))) { width: min(600px, 100%); }
 .cydc-app .cydc-dialog-actions:has(> :nth-child(3)) > :first-child { margin-right: auto; }
+/* a borderless button at the start lines its icon up with the text above */
+.cydc-app .cydc-dialog-actions:has(> :nth-child(3)) > .cydc-btn--ghost:first-child { margin-left: calc(-1 * var(--cc-s4)); }
 
 /* ── narrow windows, touch ──────────────────────────────────────────────────── */
 @container cydc-app (max-width: 820px) {
@@ -598,7 +600,7 @@
     .cydc-app .cydc-dialog-body { padding-inline: var(--cc-s4); }
     .cydc-app .cydc-dialog-error { padding-inline: var(--cc-s4); }
     .cydc-app .cydc-dialog-actions { padding-inline: var(--cc-s4); }
-    .cydc-app .cydc-dialog-actions > .cydc-btn, .cydc-app .cydc-dialog-actions > .cydc-btn:first-child { flex: 1 1 auto; margin-right: 0; }
+    .cydc-app .cydc-dialog-actions > .cydc-btn, .cydc-app .cydc-dialog-actions:has(> :nth-child(n)) > .cydc-btn:first-child { flex: 1 1 auto; margin-inline: 0; }
 }
 @media (pointer: coarse) {
     .cydc-app { --cc-h-sm: 36px; --cc-h-md: 36px; --cc-h-lg: 40px; }

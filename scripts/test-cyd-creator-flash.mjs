@@ -488,7 +488,7 @@ mergedImage.set(partTable, 0x8000);
         return [result, notes.at(-1)];
     };
     eq('import: images over the asset budget name the limit', await refuse({ reason: 'asset', limit: 'asset_bytes', max: 16 * 1024 * 1024, path: 'assets/big.png' }),
-        [null, ['error', 'Images over 16.00 MiB.']]);
+        [null, ['error', 'Images over 16 MiB.']]);
     eq('import: too many source files use the src/app limit sentence', await refuse({ reason: 'app_files', limit: 64 }), [null, ['error', 'Too many source files.']]);
     eq('import: a letter-case clash names the path', await refuse({ reason: 'app_files', path: 'src/app/Lib/a.cpp', existing: 'src/app/lib' }),
         [null, ['error', 'Not an export. (src/app/Lib/a.cpp)']]);

@@ -254,8 +254,9 @@ func cydTargets(rule cydCSSRule, class string) bool {
 }
 
 // checkCYDDesignerStageMetrics pins the canvas geometry that fitZoom in cyd-creator-canvas.js
-// subtracts, in every rule of the section: the stage padding is PAD, the device frame's padding is
-// BEZEL, and the device label's margin-top + min-height is LABEL_H.
+// subtracts, in every rule of the section: the stage padding is PAD (a small stage may lower its
+// padding-block), the device frame's padding is
+// BEZEL on the long sides and BEZEL_SIDE on the short ones, and the device label's margin-top + min-height is LABEL_H.
 func checkCYDDesignerStageMetrics(t *testing.T, section string) {
 	t.Helper()
 	canvas := readDesktopAssetText(t, "js/desktop/apps/cyd-creator-canvas.js")
@@ -267,6 +268,7 @@ func checkCYDDesignerStageMetrics(t *testing.T, section string) {
 		return m[1]
 	}
 	rules := cydCSSRules(section)
+	long, short := constant("BEZEL")+"px", constant("BEZEL_SIDE")+"px"
 	for _, pin := range []struct{ constant, class string }{{"PAD", "cydc-canvas-stage"}, {"BEZEL", "cydc-device-frame"}} {
 		want := constant(pin.constant) + "px"
 		found := false
@@ -279,6 +281,20 @@ func checkCYDDesignerStageMetrics(t *testing.T, section string) {
 					continue
 				}
 				found = true
+				if pin.constant == "BEZEL" {
+					// the board is wider on its short sides: left and right, or top and bottom in portrait
+					if want = long + " " + short; strings.Contains(rule.selector, "portrait") {
+						want = short + " " + long
+					}
+				}
+				if pin.constant == "PAD" && d[0] == "padding-block" {
+					// a small stage may pad less than fitZoom subtracts (the fit stays on the safe side), never more
+					n, err := strconv.Atoi(strings.TrimSuffix(d[1], "px"))
+					if limit, _ := strconv.Atoi(constant("PAD")); err != nil || n < 0 || n > limit {
+						t.Errorf("%s { %s: %s } must be whole px up to %s (cyd-creator-canvas.js PAD, used by fitZoom)", rule.selector, d[0], d[1], want)
+					}
+					continue
+				}
 				if d[0] != "padding" || d[1] != want {
 					t.Errorf("%s { %s: %s } must be padding: %s (cyd-creator-canvas.js %s, used by fitZoom)", rule.selector, d[0], d[1], want, pin.constant)
 				}
