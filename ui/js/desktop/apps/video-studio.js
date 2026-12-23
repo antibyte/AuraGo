@@ -271,7 +271,7 @@
                 { label: tr(s, 'projectSettings', 'Project settings…'), action: () => openProjectSettings(s) },
                 { label: tr(s, 'allProjects', 'All projects…'), action: () => openProjectManager(s) },
                 { label: tr(s, 'save', 'Save'), action: () => saveProject(s) },
-                { label: tr(s, 'export', 'Export'), action: () => showExport(s) }
+                { label: tr(s, 'export', 'Export'), action: () => openExport(s) }
             ]
         }, {
             label: tr(s, 'edit', 'Edit'), items: [
@@ -494,7 +494,7 @@
     }
     // The export button is the tab of the export workspace: a second press goes back.
     function showExport(s) {
-        if (P.setWorkspace) P.setWorkspace(s, s.workspace === 'export' ? s.returnTo || 'edit' : 'export'); else openExport(s);
+        P.setWorkspace(s, s.workspace === 'export' ? s.returnTo || 'edit' : 'export');
     }
     // Auto keeps the long edge at most 1920 px so 4K projects stay fluid; full, half and quarter are explicit.
     function previewScale(s) {

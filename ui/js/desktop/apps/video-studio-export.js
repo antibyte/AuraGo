@@ -183,7 +183,7 @@
    ${row(label('exportAudioBitrate', 'Audio quality'), `<select data-export-audio-bitrate>${BITRATES.map(value => `<option value="${value}">${parseInt(value, 10)} kbit/s</option>`).join('')}</select>`)}
    <div class="vs-export-row"><span id="vs-export-scope-${id}">${label('exportRange', 'Range')}</span><div class="vs-segmented" role="group" aria-labelledby="vs-export-scope-${id}"><button type="button" data-export-scope="whole" aria-pressed="true">${label('exportWhole', 'Whole project')}</button><button type="button" data-export-scope="range" aria-pressed="false">${label('exportInToOut', 'In to out')}</button></div></div>
    ${row(label('exportFileName', 'File name'), '<span class="vs-search vs-name-field"><input type="text" data-export-name maxlength="80" spellcheck="false" enterkeyhint="done"><span data-export-extension>.mp4</span></span>')}
-   <label class="vs-export-row is-switch"><span>${label('exportLoudness', 'Normalise loudness')}<small>−14 LUFS</small></span><button type="button" class="vs-switch" role="switch" data-export-normalize aria-checked="false" aria-label="${label('exportLoudness', 'Normalise loudness')}, −14 LUFS"></button></label>
+   <label class="vs-export-row is-switch"><span>${label('exportLoudness', 'Normalize loudness')}<small>−14 LUFS</small></span><button type="button" class="vs-switch" role="switch" data-export-normalize aria-checked="false" aria-label="${label('exportLoudness', 'Normalize loudness')}, −14 LUFS"></button></label>
   </div>
  </div>
  <footer>
@@ -263,7 +263,7 @@
         const empty = tr(s, 'exportNeedsClip', 'Add a clip to the timeline before exporting.');
         button.disabled = blocked && !starting;
         button.setAttribute('aria-busy', String(starting));
-        text('start', starting ? tr(s, 'exportStarting', 'Starting …') : tr(s, 'startExport', 'Start export'));
+        text('start', starting ? tr(s, 'exportStarting', 'Starting…') : tr(s, 'startExport', 'Start export'));
         text('note', blocked && !starting ? (s.readonly || span.end > span.start && gate && gate.title === tr(s, 'export', 'Export') ? tr(s, 'cmdNotNow', 'Not possible right now') : empty)
             : reshaped ? fill(tr(s, 'exportReshapes', 'The start changes the project to {{size}}. Undo brings the old size back.'), { size: sizeText(sizeOf(s, form)) })
                 : tr(s, 'exportNote', 'The video is made on the server. Work can go on meanwhile.'));

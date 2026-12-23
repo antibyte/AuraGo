@@ -301,17 +301,11 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 	if !page.MustEval(`()=>!!document.querySelector('[data-export-form]')`).Bool() {
 		t.Fatalf("export action did not open: %s", page.MustEval(`()=>JSON.stringify({button:document.querySelector('[data-action="export"]')?.outerHTML,rect:document.querySelector('.vs-app').getBoundingClientRect().toJSON(),notice:document.querySelector('[data-notice]')?.textContent,readonly:window.VideoStudioApp.instances.get('fixture').readonly,epoch:window.VideoStudioApp.instances.get('fixture').projectEpoch,errors:window.fixtureErrors})`).Str())
 	}
-	if !page.MustEval(`()=>document.querySelector('.vs-modal').getBoundingClientRect().height>0`).Bool() {
-		t.Fatal("export dialog is not visible")
-	}
-	// A dialog makes the editor behind it inert, so Tab and Space cannot reach toolbar actions.
-	if !page.MustEval(`()=>document.querySelector('.vs-toolbar').inert&&document.querySelector('.vs-timeline-panel').inert&&!document.querySelector('[data-modal-host]').inert`).Bool() {
-		t.Fatal("editor behind the export dialog is still interactive")
+	// Export is a workspace: the form stands beside the picture, and the regions of the edit workspace leave the page.
+	if !page.MustEval(`()=>window.VideoStudioApp.instances.get('fixture').workspace==='export'&&document.querySelector('[data-export-form]').getBoundingClientRect().height>0&&!document.querySelector('[data-timeline]').getClientRects().length&&!document.querySelector('.vs-modal')`).Bool() {
+		t.Fatal("the export workspace is not visible")
 	}
 	page.MustEval(`()=>document.querySelector('[data-export-form] button[type="submit"]').click()`)
-	if !page.MustEval(`async()=>{await Promise.resolve();return !document.querySelector('.vs-toolbar').inert}`).Bool() {
-		t.Fatal("closing the export dialog left the editor inert")
-	}
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) && !page.MustEval(`()=>window.fixtureCalls.some(([method,path])=>method==='POST'&&path==='/api/desktop/video-studio/projects/p1/jobs')`).Bool() {
 		time.Sleep(25 * time.Millisecond)
@@ -354,14 +348,13 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 		const previous={conflict:window.fixtureConflict,confirm:window.fixtureConfirm};
 		window.fixtureConflict=false;window.fixtureConfirm=true;
 		try{
-			// Range export: both points set, so the dialog offers the range; the clip ends at frame 150, inside the points.
+			// Range export: both points set, so the workspace offers the range; the clip ends at frame 150, inside the points.
 			P.mutate(s,'in/out',project=>{project.in_point=30;project.out_point=90;});
 			document.querySelector('[data-action="export"]').click();
-			const scope=await until(()=>document.querySelector('[data-export-scope]'),'the export dialog did not offer the range');
-			if(scope.options.length!==2||!scope.options[1].textContent.includes('–'))throw new Error('the range option does not show its times: '+scope.innerHTML);
+			const scope=await until(()=>s.workspace==='export'&&document.querySelector('[data-export-scope="range"]:not(:disabled)'),'the export workspace did not offer the range');
 			if(P.exportName(s,{result:{range:{start:30,end:90}}})!=='Browser fixture (in-out).mp4'||P.exportName(s,{result:{}})!=='Browser fixture.mp4')throw new Error('the download name does not follow the range');
-			scope.value='range';scope.dispatchEvent(new Event('change',{bubbles:true}));
-			if(!document.querySelector('[data-export-form] .vs-facts').textContent.includes('(in-out).mp4'))throw new Error('the dialog facts did not follow the range');
+			scope.click();
+			await until(()=>document.querySelector('[data-export-name]').value.endsWith('(in-out)')&&document.querySelector('[data-export-extension]').textContent==='.mp4','the file name did not follow the range');
 			window.fixtureLastJobBody=null;
 			document.querySelector('[data-export-form] [type="submit"]').click();
 			await until(()=>window.fixtureLastJobBody,'the range export was not requested');
@@ -369,6 +362,7 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 			if(window.fixtureLastJobBody.kind!=='render'||!range||range.start!==30||range.end!==90)throw new Error('the render job did not carry the in/out range: '+JSON.stringify(window.fixtureLastJobBody));
 			// Render range exactly: the in/out range goes out as a range_render job bound to the saved ETag; the result opens
 			// in the preview mat, the A/B switch keeps the timeline frame, and Escape closes it and returns focus.
+			P.setWorkspace(s,'edit');
 			P.seekTo(s,0);
 			window.fixtureRangeBody=null;
 			document.querySelector('.vs-transport [data-action="range-render"]').click();

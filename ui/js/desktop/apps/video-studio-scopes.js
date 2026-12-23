@@ -32,7 +32,7 @@
     const LABELS = Object.freeze({
         histogram: ['scopeHistogram', 'Histogram', 'scopeHistogramLabel', 'Histogram of the preview: red, green, blue and luma (BT.709), dark on the left, bright on the right'],
         waveform: ['scopeWaveform', 'Waveform', 'scopeWaveformLabel', 'Waveform of the preview: luma (BT.709) of each column from left to right, 0 % at the bottom, 100 % at the top'],
-        vectorscope: ['scopeVectorscope', 'Vectorscope', 'scopeVectorscopeLabel', 'Vectorscope of the preview: colour as BT.709 Cb to the right and Cr upwards, with the skin-tone line']
+        vectorscope: ['scopeVectorscope', 'Vectorscope', 'scopeVectorscopeLabel', 'Vectorscope of the preview: color as BT.709 Cb to the right and Cr upwards, with the skin-tone line']
     });
     const now = () => (typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now());
     const sizeOf = kind => (kind === 'histogram' ? M().HISTOGRAM : kind === 'waveform' ? M().WAVEFORM : M().VECTORSCOPE);
