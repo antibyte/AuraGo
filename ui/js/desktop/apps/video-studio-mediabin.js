@@ -1,9 +1,9 @@
 (function () {
     'use strict';
 
-    // Media bin actions: folder dialogs, moving and renaming media, item and folder menus, removal (clips leave the
-    // timeline in one undo step, the media is deleted once the project is saved), the library selection, drops onto
-    // folders and the metadata the inspector shows. The folder model is window.VideoStudioFolders (DOM-free).
+    // Media bin actions: folder dialogs, moving and renaming media, the menus, removal (clips leave the timeline in one undo
+    // step, the media is deleted once the project is saved), the library selection, keys, skimming, drops onto folders and
+    // the metadata the inspector shows. The folder model is window.VideoStudioFolders (DOM-free).
     const P = window.VideoStudioParts;
     const { API, TERMINAL } = P;
     const E = () => window.VideoStudioEdit;
@@ -59,29 +59,24 @@
         if (!ok && reason && FOLDER_NOTICES[reason]) showNotice(s, FOLDER_NOTICES[reason][0], FOLDER_NOTICES[reason][1], true);
         return ok;
     }
-    // Marks the selected item(s) in the bin without redrawing it (a redraw between the two clicks of a double-click would
-    // replace the card under the pointer).
     function selectedAssetList(s) {
         const set = s.selectedAssets instanceof Set ? s.selectedAssets : null;
         if (set && set.size) return Array.from(set).filter(id => !!assetOf(s, id));
         return s.selectedAssetId && assetOf(s, s.selectedAssetId) ? [s.selectedAssetId] : [];
     }
-    function markLibrarySelection(s) {
-        const set = s.selectedAssets instanceof Set ? s.selectedAssets : null;
-        s.host.querySelectorAll('[data-assets] [data-asset-id]').forEach(card => {
-            const id = card.dataset.assetId;
-            card.classList.toggle('is-selected', id === s.selectedAssetId || !!(set && set.has(id)));
-        });
-    }
     // Selecting a library item shows its metadata in the inspector. Timeline clips are deselected so that the inspector
     // and the clip shortcuts (Delete, Ctrl+C) never act on clips the user no longer sees as selected.
     function selectLibraryAsset(s, id, event) {
         s.selectedAssets = s.selectedAssets instanceof Set ? s.selectedAssets : new Set();
+        if (id) P.roveTo(s, id);
         const hadMulti = s.selectedAssets.size > 1;
         if (!id) {
             s.selectedAssetId = '';
             s.selectedAssets.clear();
             s.lastAssetId = '';
+        } else if (event && event.keep) {
+            s.selectedAssetId = id;
+            s.lastAssetId = id;
         } else if (event && event.shiftKey && s.lastAssetId) {
             const visible = Array.from(s.host.querySelectorAll('[data-assets] [data-asset-id]')).map(el => el.dataset.assetId);
             const a = visible.indexOf(s.lastAssetId), b = visible.indexOf(id);
@@ -103,7 +98,7 @@
         }
         if (s.selectedAssetId && P.selectedIds(s).length) { setSelection(s, [], ''); renderTimeline(s); }
         else renderInspector(s);
-        markLibrarySelection(s);
+        P.markAssets(s);
         if (hadMulti || s.selectedAssets.size > 1) P.renderMediaBar(s);
     }
     function moveAssetsTo(s, ids, folder) {
@@ -301,30 +296,31 @@
         if (!ids.length) { showNotice(s, 'removeUnusedNone', 'Every media item is used.', false); return false; }
         return removeAssets(s, ids, true);
     }
-    // Item menu: open in the source monitor (also the keyboard way to open a source), rename, move, show its clips,
-    // create a preview proxy (videos), remove.
+    // Item menu: open in the source monitor, add, show its clips, rename, move, create a preview proxy (videos), remove.
     function openLibraryMenu(s, assetId, x, y) {
         const asset = assetOf(s, assetId);
         if (!asset) return null;
         if (!(s.selectedAssets instanceof Set && s.selectedAssets.size > 1 && s.selectedAssets.has(assetId))) selectLibraryAsset(s, assetId);
         const targetIds = s.selectedAssets instanceof Set && s.selectedAssets.size > 1 && s.selectedAssets.has(assetId) ? selectedAssetList(s) : [assetId];
-        const ro = !!s.readonly, clips = clipsOf(s.project, [assetId]).length + L().lutRefs(s.project, [assetId]).length;
+        const ro = !!s.readonly, lut = asset.kind === 'lut', clips = clipsOf(s.project, [assetId]).length + L().lutRefs(s.project, [assetId]).length;
         const items = [
-            { label: tr(s, 'openInSource', 'Open in source monitor'), icon: 'film', disabled: !asset.kind || asset.kind === 'lut', run: () => P.openSource(s, assetId) },
-            { label: tr(s, 'assetRename', 'Rename media'), icon: 'edit', disabled: ro, run: () => openRenameAsset(s, assetId) },
-            { label: tr(s, 'moveToFolder', 'Move to folder…'), icon: 'folder', disabled: ro, run: () => openMoveDialog(s, targetIds) },
-            { label: tr(s, 'showInTimeline', 'Show in timeline'), disabled: !clips, run: () => showInTimeline(s, assetId) },
-            // Media imported before proxies existed gets one on request; there is no automatic backfill.
-            ...(asset.kind === 'video' ? [{ label: tr(s, 'createProxy', 'Create preview proxy'), disabled: ro || ['queued', 'running', 'ready'].includes(P.proxyState(s, assetId)), run: () => P.queueProxy(s, assetId) }] : []),
+            { label: tr(s, 'openInSource', 'Open in source monitor'), icon: 'view', disabled: !asset.kind || lut, run: () => P.openSource(s, assetId) },
+            { label: lut ? tr(s, 'lutApplyToClip', 'Apply to the selected clip') : tr(s, 'addToTimeline', 'Add at the playhead'), icon: 'plus', shortcut: 'Enter', disabled: ro || !asset.kind, run: () => addToTimeline(s, targetIds) },
+            { label: tr(s, 'showInTimeline', 'Show in timeline'), icon: 'cursorIn', disabled: !clips, run: () => showInTimeline(s, assetId) },
             { separator: true },
-            { label: tr(s, 'removeMedia', 'Remove media…'), icon: 'trash', disabled: ro, run: () => removeAssets(s, targetIds, false) }
+            { label: tr(s, 'assetRename', 'Rename media'), icon: 'edit', shortcut: 'F2', disabled: ro, run: () => openRenameAsset(s, assetId) },
+            { label: tr(s, 'moveToFolder', 'Move to folder…'), icon: 'folder', disabled: ro, run: () => openMoveDialog(s, targetIds) },
+            // Media imported before proxies existed gets one on request; there is no automatic backfill.
+            ...(asset.kind === 'video' ? [{ label: tr(s, 'createProxy', 'Create preview proxy'), icon: 'video', disabled: ro || ['queued', 'running', 'ready'].includes(P.proxyState(s, assetId)), run: () => P.queueProxy(s, assetId) }] : []),
+            { separator: true },
+            { label: tr(s, 'removeMedia', 'Remove media…'), icon: 'trash', shortcut: 'Del', disabled: ro, run: () => removeAssets(s, targetIds, false) }
         ];
         return openMenu(s, x, y, items, tr(s, 'libraryMenu', 'Media actions'), () => s.q(`[data-assets] [data-asset-id="${CSS.escape(assetId)}"]`));
     }
     function openFolderMenu(s, path, x, y) {
         const ro = !!s.readonly;
         const items = [
-            { label: tr(s, 'openFolder', 'Open'), icon: 'folder', run: () => { s.mediaFolder = path; renderAssets(s); } },
+            { label: tr(s, 'openFolder', 'Open'), icon: 'folder', run: () => openFolder(s, path) },
             { label: tr(s, 'renameFolder', 'Rename folder'), icon: 'edit', disabled: ro, run: () => openFolderDialog(s, 'rename', path) },
             { separator: true },
             { label: tr(s, 'deleteFolder', 'Delete folder'), icon: 'trash', disabled: ro, run: () => deleteFolder(s, path) }
@@ -332,58 +328,240 @@
         return openMenu(s, x, y, items, tr(s, 'libraryMenu', 'Media actions'), () => s.q(`[data-assets] [data-folder="${CSS.escape(path)}"]`) || s.q(`[data-media-bar] [data-folder="${CSS.escape(path)}"]`));
     }
     function openBlankMediaMenu(s, x, y) {
-        const ro = !!s.readonly;
-        const items = [
-            { label: tr(s, 'newFolder', 'New folder'), icon: 'folder', disabled: ro, run: () => openFolderDialog(s, 'create') },
-            { label: tr(s, 'removeUnused', 'Remove unused media'), icon: 'trash', disabled: ro, run: () => removeUnused(s) }
+        const items = importItems(s).concat([{ label: tr(s, 'removeUnused', 'Remove unused media'), icon: 'trash', disabled: !!s.readonly, run: () => removeUnused(s) }]);
+        return openMenu(s, x, y, items, tr(s, 'libraryMenu', 'Media actions'), () => s.q('[data-media-foot] [data-action="new-folder"]') || s.q('[data-assets]'));
+    }
+    // The menus of the panel's head. The items run directly; data-* names them for tests and scripts.
+    function importItems(s) {
+        const ro = !!s.readonly || !s.project, reason = ro ? (s.readonly ? tr(s, 'readonly', 'Read-only mode prevents editing.') : tr(s, 'createProjectFirst', 'Create a project before importing media.')) : '';
+        const voice = !!(s.status && s.status.voiceover && s.status.voiceover.available);
+        return [
+            { label: tr(s, 'uploadFiles', 'Upload…'), icon: 'upload', attrs: 'data-import="upload"', disabled: ro, reason, run: () => s.q('[data-file-input]').click() },
+            { label: tr(s, 'importFromFiles', 'From files…'), icon: 'folder', attrs: 'data-import="browse"', disabled: ro, reason, run: () => P.importDesktopFile(s) },
+            ...(voice ? [{ label: tr(s, 'recordVoiceover', 'Create a voiceover…'), icon: 'mic', attrs: 'data-import="voiceover"', disabled: ro, reason, run: () => P.openVoiceover(s) }] : []),
+            { separator: true },
+            { label: tr(s, 'newFolder', 'New folder'), icon: 'folderNew', attrs: 'data-import="new-folder"', disabled: ro, reason, run: () => openFolderDialog(s, 'create') }
         ];
-        return openMenu(s, x, y, items, tr(s, 'libraryMenu', 'Media actions'), () => s.q('[data-media-bar] [data-action="new-folder"]') || s.q('[data-assets]'));
     }
-    // Opening a folder from the keyboard moves focus to the crumb of the open folder, since the activated tile is gone.
-    function openFolder(s, path) {
-        s.mediaFolder = path || '';
+    function openImportMenu(s, button) { return openMenu(s, 0, 0, importItems(s), tr(s, 'import', 'Import'), null, { anchor: button, side: 'end' }); }
+    function setFilter(s, kind) { s.filter = kind; renderAssets(s); }
+    function openFilterMenu(s, button) {
+        const items = P.mediaKinds(s).map(([kind, key, fallback]) => ({ label: tr(s, key, fallback), attrs: `data-filter="${kind}"`, checked: () => s.filter === kind, radio: true, run: () => setFilter(s, kind) }));
+        return openMenu(s, 0, 0, items, tr(s, 'filterMedia', 'Filter media'), null, { anchor: button, side: 'end' });
+    }
+    // The way round a column is read first: names from A, everything else from the newest, longest or largest.
+    const natural = key => (key === 'name' || key === 'codec' ? 'asc' : 'desc');
+    function setView(s, view) { s.mediaView = view === 'list' ? 'list' : 'grid'; writeMediaPrefs(s); renderAssets(s); }
+    function setSort(s, key, dir) { s.mediaSort = key; s.mediaSortDir = dir || natural(key); writeMediaPrefs(s); renderAssets(s); }
+    const SORTS = [['added', 'sortAdded', 'Last added'], ['name', 'colName', 'Name'], ['duration', 'colDuration', 'Duration'], ['usage', 'sortUsage', 'Use'], ['resolution', 'colResolution', 'Resolution'], ['size', 'colSize', 'Size']];
+    const MORE_SORTS = [['frame_rate', 'colFrameRate', 'Frame rate'], ['codec', 'colCodec', 'Codec']];
+    function openSortMenu(s, button) {
+        const view = (name, key, fallback) => ({ label: tr(s, key, fallback), attrs: `data-action="media-view" data-view="${name}"`, checked: () => (s.mediaView === 'list') === (name === 'list'), radio: true, run: () => setView(s, name) });
+        const sorts = SORTS.concat(MORE_SORTS.filter(item => item[0] === s.mediaSort));
+        const items = [
+            { title: tr(s, 'mediaView', 'View') }, view('grid', 'viewTiles', 'Tiles'), view('list', 'viewList', 'List'),
+            { title: tr(s, 'sortBy', 'Sort by') },
+            ...sorts.map(([key, name, fallback]) => ({ label: tr(s, name, fallback), attrs: `data-sort-by="${key}"`, checked: () => s.mediaSort === key, radio: true, run: () => { if (s.mediaSort !== key) setSort(s, key); } })),
+            { separator: true },
+            { label: tr(s, 'sortReverse', 'Reverse order'), attrs: 'data-sort-by="reverse"', checked: () => s.mediaSortDir !== natural(s.mediaSort), run: () => setSort(s, s.mediaSort, s.mediaSortDir === 'desc' ? 'asc' : 'desc') }
+        ];
+        return openMenu(s, 0, 0, items, tr(s, 'viewAndSort', 'View and sorting'), null, { anchor: button, side: 'end' });
+    }
+    function resetSearch(s) {
+        const field = s.q('[data-search]');
+        s.filter = 'all';
+        if (field) { field.value = ''; field.focus({ preventScroll: true }); }
         renderAssets(s);
-        if (!s.host.contains(document.activeElement)) s.q('[data-media-bar] [aria-current="page"]')?.focus({ preventScroll: true });
     }
-    // Clicks in the media bin and its bar. Returns true when the click was handled. Folder, sort, view and selection
-    // clicks only change what this viewer sees; the two editing buttons refuse in read-only mode, so the generic gate in
-    // handleClick explains it.
+    // Several items follow each other from the playhead on and are one undo step.
+    function addToTimeline(s, ids) {
+        const frame = s.frame, luts = ids.filter(id => (assetOf(s, id) || {}).kind === 'lut');
+        let done = 0;
+        luts.concat(ids.filter(id => !luts.includes(id))).forEach(id => { if (P.addAssetToTrack(s, id, '', frame)) done++; });
+        if (done > 1) { s.history.splice(s.history.length - done + 1, done - 1); P.renderToolbar(s); }
+        return done;
+    }
+    // Opening a folder from the keyboard moves focus to the crumb of the open folder, since the activated row is gone.
+    function openFolder(s, path) {
+        P.showFolder(s, path);
+        if (!s.host.contains(document.activeElement)) (s.q('[data-media-bar] [aria-current="page"]') || s.q('[data-assets] [tabindex="0"]'))?.focus({ preventScroll: true });
+    }
+    // Clicks in the media panel. Returns true when the click was handled. Folder, sort, view and selection clicks only
+    // change what this viewer sees; the editing buttons refuse in read-only mode, so the generic gate in handleClick
+    // explains it.
+    const EDITS = ['new-folder', 'remove-unused', 'media-batch-add', 'media-batch-move', 'media-batch-remove'];
     function handleMediaClick(s, event) {
         if (event.target.closest('[data-place-asset]')) return false;
-        const inBin = event.target.closest('[data-assets]'), inBar = event.target.closest('[data-media-bar]');
-        if (!inBin && !inBar) return false;
+        const panel = event.target.closest('.vs-media-panel'), inBin = event.target.closest('[data-media-scroll]');
+        if (!panel) return false;
+        const source = event.target.closest('[data-open-source]');
+        if (source) { P.openSource(s, source.dataset.openSource); return true; }
+        const button = event.target.closest('[data-action]'), action = button ? button.dataset.action : '';
+        if (action === 'import-menu') { openImportMenu(s, button); return true; }
+        if (action === 'media-filter') { openFilterMenu(s, button); return true; }
+        if (action === 'media-sort') { openSortMenu(s, button); return true; }
+        if (action === 'media-reset') { resetSearch(s); return true; }
         const folder = event.target.closest('[data-folder]');
         if (folder) { openFolder(s, folder.dataset.folder); return true; }
         const sort = event.target.closest('[data-media-sort]');
-        if (sort && inBin) {
-            const key = sort.dataset.mediaSort;
-            s.mediaSortDir = s.mediaSort === key && s.mediaSortDir === 'asc' ? 'desc' : 'asc';
-            s.mediaSort = key;
-            writeMediaPrefs(s);
-            renderAssets(s);
-            return true;
-        }
-        const view = event.target.closest('[data-action="media-view"]');
-        if (view) { s.mediaView = view.dataset.view === 'list' ? 'list' : 'grid'; writeMediaPrefs(s); renderAssets(s); return true; }
-        if (s.readonly && event.target.closest('[data-action="new-folder"], [data-action="remove-unused"], [data-action="media-batch-add"], [data-action="media-batch-move"], [data-action="media-batch-remove"]')) return false;
-        if (event.target.closest('[data-action="new-folder"]')) { openFolderDialog(s, 'create'); return true; }
-        if (event.target.closest('[data-action="remove-unused"]')) { removeUnused(s); return true; }
-        if (event.target.closest('[data-action="media-batch-clear"]')) { selectLibraryAsset(s, ''); return true; }
-        if (event.target.closest('[data-action="media-batch-move"]')) { const ids = selectedAssetList(s); if (ids.length) openMoveDialog(s, ids); return true; }
-        if (event.target.closest('[data-action="media-batch-remove"]')) { const ids = selectedAssetList(s); if (ids.length) removeAssets(s, ids, false); return true; }
-        if (event.target.closest('[data-action="media-batch-add"]')) {
-            selectedAssetList(s).forEach(id => P.addAssetToTrack(s, id, '', s.frame));
+        if (sort && inBin) { const key = sort.dataset.mediaSort; setSort(s, key, s.mediaSort === key && s.mediaSortDir === 'asc' ? 'desc' : 'asc'); return true; }
+        if (s.readonly && EDITS.includes(action)) return false;
+        if (action === 'new-folder') { openFolderDialog(s, 'create'); return true; }
+        if (action === 'remove-unused') { removeUnused(s); return true; }
+        if (action === 'media-batch-clear') { selectLibraryAsset(s, ''); return true; }
+        if (action.startsWith('media-batch-')) {
+            const ids = selectedAssetList(s);
+            if (!ids.length) return true;
+            if (action === 'media-batch-add') addToTimeline(s, ids);
+            else if (action === 'media-batch-move') openMoveDialog(s, ids);
+            else removeAssets(s, ids, false);
             return true;
         }
         const card = event.target.closest('[data-asset-id]');
         if (card && inBin) { selectLibraryAsset(s, card.dataset.assetId, event); return true; }
-        if (inBin && !event.target.closest('[data-upload-key]') && (s.selectedAssetId || (s.selectedAssets && s.selectedAssets.size))) { selectLibraryAsset(s, ''); return true; }
+        if (inBin && !button && !event.target.closest('[data-upload-key]') && (s.selectedAssetId || (s.selectedAssets && s.selectedAssets.size))) { selectLibraryAsset(s, ''); return true; }
         return false;
     }
+
+    /* ---- skimming: the picture of a tile follows the pointer */
+    // One canvas and one line move from tile to tile. They lie over the resting picture, so leaving uncovers it at once.
+    const skims = new WeakMap();
+    const secondsOf = (s, asset) => (Number(asset.duration_us) || 0) / 1e6 || (Number(asset.duration_frames) || 0) / window.VideoStudioTime.rate(s.project);
+    function endSkim(s) {
+        const skim = skims.get(s);
+        if (!skim || !skim.card) return;
+        cancelAnimationFrame(skim.raf);
+        skim.raf = 0; skim.card = null; skim.shown = '';
+        skim.canvas.remove(); skim.line.remove(); skim.wash.remove();
+    }
+    function drawSkim(s) {
+        const skim = skims.get(s);
+        skim.raf = 0;
+        if (!skim.card || !skim.card.isConnected) { endSkim(s); return; }
+        const asset = assetOf(s, skim.card.dataset.assetId), pic = skim.card.querySelector('.vs-tile-pic'), rect = pic.getBoundingClientRect(), wide = rect.width > skim.card.clientWidth * .7;
+        const inside = skim.x >= rect.left && skim.x <= rect.right && (wide || (skim.y >= rect.top && skim.y <= rect.bottom));
+        if (!asset || !inside) { endSkim(s); return; }
+        const at = Math.max(0, Math.min(.999, (skim.x - rect.left) / rect.width));
+        skim.line.style.left = (at * 100).toFixed(2) + '%';
+        skim.wash.style.transform = `scaleX(${at.toFixed(4)})`;
+        if (skim.line.parentNode !== pic) pic.append(skim.canvas, skim.wash, skim.line);
+        skim.wash.hidden = asset.kind !== 'audio';
+        const thumb = asset.kind === 'video' ? window.VideoStudioMedia.pickThumb(s.media.thumbs(asset), at * secondsOf(s, asset)) : null;
+        skim.canvas.hidden = !thumb && !skim.shown;
+        if (!thumb || skim.shown === thumb.url) return;
+        const img = imageOf(s, skim, asset, thumb.url);
+        if (!img.complete || !img.naturalWidth) return;
+        const ratio = Math.min(2, window.devicePixelRatio || 1), w = Math.round(rect.width * ratio), h = Math.round(rect.height * ratio), ctx = skim.canvas.getContext('2d');
+        if (skim.canvas.width !== w || skim.canvas.height !== h) { skim.canvas.width = w; skim.canvas.height = h; }
+        const whole = !!pic.querySelector('.vs-tile-img.is-whole'), scale = Math[whole ? 'min' : 'max'](w / img.naturalWidth, h / img.naturalHeight);
+        ctx.fillStyle = getComputedStyle(pic).backgroundColor;
+        ctx.fillRect(0, 0, w, h);
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, (w - img.naturalWidth * scale) / 2, (h - img.naturalHeight * scale) / 2, img.naturalWidth * scale, img.naturalHeight * scale);
+        skim.canvas.hidden = false;
+        skim.shown = thumb.url;
+    }
+    // All frames of the tile are read as soon as the pointer comes, so that moving on only draws.
+    function imageOf(s, skim, asset, url) {
+        if (skim.assetId !== asset.id) { skim.assetId = asset.id; skim.images = new Map(); }
+        s.media.thumbs(asset).forEach(thumb => {
+            if (skim.images.has(thumb.url)) return;
+            const img = new Image();
+            img.addEventListener('load', () => nextSkim(s), { once: true });
+            img.src = thumb.url;
+            skim.images.set(thumb.url, img);
+        });
+        return skim.images.get(url);
+    }
+    function nextSkim(s) { const skim = skims.get(s); if (skim && skim.card && !skim.raf) skim.raf = requestAnimationFrame(() => drawSkim(s)); }
+    function moveSkim(s, event) {
+        const card = event.pointerType === 'touch' || event.buttons || !event.target.closest ? null : event.target.closest('[data-asset-id]');
+        const asset = card && assetOf(s, card.dataset.assetId);
+        if (!asset || (asset.kind !== 'video' && asset.kind !== 'audio')) { endSkim(s); return; }
+        let skim = skims.get(s);
+        if (!skim) {
+            const make = (tag, name) => Object.assign(document.createElement(tag), { className: name });
+            skims.set(s, skim = { canvas: make('canvas', 'vs-skim-picture'), line: make('i', 'vs-tile-skim'), wash: make('i', 'vs-skim-wash'), images: new Map(), card: null, raf: 0, shown: '' });
+        }
+        if (skim.card !== card) { endSkim(s); skim.card = card; }
+        skim.x = event.clientX; skim.y = event.clientY;
+        nextSkim(s);
+    }
+    // After a render: the tile under the pointer may be a new element, and more frames may have arrived.
+    function refreshSkim(s) {
+        const skim = skims.get(s);
+        if (!skim || !skim.card) return;
+        if (!skim.card.isConnected) {
+            const next = s.q(`[data-assets] [data-asset-id="${CSS.escape(skim.card.dataset.assetId)}"]`);
+            endSkim(s);
+            if (!next) return;
+            skim.card = next;
+        }
+        nextSkim(s);
+    }
+
+    /* ---- keys, menus and drags */
+    // The arrow keys go from tile to tile and row to row, by their place on the screen.
+    function moveFocus(s, bin, from, key) {
+        const list = Array.from(bin.querySelectorAll('[data-asset-id], button[data-folder]')), index = list.indexOf(from), box = el => el.getBoundingClientRect();
+        let next = null;
+        if (key === 'Home') next = list[0];
+        else if (key === 'End') next = list[list.length - 1];
+        else if (key === 'ArrowLeft') next = list[index - 1];
+        else if (key === 'ArrowRight') next = list[index + 1];
+        else {
+            const down = key === 'ArrowDown', here = box(from), others = (down ? list.slice(index + 1) : list.slice(0, index).reverse()), first = others.find(el => (down ? box(el).top >= here.bottom - 4 : box(el).bottom <= here.top + 4));
+            const row = first ? others.filter(el => Math.abs(box(el).top - box(first).top) < 4) : [], off = el => Math.abs(box(el).left + box(el).width / 2 - here.left - here.width / 2);
+            next = row.sort((a, b) => off(a) - off(b))[0] || null;
+        }
+        if (!next) return;
+        if (next.dataset.assetId) P.roveTo(s, next.dataset.assetId);
+        next.focus({ preventScroll: true });
+        next.scrollIntoView({ block: 'nearest' });
+    }
+    function binKeys(s, bin, event) {
+        if (event.defaultPrevented || event.altKey) return;
+        const card = event.target.closest('[data-asset-id]'), stop = card || event.target.closest('button[data-folder]'), own = event.target === stop, command = event.ctrlKey || event.metaKey;
+        const take = () => { event.preventDefault(); event.stopPropagation(); };
+        if (!stop) return;
+        if (command) {
+            if (event.key.toLowerCase() !== 'a' || !own || event.shiftKey) return;
+            take();
+            s.selectedAssets = new Set(Array.from(bin.querySelectorAll('[data-asset-id]'), el => el.dataset.assetId));
+            selectLibraryAsset(s, card ? card.dataset.assetId : Array.from(s.selectedAssets)[0] || '', { keep: true });
+            return;
+        }
+        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) { take(); moveFocus(s, bin, stop, event.key); return; }
+        if (!card || !own) return;
+        if (event.key === 'Enter' && !s.readonly) {
+            const add = card.querySelector('[data-place-asset]');
+            if (!add || add.disabled) return;
+            take();
+            add.click();
+        } else if (event.key === 'F2' && !s.readonly) { take(); openRenameAsset(s, card.dataset.assetId); }
+        else if (event.key === 'Delete' && !s.readonly) {
+            take();
+            const ids = selectedAssetList(s);
+            removeAssets(s, ids.includes(card.dataset.assetId) ? ids : [card.dataset.assetId], false);
+        }
+    }
+    // What the pointer carries: the picture, and the number when a whole selection goes with it.
+    function dragPicture(s, event, card, count) {
+        const pic = card.querySelector('.vs-tile-pic');
+        if (!pic || !event.dataTransfer || !event.dataTransfer.setDragImage) return;
+        const ghost = document.createElement('div'), copy = pic.cloneNode(true);
+        ghost.className = 'vs-drag-ghost';
+        copy.querySelectorAll('canvas, .vs-tile-skim, .vs-skim-wash, .vs-tile-used, .vs-proxy-badge').forEach(el => el.remove());
+        ghost.append(copy);
+        if (count > 1) ghost.append(Object.assign(document.createElement('b'), { textContent: String(count) }));
+        (s.q('.vs-library') || s.app).append(ghost);
+        event.dataTransfer.setDragImage(ghost, 14, 14);
+        setTimeout(() => ghost.remove(), 0);
+    }
     // Context menus on items, folders and empty space (right-click, the context-menu key and Shift+F10), and drops of
-    // library items onto folder tiles, folder rows and breadcrumb crumbs.
+    // library items onto folder rows and breadcrumb crumbs.
     function wireMediaBin(s) {
-        const bin = s.q('[data-assets]'), bar = s.q('[data-media-bar]');
+        const bin = s.q('[data-assets]'), bar = s.q('[data-media-bar]'), scroller = s.q('[data-media-scroll]') || bin;
         if (!bin) return;
         const signal = s.abort.signal;
         const onContext = event => {
@@ -395,11 +573,12 @@
             // A keyboard-opened menu has no pointer position inside the target; it anchors below the target.
             const inside = event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
             const x = inside ? event.clientX : rect.left + Math.min(24, rect.width / 2), y = inside ? event.clientY : Math.min(rect.bottom, window.innerHeight - 8);
+            endSkim(s);
             if (card) openLibraryMenu(s, card.dataset.assetId, x, y);
             else if (folder && folder.dataset.folder) openFolderMenu(s, folder.dataset.folder, x, y);
             else openBlankMediaMenu(s, x, y);
         };
-        const targets = [bin, bar].filter(Boolean);
+        const targets = [scroller, bar].filter(Boolean);
         const assetDrag = event => {
             const types = Array.from(event.dataTransfer && event.dataTransfer.types || []);
             return types.includes(ASSET_TYPE) && !types.includes(PART_TYPE);
@@ -424,19 +603,22 @@
                 const assetId = event.dataTransfer.getData(ASSET_TYPE);
                 if (!assetId) return;
                 event.preventDefault();
-                moveAssetsTo(s, [assetId], folder.dataset.folder || '');
+                const chosen = selectedAssetList(s);
+                moveAssetsTo(s, chosen.includes(assetId) ? chosen : [assetId], folder.dataset.folder || '');
             }, { signal });
         });
         window.addEventListener('dragend', clearDrop, { signal });
-        bin.addEventListener('keydown', event => {
-            if (event.key !== 'Enter' || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || s.readonly) return;
-            if (event.target.closest('button')) return;
-            const card = event.target.closest('[data-asset-id]');
-            const add = card && card.querySelector('[data-place-asset]');
-            if (!add || add.disabled) return;
-            event.preventDefault();
-            add.click();
+        bin.addEventListener('dragstart', event => {
+            const card = event.target.closest && event.target.closest('[data-asset-id]');
+            if (!card) return;
+            endSkim(s);
+            const chosen = selectedAssetList(s);
+            dragPicture(s, event, card, chosen.includes(card.dataset.assetId) ? chosen.length : 1);
         }, { signal });
+        bin.addEventListener('keydown', event => binKeys(s, bin, event), { signal });
+        bin.addEventListener('focusin', event => { const card = event.target.closest('[data-asset-id]'); if (card) P.roveTo(s, card.dataset.assetId); }, { signal });
+        bin.addEventListener('pointermove', event => moveSkim(s, event), { signal, passive: true });
+        bin.addEventListener('pointerleave', () => endSkim(s), { signal });
     }
     // The selected library item's metadata rows for the inspector, or null while clips are selected or nothing is selected.
     function libraryAssetInfo(s) {
@@ -460,5 +642,12 @@
         };
     }
 
-    Object.assign(P, { folderEdit, selectLibraryAsset, moveAssetsTo, openFolderDialog, deleteFolder, openRenameAsset, openMoveDialog, showInTimeline, removeAssets, removeUnused, openLibraryMenu, openFolderMenu, openBlankMediaMenu, handleMediaClick, wireMediaBin, libraryAssetInfo });
+    const write = s => (s.readonly ? ['readonly', 'Read-only mode prevents editing.'] : !!s.project);
+    const show = s => { if (P.setLibraryOpen) P.setLibraryOpen(s, true); P.setTab(s, 'media'); };
+    (P.commands = P.commands || []).push(
+        ...[['grid', 'viewTiles', 'Tiles', 'grid'], ['list', 'viewList', 'List', 'list']].map(([view, key, english, icon]) => ({ id: 'media-view-' + view, group: 'library', icon, ws: 'edit', quiet: true, words: 'medien media ansicht view', enabled: s => !!s.project, label: s => tr(s, 'media', 'Media') + ': ' + tr(s, key, english), run: s => { show(s); setView(s, view); } })),
+        ...SORTS.map(([key, name, english]) => ({ id: 'media-sort-' + key, group: 'library', icon: 'sort', ws: 'edit', quiet: true, words: 'medien media sortieren sort order', enabled: s => !!s.project, label: s => tr(s, 'sortBy', 'Sort by') + ': ' + tr(s, name, english), run: s => { show(s); setSort(s, key); } })),
+        { id: 'media-select-all', group: 'library', icon: 'media', ws: 'edit', quiet: true, words: 'alle medien auswählen all', enabled: write, label: ['selectAllMedia', 'Select all media in this folder'], run: s => { show(s); const ids = Array.from(s.host.querySelectorAll('[data-assets] [data-asset-id]'), el => el.dataset.assetId); s.selectedAssets = new Set(ids); selectLibraryAsset(s, ids[0] || '', { keep: true }); } }
+    );
+    Object.assign(P, { folderEdit, selectLibraryAsset, moveAssetsTo, openFolderDialog, deleteFolder, openRenameAsset, openMoveDialog, showInTimeline, removeAssets, removeUnused, openLibraryMenu, openFolderMenu, openBlankMediaMenu, openImportMenu, openFilterMenu, openSortMenu, setMediaView: setView, setMediaSort: setSort, handleMediaClick, wireMediaBin, refreshSkim, libraryAssetInfo });
 })();
