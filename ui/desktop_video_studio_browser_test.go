@@ -348,6 +348,8 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 		const P=window.VideoStudioParts, s=window.VideoStudioApp.instances.get('fixture');
 		const until=async(test,message)=>{for(let i=0;i<150;i++){const value=test();if(value)return value;await new Promise(resolve=>setTimeout(resolve,20));}throw new Error(message+': '+JSON.stringify({calls:window.fixtureCalls.slice(-8),notice:document.querySelector('[data-notice]')?.textContent,errors:window.fixtureErrors}));};
 		const openManager=async()=>{if(document.querySelector('[data-project-popover]').hidden)document.querySelector('[data-action="project-menu"]').click();document.querySelector('[data-action="all-projects"]').click();await until(()=>document.querySelector('[data-manager] [data-manager-row]')||document.querySelector('[data-manager] .vs-hint'),'the project manager did not open');};
+		// The actions of a project stand in the menu of its card.
+		const manage=async(id,action)=>{document.querySelector('[data-project-more="'+id+'"]').click();(await until(()=>document.querySelector('.vs-context-menu [data-manager-'+action+'="'+id+'"]'),'the card menu has no entry for '+action)).click();};
 		const sizeCalls=()=>window.fixtureCalls.filter(([method,path])=>method==='GET'&&path==='/api/desktop/video-studio/projects?sizes=1').length;
 		const previous={conflict:window.fixtureConflict,confirm:window.fixtureConfirm};
 		window.fixtureConflict=false;window.fixtureConfirm=true;
@@ -416,7 +418,7 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 			// Project manager: it asks for the sizes, and duplicate sends the copy name as a duplicate job.
 			await openManager();
 			if(!sizeCalls())throw new Error('the project manager did not ask for the sizes');
-			document.querySelector('[data-manager-duplicate="p1"]').click();
+			await manage('p1','duplicate');
 			const copyName=await until(()=>document.querySelector('[data-duplicate-name]'),'the duplicate dialog did not open');
 			copyName.value='Browser copy';
 			window.fixtureLastJobBody=null;
@@ -428,6 +430,7 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 
 			// Versions: restore saves the editor first, then sends the saved ETag and loads the restored project.
 			await openManager();
+			await manage('p1','version-list');
 			await until(()=>document.querySelectorAll('[data-version-restore]').length===1,'the versions list did not show the fixture version');
 			document.querySelector('[data-version-restore]').click();
 			await until(()=>window.fixtureRestoreIfMatch,'restore was not requested');
@@ -437,7 +440,7 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 
 			// Delete: the confirm answers yes, the endpoint is called, and the editor shows the empty state.
 			await openManager();
-			document.querySelector('[data-manager-delete="p1"]').click();
+			await manage('p1','delete');
 			await until(()=>(window.fixtureDeleted||[]).length,'delete did not call the project endpoint');
 			if(!window.fixtureCalls.some(([method,path])=>method==='DELETE'&&path==='/api/desktop/video-studio/projects/p1'))throw new Error('delete did not call the project endpoint');
 			await until(()=>!s.project&&!s.projectId,'the deleted project stayed open');
