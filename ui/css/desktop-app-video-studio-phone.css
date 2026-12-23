@@ -42,7 +42,14 @@
     .vs-app .vs-sticker-host .sticker-picker-grid { grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); padding: 4px 16px 16px; }
 
     .vs-app .vs-inspector > .vs-insp-head { gap: 10px; padding-right: 4px; touch-action: none; }
-    .vs-app .vs-insp-actions > .vs-icon-button { width: 40px; height: 40px; }
+    .vs-app .vs-insp-actions > .vs-icon-button, .vs-app .vs-insp-actions > .vs-switch { width: 40px; height: 40px; }
+    .vs-app .vs-insp-tabs > button { min-width: 40px; }
+    .vs-app .vs-inspector .vs-look-load { height: 40px; }
+    /* Name, slider, value and one button for the keyframe; its neighbours are a tap on the marks in the timeline. */
+    .vs-app :is(.vs-inspector, .vs-deck-tone, .vs-deck-body) .vs-kf-line { grid-template-columns: 100px minmax(0, 1fr) 68px 40px; }
+    .vs-app :is(.vs-inspector, .vs-deck-tone, .vs-deck-body, .vs-look-amount) .vs-kf-tools { grid-template-columns: 40px; justify-content: end; }
+    .vs-app :is(.vs-inspector, .vs-deck-tone) .vs-kf-tools > .vs-kf-button:is([data-kf-action="key"], [data-kf-action="stopwatch"]) { grid-column: 1; margin: 0; }
+    .vs-app :is(.vs-inspector, .vs-deck-tone) .vs-kf-tools > .vs-kf-button:is([data-kf-action="prev"], [data-kf-action="next"]) { display: none; }
 
     /* ---------------------------------------------------------------------------------------- "More" */
     .vs-more-sheet { position: absolute; z-index: 40; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; max-height: calc(100cqh - var(--vs-top, var(--vs-header-h)) - var(--vs-shot-h) - var(--vs-transport-h)); border-top: 1px solid var(--vs-border); border-radius: 14px 14px 0 0; overflow: clip; background: var(--vs-card-flat); box-shadow: 0 -12px 40px rgba(0, 0, 0, .4); }
@@ -83,7 +90,7 @@
     .vs-looks > .vs-panel-head span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .vs-looks > .vs-panel-head h2, .vs-looks .vs-group-title, .vs-looks > .vs-look-amount:not(:has(.vs-kf-line)) { display: none; }
     .vs-looks > .vs-look-amount { grid-area: 2 / 1 / 3 / 3; padding: 0; }
-    .vs-app .vs-look-amount .vs-kf-line { grid-template-columns: 90px minmax(0, 1fr) 54px 32px; height: 40px; padding: 0 12px; }
+    .vs-app .vs-look-amount .vs-kf-line { grid-template-columns: 90px minmax(0, 1fr) 60px 40px; height: 40px; padding: 0 4px 0 12px; }
     .vs-app .vs-looks > .vs-panel-scroll { display: flex; gap: 8px; padding: 8px 12px 4px; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
     .vs-app .vs-looks .vs-look-grid { flex: none; display: flex; gap: 8px; padding: 3px 0; }
     .vs-app .vs-looks .vs-look-tile { flex: none; width: 104px; }
@@ -92,13 +99,21 @@
     .vs-app .vs-deck-grid { display: block; height: auto; overflow: visible; }
     .vs-app .vs-deck-wheels { justify-content: space-between; gap: 8px; padding: 0 16px 8px; }
     .vs-app .vs-grade-wheel { width: var(--vs-wheel); }
-    .vs-grade-wheel > header > small { display: none; }
+    /* Two taps on a wheel or its dial put it back. */
+    .vs-app .vs-grade-wheel > header > :is(small, .is-quiet) { display: none; }
+    .vs-grade-wheel > header { height: 40px; }
     .vs-grade-wheel > header > strong { flex: 1; }
+    .vs-app .vs-grade-wheel > header > .vs-kf-tools, .vs-app .vs-grade-wheel > header > .vs-kf-tools:not(.is-animated) { grid-template-columns: 40px; margin-right: -12px; }
+    .vs-app .vs-grade-wheel .vs-kf-tools > .vs-kf-button { grid-column: 1; margin: 0; }
+    .vs-app .vs-grade-wheel .vs-kf-tools > .vs-kf-button:is([data-kf-action="prev"], [data-kf-action="next"]) { display: none; }
     .vs-app .vs-dial-row { grid-template-columns: minmax(0, 1fr) 44px; height: 40px; }
     .vs-dial { height: 40px; }
     .vs-dial > canvas { height: 28px; }
     .vs-app :is(.vs-deck-tone, .vs-deck-stack) { border: 0; border-top: 1px solid var(--vs-border); }
-    .vs-app .vs-deck-tone .vs-kf-line { height: 40px; }
+    .vs-app .vs-deck-tone .vs-kf-line, .vs-app.vs-app .vs-deck input[type=range] { height: 40px; }
+    .vs-app :is(.vs-deck-tone, .vs-deck-stack) > header { height: 48px; }
+    .vs-app .vs-deck .vs-icon-button { width: 40px; height: 40px; }
+    .vs-app .vs-deck .vs-text-tabs button { min-width: 40px; height: 48px; }
     .vs-app .vs-deck-body { overflow: visible; }
     .vs-app[data-mode="colour"] .vs-scope-panel { order: 3; flex: none; display: flex; flex-direction: column; width: auto; }
     .vs-scope-panel > header { height: 48px; padding: 0 4px 0 16px; }
@@ -144,6 +159,17 @@
     .vs-app .vs-transport .vs-time-button { height: 40px; }
     .vs-app .vs-transport .vs-icon-button { width: 40px; height: 40px; }
     .vs-app .vs-transport-right [data-action]:not([data-action="add-marker"], [data-action="loop"]) { display: none; }
+
+    .vs-app .vs-monitor-tools .vs-icon-button { width: 40px; height: 40px; }
+    .vs-app .vs-monitor-tools .vs-before { height: 40px; }
+    /* The source monitor: marks and film above, its buttons below. */
+    .vs-app .vs-source-strip :is(.vs-icon-button, .vs-text-button) { height: 40px; }
+    .vs-app .vs-source-strip .vs-icon-button { width: 40px; }
+    .vs-app.vs-app .vs-source-strip input[type=range] { height: 40px; }
+    .vs-app .vs-source-bar { gap: 0; padding: 0 4px; }
+    .vs-app .vs-source-bar .vs-time-button { height: 40px; padding: 0 4px; }
+    .vs-app.vs-app .vs-source-bar :is(.vs-icon-button, .vs-button) { width: 40px; height: 40px; }
+    .vs-app .vs-source-bar .vs-source-edits { gap: 0; margin: 0; }
 
     /* The scopes of Edit: a strip under the picture. */
     .vs-app .vs-scopes { height: 128px; padding: 4px 8px 4px 4px; }
