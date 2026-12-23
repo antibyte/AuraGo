@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { createMaterialSets } from './sysworld-terrain-textures.js';
 import { createTerrainMaterial } from './sysworld-terrain-material.js';
 import { heightGrid } from './sysworld-terrain-cliffs.js';
 import { prepareIsland } from './sysworld-nature-build.js';
@@ -28,15 +27,15 @@ async function mapTexture(load, url) {
   return texture;
 }
 
-// textures: quality of the material sets alone (half size below 'medium'); prepare(input) may run the pure build
-// elsewhere (the island worker).
-export async function createTerrain({ renderer, load, quality = 'high', textures = quality, sea = null, prepare = prepareIsland }) {
+// materials: the shared sets (or their promise), owned by the caller; prepare(input) may run the pure build elsewhere
+// (the island worker).
+export async function createTerrain({ load, quality = 'high', materials, sea = null, prepare = prepareIsland }) {
   const started = performance.now();
   const meta = await load('island/terrain.json', 'json');
   const [bin, heightBytes, surface, masks, sets] = await Promise.all([
     load('island/terrain.bin', 'arrayBuffer'), load('island/height.bin', 'arrayBuffer'),
     mapTexture(load, 'island/surface.webp'), mapTexture(load, 'island/masks.webp'),
-    createMaterialSets({ renderer, load, quality: textures }),
+    materials,
   ]);
   const heights = new Uint16Array(heightBytes);
   // the worker gets its own copy of the heights; terrain.bin is not needed here afterwards
@@ -132,7 +131,6 @@ export async function createTerrain({ renderer, load, quality = 'high', textures
       chunks.forEach(mesh => mesh.geometry.dispose());
       boulders.dispose();
       far.dispose();
-      sets.dispose();
       for (const t of [noise, aux, surface, masks]) t.dispose();
       surface.image.close(); masks.image.close();
       material.dispose(); rockMaterial.dispose(); depthMaterial.dispose();

@@ -317,7 +317,7 @@ export function createTerrainMaterial({ sets, noise, surface, masks, aux, meta, 
   if (sea?.wetnessGLSL) material.defines.SW_WET = '';
   material.userData.world = true;
   const uniforms = {
-    swColor: { value: sets.color }, swDetail: { value: sets.detail }, swNoise: { value: noise },
+    ...sets.uniforms, swNoise: { value: noise },
     swSurface: { value: surface }, swMasks: { value: masks }, swAux: { value: aux },
     swXf: { value: new THREE.Vector3(meta.centre[0], meta.centre[1], 1 / meta.size) }, swTime: time, swAxes: { value: 3 },
   };

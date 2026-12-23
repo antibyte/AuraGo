@@ -2,7 +2,7 @@
 // objects, lights, picking and long-edge tessellation. The patch is global to the isolated renderer bundle; node
 // tests never install it, so landActive() keeps their plan-space culling untouched.
 import * as THREE from 'three';
-import { LAND_GLSL, landHeight, landScale, mapPoint, unmapPoint, XS, OUTER, STREET_IN, STREET_OUT, WALL_SM, WALL_MN, RAMP_SM, RAMP_MN } from './sysworld-land.js';
+import { LAND_GLSL, landHeight, landScale, mapPoint, XS, OUTER, STREET_IN, STREET_OUT, WALL_SM, WALL_MN, RAMP_SM, RAMP_MN } from './sysworld-land.js';
 
 let active = false;
 export const landActive = () => active;
@@ -193,43 +193,6 @@ export function landLight(light) {
     this.matrixWorld.setPosition(at);
   };
   return light;
-}
-
-// Picking that agrees with the picture: the straight world ray is a curve in plan space, so it is walked in short
-// chords through each object's world bounds and intersected with the plan-space meshes.
-const planRay = new THREE.Raycaster(), box = new THREE.Box3(), bounds = new THREE.Sphere(), hits = [];
-const a = new THREE.Vector3(), b = new THREE.Vector3(), STEP = 3;
-export function landRaycast(raycaster, objects) {
-  if (!active) return raycaster.intersectObjects(objects, true)[0] || null;
-  const ray = raycaster.ray;
-  let best = null;
-  planRay.layers.mask = raycaster.layers.mask;
-  for (const object of objects) {
-    mapSphere(box.setFromObject(object).getBoundingSphere(bounds));
-    const along = a.subVectors(bounds.center, ray.origin).dot(ray.direction);
-    const off = a.lengthSq() - along * along, r2 = bounds.radius * bounds.radius;
-    if (off > r2) continue;
-    const half = Math.sqrt(r2 - off), end = along + half;
-    let t = Math.max(0, along - half);
-    unmapPoint(ray.at(t, a));
-    for (; t < end && (!best || t < best.distance); t += STEP) {
-      unmapPoint(ray.at(t + STEP, b));
-      const length = a.distanceTo(b);
-      if (length > 1e-6) {
-        planRay.set(a, planRay.ray.direction.subVectors(b, a).divideScalar(length));
-        planRay.far = length;
-        hits.length = 0;
-        planRay.intersectObject(object, true, hits);
-        if (hits.length) {
-          const distance = t + STEP * hits[0].distance / length;
-          if (!best || distance < best.distance) best = { object: hits[0].object, distance };
-          break;
-        }
-      }
-      a.copy(b);
-    }
-  }
-  return best;
 }
 
 // Splits long edges so straight geometry can follow the bend and the ramps. The rule looks only at an edge's two

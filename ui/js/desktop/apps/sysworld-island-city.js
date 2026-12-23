@@ -12,7 +12,8 @@ import { PHASES } from './sysworld-phases.js';
 import { createMaterials } from './sysworld-materials.js';
 import { createKit } from './sysworld-kit.js';
 import { createCityGround } from './sysworld-city-ground.js';
-import { installLand, landRaycast, markUpright } from './sysworld-land-view.js';
+import { installLand, markUpright } from './sysworld-land-view.js';
+import { createColumns, pickColumns } from './sysworld-pick.js';
 import { mapPoint, landScale, landAngle } from './sysworld-land.js';
 import { districts, cityItems, boats, installIslandColliders, islandSolids, NO_SHADOW, SMALL } from './sysworld-island-city-layout.js';
 import { walkHeight } from './sysworld-island-city-walk.js';
@@ -34,7 +35,7 @@ export function createIslandCity({ renderer, scene, resourceURL, quality = 'high
   const group = new THREE.Group(), landmarks = new THREE.Group();
   group.name = 'sysworld-island-city'; landmarks.name = 'sysworld-landmarks';
   group.add(landmarks);
-  const handles = [], props = [], casters = [], owned = [], shown = new Map();
+  const handles = [], props = [], targets = [], owned = [], shown = new Map();
   let materials = null, kit = null, ground = null, plants = null, life = null, disposed = false;
   let phase = PHASES.day, tier = quality, high = false, wet = 0, frame = 0;
   const activity = new Map(), sun = new THREE.Vector3(), eye = new THREE.Vector3(), at = new THREE.Vector3();
@@ -88,7 +89,7 @@ export function createIslandCity({ renderer, scene, resourceURL, quality = 'high
     mesh.castShadow = true; mesh.receiveShadow = false;
     markUpright(mesh);
     owned.push(geometry, material);
-    casters.push(mesh);
+    targets.push({ district: district.id, columns: createColumns({ positions, index, x: district.x, z: district.z }) });
     group.add(mesh);
   }
 
@@ -309,11 +310,8 @@ export function createIslandCity({ renderer, scene, resourceURL, quality = 'high
     supports: walkHeight,
     // The district under the pointer: {district, distance} or null. `raycaster` is in world space.
     pick(raycaster) {
-      raycaster.layers.enableAll();   // the casters are kept off the camera's layers
-      const hit = landRaycast(raycaster, casters);
-      if (!hit) return null;
-      const d = districts.find(x => hit.object.name === 'sysworld-caster-' + x.asset);
-      return d ? { district: d.id, distance: hit.distance } : null;
+      const hit = pickColumns(raycaster.ray, targets);
+      return hit && { district: hit.target.district, distance: hit.distance };
     },
     stats() {
       return {

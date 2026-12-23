@@ -41,7 +41,7 @@ export function createCityGround({ materials, sets = null, kit, quality = 'high'
   blank.needsUpdate = true;
   const settings = plotSettings();
   const shared = {
-    swColor: { value: textures.color }, swDetail: { value: textures.detail }, swNoise: { value: noise }, swMap: { value: blank },
+    ...textures.uniforms, swNoise: { value: noise }, swMap: { value: blank },
     swWet: { value: 0 }, swTime: { value: 0 }, swSunLight: { value: new THREE.Vector3() }, swGlowUniform: { value: new THREE.Vector4() },
     swPlot: { value: settings.type }, swCentre: { value: settings.centre },
     swLamps: { value: Array.from({ length: LAMP_SLOTS }, () => new THREE.Vector3(0, -1e4, 0)) },

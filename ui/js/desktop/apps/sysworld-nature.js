@@ -6,6 +6,7 @@ import { createSky } from './sysworld-sky.js';
 import { createLight } from './sysworld-light.js';
 import { createPost } from './sysworld-post.js';
 import { createTerrain } from './sysworld-terrain.js';
+import { createMaterialSets } from './sysworld-terrain-textures.js';
 import { createSea } from './sysworld-sea.js';
 import { createWater } from './sysworld-water.js';
 import { createPlants, scatterIsland } from './sysworld-plants.js';
@@ -44,10 +45,18 @@ export function createNature({ renderer, scene, resourceURL, quality = 'high', r
   };
   const report = (stage, fraction) => onProgress?.(stage, fraction);
 
+  // The stone, sand and wood of the whole world outlive a change of quality: the city draws with them too.
+  let sets = null;
+  async function stones(q) {
+    if (sets) { const kept = await sets; await kept.use(q); return kept; }
+    sets = createMaterialSets({ renderer, load, quality: q });
+    return sets;
+  }
+
   async function createBase(q) {
     // files, worker and driver get their work first: they are busy while the sky is painted here
     const seaReady = prepareSeaTextures(renderer);
-    const land = createTerrain({ renderer, load, quality: q, textures: q === 'low' || q === 'medium' ? 'low' : q, prepare: input => jobs.run('island', input) });
+    const land = createTerrain({ load, quality: q, materials: stones(q === 'low' || q === 'medium' ? 'low' : q), prepare: input => jobs.run('island', input) });
     seaReady.catch(() => {}); land.catch(() => {});
     const sky = createSky({ renderer, quality: q, reduced });
     sky.setPhase(look, { instant: true });
@@ -294,6 +303,7 @@ export function createNature({ renderer, scene, resourceURL, quality = 'high', r
       }
       light?.group.removeFromParent();
       light?.dispose();
+      sets?.then(s => s.dispose(), () => {});
       scene.environment = null;
       parts = null;
     },

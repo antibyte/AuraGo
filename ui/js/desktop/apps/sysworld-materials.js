@@ -60,7 +60,7 @@ export async function createMaterials({ THREE, renderer, base = '', quality = 'h
   const rooms = { value: createRooms() };
 
   const shared = {
-    swColor: { value: sets.color }, swDetail: { value: sets.detail }, swNoise: { value: noise }, swTime: { value: 0 },
+    ...sets.uniforms, swNoise: { value: noise }, swTime: { value: 0 },
     swSunDir: { value: new THREE.Vector3(0, 1, 0) }, swSunLight: { value: new THREE.Vector3() }, swSky: { value: new THREE.Vector4() },
   };
   const noFade = { value: new THREE.Vector2() };

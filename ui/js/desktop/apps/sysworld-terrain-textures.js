@@ -59,24 +59,31 @@ async function picture(load, url, srgb) {
   return texture;
 }
 
+// One object for the life of the world: terrain, paving, walls and kit bind its `uniforms`, so a change of quality
+// (use()) swaps the arrays under all of them at once. Terrain and city must never keep a texture of their own.
 export async function createMaterialSets({ renderer, load, quality = 'high' }) {
-  const size = quality === 'low' ? 512 : 1024;
-  const anisotropy = Math.min(quality === 'low' ? 2 : 8, renderer.capabilities.getMaxAnisotropy());
-  const color = arrayTarget(size, true, anisotropy), detail = arrayTarget(size, false, anisotropy);
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const material = new THREE.RawShaderMaterial({
     glslVersion: THREE.GLSL3, vertexShader: VERTEX, fragmentShader: FRAGMENT, depthTest: false, depthWrite: false,
-    uniforms: { uColor: { value: null }, uHeight: { value: null }, uSize: { value: size }, uLod: { value: Math.log2(1024 / size) }, uRelief: { value: 0 }, uRough: { value: 0 }, uPass: { value: 0 } },
+    uniforms: { uColor: { value: null }, uHeight: { value: null }, uSize: { value: 1 }, uLod: { value: 0 }, uRelief: { value: 0 }, uRough: { value: 0 }, uPass: { value: 0 } },
   });
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
   const quad = new THREE.Mesh(geometry, material);
   quad.frustumCulled = false;
-  renderer.initRenderTarget(color);
-  renderer.initRenderTarget(detail);
-  let disposed = false;
+  const uniforms = { swColor: { value: null }, swDetail: { value: null } };
+  const sizeOf = q => (q === 'low' ? 512 : 1024);
+  let disposed = false, arrays = createArrays(quality);
 
-  async function fill(from, to) {
+  function createArrays(q) {
+    const size = sizeOf(q), anisotropy = Math.min(q === 'low' ? 2 : 8, renderer.capabilities.getMaxAnisotropy());
+    const color = arrayTarget(size, true, anisotropy), detail = arrayTarget(size, false, anisotropy);
+    renderer.initRenderTarget(color);
+    renderer.initRenderTarget(detail);
+    return { size, color, detail, dispose() { color.dispose(); detail.dispose(); } };
+  }
+
+  async function fill({ size, color, detail }, from, to) {
     const files = await Promise.all(SETS.slice(from, to).map(([name]) => Promise.all([
       picture(load, `island/tex/${name}-c.webp`, true), picture(load, `island/tex/${name}-h.webp`, false)])));
     if (!disposed) {
@@ -85,6 +92,7 @@ export async function createMaterialSets({ renderer, load, quality = 'high' }) {
       files.forEach(([c, h], i) => {
         const set = SETS[from + i], u = material.uniforms;
         u.uColor.value = c; u.uHeight.value = h; u.uRelief.value = set[2]; u.uRough.value = set[3];
+        u.uSize.value = size; u.uLod.value = Math.log2(1024 / size);
         for (const [pass, target] of [[0, color], [1, detail]]) {
           u.uPass.value = pass;
           // The mip chain of an array covers all layers, so it is built once, after the last one.
@@ -99,13 +107,31 @@ export async function createMaterialSets({ renderer, load, quality = 'high' }) {
     for (const pair of files) for (const texture of pair) { texture.image.close(); texture.dispose(); }
   }
 
-  await fill(0, TERRAIN_SETS);
-  const ready = fill(TERRAIN_SETS, SETS.length).catch(error => { console.warn('sysworld terrain: late material sets failed', error); });
+  function bind(next) {
+    arrays = next;
+    uniforms.swColor.value = next.color.texture;
+    uniforms.swDetail.value = next.detail.texture;
+  }
+
+  await fill(arrays, 0, TERRAIN_SETS);
+  bind(arrays);
+  const ready = fill(arrays, TERRAIN_SETS, SETS.length).catch(error => { console.warn('sysworld terrain: late material sets failed', error); });
 
   return {
-    color: color.texture, detail: detail.texture, layerIndex: LAYERS, tileMetres: TILE_METRES, ready, size,
-    bytes: Math.round(size * size * 4 * 4 / 3) * SETS.length * 2,
-    dispose() { disposed = true; color.dispose(); detail.dispose(); material.dispose(); geometry.dispose(); },
+    uniforms, layerIndex: LAYERS, tileMetres: TILE_METRES, ready,
+    get size() { return arrays.size; },
+    get bytes() { return Math.round(arrays.size * arrays.size * 4 * 4 / 3) * SETS.length * 2; },
+    // The arrays for another quality; calls must not overlap (nature runs one change at a time).
+    async use(q) {
+      await ready;
+      if (disposed || sizeOf(q) === arrays.size) return;
+      const old = arrays, next = createArrays(q);
+      try { await fill(next, 0, SETS.length); } catch (error) { next.dispose(); throw error; }
+      if (disposed) { next.dispose(); return; }
+      bind(next);
+      old.dispose();
+    },
+    dispose() { disposed = true; arrays.dispose(); material.dispose(); geometry.dispose(); },
   };
 }
 
