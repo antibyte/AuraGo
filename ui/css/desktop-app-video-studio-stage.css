@@ -105,6 +105,8 @@
 /* ---------------------------------------------------------------------------------------- transport */
 /* The time and the wheel left, the buttons in the middle of the viewer, the marks right. The middle stays the middle. */
 :is(.vs-transport, .vs-source-bar) { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; height: var(--vs-transport-h); padding: 0 8px; background: var(--vs-viewer-bar); }
+/* Without room for the marks the middle moves aside, before they could overlap. The source bar drops the words of its buttons instead (fitSourceBar). */
+.vs-transport { grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr); }
 .vs-transport-left { grid-column: 1; display: flex; align-items: center; gap: 12px; min-width: 0; }
 .vs-time { flex: none; display: flex; align-items: baseline; white-space: nowrap; }
 .vs-app :is(.vs-transport, .vs-source-bar) .vs-time-button { flex: none; display: block; width: auto; height: 36px; min-height: 0; padding: 0 8px; border: 0; border-radius: var(--vs-btn-radius); background: none; color: var(--vs-text); cursor: text; transition: background-color .12s; }
@@ -138,9 +140,8 @@
 .vs-source-mat > .vs-source-wave { border: 0 solid #3f9c92; color: #8fe0d4; }
 .vs-source-empty { max-width: 340px; margin: 0; padding: 0 16px; color: var(--vs-dark-text); text-align: center; text-wrap: balance; }
 .vs-source-ghost { position: fixed; left: -400px; top: 0; border-radius: 3px; }
-/* The strip: the whole item, with the marks and the playhead. The two parts to drag stand before it, the marks around it. The tab that folds the inspector
-   away reaches 28 px into the right end. */
-.vs-source-strip { flex: none; display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 32px 0 8px; background: var(--vs-stage); color: #eceef2; --vs-text: #eceef2; --vs-muted: var(--vs-dark-text); --vs-hover: rgba(255, 255, 255, .09); --vs-press: rgba(255, 255, 255, .16); }
+/* The strip: the whole item, with the marks and the playhead. The two parts to drag stand before it, the marks around it. */
+.vs-source-strip { flex: none; display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 8px; background: var(--vs-stage); color: #eceef2; --vs-text: #eceef2; --vs-muted: var(--vs-dark-text); --vs-hover: rgba(255, 255, 255, .09); --vs-press: rgba(255, 255, 255, .16); }
 .vs-source-handles { flex: none; display: flex; }
 .vs-app .vs-source-handle { color: var(--vs-dark-text); cursor: grab; }
 .vs-app .vs-source-handle:disabled { cursor: default; }
@@ -166,7 +167,7 @@
    scrolls sideways. The figures give way together before the column scrolls. */
 .vs-scopes-dock { flex: none; display: flex; min-width: 0; min-height: 0; }
 .vs-scopes { display: flex; flex-direction: column; gap: 8px; width: 228px; min-height: 0; padding: 8px 12px 8px 0; --vs-text: #eceef2; --vs-muted: var(--vs-dark-text); --vs-control: rgba(255, 255, 255, .08); --vs-hover: rgba(255, 255, 255, .09); }
-.vs-app .vs-scopes-bar { grid-auto-flow: column; grid-auto-columns: auto; align-self: stretch; height: 28px; }
+.vs-app .vs-scopes-bar { flex: none; grid-auto-flow: column; grid-auto-columns: auto; align-self: stretch; height: 28px; }
 .vs-app .vs-scopes-bar button { padding: 0 2px; font-size: var(--vs-fs-xs); text-align: center; }
 .vs-scopes-tiles { flex: 1; display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow: hidden auto; scrollbar-width: none; --ring: 2px; }
 .vs-scope { --gutter: 26px; position: relative; flex: 0 1 auto; display: flex; flex-direction: column; min-height: 0; margin: 0; padding-left: var(--gutter); color: var(--vs-dark-text); font-size: var(--vs-fs-xs); line-height: 16px; }

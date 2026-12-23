@@ -474,9 +474,6 @@
 .vs-modal :is(.vs-field, .vs-field-row) + .vs-check { margin-top: 8px; }
 .vs-field-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 .vs-settings-row { gap: 12px; }
-/* The scopes switch stands upright. */
-.vs-app .vs-scopes-bar { flex: none; grid-auto-flow: row; align-self: center; height: auto; }
-.vs-app .vs-scopes-bar button { text-align: left; }
 @container vs-app (max-width: 920px) { .vs-format select { max-width: 132px; } }
 
 /* ---------------------------------------------------------------------------------------- fingers, high contrast, reduced motion */

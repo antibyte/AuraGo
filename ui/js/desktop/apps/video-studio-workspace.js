@@ -173,23 +173,6 @@
         return buttons.find(button => isPhone(s) ? button.matches('[data-sheet-button]') : button.matches(isNarrow(s) ? '.vs-drawer-button' : '.vs-edge-tab')) || buttons[0] || null;
     }
     const actions = (s, action) => s.app.querySelectorAll(`[data-action="${action}"]`);
-    // The view menu of the monitor bar, until the viewer brings its own (a P.onClick entry before this one, or P.openViewMenu).
-    function openViewMenu(s, button) {
-        if (P.openViewMenu) { P.openViewMenu(s, button); return; }
-        const box = button.getBoundingClientRect(), scopes = s.q('[data-action="scopes"]'), range = s.q('[data-action="range-render"]');
-        P.openMenu(s, box.left, box.bottom + 4, [
-            { label: tr(s, 'safeGuides', 'Safe area & center guides'), icon: 'guides', checked: !!s.safeGuides, run: () => toggleGuides(s) },
-            { label: tr(s, 'scopes', 'Scopes'), icon: 'scopes', checked: !!(s.scopes && s.scopes.open), disabled: !scopes, run: () => scopes.click() },
-            { separator: true },
-            { label: tr(s, 'exportCompositeFrame', 'Export current frame (PNG)'), icon: 'frameOut', disabled: !range || range.disabled || !P.exportCompositeFrame, run: () => P.exportCompositeFrame(s) }
-        ], tr(s, 'mediaView', 'View'), () => button);
-    }
-    function toggleGuides(s) {
-        s.safeGuides = !s.safeGuides;
-        const guides = s.q('[data-stage-guides]');
-        if (guides) guides.hidden = !s.safeGuides;
-        actions(s, 'safe-guides').forEach(item => item.setAttribute('aria-pressed', String(!!s.safeGuides)));
-    }
     function onClick(s, event) {
         const tab = event.target.closest('[data-workspace]');
         if (tab) { setWorkspace(s, tab.dataset.workspace); return true; }
@@ -198,7 +181,7 @@
         else if (action === 'back-to-project') setWorkspace(s, s.returnTo && s.returnTo !== 'start' ? s.returnTo : 'edit');
         else if (action === 'inspector-size') { s.view.inspHalf = !s.view.inspHalf; saveView(s); syncPanels(s); fit(s); }
         else if (action === 'project-versions') P.openVersions(s);
-        else if (action === 'view-menu') openViewMenu(s, button);
+        else if (action === 'view-menu') P.openViewMenu(s, button);
         else if (action === 'linked') { s.view.linked = !s.view.linked; saveView(s); actions(s, 'linked').forEach(item => item.setAttribute('aria-pressed', String(s.view.linked))); }
         else if (action === 'monitor-mute') { s.muted = !s.muted; if (s.preview && s.preview.setMuted) s.preview.setMuted(s.muted); actions(s, 'monitor-mute').forEach(item => item.setAttribute('aria-pressed', String(s.muted))); }
         else if (action === 'duplicate-project') { if (!P.refuse(s)) P.openDuplicateProject(s, s.projectId); }
@@ -648,5 +631,5 @@
         s.abort.signal.addEventListener('abort', () => observer.disconnect(), { once: true });
     }
 
-    Object.assign(P, { readView, saveView, unlinked, whenFree, WORKSPACES, inWorkspace, setWorkspace, syncWorkspace, inspectorToggle, syncInert, syncPanels, syncDrawer, setLibraryOpen, setInspectorOpen, fit, wireResize, POPOVERS, togglePopover, closePopovers, closePopoversOutside, renderProjectPopover, renameProject, drawPoster, paintPoster, openVersions, toggleGuides });
+    Object.assign(P, { readView, saveView, unlinked, whenFree, WORKSPACES, inWorkspace, setWorkspace, syncWorkspace, inspectorToggle, syncInert, syncPanels, syncDrawer, setLibraryOpen, setInspectorOpen, fit, wireResize, POPOVERS, togglePopover, closePopovers, closePopoversOutside, renderProjectPopover, renameProject, drawPoster, paintPoster, openVersions });
 })();

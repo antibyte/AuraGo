@@ -301,15 +301,15 @@
 .vs-hide-library .vs-split[data-split="library"], .vs-hide-inspector .vs-split[data-split="inspector"] { cursor: default; }
 .vs-hide-library .vs-split[data-split="library"]::before, .vs-hide-library .vs-split[data-split="library"]::after, .vs-hide-inspector .vs-split[data-split="inspector"]::before, .vs-hide-inspector .vs-split[data-split="inspector"]::after { opacity: 0; }
 /* The tab lies on the dark picture area in every theme. */
-.vs-app .vs-split .vs-edge-tab { position: absolute; z-index: 1; top: 50%; display: grid; place-items: center; width: 28px; height: 56px; min-height: 0; margin-top: -28px; padding: 0; border: 0; background: none; box-shadow: none; color: #d9dbe0; opacity: 0; transition: opacity .14s; }
+.vs-app .vs-split .vs-edge-tab { position: absolute; z-index: 1; top: 50%; display: grid; place-items: center; width: 28px; height: 56px; min-height: 0; margin-top: -28px; padding: 0; border: 0; background: none; box-shadow: none; color: #d9dbe0; opacity: 0; pointer-events: none; transition: opacity .14s; }
 .vs-app .vs-edge-tab::before { content: ""; position: absolute; top: 4px; bottom: 4px; width: 16px; background: #26282d; }
 .vs-app .vs-edge-tab .vs-icon { position: relative; }
 .vs-app .vs-split[data-split="library"] .vs-edge-tab { left: 5px; justify-items: start; }
 .vs-split[data-split="library"] .vs-edge-tab::before { left: 0; border-radius: 0 6px 6px 0; }
 .vs-app .vs-split[data-split="inspector"] .vs-edge-tab { right: 5px; justify-items: end; }
 .vs-split[data-split="inspector"] .vs-edge-tab::before { right: 0; border-radius: 6px 0 0 6px; }
-.vs-app .vs-split:hover .vs-edge-tab, .vs-app .vs-split .vs-edge-tab:focus-visible, .vs-app.vs-hide-library .vs-split[data-split="library"] .vs-edge-tab, .vs-app.vs-hide-inspector .vs-split[data-split="inspector"] .vs-edge-tab { opacity: 1; }
-.vs-app .vs-split.is-dragging .vs-edge-tab { opacity: 0; }
+.vs-app .vs-split:hover .vs-edge-tab, .vs-app .vs-split .vs-edge-tab:focus-visible, .vs-app.vs-hide-library .vs-split[data-split="library"] .vs-edge-tab, .vs-app.vs-hide-inspector .vs-split[data-split="inspector"] .vs-edge-tab { opacity: 1; pointer-events: auto; }
+.vs-app .vs-split.is-dragging .vs-edge-tab { opacity: 0; pointer-events: none; }
 .vs-app .vs-split .vs-edge-tab:hover { color: #fff; }
 .vs-app .vs-edge-tab:hover::before { background: #3a3d44; }
 .vs-hide-library .vs-split[data-split="library"] .vs-icon, .vs-hide-inspector .vs-split[data-split="inspector"] .vs-icon { transform: scaleX(-1); }

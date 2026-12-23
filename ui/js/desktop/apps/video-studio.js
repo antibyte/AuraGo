@@ -522,7 +522,7 @@
         T().render(s.q('[data-timeline]'), s.timelineOptions);
         P.syncTransport(s);
         renderJobs(s);
-        s.q('[data-transport-time]').textContent = '/ ' + I().formatTime(projectDuration(s), s.project);
+        s.q('[data-transport-time]').textContent = I().formatTime(projectDuration(s), s.project);
         if (s.readonly) s.q('.vs-import').setAttribute('aria-disabled', 'true'); else s.q('.vs-import').removeAttribute('aria-disabled');
         s.app.querySelectorAll('[data-action="upload"],[data-action="browse"],[data-action="add-title"],[data-action="open-voiceover"],[data-sticker]').forEach(control => { control.disabled = s.readonly; });
         const voiceButton = s.q('[data-action="open-voiceover"]');
@@ -782,7 +782,6 @@
         else if (action === 'step-forward') s.preview.pause(), s.preview.seek(s.frame + 1);
         else if (action === 'seek-start') s.preview.pause(), s.preview.seek(0), T().revealFrame(s.q('[data-timeline]'), s, 0);
         else if (action === 'seek-end') { const end = projectDuration(s); s.preview.pause(); s.preview.seek(end); T().revealFrame(s.q('[data-timeline]'), s, end); }
-        else if (action === 'fullscreen') { const mat = s.q('.vs-preview-mat'); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (mat && mat.requestFullscreen) mat.requestFullscreen().catch(() => {}); }
         else if (action === 'export') showExport(s);
         else if (action === 'export-frame' && P.exportCompositeFrame) P.exportCompositeFrame(s);
         else if (action === 'safe-guides') P.toggleGuides(s);
