@@ -31,6 +31,8 @@
     :is(.vs-sheet-head, .vs-more-head) > strong { min-width: 0; overflow: hidden; color: var(--vs-head-color); font: 600 var(--vs-fs-xl)/24px var(--vs-head-font); letter-spacing: var(--vs-head-track); text-overflow: ellipsis; text-transform: var(--vs-head-case); white-space: nowrap; }
     .vs-library .vs-panel-head { justify-content: flex-end; padding: 0 48px 0 16px; touch-action: none; }
     .vs-library .vs-rail, .vs-library .vs-panel-head h2 { display: none; }
+    /* The add button always shows, so the list has room for the name only without these two columns. */
+    .vs-bin:not([data-sort="frame_rate"]) [data-column="frame_rate"], .vs-bin:not([data-sort="codec"]) [data-column="codec"] { display: none; }
     .vs-app .vs-library .vs-panel-search { padding: 0 12px 8px 16px; }
     .vs-app .vs-library .vs-panel-search .vs-search { height: 40px; }
     .vs-app .vs-library .vs-panel-scroll { padding: 4px 16px 16px; }
