@@ -156,7 +156,7 @@
 .vs-plan-track:empty { display: none; }
 .vs-plan-track:empty + .vs-plan-facts { margin-top: 0; }
 /* 14 px to look at, 28 px to press. */
-.vs-app .vs-plan-track button { flex: 0 1 auto; min-width: 20px; height: 28px; padding: 0; overflow: hidden; border: solid transparent; border-width: 7px 0; border-radius: 2px / 9px; background: var(--vs-on); background-clip: padding-box; color: var(--vs-muted); font-size: var(--vs-fs-xs); font-weight: 600; line-height: 14px; text-align: center; --ring: -5px; }
+.vs-app .vs-plan-track button { flex: 0 1 auto; min-width: 20px; height: 28px; padding: 0; overflow: hidden; border: solid transparent; border-width: 7px 0; border-radius: 2px / 9px; background: var(--vs-on); background-clip: padding-box; color: color-mix(in srgb, var(--vs-text) 60%, var(--vs-muted)); font-size: var(--vs-fs-xs); font-weight: 600; line-height: 14px; text-align: center; --ring: -5px; }
 .vs-app .vs-plan-track button:hover { background: var(--vs-press); background-clip: padding-box; color: var(--vs-text); }
 .vs-app .vs-plan-track button[aria-pressed="true"] { background: var(--vs-text); background-clip: padding-box; color: var(--vs-bg); }
 .vs-plan-facts { display: flex; align-items: center; gap: 12px; min-height: 16px; margin-top: 5px; color: var(--vs-muted); font-size: var(--vs-fs-sm); line-height: 16px; white-space: nowrap; }
