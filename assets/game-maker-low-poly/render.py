@@ -1,97 +1,88 @@
-"""Render the exported GLBs, not the authoring meshes. Blender CLI, MIT."""
+"""Render catalog previews from the exported GLBs, not the authoring meshes (Blender CLI, MIT).
+
+    blender -b --factory-startup --python render.py -- [--only a,b] [--out draft] [--size 512]
+
+Writes previews/<id>.webp and records its hash in the manifest of the same pack.
+"""
 from pathlib import Path
 import argparse
+import hashlib
 import json
 import sys
-import bpy
-from mathutils import Vector
+sys.dont_write_bytecode = True
 
-ROOT=Path(__file__).resolve().parents[2]
-OUT=ROOT/'internal/gamemaker/asset_packs/aurago-low-poly'
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import studio
 
+ROOT = HERE.parents[1]
+OUT = ROOT/'internal/gamemaker/asset_packs/aurago-low-poly'
+SIZE = 512
 
-def look(obj,target):
-    obj.rotation_euler=(Vector(target)-obj.location).to_track_quat('-Z','Y').to_euler()
-
-
-def render(asset,size=384):
-    # Hidden custom bone shapes are not selected by select_all and otherwise
-    # contaminate every later model's bounds. This process owns the whole scene.
-    for obj in list(bpy.data.objects):bpy.data.objects.remove(obj,do_unlink=True)
-    bpy.ops.outliner.orphans_purge(do_recursive=True)
-    scene=bpy.context.scene
-    scene.render.engine='CYCLES';scene.cycles.samples=12;scene.cycles.use_denoising=True
-    scene.cycles.max_bounces=3
-    # Small thumbnails spend more time compiling GPU kernels than tracing.
-    scene.cycles.device='CPU'
-    scene.view_settings.view_transform='AgX'
-    scene.view_settings.look='AgX - Medium High Contrast';scene.view_settings.exposure=-.5
-    scene.render.resolution_x=scene.render.resolution_y=size
-    scene.render.resolution_percentage=100
-    scene.render.image_settings.file_format='WEBP';scene.render.image_settings.quality=86
-    scene.render.film_transparent=False
-    if not scene.world:scene.world=bpy.data.worlds.new('Studio')
-    scene.world.use_nodes=True
-    bg=scene.world.node_tree.nodes.get('Background')
-    bg.inputs['Color'].default_value=(.19,.23,.26,1);bg.inputs['Strength'].default_value=.55
-    bpy.ops.import_scene.gltf(filepath=str(OUT/asset['lods'][0]['file']))
-    bpy.context.view_layer.update()
-    # Blender's glTF importer creates a hidden Icosphere as a bone display shape.
-    # Frame the actual silhouette. Box corners include unused space around sails,
-    # tails and wings, and bind-pose bounds miss animated limbs.
-    depsgraph=bpy.context.evaluated_depsgraph_get()
-    coordinates=[]
-    for obj in scene.objects:
-        if obj.type!='MESH' or not obj.name.startswith(asset['id']+'__'):
-            continue
-        evaluated=obj.evaluated_get(depsgraph)
-        coordinates.extend(evaluated.matrix_world @ v.co for v in evaluated.data.vertices)
-    low=Vector(tuple(min(v[i] for v in coordinates) for i in range(3)))
-    high=Vector(tuple(max(v[i] for v in coordinates) for i in range(3)))
-    center=(low+high)/2;extent=max(high-low)
-    bpy.ops.mesh.primitive_plane_add(size=200*extent,location=(0,0,low.z-.0005*extent))
-    ground=bpy.context.object;mat=bpy.data.materials.new('Backdrop')
-    mat.use_nodes=True
-    mat.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].default_value=(.048,.074,.102,1)
-    ground.data.materials.append(mat)
-    for name,offset,power,color in [('Key',(-3,-4,6),550,(1,.87,.69)),('Fill',(4,-1,3),280,(.67,.83,1)),('Rim',(0,4,4),650,(1,.92,.74))]:
-        light=bpy.data.lights.new(name,'AREA');light.energy=power*extent**2;light.color=color;light.shape='DISK';light.size=extent*3
-        obj=bpy.data.objects.new(name,light);scene.collection.objects.link(obj);obj.location=center+Vector(offset)*extent;look(obj,center)
-    camera=bpy.data.cameras.new('Camera');camera.type='ORTHO';camera.ortho_scale=extent*1.55
-    obj=bpy.data.objects.new('Camera',camera);scene.collection.objects.link(obj)
-    direction={
-        'ships': (2.6,-1.55,1.22), 'animals': (2.35,-1.85,.94),
-        'aircraft': (2.25,-2,1.6), 'submarines': (2.3,-1.7,1),
-        'fps': (2.4,-1.5,1.25), 'road': (2,-2.4,1.26),
-        'people': (1,-2.8,.74), 'humans': (1,-2.8,.74),
-        'landscape': (1.45,-2,2.1),
-    }.get(asset['category'],(1.45,-2.3,1.25))
-    if asset['id'] in ('architecture-stairs','architecture-ramp','harbor-stairs','harbor-ramp','architecture-room','architecture-roof-slope','landscape-road-ramp'):
-        direction=(1.75,2.4,1.6)
-    obj.location=center+Vector(direction)*extent;look(obj,center)
-    rotation=obj.rotation_euler.to_matrix()
-    span=[]
-    for axis in (rotation.col[0],rotation.col[1]):
-        values=[axis.dot(v-center) for v in coordinates]
-        obj.location+=axis*((max(values)+min(values))*.5)
-        span.append(max(values)-min(values))
-    camera.ortho_scale=max(span)*1.17
-    scene.camera=obj
-    target=OUT/asset['preview'];target.parent.mkdir(parents=True,exist_ok=True)
-    scene.render.filepath=str(target)
-    bpy.ops.render.render(write_still=True)
-    print('POLY_PREVIEW',asset['id'],target.stat().st_size,flush=True)
+# Camera directions (model to camera, Blender axes) per category.
+DIRECTIONS = {
+    'ships': (2.6, -1.55, 1.22), 'animals': (2.35, -1.85, .94),
+    'aircraft': (2.25, -2, 1.6), 'submarines': (2.3, -1.7, 1),
+    'fps': (2.4, -1.5, 1.25), 'road': (2, -2.4, 1.26),
+    'people': (1, -2.8, .74), 'humans': (1, -2.8, .74),
+    'landscape': (1.45, -2, 2.1),
+}
+# Assets whose interesting side faces backwards.
+FROM_BEHIND = ('architecture-stairs', 'architecture-ramp', 'harbor-stairs', 'harbor-ramp',
+               'architecture-room', 'architecture-roof-slope', 'landscape-road-ramp')
 
 
-if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--only');parser.add_argument('--size',type=int,default=384)
-    options=parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
-    selected=set(options.only.split(',')) if options.only else None
-    manifest=json.loads((OUT/'manifest.json').read_text())
+def direction(asset):
+    if asset['id'] in FROM_BEHIND:
+        return (1.75, 2.4, 1.6)
+    return DIRECTIONS.get(asset['category'], (1.45, -2.3, 1.25))
+
+
+def render(asset, size=SIZE):
+    studio.reset(size, samples=16)
+    model = studio.Model(OUT/asset['lods'][0]['file'])
+    studio.ground(model.points)
+    # Frame the evaluated silhouette: box corners would include empty space
+    # around sails, tails and wings.
+    studio.frame(model.points, direction(asset), 1.1)
+    target = OUT/asset['preview']
+    studio.save(studio.shoot(), target, quality=88)
+    print('POLY_PREVIEW', asset['id'], target.stat().st_size, flush=True)
+
+
+def run(out, only=None, size=SIZE, compact=False):
+    """Render the selected assets of one pack folder and update its manifest."""
+    global OUT
+    OUT = Path(out).resolve()
+    path = OUT/'manifest.json'
+    manifest = json.loads(path.read_text(encoding='utf-8'))
+    unknown = (only or set()) - {a['id'] for a in manifest['assets']}
+    assert not unknown, f'not in the manifest: {sorted(unknown)}'
     for asset in manifest['assets']:
-        if not selected or asset['id'] in selected:
-            render(asset,options.size)
-            import hashlib
-            data=(OUT/asset['preview']).read_bytes()
-            asset['preview_file']=dict(file=asset['preview'],bytes=len(data),sha256=hashlib.sha256(data).hexdigest())
-    (OUT/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf-8')
+        if only and asset['id'] not in only:
+            continue
+        render(asset, size)
+        record(path, asset, compact)
+
+
+def record(path, asset, compact):
+    """Store one preview hash at once, so an interrupted or chunked run keeps it."""
+    data = (OUT/asset['preview']).read_bytes()
+    manifest = json.loads(path.read_text(encoding='utf-8'))
+    entry = next(a for a in manifest['assets'] if a['id'] == asset['id'])
+    entry['preview_file'] = dict(file=asset['preview'], bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
+    text = (json.dumps(manifest, separators=(',', ':')) if compact else json.dumps(manifest, indent=2)) + '\n'
+    path.write_text(text, encoding='utf-8', newline='\n')
+
+
+def arguments(default_out, compact=False):
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--only')
+    parser.add_argument('--out')
+    parser.add_argument('--size', type=int, default=SIZE)
+    options = parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
+    run(options.out or default_out, set(options.only.split(',')) if options.only else None, options.size, compact)
+
+
+if __name__ == '__main__':
+    arguments(OUT)

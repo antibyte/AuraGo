@@ -20,7 +20,38 @@
     }
 
     const DESKTOP_APP_ASSETS = {
-        kaggle: { styles: appStyles('/css/desktop-app-kaggle.css'), scripts: ['/js/vendor/purify.min.js', '/js/desktop/apps/kaggle-notebook.js', '/js/desktop/apps/kaggle.js'] },
+        kaggle: {
+            styles: appStyles('/css/desktop-app-kaggle.css', '/css/desktop-app-kaggle-browse.css', '/css/desktop-app-kaggle-item.css', '/css/desktop-app-kaggle-work.css', '/css/desktop-app-kaggle-notebook.css'),
+            scripts: [
+                '/js/vendor/purify.min.js',
+                '/js/vendor/markdown-it.min.js',
+                '/js/desktop/apps/kaggle/covers.js',
+                '/js/desktop/apps/kaggle/kit.js',
+                '/js/desktop/apps/kaggle/kit-ui.js',
+                '/js/desktop/apps/kaggle/kit-hub.js',
+                '/js/desktop/apps/kaggle/jobs.js',
+                '/js/desktop/apps/kaggle/jobs-page.js',
+                '/js/desktop/apps/kaggle/cards.js',
+                '/js/desktop/apps/kaggle/home.js',
+                '/js/desktop/apps/kaggle/browse.js',
+                '/js/desktop/apps/kaggle/item-frame.js',
+                '/js/desktop/apps/kaggle/item.js',
+                '/js/desktop/apps/kaggle/talk.js',
+                '/js/desktop/apps/kaggle/submit.js',
+                '/js/desktop/apps/kaggle/benchmark.js',
+                '/js/desktop/apps/kaggle/competition.js',
+                '/js/desktop/apps/kaggle/transfers.js',
+                '/js/desktop/apps/kaggle/project-files.js',
+                '/js/desktop/apps/kaggle/projects.js',
+                '/js/desktop/apps/kaggle/console.js',
+                '/js/desktop/apps/kaggle/notebook-model.js',
+                '/js/desktop/apps/kaggle/notebook-output.js',
+                '/js/desktop/apps/kaggle/notebook-cell.js',
+                '/js/desktop/apps/kaggle/notebook-page.js',
+                '/js/desktop/apps/kaggle-notebook.js',
+                '/js/desktop/apps/kaggle.js'
+            ]
+        },
         qr: { styles: ['/css/desktop-qr.css'], scripts: ['/js/desktop/shared/qr-dialog.js'] },
         findit: {
             styles: appStyles('/css/desktop-app-findit.css'),
@@ -30,7 +61,7 @@
             styles: appStyles('/css/desktop-app-ecalc.css'),
             scripts: ['/js/desktop/apps/ecalc/ecalc-expr.js', '/js/desktop/apps/ecalc/ecalc-units.js', '/js/desktop/apps/ecalc/ecalc-eseries.js', '/js/desktop/apps/ecalc/ecalc-solve.js', '/js/desktop/apps/ecalc/ecalc-tables.js', '/js/desktop/apps/ecalc/ecalc-codes.js', '/js/desktop/apps/ecalc/ecalc-typeset.js', '/js/desktop/apps/ecalc/ecalc-symbols.js', '/js/desktop/apps/ecalc/ecalc-chart.js', '/js/desktop/apps/ecalc/ecalc-schematics-basics.js', '/js/desktop/apps/ecalc/ecalc-schematics-digital.js', '/js/desktop/apps/ecalc/ecalc-schematics-drives.js', '/js/desktop/apps/ecalc/ecalc-schematics-filters.js', '/js/desktop/apps/ecalc/ecalc-schematics-opamps.js', '/js/desktop/apps/ecalc/ecalc-schematics-passive.js', '/js/desktop/apps/ecalc/ecalc-schematics-power.js', '/js/desktop/apps/ecalc/ecalc-schematics-rf.js', '/js/desktop/apps/ecalc/ecalc-schematics-semiconductors.js', '/js/desktop/apps/ecalc/ecalc-schematics-sensors.js', '/js/desktop/apps/ecalc/ecalc-schematics-timers.js', '/js/desktop/apps/ecalc/ecalc-schematics-wiring.js', '/js/desktop/apps/ecalc/ecalc-store.js', '/js/desktop/apps/ecalc/ecalc-calc-page.js', '/js/desktop/apps/ecalc/ecalc-table-page.js', '/js/desktop/apps/ecalc/ecalc-materials.js', '/js/desktop/apps/ecalc/ecalc-code-draw.js', '/js/desktop/apps/ecalc/ecalc-code-page.js', '/js/desktop/apps/ecalc/ecalc-pinout-draw.js', '/js/desktop/apps/ecalc/ecalc-pinout-page.js', '/js/desktop/apps/ecalc/ecalc-shell.js', '/js/desktop/apps/ecalc/ecalc.js']
         },
-        wasbas: { styles: appStyles('/css/desktop-app-wasbas.css', '/css/wasbas-forms.css', '/css/desktop-app-wasbas-designer.css'), scripts: ['/js/desktop/apps/wasbas/wasbas-lang.js', '/js/desktop/apps/wasbas/wasbas-editor.js', '/js/desktop/apps/wasbas/wasbas-check.js', '/js/desktop/apps/wasbas/wasbas-devices.js', '/js/desktop/apps/wasbas/wasbas-models.js', '/js/desktop/apps/wasbas/wasbas-run.js', '/js/desktop/apps/wasbas/wasbas-project.js', '/js/desktop/apps/wasbas/wasbas-console.js', '/js/desktop/apps/wasbas/wasbas-examples.js', '/js/desktop/apps/wasbas/wasbas-layout.js', '/js/desktop/apps/wasbas/wasbas-library.js', '/js/desktop/apps/wasbas/wasbas-commands.js', '/js/desktop/apps/wasbas/wasbas-agent.js', '/js/desktop/apps/wasbas/wasbas-export.js', '/js/wasbas/runtime/gui.js', '/js/desktop/apps/wasbas/wasbas-form-source.js', '/js/desktop/apps/wasbas/wasbas-designer.js', '/js/desktop/apps/wasbas/wasbas.js'] },
+        wasbas: { styles: appStyles('/css/desktop-app-wasbas.css', '/css/wasbas-forms.css', '/css/desktop-app-wasbas-designer.css'), scripts: ['/js/desktop/apps/wasbas/wasbas-lang.js', '/js/desktop/apps/wasbas/wasbas-editor.js', '/js/desktop/apps/wasbas/wasbas-check.js', '/js/desktop/apps/wasbas/wasbas-devices.js', '/js/desktop/apps/wasbas/wasbas-models.js', '/js/desktop/apps/wasbas/wasbas-run.js', '/js/desktop/apps/wasbas/wasbas-project.js', '/js/desktop/apps/wasbas/wasbas-console.js', '/js/desktop/apps/wasbas/wasbas-examples.js', '/js/desktop/apps/wasbas/wasbas-layout.js', '/js/desktop/apps/wasbas/wasbas-library.js', '/js/desktop/apps/wasbas/wasbas-commands.js', '/js/desktop/apps/wasbas/wasbas-agent.js', '/js/desktop/apps/wasbas/wasbas-export.js', '/js/wasbas/runtime/gui.js', '/js/desktop/apps/wasbas/wasbas-form-source.js', '/js/desktop/apps/wasbas/wasbas-designer-catalog.js', '/js/desktop/apps/wasbas/wasbas-designer-geometry.js', '/js/desktop/apps/wasbas/wasbas-designer-templates.js', '/js/desktop/apps/wasbas/wasbas-designer-gestures.js', '/js/desktop/apps/wasbas/wasbas-designer-canvas.js', '/js/desktop/apps/wasbas/wasbas-designer-palette.js', '/js/desktop/apps/wasbas/wasbas-designer-editors.js', '/js/desktop/apps/wasbas/wasbas-designer-inspector.js', '/js/desktop/apps/wasbas/wasbas-designer-tabs.js', '/js/desktop/apps/wasbas/wasbas-designer.js', '/js/desktop/apps/wasbas/wasbas.js'] },
         'wasbas-player': { styles: appStyles('/css/desktop-app-wasbas.css'), scripts: ['/js/desktop/apps/wasbas/wasbas-devices.js', '/js/desktop/apps/wasbas/wasbas-models.js', '/js/desktop/apps/wasbas/wasbas-run.js', '/js/desktop/apps/wasbas/wasbas-player.js'] },
         'wasbas-manual': { styles: appStyles('/fonts/jetbrains-mono.css', '/css/wasbas-manual-content.css', '/css/desktop-app-wasbas-manual.css'), scripts: ['/js/desktop/apps/wasbas-manual/wasbas-manual-search.js', '/js/desktop/apps/wasbas-manual/wasbas-manual-view.js', '/js/desktop/apps/wasbas-manual/wasbas-manual.js'] },
         homedash: {
@@ -39,7 +70,7 @@
         },
         storymaker: {
             styles: appStyles('/css/desktop-app-storymaker.css'),
-            scripts: ['/js/desktop/apps/storymaker-core.js', '/js/desktop/apps/storymaker-model.js', '/js/desktop/apps/storymaker-api.js', '/js/desktop/apps/storymaker-assets.js', '/js/desktop/apps/storymaker-player.js', '/js/desktop/apps/storymaker-projects.js', '/js/desktop/apps/storymaker-strip.js', '/js/desktop/apps/storymaker-inspector.js', '/js/desktop/apps/storymaker-code.js', '/js/desktop/apps/storymaker-export.js', '/js/desktop/apps/storymaker-audio.js', '/js/desktop/apps/storymaker-voice.js', '/js/desktop/apps/storymaker-music.js', '/js/desktop/apps/storymaker-agent.js', '/js/desktop/apps/storymaker-dialog.js', '/js/desktop/apps/storymaker-handoff.js', '/js/desktop/apps/storymaker.js']
+            scripts: ['/js/desktop/apps/storymaker-core.js', '/js/desktop/apps/storymaker-model.js', '/js/desktop/apps/storymaker-api.js', '/js/desktop/apps/storymaker-assets.js', '/js/desktop/apps/storymaker-player.js', '/js/desktop/apps/storymaker-projects.js', '/js/desktop/apps/storymaker-strip.js', '/js/desktop/apps/storymaker-inspector.js', '/js/desktop/apps/storymaker-code.js', '/js/desktop/apps/storymaker-export.js', '/js/desktop/apps/storymaker-audio.js', '/js/desktop/apps/storymaker-voice.js', '/js/desktop/apps/storymaker-music.js', '/js/desktop/apps/storymaker-agent.js', '/js/desktop/apps/storymaker-dialog.js', '/js/desktop/apps/storymaker-handoff.js', '/js/desktop/apps/storymaker-issues.js', '/js/desktop/apps/storymaker.js']
         },
         'chibi-sensei': {
             styles: appStyles('/css/desktop-app-chibi-sensei.css'),
@@ -113,12 +144,16 @@
                 '/js/desktop/apps/aura-drift-render.js',
                 '/js/desktop/apps/aura-drift-terrain.js',
                 '/js/desktop/apps/aura-drift-road.js',
+                '/js/desktop/apps/aura-drift-wet.js',
                 '/js/desktop/apps/aura-drift-sky.js',
+                '/js/desktop/apps/aura-drift-envmap.js',
                 '/js/desktop/apps/aura-drift-bridges.js',
                 '/js/desktop/apps/aura-drift-foliage.js',
                 '/js/desktop/apps/aura-drift-city.js',
                 '/js/desktop/apps/aura-drift-props.js',
+                '/js/desktop/apps/aura-drift-heroes.js',
                 '/js/desktop/apps/aura-drift-env-fx.js',
+                '/js/desktop/apps/aura-drift-ambient.js',
                 '/js/desktop/apps/aura-drift-pet-decor.js',
                 '/js/desktop/apps/aura-drift-landmarks.js',
                 '/js/desktop/apps/aura-drift-flora.js',
@@ -127,17 +162,25 @@
                 '/js/desktop/apps/aura-drift-zombie-view.js',
                 '/js/desktop/apps/aura-drift-weapon-meshes.js',
                 '/js/desktop/apps/aura-drift-animals.js',
+                '/js/desktop/apps/aura-drift-pickups.js',
                 '/js/desktop/apps/aura-drift-actors.js',
                 '/js/desktop/apps/aura-drift-carlight.js',
+                '/js/desktop/apps/aura-drift-paint.js',
                 '/js/desktop/apps/aura-drift-fx-resources.js',
                 '/js/desktop/apps/aura-drift-fx.js',
+                '/js/desktop/apps/aura-drift-flames.js',
+                '/js/desktop/apps/aura-drift-fx-weapons.js',
                 '/js/desktop/apps/aura-drift-post.js',
+                '/js/desktop/apps/aura-drift-celebrate.js',
+                '/js/desktop/apps/aura-drift-garage.js',
                 '/js/desktop/apps/aura-drift-render3d.js',
+                '/js/desktop/apps/aura-drift-pictures.js',
                 '/js/desktop/apps/aura-drift-hud.js',
                 '/js/desktop/apps/aura-drift-hud-fx.js',
                 '/js/desktop/apps/aura-drift-hud-widgets.js',
                 '/js/desktop/apps/aura-drift-audio-bank.js',
                 '/js/desktop/apps/aura-drift-engine.js',
+                '/js/desktop/apps/aura-drift-space.js',
                 '/js/desktop/apps/aura-drift-audio.js',
                 '/js/desktop/apps/aura-drift-music.js',
                 '/js/desktop/apps/aura-drift-career.js',
@@ -505,8 +548,8 @@
             scripts: ['/js/desktop/apps/personal-radio-player.js', '/js/desktop/apps/personal-radio-runtime.js', '/js/desktop/apps/personal-radio-settings.js', '/js/desktop/apps/personal-radio.js']
         },
         'synth-studio': {
-            styles: appStyles('/css/desktop-app-synth-studio.css', '/css/desktop-app-synth-studio-modern.css', '/css/desktop-app-synth-studio-rb338.css', '/css/desktop-app-synth-studio-tracker.css', '/css/desktop-app-synth-studio-sid.css', '/css/desktop-app-synth-studio-speech.css'),
-            scripts: ['/js/desktop/apps/writer-session.js', '/js/vendor/synth-studio/gm-data.js', '/js/desktop/apps/synth-studio-presets.js', '/js/desktop/apps/synth-studio-designer.js', '/js/vendor/synth-studio/tone-midi-2.0.28.bundle.js', '/js/desktop/apps/synth-studio-model.js', '/js/desktop/apps/synth-studio-demo-songs.js', '/js/desktop/apps/synth-studio-fx.js', '/js/desktop/apps/synth-studio-music.js', '/js/desktop/apps/synth-studio-voices.js', '/js/desktop/apps/synth-studio-audio.js', '/js/desktop/apps/synth-studio-export.js', '/js/desktop/apps/synth-studio-midi.js', '/js/desktop/apps/synth-studio-storage.js', '/js/desktop/apps/synth-studio-editor.js', '/js/desktop/apps/synth-studio-controls.js', '/js/desktop/apps/synth-studio-curves.js', '/js/desktop/apps/synth-studio-workspace.js', '/js/desktop/apps/synth-studio-compose.js', '/js/desktop/apps/synth-studio-performance.js', '/js/desktop/apps/synth-studio-stage.js', '/js/desktop/apps/synth-studio-strudel.js', '/js/desktop/apps/synth-studio-rb338-model.js', '/js/desktop/apps/synth-studio-rb338-host.js', '/js/desktop/bundles/synth-studio-rb338.bundle.js', '/js/desktop/apps/synth-studio-tracker-abi.js', '/js/desktop/apps/synth-studio-tracker-model.js', '/js/desktop/apps/synth-studio-tracker-host.js', '/js/desktop/bundles/synth-studio-tracker.bundle.js', '/js/desktop/apps/synth-studio-sid-abi.js', '/js/desktop/apps/synth-studio-sid-model.js', '/js/desktop/apps/synth-studio-sid-host.js', '/js/desktop/bundles/synth-studio-sid.bundle.js', '/js/desktop/apps/synth-studio-speech-abi.js', '/js/desktop/apps/synth-studio-speech-lexicon.js', '/js/desktop/apps/synth-studio-speech-text.js', '/js/desktop/apps/synth-studio-speech-chips.js', '/js/desktop/apps/synth-studio-speech-ti99.js', '/js/desktop/apps/synth-studio-speech-pitch.js', '/js/desktop/apps/synth-studio-speech-score.js', '/js/desktop/apps/synth-studio-speech-host.js', '/js/desktop/bundles/synth-studio-speech.bundle.js', '/js/desktop/apps/synth-studio.js']
+            styles: appStyles('/css/desktop-app-synth-studio.css', '/css/desktop-app-synth-studio-frame.css', '/css/desktop-app-synth-studio-arrange.css', '/css/desktop-app-synth-studio-sound.css', '/css/desktop-app-synth-studio-mixer.css', '/css/desktop-app-synth-studio-perform.css', '/css/desktop-app-synth-studio-strudel.css', '/css/desktop-app-synth-studio-rb338.css', '/css/desktop-app-synth-studio-tracker.css', '/css/desktop-app-synth-studio-sid.css', '/css/desktop-app-synth-studio-speech.css'),
+            scripts: ['/js/desktop/apps/writer-session.js', '/js/vendor/synth-studio/gm-data.js', '/js/desktop/apps/synth-studio-presets.js', '/js/desktop/apps/synth-studio-designer.js', '/js/vendor/synth-studio/tone-midi-2.0.28.bundle.js', '/js/desktop/apps/synth-studio-model.js', '/js/desktop/apps/synth-studio-demo-songs.js', '/js/desktop/apps/synth-studio-fx.js', '/js/desktop/apps/synth-studio-music.js', '/js/desktop/apps/synth-studio-voices.js', '/js/desktop/apps/synth-studio-audio.js', '/js/desktop/apps/synth-studio-export.js', '/js/desktop/apps/synth-studio-midi.js', '/js/desktop/apps/synth-studio-storage.js', '/js/desktop/apps/synth-studio-roll.js', '/js/desktop/apps/synth-studio-editor.js', '/js/desktop/apps/synth-studio-controls.js', '/js/desktop/apps/synth-studio-curves.js', '/js/desktop/apps/synth-studio-icons.js', '/js/desktop/apps/synth-studio-ticker.js', '/js/desktop/apps/synth-studio-shell.js', '/js/desktop/apps/synth-studio-library.js', '/js/desktop/apps/synth-studio-sound-browser.js', '/js/desktop/apps/synth-studio-sound-rack.js', '/js/desktop/apps/synth-studio-sound-kinds.js', '/js/desktop/apps/synth-studio-sound.js', '/js/desktop/apps/synth-studio-mixer.js', '/js/desktop/apps/synth-studio-params.js', '/js/desktop/apps/synth-studio-clips.js', '/js/desktop/apps/synth-studio-dock.js', '/js/desktop/apps/synth-studio-overview.js', '/js/desktop/apps/synth-studio-keyboard.js', '/js/desktop/apps/synth-studio-workspace.js', '/js/desktop/apps/synth-studio-compose.js', '/js/desktop/apps/synth-studio-performance.js', '/js/desktop/apps/synth-studio-stage.js', '/js/desktop/apps/synth-studio-strudel.js', '/js/desktop/apps/synth-studio-rb338-model.js', '/js/desktop/apps/synth-studio-rb338-host.js', '/js/desktop/bundles/synth-studio-rb338.bundle.js', '/js/desktop/apps/synth-studio-tracker-abi.js', '/js/desktop/apps/synth-studio-tracker-model.js', '/js/desktop/apps/synth-studio-tracker-host.js', '/js/desktop/bundles/synth-studio-tracker.bundle.js', '/js/desktop/apps/synth-studio-sid-abi.js', '/js/desktop/apps/synth-studio-sid-model.js', '/js/desktop/apps/synth-studio-sid-host.js', '/js/desktop/bundles/synth-studio-sid.bundle.js', '/js/desktop/apps/synth-studio-speech-abi.js', '/js/desktop/apps/synth-studio-speech-lexicon.js', '/js/desktop/apps/synth-studio-speech-text.js', '/js/desktop/apps/synth-studio-speech-chips.js', '/js/desktop/apps/synth-studio-speech-ti99.js', '/js/desktop/apps/synth-studio-speech-pitch.js', '/js/desktop/apps/synth-studio-speech-score.js', '/js/desktop/apps/synth-studio-speech-host.js', '/js/desktop/bundles/synth-studio-speech.bundle.js', '/js/desktop/apps/synth-studio.js']
         },
         'video-studio': {
             styles: appStyles('/css/desktop-app-video-studio.css', '/css/desktop-stickers.css'),
@@ -538,6 +581,7 @@
                 '/js/desktop/apps/easydrag-geometry.js',
                 '/js/desktop/apps/easydrag-groups.js',
                 '/js/desktop/apps/easydrag-saver.js',
+                '/js/desktop/apps/easydrag-card.js',
                 '/js/desktop/apps/easydrag-canvas.js',
                 '/js/desktop/apps/easydrag-wires.js',
                 '/js/desktop/apps/easydrag-interact.js',
@@ -551,6 +595,10 @@
                 '/js/desktop/apps/easydrag-block-fields.js',
                 '/js/desktop/apps/easydrag-transform.js',
                 '/js/desktop/apps/easydrag-mapping.js',
+                '/js/desktop/apps/easydrag-output.js',
+                '/js/desktop/apps/easydrag-results.js',
+                '/js/desktop/apps/easydrag-inspector-settings.js',
+                '/js/desktop/apps/easydrag-inspector-layout.js',
                 '/js/desktop/apps/easydrag-detail.js',
                 '/js/desktop/apps/easydrag-scenarios.js',
                 '/js/desktop/apps/easydrag-testing.js',
@@ -568,7 +616,7 @@
                 '/js/desktop/apps/easydrag-library-pause.js',
                 '/js/desktop/apps/easydrag-pack.js',
                 '/js/desktop/apps/easydrag-credentials-purge.js',
-                '/js/desktop/apps/easydrag-home-grid.js',
+                '/js/desktop/apps/easydrag-home-preview.js', '/js/desktop/apps/easydrag-home-toolbar.js', '/js/desktop/apps/easydrag-home-templates.js', '/js/desktop/apps/easydrag-home-grid.js',
                 '/js/desktop/apps/easydrag-home.js',
                 '/js/desktop/apps/easydrag-dialogs.js',
                 '/js/desktop/apps/easydrag-history.js',
@@ -578,6 +626,7 @@
                 '/js/desktop/apps/easydrag-flow-state.js',
                 '/js/desktop/apps/easydrag-pill.js',
                 '/js/desktop/apps/easydrag-header.js',
+                '/js/desktop/apps/easydrag-dock.js',
                 '/js/desktop/apps/easydrag-editor.js',
                 '/js/desktop/apps/easydrag.js'
             ]
@@ -649,7 +698,7 @@
         },
         'sip-phone': {
             styles: appStyles('/css/desktop-app-sip-phone.css'),
-            scripts: ['/js/desktop/apps/sip-phone.js']
+            scripts: ['/js/desktop/apps/sip-phone-view.js', '/js/desktop/apps/sip-phone-call.js', '/js/desktop/apps/sip-phone.js']
         },
         'network-cameras': {
             styles: appStyles('/css/desktop-app-network-cameras.css', '/css/desktop-app-network-cameras-detection.css', '/css/go2rtc-tuya.css', '/css/go2rtc-source-form.css'),
@@ -948,8 +997,8 @@
             scripts: ['/js/desktop/apps/bookshelf/reader.js', '/js/desktop/apps/bookshelf/api.js', '/js/desktop/apps/bookshelf/progress.js', '/js/desktop/apps/bookshelf.js']
         },
         'mailer': {
-            styles: appStyles('/css/desktop-app-mailer.css', '/css/desktop-stickers.css'),
-            scripts: ['/js/vendor/marked.min.js', '/js/vendor/purify.min.js', '/js/desktop/shared/sticker-catalog.js', '/js/desktop/shared/sticker-library.js', '/js/desktop/apps/mailer-api.js', '/js/desktop/apps/mailer-views.js', '/js/desktop/apps/mailer-workflow.js', '/js/desktop/apps/mailer-stickers.js', '/js/desktop/apps/mailer-session-actions.js', '/js/desktop/apps/mailer-compose.js', '/js/desktop/apps/mailer-settings.js', '/js/desktop/apps/mailer.js']
+            styles: appStyles('/css/desktop-app-mailer.css', '/css/desktop-app-mailer-list.css', '/css/desktop-app-mailer-reader.css', '/css/desktop-app-mailer-compose.css', '/css/desktop-app-mailer-settings.css', '/css/desktop-stickers.css'),
+            scripts: ['/js/vendor/marked.min.js', '/js/vendor/purify.min.js', '/js/desktop/shared/sticker-catalog.js', '/js/desktop/shared/sticker-library.js', '/js/desktop/apps/mailer-api.js', '/js/desktop/apps/mailer-icons.js', '/js/desktop/apps/mailer-views.js', '/js/desktop/apps/mailer-content.js', '/js/desktop/apps/mailer-queue.js', '/js/desktop/apps/mailer-feedback.js', '/js/desktop/apps/mailer-popover.js', '/js/desktop/apps/mailer-frame.js', '/js/desktop/apps/mailer-actions.js', '/js/desktop/apps/mailer-workflow.js', '/js/desktop/apps/mailer-stickers.js', '/js/desktop/apps/mailer-session-actions.js', '/js/desktop/apps/mailer-compose-lines.js', '/js/desktop/apps/mailer-compose-scene.js', '/js/desktop/apps/mailer-compose-draft.js', '/js/desktop/apps/mailer-compose-view.js', '/js/desktop/apps/mailer-compose-assist.js', '/js/desktop/apps/mailer-compose-inline.js', '/js/desktop/apps/mailer-compose.js', '/js/desktop/apps/mailer-settings-accounts.js', '/js/desktop/apps/mailer-settings-rules.js', '/js/desktop/apps/mailer-settings.js', '/js/desktop/apps/mailer-rail.js', '/js/desktop/apps/mailer-gestures.js', '/js/desktop/apps/mailer-list-special.js', '/js/desktop/apps/mailer-list.js', '/js/desktop/apps/mailer-home.js', '/js/desktop/apps/mailer-palette.js', '/js/desktop/apps/mailer-inline-reply.js', '/js/desktop/apps/mailer-reader-parts.js', '/js/desktop/apps/mailer-reader-files.js', '/js/desktop/apps/mailer-reader-assist.js', '/js/desktop/apps/mailer-reader.js', '/js/desktop/apps/mailer.js']
         },
         'local-wikipedia': {
             styles: appStyles('/css/desktop-app-local-wikipedia.css'),

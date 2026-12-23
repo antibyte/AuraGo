@@ -9,7 +9,16 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/go-rod/rod"
 )
+
+// openDecisionsSection opens the settings through the sidebar. Its group unfolds with an animation: a click before the end of it would
+// land on the entry next to the one that is meant.
+func openDecisionsSection(page *rod.Page) {
+	page.MustElement(`.sidebar-group:has([data-section="decisions"]) .sidebar-group-header`).MustClick()
+	page.MustElement(`[data-section="decisions"]`).MustWaitVisible().MustWaitStable().MustClick()
+}
 
 func TestDecisionsLocaleKeys(t *testing.T) {
 	var reference map[string]string
@@ -80,8 +89,7 @@ func TestDecisionsProviderConfigBrowser(t *testing.T) {
 			{id:'fixture-decisions',name:'Decisions OpenRouter',type:'openrouter',usage:'decisions',base_url:'https://openrouter.ai/api/v1',model:'',has_api_key:true}
 		);
 	}`)
-	page.MustElement(`.sidebar-group:has([data-section="decisions"]) .sidebar-group-header`).MustClick()
-	page.MustElement(`[data-section="decisions"]`).MustClick()
+	openDecisionsSection(page)
 	waitForJSBool(t, page, `()=>!!document.querySelector('[data-decisions-settings]')`)
 	if !page.MustEval(`()=>document.querySelector('[data-decisions-mode="local"]')?.hidden===false && decisionCatalogCalls===0 && decisionTestCalls===0 && !configGeneralProviders().some(p=>p.id==='fixture-decisions') && configPreservedProviderOptionHTML('fixture-decisions',configGeneralProviders()).includes('Decisions-only profile')`).Bool() {
 		t.Fatal("local rendering contacted OpenRouter or the shared provider filter did not preserve dedicated profiles")
@@ -217,8 +225,7 @@ func TestDecisionsLifecycleFeedbackBrowser(t *testing.T) {
 			return previous(url,options);
 		};
 	}`)
-	page.MustElement(`.sidebar-group:has([data-section="decisions"]) .sidebar-group-header`).MustClick()
-	page.MustElement(`[data-section="decisions"]`).MustClick()
+	openDecisionsSection(page)
 	waitForJSBool(t, page, `()=>document.querySelector('[data-decisions-status]')?.textContent.includes('Modell heruntergeladen und geprüft')`)
 	page.MustEval(`async()=>{document.querySelector('[data-path="decisions.enabled"]').click();await saveConfig();}`)
 	page.MustEval(`()=>document.querySelector('[data-decisions-action="check"]').click()`)
@@ -305,8 +312,7 @@ func TestDecisionsConfigBrowser(t *testing.T) {
             return previous(url,options);
         };
     }`)
-	page.MustElement(`.sidebar-group:has([data-section="decisions"]) .sidebar-group-header`).MustClick()
-	page.MustElement(`[data-section="decisions"]`).MustClick()
+	openDecisionsSection(page)
 	waitForJSBool(t, page, `()=>document.querySelector('[data-decisions-status]')?.textContent.includes('Deaktiviert')`)
 	if page.MustEval(`()=>AuraConfigState.isDirty() || decisionActions.length!==0`).Bool() {
 		t.Fatal("opening settings changed configuration or started service")
@@ -412,8 +418,7 @@ func TestDecisionsConsumersCardBrowser(t *testing.T) {
 			return previous(url,options);
 		};
 	}`)
-	page.MustElement(`.sidebar-group:has([data-section="decisions"]) .sidebar-group-header`).MustClick()
-	page.MustElement(`[data-section="decisions"]`).MustClick()
+	openDecisionsSection(page)
 	waitForJSBool(t, page, `()=>document.querySelectorAll('[data-decisions-consumer]').length===9 && document.querySelector('[data-decisions-consumer="person_wake"] [data-decisions-consumer-state]')?.textContent!==''`)
 	if !page.MustEval(`()=>{
 		const row=id=>document.querySelector('[data-decisions-consumer="'+id+'"]');

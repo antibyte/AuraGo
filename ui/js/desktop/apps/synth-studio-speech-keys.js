@@ -69,11 +69,17 @@
     return false;
   }
 
+  // The kit's piano: white keys share the width, a black key sits over the gap before the next white one.
   function keyboardMarkup(esc, label) {
-    let out = '<div class="ss-rs-keys" data-rs-keys role="group" aria-label="' + esc(label('rs_keys')) + '">';
-    for (let m = FIRST; m <= LAST; m++) {
-      const hint = labelFor(m);
-      out += '<button type="button" class="ss-rs-key' + (isBlack(m) ? ' is-black' : '') + '" data-rs-key="' + m + '"'
+    let whites = 0;
+    for (let m = FIRST; m <= LAST; m++) if (!isBlack(m)) whites++;
+    const unit = 100 / whites, pct = n => Math.round(n * 1000) / 1000 + '%';
+    let out = '<div class="ss-piano-keys ss-rs-keys" data-rs-keys role="group" aria-label="' + esc(label('rs_keys')) + '">';
+    for (let m = FIRST, w = 0; m <= LAST; m++) {
+      const hint = labelFor(m), black = isBlack(m);
+      const left = black ? (w - 0.3) * unit : w++ * unit;
+      out += '<button type="button" class="ss-piano-key ss-rs-key' + (black ? ' is-black ss-bkey' : ' ss-wkey') + '" data-rs-key="' + m + '" data-pc="' + (m % 12) + '"'
+        + ' style="left:' + pct(left) + ';width:' + pct(black ? 0.6 * unit : unit) + '"'
         + ' aria-label="' + esc(noteName(m)) + '" title="' + esc(noteName(m) + (hint ? ' (' + hint + ')' : '')) + '">'
         + '<span>' + esc(hint) + '</span></button>';
     }

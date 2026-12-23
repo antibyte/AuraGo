@@ -518,7 +518,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         contacts.length = 0;
         const dt = clamp(clock - last, 0, 0.1);
         last = clock;
-        const { level, scale, rays } = graphics.frame(
+        const { level, scale, rays, bounce } = graphics.frame(
             options.quality,
             clock,
             canvas.clientWidth,
@@ -777,7 +777,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         if (gpu) {
             try {
                 gpu.draw(scene, camera, overlay, hud, sun, lamp, mat, world, soot.texture, post?.uniforms,
-                    reduced ? 0 : t, level, scale, started, options.comic, options.quality === AUTO, rays);
+                    reduced ? 0 : t, level, scale, started, options.comic, options.quality === AUTO, rays, bounce);
             } catch (error) {
                 webgl(error);
             }

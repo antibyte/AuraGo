@@ -31,9 +31,21 @@ Dieses Kapitel beschreibt den Editor. Wie sich Läufe, Grenzen, Fehler und Gehei
 
 ## Der erste Flow
 
-Die Startseite bietet **Karten** und eine **Kompakte Liste** für dieselben Flows. Markiere
+Die Startseite zeigt deine Flows: Jede Karte zeichnet die Schritte des Flows, dazu den
+Auslöser (mit Zeitplan), das letzte Ergebnis (mit dem gescheiterten Schritt) und den
+Schalter **Aktiv**. Über den Karten stehen **Beschreiben**, **Neuer Flow** und **⋯**
+(Importieren, lokales Pack, Freigaben, wiederverwendbare Bausteine), darunter Suche,
+Statusfilter und **Ansicht**. Zeilen über der Suche erscheinen nur, wenn etwas auf dich
+wartet: gescheiterte aktive Flows, offene Freigaben oder blockierte gespeicherte Läufe.
+Darunter folgt eine Reihe Vorlagen; **Alle Vorlagen** zeigt die Galerie mit ihren
+Kategorien. Eine Vorlage öffnet eine Vorschau mit ihren Schritten, der Einrichtung und
+möglichen Auswirkungen; erst **Vorlage verwenden** legt den Flow an.
+
+Unter **Ansicht** liegen Sortierung, **Karten** oder **Kompakte Liste**, **Nur Favoriten**,
+die Ordner- und Tagfilter und die gespeicherten Filter. Ein Punkt am Knopf zeigt, dass etwas
+vom Standard abweicht; **Ansicht zurücksetzen** stellt ihn wieder her. Markiere
 einen Flow mit dem Stern als Favoriten und schalte **Nur Favoriten** ein, um die Liste
-einzugrenzen. Unter **Gespeicherte Filter auf diesem Gerät** speicherst du die aktuelle
+einzugrenzen. Unter **Gespeicherte Filter auf diesem Gerät** (in **Ansicht**) speicherst du die aktuelle
 Suche, den Statusfilter, die Sortierung und die Favoritenauswahl unter einem Namen.
 Die Auswahl dieses Namens stellt alles wieder her; Speichern unter demselben Namen
 aktualisiert den Filter. Beim Löschen eines gespeicherten Filters bleiben seine Flows
@@ -97,7 +109,7 @@ und manuelles Bearbeiten nutzbar.
 
 ## Wiederverwendbare lokale Bausteine
 
-Öffne auf der Startseite **Wiederverwendbare Bausteine** und wähle **Neuer Baustein**.
+Öffne auf der Startseite **⋯ → Wiederverwendbare Bausteine** und wähle **Neuer Baustein**.
 Ein Baustein beginnt mit einer Eingabe- und einer Ausgabegrenze. Öffne beide per Doppelklick,
 füge benannte Felder hinzu und wähle Text, Zahl, Wahrheitswert, Objekt oder Liste. Pflichtfeld
 und zulässiges `null` sind getrennte Einstellungen. Ein nicht übergebener optionaler Wert
@@ -248,23 +260,30 @@ Bei Datum, HTML, Unicode-Groß-/Kleinschreibung und Rundung kann die Browserdars
 von der Ausführung abweichen. Die Datumsvorschau braucht einen ausdrücklichen Zeitversatz
 in der Eingabe und eine gewählte Zeitzone. Teste den Flow mit seinen tatsächlichen Daten.
 
-- Der Kopf läuft von links nach rechts: der Zurück-Knopf (*Alle Flows*, zur Startseite), der Name des Flows, die Statusanzeige, **Stoppen**, **Entwurf testen**, der Hauptknopf, dann **Rückgängig**, **Wiederholen** und **⋯**.
+- Der Kopf ist eine Zeile: der Zurück-Knopf (*Alle Flows*, zur Startseite), der Name des Flows, direkt dahinter die Statusanzeige und als ruhiger Text der Speicherstand; rechts **Rückgängig**, **Wiederholen**, **Veröffentlichen** und **⋯**. Testen und Stoppen liegen in der Startleiste unten auf der Fläche.
   - Die Statusanzeige zeigt genau einen Stand, mit den Wörtern, die der Editor verwendet: *Entwurf* (noch nicht veröffentlicht); *Live v3* (Version 3 läuft); *Live v3 · Entwurf geändert* (der Entwurf weicht von der Live-Version ab oder hat Änderungen, die noch nicht gespeichert sind); *Pausiert · v3* (veröffentlicht und ausgeschaltet); *Verknüpfung fehlt* (der Mission-Control-Eintrag des Flows fehlt); *Läuft* (ein Lauf dieses Flows ist unterwegs, der eigene oder der angesehene); und *Vergangener Lauf* (in der Laufansicht ist ein Lauf geöffnet). Nach einer unvollständigen Veröffentlichung zeigt sie *Veröffentlichung unvollständig*; ist die veröffentlichte Version nicht mehr gültig, *Neu veröffentlichen nötig*. Kann AuraGo die Timer für Datum und Uhrzeit nicht starten, steht dort *Auslöser „Datum & Uhrzeit“ laufen nicht*.
   - Ein Klick auf die Statusanzeige öffnet ein Panel mit dem Schalter **Aktiv**, dem nächsten Lauf (oder *Kein geplanter Lauf*), bei einem veröffentlichten Flow **Jetzt ausführen**, **Läufe** und, wenn Arbeit offen ist, der Aktion, die sie abschließt: **Veröffentlichen abschließen** nach einer unvollständigen Veröffentlichung oder wenn neu veröffentlicht werden muss, **Mission-Control-Verknüpfung reparieren** bei fehlender Verknüpfung.
-  - **Stoppen** erscheint nur, solange ein Lauf im Fokus gestoppt werden kann: der Lauf, den du in der Laufansicht geöffnet hast, sonst der Test oder Lauf, den dieses Fenster gestartet hat. Ausgeblendet behält er seinen Platz im Kopf, damit die anderen Knöpfe nicht springen. Während die Anfrage unterwegs ist, steht dort **Wird gestoppt…**. Ein Test stoppt sofort; jeder andere Lauf fragt vorher nach.
-  - **Entwurf testen** ist immer da. **Veröffentlichen · N Änderungen** (oder nur **Veröffentlichen**, wenn die Zahl nicht bekannt ist) steht daneben, immer an derselben Stelle, solange es etwas zu veröffentlichen gibt. Bis der genaue Entwurf einen Test oder eine Simulation bestanden hat, ist **Entwurf testen** der gefüllte Knopf, danach **Veröffentlichen**. Einen ungetesteten Entwurf kannst du trotzdem veröffentlichen; der Dialog zeigt, ob er getestet wurde. Ein veröffentlichter Flow ohne Änderungen zeigt weder **Veröffentlichen** noch einen gefüllten Knopf.
-  - **Rückgängig**, **Wiederholen** und **⋯**. Das Menü **⋯** enthält *Jetzt ausführen*, *Versionsverlauf*, *Flow-Einstellungen*, *Duplizieren*, *Exportieren*, *In Mission Control zeigen* und *Löschen*.
-  - In einem Editor, der 560 px oder schmaler ist (auf dem Handy), stehen die Knöpfe rechts in zwei Zeilen. **Läufe** bleibt im Panel der Statusanzeige und wandert nicht mehr ins Menü ⋯; **Entwurf testen** bleibt im Kopf sichtbar, und *Pausiert* bleibt neben dem Namen sichtbar; ebenso *Neu veröffentlichen nötig* und die Warnung „Auslöser „Datum & Uhrzeit“ laufen nicht“. Die Fußzeile zeigt den letzten Lauf, Probleme und Hinweise sowie den Speicherstand. „Entwurf“ meint immer die Version, die du bearbeitest, im Unterschied zur veröffentlichten.
+  - **Veröffentlichen · N Änderungen** (oder nur **Veröffentlichen**, wenn die Zahl nicht bekannt ist) erscheint, solange es etwas zu veröffentlichen gibt. Bis der genaue Entwurf einen Test oder eine Simulation bestanden hat, ist **Entwurf testen** in der Startleiste der gefüllte Knopf, danach **Veröffentlichen**. Während ein Lauf unterwegs ist, ist kein Knopf gefüllt. Einen ungetesteten Entwurf kannst du trotzdem veröffentlichen; der Dialog zeigt, ob er getestet wurde. Ein veröffentlichter Flow ohne Änderungen zeigt weder **Veröffentlichen** noch einen gefüllten Knopf.
+  - Das Menü **⋯** enthält *Jetzt ausführen*, *Versionsverlauf*, *Flow-Einstellungen*, *Duplizieren*, *Exportieren*, *In Mission Control zeigen* und *Löschen*.
+- Die Startleiste unten in der Mitte der Fläche hat zwei feste Plätze. Ist die Fläche schmal, rückt die Startleiste neben die Zoomleiste:
+  - Links **Entwurf testen**. Während ein Lauf unterwegs ist, ist das ein ruhiger Fortschrittsknopf: Ein kleiner Ring füllt sich, und dort steht auch *Schritt 2 von 5*; gezählt werden nur die Schritte, die noch laufen können, ein nicht genommener Zweig fällt also heraus. Wartet ein Lauf auf eine Freigabe, steht dort *Wartet*.
+  - Rechts das Ergebnis des letzten Laufs mit seiner Dauer, etwa *Erfolgreich · 4,2 s* (*Noch nicht getestet* vor dem ersten; der Tooltip nennt den gescheiterten Schritt, den Zeitpunkt und die Dauer). Ein Klick öffnet oder schließt die Ergebnisse des Laufs (der kleine Pfeil zeigt, was von beidem), bei einem älteren Lauf öffnet er die Liste der Läufe. Solange ein Lauf gestoppt werden kann, steht an diesem Platz **Stoppen**; ein fortsetzbarer Lauf behält daneben einen schmalen Ergebnisknopf.
+  - Daneben der Knopf für Probleme mit der Zahl der Fehler und Hinweise.
+  - **Stoppen** erscheint nur, solange ein Lauf im Fokus gestoppt werden kann: der Lauf, den du in der Laufansicht geöffnet hast, sonst der Test oder Lauf, den dieses Fenster gestartet hat. Während die Anfrage unterwegs ist, steht dort **Wird gestoppt…**. Ein Test stoppt sofort; jeder andere Lauf fragt vorher nach.
+- Die Ergebnisse eines Laufs stehen in einem Bereich **unter der Fläche**; die Fläche macht Platz und verschiebt sich so, dass die sichtbaren Schritte über der Startleiste bleiben, solange du sie seitdem nicht selbst bewegt hast. Links steht je Schritt eine Zeile in Laufreihenfolge mit Zeitbalken, rechts bei einem gescheiterten Schritt der Fehler mit seinem Reparaturknopf, darunter **Eingabe** oder **Ausgabe** als Baum, Tabelle oder JSON, und **Schritt öffnen**. Von selbst öffnet sich der Bereich nur nach einem gescheiterten Test und bei einem gespeicherten Lauf, der nicht fortgesetzt werden kann (dort steht der Grund); sonst öffnet ihn das Ergebnis in der Startleiste, auch für den letzten Lauf eines wieder geöffneten Flows. Die Höhe änderst du durch Ziehen der oberen Kante (oder mit den Pfeiltasten darauf); Esc oder × schließt ihn. Auf dem Telefon wechseln sich Liste und Schritt ab; Esc führt dort zuerst zurück zur Liste.
+- Eine leere Fläche bietet **Ersten Schritt hinzufügen**, vier Auslöserkacheln (Zeitplan, Webhook, manuell, E-Mail), die ihren Auslöser sofort setzen und öffnen, und die Links, um mit einer Vorlage zu beginnen oder den Flow zu beschreiben. Ein schreibgeschützter Desktop zeigt nichts davon.
+- In einem Editor, der 560 px oder schmaler ist (auf dem Handy), bleibt der Kopf eine Zeile: Zurück-Knopf, Name, die Statusanzeige als Punkt (ihre Wörter bleiben der zugängliche Name), **Veröffentlichen** als Symbolknopf und **⋯**, das dann mit *Rückgängig* und *Wiederholen* beginnt. Der Speicherstand erscheint nur, wenn er nicht *Gespeichert* ist. Die Startleiste läuft über die ganze Breite. **Läufe** bleibt im Panel der Statusanzeige. „Entwurf“ meint immer die Version, die du bearbeitest, im Unterschied zur veröffentlichten.
 - **Rückgängig** und **Wiederholen** im Kopf nehmen die letzte Änderung zurück oder wiederholen sie, auch auf Touchscreens (auf der Fläche tun Strg+Z und Strg+Umschalt+Z dasselbe). Löschst du Schritte, erscheint für einige Sekunden ein Hinweis wie „Alpha gelöscht“ mit **Rückgängig**; eine Rückfrage vor dem Löschen gibt es nicht.
 - **Schritt im Flow suchen** (Strg+F, auch im Menü *Ansicht* und im Kontextmenü der Fläche) sucht Schritte nach Name, Datenname, Typ oder Text in den Parametern; Enter springt zum ersten Treffer.
-- **Automatisch anordnen** (Alt+Umschalt+F, auch im Menü *Bearbeiten* und im Kontextmenü der Fläche) stellt die Schritte in Spalten vom Auslöser nach rechts auf. Das ist ein einziger Schritt für Rückgängig.
-- Ein Rechtsklick (oder langes Drücken) auf eine Karte bietet *Öffnen*, *Diesen Schritt testen*, *Duplizieren*, *Kopieren*, *Ausschalten* oder *Einschalten* und *Löschen*; sind zwei oder mehr Schritte ausgewählt, stellen *Horizontal ausrichten* und *Vertikal ausrichten* sie in eine Zeile oder Spalte. Ein Rechtsklick auf die leere Fläche bietet *Schritt hier hinzufügen*, *Hier einfügen*, *Schritt im Flow suchen*, *Automatisch anordnen*, *Alles auswählen* und *Alles zeigen*.
-- Die Übersicht unten links (in Fenstern breiter als 900 px) zeigt den ganzen Flow; ein Klick oder Ziehen darin verschiebt die Ansicht.
+- **Aufräumen** (Alt+Umschalt+F, der Knopf in der Leiste unten links, auch im Menü *Bearbeiten* und im Kontextmenü der Fläche) stellt die Schritte in Spalten vom Auslöser nach rechts auf; Karten und Leitungen gleiten an ihren Platz. Das ist ein einziger Schritt für Rückgängig.
+- Ein Rechtsklick (oder langes Drücken) auf eine Karte bietet *Öffnen*, *Diesen Schritt testen*, *Duplizieren*, *Kopieren*, *Ausschalten* oder *Einschalten* und *Löschen*; sind zwei oder mehr Schritte ausgewählt, stellen *Horizontal ausrichten* und *Vertikal ausrichten* sie in eine Zeile oder Spalte. Ein Rechtsklick auf die leere Fläche bietet *Schritt hier hinzufügen*, *Hier einfügen*, *Schritt im Flow suchen*, *Aufräumen*, *Alles auswählen* und *Alles zeigen*.
+- Die Leiste unten links enthält **Alles zeigen**, dann Verkleinern, die Zoomstufe (ein Klick stellt 100 % ein) und Vergrößern, dann **Aufräumen**.
+- Die Übersicht unten rechts (in Fenstern breiter als 900 px) erscheint, während du verschiebst oder zoomst, und solange der Zeiger auf ihr oder der Leiste liegt; sie zeigt den ganzen Flow, und ein Klick oder Ziehen darin verschiebt die Ansicht. Ist der ganze Flow ohnehin zu sehen, bleibt sie ausgeblendet.
 - Bis ein Flow seine erste Verbindung hat, erklärt ein Tipp das Verbinden: Ziehe vom Punkt am rechten Rand einer Karte auf die nächste Karte, oder wähle einen Schritt aus und drücke C. Geht eine Verbindung nicht, sagt ein kurzer Hinweis neben dem Zeiger, warum (etwa eine Schleife oder Anschlüsse, die schon verbunden sind).
 - Die Schnellsuche fügt einen Schritt ein, wenn du ihn anklickst oder antippst, nicht schon beim Scrollen der Liste. Die *Einstellungen* eines Schritts enthalten auch seine *Position auf der Fläche* (X und Y in Pixeln), so verschiebst du ihn ohne Ziehen.
 - Die Startseite zeigt deine Flows mit denselben Ständen und filtert sie nach *Alle*, *Aktiv*, *Pausiert* (veröffentlicht und ausgeschaltet) und *Mit Fehlern*. Schlägt ein späteres Neuladen fehl, bleibt die letzte Liste sichtbar und nur lesbar, bis **Erneut versuchen** klappt. Eine verlorene Anmeldung leert diese Liste. Der erste Ladevorgang und abgeschaltete Flows ersetzen die Liste durch eine Karte mit erneutem Versuch oder Schloss, nicht durch eine leere Bibliothek. Eine leere Bibliothek bietet Vorlagen, **Neuer Flow** und **Importieren**.
 - Der Editor folgt Änderungen von anderswo (einem anderen Fenster, Mission Control, der Missionsseite oder dem Agenten): Wird der Flow dort pausiert oder eingeschaltet, folgen die Statusanzeige, der Schalter **Aktiv** und *Jetzt ausführen* in ihrem Panel; wird er dort gelöscht, sagt EasyDrag das und zeigt die Startseite.
-- Ein Flow öffnet sich in lesbarer Größe: Ein kleiner Flow erscheint ganz, ein größerer beginnt bei seinem Auslöser mit 80 %. In Fenstern, die breiter als 560 px sind, merkt sich EasyDrag auf diesem Gerät, wo du jeden Flow verlassen hast. Verschieben und Zoomen der Fläche ändern den Flow nicht: Sie werden weder in ihm gespeichert noch als *Unveröffentlichte Änderungen* gezählt. **Alles zeigen** (Umschalt+1) zeigt den ganzen Flow; zoomt das weit heraus, zeigen die Karten nur noch ihre Namen, dafür größer.
+- Ein Flow öffnet sich in lesbarer Größe: Ein kleiner Flow erscheint ganz, ein größerer beginnt bei seinem Auslöser mit 86 %. In Fenstern, die breiter als 560 px sind, merkt sich EasyDrag auf diesem Gerät, wo du jeden Flow verlassen hast. Verschieben und Zoomen der Fläche ändern den Flow nicht: Sie werden weder in ihm gespeichert noch als *Unveröffentlichte Änderungen* gezählt. **Alles zeigen** (Umschalt+1) zeigt den ganzen Flow; zoomt das weit heraus, zeigen die Karten nur noch ihre Namen, dafür größer.
 - Der Inspektor sitzt im Editor, nicht in einem Dialog, und EasyDrag öffnet dafür kein fest breites Fenster. Eingabe, Parameter und Ausgabe sind immer Tabs. Unter etwa 760 px wechseln sich Fläche und Inspektor ab. Das EasyDrag-Fenster kann bis 360 px schmal sein; ein Viewport von 320 px passt trotzdem. In schmalen Fenstern und auf dem Handy ist die Schritte-Leiste anfangs zu. Geöffnet liegt sie über der Fläche und schließt sich, sobald du einen Schritt hinzufügst oder auf die Fläche tippst.
 - Die *Flow-Einstellungen* enthalten Name, Beschreibung, was passiert, wenn ein Auslöser während eines Laufs feuert (*Warteschlange*, *Parallel ausführen* oder *Überspringen*), die maximale Laufzeit und wohin fehlgeschlagene Läufe gemeldet werden. Die maximale Laufzeit nimmt Minuten und Sekunden, von 1 Sekunde bis 24 Stunden; bleiben beide Felder leer, darf ein Lauf 30 Minuten dauern, der Standard. **Übernehmen** lässt sie, wie sie ist, solange du sie nicht änderst.
 - Ist der Desktop schreibgeschützt, öffnet EasyDrag Flows nur zum Lesen; nur **Stoppen** funktioniert dann noch für Läufe, die nicht beendet sind (außer Missionen sind ebenfalls schreibgeschützt, `tools.missions.readonly`). Wird der Desktop auf schreibgeschützt gestellt, laufen bereits laufende Flows weiter: Du stoppst sie unter **Läufe** im Panel der Statusanzeige. Bei schreibgeschützten Missionen ist es anders: Solange `tools.missions.readonly` an ist, starten veröffentlichte Flows von selbst keine neuen Läufe mehr (Zeitpläne, Ereignisse, Datum/Uhrzeit-Timer) und *Jetzt ausführen* in Mission Control wird abgelehnt, sofort und ohne Neustart.
@@ -335,7 +354,7 @@ Hat ein Monat den gewählten Tag nicht, entfällt der Lauf in diesem Monat. *Tag
 
 ## Speichern
 
-- EasyDrag speichert eine Sekunde nach deiner letzten Änderung. Die Anzeige unten rechts zeigt den Stand:
+- EasyDrag speichert eine Sekunde nach deiner letzten Änderung. Der ruhige Text neben der Statusanzeige zeigt den Stand:
   - *Gespeichert*, *Ungespeichert* oder *Wird gespeichert…*: der normale Ablauf.
   - *Offline – neuer Versuch läuft*: AuraGo ist nicht erreichbar oder hat mit einem Serverfehler geantwortet. EasyDrag versucht es selbst wieder; hat AuraGo einen Grund genannt, steht er neben dem Stand.
   - *Nicht gespeichert* mit **Erneut versuchen**: AuraGo hat die Änderung abgelehnt, etwa weil der Flow zu groß ist oder du Flows nicht ändern darfst. Der Grund steht daneben.
@@ -523,7 +542,7 @@ ermittelt. Zu große Prüfinhalte und registrierte Geheimniswerte werden abgeleh
 gekürzt. Schreibe ganzzahlige Kennungen über 9.007.199.254.740.991 oder unter deren negativem
 Wert als Text, damit alle Ziffern erhalten bleiben. Die ursprüngliche Lauf-Frist gilt weiter.
 
-Öffne **Freigaben** in der EasyDrag-Bibliothek und anschließend **Anfrage prüfen**.
+Öffne auf der Startseite **⋯ → Freigaben** und anschließend **Anfrage prüfen**.
 Prüfe die genaue Flow-Revision, den Schritt, die vollständigen Inhalte und die Frist.
 **Freigeben** erlaubt ausdrücklich, denselben Lauf über seine normale Warteschlange
 fortzusetzen. Das bestätigt noch nicht, dass er weitergelaufen oder abgeschlossen ist.
@@ -638,7 +657,7 @@ EasyDrag braucht *Flows aktivieren* und das Missions-Tool (`tools.missions.enabl
 
 ## Tastenkürzel
 
-Strg+S, Strg+Enter und Strg+K wirken im Editor, auch solange der Schritt-Inspektor offen ist. Sie warten, solange ein echter Dialog oder ein Kontextmenü offen ist. Die übrigen Tasten wirken auf der Arbeitsfläche, nicht während du in einem Feld tippst. Auf dem Mac steht ⌘ für Strg. **Tab** verschiebt den Fokus und fügt keinen Schritt hinzu. Die Arbeitsfläche ist ein einziger Tab-Stopp; die Zoom-Knöpfe folgen. Die Werkzeugknöpfe des ausgewählten Schritts kommen dazu. Dieselben Aktionen gibt es als Knopf oder Taste: **Hinzufügen** setzt den nächsten Schritt an die Karte, **Verbinden** (C) öffnet eine Liste passender Schritte und Anschlüsse, D schaltet den Schritt aus oder ein, Strg+D dupliziert, Entf löscht. Tippt du einen Anschluss an und lässt ihn ohne Ziel los, öffnet dieselbe Liste mit dieser Seite und diesem Anschluss. *Schritt testen* steht an der Karte und im Inspektor (Enter öffnet den Inspektor). Screenreader finden zusätzlich eine Liste der Schritte neben der Fläche. Die Liste ist für den Lesemodus da; mit echten Screenreader-Nutzern wurde sie nicht geprüft.
+Strg+S, Strg+Enter und Strg+K wirken im Editor, auch solange der Schritt-Inspektor offen ist. Sie warten, solange ein echter Dialog oder ein Kontextmenü offen ist. Die übrigen Tasten wirken auf der Arbeitsfläche, nicht während du in einem Feld tippst. Auf dem Mac steht ⌘ für Strg. **Tab** verschiebt den Fokus und fügt keinen Schritt hinzu. Die Arbeitsfläche ist ein einziger Tab-Stopp; die Zoom-Knöpfe folgen. Die Werkzeugknöpfe des ausgewählten Schritts kommen dazu. Dieselben Aktionen gibt es als Knopf oder Taste: das **+** an einem Ausgang setzt den nächsten Schritt an die Karte, **Verbinden** (C) öffnet eine Liste passender Schritte und Anschlüsse, D schaltet den Schritt aus oder ein, Strg+D dupliziert, Entf löscht. Tippt du einen Anschluss an und lässt ihn ohne Ziel los, öffnet dieselbe Liste mit dieser Seite und diesem Anschluss. *Schritt testen* steht an der Karte und im Inspektor (Enter öffnet den Inspektor). Screenreader finden zusätzlich eine Liste der Schritte neben der Fläche. Die Liste ist für den Lesemodus da; mit echten Screenreader-Nutzern wurde sie nicht geprüft.
 
 | Taste | Wirkung |
 |---|---|
@@ -660,7 +679,7 @@ Strg+S, Strg+Enter und Strg+K wirken im Editor, auch solange der Schritt-Inspekt
 | Strg+Enter | Testen |
 | Strg+K | Vom einen ausgewählten Schritt aus dessen Ausgang anfügen; sonst Schritte suchen |
 | Strg+F | Schritt im Flow suchen |
-| Alt+Umschalt+F | Automatisch anordnen |
+| Alt+Umschalt+F | Aufräumen |
 | ? | Diese Kürzel zeigen |
 | Esc | Schließen oder Auswahl aufheben; in der Ansicht eines Laufs zurück zum Entwurf |
 

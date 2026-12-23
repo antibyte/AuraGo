@@ -78,6 +78,7 @@ class FakeAudioContext {
 const contexts = [];
 class RecordingAudioContext extends FakeAudioContext {
   constructor() { super(); contexts.push(this); }
+  createGain() { return Object.assign(super.createGain(), { context: this }); }
 }
 const audioSandbox = { console, crypto: webcrypto, TextEncoder, Blob, performance, AudioContext: RecordingAudioContext, setTimeout, clearTimeout };
 audioSandbox.globalThis = audioSandbox;
@@ -103,7 +104,19 @@ assert.equal(synth.performance('tapestop'), true, 'the live tape stop effect is 
 assert.equal(synth.performance('dub'), true, 'the live dub throw effect is available');
 assert.equal(synth.performance('roll'), true, 'the live beat roll effect is available');
 assert.equal(synth.performance('no-such-effect'), false, 'unknown performance effects are ignored');
+// Level taps: the output and every live bus have a stereo tap; offline renders get none (checked further down).
+assert.equal(synth.trackLevel('nobody').peak, 0, 'a track without a bus is silent');
+const tapped = synth.stereo();
+assert.ok(tapped.left > 0.5 && tapped.right > 0.5 && tapped.left <= 1, 'the output tap reports both sides');
+assert.equal(synth.stereo(), tapped, 'the reading is reused, not allocated');
+synth.noteOn({ id: 'live', instrument: 'lead-saw', volume: 0.8, pan: 0, params: { tone: 0.5 }, clips: [] }, 60, 0.8)?.();
+const level = synth.trackLevel('live');
+assert.ok(level.peak > 0.5 && level.level > 0.3 && level.level <= level.peak, 'a live bus reports RMS level and peak');
+contexts[0].state = 'suspended';
+assert.equal(synth.trackLevel('live').peak, 0, 'a suspended context reads zero');
+contexts[0].state = 'running';
 synth.dispose();
+assert.equal(synth.stereo().left, 0, 'a disposed engine reads zero');
 const mutedSynth = audioSandbox.SynthStudioAudio.create();
 assert.equal(mutedSynth.setVolume(0), 0);
 await mutedSynth.unlock();
@@ -246,6 +259,7 @@ class SlicingOfflineContext extends FakeAudioContext {
     return node;
   }
   createGain() { return Object.assign(super.createGain(), { context: this }); }
+  createAnalyser() { offlineAnalysers++; return super.createAnalyser(); }
   createOscillator() { return this.track(super.createOscillator()); }
   createBufferSource() { return this.track(super.createBufferSource()); }
   suspend(at) { return new Promise(resolve => this.suspends.push({ at, resolve })); }
@@ -284,15 +298,18 @@ const sliceProject = {
     { id: 'audio', name: 'audio', instrument: 'audio', volume: 0.8, pan: 0, params: {}, clips: [{ id: 'late-clip', name: 'late', start: sliceTick(33), length: sliceTick(2), notes: [], controllers: [], audio: {} }] }
   ]
 };
+let offlineAnalysers = 0;
 const renderSliced = async Context => {
   audioSandbox.OfflineAudioContext = Context;
   offlineContexts.length = 0;
+  offlineAnalysers = 0;
   await audioSandbox.SynthStudioAudio.renderWav(sliceProject, { audioBuffer: () => ({ duration: 2, numberOfChannels: 1, isClip: true }) });
   return offlineContexts[0];
 };
 const clipSource = context => context.sources.find(source => source.buffer && source.buffer.isClip);
 const noteSources = context => context.sources.filter(source => source !== clipSource(context));
 const sliced = await renderSliced(SlicingOfflineContext);
+assert.equal(offlineAnalysers, 1, 'an offline render builds no level tap (only the analyser of the master strip)');
 const upFront = await renderSliced(FirefoxOfflineContext);
 assert.ok(noteSources(sliced).length > 200, 'the slicing project makes a few hundred sources');
 // A vibrato oscillator (5.4 Hz) is created with its voice but starts when the modulation arrives, which can be seconds later.

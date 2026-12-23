@@ -140,8 +140,8 @@ export const directShader = head + leadedWGSL + /* wgsl */ `
 }
 `;
 
-// Cosine-weighted rays: sky light and bounces. The pixels take turns like the
-// squares of a chessboard, the temporal filter fills in the others. Open water has
+// Cosine-weighted rays: sky light and bounces. The pixels take turns in
+// staggered rows, the temporal filter fills in the others. Open water has
 // no diffuse surface: its ray goes on below and finds hulls, walls and the bed.
 export const diffuseShader = head + /* wgsl */ `
 @group(1) @binding(4) var outRay: texture_storage_2d<rgba16float,write>;
@@ -194,14 +194,15 @@ fn underwater(p: vec3f, n: vec3f, seed: ptr<function, u32>) -> vec3f {
     return light;
 }
 
-// Each invocation serves two neighbours in a row, the one whose turn it is and
-// the one that waits. Were they separate, half of every group would idle.
+// One ray per two or four pixels. Offset alternate rows by half a period
+// so every waiting pixel has a sample one step away along an axis.
+override STRIDE: u32 = 2u;
 @compute @workgroup_size(8,8) fn diffuse(@builtin(global_invocation_id) id: vec3u) {
     let size=textureDimensions(outRay);
     let turn=u32(f.ray.x);
-    let first=(id.y+turn)&1u;
-    for(var k=0u;k<2u;k++){
-        let at=vec2u(id.x*2u+((first+k)&1u),id.y);
+    let first=(id.y*(STRIDE/2u)+turn)&(STRIDE-1u);
+    for(var k=0u;k<STRIDE;k++){
+        let at=vec2u(id.x*STRIDE+((first+k)&(STRIDE-1u)),id.y);
         if(any(at>=size)){continue;}
         let px=vec2i(at);
         let z=textureLoad(gDepth,px,0);
@@ -211,7 +212,7 @@ fn underwater(p: vec3f, n: vec3f, seed: ptr<function, u32>) -> vec3f {
             continue;
         }
         let water=classOf(stored.a)==1u;
-        if(k==1u && !water){
+        if(k!=0u && !water){
             textureStore(outRay,at,vec4f(0,0,0,-2));
             continue;
         }
@@ -228,7 +229,7 @@ fn underwater(p: vec3f, n: vec3f, seed: ptr<function, u32>) -> vec3f {
         let held=z>HELD;
         let start=lift(p,gn,held);
         // Every pixel walks through the whole noise sequence, one step per turn.
-        let u=fract(blue(at,1u)-f32(turn&1023u)*GOLDEN+f32((turn&1023u)>>1u)*GOLDEN);
+        let u=fract(blue(at,1u)-f32(turn&1023u)*GOLDEN+f32((turn&1023u)/STRIDE)*GOLDEN);
         let r=sqrt(u.x);
         let a=6.2831853*u.y;
         var dir=rayTangent(n)*vec3f(r*cos(a),r*sin(a),sqrt(max(0.,1.-u.x)));

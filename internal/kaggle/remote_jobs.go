@@ -73,7 +73,10 @@ func (s *Service) pollRemote() {
 		return
 	}
 	for _, j := range tracked {
-		if j.Account != account {
+		if !strings.EqualFold(j.Account, account) {
+			// The verified account differs: this run can neither be read nor cancelled from here.
+			// Unknown lets the administrator resolution release its compute slot.
+			_ = s.Store.update(ctx, j.ID, "unknown", j.Progress, j.Result, fmt.Sprintf("This run belongs to the previous Kaggle account %q; check it on Kaggle", j.Account))
 			continue
 		}
 		if j.Domain == "benchmarks" && j.Status == "remote_running" {
@@ -332,7 +335,7 @@ func (s *Service) cancelRemote(ctx context.Context, j Job) error {
 	if err != nil {
 		return err
 	}
-	if account != j.Account {
+	if !strings.EqualFold(account, j.Account) {
 		return errors.New("job belongs to another Kaggle account")
 	}
 	_, err = s.sendCancellation(ctx, c, j, true)
@@ -451,6 +454,10 @@ func (s *Service) cancelTracked(ctx context.Context, c *Client, op Operation, p 
 	for _, target := range targets {
 		response, err := s.sendCancellation(ctx, c, target, boolValue(p, "includeActive"))
 		if err != nil {
+			// An earlier run of this batch was already cancelled on Kaggle.
+			if len(results) > 0 && cancelledByUser(ctx) {
+				return nil, &APIError{Uncertain: true}
+			}
 			return nil, err
 		}
 		results = append(results, response)

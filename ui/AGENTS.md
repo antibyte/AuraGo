@@ -15,6 +15,9 @@ worker. Keep packaging, recovery and offline instructions in
 Shipped pages load fonts, images, styles and libraries only from AuraGo itself.
 Vendoring scripts must rewrite upstream CDN, Google Fonts and analytics references;
 `TestShippedWebAssetsLoadNothingExternal` guards `ui/` and the bundled desktop apps.
+The `fonts/Geist-*.woff2` files draw small omega with the capital glyph and hold only six Greek
+letters. Every `@font-face` that loads one leaves U+0370-03FF out through `unicode-range`, so a
+Greek word comes from one fallback font; `TestGeistFacesLeaveGreekToTheFallbackFont` guards it.
 Never use the cookieconsent `cc-` prefix for classes or IDs: cookie-banner blockers hide
 `.cc-banner`, `.cc-modal-backdrop` and similar on every site (CYD Creator uses `cydc-`,
 the config device tables/dialogs `cfgdev-`); `TestUIAvoidsCookieConsentClassPrefix` guards it.
@@ -1096,8 +1099,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   grant host-file access or bypass Desktop policy. Verify
   `node scripts/test-realtime-speech.mjs` and
   `TestDesktopVoiceControlOpensAppsAndFilesBrowser` (browser smoke enabled).
-- SIP Phone surfaces `outbound_policy_migration_required` as a localized setup
-  blocker.
+- SIP Phone surfaces `outbound_policy_migration_required` as a localized soft
+  blocker: the line below its dial field links to the configuration, the lists
+  stay usable and the call button is `aria-disabled`.
 - Live Speech remembers the selected/started profile ID in browser storage
   `aurago.realtimeSpeech.profileId.v1`, shared by Chat and Desktop. Restore only
   selectable profiles; otherwise use the available configured default or first
@@ -1296,19 +1300,34 @@ New app-scoped prefixes must contain no `ad` substring; verify
   Motion is gated by `data-animations` and `prefers-reduced-motion`; the
   pointer-light target list in `ui/js/desktop/core/polish-runtime.js` must
   match the CSS (`desktop_polish_layer_test.go`).
+- ThreeDee is a duel on a neon sea. `js/chat/threedee-shader.js` owns the fight (movement, weapons, hits, chat
+  reactions, sound events); the modules in `js/chat/threedee/` own the picture (sky, crystals, water, reflection,
+  rigged robots, post-processing, quality levels). They ship as one bundle: after any edit there run
+  `npm run build:chat-threedee`, and `npm run build:ui` after CSS or `theme-effects.js` edits. `three` stays the
+  page global `window.THREE`; the bundle must not contain a second copy.
+- Start of the ThreeDee stage: draw nothing before both robots are loaded and every shader program is ready.
+  `stage.compile()` starts the builds in parallel, `stage.prepare()` uploads textures in small steps per frame.
+  A picture drawn earlier forces the browser to finish the shaders on the spot and freezes the chat for seconds.
+  A new material or pass therefore belongs into the compile step; the combat smoke test fails when a program is
+  added during the fight. `data-threedee-stage="on"` on `<html>` marks the running stage.
+- Without the stage (phones, reduced motion, no WebGL) the page shows a still from `3d/chat-threedee/v1/`:
+  `poster.webp` (wide windows), `poster-medium.webp` (up to 8:5) or `poster-portrait.webp` (up to 11:10). Both robots must
+  stay inside the window over the whole range of each picture. `#chat-box` stays transparent so the picture is visible. Capture new stills
+  from the running scene after visible changes and bump the `?v=` in the CSS. ThreeDee has no theme-optics recipe:
+  a second WebGL context only delayed the start.
 - ThreeDee combat uses a fixed four-light impact pool, at most 240 sprites
-  (40 slots reserved for smoke/debris), six unlit, shadow-free blink ghosts,
-  four surface mines, and five fuel slicks. The white robot deploys fuel slicks
-  that ignite and incapacitate the red robot (`burningUntil`); the red robot
+  (40 slots reserved for smoke/debris), six blink ghosts, at most six mines and six fuel slicks. The white robot
+  deploys fuel slicks that ignite and incapacitate the red robot (`burningUntil`); the red robot
   counters with stasis mines (`mineType: 'stasis'`) that stun and incapacitate
   the white robot (`stunnedUntil`) with lightning arcs. Continuous particle
   emission follows simulation time; cinematic slow motion expires on wall time,
   and every blink entry point enforces its cooldown. Helix volleys and
   damage-triggered EMP counterpulses reuse projectile/effect cleanup and
   respect the existing 18-projectile limit. EMP must not interrupt a paired
-  nova clash. Robot GLTF/Draco assets resolve through `BUILD_VERSION`, retain
-  live Draco workers across in-flight theme resets, and retry failed loads with
-  bounded backoff. Keep reduced-motion and theme-exit disposal intact.
+  nova clash. Robot GLTF/Draco assets (`3d/chat-threedee/v1/`, built by `../assets/chat-threedee/`) resolve
+  through `BUILD_VERSION`, retain live Draco workers across in-flight theme resets, and retry failed loads with
+  bounded backoff. Bone, empty and mesh names are a contract with the rig code. Keep reduced-motion and theme-exit
+  disposal intact.
 - Shared chat theme optics (`js/shared/theme-optics-core.js`) paint one WebGL
   backdrop per recipe; `8bit` and `retro-crt` both use the `lattice` grid.
   `gl_FragCoord` is bottom-up, so the grid belongs above `horizon = 0.52` and
@@ -1613,6 +1632,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - UI delivery regressions: `npm run test:ui-regressions`.
 - ThreeDee real-model WebGL combat, resource budgets and lifecycle:
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run ThreeDeeCombatBrowserSmoke`.
+- ThreeDee fight pacing and bundle: `npm run test:chat-threedee-director`,
+  `node scripts/build-chat-threedee.js --check`.
 - Sandstorm WebGL/2D weather, resource bounds and lifecycle:
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run SandstormWeatherBrowserSmoke`.
   With `AURAGO_BROWSER_ARTIFACT_DIR` and `AURAGO_SANDSTORM_RECORD=1`, capture

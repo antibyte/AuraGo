@@ -79,12 +79,8 @@ func (s *SQLiteMemory) DeleteChatSessionWithMemories(ctx context.Context, sessio
 			 AND m.source_type IN ('memory_analysis','consolidation','chat','hierarchy')
 			 AND NOT EXISTS(SELECT 1 FROM memory_extraction_sources x WHERE x.doc_id=m.doc_id AND (x.session_id<>? OR x.source_type NOT IN ('memory_analysis','consolidation','chat','hierarchy')))
 			 AND NOT EXISTS(SELECT 1 FROM file_embedding_docs f WHERE f.doc_id=m.doc_id)
-			 AND NOT EXISTS(SELECT 1 FROM memory_curation_events c WHERE c.doc_id=m.doc_id AND c.dry_run=0))`, id, sessionID).Scan(&exclusive)
-			sourceDeletion := false
-			if durable, ok := ltm.(interface{ CanDeleteWithoutEmbeddings() bool }); ok {
-				sourceDeletion = durable.CanDeleteWithoutEmbeddings()
-			}
-			if err != nil || !exclusive || ltm == nil || (ltm.IsDisabled() && !sourceDeletion) {
+			 AND NOT EXISTS(SELECT 1 FROM memory_curation_events c WHERE c.doc_id=m.doc_id AND `+humanCurationEventSQL+`))`, id, sessionID).Scan(&exclusive)
+			if err != nil || !exclusive || !canDeleteMemoryDocuments(ltm) {
 				tx.Rollback()
 				report.RetainedMemories++
 				cleanupErr = errors.Join(cleanupErr, err)
@@ -96,12 +92,7 @@ func (s *SQLiteMemory) DeleteChatSessionWithMemories(ctx context.Context, sessio
 				cleanupErr = errors.Join(cleanupErr, fmt.Errorf("delete session memory: %w", err))
 				continue
 			}
-			for _, statement := range []string{`DELETE FROM memory_meta WHERE doc_id=?`, `DELETE FROM memory_extraction_sources WHERE doc_id=?`, `DELETE FROM memory_usage_log WHERE memory_id=?`} {
-				if _, err = tx.ExecContext(ctx, statement, id); err != nil {
-					break
-				}
-			}
-			if err != nil {
+			if err = deleteMemoryRecordsTx(ctx, tx, id); err != nil {
 				tx.Rollback()
 				cleanupErr = errors.Join(cleanupErr, err)
 			} else {

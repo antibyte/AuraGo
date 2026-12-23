@@ -37,7 +37,7 @@ This folder owns the maintained helpers and the `start.*`, `kill_all.*`, `instal
 - Storymaker model/catalog builders use committed Desktop pet derivatives and image masters offline. Preserve source pets, per-model provenance and the asset contract in ../assets/storymaker/AGENTS.md; publish catalog files atomically and skip unchanged bytes.
 - Retained license inputs copied verbatim by vendor generators must be LF-pinned in `.gitattributes`. The Windows runtime CI job checks Storymaker vendor bytes after its clean npm install, before release cross-builds.
 - Storymaker's vendor input scan accepts dependency paths outside the checkout when a worktree links `node_modules`; these inputs must retain the same dependency notices as a local install. Verify `node scripts/build-ui-bundles.js --check` without changing vendor bytes.
-- `check-web-assets.mjs` allows 500 KB for the compressed Forma runtime and 16 MB for the remaining first-party embeds, including speech runtimes, the calculator catalog, firmware and design templates. Full UI embedding stays forbidden; recovery assets stay below 1 MB and stripped binaries at or below 225 MB (225,000,000 bytes). Security Gates checks embeds before the Go test suite, and release CI checks them before cross-building.
+- `check-web-assets.mjs` allows 500 KB for the compressed Forma runtime, 6 MB for the WasBas demo gallery and 14 MB for the remaining first-party embeds, including speech runtimes, the calculator catalog, firmware and design templates. Full UI embedding stays forbidden; recovery assets stay below 1 MB and stripped binaries at or below 225 MB (225,000,000 bytes). Security Gates checks embeds before the Go test suite, and release CI checks them before cross-building.
 - Sibling helpers are relative to this folder; `deploy/`, `bin/`, `.env` and source inputs remain relative to the repository root.
 - Layerling uses `layerling/export.mjs` for both the vendor build and the standalone source archive. Ship both font licenses and the original guide and font inputs. Verify the rebuilt help links with `node scripts/test-layerling-vendor.mjs`. The Layerling contract generator keeps nested schemas compact with one-space indentation. Keep the embedded resource limit stable and verify the generated schemas with the Layerling and training exporter tests.
 - Source paths may change; release asset names and installed config/notice paths stay stable. The English third-party notices come from `../licences/`.
@@ -234,7 +234,9 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   frames and event-driven flashes in both camera views there as well. Cover
   the grouped scout rifle, pistol swaps, lens order and a missing barrel. Verify
   both renderers' light volume updates and disposal, GPU cancellation, changed index
-  uploads and display-limited quality there. Check depth reconstruction and
+  uploads and display-limited quality there. Check the automatic ray budgets,
+  sparse bounce admission, filter and resolution recovery, and fixed Ultra.
+  Check depth reconstruction and
   millimetre separation under both camera projections. Check both exterior ladder orientations
   for players and bots in the specialist suite. Check both directions through
   wells and stairs, including physical sight separation between floors.

@@ -52,7 +52,7 @@ export async function run({ sandbox, openEditor, eq, guardAsync, settle }) {
         eq('extraction review names the actual selected step and key as escaped text', [h.lastModalBody.includes('&lt;Chosen &amp; step&gt;'), h.lastModalBody.includes('<code>greeting</code>'), d.body.querySelector('.ed-extraction-selection').querySelectorAll('chosen').length], [true, true, 0]);
         await click(d, 'preview');
         eq('extraction validates the real 26-character block ID and displays the contract', [d.el.querySelector('[data-ed-action="apply"]').hidden, d.body.querySelector('[data-ed-extract-review]').html.includes('greeting')], [false, true]);
-        eq('extraction constant-only review explicitly shows no required block inputs', d.body.querySelector('[data-ed-extract-review]').html.includes('<p class="ed-hint">option_none</p>'), true);
+        eq('extraction constant-only review explicitly shows no required block inputs', d.body.querySelector('[data-ed-extract-review]').html.includes('<p class="ed-hint">block_no_fields</p>'), true);
         await click(d, 'apply'); await editor.ed.saver.flush();
         eq('extraction ack adopts exact order and revision without a second PUT', [editor.ed.model.toJSON(), editor.ed.saver.revision, editor.ed.saver.state, h.puts().length, h.store.has(KEY), [...editor.ed.selection]], [f.stored(), 4, 'saved', 0, false, [C]]);
         editor.ed.model.undo(); await editor.ed.saver.flush();

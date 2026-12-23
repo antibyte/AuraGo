@@ -6,18 +6,71 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
 	"aurago/internal/mailer"
 )
 
+// mailerAttachmentCount leaves embedded pictures out. A hydrated message stores
+// a count that includes them.
 func mailerAttachmentCount(message mailer.Message) int {
-	count := len(message.Attachments)
-	if message.AttachmentCount > count {
-		return message.AttachmentCount
+	count := max(len(message.Attachments), message.AttachmentCount)
+	for _, attachment := range message.Attachments {
+		if attachment.Inline {
+			count--
+		}
 	}
-	return count
+	return max(count, 0)
+}
+
+// Thread rows carry at most this many labels and attachment names.
+const (
+	mailerListLabels      = 8
+	mailerListAttachments = 3
+)
+
+// mailerThreadLabels returns the distinct labels of a thread in stored order.
+func mailerThreadLabels(messages []mailer.Message) []string {
+	labels := []string{}
+	for _, message := range messages {
+		for _, label := range message.Labels {
+			if len(labels) == mailerListLabels {
+				return labels
+			}
+			if label != "" && !slices.Contains(labels, label) {
+				labels = append(labels, label)
+			}
+		}
+	}
+	return labels
+}
+
+type mailerListAttachment struct {
+	Filename    string `json:"filename"`
+	ContentType string `json:"content_type"`
+	Size        int64  `json:"size"`
+}
+
+// mailerThreadAttachments names stored, non-inline files, newest message first.
+// It can be empty when a message only has an attachment count.
+func mailerThreadAttachments(messages []mailer.Message) []mailerListAttachment {
+	newest := slices.Clone(messages)
+	slices.SortStableFunc(newest, func(a, b mailer.Message) int { return b.Date.Compare(a.Date) })
+	files := []mailerListAttachment{}
+	for _, message := range newest {
+		for _, attachment := range message.Attachments {
+			if attachment.Inline || attachment.Filename == "" {
+				continue
+			}
+			files = append(files, mailerListAttachment{Filename: attachment.Filename, ContentType: attachment.ContentType, Size: attachment.Size})
+			if len(files) == mailerListAttachments {
+				return files
+			}
+		}
+	}
+	return files
 }
 
 // Advanced filters describe the local index. Provider search has its own
@@ -28,7 +81,7 @@ func mailerLocalFilters(q url.Values, query *mailer.MessageQuery) error {
 	query.Subject = strings.TrimSpace(q.Get("subject"))
 	query.HasAttachments = q.Get("has_attachments") == "true"
 	query.OldestFirst = q.Get("sort") == "oldest"
-	if len(query.Sender) > 1024 || len(query.Recipient) > 1024 || len(query.Subject) > 1024 {
+	if len(query.Query) > 1024 || len(query.Sender) > 1024 || len(query.Recipient) > 1024 || len(query.Subject) > 1024 {
 		return mailer.ErrInvalid
 	}
 	if order := q.Get("sort"); order != "" && order != "newest" && order != "oldest" {
@@ -105,7 +158,7 @@ func (s *Server) mailerMessagesHTTP(w http.ResponseWriter, r *http.Request, p []
 					latest = message
 				}
 			}
-			items = append(items, map[string]any{"id": thread.ID, "message_id": latest.ID, "account_id": thread.AccountID, "folder_id": latest.FolderID, "subject": thread.Subject, "from": latest.From, "to": latest.To, "participants": thread.Participants, "preview": thread.Preview, "date": thread.LastMessageAt, "received_at": thread.LastMessageAt, "unread": thread.Unread, "starred": thread.Starred, "attachment_count": attachments, "message_count": thread.Count, "snoozed_until": latest.SnoozedUntil})
+			items = append(items, map[string]any{"id": thread.ID, "message_id": latest.ID, "account_id": thread.AccountID, "folder_id": latest.FolderID, "subject": thread.Subject, "from": latest.From, "to": latest.To, "participants": thread.Participants, "preview": thread.Preview, "date": thread.LastMessageAt, "received_at": thread.LastMessageAt, "unread": thread.Unread, "starred": thread.Starred, "attachment_count": attachments, "message_count": thread.Count, "conversation_count": thread.ConversationCount, "snoozed_until": latest.SnoozedUntil, "unread_count": thread.UnreadCount, "labels": mailerThreadLabels(thread.Messages), "attachments": mailerThreadAttachments(thread.Messages)})
 		}
 		next := page.NextCursor
 		scope := "local"

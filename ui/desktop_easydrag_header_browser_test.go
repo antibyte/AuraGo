@@ -67,7 +67,7 @@ func TestEasyDragHeaderPrimaryBrowser(t *testing.T) {
 	s := startEasyDragSmoke(t)
 	p := s.page
 	s.openSeededEditor()
-	filled := `[...document.querySelectorAll('.ed-head [data-ed-primary]')].map(b=>b.getAttribute('data-ed-cmd')).join()`
+	filled := `[...document.querySelectorAll('.ed-editor [data-ed-primary]')].map(b=>b.getAttribute('data-ed-cmd')).join()`
 	s.wait(`()=>` + filled + `==='' && document.querySelector('[data-ed-cmd="publish"]').hidden && !document.querySelector('[data-ed-cmd="test"]').hidden`)
 	s.shot("header-primary-none")
 

@@ -43,10 +43,12 @@ func TestDesktopEasyDragLibraryPauseBrowser(t *testing.T) {
 	p.MustEval(`()=>aurora.handleDesktopEvent({type:'flows_changed',payload:{flow_id:'',reason:'published'}})`)
 	s.wait(`()=>document.querySelectorAll('.ed-flow-card').length===6`)
 	s.wait(fmt.Sprintf(`()=>[...document.querySelectorAll('.ed-flow-card')].some(c=>c.dataset.edFlow==='%s') && [...document.querySelectorAll('.ed-flow-card')].some(c=>c.dataset.edFlow==='%s')`, uncertain, mismatch))
+	p.MustElement(`[data-ed-home-view]`).MustClick()
 	p.MustElement(`[data-ed-library-view="list"]`).MustClick()
 	s.wait(`()=>document.querySelector('.ed-flow-grid').classList.contains('is-list')`)
 	p.MustEval(`()=>{const card=[...document.querySelectorAll('.ed-flow-card')].find(c=>!c.classList.contains('is-bulk-selectable'));if(!card||card.querySelector('[data-ed-select-flow]'))throw Error('draft unexpectedly has a selection checkbox');if(getComputedStyle(card.querySelector('.ed-flow-info')).paddingLeft!=='14px')throw Error('draft-only list row retains the selection gutter');}`)
 	p.MustElement(`[data-ed-library-view="cards"]`).MustClick()
+	p.MustElement(`[data-ed-home-view]`).MustClick()
 	p.MustEval(`()=>fixtureTheme('standard')`)
 	p.MustSetViewport(1440, 900, 1, false)
 

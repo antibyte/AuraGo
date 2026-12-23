@@ -10,10 +10,10 @@ export async function run({ sandbox, openEditor, eq, guardAsync, settle }) {
         editor.ed.bus.emit('run', editor.ed.run);
         editor.ed.bus.emit('open-detail', { nodeId: 'n_aaaaaaaa', column: 'output' }); await settle();
         const out = editor.el.querySelector('.ed-output');
-        eq('flagship simulated files show labeled text without links, media, token usage or PDF requests', [out.querySelectorAll('a, img, audio, iframe, canvas').length, out.html.includes('/files/sample.pdf'), editor.el.querySelector('.ed-output-status').html.includes('simulation_title'), editor.el.querySelector('.ed-output-status').html.includes('output_tokens'), pdfRequests, editor.el.querySelector('.ed-run-results-body').html.includes('run_completed_effects')], [0, true, true, false, 0, false]);
+        eq('flagship simulated files show labeled text without links, media, token usage or PDF requests', [out.querySelectorAll('a, img, audio, iframe, canvas').length, out.html.includes('/files/sample.pdf'), editor.el.querySelector('.ed-output-status').html.includes('simulation_title'), editor.el.querySelector('.ed-output-status').html.includes('output_tokens'), pdfRequests, editor.el.querySelector('.ed-results-after').html.includes('run_completed_effects')], [0, true, true, false, 0, false]);
         editor.ed.detail.close(); editor.ed.run.mode = 'test'; editor.ed.run = Object.assign({}, editor.ed.run);
         editor.ed.bus.emit('run', editor.ed.run);
-        eq('flagship real-run diagnosis still names completed effects', editor.el.querySelector('.ed-run-results-body').html.includes('run_completed_effects'), true);
+        eq('flagship real-run diagnosis still names completed effects', editor.el.querySelector('.ed-results-after').html.includes('run_completed_effects'), true);
         editor.dispose();
     });
 
@@ -34,7 +34,7 @@ export async function run({ sandbox, openEditor, eq, guardAsync, settle }) {
         d.body.querySelector('[data-ed-scenario-rename]').fire('click'); await settle();
         eq('flagship scenario rename sends only name and observed version', h.requests.find(req => req.method === 'PATCH').body, { name: 'Renamed', expected_version: 2 });
         d.el.querySelector('[data-ed-action="run"]').fire('click'); await settle();
-        eq('flagship stored replay sends only ID/version/revision and renders assertion failure', [h.requests.find(req => req.url.endsWith('/simulate')).body, editor.ed.run.record.assertions, editor.el.querySelector('.ed-run-results-body').html.includes('assertion_output_mismatch'), h.sources.length, h.requests.filter(req => req.method === 'POST' && req.url.endsWith('/test')).length, editor.ed.testEvidence.status], [{ base_revision: 3, scenario_id: 'sc_one', scenario_version: 3 }, [{ node_id: 'n_aaaaaaaa', passed: false, code: 'output_mismatch' }], true, 0, 0, 'error']);
+        eq('flagship stored replay sends only ID/version/revision and renders assertion failure', [h.requests.find(req => req.url.endsWith('/simulate')).body, editor.ed.run.record.assertions, editor.el.querySelector('.ed-results-notes').html.includes('assertion_output_mismatch'), h.sources.length, h.requests.filter(req => req.method === 'POST' && req.url.endsWith('/test')).length, editor.ed.testEvidence.status], [{ base_revision: 3, scenario_id: 'sc_one', scenario_version: 3 }, [{ node_id: 'n_aaaaaaaa', passed: false, code: 'output_mismatch' }], true, 0, 0, 'error']);
         editor.dispose();
     });
 

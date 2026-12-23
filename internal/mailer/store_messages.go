@@ -424,7 +424,7 @@ func (s *Store) QueryMessages(ctx context.Context, q MessageQuery) (MessagePage,
 	if q.Offset < 0 {
 		q.Offset = 0
 	}
-	where, args := messageWhere(q)
+	where, args := messageWhere(q, s.factsComplete.Load())
 	var cursor messagePageCursor
 	if q.Cursor != "" {
 		if err := decodePageCursor(q.Cursor, &cursor); err != nil || cursor.ID == "" || cursor.OldestFirst != q.OldestFirst {
@@ -516,7 +516,7 @@ func decodePageCursor(value string, target any) error {
 	return unmarshal(body, target)
 }
 
-func messageWhere(q MessageQuery) (string, []any) {
+func messageWhere(q MessageQuery, factsComplete bool) (string, []any) {
 	parts := []string{"1=1"}
 	args := make([]any, 0, 8)
 	if q.AllowedAccountIDs != nil {
@@ -551,15 +551,14 @@ func messageWhere(q MessageQuery) (string, []any) {
 		args = append(args, "%"+escapeLike(q.Subject)+"%")
 	}
 	// Older snapshots can contain either an attachment count or hydrated
-	// metadata. Consult the stored JSON only for filters that need it.
+	// metadata; embedded pictures do not count, as in the thread list.
 	if q.HasAttachments {
-		parts = append(parts, `(json_extract(CAST(m.body AS TEXT),'$.attachment_count')>0 OR json_array_length(CAST(m.body AS TEXT),'$.attachments')>0)`)
+		parts = append(parts, attachmentFilter(factsComplete))
 	}
 	if q.Recipient != "" {
-		parts = append(parts, `(EXISTS (SELECT 1 FROM json_each(CAST(m.body AS TEXT),'$.to') WHERE value LIKE ? ESCAPE '\')
-			OR EXISTS (SELECT 1 FROM json_each(CAST(m.body AS TEXT),'$.cc') WHERE value LIKE ? ESCAPE '\'))`)
-		v := "%" + escapeLike(q.Recipient) + "%"
-		args = append(args, v, v)
+		filter, values := recipientFilter(q.Recipient, factsComplete)
+		parts = append(parts, filter)
+		args = append(args, values...)
 	}
 	if !q.Since.IsZero() {
 		parts = append(parts, "m.date>=?")
@@ -583,7 +582,8 @@ func messageWhere(q MessageQuery) (string, []any) {
 		args = append(args, timeNS(time.Now()))
 	}
 	if strings.EqualFold(q.View, "inbox") {
-		parts = append(parts, "lower(f.kind)='inbox'")
+		// Resolved once per statement, so no row needs a folder lookup.
+		parts = append(parts, "(m.account_id,m.folder_id) IN (SELECT account_id,id FROM mailer_folders WHERE lower(kind)='inbox')")
 	}
 	return strings.Join(parts, " AND "), args
 }
@@ -600,6 +600,15 @@ func (s *Store) QueryThreads(ctx context.Context, q MessageQuery) ([]Thread, int
 	return page.Threads, page.Total, nil
 }
 
+// threadIndex picks the covering index of a thread page. Search and the
+// attachment and recipient filters need columns the narrower list index leaves out.
+func threadIndex(q MessageQuery) string {
+	if q.Query != "" || q.Sender != "" || q.Subject != "" || q.HasAttachments || q.Recipient != "" {
+		return "mailer_messages_filter"
+	}
+	return "mailer_messages_list"
+}
+
 func (s *Store) QueryThreadPage(ctx context.Context, q MessageQuery) (ThreadPage, error) {
 	if q.Limit <= 0 || q.Limit > 200 {
 		q.Limit = 50
@@ -607,14 +616,23 @@ func (s *Store) QueryThreadPage(ctx context.Context, q MessageQuery) (ThreadPage
 	if q.Offset < 0 {
 		q.Offset = 0
 	}
-	where, args := messageWhere(q)
-	join := " FROM mailer_messages m LEFT JOIN mailer_folders f ON f.account_id=m.account_id AND f.id=m.folder_id WHERE " + where
-	var total int
-	if err := s.db.QueryRowContext(ctx, "SELECT count(*) FROM (SELECT m.account_id,m.thread_id"+join+" GROUP BY m.account_id,m.thread_id)", args...).Scan(&total); err != nil {
-		return ThreadPage{}, fmt.Errorf("count mail threads: %w", err)
+	where, args := messageWhere(q, s.factsComplete.Load())
+	// A covering index answers both statements without reading message rows,
+	// except for mail whose attachment and recipient facts are still missing.
+	from := " FROM mailer_messages m INDEXED BY " + threadIndex(q) + " WHERE " + where
+	// The total runs beside the page query; each takes its own connection.
+	type counted struct {
+		total int
+		err   error
 	}
-	page := ThreadPage{Threads: make([]Thread, 0), Total: total, Limit: q.Limit, Offset: q.Offset}
-	query := "SELECT m.account_id,m.thread_id,COUNT(*),SUM(m.unread),MAX(m.date)" + join + " GROUP BY m.account_id,m.thread_id"
+	counting := make(chan counted, 1)
+	go func() {
+		var c counted
+		c.err = s.db.QueryRowContext(ctx, "SELECT count(*) FROM (SELECT m.account_id,m.thread_id"+from+" GROUP BY m.account_id,m.thread_id)", args...).Scan(&c.total)
+		counting <- c
+	}()
+	page := ThreadPage{Threads: make([]Thread, 0), Limit: q.Limit, Offset: q.Offset}
+	query := "SELECT m.account_id,m.thread_id,COUNT(*),SUM(m.unread),MAX(m.date)" + from + " GROUP BY m.account_id,m.thread_id"
 	queryArgs := append([]any(nil), args...)
 	comparison, direction := pageDateOrder(q.OldestFirst)
 	if q.Cursor != "" {
@@ -632,8 +650,6 @@ func (s *Store) QueryThreadPage(ctx context.Context, q MessageQuery) (ThreadPage
 	if err != nil {
 		return ThreadPage{}, fmt.Errorf("list mail threads: %w", err)
 	}
-	type ref struct{ account, id string }
-	refs := make([]ref, 0)
 	for rows.Next() {
 		var t Thread
 		var unread int
@@ -645,7 +661,6 @@ func (s *Store) QueryThreadPage(ctx context.Context, q MessageQuery) (ThreadPage
 		t.UnreadCount = unread
 		t.Unread = unread > 0
 		t.LastMessageAt = fromNS(date)
-		refs = append(refs, ref{t.AccountID, t.ID})
 		page.Threads = append(page.Threads, t)
 	}
 	if err := rows.Err(); err != nil {
@@ -653,21 +668,30 @@ func (s *Store) QueryThreadPage(ctx context.Context, q MessageQuery) (ThreadPage
 		return ThreadPage{}, err
 	}
 	_ = rows.Close()
+	count := <-counting
+	if count.err != nil {
+		return ThreadPage{}, fmt.Errorf("count mail threads: %w", count.err)
+	}
+	page.Total = count.total
 	if len(page.Threads) > q.Limit {
 		page.Threads = page.Threads[:q.Limit]
 		last := page.Threads[len(page.Threads)-1]
 		page.NextCursor = encodePageCursor(threadPageCursor{Date: timeNS(last.LastMessageAt), AccountID: last.AccountID, ThreadID: last.ID, OldestFirst: q.OldestFirst})
-		refs = refs[:q.Limit]
 	}
-	for i, r := range refs {
+	previewWhere, previewArgs := where, args
+	if q.HasAttachments || q.Recipient != "" {
+		// A few rows are cheaper to check one by one than to collect every
+		// matching message once more.
+		previewWhere, previewArgs = messageWhere(q, false)
+	}
+	if err := s.loadPreviews(ctx, page.Threads, previewWhere, previewArgs); err != nil {
+		return ThreadPage{}, err
+	}
+	for i := range page.Threads {
 		// The row previews the most recent matching message. Opening it still
 		// loads the complete conversation through GetThread.
-		messages, err := s.getThreadByKey(ctx, r.account, r.id, join, args)
-		if err != nil {
-			return ThreadPage{}, err
-		}
 		t := &page.Threads[i]
-		t.Messages = messages
+		messages := t.Messages
 		if len(messages) > 0 {
 			latest := messages[len(messages)-1]
 			t.Subject = latest.Subject
@@ -682,31 +706,185 @@ func (s *Store) QueryThreadPage(ctx context.Context, q MessageQuery) (ThreadPage
 			}
 		}
 	}
+	if err := s.countConversations(ctx, page.Threads); err != nil {
+		return ThreadPage{}, err
+	}
 	return page, nil
 }
 
-func (s *Store) getThreadByKey(ctx context.Context, accountID, threadID, join string, args []any) ([]Message, error) {
-	query := "SELECT m.body,m.thread_id" + join + " AND m.account_id=? AND m.thread_id=? ORDER BY m.date,m.id"
-	rows, err := s.db.QueryContext(ctx, query, append(args, accountID, threadID)...)
+// countConversations sets ConversationCount for one page of threads in a single
+// query. Like GetThread it counts every stored mail of a conversation, in any
+// folder including trash and junk, snoozed ones and copies included.
+func (s *Store) countConversations(ctx context.Context, threads []Thread) error {
+	if len(threads) == 0 {
+		return nil
+	}
+	type conversation struct{ account, thread string }
+	rowsOf := make(map[conversation]int, len(threads))
+	for i, t := range threads {
+		rowsOf[conversation{t.AccountID, t.ID}] = i
+	}
+	marks, args := threadKeys(threads)
+	// CROSS JOIN keeps the page as the outer loop, one index range per thread.
+	rows, err := s.db.QueryContext(ctx, `WITH wanted(account_id,thread_id) AS (VALUES `+marks+`)
+SELECT m.account_id,m.thread_id,COUNT(*) FROM wanted w
+CROSS JOIN mailer_messages m INDEXED BY mailer_messages_thread ON m.account_id=w.account_id AND m.thread_id=w.thread_id
+GROUP BY m.account_id,m.thread_id`, args...)
 	if err != nil {
-		return nil, err
+		return fmt.Errorf("count mail conversation lengths: %w", err)
 	}
 	defer rows.Close()
-	messages := make([]Message, 0)
 	for rows.Next() {
-		var b []byte
-		var m Message
-		var storedThreadID string
-		if err := rows.Scan(&b, &storedThreadID); err != nil {
-			return nil, err
+		var c conversation
+		var count int
+		if err := rows.Scan(&c.account, &c.thread, &count); err != nil {
+			return fmt.Errorf("read mail conversation length: %w", err)
 		}
-		if err := unmarshal(b, &m); err != nil {
-			return nil, err
+		if i, ok := rowsOf[c]; ok {
+			threads[i].ConversationCount = count
 		}
-		m.ThreadID = storedThreadID
-		messages = append(messages, m)
 	}
-	return messages, rows.Err()
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("count mail conversation lengths: %w", err)
+	}
+	return nil
+}
+
+// threadKeys returns "(?,?),..." and the account and thread of every thread.
+// A page has at most 200 threads, far below the SQLite bind limit.
+func threadKeys(threads []Thread) (string, []any) {
+	args := make([]any, 0, 2*len(threads))
+	for _, t := range threads {
+		args = append(args, t.AccountID, t.ID)
+	}
+	return strings.TrimRight(strings.Repeat("(?,?),", len(threads)), ","), args
+}
+
+// skippedJSON leaves a stored field out while decoding.
+type skippedJSON struct{}
+
+func (*skippedJSON) UnmarshalJSON([]byte) error { return nil }
+
+// loadPreviews fills Messages for one page of threads in a single query, with
+// the mails matching the view in date order. List rows never show the HTML
+// body, so it is not decoded; GetThread returns complete messages.
+func (s *Store) loadPreviews(ctx context.Context, threads []Thread, where string, whereArgs []any) error {
+	if len(threads) == 0 {
+		return nil
+	}
+	type conversation struct{ account, thread string }
+	rowsOf := make(map[conversation]int, len(threads))
+	for i := range threads {
+		rowsOf[conversation{threads[i].AccountID, threads[i].ID}] = i
+		threads[i].Messages = make([]Message, 0)
+	}
+	marks, args := threadKeys(threads)
+	// CROSS JOIN keeps the page as the outer loop, one index range per thread.
+	rows, err := s.db.QueryContext(ctx, `WITH wanted(account_id,thread_id) AS (VALUES `+marks+`)
+SELECT m.account_id,m.thread_id,m.body FROM wanted w
+CROSS JOIN mailer_messages m INDEXED BY mailer_messages_thread ON m.account_id=w.account_id AND m.thread_id=w.thread_id
+WHERE `+where+` ORDER BY m.account_id,m.thread_id,m.date,m.id`, append(args, whereArgs...)...)
+	if err != nil {
+		return fmt.Errorf("load mail previews: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var c conversation
+		var body sql.RawBytes
+		if err := rows.Scan(&c.account, &c.thread, &body); err != nil {
+			return fmt.Errorf("read mail preview: %w", err)
+		}
+		var stored struct {
+			Message
+			HTML skippedJSON `json:"html"`
+		}
+		if err := unmarshal(body, &stored); err != nil {
+			return err
+		}
+		stored.Message.ThreadID = c.thread
+		if i, ok := rowsOf[c]; ok {
+			threads[i].Messages = append(threads[i].Messages, stored.Message)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("load mail previews: %w", err)
+	}
+	return nil
+}
+
+// ThreadCounts counts conversations of the accounts stored as linked and
+// enabled. Service.ThreadCounts applies the current source and settings state.
+func (s *Store) ThreadCounts(ctx context.Context, now time.Time) (ThreadCounts, error) {
+	accounts, err := s.LinkedAccounts(ctx)
+	if err != nil {
+		return ThreadCounts{}, err
+	}
+	ids := make([]string, 0, len(accounts))
+	for _, account := range accounts {
+		if !account.Disabled {
+			ids = append(ids, account.ID)
+		}
+	}
+	return s.threadCounts(ctx, now, ids)
+}
+
+// threadCountsQuery returns one row per folder and conversation that has unread
+// or snoozed mail. It selects indexed columns only, never stored content.
+func threadCountsQuery(now time.Time, accountIDs []string) (string, []any) {
+	at := timeNS(now)
+	args := []any{at, at}
+	for _, id := range accountIDs {
+		args = append(args, id)
+	}
+	args = append(args, at)
+	marks := strings.TrimRight(strings.Repeat("?,", len(accountIDs)), ",")
+	return `SELECT m.account_id,m.folder_id,m.thread_id,lower(COALESCE(f.kind,'')),
+MAX(m.unread=1 AND m.snoozed_until<=?),MAX(m.snoozed_until>?)
+FROM mailer_messages m LEFT JOIN mailer_folders f ON f.account_id=m.account_id AND f.id=m.folder_id
+WHERE m.account_id IN (` + marks + `) AND (m.unread=1 OR m.snoozed_until>?)
+GROUP BY m.account_id,m.thread_id,m.folder_id`, args
+}
+
+func (s *Store) threadCounts(ctx context.Context, now time.Time, accountIDs []string) (ThreadCounts, error) {
+	counts := ThreadCounts{Folders: map[string]map[string]int{}}
+	if len(accountIDs) == 0 {
+		return counts, nil
+	}
+	query, args := threadCountsQuery(now, accountIDs)
+	rows, err := s.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return ThreadCounts{}, fmt.Errorf("count mail conversations: %w", err)
+	}
+	defer rows.Close()
+	type conversation struct{ account, thread string }
+	inbox := map[conversation]struct{}{}
+	snoozed := map[conversation]struct{}{}
+	for rows.Next() {
+		var c conversation
+		var folder, kind string
+		var unread, asleep bool
+		if err := rows.Scan(&c.account, &folder, &c.thread, &kind, &unread, &asleep); err != nil {
+			return ThreadCounts{}, fmt.Errorf("read mail conversation count: %w", err)
+		}
+		if asleep {
+			snoozed[c] = struct{}{}
+		}
+		if !unread {
+			continue
+		}
+		if counts.Folders[c.account] == nil {
+			counts.Folders[c.account] = map[string]int{}
+		}
+		counts.Folders[c.account][folder]++
+		if kind == "inbox" {
+			inbox[c] = struct{}{}
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return ThreadCounts{}, fmt.Errorf("count mail conversations: %w", err)
+	}
+	counts.InboxUnread, counts.Snoozed = len(inbox), len(snoozed)
+	return counts, nil
 }
 
 func messagePreview(m Message) string {

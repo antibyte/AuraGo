@@ -344,7 +344,7 @@ func TestServiceListFlowsWithUnknownNodeType(t *testing.T) {
 			sum = &list[i]
 		}
 	}
-	if sum == nil || len(sum.Preview) != 3 || sum.Preview[2] != (PreviewNode{X: 7, Y: 8, Category: "unknown"}) ||
+	if sum == nil || len(sum.Preview) != 3 || sum.Preview[2] != (PreviewNode{X: 7, Y: 8, Category: "unknown", Type: "tool.removed_tool"}) ||
 		len(sum.Triggers) != 1 || sum.Triggers[0] != TypeTriggerManual {
 		t.Fatalf("summary = %+v", sum)
 	}

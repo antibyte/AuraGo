@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	chromem "github.com/philippgille/chromem-go"
@@ -41,6 +42,33 @@ type Index struct {
 	closed        bool
 	ContentCache  map[string]string
 	ContentKeys   []string
+	// The durable vector cache: Fingerprint names the embedding backend,
+	// EnabledFingerprint and Dimension are what it was when the index was enabled.
+	Fingerprint        func() string
+	EnabledFingerprint string
+	Dimension          int
+	vectorCacheOff     atomic.Bool
+}
+
+// VectorCacheEnabled reports whether vectors may be read from the durable cache.
+func (idx *Index) VectorCacheEnabled() bool {
+	return idx.Fingerprint != nil && idx.EnabledFingerprint != "" && idx.Dimension > 0 && !idx.vectorCacheOff.Load()
+}
+
+// CheckVectorCache reports whether vectors may be stored. A backend that changed
+// since enabling turns the cache of this index off for good, because a local
+// backend of the same dimension would otherwise go unnoticed.
+func (idx *Index) CheckVectorCache() bool {
+	if !idx.VectorCacheEnabled() {
+		return false
+	}
+	if idx.Fingerprint() == idx.EnabledFingerprint {
+		return true
+	}
+	if idx.vectorCacheOff.CompareAndSwap(false, true) && idx.Logger != nil {
+		idx.Logger.Warn("KG semantic vector cache turned off: the embedding backend changed")
+	}
+	return false
 }
 
 // QueryEmbedding returns a cached embedding or shares one bounded provider call

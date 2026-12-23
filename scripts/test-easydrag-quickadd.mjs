@@ -7,7 +7,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { webcrypto } from 'node:crypto';
 
-const MODULES = ['easydrag-core.js', 'easydrag-format.js', 'easydrag-template.js', 'easydrag-model.js', 'easydrag-geometry.js', 'easydrag-palette.js'];
+const MODULES = ['easydrag-core.js', 'easydrag-format.js', 'easydrag-template.js', 'easydrag-model.js', 'easydrag-geometry.js', 'easydrag-card.js', 'easydrag-palette.js'];
 const TRG = 'n_tttttttt';
 const A = 'n_aaaaaaaa';
 const B = 'n_bbbbbbbb';
@@ -146,7 +146,7 @@ async function headerChecks(env) {
         quick.close();
         delete h.dom.El.prototype.offsetHeight;
         const fallback = h.open({ x: 100, y: 280 });
-        check('w1c D.2 without a measured height the popover keeps the 380 px it had', /,-88px\)$/.test(fallback.el.style.transform), fallback.el.style.transform);
+        check('w1c D.2 without a measured height the popover takes what the editor gives', /,8px\)$/.test(fallback.el.style.transform), fallback.el.style.transform);
         fallback.close();
     });
 }

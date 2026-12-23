@@ -18,6 +18,17 @@ RAM therefore grows with document count and dimensions, plus that overhead.
 Changing the JSON representation or adding ANN indexing requires separate
 measurements and is not part of this repair.
 
+## Knowledge graph vectors
+
+The semantic index of the knowledge graph is also held in RAM. Its vectors are
+cached in the graph database, so a restart with the same embedding model rebuilds
+the index from them and calls the provider only for the startup validation and
+for texts without a stored vector. The first start after an update to this
+version still embeds the whole graph once. A changed or deleted fact loses its
+vector in the same transaction, and an embeddings reset deletes all of them.
+Snapshots and backups contain the graph without these vectors; after a restore
+they are computed once again.
+
 ## Storage locations
 
 | Setting | Default | Contents |

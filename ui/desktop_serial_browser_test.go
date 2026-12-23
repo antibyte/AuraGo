@@ -376,6 +376,9 @@ func TestQuickConnectSerialSwitchesThroughExistingDesktopSessionsBrowser(t *test
         await serialShell.wait(()=>serialShell.ports[0]?.openCount===1&&document.querySelector('[data-serial-status]')?.dataset.state==='connected');
         const serialVisible=!document.querySelector('[data-serial-content]').hidden;
         document.querySelector('[data-device-id="ssh-lab"]').click();
+        // A live serial session is only ended after the question.
+        await serialShell.wait(()=>!!document.querySelector('.vd-qc-confirm [data-action="ok"]'));
+        document.querySelector('.vd-qc-confirm [data-action="ok"]').click();
         await serialShell.wait(()=>serialShell.sockets.length===1&&document.querySelector('[data-qc-tabs]').hidden===false);
         const afterSSH={serialVisible:!document.querySelector('[data-serial-content]').hidden,serialClosed:serialShell.ports[0].closeCount,sshURL:serialShell.sockets[0].url,tabVisible:!document.querySelector('[data-tab-content]').hidden};
         document.querySelector('[data-tab="files"]').click();
@@ -526,10 +529,10 @@ window.esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt
 window.serialShell={ports:[],sockets:[],terminals:[],rfbs:[],requests:[],sessionEnds:0,sftpDisposals:0,cleaned:false,wait:async(predicate,timeout=5000)=>{const end=Date.now()+timeout;while(Date.now()<end){if(predicate())return;await new Promise(r=>setTimeout(r,5));}throw Error('shell fixture timeout '+JSON.stringify({connected:serialShell.app?.connected,devices:Array.from(document.querySelectorAll('[data-device-id]')).map(x=>x.dataset.deviceId),status:document.querySelector('[data-serial-status]')?.dataset.state,ports:serialShell.ports.map(p=>[p.openCount,p.closeCount]),sockets:serialShell.sockets.map(s=>s.url),errors:window.__shellErrors}));},makePort(){let controller;const p={openCount:0,closeCount:0,writes:[],signals:[],readable:new ReadableStream({start(c){controller=c;}}),writable:new WritableStream({write(b){p.writes.push(Uint8Array.from(b));}}),open(){p.openCount++;return Promise.resolve();},close(){p.closeCount++;try{controller.close();}catch(_){}return Promise.resolve();},setSignals(v){p.signals.push(v);return Promise.resolve();}};serialShell.ports.push(p);return p;}};
 Object.defineProperty(navigator,'serial',{configurable:true,value:{requestPort:()=>Promise.resolve(serialShell.makePort())}});
 window.api=async(url,options={})=>{serialShell.requests.push([url,options]);if(url==='/api/desktop/integrations/devices?quick_connect=1')return {devices:[{id:'ssh-lab',name:'SSH lab',type:'server',protocol:'ssh',quick_connect:true,ip_address:'192.0.2.10',port:22},{id:'vnc-lab',name:'VNC lab',type:'server',protocol:'vnc',quick_connect:true,ip_address:'192.0.2.11',port:5900}]};if(url==='/api/desktop/integrations/credentials')return [];if(url==='/api/desktop/settings')return {settings:{'quick_connect.serial_profiles':JSON.stringify({version:1,profiles:state.bootstrap.settings['quick_connect.serial_profiles']&&JSON.parse(state.bootstrap.settings['quick_connect.serial_profiles']).profiles})}};if(url==='/api/desktop/serial/ports')return {ports:[]};return {};};
-window.contentEl=id=>document.getElementById(id);window.wireContextMenuBoundary=()=>{};window.registerWindowCleanup=(_id,fn)=>{serialShell.cleanup=()=>{fn();serialShell.cleaned=true;};};window.setWindowMenus=()=>{};window.closeContextMenu=()=>{};window.showContextMenu=()=>{};window.showDesktopNotification=()=>{};window.createSFTPNavigator=()=>({path:'/',entries:[],load:async function(path){this.path=path;return {status:'ok'};},dispose(){serialShell.sftpDisposals++;}});window.ResizeObserver=class{observe(){}disconnect(){}};
-class ShellTerminal{constructor(){this.disposed=false;this.cols=80;this.rows=24;serialShell.terminals.push(this);}loadAddon(){}open(){}onData(){return {dispose(){}};}onResize(){return {dispose(){}};}write(){}dispose(){this.disposed=true;}}class ShellFitAddon{fit(){}}window.Terminal=ShellTerminal;window.FitAddon={FitAddon:ShellFitAddon};
-class ShellSocket extends EventTarget{static OPEN=1;constructor(url){super();this.url=url;this.readyState=0;this.closeCount=0;serialShell.sockets.push(this);}send(){}close(){if(this.readyState===3)return;this.readyState=3;this.closeCount++;this.onclose?.(new Event('close'));}}window.WebSocket=ShellSocket;
-window.RFB=class extends EventTarget{constructor(_el,url){super();this.url=url;this.disconnectCount=0;serialShell.rfbs.push(this);}disconnect(){this.disconnectCount++;this.dispatchEvent(new Event('disconnect'));}};
+window.contentEl=id=>document.getElementById(id);window.wireContextMenuBoundary=()=>{};window.registerWindowCleanup=(_id,fn)=>{serialShell.cleanup=()=>{fn();serialShell.cleaned=true;};};window.setWindowMenus=()=>{};window.closeContextMenu=()=>{};window.showContextMenu=()=>{};window.showDesktopNotification=()=>{};window.ResizeObserver=class{observe(){}disconnect(){}};
+class ShellTerminal{constructor(){this.disposed=false;this.cols=80;this.rows=24;this.writes=[];serialShell.terminals.push(this);}loadAddon(addon){addon.term=this;}open(el){this.input=document.createElement('textarea');el.appendChild(this.input);}focus(){this.input?.focus();}onData(){return {dispose(){}};}onResize(handler){this.resized=handler;return {dispose(){}};}write(value){this.writes.push(typeof value==='string'?value:new TextDecoder().decode(value));}dispose(){this.disposed=true;}}class ShellFitAddon{fit(){const size=serialShell.fitSize,term=this.term;if(!size||!term||(term.cols===size.cols&&term.rows===size.rows))return;term.cols=size.cols;term.rows=size.rows;term.resized?.(size);}}window.Terminal=ShellTerminal;window.FitAddon={FitAddon:ShellFitAddon};
+class ShellSocket extends EventTarget{static OPEN=1;constructor(url){super();this.url=url;this.readyState=0;this.closeCount=0;this.sent=[];serialShell.sockets.push(this);}send(data){this.sent.push(data);}close(){if(this.readyState===3)return;this.readyState=3;this.closeCount++;this.onclose?.(new Event('close'));}}window.WebSocket=ShellSocket;
+window.RFB=class extends EventTarget{constructor(_el,url){super();this.url=url;this.disconnectCount=0;this.focusCount=0;serialShell.rfbs.push(this);}focus(){this.focusCount++;}disconnect(){this.disconnectCount++;this.dispatchEvent(new Event('disconnect'));}};
 </script></body></html>`)
 	module := readQuickConnectSerialSources(t)
 	if err := page.AddScriptTag("", normalizeAssetText([]byte(module))); err != nil {
@@ -539,10 +542,14 @@ window.RFB=class extends EventTarget{constructor(_el,url){super();this.url=url;t
 	if err := page.AddScriptTag("", normalizeAssetText([]byte(consoleModule))); err != nil {
 		t.Fatalf("load Quick Connect console module: %v", err)
 	}
-	filesModule := readDesktopAssetText(t, "js/desktop/apps/quickconnect-files.js")
-	if err := page.AddScriptTag("", normalizeAssetText([]byte(filesModule))); err != nil {
-		t.Fatalf("load Quick Connect files module: %v", err)
+	for _, name := range []string{"sftp-navigator", "files", "upload-queue", "files-panel"} {
+		module := readDesktopAssetText(t, "js/desktop/apps/quickconnect-"+name+".js")
+		if err := page.AddScriptTag("", normalizeAssetText([]byte(module))); err != nil {
+			t.Fatalf("load Quick Connect %s module: %v", name, err)
+		}
 	}
+	// Counts the Files panels that were disposed.
+	page.MustEval(`()=>{const create=createSFTPNavigator;window.createSFTPNavigator=list=>{const nav=create(list),dispose=nav.dispose;nav.dispose=()=>{serialShell.sftpDisposals++;dispose();};return nav;};}`)
 	launchpad := readDesktopAssetText(t, "js/desktop/apps/quickconnect-launchpad-chat.js") + "\nwindow.__renderQuickConnect=renderQuickConnect;"
 	if err := page.AddScriptTag("", normalizeAssetText([]byte(launchpad))); err != nil {
 		t.Fatalf("load Quick Connect shell source: %v; browser errors: %s", err, page.MustEval(`()=>window.__shellErrors`).JSON("", ""))

@@ -9,8 +9,11 @@
  * Two rules shape the table:
  *
  *   1. A theme that already owns a full scene (ocean, sandstorm, galaxy,
- *      threedee, ...) gets optics that COMPLEMENT that scene instead of
+ *      black-matrix, ...) gets optics that COMPLEMENT that scene instead of
  *      repeating it: ocean shows marine snow, not a second set of caustics.
+ *
+ *      ThreeDee gets none: its duel and its still picture fill the page, and a
+ *      second WebGL context would only delay the start of the first.
  *
  *   2. The Standard theme ("dark") gets no backdrop at all. Its stylesheet
  *      states the contract outright — "no noise, orbs, tint or logo" — and the
@@ -87,13 +90,6 @@
             intensity: 0.34,
             speed: 0.3,
             blend: 'multiply'
-        },
-        'threedee': {
-            optics: 'facet',
-            palette: { primary: '#101a2e', secondary: '#4d7cff', accent: '#8be9fd' },
-            intensity: 0.4,
-            speed: 0.55,
-            blend: 'screen'
         },
         'galaxy': {
             optics: 'motes',

@@ -127,6 +127,7 @@ func newTerminalBrowser(t *testing.T, scale string) *rod.Browser {
 		Headless(true).
 		NoSandbox(true).
 		Set("disable-gpu").
+		Set("enable-unsafe-swiftshader"). // see launchSmokeBrowser
 		Set("disable-dev-shm-usage").
 		Set("force-device-scale-factor", scale).
 		Launch()

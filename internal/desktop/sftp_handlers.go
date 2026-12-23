@@ -1,6 +1,7 @@
 package desktop
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -9,71 +10,12 @@ import (
 	"log/slog"
 	"mime"
 	"net/http"
+	"os"
 	"path"
-	"regexp"
 	"strings"
 
 	"aurago/internal/security"
 )
-
-const maxSFTPUploadBytes int64 = 50 << 20
-
-// driveLetterPattern matches a Windows drive prefix such as `C:` in a remote path segment.
-var driveLetterPattern = regexp.MustCompile(`^[A-Za-z]:`)
-
-var errSFTPWindowsAbsolutePath = errors.New("absolute Windows or UNC paths are not allowed; use a path relative to the remote home")
-
-func normalizeSFTPRemotePath(raw string) (string, error) {
-	p := strings.TrimSpace(raw)
-	if p == "" {
-		return "", fmt.Errorf("remote path is required")
-	}
-	p = strings.ReplaceAll(p, "\\", "/")
-	// Check UNC on the raw path (path.Clean collapses `//`). A bare `//` (or
-	// `\\`) still means the remote home; a host after it does not.
-	if strings.HasPrefix(p, "//") && strings.Trim(p, "/") != "" {
-		return "", errSFTPWindowsAbsolutePath
-	}
-	if strings.ContainsRune(p, 0) {
-		return "", fmt.Errorf("remote path contains invalid character")
-	}
-	if strings.HasPrefix(p, "~") {
-		return "", fmt.Errorf("remote home shortcuts are not allowed")
-	}
-	if sftpPathHasParentSegment(p) {
-		return "", fmt.Errorf("remote path traversal is not allowed")
-	}
-	cleaned := path.Clean("/" + strings.TrimLeft(p, "/"))
-	// Check the drive on the cleaned path so `./C:/x` cannot slip through.
-	if first, _, _ := strings.Cut(strings.TrimPrefix(cleaned, "/"), "/"); driveLetterPattern.MatchString(first) {
-		return "", errSFTPWindowsAbsolutePath
-	}
-	if isSensitiveSFTPAbsolutePath(cleaned) {
-		return "", fmt.Errorf("remote path is outside the allowed SFTP workspace")
-	}
-	if cleaned == "/" {
-		return ".", nil
-	}
-	return strings.TrimPrefix(cleaned, "/"), nil
-}
-
-func sftpPathHasParentSegment(raw string) bool {
-	for _, part := range strings.Split(raw, "/") {
-		if part == ".." {
-			return true
-		}
-	}
-	return false
-}
-
-func isSensitiveSFTPAbsolutePath(cleaned string) bool {
-	for _, root := range []string{"/etc", "/root", "/proc", "/sys", "/dev", "/run", "/var/run"} {
-		if cleaned == root || strings.HasPrefix(cleaned, root+"/") {
-			return true
-		}
-	}
-	return false
-}
 
 // sftpEntry represents a file/directory entry in the SFTP listing.
 type sftpEntry struct {
@@ -82,6 +24,9 @@ type sftpEntry struct {
 	Mode    string `json:"mode"`
 	ModTime string `json:"mod_time"`
 	IsDir   bool   `json:"is_dir"`
+	// IsLink marks a symbolic link in a listing; is_dir and size then describe
+	// its target when that could be resolved.
+	IsLink bool `json:"is_link,omitempty"`
 }
 
 // jsonSFTPError writes a JSON error response.
@@ -113,9 +58,45 @@ func jsonOK(w http.ResponseWriter, data interface{}) {
 	json.NewEncoder(w).Encode(data)
 }
 
+// writeRemoteOpError answers a failed file operation: coded errors keep their
+// code, missing files and refused permissions get one, the rest stays 502.
+func writeRemoteOpError(w http.ResponseWriter, prefix string, err error) {
+	var fe *fileAccessError
+	switch {
+	case errors.As(err, &fe):
+		writeRemoteFSError(w, err)
+	case errors.Is(err, os.ErrNotExist):
+		writeRemoteFSError(w, newFileAccessError(http.StatusNotFound, codeRemoteNotFound, fmt.Sprintf("%s: %v", prefix, err)))
+	case errors.Is(err, os.ErrExist):
+		writeRemoteFSError(w, newFileAccessError(http.StatusConflict, codeDestinationExists, fmt.Sprintf("%s: %v", prefix, err)))
+	case errors.Is(err, os.ErrPermission):
+		writeRemoteFSError(w, newFileAccessError(http.StatusForbidden, codePermissionDenied, fmt.Sprintf("%s: %v", prefix, err)))
+	default:
+		jsonSFTPError(w, fmt.Sprintf("%s: %v", prefix, err), http.StatusBadGateway)
+	}
+}
+
+// remoteRequestPaths checks root and normalises the paths in place. It writes
+// the error response itself when that fails.
+func remoteRequestPaths(w http.ResponseWriter, root string, paths ...*string) (filesystem, ok bool) {
+	filesystem, err := parseRemoteRoot(root)
+	if err != nil {
+		writeRemoteFSError(w, err)
+		return false, false
+	}
+	for _, p := range paths {
+		if *p, err = normalizeSFTPRemotePath(*p, filesystem); err != nil {
+			jsonSFTPError(w, err.Error(), http.StatusBadRequest)
+			return false, false
+		}
+	}
+	return filesystem, true
+}
+
 // openFS opens the file backend for a request and writes the error response
 // itself when that fails.
-func openFS(w http.ResponseWriter, r *http.Request, deps remoteFilesDeps, deviceID string) (remoteFS, bool) {
+func openFS(w http.ResponseWriter, r *http.Request, deps remoteFilesDeps, deviceID string, filesystem bool) (remoteFS, bool) {
+	deps.filesystem = filesystem
 	fsys, err := remoteFSOpener(r, deviceID, deps)
 	if err != nil {
 		writeRemoteFSError(w, err)
@@ -141,13 +122,12 @@ func HandleSFTPList(inventoryDB *sql.DB, vault *security.Vault, logger *slog.Log
 		if dirPath == "" {
 			dirPath = "/"
 		}
-		dirPath, err := normalizeSFTPRemotePath(dirPath)
-		if err != nil {
-			jsonSFTPError(w, err.Error(), http.StatusBadRequest)
+		filesystem, ok := remoteRequestPaths(w, r.URL.Query().Get("root"), &dirPath)
+		if !ok {
 			return
 		}
 
-		fsys, ok := openFS(w, r, deps, deviceID)
+		fsys, ok := openFS(w, r, deps, deviceID, filesystem)
 		if !ok {
 			return
 		}
@@ -155,13 +135,24 @@ func HandleSFTPList(inventoryDB *sql.DB, vault *security.Vault, logger *slog.Log
 
 		entries, err := fsys.ReadDir(r.Context(), dirPath)
 		if err != nil {
-			jsonSFTPError(w, fmt.Sprintf("read directory: %v", err), http.StatusBadGateway)
+			writeRemoteOpError(w, "read directory", err)
 			return
 		}
 		if entries == nil {
 			entries = []sftpEntry{}
 		}
-		jsonOK(w, map[string]interface{}{"entries": entries, "backend": fsys.Backend(), "root_label": fsys.RootLabel()})
+		root, label := remoteRootHome, fsys.RootLabel()
+		if filesystem {
+			root, label = remoteRootFilesystem, "/"
+		}
+		roots := []string{remoteRootHome}
+		if leased, ok := fsys.(interface{ Roots() []string }); ok {
+			roots = leased.Roots()
+		}
+		jsonOK(w, map[string]interface{}{
+			"entries": entries, "backend": fsys.Backend(), "root_label": label,
+			"root": root, "roots": roots, "upload_max_bytes": maxSFTPUploadBytes,
+		})
 	}
 }
 
@@ -179,13 +170,12 @@ func HandleSFTPStat(inventoryDB *sql.DB, vault *security.Vault, logger *slog.Log
 			jsonSFTPError(w, "missing device_id or path", http.StatusBadRequest)
 			return
 		}
-		filePath, err := normalizeSFTPRemotePath(filePath)
-		if err != nil {
-			jsonSFTPError(w, err.Error(), http.StatusBadRequest)
+		filesystem, ok := remoteRequestPaths(w, r.URL.Query().Get("root"), &filePath)
+		if !ok {
 			return
 		}
 
-		fsys, ok := openFS(w, r, deps, deviceID)
+		fsys, ok := openFS(w, r, deps, deviceID, filesystem)
 		if !ok {
 			return
 		}
@@ -193,7 +183,7 @@ func HandleSFTPStat(inventoryDB *sql.DB, vault *security.Vault, logger *slog.Log
 
 		entry, err := fsys.Stat(r.Context(), filePath)
 		if err != nil {
-			jsonSFTPError(w, fmt.Sprintf("stat: %v", err), http.StatusBadGateway)
+			writeRemoteOpError(w, "stat", err)
 			return
 		}
 		jsonOK(w, entry)
@@ -211,6 +201,7 @@ func HandleSFTPMkdir(inventoryDB *sql.DB, vault *security.Vault, logger *slog.Lo
 		var req struct {
 			DeviceID string `json:"device_id"`
 			Path     string `json:"path"`
+			Root     string `json:"root"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			jsonSFTPError(w, "invalid request body", http.StatusBadRequest)
@@ -224,21 +215,27 @@ func HandleSFTPMkdir(inventoryDB *sql.DB, vault *security.Vault, logger *slog.Lo
 		if !validateSFTPDeviceID(w, r, req.DeviceID, true) {
 			return
 		}
-		var err error
-		req.Path, err = normalizeSFTPRemotePath(req.Path)
-		if err != nil {
-			jsonSFTPError(w, err.Error(), http.StatusBadRequest)
+		filesystem, ok := remoteRequestPaths(w, req.Root, &req.Path)
+		if !ok {
 			return
 		}
 
-		fsys, ok := openFS(w, r, deps, req.DeviceID)
+		fsys, ok := openFS(w, r, deps, req.DeviceID, filesystem)
 		if !ok {
 			return
 		}
 		defer fsys.Close()
 
 		if err := fsys.Mkdir(r.Context(), req.Path); err != nil {
-			jsonSFTPError(w, fmt.Sprintf("mkdir: %v", err), http.StatusBadGateway)
+			// SFTP only answers "failure" for a name that is taken. A refusal
+			// of our own already says what is wrong.
+			var refused *fileAccessError
+			if !errors.As(err, &refused) {
+				if _, lerr := fsys.Lstat(r.Context(), req.Path); lerr == nil {
+					err = destinationExistsError()
+				}
+			}
+			writeRemoteOpError(w, "mkdir", err)
 			return
 		}
 		jsonOK(w, map[string]bool{"ok": true})
@@ -256,6 +253,7 @@ func HandleSFTPDelete(inventoryDB *sql.DB, vault *security.Vault, logger *slog.L
 		var req struct {
 			DeviceID string `json:"device_id"`
 			Path     string `json:"path"`
+			Root     string `json:"root"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			jsonSFTPError(w, "invalid request body", http.StatusBadRequest)
@@ -269,22 +267,21 @@ func HandleSFTPDelete(inventoryDB *sql.DB, vault *security.Vault, logger *slog.L
 		if !validateSFTPDeviceID(w, r, req.DeviceID, true) {
 			return
 		}
-		var err error
-		req.Path, err = normalizeSFTPRemotePath(req.Path)
-		if err != nil {
-			jsonSFTPError(w, err.Error(), http.StatusBadRequest)
+		filesystem, ok := remoteRequestPaths(w, req.Root, &req.Path)
+		if !ok {
 			return
 		}
 
-		fsys, ok := openFS(w, r, deps, req.DeviceID)
+		fsys, ok := openFS(w, r, deps, req.DeviceID, filesystem)
 		if !ok {
 			return
 		}
 		defer fsys.Close()
 
-		info, err := fsys.Stat(r.Context(), req.Path)
+		// Not Stat: a link is removed itself, never what it points to.
+		info, err := fsys.Lstat(r.Context(), req.Path)
 		if err != nil {
-			jsonSFTPError(w, fmt.Sprintf("stat: %v", err), http.StatusBadGateway)
+			writeRemoteOpError(w, "stat", err)
 			return
 		}
 		if err := fsys.Remove(r.Context(), req.Path, info.IsDir); err != nil {
@@ -292,7 +289,7 @@ func HandleSFTPDelete(inventoryDB *sql.DB, vault *security.Vault, logger *slog.L
 			if info.IsDir {
 				label = "remove directory"
 			}
-			jsonSFTPError(w, fmt.Sprintf("%s: %v", label, err), http.StatusBadGateway)
+			writeRemoteOpError(w, label, err)
 			return
 		}
 		jsonOK(w, map[string]bool{"ok": true})
@@ -311,6 +308,9 @@ func HandleSFTPRename(inventoryDB *sql.DB, vault *security.Vault, logger *slog.L
 			DeviceID string `json:"device_id"`
 			OldPath  string `json:"old_path"`
 			NewPath  string `json:"new_path"`
+			Root     string `json:"root"`
+			// Overwrite: missing means false.
+			Overwrite bool `json:"overwrite"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			jsonSFTPError(w, "invalid request body", http.StatusBadRequest)
@@ -324,26 +324,19 @@ func HandleSFTPRename(inventoryDB *sql.DB, vault *security.Vault, logger *slog.L
 		if !validateSFTPDeviceID(w, r, req.DeviceID, true) {
 			return
 		}
-		var err error
-		req.OldPath, err = normalizeSFTPRemotePath(req.OldPath)
-		if err != nil {
-			jsonSFTPError(w, err.Error(), http.StatusBadRequest)
-			return
-		}
-		req.NewPath, err = normalizeSFTPRemotePath(req.NewPath)
-		if err != nil {
-			jsonSFTPError(w, err.Error(), http.StatusBadRequest)
+		filesystem, ok := remoteRequestPaths(w, req.Root, &req.OldPath, &req.NewPath)
+		if !ok {
 			return
 		}
 
-		fsys, ok := openFS(w, r, deps, req.DeviceID)
+		fsys, ok := openFS(w, r, deps, req.DeviceID, filesystem)
 		if !ok {
 			return
 		}
 		defer fsys.Close()
 
-		if err := fsys.Rename(r.Context(), req.OldPath, req.NewPath); err != nil {
-			jsonSFTPError(w, fmt.Sprintf("rename: %v", err), http.StatusBadGateway)
+		if err := moveRemoteEntry(r.Context(), fsys, req.OldPath, req.NewPath, req.Overwrite); err != nil {
+			writeRemoteOpError(w, "rename", err)
 			return
 		}
 		jsonOK(w, map[string]bool{"ok": true})
@@ -352,13 +345,20 @@ func HandleSFTPRename(inventoryDB *sql.DB, vault *security.Vault, logger *slog.L
 
 // copyRemoteFile streams src to dst on one backend and reports the first error
 // including the destination's close error (SMB reports write failures there).
-func copyRemoteFile(r *http.Request, fsys remoteFS, src, dst string) error {
-	in, _, err := fsys.Open(r.Context(), src)
+func copyRemoteFile(ctx context.Context, fsys remoteFS, src, dst string, overwrite bool) error {
+	info, err := fsys.Stat(ctx, src)
+	if err != nil {
+		return fmt.Errorf("open source: %w", err)
+	}
+	if info.IsDir {
+		return newFileAccessError(http.StatusBadRequest, codeCopyDirUnsupported, "folders cannot be copied")
+	}
+	in, _, err := fsys.Open(ctx, src)
 	if err != nil {
 		return fmt.Errorf("open source: %w", err)
 	}
 	defer in.Close()
-	if err := writeRemoteFileSafely(r.Context(), fsys, dst, in); err != nil {
+	if err := writeRemoteFileSafely(ctx, fsys, dst, in, remoteWrite{noReplace: !overwrite}); err != nil {
 		return fmt.Errorf("copy: %w", err)
 	}
 	return nil
@@ -376,6 +376,9 @@ func HandleSFTPCopy(inventoryDB *sql.DB, vault *security.Vault, logger *slog.Log
 			DeviceID string `json:"device_id"`
 			SrcPath  string `json:"src_path"`
 			DstPath  string `json:"dst_path"`
+			Root     string `json:"root"`
+			// Overwrite: missing means true for copy and false for move.
+			Overwrite *bool `json:"overwrite"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			jsonSFTPError(w, "invalid request body", http.StatusBadRequest)
@@ -389,25 +392,24 @@ func HandleSFTPCopy(inventoryDB *sql.DB, vault *security.Vault, logger *slog.Log
 		if !validateSFTPDeviceID(w, r, req.DeviceID, true) {
 			return
 		}
-		var err error
-		req.SrcPath, err = normalizeSFTPRemotePath(req.SrcPath)
-		if err != nil {
-			jsonSFTPError(w, err.Error(), http.StatusBadRequest)
-			return
-		}
-		req.DstPath, err = normalizeSFTPRemotePath(req.DstPath)
-		if err != nil {
-			jsonSFTPError(w, err.Error(), http.StatusBadRequest)
+		filesystem, ok := remoteRequestPaths(w, req.Root, &req.SrcPath, &req.DstPath)
+		if !ok {
 			return
 		}
 
-		fsys, ok := openFS(w, r, deps, req.DeviceID)
+		fsys, ok := openFS(w, r, deps, req.DeviceID, filesystem)
 		if !ok {
 			return
 		}
 		defer fsys.Close()
 
-		if err := copyRemoteFile(r, fsys, req.SrcPath, req.DstPath); err != nil {
+		overwrite := req.Overwrite == nil || *req.Overwrite
+		if err := copyRemoteFile(r.Context(), fsys, req.SrcPath, req.DstPath, overwrite); err != nil {
+			var fe *fileAccessError
+			if errors.As(err, &fe) || errors.Is(err, os.ErrNotExist) || errors.Is(err, os.ErrExist) || errors.Is(err, os.ErrPermission) {
+				writeRemoteOpError(w, "copy", err)
+				return
+			}
 			jsonSFTPError(w, err.Error(), http.StatusBadGateway)
 			return
 		}
@@ -427,6 +429,9 @@ func HandleSFTPMove(inventoryDB *sql.DB, vault *security.Vault, logger *slog.Log
 			DeviceID string `json:"device_id"`
 			SrcPath  string `json:"src_path"`
 			DstPath  string `json:"dst_path"`
+			Root     string `json:"root"`
+			// Overwrite: missing means true for copy and false for move.
+			Overwrite *bool `json:"overwrite"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			jsonSFTPError(w, "invalid request body", http.StatusBadRequest)
@@ -440,94 +445,23 @@ func HandleSFTPMove(inventoryDB *sql.DB, vault *security.Vault, logger *slog.Log
 		if !validateSFTPDeviceID(w, r, req.DeviceID, true) {
 			return
 		}
-		var err error
-		req.SrcPath, err = normalizeSFTPRemotePath(req.SrcPath)
-		if err != nil {
-			jsonSFTPError(w, err.Error(), http.StatusBadRequest)
-			return
-		}
-		req.DstPath, err = normalizeSFTPRemotePath(req.DstPath)
-		if err != nil {
-			jsonSFTPError(w, err.Error(), http.StatusBadRequest)
+		filesystem, ok := remoteRequestPaths(w, req.Root, &req.SrcPath, &req.DstPath)
+		if !ok {
 			return
 		}
 
-		fsys, ok := openFS(w, r, deps, req.DeviceID)
+		fsys, ok := openFS(w, r, deps, req.DeviceID, filesystem)
 		if !ok {
 			return
 		}
 		defer fsys.Close()
 
-		if err := fsys.Rename(r.Context(), req.SrcPath, req.DstPath); err != nil {
-			jsonSFTPError(w, fmt.Sprintf("move: %v", err), http.StatusBadGateway)
+		overwrite := req.Overwrite != nil && *req.Overwrite
+		if err := moveRemoteEntry(r.Context(), fsys, req.SrcPath, req.DstPath, overwrite); err != nil {
+			writeRemoteOpError(w, "move", err)
 			return
 		}
 		jsonOK(w, map[string]bool{"ok": true})
-	}
-}
-
-// HandleSFTPUpload returns a handler that uploads a file to the remote host.
-func HandleSFTPUpload(inventoryDB *sql.DB, vault *security.Vault, logger *slog.Logger, opts ...RemoteFilesOptions) http.HandlerFunc {
-	deps := newRemoteFilesDeps(inventoryDB, vault, logger, opts)
-	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			jsonSFTPError(w, "Method not allowed", http.StatusMethodNotAllowed)
-			return
-		}
-		r.Body = http.MaxBytesReader(w, r.Body, maxSFTPUploadBytes)
-		if err := r.ParseMultipartForm(maxSFTPUploadBytes); err != nil {
-			var tooLarge *http.MaxBytesError
-			if errors.As(err, &tooLarge) {
-				jsonSFTPError(w, "upload exceeds the 50 MiB limit", http.StatusRequestEntityTooLarge)
-				return
-			}
-			jsonSFTPError(w, "invalid multipart form", http.StatusBadRequest)
-			return
-		}
-		deviceID := ""
-		if r.MultipartForm != nil {
-			values := r.MultipartForm.Value["device_id"]
-			if len(values) == 1 {
-				deviceID = strings.TrimSpace(values[0])
-			}
-		}
-		if !validateSFTPDeviceID(w, r, deviceID, false) {
-			return
-		}
-		remotePath := r.FormValue("remote_path")
-		if deviceID == "" || remotePath == "" {
-			jsonSFTPError(w, "missing device_id or remote_path", http.StatusBadRequest)
-			return
-		}
-
-		file, header, err := r.FormFile("file")
-		if err != nil {
-			jsonSFTPError(w, "missing file field", http.StatusBadRequest)
-			return
-		}
-		defer file.Close()
-
-		if strings.HasSuffix(remotePath, "/") || strings.HasSuffix(remotePath, "\\") {
-			remotePath = remotePath + path.Base(strings.ReplaceAll(header.Filename, "\\", "/"))
-		}
-		remotePath, err = normalizeSFTPRemotePath(remotePath)
-		if err != nil {
-			jsonSFTPError(w, err.Error(), http.StatusBadRequest)
-			return
-		}
-
-		fsys, ok := openFS(w, r, deps, deviceID)
-		if !ok {
-			return
-		}
-		defer fsys.Close()
-
-		if err := writeRemoteFileSafely(r.Context(), fsys, remotePath, file); err != nil {
-			jsonSFTPError(w, fmt.Sprintf("upload: %v", err), http.StatusBadGateway)
-			return
-		}
-
-		jsonOK(w, map[string]interface{}{"ok": true, "path": remotePath})
 	}
 }
 
@@ -545,13 +479,12 @@ func HandleSFTPDownload(inventoryDB *sql.DB, vault *security.Vault, logger *slog
 			jsonSFTPError(w, "missing device_id or path", http.StatusBadRequest)
 			return
 		}
-		filePath, err := normalizeSFTPRemotePath(filePath)
-		if err != nil {
-			jsonSFTPError(w, err.Error(), http.StatusBadRequest)
+		filesystem, ok := remoteRequestPaths(w, r.URL.Query().Get("root"), &filePath)
+		if !ok {
 			return
 		}
 
-		fsys, ok := openFS(w, r, deps, deviceID)
+		fsys, ok := openFS(w, r, deps, deviceID, filesystem)
 		if !ok {
 			return
 		}
@@ -559,7 +492,7 @@ func HandleSFTPDownload(inventoryDB *sql.DB, vault *security.Vault, logger *slog
 
 		src, size, err := fsys.Open(r.Context(), filePath)
 		if err != nil {
-			jsonSFTPError(w, fmt.Sprintf("open remote file: %v", err), http.StatusBadGateway)
+			writeRemoteOpError(w, "open remote file", err)
 			return
 		}
 		defer src.Close()

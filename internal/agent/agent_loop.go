@@ -2181,7 +2181,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 				bs := budgetTracker.GetStatus()
 				broker.Send("budget_warning", i18n.T(cfg.Server.UILanguage, "backend.stream_budget_warning", fmt.Sprintf("%.0f", bs.Percentage*100), fmt.Sprintf("$%.4f", bs.SpentUSD), fmt.Sprintf("$%.2f", bs.DailyLimit)))
 				// Journal: record budget warning event once per session
-				if shortTermMem != nil && cfg.Tools.Journal.Enabled && cfg.Journal.AutoEntries && sessionID == "default" {
+				if shortTermMem != nil && cfg.Tools.Journal.Enabled && cfg.Journal.AutoEntries && !journalReadOnly(cfg) && sessionID == "default" {
 					_, _ = shortTermMem.InsertJournalEntry(memory.JournalEntry{
 						EntryType:     "budget_warning",
 						Title:         fmt.Sprintf("Budget threshold reached: %.0f%% used", bs.Percentage*100),
@@ -2200,7 +2200,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 					broker.Send("budget_warning", i18n.T(cfg.Server.UILanguage, "backend.stream_budget_exceeded", fmt.Sprintf("$%.4f", bs.SpentUSD), fmt.Sprintf("$%.2f", bs.DailyLimit), bs.Enforcement))
 				}
 				// Journal: record budget exceeded event once per session
-				if shortTermMem != nil && cfg.Tools.Journal.Enabled && cfg.Journal.AutoEntries && sessionID == "default" {
+				if shortTermMem != nil && cfg.Tools.Journal.Enabled && cfg.Journal.AutoEntries && !journalReadOnly(cfg) && sessionID == "default" {
 					bs2 := budgetTracker.GetStatus()
 					_, _ = shortTermMem.InsertJournalEntry(memory.JournalEntry{
 						EntryType:     "budget_exceeded",

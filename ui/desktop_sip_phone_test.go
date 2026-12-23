@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"reflect"
+	"regexp"
 	"sort"
 	"strings"
 	"testing"
@@ -24,7 +25,7 @@ func TestDesktopSIPPhoneRegistrationAndLazyLifecycle(t *testing.T) {
 		"js/desktop/core/module-loader.js": {
 			"'sip-phone': {",
 			"styles: appStyles('/css/desktop-app-sip-phone.css')",
-			"scripts: ['/js/desktop/apps/sip-phone.js']",
+			"scripts: ['/js/desktop/apps/sip-phone-view.js', '/js/desktop/apps/sip-phone-call.js', '/js/desktop/apps/sip-phone.js']",
 			"'sip-phone': ['sip_phone']",
 		},
 		"js/desktop/core/menus-and-routing.js": {
@@ -59,6 +60,21 @@ func TestDesktopSIPPhoneRegistrationAndLazyLifecycle(t *testing.T) {
 				t.Fatalf("%s missing SIP phone contract %q", path, marker)
 			}
 		}
+	}
+
+	// The core files are fragments of the main bundle: each one may only use what an earlier one declared.
+	bundler, err := os.ReadFile("../scripts/build-ui-bundles.js")
+	if err != nil {
+		t.Fatalf("read bundle build script: %v", err)
+	}
+	previous := -1
+	for _, part := range []string{"people", "look", "chrome", "audio", "runtime", "gadget-runtime"} {
+		marker := "'ui/js/desktop/core/sip-phone-" + part + ".js'"
+		at := strings.Index(string(bundler), marker)
+		if at <= previous {
+			t.Fatalf("main bundle must list %s after the phone parts before it", marker)
+		}
+		previous = at
 	}
 }
 
@@ -122,207 +138,222 @@ func TestDesktopSIPPhoneBrowserMediaAndShellContracts(t *testing.T) {
 	}
 }
 
+var sipPhoneAppScripts = []string{
+	"js/desktop/apps/sip-phone-view.js",
+	"js/desktop/apps/sip-phone-call.js",
+	"js/desktop/apps/sip-phone.js",
+}
+
+var sipPhoneCoreScripts = []string{
+	"js/desktop/core/sip-phone-people.js",
+	"js/desktop/core/sip-phone-look.js",
+	"js/desktop/core/sip-phone-chrome.js",
+	"js/desktop/core/sip-phone-audio.js",
+	"js/desktop/core/sip-phone-runtime.js",
+	"js/desktop/core/sip-phone-gadget-runtime.js",
+}
+
 func TestDesktopSIPPhoneComfortAndPrivacyContracts(t *testing.T) {
 	t.Parallel()
 
-	app := readDesktopAssetText(t, "js/desktop/apps/sip-phone.js")
-	for _, marker := range []string{
-		"'/api/desktop/integrations/contacts'",
-		"['contacts', 'users', 'C', text(instance, 'contacts', 'Contacts')]",
-		"function renderContactsView(instance)",
-		"data-sip-contact-dial",
-		"applyContactFilter",
-		"favorites.length >= 24",
-		"data-sip-redial",
-		"data-sip-copy",
-		"snapshot.audioPlaybackBlocked",
-		"data-sip-phone-action=\"enable-audio\"",
-		"runtime.describeEndReason(call.end_reason)",
-		`data-sip-phone="input-device"`,
-		`data-sip-phone="output-device"`,
-		`data-sip-phone="ringtone"`,
-		"runtime.setMuted",
-		"runtime.sendDTMF",
-		"text(instance, 'outgoing_ringing', 'The other phone is ringing')",
-		`<p aria-live="polite">`,
-		"blockers.includes('outbound_disabled')",
-		"text(instance, 'unavailable', 'Calling is unavailable')",
-		"function captureViewState(instance)",
-		"function restoreViewState(instance, state, snapshot)",
-		"data-sip-focus-key=",
-		"setSelectionRange(state.selection.start",
-		"scrollTop = state.scrollTop",
-		"function syncVolumeInput(input, value, instance)",
-		"function setVolumeInput(instance, input)",
-		"suppressVolumeRender",
-		"input.setAttribute('aria-valuetext'",
-		"window.SipPhoneRuntime.setVolume(value)",
-		`role="tablist"`,
-		`role="tab" aria-selected=`,
-		`aria-controls="${instance.domID}-panel"`,
-		`tabindex="${id === active ? '0' : '-1'}"`,
-		"'ArrowLeft'",
-		"'ArrowRight'",
-		"'Home'",
-		"'End'",
-		"const preparing = snapshot.phase === 'preparing'",
-		"async function answerCall(instance)",
-		`aria-busy="${preparing}"`,
-		`aria-disabled="${preparing || !!disabled}"`,
-		"data-sip-contacts-state=",
-		"data-sip-contact-retry",
-		"data-sip-contact-clear",
-		`aria-busy="${loading}"`,
-		"text(instance, 'contacts_empty'",
-		"text(instance, 'contacts_no_results'",
-		"sharedText(instance, 'clear'",
-		"sharedText(instance, 'retry'",
-		`aria-pressed="${snapshot.muted}"`,
-		`aria-expanded="${instance.keypadOpen}"`,
-		"call ? renderActiveCall(instance, snapshot) : renderViews(instance, snapshot, capabilities, status)",
-	} {
-		if !strings.Contains(app, marker) {
-			t.Fatalf("SIP phone app missing comfort contract %q", marker)
-		}
+	checks := map[string][]string{
+		"js/desktop/apps/sip-phone.js": {
+			"'/api/desktop/integrations/contacts'",
+			"V.favoritesOf(ui.state).length >= V.MAX_FAVORITES",
+			"runtime().enableAudio()",
+			"runtime().setInputDevice(id)",
+			"runtime().setOutputDevice(id)",
+			"runtime().setMuted(!ui.state.muted)",
+			"runtime().sendDTMF(key)",
+			"root.addEventListener('keydown'",
+			"event.key === 'Escape'",
+			"'ArrowLeft', 'ArrowRight', 'Home', 'End'",
+		},
+		"js/desktop/apps/sip-phone-view.js": {
+			"const MAX_FAVORITES = 24;",
+			"'unavailable'", "'insecure_context'",
+			"'disabled'", "'not_registered'", "'browser_media_disabled'", "'browser_media_restart_required'", "'docker_advertised_host_required'",
+			"'readonly'", "'outbound_policy_migration_required'", "'outbound_disabled'",
+			"'data-sip-block'",
+			`role="switch" data-sip-phone-action="ringtone"`,
+			`data-sip-select="${key}"`,
+		},
+		"js/desktop/apps/sip-phone-call.js": {
+			`data-sip-phone-action="enable-audio"`,
+			"pane.accept.setAttribute('aria-busy'",
+			`class="sip-state sip-cstate" aria-live="polite"`,
+			"runtime().describeEndReason(result.end_reason)",
+		},
+		"js/desktop/core/sip-phone-runtime.js": {
+			"result.favorites.slice(0, 24)",
+		},
 	}
-	if strings.Contains(app, "text(instance, 'setup_required'") {
-		t.Fatal("registered-but-locked SIP must show the concrete calling blocker, not a generic setup-required title")
-	}
-
-	stylesheet := readDesktopAssetText(t, "css/desktop-app-sip-phone.css")
-	for _, marker := range []string{
-		"grid-template-columns: repeat(5, 1fr)",
-		".sip-phone-contact-list",
-		".sip-phone-contact-search",
-	} {
-		if !strings.Contains(stylesheet, marker) {
-			t.Fatalf("SIP phone stylesheet missing contacts contract %q", marker)
+	for path, markers := range checks {
+		source := readDesktopAssetText(t, path)
+		for _, marker := range markers {
+			if !strings.Contains(source, marker) {
+				t.Fatalf("%s missing comfort contract %q", path, marker)
+			}
 		}
 	}
 
-	combined := strings.ToLower(app + readDesktopAssetText(t, "css/desktop-app-sip-phone.css"))
+	combined := readDesktopAssetText(t, "css/desktop-app-sip-phone.css")
+	for _, path := range sipPhoneAppScripts {
+		combined += readDesktopAssetText(t, path)
+	}
+	combined = strings.ToLower(combined)
 	if strings.Contains(combined, "voicemail") || strings.Contains(combined, "mailbox") {
 		t.Fatal("SIP phone must not expose a voicemail or mailbox UI without backend support")
 	}
 }
 
-// The phone screen is clipped to the device frame so its corners can never
-// poke out of the chassis, no matter which radius the screen itself carries.
-func TestDesktopSIPPhoneScreenClipContract(t *testing.T) {
+// The window is the phone: no drawn device with a screen inside it, nothing scaled to fit such a frame, and no
+// app rule that could reach beyond the phone, its menu or the gadget body.
+func TestDesktopSIPPhoneNoDeviceFrameAndScopedStylesContract(t *testing.T) {
 	t.Parallel()
 
-	app := readDesktopAssetText(t, "js/desktop/apps/sip-phone.js")
-	for _, marker := range []string{
-		`class="sip-phone-screen-clip"`,
-	} {
-		if !strings.Contains(app, marker) {
-			t.Fatalf("SIP phone app missing screen clip contract %q", marker)
+	paths := []string{"css/desktop-app-sip-phone.css", "css/desktop-sip-phone-shell.css"}
+	paths = append(paths, sipPhoneAppScripts...)
+	paths = append(paths, sipPhoneCoreScripts...)
+	for _, path := range paths {
+		source := readDesktopAssetText(t, path)
+		for _, part := range []string{
+			"sip-phone-device", "sip-phone-screen", "sip-phone-statusbar", "sip-phone-island", "sip-phone-hw",
+			"sip-phone-wallpaper", "sip-phone-glare", "sip-phone-home", "sip-phone-tabbar", "sip-phone-clock",
+			"sip-phone-battery", "sip-phone-signal", "sip-phone-gadget-scale", "--sip-screen",
+		} {
+			if strings.Contains(source, part) {
+				t.Fatalf("%s still contains %q of the old device frame", path, part)
+			}
 		}
 	}
 
-	stylesheet := readDesktopAssetText(t, "css/desktop-app-sip-phone.css")
-	for _, marker := range []string{
-		".sip-phone-screen-clip {",
-		// Screen, clip and status bar share one radius variable. A layer with
-		// its own radius paints its own corners and pokes over the frame.
-		"--sip-screen-radius: 51px;",
-		"border-radius: var(--sip-screen-radius);",
-		"border-radius: var(--sip-screen-radius) var(--sip-screen-radius) 0 0;",
-	} {
-		if !strings.Contains(stylesheet, marker) {
-			t.Fatalf("SIP phone stylesheet missing screen clip contract %q", marker)
-		}
+	selectors := cssStyleSelectors(t, readDesktopAssetText(t, "css/desktop-app-sip-phone.css"))
+	if len(selectors) < 200 {
+		t.Fatalf("read only %d selectors from the app stylesheet; the reader lost the rest", len(selectors))
 	}
-
-	// The status bar carries a backdrop filter, which paints its own
-	// rectangle and ignores the rounded clip of the screen. Its radius must
-	// therefore follow the screen radius.
-	statusBar := stylesheet[strings.Index(stylesheet, ".sip-phone-statusbar {"):]
-	statusBar = statusBar[:strings.Index(statusBar, "}")]
-	for _, marker := range []string{
-		"border-radius: var(--sip-screen-radius) var(--sip-screen-radius) 0 0;",
-		"backdrop-filter:",
-	} {
-		if !strings.Contains(statusBar, marker) {
-			t.Fatalf("SIP phone status bar must keep its radius and its backdrop filter, missing %q", marker)
+	for _, selector := range selectors {
+		if !sipPhoneScopedSelector(selector) {
+			t.Errorf("app stylesheet rule %q is not scoped to the phone", selector)
 		}
 	}
 }
 
+// cssStyleSelectors returns every selector of every style rule, also those inside @media and @container.
+// Keyframe steps are not selectors; any other at-rule fails the test until someone decides what it may reach.
+func cssStyleSelectors(t *testing.T, css string) []string {
+	t.Helper()
+	css = regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAllString(css, "")
+	var selectors []string
+	var read func(string)
+	read = func(block string) {
+		for start := 0; start < len(block); {
+			open := strings.IndexByte(block[start:], '{')
+			if open < 0 {
+				if strings.TrimSpace(block[start:]) != "" {
+					t.Fatalf("stylesheet ends in %q", strings.TrimSpace(block[start:]))
+				}
+				return
+			}
+			open += start
+			depth, end := 1, open+1
+			for ; end < len(block) && depth > 0; end++ {
+				switch block[end] {
+				case '{':
+					depth++
+				case '}':
+					depth--
+				}
+			}
+			if depth != 0 {
+				t.Fatal("stylesheet has unbalanced braces")
+			}
+			prelude := strings.TrimSpace(block[start:open])
+			switch {
+			case strings.HasPrefix(prelude, "@media"), strings.HasPrefix(prelude, "@container"):
+				read(block[open+1 : end-1])
+			case strings.HasPrefix(prelude, "@keyframes"):
+			case strings.HasPrefix(prelude, "@"):
+				t.Fatalf("unexpected at-rule %q", prelude)
+			default:
+				selectors = append(selectors, splitCSSTopLevel(prelude, ",")...)
+			}
+			start = end
+		}
+	}
+	read(css)
+	return selectors
+}
+
+// splitCSSTopLevel splits at any of the separators outside of parentheses and brackets.
+func splitCSSTopLevel(value, separators string) []string {
+	var parts []string
+	depth, from := 0, 0
+	flush := func(to int) {
+		if part := strings.TrimSpace(value[from:to]); part != "" {
+			parts = append(parts, part)
+		}
+	}
+	for i, char := range value {
+		switch {
+		case char == '(' || char == '[':
+			depth++
+		case char == ')' || char == ']':
+			depth--
+		case depth == 0 && strings.ContainsRune(separators, char):
+			flush(i)
+			from = i + 1
+		}
+	}
+	flush(len(value))
+	return parts
+}
+
+// sipPhoneScopedSelector accepts a selector whose first element below an optional page state
+// (.desktop-body… or body[…]) is the phone, its menu or the gadget, and that only goes down from there.
+func sipPhoneScopedSelector(selector string) bool {
+	compounds := splitCSSTopLevel(selector, " \t\r\n>")
+	at := 0
+	for at < len(compounds) && (strings.HasPrefix(compounds[at], ".desktop-body") || strings.HasPrefix(compounds[at], "body[")) {
+		at++
+	}
+	if at >= len(compounds) || (at+1 < len(compounds) && (compounds[at+1] == "~" || compounds[at+1] == "+")) {
+		return false
+	}
+	root := regexp.MustCompile(`^\.(sip-phone|sip-menu|vd-sip-phone-gadget)($|[.:\[])`)
+	if root.MatchString(compounds[at]) {
+		return true
+	}
+	list := regexp.MustCompile(`^:(?:is|where)\(([^()]*)\)`).FindStringSubmatch(compounds[at])
+	if list == nil {
+		return false
+	}
+	for _, item := range strings.Split(list[1], ",") {
+		if !root.MatchString(strings.TrimSpace(item)) {
+			return false
+		}
+	}
+	return true
+}
+
+// A reload leaves the call running without media in this tab. It can still be ended from here, and only that;
+// the browser test proves the behaviour.
 func TestDesktopSIPPhoneReloadObserverCanEndCall(t *testing.T) {
 	t.Parallel()
 
-	app := readDesktopAssetText(t, "js/desktop/apps/sip-phone.js")
 	runtime := readDesktopAssetText(t, "js/desktop/core/sip-phone-runtime.js")
-
 	if !strings.Contains(runtime, "sipPhoneShellState.callID || (sipPhoneShellState.appState && sipPhoneShellState.appState.active_call && sipPhoneShellState.appState.active_call.id)") {
 		t.Fatal("SIP hangup must fall back to the server-reported active call after a page reload")
 	}
 
-	const hangupMarker = `class="sip-phone-hangup" data-sip-phone-action="hangup"`
-	hangupAt := strings.Index(app, hangupMarker)
-	if hangupAt < 0 {
-		t.Fatal("SIP phone is missing its hangup control")
-	}
-	hangupLine := app[hangupAt:]
-	if lineEnd := strings.IndexByte(hangupLine, '\n'); lineEnd >= 0 {
-		hangupLine = hangupLine[:lineEnd]
-	}
-	if strings.Contains(hangupLine, "snapshot.observer") || strings.Contains(hangupLine, "disabled") {
-		t.Fatal("an observer created by a page reload must still be able to end the active call")
-	}
-
-	controlLine := func(marker string) string {
-		t.Helper()
-		at := strings.Index(app, marker)
-		if at < 0 {
-			t.Fatalf("SIP phone is missing control %q", marker)
-		}
-		start := strings.LastIndexByte(app[:at], '\n') + 1
-		end := strings.IndexByte(app[at:], '\n')
-		if end < 0 {
-			return app[start:]
-		}
-		return app[start : at+end]
-	}
-	for _, marker := range []string{
-		`data-sip-phone-action="mute"`,
-		`data-sip-phone-action="toggle-keypad"`,
-		`<input type="range" data-sip-phone="volume"`,
-	} {
-		line := controlLine(marker)
-		if !strings.Contains(line, "snapshot.observer") || !strings.Contains(line, "disabled") {
-			t.Fatalf("observer must not regain browser media control after reload; missing observer disable on %q", marker)
+	call := readDesktopAssetText(t, "js/desktop/apps/sip-phone-call.js")
+	for _, control := range []string{"mute", "keys", "volbtn", "audiobtn"} {
+		if !strings.Contains(call, "pane."+control+".disabled = observer;") {
+			t.Fatalf("an observer must not regain browser media control: %s is not disabled for it", control)
 		}
 	}
-	if !strings.Contains(app, "call ? renderActiveCall(instance, snapshot) : renderViews(instance, snapshot, capabilities, status)") {
-		t.Fatal("mute, keypad and volume controls must belong only to the active-call surface")
-	}
-	for _, action := range []string{"mute", "toggle-keypad"} {
-		marker := `querySelector('[data-sip-phone-action="` + action + `"]')?.addEventListener`
-		at := strings.Index(app, marker)
-		if at < 0 {
-			t.Fatalf("SIP phone is missing the %s click handler", action)
-		}
-		handler := app[at:]
-		if end := strings.Index(handler, "});"); end >= 0 {
-			handler = handler[:end]
-		}
-		if !strings.Contains(handler, "instance.snapshot.call") || !strings.Contains(handler, "snapshot.observer") || !strings.Contains(handler, "return") {
-			t.Fatalf("%s must ignore events without an active non-observer call", action)
-		}
-	}
-	dtmfAt := strings.Index(app, "runtime.sendDTMF(digit)")
-	if dtmfAt < 0 {
-		t.Fatal("SIP phone is missing its DTMF dispatch")
-	}
-	clickAt := strings.LastIndex(app[:dtmfAt], "button.addEventListener('click'")
-	if clickAt < 0 {
-		t.Fatal("SIP phone is missing the keypad click handler")
-	}
-	dtmfHandler := app[clickAt : dtmfAt+len("runtime.sendDTMF(digit)")]
-	if !strings.Contains(dtmfHandler, "instance.snapshot.call") || !strings.Contains(dtmfHandler, "snapshot.observer") || !strings.Contains(dtmfHandler, "return") {
-		t.Fatal("DTMF must ignore events without an active non-observer call")
+	if !strings.Contains(call, `<button type="button" class="sip-hang" data-sip-phone-action="hangup">`) || strings.Contains(call, "pane.hang.disabled") {
+		t.Fatal("hang up must never be disabled, so that an observer can end the call")
 	}
 }
 
@@ -363,6 +394,7 @@ func TestDesktopSIPPhoneFloatingGadgetContracts(t *testing.T) {
 			"showPhoneGadgetContextMenu",
 			"openApp('sip-phone')",
 			"window.SipPhoneGadget = {",
+			`<button type="button" class="vd-sip-gadget-grab" aria-haspopup="menu">`,
 		},
 		"js/desktop/bundles/main.bundle.js": {
 			"window.SipPhoneGadget = {",
@@ -380,9 +412,7 @@ func TestDesktopSIPPhoneFloatingGadgetContracts(t *testing.T) {
 		"css/desktop-sip-phone-shell.css": {
 			".vd-sip-phone-gadget {",
 			".vd-sip-phone-gadget[data-always-on-top=\"true\"]",
-		},
-		"css/desktop-app-sip-phone.css": {
-			".vd-sip-phone-gadget .sip-phone-statusbar",
+			".vd-sip-phone-gadget button.vd-sip-gadget-grab {",
 		},
 	}
 	for path, markers := range checks {
@@ -491,4 +521,99 @@ func TestDesktopSIPPhoneTranslationsAreComplete(t *testing.T) {
 			t.Fatalf("%s does not match the English SIP phone key set", locale)
 		}
 	}
+}
+
+// Every text the phone asks for must exist in the English file, or a user of any language reads the built-in
+// fallback. The call sites are read from the scripts, so a new key cannot be forgotten here.
+func TestDesktopSIPPhoneTextKeysExist(t *testing.T) {
+	t.Parallel()
+
+	load := func(path string) map[string]string {
+		t.Helper()
+		values := map[string]string{}
+		if err := json.Unmarshal([]byte(readDesktopAssetText(t, path)), &values); err != nil {
+			t.Fatalf("parse %s: %v", path, err)
+		}
+		return values
+	}
+	own := load("lang/sip_phone/en.json")
+	shared := load("lang/desktop/en.json")
+
+	// text(), ui.text() and sipPhoneText() prefix desktop.sip_phone_; text.shared() prefixes desktop.
+	call := regexp.MustCompile(`\b(sipPhoneText|(?:ui\.)?text(?:\.shared)?)\(`)
+	literal := regexp.MustCompile(`'([a-z0-9_]+)'`)
+	used := map[string]string{}
+	var computed []string
+	paths := append(append([]string{}, sipPhoneAppScripts...), sipPhoneCoreScripts...)
+	for _, path := range paths {
+		source := readDesktopAssetText(t, path)
+		for _, found := range call.FindAllStringSubmatchIndex(source, -1) {
+			if strings.HasSuffix(source[:found[0]], "function ") {
+				continue
+			}
+			argument := firstJSArgument(source[found[1]:])
+			keys := literal.FindAllStringSubmatch(argument, -1)
+			if len(keys) == 0 {
+				computed = append(computed, argument)
+				continue
+			}
+			prefix := "desktop.sip_phone_"
+			if strings.HasSuffix(source[found[2]:found[3]], ".shared") {
+				prefix = "desktop."
+			}
+			for _, key := range keys {
+				used[prefix+key[1]] = path
+			}
+		}
+	}
+
+	// The only computed key is the lookup of the end reasons; its keys stand in the table above it.
+	if !reflect.DeepEqual(computed, []string{"entry[0]"}) {
+		t.Fatalf("text keys computed at run time %q cannot be checked; teach this test their table", computed)
+	}
+	runtime := readDesktopAssetText(t, "js/desktop/core/sip-phone-runtime.js")
+	reasons := regexp.MustCompile(`\['(call_end_[a-z_]+)',`).FindAllStringSubmatch(runtime, -1)
+	if len(reasons) < 10 {
+		t.Fatalf("found only %d end reason texts in the runtime table", len(reasons))
+	}
+	for _, reason := range reasons {
+		used["desktop.sip_phone_"+reason[1]] = "js/desktop/core/sip-phone-runtime.js"
+	}
+
+	if len(used) < 130 {
+		t.Fatalf("found only %d text keys in the scripts; the reader lost the rest", len(used))
+	}
+	for key, path := range used {
+		values := own
+		if !strings.HasPrefix(key, "desktop.sip_phone_") {
+			values = shared
+		}
+		if strings.TrimSpace(values[key]) == "" {
+			t.Errorf("%s uses %q, which the English language file does not have", path, key)
+		}
+	}
+}
+
+// firstJSArgument returns the source of the first argument of a call whose "(" was just passed.
+func firstJSArgument(source string) string {
+	depth := 0
+	var quote byte
+	for i := 0; i < len(source); i++ {
+		char := source[i]
+		switch {
+		case quote != 0:
+			if char == quote {
+				quote = 0
+			}
+		case char == '\'' || char == '"' || char == '`':
+			quote = char
+		case char == '(' || char == '[' || char == '{':
+			depth++
+		case depth == 0 && (char == ',' || char == ')'):
+			return strings.TrimSpace(source[:i])
+		case char == ')' || char == ']' || char == '}':
+			depth--
+		}
+	}
+	return strings.TrimSpace(source)
 }

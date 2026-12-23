@@ -152,7 +152,7 @@
         c.fill();
     };
 
-    /* A 16:9 picture of a track. The photo is ui/3d/aura-drift/previews/<id>.webp (480x270); while it is
+    /* A 16:9 picture of a track. The photo is ui/3d/aura-drift/previews/<id>.webp (1280x720); while it is
        missing or still loading, the outline map fills the frame, and with the photo it shrinks to a small
        overlay in the corner. A missing file is remembered, so the menu asks for it only once. */
     const photoState = {};
@@ -175,6 +175,37 @@
             pic.append(img, map);
         } else pic.appendChild(map);
         return pic;
+    };
+
+    /* The big picture of the selected track, over the garage while the track tab is open. show(null) fades it out. */
+    cards.createStagePhoto = function (host) {
+        const box = el('div', 'agdrift-stage-photo'), map = el('canvas', 'agdrift-stage-map');
+        box.setAttribute('aria-hidden', 'true');
+        box.appendChild(map);
+        host.prepend(box);
+        let shown = '', layer = null, turn = 0;
+        return {
+            get on() { return !!layer; },
+            show(track) {
+                const id = track && photoState[track.id] !== 'missing' && cards.previewURL(track.id) ? track.id : '';
+                if (id === shown) return;
+                shown = id;
+                const old = layer;
+                layer = null;
+                if (!id) { box.classList.remove('is-on'); if (old) setTimeout(() => old.remove(), 500); return; }
+                const img = el('img', 'agdrift-stage-img' + (turn++ % 2 ? ' is-alt' : ''));
+                img.alt = '';
+                img.draggable = false;
+                /* the old picture stays until the new one covers it */
+                img.addEventListener('load', () => { img.classList.add('is-in'); if (old) setTimeout(() => old.remove(), 500); });
+                img.addEventListener('error', () => { photoState[id] = 'missing'; img.remove(); if (old) old.remove(); if (shown === id) { shown = ''; layer = null; box.classList.remove('is-on'); } });
+                img.src = cards.previewURL(id);
+                layer = img;
+                box.insertBefore(img, map);
+                try { cards.drawMap(map, track, (AD.BIOMES && AD.BIOMES[track.biome]) || { road: '#30343a', accent: '#9fd3ff' }); } catch (_) { /* a missing 2D context leaves the picture alone */ }
+                box.classList.add('is-on');
+            }
+        };
     };
 
     cards.trackCard = function (track, ctx) {
@@ -244,6 +275,7 @@
             print = el('figure', 'agdrift-photo');
             print.append(frame, caption);
             root.appendChild(print);
+            if (AD.audioCue) AD.audioCue('photo.shutter');
             previewUntil = race.time + 3.6;
         }
 
@@ -256,6 +288,124 @@
                 print = null;
                 attempted = honked = false;
                 previewUntil = 0;
+            }
+        };
+    };
+
+    /* ---- the loading page ---------------------------------------------- */
+    /* The picture of the track over the whole window with a slow zoom, what is worth knowing about
+       it, one driving tip and a bar that the real build stages move. Zoom, bar and shimmer are
+       transforms: the compositor keeps them moving while the track is built on the main thread. */
+    const TIPS = 10;
+    let lastTip = 0;
+    cards.createLoading = function (host, o) {
+        const L = o.L;
+        const art = el('div', 'agdrift-load-art');
+        const head = el('div', 'agdrift-load-head');
+        const kicker = el('p', 'agdrift-kicker');
+        const name = el('h2', 'agdrift-load-name');
+        const blurb = el('p', 'agdrift-load-blurb');
+        const facts = el('dl', 'agdrift-load-facts');
+        head.append(kicker, name, blurb, facts);
+        const map = el('canvas', 'agdrift-load-map');
+        map.setAttribute('aria-hidden', 'true');
+        /* The rivals on the grid, sliding in one after the other. */
+        const field = el('ul', 'agdrift-load-field');
+        field.setAttribute('aria-label', L('aura_drift.rivals'));
+        const foot = el('div', 'agdrift-load-foot');
+        const tip = el('p', 'agdrift-load-tip');
+        const tipText = el('span');
+        tip.append(el('strong', null, L('aura_drift.load.tip')), tipText);
+        const line = el('div', 'agdrift-load-line');
+        const stage = el('p', 'agdrift-load-stage');
+        stage.setAttribute('role', 'status');
+        const pct = el('p', 'agdrift-load-pct');
+        pct.setAttribute('aria-hidden', 'true');
+        line.append(stage, pct);
+        const bar = el('div', 'agdrift-progress');
+        bar.setAttribute('role', 'progressbar');
+        bar.setAttribute('aria-valuemin', '0');
+        bar.setAttribute('aria-valuemax', '100');
+        bar.setAttribute('aria-label', L('aura_drift.settings.loading_assets'));
+        const fill = el('i');
+        bar.appendChild(fill);
+        foot.append(tip, line, bar, o.cancel);
+        host.append(art, head, map, field, foot);
+        let shown = 0;
+
+        function fact(label, value) {
+            const box = el('div', 'agdrift-load-fact');
+            box.append(el('dt', null, label), el('dd', null, value));
+            facts.appendChild(box);
+        }
+        return {
+            /* info: { track, mode, laps, field (the rival drivers), car, best } */
+            open(info) {
+                info = info || {};
+                const track = info.track;
+                shown = 0;
+                host.classList.remove('is-leaving');
+                art.replaceChildren();
+                facts.replaceChildren();
+                const rivals = info.field || [];
+                field.hidden = !rivals.length;
+                field.replaceChildren(...rivals.map((driver, i) => {
+                    const item = el('li', 'agdrift-load-rival');
+                    item.style.setProperty('--i', String(i));
+                    item.style.setProperty('--car', driver.portrait.helmet);
+                    item.append(AD.driverBadgeNode(driver.id, 104), el('span', null, driver.name));
+                    return item;
+                }));
+                kicker.textContent = [info.mode, info.car].filter(Boolean).join('  \u00b7  ');
+                name.textContent = track ? info.name || track.name : o.labels.loading;
+                blurb.textContent = track ? L('aura_drift.track.' + track.id + '.blurb', '') : '';
+                map.hidden = !track;
+                if (track) {
+                    const biome = (AD.BIOMES && AD.BIOMES[track.biomeId]) || { road: '#30343a', accent: '#9fd3ff', ground: '#243b2b' };
+                    host.style.setProperty('--acc', biome.accent);
+                    host.style.setProperty('--ground', biome.ground);
+                    /* A generated daily route has no photo of its own: the biome's track stands in. */
+                    const pictured = AD.TRACKS.find(t => t.id === track.id) || AD.TRACKS.find(t => t.biome === track.biomeId);
+                    const url = pictured && cards.previewURL(pictured.id);
+                    if (url) {
+                        const img = el('img');
+                        img.alt = '';
+                        img.decoding = 'async';
+                        img.addEventListener('load', () => img.classList.add('is-in'));
+                        img.addEventListener('error', () => img.remove());
+                        img.src = url;
+                        art.appendChild(img);
+                    }
+                    try {
+                        const g = map.getContext('2d');
+                        g.clearRect(0, 0, map.width, map.height);
+                        const thumb = document.createElement('canvas');
+                        cards.drawMap(thumb, AD.TRACKS.find(t => t.id === track.id) || track, biome);
+                        map.width = thumb.width; map.height = thumb.height;
+                        map.getContext('2d').drawImage(thumb, 0, 0);
+                    } catch (_) { map.hidden = true; }
+                    fact(L('aura_drift.load.length'), (track.length / 1000).toLocaleString(document.documentElement.lang || undefined, { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + ' km');
+                    if (info.laps > 0 && info.laps < 99) fact(o.labels.laps, String(info.laps));
+                    fact(L('aura_drift.biome_label'), L('aura_drift.biome.' + track.biomeId));
+                    if (rivals.length) fact(L('aura_drift.rivals'), String(rivals.length));
+                    if (info.best) fact(o.labels.record, info.best);
+                }
+                lastTip = (lastTip + 1 + Math.floor(Math.random() * (TIPS - 1))) % TIPS;
+                tipText.textContent = L('aura_drift.load.hint.' + (lastTip + 1));
+                this.progress(0, 'assets');
+            },
+            /* p 0..1, stage 'assets' | 'track' | 'light' | 'detail' | 'ready' */
+            progress(p, stageId) {
+                const value = Math.max(shown, Math.min(1, isFinite(p) ? p : 0));
+                shown = value;
+                fill.style.transform = 'scaleX(' + value.toFixed(3) + ')';
+                const whole = Math.round(value * 100);
+                bar.setAttribute('aria-valuenow', String(whole));
+                pct.textContent = whole + '%';
+                if (stageId) {
+                    const text = L('aura_drift.load.stage_' + stageId);
+                    if (stage.textContent !== text) stage.textContent = text;
+                }
             }
         };
     };

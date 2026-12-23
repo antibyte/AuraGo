@@ -103,7 +103,9 @@ function build(device, format, frame, scene) {
         }));
     }
     compute('direct', directShader, 'direct', true, undefined, 'direct', leaded);
-    compute('diffuse', diffuseShader, 'diffuse', true);
+    const diffuse = shader('diffuse', diffuseShader);
+    compute('diffuse', diffuse, 'diffuse', true, { STRIDE: 2 });
+    compute('sparseDiffuse', diffuse, 'diffuse', true, { STRIDE: 4 }, 'diffuse');
     compute('specular', specularShader, 'specular', true);
     compute('motion', motionShader, 'motion');
     compute('resolve', resolveShader, 'resolve');
@@ -261,7 +263,7 @@ export function ultraRenderer(device, kit) {
 
     // Encode one frame. `draw` submits a list of meshes, `maps` holds the
     // textures of the current map, `shared` the frame bind group.
-    function render(encoder, { shared, items, maps, classic, draw, side, screen, reset, leaded }) {
+    function render(encoder, { shared, items, maps, classic, draw, side, screen, reset, leaded, bounce }) {
         const v = views, { w, h } = size;
         if (lastMaps !== maps) {
             lastMaps = maps;
@@ -309,13 +311,17 @@ export function ultraRenderer(device, kit) {
         dispatch('motion', ['motion', b.motion], w, h);
 
         dispatch('direct', ['direct', b.direct], w, h, true);
-        dispatch('diffuse', ['diffuse', b.diffuse], w / 2, h, true);
+        const sparse = bounce !== 'full';
+        dispatch('diffuse', [sparse ? 'sparseDiffuse' : 'diffuse', b.diffuse], w / (sparse ? 4 : 2), h, true);
         dispatch('specular', ['specular', b.specular], w, h, true);
         dispatch('denoise direct', ['temporalDirect', b.temporalDirect,
             'atrousDirect1', b.atrousDirect[0], 'atrousDirect2', b.atrousDirect[1]], w, h);
-        dispatch('denoise diffuse', ['temporalDiffuse', b.temporalDiffuse,
-            'atrousDiffuse1', b.atrousDiffuse[0], 'atrousDiffuse2', b.atrousDiffuse[1],
-            'atrousDiffuse4', b.atrousDiffuse[2], 'atrousDiffuse8', b.atrousDiffuse[3]], w, h);
+        // The second and fourth pass both finish in bounce[0]. The first
+        // writes the next frame's history, even on the lowest ray budget.
+        const filters = ['temporalDiffuse', b.temporalDiffuse,
+            'atrousDiffuse1', b.atrousDiffuse[0], 'atrousDiffuse2', b.atrousDiffuse[1]];
+        if (bounce !== 'fast') filters.push('atrousDiffuse4', b.atrousDiffuse[2], 'atrousDiffuse8', b.atrousDiffuse[3]);
+        dispatch('denoise diffuse', filters, w, h);
         dispatch('denoise specular', ['temporalSpecular', b.temporalSpecular,
             'spatialSpecular', b.spatialSpecular], w, h);
         dispatch('resolve', ['resolve', b.resolve], w, h);

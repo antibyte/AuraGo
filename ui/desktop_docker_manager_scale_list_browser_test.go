@@ -49,7 +49,8 @@ const (
 func TestDesktopDockerManagerScaleBrowser(t *testing.T) {
 	fixture := &dockerManagerScaleFixture{dockerManagerFixture: newDockerManagerFixture()}
 	fixture.setLocal(dockerManagerScaleContainers(49, 3251))
-	page := desktopAuditBrowserWithAPI(t, map[string]http.Handler{"/api/docker-manager/": fixture})
+	// The whole tour through 3,300 containers takes longer than the 30 s of the shared fixture on a slow machine; every wait keeps its own limit.
+	page := desktopAuditBrowserWithAPI(t, map[string]http.Handler{"/api/docker-manager/": fixture}).CancelTimeout().Timeout(3 * time.Minute)
 	page.MustEval(`()=>{localStorage.setItem('docker-manager.ui.v1',JSON.stringify({section:'stacks'}));return auditTest.openApp('docker-manager')}`)
 	dockerManagerWaitFor(t, "the stream subscription", func() bool { return strings.Contains(fixture.lastSubscription(), `"hosts":["local","h_nas","h_edge"]`) })
 	count := func(script string) int { return page.MustEval(script).Int() }

@@ -293,8 +293,8 @@ const signature = {
     harbour: ['container_stack', 'neon_sign', 'fishing_boat', 'tugboat', 'buoy_cluster'],
     salt: ['salt_crystal', 'geyser_pool', 'radar_dome'],
     forest: ['oak', 'birch', 'fern_glade', 'watermill'],
-    industry: ['pipes', 'silo', 'cooling_tower', 'chem_tank'],
-    glacier: ['ice_block', 'snow_pine', 'ice_spire', 'snow_cat'],
+    industry: ['silo', 'cooling_tower', 'chem_tank', 'forklift'],
+    glacier: ['snow_pine', 'ice_spire', 'snow_cat'],
     metro: ['skyscraper_a', 'skyscraper_b', 'skyscraper_c', 'street_lamp', 'metro_entrance', 'arcade_kiosk']
 };
 for (const track of tracks) {

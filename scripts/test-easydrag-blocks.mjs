@@ -22,9 +22,9 @@ export async function run({ sandbox, openEditor, eq, guardAsync, settle }) {
     await guardAsync('blocks contract review names empty and populated field lists explicitly', async () => {
         const { h, editor } = fixture();
         const empty = h.ED.blocks.contractMarkup(editor.ed, { inputs: [], outputs: [] });
-        eq('blocks empty inputs and outputs each have a localized None hint', [(empty.match(/class="ed-hint"/g) || []).length, (empty.match(/option_none/g) || []).length, empty.includes('<ul')], [2, 2, false]);
+        eq('blocks empty inputs and outputs each have a localized None hint', [(empty.match(/class="ed-hint"/g) || []).length, (empty.match(/block_no_fields/g) || []).length, empty.includes('<ul')], [2, 2, false]);
         const mixed = h.ED.blocks.contractMarkup(editor.ed, { inputs: [], outputs: [field('message')] });
-        eq('blocks populated contract fields retain their type and required state beside an empty input hint', [(mixed.match(/option_none/g) || []).length, mixed.includes('<code>message</code>'), mixed.includes('type_text'), mixed.includes('block_required')], [1, true, true, true]);
+        eq('blocks populated contract fields retain their type and required state beside an empty input hint', [(mixed.match(/block_no_fields/g) || []).length, mixed.includes('<code>message</code>'), mixed.includes('type_text'), mixed.includes('block_required')], [1, true, true, true]);
         editor.dispose();
     });
     await guardAsync('blocks typed values distinguish omitted null false and zero', async () => {
@@ -275,7 +275,7 @@ export async function run({ sandbox, openEditor, eq, guardAsync, settle }) {
         const { editor } = fixture(undefined, { block: true }); await settle();
         editor.ed.run = { mode: 'simulation', status: 'success', outputs: {}, steps: new Map([A, B].map(id => [id, { node_id: id, status: 'success', output: {} }])) };
         editor.ed.bus.emit('run', editor.ed.run);
-        const result = editor.el.querySelector('.ed-run-results-body').html;
+        const result = editor.el.querySelector('.ed-results-notes').html + editor.el.querySelector('.ed-run-timeline').html;
         eq('blocks results do not claim external fixture/model execution or expose technical boundary types', [result.includes('Block input'), result.includes('Block output'), result.includes(editor.ed.t('easydrag.ui.block_simulation_hint')), result.includes('block.input'), result.includes('>' + editor.ed.t('easydrag.ui.simulation_hint') + '<')], [true, true, true, false, false]);
         editor.dispose();
     });

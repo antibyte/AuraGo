@@ -1,28 +1,29 @@
 # Aura Drift audio
 
 Every sound of Aura Drift 3D is shipped as Ogg Vorbis under `ui/3d/aura-drift/audio/` and described by
-`ui/3d/aura-drift/audio/manifest.json` (the file the game reads). Four origins:
+`ui/3d/aura-drift/audio/manifest.json` (the file the game reads). Two origins:
 
 - **ElevenLabs generations** (sound effects, and `eleven_music_v2_5` for the music; made by the account holder under a paid
-  plan, nothing is downloaded at run time): the 32 engine loops, 159 sound effects and the four songs menu, results,
-  harbour ("Night Harbour", 116 BPM) and metro ("Midnight Metropolis", 172 BPM). The raw generations were cut, pitched, looped and
-  levelled offline into 48 kHz WAV masters; those masters and the song FLACs are **not committed**. The pins are
-  `elevenlabs-masters.json` (per file: group or car and layer, loop, channels, `masterSha256`, source names; per source: generation
-  id, prompt, SHA-256 of the raw generation; `trimDb` per group) and `elevenlabs-songs.json` (title, BPM, `sourceSha256`, loop
-  points in samples at 44.1 kHz; the song prompts were not kept, so `prompt` is empty).
+  plan, nothing is downloaded at run time): the 32 engine loops, 218 sound effects and the ten songs menu, results and one loop
+  per track. The raw generations were cut, pitched, looped and levelled offline into 48 kHz WAV masters; those masters and the
+  song FLACs are **not committed**. The pins are `elevenlabs-masters.json` (per file: group or car and layer, loop, channels,
+  `masterSha256`, source names; per source: generation id, prompt, SHA-256 of the raw generation; `trimDb` per group) and
+  `elevenlabs-songs.json` (title, BPM, prompt, `sourceSha256`, loop points in samples at 44.1 kHz; the six songs added last
+  also record the generation id). Four masters are marked `layeredWithReplacedSynth` (`ui-count-1`, `ui-go-1`,
+  `sting-hit-streak-1/-2`): the earlier own synthesised cue is mixed under the new recording.
 - **CC0 recordings** (9 sfx groups: `animal.cow`, `animal.sheep`, `crowd.cheer`, `impact.light`, `prop.hay`, `prop.barrel`,
   `amb.forest`, `amb.machinery`, `amb.desert`), hash-pinned in `sources.json`, credited in `ui/3d/aura-drift/audio/LICENSE.txt`.
-- **Own synthesis** (seeded JavaScript DSP, no random numbers, no clock): the groups no recording replaced, 57 jobs in 36 groups: stingers
-  (`sting.*`), fanfares and stingers (`fanfare.*`, `stinger.*`, `jingle.softeis`), ui (`ui.*`), `turbo.tick`, `weather.shift`,
-  the rocket-lock and disco weapon cues and the synthesised biome ambience for the groups without a recording.
-- **YuE2 Studio race songs** (six biomes, licence not verified, see "Race songs").
+
+No file of the pack is synthesised by the build any more.
 
 - Build and verification: `scripts/build-aura-drift-audio.mjs`
-- Synthesis code: `scripts/aura-drift-synth/*.mjs` (`dsp.mjs` toolkit, `kit.mjs` shared sound parts, `sfx-world.mjs`,
-  `sfx-weapons.mjs`, `sfx-comic.mjs`, `sfx-polish.mjs`, `sfx-weather.mjs`, `music*.mjs`, `registry.mjs`). Only the recipes of groups
-  that no ElevenLabs master replaced are left; the engine synthesis (`engines.mjs`) and 80 sfx recipes were removed with the masters.
-- Song encoder: `scripts/aura-drift-song-encode.mjs`; song record: `assets/aura-drift/audio/yue2-songs.json`
-- Data input: `assets/aura-drift/audio/sources.json` (`sources`: 8 hash-pinned CC0 downloads, `overrides`: 9 sfx groups), `elevenlabs-masters.json`, `elevenlabs-songs.json`, `yue2-songs.json`
+- Synthesis code (nothing of it ships): `scripts/aura-drift-synth/*.mjs`. `sfx-world.mjs` holds the recipes of the nine groups
+  the CC0 overrides fill (the build takes the group names and variant count from them; `--preview` can render them), `music*.mjs`
+  the arranger behind the stem scenes, `registry.mjs` the job list; `dsp.mjs` and `kit.mjs` are their toolkit.
+- Song encoder: `scripts/aura-drift-song-encode.mjs` (`encodeLoopSong`; its `encodeSong` crossfade encoder is used by the Aura
+  Saga tools)
+- Data input: `assets/aura-drift/audio/sources.json` (`sources`: 8 hash-pinned CC0 downloads, `overrides`: 9 sfx groups),
+  `elevenlabs-masters.json`, `elevenlabs-songs.json`
 - Contract test: `scripts/test-aura-drift-audio.mjs`
 
 ## Commands
@@ -31,8 +32,8 @@ Every sound of Aura Drift 3D is shipped as Ogg Vorbis under `ui/3d/aura-drift/au
 | --- | --- |
 | `node scripts/build-aura-drift-audio.mjs [--check]` | Read-only verification of the committed pack (no ffmpeg). Fails when a file, hash, budget or the synth scripts changed without a rebuild. |
 | `node scripts/build-aura-drift-audio.mjs --write [--sources DIR]` | Renders everything with worker threads, encodes with ffmpeg 8 or newer (libvorbis, bit-exact) and replaces the pack. `--sources` is needed because `overrides` is not empty; each download sits in `DIR/<source id>/<file>` (or directly in `DIR/<file>`). Archives need bsdtar or the Windows `tar.exe`. |
-| `node scripts/build-aura-drift-audio.mjs --songs DIR` | Re-encodes every song whose master is in `DIR`: `<biome>.flac` for the six YuE2 Studio race songs (`yue2-songs.json`), `<name>-loop.flac` for the ElevenLabs loops menu, results, harbour and metro (`elevenlabs-songs.json`; size and SHA-256 must match). A song without a master stays as committed. Updates the manifest records and leaves every other file untouched, then verifies the pack. Needs ffmpeg 8 or newer with libvorbis. `--write` keeps the committed songs and masters as they are (it does not need them). |
-| `node scripts/build-aura-drift-audio.mjs --masters DIR` | Re-encodes the 191 ElevenLabs sfx and engine files from the 48 kHz WAV masters `DIR/sfx/<name>.wav` and `DIR/engine/<name>.wav` (SHA-256 pinned in `elevenlabs-masters.json`). Encodes as is (`libvorbis -q:a 4` for sfx, `-q:a 3` for engines, 48 kHz, mono or stereo as the master); only when the decoded file would exceed the ceiling (sfx -1 dBFS, engine -3 dBFS) the gain is lowered and recorded as `gainDb`. Every loop must keep its sample count and a decoded wrap-point step of at most 8x a typical step, else the build fails. |
+| `node scripts/build-aura-drift-audio.mjs --songs DIR` | Re-encodes every song whose master `<name>-loop.flac` is in `DIR` (`elevenlabs-songs.json`; size and SHA-256 must match). A song without a master stays as committed. Updates the manifest records and leaves every other file untouched, then verifies the pack. Needs ffmpeg 8 or newer with libvorbis. `--write` keeps the committed songs and masters as they are (it does not need them). |
+| `node scripts/build-aura-drift-audio.mjs --masters DIR` | Re-encodes the ElevenLabs sfx and engine files whose 48 kHz WAV master is at `DIR/sfx/<name>.wav` or `DIR/engine/<name>.wav` (SHA-256 pinned in `elevenlabs-masters.json`). A file without a master in `DIR` stays as committed (its record must carry the pinned hash), so new or changed masters need only their own WAVs. Encodes as is (`libvorbis -q:a 4` for sfx, `-q:a 3` for engines, 48 kHz, mono or stereo as the master); only when the decoded file would exceed the ceiling (sfx -1 dBFS, engine -3 dBFS) the gain is lowered and recorded as `gainDb`. Every loop must keep its sample count and a decoded wrap-point step of at most 8x a typical step, else the build fails. |
 | `node scripts/build-aura-drift-audio.mjs --preview DIR [--only REGEX]` | Writes normalised float WAVs for listening or analysis, nothing in the repo changes. Job ids look like `sfx:weapon.horn_blast:0`, `engine:vektor:mid`, `music:alpine`. |
 | `node scripts/build-aura-drift-audio.mjs --list` | Prints every job id. |
 | `node scripts/test-aura-drift-audio.mjs [--fast]` | Manifest groups against the runtime contract, engine set, aligned music stems, budgets, decoded peak and loudness checks. |
@@ -62,7 +63,7 @@ Output names match `^(sfx|engine|music)/[a-z0-9-]+\.ogg$`.
   mid 4600, high 6600. The couch is a V-twin.
 - `music`: a song file may carry loop points (`loopStart`, `loopEnd` in seconds and as samples in the manifest entry): the file runs
   from 0 to `loopEnd` once, then loops `loopStart`..`loopEnd` (the crossfade is baked in, the file ends exactly at the loop end,
-  encoded at 44.1 kHz without resampling). A biome listed in `yue2-songs.json` or `elevenlabs-songs.json` is ONE stereo looping song file (`music/<biome>-song.ogg`, string entry,
+  encoded at 44.1 kHz without resampling). A biome listed in `elevenlabs-songs.json` is ONE stereo looping song file (`music/<biome>-song.ogg`, string entry,
   not adaptive). A biome without a song would have three stereo stems of 16 bars at the tempo of `aura-drift-music.js`,
   exactly the same length, seamless loops (object entry, adaptive drive / peak layering); today all eight biomes have
   songs, so no stems are shipped. `menu` and `results` are stereo 8-bar loops.
@@ -71,40 +72,33 @@ Output names match `^(sfx|engine|music)/[a-z0-9-]+\.ogg$`.
 
 - sfx: peak -1 dBFS, engine: peak -3 dBFS (ceilings; the ElevenLabs masters are levelled against the files they replaced, so they are
   not stretched to the ceiling). Dense sounds overshoot after lossy coding, so the build decodes every sfx and engine file and lowers
-  the gain until the decoded peak honours the ceiling. `AD.GROUP_GAIN_DB` carries the old trim plus `trimDb` of the masters.
+  the gain until the decoded peak honours the ceiling. `trimDb` is a record only: nothing reads it at run
+  time, `AD.GROUP_GAIN_DB` in `aura-drift-audio-bank.js` has to carry the old trim plus `trimDb`.
 - recordings: peak -1 dBFS like the synthesis, so a replaced group needs a new `AD.GROUP_GAIN_DB` trim in
   `ui/js/desktop/apps/aura-drift-audio-bank.js`: old trim plus the active-RMS difference between the old synthesis and the recording
   (frames within 30 dB of the loudest 20 ms frame), capped at +4 dB. `impact.heavy` hits that cap and sits about 0.3 dB under its target.
 - music: **one gain per biome**. Songs: chosen so that the looped song measures -16 LUFS integrated, limited so the decoded
-  peak stays at or under -1 dBFS (`glacier` and `industry` are peak-limited and land at -16.6 LUFS); the gain is recorded as
+  peak stays at or under -1 dBFS; the gain is recorded as
   `gainDb` in the file's manifest entry. Stems (not used at the moment): the three stems playing together measure -16 LUFS,
   relative balance kept.
 
-## Race songs (YuE2 Studio)
+## Race songs
 
-- Origin: `origin: "YuE2 Studio (local generation)"`, instrumental (empty lyrics, chain of thought "full", 120 s requested).
-  Title, style prompt and BPM of every song are in `yue2-songs.json` and copied into the manifest entry together with the
-  SHA-256 of the FLAC master. The 48 kHz stereo FLAC masters (15-24 MB each) are **not committed**; keep them outside the repo.
-- **OPEN ITEM, licence not verified:** the model and licence terms of YuE2 Studio for commercial or game use are not known. The
-  manifest marks the files `license: "unverified"`. Do not release the pack publicly or commercially until the terms are checked
-  or the songs are replaced. `ui/3d/aura-drift/audio/LICENSE.txt` says so as well.
-- Encoding (`aura-drift-song-encode.mjs`): decode to float stereo 48 kHz, trim digital silence at both ends (10 ms windows under
-  -50 dBFS, 20 ms margin), then bake the loop: the last `loopFade` = 3.5 s of the song is blended (equal power, cos / sin) with
-  its first 3.5 s and the file starts after those 3.5 s, so the wrap point runs from the blended end straight into the
-  continuing song (sample-continuous, no click; the intro is heard only inside the blend). One gain per song (see Loudness),
-  `libvorbis -b:a 96k`, bit-exact, no metadata. 96 kbps is what fits the 10 MiB music budget with all eight songs (about 9.7 MB
-  with menu and results); 112-128 kbps would need about 11-12 MB.
+- All ten songs are ElevenLabs loops (`eleven_music_v2_5`), instrumental, one stereo file each. Every FLAC master ends exactly
+  at `loopEndSample`: playback runs from 0 to the loop end once, then repeats `loopStartSample`..`loopEndSample` (the crossfade
+  is baked into the master). The masters (10-25 MB each, 44.1 kHz) are **not committed**; keep them outside the repo.
+- Encoding (`encodeLoopSong`): one gain per song (see Loudness), `libvorbis -b:a 102k` for all ten, 44.1 kHz, bit-exact, no
+  metadata. 102 kbps is what fits the 12.5 MiB music budget.
 - The song scene replaces the stems in `aura-drift-music.js`: `pack.scene(biome)` returns `{ bed, adaptive: false }`; the
   adaptive drive / peak layering and the disco low-pass do not apply; stingers, ambience beds, ducking, crossfades, view changes
   and the live-synth fallback (when the file fails to load) work as before.
 
 ## Synthesis notes
 
-- What is still synthesised: stingers, fanfares, ui cues and a few weapon and weather cues, built from formant voices, modal bells,
-  plucked strings and noise (`sfx-*.mjs`), plus the arranger in `music*.mjs` (kept for the live fallback and the stem scenes).
-- Engines, tyres, wind, crowd, impacts, weapons, animals and the like are **recordings** (ElevenLabs masters). At run time the
-  engine is four crossfaded rpm layers per car (idle, low, mid, high) with equal-power windows and a pitch clamp of 0.7 to 1.3;
-  the turbo whistle and the gear whine are only live oscillators while a car's samples are still loading.
+- Nothing in the pack is synthesised by the build: engines, tyres, wind, stingers, fanfares, ui cues and everything else are
+  **recordings** (ElevenLabs masters or CC0). At run time the engine is four crossfaded rpm layers per car (idle, low, mid,
+  high) with equal-power windows and a pitch clamp of 0.7 to 1.3; the turbo whistle and the gear whine are only live
+  oscillators while a car's samples are still loading.
 - The game keeps the old live Web Audio recipes (`SYNTH_FALLBACK`, `SYNTH_LOOPS` in `aura-drift-audio-bank.js`) as the fallback
   for a sample that fails to load, so the game plays without the pack.
 
@@ -125,8 +119,8 @@ over the synth recipe: members become `sfx/<group>-<n>.ogg` (mono, 44.1 kHz, pea
 loop crossfade exactly like AuraGolf) and the manifest records source, archive member and license. Archive members are checked for
 absolute or `..` paths, and the download must match the pinned size and SHA-256. Only explicitly CC0 works are acceptable; every
 source in `sources` must list `license: "CC0-1.0"`. Overrides apply to `sfx` groups only; engines and the menu / results music
-stay as they are (dynamic stems need exact alignment). The race songs are the one non-CC0 input and are recorded in `yue2-songs.json`.
+stay as they are (dynamic stems need exact alignment).
 
 ## Budgets (enforced by `--check`)
 
-sfx at most 7 MiB, engine at most 2.5 MiB, music at most 12.5 MiB (the four ElevenLabs songs at 96 kbps need about 4.5 MB next to the six 96 kbps YuE2 songs), manifest at most 192 KiB.
+sfx at most 7 MiB, engine at most 2.5 MiB, music at most 12.5 MiB (the ten loop songs at 102 kbps), manifest at most 192 KiB.

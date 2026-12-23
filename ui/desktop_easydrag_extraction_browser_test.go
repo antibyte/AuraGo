@@ -58,7 +58,9 @@ func TestDesktopEasyDragExtractionBrowser(t *testing.T) {
 	p.MustEval(`()=>new Promise(resolve=>setTimeout(resolve,500))`)
 	p.MustEval(`id=>{const calls=edExtractionFixture.state.requests.filter(r=>r.flow_id===id && r.action==='apply');if(calls.length!==1 || edFixture.state.saves.length!==window.__c10SaveCount)throw Error('Apply retried or performed a second PUT');}`, first)
 	s.shot("extraction-after-apply")
-	p.MustElement(`[data-ed-history="undo"]`).MustClick()
+	// A phone has no Undo in the header: the More menu starts with it.
+	p.MustElement(`[data-ed-cmd="more"]`).MustClick()
+	p.MustEval(`()=>{const label=edFixture.editor().t('easydrag.ui.undo');[...document.querySelectorAll('.vd-context-menu button')].find(b=>b.textContent.includes(label)).click();}`)
 	s.wait(`()=>edFixture.editor().model.doc.nodes.some(n=>n.id==='n_bbbbbbbb') && !edFixture.editor().model.doc.nodes.some(n=>n.type==='component.call')`)
 	p.MustEval(`()=>{if(edBlockFixture.state.blocks.size!==1)throw Error('Undo deleted block');}`)
 

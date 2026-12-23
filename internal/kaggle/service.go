@@ -46,7 +46,8 @@ type Service struct {
 	cancel         context.CancelFunc
 	wg             sync.WaitGroup
 	mu             sync.Mutex
-	filesMu        sync.Mutex
+	filesMu        sync.Mutex // guards project files and staging; never held while bytes are transferred
+	staging        map[string]bool
 	active         map[string]context.CancelFunc
 	clientFactory  func(Credentials, time.Duration) (*Client, error)
 	storageFactory func(context.Context, string, time.Duration) (*http.Client, error)
@@ -66,6 +67,8 @@ func NewService(parent context.Context, dataDir string, current func() Snapshot,
 	if err != nil {
 		return nil, err
 	}
+	// Nothing can be transferring yet, so every staging file is a leftover of a killed process.
+	sweepStaging(root)
 	ctx, cancel := context.WithCancel(parent)
 	s := &Service{Store: store, Root: root, current: current, ctx: ctx, cancel: cancel, active: map[string]context.CancelFunc{}, clientFactory: NewClient}
 	s.storageFactory = storageClient
@@ -234,7 +237,8 @@ func (s *Service) Execute(ctx context.Context, request Request, access Access) (
 			return Result{Job: &j}, nil
 		}
 	}
-	jobctx, cancel := context.WithCancel(s.ctx)
+	jobctx, cancelCause := context.WithCancelCause(s.ctx)
+	cancel := context.CancelFunc(func() { cancelCause(nil) })
 	if s.BeginJob != nil {
 		guarded, done, err := s.BeginJob(jobctx)
 		if err != nil {
@@ -246,7 +250,8 @@ func (s *Service) Execute(ctx context.Context, request Request, access Access) (
 		original := cancel
 		cancel = func() { done(); original() }
 	}
-	s.active[j.ID] = cancel
+	// Only Cancel names the user as the cause; shutdown and revocation keep their own.
+	s.active[j.ID] = func() { cancelCause(errCancelledByUser) }
 	s.wg.Add(1)
 	go func() {
 		defer s.wg.Done()
@@ -258,9 +263,13 @@ func (s *Service) Execute(ctx context.Context, request Request, access Access) (
 }
 
 func (s *Service) run(ctx context.Context, j Job, req Request, op Operation, params map[string]any, access Access, grants config.KaggleConfig) {
+	// Upload bodies are read by the HTTP transport on its own goroutine.
+	var progressMu sync.Mutex
 	var transferred int64
 	lastProgress := time.Time{}
 	ctx = context.WithValue(ctx, transferProgressKey{}, func(n int) {
+		progressMu.Lock()
+		defer progressMu.Unlock()
 		transferred += int64(n)
 		if time.Since(lastProgress) >= 250*time.Millisecond {
 			_ = s.Store.update(ctx, j.ID, "running", transferred, nil, "")
@@ -337,9 +346,23 @@ func (s *Service) run(ctx context.Context, j Job, req Request, op Operation, par
 			status, message = "unknown", unverifiedNotebook
 		}
 	}
+	// A user cancel is a cancellation unless a mutation may have reached Kaggle.
+	if err != nil && cancelledByUser(ctx) && status != "unknown" {
+		status, message, data = "cancelled", "", nil
+	}
 	finalCtx, cancel := context.WithTimeout(context.WithoutCancel(s.ctx), 5*time.Second)
 	defer cancel()
-	_ = s.Store.update(finalCtx, j.ID, status, transferred, cleanOutput(data), message)
+	progressMu.Lock()
+	total := transferred
+	progressMu.Unlock()
+	_ = s.Store.update(finalCtx, j.ID, status, total, cleanOutput(data), message)
+}
+
+// errCancelledByUser is the cancel cause of Service.Cancel on a local job.
+var errCancelledByUser = errors.New("Kaggle job cancelled by its user")
+
+func cancelledByUser(ctx context.Context) bool {
+	return errors.Is(context.Cause(ctx), errCancelledByUser)
 }
 
 func (s *Service) checkResource(ctx context.Context, c *Client, cfg config.KaggleConfig, op Operation, p map[string]any, account string) error {

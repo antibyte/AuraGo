@@ -24,7 +24,7 @@
     const TABLE = [
         ['flow.home', 'easydrag.ui.back_home', 'list', 'arrow-left', '', 'editor', 'safe', [], 'home'],
         ['flow.save', 'easydrag.ui.save_now', 'save', '', 'Ctrl+S', 'editor', 'safe', ['writable', 'free'], 'save'],
-        ['flow.test', 'easydrag.ui.test_draft', 'flask', '', 'Ctrl+Enter', 'editor', 'safe', ['writable', 'free', 'idle'], 'test'],
+        ['flow.test', 'easydrag.ui.test_draft', 'flask', '', 'Ctrl+Enter', 'editor', 'safe', ['writable', 'free', 'idle', 'steps1'], 'test'],
         ['flow.run_now', 'easydrag.ui.run_now', 'play', '', '', 'editor', 'safe', ['writable', 'free', 'published', 'active'], 'run'],
         ['flow.stop', 'easydrag.ui.run_cancel', 'stop', '', '', 'editor', 'safe', [], ''],
         ['flow.publish', 'easydrag.ui.publish', 'upload', '', '', 'editor', 'safe', ['writable', 'free', 'idle'], 'publish'],
@@ -32,11 +32,11 @@
         ['flow.versions', 'easydrag.ui.versions_title', 'history', '', '', 'editor', 'safe', ['free'], 'versions'],
         ['flow.settings', 'easydrag.ui.flow_settings', 'settings', '', '', 'editor', 'safe', ['free'], 'settings'],
         ['flow.organize', 'easydrag.ui.organize', 'folder', '', '', 'editor', 'safe', ['writable', 'free'], ''],
-        ['flow.describe', 'easydrag.ui.authoring_title', 'sparkles', '', '', 'editor', 'safe', ['writable', 'free', 'idle'], ''],
+        ['flow.describe', 'easydrag.ui.authoring_title', 'chat', '', '', 'editor', 'safe', ['writable', 'free', 'idle'], ''],
         ['flow.repair_mission', 'easydrag.ui.repair_mission', 'link', '', '', 'editor', 'safe', ['writable', 'free'], ''],
         ['flow.duplicate', 'easydrag.ui.home_duplicate', 'copy', '', '', 'editor', 'safe', ['unlocked'], ''],
         ['flow.export', 'easydrag.ui.home_export', 'download', '', '', 'editor', 'safe', [], 'export'],
-        ['flow.export_pack', 'easydrag.ui.pack_export', 'download', '', '', 'editor', 'safe', ['free'], 'export-pack'],
+        ['flow.export_pack', 'easydrag.ui.pack_export', 'package', '', '', 'editor', 'safe', ['free'], 'export-pack'],
         ['flow.export_email', 'easydrag.ui.export_email', 'mail', '', '', 'editor', 'safe', [], ''],
         ['flow.mission_control', 'easydrag.ui.home_mission_control', 'list', '', '', 'editor', 'safe', [], ''],
         ['flow.delete', 'easydrag.ui.home_delete', 'trash', '', '', 'editor', 'confirm', ['unlocked', 'free'], 'delete'],
@@ -53,9 +53,9 @@
         ['edit.duplicate', 'easydrag.ui.duplicate', 'copy', 'copy', 'Ctrl+D', 'canvas', 'safe', ['writable', 'free', 'quiet', 'selection'], 'duplicate'],
         ['edit.delete', 'easydrag.ui.delete', 'trash', 'trash', 'Delete', 'canvas', 'undoable', ['writable', 'free', 'quiet'], 'delete-sel'],
         ['edit.select_all', 'easydrag.ui.select_all', 'check-square', '', 'Ctrl+A', 'canvas', 'safe', ['free', 'quiet'], 'select-all'],
-        ['edit.extract', 'easydrag.ui.extraction_title', 'grid', '', '', 'canvas', 'safe', ['writable', 'free', 'quiet', 'selection'], 'extract-selection'],
-        ['edit.auto_layout', 'easydrag.ui.auto_layout', 'sparkles', '', 'Alt+Shift+F', 'editor', 'safe', ['writable', 'free', 'steps2'], 'auto-layout'],
-        ['edit.group', 'easydrag.ui.group_create', 'grid', '', '', 'canvas', 'safe', ['writable'], ''],
+        ['edit.extract', 'easydrag.ui.extraction_title', 'puzzle', '', '', 'canvas', 'safe', ['writable', 'free', 'quiet', 'selection'], 'extract-selection'],
+        ['edit.auto_layout', 'easydrag.ui.auto_layout', 'network', '', 'Alt+Shift+F', 'editor', 'safe', ['writable', 'free', 'steps2'], 'auto-layout'],
+        ['edit.group', 'easydrag.ui.group_create', 'layout', '', '', 'canvas', 'safe', ['writable'], ''],
         ['edit.add_step', 'easydrag.ui.menu_add_node', 'plus', '', '', 'canvas', 'safe', ['writable'], ''],
         ['step.open', 'easydrag.ui.menu_open_node', 'edit', '', 'Enter', 'canvas', 'safe', [], ''],
         ['step.test', 'easydrag.ui.node_test', 'play', 'flask', '', 'canvas', 'safe', ['writable', 'idle', 'selection'], ''],
@@ -73,7 +73,7 @@
         ['view.palette', 'easydrag.ui.palette_title', 'sidebar', '', '', 'editor', 'safe', [], 'palette'],
         ['view.runs', 'easydrag.ui.runs_title', 'history', '', '', 'editor', 'safe', [], 'runs'],
         ['view.shortcuts', 'easydrag.ui.keys_title', 'help', '', '?', 'canvas', 'safe', ['free'], 'keys'],
-        ['view.liveliness', 'easydrag.ui.liveliness', 'sparkles', '', '', 'editor', 'safe', [], ''],
+        ['view.liveliness', 'easydrag.ui.liveliness', 'star', '', '', 'editor', 'safe', [], ''],
         ['view.liveliness_normal', 'easydrag.ui.liveliness_normal', 'play', '', '', 'editor', 'safe', [], 'liveliness-normal'],
         ['view.liveliness_calm', 'easydrag.ui.liveliness_calm', 'pause', '', '', 'editor', 'safe', [], 'liveliness-calm']
     ];
@@ -93,6 +93,7 @@
         published: 'easydrag.ui.reason_not_published',
         paused: 'easydrag.ui.reason_paused',
         running: 'easydrag.ui.reason_running',
+        steps1: 'easydrag.ui.reason_no_steps',
         steps2: 'easydrag.ui.reason_two_steps'
     });
 
@@ -113,6 +114,7 @@
             return published && !enabled ? REASONS.paused : '';
         },
         idle: f => (f.running ? REASONS.running : ''),
+        steps1: f => (f.steps >= 1 ? '' : REASONS.steps1),
         steps2: f => (f.steps >= 2 ? '' : REASONS.steps2)
     });
 
@@ -130,7 +132,7 @@
     const MARKED = new Set(['view.liveliness_normal', 'view.liveliness_calm']);
 
     // TOOLS: the card tools in the order the card draws them: [data-ed-node-tool value, action id].
-    const TOOLS = Object.freeze([['add', 'step.add_next'], ['connect', 'step.connect'], ['test', 'step.test'], ['disable', 'step.toggle'], ['duplicate', 'edit.duplicate'], ['delete', 'edit.delete']]);
+    const TOOLS = Object.freeze([['test', 'step.test'], ['disable', 'step.toggle'], ['duplicate', 'edit.duplicate'], ['connect', 'step.connect'], ['delete', 'edit.delete']]);
 
     const hosts = new WeakMap();
     const globals = new Map();

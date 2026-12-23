@@ -121,6 +121,34 @@
       "chapter": "ide",
       "title": "Layout and properties"
     },
+    "ide--several-elements-and-frames": {
+      "chapter": "ide",
+      "title": "Several elements and frames"
+    },
+    "ide--properties": {
+      "chapter": "ide",
+      "title": "Properties"
+    },
+    "ide--events": {
+      "chapter": "ide",
+      "title": "Events"
+    },
+    "ide--windows-structure-and-tab-order": {
+      "chapter": "ide",
+      "title": "Windows, structure and tab order"
+    },
+    "ide--zoom-and-pan": {
+      "chapter": "ide",
+      "title": "Zoom and pan"
+    },
+    "ide--keys": {
+      "chapter": "ide",
+      "title": "Keys"
+    },
+    "ide--controls-and-their-properties": {
+      "chapter": "ide",
+      "title": "Controls and their properties"
+    },
     "ide--timers-and-graphics": {
       "chapter": "ide",
       "title": "Timers and graphics"

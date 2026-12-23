@@ -108,10 +108,14 @@
     };
     const types = new Map(catalog.node_types.map(i => [i.type, i]));
     const CATALOG_ETAG = 'W/"easydrag-fixture-1"';
+    // shape is the gallery picture of a template: a chain of steps, as GET templates sends it.
+    function shape(chain) {
+        return { steps: chain.map((type, i) => ({ type, x: 80 + i * 300, y: 200 })), links: chain.slice(1).map((type, i) => ({ from: i, to: i + 1, port: 'out' })) };
+    }
     const templates = [
-        { id: 'ai_news_pdf_telegram', name: 'KI-Nachrichten als PDF', description: 'Sucht jeden Morgen Nachrichten, fasst sie zusammen und schickt ein PDF.', categories: ['trigger', 'web', 'ai', 'documents', 'notify'], effects: ['writes_files', 'sends_message'], effects_known: true, local_only: false },
-        { id: 'daily_digest', name: 'Tagesrückblick', description: 'Fasst den Tag am Abend zusammen.', categories: ['trigger', 'ai', 'notify'], effects: ['sends_message'], effects_known: true, local_only: false },
-        { id: 'local_first_result', name: 'Dein erstes lokales Ergebnis', description: 'Erstellt eine Begrüßung und prüft die Eingabe. Ohne Konto und externe Aufrufe.', categories: ['trigger', 'logic'], effects: [], effects_known: true, local_only: true }
+        { id: 'ai_news_pdf_telegram', name: 'KI-Nachrichten als PDF', description: 'Sucht jeden Morgen Nachrichten, fasst sie zusammen und schickt ein PDF.', categories: ['trigger', 'web', 'ai', 'documents', 'notify'], effects: ['writes_files', 'sends_message'], effects_known: true, local_only: false, ...shape(['trigger.schedule', 'web.search', 'ai.prompt', 'documents.pdf', 'notify.telegram']) },
+        { id: 'daily_digest', name: 'Tagesrückblick', description: 'Fasst den Tag am Abend zusammen.', categories: ['trigger', 'ai', 'notify'], effects: ['sends_message'], effects_known: true, local_only: false, ...shape(['trigger.schedule', 'ai.prompt', 'notify.telegram']) },
+        { id: 'local_first_result', name: 'Dein erstes lokales Ergebnis', description: 'Erstellt eine Begrüßung und prüft die Eingabe. Ohne Konto und externe Aufrufe.', categories: ['trigger', 'logic'], effects: [], effects_known: true, local_only: true, ...shape(['trigger.manual', 'logic.set', 'logic.if']) }
     ];
 
     const node = (id, key, type, label, x, y, params) => ({ id, key, type, type_version: 1, label, position: { x, y }, params: params || {}, settings: { retry: {} } });
@@ -215,11 +219,17 @@
             id: r.id, name: r.name, mission_id: r.mission_id, enabled: entry.enabled,
             published: !!r.live, has_unpublished_changes: !r.live || r.draft_revision !== r.published_draft_revision,
             draft_revision: r.draft_revision, live_revision: r.live_revision, updated_at: r.updated_at,
-            triggers: triggersOf(r.draft), preview: r.draft.nodes.map(n => ({ x: n.position.x, y: n.position.y, category: (types.get(n.type) || {}).category || 'unknown' }))
+            triggers: triggersOf(r.draft), preview: r.draft.nodes.map(n => ({ x: n.position.x, y: n.position.y, category: (types.get(n.type) || {}).category || 'unknown', type: n.type })),
+            preview_edges: r.draft.edges.map(e => [r.draft.nodes.findIndex(n => n.id === e.source.node), r.draft.nodes.findIndex(n => n.id === e.target.node)]).filter(p => p[0] >= 0 && p[1] >= 0)
         };
+        const timer = r.draft.nodes.find(n => n.type === 'trigger.schedule' && !(n.settings || {}).disabled);
+        if (timer) out.schedule = { mode: timer.params.mode || 'daily', time: timer.params.time || '07:00' };
         if (r.description) out.description = r.description;
         const last = lastRun(r.id);
         if (last) out.last_run = last;
+        const lastRecord = last && state.runs.get(last.id);
+        const failed = lastRecord && (lastRecord.steps || []).filter(step => step.status === 'error').pop();
+        if (failed) out.last_run_failed_step = (r.draft.nodes.find(n => n.id === failed.node_id) || {}).label || failed.node_key;
         return out;
     }
 
