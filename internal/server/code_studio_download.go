@@ -154,39 +154,116 @@ func (b *codeStudioSSHBackend) OpenDownload(ctx context.Context, vpath string) (
 		return nil, err
 	}
 	var file *codeStudioDownload
-	err = b.sftpDo(ctx, true, func(c *codeStudioSSHConn) error {
-		f, err := c.sftp.Open(target)
+	err = b.sftpDo(ctx, true, func(files codeStudioSFTP) error {
+		type opened struct {
+			file *sftp.File
+			size int64
+		}
+		f, err := codeStudioSFTPCall(files, func(client *sftp.Client) (opened, error) {
+			f, err := client.Open(target)
+			if err != nil {
+				return opened{}, err
+			}
+			info, err := f.Stat()
+			if err != nil {
+				_ = f.Close()
+				return opened{}, err
+			}
+			return opened{f, info.Size()}, nil
+		}, func(f opened) { _ = f.file.Close() })
 		if err != nil {
 			return codeStudioSFTPError(err, vpath)
 		}
-		info, err := f.Stat()
-		if err != nil {
-			_ = f.Close()
-			return codeStudioSFTPError(err, vpath)
-		}
-		file = &codeStudioDownload{Path: probe.Path, Size: info.Size(), Content: codeStudioSFTPStream{f, c}, Close: f.Close}
+		stream := &codeStudioSFTPStream{files: files, file: f.file, left: f.size}
+		files.c.tunnels.Add(1)
+		file = &codeStudioDownload{Path: probe.Path, Size: f.size, Content: stream, Close: stream.close}
 		return nil
 	})
 	return file, err
 }
 
-// codeStudioSFTPStream reads ahead with several requests at once, as sftp.File does for
-// io.Copy, and keeps the connection from counting as idle.
+// codeStudioSFTPReadAhead is read with several requests at once, as much as sftp.File does
+// for io.Copy.
+const codeStudioSFTPReadAhead = 2 << 20
+
+// codeStudioSFTPStream keeps the connection open until it is closed.
 type codeStudioSFTPStream struct {
-	*sftp.File
-	conn *codeStudioSSHConn
+	files codeStudioSFTP
+	file  *sftp.File
+	left  int64 // expected
+	rest  []byte
+	err   error
 }
 
-func (s codeStudioSFTPStream) WriteTo(w io.Writer) (int64, error) {
-	return s.File.WriteTo(codeStudioTouchWriter{w, s.conn})
+// next returns a buffer of its own, because a read whose request has ended goes on.
+func (s *codeStudioSFTPStream) next() ([]byte, error) {
+	size := max(0, s.left) + 1 // one more byte finds the end of the file at once
+	if size > codeStudioSFTPReadAhead {
+		size = codeStudioSFTPReadAhead
+	}
+	s.left -= size
+	return codeStudioSFTPCall(s.files, func(*sftp.Client) ([]byte, error) {
+		part := make([]byte, size)
+		n, err := s.file.Read(part)
+		if n > 0 && errors.Is(err, io.EOF) {
+			err = nil
+		}
+		return part[:n], err
+	}, nil)
 }
 
-type codeStudioTouchWriter struct {
-	io.Writer
-	conn *codeStudioSSHConn
+func (s *codeStudioSFTPStream) Read(p []byte) (int, error) {
+	if len(s.rest) == 0 && s.err == nil {
+		s.rest, s.err = s.next()
+	}
+	n := copy(p, s.rest)
+	s.rest = s.rest[n:]
+	if n == 0 && len(p) > 0 {
+		return 0, s.err
+	}
+	return n, nil
 }
 
-func (t codeStudioTouchWriter) Write(p []byte) (int, error) {
-	t.conn.touch()
-	return t.Writer.Write(p)
+// WriteTo fetches a part while the one before it is on its way to w.
+func (s *codeStudioSFTPStream) WriteTo(w io.Writer) (written int64, err error) {
+	type part struct {
+		data []byte
+		err  error
+	}
+	fetch := func() <-chan part {
+		fetched := make(chan part, 1)
+		go func() {
+			data, err := s.next()
+			fetched <- part{data, err}
+		}()
+		return fetched
+	}
+	for ahead := fetch(); ; {
+		current := <-ahead
+		if errors.Is(current.err, io.EOF) {
+			return written, nil
+		}
+		if current.err != nil {
+			return written, current.err
+		}
+		ahead = fetch()
+		n, err := w.Write(current.data)
+		written += int64(n)
+		if err != nil {
+			return written, err
+		}
+	}
+}
+
+func (s *codeStudioSFTPStream) close() (err error) {
+	defer s.files.c.tunnels.Add(-1)
+	result := make(chan error, 1)
+	s.files.afterwards(func(files codeStudioSFTP) {
+		result <- files.do(func(*sftp.Client) error { return s.file.Close() })
+	})
+	select {
+	case err = <-result:
+	default: // the request has ended before the answer
+	}
+	return err
 }

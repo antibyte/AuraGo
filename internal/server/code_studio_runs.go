@@ -36,9 +36,10 @@ type codeStudioRuns struct {
 	entries map[string]*codeStudioRunEntry
 	expiry  *time.Timer // next removal of a finished run
 
-	leftoverMu sync.Mutex // one cleanup at a time; the next start waits for it
+	leftoverMu sync.Mutex // never held while a workspace is asked for something
 	swept      map[string]bool
 	unfinished []codeStudioUnfinishedRun
+	cleaning   map[string]chan struct{} // by workspace, closed when the cleanup is over
 }
 
 // codeStudioUnfinishedRun is a group nobody could end, for example because the
@@ -53,7 +54,8 @@ func newCodeStudioRunService(s *Server) codeStudioRunService {
 	if s.Logger != nil {
 		logger = s.Logger
 	}
-	return &codeStudioRuns{server: s, logger: logger, entries: map[string]*codeStudioRunEntry{}, swept: map[string]bool{}}
+	return &codeStudioRuns{server: s, logger: logger, entries: map[string]*codeStudioRunEntry{}, swept: map[string]bool{},
+		cleaning: map[string]chan struct{}{}}
 }
 
 // beginCodeStudioProcesses admits processes that outlive their request. The context ends
@@ -191,35 +193,73 @@ func (s *codeStudioRuns) startFailed(runCtx context.Context, entry *codeStudioRu
 
 // clearLeftovers ends what an earlier AuraGo process left in the container, once per
 // container, and groups of this one that could not be ended before. An SSH host is not
-// swept: another AuraGo may use the same account.
+// swept: another AuraGo may use the same account. Other starts in the workspace wait.
 func (s *codeStudioRuns) clearLeftovers(ctx context.Context, processes codeStudioProcessBackend, workspace string) {
+	finished := make(chan struct{})
+	for {
+		s.leftoverMu.Lock()
+		other := s.cleaning[workspace]
+		if other == nil {
+			s.cleaning[workspace] = finished
+		}
+		s.leftoverMu.Unlock()
+		if other == nil {
+			break
+		}
+		select {
+		case <-other:
+		case <-ctx.Done():
+			return
+		}
+	}
+	local, _ := processes.(*codeStudioLocalBackend)
 	s.leftoverMu.Lock()
-	defer s.leftoverMu.Unlock()
-	if local, ok := processes.(*codeStudioLocalBackend); ok && !s.swept[local.containerID] {
+	sweep := local != nil && !s.swept[local.containerID]
+	var groups []codeStudioUnfinishedRun
+	s.unfinished = slices.DeleteFunc(s.unfinished, func(group codeStudioUnfinishedRun) bool {
+		if group.workspace == workspace {
+			groups = append(groups, group)
+		}
+		return group.workspace == workspace
+	})
+	s.leftoverMu.Unlock()
+
+	if sweep {
 		left, err := local.sweepProcesses(ctx)
 		if err != nil || left > 0 {
 			s.logger.Warn("Processes of an earlier AuraGo run could not be ended", "left", left, "error", err)
 		}
-		s.swept[local.containerID] = err == nil
+		sweep = err != nil
 	}
-	unreachable := false
-	s.unfinished = slices.DeleteFunc(s.unfinished, func(group codeStudioUnfinishedRun) bool {
-		if group.workspace != workspace || unreachable {
-			return false
+	for len(groups) > 0 {
+		if _, err := processes.EndManaged(ctx, groups[0].tag); err != nil {
+			break
 		}
-		_, err := processes.EndManaged(ctx, group.tag)
-		unreachable = err != nil
-		return err == nil
-	})
+		groups = groups[1:]
+	}
+
+	s.leftoverMu.Lock()
+	defer s.leftoverMu.Unlock()
+	if local != nil {
+		s.swept[local.containerID] = !sweep
+	}
+	s.keepUnfinishedLocked(groups...)
+	delete(s.cleaning, workspace)
+	close(finished)
 }
 
 func (s *codeStudioRuns) keepUnfinished(entry *codeStudioRunEntry) {
 	s.leftoverMu.Lock()
 	defer s.leftoverMu.Unlock()
-	if len(s.unfinished) >= codeStudioRunUnfinishedMax {
-		s.unfinished = slices.Delete(s.unfinished, 0, 1)
+	s.keepUnfinishedLocked(codeStudioUnfinishedRun{workspace: entry.workspace, tag: entry.tag})
+}
+
+// keepUnfinishedLocked drops the oldest groups when there are too many.
+func (s *codeStudioRuns) keepUnfinishedLocked(groups ...codeStudioUnfinishedRun) {
+	s.unfinished = append(s.unfinished, groups...)
+	if over := len(s.unfinished) - codeStudioRunUnfinishedMax; over > 0 {
+		s.unfinished = slices.Delete(s.unfinished, 0, over)
 	}
-	s.unfinished = append(s.unfinished, codeStudioUnfinishedRun{workspace: entry.workspace, tag: entry.tag})
 }
 
 // endGroup ends all processes of a tag. An error is tried again, processes that survived

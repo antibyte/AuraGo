@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"maps"
 	"net"
 	"net/http"
 	"strings"
@@ -52,25 +53,31 @@ func codeStudioSSHBroken(err error) bool {
 		return false
 	}
 	if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, net.ErrClosed) ||
-		errors.Is(err, sftp.ErrSSHFxConnectionLost) || errors.Is(err, sftp.ErrSSHFxNoConnection) {
+		errors.Is(err, sftp.ErrSSHFxConnectionLost) || errors.Is(err, sftp.ErrSSHFxNoConnection) || errors.Is(err, errCodeStudioSSHSilent) {
 		return true
 	}
 	text := err.Error()
 	return strings.Contains(text, "use of closed network connection") || strings.Contains(text, "connection lost")
 }
 
+// codeStudioSSHConn is a pooled connection. Its client and sftpClient wait for a silent
+// host without end; code_studio_ssh_calls.go has the calls that do not.
 type codeStudioSSHConn struct {
-	target    codeStudioSSHTarget
-	client    *ssh.Client
-	sftp      *sftp.Client
-	execSem   chan struct{}
-	longSem   chan struct{}
-	tunnels   atomic.Int32 // open connections to ports of the host
-	lastUsed  atomic.Int64
-	done      chan struct{}
-	closeOnce sync.Once
-	rootsMu   sync.Mutex
-	realRoots map[string]string
+	pool       *codeStudioSSHPool
+	target     codeStudioSSHTarget
+	client     *ssh.Client
+	sftpClient *sftp.Client
+	execSem    chan struct{}
+	longSem    chan struct{}
+	calls      atomic.Int32 // requests that wait for an answer
+	tunnels    atomic.Int32 // open connections to ports of the host, and downloads
+	lastUsed   atomic.Int64
+	heard      atomic.Int64 // last data of the SFTP session
+	retired    atomic.Bool
+	done       chan struct{}
+	closeOnce  sync.Once
+	rootsMu    sync.Mutex
+	realRoots  map[string]string
 }
 
 func (c *codeStudioSSHConn) dead() bool {
@@ -84,11 +91,12 @@ func (c *codeStudioSSHConn) dead() bool {
 
 func (c *codeStudioSSHConn) touch() { c.lastUsed.Store(time.Now().UnixNano()) }
 func (c *codeStudioSSHConn) busy() bool {
-	return len(c.longSem) > 0 || len(c.execSem) > 0 || c.tunnels.Load() > 0
+	return len(c.longSem) > 0 || len(c.execSem) > 0 || c.calls.Load() > 0 || c.tunnels.Load() > 0
 }
 
+// close ends the SFTP session with the connection. Its own Close waits for the host.
 func (c *codeStudioSSHConn) close() {
-	c.closeOnce.Do(func() { _ = c.sftp.Close(); _ = c.client.Close() })
+	c.closeOnce.Do(func() { _ = c.client.Close() })
 }
 
 // run executes cmdline in one session. stop (optional) kills it early (search output full).
@@ -99,31 +107,31 @@ func (c *codeStudioSSHConn) run(ctx context.Context, cmdline string, stdin []byt
 		return -1, ctx.Err()
 	}
 	defer func() { <-c.execSem; c.touch() }()
-	session, err := c.client.NewSession()
+	session, err := c.openSession(ctx)
 	if err != nil {
-		return -1, codeStudioSSHSessionOpenError{err}
+		return -1, err
 	}
-	defer session.Close()
 	if stdin != nil {
 		session.Stdin = bytes.NewReader(stdin)
 	}
 	session.Stdout, session.Stderr = stdout, stderr
-	if err := session.Start(cmdline); err != nil {
-		return -1, codeStudioSSHSessionOpenError{err}
+	if err := c.startSession(ctx, session, cmdline); err != nil {
+		go session.Close()
+		return -1, err
 	}
-	waitErr := make(chan error, 1)
-	go func() { waitErr <- session.Wait() }()
+	var exit error
+	gone := make(chan struct{})
+	go func() { exit = session.Wait(); close(gone) }()
 	kill := func() {
-		_ = session.Signal(ssh.SIGKILL)
-		_ = session.Close()
+		c.hangUp(func() { _ = session.Signal(ssh.SIGKILL); _ = session.Close() }, gone)
 		select {
-		case <-waitErr:
+		case <-gone:
 		case <-time.After(2 * time.Second):
 		}
 	}
 	select {
-	case err := <-waitErr:
-		return codeStudioSSHExitCode(err)
+	case <-gone:
+		return codeStudioSSHExitCode(exit)
 	case <-stop:
 		kill()
 		return 0, nil
@@ -153,24 +161,25 @@ type codeStudioSSHPool struct {
 	logger    *slog.Logger
 	keepalive time.Duration
 	idle      time.Duration
+	patience  time.Duration
 	mu        sync.Mutex
 	conns     map[string]*codeStudioSSHConn
-	dialLocks map[string]*sync.Mutex
+	dialLocks map[string]chan struct{}
 	janitor   sync.Once
 	stopOnce  sync.Once
 	stop      chan struct{}
 }
 
 func newCodeStudioSSHPool(dial codeStudioSSHDialFunc, logger *slog.Logger) *codeStudioSSHPool {
-	return &codeStudioSSHPool{dial: dial, logger: logger, keepalive: codeStudioSSHKeepalive, idle: codeStudioSSHIdleClose,
-		conns: map[string]*codeStudioSSHConn{}, dialLocks: map[string]*sync.Mutex{}, stop: make(chan struct{})}
+	return &codeStudioSSHPool{dial: dial, logger: logger, keepalive: codeStudioSSHKeepalive, idle: codeStudioSSHIdleClose, patience: codeStudioSSHPatience,
+		conns: map[string]*codeStudioSSHConn{}, dialLocks: map[string]chan struct{}{}, stop: make(chan struct{})}
 }
 
-func (p *codeStudioSSHPool) dialLock(deviceID string) *sync.Mutex {
+func (p *codeStudioSSHPool) dialLock(deviceID string) chan struct{} {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.dialLocks[deviceID] == nil {
-		p.dialLocks[deviceID] = &sync.Mutex{}
+		p.dialLocks[deviceID] = make(chan struct{}, 1)
 	}
 	return p.dialLocks[deviceID]
 }
@@ -179,8 +188,12 @@ func (p *codeStudioSSHPool) dialLock(deviceID string) *sync.Mutex {
 func (p *codeStudioSSHPool) get(ctx context.Context, deviceID, trust string) (*codeStudioSSHConn, error) {
 	p.janitor.Do(func() { go p.reap() })
 	lock := p.dialLock(deviceID)
-	lock.Lock()
-	defer lock.Unlock()
+	select {
+	case lock <- struct{}{}:
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+	defer func() { <-lock }()
 	p.mu.Lock()
 	if c := p.conns[deviceID]; c != nil && !c.dead() {
 		p.mu.Unlock()
@@ -192,14 +205,11 @@ func (p *codeStudioSSHPool) get(ctx context.Context, deviceID, trust string) (*c
 	if err != nil {
 		return nil, err
 	}
-	sc, err := sftp.NewClient(client)
-	if err != nil {
-		_ = client.Close()
-		return nil, &codeStudioRemoteError{Status: http.StatusBadGateway, Code: "sftp_unavailable",
-			Message: "SFTP is not available on " + target.Host + ": " + err.Error(), Err: err}
-	}
-	c := &codeStudioSSHConn{target: target, client: client, sftp: sc, execSem: make(chan struct{}, codeStudioSSHExecSlots),
+	c := &codeStudioSSHConn{pool: p, target: target, client: client, execSem: make(chan struct{}, codeStudioSSHExecSlots),
 		longSem: make(chan struct{}, codeStudioSSHLongSlots), done: make(chan struct{}), realRoots: map[string]string{}}
+	if err := p.openFiles(ctx, c); err != nil {
+		return nil, err
+	}
 	c.touch()
 	go func() { _ = client.Wait(); close(c.done); c.close() }()
 	go p.keepAlive(c)
@@ -210,6 +220,26 @@ func (p *codeStudioSSHPool) get(ctx context.Context, deviceID, trust string) (*c
 	p.conns[deviceID] = c
 	p.mu.Unlock()
 	return c, nil
+}
+
+// openFiles closes a new connection whose host does not answer. Nobody else uses it yet.
+func (p *codeStudioSSHPool) openFiles(ctx context.Context, c *codeStudioSSHConn) error {
+	waiting, cancel := context.WithTimeout(ctx, 2*p.patience)
+	defer cancel()
+	stop := context.AfterFunc(waiting, c.close)
+	err := c.openFiles()
+	if stop() && err == nil {
+		return nil
+	}
+	c.close()
+	switch {
+	case ctx.Err() != nil:
+		return ctx.Err()
+	case waiting.Err() != nil:
+		return errCodeStudioSSHSilent
+	}
+	return &codeStudioRemoteError{Status: http.StatusBadGateway, Code: "sftp_unavailable",
+		Message: "SFTP is not available on " + c.target.Host + ": " + err.Error(), Err: err}
 }
 
 func (p *codeStudioSSHPool) keepAlive(c *codeStudioSSHConn) {
@@ -230,7 +260,7 @@ func (p *codeStudioSSHPool) keepAlive(c *codeStudioSSHConn) {
 					c.close()
 					return
 				}
-			case <-time.After(15 * time.Second):
+			case <-time.After(p.patience):
 				c.close()
 				return
 			case <-c.done:
@@ -273,6 +303,12 @@ func (p *codeStudioSSHPool) drop(deviceID string, c *codeStudioSSHConn) {
 	c.close()
 }
 
+func (p *codeStudioSSHPool) forget(c *codeStudioSSHConn) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	maps.DeleteFunc(p.conns, func(_ string, pooled *codeStudioSSHConn) bool { return pooled == c })
+}
+
 // release closes an idle connection (workspace forgotten); busy ones are left to the reaper.
 func (p *codeStudioSSHPool) release(deviceID string) {
 	p.mu.Lock()
@@ -305,7 +341,8 @@ func (p *codeStudioSSHPool) closeAll() {
 	}
 }
 
-// withConn runs fn and, when retryable(err) and the connection is dead/broken, redials once.
+// withConn runs fn and, when retryable(err) and the connection is dead, broken or silent,
+// redials once.
 func (p *codeStudioSSHPool) withConn(ctx context.Context, deviceID string, retryable func(error) bool, fn func(*codeStudioSSHConn) error) error {
 	c, err := p.get(ctx, deviceID, "")
 	if err != nil {
@@ -315,7 +352,9 @@ func (p *codeStudioSSHPool) withConn(ctx context.Context, deviceID string, retry
 	if err == nil || retryable == nil || !retryable(err) || !(c.dead() || codeStudioSSHBroken(err)) {
 		return err
 	}
-	p.drop(deviceID, c)
+	if !c.retired.Load() { // a retired one is out of the pool, but others may still use it
+		p.drop(deviceID, c)
+	}
 	c, err = p.get(ctx, deviceID, "")
 	if err != nil {
 		return err

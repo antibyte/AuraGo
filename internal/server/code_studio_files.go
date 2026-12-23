@@ -20,6 +20,8 @@ import (
 
 	"aurago/internal/codehistory"
 	"aurago/internal/tools"
+
+	"github.com/pkg/sftp"
 )
 
 // Saving and uploading files. A save or an upload never loses what was on disk before.
@@ -303,27 +305,35 @@ func (b *codeStudioSSHBackend) Replace(ctx context.Context, vpath string, conten
 	// After a rename whose answer got lost, a second try would take the new content for
 	// somebody else's.
 	return b.pool.withConn(ctx, b.rec.DeviceID, func(error) bool { return !renaming }, func(c *codeStudioSSHConn) error {
-		if err := b.confine(c, parent); err != nil {
+		files := c.files(ctx)
+		if err := b.confine(files, parent); err != nil {
 			return err
 		}
-		info, err := c.sftp.Lstat(target)
+		info, err := files.Lstat(target)
 		if err != nil {
 			return codeStudioUnreadableError{codeStudioSFTPError(err, vpath)}
 		}
 		if !info.Mode().IsRegular() {
 			return codeStudioBadRequest("target must be a regular file, not a symlink or directory")
 		}
-		return codeStudioSFTPReplace(c.sftp, parent, target, content, info.Mode().Perm(), true, func() error {
-			current, err := codeStudioSFTPRead(c.sftp, target, vpath, max)
-			if err != nil {
-				return codeStudioUnreadableError{err}
-			}
-			if err := approve(current); err != nil {
-				return err
-			}
-			renaming = true
-			return nil
-		})
+		temp, err := codeStudioSFTPCall(files, func(client *sftp.Client) (string, error) {
+			return codeStudioSFTPUpload(client, parent, target, content, info.Mode().Perm())
+		}, files.discard)
+		if err != nil {
+			return err
+		}
+		current, err := files.Read(target, vpath, max)
+		if err != nil {
+			err = codeStudioUnreadableError{err}
+		} else {
+			err = approve(current)
+		}
+		if err != nil {
+			files.discard(temp)
+			return err
+		}
+		renaming = true
+		return files.do(func(client *sftp.Client) error { return codeStudioSFTPPublish(client, temp, target, true) })
 	})
 }
 

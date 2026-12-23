@@ -52,6 +52,7 @@ func (b *codeStudioSSHBackend) StartManaged(ctx context.Context, spec codeStudio
 		}
 	}
 	var process *codeStudioSSHManaged
+	opened := false
 	err = b.pool.withConn(ctx, b.rec.DeviceID, codeStudioSSHRetrySessionOpen, func(c *codeStudioSSHConn) error {
 		release, err := c.acquireLong()
 		if err != nil {
@@ -59,8 +60,12 @@ func (b *codeStudioSSHBackend) StartManaged(ctx context.Context, spec codeStudio
 				Message: "Too many terminals, language servers and programs use this SSH connection. Close one and try again.", Err: err}
 		}
 		process, err = startCodeStudioSSHProcess(ctx, c, release, folder, tag, spec)
+		opened = !codeStudioSSHRetrySessionOpen(err)
 		return err
 	})
+	if err != nil && !opened && errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return nil, errCodeStudioSSHSilent // nothing has started
+	}
 	if err != nil {
 		return nil, codeStudioSSHStartError(ctx, err)
 	}
@@ -106,7 +111,7 @@ func (b *codeStudioSSHBackend) EndManaged(ctx context.Context, tag string) (int,
 
 // codeStudioSSHManaged is one program on its own session channel.
 type codeStudioSSHManaged struct {
-	channel ssh.Channel
+	channel codeStudioSSHChannel
 	conn    *codeStudioSSHConn
 	tty     bool
 	session int
@@ -115,60 +120,45 @@ type codeStudioSSHManaged struct {
 
 	endOnce, closeOnce sync.Once
 	ended              chan struct{} // closed when the program has ended or the channel is gone
+	gone               chan struct{} // closed when the channel is gone
 	code               *int          // set before ended closes
 }
 
-// startCodeStudioSSHProcess opens the channel and waits until the program runs. It owns
-// release from here on. The library cannot cancel its requests, so the work goes on in
-// its own goroutine when ctx ends and cleans up behind itself.
-func startCodeStudioSSHProcess(ctx context.Context, c *codeStudioSSHConn, release func(), folder string, tag codeStudioProcessTag, spec codeStudioProcessSpec) (*codeStudioSSHManaged, error) {
-	type opened struct {
-		process *codeStudioSSHManaged
-		err     error
-	}
-	result := make(chan opened, 1)
-	go func() {
-		process, err := openCodeStudioSSHProcess(ctx, c, release, folder, tag, spec)
-		if err != nil {
-			release()
-		}
-		result <- opened{process, err}
-	}()
-	select {
-	case r := <-result:
-		return r.process, r.err
-	case <-ctx.Done():
-		go func() {
-			if r := <-result; r.process != nil {
-				_ = r.process.Close()
-			}
-		}()
-		return nil, ctx.Err()
-	}
+type codeStudioSSHChannel struct {
+	ssh.Channel
+	requests <-chan *ssh.Request
 }
 
-func openCodeStudioSSHProcess(ctx context.Context, c *codeStudioSSHConn, release func(), folder string, tag codeStudioProcessTag, spec codeStudioProcessSpec) (*codeStudioSSHManaged, error) {
-	channel, requests, err := c.client.OpenChannel("session", nil)
+// startCodeStudioSSHProcess opens the channel and waits until the program runs. It owns
+// release from here on.
+func startCodeStudioSSHProcess(ctx context.Context, c *codeStudioSSHConn, release func(), folder string, tag codeStudioProcessTag, spec codeStudioProcessSpec) (*codeStudioSSHManaged, error) {
+	manage := func(channel codeStudioSSHChannel, release func()) *codeStudioSSHManaged {
+		p := &codeStudioSSHManaged{channel: channel, conn: c, tty: spec.TTY, release: release, ended: make(chan struct{}), gone: make(chan struct{})}
+		go p.watch(channel.requests)
+		return p
+	}
+	channel, err := codeStudioSSHAnswer(ctx, c, c.requestLimit(), func() (codeStudioSSHChannel, error) {
+		channel, requests, err := c.client.OpenChannel("session", nil)
+		return codeStudioSSHChannel{channel, requests}, err
+	}, func(channel codeStudioSSHChannel) { _ = manage(channel, func() {}).Close() })
 	if err != nil {
+		release()
 		return nil, codeStudioSSHSessionOpenError{err}
 	}
-	p := &codeStudioSSHManaged{channel: channel, conn: c, tty: spec.TTY, release: release, ended: make(chan struct{})}
-	go p.watch(requests)
-	stop := context.AfterFunc(ctx, func() { _ = channel.Close() })
-	err = p.launch(folder, tag, spec)
-	if !stop() {
-		err = ctx.Err()
-	}
-	if err != nil {
+	p := manage(channel, release)
+	if err := p.launch(ctx, folder, tag, spec); err != nil {
 		_ = p.Close()
+		if errors.Is(err, errCodeStudioSSHSilent) { // the program may run all the same
+			err = &codeStudioRemoteError{Status: http.StatusGatewayTimeout, Code: codeStudioCodeConnectionLost, Message: err.Error(), Err: err}
+		}
 		return nil, err
 	}
 	return p, nil
 }
 
-func (p *codeStudioSSHManaged) launch(folder string, tag codeStudioProcessTag, spec codeStudioProcessSpec) error {
+func (p *codeStudioSSHManaged) launch(ctx context.Context, folder string, tag codeStudioProcessTag, spec codeStudioProcessSpec) error {
 	if spec.TTY {
-		if err := p.request("pty-req", codeStudioSSHPtyRequest(spec), "The SSH server does not allow a terminal."); err != nil {
+		if err := p.request(ctx, "pty-req", codeStudioSSHPtyRequest(spec), "The SSH server does not allow a terminal."); err != nil {
 			return err
 		}
 		go func() { _, _ = io.Copy(io.Discard, p.channel.Stderr()) }() // unused, but it shares the window
@@ -180,26 +170,34 @@ func (p *codeStudioSSHManaged) launch(folder string, tag codeStudioProcessTag, s
 	argv := append([]string{"sh", "-c", codeStudioRemoteLaunchScript, "aurago-run", tag.String(), source, tag.Nonce, folder}, spec.Argv...)
 	// exec: the login shell, whose command line this is, does not stay behind.
 	command := ssh.Marshal(struct{ Command string }{"exec " + codeStudioShellJoin(argv)})
-	if err := p.request("exec", command, "The SSH server does not allow programs to be started."); err != nil {
+	if err := p.request(ctx, "exec", command, "The SSH server does not allow programs to be started."); err != nil {
 		return err
 	}
-	if len(spec.Env) > 0 {
-		var block strings.Builder
-		for _, entry := range spec.Env {
-			name, value, _ := strings.Cut(entry, "=")
-			block.WriteString("export " + name + "=" + shellQuote(value) + "\n")
-		}
-		if _, err := io.WriteString(p.channel, block.String()+tag.String()+"\n"); err != nil {
-			return err
-		}
+	var block strings.Builder
+	for _, entry := range spec.Env {
+		name, value, _ := strings.Cut(entry, "=")
+		block.WriteString("export " + name + "=" + shellQuote(value) + "\n")
 	}
-	var err error
-	p.session, p.rest, err = awaitCodeStudioStart(p.channel, tag.Nonce, spec)
+	type started struct {
+		session int
+		rest    []byte
+	}
+	// A login shell may take its time, so only ctx ends this.
+	start, err := codeStudioSSHAnswer(ctx, p.conn, codeStudioSSHLimit{}, func() (start started, err error) {
+		if block.Len() > 0 {
+			if _, err := io.WriteString(p.channel, block.String()+tag.String()+"\n"); err != nil {
+				return start, err
+			}
+		}
+		start.session, start.rest, err = awaitCodeStudioStart(p.channel, tag.Nonce, spec)
+		return start, err
+	}, nil)
+	p.session, p.rest = start.session, start.rest
 	return err
 }
 
-func (p *codeStudioSSHManaged) request(name string, payload []byte, refused string) error {
-	ok, err := p.channel.SendRequest(name, true, payload)
+func (p *codeStudioSSHManaged) request(ctx context.Context, name string, payload []byte, refused string) error {
+	ok, err := codeStudioSSHAnswer(ctx, p.conn, p.conn.requestLimit(), func() (bool, error) { return p.channel.SendRequest(name, true, payload) }, nil)
 	if err == nil && !ok {
 		return codeStudioRefusedStart(codeStudioCodeStartRefused, refused, "", nil)
 	}
@@ -235,6 +233,7 @@ var codeStudioSSHSignals = map[string]int{"ABRT": 6, "ALRM": 14, "FPE": 8, "HUP"
 
 // watch answers the requests of the server until the channel is gone.
 func (p *codeStudioSSHManaged) watch(requests <-chan *ssh.Request) {
+	defer close(p.gone)
 	defer p.release()
 	defer p.end(nil)
 	for request := range requests {
@@ -291,12 +290,11 @@ func (p *codeStudioSSHManaged) CloseWrite() error {
 }
 
 func (p *codeStudioSSHManaged) Close() error {
-	var err error
 	p.closeOnce.Do(func() {
-		err = p.channel.Close()
+		p.conn.hangUp(func() { _ = p.channel.Close() }, p.gone)
 		p.release()
 	})
-	return err
+	return nil
 }
 
 func (p *codeStudioSSHManaged) Stderr() io.Reader {

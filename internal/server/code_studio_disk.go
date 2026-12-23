@@ -13,6 +13,8 @@ import (
 
 	"aurago/internal/codehistory"
 	"aurago/internal/desktop"
+
+	"github.com/pkg/sftp"
 )
 
 // codeStudioDisk is the file system of a workspace as the checkpoints of the agent see it.
@@ -179,8 +181,8 @@ func (d codeStudioRootDisk) Rename(from, to string) error {
 // codeStudioSFTPDisk is the folder of an SSH workspace. Like every other access, it does
 // not leave the workspace through a link in a parent folder.
 type codeStudioSFTPDisk struct {
-	b *codeStudioSSHBackend
-	c *codeStudioSSHConn
+	b     *codeStudioSSHBackend
+	files codeStudioSFTP
 
 	mu       sync.Mutex
 	confined map[string]error // by parent folder
@@ -196,7 +198,7 @@ func (d *codeStudioSFTPDisk) at(path string) (string, error) {
 	err, known := d.confined[parent]
 	d.mu.Unlock()
 	if !known {
-		err = d.b.confine(d.c, parent)
+		err = d.b.confine(d.files, parent)
 		d.mu.Lock()
 		if d.confined == nil {
 			d.confined = map[string]error{}
@@ -230,38 +232,40 @@ func (d *codeStudioSFTPDisk) change(path string, run func(target string) error) 
 }
 
 func (d *codeStudioSFTPDisk) Lstat(path string) (fs.FileInfo, error) {
-	return codeStudioSFTPDo(d, path, d.c.sftp.Lstat)
+	return codeStudioSFTPDo(d, path, d.files.Lstat)
 }
 
 func (d *codeStudioSFTPDisk) ReadDir(path string) ([]fs.FileInfo, error) {
-	return codeStudioSFTPDo(d, path, func(target string) ([]fs.FileInfo, error) { return d.c.sftp.ReadDir(target) })
+	return codeStudioSFTPDo(d, path, d.files.ReadDir)
 }
 
 func (d *codeStudioSFTPDisk) Read(path string, max int64) ([]byte, error) {
-	return codeStudioSFTPDo(d, path, func(target string) ([]byte, error) { return codeStudioSFTPRead(d.c.sftp, target, path, max) })
+	return codeStudioSFTPDo(d, path, func(target string) ([]byte, error) { return d.files.Read(target, path, max) })
 }
 
 func (d *codeStudioSFTPDisk) Readlink(path string) (string, error) {
-	return codeStudioSFTPDo(d, path, d.c.sftp.ReadLink)
+	return codeStudioSFTPDo(d, path, d.files.ReadLink)
 }
 
-func (d *codeStudioSFTPDisk) Remove(path string) error { return d.change(path, d.c.sftp.Remove) }
+func (d *codeStudioSFTPDisk) Remove(path string) error { return d.change(path, d.files.Remove) }
 
 func (d *codeStudioSFTPDisk) Mkdir(path string, mode fs.FileMode) error {
 	return d.change(path, func(target string) error {
-		if err := d.c.sftp.Mkdir(target); err != nil {
-			return err
-		}
-		return d.c.sftp.Chmod(target, mode.Perm())
+		return d.files.do(func(client *sftp.Client) error {
+			if err := client.Mkdir(target); err != nil {
+				return err
+			}
+			return client.Chmod(target, mode.Perm())
+		})
 	})
 }
 
 func (d *codeStudioSFTPDisk) Chmod(path string, mode fs.FileMode) error {
-	return d.change(path, func(target string) error { return d.c.sftp.Chmod(target, mode.Perm()) })
+	return d.change(path, func(target string) error { return d.files.Chmod(target, mode.Perm()) })
 }
 
 func (d *codeStudioSFTPDisk) Symlink(target, path string) error {
-	return d.change(path, func(link string) error { return d.c.sftp.Symlink(target, link) })
+	return d.change(path, func(link string) error { return d.files.Symlink(target, link) })
 }
 
 // Rename uses the rename of the SFTP protocol, which replaces nothing.
@@ -270,10 +274,10 @@ func (d *codeStudioSFTPDisk) Rename(from, to string) error {
 	if err != nil {
 		return err
 	}
-	if _, err := d.c.sftp.Lstat(target); err == nil && !strings.EqualFold(from, to) {
+	if _, err := d.files.Lstat(target); err == nil && !strings.EqualFold(from, to) {
 		return fs.ErrExist
 	}
-	return d.change(from, func(source string) error { return d.c.sftp.Rename(source, target) })
+	return d.change(from, func(source string) error { return d.files.Rename(source, target) })
 }
 
 // ---- access ----
@@ -310,7 +314,7 @@ func withCodeStudioBackendDisk(ctx context.Context, b codeStudioBackend, change 
 	if !ok {
 		return errCodeStudioUnsupported
 	}
-	return remote.sftpDo(ctx, !change, func(c *codeStudioSSHConn) error { return fn(&codeStudioSFTPDisk{b: remote, c: c}) })
+	return remote.sftpDo(ctx, !change, func(files codeStudioSFTP) error { return fn(&codeStudioSFTPDisk{b: remote, files: files}) })
 }
 
 // codeStudioDiskPath resolves links in the folders above a path, so that a file has one
@@ -324,11 +328,11 @@ func codeStudioDiskPath(d codeStudioDisk, path string) string {
 	if err != nil {
 		return path
 	}
-	root, err := remote.b.realRoot(remote.c)
+	root, err := remote.b.realRoot(remote.files)
 	if err != nil {
 		return path
 	}
-	parent, err := remote.c.sftp.RealPath(pathpkg.Dir(target))
+	parent, err := remote.files.RealPath(pathpkg.Dir(target))
 	if err != nil {
 		return path
 	}

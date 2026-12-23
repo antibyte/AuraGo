@@ -294,9 +294,11 @@ func (b *codeStudioSSHBackend) DialPort(ctx context.Context, port int, hosts ...
 		var failed error
 		for _, host := range hosts {
 			c.tunnels.Add(1)
-			conn, err := c.client.DialContext(ctx, "tcp", net.JoinHostPort(host, strconv.Itoa(port)))
+			address := net.JoinHostPort(host, strconv.Itoa(port))
+			conn, err := codeStudioSSHAnswer(ctx, c, c.requestLimit(), func() (net.Conn, error) { return c.client.Dial("tcp", address) },
+				func(conn net.Conn) { _ = conn.Close() })
 			if err == nil {
-				tunnel = &codeStudioSSHTunnel{Conn: conn, conn: c}
+				tunnel = newCodeStudioSSHTunnel(conn, c)
 				return nil
 			}
 			c.tunnels.Add(-1)
@@ -341,11 +343,23 @@ func codeStudioSSHDialError(ctx context.Context, port int, err error) error {
 type codeStudioSSHTunnel struct {
 	net.Conn // of the SSH library, without deadlines
 	conn     *codeStudioSSHConn
+	in       *io.PipeReader // unbuffered: a slow reader slows the server down
 	once     sync.Once
 }
 
+// newCodeStudioSSHTunnel reads through a pipe. A read of the SSH library ends only when the
+// host confirms the end, and a silent one never does.
+func newCodeStudioSSHTunnel(channel net.Conn, conn *codeStudioSSHConn) *codeStudioSSHTunnel {
+	in, out := io.Pipe()
+	go func() {
+		_, err := io.Copy(out, channel)
+		_ = out.CloseWithError(err) // nil is the end of the answer
+	}()
+	return &codeStudioSSHTunnel{Conn: channel, conn: conn, in: in}
+}
+
 func (t *codeStudioSSHTunnel) Read(p []byte) (int, error) {
-	n, err := t.Conn.Read(p)
+	n, err := t.in.Read(p)
 	if errors.Is(err, io.EOF) && t.conn.dead() {
 		err = io.ErrUnexpectedEOF // the end of the SSH connection, not of the answer
 	}
@@ -359,8 +373,10 @@ func (t *codeStudioSSHTunnel) CloseWrite() error {
 	return errors.New("this connection has no half-close")
 }
 
+// Close can wait for a host that takes nothing. Whoever reads is free at once.
 func (t *codeStudioSSHTunnel) Close() error {
 	t.once.Do(func() {
+		_ = t.in.CloseWithError(net.ErrClosed)
 		t.conn.touch()
 		t.conn.tunnels.Add(-1)
 	})

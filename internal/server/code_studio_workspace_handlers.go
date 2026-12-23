@@ -120,15 +120,15 @@ func (h codeStudioHandlers) openRemoteRoot(r *http.Request, deviceID, rawRoot, t
 	if err != nil {
 		return nil, "", err
 	}
-	home := ""
+	files, home := conn.files(r.Context()), ""
 	if strings.HasPrefix(strings.TrimSpace(rawRoot), "~") {
-		home, _ = conn.sftp.Getwd()
+		home, _ = files.Getwd()
 	}
 	root, err := normalizeCodeStudioRemoteRoot(rawRoot, home)
 	if err != nil {
 		return nil, "", &codeStudioRemoteError{Status: http.StatusBadRequest, Code: "invalid_root", Message: err.Error()}
 	}
-	if info, err := conn.sftp.Stat(root); err != nil || !info.IsDir() {
+	if info, err := files.Stat(root); err != nil || !info.IsDir() {
 		if err != nil && codeStudioSSHBroken(err) {
 			return nil, "", codeStudioSFTPError(err, root)
 		}
@@ -514,7 +514,8 @@ func (h codeStudioHandlers) handleRemoteBrowse(w http.ResponseWriter, r *http.Re
 		writeCodeStudioOpError(w, err) // same 409 host-key contract
 		return
 	}
-	home, err := conn.sftp.Getwd()
+	files := conn.files(r.Context())
+	home, err := files.Getwd()
 	if err != nil || home == "" {
 		home = "/"
 	}
@@ -527,7 +528,7 @@ func (h codeStudioHandlers) handleRemoteBrowse(w http.ResponseWriter, r *http.Re
 		writeCodeStudioOpError(w, &codeStudioRemoteError{Status: http.StatusBadRequest, Code: "invalid_root", Message: err.Error()})
 		return
 	}
-	infos, err := conn.sftp.ReadDir(dir)
+	infos, err := files.ReadDir(dir)
 	if err != nil {
 		writeCodeStudioOpError(w, codeStudioSFTPError(err, dir))
 		return
@@ -539,7 +540,7 @@ func (h codeStudioHandlers) handleRemoteBrowse(w http.ResponseWriter, r *http.Re
 		if info.IsDir() {
 			e.Type = "directory"
 		} else if e.IsLink {
-			if target, err := conn.sftp.Stat(e.Path); err == nil && target.IsDir() {
+			if target, err := files.Stat(e.Path); err == nil && target.IsDir() {
 				e.Type = "directory"
 			}
 		}
@@ -566,7 +567,7 @@ func (h codeStudioHandlers) handleRemoteBrowse(w http.ResponseWriter, r *http.Re
 		sem <- struct{}{}
 		go func(e *codeStudioBrowseEntry) {
 			defer func() { <-sem; wg.Done() }()
-			if _, err := conn.sftp.Lstat(pathpkg.Join(e.Path, ".git")); err == nil {
+			if _, err := files.Lstat(pathpkg.Join(e.Path, ".git")); err == nil {
 				e.IsGit = true
 			}
 		}(&entries[i])

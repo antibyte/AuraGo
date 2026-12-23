@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 
 	"aurago/internal/desktop"
@@ -39,6 +40,8 @@ type codeStudioSSHFixture struct {
 	files func(sftp.Handlers) sftp.Handlers
 	// disk serves the file system of this computer instead.
 	disk bool
+	// mute keeps the connections but answers nothing on them, except to a keepalive.
+	mute atomic.Bool
 }
 
 func startCodeStudioSSHFixture(t *testing.T) *codeStudioSSHFixture {
@@ -90,6 +93,9 @@ func (f *codeStudioSSHFixture) serve(raw net.Conn, cfg *ssh.ServerConfig, fs sft
 	defer sc.Close()
 	go ssh.DiscardRequests(reqs) // keepalive@openssh.com gets "false", which is not an error
 	for nc := range chans {
+		if f.mute.Load() {
+			continue
+		}
 		if nc.ChannelType() == "direct-tcpip" && f.forward != nil {
 			go f.serveForward(nc)
 			continue
@@ -141,6 +147,9 @@ func (f *codeStudioSSHFixture) serveForward(nc ssh.NewChannel) {
 func (f *codeStudioSSHFixture) session(ch ssh.Channel, reqs <-chan *ssh.Request, fs sftp.Handlers) {
 	pty, modes := false, ""
 	for req := range reqs {
+		if f.mute.Load() {
+			continue
+		}
 		switch req.Type {
 		case "pty-req":
 			var p struct {
