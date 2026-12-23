@@ -4,6 +4,10 @@ import (
 	"log/slog"
 	"os"
 	"testing"
+	"time"
+
+	"github.com/go-rod/rod"
+	"github.com/go-rod/rod/lib/input"
 )
 
 // Run the actual gallery build in its sandbox. Check the guest canvas, the
@@ -17,6 +21,7 @@ func TestWasBasPico8Browser(t *testing.T) {
 	s.Logger = slog.Default()
 	s.Cfg.Auth.Enabled = false
 	page := wbnbPage(t, s)
+	installWasBasOutputMeter(page)
 	page.MustEval(`()=>auditTest.openApp("wasbas")`)
 	wbnbClick(t, page, "open Pico Station", wbnbRoot+" [data-group=graphics] [data-id=pico8]")
 	wbnbWait(t, page, "Pico Station running", `()=>document.querySelector('.wb-app').dataset.example==='pico8' && document.querySelector('.wb-app').dataset.runState==='running'`)
@@ -27,18 +32,56 @@ func TestWasBasPico8Browser(t *testing.T) {
 		t.Helper()
 		wbnbWait(t, frame, s, `()=>document.querySelector('[data-control=Status]')?.textContent.includes('`+s+`')`)
 	}
+	// Give the previous note and the analyser buffer time to drain. Each
+	// cartridge must sustain audio after the transition, even without firing.
+	checkOutput := func(label string, audible bool) {
+		t.Helper()
+		time.Sleep(200 * time.Millisecond)
+		frame.MustEval(`()=>{window.peak=0}`)
+		if audible {
+			if err := rod.Try(func() {
+				frame.Timeout(8 * time.Second).MustWait(`()=>window.meter?.context.state==='running' && window.peak>0.04`)
+			}); err != nil {
+				state := frame.MustEval(`()=>JSON.stringify({peak:window.peak, audio:window.meter?.context.state,
+					control:document.querySelector('[data-control=Sound]')?.textContent})`).Str()
+				t.Fatalf("%s produced no audible output (%s): %v", label, state, err)
+			}
+			return
+		}
+		time.Sleep(450 * time.Millisecond)
+		if peak := frame.MustEval(`()=>window.peak`).Num(); peak > 0.0001 {
+			t.Fatalf("%s still producing sound, peak %f", label, peak)
+		}
+	}
+	tap := func(key input.Key) {
+		t.Helper()
+		frame.MustEval(`()=>document.querySelector('[data-control=Display] canvas').focus()`)
+		if err := page.Keyboard.Type(key); err != nil {
+			t.Fatal(err)
+		}
+	}
 	status("Neon Wake")
-	frame.MustEval(`()=>document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyP',key:'p',bubbles:true}))`)
+	wbnbWait(t, frame, "enable sound", `()=>document.querySelector('[data-control=Sound]').textContent==='Enable sound'`)
+	tap(input.KeyY) // Physical Z on QWERTZ, including short taps.
+	checkOutput("Neon Wake", true)
+	tap(input.KeyM)
+	wbnbWait(t, frame, "mute", `()=>document.querySelector('[data-control=Sound]').textContent==='Unmute'`)
+	checkOutput("muted", false)
+	click("Sound")
+	wbnbWait(t, frame, "unmute", `()=>document.querySelector('[data-control=Sound]').textContent==='Mute'`)
+	checkOutput("unmuted", true)
+	tap(input.KeyP)
 	status("Paused")
-	frame.MustEval(`()=>document.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyP',key:'p',bubbles:true}))`)
+	checkOutput("paused", false)
 	click("HoldBtn")
 	status("Playing")
+	checkOutput("resumed", true)
 	click("Harvest")
 	status("Moon Orchard")
+	checkOutput("Moon Orchard", true)
 	click("Relay")
 	status("Relay Zero")
-	click("Sound")
-	wbnbWait(t, frame, "mute", `()=>document.querySelector('[data-control=Sound]').textContent==='Sound off'`)
+	checkOutput("Relay Zero", true)
 	tab := func(id int) {
 		frame.MustEval(`n=>document.querySelectorAll('[data-control=Pages] button')[n].click()`, id)
 	}

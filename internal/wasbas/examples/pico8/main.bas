@@ -1,11 +1,11 @@
 ' Pico Station - an independent PICO-8 fantasy console in WasBas.
 ' The MIT cartridges in the library are ordinary .p8 source files.
-' Keys 1-3 load a game. P pauses, M mutes and F7 opens local cartridges.
+' Keys 1-3 load a game. P pauses, M controls sound and F7 opens local cartridges.
 Import Console
 Import Hardware
 Import Glyphs
 
-' <WasBas-Form 5ca7c424>
+' <WasBas-Form 22337dd0>
 Event wbEvent3_Change()
 Event wbEvent11_Click()
 Event wbEvent12_Click()
@@ -76,7 +76,7 @@ GuiSet "HintB", "FontSize", "13"
 GuiSet "HintB", "ForeColor", "#a4b4d2"
 GuiAdd "CommandButton", "HoldBtn", "Pause", 548, 414, 120, 39
 GuiAdd "CommandButton", "Reboot", "Restart", 676, 414, 120, 39
-GuiAdd "CommandButton", "Sound", "Sound on", 548, 462, 120, 39
+GuiAdd "CommandButton", "Sound", "Enable sound", 548, 462, 120, 39
 GuiAdd "CommandButton", "WriteCart", "Save .p8", 676, 462, 120, 39
 GuiAdd "Label", "Details", "128 x 128     /     4 voices", 548, 515, 250, 25
 GuiSet "Details", "FontSize", "12"
@@ -220,6 +220,7 @@ Sub Form1_Load()
     Dim startup As Integer
     InitHardware
     InitFont
+    waitingForAudio = True
     Game 1
     For startup = 1 To 4
         ConsoleFrame True

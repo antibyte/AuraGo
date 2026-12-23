@@ -30,12 +30,14 @@ Sub Hints(a As String,b As String)
 End Sub
 
 Sub Transport()
-    Dim action As String = "Pause"
+    Dim action As String = "Pause", audio As String = "Mute"
     If paused Or stopped Then action = "Resume"
     If page>0 Or failure<>"" Then action = "Run"
     If page=1 And (srcStart>1 Or Len(srcTail)>0) Then action = "Next page"
     GuiSet "HoldBtn","Caption",action
-    If muted Then GuiSet "Sound","Caption","Sound off" Else GuiSet "Sound","Caption","Sound on"
+    If muted Then audio = "Unmute"
+    If waitingForAudio Then audio = "Enable sound"
+    GuiSet "Sound","Caption",audio
     GuiSet "NowPlaying","Caption",Left(title,24)
     Select Case page
         Case 0
@@ -92,12 +94,14 @@ Sub PlayPage()
 End Sub
 
 Public Sub RestartGame()
+    waitingForAudio = False
     StoreCode
     PlayPage
 End Sub
 
 Public Sub SwitchPage(n As Integer)
     If n=page Then Return
+    waitingForAudio = False
     StoreCode
     Silence
     If n=0 Then
@@ -140,7 +144,7 @@ Public Sub PauseGame()
 End Sub
 
 Public Sub ToggleAudio()
-    muted = Not muted
+    If waitingForAudio Then waitingForAudio = False Else muted = Not muted
     If muted Then Quiet
     Transport
     FocusPad
@@ -167,6 +171,7 @@ Sub Highlight(n As Integer,name As String,accent As String)
 End Sub
 
 Sub StartCart(id As Integer,name As String)
+    If title<>"" Then waitingForAudio = False
     current = id
     title = name
     dirty = False
@@ -247,8 +252,7 @@ End Sub
 
 Public Sub ConsoleFrame(warm As Boolean)
     Dim nowMs As Integer = Millisecs(), i As Integer, wasStopped As Boolean = stopped
-    If modal Then Return
-    If page=1 Then Return
+    If modal Or page=1 Then Return
     If KeyHit(KEY_M) Then ToggleAudio
     If page>1 Then
         mx = MouseX()
@@ -269,6 +273,7 @@ Public Sub ConsoleFrame(warm As Boolean)
         last = nowMs
         firstFrame = False
         PollPad
+        If waitingForAudio And (ram(&H5F4C)<>0 Or ram(&H5F4D)<>0 Or MouseHit(1)) Then ToggleAudio
         RunTick
         Present
         DrawSprite bitmap,256,256,0,4

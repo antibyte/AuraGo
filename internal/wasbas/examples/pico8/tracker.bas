@@ -24,7 +24,7 @@ Public Sub Silence()
 End Sub
 
 Public Sub PlayFx(id As Integer, ch As Integer, offset As Integer, count As Integer)
-    Dim i As Integer
+    Dim i As Integer, fallback As Integer = -1
     If ch < 0 Then
         If id < 0 Or ch = -2 Then
             For i = 0 To 3
@@ -32,13 +32,18 @@ Public Sub PlayFx(id As Integer, ch As Integer, offset As Integer, count As Inte
             Next
             Return
         End If
-        ch = 0
+        ' Retrigger an effect or use a free voice before interrupting music.
         For i = 0 To 3
-            If soundId(i) < 0 Or soundId(i) = id Then
-                ch = i
-                Exit For
+            If Not backing(i) Then
+                If soundId(i) = id Then
+                    ch = i
+                    Exit For
+                End If
+                If ch < 0 And soundId(i) < 0 Then ch = i
+                If fallback < 0 Then fallback = i
             End If
         Next
+        If ch < 0 Then ch = Max(0,fallback)
     End If
     If ch>3 Then Return
     If id=-2 Then
@@ -81,7 +86,7 @@ Public Sub StartSong(pattern As Integer, mask As Integer)
 End Sub
 
 Sub TriggerNote(ch As Integer,p As Integer,speed As Integer)
-    Dim v As Integer = CInt(ReadMem(p,2)), level As Double = ((v >> 9) And 7)/14.0
+    Dim v As Integer = CInt(ReadMem(p,2)), level As Double = ((v >> 9) And 7)/7.0
     Dim wave As Integer = (v >> 6) And 7, fx As Integer = (v >> 12) And 7
     Dim pitch As Double = 24+(v And 63), lengthMs As Integer = Max(10,CInt(speed*1000.0/120.0))
     Dim patch As String, attack As Integer = 2, decay As Integer = 5, sustain As Double = 0.9
@@ -120,19 +125,18 @@ End Sub
 Public Sub AdvanceSound()
     Dim i As Integer,p As Integer,speed As Integer,loopA As Integer,loopB As Integer
     Dim amount As Double = 120.0/hz
-    If song>=0 Then
-        songClock -= amount
-        If songClock <= 0 Then
-            p = &H3100+song*4
-            If (ram(p+2) And 128)<>0 Then
-                StartSong -1,0
-            ElseIf (ram(p+1) And 128)<>0 Then
-                StartSong loopStart,songMask
-            Else
-                StartSong song+1,songMask
-            End If
+    If waitingForAudio Then Return
+    If song>=0 And songClock<=0 Then
+        p = &H3100+song*4
+        If (ram(p+2) And 128)<>0 Then
+            StartSong -1,0
+        ElseIf (ram(p+1) And 128)<>0 Then
+            StartSong loopStart,songMask
+        Else
+            StartSong song+1,songMask
         End If
     End If
+    If song>=0 Then songClock -= amount
     For i = 0 To 3
         If soundId(i)>=0 Then
             p = &H3200+soundId(i)*68

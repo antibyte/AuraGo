@@ -3,7 +3,7 @@ Import Values
 Public Dim ram(65535) As Integer, rom(17151) As Integer
 Public Dim palette(255) As Integer, shadow(16383) As Integer, bitmap As Integer
 Public Dim frameNo As Integer, hz As Integer, held(15) As Integer, pressed(15) As Boolean
-Public Dim muted As Boolean, cartId As String
+Public Dim muted As Boolean, waitingForAudio As Boolean, cartId As String
 Public Dim camX As Integer, camY As Integer, lastX As Integer, lastY As Integer
 Public Dim rseed As Integer, wantsReset As Boolean, stopped As Boolean
 Public Dim padKey(15) As Integer
@@ -118,9 +118,15 @@ Public Sub PollPad()
     ram(&H5F4D) = 0
     For i = 0 To 13
         down = False
-        If padKey(i) > 0 Then down = KeyDown(padKey(i))
-        If i = 4 And KeyDown(KEY_C) Then down = True
-        If i = 5 And KeyDown(KEY_V) Then down = True
+        ' A tap can begin and end between game ticks. Accept both Z positions on QWERTZ.
+        If padKey(i) > 0 Then down = KeyHit(padKey(i)) Or KeyDown(padKey(i))
+        ' KeyHit consumes the event. Read aliases only on their own button.
+        Select Case i
+            Case 4
+                down = down Or KeyHit(KEY_C) Or KeyDown(KEY_C) Or KeyHit(KEY_Y) Or KeyDown(KEY_Y)
+            Case 5
+                down = down Or KeyHit(KEY_V) Or KeyDown(KEY_V)
+        End Select
         If down Then
             held(i) += 1
             ram(&H5F4C+i\8) = ram(&H5F4C+i\8) Or (1 << (i And 7))

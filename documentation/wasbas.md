@@ -99,7 +99,9 @@ Open **Graphics & simulation → Pico Station** to run the independent PICO-8 fa
 | 2 | [Moon Orchard](../internal/wasbas/testdata/pico8/moonorchard.p8) | Move with Left and Right. Press Z twice to double jump. Gather all the fruit and avoid the creature on the ground. |
 | 3 | [Relay Zero](../internal/wasbas/testdata/pico8/relayzero.p8) | Move with Left and Right, hold Z to shoot and press X for a spread shot when charged. |
 
-The three original, editable games are covered by the [repository MIT license](../LICENSE). The matching source strings are embedded in the demo so the gallery can run offline. **P** pauses, **M** toggles audio and **Restart** boots the current cartridge. The two gamepads use arrows with Z/X (also C/V), and ESDF with A/Q.
+The three original, editable games and their music are covered by the [repository MIT license](../LICENSE). The matching source strings are embedded in the demo so the gallery can run offline. **P** pauses and **Restart** boots the current cartridge. The two gamepads use arrows with Z/X (also C/V), and ESDF with A/Q. Both Z and Y work for the first action on QWERTZ keyboards.
+
+**Sound** starts with a game key, a click on the display or **Enable sound**. Selecting a game also starts its music. Use **M** or **Mute** / **Unmute** to switch audio on and off. Muting persists across cartridge changes. Each built-in game uses three voices for its looping music and leaves one free for effects. Imported cartridges supply their own music and effects.
 
 ### Loading and editing
 

@@ -44,6 +44,7 @@ func TestPicoCartridges(t *testing.T) {
 If Not ReadCartridge("test.p8",fixture) Then Print failure
 BootLua sourceCode
 RunTick
+If song<>0 Or noteAt(0)<>1 Or noteAt(1)<>1 Or soundId(3)<>-1 Then Print "title music"
 held(4) = 1
 pressed(4) = True
 RunTick
@@ -53,17 +54,18 @@ For j = 1 To 4
     RunTick
 Next
 If failure<>"" Or frameNo<>6 Then Print failure,frameNo
+If song<>0 Or noteAt(0)<2 Or noteAt(1)<2 Then Print "backing track"
 `, index+1, name)
 		switch index {
 		case 0:
-			p.WriteString(`If Not Truth(globals(Intern("playing"))) Or globals(Intern("x"))<=64 Or song<>0 Then Print "race"
+			p.WriteString(`If Not Truth(globals(Intern("playing"))) Or globals(Intern("x"))<=64 Then Print "race"
 If Texel(24576,64,33)<>10 Then Print "sunset"
 `)
 		case 1:
-			p.WriteString(`If globals(Intern("y"))>=104 Or globals(Intern("jumps"))<>1 Then Print "jump"
+			p.WriteString(`If globals(Intern("y"))>=104 Or globals(Intern("jumps"))<>1 Or soundId(3)<>0 Then Print "jump"
 `)
 		case 2:
-			p.WriteString(`If CountItems(TableId(globals(Intern("bolts"))))<>1 Then Print "fire"
+			p.WriteString(`If CountItems(TableId(globals(Intern("bolts"))))<>1 Or soundId(3)<>0 Then Print "fire"
 `)
 		}
 	}
@@ -76,6 +78,35 @@ If Not ReadCartridge("export.p8",fixture) Then Print failure
 If fixture<>CartText() Or rom(12288)<>42 Or rom(8192)<>3 Or rom(12544)<>129 Or rom(12801)<>250 Then Print "export drift"
 `)
 	runMediaProbe(t, "pico8", p.String())
+}
+
+// Use one frame per note so an early pattern transition drops note 32.
+// A busy effects channel must keep subsequent effects off the melody.
+func TestPicoTracker(t *testing.T) {
+	runMediaProbe(t, "pico8", picoHarness+`If Not ReadCartridge("test.p8",GameCart(1)) Then Print failure
+BootLua sourceCode
+waitingForAudio = True
+RunTick
+If noteAt(0)<>0 Then Print "advanced before activation"
+waitingForAudio = False
+For j = 0 To 63
+    ram(&H3200+68*j+65) = 4
+Next
+StartSong 0,15
+PlayFx 0,-1,0,0
+PlayFx 1,-1,0,0
+If soundId(0)<>2 Or soundId(3)<>1 Then Print "effect stole music"
+For j = 1 To 32
+    AdvanceSound
+Next
+If song<>0 Or noteAt(0)<>32 Then Print "last note"
+AdvanceSound
+If song<>1 Or noteAt(0)<>1 Then Print "next pattern"
+For j = 1 To 32
+    AdvanceSound
+Next
+If song<>0 Or noteAt(0)<>1 Then Print "song loop"
+`)
 }
 
 func TestPicoGuest(t *testing.T) {
