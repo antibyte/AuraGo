@@ -15,7 +15,6 @@ import (
 	"aurago/internal/llm"
 	"aurago/internal/memory"
 	"aurago/internal/prompts"
-	"aurago/internal/security"
 
 	"github.com/sashabaranov/go-openai"
 )
@@ -142,13 +141,8 @@ func persistActivityTurnWritable(shortTermMem *memory.SQLiteMemory, kg *memory.K
 	if shortTermMem == nil {
 		return
 	}
-	userRequest = security.RedactSensitiveInfo(security.Scrub(userRequest))
-	if encoded, err := json.Marshal(digest); err == nil {
-		var scrubbed memory.ActivityDigest
-		if json.Unmarshal([]byte(security.RedactSensitiveInfo(security.Scrub(string(encoded)))), &scrubbed) == nil {
-			digest = scrubbed
-		}
-	}
+	userRequest = redactAutomaticUserText(userRequest)
+	digest = redactActivityDigest(digest)
 	today := time.Now().Format("2006-01-02")
 	linkedJournalIDs := make([]int64, 0, 6)
 	if entries, err := shortTermMem.GetJournalEntries(today, today, nil, 10); err == nil {

@@ -75,8 +75,14 @@ func TestMailIngressNeverInheritsDefaultConversation(t *testing.T) {
 	if !foundPolicy {
 		t.Fatal("independent mail instructions missing")
 	}
-	messages, err := s.ShortTermMem.GetSessionMessages(tools.MailEventSessionID(mail))
-	if err != nil || len(messages) == 0 {
-		t.Fatalf("isolated event was not persisted: %v", err)
+	// The delivery and its answer are kept, but as internal records: a mail run is
+	// no conversation with the user, so nothing may learn from it as if it were.
+	sessionID := tools.MailEventSessionID(mail)
+	messages, err := s.ShortTermMem.GetSessionMessagesForBridge(sessionID)
+	if err != nil || len(messages) == 0 || messages[len(messages)-1].Role != "assistant" {
+		t.Fatalf("isolated event was not persisted: messages=%d err=%v", len(messages), err)
+	}
+	if visible, err := s.ShortTermMem.GetSessionMessages(sessionID); err != nil || len(visible) != 0 {
+		t.Fatalf("mail event counts as conversation: messages=%d err=%v", len(visible), err)
 	}
 }

@@ -45,6 +45,17 @@ Memory retrieval, hygiene, indexing, and maintenance.
   `TestDocumentCorpusUnreadableFileChunksKeepTracking` and
   `TestIndexDirectoryAcceptsShippedDocumentation`.
 
+### Failed embedding startup
+
+- A failed startup check or index load leaves the store `disabled` and `ready`
+  and repeats in the background (30 s, 1, 2, 5, then about 10 min), also after
+  permanent-looking errors; `Close` ends it and a closed store never becomes
+  ready or enabled. Load the index before enabling. Deliberate states (disabled
+  embeddings, paused corpus) are not retried. Work skipped while off is registered
+  with `OnRecovered`; `internal/warnings` removes its warning on recovery. Verify
+  `TestVectorDBSwitchesItselfOnAfterFailedStartupCheck`,
+  `TestVectorDBCloseEndsRecoveryPause` and `TestVectorDBMonitor_RemovesWarningAfterRecovery`.
+
 ### Shutdown
 
 - Knowledge-graph semantic initialization and startup reindexing belong to the
@@ -438,6 +449,14 @@ Memory retrieval, hygiene, indexing, and maintenance.
 ### Durable privacy deletion jobs
 
 - Persist the exact content-free target manifest and expected semantic fingerprints before scrubbing transcript or source evidence. If candidate discovery or job persistence fails, leave the transcript intact and report the preparation failure.
+- Only curation events by a person keep a memory (`humanCurationEventSQL`);
+  automatic archiving and compression do not. A missing document is proven by
+  `IsVectorDocumentMissing`, never by another read error. A store with a corpus
+  deletes also while embeddings are off (`canDeleteMemoryDocuments`). Deleting a memory
+  removes every row that identifies or quotes it (`deleteMemoryRecordsTx`);
+  `DeleteOrphanedMemoryMetaContext` only removes pure access tracking. Verify
+  `TestChatDeletionRemovesAutomaticallyArchivedMemories` and
+  `TestDeleteOrphanedMemoryMetaOnlyRemovesAccessTracking`.
 - Apply only journaled target IDs. Recheck the saved fingerprint, exclusive provenance, sharing, protection and curation state in the SQLite write transaction immediately before external vector or graph mutation; changed or uncertain targets become `retained_review`. Never expand a prepared job by re-reading post-scrub provenance.
 - Delete a chat or contact edge only when its source and every property are
   compatible with exclusive ownership. Retain unknown fields and mixed or

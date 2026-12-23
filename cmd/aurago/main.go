@@ -823,17 +823,17 @@ func main() {
 		appLog.Warn("Failed to load existing vector DB collections from SQLite", "error", colsErr)
 	}
 
-	// Tool guide indexing (async at startup for faster boot)
-	toolGuidesDir := filepath.Join(cfg.Directories.PromptsDir, "tools_manuals")
-	longTermMem.IndexToolGuidesAsync(toolGuidesDir, false)
-
-	// Documentation indexing (async RAG)
-	docDir := filepath.Join(filepath.Dir(cfg.ConfigPath), "documentation")
-	if _, err := os.Stat(docDir); err == nil {
-		longTermMem.IndexDirectoryAsync(docDir, "documentation", shortTermMem, false)
-	} else {
-		appLog.Debug("Documentation directory not found, skipping indexing", "path", docDir)
-	}
+	// Tool guide and documentation indexing (async at startup for faster boot).
+	// Both are skipped while long-term memory is off, so they run again when it
+	// recovers, together with the publication recovery that needs embeddings.
+	promptsDir, configFile := cfg.Directories.PromptsDir, cfg.ConfigPath
+	longTermMem.IndexStartupSourcesAsync(promptsDir, configFile, shortTermMem)
+	longTermMem.OnRecovered(func() {
+		if err := agent.RecoverMemoryPublications(context.Background(), cfg, shortTermMem, longTermMem); err != nil {
+			appLog.Warn("Memory publication recovery remains pending", "error", err)
+		}
+		longTermMem.IndexStartupSourcesAsync(promptsDir, configFile, shortTermMem)
+	})
 
 	// Detect runtime environment capabilities (Docker, socket, broadcast, firewall)
 	cfg.Runtime = config.DetectRuntime(appLog)
@@ -1077,27 +1077,35 @@ func main() {
 	}
 
 	// Enable semantic search if embeddings are enabled (kg was initialized earlier)
+	enableKGSemantic := func() {
+		if err := kg.EnableSemanticSearchShared(longTermMem.GetDB(), longTermMem.GetEmbeddingFunc(), longTermMem.EmbeddingFingerprint); err != nil {
+			appLog.Warn("Failed to enable KG semantic search", "error", err)
+			return
+		}
+		health, err := kg.HealthReport()
+		if err != nil {
+			appLog.Warn("Failed to read KG health after semantic enable", "error", err)
+			return
+		}
+		if health.DirtyNodes > 0 || health.DirtyEdges > 0 {
+			// EnableSemanticSearchShared already schedules the bounded backlog drain.
+			// Starting a second pass here serialized two long embedding retries on the
+			// same index and could stall interactive memory queries for minutes.
+			appLog.Info("KG startup semantic reindex scheduled", "dirty_nodes", health.DirtyNodes, "dirty_edges", health.DirtyEdges)
+		}
+	}
 	if !longTermMem.IsDisabled() {
-		go func() {
-			if err := kg.EnableSemanticSearchShared(longTermMem.GetDB(), longTermMem.GetEmbeddingFunc(), longTermMem.EmbeddingFingerprint); err != nil {
-				appLog.Warn("Failed to enable KG semantic search", "error", err)
-				return
-			}
-			health, err := kg.HealthReport()
-			if err != nil {
-				appLog.Warn("Failed to read KG health after semantic enable", "error", err)
-				return
-			}
-			if health.DirtyNodes > 0 || health.DirtyEdges > 0 {
-				// EnableSemanticSearchShared already schedules the bounded backlog drain.
-				// Starting a second pass here serialized two long embedding retries on the
-				// same index and could stall interactive memory queries for minutes.
-				appLog.Info("KG startup semantic reindex scheduled", "dirty_nodes", health.DirtyNodes, "dirty_edges", health.DirtyEdges)
-			}
-		}()
+		go enableKGSemantic()
 	} else {
 		appLog.Info("KG semantic search skipped (embeddings disabled)")
 	}
+	longTermMem.OnRecovered(func() {
+		// Its own goroutine: closing the vector store waits for this hook, and a
+		// slow provider must not hold up the shutdown.
+		if !kg.SemanticSearchEnabled() {
+			go enableKGSemantic()
+		}
+	})
 
 	// -- Egg Mode: start WebSocket client to master ------------------------
 	var eggMissionResultSink func(result bridge.MissionResultPayload) error

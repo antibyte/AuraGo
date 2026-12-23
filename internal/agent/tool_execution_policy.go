@@ -330,7 +330,7 @@ func finalizeToolExecution(
 				logToolMemoryWarning(logger, "Failed to persist tool error pattern", trackingTC.Action, err)
 			}
 			if recoveryState != nil && recoveryState.shouldRecordFirstErrorInChain() &&
-				cfg != nil && cfg.Tools.Journal.Enabled && cfg.Journal.AutoEntries &&
+				cfg != nil && cfg.Tools.Journal.Enabled && cfg.Journal.AutoEntries && !journalReadOnly(cfg) &&
 				shouldPersistToolErrorJournal(runCfg, sessionID, trackingTC.Action, errMsg, shortTermMem) {
 				if _, err := shortTermMem.InsertJournalEntry(memory.JournalEntry{
 					EntryType:     "error_learned",
@@ -348,7 +348,7 @@ func finalizeToolExecution(
 	}
 
 	if strings.Contains(resultContent, "[TOOL BLOCKED]") && shortTermMem != nil &&
-		cfg != nil && cfg.Tools.Journal.Enabled && cfg.Journal.AutoEntries {
+		cfg != nil && cfg.Tools.Journal.Enabled && cfg.Journal.AutoEntries && !journalReadOnly(cfg) {
 		reason := resultContent
 		if len(reason) > 150 {
 			reason = truncateUTF8ToLimit(reason, 150, "...")

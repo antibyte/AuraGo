@@ -132,7 +132,8 @@ type queryCacheEntry struct {
 // ErrVectorDBNotReady is returned when embedding validation is still running.
 var ErrVectorDBNotReady = errors.New("VectorDB is not ready (embedding validation in progress)")
 
-// ErrVectorDBDisabled is returned when the embedding pipeline failed at startup.
+// ErrVectorDBDisabled is returned while long-term memory is switched off,
+// including while a failed embedding check is being repeated.
 var ErrVectorDBDisabled = errors.New("VectorDB is disabled (embedding pipeline failed at startup)")
 
 // ErrVectorDBClosed is returned after Close starts shutting the vector DB down.
@@ -165,8 +166,9 @@ type ChromemVectorDB struct {
 	queryCacheTTL          time.Duration
 	indexing               atomic.Int32       // Counter: >0 while async indexing is in progress
 	indexingWg             sync.WaitGroup     // Tracks in-flight async indexing goroutines
-	validationWg           sync.WaitGroup     // Tracks startup embedding validation.
-	validationCancel       context.CancelFunc // Cancels startup embedding validation during Close.
+	validationWg           sync.WaitGroup     // Tracks startup embedding validation and its recovery loop.
+	validationCancel       context.CancelFunc // Cancels validation and recovery during Close.
+	recovery               embeddingRecovery
 	dedupSem               chan struct{}      // semaphore to limit concurrent dedup checks
 	storeWg                sync.WaitGroup     // Tracks in-flight single-document store operations
 	batchWg                sync.WaitGroup     // Tracks in-flight StoreBatch goroutines
@@ -437,7 +439,8 @@ func (cv *ChromemVectorDB) Count() int {
 	return total
 }
 
-// IsDisabled reports whether the embedding pipeline failed at startup.
+// IsDisabled reports whether long-term memory is switched off. After a failed
+// embedding check it turns false again once a later check succeeds.
 // When true, new Store/Search operations will fail, but existing documents
 // are still persisted and countable.
 func (cv *ChromemVectorDB) IsDisabled() bool {
@@ -554,45 +557,16 @@ func NewChromemVectorDB(cfg *config.Config, logger *slog.Logger) (*ChromemVector
 	}
 	// Phase 29: Startup validation — test the embedding pipeline asynchronously
 	// so that slow remote embedding providers do not block server startup.
-	// vdb.disabled starts as false (atomic.Bool zero value). If the background
-	// validation fails, it is set to true, causing subsequent VectorDB operations
-	// to gracefully fail until the process is restarted.
+	// vdb.disabled starts as false (atomic.Bool zero value). A failed check sets
+	// it, so operations fail gracefully, and is then repeated in the background
+	// until long-term memory can be switched on again.
 	logger.Info("Validating embedding pipeline (async)...")
 	validationCtx, validationCancel := context.WithCancel(context.Background())
 	vdb.validationCancel = validationCancel
 	vdb.validationWg.Add(1)
 	go func() {
 		defer vdb.validationWg.Done()
-		defer vdb.ready.Store(true)
-		validationStart := time.Now()
-		vec, err := validateEmbeddingWithRetry(validationCtx, runtime.EmbeddingFunc, 3, logger)
-		if err != nil {
-			if errors.Is(err, context.Canceled) && vdb.closed.Load() {
-				logger.Debug("Embedding pipeline validation canceled during VectorDB close")
-				return
-			}
-			logger.Warn("Embedding pipeline validation failed after retries. Long-term memory will be disabled.", "error", err)
-			vdb.disabled.Store(true)
-		} else {
-			vdb.rememberEmbeddingDimension(len(vec))
-			if err := vdb.loadCorpusIndex(validationCtx); err != nil {
-				logger.Error("Document corpus index load failed", "error", err)
-				vdb.disabled.Store(true)
-				return
-			}
-			vdb.ready.Store(true)
-			if err := vdb.reconcileCorpusSingleFlight(validationCtx); err != nil {
-				logger.Error("Document corpus reindex remains pending", "error", err)
-			}
-			// Documents blocked above by a failed embedding are retried in the
-			// background; Close stops the loop through validationCancel and waits for it.
-			vdb.startBlockedEmbeddingRetry(validationCtx)
-			latency := time.Since(validationStart)
-			logger.Info("Embedding pipeline validated", "vector_dimensions", len(vec), "provider", runtime.Provider, "docs", collection.Count(), "latency", latency)
-			if runtime.Local && latency > 500*time.Millisecond {
-				logger.Warn("Local embeddings are slow. Consider enabling GPU passthrough (use_host_gpu) or using a cloud provider.", "latency", latency)
-			}
-		}
+		vdb.runStartupValidation(validationCtx, runtime)
 	}()
 
 	return vdb, nil
@@ -1760,6 +1734,12 @@ func (cv *ChromemVectorDB) GetByID(id string) (string, error) {
 		}
 		return doc.Content, nil
 	}
+	// A failed read must not be hidden by a later "not found": callers delete
+	// metadata on the strength of that answer (IsVectorDocumentMissing).
+	var readFailure error
+	if !IsVectorDocumentMissing(err, id) {
+		readFailure = err
+	}
 
 	// For FileIndexer documents, fall back to all registered FileIndexer collections.
 	// FileIndexer uses "file_" or "mm_" prefixes for document IDs.
@@ -1778,9 +1758,13 @@ func (cv *ChromemVectorDB) GetByID(id string) (string, error) {
 		for _, colName := range collections {
 			col, colErr := cv.db.GetOrCreateCollection(colName, nil, cv.embeddingFunc)
 			if colErr != nil {
+				readFailure = errors.Join(readFailure, colErr)
 				continue
 			}
 			doc, err = cv.readCollectionDocument(ctx, col, id)
+			if err != nil && !IsVectorDocumentMissing(err, id) {
+				readFailure = errors.Join(readFailure, err)
+			}
 			if err == nil {
 				if visible, err := cv.indexedDocumentVisible(ctx, id, doc.Metadata); err != nil || !visible {
 					return "", errors.Join(fmt.Errorf("file generation is unavailable"), err)
@@ -1790,6 +1774,9 @@ func (cv *ChromemVectorDB) GetByID(id string) (string, error) {
 		}
 	}
 
+	if readFailure != nil {
+		return "", fmt.Errorf("read document: %w", readFailure)
+	}
 	return "", fmt.Errorf("document not found: %w", err)
 }
 
