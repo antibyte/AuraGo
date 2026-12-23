@@ -2,7 +2,7 @@
 // water, and soft distant lightning. World space, metres, seconds.
 import * as THREE from 'three';
 
-const TIERS = { low: { drops: 2500, rings: 160 }, medium: { drops: 5000, rings: 320 }, high: { drops: 9000, rings: 600 }, ultra: { drops: 13000, rings: 900 } };
+const TIERS = { low: { drops: 2500, rings: 160 }, medium: { drops: 5000, rings: 500 }, high: { drops: 9000, rings: 1100 }, ultra: { drops: 13000, rings: 1600 } };
 const BOX = 46, FALL = 11, LIFE = .55, REACH = 34;
 
 const STREAK_VERTEX = /* glsl */`
@@ -46,7 +46,7 @@ varying vec2 vAt;
 varying float vAge;
 void main(){
   vAge = clamp((uTime - aRing.w) / ${LIFE.toFixed(2)}, 0.0, 1.0);
-  float r = 0.025 + 0.14 * sqrt(vAge);
+  float r = (0.012 + 0.07 * sqrt(vAge)) * (0.5 + 0.8 * fract(aRing.w * 91.7));   // drops of every size
   vAt = position.xz;
   vec3 p = aRing.xyz + vec3(position.x * r, 0.0, position.z * r);
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
@@ -58,7 +58,7 @@ varying vec2 vAt;
 varying float vAge;
 void main(){
   float d = length(vAt);
-  float a = smoothstep(0.55, 0.8, d) * (1.0 - smoothstep(0.85, 1.0, d)) * (1.0 - vAge) * (1.0 - vAge) * uAmount * 0.6;
+  float a = smoothstep(0.55, 0.8, d) * (1.0 - smoothstep(0.85, 1.0, d)) * (1.0 - vAge) * (1.0 - vAge) * uAmount * 0.75;
   if (a < 0.004) discard;
   gl_FragColor = vec4(uColour, a);
 }`;
@@ -105,16 +105,18 @@ export function createRain({ quality = 'high', ground, seaHeight, reduced = fals
   let next = 0, owed = 0, floor = ground;
   let nextStrike = 7, strike = -1, strikes = 0, flash = 0;
 
-  // New rings in the ground the camera looks at, spread over one lifetime.
+  // New rings in the ground the camera looks at, spread over one lifetime. A walker gets them close and dense; from
+  // higher up they cover more ground.
   function splash(dt, time, camera) {
     eye.setFromMatrixPosition(camera.matrixWorld);
     camera.getWorldDirection(forward);
-    const flat = Math.hypot(forward.x, forward.z) || 1, ahead = Math.min(REACH * .8, Math.max(4, eye.y * .9));
+    const height = Math.max(0, eye.y - Math.max(0, floor(eye.x, eye.z))), reach = Math.min(REACH, Math.max(11, height * 4));
+    const flat = Math.hypot(forward.x, forward.z) || 1, ahead = Math.min(REACH * .8, Math.max(reach * .75, height * .9));
     const cx = eye.x + forward.x / flat * ahead, cz = eye.z + forward.z / flat * ahead;
     owed = Math.min(tier.rings, owed + dt * tier.rings / LIFE);
     let changed = false;
     for (; owed >= 1; owed--) {
-      const a = random() * Math.PI * 2, r = Math.sqrt(random()) * REACH;
+      const a = random() * Math.PI * 2, r = Math.sqrt(random()) * reach;
       const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
       const solid = floor(x, z), y = solid > .05 ? solid : seaHeight(x, z, time);
       const k = next * 4;
@@ -126,13 +128,14 @@ export function createRain({ quality = 'high', ground, seaHeight, reduced = fals
   }
 
   // Soft, brief lightning (never a strobe) with a distance-derived thunder delay.
-  function lightning(dt, raining) {
+  function lightning(dt, raining, dark) {
     if (!raining || reduced) { strike = -1; flash = 0; return; }
     nextStrike -= dt;
     if (strike < 0 && nextStrike <= 0) { strike = 0; strikes++; nextStrike = 9 + random() * 16; onThunder?.(.6 + random() * 3.2); }
     if (strike < 0) return;
     strike += dt;
     flash = strike < .09 ? 1 : strike < .16 ? .25 : strike < .24 ? .75 : Math.max(0, 1 - (strike - .24) / .35) * .5;
+    flash *= .14 + .86 * dark;   // by day it is hardly more than a flicker in the clouds
     if (strike > .6) { strike = -1; flash = 0; }
   }
 
@@ -142,10 +145,10 @@ export function createRain({ quality = 'high', ground, seaHeight, reduced = fals
     setFloor(fn) { floor = fn || ground; },
     setReduced(value) { reduced = !!value; },
     // amount 0..1 from the look, wind in m/s, colour of the sky the drops are lit by
-    update(dt, camera, { amount, wind, horizon, indoor = false }) {
+    update(dt, camera, { amount, wind, horizon, dark = 1, indoor = false }) {
       const on = amount > .02 && !indoor;
       group.visible = on;
-      lightning(dt, on && amount > .6);
+      lightning(dt, on && amount > .6, dark);
       if (!on) return;
       uniforms.uAmount.value = amount;
       uniforms.uColour.value.setRGB(horizon[0] * 1.5 + flash, horizon[1] * 1.5 + flash, horizon[2] * 1.6 + flash * 1.1);

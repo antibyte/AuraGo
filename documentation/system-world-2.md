@@ -24,7 +24,8 @@ district has the same colour.
 
 The time of day follows the local clock or stays at day, evening or night. The weather is
 clear, rainy or foggy. Both are set in the app and stored per browser under
-`aurago.desktop.sysworld.environment`.
+`aurago.desktop.sysworld.environment`. Rain darkens the paving and lets it mirror
+lamps and sky. Lightning is soft, much weaker by day, and off with reduced motion.
 
 ## Opening and quality
 
@@ -144,7 +145,8 @@ go test ./internal/server -run '(?i)(sysworld|system.?world)' -count=1
 go test ./ui -run "(?i)(sysworld|system.?world)" -count=1
 ```
 
-Set `SYSTEM_WORLD_SIM_SECONDS=3600` for the one-hour traffic run of
+The check of the quadruped (`build-system-world-spot.mjs`) needs the pinned source model; without it the script
+prints the download command. Set `SYSTEM_WORLD_SIM_SECONDS=3600` for the one-hour traffic run of
 `test-system-world-living.mjs`.
 
 Browser acceptance needs a GPU and Chrome:

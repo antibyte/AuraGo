@@ -343,8 +343,9 @@ void cgGround(){
   float damp = map.g*smoothstep(.25, .7, nz2.r + map.g*.35);
   c *= 1.0 - damp*.32; rough -= damp*.14;
   float puddle = swWet*smoothstep(.52, .64, textureLod(swNoise, p*.09, 0.0).r);
-  c *= mix(1.0, .62, swWet*(1.0 - metal)); c *= 1.0 - puddle*.2;
-  rough = mix(rough, .09, swWet*.8); rough = mix(rough, .02, puddle);
+  c *= mix(1.0, .6, swWet*(1.0 - metal)); c *= 1.0 - puddle*.3;
+  // a thin film leaves the grain of the stone standing out, puddles lie over it like a mirror
+  rough = mix(rough, .16 + .22*nz1.g, swWet*.85); rough = mix(rough, .02, puddle);
   cgTilt *= 1.0 - puddle*.95;
   cgAlbedo = c; cgRough = clamp(rough, .06, 1.0); cgMetal = metal;
   cgShade = map.r;
@@ -370,6 +371,17 @@ export const GROUND_AO = /* glsl */`
     vec3 eye = normalize(vViewPosition);
     float graze = pow(1.0 - clamp(dot(normal, eye), 0.0, 1.0), 4.0);
     reflectedLight.indirectSpecular *= .55 + cgPolish*graze*.7 + swWet*.45;
+    // Wet paving mirrors what stands around it. The environment light knows only the sky, so without this a rainy
+    // plaza looks covered in snow: low rays meet houses and trees, except where they leave over the edge to the sea.
+    if (swWet > .01) {
+      vec3 ray = transpose(mat3(viewMatrix))*reflect(-eye, normal);
+      vec2 flat_ = ray.xz/max(length(ray.xz), .001);
+      float skyline = .04 + .3*textureLod(swNoise, cgWorld.xz*.021 + flat_*.19, 0.0).r;
+      float rim = smoothstep(48.0, 84.0, length(cgWorld.xz));
+      float leaves = rim*smoothstep(-.1, .45, dot(flat_, cgWorld.xz/max(length(cgWorld.xz), .001)));
+      float seen = max(smoothstep(skyline - .12, skyline + .16, ray.y), leaves);
+      reflectedLight.indirectSpecular *= mix(vec3(1.0), mix(vec3(.3, .29, .27), vec3(.85), seen), swWet);
+    }
     reflectedLight.indirectDiffuse += diffuseColor.rgb*swSunLight*vec3(1.0, .84, .62)*.012;
     float open = 1.0 - cgShade*.62;
     reflectedLight.indirectDiffuse *= mix(vec3(.5, .42, .34), vec3(1.0), open);
