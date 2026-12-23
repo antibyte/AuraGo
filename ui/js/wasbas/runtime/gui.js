@@ -512,7 +512,7 @@
             } else if (p.kind === 'FileTransfer' && ['import','export'].includes(action)) {
                 const format = String(p.format).toUpperCase();
                 const binary = format === 'BINARY';
-                if (binary && action !== 'import') { finish('Error'); return; }
+                if ((binary && action !== 'import') || (format === 'P8' && action !== 'export')) { finish('Error'); return; }
                 panel.append(element('h3', p.title || (action === 'import' ? 'Import' : 'Export')));
                 if (action === 'import') {
                     const input = element('input');
@@ -548,9 +548,15 @@
                     };
                     panel.append(input);
                 } else button('Download', () => {
-                    const ext = String(p.format).toLowerCase() === 'csv' ? 'csv' : 'json';
+                    const ext = format === 'P8' ? 'p8' : format === 'CSV' ? 'csv' : 'json';
+                    let text = p.caption || '';
+                    // A complete text cartridge spans several bounded GUI properties.
+                    if (ext === 'p8') {
+                        for (let i = 1; i <= 7; i++) text += p['part' + i] || '';
+                        if (!text.startsWith('pico-8 cartridge // ') || text.includes('\0')) { finish('Error'); return; }
+                    }
                     if (!host.downloadText) { finish('Error'); return; }
-                    host.downloadText(p.name, ext, p.caption || '');
+                    host.downloadText(p.name, ext, text);
                     if (dialogs.delete(panel)) { item.dialog = null; panel.close(); panel.remove(); }
                 });
                 button('×', () => finish('Cancelled'));
