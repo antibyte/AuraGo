@@ -846,9 +846,8 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   (new profile default). Persist only the choice. Sample active gameplay at the real
   frame cadence. Ignore pauses, menus and the worst frame of each sample.
   Allow three slow samples before downgrading, two for severe sustained
-  pressure on hardware and one for severe pressure on software. On ray-traced Ultra,
-  reduce diffuse samples first. Otherwise reduce resolution before dropping
-  effects. Wait for sustained recovery before increasing quality.
+  pressure on hardware and one for severe pressure on software on the classic path.
+  Shed ray effects before reducing classic resolution. Wait for sustained recovery.
   Keep HUD text at display resolution and gameplay independent of rendering.
   Persist `showFps` as an opt-in boolean. In play and Spectate, show the measured
   frame rate under the clock on every quality setting. Reuse the controller's
@@ -875,22 +874,27 @@ failure has stopped it. Other frames use the classic path. Low, Normal, High, We
 keep their look. `gpu-ultra.js` owns the pipelines, the per-window targets, the
 bind groups and the frame graph.
 
-Automatic asks `rayGate()` in `graphics.js` first. It opens after quick classic
-Ultra frames and closes on slow ray-traced ones, also behind the menu, where the
-resolution steps rest. Integrated GPUs need ten times as long for rays, so never
-let Automatic trace without this check. Rays leave before classic Ultra does, and
-return only in a later menu, at most three times. The gate reads the display rate
-from the quick frames: a capped display (32 Hz over remote desktop) must not end
-the rays. A manual Ultra always traces.
+Automatic uses `rayGate()` in `graphics.js` to estimate the starting tier from
+quick classic Ultra frames, including in the menu. Keep the same pixel budget
+for RT4 through RT0. In play drop a tier after three sustained samples below
+47 FPS, one below 30, or go straight to shadows below 20. Probe one tier up
+after eight samples above 55 FPS. Back off failed promotions. Respect a capped
+display (e.g. 32 Hz over remote desktop). Measure visible animation callbacks
+before the menu/film throttle and submission limit, separately from delivered
+play frames. Keep that baseline across tier switches. After overload, retry from
+RT1 on sustained recovery. Catastrophic failures wait for a later menu. Stop
+after three failed admissions. A manual Ultra always selects RT4 when available.
 
-Automatic uses a separate ladder while the gate is open. Try full detail, then
-sparse bounces at the same size, then smaller distinct sizes with sparse bounces.
-Shorten the filter (`fast`) only at the smallest size. Sustained sub-20 FPS
-after sparse bounces may skip straight to that last budget. Never use that
-saving to admit an adapter. Recover in reverse order.
-The gate still rejects exceptionally slow frames. Manual Ultra, the first frame
-without history, a turn over five degrees and the onset of a blast use full
-bounces. Inspect `graphics.bounce` for the submitted WebGPU mode.
+`ray-quality.js` chooses effects per camera. RT0 uses classic rendering. RT1
+traces sun and lamp shadows. RT2 adds reflections, RT3 also sparse indirect
+light, RT4 adds shafts and dense indirect light. Prefer indirect light under
+roofs, reflections in rain and shafts in low dry sunlight. Hold scene changes
+for 750 ms. Blend optional effects for 450 ms, skip their dispatches and
+filters at zero and reset their own histories when they return. The last vec4
+in `Frame` holds the three weights (indirect, mirror, fog) and restart bits.
+Keep smoke and water refraction independent. When indirect light is active,
+use dense samples on its first frame, turns over five degrees and the onset
+of a blast. Inspect `graphics.rtTier`, `rayProfile`, `rayWeights` and `bounce`.
 
 - `ray-shapes.js` turns the outer faces of a voxel model into a few axis-aligned
   boxes with the same volume. It also builds the threaded box trees.
@@ -924,16 +928,19 @@ Pass order in `gpu-ultra.js` `render()`:
    hands. The emission alpha carries the motion slot.
 4. `motion` writes the motion vectors and the history masks.
 5. `direct` finds sun and lamp visibility. Group 3 carries the windows.
-6. `diffuse` traces one in two or one in four surface pixels per dispatch.
-7. `specular` traces mirror rays for smooth surfaces.
+6. `diffuse` traces one in two or one in four surface pixels. Without it,
+   `water` writes refraction directly to `bounce[0]` on maps with open water.
+   Dry maps skip both passes when indirect light is off.
+7. With reflections, `specular` traces mirror rays for smooth surfaces.
 8. `denoise direct`: temporal, then a-trous steps 1 and 2.
-9. `denoise diffuse`: temporal, then a-trous steps 1, 2, 4 and 8. Only `fast`
-   stops after 2. Both paths write history first and finish in `bounce[0]`.
-10. `denoise specular`: temporal, then spatial.
-11. `resolve` turns the filtered light and the materials into linear light.
+9. With indirect light, `denoise diffuse` runs temporal and a-trous steps 1, 2,
+   4 and 8, writing history first and finishing in `bounce[0]`.
+10. With reflections, `denoise specular` runs temporal then spatial filtering.
+11. `resolve` combines materials with filtered light or classic sky visibility.
+    Rebind the map's probe volume even if the screen size has not changed.
 12. `glass` draws panes (painted water is skipped), hand lenses and sparks.
 13. `smoke.encode` lights smoke and fire into their own full-resolution target.
-14. `fog.encode` writes the froxels and light shafts. Group 3 carries the windows.
+14. With shafts, `fog.encode` writes the froxels and light shafts. Group 3 carries the windows.
 15. `compose` adds sky, lit surfaces, fog and smoke into the HDR target.
 16. `post.encode` runs TAA, bloom, exposure and tone mapping into the output.
 17. `flash` draws the muzzle flash over the hands with `classic.flash`.

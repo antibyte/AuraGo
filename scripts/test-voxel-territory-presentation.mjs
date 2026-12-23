@@ -27,6 +27,7 @@ import { conflagration } from '../ui/js/desktop/apps/voxel-territory/fires.js';
 import { blastCloud, heatTick, ignite } from '../ui/js/desktop/apps/voxel-territory/heat.js';
 import { sites } from '../ui/js/desktop/apps/voxel-territory/maps.js';
 import { AUTO, ULTRA, graphicsControl, smokeBudget } from '../ui/js/desktop/apps/voxel-territory/graphics.js';
+import { rayQuality } from '../ui/js/desktop/apps/voxel-territory/ray-quality.js';
 import { frontage } from '../ui/js/desktop/apps/voxel-territory/district.js';
 import { landmarkDetail } from '../ui/js/desktop/apps/voxel-territory/landmarks.js';
 import { observerControls } from '../ui/js/desktop/apps/voxel-territory/observer.js';
@@ -222,6 +223,7 @@ function graphics() {
                 const ms = (frame.rays ? traced : classic) * frame.scale ** 2, before = frame.rays;
                 slowest = Math.max(slowest, ms);
                 time += Math.max(ms, 1000 / refresh) / 1000;
+                device.refresh(time * 1000);
                 frame = device.frame(selected, time, size, size * 9 / 16, 1, menu, ms, traceable);
                 changes += frame.rays !== before;
             }
@@ -231,11 +233,12 @@ function graphics() {
         run.cost = ms => { traced = ms; };
         return run;
     }
-    const still = { level: ULTRA, scale: 1, rays: false, bounce: 'full' };
+    const still = { level: ULTRA, scale: 1, rays: false, tier: 0 };
+    const full = { ...still, rays: true, tier: 4 };
     const fast = card(7, 16);
     assert.equal(fast(6, true, AUTO, false).rays, false, 'rays before their shaders are ready');
-    assert.deepEqual({ ...fast(2, true), slowest: 0 }, { ...still, rays: true, changes: 1, slowest: 0 }, 'no rays on a fast card');
-    assert.deepEqual({ ...fast(60), slowest: 0 }, { ...still, rays: true, changes: 0, slowest: 0 }, 'rays did not hold');
+    assert.deepEqual({ ...fast(2, true), slowest: 0 }, { ...full, changes: 1, slowest: 0 }, 'no rays on a fast card');
+    assert.deepEqual({ ...fast(60), slowest: 0 }, { ...full, changes: 0, slowest: 0 }, 'rays did not hold');
     // A stall while a match starts is no verdict on the card.
     for (const ms of [250, 180, 90, 60]) fast.once(ms);
     assert.equal(fast(3).changes, 0, 'short stall ended the rays');
@@ -253,59 +256,103 @@ function graphics() {
     // Slightly too slow: the rays go first, the rest of Ultra stays.
     const middle = card(9, 44);
     assert.equal(middle(3, true).rays, true);
-    const after = middle(40);
+    const after = middle(8);
     assert.deepEqual([after.level, after.scale, after.rays, after.changes], [ULTRA, 1, false, 1], 'lost Ultra together with the rays');
     // A remote desktop shows 32 frames a second, whatever the card does.
     const remote = card(9, 21, 32);
     remote(3, true);
-    assert.deepEqual({ ...remote(60), slowest: 0 }, { ...still, rays: true, changes: 0, slowest: 0 }, 'capped display ended the rays');
+    assert.deepEqual({ ...remote(60), slowest: 0 }, { ...full, changes: 0, slowest: 0 }, 'capped display ended the rays');
+    // At 60 Hz the menu draws every third callback (every twentieth with
+    // reduced motion). Neither throttle should hide a real drop to 40 FPS.
+    for (const interval of [3, 20]) {
+        const device = graphicsControl(true);
+        let frame;
+        for (let i = 1; i <= 60 * 7; i++) {
+            device.refresh(i * 1000 / 60);
+            if (!(i % interval)) frame = device.frame(AUTO, i / 60, 1920, 1080, 1, true, 7, true);
+        }
+        assert.equal(frame.tier, 4);
+        for (let i = 1; i <= 60 * 4; i++) {
+            device.refresh(7000 + i * 1000 / 60);
+            if (i % 3) frame = device.frame(AUTO, 7 + i / 60, 1920, 1080, 1, false, 18, true);
+        }
+        assert.equal(frame.tier, 3, 'menu throttle masked lost frames in play');
+    }
     const large = card(13, 30);
     const reduced = large(3, true);
-    assert.ok(reduced.rays && reduced.scale < 1, 'rays started above their budget');
-    const detail = ({ rays, scale, bounce }) => [rays, scale, bounce];
+    assert.ok(reduced.tier === 1 && reduced.scale === 1, 'shadows should fit without resizing');
+    const detail = ({ rays, scale, tier }) => [rays, scale, tier];
     // The browser stall check caps presentation below 20 Hz while the GPU
     // still looks fast. Extra lighting steps must not delay the fallback.
-    const starved = graphicsControl(true);
+    let display = graphicsControl(true);
     const present = (fps, seconds) => {
         let frame;
         for (let i = 0; i < fps * seconds; i++) {
-            frame = starved.frame(AUTO, time += 1 / fps, 1920, 1080, 1, false, 7, true);
+            frame = display.frame(AUTO, time += 1 / fps, 1920, 1080, 1, false, 7, true);
         }
         return frame;
     };
-    assert.deepEqual(detail(present(60, 3)), [true, 1, 'full']);
-    assert.deepEqual(detail(present(14, 3)), [true, 1, 'sparse']);
+    assert.deepEqual(detail(present(60, 3)), [true, 1, 4]);
+    assert.deepEqual(detail(present(14, 3)), [true, 1, 1]);
     const afterStall = present(14, 12);
     assert.ok(afterStall.level < ULTRA && afterStall.scale < 1, 'sustained severe stalls delayed fallback');
-    const resized = card(7, 44);
+    display = graphicsControl(true);
+    assert.equal(present(60, 3).tier, 4);
+    assert.equal(present(47, 5).tier, 4, '47 FPS must not downgrade');
+    assert.equal(present(42, 4).tier, 3, 'short GPU completion times hid a real drop in delivered FPS');
+    assert.equal(present(55, 12).tier, 3, '55 FPS must not promote');
+    assert.equal(present(60, 10).tier, 4);
+    assert.equal(display.frame(ULTRA, time += 1 / 60, 1920, 1080, 1, false, 7, false).tier, 0,
+        'fixed Ultra without a working ray backend reported RT4');
+    const resized = card(7, 25);
     resized(3, true);
-    assert.deepEqual(detail(resized(6)), [true, 0.86, 'sparse']);
-    assert.equal(resized(1, false, AUTO, true, 3840).bounce, 'sparse', 'resize shortened the filter');
+    assert.deepEqual(detail(resized(6)), [true, 1, 3]);
+    assert.equal(resized(1, false, AUTO, true, 3840).tier, 3, 'resize lost lighting budget');
     const borderline = card(10, 20);
-    assert.deepEqual(detail(borderline(3, true)), [true, 1, 'sparse'], 'reduced pixels before trying cheaper bounces');
-    assert.deepEqual(detail(borderline(10, true)), [true, 1, 'sparse'], 'menu timing promoted a ray budget');
+    assert.deepEqual(detail(borderline(3, true)), [true, 1, 3], 'reduced pixels before trying cheaper bounces');
+    assert.equal(borderline(10, true).tier, 3, 'menu timing promoted a ray budget');
+    assert.equal(borderline(25).tier, 3, '50 FPS did not retain the current tier');
     const busy = card(7, 26);
-    assert.deepEqual(detail(busy(3, true)), [true, 1, 'full']);
-    assert.deepEqual(detail(busy(3)), [true, 1, 'full'], 'short dip reduced bounce samples');
-    assert.deepEqual(detail(busy(1)), [true, 1, 'sparse'], 'resolution fell before bounce samples');
-    busy.cost(19);
-    assert.deepEqual(detail(busy(8)), [true, 1, 'sparse'], 'rapid bounce oscillation');
-    assert.deepEqual(detail(busy(4)), [true, 1, 'full'], 'bounce quality did not recover');
-    busy.cost(44);
-    assert.deepEqual(detail(busy(3)), [true, 1, 'sparse']);
-    assert.deepEqual(detail(busy(3)), [true, 0.86, 'sparse']);
-    assert.deepEqual(detail(busy(4)), [true, 0.73, 'sparse'], 'short filter selected too early');
-    assert.deepEqual(detail(busy(4)), [true, 0.73, 'fast'], 'skipped last ray budget');
+    assert.deepEqual(detail(busy(3, true)), [true, 1, 4]);
+    assert.deepEqual(detail(busy(3)), [true, 1, 4], 'short dip reduced detail');
+    for (const tier of [3, 2, 1, 0]) {
+        assert.deepEqual(detail(busy(tier === 3 ? 1 : 3.75)), [tier > 0, 1, tier], 'changed pixels before effects');
+    }
     busy.cost(15);
-    assert.deepEqual(detail(busy(12)), [true, 0.73, 'sparse'], 'restore filter before resolution');
-    // The failed promotion above adds ten seconds of backoff on the final boundary.
-    assert.deepEqual(detail(busy(34)), [true, 1, 'sparse']);
-    assert.deepEqual(detail(busy(12)), [true, 1, 'full']);
+    assert.equal(busy(7).tier, 0, 'too early to retry on a fast classic frame');
+    assert.equal(busy(2).tier, 1, 'restart with shadows');
+    for (const tier of [2, 3, 4]) assert.equal(busy(8.9).tier, tier, 'recover one tier at a time');
+    busy.cost(26);
+    assert.equal(busy(4.5).tier, 3);
+    busy.cost(19);
+    assert.equal(busy(12).tier, 3, '52 FPS should hold');
+    busy.cost(15);
+    assert.equal(busy(10).tier, 3, 'failed promotion should delay the next attempt');
+    assert.equal(busy(10).tier, 4, 'full detail did not recover');
     const fixed = card(7, 29);
     fixed(3, true);
-    assert.equal(fixed(4).bounce, 'sparse');
-    assert.deepEqual(detail(fixed(10, false, ULTRA)), [true, 1, 'full'], 'automatic savings leaked into manual Ultra');
-    assert.deepEqual(detail(fixed(4, false, AUTO, false)), [false, 1, 'full'], 'classic path inherited a ray budget');
+    assert.equal(fixed(4).tier, 3);
+    assert.deepEqual(detail(fixed(10, false, ULTRA)), [true, 1, 4], 'automatic savings leaked into manual Ultra');
+    assert.deepEqual(detail(fixed(4, false, AUTO, false)), [false, 1, 0], 'classic path inherited a ray budget');
+
+    let ceiling = 0;
+    const world = { exposure: { ceiling: () => ceiling } }, eye = { x: 0, y: 1.7, z: 0 };
+    const lighting = rayQuality();
+    const at = (tier, ms, wet = 0, sun = 0.6, reset = false) =>
+        [...lighting(tier, world, eye, wet, sun, false, ms, reset, false).weights];
+    assert.deepEqual(at(1, 0), [0, 0, 0, 0]);
+    assert.deepEqual(at(2, 225), [0, 0.5, 0, 2], 'mirror did not fade or clear stale history');
+    assert.deepEqual(at(2, 450), [0, 1, 0, 0]);
+    assert.deepEqual(at(3, 900), [1, 1, 0, 1]);
+    assert.deepEqual(at(4, 1350), [1, 1, 1, 4]);
+    ceiling = 8;
+    assert.deepEqual(at(2, 1800), [0, 1, 0, 0], 'flickered below doorway');
+    assert.deepEqual(at(2, 2600), [1, 0, 0, 1], 'no indirect light indoors');
+    ceiling = 0;
+    assert.deepEqual(at(2, 3000, 0.8, 0.42, true), [0, 1, 0, 2], 'rain needs mirrors');
+    assert.deepEqual(at(2, 3200, 0, 0.42, true), [0, 0, 1, 4], 'low sunlight needs shafts');
+    assert.deepEqual([...lighting(4, world, eye, 0, 0.42, false, 3201, false, true).weights],
+        [1, 1, 1, 3], 'fixed Ultra waited for an automatic fade');
 }
 
 function architecture() {

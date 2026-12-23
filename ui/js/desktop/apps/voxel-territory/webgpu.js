@@ -3,6 +3,7 @@ import { bindings, pipelines } from './gpu-pipelines.js';
 import { drawLists, meshCache } from './gpu-batches.js';
 import { mapTextures, targets } from './gpu-targets.js';
 import { smokeBudget } from './graphics.js';
+import { rayQuality } from './ray-quality.js';
 import { ultraRenderer } from './gpu-ultra.js';
 import { jitterSequence } from './gpu-post.js';
 
@@ -71,7 +72,7 @@ export function reverseCameraDepth(matrix) {
 const hudInverseOffset = 124 + 16 * 8;
 // still, oldStill, look, ray, lens, glow, air, oldInverse, oldLook: see gpu-common.js.
 const traceOffset = hudInverseOffset + 16;
-const frameFloats = traceOffset + 16 * 3 + 4 * 4 + 16 * 2;
+const frameFloats = traceOffset + 16 * 3 + 4 * 4 + 16 * 2 + 4;
 function frameBuffers(device, layout) {
     const create = (size, usage) => device.createBuffer({ size, usage: usage | GPUBufferUsage.COPY_DST });
     const frame = create(frameFloats * 4, GPUBufferUsage.UNIFORM);
@@ -139,6 +140,8 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, adapter
     // motion sampling in the game loop until another frame can be submitted.
     let pending = 0, millis = 0, completed = 0, stalled, comic;
     let bounceMode = 'full', hadBlast = false;
+    const qualityForView = rayQuality();
+    let effects;
     let budget = smokeBudget();
     // The ray-traced path joins once its pipelines are ready and leaves for good
     // after a failure. The classic path below stays complete on its own.
@@ -158,7 +161,7 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, adapter
         return matrix;
     }
     function draw(scene, camera, overlay, hud, sun, lamp, mat, world, soot, post, time,
-        quality, scale, started, illustrated, automatic, rays, requestedBounce = 'full') {
+        quality, scale, started, illustrated, automatic, rays, tier = 4) {
         if (error() || stalled) throw Error(error() || stalled);
         const w = canvas.width, h = canvas.height;
         // The comic look flattens light into steps and keeps its own balance.
@@ -256,12 +259,16 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, adapter
                 frame[87] = +!reset;
                 ultra.rays.sync(scene, eye, items.lamps, world, time, overlay, camera);
                 traceFrame(scene, camera, sun, world, time, started);
+                effects = qualityForView(tier, world, eye, frame[112], direction.y, night, started, reset, !automatic);
+                frame.set(effects.weights, frameFloats - 4);
                 // Refresh newly exposed surfaces on camera cuts, abrupt turns (>5 degrees)
                 // and the leading edge of a blast. Keep the budget during its tail.
                 const a = turn.elements, b = lastTurn.elements;
                 const sharpTurn = a[8] * b[8] + a[9] * b[9] + a[10] * b[10] < 0.9962;
                 const blast = !!items.lamps[0]?.userData.blast;
-                bounceMode = reset || sharpTurn || (blast && !hadBlast) ? 'full' : requestedBounce;
+                const fresh = effects.weights[3] & 1;
+                bounceMode = !effects.weights[0] ? 'off'
+                    : tier === 4 || fresh || sharpTurn || (blast && !hadBlast) ? 'full' : 'sparse';
                 hadBlast = blast;
             } catch (error) {
                 fail(error.message);
@@ -277,8 +284,8 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, adapter
             const output = context.getCurrentTexture().createView();
             try {
                 ultra.render(encoder, { shared, items, maps: textures, classic: pipes, draw: submitMeshes,
-                    side: serial & 1, screen: output, reset, bounce: bounceMode,
-                    leaded: scene.userData.leaded });
+                    side: serial & 1, screen: output, reset, bounce: bounceMode, weights: effects.weights,
+                    water: !!world.site.water, leaded: scene.userData.leaded });
             } catch (error) {
                 fail(error.message);
                 scopes();
@@ -420,6 +427,8 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, adapter
         frameMillis: () => millis,
         traceable: () => !!kit && !broken,
         status: () => ({ backend: 'WebGPU', adapter, traced: history, rays: traced, bounce: traced ? bounceMode : null, volumes: volumeCount,
+            rtTier: traced ? effects.tier : 0, rayProfile: traced ? effects.profile : null,
+            rayWeights: traced ? Array.from(effects.weights.subarray(0, 3)) : null,
             submissions: serial, completed, renderMs: Math.round(millis * 10) / 10 }),
         reset() { history = false; millis = 0; },
         dispose() {

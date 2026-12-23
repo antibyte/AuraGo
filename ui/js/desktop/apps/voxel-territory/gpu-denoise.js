@@ -294,7 +294,8 @@ export const temporalDiffuseShader = head + histories + /* wgsl */ `
         share=select(0.25,0.6,total>0.05);
         fresh=select(mean,sum/max(total,0.0001),total>0.05);
     }
-    let t=tapsFrom(px,textureLoad(motionMap,px,0));
+    var t: Taps;
+    if((u32(f.rt.w)&1u)==0u){t=tapsFrom(px,textureLoad(motionMap,px,0));}
     var a=vec3f(0); var m=vec3f(0);
     for(var i=0;i<4;i++){
         if(t.weight[i]<=0.){continue;}
@@ -382,11 +383,12 @@ fn tapsAt(prev: vec2f, size: vec2i, p: vec3f, n: vec3f) -> Taps {
     // A reflection moves like the object behind the mirror, not like the mirror.
     let dist=distance(p,f.eye.xyz);
     var t: Taps;
-    if(layer.rough<0.22 && z<=HELD){
+    let reuse=(u32(f.rt.w)&2u)==0u;
+    if(reuse && layer.rough<0.22 && z<=HELD){
         let behind=f.eye.xyz+(p-f.eye.xyz)*(1.+fresh.a/max(dist,0.01));
         t=tapsAt(motionTo(uv,behind),size,p,n);
     }
-    if(t.total<=0.001){t=tapsFrom(px,textureLoad(motionMap,px,0));}
+    if(reuse && t.total<=0.001){t=tapsFrom(px,textureLoad(motionMap,px,0));}
     var a=vec4f(0);
     for(var i=0;i<4;i++){
         if(t.weight[i]<=0.){continue;}
