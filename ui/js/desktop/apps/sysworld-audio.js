@@ -2,7 +2,7 @@ import { createTowerVoice } from './sysworld-voice.js';
 import { createCityEffects } from './sysworld-effects.js';
 import { createCityFoley } from './sysworld-foley.js';
 import {zoneWeights,createZoneTracker,doorState} from './sysworld-zones.js';
-import {toPlan} from './sysworld-land.js';
+import {toPlan,mapPoint} from './sysworld-land.js';
 import {ISLAND_BUOYS} from './sysworld-harbour.js';
 import {createSoundSpace} from './sysworld-sound-space.js';
 import {createSoundBeds} from './sysworld-sound-beds.js';
@@ -12,6 +12,7 @@ import {createSoundRecordings} from './sysworld-sound-recordings.js';
 import {createMusicPlayer} from './sysworld-music.js';
 import {createIslandSound} from './sysworld-island-sound.js';
 import {createBoatSound} from './sysworld-boat-sound.js';
+import {createPlaceSound} from './sysworld-place-sound.js';
 // Synthesized city soundscape: a sub drone, an evolving reverberant chord pad, filtered air with
 // wind gusts, harbour water and a low population murmur as spatial beds, plus sparse distant
 // events (data chimes, traffic swooshes, harbour gulls and horn, night crickets, rain drips, a
@@ -112,7 +113,8 @@ export function createCityAmbience(onState=()=>{},options={}) {
   // Set by the integrator, also before the first gesture: handed to the island layer when it is built.
   const scene={emitters:null,shore:null,green:null,travel:null,speaking:false};
   let island=null,music=null,musicBus=null,droneGate=null,padGate=null,voiceMeter=null,synthOn=true,voiceHeard=0;
-  let boatSound=null,duck=0;   // duck: 0 full, 1 silent (a game or a phone call in front)
+  let boatSound=null,placeSound=null,duck=0;   // duck: 0 full, 1 silent (a game or a phone call in front)
+  const placeLoops=new Map(),ear={x:0,y:2.4,z:0,fx:0,fz:-1},ahead={x:0,y:0,z:0};
   const meter=new Float32Array(256),musicInput={day:1,evening:0,flying:false,speaking:false,indoors:false};
   try {enabled=options.enabled===true||storage?.getItem('aurago.desktop.sysworld.sound')==='true';}catch(_){}
   // Stored levels (phase 5): volume and the three channel sliders persist like the on/off switch.
@@ -206,7 +208,8 @@ export function createCityAmbience(onState=()=>{},options={}) {
     if(loadIsland){island=createIslandSound(context,{outdoor:space.outdoor,send:space.sendOutdoor,local:ambientBus,effects:effectsBus,load:loadIsland,random,timers,tier,
       onManifest:files=>music?.setFiles(files)});
       if(scene.emitters)island.setEmitters(scene.emitters);island.setShore(scene.shore);island.setGreen(scene.green);if(scene.travel)island.setTravel(scene.travel);
-      boatSound=createBoatSound(context,{out:effectsBus,send:space.sendOutdoor,load:loadIsland,random});}
+      boatSound=createBoatSound(context,{out:effectsBus,send:space.sendOutdoor,load:loadIsland,random});
+      placeSound=createPlaceSound(context,{out:effectsBus,send:space.sendOutdoor,load:loadIsland,random});for(const [kind,at]of placeLoops)placeSound.play(kind,...at);}
     applyMood();
     updateBeds();
   }
@@ -460,7 +463,13 @@ export function createCityAmbience(onState=()=>{},options={}) {
     waterGain.gain.setTargetAtTime(water/1000,t,.5);murmurGain.gain.setTargetAtTime(crowd/1000,t,.8);lampGain.gain.setTargetAtTime(lamp/1000,t,.8);
   }
   // Music and island layers follow the same gate as everything else; the music also needs its own channel open.
-  function syncIsland(){island?.setActive(running());boatSound?.setActive(running());music?.setActive(running()&&levels.music>0);}
+  function syncIsland(){island?.setActive(running());boatSound?.setActive(running());placeSound?.setActive(running());music?.setActive(running()&&levels.music>0);}
+  // The ear in world metres, for things that stand at a world place.
+  function worldEar(){
+    const away=scene.travel?.ear;if(away)return away;
+    ear.x=listener.x;ear.y=listener.y;ear.z=listener.z;ahead.x=listener.x+listener.fx;ahead.y=listener.y;ahead.z=listener.z+listener.fz;mapPoint(ear);mapPoint(ahead);
+    ear.fx=ahead.x-ear.x;ear.fz=ahead.z-ear.z;const l=Math.hypot(ear.fx,ear.fz)||1;ear.fx/=l;ear.fz/=l;return ear;
+  }
   // Recorded music replaces the drone and the saw pad; they stay as the fallback when it cannot play.
   function gateSynth(){const on=music.fallback();if(on===synthOn)return;synthOn=on;
     for(const gate of [droneGate,padGate])gate.gain.setTargetAtTime(on?1:0,context.currentTime,1.2);}
@@ -512,6 +521,9 @@ export function createCityAmbience(onState=()=>{},options={}) {
       // The visitor's own steps (phase 5): a surface voice from the foley at the floor under the eye (2.4 m).
       if(kind==='step'||kind==='step_inside'){foley?.step(x,y-2.4,z,'visitor',VISITOR_STEP);return;}
       if(String(kind).startsWith('boat-')){if(running())boatSound?.shot(kind);return;}
+      // Things at a place (sysworld-place-sound.js): world metres; '<loop>-loop' keeps its level (the fifth argument).
+      if(String(kind).endsWith('-loop'))placeLoops.set(kind,[x,y,z,id]);
+      if(placeSound?.play(kind,x,y,z,id)||placeLoops.has(kind))return;
       if(island?.effect(kind,x,z))return;
       effects?.play(kind,x,y,z);},
     gait(id,x,y,z,moving,carrying,style){foley?.gait(id,x,y,z,moving,carrying,style);movers?.gait(id,x,y,z,moving,style);island?.resident(id,x,z);},
@@ -538,7 +550,7 @@ export function createCityAmbience(onState=()=>{},options={}) {
       doorState(listener.x,listener.y,listener.z,f.doorValue,door);tracker.update(raw,door,dt,listener);space.update(tracker.weights,dt);
       beds.update(f,tracker.weights,listener,now);movers.update(f,listener,now,dt);rooms.update(tracker.weights,now);recordings.update(f,tracker.weights);foley?.companion(f.companion);
       island?.update(f,tracker.weights,listener,mood,now,dt);updateMusic(dt,now);
-      boatSound?.update(scene.travel?.boat||null,dt);
+      boatSound?.update(scene.travel?.boat||null,dt);placeSound?.update(worldEar());
     },
     setTier(value){if(!['low','medium','high','ultra'].includes(value)||value===tier)return;tier=value;space?.setTier(value);foley?.setTier(value);beds?.setTier(value);movers?.setTier(value);rooms?.setTier(value);recordings?.setTier(value);island?.setTier(value);},
     // Rolling thunder after a lightning flash; the delay (s) doubles as a distance cue.
@@ -553,8 +565,8 @@ export function createCityAmbience(onState=()=>{},options={}) {
       src.connect(low).connect(level);track([src,low,level,...out(level,random()*.8-.4,.8)]);src.start(t);src.stop(t+5.6);
     },
     stats() {let rms=0;if(analyser&&context.state==='running'){analyser.getFloatTimeDomainData(samples);for(const x of samples)rms+=x*x;}
-      return {island:island?.stats()||null,music:music?.stats()||null,synth:synthOn,voice:voice?.stats(),effects:effects?.stats(),foley:foley?.stats(),channels:{...levels},enabled,active,state:context?.state||'uninitialized',volume,rms:Math.sqrt(rms/samples.length),limiter:compressor?{threshold:LIMITER.threshold,trim:LIMITER.trim,reduction:+(Number(compressor.reduction)||0).toFixed(2)}:null,graph:{nodes:nodes.length+(space?space.stats().nodes:0)+(beds?beds.stats().nodes:0)+(movers?movers.stats().nodes:0)+(rooms?rooms.stats().nodes:0)+(recordings?recordings.stats().nodes:0)+(island?island.stats().nodes:0)+(music?music.stats().nodes:0),sources:sources.length,tier,frames},
+      return {island:island?.stats()||null,music:music?.stats()||null,synth:synthOn,voice:voice?.stats(),effects:effects?.stats(),foley:foley?.stats(),channels:{...levels},enabled,active,state:context?.state||'uninitialized',volume,rms:Math.sqrt(rms/samples.length),limiter:compressor?{threshold:LIMITER.threshold,trim:LIMITER.trim,reduction:+(Number(compressor.reduction)||0).toFixed(2)}:null,graph:{nodes:nodes.length+(space?space.stats().nodes:0)+(beds?beds.stats().nodes:0)+(movers?movers.stats().nodes:0)+(rooms?rooms.stats().nodes:0)+(recordings?recordings.stats().nodes:0)+(island?island.stats().nodes:0)+(music?music.stats().nodes:0)+(placeSound?placeSound.stats().nodes:0),sources:sources.length,tier,frames},
         soundscape:{chord,events,transient:transient.size,scheduled:!!eventTimer,mood:{...mood},beds:{water:bedWater/1000,murmur:bedMurmur/1000,lamp:bedLamp/1000},listener:{x:listener.x,z:listener.z},zones:tracker?{...tracker.weights}:null,space:space?space.stats():null,layers:{beds:beds?.stats()||null,movers:movers?.stats()||null,rooms:rooms?.stats()||null,recordings:recordings?.stats()||null}}};},
-    dispose() {if(disposed)return;disposed=true;quiet();foley?.dispose();effects?.dispose();voice?.dispose();clearTimeout(fadeTimer);sources.forEach(n=>{try{n.stop();}catch(_){}});beds?.dispose();movers?.dispose();rooms?.dispose();recordings?.dispose();island?.dispose();boatSound?.dispose();music?.dispose();space?.dispose();nodes.forEach(n=>n.disconnect());if(context&&!options.context&&context.close)void context.close().catch(()=>{});},
+    dispose() {if(disposed)return;disposed=true;quiet();foley?.dispose();effects?.dispose();voice?.dispose();clearTimeout(fadeTimer);sources.forEach(n=>{try{n.stop();}catch(_){}});beds?.dispose();movers?.dispose();rooms?.dispose();recordings?.dispose();island?.dispose();boatSound?.dispose();placeSound?.dispose();music?.dispose();space?.dispose();nodes.forEach(n=>n.disconnect());if(context&&!options.context&&context.close)void context.close().catch(()=>{});},
   };
 }
