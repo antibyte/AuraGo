@@ -266,3 +266,96 @@ func TestCodeStudioRetiredSSHConnection(t *testing.T) {
 	_ = terminal.Close()
 	waitCodeStudioLSP(t, "the end of the silent connection", old.dead)
 }
+
+// muteSFTPReads does not answer reads while the host is mute, until the connection ends.
+type muteSFTPReads struct {
+	sftp.FileReader
+	mute *atomic.Bool
+	gone chan struct{}
+	held atomic.Int32
+}
+
+type muteSFTPFile struct {
+	io.ReaderAt
+	reads *muteSFTPReads
+}
+
+func (m *muteSFTPReads) Fileread(r *sftp.Request) (io.ReaderAt, error) {
+	f, err := m.FileReader.Fileread(r)
+	return muteSFTPFile{f, m}, err
+}
+
+func (f muteSFTPFile) ReadAt(p []byte, off int64) (int, error) {
+	if f.reads.mute.Load() {
+		f.reads.held.Add(1)
+		<-f.reads.gone
+		return 0, io.ErrClosedPipe
+	}
+	return f.ReaderAt.ReadAt(p, off)
+}
+
+// A host that falls silent in the middle of a download keeps neither the request nor the
+// file, whether the client waits or leaves.
+func TestCodeStudioDownloadFromASilentSSHHost(t *testing.T) {
+	for _, leaves := range []bool{false, true} {
+		t.Run(map[bool]string{false: "the client waits", true: "the client leaves"}[leaves], func(t *testing.T) {
+			f, b := newSilentSSHTest(t, 300*time.Millisecond)
+			reads := &muteSFTPReads{mute: &f.mute, gone: make(chan struct{})}
+			files := &countingFiles{FileReader: reads}
+			lists := f.files
+			f.files = func(inner sftp.Handlers) sftp.Handlers {
+				inner = lists(inner)
+				reads.FileReader, inner.FileGet = inner.FileGet, files
+				return inner
+			}
+			b.pool.closeAll()
+			b.pool = newCodeStudioSSHPool(f.testDial(t), b.pool.logger)
+			b.pool.patience = 300 * time.Millisecond
+			t.Cleanup(b.pool.closeAll)
+			c, err := b.pool.get(t.Context(), "dev1", "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			go func() { <-c.done; close(reads.gone) }()
+			big, err := c.sftpClient.Create(b.root + "/big.bin")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := big.Write(make([]byte, 2*codeStudioSFTPReadAhead)); err != nil {
+				t.Fatal(err)
+			}
+			_ = big.Close()
+
+			ctx, leave := context.WithCancel(t.Context())
+			defer leave()
+			file, err := b.OpenDownload(ctx, "/workspace/big.bin")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := io.ReadFull(file.Content, make([]byte, 100)); err != nil {
+				t.Fatal(err)
+			}
+			f.mute.Store(true)
+			want, limit := errCodeStudioSSHSilent, 5*time.Second
+			if leaves {
+				want, limit = context.Canceled, time.Second
+				go func() {
+					for reads.held.Load() == 0 && ctx.Err() == nil {
+						time.Sleep(time.Millisecond)
+					}
+					leave()
+				}()
+			}
+			began := time.Now()
+			_, err = io.Copy(io.Discard, file.Content)
+			_ = file.Close()
+			if took := time.Since(began); !errors.Is(err, want) || took > limit || reads.held.Load() == 0 {
+				t.Fatalf("the download ended after %s with %v, %d reads waited", took, err, reads.held.Load())
+			}
+			waitCodeStudioLSP(t, "the end of the connection", func() bool { return files.open.Load() == 0 && sshTestGoroutines() == 0 })
+			if files.opened.Load() != 1 {
+				t.Fatalf("%d files opened", files.opened.Load())
+			}
+		})
+	}
+}
