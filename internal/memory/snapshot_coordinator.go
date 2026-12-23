@@ -399,6 +399,11 @@ func CaptureMemorySnapshots(ctx context.Context, cfg *config.Config, destination
 		if err != nil {
 			return fmt.Errorf("copy pinned memory snapshot %s: %w", source.name, err)
 		}
+		if source.name == "knowledge_graph.sqlite" {
+			if err := dropSnapshotVectorCache(ctx, dst); err != nil {
+				return fmt.Errorf("drop vector cache from memory snapshot: %w", err)
+			}
+		}
 		check, err := sql.Open("sqlite", snapshotSQLiteURI(dst, "mode=ro&immutable=1"))
 		if err != nil {
 			return err
@@ -411,4 +416,44 @@ func CaptureMemorySnapshots(ctx context.Context, cfg *config.Config, destination
 		}
 	}
 	return nil
+}
+
+// dropSnapshotVectorCache empties the derived semantic vectors in a graph COPY,
+// so that snapshots do not grow with them or keep those of facts deleted later.
+func dropSnapshotVectorCache(ctx context.Context, path string) error {
+	db, err := sql.Open("sqlite", snapshotSQLiteURI(path, "mode=rw"))
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+	var tables []string
+	for _, table := range []string{"kg_node_vectors", "kg_edge_vectors"} {
+		var exists bool
+		if err := db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name=?)`, table).Scan(&exists); err != nil {
+			return err
+		}
+		if exists {
+			tables = append(tables, table)
+		}
+	}
+	if len(tables) == 0 {
+		return nil
+	}
+	// Leaving WAL keeps the copy a single file and fails loudly if it cannot.
+	var mode string
+	if err := db.QueryRowContext(ctx, `PRAGMA journal_mode=DELETE`).Scan(&mode); err != nil {
+		return err
+	}
+	if mode != "delete" {
+		return fmt.Errorf("snapshot journal mode stayed %q", mode)
+	}
+	for _, table := range tables {
+		if _, err := db.ExecContext(ctx, `DELETE FROM `+table); err != nil {
+			return err
+		}
+	}
+	// Free pages would otherwise keep the old vector bytes.
+	_, err = db.ExecContext(ctx, `VACUUM`)
+	return err
 }

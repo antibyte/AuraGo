@@ -220,7 +220,7 @@ longer than the waits below (450 ms for a window, 2500 ms for a spoken line).
   the vm sandbox have foreign prototypes, so compare them after `JSON.parse(JSON.stringify(value))`.
 - A change to a shared registration file also needs the tests of the other apps that read it as text: run
   `go test ./ui -run "(?i)(Registration|I18n|Materials|LineBudget|IconSize|BuiltinApp|StartMenu|Unkernel|Bundle|Shell)" -count=1`.
-- Before editing an existing function, run the GitNexus impact check that the root `CLAUDE.md` requires.
+- Before editing a function, check its callers with `graft callers <symbol>` and confirm the affected modules in the source.
 - New `AGENTS.md` files and everything under `docs/` are git-ignored: `git add -f <path>`, then `git ls-files <path>`.
 
 ## Verification
