@@ -150,7 +150,12 @@ def inside(M, G, q):
     """Room: inlaid floor with the lift pit, gallery, guards, shaft and pendant lamps."""
     a = W + .1; hole = (2.4, 1.4, 5.6, 4.6)
     for x0, z0, x1, z1 in ((-a, -a, a, hole[1]), (-a, hole[1], hole[0], hole[3]), (hole[2], hole[1], a, hole[3]), (-a, hole[3], a, a)): M.grid(np.array([[(x0, F, z1), (x1, F, z1)], [(x0, F, z0), (x1, F, z0)]]), 'paving', np.array([[(x0, z1), (x1, z1)], [(x0, z0), (x1, z0)]]))
-    M.box((0, .07, 0), (2 * a + .5, .17, 2 * a + .5), 'stone'); M.box((4, -.02, 3), (3.2, .04, 3.2), 'dark')
+    b = a + .25   # base slab round the pit, which keeps its depth when the lift is up
+    for x0, z0, x1, z1 in ((-b, -b, b, hole[1]), (-b, hole[1], hole[0], hole[3]), (hole[2], hole[1], b, hole[3]), (-b, hole[3], b, b)): M.box(((x0 + x1) / 2, .07, (z0 + z1) / 2), (x1 - x0, .17, z1 - z0), 'stone')
+    M.box((4, .01, 3), (3.2, .04, 3.2), 'dark')
+    if q < 2:   # what the raised lift leaves behind: guide beams, buffers and a ring of light
+        for d in (-.75, .75): M.box((4 + d, .045, 3), (.10, .05, 3.1), 'bronze'); M.box((4, .040, 3 + d), (3.1, .04, .10), 'bronze')
+        M.revolve([(1.20, .032), (1.20, .058), (1.12, .058), (1.12, .032)], 'aqua', N(q, 56, 28, 14), at=(4, 0, 3)); M.revolve([(.34, .03), (.34, .09), (.22, .10), (.22, .055), (0, .055)], 'bronze', N(q, 28, 16, 8), at=(4, 0, 3))
     if q < 2:  # compass inlay under the skylight, a bronze frame round the pit
         for r, w_ in ((1.75, .05), (1.25, .03)): M.revolve([(r + w_, F + .004), (r, F + .006)], 'bronze', N(q, 64, 32, 16), at=(-.6, 0, -2.6))
         for i in range(8):
@@ -159,6 +164,7 @@ def inside(M, G, q):
     # gallery slab with a rounded, lit nose
     y = U; z = np.array([W, .3, .06, -.02, -.02, .05, .3, W]); h = np.array([y - .32, y - .32, y - .29, y - .22, y - .06, y, y, y]); G0 = np.array([[(-W + .05, b, a_), (2.4, b, a_)] for a_, b in zip(z, h)]); M.grid(G0, 'plaster', smooth_=False, mats=lambda i, j: ('wood', 'warm', 'stone', 'bronze', 'stone', 'paving', 'paving')[i], flip=True)
     M.grid(np.array([[(2.4, b, a_) for a_, b in zip(z[:4], h[:4])], [(2.4, b, a_) for a_, b in zip(z[:3:-1], h[:3:-1])]]), 'stone', smooth_=False);
+    M.box((2.435, U - .035, 3), (.09, .07, 2.94), 'bronze')   # threshold: closes the joint to the lift deck
     for path in ([(-W + .12, 0.06), (2.34, 0.06), (2.34, 1.36)], [(2.34, 4.64), (2.34, W - .3)]):
         P = np.array([(a_, U, b) for a_, b in path], float); M.tube(P + [0, 1.04, 0], .036, 'bronze', N(q, 8, 6, 4), caps=True)
         for p0, p1 in zip(P[:-1], P[1:]):
@@ -231,6 +237,6 @@ for q in (0,) if LOOK else (0, 1, 2):
         built = []
         for part, (P, pivot) in make(q).items(): o = P.build(part); o.name = part; built.append(o)
         if LOOK:
-            for o in built: o.location = V(np.array((4, F, 3) if name.endswith('lift') else (0, F, -W + .34 - .02)))
+            for o in built: o.location = V(np.array((4, F + float(os.environ.get('LIFT', 0)), 3) if name.endswith('lift') else (0, F, -W + .34 - .02)))
         else: write(name, built, q, ground=None, distance=2)
-if LOOK: preview(f'{OUT}/pavilion', [('sea', (13, 3.2, 21), (0, 4.6, 0), 30), ('street', (-9, 2.0, -17), (0, 4.4, 0), 27), ('air', (15, 17, 16), (0, 5, 0), 32), ('room', (-4.6, 1.9, -4.9), (3.2, 3.6, 3.5), 17), ('gallery', (-5, 5.9, 4.9), (2.5, 5.0, -3.5), 17)], size=(1300, 860), samples=32)
+if LOOK: preview(f'{OUT}/pavilion', [('sea', (13, 3.2, 21), (0, 4.6, 0), 30), ('street', (-9, 2.0, -17), (0, 4.4, 0), 27), ('air', (15, 17, 16), (0, 5, 0), 32), ('room', (-4.6, 1.9, -4.9), (3.2, 3.6, 3.5), 17), ('gallery', (-5, 5.9, 4.9), (2.5, 5.0, -3.5), 17), ('pit', (1.0, 1.8, 0.2), (4, .1, 3), 24), ('sill', (.6, 5.8, 3), (3.2, 4.1, 3), 28)], size=(1300, 860), samples=32)

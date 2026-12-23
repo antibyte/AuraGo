@@ -30,19 +30,58 @@ def archive_shelf(K, q):
     m = K['structure']; k = m.mark(); stack(m, q, L=2.34, D=.92, H=3.36, seed=7, cells=2); m.move(k, lambda v: np.stack([v[:, 2], v[:, 1], -v[:, 0]], -1))
 
 
-def island_model(q, R):
-    """The island itself as a table relief: heights from the runtime's height field, cut out at the water line."""
-    h = np.fromfile(LAND, '<u2').reshape(1024, 1024) / 65535 * 190 - 40; n, a = N(q, 46, 24, 10), N(q, 120, 60, 26); w = np.linspace(0, TAU, a, endpoint=False); c = (0, -28); reach = 175
-    def sample(x, z): u, v = (x + 320) / .625, (z + 40 + 320) / .625; i, j = np.clip(v.astype(int), 0, 1022), np.clip(u.astype(int), 0, 1022); f, g = v - i, u - j; return h[i, j] * (1 - f) * (1 - g) + h[i, j + 1] * (1 - f) * g + h[i + 1, j] * f * (1 - g) + h[i + 1, j + 1] * f * g
-    r = np.linspace(0, 1, n)[:, None] * reach; X, Z = c[0] + r * np.sin(w), c[1] + r * np.cos(w); return X * R / reach, sample(X, Z) * R / reach, (Z - c[1]) * R / reach
+MODEL = 1.04 / 175   # table metres per metre of land; the table's middle is (0, -28) in the island's world space
+
+
+def land():
+    """Heights of the runtime's own height field at table points (x, z), in table metres above the water."""
+    h = np.fromfile(LAND, '<u2').reshape(1024, 1024) / 65535 * 190 - 40
+    k = np.exp(-.5 * (np.arange(-14, 15) / 4.6) ** 2); k /= k.sum()   # eased by 3 m, a cell of the model: walls would come out as saw teeth
+    for axis in (0, 1): h = np.apply_along_axis(lambda v: np.convolve(np.pad(v, 14, 'edge'), k, 'valid'), axis, h)
+    def at(x, z):
+        u, v = (np.asarray(x) / MODEL + 320) / .625, (np.asarray(z) / MODEL - 28 + 360) / .625; i, j = np.clip(v.astype(int), 0, 1022), np.clip(u.astype(int), 0, 1022); f, g = v - i, u - j
+        return (h[i, j] * (1 - f) * (1 - g) + h[i, j + 1] * (1 - f) * g + h[i + 1, j] * f * (1 - g) + h[i + 1, j + 1] * f * g) * MODEL
+    return at
+
+
+def contours(at, level, R, n):
+    """Lines of one height inside the table's circle (marching squares, linked and eased); (points, closed) in the plane."""
+    g = np.linspace(-R, R, n); H = at(*np.meshgrid(g, g)) - level; H[H == 0] = 1e-9; links = {}
+    edge = lambda i, j, k: ('h', i + (k == 2), j) if k in (0, 2) else ('v', i, j + (k == 1))
+    for i, j in np.argwhere((np.sign(H[:-1, :-1]) != np.sign(H[:-1, 1:])) | (np.sign(H[:-1, :-1]) != np.sign(H[1:, :-1])) | (np.sign(H[1:, 1:]) != np.sign(H[:-1, 1:])) | (np.sign(H[1:, 1:]) != np.sign(H[1:, :-1]))):
+        c = [H[i, j] > 0, H[i, j + 1] > 0, H[i + 1, j + 1] > 0, H[i + 1, j] > 0]; cut = [k for k in range(4) if c[k] != c[(k + 1) % 4]]
+        for a, b in ((0, 1),) if len(cut) == 2 else ((0, 1), (2, 3)): a, b = edge(i, j, cut[a]), edge(i, j, cut[b]); links.setdefault(a, []).append(b); links.setdefault(b, []).append(a)
+    def spot(e):
+        k, i, j = e; a, b = H[i, j], H[i, j + 1] if k == 'h' else H[i + 1, j]; t = a / (a - b); return (g[j] + (g[1] - g[0]) * t, g[i]) if k == 'h' else (g[j], g[i] + (g[1] - g[0]) * t)
+    todo = set(links); out = []
+    for start in sorted(todo, key=lambda e: (len(links[e]), e)):   # open lines first, from their ends
+        if start not in todo: continue
+        line = [start]; todo.discard(start)
+        while (step := next((e for e in links[line[-1]] if e in todo), None)): line.append(step); todo.discard(step)
+        P = np.array([spot(e) for e in line]); closed = len(line) > 8 and line[0] in links[line[-1]]
+        for _ in range(3): Q = (np.roll(P, 1, 0) + 2 * P + np.roll(P, -1, 0)) / 4; P = Q if closed else np.concatenate([P[:1], Q[1:-1], P[-1:]])
+        P = P[::2] if len(P) > 12 else P; keep = np.hypot(*P.T) < R * .985
+        if len(P) > 5 and keep.all(): out.append((P, closed))
+        elif keep.sum() > 5: cuts = np.flatnonzero(np.diff(keep.astype(int))) + 1; out += [(p, False) for p, k in zip(np.split(P, cuts), np.split(keep, cuts)) if k[0] and len(p) > 5]
+    return out
 
 
 def hologram(K, q):
-    """Round chart table with the island in relief under a slowly turning ring of light (part `display`)."""
+    """Round chart table with a carved model of the island under a slowly turning ring of light (part `display`): limestone
+    relief, inlaid bronze contour lines, a glowing shore, pin-head trees and the city as needles of light."""
     M = K['structure']; lathe(M, [(.62, 0), (.66, .05), (.60, .10), (.40, .22), (.30, .46), (.40, .66), (.88, .78), (1.16, .84), (1.24, .87), (1.26, .91), (1.23, .945), (1.12, .95), (1.10, .915), (0, .915)], q, 'stone', n=(72, 36, 18), mats=['bronze', 'stone', 'stone', 'stone', 'stone', 'stone', 'wood', 'wood', 'bronze', 'bronze', 'bronze', 'bronze', 'water']); ring(M, .775, .88, .012, 'warm', q, n=(64, 32, 16))
-    X, Y, Z = island_model(q, 1.04); y = .915 + np.clip(Y, -.004, None) * 1.15 + np.where(Y > .004, .002, -.004); P = np.stack([X, y, Z], -1); high = lambda i, j: 'stone' if Y[i, j] > .055 or Y[min(i + 1, len(Y) - 1), j] - Y[i, j] < -.018 else 'leaf' if Y[i, j] > .003 else 'lime'; M.grid(P[::-1], 'stone', close_u=True, mats=lambda i, j: high(len(Y) - 2 - i, j))
-    if q < 2:  # the city as tiny needles of light
-        for x, z, t in ((0, -12, .23), (-43, -10, .06), (-37, -53, .06), (35, -10, .10), (51, -10, .12), (43, 36, .03), (-43, 36, .05), (0, 36, .07)): k = 1.04 / 175; M.tube([(x * k, .94, (z + 28) * k), (x * k, .97 + t, (z + 28) * k)], [.010, .003], 'warm', 6)
+    at, R, tall = land(), 1.04, 1.15; up = lambda x, z: .915 + np.maximum(at(x, z), -.004) * tall
+    r = np.linspace(0, R, N(q, 64, 26, 10))[:, None]; w = np.linspace(0, TAU, N(q, 168, 64, 26), endpoint=False); X, Z = r * np.sin(w), r * np.cos(w); Y = at(X, Z)
+    M.grid(np.stack([X, .915 + np.maximum(Y, -.004) * tall - np.where(Y > 0, 0, .004), Z], -1)[::-1], 'lime', close_u=True)
+    if q < 2:
+        for k in range(N(q, 12, 5, 0)):
+            level = k * 12 * MODEL * (1 if q == 0 else 2.4)
+            for P, closed in contours(at, level + .0012, R, N(q, 230, 110, 0)): M.tube(np.stack([P[:, 0], up(*P.T) + .0008, P[:, 1]], -1), .0042 if k == 0 else .0022, 'bronze' if k else 'aqua', N(q, 5, 4, 3), closed=closed, caps=not closed)
+        for x, z, t in ((0, -12, .23), (-43, -10, .06), (-37, -53, .06), (35, -10, .10), (51, -10, .12), (43, 36, .03), (-43, 36, .05), (0, 36, .07)): x, z = x * MODEL, (z + 28) * MODEL; y = float(up(x, z)); M.tube([(x, y - .01, z), (x, y + .03 + t, z)], [.010, .003], 'warm', 6); M.revolve([(.020, y - .01), (.018, y + .006), (0, y + .007)], 'bronze', N(q, 14, 8, 5), at=(x, 0, z))
+    if q == 0:   # pin-head trees on the gentle green slopes, none in the town
+        rnd = np.random.default_rng(11); x, z = rnd.uniform(-R, R, (2, 5200)); e = .008; slope = np.hypot(at(x + e, z) - at(x - e, z), at(x, z + e) - at(x, z - e)) / (2 * e); h = at(x, z) / MODEL; wood = np.sin(x * 11 + 1.3) + np.sin(z * 13 + x * 5) + np.sin((x - z) * 7)
+        town = (np.abs(x / MODEL) < 92) & (z / MODEL - 28 > -72) & (z / MODEL - 28 < 84); ok = (np.hypot(x, z) < R * .95) & (h > 4) & (slope < .62) & ~town & (wood > .1)
+        for a, b in list(zip(x[ok], z[ok]))[:300]: s = rnd.uniform(.007, .013); M.revolve([(0, -s * .3), (s, s * .5), (s * .75, s * 1.25), (0, s * 1.65)], 'leaf', 6, at=(a, float(up(a, b)), b), a0=a * 9, a1=a * 9 + TAU)
     D = K['display']; w = np.linspace(0, TAU, N(q, 96, 48, 24), endpoint=False)
     for r, y_, t, mm in ((1.02, 1.30, .012, 'aqua'), (.80, 1.52, .008, 'warm')): D.tube(np.stack([r * np.sin(w), 0 * w + y_, r * np.cos(w)], -1), t, mm, N(q, 6, 5, 4), closed=True); [pearl(D, (r * math.sin(a), y_, r * math.cos(a)), .030, max(q, 1), mm) for a in np.arange(3) * TAU / 3 + r]
     if q < 2: [D.box((1.02 * math.sin(a), 1.30, 1.02 * math.cos(a)), (.006, .06 if i % 4 == 0 else .03, .012), 'aqua', yaw=a) for i, a in enumerate(np.linspace(0, TAU, N(q, 48, 24, 0), endpoint=False))]

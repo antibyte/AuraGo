@@ -223,7 +223,7 @@ void swSurfaceShade(){
     if(wo>0.0){col+=mix(vec3(swLum(soil.col)),soil.col,0.6)*vec3(1.9,1.75,1.25)*wo;bump+=vec3(soil.n.x,0.0,-soil.n.y)*0.8*wo;rough+=soil.rough*wo;ao+=soil.ao*wo;}
     if(ws>0.0){
       vec3 s=vec3(0.84,0.66,0.38)*pow(sand.col/max(swMean(2.0),vec3(0.02)),vec3(0.95))*mix(0.93,1.07,nMid.r);
-      col+=s*ws;bump+=vec3(sand.n.x,0.0,-sand.n.y)*0.55*ws;rough+=sand.rough*ws;ao+=sand.ao*ws;
+      col+=s*ws;bump+=vec3(sand.n.x,0.0,-sand.n.y)*mix(0.5,0.2,smoothstep(3.0,16.0,dist))*ws;rough+=sand.rough*ws;ao+=sand.ao*ws;
     }
   }
 

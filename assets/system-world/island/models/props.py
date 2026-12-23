@@ -205,6 +205,19 @@ def quay_lantern(K, q):
     [M.tube(curve([(.27 * math.sin(b), 1.30, .27 * math.cos(b)), (.30 * math.sin(b), 1.6, .30 * math.cos(b)), (.26 * math.sin(b), 1.92, .26 * math.cos(b))], 7), .014, 'bronze', N(q, 6, 5, 4)) for b in np.arange(N(q, 8, 6, 4)) * TAU / N(q, 8, 6, 4)]
 
 
+def timetable(M, x, y, z, q):
+    """Hanging departure board, readable from the platform and from the street: the ring line with its stops, two trams below."""
+    M.box((x, y, z), (1.08, .70, .046), 'bronze', bevel=.02); M.box((x, y, z), (1.00, .62, .056), 'visor', bevel=.012)
+    [M.tube([(x + d, y + .33, z), (x + d, 3.12, z)], .012, 'bronze', 6) for d in (-.38, .38)]
+    for f in (-1, 1):
+        at = lambda u, v, w, h, m, d=.030: M.box((x + f * u, y + v, z + f * d), (w, h, .006), m)
+        at(0, .17, .84, .010, 'aqua'); [at(-.42 + .14 * k, .17, .034, .034, 'warm' if k == 2 else 'aqua', .032) for k in range(7)]; [at(-.42 + .14 * k, .115, .07 - .012 * (k % 3), .008, 'aqua') for k in range(7)]; at(-.14, .225, .10, .012, 'warm'); at(0, .05, .84, .003, 'aqua')
+        for v, words, mins in ((-.04, (.07, .13, .05, .10), .030), (-.13, (.11, .06, .12), .058), (-.22, (.08, .09, .05, .06), .058)):
+            at(-.385, v, .044, .044, 'aqua' if v < -.2 else 'warm'); u = -.32
+            for w in words: at(u + w / 2, v, w, .026, 'warm' if v > -.1 else 'aqua'); u += w + .022
+            at(.38 - mins / 2, v, mins, .034, 'warm' if v > -.1 else 'aqua'); at(.405, v - .012, .016, .010, 'aqua')
+
+
 def station(K, q):
     M = K['structure']; o = outline(N(q, 64, 32, 16), 4.5, 2.0, 7); plate(M, o, .30, .30, 'stone', 'paving', 'stone', light=False); e = np.array([p for p in rise(o, .305) if p[2] > 1.0]); M.box((0, .305, 1.72), (8.2, .012, .10), 'bronze')
     # Wing roof: one sheet that rises to the rail side, on two tree-shaped columns at the collider spots.
@@ -213,7 +226,7 @@ def station(K, q):
         base = np.array([sx * 4.0, .3, -1.5]); lathe(M, [(.20, .3), (.20, .38), (.12, .46)], q, 'bronze', (sx * 4.0, 0, -1.5), (20, 12, 7))
         for tx, tz in ((-1.3, 1.1), (-.2, 1.35), (-2.0, -.1), (-1.0, -1.45), (.25, -.2)) if q < 2 else ((-1.3, 1.1), (-1.6, -.6)): t = np.array([sx * (4.0 + tx), 0, tz]); y = 3.30 + .30 * (tz / 2); M.tube(curve([base, base + [0, 1.1, 0], base * [1, 0, 1] + [(t[0] - base[0]) * .25, 2.2, (t[2] - base[2]) * .28], [t[0], y, t[2]]], N(q, 14, 9, 5)), np.linspace(.075, .03, N(q, 14, 9, 5)), 'bronze', N(q, 8, 6, 4))
     P2 = P - [0, .075, 0]; k = b // 2; M.tube(P2[2:-2, k], .022, 'warm', N(q, 6, 5, 4)); m = M.mark(); bench(M, 3.4, .62, q, y0=.30); M.move(m, lambda v: v + [0, 0, -1.30])
-    if q < 2: M.box((2.9, 2.0, -1.42), (1.0, .62, .05), 'dark', bevel=.02); M.box((2.9, 2.0, -1.39), (.84, .05, .012), 'aqua'); M.box((2.78, 1.86, -1.39), (.6, .03, .012), 'warm'); M.box((2.86, 2.14, -1.39), (.76, .03, .012), 'warm'); [M.tube([(x, 2.3, -1.42), (x, 3.12, -1.42)], .012, 'bronze', 5) for x in (2.5, 3.3)]
+    if q < 2: timetable(M, 2.9, 2.0, -1.42, q)
     if q == 0: [Mesh.plant('vine', sx * 4.0, 3.3, -1.45, .8, math.pi) for sx in (-1, 1)]
 
 
