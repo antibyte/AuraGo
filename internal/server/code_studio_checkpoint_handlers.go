@@ -257,9 +257,12 @@ func (h codeStudioHandlers) showCheckpointFile(w http.ResponseWriter, r *http.Re
 			Message: "This file is not part of the checkpoint."})
 		return
 	}
-	f, old := row.file, row.file
-	if source := undo.rows[f.From]; f.Kind == codehistory.FileMoved && source != nil {
-		old = source.file
+	f, old, from := row.file, row.file, ""
+	if f.Kind == codehistory.FileMoved {
+		from = f.From
+		if source := undo.rows[from]; source != nil {
+			old = source.file
+		}
 	}
 	refuse := func(code, message string) {
 		h.writeCheckpointError(w, r, &codeStudioRemoteError{Status: http.StatusConflict, Code: code, Message: message})
@@ -297,7 +300,7 @@ func (h codeStudioHandlers) showCheckpointFile(w http.ResponseWriter, r *http.Re
 		refuse("checkpoint_file_sensitive", "This file can contain secrets. Its content is not shown.")
 		return
 	}
-	writeJSON(w, map[string]any{"status": "ok", "path": path, "from": f.From, "kind": f.Kind, "before": string(before), "after": string(after),
+	writeJSON(w, map[string]any{"status": "ok", "path": path, "from": from, "kind": f.Kind, "before": string(before), "after": string(after),
 		"after_known": f.AfterKnown})
 }
 

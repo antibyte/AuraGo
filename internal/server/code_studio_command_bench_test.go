@@ -29,7 +29,8 @@ type studioCommandBench struct {
 	mu     sync.Mutex
 	links  []net.Conn
 	down   bool
-	cut    func() bool                      // asked before the server gets anything; true ends the connection for good
+	cut    func() bool                      // asked before AuraGo gets an answer; true ends the connection instead
+	short  bool                             // after that, a new connection is possible at once
 	before func(line string) (refused bool) // sees every command first
 }
 
@@ -90,23 +91,23 @@ func (b *studioCommandBench) relay() {
 				}
 				continue
 			}
-			go func() { _, _ = io.Copy(client, host); _ = client.Close() }()
+			go func() { _, _ = io.Copy(host, client); _ = host.Close() }()
 			go func() {
-				defer host.Close()
+				defer client.Close()
 				data := make([]byte, 32<<10)
 				for {
-					n, err := client.Read(data)
+					n, err := host.Read(data)
 					if err != nil {
 						return
 					}
 					b.mu.Lock()
-					cut := b.cut
+					cut, short := b.cut, b.short
 					b.mu.Unlock()
 					if cut != nil && cut() {
-						b.connect(false)
+						b.connect(short)
 						return
 					}
-					if _, err := host.Write(data[:n]); err != nil {
+					if _, err := client.Write(data[:n]); err != nil {
 						return
 					}
 				}

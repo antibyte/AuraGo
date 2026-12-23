@@ -94,11 +94,12 @@ func (u *codeStudioUndo) finish(ctx context.Context, chosen []string, result *co
 	defer cancel()
 	var done, changed []string
 	for _, path := range chosen {
-		if row := u.rows[path]; row.done {
+		row := u.rows[path]
+		if row.done {
 			done = append(done, path)
-			if !row.file.FolderOnly() {
-				changed = append(changed, path)
-			}
+		}
+		if (row.done || row.moved) && !row.file.FolderOnly() {
+			changed = append(changed, path)
 		}
 	}
 	if len(done) > 0 {
@@ -136,13 +137,13 @@ func (u *codeStudioUndo) recordHistory(ctx context.Context, store *codehistory.S
 		switch row := u.rows[path]; {
 		case row.file.Kind == codehistory.FileMoved:
 			failed = errors.Join(failed, store.RenamePath(ctx, u.c.Workspace, path, row.file.From))
-		case !row.before.isFile():
+		case !row.before.isFile() || !row.done: // not done: only moved away
 			failed = errors.Join(failed, store.MarkDeleted(ctx, u.c.Workspace, path))
 		}
 	}
 	for _, path := range paths {
 		row := u.rows[path]
-		if !on || !row.before.isFile() || row.before.SHA == "" {
+		if !on || !row.done || !row.before.isFile() || row.before.SHA == "" {
 			continue
 		}
 		content, err := store.GetBlob(ctx, row.before.SHA)

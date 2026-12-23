@@ -140,7 +140,7 @@ func (r *codeStudioTurnRecorder) recordCommand(changes *codeStudioSnapshotChange
 	r.lose(unreachable)
 	var renamed [][2]string
 	for to, from := range moves {
-		if len(renamed) < codeStudioKeepFiles && before.files[from].isFile() && !before.files[to].Exists {
+		if len(renamed) < codeStudioKeepFiles && before.files[from].isFile() && !before.files[to].Exists && !after.files[from].Exists {
 			renamed = append(renamed, [2]string{from, to})
 		}
 	}
@@ -292,6 +292,7 @@ func parseCodeStudioSnapshot(output string) (*codeStudioSnapshotChanges, error) 
 				return nil, err
 			}
 			look.files[name], c.inodes[i][name] = state, inode
+			c.after.rewritten[name] = i == 1 && c.inodes[0][name] != inode
 		}
 	}
 	c.before.beyond, c.after.beyond = max(0, gone-len(sections[0])), max(0, come-len(sections[1]))
@@ -399,7 +400,7 @@ func parseCodeStudioSnapshotFile(line string) (string, codeStudioFileState, stri
 func (c *codeStudioSnapshotChanges) moves() map[string]string {
 	left := map[string]string{}
 	for name, inode := range c.inodes[0] {
-		if state, ok := c.before.files[name]; ok && !state.isFolder() && !c.after.files[name].Exists {
+		if state, ok := c.before.files[name]; ok && !state.isFolder() && (!c.after.files[name].Exists || c.inodes[1][name] != inode) {
 			left[inode] = name
 		}
 	}

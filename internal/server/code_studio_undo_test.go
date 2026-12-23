@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"aurago/internal/codehistory"
 	"aurago/internal/desktop"
@@ -106,7 +107,9 @@ func TestCodeStudioUndoIsExact(t *testing.T) {
 		{name: "large file moved, then replaced", setup: []func(){put("p/large.bin", large("L"))}, turn: func(ctx context.Context) []error {
 			return []error{svc.MovePath(ctx, "p/large.bin", "p/big.bin", agent), svc.WriteFile(ctx, "p/large.bin", "small", agent)}
 		}, did: []string{"modified p/large.bin", "moved p/large.bin > p/big.bin"}},
-		{name: "two large files swapped", setup: []func(){put("p/a.bin", large("A")), put("p/b.bin", large("B"))}, turn: func(ctx context.Context) []error {
+		{name: "two large files swapped", setup: []func(){put("p/a.bin", large("A")), put("p/b.bin", large("B")), func() {
+			studioMust(t, os.Chtimes(b.path("p/a.bin"), time.Time{}, time.Unix(1700000000, 0))) // see TestCodeStudioUndoOfLookalikes
+		}}, turn: func(ctx context.Context) []error {
 			return []error{svc.MovePath(ctx, "p/a.bin", "p/t", agent), svc.MovePath(ctx, "p/b.bin", "p/a.bin", agent), svc.MovePath(ctx, "p/t", "p/b.bin", agent)}
 		}, did: []string{"modified p/a.bin", "modified p/b.bin"}},
 		{name: "folder replaced by a large file from elsewhere", setup: []func(){put("p/large.bin", large("L")), put("p/a/x.txt", "x")}, turn: func(ctx context.Context) []error {
@@ -159,6 +162,99 @@ func TestCodeStudioUndoIsExact(t *testing.T) {
 				t.Errorf("a second undo did something: %+v", again)
 			}
 		})
+	}
+}
+
+// Large files are known by size and time only. Parts of an unpacked archive can have the
+// same of both. An undo that cannot tell them apart says so and loses nothing.
+func TestCodeStudioUndoOfLookalikes(t *testing.T) {
+	b := newStudioUndoBench(t)
+	svc := b.service()
+	const agent = desktop.SourceAgent
+	a, other := strings.Repeat("A", studioLarge), strings.Repeat("B", studioLarge)
+	move := func(ctx context.Context, from, to string) { studioMust(t, svc.MovePath(ctx, from, to, agent)) }
+	files := func() [3]string { return [3]string{b.read("a.bin"), b.read("b.bin"), b.read("t")} }
+	begin := func() (context.Context, *codeStudioTurn) {
+		_ = os.Remove(b.path("t"))
+		b.put("a.bin", a, 0o644)
+		b.put("b.bin", other, 0o644)
+		for _, name := range []string{"a.bin", "b.bin"} {
+			studioMust(t, os.Chtimes(b.path(name), time.Time{}, time.Unix(1700000000, 0)))
+		}
+		return b.begin()
+	}
+	restorable := func(c studioCheckpoint) map[string]bool {
+		found := map[string]bool{}
+		for _, f := range c.Files {
+			found[strings.TrimPrefix(f.Path, "/workspace/")] = f.Restorable
+		}
+		return found
+	}
+
+	ctx, turn := begin()
+	move(ctx, "a.bin", "t")
+	move(ctx, "b.bin", "a.bin")
+	c := b.end(turn)
+	b.expectKinds(c, "modified a.bin", "deleted b.bin", "moved a.bin > t")
+	if got := restorable(c); !c.Truncated || !reflect.DeepEqual(got, map[string]bool{"a.bin": false, "b.bin": true, "t": false}) {
+		t.Errorf("one took the place of the other: truncated %v, restorable %v", c.Truncated, got)
+	}
+	undone := b.restore(http.StatusOK, c.ID, false)
+	if got := files(); got != [3]string{"gone", other, a} { // the first one stays where the turn has put it
+		t.Errorf("a content is lost, %d %d %d bytes are left", len(got[0]), len(got[1]), len(got[2]))
+	}
+	if !slices.Equal(undone.Restored, []string{"/workspace/b.bin"}) || !reflect.DeepEqual(undone.Failed,
+		[]codeStudioUndoFailure{{"/workspace/a.bin", "checkpoint_content_missing"}, {"/workspace/t", "checkpoint_content_missing"}}) {
+		t.Errorf("undo = %+v", undone)
+	}
+
+	ctx, turn = begin()
+	move(ctx, "a.bin", "t")
+	move(ctx, "b.bin", "a.bin")
+	move(ctx, "t", "b.bin")
+	c = b.end(turn)
+	b.expectKinds(c, "modified a.bin", "modified b.bin")
+	if got := restorable(c); !c.Truncated || got["a.bin"] || got["b.bin"] {
+		t.Errorf("both changed places: truncated %v, restorable %v", c.Truncated, got)
+	}
+	if undone := b.restore(http.StatusOK, c.ID, false); len(undone.Failed) != 2 || files() != [3]string{other, a, "gone"} {
+		t.Errorf("undo = %+v", undone)
+	}
+
+	ctx, turn = begin()
+	move(ctx, "a.bin", "t")
+	move(ctx, "b.bin", "a.bin")
+	move(ctx, "a.bin", "b.bin")
+	move(ctx, "t", "a.bin")
+	b.expectKinds(b.end(turn))
+}
+
+// The agent deletes a large file and moves another one to its place. The second can come
+// back, although the first one is lost.
+func TestCodeStudioUndoOfLostPlace(t *testing.T) {
+	b := newStudioUndoBench(t)
+	svc := b.service()
+	other := strings.Repeat("B", studioLarge+1)
+	b.put("a.bin", strings.Repeat("A", studioLarge), 0o644)
+	b.put("b.bin", other, 0o644)
+	ctx, turn := b.begin()
+	studioMust(t, svc.DeletePath(ctx, "a.bin", desktop.SourceAgent), svc.MovePath(ctx, "b.bin", "a.bin", desktop.SourceAgent))
+	c := b.end(turn)
+	b.expectKinds(c, "modified a.bin", "deleted b.bin")
+	b.put("a.bin", "of the user", 0o644)
+	if refused := b.restore(http.StatusConflict, c.ID, false); !slices.Contains(refused.Conflicts, "/workspace/a.bin") || b.read("a.bin") != "of the user" {
+		t.Fatalf("refused = %+v", refused)
+	}
+
+	b.put("a.bin", strings.Repeat("A", studioLarge), 0o644)
+	ctx, turn = b.begin()
+	b.put("b.bin", other, 0o644)
+	studioMust(t, svc.DeletePath(ctx, "a.bin", desktop.SourceAgent), svc.MovePath(ctx, "b.bin", "a.bin", desktop.SourceAgent))
+	c = b.end(turn)
+	undone := b.restore(http.StatusOK, c.ID, false)
+	if b.read("b.bin") != other || b.read("a.bin") != "gone" || !slices.Equal(undone.Restored, []string{"/workspace/b.bin"}) ||
+		!reflect.DeepEqual(undone.Failed, []codeStudioUndoFailure{{"/workspace/a.bin", "checkpoint_content_missing"}}) {
+		t.Errorf("undo = %+v", undone)
 	}
 }
 

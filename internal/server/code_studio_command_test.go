@@ -36,6 +36,8 @@ func TestCodeStudioUndoOfCommandsIsExact(t *testing.T) {
 		{name: "moved, twice, back and edited", setup: "echo a >a.txt; echo b >b.txt; echo c >c.txt; echo d >d.txt",
 			turn: []string{"mv a.txt a1; mv b.txt b1; mv c.txt c1; mv d.txt d1", "mv a1 a2; mv b1 b.txt; echo more >>c1"},
 			did:  []string{"moved a.txt > a2", "moved c.txt > c1", "moved d.txt > d1"}},
+		{name: "names in upper case", setup: "echo r >readme.md; mkdir d; echo b >d/b.txt", turn: []string{"mv readme.md README.md; mv d/b.txt d/B.txt"},
+			did: []string{"moved readme.md > README.md", "moved d/b.txt > d/B.txt"}},
 		{name: "folder deleted", setup: "mkdir -p a/y a/hollow/in; echo x >a/x.txt; echo z >a/y/z.txt", turn: []string{"rm -r a"},
 			did: []string{"deleted a/", "deleted a/x.txt", "deleted a/y/", "deleted a/y/z.txt", "deleted a/hollow/", "deleted a/hollow/in/"}},
 		{name: "folder moved, one file edited", setup: "mkdir -p a/y; echo x >a/x.txt; echo z >a/y/z.txt", turn: []string{"mv a b", "write b/x.txt edited"},
@@ -44,6 +46,12 @@ func TestCodeStudioUndoOfCommandsIsExact(t *testing.T) {
 			did: []string{"deleted a", "created a/", "created a/y.txt", "deleted b/", "created b", "deleted b/x.txt"}},
 		{name: "large files moved", setup: large + "A >a.bin; " + large + "B >b.bin; echo c >c.txt", turn: []string{"mv a.bin a2.bin; mv b.bin c.txt"},
 			did: []string{"moved a.bin > a2.bin", "deleted b.bin", "modified c.txt"}},
+		{name: "large files change places", setup: large + "A >a.bin; " + large + "B >b.bin; touch -t 200001010000 a.bin", turn: []string{"mv a.bin t; mv b.bin a.bin; mv t b.bin"},
+			did: []string{"modified a.bin", "modified b.bin"}},
+		{name: "large log rotated", setup: large + "L >log; echo old >log.1", turn: []string{"mv log.1 log.2; mv log log.1; echo new >log"},
+			did: []string{"modified log", "modified log.1", "moved log.1 > log.2"}},
+		{name: "permissions of large files", setup: large + "A >a.bin; " + large + "B >b.bin; chmod 640 a.bin b.bin", turn: []string{"chmod 755 a.bin; mv b.bin c.bin; chmod 700 c.bin"},
+			did: []string{"modified a.bin", "moved b.bin > c.bin"}},
 		{name: "links", setup: "echo a >a; ln -s a one; ln -s a two; ln -s /nowhere three; mkdir d", turn: []string{"rm one; ln -sf b two; ln -s d four; rm a; ln -s two a"},
 			did: []string{"deleted one", "modified two", "created four", "modified a"}},
 		{name: "strange names", setup: `mkdir ' sp ace'; echo 1 >' sp ace/it'"'"'s $HOME'; echo 2 >-n; echo 3 >'tab	ü|x'; echo 4 >'[a]*'; echo 5 >'%d'`,
@@ -378,6 +386,12 @@ func TestCodeStudioCommandWithoutSnapshot(t *testing.T) {
 // The connection is lost in the middle of an undo: the answer says exactly what is back,
 // and the rest can be undone later.
 func TestCodeStudioUndoWithLostConnection(t *testing.T) {
+	for name, short := range map[string]bool{"for a moment": true, "for longer": false} {
+		t.Run(name, func(t *testing.T) { testCodeStudioUndoWithLostConnection(t, short) })
+	}
+}
+
+func testCodeStudioUndoWithLostConnection(t *testing.T, short bool) {
 	b := newStudioCommandBench(t)
 	const files = 30
 	b.sh("for i in $(seq 30); do echo before $i >$i.txt; done")
@@ -388,7 +402,8 @@ func TestCodeStudioUndoWithLostConnection(t *testing.T) {
 		t.Fatalf("checkpoint = %+v", c)
 	}
 	b.mu.Lock()
-	b.cut = func() bool { // as soon as some files are back
+	b.short = short
+	b.cut = func() bool { // as soon as some files are back; for the last one, the answer is missing
 		back := 0
 		for i := range files {
 			if content, err := os.ReadFile(b.path(fmt.Sprintf("%d.txt", i+1))); err == nil && strings.HasPrefix(string(content), "before") {
@@ -408,6 +423,9 @@ func TestCodeStudioUndoWithLostConnection(t *testing.T) {
 		}
 	}
 	for _, f := range half.Failed {
+		if !short && f.Code == "ssh_connection_lost" { // nobody can know
+			continue
+		}
 		if got := b.read(strings.TrimPrefix(f.Path, "/workspace/")); !strings.HasPrefix(got, "after") && !strings.HasPrefix(got, "new") {
 			t.Errorf("%s has failed with %s, but has %q", f.Path, f.Code, got)
 		}

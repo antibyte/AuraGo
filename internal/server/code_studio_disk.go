@@ -194,6 +194,9 @@ func (d *codeStudioSFTPDisk) at(path string) (string, error) {
 		return "", err
 	}
 	parent := pathpkg.Dir(target)
+	if target == pathpkg.Clean(d.b.root) {
+		parent = target // what is above it does not matter
+	}
 	d.mu.Lock()
 	err, known := d.confined[parent]
 	d.mu.Unlock()

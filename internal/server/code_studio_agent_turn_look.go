@@ -26,10 +26,14 @@ type codeStudioTurnLook struct {
 	// foreign has the files with a content from before the change that nobody has seen, for
 	// example out of a folder that Git ignores. Deleting such a file could destroy it.
 	foreign map[string]bool
+	// rewritten has the files whose content is another one than before the change. For large
+	// files, size and time do not always tell: those of an unpacked archive are often equal.
+	rewritten map[string]bool
 }
 
 func newCodeStudioTurnLook() *codeStudioTurnLook {
-	return &codeStudioTurnLook{files: map[string]codeStudioFileState{}, unknown: map[string]bool{}, closed: map[string]bool{}, foreign: map[string]bool{}}
+	return &codeStudioTurnLook{files: map[string]codeStudioFileState{}, unknown: map[string]bool{}, closed: map[string]bool{},
+		foreign: map[string]bool{}, rewritten: map[string]bool{}}
 }
 
 func (l *codeStudioTurnLook) add(path string, state codeStudioFileState, err error) {
@@ -64,7 +68,13 @@ func codeStudioTurnChange(path string, before, after *codeStudioTurnLook) (was, 
 		// Something may be lost here. It must not be taken for what was there before.
 		was = codeStudioFileState{Exists: true}
 	}
-	return was, is, known, !known || !is.same(was) || !is.sameMode(was)
+	return was, is, known, !known || !is.same(was) || !is.sameMode(was) || after.rewritten[path] && !is.hashed(was)
+}
+
+// hashed reports whether same compares contents. If not, the files are too large and only
+// their size and time are known.
+func (s codeStudioFileState) hashed(other codeStudioFileState) bool {
+	return !s.isFile() || !other.isFile() || s.SHA != "" && other.SHA != ""
 }
 
 // look looks at the paths of a change. For the second look, before is the first one and

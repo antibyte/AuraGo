@@ -125,10 +125,13 @@ func (b *studioUndoBench) begin() (context.Context, *codeStudioTurn) {
 // end ends a turn and returns its checkpoint.
 func (b *studioUndoBench) end(turn *codeStudioTurn) studioCheckpoint {
 	b.t.Helper()
-	if summary := turn.finish(context.Background()); summary["state"] != codehistory.CheckpointSealed {
-		b.t.Fatalf("the turn ended with %v", summary)
+	summary := turn.finish(context.Background())
+	<-turn.main.sealed // a slow disk can take longer than an answer waits
+	c := b.show(turn.main.id)
+	if c.State != "sealed" || summary["state"] != codehistory.CheckpointSealed && summary["state"] != codehistory.CheckpointOpen {
+		b.t.Fatalf("the turn ended with %v, the checkpoint is %s", summary, c.State)
 	}
-	return b.show(turn.main.id)
+	return c
 }
 
 func (b *studioUndoBench) show(id string) studioCheckpoint {

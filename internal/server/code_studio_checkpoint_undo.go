@@ -45,6 +45,7 @@ type codeStudioUndoRow struct {
 	code  string      // why the row could not be restored
 	mode  fs.FileMode // that a folder gets at the end
 	aside string      // where the undo has put the content of another file that was at the path
+	moved bool        // the undo has moved the file away, because it is the old content of another one
 }
 
 func newCodeStudioUndo(h codeStudioHandlers, c codehistory.Checkpoint) *codeStudioUndo {
@@ -158,7 +159,7 @@ func (u *codeStudioUndo) state(d codeStudioDisk, row *codeStudioUndoRow) (codeSt
 
 // otherCase reports whether the turn only changed upper and lower case in the name.
 func (u *codeStudioUndo) otherCase(f codehistory.CheckpointFile) bool {
-	return f.From != "" && strings.EqualFold(f.From, f.Path) ||
+	return f.From != "" && f.From != f.Path && strings.EqualFold(f.From, f.Path) ||
 		slices.ContainsFunc(u.movedTo[f.Path], func(to string) bool { return strings.EqualFold(to, f.Path) })
 }
 

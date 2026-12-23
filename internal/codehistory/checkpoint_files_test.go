@@ -82,12 +82,32 @@ func TestCheckpointKnowsTheLastCopy(t *testing.T) {
 	if big, small := files["/workspace/big"], files["/workspace/small"]; !big.Restorable || !small.Restorable || small.Kind != FileModified || !small.Carried || c.Truncated {
 		t.Errorf("%+v\n%+v", big, small)
 	}
+	// If both look the same, an undo could not tell what it finds in the old place.
+	before(t, s, id, BeforeFile{Path: "/workspace/part1", Existed: true, Omitted: true, Size: 9 << 20, Carried: true})
+	before(t, s, id, BeforeFile{Path: "/workspace/part2", Existed: true, Omitted: true, Size: 9 << 20, Carried: true})
+	before(t, s, id, BeforeFile{Path: "/workspace/new", From: "/workspace/part1"})
+	after(t, s, id, "/workspace/part1", AfterFile{Exists: true, Omitted: true, Size: 9 << 20, Modified: 5, From: "/workspace/part2", Carried: true})
+	after(t, s, id, "/workspace/part2", AfterFile{})
+	after(t, s, id, "/workspace/new", AfterFile{Exists: true, Omitted: true, Size: 9 << 20, Modified: 5, From: "/workspace/part1", Carried: true})
+	if _, files = checkpointFiles(t, s, id); files["/workspace/part1"].Restorable || files["/workspace/new"].Restorable || !files["/workspace/part2"].Restorable {
+		t.Errorf("%+v", files)
+	}
+	after(t, s, id, "/workspace/part1", AfterFile{Exists: true, Omitted: true, Size: 9 << 20, Modified: 6, From: "/workspace/part2", Carried: true})
+	if _, files = checkpointFiles(t, s, id); !files["/workspace/part1"].Restorable || !files["/workspace/new"].Restorable || !files["/workspace/part2"].Restorable {
+		t.Errorf("%+v", files)
+	}
+	// A large file that only got other permissions has its content itself.
+	before(t, s, id, BeforeFile{Path: "/workspace/run", Existed: true, Omitted: true, Size: 9 << 20, Mode: 0o644, Carried: true})
+	after(t, s, id, "/workspace/run", AfterFile{Exists: true, Omitted: true, Size: 9 << 20, Mode: 0o755, Modified: 5, From: "/workspace/run", Carried: true})
+	if c, files = checkpointFiles(t, s, id); !files["/workspace/run"].Restorable || files["/workspace/run"].Kind != FileModified || c.Truncated || c.FileCount != 6 {
+		t.Errorf("%d files, %+v", c.FileCount, files["/workspace/run"])
+	}
 	// One that was moved to where a folder was counts once, like every other move.
 	before(t, s, id, BeforeFile{Path: "/workspace/x", Existed: true, Content: []byte("x")})
 	after(t, s, id, "/workspace/x", AfterFile{})
 	before(t, s, id, BeforeFile{Path: "/workspace/dir", Existed: true, Type: TypeFolder})
 	after(t, s, id, "/workspace/dir", AfterFile{Exists: true, Content: []byte("x"), From: "/workspace/x", Carried: true})
-	if c, files = checkpointFiles(t, s, id); c.FileCount != 3 || files["/workspace/dir"].Kind != FileMoved || !files["/workspace/dir"].Restorable {
+	if c, files = checkpointFiles(t, s, id); c.FileCount != 7 || files["/workspace/dir"].Kind != FileMoved || !files["/workspace/dir"].Restorable {
 		t.Errorf("%d files, %+v", c.FileCount, files["/workspace/dir"])
 	}
 }

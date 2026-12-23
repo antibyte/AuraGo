@@ -215,7 +215,7 @@ func (s *Store) Checkpoint(ctx context.Context, ws, id string) (Checkpoint, erro
 	}
 	defer rows.Close()
 	c.Files = []CheckpointFile{}
-	carried, recoverable := map[string]bool{}, map[string]bool{} // by the path before the turn
+	carried, recoverable := map[string][]int64{}, map[string]bool{} // by the path before the turn; carried has the times
 	for rows.Next() {
 		var f CheckpointFile
 		var mode, modeAfter uint32
@@ -227,7 +227,7 @@ func (s *Store) Checkpoint(ctx context.Context, ws, id string) (Checkpoint, erro
 		f.Mode, f.ModeAfter = fs.FileMode(mode), fs.FileMode(modeAfter)
 		f.Kind = f.kind()
 		if f.Carried {
-			carried[f.From] = true
+			carried[f.From] = append(carried[f.From], f.ModifiedAfter)
 		}
 		c.Files = append(c.Files, f)
 	}
@@ -236,7 +236,13 @@ func (s *Store) Checkpoint(ctx context.Context, ws, id string) (Checkpoint, erro
 	}
 	for i := range c.Files {
 		if f := &c.Files[i]; f.Existed {
-			f.Restorable = f.BeforeSHA != "" || f.TypeBefore == TypeFolder || carried[f.Path]
+			f.Restorable = f.BeforeSHA != "" || f.TypeBefore == TypeFolder || len(carried[f.Path]) > 0
+			// The old content is somewhere else, and the file that has its place looks the
+			// same. Nobody could tell which of the two an undo finds here.
+			if f.Restorable && f.BeforeSHA == "" && f.TypeBefore == TypeFile && f.Exists && f.TypeAfter == TypeFile && f.SizeBefore == f.SizeAfter &&
+				!(f.Carried && f.From == f.Path) && slices.Contains(carried[f.Path], f.ModifiedAfter) {
+				f.Restorable = false
+			}
 			recoverable[f.Path] = f.Restorable
 		}
 	}

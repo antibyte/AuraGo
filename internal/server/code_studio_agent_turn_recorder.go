@@ -61,8 +61,9 @@ type codeStudioTurnRecorder struct {
 type codeStudioTurnFile struct {
 	before, after codeStudioFileState
 	known         bool   // after is what the turn left behind
-	from          string // where the turn moved the file from
+	from          string // where the turn moved the file from; its own path if only the permissions changed
 	carried       bool   // after still is the content that from had before the turn
+	rewritten     bool   // after is another content than before, whatever size and time say
 	mixed         bool   // it can have work of somebody else, from between two changes of the turn or from elsewhere
 	kept          bool   // before has its content, here or in the store
 	stored        bool   // the store has before
@@ -71,7 +72,17 @@ type codeStudioTurnFile struct {
 }
 
 func (f *codeStudioTurnFile) unchanged() bool {
-	return f.known && !f.mixed && f.before.same(f.after) && f.before.sameMode(f.after)
+	return f.known && !f.mixed && f.sameContent() && f.before.sameMode(f.after)
+}
+
+func (f *codeStudioTurnFile) sameContent() bool {
+	return f.before.same(f.after) && (!f.rewritten || f.before.hashed(f.after))
+}
+
+// alike reports whether the file has another content now, but looks as it did before. The
+// undo could not tell what it finds, so the store does not offer it (codehistory.Checkpoint).
+func (f *codeStudioTurnFile) alike() bool {
+	return f.known && f.before.same(f.after) && !f.sameContent()
 }
 
 type codeStudioTurnBudget struct {
@@ -98,6 +109,9 @@ func (r *codeStudioTurnRecorder) begin(d codeStudioDisk, m desktop.Mutation) fun
 	before := r.look(d, m, nil, nil)
 	return func(d codeStudioDisk, written []byte) {
 		after := r.look(d, m, before, written)
+		if written != nil {
+			after.rewritten[m.Path] = true
+		}
 		moves := map[string]string{}
 		for path := range after.files {
 			if source, ok := codeStudioTurnMoved(m, path); ok {
@@ -117,8 +131,11 @@ func (r *codeStudioTurnRecorder) begin(d codeStudioDisk, m desktop.Mutation) fun
 func (r *codeStudioTurnRecorder) record(before, after *codeStudioTurnLook, moves map[string]string, renamed [][2]string) {
 	paths := codeStudioTurnPaths(before, after)
 	for path, source := range moves {
-		if is := after.files[path]; !is.Exists || is.isFolder() || !before.files[source].Exists || after.files[source].Exists {
+		was, left, is := before.files[source], after.files[source], after.files[path]
+		if !is.Exists || is.isFolder() || !was.Exists || left.Exists && left.same(was) && !after.rewritten[source] {
 			delete(moves, path)
+		} else {
+			after.rewritten[path] = true
 		}
 	}
 	r.recordHistory(paths, before, after, moves, renamed)
@@ -141,42 +158,58 @@ func (r *codeStudioTurnRecorder) record(before, after *codeStudioTurnLook, moves
 		}
 		return
 	}
-	origins := map[string]string{} // where the moved files were before the turn, found before any row changes
+	type origin struct {
+		path  string // where the file was before the turn, empty if the turn created it
+		whole bool   // it still has the content from then
+	}
+	origins := map[string]origin{} // of the moved files, found before any row changes
 	for path, source := range moves {
-		if f := r.files[source]; f != nil && !f.unchanged() && (f.from != "" || !f.before.Exists) {
-			source = f.from // moved for the second time, or created by the turn
-		}
-		if source != path {
-			origins[path] = source
+		origins[path] = origin{source, true}
+		if f := r.files[source]; f != nil && !f.unchanged() {
+			if f.from != "" || !f.before.Exists { // moved for the second time
+				source = f.from
+			}
+			origins[path] = origin{source, f.carried}
 		}
 	}
 	for _, path := range paths {
 		if _, moved := moves[path]; !moved { // first the old places: a file that is only moved refers to them
-			r.noteLocked(path, before, after, "")
+			r.noteLocked(path, before, after)
 		}
 	}
 	for _, path := range paths {
-		if source, moved := moves[path]; moved {
-			r.noteLocked(path, before, after, origins[path])
-			if old, f := r.files[source], r.files[path]; old != nil && old.mixed && f != nil {
-				f.mixed = true // it has the work of somebody else now
+		if _, moved := moves[path]; moved {
+			r.noteLocked(path, before, after)
+			if f, from := r.files[path], origins[path]; f != nil {
+				r.releaseLocked(f)
+				f.from, f.rewritten = from.path, from.path != path || !from.whole
 			}
+		}
+	}
+	for _, path := range paths { // files can have changed places, so all rows have to be there
+		source, moved := moves[path]
+		f, old := r.files[path], r.files[source]
+		if !moved || f == nil {
+			continue
+		}
+		if origins[path].whole {
+			r.carryLocked(path)
+		}
+		if old != nil && old.mixed {
+			f.mixed = true // it has the work of somebody else now
 		}
 	}
 	r.loseLocked(beyond)
 	r.saveLocked()
 }
 
-func (r *codeStudioTurnRecorder) noteLocked(path string, before, after *codeStudioTurnLook, from string) {
+func (r *codeStudioTurnRecorder) noteLocked(path string, before, after *codeStudioTurnLook) {
 	was, is, known, changed := codeStudioTurnChange(path, before, after)
 	if !changed {
 		return
 	}
 	f := r.files[path]
-	if f != nil && f.carried {
-		f.carried = false
-		r.safe[f.from]--
-	}
+	carried := r.releaseLocked(f)
 	if f != nil && !f.unchanged() {
 		if f.known && !f.after.same(was) {
 			f.mixed = true
@@ -198,15 +231,46 @@ func (r *codeStudioTurnRecorder) noteLocked(path string, before, after *codeStud
 		r.files[path] = f
 	}
 	f.after, f.known, f.mixed = is, known, f.mixed || after.foreign[path]
-	if from != "" || known && !is.Exists {
-		f.from = from
-	}
-	if origin := r.files[f.from]; f.from != "" && origin != nil && known && is.same(origin.before) {
-		f.carried = true
-		r.safe[f.from]++
-	}
 	if !f.dirty {
 		f.dirty, r.dirty = true, append(r.dirty, path)
+	}
+	if known && !is.Exists {
+		f.from, f.rewritten = "", false
+		return
+	}
+	permissions := known && is.same(was) && (is.hashed(was) || !after.rewritten[path]) // and nothing else
+	if !permissions {
+		f.rewritten = after.rewritten[path]
+	}
+	switch origin := r.files[f.from]; {
+	case permissions && carried, origin != nil && known && is.isFile() && is.hashed(origin.before) && is.same(origin.before):
+		r.carryLocked(path)
+	case f.from == "" && known && is.isFile() && f.sameContent(): // a large file can get its permissions back
+		f.from = path
+		r.carryLocked(path)
+	}
+}
+
+// releaseLocked takes back what carryLocked has noted and reports whether there was something.
+func (r *codeStudioTurnRecorder) releaseLocked(f *codeStudioTurnFile) bool {
+	if f == nil || !f.carried {
+		return false
+	}
+	f.carried = false
+	r.safe[f.from]--
+	return true
+}
+
+// carryLocked notes that a file has the content that f.from had before the turn, so that
+// this one need not be kept.
+func (r *codeStudioTurnRecorder) carryLocked(path string) {
+	f := r.files[path]
+	if f.carried || !f.known || !f.after.Exists {
+		return
+	}
+	if origin := r.files[f.from]; f.from != "" && origin != nil && f.after.same(origin.before) {
+		f.carried = true
+		r.safe[f.from]++
 	}
 }
 
@@ -426,7 +490,7 @@ func (r *codeStudioTurnRecorder) seal(ctx context.Context, store *codehistory.St
 	r.mu.Lock()
 	lost, truncated := r.lost, r.lost > 0 || r.blind
 	for path, f := range r.files { // such as a large file that the turn moved and then changed
-		if f.before.Exists && !f.before.isFolder() && !f.kept && !f.unchanged() && r.safe[path] == 0 {
+		if f.before.Exists && !f.before.isFolder() && !f.kept && !f.unchanged() && (r.safe[path] == 0 || f.alike()) {
 			truncated = true
 		}
 	}
@@ -463,7 +527,7 @@ func (r *codeStudioTurnRecorder) recordHistory(paths []string, before, after *co
 	}
 	left, moved := map[string]bool{}, map[string]bool{} // files whose history moves along
 	for path, source := range moves {
-		if !before.files[path].Exists {
+		if !before.files[path].Exists && !after.files[source].Exists {
 			left[source], moved[path] = true, true
 		}
 	}

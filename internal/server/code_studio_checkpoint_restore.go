@@ -49,13 +49,21 @@ func (u *codeStudioUndo) run(ctx context.Context, paths []string, force bool) (c
 	}
 	restorable := slices.DeleteFunc(slices.Clone(chosen), func(path string) bool { return !u.rows[path].file.Restorable })
 	if len(restorable) > 0 {
-		if err := u.look(ctx, restorable...); err != nil {
+		touched := slices.Clone(restorable) // also files that cannot come back themselves, but have the content of others
+		for _, path := range restorable {
+			for _, holder := range u.sources(u.rows[path]) {
+				if !slices.Contains(touched, holder) {
+					touched = append(touched, holder)
+				}
+			}
+		}
+		if err := u.look(ctx, touched...); err != nil {
 			return result, err
 		}
 		if err := u.open(ctx); err != nil {
 			return result, err
 		}
-		if conflicts := u.conflicts(restorable); len(conflicts) > 0 {
+		if conflicts := u.conflicts(touched); len(conflicts) > 0 {
 			result.kept, result.notKept = u.keep(ctx, conflicts)
 			if !force {
 				result.conflicts = conflicts
@@ -63,6 +71,9 @@ func (u *codeStudioUndo) run(ctx context.Context, paths []string, force bool) (c
 			}
 		}
 		u.restore(ctx, restorable)
+		if u.stopped.Load() {
+			u.lookAgain(ctx, restorable)
+		}
 	}
 	u.report(chosen, paths == nil, &result)
 	u.finish(ctx, chosen, &result)
@@ -146,6 +157,34 @@ func (u *codeStudioUndo) restore(ctx context.Context, paths []string) {
 	}
 }
 
+// lookAgain settles what became of the last steps before the connection was lost: they can
+// have been done although the answer is missing. If the workspace does not answer now
+// either, the files keep the code of the lost connection.
+func (u *codeStudioUndo) lookAgain(ctx context.Context, paths []string) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), codeStudioUndoNoteTimeout)
+	defer cancel()
+	for _, path := range paths {
+		row := u.rows[path]
+		if row.aside != "" && !row.done {
+			_ = u.change(ctx, func(d codeStudioDisk) error { return d.Rename(row.aside, codeStudioRelativePath(path)) })
+		}
+	}
+	unsure := slices.DeleteFunc(slices.Clone(paths), func(path string) bool {
+		row := u.rows[path]
+		return row.done || row.code == "" || row.mode != 0 // also the skipped ones: their file can have moved back
+	})
+	if len(unsure) == 0 || u.look(ctx, unsure...) != nil {
+		return
+	}
+	for _, path := range unsure {
+		row := u.rows[path]
+		wanted := u.wantedMode(row, row.now.Mode)
+		if row.failed == nil && row.now.same(row.before) && (wanted == 0 || wanted == row.now.Mode) {
+			row.done, row.code = true, ""
+		}
+	}
+}
+
 // placeTaken reports whether the turn put a file where a folder was or the other way
 // round, at the path or above it.
 func (u *codeStudioUndo) placeTaken(path string) bool {
@@ -161,7 +200,7 @@ func (u *codeStudioUndo) placeTaken(path string) bool {
 // even tried.
 func (u *codeStudioUndo) step(ctx context.Context, row *codeStudioUndoRow, run func(context.Context, *codeStudioUndoRow) error) {
 	if u.stopped.Load() {
-		row.code = "skipped"
+		row.done, row.code = false, "skipped"
 		return
 	}
 	err := run(ctx, row)
@@ -193,6 +232,9 @@ func (u *codeStudioUndo) expect(d codeStudioDisk, row *codeStudioUndoRow) error 
 
 func (u *codeStudioUndo) createFolder(ctx context.Context, row *codeStudioUndoRow) error {
 	if row.now.isFolder() {
+		if mode := row.before.Mode; mode != 0 && mode|0o700 != mode && row.now.Mode == mode|0o700 {
+			row.mode = mode // an undo that was interrupted has left it like this
+		}
 		row.done = true
 		return nil
 	}
@@ -307,15 +349,22 @@ func (u *codeStudioUndo) restoreFile(ctx context.Context, row *codeStudioUndoRow
 	return u.setMode(ctx, row, mode)
 }
 
-// setMode takes back what the turn changed about the permissions, and only that. now is
-// what the file has.
-func (u *codeStudioUndo) setMode(ctx context.Context, row *codeStudioUndoRow, now fs.FileMode) error {
-	if row.before.Mode == 0 || row.after.Mode == 0 || now == 0 {
-		return nil
+// wantedMode takes back what the turn changed about the permissions, and only that. now is
+// what the file has. 0 means that nobody knows.
+func (u *codeStudioUndo) wantedMode(row *codeStudioUndoRow, now fs.FileMode) fs.FileMode {
+	switch {
+	case row.file.AfterKnown && !row.after.isFile(): // it was gone, so all of it comes from before
+		return row.before.Mode
+	case row.before.Mode == 0 || row.after.Mode == 0 || now == 0:
+		return 0
 	}
 	changed := row.before.Mode ^ row.after.Mode
-	mode := now&^changed | row.before.Mode&changed
-	if mode == now {
+	return now&^changed | row.before.Mode&changed
+}
+
+func (u *codeStudioUndo) setMode(ctx context.Context, row *codeStudioUndoRow, now fs.FileMode) error {
+	mode := u.wantedMode(row, now)
+	if mode == 0 || mode == now {
 		return nil
 	}
 	return u.change(ctx, func(d codeStudioDisk) error { return d.Chmod(codeStudioRelativePath(row.file.Path), mode) })
@@ -367,7 +416,7 @@ func (u *codeStudioUndo) moveBack(ctx context.Context, row, source *codeStudioUn
 		if row.now = content; source.aside != "" {
 			source.aside = ""
 		} else {
-			source.now, source.done = codeStudioFileState{}, !source.before.Exists
+			source.now, source.done, source.moved = codeStudioFileState{}, !source.before.Exists, true
 		}
 		return nil
 	})

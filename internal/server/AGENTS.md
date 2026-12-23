@@ -766,9 +766,15 @@ Server-owned HTTP and cross-component integration contracts.
   it. With `force` the current content goes to the local history first
   (`code_studio_keep.go`). Contents return through `saveCodeStudioFile`, a file is
   compared again right before it is removed, folders are removed only when
-  empty, and the answer names exactly what is back. The local workspace is
-  undone through the Desktop service and needs no container. Verify
-  `TestCodeStudioUndo*`.
+  empty, and the answer names exactly what is back. After a lost SSH connection
+  the undo looks again; if that fails too, the outcome of a file with an `ssh_*`
+  code is unknown. The local workspace is undone through the Desktop service and
+  needs no container. Verify `TestCodeStudioUndo*`.
+- Files over 2 MiB are not kept in a checkpoint. They come back only by moving, so
+  the recorder follows where their content went (`carried`, `rewritten`). Never
+  take equal size and time for equal content: when an undo could not tell two
+  such files apart, `codehistory.Checkpoint` reports them as not restorable.
+  Verify `TestCodeStudioUndoOfLookalikes`.
 - Code Studio language servers are `gopls`, `typescript-language-server`,
   `pyright-langserver`, `clangd` and `wasbas-lsp` (`codeStudioLSPServerFor`,
   language `wasbas` for `.bas`). The SSH capability probe reports
