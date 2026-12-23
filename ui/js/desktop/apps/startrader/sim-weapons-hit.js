@@ -176,6 +176,8 @@
                 f.attackedBy[attackerId] = sim.t;
                 if (f.firstHitBy[attackerId] === undefined) f.firstHitBy[attackerId] = sim.t;
             }
+        } else if (f.attackedBy[f.killer] === undefined) {
+            f.killer = 0; // whoever only bumped into the ship some time ago does not answer for a later accident
         }
         if (amt > 0) {
             if (t.cloaked) {

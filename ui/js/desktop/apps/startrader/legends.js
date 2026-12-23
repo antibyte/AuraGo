@@ -56,9 +56,9 @@
 
     const TRICKS = Object.freeze({
         kettle: Object.freeze({ AT: [0.7, 0.35], BOYS: 2, MAX: 4, GAP: 4, DIST: 700 }),
-        rustjaw: Object.freeze({ FIRST: 5, EVERY: 9, MIN: 250, MAX: 900, WARN: 1, BURN: 1.6, REST: 2.2, SPEED: { easy: 300, normal: 360, hard: 420 }, BITE: 6 }),
-        sszil: Object.freeze({ FIRST: 4, EVERY: 6, REACH: 900, FAN: 0.42, LIFE: 20, MAX: 12, LEAD: 1.5, TRIGGER: 70, BLAST: 110, BITE: 2.5 }),
-        iikra: Object.freeze({ FIRST: 5, WARN: 2.8, ON: 5, OFF: 10, R: 460, SHIELD: 0.12, ENERGY: 0.1, SLOW: 0.2 }),
+        rustjaw: Object.freeze({ FIRST: 5, EVERY: 8, MIN: 250, MAX: 900, WARN: 1, BURN: 1.6, REST: 2.2, SPEED: { easy: 300, normal: 360, hard: 420 }, BITE: 6 }),
+        sszil: Object.freeze({ FIRST: 4, EVERY: 6, REACH: 900, FAN: 0.42, LIFE: 20, MAX: 12, LEAD: 1.5, TRIGGER: 70, BLAST: 110, BITE: 2 }),
+        iikra: Object.freeze({ FIRST: 5, WARN: 2.8, ON: 5, OFF: 10, R: 460, SHIELD: 0.12, ENERGY: 0.22, SLOW: 0.2 }),
         vesper: Object.freeze({ QUIET: 3, HEAL: 0.03, STEP: 0.2, RUN: 6 }),
         abbot: Object.freeze({ SEEN: 12, STEP: 0.2, GAP: 7, DARK: 5, BEHIND: 400, SPEED: 1.8 })
     });
@@ -678,7 +678,10 @@
         if (sim.t < m.next || d < T.MIN || d > T.MAX || p.cloaked) return;
         // the line is fixed from here on: to where the captain will be if he does nothing
         const when = T.WARN + d / v;
-        m.dir = Math.atan2(p.y + p.vy * when - e.y, p.x + p.vx * when - e.x);
+        const dx = p.x + p.vx * when - e.x;
+        const dy = p.y + p.vy * when - e.y;
+        if (Math.hypot(dx, dy) > v * T.BURN) return; // he would stop short
+        m.dir = Math.atan2(dy, dx);
         m.phase = 'warn';
         m.until = sim.t + T.WARN;
         show(sim, e, 'warn', m.until, { r: v * T.BURN, a: m.dir });
