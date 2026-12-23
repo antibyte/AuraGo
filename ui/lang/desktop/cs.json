@@ -8193,6 +8193,8 @@
   "sysworld.hud.help": "Nápověda",
   "sysworld.hud.quiet": "Tiché rozhraní",
   "sysworld.hud.quiet_hint": "Při rozhlížení se ovládání po chvíli skryje",
+  "sysworld.hud.pad": "Zobrazit tlačítka pohybu",
+  "sysworld.hud.pad_hint": "Pro ty, kdo se pohybují bez klávesnice",
   "sysworld.hud.keys_districts": "/: čtvrti a hledání · Esc: zavřít nebo zpět na přehled",
   "sysworld.hud.keys_photo": "H: fotorežim",
   "sysworld.hud.arrival_terrain": "Zvedáme útesy…",

@@ -8193,6 +8193,8 @@
   "sysworld.hud.help": "Hjælp",
   "sysworld.hud.quiet": "Diskret brugerflade",
   "sysworld.hud.quiet_hint": "Skjuler sig, mens du bare kigger dig omkring",
+  "sysworld.hud.pad": "Vis bevægelsesknapper",
+  "sysworld.hud.pad_hint": "Til dig, der færdes uden tastatur",
   "sysworld.hud.keys_districts": "/: områder og søgning · Esc: luk eller tilbage til oversigten",
   "sysworld.hud.keys_photo": "H: fototilstand",
   "sysworld.hud.arrival_terrain": "Klipperne rejser sig…",

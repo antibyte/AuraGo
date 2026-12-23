@@ -9542,6 +9542,8 @@
   "sysworld.hud.help": "Help",
   "sysworld.hud.quiet": "Quiet interface",
   "sysworld.hud.quiet_hint": "Fades away while you just look around",
+  "sysworld.hud.pad": "Show movement buttons",
+  "sysworld.hud.pad_hint": "For getting around without a keyboard",
   "sysworld.hud.keys_districts": "/: districts and search · Esc: close or back to the overview",
   "sysworld.hud.keys_photo": "H: photo mode",
   "sysworld.hud.arrival_terrain": "Raising the cliffs…",

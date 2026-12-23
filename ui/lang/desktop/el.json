@@ -8193,6 +8193,8 @@
   "sysworld.hud.help": "Βοήθεια",
   "sysworld.hud.quiet": "Διακριτικό περιβάλλον",
   "sysworld.hud.quiet_hint": "Σβήνει όσο απλώς κοιτάς γύρω",
+  "sysworld.hud.pad": "Εμφάνιση κουμπιών κίνησης",
+  "sysworld.hud.pad_hint": "Για όσους μετακινούνται χωρίς πληκτρολόγιο",
   "sysworld.hud.keys_districts": "/: περιοχές και αναζήτηση · Esc: κλείσιμο ή πίσω στην επισκόπηση",
   "sysworld.hud.keys_photo": "H: λειτουργία φωτογραφίας",
   "sysworld.hud.arrival_terrain": "Υψώνονται οι βράχοι…",

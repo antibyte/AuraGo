@@ -8193,6 +8193,8 @@
   "sysworld.hud.help": "ヘルプ",
   "sysworld.hud.quiet": "静かな表示",
   "sysworld.hud.quiet_hint": "眺めている間は自動で消えます",
+  "sysworld.hud.pad": "移動ボタンを表示",
+  "sysworld.hud.pad_hint": "キーボードを使わずに歩き回る人向け",
   "sysworld.hud.keys_districts": "/：エリアと検索 · Esc：閉じる、または全体表示へ",
   "sysworld.hud.keys_photo": "H：フォトモード",
   "sysworld.hud.arrival_terrain": "断崖を築いています…",

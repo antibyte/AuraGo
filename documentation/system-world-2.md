@@ -53,6 +53,13 @@ so it stays usable when the 3D view cannot run.
 - Street mode: W, A, S, D or the arrow keys move; Shift runs faster; Space hops onto the
   walkable floor.
 - E interacts in street mode, for example with a door, a viewer or a lift.
+- With mouse and keyboard the view stays free. A short hint names the keys until you have
+  walked once; the help popover keeps them. The mouse button at the end of the dock locks
+  the mouse for looking around.
+- On touch screens round buttons in the lower corners walk, climb and descend. Without a
+  keyboard, "Show movement buttons" in the help popover keeps them on screen.
+- While flying, one slim line at the compass shows altitude and speed; its key hint leaves after
+  a few seconds.
 - Enterable buildings have interior lobbies. Interiors load when you come near a door.
 - The sky deck of the agent tower is reached by its lift. Viewers on galleries and the
   deck let you look through a scope at a district.

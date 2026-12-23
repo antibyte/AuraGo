@@ -8193,6 +8193,8 @@
   "sysworld.hud.help": "Ayuda",
   "sysworld.hud.quiet": "Interfaz discreta",
   "sysworld.hud.quiet_hint": "Se desvanece mientras solo miras",
+  "sysworld.hud.pad": "Mostrar botones de movimiento",
+  "sysworld.hud.pad_hint": "Para quienes se mueven sin teclado",
   "sysworld.hud.keys_districts": "/: distritos y búsqueda · Esc: cerrar o volver a la vista general",
   "sysworld.hud.keys_photo": "H: modo foto",
   "sysworld.hud.arrival_terrain": "Levantando los acantilados…",

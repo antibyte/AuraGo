@@ -146,6 +146,16 @@
 .sw-tools .sw-btn { min-width: 46px; }
 .sw-tools .sw-btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .sw-tools .sw-btn { position: relative; justify-content: center; }
+/* The mail button that the shell adds looks like its neighbours. */
+.sysworld .sw-tools .vd-button.vd-email-export-button { width: 46px; min-width: 46px; max-width: 46px; height: auto; border: 1px solid transparent; border-radius: calc(var(--sw-cap) - 6px); background: transparent; box-shadow: none; color: inherit; }
+.sysworld .sw-tools .vd-button.vd-email-export-button:hover:not(:disabled) { background: var(--sw-hover); }
+.sysworld .sw-tools .vd-button.vd-email-export-button:focus-visible { outline: 2px solid var(--sw-accent); outline-offset: 2px; }
+.sysworld .sw-tools .vd-button.vd-email-export-button .vd-email-export-icon { width: 20px; height: 20px; }
+/* Mouse look ends the tools while walking. The dock grows to the right only: it shifts back by half the button and
+   its gap, so that no other button moves. */
+.sw-bottom .sw-look { order: 1; display: none; }
+.sysworld[data-mode="street"]:not(.sw-touch) .sw-bottom .sw-look { display: inline-flex; }
+.sysworld[data-mode="street"]:not(.sw-touch) .sw-bottom { translate: calc(-50% + 24px) 0; }
 
 /* Popovers above the dock */
 .sw-pop { position: absolute; bottom: calc(var(--sw-bar-h, 66px) + 24px); left: 50%; translate: -50% 0; width: min(300px, calc(100% - 24px)); max-height: calc(100% - var(--sw-bar-h, 66px) - 100px); overflow: auto; padding: 16px 18px; z-index: 9; animation: sw-rise 240ms var(--sw-ease); }
@@ -235,32 +245,49 @@
 .sw-tour-title { font-family: var(--vd-mat-heading-font, inherit); font-size: 28px; font-weight: 300; line-height: 1.15; color: var(--vd-mat-heading-color, inherit); overflow-wrap: anywhere; }
 .sw-tour-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 14px; font-size: 12px; }
 
-/* Messages, street help, prompts */
+/* Messages, walking aids, prompts */
 .sw-message { position: absolute; top: 84px; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 18px; width: max-content; max-width: min(560px, calc(100% - 24px)); font-size: 12px; z-index: 7; border-color: #e8a04d99; }
 .sw-message .sw-btn:not(.sw-icon-only) { border-color: var(--sw-edge); }
-.sw-street-help { position: absolute; left: 50%; bottom: calc(var(--sw-bar-h, 66px) + 24px); translate: -50% 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 12px; align-items: center; width: max-content; max-width: min(820px, calc(100% - 24px)); padding: 6px 8px 6px 16px; font-size: 11px; border-radius: var(--sw-cap); }
-.sw-movement { display: flex; gap: 4px; }
-.sw-movement .sw-btn { border-color: var(--vd-mat-btn-border, var(--sw-border)); background: var(--vd-mat-btn, transparent); box-shadow: var(--vd-mat-btn-shadow, none); color: var(--vd-mat-btn-text, inherit); width: 38px; padding: 0; touch-action: none; }
-.sysworld.sw-scoping .sw-street-help { display: none; }
-.sysworld.sw-flying .sw-street-help > span:first-child { display: none; }
-.sysworld:not(.sw-flying) .sw-flight-key { display: none; }
+.sysworld .sw-walk-hint { position: absolute; left: 50%; bottom: calc(var(--sw-bar-h, 66px) + 24px); translate: -50% 0; width: max-content; max-width: calc(100% - 24px); padding: 6px 16px; font-size: 11px; text-align: center; border-radius: var(--sw-cap); pointer-events: none; }
+.sysworld .sw-walk-hint.sw-gone { opacity: 0; }
+/* The hint gives way to the interaction prompt and to anything that opens over the street. */
+.sysworld:is(.sw-touch, .sw-pad-on, .sw-scoping, .sw-flying) .sw-walk-hint, .sysworld:has(.sw-interaction:not([hidden]), .sw-world[open]) .sw-walk-hint { visibility: hidden; }
+/* Movement pad for touch, or on request: round translucent buttons with no plate behind them. */
+.sw-pad { position: absolute; bottom: calc(var(--sw-bar-h, 66px) + 24px); display: none; z-index: 6; pointer-events: none; }
+.sw-pad-move { left: 12px; grid-template: repeat(2, 48px) / repeat(3, 48px); gap: 4px; }
+.sw-pad-move .sw-btn:nth-child(1) { grid-area: 1 / 2; }
+.sw-pad-move .sw-btn:nth-child(2) { grid-area: 2 / 1; }
+.sw-pad-move .sw-btn:nth-child(3) { grid-area: 2 / 2; }
+.sw-pad-move .sw-btn:nth-child(4) { grid-area: 2 / 3; }
+.sw-pad-flight { right: 12px; gap: 4px; }
+.sysworld[data-mode="street"]:is(.sw-touch, .sw-pad-on) .sw-pad { display: grid; }
+.sysworld .sw-pad .sw-btn { width: 48px; height: 48px; min-width: 48px; min-height: 48px; padding: 0; border-radius: 50%; border: 1px solid var(--sw-edge); background: color-mix(in srgb, var(--sw-base) 55%, transparent); backdrop-filter: blur(10px); color: var(--sw-text); font-size: 18px; pointer-events: auto; touch-action: none; }
+.sysworld .sw-pad .sw-btn:active { background: var(--sw-soft); }
+.sysworld:not(.sw-flying) .sw-pad .sw-flight-key { display: none; }
+.sysworld[data-mode].sw-scoping .sw-pad, .sysworld[data-mode]:has(.sw-rail.sw-open) .sw-pad-move { display: none; }
 .sysworld.sw-scoping .sw-compass { visibility: hidden; }
-.sw-flight-key[data-sw-action="flight-up"] { margin-left: 8px; }
-.sw-interaction { position: absolute; bottom: calc(var(--sw-bar-h, 66px) + var(--sw-help-h, 0px) + 36px); left: 50%; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 44px; max-width: calc(100% - 32px); padding: 8px 10px 8px 20px; font: inherit; color: var(--sw-text); border-radius: var(--sw-cap); border-color: color-mix(in srgb, var(--sw-accent) 55%, transparent); animation: sw-interaction-in 180ms var(--sw-ease); }
-.sysworld:not([data-mode="street"]) .sw-interaction { bottom: calc(var(--sw-bar-h, 66px) + 36px); }
+.sw-interaction { position: absolute; bottom: calc(var(--sw-bar-h, 66px) + 36px); left: 50%; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 44px; max-width: calc(100% - 32px); padding: 8px 10px 8px 20px; font: inherit; color: var(--sw-text); border-radius: var(--sw-cap); border-color: color-mix(in srgb, var(--sw-accent) 55%, transparent); animation: sw-interaction-in 180ms var(--sw-ease); }
 .sw-interaction kbd { display: grid; place-items: center; flex: 0 0 26px; height: 26px; border: 1px solid var(--vd-mat-btn-border, var(--sw-border)); border-radius: 50%; font-family: inherit; font-size: 11px; font-weight: 600; line-height: 1; color: var(--vd-mat-btn-text, inherit); background: var(--vd-mat-btn, var(--sw-hover)); }
 .sw-interaction:hover { border-color: var(--sw-accent); }
 .sw-world[open] ~ .sw-interaction { display: none; }
 @keyframes sw-interaction-in { from { opacity: 0; transform: translate(-50%, 6px); } to { opacity: 1; transform: translate(-50%, 0); } }
 
-/* Hover pack read-out: never takes pointer input. */
-.sw-flight { position: absolute; left: 24px; bottom: calc(var(--sw-bar-h, 66px) + 34px); display: grid; grid-template-columns: 1fr auto; gap: 6px 22px; align-items: baseline; width: max-content; max-width: min(400px, calc(100% - 48px)); padding: 14px 20px; font-size: 12px; font-variant-numeric: tabular-nums; pointer-events: none; }
-.sw-flight-title { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--sw-quiet-text); }
-.sw-flight-state { min-height: 1.45em; color: var(--sw-quiet-text); text-align: right; }
-.sw-flight-stats { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 30px; }
-.sw-flight-stat { display: inline-flex; gap: 8px; align-items: baseline; }
-.sw-flight-stat strong { font-size: 28px; font-weight: 200; }
-.sw-flight-hint { grid-column: 1 / -1; font-size: 10px; color: var(--sw-quiet-text); }
+/* Read-out of a flight or a boat trip: one slim line at the compass, so that the view stays free. The key hint under it fades
+   after a few seconds. Never takes pointer input. */
+.sw-flight { position: absolute; left: 50%; top: 78px; translate: -50% 0; display: flex; flex-direction: column; align-items: center; width: max-content; max-width: calc(100% - 24px); padding: 5px 16px; border-radius: var(--sw-cap); font-size: 11px; font-variant-numeric: tabular-nums; pointer-events: none; }
+.sw-flight-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.sw-flight-state { color: var(--sw-text); }
+.sw-flight-stats { display: flex; gap: 16px; }
+.sw-flight-stat { display: inline-flex; gap: 6px; align-items: baseline; }
+.sw-flight-stat strong { min-width: 3.6em; font-size: 14px; font-weight: 600; }
+.sw-flight-hint { max-height: 3em; overflow: hidden; color: var(--sw-quiet-text); text-align: center; transition: opacity 500ms var(--sw-ease), max-height 500ms var(--sw-ease); }
+.sw-flight-hint.sw-gone, .sysworld:is(.sw-touch, .sw-pad-on) .sw-flight-hint { max-height: 0; opacity: 0; }
+
+@container (min-width: 761px) {
+    /* climb and descend step aside for a card or the exploration panel */
+    .sysworld:is(.sw-inspecting, :has(.sw-world[open])) .sw-pad-flight { right: 362px; }
+    .sysworld[data-mode="street"]:is(.sw-touch, .sw-pad-on) .sw-place { left: auto; right: 0; top: 82px; bottom: auto; max-width: 280px; padding: 14px 20px 26px 40px; text-align: right; }
+}
 
 /* Photo mode */
 .sysworld.sw-photo :is(.sw-labels, .sw-world, .sw-interaction), .sysworld.sw-photo .sysworld-hud > :not(.sw-fade, .sw-photo-bar) { display: none !important; }
@@ -277,7 +304,7 @@
 .sw-world .sw-world-close { position: absolute; right: 8px; top: 9px; width: 34px; min-height: 34px; padding: 0; }
 .sw-world:not([open]) .sw-world-close { display: none; }
 .sw-motion-status { display: block; width: 100%; color: var(--sw-quiet-text); font-size: 11px; font-weight: 400; }
-.sysworld:has(.sw-street-help:not([hidden])) .sw-world[open] { bottom: calc(var(--sw-bar-h, 66px) + var(--sw-help-h, 44px) + 36px); max-height: calc(100% - var(--sw-bar-h, 66px) - var(--sw-help-h, 44px) - 120px); }
+.sysworld[data-mode="street"] .sw-world[open] { bottom: calc(var(--sw-bar-h, 66px) + 24px); max-height: calc(100% - var(--sw-bar-h, 66px) - 108px); }
 .sysworld:has(.sw-world[open]) .sw-info { display: none; }
 .sw-world-body { padding: 0 16px 16px; }
 .sw-world-body h3 { font-family: var(--vd-mat-heading-font, inherit); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--sw-quiet-text); margin: 18px 0 8px; }
@@ -370,7 +397,7 @@
     position: absolute; inset: 0; z-index: 20; overflow: hidden; container-type: size; pointer-events: auto; color: #fff; background: linear-gradient(180deg, var(--sky-a), var(--sky-b) 28%, var(--sky-c) 48%, var(--sea-a) 53%, var(--sea-b)); transition: opacity 1200ms var(--sw-ease); }
 .sw-arrival[data-time="evening"] { --sky-a: #c39ec8; --sky-b: #f1c3b6; --sky-c: #eec795; --sea-a: #e6cdb2; --sea-b: #4f94a8; --shade: .38; }
 .sw-arrival[data-time="night"] { --sky-a: #1f3259; --sky-b: #2a4069; --sky-c: #314766; --sea-a: #2d4a62; --sea-b: #0e2c47; --shade: .12; }
-.sysworld.sw-arriving :is(.sw-top, .sw-stats, .sw-compass, .sw-rail, .sw-info, .sw-bottom, .sw-pop, .sw-world, .sw-labels, .sw-interaction, .sw-street-help, .sw-tour, .sw-place, .sw-map) { visibility: hidden; transition: none; }
+.sysworld.sw-arriving :is(.sw-top, .sw-stats, .sw-compass, .sw-rail, .sw-info, .sw-bottom, .sw-pop, .sw-world, .sw-labels, .sw-interaction, .sw-walk-hint, .sw-pad, .sw-tour, .sw-place, .sw-map) { visibility: hidden; transition: none; }
 .sw-arrival.sw-done { opacity: 0; pointer-events: none; }
 /* Sized by height and centred, like the camera of the opening flight: a fixed vertical field of view. */
 .sw-arrival-view { position: absolute; top: 0; left: 50%; translate: -50% 0; height: 100%; aspect-ratio: 8 / 3; animation: sw-settle 20s cubic-bezier(.15, .6, .35, 1) both; }
@@ -411,10 +438,12 @@
 
 /* Quiet mode: everything but warnings steps back while the visitor only looks. It stays in the
    accessibility tree; the first pointer or key move brings it back. */
-.sw-top, .sw-stats, .sw-bottom, .sw-info, .sw-world, .sw-street-help, .sw-compass, .sw-tour, .sw-flight, .sw-rail, .sw-labels { transition: opacity 420ms var(--sw-ease); }
-.sysworld.sw-quiet :is(.sw-stats, .sw-bottom, .sw-info, .sw-world, .sw-street-help, .sw-compass, .sw-tour, .sw-flight, .sw-rail, .sw-labels),
+.sw-top, .sw-stats, .sw-bottom, .sw-info, .sw-world, .sw-walk-hint, .sw-pad, .sw-compass, .sw-tour, .sw-flight, .sw-rail, .sw-labels { transition: opacity 420ms var(--sw-ease); }
+.sysworld.sw-quiet :is(.sw-stats, .sw-bottom, .sw-info, .sw-world, .sw-walk-hint, .sw-compass, .sw-tour, .sw-flight, .sw-rail, .sw-labels),
 .sysworld.sw-quiet .sw-top:not([data-state="error"]) { opacity: 0; pointer-events: none; }
 .sysworld.sw-quiet .sw-pin { pointer-events: none; }
+/* The pad stays usable without a first tap to wake it. */
+.sysworld.sw-quiet .sw-pad { opacity: .55; }
 
 .desktop-body[data-animations="false"] .sysworld * { animation: none !important; transition: none !important; }
 .desktop-body[data-animations="false"] .sysworld .sw-place { opacity: 1; }
@@ -423,6 +452,8 @@
     .sw-bottom .sw-btn { min-width: 46px; min-height: 46px; }
     .sw-bottom .sw-modes .sw-btn:not(.active) .sw-btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .sw-bottom .sw-btn { position: relative; justify-content: center; }
+    .sw-bottom .sw-modes .sw-btn.active { padding-top: 3px; padding-bottom: 15px; }
+    .sw-bottom .sw-modes .sw-btn.active .sw-btn-label { position: absolute; bottom: 4px; left: 50%; translate: -50% 0; white-space: nowrap; pointer-events: none; }
     .sw-world:not([open]) { right: 14px; bottom: 16px; }
     .sw-world:not([open]) .sw-world-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .sw-world:not([open]) > summary { padding: 14px 16px; }
@@ -430,11 +461,22 @@
 }
 @container (max-width: 1120px) {
     .sw-compass { top: 82px; }
+    .sw-flight { top: 144px; }
     .sw-message { top: 162px; }
+}
+/* A phone held sideways has no height to spare: the read-out stands beside the compass. */
+@container (min-width: 761px) and (max-width: 1120px) {
+    .sw-flight { left: calc(50% + 130px); top: 95px; translate: none; }
+    .sysworld.sw-flying[data-mode="street"] .sw-place { top: 136px; }
+    .sysworld .sw-pad-flight { right: 84px; grid-auto-flow: column; }
 }
 @container (max-width: 900px) {
     .sw-spark { display: none; }
     .sw-stat { min-width: 0; padding: 7px 10px; }
+}
+/* A narrow desktop window: the dock reaches the lower right corner while walking. */
+@container (min-width: 761px) and (max-width: 900px) {
+    .sysworld[data-mode="street"] .sw-world:not([open]) { top: 180px; bottom: auto; }
 }
 @container (max-width: 760px) {
     .sw-top { top: 8px; left: 8px; max-width: calc(100% - 16px); }
@@ -455,20 +497,28 @@
     .sw-bottom .sw-btn { min-width: 0; width: 42px; min-height: 44px; padding: 4px; border-radius: var(--sw-r); }
     .sw-bottom .sw-modes .sw-btn.active .sw-btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .sw-divider { margin: 8px 1px; }
+    .sw-bottom .sw-modes .sw-btn.active { padding: 4px; }
+    .sysworld .sw-tools .vd-button.vd-email-export-button { width: 42px; min-width: 0; }
+    /* No room to grow here: the place of mouse look is kept in every mode, so that nothing moves. */
+    .sysworld:not(.sw-touch) .sw-bottom .sw-look { display: inline-flex; visibility: hidden; }
+    .sysworld[data-mode="street"]:not(.sw-touch) .sw-bottom .sw-look { visibility: visible; }
+    .sysworld[data-mode="street"]:not(.sw-touch) .sw-bottom { translate: -50% 0; }
+    .sw-pad-move { left: 8px; }
+    .sw-pad-flight { right: 8px; grid-auto-flow: column; }
+    .sysworld[data-mode]:has(.sw-world[open]) .sw-pad { display: none; }
+    .sysworld[data-mode="street"]:is(.sw-touch, .sw-pad-on) .sw-interaction { bottom: calc(var(--sw-bar-h, 60px) + 132px); }
+    .sysworld.sw-flying[data-mode="street"] .sw-place { top: 210px; }
     .sw-world:not([open]) { right: 8px; bottom: calc(var(--sw-bar-h, 60px) + 16px); }
     .sw-world[open] { right: 8px; left: 8px; width: auto; max-width: none; bottom: calc(var(--sw-bar-h, 60px) + 16px); max-height: calc(100% - var(--sw-bar-h, 60px) - 90px); }
     .sysworld:is([data-mode="street"], .sw-inspecting) .sw-world:not([open]) { bottom: auto; top: 114px; }
     .sysworld[data-mode="street"] .sw-world:not([open]) { top: 180px; }
     .sw-compass { --sw-half: 80px; top: 112px; min-height: 48px; }
-    .sw-street-help { bottom: calc(var(--sw-bar-h, 60px) + 16px); padding: 6px; border-radius: var(--sw-r); }
-    .sw-street-help > span:first-child { flex-basis: 100%; text-align: center; }
     .sw-message { top: 118px; }
     .sw-tour { left: 8px; right: 8px; bottom: calc(var(--sw-bar-h, 60px) + 16px); min-width: 0; max-width: none; padding: 10px 16px; }
     .sw-tour-title { font-size: 21px; }
     .sysworld[data-mode="tour"] .sw-world:not([open]) { display: none; }
-    .sw-flight { left: 8px; bottom: calc(var(--sw-bar-h, 60px) + var(--sw-help-h, 100px) + 92px); padding: 8px 14px; }
-    .sw-flight-stat strong { font-size: 18px; }
-    .sw-place { padding: 40px 40px calc(var(--sw-bar-h, 60px) + var(--sw-help-h, 0px) + 30px) 18px; }
+    .sw-flight { top: 172px; }
+    .sw-place { padding: 40px 40px calc(var(--sw-bar-h, 60px) + 30px) 18px; }
     /* In a narrow walking view the bottom belongs to the controls, so the place name is shown under the compass. */
     .sysworld:is([data-mode="street"], [data-mode="tour"]) .sw-place { bottom: auto; top: 148px; right: 0; max-width: none; padding: 26px 60px 26px 18px; }
     .sysworld:is([data-mode="street"], [data-mode="tour"]) .sw-place strong { font-size: 28px; }
@@ -483,6 +533,7 @@
     .sw-bottom { flex-direction: column; width: calc(100% - 16px); gap: 0; }
     .sw-modes, .sw-tools { width: 100%; justify-content: space-between; }
     .sw-bottom .sw-btn { flex: 1; width: auto; }
+    .sysworld .sw-tools .vd-button.vd-email-export-button { flex: 1; width: auto; max-width: none; }
     .sw-divider { width: auto; height: 1px; margin: 2px 8px; }
 }
 /* A small desktop window keeps one top row; the state stays as its dot and for screen readers. */
@@ -496,9 +547,10 @@
     .sw-pop { max-height: calc(100% - var(--sw-bar-h, 60px) - 30px); padding-top: 10px; padding-bottom: 10px; }
     .sw-pop h3 { margin-bottom: 4px; }
     .sw-compass { top: 62px; }
+    .sw-flight { top: 116px; }
 }
 @container (min-width: 2000px) {
-    .sysworld :is(.sw-top, .sw-stats, .sw-compass, .sw-rail, .sw-info, .sw-bottom, .sw-world, .sw-street-help, .sw-tour, .sw-flight, .sw-message, .sw-photo-bar, .sw-pin-chip) { zoom: 1.3; }
+    .sysworld :is(.sw-top, .sw-stats, .sw-compass, .sw-rail, .sw-info, .sw-bottom, .sw-world, .sw-walk-hint, .sw-pad, .sw-tour, .sw-flight, .sw-message, .sw-photo-bar, .sw-pin-chip) { zoom: 1.3; }
 }
 @container (max-width: 420px) {
     .sw-compass { --sw-half: 64px; }
@@ -510,11 +562,7 @@
     .sw-pin::after { position: relative; }
     .sw-pin { min-width: 40px; min-height: 40px; }
     .sw-interaction kbd, .sw-flight-hint { display: none; }
-    .sysworld .sw-street-help > span:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .sysworld .sw-movement .sw-btn { min-width: 44px; min-height: 44px; }
     .sw-world > summary { min-height: 52px; min-width: 52px; }
-    /* The walking pad stays usable without a first tap to wake it. */
-    .sysworld.sw-quiet .sw-street-help { opacity: .55; pointer-events: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
     .sysworld *, .sysworld *::before, .sysworld *::after { transition: none !important; animation: none !important; }

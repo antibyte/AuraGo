@@ -18,7 +18,7 @@
     };
     const SVG = 'http://www.w3.org/2000/svg', SPARK = 60;
     // Panels that pins must not cover.
-    const PANELS = '.sw-top,.sw-stats,.sw-compass,.sw-rail,.sw-info,.sw-bottom,.sw-pop,.sw-world,.sw-tour,.sw-message,.sw-street-help,.sw-flight';
+    const PANELS = '.sw-top,.sw-stats,.sw-compass,.sw-rail,.sw-info,.sw-bottom,.sw-pop,.sw-world,.sw-tour,.sw-message,.sw-walk-hint,.sw-pad-move,.sw-pad-flight,.sw-flight';
     const wrap = angle => (angle + 540) % 360 - 180;
     NS.createHud = function (inst) {
         const L = inst.L, root = inst.root, esc = inst.ctx.esc, kit = NS.hudKit, el = kit.el;
@@ -95,7 +95,7 @@
         let dock = null;
         const quiet = NS.createQuiet(inst, () => dock.pops.open() || !rail.hidden || !inspector.hidden || !!root.querySelector('.sw-world[open]'));
         const overlays = NS.createOverlays(inst, shell, { btn, stateText, format, entity: id => current.find(e => e.id === id) });
-        dock = NS.createDock(inst, shell, { btn, quiet });
+        dock = NS.createDock(inst, shell, { btn, quiet, walk: overlays.walk });
         const places = NS.createPlaces(inst, shell);
         const arrival = NS.createArrival(inst, shell);
         const pinSet = NS.createPins(inst, (id, label) => {
@@ -135,10 +135,8 @@
             const r=root.getBoundingClientRect();bounds={width:r.width,height:r.height};panels=[];
             for(const n of root.querySelectorAll(PANELS)){const b=n.getBoundingClientRect();if(b.width&&b.height)panels.push({l:b.left-r.left,t:b.top-r.top,r:b.right-r.left,b:b.bottom-r.top});}
             // The dock wraps its rows on a phone, so the panels above it follow its measured height.
-            for(const [name,node]of [['--sw-bar-h',dock.node],['--sw-help-h',overlays.help]]){
-                const h=Math.round(node.getBoundingClientRect().height);
-                if(h&&root.style.getPropertyValue(name)!==h+'px')root.style.setProperty(name,h+'px');
-            }
+            const bar=Math.round(dock.node.getBoundingClientRect().height);
+            if(bar&&root.style.getPropertyValue('--sw-bar-h')!==bar+'px')root.style.setProperty('--sw-bar-h',bar+'px');
             map.fit(r.width);
         }
         function observe() {
@@ -285,7 +283,7 @@
             hover(id){if(hovered===id)return;hovered=id;heat();},
             mode(value) {
                 root.dataset.mode=value;
-                map.show(value==='map');labels.hidden=value==='map'||value==='street';overlays.help.hidden=value!=='street';
+                map.show(value==='map');labels.hidden=value==='map'||value==='street';overlays.walk.mode(value);
                 compass.hidden=value!=='street';overlays.tour.hidden=value!=='tour';
                 dock.mode(value);dock.reduced(!!inst.reducedMotion?.());quiet.mode(value);
                 places.reset();
@@ -316,7 +314,8 @@
             step(name){arrival.step(name);},
             cut(){if(!inst.reducedMotion())fade.animate([{opacity:.92},{opacity:0}],{duration:420,easing:'ease-out'});},
             scope(view){overlays.scope(view);quiet.scoping(!!view);},
-            flight(state){overlays.flight(state);quiet.flying(!!state);dock.flying(!!state);},
+            // Taking off clears the view: the district card closes, so that the climb buttons have their corner.
+            flight(state){if(state&&!root.classList.contains('sw-flying'))showInspector(false);overlays.flight(state);quiet.flying(!!state);dock.flying(!!state);},
             progress(loaded,expected){arrival.progress(loaded,expected);},
             photo(on){photoOn=on;root.classList.toggle('sw-photo',on);overlays.photoBar.hidden=!on;dock.photo(on);if(on){openRail(false);places.hide();}},
             quality(value,actual){dock.quality(value,actual);},
@@ -340,7 +339,7 @@
             },
             dispose(){
                 observer?.disconnect();root.removeEventListener('keydown',districtKeys);root.removeEventListener('pointerdown',outside,true);
-                quiet.dispose();dock.dispose();places.dispose();arrival.dispose();shell.remove();labels.remove();
+                quiet.dispose();dock.dispose();overlays.dispose();places.dispose();arrival.dispose();shell.remove();labels.remove();
             },
         };
     };

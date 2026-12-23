@@ -6457,7 +6457,13 @@ registration lives in `internal/desktop/types.go`.
   - `sysworld-hud-map.js` (`NS.createPlanMap`): the WebGL-free SVG plan of the island.
   - `sysworld-hud-views.js` (`NS.views`): rendered pictures, their camera data and the projection of the plan.
   - `sysworld-hud-pins.js` (`NS.createPins`): district pins; panel rectangles come from a ResizeObserver.
-  - `sysworld-hud-overlays.js` (`NS.createOverlays`): telescope, hover read-out, tour card, messages and the photo bar.
+  - `sysworld-hud-overlays.js` (`NS.createOverlays`): telescope, hover read-out, tour card, messages and the photo bar,
+    and the walking aids (`overlays.walk`). Walking with mouse and keyboard keeps the view free: one keys hint without
+    buttons, until the visitor has walked once (`aurago.desktop.sysworld.walked`). The movement pad (four round
+    buttons; climb and descend while flying) shows for `sw-touch` or `sw-pad-on` (help switch,
+    `aurago.desktop.sysworld.pad`). `sw-touch` starts from `pointer: coarse` and follows touch, mouse-on-scene and
+    movement keys. A pad button that gets hidden releases its key. Mouse look is the last dock tool while walking
+    (`.sw-look`); no other dock button may move when it appears. Only `--sw-bar-h` is measured.
   - `sysworld-hud-quiet.js` (`NS.createQuiet`, `NS.createPlaces`): quiet mode and the large place names. The opening
     shot starts quiet (in orbit mode, unless quiet mode is off or the interface has focus or an open panel): the HUD
     applies it while the arrival screen still covers the interface, and `arrival(false)` or any input brings it back.

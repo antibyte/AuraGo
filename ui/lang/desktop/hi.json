@@ -8193,6 +8193,8 @@
   "sysworld.hud.help": "सहायता",
   "sysworld.hud.quiet": "शांत इंटरफ़ेस",
   "sysworld.hud.quiet_hint": "जब आप बस देख रहे हों तो धुंधला हो जाता है",
+  "sysworld.hud.pad": "चलने के बटन दिखाएँ",
+  "sysworld.hud.pad_hint": "बिना कीबोर्ड के घूमने वालों के लिए",
   "sysworld.hud.keys_districts": "/: इलाके और खोज · Esc: बंद करें या अवलोकन पर लौटें",
   "sysworld.hud.keys_photo": "H: फ़ोटो मोड",
   "sysworld.hud.arrival_terrain": "चट्टानें उठ रही हैं…",

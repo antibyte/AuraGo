@@ -8193,6 +8193,8 @@
   "sysworld.hud.help": "Aiuto",
   "sysworld.hud.quiet": "Interfaccia discreta",
   "sysworld.hud.quiet_hint": "Svanisce mentre ti guardi intorno",
+  "sysworld.hud.pad": "Mostra i pulsanti di movimento",
+  "sysworld.hud.pad_hint": "Per chi si muove senza tastiera",
   "sysworld.hud.keys_districts": "/: quartieri e ricerca · Esc: chiudi o torna alla panoramica",
   "sysworld.hud.keys_photo": "H: modalità foto",
   "sysworld.hud.arrival_terrain": "Si innalzano le scogliere…",

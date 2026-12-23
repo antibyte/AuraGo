@@ -8195,6 +8195,8 @@
   "sysworld.hud.help": "Hilfe",
   "sysworld.hud.quiet": "Ruhige Oberfläche",
   "sysworld.hud.quiet_hint": "Blendet sich aus, während du dich nur umschaust",
+  "sysworld.hud.pad": "Bewegungsknöpfe zeigen",
+  "sysworld.hud.pad_hint": "Für alle, die ohne Tastatur unterwegs sind",
   "sysworld.hud.keys_districts": "/: Bezirke und Suche · Esc: schließen oder zurück zur Übersicht",
   "sysworld.hud.keys_photo": "H: Fotomodus",
   "sysworld.hud.arrival_terrain": "Die Klippen wachsen empor…",

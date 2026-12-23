@@ -8193,6 +8193,8 @@
   "sysworld.hud.help": "Hjelp",
   "sysworld.hud.quiet": "Stille grensesnitt",
   "sysworld.hud.quiet_hint": "Toner bort mens du bare ser deg rundt",
+  "sysworld.hud.pad": "Vis bevegelsesknapper",
+  "sysworld.hud.pad_hint": "For deg som ferdes uten tastatur",
   "sysworld.hud.keys_districts": "/: områder og søk · Esc: lukk eller tilbake til oversikten",
   "sysworld.hud.keys_photo": "H: fotomodus",
   "sysworld.hud.arrival_terrain": "Klippene reiser seg…",

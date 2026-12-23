@@ -8193,6 +8193,8 @@
   "sysworld.hud.help": "Hjälp",
   "sysworld.hud.quiet": "Diskret gränssnitt",
   "sysworld.hud.quiet_hint": "Tonar bort medan du bara ser dig omkring",
+  "sysworld.hud.pad": "Visa rörelseknappar",
+  "sysworld.hud.pad_hint": "För dig som tar dig fram utan tangentbord",
   "sysworld.hud.keys_districts": "/: områden och sökning · Esc: stäng eller tillbaka till översikten",
   "sysworld.hud.keys_photo": "H: fotoläge",
   "sysworld.hud.arrival_terrain": "Klipporna reser sig…",

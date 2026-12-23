@@ -8193,6 +8193,8 @@
   "sysworld.hud.help": "Pomoc",
   "sysworld.hud.quiet": "Dyskretny interfejs",
   "sysworld.hud.quiet_hint": "Znika, gdy tylko się rozglądasz",
+  "sysworld.hud.pad": "Pokaż przyciski ruchu",
+  "sysworld.hud.pad_hint": "Dla osób poruszających się bez klawiatury",
   "sysworld.hud.keys_districts": "/: dzielnice i wyszukiwanie · Esc: zamknij lub wróć do przeglądu",
   "sysworld.hud.keys_photo": "H: tryb zdjęć",
   "sysworld.hud.arrival_terrain": "Wznosimy klify…",

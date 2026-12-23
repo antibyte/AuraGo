@@ -8193,6 +8193,8 @@
   "sysworld.hud.help": "Hulp",
   "sysworld.hud.quiet": "Rustige bediening",
   "sysworld.hud.quiet_hint": "Vervaagt terwijl je alleen rondkijkt",
+  "sysworld.hud.pad": "Bewegingsknoppen tonen",
+  "sysworld.hud.pad_hint": "Voor wie zonder toetsenbord op pad is",
   "sysworld.hud.keys_districts": "/: wijken en zoeken · Esc: sluiten of terug naar het overzicht",
   "sysworld.hud.keys_photo": "H: fotomodus",
   "sysworld.hud.arrival_terrain": "De kliffen rijzen op…",
