@@ -79,7 +79,11 @@ func TestDesktopCodeStudioWorkspaceBrowser(t *testing.T) {
 		(await csWait(()=>dialog.querySelector('[data-wsd-host="dev-1"]'),2000)).click();
 		const trust=await csWait(()=>dialog.querySelector('[data-wsd-trust]'),5000);
 		if(!dialog.querySelector('.cs-wsd-trust').textContent.includes('SHA256:fixture'))throw new Error('fingerprint missing');
-		if(document.activeElement!==trust)throw new Error('trust button not focused');
+		// A quick Enter must not trust a key that nobody has read: the keyboard is in the field that compares it.
+		if(document.activeElement!==dialog.querySelector('[data-wsd-compare]'))throw new Error('the comparison is not focused');
+		csKey(document.activeElement,{key:'Enter'});
+		await new Promise(resolve=>setTimeout(resolve,50));
+		if(wsStub.trustCalls)throw new Error('Enter alone trusted the key');
 		trust.click();
 		const embedHost=dialog.querySelector('[data-wsd-embed]');
 		const proj=await csWait(()=>embedHost.querySelector('.vd-file-dialog-row[data-path="/home/dev/proj"]'),5000);

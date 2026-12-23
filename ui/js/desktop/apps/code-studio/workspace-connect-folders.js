@@ -1,20 +1,21 @@
-    // Folders on other computers: the right side of the connect dialog: folder browser, host key cards, opening the folder.
+    // Folders on other computers: the right side of the connect dialog: the connection, the folder browser, the question
+    // about a new key, what went wrong, and opening the folder.
 
     function dialogDestroyEmbed(dialog) {
         const embed = dialog.embed;
         dialog.embed = null;
         dialog.target = '';
         if (embed && embed.handle) { try { embed.handle.destroy(); } catch (_) { /* already gone */ } }
-        const host = dialog.overlay && dialog.overlay.querySelector('[data-wsd-embed]');
+        const host = dialog.part('[data-wsd-embed]');
         if (host) host.replaceChildren();
     }
 
     // The central picker lists through this source; absolute paths, home is the first path the server reports.
     function dialogSource(dialog, deviceId) {
+        const device = dialogDevice(dialog);
         return {
             id: 'ssh-' + deviceId,
-            label: tr('codeStudio.workspacePathLabel', 'Folder path'),
-            icon: '🖥',
+            label: device ? device.name : tr('codeStudio.workspacePathLabel', 'Folder path'),
             rootLabel: '/',
             style: 'absolute',
             get home() { return dialog.home[deviceId] || ''; },
@@ -35,73 +36,69 @@
         dialogDestroyEmbed(dialog);
         dialog.browse = null;
         const device = dialogDevice(dialog);
-        const host = dialog.overlay.querySelector('[data-wsd-embed]');
-        renderDialogBrowser(dialog);
-        renderDialogFooter(dialog);
-        if (!device || !host) return;
         const pickers = window.AuraDesktopFileDialogs;
-        if (!pickers || typeof pickers.embed !== 'function') {
-            dialog.browse = { deviceId: device.id, path: '', hostKey: null, error: { kind: 'other', text: workspaceErrorText('other', { error: 'file picker unavailable' }), retry: null } };
+        if (!device || !pickers || typeof pickers.embed !== 'function') {
+            dialog.browse = { path: '', hostKey: null, error: Object.assign(workspaceTrouble(device ? 'other' : 'device_not_found'), { retry: null }) };
             renderDialogBrowser(dialog);
+            renderDialogFooter(dialog);
             return;
         }
-        const home = dialog.home[device.id] || '';
-        const recent = WS_MODEL.recentRoots(dialog.instance.workspaces || [], device.id).map(root => ({ path: root, label: WS_MODEL.tildePath(root, home) }));
-        const entry = { deviceId: device.id, focus, handle: null };
+        setDialogCheck(dialog, 'checking');
+        renderDialogBrowser(dialog);
+        renderDialogFooter(dialog);
+        const entry = { deviceId: device.id, focus, handle: null, listed: false };
+        const inDialog = callback => runWithInstance(dialog.instance, callback);
         dialog.embed = entry;
-        entry.handle = pickers.embed(host, {
+        entry.handle = pickers.embed(dialog.part('[data-wsd-embed]'), {
             mode: 'select-folder',
             source: dialogSource(dialog, device.id),
             initialPath: rawPath,
             compact: true,
-            recent,
             onChange: info => {
                 if (dialog.embed !== entry) return;
                 if (info && info.failed) {
                     dialog.target = '';
-                    runWithInstance(dialog.instance, () => renderDialogFooter(dialog));
+                    inDialog(() => renderDialogFooter(dialog));
                     return;
                 }
                 entry.listed = true;
-                if (dialog.browse) { dialog.browse = null; runWithInstance(dialog.instance, () => renderDialogBrowser(dialog)); }
                 dialog.target = info && info.target ? String(info.target) : '';
                 dialog.openError = '';
-                runWithInstance(dialog.instance, () => {
+                inDialog(() => {
+                    if (dialog.browse) {
+                        dialog.browse = null;
+                        renderDialogBrowser(dialog);
+                    }
+                    if (!dialog.check || dialog.check.state !== 'ok') setDialogCheck(dialog, 'ok');
                     renderDialogFooter(dialog);
-                    if (entry.focus) { entry.focus = false; dialogFocusFolders(dialog); }
+                    if (dialog.openWhenListed) {
+                        dialog.openWhenListed = false;
+                        dialogOpen(dialog, {});
+                    } else if (entry.focus) {
+                        entry.focus = false;
+                        dialogFocusFolders(dialog);
+                    }
                 });
             },
-            onActivate: () => { if (dialog.embed === entry) runWithInstance(dialog.instance, () => dialogOpen(dialog, {})); },
+            onActivate: () => { if (dialog.embed === entry) inDialog(() => dialogOpen(dialog, {})); },
             onError: (err, path) => {
                 if (dialog.embed !== entry) return true;
                 // A folder error after a successful listing keeps the picker (breadcrumbs, Retry); everything else gets the full card.
-                const kind = WS_MODEL.classifyError(err);
-                if (entry.listed && (kind === 'not_found' || kind === 'not_directory' || kind === 'other')) return false;
-                runWithInstance(dialog.instance, () => dialogEmbedFailed(dialog, err, path));
+                if (entry.listed && ['not_found', 'not_directory', 'other'].includes(WS_MODEL.classifyError(err))) return false;
+                inDialog(() => dialogBrowseFailed(dialog, err, path || '', fingerprint => dialogReload(dialog, path || '', fingerprint)));
                 return true;
             }
         });
     }
 
-    function dialogEmbedFailed(dialog, err, path) {
-        const deviceId = dialog.deviceId;
-        if (!deviceId) return;
-        dialog.target = '';
-        dialog.browse = { deviceId, path: path || '', hostKey: null, error: null };
-        dialogBrowseFailed(dialog, err, path || '', fp => dialogReload(dialog, path || '', fp));
-        renderDialogBrowser(dialog);
-        renderDialogFooter(dialog);
-        const trustButton = dialog.overlay.querySelector('[data-wsd-trust]');
-        if (trustButton) trustButton.focus();
-    }
-
-    // Shows the picker again and lists once more (after Retry or after the host key was trusted).
+    // Shows the picker again and lists once more (after "Try again" or after the key was trusted).
     function dialogReload(dialog, path, fingerprint) {
         const embed = dialog.embed;
         if (!dialog.isOpen() || !embed || !embed.handle) return;
         if (fingerprint) dialog.trusted[dialog.deviceId] = fingerprint;
         dialog.browse = null;
         embed.focus = true;
+        setDialogCheck(dialog, 'checking');
         renderDialogBrowser(dialog);
         renderDialogFooter(dialog);
         const handle = embed.handle;
@@ -109,104 +106,183 @@
         else handle.refresh();
     }
 
+    // Puts a question about the key or the reason of a failure in the place of the folders.
     function dialogBrowseFailed(dialog, err, path, retry) {
-        const kind = WS_MODEL.classifyError(err);
+        if (!dialog.deviceId) return;
+        const kind = workspaceErrorKind(err);
         const device = dialogDevice(dialog);
-        const browse = dialog.browse;
-        if (path) browse.path = path;
-        if (kind === 'unknown_host_key') {
-            const body = err.body || {};
-            browse.hostKey = { host: String(body.host || (device && device.host) || ''), keyType: String(body.key_type || ''), fingerprint: String(body.fingerprint || ''), retry };
-            return;
+        const body = err && err.body || {};
+        const key = { host: String(body.host || (device && device.host) || ''), keyType: String(body.key_type || ''), fingerprint: String(body.fingerprint || ''), retry };
+        dialog.target = '';
+        dialog.openWhenListed = dialog.openWhenListed && kind === 'unknown_host_key';
+        dialog.browse = { path, hostKey: null, error: null };
+        if (kind === 'unknown_host_key' && key.fingerprint) dialog.browse.hostKey = key;
+        else {
+            logWorkspaceError('connection', err);
+            dialog.browse.error = Object.assign(workspaceTrouble(kind, { host: device ? device.name : '', path }), { retry, fingerprint: key.fingerprint });
         }
-        browse.error = {
-            kind,
-            text: workspaceErrorText(kind, { host: device ? WS_MODEL.deviceAddress(device) : '', path: path || browse.path, error: err.message || String(err) }),
-            retry: kind === 'host_key_mismatch' ? null : retry
-        };
+        setDialogCheck(dialog, dialog.browse.hostKey ? 'question' : 'failed');
+        renderDialogBrowser(dialog);
+        renderDialogFooter(dialog);
+        if (dialog.browse.hostKey) focusDialogQuestion(dialog);
     }
+
+    // Asks the computer for its home folder, on the connection that is there or on a new one.
+    async function dialogTest(dialog) {
+        const deviceId = dialog.deviceId;
+        const path = dialog.embed && dialog.embed.handle ? dialog.embed.handle.path : '';
+        if (!deviceId || dialog.check && dialog.check.state === 'checking') return;
+        const started = performance.now();
+        setDialogCheck(dialog, 'checking');
+        try {
+            await apiClient.remoteBrowse(deviceId, '', dialog.trusted[deviceId] || '');
+            if (dialog.isOpen() && dialog.deviceId === deviceId) runWithInstance(dialog.instance, () => setDialogCheck(dialog, 'ok', Math.max(1, Math.round(performance.now() - started))));
+        } catch (err) {
+            if (dialog.isOpen() && dialog.deviceId === deviceId) runWithInstance(dialog.instance, () => dialogBrowseFailed(dialog, err, path, fingerprint => dialogReload(dialog, path, fingerprint)));
+        }
+    }
+
+    function setDialogCheck(dialog, status, ms) {
+        dialog.check = { state: status };
+        const line = dialog.part('[data-wsd-check]');
+        const text = {
+            checking: tr('codeStudio.workspaceStatusConnecting', 'Connecting…'),
+            ok: ms ? tr('codeStudio.workspaceAnswers', 'Answers in {{ms}} ms', { ms }) : tr('codeStudio.workspaceStatusConnected', 'Connected'),
+            question: tr('codeStudio.workspaceCheckKey', 'Compare the key'),
+            failed: tr('codeStudio.workspaceStatusError', 'Connection failed')
+        }[status];
+        setAttribute(line, 'data-cs-tone', { ok: 'success', question: 'warning', failed: 'danger' }[status] || 'muted');
+        line.innerHTML = (status === 'checking' ? '<span class="cs-loader" aria-hidden="true"></span>' : '<span class="cs-dot" data-cs-tone aria-hidden="true"></span>') + `<span>${esc(text)}</span>`;
+        const test = dialog.part('[data-wsd-test]');
+        setAttribute(test, 'aria-disabled', status === 'checking' ? 'true' : null); // dialogTest() asks once at a time
+        test.hidden = !!dialog.browse;
+    }
+
+    /* ---- The key of a new computer ---- */
 
     // Contract: POST /remote/trust stores the key (and pools the connection); the original call is then repeated.
     async function dialogTrust(dialog) {
-        const key = dialog.browse && dialog.browse.hostKey;
-        if (!key || !key.fingerprint || dialog.trusting) return;
-        const deviceId = dialog.deviceId;
         const browse = dialog.browse;
-        dialog.trusting = true;
-        const button = dialog.overlay.querySelector('[data-wsd-trust]');
-        if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); }
+        const key = browse && browse.hostKey;
+        const button = dialog.part('[data-wsd-trust]');
+        if (!key || !button || button.disabled) return;
+        const deviceId = dialog.deviceId;
+        button.disabled = true;
+        button.setAttribute('aria-busy', 'true');
+        keepDialogFocus(dialog);
         try {
             await apiClient.trustRemoteHost(deviceId, key.fingerprint);
         } catch (err) {
-            dialog.trusting = false;
-            if (!dialog.isOpen() || dialog.browse !== browse) return;
-            const kind = WS_MODEL.classifyError(err);
-            const device = dialogDevice(dialog);
-            browse.hostKey = null;
-            browse.error = {
-                kind,
-                text: workspaceErrorText(kind, { host: device ? WS_MODEL.deviceAddress(device) : '', path: browse.path, error: err.message || String(err) }),
-                retry: kind === 'host_key_mismatch' ? null : (fp => dialogReload(dialog, browse.path, fp))
-            };
-            runWithInstance(dialog.instance, () => { renderDialogBrowser(dialog); renderDialogFooter(dialog); });
+            if (dialog.isOpen() && dialog.browse === browse) runWithInstance(dialog.instance, () => dialogBrowseFailed(dialog, err, browse.path, key.retry));
             return;
         }
-        dialog.trusting = false;
         if (!dialog.isOpen() || dialog.browse !== browse) return;
         dialog.trusted[deviceId] = key.fingerprint;
-        key.retry(key.fingerprint);
+        runWithInstance(dialog.instance, () => key.retry(key.fingerprint));
+    }
+
+    function dialogComparison(dialog) {
+        const field = dialog.part('[data-wsd-compare]');
+        const key = dialog.browse && dialog.browse.hostKey;
+        return field && key ? WS_MODEL.compareFingerprint(field.value, key.fingerprint) : '';
+    }
+
+    function renderDialogComparison(dialog) {
+        const result = dialogComparison(dialog);
+        const line = dialog.part('[data-wsd-compare-result]');
+        const [tone, icon, text] = {
+            same: ['success', 'check', tr('codeStudio.workspaceKeySame', 'Both are the same.')],
+            different: ['danger', 'warning', tr('codeStudio.workspaceKeyDifferent', 'They differ. Do not connect before you know why.')],
+            unreadable: ['muted', 'info', tr('codeStudio.workspaceKeyUnreadable', 'There is no whole fingerprint in this text.')]
+        }[result] || ['muted', '', ''];
+        setAttribute(line, 'data-cs-tone', tone);
+        line.innerHTML = text ? csIcon(icon, 14) + `<span>${esc(text)}</span>` : '';
+        dialog.part('[data-wsd-trust]').disabled = result === 'different';
+    }
+
+    // The field for the comparison, not the button: a quick Enter must not trust a key that nobody has read.
+    function focusDialogQuestion(dialog) {
+        const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        dialog.part(coarse ? '[data-wsd-card-title]' : '[data-wsd-compare]').focus();
+    }
+
+    function dialogCommandHTML(command) {
+        const copy = esc(tr('desktop.copy', 'Copy'));
+        return `<span class="cs-wsd-command"><code>${esc(command)}</code><button type="button" class="cs-iconbtn is-small" data-wsd-copy="${esc(command)}" aria-label="${copy}" title="${copy}">${csIcon('copy', 13)}</button></span>`;
+    }
+
+    function dialogFingerprintHTML(fingerprint) {
+        const { algorithm, groups } = WS_MODEL.fingerprintParts(fingerprint);
+        const copy = esc(tr('desktop.copy', 'Copy'));
+        return `<div class="cs-wsd-fingerprint"><code><span>${esc(algorithm)}</span>${groups.map(group => `<span>${esc(group)}</span>`).join('')}</code><button type="button" class="cs-iconbtn is-small" data-wsd-copy="${esc(fingerprint)}" aria-label="${copy}" title="${copy}">${csIcon('copy', 13)}</button></div>`;
+    }
+
+    function dialogKeyHTML(dialog, key) {
+        const device = dialogDevice(dialog);
+        const text = (id, fallback, vars) => esc(tr(id, fallback, vars));
+        return `<div class="cs-wsd-card cs-wsd-trust" role="group" aria-labelledby="cs-wsd-card-title">
+            <h3 class="cs-wsd-card-title" id="cs-wsd-card-title" tabindex="-1" data-wsd-card-title>${csIcon('key', 18)}<span>${text('codeStudio.workspaceNewKeyTitle', 'First connection to {{host}}', { host: device ? device.name : key.host })}</span></h3>
+            <p>${text('codeStudio.workspaceKeyIntro', 'This is the fingerprint that Code Studio sees. If the computer itself names the same one, you are talking to the right computer.')}</p>
+            ${dialogFingerprintHTML(key.fingerprint)}
+            <div class="cs-wsd-steps">
+                <p>${text('codeStudio.workspaceKeyHow', 'Enter this on the computer to see its fingerprint:')}</p>
+                ${dialogCommandHTML(WS_MODEL.showKeyCommand(key.keyType))}
+                <label for="cs-wsd-compare">${text('codeStudio.workspaceKeyPaste', 'Paste the answer here, and Code Studio compares it (optional):')}</label>
+                <input class="cs-field" id="cs-wsd-compare" type="text" data-wsd-compare autocomplete="off" spellcheck="false" placeholder="SHA256:…">
+                <div class="cs-wsd-compare-result" role="status" data-wsd-compare-result></div>
+            </div>
+            <div class="cs-wsd-card-actions">
+                <button type="button" class="cs-btn is-primary" data-wsd-trust>${text('codeStudio.workspaceTrustConnect', 'Trust and connect')}</button>
+                <button type="button" class="cs-btn is-ghost" data-wsd-trust-cancel>${text('desktop.cancel', 'Cancel')}</button>
+            </div>
+        </div>`;
+    }
+
+    /* ---- Drawing ---- */
+
+    function dialogTroubleHTML(dialog, error) {
+        const text = (id, fallback) => esc(tr(id, fallback));
+        const changed = error.kind === 'host_key_mismatch';
+        const command = changed ? WS_MODEL.forgetKeyCommand(dialogDevice(dialog)) : '';
+        return `<div class="cs-wsd-card" role="alert" data-wsd-trouble="${esc(error.kind)}">
+            <h3 class="cs-wsd-card-title is-danger">${csIcon('warning', 18)}<span>${esc(error.title)}</span></h3>
+            <p>${esc(error.text)}</p>
+            ${changed && error.fingerprint ? `<p>${text('codeStudio.workspaceKeyNow', 'It now shows this fingerprint:')}</p>${dialogFingerprintHTML(error.fingerprint)}` : ''}
+            ${command ? `<p>${text('codeStudio.workspaceKeyForget', 'If you know the reason, forget the old key: enter this on the AuraGo server, then try again.')}</p>${dialogCommandHTML(command)}` : ''}
+            <div class="cs-wsd-card-actions">
+                ${error.retry ? `<button type="button" class="cs-btn${changed ? '' : ' is-primary'}" data-wsd-retry>${text('codeStudio.previewRetry', 'Try again')}</button>` : ''}
+                <button type="button" class="cs-btn is-ghost" data-wsd-other-host>${text('codeStudio.workspaceChooseOther', 'Choose another computer')}</button>
+            </div>
+        </div>`;
     }
 
     function renderDialogBrowser(dialog) {
-        const pane = dialog.overlay.querySelector('[data-wsd-browser]');
-        const status = pane && pane.querySelector('[data-wsd-status]');
-        const host = pane && pane.querySelector('[data-wsd-embed]');
-        if (!status || !host) return;
-        const active = status.contains(document.activeElement) ? document.activeElement : null;
-        const focusAttr = active ? WSD_FOCUS_ATTRS.find(attr => active.hasAttribute(attr)) : '';
+        const status = dialog.part('[data-wsd-status]');
+        const host = dialog.part('[data-wsd-embed]');
+        const where = dialog.part('[data-wsd-where]');
+        const inside = status.contains(document.activeElement) || host.contains(document.activeElement);
         const device = dialogDevice(dialog);
         const browse = dialog.browse;
-        let html = '';
-        if (!device) {
-            html = `<div class="cs-wsd-placeholder">${csIcon('folder', 28)}<p>${esc(tr('codeStudio.workspacePickHost', 'Choose a host to see its folders.'))}</p></div>`;
-        } else if (browse && browse.hostKey) {
-            const key = browse.hostKey;
-            html = `<div class="cs-wsd-card cs-wsd-trust" role="group" aria-labelledby="cs-wsd-trust-title">
-                <span class="cs-wsd-card-icon">${csIcon('key', 20)}</span>
-                <h3 class="cs-wsd-card-title" id="cs-wsd-trust-title">${esc(tr('codeStudio.workspaceTrustTitle', 'Unknown host key'))}</h3>
-                <p>${esc(tr('codeStudio.workspaceTrustText', 'Code Studio has not connected to {{host}} before. Compare the fingerprint with the one the server shows before you trust it.', { host: key.host }))}</p>
-                <dl class="cs-wsd-facts">
-                    <dt>${esc(tr('codeStudio.workspaceFormHost', 'Host'))}</dt><dd><code>${esc(key.host)}</code></dd>
-                    <dt>${esc(tr('codeStudio.workspaceTrustKeyType', 'Key type'))}</dt><dd><code>${esc(key.keyType)}</code></dd>
-                    <dt>${esc(tr('codeStudio.workspaceTrustFingerprint', 'Fingerprint'))}</dt><dd><code>${esc(key.fingerprint)}</code><button type="button" class="cs-iconbtn is-small" data-wsd-copy="${esc(key.fingerprint)}" aria-label="${esc(tr('desktop.copy', 'Copy'))}" title="${esc(tr('desktop.copy', 'Copy'))}">${csIcon('copy', 13)}</button></dd>
-                </dl>
-                <div class="cs-wsd-card-actions">
-                    <button type="button" class="cs-btn" data-wsd-trust-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
-                    <button type="button" class="cs-btn is-primary" data-wsd-trust>${esc(tr('codeStudio.workspaceTrustContinue', 'Trust and Continue'))}</button>
-                </div>
-            </div>`;
-        } else if (browse && browse.error && browse.error.kind === 'host_key_mismatch') {
-            html = `<div class="cs-wsd-card cs-wsd-danger" role="alert">
-                <span class="cs-wsd-card-icon">${csIcon('warning', 20)}</span>
-                <h3 class="cs-wsd-card-title">${esc(tr('codeStudio.workspaceMismatchTitle', 'Host key changed'))}</h3>
-                <p>${esc(browse.error.text)}</p>
-                <div class="cs-wsd-card-actions"><button type="button" class="cs-btn" data-wsd-other-host>${esc(tr('codeStudio.workspaceChooseOtherHost', 'Choose Another Host'))}</button></div>
-            </div>`;
-        } else if (browse && browse.error) {
-            html = `<div class="cs-wsd-card cs-wsd-error" role="alert">${csIcon('warning', 18)}<p>${esc(browse.error.text)}</p>${browse.error.retry ? `<button type="button" class="cs-btn" data-wsd-retry>${esc(tr('desktop.retry', 'Retry'))}</button>` : ''}</div>`;
+        where.hidden = !device;
+        if (device) {
+            setText(where.querySelector('[data-wsd-where-name]'), device.name);
+            setText(where.querySelector('[data-wsd-where-address]'), WS_MODEL.deviceAddress(device));
         }
+        if (browse && browse.hostKey) status.innerHTML = dialogKeyHTML(dialog, browse.hostKey);
+        else if (browse && browse.error) status.innerHTML = dialogTroubleHTML(dialog, browse.error);
+        else if (!device) status.innerHTML = `<div class="cs-empty">${csIcon('folder', 28)}<div class="cs-empty-hint">${esc(tr('codeStudio.workspacePickComputer', 'Choose a computer to see its folders.'))}</div></div>`;
+        else status.replaceChildren();
         // The picker keeps its own state (folder, focus, scroll): it is only hidden while a card is shown.
-        status.innerHTML = html;
-        status.hidden = !html;
+        status.hidden = !status.firstChild;
         host.hidden = !device || !!browse;
-        if (active && !status.contains(document.activeElement)) {
-            const target = (focusAttr && status.querySelector('[' + focusAttr + ']:not([disabled])')) || status.querySelector('[data-wsd-trust], [data-wsd-other-host], [data-wsd-retry]');
-            if (target) target.focus();
-        }
+        dialog.part('[data-wsd-test]').hidden = !!browse;
+        const next = inside && browse && browse.error && status.querySelector('[data-wsd-retry], [data-wsd-other-host]');
+        if (next) next.focus();
+        keepDialogFocus(dialog);
     }
 
     function dialogFocusFolders(dialog) {
-        const host = dialog.overlay.querySelector('[data-wsd-embed]');
+        const host = dialog.part('[data-wsd-embed]');
         if (!host || host.hidden) return;
         const target = host.querySelector('[role="listbox"] [tabindex="0"]') || host.querySelector('[role="listbox"]') || host.querySelector('input, button');
         if (target) target.focus();
@@ -217,70 +293,47 @@
     }
 
     function renderDialogFooter(dialog) {
-        const footer = dialog.overlay.querySelector('[data-wsd-footer]');
-        if (!footer) return;
         const device = dialogDevice(dialog);
-        const target = dialogTargetPath(dialog);
-        const ready = !!device && !!target && !dialog.opening && !dialog.form;
-        const preview = device && target ? WS_MODEL.userAtHost(device) + ':' + target : '';
-        const focused = footer.contains(document.activeElement) ? (document.activeElement.hasAttribute('data-wsd-open') ? '[data-wsd-open]' : '[data-wsd-cancel]') : '';
-        footer.innerHTML = `${preview ? `<code class="cs-wsd-target" data-wsd-target title="${esc(preview)}">${esc(preview)}</code>` : `<span class="cs-wsd-target is-empty" data-wsd-target>${esc(tr('codeStudio.workspaceNoFolder', 'No folder selected'))}</span>`}
-            ${dialog.openError ? `<div class="cs-wsd-open-error" role="alert">${csIcon('warning', 14)}<span>${esc(dialog.openError)}</span></div>` : ''}
-            <div class="cs-wsd-actions">
-                <button type="button" class="cs-btn" data-wsd-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
-                <button type="button" class="cs-btn is-primary" data-wsd-open${ready ? '' : ' disabled aria-disabled="true"'} aria-busy="${dialog.opening}">${dialog.opening ? '<span class="cs-loader" aria-hidden="true"></span>' : ''}<span>${esc(dialog.opening ? tr('codeStudio.workspaceOpening', 'Opening…') : tr('codeStudio.workspaceOpenFolder', 'Open Folder'))}</span></button>
-            </div>`;
-        if (focused) {
-            const el = footer.querySelector(focused);
-            (el && !el.disabled ? el : footer.querySelector('[data-wsd-cancel]')).focus();
-        }
+        const path = dialogTargetPath(dialog);
+        const target = dialog.part('[data-wsd-target]');
+        const text = device && path ? WS_MODEL.userAtHost(device) + ':' + path : '';
+        // A narrow window shows this row only while there are folders to choose from; every other step has its own actions.
+        dialog.part('.cs-wsd').toggleAttribute('data-wsd-folders', !!device && !dialog.browse && !dialog.formOpen);
+        target.classList.toggle('is-empty', !text);
+        setText(target, text || tr('codeStudio.workspaceNoFolder', 'No folder selected'));
+        setAttribute(target, 'title', text || null);
+        const error = dialog.part('[data-wsd-open-error]');
+        error.hidden = !dialog.openError;
+        setText(error, dialog.openError);
+        const open = dialog.part('[data-wsd-open]');
+        open.disabled = !text || dialog.opening || dialog.formOpen;
+        setAttribute(open, 'aria-busy', dialog.opening ? 'true' : null);
+        setText(open, dialog.opening ? tr('codeStudio.workspaceOpening', 'Opening…') : tr('codeStudio.workspaceOpenFolder', 'Open Folder'));
+        keepDialogFocus(dialog);
     }
+
+    /* ---- Opening ---- */
 
     async function dialogOpen(dialog, options) {
         const device = dialogDevice(dialog);
         const root = dialogTargetPath(dialog);
-        if (!device || !root || dialog.opening || dialog.form) return;
+        if (!device || !root || dialog.opening || dialog.formOpen) return;
         const instance = dialog.instance;
         dialog.opening = true;
         dialog.openError = '';
         renderDialogFooter(dialog);
         const trust = options.trust || dialog.trusted[device.id] || '';
+        // A folder that is already in the list keeps its entry with name and tabs.
+        const saved = dialogSaved(dialog).find(ws => ws.deviceId === device.id && ws.root === root);
         let workspace;
         try {
-            const body = { device_id: device.id, root };
-            if (trust) body.trust_host_key = trust;
-            workspace = WS_MODEL.normalizeWorkspace(await apiClient.createWorkspace(body));
+            workspace = saved ? WS_MODEL.mergeWorkspace(saved, await apiClient.connectWorkspace(saved.id, trust))
+                : WS_MODEL.normalizeWorkspace(await apiClient.createWorkspace(Object.assign({ device_id: device.id, root }, trust ? { trust_host_key: trust } : {})));
             if (!WS_MODEL.isRemote(workspace.id)) throw new Error('no workspace id');
         } catch (err) {
             if (!dialog.isOpen()) return;
             dialog.opening = false;
-            const kind = WS_MODEL.classifyError(err);
-            runWithInstance(instance, () => {
-                if (kind === 'unknown_host_key') {
-                    const b = err.body || {};
-                    dialog.browse = {
-                        deviceId: device.id, path: root, error: null,
-                        hostKey: {
-                            host: String(b.host || device.host), keyType: String(b.key_type || ''), fingerprint: String(b.fingerprint || ''),
-                            retry: fp => {
-                                dialog.browse = null;
-                                dialog.trusted[device.id] = fp;
-                                renderDialogBrowser(dialog);
-                                dialogOpen(dialog, { trust: fp });
-                            }
-                        }
-                    };
-                    renderDialogBrowser(dialog);
-                    const trustButton = dialog.overlay.querySelector('[data-wsd-trust]');
-                    if (trustButton) trustButton.focus();
-                } else if (kind === 'host_key_mismatch') {
-                    dialog.browse = { deviceId: device.id, path: root, hostKey: null, error: { kind, text: workspaceErrorText(kind, { host: device.host }), retry: null } };
-                    renderDialogBrowser(dialog);
-                } else {
-                    dialog.openError = workspaceErrorText(kind, { host: WS_MODEL.deviceAddress(device), path: root, error: err.message || String(err) });
-                }
-                renderDialogFooter(dialog);
-            });
+            runWithInstance(instance, () => dialogOpenFailed(dialog, device, root, err));
             return;
         }
         if (!dialog.isOpen()) return;
@@ -293,4 +346,25 @@
         dialog.opening = false;
         if (switched) dialog.close(true);
         else runWithInstance(instance, () => renderDialogFooter(dialog));
+    }
+
+    function dialogOpenFailed(dialog, device, root, err) {
+        const kind = workspaceErrorKind(err);
+        if (['not_found', 'not_directory', 'invalid_root', 'other'].includes(kind)) {
+            logWorkspaceError('open folder', err);
+            dialog.openError = workspaceErrorText(kind, { host: device.name, path: root });
+            renderDialogFooter(dialog);
+            return;
+        }
+        dialogBrowseFailed(dialog, err, root, fingerprint => {
+            if (kind !== 'unknown_host_key') {
+                dialogReload(dialog, root, fingerprint);
+                return;
+            }
+            dialog.browse = null;
+            dialog.target = root;
+            setDialogCheck(dialog, 'ok');
+            renderDialogBrowser(dialog);
+            dialogOpen(dialog, { trust: fingerprint });
+        });
     }

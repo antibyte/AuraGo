@@ -1,11 +1,11 @@
     // Workspaces: the container or a folder on an SSH server. The menu and the state in the status bar, the connection with
     // its banner and its retries, the sessions of each workspace, and the switch from one to the other. The calculations
-    // are in workspace-model.js, the dialog that connects is in workspace-connect.js.
+    // are in workspace-model.js, the reasons of a failure in workspace-errors.js, the dialog that connects is in
+    // workspace-connect.js.
     // For the other parts: state.workspaceId, activeWorkspace(), workspaceIsRemote(), workspaceHostLabel(),
     // workspaceHas(name), workspaceURL(url), workspaceSocketURL(path, instance), workspaceShellCommand(command).
 
     const WS_MODEL = window.CodeStudioWorkspaceModel;
-    const WS_KEY_FILE_LIMIT = 64 * 1024;
 
     function workspaceIsRemote(instance = state) { return !!instance && WS_MODEL.isRemote(instance.workspaceId); }
     function activeWorkspace(instance = state) { return (instance && instance.workspace) || WS_MODEL.localWorkspace(); }
@@ -35,7 +35,7 @@
             case 'connected': return tr('codeStudio.workspaceStatusConnected', 'Connected');
             case 'connecting': return tr('codeStudio.workspaceStatusConnecting', 'Connecting…');
             case 'lost': return tr('codeStudio.workspaceStatusLost', 'Connection lost');
-            case 'hostkey': return tr('codeStudio.workspaceTrustTitle', 'Unknown host key');
+            case 'hostkey': return tr('codeStudio.workspaceCheckKey', 'Compare the key');
             case 'error': return tr('codeStudio.workspaceStatusError', 'Connection failed');
             case 'disconnected': return tr('codeStudio.workspaceStatusDisconnected', 'Not connected');
             default: return tr('codeStudio.workspaceLocal', 'Local workspace');
@@ -45,27 +45,10 @@
         if (state && ws.id === state.workspaceId) return workspaceChipState();
         return ws.connected ? 'connected' : 'disconnected';
     }
-    function workspaceErrorText(kind, details) {
-        const vars = Object.assign({ host: workspaceHostLabel(), path: '', error: '' }, details || {});
-        switch (kind) {
-            case 'host_key_mismatch': return tr('codeStudio.workspaceErrorHostKeyMismatch', 'The host key of {{host}} has changed. Code Studio does not connect until known_hosts is fixed.', vars);
-            case 'auth': return tr('codeStudio.workspaceErrorAuth', 'Sign-in to {{host}} failed. Check the user name and the password or key.', vars);
-            case 'unreachable': return tr('codeStudio.workspaceErrorUnreachable', '{{host}} cannot be reached.', vars);
-            case 'not_directory': return tr('codeStudio.workspaceErrorNotDirectory', '{{path}} is not a folder.', vars);
-            case 'not_found': return tr('codeStudio.workspaceErrorNotFound', '{{path}} does not exist.', vars);
-            case 'workspace_not_found': return tr('codeStudio.workspaceMissing', 'This SSH workspace no longer exists. Code Studio switched to the local workspace.', vars);
-            default: return tr('codeStudio.workspaceErrorOther', 'Something went wrong: {{error}}', vars);
-        }
-    }
-    function workspaceFormErrorText(code) {
-        if (code === 'host') return tr('codeStudio.workspaceFormBadHost', 'Enter a host name or IP address, without user or scheme');
-        if (code === 'port') return tr('codeStudio.workspaceFormBadPort', 'Port 1–65535');
-        if (code === 'key') return tr('codeStudio.workspaceFormBadKey', 'Paste a private key that starts with -----BEGIN');
-        return tr('codeStudio.workspaceFormRequired', 'Required');
-    }
+    // Empty for something that was never used.
     function workspaceLastUsedText(ts) {
         const rel = WS_MODEL.relativeTime(ts, Date.now());
-        if (!rel) return tr('codeStudio.workspaceNeverUsed', 'Never used');
+        if (!rel) return '';
         try {
             return new Intl.RelativeTimeFormat(document.documentElement.lang || undefined, { numeric: 'auto' }).format(rel.value, rel.unit);
         } catch (_) {
@@ -137,8 +120,7 @@
     // A failed save keeps the tab dirty (saveTab never clears modified on error); remote workspaces also get a toast.
     function workspaceSaveFailed(tab, err) {
         if (!workspaceIsRemote() || !tab) return;
-        const kind = WS_MODEL.classifyError(err);
-        const error = kind === 'unreachable' ? workspaceErrorText('unreachable') : (err && err.message || String(err || ''));
+        const error = workspaceErrorText(workspaceErrorKind(err), { path: tab.path });
         workspaceToast(tr('codeStudio.workspaceSaveFailedToast', '{{file}} was not saved. {{error}} Your changes stay in the tab.', { file: baseName(tab.path), error }));
     }
 
@@ -162,6 +144,7 @@
         const host = workspaceHostLabel();
         const error = state.workspaceError || {};
         let text;
+        let detail = '';
         let actions;
         if (status === 'connecting') {
             text = tr('codeStudio.workspaceStatusConnecting', 'Connecting…') + ' ' + host;
@@ -170,14 +153,18 @@
             text = tr('codeStudio.workspaceLost', 'Connection to {{host}} lost', { host });
             actions = ['reconnect', 'local'];
         } else if (status === 'hostkey') {
-            text = tr('codeStudio.workspaceTrustTitle', 'Unknown host key') + ': ' + host;
+            const trouble = workspaceTrouble('unknown_host_key', { host });
+            text = trouble.title;
+            detail = trouble.text;
             actions = ['review', 'local'];
         } else {
-            text = workspaceErrorText(error.kind, { host, path: activeWorkspace().root, error: error.message || '' });
-            actions = error.kind === 'host_key_mismatch' ? ['local'] : ['reconnect', 'local'];
+            const trouble = workspaceTrouble(error.kind, { host, path: activeWorkspace().root });
+            text = trouble.title;
+            detail = trouble.text;
+            actions = error.kind === 'host_key_mismatch' ? ['review', 'local'] : ['reconnect', 'local'];
         }
         const seconds = status === 'lost' && state.workspaceRetryAt ? Math.max(0, Math.ceil((state.workspaceRetryAt - Date.now()) / 1000)) : -1;
-        const detail = seconds >= 0 ? tr('codeStudio.workspaceRetryIn', 'Retrying in {{seconds}} s', { seconds }) : '';
+        if (seconds >= 0) detail = tr('codeStudio.workspaceRetryIn', 'Retrying in {{seconds}} s', { seconds });
         const signature = [status, text, actions.join(',')].join('|');
         banner.hidden = false;
         banner.dataset.wsBannerState = status;
@@ -195,7 +182,7 @@
             review: tr('codeStudio.workspaceReviewHostKey', 'Review host key…')
         };
         banner.innerHTML = `<span class="cs-ws-banner-icon">${status === 'connecting' ? '<span class="cs-loader" aria-hidden="true"></span>' : csIcon('warning', 16)}</span>
-            <span class="cs-ws-banner-text"><strong>${esc(text)}</strong><span class="cs-ws-banner-detail" data-ws-banner-detail aria-hidden="true">${esc(detail)}</span></span>
+            <span class="cs-ws-banner-text"><strong>${esc(text)}</strong><span class="cs-ws-banner-detail" data-ws-banner-detail${seconds >= 0 ? ' aria-hidden="true"' : ''}>${esc(detail)}</span></span>
             <span class="cs-ws-banner-actions">${actions.map(action => `<button type="button" class="cs-btn is-small${action === 'local' ? '' : ' is-primary'}" data-ws-banner-action="${action}">${esc(labels[action])}</button>`).join('')}</span>`;
         banner.querySelectorAll('[data-ws-banner-action]').forEach(button => button.addEventListener('click', bind(() => workspaceBannerAction(button.dataset.wsBannerAction))));
     }
@@ -215,6 +202,7 @@
         renderStatus();
         workspaceRenderBanner();
         workspaceUpdateWindowTitle();
+        if (state.workspaceMenu && state.workspaceMenu.open) state.workspaceMenu.update();
     }
 
     // --- List -----------------------------------------------------------------------------------
@@ -247,7 +235,7 @@
         } catch (err) {
             if (!isLiveInstance(target)) return;
             if (err.status !== 404) {
-                runWithInstance(target, () => workspaceToast(workspaceErrorText('other', { error: err.message })));
+                runWithInstance(target, () => workspaceToast(workspaceErrorText(workspaceErrorKind(err))));
                 return;
             }
         }
@@ -305,12 +293,13 @@
 
     function workspaceConnectFailed(err) {
         const instance = state;
-        const kind = WS_MODEL.classifyError(err);
+        const kind = workspaceErrorKind(err);
         if (kind === 'workspace_not_found') {
             workspaceForgetMissing();
             return;
         }
-        instance.workspaceError = { kind, message: err && err.message ? err.message : String(err || '') };
+        logWorkspaceError('connection', err);
+        instance.workspaceError = { kind };
         instance.workspaceWasLost = true;
         if (kind === 'unknown_host_key') {
             instance.workspaceStatus = 'hostkey';
@@ -500,11 +489,17 @@
                     next = WS_MODEL.mergeWorkspace(next, await apiClient.connectWorkspace(next.id, options.trust || ''));
                 } catch (err) {
                     if (!isLiveInstance(target)) return false;
-                    const kind = WS_MODEL.classifyError(err);
+                    const kind = workspaceErrorKind(err);
                     const failed = next;
                     runWithInstance(target, () => {
-                        if (kind === 'unknown_host_key') openConnectDialog({ deviceId: failed.deviceId, path: failed.root });
-                        else workspaceToast(tr('codeStudio.workspaceSwitchFailed', 'Could not open {{workspace}}: {{error}}', { workspace: workspaceDisplayLabel(failed), error: workspaceErrorText(kind, { host: workspaceHostLabel(failed), path: failed.root, error: err.message || String(err) }) }));
+                        logWorkspaceError('switch', err);
+                        if (kind === 'workspace_not_found') {
+                            target.workspaces = target.workspaces.filter(ws => ws.id !== failed.id);
+                            workspaceToast(workspaceErrorText(kind));
+                            return;
+                        }
+                        // The dialog has the room for the cause, the remedy and another try.
+                        openConnectDialog({ deviceId: failed.deviceId, path: failed.root });
                     });
                     return false;
                 } finally {
@@ -531,7 +526,7 @@
         coverEditor(tr('codeStudio.openingWorkspace', 'Opening {{name}}...', { name: workspaceDisplayLabel(next) }));
         // Requests of the old workspace that are still in flight must not land in the new one.
         instance.treeRequest = instance.openRequest = instance.pathRequest = instance.gitRequest = instance.projectRequest = Symbol('workspace');
-        if (instance.agentAbortController) instance.agentAbortController.abort();
+        stopAura();
         closeTerminalSessionSockets(instance);
         lspShutdownInstance(instance);
         if (instance.findOpen) closeFindWidget();

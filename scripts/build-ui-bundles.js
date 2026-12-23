@@ -327,7 +327,9 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/workspace-model.js',
       'ui/js/desktop/apps/code-studio/workspace.js',
       'ui/js/desktop/apps/code-studio/workspace-menu.js',
+      'ui/js/desktop/apps/code-studio/workspace-errors.js',
       'ui/js/desktop/apps/code-studio/workspace-connect.js',
+      'ui/js/desktop/apps/code-studio/workspace-connect-form.js',
       'ui/js/desktop/apps/code-studio/workspace-connect-folders.js',
       // Language servers: lsp-actions.js pushes into lists of lsp.js while it loads
       'ui/js/desktop/apps/code-studio/lsp-protocol.js',
