@@ -29,6 +29,15 @@ lamps and sky. Lightning is soft, much weaker by day, and off with reduced motio
 
 ## Opening and quality
 
+A loading screen shows the island's picture and the step in progress: terrain, sea, city,
+gardens, residents. It dissolves into the planted island. If the gardens need more than
+20 seconds after the city stands, for example on a slow line, the city is shown first and
+the gardens follow.
+
+The opening flight runs without the interface; it fades in when the flight ends or as soon
+as you move the pointer, press a key or scroll. It starts with your chosen time of day and
+weather.
+
 The app renders with a separate Three.js 0.187.0 bundle that does not replace the
 shared Three.js. Quality is `auto`, `low`, `medium`, `high` or `ultra`, and is stored
 per browser under `aurago.desktop.sysworld.quality`. `auto` steps down or up one tier at

@@ -6453,11 +6453,18 @@ registration lives in `internal/desktop/types.go`.
   - `sysworld-hud-views.js` (`NS.views`): rendered pictures, their camera data and the projection of the plan.
   - `sysworld-hud-pins.js` (`NS.createPins`): district pins; panel rectangles come from a ResizeObserver.
   - `sysworld-hud-overlays.js` (`NS.createOverlays`): telescope, hover read-out, tour card, messages and the photo bar.
-  - `sysworld-hud-quiet.js` (`NS.createQuiet`, `NS.createPlaces`): quiet mode and the large place names.
+  - `sysworld-hud-quiet.js` (`NS.createQuiet`, `NS.createPlaces`): quiet mode and the large place names. The opening
+    shot starts quiet (in orbit mode, unless quiet mode is off or the interface has focus or an open panel): the HUD
+    applies it while the arrival screen still covers the interface, and `arrival(false)` or any input brings it back.
+    Only the first `ready()` does this.
   - `sysworld-hud-arrival.js` (`NS.createArrival`): the arrival and failure screen with loading progress.
 - Scene and tiers (`sysworld-scene.js`, `createCity`):
-  - `onReady` fires once the city is whole.
-  - Loading progress: `progress(stage, part)` weights ground 0.5, city 0.44 and life 0.06 (`SHARE`).
+  - Planting (`plant()`) starts when the city stands and runs beside the residents. `onReady` fires once the city is
+    whole and planted; `GARDEN_PATIENCE_MS` (20 s after the city stands) bounds the wait, after which the gardens
+    follow in the revealed city. A failed planting only warns. Harbour craft, gulls, sea life and the soundscape
+    start after the first drawn frame and the planting.
+  - Loading progress: `progress(stage, part)` weights ground 0.34, city 0.3, gardens 0.32 and life 0.04 (`SHARE`).
+    The shown step only moves on: terrain, sea, city, gardens, residents.
   - Quality tiers: low LOD 2 at pixel ratio 1; medium LOD 1 at 1.25; high LOD 0 at 1.5; ultra LOD 0 at 2.
   - Automatic quality (`AUTO`) steps one tier at a time through low, medium and high. It uses GPU
     milliseconds when the nature build reports them and frame time otherwise.
@@ -6466,7 +6473,8 @@ registration lives in `internal/desktop/types.go`.
   - `levelView` eases the pitch to level (`easePitch`, `PITCH_TAU` 1.5 s) unless the user steered within
     `STEER_HOLD` (0.8 s). Entering a lobby levels it at once.
 - Look (`sysworld-phases.js`, `export const PHASES`): the table of day, evening and night.
-  `sysworld-nature-time.js` maps the clock or a fixed phase and the weather to one look.
+  `sysworld-nature-time.js` maps the clock or a fixed phase and the weather to one look. A change glides;
+  `setEnvironment` before the first drawn frame applies at once, the painted sky included.
 - Views and shots: `sysworld-view.js` (`createViewRig`): the rendered camera carries the mapped pose of the plan
   camera. `sysworld-shots.js` holds the home view, the intro flight (`INTRO`) and the tour (`TOUR`).
 - Island mapping (`sysworld-land.js`, JS and GLSL twin of `assets/system-world/island/land.py`): plan space is the

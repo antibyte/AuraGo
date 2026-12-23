@@ -9547,6 +9547,7 @@
   "sysworld.hud.arrival_terrain": "Raising the cliffs…",
   "sysworld.hud.arrival_sea": "Filling the sea…",
   "sysworld.hud.arrival_city": "Building the city…",
+  "sysworld.hud.arrival_gardens": "The gardens are coming into bloom…",
   "sysworld.hud.arrival_residents": "Waking the residents…",
   "sysworld.hud.arrival_failed": "The island could not be reached",
   "sysworld.hud.retry": "Try again",

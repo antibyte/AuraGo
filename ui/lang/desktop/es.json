@@ -8198,6 +8198,7 @@
   "sysworld.hud.arrival_terrain": "Levantando los acantilados…",
   "sysworld.hud.arrival_sea": "Llenando el mar…",
   "sysworld.hud.arrival_city": "Construyendo la ciudad…",
+  "sysworld.hud.arrival_gardens": "Florecen los jardines…",
   "sysworld.hud.arrival_residents": "Despertando a los habitantes…",
   "sysworld.hud.arrival_failed": "No se pudo llegar a la isla",
   "sysworld.hud.retry": "Reintentar",

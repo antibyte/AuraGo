@@ -8198,6 +8198,7 @@
   "sysworld.hud.arrival_terrain": "Les falaises se dressent…",
   "sysworld.hud.arrival_sea": "La mer monte…",
   "sysworld.hud.arrival_city": "La ville s’élève…",
+  "sysworld.hud.arrival_gardens": "Les jardins fleurissent…",
   "sysworld.hud.arrival_residents": "Les habitants s’éveillent…",
   "sysworld.hud.arrival_failed": "Impossible d’atteindre l’île",
   "sysworld.hud.retry": "Réessayer",

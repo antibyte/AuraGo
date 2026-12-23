@@ -322,7 +322,10 @@
             quality(value,actual){dock.quality(value,actual);},
             sound(enabled){dock.sound(enabled);},
             ready(clear=true){
-                ready=true;arrival.ready();dock.ready();dock.reduced(!!inst.reducedMotion?.());quiet.arrival(true);
+                // The first time, the interface goes quiet while the arrival screen still covers it, so that it is not
+                // seen fading out. A change of quality reports ready again and leaves the interface as it is.
+                if(!ready){quiet.arrival(true);void root.offsetWidth;}
+                ready=true;arrival.ready();dock.ready();dock.reduced(!!inst.reducedMotion?.());
                 if(clear)overlays.message('',false);
             },
             error(key){

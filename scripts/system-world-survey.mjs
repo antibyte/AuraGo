@@ -226,7 +226,7 @@ async function main() {
     const now = signature();
     if (now !== sig) { sig = now; since = performance.now(); }
   }
-  // The gardens and the running water arrive after the first picture; wait for them.
+  // createCity waits for the gardens and the running water, but not beyond its patience; wait for them if it gave up.
   while (!city.stats().nature?.plants) {
     if (performance.now() - loadStart > 150000) { addError('load', 'the gardens did not arrive within 150 s'); break; }
     await sleep(250);
