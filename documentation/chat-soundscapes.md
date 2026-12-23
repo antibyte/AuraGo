@@ -14,7 +14,7 @@ Developer reference for two parts of the chat UI: the soundscape system, which g
 | `ui/img/soundscapes/<pack>/` | One folder per pack: `manifest.json`, `LICENSE.txt` and the audio files. Shipped with the packaged web assets. |
 | `ui/lang/chat/*.json`, `ui/lang/common/*.json` | Labels. The panel texts use `chat.soundscape_*`, the button label uses `chat.aria_soundscape` (in `lang/common`). |
 | `ui/chat_soundscape_test.go` | `TestChatSoundscapeManifestsAndRegistry`: registry, manifests, hashes, size budget, licence note, button placement. |
-| `scripts/test-soundscape-scheduler.mjs` | Node test of the scheduler, event gate, ducking, clip curve and reverb impulse. |
+| `scripts/test-soundscape-scheduler.mjs` | Node test of the scheduler, event gate, scene gap, event detail clamping, ducking, clip curve and reverb impulse. |
 
 The controller hides the header button for any theme without a pack. The button sits left of the theme picker and right of the speaker toggle. On a theme change the controller stops the engine with a 1.2 s fade when the new theme has no pack, and switches to the new pack when it has one.
 
@@ -37,7 +37,7 @@ The controller hides the header button for any theme without a pack. The button 
 6. Rebuild the chat runtime bundle with `npm run build:ui`, because `soundscape.js` is part of it. Engine edits (`soundscape-engine.js`) need no rebuild.
 7. Run the tests in [Testing](#testing).
 
-A new soundscape is data: a folder, a manifest and the registry line. The engine itself does not change. One exception exists in the controller: the status line names a sound only for the ids `whale`, `dolphin`, `bubbles`, `school` and `swim` (the `SOUNDS` list in `soundscape.js`). Any other `random` id or scene sound is announced as "ambient sounds". A new sound name therefore also needs an entry in `SOUNDS` and a `chat.soundscape_sound_<name>` key in every `ui/lang/chat/*.json` file.
+A new soundscape is data: a folder, a manifest and the registry line. The engine itself does not change. One exception exists in the controller: the status line names a sound only for the ids `whale`, `dolphin`, `bubbles`, `school`, `swim` and `duel` (the `SOUNDS` list in `soundscape.js`). The name comes from `random[].id`, `events.<name>.name` or, without those, the file name of a random or scene sound. Any other name is announced as "ambient sounds". A new sound name therefore also needs an entry in `SOUNDS` and a `chat.soundscape_sound_<name>` key in every `ui/lang/chat/*.json` file.
 
 ### Manifest schema
 
@@ -51,6 +51,7 @@ The engine reads only the fields below. It refuses any manifest whose `schema` i
 | `space.decayS` | s | 2.5 | Length of the generated reverb impulse. |
 | `space.lowpassHz` | Hz | 3000 | Low pass of the reverb impulse. |
 | `space.wet` | 0 to 1 | 0 | Reverb send for shots that do not set `wet`. |
+| `sceneGapS` | s | 0 | Minimum time between any two scene sounds (`scene:*`) of the pack, whatever their name. |
 | `beds[].id` | string | none | Name in the stats. Must match `busy.bed` for the busy-only bed. |
 | `beds[].src` | file name | required | Looped ambience. Started at a random offset. |
 | `beds[].gainDb` | dB | 0 | Level of the bed. |
@@ -79,20 +80,32 @@ The engine reads only the fields below. It refuses any manifest whose `schema` i
 | `events.<name>.lowpassHz` | Hz or `[min, max]` | none | Low pass. |
 | `events.<name>.wet` | 0 to 1 or `[min, max]` | `space.wet` | Reverb send. |
 | `events.<name>.minGapS` | s | see below | Minimum time between two plays of this event. |
+| `events.<name>.priority` | boolean | false | The scene sound ignores `sceneGapS`. Its own `minGapS` still applies, and playing it restarts the pack-wide gap. |
+| `events.<name>.name` | string | scene sounds: file name without number | Name in the status line while this event sounds, like `random[].id`. |
 | `busy.attackS` | s | 1.8 | Fade time of the beds when the chat becomes busy. |
 | `busy.releaseS` | s | 5 | Fade time of the beds when the chat becomes idle. |
 | `busy.bed` | bed id | none | Bed that is silent unless busy (same as `busyOnly`). |
 | `license` | file name | none | Not read by the engine. The Go test requires the file to exist. |
 | `files` | object | none | Size and hash of every file (see the size and hash rule). `seconds` and `lufs` are recorded for reference only. Neither the engine nor the test reads them. |
 
-Event names: `enter` is started by the engine, once, when the pack is ready and the page is visible. `sent`, `start`, `received`, `done` and `error` come from the chat. `scene:<name>` comes from the Ocean scene. The chat-activity keys `busy` and `idle` are not sound events. They are passed to the event path too, so an entry with one of these names would also play, but no pack defines them.
+Event names: `enter` is started by the engine, once, when the pack is ready and the page is visible. `sent`, `start`, `received`, `done` and `error` come from the chat. `scene:<name>` comes from the scene of the active theme. The chat-activity keys `busy` and `idle` are not sound events. They are passed to the event path too, so an entry with one of these names would also play, but no pack defines them.
 
-Default minimum gap per event name (`EVENT_GAP_S` in the engine): `sent` 0.25 s, `received` 0.25 s, `start` 1 s, `done` 1 s, `error` 1 s. All other names (`enter`, `scene:*`) use 0.25 s. `minGapS` replaces the default when it is above 0.
+Default minimum gap per event name (`EVENT_GAP_S` in the engine): `sent` 0.25 s, `received` 0.25 s, `start` 1 s, `done` 1 s, `error` 1 s. All other names (`enter`, `scene:*`) use 0.25 s. `minGapS` replaces the default when it is above 0. A scene sound that is refused (its own gap, `sceneGapS` or the voice limit) does not restart its gap and does not take a file from its shuffled bag.
+
+### Event detail
+
+`window.AuraChatActivity.emit(type, detail)` may change the one shot it starts, for example `emit('scene:laser', {pan: -0.4})`. Only finite numbers count; anything else is ignored.
+
+| Field | Range (clamped) | Effect |
+| --- | --- | --- |
+| `pan` | -1 to 1 | Stereo position. Replaces the manifest `pan` (center when there is none). |
+| `gainDb` | -24 to 6 | Added to the manifest `gainDb`. |
+| `rate` | 0.5 to 2 | Multiplies the playback rate. |
 
 Limits and timing taken from the engine:
 
 - At most 3 random one shots play at once, and each entry has at most one voice. When an entry is still playing, the limit of three is reached, the tab is hidden or the mix is silenced, the entry is planned again 3 to 8 s later.
-- At most 6 event voices play at once.
+- At most 6 event voices play at once, of which scene sounds may use 4, so chat sounds still find a voice. A sound whose file is still loading already counts.
 - The first random play of an entry comes between 0.3 times its minimum and 0.6 times its maximum after start. Later plays come between its minimum and maximum.
 - An event sound that arrives more than 1.5 s after it was requested is dropped. The event belonged to a moment that had passed.
 - `received` and `done` share one answer chime. After a `received` or `done`, further `received` or `done` events are dropped for 4 s. An `error` also opens that 4 s window, so an answer within 4 s after an error is dropped.
@@ -100,7 +113,7 @@ Limits and timing taken from the engine:
 
 ### Registry and events from the chat
 
-The chat emits events through `window.AuraChatActivity.emit(type)`. Each call becomes an `aurago:chat-activity` event with `{type}`. The bus skips repeats:
+The chat emits events through `window.AuraChatActivity.emit(type, detail)`. Each call becomes an `aurago:chat-activity` event with `{type}` plus the fields of `detail`. The bus skips repeats:
 
 | Type | Emitted when | Source |
 | --- | --- | --- |
@@ -148,7 +161,24 @@ The shipped Ocean pack uses these values, which are a useful starting point:
 - Music at -13 dB. Recorded loudness of the tracks: -18 LUFS.
 - Event sounds at -11 to -14 dB. Recorded loudness of the event files: -19 to -21 LUFS.
 
+For a scene that fires several sounds per second, start with `sceneGapS` 0.15 to 0.3, `minGapS` 0.4 to 1 on the frequent events, their level a few dB below the chat sounds, and `priority` only on rare decisive moments.
+
 A simulated 100 s mix of the shipped pack with chat events measured about -28 LUFS in total at the default sliders. No test in the repository repeats this measurement. The per-file values are the `lufs` fields in `files`.
+
+### ThreeDee pack
+
+The ThreeDee pack (`ui/img/soundscapes/threedee/`, registry key `threedee`) is the second shipped pack, for the ThreeDee duel theme. It uses the same schema and the same file set as the Ocean pack. Its `LICENSE.txt` names one origin for all files: ElevenLabs generations made by the account holder, with no third-party recordings. The masters are not part of the repository.
+
+The shipped values, read from `manifest.json`:
+
+- Pack `gainDb` 7, `sceneGapS` 0.3, `space` decay 3.0 s, low pass 3600 Hz, wet 0.22.
+- Beds: `space` at -13 dB with an LFO of 2.5 dB over 61 s, `sea` at -9 dB with an LFO of 3 dB over 43 s, and `reactor` at -15 dB, silent unless the chat is busy. `busy` uses attack 1.8 s, release 5 s and the bed `reactor`. Recorded loudness of the bed files: -24 to -28 LUFS.
+- Music: three tracks of 180 s at -13 dB, shuffled, with a 10 s fade and 15 to 45 s of silence between tracks. Recorded loudness of the tracks: -18 LUFS.
+- Random: one entry, `rumble`, with two files, every 90 to 240 s, at -26 to -20 dB, pan -0.7 to 0.7, rate 0.7 to 0.85, low pass 260 to 480 Hz and wet 0.7.
+- Chat events: `enter`, `start`, `error` with one file each, `sent` and `received` with three files each, and `done` with two. Levels -13 to -17 dB.
+- Scene events: 17 `scene:*` sounds (`laser`, `plasma`, `rocket`, `beam`, `hit`, `shield`, `dash`, `blink`, `mine`, `fire`, `nova`, `emp`, `servo`, `splash`, `cheer`, `laugh`, `sad`). All of them have `name` `duel`, so the status line names the duel (`chat.soundscape_sound_duel`) while they sound. Levels -11 to -19 dB. `minGapS` runs from 0.7 s (`scene:hit`) to 12 s (`scene:nova`). `scene:nova`, `scene:emp`, `scene:cheer`, `scene:laugh` and `scene:sad` set `priority`.
+- `rumble` and `scene:nova` use the same two files (`nova-1.ogg`, `nova-2.ogg`).
+- Size: the `files` entries add up to about 8.6 MB of the 9,500,000 byte budget, of which the three music tracks are about 5.5 MB.
 
 ### Size and hash rule
 
