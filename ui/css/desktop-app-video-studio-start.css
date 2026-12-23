@@ -57,7 +57,7 @@
 .vs-app .vs-project-card > .vs-icon-button { position: absolute; right: -4px; bottom: 10px; }
 /* Rename stands exactly on the name: the line does not move. */
 .vs-project-card:has(> .vs-project-text > .vs-project-name) > .vs-icon-button { visibility: hidden; }
-.vs-app .vs-project-name { display: block; width: calc(100% + 36px); height: 24px; margin: -2px 0 -2px -7px; padding: 0 6px; border: 1px solid var(--vs-field-border); border-radius: 4px; background: var(--vs-field); color: var(--vs-text); font-weight: 600; line-height: 20px; }
+.vs-app input.vs-project-name { display: block; width: calc(100% + 36px); height: 24px; margin: -2px 0 -2px -7px; padding: 0 6px; border: 1px solid var(--vs-field-border); border-radius: 4px; background: var(--vs-field); color: var(--vs-text); font-weight: 600; line-height: 20px; }
 
 .is-copy .vs-project-frame { opacity: .3; }
 .vs-copy-over { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 12px; color: #eceef2; text-align: center; }
@@ -179,7 +179,7 @@
     .vs-project-text p { height: 36px; margin-right: 32px; }
     .vs-project-text small { width: 100%; }
     .vs-app .vs-project-card > .vs-icon-button { right: -8px; bottom: -2px; width: 40px; height: 40px; }
-    .vs-app .vs-project-name { position: relative; width: calc(100% + 14px); height: 40px; margin: -8px 0 -6px -7px; }
+    .vs-app input.vs-project-name { position: relative; width: calc(100% + 14px); height: 40px; margin: -8px 0 -6px -7px; }
     .vs-project-text:has(> .vs-project-name) p { height: 18px; margin-block: 6px; }
     .vs-dialog-pair { grid-template-columns: minmax(0, 1fr); }
     .vs-ratios { gap: 6px; }

@@ -344,7 +344,7 @@
         markStudioReady(s);
     }
     function disableWriteControls(s) {
-        s.app.querySelectorAll(['new-project', 'save', 'export', 'upload', 'browse', 'add-media', 'add-title', 'open-voiceover'].map(action => `[data-action="${action}"]`).join(',') + ',[data-sticker],[data-place-asset],[data-canvas]').forEach(control => { control.disabled = true; });
+        s.app.querySelectorAll(['new-project', 'save', 'export', 'upload', 'browse', 'add-title', 'open-voiceover'].map(action => `[data-action="${action}"]`).join(',') + ',[data-place-asset],[data-canvas]').forEach(control => { control.disabled = true; });
     }
     // The project manager asks for storage sizes (`{ sizes: true }`); the popover keeps the cheap list.
     async function loadProjects(s, options = {}) {
@@ -395,7 +395,10 @@
         } finally { s.busy = false; }
     }
     // An opened project leaves the start page (setWorkspace draws it); elsewhere the workspace stays.
-    function showProject(s) { if (s.workspace !== 'start' || !P.setWorkspace || !P.setWorkspace(s, 'edit')) renderUI(s); }
+    function showProject(s) {
+        if (s.workspace !== 'start' || !P.setWorkspace || !P.setWorkspace(s, 'edit')) renderUI(s);
+        if (P.takeFocus) P.takeFocus(s);
+    }
     // Projects created elsewhere (API, agent) may have no tracks; give them the default set once.
     function ensureTracks(s) {
         if (!s.project || s.readonly || (s.project.tracks || []).length) return false;
@@ -524,7 +527,7 @@
         renderJobs(s);
         s.q('[data-transport-time]').textContent = I().formatTime(projectDuration(s), s.project);
         if (s.readonly) s.q('.vs-import').setAttribute('aria-disabled', 'true'); else s.q('.vs-import').removeAttribute('aria-disabled');
-        s.app.querySelectorAll('[data-action="upload"],[data-action="browse"],[data-action="add-title"],[data-action="open-voiceover"],[data-sticker]').forEach(control => { control.disabled = s.readonly; });
+        s.app.querySelectorAll('[data-action="upload"],[data-action="browse"],[data-action="add-title"],[data-action="open-voiceover"]').forEach(control => { control.disabled = s.readonly; });
         const voiceButton = s.q('[data-action="open-voiceover"]');
         if (voiceButton) voiceButton.hidden = !(s.status && s.status.voiceover && s.status.voiceover.available);
         if (s.readonly) s.q('[data-file-input]').disabled = true;
@@ -743,8 +746,6 @@
         if (P.handleKeyframeClick && P.handleKeyframeClick(s, event)) return;
         if (P.effectCommand && P.effectCommand(s, event)) return;
         if (event.target.closest('[data-timeline]')) return;
-        const sticker = event.target.closest('[data-sticker]');
-        if (sticker) { if (s.readonly) showNotice(s, 'readonly', 'Read-only mode prevents editing.', true); else addSticker(s, sticker.dataset.sticker); return; }
         const position = event.target.closest('[data-position]');
         if (position) { const found = selectedClip(s); if (found) P.applyEdit(s, 'position', project => window.VideoStudioKeyframeEdit.setValues(project, found.clip.id, I().presetBox(position.dataset.position, window.VideoStudioEffects.clipState(found.clip, s.frame, s.project)), s.frame)); return; }
         const fit = event.target.closest('[data-fit]');
@@ -772,7 +773,7 @@
         else if (action === 'toggle-inspector') setInspectorOpen(s, button.getAttribute('aria-expanded') !== 'true', true);
         else if (action === 'close-inspector') closeInspector(s);
         else if (action === 'close-sheet') P.setLibraryOpen(s, false);
-        else if (action === 'upload' || action === 'add-media') s.q('[data-file-input]').click();
+        else if (action === 'upload') s.q('[data-file-input]').click();
         else if (action === 'browse') importDesktopFile(s);
         else if (action === 'save') saveProject(s);
         else if (action === 'undo') undo(s, false);

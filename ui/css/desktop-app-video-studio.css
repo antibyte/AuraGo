@@ -164,7 +164,7 @@
 .vs-app button { cursor: default; }
 .vs-app button:disabled { opacity: .38; cursor: default; }
 :where(.vs-app) :is(canvas, img) { display: block; }
-.vs-app :focus { outline: none; }
+.vs-app:focus, .vs-app :focus { outline: none; }
 .vs-app :focus-visible { outline: 2px solid var(--vs-accent-ink); outline-offset: 1px; }
 .vs-app ::selection { background: color-mix(in srgb, var(--vs-accent) 40%, transparent); }
 .vs-icon { flex: none; display: block; pointer-events: none; }

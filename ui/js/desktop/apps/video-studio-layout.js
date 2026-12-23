@@ -44,7 +44,7 @@
         const phoneBar = tool(`data-action="toggle-library" aria-controls="vs-library-${viewId}" aria-expanded="false"`, 'media', label('library', 'Library'))
             + tool(`data-action="toggle-inspector" data-sheet-button="clip" aria-controls="vs-inspector-${viewId}" aria-expanded="false"`, 'sliders', label('inspector', 'Inspector'))
             + tool('data-action="palette" aria-haspopup="dialog"', 'search', label('commands', 'Commands'));
-        return `<div class="vs-app" data-mode="edit" tabindex="0">
+        return `<div class="vs-app" data-mode="edit" tabindex="-1">
 <header class="vs-toolbar" data-region="header">
  <div class="vs-tb-project">
   <button type="button" class="vs-back" data-action="back-to-project" data-ws="start" hidden>${icon('chevronLeft', 18)}<span data-back-name></span></button>

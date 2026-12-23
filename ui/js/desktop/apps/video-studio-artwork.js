@@ -24,7 +24,6 @@
     const totalClipCount = (...args) => P.totalClipCount(...args);
     const tr = (...args) => P.tr(...args);
 
-    const STICKERS = ['sparkle', 'heart', 'sun', 'star', 'flower', 'burst'];
     const TITLE_PRESETS = {
         title: { textKey: 'defaultTitle', text: 'Your title', seconds: 4, anchor: 'mc', style: { font_family: 'Georgia', font_size: 104, color: '#ffffff', bold: true, italic: false, alignment: 'center', background_color: '#101319', background_opacity: 0 } },
         subtitle: { textKey: 'defaultSubtitle', text: 'Your subtitle', seconds: 4, anchor: 'bc', style: { font_family: 'Arial', font_size: 50, color: '#ffffff', bold: false, italic: false, alignment: 'center', background_color: '#101319', background_opacity: 0.55 } },
@@ -257,27 +256,6 @@
         if (canonical) return canonical;
         throw new Error('asset_not_ready');
     }
-    function stickerSVG(name, size) {
-        const art = {
-            sparkle: '<path d="M48 4 58 37 92 48 58 59 48 92 38 59 4 48 38 37z"/><circle cx="78" cy="22" r="5"/><circle cx="20" cy="78" r="4"/>',
-            heart: '<path d="M48 82 15 51C-2 34 10 10 29 13c9 1 15 7 19 15 4-8 11-14 20-15 19-3 31 21 14 38z"/>',
-            sun: '<circle cx="48" cy="48" r="19"/><path d="M48 5v17m0 52v17M5 48h17m52 0h17M18 18l12 12m36 36 12 12m4-60L70 30M30 66 18 78"/>',
-            star: '<path d="m48 6 11 28 30 2-23 19 8 30-26-17-26 17 8-30L7 36l30-2z"/>',
-            flower: '<g><ellipse cx="48" cy="24" rx="12" ry="23"/><ellipse cx="48" cy="72" rx="12" ry="23"/><ellipse cx="24" cy="48" rx="23" ry="12"/><ellipse cx="72" cy="48" rx="23" ry="12"/><circle cx="48" cy="48" r="11"/></g>',
-            burst: '<path d="M48 4 56 35 82 16 65 42 96 48 65 55 82 80 56 62 48 94 41 62 15 80 32 55 1 48 32 42 15 16 41 35z"/>'
-        };
-        const fill = name === 'heart' ? '#fb7185' : name === 'sun' ? '#fbbf24' : name === 'flower' ? '#f472b6' : name === 'star' ? '#facc15' : '#a78bfa';
-        const px = size || 512;
-        return `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 96 96"><g fill="${fill}" stroke="#fff" stroke-width="2" stroke-linejoin="round">${art[name] || art.sparkle}</g></svg>`;
-    }
-    async function stickerPNG(name) {
-        const blob = new Blob([stickerSVG(name, 512)], { type: 'image/svg+xml' }); const url = URL.createObjectURL(blob);
-        try {
-            const image = new Image(); image.src = url; await image.decode();
-            const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 512; canvas.getContext('2d').drawImage(image, 0, 0);
-            return await new Promise((resolve, reject) => canvas.toBlob(blobValue => blobValue ? resolve(new File([blobValue], 'sticker-' + name + '.png', { type: 'image/png' })) : reject(new Error('canvas_export_failed')), 'image/png'));
-        } finally { URL.revokeObjectURL(url); }
-    }
     async function addSticker(s, name) {
         if (s.readonly || !s.project || !s.projectId) return;
         if (totalClipCount(s.project) >= MAX_CLIPS) return showNotice(s, 'clipLimit', 'This project reached its clip limit.', true);
@@ -296,5 +274,5 @@
         } catch (_) { if (!s.disposed && epoch === s.projectEpoch && projectId === s.projectId) showNotice(s, 'artworkFailed', 'Could not add this sticker.', true); }
     }
 
-    Object.assign(P, { STICKERS, TITLE_PRESETS, scaledFont, addTitle, placeOverlay, fontFor, renderTextPNG, wrapCanvasText, hexWithAlpha, textStyleKey, applyTextArtwork, createArtworkAsset, stickerSVG, stickerPNG, addSticker, artworkKey, artworkPending, updateTextStatus, markTextStale, cancelTextApplies, resyncArtwork, commitArtwork, retryArtwork, flushArtwork });
+    Object.assign(P, { TITLE_PRESETS, scaledFont, addTitle, placeOverlay, fontFor, renderTextPNG, wrapCanvasText, hexWithAlpha, textStyleKey, applyTextArtwork, createArtworkAsset, addSticker, artworkKey, artworkPending, updateTextStatus, markTextStale, cancelTextApplies, resyncArtwork, commitArtwork, retryArtwork, flushArtwork });
 })();

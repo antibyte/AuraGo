@@ -423,8 +423,9 @@
     // Long families are read when the search opens: other modules and the server's registry own them.
     const EFFECT = 'fx:', TRANSITION = 'tx:', STICKER = 'st:';
     function registry(s) {
-        const stickers = [].concat(P.STICKERS || []).map(name => ({ id: STICKER + name, group: 'insert', icon: 'stickers', quiet: true, ws: 'edit', words: 'sticker aufkleber ' + name,
-            label: withName('sticker', 'Sticker', () => tr(s, 'sticker_' + name, name)), run: () => P.addSticker(s, name), enabled: write }));
+        const stickers = ((window.AuraStickerLibrary || {}).items || []).map(item => ({ id: STICKER + item.id, group: 'insert', icon: 'stickers', quiet: true, ws: 'edit',
+            words: 'sticker aufkleber ' + item.id.replace('-', ' ') + ' ' + s.ctx.t('stickers.category.' + item.category),
+            label: withName('sticker', 'Sticker', () => s.ctx.t('stickers.name.' + item.id)), run: () => P.addSticker(s, item.id), enabled: write }));
         if (!Fx()) return stickers;
         const effects = Fx().effects().map(spec => ({ id: EFFECT + spec.id, group: 'clip', icon: 'effects', quiet: true, ws: ['edit', 'colour'], words: 'effect effekt ' + spec.id,
             label: withName('effectAdd', 'Add effect', () => tr(s, spec.label_key, spec.id)), run: () => P.addEffect(s, s.selectedClipId, spec.id),

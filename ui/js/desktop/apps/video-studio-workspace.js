@@ -49,6 +49,13 @@
     // Alt, or the switched off "select picture and sound together", acts on a clip without its partners.
     function unlinked(s, altKey) { return !!altKey || !!s.view && s.view.linked === false; }
 
+    // After a project opened the keys work at once (Space, Ctrl+K): the app takes the focus when its window is in front and
+    // nothing else has it.
+    function takeFocus(s) {
+        const at = document.activeElement, win = s.app.closest('.vd-window');
+        if ((!at || at === document.body) && (!win || win.classList.contains('active'))) s.app.focus({ preventScroll: true });
+    }
+
     // ---- No rebuild under a pressed pointer ----
     // Runs fn now (true), or keeps it as the region's next render while the pointer is held down inside that region (false).
     // A region with several independent parts names them: 'header:jobs' waits for the header and replaces only itself.
@@ -608,5 +615,5 @@
         closePopovers(s, null, true);
     }
 
-    Object.assign(P, { readView, saveView, unlinked, whenFree, WORKSPACES, inWorkspace, setWorkspace, syncWorkspace, inspectorToggle, syncInert, syncPanels, syncDrawer, setLibraryOpen, setInspectorOpen, fit, wireResize, POPOVERS, togglePopover, closePopovers, closePopoversOutside, renderProjectPopover, renameProject, drawPoster, paintPoster });
+    Object.assign(P, { takeFocus, readView, saveView, unlinked, whenFree, WORKSPACES, inWorkspace, setWorkspace, syncWorkspace, inspectorToggle, syncInert, syncPanels, syncDrawer, setLibraryOpen, setInspectorOpen, fit, wireResize, POPOVERS, togglePopover, closePopovers, closePopoversOutside, renderProjectPopover, renameProject, drawPoster, paintPoster });
 })();

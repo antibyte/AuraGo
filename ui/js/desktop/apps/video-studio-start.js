@@ -418,7 +418,7 @@
         if (timeline) timeline.replaceChildren();
         s.app.classList.add('vs-without-project');
         if (P.drawPoster) P.drawPoster(s, s.q('[data-project-poster]'), '', null);
-        s.app.querySelectorAll('[data-action="upload"],[data-action="browse"],[data-action="add-title"],[data-action="open-voiceover"],[data-sticker]').forEach(control => { control.disabled = true; });
+        s.app.querySelectorAll('[data-action="upload"],[data-action="browse"],[data-action="add-title"],[data-action="open-voiceover"]').forEach(control => { control.disabled = true; });
         P.renderAssets(s);
         P.renderEffectsLibrary(s);
         renderStart(s);
