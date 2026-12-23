@@ -2,6 +2,7 @@ package ui
 
 import (
 	"github.com/go-rod/rod"
+	"github.com/go-rod/rod/lib/proto"
 	"os"
 	"path/filepath"
 	"testing"
@@ -40,12 +41,26 @@ func verifySystemWorldStress(t *testing.T, page *rod.Page, dir string) {
       };SysWorld.data.refresh();
     }`)
 	page.Timeout(15 * time.Second).MustWait(`()=>SysWorldApp.inspect(cityId).entityCount>1300`)
+	// The search field lives in the district drawer, which the title button opens.
+	page.Timeout(60 * time.Second).MustElement(`.sw-rail-toggle`).MustClick()
 	page.MustEval(`()=>{const q=document.querySelector('.sw-search');q.value='Container 999';q.dispatchEvent(new Event('input'));}`)
-	page.MustElement(`.sw-results [data-entity="container:scale-999"]`).MustClick()
+	result, err := page.Timeout(60 * time.Second).Element(`.sw-results [data-entity="container:scale-999"]`)
+	if err == nil {
+		err = result.Click(proto.InputMouseButtonLeft, 1)
+	}
+	if err != nil {
+		page.MustScreenshot(filepath.Join(dir, "world2-search-failure.png"))
+		t.Fatalf("the search result cannot be clicked: %v; %s", err, page.MustEval(`()=>{const n=document.querySelector('.sw-results [data-entity="container:scale-999"]');if(!n)return 'no result shown';
+            const r=n.getBoundingClientRect(),top=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+            return JSON.stringify({rect:r,covering:top&&top.outerHTML.slice(0,300),inside:n.contains(top),animations:document.getAnimations().length,list:n.closest('.sw-results').hidden});}`).Str())
+	}
 	page.MustEval(`()=>{document.querySelector('.sw-search').value='';document.querySelector('.sw-search').dispatchEvent(new Event('input'));document.querySelector('[data-sw-action="close"]').click();document.querySelector('[data-sw-mode="orbit"]').click();}`)
 	// Only a changed, fresh mission state may move cargo.
+	// The idle mission of this data set must have arrived first: the exploration panel lists its entities. A refresh
+	// that meets a poll in flight is dropped, so the change can take a whole poll interval to show.
+	page.Timeout(60 * time.Second).MustWait(`()=>!!document.querySelector('.sw-world-target option[value="container:confirm"]')`)
 	page.MustEval(`()=>{window.beforeFreight=SysWorldApp.inspect(cityId).experience.freightEvents;worldStressState='running';SysWorld.data.refresh();}`)
-	page.Timeout(15 * time.Second).MustWait(`()=>SysWorldApp.inspect(cityId).experience.freightEvents===beforeFreight+1`)
+	page.Timeout(60 * time.Second).MustWait(`()=>SysWorldApp.inspect(cityId).experience.freightEvents===beforeFreight+1`)
 	page.MustEval(`() => {
         document.querySelector('.sw-world').open = true;
         const target = document.querySelector('.sw-world-target');
@@ -65,7 +80,7 @@ func verifySystemWorldStress(t *testing.T, page *rod.Page, dir string) {
         if (!document.querySelector('.vd-modal-copy').textContent.includes('Review container') || worldActionCalls !== 0)
             throw Error('Action lacks target confirmation');
     }`)
-	page.MustElement(`.vd-modal [type="submit"]`).MustClick()
+	page.Timeout(60 * time.Second).MustElement(`.vd-modal [type="submit"]`).MustClick()
 	page.Timeout(10 * time.Second).MustWait(`()=>worldActionCalls===1`)
 	page.MustEval(`() => { if (document.querySelector('.vd-modal')) throw Error('Queued double confirmation'); }`)
 	page.MustEval(`()=>{const timeline=document.querySelectorAll('.sw-world-section')[1];timeline.open=true;const r=timeline.querySelector('input');r.value=-10;r.dispatchEvent(new Event('change'));}`)
@@ -88,7 +103,7 @@ func verifySystemWorldStress(t *testing.T, page *rod.Page, dir string) {
 		page.MustEval(`async()=>{await aurora.closeWindow(cityId);}`)
 		page.Timeout(10 * time.Second).MustWait(`()=>SysWorldApp.inspect(cityId)===null`)
 		page.MustEval(`async()=>{for(const callbacks of cityHandlers.values())if(callbacks.size)throw Error('Leaked subscription');await fixtureOpen('system-world');window.cityId=aurora.state.activeWindowId;}`)
-		page.Timeout(30 * time.Second).MustWait(`()=>SysWorldApp.inspect(cityId)?.frames>3`)
+		page.Timeout(90 * time.Second).MustWait(`()=>SysWorldApp.inspect(cityId)?.frames>3`)
 	}
 	page.MustEval(`async()=>{await aurora.closeWindow(cityId);}`)
 	page.Timeout(10 * time.Second).MustWait(`()=>SysWorldApp.inspect(cityId)===null`)

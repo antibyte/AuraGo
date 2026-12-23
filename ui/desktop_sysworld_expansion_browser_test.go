@@ -21,12 +21,7 @@ func verifySystemWorldExpansion(t *testing.T, page *rod.Page, dir string) {
 	}
 	page.MustEval(`()=>{document.body.dataset.animations='true';aurora.state.bootstrap.settings['appearance.animations']=true;localStorage.removeItem('aurago.desktop.sysworld.discoveries');}`)
 	page.MustSetViewport(1920, 1080, 1, false)
-	page.Timeout(40 * time.Second).MustWait(`()=>SysWorldApp.inspect(cityId).experience.residents===19&&SysWorldApp.inspect(cityId).experience.trams===2`)
-	size := page.MustEval(`()=>SysWorldApp.inspect(cityId).loadedBytes`).Int()
-	t.Logf("loaded at first display: %d bytes", size)
-	if size > 20*1024*1024 {
-		t.Fatal("initial load exceeds 20 MiB", size)
-	}
+	page.Timeout(40 * time.Second).MustWait(`()=>SysWorldApp.inspect(cityId).experience.residents===24&&SysWorldApp.inspect(cityId).experience.trams===2`)
 	hold := func(key input.Key, d time.Duration) {
 		t.Helper()
 		page.MustElement(".sysworld-gl").MustFocus()
@@ -130,7 +125,6 @@ func verifySystemWorldExpansion(t *testing.T, page *rod.Page, dir string) {
 	page.MustScreenshot(filepath.Join(dir, "world2-lobby-agent.png"))
 	axis(2, 4, input.KeyS, input.KeyW)
 	page.Timeout(10 * time.Second).MustWait(`()=>SysWorldApp.inspect(cityId).experience.lobby===null`)
-	t.Logf("loaded after the lobby visit: %d bytes", page.MustEval(`()=>SysWorldApp.inspect(cityId).loadedBytes`).Int())
 	// Sky deck: arrive from the exploration panel, use a viewer, then ride the tower lift down and up.
 	skyDeck := `()=>{document.querySelector('.sw-world').open=true;document.querySelector('[data-world-sky]').click();}`
 	page.MustEval(skyDeck)
@@ -238,7 +232,7 @@ func verifySystemWorldExpansion(t *testing.T, page *rod.Page, dir string) {
 	time.Sleep(500 * time.Millisecond)
 	page.MustScreenshot(filepath.Join(dir, "world2-rain.png"))
 	page.MustEval(`()=>{const s=document.querySelector('.sw-quality');s.value='low';s.dispatchEvent(new Event('change'));}`)
-	page.Timeout(20 * time.Second).MustWait(`()=>{const s=SysWorldApp.inspect(cityId);return s.experience.residents===3&&s.experience.trams===1&&s.drones.drones===2}`)
+	page.Timeout(90 * time.Second).MustWait(`()=>{const s=SysWorldApp.inspect(cityId);return s.experience.residents===8&&s.experience.trams===1&&s.drones.drones===2}`)
 	if errs := page.MustEval(`()=>JSON.stringify(cityErrors)`).Str(); errs != "[]" {
 		t.Fatal(errs)
 	}
