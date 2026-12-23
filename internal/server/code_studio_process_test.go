@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"errors"
+	"io"
 	"log/slog"
 	"net/http"
 	"slices"
@@ -139,4 +140,36 @@ func TestServerShutdownEndsCodeStudioRuns(t *testing.T) {
 	if len(runs.shutdowns) != 1 {
 		t.Fatal("closeRuntimeResources did not end the runs")
 	}
+}
+
+// The start line of a hostile host has an end, too.
+func TestCodeStudioStartLineIsBounded(t *testing.T) {
+	for name, first := range map[string]string{"no marker": "Welcome", "open marker": "[aurago-start n ok"} {
+		t.Run(name, func(t *testing.T) {
+			host := &endlessReader{first: first}
+			_, _, err := awaitCodeStudioStart(host, "n", codeStudioProcessSpec{Argv: []string{"x"}})
+			requireCodeStudioError(t, err, http.StatusConflict, codeStudioCodeStartRefused)
+			if host.read > codeStudioLaunchNoiseLimit+8192 {
+				t.Fatalf("read %d bytes", host.read)
+			}
+		})
+	}
+}
+
+type endlessReader struct {
+	first string
+	read  int
+}
+
+func (r *endlessReader) Read(p []byte) (int, error) {
+	n := copy(p, r.first)
+	r.first = r.first[n:]
+	for n < len(p) {
+		p[n] = 'x'
+		n++
+	}
+	if r.read += n; r.read > 1<<20 {
+		return n, io.EOF
+	}
+	return n, nil
 }

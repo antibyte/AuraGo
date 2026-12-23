@@ -40,7 +40,8 @@ _ag_say ok "${_ag_g:-0}" || exit 1
 unset _ag_n _ag_d _ag_s _ag_g
 exec "$@"`
 
-// codeStudioLaunchNoiseLimit bounds what a login shell may print before the start line.
+// codeStudioLaunchNoiseLimit bounds what a login shell may print before the end of the
+// start line.
 const codeStudioLaunchNoiseLimit = 64 << 10
 
 // codeStudioStartRefusal is behind a coded error of a start: the request was in order,
@@ -89,8 +90,9 @@ func awaitCodeStudioStart(r io.Reader, nonce string, spec codeStudioProcessSpec)
 				session, _ = strconv.Atoi(group)
 				return session, after, codeStudioLaunchError(status, spec)
 			}
-		} else if len(seen) > codeStudioLaunchNoiseLimit {
-			readErr = errors.New("no start line in the first output")
+		}
+		if len(seen) > codeStudioLaunchNoiseLimit {
+			readErr = errors.New("no complete start line in the first output")
 		}
 		if readErr != nil {
 			if errors.Is(readErr, io.EOF) {
