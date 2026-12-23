@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/input"
 	"github.com/go-rod/rod/lib/proto"
 )
@@ -452,7 +453,7 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 				page.MustEval(`(theme,mode,width)=>{document.body.dataset.theme=theme;document.body.dataset.fruityMode=mode;document.body.dataset.mode=mode;document.body.dataset.scheme=mode;for(const [k,v] of [['--vd-text','#202731'],['--vd-theme-muted','#505c69']]){if(mode==='light')document.body.style.setProperty(k,v);else document.body.style.removeProperty(k);}const w=document.querySelector('[data-app-id="synth-studio"]');w.classList.remove('maximized');w.style.width=width+'px';w.style.height='800px';w.style.left='8px';w.style.top='8px';}`, theme, mode, width)
 				page.MustElement("[data-work-tab=notes]").MustClick()
 				page.MustEval(`()=>document.querySelector('.ss-clip').scrollIntoView({block:'nearest',inline:'nearest'})`)
-				page.MustElement(".ss-clip").MustClick()
+				clickSynthClip(t, page)
 				page.MustElement("[data-tool=select]").MustClick()
 				page.MustEval(`()=>{const p=synthInstance().project();const t=p.tracks.find(track=>track.clips.some(c=>c.notes.length));if(t){const c=t.clips.find(c=>c.notes.length);synthInstance().editor.select(t.id,c.id);}synthInstance().editor.setPlayhead(0);const editor=document.querySelector('[data-note-editor]');window.beforeNoteEdit=JSON.stringify(synthInstance().project());editor.dispatchEvent(new KeyboardEvent('keydown',{key:'a',ctrlKey:true,bubbles:true}));document.querySelector('[data-copy-notes]').click();}`)
 				page.MustElement("[data-paste-notes]").MustClick()
@@ -1118,4 +1119,17 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	page.MustEval(`()=>document.dispatchEvent(new CustomEvent('aurago:auth-ended'))`)
 	check("logout disposes editor", `()=>SynthStudioApp.instances.size===0`)
 	check("no unhandled browser errors", `()=>fixtureErrors.length===0`)
+}
+
+// clickSynthClip clicks the first clip. A new window width draws the clips again, so the one just found may already be
+// gone when the click arrives.
+func clickSynthClip(t *testing.T, page *rod.Page) {
+	t.Helper()
+	var err error
+	for range 5 {
+		if err = rod.Try(func() { page.MustElement(".ss-clip").MustClick() }); err == nil {
+			return
+		}
+	}
+	t.Fatalf("click a clip: %v", err)
 }

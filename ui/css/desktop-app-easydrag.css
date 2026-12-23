@@ -1721,6 +1721,8 @@ button.ed-palette-cat-head:hover { background: linear-gradient(var(--ed-control-
 .ed-results-track > span[data-tone="error"] { background: var(--ed-danger); }
 .ed-results-track > span[data-tone="run"] { background: var(--ed-info); }
 .ed-results-time { justify-self: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Muted text is too faint on the tint of the marked row. */
+.ed-results-row[aria-current="true"] :is(.ed-results-name, .ed-results-time) { color: var(--ed-text); }
 .ed-results-detail { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; column-gap: 8px; min-width: 0; min-height: 0; padding: 10px 16px 16px; overflow: auto; overscroll-behavior: contain; }
 .ed-results-stephead { display: none; align-items: center; gap: 8px; flex: none; min-height: 44px; padding: 0 60px 0 6px; border-bottom: 1px solid var(--ed-border); background: var(--ed-bar); }
 .ed-results-back { flex: none; width: 44px; height: 44px; }
