@@ -166,9 +166,9 @@ On **WebGPU**, High uses compute shaders to trace rays through the scene. The re
 
 Choose **Settings → Graphics → Ray tracing** on WebGPU for fixed RT4. This setting needs a fast graphics card. Sunlight and lamps cast moving shadows, light bounces off nearby surfaces and wet streets reflect the scene. You can see the bed beneath the water and light patterns along the banks. Church windows colour the incoming light. Smoke curls upward, casts soft shadows and catches light along its thinner edges. Explosions cool into drifting soot. **Ultra** keeps the classic lighting at the same detail level. Selecting Ray tracing switches off comic style. Turning comic style back on pauses ray tracing.
 
-The game prepares WebGPU shaders before the menu opens. If ray tracing is unavailable, the option is disabled for this window. A saved choice falls back to Ultra or High. A delayed shader cannot switch the lighting during a match.
+Only **Ray tracing** prepares the extra shaders before the menu opens. If you select it in Settings, the game prepares them when you leave Settings and reuses them until you close the game. Comic style skips this step. If ray tracing is unavailable, the option is disabled for this window. A saved choice falls back to Ultra or High.
 
-**Automatic** estimates the starting tier from classic Ultra frames during the menu flyover. Deploying before calibration finishes starts you on classic Ultra. If frame rates stay high, the game then adds shadows first.
+**Automatic** starts with classic lighting. If frame rates stay high in play and the graphics card has enough time to spare, the game prepares the extra shaders in the background. It checks performance again before adding shadows. If the shaders are already available, the menu flyover can estimate a starting tier for the next round.
 
 | Tier | Typical outdoor lighting |
 | --- | --- |

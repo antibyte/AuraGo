@@ -527,6 +527,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
             menu || !!s.aerial,
             gpu?.frameMillis(),
             !options.comic && gpu?.traceable(),
+            !options.comic && gpu?.requestRays,
         );
         resize(level, scale);
         const reset =

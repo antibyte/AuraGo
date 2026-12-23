@@ -85,7 +85,7 @@ function rayGate() {
             held = true;
             restart = recover;
         },
-        watch(now, menu, renderMs, ready, fast) {
+        watch(now, menu, renderMs, ready, fast, requestRays) {
             // After overload, re-enter at shadows only. Catastrophic adapter
             // failures must wait for another menu, even at a high classic FPS.
             if (menu && !inMenu && tries < 3) held = false;
@@ -111,6 +111,12 @@ function rayGate() {
                 const ms = samples[4] * RAY_COST;
                 let fit = tries || !menu ? 1 : 4;
                 while (fit && ms * tierCosts[fit] > RAY_MS) fit--;
+                if (fit && requestRays) {
+                    // Compile off the critical path. Recheck spare time before
+                    // switching to shadows, even if compilation was very fast.
+                    requestRays();
+                    return rest();
+                }
                 if (fit) return turn(fit);
             }
             // In play let the tier controller shed optional passes first.
@@ -240,7 +246,7 @@ export function graphicsControl(ultraAvailable, software = false) {
     const automaticScale = i => Math.min(i ? steps[i].scale : Math.min(steps[0].scale, density),
         Math.max(0.5, Math.sqrt(3317760 / Math.max(1, width * height))));
     // traceable: the renderer could draw this frame with rays.
-    function frame(selected, now, w, h, dpr, menu, renderMs, traceable = false) {
+    function frame(selected, now, w, h, dpr, menu, renderMs, traceable = false, requestRays) {
         if (choice !== selected) {
             choice = selected;
             fps = 0;
@@ -259,7 +265,9 @@ export function graphicsControl(ultraAvailable, software = false) {
         else measure(now, renderMs);
         if (choice === AUTO) {
             const before = rays.tier;
-            rays.watch(now, menu, renderMs, traceable && step === best, rayFast);
+            // A cold Automatic profile never prepares shaders in the menu or a film.
+            const request = !menu && !traceable && requestRays;
+            rays.watch(now, menu, renderMs, (traceable || request) && step === best, rayFast, request);
             if (before !== rays.tier) switchPath(best);
             level = steps[step].level;
             scale = automaticScale(step);

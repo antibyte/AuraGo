@@ -19,7 +19,7 @@ import { drawLists, meshCache } from '../ui/js/desktop/apps/voxel-territory/gpu-
 import { windDrift } from '../ui/js/desktop/apps/voxel-territory/wind.js';
 import { exposure } from '../ui/js/desktop/apps/voxel-territory/precipitation.js';
 import { turbulenceTexture } from '../ui/js/desktop/apps/voxel-territory/smoke.js';
-import { gpuLight, prepareWebGPU, readyRayKit, reverseCameraDepth } from '../ui/js/desktop/apps/voxel-territory/webgpu.js';
+import { gpuLight, prepareWebGPU, rayKit, readyRayKit, reverseCameraDepth } from '../ui/js/desktop/apps/voxel-territory/webgpu.js';
 import { lens } from '../ui/js/desktop/apps/voxel-territory/postprocess.js';
 import { cutBounce } from '../ui/js/desktop/apps/voxel-territory/radiance.js';
 import { damagedFront, fracture } from '../ui/js/desktop/apps/voxel-territory/ruins.js';
@@ -92,6 +92,29 @@ async function adapters() {
     const controller = new AbortController();
     const { signal } = controller;
     const kit = {};
+    let runs = 0;
+    const cold = rayKit(() => { runs++; return kit; }, signal);
+    assert.ok(cold.available && cold.idle && !cold.kit);
+    assert.equal(runs, 0, 'a capability query started ray tracing');
+    const requested = cold.prepare();
+    assert.equal(cold.idle, false);
+    assert.equal(cold.prepare(), requested, 'changing settings during compilation duplicated the request');
+    await requested;
+    assert.equal(cold.kit, kit);
+    await cold.prepare();
+    assert.equal(runs, 1, 'a second selection compiled the shaders again');
+    const failed = rayKit(() => { runs++; return null; }, signal);
+    await failed.prepare();
+    await failed.prepare();
+    assert.ok(!failed.available && !failed.idle);
+    assert.equal(runs, 2, 'a failed device kept retrying');
+    const stopped = new AbortController();
+    const closing = rayKit(() => { runs++; return kit; }, stopped.signal);
+    const cancelled = closing.prepare();
+    stopped.abort();
+    await cancelled;
+    assert.ok(!closing.available && !closing.kit);
+    assert.equal(runs, 2, 'compilation started after shutdown');
     assert.equal(await readyRayKit(Promise.resolve(kit), signal), kit);
     assert.equal(await readyRayKit(Promise.resolve(null), signal), null);
     let complete;
@@ -228,7 +251,7 @@ function graphics() {
     assert.equal(controller.status().level, ULTRA, 'controllers shared state');
 
     // Rays: the card's cost of a classic and of a ray-traced frame at scale 1.
-    function card(classic, traced, refresh = 60) {
+    function card(classic, traced, refresh = 60, requestRays) {
         const device = graphicsControl(true);
         let frame = { rays: false, scale: 1 };
         const run = (seconds, menu = false, selected = AUTO, traceable = true, size = 1600) => {
@@ -238,7 +261,7 @@ function graphics() {
                 slowest = Math.max(slowest, ms);
                 time += Math.max(ms, 1000 / refresh) / 1000;
                 device.refresh(time * 1000);
-                frame = device.frame(selected, time, size, size * 9 / 16, 1, menu, ms, traceable);
+                frame = device.frame(selected, time, size, size * 9 / 16, 1, menu, ms, traceable, requestRays);
                 changes += frame.rays !== before;
             }
             return { ...frame, changes, slowest };
@@ -249,6 +272,19 @@ function graphics() {
     }
     const still = { level: ULTRA, scale: 1, rays: false, tier: 0 };
     const full = { ...still, rays: true, tier: 4 };
+    let requests = 0;
+    const loaded = card(16, 45, 60, () => { requests++; });
+    loaded(30, false, AUTO, false);
+    const cold = card(7, 16, 60, () => { requests++; });
+    for (const preset of [0, 1, 2, ULTRA, AUTO]) {
+        assert.equal(cold(15, true, preset, false).tier, 0);
+        assert.equal(cold(preset === AUTO ? 8 : 15, false, preset, false).tier, 0);
+    }
+    assert.equal(requests, 0, 'a menu, manual preset or expensive frame requested the ray shaders');
+    assert.equal(cold(1.3, false, AUTO, false).tier, 0, 'a request alone enabled rays');
+    assert.equal(requests, 1, 'automatic did not wait for spare time in active play');
+    assert.equal(cold(2).tier, 1, 'automatic did not start with shadows after compilation');
+    assert.equal(requests, 1);
     const fast = card(7, 16);
     assert.equal(fast(6, true, AUTO, false).rays, false, 'rays before their shaders are ready');
     assert.deepEqual({ ...fast(2, true), slowest: 0 }, { ...full, changes: 1, slowest: 0 }, 'no rays on a fast card');

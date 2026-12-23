@@ -236,8 +236,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   both renderers' light volume updates and disposal, GPU cancellation, changed index
   uploads and display-limited quality there. Check RT0–RT4 admission, sustained
   and severe pressure, recovery and failed probes, scene priority, effect fades,
-  history resets, shader timeout and cancellation, early deployment, classic
-  Ultra and fixed RT4 in the presentation suite.
+  history resets, on-demand shader compilation, reuse, timeouts, cancellation,
+  early deployment, classic Ultra and fixed RT4 in the presentation suite.
   Check depth reconstruction and
   millimetre separation under both camera projections. Check both exterior ladder orientations
   for players and bots in the specialist suite. Check both directions through

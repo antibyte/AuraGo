@@ -4,6 +4,7 @@ import { slots as itemSlots } from './loadout.js';
 import { emptyExplosive } from './devices.js';
 import { createView } from './scene.js';
 import { prepareWebGPU } from './webgpu.js';
+import { RAYTRACING } from './graphics.js';
 import { profile } from './store.js';
 import { createAudio } from './audio.js';
 import { radioPadding } from './receiver.js';
@@ -18,7 +19,13 @@ import { clearMapLayers } from './command-map.js';
 
 const anthemSeconds = 15;
 
-export async function loadResources(asset, signal) {
+function prepareFixedRays(native, options, showLoading) {
+    if (options.quality !== RAYTRACING || options.comic || !native?.ray.available || native.ray.kit) return;
+    showLoading?.();
+    return native.ray.prepare();
+}
+
+export async function loadResources(asset, signal, showLoading) {
     const posters = new Image(), newspapers = new Image(), portraits = new Image();
     posters.src = asset('posters.webp');
     newspapers.src = asset('newspapers.webp');
@@ -44,6 +51,7 @@ export async function loadResources(asset, signal) {
             }),
             preparing, posters.decode(), newspapers.decode(), portraits.decode(),
         ]);
+        if (!signal.aborted) await prepareFixedRays(native, store.data.options, showLoading);
         if (!signal.aborted) return { kit, store, posters, newspapers, portraits, native };
         release();
     } catch (error) {
@@ -59,8 +67,7 @@ export async function mountGame(host, ctx) {
     const tr = (k) => ctx.t(prefix + k);
     const asset = (path) => ctx.assetURL('/3d/voxel-territory/' + path);
     const { signal } = ctx;
-    if (navigator.gpu) host.textContent = tr('shaderLoading');
-    const resources = await loadResources(asset, signal);
+    const resources = await loadResources(asset, signal, () => { host.textContent = tr('shaderLoading'); });
     if (!resources) return;
     const { kit, store, posters, newspapers, portraits, native } = resources;
     const game = el('section', 'game'),
@@ -252,7 +259,15 @@ export async function mountGame(host, ctx) {
     function settings() {
         const previous = mode;
         mode = 'settings';
-        panels.settings(() => (previous === 'menu' ? menu() : show('pause')));
+        panels.settings(async () => {
+            const pending = prepareFixedRays(native, opts, () => {
+                layer.replaceChildren(el('p', 'dialog', tr('shaderLoading')));
+            });
+            if (pending) await pending;
+            if (dead || mode !== 'settings') return;
+            if (previous === 'menu') menu();
+            else show('pause');
+        });
     }
     function end() {
         if (ended) return;

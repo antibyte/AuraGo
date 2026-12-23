@@ -397,9 +397,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   branches with unchanged ancestry. Pack the active unindexed vertex range.
   Sort alpha surfaces and surviving window boxes back to front within each
   render order. Keep cutouts, additive draws and volumetric effects separate.
-  `gpu-pipelines.js` owns bindings and render/compute layouts. It starts the
-  optional ray pipelines in `gpu-ultra.js` during loading. Resolve their
-  availability in `webgpu.js` before mounting the menu.
+  `gpu-pipelines.js` owns bindings and classic render/compute layouts.
+  `webgpu.js` prepares the optional `gpu-ultra.js` pipelines once per device
+  on demand. Keep a cold device selectable (`rayAvailable`) and report
+  compiled shaders separately (`rayReady`).
   Keep the classic WGSL in `gpu-common.js`, `gpu-surfaces.js`, `gpu-mist.js`,
   `gpu-rays.js` and `gpu-compose.js`. The ray-traced WGSL lives in the modules
   listed under Ray tracing. Share scene data, event clocks, cuts and the light
@@ -877,10 +878,12 @@ comic mode. Enabling comic mode pauses rays until it is turned off.
 `gpu-ultra.js` owns the pipelines, the per-window targets, the
 bind groups and the frame graph.
 
-Automatic uses `rayGate()` in `graphics.js` to estimate the starting tier from
-quick classic Ultra frames during the menu flyover. When deployed before
-calibration, start on classic Ultra and admit RT1 first after sustained
-headroom. Keep the same pixel budget
+Automatic starts on classic Ultra. On a cold device, keep ray compilation
+out of the menu and films. Request it asynchronously in play only after
+eight fast samples and a successful cost estimate. Recheck spare time
+before admitting RT1. With an already compiled kit, `rayGate()` in
+`graphics.js` can estimate a starting tier during the menu flyover.
+Keep the same pixel budget
 for RT4 through RT0. In play drop a tier after three sustained samples below
 47 FPS, one below 30, or go straight to shadows below 20. Probe one tier up
 after eight samples above 55 FPS. Back off failed promotions. Respect a capped
@@ -1035,8 +1038,9 @@ To add a material:
 
 What falls back, and when:
 
-- Load WebGPU alongside the game resources. After classic initialization,
-  wait at most ten seconds for the optional kit. On failure or timeout keep
+- Load classic WebGPU alongside the game resources. Only explicit Ray tracing
+  with comic style off waits for the optional kit before the menu opens or
+  settings close. Bound each compile to ten seconds. On failure or timeout keep
   the classic renderer for that window. Ignore late results. Abort releases
   the device and profile. A saved unavailable ray choice runs on Ultra or High.
 - An exception in a ray frame makes that frame draw again on the classic path. A
@@ -1395,7 +1399,7 @@ search, before and after cuts.
   casualties can remove eligible bots. With `AURAGO_VT_BENCHMARK=1`, inspect both the
   standard sample and the separate frame rate inside smoke. Add `AURAGO_VT_WEBGPU=1`
   on hardware to check moving views of coincident and millimetre-spaced faces,
-  availability before deployment, fixed Ultra versus RT4, volumes and live
+  cold Automatic and classic presets, first-use RT4, volumes and live
   device-loss recovery. Check the backend again on
   standalone launch with `AURAGO_VT_PREVIEW=1`.
   Default software checks disable WebGPU to exercise WebGL 2.
