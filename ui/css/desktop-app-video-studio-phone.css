@@ -45,6 +45,7 @@
     .vs-app .vs-insp-actions > .vs-icon-button, .vs-app .vs-insp-actions > .vs-switch { width: 40px; height: 40px; }
     .vs-app .vs-insp-tabs > button { min-width: 40px; }
     .vs-app .vs-inspector .vs-look-load { height: 40px; }
+    .vs-app .vs-inspector .vs-pad-row { gap: 16px; }
     /* Name, slider, value and one button for the keyframe; its neighbours are a tap on the marks in the timeline. */
     .vs-app :is(.vs-inspector, .vs-deck-tone, .vs-deck-body) .vs-kf-line { grid-template-columns: 100px minmax(0, 1fr) 68px 40px; }
     .vs-app :is(.vs-inspector, .vs-deck-tone, .vs-deck-body, .vs-look-amount) .vs-kf-tools { grid-template-columns: 40px; justify-content: end; }
@@ -126,6 +127,9 @@
 }
 
 @container vs-app (max-width: 650px) {
+    /* A tall window gives the picture its full width (the same rule as in fit(), video-studio-workspace.js). */
+    .vs-app > * { --vs-shot-h: min(56.25cqw, max(34cqh, 44cqh - 60px)); }
+
     /* ---------------------------------------------------------------------------------------- header */
     .vs-app .vs-toolbar, .vs-app[data-mode="start"] .vs-toolbar { grid-template-columns: minmax(0, 1fr) auto; gap: 4px; padding: 0 8px 0 4px; }
     .vs-app .vs-toolbar :is(.vs-workspaces, .vs-command, .vs-jobs-button, .vs-project-poster, .vd-email-export-button), .vs-app .vs-toolbar .vs-tb-actions .vd-email-export-button { display: none; }
@@ -198,7 +202,10 @@
    edge for the thumb. Its sheets cover the timeline only. The numbers are the picture's height and the width that follows. */
 @container vs-app (min-width: 650.02px) and (max-height: 420px) {
     .vs-app > * { --vs-header-h: 40px; --vs-transport-h: 44px; --vs-tools-h: 40px; --vs-ruler-h: 34px; --vs-bar-h: 56px; --vs-low-w: min(44cqw, calc((100cqh - 84px) * 1.7778)); --vs-lib-now: 0px; --vs-insp-now: 0px; --vs-air: 0px; }
-    .vs-app .vs-toolbar .vs-icon-button, .vs-app .vs-toolbar .vs-command { height: 40px; min-width: 40px; }
+    .vs-app .vs-toolbar :is(.vs-icon-button, .vs-command, .vs-jobs-button, .vs-save-chip) { width: 40px; height: 40px; }
+    .vs-app .vs-toolbar :is(.vs-project-button, .vs-back) { height: 40px; }
+    .vs-app .vs-toolbar .vs-tb-actions .vd-email-export-button { width: 40px; height: 40px; min-height: 0; }
+    .vs-app .vs-toolbar .vs-export-button { height: 40px; border-block: 4px solid transparent; background-clip: padding-box; }
     .vs-app .vs-toolbar .vs-popover { max-height: calc(100cqh - 48px); }
 
     .vs-app[data-mode="edit"] .vs-workspace { flex: 1; width: var(--vs-low-w); }
@@ -208,8 +215,10 @@
     .vs-app[data-mode="edit"] .vs-timeline-panel { position: absolute; left: var(--vs-low-w); right: var(--vs-bar-h); top: var(--vs-top, var(--vs-header-h)); bottom: 0; height: auto; border-left: 1px solid var(--vs-border); }
     .vs-app :is(.vs-transport, .vs-source-bar) { grid-template-columns: auto auto minmax(0, 1fr); gap: 0; padding: 0 4px; }
     .vs-app .vs-transport .vs-icon-button { width: 40px; height: 40px; }
-    .vs-app .vs-transport .vs-play { width: 36px; height: 36px; }
-    .vs-time-current { min-width: 56px; font-size: 15px; }
+    .vs-app :is(.vs-transport, .vs-source-bar) :is(.vs-play, .vs-time-button) { height: 40px; }
+    .vs-app .vs-source-bar .vs-button { width: 40px; height: 40px; }
+    .vs-app .vs-source-strip { display: none; }
+    .vs-time-current { min-width: 56px; font-size: 15px; line-height: 40px; }
     .vs-app .vs-transport-right [data-action]:not([data-action="add-marker"]) { display: none; }
 
     .vs-app .vs-source-bar :is(.vs-transport-left, [data-source-action^="step-"]) { display: none; }
