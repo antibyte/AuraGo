@@ -185,7 +185,8 @@ func (s *Store) sealAbandoned() error {
 const checkpointColumns = `id, ws, turn, label, state, claimed, commands, truncated, interrupted, unlisted, created_at, sealed_at,
 	(SELECT COUNT(*) FROM checkpoint_files WHERE checkpoint_id = checkpoints.id AND
 		((existed = 1 AND type_before <> 'folder') OR (exists_after = 1 AND type_after <> 'folder') OR (existed = 0 AND after_known = 0)) AND NOT
-		(after_known = 1 AND exists_after = 0 AND path IN (SELECT from_path FROM checkpoint_files WHERE checkpoint_id = checkpoints.id AND existed = 0)))`
+		(after_known = 1 AND exists_after = 0 AND path IN (SELECT from_path FROM checkpoint_files WHERE checkpoint_id = checkpoints.id AND
+			(existed = 0 OR type_before = 'folder' AND exists_after = 1 AND type_after <> 'folder'))))`
 
 func scanCheckpoint(row interface{ Scan(...any) error }) (Checkpoint, error) {
 	var c Checkpoint
@@ -225,7 +226,7 @@ func (s *Store) Checkpoint(ctx context.Context, ws, id string) (Checkpoint, erro
 		}
 		f.Mode, f.ModeAfter = fs.FileMode(mode), fs.FileMode(modeAfter)
 		f.Kind = f.kind()
-		if f.Carried && !f.Existed {
+		if f.Carried {
 			carried[f.From] = true
 		}
 		c.Files = append(c.Files, f)

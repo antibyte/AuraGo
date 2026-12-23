@@ -38,6 +38,60 @@ func checkpointBytes(t *testing.T, s *Store, id string) (used int64) {
 	return used
 }
 
+// A turn that takes its own change back starts anew: what somebody else writes then counts
+// as the state before the next change.
+func TestCheckpointForgetsAFile(t *testing.T) {
+	s, _ := openTestStore(t, t.TempDir())
+	ctx := context.Background()
+	id := newTestCheckpoint(t, s)
+	before(t, s, id, BeforeFile{Path: "/workspace/a", Existed: true, Content: []byte("first")})
+	after(t, s, id, "/workspace/a", AfterFile{Exists: true, Content: []byte("agent")})
+	for range 2 {
+		if err := s.ForgetFile(ctx, testWS, id, "/workspace/a"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, files := checkpointFiles(t, s, id); len(files) != 0 || checkpointBytes(t, s, id) != 0 || blobFiles(t, s) != 0 {
+		t.Fatalf("%+v, %d bytes, %d contents", files, checkpointBytes(t, s, id), blobFiles(t, s))
+	}
+	before(t, s, id, BeforeFile{Path: "/workspace/a", Existed: true, Content: []byte("second")})
+	after(t, s, id, "/workspace/a", AfterFile{Exists: true, Content: []byte("agent")})
+	if _, files := checkpointFiles(t, s, id); files["/workspace/a"].BeforeSHA != SHA256([]byte("second")) {
+		t.Fatalf("%+v", files)
+	}
+	if err := s.ForgetFile(ctx, "another", id, "/workspace/a"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("another workspace: %v", err)
+	}
+	if _, err := s.Seal(ctx, testWS, id, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.ForgetFile(ctx, testWS, id, "/workspace/a"); !errors.Is(err, ErrCheckpointSealed) {
+		t.Errorf("a sealed checkpoint forgot a file: %v", err)
+	}
+}
+
+// A large file that has replaced another one is still there and can go back.
+func TestCheckpointKnowsTheLastCopy(t *testing.T) {
+	s, _ := openTestStore(t, t.TempDir())
+	id := newTestCheckpoint(t, s)
+	before(t, s, id, BeforeFile{Path: "/workspace/big", Existed: true, Omitted: true, Size: 9 << 20, Carried: true})
+	after(t, s, id, "/workspace/big", AfterFile{})
+	before(t, s, id, BeforeFile{Path: "/workspace/small", Existed: true, Content: []byte("small")})
+	after(t, s, id, "/workspace/small", AfterFile{Exists: true, Omitted: true, Size: 9 << 20, Modified: 7, From: "/workspace/big", Carried: true})
+	c, files := checkpointFiles(t, s, id)
+	if big, small := files["/workspace/big"], files["/workspace/small"]; !big.Restorable || !small.Restorable || small.Kind != FileModified || !small.Carried || c.Truncated {
+		t.Errorf("%+v\n%+v", big, small)
+	}
+	// One that was moved to where a folder was counts once, like every other move.
+	before(t, s, id, BeforeFile{Path: "/workspace/x", Existed: true, Content: []byte("x")})
+	after(t, s, id, "/workspace/x", AfterFile{})
+	before(t, s, id, BeforeFile{Path: "/workspace/dir", Existed: true, Type: TypeFolder})
+	after(t, s, id, "/workspace/dir", AfterFile{Exists: true, Content: []byte("x"), From: "/workspace/x", Carried: true})
+	if c, files = checkpointFiles(t, s, id); c.FileCount != 3 || files["/workspace/dir"].Kind != FileMoved || !files["/workspace/dir"].Restorable {
+		t.Errorf("%d files, %+v", c.FileCount, files["/workspace/dir"])
+	}
+}
+
 func TestCheckpointResultsDuringTheTurn(t *testing.T) {
 	s, _ := openTestStore(t, t.TempDir())
 	ctx := context.Background()

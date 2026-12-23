@@ -230,6 +230,48 @@ func (s *Store) RecordAfter(ctx context.Context, ws, id, path string, after Afte
 	return s.recordAfter(ctx, id, f, after)
 }
 
+// ForgetFile drops a file from an open checkpoint, because the turn has taken its change
+// back. The next RecordBefore counts as the first one.
+func (s *Store) ForgetFile(ctx context.Context, ws, id, path string) error {
+	switch state, err := s.checkpointState(ctx, s.db, ws, id); {
+	case err != nil:
+		return err
+	case state != CheckpointOpen:
+		return ErrCheckpointSealed
+	}
+	f := CheckpointFile{Path: path}
+	err := s.db.QueryRowContext(ctx, `SELECT COALESCE(before_sha, ''), size_before, after_sha, after_blob IS NOT NULL, size_after
+		FROM checkpoint_files WHERE checkpoint_id = ? AND path = ?`, id, path).Scan(&f.BeforeSHA, &f.SizeBefore, &f.AfterSHA, &f.AfterKept, &f.SizeAfter)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("find file of checkpoint: %w", err)
+	}
+	return s.dropFile(ctx, id, f)
+}
+
+func (s *Store) dropFile(ctx context.Context, id string, f CheckpointFile) error {
+	freed, used := []string{}, int64(0)
+	if f.AfterKept {
+		freed, used = append(freed, f.AfterSHA), f.SizeAfter
+	}
+	if f.BeforeSHA != "" {
+		freed, used = append(freed, f.BeforeSHA), used+f.SizeBefore
+	}
+	err := s.tx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM checkpoint_files WHERE checkpoint_id = ? AND path = ?`, id, f.Path); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, `UPDATE checkpoints SET bytes = bytes - ? WHERE id = ?`, used, id)
+		return err
+	})
+	if err != nil {
+		return fmt.Errorf("drop unchanged file of checkpoint: %w", err)
+	}
+	return s.removeUnused(ctx, freed)
+}
+
 func (s *Store) recordAfter(ctx context.Context, id string, f CheckpointFile, after AfterFile) error {
 	hasContent := after.Exists && after.Type != TypeFolder
 	sha, size := "", after.Size
@@ -241,25 +283,12 @@ func (s *Store) recordAfter(ctx context.Context, id string, f CheckpointFile, af
 	if !hasContent {
 		size = 0
 	}
+	if f.unchanged(after, sha) {
+		return s.dropFile(ctx, id, f)
+	}
 	freed, used := []string{}, int64(0) // what the row held so far
 	if f.AfterKept {
 		freed, used = append(freed, f.AfterSHA), f.SizeAfter
-	}
-	if f.unchanged(after, sha) {
-		if f.BeforeSHA != "" {
-			freed, used = append(freed, f.BeforeSHA), used+f.SizeBefore
-		}
-		err := s.tx(ctx, func(tx *sql.Tx) error {
-			if _, err := tx.ExecContext(ctx, `DELETE FROM checkpoint_files WHERE checkpoint_id = ? AND path = ?`, id, f.Path); err != nil {
-				return err
-			}
-			_, err := tx.ExecContext(ctx, `UPDATE checkpoints SET bytes = bytes - ? WHERE id = ?`, used, id)
-			return err
-		})
-		if err != nil {
-			return fmt.Errorf("drop unchanged file of checkpoint: %w", err)
-		}
-		return s.removeUnused(ctx, freed)
 	}
 	// The content after the turn shows what the agent did even if the user edits on. It is
 	// a convenience: secrets and whatever goes beyond the limits are only hashed.
