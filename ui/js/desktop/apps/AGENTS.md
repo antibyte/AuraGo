@@ -7708,7 +7708,9 @@ registration lives in `internal/desktop/types.go`.
 ### Fritz Deluxe and TeeVee
 
 - `fritz-deluxe.js` owns the router window. Default to Direct access, keep Classic selectable and retain visible FRITZ!OS menu guidance. Open only the router origin in a separate tab. Escape all device, contact, transcript and station data. Confirm consequential changes and keep both callback paths explicit.
+- Display TR-064 wireless security modes as familiar Wi-Fi names on all radios, including guest access. Keep the original value for unknown modes. Distinguish cable reception errors from public stream failures in both players.
 - `fritz-tv.js` shares station identities, browser favorites and a short-lived handoff with `teevee.js`. Transfer ownership of the current cable lease on successful playback. Keep the original player usable on failure. Never persist a stream URL or pass LAN streams to the public IPTV proxy. Release decoders, listeners and leases on disposal.
+- Both players may retry a cable decode failure once with conversion after releasing the original tuner. Keep this choice in memory per station. Skip shared leases, converted streams and network errors.
 - Verify `TestDesktopFritzDeluxeBrowser` and `TestDesktopFritzDeluxeShellBrowser` with the TeeVee browser and SIP phone tests. See `documentation/fritz-deluxe.md` for setup and device limitations.
 
 ## Child DOX Index

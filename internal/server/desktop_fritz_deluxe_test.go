@@ -164,6 +164,39 @@ func TestFritzDeluxeReconcile(t *testing.T) {
 	}
 }
 
+func TestFritzDeluxeCableTuningOrder(t *testing.T) {
+	const exported = "avm=1&freq=386&bw=8&msys=dvbc&mtype=256qam&sr=6900&specinv=1&pids=0,16,20"
+	const cached = "avm=1&bw=8&freq=386&msys=dvbc&mtype=256qam&pids=0,16,20&specinv=1&sr=6900"
+	const playlist = "#EXTM3U\r\n#EXTINF:0,Example HD\r\n#EXTVLCOPT:network-caching=1000\r\nrtsp://192.0.2.1:554/?"
+	rows := deluxeCableList(playlist+exported+"\r\n", "fixture")
+	if len(rows) != 1 || rows[0].Query != exported {
+		t.Fatal("router tuning order changed at import")
+	}
+	const target = "rtsp://192.0.2.9:554/?" + exported
+	if deluxeCableSource(t.Context(), "192.0.2.9", cached) != target || deluxeCableSource(t.Context(), "192.0.2.9", rows[0].Query) != target {
+		t.Fatal("FFmpeg target must use the connected router and native tuning order")
+	}
+	for _, host := range []string{"::1", "0.0.0.0", "224.0.0.1", "255.255.255.255"} {
+		if deluxeCableSource(t.Context(), host, exported) != "" {
+			t.Fatal("unexpected RTSP address accepted")
+		}
+	}
+	for _, query := range []string{rows[0].Query, cached, strings.ReplaceAll(exported, ",", "%2C")} {
+		if deluxeTuneQuery(query) != exported {
+			t.Fatal("RTSP target must follow FRITZ!Box ordering")
+		}
+	}
+	other := "freq=402&msys=dvbc&sr=6900&mtype=64qam&pids=0,17"
+	if deluxeTuneQuery(other) != other {
+		t.Fatal("custom station order changed")
+	}
+	for _, extra := range []string{"&url=foreign", "&freq=123", "&sr=1", "&%66req=1", "%26fe%3D0", "&fe=%0a", "&"} {
+		if deluxeTuneQuery(exported+extra) != "" {
+			t.Fatal("invalid options accepted")
+		}
+	}
+}
+
 func TestFritzDeluxeTuningData(t *testing.T) {
 	raw := "#EXTM3U\n#EXTINF:0,Sample HD\nrtsp://192.0.2.1:554/?avm=1&freq=386&msys=dvbc&sr=6900&pids=0,16,20\n"
 	rows := deluxeCableList(raw+"#EXTINF:0,Other\nhttp://example.test/stream\n#EXTINF:0,Injected\nrtsp://example.test/?freq=1&msys=dvbc&pids=1&url=abc\n", "test")

@@ -554,6 +554,12 @@
             return true;
         }
 
+        function retryCableDecode() {
+            if (!state.cableLease?.retryWithConversion()) return false;
+            playChannel(state.current);
+            return true;
+        }
+
         async function playChannel(entry, offer) {
             if (!entry || state.disposed) return;
             if (!state.current || state.current.id !== entry.id) state.forceProxy = false;
@@ -602,6 +608,7 @@
             } catch (err) {
                 if (offer) { offer.complete(false); video.muted = state.muted; }
                 if (state.playbackID !== playbackID || state.current !== entry) return;
+                if (!offer && err.name === 'NotSupportedError' && retryCableDecode()) return;
                 state.playing = false;
                 state.error = formatPlaybackError(err);
                 showToast(state.error);
@@ -643,7 +650,7 @@
                         return;
                     }
                     state.playing = false;
-                    state.error = t('desktop.teevee_stream_unavailable', STREAM_UNAVAILABLE_FALLBACK);
+                    state.error = formatPlaybackError();
                     showToast(state.error);
                     resetPlayback();
                     renderAll();
@@ -671,6 +678,10 @@
                     hls.on(window.Hls.Events.ERROR, function (_event, data) {
                         if (!isCurrentPlayback() || state.hls !== hls) return;
                         if (data && data.fatal) {
+                            if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR && retryCableDecode()) {
+                                if (!settled) reject(unavailableError());
+                                return;
+                            }
                             const networkError = (
                                 window.Hls.ErrorTypes &&
                                 data.type === window.Hls.ErrorTypes.NETWORK_ERROR
@@ -842,6 +853,9 @@
 
         function formatPlaybackError(err) {
             const message = err && err.message ? err.message : '';
+            if (state.current?.cable) {
+                return t(message === 'ffmpeg' ? 'desktop.fdx_ffmpeg' : 'desktop.fdx_cable_error', STREAM_UNAVAILABLE_FALLBACK);
+            }
             if (message.includes('timed out')) return t('desktop.teevee_timeout');
             if (message.includes('network')) return t('desktop.teevee_network_error');
             if (message.includes('CORS') || message.includes('cross-origin') || message.includes('cross origin')) {
@@ -911,9 +925,11 @@
             renderPlayer();
         });
         video.addEventListener('error', () => {
-            if (state.disposed || !state.powered || !video.getAttribute('src') || !state.current || state.hls) return;
+            if (state.disposed || !state.powered || !video.getAttribute('src') || !state.current) return;
+            if ((video.error?.code === 3 || video.error?.code === 4) && retryCableDecode()) return;
+            if (state.hls) return;
             state.playing = false;
-            state.error = t('desktop.teevee_stream_unavailable', STREAM_UNAVAILABLE_FALLBACK);
+            state.error = formatPlaybackError();
             showToast(state.error);
             renderAll();
         });

@@ -32,13 +32,17 @@ func TestDesktopFritzDeluxeBrowser(t *testing.T) {
  window.fetch=async(path,opts)=>{
  const k=path.split('?')[0].split('/').pop();
  if(k==='connect')connected=true;
+ if(k==='sessions')return new Response(JSON.stringify({error:'busy'}),{status:429});
  if(k==='action'){const body=JSON.parse(opts.body);if(body.Action==='wifi'||body.action==='wifi'){guest=true;changes++;}
     if(body.action==='dial'&&body.confirmed&&body.target==='DECT 1'&&body.value==='012345') boxCalls++;}
  return reply({
  status:{connected,host:'fritz.box',web:'http://fritz.box',authenticated:true,reuse:true,provider:'Test ASR'},
  capabilities:{model:'FRITZ!Box 6591 Cable',version:'8.20',web:'http://fritz.box',services:{'X_AVM-DE_TAM':{MarkMessage:true},'X_AVM-DE_Media':{GetInfo:true},'X_VoIP':{'X_AVM-DE_DialNumber':true}}},
  internet:{status:{connected:true},link:{access_type:'Cable',max_downstream_bps:1000000000,max_upstream_bps:50000000},monitor:{downstream_bytes_per_s:[1,3,7,6,9,13,9,6,11,8,7,9,10].map(n=>n*1e6),upstream_bytes_per_s:[3,2,1,2,3,5,4,2,3,2,1,4,3].map(n=>n*2e5)}},
- wlan:{radios:[{ID:'1',Name:'Heimnetz',Kind:'normal',Enabled:true,Switchable:true},{ID:'2',Name:'Gäste',Kind:'guest',Enabled:guest,Switchable:true}]},
+ wlan:{radios:[
+   {ID:'1',Name:'Heimnetz',Kind:'normal',Band:'2400',Channel:1,Encryption:'11iandWPA3',Enabled:true,Switchable:true},
+   {ID:'2',Name:'Heimnetz 5',Kind:'normal',Band:'5000',Channel:112,Encryption:'11iandWPA3',Enabled:true,Switchable:true},
+   {ID:'3',Name:'Gäste',Kind:'guest',Channel:1,Encryption:'11i',Enabled:guest,Switchable:true}]},
  network:{hosts:[{name:'Test',active:true}],mesh:[
    {device_name:'Box',mesh_role:'master',node_interfaces:[{uid:'one',node_links:[{node_interface_1_uid:'one',node_interface_2_uid:'two'}]}]},
    {device_name:'Repeater',node_interfaces:[{uid:'two'}]}]},
@@ -105,6 +109,18 @@ func TestDesktopFritzDeluxeBrowser(t *testing.T) {
 	}
 	page.MustElement("nav [data-value=network]").MustClick()
 	waitForJSBool(t, page, `()=>document.querySelector('.fdx-map ul li')?.textContent.includes('Repeater')`)
+	page.MustElement("nav [data-value=wlan]").MustClick()
+	waitForJSBool(t, page, `()=>{
+	    const labels=[...document.querySelectorAll('main .fdx-line b')].map(el=>el.textContent);
+	    return labels.filter(s=>s==='WPA2 + WPA3 (Übergangsmodus)').length===2 &&
+	        labels.includes('WPA2') && !document.querySelector('main').textContent.includes('11i');
+	}`)
+	shoot("wlan")
+	page.MustSetViewport(360, 780, 1, false)
+	if !page.MustEval(`()=>[...document.querySelectorAll('main,main .fdx-line')].every(el=>el.scrollWidth<=el.clientWidth+1)`).Bool() {
+		t.Fatal("wireless security label overflows the narrow view")
+	}
+	page.MustSetViewport(1090, 710, 1, false)
 	page.MustElement("nav [data-value=overview]").MustClick()
 	page.MustElement("main [data-value=guest]").MustClick()
 	page.MustElement(".fdx-toggle").MustClick()
@@ -124,6 +140,8 @@ func TestDesktopFritzDeluxeBrowser(t *testing.T) {
 	}
 	page.MustEval(`()=>document.querySelector('main [data-value=tv]').click()`)
 	waitForJSBool(t, page, `()=>document.querySelector('[data-do=watch]')?.textContent.includes('<b>HD</b>')`)
+	page.MustElement("[data-do=watch]").MustClick()
+	waitForJSBool(t, page, `()=>document.querySelector('.fdx-notice')?.textContent===tMap['desktop.fdx_cable_error']`)
 	page.MustElement("[data-do=favorite]").MustClick()
 	page.MustElement("[data-value=online]").MustClick()
 	waitForJSBool(t, page, `()=>document.querySelector('[data-do=watch]')?.textContent.includes('Web TV')`)
@@ -152,13 +170,21 @@ func TestDesktopFritzDeluxeShellBrowser(t *testing.T) {
 	window.addEventListener('unhandledrejection', e=>loadErrors.push(String(e.reason)));
 	const nativeFetch=window.fetch.bind(window);
 	let opened=0,stopped=0;
+	const attempts=[];
 	window.fetch=async (url,options)=>{
 	    const path=String(url).split('?')[0];
-	    if(path.includes('iptv-org.github.io'))return new Response('[]');
+	    if(path.includes('iptv-org.github.io')){
+	        const catalog={'streams.json':[{channel:'Local.de',url:location.origin+'/cable/index.m3u8'}],
+	            'channels.json':[{id:'Local.de',name:'Test Web TV',country:'DE',languages:['deu']}]};
+	        return new Response(JSON.stringify(catalog[path.split('/').pop()]||[]));
+	    }
 	    if(path.startsWith('/api/desktop/fritz-deluxe/')){
 	        const k=path.split('/').pop();
 	        if(options?.method==='DELETE')stopped++;
-	        if(k==='sessions')opened++;
+	        if(k==='sessions'){
+	            opened++;
+	            attempts.push([JSON.parse(options.body).convert,stopped]);
+	        }
 	        const data={status:{connected:true},capabilities:{model:'FRITZ!Box 6591 Cable',version:'8.20',web:'http://fritz.box',services:{'X_AVM-DE_Media':{GetInfo:true}}},
 	          wlan:{radios:[]},internet:{status:{connected:true}},network:{hosts:[]},mailboxes:{boxes:[]},
 	          channels:{channels:[{id:'one',name:'Test HD'}]},sessions:{url:'/cable/index.m3u8',id:'lease'}};
@@ -222,14 +248,35 @@ func TestDesktopFritzDeluxeShellBrowser(t *testing.T) {
 	}
 	shoot("shell")
 	p.MustElement(".fdx main [data-value=tv]").MustClick()
+	p.MustElement(".fdx [data-value=online]").MustClick()
+	waitForJSBool(t, p, `()=>document.querySelector('.fdx [data-do=watch]')?.textContent.includes('Test Web TV')`)
+	p.MustElement(".fdx [data-do=watch]").MustClick()
+	waitForJSBool(t, p, `()=>document.querySelector('.fdx video')?.currentTime>0`)
+	if !p.MustEval(`()=>opened===0 && stopped===0`).Bool() {
+		t.Fatal("Internet TV opened a cable tuner")
+	}
+	p.MustElement(".fdx [data-do=stop]").MustClick()
+	p.MustElement(".fdx [data-value=cable]").MustClick()
+	waitForJSBool(t, p, `()=>document.querySelector('.fdx [data-do=watch]')?.textContent.includes('Test HD')`)
 	p.MustElement(".fdx [data-do=watch]").MustClick()
 	waitForJSBool(t, p, `()=>document.querySelector('.fdx video')?.currentTime>0`)
 	shoot("tv")
+	// Simulate a broadcast which Chrome cannot decode without conversion.
+	p.MustEval(`()=>{
+	    const v=document.querySelector('.fdx video');
+	    Object.defineProperty(v,'error',{configurable:true,value:{code:3}});
+	    v.dispatchEvent(new Event('error'));
+	    delete v.error;
+	}`)
+	waitForJSBool(t, p, `()=>opened===2 && document.querySelector('.fdx video')?.currentTime>0`)
+	if !p.MustEval(`()=>JSON.stringify(attempts)==='[[false,0],[true,1]]'`).Bool() {
+		t.Fatal("HD retry must release the original session before conversion")
+	}
 	p.MustElement(".fdx [data-do=teevee]").MustClick()
 	waitForJSBool(t, p, `()=>document.querySelector('[data-app-id=teevee] video')?.currentTime>0 && !document.querySelector('.fdx video').getAttribute('src')`)
-	if !p.MustEval(`()=>opened===1 && stopped===0`).Bool() {
+	if !p.MustEval(`()=>opened===2 && stopped===1`).Bool() {
 		t.Fatal("handoff opened another tuner or released the original")
 	}
 	p.MustEval(`()=>[...fdTest.state.windows.keys()].forEach(id=>fdTest.closeWindow(id))`)
-	waitForJSBool(t, p, `()=>stopped===1 && !document.querySelector('.fdx')`)
+	waitForJSBool(t, p, `()=>stopped===2 && !document.querySelector('.fdx')`)
 }

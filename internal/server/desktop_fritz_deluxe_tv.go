@@ -2,12 +2,14 @@ package server
 
 import (
 	"context"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -25,7 +27,65 @@ type deluxeStream struct {
 }
 
 var deluxeTune = regexp.MustCompile(`^[a-zA-Z0-9.,_-]{1,512}$`)
+var deluxeTuneFields = strings.Fields("avm fe freq bw msys mtype sr specinv plp t2id sm c2tft ds isi sid pids")
 var deluxeMediaFile = regexp.MustCompile(`^(index\.m3u8|seg[0-9]{1,12}\.ts)$`)
+
+// FRITZ!Box Cable expects its SAT>IP parameter order. In particular, sorting
+// the parameters can make RTSP SETUP fail with 403 even for a free station.
+// Validate the decoded fields and reconstruct the query without URL authority,
+// escapes or duplicate options. Also validate profiles from older releases.
+func deluxeTuneQuery(raw string) string {
+	if len(raw) > 1536 {
+		return ""
+	}
+	q, err := url.ParseQuery(raw)
+	if err != nil || q.Get("msys") != "dvbc" || q.Get("freq") == "" || q.Get("pids") == "" {
+		return ""
+	}
+	parts := strings.Split(raw, "&")
+	for i, part := range parts {
+		key, _, ok := strings.Cut(part, "=")
+		if !ok || !slices.Contains(deluxeTuneFields, key) || len(q[key]) != 1 || !deluxeTune.MatchString(q.Get(key)) {
+			return ""
+		}
+		parts[i] = key + "=" + q.Get(key)
+	}
+	query := strings.Join(parts, "&")
+	// Older Vault profiles stored the alphabetized form. Restore the native
+	// order on use, keeping the channel ID, favorites and Vault intact.
+	if q.Has("avm") && query == strings.ReplaceAll(q.Encode(), "%2C", ",") {
+		parts = parts[:0]
+		for _, key := range deluxeTuneFields {
+			if q.Has(key) {
+				parts = append(parts, key+"="+q.Get(key))
+			}
+		}
+		query = strings.Join(parts, "&")
+	}
+	return query
+}
+
+// FFmpeg's RTSP UDP source filter can fail with a dual-stack router name.
+// Resolve only the configured router, never the address in a playlist.
+func deluxeCableSource(ctx context.Context, host, raw string) string {
+	query := deluxeTuneQuery(raw)
+	if query == "" {
+		return ""
+	}
+	ctx, cancel := context.WithTimeout(ctx, 4*time.Second)
+	defer cancel()
+	addresses, err := net.DefaultResolver.LookupNetIP(ctx, "ip4", host)
+	if err != nil {
+		return ""
+	}
+	for _, address := range addresses {
+		ip := address.Unmap()
+		if ip.Is4() && (ip.IsGlobalUnicast() || ip.IsLinkLocalUnicast() || ip.IsLoopback()) {
+			return "rtsp://" + ip.String() + ":554/?" + query
+		}
+	}
+	return ""
+}
 
 // Treat a playlist as tuning data. Do not retain its authority, schemes,
 // credentials, paths, redirects, custom headers or arbitrary FFmpeg options.
@@ -49,23 +109,15 @@ func deluxeCableList(raw, router string) []deluxeChannel {
 		if e != nil || u.Scheme != "rtsp" || u.User != nil || u.Hostname() == "" || u.Path != "/" && u.Path != "" || u.Fragment != "" || len(label) > 192 || len(u.RawQuery) > 1536 {
 			continue
 		}
-		q, e := url.ParseQuery(u.RawQuery)
-		if e != nil || q.Get("msys") != "dvbc" || q.Get("freq") == "" || q.Get("pids") == "" {
+		query := deluxeTuneQuery(u.RawQuery)
+		if query == "" {
 			continue
 		}
-		valid := true
-		for key, v := range q {
-			if !strings.Contains(" avm freq bw msys mtype sr specinv pids fe plp t2id sm c2tft ds isi sid ", " "+key+" ") || strings.Contains(key, " ") || len(v) != 1 || !deluxeTune.MatchString(v[0]) {
-				valid = false
-			}
-		}
-		if !valid {
-			continue
-		}
-		query := strings.ReplaceAll(q.Encode(), "%2C", ",")
+		q := u.Query()
 		id := fb.Fingerprint(router, label, q.Get("sid"))
 		if seen[id] {
-			id = fb.Fingerprint(router, label, query)
+			// Duplicate names used the sorted representation for their stable ID.
+			id = fb.Fingerprint(router, label, strings.ReplaceAll(q.Encode(), "%2C", ","))
 		}
 		if seen[id] {
 			continue
@@ -134,6 +186,11 @@ func (d *deluxeSession) tvCommand(w http.ResponseWriter, r *http.Request, cfg *c
 		if ch.ID != input.Channel {
 			continue
 		}
+		src := deluxeCableSource(r.Context(), d.profile.Connection.Host, ch.Query)
+		if src == "" {
+			jsonError(w, "unavailable", 502)
+			return
+		}
 		bin, e := mediabins.Resolve(cfg.Tools.MediaConversion.FFmpegPath, []string{"ffmpeg"})
 		if e != nil {
 			jsonError(w, "ffmpeg", 503)
@@ -148,9 +205,9 @@ func (d *deluxeSession) tvCommand(w http.ResponseWriter, r *http.Request, cfg *c
 		ctx, cancel := context.WithCancel(d.ctx)
 		st := &deluxeStream{dir: dir, cancel: cancel, owner: deluxeViewer(r)}
 		st.last.Store(time.Now().Unix())
-		src := "rtsp://" + d.profile.Connection.Host + ":554/?" + ch.Query
 		args := []string{"-nostdin", "-loglevel", "error", "-protocol_whitelist", "rtsp,rtp,udp,tcp", "-rtsp_transport", "udp", "-rtsp_flags", "filter_src", "-timeout", "10000000", "-i", src}
-		args = append(args, deluxeHLSArgs(input.Convert || !strings.Contains(strings.ToUpper(ch.Name), "HD"))...)
+		converted := input.Convert || !strings.Contains(strings.ToUpper(ch.Name), "HD")
+		args = append(args, deluxeHLSArgs(converted)...)
 		cmd := exec.CommandContext(ctx, bin, args...)
 		cmd.Dir = dir
 		if r.Context().Err() != nil || cmd.Start() != nil {
@@ -161,7 +218,7 @@ func (d *deluxeSession) tvCommand(w http.ResponseWriter, r *http.Request, cfg *c
 		}
 		d.streams[id] = st
 		go d.monitorTV(ctx, id, st, cmd)
-		deluxeJSON(w, map[string]string{"id": id, "url": deluxeRoot + "tv/sessions/" + id + "/index.m3u8"})
+		deluxeJSON(w, map[string]any{"id": id, "url": deluxeRoot + "tv/sessions/" + id + "/index.m3u8", "converted": converted})
 		return
 	}
 	jsonError(w, "unavailable", 404)

@@ -27,6 +27,8 @@ Controls are discovered from [TR-064 services and actions](https://fritz.support
 | Television | DVB-C settings, scan, channel import, Internet TV, favorites and TeeVee playback | Provider-specific tuning and tuner diagnostics |
 | Diagnostics and system | Event log, available DSL readings, uptime, versions, reboot and disconnection | Energy, accounts, notifications, LEDs, language, wizards, backup, restore, reset and updates |
 
+The Wi-Fi view translates the router's security codes for each band and guest network. For example, `11iandWPA3` appears as **WPA2 + WPA3 (transition mode)**. This describes the modes offered by the network. The mode each device uses can vary.
+
 Only use the Files shortcut for storage already mounted and available to AuraGo. Opening Files does not mount a NAS or enable sharing. Changes to Wi-Fi or DVB-C may disconnect the browser. A DVB-C enablement change restarts the router. If a command has an uncertain outcome, refresh and check the router before repeating it.
 
 ## Calls and voicemail
@@ -40,7 +42,9 @@ Playback and WAV download use an authenticated, bounded recording request. Audio
 ## Television
 
 - For cable, the AuraGo host needs access to a compatible tuner and FFmpeg. Use the channel list from the box or import its M3U file under DVB-C settings. Only supported DVB-C tuning fields are read. The stream target is the connected router. Refresh the list after a scan.
-- Use unencrypted channels. The host needs RTSP and returning RTP/UDP traffic on the LAN. Container networking can affect reception. HD normally copies video, while SD or **Convert video** uses CPU encoding with libx264. Audio is converted to AAC. Conversion can help with an unsupported video codec.
+- Existing FRITZ!Box lists with alphabetically sorted tuning fields are corrected when playback starts. Keep your saved list and favorites. If a station fails to start, check for a free tuner and try an unencrypted channel.
+- The AuraGo host needs an IPv4 route to the box, RTSP and returning RTP/UDP traffic on the LAN. The server resolves the configured router name automatically. Container networking can affect reception.
+- HD normally copies video. If the browser cannot decode it, the player releases the tuner and tries that station once with video conversion. Both players remember the choice until the desktop page reloads. SD and **Convert video** use CPU encoding with libx264 from the start. Audio is converted to AAC.
 - Internet TV uses TeeVee's public catalog. Availability depends on the broadcaster, region, browser codecs and network. Internet TV also works with a connected non-cable router.
 - Open a channel and choose **Continue in TeeVee**. The cable session transfers to the receiver. Favorites are shared within the same browser. Stop playback or close the window to release the stream. Abandoned streams expire after roughly 35–40 seconds without media requests. Short-lived HLS files are removed on normal termination.
 
@@ -51,7 +55,7 @@ The reference is the 6591 Cable. Discovery also accepts other Cable, DSL, fiber 
 | Evidence | Coverage | Still requires hardware |
 | --- | --- | --- |
 | Local router and provider fixtures | Nested services, a nonstandard guest radio, disabled agent, stale writes, temporary access, mailbox replacement, provider failure and restart | Real credentials, firmware, ISP permissions and physical confirmations |
-| Browser tests | Direct and Classic layouts, narrow windows, callback choice, guest controls and playback handoff with local media | Calls on both telephones, actual tuner allocation and external stations |
+| Browser tests | Direct and Classic layouts, narrow windows, wireless security labels, callback choice, guest controls, Internet TV, conversion retry and playback handoff with local media | Calls on both telephones, actual tuner allocation and external stations |
 | FFmpeg test | Copy and transcode local transport stream content into HLS when FFmpeg is installed | Live signal, codecs, sustained performance and audio synchronization |
 
 Before claiming support for a particular model and firmware, compare its actual menus and permissions, verify harmless reads first, and test changes with the operator's approval. Never run automated tests against a production router.

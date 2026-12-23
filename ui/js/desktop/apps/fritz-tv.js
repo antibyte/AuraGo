@@ -6,6 +6,8 @@
     const root = '/api/desktop/fritz-deluxe/';
     const favoritesKey = 'aurago.teevee.favorites.v2';
     const listeners = new Set();
+    const needsConversion = new Set();
+    const releasing = new Map();
     let pending = null;
     async function request(path, body, signal) {
         const response = await fetch(root + path, { signal, cache: 'no-store', credentials: 'same-origin',
@@ -22,11 +24,28 @@
         }));
     }
     async function acquire(entry, convert) {
-        const lease = await request('tv/sessions', { channel: entry.channelID, convert: !!convert });
+        const channel = entry.channelID;
+        // Let the previous player release the tuner before retrying this station.
+        if (releasing.has(channel)) await releasing.get(channel);
+        const transcode = !!convert || needsConversion.has(channel);
+        const lease = await request('tv/sessions', { channel, convert: transcode });
         let owners = 1;
-        return { url: lease.url, retain() { owners++; return this; }, release() {
-            if (--owners === 0) fetch(root + 'tv/sessions/' + lease.id, { method: 'DELETE', keepalive: true }).catch(() => {});
-        } };
+        return {
+            url: lease.url,
+            retain() { owners++; return this; },
+            retryWithConversion() {
+                // Never replace a shared tuner during a handoff or retry a transcode.
+                if (owners !== 1 || transcode || lease.converted) return false;
+                needsConversion.add(channel);
+                return true;
+            },
+            release() {
+                if (--owners !== 0) return;
+                const done = fetch(root + 'tv/sessions/' + lease.id, { method: 'DELETE', keepalive: true })
+                    .catch(() => {}).finally(() => { if (releasing.get(channel) === done) releasing.delete(channel); });
+                releasing.set(channel, done);
+            }
+        };
     }
     function favorites() {
         try {

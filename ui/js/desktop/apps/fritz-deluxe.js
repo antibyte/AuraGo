@@ -219,12 +219,26 @@
                 ${can('WANIPConnection','DeletePortMapping') ? change('port-remove','','','',tr('delete'),{port:p}) : ''}</div>`).join('') || (list ? note(f('empty')) : unavailable())) +
                 (list && can('WANIPConnection','AddPortMapping') ? btn('port',e(tr('cal_new')),'','fdx-primary',readonly()) : '');
         }
+        function securityName(mode) {
+            switch (String(mode ?? '').trim().toLowerCase()) {
+                case '11iandwpa3': return `WPA2 + WPA3 (${f('transition')})`;
+                case '11i': return 'WPA2';
+                case 'wpa3': return 'WPA3';
+                case 'wpaand11i': return `WPA + WPA2 (${f('legacy')})`;
+                case 'wpa': return `WPA (${f('legacy')})`;
+                case 'basic': return `Basic (${f('legacy')})`;
+                case 'none': return f('unsecured');
+                case 'owe': return 'Enhanced Open (OWE)';
+                case 'owetrans': return `Enhanced Open (OWE, ${f('transition')})`;
+                default: return mode;
+            }
+        }
         function wlan() {
             const radios = data.wlan?.radios || [];
             const show = page === 'guest' ? radios.filter(r => r.Kind === 'guest') : radios;
             return show.map(r => card((r.Kind === 'guest' ? e(f('guest')) : 'WLAN') + (r.Band ? ' · ' + e(/^\d{4}$/.test(r.Band) ? (+r.Band/1000).toLocaleString()+' GHz' : r.Band) : ''),
                 `<div class="fdx-line"><b>${e(r.Name)}</b>${r.Switchable ? toggle('wifi',r.ID,r.Enabled) : e(state(r.Enabled))}</div>` +
-                pair(f('channel'),r.Channel) + pair(f('security'),r.Encryption) +
+                pair(f('channel'),r.Channel) + pair(f('security'),securityName(r.Encryption)) +
                 (r.Editable ? change('ssid',r.ID,'',r.Name,tr('rename')) : '') +
                 (r.Channels?.length ? change('channel',r.ID,'',r.Channel,f('channel')) : ''))).join('') || unavailable();
         }
@@ -387,6 +401,7 @@
         async function watch(entry, retryViaProxy = false) {
             stop();
             const n = playEpoch, v = q('video');
+            const unavailable = entry.cable ? f('cable_error') : tr('teevee_stream_unavailable');
             q('[data-playing]').textContent = tr('teevee_buffering');
             try {
                 const stream = entry.cable ? await tv.acquire(entry,readPref('convert','')==='1') : null;
@@ -396,25 +411,34 @@
                 const player = window.TeeVeeApp.playback;
                 const proxied = !entry.cable && player.useProxy(src,retryViaProxy);
                 const url = proxied ? player.streamPlaybackURL(src,true) : src;
-                const failed = () => { if (n !== playEpoch) return; stop(); flash(tr('teevee_stream_unavailable')); };
-                v.onerror = failed;
+                const failed = decode => {
+                    if (n !== playEpoch) return;
+                    if (decode && lease?.retryWithConversion()) return watch(entry);
+                    stop();
+                    flash(unavailable);
+                };
+                v.onerror = () => failed(v.error?.code === 3 || v.error?.code === 4);
                 if (player.isHLSURL(src) && window.Hls?.isSupported()) {
                     hls = entry.cable ? new window.Hls({maxBufferLength:18}) : player.createHls(proxied);
                     hls.on(window.Hls.Events.ERROR,(_,ev) => {
                         if (!ev.fatal || n !== playEpoch) return;
                         if (!entry.cable && !proxied && ev.type===window.Hls.ErrorTypes.NETWORK_ERROR && player.canProxy(src)) {
                             watch(entry,true);
-                        } else failed();
+                        } else failed(ev.type === window.Hls.ErrorTypes.MEDIA_ERROR);
                     });
                     hls.loadSource(url); hls.attachMedia(v);
                 } else v.src = url;
-                q('[data-playing]').textContent = entry.name;
                 await v.play();
-                if (n === playEpoch) tv.remember(entry);
+                if (n === playEpoch) {
+                    q('[data-playing]').textContent = entry.name;
+                    tv.remember(entry);
+                }
             } catch (err) {
                 if (n !== playEpoch) return;
+                if (err.name === 'NotSupportedError' && lease?.retryWithConversion()) return watch(entry);
                 if (err.name !== 'NotAllowedError') stop();
-                flash(err.message === 'ffmpeg' ? f('ffmpeg') : err.name === 'NotAllowedError' ? tr('teevee_play') : tr('teevee_stream_unavailable'));
+                else q('[data-playing]').textContent = entry.name;
+                flash(err.message === 'ffmpeg' ? f('ffmpeg') : err.name === 'NotAllowedError' ? tr('teevee_play') : unavailable);
             }
         }
         const views = {overview,internet,ports,wlan,guest:wlan,network,phone,mail:phone,calls:phone,contacts:phone,home,storage,diagnosis:system,system,tv:television};
