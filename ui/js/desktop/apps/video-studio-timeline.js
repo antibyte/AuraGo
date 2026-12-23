@@ -904,13 +904,19 @@
             view.scrollLeft = view.scroll.scrollLeft;
             Ruler().placeBar(view);
             // A render that scrolled (a zoom) has drawn this place already.
-            if (view.drawnLeft === view.scrollLeft && view.keep) return;
-            view.drawnLeft = view.scrollLeft;
-            Ruler().follow(view);
-            const keep = TL.keepOf(view);
-            if (!view.keep || keep.from !== view.keep.from || keep.to !== view.keep.to) TL.syncClips(view, 2);
+            const { painted, scrollLeft } = view, keep = TL.keepOf(view), moved = view.drawnLeft !== scrollLeft;
+            if (!moved && view.keep && !view.late) return;
+            view.drawnLeft = scrollLeft;
+            if (moved) Ruler().follow(view);
+            if (!view.keep || keep.from !== view.keep.from || keep.to !== view.keep.to) {
+                TL.syncClips(view, 2);
+                // New clips and new pictures take turns as long as everything in view has its picture.
+                view.late = !!painted && painted.from <= scrollLeft && painted.to >= scrollLeft + view.visible;
+                if (view.late || !view.keep) scheduleView();
+                if (view.late) return;
+            }
+            view.late = false;
             TL.paintClips(view);
-            if (!view.keep) scheduleView();
         }
         function scheduleView() { if (!scrollFrame) scrollFrame = requestAnimationFrame(() => { scrollFrame = 0; refreshView(); }); }
         function onScroll(event) {
