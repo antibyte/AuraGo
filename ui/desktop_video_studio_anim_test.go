@@ -421,7 +421,7 @@ for (const name of ['in', 'out']) {
   assert(new RegExp('<input type="range" data-anim-duration="' + name + '" min="6" max="90" step="1" value="15"[^>]*disabled').test(html), name + ': a disabled slider at the default length');
   assert(side(html, name).includes('<output>0.5 s</output>') && side(html, name).includes('data-anim-clamped="' + name + '" hidden'), name + ': 0.5 s and no hint');
 }
-assert(side(html, 'in').includes('aria-label="[animIn]: [animLength]"') && side(html, 'out').includes('<span class="vs-fx-subhead">[animOut]</span>'), 'each side names its list and its slider');
+assert(side(html, 'in').includes('aria-label="[animIn]: [animLength]"') && side(html, 'out').includes('<span class="vs-fx-subhead">[animEnd]</span><select data-anim-preset="out" aria-label="[animOut]">'), 'each side names its list and its slider');
 
 // Stored animations: the presets are selected and the sliders hold the lengths. The out side's 80 frames are more than
 // half the 100-frame clip, so the hint names the 50 frames (1.7 s) the render plays.

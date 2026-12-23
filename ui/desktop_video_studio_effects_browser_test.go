@@ -112,13 +112,26 @@ func effectsFocused(page *rod.Page, selector string) bool {
 	return page.MustEval(`sel => document.activeElement === document.querySelector(sel)`, selector).Bool()
 }
 
+// videoStudioInspectorTab shows one tab of the inspector for every kind of clip, also for clips selected later.
+func videoStudioInspectorTab(t *testing.T, page *rod.Page, tab string) {
+	t.Helper()
+	page.MustEval(`tab => { const s = window.VideoStudioApp.instances.get('kf'); ['video', 'image', 'title'].forEach(kind => { s.view.itab[kind] = tab; }); window.VideoStudioParts.renderInspector(s); }`, tab)
+}
+
+// effectsOpen unfolds an entry of the stack: a stored effect starts folded.
+func effectsOpen(t *testing.T, page *rod.Page, index int) {
+	t.Helper()
+	page.MustEval(`sel => { const head = document.querySelector(sel); if (head.getAttribute('aria-expanded') !== 'true') head.click(); }`, fmt.Sprintf(`[data-inspector] [data-fx-entry="%d"] [data-fx-head]`, index))
+	waitForJSBool(t, page, fmt.Sprintf(`() => document.querySelector('[data-inspector] [data-fx-entry="%d"] [data-fx-head]').getAttribute('aria-expanded') === 'true'`, index))
+}
+
 // effectsAdd adds an effect to the selected clip through "+ Effect" and its menu, with real clicks.
 func effectsAdd(t *testing.T, page *rod.Page, id string) {
 	t.Helper()
 	count := len(effectsStack(t, page))
 	page.MustElement(`[data-inspector] [data-fx-action="add"]`).MustClick()
 	page.MustElement(`.vs-context-menu [data-fx-add="` + id + `"]`).MustClick()
-	waitForJSBool(t, page, fmt.Sprintf(`() => document.querySelectorAll('[data-inspector] [data-fx-entry]').length === %d`, count+1))
+	waitForJSBool(t, page, fmt.Sprintf(`() => document.querySelectorAll('.vs-fx-stack [data-fx-entry]').length === %d`, count+1))
 }
 
 // TestDesktopVideoStudioEffectsBrowser drives the 2c effect stack in the real app under the SwiftShader launcher, so the
@@ -296,6 +309,7 @@ func colorWheelBrowserPart(t *testing.T, page *rod.Page, shots string) {
 		if (!P.mutate(s, 'wheel fixture', project => { const clip = T.clipFor(project, 'c1').clip; clip.effects = [{id: 'color', on: true, params: window.VideoStudioEffects.defaults('color')}]; delete clip.crop; delete clip.flip_h; })) throw new Error('the wheel fixture was refused');
 		P.setSelection(s, ['c1'], 'c1'); s.preview.pause(); s.preview.seek(0); }`)
 	waitForJSBool(t, page, `() => !!document.querySelector('`+wheel("gain")+`')`)
+	effectsOpen(t, page, 0)
 	params := func() map[string]any {
 		t.Helper()
 		stack := effectsStack(t, page)
