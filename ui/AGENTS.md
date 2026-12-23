@@ -659,36 +659,15 @@ New app-scoped prefixes must contain no `ad` substring; verify
   shows variant decisions separately from legacy traces. Chat action indicators
   distinguish unknown, deferred and needs-setup results from successful execution.
 
-- System World uses the Blender GLB kits in `3d/system-world/v1/` through `v4/` and its own
-  MIT Three.js 0.187.0 ESM bundle, isolated from the shared global Three.js.
-  Run `node scripts/build-system-world.js --check` before packaging. The harbour
-  kit adds coastal scenery, an airship and modelled rooms with articulated
-  robots in nearby windows from medium quality. Preserve the separate Tripo
-  Studio notice in `3d/system-world/v4/`. The app
-  owns city exploration, five optimized ThreeDee robots that
-  steer around furniture and each other, state-driven effects, a night
-  atmosphere (aurora sky, stars, moon, sea, mist, drones, lamp cones,
-  vignette/grain). The street trees and planted beds are rebuilt when the model
-  loads (`sysworld-foliage.js`): the kit GLBs stay as authored, the crowns grow
-  leaf clumps with a bark trunk instead of the city's bronze, and the v2 gardens'
-  conifers and glass-house plants grow from the pieces of the kit's own leaf mesh.
-  The moon is drawn in the sky dome, not as a billboard, so it
-  cannot show a square frame. Memory-archive hologram is fed by sanitized excerpts from
-  `/api/desktop/system-world/memory-artifacts`, rendered as canvas text only.
-  Optional Web Audio ambience pauses with the inactive scene. The same sound
-  control includes quiet spatial tower TTS with echo/reverb;
-  generation and playback stop on mute, hidden or inactive windows. Its responsive layout must fit the touch viewport; do not put it in
-  the mobile wide-window allowlist. V2 adds a bounded 24-hour telemetry history
-  and confirmed terminal actions through existing server permissions.
-  The polish round adds six emissive quay lanterns, a dusk-only lantern hum, a
-  faint lamp flicker, a dim idle reactor glow and one decorative BSD-3-Clause
-  quadruped patrolling the waterfront (`sysworld-companion.js`, meshopt-decoded
-  GLB with pinned source provenance and a shipped licence). The companion is
-  scenery with no traffic, telemetry or foley voice.
-  Rendering/lifecycle and real-shell test contracts live in
-  `js/desktop/apps/AGENTS.md`. The v2 expansion adds three waterfront interiors,
-  street-bound trams and recorded telemetry. `sysworld-layout.js` owns the shared
-  road/plot/surface contract; geometry acceptance uses actual exported GLBs.
+- System World (desktop app `system-world`): an island city. Its renderer is the isolated Three.js 0.187.0 ESM
+  bundle `js/vendor/system-world/city.esm.js`, built by `scripts/build-system-world.js` (`--check` before packaging);
+  it does not replace the shared global Three.js. Models come from `3d/system-world/` (island kit, plus v1, v2, v3,
+  sea-life and `spot.glb`; see `3d/system-world/AGENTS.md`). The app owns the island map, the visitor's exploration,
+  resident robots, the memory-archive hologram, the sky, sea and weather, and the opt-in Web Audio mixer.
+  The hologram draws sanitized artifacts from `/api/desktop/system-world/memory-artifacts` as canvas text only.
+  Tower speech is a quiet spatial voice from `/api/desktop/system-world/voice`; playback and requests stop on mute,
+  hide or close. Rendering, lifecycle, module contracts and real-shell test commands live in
+  `js/desktop/apps/AGENTS.md`. `sysworld-layout.js` owns the shared road, plot and surface contract.
 
 - Desktop UI sounds are opt-in shell feedback: `core/sound-runtime.js` in
   `main.bundle.js`, synthesis in lazy `bundles/desktop-sounds.bundle.js`

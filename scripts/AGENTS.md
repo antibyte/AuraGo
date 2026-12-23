@@ -392,14 +392,12 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
 - System World: `node scripts/build-system-world.js --check` verifies the pinned
   Three.js 0.187.0 renderer bundle; `node scripts/build-system-world-spot.mjs --check`
   reproduces the meshopt companion from its hash-pinned BSD-3-Clause source;
-  `node scripts/test-system-world-companion.mjs` checks its patrol, provenance,
-  licence texts and the 40 MiB model budget. `node scripts/test-system-world-harbour-kit.mjs`
-  validates the v4 GLBs, source hashes, Tripo provenance, flight path and loader lifetime.
-  `node scripts/test-system-world-windows.mjs` checks pane alignment and tier switches.
+  `node scripts/test-system-world-companion.mjs` checks the companion's patrol and provenance.
   `node scripts/test-system-world-draws.mjs` checks camera culling, colour alignment,
   shadow refreshes, animated part visibility and instance buffer teardown.
-  The picture survey includes `harbour-day`, `harbour-evening`, `harbour-night`,
-  `studio-night` and `studio-side` for the opening view and the 3D window interiors.
+  `node scripts/system-world-picture-checks.mjs budget-check` reads the frame budget
+  (`scripts/system-world-budget.json`). The survey's harbour scenes (`harbour-day`, `harbour-evening`,
+  `harbour-night`) and `overview-day` are in `scripts/system-world-survey.scenes.json`.
 
 - Run `bash -n <path>` for each changed shell script.
 - Parse changed PowerShell with `System.Management.Automation.Language.Parser`.

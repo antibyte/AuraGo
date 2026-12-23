@@ -402,6 +402,9 @@ Not third-party, listed for completeness:
 | System World ambience loop "Rain_light_3.mp3" by SoundAppProject (`rain`), from the Freesound MP3 preview, cut and encoded with ffmpeg | `ui/3d/system-world/audio/rain.ogg` | CC0 1.0 Universal | https://freesound.org/people/SoundAppProject/sounds/537558/ |
 | System World recording "Tram Passing #2" by Joseph SARDIN (`tram`), cut and encoded with ffmpeg | `ui/3d/system-world/audio/tram.ogg` | CC0 1.0 Universal | https://bigsoundbank.com/sound-3541-tramway-qui-passe-2.html |
 | System World recording "light footsteps on concrete walking.wav" by rsellick (`steps`), from the Freesound MP3 preview, cut and encoded with ffmpeg | `ui/3d/system-world/audio/steps.ogg` | CC0 1.0 Universal | https://freesound.org/people/rsellick/sounds/545543/ |
+| System World island surface and plant pictures, one picture per prompt, generated with the OpenAI Codex CLI built-in image generation (2026-12-22); prompt and SHA-256 of each picture are recorded | `ui/3d/system-world/island/tex/`, `ui/3d/system-world/island/plants/` (maps made by `assets/system-world/island/textures.py` and `plant_atlas.py`) | Not stated in the provenance record | `assets/system-world/island-image-sources.json` |
+| System World island music and generated sounds, generated with ElevenLabs (2026-12-22); prompt and SHA-256 of each chosen take are recorded, takes not kept | `ui/3d/system-world/island/audio/` | Not stated in the provenance record | `assets/system-world/island-audio-sources.json` |
+| System World island models, terrain, plant geometry and kit: the project's own Blender and Python authoring | `ui/3d/system-world/island/`, `assets/system-world/island/` | Project work (see the repository licence) | Authored in `assets/system-world/island/` |
 
 ---
 

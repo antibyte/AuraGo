@@ -5601,14 +5601,9 @@ buttons and menu popovers remain excluded from those gestures.
   `git.js` (Git panel, closable diff view, commit), `panels.js` (two synced
   split panes), `shortcuts.js` (keyboard shortcuts, command table,
   window.CodeStudioApp), and `command-palette.js` (separate IIFE).
-- `sysworld*.js` implements System World's Blender-authored data metropolis:
-  seven fixed districts, live read-only inspector, entity search, map, explicit
-  tour and street-level WASD/touch exploration. The isolated Three.js 0.187.0
-  ESM renderer does not replace the legacy global used by other apps. The
-  moon is a sky-dome disc, never a billboard quad. Opens
-  maximized; existing dashboard/KG/mission APIs and shared SSE supply live data.
-  Persistent 24-hour history remains a subsequent stage in
-  `documentation/system-world-plan.md`.
+- `sysworld*.js` implements System World, the island city desktop app. Module map and contracts:
+  the System World section below. The isolated Three.js 0.187.0 ESM renderer does not replace the
+  legacy global used by other apps.
 - `looper.js` plus `looper-monitor.js` implement Looper v2. See the Looper
   contract in the Child DOX Index.
 - `game-maker-studio-api.js`, `game-maker-studio-preview.js`,
@@ -6242,18 +6237,231 @@ registration lives in `internal/desktop/types.go`.
   ui/js/desktop/apps/code-studio/lsp-protocol.test.cjs
   ui/js/desktop/apps/code-studio/outline-wasbas.test.cjs
   ui/js/desktop/apps/code-studio/run-command.test.cjs`.
-- System World loads `sysworld-data.js`, `sysworld-hud.js`, `sysworld-controls.js`,
-  then `sysworld.js`.
-  The first two expose `window.SysWorld.data/createHud`; the entry owns per-window
-  instances and exports `SysWorldApp.render/dispose/inspect`. It imports
-  versioned `/js/vendor/system-world/city.esm.js` only when opened.
-- `sysworld-scene.js` is build input, not a classic lazy script. Rebuild with
-  `node scripts/build-system-world.js` after changes; `--check` verifies exact
-  output. Three.js and matching addons stay pinned to MIT 0.187.0.
-- System World visible UI strings use `sysworld.*` keys in all
-  `ui/lang/desktop/*.json` files (section registered as `'system-world':
-  ['sysworld']` in `APP_I18N_SECTIONS`); the dock/start name uses
-  `desktop.app_system_world`.
+- System World (`sysworld*.js`, desktop app `system-world`): the island city. Purpose, owners and
+  contracts below. Verify with the System World checks at the end of this section.
+  - Entry: `sysworld.js` owns the per-window lifecycle, menus, selection and the memory-artifact feed, and
+    exposes `window.SysWorldApp = { render, dispose, inspect }`. The desktop loads the script with
+    `loadAppScript('system-world')`; `desktop-foundation.js` maps the app to `SysWorldApp`. The classic
+    modules share `window.SysWorld`.
+    The entry imports `/js/vendor/system-world/city.esm.js` only when a window opens.
+  - `sysworld-scene.js` is build input, not a classic script: rebuild with `node scripts/build-system-world.js`;
+    `--check` verifies the output. Three.js is pinned to 0.187.0.
+  - Strings use `sysworld.*` keys; the app name uses `desktop.app_system_world`.
+  - Artifact feed: `sysworld.js` polls GET `/api/desktop/system-world/memory-artifacts` every 24 s
+    (`delay = 24000`) and waits 90 s after a failure.
+- Shared data (`sysworld-data.js`, `NS.data`): one read-only subscription set for all windows. The overview and
+  world snapshot (`/api/desktop/system-world/snapshot`) refresh every 10 s, knowledge-graph nodes and edges every
+  90 s, other sources every 15 to 60 s. A source older than max(45 s, 2.5 times its interval) is stale
+  (`NS.worldRows`). Exports `subscribe`, `refresh`, `entities` and `normalizeSystemMetrics`.
+- Controls (`sysworld-controls.js`, `NS.createWorldControls`): destinations, environment, audio channels and
+  discoveries (stored under `aurago.desktop.sysworld.environment`, `.channels` and `.discoveries`), and the replay
+  timer (every 2 s).
+- HUD (`sysworld-hud.js`, `NS.createHud`, `NS.districts`, `NS.map`): title, read-outs, compass, district list and
+  inspector. The other HUD modules each add one part through `NS.create*`:
+  - `sysworld-hud-kit.js` (`NS.hudKit`): shared helpers, icons and popovers.
+  - `sysworld-hud-dock.js` (`NS.createDock`): the dock.
+  - `sysworld-hud-map.js` (`NS.createPlanMap`): the WebGL-free SVG plan of the island.
+  - `sysworld-hud-views.js` (`NS.views`): rendered pictures, their camera data and the projection of the plan.
+  - `sysworld-hud-pins.js` (`NS.createPins`): district pins; panel rectangles come from a ResizeObserver.
+  - `sysworld-hud-overlays.js` (`NS.createOverlays`): telescope, hover read-out, tour card, messages and the photo bar.
+  - `sysworld-hud-quiet.js` (`NS.createQuiet`, `NS.createPlaces`): quiet mode and the large place names.
+  - `sysworld-hud-arrival.js` (`NS.createArrival`): the arrival and failure screen with loading progress.
+- Scene and tiers (`sysworld-scene.js`, `createCity`):
+  - `onReady` fires once the city is whole.
+  - Loading progress: `progress(stage, part)` weights ground 0.5, city 0.44 and life 0.06 (`SHARE`).
+  - Quality tiers: low LOD 2 at pixel ratio 1; medium LOD 1 at 1.25; high LOD 0 at 1.5; ultra LOD 0 at 2.
+  - Automatic quality (`AUTO`) steps one tier at a time through low, medium and high. It uses GPU
+    milliseconds when the nature build reports them and frame time otherwise.
+  - Shadow maps (`sysworld-light.js`): low 1024 px with 6 taps; medium 1536 px with 12; high 2048 px
+    with 20; ultra 3072 px with 32.
+  - `levelView` eases the pitch to level (`easePitch`, `PITCH_TAU` 1.5 s) unless the user steered within
+    `STEER_HOLD` (0.8 s). Entering a lobby levels it at once.
+- Look (`sysworld-phases.js`, `export const PHASES`): the table of day, evening and night.
+  `sysworld-nature-time.js` maps the clock or a fixed phase and the weather to one look.
+- Views and shots: `sysworld-view.js` (`createViewRig`): the rendered camera carries the mapped pose of the plan
+  camera. `sysworld-shots.js` holds the home view, the intro flight (`INTRO`) and the tour (`TOUR`).
+- Island mapping (`sysworld-land.js`, JS and GLSL twin of `assets/system-world/island/land.py`): plan space is the
+  flat street grid of the simulation (metres, x east, z south). World space is the island. `toWorld`, `toPlan`,
+  `mapPoint`, `unmapPoint` and `landHeight` convert between them. Whatever belongs on a building or a standing model
+  (lantern, steam, sign) takes its place from `standPoint`, the twin of the shader's `landStand`: x and z follow the
+  bend at the point itself, only the ground height comes from the model's origin.
+  - The simulation and navigation stay in plan space.
+  - `sysworld-land-view.js` patches three's shader chunks and handles culling, world-space objects, lights,
+    picking and long-edge tessellation. Materials that hold world positions carry `defines.SW_WORLD` and
+    `userData.world = true` (set in `sysworld-materials.js`). The PMREM shaders are exempt from the patch.
+- Materials (`sysworld-materials*.js`):
+  - `sysworld-materials.js` keys the island's model materials by the names in `assets/system-world/island/kit.py`.
+    Without passed texture sets it calls `createMaterialSets`.
+  - `sysworld-materials-shaders.js`: one surface shader; a uniform picks the kind.
+  - `sysworld-materials-glass.js`: the `SW_GLASS` facades and the `SW_CLEAR` glass.
+  - `sysworld-materials-geometry.js`: per-geometry facts used by the materials.
+  - `sysworld-materials-room.js`: room lamplight per pixel (`ROOMS`, lamp tables).
+- Model source: `model(id, lod, kit)` in `sysworld-scene.js` takes a design from the island kit whenever the kit has
+  it; only a design that is missing there (today the gull) comes from the named older folder.
+- Texture sets (`sysworld-terrain-textures.js`, `createMaterialSets`): two texture arrays shared by terrain, paving
+  and walls. `sysworld-nature.js` (`stones()`) keeps one object for the life of the world. Terrain, ground and city
+  bind its `uniforms`; a quality change calls `use(q)`, which swaps the arrays inside the same object.
+- Draws and compilation:
+  - `sysworld-draws.js` (`createCityDraws`) merges static and moving meshes into batches. Originals stay in the
+    scene and are hidden on layer 31 (`HIDDEN_LAYER`); shadow casters use layer 1 (`SHADOW_LAYER`).
+    `twin(material, key, own)` returns a keyed copy of a material with optional own properties (for example `side`).
+  - `sysworld-compile.js` (`compileObjects`, `compileMaterials`) compiles ahead of the first draw through
+    `renderer.compileAsync`.
+  - `sysworld-pick.js`: landmark picking tests one block of columns per landmark (a cheap pointer test).
+  - `sysworld-nature-markers.js`: ring, veil and ripple of the chosen and hovered district, and one lantern on a mast
+    on each landmark's highest point (`CROWNS`, in model metres), in the district's state colour. A landmark that
+    changes its height or shape needs a new entry there; `foundryVents` in `sysworld-layout.js` is the same for the
+    steam and its hiss.
+- Contact shadows: `sysworld-contact.js` (blob shadows under residents, the companion and hover robots) and
+  `sysworld-kit-contact.js` (per-design footprint shadows, one draw per design).
+
+Nature and sky (`sysworld-nature*.js`, `sysworld-sky*.js`, `sysworld-atmosphere.js`):
+- `sysworld-nature.js` (`createNature`): the island without its city: sky, terrain, sea, sun, post chain, weather,
+  running water and planting. `sysworld-nature-build.js` holds the pure heavy build steps; `sysworld-nature-worker.js`
+  runs them in a worker, and `sysworld-nature-jobs.js` falls back to the main thread when no worker is available.
+- `sysworld-nature-gpu.js`: GPU frame time through `EXT_disjoint_timer_query_webgl2`; null without the extension.
+- `sysworld-nature-weather.js` (`createRain`): rain, splash rings and distant lightning.
+- `sysworld-sky.js` (`createSky`): cloud panoramas, the dome with sun, moon and stars, and the light maps.
+  `sysworld-sky-panorama.js` paints the panoramas as tile jobs (GLSL in `sysworld-sky-paint-shaders.js`).
+  `sysworld-sky-shaders.js` exports `SKY_GLSL`. `sysworld-sky-field.js` places the cumulus shapes.
+- `sysworld-atmosphere.js`: the harbour swell and wind, pure functions of the clock. Its `seaHeight` is the height
+  that `sysworld-harbour.js` (hull heave and pitch) and `sysworld-sound-beds.js` (lapping) read, so boats and sound
+  stay in step with the sea.
+- Sea: `sysworld-sea.js` is a camera-centred polar grid out to 6 km in world space. `sysworld-sea-field.js` derives
+  the shore data from the height field. `sysworld-sea-waves.js` (`createSeaHeight`) is the eight-wave Gerstner
+  swell. `sysworld-sea-shaders.js` holds the sea GLSL. `sysworld-sea-textures.js` renders the ripple slope maps and
+  the sun shadow (`createSeaTextures`, `createSunShadow`).
+- Light and post: `sysworld-light.js` (`SunLight`) fits and filters the sun's cascades in one depth atlas and needs
+  `BasicShadowMap`; `sysworld-light-shadow.js` holds the cascade GLSL. `sysworld-post.js` runs the multisampled HDR
+  scene through the grab for water, ambient occlusion, fog, light shafts, bloom and the grade. The scene renders with
+  `NoToneMapping`. `sysworld-post-shaders.js` holds its shaders.
+- Terrain (`sysworld-terrain*.js`): `sysworld-terrain.js` builds the island ground outside the city, the sea floor
+  and the horizon islands; `sysworld-terrain-material.js` is its standard material; `sysworld-terrain-cliffs.js`
+  turns the height field into rock; `sysworld-terrain-boulders.js` places fallen blocks; `sysworld-terrain-far.js`
+  builds the horizon islands.
+- Plants: `sysworld-plants.js` (`createPlants`) draws instanced levels of detail, far impostors, wind and meadow.
+  `sysworld-plant-assets.js` loads `island/plants` and bakes the far impostors. `sysworld-plant-grass.js` keeps
+  meadow grass cells in a fixed pool. `sysworld-plant-material.js` holds the vegetation shaders.
+  `sysworld-plant-scatter.js` plants the wild island from the terrain fields, seeded.
+- Water (`sysworld-water*.js`, `sysworld-waterways.js`): `sysworld-water.js` renders the running fresh water after the
+  opaque world, reading `post.grab`. Its parts:
+  - `sysworld-water-canals.js`: the two canals (level pools, weir cascades, the mouth into the harbour, petals).
+  - `sysworld-water-falls.js`: the two mountain falls, stream bed, plunge pools and the wet rock beside them.
+  - `sysworld-water-models.js`: water of kit models (flat water surfaces, fall sheets, fountain jets), baked into the shared buffers.
+  - `sysworld-water-geometry.js`: growing vertex lists with a fixed layout, the rock under the falls and sun visibility.
+  - `sysworld-water-shaders.js`: the GLSL of the level surfaces and falling sheets, in world space.
+  - `sysworld-water-spray.js`: spray and mist as camera-facing quads driven by the clock.
+  - `sysworld-water-textures.js`: deterministic tiling noise and ripple maps, built at start-up.
+  - `sysworld-waterways.js`: the running-water layout, with two canals at plan x = -18 and 18.
+
+City ground (`sysworld-city-*.js`, `sysworld-ground.js`, `sysworld-layout.js`):
+- `sysworld-city-ground.js` (`createCityGround`): paving, terraces, stairs, canal basins, bridges, quay, tram track
+  and planted beds. Plan positions; plan y is measured above the draped ground. Its helpers are
+  `sysworld-city-kitbag.js` (kit placements, planting spots, colliders, walkable heights and contact stamps),
+  `sysworld-city-mesh.js` (geometry builder, emitted in plan space with world target heights),
+  `sysworld-city-ground-shaders.js` and `sysworld-city-stone-shaders.js` (GLSL of the horizontal surfaces and the
+  standing masonry), `sysworld-city-paving.js` (the one continuous floor, its height data and plot settings),
+  `sysworld-city-pieces.js` (kit pieces of the ground, instanced with a level of detail per piece), `sysworld-city-beds.js`
+  (lawns, basins, pergolas and tree pits), `sysworld-city-canals.js` (canal stone and bridges), `sysworld-city-edges.js`
+  (where the city meets the island), `sysworld-city-garden.js` (trees, lawns, hedges and groves), `sysworld-city-plan.js`
+  (pure floor levels, retaining walls, stairs and bridges), `sysworld-city-space.js` (where something may stand),
+  and `sysworld-city-walls.js` (terrace walls, walls of the climbing streets and the grand stairs).
+- `sysworld-layout.js`: roads, clear building plots, station platforms and walkable surfaces, in metres with Y up.
+- `sysworld-ground.js`: the pure street ground profile (kerbs, crossings and end caps).
+- `sysworld-furnishing.js`: placement rules for the furnished city (`SIZES`, `RESERVED`, `LAMPS`).
+- `sysworld-colliders.js` (`installCityColliders`, `kitCatalog`): solids of the enterable buildings, installed into
+  the shared traffic world.
+- `sysworld-traffic.js`: the shared, scene-independent swept collision checks (`createTraffic`, `fixedSteps`,
+  `bodyShape`).
+- `sysworld-exploration.js`: the pure navigation contract (rooms, ground height, walkability, daylight), shared by the
+  renderer and the deterministic tests.
+
+Island city objects (`sysworld-island-city*.js`, `sysworld-kit*.js`, `sysworld-materials-room.js`):
+- `sysworld-island-city.js` (`createIslandCity`): the island's city objects, created and disposed by the scene. It
+  owns the materials, kit, landmarks, ground, plants, furniture, lamps, boats and small life.
+- `sysworld-kit.js`: loads the island kit (`island/kit`), caches per design and level, and instances props in 48 m chunks.
+  `createKit` and `createMaterials` get the island's `load(file, type)`; it versions every address on its own. Never
+  join a file name to `resourceURL('/')`: in the desktop that address already ends in the version query.
+- `sysworld-island-city-lod.js` (`swapLevel`): swaps the drawn meshes of a placed model for another level of the same design.
+- `sysworld-island-city-layout.js`: district anchors, furniture, lamps, trees, boats and solids.
+- `sysworld-island-city-places.js`: where the living machines and the civic landmarks stand (data only).
+- `sysworld-island-city-goals.js` (`leisurePlaces`): the spots where residents spend free time.
+- `sysworld-island-city-walk.js` (`worldHeight`): walking rules over the draped ground, canals and walls.
+- `sysworld-island-city-life.js`: petals, butterflies, fireflies, birds, steam and lamp halos, instanced.
+- `sysworld-island-city-dress.js`: island materials for models that are not in the island kit, and the robot part marks.
+- `sysworld-materials-room.js`: see Materials above.
+- `sysworld-island-sound.js`: the island's positioned sound beds and one-shots from `island/audio/`.
+
+Residents, society and the visitor (`sysworld-life.js`, `sysworld-navigation.js`, `sysworld-places.js`, ...):
+- `sysworld-life.js` (`createCityLife`): five robots on the street routes (`robot-` designs, `ROLES`).
+- `sysworld-navigation.js`: pure street navigation (`streetCurve`, `createNavigator`): routes, lanes and obstacle circles.
+- `sysworld-places.js`: the waypoint graph and wayfinder (`createWayfinder`), the living and landmark places; it
+  re-exports the island's places.
+- `sysworld-society.js`: the residents' society (wayfinder and social signals). `STAIRS` snaps a resident's feet to
+  the stair treads (`treadCentre`); presentation only.
+- `sysworld-signals.js` (`createSocialSignals`): local handshakes between residents, decorative only.
+- `sysworld-machinery.js` (`createMachinery`): the living machines and their point particles.
+- `sysworld-parts.js` (`createPartInstances`): instanced moving parts of kit designs (banner cloth, skiff rigs, buoy
+  lanterns, gull wings).
+- `sysworld-footing.js`: pure footing: a critically damped height spring, the two-bone leg solve, the stance weight,
+  `adaptFeet` with the optional stair snap, and the visitor's street hop (`HOP_SPEED`, `hopStep`).
+- `sysworld-lobbies.js`: the registry of the enterable buildings (podiums, stairs, halls, doors, solids, lobby graph).
+  `scripts/test-system-world-lobby-contract.mjs` covers the contract.
+- `sysworld-lobby-render.js` (`createLobbyRender`): loads and shows the `lobby-*` interiors of the island kit, using `LOAD_DISTANCE`
+  and `HIDE_DISTANCE`. Interiors are not part of the first display.
+- `sysworld-experience.js`: the visitor: rides, the sky deck and its viewers, the lobby doors and the hover flight.
+  `endRide()` seats the visitor's body on a free spot (`seat()`, through `traffic.relocate`).
+- `sysworld-hover.js` (`createHoverFlight`): the hover-pack flight. Pure and deterministic: the caller supplies
+  collision (`clear`), the street level (`ground`), where a visitor may stand (`walkable`) and the reduced-motion
+  preference (`reduced`).
+- `sysworld-drones.js` (`createDrones`): six courier drones on smooth closed patrol loops.
+- `sysworld-companion.js` (`createCompanion`): one decorative quadruped that patrols the quiet plot between the x = 18
+  street and the missions pavilion, loaded from `spot.glb` (BSD-3-Clause).
+- `sysworld-gulls.js` (`createGulls`): a small flock; even gulls circle the harbour mouth and odd ones circle the barge.
+- `sysworld-harbour.js` (`createHarbour`): harbour traffic (launch, barge, skiffs and buoys). The hulls float on the
+  sea height from `sysworld-atmosphere.js` (`SEA_LEVEL` -3.2 m).
+- `sysworld-sealife.js` (`FOLDERS`): the sea life. `sysworld-sealife-paths.js` holds the data and the closed-form motion
+  with no DOM and no three.js; `sysworld-sealife-shaders.js` (`createSeaMaterials`) reuses the chat's GLSL chunks.
+  `FOLDERS` maps the kinds to `system-world/sea-life/v1/`, the chat ocean life and the abyss creatures.
+- `sysworld-hologram.js` (`createMemoryHologram`): the memory archive hologram above the archive roof (roof 21 m).
+  Artifacts are drawn as canvas text only, never as markup.
+
+Sound (`sysworld-audio.js` and the `sysworld-sound-*.js` modules):
+- `sysworld-audio.js` (`createCityAmbience`): the opt-in mixer. Its bus chain ends in `LIMITER`, a
+  `DynamicsCompressorNode` (threshold -10 dB, ratio 12), followed by a fixed trim of 0.607 and a ceiling of 0.89.
+  Keep the compressor, trim and ceiling together; measure with `scripts/system-world-sound-survey.mjs`.
+  `INDOOR_GATE` (0.5) keeps indoor events behind closed glass. The mixer builds the foley, zones, space, beds, movers,
+  room tones, recordings, music and island sound.
+- `sysworld-music.js`: two media decks that cross-fade. `createMusicState` and `stepMusic` are the pure state machine.
+- `sysworld-effects.js`: bounded procedural world cues (tram, door, lift, discover, hover) in local Web Audio.
+- `sysworld-foley.js`: procedural robot foley. A footfall on a hard surface also plays one slice of the recorded
+  `steps` file (`PAIR.sample`).
+- `sysworld-voice.js` (`createTowerVoice`): transient tower speech on a quiet spatial bus. One cancellable POST to
+  `/api/desktop/system-world/voice`; after an unavailable reply the next request waits 60 s.
+- `sysworld-zones.js`: pure sound zones (harbour, canyon, green, plaza, height share, interior rooms, `doorState`,
+  `surfaceAt`, `LANDMARKS`).
+- `sysworld-sound-space.js` (`createSoundSpace`): glass between listener and city, reverb sends and convolvers, and the
+  room bus. The tier chooses the convolvers.
+- `sysworld-sound-beds.js`: zone-shaped beds: wind, lapping at the quay (`seaHeight`), steam, traffic wash, rain and patter.
+- `sysworld-sound-movers.js` (`MOVERS`): tram hum, clacks, hover whirs, the launch and the barge, and the gull call positions.
+- `sysworld-sound-rooms.js`: room tones with sparse room events (`MAX_ROOM_EVENTS` 6). A tone change fades over `FADE` (0.6 s).
+- `sysworld-sound-frame.js`: the per-frame sound input (clocks, wind, trams, companion, door openness), filled in place.
+  `sysworld.js` forwards `onSoundFrame` to it.
+- `sysworld-sound-recordings.js`: the six CC0 loops (`water`, `leaves`, `birds`, `gulls`, `city`, `rain`) and the two
+  one-shots (`tram`, `steps`), read through `buffer(id)` and `slices(id)`. Low loads only `water`, `city` and `rain`,
+  and no one-shots. A file that fails to load stays silent and is not retried.
+
+Verification (System World):
+- Node: `node scripts/build-system-world.js --check` after every change to a `sysworld` module, then the module tests
+  `node scripts/test-system-world-<name>.mjs` (for example `-traffic`, `-voice`, `-lobby-contract`, `-budget`).
+- Go: `go test ./ui -run "(?i)(sysworld|system.?world)"`.
+- Browser (headless Chrome with a GPU): `AURAGO_RUN_BROWSER_SMOKE=1 AURAGO_SYSTEM_WORLD_MATRIX=1 go test ./ui
+  -run '^TestDesktopAuroraBrowser$'`. Add one of `AURAGO_SYSTEM_WORLD_EXPANSION`, `LIVING`, `MODELS`, `MOTION`,
+  `STRESS`, `FIRST`, `JITTER` or `AUDIO` set to `1` for the matching group in `ui/desktop_sysworld_city_browser_test.go`.
+- Survey: `node scripts/system-world-survey.mjs --out <dir> [--only a,b] [--tier low|medium|high|ultra] [--timing]
+  [--inventory] [--still]`. One run at a time. Feed states in a scene with `city.setData`, not `city.update` (the time step). Scene names are in `scripts/system-world-survey.scenes.json`.
+- Frame budget: `node scripts/system-world-picture-checks.mjs budget-check --budget scripts/system-world-budget.json
+  --reports <dir,dir>` over survey `--timing` reports. `scripts/test-system-world-budget.mjs` checks the file groups.
 - SIP Phone exposes `window.SipPhoneApp = { render, dispose, open }`; every window
   instance owns its runtime subscription, 1-second clock/duration timer, tab
   state (`keypad`/`favorites`/`recents`/`contacts`/`settings`), address-book
@@ -6446,466 +6654,6 @@ registration lives in `internal/desktop/types.go`.
 - Run `scripts/test-desktop-stickers.mjs` with the existing `PLAYWRIGHT_MODULE` /
   `PLAYWRIGHT_CHANNEL` overrides for browser checks; `TestDesktopStickerAssets` decodes
   every original and thumbnail, and `TestRenderBundledSticker1080p` performs an FFmpeg export.
-- System World keeps one browser data subscription/polling set across windows.
-  Reuse `system_metrics` SSE, with REST bootstrap/fallback; never poll the OS per
-  window. Closing the last subscriber aborts requests and removes timers/SSE.
-  Preserve labelled stale values, measured zeroes and configured/unknown states;
-  enabled integration flags do not prove connectivity. Older REST responses or
-  failures must not replace newer SSE samples. No raw tool arguments, prompts
-  or issue details enter the bounded 60-event feed.
-- The hologram artifact feed in `sysworld.js` polls GET
-  `/api/desktop/system-world/memory-artifacts` (same-origin, `no-store`, 10 s
-  abort) every 24 s only while the city is visible and not in map mode; failures
-  back off 90 s and HTTP 429 keeps the normal interval. Until the first live
-  response, and after failures, the archive's own localized counters feed the
-  hologram (`source: 'local'`). Close clears the timer and aborts the request.
-  `inspect()` exposes `artifacts.{source,count,failures,polling}`, never text.
-- `sysworld-life.js` owns exactly five decorative white ThreeDee robots, rounded
-  street routes, shared assets/soft hover lights and state-driven district rings.
-  Normalize the GLB face axis (+X) to route-forward (+Z) before cloning;
-  keep faces aligned with travel on straights and rounded turns.
-  Only fresh actual error/running states or bounded recent events animate district
-  signals; stale/unknown stays neutral. The operations signal uses private material
-  clones so its red pulse cannot recolor other buildings. Rebind after LOD swaps.
-  The effective System World motion preference freezes residents and pulses.
-  Paused patrols render their accepted collision pose without submitting route
-  adjustments; suspension may rebase the navigator but must not move the actor.
-- `sysworld-navigation.js` steers those robots. Routes are right-turn block
-  circuits sampled by arc length with 7.5 m corner handles; robots drive the
-  right-hand lane (`2.2`) and may use `0/-2.2/±3.9`. Obstacles are circles
-  derived from kit bounds (`obstaclesFrom(placements)`: tram, server rack,
-  lamp pole, planter) expanded by the 1.3 m robot radius. Every frame checks
-  lane probes up to 18 m ahead and trajectory conflicts up to 12 m; robots
-  sidestep only away from where oncoming traffic is heading, yield to the
-  robot closer to a shared crossing, brake behind slower leaders, and after
-  2.5 s blocked they reverse direction (`state: 'turn'`, 4 s cooldown). Lane
-  changes are velocity-limited to the current speed so heading always follows
-  travel; stopped robots square to the street. These are movement intentions:
-  `sysworld-traffic.js` validates every final pose before rendering. Spawns scan
-  for a clear lane spot using the normalized exported model envelope.
-- `sysworld-hologram.js` projects the memory archive hologram (roof 21 m):
-  additive cone, base glow, rings, wireframe core, GPU motes, one billboard main
-  panel and two orbiting fragment panels. Text is drawn with canvas `fillText`
-  only and never interpreted as markup; `sanitizeArtifacts` trims to 24 entries
-  and 140 characters. Panels cycle randomly every 4.5–7.5 s (12–15 s under
-  reduced motion) with glitch/fade transitions. `stats()` reports counts,
-  source and switch counters, never text.
-- `sysworld-atmosphere.js` owns the sky dome (dusk gradient, weather-driven fbm
-  clouds, Milky Way, meteors, city light dome, aurora), 1400 twinkling stars,
-  moon, animated sea with shore foam and city-light reflections, sea mist, 500
-  dust motes, the rotating spire beacon (faster while the agent is busy),
-  instanced lamp cones, three night searchlights (always leaning away from the
-  island) and up to 96 blinking aviation lights on skyline roofs. The lamp cones
-  drift towards amber at dusk and breathe by at most 5 percent on the shared
-  `time` uniform, so reduced motion freezes the flicker with the rest of the layer. The sky disc
-  follows its own path (behind the skyline at dusk/night); the key light keeps
-  its front-lit path so glass facades never mirror a backlight into the camera.
-  `sysworld-cinema.js` is the final `ShaderPass`: grade/split-tone, S-curve,
-  edge chromatic aberration, anamorphic streaks, sun/moon shafts limited to a
-  tight radius (no depth, so windows must not become shaft sources), vignette,
-  grain and tour-only letterboxing. One shared `time` uniform advances only while
-  animated, so hidden windows and reduced motion freeze the layer. Low tier hides
-  mist/dust/lamp cones/searchlights and uses fewer cloud octaves; the post pass
-  runs on high/ultra only. `sysworld-weather.js` adds soft lightning in rain
-  (animated, outdoors only, 9–25 s apart, never a strobe) and reports thunder
-  delay through `onThunder`. Clamp every
-  `pow()` base: multisampled edge extrapolation yields NaN otherwise, and bloom
-  smears one NaN over the whole frame.
-- The sea's own height function in `sysworld-atmosphere.js` (`float height(vec2 p)`) is a
-  contract with the harbour: it must stay in step with `seaHeight()` in
-  `sysworld-harbour.js`, or the boats float above the waves or sink into them
-  (`node scripts/test-system-world-harbour.mjs`). The surface shading is a separate layer on
-  top of that height: a Schlick fresnel against the sky's own gradient, an analytic chop that
-  fades with the distance, hash-based glitter instead of a sine grid, a foam lace along the
-  shore and the city's lights at night. Keep the shading free of `pow()` bases that can go
-  negative, and never name a GLSL variable `patch` (a reserved word).
-- `sysworld-surfaces.js` gives the UV-less kit surface detail: six generated tileable maps
-  (`ui/3d/system-world/textures/v1/`, R albedo / G roughness / B height) projected triplanar
-  through `onBeforeCompile` on materials matched by name (`city.road|stone|graphite|titanium|
-  bronze|ceramic|leaf|bark` and the island ground). Emissive glass and signals
-  (`city.glass|garden-glass|cyan|jade|lantern-glow`) stay deliberately untextured;
-  `test-system-world-surfaces.mjs` asserts no kit material is left unmapped.
-  Static geometry uses world space; moving or
-  articulated assets (tram, robots, doors, lifts, animated installations, drone clones) use
-  object space so detail never slides. Bump uses screen-space derivatives of a metre-scaled
-  height and fades out between 35 and 140 m. Low = no detail and no download, medium =
-  albedo/roughness, high/ultra = bump and anisotropy. Maps load independently behind neutral
-  placeholders; failures retry on the next quality change. Rain wetness eases (instant without
-  motion); puddles form per material threshold on up-facing ground, reflect the fog colour and
-  stay dry under the three pavilions. `city.ivory|warm` panes (four-vertex components) switch
-  individually by time of day; larger lit parts and horizontal fixtures only dim. Pane light
-  is decorative, never telemetry. Static walls darken towards their foot and the quay wall
-  carries a wet waterline (world space only). Verify `node scripts/test-system-world-surfaces.mjs`.
-- `sysworld-foliage.js` rebuilds the street trees and the planted beds when the model is
-  loaded: the kit's soft part (`crown` for the trees, `foliage` for the beds) is replaced by a
-  cluster of leaf clumps - a few in the heart of the crown, many on its skin - with a
-  sun-above gradient and a per-clump tone in COLOR_0, and the trunk gets the matte `city.bark`
-  material instead of the city's `city.bronze`. The kit GLBs stay exactly as authored: never
-  rebuild them for a look change, the manifest and its hashes are the asset contract. Every
-  rebuilt crown stays inside the envelope and the triangle budget the kit spent on it (a
-  conifer inside the convex hull of the kit's tiers), the clumps are deterministic, and the
-  per-tree variation comes from the instance colour and the placement scale, never from new
-  geometry. Two plants of kit v2 are rebuilt the same way from the connected pieces of their
-  own leaf mesh (`PLANTS`, `isPlant`, `plantLayout`): the garden's conifers grow as skirts of
-  needles around a six-sided column that hides the kit's trunk and a lid that closes the crown
-  above its lowest tier, and the glass garden's stalks as folded leaves. `sysworld-experience.js`
-  hands their model to `foliage.upgrade` in `template()`,
-  and a kit whose leaf mesh is not shaped as expected is left as authored. They are plants, not
-  foliage designs: `isFoliage` stays false for them, so the scene's tree scale and colliders do
-  not change. Far away (LOD 2) every lobe and every conifer skirt draws the opaque tile of the
-  far leaves (`leafFar`) instead of cut-out cards. Verify
-  `node scripts/test-system-world-foliage.mjs`.
-- Look by time of day: bloom and exposure rise towards night; the day keeps thin fog, low
-  sea mist and restrained ambient fill for readable shadows. The spire reactor keeps a dim
-  idle glow between jobs (the busy pulse stays the signal; reduced motion switches both off),
-  and six emissive `quay-lantern` props warm the waterfront without extra lights or draw loops.
-- `sysworld-companion.js` owns one decorative quadruped on a bounded, deterministic
-  quay loop (x 11..29, z 67.8..71.8) beside the lanterns. Its meshopt-compressed
-  BSD-3-Clause GLB is decoded with `GLTFLoader.setMeshoptDecoder`; `companionPose`
-  and `companionGait` are pure, the gait is a diagonal trot on the named joints,
-  and the one local clock advances only while the city is animated, visible and
-  not in map or replay mode. A missing or broken asset only hides the companion.
-  It is scenery: no traffic registration, telemetry, foley voice or system action. The skyline placements are
-  seeded (jitter, gaps, turned towers, taller towards the middle) plus a lower far row; they
-  stay scenery outside navigation. `sysworld-atmosphere.js` also draws a faint distant
-  coastline (fixed haze tint, not scene fog) behind and beside the city, open towards the
-  camera side, with twinkling settlement lights at night.
-- `sysworld-drones.js` flies up to six service-drone patrols (two on low) on closed Catmull-Rom
-  loops with spinning rotors, navigation lights and banking; the template is the
-  cached kit GLB and instances share geometry.
-- `sysworld-scene.js` renders through `SceneCapturePass` (multisampled HDR scene
-  target resolved and NaN-guarded into plain composer buffers) → bloom → output
-  → atmosphere post. Never let bloom blend into a multisampled buffer.
-- City radio waves consume typed `agent_action` starts and executed results, plus
-  co-agent progress. Exact tool names map to districts; unknown tools, previews,
-  blocked proposals and metric snapshots must not invent building-to-building traffic.
-  Keep only route/state/tool-name metadata, never arguments, result/error text or
-  session content. Deduplicate action states in a bounded map and clear it on close.
-  Unknown, deferred and needs-setup results close the tracked action without
-  emitting successful execution traffic.
-  `sysworld-life.js` shares twelve wave packets and six route curves on its existing
-  RAF. Coalesce bursts, expire by wall time, discard hidden/map/reduced-motion starts,
-  and never replay retained events when a window opens or resumes. Robot geometry
-  and the shared legacy Three.js remain unchanged.
-- `sysworld-audio.js` owns the opt-in Web Audio mixer. Sound is opt-in, persisted,
-  gesture-unlocked, volume-bounded and fades or suspends when the app is hidden,
-  unfocused or in map mode. Close releases oscillators, nodes and AudioContexts.
-  - Master chain: the ambience, effects and voice buses → `master` → `LIMITER` → `analyser`
-    → destination. `LIMITER` is a `DynamicsCompressorNode`, then a fixed trim (`.607`) that
-    cancels the makeup gain the Web Audio spec adds (about +4.3 dB; measure it with
-    `scripts/system-world-sound-survey.mjs --calibrate`), then a wave-shaper ceiling at
-    -1 dBFS. Never add the compressor without its trim and ceiling.
-  - `createCityAmbience(onState, options)` takes an injected `context`, `timers`, `random`,
-    `storage`, `load`, `assetURL`, `tier` and `offline`. The offline survey and the node tests
-    inject them; the app uses the live browser defaults.
-  - Stored levels: `aurago.desktop.sysworld.volume` and `aurago.desktop.sysworld.channels`
-    persist like the on/off switch.
-  - Score and events: a sub drone, a detuned saw pad through four chords (16 s) into a
-    convolution reverb, and air with wind gusts. At most 12 transient events are drawn from
-    a weighted table (mood × zone weight), including outdoor harbour buoy bells, mast rigging
-    clinks and streetcar bells. Behind closed glass only `indoor` events stay
-    (`INDOOR_GATE`). An audible birds or gulls recording thins the synthesised call to
-    `RECORDED_THIN` (.35). Events come from fixed anchors or from a ring around the acoustic
-    origin, so the pan matches the direction of arrival. `sysworld-effects.js` synthesises
-    bounded multi-layer world interaction cues (`tram`, `tram_bell`, `door`, `lift`, `discover`, `hover`).
-  - Layers: the harbour water, murmur and lantern beds follow the zones (`zoneWeights`).
-    Beds, movers, room tones, spaces and recordings are built in `ensure()`; see the modules below.
-  - Frame contract: `sysworld.js` forwards `onSoundFrame` to `sound.frame()`, which runs door
-    state, the zone tracker, space, beds, movers, rooms, recordings and the companion in that
-    order. It returns at once while silent. `setListener` only refreshes the listener. `setTier`
-    follows `onQuality`.
-  - Tiers: low keeps one reverb (no canyon or interior convolver), no leaves, steam, fountain or patter
-    beds, one tram, two hover voices, no barge, no gull call positions, the first bed of each
-    room tone with no room events, six foley voices, and only the water, city and rain
-    recordings. Laps play on every tier. Medium adds the interior convolver; high and ultra
-    add the canyon convolver.
-- `sysworld-foley.js` owns the residents' own sounds: a servo settle, a footfall, a
-  parcel rustle, a tool tap, a greeting chirp and a steering whine, all synthesized
-  from oscillators and filtered noise (a footfall on a hard surface also plays one recorded `steps` slice, phase 6). A changed animation clip is the
-  only trigger for an action sound; walking stays with the footstep cadence, which
-  follows the travelled distance of the reported stride. The pool is bounded at ten
-  voices and the nearest residents win a voice, a sound dies beyond 48 m of the
-  acoustic origin, one resident cannot retrigger itself within 0.25 s, and nothing
-  sounds while the city is muted, hidden, unfocused, in map mode or under reduced
-  motion. Robot kinds travel over the existing `onSound` channel and never reach the
-  world-effect engine. `stats().foley.rejected` counts why a sound was dropped.
-  The whole robot layer shares one gain above the city bed, which mixes at about
-  0.01: a footfall that stays below that is swallowed by the drones and the murmur.
-  Distance and height fall gently, so a footfall next to the listener peaks clearly
-  above the bed and a resident at the far edge of the district only murmurs.
-  `stats().foley.peak` reports the loudest level, so a layer that only counts
-  events cannot pass as a working one.
-  Footfalls by surface (`STEP_VOICES`, one voice for each `surfaceAt` kind: road,
-  pavement, kerb, stairs, quay, lobby, grating, garden) are a heel and a toe in one voice
-  (`PAIR`). The companion is heard, never in traffic or telemetry: its gait (`soundPose`)
-  gives a front and a hind foot 25 ms apart on each diagonal beat, four light footfalls per
-  gait cycle. The pool is six voices on low and ten otherwise (`setTier`).
-- The sound layer listens from the **acoustic origin**, not from the camera: on the
-  street you stand on, or — from the overview, where the camera floats 100 m above
-  the city — the district the view rests on. `onListener` carries that origin as its
-  last two arguments. Distance runs on the ground (horizontal), the pan follows the
-  picture (camera-relative), and distance dulls the sound through a low pass, so a
-  far resident is a murmur instead of a click. Measuring from the camera in 3D would
-  put every resident hundreds of metres away and silence the whole set.
-  `sysworld-voice.js` adds transient tower speech to that same opt-in mixer: one
-  cancellable POST `/api/desktop/system-world/voice`, 20–40 seconds of quiet after
-  each short phrase, with 60-second failure backoff. Camera pose updates through
-  the existing scene RAF; no extra render loop. Distance to the tower attenuates
-  the complete dry/85-ms echo/0.85-second stereo-room mix while leaving speech
-  audible across the road grid. Normalize each decoded
-  phrase by voiced-window RMS with a bounded input gain so quiet TTS backends remain
-  intelligible; retain low voice fundamentals and a calibrated room impulse instead
-  of browser-dependent convolver normalization. Limit peaks before distance gain
-  and stereo placement. Master volume remains bounded to 35%; no media cache,
-  raw text diagnostics, automatic retries without backoff or browser-TTS fallback.
-  Hide, focus loss, map, mute/zero-volume and close abort requests, stop playback,
-  release phrase nodes/tails and prevent late fetch/decode responses from replaying.
-  Verify with `node scripts/test-system-world-voice.mjs` and the real-shell city test.
-- Rendering owns one RAF per visible window. Minimize, Spaces, document hiding
-  and map mode stop it. Close aborts loaders and frees GPU resources, listeners
-  and observers. Context loss falls back to the usable map. Keep all models,
-  local materials and licenses build-versioned; no remote textures or services.
-- System World 2 adds `sysworld-experience/exploration/weather/effects.js` to the
-  same renderer build and RAF. The v2 Blender manifest has 42 designs, three LODs
-  each (126 GLBs), articulated clips and navigation metadata. Keep the complete app payload below
-  48 MiB and first display below 12 MiB; exterior shells load with the city and
-  interior furnishings load by proximity. Five original
-  robots plus 19 new residents are the high-tier cap (eight total on low).
-- `sysworld-traffic.js` owns one shared collision world for both resident groups,
-  trams, drones, moving freight and the visitor. Fixed 1/60-second steps consume
-  at most six steps per frame; discarded hidden time is never replayed. Resolve
-  all intentions from the same snapshot, with swept circles/boxes and vertical
-  intervals, iterating after rejections. Priority never pushes a stopped actor.
-  Followers yield to their leader; trams retain their rails. Only a passenger's
-  own vehicle is excluded. `sysworld-colliders.js` preserves ground apertures
-  separately from upper building envelopes. Moving doors wait for clear panels.
-  Trams accelerate and brake before obstacles/stops, ride twin rails over instanced
-  flush sleepers, and ring a cooldown-gated courtesy bell (`tram_bell`) while held
-  up by an obstacle; yielding residents wait
-  outside the rail corridor until the complete vehicle has passed. Guides
-  retain their destination while blocked and resume when a route becomes free.
-  Camera flights validate each segment, use nearby clear exits before climbing
-  above roofs, and wait or stop when blocked. Manual orbit input cancels a flight.
-  A blocked street robot waits 2.5 s before it turns around, so a short blockage
-  is driven through instead of turned back from.
-- `sysworld-places/society/signals/machinery.js` own a bounded waypoint graph,
-  reserved work slots, courier pickup/delivery, maintenance, archive exchanges,
-  visitor greetings/guides and six local installation demonstrations. Guides
-  wait for the visitor; the camera remains user-controlled. Residents clear
-  approaching rails; conflicting drones use distinct vertical escape decisions.
-  A blocked resident steps aside only, never backwards, commits to that side for
-  1.2 s and keeps facing the goal; the step has to open the street, otherwise the
-  resident waits instead of circling its obstacle. The walk bob follows the
-  distance covered, so a standing robot hovers quietly.
-  Cancel, hide, replay and close release reservations and packets. Local exchanges
-  are labelled City life, never successful system actions. Eight reusable local
-  wave packets show direction, receipt and reply; genuine building waves retain
-  their existing twelve-packet metadata contract. No new endpoints or LLM calls.
-- New installation geometry starts at LOD2 and upgrades by proximity (55/32 m),
-  within the quality cap. Colliders use LOD0 envelopes/exported navigation data
-  at every quality. Machinery particles are bounded and omitted on low; reduced
-  motion freezes demonstrations and presents a localized quiet-state message.
-  Effect envelopes fade within their existing lifetime, clear expired live colors
-  and freeze under reduced motion; verify with the expansion script.
-  Diagnostics expose bounded counts, actor poses, blockers and effect provenance,
-  never content or invented telemetry. Verify shared movement with
-  `node scripts/test-system-world-traffic.mjs` and real exported controllers with
-  `node scripts/test-system-world-living.mjs` (`SYSTEM_WORLD_SIM_SECONDS=3600`
-  for the extended run).
-- `sysworld-layout.js` owns roads, clear building plots, station platforms and
-  exposed surface heights. Tram rails and motion share `streetCurve`; test the
-  swept vehicle body through bends. Do not use overshooting splines across plots.
-  Quay, ground and interior floors must not be coplanar. Upper navigation is
-  restricted to the rendered guarded gallery and docked lift platform. Verify
-  `node scripts/test-system-world-layout.mjs` against actual exported GLBs and
-  the browser expansion round including leaving, traversing and returning from
-  the upper floor; lift arrival alone does not prove a usable landing.
-- Sky deck and viewers (`sysworld-experience.js`, `skyDeck` in `sysworld-layout.js`):
-  the open east lift of the agent tower travels 71.32 m (mirrors `SKY_TRAVEL` in
-  `build_expansion.py`) to the 72.2 m crown terrace. Up there only the ring between
-  `inner` and `outer` is walkable, plus the bridge while the cab is docked. The
-  agent's collision uses stepped `upperSolids` (`sysworld-exploration.js`) instead of
-  its bounding box, so shaft and terrace stay free. Rides take 15 s, calls 7 s; idle
-  trips happen only while nobody is within 30 m; reduced motion makes all of them
-  instant. Viewers on galleries and deck move the camera to their pivot (deck: a
-  virtual objective beyond the balustrade), clamp yaw/pitch to their field, zoom by
-  wheel or +/-, hide their model while in use and report the reticle's district via
-  `onScope`; the HUD draws lens, reticle and a live tag. Escape leaves a viewer
-  before it leaves street mode. Verify with the layout script and the expansion round.
-- Hover pack (`sysworld-hover.js`, `hoverPads` in `sysworld-layout.js`, ride kind `hover` in
-  `sysworld-experience.js`): five docks on open pavement (never lanes or rails, 3 m from every
-  other placement), each holding a removable `pack` node of the `hover-pack` asset; no asset in
-  the manifest means no pads and no prompt. `createHoverFlight` is pure and deterministic: takeoff
-  1.5 m in 0.7 s, WASD along the camera yaw (12 m/s, Shift 26), Space/C 7 m/s, eased velocity,
-  axis-sliding collision through the visitor's `traffic.clear`, floor = street eye height (never
-  `experience.floor`, which answers 72 m above 40 m), ceiling 150 m, |x| <= 140, z in [-150, 130].
-  E lands (glide <= 8 m/s, <= 6 m/s down) on the nearest walkable street spot; `endRide()` and
-  reduced motion land at once and re-dock the pack. Not offered under reduced motion. `move()`
-  routes to `experience.fly` first, even without a key. The HUD readout (`hud.flight`) only makes
-  the landing note a live region. Verify with `node scripts/test-system-world-hover.mjs`.
-- `sysworld-controls.js` owns destinations, discoveries, environment, three audio
-  buses, the typed terminal and 24-hour replay. UI hints must not mutate the DOM
-  every frame. Replay immediately disables system actions and private memory feeds;
-  missing history shows a gap, never substituted live values. Confirm stop/cancel/
-  restart with the concrete target and lock before opening the confirmation dialog.
-  Accepted actions remain pending until a newer matching state confirms the result.
-  Opening an encounter, terminal or discovery releases this city's pointer lock.
-  Close/Escape returns focus to the canvas; encounter updates preserve keyboard
-  focus and the chosen guide destination. Reserve space for walking controls and
-  hide keyboard-only interaction hints on touch devices. Interaction prompts yield
-  to the open exploration panel. Verify with the living browser scenario.
-- Server `internal/systemworld` stores bounded telemetry in the Desktop database.
-  `/api/desktop/system-world/{snapshot,history,events,entity,actions}` requires admin
-  scope; reuse existing services/write gates. The shared ten-second metrics worker
-  owns collection, not windows. No prompts, reasoning, tool results, credentials or
-  memory excerpts belong in history. Detailed contracts and acceptance commands:
-  `documentation/system-world-2.md`.
-- Quality `auto/low/medium/high/ultra` persists under
-  `aurago.desktop.sysworld.quality`. LODs are separately fetched and cached;
-  instanced scenery uses shared geometry/materials, distant towers always LOD2.
-  Quality changes rebuild instances after assets finish without moving focus.
-  Auto uses frame-time hysteresis; shadow maps update only after geometry/tier
-  changes. No per-frame geometry or material creation.
-- District placement and entity IDs stay fixed through data refresh. User
-  navigation cancels the explicit tour; inactivity never takes the camera.
-  Motion `auto/on/off` persists under `aurago.desktop.sysworld.motion`. Default
-  `auto` honors reduced motion and Desktop animation settings; explicit `on`
-  enables this city's animation without changing global preferences, and `off`
-  freezes it. The exploration selector controls the existing simulation; its
-  summary visibly labels a paused city. Reapply the effective preference after
-  asynchronous city loading. Verify `AURAGO_SYSTEM_WORLD_MOTION=1` with the city
-  browser test (all moving groups, pause, persistence and system changes).
-  Effective reduced motion suppresses camera flights/tours and the decorative
-  pulse. Street mode owns WASD and the Space hop only while its canvas is
-  focused; Space jumps in a bounded ballistic arc onto the walkable floor
-  (pure `HOP_SPEED`/`hopStep` in `sysworld-footing.js`; no ride, hover flight
-  or reduced motion offers it, any other camera placement cancels it, and key
-  repeat does not chain jumps); pointer lock is explicit and Escape/blur/close
-  release control.
-- HUD presentation: district labels are ranked (selected, hovered, error, running,
-  then distance with hysteresis) and never overlap each other or HUD panels; a
-  label cut by a panel's lower edge slides down its building by at most 90 px.
-  Panel and label rectangles come from a ResizeObserver, never from per-frame
-  layout reads; label state and transforms are written only on change. Hover is
-  a raycast throttled to 80 ms (ring, cursor, highlighted label and rail entry);
-  the selection ring takes the district's state colour. Loading shows real byte
-  progress (tier LODs from the manifest plus surface textures); the first display
-  fades the canvas in with a one-time opening glide. Camera teleports dip through
-  a short fade, but `city.setMode` is never delayed. The tour shows a lower third
-  per station. Photo mode (camera button or `H`; `H`/Escape leave it before the
-  canvas sees the key) hides the whole interface and saves the composed frame
-  right after `composer.render()` in the same task, without
-  `preserveDrawingBuffer`. CPU/RAM sparklines keep 60 live samples and never
-  ingest replay data. The street compass (north is -z) redraws only after a 1.5°
-  turn or a 1.5 m step. Reduced motion skips the glide, fades and caption motion.
-  The city browser matrix checks label overlap, hover, compass, tour caption and
-  the photo PNG, and waits for the meshopt companion to decode with all 13 joints
-  from a single asset request.
-- The map is an SVG plan drawn from `NS.map`/`NS.districts`, mirrored constants of
-  `sysworld-layout.js` and the scene's districts (`node
-  scripts/test-system-world-layout.mjs` keeps them in step): water, quay, streets,
-  blocks in state colours with counts, tram loop and stops, pavilions, drone pad,
-  legend and the last camera position. It needs no WebGL and stays the
-  context-loss fallback; the exploration control hides in map mode. At 760 px and
-  below the rail is an icon column whose toggle opens a drawer with search
-  (choosing an entry or Escape closes it and clears the query), and the inspector
-  is a bottom sheet beside the rail that yields to street, tour, the open
-  exploration panel and the drawer. The browser matrix fails when the exploration
-  control, rail, inspector or fixed bars overlap at any tested size.
-- Phase 6 (finish). `sysworld-furniture-lod.js` gives each furniture design that saves at least 8,000 triangles
-  city-wide (`worthSets`) a near and a far instanced set. Pieces within 45 m of the camera draw at the tier's
-  level of detail and the rest at LOD 2; a piece leaves the near set beyond 60 m. `sync()` re-sorts at most every
-  0.5 s and only after the camera has moved 4 m, copies precomputed matrices into fixed buffers, and never refreshes
-  the shadow map: a piece keeps its shadow whichever level draws it. Sets exist for six designs on high (both
-  trees, bollards, flower beds, litter bins, zebra signs), five on medium (the same without the zebra signs) and
-  none on low (`setDesigns`). Above low, the scene also batches the zebra, drain, plain and crossing
-  street modules at these distances. Keep their road profile intact. `sysworld-scene.js` builds and
-  syncs the sets, keeps them in `staticCity` and hides only the furniture marked
-  as close-range above `NEAR_HEIGHT`.
-- `sysworld-draws.js` runs in the scene's pre-render hook after world matrices
-  update. Rebind the static batches after rebuild and rigid poses after model
-  replacement. Keep the complete street matrices and colours for shadow updates,
-  leave pane and banner buffers intact and retain the original pose trees for
-  stair contacts and hidden attachments. Share surface programs through uniforms.
-  Moving parts use local coordinates so finishes stay attached to the model.
-- `sysworld-streetscape.js` uses furniture placements for contact shadows and
-  grates on all tiers. Add park ground cover from medium upwards. Keep all
-  these details decorative.
-- View levelling (`levelView` in `sysworld-scene.js`): while the visitor walks, the pitch eases to level (`easePitch`,
-  1.5 s time constant) unless the user steered within the last 0.8 s. Entering a lobby on foot levels it at once,
-  and reduced motion levels it at once.
-- Night light: `NIGHT_ENV` (.2 at night, .48 by day) sets `scene.environmentIntensity` by the day mood, so the
-  environment map's bright panels no longer glare off the pale ceramic facades. Lamp cones fade out with `coneFade`
-  (`sysworld-atmosphere.js`) between 3 m and 0.5 m from the camera, so a cone never veils the frame. `roofTop()`
-  finds the roof-top centre of each data tower, and `aviationPoints()` puts a light 0.6 m above it on every placed
-  copy that stands in the skyline (z below -100 m) or is scaled tall.
-- Windows (`sysworld-windows.js`): each room takes one of six wall tones (`WINDOW_TONES`), so large facades read as
-  rooms rather than rows of pale boxes. Furniture is darker, and lamp light falls off with depth while daylight falls
-  to 12 % at the back. The glass has its own environment intensity (`WINDOW_ENV`: .12 by day, .08 at night, set in
-  `setLighting`) on the scene's environment texture, which `setEnvironment()` hands over. Lit rooms are capped at
-  `WIN_CAP` 1.1; low keeps the flat lit or unlit cell.
-- `sysworld-harbour-kit.js` loads versioned meshopt v4 assets with the scene abort signal.
-  The district trim, pavilion roofs, bridge and skyline are decorative. Keep telemetry,
-  navigation and picking on the underlying city. Start ships, gulls and sea life after
-  the first draw so cold shader compilation cannot exhaust model fetch timeouts.
-  The airship and nearby studios share the motion-aware window clock and skip low.
-- `sysworld-studios.js` solves upper-floor cells from the actual v3 pane axes and instance
-  matrices. Open panes only for installed rooms with a 3D figure and glazing. Keep the
-  doorways, corners and distant skyline clear. Medium uses up to 5 offices within 24 m,
-  high 9 and ultra 12 within 38 m. Other panes keep the shared room shader. Invalidate
-  cells after a city rebuild and clear the aperture count on tier changes or disposal.
-  Reuse projected cells until the view or source changes. The desk displays and
-  bridge lights follow the window clock. Apply the pane highlight roll-off by
-  daylight only so night lighting stays independent.
-  Verify with `node scripts/test-system-world-harbour-kit.mjs`, the window tests and the
-  harbour and studio survey views.
-- Feet on the stairs (`sysworld-footing.js`, `sysworld-lobbies.js`, `sysworld-society.js`): a resident's stance foot
-  whose heel and toe stand at different heights moves along z to the tread centre (`treadCentre()`, at most
-  `SNAP_REACH` .25 m) and is planted on that tread. `FOOT_HALF` (.21 m) keeps a sole behind a flight's top edge.
-  The snap is passed as `STAIRS` to `adaptFeet` and is presentation only: navigation and collisions do not read it.
-  `soleGaps()` measures the gap for the survey.
-- Visitor after rides (`sysworld-experience.js`): `endRide()` seats the visitor body on a free spot (`seat()`, through
-  `traffic.relocate`) after a tram, drone, lift, scope or hover ride, never on a resident. The sky cab exit and
-  `destination(id)` rely on their callers.
-- Patrol label (`sysworld-society.js`): a held or suspended patrol whose `yield` has ended goes back to `patrol`, so
-  a stale label clears.
-- Tram sound (`sysworld-sound-movers.js`, `MOVERS`): the rail hum adds three band-passed rolling-noise bands
-  (`rollBands`) and flange ticks, which come more often at speed and in curves, within 60 m (`reach.clack`). The
-  recorded tram pass is its own voice (`MOVERS.pass`): when a tram comes within 70 m above 4 m/s, the decoded `tram`
-  recording plays once with its own gain (`pass.level` .9, scaled by speed and by the square root of the distance
-  gain) and the same reverb send, and it re-arms beyond 95 m.
-- Footfalls (`sysworld-foley.js`, `PAIR`): a footfall is a heel and a toe. On hard surfaces (road, pavement, kerb,
-  stairs, quay, lobby) the heel carries a narrow body resonance (`body`, 100-400 Hz, 70 ms) that makes the strike
-  read as a step, and one slice of the recorded `steps` file plays under each such step (`PAIR.sample` sets the
-  level; a slice never repeats the one before). Grating and garden stay synthesized.
-- Recordings (`sysworld-sound-recordings.js`): the two CC0 one-shot recordings (`tram`, `steps`) load with the loops,
-  not on low. `buffer(id)` and `slices(id)` hand them to the movers and the foley; this module connects nothing for them.
-- Verify `node scripts/test-system-world.mjs` (includes the navigation
-  blockade/sidestep units and a 60-minute five-robot simulation), `node
-  scripts/build-system-world.js --check`, `node scripts/build-system-world-spot.mjs --check`,
-  `node scripts/test-system-world-companion.mjs`, `node scripts/test-system-world-foley.mjs`,
-  `node scripts/test-system-world-expansion.mjs`, `node scripts/test-system-world-footing.mjs`
-  (spring, feet and the visitor's street hop), the sound tests
-  (`node scripts/test-system-world-{soundscape,zones,sound-meter,sound-space,sound-beds,sound-movers,sound-rooms,sound-frame,recordings}.mjs`)
-  and the sound survey (`node scripts/system-world-sound-survey.mjs --label <name> [--baseline <label>] --strict`;
-  output in the git-ignored `reports/system-world-sound/`), focused Sysworld Go tests, `go test
-  ./internal/server -run SystemWorld`, and the real-shell browser matrix:
-  `AURAGO_RUN_BROWSER_SMOKE=1 AURAGO_SYSTEM_WORLD_MATRIX=1 go test ./ui
-  -run '^TestDesktopAuroraBrowser$'`. The new soundscape and city-life assertions run only on the main city
-  path (`AURAGO_SYSTEM_WORLD_MATRIX=1` without `AURAGO_SYSTEM_WORLD_EXPANSION=1`), so the regression needs
-  both that run and the expansion run (`AURAGO_SYSTEM_WORLD_EXPANSION=1`). The browser run mocks the artifact feed,
-  asserts live hologram/atmosphere/drone stats without text leaks, captures
-  Three.js console errors, and fails when the canvas renders flat (blank
-  post-processing). Screenshot/performance reports stay ignored.
-- The matrix with `AURAGO_SYSTEM_WORLD_STRESS=1` measures high and low quality
-  under synthetic load and checks window teardown. Enable motion through
-  `select[data-world-motion]` before the freight transition. Headless Chrome
-  can request reduced motion independently of Desktop animation settings.
-- Phase 6 checks: `node scripts/test-system-world-{picture-checks,aviation,view,furniture-lod,foliage,patrol-label,visitor-placement}.mjs`,
-  and the picture and budget tools `node scripts/system-world-picture-checks.mjs sheet|compare|lit-compare|budget-init|budget-check`
-  (the frame-time gate is `budget-check --budget scripts/system-world-budget.json --reports <dir,dir>` over the reports of
-  `node scripts/system-world-survey.mjs --out <dir> --tier <tier> --timing`; see `assets/system-world/README.md`).
-
 - Terminal uses xterm 6 with the WebGL addon. CRT capture includes every canvas
   below `.xterm-screen`, including the unnamed WebGL text canvas. Preserve the
   drawing buffer and usable DOM/CSS fallback after context loss.
@@ -7938,52 +7686,9 @@ registration lives in `internal/desktop/types.go`.
 - `code-studio/command-palette.js` - Command palette overlay with fuzzy search
   over commands, open/recent/tree files, keyboard navigation; executes through
   `CodeStudioApp.command`. Separate IIFE. No child DOX file needed.
-- `sysworld.js` - Per-window lifecycle, lazy ESM loading, visibility, menus,
-  selection, bounded neighbourhood requests and the visibility-gated memory
-  artifact feed for the hologram. Exposes `window.SysWorldApp`.
-- `sysworld-data.js` - Shared read-only REST/SSE data lifecycle and stable entity
-  records with source timestamp/status; no persistent history store.
-- `sysworld-scene.js` - Isolated Three.js city renderer, GLB LOD cache,
-  instancing, PBR/PMREM, shadows, `SceneCapturePass` + bloom + output +
-  atmosphere post chain, camera modes and disposal. Build to
-  `ui/js/vendor/system-world/`; never classic-script load this source.
-- `sysworld-furniture-lod.js` - Furniture near and far instance sets: the thresholds (`FURNITURE_LOD`, `nearFlag`), the designs that get sets (`setDesigns`) and the instanced sets `sysworld-scene.js` syncs.
-- `sysworld-foliage.js` - Runtime foliage: the leaf clumps, the bark material, the per-tree
-  tone and scale, the kit v2 plants (garden conifers, glass garden leaves) and the model
-  upgrade that replaces the kit's soft part with them.
-- `sysworld-foliage-textures.js` owns the procedural leaf atlas and far tile, their UV layout,
-  and texture disposal.
-- `sysworld-windows.js` - The shared `city.window` material: interior-mapped rooms, wall tones (`WINDOW_TONES`), the glass's own environment intensity (`WINDOW_ENV`) and the lit-room cap.
-- `sysworld-draws.js` - Street culling, shared rigid part draws and shadow refresh.
-- `sysworld-streetscape.js` - Street contact shadows, grates and park planting.
-- `sysworld-studios.js` - Visible window selection, instanced rooms, articulated figures and glazing.
-- `sysworld-harbour-kit.js` - V4 asset loading, civic surfaces, airship flight and disposal.
-- `sysworld-footing.js` - Pure footing: the critically damped height spring, the visitor's street hop (`HOP_SPEED`, `hopStep`), the two-bone leg solve, the stance weight and `adaptFeet` with the optional stair `snap`.
-- `sysworld-lobbies.js` - The lobby registry (podiums, stairs, halls, doors, wall and solid boxes) with `treadCentre` and `FOOT_HALF` for the feet on the flights.
-- `sysworld-hud.js` - Theme-native, localized HTML metrics with CPU/RAM sparklines,
-  district navigation with state badges, entity search, inspector, SVG plan map, street
-  controls and compass, tour lower third, loading progress, photo mode and
-  decluttered projected district labels.
-- `sysworld-life.js` - Shared robot assets, street routes, hover lights and district
-  status effects; imports only into the city bundle.
-- `sysworld-navigation.js` - Pure robot steering: arc-length routes, lanes,
-  obstacle circles, conflict prediction, yielding, U-turns and separation.
-  Node-testable without Three.js.
-- `sysworld-hologram.js` - Memory archive hologram: cone, rings, motes and
-  canvas-text panels cycling sanitized artifacts.
-- `sysworld-atmosphere.js` - Sky, aurora, stars, moon, sea, mist, dust, spire
-  beacon, lamp cones and the vignette/grain post pass.
-- `sysworld-drones.js` - Three patrolling service drones on closed spline loops.
-- `sysworld-audio.js` - Gesture-unlocked opt-in ambient audio, master limiter and shared mixer; owns the score, the event table and the tiers.
-- `sysworld-zones.js` - Pure sound zones: harbour, canyon, green, plaza and height shares, interior rooms and their doors, and `surfaceAt`. Its sampled fields are built once.
-- `sysworld-sound-space.js` - Glass (low pass and gain by door openness), reverb sends, the street-canyon and interior convolvers per tier, and the room bus.
-- `sysworld-sound-beds.js` - Leaves, two-stage quay laps, steam, the central fountain cascade, traffic wash, rain and glass patter, shaped by the zones.
-- `sysworld-sound-movers.js` - Tram hum, whine, rolling noise, squeal and clacks; hover-robot whirs; the launch and the barge; gull call positions.
-- `sysworld-sound-rooms.js` - Room tones for the lobbies and pavilions, with sparse room events.
-- `sysworld-sound-frame.js` - The scene's per-frame sound input (clocks, wind, trams, companion, door openness), filled in place.
-- `sysworld-sound-recordings.js` - The six CC0 ambience loops and the two CC0 one-shot recordings (`tram`, `steps`): loaded on the first frame while the sound runs, level laws by zone, wind, daylight and weather; silent on failure.
-- `sysworld-voice.js` - Transient TTS phrase playback, spatial echo/reverb and cancellation.
-  These modules need no additional child DOX.
+- System World (`sysworld*.js`, about 170 modules in `ui/js/desktop/apps/`): the module-by-module
+  description is in the "System World (`sysworld*.js`, desktop app `system-world`)" section of this file.
+  Each file is described once there. Nothing needs a child DOX file.
 - `openscad-editor.js` - CodeMirror editor integration for SCAD source: the
   editor shell with find bar and status bar (cursor position, selection, line
   and issue counts, undo/redo, comment toggle, word wrap, font size), line
