@@ -133,7 +133,7 @@ export const directShader = head + leadedWGSL + /* wgsl */ `
         // Smooth surfaces find the lamp itself with their mirror ray; a sampled
         // highlight would show it twice, as noisy blocks.
         shine=min(highlight(n,view,lamp.dir,max(layer.rough,0.09),layer.f0)*lamp.light,vec3f(30))
-            *smoothstep(0.1,0.32,layer.rough);
+            *mix(1.,smoothstep(0.1,0.32,layer.rough),f.rt.y);
     }
     textureStore(outLamp,px,vec4f(min(diffuse,vec3f(24)),sun));
     textureStore(outShine,px,vec4f(shine,0));
@@ -192,6 +192,20 @@ fn underwater(p: vec3f, n: vec3f, seed: ptr<function, u32>) -> vec3f {
     var light=seen*clear+body*(1.-clear);
     light+=vec3f(0.55)*(sky+sun)*foam;
     return light;
+}
+
+// Without GI, keep the view through water. No other pixel will read this target.
+@compute @workgroup_size(8,8) fn submerged(@builtin(global_invocation_id) id: vec3u) {
+    let at=id.xy;
+    if(any(at>=textureDimensions(outRay))){return;}
+    let px=vec2i(at);
+    let stored=textureLoad(gNormal,px,0);
+    if(classOf(stored.a)!=1u){return;}
+    let z=textureLoad(gDepth,px,0);
+    if(z<=0.){return;}
+    var seed=seedAt(at,2u);
+    let light=underwater(positionAt(px,z),normalize(stored.xyz*2.-1.),&seed);
+    textureStore(outRay,at,vec4f(min(light,vec3f(24)),-1));
 }
 
 // One ray per two or four pixels. Offset alternate rows by half a period
@@ -351,6 +365,8 @@ export const resolveShader = common + gbufferWGSL + layerWGSL + /* wgsl */ `
 @group(1) @binding(7) var bounce: texture_2d<f32>;
 @group(1) @binding(8) var mirror: texture_2d<f32>;
 @group(1) @binding(9) var outLit: texture_storage_2d<rgba16float,write>;
+@group(1) @binding(10) var visibility: texture_3d<f32>;
+@group(1) @binding(11) var linearClamp: sampler;
 
 @compute @workgroup_size(8,8) fn resolve(@builtin(global_invocation_id) id: vec3u) {
     let size=vec2i(textureDimensions(outLit));
@@ -370,7 +386,17 @@ export const resolveShader = common + gbufferWGSL + layerWGSL + /* wgsl */ `
     let params=textureLoad(gParams,px,0);
     let lamp=textureLoad(lampLight,px,0);
     var shown=lamp.a;
-    let ambient=textureLoad(bounce,px,0).rgb;
+    var ambient=vec3f(0);
+    if(f.rt.x>=1. || class_==1u){
+        ambient=textureLoad(bounce,px,0).rgb;
+    }else{
+        // Match the classic sky probes in doorways and beneath roofs.
+        let coord=grid(p+n*0.41);
+        ambient=f.ambient.rgb*(0.84+0.21*n.y);
+        if(inGrid(coord)){ambient*=0.37+0.66*textureSampleLevel(visibility,linearClamp,coord,0.).g;}
+        if(p.y< -0.5){ambient=vec3f(0.084,0.113,0.142);}
+        if(f.rt.x>0.){ambient=mix(ambient,textureLoad(bounce,px,0).rgb,f.rt.x);}
+    }
     // Voxel edges are rounded by about a centimetre: a convex neighbour within
     // that width turns the normal, so that edges catch sun and sky.
     var bevel=n;
@@ -410,7 +436,11 @@ export const resolveShader = common + gbufferWGSL + layerWGSL + /* wgsl */ `
     // Rough surfaces see a blur of their surroundings: the diffuse light.
     var around=ambient;
     if(layer.rough<TRACED_ROUGH){
-        around=mix(textureLoad(mirror,px,0).rgb,ambient,smoothstep(TRACED_ROUGH-0.18,TRACED_ROUGH,layer.rough));
+        if(class_==1u){around=f.fog.rgb*f.air.x;}
+        if(f.rt.y>0.){
+            let traced=mix(textureLoad(mirror,px,0).rgb,ambient,smoothstep(TRACED_ROUGH-0.18,TRACED_ROUGH,layer.rough));
+            around=mix(around,traced,f.rt.y);
+        }
     }
     let response=fresnel*(1.-0.45*layer.rough);
     var rgb=diffuse*(1.-response)+around*response;
@@ -465,7 +495,10 @@ const HELD: f32 = 0.5;
             rgb=mix(skyRadiance(flat_,false),rgb,clear);
         }
     }
-    let air=fogAt(v.uv,reach);
+    // Keep a distance haze when the volumetric lighting pass is asleep.
+    let clear=exp(-min(reach,90.)*f.fog.w*f.air.y*mix(0.28,0.17,f.sky.w));
+    var air=vec4f(f.fog.rgb*(1.-clear),clear);
+    if(f.rt.z>0.){air=mix(air,fogAt(v.uv,reach),f.rt.z);}
     rgb=rgb*air.a+air.rgb;
     let cloud=textureSampleLevel(smoke,linearClamp,v.uv,0.);
     rgb=cloud.rgb*f.air.x+rgb*(1.-cloud.a);

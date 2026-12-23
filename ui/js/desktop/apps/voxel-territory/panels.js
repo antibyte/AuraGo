@@ -191,6 +191,7 @@ export function createPanels(root, tr, actions, profile) {
                 else
                     lines.push(
                         choices[current.level] +
+                            (current.rtTier != null && current.level === ULTRA && !opts.comic ? ' · RT' + current.rtTier : '') +
                             ' · ' +
                             Math.round(current.scale * 100) +
                             ' % · ' +

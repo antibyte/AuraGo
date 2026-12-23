@@ -530,6 +530,7 @@ export const paneEntry = wavesWGSL + /* wgsl */ `
 // What the ray sees. Where the last frame saw the same point, its lit colour
 // is taken: posters, signs, brick joints and people then appear in the mirror.
 fn mirrored(start: vec3f, dir: vec3f, seed: ptr<function, u32>) -> vec3f {
+    if(f.rt.y<=0.){return skyLight(dir,3.);}
     let h=nearest(start,dir,200.);
     var light=hitRadiance(h,start,dir,seed,true);
     if(h.id!=NONE && f.oldEye.w>0.){
@@ -544,7 +545,9 @@ fn mirrored(start: vec3f, dir: vec3f, seed: ptr<function, u32>) -> vec3f {
             }
         }
     }
-    return min(light,vec3f(20));
+    light=min(light,vec3f(20));
+    if(f.rt.y<1.){light=mix(skyLight(dir,3.),light,f.rt.y);}
+    return light;
 }
 // The lit room behind a warm window, seen with parallax: a back wall with
 // furniture, a lamp somewhere in front of it and a curtain at the glass, all
