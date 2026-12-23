@@ -39,7 +39,8 @@ func TestThreeDeeCombatBrowserSmoke(t *testing.T) {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			_, _ = w.Write([]byte(`<!doctype html><html data-theme="threedee"><head><style>body{margin:0;background:#070b14}</style></head><body>
 <script>window.requestAnimationFrame=()=>1;window.cancelAnimationFrame=()=>{};window.__errors=[];window.addEventListener('error',e=>__errors.push(e.message));
-console.warn=(...args)=>__errors.push(args.join(' '));console.error=(...args)=>__errors.push(args.join(' '));
+/* Software WebGL has no parallel shader compile; three.js says so and polls instead. */
+console.warn=(...args)=>{const m=args.join(' ');if(!m.includes('KHR_parallel_shader_compile'))__errors.push(m)};console.error=(...args)=>__errors.push(args.join(' '));
 const nativeMatchMedia=window.matchMedia.bind(window);window.matchMedia=q=>q==='(prefers-reduced-motion: reduce)'?{matches:false,addEventListener(){}}:nativeMatchMedia(q);</script>
 <script src="/js/vendor/three.min.js"></script><script src="/js/vendor/GLTFLoader.min.js"></script><script src="/js/vendor/DRACOLoader.min.js"></script><script>window.__auraThreeDeeDebug={allowSoftware:true,tier:2}</script><script src="/js/vendor/chat-threedee/threedee-stage.js"></script><script src="/battle.js"></script></body></html>`))
 			return
