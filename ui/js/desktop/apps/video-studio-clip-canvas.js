@@ -15,7 +15,8 @@
     const clamp = (value, lo, hi) => Math.max(lo, Math.min(hi, value));
     // BAND is the height of the name above a film strip. Clips are drawn KEEP px beyond the visible lanes and their pictures
     // MARGIN px, both in small steps, so that a scroll never draws much at once. A clip leaves the page LINGER px later.
-    const BAND = 17, KEEP = 500, KEEP_STEP = 100, LINGER = 600, MARGIN = 250, MARGIN_STEP = 125, MAX_DEVICE = 4096, SPARE = 160, MAX_PICTURES = 600;
+    // LANE_END: px behind the last frame of the lanes.
+    const BAND = 17, LANE_END = 120, KEEP = 500, KEEP_STEP = 100, LINGER = 600, MARGIN = 250, MARGIN_STEP = 125, MAX_DEVICE = 4096, SPARE = 160, MAX_PICTURES = 600;
     const TINTS = ['wave', 'peak', 'line', 'shade', 'label', 'off', 'track', 'control', 'video', 'overlay', 'text', 'audio'];
     const views = new WeakMap();
 
@@ -62,7 +63,7 @@
             overviewMarks: q('[data-overview-marks]'), overviewWindow: q('.vs-overview-window'), overviewInfo: q('[data-overview-info]'), needle: q('[data-overview-needle]'),
             help: q('[data-context-help]'), zoom: q('[data-zoom]'), buttons: new Map(Array.from(root.querySelectorAll('[data-action]'), button => [button.dataset.action, button])),
             text: {}, rows: new Map(), clips: new Map(), order: [], empty: null, rename: null, links: new Set(), pictures: new Map(), pictureRev: 0, tints: null, tintRev: 0, hold: null,
-            headW: 208, rulerH: 36, visible: 0, room: 0, scrollLeft: 0, k: 1, fps: 30, laneWidth: 0, stripWidth: 0, stripHeight: 0, span: 300, phone: false, dpr: 1
+            headW: 208, rulerH: 36, visible: 0, room: 0, scrollLeft: 0, k: 1, fps: 30, laneWidth: 0, laneFrames: 1, stripWidth: 0, stripHeight: 0, span: 300, phone: false, dpr: 1
         };
         views.set(root, view);
         if (typeof ResizeObserver === 'function') {
@@ -144,6 +145,8 @@
     }
     // Writes something only when it differs from what was written last.
     function put(entry, key, value, write) { if (entry.text[key] !== value) { entry.text[key] = value; write(value); } }
+    // Places an element with px values.
+    function box(entry, key, el, values) { for (const name in values) put(entry, key + name, values[name].toFixed(2), value => { el.style[name] = value + 'px'; }); }
     // A reversed copy is a file of its own; its name says so (VideoStudioEdit.reversedName).
     function isReversed(options, asset, name) {
         return !!asset && asset.kind === 'video' && name.replace(/\.[A-Za-z0-9]{1,5}$/, '').endsWith(' (' + options.label('reversedSuffix', 'reversed') + ')');
@@ -173,7 +176,11 @@
         const partner = !selected && !!clip.link && view.links.has(clip.link);
         Object.assign(entry, { x, w, h, k, kind, clip, track, asset, low, still, selected, lead: item.from - clip.start, tail: clip.start + clip.duration - item.to });
         put(entry, 'class', `vs-clip vs-clip-${kind}${selected ? ' is-selected' : ''}${partner ? ' is-partner' : ''}${clip.disabled ? ' is-disabled' : ''}${clip.link ? ' is-linked' : ''}${clip.audio_detached ? ' is-detached' : ''}${asset ? '' : ' is-offline'}${w < 72 ? ' is-narrow' : ''}${w < 34 ? ' is-tiny' : ''}${low ? ' is-low' : ''}${still ? ' is-still' : ''}`, value => { el.className = value; });
-        put(entry, 'style', `left:${x.toFixed(2)}px;width:${w.toFixed(2)}px;--c:${T().LABEL_COLORS.includes(clip.label) ? `var(--vs-label-${clip.label})` : `var(--vs-clip-${kind})`}`, value => { el.style.cssText = value; });
+        put(entry, 'colour', T().LABEL_COLORS.includes(clip.label) ? `var(--vs-label-${clip.label})` : `var(--vs-clip-${kind})`, value => el.style.setProperty('--c', value));
+        // As a share of the lane: a zoom changes the lane alone, and the browser needs no new style for 200 clips.
+        const share = (frames, gap) => `calc(${(frames / view.laneFrames * 100).toFixed(6)}% - ${(frames / view.laneFrames * LANE_END + gap).toFixed(3)}px)`;
+        put(entry, 'left', share(item.from, 0), value => { el.style.left = value; });
+        put(entry, 'width', share(item.to - item.from, 1), value => { el.style.width = value; });
         put(entry, 'track', track.id, value => { el.dataset.trackId = value; });
         put(entry, 'label', clip.label || '', value => { if (value) el.dataset.label = value; else delete el.dataset.label; });
         put(entry, 'pressed', String(selected), value => el.setAttribute('aria-pressed', value));
@@ -186,10 +193,11 @@
             if (entry.canvas) entry.canvas.remove();
             entry.face.insertAdjacentHTML('afterbegin', value);
             entry.canvas = value ? entry.face.firstChild : null;
-            entry.sig = ''; entry.text.canvas = undefined;
+            entry.sig = ''; ['left', 'width', 'height'].forEach(name => { entry.text['canvas-' + name] = undefined; });
         });
         placeTransition(view, entry, item);
-        TL.placeHandles(view, entry);
+        // While a zoom runs the grips nobody sees can wait.
+        if (!view.quick || selected || el.matches(':hover')) TL.placeHandles(view, entry);
     }
     // The mark of a transition: a child of the outgoing clip that reaches over the cut to both sides.
     const BOW_TIE = '<svg width="14" height="10" viewBox="0 0 14 10" aria-hidden="true"><path d="M.5.8v8.4a.4.4 0 0 0 .6.3L7 5.7l5.9 3.8a.4.4 0 0 0 .6-.3V.8a.4.4 0 0 0-.6-.3L7 4.3 1.1.5a.4.4 0 0 0-.6.3z" fill="currentColor"/></svg>';
@@ -206,17 +214,21 @@
         put(entry, 'txStyle', `${chosen}|${width.toFixed(2)}`, () => { entry.tx.className = 'vs-transition' + (chosen ? ' is-selected' : ''); entry.tx.style.width = width.toFixed(2) + 'px'; entry.tx.style.right = (-width / 2 - .5).toFixed(2) + 'px'; });
     }
     // Draws the clips in view (and the selected ones) and takes the others away. With `few` at most that many clips out of
-    // sight are made at once; view.keep stays empty while some are left for the next frame.
-    function syncClips(view, few) {
-        const { s, options, k, scrollLeft, visible } = view, range = view.keep = keepOf(view), rows = [], seen = new Set();
+    // sight are made at once; view.keep stays empty while some are left for the next frame. While a zoom runs (quick) every
+    // clip changes, so only those in view stay; the others come back when it rests.
+    function syncClips(view, few, quick) {
+        const { s, options, k, scrollLeft, visible } = view, range = quick ? windowOf(view, 0, 1) : keepOf(view), rows = [], seen = new Set();
+        const focus = document.activeElement, focused = focus && focus.dataset ? focus.dataset.clipId : '';
+        view.quick = !!quick;
+        view.keep = quick ? null : range;
         // While a rubber band is drawn its clips stand for the selection.
         view.isSelected = id => (view.picked ? view.picked.has(id) : options.isSelected ? options.isSelected(id) : s.selectedClipId === id);
         view.links.clear();
         view.order.forEach(track => track.clips.forEach(clip => { if (clip.link && view.isSelected(clip.id)) view.links.add(clip.link); }));
         view.order.forEach(track => {
             const list = spans(track.clips).filter(item => {
-                const more = view.clips.has(item.clip.id) ? LINGER : 0;
-                return (Math.max(item.from * k + 3, item.to * k) >= range.from - more && item.from * k <= range.to + more) || view.isSelected(item.clip.id);
+                const more = !quick && view.clips.has(item.clip.id) ? LINGER : 0;
+                return (Math.max(item.from * k + 3, item.to * k) >= range.from - more && item.from * k <= range.to + more) || view.isSelected(item.clip.id) || item.clip.id === focused;
             });
             list.forEach(item => seen.add(item.clip.id));
             rows.push([view.rows.get(track.id), list]);
@@ -264,7 +276,8 @@
         view.clips.forEach(entry => { const job = entry.canvas && prepare(view, entry, range); if (job) jobs.push(job); });
         jobs.forEach(draw => draw());
         window.clearTimeout(view.restTimer);
-        if (quick) view.restTimer = window.setTimeout(() => repaint(view), 140);
+        // The scroll event makes the clips beside the view, a few per frame, and draws at the end.
+        if (quick || !view.keep) view.restTimer = window.setTimeout(() => { view.quick = false; if (views.get(view.root) === view) view.scroll.dispatchEvent(new Event('scroll')); }, 140);
     }
     // Places the canvas over the part of a clip that lies in the range; returns the drawing when something about it changed.
     function prepare(view, entry, range) {
@@ -278,7 +291,7 @@
         entry.sig = sig; entry.rev = view.pictureRev; entry.missing = false;
         if (canvas.hidden) canvas.hidden = false;
         const dpr = Math.min(view.dpr, MAX_DEVICE / (x1 - x0)), ctx = surface(canvas, x1 - x0, h, dpr, SPARE);
-        put(entry, 'canvas', `left:${x0}px;width:${(canvas.width / dpr).toFixed(2)}px;height:${h}px`, value => { canvas.style.cssText = value; });
+        box(entry, 'canvas-', canvas, { left: x0, width: canvas.width / dpr, height: h });
         return () => {
             if (!wave) paintFilm(view, entry, ctx, thumbs, x0, x1, h, phase);
             else if (data && data.peaks.length) paintWave(view, entry, ctx, data, x0, x1, h);
@@ -453,7 +466,7 @@
     }
 
     Object.assign(TL, {
-        BAND, open, get, close, measure, syncToolbar, syncClips, spans, windowOf, keepOf, sounds, surface, paintClips, repaint, seconds, put,
+        BAND, LANE_END, open, get, close, measure, syncToolbar, syncClips, spans, windowOf, keepOf, sounds, surface, paintClips, repaint, seconds, put, box,
         shape, waveTop, volumePos, volumeAt, volumeY, fadeGain, bodyOf, levelBetween
     });
     (P.regions = P.regions || {}).timeline = { ws: 'edit', markup: timelineMarkup };

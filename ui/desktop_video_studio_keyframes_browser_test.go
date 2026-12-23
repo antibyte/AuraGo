@@ -195,9 +195,8 @@ func requireVideoStudioKeys(t *testing.T, step string, got []videoStudioKeyframe
 
 // TestDesktopVideoStudioKeyframesBrowser drives the 2b keyframe UI in the real app (default launcher; either painter).
 // Part 1 (Task 12): the stopwatch sets the first key, a slider change at another frame adds the second, ◀▶ and
-// Alt+ArrowUp/ArrowDown jump between them, Alt+K adds and removes keys, the preview differs between two frames, fine
-// tune opens by itself for an animated position, and a drag of the picture keys the animated x. Tasks 13 and 14 append
-// parts 2 and 3.
+// Alt+ArrowUp/ArrowDown jump between them, Alt+K adds and removes keys, the preview differs between two frames, and
+// a drag of the picture keys the animated x. Tasks 13 and 14 append parts 2 and 3.
 func TestDesktopVideoStudioKeyframesBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
 	page := openVideoStudioKeyframes(t, newSmokeBrowser(t), newVideoStudioKeyframesServer(t, videoStudioKeyframesProject()))

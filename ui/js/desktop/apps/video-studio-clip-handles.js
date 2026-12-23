@@ -36,7 +36,7 @@
     function placeHandles(view, entry) {
         const { clip, track, asset, w, h, k } = entry, audio = track.kind === 'audio', reach = Math.floor(Math.min(GRIP, (w - 2 * TRIM - 4) / 2));
         if (view.s.readonly || track.locked || w < 34 || reach < 8 || !TL.sounds(track, clip, asset)) {
-            if (entry.handles) { entry.handles.forEach(node => node.remove()); entry.handles = null; entry.text['grip-left'] = entry.text['grip-right'] = entry.text.line = undefined; }
+            if (entry.handles) { entry.handles.forEach(node => node.remove()); entry.handles = null; Object.keys(entry.text).filter(key => /^(grip|dot|line)-/.test(key)).forEach(key => { delete entry.text[key]; }); }
             return;
         }
         if (!entry.handles) {
@@ -52,12 +52,10 @@
         const band = Math.min(GRIP, h), top = clamp(y - band / 2, 0, h - band), left = clamp(a - reach / 2, from, w / 2 - reach), right = clamp(b - reach / 2, w / 2, to - reach);
         // Each grip hangs on its own end of the clip, so a zoom leaves the grips of clips without fades alone.
         const [first, second, line] = entry.handles, head = clip.fade_in ? clamp(a - reach / 2, from, to - reach) : left, tail = clip.fade_out ? clamp(b - reach / 2, from, to - reach) : right;
-        const place = (node, side, x, dot) => TL.put(entry, 'grip-' + side, `${side}:${x.toFixed(1)}px;top:${top.toFixed(1)}px;width:${reach}px;height:${band}px|left:${dot.toFixed(1)}px;top:${(y - top).toFixed(1)}px`, value => {
-            [node.style.cssText, node.firstChild.style.cssText] = value.split('|');
-        });
+        const place = (node, side, x, dot) => { TL.box(entry, 'grip-' + side + '-', node, { [side]: x, top, width: reach, height: band }); TL.box(entry, 'dot-' + side + '-', node.firstChild, { left: dot, top: y - top }); };
         place(first, 'left', head, a - head);
         place(second, 'right', w - tail - reach, b - tail);
-        if (line) TL.put(entry, 'line', (entry.low ? Math.max(0, y - 9) : y - 7).toFixed(1) + 'px', value => { line.style.top = value; });
+        if (line) TL.box(entry, 'line-', line, { top: entry.low ? Math.max(0, y - 9) : y - 7 });
     }
 
     /* ---------------------------------------------------------------- feedback while dragging */

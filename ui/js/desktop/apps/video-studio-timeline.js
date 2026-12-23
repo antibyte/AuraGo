@@ -205,15 +205,17 @@
         const hint = s.scrollHint, pps = BASE_PX_PER_SECOND * (s.zoom || 1), fps = fpsOf(project);
         s.scrollHint = null;
         view.fps = fps; view.k = pps / fps;
-        const totalFrames = Math.max(fps * 20, projectEnd(project) + fps * 6, s.frame + fps * 4), width = Math.ceil(totalFrames * view.k) + 120;
+        // Whole steps of 5 seconds, so that a drag at the end does not change the lanes with every frame.
+        const step = fps * 5, totalFrames = Math.ceil(Math.max(fps * 20, projectEnd(project) + fps * 6, s.frame + fps * 4) / step) * step, width = totalFrames * view.k + TL.LANE_END;
         // The lanes never get shorter under a pointer that holds something.
         view.laneWidth = s.timelineDragging && hint == null ? Math.max(view.laneWidth, width) : width;
-        TL.put(view, 'content', `${view.headW + view.laneWidth}px`, value => { view.content.style.width = value; });
+        view.laneFrames = view.laneWidth > width ? (view.laneWidth - TL.LANE_END) / view.k : totalFrames;
+        TL.put(view, 'content', `${(view.headW + view.laneWidth).toFixed(2)}px`, value => { view.content.style.width = value; });
         TL.syncRows(view);
         if (hint != null) view.scroll.scrollLeft = hint;
         view.scrollLeft = view.drawnLeft = view.scroll.scrollLeft;
         Ruler().sync(view);
-        TL.syncClips(view);
+        TL.syncClips(view, 0, hint != null);
         TL.syncToolbar(view);
         TL.paintClips(view, hint != null);
         TL.showHelp(view);
@@ -905,7 +907,7 @@
             Ruler().placeBar(view);
             // A render that scrolled (a zoom) has drawn this place already.
             const { painted, scrollLeft } = view, keep = TL.keepOf(view), moved = view.drawnLeft !== scrollLeft;
-            if (!moved && view.keep && !view.late) return;
+            if (!moved && (view.quick || view.keep && !view.late)) return;
             view.drawnLeft = scrollLeft;
             if (moved) Ruler().follow(view);
             if (!view.keep || keep.from !== view.keep.from || keep.to !== view.keep.to) {

@@ -19,7 +19,7 @@
 .vs-context-help { flex: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 20px; min-width: 0; height: 34px; overflow: clip; color: var(--vs-muted); font-size: var(--vs-fs-sm); line-height: 34px; white-space: nowrap; }
 .vs-context-help span { flex: none; }
 .vs-context-help b { color: var(--vs-text); font-weight: 500; }
-.vs-context-help kbd { margin-right: 6px; vertical-align: 1px; }
+.vs-context-help kbd { margin-right: 6px; vertical-align: middle; }
 .vs-context-help kbd + kbd { margin-left: -2px; }
 .vs-zoom { flex: none; display: flex; align-items: center; gap: 4px; }
 .vs-app .vs-zoom-range { width: 110px; }
@@ -100,7 +100,7 @@
 .vs-tl-empty { position: sticky; left: 0; width: max-content; padding: 18px; color: var(--vs-muted); }
 
 /* ------------------------------------------------------------------------------------------------ clips */
-.vs-clip { position: absolute; top: 1px; bottom: 1px; color: #fff; }
+.vs-clip { position: absolute; top: 1px; bottom: 1px; min-width: 3px; color: #fff; }
 .vs-clip-face { position: absolute; inset: 0; isolation: isolate; border-radius: 5px; overflow: clip; background: #1b1d22; }
 .vs-clip-text .vs-clip-face { background: var(--vs-clip-text-body); }
 .vs-clip-audio .vs-clip-face { background: var(--vs-clip-audio-body); }
