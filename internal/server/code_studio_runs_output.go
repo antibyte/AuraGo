@@ -136,6 +136,19 @@ func (o *codeStudioRunOutput) read(from int64) codeStudioOutputPart {
 	return part
 }
 
+// tail returns the last n bytes.
+func (o *codeStudioRunOutput) tail(n int64) []byte {
+	var tail []byte
+	for from := max(0, o.size()-n); ; {
+		part := o.read(from)
+		if len(part.data) == 0 {
+			return tail
+		}
+		tail = append(tail, part.data...)
+		from = part.offset + int64(len(part.data))
+	}
+}
+
 const (
 	codeStudioRunLineLimit = 64 << 10
 	codeStudioRunLineWait  = 200 * time.Millisecond

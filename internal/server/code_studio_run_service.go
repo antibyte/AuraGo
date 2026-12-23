@@ -27,6 +27,10 @@ type codeStudioRunSpec struct {
 	// OnExit is called once with the final state, outside the locks of the service. For a
 	// run that failed to start this happens before Start returns.
 	OnExit func(codeStudioRun) `json:"-"`
+	// Settle is called once when nothing runs any longer, with the end of the output and
+	// before the workspace is released and the final state is set. It returns the final
+	// state, so that it can explain it and clean up. Other runs do not wait for it.
+	Settle func(final codeStudioRunFinal, output []byte) codeStudioRunFinal `json:"-"`
 }
 
 // codeStudioRun is a run as the page sees it. ID is the nonce of its process tag.

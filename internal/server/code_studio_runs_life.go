@@ -25,6 +25,8 @@ const (
 	// codeStudioRunExitWait is how long the exit code may take after the group was ended.
 	codeStudioRunExitWait = 4 * time.Second
 	codeStudioRunInputs   = 16
+	// codeStudioRunSettleOutput is how much output Settle of a run gets.
+	codeStudioRunSettleOutput = 16 << 10
 )
 
 // Why a run ended, if not by itself. The values are reason codes, except that of a user,
@@ -62,6 +64,7 @@ type codeStudioRunEntry struct {
 	done               chan struct{} // closed after the final state is set and everything is released
 	cancel             context.CancelFunc
 	onExit             func(codeStudioRun)
+	settle             func(codeStudioRunFinal, []byte) codeStudioRunFinal
 
 	mu      sync.Mutex
 	run     codeStudioRun
@@ -73,7 +76,7 @@ func newCodeStudioRunEntry(tag codeStudioProcessTag, workspace string, spec code
 	pty := codeStudioRunHasTerminal(spec.Kind)
 	return &codeStudioRunEntry{id: tag.Nonce, tag: tag.String(), workspace: workspace, pty: pty,
 		output: newCodeStudioRunOutput(codeStudioRunRing), input: make(chan codeStudioRunInput, codeStudioRunInputs),
-		size: make(chan [2]int, 1), stop: make(chan struct{}, 1), done: make(chan struct{}), cancel: cancel, onExit: spec.OnExit,
+		size: make(chan [2]int, 1), stop: make(chan struct{}, 1), done: make(chan struct{}), cancel: cancel, onExit: spec.OnExit, settle: spec.Settle,
 		run: codeStudioRun{ID: tag.Nonce, Workspace: workspace, Name: spec.Name, Kind: spec.Kind, Command: spec.Command,
 			Argv: append([]string{}, spec.Argv...), Cwd: spec.Cwd, EnvNames: envNames, PTY: pty, State: codeStudioRunRunning, StartedAt: time.Now().UTC()}}
 }
@@ -392,6 +395,9 @@ func (s *codeStudioRuns) endCause(ctx context.Context) string {
 
 // finish sets the final state after everything of the run was released.
 func (s *codeStudioRuns) finish(e *codeStudioRunEntry, release func(), final codeStudioRunFinal) {
+	if e.settle != nil {
+		final = e.settle(final, e.output.tail(codeStudioRunSettleOutput))
+	}
 	release()
 	now := time.Now().UTC()
 	e.change(func(run *codeStudioRun) {
