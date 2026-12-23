@@ -202,7 +202,7 @@ form button:hover {
 @media (width < 32rem) {
     tr {
         display: grid;
-        grid-template-columns: repeat(7, 1fr) 2rem;
+        grid-template-columns: repeat(7, 1fr) 2.5rem;
         align-items: center;
         padding: 0.6rem 0;
         border-bottom: 1px solid var(--line);
@@ -211,6 +211,7 @@ form button:hover {
     th,
     td {
         height: auto;
+        padding-inline: 0;
         border: 0;
     }
 
@@ -220,5 +221,11 @@ form button:hover {
 
     thead th:first-child {
         display: none;
+    }
+
+    .remove {
+        width: 2.5rem;
+        height: 2.5rem;
+        padding: 0;
     }
 }

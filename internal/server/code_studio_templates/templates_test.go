@@ -208,7 +208,9 @@ func TestWasBasDrawsAMaze(t *testing.T) {
 	}
 	// Every room must be reachable from the entrance, and through one way only.
 	type place struct{ x, y int }
-	open := func(p place) bool { return p.y >= 0 && p.y < len(rows) && p.x < len(rows[p.y]) && rows[p.y][p.x] == ' ' }
+	open := func(p place) bool {
+		return p.y >= 0 && p.y < len(rows) && p.x < len(rows[p.y]) && rows[p.y][p.x] == ' '
+	}
 	seen, queue, passages := map[place]bool{{1, 1}: true}, []place{{1, 1}}, 0
 	for len(queue) > 0 {
 		at := queue[0]
