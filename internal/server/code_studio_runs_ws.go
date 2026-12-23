@@ -88,9 +88,9 @@ func serveCodeStudioRunStream(ctx context.Context, conn *websocket.Conn, entry *
 	stream := codeStudioRunStream{conn: conn, entry: entry, next: from}
 	finished, err := stream.write(ctx)
 	switch {
+	case !socket.passes(): // the socket says why, also when the run has ended with the access
 	case finished:
 		stream.close(websocket.CloseNormalClosure, "run ended")
-	case socket.open.Err() != nil: // the socket says why
 	case err != nil:
 		return
 	}

@@ -22,7 +22,7 @@ import (
 )
 
 // portImageServer is a server without packages: a page, an echo and a WebSocket that
-// answers one short text frame.
+// answers one short text frame. Under node -e the arguments begin at argv[1].
 const portImageServer = `const http = require('http'), crypto = require('crypto');
 const server = http.createServer((q, s) => {
   if (q.url === '/echo') { q.pipe(s); return; }
@@ -34,7 +34,7 @@ server.on('upgrade', (q, socket) => {
   socket.once('data', (d) => { const n = d[1] & 127, mask = d.subarray(2, 6), text = Buffer.from(d.subarray(6, 6 + n).map((b, i) => b ^ mask[i % 4])); socket.write(Buffer.concat([Buffer.from([0x81, n]), text])); });
   socket.on('error', () => {});
 });
-server.listen(Number(process.argv[2]), process.argv[3]);`
+server.listen(Number(process.argv[1]), process.argv[2]);`
 
 // TestCodeStudioPortsRealImage finds and opens a Node server in a container of a real Code
 // Studio image. It is opt-in: AURAGO_STUDIO_IMAGE names the image, AURAGO_STUDIO_DOCKER_HOST
@@ -66,7 +66,8 @@ func TestCodeStudioPortsRealImage(t *testing.T) {
 	if _, err := s.DesktopService.CodeContainer().EnsureContainer(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	h := codeStudioHandlers{server: s, docker: codeStudioDockerAdapter{cfg: tools.DockerConfig{Host: dockerutil.NormalizeHost(os.Getenv("AURAGO_STUDIO_DOCKER_HOST"))}, logger: s.Logger}}
+	s.Cfg.Docker.Host = dockerutil.NormalizeHost(os.Getenv("AURAGO_STUDIO_DOCKER_HOST")) // a preview ends when it changes
+	h := codeStudioHandlers{server: s, docker: codeStudioDockerAdapter{cfg: tools.DockerConfig{Host: s.Cfg.Docker.Host}, logger: s.Logger}}
 	b := &codeStudioLocalBackend{h: h, container: s.DesktopService.CodeContainer(), containerID: id}
 
 	for port, host := range map[int]string{5173: "127.0.0.1", 5174: "::1", 5175: "0.0.0.0"} {
@@ -80,6 +81,9 @@ func TestCodeStudioPortsRealImage(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer server.Close()
+			said := newCodeStudioCappedBuffer(4 << 10)
+			go func() { _, _ = io.Copy(io.Discard, server) }()
+			go func() { _, _ = io.Copy(said, server.Stderr()) }()
 			var found codeStudioPort
 			for deadline := time.Now().Add(20 * time.Second); ; time.Sleep(200 * time.Millisecond) {
 				ports, err := b.ListenPorts(t.Context())
@@ -91,7 +95,7 @@ func TestCodeStudioPortsRealImage(t *testing.T) {
 					break
 				}
 				if time.Now().After(deadline) {
-					t.Fatalf("the server was not found in %+v", ports)
+					t.Fatalf("the server was not found in %+v, it said %s", ports, said.String())
 				}
 			}
 			if found.RunID != tag.Nonce || found.Process != "node" || found.PID == 0 {
