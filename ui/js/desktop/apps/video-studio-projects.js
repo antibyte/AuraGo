@@ -141,7 +141,7 @@
             // A change that would push a clip past the 60-minute limit is refused before anything changes (the overlap
             // message below is for clips that would collide).
             if (rateChanged && !Time().rescaleFits(s.project, next.fps, next.ntsc)) return showNotice(s, 'rateChangeLimit', 'That frame rate would make the project longer than 60 minutes.', true);
-            if (rateChanged && !(await s.ctx.confirmDialog(tr(s, 'changeRateTitle', 'Change the frame rate?'), tr(s, 'changeRateCopy', 'All clip times are rounded to {{rate}}. You can undo this.').replace('{{rate}}', Time().rateLabel(next, P.uiLocale()))))) return;
+            if (rateChanged && !(await s.ctx.confirmDialog(tr(s, 'changeRateTitle', 'Change the frame rate?'), tr(s, 'changeRateCopy', 'All clip times are rounded to {{rate}}. You can undo this.').replace('{{rate}}', Time().rateLabel(next, P.uiLocale())), tr(s, 'apply', 'Apply')))) return;
             if (s.disposed || epoch !== s.projectEpoch || projectId !== s.projectId) return;
             const renamed = !!next.name && next.name !== s.project.name;
             const ok = mutate(s, 'project settings', project => {
@@ -303,7 +303,7 @@
         const copy = size
             ? fill(tr(s, 'deleteProjectCopy', '{{name}} and its {{size}} (media, exports and versions) are deleted. Running tasks are cancelled. This cannot be undone.'), { name, size })
             : fill(tr(s, 'deleteProjectCopyUnknown', '{{name}} and all its media, exports and versions are deleted. Running tasks are cancelled. This cannot be undone.'), { name });
-        if (!(await s.ctx.confirmDialog(tr(s, 'deleteProjectTitle', 'Delete this project?'), copy)) || s.disposed) return false;
+        if (!(await s.ctx.confirmDialog(tr(s, 'deleteProjectTitle', 'Delete this project?'), copy, tr(s, 'delete', 'Delete'))) || s.disposed) return false;
         if (started) started();
         if (id === s.projectId) {
             // A save that is still running would answer 404 after the delete; let it finish first.
@@ -462,7 +462,7 @@
         const id = dialog && dialog.dataset.versionsOf || s.projectId, open = id === s.projectId && !!s.project;
         if (s.disposed || !id || P.refuse(s)) return;
         const copy = open ? tr(s, 'restoreVersionCopy', 'Your changes are saved first, and the current state is kept as a version.') : tr(s, 'restoreVersionStored', 'The current state is kept as a version.');
-        const button = dialog && dialog.querySelector(`[data-version-restore="${CSS.escape(versionId)}"]`), agreed = await s.ctx.confirmDialog(tr(s, 'restoreVersionTitle', 'Restore this version?'), copy);
+        const button = dialog && dialog.querySelector(`[data-version-restore="${CSS.escape(versionId)}"]`), agreed = await s.ctx.confirmDialog(tr(s, 'restoreVersionTitle', 'Restore this version?'), copy, tr(s, 'restoreVersion', 'Restore'));
         if (button && button.isConnected) button.focus({ preventScroll: true });
         if (!agreed || s.disposed) return;
         if (open) {

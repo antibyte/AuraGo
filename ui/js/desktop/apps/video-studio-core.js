@@ -85,6 +85,8 @@
     // O2 (plan 2f, index §4.26.8): the stage preview's effectCap option, the long-edge cap in px of its GL effect passes.
     // Full is the exact preview (0, uncapped); Auto, Half and Quarter cap at VideoStudioPicture.EFFECT_CAP_LONG.
     function previewEffectCap(s) { const picture = window.VideoStudioPicture; return ((s && s.previewQuality) || 'auto') === 'full' ? 0 : (picture && Number(picture.EFFECT_CAP_LONG)) || 0; }
+    // A file name without its extension, for places where the picture already says what it is.
+    function plainName(name) { return String(name || '').replace(/\.[a-z0-9]{2,5}$/i, '') || String(name || ''); }
     // Generated artwork files get readable names: the sticker's name or "Title".
     function assetDisplayName(s, asset) {
         const name = String(asset && asset.name || '');
@@ -706,7 +708,7 @@
                 try { localStorage.removeItem('video-studio-draft:' + projectId); } catch (_) {}
                 return false;
             }
-            const shouldRecover = await s.ctx.confirmDialog(tr(s, 'recoverTitle', 'Recover local draft?'), tr(s, 'recoverCopy', 'A recent local draft is available. Restore it over the saved project?'));
+            const shouldRecover = await s.ctx.confirmDialog(tr(s, 'recoverTitle', 'Recover local draft?'), tr(s, 'recoverCopy', 'A recent local draft is available. Restore it over the saved project?'), tr(s, 'restoreVersion', 'Restore'));
             if (s.disposed || epoch !== s.projectEpoch || projectId !== s.projectId) return false;
             if (!shouldRecover) {
                 try { localStorage.removeItem('video-studio-draft:' + projectId); } catch (_) {}
@@ -747,5 +749,5 @@
     async function clearDraft(s) { try { localStorage.removeItem(draftKey(s)); } catch (_) {} }
     function selectedClip(s) { return s.project ? T().clipFor(s.project, s.selectedClipId) : null; }
 
-    Object.assign(P, { uiLocale, assetDisplayName, API, MAX_CLIPS, CANVASES, READ_ONLY_SAFE, TERMINAL, PREF_TIMELINE, PREF_SNAP, PREF_QUALITY, PREF_MEDIA_VIEW, PREF_MEDIA_SORT, PREF_PREVIEW_ENGINE, LABEL_COLORS, PREF_MAGNETIC, PREF_VIEW, dispatch, notify, slot, refuse, clone, clamp, idempotencyKey, T, I, tr, trCount, esc, icon, readPref, writePref, previewEngine, previewEffectCap, maxFrames, rateOf, request, canonicalProject, hydrateProject, assetAtProjectRate, keepOwnedAssetFields, trackName, makeTrack, defaultTracks, defaultProject, showNotice, clearNotice, projectDuration, snapshot, recordChange, mutate, dropEffectKeySelection, undo, totalClipCount, nextStart, addTrackTo, freeStart, scheduleSave, queueAutosave, saveProject, showConflict, saveUntilClean, draftKey, persistDraft, recoverDraft, clearDraft, selectedClip, flushTextBefore, normalizeTextStyle, adoptServerMedia, forgetServerRemovedMedia, serverMediaIds, stripAssets, forgetMedia });
+    Object.assign(P, { uiLocale, assetDisplayName, plainName, API, MAX_CLIPS, CANVASES, READ_ONLY_SAFE, TERMINAL, PREF_TIMELINE, PREF_SNAP, PREF_QUALITY, PREF_MEDIA_VIEW, PREF_MEDIA_SORT, PREF_PREVIEW_ENGINE, LABEL_COLORS, PREF_MAGNETIC, PREF_VIEW, dispatch, notify, slot, refuse, clone, clamp, idempotencyKey, T, I, tr, trCount, esc, icon, readPref, writePref, previewEngine, previewEffectCap, maxFrames, rateOf, request, canonicalProject, hydrateProject, assetAtProjectRate, keepOwnedAssetFields, trackName, makeTrack, defaultTracks, defaultProject, showNotice, clearNotice, projectDuration, snapshot, recordChange, mutate, dropEffectKeySelection, undo, totalClipCount, nextStart, addTrackTo, freeStart, scheduleSave, queueAutosave, saveProject, showConflict, saveUntilClean, draftKey, persistDraft, recoverDraft, clearDraft, selectedClip, flushTextBefore, normalizeTextStyle, adoptServerMedia, forgetServerRemovedMedia, serverMediaIds, stripAssets, forgetMedia });
 })();

@@ -129,6 +129,17 @@
 .vs-clip-badges { flex: none; display: flex; align-items: center; gap: 4px; margin-left: auto; padding: 0 5px 0 2px; }
 .vs-clip-badges:empty { padding: 0; }
 .vs-clip-badges :is(.vs-clip-mark, .vs-clip-ramp) { display: inline-flex; gap: 2px; }
+/* The diamond of the chosen clip opens and closes the rows with its keyframes. */
+.vs-clip-rows { flex: none; display: grid; place-items: center; align-self: flex-start; width: 24px; height: 22px; margin: 0 -5px 0 -2px; padding-bottom: 5px; border-radius: 0 0 0 6px; cursor: pointer; }
+.vs-clip-rows:hover { background: rgba(0, 0, 0, .28); }
+.vs-clip-text .vs-clip-rows, .vs-clip.is-still .vs-clip-rows { align-self: stretch; height: auto; padding: 0; border-radius: 0; }
+/* The keyframes of the chosen clip at the lower edge of its picture. */
+.vs-clip-keys { position: absolute; z-index: 2; right: 0; bottom: 3px; left: 0; height: 8px; pointer-events: none; }
+.vs-clip-keys i { position: absolute; top: 0; width: 8px; height: 8px; margin-left: -4px; transform: rotate(45deg); border-radius: 1px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .7); }
+.vs-clip-keys i.is-now { background: var(--vs-accent); }
+.vs-clip.is-low .vs-clip-rows { margin-right: 7px; }
+.vs-clip.is-low .vs-clip-keys { bottom: 1px; height: 6px; }
+.vs-clip.is-low .vs-clip-keys i { width: 6px; height: 6px; margin-left: -3px; }
 .vs-clip-speed { font-size: var(--vs-fs-xs); font-weight: 600; line-height: 15px; }
 /* Outlines: hover, partner of the selection, selected, target of an effect. White on a dark rim reads on every colour. */
 .vs-clip-face::after { content: ""; position: absolute; z-index: 6; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09); pointer-events: none; }

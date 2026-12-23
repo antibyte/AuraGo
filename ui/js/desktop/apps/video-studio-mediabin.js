@@ -156,7 +156,7 @@
         const projectId = s.projectId, epoch = s.projectEpoch;
         const count = F().assetsIn(s.project, path, true).length;
         const copy = trCount(s, 'deleteFolderCopy', count, 'Its 1 item and subfolders move to the folder above.', 'Its {{count}} items and subfolders move to the folder above.');
-        if (!(await s.ctx.confirmDialog(tr(s, 'deleteFolderTitle', 'Delete this folder?'), copy))) return;
+        if (!(await s.ctx.confirmDialog(tr(s, 'deleteFolderTitle', 'Delete this folder?'), copy, tr(s, 'delete', 'Delete')))) return;
         if (s.disposed || s.readonly || epoch !== s.projectEpoch || projectId !== s.projectId) return;
         if (!folderEdit(s, 'delete folder', project => F().deleteFolder(project, path))) return;
         if (s.mediaFolder === path || s.mediaFolder.startsWith(path + '/')) s.mediaFolder = F().parentOf(path);
@@ -297,7 +297,7 @@
             title = tr(s, 'removeMediaUnusedTitle', 'Remove this media?');
             copy = tr(s, 'removeMediaUnusedCopy', 'The file is deleted from the project. This cannot be undone.');
         }
-        if (!(await s.ctx.confirmDialog(title, copy))) return false;
+        if (!(await s.ctx.confirmDialog(title, copy, tr(s, 'delete', 'Delete')))) return false;
         if (s.disposed || s.readonly || !s.project || epoch !== s.projectEpoch || projectId !== s.projectId) return false;
         return removeMediaFrom(s, ids.filter(id => assetOf(s, id)));
     }

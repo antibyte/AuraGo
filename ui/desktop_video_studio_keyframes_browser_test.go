@@ -342,7 +342,7 @@ if(!P.mutate(s,'keyframe strip fixture',project=>{
 `
 
 // Part 2 of TestDesktopVideoStudioKeyframesBrowser (Task 13): the keyframe strip under the selected clip. The checks:
-// - the summary row appears and the chevron expands it;
+// - the keyframes stand on the clip, the diamond in its head opens the rows and the chevron expands them;
 // - a real pointer drag moves a key ten frames;
 // - Del deletes the key and never the clip;
 // - the context menu sets the easing;
@@ -353,6 +353,11 @@ func keyframeStripBrowserPart(t *testing.T, page *rod.Page) {
 	t.Helper()
 	page.MustEval(`async()=>{` + keyframeStripPagePrelude + keyframeStripPageFixture + `
 		P.setSelection(s,['kfA'],'kfA');P.renderTimeline(s);
+		// Choosing a clip shows its keyframes on the clip and moves no track; the diamond in its head opens the rows.
+		const marks=[...document.querySelectorAll('[data-clip-id="kfA"] .vs-clip-keys i')].map(mark=>mark.dataset.at);
+		if(JSON.stringify(marks)!=='["0","60","30"]')throw new Error('keyframes on the clip: '+JSON.stringify(marks));
+		if(document.querySelector('[data-kf-strip]'))throw new Error('choosing a clip opened the keyframe rows');
+		document.querySelector('[data-clip-id="kfA"] [data-key-rows]').click();
 		const strip=await until(()=>document.querySelector('[data-kf-strip="kfA"]'),'no strip under the keyframed clip');
 		if(strip.closest('[data-track-row]')||strip.querySelector('[data-track-row],.vs-track-lane')||!strip.querySelector('.vs-kf-row[data-kf-row="summary"]'))throw new Error('the strip must hold .vs-kf-row rows outside the track rows: '+strip.outerHTML.slice(0,300));
 		const ids=[...strip.querySelectorAll('[data-kf-row="summary"] [data-kf-key]')].map(button=>button.dataset.kfKey);

@@ -207,6 +207,7 @@
                 item(caps.freezable, found.track.locked ? locked : outside, { label: tr(s, 'freezeFrame', 'Freeze frame'), icon: 'freeze', run: () => P.clipCommand(s, 'freeze') }),
                 item(caps.exportable, atClip ? never : outside, { label: tr(s, 'exportFrame', 'Export frame as PNG'), icon: 'frameOut', run: () => P.clipCommand(s, 'export-frame') })
             ] : []),
+            ...(P.hasKeyRows && P.hasKeyRows(s, clipId) ? [s.view.keyRows ? { label: tr(s, 'keyRowsHide', 'Hide the keyframes below the clip'), icon: 'diamondFilled', run: () => P.toggleKeyRows(s, clipId) } : { label: tr(s, 'keyRowsShow', 'Show the keyframes below the clip'), icon: 'diamond', run: () => P.toggleKeyRows(s, clipId) }] : []),
             item(true, '', { label: tr(s, clip.disabled ? 'enable' : 'disable', clip.disabled ? 'Enable' : 'Disable'), shortcut: key('Shift') + '+E', icon: 'power', run: () => P.toggleDisabled(s) }),
             { separator: true },
             { label: tr(s, 'label', 'Label'), disabled: ro, choices: [''].concat(P.LABEL_COLORS || []).map(color => ({ label: color ? tr(s, 'color_' + color, color) : tr(s, 'labelNone', 'No label'), color: color ? `var(--vs-label-${color})` : '', checked: (clip.label || '') === color, run: () => P.setLabel(s, color) })) },

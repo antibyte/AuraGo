@@ -123,7 +123,7 @@
         if (track.locked) { showNotice(s, 'trackLockedDelete', 'Unlock the track before deleting it.', true); return false; }
         if (track.clips.length) {
             const copy = trCount(s, 'deleteTrackCopy', track.clips.length, 'The track holds 1 clip. It is removed too; you can undo this.', 'The track holds {{count}} clips. They are removed too; you can undo this.');
-            const projectId = s.projectId, epoch = s.projectEpoch, confirmed = await s.ctx.confirmDialog(tr(s, 'deleteTrackTitle', 'Delete this track?'), copy);
+            const projectId = s.projectId, epoch = s.projectEpoch, confirmed = await s.ctx.confirmDialog(tr(s, 'deleteTrackTitle', 'Delete this track?'), copy, tr(s, 'delete', 'Delete'));
             // The answer only counts for the project, epoch and track it was asked about.
             if (!confirmed || s.disposed || s.projectId !== projectId || epoch !== s.projectEpoch || !trackOf(s, trackId)) return false;
             if (trackOf(s, trackId).locked) { showNotice(s, 'trackLockedDelete', 'Unlock the track before deleting it.', true); return false; }

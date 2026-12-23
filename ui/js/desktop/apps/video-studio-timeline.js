@@ -232,6 +232,7 @@
         const view = TLof().get(root);
         if (!view || !state.project) return;
         Ruler().placePlayhead(view, state.frame);
+        if (TLof().markKeys) TLof().markKeys(view, state.frame);
         const at = view.playheadX - view.scrollLeft;
         if (follow && view.visible && (at > view.visible - 48 || at < 0)) scrollTo(view, view.playheadX - 96);
     }
@@ -623,6 +624,7 @@
                 return;
             }
             const clipEl = event.target.closest('[data-clip-id]');
+            if (clipEl && event.target.closest('[data-key-rows]')) { options.onKeyRows(clipEl.dataset.clipId); return; }
             if (clipEl) {
                 if (tool() === 'blade') {
                     if (options.onBlade) options.onBlade(clipEl.dataset.trackId, bladeFrame(event.clientX), event.shiftKey, event.altKey);
@@ -678,6 +680,8 @@
                 }
                 return;
             }
+            // The diamond in the head of a clip is a button: its click opens the rows, a press moves nothing.
+            if (hit.closest('[data-key-rows]')) return;
             const E = Edit(), id = clipEl.dataset.clipId, unlinked = event.altKey, target = clipFor(s().project, id), mode = tool();
             const onCut = mode === 'select' && !!hit.closest('[data-transition]');
             s().txSelected = onCut ? id : '';

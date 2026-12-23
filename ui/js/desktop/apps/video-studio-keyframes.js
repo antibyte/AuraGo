@@ -336,6 +336,28 @@
         }).join('');
         return `<div class="vs-kf-row vs-speed-lane" data-kf-row="speed"><div class="vs-kf-rowhead">${P.icon('ramp', 14)}<span class="vs-kf-rowname">${esc(tr('speedLane', 'Speed over time'))}</span></div><div class="vs-kf-track" style="width:${width}px"><span class="vs-kf-extent" style="left:${model.left.toFixed(2)}px;width:${w.toFixed(2)}px"></span><svg class="vs-speed-curve" style="left:${model.left.toFixed(2)}px;width:${w.toFixed(2)}px" viewBox="0 0 ${w.toFixed(2)} ${RAMP_LANE.height}" preserveAspectRatio="none" aria-hidden="true" focusable="false"><line class="vs-speed-one" x1="0" x2="${w.toFixed(2)}" y1="${one}" y2="${one}"/><path d="${path}"/></svg>${points}</div></div>`;
     }
+    // Whether a clip has something for the rows below it: keyframes, a speed ramp or copied keyframes to paste.
+    function hasKeyRows(s, clipId) {
+        const found = s.project && clipId ? P.T().clipFor(s.project, clipId) : null;
+        return !!found && found.track.kind !== 'audio' && (K().keyedPaths(found.clip).length > 0 || window.VideoStudioEffects.hasRamp(found.clip) || !!s.kfBoard);
+    }
+    function setKeyRows(s, on) {
+        if (!s.view || s.view.keyRows === on) return;
+        s.view.keyRows = on;
+        if (!on && s.kfStrip) s.kfStrip.selected = [];
+        P.saveView(s);
+    }
+    // The diamond in the head of a clip, its menu and the command search open and close the rows. The choice stays for the
+    // next clips and the next session.
+    function toggleKeyRows(s, clipId) {
+        if (!hasKeyRows(s, clipId)) return false;
+        const other = s.selectedClipId !== clipId;
+        if (other) P.setSelection(s, [clipId], clipId);
+        setKeyRows(s, other || !s.view.keyRows);
+        P.renderTimeline(s);
+        s.q('[data-timeline] [data-kf-strip]')?.scrollIntoView({ block: 'nearest' });
+        return true;
+    }
     // Edit in the timeline, and the Custom preset: expand the strip of the selected ramped clip and focus its first
     // point. The narrow inspector drawer is modal, so it closes first.
     function openSpeedLane(s) {
@@ -343,6 +365,7 @@
         if (!found || !window.VideoStudioEffects.hasRamp(found.clip)) return false;
         if (s.app.classList.contains('vs-show-inspector') && s.app.getBoundingClientRect().width <= 920) P.setInspectorOpen(s, false, false);
         stripView(s, found.clip.id).expanded = true;
+        setKeyRows(s, true);
         P.renderTimeline(s);
         P.T().revealFrame(s.q('[data-timeline]'), s, found.clip.start);
         const point = s.q('[data-timeline] [data-kf-strip] [data-ramp-point]');
@@ -735,5 +758,5 @@
     }
 
     window.VideoStudioKeyframes = { controlState, stripModel };
-    Object.assign(P, { keyframeView, handleKeyframeClick, syncKeyframeControls, applyAnimated, keyframeCommand, isKeyframeShortcut, handleKeyframeKeys, keyframeStrip, wireKeyframeStrip, applyRampPreset });
+    Object.assign(P, { keyframeView, handleKeyframeClick, syncKeyframeControls, applyAnimated, keyframeCommand, isKeyframeShortcut, handleKeyframeKeys, keyframeStrip, hasKeyRows, toggleKeyRows, wireKeyframeStrip, applyRampPreset });
 })();

@@ -555,7 +555,7 @@
         const keyframes = P.keyframeView ? P.keyframeView(s) : null;
         I().render(host, {
             tr: (key, fallback) => tr(s, key, fallback), esc: value => esc(s, value), icon, project: s.project,
-            locale: P.uiLocale(), selected, asset, assetName: asset ? assetDisplayName(s, asset) : '', transitionInfo, thumb: asset && asset.kind && !(selected && selected.clip.text) ? s.media.poster(asset) : '', textPending: P.artworkPending(s, s.selectedClipId),
+            locale: P.uiLocale(), selected, asset, assetName: asset ? P.plainName(assetDisplayName(s, asset)) : '', transitionInfo, thumb: asset && asset.kind && !(selected && selected.clip.text) ? s.media.poster(asset) : '', textPending: P.artworkPending(s, s.selectedClipId),
             summary: { durationFrames: projectDuration(s), clipCount: totalClipCount(s.project) }, libraryAsset: P.libraryAssetInfo(s), markers: s.project.markers || [], inOut: P.inOut(s), caps: P.clipCapabilities(s), keyframes, effects: P.effectView ? P.effectView(s) : null, cropMode: !!s.cropMode, maskMode: !!s.maskMode, transitionPickerOpen: !!s.transitionPickerOpen,
             view: s.view, folds: s.view && s.view.folds, itab: s.view && s.view.itab
         }, { head: s.q('[data-insp-head]'), tabs: s.q('[data-insp-tabs]') });
@@ -628,7 +628,9 @@
             onAddTrack: kind => addTrack(s, kind),
             onDropAsset: (assetId, trackId, at, mode, part) => addAssetToTrack(s, assetId, trackId, at, mode, part),
             onReorderTrack: (from, to, side) => reorderTrack(s, from, to, side),
-            stripAfter: (track, pps, width) => (P.keyframeStrip ? P.keyframeStrip(s, track, pps, width) : ''),
+            // The rows with the keyframes stand below the clip only while the user wants them: choosing a clip moves no track.
+            stripAfter: (track, pps, width) => (P.keyframeStrip && s.view.keyRows ? P.keyframeStrip(s, track, pps, width) : ''),
+            onKeyRows: id => P.toggleKeyRows(s, id),
             onSnap: value => writePref(PREF_SNAP, value)
         };
     }

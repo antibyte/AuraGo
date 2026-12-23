@@ -38,7 +38,7 @@
             v: 1, lib: width(from.lib), insp: width(from.insp), inspHalf: flag(from.inspHalf, false),
             folds: Object.fromEntries(Object.entries(record(from.folds)).filter(([, value]) => typeof value === 'boolean')),
             itab: Object.fromEntries(Object.keys(names).map(kind => { const value = record(from.itab)[kind]; return [kind, typeof value === 'string' && /^[a-z]{1,20}$/.test(value) ? value : names[kind]]; })),
-            libOpen: flag(from.libOpen, true), inspOpen: flag(from.inspOpen, true), ltab: LIBRARY_TABS.includes(from.ltab) ? from.ltab : 'media',
+            keyRows: flag(from.keyRows, false), libOpen: flag(from.libOpen, true), inspOpen: flag(from.inspOpen, true), ltab: LIBRARY_TABS.includes(from.ltab) ? from.ltab : 'media',
             linked: flag(from.linked, true), keepSpeed: flag(from.keepSpeed, false), keepRamp: flag(from.keepRamp, false),
             guides: flags(from.guides, { safe: false, title: false, centre: false }),
             colourScopes: scopes.length ? scopes : ['waveform', 'parade', 'vector'], sort: typeof from.sort === 'string' && /^[a-z_-]{1,20}$/.test(from.sort) ? from.sort : 'date'

@@ -331,7 +331,8 @@
         ['clip-menu', 'more', ['shortcutMenu', 'Clip menu'], 'Shift F10', s => { const el = s.app.querySelector(`[data-clip-id="${CSS.escape(s.selectedClipId)}"]`), rect = (el || s.app).getBoundingClientRect(), app = s.app.getBoundingClientRect(); P.openClipMenu(s, s.selectedClipId, Math.max(app.left + 8, rect.left + 8), Math.min(app.bottom - 8, rect.bottom)); }, all(project, single), { ...EDIT, quiet: true, words: 'kontextmenü context menu' }],
         ['set-key', 'diamondFilled', ['cmdKeyframe', 'Set or remove keyframes at the playhead'], 'Alt K', keyframe('KeyK'), all(write, visual), { ws: ['edit', 'colour'], words: 'animation' }],
         ['key-prev', 'chevronLeft', ['keyframePrevShort', 'Previous keyframe'], 'Alt ↑', keyframe('ArrowUp'), all(project, visual), { ws: ['edit', 'colour'] }],
-        ['key-next', 'chevronRight', ['keyframeNextShort', 'Next keyframe'], 'Alt ↓', keyframe('ArrowDown'), all(project, visual), { ws: ['edit', 'colour'] }]
+        ['key-next', 'chevronRight', ['keyframeNextShort', 'Next keyframe'], 'Alt ↓', keyframe('ArrowDown'), all(project, visual), { ws: ['edit', 'colour'] }],
+        ['key-rows', 'diamond', s => (s.view.keyRows ? ['keyRowsHide', 'Hide the keyframes below the clip'] : ['keyRowsShow', 'Show the keyframes below the clip']), '', s => P.toggleKeyRows(s, s.selectedClipId), all(project, visual, s => (P.hasKeyRows(s, s.selectedClipId) ? true : ['commandNotForClip', 'Not possible for this clip'])), { ...EDIT, words: 'animation spuren raute diamond' }]
     ]);
     ['', 'red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink'].forEach(color => add('clip', [
         ['label-' + (color || 'none'), 'label', withName('label', 'Label', s => (color ? tr(s, 'color_' + color, color) : tr(s, 'none', 'None'))), '', s => P.setLabel(s, color), all(write, clip), { ...EDIT, quiet: true, words: 'label color colour farbe ' + color }]

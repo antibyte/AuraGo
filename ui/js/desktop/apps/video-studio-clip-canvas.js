@@ -152,7 +152,8 @@
         return !!asset && asset.kind === 'video' && name.replace(/\.[A-Za-z0-9]{1,5}$/, '').endsWith(' (' + options.label('reversedSuffix', 'reversed') + ')');
     }
     // The marks at the right end of the band, the most important first; as many as leave room for the name.
-    function badgesOf(options, clip, asset, name, width) {
+    function badgesOf(options, clip, asset, name, width, rows, open) {
+        const holds = holder => !!holder.keyframes && Object.keys(holder.keyframes).length > 0, keyed = holds(clip) || (clip.effects || []).some(holds);
         const mark = icon => `<span class="vs-clip-mark">${options.icon(icon, 13)}</span>`, speed = Number(clip.speed) > 0 ? Number(clip.speed) : 1, list = [];
         if (!asset) list.push(mark('warn'));
         if (clip.disabled) list.push(mark('power'));
@@ -160,11 +161,25 @@
         if (speed !== 1) list.push(`<span class="vs-clip-speed">${options.esc(new Intl.NumberFormat(P.uiLocale(), { maximumFractionDigits: 2 }).format(speed))}×</span>`);
         if (clip.effects && clip.effects.length || clip.mask || clip.blend && clip.blend !== 'normal') list.push(mark('effects'));
         if (clip.link) list.push(mark('link'));
-        if (clip.keyframes && Object.keys(clip.keyframes).length) list.push(mark('diamond'));
+        if (keyed && !rows) list.push(mark('diamond'));
         if (clip.audio_detached && !clip.link) list.push(mark('detach'));
         // The speed ramp always has its mark; the style sheet hides it where the clip is too narrow for any.
         const ramp = FX().hasRamp(clip) ? `<span class="vs-clip-ramp">${options.icon('ramp', 13)}${asset && asset.kind === 'video' && asset.has_audio && !clip.audio_detached ? options.icon('speakerOff', 13) : ''}</span>` : '';
-        return ramp + list.slice(0, Math.max(0, Math.floor((width - 62) / 18) - (ramp ? 1 : 0))).join('');
+        // On the chosen clip the diamond is a button for the rows below (the clip's menu has the same command for the keyboard).
+        const says = rows ? options.esc(options.label(open ? 'keyRowsHide' : 'keyRowsShow', open ? 'Hide the keyframes below the clip' : 'Show the keyframes below the clip')) : '';
+        const button = rows ? `<span class="vs-clip-rows${open ? ' is-open' : ''}" data-key-rows title="${says}">${options.icon(open ? 'diamondFilled' : 'diamond', 13)}</span>` : '';
+        return ramp + list.slice(0, Math.max(0, Math.floor((width - 62) / 18) - (ramp ? 1 : 0) - (rows ? 1 : 0))).join('') + button;
+    }
+    // The timeline frames of all keyframes of a clip, each once.
+    function keyFrames(clip) {
+        const frames = new Set(), K = window.VideoStudioKeyframeEdit;
+        if (K) K.keyedPaths(clip).forEach(path => K.keysOf(clip, path).forEach(key => frames.add(key.f)));
+        return Array.from(frames, f => FX().timelineAt(clip, f));
+    }
+    // The keyframe under the playhead is filled with the accent colour.
+    function markKeys(view, frame) {
+        const nodes = view.keyed && view.keyed.keys ? view.keyed.keys.children : [];
+        for (const node of nodes) node.classList.toggle('is-now', Number(node.dataset.at) === frame);
     }
     function placeClip(view, entry, row, item) {
         const { s, options, k } = view, { track } = row, { clip } = item, project = s.project, { el } = entry;
@@ -187,8 +202,16 @@
         put(entry, 'said', `${name} ${range}${states}`, value => el.setAttribute('aria-label', value));
         // The tip says what cannot be read on the clip; over a clip that shows its whole name it would only be in the way.
         put(entry, 'title', states || !asset && !clip.text || w < name.length * 6.6 + 54 ? `${name} · ${range}${states}` : '', value => { if (value) el.title = value; else el.removeAttribute('title'); });
-        put(entry, 'name', name, value => { entry.name.textContent = value; });
-        put(entry, 'badges', badgesOf(options, clip, asset, name, w), value => { entry.badges.innerHTML = value; });
+        put(entry, 'name', clip.text ? name : P.plainName(name), value => { entry.name.textContent = value; });
+        const chosen = selected && s.selectedClipId === clip.id && track.kind !== 'audio', keys = chosen ? keyFrames(clip) : [];
+        put(entry, 'badges', badgesOf(options, clip, asset, name, w, chosen && w >= 48 && (keys.length > 0 || FX().hasRamp(clip)), !!s.view && s.view.keyRows), value => { entry.badges.innerHTML = value; });
+        // The keyframes of the chosen clip, as a share of it like the clip in its lane.
+        put(entry, 'keys', keys.filter(frame => frame >= item.from && frame <= item.to).map(frame => `<i data-at="${Math.round(frame)}" style="left:clamp(7px,${((frame - item.from) / (item.to - item.from) * 100).toFixed(4)}%,calc(100% - 7px))"></i>`).join(''), value => {
+            if (!value && !entry.keys) return;
+            if (!entry.keys) { entry.keys = document.createElement('span'); entry.keys.className = 'vs-clip-keys'; entry.face.append(entry.keys); }
+            entry.keys.innerHTML = value;
+        });
+        if (keys.length) { view.keyed = entry; markKeys(view, s.frame); }
         put(entry, 'media', asset && options.clipMedia ? options.clipMedia(asset, clip, track, k, w) : '', value => {
             if (entry.canvas) entry.canvas.remove();
             entry.face.insertAdjacentHTML('afterbegin', value);
@@ -466,6 +489,7 @@
     }
 
     Object.assign(TL, {
+        markKeys,
         BAND, LANE_END, open, get, close, measure, syncToolbar, syncClips, spans, windowOf, keepOf, sounds, surface, paintClips, repaint, seconds, put, box,
         shape, waveTop, volumePos, volumeAt, volumeY, fadeGain, bodyOf, levelBetween
     });
