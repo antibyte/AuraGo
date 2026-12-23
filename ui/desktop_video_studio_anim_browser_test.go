@@ -64,6 +64,7 @@ func videoStudioAnimInspectorPart(t *testing.T) {
 	}
 
 	page.MustEval(`() => { const s = ` + app + `; s.timelineOptions.onSelect('c1'); s.preview.pause(); s.preview.seek(30); }`)
+	videoStudioInspectorTab(t, page, "motion")
 	waitForJSBool(t, page, `() => !!document.querySelector('`+inList+`')`)
 	for _, side := range []string{"in", "out"} {
 		if got, want := controls(side), (videoStudioAnimControls{Preset: "none", Disabled: "true", Min: "6", Max: "90", Value: "15", Output: "0.5 s"}); got != want {
@@ -165,6 +166,7 @@ func videoStudioAnimInspectorPart(t *testing.T) {
 	if !page.MustEval(`() => window.VideoStudioParts.mutate(` + app + `, 'picture fixture', project => { const clip = window.VideoStudioTimeline.clipFor(project, 'c1').clip; clip.text = ''; clip.text_style = null; })`).Bool() {
 		t.Fatal("the picture fixture was refused")
 	}
+	videoStudioInspectorTab(t, page, "picture")
 	type drawerFit struct {
 		Body   [2]float64 `json:"body"`
 		Drawer [2]float64 `json:"drawer"`
@@ -194,7 +196,7 @@ return JSON.stringify({body: [body.scrollWidth, body.clientWidth], drawer: [draw
 		if fit.Body[0] > fit.Body[1]+1 || fit.Drawer[0] > fit.Drawer[1]+1 {
 			t.Errorf("%s: the narrow inspector scrolls sideways (body scroll/client %v, drawer %v); past the content edge: %v", lang, fit.Body, fit.Drawer, fit.Wide)
 		}
-		page.MustEval(`() => document.querySelector('[data-inspector] .vs-mask').scrollIntoView({ block: 'center' })`)
+		page.MustEval(`() => document.querySelector('[data-inspector] [data-mask-set]').scrollIntoView({ block: 'center' })`)
 		page.MustScreenshot(filepath.Join(shots, "inspector-picture-"+lang+"-900x900.png"))
 	}
 	page.MustEval(`() => { window.kfLocale = window.kfLocaleEnglish; document.documentElement.lang = 'en'; window.VideoStudioParts.renderInspector(` + app + `); }`)
@@ -252,6 +254,7 @@ func videoStudioTransitionPickerPart(t *testing.T) {
 	closed := func() { t.Helper(); waitForJSBool(t, page, `() => !document.querySelector('`+panel+`')`) }
 
 	page.MustEval(`() => { const s = ` + app + `; s.timelineOptions.onSelect('tx1'); s.preview.pause(); s.preview.seek(30); }`)
+	videoStudioInspectorTab(t, page, "motion")
 	waitForJSBool(t, page, `() => !!document.querySelector('`+summary+`')`)
 
 	// Collapsed by default, showing None.

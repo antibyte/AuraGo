@@ -137,7 +137,7 @@
         const name = (button.parentElement && button.parentElement.getAttribute('aria-label')) || path;
         const text = (key, fallback) => tr(s, key, fallback).split('{{name}}').join(name);
         const label = value => { button.setAttribute('aria-label', value); button.title = value; };
-        button.disabled = view.locked || !view.inside || (action === 'prev' && c.prev == null) || (action === 'next' && c.next == null);
+        button.disabled = !view.inside || (action === 'prev' ? c.prev == null : action === 'next' ? c.next == null : view.locked);
         if (action === 'stopwatch') {
             button.setAttribute('aria-pressed', String(c.animated));
             label(c.animated ? text('keyframeStopwatchOff', 'Stop animating {{name}} (keeps the value at the playhead)') : text('keyframeStopwatch', 'Animate {{name}}'));

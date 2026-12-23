@@ -132,7 +132,7 @@
     // Stopwatch, diamond and previous/next keyframe buttons of one keyframable value (spec §8.2); path may list several
     // paths joined by spaces (a colour wheel's x and y; controlFor). v.keyframes is
     // P.keyframeView(s) (video-studio-keyframes.js), which also keeps these buttons in sync while the playhead moves; they
-    // are disabled while the playhead is outside the clip. Without v.keyframes nothing is drawn.
+    // are disabled while the playhead is outside the clip; a lock leaves the jumps on. Without v.keyframes nothing is drawn.
     function keyframeTools(v, path, name) {
         const kf = v.keyframes, c = kf && controlOf(kf, path);
         if (!c) return '';
@@ -142,7 +142,7 @@
         const stopwatch = c.animated ? text('keyframeStopwatchOff', 'Stop animating {{name}} (keeps the value at the playhead)') : text('keyframeStopwatch', 'Animate {{name}}');
         const key = c.onKey ? text('keyframeRemove', 'Remove the keyframe of {{name}} at the playhead') : text('keyframeAdd', 'Add a keyframe for {{name}} at the playhead');
         const outside = kf.inside ? '' : ` title="${v.esc(v.tr('keyframeOutside', 'Move the playhead into the clip to set keyframes.'))}"`;
-        return `<span class="vs-kf-tools" role="group" aria-label="${v.esc(name)}"${outside}>${button('stopwatch', ' vs-kf-stopwatch', 'stopwatch', stopwatch, ` aria-pressed="${c.animated}"`, off)}${button('key', '', c.onKey ? 'diamondFilled' : 'diamond', key, ` aria-pressed="${c.onKey}" data-kf-on="${c.onKey}"`, off)}${button('prev', '', 'chevronLeft', text('keyframePrev', 'Previous keyframe of {{name}}'), '', off || c.prev == null)}${button('next', '', 'chevronRight', text('keyframeNext', 'Next keyframe of {{name}}'), '', off || c.next == null)}</span>`;
+        return `<span class="vs-kf-tools" role="group" aria-label="${v.esc(name)}"${outside}>${button('stopwatch', ' vs-kf-stopwatch', 'stopwatch', stopwatch, ` aria-pressed="${c.animated}"`, off)}${button('key', '', c.onKey ? 'diamondFilled' : 'diamond', key, ` aria-pressed="${c.onKey}" data-kf-on="${c.onKey}"`, off)}${button('prev', '', 'chevronLeft', text('keyframePrev', 'Previous keyframe of {{name}}'), '', !kf.inside || c.prev == null)}${button('next', '', 'chevronRight', text('keyframeNext', 'Next keyframe of {{name}}'), '', !kf.inside || c.next == null)}</span>`;
     }
 
     /* ---- the values of a clip at the playhead */
@@ -442,8 +442,8 @@
     // Mixed values say so; the first change gives every clip the same one (panel.multi, video-studio-inspector-effects.js).
     function manyBody(v, m) {
         const mixed = v.tr('mixedValue', 'Mixed'), name = v.tr('opacity', 'Opacity');
-        const opacity = m.opacity ? `<label class="vs-slider"><span>${v.esc(name)}</span><input type="range" data-multi="opacity" data-fill="amount" min="0" max="100" step="1" data-default="100" value="${m.opacity.value}"${m.opacity.off ? ' disabled' : ''}><output>${v.esc(m.opacity.mixed ? mixed : m.opacity.value + ' %')}</output></label>` : '';
-        const speed = m.speed ? speedRow(v, 'data-multi="speed"', m.speed.value, m.speed.ramped ? v.tr('speedRampActive', 'Ramp') : m.speed.mixed ? mixed : '') + keepSwitch(v, 'data-speed-keep', v.view && v.view.keepSpeed) : '';
+        const opacity = m.opacity ? `<label class="vs-slider${m.opacity.mixed ? ' is-mixed' : ''}"><span>${v.esc(name)}</span><input type="range" data-multi="opacity" data-fill="amount" min="0" max="100" step="1" data-default="100" value="${m.opacity.value}"${m.opacity.off ? ' disabled' : ''}><output>${v.esc(m.opacity.mixed ? mixed : m.opacity.value + ' %')}</output></label>` : '';
+        const speed = m.speed ? speedRow(v, 'data-multi="speed"', m.speed.value, m.speed.ramped ? v.tr('speedRampActive', 'Ramp') : m.speed.mixed ? mixed : '').replace('vs-kf-field', m.speed.mixed ? 'vs-kf-field is-mixed' : 'vs-kf-field') + keepSwitch(v, 'data-speed-keep', v.view && v.view.keepSpeed) : '';
         const never = v.tr('commandNotForClip', 'Not possible for this clip'), rows = [
             action(v, 'data-action="clip-duplicate"', 'duplicate', v.tr('duplicate', 'Duplicate'), keysText(v, 'Ctrl D')),
             action(v, 'data-action="clip-link"', m.linked ? 'unlink' : 'link', m.linked ? v.tr('unlink', 'Unlink') : v.tr('link', 'Link'), keysText(v, 'Ctrl L'), !v.caps || v.caps.linkable ? '' : never),
@@ -457,7 +457,7 @@
         const id = panelOf(v).assetId || '', can = info.kind !== 'lut' && info.kind !== 'pending', later = v.tr('mediaPreparing', 'This media is still being prepared. Try again in a moment.'), rows = [];
         if (info.kind !== 'lut') rows.push(action(v, 'data-insp-do="source"', 'media', v.tr('openInSource', 'Open in source monitor'), '', can ? '' : later), action(v, `data-place-asset="${v.esc(id)}"`, 'plus', v.tr('addToTimeline', 'Add to timeline'), '', can ? '' : later));
         rows.push(action(v, 'data-insp-do="rename"', 'edit', v.tr('assetRename', 'Rename media')), action(v, 'data-insp-do="move"', 'folder', v.tr('moveToFolder', 'Move to folder…')), action(v, 'data-insp-do="remove"', 'trash', v.tr('removeMedia', 'Remove media…')));
-        return section(v, { id: 'asset', title: v.tr('inspectorMedia', 'Media') }, facts(v, [[v.tr('moveFolderLabel', 'Folder'), info.folderPath || v.tr('mediaFolderRoot', 'Media')]].concat(info.rows.slice(0, -1), [[v.tr('colUsage', 'Used'), /^\d+$/.test(info.rows[6][1]) ? info.rows[6][1] + '×' : info.rows[6][1]]]))) + section(v, { id: 'asset-actions', title: v.tr('sectionActions', 'Actions') }, `<div class="vs-actions-list">${rows.join('')}</div>`);
+        return section(v, { id: 'asset', title: v.tr('inspectorMedia', 'Media') }, facts(v, [[v.tr('moveFolderLabel', 'Folder'), info.folderPath || v.tr('mediaFolderRoot', 'Media')]].concat(info.rows.slice(0, -1).map((row, i) => (i === 3 && /^\d/.test(row[1]) ? [row[0], row[1] + ' fps'] : row)), [[v.tr('colUsage', 'Used'), /^\d+$/.test(info.rows[6][1]) ? info.rows[6][1] + '×' : info.rows[6][1]]]))) + section(v, { id: 'asset-actions', title: v.tr('sectionActions', 'Actions') }, `<div class="vs-actions-list">${rows.join('')}</div>`);
     }
     // Marker colours use the timeline palette only; anything else is not drawn.
     function palette(color) { return !!color && window.VideoStudioTimeline.LABEL_COLORS.includes(color); }
