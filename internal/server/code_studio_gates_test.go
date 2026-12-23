@@ -57,7 +57,7 @@ func TestCodeStudioRoutePermissions(t *testing.T) {
 	s, readToken, _ := testDesktopPermissionServer(t)
 	t.Cleanup(s.closeCodeStudioHistory)
 	s.Logger = slog.Default()
-	s.Cfg.Docker.Enabled = true
+	s.Cfg.Docker.Enabled, s.Cfg.VirtualDesktop.CodeStudio.Enabled = true, true
 	token, _, err := s.TokenManager.Create("studio", []string{desktopScopeRead, desktopScopeWrite}, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -76,6 +76,9 @@ func TestCodeStudioRoutePermissions(t *testing.T) {
 	}
 	reached := func(t *testing.T, who string, status int, body string) {
 		t.Helper()
+		if strings.Contains(body, `"code":"desktop_disabled"`) {
+			return // the last thing that the gate of a socket checks
+		}
 		switch status {
 		case http.StatusUnauthorized, http.StatusForbidden, http.StatusMethodNotAllowed:
 			t.Errorf("%s was refused: %d %s", who, status, body)
@@ -125,6 +128,7 @@ func TestCodeStudioRoutePermissions(t *testing.T) {
 func TestCodeStudioSocketGate(t *testing.T) {
 	s, _, _ := testDesktopPermissionServer(t)
 	s.Cfg.Auth.Enabled = false
+	s.Cfg.VirtualDesktop.Enabled, s.Cfg.VirtualDesktop.CodeStudio.Enabled = true, true
 	h := codeStudioHandlers{server: s}
 	gate := func(query, origin string) (*http.Request, func(), bool, string) {
 		req := httptest.NewRequest(http.MethodGet, "/api/code-studio/dap?"+query, nil)

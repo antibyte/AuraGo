@@ -13,13 +13,22 @@ import (
 const codeStudioCodeNotAvailable = "not_available"
 
 // permit answers 401, 403 or 405 unless the caller holds scope, the desktop policy
-// allows op and the request uses method. The operation is named here because
-// requirePermission derives it from the path and would treat a run as a plain write.
+// allows op, the request uses method and Code Studio is switched on. Stopping stays
+// allowed. The operation is named here because requirePermission derives it from the path
+// and would treat a run as a plain write.
 func (h codeStudioHandlers) permit(w http.ResponseWriter, r *http.Request, method, scope string, op desktopOperation) bool {
-	if !requireDesktopOperation(h.server, w, r, scope, op) {
+	if !requireDesktopOperation(h.server, w, r, scope, op) || !requireCodeStudioMethod(w, r, method) {
 		return false
 	}
-	return requireCodeStudioMethod(w, r, method)
+	return op == desktopStop || h.requireCodeStudioOn(w)
+}
+
+func (h codeStudioHandlers) requireCodeStudioOn(w http.ResponseWriter) bool {
+	if err := h.server.codeStudioOn(); err != nil {
+		writeCodeStudioBackendError(w, err)
+		return false
+	}
+	return true
 }
 
 func requireCodeStudioMethod(w http.ResponseWriter, r *http.Request, method string) bool {
@@ -32,11 +41,11 @@ func requireCodeStudioMethod(w http.ResponseWriter, r *http.Request, method stri
 	return false
 }
 
-// permitSocket is the gate of a WebSocket that reaches a process. Its order is that of
-// handleTerminal: permission, read-only, Docker admission (local workspace only),
-// session, origin, method. Backend, container lease and upgrade follow in the handler.
-// The caller must run done when the socket ends; a revoked Docker admission cancels
-// the request context.
+// permitSocket is the gate of every WebSocket that reaches a process. Its order is
+// permission, read-only, Docker admission (local workspace only), session, origin,
+// method, access. Backend, container lease and upgrade follow in the
+// handler, which wraps the connection with newCodeStudioSocket. The caller must run done
+// when the socket ends. The request context ends with the access and with the admission.
 func (h codeStudioHandlers) permitSocket(w http.ResponseWriter, r *http.Request) (done context.CancelFunc, ok bool) {
 	if !requireDesktopOperation(h.server, w, r, desktopScopeWrite, desktopExecute) || h.rejectReadOnly(w) {
 		return nil, false
@@ -46,10 +55,10 @@ func (h codeStudioHandlers) permitSocket(w http.ResponseWriter, r *http.Request)
 		writeCodeStudioBackendError(w, err)
 		return nil, false
 	}
-	done = func() {}
+	release := func() {}
 	if workspace == codeStudioLocalWorkspaceID {
 		var admitted bool
-		if done, admitted = h.server.admitDockerTerminal(w, r); !admitted {
+		if release, admitted = h.server.admitDockerTerminal(w, r); !admitted {
 			return nil, false
 		}
 	}
@@ -61,9 +70,16 @@ func (h codeStudioHandlers) permitSocket(w http.ResponseWriter, r *http.Request)
 		writeCodeStudioRemoteError(w, &codeStudioRemoteError{Status: http.StatusForbidden,
 			Code: "forbidden_origin", Message: "forbidden websocket origin"})
 	case requireCodeStudioMethod(w, r, http.MethodGet):
-		return done, true
+		access := h.server.codeStudioAccessOf(r, workspace)
+		if refused := access.refusal(); refused != nil {
+			writeCodeStudioRemoteError(w, refused)
+			break
+		}
+		ctx, leave := access.hold(r.Context())
+		*r = *r.WithContext(ctx)
+		return func() { leave(); release() }, true
 	}
-	done()
+	release()
 	return nil, false
 }
 

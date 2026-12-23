@@ -209,7 +209,7 @@ func TestCodeStudioRunReadOnlyRevokes(t *testing.T) {
 	env.Cfg.VirtualDesktop.ReadOnly = true
 	env.CfgMu.Unlock()
 	env.revokeDesktopRuns()
-	stream.requireClose(t, websocket.ClosePolicyViolation)
+	stream.requireClose(t, codeStudioCloseForbidden)
 	waitCodeStudioLSP(t, "the end of both runs", func() bool {
 		return !slices.ContainsFunc(env.list(t), func(run codeStudioRun) bool { return run.State != "stopped" || run.ReasonCode != "access_revoked" })
 	})

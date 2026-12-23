@@ -17,7 +17,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"aurago/internal/desktop"
 	"aurago/internal/tools"
 
 	"github.com/gorilla/websocket"
@@ -454,44 +453,15 @@ func codeStudioLSPCloseReason(reason string) string {
 }
 
 // handleLSP is GET /api/code-studio/lsp?lang=go|typescript|python|cpp|wasbas, a
-// WebSocket to one language server in the Code Studio container. The gate
-// chain is handleTerminal's, in the same order. Step 1 names the execute
-// operation explicitly: requirePermission derives the operation from the
-// path, and only paths that end in /terminal count as execute there, so a
-// plain requirePermission would let a live session survive a switch to
-// read-only.
+// WebSocket to one language server in the Code Studio container.
 func (h codeStudioHandlers) handleLSP(w http.ResponseWriter, r *http.Request) {
-	if !requireDesktopOperation(h.server, w, r, desktopScopeWrite, desktopExecute) {
-		return
-	}
-	if h.rejectReadOnly(w) {
-		return
-	}
-	wsID, err := codeStudioWorkspaceID(r)
-	if err != nil {
-		writeCodeStudioBackendError(w, err)
-		return
-	}
-	if wsID != codeStudioLocalWorkspaceID {
-		// Docker admission must not gate an SSH workspace.
-		h.handleRemoteLSP(w, r)
-		return
-	}
-	done, admitted := h.server.admitDockerTerminal(w, r)
-	if !admitted {
+	done, ok := h.permitSocket(w, r)
+	if !ok {
 		return
 	}
 	defer done()
-	if !h.isAuthenticated(r) {
-		jsonError(w, "unauthorized", http.StatusUnauthorized)
-		return
-	}
-	if !desktop.SameHostWebSocketOrigin(r) {
-		jsonError(w, "forbidden websocket origin", http.StatusForbidden)
-		return
-	}
-	if r.Method != http.MethodGet {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
+	if wsID, err := codeStudioWorkspaceID(r); err == nil && wsID != codeStudioLocalWorkspaceID {
+		h.handleRemoteLSP(w, r)
 		return
 	}
 	lsp, ok := codeStudioLSPServerFor(r.URL.Query().Get("lang"))
@@ -526,43 +496,46 @@ func (h codeStudioHandlers) handleLSP(w http.ResponseWriter, r *http.Request) {
 // serveCodeStudioLSP runs one language-server session on an upgraded socket:
 // session slot, install check, start, the two pipes, then the cleanup.
 func (h codeStudioHandlers) serveCodeStudioLSP(ctx context.Context, conn *websocket.Conn, host codeStudioLSPHost, lsp codeStudioLSPServer) {
+	socket := newCodeStudioSocket(ctx, conn)
+	defer socket.leave()
+	ctx = socket.open
 	logger := h.codeStudioLogger()
 	release, ok := codeStudioLSPSessions.acquire()
 	if !ok {
-		closeCodeStudioLSP(conn, codeStudioLSPCloseTooMany, "too many language servers")
+		socket.close(codeStudioLSPCloseTooMany, "too many language servers")
 		return
 	}
 	defer release()
 	if host == nil {
-		closeCodeStudioLSP(conn, codeStudioLSPCloseStartFailed, "language server runner is unavailable")
+		socket.close(codeStudioLSPCloseStartFailed, "language server runner is unavailable")
 		return
 	}
 	installed, err := host.Installed(ctx, lsp.Binary)
 	if err != nil {
 		logger.Warn("code studio language server check failed", "lang", lsp.Lang, "error", err)
-		closeCodeStudioLSP(conn, codeStudioLSPCloseStartFailed, "language server check failed")
+		socket.close(codeStudioLSPCloseStartFailed, "language server check failed")
 		return
 	}
 	if !installed {
-		closeCodeStudioLSP(conn, codeStudioLSPCloseNotInstalled, codeStudioLSPCloseReason(host.NotInstalled(lsp.Binary)))
+		socket.close(codeStudioLSPCloseNotInstalled, codeStudioLSPCloseReason(host.NotInstalled(lsp.Binary)))
 		return
 	}
 	nonce, err := newContainerTerminalNonce()
 	if err != nil {
-		closeCodeStudioLSP(conn, codeStudioLSPCloseStartFailed, "language server start failed")
+		socket.close(codeStudioLSPCloseStartFailed, "language server start failed")
 		return
 	}
 	tail := &codeStudioLSPTail{}
 	stream, stdout, err := host.Start(ctx, lsp.Command, nonce, tail)
 	if err != nil {
 		logger.Warn("code studio language server start failed", "lang", lsp.Lang, "error", err)
-		closeCodeStudioLSP(conn, codeStudioLSPCloseStartFailed, "language server start failed")
+		socket.close(codeStudioLSPCloseStartFailed, "language server start failed")
 		// A start request that failed late may still have started the process.
 		h.endCodeStudioLSP(host, nonce, lsp.Lang)
 		return
 	}
 	serverDone := make(chan struct{})
-	h.pipeCodeStudioLSP(ctx, conn, stream, stdout, host.Rewriter(), serverDone)
+	h.pipeCodeStudioLSP(socket, stream, stdout, host.Rewriter(), serverDone)
 	// The page is gone: close stdin, give the server time to exit, then end
 	// whatever still carries the session tag.
 	_ = stream.CloseWrite()
@@ -577,12 +550,13 @@ func (h codeStudioHandlers) serveCodeStudioLSP(ctx context.Context, conn *websoc
 }
 
 // pipeCodeStudioLSP copies server messages to the page and page frames to the
-// server until the page leaves, the server exits or ctx ends. stdout is the
+// server until the page leaves, the server exits or the socket ends. stdout is the
 // server's raw output; rewriter (nil in the container) maps URIs. The server side
 // closes serverDone when it stops; the function returns when the page side
 // stops, with the socket closed.
-func (h codeStudioHandlers) pipeCodeStudioLSP(ctx context.Context, conn *websocket.Conn, stream codeStudioLSPStream, stdout io.Reader, rewriter *codeStudioLSPURIRewriter, serverDone chan<- struct{}) {
-	ctx, cancel := context.WithCancel(ctx)
+func (h codeStudioHandlers) pipeCodeStudioLSP(socket *codeStudioSocket, stream codeStudioLSPStream, stdout io.Reader, rewriter *codeStudioLSPURIRewriter, serverDone chan<- struct{}) {
+	conn := socket.conn
+	ctx, cancel := context.WithCancel(socket.ctx)
 	defer cancel()
 	// A canceled session (failed ping, request end) must not wait for a blocked
 	// stdin write: closing the stream frees the session slot and the process.
@@ -619,13 +593,16 @@ func (h codeStudioHandlers) pipeCodeStudioLSP(ctx context.Context, conn *websock
 					if !errors.Is(err, io.EOF) {
 						reason = "language server stream failed"
 					}
-					closeCodeStudioLSP(conn, websocket.CloseInternalServerErr, reason)
+					socket.close(websocket.CloseInternalServerErr, reason)
 				}
 				return
 			}
+			if socket.open.Err() != nil {
+				continue // the page has only to read why the socket ends
+			}
 			body = rewriter.toPage(body)
 			_ = conn.SetWriteDeadline(time.Now().Add(codeStudioLSPPageWriteWait))
-			if err := conn.WriteMessage(websocket.TextMessage, body); err != nil {
+			if err := conn.WriteMessage(websocket.TextMessage, body); err != nil && socket.open.Err() == nil {
 				_ = conn.Close()
 				return
 			}
@@ -638,12 +615,15 @@ func (h codeStudioHandlers) pipeCodeStudioLSP(ctx context.Context, conn *websock
 		if err != nil {
 			break
 		}
+		if !socket.passes() {
+			continue
+		}
 		if messageType != websocket.TextMessage {
-			closeCodeStudioLSP(conn, websocket.CloseUnsupportedData, "text frames only")
+			socket.close(websocket.CloseUnsupportedData, "text frames only")
 			break
 		}
 		if !json.Valid(payload) {
-			closeCodeStudioLSP(conn, websocket.CloseInvalidFramePayloadData, "invalid JSON")
+			socket.close(websocket.CloseInvalidFramePayloadData, "invalid JSON")
 			break
 		}
 		payload = rewriter.toServer(payload)
@@ -651,7 +631,7 @@ func (h codeStudioHandlers) pipeCodeStudioLSP(ctx context.Context, conn *websock
 			_ = deadliner.SetWriteDeadline(time.Now().Add(containerTerminalWriteTimeout))
 		}
 		if err := writeCodeStudioLSPMessage(stream, payload); err != nil {
-			closeCodeStudioLSP(conn, websocket.CloseInternalServerErr, "language server input failed")
+			socket.close(websocket.CloseInternalServerErr, "language server input failed")
 			break
 		}
 	}

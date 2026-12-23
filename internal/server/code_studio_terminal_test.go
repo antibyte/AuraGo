@@ -142,7 +142,7 @@ func TestCodeStudioTerminalWebSocketDrainsPastedLines(t *testing.T) {
 			return
 		}
 		defer conn.Close()
-		h.runLineTerminal(r.Context(), conn, "test")
+		h.runLineTerminal(newCodeStudioSocket(codeStudioTestAccess(r.Context()), conn), "test")
 	}))
 	defer srv.Close()
 	conn, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(srv.URL, "http"), http.Header{"Origin": {srv.URL}})
@@ -295,7 +295,7 @@ func dialCodeStudioTerminal(t *testing.T, h codeStudioHandlers) *websocket.Conn 
 			return
 		}
 		defer conn.Close()
-		h.serveCodeStudioTerminal(r.Context(), conn, "code-1")
+		h.serveCodeStudioTerminal(codeStudioTestAccess(r.Context()), conn, "code-1")
 	}))
 	t.Cleanup(srv.Close)
 	conn, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(srv.URL, "http"), http.Header{"Origin": {srv.URL}})

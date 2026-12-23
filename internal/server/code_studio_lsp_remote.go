@@ -7,8 +7,6 @@ import (
 	"io"
 	"net/http"
 	"strings"
-
-	"aurago/internal/desktop"
 )
 
 // Remote language servers. In an SSH workspace the bridge runs the command of
@@ -124,23 +122,10 @@ func codeStudioWorkspaceDisplayHost(info codeStudioWorkspaceInfo) string {
 	return strings.TrimSpace(info.DeviceName)
 }
 
-// handleRemoteLSP is handleLSP for an SSH workspace (?ws=): the same auth,
-// origin, method and language checks, then the workspace's backend instead of
-// the container (no Docker admission, no container hold). backendFor applies
+// handleRemoteLSP is the rest of handleLSP for an SSH workspace (?ws=): the workspace's
+// backend instead of the container, and no container hold. backendFor applies
 // the remote-caller gate: bearer tokens need desktop:admin for SSH workspaces.
 func (h codeStudioHandlers) handleRemoteLSP(w http.ResponseWriter, r *http.Request) {
-	if !h.isAuthenticated(r) {
-		jsonError(w, "unauthorized", http.StatusUnauthorized)
-		return
-	}
-	if !desktop.SameHostWebSocketOrigin(r) {
-		jsonError(w, "forbidden websocket origin", http.StatusForbidden)
-		return
-	}
-	if r.Method != http.MethodGet {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
 	lsp, ok := codeStudioLSPServerFor(r.URL.Query().Get("lang"))
 	if !ok {
 		jsonError(w, "unknown language server", http.StatusBadRequest)

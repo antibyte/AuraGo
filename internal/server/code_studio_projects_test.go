@@ -275,6 +275,7 @@ func TestCodeStudioFolderArchive(t *testing.T) {
 func TestCodeStudioProjectsForTheDesktopNeedAdmin(t *testing.T) {
 	s, _, _ := testDesktopPermissionServer(t)
 	t.Cleanup(s.closeCodeStudioHistory)
+	s.Cfg.VirtualDesktop.CodeStudio.Enabled = true
 	mux := http.NewServeMux()
 	registerCodeStudioRoutes(mux, s)
 	for _, tc := range []struct {

@@ -59,8 +59,9 @@ func newCodeStudioRunService(s *Server) codeStudioRunService {
 }
 
 // beginCodeStudioProcesses admits processes that outlive their request. The context ends
-// when the desktop becomes read-only or is disabled, at shutdown, after limit, and for the
-// container also when Docker is revoked; until done, the container has no idle stop. The
+// when the desktop becomes read-only, the desktop or Code Studio is switched off, at
+// shutdown, after limit, and for the container also when Docker is revoked; a logout does
+// not end it. Until done, the container has no idle stop. The
 // caller ends its processes with a context of its own and calls done last. The error is a
 // codeStudioRemoteError.
 func (s *Server) beginCodeStudioProcesses(b codeStudioBackend, limit time.Duration) (ctx context.Context, done func(), err error) {
@@ -71,6 +72,11 @@ func (s *Server) beginCodeStudioProcesses(b codeStudioBackend, limit time.Durati
 			refusal.Status, refusal.Code, refusal.Message = http.StatusServiceUnavailable, "shutting_down", "The server is shutting down."
 		}
 		return nil, nil, refusal
+	}
+	// After the admission, which ends when Code Studio is switched off from here on.
+	if err := s.codeStudioOn(); err != nil {
+		cancel()
+		return nil, nil, err
 	}
 	holder, ok := b.(interface {
 		holdProcesses(context.Context) (context.Context, func(), error)

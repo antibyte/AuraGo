@@ -111,7 +111,7 @@ func TestCodeStudioLSPRealImage(t *testing.T) {
 			return
 		}
 		defer conn.Close()
-		h.serveCodeStudioLSP(r.Context(), conn, h.containerLSPHost(name), lsp)
+		h.serveCodeStudioLSP(codeStudioTestAccess(r.Context()), conn, h.containerLSPHost(name), lsp)
 	}))
 	defer srv.Close()
 

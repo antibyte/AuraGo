@@ -633,6 +633,28 @@ Server-owned HTTP and cross-component integration contracts.
 
 ### Code Studio
 
+- Every WebSocket of Code Studio passes `permitSocket` and is wrapped with
+  `newCodeStudioSocket` (`code_studio_access.go`). The opener's login or token,
+  the Desktop, Code Studio and, for the container, Docker are checked for every
+  input and four times a second. When the access ends, nothing more reaches the
+  program and the socket closes within a second: 4401 after a logout, an expired
+  login or a revoked token, 4403 after a setting, 1012 when only the programs were
+  ended. The page must not reopen 4401 and 4403 by itself. A renewed cookie of the
+  same login keeps the socket (`sessionStillValid`). A run outlives the logout.
+  Verify `TestCodeStudioSocket*` and `TestCodeStudioAccessRefusals`.
+- `virtual_desktop.code_studio.enabled` gates every route except `status` and the
+  stop and removal of a run: `requirePermission`, `permit` and `permitSocket`
+  answer 403 `code_studio_disabled`. `codeStudioBackendByID` and
+  `beginCodeStudioProcesses` check it for callers without a request. Switching it
+  off ends runs, terminals and language servers. Verify
+  `TestCodeStudioRoutesNeedTheSwitch`.
+- Nothing calls the client of a pooled SSH connection directly: the SSH and SFTP
+  libraries wait without end for a host that keeps the connection but does not
+  answer. Use `openSession`, `startSession`, `ask`, `hangUp`, `files(ctx)` or
+  `codeStudioSSHAnswer` (`code_studio_ssh_calls.go`). A silent connection leaves
+  the pool, so the next request opens another one. Hold no lock during such a
+  call. Verify `TestCodeStudioSilentSSHHost*`,
+  `TestCodeStudioRunEndsOnSilentSSHHost` and `TestCodeStudioRetiredSSHConnection`.
 - Managed terminal and Run retain the container image's environment with
   non-login shells. Git uses the backend's argument-vector Git and Exec methods. Login profiles
   must not hide installed toolchains. Explicit exec arrays stay unchanged. Verify

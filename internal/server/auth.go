@@ -162,6 +162,14 @@ func validateSessionValue(secret, value string) bool {
 
 // sessionExpiry returns only the expiry of a signed, currently valid session.
 func sessionExpiry(secret, value string) time.Time {
+	if expiry := signedSessionExpiry(secret, value); time.Now().Before(expiry) {
+		return expiry
+	}
+	return time.Time{}
+}
+
+// signedSessionExpiry returns the expiry of a signed session, also when it has passed.
+func signedSessionExpiry(secret, value string) time.Time {
 	if secret == "" {
 		return time.Time{}
 	}
@@ -186,9 +194,6 @@ func sessionExpiry(secret, value string) time.Time {
 	}
 	var expires int64
 	if _, err := fmt.Sscanf(string(payloadBytes), "user|%d", &expires); err != nil {
-		return time.Time{}
-	}
-	if time.Now().Unix() >= expires {
 		return time.Time{}
 	}
 	return time.Unix(expires, 0)

@@ -69,25 +69,19 @@ func (h codeStudioHandlers) handleRunStream(w http.ResponseWriter, r *http.Reque
 
 // serveCodeStudioRunStream shows a run to one page: it sends the output from an offset
 // on and passes input to the program. The caller's goroutine writes, a second one reads.
-// The run does not depend on it.
+// The run does not depend on it: it goes on when the user logs out.
 func serveCodeStudioRunStream(ctx context.Context, conn *websocket.Conn, entry *codeStudioRunEntry, from int64) {
-	admitted := ctx
-	ctx, leave := context.WithCancel(ctx)
+	socket := newCodeStudioSocket(ctx, conn)
+	ctx, leave := context.WithCancel(socket.open)
 	pageGone := make(chan struct{})
 	go func() {
 		defer close(pageGone)
 		defer leave()
-		readCodeStudioRunInput(ctx, conn, entry)
+		readCodeStudioRunInput(ctx, socket, entry)
 	}()
-	// A revoked permission ends the input at once and a blocked frame soon.
-	stop := context.AfterFunc(admitted, func() {
-		leave()
-		_ = conn.NetConn().SetDeadline(time.Now().Add(time.Second))
-	})
 	defer func() {
-		stop()
 		leave()
-		_ = conn.Close()
+		socket.leave()
 		<-pageGone
 	}()
 
@@ -96,18 +90,19 @@ func serveCodeStudioRunStream(ctx context.Context, conn *websocket.Conn, entry *
 	switch {
 	case finished:
 		stream.close(websocket.CloseNormalClosure, "run ended")
-	case admitted.Err() != nil:
-		stream.close(websocket.ClosePolicyViolation, "access revoked")
+	case socket.open.Err() != nil: // the socket says why
 	case err != nil:
 		return
 	}
 	select {
 	case <-pageGone:
+	case <-socket.ctx.Done():
 	case <-time.After(codeStudioRunCloseWait):
 	}
 }
 
-func readCodeStudioRunInput(ctx context.Context, conn *websocket.Conn, entry *codeStudioRunEntry) {
+func readCodeStudioRunInput(ctx context.Context, socket *codeStudioSocket, entry *codeStudioRunEntry) {
+	conn := socket.conn
 	conn.SetReadLimit(codeStudioRunInputLimit)
 	pongWait := dockerManagerTerminalServeOptions.PongWait
 	conn.SetPongHandler(func(string) error { return conn.SetReadDeadline(time.Now().Add(pongWait)) })
@@ -117,7 +112,7 @@ func readCodeStudioRunInput(ctx context.Context, conn *websocket.Conn, entry *co
 		if err != nil {
 			return
 		}
-		if ctx.Err() != nil {
+		if ctx.Err() != nil || !socket.passes() {
 			continue // only the answer to our close frame counts now
 		}
 		if kind == websocket.BinaryMessage {

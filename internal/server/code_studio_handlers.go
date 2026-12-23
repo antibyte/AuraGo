@@ -179,7 +179,7 @@ func (h *codeStudioHandlers) codeContainer(ctx context.Context, start bool) (*de
 }
 
 func (h codeStudioHandlers) handleStatus(w http.ResponseWriter, r *http.Request) {
-	if !h.requirePermission(w, r, desktopScopeRead) {
+	if !requireDesktopPermission(h.server, w, r, desktopScopeRead) { // also answers when Code Studio is off
 		return
 	}
 	if r.Method != http.MethodGet {
@@ -491,29 +491,11 @@ func (h codeStudioHandlers) handleSearch(w http.ResponseWriter, r *http.Request)
 }
 
 func (h codeStudioHandlers) handleTerminal(w http.ResponseWriter, r *http.Request) {
-	if !h.requirePermission(w, r, desktopScopeWrite) {
-		return
-	}
-	if h.rejectReadOnly(w) {
-		return
-	}
-	done, admitted := h.server.admitDockerTerminal(w, r)
-	if !admitted {
+	done, ok := h.permitSocket(w, r)
+	if !ok {
 		return
 	}
 	defer done()
-	if !h.isAuthenticated(r) {
-		jsonError(w, "unauthorized", http.StatusUnauthorized)
-		return
-	}
-	if !desktop.SameHostWebSocketOrigin(r) {
-		jsonError(w, "forbidden websocket origin", http.StatusForbidden)
-		return
-	}
-	if r.Method != http.MethodGet {
-		jsonError(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
 	b, err := h.backendFor(r)
 	if err != nil {
 		writeCodeStudioBackendError(w, err)
@@ -545,7 +527,9 @@ func (h codeStudioHandlers) handleTerminal(w http.ResponseWriter, r *http.Reques
 		_ = session.Close()
 		return
 	}
-	serveContainerTerminalSession(r.Context(), conn, session)
+	socket := newCodeStudioSocket(r.Context(), conn)
+	defer socket.leave()
+	serveContainerTerminalSession(socket.ctx, conn, socket.terminal(session))
 }
 
 func (h codeStudioHandlers) handleGitStatus(w http.ResponseWriter, r *http.Request) {
@@ -1000,7 +984,7 @@ func (h codeStudioHandlers) isAuthenticated(r *http.Request) bool {
 }
 
 func (h codeStudioHandlers) requirePermission(w http.ResponseWriter, r *http.Request, scope string) bool {
-	return requireDesktopPermission(h.server, w, r, scope)
+	return requireDesktopPermission(h.server, w, r, scope) && h.requireCodeStudioOn(w)
 }
 
 func (h codeStudioHandlers) rejectReadOnly(w http.ResponseWriter) bool {

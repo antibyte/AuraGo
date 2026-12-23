@@ -50,6 +50,7 @@ func handleAuthActivity(s *Server) http.HandlerFunc {
 			expiry = time.Now().Add(authSessionRenewalDuration)
 			value := signSessionValue(s.Cfg.Auth.SessionSecret, expiry, sessionNonce(cookie.Value))
 			setSessionCookie(w, r, value, expiry)
+			noteSessionRenewalLocked(s.Cfg.Auth.SessionSecret, value, expiry)
 		}
 		revokedSessions.Unlock()
 		w.Header().Set("Content-Type", "application/json")

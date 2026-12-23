@@ -739,7 +739,8 @@ func (s *Server) replaceConfigSnapshot(cfg *config.Config) {
 	if cfg.VirtualDesktop.ReadOnly || !cfg.VirtualDesktop.Enabled {
 		s.revokeDesktopRuns()
 	}
-	if previous != nil && detectiveResearchAllowed(previous) && !detectiveResearchAllowed(cfg) {
+	if previous != nil && (detectiveResearchAllowed(previous) && !detectiveResearchAllowed(cfg) ||
+		previous.VirtualDesktop.CodeStudio.Enabled && !cfg.VirtualDesktop.CodeStudio.Enabled) {
 		s.revokeDesktopRuns()
 	}
 	if s.GameMaker != nil {

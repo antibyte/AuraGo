@@ -40,6 +40,8 @@ type codeStudioSSHFixture struct {
 	files func(sftp.Handlers) sftp.Handlers
 	// disk serves the file system of this computer instead.
 	disk bool
+	// typed, if set, gets the input of the echoing programs.
+	typed io.Writer
 	// mute keeps the connections but answers nothing on them, except to a keepalive.
 	mute atomic.Bool
 }
@@ -196,7 +198,11 @@ func (f *codeStudioSSHFixture) session(ch ssh.Channel, reqs <-chan *ssh.Request,
 			go func(cmd string, echo bool) {
 				var code uint32
 				if echo { // PTY shell or StartProcess("aurago-echo"): echo until stdin EOF
-					_, _ = io.Copy(ch, ch)
+					var input io.Reader = ch
+					if f.typed != nil {
+						input = io.TeeReader(ch, f.typed)
+					}
+					_, _ = io.Copy(ch, input)
 				} else {
 					stdin, _ := io.ReadAll(ch)
 					out, c := f.exec(cmd, stdin)

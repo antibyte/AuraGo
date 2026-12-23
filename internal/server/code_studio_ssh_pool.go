@@ -470,6 +470,9 @@ func (h *codeStudioHandlers) codeStudioBackendByID(ctx context.Context, id strin
 	if !codeStudioWorkspaceIDPattern.MatchString(id) {
 		return nil, &codeStudioRemoteError{Status: http.StatusBadRequest, Code: "invalid_workspace", Message: "invalid workspace id"}
 	}
+	if err := h.server.codeStudioOn(); err != nil { // the container checks it itself
+		return nil, err
+	}
 	store, err := h.workspaceStore(ctx)
 	if err != nil {
 		return nil, codeStudioUnavailableError{err}
