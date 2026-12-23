@@ -223,7 +223,8 @@
     }
     function syncOverlay(s) {
         const st = stateOf(s), el = overlayOf(s), canvas = s.q('[data-compare]'), here = inColour(s) && s.stageMode !== 'source', split = here && s.compare === 'split' && !st.pick;
-        const press = (action, on) => { const button = s.q(`[data-action="${action}"]`); if (button) button.setAttribute('aria-pressed', String(on)); };
+        // Without a picture clip there is nothing to compare; a comparison that is still on can be left.
+        const press = (action, on) => { const button = s.q(`[data-action="${action}"]`); if (button) { button.setAttribute('aria-pressed', String(on)); button.disabled = here && !on && !target(s); } };
         press('before', s.compare === 'before');
         press('split-view', s.compare === 'split' || s.compare === 'before' && st.back === 'split');
         if (!el || !canvas) return;
@@ -390,7 +391,8 @@
         const host = Array.from(st.hosts).find(visible), found = host ? tileClip(s, host) : null;
         if (!host || !found) return;
         if (s.held && s.fieldGesture) { facesSoon(s, st); return; }
-        if (showsClip(s, found)) { grab(s, st, found.clip); takeSource(s, st, found); }
+        // While its video still loads the preview is black: the tiles then show the stored picture of the clip.
+        if (showsClip(s, found) && (!s.preview.hasPicture || s.preview.hasPicture(found.clip.id))) { grab(s, st, found.clip); takeSource(s, st, found); }
         queueFaces(s, st);
     }
     // The picture of a clip and where it was taken; null while it is on its way.

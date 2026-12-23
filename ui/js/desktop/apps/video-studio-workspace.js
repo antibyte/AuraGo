@@ -41,7 +41,7 @@
             keyRows: flag(from.keyRows, false), libOpen: flag(from.libOpen, true), inspOpen: flag(from.inspOpen, true), ltab: LIBRARY_TABS.includes(from.ltab) ? from.ltab : 'media',
             linked: flag(from.linked, true), keepSpeed: flag(from.keepSpeed, false), keepRamp: flag(from.keepRamp, false),
             guides: flags(from.guides, { safe: false, title: false, centre: false }),
-            colourScopes: scopes.length ? scopes : ['waveform', 'parade', 'vector'], sort: typeof from.sort === 'string' && /^[a-z_-]{1,20}$/.test(from.sort) ? from.sort : 'date'
+            colourScopes: Array.isArray(from.colourScopes) ? scopes : ['waveform', 'parade', 'vector'], sort: typeof from.sort === 'string' && /^[a-z_-]{1,20}$/.test(from.sort) ? from.sort : 'date'
         };
     }
     function writeView(s) { clearTimeout(s.viewTimer); s.viewTimer = 0; writePref(PREF_VIEW, JSON.stringify(s.view)); }

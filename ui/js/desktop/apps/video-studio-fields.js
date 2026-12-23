@@ -93,6 +93,8 @@
     // Until then nothing is saved and s.fieldGesture is true, which keeps other work away from the project.
     function gesture(s) {
         const epoch = s.projectEpoch;
+        // A running preview takes the change with its next picture; a seek would hold up its clock and the sound.
+        const repaint = () => { if (s.preview && !(s.preview.isPlaying && s.preview.isPlaying())) s.preview.seek(s.frame); };
         let before = null, over = false, refused = false;
         const explain = reason => { if (!refused) { refused = true; if (reason) P.showReason(s, reason); else if (P.refuse) P.refuse(s); } };
         const usable = () => !over && !s.disposed && !!s.project && epoch === s.projectEpoch;
@@ -114,7 +116,7 @@
                 if (JSON.stringify(s.project) !== saved) s.sessionActionRevision = (Number(s.sessionActionRevision) || 0) + 1;
                 s.dirty = true; s.revision++;
                 renderToolbar(s);
-                if (s.preview) s.preview.seek(s.frame);
+                repaint();
                 updateTransform(s);
                 return true;
             },
@@ -132,7 +134,7 @@
                 if (changed) { s.history.push(before); if (s.history.length > 50) s.history.shift(); s.redo = []; }
                 store();
                 renderInspector(s); renderToolbar(s); T().render(s.q('[data-timeline]'), s.timelineOptions);
-                if (s.preview) s.preview.seek(s.frame);
+                repaint();
                 P.retryArtwork(s);
                 return changed;
             },

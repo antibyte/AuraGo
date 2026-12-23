@@ -470,6 +470,11 @@
                 return el.__vsFrameSeen !== false || (el.__vsSeekedAt > 0 && performance.now() - el.__vsSeekedAt >= SETTLE_GRACE_MS);
             }));
         }
+        // Whether a clip has a picture to draw at all: its image is decoded or its video holds a frame.
+        function hasPicture(clipId) {
+            const el = media.get(clipId);
+            return !!el && (el instanceof HTMLVideoElement ? el.readyState >= 2 : imageLoaded(el));
+        }
         // The painter holds every resource the frame needs: the GL painter has no LUT load in flight (pending()), and the
         // 2D painter never loads anything.
         function painterIdle() { return !(painter && typeof painter.pending === 'function' && painter.pending() > 0); }
@@ -504,7 +509,7 @@
         }
         paint(Number(getFrame() || 0));
         return { play, pause, seek, setRate, setLoop, setSolo, setMuted, rate: () => rate, getFrame: () => Math.round(frame), isPlaying: () => playing, fallback, failedPrograms, mediaSize, resetProject, dispose,
-            painterKind: () => painter.kind, capture, settle, readScaled };
+            painterKind: () => painter.kind, capture, settle, readScaled, hasPicture };
     }
 
     window.VideoStudioPreview = { mount, rules: { transitionPair, activeAt, playBounds, sourceSeconds, mediaRate, audioAllowed } };

@@ -221,7 +221,7 @@ const stored = () => JSON.parse(store.get(PREF));
   assert.equal(P.wireScopes(s), true);
   // Markup.
   assert.deepEqual(els.range.inserted.map(([where]) => where), ['beforebegin']);
-  assert.equal(els.range.inserted[0][1], '<button type="button" data-action="scopes" aria-expanded="false" aria-controls="vs-scopes-kf" aria-label="[scopes]" title="[scopesHint]"><i data-icon="scopes" data-size="17"></i></button>');
+  assert.equal(els.range.inserted[0][1], '<button type="button" data-action="scopes" aria-expanded="false" aria-controls="vs-scopes-kf" aria-label="[scopes]" title="[scopesHint]" data-ws="edit"><i data-icon="scopes" data-size="17"></i></button>');
   assert.deepEqual(els.stage.inserted.map(([where]) => where), ['afterend']);
   const dock = els.stage.inserted[0][1];
   assert(dock.startsWith('<div class="vs-scopes-dock" data-stage="timeline"><section class="vs-scopes" id="vs-scopes-kf" data-scopes role="region" aria-label="[scopes]" hidden><div class="vs-segmented vs-scopes-bar" role="group" aria-label="[scopesShow]">'), dock);
