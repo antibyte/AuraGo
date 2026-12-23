@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -54,7 +53,7 @@ func handleDesktopFiles(s *Server) http.HandlerFunc {
 		}
 		svc, _, err := s.getDesktopService(r.Context())
 		if err != nil {
-			jsonError(w, err.Error(), http.StatusServiceUnavailable)
+			writeDesktopUnavailable(w, err)
 			return
 		}
 		query := r.URL.Query()
@@ -66,7 +65,7 @@ func handleDesktopFiles(s *Server) http.HandlerFunc {
 			}
 			files, hasMore, err := svc.ListFilesRecursive(r.Context(), query.Get("path"), offset, limit)
 			if err != nil {
-				jsonError(w, err.Error(), http.StatusBadRequest)
+				writeDesktopServiceError(w, err)
 				return
 			}
 			w.Header().Set("Content-Type", "application/json")
@@ -75,7 +74,7 @@ func handleDesktopFiles(s *Server) http.HandlerFunc {
 		}
 		files, err := svc.ListFiles(r.Context(), query.Get("path"))
 		if err != nil {
-			jsonError(w, err.Error(), http.StatusBadRequest)
+			writeDesktopServiceError(w, err)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -101,17 +100,14 @@ func handleDesktopFile(s *Server) http.HandlerFunc {
 		}
 		svc, hub, err := s.getDesktopService(r.Context())
 		if err != nil {
-			jsonError(w, err.Error(), http.StatusServiceUnavailable)
+			writeDesktopUnavailable(w, err)
 			return
 		}
 		switch r.Method {
 		case http.MethodHead:
 			data, entry, err := svc.ReadFileBytes(r.Context(), r.URL.Query().Get("path"))
 			if err != nil {
-				status := http.StatusBadRequest
-				if errors.Is(err, os.ErrNotExist) {
-					status = http.StatusNotFound
-				}
+				status, _ := desktopServiceErrorText(err)
 				w.WriteHeader(status)
 				return
 			}
@@ -121,11 +117,7 @@ func handleDesktopFile(s *Server) http.HandlerFunc {
 		case http.MethodGet:
 			content, entry, err := svc.ReadFile(r.Context(), r.URL.Query().Get("path"))
 			if err != nil {
-				if os.IsPermission(err) {
-					jsonError(w, err.Error(), http.StatusForbidden)
-				} else {
-					jsonError(w, err.Error(), http.StatusBadRequest)
-				}
+				writeDesktopServiceError(w, err)
 				return
 			}
 			w.Header().Set("Content-Type", "application/json")
@@ -192,7 +184,7 @@ func handleDesktopFile(s *Server) http.HandlerFunc {
 		case http.MethodDelete:
 			path := r.URL.Query().Get("path")
 			if err := svc.DeletePath(r.Context(), path, desktop.SourceUser); err != nil {
-				jsonError(w, err.Error(), http.StatusBadRequest)
+				writeDesktopServiceError(w, err)
 				return
 			}
 			event := desktop.Event{Type: "desktop_changed", Payload: map[string]interface{}{"operation": "delete_path", "path": path}, CreatedAt: time.Now().UTC()}
@@ -216,7 +208,7 @@ func handleDesktopDirectory(s *Server) http.HandlerFunc {
 		}
 		svc, hub, err := s.getDesktopService(r.Context())
 		if err != nil {
-			jsonError(w, err.Error(), http.StatusServiceUnavailable)
+			writeDesktopUnavailable(w, err)
 			return
 		}
 		var body struct {
@@ -227,7 +219,7 @@ func handleDesktopDirectory(s *Server) http.HandlerFunc {
 			return
 		}
 		if err := svc.CreateDirectory(r.Context(), body.Path, desktop.SourceUser); err != nil {
-			jsonError(w, err.Error(), http.StatusBadRequest)
+			writeDesktopServiceError(w, err)
 			return
 		}
 		event := desktop.Event{Type: "desktop_changed", Payload: map[string]interface{}{"operation": "create_directory", "path": body.Path}, CreatedAt: time.Now().UTC()}
@@ -248,7 +240,7 @@ func handleDesktopCopy(s *Server) http.HandlerFunc {
 		}
 		svc, hub, err := s.getDesktopService(r.Context())
 		if err != nil {
-			jsonError(w, err.Error(), http.StatusServiceUnavailable)
+			writeDesktopUnavailable(w, err)
 			return
 		}
 		var body struct {
@@ -290,12 +282,12 @@ func handleDesktopPreview(s *Server) http.HandlerFunc {
 		}
 		svc, _, err := s.getDesktopService(r.Context())
 		if err != nil {
-			jsonError(w, err.Error(), http.StatusServiceUnavailable)
+			writeDesktopUnavailable(w, err)
 			return
 		}
 		file, entry, mimeType, err := svc.OpenPreviewFile(r.Context(), r.URL.Query().Get("path"))
 		if err != nil {
-			jsonError(w, err.Error(), http.StatusBadRequest)
+			writeDesktopServiceError(w, err)
 			return
 		}
 		defer file.Close()
@@ -429,7 +421,7 @@ func handleDesktopUpload(s *Server) http.HandlerFunc {
 		}
 		svc, hub, err := s.getDesktopService(r.Context())
 		if err != nil {
-			jsonError(w, err.Error(), http.StatusServiceUnavailable)
+			writeDesktopUnavailable(w, err)
 			return
 		}
 		maxSize := int64(svc.Config().MaxFileSizeMB) * 1024 * 1024
@@ -485,12 +477,12 @@ func handleDesktopDownload(s *Server) http.HandlerFunc {
 		}
 		svc, _, err := s.getDesktopService(r.Context())
 		if err != nil {
-			jsonError(w, err.Error(), http.StatusServiceUnavailable)
+			writeDesktopUnavailable(w, err)
 			return
 		}
 		data, entry, err := svc.ReadFileBytes(r.Context(), r.URL.Query().Get("path"))
 		if err != nil {
-			jsonError(w, err.Error(), http.StatusBadRequest)
+			writeDesktopServiceError(w, err)
 			return
 		}
 		mimeType := entry.MIMEType
