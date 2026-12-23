@@ -226,7 +226,7 @@
   "startrader.equip.porcelain_drone.name": "Πορσελάνινο drone",
   "startrader.equip.porcelain_drone.desc": "Μπαλώνει το κύτος πάνω από δύο φορές πιο γρήγορα από το drone του μαγαζιού. Άψογοι τρόποι.",
   "startrader.equip.abbots_lantern.name": "Φανάρι του ηγουμένου",
-  "startrader.equip.abbots_lantern.desc": "Ένα φανάρι που σκορπά σκοτάδι. Κρύβει το πλοίο όπως η συσκευή απόκρυψης, αλλά με πολύ λιγότερη ενέργεια.",
+  "startrader.equip.abbots_lantern.desc": "Ένα φανάρι που σκορπά σκοτάδι. Κρύβει το πλοίο όπως η συσκευή απόκρυψης, και δεν χρειάζεται καθόλου ενέργεια.",
   "startrader.service.gate_pass.name": "Πάσο πύλης",
   "startrader.service.paint_job.name": "Βαφή",
   "startrader.service.repair_kit.name": "Κιτ επισκευής",

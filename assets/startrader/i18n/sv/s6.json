@@ -1,0 +1,14 @@
+{
+  "startrader.help.key.next_step": "Nästa steg",
+  "startrader.help.start.title": "Första stegen",
+  "startrader.help.start.p1": "Den stora knappen längst ner visar alltid vad som är klokt att göra härnäst. Klicka på den eller tryck på Retur: skeppet startar, flyger till målet, hoppar och landar. När du ska strida eller krossa block håller du den inne.",
+  "startrader.help.start.p2": "På marknaden visar ”Lönar sig nu” upp till tre bra affärer. Ett klick köper varorna och lägger kursen. Sälj dem när du är framme, så är lastrummet ledigt för nästa resa.",
+  "startrader.help.start.p3": "Under flygning kan du klicka på allt du ser. Det första klicket väljer ett skepp, en planet eller ett block, det andra flyger dit eller anfaller.",
+  "startrader.help.start.p4": "Blir det strid håller du anfallsknappen inne. Med sikthjälpen på vrider sig skeppet mot fienden och skjuter av sig självt. Den är på i nya karriärer, utom på Svår. Knappen ”Sikte” slår av och på den.",
+  "startrader.help.life.title": "Äventyr",
+  "startrader.help.life.p1": "Efter ett hopp eller på vägen dyker det ibland upp en signal: ett nödanrop, ett vrak, kanske en stjärnval. Du bestämmer vad du gör. Vid varje svar står vad det kostar, vad det kan ge och hur goda dina chanser är.",
+  "startrader.help.life.p2": "Varje asteroidbälte har ett gruvfält, och stjärnkartan visar dig var. Flyg dit och håll anfallsknappen inne för att krossa blocken. Den glödande ådran ger upp till dubbelt så mycket. Håll avstånd till explosiva block när de spricker. Efteråt samlar ett klick in alla kapslar.",
+  "startrader.help.life.p3": "I cantinan kan du värva besättning, från skytt till skeppsläkare. Alla hjälper genast, får lön varje dag och blir bättre med tiden. Uteblir lönen i två dagar går besättningen i land i nästa hamn.",
+  "startrader.help.life.p4": "I cantinan står också ett tärningsbord för en omgång Komet: kasta tre tärningar, behåll de bra och kasta om resten en gång. Högsta summan vinner, och tre lika slår varje summa.",
+  "startrader.help.life.p5": "Sex legender är efterlysta. Affischerna hänger i cantinan och på förvaltningskontoret. Starta en jakt, köp rykten och följ två spår till gömstället. Affischen berättar hur du undviker legendens trick, och bytet går inte att köpa någonstans."
+}

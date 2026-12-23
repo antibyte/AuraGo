@@ -2,6 +2,7 @@
   "startrader.bar.assist": "Aim assist",
   "startrader.bar.flag_auto": "Autopilot: the ship flies to the destination by itself.",
   "startrader.bar.flag_cloak": "Cloak: nobody sees you. It costs energy.",
+  "startrader.bar.flag_cloak_free": "Cloak: nobody sees you.",
   "startrader.bar.flag_cruise": "Cruise speed: eight times as fast, away from planets and enemies.",
   "startrader.bar.flag_jump": "Jump drive: ready as soon as no planet is close.",
   "startrader.bar.flag_mass": "Mass lock: an enemy is too close. No cruise speed and no landing until it is gone.",
@@ -56,7 +57,7 @@
   "startrader.next.fly_field": "To the mining field",
   "startrader.next.fly_gate": "To the jump gate",
   "startrader.next.fly_jump": "To the jump point",
-  "startrader.next.fly_lair": "Fly to the hideout",
+  "startrader.next.fly_lair": "Fly to the lair",
   "startrader.next.fly_port": "Fly to the port",
   "startrader.next.fly_ship": "Fly to the ship",
   "startrader.next.fuel": "Refuel first",
@@ -96,9 +97,14 @@
   "startrader.settings.musicMode": "Music style",
   "startrader.settings.musicMode.recorded": "Soundtrack",
   "startrader.settings.musicMode.synth": "Live synth",
-  "startrader.settings.aimAssist": "Fight assist",
+  "startrader.settings.aimAssist": "Aim assist",
   "startrader.settings.aimAssist.auto": "Auto",
   "startrader.settings.aimAssist.on": "On",
   "startrader.settings.aimAssist.off": "Off",
-  "startrader.settings.aimAssistHint": "Holding the attack button turns the ship to the target and fires. Auto: on in new careers, except on Hard."
+  "startrader.settings.aimAssistHint": "Holding the attack button turns the ship to the target and fires. Auto: on in new careers, except on Hard.",
+  "startrader.guide.sub.buy_deal": "The easy way: press BUY at “Worth doing now”. That plans the trip as well.",
+  "startrader.guide.sub.sell_deal": "Press SELL at “Worth doing now”. The difference is your profit.",
+  "startrader.guide.done.life": "Off duty: hire a crew and roll dice in the Cantina, or dig for ore in an asteroid belt.",
+  "startrader.next.truce": "Surrender",
+  "startrader.bar.hint_truce": "costs {cost}"
 }

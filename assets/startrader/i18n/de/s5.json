@@ -2,6 +2,7 @@
   "startrader.bar.assist": "Zielhilfe",
   "startrader.bar.flag_auto": "Autopilot: Das Schiff fliegt von selbst zum Ziel.",
   "startrader.bar.flag_cloak": "Tarnung: Niemand sieht dich. Das kostet Energie.",
+  "startrader.bar.flag_cloak_free": "Tarnung: Niemand sieht dich.",
   "startrader.bar.flag_cruise": "Reisetempo: achtmal so schnell, abseits von Planeten und Gegnern.",
   "startrader.bar.flag_jump": "Sprungantrieb: bereit, sobald kein Planet mehr in der Nähe ist.",
   "startrader.bar.flag_mass": "Massensperre: Ein Gegner ist zu nah. Reisetempo und Landung gehen erst wieder ohne ihn.",
@@ -96,9 +97,14 @@
   "startrader.settings.musicMode": "Musikstil",
   "startrader.settings.musicMode.recorded": "Soundtrack",
   "startrader.settings.musicMode.synth": "Live-Synth",
-  "startrader.settings.aimAssist": "Kampfhilfe",
+  "startrader.settings.aimAssist": "Zielhilfe",
   "startrader.settings.aimAssist.auto": "Auto",
   "startrader.settings.aimAssist.on": "An",
   "startrader.settings.aimAssist.off": "Aus",
-  "startrader.settings.aimAssistHint": "Die gedrückte Angriffstaste dreht das Schiff zum Ziel und feuert. Auto: an in neuen Laufbahnen, außer auf Schwer."
+  "startrader.settings.aimAssistHint": "Die gedrückte Angriffstaste dreht das Schiff zum Ziel und feuert. Auto: an in neuen Laufbahnen, außer auf Schwer.",
+  "startrader.guide.sub.buy_deal": "Der einfachste Weg: Drück bei „Lohnt sich gerade“ auf KAUFEN. Damit steht auch schon das Ziel.",
+  "startrader.guide.sub.sell_deal": "Drück bei „Lohnt sich gerade“ auf VERKAUFEN. Die Differenz ist dein Gewinn.",
+  "startrader.guide.done.life": "Abwechslung: Heuere in der Cantina Leute an, würfle eine Runde oder grab im Asteroidengürtel nach Erz.",
+  "startrader.next.truce": "Ergeben",
+  "startrader.bar.hint_truce": "kostet {cost}"
 }

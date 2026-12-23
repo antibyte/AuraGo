@@ -4,18 +4,19 @@
     const ST = root.StarTrader = root.StarTrader || {};
     ST.screens = ST.screens || {};
 
-    const TOPICS = ['controls', 'trading', 'flight', 'law', 'money', 'careers'];
-    const PARAGRAPHS = { controls: 3, trading: 5, flight: 5, law: 4, money: 6, careers: 4 };
+    const TOPICS = ['start', 'controls', 'trading', 'flight', 'life', 'law', 'money', 'careers'];
+    const PARAGRAPHS = { start: 4, controls: 3, trading: 5, flight: 5, life: 5, law: 4, money: 6, careers: 4 };
     const QUALITIES = ['auto', 'low', 'medium', 'high', 'ultra'];
     const SLOT_ORDER = ['auto', '1', '2', '3'];
 
     // Static design table, used when ST.input does not publish BINDINGS.
-    const STATIC_ACTIONS = ['target_next', 'target_nearest', 'target_cycle', 'hail', 'dock', 'jump', 'autopilot', 'cruise', 'map', 'view',
+    const STATIC_ACTIONS = ['next_step', 'target_next', 'target_nearest', 'target_cycle', 'hail', 'dock', 'jump', 'autopilot', 'cruise', 'map', 'view',
         'board', 'pause', 'warp', 'zoom_in', 'zoom_out', 'status', 'help', 'cloak', 'sos'];
     const STATIC_BINDINGS = {
         target_next: ['KeyR'], target_nearest: ['KeyT'], target_cycle: ['Tab'], hail: ['KeyH'], dock: ['KeyL'], jump: ['KeyJ'],
         autopilot: ['KeyP'], cruise: ['KeyC'], map: ['KeyM'], view: ['KeyV'], board: ['KeyB'], pause: ['Escape'], warp: ['KeyX'],
-        zoom_in: ['Equal', 'NumpadAdd'], zoom_out: ['Minus', 'NumpadSubtract'], status: ['KeyI'], help: ['F1'], cloak: ['KeyK'], sos: ['KeyG']
+        zoom_in: ['Equal', 'NumpadAdd'], zoom_out: ['Minus', 'NumpadSubtract'], status: ['KeyI'], help: ['F1'], cloak: ['KeyK'], sos: ['KeyG'],
+        next_step: ['Enter', 'NumpadEnter']
     };
     const STATIC_CONTINUOUS = {
         thrust_up: ['KeyW', 'ArrowUp'], thrust_down: ['KeyS', 'ArrowDown'], turn_left: ['KeyA', 'ArrowLeft'],
@@ -374,7 +375,7 @@
         const kit = ctx.kit;
         const t = ctx.t;
         const sh = shell(ctx, 'help', 'startrader.help.title', 'stt-ov__panel--wide');
-        let topic = 'controls';
+        let topic = 'start';
         const body = el('div', { className: 'stt-help__body stt-scroll', attrs: { role: 'tabpanel' } });
         const tabs = kit.tabs({
             items: TOPICS.map(function (id) { return { id: id, labelKey: 'startrader.help.' + id + '.title' }; }),
@@ -422,7 +423,9 @@
                     el('span', { className: 'stt-keys__caps' }, caps)
                 ]));
             }
-            actions.forEach(function (id) { add(id, bindings[id]); });
+            // the key a beginner needs most stands first
+            add('next_step', bindings.next_step);
+            actions.forEach(function (id) { if (id !== 'next_step') add(id, bindings[id]); });
             Object.keys(continuous).forEach(function (id) { add(id, continuous[id]); });
             return el('div', { className: 'stt-keys' }, rows);
         }
@@ -449,7 +452,7 @@
             root: sh.root,
             show: function (params) {
                 const want = params && params.topic;
-                topic = TOPICS.indexOf(want) >= 0 ? want : (TOPICS.indexOf(topic) >= 0 ? topic : 'controls');
+                topic = TOPICS.indexOf(want) >= 0 ? want : (TOPICS.indexOf(topic) >= 0 ? topic : 'start');
                 sh.root.hidden = false;
                 render(true);
                 focusLater(sh, function () { return tabs.root.querySelector('[aria-selected="true"]'); });
@@ -550,6 +553,6 @@
 
     ST.screens.load = { create: createLoad };
     ST.screens.settings = { create: createSettings };
-    ST.screens.help = { create: createHelp, keyLabel: keyLabel, TOPICS: TOPICS };
+    ST.screens.help = { create: createHelp, keyLabel: keyLabel, TOPICS: TOPICS, PARAGRAPHS: PARAGRAPHS };
     ST.screens.pause = { create: createPause };
 })(typeof window !== 'undefined' ? window : globalThis);

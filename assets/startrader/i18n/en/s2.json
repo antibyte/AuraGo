@@ -8,7 +8,7 @@
   "startrader.mining.note_volatile": "Volatile: keep your distance",
   "startrader.mining.note_vein": "Vein in sight",
   "startrader.mining.note_away": "Vein on the far side",
-  "startrader.mining.arrive": "Mining field ahead. Target a rock and keep the trigger pressed.",
+  "startrader.mining.arrive": "Mining field ahead. Target a rock and keep the attack button pressed.",
   "startrader.mining.far": "Too far away. Fly closer to the rock.",
   "startrader.mining.no_gun": "Without a gun this rock stays whole. Outfitters sell mining lasers.",
   "startrader.mining.cracked": "Cracked: {qty} t {commodity}.",

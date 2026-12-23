@@ -8,7 +8,7 @@
   "startrader.mining.note_volatile": "Explosiv: Abstand halten",
   "startrader.mining.note_vein": "Ader in Sicht",
   "startrader.mining.note_away": "Ader auf der Rückseite",
-  "startrader.mining.arrive": "Bergbaufeld voraus. Nimm einen Brocken ins Visier und halte die Feuertaste gedrückt.",
+  "startrader.mining.arrive": "Bergbaufeld voraus. Nimm einen Brocken ins Visier und halte die Angriffstaste gedrückt.",
   "startrader.mining.far": "Zu weit weg. Flieg näher an den Brocken heran.",
   "startrader.mining.no_gun": "Ohne Bordwaffe bleibt der Brocken ganz. Ausrüster verkaufen Abbaulaser.",
   "startrader.mining.cracked": "Geknackt: {qty} t {commodity}.",

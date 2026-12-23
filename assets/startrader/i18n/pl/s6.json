@@ -1,0 +1,14 @@
+{
+  "startrader.help.key.next_step": "Następny krok",
+  "startrader.help.start.title": "Pierwsze kroki",
+  "startrader.help.start.p1": "Duży przycisk na dole zawsze pokazuje, co warto teraz zrobić. Kliknij go lub naciśnij Enter: statek wystartuje, doleci do celu, skoczy i wyląduje. W walce i przy wydobyciu trzymaj go wciśniętego.",
+  "startrader.help.start.p2": "Na rynku „Teraz się opłaca” pokazuje do trzech dobrych interesów. Jedno kliknięcie kupuje towar i ustawia kurs. Sprzedaj go na miejscu, a ładownia będzie wolna na następną podróż.",
+  "startrader.help.start.p3": "W locie możesz kliknąć wszystko, co widzisz. Pierwsze kliknięcie wybiera statek, planetę lub skałę, po drugim tam lecisz albo atakujesz.",
+  "startrader.help.start.p4": "Gdy dojdzie do walki, trzymaj przycisk ataku. Przy włączonym wspomaganiu celowania statek sam obraca się do wroga i strzela. W nowych karierach jest ono włączone, oprócz tych na Trudnym. Włącza je i wyłącza przycisk „Celowanie”.",
+  "startrader.help.life.title": "Przygody",
+  "startrader.help.life.p1": "Po skoku lub po drodze pojawia się czasem sygnał: wezwanie pomocy, wrak, może gwiezdny wieloryb. Ty decydujesz, co zrobić. Przy każdej odpowiedzi widać, ile kosztuje, co może przynieść i jakie masz szanse.",
+  "startrader.help.life.p2": "W każdym pasie asteroid leży pole górnicze, a mapa gwiazd pokazuje gdzie. Leć tam i trzymaj przycisk ataku, aby rozbijać skały. Świecąca żyła daje do dwóch razy więcej. Gdy pękają skały wybuchowe, trzymaj dystans. Potem jednym kliknięciem zbierzesz wszystkie kapsuły.",
+  "startrader.help.life.p3": "W kantynie możesz zatrudnić załogę, od strzelca po medyka. Każdy od razu pomaga, dostaje dzienną płacę i z czasem jest coraz lepszy. Jeśli przez dwa dni nie zapłacisz, załoga odejdzie w najbliższym porcie.",
+  "startrader.help.life.p4": "W kantynie jest też stół do gry na partię Komety: rzuć trzema kośćmi, dobre zostaw, a resztą rzuć jeszcze raz. Wygrywa wyższa suma, a trzy jednakowe biją każdą sumę.",
+  "startrader.help.life.p5": "Poszukiwanych jest sześć legend. Ich listy gończe wiszą w kantynie i w urzędzie. Rozpocznij polowanie, kupuj plotki i idź po dwóch tropach aż do kryjówki. List gończy zdradzi ci, jak uniknąć sztuczki każdej legendy, a jej zdobyczy nigdzie nie kupisz."
+}

@@ -226,7 +226,7 @@
   "startrader.equip.porcelain_drone.name": "Drone de porcelaine",
   "startrader.equip.porcelain_drone.desc": "Colmate la coque plus de deux fois plus vite que le drone du magasin. Des manières irréprochables.",
   "startrader.equip.abbots_lantern.name": "Lanterne de l’abbé",
-  "startrader.equip.abbots_lantern.desc": "Une lanterne qui répand l’obscurité. Cache le vaisseau comme un dispositif d’occultation, pour bien moins d’énergie.",
+  "startrader.equip.abbots_lantern.desc": "Une lanterne qui répand l’obscurité. Cache le vaisseau comme un dispositif d’occultation, sans consommer la moindre énergie.",
   "startrader.service.gate_pass.name": "Laissez-passer",
   "startrader.service.paint_job.name": "Peinture",
   "startrader.service.repair_kit.name": "Kit de réparation",

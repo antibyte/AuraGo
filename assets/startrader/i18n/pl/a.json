@@ -226,7 +226,7 @@
   "startrader.equip.porcelain_drone.name": "Porcelanowy dron",
   "startrader.equip.porcelain_drone.desc": "Łata kadłub ponad dwa razy szybciej niż dron ze sklepu. Nienaganne maniery.",
   "startrader.equip.abbots_lantern.name": "Latarnia opata",
-  "startrader.equip.abbots_lantern.desc": "Latarnia, która rozsiewa mrok. Ukrywa statek jak maskowanie, ale zużywa dużo mniej energii.",
+  "startrader.equip.abbots_lantern.desc": "Latarnia, która rozsiewa mrok. Ukrywa statek jak maskowanie i nie zużywa przy tym w ogóle energii.",
   "startrader.service.gate_pass.name": "Przepustka do bramy",
   "startrader.service.paint_job.name": "Malowanie",
   "startrader.service.repair_kit.name": "Zestaw naprawczy",

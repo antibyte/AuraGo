@@ -226,7 +226,7 @@
   "startrader.equip.porcelain_drone.name": "Porcelænsdrone",
   "startrader.equip.porcelain_drone.desc": "Lapper skroget mere end dobbelt så hurtigt som dronen fra butikken. Upåklagelige manerer.",
   "startrader.equip.abbots_lantern.name": "Abbedens lygte",
-  "startrader.equip.abbots_lantern.desc": "En lygte, der udsender mørke. Skjuler skibet som et usynlighedsfelt, men for langt mindre energi.",
+  "startrader.equip.abbots_lantern.desc": "En lygte, der udsender mørke. Skjuler skibet som et usynlighedsfelt og bruger slet ingen energi.",
   "startrader.service.gate_pass.name": "Portpas",
   "startrader.service.paint_job.name": "Maling",
   "startrader.service.repair_kit.name": "Reparationssæt",

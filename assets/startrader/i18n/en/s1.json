@@ -287,7 +287,7 @@
   "startrader.signal.lair.sneak": "Slip in",
   "startrader.signal.lair.sneak_good": "Your scout finds a way past the lamps. When somebody finally looks up, their shields are only half charged.",
   "startrader.signal.ui.at": "Signal near {system}",
-  "startrader.signal.ui.lair": "Hideout near {system}",
+  "startrader.signal.ui.lair": "Lair near {system}",
   "startrader.signal.ui.choose": "What do you do?",
   "startrader.signal.ui.free": "costs nothing",
   "startrader.signal.ui.helper": "{name} helps",

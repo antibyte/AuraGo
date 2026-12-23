@@ -226,7 +226,7 @@
   "startrader.equip.porcelain_drone.name": "Porslinsdrönare",
   "startrader.equip.porcelain_drone.desc": "Lappar skrovet mer än dubbelt så snabbt som butikens drönare. Oklanderligt uppförande.",
   "startrader.equip.abbots_lantern.name": "Abbotens lykta",
-  "startrader.equip.abbots_lantern.desc": "En lykta som sprider mörker. Döljer skeppet som ett maskeringsfält, men för mycket mindre energi.",
+  "startrader.equip.abbots_lantern.desc": "En lykta som sprider mörker. Döljer skeppet som ett maskeringsfält och behöver ingen energi alls.",
   "startrader.service.gate_pass.name": "Portpass",
   "startrader.service.paint_job.name": "Omlackering",
   "startrader.service.repair_kit.name": "Reparationssats",

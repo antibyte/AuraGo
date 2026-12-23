@@ -2049,6 +2049,24 @@ await run('i18n-f-coverage', ['json:f2', 'json:f1', 'json:a'].concat(F_OWN), () 
     }
 });
 
+// the help screen builds its text keys from lists: every key the game listens to has a label there, every topic all its paragraphs
+await run('help-texts', ['input', 'screens-menus'], () => {
+    const env = makeEnv({ dom: false });
+    env.load(['input', 'screens-menus']);
+    const { input, screens } = env.ST();
+    const dir = path.join(ROOT_DIR, 'assets/startrader/i18n/en');
+    const en = Object.assign({}, ...fs.readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'))));
+    Object.keys(input.BINDINGS).concat(Object.keys(input.CONTINUOUS)).forEach((id) => assert.ok(en['startrader.help.key.' + id], 'the help has no label for the key ' + id));
+    const { TOPICS, PARAGRAPHS } = screens.help;
+    assert.deepStrictEqual(Object.keys(PARAGRAPHS).sort(), Array.from(TOPICS).sort());
+    TOPICS.forEach((id) => {
+        assert.ok(en['startrader.help.' + id + '.title'], 'no title for the topic ' + id);
+        const n = Object.keys(en).filter((k) => new RegExp('^startrader\\.help\\.' + id + '\\.p\\d+$').test(k)).length;
+        assert.equal(PARAGRAPHS[id], n, 'paragraphs of the topic ' + id);
+        for (let i = 1; i <= n; i++) assert.ok(en['startrader.help.' + id + '.p' + i], id + ' p' + i);
+    });
+});
+
 await run('i18n-glossary', [], () => {
     // glossary (documentation/startrader.md, Texts and translations): en says "job", never "mission"; "Board" is only for boarding a ship,
     // the cantina list is the "Job board". de says Ruf (not Ansehen), Leicht (Easy), Auftrag (not Mission), Auftragstafel.
