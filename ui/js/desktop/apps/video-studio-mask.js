@@ -211,7 +211,7 @@
         // Crop mode and mask mode exclude each other.
         if (found && s.cropMode && P.setCropMode) P.setCropMode(s, false);
         // The narrow inspector drawer makes the preview inert; it closes so the mask can take focus.
-        if (found && s.app.classList.contains('vs-show-inspector')) P.setInspectorOpen(s, false, false);
+        if (found && (s.sheet || s.app.classList.contains('vs-show-inspector'))) P.setInspectorOpen(s, false, false);
         s.maskMode = found ? { clipId: found.clip.id } : null;
         s.maskDrag = null;
         s.q('[data-mask-box]')?.classList.remove('is-dragging');

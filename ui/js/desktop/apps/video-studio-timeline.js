@@ -348,6 +348,7 @@
         function setZoom(value, clientX) {
             const view = look();
             if (!view) return;
+            view.scrollLeft = view.scroll.scrollLeft;
             const head = s().frame * view.k - view.scrollLeft, inView = head >= 0 && head <= view.visible;
             const x = clientX != null ? clamp(clientX - view.scroll.getBoundingClientRect().left - view.headW, 0, view.visible) : inView ? head : view.visible / 2, frame = (view.scrollLeft + x) / view.k;
             s().zoom = clamp(value, MIN_ZOOM, MAX_ZOOM);
@@ -658,8 +659,10 @@
             root.classList.add('is-pointing');
             if (event.button === 0) takeFocus();
             if (event.button !== 0 || !look() || !s().project) return;
-            const hit = commitOpenRename(event), view = look(), readonly = s().readonly;
-            const edgeEl = hit.closest('[data-range-edge]'), markerEl = hit.closest('[data-marker-id]');
+            const hit = commitOpenRename(event), view = look(), readonly = s().readonly, finger = P.touchDown ? P.touchDown(s(), event) : '';
+            // A finger scrolls and taps; its other gestures come from video-studio-phone.js.
+            if (finger === 'taken') return;
+            const edgeEl = hit.closest('[data-range-edge]'), markerEl = finger === 'ruler' ? null : hit.closest('[data-marker-id]');
             if (edgeEl && !readonly) { rulerDown(event, Ruler().rangeDrag(rulerHost(), event, edgeEl.dataset.rangeEdge)); return; }
             if (markerEl && !readonly) { rulerDown(event, Ruler().markerDrag(rulerHost(), event, markerEl.dataset.markerId)); return; }
             if (markerEl) return;

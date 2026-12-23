@@ -535,7 +535,7 @@
         // Crop mode and mask mode (video-studio-mask.js, 2d) exclude each other.
         if (found && s.maskMode && P.setMaskMode) P.setMaskMode(s, false);
         // The narrow inspector drawer makes the preview inert; it closes so the crop can take focus.
-        if (found && s.app.classList.contains('vs-show-inspector')) setInspectorOpen(s, false, false);
+        if (found && (s.sheet || s.app.classList.contains('vs-show-inspector'))) setInspectorOpen(s, false, false);
         s.cropMode = found ? { clipId: found.clip.id } : null;
         s.cropDrag = null;
         s.q('[data-crop-box]')?.classList.remove('is-dragging');
