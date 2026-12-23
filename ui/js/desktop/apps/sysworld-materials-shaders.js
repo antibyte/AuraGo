@@ -17,6 +17,9 @@ export const WIND = /* glsl */`
 #ifdef SW_CLOTH
 {
   float swPhase = 0.0;
+  #ifdef USE_BATCHING
+    swPhase = batchingMatrix[3].x * 0.7 + batchingMatrix[3].z * 0.9;
+  #endif
   #ifdef USE_INSTANCING
     swPhase = instanceMatrix[3].x * 0.7 + instanceMatrix[3].z * 0.9;
   #endif

@@ -30,49 +30,107 @@ export function createWayfinder(traffic, floor, catalog=null) {
     bridges.push(ends);
     for(const end of ends)graph.nodes.forEach((n,i)=>{if(Math.abs(n.x-points[end].x)<.1&&Math.abs(n.z-ARCH.z)<20)bridges.push([end,i]);});
   }
-  let revision=-1,fixed=null;
+  let fixed=null;
   function staticLinks(){
     if(fixed)return fixed;
     const length=(a,b)=>Math.hypot(points[a].x-points[b].x,points[a].z-points[b].z);
-    fixed=graph.links.filter(l=>walkFree(points[l.a],points[l.b])).map(l=>({a:l.a,b:l.b,length:l.length}));
-    for(const [a,b]of lobby.links)if(walkFree(points[base+a],points[base+b]))fixed.push({a:base+a,b:base+b,length:length(base+a,base+b)});
+    fixed=graph.links.filter(l=>walkable(points[l.a],points[l.b])).map(l=>({a:l.a,b:l.b,length:l.length}));
+    for(const [a,b]of lobby.links)if(walkable(points[base+a],points[base+b]))fixed.push({a:base+a,b:base+b,length:length(base+a,base+b)});
     for(const [a,b]of bridges)if(walkFree(points[a],points[b]))fixed.push({a,b,length:length(a,b)});
     lobby.nodes.forEach((n,k)=>{if(n.kind!=='foot')return;const f=base+k;
-      for(let i=0;i<base;i++){const d=length(f,i);if(d<maxLink&&carriagewayFree(points[f],points[i])&&walkFree(points[f],points[i]))fixed.push({a:f,b:i,length:d});}});
+      for(let i=0;i<base;i++){const d=length(f,i);if(d<maxLink&&passable(points[f],points[i]))fixed.push({a:f,b:i,length:d});}});
     return fixed;
   }
+  // What the city itself allows on a leg between two fixed points (water, walls, steps, carriageways) never changes
+  // and is asked once; what stands in a body's way is remembered per body shape until a solid near the leg moves.
+  const UID=8192,allowed=new Map();
+  points.forEach((p,i)=>{p.uid=i;});
+  let uids=points.length;
+  function passable(a,b) {
+    const key=a.uid*UID+b.uid;let free=allowed.get(key);
+    if(free===undefined)allowed.set(key,free=carriagewayFree(a,b)&&walkable(a,b));
+    return free;
+  }
+  const dry=new Map();
+  function walkable(a,b) {
+    const key=a.uid*UID+b.uid;let free=dry.get(key);
+    if(free===undefined)dry.set(key,free=walkFree(a,b));
+    return free;
+  }
+  // Asks all of it ahead of the first route, a few milliseconds at a time while the city loads.
+  function* survey() {
+    for(const l of graph.links){walkable(points[l.a],points[l.b]);yield;}
+    for(const [a,b]of lobby.links){walkable(points[base+a],points[base+b]);yield;}
+    for(const [k,n]of lobby.nodes.entries())if(n.kind==='foot')for(let i=0;i<base;i++){const p=points[base+k];if(Math.hypot(p.x-points[i].x,p.z-points[i].z)<maxLink){passable(p,points[i]);yield;}}
+    staticLinks();yield;
+    for(const grid of placeGrids())for(const u of grid)for(let i=0;i<base;i++)if(Math.hypot(u.c.x-points[i].x,u.c.z-points[i].z)<REACH){passable(u.c,points[i]);yield;}
+  }
+  async function prepare(alive=()=>true,slice=6) {
+    let until=performance.now()+slice;
+    for(const _ of survey())if(performance.now()>until){
+      await new Promise(done=>setTimeout(done));
+      if(!alive())return;
+      until=performance.now()+slice;
+    }
+  }
+  const PAD=1.5;   // more than any walker's reach
+  function memory(body) {
+    const rows=new Map();
+    return {
+      clear(a,b){
+        const key=a.uid*UID+b.uid;let row=rows.get(key);
+        if(!row)rows.set(key,row={free:traffic.clear(body,a,b,false),x0:Math.min(a.x,b.x)-PAD,z0:Math.min(a.z,b.z)-PAD,x1:Math.max(a.x,b.x)+PAD,z1:Math.max(a.z,b.z)+PAD});
+        return row.free;
+      },
+      // True when one of the moved boxes touches anything remembered here.
+      forget(boxes){
+        if(!boxes){rows.clear();return true;}
+        let hit=false;
+        for(const [key,r]of rows)if(boxes.some(b=>b[0]<=r.x1&&b[2]>=r.x0&&b[1]<=r.z1&&b[3]>=r.z0)){rows.delete(key);hit=true;}
+        return hit;
+      },
+    };
+  }
   // Approach nodes: around every living place a 2 m cell grid (workpoints included, one level, off podiums,
-  // halls and carriageways), kept only where the cells connect to the pavement graph. Built once per body shape.
+  // halls and carriageways), kept only where the cells connect to the pavement graph.
   const CELL=2,REACH=22;
-  function approach(body,nodes,edges,index) {
-    const street=[];index.forEach((n,k)=>{if(k<base)street.push(n);});
-    const placed=[];
-    for(const p of livingPlaces) {
-      const cells=new Map();
+  let grids=null;
+  function placeGrids() {
+    if(grids)return grids;
+    grids=livingPlaces.map(p=>{
+      const cells=[];
       for(let i=-5;i<=5;i++)for(let j=-5;j<=8;j++) {
         const x=p.x+i*CELL,z=p.z+j*CELL,c={x,z,y:floor(x,z),heading:0,lobby:null,cell:true};
-        if(lobbyGround(x,z)!==null||lobbyAt(x,z)||!carriagewayFree(c,c)||!traffic.clear(body,c,c,false))continue;
-        cells.set(i+','+j,{c,i,j,links:[],exit:false});
+        if(lobbyGround(x,z)!==null||lobbyAt(x,z)||!carriagewayFree(c,c))continue;
+        c.uid=uids++;cells.push({c,i,j,place:p.id});
       }
-      const join=(u,v)=>{const d=Math.hypot(u.c.x-v.c.x,u.c.z-v.c.z);
-        if(carriagewayFree(u.c,v.c)&&walkFree(u.c,v.c)&&traffic.clear(body,u.c,v.c,false)){u.links.push([v,d]);v.links.push([u,d]);}};
+      return cells;
+    });
+    const all=grids.flat();
+    // Neighbouring places share a path where their grids meet.
+    for(const u of all){u.beside=[];for(const v of all)if(u.place<v.place){const d=Math.hypot(u.c.x-v.c.x,u.c.z-v.c.z);if(d<3)u.beside.push([v,d]);}}
+    return grids;
+  }
+  function approach(legs,nodes,edges,index) {
+    const street=[];index.forEach((n,k)=>{if(k<base)street.push(n);});
+    const placed=[],free=(a,b)=>passable(a,b)&&legs.clear(a,b);
+    for(const grid of placeGrids()) {
+      const cells=new Map();
+      for(const u of grid){u.links=[];u.index=-1;if(legs.clear(u.c,u.c))cells.set(u.i+','+u.j,u);}
+      const join=(u,v)=>{if(free(u.c,v.c)){const d=Math.hypot(u.c.x-v.c.x,u.c.z-v.c.z);u.links.push([v,d]);v.links.push([u,d]);}};
       for(const u of cells.values())for(const [di,dj]of[[1,0],[0,1],[1,1],[1,-1]]){const v=cells.get((u.i+di)+','+(u.j+dj));if(v)join(u,v);}
       const exits=[];
       for(const u of cells.values())for(const n of street) {
         const d=Math.hypot(u.c.x-nodes[n].x,u.c.z-nodes[n].z);
-        if(d<REACH&&carriagewayFree(u.c,nodes[n])&&walkFree(u.c,nodes[n])&&traffic.clear(body,u.c,nodes[n],false)){u.exit=true;exits.push([u,n,d]);}
+        if(d<REACH&&free(u.c,nodes[n]))exits.push([u,n,d]);
       }
       const kept=new Set(),queue=[...new Set(exits.map(e=>e[0]))];queue.forEach(u=>kept.add(u));
       while(queue.length){const u=queue.pop();for(const [v]of u.links)if(!kept.has(v)){kept.add(v);queue.push(v);}}
-      for(const u of kept){u.place=p.id;placed.push(u);u.index=nodes.length;nodes.push(u.c);edges.push([]);}
+      for(const u of kept){placed.push(u);u.index=nodes.length;nodes.push(u.c);edges.push([]);}
       for(const u of kept)for(const [v,d]of u.links)if(u.index<v.index)edges[u.index].push([v.index,d]),edges[v.index].push([u.index,d]);
       for(const [u,n,d]of exits){edges[u.index].push([n,d]);edges[n].push([u.index,d]);}
     }
-    // Neighbouring places share a path where their grids meet.
-    for(const u of placed)for(const v of placed) {
-      const d=Math.hypot(u.c.x-v.c.x,u.c.z-v.c.z);
-      if(u.place<v.place&&d<3&&carriagewayFree(u.c,v.c)&&walkFree(u.c,v.c)&&traffic.clear(body,u.c,v.c,false)){edges[u.index].push([v.index,d]);edges[v.index].push([u.index,d]);}
-    }
+    for(const u of placed)for(const [v,d]of u.beside)if(v.index>=0&&free(u.c,v.c)){edges[u.index].push([v.index,d]);edges[v.index].push([u.index,d]);}
   }
   // Inside nodes that the body cannot reach from any entry of their hall (a pocket between fixtures) lose their links.
   function pruneHalls(nodes,edges) {
@@ -81,34 +139,59 @@ export function createWayfinder(traffic, floor, catalog=null) {
     while(queue.length){const u=queue.pop();for(const [v]of edges[u])if(!seen.has(v)){seen.add(v);queue.push(v);}}
     nodes.forEach((n,i)=>{if(n.lobby&&!seen.has(i)){for(const [v]of edges[i])edges[v]=edges[v].filter(e=>e[0]!==i);edges[i]=[];}});
   }
-  function route(body,destination) {
-    if(revision!==traffic.revision()){cache.clear();revision=traffic.revision();}
-    const key=body.circles.map(c=>[c.x,c.z,c.r].join(',')).join(';')+':'+body.maxY;
-    if(!cache.has(key)) {
-      const index=new Map(),nodes=[];
-      points.forEach((p,i)=>{if(traffic.clear(body,p,p,false)){index.set(i,nodes.length);nodes.push(p);}});
-      const edges=nodes.map(()=>[]);
-      for(const l of staticLinks()) {
-        const a=index.get(l.a),b=index.get(l.b);if(a===undefined||b===undefined)continue;
-        if(traffic.clear(body,nodes[a],nodes[b],false)){edges[a].push([b,l.length]);edges[b].push([a,l.length]);}
-      }
-      approach(body,nodes,edges,index);
-      pruneHalls(nodes,edges);
-      cache.set(key,{nodes,edges});
+  // The pavement, hall and approach graph for one body shape, renewed when a solid near one of its legs moves.
+  function graphOf(body) {
+    const key=body.circles.map(c=>[c.x,c.z,c.r].join(',')).join(';')+':'+body.maxY,now=traffic.revision();
+    let known=cache.get(key);
+    if(!known)cache.set(key,known={legs:memory({...body,id:'',ignore:null,x:0,z:0,heading:0}),revision:now,graph:null});
+    if(known.revision!==now) {
+      const boxes=traffic.changes(known.revision);known.revision=now;
+      if(known.legs.forget(boxes))known.graph=null;
+      else if(known.graph)known.graph.ends.clear();   // legs to goals off the graph are not remembered one by one
     }
-    const cached=cache.get(key),here=lobbyAt(body.x,body.z)?.id||null,there=lobbyAt(destination.x,destination.z)?.id||null;
-    const nodes=[...cached.nodes,{x:body.x,y:body.y,z:body.z,heading:body.heading,lobby:here},{...destination,heading:0,lobby:there}];
-    const start=nodes.length-2,end=nodes.length-1,startOnZebra=onZebra(nodes[start]),extra=new Map();
+    if(known.graph)return known.graph;
+    const legs=known.legs,index=new Map(),nodes=[];
+    points.forEach((p,i)=>{if(legs.clear(p,p)){index.set(i,nodes.length);nodes.push(p);}});
+    const edges=nodes.map(()=>[]);
+    for(const l of staticLinks()) {
+      const a=index.get(l.a),b=index.get(l.b);if(a===undefined||b===undefined)continue;
+      if(legs.clear(nodes[a],nodes[b])){edges[a].push([b,l.length]);edges[b].push([a,l.length]);}
+    }
+    approach(legs,nodes,edges,index);
+    pruneHalls(nodes,edges);
+    return known.graph={nodes,edges,ends:new Map()};
+  }
+  // Links from a point off the graph to the nodes it can walk to. Only a start standing on a zebra may step off it;
+  // every other link stays off carriageways and kerbs. A start standing on a carriageway may leave it; the leg is
+  // checked from the start outwards. The length rules come first, the ground of the whole leg last.
+  function attach(body,p,nodes,start) {
+    const links=[],zebra=start&&onZebra(p);
+    nodes.forEach((n,i)=>{
+      const d=Math.hypot(p.x-n.x,p.z-n.z);
+      if(d>=maxLink||p.lobby!==n.lobby||(n.cell&&d>=(n.lobby?4:10)))return;
+      if(carriagewayFree(p,n,zebra&&d<stepOff,start)&&traffic.clear(body,p,n,false)&&walkFree(p,n))links.push([i,d]);
+    });
+    return links;
+  }
+  const goals=new Map(),departure={id:null,x:0,y:0,z:0,heading:0,revision:-1,graph:null,links:null};
+  function route(body,destination) {
+    const cached=graphOf(body),spot=[destination.x,destination.y,destination.z].join();
+    let goal=goals.get(spot);
+    if(!goal){if(goals.size>400)goals.clear();goals.set(spot,goal={...destination,heading:0,lobby:lobbyAt(destination.x,destination.z)?.id||null});}
+    const from={x:body.x,y:body.y,z:body.z,heading:body.heading,lobby:lobbyAt(body.x,body.z)?.id||null};
+    const nodes=[...cached.nodes,from,goal],start=nodes.length-2,end=nodes.length-1,extra=new Map();
     const link=(u,v,d)=>{for(const [p,q]of[[u,v],[v,u]]){const row=extra.get(p);if(row)row.push([q,d]);else extra.set(p,[[q,d]]);}};
-    for(const k of [start,end])for(let i=0;i<k;i++) {
-      const a=nodes[k],b=nodes[i],d=Math.hypot(a.x-b.x,a.z-b.z);
-      // the length rules first: the street and wall rules below sample the whole leg
-      if(a.lobby!==b.lobby||(b.cell&&d>=(b.lobby?4:10))||(d>=maxLink&&i!==start))continue;
-      // Only a start standing on a zebra may step off it; every other link stays off carriageways and kerbs.
-      // A start standing on a carriageway may leave it; the leg is checked from the start outwards.
-      const fromStart=k===start,toStart=i===start;
-      const free=toStart?carriagewayFree(b,a,false,true):carriagewayFree(a,b,fromStart&&startOnZebra&&d<stepOff,fromStart);
-      if(free&&walkFree(a,b)&&traffic.clear(body,a,b,false))link(k,i,d);
+    // One resident asks for several goals in a row from the same spot.
+    const d=departure;
+    if(d.id!==body.id||d.x!==from.x||d.y!==from.y||d.z!==from.z||d.heading!==from.heading||d.revision!==traffic.revision()||d.graph!==cached)
+      Object.assign(d,from,{id:body.id,revision:traffic.revision(),graph:cached,links:attach(body,from,cached.nodes,true)});
+    for(const [i,length]of d.links)link(start,i,length);
+    let ends=cached.ends.get(goal);
+    if(!ends)cached.ends.set(goal,ends=attach(body,goal,cached.nodes,false));
+    for(const [i,length]of ends)link(end,i,length);
+    if(goal.lobby===from.lobby) {
+      const direct=Math.hypot(goal.x-from.x,goal.z-from.z);
+      if(carriagewayFree(from,goal,false,true)&&traffic.clear(body,goal,from,false)&&walkFree(goal,from))link(end,start,direct);
     }
     // Dijkstra over a binary heap: the approach cells make the graph a few hundred nodes larger.
     const costs=nodes.map(()=>Infinity),previous=nodes.map(()=>-1),heap=[[0,start]];costs[start]=0;
@@ -123,5 +206,5 @@ export function createWayfinder(traffic, floor, catalog=null) {
     if(!Number.isFinite(costs[end]))return [];
     const result=[];for(let n=end;n!==start;n=previous[n]){if(n<0)return [];result.unshift(nodes[n]);}return result;
   }
-  return {route,points,streetPoints:points.filter(p=>!p.lobby&&!['foot','landing','porch'].includes(p.kind))};
+  return {route,prepare,points,streetPoints:points.filter(p=>!p.lobby&&!['foot','landing','porch'].includes(p.kind))};
 }

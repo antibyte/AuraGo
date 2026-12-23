@@ -11,6 +11,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { landActive, tessellate, markUpright } from './sysworld-land-view.js';
 import { mapPoint } from './sysworld-land.js';
 import { createContactShadows } from './sysworld-kit-contact.js';
+import { districts } from './sysworld-island-city-layout.js';
 
 const TIERS = {
   low: { finest: 1, landmark: [0, 110], prop: 0 },
@@ -19,6 +20,14 @@ const TIERS = {
   ultra: { finest: 0, landmark: [120, 320], prop: 1.6 },
 };
 const CHUNK = 48, FADE = .7, HYSTERESIS = 1.12;
+// Lit materials are one per design only so that a district's lights can follow its activity. Everything else shares
+// one (all robots another: theirs carry a signal), so that the draw batches can merge them.
+const LIT = new Set(['warm', 'aqua', 'glass']), ACTIVE = new Set(districts.map(d => d.asset));
+export function shareLights(root, materials, id, world = false) {
+  if (ACTIVE.has(id)) return;
+  const as = id.startsWith('robot-') ? 'robot-runner' : '';
+  root.traverse(n => { if (n.isMesh && LIT.has(n.userData.swName)) n.material = materials.get(n.userData.swName, { world, id: as }); });
+}
 
 // Object3D.clone leaves out the depth materials: world-space casters would be mapped by the land a second time,
 // and cloth shadows would not move.
@@ -141,6 +150,7 @@ export function createKit({ base = '', materials, quality = 'high', load = null 
     }
     for (const mesh of meshes) mesh.material.dispose?.();
     materials.apply(root, { id, world });
+    shareLights(root, materials, id, world);
     root.traverse(n => { if (n.isMesh) owned.add(n.geometry); });
     return { root, animations: gltf.animations, level, triangles: lod.triangles };
   }
@@ -334,17 +344,21 @@ export function createKit({ base = '', materials, quality = 'high', load = null 
       return want(2);
     }).then(() => { if (!current && !gone) show(2, false); });
 
+    // Materials with a fade of their own only while two levels overlap; at rest the shared ones, which the draw
+    // batches can merge (sysworld-draws.js).
+    const dress = (root, fade) => root.traverse(n => {
+      if (n.isMesh) n.material = materials.get(n.userData.swName, { world, id, fade });
+    });
     function show(level, fade) {
       const root = copyModel(views[level].root);
       slot = 1 - slot;
       const own = fades[slot];
-      root.traverse(n => {
-        if (n.isMesh) n.material = materials.get(n.userData.swName, { world, id, fade: own });
-      });
+      dress(root, fade && current ? own : null);
       root.userData.level = level;
       group.add(root);
       if (fade && current) {
         previous = current;
+        dress(previous, fades[1 - slot]);
         previous.traverse(n => { if (n.isMesh) n.castShadow = false; });
         t = 0;
         own.value.set(0, 1);
@@ -375,7 +389,7 @@ export function createKit({ base = '', materials, quality = 'high', load = null 
           t = Math.min(1, t + dt / FADE);
           fades[slot].value.x = t;
           fades[1 - slot].value.x = t;
-          if (t >= 1) { group.remove(previous); previous = null; fades[slot].value.set(0, 0); }
+          if (t >= 1) { group.remove(previous); previous = null; fades[slot].value.set(0, 0); dress(current, null); }
           return;
         }
         if (forced !== null) return;

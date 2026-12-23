@@ -1,9 +1,9 @@
 // Island dress for the models that are not part of the island kit (living places, sky deck, lift, telescopes, lobby
-// interiors) and the resident robots: old city.* materials become the island's, and a robot's rigid parts are
-// drawn as one skinned mesh per material.
+// interiors) and the resident robots: old city.* materials become the island's, and the parts of a robot are marked
+// to stand on one spot.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { markUpright } from './sysworld-land-view.js';
+import { shareLights } from './sysworld-kit.js';
 
 // old material -> island material. Vertex-coloured ivory and warm parts were light fixtures.
 const MAP = {
@@ -68,55 +68,20 @@ export function dressModel(materials, root, id, { animated = false, upright = tr
     if (mesh.userData.swName !== material.name) { mesh.material = material.clone(); mesh.material.name = mesh.userData.swName; }
   }
   materials.apply(root, { id });
+  shareLights(root, materials, id);
   if (upright) markUpright(root);
   root.userData.swDressed = true;
   return root;
 }
 
-// One SkinnedMesh per material for a model of rigid parts: its nodes are the bones, so clips, foot placing and
-// named lookups keep working. `cache` keeps the merged geometry of one model level; call for every clone.
-export function skinRigid(root, cache, keep = /parcel/) {
-  root.updateMatrixWorld(true);
-  const rootInverse = root.matrixWorld.clone().invert(), meshes = [];
-  root.traverse(n => { if (n.isMesh && n.name !== 'contact' && !keep.test(n.name) && !keep.test(n.parent?.name || '')) meshes.push(n); });
-  if (!cache.parts) {
-    const byMaterial = new Map();
-    meshes.forEach((mesh, bone) => {
-      const g = floats(mesh.geometry), matrix = rootInverse.clone().multiply(mesh.matrixWorld);
-      g.applyMatrix4(matrix);
-      const count = g.attributes.position.count, index = new Uint8Array(count * 4), weight = new Float32Array(count * 4);
-      for (let i = 0; i < count; i++) { index[i * 4] = bone; weight[i * 4] = 1; }
-      g.setAttribute('skinIndex', new THREE.BufferAttribute(index, 4));
-      g.setAttribute('skinWeight', new THREE.BufferAttribute(weight, 4));
-      if (!byMaterial.has(mesh.material)) byMaterial.set(mesh.material, []);
-      byMaterial.get(mesh.material).push(g);
-    });
-    cache.parts = [...byMaterial].map(([material, list]) => {
-      const names = list.map(g => Object.keys(g.attributes)).reduce((a, b) => a.filter(k => b.includes(k)));
-      for (const g of list) for (const key of Object.keys(g.attributes)) if (!names.includes(key)) g.deleteAttribute(key);
-      const geometry = mergeGeometries(list);
-      // The land mapping's upright anchor was per part; the merged body stands on the robot's own origin.
-      const upright = new Float32Array(geometry.attributes.position.count * 4);
-      for (let i = 0; i < upright.length; i += 4) upright[i] = 1;
-      geometry.setAttribute('swUpright', new THREE.BufferAttribute(upright, 4));
-      list.forEach(g => g.dispose());
-      geometry.computeBoundingSphere();
-      geometry.boundingSphere.radius += .6;   // limbs swing outside the bind pose
-      return { material, geometry };
-    });
-  }
-  // every drawn part is its own bone: it follows whatever node it hangs on
-  const inverses = meshes.map(mesh => mesh.matrixWorld.clone().invert().multiply(root.matrixWorld));
-  const skeleton = new THREE.Skeleton(meshes, inverses);
-  for (const { material, geometry } of cache.parts) {
-    const skinned = new THREE.SkinnedMesh(geometry, material);
-    skinned.name = 'body';
-    skinned.castShadow = true; skinned.receiveShadow = true;
-    skinned.boundingSphere = geometry.boundingSphere;
-    root.add(skinned);
-    skinned.bind(skeleton, new THREE.Matrix4());
-  }
-  // the parts stay as bones; their own drawing goes
-  for (const mesh of meshes) mesh.layers.disableAll();
+// A walking model of rigid parts: each part keeps its own mesh (the draw batches merge them across all models), but
+// stands on the ground where the whole model does (swUpright flag 2, see sysworld-land-view.js).
+export function rigParts(root) {
+  root.userData.swRig = true;
+  root.traverse(n => {
+    const upright = n.isMesh && n.name !== 'contact' && n.geometry.getAttribute('swUpright');
+    if (!upright || upright.getX(0) === 2) return;
+    for (let i = 0; i < upright.count; i++) upright.setX(i, 2);
+  });
   return root;
 }

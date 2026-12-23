@@ -50,6 +50,7 @@ export const PITCH_TAU = 1.5, STEER_HOLD = .8;
 export function easePitch(pitch, dt, tau = PITCH_TAU) { return dt > 0 && tau > 0 && Number.isFinite(pitch) ? pitch * Math.exp(-dt / tau) : pitch; }
 export async function createCity(host, options) {
   let disposed = false, visible = true, mode = 'orbit', quality = options.quality || 'auto';
+  let stills = null, veil = null, veilTimer = 0;   // the arrival picture; dispose() may run before it is ever shown
   let tier = quality === 'auto' ? 'high' : quality, generation = 0, flight = null;
   let frames = 0, measured = 0, sampleFrames = 0, lastQualityChange = 0, loadBytes = 0;
   let tourTime = 0, tourIndex = 0, selected = null, reduced = options.reducedMotion;
@@ -86,6 +87,7 @@ export async function createCity(host, options) {
     onThunder: delay => options.onThunder?.(delay), onProgress: stage => options.onStep?.({ cliffs: 'terrain', gardens: 'residents' }[stage] || stage) });
   const world = new THREE.Group();
   scene.add(world);
+  // static and moving meshes are merged into few draws (sysworld-draws.js)
   const draws = createCityDraws(scene);
   scene.onBeforeRender = draws.prepare;
   // Enterable lobbies: interiors load on approach, hide each building's `lobby` stand-in and own the `city.pane` glass.
@@ -122,12 +124,11 @@ export async function createCity(host, options) {
   nature.update(0, 0, view); nature.render(scene, view, 0);
   // Landmarks, ground, furniture, lamps, boats and the small life (sysworld-island-city.js).
   city = createIslandCity({ renderer, scene, resourceURL: options.resourceURL, quality: tier, reduced: !!reduced,
-    signal: abort.signal, traffic, land: nature.terrain, ownPlants: false, samples: tier === 'low' ? 2 : 4 });
+    signal: abort.signal, traffic, land: nature.terrain, ownPlants: false, samples: tier === 'low' ? 2 : 4, draws });
   try { await city.ready; } catch (error) { dispose(); throw error; }
   experience=createExperience(scene,{
     island:city,
     shadows:contact,
-    onPoseModels:draws.bindPoses,
     camera,districts,tier,traffic,kit3:catalog3,shape:root=>shapeModel(root,geoSet,tessellation),reduced:()=>reduced,active:()=>visible&&!failed&&mode!=='map'&&!reduced&&!options.replaying?.(),
     assetURL:file=>options.resourceURL('/3d/system-world/v2/'+file),
     clear:(from,to)=>traffic.clear(visitor,{...from,heading:0},{...to,heading:0},false),onFlight:state=>options.onFlight?.(state),
@@ -311,7 +312,6 @@ export async function createCity(host, options) {
   }
   function setLens(fov) { if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); rig.lens(view.near); } }
   // Reduced motion shows stills that cross-fade instead of flying: the old picture lies over the canvas and fades out.
-  let stills = null, veil = null, veilTimer = 0;
   function dropVeil() { clearTimeout(veilTimer); veil?.remove(); veil = null; }
   function crossFade() {
     dropVeil();
@@ -634,6 +634,7 @@ export async function createCity(host, options) {
   hologram.setReducedMotion(!!reduced);
   try { applyTier(); await rebuild(); } catch(e) { dispose(); throw e; }
   // residents, machines and vehicles too: nothing of the city compiles on its first frame
+  draws.adopt(scene);
   await compileObjects(renderer, scene, scene, { samples: tier === 'low' ? 2 : 4 });
   return {
     districts, canvas, update, focus(id) { cancelTour(); focus(id); }, setMode, setQuality, setData, dispose,

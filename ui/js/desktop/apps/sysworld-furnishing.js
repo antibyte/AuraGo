@@ -67,8 +67,14 @@ const DOCKS=hoverPads.map(p=>[p.x,p.z,p.x,p.z]);
 const WALKS=[pedestrianGraph(),lobbyGraph()].flatMap(g=>g.links.map(l=>{const a=g.nodes[l.a??l[0]],b=g.nodes[l.b??l[1]];return [a.x,a.z,b.x,b.z];}))
   .filter(([ax,az,bx,bz])=>Math.abs(ax-bx)<.6||Math.abs(az-bz)<.6||Math.hypot(bx-ax,bz-az)<9);
 const TRUNK=.6;
+// The links by 8 m cell: a trunk only looks at those that pass its own cell.
+const WALK_CELL=8,WALK_CELLS=new Map();
+for(const w of WALKS){
+  const [i0,i1]=[Math.min(w[0],w[2])-TRUNK,Math.max(w[0],w[2])+TRUNK].map(v=>Math.floor(v/WALK_CELL)),[j0,j1]=[Math.min(w[1],w[3])-TRUNK,Math.max(w[1],w[3])+TRUNK].map(v=>Math.floor(v/WALK_CELL));
+  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const key=i*4096+j,list=WALK_CELLS.get(key);if(list)list.push(w);else WALK_CELLS.set(key,[w]);}
+}
 function nearWalk(x,z){
-  return WALKS.some(([ax,az,bx,bz])=>{if(x<Math.min(ax,bx)-TRUNK||x>Math.max(ax,bx)+TRUNK||z<Math.min(az,bz)-TRUNK||z>Math.max(az,bz)+TRUNK)return false;const dx=bx-ax,dz=bz-az,k=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-ax-dx*k,z-az-dz*k)<TRUNK;});
+  return (WALK_CELLS.get(Math.floor(x/WALK_CELL)*4096+Math.floor(z/WALK_CELL))||[]).some(([ax,az,bx,bz])=>{if(x<Math.min(ax,bx)-TRUNK||x>Math.max(ax,bx)+TRUNK||z<Math.min(az,bz)-TRUNK||z>Math.max(az,bz)+TRUNK)return false;const dx=bx-ax,dz=bz-az,k=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-ax-dx*k,z-az-dz*k)<TRUNK;});
 }
 // Across the face of a terrace wall (sysworld-city-plan.js wallBands) nothing stands.
 const onWall=f=>climbsWall({x:f[0],z:f[1]},{x:f[2],z:f[3]})||climbsWall({x:f[0],z:f[3]},{x:f[2],z:f[1]});
@@ -89,7 +95,7 @@ export function violations(item,placed=[]){
   if(pave?!onPavement(item,f):!SLABS.some(s=>inside(f,s)))out.push('ground');
   if(NODES.some(n=>gap(n,f)<GAP.node))out.push('node');
   if(LINES.some(l=>gap(l,f)<(pave?GAP.pavementLine:GAP.line))||ZEBRA_LINKS.some(l=>gap(l,f)<GAP.line))out.push('line');
-  if(FOOT_LINKS.some(l=>segGap(l,f)<GAP.footLink))out.push('footlink');
+  if(FOOT_LINKS.some(l=>gap(l,f)<GAP.footLink&&segGap(l,f)<GAP.footLink))out.push('footlink');
   if(DOCKS.some(d=>gap(d,f)<GAP.dock))out.push('dock');
   if(RAILS.some(r=>gap(r,f)<GAP.rail+RAIL_HALF))out.push('rail');
   if(STAIRS.some(s=>gap(s,f)<GAP.stair)||DOOR_BOXES.some(d=>gap(d,f)<GAP.door))out.push('stair');

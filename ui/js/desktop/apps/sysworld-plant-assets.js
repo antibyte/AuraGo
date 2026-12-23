@@ -169,7 +169,7 @@ export async function bakeImpostors(renderer, assets, quality, alive = () => tru
   const camera = new THREE.OrthographicCamera();
   const mesh = new THREE.Mesh();
   mesh.frustumCulled = false;
-  const material = bakeMaterial(assets.uniforms, 1);
+  const material = bakeMaterial(assets.uniforms);
   mesh.material = material;
   await compileMaterials(renderer, [material, copy]);
   await uploadTextures(renderer, [...new Set(Object.values(assets.uniforms).map(u => u.value))]);

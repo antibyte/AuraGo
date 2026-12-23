@@ -24,7 +24,7 @@ attribute vec4 aColor;   // occlusion, trunk bend, sway phase, leaf flutter
 attribute vec4 aData;    // layer, tint, hue seed, 0
 attribute vec4 iPos;     // x, y, z, size
 attribute vec4 iRot;     // yaw, tilt, fade, hue
-uniform float uHeight;   // model height; negative for curtains
+attribute float iHeight;   // model height; negative for curtains
 varying vec2 vPlantUv;
 varying vec4 vPlant;     // occlusion, layer, tint, hue
 varying float vFade;
@@ -37,11 +37,11 @@ vec3 swPlant(vec3 local, mat3 turn) {
   vec3 p = turn * (local * iPos.w);
   float seed = swHash(iPos.xz);
   float gust = swGust(iPos.xz);
-  float bend = aColor.g, H = abs(uHeight) * iPos.w;
+  float bend = aColor.g, H = abs(iHeight) * iPos.w;
   vec2 dir = uWind.xy;
   float slow = sin(uTime * (1.15 + seed * 0.5) + seed * 20.0);
   float limb = sin(uTime * (2.1 + aColor.b) + aColor.b * 31.0 + seed * 9.0);
-  if (uHeight > 0.0) {
+  if (iHeight > 0.0) {
     float lean = bend * H * (0.010 + 0.006 * slow) * gust;
     p.xz += dir * lean;
     p.y -= lean * lean / max(H, 1.0);
@@ -226,9 +226,8 @@ const lit = (source, pars, surface, normal) => source
   .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + FOLIAGE_LIGHT + '#undef RE_Direct\n#define RE_Direct RE_Direct_Foliage\n')
   .replace('#include <aomap_fragment>', OCCLUDE);
 
-/** Mesh material and its shadow depth material; `uniforms` are shared, `uHeight` belongs to one model. */
-export function plantMaterials(shared, height) {
-  const uniforms = { ...shared, uHeight: { value: height } };
+/** One mesh material and one shadow depth material for every plant: what differs between models is in their attributes. */
+export function plantMaterials(uniforms) {
   const vertex = source => source
     .replace('#include <common>', '#include <common>\n' + PLANT_PARS)
     .replace('#include <beginnormal_vertex>', 'mat3 swR = swTurn(iRot.x, iRot.y);\nvec3 objectNormal = swR * normal;')
@@ -370,10 +369,10 @@ export function impostorMaterials(shared) {
 }
 
 /** Writes albedo (square root, premultiplied by coverage) and octahedral normal, translucency, occlusion. */
-export function bakeMaterial(shared, height) {
+export function bakeMaterial(shared) {
   return new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3, side: THREE.DoubleSide,
-    uniforms: { ...shared, uHeight: { value: height } },
+    uniforms: { ...shared },
     vertexShader: `attribute vec4 aColor; attribute vec4 aData;
       out vec2 vPlantUv; out vec4 vPlant; out vec3 vN;
       void main() {

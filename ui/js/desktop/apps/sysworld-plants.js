@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { loadPlantAssets, bakeImpostors, PLANT_KINDS } from './sysworld-plant-assets.js';
 import { plantMaterials, impostorMaterials } from './sysworld-plant-material.js';
 import { createGrass } from './sysworld-plant-grass.js';
+import { SHADOW_LAYER } from './sysworld-draws.js';
 
 export { scatterIsland } from './sysworld-plant-scatter.js';
 export { PLANT_KINDS };
@@ -37,7 +38,10 @@ export async function createPlants({ renderer, load, quality = 'high', reduced =
     material.alphaToCoverage = on;
   }
 
-  function bucket(base, material, depth, capacity, extra, cast) {
+  // The model's own height, the same for every instance: the divisor is larger than any instance count.
+  const tall = assets.variants.map(v => new THREE.InstancedBufferAttribute(new Float32Array([v.hanging ? -(v.high - v.low) : v.high]), 1, false, 1 << 24));
+
+  function bucket(base, material, depth, capacity, extra, cast, variant) {
     const geometry = new THREE.InstancedBufferGeometry();
     for (const [name, attribute] of Object.entries(base.attributes)) geometry.setAttribute(name, attribute);
     geometry.setIndex(base.index);
@@ -46,6 +50,7 @@ export async function createPlants({ renderer, load, quality = 'high', reduced =
     geometry.setAttribute('iPos', new THREE.InterleavedBufferAttribute(data, 4, 0));
     geometry.setAttribute('iRot', new THREE.InterleavedBufferAttribute(data, 4, 4));
     if (extra) geometry.setAttribute('iVariant', new THREE.InterleavedBufferAttribute(data, 1, FLOATS));
+    if (variant) geometry.setAttribute('iHeight', tall[variant.index]);
     geometry.instanceCount = 0;
     const mesh = new THREE.Mesh(geometry, material);
     mesh.customDepthMaterial = depth;
@@ -68,18 +73,22 @@ export async function createPlants({ renderer, load, quality = 'high', reduced =
     geometry.setIndex(base.index);
     geometry.setAttribute('iPos', of.mesh.geometry.getAttribute('iPos'));
     geometry.setAttribute('iRot', of.mesh.geometry.getAttribute('iRot'));
+    geometry.setAttribute('iHeight', of.mesh.geometry.getAttribute('iHeight'));
     geometry.instanceCount = 0;
     const mesh = new THREE.Mesh(geometry, material);
     mesh.customDepthMaterial = depth;
-    mesh.frustumCulled = false;
     mesh.castShadow = true;
     mesh.visible = false;
     mesh.userData.world = true;
     mesh.userData.caster = true;
-    mesh.onBeforeRender = () => { geometry.instanceCount = 0; };
-    mesh.onBeforeShadow = (r, object, camera, shadowCamera) => {
-      geometry.instanceCount = shadowCamera.right - shadowCamera.left > reach ? 0 : of.count;
+    mesh.layers.set(SHADOW_LAYER);   // the view camera does not even set the program up
+    // a cascade's frustum is a box: opposite planes give its width
+    // (a cascade that is not redrawn asks with an empty frustum of negative width)
+    mesh.intersectsFrustum = frustum => {
+      const width = frustum.planes[0].constant + frustum.planes[1].constant;
+      return width > 0 && width <= reach;
     };
+    mesh.onBeforeShadow = () => { geometry.instanceCount = of.count; };
     group.add(mesh);
     of.shadow = mesh;
   }
@@ -94,7 +103,7 @@ export async function createPlants({ renderer, load, quality = 'high', reduced =
     b.data.needsUpdate = true;
   }
 
-  const materials = assets.variants.map(v => plantMaterials(shared, v.hanging ? -(v.high - v.low) : v.high));
+  const { material, depth } = plantMaterials(shared);
   const farMaterials = impostorMaterials(shared);
   const card = new THREE.BufferGeometry();
   card.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
@@ -160,9 +169,8 @@ export async function createPlants({ renderer, load, quality = 'high', reduced =
     for (const v of accepted) per[v.index]++;
     buckets = assets.variants.map(v => {
       if (!per[v.index]) return null;
-      const { material, depth } = materials[v.index];
       // only the far mesh level casts with its own geometry
-      const levels = [0, 1, 2].map(level => bucket(v.geometries[level], material, depth, per[v.index], 0, v.klass === 'tree' && level === 2));
+      const levels = [0, 1, 2].map(level => bucket(v.geometries[level], material, depth, per[v.index], 0, v.klass === 'tree' && level === 2, v));
       // nearest first: the depth test then rejects hidden leaves before they are shaded
       levels.forEach((b, level) => { b.mesh.renderOrder = level; });
       if (v.klass === 'tree') { caster(levels[0], v.geometries[1], material, depth, 150); caster(levels[1], v.geometries[2], material, depth, 420); }
@@ -254,9 +262,8 @@ export async function createPlants({ renderer, load, quality = 'high', reduced =
     removeGrass();
     const flowers = ['daisy', 'lavender', 'grass'].map((kind, n) => {
       const v = byKind[kind][n === 0 ? 1 : 0];
-      const m = materials[v.index];
-      const near = bucket(v.geometries[1], m.material, m.depth, 1400, 0, false);
-      const distant = bucket(v.geometries[2], m.material, m.depth, 2400, 0, false);
+      const near = bucket(v.geometries[1], material, depth, 1400, 0, false, v);
+      const distant = bucket(v.geometries[2], material, depth, 2400, 0, false, v);
       flowerBuckets.push(near, distant);
       const one = new Float32Array(FLOATS);
       const emit = (b, fade) => {
@@ -312,7 +319,7 @@ export async function createPlants({ renderer, load, quality = 'high', reduced =
   function dispose() {
     removeGrass();
     clearBuckets();
-    for (const m of [...materials, farMaterials]) { m.material.dispose(); m.depth.dispose(); }
+    for (const m of [material, depth, farMaterials.material, farMaterials.depth]) m.dispose();
     card.dispose();
     impostors.dispose();
     assets.dispose();

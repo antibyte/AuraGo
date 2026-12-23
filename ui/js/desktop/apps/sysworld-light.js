@@ -1,11 +1,13 @@
 // Sun (or moon) of the island: one SunLight whose cascades are fitted and filtered here instead of by three's two
-// fixed ones. Cascades sit side by side in one depth atlas; near ones refresh every frame, far ones every few frames.
+// fixed ones. Cascades sit side by side in one depth atlas; near ones refresh every frame, far ones every few frames
+// and by turns, so that no frame carries two of them unless the camera has outrun both.
 // Filtering is contact-hardening: blocker search, then bilinear taps with a receiver-plane bias. Metres, world space.
 // The renderer must use THREE.BasicShadowMap (the filter reads raw depth): light.attach(renderer), or post.setSun(light).
 import * as THREE from 'three';
 import { SunLight } from 'three/addons/lights/SunLight.js';
 import { PHASES } from './sysworld-phases.js';
 import { sunShadowChunk } from './sysworld-light-shadow.js';
+import { SHADOW_LAYER } from './sysworld-draws.js';
 
 const TIERS = {
   low: { size: 1024, period: [1, 4], taps: 6, search: 0 },
@@ -15,7 +17,7 @@ const TIERS = {
 };
 const CASTER_REACH = 700;       // casters this far towards the light beyond a cascade still shadow it
 const PRISTINE = THREE.ShaderChunk.shadowmap_pars_fragment;
-const Y = new THREE.Vector3(0, 1, 0);
+const Y = new THREE.Vector3(0, 1, 0), noPixels = new THREE.Vector4();
 const nothing = new THREE.Frustum(...Array.from({ length: 6 }, () => new THREE.Plane(new THREE.Vector3(0, 1, 0), -1e9)));
 
 class CascadeShadow extends THREE.LightShadow {
@@ -23,10 +25,13 @@ class CascadeShadow extends THREE.LightShadow {
     super(new THREE.OrthographicCamera(-5, 5, 5, -5, 1, 2000));
     const count = tier.period.length;
     this.isSunLightShadow = true;
+    // the merged depth-only casters (sysworld-draws.js) are seen by the shadow pass alone
+    this.camera.layers.enable(SHADOW_LAYER);
     this.mapSize.set(tier.size, tier.size);
     this.autoUpdate = false;
     this.count = count;
-    this.refresh = count;
+    this.refresh = count;   // one past the last cascade redrawn this frame
+    this.due = new Array(count).fill(true);
     this._frameExtents.set(count, 1);
     this._viewportCount = count;
     this._cameras = [];
@@ -47,9 +52,9 @@ class CascadeShadow extends THREE.LightShadow {
 
   getCamera(i = 0) { return this._cameras[i]; }
   getMatrix(i = 0) { return this._matrices[i]; }
-  getViewport(i) { return this._viewports[i]; }
-  // Cascades that are not due draw nothing; the scissor below keeps their texels.
-  getFrustum(i = 0) { return i < this.refresh ? this._frustums[i] : nothing; }
+  // A cascade that is not due gets no draw list, no pixels and no clear (createLight's attach): its texels stay.
+  getViewport(i) { return this.due[i] ? this._viewports[i] : noPixels; }
+  getFrustum(i = 0) { return this.due[i] ? this._frustums[i] : nothing; }
 
   // Called by three after it has made `map` and before it binds and clears it.
   updateMatrices() {
@@ -62,9 +67,10 @@ class CascadeShadow extends THREE.LightShadow {
       depth.minFilter = depth.magFilter = THREE.NearestFilter;
       this.atlas = this.map = new THREE.WebGLRenderTarget(width, height, { format: THREE.RedFormat, depthTexture: depth });
       this.refresh = this.count;
+      this.due.fill(true);
     }
     this.map.scissorTest = true;
-    this.map.scissor.set(0, 0, this.mapSize.x * this.refresh, this.mapSize.y);
+    this.map.scissor.set(0, 0, this.mapSize.x * this.count, this.mapSize.y);
   }
 
   dispose() {
@@ -170,30 +176,61 @@ export function createLight({ quality = 'high' } = {}) {
     eye.setFromMatrixPosition(camera.matrixWorld);
     camera.getWorldDirection(forward);
     const height = Math.max(0, eye.y - 22);
-    const nextNear = stepped(Math.max(3.4, height * .9), nearRef), nextFar = stepped(Math.min(1400, 640 + height * 2.4), farRef);
-    if (nextNear !== nearRef || nextFar !== farRef) { nearRef = nextNear; farRef = nextFar; dirty = true; }
+    // new splits need no redraw by themselves: a cascade that no longer covers its slice is found below
+    nearRef = stepped(Math.max(3.4, height * .9), nearRef);
+    farRef = stepped(Math.min(1400, 640 + height * 2.4), farRef);
     splits[0] = camera.near;
     for (let i = 1; i <= count; i++) {
       const t = i / count;
       splits[i] = nearRef * Math.pow(farRef / nearRef, t) * .96 + (nearRef + (farRef - nearRef) * t) * .04;
     }
-    let due = 0;
+    // Near cascades every frame. Of the far ones at most one that is merely due: the most urgent by its age or by how
+    // much of its margin the camera has used up. One that no longer covers its slice is redrawn at once.
+    let turn = -1, urgency = 1, far = false;
     for (let i = 0; i < count; i++) {
       fit(camera, i ? splits[i] * .85 : splits[0], splits[i + 1], wanted[i]);
-      const have = fitted[i];
+      const have = fitted[i], period = tier.period[i];
       have.age++;
-      const lost = have.centre.distanceTo(wanted[i].centre) + wanted[i].radius > have.radius * 1.02;
-      if (dirty || !shadow.atlas || have.age >= tier.period[i] || lost) due = i + 1;
+      const spare = have.radius * 1.02 - have.centre.distanceTo(wanted[i].centre) - wanted[i].radius;
+      const now = dirty || !shadow.atlas || period === 1 || spare < 0;
+      shadow.due[i] = now;
+      if (now) { far ||= period > 1; continue; }
+      const pressing = Math.max(have.age / period, spare < have.radius * .04 ? 1 + have.age / period : 0);
+      if (pressing >= urgency) { turn = i; urgency = pressing; }
     }
-    // the refreshed cascades form a prefix of the atlas
-    for (let i = 0; i < due; i++) place(i, tier.period[i] > 1 ? Math.ceil(wanted[i].radius * 1.12 * 8) / 8 : wanted[i].radius);
-    shadow.refresh = due;
-    shadow.needsUpdate = due > 0;
+    if (turn >= 0 && !far) shadow.due[turn] = true;
+    let last = 0;
+    for (let i = 0; i < count; i++) if (shadow.due[i]) {
+      place(i, tier.period[i] > 1 ? Math.ceil(wanted[i].radius * 1.12 * 8) / 8 : wanted[i].radius);
+      last = i + 1;
+    }
+    shadow.refresh = last;
+    shadow.needsUpdate = last > 0;
     dirty = false;
     frames++;
   }
 
   setPhase('day');
+
+  // three clears the whole shadow map before drawing into it; only the cascades redrawn this frame may be cleared.
+  let cleared = null;
+  function clearDue(renderer) {
+    const clear = renderer.clear;
+    renderer.clear = function (colour, depth, stencil) {
+      const map = shadow.atlas;
+      if (!map || renderer.getRenderTarget() !== map) return clear.call(this, colour, depth, stencil);
+      const { x: width, y: height } = shadow.mapSize;
+      for (let i = 0; i < count; i++) {
+        if (!shadow.due[i]) continue;
+        map.scissor.set(width * i, 0, width, height);
+        renderer.setRenderTarget(map);
+        clear.call(this, colour, depth, stencil);
+      }
+      map.scissor.set(0, 0, width * count, height);
+      renderer.setRenderTarget(map);
+    };
+    cleared = { renderer, clear };
+  }
 
   return {
     group, sun, bounce, fill, setPhase, update,
@@ -202,6 +239,7 @@ export function createLight({ quality = 'high' } = {}) {
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.BasicShadowMap;
       renderer.shadowMap.autoUpdate = true;
+      if (!cleared && renderer.clear) clearDue(renderer);
     },
     /** For volumetrics: the raw depth atlas and the cascade matrices (atlas uv + depth). */
     volume: { count, matrices: shadow._matrices, direction, get map() { return shadow.atlas?.depthTexture || null; } },
@@ -212,6 +250,6 @@ export function createLight({ quality = 'high' } = {}) {
       atlasBytes: shadow.mapSize.x * count * shadow.mapSize.y * 5, splits: splits.map(v => +v.toFixed(1)),
       texel: shadow._cascadeData.map(v => +v.x.toFixed(4)), refreshed: shadow.refresh, renders: drawn.slice(), frames,
     }),
-    dispose() { sun.dispose(); bounce.dispose(); fill.dispose(); group.clear(); THREE.ShaderChunk.shadowmap_pars_fragment = PRISTINE; },
+    dispose() { if (cleared) cleared.renderer.clear = cleared.clear; sun.dispose(); bounce.dispose(); fill.dispose(); group.clear(); THREE.ShaderChunk.shadowmap_pars_fragment = PRISTINE; },
   };
 }

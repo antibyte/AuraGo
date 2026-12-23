@@ -21,14 +21,14 @@ import { livingPlaces, landmarkPlaces } from './sysworld-island-city-places.js';
 import { LOBBIES } from './sysworld-lobbies.js';
 import { groundHeight } from './sysworld-exploration.js';
 import { compileObjects } from './sysworld-compile.js';
-import { dressModel, skinRigid } from './sysworld-island-city-dress.js';
+import { dressModel, rigParts } from './sysworld-island-city-dress.js';
 import { interiors, skyDeck } from './sysworld-layout.js';
 
 const UP = new THREE.Vector3(0, 1, 0), HIGH = 40;
 const URN_SPOTS = [[-7.5, 23, 5], [0, 23, 5], [7.5, 23, 5]];   // foundry urn mouths, local
 
 export function createIslandCity({ renderer, scene, resourceURL, quality = 'high', reduced = false, signal = null, traffic = null,
-  land = null, ownPlants = true, onReady = null, onProgress = null, samples = 4 }) {
+  land = null, ownPlants = true, onReady = null, onProgress = null, samples = 4, draws = null }) {
   installLand(THREE);
   const base = resourceURL('/');
   const group = new THREE.Group(), landmarks = new THREE.Group();
@@ -53,19 +53,14 @@ export function createIslandCity({ renderer, scene, resourceURL, quality = 'high
     return { kind, x: at.x, y: at.y, z: at.z, size: size * landScale(x, z), yaw: yaw - landAngle(x, z) };
   };
   const step = (done, total) => onProgress?.(done, total);
-  const skins = new Map();
   let settled;
   const ready = new Promise((resolve, reject) => { settled = { resolve, reject }; });
 
-  // A kit model that moves (robot-*, tram): its own nodes and clips; robots are drawn as one skin per material.
+  // A kit model that moves (robot-*, tram): its own nodes and clips; the robots' parts are merged by the draw batches.
   async function model(id, level = 1) {
     await materialsReady;
     const loaded = await kit.load(id, level);
-    if (id.startsWith('robot-')) {
-      const key = id + '|' + level;
-      if (!skins.has(key)) skins.set(key, {});
-      skinRigid(loaded.root, skins.get(key));
-    }
+    if (id.startsWith('robot-')) rigParts(loaded.root);
     return loaded;
   }
   let materialsDone;
@@ -227,19 +222,23 @@ export function createIslandCity({ renderer, scene, resourceURL, quality = 'high
     life.setPhase(phase);
     life.settle();
     life.group.visible = tier !== 'low';
-    // shaders compile while the arrival screen is up, before the city is first drawn
-    await compileObjects(renderer, scene, group, { samples });
+    // the merged draws first: shaders compile for what will really be drawn, while the arrival screen is up
+    draws?.adopt(group);
+    await compileObjects(renderer, scene, draws ? [group, draws.group] : group, { samples });
     if (disposed) return;
     scene.add(group);
     step(6, 6);
     onReady?.();
   }
 
+  // swNoCast also reaches the merged shadow casters (sysworld-draws.js).
+  function silence(mesh) { mesh.castShadow = false; mesh.userData.swNoCast = true; }
+
   // Parts of a landmark never cast: its merged caster does.
   function mute(handle) {
     if (shown.get(handle) === handle.level && !(frame % 30 === 0)) return;
     shown.set(handle, handle.level);
-    handle.group.traverse(n => { if (n.isMesh) n.castShadow = false; });
+    handle.group.traverse(n => { if (n.isMesh) silence(n); });
   }
 
   const api = {
@@ -263,7 +262,7 @@ export function createIslandCity({ renderer, scene, resourceURL, quality = 'high
         if (prop.id === 'quay-pavilion') { prop.update(viewCamera, dt); continue; }
         if (SMALL.has(prop.id)) prop.group.visible = !far && tier !== 'low';
         if (prop.group.visible) prop.update(viewCamera);
-        if (NO_SHADOW.has(prop.id)) for (const mesh of prop.group.children) mesh.castShadow = false;
+        if (NO_SHADOW.has(prop.id)) for (const mesh of prop.group.children) silence(mesh);
       }
       high = far;
       plants?.update(elapsed, viewCamera, sun);
@@ -300,6 +299,7 @@ export function createIslandCity({ renderer, scene, resourceURL, quality = 'high
     supports: walkHeight,
     // The district under the pointer: {district, distance} or null. `raycaster` is in world space.
     pick(raycaster) {
+      raycaster.layers.enableAll();   // the casters are kept off the camera's layers
       const hit = landRaycast(raycaster, casters);
       if (!hit) return null;
       const d = districts.find(x => hit.object.name === 'sysworld-caster-' + x.asset);
@@ -318,7 +318,6 @@ export function createIslandCity({ renderer, scene, resourceURL, quality = 'high
       life?.dispose(); plants?.dispose(); ground?.dispose();
       for (const h of [...handles, ...props]) h.dispose();
       for (const item of owned) item.dispose();
-      for (const cache of skins.values()) for (const part of cache.parts || []) part.geometry.dispose();
       kit?.dispose(); materials?.dispose();
       group.removeFromParent();
     },

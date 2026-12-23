@@ -16,6 +16,10 @@ const PROJECT = `${EXEMPT}
 mvPosition = modelViewMatrix * mvPosition;
 #else
 #define SW_PLACED
+#ifdef USE_BATCHING
+  // merged draws (sysworld-draws.js) keep an anchor in the bottom row of the matrix, which left w wrong
+  mvPosition.w = 1.0;
+#endif
 vec3 swPlan = ( modelMatrix * mvPosition ).xyz;
 vec3 swGround = vec3( 0.0 );
 float swStands = 0.0;
@@ -28,7 +32,12 @@ if ( swUpright.x > 0.5 ) {
   #ifdef USE_INSTANCING
     swM = swM * instanceMatrix;
   #endif
-  swGround = landStand( swPlan.xz, ( swM * vec4( swUpright.yzw, 1.0 ) ).xz );
+  vec2 swAnchor = ( swM * vec4( swUpright.yzw, 1.0 ) ).xz;
+  #ifdef USE_BATCHING
+    // flag 2: a rigid part of a walking model stands where the model does
+    if ( swUpright.x > 1.5 ) swAnchor = vec2( batchingMatrix[ 0 ].w, batchingMatrix[ 2 ].w );
+  #endif
+  swGround = landStand( swPlan.xz, swAnchor );
   swStands = 1.0;
 }
 #endif
@@ -55,7 +64,10 @@ mvPosition = viewMatrix * vec4( swAt, 1.0 );
 #endif
 #endif`;
 // Shadow and environment lookups reuse the point found above; every shader with this chunk has the other before it.
-const WORLDPOS = `worldPosition = modelMatrix * worldPosition;
+const WORLDPOS = `#ifdef USE_BATCHING
+  worldPosition.w = 1.0;
+#endif
+worldPosition = modelMatrix * worldPosition;
 #ifdef SW_PLACED
   worldPosition.xyz = swAt;
 #endif`;
@@ -191,6 +203,7 @@ export function landRaycast(raycaster, objects) {
   if (!active) return raycaster.intersectObjects(objects, true)[0] || null;
   const ray = raycaster.ray;
   let best = null;
+  planRay.layers.mask = raycaster.layers.mask;
   for (const object of objects) {
     mapSphere(box.setFromObject(object).getBoundingSphere(bounds));
     const along = a.subVectors(bounds.center, ray.origin).dot(ray.direction);

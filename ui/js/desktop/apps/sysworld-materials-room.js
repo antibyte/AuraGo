@@ -103,7 +103,11 @@ const LOOSE_VERTEX = /* glsl */`
 #include <project_vertex>`;
 const RESIDENT_VERTEX = /* glsl */`
   {
-    vec3 p = (modelMatrix * vec4(transformed, 1.0)).xyz;
+    vec4 q4 = vec4(transformed, 1.0);
+    #ifdef USE_BATCHING
+      q4 = vec4((batchingMatrix * q4).xyz, 1.0);
+    #endif
+    vec3 p = (modelMatrix * q4).xyz;
     vSwIndoors = 0.0;
     for (int i = 0; i < ${INDOORS.length}; i++) {
       vec2 q = abs(p.xz - swIndoors[i].xy) - swIndoors[i].zw;

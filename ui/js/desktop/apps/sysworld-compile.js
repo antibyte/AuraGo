@@ -42,6 +42,7 @@ export async function compileObjects(renderer, scene, roots, { samples = 4 } = {
   const objects = [], casters = [], stand = [], seen = new Set();
   for (const root of listOf(roots)) root?.traverse(object => {
     if (!object.material || !(object.isMesh || object.isPoints || object.isLine || object.isSprite)) return;
+    if (object.layers.mask === 2 ** 31) return;   // drawn by a merged batch
     // set at draw time otherwise, which is after the program was chosen
     for (const m of listOf(object.material)) if (m.userData.coverage) m.alphaToCoverage = samples > 1;
     objects.push(object);

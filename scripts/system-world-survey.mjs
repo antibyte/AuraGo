@@ -7,7 +7,14 @@
  * and after a change.
  *
  *   node scripts/system-world-survey.mjs --out <dir> [--scenes <file>] [--only a,b] [--tier low|medium|high|ultra]
- *        [--width 1600] [--height 900] [--timeout 300] [--keep-open] [--timing]
+ *        [--width 1600] [--height 900] [--timeout 300] [--keep-open] [--timing] [--inventory] [--still] [--overlay <dir>] [--profile]
+ *   --profile: per scene, a CPU profile of 120 frames through the DevTools protocol (<name>.cpuprofile, top self times printed).
+ *   --inventory: per scene, draw calls and triangles per owner and pass (main, each cascade), averaged over 24 frames
+ *        (shot.inventoryDraws; system-world-survey-perf.js). --timing also writes shot.cost: CPU submission per frame
+ *        (mean/median/p95), shadow share and draw calls over 120 frames. A scene with glide {position,target,seconds} is
+ *        also timed while the camera flies there (shot.glide).
+ *   --still: for before/after pictures: reduced motion (nothing moves, clocks held at 0) and a seeded Math.random.
+ *   --overlay <dir>: modules of ui/js/desktop/apps are taken from <dir> where it has a file of that name (A/B runs).
  *   --timing: after each scene's picture, runs 100 frames in one synchronous loop outside requestAnimationFrame (no yielding, so vsync
  *        and presentation cannot pace it): city.update(1/60) + near sync + render, then gl.finish() so GPU work counts, one timing per
  *        iteration. The first 10 are warm-up and dropped; frameMs {median, p95} (milliseconds, 90 samples) goes into that scene's report.json entry.
@@ -97,7 +104,7 @@ const uiRoot = path.join(root, 'ui');
 // ---------- CLI ----------
 function parseArgs(argv) {
   const o = { out: 'reports/system-world-survey/latest', scenes: path.join(here, 'system-world-survey.scenes.json'),
-    only: null, tier: 'high', width: 1600, height: 900, timeout: 300, keepOpen: false, timing: false, withoutFurniture: false, strict: false };
+    only: null, tier: 'high', width: 1600, height: 900, timeout: 300, keepOpen: false, timing: false, withoutFurniture: false, strict: false, inventory: false, still: false, overlay: null, profile: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i], next = () => { if (i + 1 >= argv.length) throw Error('Missing value for ' + a); return argv[++i]; };
     if (a === '--out') o.out = next();
@@ -111,6 +118,10 @@ function parseArgs(argv) {
     else if (a === '--timing') o.timing = true;
     else if (a === '--without-furniture') o.withoutFurniture = true;
     else if (a === '--strict') o.strict = true;
+    else if (a === '--inventory') o.inventory = true;
+    else if (a === '--still') o.still = true;
+    else if (a === '--profile') o.profile = true;
+    else if (a === '--overlay') o.overlay = path.resolve(next());
     else throw Error('Unknown argument ' + a);
   }
   if (!['low', 'medium', 'high', 'ultra'].includes(o.tier)) throw Error('--tier must be low|medium|high|ultra');
@@ -127,23 +138,24 @@ function replaceOnce(text, find, replacement, label) {
 
 const EXPOSE = 'globalThis.__sw = { THREE, camera, viewCamera: view, rig, mapPoint, unmapPoint, controls, scene, renderer, nature, experience, traffic, drones, '
   + 'model, catalogV3: () => catalog3, lobbies: lobbyRender, island: () => city, harbour, gulls, sealife, companion: () => companion, '
-  + 'cancelFlight: () => { flight = null; }, mode: () => mode };\n  ';
+  + 'cancelFlight: () => { flight = null; }, mode: () => mode, draws };\n  ';
 
-async function buildBundle(withoutFurniture) {
+async function buildBundle(withoutFurniture, overlay) {
   const sceneFile = path.join(uiRoot, 'js/desktop/apps/sysworld-scene.js');
   const societyFile = path.join(uiRoot, 'js/desktop/apps/sysworld-society.js');
   const same = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
   const plugin = {
     name: 'survey-expose',
     setup(b) {
-      b.onLoad({ filter: /sysworld-(scene|society)\.js$/ }, async args => {
+      b.onLoad({ filter: /sysworld-[a-z0-9-]*\.js$/ }, async args => {
         const isScene = same(args.path, sceneFile), isSociety = same(args.path, societyFile);
-        if (!isScene && !isSociety) return null;
-        let text = (await fs.readFile(args.path, 'utf8')).replace(/\r\n/g, '\n');
+        const other = overlay && path.join(overlay, path.basename(args.path)), replaced = !!other && existsSync(other);
+        if (!isScene && !isSociety && !replaced) return null;
+        let text = (await fs.readFile(replaced ? other : args.path, 'utf8')).replace(/\r\n/g, '\n');
         if (isScene) {
           text = replaceOnce(text, '  return {\n    districts, canvas, update, focus(id)', '  ' + EXPOSE + 'return {\n    districts, canvas, update, focus(id)', 'expose internals before createCity return');
           text += "\nexport { SOLE as surveySole } from './sysworld-footing.js';\nexport { groundHeight as surveyGroundHeight } from './sysworld-exploration.js';\nexport { gullPose as surveyGullPose } from './sysworld-gulls.js';\n";
-        } else {
+        } else if (isSociety) {
           text = replaceOnce(text, '    add,patrol,update,suspend,\n', '    add,patrol,update,suspend,actors,\n', 'expose society actors');
         }
         return { contents: text, loader: 'js', resolveDir: path.dirname(args.path) };
@@ -184,10 +196,11 @@ const round = (n, d) => Number(n.toFixed(d || 3));
 
 async function main() {
   const config = await (await fetch('/__survey/config.json')).json();
+  if (config.still) { let seed = 7; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
   const module = await import('/__survey/bundle.js');
   const host = document.getElementById('host');
   const city = await module.createCity(host, {
-    label: 'survey', memoryLabel: 'memory', quality: config.tier, reducedMotion: false, signal: undefined,
+    label: 'survey', memoryLabel: 'memory', quality: config.tier, reducedMotion: !!config.still, signal: undefined,
     assetURL: file => '/3d/system-world/v1/' + file, resourceURL: url => url,
     busy: () => false, replaying: () => false,
     onError: e => addError('city.onError', e && e.message || e), onRobotError: () => addError('city.onRobotError', 'robot model failed'),
@@ -195,6 +208,7 @@ async function main() {
   });
   const sw = globalThis.__sw;
   if (!sw) throw Error('__sw was not exposed');
+  const probe = config.inventory || config.timing || config.profile ? (await import('/__survey/perf.js')).createProbe(sw) : null;
   city.setData([], []); city.setWorld(undefined, false); city.setMode('orbit'); sw.cancelFlight();
   // Own animation loop, like the app's tick().
   // Near furniture follows the SURVEY camera's height, like the scene's own rule (camera.y > NEAR_HEIGHT hides it).
@@ -221,7 +235,7 @@ async function main() {
     await sleep(250);
   }
   const loadMs = Math.round(performance.now() - loadStart);
-  log('city loaded in ' + loadMs + ' ms, signature ' + sig);
+  log('city loaded in ' + loadMs + ' ms, signature ' + sig + ', programs ' + sw.renderer.info.programs.length);
   // Relax the orbit limits so any free camera is honoured.
   const c = sw.controls;
   c.minDistance = 0; c.maxDistance = Infinity; c.minPolarAngle = 0; c.maxPolarAngle = Math.PI;
@@ -473,6 +487,20 @@ async function main() {
           wanted = await captureFrame(scene, count > 1 ? scene.name + '-' + String(i).padStart(2, '0') : scene.name, wanted);
         }
       }
+      const step = () => { elapsed += 1 / 60; city.update(1 / 60, elapsed); syncNear(); };
+      if (config.inventory) {
+        applyCamera(scene); await nextFrames(2); timingLoop = true;
+        shots[shots.length - 1].inventoryDraws = probe.inventory(step);
+        timingLoop = false;
+      }
+      if (config.profile) {
+        applyCamera(scene); await nextFrames(2); timingLoop = true;
+        for (let i = 0; i < 30; i++) probe.frame(step);
+        await post('/__survey/profile?start', '');
+        for (let i = 0; i < 120; i++) probe.frame(step);
+        await post('/__survey/profile?name=' + encodeURIComponent(scene.name), '');
+        timingLoop = false;
+      }
       if (config.timing) {
         applyCamera(scene); syncNear();
         await nextFrames(2); timingLoop = true; const gl = sw.renderer.getContext(), ms = [], p0 = sw.viewCamera.position.clone();
@@ -482,11 +510,27 @@ async function main() {
         if (moved > 0.05) throw Error('timing: the camera moved during the timed loop (' + round(moved, 3) + ' m)');
         shots[shots.length - 1].frameMs = { median: round(ms[Math.floor(ms.length / 2)], 2), p95: round(ms[Math.min(ms.length - 1, Math.ceil(ms.length * 0.95) - 1)], 2) };
         log('frameMs ' + scene.name + ' median ' + shots[shots.length - 1].frameMs.median + ' p95 ' + shots[shots.length - 1].frameMs.p95);
+        const shot = shots[shots.length - 1];
+        timingLoop = true;
+        shot.cost = probe.summary(Array.from({ length: 120 }, () => probe.frame(step)));
+        log('cost ' + scene.name + ' ' + JSON.stringify(shot.cost));
+        if (scene.glide) {
+          const from = [sw.viewCamera.position.toArray(), sw.controls.target.toArray()], g = scene.glide, count = Math.round((g.seconds || 6) * 60);
+          const to = [g.position, g.target].map(p => g.space === 'plan' ? mapped(p) : p);
+          const rows = [];
+          for (let i = 1; i <= count; i++) {
+            const t = i / count, e = t * t * (3 - 2 * t), at = (a, b) => a.map((v, k) => v + (b[k] - v) * e);
+            rows.push(probe.frame(() => { pose(at(from[0], to[0]), at(from[1], to[1])); step(); }));
+          }
+          shot.glide = probe.summary(rows);
+          log('glide ' + scene.name + ' ' + JSON.stringify(shot.glide));
+        }
+        timingLoop = false;
       }
     } catch (e) { addError('scene ' + scene.name, e && e.stack || e); }
     finally { for (const undo of restore.reverse()) { try { undo(); } catch (_) {} } frozen = false; }
   }
-  const info = { nature: city.stats().nature, tier: config.tier, withoutFurniture: !!config.withoutFurniture, canvas: [sw.renderer.domElement.width, sw.renderer.domElement.height], loadMs, renderer: city.stats().renderer };
+  const info = { batches: sw.draws.stats?.(), programs: sw.renderer.info.programs.length, geometries: sw.renderer.info.memory.geometries, textures: sw.renderer.info.memory.textures, nature: city.stats().nature, tier: config.tier, withoutFurniture: !!config.withoutFurniture, canvas: [sw.renderer.domElement.width, sw.renderer.domElement.height], loadMs, renderer: city.stats().renderer };
   await post('/__survey/report', JSON.stringify({ info, shots, errors }), 'application/json');
 }
 main().catch(e => addError('main', e && e.stack || e)).finally(async () => {
@@ -494,6 +538,18 @@ main().catch(e => addError('main', e && e.stack || e)).finally(async () => {
   await post('/__survey/done', 'done').catch(() => {});
 });
 `;
+
+// A minimal DevTools protocol client for the page Chrome opened.
+async function connect(profileDir) {
+  const [port] = (await fs.readFile(path.join(profileDir, 'DevToolsActivePort'), 'utf8')).split('\n');
+  const pages = await (await fetch('http://127.0.0.1:' + port + '/json')).json();
+  const socket = new WebSocket(pages.find(p => p.type === 'page' && p.url.includes('__survey')).webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+  const waiting = new Map();
+  let id = 0;
+  socket.onmessage = e => { const m = JSON.parse(e.data); waiting.get(m.id)?.(m.result); waiting.delete(m.id); };
+  return (method, params) => new Promise(resolve => { waiting.set(++id, resolve); socket.send(JSON.stringify({ id, method, params })); });
+}
 
 // ---------- server ----------
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
@@ -562,11 +618,31 @@ async function main() {
   await fs.mkdir(outDir, { recursive: true });
 
   console.log('building debug bundle ...');
-  const bundles = await buildBundle(opts.withoutFurniture);
-  const config = Buffer.from(JSON.stringify({ tier: opts.tier, scenes, timing: opts.timing, withoutFurniture: opts.withoutFurniture }));
+  const bundles = await buildBundle(opts.withoutFurniture, opts.overlay);
+  const perf = await fs.readFile(path.join(here, 'system-world-survey-perf.js'));
+  const config = Buffer.from(JSON.stringify({ tier: opts.tier, scenes, timing: opts.timing, withoutFurniture: opts.withoutFurniture, inventory: opts.inventory, still: opts.still, profile: opts.profile }));
 
   const notFound = new Set();
-  let saved = 0, report = null, finish;
+  let devtools = null;
+  // CPU profiles of the page through Chrome's debugging port.
+  async function profiler(query) {
+    if (!devtools) devtools = await connect(profileDir);
+    if (query.has('start')) {
+      await devtools('Profiler.enable'); await devtools('Profiler.setSamplingInterval', { interval: 200 });
+      await devtools('Profiler.start');
+      return;
+    }
+    const { profile } = await devtools('Profiler.stop'), name = query.get('name').replace(/[^a-z0-9-]/g, '-');
+    await fs.writeFile(path.join(outDir, name + '.cpuprofile'), JSON.stringify(profile));
+    const self = new Map(), byId = new Map(profile.nodes.map(n => [n.id, n]));
+    profile.samples.forEach((id, i) => {
+      const f = byId.get(id).callFrame, key = f.functionName + ' ' + f.url.split('/').pop() + ':' + f.lineNumber;
+      self.set(key, (self.get(key) || 0) + (profile.timeDeltas[i] || 0));
+    });
+    console.log('profile ' + name + ' (self ms of 120 frames)');
+    for (const [key, us] of [...self].sort((a, b) => b[1] - a[1]).slice(0, 35)) console.log('  ' + Math.round(us / 1000) + '  ' + key);
+  }
+  let saved = 0, report = null, finish, profileDir = null;
   const done = new Promise(r => { finish = r; });
   const server = http.createServer(async (req, res) => {
     try {
@@ -579,6 +655,10 @@ async function main() {
           if (!name) return send(400, 'text/plain', 'bad name');
           await fs.writeFile(path.join(outDir, name + '.png'), body); saved++;
           console.log('saved ' + path.relative(root, path.join(outDir, name + '.png')) + ' (' + Math.round(body.length / 1024) + ' KB)');
+          return send(200, 'text/plain', 'ok');
+        }
+        if (url.pathname === '/__survey/profile') {
+          await profiler(url.searchParams);
           return send(200, 'text/plain', 'ok');
         }
         if (url.pathname === '/__survey/report') {
@@ -595,6 +675,7 @@ async function main() {
       }
       if (url.pathname === '/__survey/index.html') return send(200, MIME['.html'], PAGE_HTML);
       if (url.pathname === '/__survey/page.js') return send(200, MIME['.js'], PAGE_JS);
+      if (url.pathname === '/__survey/perf.js') return send(200, MIME['.js'], perf);
       if (url.pathname === '/__survey/bundle.js') return send(200, MIME['.js'], bundles.scene);
       if (url.pathname === '/js/vendor/system-world/nature-worker.js') return send(200, MIME['.js'], bundles.worker);
       if (url.pathname === '/__survey/config.json') return send(200, MIME['.json'], config);
@@ -613,9 +694,10 @@ async function main() {
 
   const chromePath = findChrome();
   const profile = await fs.mkdtemp(path.join(os.tmpdir(), 'sw-survey-'));
+  profileDir = profile;
   const args = ['--headless=new', '--user-data-dir=' + profile, '--window-size=' + opts.width + ',' + opts.height, '--no-first-run',
     '--no-default-browser-check', '--disable-extensions', '--hide-scrollbars', '--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist',
-    '--enable-unsafe-swiftshader', '--force_high_performance_gpu', pageUrl];
+    '--enable-unsafe-swiftshader', '--force_high_performance_gpu', ...(opts.profile ? ['--remote-debugging-port=0'] : []), pageUrl];
   console.log('server ' + pageUrl + '\nlaunching ' + chromePath);
   const chrome = spawn(chromePath, args, { stdio: 'ignore', windowsHide: true });
   let spawnError = null;

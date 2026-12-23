@@ -68,6 +68,7 @@ export function createSociety(scene,{traffic,camera,floor,catalog,onSelect,onDem
     a.height={y:body.y,v:0};a.pitch={y:0,v:0};model.node.rotation.order='YXZ';a.rig=findRig(model.node);a.shadow=shadows?.claim()||null;
     return a;
   }
+  void finder.prepare(()=>!disposed);
   function patrol(id,body,node,pause) {const a={id,body,node,pause,role:'patrol',state:'patrol',cooldown:7+actors.length,path:[],soundX:body.x,soundZ:body.z};actors.push(a);return a;}
   // A route whose first real leg is already blocked at the body's own look-ahead probe cannot be walked from here
   // (a body that stands a hand's breadth off the graph line clips a fixture the line itself passes). Choose another.
@@ -157,9 +158,12 @@ export function createSociety(scene,{traffic,camera,floor,catalog,onSelect,onDem
     meetings.forEach(endMeeting);meetings.length=0;signals.clear();selected=null;onSelect?.(null);
     for(const a of actors){a.guide=null;a.pause?.(false,a.body);a.trafficYield=false;a.yieldTram=null;if(!a.pause){release(a);a.state='idle';a.until=clock+1;}else if(a.state==='yield')a.state='patrol';}
   }
+  // A new way is worked out for one resident per step; the others wait for theirs a step longer.
+  let planned=false;
   function update(dt,animated) {
     if(disposed)return;
     if(animated)clock+=dt;
+    planned=false;
     for(const a of actors) {
       const enabled=a.pause||a.index<limit();
       if(enabled&&!a.body.enabled){if(!traffic.relocate(a.body,a.body)){a.node.visible=false;continue;}a.body.enabled=true;a.node.position.set(a.body.x,a.body.y,a.body.z);}
@@ -294,7 +298,8 @@ export function createSociety(scene,{traffic,camera,floor,catalog,onSelect,onDem
         const spot=a.slot?.leisure?a.slot:null;
         a.guide=null;a.state=a.slot?.place==='meeting-charge'?'charge':spot?'rest':a.slot?'work':'idle';a.until=clock+5+(a.index%4)+(spot?9:0);
         a.play(a.state==='work'?'work':spot?.clip||'idle');if(a.slot&&!a.slot.lobby&&!spot)onDemonstrate?.(a.slot.place,5);if(a.slot?.lobby)lobbyVisits++;a.outdoor=!!a.slot&&!a.slot.lobby;a.avoid=a.slot?.place||null;a.avoidLeft=a.avoid?2:0;completed++;byResident[a.id]=(byResident[a.id]||0)+1;if(a.slot)byPlace[a.slot.place]=(byPlace[a.slot.place]||0)+1;
-      } else if(clock>a.until){
+      } else if(clock>a.until&&!planned){
+        planned=true;
         if(a.role==='courier'&&a.slot&&(a.state==='work'||a.state==='charge')){a.carrying=a.slot.place==='parcel-sorter';a.parcels.forEach(n=>{n.visible=a.carrying;});}
         choose(a);
       }
