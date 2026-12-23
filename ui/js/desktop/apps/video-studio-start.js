@@ -95,9 +95,8 @@
     function fillCard(s, card, item) {
         const st = state(s), id = P.listedId(item), open = id === s.projectId && !!s.project, project = open ? s.project : item.project || {};
         const name = P.storedName(s, item), pic = card.querySelector('.vs-project-pic'), [facts, when, storage] = card.querySelectorAll('small');
-        const empty = !(project.tracks || []).some(track => (track.clips || []).length);
         say(card.querySelector('strong'), name);
-        say(facts, project.width ? [empty ? tr(s, 'projectEmpty', 'Empty') : P.lengthText(project), P.ratioOf(project.width, project.height)].join(', ') : '');
+        say(facts, project.width ? [P.lengthText(s, project), P.ratioOf(project.width, project.height)].join(', ') : '');
         say(when, open ? tr(s, 'projectOpenNow', 'Open now') : P.changedAgo(item.updated_at));
         say(storage, P.storageText(item));
         card.classList.toggle('is-open', open);
@@ -255,14 +254,16 @@
         if (own ? ok : !ok) now.project = Object.assign({}, now.project, { name: own ? value : before });
         draw(s);
     }
-    // The copy is named in a card behind its original. False when the original is not on the page.
-    function startCopy(s, id) {
+    // The copy is named in a card behind its original; with a name it is made at once. False when the original is not on the page, or
+    // when there is no room to type in a card (a phone): then a dialog asks for the name.
+    function startCopy(s, id, name) {
         const st = state(s), card = cardOf(s, id), item = P.storedItem(s, id);
-        if (!card || !item || card.hidden) return false;
+        if (!card || !item || card.hidden || !name && s.app.clientWidth <= 650) return false;
         dropDrafts(s);
-        st.copies.push({ source: id, name: P.copyName(s, P.storedName(s, item)), phase: 'named', progress: 0, card: null });
+        st.copies.push({ source: id, name: name || P.copyName(s, P.storedName(s, item)), phase: 'named', progress: 0, card: null });
         renderGallery(s);
         const input = page(s).querySelector('[data-duplicate-name]');
+        if (name) { makeCopy(s, input.closest('form')).catch(() => {}); return true; }
         input.focus({ preventScroll: true });
         input.select();
         input.closest('.vs-project-card').scrollIntoView({ block: 'nearest' });
@@ -400,6 +401,7 @@
         const root = s.q('[data-start]'), signal = s.abort.signal;
         if (!root) return;
         root.addEventListener('submit', event => { if (!event.target.matches('[data-duplicate-form]')) return; event.preventDefault(); makeCopy(s, event.target).catch(() => {}); }, { signal });
+        root.addEventListener('drop', event => { if (P.isFileDrag(event)) { event.preventDefault(); event.stopPropagation(); } }, { signal });
         root.addEventListener('contextmenu', event => {
             const card = event.target.closest('[data-manager-row]');
             if (!card || event.target.closest('input')) return;

@@ -248,7 +248,8 @@
         try { return (days > -2 ? upper(new Intl.RelativeTimeFormat(P.uiLocale(), { numeric: 'auto' }).format(Math.min(0, days), 'day')) : dayMonth(date)) + ', ' + time; }
         catch (_) { return date.toLocaleString(); }
     }
-    function lengthText(project) { return Time().clockSeconds(P.T().projectEnd(project) / Time().rate(project)); }
+    // "1:08", or "Empty" for a project without clips.
+    function lengthText(s, project) { return !(project.tracks || []).some(track => (track.clips || []).length) ? tr(s, 'projectEmpty', 'Empty') : Time().clockSeconds(P.T().projectEnd(project) / Time().rate(project)); }
 
     // "All projects" is the start page: it comes up with the list that is known and asks for the storage sizes.
     async function openProjectManager(s) {
@@ -384,7 +385,7 @@
             event.preventDefault();
             const name = input.value.trim().slice(0, 120);
             closeModal(s);
-            if (!name || s.disposed) return;
+            if (!name || s.disposed || s.workspace === 'start' && P.startCopy(s, id, name)) return;
             showNotice(s, 'duplicateStarted', 'The copy is being created. It appears in the project list when it is ready.', false);
             duplicateProject(s, id, name).then(copy => { if (copy && !s.disposed) loadProjects(s).catch(() => {}); }).catch(() => {});
         });
@@ -534,7 +535,7 @@
         const rows = (s.projects || []).map(item => {
             const id = listedId(item), project = item.project || {};
             if (!id) return '';
-            const facts = [project.tracks ? lengthText(project) : '', ratioOf(project.width, project.height), changedAgo(item.updated_at)].filter(Boolean).join(', ');
+            const facts = [project.tracks ? lengthText(s, project) : '', ratioOf(project.width, project.height), changedAgo(item.updated_at)].filter(Boolean).join(', ');
             return `<button type="button" class="vs-project-item" data-camera-project="${esc(s, id)}"><canvas width="96" height="54" aria-hidden="true"></canvas><span><strong>${esc(s, storedName(s, item))}</strong>${facts ? `<small>${esc(s, facts)}</small>` : ''}</span></button>`;
         }).join('');
         const host = openModal(s, `<section class="vs-modal" role="dialog" aria-modal="true" aria-labelledby="vs-cam-title-${esc(s, s.id)}" data-camera-import>${head(s, 'vs-cam-title', tr(s, 'cameraImportTitle', 'Add this clip'), 'data-camera-cancel')}<div class="vs-modal-body"><p class="vs-dialog-text">${esc(s, rows ? tr(s, 'cameraImportIntro', 'Choose a project. The clip goes into its media library. The timeline stays as it is.') : tr(s, 'cameraImportEmpty', 'No projects yet. Create one to add this clip.'))}</p>${rows ? `<div class="vs-pick-list">${rows}</div>` : ''}</div><footer><button type="button" class="vs-button" data-camera-cancel>${esc(s, tr(s, 'cancel', 'Cancel'))}</button><button type="button" class="vs-primary" data-camera-new>${esc(s, tr(s, 'cameraImportNew', 'New project'))}</button></footer></section>`);
