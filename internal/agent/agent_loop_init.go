@@ -178,7 +178,8 @@ func initAgentLoopState(req openai.ChatCompletionRequest, runCfg RunConfig, brok
 			"family_failure_rate", toolingPolicy.FamilyTelemetry.FailureRate,
 			"max_tool_guides", toolingPolicy.EffectiveMaxToolGuides)
 	}
-	flags := buildPromptContextFlags(runCfg, toolingPolicy, promptContextOptions{
+	// The loop adds the current website inventory after the base cache lookup.
+	flags := buildBasePromptContextFlags(runCfg, toolingPolicy, promptContextOptions{
 		IsMaintenanceMode:   isMaintenance,
 		WebhooksDefinitions: webhooksDef.String(),
 	})

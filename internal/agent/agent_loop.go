@@ -679,7 +679,6 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 			}
 		}
 
-		flags.ManagedSitesContext = "" // Managed inventory is a request-local required addendum below.
 		flags.ReuseContext = ""
 		if !runCfg.IsMission && !runCfg.IsCoAgent && !isAutonomousRun {
 			trimmedReuseQuery := strings.TrimSpace(lastUserMsg)
@@ -1542,7 +1541,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 			budgetMessages = minimumPreparedMessages(budgetMessages)
 		}
 		applyAggressivePromptContextBudgets(&flags)
-		retrievalPromptTokens = countMemoryPromptTelemetryTokens(flags, req.Model)
+		retrievalPromptTokens = countMemoryPromptTelemetryTokens(flags, req.Model, tokenCache)
 		reconcilePromptToolModeWithRequest(&flags, &toolingPolicy, req.Tools, s.currentLogger)
 
 		// Skip integrations that already have native schemas in the overview
@@ -1585,7 +1584,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 			configuredBudget: configuredPromptBudget, coreMemory: coreMemCache, budgetHint: budgetHint,
 			rebuild: wireLayout.released,
 		}
-		built, buildErr := buildTurnSystemPrompt(ctx, promptInput, &flags, &promptCache, tokenCache, s.currentLogger)
+		built, buildErr := buildTurnSystemPrompt(ctx, &promptInput, &flags, &promptCache, tokenCache, s.currentLogger)
 		promptAnchor := taskAnchorIndex - (len(req.Messages) - len(budgetMessages))
 		if wireLayout.mustRelease(built, buildErr, requestBudget, budgetMessages, promptAnchor, req.Tools, tokenCache,
 			cfg.Agent.HistoryCompaction.Enabled, cfg.Agent.HistoryCompaction.KeepRecentToolRoundsFull, runCfg.PreserveReasoning) {
@@ -1599,7 +1598,7 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 			}
 			s.currentLogger.Info("[PromptBudget] Turn context does not fit behind the history; keeping it in the system prompt")
 			promptInput.rebuild = true
-			built, buildErr = buildTurnSystemPrompt(ctx, promptInput, &flags, &promptCache, tokenCache, s.currentLogger)
+			built, buildErr = buildTurnSystemPrompt(ctx, &promptInput, &flags, &promptCache, tokenCache, s.currentLogger)
 		}
 		if buildErr != nil {
 			return openai.ChatCompletionResponse{}, buildErr
@@ -1826,11 +1825,12 @@ func ExecuteAgentLoop(ctx context.Context, req openai.ChatCompletionRequest, run
 				return openai.ChatCompletionResponse{}, composeErr
 			}
 		}
+		requestSystemRevision := promptMessagesRevision(composed)
 		for _, usage := range requestUsage {
 			s.currentLogger.Info("[PromptBudget] Request ready",
 				"prompt_build_ms", promptBuildDuration.Milliseconds(),
 				"builder_prompt_revision", builderPromptRevision,
-				"request_system_revision", promptMessagesRevision(composed),
+				"request_system_revision", requestSystemRevision,
 				"removed_sections", removedPromptSections,
 				"system_cache_hit", cacheHit,
 				"probe_cache_hit", usage.ProbeCacheHit,

@@ -474,6 +474,13 @@ Agent filesystem, external service and Docker tool safety boundaries.
 
 ### Managed Homepage mutation ledger
 
+- `ReadHomepagePromptInventory` reads one SQLite snapshot for the agent's
+  request-local preview. Rank by active session, Unicode task mention, then
+  recency. Read details for at most eight projects, the latest event and
+  remote observation per project, and the two newest targets plus overflow
+  count. Check local paths only after releasing the snapshot. Full registry
+  and history reads remain independent. Verify `TestHomepagePromptInventoryRanksAndBoundsDetails`.
+
 - `homepage_studio_page.go` stores visual editor pages as standalone HTML.
   New sites use a fresh server-named directory. Existing writes recheck the
   site, builder fingerprint and version under the workspace mutation lock.

@@ -33,6 +33,9 @@ type turnPromptInput struct {
 	configuredBudget int
 	coreMemory       string
 	budgetHint       string
+	// A layout retry shares this request's inventory, including an empty one.
+	// It must never enter the run-wide base cache.
+	managedSites *prompts.PromptAddendum
 	// rebuild ignores the cache: a run released from the relocated layout
 	// builds every prompt anew, so that its time line stays current.
 	rebuild bool
@@ -46,7 +49,7 @@ type turnPrompt struct {
 // buildTurnSystemPrompt builds the system prompt, or takes it from the cache,
 // and fits it to what the route budget leaves. It sets flags.TokenBudget and may
 // be called again after the budget or the layout changed.
-func buildTurnSystemPrompt(ctx context.Context, in turnPromptInput, flags *prompts.ContextFlags, cache *turnPromptCache, tokens *tokenCountCache, logger *slog.Logger) (turnPrompt, error) {
+func buildTurnSystemPrompt(ctx context.Context, in *turnPromptInput, flags *prompts.ContextFlags, cache *turnPromptCache, tokens *tokenCountCache, logger *slog.Logger) (turnPrompt, error) {
 	var out turnPrompt
 	routeBudget, err := in.budget.systemPromptBudget(in.budgetMessages, in.tools, in.model, tokens)
 	if err != nil {
@@ -111,9 +114,11 @@ func buildTurnSystemPrompt(ctx context.Context, in turnPromptInput, flags *promp
 		SeparateTurnContext: flags.SeparateTurnContext,
 	}
 	fitRequest.Addenda = append(fitRequest.Addenda, meshCorePromptAddenda(cfg)...)
-	managedSites := buildManagedSitesPromptContext(runCfg)
-	if managedSites != "" {
-		fitRequest.Addenda = append(fitRequest.Addenda, prompts.PromptAddendum{ID: "managed_websites", Text: security.IsolateExternalData(managedSites)})
+	if in.managedSites == nil {
+		in.managedSites = &prompts.PromptAddendum{ID: "managed_websites", Text: security.IsolateExternalData(managedSitesPromptContext(ctx, runCfg))}
+	}
+	if in.managedSites.Text != "" {
+		fitRequest.Addenda = append(fitRequest.Addenda, *in.managedSites)
 	}
 	if in.budgetHint != "" {
 		fitRequest.Addenda = append(fitRequest.Addenda, prompts.PromptAddendum{ID: "budget_status", Text: in.budgetHint})
@@ -123,8 +128,8 @@ func buildTurnSystemPrompt(ctx context.Context, in turnPromptInput, flags *promp
 		if len(runCfg.TrustedPromptAddenda) != 0 {
 			return out, fmt.Errorf("prepared prompt cannot accept dynamic addenda")
 		}
-		if managedSites != "" {
-			out.PromptBuildResult, fitErr = prompts.FitSystemPromptToBudget(ctx, prompts.PromptFitRequest{Text: base, Tokens: baseTokens, Model: in.model, TokenBudget: flags.TokenBudget, Addenda: []prompts.PromptAddendum{{ID: "managed_websites", Text: security.IsolateExternalData(managedSites)}}}, logger)
+		if in.managedSites.Text != "" {
+			out.PromptBuildResult, fitErr = prompts.FitSystemPromptToBudget(ctx, prompts.PromptFitRequest{Text: base, Tokens: baseTokens, Model: in.model, TokenBudget: flags.TokenBudget, Addenda: []prompts.PromptAddendum{*in.managedSites}}, logger)
 		} else {
 			out.PromptBuildResult = prompts.PromptBuildResult{Text: base, Tokens: baseTokens, Revision: runCfg.PreparedPrompt.revision, InputChars: len(base), InputTokens: baseTokens}
 			if baseTokens > flags.TokenBudget {

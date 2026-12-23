@@ -382,7 +382,7 @@ func TestAskAuraGoBridgeUsesAgentLoopSystemPromptAndPreservesBridgeHistory(t *te
 	}
 }
 
-func newPromptPipelineTestRunConfig(t *testing.T, sessionID, messageSource string) (RunConfig, *mockChatClient, func()) {
+func newPromptPipelineTestRunConfig(t testing.TB, sessionID, messageSource string) (RunConfig, *mockChatClient, func()) {
 	t.Helper()
 	promptsDir, err := filepath.Abs("../../prompts")
 	if err != nil {

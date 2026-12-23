@@ -63,11 +63,25 @@ func TestHomepageReviewInventoryBoundsEscapedMetadata(t *testing.T) {
 		}
 	}
 	inventory := buildManagedSitesPromptContext(RunConfig{Config: cfg, HomepageRegistryDB: db})
-	if len(security.IsolateExternalData(inventory)) > 4000 || !strings.Contains(inventory, "total=8") || !strings.Contains(inventory, "get_site") {
+	if len(security.IsolateExternalData(inventory)) > 3500 || !strings.Contains(inventory, "total=8") || !strings.Contains(inventory, "get_site") {
 		t.Fatal("escaped metadata exceeded the bounded inventory index")
 	}
 	first, err := tools.GetProjectByDir(db, "site-0")
 	if err != nil || first.Name != name+"0" {
 		t.Fatal("prompt compaction modified the authoritative registry")
+	}
+	// Exercise the threshold at which the last row fits on its own but the
+	// complete escaped preview would overflow once its footer is appended.
+	for size := 1; size <= 31; size++ {
+		if _, err := db.Exec("UPDATE homepage_projects SET name=? || id", strings.Repeat("<&", size)); err != nil {
+			t.Fatal(err)
+		}
+		preview := buildManagedSitesPromptContext(RunConfig{Config: cfg, HomepageRegistryDB: db})
+		if n := len(security.IsolateExternalData(preview)); n > 3500 || !strings.HasSuffix(preview, "before editing.") {
+			t.Fatalf("name length %d: incomplete or oversized preview (%d bytes)", size, n)
+		}
+		if omitted := 8 - strings.Count(preview, "- id="); omitted > 0 && !strings.Contains(preview, fmt.Sprintf("...and %d more", omitted)) {
+			t.Fatalf("name length %d: missing omitted count %d", size, omitted)
+		}
 	}
 }
