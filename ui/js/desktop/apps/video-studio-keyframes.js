@@ -75,6 +75,7 @@
         // data-kf-path may hold several paths joined by spaces (a colour wheel's x and y): they act together.
         const found = visualSelection(s), path = button.dataset.kfPath, action = button.dataset.kfAction, paths = path.split(' ');
         if (!found || button.disabled) return true;
+        if (path.startsWith('effects.+')) { animateNew(s, found.clip, paths, button); return true; }
         if (action === 'prev' || action === 'next') {
             const frame = K().neighbor(found.clip, paths, s.frame, action === 'prev' ? -1 : 1);
             if (frame != null) P.seekTo(s, frame);
@@ -87,6 +88,21 @@
         else return false;
         refocus(s, path, action);
         return true;
+    }
+    // The first keyframe of an effect the clip does not have yet ("effects.+color.exposure", the Colour tab): the effect
+    // and the animation are one undo step.
+    function animateNew(s, clip, paths, button) {
+        const [, id] = /^effects\.\+([a-z_]+)\./.exec(paths[0]) || [], entry = button.closest('[data-fx-entry]');
+        const real = index => paths.map(path => path.replace('+' + id, String(index)));
+        const ok = P.applyEdit(s, 'animate', project => {
+            const index = window.VideoStudioInspectorEffects.ensureEntry(project, clip.id, id);
+            if (typeof index !== 'number') return index;
+            for (const path of real(index)) { const result = K().setAnimated(project, clip.id, path, true, s.frame); if (result !== true) return result; }
+            return true;
+        });
+        if (!ok || !entry) return;
+        const now = T().clipFor(s.project, clip.id).clip.effects.findIndex(item => item.id === id);
+        refocus(s, real(now).join(' '), 'key');
     }
     // One stopwatch for several paths: they all start or all stop in one undo step (one path: applyAnimated).
     function applyAnimatedAll(s, clipId, paths, on) {
@@ -116,7 +132,7 @@
 
     // One keyframe button follows the playhead: enabled state, aria-pressed, label and the diamond's icon.
     function syncButton(s, view, button) {
-        const path = button.dataset.kfPath, action = button.dataset.kfAction, c = P.I().controlFor(view, path);
+        const path = button.dataset.kfPath, action = button.dataset.kfAction, c = P.I().controlOf(view, path);
         if (!c) return;
         const name = (button.parentElement && button.parentElement.getAttribute('aria-label')) || path;
         const text = (key, fallback) => tr(s, key, fallback).split('{{name}}').join(name);
@@ -147,7 +163,7 @@
             if (!input) return;
             input.disabled = view.locked || frozen(paths);
             input.title = frozen(paths) ? outside : '';
-            if (input._vsBefore || (input === active && input.type !== 'range')) return;
+            if (input._vsBefore || (input === active && input.type !== 'range' && (!P.keepsInspectorValue || P.keepsInspectorValue(s)))) return;
             input.value = String(value);
             if (text) P.updateOutput(input, text);
         };

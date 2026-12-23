@@ -85,7 +85,8 @@
         return v;
     }
     // Delegated handling on root for every [data-wheel]. handlers:
-    // - live(el, x, y) runs during a drag (pointer captured);
+    // - live(el, x, y) runs during a drag (pointer captured). The point moves by the way the pointer goes, from where it
+    //   was: a press alone changes nothing. Shift moves it a fifth as far.
     // - commit(el, cancelled) runs at its end;
     // - change(el, x, y) runs for keys and resets (double-click, Delete), one edit each.
     function wire(root, handlers, signal) {
@@ -97,14 +98,15 @@
             if (!usable(el) || event.button !== 0) return;
             event.preventDefault();
             el.focus({ preventScroll: true });
-            drag = { el, id: event.pointerId };
+            drag = { el, id: event.pointerId, x: Number(el.dataset.wheelX) || 0, y: Number(el.dataset.wheelY) || 0, at: event };
             try { el.setPointerCapture(event.pointerId); } catch (_) { /* synthetic or finished pointer */ }
-            const v = fromPointer(event.clientX, event.clientY, el.getBoundingClientRect());
-            handlers.live(el, v.x, v.y);
         }, { signal });
         root.addEventListener('pointermove', event => {
             if (!drag || event.pointerId !== drag.id) return;
-            const v = fromPointer(event.clientX, event.clientY, drag.el.getBoundingClientRect());
+            const rect = drag.el.getBoundingClientRect(), radius = Math.min(rect.width, rect.height) / 2 * DISC, pace = (event.shiftKey ? 0.2 : 1) / (radius || 1);
+            // The raw way counts on past the rim, so that the point comes back as soon as the pointer turns.
+            const v = clampDisc(drag.x + (event.clientX - drag.at.clientX) * pace, drag.y - (event.clientY - drag.at.clientY) * pace);
+            drag.x = v.x; drag.y = v.y; drag.at = event;
             handlers.live(drag.el, v.x, v.y);
         }, { signal });
         const end = event => {
