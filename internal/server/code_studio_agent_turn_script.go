@@ -131,10 +131,12 @@ done <"$to.repos"
 [ -e "$T/clean" ] || : >"$T/clean"
 
 # Everything else is copied. A command that writes into a file leaves nothing else of it.
-rank <"$to.state" | awk -v each="$3" -v files="$4" -v bytes="$5" '
+awk '
   FILENAME == ARGV[1] { sub(/^[^\t]*\t[^\t]*\t/, ""); clean[$0]; next }
-  /^[8aA]/ { size = $2; sub(/^[^|]*[|][^|]*[|]/, ""); if (($0 in clean) || size > each || total + size > bytes || ++count > files) next; total += size; print }
-' "$T/clean" - >"$T/copies"
+  /^[8aA]/ { path = $0; sub(/^[^|]*[|][^|]*[|]/, "", path); if (!(path in clean)) print }
+' "$T/clean" "$to.state" | rank | awk -v each="$3" -v files="$4" -v bytes="$5" '
+  { size = $2; if (size > each || total + size > bytes || ++count > files) next; total += size; sub(/^[^|]*[|][^|]*[|]/, ""); print }
+' >"$T/copies"
 mkdir "$T/keep" || exit 3
 zeros <"$T/copies" | T=$T xargs -0 sh -c '[ $# = 0 ] || tar -cf - "$@" | tar -xf - -C "$T/keep"' sh
 printf 'aurago-snapshot\n%s\n' "$T" || exit 3
@@ -158,12 +160,17 @@ names
 # Files that Git ignores by now still count. Where upper and lower case are the same, a file
 # with a new name also answers to its old one: the same inode gives that away.
 cat "$T/a.names" "$to.names" | state >"$to.all"
-awk '
-  pass == 1 { listed[$0]; next }
-  { path = $0; sub(/^[^|]*[|][^|]*[|]/, "", path); split($0, part, "|"); split(part[1], f, " "); key = f[3] tolower(path) }
-  pass == 2 { if (path in listed) names[key]; next }
-  /^4/ || (path in listed) || !(key in names)
-' pass=1 "$to.names" pass=2 "$to.all" pass=3 "$to.all" >"$to.state"
+sort "$to.names" >"$T/sorted"
+if [ -z "$(sort "$T/a.names" | comm -23 - "$T/sorted" | head -n 1)" ]; then
+  mv "$to.all" "$to.state"
+else
+  awk '
+    pass == 1 { listed[$0]; next }
+    { path = $0; sub(/^[^|]*[|][^|]*[|]/, "", path); split($0, part, "|"); split(part[1], f, " "); key = f[3] tolower(path) }
+    pass == 2 { if (path in listed) names[key]; next }
+    /^4/ || (path in listed) || !(key in names)
+  ' pass=1 "$to.names" pass=2 "$to.all" pass=3 "$to.all" >"$to.state"
+fi
 comm -23 "$T/a.state" "$to.state" >"$T/gone.all"
 comm -13 "$T/a.state" "$to.state" >"$T/come.all"
 
