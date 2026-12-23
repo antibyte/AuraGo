@@ -345,13 +345,30 @@ Details: the [Retro-Net deep dive](../../retro-net.md) and [chapter 8](08-integr
 
 **Quick Connect** opens SSH terminals, VNC and RDP desktops and serial consoles in one window; a Files tab handles file transfer. The sidebar lists your devices and serial profiles; the main area shows the session.
 
-- **Add a server:** click **+** in the sidebar header, or choose **File → Add Server**.
-- **Find and connect:** press `/` to move to the search field. Arrow Down moves into the list, the arrow keys select a row, and Home and End jump to the first and last row. Enter in the search field connects the first matching device, and Enter on a selected row connects that device. While another session is running, Quick Connect asks before ending it; choosing the device of the running session just brings that session back. Escape clears a non-empty search field and closes dialogs.
-- **Status bar:** under the session it shows the connection state, the protocol, the target (for example `user@host:22`), the session time once online and, for SSH, the terminal size.
+- **Add a server:** click **+** in the sidebar header, or choose **File → Add Server**. Errors appear at the field that needs fixing; the port must be from 1 to 65535.
+- **Find and connect:** press `/` to move to the search field; if the device list is hidden, `/` shows it first. Arrow Down moves into the list, the arrow keys select a row, and Home and End jump to the first and last row. Enter in the search field connects the first matching device, and Enter on a selected row connects that device. While another session is running, Quick Connect asks before ending it; choosing the device of the running session just brings that session back. Escape clears a non-empty search field and closes dialogs.
+- **Status bar:** under the session it shows the connection state, the protocol, the target (for example `user@host:22`), the session time once connected and, for SSH, the terminal size. The state reads **Ready**, **Connecting**, **Connected**, **Disconnected** or **Error** for every protocol.
+- **Device list and session:** up to 600 pixels of window width (phones and narrow windows), the device list and the session take turns. Clicking a device shows its session. The **Devices** button in the status bar switches between them. In wider windows it shows or hides the list, and Quick Connect remembers your choice. **Ctrl+Shift+L** does the same.
+- **Disconnect:** **Disconnect** ends SSH, VNC, RDP and serial connections, also while they are still connecting. The last output stays readable. Quick Connect then offers **Reconnect**, and after a refused sign-in also **Edit**.
+- **Terminal (SSH and serial):** right-click the terminal, or use the **Terminal menu** button above it, to open a menu with Copy, Paste, Select All, Find in terminal, text size and Disconnect. These keys work in the terminal:
+
+| Key | Action |
+| --- | --- |
+| Ctrl+Shift+C / Ctrl+Shift+V | Copy / paste |
+| Ctrl+C | Copies when text is selected and clears the selection. Without a selection, Ctrl+C sends the interrupt to the program as usual. |
+| Ctrl+Shift+F | Find in terminal |
+| Ctrl+Plus, Ctrl+Minus, Ctrl+0 | Larger text, smaller text, default size |
+| Ctrl+Shift+L | Show or hide the device list |
+| Ctrl+Shift+E | Open the Files tab |
+| F5, Ctrl+N | Belong to the program in the terminal, for example `mc` or `htop`. |
+
+In the find bar, **Enter** goes to the next older match and **Shift+Enter** to the newer one. **Escape** closes the bar and returns the focus to the terminal. The text size applies to SSH and serial terminals and is kept in this browser. On a Mac, **Cmd+C** and **Cmd+V** work as in other apps, **Cmd+F** opens the find bar, and **Cmd** with **+**, **-** or **0** changes the text size.
+
 - **Phosphor switch:** the button at the right end of the status bar cycles **Auto → Green → Amber → Ice**. Auto takes the accent colour of the desktop theme; Green, Amber and Ice stay the same in every theme. The choice is saved in this browser, and open terminals change at once.
 - **Files tab:** for SSH devices two toolbar buttons switch between the home folder and the whole file system; RDP devices stay with the home folder or share. The system folders `/etc`, `/root`, `/proc`, `/sys`, `/dev`, `/run` and `/var/run` are blocked unless they lie inside your home folder. The tab remembers the last folder per device for as long as the window is open. When a file already exists, Quick Connect asks before overwriting it, once for all files of an upload (with an **Only new files** choice). Uploads run one after another with a progress bar and keep going when you switch tabs or connect another device; each row can be cancelled. Closing the window while files are on their way asks first. A file can be at most 50 MiB, and folders cannot be uploaded or copied.
 - **Install Remote Control…:** right-click an SSH device to install AuraGo Remote on it, or update an existing installation. The dialog checks the device over SSH first and shows its system, rights and server address. Details: [Remote Control, Install from Quick Connect](../../remote-control.md#install-from-quick-connect).
 - **Connection target:** a device's own IP address or host name always wins. The host stored in a linked credential is used only when the device has no address, and the device name when neither is set, so several servers can share one credential.
+- **Sign-in in the terminal:** an SSH device needs no stored password. If none is stored, if the server refuses the stored password or key, or if it asks for a further step such as a one-time code, the terminal asks you. Your input applies to this connection only and is not saved. The Files tab and the Remote Control installation need a stored password or key and cannot answer a one-time code.
 - **Credentials:** a VNC credential needs no user name. SSH accepts passwords and private keys without a passphrase; a passphrase-protected or PuTTY key is rejected and never sent to the server as a password.
 - **Session limits:** an SSH terminal is closed after `virtual_desktop.remote_idle_timeout_minutes` (default 5) with neither terminal output nor input, so running output such as `tail -f` keeps it open, and after `virtual_desktop.remote_max_session_minutes` (default 60). The server reports the reason before it closes the session.
 

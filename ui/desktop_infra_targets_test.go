@@ -45,11 +45,11 @@ func TestDesktopInfraQuickConnectTargetBrowser(t *testing.T) {
 			send(value){this.sent.push(value);}
 			close(){this.closeCalls++;this.readyState=WebSocket.CLOSED;if(this.onclose)this.onclose();}
 		};
-		window.Terminal=class {constructor(){this.cols=80;this.rows=24;this.handlers={};this.disposed=0;}loadAddon(){}open(){}onData(fn){this.handlers.data=fn;}onResize(fn){this.handlers.resize=fn;}write(){}dispose(){this.disposed++;}};
+		window.Terminal=class {constructor(){this.cols=80;this.rows=24;this.options={};this.handlers={};this.disposed=0;}attachCustomKeyEventHandler(){}hasSelection(){return false;}loadAddon(){}open(){}onData(fn){this.handlers.data=fn;}onResize(fn){this.handlers.resize=fn;}write(){}dispose(){this.disposed++;}};
 		window.FitAddon={FitAddon:class {fit(){}}};
 		window.serialHarnesses=[];
 		const original=window.QuickConnectSerial;
-		window.QuickConnectSerial={...original,create(options){const harness={options,disconnectReasons:[],disposeCalls:0};serialHarnesses.push(harness);return {render(){},async disconnect(reason){harness.disconnectReasons.push(reason);return true;},dispose(){harness.disposeCalls++;}};}};
+		window.QuickConnectSerial={...original,create(options){const harness={options,disconnectReasons:[],disposeCalls:0};serialHarnesses.push(harness);return {render(){},markProfiles(){},fit(){},async disconnect(reason){harness.disconnectReasons.push(reason);return true;},dispose(){harness.disposeCalls++;}};}};
 	}`)
 
 	// Untargeted launches continue to create independent Quick Connect windows.

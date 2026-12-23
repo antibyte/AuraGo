@@ -55,8 +55,10 @@ only checks that the server confirms an X.224 connection. It does not attempt a
 login.
 
 Select the device and start the RDP connection. The browser loads the client,
-opens a WebSocket to `/api/desktop/rdp` and shows the sign-in state. If a
-password is not available, Quick Connect asks for it in a dialog.
+opens a WebSocket to `/api/desktop/rdp` and shows the status: **Ready**,
+**Connecting**, **Connected**, **Disconnected** or **Error**, the same words as for
+SSH and serial. If a password is not available, Quick Connect asks for it in a dialog.
+The typed password is used for this connection only and is not saved.
 
 ### Toolbar
 
@@ -65,6 +67,8 @@ password is not available, Quick Connect asks for it in a dialog.
 - **Ctrl+Alt+Del** sends the secure attention sequence to the remote machine.
 - **Win** sends the Windows key.
 - **Reconnect** starts a new session with the same device.
+- **Disconnect** in the tab bar ends the session, also while it is still
+  connecting. The end screen then offers **Reconnect**.
 
 The remote desktop resizes to the window (display control), so the session
 follows the size of the Quick Connect window.

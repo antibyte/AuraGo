@@ -3550,12 +3550,12 @@ buttons and menu popovers remain excluded from those gestures.
   payload bytes never reach logs, persistence or an LLM. See
   `documentation/quick-connect-serial.md` and `internal/desktop/AGENTS.md`.
 - Quick Connect has one active connection per window. Serial, SSH and VNC switches
-  invalidate old callbacks before cleanup; the Files tab remains SSH-only. Cancel
+  invalidate old callbacks before cleanup; the Files tab serves SSH and RDP devices. Cancel
   pending device choices and close late opens after policy/auth/window disposal.
   Browser serial requires a trusted user gesture and always uses the browser's
   picker. No automatic reconnect. Embedded apps deny `serial` in their frame policy.
 - Quick Connect requests `devices?quick_connect=1` and lists only explicit
-  `ssh`/`vnc` entries with the server's `quick_connect: true` eligibility flag;
+  `ssh`/`vnc`/`rdp` entries with the server's `quick_connect: true` eligibility flag;
   device types and stored protocol flags alone never prove remote access.
   Unconfigured legacy discovery rows need a protocol greeting; configured offline
   connections remain listed. An explicit `device_id` launch may retain an
@@ -3629,6 +3629,32 @@ buttons and menu popovers remain excluded from those gestures.
   (kept for re-renders when localStorage is blocked) and a dialog id counter. The
   launchpad file is on the line-budget list (`ui/desktop_js_line_budget_test.go`),
   so pure helpers belong in the console module.
+- Quick Connect module roles (all bundled inside the Desktop shell IIFE):
+  - `quickconnect-console.js` also owns the device list visibility (`createListView`),
+    the end screen (`endScreen`), notices (`createNotifier`, role `status`, closed by a
+    click) and the field errors of the server dialog (`aria-invalid`, focus on the
+    first invalid field). The stylesheet alone decides the stacked layout through
+    `--qc-layout` on `.vd-quick-connect`; the scripts read that value and never a width.
+    The number 600 lives only in the stylesheet. In the stacked layout the covered
+    session is `inert` and keeps its size.
+  - `quickconnect-login.js` (`QuickConnectLogin`, after the console) owns the sign-in
+    dialog (`prompt`), turns an `auth_prompt` message into it (`answerServer`) and maps
+    SSH error and end codes to text (`errorText`). `QuickConnectRDP.promptPassword` is a
+    thin call of `prompt`. Server texts (name, instruction, prompt labels) go through
+    `cleanTerminalText` and are set as text in their own elements under a label that
+    names the remote side; AuraGo's own sentence is a separate element. Answers live
+    only in the inputs and the returned array.
+  - `quickconnect-terminal.js` (`QuickConnectTerminal.attach`) owns the context menu,
+    the find bar, the keys, the clipboard and the text size of the SSH and serial
+    terminals. Ctrl+C interrupts unless text is selected; F5 and Ctrl+N are never
+    taken, they belong to the remote program. `dispose` removes every listener and
+    element; the owner disposes xterm.
+  - The serial modules (`quickconnect-serial*.js`) never name the other Quick Connect
+    modules. They take optional hooks from the launchpad: `isViewShown()` and
+    `onTerminal(term, mount)`, which returns the dispose function of the terminal
+    module.
+  - Server text (device, SSH and RDP messages) is shown as text only, never as markup,
+    and the server's detail stays a separate dim line (`desktop.qc_error_detail`).
 - Quick Connect session status has one writer: `setSessionStatus({ state,
   protocol, deviceId, target, name })` in `renderQuickConnect`. Never write the
   status bar, `.vd-qc-session-name` or a row's `.active`/`data-conn` anywhere else.
@@ -3648,7 +3674,7 @@ buttons and menu popovers remain excluded from those gestures.
   the state (`disconnected` shows as `idle`). All other rows are `data-conn="idle"`.
 - Quick Connect keyboard model: `wireKeyboard` on the app root maps `/` to the
   search field unless focus is in an input, textarea, select or contenteditable
-  (xterm's helper textarea counts). In the search field ArrowDown focuses the first
+  (xterm's helper textarea counts). A hidden device list is shown first (`revealList`). In the search field ArrowDown focuses the first
   visible row (first serial profile under the serial filter), Enter connects the
   first device row and Escape clears a non-empty query. Rows move with arrows, Home
   and End; ArrowUp on the first row returns to the search field. Tabs move with

@@ -110,7 +110,6 @@
                 case 'file_access_disabled':
                 case 'file_access_off': return t('desktop.qc_files_off');
                 case 'file_access_unavailable': return t('desktop.qc_files_unavailable');
-                case 'ssh_key_unusable': return t('desktop.qc_ssh_key_unusable');
                 case 'host_key_changed': return t('desktop.qc_files_host_key_changed');
                 case 'host_key_mismatch': return t('desktop.qc_files_host_key_mismatch');
                 case 'host_key_not_pending': return t('desktop.qc_files_host_key_not_pending');
@@ -128,7 +127,8 @@
                 case 'copy_directory_unsupported': return t('desktop.qc_sftp_err_copy_folder');
                 case 'upload_too_large': return t('desktop.qc_sftp_err_too_large');
                 default:
-                    return body.error || (err && err.message) || t('desktop.qc_sftp_error');
+                    // Sign-in and connection failures share their texts with the terminal.
+                    return QuickConnectLogin.errorText(codeOf(err), t) || body.error || (err && err.message) || t('desktop.qc_sftp_error');
             }
         }
 

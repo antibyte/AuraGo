@@ -507,7 +507,7 @@ func newQuickConnectShellPage(t *testing.T, browser *rod.Browser, theme string, 
 	t.Helper()
 	tokens := readDesktopAssetText(t, "css/tokens.css")
 	shellCSS := readDesktopAssetText(t, "css/desktop-shell.bundle.css")
-	quickConnectCSS := readDesktopAssetText(t, "css/desktop-app-quick-connect.css")
+	quickConnectCSS := readDesktopAssetText(t, "css/desktop-app-quick-connect.css") + "\n" + readDesktopAssetText(t, "css/desktop-app-quick-connect-session.css")
 	localeSource := readDesktopAssetText(t, "lang/desktop/en.json")
 	translations := map[string]string{}
 	if err := json.Unmarshal([]byte(localeSource), &translations); err != nil {
@@ -530,7 +530,7 @@ window.serialShell={ports:[],sockets:[],terminals:[],rfbs:[],requests:[],session
 Object.defineProperty(navigator,'serial',{configurable:true,value:{requestPort:()=>Promise.resolve(serialShell.makePort())}});
 window.api=async(url,options={})=>{serialShell.requests.push([url,options]);if(url==='/api/desktop/integrations/devices?quick_connect=1')return {devices:[{id:'ssh-lab',name:'SSH lab',type:'server',protocol:'ssh',quick_connect:true,ip_address:'192.0.2.10',port:22},{id:'vnc-lab',name:'VNC lab',type:'server',protocol:'vnc',quick_connect:true,ip_address:'192.0.2.11',port:5900}]};if(url==='/api/desktop/integrations/credentials')return [];if(url==='/api/desktop/settings')return {settings:{'quick_connect.serial_profiles':JSON.stringify({version:1,profiles:state.bootstrap.settings['quick_connect.serial_profiles']&&JSON.parse(state.bootstrap.settings['quick_connect.serial_profiles']).profiles})}};if(url==='/api/desktop/serial/ports')return {ports:[]};return {};};
 window.contentEl=id=>document.getElementById(id);window.wireContextMenuBoundary=()=>{};window.registerWindowCleanup=(_id,fn)=>{serialShell.cleanup=()=>{fn();serialShell.cleaned=true;};};window.setWindowMenus=()=>{};window.closeContextMenu=()=>{};window.showContextMenu=()=>{};window.showDesktopNotification=()=>{};window.ResizeObserver=class{observe(){}disconnect(){}};
-class ShellTerminal{constructor(){this.disposed=false;this.cols=80;this.rows=24;this.writes=[];serialShell.terminals.push(this);}loadAddon(addon){addon.term=this;}open(el){this.input=document.createElement('textarea');el.appendChild(this.input);}focus(){this.input?.focus();}onData(){return {dispose(){}};}onResize(handler){this.resized=handler;return {dispose(){}};}write(value){this.writes.push(typeof value==='string'?value:new TextDecoder().decode(value));}dispose(){this.disposed=true;}}class ShellFitAddon{fit(){const size=serialShell.fitSize,term=this.term;if(!size||!term||(term.cols===size.cols&&term.rows===size.rows))return;term.cols=size.cols;term.rows=size.rows;term.resized?.(size);}}window.Terminal=ShellTerminal;window.FitAddon={FitAddon:ShellFitAddon};
+window.SearchAddon={SearchAddon:class{onDidChangeResults(){return {dispose(){}};}dispose(){}}};class ShellTerminal{constructor(options){this.options={...options};this.disposed=false;this.cols=80;this.rows=24;this.writes=[];serialShell.terminals.push(this);}loadAddon(addon){addon.term=this;}open(el){this.input=document.createElement('textarea');el.appendChild(this.input);}focus(){this.input?.focus();}attachCustomKeyEventHandler(){}hasSelection(){return false;}onData(){return {dispose(){}};}onResize(handler){this.resized=handler;return {dispose(){}};}write(value){this.writes.push(typeof value==='string'?value:new TextDecoder().decode(value));}dispose(){this.disposed=true;}}class ShellFitAddon{fit(){const size=serialShell.fitSize,term=this.term;if(!size||!term||(term.cols===size.cols&&term.rows===size.rows))return;term.cols=size.cols;term.rows=size.rows;term.resized?.(size);}}window.Terminal=ShellTerminal;window.FitAddon={FitAddon:ShellFitAddon};
 class ShellSocket extends EventTarget{static OPEN=1;constructor(url){super();this.url=url;this.readyState=0;this.closeCount=0;this.sent=[];serialShell.sockets.push(this);}send(data){this.sent.push(data);}close(){if(this.readyState===3)return;this.readyState=3;this.closeCount++;this.onclose?.(new Event('close'));}}window.WebSocket=ShellSocket;
 window.RFB=class extends EventTarget{constructor(_el,url){super();this.url=url;this.disconnectCount=0;this.focusCount=0;serialShell.rfbs.push(this);}focus(){this.focusCount++;}disconnect(){this.disconnectCount++;this.dispatchEvent(new Event('disconnect'));}};
 </script></body></html>`)
@@ -543,6 +543,12 @@ window.RFB=class extends EventTarget{constructor(_el,url){super();this.url=url;t
 		t.Fatalf("load Quick Connect console module: %v", err)
 	}
 	for _, name := range []string{"sftp-navigator", "files", "upload-queue", "files-panel"} {
+		module := readDesktopAssetText(t, "js/desktop/apps/quickconnect-"+name+".js")
+		if err := page.AddScriptTag("", normalizeAssetText([]byte(module))); err != nil {
+			t.Fatalf("load Quick Connect %s module: %v", name, err)
+		}
+	}
+	for _, name := range []string{"login", "terminal"} {
 		module := readDesktopAssetText(t, "js/desktop/apps/quickconnect-"+name+".js")
 		if err := page.AddScriptTag("", normalizeAssetText([]byte(module))); err != nil {
 			t.Fatalf("load Quick Connect %s module: %v", name, err)

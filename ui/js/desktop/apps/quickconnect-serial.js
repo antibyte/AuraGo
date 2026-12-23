@@ -36,6 +36,8 @@
             const confirmSwitch = opts.confirmSwitch || (() => true);
             const onBlocked = opts.onBlocked || (() => {});
             const notify = opts.notify || (() => {});
+            // Whether the serial view is on screen; only then a card shows as open in the editor.
+            const isViewShown = opts.isViewShown || (() => true);
             const { queueBrowserControl, sendHostControl, closeHostSocket, closePort } = QuickConnectSerialTransport.create({ Socket, ownerWindow });
             let profiles = [];
             let selectedId = '';
@@ -64,6 +66,7 @@
             let authEnded = false;
             let terminal = null;
             let terminalInputDisposable = null;
+            let terminalHookDisposer = null;
             let terminalActivityListeners = null;
             let fitAddon = null;
             let resizeObserver = null;
@@ -119,7 +122,23 @@
                 return '';
             }
             function serialErrorText(code, fallback) { return tr(errorKey(code, fallback)); }
+            // A running or starting connection marks its card active; the profile in
+            // the editor gets the quieter mark while the view is on screen.
+            function markProfiles() {
+                if (!list) return;
+                const shown = isViewShown();
+                list.querySelectorAll('.vd-qc-serial-profile').forEach(card => {
+                    const select = card.querySelector('[data-serial-profile]');
+                    const running = !!connection && connection.profileId === select.dataset.serialProfile;
+                    const selected = shown && selectedId === select.dataset.serialProfile;
+                    card.classList.toggle('active', running);
+                    card.classList.toggle('selected', selected);
+                    card.dataset.state = running ? (connection.ready ? 'connected' : 'connecting') : 'idle';
+                    select.setAttribute('aria-pressed', selected ? 'true' : 'false');
+                });
+            }
             function setStatus(message, kind) {
+                markProfiles();
                 if (typeof opts.onStatus === 'function') {
                     const profile = connection && connection.profile || profiles.find(item => item.id === selectedId);
                     try { opts.onStatus(kind || 'ready', message || '', { profileId: profile && profile.id || '', profileName: profile && profile.name || '' }); } catch (_) {}
@@ -306,6 +325,7 @@
                 fitAddon = new FitAddonCtor.FitAddon();
                 terminal.loadAddon(fitAddon);
                 terminal.open(mount);
+                terminalHookDisposer = typeof opts.onTerminal === 'function' ? opts.onTerminal(terminal, mount) : null;
                 if (typeof terminal.onData === 'function') {
                     const inputTerminal = terminal;
                     const inputGeneration = displayGeneration;
@@ -343,6 +363,7 @@
             }
 
             function disposeTerminal() {
+                if (terminalHookDisposer) { try { terminalHookDisposer(); } catch (_) {} terminalHookDisposer = null; }
                 if (terminalInputDisposable) {
                     try { terminalInputDisposable.dispose(); } catch (_) {}
                     terminalInputDisposable = null;
@@ -371,12 +392,13 @@
                 if (!list) return;
                 const query = String(searchInput && searchInput.value || '').trim().toLowerCase();
                 const filtered = profiles.filter(profile => !query || `${profile.name} ${profile.source} ${profile.port}`.toLowerCase().includes(query));
-                list.innerHTML = profileListMarkup({ profiles: filtered, total: profiles.length, selectedId, loading, loadFailed, readonly: readonly(), isConnectable: profile => allowed(profile.source) && !readonly(), diagnose: sourceDiagnostic, tr });
+                list.innerHTML = profileListMarkup({ profiles: filtered, total: profiles.length, loading, loadFailed, readonly: readonly(), isConnectable: profile => allowed(profile.source) && !readonly(), diagnose: sourceDiagnostic, tr });
                 list.querySelector('[data-serial-retry]')?.addEventListener('click', () => { void loadProfiles(); });
                 list.querySelector('[data-serial-create]')?.addEventListener('click', () => { selectedId = ''; renderEditor(); });
                 list.querySelectorAll('[data-serial-profile]').forEach(button => button.addEventListener('click', () => { selectedId = button.dataset.serialProfile; renderList(); renderEditor(); }));
                 list.querySelectorAll('[data-serial-connect]').forEach(button => button.addEventListener('click', () => { void connectProfile(button.dataset.serialConnect); }));
                 list.querySelectorAll('[data-serial-delete]').forEach(button => button.addEventListener('click', () => { void deleteProfile(button.dataset.serialDelete); }));
+                markProfiles();
             }
 
             function renderEditor() {
@@ -986,6 +1008,7 @@
                 conn.closed = true;
                 clearSessionTimers(conn);
                 updateButtons();
+                markProfiles();
                 const stopGeneration = connectionGeneration;
                 conn.stopPromise = (async () => {
                     if (conn.source === 'host') await closeHostSocket(conn);
@@ -1061,6 +1084,8 @@
                 disconnect,
                 dispose,
                 refreshTheme,
+                markProfiles,
+                fit: fitTerminal,
                 get connected() { return !!connection; },
                 get active() { return connection ? { session: connection.generation, profileId: connection.profileId, profileName: connection.profile.name } : null; }
             };
