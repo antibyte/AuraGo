@@ -384,6 +384,7 @@
         ps.starting = true;
         ps.since = 0;
         ps.revising = body.mode === 'revise' ? body.scene_id : '';
+        openSide(s, false, false);
         render(s);
         let response;
         try {
@@ -732,6 +733,7 @@
         title: 'title', video_prompt: 'video_prompt', narration: 'narration.text', timing: 'use_seconds', keyframe: 'keyframe.source', image_prompt: 'keyframe.image_prompt', negative_prompt: 'negative_prompt',
         transition: 'transition.kind', style: 'style', characters: 'character.name', music: 'music.prompt', clip_audio: 'clip_audio', length: 'target_seconds'
     };
+    const FIELD_OF_CODE = { duration_unsupported: 'generate_seconds', blend_type_unknown: 'transition.type', blend_type_unavailable: 'transition.type', blend_overlap_invalid: 'transition.seconds', keyframe_asset_invalid: 'keyframe.asset_id' };
     function jump(s, target) {
         const ps = s.planState, shown = view(s), placed = B().placeIssues(shown), hit = target === 'first' ? placed.find(item => item.issue.blocking) || placed[0] : placed.find(item => item.key === target);
         const key = target === 'first' ? hit && hit.key : target;
@@ -739,7 +741,7 @@
         const cut = key.lastIndexOf(':'), id = key.slice(0, cut), slot = key.slice(cut + 1), scenes = shown.plan.scenes, field = own(FIELD_OF, slot) ? FIELD_OF[slot] : '';
         let query = '';
         if (id === 'plan') {
-            if (slot === 'general') query = shown.plan.scenes.length ? '[data-plan-field="idea"]' : '[data-plan-action="add-scene"]';
+            if (slot === 'general') query = hit && hit.issue.field === 'idea' ? '[data-plan-field="idea"]' : scenes.length ? '' : '[data-plan-action="add-scene"]';
             else {
                 const figure = /characters\[(\d+)\](?:\.(description))?/.exec((hit && hit.issue.field) || '');
                 showTab(s, 'style');
@@ -751,9 +753,9 @@
             if (at < 0) return;
             if (slot === 'image_prompt' || slot === 'negative_prompt') ps.folds.prompts = true;
             select(s, scenes[here].id);
-            const made = slot === 'timing' && hit && hit.issue.code === 'duration_unsupported' ? 'generate_seconds' : field;
-            query = row ? `${cardOf(id)} [data-plan-field="${field}"]` : made ? `[data-plan-side] [data-plan-field="${made}"][data-plan-scene="${CSS.escape(id)}"]` : `${cardOf(id)} [data-plan-select]`;
-            if (!row && made) openSide(s, true, false);
+            const of = name => `[data-plan-side] [data-plan-field="${name}"][data-plan-scene="${CSS.escape(id)}"]`, exact = hit && own(FIELD_OF_CODE, hit.issue.code) ? of(FIELD_OF_CODE[hit.issue.code]) : '';
+            query = row ? `${cardOf(id)} [data-plan-field="${field}"]` : !field ? `${cardOf(id)} [data-plan-select]` : exact && s.q(exact) ? exact : s.q(of(field)) ? of(field) : '[data-plan-side] .vs-plan-fixed';
+            if (!row && field) openSide(s, true, false);
         }
         const el = query && s.q(query), goal = el && el.type === 'range' ? el.parentElement.querySelector('output') : el;
         if (!goal) return;

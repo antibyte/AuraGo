@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/go-rod/rod/lib/input"
 )
 
 // Loader order (module-loader.js): the plan scripts sit between the phone part and the layout.
@@ -186,7 +188,7 @@ func TestDesktopVideoStudioPlanBrowser(t *testing.T) {
 	if got := page.MustEval(`()=>{const b=window.fixtureAgentBodies[0];return JSON.stringify([b.mode,b.idea,b.target_seconds,b.language,'replace' in b])}`).Str(); got != `["create","A fisherman heads out at dawn",30,"en",false]` {
 		t.Fatalf("create request body: %s", got)
 	}
-	waitForJSBool(t, page, `()=>!!document.querySelector('[data-plan-agent] [data-plan-action="stop"]')`)
+	waitForJSBool(t, page, `()=>!!document.querySelector('[data-plan-bar] [data-plan-action="stop"]')`)
 	waitForJSBool(t, page, `()=>!!document.querySelector('[data-plan-card="s3"]')`)
 	if got := page.MustEval(`()=>JSON.stringify(window.fixturePlanGets)`).Str(); !strings.Contains(got, `"\"p1\""`) {
 		t.Fatalf("the poll did not send If-None-Match: %s", got)
@@ -196,6 +198,9 @@ func TestDesktopVideoStudioPlanBrowser(t *testing.T) {
 	if want := `{"issue":true,"blocking":true,"total":"28.7 s of 30 s","chained":true,"stop":false}`; review != want {
 		t.Fatalf("review board: got %s, want %s", review, want)
 	}
+	// The count of the bottom bar leads to the field of the first problem.
+	page.MustElement(`[data-plan-blocking]`).MustClick()
+	waitForJSBool(t, page, `()=>document.activeElement===document.querySelector('[data-plan-card="s2"] [data-plan-field="video_prompt"]')`)
 
 	page.MustEval(`()=>{const input=document.querySelector('[data-plan-card="s1"] [data-plan-field="title"]');input.focus();input.value='Harbour at dawn';input.dispatchEvent(new Event('input',{bubbles:true}))}`)
 	waitForJSBool(t, page, `()=>window.fixturePlanPuts.length===1`)
@@ -208,15 +213,20 @@ func TestDesktopVideoStudioPlanBrowser(t *testing.T) {
 
 	page.MustSetViewport(390, 844, 1, false)
 	waitForJSBool(t, page, `()=>document.querySelector('.vs-app').getBoundingClientRect().width<=390`)
-	phone := page.MustEval(`()=>{const q=s=>document.querySelector(s),box=el=>el.getBoundingClientRect(),app=q('.vs-app'),scroll=q('.vs-plan-scroll'),area=box(scroll),cards=[...document.querySelectorAll('[data-plan-card]')].map(box),sw=box(q('[data-plan-switch]')),problems=[];
+	phone := page.MustEval(`()=>{const q=s=>document.querySelector(s),box=el=>el.getBoundingClientRect(),app=q('.vs-app'),scroll=q('.vs-plan-scroll'),area=box(scroll),cards=[...document.querySelectorAll('[data-plan-card]')].map(box),back=box(q('.vs-phone-back')),problems=[];
 		if(app.scrollWidth>app.clientWidth+1)problems.push('the app scrolls sideways');
 		if(scroll.scrollWidth>scroll.clientWidth+1)problems.push('the board scrolls sideways');
 		cards.forEach((r,i)=>{if(r.left<area.left-1||r.right>area.right+1)problems.push('card '+(i+1)+' is wider than the board');if(i&&r.top<cards[i-1].bottom)problems.push('card '+(i+1)+' is not below card '+i);});
-		if(sw.width===0||sw.left<0||sw.right>window.innerWidth+1)problems.push('the switch is off screen');
+		if(back.width===0||back.left<0||back.right>window.innerWidth+1)problems.push('the way back is off screen');
 		return problems.length?JSON.stringify({problems,area,scroll:[scroll.scrollWidth,scroll.clientWidth],app:[app.scrollWidth,app.clientWidth]}):'ok'}`).Str()
 	if phone != "ok" {
 		t.Fatalf("phone plan board: %s", phone)
 	}
+	// The scene panel is a sheet there: a picture opens it, Escape closes it.
+	page.MustElement(`[data-plan-card="s1"] [data-plan-select]`).MustClick()
+	waitForJSBool(t, page, `()=>getComputedStyle(document.querySelector('[data-plan-side]')).visibility==='visible'&&document.querySelector('[data-plan-main]').inert`)
+	page.Keyboard.MustType(input.Escape)
+	waitForJSBool(t, page, `()=>!document.querySelector('[data-plan-main]').inert&&getComputedStyle(document.querySelector('[data-plan-side]')).visibility==='hidden'`)
 
 	page.MustSetViewport(1280, 900, 1, false)
 	page.MustElement(`[data-plan-mode="edit"]`).MustClick()
@@ -246,11 +256,11 @@ func TestDesktopVideoStudioPlanReadonlyStop(t *testing.T) {
 	page.MustWaitLoad()
 	waitForJSBool(t, page, `()=>{const sw=document.querySelector('[data-plan-switch]');return !!sw&&!sw.hidden}`)
 	page.MustElement(`[data-plan-mode="plan"]`).MustClick()
-	waitForJSBool(t, page, `()=>!!document.querySelector('[data-plan-agent] [data-plan-action="stop"]:not([disabled])')`)
+	waitForJSBool(t, page, `()=>!!document.querySelector('[data-plan-bar] [data-plan-action="stop"]:not([disabled])')`)
 	if got := page.MustEval(`()=>document.querySelectorAll('[data-plan-board] [data-plan-action]').length`).Int(); got != 1 {
 		t.Fatalf("read-only planning board shows %d actions, want only Stop", got)
 	}
-	page.MustElement(`[data-plan-agent] [data-plan-action="stop"]`).MustClick()
+	page.MustElement(`[data-plan-bar] [data-plan-action="stop"]`).MustClick()
 	waitForJSBool(t, page, `()=>window.fixtureCalls.some(c=>c[0]==='POST'&&c[1].endsWith('/plan/agent/stop'))&&!document.querySelector('[data-plan-action="stop"]')`)
 	if errs := page.MustEval(`()=>JSON.stringify(window.fixtureErrors)`).Str(); errs != "[]" {
 		t.Fatalf("page errors: %s", errs)
@@ -276,7 +286,7 @@ func TestDesktopVideoStudioPlanFailedSaveBlocksStart(t *testing.T) {
 	page.MustElement(`[data-plan-start-form] button[type="submit"]`).MustClick()
 	waitForJSBool(t, page, `()=>window.fixturePlanPuts.length===2`)
 	time.Sleep(600 * time.Millisecond)
-	got := page.MustEval(`()=>JSON.stringify({agentPosts:window.fixtureAgentBodies.length,title:document.querySelector('[data-plan-card="s1"] [data-plan-field="title"]').value,locked:!!document.querySelector('[data-plan-agent] [data-plan-action="stop"]'),errors:window.fixtureErrors})`).Str()
+	got := page.MustEval(`()=>JSON.stringify({agentPosts:window.fixtureAgentBodies.length,title:document.querySelector('[data-plan-card="s1"] [data-plan-field="title"]').value,locked:!!document.querySelector('[data-plan-bar] [data-plan-action="stop"]'),errors:window.fixtureErrors})`).Str()
 	if want := `{"agentPosts":0,"title":"Unsaved title","locked":false,"errors":[]}`; got != want {
 		t.Fatalf("start after a failed save: got %s, want %s", got, want)
 	}
@@ -308,7 +318,7 @@ func TestDesktopVideoStudioPlanVoiceoverBrowser(t *testing.T) {
 	page.MustEval(`()=>{const input=document.querySelector('[data-plan-card="s2"] [data-plan-field="title"]');input.value='The boat leaves at sunrise';input.dispatchEvent(new Event('input',{bubbles:true}));window.fixtureFinishJobs=true}`)
 	waitForJSBool(t, page, `()=>!!document.querySelector('audio[data-plan-audio="s1"]')&&window.fixturePlan.scenes[1].title==='The boat leaves at sunrise'&&window.fixturePlan.scenes[0].narration.asset_id==='vo1'`)
 	got := page.MustEval(`()=>{const en=window.fixtureLocales,button=document.querySelector('[data-plan-voice="s1"] [data-plan-action="voice"]'),chip=document.querySelector('[data-plan-measured="s1"]');return JSON.stringify({again:!!button&&button.textContent.trim()===en['videoStudio.plan.voiceAgain'],measured:chip?chip.textContent.trim():'',title:document.querySelector('[data-plan-card="s2"] [data-plan-field="title"]').value,conflict:document.querySelector('.vs-app').textContent.includes(en['videoStudio.plan.changedElsewhere']),errors:window.fixtureErrors})}`).Str()
-	if want := `{"again":true,"measured":"2.4 s of 9.5 s","title":"The boat leaves at sunrise","conflict":false,"errors":[]}`; got != want {
+	if want := `{"again":true,"measured":"2.4 of 9.5 s","title":"The boat leaves at sunrise","conflict":false,"errors":[]}`; got != want {
 		t.Fatalf("voiced board: got %s, want %s", got, want)
 	}
 }

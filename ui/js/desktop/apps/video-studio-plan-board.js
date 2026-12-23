@@ -180,10 +180,10 @@
         const words = [scene.video_prompt, keyframe.image_prompt, scene.title].join(' '), found = LIGHT.find(item => item[0].test(words));
         return { url: '', source, light: found ? found.slice(1) : ['#22262d', '#3b414b', '#16181c'] };
     }
-    function pictureMarkup(s, view, index) {
+    function pictureMarkup(s, view, index, working) {
         const shot = pictureOf(s, view, index), joined = shot.source === 'chain' || shot.source === 'bridge', name = sourceName(s, shot.source, index);
         const tag = joined || !shot.url ? `<em class="vs-plan-tag" data-plan-source="${shot.source}">${joined ? '' : icon(SOURCE_ICONS[shot.source], 12)}<span>${shot.source === 'generated' ? label(s, 'plan.pictureLater', 'Image to come') : esc(s, name)}</span></em>` : '';
-        const busy = view.revising && view.plan.scenes[index].id === view.revising ? `<span class="vs-plan-busy">${icon('spinner', 18, 'vs-icon vs-spin')}</span>` : '';
+        const busy = working && view.revising && view.plan.scenes[index].id === view.revising ? `<span class="vs-plan-busy">${icon('spinner', 18, 'vs-icon vs-spin')}</span>` : '';
         if (shot.url) return `<img class="${shot.follows ? 'is-follow' : ''}" src="${esc(s, shot.url)}" alt="" draggable="false" loading="lazy" decoding="async">${tag}${busy}`;
         const [sky, glow, ground] = shot.light;
         return `<span class="vs-plan-light" style="background-image:linear-gradient(180deg, ${sky}, ${glow} 56%, ${ground} 80%)"></span>${tag}${busy}`;
@@ -228,14 +228,14 @@
     /* ---- the storyboard */
     function agentLine(s, view) {
         const model = view.modelName ? `<small>${esc(s, view.modelName)}</small>` : '';
-        if (view.phase === 'planning') return `<span>${icon('spinner', 14, 'vs-icon vs-spin')}${view.step === 'revise' ? label(s, 'plan.phase.revise', PHASES.revise) : label(s, 'plan.agentPlans', 'The agent is planning')}</span>${model}`;
+        if (view.phase === 'planning') return `<span>${label(s, 'plan.agentPlans', 'The agent is planning')}</span>${model}`;
         return `<span><i></i>${label(s, 'plan.agentReady', 'Agent ready')}</span>${model}`;
     }
     function head(s, view) {
         const settings = label(s, 'plan.planSettings', 'Style and sound');
         return `<header class="vs-plan-idea" data-k="idea"><strong>${label(s, 'plan.idea', 'Idea')}</strong>${cell(s, planAttrs('idea'), view.plan.idea, tr(s, 'plan.idea', 'Idea'), '', 4000, view.locked ? ' disabled' : '')}`
             + `<div class="vs-plan-agent" data-plan-agent role="status">${agentLine(s, view)}</div>`
-            + `<button type="button" class="vs-icon-button vs-plan-open" data-plan-tab="style" aria-label="${settings}" data-tip="${settings}">${icon('sliders', 18)}</button></header>`;
+            + `<button type="button" class="vs-icon-button vs-plan-open${styleWrong(view) ? ' is-wrong' : ''}" data-plan-tab="style" aria-label="${settings}" data-tip="${settings}">${icon('sliders', 18)}</button></header>`;
     }
     // What concerns the whole plan: how the last planning ended, the read-only state, problems that belong to no field.
     function notes(s, view) {
@@ -258,12 +258,12 @@
     function row(s, view, index) {
         const scenes = view.plan.scenes, scene = scenes[index], next = scenes[index + 1], id = esc(s, scene.id), dis = view.locked ? ' disabled' : '';
         const name = esc(s, sceneName(s, index)), at = (key, fallback) => fill(tr(s, key, fallback), { number: index + 1 });
-        const mine = view.placed.filter(item => item.row === index), links = mine.filter(item => !ROW_SLOTS.includes(item.slot)), wrong = name => mine.some(item => item.slot === name) ? ' is-wrong' : '';
+        const mine = view.placed.filter(item => item.row === index), links = mine.filter(item => !ROW_SLOTS.includes(item.slot)), wrong = name => mine.some(item => item.slot === name && item.issue.blocking) ? ' is-wrong' : '';
         const generate = Number(scene.generate_seconds) || 0, narrated = view.availability.tts || trimmed(scene.narration.text);
         const cut = next ? `${icon(KIND_ICONS[kindOf(next)] || 'transition', 14)}<span>${esc(s, cutName(s, next))}</span>` : '', cutLabel = label(s, 'plan.nextTransition', 'Transition to the next scene');
         return `<li class="vs-scene${view.scene === scene.id ? ' is-selected' : ''}" data-plan-card="${id}" data-k="${id}" aria-label="${name}">`
             + `<div class="vs-scene-no"><b>${index + 1}</b>${view.locked || scenes.length < 2 ? '' : `<button type="button" class="vs-scene-grip" data-plan-grip="${id}" aria-label="${esc(s, at('plan.moveScene', 'Move scene {{number}}'))}" data-tip="${label(s, 'plan.dragScene', 'Drag to change the order')}" data-keys="\u2191 \u2193">${icon('grip', 16)}</button>`}</div>`
-            + `<button type="button" class="vs-scene-pic${wrong('keyframe')}${wrong('image_prompt')}" data-plan-select="${id}" aria-pressed="${view.scene === scene.id}" aria-label="${esc(s, at('plan.selectScene', 'Select scene {{number}}'))}">${pictureMarkup(s, view, index)}<b class="vs-scene-badge" aria-hidden="true">${index + 1}</b></button>`
+            + `<button type="button" class="vs-scene-pic${wrong('keyframe')}${wrong('image_prompt')}" data-plan-select="${id}" aria-pressed="${view.scene === scene.id}" aria-label="${esc(s, at('plan.selectScene', 'Select scene {{number}}'))}">${pictureMarkup(s, view, index, true)}<b class="vs-scene-badge" aria-hidden="true">${index + 1}</b></button>`
             + (next ? (view.locked ? `<span class="vs-scene-cut${wrong('transition')}" data-k="cut">${cut}</span>` : `<button type="button" class="vs-scene-cut${wrong('transition')}" data-k="cut" data-plan-cut="${esc(s, next.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${cutLabel}: ${esc(s, cutName(s, next))}" data-tip="${cutLabel}">${cut}</button>`) : '')
             + `<div class="vs-scene-action"><input type="text" ${sceneAttrs(s, scene.id, 'title')} maxlength="120" value="${esc(s, scene.title || '')}" placeholder="${label(s, 'plan.title', 'Title')}" aria-label="${label(s, 'plan.title', 'Title')}"${dis}>${slot(s, view, scene.id + ':title')}`
             + cell(s, sceneAttrs(s, scene.id, 'video_prompt'), scene.video_prompt, tr(s, 'plan.videoPrompt', 'Video prompt'), view.phase === 'planning' ? '' : tr(s, 'plan.promptHint', 'What is to be seen'), view.maxPrompt, dis) + slot(s, view, scene.id + ':video_prompt') + '</div>'
@@ -290,10 +290,11 @@
     }
     function facts(s, view) {
         const plan = view.plan, blocking = (view.issues || []).filter(issue => issue.blocking).length, off = view.placed.some(item => item.key === 'plan:length');
+        if (view.phase === 'planning' && !plan.scenes.length) return `<span data-plan-total>${label(s, 'plan.target', 'Target length')} <b>${esc(s, secondsLabel(s, plan.target_seconds))}</b></span>`;
         const total = esc(s, tr(s, 'plan.total', '{{total}} s of {{target}} s')).replace(/\{\{total\}\}(\s*s\b)?/, (all, unit) => `<b>${esc(s, num(view.total))}${unit || ''}</b>`).replace('{{target}}', esc(s, num(plan.target_seconds)));
         const count = P.trCount(s, 'plan.scenes', plan.scenes.length, '1 scene', '{{count}} scenes'), saved = view.saving ? tr(s, 'saving', 'Saving…') : '';
         const hints = (view.issues || []).length - blocking, problems = blocking ? `<button type="button" class="is-blocking" data-plan-blocking data-plan-jump="first" data-tip="${label(s, 'plan.firstProblem', 'Go to the first problem')}">${icon('alert', 14)}${esc(s, P.trCount(s, 'plan.blocking', blocking, '1 problem to fix', '{{count}} problems to fix'))}</button>` : hints ? `<button type="button" data-plan-jump="first" data-tip="${label(s, 'plan.firstHint', 'Go to the first note')}">${icon('info', 14)}${esc(s, P.trCount(s, 'plan.hints', hints, '1 note', '{{count}} notes'))}</button>` : `<em class="is-ok" data-plan-blocking>${icon('check', 14)}${label(s, 'plan.noBlocking', 'No problems')}</em>`;
-        return `<span class="vs-plan-sum${off ? ' is-off' : ''}"><span data-plan-total>${total}</span>, <span data-plan-count>${esc(s, count)}</span></span>${view.phase === 'planning' ? '' : problems}<span class="vs-plan-saved" data-plan-save>${esc(s, saved)}</span>`;
+        return `<span class="vs-plan-sum${off ? ' is-off' : ''}"><span data-plan-total>${total}</span><span class="vs-plan-count">, <span data-plan-count>${esc(s, count)}</span></span></span>${view.phase === 'planning' ? '' : problems}<span class="vs-plan-saved" data-plan-save>${esc(s, saved)}</span>`;
     }
     function bar(s, view) {
         const locked = view.locked, both = (key, fallback) => { const text = label(s, key, fallback); return `aria-label="${text}" data-tip="${text}"`; };
@@ -342,19 +343,20 @@
         if (!scene) return `<div class="vs-plan-shot is-ghost"></div>${[70, 46, 58].map(width => `<i class="vs-plan-ghost" style="width:${width}%"></i>`).join('')}`;
         const id = scene.id, generate = Number(scene.generate_seconds) || 0, keyframe = scene.keyframe || {}, joined = index > 0 && ['continue', 'bridge'].includes(kindOf(scene));
         const durations = !generate || view.durations.includes(generate) ? view.durations : view.durations.concat(generate).sort((a, b) => a - b);
-        const withImage = !(joined && kindOf(scene) === 'continue') && (kindOf(scene) === 'bridge' && index > 0 || keyframe.source === 'generated' || trimmed(keyframe.image_prompt) && !joined && keyframe.source !== 'library');
+        const wrong = view.placed.some(item => item.key === id + ':image_prompt');
+        const withImage = wrong || !(joined && kindOf(scene) === 'continue') && (kindOf(scene) === 'bridge' && index > 0 || keyframe.source === 'generated' || trimmed(keyframe.image_prompt) && !joined && keyframe.source !== 'library');
         const open = !!view.folds.prompts, fold = withImage ? label(s, 'plan.prompts', 'Image and negative prompt') : label(s, 'plan.negativePrompt', 'Negative prompt');
-        const made = durations.length > 1 || view.locked ? `<select ${sceneAttrs(s, id, 'generate_seconds')} aria-label="${label(s, 'plan.generateSeconds', 'Generate')}"${dis}>${generate ? '' : option(s, '', '–', true, true)}${durations.map(value => option(s, value, secondsLabel(s, value), value === generate)).join('')}</select>`
+        const made = durations.length > 1 ? `<select ${sceneAttrs(s, id, 'generate_seconds')} aria-label="${label(s, 'plan.generateSeconds', 'Generate')}"${dis}>${generate ? '' : option(s, '', '–', true, true)}${durations.map(value => option(s, value, secondsLabel(s, value), value === generate)).join('')}</select>`
             : `<span class="vs-plan-only">${esc(s, secondsLabel(s, generate, 1))}</span>`;
         const act = (action, name, glyph, off) => press(s, action, id, name, icon(glyph, 18), '', ` data-k="${action}"${off ? ' disabled' : ''}`);
         const actions = view.locked ? '' : `<div class="vs-actions-list vs-plan-actions" data-k="actions">${act('revise', label(s, 'plan.reviseAction', 'Let the agent revise the scene …'), 'ai')}${act('add-after', label(s, 'plan.insertAfter', 'Insert a scene after this one'), 'plus', scenes.length >= MAX_SCENES)}${act('up', label(s, 'plan.moveUp', 'Move up'), 'up', !index)}${act('down', label(s, 'plan.moveDown', 'Move down'), 'down', index === scenes.length - 1)}${act('remove', label(s, 'plan.removeScene', 'Remove scene'), 'trash')}</div>`;
+        const prompts = (withImage ? area(s, sceneAttrs(s, id, 'keyframe.image_prompt'), tr(s, 'plan.imagePrompt', 'Image prompt'), keyframe.image_prompt, 4, view.maxPrompt, '', dis) + slot(s, view, id + ':image_prompt') : '')
+            + (view.locked && !trimmed(scene.negative_prompt) ? '' : area(s, sceneAttrs(s, id, 'negative_prompt'), tr(s, 'plan.negativePrompt', 'Negative prompt'), scene.negative_prompt, 2, view.maxPrompt, view.locked ? '' : tr(s, 'plan.negativeHint', 'What must not be seen'), dis) + slot(s, view, id + ':negative_prompt'));
         return `<div class="vs-plan-shot" data-k="shot">${pictureMarkup(s, view, index)}</div><div class="vs-plan-lines" data-k="lines">`
             + startImage(s, view, index, dis) + slot(s, view, id + ':keyframe')
             + line(label(s, 'plan.use', 'Use'), seconds(s, sceneAttrs(s, id, 'use_seconds', 'side:'), tr(s, 'plan.useLength', 'Used length'), scene.use_seconds, { min: 0.5, max: generate || 10, step: 0.1, def: generate }, dis), 'vs-row')
             + line(label(s, 'plan.generateSeconds', 'Generate'), made) + slot(s, view, id + ':timing') + transition(s, view, scenes[index + 1], dis) + '</div>'
-            + `<section class="vs-insp-section vs-plan-fold" data-k="prompts"><h3><button type="button" class="vs-section-toggle" data-plan-fold="prompts" aria-expanded="${open}">${icon('chevronRight', 16)}<span>${fold}</span></button></h3><div class="vs-section-body"${open ? '' : ' hidden'}>`
-            + (withImage ? area(s, sceneAttrs(s, id, 'keyframe.image_prompt'), tr(s, 'plan.imagePrompt', 'Image prompt'), keyframe.image_prompt, 4, view.maxPrompt, '', dis) + slot(s, view, id + ':image_prompt') : '')
-            + area(s, sceneAttrs(s, id, 'negative_prompt'), tr(s, 'plan.negativePrompt', 'Negative prompt'), scene.negative_prompt, 2, view.maxPrompt, view.locked ? '' : tr(s, 'plan.negativeHint', 'What must not be seen'), dis) + slot(s, view, id + ':negative_prompt') + '</div></section>' + actions;
+            + (!prompts ? '' : `<section class="vs-insp-section vs-plan-fold" data-k="prompts"><h3><button type="button" class="vs-section-toggle" data-plan-fold="prompts" aria-expanded="${open}">${icon('chevronRight', 16)}<span>${fold}</span></button></h3><div class="vs-section-body"${open ? '' : ' hidden'}>${prompts}</div></section>`) + actions;
     }
     // Narration voice (plan.audio.voice): the active provider's voices, or its configured voice as text.
     function voiceLine(s, view, dis) {
@@ -384,10 +386,12 @@
             + `<div class="vs-plan-lines" data-k="sound">${voiceLine(s, view, dis)}${line(clipName, `<div class="vs-segmented" role="radiogroup" aria-label="${clipName}">${segments}</div>`)}${slot(s, view, 'plan:clip_audio')}`
             + `${line(label(s, 'plan.target', 'Target length'), seconds(s, planAttrs('target_seconds'), tr(s, 'plan.target', 'Target length'), plan.target_seconds, { min: 5, max: 120, step: 1 }, dis), 'vs-row')}</div>`;
     }
+    // A problem behind the second tab marks the tab, and in a narrow window the button that opens it.
+    const styleWrong = view => view.placed.some(item => item.issue.blocking && item.key.startsWith('plan:') && item.key !== 'plan:general' && item.key !== 'plan:length');
     function side(s, view) {
-        const index = view.plan.scenes.findIndex(scene => scene.id === view.scene), tabs = [['scene', esc(s, sceneName(s, Math.max(0, index)))], ['style', label(s, 'plan.planSettings', 'Style and sound')]], base = 'vs-plan-' + esc(s, s.id);
+        const index = view.plan.scenes.findIndex(scene => scene.id === view.scene), tabs = [['scene', esc(s, sceneName(s, Math.max(0, index)))], ['style', label(s, 'plan.planSettings', 'Style and sound')]], base = 'vs-plan-' + esc(s, s.id), wrong = styleWrong(view);
         return `<button type="button" class="vs-plan-scrim" data-plan-close data-k="scrim" tabindex="-1" aria-label="${label(s, 'close', 'Close')}"></button><aside class="vs-plan-side" data-plan-side data-k="side" aria-label="${label(s, 'plan.sidePanel', 'Scene and style')}">`
-            + `<div class="vs-plan-tabs"><div class="vs-text-tabs" role="tablist">${tabs.map(([id, name]) => `<button type="button" role="tab" id="${base}-tab-${id}" data-plan-tab="${id}" aria-controls="${base}-${id}" aria-selected="${view.tab === id}" tabindex="${view.tab === id ? 0 : -1}">${name}</button>`).join('')}</div><button type="button" class="vs-icon-button vs-plan-shut" data-plan-close aria-label="${label(s, 'close', 'Close')}" data-tip="${label(s, 'close', 'Close')}">${icon('close', 18)}</button></div>`
+            + `<div class="vs-plan-tabs"><div class="vs-text-tabs" role="tablist">${tabs.map(([id, name]) => `<button type="button" role="tab" id="${base}-tab-${id}" data-plan-tab="${id}" aria-controls="${base}-${id}" aria-selected="${view.tab === id}" tabindex="${view.tab === id ? 0 : -1}">${name}${id === 'style' && wrong ? icon('alert', 14) : ''}</button>`).join('')}</div><button type="button" class="vs-icon-button vs-plan-shut" data-plan-close aria-label="${label(s, 'close', 'Close')}" data-tip="${label(s, 'close', 'Close')}">${icon('close', 18)}</button></div>`
             + tabs.map(([id]) => `<div class="vs-plan-body" role="tabpanel" id="${base}-${id}" data-plan-panel="${id}" data-k="panel:${id}" aria-labelledby="${base}-tab-${id}"${view.tab === id ? '' : ' hidden'}>${id === 'scene' ? scenePanel(s, view) : stylePanel(s, view)}</div>`).join('') + '</aside>';
     }
 

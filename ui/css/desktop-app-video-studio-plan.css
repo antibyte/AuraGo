@@ -5,17 +5,19 @@
     --vs-scene-h: clamp(104px, calc((100cqh - 48px - 60px - 28px - 56px - 2px) / 5), 148px); --vs-scene-pic: calc((var(--vs-scene-h) - 28px) * 16 / 9); --vs-plan-no: 36px; --vs-plan-gap: 12px; --vs-plan-pad: 20px;
     position: relative; container: vs-plan / inline-size;
 }
-.vs-plan-main { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.vs-plan-main { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; container: vs-plan-main / inline-size; }
 .vs-plan-main > * { flex: none; }
 
 /* ---------------------------------------------------------------------------------------- a text that becomes a field */
 /* The cell keeps its height. The open field grows over what lies below it, so nothing moves while a text is written. */
-.vs-app .vs-plan :is(.vs-plan-cell > textarea, .vs-scene input[type=text]:not(.vs-value-input), .vs-figure input, .vs-figure textarea) {
+.vs-app .vs-plan :where(.vs-plan-cell > textarea, .vs-scene input[type=text]:not(.vs-value-input), .vs-figure input, .vs-figure textarea) {
     display: block; width: 100%; min-height: 0; padding: 3px 7px; border: 1px solid transparent; border-radius: 5px; background: none; box-shadow: none; line-height: 19px; resize: none; transition: border-color .12s;
 }
-.vs-app .vs-plan :is(.vs-plan-cell > textarea, .vs-scene input[type=text]:not(.vs-value-input), .vs-figure input, .vs-figure textarea):hover:not(:disabled) { border-color: var(--vs-field-border); }
-.vs-app .vs-plan :is(.vs-plan-cell > textarea, .vs-scene input[type=text]:not(.vs-value-input), .vs-figure input, .vs-figure textarea):focus { border-color: var(--vs-accent-ink); background: var(--vs-card-flat); color: var(--vs-text); }
+.vs-app .vs-plan :where(.vs-plan-cell > textarea, .vs-scene input[type=text]:not(.vs-value-input), .vs-figure input, .vs-figure textarea):hover:not(:disabled) { border-color: var(--vs-field-border); }
+.vs-app .vs-plan :where(.vs-plan-cell > textarea, .vs-scene input[type=text]:not(.vs-value-input), .vs-figure input, .vs-figure textarea):focus { border-color: var(--vs-accent-ink); background: var(--vs-card-flat); color: var(--vs-text); }
 .vs-app .vs-plan :is(input, textarea):disabled { opacity: 1; }
+.vs-app .vs-plan-main :is(input, textarea):disabled:hover, .vs-app .vs-plan .vs-figure :is(input, textarea):disabled:hover { border-color: transparent; }
+.vs-app .vs-plan.is-locked select:disabled { background: none; opacity: 1; }
 .vs-plan-cell { display: grid; align-items: start; min-width: 0; }
 .vs-app .vs-plan .vs-plan-cell > textarea { position: relative; field-sizing: content; height: auto; min-height: 100%; max-height: 100%; overflow: hidden; scrollbar-width: thin; }
 .vs-app .vs-plan .vs-plan-cell > textarea:focus { z-index: 4; max-height: 220px; overflow: hidden auto; box-shadow: var(--vs-plan-lift); }
@@ -24,7 +26,8 @@
 /* ---------------------------------------------------------------------------------------- idea, notes, columns */
 .vs-plan-idea { display: flex; align-items: center; height: 60px; padding: 0 var(--vs-plan-pad); border-bottom: 1px solid var(--vs-border); }
 .vs-plan-idea > strong { flex: none; min-width: 40px; font-weight: 600; }
-.vs-plan-idea > .vs-plan-cell { flex: 1; height: 46px; max-width: 834px; }
+.vs-plan-idea > .vs-plan-cell { flex: 1; align-items: safe center; height: 46px; max-width: 820px; }
+.vs-app .vs-plan .vs-plan-idea textarea { min-height: 0; }
 .vs-plan-agent { flex: none; max-width: 40%; margin-left: auto; padding-left: 24px; line-height: 18px; text-align: right; }
 .vs-plan-agent span { display: flex; align-items: center; justify-content: flex-end; gap: 7px; }
 .vs-plan-agent i { width: 6px; height: 6px; border-radius: 3px; background: var(--vs-ok); }
@@ -40,7 +43,9 @@
 .vs-plan-notes .vs-plan-issue { padding: 6px var(--vs-plan-pad); border-bottom: 1px solid var(--vs-border); }
 
 .vs-scene-head, .vs-scene { display: grid; grid-template-columns: var(--vs-plan-no) var(--vs-scene-pic) minmax(0, 1.2fr) minmax(0, 1fr) 72px; column-gap: var(--vs-plan-gap); padding: 0 16px 0 var(--vs-plan-pad); }
-.vs-scene-head { align-items: center; height: 28px; color: var(--vs-muted); font-size: var(--vs-fs-sm); }
+/* The head keeps the width of the list's scrollbar free, so each name stands over its column. */
+.vs-scene-head, .vs-scenes { scrollbar-gutter: stable; }
+.vs-scene-head { align-items: center; height: 28px; overflow: hidden; color: var(--vs-muted); font-size: var(--vs-fs-sm); }
 .vs-scene-head span:is(:nth-child(3), :nth-child(4)) { padding-left: 8px; }
 .vs-scene-head span:last-child { padding-right: 6px; text-align: right; }
 .vs-plan-steps { display: flex; align-items: center; gap: 20px; height: 28px; padding: 0 var(--vs-plan-pad); color: var(--vs-muted); font-size: var(--vs-fs-sm); white-space: nowrap; }
@@ -75,14 +80,14 @@
 .vs-plan-busy { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(8, 9, 11, .5); }
 .vs-scene-badge { display: none; }
 
-.vs-app .vs-scene-cut { position: absolute; z-index: 1; left: calc(var(--vs-plan-pad) + var(--vs-plan-no) + var(--vs-plan-gap)); bottom: -4px; display: flex; align-items: center; justify-content: center; gap: 5px; width: var(--vs-scene-pic); height: 28px; padding: 0 4px; border: 0; border-radius: var(--vs-btn-radius); background: none; color: var(--vs-muted); font-size: var(--vs-fs-xs); --ring: -4px; }
+.vs-app .vs-scene-cut { position: absolute; z-index: 1; left: calc(var(--vs-plan-pad) + var(--vs-plan-no) + var(--vs-plan-gap) - 8px); bottom: -4px; display: flex; align-items: center; justify-content: center; gap: 5px; width: calc(var(--vs-scene-pic) + 16px); height: 28px; padding: 0 4px; border: 0; border-radius: var(--vs-btn-radius); background: none; color: var(--vs-muted); font-size: var(--vs-fs-xs); --ring: -4px; }
 .vs-scene-cut > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vs-app button.vs-scene-cut:is(:hover, [aria-expanded="true"]) { color: var(--vs-text); }
 .vs-app .vs-scene-cut.is-wrong { color: color-mix(in srgb, var(--vs-danger) 72%, var(--vs-text)); }
 
 .vs-scene-action, .vs-scene-text { min-width: 0; padding-top: 4px; }
 .vs-app .vs-plan .vs-scene input[type=text]:not(.vs-value-input) { height: 28px; font-size: var(--vs-fs-lg); font-weight: 600; text-overflow: ellipsis; }
-.vs-scene-action > .vs-plan-cell { height: min(88px, calc(var(--vs-scene-h) - 44px)); }
+.vs-scene-action > .vs-plan-cell { grid-template-rows: minmax(0, 1fr); height: min(88px, calc(var(--vs-scene-h) - 44px)); }
 .vs-app .vs-plan .vs-scene-action > .vs-plan-cell > textarea:not(:focus) { color: var(--vs-muted); }
 .vs-scene-text { padding-top: 6px; }
 .vs-scene-text > .vs-plan-cell { max-height: min(65px, calc(var(--vs-scene-h) - 40px)); }
@@ -144,15 +149,20 @@
 @keyframes vs-plan-wait { 50% { opacity: .5; } }
 
 /* ---------------------------------------------------------------------------------------- the bottom bar */
-.vs-plan-bar { display: flex; align-items: center; gap: 24px; min-height: 56px; padding: 0 16px 0 var(--vs-plan-pad); border-top: 1px solid var(--vs-border); }
-.vs-plan-length { flex: 1; min-width: 0; }
+/* The buttons move below the strip where their words need it. The strip counts with a fixed 300 px, so a longer count never moves the bar while someone types. */
+.vs-plan-bar { display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 8px 16px; min-height: 56px; padding: 0 16px 0 var(--vs-plan-pad); border-top: 1px solid var(--vs-border); }
+.vs-plan-length { flex: 1 1 300px; min-width: 0; }
 .vs-plan-track { display: flex; gap: 2px; max-width: 460px; margin: -7px 0; }
+.vs-plan-track:empty { display: none; }
+.vs-plan-track:empty + .vs-plan-facts { margin-top: 0; }
 /* 14 px to look at, 28 px to press. */
 .vs-app .vs-plan-track button { flex: 0 1 auto; min-width: 20px; height: 28px; padding: 0; overflow: hidden; border: solid transparent; border-width: 7px 0; border-radius: 2px / 9px; background: var(--vs-on); background-clip: padding-box; color: var(--vs-muted); font-size: var(--vs-fs-xs); font-weight: 600; line-height: 14px; text-align: center; --ring: -5px; }
 .vs-app .vs-plan-track button:hover { background: var(--vs-press); background-clip: padding-box; color: var(--vs-text); }
 .vs-app .vs-plan-track button[aria-pressed="true"] { background: var(--vs-text); background-clip: padding-box; color: var(--vs-bg); }
 .vs-plan-facts { display: flex; align-items: center; gap: 12px; min-height: 16px; margin-top: 5px; color: var(--vs-muted); font-size: var(--vs-fs-sm); line-height: 16px; white-space: nowrap; }
 .vs-plan-facts b { color: var(--vs-text); font-weight: 600; }
+.vs-plan-sum { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.vs-plan-facts > :is(em, button) { flex: none; }
 .vs-plan-sum.is-off b { color: color-mix(in srgb, var(--vs-warn) 70%, var(--vs-text)); }
 .vs-plan-facts em { display: flex; align-items: center; gap: 4px; font-style: normal; }
 .vs-plan-facts em .vs-icon { color: var(--vs-ok); }
@@ -163,7 +173,7 @@
 .vs-plan-saved { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .vs-plan-length > .vs-plan-issue, .vs-plan-length > [data-plan-issues] > .vs-plan-issue { padding: 2px 0 0; }
 .vs-plan-length:has(.vs-plan-issue) { padding: 14px 0 10px; }
-.vs-plan-buttons { flex: 0 1 auto; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.vs-plan-buttons { flex: 0 1 auto; margin-left: auto; display: flex; align-items: center; gap: 8px; min-width: 0; }
 .vs-plan-buttons > .vs-button { flex: 0 1 auto; }
 .vs-plan-buttons > .vs-button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .vs-plan-buttons > .vs-icon-button + .vs-icon-button { margin-left: -4px; }
@@ -173,6 +183,8 @@
 .vs-plan-tabs { flex: none; display: flex; height: 40px; padding: 0 8px; border-bottom: 1px solid var(--vs-border); }
 .vs-plan-tabs > .vs-text-tabs { flex: 1; }
 .vs-app .vs-plan-tabs .vs-text-tabs button[aria-selected="true"] { background: linear-gradient(var(--vs-accent), var(--vs-accent)) center bottom / calc(100% - 16px) 2px no-repeat; color: var(--vs-text); }
+.vs-app .vs-plan-tabs .vs-text-tabs .vs-icon { display: inline-block; margin: -2px 0 0 6px; color: var(--vs-danger); vertical-align: middle; }
+.vs-app .vs-plan-open.is-wrong { color: color-mix(in srgb, var(--vs-danger) 72%, var(--vs-text)); }
 .vs-plan-body { flex: 1; min-height: 0; padding: 12px 0 16px; overflow: hidden auto; }
 .vs-plan-shot { position: relative; aspect-ratio: var(--vs-plan-ar, 1.7778); max-height: 300px; margin: 0 16px 8px; overflow: hidden; border-radius: 6px; background: var(--vs-dark); }
 .vs-plan-shot > img { object-fit: contain; }
@@ -182,7 +194,10 @@
 .vs-plan-line.vs-row > :is(.vs-value, .vs-value-input) { justify-self: end; }
 .vs-plan-only { justify-self: end; min-width: 0; padding: 0 6px; overflow: hidden; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
 .vs-plan-only.is-text { justify-self: start; max-width: 100%; padding: 0 8px; }
-.vs-app .vs-plan-line > .vs-segmented { grid-auto-columns: minmax(0, auto); }
+/* Long words put the choice below its name instead of cutting it. */
+.vs-plan-line:has(> .vs-segmented) { display: flex; flex-wrap: wrap; }
+.vs-plan-line:has(> .vs-segmented) > span:first-child { flex: 0 0 100px; line-height: 32px; }
+.vs-app .vs-plan-line > .vs-segmented { flex: 1 0 auto; max-width: 100%; grid-auto-columns: minmax(0, auto); }
 .vs-app .vs-plan-line > .vs-segmented button { padding: 0 4px; }
 .vs-app .vs-plan-fixed { display: flex; align-items: center; gap: 6px; min-width: 0; height: 28px; padding: 0 8px; border: 0; border-radius: var(--vs-btn-radius); background: none; text-align: left; }
 .vs-app .vs-plan-fixed:hover { background: var(--vs-hover); }
@@ -191,8 +206,10 @@
 .vs-plan-side .vs-plan-issue { padding: 2px 16px 6px; }
 .vs-plan-area { display: grid; gap: 6px; padding: 0 16px 14px; }
 .vs-plan-area > span, .vs-plan-group > span { color: var(--vs-muted); font-size: var(--vs-fs-sm); line-height: 16px; }
-.vs-app .vs-plan .vs-plan-area > textarea { width: 100%; min-height: 0; line-height: 19px; field-sizing: content; max-height: 260px; }
-.vs-plan-side [data-plan-panel="style"] > .vs-plan-area > textarea { min-height: 90px; }
+.vs-app .vs-plan .vs-plan-area > textarea { width: 100%; min-height: 0; max-height: 260px; line-height: 19px; field-sizing: content; resize: none; }
+.vs-plan-area:has(+ [data-plan-issues]:not(:empty)) { padding-bottom: 4px; }
+.vs-plan-area + [data-plan-issues]:not(:empty) { padding-bottom: 8px; }
+.vs-plan-side [data-plan-panel="style"] > .vs-plan-area > textarea { min-height: 92px; }
 .vs-plan-fold { margin-top: 8px; border-top: 1px solid var(--vs-border); }
 .vs-plan-fold > .vs-section-body { padding-top: 4px; }
 .vs-plan-actions { padding-top: 8px; border-top: 1px solid var(--vs-border); }
@@ -208,8 +225,7 @@
 .vs-app .vs-plan .vs-figure textarea:not(:focus) { color: var(--vs-muted); }
 
 /* ---------------------------------------------------------------------------------------- the idea page and the quiet states */
-.vs-plan-page { flex: 1; display: grid; align-content: safe center; justify-items: center; min-width: 0; padding: 24px; overflow: hidden auto; }
-.vs-plan-page > * { width: min(620px, 100%); }
+.vs-plan-page { flex: 1; display: grid; grid-template-columns: minmax(0, 620px); align-content: safe center; justify-content: center; min-width: 0; padding: 24px; overflow: hidden auto; }
 .vs-app .vs-plan :is(.vs-plan-page, .vs-plan-centre) > h2 { margin: 0; color: var(--vs-head-color); font: 600 24px/32px var(--vs-head-font); letter-spacing: var(--vs-head-track); text-transform: var(--vs-head-case); }
 .vs-plan-page > p { margin: 6px 0 20px; color: var(--vs-muted); font-size: var(--vs-fs-lg); line-height: 21px; }
 .vs-plan-page > .vs-plan-note { margin: 0 0 16px; padding: 10px 12px; border: 1px solid var(--vs-border); border-radius: var(--vs-btn-radius); color: var(--vs-text); font-size: var(--vs-fs); }
@@ -220,7 +236,7 @@
 .vs-app .vs-plan-page > .vs-primary { justify-self: start; width: auto; height: 40px; padding: 0 20px 0 16px; font-size: var(--vs-fs-lg); }
 .vs-plan-examples { margin-top: 32px; }
 .vs-app .vs-plan-examples > h3 { margin: 0 0 6px; color: var(--vs-muted); font: 400 var(--vs-fs-sm)/16px inherit; font-size: var(--vs-fs-sm); }
-.vs-app .vs-plan-examples > button { display: block; width: calc(100% + 24px); min-height: 36px; margin: 0 -12px; padding: 8px 12px; border: 0; border-radius: var(--vs-btn-radius); background: none; color: var(--vs-text); line-height: 20px; text-align: left; white-space: normal; }
+.vs-app .vs-plan-examples > button { display: block; width: calc(100% + 24px); min-height: 36px; margin: 0 -12px; padding: 8px 12px; border: 0; border-radius: var(--vs-btn-radius); background: none; color: var(--vs-text); font-weight: 400; line-height: 20px; text-align: left; white-space: normal; }
 .vs-app .vs-plan-examples > button:hover { background: var(--vs-hover); }
 .vs-plan-model { margin-top: 20px; color: var(--vs-muted); font-size: var(--vs-fs-sm); }
 .vs-plan-centre { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-width: 0; padding: 24px; text-align: center; }
@@ -236,8 +252,10 @@
     .vs-plan-main, .vs-plan-side { --vs-scene-pic: 124px; }
     .vs-app .vs-scene-pic { height: 70px; }
     .vs-app .vs-scene-cut { top: 78px; bottom: auto; }
-    .vs-plan-buttons .vs-button .vs-icon { display: none; }
 }
+/* Tight beside a problem: the strip shows the number of scenes too. */
+@container vs-plan-main (651px <= width <= 900px) { .vs-plan-facts:has(> button) .vs-plan-count { display: none; } }
+@container vs-plan-main (max-width: 900px) { .vs-plan-bar { padding-top: 8px; padding-bottom: 8px; } }
 @container vs-app (max-width: 920px) {
     /* The panel lies over the rows: a picture or the button in the idea line opens it. */
     .vs-app .vs-plan .vs-plan-open, .vs-app .vs-plan .vs-plan-shut { display: grid; }
@@ -270,13 +288,14 @@
     .vs-scene-action { display: contents; }
     .vs-app .vs-plan .vs-scene input[type=text]:not(.vs-value-input) { grid-area: 1 / 2; height: 40px; margin-top: -4px; }
     .vs-scene-action > [data-plan-issues]:not(:empty) { grid-column: 1 / -1; }
-    .vs-scene-action > .vs-plan-cell { grid-area: 2 / 1 / auto / -1; height: auto; margin: 4px -8px 0; }
+    .vs-scene-action > .vs-plan-cell { grid-column: 1 / -1; height: auto; margin: 4px -8px 0; }
     .vs-app .vs-plan .vs-scene-action > .vs-plan-cell > textarea { min-height: 47px; }
     .vs-scene-text { grid-column: 1 / -1; margin: 0 -8px; padding: 0; }
     .vs-scene-text > .vs-plan-cell { max-height: none; }
     .vs-app .vs-plan .vs-scene-text > .vs-plan-cell > textarea { min-height: 40px; padding-top: 9px; }
     .vs-voice { min-height: 40px; padding-left: 0; }
-    .vs-app .vs-voice .vs-icon-button { width: 40px; height: 40px; }
+    .vs-app .vs-plan .vs-voice .vs-text-button { height: 40px; }
+    .vs-app .vs-plan :is(.vs-voice .vs-icon-button, .vs-plan-open) { width: 40px; height: 40px; }
     .vs-voice-bar { height: 40px; }
     .vs-scene-length { grid-area: 1 / 3; padding: 0; }
     .vs-app .vs-plan .vs-scene-length > .vs-value { height: 40px; margin: -4px 0; }
@@ -284,17 +303,25 @@
     .vs-app .vs-plan button.vs-plan-issue { min-height: 40px; padding-block: 11px; }
     .vs-app .vs-scene-cut { left: 12px; right: 12px; top: auto; bottom: 0; width: auto; height: 40px; }
     .vs-scene-add { padding: 16px 12px; }
+    .vs-app .vs-plan .vs-button { height: 40px; }
     .vs-plan-steps { gap: 12px; }
     .vs-plan-steps > span:not(.is-now) { font-size: 0; }
-    .vs-plan-bar { flex-direction: column; align-items: stretch; gap: 8px; padding: 8px 12px; }
+    .vs-plan-bar { flex-flow: column nowrap; align-items: stretch; gap: 8px; padding: 8px 12px; }
     .vs-plan-length { flex: none; }
     .vs-plan-length:has(.vs-plan-issue) { padding: 0; }
-    .vs-plan-track { max-width: none; margin: -13px 0; }
+    .vs-plan-track { max-width: none; margin: -13px 84px -13px 0; }
     .vs-app .vs-plan-track button { height: 40px; border-width: 13px 0; border-radius: 2px / 15px; --ring: -11px; }
     .vs-app .vs-plan-facts button { height: 40px; margin-block: -12px; }
-    .vs-plan-buttons { gap: 8px; }
-    .vs-plan-buttons > .vs-icon-button { display: none; }
-    .vs-plan-buttons > .vs-button { flex: 1; min-width: 0; padding: 0 6px; font-size: var(--vs-fs-sm); }
+    .vs-plan-buttons { gap: 8px; margin-left: 0; }
+    /* Undo and redo stand at the end of the strip. */
+    .vs-plan-bar { position: relative; }
+    .vs-app .vs-plan-buttons > .vs-icon-button { position: absolute; top: -5px; right: 44px; width: 40px; height: 40px; }
+    .vs-app .vs-plan-buttons > .vs-icon-button + .vs-icon-button { right: 4px; margin: 0; }
+    .is-locked .vs-plan-track { margin-right: 0; }
+    .is-locked .vs-voice:empty { min-height: 0; }
+    /* The words need the room more than the icons. */
+    .vs-plan-buttons > .vs-button { flex: 1 1 auto; min-width: 0; padding: 0 6px; font-size: var(--vs-fs-sm); }
+    .vs-app .vs-plan-buttons > .vs-button:not(.vs-plan-stop) > .vs-icon, .vs-scene-pic .vs-plan-tag > .vs-icon { display: none; }
     .vs-plan-side { top: auto; left: 0; width: auto; height: min(78%, 620px); border: 0; border-top: 1px solid var(--vs-border); border-radius: 12px 12px 0 0; transform: translateY(100%); }
     .vs-plan-tabs { height: 48px; }
     .vs-plan-line { min-height: 44px; }
