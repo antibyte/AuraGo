@@ -56,8 +56,7 @@ func TestDesktopCodeStudioWorkspaceBrowser(t *testing.T) {
 		const menu=await csWait(()=>document.querySelector('.cs-ws-menu'),3000);
 		const active=()=>menu.querySelector('.cs-menu-item.is-active');
 		if(!menu.contains(document.activeElement))throw new Error('the menu did not take the keyboard');
-		if(!active())csKey(document.activeElement,{key:'Home'});
-		if(active().getAttribute('aria-checked')!=='true')throw new Error('current workspace is not the first entry');
+		if(active()?.getAttribute('aria-checked')!=='true')throw new Error('opened by keyboard, the menu does not start at the current workspace');
 		csKey(document.activeElement,{key:'ArrowDown'});
 		if(active()!==csEntry(t('codeStudio.workspaceConnect')))throw new Error('ArrowDown did not reach connect: '+active().textContent);
 		csKey(document.activeElement,{key:'Escape'});
