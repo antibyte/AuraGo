@@ -335,5 +335,11 @@
   "chat.soundscape_sound_bubbles": "बुलबुले",
   "chat.soundscape_sound_school": "मछलियों का झुंड",
   "chat.soundscape_sound_swim": "कोई बड़ा जीव तैरकर गुज़र रहा है",
-  "chat.soundscape_sound_duel": "रोबोटों का द्वंद्व"
+  "chat.soundscape_sound_duel": "रोबोटों का द्वंद्व",
+  "chat.soundscape_sound_probe": "प्रोब का प्रक्षेपण",
+  "chat.soundscape_sound_flare": "गैस की चकती भड़क उठी",
+  "chat.soundscape_sound_wave": "गुरुत्वाकर्षण तरंग",
+  "chat.soundscape_sound_star": "टूटकर बिखरता तारा",
+  "chat.soundscape_sound_hull": "यान के ढाँचे की चरमराहट",
+  "chat.soundscape_sound_signal": "रेडियो संकेत"
 }

@@ -335,5 +335,11 @@
   "chat.soundscape_sound_bubbles": "泡",
   "chat.soundscape_sound_school": "魚の群れ",
   "chat.soundscape_sound_swim": "大きな生き物が通過中",
-  "chat.soundscape_sound_duel": "ロボットの決闘"
+  "chat.soundscape_sound_duel": "ロボットの決闘",
+  "chat.soundscape_sound_probe": "探査機の発進",
+  "chat.soundscape_sound_flare": "ガス円盤の閃光",
+  "chat.soundscape_sound_wave": "重力波",
+  "chat.soundscape_sound_star": "引き裂かれる星",
+  "chat.soundscape_sound_hull": "船体のきしみ",
+  "chat.soundscape_sound_signal": "電波信号"
 }

@@ -335,5 +335,11 @@
   "chat.soundscape_sound_bubbles": "bąbelki",
   "chat.soundscape_sound_school": "ławica ryb",
   "chat.soundscape_sound_swim": "przepływa coś dużego",
-  "chat.soundscape_sound_duel": "pojedynek robotów"
+  "chat.soundscape_sound_duel": "pojedynek robotów",
+  "chat.soundscape_sound_probe": "start sondy",
+  "chat.soundscape_sound_flare": "rozbłysk dysku gazowego",
+  "chat.soundscape_sound_wave": "fala grawitacyjna",
+  "chat.soundscape_sound_star": "rozrywana gwiazda",
+  "chat.soundscape_sound_hull": "skrzypienie kadłuba statku",
+  "chat.soundscape_sound_signal": "sygnał radiowy"
 }

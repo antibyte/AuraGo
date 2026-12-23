@@ -335,5 +335,11 @@
   "chat.soundscape_sound_bubbles": "bubblor",
   "chat.soundscape_sound_school": "fiskstim",
   "chat.soundscape_sound_swim": "något stort simmar förbi",
-  "chat.soundscape_sound_duel": "robotarnas duell"
+  "chat.soundscape_sound_duel": "robotarnas duell",
+  "chat.soundscape_sound_probe": "en sond skickas iväg",
+  "chat.soundscape_sound_flare": "gasskivan flammar upp",
+  "chat.soundscape_sound_wave": "en gravitationsvåg",
+  "chat.soundscape_sound_star": "en stjärna slits sönder",
+  "chat.soundscape_sound_hull": "skeppsskrovet knakar",
+  "chat.soundscape_sound_signal": "en radiosignal"
 }

@@ -131,7 +131,7 @@ func TestChatThemeOpticsRenderInTheBrowser(t *testing.T) {
 			}, 700));
 		}`, theme).Str()
 
-		if theme == "dark" || theme == "threedee" {
+		if theme == "dark" || theme == "threedee" || theme == "galaxy" {
 			// The Standard theme must stay plain; the ThreeDee duel brings its own scene and still picture.
 			if !strings.Contains(report, "no canvas") {
 				t.Errorf("%s: this chat theme must not mount an optics canvas, got %s", theme, report)

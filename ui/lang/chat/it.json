@@ -335,5 +335,11 @@
   "chat.soundscape_sound_bubbles": "bolle",
   "chat.soundscape_sound_school": "banco di pesci",
   "chat.soundscape_sound_swim": "qualcosa di grande passa nuotando",
-  "chat.soundscape_sound_duel": "il duello dei robot"
+  "chat.soundscape_sound_duel": "il duello dei robot",
+  "chat.soundscape_sound_probe": "il lancio di una sonda",
+  "chat.soundscape_sound_flare": "il disco di gas divampa",
+  "chat.soundscape_sound_wave": "un’onda gravitazionale",
+  "chat.soundscape_sound_star": "una stella si squarcia",
+  "chat.soundscape_sound_hull": "lo scafo della nave scricchiola",
+  "chat.soundscape_sound_signal": "un segnale radio"
 }

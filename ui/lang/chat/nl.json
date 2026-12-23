@@ -335,5 +335,11 @@
   "chat.soundscape_sound_bubbles": "luchtbellen",
   "chat.soundscape_sound_school": "school vissen",
   "chat.soundscape_sound_swim": "iets groots zwemt voorbij",
-  "chat.soundscape_sound_duel": "het duel van de robots"
+  "chat.soundscape_sound_duel": "het duel van de robots",
+  "chat.soundscape_sound_probe": "een sonde wordt gelanceerd",
+  "chat.soundscape_sound_flare": "de gasschijf laait op",
+  "chat.soundscape_sound_wave": "een zwaartekrachtgolf",
+  "chat.soundscape_sound_star": "een ster wordt uiteengerukt",
+  "chat.soundscape_sound_hull": "de scheepsromp kraakt",
+  "chat.soundscape_sound_signal": "een radiosignaal"
 }

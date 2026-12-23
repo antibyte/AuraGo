@@ -335,5 +335,11 @@
   "chat.soundscape_sound_bubbles": "φυσαλίδες",
   "chat.soundscape_sound_school": "κοπάδι ψαριών",
   "chat.soundscape_sound_swim": "κάτι μεγάλο περνά κολυμπώντας",
-  "chat.soundscape_sound_duel": "η μονομαχία των ρομπότ"
+  "chat.soundscape_sound_duel": "η μονομαχία των ρομπότ",
+  "chat.soundscape_sound_probe": "εκτόξευση ανιχνευτή",
+  "chat.soundscape_sound_flare": "έκλαμψη στον δίσκο αερίων",
+  "chat.soundscape_sound_wave": "βαρυτικό κύμα",
+  "chat.soundscape_sound_star": "ένα άστρο διαλύεται",
+  "chat.soundscape_sound_hull": "το κύτος του σκάφους τρίζει",
+  "chat.soundscape_sound_signal": "ραδιοσήμα"
 }

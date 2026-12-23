@@ -335,5 +335,11 @@
   "chat.soundscape_sound_bubbles": "Luftblasen",
   "chat.soundscape_sound_school": "Fischschwarm",
   "chat.soundscape_sound_swim": "etwas Großes schwimmt vorbei",
-  "chat.soundscape_sound_duel": "das Duell der Roboter"
+  "chat.soundscape_sound_duel": "das Duell der Roboter",
+  "chat.soundscape_sound_probe": "eine Sonde startet",
+  "chat.soundscape_sound_flare": "die Gasscheibe flammt auf",
+  "chat.soundscape_sound_wave": "eine Gravitationswelle",
+  "chat.soundscape_sound_star": "ein Stern wird zerrissen",
+  "chat.soundscape_sound_hull": "der Schiffsrumpf ächzt",
+  "chat.soundscape_sound_signal": "ein Funksignal"
 }

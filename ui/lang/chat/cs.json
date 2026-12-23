@@ -335,5 +335,11 @@
   "chat.soundscape_sound_bubbles": "bubliny",
   "chat.soundscape_sound_school": "hejno ryb",
   "chat.soundscape_sound_swim": "proplouvající obr",
-  "chat.soundscape_sound_duel": "souboj robotů"
+  "chat.soundscape_sound_duel": "souboj robotů",
+  "chat.soundscape_sound_probe": "start sondy",
+  "chat.soundscape_sound_flare": "vzplanutí plynného disku",
+  "chat.soundscape_sound_wave": "gravitační vlna",
+  "chat.soundscape_sound_star": "roztrhaná hvězda",
+  "chat.soundscape_sound_hull": "praskání lodního trupu",
+  "chat.soundscape_sound_signal": "rádiový signál"
 }

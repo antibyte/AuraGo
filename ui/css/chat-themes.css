@@ -6244,32 +6244,35 @@ html[data-darksun="flare"][data-theme="dark-sun"] .chat-robot-mascot {
 
 
 /* === chat-galaxy.css === */
-/* Galaxy — orbital glass cockpit: header and footer span the full width with equal
-   gaps, two equal rails (navigation left, status right) sit between them, the clock
-   lives in the header and the welcome card is centered. The Three.js scene paints
-   #galaxy-scene behind everything; the poster is the fallback. */
+/* Galaxy: a quiet instrument display projected onto a ship's window. The chrome is
+   borderless dark glass, the scene is the subject, and the only warm accent is the
+   light of the accretion disk (send, active item, focus). Opacities of the dark
+   fills are chosen so that text keeps 4.5:1 even with the bright disk behind it. */
 [data-theme="galaxy"] {
     color-scheme: dark;
-    --galaxy-gap: 16px; --galaxy-bar-height: 76px; --galaxy-bar-padding: 10px; --galaxy-rail-width: 80px;
-    --galaxy-footer-pad: 14px;
-    --galaxy-lane-inset: calc(var(--galaxy-gap) * 2 + var(--galaxy-rail-width)); --galaxy-radius: 20px;
-    --galaxy-mx: 50%; --galaxy-my: 18%;
-    --accent: #a6b8ff; --accent-secondary: #8f9eff; --accent-tertiary: #f6cb7e;
-    --accent-dim: rgba(138, 162, 255, 0.14); --accent-glow: rgba(122, 152, 255, 0.28);
-    --bg-primary: #05060d; --bg-secondary: #0b1024; --bg-tertiary: #121936;
-    --bg-glass: rgba(9, 14, 34, 0.84); --header-bg: rgba(8, 13, 32, 0.84);
-    --text-primary: #f4f6ff; --text-secondary: #b4bfe8; --strong-color: #ffe9c4;
-    --border-subtle: rgba(146, 168, 255, 0.22); --border-accent: rgba(172, 190, 255, 0.56);
-    --bot-bubble: rgba(10, 16, 40, 0.88); --bot-bubble-tail: #0a1028;
-    --user-bubble: rgba(24, 30, 72, 0.9); --user-bubble-tail: #181e48;
-    --code-bg: #050816; --inline-code-bg: rgba(138, 162, 255, 0.16); --input-bg: rgba(6, 10, 26, 0.78);
-    --input-border: rgba(154, 174, 255, 0.36); --modal-bg: rgba(3, 6, 20, 0.82); --modal-surface: #0b1026;
-    --modal-border: rgba(158, 178, 255, 0.42); --sidebar-bg: #0b1026; --card-bg: #101733;
-    --galaxy-glass: radial-gradient(520px circle at var(--galaxy-mx) var(--galaxy-my), rgba(126, 156, 255, 0.14), transparent 62%), linear-gradient(155deg, rgba(14, 21, 50, 0.82) 0%, rgba(6, 10, 26, 0.88) 58%, rgba(16, 22, 52, 0.82) 100%);
-    --galaxy-edge: 0 18px 46px rgba(2, 5, 18, 0.62), 0 0 0 1px rgba(8, 12, 30, 0.4), inset 0 1px 0 rgba(220, 234, 255, 0.2), inset 0 -1px 0 rgba(118, 148, 255, 0.08);
-    --galaxy-glyph-meter: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1.5' y='2.4' width='13' height='2.7' rx='1.2'/%3E%3Crect x='1.5' y='6.65' width='9.6' height='2.7' rx='1.2'/%3E%3Crect x='1.5' y='10.9' width='6.2' height='2.7' rx='1.2'/%3E%3C/svg%3E");
-    --galaxy-glyph-coin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6.2' fill='none' stroke='%23000' stroke-width='1.7'/%3E%3Cpath d='M8 4.3v7.4M5.8 6.4h4.4M5.8 9.6h4.4' stroke='%23000' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
-    --galaxy-poster: url('/img/galaxy/poster-2k.webp?v=galaxy-2');
+    --galaxy-gap: 16px; --galaxy-header-height: 60px; --galaxy-rail-width: 56px; --galaxy-status-width: 120px;
+    --galaxy-lane-inset: calc(var(--galaxy-gap) * 2 + var(--galaxy-rail-width));
+    --galaxy-lane-right: var(--galaxy-lane-inset);
+    --galaxy-column: 900px;
+    --galaxy-mx: 50%;
+    --galaxy-ink: #eef3ff; --galaxy-ink-soft: #b9c4dc; --galaxy-warm: #ffb46a;
+    --galaxy-line: rgba(238, 243, 255, 0.1); --galaxy-hover: rgba(238, 243, 255, 0.09);
+    --galaxy-veil: rgba(7, 10, 18, 0.74); --galaxy-solid: rgba(9, 13, 22, 0.97);
+    --galaxy-shadow: 0 18px 48px rgba(1, 3, 8, 0.55);
+    --accent: #c9d8ff; --accent-secondary: #aec4f5; --accent-tertiary: var(--galaxy-warm);
+    --accent-dim: rgba(201, 216, 255, 0.12); --accent-glow: rgba(201, 216, 255, 0.2);
+    --bg-primary: #070a12; --bg-secondary: #0c111c; --bg-tertiary: #151c2b;
+    --bg-glass: rgba(238, 243, 255, 0.05); --header-bg: var(--galaxy-veil);
+    --text-primary: var(--galaxy-ink); --text-secondary: var(--galaxy-ink-soft); --strong-color: #ffffff;
+    --border-subtle: var(--galaxy-line); --border-accent: rgba(238, 243, 255, 0.24);
+    --bot-bubble: rgba(7, 10, 18, 0.78); --bot-bubble-tail: #070a12;
+    --user-bubble: rgba(34, 45, 68, 0.84); --user-bubble-tail: #222d44;
+    --code-bg: #04060c; --inline-code-bg: rgba(238, 243, 255, 0.1); --input-bg: rgba(238, 243, 255, 0.05);
+    --input-border: var(--galaxy-line); --modal-bg: rgba(2, 4, 9, 0.72); --modal-surface: #0c111c;
+    --modal-border: rgba(238, 243, 255, 0.14); --sidebar-bg: #0c111c; --card-bg: #111827;
+    --galaxy-glyph-meter: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1.5' y='2.4' width='13' height='2.2' rx='1.1'/%3E%3Crect x='1.5' y='6.9' width='9.6' height='2.2' rx='1.1'/%3E%3Crect x='1.5' y='11.4' width='6.2' height='2.2' rx='1.1'/%3E%3C/svg%3E");
+    --galaxy-glyph-coin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6.2' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3Cpath d='M8 4.3v7.4M5.8 6.4h4.4M5.8 9.6h4.4' stroke='%23000' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E");
+    --galaxy-poster: url('/img/galaxy/poster-2k.webp?v=galaxy-3');
     --chat-image-opacity: 0;
 }
 [data-theme="galaxy"] body { background: #05060d; isolation: isolate; font-family: 'Geist', sans-serif; }
@@ -6277,467 +6280,358 @@ html[data-darksun="flare"][data-theme="dark-sun"] .chat-robot-mascot {
 [data-theme="galaxy"] body::after { display: none; }
 [data-theme="galaxy"] #galaxy-scene { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 240ms ease; }
 [data-theme="galaxy"] #galaxy-scene.is-ready { opacity: 1; }
-[data-theme="galaxy"] #aurago-chat-optics {
-    opacity: 0.34;
-    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
-    -webkit-mask-composite: source-in;
-    mask-image: linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
-    mask-composite: intersect;
-}
+[data-theme="galaxy"] :is(button, a, summary, [tabindex]):focus-visible { outline: 2px solid var(--galaxy-warm); outline-offset: 2px; }
+[data-theme="galaxy"] #chat-box:focus-visible { outline-offset: -2px; }
+[data-theme="galaxy"] .is-hidden { display: none !important; }
 
-/* ── Shared orbital glass chrome: bars & rails ───────────────────────────────── */
-[data-theme="galaxy"] .app-header,
-[data-theme="galaxy"] .app-footer,
-[data-theme="galaxy"] .galaxy-nav,
-[data-theme="galaxy"] .galaxy-status {
-    background: var(--galaxy-glass);
-    border: 1px solid rgba(154, 174, 255, 0.24);
-    border-radius: var(--galaxy-radius);
-    box-shadow: var(--galaxy-edge);
-    backdrop-filter: blur(22px) saturate(1.35);
-    -webkit-backdrop-filter: blur(22px) saturate(1.35);
-    isolation: isolate;
-}
-[data-theme="galaxy"] .app-header::before,
-[data-theme="galaxy"] .app-footer::before,
-[data-theme="galaxy"] .galaxy-nav::before,
-[data-theme="galaxy"] .galaxy-status::before {
-    content: ''; position: absolute; pointer-events: none; inset: -1px;
-    border: 0; padding: 1px; border-radius: calc(var(--galaxy-radius) + 1px); z-index: -1;
-    background: radial-gradient(360px circle at var(--galaxy-mx) var(--galaxy-my), rgba(246, 203, 126, 0.56), rgba(126, 176, 255, 0.36) 38%, rgba(126, 146, 224, 0.08) 72%);
-    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    mask-composite: exclude;
-}
-[data-theme="galaxy"] .app-header::after,
-[data-theme="galaxy"] .app-footer::after,
-[data-theme="galaxy"] .galaxy-nav::after,
-[data-theme="galaxy"] .galaxy-status::after {
-    content: ''; position: absolute; pointer-events: none; inset: 1px; border: 0;
-    border-radius: calc(var(--galaxy-radius) - 1px);
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.065) 0%, transparent 28%);
-    z-index: -1;
-}
-
-/* ── Header: logo, controls, clock segment ─────────────────────────────────── */
-[data-theme="galaxy"] .app-header {
-    position: relative; box-sizing: border-box; flex: 0 0 var(--galaxy-bar-height); height: var(--galaxy-bar-height); min-height: var(--galaxy-bar-height);
-    margin: var(--galaxy-gap) var(--galaxy-gap) 0; padding: var(--galaxy-bar-padding) 16px var(--galaxy-bar-padding) 18px;
-    display: flex; align-items: center; justify-content: space-between; gap: 16px; z-index: 40; overflow: visible;
-}
-[data-theme="galaxy"] body:has(#radialMenu) .app-header { padding-right: 72px; }
-[data-theme="galaxy"] .radial-menu { top: 32px; right: 32px; z-index: 61; }
+/* ── Header: a soft shade that fades into the scene ────────────────────────── */
+[data-theme="galaxy"] .app-header { position: relative; box-sizing: border-box; flex: 0 0 var(--galaxy-header-height); height: var(--galaxy-header-height); min-height: var(--galaxy-header-height); margin: 0; padding: 0 var(--galaxy-gap); display: flex; align-items: center; justify-content: space-between; gap: 16px; z-index: 40; overflow: visible; background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+[data-theme="galaxy"] .app-header::before { content: ''; position: absolute; inset: 0 0 -22px; z-index: -1; background: linear-gradient(180deg, rgba(5, 7, 14, 0.9) 0%, rgba(5, 7, 14, 0.72) 58%, rgba(5, 7, 14, 0) 100%); }
+[data-theme="galaxy"] .app-header::after { display: none; }
+[data-theme="galaxy"] body:has(#radialMenu) .app-header { padding-right: 68px; }
+[data-theme="galaxy"] .radial-menu { top: 8px; right: var(--galaxy-gap); z-index: 61; }
 /* The lowered menu needs its blurring backdrop directly beneath it, not at the shared 9998 above it. */
 [data-theme="galaxy"] .radial-backdrop { z-index: 60; }
-[data-theme="galaxy"] #radialTrigger { width: 44px; height: 44px; min-width: 44px; border: 1px solid rgba(154, 174, 255, 0.34); border-radius: 12px; color: #eef2ff; background: rgba(12, 18, 44, 0.78); box-shadow: inset 0 1px 0 rgba(220, 232, 255, 0.16); }
-[data-theme="galaxy"] .app-header > .logo { position: relative; flex: 0 0 auto; display: flex; align-items: flex-start; gap: 0; margin: 0; padding: 3px 0 0; height: 50px; min-width: 0; text-decoration: none; }
-[data-theme="galaxy"] .logo-icon { width: 42px; height: 42px; margin: 2px 11px 0 0; background: var(--galaxy-mark, none) center / contain no-repeat; box-shadow: none; border: 0; border-radius: 0; animation: none; filter: drop-shadow(0 0 10px rgba(138, 152, 255, 0.42)); transition: filter 220ms ease, transform 220ms ease; }
-[data-theme="galaxy"] .app-header > .logo:hover .logo-icon { filter: drop-shadow(0 0 15px rgba(246, 203, 126, 0.55)); transform: scale(1.04); }
-[data-theme="galaxy"] .logo-icon > * { visibility: hidden; }
+[data-theme="galaxy"] .app-header > .logo { flex: 0 0 auto; display: flex; align-items: center; gap: 0; margin: 0; padding: 0; height: 44px; min-width: 0; text-decoration: none; }
+[data-theme="galaxy"] .logo-icon { position: relative; display: grid; place-items: center; width: 40px; height: 40px; margin: 0 10px 0 0; background: none; box-shadow: none; border: 0; border-radius: 0; animation: none; }
+[data-theme="galaxy"] .logo-icon > :not(.galaxy-mark) { display: none; }
+[data-theme="galaxy"] .logo-icon .galaxy-mark { width: 40px; height: 40px; }
 [data-theme="galaxy"] .logo-wordmark-accent,
-[data-theme="galaxy"] .logo-wordmark-base { font: 650 21px/1.1 'Geist', sans-serif; letter-spacing: 3.8px; background: none; -webkit-text-fill-color: currentColor; filter: none; text-shadow: none; animation: none; }
-[data-theme="galaxy"] .logo-wordmark-accent { color: #f8faff; text-shadow: 0 0 14px rgba(176, 198, 255, 0.28); }
-[data-theme="galaxy"] .logo-wordmark-base { color: #f6cb7e; text-shadow: 0 0 16px rgba(246, 203, 126, 0.32); }
-[data-theme="galaxy"] .galaxy-brand-tag { position: absolute; left: 53px; bottom: 4px; width: max-content; white-space: nowrap; font-family: 'Galaxy Console', 'Geist', sans-serif; font-size: 9.5px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; line-height: 1.1; color: rgba(180, 198, 248, 0.72); }
-[data-theme="galaxy"] .app-header .header-actions {
-    --chat-header-control-size: 48px; --chat-header-control-radius: 12px;
-    position: static; flex: 1; min-width: 0; display: flex; flex-wrap: nowrap; justify-content: flex-end; align-items: center;
-    gap: 8px; margin: 0; padding: 0; min-height: 50px;
-}
+[data-theme="galaxy"] .logo-wordmark-base { font: 550 15px/1 'Geist', sans-serif; letter-spacing: 0.3em; color: var(--galaxy-ink); background: none; -webkit-text-fill-color: currentColor; filter: none; text-shadow: none; animation: none; }
+[data-theme="galaxy"] .logo-wordmark-base { color: var(--galaxy-ink-soft); }
+[data-theme="galaxy"] .app-header .header-actions { --chat-header-control-size: 44px; --chat-header-control-radius: 12px; position: static; flex: 1; min-width: 0; display: flex; flex-wrap: nowrap; justify-content: flex-end; align-items: center; gap: 4px; margin: 0; padding: 0; min-height: 44px; }
 [data-theme="galaxy"] .header-actions::before { display: none; }
-[data-theme="galaxy"] .header-actions > button,
-[data-theme="galaxy"] #chat-theme-btn,
-[data-theme="galaxy"] #personality-select,
-[data-theme="galaxy"] #moodToggle,
-[data-theme="galaxy"] #logout-btn,
-[data-theme="galaxy"] .galaxy-suggestion,
-[data-theme="galaxy"] #chat-form > button {
-    background-image: linear-gradient(155deg, rgba(25, 35, 76, 0.78), rgba(11, 17, 42, 0.88) 65%, rgba(36, 44, 88, 0.74));
-    background-color: rgba(16, 24, 58, 0.76);
-    border: 1px solid rgba(146, 168, 255, 0.26);
-    color: #e6ebff;
-    box-shadow: inset 0 1px 0 rgba(218, 232, 255, 0.16), 0 4px 12px rgba(2, 5, 18, 0.36);
-    transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease, border-color 160ms ease, color 160ms ease;
-}
-[data-theme="galaxy"] .header-actions > button:hover,
-[data-theme="galaxy"] #chat-theme-btn:hover,
-[data-theme="galaxy"] #personality-select:hover,
-[data-theme="galaxy"] #moodToggle:hover,
-[data-theme="galaxy"] #logout-btn:hover,
-[data-theme="galaxy"] #chat-form > button:hover:not(:disabled),
-[data-theme="galaxy"] .galaxy-suggestion:hover {
-    background-color: rgba(58, 72, 142, 0.86);
-    border-color: rgba(182, 200, 255, 0.62);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 6px 18px rgba(72, 108, 255, 0.24);
-    color: #ffffff;
-}
-[data-theme="galaxy"] .header-actions > button:active,
-[data-theme="galaxy"] #chat-theme-btn:active,
-[data-theme="galaxy"] #personality-select:active,
-[data-theme="galaxy"] #moodToggle:active,
-[data-theme="galaxy"] #logout-btn:active,
-[data-theme="galaxy"] #chat-form > button:active:not(:disabled),
-[data-theme="galaxy"] .galaxy-suggestion:active { transform: translateY(0) scale(0.98); }
-[data-theme="galaxy"] #chat-theme-btn { border-color: rgba(246, 203, 126, 0.44); background-color: rgba(34, 40, 82, 0.78); }
-[data-theme="galaxy"] #chat-theme-btn:hover { border-color: rgba(255, 220, 152, 0.78); background-color: rgba(74, 82, 150, 0.9); box-shadow: inset 0 1px 0 rgba(255, 240, 208, 0.28), 0 0 16px rgba(246, 203, 126, 0.22); }
-[data-theme="galaxy"] .chat-ui-icon:has(> .galaxy-glyph) { background: none !important; filter: none !important; color: #cad6ff; }
+[data-theme="galaxy"] .header-actions :is(button, a.btn-header, #logout-btn),
+[data-theme="galaxy"] #radialTrigger { background: transparent; border: 1px solid transparent; border-radius: 12px; box-shadow: none; color: var(--galaxy-ink); transition: background-color 160ms ease, border-color 160ms ease; }
+[data-theme="galaxy"] .header-actions :is(button, a.btn-header, #logout-btn):hover,
+[data-theme="galaxy"] .header-actions :is(button)[aria-expanded="true"],
+[data-theme="galaxy"] #radialTrigger:hover { background: var(--galaxy-hover); border-color: var(--galaxy-line); color: #fff; transform: none; box-shadow: none; }
+[data-theme="galaxy"] .header-actions :is(button, a.btn-header, #logout-btn):active,
+[data-theme="galaxy"] #radialTrigger:active { background: rgba(238, 243, 255, 0.16); }
+[data-theme="galaxy"] #radialTrigger { width: 44px; height: 44px; min-width: 44px; backdrop-filter: none; -webkit-backdrop-filter: none; }
+[data-theme="galaxy"] #radialTrigger::before { display: none; }
+[data-theme="galaxy"] .chat-ui-icon:has(> .galaxy-glyph) { background: none !important; filter: none !important; color: var(--galaxy-ink); }
 [data-theme="galaxy"] .galaxy-glyph { display: block; width: 100%; height: 100%; overflow: visible; }
-[data-theme="galaxy"] #voice-btn .galaxy-glyph { filter: drop-shadow(0 0 6px rgba(154, 146, 255, 0.55)); }
-[data-theme="galaxy"] #send-btn .galaxy-glyph { color: #ffe7b8; transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1); }
 [data-theme="galaxy"] #chat-theme-icon { filter: none; }
-[data-theme="galaxy"] .app-header .header-actions .personality-select-wrapper { flex: 0 1 206px; min-width: 152px; }
-[data-theme="galaxy"] .app-header .header-actions #moodWidget { flex: 0 1 174px; min-width: 132px; }
+[data-theme="galaxy"] .app-header .header-actions .personality-select-wrapper { flex: 0 1 190px; min-width: 140px; margin-left: 8px; }
+[data-theme="galaxy"] .app-header .header-actions #moodWidget { flex: 0 1 164px; min-width: 122px; }
 [data-theme="galaxy"] #personality-select,
-[data-theme="galaxy"] #moodToggle { position: relative; max-width: none; min-width: 0; width: 100%; height: 48px; padding: 5px 12px 14px 9px; gap: 9px; justify-content: flex-start; align-items: center; font-size: 13.5px; text-transform: none; letter-spacing: 0; }
-[data-theme="galaxy"] #personality-current-icon { width: 28px; height: 28px; object-fit: cover; align-self: center; margin-top: 2px; border-radius: 7px; border: 1px solid rgba(176, 198, 255, 0.25); }
-[data-theme="galaxy"] #moodEmoji { margin-top: 2px; }
+[data-theme="galaxy"] #moodToggle { position: relative; display: flex; max-width: none; min-width: 0; width: 100%; height: 44px; padding: 3px 10px 15px 8px; gap: 9px; justify-content: flex-start; align-items: center; font-size: 13px; text-transform: none; letter-spacing: 0; }
+[data-theme="galaxy"] #personality-current-icon { width: 28px; height: 28px; object-fit: cover; margin-top: 12px; border-radius: 50%; border: 1px solid var(--galaxy-line); }
+[data-theme="galaxy"] #moodEmoji { flex: 0 0 auto; margin-top: 12px; width: 22px; }
 [data-theme="galaxy"] #personality-label,
 [data-theme="galaxy"] #moodText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; line-height: 1.2; }
 [data-theme="galaxy"] #personality-select .galaxy-control-label,
-[data-theme="galaxy"] #moodToggle .galaxy-control-label { position: absolute; left: 46px; bottom: 4px; right: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: 'Galaxy Console', 'Geist', sans-serif; font-size: 8.5px; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(182, 198, 246, 0.72); }
-[data-theme="galaxy"] #moodToggle .galaxy-control-label { left: 36px; }
-[data-theme="galaxy"] #warnings-btn { width: auto !important; min-width: 58px; display: inline-flex !important; gap: 8px; padding: 6px 11px !important; }
-[data-theme="galaxy"] #warnings-badge { position: static; transform: none; display: inline-flex; min-width: 24px; height: 26px; padding: 0 7px; align-items: center; justify-content: center; border-radius: 7px; font: 600 13px/1 'Galaxy Console', 'Geist', sans-serif; color: #f2f4ff; background: rgba(7, 11, 28, 0.85); border: 1px solid rgba(146, 168, 255, 0.34); box-shadow: none; }
-[data-theme="galaxy"] #warnings-badge.seen { color: #b7c2ea; }
-[data-theme="galaxy"] #logout-btn { display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 0 14px !important; gap: 8px; white-space: nowrap; text-decoration: none; font-size: 13px; }
-[data-theme="galaxy"] .app-header .galaxy-clock { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; height: 46px; min-width: 82px; margin-left: 4px; padding: 0 2px 0 16px; border-left: 1px solid rgba(148, 168, 255, 0.24); color: #f2f5ff; pointer-events: none; }
-[data-theme="galaxy"] .galaxy-clock time { font-family: 'Galaxy Console', 'Geist', sans-serif; font-size: 18px; font-weight: 600; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; line-height: 1.05; text-shadow: 0 0 14px rgba(140, 174, 255, 0.38); }
-[data-theme="galaxy"] .galaxy-clock small { font-family: 'Galaxy Console', 'Geist', sans-serif; font-size: 9px; letter-spacing: 0.11em; text-transform: uppercase; color: rgba(176, 196, 248, 0.74); margin-top: 3px; white-space: nowrap; }
+[data-theme="galaxy"] #moodToggle .galaxy-control-label { position: absolute; left: 45px; bottom: 6px; right: 8px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 10.5px; line-height: 1.15; color: var(--galaxy-ink-soft); }
+[data-theme="galaxy"] #moodToggle .galaxy-control-label { left: 39px; }
+[data-theme="galaxy"] .app-header :is(.personality-chevron, .mood-chevron) { margin-left: auto; opacity: 0.6; }
+[data-theme="galaxy"] .app-header .header-actions .btn-warnings { width: auto !important; min-width: 56px !important; display: inline-flex !important; align-items: center; gap: 6px; padding: 0 10px !important; }
+[data-theme="galaxy"] .app-header .header-actions .warnings-badge { position: static; transform: none; min-width: 20px; height: 20px; padding: 0 6px; font: 600 12px/1 'Geist', sans-serif; color: var(--galaxy-ink) !important; -webkit-text-fill-color: currentColor !important; background: rgba(255, 180, 106, 0.2); border: 1px solid rgba(255, 180, 106, 0.55); box-shadow: none; text-shadow: none; }
+[data-theme="galaxy"] .app-header .header-actions .warnings-badge.seen { background: rgba(238, 243, 255, 0.08); border-color: var(--galaxy-line); }
+[data-theme="galaxy"] #logout-btn { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 44px; width: 44px; min-width: 44px; height: 44px; padding: 0 !important; text-decoration: none; font-size: 0; }
+[data-theme="galaxy"] #logout-btn.is-hidden { display: none; }
+[data-theme="galaxy"] #logout-btn::before { content: ''; width: 20px; height: 20px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9'/%3E%3C/svg%3E") center / contain no-repeat; }
+[data-theme="galaxy"] .app-header .galaxy-clock { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; margin-left: 8px; color: var(--galaxy-ink); pointer-events: none; font-variant-numeric: tabular-nums; }
+[data-theme="galaxy"] .galaxy-clock time { font-size: 18px; font-weight: 300; letter-spacing: 0.04em; line-height: 1.1; }
+[data-theme="galaxy"] .galaxy-clock small { font-size: 10.5px; line-height: 1.2; color: var(--galaxy-ink-soft); white-space: nowrap; }
 
-/* ── Rails: navigation left, status right ──────────────────────────────────── */
-/* Rails sit under the bars (footer 35, header 40) so the composer popover and header dropdowns
-   cover them; the robot docks at 34 between the rail and the bars. */
+/* ── Rails: narrow strips as tall as their content, centred between header and composer ── */
+/* Below the header (40) and footer (35) so menus and popovers cover them; the robot docks at 34. */
 [data-theme="galaxy"] .galaxy-nav,
-[data-theme="galaxy"] .galaxy-status {
-    position: fixed; top: calc(var(--galaxy-gap) * 2 + var(--galaxy-bar-height)); bottom: calc(var(--galaxy-gap) * 2 + var(--galaxy-bar-height));
-    width: var(--galaxy-rail-width); z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 6px; padding: 12px 4px; box-sizing: border-box; overflow: hidden;
-}
-[data-theme="galaxy"] .galaxy-nav { left: var(--galaxy-gap); }
-[data-theme="galaxy"] .galaxy-status { right: var(--galaxy-gap); }
+[data-theme="galaxy"] .galaxy-status { position: fixed; top: var(--galaxy-header-height); bottom: var(--galaxy-footer-height, 76px); margin-block: auto; height: fit-content; max-height: calc(100% - var(--galaxy-header-height) - var(--galaxy-footer-height, 76px)); z-index: 30; display: flex; flex-direction: column; box-sizing: border-box; }
+[data-theme="galaxy"] .galaxy-nav { left: var(--galaxy-gap); width: var(--galaxy-rail-width); align-items: center; gap: 4px; padding: 6px 0; }
+/* One shared pool of shade per group, dense enough for a white disk behind it. */
+[data-theme="galaxy"] .galaxy-status { right: var(--galaxy-gap); width: max-content; min-width: var(--galaxy-rail-width); max-width: var(--galaxy-status-width); align-items: flex-end; gap: 16px; }
+[data-theme="galaxy"] .galaxy-nav::before,
+[data-theme="galaxy"] .galaxy-status::before { content: ''; position: absolute; z-index: -1; pointer-events: none; inset: -14px -14px; border-radius: 40px; background: rgba(7, 10, 18, 0.6); filter: blur(12px); }
+[data-theme="galaxy"] .galaxy-status::before { inset: -26px -24px; background: rgba(7, 10, 18, 0.76); filter: blur(15px); }
 [data-theme="galaxy"] .galaxy-nav > a,
-[data-theme="galaxy"] .galaxy-nav > button { position: static; transform: none; display: flex; flex: 0 0 auto; flex-direction: column; align-items: center; justify-content: center; gap: 5px; width: 68px; height: 58px; margin: 0; padding: 6px 2px; border: 1px solid transparent; border-radius: 13px; background: rgba(14, 21, 50, 0.32); box-shadow: none; color: #b7c4f6; text-decoration: none; font: inherit; cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease, box-shadow 180ms ease, color 160ms ease, transform 160ms ease; }
-[data-theme="galaxy"] .galaxy-nav > :hover { background: rgba(62, 80, 158, 0.44); border-color: rgba(164, 184, 255, 0.45); box-shadow: inset 0 1px 0 rgba(226, 236, 255, 0.22), 0 6px 16px rgba(40, 74, 200, 0.22); color: #f6f8ff; transform: translateY(-1px); }
-[data-theme="galaxy"] .galaxy-nav > :active { transform: translateY(0) scale(0.97); }
-[data-theme="galaxy"] .galaxy-nav > :is(a, button)[aria-expanded="true"],
-[data-theme="galaxy"] .galaxy-nav > :is(a, button).is-open { border-color: rgba(162, 188, 255, 0.65); background: linear-gradient(165deg, rgba(58, 86, 188, 0.56), rgba(26, 40, 98, 0.72)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 0 16px rgba(96, 138, 255, 0.32); color: #ffffff; }
-[data-theme="galaxy"] .galaxy-nav > .galaxy-nav-settings { margin-top: 8px; position: relative; }
-[data-theme="galaxy"] .galaxy-nav > .galaxy-nav-settings::before { content: ''; position: absolute; left: 12px; right: 12px; top: -7px; border-top: 1px solid rgba(154, 174, 255, 0.24); }
-[data-theme="galaxy"] .galaxy-nav .chat-ui-icon { width: 21px; height: 21px; transition: transform 180ms ease, filter 180ms ease; }
-[data-theme="galaxy"] .galaxy-nav > :hover .chat-ui-icon { transform: scale(1.08); filter: drop-shadow(0 0 6px rgba(158, 184, 255, 0.55)); }
-[data-theme="galaxy"] .galaxy-nav .galaxy-control-label { font-family: 'Galaxy Console', 'Geist', sans-serif; font-size: 9px; line-height: 1.1; letter-spacing: 0.05em; text-transform: uppercase; color: rgba(182, 198, 246, 0.85); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-[data-theme="galaxy"] .galaxy-nav > :hover .galaxy-control-label,
-[data-theme="galaxy"] .galaxy-nav > :is(a, button)[aria-expanded="true"] .galaxy-control-label,
-[data-theme="galaxy"] .galaxy-nav > :is(a, button).is-open .galaxy-control-label { color: #ffffff; }
-[data-theme="galaxy"] .galaxy-status .pill { flex: 0 0 auto; width: 68px; height: auto; min-height: 52px; margin: 0; padding: 7px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: linear-gradient(165deg, rgba(16, 23, 52, 0.74), rgba(7, 11, 28, 0.86)); border: 1px solid rgba(138, 158, 234, 0.24); border-radius: 13px; box-shadow: inset 0 1px 0 rgba(214, 228, 255, 0.14), 0 4px 12px rgba(2, 5, 18, 0.36); color: #dce3ff; font-family: 'Galaxy Console', 'Geist', sans-serif; font-size: 11px; letter-spacing: 0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; transition: border-color 180ms ease, box-shadow 180ms ease, color 180ms ease; }
+[data-theme="galaxy"] .galaxy-nav > button { position: relative; top: auto; left: auto; transform: none; display: flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 1px solid transparent; border-radius: 50%; background: transparent; box-shadow: none; color: var(--galaxy-ink); text-decoration: none; font: inherit; cursor: pointer; transition: background-color 160ms ease; }
+[data-theme="galaxy"] .galaxy-nav > :hover { background: var(--galaxy-hover); box-shadow: none; transform: none; }
+[data-theme="galaxy"] .galaxy-nav > :active { background: rgba(238, 243, 255, 0.18); }
+[data-theme="galaxy"] .galaxy-nav > :is([aria-expanded="true"], [aria-current="page"], .is-open) { background: var(--galaxy-hover); }
+[data-theme="galaxy"] .galaxy-nav > :is([aria-expanded="true"], [aria-current="page"], .is-open)::after { content: ''; position: absolute; left: -7px; top: 11px; bottom: 11px; width: 2px; border-radius: 2px; background: var(--galaxy-warm); box-shadow: 0 0 8px rgba(255, 180, 106, 0.8); }
+[data-theme="galaxy"] .galaxy-nav > .galaxy-nav-settings { margin-top: 9px; }
+[data-theme="galaxy"] .galaxy-nav > .galaxy-nav-settings::before { content: ''; position: absolute; left: 10px; right: 10px; top: -8px; border-top: 1px solid rgba(238, 243, 255, 0.16); }
+[data-theme="galaxy"] .galaxy-nav .chat-ui-icon { width: 20px; height: 20px; }
+[data-theme="galaxy"] .galaxy-nav .galaxy-control-label,
+[data-theme="galaxy"] #chat-form > button .galaxy-control-label { position: absolute; width: max-content; padding: 6px 10px; border-radius: 8px; background: var(--galaxy-solid); box-shadow: var(--galaxy-shadow); font-size: 12px; font-weight: 500; line-height: 1.2; color: var(--galaxy-ink); white-space: nowrap; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 140ms ease, visibility 140ms; }
+[data-theme="galaxy"] .galaxy-nav .galaxy-control-label { left: calc(100% + 12px); top: 50%; transform: translateY(-50%); }
+[data-theme="galaxy"] .galaxy-nav > :is(:hover, :focus-visible) .galaxy-control-label,
+[data-theme="galaxy"] #chat-form > button:is(:hover, :focus-visible):not(.is-open) .galaxy-control-label { opacity: 1; visibility: visible; }
+
+/* Status readouts: a small glyph over a right-aligned value, held by a soft shadow instead of a box. */
+[data-theme="galaxy"] .galaxy-status .pill { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 3px; width: auto; max-width: 100%; min-width: 0; min-height: 0; height: auto; margin: 0; padding: 0; overflow: visible; text-align: right; white-space: normal; overflow-wrap: anywhere; background: none; box-shadow: none; animation: none; border: 0; border-radius: 4px; color: var(--galaxy-ink); font-family: 'Geist', sans-serif; font-size: 12px; font-weight: 500; line-height: 1.25; letter-spacing: 0; text-transform: none; text-shadow: none; font-variant-numeric: tabular-nums; transform: none; transition: text-shadow 200ms ease, color 200ms ease; }
 [data-theme="galaxy"] .galaxy-status .pill.is-hidden { display: none !important; }
-[data-theme="galaxy"] .galaxy-status .pill.is-updated { border-color: rgba(176, 194, 255, 0.72); box-shadow: inset 0 1px 0 rgba(230, 238, 255, 0.26), 0 0 14px rgba(124, 148, 255, 0.45); color: #fff; }
-/* The counter pills carry a glyph so the rail reads as an instrument cluster. */
+[data-theme="galaxy"] .galaxy-status .pill:empty { display: none; }
+[data-theme="galaxy"] .galaxy-status .pill.is-updated { color: #fff; text-shadow: 0 0 10px rgba(201, 216, 255, 0.95); }
 [data-theme="galaxy"] #tokenCounter::before,
-[data-theme="galaxy"] #budgetPill::before { content: ''; flex: 0 0 13px; width: 13px; height: 13px; background: currentColor; opacity: .82; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; -webkit-mask-size: contain; mask-size: contain; }
-[data-theme="galaxy"] #tokenCounter::before { -webkit-mask-image: var(--galaxy-glyph-meter); mask-image: var(--galaxy-glyph-meter); }
+[data-theme="galaxy"] #budgetPill::before { content: ''; position: static; width: 13px; height: 13px; background: var(--galaxy-ink-soft); -webkit-mask: var(--galaxy-glyph-meter) center / contain no-repeat; mask: var(--galaxy-glyph-meter) center / contain no-repeat; }
 [data-theme="galaxy"] #budgetPill::before { -webkit-mask-image: var(--galaxy-glyph-coin); mask-image: var(--galaxy-glyph-coin); }
-[data-theme="galaxy"] #connectionPill { color: #22ecc7; border-color: rgba(34, 236, 199, 0.34); font-weight: 600; text-shadow: none; font-size: 10.5px; letter-spacing: 0.04em; }
-[data-theme="galaxy"] #connectionPill::before { content: ''; position: static; flex: 0 0 8px; width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px currentColor; }
-[data-theme="galaxy"] #connectionPill.pill-disconnected { color: #ff8a96; border-color: rgba(255, 138, 150, 0.38); }
-[data-theme="galaxy"] #connectionPill.pill-reconnecting { color: #ffd17e; border-color: rgba(255, 209, 126, 0.38); }
-[data-theme="galaxy"] #debug-pill { color: #ffda9f; border-color: rgba(246, 203, 126, 0.34); }
+[data-theme="galaxy"] #creditsPill .chat-ui-icon { width: 13px; height: 13px; }
+[data-theme="galaxy"] #budgetPill.budget-warning { color: #ffd59a; }
+[data-theme="galaxy"] #budgetPill.budget-exceeded { color: #ffa49a; text-decoration: underline; text-underline-offset: 3px; }
+/* Connection: the dot changes shape as well as colour (filled, hollow ring, square). */
+[data-theme="galaxy"] .galaxy-status #connectionPill { flex-direction: row; align-items: center; justify-content: flex-end; gap: 7px; font-size: 11.5px; color: var(--galaxy-ink); }
+[data-theme="galaxy"] #connectionPill::before { content: ''; position: static; flex: 0 0 8px; box-sizing: border-box; width: 8px; height: 8px; border: 0; border-radius: 50%; background: #5fe3c0; box-shadow: 0 0 8px rgba(95, 227, 192, 0.8); }
+[data-theme="galaxy"] .galaxy-status #connectionPill.pill-reconnecting { color: #ffd59a; }
+[data-theme="galaxy"] #connectionPill.pill-reconnecting::before { background: transparent; border: 2px solid #ffd59a; box-shadow: none; }
+[data-theme="galaxy"] .galaxy-status #connectionPill.pill-disconnected { color: #ffa49a; }
+[data-theme="galaxy"] #connectionPill.pill-disconnected::before { background: #ffa49a; border-radius: 1px; box-shadow: none; }
 
-/* ── Robot: docked in the navigation rail, above it, under bars and popovers ── */
-[data-theme="galaxy"] .chat-robot-mascot { z-index: 34; opacity: 1; filter: drop-shadow(0 0 10px rgba(132, 148, 255, 0.42)) drop-shadow(0 8px 14px rgba(2, 4, 18, 0.65)); transition: left 720ms cubic-bezier(0.22, 1, 0.36, 1), top 720ms cubic-bezier(0.22, 1, 0.36, 1), width 720ms cubic-bezier(0.22, 1, 0.36, 1), height 720ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms ease; }
+/* ── Robot: docked under the navigation, below bars and popovers ───────────── */
+[data-theme="galaxy"] .chat-robot-mascot { z-index: 34; opacity: 1; filter: drop-shadow(0 4px 10px rgba(1, 3, 8, 0.8)); transition: left 720ms cubic-bezier(0.22, 1, 0.36, 1), top 720ms cubic-bezier(0.22, 1, 0.36, 1), width 720ms cubic-bezier(0.22, 1, 0.36, 1), height 720ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms ease; }
 [data-theme="galaxy"] .chat-robot-mascot.is-parked { opacity: 0; }
-[data-theme="galaxy"] .chat-robot-mascot::after { bottom: 1px; width: 82%; height: 14px; opacity: 1; filter: blur(4px); background: radial-gradient(ellipse at center, rgba(182, 198, 255, 0.48) 0%, rgba(126, 118, 255, 0.22) 44%, transparent 70%); }
+[data-theme="galaxy"] .chat-robot-mascot::after { bottom: 1px; width: 70%; height: 8px; opacity: 1; filter: blur(4px); background: radial-gradient(ellipse at center, rgba(255, 196, 140, 0.4) 0%, transparent 70%); }
 
-/* ── Chat lane and welcome card ────────────────────────────────────────────── */
-[data-theme="galaxy"] #chat-box { position: relative; flex: 1; min-height: 0; z-index: 3; background: transparent; margin: 0 var(--galaxy-lane-inset); padding: 20px 24px; scrollbar-color: rgba(120, 136, 210, 0.48) transparent; -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(180deg, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%); }
-[data-theme="galaxy"] #chat-box::-webkit-scrollbar { width: 6px; height: 6px; }
-[data-theme="galaxy"] #chat-box::-webkit-scrollbar-track { background: transparent; }
-[data-theme="galaxy"] #chat-box::-webkit-scrollbar-thumb { background: rgba(124, 142, 218, 0.4); border-radius: 999px; }
-[data-theme="galaxy"] #chat-box::-webkit-scrollbar-thumb:hover { background: rgba(162, 178, 248, 0.65); }
+/* ── Chat lane and welcome ─────────────────────────────────────────────────── */
+[data-theme="galaxy"] #chat-box { position: relative; flex: 1; min-height: 0; z-index: 3; background: transparent; margin: 0 var(--galaxy-lane-inset); padding: 22px 4px; scrollbar-color: rgba(238, 243, 255, 0.22) transparent; scrollbar-width: thin; -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 20px, #000 calc(100% - 20px), transparent 100%); mask-image: linear-gradient(180deg, transparent 0%, #000 20px, #000 calc(100% - 20px), transparent 100%); }
 [data-theme="galaxy"] #chat-box::before,
 [data-theme="galaxy"] #chat-box::after { display: none; }
-[data-theme="galaxy"] #chat-content { max-width: 1060px; width: 100%; margin: 0 auto; padding: 0; }
-[data-theme="galaxy"] #chat-content.galaxy-welcome-only { height: 100%; display: flex; align-items: center; justify-content: center; padding: 0; }
-[data-theme="galaxy"] .greeting-row { position: relative; width: min(720px, 100%); padding: 0; margin: 0 auto; border: 0; border-radius: 26px; background: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; display: block; text-align: center; transform: none; animation: none; }
+[data-theme="galaxy"] #chat-content { --chat-bubble-max-width: min(86%, 46rem); max-width: var(--galaxy-column); width: 100%; margin: 0 auto; padding: 0 10px; box-sizing: border-box; }
+[data-theme="galaxy"] #chat-content.galaxy-welcome-only { min-height: 100%; display: flex; align-items: center; justify-content: center; }
+[data-theme="galaxy"] .greeting-row { position: relative; display: block; width: min(560px, 100%); margin: 0 auto; padding: 0; border: 0; background: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; text-align: center; transform: none; animation: none; }
 [data-theme="galaxy"] .greeting-row::before,
 [data-theme="galaxy"] .greeting-row::after { display: none; }
 [data-theme="galaxy"] .greeting-row > .greeting-text,
 [data-theme="galaxy"] .greeting-row > .greeting-icon { display: none; }
-[data-theme="galaxy"] .galaxy-welcome { position: relative; display: flex; flex-direction: column; align-items: center; padding: 34px 36px 30px; border-radius: 26px; background: radial-gradient(circle at 50% -10%, rgba(102, 134, 255, 0.2), transparent 56%), var(--galaxy-glass); border: 1px solid rgba(154, 176, 255, 0.26); box-shadow: var(--galaxy-edge), 0 24px 60px rgba(2, 5, 18, 0.52); backdrop-filter: blur(22px) saturate(1.35); -webkit-backdrop-filter: blur(22px) saturate(1.35); isolation: isolate; overflow: hidden; }
-[data-theme="galaxy"] .galaxy-welcome::before { content: ''; position: absolute; z-index: -1; left: 50%; top: -8px; width: 220px; height: 220px; transform: translateX(-50%); border-radius: 50%; pointer-events: none; filter: blur(8px); background: radial-gradient(circle, rgba(132, 110, 255, 0.28) 0%, rgba(86, 152, 255, 0.14) 42%, transparent 70%); }
-[data-theme="galaxy"] .galaxy-welcome-status { position: absolute; top: 16px; right: 18px; display: flex; align-items: center; gap: 7px; padding: 5px 12px 5px 10px; border: 1px solid rgba(136, 158, 232, 0.3); border-radius: 999px; background: rgba(8, 13, 32, 0.72); box-shadow: inset 0 1px 0 rgba(214, 228, 255, 0.14), 0 4px 12px rgba(0, 0, 0, 0.35); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-family: 'Galaxy Console', 'Geist', sans-serif; font-size: 10.5px; font-weight: 600; color: #c7d4ff; text-transform: uppercase; letter-spacing: 0.08em; }
-[data-theme="galaxy"] .galaxy-welcome-status::before { content: ""; flex: 0 0 7px; width: 7px; height: 7px; background: #ff8a96; border-radius: 50%; box-shadow: 0 0 10px currentColor; }
-[data-theme="galaxy"] .galaxy-welcome-status[data-state="connected"]::before { background: #22ecc7; color: #22ecc7; }
-[data-theme="galaxy"] .galaxy-welcome-status[data-state="reconnecting"]::before { background: #ffd17e; color: #ffd17e; }
-[data-theme="galaxy"] .galaxy-orb { pointer-events: none; width: 128px; height: 128px; object-fit: contain; transform: none; filter: drop-shadow(0 0 18px rgba(142, 108, 255, 0.42)) drop-shadow(0 0 34px rgba(88, 156, 255, 0.22)); }
+[data-theme="galaxy"] .galaxy-welcome { position: relative; display: flex; flex-direction: column; align-items: center; padding: 8px 0; isolation: isolate; text-shadow: 0 1px 12px rgba(3, 5, 10, 0.9); }
+/* A borderless pool of shade keeps the text readable wherever the disk is. */
+[data-theme="galaxy"] .galaxy-welcome::before { content: ''; position: absolute; z-index: -1; inset: -48px -110px; pointer-events: none; background: radial-gradient(closest-side, rgba(5, 7, 14, 0.84), rgba(5, 7, 14, 0.74) 56%, rgba(5, 7, 14, 0.4) 78%, transparent); }
+[data-theme="galaxy"] .galaxy-welcome .galaxy-mark { width: 148px; height: 148px; margin: -28px 0 -20px; }
 [data-theme="galaxy"] .galaxy-welcome-copy { display: flex; flex-direction: column; align-items: center; }
-[data-theme="galaxy"] .galaxy-eyebrow { display: block; color: #f6cb7e; font-family: 'Galaxy Console', 'Geist', sans-serif; font-size: 11px; font-weight: 600; letter-spacing: 0.24em; text-transform: uppercase; margin: 16px 0 8px; text-shadow: 0 0 14px rgba(246, 203, 126, 0.28); }
-[data-theme="galaxy"] .galaxy-welcome h1 { font-size: clamp(24px, 2.2vw, 31px); font-weight: 650; letter-spacing: -0.025em; line-height: 1.2; margin: 0; background: linear-gradient(135deg, #ffffff 0%, #dce7ff 65%, #ffe6bd 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-wrap: balance; }
-[data-theme="galaxy"] .galaxy-welcome p { font-size: clamp(15px, 1.15vw, 18px); font-weight: 400; letter-spacing: -0.01em; line-height: 1.45; margin: 8px 0 0; color: rgba(196, 208, 248, 0.88); text-wrap: balance; }
-[data-theme="galaxy"] .galaxy-suggestions { display: grid; grid-template-columns: repeat(2, minmax(210px, 1fr)); gap: 10px; width: min(560px, 100%); margin-top: 24px; }
-[data-theme="galaxy"] .galaxy-suggestion { display: flex; align-items: center; gap: 11px; min-height: 48px; border-radius: 14px; padding: 11px 14px; font-size: 13.5px; font-weight: 500; text-align: left; cursor: pointer; }
-[data-theme="galaxy"] .galaxy-suggestion:hover { transform: translateY(-2px); border-color: rgba(246, 203, 126, 0.56); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 20px rgba(32, 64, 180, 0.26); }
-[data-theme="galaxy"] .galaxy-suggestion .chat-ui-icon { flex: 0 0 19px; width: 19px; height: 19px; color: #b8c8ff; transition: transform 180ms ease, color 180ms ease; }
-[data-theme="galaxy"] .galaxy-suggestion:hover .chat-ui-icon { transform: scale(1.1); color: #ffe6b8; }
-[data-theme="galaxy"] .galaxy-suggestion-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-[data-theme="galaxy"] .galaxy-suggestion-arrow { flex: 0 0 auto; font-size: 14px; color: #f6cb7e; opacity: 0.45; transition: transform 180ms ease, opacity 180ms ease; }
-[data-theme="galaxy"] .galaxy-suggestion:hover .galaxy-suggestion-arrow { opacity: 1; transform: translateX(3px); }
-[data-theme="galaxy"] .msg-row { margin-bottom: 20px; }
-[data-theme="galaxy"] .message-timestamp { color: #8c98c6; font-family: 'Galaxy Console', 'Geist', sans-serif; font-size: 11px; letter-spacing: 0.04em; }
-[data-theme="galaxy"] .bubble { background: linear-gradient(155deg, rgba(13, 20, 48, 0.88), rgba(7, 12, 30, 0.92) 70%, rgba(16, 24, 56, 0.86)); border: 1px solid rgba(136, 162, 255, 0.24); border-radius: 18px 18px 18px 6px; box-shadow: inset 3px 0 0 rgba(108, 168, 255, 0.68), inset 0 1px 0 rgba(220, 232, 255, 0.16), 0 14px 36px rgba(2, 5, 18, 0.52); backdrop-filter: blur(18px) saturate(1.25); -webkit-backdrop-filter: blur(18px) saturate(1.25); transition: border-color 180ms ease, box-shadow 180ms ease; }
-[data-theme="galaxy"] .bubble:hover { border-color: rgba(164, 186, 255, 0.44); }
-[data-theme="galaxy"] .bubble.user { background: linear-gradient(145deg, rgba(35, 42, 98, 0.88), rgba(22, 26, 68, 0.92) 68%, rgba(56, 40, 86, 0.86)); border-color: rgba(246, 203, 126, 0.36); border-radius: 18px 18px 6px 18px; box-shadow: inset -3px 0 0 rgba(246, 203, 126, 0.72), inset 0 1px 0 rgba(255, 240, 210, 0.18), 0 14px 36px rgba(4, 3, 18, 0.52); }
-[data-theme="galaxy"] .bubble.user:hover { border-color: rgba(255, 218, 152, 0.6); }
-[data-theme="galaxy"] .bubble a { color: #9bc4ff; text-decoration-color: rgba(155, 196, 255, 0.45); }
-[data-theme="galaxy"] .bubble a:hover { color: #ffe3b0; text-decoration-color: rgba(255, 227, 176, 0.75); }
+[data-theme="galaxy"] .galaxy-eyebrow { display: block; font-size: 11px; font-weight: 500; letter-spacing: 0.26em; text-transform: uppercase; color: var(--galaxy-ink-soft); margin: 0 0 14px; }
+[data-theme="galaxy"] .galaxy-welcome h1 { margin: 0; font-size: clamp(26px, 2.4vw, 36px); font-weight: 350; letter-spacing: -0.015em; line-height: 1.18; color: #fff; text-wrap: balance; }
+[data-theme="galaxy"] .galaxy-welcome p { margin: 10px 0 0; font-size: 16px; font-weight: 400; line-height: 1.5; color: #d3dcf0; text-wrap: balance; }
+[data-theme="galaxy"] .galaxy-suggestions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: min(500px, 100%); margin-top: 28px; }
+[data-theme="galaxy"] .galaxy-suggestion { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 10px 18px; border: 1px solid var(--galaxy-line); border-radius: 999px; background: rgba(7, 10, 18, 0.66); color: var(--galaxy-ink); font: 450 13.5px/1.3 'Geist', sans-serif; text-align: left; text-shadow: none; cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease; }
+[data-theme="galaxy"] .galaxy-suggestion:hover { background: rgba(30, 39, 58, 0.9); border-color: rgba(238, 243, 255, 0.3); }
+[data-theme="galaxy"] .galaxy-suggestion:active { background: rgba(48, 60, 86, 0.92); }
+[data-theme="galaxy"] .galaxy-suggestion .chat-ui-icon { flex: 0 0 18px; width: 18px; height: 18px; color: var(--galaxy-ink-soft); }
+[data-theme="galaxy"] .galaxy-suggestion-text { min-width: 0; }
+[data-theme="galaxy"] .galaxy-welcome-status { display: none; align-items: center; gap: 8px; margin-top: 20px; font-size: 12px; color: var(--galaxy-ink-soft); }
+[data-theme="galaxy"] .galaxy-welcome-status::before { content: ''; box-sizing: border-box; width: 7px; height: 7px; border-radius: 1px; background: #ffa49a; }
+[data-theme="galaxy"] .galaxy-welcome-status[data-state="connected"]::before { border-radius: 50%; background: #5fe3c0; }
+[data-theme="galaxy"] .galaxy-welcome-status[data-state="reconnecting"]::before { border-radius: 50%; background: transparent; border: 2px solid #ffd59a; }
+
+/* ── Messages ──────────────────────────────────────────────────────────────── */
+[data-theme="galaxy"] .msg-row { margin-bottom: 18px; }
+[data-theme="galaxy"] .avatar { border-radius: 50%; background: var(--galaxy-veil); border: 1px solid var(--galaxy-line); box-shadow: none; }
+[data-theme="galaxy"] .message-timestamp { margin-top: 0; padding: 1px 8px; border-radius: 999px; background: rgba(7, 10, 18, 0.76); color: var(--galaxy-ink-soft); font-size: 11px; opacity: 1; font-variant-numeric: tabular-nums; }
+[data-theme="galaxy"] .bubble { margin-bottom: 6px; padding: 14px 18px; background: var(--bot-bubble); border: 1px solid var(--galaxy-line); border-radius: 18px 18px 18px 6px; box-shadow: var(--galaxy-shadow); color: var(--galaxy-ink); text-shadow: none; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+[data-theme="galaxy"] .bubble::before,
+[data-theme="galaxy"] .bubble::after { display: none; }
+[data-theme="galaxy"] .bubble.user { background: var(--user-bubble); border-radius: 18px 18px 6px 18px; }
+[data-theme="galaxy"] .bubble :is(h1, h2, h3, h4) { color: #fff; font-weight: 550; letter-spacing: -0.01em; line-height: 1.3; }
+[data-theme="galaxy"] .bubble > :first-child { margin-top: 0; }
+[data-theme="galaxy"] .bubble a { color: #a9ccff; text-decoration: underline; text-decoration-color: rgba(169, 204, 255, 0.45); text-underline-offset: 3px; }
+[data-theme="galaxy"] .bubble a:hover { color: #fff; text-decoration-color: currentColor; }
+[data-theme="galaxy"] .bubble blockquote { margin: 12px 0; padding: 2px 0 2px 14px; border-left: 2px solid rgba(238, 243, 255, 0.28); color: var(--galaxy-ink-soft); }
+[data-theme="galaxy"] .bubble table { display: block; width: max-content; max-width: 100%; overflow-x: auto; margin: 14px 0; border: 0; border-collapse: collapse; font-size: 0.93em; font-variant-numeric: tabular-nums; background: none; }
+[data-theme="galaxy"] .bubble :is(th, td) { padding: 8px 28px 8px 0; border: 0; border-bottom: 1px solid var(--galaxy-line); text-align: left; vertical-align: top; background: none; }
+[data-theme="galaxy"] .bubble :is(th, td)[align="right"] { text-align: right; }
+[data-theme="galaxy"] .bubble :is(th, td)[align="center"] { text-align: center; }
+[data-theme="galaxy"] .bubble :is(th, td):last-child { padding-right: 4px; }
+[data-theme="galaxy"] .bubble th { color: var(--galaxy-ink-soft); font-weight: 500; border-bottom-color: rgba(238, 243, 255, 0.3); white-space: nowrap; }
+[data-theme="galaxy"] .bubble tbody tr:last-child td { border-bottom: 0; }
+[data-theme="galaxy"] .bubble img { border: 1px solid var(--galaxy-line); box-shadow: none; }
+[data-theme="galaxy"] .bubble hr { border: 0; border-top: 1px solid var(--galaxy-line); }
 [data-theme="galaxy"] .code-block-wrapper,
-[data-theme="galaxy"] .bubble pre { background: rgba(5, 8, 22, 0.94); border: 1px solid rgba(132, 154, 234, 0.26); border-radius: 12px; box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.65); }
-[data-theme="galaxy"] details.tool-call,
-[data-theme="galaxy"] details.thinking-block,
-[data-theme="galaxy"] .tool-output-block { background: rgba(8, 13, 34, 0.84); border: 1px solid rgba(132, 154, 234, 0.24); border-radius: 12px; backdrop-filter: blur(10px); }
+[data-theme="galaxy"] .bubble pre { background: var(--code-bg); border: 1px solid var(--galaxy-line); border-radius: 12px; box-shadow: none; }
+[data-theme="galaxy"] .code-block-wrapper pre { border: 0; }
+[data-theme="galaxy"] :is(details.tool-call, details.thinking-block, .thinking-block, .tool-output-block) { background: rgba(7, 10, 18, 0.8); border: 1px solid var(--galaxy-line); border-radius: 12px; box-shadow: none; color: var(--galaxy-ink-soft); }
 [data-theme="galaxy"] #agentStatusContainer { z-index: 4; margin: 0 var(--galaxy-lane-inset) 10px; }
-[data-theme="galaxy"] .typing-indicator { background: var(--galaxy-glass); border: 1px solid rgba(154, 174, 255, 0.34); border-radius: 14px; box-shadow: var(--galaxy-edge); backdrop-filter: blur(14px); }
-[data-theme="galaxy"] #agentStatusContainer .status-pill { position: relative; overflow: hidden; padding: 7px 16px; color: #e2e8ff; background: var(--galaxy-glass); border: 1px solid rgba(154, 174, 255, 0.34); border-radius: 14px; box-shadow: var(--galaxy-edge); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
-[data-theme="galaxy"] #agentStatusContainer .status-pill::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(100deg, transparent 25%, rgba(168, 192, 255, 0.18) 50%, transparent 75%); transform: translateX(-120%); }
-[data-theme="galaxy"] #agentStatusContainer .pulsing-dot { background: #f6cb7e; box-shadow: 0 0 10px rgba(246, 203, 126, 0.65); }
-[data-theme="galaxy"] .session-drawer,
-[data-theme="galaxy"] .integrations-drawer,
-[data-theme="galaxy"] .modal-card,
-[data-theme="galaxy"] .warnings-panel,
-[data-theme="galaxy"] .todo-debug-panel { background: linear-gradient(155deg, rgba(14, 21, 50, 0.94), rgba(6, 10, 26, 0.97) 68%, rgba(14, 20, 48, 0.94)); border: 1px solid rgba(154, 174, 255, 0.36); border-radius: 20px; box-shadow: var(--galaxy-edge), 0 22px 54px rgba(0, 0, 0, 0.72); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); }
-[data-theme="galaxy"] .session-drawer { border-radius: 0 20px 20px 0; transition: box-shadow 180ms ease, border-color 180ms ease; }
-[data-theme="galaxy"] .integrations-drawer { border-radius: 20px 0 0 20px; transition: box-shadow 180ms ease, border-color 180ms ease; }
-[data-theme="galaxy"] .scroll-to-bottom-btn { right: calc(var(--galaxy-lane-inset) + 16px); bottom: calc(var(--galaxy-footer-height, var(--galaxy-bar-height)) + var(--galaxy-gap) + 16px); background: linear-gradient(155deg, rgba(24, 34, 76, 0.9), rgba(10, 15, 38, 0.92)); border: 1px solid rgba(162, 182, 255, 0.45); box-shadow: var(--galaxy-edge), 0 0 16px rgba(108, 138, 255, 0.3); color: #f2f4ff; }
+[data-theme="galaxy"] :is(.typing-indicator, #agentStatusContainer .status-pill) { position: relative; overflow: hidden; padding: 8px 16px; color: var(--galaxy-ink); background: rgba(7, 10, 18, 0.84); border: 1px solid var(--galaxy-line); border-radius: 999px; box-shadow: var(--galaxy-shadow); }
+[data-theme="galaxy"] #agentStatusContainer .pulsing-dot { background: var(--galaxy-warm); box-shadow: 0 0 8px rgba(255, 180, 106, 0.7); }
+[data-theme="galaxy"] .scroll-to-bottom-btn { right: calc(max(var(--galaxy-lane-right), (100% - var(--galaxy-column)) / 2) + 10px); bottom: calc(var(--galaxy-footer-height, 76px) + 10px); box-sizing: border-box; width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%; background: var(--galaxy-solid); border: 1px solid var(--border-accent); box-shadow: var(--galaxy-shadow); color: var(--galaxy-ink); z-index: 32; }
+[data-theme="galaxy"] .scroll-to-bottom-btn:hover { background: #1c2537; color: #fff; }
+[data-theme="galaxy"] .scroll-to-bottom-btn .stb-icon { display: none; }
+[data-theme="galaxy"] .scroll-to-bottom-btn::before { content: ''; width: 9px; height: 9px; margin-top: -4px; border: solid currentColor; border-width: 0 1.8px 1.8px 0; transform: rotate(45deg); }
+[data-theme="galaxy"] .scroll-to-bottom-btn .stb-count { position: absolute; top: -6px; right: -4px; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--galaxy-warm); color: #1a0f06; font-size: 11px; line-height: 18px; }
+[data-theme="galaxy"] .scroll-to-bottom-btn .stb-count:empty { display: none; }
 
-/* ── Footer and composer ───────────────────────────────────────────────────── */
-[data-theme="galaxy"] .app-footer { position: relative; box-sizing: border-box; flex: 0 0 auto; min-height: var(--galaxy-bar-height); margin: 0 var(--galaxy-gap) var(--galaxy-gap); padding: var(--galaxy-bar-padding) 14px; z-index: 35; max-width: none; }
-[data-theme="galaxy"] #chat-form { position: relative; display: flex; align-items: center; flex-wrap: nowrap; gap: 10px; max-width: none; width: 100%; padding: 0; margin: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
-[data-theme="galaxy"] #chat-form > button { display: flex; flex: 0 0 58px; width: 58px; min-width: 44px; height: calc(var(--galaxy-bar-height) - 2 * var(--galaxy-bar-padding) - 2px); margin: 0; padding: 6px 4px; align-items: center; justify-content: center; flex-direction: column; gap: 3px; border-radius: 13px; text-decoration: none; font: inherit; cursor: pointer; }
-[data-theme="galaxy"] .galaxy-control-label { display: block; font-family: 'Galaxy Console', 'Geist', sans-serif; font-size: 9.5px; line-height: 1.1; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #dbe2ff; }
-[data-theme="galaxy"] #chat-form > button .chat-ui-icon { width: 22px; height: 22px; }
-[data-theme="galaxy"] .realtime-speech-launcher-wave { width: 22px; height: 22px; justify-content: center; }
-[data-theme="galaxy"] .realtime-speech-launcher-wave i { height: 10px; }
-[data-theme="galaxy"] .realtime-speech-launcher-wave i:nth-child(2) { height: 18px; }
-[data-theme="galaxy"] #chat-form > #voice-btn { border-color: rgba(178, 156, 255, 0.44); background-image: linear-gradient(155deg, rgba(64, 48, 128, 0.78), rgba(26, 20, 68, 0.88) 65%, rgba(58, 44, 118, 0.78)); background-color: rgba(44, 34, 96, 0.82); }
-[data-theme="galaxy"] #voice-btn.recording { box-shadow: inset 0 0 16px rgba(255, 130, 148, 0.45), 0 0 18px rgba(255, 92, 120, 0.65); border-color: #ff9eb0; }
+/* ── Composer: one glass capsule ───────────────────────────────────────────── */
+[data-theme="galaxy"] .app-footer { position: relative; box-sizing: border-box; flex: 0 0 auto; min-height: 0; margin: 0 var(--galaxy-gap) var(--galaxy-gap); padding: 0; z-index: 35; max-width: none; background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+[data-theme="galaxy"] .app-footer::before,
+[data-theme="galaxy"] .app-footer::after { display: none; }
+[data-theme="galaxy"] .app-footer > :not(form) { max-width: var(--galaxy-column); margin-inline: auto; }
+[data-theme="galaxy"] #chat-form { position: relative; display: flex; align-items: flex-end; flex-wrap: nowrap; gap: 2px; box-sizing: border-box; width: 100%; max-width: var(--galaxy-column); margin: 0 auto; padding: 6px; background: radial-gradient(420px circle at var(--galaxy-mx) 0, rgba(238, 243, 255, 0.07), transparent 70%), var(--galaxy-veil); border: 1px solid rgba(238, 243, 255, 0.13); border-radius: 30px; box-shadow: var(--galaxy-shadow); backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2); transition: border-color 180ms ease; }
+[data-theme="galaxy"] #chat-form:focus-within:has(#user-input:focus) { border-color: rgba(238, 243, 255, 0.45); }
+[data-theme="galaxy"] #chat-form > button { position: relative; align-self: flex-end; display: flex; flex: 0 0 44px; align-items: center; justify-content: center; width: 44px; min-width: 44px; height: 44px; margin: 0; padding: 0; background: transparent; border: 1px solid transparent; border-radius: 50%; box-shadow: none; color: var(--galaxy-ink); text-decoration: none; font: inherit; cursor: pointer; transition: background-color 160ms ease; }
+[data-theme="galaxy"] #chat-form > button:hover:not(:disabled),
+[data-theme="galaxy"] #chat-form > button.is-open { background: var(--galaxy-hover); border-color: var(--galaxy-line); box-shadow: none; transform: none; }
+[data-theme="galaxy"] #chat-form > button:active:not(:disabled) { background: rgba(238, 243, 255, 0.18); }
+[data-theme="galaxy"] #chat-form > button:disabled { opacity: 0.45; cursor: default; }
+[data-theme="galaxy"] #chat-form > button .galaxy-control-label { left: 50%; bottom: calc(100% + 14px); transform: translateX(-50%); }
+[data-theme="galaxy"] #chat-form > button .chat-ui-icon,
+[data-theme="galaxy"] .realtime-speech-launcher-wave { width: 20px; height: 20px; justify-content: center; }
+[data-theme="galaxy"] .realtime-speech-launcher-wave i { height: 9px; }
+[data-theme="galaxy"] .realtime-speech-launcher-wave i:nth-child(2) { height: 17px; }
+[data-theme="galaxy"] #chat-form > #voice-btn.recording { background: rgba(255, 107, 94, 0.24); border-color: #ff8f84; }
 [data-theme="galaxy"] #upload-btn > .tool-label { display: none; }
-[data-theme="galaxy"] #chat-form > #send-btn { flex-basis: 110px; width: 110px; flex-direction: row; gap: 8px; margin-left: 2px; color: #fff3db; border: 1px solid rgba(255, 214, 140, 0.58); background-image: linear-gradient(145deg, rgba(164, 118, 52, 0.62), rgba(42, 30, 16, 0.9) 62%, rgba(154, 106, 44, 0.56)); background-color: rgba(110, 78, 36, 0.76); box-shadow: inset 0 1px 0 rgba(255, 240, 206, 0.34), 0 6px 18px rgba(246, 186, 92, 0.22); }
-[data-theme="galaxy"] #chat-form > #send-btn:hover:not(:disabled) { background-image: linear-gradient(145deg, rgba(196, 142, 66, 0.76), rgba(56, 40, 20, 0.94) 62%, rgba(182, 126, 52, 0.72)); background-color: rgba(142, 102, 46, 0.86); border-color: #ffe8b8; box-shadow: inset 0 1px 0 rgba(255, 246, 224, 0.42), 0 8px 22px rgba(246, 196, 108, 0.36); transform: translateY(-1px); }
-[data-theme="galaxy"] #chat-form > #send-btn:hover:not(:disabled) .galaxy-glyph { transform: translate(2px, -2px); }
-[data-theme="galaxy"] #send-btn .galaxy-control-label { font-family: 'Geist', sans-serif; font-size: 13.5px; letter-spacing: 0.02em; text-transform: none; color: #fff5df; }
-[data-theme="galaxy"] #chat-form > button:disabled { opacity: .46; cursor: default; }
-[data-theme="galaxy"] .input-wrap { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; transform: none; }
-[data-theme="galaxy"] #user-input { width: 100%; height: calc(var(--galaxy-bar-height) - 2 * var(--galaxy-bar-padding) - 2px); min-height: calc(var(--galaxy-bar-height) - 2 * var(--galaxy-bar-padding) - 2px); max-height: 180px; padding: 13px 18px; margin: 0; box-sizing: border-box; background: rgba(6, 10, 26, 0.76); border: 1px solid rgba(148, 170, 255, 0.28); border-radius: 13px; box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(190, 210, 255, 0.08); color: #f5f7ff; font-family: inherit; font-size: 15.5px; line-height: 1.45; transition: border-color 180ms ease, box-shadow 200ms ease, background-color 200ms ease; }
-[data-theme="galaxy"] #user-input::placeholder { color: rgba(148, 162, 206, 0.85); opacity: 1; }
-[data-theme="galaxy"] #user-input:focus { background: rgba(8, 13, 34, 0.88); border-color: rgba(154, 196, 255, 0.68); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45), 0 0 0 3px rgba(108, 148, 255, 0.22); outline: none; }
-/* The panel belongs to the chat lane: it clears the navigation rail instead of covering it.
-   The form starts after the footer margin and its horizontal padding, so the lane inset
-   has to be reduced by both to land on the same edge as the conversation column.
-   The base popover centres itself with translateX(-50%) on top of left: 50%; the Galaxy
-   panel anchors on the left instead, so that shift has to be cancelled or the panel
-   snaps sideways once the entrance animation ends. */
-[data-theme="galaxy"] #composer-panel { position: absolute; top: auto; right: auto; bottom: calc(100% + 16px); left: calc(var(--galaxy-lane-inset) - var(--galaxy-gap) - var(--galaxy-footer-pad)); transform: none; display: flex; align-items: stretch; flex-wrap: wrap; gap: 8px; max-width: min(640px, calc(100vw - 2 * var(--galaxy-lane-inset))); padding: 12px; border: 1px solid rgba(154, 176, 255, 0.36); border-radius: 18px; background: rgba(10, 15, 38, 0.94); box-shadow: var(--galaxy-edge), 0 18px 42px rgba(0, 0, 0, 0.68); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); z-index: 60; }
+[data-theme="galaxy"] #chat-form > #send-btn { margin-left: 6px; border: 0; background: linear-gradient(140deg, #ffc685, var(--galaxy-warm) 45%, #ff8a3c); color: #1a0f06; box-shadow: 0 4px 18px rgba(255, 146, 66, 0.3); }
+[data-theme="galaxy"] #chat-form > #send-btn:hover:not(:disabled) { background: linear-gradient(140deg, #ffdcb0, #ffc180 45%, #ff9a52); border: 0; box-shadow: 0 6px 22px rgba(255, 160, 80, 0.45); }
+[data-theme="galaxy"] #send-btn .chat-ui-icon:has(> .galaxy-glyph) { color: #1a0f06; }
+[data-theme="galaxy"] #send-btn .galaxy-glyph { transform: translate(-1px, 1px); }
+[data-theme="galaxy"] .input-wrap { flex: 1; min-width: 0; display: flex; align-items: center; min-height: 44px; margin-left: 6px; transform: none; background: none; border: 0; }
+[data-theme="galaxy"] #user-input { width: 100%; height: 44px; min-height: 44px; max-height: 180px; margin: 0; padding: 11px 10px; box-sizing: border-box; background: transparent; border: 0; border-radius: 12px; box-shadow: none; color: var(--galaxy-ink); font-family: inherit; font-size: 15.5px; line-height: 22px; outline: none; }
+[data-theme="galaxy"] #user-input::placeholder { color: #9aa6c2; opacity: 1; }
+[data-theme="galaxy"] #composer-panel { position: absolute; top: auto; right: auto; bottom: calc(100% + 12px); left: 0; transform: none; display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 2px; box-sizing: border-box; width: max-content; min-width: 240px; max-width: min(340px, 100%); max-height: calc(100dvh - 180px); overflow-y: auto; padding: 8px; border: 1px solid var(--modal-border); border-radius: 22px; background: var(--galaxy-solid); box-shadow: var(--galaxy-shadow); backdrop-filter: none; -webkit-backdrop-filter: none; z-index: 60; }
 [data-theme="galaxy"] #composer-panel.is-hidden { display: none !important; }
-[data-theme="galaxy"] #composer-panel > button { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 7px; min-width: 72px; min-height: 60px; border-radius: 12px; border: 1px solid rgba(138, 158, 232, 0.24); padding: 10px; background: rgba(24, 34, 72, 0.56); color: #e2e8ff; transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease; }
-[data-theme="galaxy"] #composer-panel > button:hover:not(:disabled) { background: rgba(52, 68, 134, 0.76); border-color: rgba(176, 196, 255, 0.56); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 4px 14px rgba(58, 92, 220, 0.25); transform: translateY(-1px); color: #fff; }
-[data-theme="galaxy"] #composer-panel > button:disabled { opacity: .4; }
-[data-theme="galaxy"] #composer-more-btn.is-open { border-color: rgba(190, 206, 255, 0.72); background-color: rgba(68, 80, 152, 0.85); }
-[data-theme="galaxy"] :is(button,a):focus-visible { outline: 2px solid #f6cb7e; outline-offset: 2px; }
-[data-theme="galaxy"] .is-hidden { display: none !important; }
-[data-theme="galaxy"] .chat-theme-dropdown,
-[data-theme="galaxy"] .personality-dropdown,
-[data-theme="galaxy"] .mood-panel { background: rgba(10, 15, 38, 0.95); border: 1px solid rgba(154, 176, 255, 0.36); border-radius: 16px; box-shadow: var(--galaxy-edge), 0 20px 48px rgba(0, 0, 0, 0.7); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); }
+[data-theme="galaxy"] #composer-panel > button { display: flex; flex: 0 0 auto; flex-direction: row; justify-content: flex-start; align-items: center; gap: 12px; width: 100%; min-width: 0; min-height: 44px; height: auto; padding: 8px 14px; border: 1px solid transparent; border-radius: 14px; background: transparent; box-shadow: none; color: var(--galaxy-ink); font-size: 13.5px; text-align: left; cursor: pointer; }
+[data-theme="galaxy"] #composer-panel > button:hover:not(:disabled) { background: var(--galaxy-hover); border-color: var(--galaxy-line); box-shadow: none; transform: none; color: #fff; }
+[data-theme="galaxy"] #composer-panel > button:active:not(:disabled) { background: rgba(238, 243, 255, 0.16); }
+[data-theme="galaxy"] #composer-panel > button:disabled { opacity: 0.38; cursor: default; }
+[data-theme="galaxy"] #composer-panel .chat-ui-icon { flex: 0 0 20px; width: 20px; height: 20px; }
+[data-theme="galaxy"] #composer-panel .tool-label { display: block; min-width: 0; font-size: 13.5px; line-height: 1.3; white-space: normal; }
+[data-theme="galaxy"] #composer-panel #stop-btn:not(:disabled) { color: #ffa49a; }
 
-@keyframes galaxyRimBreath {
-    0%, 100% { opacity: 0.78; filter: brightness(0.96); }
-    50% { opacity: 1; filter: brightness(1.08); }
-}
-@keyframes galaxyOrbFloat {
-    0%, 100% { transform: translateY(0) scale(1); filter: drop-shadow(0 0 18px rgba(142, 108, 255, 0.42)) drop-shadow(0 0 32px rgba(88, 156, 255, 0.22)); }
-    50% { transform: translateY(-4px) scale(1.018); filter: drop-shadow(0 0 24px rgba(162, 132, 255, 0.56)) drop-shadow(0 0 40px rgba(98, 178, 255, 0.32)); }
+/* ── Menus, drawers, dialogs ───────────────────────────────────────────────── */
+[data-theme="galaxy"] :is(.session-drawer, .integrations-drawer, .modal-card, .todo-debug-panel, .chat-theme-dropdown, .personality-dropdown, .mood-panel) { background: var(--galaxy-solid); border: 1px solid var(--modal-border); border-radius: 20px; box-shadow: var(--galaxy-shadow); backdrop-filter: none; -webkit-backdrop-filter: none; }
+[data-theme="galaxy"] .session-drawer { border-width: 0 1px 0 0; border-radius: 0 20px 20px 0; }
+[data-theme="galaxy"] .integrations-drawer { border-width: 0 0 0 1px; border-radius: 20px 0 0 20px; }
+[data-theme="galaxy"] :is(.session-new-btn, .modal-btn.confirm) { background: var(--galaxy-ink); border: 1px solid transparent; color: #0c111c; box-shadow: none; }
+[data-theme="galaxy"] :is(.session-new-btn, .modal-btn.confirm):hover { background: #fff; }
+[data-theme="galaxy"] .warnings-item { background: var(--bg-glass); border-color: var(--galaxy-line); }
+
+@keyframes galaxyOrbitLight { to { stroke-dashoffset: -100; } }
+@keyframes galaxyRingGlow {
+    0%, 100% { opacity: 0.55; }
+    50% { opacity: 1; }
 }
 @keyframes galaxyStatusPulse {
-    0%, 100% { box-shadow: 0 0 8px currentColor; transform: scale(1); }
-    50% { box-shadow: 0 0 14px currentColor, 0 0 4px rgba(255, 255, 255, 0.5); transform: scale(1.1); }
-}
-@keyframes galaxySendBreath {
-    0%, 100% { box-shadow: inset 0 1px 0 rgba(255, 240, 206, 0.3), 0 6px 16px rgba(246, 186, 92, 0.2); }
-    50% { box-shadow: inset 0 1px 0 rgba(255, 246, 224, 0.42), 0 6px 22px rgba(246, 203, 126, 0.36); }
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
 }
 @keyframes galaxyMsgEnter {
     from { opacity: 0; transform: translateY(6px); }
     to { opacity: 1; transform: translateY(0); }
 }
-@keyframes galaxyPopoverIn {
-    from { opacity: 0; transform: translateY(4px) scale(0.985); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
-}
-@keyframes galaxyDockGlow {
-    0%, 100% { opacity: .72; }
-    50% { opacity: 1; }
-}
-@keyframes galaxyScan {
-    from { transform: translateX(-120%); }
-    to { transform: translateX(120%); }
+@keyframes galaxyRise {
+    from { opacity: 0; translate: 0 6px; }
+    to { opacity: 1; translate: 0 0; }
 }
 @keyframes galaxySendLaunch {
-    0% { transform: translate(0, 0); opacity: 1; }
-    45% { transform: translate(16px, -16px); opacity: 0; }
-    50% { transform: translate(-10px, 10px); opacity: 0; }
-    100% { transform: translate(0, 0); opacity: 1; }
-}
-@keyframes galaxyWelcomeIn {
-    from { opacity: 0; transform: translateY(10px) scale(0.985); }
-    to { opacity: 1; transform: none; }
-}
-@keyframes galaxyChipIn {
-    from { opacity: 0; transform: translateY(8px); }
-    to { opacity: 1; transform: none; }
-}
-@keyframes galaxyOrbHalo {
-    0%, 100% { opacity: .7; transform: translateX(-50%) scale(1); }
-    50% { opacity: 1; transform: translateX(-50%) scale(1.06); }
-}
-@keyframes galaxyClockBreath {
-    0%, 100% { text-shadow: 0 0 12px rgba(140, 174, 255, 0.3); }
-    50% { text-shadow: 0 0 18px rgba(172, 198, 255, 0.56); }
+    0% { transform: translate(-1px, 1px); opacity: 1; }
+    45% { transform: translate(14px, -14px); opacity: 0; }
+    50% { transform: translate(-14px, 14px); opacity: 0; }
+    100% { transform: translate(-1px, 1px); opacity: 1; }
 }
 @media (prefers-reduced-motion: no-preference) {
-    [data-theme="galaxy"] .app-header::before,
-    [data-theme="galaxy"] .app-footer::before,
-    [data-theme="galaxy"] .galaxy-nav::before,
-    [data-theme="galaxy"] .galaxy-status::before { animation: galaxyRimBreath 8s ease-in-out infinite; }
-    [data-theme="galaxy"] .galaxy-orb { animation: galaxyOrbFloat 6.5s ease-in-out infinite; }
-    [data-theme="galaxy"] #connectionPill::before,
-    [data-theme="galaxy"] .galaxy-welcome-status[data-state="connected"]::before { animation: galaxyStatusPulse 3.2s ease-in-out infinite; }
-    [data-theme="galaxy"] #chat-form > #send-btn:not(:disabled) { animation: galaxySendBreath 4.5s ease-in-out infinite; }
+    [data-theme="galaxy"] .galaxy-mark-orbit { animation: galaxyOrbitLight 11s linear infinite; }
+    [data-theme="galaxy"] .galaxy-mark-halo { animation: galaxyRingGlow 7s ease-in-out infinite; }
+    [data-theme="galaxy"] #connectionPill.pill-reconnecting::before { animation: galaxyStatusPulse 1.4s ease-in-out infinite; }
     [data-theme="galaxy"] .msg-row { animation: galaxyMsgEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-    [data-theme="galaxy"] #composer-panel:not(.is-hidden),
-    [data-theme="galaxy"] .chat-theme-dropdown,
-    [data-theme="galaxy"] .personality-dropdown,
-    [data-theme="galaxy"] .mood-panel { animation: galaxyPopoverIn 160ms cubic-bezier(0.22, 1, 0.36, 1); }
-    [data-theme="galaxy"] .chat-robot-mascot::after { animation: galaxyDockGlow 4s ease-in-out infinite; }
-    [data-theme="galaxy"] #agentStatusContainer .status-pill::before { animation: galaxyScan 2.6s ease-in-out infinite; }
+    [data-theme="galaxy"] :is(#composer-panel:not(.is-hidden), .chat-theme-dropdown, .personality-dropdown, .mood-panel, .galaxy-welcome) { animation: galaxyRise 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+    [data-theme="galaxy"] .galaxy-suggestion { animation: galaxyRise 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(120ms + var(--galaxy-chip-index, 0) * 60ms); }
     [data-theme="galaxy"] #chat-form.is-launching #send-btn .galaxy-glyph { animation: galaxySendLaunch 560ms cubic-bezier(0.22, 1, 0.36, 1); }
-    /* Fill-mode backwards (not both): "both" would pin transform: none and kill the chips' hover lift. */
-    [data-theme="galaxy"] .galaxy-welcome { animation: galaxyWelcomeIn 480ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
-    [data-theme="galaxy"] .galaxy-suggestion { animation: galaxyChipIn 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(180ms + var(--galaxy-chip-index, 0) * 70ms); }
-    [data-theme="galaxy"] .galaxy-welcome::before { animation: galaxyOrbHalo 6.5s ease-in-out infinite; }
-    [data-theme="galaxy"] .galaxy-clock time { animation: galaxyClockBreath 5s ease-in-out infinite; }
 }
 
 /* ── Breakpoints ───────────────────────────────────────────────────────────── */
-@media (max-width: 1500px) {
-    [data-theme="galaxy"] .app-header .header-actions { gap: 6px; }
-    [data-theme="galaxy"] .app-header .header-actions .personality-select-wrapper { flex-basis: 184px; min-width: 142px; }
-    [data-theme="galaxy"] .app-header .header-actions #moodWidget { flex-basis: 152px; min-width: 122px; }
-    [data-theme="galaxy"] #logout-btn { padding: 0 10px !important; }
-    [data-theme="galaxy"] #chat-form > button { flex-basis: 56px; width: 56px; }
-    [data-theme="galaxy"] #chat-form > #send-btn { flex-basis: 102px; width: 102px; }
-}
 @media (max-width: 1200px) {
-    [data-theme="galaxy"] { --galaxy-bar-height: 68px; --galaxy-bar-padding: 8px; --galaxy-rail-width: 64px; }
-    [data-theme="galaxy"] .app-header { padding-inline: 12px; gap: 12px; }
-    [data-theme="galaxy"] body:has(#radialMenu) .app-header { padding-right: 64px; }
-    [data-theme="galaxy"] .radial-menu { top: 28px; right: 28px; }
-    [data-theme="galaxy"] .app-header > .logo { flex-basis: 44px; height: 44px; padding: 0; }
-    [data-theme="galaxy"] .logo-icon { margin: 0; }
-    [data-theme="galaxy"] .logo-wordmark-accent,
-    [data-theme="galaxy"] .logo-wordmark-base,
-    [data-theme="galaxy"] .galaxy-brand-tag { display: none; }
-    [data-theme="galaxy"] .app-header .header-actions { overflow-x: auto; scrollbar-width: none; justify-content: flex-start; }
-    [data-theme="galaxy"] .app-header .header-actions > * { flex-shrink: 0; }
-    [data-theme="galaxy"] .app-header .galaxy-clock { min-width: 0; padding-left: 12px; }
     [data-theme="galaxy"] .galaxy-clock small { display: none; }
-    [data-theme="galaxy"] .galaxy-clock time { font-size: 15px; letter-spacing: 0.06em; }
-    [data-theme="galaxy"] .chat-theme-dropdown,
-    [data-theme="galaxy"] .personality-dropdown,
-    [data-theme="galaxy"] .mood-panel { position: fixed !important; top: calc(var(--galaxy-gap) * 2 + var(--galaxy-bar-height)) !important; right: var(--galaxy-lane-inset) !important; left: auto !important; max-height: calc(100dvh - 2 * var(--galaxy-lane-inset)); }
-    [data-theme="galaxy"] .galaxy-nav,
-    [data-theme="galaxy"] .galaxy-status { padding: 10px 3px; gap: 4px; }
-    [data-theme="galaxy"] .galaxy-nav > a,
-    [data-theme="galaxy"] .galaxy-nav > button { width: 54px; height: 48px; gap: 0; }
-    [data-theme="galaxy"] .galaxy-nav .galaxy-control-label { display: none; }
-    [data-theme="galaxy"] .galaxy-status .pill { width: 54px; min-height: 46px; font-size: 9.5px; padding: 5px 2px; }
-    [data-theme="galaxy"] #chat-box { padding: 18px 14px; }
-    [data-theme="galaxy"] .galaxy-welcome { padding: 26px 22px 24px; }
-    [data-theme="galaxy"] .galaxy-orb { width: 112px; height: 112px; }
-    [data-theme="galaxy"] .galaxy-welcome::before { width: 180px; height: 180px; top: -4px; }
-    [data-theme="galaxy"] .galaxy-suggestions { gap: 8px; }
-    [data-theme="galaxy"] .galaxy-suggestion { padding: 9px 12px; font-size: 12.5px; }
-    [data-theme="galaxy"] #chat-form { gap: 8px; }
-    [data-theme="galaxy"] #chat-form > button { flex-basis: 52px; width: 52px; padding: 5px 3px; }
-    [data-theme="galaxy"] #chat-form > #send-btn { flex-basis: 88px; width: 88px; margin: 0; }
-    [data-theme="galaxy"] .galaxy-control-label { font-size: 8.5px; }
-    [data-theme="galaxy"] #send-btn .galaxy-control-label { font-size: 12px; }
-    [data-theme="galaxy"] #user-input { padding: 12px 14px; font-size: 15px; }
+    [data-theme="galaxy"] .app-header .header-actions { overflow-x: auto; scrollbar-width: none; justify-content: safe flex-end; }
+    [data-theme="galaxy"] .app-header .header-actions > * { flex-shrink: 0; }
+    [data-theme="galaxy"] :is(.chat-theme-dropdown, .personality-dropdown, .mood-panel) { position: fixed !important; top: calc(var(--galaxy-header-height) + 4px) !important; right: var(--galaxy-gap) !important; left: auto !important; max-height: calc(100dvh - var(--galaxy-header-height) - 24px); }
+}
+@media (min-width: 768px) and (max-width: 1180px) {
+    /* The status readouts need more room than the rail when the lane reaches the edges. */
+    [data-theme="galaxy"] { --galaxy-lane-right: calc(var(--galaxy-status-width) + var(--galaxy-gap) + 8px); }
+    [data-theme="galaxy"] :is(#chat-box, #agentStatusContainer) { margin-right: var(--galaxy-lane-right); }
+}
+@media (max-width: 900px) {
+    [data-theme="galaxy"] .logo-wordmark-accent,
+    [data-theme="galaxy"] .logo-wordmark-base { display: none; }
 }
 @media (max-width: 767px) {
-    [data-theme="galaxy"] { --galaxy-gap: 12px; --galaxy-bar-height: 64px; --galaxy-bar-padding: 6px; --galaxy-footer-pad: 10px; --galaxy-lane-inset: 64px; }
-    [data-theme="galaxy"] .app-header { height: var(--galaxy-bar-height); margin: var(--galaxy-gap) var(--galaxy-gap) 0; padding: 6px 8px; gap: 4px; border-radius: 18px; }
-    [data-theme="galaxy"] body:has(#radialMenu) .app-header { padding-right: 56px; }
-    [data-theme="galaxy"] .radial-menu { top: 20px; right: 20px; }
+    [data-theme="galaxy"] { --galaxy-gap: 8px; --galaxy-header-height: 56px; --galaxy-strip: 52px; }
+    [data-theme="galaxy"] .app-header { padding: 0 max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left)); gap: 0; }
+    [data-theme="galaxy"] .app-header::before { bottom: -10px; }
+    [data-theme="galaxy"] body:has(#radialMenu) .app-header { padding-right: 54px; }
+    [data-theme="galaxy"] .radial-menu { top: 6px; right: 8px; }
     [data-theme="galaxy"] .app-header > .logo { display: none; }
     [data-theme="galaxy"] .app-header .galaxy-clock { display: none; }
-    [data-theme="galaxy"] .app-header .header-actions { --chat-header-control-size: 46px; justify-content: flex-start; min-height: 50px; overflow-x: auto; }
-    [data-theme="galaxy"] .header-actions > * { flex-shrink: 0; }
-    [data-theme="galaxy"] #personality-select { display: inline-flex !important; min-width: 150px; height: 46px; }
-    [data-theme="galaxy"] #moodToggle { height: 46px; }
+    [data-theme="galaxy"] .app-header .header-actions { gap: 0; justify-content: flex-start; }
     [data-theme="galaxy"] .app-header #personality-mobile-btn { display: none !important; }
-    [data-theme="galaxy"] .app-header .header-actions #moodWidget { min-width: 130px; }
-    [data-theme="galaxy"] #logout-btn { height: 46px; }
-    [data-theme="galaxy"] .galaxy-status { display: none; }
-    [data-theme="galaxy"] .galaxy-nav { top: 88px; left: 10px; bottom: 196px; width: 46px; padding: 4px 0; gap: 2px; border-radius: 16px; }
-    [data-theme="galaxy"] .galaxy-nav::before { border-radius: 17px; }
-    [data-theme="galaxy"] .galaxy-nav::after { border-radius: 15px; }
+    [data-theme="galaxy"] .app-header .header-actions .personality-select-wrapper { flex: 1 1 0; min-width: 44px; margin: 0; }
+    [data-theme="galaxy"] #personality-select { display: flex !important; padding: 0 6px; gap: 8px; }
+    [data-theme="galaxy"] #personality-current-icon { margin: 0; flex: 0 0 28px; }
+    [data-theme="galaxy"] .app-header .header-actions #moodWidget { flex: 0 0 44px; min-width: 44px; padding: 0; }
+    [data-theme="galaxy"] #moodToggle { justify-content: center; padding: 0; }
+    [data-theme="galaxy"] #moodEmoji { margin: 0; }
+    [data-theme="galaxy"] .app-header :is(#moodText, .mood-chevron, .personality-chevron),
+    [data-theme="galaxy"] .app-header :is(#personality-select, #moodToggle) .galaxy-control-label { display: none; }
+    [data-theme="galaxy"] .app-header .header-actions .btn-warnings { min-width: 52px !important; gap: 4px; padding: 0 4px !important; }
+
+    /* The rail becomes a slim strip under the header; the robot docks at its right end. */
+    [data-theme="galaxy"] .galaxy-nav { top: var(--galaxy-header-height); bottom: auto; left: 8px; right: 8px; margin: 0; width: auto; height: 48px; flex-direction: row; justify-content: flex-start; gap: 2px; padding: 2px 52px 2px 4px; border-radius: 24px; background: rgba(7, 10, 18, 0.66); }
+    [data-theme="galaxy"] .galaxy-nav::before { display: none; }
     [data-theme="galaxy"] .galaxy-nav > a,
-    [data-theme="galaxy"] .galaxy-nav > button { width: 44px; height: 44px; padding: 10px; border-radius: 11px; }
-    [data-theme="galaxy"] .galaxy-nav > .galaxy-nav-settings { margin-top: 6px; }
-    [data-theme="galaxy"] #chat-box { margin: 0 12px 0 64px; padding: 16px 4px; -webkit-mask-image: none; mask-image: none; }
-    [data-theme="galaxy"] #chat-content.galaxy-welcome-only { padding: 0; }
-    [data-theme="galaxy"] .greeting-row { border-radius: 22px; margin: 8px auto; }
-    [data-theme="galaxy"] .galaxy-welcome-status { top: 12px; right: 14px; font-size: 9px; padding: 4px 9px; }
-    [data-theme="galaxy"] .galaxy-welcome { padding: 24px 14px 18px; border-radius: 22px; }
-    [data-theme="galaxy"] .galaxy-orb { width: 96px; height: 96px; }
-    [data-theme="galaxy"] .galaxy-welcome::before { width: 150px; height: 150px; top: -3px; }
-    [data-theme="galaxy"] .galaxy-eyebrow { font-size: 9px; letter-spacing: 0.16em; margin: 12px 0 6px; }
-    [data-theme="galaxy"] .galaxy-welcome h1 { font-size: 20px; }
-    [data-theme="galaxy"] .galaxy-welcome p { font-size: 15px; line-height: 1.4; }
-    [data-theme="galaxy"] .galaxy-suggestions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-top: 16px; width: 100%; }
-    [data-theme="galaxy"] .galaxy-suggestion { min-height: 44px; font-size: 11.5px; padding: 8px 9px; gap: 6px; border-radius: 11px; text-align: left; }
-    [data-theme="galaxy"] .galaxy-suggestion .chat-ui-icon { flex: 0 0 16px; width: 16px; height: 16px; }
-    [data-theme="galaxy"] .galaxy-suggestion-arrow { display: none; }
-    [data-theme="galaxy"] .app-footer { height: auto; margin: 0 var(--galaxy-gap) max(var(--galaxy-gap), env(safe-area-inset-bottom)); padding: 10px; border-radius: 20px; }
-    [data-theme="galaxy"] #chat-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) 60px; gap: 8px; }
-    [data-theme="galaxy"] .input-wrap { grid-row: 1; grid-column: 1 / -1; }
-    [data-theme="galaxy"] #user-input { height: 54px; min-height: 54px; max-height: 105px; padding: 13px; font-size: 16px; border-radius: 13px; }
-    [data-theme="galaxy"] #chat-form > button { grid-row: 2; width: 100%; height: 54px; min-width: 44px; padding: 6px 2px; gap: 4px; border-radius: 11px; }
-    [data-theme="galaxy"] #chat-form > #send-btn { width: 100%; height: 54px; flex-direction: column; gap: 4px; padding: 6px 2px; margin: 0; }
-    [data-theme="galaxy"] #send-btn .galaxy-control-label { font-size: 10px; }
-    [data-theme="galaxy"] #chat-form > button .chat-ui-icon,
-    [data-theme="galaxy"] .realtime-speech-launcher-wave { width: 22px; height: 22px; }
-    [data-theme="galaxy"] #composer-panel { top: auto; right: 0; bottom: calc(100% + 20px); left: calc(var(--galaxy-lane-inset) - var(--galaxy-gap) - var(--galaxy-footer-pad)); width: auto; max-width: none; }
-    [data-theme="galaxy"] #agentStatusContainer { margin: 0 12px 10px 64px; }
-    [data-theme="galaxy"] .scroll-to-bottom-btn { right: 16px; bottom: calc(var(--galaxy-footer-height, 150px) + var(--galaxy-gap) + 12px); }
-    [data-theme="galaxy"] .chat-theme-dropdown,
-    [data-theme="galaxy"] .personality-dropdown,
-    [data-theme="galaxy"] .mood-panel { position: fixed !important; top: 86px !important; right: 12px !important; left: 12px !important; max-width: none; width: auto; max-height: calc(100dvh - 110px); }
-}
-@media (max-height: 650px) {
-    [data-theme="galaxy"] .galaxy-nav,
-    [data-theme="galaxy"] .galaxy-status { justify-content: flex-start; overflow-y: auto; scrollbar-width: none; }
-    [data-theme="galaxy"] .galaxy-nav > a,
-    [data-theme="galaxy"] .galaxy-nav > button { flex: 0 0 44px; height: 44px; gap: 0; }
+    [data-theme="galaxy"] .galaxy-nav > button { flex: 1 1 0; min-width: 40px; max-width: 48px; border-radius: 22px; }
+    [data-theme="galaxy"] .galaxy-nav > :is([aria-expanded="true"], [aria-current="page"], .is-open)::after { left: 12px; right: 12px; top: auto; bottom: 1px; width: auto; height: 2px; }
+    [data-theme="galaxy"] .galaxy-nav > .galaxy-nav-settings { margin: 0; }
+    [data-theme="galaxy"] .galaxy-nav > .galaxy-nav-settings::before { display: none; }
     [data-theme="galaxy"] .galaxy-nav .galaxy-control-label { display: none; }
+    [data-theme="galaxy"] .galaxy-status { display: none; }
+
+    [data-theme="galaxy"] #chat-box { margin: var(--galaxy-strip) 0 0; padding: 14px 0; }
+    [data-theme="galaxy"] #chat-content { --chat-bubble-max-width: calc(100% - 3rem); padding: 0 8px; }
+    [data-theme="galaxy"] #chat-content.galaxy-welcome-only { padding: 0 16px; }
+    [data-theme="galaxy"] .bubble { padding: 12px 14px; }
+    [data-theme="galaxy"] .bubble :is(th, td) { padding-right: 14px; }
+    [data-theme="galaxy"] .galaxy-welcome::before { inset: -24px -40px; }
+    [data-theme="galaxy"] .galaxy-welcome .galaxy-mark { width: 112px; height: 112px; margin: -22px 0 -12px; }
+    [data-theme="galaxy"] .galaxy-eyebrow { font-size: 10px; letter-spacing: 0.2em; margin-bottom: 10px; }
+    [data-theme="galaxy"] .galaxy-welcome h1 { font-size: 25px; }
+    [data-theme="galaxy"] .galaxy-welcome p { font-size: 14.5px; margin-top: 6px; }
+    [data-theme="galaxy"] .galaxy-suggestions { gap: 6px; margin-top: 18px; }
+    [data-theme="galaxy"] .galaxy-suggestion { gap: 8px; padding: 6px 12px; font-size: 12.5px; border-radius: 16px; }
+    [data-theme="galaxy"] .galaxy-suggestion .chat-ui-icon { flex-basis: 16px; width: 16px; height: 16px; }
+    [data-theme="galaxy"] .galaxy-welcome-status { display: flex; margin-top: 12px; }
+
+    [data-theme="galaxy"] .app-footer { height: auto; margin: 0 max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
+    [data-theme="galaxy"] #chat-form { display: grid; grid-template-columns: repeat(4, 44px) 1fr; column-gap: 6px; row-gap: 2px; border-radius: 26px; }
+    [data-theme="galaxy"] .input-wrap { grid-row: 1; grid-column: 1 / -1; margin: 0; }
+    [data-theme="galaxy"] #user-input { max-height: 108px; font-size: 16px; }
+    [data-theme="galaxy"] #chat-form > button { grid-row: 2; }
+    [data-theme="galaxy"] #chat-form > #send-btn { justify-self: end; margin: 0; }
+    [data-theme="galaxy"] #chat-form > button .galaxy-control-label { display: none; }
+    [data-theme="galaxy"] #composer-panel { right: 0; width: auto; max-width: none; }
+    [data-theme="galaxy"] #agentStatusContainer { margin: 0 8px 8px; }
+    [data-theme="galaxy"] .scroll-to-bottom-btn { right: 14px; bottom: calc(var(--galaxy-footer-height, 130px) + 10px); }
+    [data-theme="galaxy"] :is(.chat-theme-dropdown, .personality-dropdown, .mood-panel) { right: 8px !important; left: 8px !important; max-width: none; width: auto; }
+}
+@media (max-width: 374px) {
+    [data-theme="galaxy"] #personality-label { display: none; }
+    [data-theme="galaxy"] #personality-select { justify-content: center; }
+}
+@media (max-height: 560px) and (min-width: 768px) {
+    [data-theme="galaxy"] .galaxy-welcome .galaxy-mark,
+    [data-theme="galaxy"] .galaxy-eyebrow { display: none; }
+    [data-theme="galaxy"] .galaxy-welcome h1 { font-size: 24px; }
+    [data-theme="galaxy"] .galaxy-welcome p { margin-top: 4px; font-size: 14px; }
+    [data-theme="galaxy"] .galaxy-suggestions { margin-top: 14px; gap: 6px; }
+    [data-theme="galaxy"] .galaxy-suggestion { min-height: 44px; padding-block: 6px; }
+}
+/* Short windows: tighten the rail; below ~370px it scrolls and drops its flyout captions. */
+@media (min-width: 768px) and (max-height: 480px) {
+    [data-theme="galaxy"] { --galaxy-header-height: 52px; --galaxy-gap: 10px; }
+    [data-theme="galaxy"] .galaxy-nav { gap: 1px; padding: 0; }
     [data-theme="galaxy"] .galaxy-nav > .galaxy-nav-settings { margin-top: 0; }
     [data-theme="galaxy"] .galaxy-nav > .galaxy-nav-settings::before { display: none; }
-    [data-theme="galaxy"] #chat-content.galaxy-welcome-only { height: auto; min-height: 100%; }
+}
+@media (min-width: 768px) and (max-height: 370px) {
+    [data-theme="galaxy"] .galaxy-nav { overflow-y: auto; scrollbar-width: none; }
+    [data-theme="galaxy"] .galaxy-nav .galaxy-control-label { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
     [data-theme="galaxy"] *, [data-theme="galaxy"] *::before, [data-theme="galaxy"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
-
+@media (forced-colors: active) {
+    [data-theme="galaxy"] :is(#chat-form, .bubble, .galaxy-suggestion, .scroll-to-bottom-btn) { border: 1px solid CanvasText; }
+    [data-theme="galaxy"] #chat-form > #send-btn { border: 1px solid ButtonText; }
+    [data-theme="galaxy"] :is(#connectionPill, .galaxy-welcome-status, #tokenCounter, #budgetPill)::before { forced-color-adjust: none; }
+}
 
 /* === chat-sandstorm.css === */
 /* Sandstorm — "Haboob at golden hour".

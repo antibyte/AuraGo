@@ -1096,7 +1096,16 @@
             scripts: ['/js/chat/sandstorm-particles.js']
         },
         'galaxy': {
-            scripts: ['/js/chat/galaxy-interface.js', '/js/vendor/three.min.js', '/js/chat/galaxy-scene.js']
+            scripts: [
+                '/js/chat/galaxy-interface.js',
+                '/js/vendor/three.min.js',
+                '/js/vendor/GLTFLoader.min.js',
+                '/js/vendor/DRACOLoader.min.js',
+                '/js/chat/galaxy-hole.js',
+                '/js/chat/galaxy-ship.js',
+                '/js/chat/galaxy-post.js',
+                '/js/chat/galaxy-scene.js'
+            ]
         },
         'threedee': {
             scripts: [
@@ -6765,12 +6774,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Theme id -> manifest. One line and one folder give another theme its soundscape.
     const packs = {
         ocean: '/img/soundscapes/ocean/manifest.json',
-        threedee: '/img/soundscapes/threedee/manifest.json'
+        threedee: '/img/soundscapes/threedee/manifest.json',
+        galaxy: '/img/soundscapes/galaxy/manifest.json'
     };
     const STORAGE_KEY = 'aurago-soundscape';
     const DEFAULTS = { on: false, master: 0.6, atmosphere: 1, music: 0.7, effects: 0.8 };
     const SLIDERS = ['master', 'atmosphere', 'music', 'effects'];
-    const SOUNDS = ['whale', 'dolphin', 'bubbles', 'school', 'swim', 'duel'];
+    const SOUNDS = ['whale', 'dolphin', 'bubbles', 'school', 'swim', 'duel', 'probe', 'flare', 'wave', 'star', 'hull', 'signal'];
 
     const byId = id => document.getElementById(id);
     const root = byId('chat-soundscape');

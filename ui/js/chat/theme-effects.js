@@ -32,7 +32,16 @@
             scripts: ['/js/chat/sandstorm-particles.js']
         },
         'galaxy': {
-            scripts: ['/js/chat/galaxy-interface.js', '/js/vendor/three.min.js', '/js/chat/galaxy-scene.js']
+            scripts: [
+                '/js/chat/galaxy-interface.js',
+                '/js/vendor/three.min.js',
+                '/js/vendor/GLTFLoader.min.js',
+                '/js/vendor/DRACOLoader.min.js',
+                '/js/chat/galaxy-hole.js',
+                '/js/chat/galaxy-ship.js',
+                '/js/chat/galaxy-post.js',
+                '/js/chat/galaxy-scene.js'
+            ]
         },
         'threedee': {
             scripts: [

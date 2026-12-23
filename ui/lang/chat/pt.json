@@ -335,5 +335,11 @@
   "chat.soundscape_sound_bubbles": "bolhas",
   "chat.soundscape_sound_school": "cardume",
   "chat.soundscape_sound_swim": "algo grande passa a nadar",
-  "chat.soundscape_sound_duel": "o duelo dos robôs"
+  "chat.soundscape_sound_duel": "o duelo dos robôs",
+  "chat.soundscape_sound_probe": "o lançamento de uma sonda",
+  "chat.soundscape_sound_flare": "o disco de gás se inflama",
+  "chat.soundscape_sound_wave": "uma onda gravitacional",
+  "chat.soundscape_sound_star": "uma estrela sendo despedaçada",
+  "chat.soundscape_sound_hull": "o casco da nave range",
+  "chat.soundscape_sound_signal": "um sinal de rádio"
 }

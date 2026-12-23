@@ -335,5 +335,11 @@
   "chat.soundscape_sound_bubbles": "气泡",
   "chat.soundscape_sound_school": "鱼群",
   "chat.soundscape_sound_swim": "有大家伙游过",
-  "chat.soundscape_sound_duel": "机器人对决"
+  "chat.soundscape_sound_duel": "机器人对决",
+  "chat.soundscape_sound_probe": "探测器发射",
+  "chat.soundscape_sound_flare": "气体盘骤然增亮",
+  "chat.soundscape_sound_wave": "引力波",
+  "chat.soundscape_sound_star": "恒星被撕裂",
+  "chat.soundscape_sound_hull": "船体嘎吱作响",
+  "chat.soundscape_sound_signal": "无线电信号"
 }

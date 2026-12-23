@@ -6,12 +6,13 @@
     // Theme id -> manifest. One line and one folder give another theme its soundscape.
     const packs = {
         ocean: '/img/soundscapes/ocean/manifest.json',
-        threedee: '/img/soundscapes/threedee/manifest.json'
+        threedee: '/img/soundscapes/threedee/manifest.json',
+        galaxy: '/img/soundscapes/galaxy/manifest.json'
     };
     const STORAGE_KEY = 'aurago-soundscape';
     const DEFAULTS = { on: false, master: 0.6, atmosphere: 1, music: 0.7, effects: 0.8 };
     const SLIDERS = ['master', 'atmosphere', 'music', 'effects'];
-    const SOUNDS = ['whale', 'dolphin', 'bubbles', 'school', 'swim', 'duel'];
+    const SOUNDS = ['whale', 'dolphin', 'bubbles', 'school', 'swim', 'duel', 'probe', 'flare', 'wave', 'star', 'hull', 'signal'];
 
     const byId = id => document.getElementById(id);
     const root = byId('chat-soundscape');

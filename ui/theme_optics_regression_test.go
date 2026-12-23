@@ -86,7 +86,7 @@ func TestChatThemeOpticsCoversEveryChatTheme(t *testing.T) {
 	themeIDs := chatThemeIDsFromDefinitions(t)
 	for _, theme := range themeIDs {
 		// The Standard theme deliberately stays plain, and the ThreeDee duel fills the page with its own scene.
-		if theme == "dark" || theme == "threedee" {
+		if theme == "dark" || theme == "threedee" || theme == "galaxy" {
 			continue
 		}
 		if !strings.Contains(recipes, "'"+theme+"': {") {

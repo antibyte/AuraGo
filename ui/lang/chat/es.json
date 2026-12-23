@@ -335,5 +335,11 @@
   "chat.soundscape_sound_bubbles": "burbujas",
   "chat.soundscape_sound_school": "banco de peces",
   "chat.soundscape_sound_swim": "algo grande pasa nadando",
-  "chat.soundscape_sound_duel": "el duelo de los robots"
+  "chat.soundscape_sound_duel": "el duelo de los robots",
+  "chat.soundscape_sound_probe": "lanzamiento de una sonda",
+  "chat.soundscape_sound_flare": "el disco de gas se aviva",
+  "chat.soundscape_sound_wave": "una onda gravitacional",
+  "chat.soundscape_sound_star": "una estrella se desgarra",
+  "chat.soundscape_sound_hull": "el casco de la nave cruje",
+  "chat.soundscape_sound_signal": "una señal de radio"
 }

@@ -37,7 +37,7 @@ The controller hides the header button for any theme without a pack. The button 
 6. Rebuild the chat runtime bundle with `npm run build:ui`, because `soundscape.js` is part of it. Engine edits (`soundscape-engine.js`) need no rebuild.
 7. Run the tests in [Testing](#testing).
 
-A new soundscape is data: a folder, a manifest and the registry line. The engine itself does not change. One exception exists in the controller: the status line names a sound only for the ids `whale`, `dolphin`, `bubbles`, `school`, `swim` and `duel` (the `SOUNDS` list in `soundscape.js`). The name comes from `random[].id`, `events.<name>.name` or, without those, the file name of a random or scene sound. Any other name is announced as "ambient sounds". A new sound name therefore also needs an entry in `SOUNDS` and a `chat.soundscape_sound_<name>` key in every `ui/lang/chat/*.json` file.
+A new soundscape is data: a folder, a manifest and the registry line. The engine itself does not change. One exception exists in the controller: the status line names a sound only for the ids `whale`, `dolphin`, `bubbles`, `school`, `swim`, `duel`, `probe`, `flare`, `wave`, `star`, `hull` and `signal` (the `SOUNDS` list in `soundscape.js`). The name comes from `random[].id`, `events.<name>.name` or, without those, the file name of a random or scene sound. Any other name is announced as "ambient sounds". A new sound name therefore also needs an entry in `SOUNDS` and a `chat.soundscape_sound_<name>` key in every `ui/lang/chat/*.json` file.
 
 ### Manifest schema
 
@@ -179,6 +179,21 @@ The shipped values, read from `manifest.json`:
 - Scene events: 17 `scene:*` sounds (`laser`, `plasma`, `rocket`, `beam`, `hit`, `shield`, `dash`, `blink`, `mine`, `fire`, `nova`, `emp`, `servo`, `splash`, `cheer`, `laugh`, `sad`). All of them have `name` `duel`, so the status line names the duel (`chat.soundscape_sound_duel`) while they sound. Levels -11 to -19 dB. `minGapS` runs from 0.7 s (`scene:hit`) to 12 s (`scene:nova`). `scene:nova`, `scene:emp`, `scene:cheer`, `scene:laugh` and `scene:sad` set `priority`.
 - `rumble` and `scene:nova` use the same two files (`nova-1.ogg`, `nova-2.ogg`).
 - Size: the `files` entries add up to about 8.6 MB of the 9,500,000 byte budget, of which the three music tracks are about 5.5 MB.
+
+### Galaxy pack
+
+The Galaxy pack (`ui/img/soundscapes/galaxy/`, registry key `galaxy`) is the third shipped pack, for the event horizon theme. It uses the same schema and file set. Its `LICENSE.txt` names one origin for all files: ElevenLabs generations made by the account holder, with no third-party recordings. The masters are not part of the repository.
+
+The shipped values, read from `manifest.json`:
+
+- Pack `gainDb` 7, `sceneGapS` 0.3, `space` decay 4.5 s, low pass 3200 Hz, wet 0.35.
+- Beds: `void` at -11 dB, `ship` at -9 dB and `disk` at -14 dB, silent unless the chat is busy (`busy.bed` is `disk`).
+- Music: three tracks of 180 s at -13 dB, shuffled, with a 10 s fade and 15 to 45 s of silence between tracks.
+- Random: `hull` (creaking plates, every 70 to 170 s) and `signal` (distant radio, every 80 to 200 s).
+- Chat events: `enter`, `sent`, `start`, `received`, `done`, `error`, levels -13 to -17 dB.
+- Scene events: `scene:probe`, `scene:flare`, `scene:wave` and `scene:star`, each with its own name in the status line. `scene:wave` and `scene:star` set `priority`.
+- The masters of `wave` are almost pure sub bass. Overtones were added so that small speakers can play them.
+- Size: the `files` entries add up to about 9.0 MB of the 9,500,000 byte budget.
 
 ### Size and hash rule
 

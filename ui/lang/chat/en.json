@@ -335,5 +335,11 @@
   "chat.soundscape_sound_bubbles": "bubbles",
   "chat.soundscape_sound_school": "school of fish",
   "chat.soundscape_sound_swim": "something big swimming by",
-  "chat.soundscape_sound_duel": "the robots' duel"
+  "chat.soundscape_sound_duel": "the robots' duel",
+  "chat.soundscape_sound_probe": "a probe launching",
+  "chat.soundscape_sound_flare": "the gas disk flaring up",
+  "chat.soundscape_sound_wave": "a gravitational wave",
+  "chat.soundscape_sound_star": "a star being torn apart",
+  "chat.soundscape_sound_hull": "the hull creaking",
+  "chat.soundscape_sound_signal": "a radio signal"
 }

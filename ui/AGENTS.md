@@ -1383,41 +1383,32 @@ New app-scoped prefixes must contain no `ad` substring; verify
   `debug.where()`. Tests: `TestSandstormDesertLifeCompanionStaysWired`,
   `TestSandstormDesertLifeVulturesAvoidTheChat` and
   `TestSandstormDesertLifeBrowserSmoke`.
-- Galaxy uses the shared Three.js 0.187.0 and a single lazy renderer/RAF loop.
-  Keep the ten draw calls, shared sphere geometry and fixed 3500/850-star
-  buffers. Exactly 20 stars flicker subtly with individually randomized pauses;
-  four distinct low-poly ships (saucer cruiser, cargo freighter, ring explorer,
-  shuttle) each bake their lit hull, bridge, engines and thruster plumes into
-  one mesh with shader-driven thruster/strobe glow. Keep diagonal courses
-  visible at every aspect ratio and wrap fully offscreen. Planet/backdrop
-  shaders include subtle aurora, city-light shimmer, storm lightning and
-  micro-meteors; pointer movement drives gentle parallax and `--galaxy-mx` /
-  `--galaxy-my` glass highlights. All effects use scene time and the existing
-  pause/disposal lifecycle.
-  No full-screen postprocessing. Start desktop at high quality with
-  at most 1.5 DPR / 3840x2160 pixels, then lower resolution after sustained
-  slow frames. Calibrate the idle display cadence during the first-frame fade;
-  30/32 Hz displays must not trigger quality reduction. Mobile starts with 2K
-  maps and the simpler atmosphere.
-  Pause hidden tabs; release all GPU resources on exit and reject stale loads.
-  Reduced motion, unavailable WebGL, missing textures and context loss expose
-  the complete local poster. Keep posters aligned with the rendered scene and
-  preserve source provenance in `img/galaxy/CREDITS.md`.
-  Galaxy chat is an orbital-glass cockpit: a violet/cyan/gold outlined header
-  with the local orbit wordmark and a clock segment at its right end, a footer
-  composer ordered Voice, Live, File, Tools, input, Send, and two equal glass
-  rails between them: navigation on the left (Desktop, Integrations,
-  Conversations, Dashboard, Missions, Config as icon + caption) and the live
-  status pills (connection, tokens, budget, credits, debug) on the right, moved
-  there by `galaxy-interface.js` and restored on exit. Header and footer span
-  the full width with 16px gaps on every side and share their resting height;
-  the rails sit 16px below/above them with the same width (`--galaxy-rail-width`)
-  and the chat lane is centered between them (`--galaxy-lane-inset`). The orb
-  welcome card is a centered column with a connection chip. No floating clock
-  plate, no mottos, no horizontal offsets. Narrow touch views hide logo, clock
-  and status rail, keep a 46px icon-only navigation rail, retain the input above
-  the controls and use 12px edge gaps. Static contract:
-  `TestChatFrontend_GalaxyFrameStaysSymmetric`.
+- Galaxy is a research ship at the event horizon of a black hole. `js/chat/galaxy-scene.js` owns start and stop, the
+  slow camera, chat reactions, sound events and the quality levels; `galaxy-hole.js` the bent light, gas disk and sky;
+  `galaxy-ship.js` ship, probe, plumes and lamps; `galaxy-post.js` bloom, waves, the darkened chat lane and the final
+  picture. They load in this order from `theme-effects.js`, so run `npm run build:ui` after changes there.
+- Light paths depend only on the angle between ray and hole: they are integrated once on the CPU into a table. Keep the
+  per-pixel pass a few table reads, never a ray march.
+- Nothing is drawn before textures, model and every shader are ready (`build()` with `compileAsync`); the still picture
+  stays until then. A new material or pass belongs into that step.
+- Shader traps: read textures inside branches with `textureLod(..., 0.0)`, and clamp a varying before `pow`; with
+  multisampling it can leave its range at a mesh edge. Both showed as black dots.
+- The chat steers the scene through `aurago:chat-activity`: `sent` launches a probe that dives into the disk, `busy` heats
+  the disk and lights the jets, `received` sends a wave through the picture, `error` turns the disk ember red. After a
+  quiet stretch a star is torn apart. The scene emits `scene:probe`, `scene:flare`, `scene:wave`, `scene:star` with `pan`.
+- The governor measures GPU time where the browser offers it, otherwise frame time, and changes one level at a time. A
+  level that failed is not tried again. Never judge by frame rate alone: remote displays run at 30 or 32 Hz.
+- Pause hidden tabs, release all GPU resources on exit, reject stale loads. Reduced motion, missing WebGL, failed loads
+  and context loss show the still `img/galaxy/poster-{4k,2k,mobile}.webp`. Capture new stills through
+  `AuraGoGalaxy.debug()` after visible changes and bump `?v=galaxy-N` in the CSS. Galaxy has no theme-optics recipe.
+- The ship (`3d/chat-galaxy/v1/`) is built by `../assets/chat-galaxy/`; node names are the contract. Sky pictures and
+  their provenance: `img/galaxy/CREDITS.md`.
+- Galaxy chrome stays slim so that the world remains visible: a header without a frame, a 56px icon rail on the left
+  (Desktop, Integrations, Conversations, Dashboard, Missions, Config; labels appear on hover and focus), the status pills
+  as a matching strip on the right, and one centred composer capsule ordered Voice, Live, File, Tools, input, Send. No
+  gold or violet frames. Rails share the gap, are only as tall as their content and are centred between the bars; the
+  chat lane sits between them (`--galaxy-lane-inset`). Phones show the navigation as a strip and hide the status
+  rail. Static contract: `TestChatFrontend_GalaxyFrameStaysSymmetric`.
   Keep its styles scoped to `[data-theme="galaxy"]` in `css/chat-themes.css`.
   `galaxy-interface.js` lazily relocates the real composer/drawer controls;
   comment anchors restore the exact original order on theme exit. Do not clone
@@ -1426,11 +1417,11 @@ New app-scoped prefixes must contain no `ad` substring; verify
   indicators. The Tools popover owns the remaining controls, including Stop.
   Suggestions only prepare a draft and never send automatically. Rebuild the
   welcome card after chat reset.
-  Use local Geist, the licensed Lucide control sprite and generated image assets.
+  Use local Geist and the licensed Lucide control sprite.
   Preserve 44px targets, visible keyboard focus, real connection/persona/mood and
   notification state, and all 16 chat locales. The welcome status mirrors the
-  real connection pill. On mobile use a scrollable header, compact left rail,
-  input above the five composer controls and an accessible Tools popover.
+  real connection pill. On mobile use a scrollable header, the navigation strip and an
+  accessible Tools popover.
   Theme exit removes owned nodes/observers/timers; hidden tabs pause the clock.
   No additional render loop. Keep matching full-scene fallback posters current.
 
@@ -1625,9 +1616,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - Galaxy picker, real rendering, responsive controls, drawers, dialogs,
   disposal and failure modes:
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run GalaxyBrowserSmoke`.
-  Scheduler assertions observe Galaxy callbacks only; shared theme optics remains active.
-  Add `AURAGO_GALAXY_BENCHMARK=1` for the two-minute native-RAF benchmark and
-  `AURAGO_BROWSER_ARTIFACT_DIR` for screenshots and measured GPU/FPS data.
+  Page layout is checked over the still picture, the scene itself at one size. Steps are advanced through
+  `AuraGoGalaxy.debug()`. `AURAGO_BROWSER_ARTIFACT_DIR` saves screenshots.
 - Dashboard knowledge-graph visual (3D constellation, 2D fallback, view switch,
   reduced motion, theme change):
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run TestDashboardKnowledgeGraphVisualBrowserSmoke`.
