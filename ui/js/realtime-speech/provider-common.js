@@ -74,24 +74,31 @@
     // AudioOutput routes every Live Speech output either to this browser's
     // speakers or to the server headset bridge. Callers ask once per
     // AudioContext and stream (0 = replies, 1 = progress narration).
+    // LINE_FADE covers a re-route without a step in the signal.
+    const LINE_FADE = 0.006;
+
     class AudioOutput extends EventTarget {
         constructor() {
             super();
             this.mode = 'local';
             this.bridge = null;
+            // line(context, from, to) -> undo() colours the output, for
+            // example as a telephone. null is the plain graph.
+            this.line = null;
             this.entries = new Set();
         }
 
         // destination returns the node to connect output to. With localSilent
         // the local route stays silent because the caller already plays the
         // audio itself (the OpenAI <audio> element); the node is still pulled.
+        // With a line set, that element is muted and this route is audible.
         destination(context, stream, options) {
             const normalized = stream === 1 ? 1 : 0;
             const localSilent = !!(options && options.localSilent);
             for (const entry of this.entries) {
                 if (entry.context === context && entry.stream === normalized && entry.localSilent === localSilent) return entry.input;
             }
-            const entry = { context, stream: normalized, localSilent, input: context.createGain(), mute: null, tap: null, tapPromise: null };
+            const entry = { context, stream: normalized, localSilent, input: context.createGain(), mute: null, tap: null, tapPromise: null, undo: null, routes: 0, swap: null };
             this.entries.add(entry);
             this.route(entry);
             return entry.input;
@@ -101,6 +108,8 @@
             for (const entry of [...this.entries]) {
                 if (entry.context !== context) continue;
                 this.entries.delete(entry);
+                this.cancelSwap(entry);
+                this.removeLine(entry);
                 try { entry.input.disconnect(); } catch (_) { }
                 if (entry.tap) entry.tap.port.onmessage = null;
             }
@@ -119,15 +128,83 @@
             if (this.bridge) this.bridge.flush(stream === 1 ? 1 : 0);
         }
 
+        setLine(line) {
+            const next = typeof line === 'function' ? line : null;
+            if (next === this.line) return;
+            this.line = next;
+            this.entries.forEach(entry => this.swapRoute(entry));
+            this.dispatchEvent(new CustomEvent('linechange', { detail: { active: !!next } }));
+        }
+
+        // swapRoute fades the input out, re-routes and fades it in again. A
+        // context that is not running makes no sound, so it swaps at once.
+        swapRoute(entry) {
+            if (entry.swap !== null) return; // the pending swap reads the newest line
+            const gain = entry.input.gain;
+            if (entry.context.state !== 'running' || typeof gain.linearRampToValueAtTime !== 'function') {
+                this.route(entry);
+                return;
+            }
+            const now = entry.context.currentTime;
+            gain.cancelScheduledValues(now);
+            gain.setValueAtTime(gain.value, now);
+            gain.linearRampToValueAtTime(0, now + LINE_FADE);
+            // Well past the fade: the audio clock runs behind, and a line adds
+            // its own delay before the faded signal has left it.
+            entry.swap = setTimeout(() => {
+                entry.swap = null;
+                if (!this.entries.has(entry)) return;
+                this.route(entry);
+                if (!this.entries.has(entry)) return;
+                const then = entry.context.currentTime;
+                gain.cancelScheduledValues(then);
+                gain.setValueAtTime(0, then);
+                gain.linearRampToValueAtTime(1, then + LINE_FADE);
+            }, LINE_FADE * 5000);
+        }
+
+        cancelSwap(entry) {
+            if (entry.swap === null) return;
+            clearTimeout(entry.swap);
+            entry.swap = null;
+            entry.input.gain.cancelScheduledValues(0);
+            entry.input.gain.value = 1;
+        }
+
+        removeLine(entry) {
+            const undo = entry.undo;
+            entry.undo = null;
+            if (undo) {
+                try { undo(); } catch (_) { }
+            }
+        }
+
+        // connectOutput joins the entry input to its target, through the line
+        // when one is set. A failing line leaves the voice clean, not silent.
+        connectOutput(entry, target) {
+            if (this.line) {
+                try {
+                    const undo = this.line(entry.context, entry.input, target);
+                    entry.undo = typeof undo === 'function' ? undo : null;
+                    return;
+                } catch (error) {
+                    if (window.console) window.console.warn('[RealtimeSpeech] Output line failed: ' + (error && error.message));
+                }
+            }
+            entry.input.connect(target);
+        }
+
         route(entry) {
+            const generation = ++entry.routes;
+            this.removeLine(entry);
             try { entry.input.disconnect(); } catch (_) { }
             if (entry.context.state === 'closed') {
                 this.entries.delete(entry);
                 return;
             }
             if (this.mode === 'local') {
-                if (!entry.localSilent) {
-                    entry.input.connect(entry.context.destination);
+                if (!entry.localSilent || this.line) {
+                    this.connectOutput(entry, entry.context.destination);
                     return;
                 }
                 if (!entry.mute) {
@@ -139,7 +216,8 @@
                 return;
             }
             void this.ensureTap(entry).then(tap => {
-                if (tap && this.mode === 'bridge' && this.entries.has(entry)) entry.input.connect(tap);
+                // A later route() supersedes this one; two lines must not stack.
+                if (tap && entry.routes === generation && this.mode === 'bridge' && this.entries.has(entry)) this.connectOutput(entry, tap);
             });
         }
 
