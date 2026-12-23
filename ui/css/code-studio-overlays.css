@@ -261,9 +261,15 @@
 [data-sheet-open] .cs-menu-reason { display: block; }
 [data-sheet-open] :is(.cs-menu-hint, .cs-menu-reason, .cs-menu-detail) { font-size: 12.5px; }
 
-/* Without a keyboard the shortcuts are only noise. */
+/* Without a keyboard the shortcuts only take the room of the names. The overview of all shortcuts keeps them, and the
+   signs at the foot of the palette can be typed on a phone as well. */
 @media (hover: none) and (pointer: coarse) {
-    .cs-menu-keys { display: none; }
+    .cs-menu-keys,
+    .cs-deck .cs-kbd,
+    .cs-editor-empty .cs-kbd,
+    .cs-cp-item > .cs-kbd,
+    .cs-command-palette-foot > .cs-palette-side,
+    .cs-git-commit-actions .cs-kbd { display: none; }
 }
 
 @media (forced-colors: active) {
