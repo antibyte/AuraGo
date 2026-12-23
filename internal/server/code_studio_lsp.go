@@ -2,6 +2,7 @@ package server
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"encoding/binary"
 	"encoding/json"
@@ -179,18 +180,19 @@ func (d *codeStudioLSPDemux) Read(p []byte) (int, error) {
 	return n, err
 }
 
-// codeStudioLSPTail keeps the last codeStudioLSPStderrTail bytes written to
-// it. The bridge discards stderr and logs only this tail at debug level.
+// codeStudioLSPTail keeps the last bytes written to it, codeStudioLSPStderrTail
+// without a limit. The bridge discards stderr and logs only this tail at debug level.
 type codeStudioLSPTail struct {
-	mu  sync.Mutex
-	buf []byte
+	limit int
+	mu    sync.Mutex
+	buf   []byte
 }
 
 func (t *codeStudioLSPTail) Write(p []byte) (int, error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.buf = append(t.buf, p...)
-	if over := len(t.buf) - codeStudioLSPStderrTail; over > 0 {
+	if over := len(t.buf) - cmp.Or(t.limit, codeStudioLSPStderrTail); over > 0 {
 		t.buf = append(t.buf[:0], t.buf[over:]...)
 	}
 	return len(p), nil

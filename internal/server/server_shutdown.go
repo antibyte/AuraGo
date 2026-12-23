@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"log/slog"
+	"sync"
 	"time"
 
 	"aurago/internal/tools"
@@ -47,7 +48,10 @@ func (s *Server) closeRuntimeResources() {
 	if s.CoAgentRegistry != nil {
 		s.CoAgentRegistry.Shutdown()
 	}
+	var debuggers sync.WaitGroup
+	debuggers.Go(func() { s.shutdownCodeStudioDebuggers(codeStudioRunShutdownWait) })
 	s.shutdownCodeStudioRuns(codeStudioRunShutdownWait)
+	debuggers.Wait()
 	s.revokeDockerTerminals()
 	s.closeProjectKnowledge()
 	s.closeVideoStudioManager()

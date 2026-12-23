@@ -98,7 +98,7 @@ func (a *accessTest) configure(change func(cfg *config.Config)) {
 	a.replaceConfigSnapshot(&next)
 }
 
-var accessTestSockets = []string{"run stream", "terminal", "line terminal", "SSH terminal", "language server"}
+var accessTestSockets = []string{"run stream", "terminal", "line terminal", "SSH terminal", "language server", "debugger"}
 
 func newAccessTest(t *testing.T, socket string) (*accessTest, string) {
 	t.Helper()
@@ -175,6 +175,25 @@ func newAccessTest(t *testing.T, socket string) (*accessTest, string) {
 		a.path = "/api/code-studio/lsp?lang=go"
 		a.send = func(conn *websocket.Conn, text string) error { return conn.WriteJSON(text) }
 		begin = func() { collect(waitCodeStudioLSPStream(t, docker).inR) }
+	case "debugger":
+		env := newDAPTestServer(t)
+		a.runTestServer, h = &env.runTestServer, env.handler
+		input := &accessTestInput{}
+		a.input = input.String
+		a.path = "/api/code-studio/dap?adapter=python&session=" + dapTestID(1)
+		a.send = func(conn *websocket.Conn, text string) error {
+			return conn.WriteJSON(map[string]any{"seq": 1, "type": "request", "command": "evaluate", "arguments": map[string]string{"expression": text}})
+		}
+		begin = func() {
+			conn := env.adapter(t).connection(t)
+			go func() {
+				for message := range conn.got {
+					if !strings.Contains(message, `"disconnect"`) { // the bridge ends the program itself
+						_, _ = io.WriteString(input, message)
+					}
+				}
+			}()
+		}
 	}
 
 	vault, err := security.NewVault(strings.Repeat("d", 64), t.TempDir()+"/vault.bin")
@@ -199,6 +218,7 @@ func newAccessTest(t *testing.T, socket string) (*accessTest, string) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/code-studio/terminal", h.handleTerminal)
 	mux.HandleFunc("/api/code-studio/lsp", h.handleLSP)
+	mux.HandleFunc("/api/code-studio/dap", h.handleDAP)
 	mux.HandleFunc("/api/code-studio/runs/{id}/stream", h.handleRunStream)
 	mux.HandleFunc("/api/auth/activity", handleAuthActivity(a.Server))
 	srv := httptest.NewServer(mux)

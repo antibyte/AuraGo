@@ -852,6 +852,21 @@ Server-owned HTTP and cross-component integration contracts.
 - New `limits`, reasons and error codes of ports need a text in the studio. Verify
   `TestCodeStudioPort*`, `TestPreviewGateway*` and, with
   `AURAGO_RUN_BROWSER_SMOKE=1`, `TestCodeStudioPort.*Browser`.
+- `GET dap` (`code_studio_dap*.go`) connects a page with `dlv`, `debugpy` or
+  `js-debug`, one DAP message per text frame. One socket starts a program; each
+  further process of js-debug gets a socket with `parent`. The bridge changes only
+  paths, only for SSH and only in the fields of `code_studio_dap_paths.go`, drops
+  telemetry and marks its own messages with `"seq":0`. It launches and never
+  attaches: a child gets exactly the configuration its parent was asked to start.
+  A failure is an `output` event with `body.data.code` before the close frame, and
+  the connection then stays open until the page has answered, or it can lose both.
+- Every end of a debug session, also a lost page, connection or login, ends the
+  program, its processes and `/tmp/aurago-dlv-<session>`. A process that waits at a
+  breakpoint must not run on before that. Nothing waits while it holds the lock of
+  `codeStudioDAPSessions`. Never loosen the sandbox for a debugger. Verify
+  `TestCodeStudioDAP*`, the same on Linux with `AURAGO_DEBUGPY`, and after a change
+  of the image or an adapter `TestCodeStudioDAPRealImage` (`AURAGO_STUDIO_IMAGE`)
+  and `TestCodeStudioDAPRealJSDebug` (`AURAGO_JS_DEBUG`).
 - New projects and clones share `code_studio_new_folder.sh` for the container and
   SSH. It prepares everything in `<folder>/.aurago-new`, which is also the claim,
   and moves it up at the end. It only creates: a folder with content is refused,
