@@ -204,7 +204,7 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 			if(panel.offsetWidth!==q('.vs-app').offsetWidth||q('.vs-timeline-scroll').clientHeight<90)problems.push('tracks');
 			if(q('.vs-library').offsetHeight&&q('[data-assets]').clientHeight<80)problems.push('media');
 			for(const action of ['goto-time','play','range-render','scopes','fullscreen','toggle-library','toggle-inspector']){
-				const button=q('[data-action="'+action+'"]'),r=button.getBoundingClientRect();
+				const button=[...document.querySelectorAll('[data-action="'+action+'"]')].find(b=>b.getClientRects().length)||q('[data-action="'+action+'"]'),r=button.getBoundingClientRect();
 				if(!r.width||!button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))problems.push(action);
 			}
 			return problems.join(', ');

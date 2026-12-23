@@ -3,10 +3,6 @@
    Rules carry the weight of two classes or little more, so a region changes a control with ".vs-region .vs-control".
    The focus ring is the exception: it has to outrank the rings of the desktop and its themes. --ring moves it in or out. */
 
-/* The window content is a grid with a row of automatic height. To find that height the browser lays out the editor twice for
-   every changed number, and its container queries run each time (measured: 120 ms a change, 0.2 to 3 ms with fixed tracks). */
-.vd-window-content:has(> .vs-app) { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
-
 /* ---------------------------------------------------------------------------------------- focus and disabled */
 .vs-app :focus { outline: none; }
 .vs-app.vs-app.vs-app.vs-app :focus-visible { outline: 2px solid var(--vs-accent-ink); outline-offset: var(--ring, 1px); box-shadow: none; }
@@ -479,7 +475,6 @@
 .vs-app .vs-scopes-bar { flex: none; grid-auto-flow: row; align-self: center; height: auto; }
 .vs-app .vs-scopes-bar button { text-align: left; }
 @container vs-app (max-width: 920px) { .vs-format select { max-width: 132px; } }
-@container vs-app (max-width: 790px) { .vs-app .vs-export-button { width: 36px; padding: 0; } }
 
 /* ---------------------------------------------------------------------------------------- fingers, high contrast, reduced motion */
 @media (pointer: coarse) {
