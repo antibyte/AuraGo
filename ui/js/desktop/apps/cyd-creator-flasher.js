@@ -380,6 +380,55 @@
         return o.previousDevice;
     }
 
+    // ── dialog view ──
+    // The step rail follows the phases runFlash and the dialog report. Verifying happens inside
+    // writeFlash (MD5 read back), so it is the step once every byte is written.
+    const STEPS = [
+        ['prepare', 'cyd_creator.flash.step_prepare'], ['connect', 'cyd_creator.flash.step_connect'], ['write', 'cyd_creator.flash.step_write'],
+        ['verify', 'cyd_creator.flash.step_verify'], ['restart', 'cyd_creator.flash.step_restart']
+    ];
+    const PHASE_STEP = { port: 'prepare', download: 'prepare', device: 'prepare', connect: 'connect', write: 'write', reset: 'restart' };
+    function stepOf(phase, fraction) {
+        if (phase === 'write' && fraction >= 1) return 'verify';
+        return PHASE_STEP[phase] || '';
+    }
+
+    // art draws a path set as a stroke picture in the text colour (nothing without SVG support).
+    function art(cls, viewBox, paths) {
+        if (typeof document.createElementNS !== 'function') return null;
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('class', cls);
+        svg.setAttribute('viewBox', viewBox);
+        svg.setAttribute('aria-hidden', 'true');
+        paths.forEach(([d, name]) => {
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('d', d);
+            if (name) path.setAttribute('class', name);
+            svg.appendChild(path);
+        });
+        return svg;
+    }
+
+    // illustration: the board with its start screen, the USB cable and the computer. paint() draws the
+    // screen and needs the element to be in the document.
+    function illustration(inst, board, project) {
+        const { el } = P.util;
+        const size = P.geometry && board.display ? P.geometry.screenSize(board, project.orientation) : { w: 320, h: 240 };
+        const mini = P.thumbs ? P.thumbs.device({ size, pcb: P.thumbs.pcbOf(board.id), cls: 'cydc-flash-mini' }) : null;
+        const plug = el('span', { class: 'cydc-flash-plug' }, P.ui.icon('usb'));
+        const node = el('div', { class: 'cydc-flash-art', 'aria-hidden': 'true' },
+            mini ? mini.el : null,
+            el('span', { class: 'cydc-flash-cable' }, art('cydc-flash-wire', '0 0 160 12', [['M2 6H158', '']]), plug),
+            art('cydc-flash-host', '0 0 88 62', [['M14 6h60a4 4 0 0 1 4 4v36H10V10a4 4 0 0 1 4-4z', ''], ['M2 52h84l-3 4a4 4 0 0 1-3 2H8a4 4 0 0 1-3-2z', ''], ['M36 52h16', '']]));
+        const paint = () => {
+            if (!mini || !P.thumbs) return;
+            const theme = ((inst.caps && inst.caps.themes) || []).find(t => t.id === project.theme);
+            const screens = Array.isArray(project.screens) ? project.screens : [];
+            P.thumbs.paint(mini.canvas, { theme, size, project, screen: screens.find(x => x && x.id === project.start_screen) || screens[0] || null });
+        };
+        return { node, paint };
+    }
+
     // ── dialog ──
     function greenBuilds(inst) {
         const list = (inst.dock && inst.dock.builds.list()) || [];
@@ -407,20 +456,30 @@
         // Minting needs write access and OTA on; both can change while the dialog is open.
         const mayMint = () => !inst.readonly && ota().enabled !== false;
         const linkAllowed = () => wantsLink && mayMint();
-        const state = { busy: false, minted: null, done: false, previousDevice: '' };
+        const state = { busy: false, minted: null, done: false, previousDevice: '', view: 'idle', step: '' };
 
         const buildSelect = el('select', { class: 'cydc-select', dataset: { ccFlashBuild: '' }, 'aria-label': t('cyd_creator.flash.build') },
             builds.map((b, i) => el('option', { value: b.id, text: buildLabel(inst, b, i, builds.length) })));
         const modeSelect = el('select', { class: 'cydc-select', dataset: { ccFlashMode: '' }, 'aria-label': t('cyd_creator.flash.mode') },
             MODES.map(mode => el('option', { value: mode, text: t(MODE_LABELS[mode]) })));
         const modeHint = el('p', { class: 'cydc-form-help', dataset: { ccFlashModeHint: '' } });
-        const modeChosen = el('p', { class: 'cydc-form-help', hidden: true, dataset: { ccFlashModeChosen: '' } });
+        const modeChosen = el('p', { class: 'cydc-flash-chosen', hidden: true, dataset: { ccFlashModeChosen: '' } });
         const monitorBox = el('input', { type: 'checkbox', checked: true, dataset: { ccFlashMonitor: '' } });
         const phase = el('p', { class: 'cydc-flasher-phase', role: 'status', dataset: { ccFlashPhase: 'idle' }, text: t('cyd_creator.flash.ready') });
         const bar = el('progress', { class: 'cydc-progress', max: '100', value: '0', dataset: { ccFlashProgress: '' }, 'aria-label': t('cyd_creator.flash.progress') });
+        const percent = el('span', { class: 'cydc-flash-percent', 'aria-hidden': 'true', text: '0 %' });
         const logPre = el('pre', { class: 'cydc-flasher-log', dataset: { ccFlashLog: '' } });
-        const download = el('a', { class: 'cydc-btn cydc-btn--ghost', dataset: { ccFlashAction: 'download' }, download: '', text: t('cyd_creator.flash.download') });
-        const container = el('div', { class: 'cydc-flasher' });
+        const download = el('a', { class: 'cydc-btn cydc-btn--ghost', dataset: { ccFlashAction: 'download' }, download: '' }, P.ui.icon('download'), el('span', { class: 'cydc-btn-label', text: t('cyd_creator.flash.download') }));
+        const rail = el('ol', { class: 'cydc-flash-rail', 'aria-label': t('cyd_creator.flash.steps') }, STEPS.map(([name, key]) => el('li', { dataset: { step: name } }, el('span', { class: 'cydc-flash-dot', 'aria-hidden': 'true' }), el('span', { class: 'cydc-flash-step', text: t(key) }))));
+        const mark = el('span', { class: 'cydc-flash-mark', 'aria-hidden': 'true' });
+        const failedHint = el('p', { class: 'cydc-flash-next', text: t('cyd_creator.flash.failed_hint') });
+        const optionsBtn = P.ui.button({ label: t('cyd_creator.flash.options'), icon: 'edit', small: true, cls: 'cydc-flash-options' });
+        const run = el('div', { class: 'cydc-flash-run' },
+            rail, el('div', { class: 'cydc-flash-meter' }, bar, percent),
+            el('div', { class: 'cydc-flash-status' }, mark, el('div', { class: 'cydc-flash-words' }, phase, modeChosen, failedHint, optionsBtn)));
+        const details = el('details', { class: 'cydc-flasher-details' }, el('summary', {}, P.ui.icon('chevron-right'), el('span', { text: t('cyd_creator.flash.details') })), logPre);
+        const picture = illustration(inst, board, layout);
+        const container = el('div', { class: 'cydc-flasher', dataset: { ccFlashState: 'idle' } });
         const syncDownload = () => {
             const build = builds.find(b => b.id === buildSelect.value);
             download.hidden = !build;
@@ -436,14 +495,93 @@
         buildSelect.addEventListener('change', syncDownload);
         modeSelect.addEventListener('change', syncMode);
         syncMode();
+        optionsBtn.addEventListener('click', () => {
+            if (state.busy) return;
+            setView('idle');
+            phase.dataset.ccFlashPhase = 'idle';
+            phase.textContent = t('cyd_creator.flash.ready');
+            if (d) d.setError('');
+            modeSelect.focus();
+        });
+
+        // setView switches the dialog between setting up, running, done and failed.
+        function setView(view) {
+            state.view = view;
+            container.dataset.ccFlashState = view;
+            failedHint.hidden = view !== 'failed';
+            optionsBtn.hidden = view !== 'failed';
+            mark.replaceChildren(...[view === 'run' ? el('span', { class: 'cydc-spinner' }) : P.ui.icon(view === 'done' ? 'check' : (view === 'failed' ? 'error' : 'info'))]);
+            syncFooter();
+        }
+
+        function showStep(step) {
+            state.step = step;
+            const at = STEPS.findIndex(x => x[0] === step);
+            Array.from(rail.children).forEach((item, index) => {
+                const current = index === at;
+                item.className = state.view === 'done' || index < at ? 'is-done' : (current ? (state.view === 'failed' ? 'is-current is-failed' : 'is-current') : '');
+                if (current && state.view === 'run') item.setAttribute('aria-current', 'step');
+                else item.removeAttribute('aria-current');
+            });
+        }
+
+        // footerButton writes icon and label of a dialog button.
+        function footerButton(button, icon, label, primary) {
+            if (!button) return;
+            button.replaceChildren(icon === 'spinner' ? el('span', { class: 'cydc-spinner', 'aria-hidden': 'true' }) : P.ui.icon(icon), el('span', { class: 'cydc-btn-label', text: label }));
+            button.classList.toggle('cydc-btn--primary', !!primary);
+        }
+
+        // syncFooter: one primary action per state — flash, then the monitor; without Web Serial the
+        // download.
+        function syncFooter() {
+            if (!d) return;
+            const flashBtn = d.el.querySelector('[data-cc-dialog-action="flash"]');
+            const closeBtn = d.el.querySelector('[data-cc-dialog-action="close"]');
+            const supported = manager.support().ok;
+            const done = state.view === 'done';
+            const canWatch = done && !!inst.monitor && !!inst.dock && supported;
+            if (flashBtn) {
+                const label = done ? 'cyd_creator.flash.again' : (state.view === 'failed' ? 'cyd_creator.flash.retry' : 'cyd_creator.flash.start');
+                footerButton(flashBtn, state.view === 'run' ? 'spinner' : 'flash', t(label), !done);
+                flashBtn.hidden = !(builds.length && supported);
+            }
+            if (closeBtn) closeBtn.classList.toggle('cydc-btn--primary', done && !canWatch);
+            monitorBtn.hidden = !canWatch;
+            download.classList.toggle('cydc-btn--primary', !supported);
+            download.classList.toggle('cydc-btn--ghost', supported);
+        }
+        const monitorBtn = el('button', { type: 'button', class: 'cydc-btn cydc-btn--primary', dataset: { ccFlashAction: 'monitor' }, hidden: true },
+            P.ui.icon('terminal'), el('span', { class: 'cydc-btn-label', text: t('cyd_creator.flash.show_monitor') }));
+        monitorBtn.addEventListener('click', () => {
+            const monitor = inst.monitor;
+            if (!monitor || !inst.dock || state.busy) return;
+            d.close('monitor');
+            inst.dock.show('monitor');
+            if (monitor.status() !== 'connected') monitor.connect({});
+        });
 
         function linkNote(link) {
-            if (wantsLink && inst.readonly) return el('p', { class: 'cydc-banner', dataset: { ccFlashLink: 'readonly' }, text: t('cyd_creator.flash.link_readonly') });
-            if (wantsLink && ota().enabled === false) return el('p', { class: 'cydc-banner cydc-banner--warn', dataset: { ccFlashLink: 'off' }, text: t('cyd_creator.flash.link_ota_off') });
+            if (wantsLink && inst.readonly) return P.ui.callout({ tone: 'info', text: t('cyd_creator.flash.link_readonly'), dataset: { ccFlashLink: 'readonly' } });
+            if (wantsLink && ota().enabled === false) return P.ui.callout({ tone: 'warn', text: t('cyd_creator.flash.link_ota_off'), dataset: { ccFlashLink: 'off' } });
             if (!link) return null;
-            return el('div', { class: 'cydc-banner', dataset: { ccFlashLink: 'on' } },
-                el('span', { text: t('cyd_creator.flash.link_on', { url: ota().public_url || '' }) }),
-                ota().insecure ? el('strong', { class: 'cydc-flasher-insecure', text: t('cyd_creator.flash.link_insecure') }) : null);
+            const insecure = !!ota().insecure;
+            const note = P.ui.callout({ tone: insecure ? 'warn' : 'info', icon: insecure ? 'alert' : 'wifi', text: t('cyd_creator.flash.link_on', { url: ota().public_url || '' }), dataset: { ccFlashLink: 'on' } });
+            if (insecure) note.appendChild(el('strong', { class: 'cydc-flasher-insecure', text: t('cyd_creator.flash.link_insecure') }));
+            return note;
+        }
+
+        // unsupportedNote says why the browser cannot flash, calmly, and what works instead.
+        function unsupportedNote(reason) {
+            return P.ui.callout({ tone: 'info', icon: 'unplug', text: t('cyd_creator.flash.unsupported_' + reason), role: 'alert', dataset: { ccFlashUnsupported: reason } });
+        }
+
+        function noBuild() {
+            const build = inst.root.querySelector('[data-cc-action="build"]');
+            const now = P.ui.button({ label: t('cyd_creator.flash.build_now'), icon: 'hammer', kind: 'primary' });
+            now.hidden = !build || build.disabled;
+            now.addEventListener('click', () => { d.close(null); build.click(); });
+            return P.ui.empty({ icon: 'hammer', title: t('cyd_creator.flash.no_build_title'), text: t('cyd_creator.flash.no_build'), actions: [now], dataset: { ccFlashNoBuild: '' } });
         }
 
         // render (re)builds the body: on open, on a desktop serial policy change and on a read-only
@@ -451,40 +589,36 @@
         function render() {
             const supported = manager.support();
             const body = [];
-            if (!supported.ok) {
-                // A policy reason (the admin switch, a read-only desktop) is not the browser's fault.
-                const browser = supported.reason !== 'disabled' && supported.reason !== 'readonly';
-                body.push(el('div', { class: 'cydc-banner cydc-banner--warn', role: 'alert', dataset: { ccFlashUnsupported: supported.reason } },
-                    browser ? el('strong', { text: t('cyd_creator.error.CYD_SERIAL_UNSUPPORTED') }) : null,
-                    el('span', { text: t('cyd_creator.flash.unsupported_' + supported.reason) })));
-            }
+            if (!supported.ok) body.push(unsupportedNote(supported.reason));
             if (!builds.length) {
-                body.push(el('p', { class: 'cydc-empty', dataset: { ccFlashNoBuild: '' }, text: t('cyd_creator.flash.no_build') }));
+                body.push(noBuild());
             } else {
-                body.push(el('label', { class: 'cydc-form-field' }, el('span', { class: 'cydc-form-label', text: t('cyd_creator.flash.build') }), buildSelect));
+                const buildField = P.ui.field({ label: t('cyd_creator.flash.build'), control: buildSelect });
                 const note = linkNote(linkAllowed());
-                if (note && supported.ok) body.push(note);
                 if (supported.ok) {
-                    body.push(el('label', { class: 'cydc-form-field' }, el('span', { class: 'cydc-form-label', text: t('cyd_creator.flash.mode') }), modeSelect), modeHint, modeChosen);
-                    body.push(el('label', { class: 'cydc-checkline' }, monitorBox, el('span', { text: t('cyd_creator.flash.open_monitor') })));
-                    body.push(el('p', { class: 'cydc-form-help', text: t('cyd_creator.flash.hint') }));
-                    body.push(phase, bar, el('details', { class: 'cydc-flasher-details' }, el('summary', { text: t('cyd_creator.flash.details') }), logPre));
+                    const modeField = P.ui.field({ label: t('cyd_creator.flash.mode'), control: modeSelect });
+                    modeField.appendChild(modeHint);
+                    body.push(run, el('div', { class: 'cydc-flash-form' },
+                        el('div', { class: 'cydc-form-row' }, buildField, modeField),
+                        note,
+                        el('div', { class: 'cydc-flash-extras' },
+                            el('label', { class: 'cydc-checkline' }, monitorBox, el('span', { text: t('cyd_creator.flash.open_monitor') })),
+                            el('p', { class: 'cydc-form-help cydc-flash-boot' }, P.ui.icon('info'), el('span', { text: t('cyd_creator.flash.hint') })))),
+                    details);
                 } else {
-                    body.push(el('p', { class: 'cydc-form-help', text: t('cyd_creator.flash.download_hint') }));
+                    body.push(buildField, el('p', { class: 'cydc-form-help', text: t('cyd_creator.flash.download_hint') }));
                 }
             }
-            container.replaceChildren(...body);
-            syncFlashButton(supported);
-        }
-        function syncFlashButton(supported) {
-            const flashBtn = d && d.el.querySelector('[data-cc-dialog-action="flash"]');
-            if (flashBtn) flashBtn.hidden = !(builds.length && (supported || manager.support()).ok);
+            container.replaceChildren(...[picture.node, ...body].filter(Boolean));
+            container.dataset.ccFlashSupport = supported.ok ? 'yes' : 'no';
+            syncFooter();
         }
 
         const actions = [{ id: 'close', label: t('cyd_creator.app.close') }];
         if (builds.length) actions.push({ id: 'flash', label: t('cyd_creator.flash.start'), kind: 'primary' });
         let d = null;
         render();
+        setView('idle');
         d = P.dialog.open(inst.root, {
             title: t('cyd_creator.flash.title'),
             className: 'cydc-dialog--wide cydc-flasher-dialog',
@@ -496,11 +630,14 @@
                 if (id === 'flash' && !state.busy) start(dialog);
             }
         });
-        syncFlashButton();
+        const footer = d.el.querySelector('.cydc-dialog-actions');
         if (builds.length) {
-            d.el.querySelector('.cydc-dialog-actions').prepend(download);
+            footer.prepend(download);
+            footer.appendChild(monitorBtn);
             syncDownload();
         }
+        syncFooter();
+        picture.paint();
         // While flashing, Escape and the backdrop must not close the dialog (the board would be left
         // half-written; recoverable, but confusing).
         const backdrop = d.el.parentElement;
@@ -526,7 +663,19 @@
         function setPhase(key, vars, fraction) {
             phase.dataset.ccFlashPhase = key;
             phase.textContent = t('cyd_creator.flash.phase_' + key, vars);
-            if (typeof fraction === 'number') bar.value = String(Math.round(fraction * 100));
+            if (typeof fraction === 'number') {
+                bar.value = String(Math.round(fraction * 100));
+                percent.textContent = Math.round(fraction * 100) + ' %';
+            }
+            // Before the first byte there is nothing to measure: the bar only shows that work goes on.
+            if (key === 'connect') {
+                bar.removeAttribute('value');
+                percent.textContent = '';
+            }
+            const view = key === 'done' || key === 'failed' ? key : (key === 'cancelled' ? 'idle' : 'run');
+            const step = stepOf(key, fraction) || state.step;
+            if (view !== state.view) setView(view);
+            showStep(view === 'idle' ? '' : step);
         }
         function appendLog(line) {
             logPre.textContent = (logPre.textContent + line + '\n').slice(-20000);
@@ -538,6 +687,7 @@
             modeSelect.disabled = busy;
             monitorBox.disabled = busy;
             download.classList.toggle('is-disabled', busy);
+            if (!busy) syncFooter();
         }
         function showChosen(mode) {
             modeChosen.textContent = t(mode === 'keep' ? 'cyd_creator.flash.mode_chosen_keep' : 'cyd_creator.flash.mode_chosen_full');
@@ -588,7 +738,7 @@
                     },
                     aborted,
                     onLog: appendLog,
-                    onProgress: (fraction, key, info) => { if (!aborted()) setPhase(key, { baud: info.baud, percent: Math.round(fraction * 100) }, fraction); }
+                    onProgress: (fraction, key, info) => { if (!aborted()) setPhase(key, { baud: info.baud }, fraction); }
                 });
                 state.done = true;
                 recordFlash({

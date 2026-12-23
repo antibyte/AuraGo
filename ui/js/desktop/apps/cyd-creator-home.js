@@ -1,14 +1,17 @@
 // CYD Creator start screen (no project open): describe an app to the agent, start in the designer,
-// import a ZIP (when the transfer module of plan 5 is loaded) and the recent projects. The
-// new-project dialog asks for name, board (with its verified/community badge), theme, orientation
-// and device language, plus the description when the agent builds the app.
+// import a ZIP (when the transfer module of plan 5 is loaded) and the recent projects as cards with a
+// picture of their device. The picture is painted at once from the theme and upgraded with the start
+// screen of the saved layout when the card scrolls into view. The new-project dialog is
+// cyd-creator-newproject.js.
 (function () {
     'use strict';
 
     const P = window.CYDCreatorParts = window.CYDCreatorParts || {};
-    const ORIENTATIONS = ['landscape', 'portrait', 'landscape_flipped', 'portrait_flipped'];
     const NAME_MAX = 64;
-    const DESCRIPTION_MAX = 4000;
+    const THUMB_PARALLEL = 2;
+    const THUMB_CACHE = 200;
+    // Loaded layouts by project id and version, for the life of the page.
+    const layouts = new Map();
     const CET = 'CET-1CEST,M3.5.0,M10.5.0/3';
     // Keys are IANA names plus the ICU legacy names Chrome and Edge report (Asia/Calcutta).
     const ZONES = {
@@ -31,48 +34,34 @@
         try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (_) { return 'UTC'; }
     }
 
-    function languageName(code) {
-        try {
-            const name = new Intl.DisplayNames([code], { type: 'language' }).of(code);
-            return name ? name.charAt(0).toUpperCase() + name.slice(1) : code;
-        } catch (_) {
-            return code;
-        }
-    }
-
-    function boardSize(board) {
-        const d = board.display || {};
-        return d.width && d.height ? d.width + '×' + d.height : '';
-    }
-
-    // themeName: the theme.* strings belong to plan 4b; until they exist the id reads "Dark sun".
-    function themeName(t, id) {
-        const words = String(id || '').split('_');
-        words[0] = words[0].charAt(0).toUpperCase() + words[0].slice(1);
-        return t.or('cyd_creator.theme.' + id, words.join(' '));
-    }
-
     function create(inst) {
         const { el, bag } = P.util;
         const t = inst.t;
         const b = bag();
-        const state = { projects: [], query: '', seq: 0, disposed: false };
+        const state = { projects: [], query: '', seq: 0, disposed: false, loaded: false, active: 0, queue: [] };
+        // Cards by project id: kept while nothing about the project changed, so pictures do not flicker.
+        const cards = new Map();
 
-        function actionCard(action, titleKey, textKey) {
-            return el('button', { type: 'button', class: 'cydc-action-card', dataset: { ccAction: action } },
-                el('span', { class: 'cydc-action-icon', 'aria-hidden': 'true', text: action === 'new-agent' ? '✦' : (action === 'import' ? '⇪' : '▦') }),
+        function actionCard(action, icon, titleKey, textKey) {
+            return el('button', { type: 'button', class: 'cydc-action-card' + (action === 'new-agent' ? ' cydc-action-card--agent' : ''), dataset: { ccAction: action } },
+                el('span', { class: 'cydc-action-plate', 'aria-hidden': 'true' }, P.ui.icon(icon)),
+                P.ui.icon('arrow-right', 'cydc-action-arrow'),
                 el('strong', { text: t(titleKey) }),
                 el('span', { class: 'cydc-action-text', text: t(textKey) }));
         }
 
-        const agentCard = actionCard('new-agent', 'cyd_creator.home.new_agent', 'cyd_creator.home.new_agent_text');
-        const designerCard = actionCard('new-designer', 'cyd_creator.home.new_designer', 'cyd_creator.home.new_designer_text');
-        const importCard = actionCard('import', 'cyd_creator.home.import', 'cyd_creator.home.import_text');
+        const agentCard = actionCard('new-agent', 'sparkles', 'cyd_creator.home.new_agent', 'cyd_creator.home.new_agent_text');
+        const designerCard = actionCard('new-designer', 'layout-design', 'cyd_creator.home.new_designer', 'cyd_creator.home.new_designer_text');
+        const importCard = actionCard('import', 'import', 'cyd_creator.home.import', 'cyd_creator.home.import_text');
+        const actionGrid = el('div', { class: 'cydc-home-actions' }, agentCard, designerCard, importCard);
         const toolchainHost = el('div', { class: 'cydc-home-toolchain', dataset: { ccToolchain: '' } });
         const filterInput = el('input', { type: 'search', class: 'cydc-input cydc-home-filter', placeholder: t('cyd_creator.home.filter_projects'), 'aria-label': t('cyd_creator.home.filter_projects'), dataset: { ccHomeFilter: '' }, hidden: true });
-        const list = el('ul', { class: 'cydc-project-list', dataset: { ccProjects: '' } });
-        const listEmpty = el('p', { class: 'cydc-empty', text: t('cyd_creator.home.no_projects') });
-        const readonlyNote = el('p', { class: 'cydc-banner', hidden: true, text: t('cyd_creator.app.readonly_hint') });
+        const search = el('span', { class: 'cydc-home-search', hidden: true }, P.ui.icon('search'), filterInput);
+        const list = el('ul', { class: 'cydc-project-list', dataset: { ccProjects: '' } }, [0, 1, 2].map(() =>
+            el('li', { class: 'cydc-skeleton', 'aria-hidden': 'true' }, el('i'), el('i'), el('i'))));
+        const listEmpty = el('div', { class: 'cydc-home-empty', hidden: true });
+        const readonlyNote = el('p', { class: 'cydc-banner cydc-banner--info', hidden: true },
+            el('span', { class: 'cydc-banner-text', text: t('cyd_creator.app.readonly_hint') }), P.ui.icon('eye'));
         const logoPath = '/img/cyd-creator-home.webp';
         const root = el('div', { class: 'cydc-home', dataset: { ccHome: '' } },
             el('header', { class: 'cydc-home-hero' },
@@ -80,52 +69,159 @@
                 el('p', { class: 'cydc-home-lead', text: t('cyd_creator.home.lead') })),
             readonlyNote,
             toolchainHost,
-            el('div', { class: 'cydc-home-actions' }, agentCard, designerCard, importCard),
+            actionGrid,
             el('section', { class: 'cydc-home-recent', 'aria-labelledby': inst.domId('home-recent') },
                 el('div', { class: 'cydc-home-recent-head' },
                     el('h3', { id: inst.domId('home-recent'), text: t('cyd_creator.home.recent') }),
-                    filterInput),
+                    search),
                 listEmpty, list),
             el('img', {
                 class: 'cydc-home-logo', src: window.AuraLazyAssets?.versionedURL(logoPath) || logoPath,
                 alt: '', width: 768, height: 384, decoding: 'async', draggable: 'false'
             }));
 
-        function boardLabel(id) {
-            const board = ((inst.caps && inst.caps.boards) || []).find(x => x.id === id);
-            return board ? board.label : id;
+        function boardOf(id) {
+            return ((inst.caps && inst.caps.boards) || []).find(x => x.id === id);
+        }
+
+        // ── thumbnails ──
+        const nextFrame = fn => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(fn) : fn());
+
+        // picture draws a card's device: the neutral sample of its theme, or the start screen of its
+        // layout once that is known.
+        function picture(card) {
+            const known = layouts.get(card.layoutKey);
+            const layout = known && known.project;
+            const board = boardOf(card.project.board);
+            const orientation = (layout && layout.orientation) || 'landscape';
+            const size = P.geometry && typeof P.geometry.screenSize === 'function' ? P.geometry.screenSize(board, orientation) : { w: 320, h: 240 };
+            const themeId = (layout && layout.theme) || card.project.theme;
+            const theme = ((inst.caps && inst.caps.themes) || []).find(x => x.id === themeId);
+            const screens = (layout && Array.isArray(layout.screens) && layout.screens) || [];
+            const found = screens.find(x => x && x.id === layout.start_screen) || screens[0] || null;
+            // An empty screen would be a blank rectangle: the sample of the theme says more.
+            const screen = found && Array.isArray(found.widgets) && found.widgets.length ? found : null;
+            const mini = P.thumbs.device({ size, pcb: P.thumbs.pcbOf(card.project.board) });
+            card.shot.replaceChildren(mini.el);
+            nextFrame(() => {
+                if (!state.disposed) P.thumbs.paint(mini.canvas, { theme, size, screen, project: screen ? layout : null });
+            });
+        }
+
+        function keepLayout(key, value) {
+            layouts.set(key, value);
+            if (layouts.size > THUMB_CACHE) layouts.delete(layouts.keys().next().value);
+        }
+
+        // pump loads queued layouts, THUMB_PARALLEL at a time. An answer for a removed card or a
+        // closed start screen is dropped; a failure leaves the sample picture.
+        function pump() {
+            while (!state.disposed && state.active < THUMB_PARALLEL && state.queue.length) {
+                const card = state.queue.shift();
+                if (cards.get(card.project.id) !== card) continue;
+                if (layouts.has(card.layoutKey)) { picture(card); continue; }
+                state.active++;
+                Promise.resolve()
+                    .then(() => inst.api.getLayout(card.project.id))
+                    .then(payload => {
+                        if (state.disposed || !payload || !payload.project) return;
+                        keepLayout(card.layoutKey, payload);
+                        if (cards.get(card.project.id) === card) picture(card);
+                    })
+                    .catch(() => {})
+                    .then(() => { state.active--; pump(); });
+            }
+        }
+
+        const observer = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (!entry.isIntersecting) return;
+                observer.unobserve(entry.target);
+                const card = entry.target.ccCard;
+                if (card) state.queue.push(card);
+            });
+            pump();
+        }) : null;
+        // A changed card width changes the device's size: paint again.
+        let listWidth = 0;
+        const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
+            const width = list.clientWidth || 0;
+            if (width === listWidth) return;
+            listWidth = width;
+            nextFrame(() => cards.forEach(card => { if (card.node.isConnected) picture(card); }));
+        }) : null;
+        if (sizes) sizes.observe(list);
+        b.add(() => {
+            if (observer) observer.disconnect();
+            if (sizes) sizes.disconnect();
+        });
+
+        // ── project cards ──
+        function createCard(project) {
+            const badges = [];
+            if (project.locked_by_job) badges.push(el('span', { class: 'cydc-tag', dataset: { tone: 'accent' }, text: t('cyd_creator.home.badge_agent') }));
+            if (project.has_draft) badges.push(el('span', { class: 'cydc-tag', dataset: { tone: 'warning' }, text: t('cyd_creator.home.badge_draft') }));
+            if (project.last_build && project.last_build.status) {
+                badges.push(el('span', { class: 'cydc-tag', dataset: { tone: project.last_build.status === 'succeeded' ? 'ok' : (project.last_build.status === 'failed' ? 'danger' : '') }, text: t('cyd_creator.build.status_' + project.last_build.status) }));
+            }
+            const board = boardOf(project.board);
+            const label = board ? board.label : project.board;
+            const time = P.format.time(project.updated_at);
+            // The card names the model; chip and connector stay in the tooltip and the filter.
+            const model = String(label).split(' (')[0];
+            const shot = el('span', { class: 'cydc-card-shot', 'aria-hidden': 'true' });
+            const open = el('button', { type: 'button', class: 'cydc-project-open', dataset: { ccAction: 'open', ccProjectId: project.id } },
+                shot,
+                el('span', { class: 'cydc-card-body' },
+                    el('span', { class: 'cydc-project-name', text: project.name, title: project.name }),
+                    el('span', { class: 'cydc-project-meta', title: [label, P.newProject.themeName(t, project.theme), time].filter(Boolean).join(' · ') },
+                        el('span', { class: 'cydc-project-board', text: model }),
+                        el('span', { class: 'cydc-project-time', text: time })),
+                    badges.length ? el('span', { class: 'cydc-project-badges' }, badges) : null));
+            open.addEventListener('click', () => inst.openProject(project.id));
+            const locked = inst.readonly || !!project.locked_by_job;
+            const rename = P.ui.iconButton({ label: t('cyd_creator.home.rename_project', { name: project.name }), icon: 'rename', dataset: { ccAction: 'rename-project', ccProjectId: project.id }, attrs: locked ? { disabled: true } : null });
+            rename.addEventListener('click', () => renameProject(project));
+            const del = P.ui.iconButton({ label: t('cyd_creator.home.delete_project', { name: project.name }), icon: 'trash', cls: 'cydc-icon-btn--danger', dataset: { ccAction: 'delete-project', ccProjectId: project.id }, attrs: locked ? { disabled: true } : null });
+            del.addEventListener('click', () => deleteProject(project, del));
+            const node = el('li', { class: 'cydc-project-row cydc-home-card' }, open, el('div', { class: 'cydc-card-tools' }, rename, del));
+            return { project, node, shot, layoutKey: project.id + ':' + (project.version || project.updated_at || '') };
+        }
+
+        function cardOf(project) {
+            const key = JSON.stringify([project.name, project.board, project.theme, project.updated_at, project.version,
+                project.locked_by_job, project.has_draft, project.last_build && project.last_build.status, !!inst.readonly]);
+            const known = cards.get(project.id);
+            if (known && known.key === key) return known;
+            const card = createCard(project);
+            card.key = key;
+            cards.set(project.id, card);
+            picture(card);
+            if (observer) {
+                card.node.ccCard = card;
+                observer.observe(card.node);
+            }
+            return card;
+        }
+
+        function renderEmpty(filtered) {
+            listEmpty.replaceChildren(filtered
+                ? P.ui.empty({ icon: 'search', text: t('cyd_creator.home.filter_empty') })
+                : P.ui.empty({ icon: 'devices', text: t('cyd_creator.home.no_projects') }));
         }
 
         function renderProjects() {
-            filterInput.hidden = state.projects.length < 5;
-            const q = state.projects.length >= 5 ? state.query.trim().toLowerCase() : '';
-            const visible = q ? state.projects.filter(project => String(project.name || '').toLowerCase().includes(q) || boardLabel(project.board).toLowerCase().includes(q)) : state.projects;
+            const filterable = state.projects.length >= 5;
+            filterInput.hidden = !filterable;
+            search.hidden = !filterable;
+            const q = filterable ? state.query.trim().toLowerCase() : '';
+            const boardLabel = id => { const board = boardOf(id); return board ? board.label : id; };
+            const visible = q ? state.projects.filter(project => String(project.name || '').toLowerCase().includes(q) || String(boardLabel(project.board)).toLowerCase().includes(q)) : state.projects;
+            const ids = new Set(state.projects.map(project => project.id));
+            cards.forEach((card, id) => { if (!ids.has(id)) cards.delete(id); });
             listEmpty.hidden = visible.length > 0;
-            listEmpty.textContent = t(state.projects.length > 0 && q ? 'cyd_creator.home.filter_empty' : 'cyd_creator.home.no_projects');
-            list.replaceChildren(...visible.map(project => {
-                const badges = [];
-                if (project.locked_by_job) badges.push(el('span', { class: 'cydc-tag', dataset: { tone: 'accent' }, text: t('cyd_creator.home.badge_agent') }));
-                if (project.has_draft) badges.push(el('span', { class: 'cydc-tag', dataset: { tone: 'warning' }, text: t('cyd_creator.home.badge_draft') }));
-                if (project.last_build && project.last_build.status) {
-                    badges.push(el('span', { class: 'cydc-tag', dataset: { tone: project.last_build.status === 'succeeded' ? 'ok' : (project.last_build.status === 'failed' ? 'danger' : '') }, text: t('cyd_creator.build.status_' + project.last_build.status) }));
-                }
-                const open = el('button', { type: 'button', class: 'cydc-project-open', dataset: { ccAction: 'open', ccProjectId: project.id } },
-                    el('span', { class: 'cydc-project-name', text: project.name }),
-                    el('span', { class: 'cydc-project-meta', text: [boardLabel(project.board), themeName(t, project.theme), P.format.time(project.updated_at)].filter(Boolean).join(' · ') }),
-                    badges.length ? el('span', { class: 'cydc-project-badges' }, badges) : null);
-                open.addEventListener('click', () => inst.openProject(project.id));
-                const rename = el('button', {
-                    type: 'button', class: 'cydc-icon-btn', dataset: { ccAction: 'rename-project', ccProjectId: project.id },
-                    disabled: inst.readonly || !!project.locked_by_job, 'aria-label': t('cyd_creator.home.rename_project', { name: project.name }), title: t('cyd_creator.home.rename'), text: '✎'
-                });
-                rename.addEventListener('click', () => renameProject(project));
-                const del = el('button', {
-                    type: 'button', class: 'cydc-icon-btn', dataset: { ccAction: 'delete-project', ccProjectId: project.id },
-                    disabled: inst.readonly || !!project.locked_by_job, 'aria-label': t('cyd_creator.home.delete_project', { name: project.name }), title: t('cyd_creator.home.delete'), text: '×'
-                });
-                del.addEventListener('click', () => deleteProject(project, del));
-                return el('li', { class: 'cydc-project-row' }, open, rename, del);
-            }));
+            if (!visible.length) renderEmpty(state.projects.length > 0 && !!q);
+            list.replaceChildren(...visible.map(project => cardOf(project).node));
         }
 
         function renderActions() {
@@ -134,6 +230,7 @@
             agentCard.disabled = ro;
             designerCard.disabled = ro;
             importCard.hidden = !(P.transfer && typeof P.transfer.importZip === 'function');
+            actionGrid.dataset.ccImport = importCard.hidden ? 'false' : 'true';
             importCard.disabled = ro;
         }
 
@@ -147,9 +244,13 @@
                 const projects = await inst.api.listProjects();
                 if (state.disposed || seq !== state.seq) return;
                 state.projects = projects.slice().sort((x, y) => String(y.updated_at || '').localeCompare(String(x.updated_at || '')));
+                state.loaded = true;
                 renderProjects();
             } catch (err) {
-                if (!state.disposed && seq === state.seq) inst.notify('error', P.errors.message(t, err));
+                if (state.disposed || seq !== state.seq) return;
+                // The skeletons of a first load that failed give way to the empty list.
+                if (!state.loaded) list.replaceChildren();
+                inst.notify('error', P.errors.message(t, err));
             }
         }
 
@@ -165,6 +266,10 @@
                 button.disabled = !!inst.readonly || !!project.locked_by_job;
                 inst.notify('error', P.errors.message(t, err));
             }
+        }
+
+        function field(labelKey, control) {
+            return el('label', { class: 'cydc-form-field' }, el('span', { class: 'cydc-form-label', text: t(labelKey) }), control);
         }
 
         function renameProject(project) {
@@ -206,107 +311,9 @@
             return d.promise;
         }
 
-        // ── new project dialog ──
-        function field(labelKey, control, helpKey) {
-            return el('label', { class: 'cydc-form-field' }, el('span', { class: 'cydc-form-label', text: t(labelKey) }), control,
-                helpKey ? el('span', { class: 'cydc-form-help', text: t(helpKey) }) : null);
-        }
-
         function openNewProject(mode) {
             if (inst.readonly) return null;
-            const caps = inst.caps || {};
-            const boards = (caps.boards || []).slice().sort((x, y) => (x.status === 'verified' ? 0 : 1) - (y.status === 'verified' ? 0 : 1) || String(x.label).localeCompare(String(y.label)));
-            const themes = caps.themes || [];
-            const languages = (caps.languages && caps.languages.length ? caps.languages : ['en']).slice();
-            const uiLang = String(t.lang() || 'en').slice(0, 2);
-            const nameInput = el('input', { class: 'cydc-input', type: 'text', maxlength: String(NAME_MAX), autofocus: true, dataset: { ccField: 'name' } });
-            const descInput = el('textarea', { class: 'cydc-input', rows: '5', maxlength: String(DESCRIPTION_MAX), placeholder: t('cyd_creator.home.description_placeholder'), dataset: { ccField: 'description' } });
-            const boardGroup = el('div', { class: 'cydc-board-list', role: 'radiogroup', 'aria-label': t('cyd_creator.home.board') }, boards.map((board, index) => {
-                const radio = el('input', { type: 'radio', name: inst.domId('board'), value: board.id, checked: index === 0, dataset: { ccBoard: board.id } });
-                return el('label', { class: 'cydc-board-option' }, radio,
-                    el('span', { class: 'cydc-board-text' },
-                        el('span', { class: 'cydc-board-label', text: board.label }),
-                        el('span', { class: 'cydc-board-meta', text: [String(board.chip || '').toUpperCase(), boardSize(board), board.display && board.display.driver].filter(Boolean).join(' · ') })),
-                    el('span', { class: 'cydc-tag', dataset: { tone: board.status === 'verified' ? 'ok' : '' }, title: t.or('cyd_creator.home.board_hint_' + board.status, ''), text: t.or('cyd_creator.board.status_' + board.status, board.status) }));
-            }));
-            const themeGroup = el('div', { class: 'cydc-theme-list', role: 'radiogroup', 'aria-label': t('cyd_creator.home.theme') }, themes.map((theme, index) => {
-                const tokens = theme.tokens || {};
-                const radio = el('input', { type: 'radio', name: inst.domId('theme'), value: theme.id, checked: index === 0, dataset: { ccTheme: theme.id } });
-                return el('label', { class: 'cydc-theme-option' }, radio,
-                    el('span', { class: 'cydc-theme-sample', 'aria-hidden': 'true', style: { '--sw-bg': tokens.bg || '#000', '--sw-surface': tokens.surface || '#333', '--sw-accent': tokens.accent || '#888', '--sw-text': tokens.text || '#fff' } },
-                        el('span', { class: 'cydc-theme-sample-bar' }), el('span', { class: 'cydc-theme-sample-dot' })),
-                    el('span', { text: themeName(t, theme.id) }));
-            }));
-            const orientationSelect = el('select', { class: 'cydc-select', dataset: { ccField: 'orientation' } },
-                ORIENTATIONS.map(o => el('option', { value: o, text: t('cyd_creator.orientation.' + o) })));
-            const languageSelect = el('select', { class: 'cydc-select', dataset: { ccField: 'language' } },
-                languages.map(code => el('option', { value: code, selected: code === uiLang, text: languageName(code) })));
-            function syncOrientation() {
-                const boardId = (boardGroup.querySelector('input:checked') || {}).value || '';
-                const board = boards.find(x => x.id === boardId);
-                const display = (board && board.display) || {};
-                const native = display.driver === 'NV3041A' ? (display.native_orientation || 'landscape') : '';
-                const opts = Array.from(orientationSelect.children);
-                opts.forEach(opt => {
-                    opt.disabled = !!native && opt.value.startsWith('portrait') !== (native === 'portrait');
-                });
-                const current = opts.find(opt => opt.value === orientationSelect.value);
-                if (native && (!current || current.disabled)) orientationSelect.value = native;
-            }
-            boardGroup.addEventListener('change', syncOrientation);
-            syncOrientation();
-            const descField = mode === 'agent' ? field('cyd_creator.home.description', descInput, 'cyd_creator.home.description_help') : null;
-            if (descField && window.AuraDictation) descInput.insertAdjacentElement('afterend', el('div', { class: 'cydc-dictate-row' }, window.AuraDictation.createButton({ target: '[data-cc-field="description"]', scope: '.cydc-form-field' })));
-            const body = [
-                field('cyd_creator.home.name', nameInput),
-                descField,
-                el('fieldset', { class: 'cydc-form-group' }, el('legend', { text: t('cyd_creator.home.board') }), boardGroup,
-                    el('p', { class: 'cydc-form-help', text: t('cyd_creator.home.board_help') })),
-                el('fieldset', { class: 'cydc-form-group' }, el('legend', { text: t('cyd_creator.home.theme') }), themeGroup),
-                el('div', { class: 'cydc-form-row' }, field('cyd_creator.home.orientation', orientationSelect), field('cyd_creator.home.language', languageSelect, 'cyd_creator.home.language_help'))
-            ];
-            const d = P.dialog.open(inst.root, {
-                title: t(mode === 'agent' ? 'cyd_creator.home.dialog_agent_title' : 'cyd_creator.home.dialog_designer_title'),
-                className: 'cydc-dialog--wide',
-                body,
-                actions: [{ id: 'cancel', label: t('cyd_creator.app.cancel') }, { id: 'create', label: t(mode === 'agent' ? 'cyd_creator.home.create_agent' : 'cyd_creator.home.create'), kind: 'primary' }],
-                owner: b,
-                async onAction(id, dialog) {
-                    if (id !== 'create') { dialog.close(null); return; }
-                    const name = nameInput.value.trim();
-                    const description = descInput.value.trim();
-                    const board = (boardGroup.querySelector('input:checked') || {}).value || '';
-                    const theme = (themeGroup.querySelector('input:checked') || {}).value || '';
-                    if (!name) { dialog.setError(t('cyd_creator.home.name_required')); nameInput.focus(); return; }
-                    if (mode === 'agent' && !description) { dialog.setError(t('cyd_creator.home.description_required')); descInput.focus(); return; }
-                    if (!board || !theme) { dialog.setError(t('cyd_creator.home.board_required')); return; }
-                    dialog.setError('');
-                    dialog.setBusy(true);
-                    // Escape or the backdrop may close the dialog while the create runs: the new project
-                    // then only shows up in the list (nothing opens, no agent job starts) and a failure
-                    // becomes a notification.
-                    try {
-                        const project = await inst.api.createProject({ name, board, theme, language: languageSelect.value, timezone: posixTimezone(browserZone()) });
-                        if (dialog.closed) { if (!state.disposed) refresh(); return; }
-                        dialog.close(project);
-                        await inst.openProject(project.id, { orientation: orientationSelect.value, prompt: mode === 'agent' ? description : '' });
-                    } catch (err) {
-                        if (dialog.closed) { inst.notify('error', P.errors.message(t, err)); return; }
-                        dialog.setBusy(false);
-                        dialog.setError(P.errors.message(t, err));
-                    }
-                }
-            });
-            nameInput.addEventListener('input', () => d.setError(''));
-            descInput.addEventListener('input', () => d.setError(''));
-            nameInput.addEventListener('keydown', event => {
-                if (event.key === 'Enter' && !event.isComposing) {
-                    event.preventDefault();
-                    const createBtn = d.el.querySelector('[data-cc-dialog-action="create"]');
-                    if (createBtn && !createBtn.disabled) createBtn.click();
-                }
-            });
-            return d.promise;
+            return P.newProject.open(inst, { mode, owner: b, refresh, disposed: () => state.disposed });
         }
 
         async function importZip() {
@@ -339,4 +346,5 @@
     }
 
     P.home = { create, posixTimezone };
+    P.home.browserZone = browserZone;
 })();

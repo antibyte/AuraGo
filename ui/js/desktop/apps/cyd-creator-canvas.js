@@ -1,7 +1,8 @@
-// CYD Creator designer canvas: arrange toolbar (zoom, snap, grid, align, distribute, z-order,
-// lock/hide/delete), the device frame sized from the board profile and orientation, the scaled CYD
-// screen with every visible widget, and the unscaled overlay (selection, handles, guides, marquee,
-// drop target, issue markers). Pointer and keyboard handling live in cyd-creator-interact.js.
+// CYD Creator designer canvas: the arrange bar (undo, redo and the tools of the selection: align,
+// distribute, z-order, duplicate, lock, hide, delete), the drawn CYD board around the scaled screen
+// with every visible widget, the unscaled overlay (selection, hover, handles, guides, marquee, drop
+// target, issue markers), the empty-screen hint and the status strip (selection facts, snap, grid,
+// zoom). Pointer and keyboard handling live in cyd-creator-interact.js.
 // Layout values are untrusted (see cyd-creator-render.js): widget visuals come only from
 // P.render.widget, the screen colour only through P.render.colors, and widget boxes reach CSS as
 // finite integers with their size clamped like the renderer clamps it.
@@ -9,7 +10,8 @@
     'use strict';
 
     const P = window.CYDCreatorParts = window.CYDCreatorParts || {};
-    const BEZEL = 14;
+    const BEZEL = 18;
+    const BEZEL_SIDE = 34; // the board's short sides, where the USB socket and the button sit
     // PAD must match the padding of .cydc-canvas-stage in the designer CSS section (plan 4b Task 11).
     const PAD = 24;
     const LABEL_H = 30;
@@ -19,10 +21,13 @@
     const ALIGN = ['left', 'hcenter', 'right', 'top', 'vcenter', 'bottom'];
     const ZORDER = ['front', 'forward', 'backward', 'back'];
 
-    // fitZoom is the largest integer zoom (1..4) at which the scaled screen fits into a viewport of
+    // fitZoom is the largest zoom step (P.geometry.ZOOM_STEPS) at which the scaled screen fits into a viewport of
     // vw × vh CSS px next to the unscaled stage padding, device bezel and device label.
     function fitZoom(size, vw, vh) {
-        return P.geometry.fitZoom(size, { w: vw - 2 * (BEZEL + PAD), h: vh - 2 * (BEZEL + PAD) - LABEL_H }, 0);
+        const tall = size.h > size.w;
+        const bx = tall ? BEZEL : BEZEL_SIDE;
+        const by = tall ? BEZEL_SIDE : BEZEL;
+        return P.geometry.fitZoom(size, { w: vw - 2 * (bx + PAD), h: vh - 2 * (by + PAD) - LABEL_H }, 0);
     }
 
     function mount(d, host) {
@@ -36,43 +41,55 @@
         const hintId = P.util.uid('cc_hint');
         const tool = (cmd, name, key, extra) => h('button', Object.assign({ type: 'button', class: 'cydc-tool', 'data-cc-cmd': cmd, title: t(key), 'aria-label': t(key), ref: el => { tools.set(cmd, el); } }, extra || {}), icon(name));
         const ref = key => el => { refs[key] = el; };
+        const group = (cls, ...children) => h('div', { class: 'cydc-tool-group ' + cls }, children);
+        const moreLabel = t.or('cyd_creator.designer.more_tools', 'More tools');
+        const emptyText = t.or('cyd_creator.designer.empty_screen', 'Drag a widget here');
+        const barHint = t.or('cyd_creator.designer.bar_hint', 'Select a widget to align, order or lock it');
 
         const root = dom(h('div', { class: 'cydc-canvas', tabindex: '0', role: 'group', 'aria-roledescription': t('cyd_creator.designer.canvas_role'), 'aria-label': t('cyd_creator.designer.canvas_label'), 'aria-describedby': hintId, ref: ref('root') },
-            h('div', { class: 'cydc-canvas-bar', role: 'toolbar', 'aria-label': t('cyd_creator.designer.toolbar_label'), ref: ref('bar') },
-                h('div', { class: 'cydc-tool-group' },
+            // Every tool stays in the DOM; data-cc-sel (0 | 1 | many) decides what is shown. A
+            // narrow bar moves groups into the fly-out that the "more" button opens (CSS).
+            h('div', { class: 'cydc-canvas-bar', role: 'toolbar', 'aria-label': t('cyd_creator.designer.toolbar_label'), 'data-cc-sel': '0', ref: ref('bar') },
+                group('cydc-history',
                     tool('undo', 'undo', 'cyd_creator.designer.undo'),
                     tool('redo', 'redo', 'cyd_creator.designer.redo')),
-                h('div', { class: 'cydc-tool-group' },
-                    tool('zoom-out', 'zoom-out', 'cyd_creator.designer.zoom_out'),
-                    h('span', { class: 'cydc-zoom-label', ref: ref('zoom') }),
-                    tool('zoom-in', 'zoom-in', 'cyd_creator.designer.zoom_in'),
-                    tool('zoom-fit', 'fit', 'cyd_creator.designer.zoom_fit')),
-                h('div', { class: 'cydc-tool-group' },
-                    h('label', { class: 'cydc-snap' }, h('span', {}, t('cyd_creator.designer.snap')),
-                        h('select', { 'data-cc-cmd': 'snap', ref: ref('snap') }, G.SNAP_STEPS.map(s => h('option', { value: String(s) }, s ? t('cyd_creator.designer.snap_px', { px: s }) : t('cyd_creator.designer.snap_off'))))),
-                    tool('grid', 'grid', 'cyd_creator.designer.grid', { 'aria-pressed': 'false' })),
-                h('div', { class: 'cydc-tool-group' },
-                    ALIGN.map(m => tool('align-' + m, 'align-' + m, 'cyd_creator.designer.align_' + m)),
+                h('p', { class: 'cydc-bar-hint', title: barHint }, h('span', {}, barHint)),
+                group('cydc-ctx cydc-ctx-align', ALIGN.map(m => tool('align-' + m, 'align-' + m, 'cyd_creator.designer.align_' + m))),
+                h('div', { class: 'cydc-tool-group cydc-ctx cydc-ctx-distribute', hidden: true, ref: ref('distribute') },
                     tool('distribute-h', 'distribute-h', 'cyd_creator.designer.distribute_h'),
                     tool('distribute-v', 'distribute-v', 'cyd_creator.designer.distribute_v')),
-                h('div', { class: 'cydc-tool-group' }, ZORDER.map(z => tool('z-' + z, 'z-' + z, 'cyd_creator.designer.z_' + z))),
-                h('div', { class: 'cydc-tool-group' },
+                group('cydc-ctx cydc-ctx-order', ZORDER.map(z => tool('z-' + z, 'z-' + z, 'cyd_creator.designer.z_' + z))),
+                group('cydc-ctx cydc-ctx-actions',
                     tool('duplicate', 'copy', 'cyd_creator.designer.duplicate'),
                     tool('lock', 'lock', 'cyd_creator.designer.lock', { 'aria-pressed': 'false' }),
                     tool('hide', 'eye-off', 'cyd_creator.designer.hide', { 'aria-pressed': 'false' }),
-                    tool('delete', 'trash', 'cyd_creator.designer.delete'))),
+                    tool('delete', 'trash', 'cyd_creator.designer.delete')),
+                h('button', { type: 'button', class: 'cydc-tool cydc-bar-more', 'data-cc-cmd': 'bar-more', title: moreLabel, 'aria-label': moreLabel, 'aria-expanded': 'false', ref: ref('more') }, icon('more'))),
             h('div', { class: 'cydc-canvas-viewport', ref: ref('viewport') },
                 h('div', { class: 'cydc-canvas-stage' },
                     h('div', { class: 'cydc-device-frame', ref: ref('frame') },
                         h('div', { class: 'cydc-screen-host', ref: ref('host') },
                             h('div', { class: 'cydc-screen', 'aria-hidden': 'true', ref: ref('screen') }),
+                            h('div', { class: 'cydc-screen-empty', 'aria-hidden': 'true', hidden: true, ref: ref('empty') }, icon('plus'), h('span', {}, emptyText)),
                             h('div', { class: 'cydc-overlay', 'aria-hidden': 'true', ref: ref('overlay') },
+                                h('div', { class: 'cydc-hover', hidden: true, ref: ref('hover') }),
                                 h('div', { class: 'cydc-overlay-sel', ref: ref('sel') }),
                                 h('div', { class: 'cydc-guides', ref: ref('guides') }),
                                 h('div', { class: 'cydc-marquee', hidden: true, ref: ref('marquee') }),
                                 h('div', { class: 'cydc-drop', hidden: true, ref: ref('drop') }),
                                 h('div', { class: 'cydc-hud', hidden: true, ref: ref('hud') })))),
                     h('div', { class: 'cydc-device-label', ref: ref('label') }))),
+            h('div', { class: 'cydc-canvas-status', ref: ref('status') },
+                h('p', { class: 'cydc-status-facts', ref: ref('facts') }),
+                h('div', { class: 'cydc-tool-group cydc-status-grid' },
+                    h('label', { class: 'cydc-snap', title: t('cyd_creator.designer.snap') }, icon('magnet'), h('span', { class: 'cydc-sr-only' }, t('cyd_creator.designer.snap')),
+                        h('select', { 'data-cc-cmd': 'snap', ref: ref('snap') }, G.SNAP_STEPS.map(s => h('option', { value: String(s) }, s ? t('cyd_creator.designer.snap_px', { px: s }) : t('cyd_creator.designer.snap_off'))))),
+                    tool('grid', 'grid', 'cyd_creator.designer.grid', { 'aria-pressed': 'false' })),
+                h('div', { class: 'cydc-tool-group cydc-status-zoom' },
+                    tool('zoom-out', 'zoom-out', 'cyd_creator.designer.zoom_out'),
+                    h('span', { class: 'cydc-zoom-label', ref: ref('zoom') }),
+                    tool('zoom-in', 'zoom-in', 'cyd_creator.designer.zoom_in'),
+                    tool('zoom-fit', 'fit', 'cyd_creator.designer.zoom_fit'))),
             h('p', { class: 'cydc-sr-only', id: hintId }, t('cyd_creator.designer.canvas_hint')),
             h('div', { class: 'cydc-sr-only', 'aria-live': 'polite', ref: ref('live') })));
         host.appendChild(root);
@@ -158,8 +175,14 @@
             const tk = theme.tokens || {};
             const size = d.screenSize();
             const scale = z();
+            const board = d.board();
+            // The board drawing: yellow for the classic CYD boards, graphite for the others; the
+            // USB port sits on a short side.
+            refs.frame.dataset.pcb = P.thumbs ? P.thumbs.pcbOf(board ? board.id : '') : 'yellow';
+            refs.frame.dataset.orientation = size.h > size.w ? 'portrait' : 'landscape';
             refs.host.style.width = px(size.w * scale);
             refs.host.style.height = px(size.h * scale);
+            refs.host.classList.toggle('is-fraction', scale % 1 !== 0);
             const scr = refs.screen;
             scr.style.width = px(size.w);
             scr.style.height = px(size.h);
@@ -181,9 +204,11 @@
                 scr.style.background = tk.bg || '';
                 if (d.isSystem()) scr.appendChild(dom(P.render.wifiSetup(theme, size, t)));
             }
-            const board = d.board();
+            const blank = !!screen && !(screen.widgets || []).some(w => w && !w.hidden);
+            refs.empty.hidden = !blank;
+            refs.empty.style.color = blank ? tk.text_muted || tk.text || '' : '';
             const status = board ? String(board.status || '') : '';
-            refs.label.replaceChildren(dom(h('span', {}, board ? board.label : String(d.project().board || ''))),
+            refs.label.replaceChildren(dom(h('span', { class: 'cydc-device-name', title: board ? board.label : null }, board ? board.label : String(d.project().board || ''))),
                 board ? dom(h('span', { class: 'cydc-tag', 'data-tone': status === 'verified' ? 'ok' : null }, t.or('cyd_creator.board.status_' + status, status))) : document.createTextNode(''),
                 dom(h('span', { class: 'cydc-device-size' }, size.w + ' × ' + size.h + ' · ' + t('cyd_creator.orientation.' + (d.project().orientation || 'landscape')))));
             renderOverlay();
@@ -194,12 +219,20 @@
         // the boxes of ids by delta (device px) or replaces one box by rect during a gesture.
         function renderOverlay(preview) {
             const scale = z();
-            const ov = refs.overlay;
-            ov.classList.toggle('has-grid', d.showGrid && !d.isSystem());
-            ov.style.setProperty('--cc-grid', ((d.snap || 8) * scale) + 'px');
+            // The grid marks snap positions on the screen's background, under the widgets (over them its
+            // lines would run through text). Cells finer than 16 screen px would hatch the preview, so
+            // every second (fourth …) position is drawn then. It sits in the scaled screen: the cell is
+            // in device px and a line is one screen px.
+            const scr = refs.screen;
+            scr.classList.toggle('has-grid', d.showGrid && !d.isSystem());
+            let cell = d.snap || 8;
+            while (cell * scale < 16) cell *= 2;
+            scr.style.setProperty('--cc-grid', cell + 'px');
+            scr.style.setProperty('--cc-hair', 1 / scale + 'px');
             const layer = refs.sel;
             layer.replaceChildren();
-            if (d.isSystem()) return;
+            refs.hover.hidden = true;
+            if (d.isSystem()) { showFacts([]); return; }
             const p = d.project();
             const env = d.env();
             const screen = d.screen();
@@ -217,12 +250,14 @@
                 });
             }
             const single = d.selection.length === 1;
+            const shown = [];
             d.selection.forEach(id => {
                 const f = d.find(id);
                 let r = M.absRect(p, id, env);
                 if (!f || !r) return;
                 if (preview && preview.ids && preview.ids.has(id)) r = G.translate(r, preview.delta.x, preview.delta.y);
                 if (preview && preview.rect && preview.rect.id === id) r = preview.rect;
+                shown.push({ widget: f.widget, rect: r });
                 const box = document.createElement('div');
                 box.className = 'cydc-sel' + (f.widget.locked ? ' is-locked' : '') + (els.has(id) ? '' : ' is-hidden');
                 place(box, r, scale);
@@ -236,6 +271,37 @@
                 }
                 layer.appendChild(box);
             });
+            showFacts(shown);
+        }
+
+        // The status strip: the selection (name, position and size; live during a gesture), else
+        // the pointer position over the screen.
+        let pointer = null;
+        let selected = [];
+        function showFacts(list) {
+            selected = list;
+            let parts = [];
+            if (list.length === 1) {
+                const { widget: w, rect: r } = list[0];
+                parts = [String(w.name || d.label(w.type)), Math.round(r.x) + ', ' + Math.round(r.y), Math.round(r.w) + ' × ' + Math.round(r.h)];
+            } else if (list.length > 1) {
+                const b = G.bounds(list.map(s => s.rect));
+                parts = [t.or('cyd_creator.designer.multi_title', '{count} widgets selected', { count: list.length }), Math.round(b.x) + ', ' + Math.round(b.y), Math.round(b.w) + ' × ' + Math.round(b.h)];
+            } else if (pointer) parts = [pointer.x + ', ' + pointer.y];
+            refs.facts.replaceChildren(...parts.map(text => dom(h('span', {}, text))));
+        }
+        // showPointer takes the pointer's device position over the screen, or null.
+        function showPointer(p) {
+            const size = d.screenSize();
+            const next = p && !d.isSystem() && p.x >= 0 && p.y >= 0 && p.x < size.w && p.y < size.h ? p : null;
+            if ((next && next.x + ',' + next.y) === (pointer && pointer.x + ',' + pointer.y)) return;
+            pointer = next;
+            if (!selected.length) showFacts(selected);
+        }
+        // showHover outlines the widget under the pointer (not the selected ones).
+        function showHover(id) {
+            const r = id && !d.selection.includes(id) && els.has(id) ? M.absRect(d.project(), id, d.env()) : null;
+            showRect(refs.hover, r);
         }
 
         // setDisabled moves the focus to the canvas before a focused tool is disabled: the page would
@@ -255,19 +321,30 @@
             tools.get('hide').setAttribute('aria-pressed', String(selWidgets.length > 0 && selWidgets.every(w => !!w.hidden)));
             setDisabled(tools.get('undo'), ro || !(d.store && typeof d.store.canUndo === 'function' && d.store.canUndo()));
             setDisabled(tools.get('redo'), ro || !(d.store && typeof d.store.canRedo === 'function' && d.store.canRedo()));
+            refs.bar.dataset.ccSel = d.isSystem() || !n ? '0' : n === 1 ? '1' : 'many';
+            refs.distribute.hidden = n < 3;
+            if (!n || d.isSystem()) openMore(false);
             const need = { 'distribute-h': 3, 'distribute-v': 3 };
             tools.forEach((b, cmd) => {
                 if (/^(align|distribute|z-|duplicate|lock|hide|delete)/.test(cmd)) setDisabled(b, ro || n < (need[cmd] || 1));
             });
-            setDisabled(tools.get('zoom-out'), z() <= G.ZOOM_MIN);
-            setDisabled(tools.get('zoom-in'), z() >= G.ZOOM_MAX);
+            setDisabled(tools.get('zoom-out'), G.stepZoom(z(), -1) === z());
+            setDisabled(tools.get('zoom-in'), G.stepZoom(z(), 1) === z());
+        }
+        // openMore shows or hides the fly-out of the groups a narrow bar has no room for.
+        function openMore(on) {
+            refs.bar.classList.toggle('is-more', !!on);
+            refs.more.setAttribute('aria-expanded', on ? 'true' : 'false');
         }
 
         function fit(auto) {
+            // Measured with its scrollbars: they come and go with the zoom, so the inner size would
+            // change under the resize observer and call it again.
             const vp = refs.viewport;
+            const w = vp.offsetWidth || vp.clientWidth;
             // Code mode hides the canvas (0×0): keep the zoom until it is shown again.
-            if (!vp.clientWidth) return;
-            d.setZoom(fitZoom(d.screenSize(), vp.clientWidth, vp.clientHeight), !!auto);
+            if (!w) return;
+            d.setZoom(fitZoom(d.screenSize(), w, vp.offsetHeight || vp.clientHeight), !!auto);
         }
 
         // ── gesture previews (called by interact) ──────────────────────────
@@ -362,15 +439,16 @@
         }
 
         // ── wiring ──────────────────────────────────────────────────────────
-        bag.on(refs.bar, 'click', event => {
+        function onTool(event) {
             const b = event.target.closest('button[data-cc-cmd]');
             if (!b || b.disabled) return;
             const cmd = b.dataset.ccCmd;
             const c = d.commands;
+            if (cmd === 'bar-more') { openMore(!refs.bar.classList.contains('is-more')); return; }
             if (cmd === 'undo') c.undo();
             else if (cmd === 'redo') c.redo();
-            else if (cmd === 'zoom-in') d.setZoom(z() + 1);
-            else if (cmd === 'zoom-out') d.setZoom(z() - 1);
+            else if (cmd === 'zoom-in') d.setZoom(G.stepZoom(z(), 1));
+            else if (cmd === 'zoom-out') d.setZoom(G.stepZoom(z(), -1));
             else if (cmd === 'zoom-fit') fit(true);
             else if (cmd === 'grid') d.setGrid(!d.showGrid);
             else if (cmd.startsWith('align-')) c.align(cmd.slice(6));
@@ -381,7 +459,17 @@
             else if (cmd === 'lock') c.toggle('locked');
             else if (cmd === 'hide') c.toggle('hidden');
             else if (cmd === 'delete') c.remove();
+        }
+        bag.on(refs.bar, 'click', onTool);
+        bag.on(refs.status, 'click', onTool);
+        bag.on(refs.bar, 'keydown', event => {
+            if (event.key !== 'Escape' || !refs.bar.classList.contains('is-more')) return;
+            event.preventDefault();
+            event.stopPropagation();
+            openMore(false);
+            refs.more.focus();
         });
+        bag.on(refs.viewport, 'pointerdown', () => openMore(false));
         bag.on(refs.snap, 'change', () => d.setSnap(Number(refs.snap.value)));
         bag.add(d.bus.on('project', info => {
             // A change that switched the screen was rendered by the 'screen' event before it.
@@ -395,7 +483,7 @@
         bag.add(d.bus.on('lock', render));
         if (typeof ResizeObserver === 'function') {
             const ro = new ResizeObserver(() => { if (d.zoomAuto) fit(true); });
-            ro.observe(refs.viewport);
+            ro.observe(refs.viewport, { box: 'border-box' });
             bag.add(() => ro.disconnect());
         }
         render();
@@ -403,7 +491,7 @@
 
         return {
             root, viewport: refs.viewport, host: refs.host, screenEl: refs.screen, overlay: refs.overlay,
-            render, renderOverlay, fit, widgetEl, previewMove, previewResize, showGuides, flash, announce, showHud,
+            render, renderOverlay, fit, widgetEl, previewMove, previewResize, showGuides, flash, announce, showHud, showPointer, showHover,
             showMarquee: r => showRect(refs.marquee, r),
             showDrop: r => showRect(refs.drop, r),
             hostRect: () => refs.host.getBoundingClientRect(),
@@ -413,5 +501,5 @@
         };
     }
 
-    P.designerCanvas = { mount, fitZoom, BEZEL, PAD, LABEL_H };
+    P.designerCanvas = { mount, fitZoom, BEZEL, BEZEL_SIDE, PAD, LABEL_H };
 })();

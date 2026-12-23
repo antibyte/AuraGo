@@ -1,6 +1,7 @@
-// CYD Creator designer screens panel: the screen list (open, add, inline rename, duplicate, delete,
-// reorder, start marker, issue count), the template's Wi-Fi setup screen as a locked system entry,
-// settings of the active screen (title, transition, background) and the layer list of its widgets.
+// CYD Creator designer screens panel, three disclosures: the screen list with a thumbnail per screen
+// (open, add, inline rename, duplicate, delete, reorder, start marker, issue count; the template's
+// Wi-Fi setup screen as a locked system entry), the settings of the active screen (title,
+// transition, background) and the layer list of its widgets.
 // The layer list is the keyboard/screen-reader way to reach every widget (roving tab stop).
 // Every edit is a designer command (store origin local). Read-only or locked by an agent job (the
 // designer's 'lock' signal) every tool, field and layer flag is disabled; screens still open and
@@ -39,6 +40,13 @@
         let held = false; // a pointer is pressed inside the panel
         let blurAfterRelease = false;
         let shownSelection = null;
+        let moreOpen = ''; // screen id whose row shows all its tools
+        // Screen settings start open when the column has room for them beside the layers.
+        const settingsOpen = (Number(host.clientHeight) || 0) >= 460;
+        const thumbs = new Map(); // screen id → { canvas, sig, seen }
+        let paintTimer = 0;
+        let observer = null;
+        let lists = {};
         const errorId = P.util.uid('cc_rename_err');
         const root = dom(h('div', { class: 'cydc-screens', tabindex: '-1' }));
         host.appendChild(root);
@@ -55,6 +63,60 @@
         const layerButtons = () => root.querySelectorAll('[data-cc-layer-id]');
         const openKey = id => 'open:' + (id === SYSTEM ? 'system' : id);
 
+        // ── thumbnails ──────────────────────────────────────────────────────
+        // One canvas per screen survives the re-renders; it is painted from the live layout after a
+        // short pause (typing never waits for it), only while its row is in view, and only when what
+        // it shows has changed.
+        function thumbOf(id) {
+            let entry = thumbs.get(id);
+            if (!entry) {
+                const canvas = document.createElement('canvas');
+                canvas.setAttribute('class', 'cydc-screen-canvas');
+                canvas.setAttribute('aria-hidden', 'true');
+                entry = { canvas, sig: '', seen: true };
+                thumbs.set(id, entry);
+                if (observer && canvas.getContext) observer.observe(canvas);
+            }
+            const size = d.screenSize();
+            const scale = Math.min(44 / size.w, 33 / size.h);
+            entry.canvas.style.setProperty('width', Math.round(size.w * scale) + 'px');
+            entry.canvas.style.setProperty('height', Math.round(size.h * scale) + 'px');
+            return entry.canvas;
+        }
+        function paintThumbs() {
+            paintTimer = 0;
+            if (disposed || !P.thumbs) return;
+            const p = d.project();
+            const theme = (d.inst.caps.themes || []).find(x => x.id === p.theme) || d.theme();
+            const size = d.screenSize();
+            (p.screens || []).forEach(screen => {
+                const entry = thumbs.get(screen.id);
+                if (!entry || !entry.seen) return;
+                const sig = JSON.stringify([theme.id, size, p.settings, screen.title, screen.style, screen.widgets]);
+                if (sig === entry.sig) return;
+                if (P.thumbs.paint(entry.canvas, { theme, size, screen, project: p })) entry.sig = sig;
+            });
+        }
+        function schedulePaint(now) {
+            const first = thumbs.values().next().value;
+            if (!first || !first.canvas.getContext || disposed) return;
+            if (paintTimer) clearTimeout(paintTimer);
+            paintTimer = setTimeout(paintThumbs, now ? 0 : 250);
+        }
+        if (typeof IntersectionObserver === 'function') {
+            observer = new IntersectionObserver(entries => {
+                let show = false;
+                entries.forEach(e => thumbs.forEach(entry => {
+                    if (entry.canvas !== e.target) return;
+                    entry.seen = e.isIntersecting;
+                    show = show || e.isIntersecting;
+                }));
+                if (show) schedulePaint(true);
+            });
+            bag.add(() => observer.disconnect());
+        }
+        bag.add(() => { if (paintTimer) clearTimeout(paintTimer); paintTimer = 0; });
+
         function screenRow(s, i, n, p, ro) {
             const active = s.id === d.screenId;
             // start_screen holds a screen id (internal/cydcreator/project.go).
@@ -68,28 +130,38 @@
                     renameError ? h('span', { class: 'cydc-field-error', id: errorId }, renameMessage(renameError)) : null);
             }
             const startLabel = t.or('cyd_creator.designer.screen_start', 'Start screen');
-            return h('li', { class: 'cydc-screen-row' + (active ? ' is-active' : ''), 'data-cc-screen-id': s.id },
+            const expanded = active && moreOpen === s.id && !ro;
+            const moreLabel = t.or('cyd_creator.designer.screen_more', 'More screen actions');
+            return h('li', { class: 'cydc-screen-row' + (active ? ' is-active' : '') + (expanded ? ' is-expanded' : ''), 'data-cc-screen-id': s.id },
                 h('button', { type: 'button', class: 'cydc-screen-open', 'data-cc-cmd': 'screen-open', 'data-cc-id': s.id, 'data-cc-focus': openKey(s.id), 'aria-current': active ? 'true' : null },
+                    h('span', { class: 'cydc-screen-thumb', ref: el => el.appendChild(thumbOf(s.id)) }),
+                    h('span', { class: 'cydc-screen-text' },
+                        // The title leads; without one the name takes its place. The title element is
+                        // always present (empty without a title): typing a title updates it in place.
+                        h('span', { class: 'cydc-screen-title', 'data-cc-title': s.id }, str(s.title)),
+                        h('span', { class: 'cydc-screen-name' }, str(s.name))),
                     start ? h('span', { class: 'cydc-start', title: startLabel, 'aria-label': startLabel }, icon('star')) : null,
-                    h('span', { class: 'cydc-screen-name' }, str(s.name)),
-                    // Always present (empty without a title): typing a title updates it in place.
-                    h('span', { class: 'cydc-screen-title', 'data-cc-title': s.id }, str(s.title)),
                     issues ? h('span', { class: 'cydc-count is-error', title: issueCount(issues) },
                         h('span', { 'aria-hidden': 'true' }, String(issues)), h('span', { class: 'cydc-sr-only' }, issueCount(issues))) : null),
                 h('span', { class: 'cydc-row-tools' },
-                    tool('screen-start', 'star', t.or('cyd_creator.designer.screen_set_start', 'Make start screen'), s.id, ro || start),
                     tool('screen-rename', 'edit', renameLabel, s.id, ro),
+                    tool('screen-start', 'star', t.or('cyd_creator.designer.screen_set_start', 'Make start screen'), s.id, ro || start),
                     tool('screen-duplicate', 'copy', t.or('cyd_creator.designer.screen_duplicate', 'Duplicate screen'), s.id, ro || n >= M.LIMITS.screens),
                     tool('screen-up', 'up', t.or('cyd_creator.designer.screen_up', 'Move screen up'), s.id, ro || i === 0),
                     tool('screen-down', 'down', t.or('cyd_creator.designer.screen_down', 'Move screen down'), s.id, ro || i === n - 1),
-                    tool('screen-delete', 'trash', t.or('cyd_creator.designer.screen_delete', 'Delete screen'), s.id, ro || n <= 1)));
+                    tool('screen-delete', 'trash', t.or('cyd_creator.designer.screen_delete', 'Delete screen'), s.id, ro || n <= 1),
+                    active ? h('button', { type: 'button', class: 'cydc-tool cydc-tool-sm', 'data-cc-cmd': 'screen-more', 'data-cc-id': s.id, 'data-cc-focus': 'screen-more:' + s.id, title: moreLabel, 'aria-label': moreLabel, 'aria-expanded': expanded ? 'true' : 'false', disabled: ro }, icon('more')) : null));
         }
 
         function systemRow() {
             const active = d.isSystem();
             return h('li', { class: 'cydc-screen-row is-system' + (active ? ' is-active' : ''), 'data-cc-screen-id': SYSTEM },
                 h('button', { type: 'button', class: 'cydc-screen-open', 'data-cc-cmd': 'screen-open', 'data-cc-id': SYSTEM, 'data-cc-focus': openKey(SYSTEM), 'aria-current': active ? 'true' : null, title: t.or('cyd_creator.designer.system_hint', 'This screen comes from the template and appears while Wi-Fi still needs to be set up. It follows the theme and cannot be edited.') },
-                    icon('lock'), h('span', { class: 'cydc-screen-name' }, t.or('cyd_creator.designer.system_wifi', 'Wi-Fi setup')), h('span', { class: 'cydc-badge' }, t.or('cyd_creator.designer.system_badge', 'System'))));
+                    h('span', { class: 'cydc-screen-thumb is-system' }, icon('wifi')),
+                    h('span', { class: 'cydc-screen-text' },
+                        h('span', { class: 'cydc-screen-title' }, t.or('cyd_creator.designer.system_wifi', 'Wi-Fi setup')),
+                        h('span', { class: 'cydc-screen-name' }, t.or('cyd_creator.designer.system_badge', 'System'))),
+                    icon('lock', 'cydc-screen-lock')));
         }
 
         function screenProps(screen, ro) {
@@ -97,9 +169,8 @@
             const bg = str(screen.style && screen.style.bg_color);
             const themeBg = str((d.theme().tokens || {}).bg);
             const bgLabel = t.or('cyd_creator.designer.screen_background', 'Background');
-            const settingsLabel = t.or('cyd_creator.designer.screen_settings', 'Screen settings');
-            return h('section', { class: 'cydc-screen-props', 'aria-label': settingsLabel },
-                h('h3', {}, settingsLabel),
+            const settingsLabel = t.or('cyd_creator.designer.screen_settings', 'Screen settings').replace(/\xAD/g, '');
+            return h('div', { class: 'cydc-screen-props', role: 'group', 'aria-label': settingsLabel },
                 h('fieldset', { class: 'cydc-fieldset', disabled: ro },
                     field(t.or('cyd_creator.designer.screen_title', 'Title'), h('input', { type: 'text', maxlength: '64', value: str(screen.title), 'data-cc-field': 'title', 'data-cc-focus': 'screen-title' })),
                     field(t.or('cyd_creator.designer.screen_transition', 'Transition'), h('select', { 'data-cc-field': 'transition', 'data-cc-focus': 'screen-transition' },
@@ -108,7 +179,8 @@
                         h('div', { class: 'cydc-color-row' },
                             // A colour input shows only #rrggbb: an invalid stored value shows the theme's.
                             h('input', { type: 'color', value: (HEX.test(bg) ? bg : HEX.test(themeBg) ? themeBg : '#000000').toLowerCase(), 'data-cc-field': 'bg', 'data-cc-focus': 'screen-bg', 'aria-label': bgLabel }),
-                            h('button', { type: 'button', class: 'cydc-chip', 'data-cc-cmd': 'screen-bg-reset', 'aria-pressed': bg ? 'false' : 'true', 'data-cc-focus': 'screen-bg-reset', disabled: ro }, t.or('cyd_creator.designer.use_theme', 'Use theme'))))));
+                            h('code', { class: 'cydc-color-value', 'data-cc-bg-value': screen.id }, bg || t.or('cyd_creator.designer.theme_value', 'Theme')),
+                            h('button', { type: 'button', class: 'cydc-icon-btn cydc-btn--small cydc-reset', 'data-cc-cmd': 'screen-bg-reset', 'aria-pressed': bg ? 'false' : 'true', 'data-cc-focus': 'screen-bg-reset', title: t.or('cyd_creator.designer.use_theme', 'Use theme'), 'aria-label': t.or('cyd_creator.designer.use_theme', 'Use theme'), disabled: ro }, icon('reset'))))));
         }
 
         function layerRows(screen, ro) {
@@ -124,12 +196,12 @@
                     const lockLabel = w.locked ? t.or('cyd_creator.designer.unlock', 'Unlock') : t.or('cyd_creator.designer.lock', 'Lock');
                     const hideLabel = w.hidden ? t.or('cyd_creator.designer.show', 'Show') : t.or('cyd_creator.designer.hide', 'Hide');
                     // aria-level carries the nesting the indentation shows.
-                    rows.push(h('li', { class: 'cydc-layer' + (selected.has(w.id) ? ' is-selected' : '') + (w.hidden ? ' is-hidden' : ''), 'aria-level': String(depth + 1), style: { '--cc-depth': String(depth) } },
-                        h('button', { type: 'button', class: 'cydc-layer-select', 'data-cc-layer-id': w.id, 'data-cc-focus': 'layer:' + w.id, tabindex: '-1', 'aria-pressed': selected.has(w.id) ? 'true' : 'false', 'aria-label': [name, d.label(w.type), state].filter(Boolean).join(', ') },
-                            h('span', { class: 'cydc-layer-glyph', 'aria-hidden': 'true' }, P.designerPalette ? (P.designerPalette.GLYPHS[w.type] || '◆') : '◆'),
+                    rows.push(h('li', { class: 'cydc-layer' + (selected.has(w.id) ? ' is-selected' : '') + (w.hidden ? ' is-hidden' : '') + (w.locked || w.hidden ? ' has-flag' : ''), 'aria-level': String(depth + 1), style: { '--cc-depth': String(depth) } },
+                        h('button', { type: 'button', class: 'cydc-layer-select', 'data-cc-layer-id': w.id, 'data-cc-focus': 'layer:' + w.id, tabindex: '-1', 'aria-pressed': selected.has(w.id) ? 'true' : 'false', 'aria-label': [name, d.label(w.type), state].filter(Boolean).join(', '), title: name + ' · ' + d.label(w.type) },
+                            P.designerPalette ? P.designerPalette.glyph('cydc-layer-glyph', w.type) : null,
                             h('span', { class: 'cydc-layer-name' }, name),
                             h('span', { class: 'cydc-layer-type' }, d.label(w.type)),
-                            issues.length ? h('span', { class: 'cydc-issue-mark ' + (issues.some(i => i.severity === 'error') ? 'is-error' : 'is-warning'), title: issues.map(i => d.issueText(i)).join('\n') }, '!') : null),
+                            issues.length ? h('span', { class: 'cydc-issue-mark ' + (issues.some(i => i.severity === 'error') ? 'is-error' : 'is-warning'), title: issues.map(i => d.issueText(i)).join('\n') }, icon('alert')) : null),
                         h('button', { type: 'button', class: 'cydc-layer-flag', 'data-cc-cmd': 'layer-lock', 'data-cc-id': w.id, 'data-cc-focus': 'layer-lock:' + w.id, tabindex: '-1', disabled: ro, 'aria-pressed': w.locked ? 'true' : 'false', title: lockLabel, 'aria-label': lockLabel }, icon(w.locked ? 'lock' : 'unlock')),
                         h('button', { type: 'button', class: 'cydc-layer-flag', 'data-cc-cmd': 'layer-hide', 'data-cc-id': w.id, 'data-cc-focus': 'layer-hide:' + w.id, tabindex: '-1', disabled: ro, 'aria-pressed': w.hidden ? 'true' : 'false', title: hideLabel, 'aria-label': hideLabel }, icon(w.hidden ? 'eye-off' : 'eye'))));
                     if (Array.isArray(w.children) && w.children.length) visit(w.children, depth + 1, w);
@@ -141,12 +213,17 @@
         function layers(ro) {
             const screen = d.isSystem() ? null : d.screen();
             const rows = screen ? layerRows(screen, ro) : [];
-            const title = t.or('cyd_creator.designer.layers_title', 'Layers');
-            return h('section', { class: 'cydc-layers', 'aria-label': title },
-                h('div', { class: 'cydc-panel-head' }, h('h3', {}, title)),
-                rows.length ? h('ul', { class: 'cydc-layer-list', role: 'list' }, rows) : h('p', { class: 'cydc-panel-empty' }, d.isSystem()
-                    ? t.or('cyd_creator.designer.system_hint', 'This screen comes from the template and appears while Wi-Fi still needs to be set up. It follows the theme and cannot be edited.')
-                    : t.or('cyd_creator.designer.layers_empty', 'No widgets on this screen yet.')));
+            return rows.length ? h('ul', { class: 'cydc-layer-list', role: 'list', ref: el => { lists.layers = el; } }, rows) : h('p', { class: 'cydc-panel-empty' }, d.isSystem()
+                ? t.or('cyd_creator.designer.system_hint', 'This screen comes from the template and appears while Wi-Fi still needs to be set up. It follows the theme and cannot be edited.')
+                : t.or('cyd_creator.designer.layers_empty', 'No widgets on this screen yet.'));
+        }
+        // block is one of the three disclosures (its open state is remembered).
+        function block(key, cls, title, body, open, actions) {
+            const section = P.ui.disclosure({ title, open, cls, storageKey: 'designer.' + key, body: body ? dom(body) : null, actions: actions ? [dom(actions)] : null });
+            section.setAttribute('role', 'region');
+            section.setAttribute('aria-label', title.replace(/\xAD/g, ''));
+            section.ccToggle.setAttribute('data-cc-focus', 'section:' + key);
+            return section;
         }
 
         // tabStop is the layer that takes Tab: the focused one, else the first selected, else the first.
@@ -161,7 +238,7 @@
         function keepFocus(key) {
             const ro = d.readonly();
             const usable = el => !!el && el !== root && root.contains(el) && !el.disabled &&
-                (!ro || /^(open|layer):/.test(el.getAttribute('data-cc-focus') || ''));
+                (!ro || /^(open|layer|section):/.test(el.getAttribute('data-cc-focus') || ''));
             if (usable(document.activeElement)) return;
             const k = String(key || '');
             const id = k.slice(k.indexOf(':') + 1);
@@ -180,22 +257,50 @@
             const active = document.activeElement;
             const hadFocus = !!active && active !== root && root.contains(active);
             const key = hadFocus ? active.getAttribute('data-cc-focus') || '' : '';
+            const caret = hadFocus && typeof active.selectionStart === 'number' ? [active.selectionStart, active.selectionEnd] : null;
             const addLabel = t.or('cyd_creator.designer.screen_add', 'Add screen');
-            const title = t.or('cyd_creator.designer.screens_title', 'Screens');
-            swap(root, [
-                h('section', { class: 'cydc-screen-section', 'aria-label': title },
-                    h('div', { class: 'cydc-panel-head' }, h('h3', {}, title),
-                        h('button', { type: 'button', class: 'cydc-tool', 'data-cc-cmd': 'screen-add', 'data-cc-focus': 'screen-add', disabled: ro || screens.length >= M.LIMITS.screens, title: addLabel, 'aria-label': addLabel }, icon('plus'))),
-                    h('ul', { class: 'cydc-screen-list', role: 'list' }, screens.map((s, i) => screenRow(s, i, screens.length, p, ro)), wifiOn ? systemRow() : null)),
-                d.isSystem() ? null : screenProps(d.screen(), ro),
-                layers(ro)
-            ]);
+            const scrolls = { screens: (lists.screens && lists.screens.scrollTop) || 0, layers: (lists.layers && lists.layers.scrollTop) || 0 };
+            lists = {};
+            thumbs.forEach((entry, id) => {
+                if (screens.some(s => s.id === id)) return;
+                if (observer && entry.canvas.getContext) observer.unobserve(entry.canvas);
+                thumbs.delete(id);
+            });
+            const settings = d.isSystem() ? null : screenProps(d.screen(), ro);
+            root.replaceChildren(...[
+                block('screens', 'cydc-screen-section', t.or('cyd_creator.designer.screens_title', 'Screens'),
+                    h('ul', { class: 'cydc-screen-list', role: 'list', ref: el => { lists.screens = el; } }, screens.map((s, i) => screenRow(s, i, screens.length, p, ro)), wifiOn ? systemRow() : null), true,
+                    h('button', { type: 'button', class: 'cydc-tool cydc-tool-sm', 'data-cc-cmd': 'screen-add', 'data-cc-focus': 'screen-add', disabled: ro || screens.length >= M.LIMITS.screens, title: addLabel, 'aria-label': addLabel }, icon('plus'))),
+                settings ? block('settings', 'cydc-settings-section', t.or('cyd_creator.designer.screen_settings', 'Screen settings'), settings, settingsOpen) : null,
+                block('layers', 'cydc-layers', t.or('cyd_creator.designer.layers_title', 'Layers'), layers(ro), true)
+            ].filter(Boolean));
+            if (lists.screens) lists.screens.scrollTop = scrolls.screens;
+            if (lists.layers) lists.layers.scrollTop = scrolls.layers;
+            const again = key ? byFocus(key) : null;
+            if (again) {
+                again.focus({ preventScroll: true });
+                if (caret && typeof again.setSelectionRange === 'function') { try { again.setSelectionRange(caret[0], caret[1]); } catch (err) { /* a type without selection */ } }
+            }
+            if (d.selection.join(' ') !== shownSelection) revealLayer();
+            schedulePaint(![...thumbs.values()].some(entry => entry.sig));
             shownSelection = d.selection.join(' ');
             root.classList.toggle('is-readonly', ro);
             // Roving tab stop: the focused layer, else the first selected layer, else the first layer.
             const stop = tabStop();
             if (stop) stop.setAttribute('tabindex', '0');
             if (hadFocus) keepFocus(key);
+        }
+
+        // revealLayer scrolls the layer list (only the list) to the first selected layer.
+        function revealLayer() {
+            const list = lists.layers;
+            if (!list || !d.selection.length || typeof list.getBoundingClientRect !== 'function') return;
+            const row = Array.from(layerButtons()).find(b => b.dataset.ccLayerId === d.selection[0]);
+            if (!row || typeof row.getBoundingClientRect !== 'function') return;
+            const a = list.getBoundingClientRect();
+            const b = row.getBoundingClientRect();
+            if (b.top < a.top) list.scrollTop -= a.top - b.top;
+            else if (b.bottom > a.bottom) list.scrollTop += b.bottom - a.bottom;
         }
 
         // ── actions ─────────────────────────────────────────────────────────
@@ -285,6 +390,8 @@
             if (title) title.replaceChildren(document.createTextNode(str(screen.title)));
             const chip = byFocus('screen-bg-reset');
             if (chip) chip.setAttribute('aria-pressed', screen.style && screen.style.bg_color ? 'false' : 'true');
+            const value = Array.from(root.querySelectorAll('[data-cc-bg-value]'))[0];
+            if (value) value.replaceChildren(document.createTextNode(str(screen.style && screen.style.bg_color) || t.or('cyd_creator.designer.theme_value', 'Theme')));
         }
         // showTabs opens the tab pages on a widget's path (as the designer's reveal does), so a layer
         // picked from the list is visible on the canvas.
@@ -341,7 +448,14 @@
             if (!b || b.disabled) return;
             const id = b.dataset.ccId;
             const cmd = b.dataset.ccCmd;
-            if (cmd === 'screen-open') d.setScreen(id);
+            if (cmd === 'screen-more') {
+                moreOpen = moreOpen === id ? '' : id;
+                render();
+                const row = byFocus('screen-more:' + id);
+                if (moreOpen && row && typeof row.scrollIntoView === 'function') row.scrollIntoView({ block: 'nearest' });
+                return;
+            }
+            if (cmd === 'screen-open') { moreOpen = ''; d.setScreen(id); }
             else if (cmd === 'screen-add') addScreen();
             else if (cmd === 'screen-start') d.commands.run('start-screen', [{ op: 'set_project', set: { start_screen: id } }]);
             else if (cmd === 'screen-rename') startRename(id);
@@ -417,7 +531,7 @@
         bag.add(() => clearTimeout(blurTimer));
         // A store change that switched the screen rendered on 'screen' already; a selection already
         // shown (the 'selection' after 'screen') renders nothing.
-        bag.add(d.bus.on('project', info => { if (!(info && info.screenChanged)) render(); }));
+        bag.add(d.bus.on('project', info => { if (!(info && info.screenChanged)) render(); if (editing) schedulePaint(); }));
         bag.add(d.bus.on('selection', () => { if (d.selection.join(' ') !== shownSelection) render(); }));
         ['screen', 'issues', 'lock'].forEach(type => bag.add(d.bus.on(type, render)));
         render();

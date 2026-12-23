@@ -2797,22 +2797,49 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   (HTTP API, SSE, step and message codes): `internal/server/AGENTS.md` (CYD Creator) and
   `internal/cydcreator/AGENTS.md`. The `inst` object and the 4a↔4b seam are also specified in the local plan
   overview `docs/superpowers/plans/2026-10-10-cyd-creator-overview.md` (git-ignored).
-- Modules share `window.CYDCreatorParts` and load in the order of `DESKTOP_APP_ASSETS['cyd-creator']`:
-  core, api, events, the ten designer modules of plan 4b (directly after events, above the "plan 4b"
-  marker comment), code, dock, agent, home, the modules of plan 5 below the "plan 5" marker comment,
-  `cyd-creator-app.js` last. Keep both marker comments. The shell finds
+- Modules share `window.CYDCreatorParts` and load in the order of `DESKTOP_APP_ASSETS['cyd-creator']`
+  (`ui/js/desktop/core/module-loader.js`): core, api, events; then the designer foundation and parts
+  above the "plan 4b" marker comment: `geometry`, `model`, `render`, `ui` and `thumbs` (shared helpers:
+  `P.ui` for controls and dialogs, `P.thumbs` for device thumbnails), `canvas`, `interact`, `palette`,
+  `inspector-fields`, `icons`, `inspector`, `screens`, `designer`; then `code`, `dock`, `agent`, `home`;
+  then the plan 5 group below the "plan 5" marker comment: `serial`, `firmware-md5`, `flasher`,
+  `monitor`, `devices`, `transfer`; then `newproject`, `toolbar`, `panes` and `cyd-creator-app.js` last.
+  Keep both marker comments. The shell finds
   `window.CYDCreatorApp = { render, dispose, instances }` through `appGlobalName`. Each shell module stays
   below 1100 lines and starts with a purpose comment, `'use strict'` and `window.CYDCreatorParts`
   (`checkCYDCreatorModule`; `knownOversizedContinuations` does not exempt them; `app.js` is near 900 lines).
 - `cyd-creator-home.js` loads the versioned, transparent ImageGen logo from `ui/img/cyd-creator-home.webp`.
   Center it below recent projects within the scroll flow. Keep the alt text empty because the heading names the app.
-  Recent projects offer inline rename (`api.renameProject`) and a conditional live filter (`.cydc-home-filter`, shown only
-  for 5+ projects so 1–4-project height stays fixed). New Project enforces NV3041A portrait exclusion
-  (`syncOrientation()`), supports Enter-to-create on the name field, and clears dialog errors on input.
-- `cyd-creator-dock.js` shows build history (with `duration_ms` appended to `usageLine`), status, Copy log
-  (`data-cc-log-action="copy"`, 1.5 s `"Copied"` feedback), cancel, download, Problems, and tab registration.
-- `cyd-creator-app.js` builds one `inst` per window and composes dock, code, agent, home and, when
-  `P.designer` exists, the designer. `inst.flushAll()` → Promise<boolean> saves layout and code. `inst.api` is
+  The start screen has action cards (`.cydc-action-card`, `--agent` variant; Import ZIP `data-cc-import`), a
+  "Recent projects" list of cards (`li.cydc-project-row.cydc-home-card`; the whole card is the open button
+  `.cydc-project-open`; rename and delete are icon buttons in `.cydc-card-tools`) and thumbnails loaded lazily
+  (`IntersectionObserver`, `THUMB_PARALLEL = 2`, `THUMB_CACHE = 200`). A live filter (`.cydc-home-filter`) shows
+  only for 5+ projects so 1–4-project height stays fixed. Rename is a dialog ("Rename project") that calls
+  `inst.api.renameProject`. The logo `ui/img/cyd-creator-home.webp` sits below the list with empty alt text.
+- `cyd-creator-newproject.js` (`P.newProject.open(inst, {mode: 'agent' | 'designer', owner, refresh, disposed})`,
+  `P.newProject.themeName`) is the new-app dialog: board radios with status tags, theme cards, orientation as four
+  segments over a hidden `select[data-cc-field="orientation"]`, device language, and a live `aside.cydc-np-preview`
+  of the board. Enter in the name field creates. It enforces the NV3041A portrait exclusion and clears errors on input.
+- `cyd-creator-dock.js` (`PREFS_KEY` `aurago.cydcreator.dock.v1`) hosts three tabs, `log` (Build log), `monitor`
+  and `problems` (`TAB_ORDER`, `TAB_ICONS`). It shows build history (`duration_ms` in `usageLine`), status, Copy log
+  (`data-cc-log-action="copy"`, 1.5 s `"Copied"`), cancel, download and a collapse toggle (`.cydc-dock-toggle`;
+  double-click on the handle or bar also toggles). The height is `--cc-dock-h`, set by `setHeight` (default 220 px,
+  minimum 120 px); `.cydc-app .cydc-dock` uses it. Without saved prefs the dock starts collapsed in a window
+  narrower than 820 px or shorter than 560 px (`FOLD_WIDTH`, `FOLD_HEIGHT`), and in Design mode; its first Design-mode
+  height is at most 30 % (`DESIGN_SHARE`). The log keeps 5000 lines (`LOG_MAX_LINES`). Opening it
+  emits `dock:open`, on which the pane bar folds its sheet in a compact window.
+- `cyd-creator-toolbar.js` builds the toolbar (`P.toolbar.build/wire/render/renderSave/mailSlot/stateCard/loading/
+  toolchain`): home (`.cydc-toolbar-home`), project title and board chip, Design/Code mode segments (`.cydc-seg`,
+  `aria-pressed`), read-only, reconnecting and save chips (`.cydc-save`, role status), then Versions, Export, Devices
+  (the OTA dialog), Flash (normal), Build (primary) and a "More actions" button (`data-cc-action="more"`,
+  `.cydc-toolbar-morebtn`). `COMPACT_WIDTH` is 620 px; the secondary toolbar buttons turn icon-only below 1180 px.
+- `cyd-creator-panes.js` (`P.panes.create(inst, view)` returns `{el, show, sync}`) sets `data-cc-pane` on the
+  workbench. Design panes are screens, widgets, properties and agent; Code panes are files and agent. In the compact
+  layout (620 px and below) the pane bar (`.cydc-panebar`, `.cydc-pane-tab`) switches between them; `.cydc-pane-label`
+  hides at 419 px.
+- `cyd-creator-app.js` builds one `inst` per window and composes the toolbar, panes, dock, code, agent, home and,
+  when `P.designer` exists, the designer. `renderToolbar` builds its Flash, Devices (OTA) and Export buttons from
+  the `can` object and shows each only when its module loaded. `inst.flushAll()` → Promise<boolean> saves layout and code. `inst.api` is
   `Object.create(P.api)` whose `startJob` flushes first and throws the save error when that fails (override
   single methods, never replace `P.api`). `inst.uploadAsset(file)` (not `inst.api.uploadAsset`) flushes the
   layout first and then re-reads it. `inst.confirm` and every `P.dialog.open` pass `owner` (a `P.util.bag`),
@@ -2867,14 +2894,31 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   `group.*`, `prop.*`, `event.*`, `action.*`, `transition.*`, `issue.*` and `designer.*`; shell code reads
   them with `t.or(key, fallback)` / `t.has` (the dock falls back to the English Issue message). `t(key,
   vars)` fills `{{name}}` and `{name}`. Shell CSS classes stay distinct from the designer's global ones
-  (`.cydc-tag`, `.cydc-pill`, `.cydc-form-*` here; `.cydc-badge`, `.cydc-chip`, `.cydc-field*` belong to 4b), and the
-  designer rules live at the end of the stylesheet in the section that starts with
-  `/* ==== CYD Creator designer (plan 4b) — begin` (the theme-token test stops there). No
+  (`.cydc-tag`, `.cydc-pill`, `.cydc-form-*` here; `.cydc-chip`, `.cydc-field*` belong to 4b). No
   alert/confirm/prompt: `P.dialog` (core) and `inst.confirm` render inside the window, and one shared key
   listener lets only the newest dialog in the focused window handle Escape and Tab.
 - Config section `ui/cfg/cyd_creator.js` (strings in `ui/lang/config/cyd_creator/`): `cyd_creator.model` is a
   provider ID from the shared provider dropdown ("" = main LLM); its sidebar icon is slot 123 of the 11×12
   sprite (`ui/AGENTS.md`).
+- Styling: five stylesheets, loaded in this order by `appStyles(...)` in the module loader:
+  `desktop-app-cyd-creator.css` (the `.cydc-app { --cc-* }` token block, base, scrollbars, icon art, controls,
+  primitives, banners, dialogs), `-shell.css`, `-code.css`, `-designer.css` (between the "CYD Creator designer (plan
+  4b) — begin/end" markers) and `-device.css` (plan 5 markers). Every selector starts at `.cydc-app`;
+  the drag ghost `.cydc-drag-ghost` is the only body-level selector. Colours come only from `--cc-*` tokens, which
+  alias the desktop material tokens (`--vd-mat-*`) through `--cc-mat-*`; the designer's token block
+  `.cydc-app, .cydc-drag-ghost {…}` is the only place with literal colours.
+- `.cydc-app` uses `overflow: clip`, not `hidden`: a hidden frame still scrolls when a control inside takes focus.
+- Layout: `.cydc-app` is `container: cydc-app / inline-size`; shell breakpoints are max-width rules at 1179, 960,
+  820, 700, 620, 560, 440 and 419 px. Named containers: `cydc-bar`, `cydc-stage`, `cydc-status`, `cydc-screens`,
+  `cydcagent` (`container-type: size`), `cydcflash` and `cydcmon`. Height containers `cydc-left-top` (max-height
+  380 px) and `cydc-left-bottom` (300 px) size the left column. Check marks and switch knobs are `::before` boxes
+  on the input with `pointer-events: none`, so the input is the hit target.
+- Text: sizes and decimals go through `P.format.number(v, digits, min)` and `P.format.bytes`, never `toFixed`
+  (the exceptions are the fallback inside `P.format.number` and CSS custom properties in `cyd-creator-thumbs.js`).
+  Long widget names and "Screen settings" carry soft hyphens (U+00AD) in the non-English locale files; `en.json`
+  has none. `d.softLabel(type)` keeps them for the palette tile name (`cyd-creator-palette.js`); `d.label(type)`
+  strips them for plain text and `aria-label`. Palette tiles are at least 100 px wide (`minmax(100px, 1fr)`).
+  `TestDesktopCYDCreatorDesignerBrowser` checks that German names break only at spaces and soft hyphens.
 - Verify: `npm run test:cyd-creator-shell`, `go test ./ui -run '(?i)CYDCreator'` and, with
   `AURAGO_RUN_BROWSER_SMOKE=1`, `TestDesktopCYDCreatorShellBrowser` (screenshots in `reports/cyd-creator/`,
   backend `ui/testdata/cyd-creator-fixture.js`, whose EventSource keeps `lastEventId` like a browser) and
@@ -2894,11 +2938,16 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   Shared motif/artwork/export rules live in `assets/cyd-icons/AGENTS.md`; category translations follow the catalog's category IDs.
 - Inspector asset rows (`cyd-creator-inspector-fields.js`, `cyd-creator-inspector.js`) place the Icon library chip inside `.cydc-asset-row` next to Upload image with the format hint below. Multi-selection shows the combined bounding box in `.cydc-insp-sub`, quick-action chips (`.cydc-multi-actions` inside `<fieldset>`), and clickable `.cydc-multi-item` rows to narrow selection to one widget.
 - Canvas toolbar & viewport (`cyd-creator-canvas.js`, `cyd-creator-interact.js`) include Undo/Redo (`canUndo`/`canRedo`), Duplicate, Lock/Hide `aria-pressed` sync, a live `.cydc-hud` coordinate/dimension readout during drag and resize, `Ctrl/Cmd+wheel` zoom, and widget double-click to select, open Properties, and focus the first editable field (`prop:text`, `prop:title`, `name`).
+  Fit (`fit(auto)`) measures the viewport's border box (`offsetWidth`/`offsetHeight`, a zero width returns) and
+  picks the largest `ZOOM_STEPS` value that fits; its ResizeObserver observes the viewport with
+  `{ box: 'border-box' }`. The stage keeps `PAD` (24 px) and the device frame keeps `BEZEL` (14 px), which `fitZoom`
+  subtracts together with the label height. In `.cydc-canvas-stage` a `@container cydc-stage` rule may lower
+  `padding-block` (12 px and 8 px at narrow and short stages) but never raise it.
 - Image widgets fit their source proportionally into the current widget rectangle, including live resize previews, masks and all animation frames. Icon insertion/replacement preserves that rectangle, including edits made during import. The picker size selects source resolution and memory use; it is independent of image widget geometry. Button icons retain their selected source size.
-- The eleven designer modules load right after `cyd-creator-events.js` in this order (`cydDesignerScripts`,
-  `TestCYDCreatorDesignerModulesLoadInOrder`): `cyd-creator-geometry`, `-model`, `-render` (pure, run in Node),
-  `-canvas`, `-interact`, `-palette`, `-inspector-fields`, `-icons`, `-inspector`, `-screens`, `-designer` last; each stays
-  below 1100 lines (`TestVirtualDesktopFirstPartyJSFilesStayBelowLineBudget`). `P.designer.create(inst)` returns
+- The designer modules load right after `cyd-creator-events.js` in the order given in the module list above
+  (`cydDesignerScripts`, `TestCYDCreatorDesignerModulesLoadInOrder`); `-geometry`, `-model` and `-render` are
+  pure and run in Node, `-ui` and `-thumbs` are shared helpers, `-designer` loads last. Each stays below 1100 lines
+  (`TestVirtualDesktopFirstPartyJSFilesStayBelowLineBudget`). `P.designer.create(inst)` returns
   `{mountCanvas, mountPalette, mountScreens, mountInspector, reveal, dispose, state}` (`state`: the internal
   designer object, read-only, for tests and diagnostics). Snap and grid persist in `localStorage`
   `aurago.cyd-creator.designer.view`; the clipboard is shared by all designer windows of the document and stores
@@ -2974,18 +3023,20 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   `P.designerInspector.LIMITS`; `P.designerFields.HEX` and `MAX_UPLOAD_BYTES`. Hand mirrors without a source
   check: render's inline style clamps (the values of the pinned `LIMITS.style`), `P.model.STYLE_KEYS` and the op
   semantics of `patch.go` (behaviour tests only).
-- CSS: the designer section ends at `/* ==== CYD Creator designer (plan 4b) — end`; keep that end marker, plan
-  5's CSS test requires it before its own section. `TestCYDCreatorDesignerStaticContracts/css` checks: every
+- CSS: the designer rules live in `desktop-app-cyd-creator-designer.css` between `/* ==== CYD Creator designer
+  (plan 4b) — begin` and `— end`; keep both markers. `TestCYDCreatorDesignerStaticContracts/css` checks: every
   selector starts at `.cydc-app` or the body-level `.cydc-drag-ghost`; literal colours (hex, `rgb()`/`hsl()`, named)
   stand only in the token block `.cydc-app, .cydc-drag-ghost {…}` (marks over the device preview that read on every
   device theme); every `var()` in the section is a `--cc-*` token the stylesheet defines, and the file has no
   `--ccd-*`; `.cydc-canvas-stage` padding = `PAD` (24), `.cydc-device-frame` padding = `BEZEL` (14) and
   `.cydc-device-label` margin-top + min-height = `LABEL_H` (the `cyd-creator-canvas.js` constants `fitZoom`
   subtracts); non-active screen rows stay on one line and their tools change only `visibility` on hover or focus;
-  no rule sets the dock's height (`cyd-creator-dock.js` limits only its first, unsaved Design-mode height to
-  30 %); the `@container cydc-app (max-width: 820px)` rule shows `.cydc-left` again in Design mode. Conventions
-  without a test: status text through the `*-ink` tokens, solid fills `--cc-accent-deep`/`--cc-on-accent`; at
-  560 px the left column becomes a strip above the canvas (Code mode keeps the shell layout); `@media
+  the dock's height is the `--cc-dock-h` token that `cyd-creator-dock.js` sets (the shell's `.cydc-dock` reads it;
+  base default 220 px), and the first unsaved Design-mode height stays within 30 %; the `@container cydc-app
+  (max-width: 820px)` rule shows `.cydc-left` again in Design mode. Conventions without a test: status text
+  through the `*-ink` tokens, solid fills `--cc-accent-deep`/`--cc-on-accent`; at 820 px and below the designer's
+  left column sits beside the canvas (`minmax(150px, 190px)`), and at 620 px and below the shell shows the pane bar
+  (`.cydc-panebar`) instead; `@media
   (forced-colors: active)` keeps the device preview's own colours and marks selection, handles, pressed tools and
   chips and the shell's Design/Code switch with `Highlight`.
 - Preview fonts `CYD Montserrat` 500 and `CYD JetBrains Mono` 400 (latin and latin-ext `woff2`, fontsource 5.3.0)
@@ -3016,8 +3067,8 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   below the "plan 5" marker comment, between `cyd-creator-home.js` and `cyd-creator-app.js`
   (`cydCreatorFlashModules`, also in `cydCreatorShellModules`). `app` attaches the monitor right after the dock
   (`inst.monitor = P.monitor.attach(inst)`, disposed with `inst.projectBag`), before the agent panel exists: the
-  monitor looks `inst.agent` up when "Attach log" is used. Toolbar Flash, OTA and Export and the start screen's
-  Import ZIP card show only when their module loaded.
+  monitor looks `inst.agent` up when "Attach log" is used. Toolbar Flash, Devices (the OTA button, labelled "Devices")
+  and Export and the start screen's Import ZIP card show only when their module loaded.
 - Web Serial (`P.serial`): `P.serial.manager` is the page's single owner of the port (a port opens once per
   page). Owners are `flasher` (exclusive) and `monitor` (revocable: a flash makes the monitor close the port
   first, and the monitor reopens it afterwards). It covers CYD Creator only: a port Quick Connect holds is
@@ -3078,9 +3129,9 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   `ui/lang/cyd_creator` files; `TestCYDCreatorFlashKeysExistInAllLocales` lists the members of every dynamic family
   (`flash.unsupported_`, `flash.phase_`, `monitor.status_`, `devices.state_`, `transfer.limit_`, `transfer.busy_`,
   `transfer.import_`); errors reuse 4a's `error.<CODE>`.
-- CSS: the section between `/* ==== CYD Creator flash, monitor and devices (plan 5) — begin` and `… — end` (both
-  with U+2014) follows the designer's end marker; `TestCYDCreatorFlashStylesheetSection` allows no literal colour
-  or colour function, only `--cc-*` tokens the stylesheet defines and only selectors scoped to `.cydc-app`.
+- CSS: the plan 5 rules live in `desktop-app-cyd-creator-device.css` between `/* ==== CYD Creator flash, monitor and
+  devices (plan 5) — begin` and `… — end` (both with U+2014); `TestCYDCreatorFlashStylesheetSection` allows no literal
+  colour or colour function, only `--cc-*` tokens the stylesheet defines and only selectors scoped to `.cydc-app`.
 - Verify: `npm run test:cyd-creator-flash`, `go test ./ui -run '(?i)CYDCreator'` (plan 5 adds the module, offset,
   vendor, wiring, stylesheet, devices/transfer and key tests) and, with `AURAGO_RUN_BROWSER_SMOKE=1`,
   `TestDesktopCYDCreatorFlashBrowser` (fixture `ui/testdata/cyd-creator-flash-fixture.js`: fake `navigator.serial`
