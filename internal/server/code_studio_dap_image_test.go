@@ -115,7 +115,7 @@ server.listen(8123, '127.0.0.1', () => {
 });
 `,
 	// A project with a tsx of its own; it says so and hands over to the one of the image.
-	"/workspace/ts-app/node_modules/.bin/tsx": "#!/bin/sh\necho 'the tsx of the project'\nexec tsx \"$@\"\n",
+	"/workspace/ts-app/node_modules/.bin/tsx": "#!/bin/sh\necho 'the tsx of the project'\nexec /usr/local/bin/tsx \"$@\"\n",
 }
 
 // dapImage is a container of a real Code Studio image with the debug bridge in front of it.
@@ -183,9 +183,10 @@ func (c *dapImage) dial(adapter string, id int, more ...string) (*websocket.Conn
 
 // state lists the processes in the container and the files a debugger could leave behind.
 // js-debug leaves an empty folder behind each time, nothing in it is worth a clean-up of ours.
+// tsx keeps what it has compiled.
 func (c *dapImage) state(t *testing.T) string {
 	t.Helper()
-	return c.sh(t, `find /tmp /workspace -path '/tmp/vscode-js-debug-*' -empty -prune -o -name __pycache__ -prune -o -print | sort
+	return c.sh(t, `find /tmp /workspace -path '/tmp/vscode-js-debug-*' -empty -prune -o -path '/tmp/tsx-*' -prune -o -name __pycache__ -prune -o -print | sort
 for d in /proc/[0-9]*; do [ "${d#/proc/}" = $$ ] || tr '\0' ' ' <"$d/cmdline" 2>/dev/null; echo; done | grep -v -e '^$' -e '^sh -c find' -e '^tr ' -e '^grep ' -e '^sort' | sort`)
 }
 

@@ -64,14 +64,26 @@ print(found.submodule_search_locations[0] if found and found.submodule_search_lo
 ready "$1"
 exec python3 -Xfrozen_modules=off "$debugpy/adapter"`
 
+// js-debug looks for a program like tsx on the PATH first. As with npm run, those of the
+// project and of the folders above it come before those of the workspace. js-debug itself runs
+// with the Node of the workspace.
 const codeStudioDAPJSDebug = `need node
 js_debug=$(
 ` + codeStudioDebugAdapterPaths + `
 printf '%s' "$js_debug"
 )
 [ -f "$js_debug" ] || lack js-debug
+node=$(command -v node)
 ready "$1"
-exec node -e "$3" "$js_debug" 0 127.0.0.1`
+folder=$PWD own=
+while [ -n "$folder" ]; do
+  own="$own$folder/node_modules/.bin:"
+  [ "$folder" != "$root" ] || break
+  folder=${folder%/*}
+done
+PATH=$own$PATH
+export PATH
+exec "$node" -e "$3" "$js_debug" 0 127.0.0.1`
 
 // codeStudioDAPJSDebugStart loads js-debug, whose errors Node 24 can no longer print as they
 // are: the print fails, and a program that does not start leaves the page without an answer.
