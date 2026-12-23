@@ -296,6 +296,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   The injected receiver supports SDK-less apps and preserves normal keyboard
   events; navigation or frame disposal revokes forwarding. Verify
   `TestDesktopSDKKeyboardBridgeUsesLivePortForSDKAndLegacyApps`.
+- SDK context menus take frame-local points (`clientX`/`clientY`). The shell converts them
+  (`sdkContextMenuPoint`: frame border, padding and on-screen scale), clamps them to that frame and
+  shows nothing for a frame without a box. Verify `TestDesktopSDKContextMenuPositionBrowser`.
 - Desktop icon keys (Enter, Delete, F2) act only from the desktop: a focused
   icon, or the page body after the last pointer press landed
   on the desktop surface (`trackDesktopKeyboardScope`). Keys from windows,

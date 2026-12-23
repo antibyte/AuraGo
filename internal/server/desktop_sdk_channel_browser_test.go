@@ -46,7 +46,7 @@ func TestDesktopSDKChannelUsesProductionLifecycleAndActions(t *testing.T) {
 	for _, item := range []struct{ source, name string }{
 		{qc, "nextSDKChannelChallenge"}, {qc, "revokeSDKFrameClient"}, {qc, "sdkFrameClient"}, {qc, "beginSDKChannelHandshake"},
 		{qc, "findSDKFrame"}, {qc, "isCurrentSDKClient"}, {qc, "handleSDKChannelHandshake"}, {qc, "sendSDKResponse"}, {qc, "postSDKMenuAction"},
-		{core, "declaredPermissions"}, {core, "hasPermission"}, {core, "requirePermission"}, {core, "handleSDKMessage"}, {core, "runSDKAction"},
+		{core, "declaredPermissions"}, {core, "hasPermission"}, {core, "requirePermission"}, {core, "handleSDKMessage"}, {core, "sdkContextMenuPoint"}, {core, "runSDKAction"},
 	} {
 		production.WriteString(extractBrowserTestFunction(t, item.source, item.name))
 		production.WriteByte('\n')
