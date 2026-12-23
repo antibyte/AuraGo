@@ -30,7 +30,6 @@
             install_failed: 'desktop.qc_remote_agent_err_failed',
             host_key_changed: 'desktop.qc_remote_agent_err_host_key_changed',
             device_not_found: 'desktop.qc_remote_agent_err_device_not_found',
-            ssh_credentials_missing: 'desktop.qc_remote_agent_err_credentials_missing',
             detect_failed: 'desktop.qc_remote_agent_err_detect_failed',
             personalize_failed: 'desktop.qc_remote_agent_err_personalize_failed'
         };
@@ -49,7 +48,8 @@
         function errorMessage(err, t) {
             const body = (err && err.body) || {};
             const key = ERROR_KEYS[codeOf(err)];
-            if (!key) return body.error || (err && err.message) || t('desktop.qc_remote_agent_err_generic');
+            // The other SSH codes share their texts with the terminal.
+            if (!key) return QuickConnectLogin.errorText(codeOf(err), t) || body.error || (err && err.message) || t('desktop.qc_remote_agent_err_generic');
             return t(key)
                 .replace('{{os}}', () => String(body.os || ''))
                 .replace('{{arch}}', () => String(body.arch || ''))

@@ -72,9 +72,12 @@
     /* Screen space reflection of the wet road (half resolution). The alpha of the beauty target holds 1 - mirror
        strength; the pass marches the reflected ray through the depth buffer (24 growing steps, 4 bisections),
        smears the hit vertically by the roughness and writes colour * fresnel. The composite quad blends it into
-       the beauty target with the destination alpha, so only the road receives it and silhouettes stay exact. */
+       the beauty target with the destination alpha, so only the road receives it and silhouettes stay exact.
+       Wet asphalt smears reflections vertically (more the rougher it is), and the grain breaks them up in world
+       space so they stay put while the car moves. A ray that leaves the screen fades out softly; there the
+       analytic lamp streaks of aura-drift-wet.js carry the picture. */
     const SSR_FRAG = [
-        DEPTH_GLSL, 'uniform sampler2D tColor; uniform vec3 uUpV; uniform float uK; varying vec2 vUv;',
+        DEPTH_GLSL, 'uniform sampler2D tColor; uniform vec3 uUpV; uniform float uK; uniform mat4 uCamW; varying vec2 vUv;',
         'vec2 toUv(vec3 Q) { return vec2(Q.x * uProj.x, Q.y * uProj.y) / (-Q.z) * 0.5 + 0.5; }',
         'void main() {',
         '  gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);',
@@ -83,32 +86,47 @@
         '  float z0 = linZ(vUv); vec3 P = viewPos(vUv, z0);',
         '  vec3 V = normalize(P); vec3 N = normalize(uUpV); vec3 R = reflect(V, N);',
         '  if (R.z > -0.02) return;',
-        '  float F = 0.04 + 0.96 * pow(1.0 - clamp(dot(N, -V), 0.0, 1.0), 5.0);',
+        '  float F = 0.06 + 0.94 * pow(1.0 - clamp(dot(N, -V), 0.0, 1.0), 4.0);',
         '  float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));',
         '  float t = 0.3, stepL = 0.3 + 0.3 * jit, prevT = 0.0, hitT = 0.0; bool hit = false; vec2 huv = vec2(0.0);',
         '  for (int i = 0; i < 24; i++) {',
         '    prevT = t; t += stepL; stepL *= 1.24;',
         '    vec3 Q = P + R * t; if (Q.z > -0.3) break;',
-        '    vec2 q = toUv(Q); if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) break;',
+        '    vec2 q = toUv(Q); if (q.x < -0.02 || q.x > 1.02 || q.y > 1.0 || q.y < 0.0) break;',
         '    float d = linZ(q) - Q.z;',
         '    if (d > 0.0 && d < 0.5 + t * 0.06) { hit = true; hitT = t; huv = q; break; }',
         '  }',
         '  if (!hit) {',
         '    vec3 Qf = P + R * 70.0; if (Qf.z > -0.3) return;',
         '    huv = toUv(Qf); hitT = 70.0;',
-        '    if (huv.x < 0.0 || huv.x > 1.0 || huv.y < 0.0 || huv.y > 1.0) return;',
-        '    jit = 0.55;',
         '  } else {',
         '  float lo = prevT, hi = hitT;',
         '  for (int j = 0; j < 4; j++) { float mid = 0.5 * (lo + hi); vec3 Q = P + R * mid; vec2 q = toUv(Q); if (linZ(q) - Q.z > 0.0) { hi = mid; huv = q; } else lo = mid; }',
         '  }',
-        '  float blur = (1.0 - m) * 0.034 + 0.002;',
+        /* soft screen edges: a reflection just outside the picture fades instead of ending on a line */
+        '  float edge = smoothstep(-0.02, 0.1, huv.x) * smoothstep(1.02, 0.9, huv.x) * smoothstep(-0.02, 0.06, huv.y) * smoothstep(1.06, 0.88, huv.y);',
+        '  if (edge <= 0.0) return;',
+        '  float rough = clamp(1.0 - m, 0.0, 1.0);',
+        '  vec3 W = (uCamW * vec4(P, 1.0)).xyz;',
+        '  vec2 wob = vec2(sin(W.x * 7.3 + sin(W.z * 3.1) * 2.0) + sin(W.z * 13.7 - W.x * 4.9), sin(W.z * 8.9 + sin(W.x * 2.7) * 2.0) + sin(W.x * 11.3 + W.z * 6.1));',
+        '  huv += wob * vec2(0.0035, 0.007) * (0.12 + rough) / (1.0 - z0 * 0.06);',
+        /* the longer the reflected ray and the rougher the film, the longer the vertical streak */
+        '  float spread = (0.006 + rough * 0.15) * clamp(hitT / 22.0, 0.25, 1.0);',
         '  vec3 col = vec3(0.0); float ws = 0.0;',
-        '  for (int k = -2; k <= 2; k++) { float w = 1.0 - abs(float(k)) * 0.25; col += min(textureLod(tColor, huv + vec2(0.0, float(k) * blur), 0.0).rgb, vec3(6.0)) * w; ws += w; }',
+        '  for (int k = 0; k < 11; k++) {',
+        '    float f = (float(k) + jit - 5.5) / 5.5;',
+        '    float w = exp(-f * f * 2.2);',
+        '    vec2 q = clamp(huv + vec2(f * spread * 0.05 * (fract(jit * 7.0 + float(k) * 0.37) - 0.5), f * spread), vec2(0.001), vec2(0.999));',
+        '    vec3 s = min(textureLod(tColor, q, 0.0).rgb, vec3(3.5));',
+        /* lights keep their length in a streak, dim surroundings do not wash it out */
+        '    w *= 0.35 + dot(s, vec3(0.2126, 0.7152, 0.0722));',
+        '    col += s * w; ws += w;',
+        '  }',
         '  col /= ws;',
-        '  float edge = smoothstep(0.0, 0.06, huv.x) * smoothstep(1.0, 0.94, huv.x) * smoothstep(0.0, 0.06, huv.y) * smoothstep(1.0, 0.94, huv.y);',
         '  float far = 1.0 - smoothstep(90.0, 220.0, hitT);',
-        '  gl_FragColor = vec4(col * F * edge * far * uK * (jit == 0.55 ? 0.85 : 1.0), 1.0);',
+        '  vec3 r = col * F * edge * far * uK * (hit ? 1.0 : 0.85);',
+        /* a low sun or a white billboard must not burn a hole into the road */
+        '  gl_FragColor = vec4(r / (1.0 + max(dot(r, vec3(0.2126, 0.7152, 0.0722)) - 0.45, 0.0) * 1.3), 1.0);',
         '}'
     ].join('\n');
     const SSRC_FRAG = 'uniform sampler2D tSsr; varying vec2 vUv;\nvoid main() { gl_FragColor = vec4(texture2D(tSsr, vUv).rgb, 1.0); }';
@@ -228,7 +246,8 @@
         '  float cs = cos(a), sn = sin(a);',
         '  d = vec2(cs * d.x - sn * d.y, sn * d.x + cs * d.y) * (1.0 + k * 1.0);',
         '  core = max(core, h.w * smoothstep(0.3, 0.1, t));',
-        '  ring = max(ring, h.w * exp(-pow((t - 0.34) / 0.08, 2.0)));',
+        '  float ringD = (t - 0.34) / 0.08;',
+        '  ring = max(ring, h.w * exp(-ringD * ringD));',
         '  d.x /= uAspect;',
         '  return h.xy + d;',
         '}',
@@ -283,12 +302,12 @@
     const GRADES = {
         alpine: grade({ sat: 1.06, con: 1.1, gain: [1.02, 1.0, 0.96], shadow: [0.94, 0.99, 1.07], high: [1.05, 1.0, 0.92], split: 0.5, thresh: 1.3, bloom: 0.7 }),
         desert: grade({ sat: 1.05, con: 1.1, gain: [1.04, 1.0, 0.93], shadow: [1.0, 0.94, 1.05], high: [1.07, 1.0, 0.88], split: 0.5, thresh: 1.35, bloom: 0.7 }),
-        harbour: grade({ sat: 1.1, con: 1.16, gain: [0.98, 1.01, 1.03], lift: [0, 0.001, 0.003], shadow: [0.86, 1.0, 1.08], high: [1.08, 0.96, 1.04], split: 0.55, pink: 0.6, thresh: 1.42, bloom: 0.42 }),
+        harbour: grade({ sat: 1.1, con: 1.16, gain: [0.98, 1.01, 1.03], lift: [0, 0.001, 0.003], shadow: [0.9, 1.0, 1.06], high: [1.08, 0.96, 1.04], split: 0.55, pink: 0.2, thresh: 1.3, bloom: 0.5 }),
         salt: grade({ sat: 1.0, con: 1.14, gain: [1.0, 1.0, 1.01], shadow: [0.95, 0.98, 1.07], high: [1.04, 1.0, 0.95], split: 0.45, thresh: 1.5, bloom: 0.55 }),
         forest: grade({ sat: 1.04, con: 1.1, lift: [.001, .003, .004], shadow: [0.9, 1.02, 1.08], high: [1.06, 1.0, 0.92], split: 0.5, thresh: 1.3, bloom: 0.66 }),
         industry: grade({ sat: 1.05, con: 1.1, lift: [.002, .004, .008], shadow: [0.8, 1.0, 1.15], high: [1.1, 0.98, 0.88], split: 0.6, thresh: 1.28, bloom: 0.52 }),
         glacier: grade({ sat: 0.76, con: 1.14, gain: [1.07, 1.0, 0.93], shadow: [0.98, 0.99, 1.02], high: [1.0, 1.0, 0.98], split: 0.45, thresh: 1.3, bloom: 0.5 }),
-        metro: grade({ sat: 1.06, con: 1.16, gain: [1.0, 1.0, 1.0], lift: [0, 0, 0.002], shadow: [0.97, 0.99, 1.03], high: [1.04, 1.0, 1.0], split: 0.35, pink: 0.45, thresh: 1.0, bloom: 0.62 })
+        metro: grade({ sat: 1.1, con: 1.2, gain: [1.0, 1.0, 1.0], lift: [0, 0, 0], shadow: [0.95, 0.99, 1.03], high: [1.04, 1.0, 1.0], split: 0.35, pink: 0, thresh: 1.0, bloom: 0.66 })
     };
 
     function tierName(gl) {
@@ -314,7 +333,7 @@
         const aoMat = wantAO ? mk(AO_FRAG, { tDepth: { value: null }, uNF: { value: V2(0.3, 5000) }, uProj: { value: V2(1, 1) }, uTexel: { value: V2(1, 1) }, uRadius: { value: 1.3 }, uPx: { value: 500 } }) : null;
         const blurMat = wantAO ? mk(AOBLUR_FRAG, { tAO: { value: null }, uTexel: { value: V2(1, 1) } }) : null;
         const brightMat = wantLens ? mk(BRIGHT_FRAG, { tColor: { value: null }, uTexel: { value: V2(1, 1) }, uThr: { value: 2.6 } }) : null;
-        const ssrMat = wantSSR ? mk(SSR_FRAG, { tColor: { value: null }, tDepth: { value: null }, uNF: { value: V2(0.3, 5000) }, uProj: { value: V2(1, 1) }, uUpV: { value: new T.Vector3(0, 1, 0) }, uK: { value: 1 } }) : null;
+        const ssrMat = wantSSR ? mk(SSR_FRAG, { tColor: { value: null }, tDepth: { value: null }, uNF: { value: V2(0.3, 5000) }, uProj: { value: V2(1, 1) }, uUpV: { value: new T.Vector3(0, 1, 0) }, uK: { value: 1 }, uCamW: { value: new T.Matrix4() } }) : null;
         const ssrCMat = wantSSR ? mk(SSRC_FRAG, { tSsr: { value: null } }) : null;
         if (ssrCMat) Object.assign(ssrCMat, { transparent: true, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneMinusDstAlphaFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor });
         const hblurMat = wantLens ? mk(HBLUR_FRAG, { tSrc: { value: null }, uStep: { value: V2(1, 1) } }) : null;
@@ -340,7 +359,7 @@
                 if (wantSSR && pass.ssr > 0.01) {
                     const su = ssrMat.uniforms, vm = camera.matrixWorldInverse.elements;
                     su.tColor.value = readBuffer.texture; su.tDepth.value = depth; su.uNF.value.set(camera.near, camera.far); su.uProj.value.set(e[0], e[5]);
-                    su.uUpV.value.set(vm[4], vm[5], vm[6]); su.uK.value = pass.ssr;
+                    su.uUpV.value.set(vm[4], vm[5], vm[6]); su.uK.value = pass.ssr; su.uCamW.value.copy(camera.matrixWorld);
                     draw(ssrMat, ssrRT);
                     ssrCMat.uniforms.tSsr.value = ssrRT.texture;
                     const ac = renderer.autoClear; renderer.autoClear = false;
@@ -520,7 +539,7 @@
             dp.streak = (STREAK[biome] || 0) * 0.2;
             /* The mirror pass only runs while the road can be wet (night biomes, rain, the glossy ice road). */
             const rain = st && /rain|storm|drizzle/.test(st.kind || '') ? clamp(st.intensity || 0, 0, 1) : 0;
-            dp.ssr = biome === 'harbour' ? 1.1 : biome === 'metro' ? 1.9 : biome === 'glacier' ? 0.7 : rain > 0.05 ? 0.9 : 0;
+            dp.ssr = biome === 'harbour' ? 1.3 : biome === 'metro' ? 1.7 : biome === 'glacier' ? 0.7 : rain > 0.05 ? 0.9 : 0;
             sunLin.set(look.sun);
             dp.sunCol.set(sunLin.r, sunLin.g, sunLin.b);
         }

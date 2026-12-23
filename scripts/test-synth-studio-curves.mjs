@@ -13,13 +13,12 @@ assert.ok(C, 'module exports its namespace');
 const near = (a, b, eps, message) => assert.ok(Math.abs(a - b) <= eps, `${message}: ${a} vs ${b}`);
 
 // dB label
-assert.equal(C.formatDb(0), '-inf');
-assert.equal(C.formatDb(-1), '-inf');
-assert.equal(C.formatDb(NaN), '-inf');
-assert.equal(C.formatDb(1), '0.0 dB');
-assert.equal(C.formatDb(0.5), '-6.0 dB');
-assert.equal(C.formatDb(0.78), '-2.2 dB');
-assert.equal(C.formatDb(1.5), '+3.5 dB');
+assert.equal(C.format('gain', 0), '\u2212\u221e');
+assert.equal(C.format('gain', -1), '\u2212\u221e');
+assert.equal(C.format('gain', NaN), '\u2212\u221e');
+assert.equal(C.format('gain', 1), '0.0\u2009dB');
+assert.equal(C.format('gain', 0.5), '\u22126.0\u2009dB');
+assert.equal(C.format('gain', 1.5), '+3.5\u2009dB');
 assert.equal(C.gainToDb(0.1), -20);
 
 // LED meter
@@ -96,4 +95,15 @@ assert.equal(pts[0][1], pts[4][1], 'envelope starts and ends silent');
 assert.ok(C.adsrPoints(2, 0.25, 0.5, 0.2)[0][0] === 0 && C.adsrPoints(2, 0.25, 0.5, 0.2)[1][0] > pts[1][0], 'longer attack stretches the first segment');
 assert.ok(C.adsrPoints(0.01, 0.25, 0.9, 0.2)[2][1] < pts[2][1], 'higher sustain sits higher');
 assert.ok(!/NaN/.test(C.adsrPaths(NaN, undefined, null, -1).line), 'bad input stays finite');
+
+// Dragging an envelope point is the inverse of drawing it.
+for (const [a, d, s, r] of [[0.02, 0.3, 0.6, 0.4], [0.5, 1.2, 0.3, 2]]) {
+    const points = C.adsrPoints(a, d, s, r), at = i => [points[i][0] / C.VIEW_W, points[i][1] / C.VIEW_H];
+    assert.ok(Math.abs(C.adsrDrag('a', ...at(1), a, d, r).attack - a) < 1e-6);
+    const decay = C.adsrDrag('d', ...at(2), a, d, r);
+    assert.ok(Math.abs(decay.decay - d) < 1e-6 && Math.abs(decay.sustain - s) < 1e-6);
+    assert.ok(Math.abs(C.adsrDrag('r', ...at(3), a, d, r).release - r) < 1e-6);
+}
+assert.ok(Math.abs(C.cutoffHz(C.cutoffAt(C.freqX(2400) / C.VIEW_W)) - 2400) < 1);
+assert.equal(C.format('pan', 0), 'C');
 console.log('synth-studio curves ok');

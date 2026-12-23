@@ -20,7 +20,9 @@
         let split = clamp(Number(readStore(KEY + 'split')) || 52, 25, 75);
         let height = clamp(Number(readStore(KEY + 'console')) || 150, 88, 800);
         let view = 'split';
-        let folded = false;
+        // The console folds separately for the Design view, where it starts folded to leave room for the form.
+        const folds = { design: true, other: false };
+        const fold = () => view === 'design' ? 'design' : 'other';
         let small = false;
         let sideOpen = true;
         let overlayOpen = false;
@@ -39,6 +41,7 @@
             root.dataset.welcome = String(!loaded);
             root.dataset.view = mode;
             root.dataset.library = !visible ? 'hidden' : overlay ? 'overlay' : 'open';
+            const folded = folds[fold()];
             root.dataset.folded = String(folded);
             side.hidden = !visible;
             library.setAttribute('aria-expanded', String(visible));
@@ -84,17 +87,20 @@
             ready.hidden = true;
             part('fullscreen').disabled = false;
         }
-        function problems() {
-            folded = false;
-            editor();
+        function unfold() {
+            folds[fold()] = false;
             display();
+        }
+        function problems() {
+            editor();
+            unfold();
         }
 
         function resize(handle, horizontal) {
             function apply(value, save) {
                 const n = Math.round(clamp(value, Number(handle.getAttribute('aria-valuemin')), Number(handle.getAttribute('aria-valuemax'))));
                 if (horizontal) {
-                    folded = false;
+                    folds[fold()] = false;
                     height = n;
                 } else split = n;
                 if (save) writeStore(KEY + (horizontal ? 'console' : 'split'), String(n));
@@ -188,9 +194,9 @@
         part('start-project')?.addEventListener('click', () => part('new-project').click());
         feature.onclick = showcase;
         layouts.forEach((button, index) => { if (views[index] !== 'design') button.onclick = () => mode(views[index]); });
-        consoleButton.onclick = () => { folded = !folded; display(); };
+        consoleButton.onclick = () => { folds[fold()] = !folds[fold()]; display(); };
         bar.addEventListener('click', event => {
-            if (event.target.closest('.wb-console-tab')) { folded = false; display(); }
+            if (event.target.closest('.wb-console-tab')) unfold();
         });
         root.addEventListener('pointerdown', dismiss);
         root.addEventListener('keydown', escape);

@@ -97,7 +97,7 @@ func handleCreateDevice(s *Server) http.HandlerFunc {
 		}
 		req := body.DeviceRecord
 		if req.Name == "" {
-			jsonError(w, "name is required", http.StatusBadRequest)
+			jsonCodedError(w, "name_required", "name is required", http.StatusBadRequest)
 			return
 		}
 		if req.Type == "" {
@@ -105,7 +105,7 @@ func handleCreateDevice(s *Server) http.HandlerFunc {
 		}
 		req.Protocol = normalizeDeviceProtocolForAPI(req.Protocol)
 		if !isAllowedDeviceProtocol(req.Protocol) {
-			jsonError(w, "protocol must be ssh, vnc, rdp, or none", http.StatusBadRequest)
+			jsonCodedError(w, "protocol_invalid", "protocol must be ssh, vnc, rdp, or none", http.StatusBadRequest)
 			return
 		}
 		if req.Tags == nil {
@@ -114,7 +114,7 @@ func handleCreateDevice(s *Server) http.HandlerFunc {
 		req.CredentialID = strings.TrimSpace(req.CredentialID)
 		if req.CredentialID != "" {
 			if _, err := credentials.GetByID(s.InventoryDB, req.CredentialID); err != nil {
-				jsonError(w, "linked credential not found", http.StatusBadRequest)
+				jsonCodedError(w, "credential_not_found", "linked credential not found", http.StatusBadRequest)
 				return
 			}
 			req.Username = ""
@@ -170,7 +170,7 @@ func handleUpdateDevice(s *Server) http.HandlerFunc {
 		req := body.DeviceRecord
 		req.ID = id
 		if req.Name == "" {
-			jsonError(w, "name is required", http.StatusBadRequest)
+			jsonCodedError(w, "name_required", "name is required", http.StatusBadRequest)
 			return
 		}
 		if req.Type == "" {
@@ -178,7 +178,7 @@ func handleUpdateDevice(s *Server) http.HandlerFunc {
 		}
 		req.Protocol = normalizeDeviceProtocolForAPI(req.Protocol)
 		if !isAllowedDeviceProtocol(req.Protocol) {
-			jsonError(w, "protocol must be ssh, vnc, rdp, or none", http.StatusBadRequest)
+			jsonCodedError(w, "protocol_invalid", "protocol must be ssh, vnc, rdp, or none", http.StatusBadRequest)
 			return
 		}
 		if req.Tags == nil {
@@ -187,7 +187,7 @@ func handleUpdateDevice(s *Server) http.HandlerFunc {
 		existing, err := inventory.GetDeviceByID(s.InventoryDB, id)
 		if err != nil {
 			if strings.Contains(err.Error(), "not found") {
-				jsonError(w, "device not found", http.StatusNotFound)
+				jsonCodedError(w, "device_not_found", "device not found", http.StatusNotFound)
 			} else {
 				jsonLoggedError(w, s.Logger, http.StatusInternalServerError, "Failed to load device", "Failed to load device", err, "device_id", id)
 			}
@@ -196,7 +196,7 @@ func handleUpdateDevice(s *Server) http.HandlerFunc {
 		req.CredentialID = strings.TrimSpace(req.CredentialID)
 		if req.CredentialID != "" {
 			if _, err := credentials.GetByID(s.InventoryDB, req.CredentialID); err != nil {
-				jsonError(w, "linked credential not found", http.StatusBadRequest)
+				jsonCodedError(w, "credential_not_found", "linked credential not found", http.StatusBadRequest)
 				return
 			}
 			req.Username = ""
@@ -219,7 +219,7 @@ func handleUpdateDevice(s *Server) http.HandlerFunc {
 
 		if err := inventory.UpdateDevice(s.InventoryDB, req); err != nil {
 			if strings.Contains(err.Error(), "not found") {
-				jsonError(w, "device not found", http.StatusNotFound)
+				jsonCodedError(w, "device_not_found", "device not found", http.StatusNotFound)
 			} else {
 				jsonLoggedError(w, s.Logger, http.StatusInternalServerError, "Failed to update device", "Failed to update device", err, "device_id", id)
 			}
@@ -239,7 +239,9 @@ func handleUpdateDevice(s *Server) http.HandlerFunc {
 	}
 }
 
-// handleDeleteDevice deletes a device (DELETE /api/devices/{id}).
+// handleDeleteDevice deletes a device (DELETE /api/devices/{id}). With
+// delete_credential=1 it also deletes the credential that was linked to the
+// device, if nothing else uses it, and reports credential_deleted.
 func handleDeleteDevice(s *Server) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodDelete {
@@ -257,6 +259,18 @@ func handleDeleteDevice(s *Server) http.HandlerFunc {
 			return
 		}
 
+		withCredential := r.URL.Query().Get("delete_credential") == "1"
+		credentialID := ""
+		if withCredential {
+			// Read the link before the row is gone; DeleteDevice reports a missing device.
+			device, err := inventory.GetDeviceByID(s.InventoryDB, id)
+			if err == nil {
+				credentialID = strings.TrimSpace(device.CredentialID)
+			} else if s.Logger != nil {
+				s.Logger.Warn("Device delete: could not read the linked credential", "device_id", id, "error", err)
+			}
+		}
+
 		if err := inventory.DeleteDevice(s.InventoryDB, id); err != nil {
 			if strings.Contains(err.Error(), "not found") {
 				jsonError(w, "device not found", http.StatusNotFound)
@@ -266,9 +280,45 @@ func handleDeleteDevice(s *Server) http.HandlerFunc {
 			return
 		}
 
+		response := map[string]any{"status": "ok"}
+		if withCredential {
+			response["credential_deleted"] = deleteUnusedDeviceCredential(s, id, credentialID)
+		}
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
+		json.NewEncoder(w).Encode(response)
 	}
+}
+
+// deleteUnusedDeviceCredential removes the credential a deleted device was
+// linked to, unless a device, a file access setting, a grant or the
+// configuration still uses it. A failure is logged and reported as false; the
+// device deletion stands.
+func deleteUnusedDeviceCredential(s *Server, deviceID, credentialID string) bool {
+	if credentialID == "" {
+		return false
+	}
+	// Held across the delete so a config reload cannot add a reference in between.
+	s.CfgMu.RLock()
+	defer s.CfgMu.RUnlock()
+	if s.Cfg != nil && strings.TrimSpace(s.Cfg.VirtualComputers.ControlPlane.CredentialID) == credentialID {
+		return false
+	}
+	err := inventory.EnsureDeviceFileAccessTable(s.InventoryDB)
+	var rec credentials.Record
+	deleted := false
+	if err == nil {
+		rec, deleted, err = credentials.DeleteIfUnused(s.InventoryDB, credentialID)
+	}
+	if err != nil {
+		if s.Logger != nil {
+			s.Logger.Warn("Device delete: could not delete the linked credential", "device_id", deviceID, "credential_id", credentialID, "error", err)
+		}
+		return false
+	}
+	if deleted {
+		deleteCredentialVaultSecrets(s, rec)
+	}
+	return deleted
 }
 
 // handleMACLookup performs an ARP-table MAC address lookup for a given IP
@@ -328,12 +378,12 @@ func validateDeviceFileAccess(s *Server, w http.ResponseWriter, in *inventory.Fi
 	}
 	fa, err := inventory.NormalizeFileAccess(*in)
 	if err != nil {
-		jsonError(w, "invalid file_access: "+err.Error(), http.StatusBadRequest)
+		jsonCodedError(w, "file_access_invalid", "invalid file_access: "+err.Error(), http.StatusBadRequest)
 		return nil, false
 	}
 	if fa.CredentialID != "" {
 		if _, err := credentials.GetByID(s.InventoryDB, fa.CredentialID); err != nil {
-			jsonError(w, "file access credential not found", http.StatusBadRequest)
+			jsonCodedError(w, "file_access_credential_not_found", "file access credential not found", http.StatusBadRequest)
 			return nil, false
 		}
 	}

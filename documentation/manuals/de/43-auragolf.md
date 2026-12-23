@@ -6,19 +6,14 @@ kein Konfigurationsschalter. Bahnen, Welten, Musik und Klänge liegen als fertig
 Web-Ressourcen deiner AuraGo-Installation. Du brauchst einen Browser mit WebGL2 und aktivierter
 Hardwarebeschleunigung.
 
-> **Achtzehn oder sechsunddreißig?** AuraGolf hat **36 Bahnen in sechs Welten**. Der App-Eintrag im
-> Desktop-Manifest spricht noch von 18 Löchern; das ist ein alter Stand. Maßgeblich ist der
-> aktuelle: die Startseite nennt selbst „36 Bahnen · 6 Welten · 1–4 Spieler“, und so viele
-> Kursdateien liegen der Installation bei.
-
 Gespielt wird lokal an einem Gerät: ein bis vier Personen teilen sich dieselbe Bahn, ziehen
 nacheinander und geben den Schlag ab. Kein Online-Modus, keine Rangliste, keine Konten. Fortschritt
 und Bestwerte liegen im Browser, in dem du spielst.
 
 ## Öffnen und starten
 
-AuraGolf findest du im Startmenü unter **Spiele**. Der Eintrag öffnet ein maximiertes Fenster; der
-Blick auf die Bahn und die Schlagleiste liegen beide im Bild.
+AuraGolf findest du im Startmenü unter **Spiele**. Das Spiel öffnet sich in einem eigenen
+Desktop-Fenster.
 
 Beim ersten Öffnen lädt das Spiel die Welten-Vorschauen. Läuft der Ladevorgang ins Leere, zeigt
 das Fenster **Der Platz konnte nicht geladen werden. Versuche es noch einmal.** mit der Schaltfläche
@@ -37,7 +32,7 @@ Zeile „36 Bahnen · 6 Welten · 1–4 Spieler“. Darunter folgt die Auswahl *
 
 | Karte | Was dahinter steckt |
 | --- | --- |
-| **Alle 36 Bahnen** | Die vollständige Runde über alle sechs Welten in der Reihenfolge 1 bis 36, Par 146. Die Karte zeigt eine Collage der sechs Weltvorschauen. |
+| **Alle 36 Bahnen** | Die vollständige Runde über alle sechs Welten in der Reihenfolge 1 bis 36, Par 146. |
 | **Piratenbucht** bis **Tharsis** | Je eine Karte pro Welt mit je sechs Bahnen, Vorschaubild, Par der Welt, Bestwert und Sternensumme. |
 | **Training** | Freies Üben: danach wählst du eine beliebige Bahn aus. |
 
@@ -54,9 +49,8 @@ Karte „Alle 36 Bahnen“ zeigen die Summe der Sterne (etwa „12/108“).
 **Training.** Die Karte „Training“ führt zu **Bahn zum Üben wählen**. Dort stehen die 36 Bahnen
 nach Welten gruppiert; jede Kachel zeigt Nummer, Namen, Par, Bestwert und Sterne.
 
-Ab einer Fensterbreite von 1100 Pixeln stehen die sechs Weltkarten in einer Reihe, sodass der
-Startbildschirm in ein 1280×760-Fenster ohne Scrollen passt. Darunter rückt das Raster auf zwei,
-unter 560 Pixeln auf eine Spalte zusammen.
+In breiten Fenstern stehen die sechs Weltkarten nebeneinander. Bei schmaleren Fenstern rücken sie
+auf mehrere Zeilen oder in eine Spalte zusammen.
 
 ## Die sechs Welten
 
@@ -66,9 +60,9 @@ eigener Schwerkraft. Jede Welt beginnt sanft und endet mit einem Finale.
 | Welt | Bahnen | Par | Schwerkraft | Banden | Eigenheiten |
 | --- | --- | --- | --- | --- | --- |
 | **Piratenbucht** | 1–6 | 21 | 9,81 m/s² | Holz | Sand um eine türkise Lagune, ein Schiff als Leitmotiv, Palmen, Fässer, eine Kanone. Segelboote wippen vor Stelzhäusern, Haie, Schildkröten, Mantas und ein auftauchender Wal patrouillieren die Lagune. |
-| **Dschungeltempel** | 7–12 | 23 | 9,81 m/s² | Stein | Ein gemeißelter Steinkopf als Leitmotiv, Totems, Fackeln, Lianen, Farn, ein Wasserfall, ein Sonnenrad. Jadefarbene Bahnen vor dunklem Moos. Am Rand stehen zwei Desktop-Maskottchen: **Kroko**, der Krokodil, und **Rexi**, die T-Rex. |
-| **Mondstation** | 13–18 | 21 | 4,00 m/s² | Metall | Die Insel treibt im All über einem Sternenfeld mit Milchstraßenband, die Erde hängt am Himmel. Habitatstation, Schüsselantenne, Rover und Solarzellen prägen die violetten Bahnen. Hier gibt es kein offenes Wasser: Wer über eine offene Kante oder in eine Grube fällt, liegt außerhalb des Platzes. |
-| **Glutkaldera** | 19–24 | 27 | 9,81 m/s² | Stein | Der Weg windet zwischen roten Ahornen, Laternentoren und Pagoden, an einem Kegel vorbei. Schmelzströme fließen zwischen den Basaltsäulen; Wer in die Lava fällt, bekommt einen Strafschlag. Regen fällt hier als Asche. |
+| **Dschungeltempel** | 7–12 | 23 | 9,81 m/s² | Stein | Ein gemeißelter Steinkopf als Leitmotiv, Totems, Fackeln, Lianen, Farn, ein Wasserfall, ein Sonnenrad. Jadefarbene Bahnen vor dunklem Moos. Am Rand stehen zwei Desktop-Maskottchen: **Kroko**, das Krokodil, und **Rexi**, der T-Rex. |
+| **Mondstation** | 13–18 | 21 | 4,00 m/s² | Metall | Die Insel treibt im All über einem Sternenfeld mit Milchstraßenband, die Erde hängt am Himmel. Habitatstation, Schüsselantenne, Rover, Mondfelsen und Solarzellen prägen die violetten Bahnen. Hier gibt es kein offenes Wasser: Wer über eine offene Kante oder in eine Grube fällt, liegt außerhalb des Platzes. |
+| **Glutkaldera** | 19–24 | 27 | 9,81 m/s² | Stein | Der Weg windet sich zwischen roten Ahornen, Laternentoren und Pagoden, an einem Kegel vorbei. Schmelzströme fließen zwischen den Basaltsäulen; wer in die Lava fällt, bekommt einen Strafschlag. Regen fällt hier als Asche. |
 | **Gletscherkrone** | 25–30 | 27 | 9,81 m/s² | Stein | Blick über einen türkisen Fjord, verschneite Fichten und Chalets. Die dunkelblaue Bahn kreuzt Eiskanäle und offene Spalten. Eine trockene Gletscherspalte gilt als außerhalb des Platzes. Regen fällt hier als Schnee. |
 | **Tharsis** | 31–36 | 27 | 3,71 m/s² | Metall | Eine blaue Route durch eine Forschungsstation mit Glashabitaten, Startplätzen, Solarfeldern und Schüsseln. Rote Tafelberge stehen über einem entfernten Schluchtgrund. Die Schluchten sind trocken und gelten als außerhalb des Platzes. Mit 3,71 m/s² bleibt der Ball fast so lange in der Luft wie auf dem Mond. |
 
@@ -129,6 +123,7 @@ Nach der Wahl der Runde fragt das Spiel **Wer spielt?**:
 - **Name**: bis zu 24 Zeichen. Zwei gleiche Namen bekommen automatisch eine Nummer angehängt.
 
 Die Farbe markiert den Ball, den Chip im HUD, die Zeile im Scorecard und die Stufe des Siegerpodests.
+Der Ball selbst ist weiß; Band und zwei Punkte tragen die Farbe.
 Die Bälle der anderen Spieler bleiben halbtransparent, tragen ihren Namen und stehen dem aktiven
 Ball nie im Weg; überlagern sie den aktiven Ball, verschwinden sie.
 
@@ -161,16 +156,17 @@ zeigt auf das Loch, sobald der Ball nahe daran ist oder neben dem Weg liegt.
 
 ### Die Vorschau
 
-Eine gepunktete Linie zeigt, wohin der Ball rollen würde. Sie reicht bis zur ersten Bande und ein
-Stück darüber hinaus, damit du den Rückprall siehst. Die Punkte wachsen mit dem Abstand, damit sie
-aus der Übersicht lesbar bleiben; ein kleiner Ring markiert den ersten Kontakt mit einer Bande, ein
-farbig abgestufter Ring die Stärke. Die Anzeige der Stärke nennt zusätzlich die erwartete
-Rollstrecke auf flachem Rasen.
+Ein fließendes Zielband zeigt, wohin der Ball rollen würde. Es reicht bis zur ersten Bande und ein
+Stück darüber hinaus, damit du den Rückprall siehst. Seine Breite wächst mit der Kraft, seine Farbe
+wechselt von Grün über Gelb nach Rot. Auf mittlerer und hoher Grafikstufe laufen Pfeile am Band
+entlang; auf niedriger Stufe und bei reduzierter Bewegung stehen sie still. Eine Markierung zeigt den
+ersten Kontakt mit einer Bande, ein farbig abgestufter Ring die Stärke. Die Anzeige der Stärke nennt
+zusätzlich die erwartete Rollstrecke auf flachem Rasen.
 
 Die Vorschau rechnet mit denselben Regeln wie das Spiel: Sie berücksichtigt Kegel und Boost-Platten
-und endet an einem Teleporter, an einer Kanone oder im Loch, wenn der Ball dort fallen würde. Eine
-Vorschau, die in Wasser oder außerhalb des Platzes endet, färbt die letzten Punkte rot. Ziehst du
-zurück in die tote Zone, dimmen Ring und Anzeige: der Zug wird abgebrochen.
+und endet an einem Teleporter, an einer Kanone oder im Loch, wenn der Ball dort fallen würde. Ein
+Band, das in Wasser oder außerhalb des Platzes endet, färbt sein Ende rot. Ziehst du zurück in die
+tote Zone, dimmen Ring und Anzeige: der Zug wird abgebrochen.
 
 **Sanfte Zielführung.** Standardmäßig richtet das Spiel einen Schlag innerhalb von vier Grad zum
 Loch hin aus, und zwar höchstens um drei Grad. Wer lieber exakt zielt, schaltet die Führung in den
@@ -196,9 +192,9 @@ an die Stelle zurück, von der du zuletzt geschlagen hast.
 
 **Schlaglimit.** Eine Bahn endet nach `max(12, 2 · Par + 2)` erfolglosen Putts, und auf der Karte
 wird ein Schlag mehr gezählt. Auf allen Bahnen mit Par 2 bis 5 sind das 12 Putts und 13 Schläge;
-auf den beiden Finalen mit Par 6 — Eruption und Lawine — sind es 14 Putts und 15 Schläge. Zwei
+auf den Par-6-Bahnen 24 (Eruption), 30 (Lawine) und 36 (Olympus) sind es 14 Putts und 15 Schläge. Zwei
 Putts vor Schluss warnt das Spiel („Nur noch 2 Schläge auf dieser Bahn.“), der letzte wird
-ankündigt („Letzter Schlag auf dieser Bahn!“).
+angekündigt („Letzter Schlag auf dieser Bahn!“).
 
 **Ein Schlag, der nicht endet.** Rollt der Ball nach 20 Sekunden noch, kommt er dort zur Ruhe, wo er
 ist; das Spiel meldet „Der Ball war zu lange unterwegs und bleibt hier liegen.“ Auf den 36
@@ -225,6 +221,53 @@ Flüssigkeit auf Mondstation und Tharsis.
 Goldene Chevrons an den Rändern markieren den Absprung, zwei mintgrüne Balken die Landung. Das sind
 gemalte Hinweise auf dem Boden; nur eine Boost-Platte in der Bahnmitte beschleunigt den Ball.
 
+## Treffer und Feiern
+
+Beim Schlag holt der Putter aus, je nach Kraft weiter, und der Ball staucht sich kurz in
+Schlagrichtung. Im Moment des Treffers hält das Bild für einen Augenblick an. Ein fester Schlag auf
+Rasen wirbelt Filzfasern auf. Jeder Schlag klingt nach seiner Kraft: weich, normal oder fest. Bei
+reduzierter Bewegung holt der Putter nicht aus.
+
+**Zeitlupe am Loch.** Nähert sich der Ball dem Loch langsam genug, um hineinzufallen oder
+herauszurollen, wird die Zeit auf etwa ein Drittel verlangsamt, und die Kamera rückt näher an den
+Becher heran. Das dauert höchstens 1,6 Sekunden und passiert einmal pro Schlag. Die Physik bleibt
+dabei unverändert; nur das Tempo ändert sich. Ein Ball, der am Loch vorbeirollt, beendet die
+Zeitlupe. Unter reduzierter Bewegung gibt es keine Zeitlupe.
+
+**Einlochen.** Der Ball kreist sichtbar in den Becher, eine Lichtsäule in der Farbe der Welt steigt
+auf und die Fahne schlägt aus. Die Kamera bleibt etwa 0,8 Sekunden am Becher, bevor sie zum nächsten
+Ball gleitet.
+
+**Feiern je nach Ergebnis.** Jeder Ball im Becher bekommt einen goldenen Ring auf dem Grün und eine
+Lichtsäule in der Farbe der Welt. Je besser das Ergebnis, desto mehr kommt dazu:
+
+- **Par:** etwas Konfetti in den Farben der Welt.
+- **Birdie und Adler:** eine Krone aus Funken und zwei kleine Raketen; die Wertung erscheint nach
+  1,6 Sekunden.
+- **Ass (Hole-in-one):** elf Raketen in Salven über etwa vier Sekunden, ein Goldregen und ein
+  Kameraschwenk um den Becher. Die Wertung erscheint nach 3,4 Sekunden.
+- **Bogey und schlechter:** nur der Ring und die Lichtsäule.
+
+Bei reduzierter Bewegung bleiben nur die Ringe.
+
+**Wasser und Lava.** Beim Platschen steigt ein Ring auf, und Tropfen spritzen hoch. Lava wirft
+glühende Brocken, Eiswasser helle Splitter. Die Kamera hält dabei etwa 0,75 Sekunden auf der Stelle.
+
+**Knapp daneben.** Rollt der Ball am Loch vorbei oder hüpft er über den Rand, blitzt ein heller Ring
+auf, die Fahne öffnet sich kurz und das Publikum seufzt.
+
+**Neben der Bahn gelandet.** Landet der Ball neben der Bahn im Boden, spritzen Körner auf, und eine
+kleine Staubwolke steigt auf. Bei reduzierter Bewegung entfällt das.
+
+**Maskottchen.** Kroko und Rexi am Dschungeltempel hüpfen nach einem guten Schlag (Par oder besser)
+und drehen sich nach einem schlechten Schlag oder einem Platscher weg. Steht ein Maskottchen zwischen
+Kamera und Ball, wird es ausgeblendet. Bei reduzierter Bewegung stehen sie still.
+
+**Der Pokal.** Am Ende einer Runde zeigt die Wertung einen goldenen Pokal, der sich langsam dreht,
+den Bewegungen des Zeigers leicht folgt und einen Lichtstreifen über das Gold laufen lässt. Auf
+niedriger Grafikstufe oder ohne 3D-Unterstützung erscheint ein flacher Pokal. Bei reduzierter
+Bewegung steht der 3D-Pokal still.
+
 ## Kamera und Ansichten
 
 Die Kamera startet mit einem Flug: Sie fährt beim Laden die Bahn entlang, 2,2 m hinter dem Pfad
@@ -242,11 +285,14 @@ Mit **C** wechselst du zwischen den beiden Arbeitsweisen:
 | Ansicht | Was du siehst |
 | --- | --- |
 | **Kamera** | Die Umgebung. Ziehen mit der linken Maustaste verschiebt das Spielfeld am Boden, Ziehen mit der rechten Maustaste dreht die Ansicht, das Mausrad zoomt. In dieser Ansicht lässt sich nicht schlagen; das Spiel fordert dich zum Zielen auf. |
-| **Zielen** | Die Nahansicht am Ball mit Zierlinie, Kraftanzeige und dem Pfeil am Rand, der auf das Loch zeigt, wenn es außerhalb des Bildes liegt. |
+| **Zielen** | Die Nahansicht am Ball mit Zielband, Kraftanzeige und dem Pfeil am Rand, der auf das Loch zeigt, wenn es außerhalb des Bildes liegt. |
 
 Zwei Einstellungen steuern die Kamera: **Kamera bei jedem Schlag hinter dem Ball** (aus) rückt die
 Ansicht zu Beginn jedes Zuges hinter den Ball, **Folge dem Ball beim Rollen** (an) lässt sie dem
 rollenden Ball folgen.
+
+Ist die Bahn für alle Spieler beendet, schwenkt die Kamera vor der Wertung um den Becher. Bei
+reduzierter Bewegung springt sie direkt.
 
 ## Steuerung
 
@@ -310,13 +356,14 @@ oder „Doppel-Bogey oder schlechter“. Dazu kommt eine Zeile bei einem neuen B
 Training) und eine Serie-Meldung, wenn du drei Bahnen in Folge unter Par spielst („3 Bahnen in
 Folge unter Par!“).
 
-Sind alle Spieler mit der Bahn fertig, erscheint das **Scorecard**: eine Tabelle mit einer Zeile je
+Sind alle Spieler mit der Bahn fertig, erscheint die **Scorecard**: eine Tabelle mit einer Zeile je
 Spieler, einer Spalte je Bahn, einer Par-Zeile und den Spalten **Gesamt** und **±Par**. Die
 Ergebnisse der beendeten Bahn sind farblich markiert. **Nächste Bahn** führt weiter.
 
 Nach der letzten Bahn steht das Ergebnis: Bei mehreren Spielern ein Podium mit den ersten drei
 Plätzen, bei gleicher Summe teilen sich die Spieler den Platz (1, 1, 3). Bei einem einzelnen Spieler
-gibt es eine Ergebniskarte mit Gesamt, ±Par und Bestwert. **Nochmal spielen** startet denselben
+gibt es eine Ergebniskarte mit Gesamt, ±Par und Bestwert. Dazu zeigt die Wertung den goldenen Pokal
+(siehe [Treffer und Feiern](#treffer-und-feiern)). **Nochmal spielen** startet denselben
 Modus mit denselben Spielern und Farben neu.
 
 ## Einstellungen
@@ -333,6 +380,11 @@ gegliedert:
 Ton startet erst nach einem Klick oder Tastendruck. Kann die Musik nicht geladen werden, meldet das
 Spiel „Musik ist nicht verfügbar. Du kannst weiterspielen.“
 
+**Klang.** Die Schläge klingen je nach Kraft weich, normal oder fest. Banden, Becher, Wasser, Lava,
+Kanone und Teleporter haben eigene Geräusche, und das Publikum jubelt, klatscht, seufzt oder staunt
+je nach Ergebnis. Jede Welt hat ihre eigene Atmosphäre und ein eigenes Siegesjingle. Die Musik
+wechselt mit der Welt und überblendet sich dabei sanft.
+
 ### Grafik
 
 Die Stufe **Automatisch** startet bei *Mittel*. Sie fällt auf *Niedrig*, wenn zwei Sekunden lang
@@ -345,15 +397,22 @@ Hinweis: „Die Grafik wurde für flüssigeres Spielen angepasst.“
 | --- | --- | --- | --- |
 | Pixelverhältnis | 1 | bis 1,5 | bis 2 |
 | Schatten | keine (Schlagschatten unter dem Ball) | 1024 px, PCF | 2048 px, PCF |
-| Bloom | aus | an, halbe Auflösung | an, halbe Auflösung |
+| Bloom | aus | an, ein Drittel der Auflösung | an, halbe Auflösung |
+| Farbkorrektur | aus | an | an |
+| Umgebungsverdeckung und Tiefenunschärfe | aus | aus | an |
 | Umgebungskarte | an | an | an |
 | Himmel | Verlauf, Sonne, Erde; keine Wolken, kein Funkeln, keine Sternschnuppen | plus Wolken und Sternschnuppen | plus buntes Sternfunkeln und Glitzern |
 | Wasser | statischer Verlauf und Schaumsaum | animiert | plus Lichtreflexe |
+| Oberflächen und Kontaktschatten | aus | an | an |
+| Ballgrübchen | aus | an | an |
+| Flammen an Fackeln und Feuerschalen | einfache Flammen des Kits | weiche Flammen | weiche Flammen |
+| Wehende Fahnen | aus | an | an |
 | Streuprops | aus | an | an |
 | Meerestiere (Piratenbucht) | aus | mittel (10 Haie, 6 Schwärme, Schildkröten, Mantas, Wal) | voll (15 Haie, 11 Schwärme, Schildkröten, Mantas, Wal) |
 | Maskottchen (Dschungeltempel) | 1 nächstes | 2 nächste | 2 nächste |
 | Partikel (je Pool; Konfetti: halb) | 60 | 160 | 320 |
 | Ballspur | aus | an | an |
+| 3D-Pokal am Rundenende | flacher Pokal | an | an |
 
 ### Steuerung
 
@@ -369,11 +428,12 @@ Hinweis: „Die Grafik wurde für flüssigeres Spielen angepasst.“
 ### Anzeige
 
 - **Dekorative Bewegung reduzieren**: schaltet Einflug, Kamerafahrten, Rundflug beim Hole-in-one,
-  Kamerawackeln, dekorative Partikel, Konfetti und Feuerwerk, das Wachsen des goldenen Rings, das
-  Pulsieren des Lochglühens, das Wippen von Pflanzen, Fackeln und Lampen, die drehende Schüssel, die
-  Teleporterringe, die Flaggen, die wandernden Zielpunkte sowie die Wasser- und Himmelsanimation ab.
-  Ball und Spur bleiben, die Maskottchen stehen still — die bewegten Hindernisse bewegen sich
-  weiter, weil sie zum Spiel gehören.
+  Kamerawackeln, dekorative Partikel, Konfetti und Feuerwerk, Zeitlupe und Nahansicht am Loch, das
+  Wachsen des goldenen Rings, das Pulsieren des Lochglühens, das Wippen von Pflanzen, Fackeln und
+  Lampen, die drehende Schüssel, die Teleporterringe, das Wehen der Flaggen, die wandernden Pfeile am
+  Zielband sowie die Wasser- und Himmelsanimation ab. Ball und Spur bleiben, der Pokal steht still,
+  die Maskottchen stehen still — die bewegten Hindernisse bewegen sich weiter, weil sie zum Spiel
+  gehören.
 
 Die reduzierte Bewegung folgt auch der Systemeinstellung des Betriebssystems; das Kästchen in
 AuraGolf schaltet sie zusätzlich ab.
@@ -413,13 +473,14 @@ Bahn-Bestwerte solcher Bahnen bleiben aber erhalten, die es noch gibt.
 | „Der Spielstand kann in diesem Browser nicht gespeichert werden.“ | Der Browser blockiert den lokalen Speicher (privater Modus, Speicherberechtigung). Das Spiel läuft weiter, hält aber keine Stände. |
 | „Musik ist nicht verfügbar.“ | Die Klänge konnten nicht geladen werden. Der Ton startet erst nach einem Klick oder Tastendruck; klicke einmal ins Fenster. |
 | Das Spiel ruckelt. | Stelle die Grafik auf **Niedrig** oder lasse sie auf **Automatisch**. Automatisch fällt ohnehin auf *Niedrig*, wenn die Bildrate zu lange zu niedrig bleibt. |
+| Die Fahne weht nicht, der Pokal ist flach. | Die Grafik steht auf **Niedrig**, die Bewegung ist reduziert oder der Browser liefert kein 3D (WebGL2). Auf *Mittel* oder *Hoch* wehen die Fahnen, und der Pokal dreht sich. |
 | Der Ball bleibt an einer Bande hängen oder rollt unerwartet zurück. | Der Einlauf-Abschnitt endet bei einer Gabelung; die Vorschau zeigt nur bis zur ersten Bande und ein Stück Rückprall. |
 | Nach dem Laden fliegt die Kamera lange über die Bahn. | Der Einflug dauert bis zu 6 Sekunden. Ein Klick, ein Tastendruck oder **Zum Ball** beendet ihn sofort. |
 | Nichts passiert, obwohl du zielen willst. | Im Kameramodus lässt sich nicht schlagen. Mit **C** oder dem Knopf **Kamera** in den Zielmodus wechseln. |
 | Eine alte Runde lässt sich nicht fortsetzen. | Ihr Kurssatz wurde durch den Wechsel von 18 auf 36 Bahnen abgelöst. Neue Runde starten. |
 
-Wird der Tab minimiert oder in den Hintergrund geschoben, pausieren Simulation und Ton. Das Pausen
-menü bietet **Fortsetzen**, **Hilfe** und **Hauptmenü**; **Hauptmenü** lässt die Runde gespeichert
+Wird der Tab minimiert oder in den Hintergrund geschoben, pausieren Simulation und Ton. Das
+Pausenmenü bietet **Fortsetzen**, **Hilfe** und **Hauptmenü**; **Hauptmenü** lässt die Runde gespeichert
 im Hintergrund liegen.
 
 ## Grenzen
@@ -432,13 +493,11 @@ im Hintergrund liegen.
 - **Blender ist Werkzeug, nicht Abhängigkeit.** Zur Laufzeit wird Blender nicht gebraucht.
 - **Sterne nur für den Bestwert.** Die Sterne zählen den besten Wert einer Bahn, nicht den
   Verlauf einer Runde.
-- **Lizenzhinweis.** Sieben Musikstücke liegen bei; vier sind gemeinfreie Aufnahmen. Die Titel
-  Glutkaldera, Gletscherkrone und Tharsis wurden lokal erzeugt und sind in den Credits im Spiel mit
-  „Lizenz ungeprüft“ gekennzeichnet.
+- **Lizenzhinweis.** Die sieben Musikstücke sind mit ElevenLabs erzeugt, und die meisten Klänge
+  ebenfalls; die übrigen Klänge sind gemeinfreie (CC0) Aufnahmen. Die Credits im Spiel nennen jede
+  Quelle und ihre Lizenz.
 - **Messungen sind Maschinenwerte.** Die Ladezeiten und Bildraten in der technischen Doku stammen
   von einem Software-Renderer und sind kein Hardware-Nachweis.
-- **Ältere Beschreibungen nennen 18 Löcher.** Der App-Eintrag im Desktop-Manifest ist nicht
-  nachgezogen. Richtig sind 36 Bahnen in sechs Welten.
 
 ## Verweise
 

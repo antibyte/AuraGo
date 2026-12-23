@@ -424,7 +424,9 @@ const appsDir = fileURLToPath(new URL('../ui/js/desktop/apps/', import.meta.url)
         assert.deepEqual(J(eyebrow.design), { font: 0, caps: true, weight: 600, lineHeight: 140, trackEm: 15 });
         assert.equal(eyebrow.size, 12);
         assert.deepEqual(J(head.design), { heading: 'h1', lineHeight: 110, headingSize: 64, tabletSize: 36, mobileSize: 30 });
-        assert.deepEqual(J(head.f.d), [0, 130, 512, 161]);
+        assert.deepEqual(J(head.f.d), [0, 130, 501, 161]);
+        // 36.2 px became 36 px, so the box shrinks with the letters and the lines keep their breaks.
+        assert.deepEqual(J(head.f.t), [0, 70, 598, 100]);
         assert.deepEqual(J(head.marks), { title: [[0, 2, 1, '', '']] });
         assert.equal(text.size, 17);
         assert.equal(button.label, 'Go');
@@ -483,7 +485,7 @@ const appsDir = fileURLToPath(new URL('../ui/js/desktop/apps/', import.meta.url)
         const s = F.toFree(hero, page, { d: measure(1280, 500, roles) }, { systemFont: 3 });
         const [, eyebrow, head, text, button] = s.cols[0];
         assert.deepEqual(J(eyebrow.design), { font: 3, caps: true, weight: 600, lineHeight: 140, trackEm: 15 });
-        assert.deepEqual([eyebrow.f.d[0], eyebrow.f.d[2], head.f.d[2], text.f.d[2]], [0, 492, 492, 492]);
+        assert.deepEqual([eyebrow.f.d[0], eyebrow.f.d[2], head.f.d[2], text.f.d[2]], [0, 481, 481, 481]);
         assert.equal(text.f.d[0], 2);
         assert.equal(head.f.d[3], 60);
         assert.equal(text.f.d[3], 39);
@@ -492,7 +494,7 @@ const appsDir = fileURLToPath(new URL('../ui/js/desktop/apps/', import.meta.url)
             title: { rect: [400, 130, 480, 60], fontSize: 64 }, text: { rect: [440, 200, 400, 40], fontSize: 17 } }) });
         assert.deepEqual(J(centred.cols[0].map(i => i.f.d[0] + i.f.d[2] / 2)), [480, 480, 480].map((v, k) => centred.cols[0][k].f.d[0] + centred.cols[0][k].f.d[2] / 2));
         const [e2, h2] = centred.cols[0];
-        assert.equal(e2.f.d[2], 492);
+        assert.equal(e2.f.d[2], 481);
         assert.ok(Math.abs((e2.f.d[0] + e2.f.d[2] / 2) - 560.5) <= 1 && Math.abs((h2.f.d[0] + h2.f.d[2] / 2) - 560.5) <= 1);
         const auto = section([item('text', [0, 0, 300, 100]), item('button', [0, 200, 100, 50])]);
         F.materialize(auto, 'm', [[0, 0, 300, 38.4], [0, 50, 100, 52.4]]);

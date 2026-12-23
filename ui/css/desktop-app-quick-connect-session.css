@@ -1,0 +1,154 @@
+/* desktop-app-quick-connect-session.css: sign-in dialog and terminal find bar.
+   Tokens and shared controls come from desktop-app-quick-connect.css. */
+
+/* ---------- Sign-in dialog ---------- */
+
+.vd-quick-connect .vd-qc-confirm.vd-qc-login {
+    width: min(400px, calc(100% - 24px));
+    margin: 0;
+    overflow: hidden;
+}
+
+.vd-quick-connect .vd-qc-login .vd-qc-confirm-title {
+    flex: 0 0 auto;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    line-height: 1.5;
+}
+
+/* Only this part scrolls, so that the buttons stay in reach. The padding leaves room for focus rings. */
+.vd-quick-connect .vd-qc-login-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 0 -4px 12px;
+    padding: 0 4px 4px;
+    overflow-y: auto;
+}
+
+.vd-quick-connect .vd-qc-login-body p {
+    margin: 0 0 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.vd-quick-connect .vd-qc-login-body p.vd-qc-login-account {
+    margin-bottom: 8px;
+    color: var(--qc-hud);
+    font-family: var(--qc-font-mono);
+}
+
+.vd-quick-connect .vd-qc-login-body p.vd-qc-login-note {
+    margin: 0;
+    color: var(--qc-text-dim);
+    font-size: 11px;
+}
+
+/* Words of the remote server: framed and set in the terminal face. */
+.vd-quick-connect .vd-qc-login-server {
+    margin: 0 0 12px;
+    padding: 8px 10px;
+    border: 1px solid var(--qc-line);
+    border-left: 2px solid var(--qc-warn);
+    background: var(--qc-bg-0);
+}
+
+.vd-quick-connect .vd-qc-login-body p.vd-qc-login-server-head {
+    margin: 0;
+    color: var(--qc-text-dim);
+}
+
+.vd-quick-connect .vd-qc-login-body p.vd-qc-login-server-line {
+    margin: 6px 0 0;
+    font-family: var(--qc-font-mono);
+}
+
+.vd-quick-connect .vd-qc-login-field { margin-bottom: 12px; }
+
+.vd-quick-connect .vd-qc-login .vd-qc-label {
+    margin: 0 0 4px;
+    overflow-wrap: anywhere;
+}
+
+.vd-quick-connect .vd-qc-login .vd-qc-login-server-label {
+    padding-left: 8px;
+    border-left: 2px solid var(--qc-warn);
+    color: var(--qc-text);
+    font-family: var(--qc-font-mono);
+}
+
+.vd-quick-connect .vd-qc-login .vd-qc-confirm-actions { flex: 0 0 auto; }
+
+/* ---------- Find bar ---------- */
+
+.vd-quick-connect .vd-qc-find {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    z-index: 7;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    width: min(420px, calc(100% - 16px));
+    padding: 6px;
+    box-sizing: border-box;
+    border: 1px solid var(--qc-hud-line);
+    border-radius: var(--qc-r);
+    background: var(--qc-bg-2);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    color: var(--qc-text);
+    cursor: default;
+}
+
+.vd-quick-connect .vd-qc-find .vd-qc-find-input {
+    flex: 1 1 120px;
+    width: auto;
+    height: 28px;
+    font-family: var(--qc-font-mono);
+}
+
+.vd-quick-connect .vd-qc-find-count {
+    flex: 0 0 auto;
+    min-width: 9ch;
+    color: var(--qc-text-dim);
+    font-family: var(--qc-font-mono);
+    font-size: 11px;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.vd-quick-connect .vd-qc-find-empty .vd-qc-find-count { color: var(--qc-err); }
+.vd-quick-connect .vd-qc-find-empty .vd-qc-find-input { border-color: var(--qc-err); }
+
+.vd-quick-connect .vd-qc-find-buttons {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 2px;
+}
+
+.vd-quick-connect .vd-qc-find [data-find="case"] {
+    font-family: var(--qc-font-mono);
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+/* A long press opens the app's menu, not the system callout. */
+.vd-quick-connect :is(.vd-qc-term-container, .vd-qc-serial-terminal) .xterm {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+/* ---------- Touch ---------- */
+
+@media (pointer: coarse) {
+    .vd-quick-connect .vd-qc-find .vd-qc-find-input { height: 40px; }
+
+    /* 16px keeps iOS from zooming into the field. */
+    .vd-qc-window.vd-qc-window .vd-quick-connect.vd-quick-connect :is(.vd-qc-find-input, .vd-qc-login .vd-qc-input) {
+        font-size: 16px;
+    }
+
+    .vd-quick-connect .vd-qc-login .vd-qc-input { height: 40px; }
+}

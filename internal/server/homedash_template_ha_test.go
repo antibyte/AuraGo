@@ -183,7 +183,7 @@ func TestHomeDashBootstrapAdvertisesHATemplate(t *testing.T) {
 
 // haTemplateContractJSON is the pages part of the contract section 5 example (demo home).
 const haTemplateContractJSON = `{"schema_version":1,"slug":"home-assistant","name":"Zuhause","revision":1,"approved_revision":1,"saved_by":"user",
-"look":{"family":"glass","palette":{"mode":"theme"},"backdrop":{"kind":"theme"},"density":"comfortable","radius_scale":1},
+"look":{"family":"glass","palette":{"mode":"signature"},"backdrop":{"kind":"theme"},"density":"comfortable","radius_scale":1},
 "grid":{"row_unit":"auto","gap":null,"fit":"scroll"},
 "pages":[
  {"id":"kitchen","name":"Kitchen","compact":true,"widgets":[

@@ -783,6 +783,8 @@
         grid-template-areas: "left brand right" "left tape right" "glass glass glass" "controls controls controls";
         grid-template-rows: 21px calc(var(--woofer) - 21px) 76px 78px;
     }
+    /* The taskbar of a touch device floats and is taller: two stations must still show. */
+    .radio-presets { padding-block: 2px; }
     .radio-brand, .radio-brand b { gap: 4px; font-size: 13px; }
     .radio-lamp { font-size: 0; gap: 0; }
     .radio-cassette { width: calc((var(--woofer) - 28px) * 1.6); }

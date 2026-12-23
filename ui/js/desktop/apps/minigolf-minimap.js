@@ -94,7 +94,12 @@ export function createMinimap(element) {
         drawn = false;
         if (!projection) return;
         lane.fillStyle = colors.water;
-        for (const rect of geometry.water) lane.fillRect(px(rect.min[0]), pz(rect.min[1]), (rect.max[0] - rect.min[0]) * projection.scale, (rect.max[1] - rect.min[1]) * projection.scale);
+        for (const rect of geometry.water) {
+            // The sea around the whole hole fills the map; its volume ends somewhere, the picture should not.
+            const { min, max } = geometry.frame;
+            if (rect.min[0] <= min[0] && rect.min[1] <= min[1] && rect.max[0] >= max[0] && rect.max[1] >= max[1]) lane.fillRect(0, 0, laneCanvas.width, laneCanvas.height);
+            else lane.fillRect(px(rect.min[0]), pz(rect.min[1]), (rect.max[0] - rect.min[0]) * projection.scale, (rect.max[1] - rect.min[1]) * projection.scale);
+        }
         for (const surface of Object.keys(geometry.floor).sort((a, b) => (b === 'grass') - (a === 'grass'))) fillTriangles(geometry.floor[surface], colors[surface] || colors.grass);
         fillTriangles(geometry.walls, colors.wall);
         const [tx, , tz] = course.tee || [0, 0, 0], [cx, , cz] = course.cup || [0, 0, 0], unit = ratio;

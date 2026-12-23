@@ -7,9 +7,10 @@ Provenance
 
 - Concept images: one concept image per car, generated with ElevenLabs Creative (image generation,
   gpt-image-2.5-sunburst, 4:3, 2K). The prompt and the SHA-256 of every concept image are kept in
-  assets/aura-drift/cars/<id>/generation.json.
+  assets/aura-drift/cars/<id>/generation.json. For car-vektor, front, rear and side views were drawn from its
+  concept image with the image generation of the OpenAI Codex CLI; prompts and hashes are in the same file.
 - Models: each car is an image-to-3D mesh generated with Tripo Studio on a personal account (HD v3.5,
-  120000 face limit, 4K texture with PBR, delight on). Task and model IDs, the options and the SHA-256 of the
+  120000 face limit, car-vektor 160000 from three views, 4K texture with PBR, delight on). Task and model IDs, the options and the SHA-256 of the
   raw download are kept in assets/aura-drift/cars/<id>/generation.json.
 - Processing: our own scripts, assets/aura-drift/cars/build_geometry.py (Blender: cuts the wheels and the
   moving parts out of the body, decimates, adds the wheel wells and the anchors) and

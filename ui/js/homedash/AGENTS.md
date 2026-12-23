@@ -23,10 +23,10 @@ review process are in `documentation/homedash-visual-system.md`. Desktop chrome 
   primitives with their `input` contract. `widgets/hd-w-switch.js` and `widgets/hd-w-light.js` gained their W1 variants.
 - M2 data and view layer (all in `ui/js/homedash/`): `hd-tone.js` (`E.tone`), `hd-api.js` (`E.api`), `hd-stream.js` (`E.stream`),
   `hd-store.js` (`E.store`), `hd-catalog.js` (`E.catalog`), `hd-render.js` (`E.render`), `hd-sheet.js` (`E.sheet`),
-  `hd-view.js` (`E.view`) and `hd-app.js` (`E.mount`). `hd-format.js` (`E.format.duration`) and `hd-widgets.js` belong to the core.
+  `hd-view.js` (`E.view`), `hd-mini.js` (`E.mini`, the miniatures of the dashboard list) and `hd-app.js` (`E.mount`). `hd-format.js` (`E.format.duration`) and `hd-widgets.js` belong to the core.
 - Host files are not engine files: `ui/js/desktop/apps/homedash.js`, `homedash-home.js` and `ui/css/desktop-app-homedash.css`
   are owned by `ui/js/desktop/apps/AGENTS.md`. The engine must not reference them.
-- Stylesheets: `ui/css/homedash-{tokens,bridge,base,primitives,family-glass,family-tactile,family-minimal,family-instrument,widgets,page}.css`
+- Stylesheets: `ui/css/homedash-{tokens,bridge,base,primitives,family-glass,family-tactile,family-minimal,family-instrument,widgets,page,theme-palettes,theme-classic,theme-aurora,theme-blueprint,theme-clay,theme-deco}.css`
   and the generated, committed `ui/css/homedash.bundle.css`.
 - Locale files: `ui/lang/homedash/{cs,da,de,el,en,es,fr,hi,it,ja,nl,no,pl,pt,sv,zh}.json` (16 files, `homedash.` keys only).
   M2 added the `homedash.system.*` names and the M2 keys to all 16.
@@ -398,8 +398,14 @@ brightness capability, and the stepper spinbutton is named from `C.label` (the e
   (listed in `documentation/homedash-visual-system.md`, M3 additions); the W1 structure and the overlay layers came in with them.
 - Family files (`homedash-family-*.css`) paint only: colours, shadows, gradients, masks, paint radii and motion, through `var()` and
   `color-mix()`. The Instrument family paints the entity tile's numeral and glyph in the HUD readout colour (`--hd-i-val`).
+- Themes: `look.family` and `widget.family` hold a theme id (`E.themes.IDS`, eight). `E.themes.base(id)` is the style family, `E.themes.attrs(id)` gives
+  `data-hd-family` (the base) and `data-hd-theme` (the id); write both, always through `attrs`. Rules that hold for a style belong in the family file,
+  rules for one theme in its `homedash-theme-<id>.css`. A theme file reads only `--hd-*`; its colours live in `homedash-theme-palettes.css`, one dark and one light block.
+- `E.view.paintRoot(root, look, hostScheme, motion)` is the one place that writes a look on a root. The view, the look cards and `E.mini` use it.
+- `inst.run('look')` without the designer opens the look editor over the live dashboard (`quickLook` in `hd-app.js`): it takes the edit lock, saves through the
+  autosave lane and offers Reset. Every path that leaves the view (home, open, edit mode, read-only, dispose) must call `stopQuick()`.
 - `data-hd-family` may sit on `.hd-root` (the view sets it). The bare `[data-hd-family]` token blocks on the root only declare family-scoped tokens and non-colour scale tokens that only widgets read; colour and font tokens are scoped to `.hd-widget[data-hd-family]` (B-1).
-- Token freeze: `ui/testdata/homedash-lab/token-freeze.json` records every all-`--hd-*` rule of the six token and family
+- Token freeze: `ui/testdata/homedash-lab/token-freeze.json` records every all-`--hd-*` rule of the token, family and theme
   parts. Since M3 each rule is keyed by its selector plus its at-rule chain (media, supports, container), so two rules with the
   same selector in different contexts no longer overwrite each other. `scripts/homedash-freeze-tokens.mjs` writes the file. `scripts/homedash-tests/m1.test.mjs` fails on any difference. A token change needs the lead's approval,
   then `node scripts/homedash-freeze-tokens.mjs`, then `npm run test:homedash`. Do not edit the JSON by hand.

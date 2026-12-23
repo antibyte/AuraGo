@@ -68,16 +68,12 @@ func getKnownHostsCallback() (ssh.HostKeyCallback, error) {
 }
 
 // GetSSHConfig creates an ssh.ClientConfig from a username and a secret (password or private key).
+// It serves one connection; set HostKeyAlgorithms for the address before dialing.
 func GetSSHConfig(user string, secret []byte) (*ssh.ClientConfig, error) {
-	var auth []ssh.AuthMethod
-
-	// Try to parse as private key first
-	signer, err := ssh.ParsePrivateKey(secret)
-	if err == nil {
-		auth = append(auth, ssh.PublicKeys(signer))
-	} else {
-		// Fallback to password
-		auth = append(auth, ssh.Password(string(secret)))
+	// A private key or a password; unusable key material is never sent.
+	config := &ssh.ClientConfig{User: user, Timeout: 10 * time.Second}
+	if err := SetSSHAuth(config, secret, nil); err != nil {
+		return nil, err
 	}
 
 	// Host key verification: use known_hosts when available.
@@ -96,12 +92,8 @@ func GetSSHConfig(user string, secret []byte) (*ssh.ClientConfig, error) {
 		hostKeyCallback = cb
 	}
 
-	return &ssh.ClientConfig{
-		User:            user,
-		Auth:            auth,
-		HostKeyCallback: hostKeyCallback,
-		Timeout:         10 * time.Second,
-	}, nil
+	config.HostKeyCallback = hostKeyCallback
+	return config, nil
 }
 
 // ExecuteRemoteCommand runs a command on a remote host via SSH and returns the combined output.
@@ -112,6 +104,7 @@ func ExecuteRemoteCommand(ctx context.Context, host string, port int, user strin
 	}
 
 	addr := net.JoinHostPort(host, fmt.Sprint(port))
+	config.HostKeyAlgorithms = HostKeyAlgorithms(config.HostKeyCallback, addr)
 
 	// Use a dialer that supports context for the connection phase
 	d := net.Dialer{Timeout: config.Timeout}
@@ -180,6 +173,7 @@ func ExecuteRemoteScript(ctx context.Context, host string, port int, user string
 	}
 
 	addr := net.JoinHostPort(host, fmt.Sprint(port))
+	config.HostKeyAlgorithms = HostKeyAlgorithms(config.HostKeyCallback, addr)
 	d := net.Dialer{Timeout: config.Timeout}
 	conn, err := d.DialContext(ctx, "tcp", addr)
 	if err != nil {
@@ -267,6 +261,7 @@ func TransferFile(ctx context.Context, host string, port int, user string, secre
 	}
 
 	addr := net.JoinHostPort(host, fmt.Sprint(port))
+	config.HostKeyAlgorithms = HostKeyAlgorithms(config.HostKeyCallback, addr)
 
 	d := net.Dialer{Timeout: config.Timeout}
 	conn, err := d.DialContext(ctx, "tcp", addr)

@@ -15,6 +15,9 @@ worker. Keep packaging, recovery and offline instructions in
 Shipped pages load fonts, images, styles and libraries only from AuraGo itself.
 Vendoring scripts must rewrite upstream CDN, Google Fonts and analytics references;
 `TestShippedWebAssetsLoadNothingExternal` guards `ui/` and the bundled desktop apps.
+The `fonts/Geist-*.woff2` files draw small omega with the capital glyph and hold only six Greek
+letters. Every `@font-face` that loads one leaves U+0370-03FF out through `unicode-range`, so a
+Greek word comes from one fallback font; `TestGeistFacesLeaveGreekToTheFallbackFont` guards it.
 Never use the cookieconsent `cc-` prefix for classes or IDs: cookie-banner blockers hide
 `.cc-banner`, `.cc-modal-backdrop` and similar on every site (CYD Creator uses `cydc-`,
 the config device tables/dialogs `cfgdev-`); `TestUIAvoidsCookieConsentClassPrefix` guards it.
@@ -345,6 +348,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
   `sandbox="allow-same-origin"`. Start times over 48 hours are rejected. Verify
   `TestChatFrontend_VideoPlayerFlowRemainsPresent`.
 
+- Ocean aquarium and chat soundscapes are documented in `../documentation/chat-soundscapes.md`. Rebuild the aquarium bundle after any edit in `js/chat/ocean-aquarium/` (`node scripts/build-chat-ocean-aquarium.js`, verify with `--check`). A new soundscape is data, not engine code: a folder under `img/soundscapes/`, its `manifest.json` and one registry line in `js/chat/soundscape.js`. `soundscape.js` is part of the chat runtime bundle, so run `npm run build:ui` after editing it.
+
 ## Local Contracts
 
 - Music Generation exposes ACE-Step by default and optional ACE Music V1
@@ -628,6 +633,11 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - Motion: `prefers-reduced-motion: reduce` is enforced globally by the override in `desktop-shell-overrides.css`, which sets transition and animation durations to 0 ms and animation iteration counts to one, so skins need no reduced-motion query of their own. Skins additionally gate every `animation` behind `:not([data-animations="false"])` (the Window animations switch). Keyframes are named `vd-theme-<id>-*` and animate only `transform`, `opacity`, `offset` and `animation-timing-function`. A skin stays under 1150 lines (`desktopThemeCSSMaxLines`) and Crazy has at most 6 `infinite` animations. `will-change` goes on decorative animated layers and the effects layer, never on a window; `!important` only beats a base rule that is itself `!important` (say so in a comment); `clip-path` only on decorative pseudo-elements. `@font-face` families start with `Desktop Theme `.
 - Skins restyle shell surfaces (taskbar or dock, menus, window frames, controls, icons, dialogs) and must not target an app's own classes, except an App tokens rule on an app root that sets the tokens the app exposes for fixed accents (`.vs-app` `--vs-accent-strong`/`--vs-accent-hover`, `.code-studio` `--cs-accent-contrast`). App interiors read `--vd-theme-*`; see the App theme bridge contract in `js/desktop/apps/AGENTS.md`. On coarse pointers the global menu bar is 44 px with 44 px tray controls, and below 1024 px the window menus take a second 44 px row (`desktop-chrome.css`); Amiga sizes its gadgets from the bar height and opts out of the second row in its skin.
 - Skin shell contracts (round 6; details in `../documentation/desktop-themes.md`, "Shell contracts for skins"): the focus ring is the token `--vd-accessibility-focus` (amber in dark schemes, deep blue in light schemes, `desktop-accessibility.css`); a skin changes the ring through that token in its root rule, not by restyling each control's focus outline. Tray popovers (clock, notification centre, quick settings) are placed by `placeTrayPopover` 8 px from the bar that holds their anchor, with `data-placement`; a skin must not offset them, and their bar-side `clip-path` stays. Task buttons are a grid: a skin caps them with `min-width`/`max-width` or grid columns, never `flex`.
+- Notification cards (`notificationIconMarkup()` and `renderNotificationCenter()` in `core/shell-chrome-runtime.js`) are `article.vd-notification-item` grids of icon, title and time. Their tone is `--vd-notification-tone` (accent, or the danger colour under `data-level="error"`); the unread bar, frame, error title and icon all read it, so skins restyle through that variable.
+- Tray family: new tray buttons join the shared hover, press, focus and open lists in `desktop-polish.css`, and the tray list of each skin that has one. `.vd-leafy-shell` (potted plant) is in those lists.
+- The clock (`.vd-clock`, a `role="button"` span) keeps a low-specificity radius rule and a 28 px plate in a taskbar (`:where()` scoped). Do not raise either specificity or add `!important`, so skins can reshape it.
+- Panel titles use the single `:where(...)` rule in `desktop-chrome.css`, fed by `--vd-mat-heading-*`. New shell titles join that list instead of a per-skin rule.
+- High contrast (`desktop-accessibility.css`): window titles use `CanvasText` with `!important` and drop the skin's ink, plate and shadow. Skins must not put titlebar ink or plates back under high contrast.
 - Effects: `fx: true` loads the lazy `desktop-theme-fx` bundle (`theme-fx/fx-core.js`, then `theme-fx/<id>.js`, which calls `register('<id>', { start })`). `staticFx: true` keeps material rendering when motion is disabled; the host receives `{ motion, wallpaper }`. Mobile uses the complete CSS skin. Theme/wallpaper changes invalidate late loads and dispose the previous instance. The host owns `.vd-theme-fx-layer`, the AbortSignal, hidden-tab pause and pagehide cleanup. `AuraDesktopThemeFx.inspect()` exposes copied diagnostics for browser verification.
 - Experience themes consume `aurago:desktop-window` from `core/window-effects-runtime.js` and `aurago:desktop-windows-refresh`; never mutate window/application state from effects. `close` fires only after the close guard accepts. `silent` suppresses bursts/sound but never static materials. Geometry snapshots exclude closed, hidden and inactive-space windows. Motion updates follow the manager's animation-frame batching. App contents and foreground windows must be masked; desktop icons/widgets behind a window must not cut holes in its frame. Dragged widgets, menus and dialogs remain foreground masks. All effect layers use `pointer-events: none`. Electronic Dreams reserves a separate component strip in the titlebar grid; never paint it over menus or app content. Verify `TestDesktopLivingMaterialsIdleBrowser` and `TestDesktopExperienceEffectOcclusionBrowser`.
 - Green Slime springs store local offsets, never delayed screen positions. Fill the membrane between the deforming outer contour and the fixed, rounded DOM aperture; use the actual corner radii for masks. Paint manager motion events in the same compositor frame. Keep window overflow visible for resize handles and menu popovers while content clips to its own corners. Invariants: one canvas, `.vd-fx-slime-canvas`; the Canvas 2D fallback replaces it and never adds a second, because a canvas keeps its WebGL context. The simulation (`green_slime_geometry.js`, `_bubbles.js`, `_touch.js`, `_sim.js`) stays DOM-free and runs in Node via `vm` (`testGreenSlimeSimulation`, `scripts/test-ui-regressions.mjs`). Gel radius is clamped to `MIN_GEL_RADIUS` (10 px) and `MAX_GEL_RADIUS` (44 px). Coverage contract: alpha of at least 220 near the frame (2 px and 7 px outside each edge and in the corners), alpha 0 inside content. Pointer input uses passive capture listeners on motion only and never calls `preventDefault` or `stopPropagation`; presses on `POKE_BLOCKERS` never poke the gel. WebGL2 (`green_slime_gl.js`) falls back to Canvas 2D on missing WebGL2, software GL (unless `window.__auraSlimeSoftwareGL`), shader build failure, `webglcontextlost` (for the rest of the instance) and sustained slow frames. Keep each file under 1100 lines; the split follows that convention (`scripts/test-infra-ui.mjs` enforces the limit only for the infra app). Sounds: bursts and strand snaps reach the sound system as `slime.pop`/`slime.snap` through `DesktopSounds.play` (the sim queues events, `takeEvents()` and `soundCue()` map them, the bridge's `sound()` calls); the effect never plays audio itself, and `sound-runtime.js` (theme FX table `THEME_FX`, shared with Voxel World) owns the gates and rate limits. Verify real drag/reversal/resize pixel coverage with `TestDesktopGreenSlimeAttachedMembraneBrowser`, six-window pause/disposal with `TestDesktopGreenSlimeSixWindowsBrowser`, the bubble, strand and drop paths with `TestDesktopGreenSlimeInteractionBrowser`, and review close-ups with `TestDesktopGreenSlimeCloseUpsBrowser` (`AURAGO_THEME_RECORDINGS=1`).
@@ -1068,8 +1078,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   grant host-file access or bypass Desktop policy. Verify
   `node scripts/test-realtime-speech.mjs` and
   `TestDesktopVoiceControlOpensAppsAndFilesBrowser` (browser smoke enabled).
-- SIP Phone surfaces `outbound_policy_migration_required` as a localized setup
-  blocker.
+- SIP Phone surfaces `outbound_policy_migration_required` as a localized soft
+  blocker: the line below its dial field links to the configuration, the lists
+  stay usable and the call button is `aria-disabled`.
 - Live Speech remembers the selected/started profile ID in browser storage
   `aurago.realtimeSpeech.profileId.v1`, shared by Chat and Desktop. Restore only
   selectable profiles; otherwise use the available configured default or first
@@ -1268,19 +1279,34 @@ New app-scoped prefixes must contain no `ad` substring; verify
   Motion is gated by `data-animations` and `prefers-reduced-motion`; the
   pointer-light target list in `ui/js/desktop/core/polish-runtime.js` must
   match the CSS (`desktop_polish_layer_test.go`).
+- ThreeDee is a duel on a neon sea. `js/chat/threedee-shader.js` owns the fight (movement, weapons, hits, chat
+  reactions, sound events); the modules in `js/chat/threedee/` own the picture (sky, crystals, water, reflection,
+  rigged robots, post-processing, quality levels). They ship as one bundle: after any edit there run
+  `npm run build:chat-threedee`, and `npm run build:ui` after CSS or `theme-effects.js` edits. `three` stays the
+  page global `window.THREE`; the bundle must not contain a second copy.
+- Start of the ThreeDee stage: draw nothing before both robots are loaded and every shader program is ready.
+  `stage.compile()` starts the builds in parallel, `stage.prepare()` uploads textures in small steps per frame.
+  A picture drawn earlier forces the browser to finish the shaders on the spot and freezes the chat for seconds.
+  A new material or pass therefore belongs into the compile step; the combat smoke test fails when a program is
+  added during the fight. `data-threedee-stage="on"` on `<html>` marks the running stage.
+- Without the stage (phones, reduced motion, no WebGL) the page shows a still from `3d/chat-threedee/v1/`:
+  `poster.webp` (wide windows), `poster-medium.webp` (up to 8:5) or `poster-portrait.webp` (up to 11:10). Both robots must
+  stay inside the window over the whole range of each picture. `#chat-box` stays transparent so the picture is visible. Capture new stills
+  from the running scene after visible changes and bump the `?v=` in the CSS. ThreeDee has no theme-optics recipe:
+  a second WebGL context only delayed the start.
 - ThreeDee combat uses a fixed four-light impact pool, at most 240 sprites
-  (40 slots reserved for smoke/debris), six unlit, shadow-free blink ghosts,
-  four surface mines, and five fuel slicks. The white robot deploys fuel slicks
-  that ignite and incapacitate the red robot (`burningUntil`); the red robot
+  (40 slots reserved for smoke/debris), six blink ghosts, at most six mines and six fuel slicks. The white robot
+  deploys fuel slicks that ignite and incapacitate the red robot (`burningUntil`); the red robot
   counters with stasis mines (`mineType: 'stasis'`) that stun and incapacitate
   the white robot (`stunnedUntil`) with lightning arcs. Continuous particle
   emission follows simulation time; cinematic slow motion expires on wall time,
   and every blink entry point enforces its cooldown. Helix volleys and
   damage-triggered EMP counterpulses reuse projectile/effect cleanup and
   respect the existing 18-projectile limit. EMP must not interrupt a paired
-  nova clash. Robot GLTF/Draco assets resolve through `BUILD_VERSION`, retain
-  live Draco workers across in-flight theme resets, and retry failed loads with
-  bounded backoff. Keep reduced-motion and theme-exit disposal intact.
+  nova clash. Robot GLTF/Draco assets (`3d/chat-threedee/v1/`, built by `../assets/chat-threedee/`) resolve
+  through `BUILD_VERSION`, retain live Draco workers across in-flight theme resets, and retry failed loads with
+  bounded backoff. Bone, empty and mesh names are a contract with the rig code. Keep reduced-motion and theme-exit
+  disposal intact.
 - Shared chat theme optics (`js/shared/theme-optics-core.js`) paint one WebGL
   backdrop per recipe; `8bit` and `retro-crt` both use the `lattice` grid.
   `gl_FragCoord` is bottom-up, so the grid belongs above `horizon = 0.52` and
@@ -1585,6 +1611,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - UI delivery regressions: `npm run test:ui-regressions`.
 - ThreeDee real-model WebGL combat, resource budgets and lifecycle:
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run ThreeDeeCombatBrowserSmoke`.
+- ThreeDee fight pacing and bundle: `npm run test:chat-threedee-director`,
+  `node scripts/build-chat-threedee.js --check`.
 - Sandstorm WebGL/2D weather, resource bounds and lifecycle:
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run SandstormWeatherBrowserSmoke`.
   With `AURAGO_BROWSER_ARTIFACT_DIR` and `AURAGO_SANDSTORM_RECORD=1`, capture

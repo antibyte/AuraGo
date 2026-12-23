@@ -24,6 +24,9 @@ func (c *checker) forEachNode(s ast.Stmt) bool {
 //   - The element converts to the variable's type like an assignment (WB2104).
 func (c *checker) forEach(s *ast.ForEachStmt) {
 	fi := c.forEachSource(s)
+	if fi != nil && fi.Visitor != nil {
+		return
+	}
 	c.openScope(s.S)
 	if s.Var != nil {
 		var elem types.Type
@@ -53,6 +56,9 @@ func (c *checker) forEachSource(s *ast.ForEachStmt) *ForEachInfo {
 	t := c.expr(s.In)
 	if t == nil {
 		return nil
+	}
+	if producer, ok := t.(*types.Signature); ok && producer.Iterator {
+		return c.iteratorLoop(s, producer)
 	}
 	if at, ok := t.(*types.ArrayType); ok {
 		return &ForEachInfo{Elem: at.Elem, Array: at}
@@ -151,6 +157,11 @@ func (c *checker) nextVar(s *ast.ForEachStmt, sym *Symbol) {
 	n := s.NextVar
 	if n == nil || fold(n.Name) != fold(s.Var.Name) {
 		return
+	}
+	if c.qbAt(n.S) {
+		c.checkSuffix(n, sym.Type)
+	} else if n.Suffix != 0 {
+		c.suffixError(n, "WB4001")
 	}
 	c.info.Uses[n] = sym
 	if sym.Kind == SymResult {

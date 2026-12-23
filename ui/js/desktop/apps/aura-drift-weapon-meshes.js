@@ -48,6 +48,8 @@
             const body = new T.Mesh(oilGeo, basic(road({ map: oilPool, color: 0xffffff, opacity: 0.9 })));
             const sheen = new T.Mesh(oilGeo, basic(road(Object.assign({ map: oilFilm, color: 0xffffff, opacity: 0.3 }, ADD))));
             sheen.position.y = 0.01;
+            /* aura-drift-fx-weapons.js draws the slick, the frost patch and the disco cones; these are the fallback. */
+            if (AD.createWeaponFx) body.visible = sheen.visible = false;
             return { group: grp(body, sheen), body: body, sheen: sheen };
         };
 
@@ -70,6 +72,7 @@
                 c.userData.h = 0.9 + 0.9 * ((i * 53 % 7) / 7);
                 crystals.push(c);
             }
+            if (AD.createWeaponFx) for (const m of [disc, ...crystals]) m.visible = false;
             return { group: grp(disc, ...crystals), disc: disc, crystals: crystals };
         };
 
@@ -96,6 +99,7 @@
                 s.position.y = 0.09;
                 spots.push(s);
             }
+            beam.visible = ball.group.visible = !AD.createWeaponFx;
             g.add(beam, ...spots);
             return { group: g, ball: ball, beam: beam, spots: spots };
         };

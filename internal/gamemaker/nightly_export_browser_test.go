@@ -33,7 +33,7 @@ func TestNightlyExportBrowser(t *testing.T) {
 		t.Fatalf("Chrome not found at %s: %v", bin, err)
 	}
 	launch := launcher.New().Bin(bin).Headless(true).NoSandbox(true).
-		Set("disable-dev-shm-usage", "enable-unsafe-swiftshader")
+		Set("disable-dev-shm-usage").Set("enable-unsafe-swiftshader")
 	browser := rod.New().ControlURL(launch.MustLaunch()).MustConnect()
 	t.Cleanup(func() {
 		browser.Close()

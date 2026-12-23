@@ -8,7 +8,8 @@ import (
 
 func isAutonomousMessageSource(source string) bool {
 	switch strings.ToLower(strings.TrimSpace(source)) {
-	case "heartbeat", "planner_notification", "uptime_kuma", "space_agent_bridge", "follow_up", "cron", "cron_prompt", "mqtt", "frigate", "camera_detection":
+	// "email" is an unsolicited mail event: nobody spoke, so nothing is learned from it.
+	case "email", "heartbeat", "planner_notification", "uptime_kuma", "space_agent_bridge", "follow_up", "cron", "cron_prompt", "mqtt", "frigate", "camera_detection":
 		return true
 	default:
 		return false

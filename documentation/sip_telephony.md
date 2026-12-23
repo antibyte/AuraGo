@@ -171,6 +171,10 @@ local time zone. The Telephone agent API and page report usage and reset time;
 `retry_after_seconds`, and `resets_at`. The response uses HTTP 429 and sets
 the `Retry-After` header to `retry_after_seconds`.
 
+## Virtual Desktop phone
+
+The Virtual Desktop **Phone** app is the browser front end of the one SIP line. It places and answers calls over the authenticated WebRTC media peer described above. It shows the recent calls, the contacts from the AuraGo address book and the microphone and speaker settings. The user-facing description is in [chapter 8](manuals/en/08-integrations.md#using-the-phone-app).
+
 ## Public interfaces and future clients
 
 Administrative APIs live under `/api/sip/` and include configuration, test,

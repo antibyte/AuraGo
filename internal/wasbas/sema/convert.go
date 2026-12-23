@@ -32,6 +32,21 @@ func (c *checker) coerce(e ast.Expr, from, to types.Type, ctx convCtx) bool {
 	if types.Identical(from, to) {
 		return true
 	}
+	if st, ok := to.(*types.StructType); ok && st.Nullable {
+		if from == types.TNothing || types.Widens(from, st.Fields[1].Type) {
+			c.info.Convert[e] = to
+			return true
+		}
+		c.mismatch(e.Span(), from, to, ctx)
+		return false
+	}
+	if from.Kind() == types.Scalar || to.Kind() == types.Scalar {
+		if c.scalarCoerce(e, from, to, false) {
+			return true
+		}
+		c.mismatch(e.Span(), from, to, ctx)
+		return false
+	}
 	if ok, handled := c.refCoerce(e, from, to, ctx); handled {
 		return ok
 	}

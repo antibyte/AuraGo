@@ -15,6 +15,7 @@ import (
 
 	"aurago/internal/desktop"
 	"aurago/internal/inventory"
+	"aurago/internal/remote"
 
 	"github.com/pkg/sftp"
 	"golang.org/x/crypto/ssh"
@@ -388,7 +389,15 @@ func codeStudioClassifyDialError(err error, target codeStudioSSHTarget) error {
 		return &codeStudioRemoteError{Status: http.StatusConflict, Code: hk.Code, Message: msg,
 			Host: hk.Host, KeyType: hk.KeyType, Fingerprint: hk.Fingerprint, Err: err}
 	}
-	if strings.Contains(err.Error(), "unable to authenticate") {
+	if errors.Is(err, remote.ErrSSHKeyUnusable) {
+		return &codeStudioRemoteError{Status: http.StatusConflict, Code: remote.CodeSSHKeyUnusable, Message: err.Error(), Err: err}
+	}
+	if errors.Is(err, remote.ErrSSHQuestion) {
+		return &codeStudioRemoteError{Status: http.StatusBadGateway, Code: "ssh_auth_failed",
+			Message: "SSH authentication failed for " + target.User + "@" + target.Host + ": " + remote.ErrSSHQuestion.Error() +
+				" (for example a one-time code)", Err: err}
+	}
+	if remote.IsSSHAuthFailure(err) {
 		return &codeStudioRemoteError{Status: http.StatusBadGateway, Code: "ssh_auth_failed",
 			Message: "SSH authentication failed for " + target.User + "@" + target.Host, Err: err}
 	}

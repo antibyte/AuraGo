@@ -58,6 +58,8 @@ func storymakerWait(t *testing.T, page *rod.Page, expr string) {
 	if err := rod.Try(func() { page.Timeout(90 * time.Second).MustWait(expr) }); err != nil {
 		var state string
 		_ = rod.Try(func() {
+			// The issues panel names the reason when the player or a code scene stopped.
+			page.Timeout(5 * time.Second).MustEval(`()=>{const b=document.querySelector('[data-stm="issues-toggle"]');if(b&&b.getAttribute('aria-expanded')==='false')b.click();}`)
 			state = page.Timeout(10 * time.Second).MustEval(`()=>JSON.stringify({errors: window.fixtureErrors, scrubber: [...document.querySelectorAll('[data-stm="scrubber"]')].map(e=>[e.getAttribute('aria-valuenow'),e.getAttribute('aria-valuemax')]), app: (document.querySelector('[data-stm="app"]')||{}).innerText||''}).slice(0, 2500)`).String()
 		})
 		t.Fatalf("timed out waiting for %s: %v\n%s", expr, err, state)

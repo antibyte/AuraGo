@@ -116,7 +116,7 @@
         const ownMat = m => { mats.push(m); return m; };
         const ownGeo = g => { geos.push(g); return g; };
 
-        const shadowMap = ownTex(radialTex(T, 64, [[0, 'rgba(6,8,14,0.75)'], [0.45, 'rgba(8,10,16,0.42)'], [1, 'rgba(8,10,16,0)']]));
+        const shadowMap = ownTex(radialTex(T, 64, [[0, 'rgba(5,7,12,0.95)'], [0.4, 'rgba(6,8,14,0.7)'], [0.68, 'rgba(8,10,16,0.3)'], [1, 'rgba(8,10,16,0)']]));
         const glowMap = ownTex(radialTex(T, 64, [[0, 'rgba(255,255,255,1)'], [0.28, 'rgba(255,255,255,0.55)'], [0.65, 'rgba(255,255,255,0.14)'], [1, 'rgba(255,255,255,0)']]));
         const smokeMap = ownTex(smokeTex(T));
         const wakeMap = ownTex(wakeTex(T));
@@ -132,7 +132,7 @@
         const UP = new T.Vector3(0, 1, 0), tmpV = new T.Vector3(), tmpQ = new T.Quaternion(), tmpS = new T.Vector3(), tmpM = new T.Matrix4(), tmpC = new T.Color();
         const camQ = new T.Quaternion(), eyeV = new T.Vector3(), tgV = new T.Vector3(), tmpE = new T.Euler(0, 0, 0, 'YXZ');
         let shadowMesh = null, shadowList = [], lastShadowView = null;
-        let beacons = null, plumes = [], wakes = null, sparks = null, lampPools = null, lampCones = null, birds = null, mists = null, hovers = null;
+        let beacons = null, plumes = [], wakes = null, sparks = null, fountains = null, lampPools = null, lampCones = null, mists = null, hovers = null;
         const rotators = [], gondolas = [], skyBeams = [], ringWaves = [];
         let fxCount = 0;
 
@@ -142,7 +142,7 @@
             for (const g of geos) g.dispose();
             mats.length = 0; geos.length = 0;
             shadowMesh = null; shadowList = []; lastShadowView = null;
-            beacons = wakes = sparks = lampPools = lampCones = birds = mists = hovers = null; plumes = [];
+            beacons = wakes = sparks = fountains = lampPools = lampCones = mists = hovers = null; plumes = [];
             rotators.length = 0; gondolas.length = 0; skyBeams.length = 0; ringWaves.length = 0;
             fxCount = 0;
         }
@@ -161,7 +161,7 @@
             if (!shadowList.length) return;
             const geo = ownGeo(new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2));
             const mat = ownMat(new T.MeshBasicMaterial({
-                map: shadowMap, transparent: true, opacity: night ? 0.34 : 0.46,
+                map: shadowMap, transparent: true, opacity: night ? 0.42 : 0.56,
                 depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
             }));
             shadowMesh = new T.InstancedMesh(geo, mat, Math.min(cap, shadowList.length));
@@ -308,20 +308,16 @@
             }
         }
 
-        function mkBirdPool() {
-            if (tier === 'low' || !track || !track.length) return;
-            const n = tier === 'medium' ? 8 : 14, rnd = seeded(AD.hashString('birds/' + biomeId)), items = [];
-            const geo = ownGeo(new T.BufferGeometry());
-            geo.setAttribute('position', new T.BufferAttribute(new Float32Array([0, 0, -0.5, -1.35, 0.32, 0.25, 0, -0.05, 0.2, 0, 0, -0.5, 0, -0.05, 0.2, 1.35, 0.32, 0.25]), 3));
-            const col = new T.Color(look.fog || '#2b3440').lerp(new T.Color(0x161a24), 0.55);
-            const mat = ownMat(new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.72, depthWrite: false, side: T.DoubleSide }));
-            const im = new T.InstancedMesh(geo, mat, n);
-            im.frustumCulled = false; im.renderOrder = 16; im.instanceMatrix.setUsage(T.DynamicDrawUsage);
-            for (let i = 0; i < n; i++) {
-                const p = AD.pointAt(track, track.length * ((i + 0.5) / n)), lat = (i % 2 ? 1 : -1) * (p.halfWidth + 24 + rnd() * 55);
-                items.push({ cx: p.x + p.nx * lat, cy: (p.z || 0) + 34 + rnd() * 28, cz: p.y + p.ny * lat, r: 16 + rnd() * 26, sp: (0.28 + rnd() * 0.22) * (i % 2 ? 1 : -1), ph: rnd() * 6.28, sc: 0.75 + rnd() * 0.55 });
-            }
-            root.add(im); birds = { mesh: im, items: items }; fxCount += n;
+        /* Spark fountains thrown out of the chimney mouths and falling back in arcs. */
+        function mkFountainPool(mouths, per) {
+            if (!mouths.length || tier === 'low') return;
+            const nEach = tier === 'medium' ? per >> 1 : per, rnd = seeded(AD.hashString('fountain/' + biomeId)), items = [];
+            for (const m of mouths) for (let i = 0; i < nEach; i++) items.push({ x: m.x, y: m.y, z: m.z, ph: rnd(), vx: (rnd() - 0.5) * 9, vz: (rnd() - 0.5) * 9, vy: 7 + rnd() * 9, sz: 0.35 + rnd() * 0.5, burst: m.x * 0.07 });
+            const geo = ownGeo(new T.PlaneGeometry(1, 1));
+            const mat = ownMat(new T.MeshBasicMaterial({ map: glowMap, color: 0xff9a3c, transparent: true, depthWrite: false, blending: T.AdditiveBlending }));
+            const im = new T.InstancedMesh(geo, mat, items.length);
+            im.frustumCulled = false; im.renderOrder = 17; im.instanceMatrix.setUsage(T.DynamicDrawUsage);
+            root.add(im); fountains = { mesh: im, items: items }; fxCount += items.length;
         }
 
         function mkMistPool(color, opacity) {
@@ -358,7 +354,6 @@
 
         function buildBiomeFx() {
             const beaconList = [], sparkPts = [];
-            mkBirdPool();
             if (biomeId === 'alpine') {
                 addSunShafts('#ffd594', 7, 0.085);
                 buildChains('cablecar_pylon', 19.5, 4.2, '#4a525e', true);
@@ -457,7 +452,7 @@
                 mkPlumePool(blades, 4, { color: '#ead9b8', opacity: 0.3, r0: 0.7, rise: 6, spread: 2.2, add: false, speed: 0.32 });
             } else if (biomeId === 'industry') {
                 buildChains('pylon', 24.5, 3.8, '#8a95a5', false);
-                const steam = [];
+                const steam = [], mouths = [];
                 for (const p of placements) {
                     const y0 = (p.gy || 0) + (p.groundOffset || 0);
                     if (p.name === 'cooling_tower') {
@@ -465,11 +460,13 @@
                         beaconList.push({ x: p.x, y: y0 + 20 * p.sy, z: p.y, col: '#ff4228', sz: 4.5, speed: 2.8, ph: p.x });
                     } else if (p.name === 'smokestack') {
                         steam.push({ x: p.x, y: y0 + 24 * p.sy, z: p.y, r0: 2.8 * p.sy });
+                        mouths.push(steam[steam.length - 1]);
                         beaconList.push({ x: p.x, y: y0 + 25 * p.sy, z: p.y, col: '#ff5228', sz: 4.2, speed: 2.4, ph: p.y });
                     } else if (p.name === 'silo' && sparkPts.length < 24) {
                         sparkPts.push({ x: p.x, y: y0 + 1.5, z: p.y });
                     }
                 }
+                mkFountainPool(mouths.slice(0, 8), 22);
                 mkPlumePool(steam.slice(0, 22), 7, { color: '#ffd4b0', opacity: 0.28, r0: 4.5, rise: 38, spread: 8, add: false, speed: 0.2 });
                 mkSparkPool(sparkPts, '#ff7d2a', 36, 7, 1.8);
                 /* Mixers: cement dust drifting off the discharge chute. */
@@ -601,19 +598,6 @@
                     }
                     wakes.mesh.instanceMatrix.needsUpdate = true;
                 }
-                if (birds) {
-                    birds.mesh.visible = !reduced;
-                    if (!reduced) {
-                        for (let i = 0; i < birds.items.length; i++) {
-                            const b = birds.items[i], a = t * b.sp + b.ph;
-                            tmpV.set(b.cx + Math.cos(a) * b.r, b.cy + Math.sin(t * 0.9 + b.ph) * 2.2, b.cz + Math.sin(a) * b.r);
-                            tmpE.set(0, -a + (b.sp > 0 ? 0 : Math.PI), Math.sin(t * 2.2 + b.ph) * 0.14);
-                            tmpQ.setFromEuler(tmpE); tmpS.setScalar(b.sc);
-                            tmpM.compose(tmpV, tmpQ, tmpS); birds.mesh.setMatrixAt(i, tmpM);
-                        }
-                        birds.mesh.instanceMatrix.needsUpdate = true;
-                    }
-                }
                 if (hovers) {
                     hovers.mesh.visible = !reduced;
                     if (!reduced) {
@@ -662,6 +646,18 @@
                         pl.mesh.setMatrixAt(i, tmpM);
                     }
                     pl.mesh.instanceMatrix.needsUpdate = true;
+                }
+                if (fountains) {
+                    fountains.mesh.visible = !reduced;
+                    for (let i = 0; i < fountains.items.length; i++) {
+                        const it = fountains.items[i], u = (it.ph + t * 0.55) % 1, age = u * 1.8;
+                        /* a chimney spits in bursts */
+                        const on = Math.sin(t * 0.8 + it.burst) > -0.2 ? (1 - u) * it.sz : 0;
+                        tmpV.set(it.x + it.vx * age, it.y + it.vy * age - 6 * age * age, it.z + it.vz * age);
+                        tmpS.set(on, on, 1); tmpM.compose(tmpV, camQ, tmpS);
+                        fountains.mesh.setMatrixAt(i, tmpM);
+                    }
+                    fountains.mesh.instanceMatrix.needsUpdate = true;
                 }
                 if (sparks) {
                     for (let i = 0; i < sparks.items.length; i++) {

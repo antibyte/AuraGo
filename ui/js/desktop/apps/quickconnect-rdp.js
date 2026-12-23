@@ -160,6 +160,11 @@
                     visible = !!on;
                     if (ui) { try { ui.setVisibility(visible); } catch (_) {} }
                 },
+                // The client takes keys only while its canvas has the focus.
+                focus() {
+                    const canvas = element && element.shadowRoot && element.shadowRoot.querySelector('canvas');
+                    if (canvas) canvas.focus({ preventScroll: true });
+                },
                 ctrlAltDel() { if (ui) { try { ui.ctrlAltDel(); } catch (_) {} } },
                 meta() { if (ui) { try { ui.metaKey(); } catch (_) {} } },
                 shutdown() {
@@ -247,7 +252,7 @@
 
         function toolbarMarkup(t) {
             return `<div class="vd-qc-vnc-toolbar" data-rdp-toolbar>
-                <span class="vd-qc-vnc-status" data-rdp-status data-state="connecting">${esc(t('desktop.qc_rdp_status_connecting'))}</span>
+                <span class="vd-qc-vnc-status" data-rdp-status data-state="connecting">${esc(t('desktop.qc_status_connecting'))}</span>
                 <div class="vd-qc-vnc-tools" role="group" aria-label="${esc(t('desktop.qc_rdp_toolbar_label'))}">
                     <button class="vd-qc-btn vd-qc-btn-sm active" type="button" data-rdp-scale="fit" title="${esc(t('desktop.qc_vnc_scale_fit'))}">${iconMarkup('maximize', 'F', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_vnc_scale_fit'))}</span></button>
                     <button class="vd-qc-btn vd-qc-btn-sm" type="button" data-rdp-scale="real" title="${esc(t('desktop.qc_vnc_scale_native'))}">${iconMarkup('monitor', 'N', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_vnc_scale_native'))}</span></button>
@@ -282,51 +287,25 @@
             if (!status) return;
             const known = ['connecting', 'connected', 'disconnected', 'error'].includes(state) ? state : 'error';
             status.dataset.state = known;
-            status.textContent = t('desktop.qc_rdp_status_' + known);
+            status.textContent = t('desktop.qc_status_' + known);
         }
 
         // Masked password prompt for devices without a stored password. Resolves with
         // the typed password, or null on Esc/Cancel. `track(cancel)` registers a
         // canceller (window close, device switch) and returns an unregister function.
-        function promptPassword(opts) {
-            const { root, t, deviceName, track } = opts;
-            return new Promise(resolve => {
-                const overlay = document.createElement('div');
-                overlay.className = 'vd-qc-modal-overlay';
-                overlay.innerHTML = `<div class="vd-qc-confirm">
-                    <div class="vd-qc-confirm-title">${esc(t('desktop.qc_rdp_password_title'))}</div>
-                    <div class="vd-qc-confirm-msg">${esc(deviceName || '')}</div>
-                    <label class="vd-qc-label">${esc(t('desktop.qc_rdp_password_label'))}
-                        <input class="vd-qc-input" type="password" name="rdp-password" autocomplete="off" spellcheck="false">
-                    </label>
-                    <div class="vd-qc-confirm-actions">
-                        <button class="vd-qc-btn vd-qc-btn-secondary" type="button" data-action="cancel">${iconMarkup('x', 'X', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.cancel'))}</span></button>
-                        <button class="vd-qc-btn vd-qc-btn-primary" type="button" data-action="ok">${iconMarkup('monitor', 'C', 'vd-qc-btn-icon', 14)}<span>${esc(t('desktop.qc_rdp_password_connect'))}</span></button>
-                    </div>
-                </div>`;
-                root.appendChild(overlay);
-                const input = overlay.querySelector('input[name="rdp-password"]');
-                const cancel = () => finish(null);
-                const untrack = typeof track === 'function' ? track(cancel) : () => {};
-                const release = QuickConnectConsole.openDialog(overlay, { onCancel: cancel, initialFocus: input });
-                let done = false;
-                function finish(value) {
-                    if (done) return;
-                    done = true;
-                    untrack();
-                    release();
-                    overlay.remove();
-                    resolve(value);
-                }
-                overlay.querySelector('[data-action="cancel"]').addEventListener('click', cancel);
-                overlay.querySelector('[data-action="ok"]').addEventListener('click', () => finish(input.value));
-                input.addEventListener('keydown', event => {
-                    if (event.key === 'Enter' && !event.repeat && !event.isComposing) {
-                        event.preventDefault();
-                        finish(input.value);
-                    }
-                });
+        async function promptPassword({ root, t, deviceName, track }) {
+            const answers = await QuickConnectLogin.prompt({
+                root,
+                t,
+                title: t('desktop.qc_rdp_password_title'),
+                account: deviceName || '',
+                fields: [{ label: t('desktop.qc_rdp_password_label'), secret: true }],
+                note: t('desktop.qc_login_not_saved'),
+                submitLabel: t('desktop.qc_rdp_password_connect'),
+                submitIcon: 'monitor',
+                track
             });
+            return answers ? answers[0] : null;
         }
 
         // Adds the "Trust new certificate" action to an error placeholder shown for
@@ -350,7 +329,8 @@
                 try {
                     await post('/api/desktop/rdp/pin/reset?device_id=' + encodeURIComponent(deviceId));
                 } catch (err) {
-                    notify(t('desktop.qc_rdp_error_ticket_failed') + ': ' + (err && err.message || ''));
+                    const detail = String(err && err.message || '');
+                    notify(t('desktop.qc_rdp_error_ticket_failed') + (detail ? ' (' + t('desktop.qc_error_detail').replace('{{detail}}', () => detail) + ')' : ''));
                     return;
                 }
                 onTrusted();

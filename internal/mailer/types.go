@@ -118,23 +118,39 @@ type Thread struct {
 	Participants  []string  `json:"participants"`
 	LastMessageAt time.Time `json:"last_message_at"`
 	Count         int       `json:"count"`
-	UnreadCount   int       `json:"unread_count"`
-	Preview       string    `json:"preview,omitempty"`
-	Unread        bool      `json:"unread"`
-	Starred       bool      `json:"starred"`
-	Messages      []Message `json:"messages,omitempty"`
+	// ConversationCount is the number of mails that opening the conversation
+	// returns. Count covers only those matching the current view.
+	ConversationCount int       `json:"conversation_count"`
+	UnreadCount       int       `json:"unread_count"`
+	Preview           string    `json:"preview,omitempty"`
+	Unread            bool      `json:"unread"`
+	Starred           bool      `json:"starred"`
+	Messages          []Message `json:"messages,omitempty"`
+}
+
+// ThreadCounts holds conversation totals for navigation badges. A conversation
+// is identified by its account and thread ID.
+type ThreadCounts struct {
+	// Folders maps account ID and folder ID to unread conversations that are
+	// not snoozed.
+	Folders     map[string]map[string]int `json:"folders"`
+	InboxUnread int                       `json:"inbox_unread"`
+	Snoozed     int                       `json:"snoozed"`
 }
 
 type Draft struct {
-	ID            string       `json:"id"`
-	AccountID     string       `json:"account_id"`
-	Revision      int64        `json:"revision"`
-	To            []string     `json:"to"`
-	CC            []string     `json:"cc"`
-	BCC           []string     `json:"bcc"`
-	Subject       string       `json:"subject"`
-	Text          string       `json:"text"`
-	HTML          string       `json:"html"`
+	ID        string   `json:"id"`
+	AccountID string   `json:"account_id"`
+	Revision  int64    `json:"revision"`
+	To        []string `json:"to"`
+	CC        []string `json:"cc"`
+	BCC       []string `json:"bcc"`
+	Subject   string   `json:"subject"`
+	Text      string   `json:"text"`
+	HTML      string   `json:"html"`
+	// KeepText sends Text as the plain part beside HTML. Without it the plain
+	// part is derived from HTML, because Text holds the editor's markup.
+	KeepText      bool         `json:"keep_text,omitempty"`
 	InReplyTo     string       `json:"in_reply_to,omitempty"`
 	References    []string     `json:"references,omitempty"`
 	ReplyRemoteID string       `json:"reply_remote_id,omitempty"`

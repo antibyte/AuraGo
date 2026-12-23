@@ -112,6 +112,14 @@ müde becomes MÜDE
 #### See also
 [[LCase]] · [[Len]] · [[Trim]] · [[strings]]
 
+## UInteger {#ref-uinteger}
+
+`Dim count As UInteger = 4294967295UI` stores an unsigned 32-bit whole number. Zero is the minimum.
+
+## ULong {#ref-ulong}
+
+`Dim count As ULong = 18446744073709551615UL` stores an unsigned 64-bit whole number. Zero is the minimum.
+
 ## Understand {#ref-understand}
 
 *Function*
@@ -531,3 +539,7 @@ Print u - CUShort(1)
 
 #### See also
 [[CUShort]] · [[Short]] · [[Byte]] · [[types]]
+
+## Using {#ref-using}
+
+`Using r As New Resource()` opens a block ending with `End Using`. The block calls `Dispose()` on each acquired resource in reverse order, including on early exit or error.

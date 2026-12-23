@@ -27,6 +27,13 @@ func TestDesktopChessAppAssetsAreLocalAndLazy(t *testing.T) {
 		"'/js/desktop/apps/chess-3d-markers.js'",
 		"'/js/desktop/apps/chess-3d-sound.js'",
 		"'/js/desktop/apps/chess-3d-queue.js'",
+		"'/js/desktop/apps/chess-3d-duel-kit.js'",
+		"'/js/desktop/apps/chess-3d-duel-fx.js'",
+		"'/js/desktop/apps/chess-3d-duel-camera.js'",
+		"'/js/desktop/apps/chess-3d-grip.js'",
+		"'/js/desktop/apps/chess-3d-duel-pack.js'",
+		"'/js/desktop/apps/chess-3d-duel.js'",
+		"'/js/desktop/apps/chess-3d-shatter.js'",
 		"'/js/desktop/apps/chess-3d-figures.js'",
 		"'/js/desktop/apps/chess-3d.js'",
 		"'/js/desktop/apps/chess-3d-mode.js'",
@@ -108,7 +115,7 @@ func TestDesktopChessAppAssetsAreLocalAndLazy(t *testing.T) {
 		"window.ChessStage3D",
 		"createGrainVariants",
 		"createStudioEnvironment",
-		"createCoordTexture",
+		"createCoordLabels",
 		/* the table of solid wood, the contact shadow and the room behind the board */
 		"createWoodTextures",
 		"createWoodTable",
@@ -186,6 +193,35 @@ func TestDesktopChessAppAssetsAreLocalAndLazy(t *testing.T) {
 	} {
 		if !strings.Contains(view3d, want) {
 			t.Fatalf("desktop chess 3D board missing marker %q", want)
+		}
+	}
+}
+
+func TestDesktopChessCaptureDuelContracts(t *testing.T) {
+	t.Parallel()
+
+	for path, wants := range map[string][]string{
+		"js/desktop/apps/chess-3d-duel.js": {
+			"window.ChessDuel", "'/3d/chess/duel-v1/'", "window.ChessDuelFx", "window.ChessShatter",
+			"window.ChessDuelCamera", "window.ChessDuelPack", "'Escape'", "visibilitychange",
+		},
+		"js/desktop/apps/chess-3d-duel-pack.js":   {"window.ChessDuelPack", "'DuelWeapon'", "DuelWeapon.quaternion"},
+		"js/desktop/apps/chess-3d-grip.js":        {"window.ChessGrip", "'RightHand'", "'LeftHand'"},
+		"js/desktop/apps/chess-3d-duel-camera.js": {"window.ChessDuelCamera", "chooseSide: chooseSide", "THREE.SpotLight"},
+		"js/desktop/apps/chess-3d-duel-kit.js":    {"window.ChessDuelKit"},
+		"js/desktop/apps/chess-3d-duel-fx.js":     {"window.ChessDuelFx"},
+		"js/desktop/apps/chess-3d-shatter.js":     {"window.ChessShatter"},
+		"js/desktop/apps/chess-3d-figures.js":     {"ctx.duel.step(", "ctx.duel.ready("},
+		"js/desktop/apps/chess-3d.js": {
+			/* reduced motion never builds the duel stage; a click or Escape only skips */
+			"window.ChessDuel && !reduced", "skipDuel: skipDuel", "if (skip) { skipDuel(); return; }",
+		},
+	} {
+		source := readEmbeddedText(t, path)
+		for _, want := range wants {
+			if !strings.Contains(source, want) {
+				t.Fatalf("%s is missing duel marker %q", path, want)
+			}
 		}
 	}
 }
@@ -388,6 +424,13 @@ func TestDesktopChessAppFilesStaySmall(t *testing.T) {
 		"js/desktop/apps/chess-3d-markers.js",
 		"js/desktop/apps/chess-3d-sound.js",
 		"js/desktop/apps/chess-3d-queue.js",
+		"js/desktop/apps/chess-3d-duel-kit.js",
+		"js/desktop/apps/chess-3d-duel-fx.js",
+		"js/desktop/apps/chess-3d-duel-camera.js",
+		"js/desktop/apps/chess-3d-grip.js",
+		"js/desktop/apps/chess-3d-duel-pack.js",
+		"js/desktop/apps/chess-3d-duel.js",
+		"js/desktop/apps/chess-3d-shatter.js",
 		"js/desktop/apps/chess-3d-figures.js",
 		"js/desktop/apps/chess-3d.js",
 		"js/desktop/apps/chess-3d-mode.js",

@@ -273,8 +273,7 @@ Copy-in and copy-out may then give a different result from QBasic.</li>
 <ul>
 <li>A <code>TYPE</code> value passed <code>ByRef</code> is a true reference: the procedure works on the caller's record, and every change shows
 at once.</li>
-<li>Arrays are always passed by reference, with or without <code>ByRef</code>. A procedure that changes an array element changes it
-for the caller.</li>
+<li>Arrays passed with <code>ByRef</code> or without a modifier share the caller's array. Editing an element changes it for the caller.</li>
 <li>Use <code>ByRef</code> when a procedure must change the caller's variables, for example to return two results at once. The
 chapter <a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a> shows more examples.</li>
 <li><code>ByRef</code> is the default in QBasic. In WasBas, <code>ByVal</code> is the default, as in <a class="wbm-xref" href="#ref-byval" data-anchor="ref-byval">ByVal</a>.</li>
@@ -365,7 +364,7 @@ can change its copy, but the caller's variable does not change.</p>
 <li>A <code>TYPE</code> value passed <code>ByVal</code> is copied field by field, nested records and array fields included.</li>
 <li>A class object passed <code>ByVal</code> is copied as a reference. The procedure sees the same object, so changes to its fields
 show for the caller. Assigning a new object to the parameter does not change the caller's variable.</li>
-<li>An array is passed by reference even when it is passed <code>ByVal</code>. A change to an element shows for the caller.</li>
+<li>Explicit <code>ByVal</code> on an array parameter makes a private copy with the same bounds and elements. See <a class="wbm-xref" href="#ref-copyarray" data-anchor="ref-copyarray">CopyArray</a>.</li>
 <li>Lambda parameters are always <code>ByVal</code>. See <a class="wbm-xref" href="#lambdas" data-anchor="lambdas">lambdas</a>.</li>
 </ul>
 <h4 id="ref-byval--example">Example</h4>

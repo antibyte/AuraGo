@@ -12,8 +12,10 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"aurago/internal/fileutil"
 	"aurago/internal/security"
@@ -24,7 +26,7 @@ func (s *Service) CreateProject(ctx context.Context, title string) (Project, err
 	if !snap.Config.Enabled || !snap.Access.Write {
 		return Project{}, errors.New("project creation requires enabled Kaggle and filesystem write permission")
 	}
-	if len(title) > 200 || strings.TrimSpace(title) == "" {
+	if utf8.RuneCountInString(title) > 200 || strings.TrimSpace(title) == "" {
 		return Project{}, errors.New("project title must contain 1–200 characters")
 	}
 	p, err := s.Store.addProject(ctx, title)
@@ -51,6 +53,9 @@ func (s *Service) projectRoot(id string) (*os.Root, error) {
 	}
 	defer root.Close()
 	info, err := root.Lstat(id)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, ErrProjectNotFound
+	}
 	if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
 		return nil, errors.New("invalid project directory")
 	}
@@ -74,6 +79,14 @@ func (s *Service) OpenFile(project, name string) (*os.File, error) {
 	}
 	return r.Open(name)
 }
+
+// ErrProjectNotFound reports a project without a directory. It matches os.ErrNotExist.
+var ErrProjectNotFound error = missingProject{}
+
+type missingProject struct{}
+
+func (missingProject) Error() string        { return "invalid project directory" }
+func (missingProject) Is(target error) bool { return target == os.ErrNotExist }
 
 // RemoveFile deletes one regular file of a project. A missing file is not an error. Symlinks,
 // directories and invalid names are refused. It applies no policy gate: it is in-process cleanup
@@ -165,19 +178,35 @@ func (s *Service) Files(project string) ([]File, error) {
 			out = append(out, File{e.Name(), i.Size(), i.ModTime(), fileStamp(i)})
 		}
 	}
+	slices.SortFunc(out, func(a, b File) int {
+		if c := strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)); c != 0 {
+			return c
+		}
+		return strings.Compare(a.Name, b.Name)
+	})
 	return out, nil
 }
-func (s *Service) storageBytes() (int64, error) {
+func (s *Service) storageBytes() (int64, error) { return s.sumStorage(nil) }
+
+// sumStorage adds up the managed files except the paths in skip.
+func (s *Service) sumStorage(skip map[string]bool) (int64, error) {
 	var total int64
 	err := filepath.WalkDir(s.Root, func(path string, e fs.DirEntry, err error) error {
+		// Status walks without the lock, so a staging file may vanish during the walk.
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil
+		}
 		if err != nil {
 			return err
 		}
 		if e.Type()&os.ModeSymlink != 0 {
 			return errors.New("symlink in Kaggle managed storage")
 		}
-		if !e.IsDir() {
+		if !e.IsDir() && !skip[path] {
 			i, err := e.Info()
+			if errors.Is(err, fs.ErrNotExist) {
+				return nil
+			}
 			if err != nil {
 				return err
 			}
@@ -234,8 +263,6 @@ func (s *Service) WriteFileVersion(ctx context.Context, project, name, expected 
 	if !validFile(name) {
 		return 0, errors.New("invalid project filename")
 	}
-	s.filesMu.Lock()
-	defer s.filesMu.Unlock()
 	if check == nil {
 		check = func() error {
 			c := s.current()
@@ -245,15 +272,68 @@ func (s *Service) WriteFileVersion(ctx context.Context, project, name, expected 
 			return nil
 		}
 	}
-	if err := check(); err != nil {
-		return 0, err
-	}
-	r, err := s.projectRoot(project)
+	t, err := s.stageTransfer(project, name, expected, check)
 	if err != nil {
 		return 0, err
 	}
-	defer r.Close()
-	var replacedBytes int64
+	defer s.discardTransfer(t)
+	// The lock is free while the bytes arrive; publishTransfer checks everything again.
+	n, copyErr := io.Copy(&reserveWriter{w: t.file, root: s.Root}, io.LimitReader(checkedReader{ctx, reader, check}, t.limit+1))
+	if copyErr == nil && n > t.limit {
+		copyErr = errTransferLimit
+	}
+	if copyErr == nil {
+		copyErr = t.file.Sync()
+	}
+	closeErr := t.file.Close()
+	if copyErr != nil {
+		return 0, copyErr
+	}
+	if closeErr != nil {
+		return 0, closeErr
+	}
+	if err = s.publishTransfer(ctx, t, name, expected, n, check); err != nil {
+		return 0, err
+	}
+	return n, nil
+}
+
+const diskReserve = 64 << 20
+
+var errTransferLimit = errors.New("transfer exceeds available storage or configured size limit")
+
+// reserveWriter keeps the free-space reserve while several transfers write at once.
+type reserveWriter struct {
+	w       io.Writer
+	root    string
+	pending int
+}
+
+func (r *reserveWriter) Write(p []byte) (int, error) {
+	if r.pending += len(p); r.pending >= 1<<20 {
+		r.pending = 0
+		free, err := fileutil.FreeDiskBytes(r.root)
+		if err != nil {
+			return 0, err
+		}
+		if free-int64(len(p)) < diskReserve {
+			return 0, errTransferLimit
+		}
+	}
+	return r.w.Write(p)
+}
+
+type transfer struct {
+	root      *os.Root
+	file      *os.File
+	name, key string
+	limit     int64
+}
+
+// replaceableBytes checks the target against the expected revision ("" any, "*" absent, else the
+// SHA-256 of the content) and returns the bytes a replacement frees from the quota.
+func replaceableBytes(r *os.Root, name, expected string) (int64, error) {
+	var replaced int64
 	if expected != "" {
 		info, statErr := r.Lstat(name)
 		if expected == "*" {
@@ -277,59 +357,128 @@ func (s *Service) WriteFileVersion(ctx context.Context, project, name, expected 
 			if hex.EncodeToString(hash.Sum(nil)) != expected {
 				return 0, ErrFileConflict
 			}
-			replacedBytes = info.Size()
+			replaced = info.Size()
 		}
 	}
-	if info, e := r.Lstat(name); e == nil && !info.Mode().IsRegular() {
+	if info, err := r.Lstat(name); err == nil && !info.Mode().IsRegular() {
 		return 0, errors.New("cannot replace a non-regular file")
 	}
-	used, err := s.storageBytes()
+	return replaced, nil
+}
+
+// stageTransfer checks policy, revision and quota and creates the registered staging file.
+func (s *Service) stageTransfer(project, name, expected string, check func() error) (_ *transfer, err error) {
+	s.filesMu.Lock()
+	defer s.filesMu.Unlock()
+	if err = check(); err != nil {
+		return nil, err
+	}
+	r, err := s.projectRoot(project)
 	if err != nil {
-		return 0, err
+		return nil, err
+	}
+	defer func() {
+		if err != nil {
+			r.Close()
+		}
+	}()
+	replaced, err := replaceableBytes(r, name, expected)
+	if err != nil {
+		return nil, err
+	}
+	// Running transfers are not counted: each is checked against committed bytes when it publishes.
+	used, err := s.sumStorage(s.staging)
+	if err != nil {
+		return nil, err
 	}
 	c := s.current().Config
 	limit := int64(c.MaxTransferMB) << 20
-	remaining := (int64(c.MaxStorageMB) << 20) - used + replacedBytes
-	if remaining < limit {
+	if remaining := (int64(c.MaxStorageMB) << 20) - used + replaced; remaining < limit {
 		limit = remaining
 	}
 	free, err := fileutil.FreeDiskBytes(s.Root)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	if free-(64<<20) < limit {
-		limit = free - (64 << 20)
+	if free-diskReserve < limit {
+		limit = free - diskReserve
 	}
 	if limit <= 0 {
-		return 0, errors.New("Kaggle storage is full")
+		return nil, errors.New("Kaggle storage is full")
 	}
-	tmp := ".transfer-" + newID()
+	tmp := stagingPrefix + newID()
 	f, err := r.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	defer r.Remove(tmp)
-	n, copyErr := io.Copy(f, io.LimitReader(checkedReader{ctx, reader, check}, limit+1))
-	if copyErr == nil && n > limit {
-		copyErr = errors.New("transfer exceeds available storage or configured size limit")
+	if s.staging == nil {
+		s.staging = map[string]bool{}
 	}
-	if copyErr == nil {
-		copyErr = f.Sync()
+	key := filepath.Join(s.Root, project, tmp)
+	s.staging[key] = true
+	return &transfer{root: r, file: f, name: tmp, key: key, limit: limit}, nil
+}
+
+// publishTransfer re-checks policy, revision and the quota and renames the staging file into place.
+func (s *Service) publishTransfer(ctx context.Context, t *transfer, name, expected string, n int64, check func() error) error {
+	s.filesMu.Lock()
+	defer s.filesMu.Unlock()
+	if err := check(); err != nil {
+		return err
 	}
-	closeErr := f.Close()
-	if copyErr != nil {
-		return 0, copyErr
+	replaced, err := replaceableBytes(t.root, name, expected)
+	if err != nil {
+		return err
 	}
-	if closeErr != nil {
-		return 0, closeErr
+	used, err := s.sumStorage(s.staging)
+	if err != nil {
+		return err
 	}
-	if err = check(); err != nil {
-		return 0, err
+	if used-replaced+n > int64(s.current().Config.MaxStorageMB)<<20 {
+		return errTransferLimit
 	}
-	if err = fileutil.RenameRootContext(ctx, r, tmp, name); err != nil {
-		return 0, err
+	return fileutil.RenameRootContext(ctx, t.root, t.name, name)
+}
+
+// discardTransfer removes what is left of the staging file (nothing after publication).
+func (s *Service) discardTransfer(t *transfer) {
+	s.filesMu.Lock()
+	defer s.filesMu.Unlock()
+	_ = t.file.Close()
+	_ = t.root.Remove(t.name)
+	delete(s.staging, t.key)
+	_ = t.root.Close()
+}
+
+const stagingPrefix = ".transfer-"
+
+// sweepStaging removes the staging files a killed process left in the project directories. It only
+// takes regular files with an exact staging name, and failures are ignored.
+func sweepStaging(root string) {
+	projects, err := os.ReadDir(root)
+	if err != nil {
+		return
 	}
-	return n, nil
+	for _, p := range projects {
+		if !p.IsDir() || !validID(p.Name()) {
+			continue
+		}
+		dir := filepath.Join(root, p.Name())
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			continue
+		}
+		for _, e := range entries {
+			id, ok := strings.CutPrefix(e.Name(), stagingPrefix)
+			if !ok || !validID(id) {
+				continue
+			}
+			path := filepath.Join(dir, e.Name())
+			if info, err := os.Lstat(path); err == nil && info.Mode().IsRegular() {
+				_ = os.Remove(path)
+			}
+		}
+	}
 }
 
 // followStorageRedirect follows one Kaggle storage redirect with an uncredentialed, SSRF-checked
@@ -414,6 +563,10 @@ func (s *Service) upload(ctx context.Context, c *Client, op Operation, params ma
 	}
 	b, err := c.Call(ctx, op, params)
 	if err != nil {
+		// Only an upload slot was requested; a user cancel before the PUT stores nothing.
+		if cancelledByUser(ctx) {
+			return nil, context.Canceled
+		}
 		return nil, err
 	}
 	var response struct {
@@ -437,6 +590,9 @@ func (s *Service) upload(ctx context.Context, c *Client, op Operation, params ma
 	}
 	r.ContentLength = info.Size()
 	r.Header.Set("Content-Type", "application/octet-stream")
+	if cancelledByUser(ctx) {
+		return nil, context.Canceled
+	}
 	resp, err := h.Do(r)
 	if err != nil {
 		return nil, &APIError{Uncertain: true}
@@ -446,12 +602,17 @@ func (s *Service) upload(ctx context.Context, c *Client, op Operation, params ma
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return nil, &APIError{Status: resp.StatusCode, Uncertain: true}
 	}
+	// The bytes are at Kaggle: a late cancel must neither lose the receipt nor read as cancelled.
 	secretKey := "kaggle_upload_" + req.ID
 	if err = s.secrets.WriteSecret(secretKey, response.Token); err != nil {
-		return nil, errors.New("store Kaggle upload receipt in Vault failed")
+		err = errors.New("store Kaggle upload receipt in Vault failed")
+	} else {
+		_, err = s.Store.db.ExecContext(context.WithoutCancel(ctx), `INSERT INTO uploads(id,account,token) VALUES(?,?,?)`, req.ID, account, secretKey)
 	}
-	_, err = s.Store.db.ExecContext(ctx, `INSERT INTO uploads(id,account,token) VALUES(?,?,?)`, req.ID, account, secretKey)
 	if err != nil {
+		if cancelledByUser(ctx) {
+			return nil, &APIError{Uncertain: true}
+		}
 		return nil, err
 	}
 	result, _ := json.Marshal(map[string]any{"upload_ref": "upload:" + req.ID, "bytes": info.Size(), "file": req.File})

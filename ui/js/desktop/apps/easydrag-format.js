@@ -78,6 +78,7 @@
         medium: { dateStyle: 'medium', timeStyle: 'short' },
         seconds: { dateStyle: 'medium', timeStyle: 'medium' },
         day: { dateStyle: 'medium' },
+        short: { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' },
         time: { timeStyle: 'short' }
     };
 
@@ -86,12 +87,15 @@
         return isNaN(date.getTime()) ? null : date;
     }
 
-    // date formats a date or ISO text; style is medium (date and time, the default), seconds, day or time.
+    // date formats a date or ISO text; style is medium (date and time, the default), seconds, day, time or short
+    // (date and time without the year, which short adds for another year).
     // An invalid value gives ''.
     function date(value, style) {
         const d = toDate(value);
         if (!d) return '';
-        try { return intl('DateTimeFormat', locale(), DATE_STYLES[style] || DATE_STYLES.medium).format(d); } catch (err) { return d.toISOString(); }
+        let options = DATE_STYLES[style] || DATE_STYLES.medium;
+        if (style === 'short' && d.getFullYear() !== new Date().getFullYear()) options = Object.assign({ year: 'numeric' }, options);
+        try { return intl('DateTimeFormat', locale(), options).format(d); } catch (err) { return d.toISOString(); }
     }
 
     // relative: "in 3 hours", "vor 2 Tagen", for the nearest unit.

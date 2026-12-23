@@ -3,6 +3,8 @@ import { bindings, pipelines } from './gpu-pipelines.js';
 import { drawLists, meshCache } from './gpu-batches.js';
 import { mapTextures, targets } from './gpu-targets.js';
 import { smokeBudget } from './graphics.js';
+import { ultraRenderer } from './gpu-ultra.js';
+import { jitterSequence } from './gpu-post.js';
 
 import { comicGPU } from './comic.js';
 
@@ -67,7 +69,9 @@ export function reverseCameraDepth(matrix) {
 }
 
 const hudInverseOffset = 124 + 16 * 8;
-const frameFloats = hudInverseOffset + 16;
+// still, oldStill, look, ray, lens, glow, air, oldInverse, oldLook: see gpu-common.js.
+const traceOffset = hudInverseOffset + 16;
+const frameFloats = traceOffset + 16 * 3 + 4 * 4 + 16 * 2;
 function frameBuffers(device, layout) {
     const create = (size, usage) => device.createBuffer({ size, usage: usage | GPUBufferUsage.COPY_DST });
     const frame = create(frameFloats * 4, GPUBufferUsage.UNIFORM);
@@ -125,32 +129,65 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, adapter
     const upload = frameBuffers(device, pipes.frame);
     const frame = new Float32Array(frameFloats);
     const vp = new Matrix4(), inverse = new Matrix4(), previous = new Matrix4(), sunVP = new Matrix4();
+    const still = new Matrix4(), oldStill = new Matrix4(), turn = new Matrix4(), held = new Matrix4(),
+        lastInverse = new Matrix4(), lastTurn = new Matrix4();
+    const jitter = new Float32Array(2), lastJitter = new Float32Array(2);
     const last = new Vector3(), direction = new Vector3();
     let map, textures, buffer, groups, history = false, edits = 0, serial = 0, volumeCount = 0;
 
     // Bound the queue on high-refresh screens. Leave input, events and
     // motion sampling in the game loop until another frame can be submitted.
     let pending = 0, millis = 0, completed = 0, stalled, comic;
+    let bounceMode = 'full', hadBlast = false;
     let budget = smokeBudget();
-    function draw(scene, camera, overlay, hud, sun, lamp, mat, world, soot, post, time, quality, scale, started, illustrated, automatic) {
+    // The ray-traced path joins once its pipelines are ready and leaves for good
+    // after a failure. The classic path below stays complete on its own.
+    let kit = null, ultra = null, broken = false, traced = false, adapting = 0, lastClock = 0;
+    pipes.ultra?.then(value => { kit = value; });
+    function fail(reason) {
+        broken = true;
+        console.warn('Voxel Territory ray tracing stopped', reason);
+    }
+    // Shift the picture by a sub-pixel offset in clip space.
+    function shift(matrix, x, y) {
+        const m = matrix.elements;
+        for (let i = 0; i < 16; i += 4) {
+            m[i] += x * m[i + 3];
+            m[i + 1] += y * m[i + 3];
+        }
+        return matrix;
+    }
+    function draw(scene, camera, overlay, hud, sun, lamp, mat, world, soot, post, time,
+        quality, scale, started, illustrated, automatic, rays, requestedBounce = 'full') {
         if (error() || stalled) throw Error(error() || stalled);
         const w = canvas.width, h = canvas.height;
+        // The comic look flattens light into steps and keeps its own balance.
+        const rich = quality === 3 && rays && !!kit && !broken && !illustrated;
         if (map !== world) {
             budget = smokeBudget();
             textures?.dispose();
             map = world;
             textures = mapTextures(device, world.exposure.texture, post, soot, pipes);
             groups = null;
-        }
-        if (!buffer || buffer.w !== w || buffer.h !== h || buffer.quality !== quality) {
-            buffer?.dispose();
-            buffer = targets(device, w, h, quality, scale);
-            groups = null;
-        }
-        if (!groups) {
-            groups = textures.bind(buffer);
             history = false;
         }
+        if (rich) {
+            // Only one path keeps its targets.
+            buffer?.dispose();
+            buffer = groups = null;
+        } else {
+            ultra?.release();
+            if (!buffer || buffer.w !== w || buffer.h !== h || buffer.quality !== quality) {
+                buffer?.dispose();
+                buffer = targets(device, w, h, quality, scale);
+                groups = null;
+            }
+            if (!groups) {
+                groups = textures.bind(buffer);
+                history = false;
+            }
+        }
+        if (traced !== rich) history = false;
         textures.sync();
         camera.updateMatrixWorld();
         hud.updateMatrixWorld();
@@ -165,14 +202,22 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, adapter
         sunVP.multiplyMatrices(light.projectionMatrix, light.matrixWorldInverse);
         const resolution = quality === 3 ? 2048 : quality === 2 ? 1536 : 1024;
         for (const i of [12, 13]) sunVP.elements[i] = Math.round(sunVP.elements[i] * resolution * 0.5) * 2 / resolution;
-        const items = gather(scene, overlay, world, mat, vp, sunVP, eye, time);
+        const items = gather(scene, overlay, world, mat, vp, sunVP, eye, time, rich);
         const count = Math.min(16, items.lamps.length);
         // Frustum culling above needs the original Three.js convention.
-        reverseCameraDepth(vp).toArray(frame);
+        still.copy(reverseCameraDepth(vp));
+        jitter[0] = rich ? jitterSequence[(serial % (jitterSequence.length / 2)) * 2] : 0;
+        jitter[1] = rich ? jitterSequence[(serial % (jitterSequence.length / 2)) * 2 + 1] : 0;
+        const jx = 2 * jitter[0] / w, jy = -2 * jitter[1] / h;
+        if (rich) shift(vp, jx, jy);
+        vp.toArray(frame);
         inverse.copy(vp).invert().toArray(frame, 16);
+        held.copy(inverse);
         sunVP.toArray(frame, 32);
         previous.toArray(frame, 48);
-        reverseCameraDepth(inverse.multiplyMatrices(hud.projectionMatrix, hud.matrixWorldInverse)).toArray(frame, 64);
+        reverseCameraDepth(inverse.multiplyMatrices(hud.projectionMatrix, hud.matrixWorldInverse));
+        if (rich) shift(inverse, jx, jy);
+        inverse.toArray(frame, 64);
         inverse.invert().toArray(frame, hudInverseOffset);
         eye.toArray(frame, 80); frame[83] = time;
         last.toArray(frame, 84);
@@ -199,8 +244,53 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, adapter
             const intensity = source.intensity * (source.userData.blast ? 0.61 : 0.38);
             frame.set([source.color.r * intensity, source.color.g * intensity, source.color.b * intensity], k + 4);
         }
+        let reset = false;
+        if (rich) {
+            device.pushErrorScope('validation');
+            device.pushErrorScope('out-of-memory');
+            try {
+                ultra ??= ultraRenderer(device, kit);
+                // A cut only changes what rays find locally: keep the history.
+                reset = !(history && last.distanceToSquared(eye) < 6.25);
+                reset = ultra.resize(w, h) || reset;
+                frame[87] = +!reset;
+                ultra.rays.sync(scene, eye, items.lamps, world, time, overlay, camera);
+                traceFrame(scene, camera, sun, world, time, started);
+                // Refresh newly exposed surfaces on camera cuts, abrupt turns (>5 degrees)
+                // and the leading edge of a blast. Keep the budget during its tail.
+                const a = turn.elements, b = lastTurn.elements;
+                const sharpTurn = a[8] * b[8] + a[9] * b[9] + a[10] * b[10] < 0.9962;
+                const blast = !!items.lamps[0]?.userData.blast;
+                bounceMode = reset || sharpTurn || (blast && !hadBlast) ? 'full' : requestedBounce;
+                hadBlast = blast;
+            } catch (error) {
+                fail(error.message);
+                scopes();
+                return draw(...arguments);
+            }
+        }
         const shared = upload(frame, items);
         const encoder = device.createCommandEncoder();
+        if (rich) {
+            comic?.dispose();
+            comic = null;
+            const output = context.getCurrentTexture().createView();
+            try {
+                ultra.render(encoder, { shared, items, maps: textures, classic: pipes, draw: submitMeshes,
+                    side: serial & 1, screen: output, reset, bounce: bounceMode,
+                    leaded: scene.userData.leaded });
+            } catch (error) {
+                fail(error.message);
+                scopes();
+                return draw(...arguments);
+            }
+            device.queue.submit([encoder.finish()]);
+            scopes();
+            settle(started);
+            volumeCount = items.volumes.length;
+            finishFrame(true, world, eye);
+            return;
+        }
         function begin(attachments, z) {
             const pass = encoder.beginRenderPass({ colorAttachments: attachments, depthStencilAttachment: z });
             pass.setBindGroup(0, shared);
@@ -264,8 +354,16 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, adapter
         hands.end();
         comic?.finish(encoder, output);
         device.queue.submit([encoder.finish()]);
+        settle(started);
+        finishFrame(false, world, eye);
+    }
+    // Errors of the ray-traced frame stay in these scopes and never set the
+    // device fault: the next frame simply takes the classic path.
+    function scopes() {
+        for (let i = 0; i < 2; i++) device.popErrorScope().then(issue => { if (issue) fail(issue.message); }, () => {});
+    }
+    function settle(started) {
         pending++;
-        serial++;
         device.queue.onSubmittedWorkDone().then(() => {
             pending--;
             completed++;
@@ -274,21 +372,60 @@ export function nativeRenderer(canvas, { device, destroy, format, pipes, adapter
             pending--;
             stalled = reason?.message || 'WebGPU submission failed';
         });
-        history = quality >= 2;
+    }
+    function finishFrame(rich, world, eye) {
+        serial++;
+        traced = rich;
+        history = rich || buffer.quality >= 2;
         edits = world.cuts.length;
         previous.copy(vp);
+        oldStill.copy(still);
+        lastInverse.copy(held);
+        lastTurn.copy(turn);
+        lastJitter.set(jitter);
         last.copy(eye);
+    }
+    // The fields only the ray-traced shaders read.
+    function traceFrame(scene, camera, sun, world, time, now) {
+        const look = scene.userData.ultra;
+        const dt = lastClock ? Math.min(0.25, Math.max(0, (now - lastClock) / 1000)) : 0;
+        lastClock = now;
+        adapting = edits !== world.cuts.length && history ? 1 : Math.max(0, adapting - dt * 0.6);
+        let k = traceOffset;
+        still.toArray(frame, k); k += 16;
+        oldStill.toArray(frame, k); k += 16;
+        turn.extractRotation(camera.matrixWorld).toArray(frame, k); k += 16;
+        frame[k] = serial & 65535; frame[k + 1] = ultra.rays.lightCount; frame[k + 2] = adapting; frame[k + 3] = dt;
+        k += 4;
+        frame[k] = jitter[0]; frame[k + 1] = jitter[1]; frame[k + 2] = lastJitter[0]; frame[k + 3] = lastJitter[1];
+        k += 4;
+        const radiance = look?.sun ?? 2.5;
+        const [red, green, blue] = look?.light ?? [sun.color.r, sun.color.g, sun.color.b];
+        frame[k] = red * radiance; frame[k + 1] = green * radiance; frame[k + 2] = blue * radiance;
+        frame[k + 3] = look?.size ?? 0.01;
+        k += 4;
+        // Tunnel air counts as indoor dust in the froxels and would swallow the
+        // whole passage, so it is thinned as the eye goes below ground.
+        const buried = Math.min(1, Math.max(0, -camera.matrixWorld.elements[13] - 0.4));
+        frame[k] = look?.sky ?? 1; frame[k + 1] = (look?.fog ?? 1) * (1 - 0.88 * buried);
+        frame[k + 2] = look?.exposure ?? 0;
+        frame[k + 3] = look?.saturation ?? 1;
+        k += 4;
+        lastInverse.toArray(frame, k); k += 16;
+        lastTurn.toArray(frame, k);
     }
     return {
         draw,
         ready: () => pending < 2 || !!error() || !!stalled,
         frameMillis: () => millis,
-        status: () => ({ backend: 'WebGPU', adapter, traced: history, volumes: volumeCount,
+        traceable: () => !!kit && !broken,
+        status: () => ({ backend: 'WebGPU', adapter, traced: history, rays: traced, bounce: traced ? bounceMode : null, volumes: volumeCount,
             submissions: serial, completed, renderMs: Math.round(millis * 10) / 10 }),
         reset() { history = false; millis = 0; },
         dispose() {
             geometry.dispose();
             comic?.dispose();
+            ultra?.dispose();
             textures?.dispose();
             buffer?.dispose();
             context.unconfigure();

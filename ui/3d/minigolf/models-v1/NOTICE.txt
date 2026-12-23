@@ -45,6 +45,20 @@ Models
 - mars-dish.glb replaces prop-mars-dish
 - mars-mast.glb replaces prop-mars-mast
 - mars-rtg.glb replaces prop-mars-rtg
+- pirate-cannon.glb replaces prop-pirate-cannon
+- temple-totem.glb replaces prop-temple-totem
+- temple-idol.glb replaces prop-temple-idol
+- moon-rover.glb replaces prop-moon-rover
+- moon-boulder.glb replaces prop-moon-boulder
+- volcano-maple.glb replaces prop-volcano-maple
+
+Trophy
+
+- trophy.glb, the cup of the end-of-round view (not a kit prop, not listed in manifest.json):
+  a Tripo Studio text-to-3D model of the same account and terms, provenance in
+  assets/minigolf/models/trophy/generation.json. assets/minigolf/models/trophy.py rebuilds it from
+  the raw download: the outline of plinth, stem and bowl is measured on the model and turned anew,
+  handles and flag emblem are modelled along its shapes, the ball is made by the game.
 
 Terms
 

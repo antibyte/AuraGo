@@ -9,6 +9,7 @@ import (
 	"aurago/internal/security"
 	"aurago/internal/setup"
 	"aurago/internal/warnings"
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
@@ -20,8 +21,6 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
-	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -396,12 +395,15 @@ func handleSetupSave(s *Server) http.HandlerFunc {
 					if cols, colsErr := s.ShortTermMem.GetIndexedCollections(); colsErr == nil {
 						s.LongTermMem.RegisterCollections(cols)
 					}
-					toolGuidesDir := filepath.Join(newCfg.Directories.PromptsDir, "tools_manuals")
-					newVDB.IndexToolGuidesAsync(toolGuidesDir, false)
-					docDir := filepath.Join(filepath.Dir(newCfg.ConfigPath), "documentation")
-					if _, statErr := os.Stat(docDir); statErr == nil {
-						newVDB.IndexDirectoryAsync(docDir, "documentation", s.ShortTermMem, false)
-					}
+					promptsDir, configFile, stm := newCfg.Directories.PromptsDir, newCfg.ConfigPath, s.ShortTermMem
+					newVDB.IndexStartupSourcesAsync(promptsDir, configFile, stm)
+					// Skipped while the embedding check fails; repeated once it passes.
+					newVDB.OnRecovered(func() {
+						if recoveryErr := agent.RecoverMemoryPublications(context.Background(), newCfg, stm, newVDB); recoveryErr != nil {
+							s.Logger.Warn("[Setup] Memory publication recovery remains pending", "error", recoveryErr)
+						}
+						newVDB.IndexStartupSourcesAsync(promptsDir, configFile, stm)
+					})
 					warnings.WatchVectorDBRecovery(s.WarningsRegistry, newCfg, newVDB, s.Logger)
 					s.Logger.Info("[Setup] VectorDB re-initialized with embedding provider",
 						"provider", newCfg.Embeddings.Provider)

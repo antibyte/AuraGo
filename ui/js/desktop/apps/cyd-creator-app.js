@@ -63,7 +63,7 @@
         inst.domId = suffix => 'cydc-' + String(windowId).replace(/[^A-Za-z0-9_-]/g, '_') + '-' + suffix;
         inst.isLocked = () => !!(inst.project && inst.project.locked_by_job);
         inst.layout = () => ({ version: inst.layoutVersion, project: inst.layoutStore ? inst.layoutStore.get() : inst.layoutSnapshot });
-        window.AuraDesktopEmail?.attach(windowId, () => host.querySelector('[data-cc-action="export"]')?.parentElement || host.querySelector('.cydc-toolbar'), () => ({
+        inst.emailBinding = window.AuraDesktopEmail?.attach(windowId, () => (inst.view ? P.toolbar.mailSlot(inst.view) : null), () => ({
             key:inst.disposed?null:inst.projectId,disabled:inst.disposed||!inst.projectId,subject:inst.project?.name,formats:['zip'],
             createFiles:async(_format,signal)=>{
                 if(!(await inst.flushAll()))return false;
@@ -101,6 +101,8 @@
         inst.refreshProject = () => refreshProject(inst);
         inst.reloadProject = () => reloadProject(inst);
         inst.renderToolchain = el => renderToolchain(inst, el);
+        inst.startBuild = () => startBuild(inst);
+        inst.buildGate = () => (inst.view ? { disabled: !!inst.view.buildBtn.disabled, title: inst.view.buildBtn.title || '' } : { disabled: true, title: '' });
         inst.uploadAsset = file => uploadAsset(inst, file);
         inst.iconCatalog = () => P.api.icons();
         inst.importIcon = selection => uploadAsset(inst, null, selection);
@@ -122,40 +124,25 @@
         return !inst.disposed && seq === inst.projectSeq;
     }
 
-    // problemDetail shows details.problem of CYD_DISABLED (a generic reason, no paths or secrets).
-    function problemDetail(err) {
-        const problem = err && err.details && typeof err.details.problem === 'string' ? err.details.problem : '';
-        return problem ? P.util.el('code', { class: 'cydc-banner-detail', text: problem }) : null;
-    }
-
     // ── start and states ────────────────────────────────────────────────────
 
-    function stateCard(inst, titleKey, text, actions, detail) {
-        const { el } = P.util;
-        return el('div', { class: 'cydc-state-card', dataset: { ccState: titleKey } },
-            el('h2', { text: inst.t(titleKey) }),
-            el('p', { text }),
-            detail || null,
-            actions ? el('div', { class: 'cydc-state-actions' }, actions) : null);
-    }
-
     async function start(inst) {
-        const { el } = P.util;
-        inst.root.replaceChildren(el('div', { class: 'cydc-loading', role: 'status', text: inst.t('cyd_creator.app.loading') }));
+        inst.root.replaceChildren(P.toolbar.loading(inst));
         try {
             inst.caps = await P.api.capabilities();
         } catch (err) {
             if (inst.disposed) return;
             const disabled = err && (err.code === 'CYD_DISABLED' || err.status === 404);
-            const retry = el('button', { type: 'button', class: 'cydc-btn cydc-btn--primary', dataset: { ccAction: 'retry' }, text: inst.t('cyd_creator.app.retry'), onClick: () => start(inst) });
-            inst.root.replaceChildren(stateCard(inst, disabled ? 'cyd_creator.app.disabled_title' : 'cyd_creator.app.error_title',
-                disabled ? inst.t('cyd_creator.error.CYD_DISABLED') : P.errors.message(inst.t, err), retry, problemDetail(err)));
+            inst.root.replaceChildren(P.toolbar.stateCard(inst, {
+                titleKey: disabled ? 'cyd_creator.app.disabled_title' : 'cyd_creator.app.error_title', icon: disabled ? 'unplug' : 'alert',
+                text: disabled ? inst.t('cyd_creator.error.CYD_DISABLED') : P.errors.message(inst.t, err),
+                detail: P.toolbar.problemDetail(err), retry: () => start(inst)
+            }));
             return;
         }
         if (inst.disposed) return;
         if (inst.caps.enabled === false) {
-            inst.root.replaceChildren(stateCard(inst, 'cyd_creator.app.disabled_title', inst.t('cyd_creator.error.CYD_DISABLED'),
-                el('button', { type: 'button', class: 'cydc-btn cydc-btn--primary', dataset: { ccAction: 'retry' }, text: inst.t('cyd_creator.app.retry'), onClick: () => start(inst) })));
+            inst.root.replaceChildren(P.toolbar.stateCard(inst, { titleKey: 'cyd_creator.app.disabled_title', icon: 'unplug', text: inst.t('cyd_creator.error.CYD_DISABLED'), retry: () => start(inst) }));
             return;
         }
         inst.readonly = !!(inst.ctxReadonly || inst.caps.readonly);
@@ -209,30 +196,7 @@
     }
 
     function renderToolchain(inst, container) {
-        const { el } = P.util;
-        const t = inst.t;
-        const tc = toolchain(inst);
-        if (!container) return;
-        if (tc.docker_available && tc.present) { container.replaceChildren(); container.hidden = true; return; }
-        container.hidden = false;
-        if (!tc.docker_available) {
-            container.replaceChildren(el('div', { class: 'cydc-banner cydc-banner--danger', role: 'status', dataset: { ccToolchainState: 'docker' } },
-                el('strong', { text: t('cyd_creator.error.CYD_DOCKER_UNAVAILABLE') }), el('span', { text: t('cyd_creator.app.docker_help') })));
-            return;
-        }
-        if (tc.pulling) {
-            const percent = Math.round(P.util.clamp(tc.progress, 0, 1) * 100);
-            container.replaceChildren(el('div', { class: 'cydc-banner', role: 'status', dataset: { ccToolchainState: 'pulling' } },
-                el('span', { text: t('cyd_creator.app.toolchain_pulling', { percent }) }),
-                el('progress', { class: 'cydc-progress', max: '100', value: String(percent), 'aria-label': t('cyd_creator.app.toolchain_pulling', { percent }) })));
-            return;
-        }
-        const pull = el('button', { type: 'button', class: 'cydc-btn cydc-btn--primary', dataset: { ccAction: 'pull-toolchain' }, disabled: inst.readonly, text: t(tc.error ? 'cyd_creator.app.toolchain_retry' : 'cyd_creator.app.toolchain_pull') });
-        pull.addEventListener('click', () => pullToolchain(inst));
-        container.replaceChildren(el('div', { class: 'cydc-banner ' + (tc.error ? 'cydc-banner--danger' : 'cydc-banner--warn'), role: 'status', dataset: { ccToolchainState: tc.error ? 'error' : 'missing' } },
-            el('span', { text: tc.error ? t('cyd_creator.error.CYD_IMAGE_PULL_FAILED') : t('cyd_creator.app.toolchain_missing') }),
-            tc.error ? el('code', { class: 'cydc-banner-detail', text: String(tc.error) }) : null,
-            pull));
+        P.toolbar.toolchain(inst, container, toolchain(inst), () => pullToolchain(inst));
     }
 
     async function pullToolchain(inst) {
@@ -270,38 +234,24 @@
 
     // ── project view ────────────────────────────────────────────────────────
 
+    function panelTab(inst, dataset, icon, key, extra) {
+        const id = dataset.ccPanel;
+        const { el } = P.util;
+        return el('button', { type: 'button', role: 'tab', class: 'cydc-panel-tab', id: inst.domId('tab-' + id), 'aria-controls': inst.domId('panel-' + id), dataset },
+            P.ui.icon(icon), el('span', { text: inst.t(key) }), extra || null);
+    }
+
     function buildView(inst) {
         const { el } = P.util;
         const t = inst.t;
-        const btn = (action, label, extra) => el('button', Object.assign({ type: 'button', class: 'cydc-btn', dataset: { ccAction: action }, text: label }, extra || {}));
-        const v = {};
-        v.homeBtn = el('button', { type: 'button', class: 'cydc-icon-btn', dataset: { ccAction: 'home' }, 'aria-label': t('cyd_creator.toolbar.home'), title: t('cyd_creator.toolbar.home'), text: '‹' });
-        v.title = el('span', { class: 'cydc-project-title', dataset: { ccProjectTitle: '' } });
-        v.boardChip = el('span', { class: 'cydc-board-chip' });
-        // extra replaces the default class: the segment buttons keep the button frame and add .cydc-seg.
-        v.modeDesign = btn('mode-design', t('cyd_creator.toolbar.design'), { class: 'cydc-btn cydc-seg', 'aria-pressed': 'true' });
-        v.modeCode = btn('mode-code', t('cyd_creator.toolbar.code'), { class: 'cydc-btn cydc-seg', 'aria-pressed': 'false' });
-        v.saveChip = el('span', { class: 'cydc-pill', role: 'status', dataset: { ccSaveState: '' } });
-        v.streamChip = el('span', { class: 'cydc-pill', dataset: { ccStreamState: '' }, hidden: true, text: t('cyd_creator.app.reconnecting') });
-        v.readonlyChip = el('span', { class: 'cydc-pill', dataset: { tone: 'warning' }, hidden: true, text: t('cyd_creator.app.readonly') });
-        v.buildBtn = btn('build', t('cyd_creator.toolbar.build'), { class: 'cydc-btn cydc-btn--primary' });
-        v.flashBtn = btn('flash', t('cyd_creator.toolbar.flash'));
-        v.otaBtn = btn('ota', t('cyd_creator.toolbar.ota'));
-        v.exportBtn = btn('export', t('cyd_creator.toolbar.export'));
-        v.revisionsBtn = btn('revisions', t('cyd_creator.toolbar.revisions'), { class: 'cydc-btn cydc-btn--ghost' });
-        v.toolbar = el('header', { class: 'cydc-toolbar', role: 'toolbar', 'aria-label': t('cyd_creator.toolbar.label') },
-            v.homeBtn,
-            el('div', { class: 'cydc-toolbar-project' }, v.title, v.boardChip),
-            el('div', { class: 'cydc-segmented', role: 'group', 'aria-label': t('cyd_creator.toolbar.mode') }, v.modeDesign, v.modeCode),
-            el('span', { class: 'cydc-dock-spacer' }),
-            v.readonlyChip, v.streamChip, v.saveChip,
-            v.revisionsBtn, v.exportBtn, v.otaBtn, v.flashBtn, v.buildBtn);
+        const v = P.toolbar.build(inst);
         v.lockBanner = el('div', { class: 'cydc-banner cydc-banner--lock', role: 'status', dataset: { ccLock: '' }, hidden: true },
-            el('span', { class: 'cydc-spinner', 'aria-hidden': 'true' }), el('span', { text: t('cyd_creator.app.locked_banner') }));
+            el('span', { class: 'cydc-spinner', 'aria-hidden': 'true' }), el('span', { class: 'cydc-banner-text', text: t('cyd_creator.app.locked_banner') }));
+        v.lockBanner.title = t('cyd_creator.app.locked_banner');
         // A project fenced after an interrupted publication refuses every change until it is resolved.
         // renderToolbar inserts the sentence when the banner appears, so screen readers announce it.
         v.reviewText = el('span', { class: 'cydc-banner-text' });
-        v.reviewBanner = el('div', { class: 'cydc-banner cydc-banner--danger', role: 'alert', dataset: { ccPublishReview: '' }, hidden: true }, v.reviewText);
+        v.reviewBanner = el('div', { class: 'cydc-banner cydc-banner--danger', role: 'alert', dataset: { ccPublishReview: '' }, hidden: true }, v.reviewText, P.ui.icon('error'));
         // The event stream stopped for good (see probeStream): its reason and a Retry button.
         v.streamBanner = el('div', { class: 'cydc-banner cydc-banner--danger', role: 'alert', dataset: { ccStreamStopped: '' }, hidden: true });
         v.toolchainSlot = el('div', { class: 'cydc-toolchain-slot', dataset: { ccToolchain: '' } });
@@ -310,19 +260,17 @@
         v.left = el('aside', { class: 'cydc-left', 'aria-label': t('cyd_creator.app.left_label') }, v.screensHost, v.paletteHost);
         v.canvasHost = el('div', { class: 'cydc-center-design', dataset: { ccCanvasHost: '' } });
         v.codeHost = el('div', { class: 'cydc-center-code', hidden: true });
-        v.center = el('main', { class: 'cydc-center' }, v.canvasHost, v.codeHost);
-        v.tabProps = el('button', { type: 'button', role: 'tab', class: 'cydc-panel-tab', id: inst.domId('tab-properties'), 'aria-controls': inst.domId('panel-properties'), dataset: { ccPanel: 'properties' } },
-            el('span', { text: t('cyd_creator.app.panel_properties') }));
+        v.center = el('main', { class: 'cydc-center' }, v.lockBanner, v.canvasHost, v.codeHost);
+        v.tabProps = panelTab(inst, { ccPanel: 'properties' }, 'sliders', 'cyd_creator.app.panel_properties');
         v.agentDot = el('span', { class: 'cydc-dot', hidden: true, 'aria-label': t('cyd_creator.agent.running'), dataset: { ccAgentDot: '' } });
-        v.tabAgent = el('button', { type: 'button', role: 'tab', class: 'cydc-panel-tab', id: inst.domId('tab-agent'), 'aria-controls': inst.domId('panel-agent'), dataset: { ccPanel: 'agent' } },
-            el('span', { text: t('cyd_creator.app.panel_agent') }), v.agentDot);
+        v.tabAgent = panelTab(inst, { ccPanel: 'agent' }, 'sparkles', 'cyd_creator.app.panel_agent', v.agentDot);
         v.inspectorHost = el('div', { class: 'cydc-panel', role: 'tabpanel', id: inst.domId('panel-properties'), 'aria-labelledby': inst.domId('tab-properties'), dataset: { ccInspectorHost: '' } });
         v.agentHost = el('div', { class: 'cydc-panel', role: 'tabpanel', id: inst.domId('panel-agent'), 'aria-labelledby': inst.domId('tab-agent'), hidden: true, dataset: { ccAgentHost: '' } });
         v.right = el('aside', { class: 'cydc-right' },
             el('div', { class: 'cydc-panel-tabs', role: 'tablist', 'aria-label': t('cyd_creator.app.right_label') }, v.tabProps, v.tabAgent),
             v.inspectorHost, v.agentHost);
         v.workbench = el('div', { class: 'cydc-workbench' }, v.left, v.center, v.right);
-        v.root = el('div', { class: 'cydc-project' }, v.toolbar, v.lockBanner, v.reviewBanner, v.streamBanner, v.toolchainSlot, v.workbench);
+        v.root = el('div', { class: 'cydc-project' }, v.toolbar, v.reviewBanner, v.streamBanner, v.toolchainSlot, v.workbench);
         return v;
     }
 
@@ -333,6 +281,7 @@
     function wireView(inst) {
         const v = inst.view;
         const b = inst.projectBag;
+        P.toolbar.wire(inst, v, b);
         b.on(v.homeBtn, 'click', async () => {
             if (!(await leaveProject(inst))) return;
             showHome(inst);
@@ -361,24 +310,21 @@
         if (!v) return;
         const t = inst.t;
         const project = inst.project || {};
-        v.title.textContent = project.name || '';
-        const board = ((inst.caps && inst.caps.boards) || []).find(x => x.id === project.board);
-        v.boardChip.textContent = board ? board.label : (project.board || '');
-        v.boardChip.title = board ? t.or('cyd_creator.board.status_' + board.status, board.status) : '';
-        v.flashBtn.hidden = !(P.flasher && typeof P.flasher.open === 'function');
-        v.otaBtn.hidden = !(P.devices && typeof P.devices.open === 'function');
-        v.exportBtn.hidden = !(P.transfer && typeof P.transfer.exportProject === 'function');
         const running = inst.dock && inst.dock.builds.list().some(build => ACTIVE_BUILD.has(build.status));
-        const blocker = buildBlocker(inst);
-        v.buildBtn.disabled = !!blocker || !!running;
-        v.buildBtn.title = blocker ? t(blocker) : (running ? t('cyd_creator.build.status_running') : t('cyd_creator.toolbar.build_hint'));
-        v.readonlyChip.hidden = !inst.readonly;
+        // An action shows only when the module behind it is loaded.
+        const can = {
+            flash: !!(P.flasher && typeof P.flasher.open === 'function'),
+            ota: !!(P.devices && typeof P.devices.open === 'function'),
+            export: !!(P.transfer && typeof P.transfer.exportProject === 'function')
+        };
+        P.toolbar.render(inst, v, { blocker: buildBlocker(inst), running: !!running, can });
         v.lockBanner.hidden = !inst.isLocked();
         v.reviewBanner.hidden = !project.publish_review;
         const reviewText = project.publish_review ? t('cyd_creator.error.publication_review') : '';
         if (v.reviewText.textContent !== reviewText) v.reviewText.textContent = reviewText;
         inst.root.classList.toggle('is-locked', inst.isLocked());
         inst.root.classList.toggle('is-readonly', !!inst.readonly);
+        inst.bus.emit('build:gate', inst.buildGate());
     }
 
     function renderSaveState(inst) {
@@ -387,12 +333,9 @@
         const saver = inst.layoutSaver;
         const layoutState = saver ? saver.state() : 'saved';
         const worst = SAVE_RANK[Math.max(SAVE_RANK.indexOf(layoutState), SAVE_RANK.indexOf(inst.codeState))] || 'saved';
-        v.saveChip.textContent = inst.t('cyd_creator.code.state_' + worst);
-        v.saveChip.dataset.state = worst;
-        v.saveChip.hidden = !!inst.readonly;
         // The reason of a failed or offline layout save (e.g. the publication fence) is the tooltip.
         const err = (worst === 'failed' || worst === 'offline') && layoutState === worst ? saver.error() : null;
-        v.saveChip.title = err ? P.errors.message(inst.t, err) : '';
+        P.toolbar.renderSave(inst, v, worst, err ? P.errors.message(inst.t, err) : '');
     }
 
     function setMode(inst, mode) {
@@ -424,6 +367,7 @@
         v.tabAgent.tabIndex = agent ? 0 : -1;
         v.inspectorHost.hidden = agent;
         v.agentHost.hidden = !agent;
+        if (v.panes) v.panes.show(inst.panel);
     }
 
     function setPanelBadge(inst, id, on) {
@@ -590,7 +534,7 @@
         teardownProject(inst);
         const seq = inst.projectSeq;
         if (inst.home) { inst.home.dispose(); inst.home = null; }
-        inst.root.replaceChildren(P.util.el('div', { class: 'cydc-loading', role: 'status', text: t('cyd_creator.app.loading') }));
+        inst.root.replaceChildren(P.toolbar.loading(inst));
         let summary;
         let layout;
         try {
@@ -632,6 +576,8 @@
             inst.view.inspectorHost.appendChild(placeholder(inst, 'cyd_creator.app.properties_missing'));
         }
         inst.root.classList.toggle('no-designer', !inst.designer);
+        inst.view.panes = P.panes.create(inst, inst.view);
+        inst.view.workbench.appendChild(inst.view.panes.el);
         wireView(inst);
         wireProjectEvents(inst);
         emitIssues(inst, inst.layoutIssues);
@@ -897,8 +843,10 @@
         if (!v) return;
         const { el } = P.util;
         v.streamChip.hidden = true;
-        const retry = el('button', { type: 'button', class: 'cydc-btn cydc-btn--small', dataset: { ccAction: 'reconnect' }, text: inst.t('cyd_creator.app.retry'), onClick: () => reconnectStream(inst) });
-        v.streamBanner.replaceChildren(...[el('span', { class: 'cydc-banner-text', text: P.errors.message(inst.t, err) }), problemDetail(err), retry].filter(Boolean));
+        const retry = P.ui.button({ label: inst.t('cyd_creator.app.retry'), icon: 'reset', small: true, dataset: { ccAction: 'reconnect' } });
+        retry.addEventListener('click', () => reconnectStream(inst));
+        v.streamBanner.replaceChildren(...[el('span', { class: 'cydc-banner-text', text: P.errors.message(inst.t, err) }), P.toolbar.problemDetail(err),
+            el('div', { class: 'cydc-banner-actions' }, retry), P.ui.icon('unplug')].filter(Boolean));
         v.streamBanner.hidden = false;
     }
 
@@ -942,6 +890,8 @@
         setMode(inst, 'design');
         // The designer of plan 4b listens for designer:reveal on the bus (no direct call, so it reveals once).
         inst.bus.emit('designer:reveal', spec || {});
+        // On a narrow window the sheet shows the properties of the revealed widget.
+        if (inst.view && inst.view.compact) showPanel(inst, 'properties');
     }
 
     // ── public API ──────────────────────────────────────────────────────────

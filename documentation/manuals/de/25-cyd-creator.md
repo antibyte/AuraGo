@@ -58,26 +58,36 @@ Technische Details für Admins (Konfiguration, Docker, OTA-Protokoll, Fehlercode
 ## Die erste App
 
 1. Öffne **CYD Creator** auf dem Desktop (Startmenü → Entwicklung). Das Fenster öffnet sich maximiert.
-2. Wähle **Mit dem Agenten beschreiben** oder **Im Designer starten**. Im Dialog wählst du Name, Board, Theme,
-   Ausrichtung und Gerätesprache (die Sprache der Texte, die das Gerät selbst zeigt, etwa bei der
-   WLAN-Einrichtung).
+2. Die Startseite zeigt deine Projekte als Karten und bietet **Mit dem Agenten beschreiben**, **Im Designer starten**
+   und **ZIP importieren** an. Ab fünf Projekten erscheint ein Suchfeld. Wähle eine der ersten beiden Möglichkeiten.
+   Im Dialog wählst du Name, Board, Theme, Ausrichtung und Gerätesprache (die Sprache der Texte, die das Gerät selbst
+   zeigt, etwa bei der WLAN-Einrichtung). Der Dialog zeigt eine Live-Vorschau des Bildschirms deines Boards, und
+   Enter im Namensfeld legt die App an.
 3. **Mit dem Agenten:** Beschreibe die App, zum Beispiel „Wetteranzeige für Berlin mit Temperatur, Luftfeuchte und
    einer Seite mit der Vorhersage“, und klicke **Erstellen und planen**. Der Agent zeigt zuerst einen Plan
    (Bildschirme, Widgets, Datenquellen, Bibliotheken, WLAN). Gebaut wird erst, wenn du **Bauen lassen** klickst;
    mit **Plan ändern** beschreibst du, was anders werden soll. Danach legt der Agent Bildschirme und Widgets an,
    schreibt den Code und kompiliert. Fehler beim Kompilieren repariert er selbst (ab Werk bis zu drei Runden).
-4. **Im Designer:** Ziehe Widgets aus der Liste **Widgets** auf den Bildschirm, verschiebe sie und ändere ihre
-   Größe an den Griffen. Rechts unter **Eigenschaften** stellst du Text, Werte, Farben und Ereignisse ein. Für ein
-   Ereignis wählst du eine eingebaute Aktion (**Bildschirm öffnen**, **Zurück**, **WLAN-Einrichtung öffnen**) oder
-   **Eigene Logik (Agent)** und schreibst in Klartext, was passieren soll. **Code aus dem Layout erzeugen** im
-   Agent-Bereich lässt den Agenten diese Logik schreiben. Ist nichts ausgewählt, zeigt **Eigenschaften** die
-   Projekteinstellungen: Theme, Ausrichtung, WLAN, AuraGo-Verbindung, Bibliotheken, Hintergrundbeleuchtung,
-   Statusleiste und Zeitzone.
-5. **Bauen** kompiliert die App. Den Fortschritt siehst du unten im **Build-Log**, Fehler und Warnungen unter
-   **Probleme**. Ein Klick auf ein Problem zeigt das Widget im Designer oder öffnet die Datei an der Zeile.
-6. Stecke das Board an und klicke **Flashen**, dann **Verbinden und flashen**. Wähle den Port im Browser-Dialog.
-   Reagiert das Board nicht, halte beim Verbinden die BOOT-Taste gedrückt. Danach öffnet sich der serielle Monitor
-   (abschaltbar im Dialog).
+4. **Im Designer:** Links steht die Spalte mit den **Bildschirmen** (der Startbildschirm ist markiert), den
+   **Bildschirmeinstellungen** und den **Ebenen** des gewählten Bildschirms, darunter die Liste **Widgets**. Ziehe ein
+   Widget aus der Liste auf das Board in der Mitte, oder wähle es in der Liste aus und drücke Enter, um es in der Mitte
+   einzufügen. Verschiebe und vergrößere es an den Griffen. Die Leiste über dem Board richtet die Auswahl aus, verteilt,
+   ordnet an, dupliziert, sperrt, blendet aus oder löscht sie. Der Reiter **Eigenschaften** rechts stellt Text, Werte,
+   Farben und Ereignisse ein. Für ein Ereignis wählst du eine eingebaute Aktion (**Bildschirm öffnen**, **Zurück**,
+   **WLAN-Einrichtung öffnen**) oder **Eigene Logik (Agent)** und schreibst in Klartext, was passieren soll. Ist nichts
+   ausgewählt, zeigt **Eigenschaften** die Projekteinstellungen in den Abschnitten Projekt, Theme, Anzeige (Board,
+   Ausrichtung, Hintergrundbeleuchtung), Verbindung (WLAN, AuraGo-Verbindung, Uhr in der Statusleiste), Sprache und
+   Zeit (Gerätesprache, Zeitzone) und Bibliotheken. **Code erzeugen** im Agent-Bereich lässt den Agenten die Logik für
+   die Ereignisse schreiben.
+5. **Bauen** kompiliert die App. Den Fortschritt siehst du im Reiter **Build-Log** des Bereichs unten, Fehler und
+   Warnungen unter **Probleme**. Im Designer und in schmalen Fenstern ist der Bereich zuerst eingeklappt; zieh an seinem
+   Griff oder nutze den Umschalter, um ihn zu öffnen. Ein Klick auf ein Problem zeigt das Widget im Designer oder öffnet
+   die Datei an der Zeile.
+6. Stecke das Board an und klicke **Flashen**. Prüfe im Dialog den **Build** (der neueste erfolgreiche ist vorausgewählt)
+   und die Installationsart (siehe unten), dann klicke **Verbinden und flashen** und wähle den Port im Browser-Dialog.
+   Reagiert das Board nicht, halte beim Verbinden die BOOT-Taste gedrückt. Der Dialog markiert jeden Schritt, sobald er
+   läuft: Vorbereiten, Verbinden, Schreiben, Prüfen und Neustart. Danach öffnet sich der serielle Monitor von selbst
+   (abschaltbar mit „Danach den seriellen Monitor öffnen“); **Monitor öffnen** holt ihn zurück.
 
 ## Flashen: Einstellungen behalten oder vollständig installieren
 
@@ -91,13 +101,17 @@ Der Flash-Dialog fragt nach der **Installationsart**:
   Projekt geflasht hat (gleiche MAC-Adresse, gleicher Chip, gleiches Board-Profil, unveränderte Partitionstabelle).
   Sonst installiert es vollständig. Ein anderer Browser oder ein anderes Projekt zählt als neues Board.
 
+Nach einem Fehler bietet der Dialog **Erneut versuchen** und **Optionen ändern** an. Nach einem Erfolg bietet er
+**Erneut flashen** an. Ohne Web Serial sagt der Dialog, warum, und bietet **Image herunterladen** an.
+
 Der Dialog flasht mit 921600 Baud und fällt bei Problemen auf 460800 und 115200 zurück. Er prüft das Image vor dem
 Schreiben (SHA-256) und danach (MD5 vom Board).
 
 ## Der serielle Monitor
 
-Der Tab **Monitor** unten zeigt die serielle Ausgabe des Boards (Baudrate ab Werk 115200). Du kannst
-**Pausieren**, **Leeren**, **Zeilen filtern** und **Zeitstempel** einblenden. **Board neu starten** setzt das Board
+Der Reiter **Monitor** im Bereich unten zeigt die serielle Ausgabe des Boards (Baudrate ab Werk 115200). Du kannst
+die Verbindung **Verbinden** und **Trennen**, die Ausgabe **Pausieren** und **Fortsetzen**, sie **Leeren**, **Zeilen
+filtern** und **Zeitstempel** einblenden. **Board neu starten** setzt das Board
 über die USB-Leitungen zurück. Bei einem Absturz erscheint neben der `Backtrace:`-Zeile **Dekodieren**: AuraGo
 übersetzt die Adressen mit dem Build, den dieser Browser zuletzt geflasht hat, in Dateien und Zeilen. **Log
 anhängen** gibt bis zu 16 KiB der markierten oder sichtbaren Zeilen an den Agenten weiter. Während eines Flash-Vorgangs pausiert der Monitor.
@@ -161,7 +175,7 @@ Wähle ein Bild oder eine Schaltfläche und öffne im Inspector die
 **Icon-Bibliothek**. Sie enthält 110 Motive in vier Stilen, jeweils farbig oder
 monochrom sowie statisch oder animiert: insgesamt 1.760 Varianten. Suche nach
 einem Namen, filtere nach Kategorie und wähle 24, 32, 48 oder 64 Pixel als
-Bildauflösung. Die Darstellungsgröße von Bild-Widgets änderst Du über den Rahmen
+Bildauflösung. Die Darstellungsgröße von Bild-Widgets änderst du über den Rahmen
 im Designer oder über Breite/Höhe im Inspector; die Proportionen bleiben erhalten.
 Ein anderes Icon oder eine andere Auflösung verändert den Rahmen nicht.
 Icons auf Schaltflächen verwenden die gewählte Quellgröße. Die
@@ -179,7 +193,7 @@ Nur ausgewählte Varianten werden übernommen. Wiederverwendete Bilder und
 Frames belegen ihren Bildspeicher einmal. Reicht das Budget nicht, wähle eine
 kleinere Größe oder ein Standbild. PSRAM erhöht das Flash-Bildbudget nicht.
 Animationen lassen sich ausschalten; bei aktivierter Systemeinstellung
-„Bewegung reduzieren“ zeigt der Designer Standbilder. Stilwechsel und
+„Bewegung reduzieren“ zeigen animierte Icons ihr erstes Bild. Stilwechsel und
 Einfügen lassen sich rückgängig machen. ZIP-Exporte enthalten auch Masken,
 Animationsframes und ihre Einstellungen. Die Bibliothek benötigt keinen
 Bildgenerierungsdienst.
@@ -213,6 +227,10 @@ Archiv werden ignoriert und neu erzeugt. CYD Creator lehnt ein Archiv ab, wenn
 - **Automatisch gespeichert.** Designer und Code-Editor speichern eine Sekunde nach der letzten Änderung. Wurde das
   Projekt woanders geändert, fragt CYD Creator, ob du weiterbearbeiten, den gespeicherten Stand laden oder
   überschreiben willst.
+- **Schmale Fenster.** Unter 620 px verschiebt die Werkzeugleiste seltener genutzte Aktionen unter **Weitere Aktionen**,
+  und die Seitenbereiche werden zu einer Leiste mit Reitern: Bildschirme, Widgets, Eigenschaften und Agent im Designer,
+  Dateien und Agent im Code.
+- **Agent-Bereich.** Die Beispiele füllen nur das Eingabefeld und senden nichts. Strg+Enter sendet deine Nachricht.
 - **Während der Agent arbeitet,** sind Layout und Code gesperrt. Du kannst zusehen und mit **Job abbrechen**
   aufhören. Das Projekt bleibt dann, wie es vor dem Job war; was der Agent bis dahin gemacht hat, bleibt als
   Entwurf, den du **Fortsetzen** oder **Entwurf verwerfen** kannst. Es läuft immer nur ein Agenten-Job zur selben

@@ -18,7 +18,7 @@
         let cur = null, gone = false, expanded = false;
         const frame = E.prim.frame({ title: '', icon: 'bulb' });
         const close = el('button', { class: 'hd-sheet-close', type: 'button', 'aria-label': t('homedash.moreinfo.close') }, E.icons.icon('close'));
-        const dialog = el('div', { class: 'hd-sheet hd-widget', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': frame.titleId, 'data-kind': 'moreinfo', 'data-hd-family': family, 'data-hd-type': 'light' }, [frame.el, close]);
+        const dialog = el('div', { class: 'hd-sheet hd-widget', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': frame.titleId, 'data-kind': 'moreinfo', ...E.themes.attrs(family), 'data-hd-type': 'light' }, [frame.el, close]);
         life.on(close, 'click', () => { if (o.onClose) o.onClose(); });
         const body = el('div', { class: 'hd-mi' }); frame.body.appendChild(body);
         const popRoot = () => o.popoverRoot || dialog.parentNode;

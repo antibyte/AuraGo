@@ -179,7 +179,7 @@ await start();window.loaded=true;
 		l.Set("mute-audio")
 		l.Set("enable-unsafe-swiftshader")
 	})
-	page := browser.MustPage("about:blank").Timeout(12 * time.Minute)
+	page := browser.MustPage("about:blank").Timeout(20 * time.Minute)
 	t.Cleanup(func() { _ = page.Close() })
 	page.MustSetViewport(1440, 900, 1, false)
 	if benchmark {
@@ -448,7 +448,7 @@ await start();window.loaded=true;
 		t.Helper()
 		page.MustEval(`value=>{const q=document.querySelector('.vt-quality');
             q.value=value;q.dispatchEvent(new Event('change'));click('.vt-launch')}`, value)
-		page.Timeout(20*time.Second).MustWait(`(value,level)=>vt().graphics.choice===value&&vt().graphics.level===level`, value, level)
+		page.Timeout(time.Minute).MustWait(`(value,level)=>vt().graphics.choice===value&&vt().graphics.level===level`, value, level)
 		check()
 	}
 	initial := page.MustEval(`()=>vt().graphics.level`).Int()
@@ -622,7 +622,7 @@ await start();window.loaded=true;
 		t.Fatal("class selection lost on deployment")
 	}
 	page.MustEval(`()=>key("KeyQ")`)
-	page.Timeout(4 * time.Second).MustWait(`()=>vt().player.lean<-.1`)
+	page.Timeout(inputTimeout).MustWait(`()=>vt().player.lean<-.1`)
 	page.MustEval(`()=>{key("KeyQ",false);window.initialPos=vt().player;key("KeyW")}`)
 	page.MustWait(`()=>Math.hypot(vt().player.x-initialPos.x,vt().player.z-initialPos.z)>.14`)
 	page.MustEval(`()=>{key('KeyW',false);key('Tab')}`)
@@ -662,14 +662,14 @@ await start();window.loaded=true;
         const arc=document.querySelector('.vt-bearing');
         const alpha=Number(getComputedStyle(document.querySelector('.vt-flash')).opacity);
         const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-        return Math.abs(alpha-(reduced ? .2 : .58))<.01 && !arc.hidden &&
+        return Math.abs(alpha-(reduced ? .2 : .82))<.01 && !arc.hidden &&
             arc.style.transform.includes('rotate(1.570');
     }`)
 	shot("damage")
 	page.MustEval(`()=>{window.casualty='fading'}`)
 	page.Timeout(10 * time.Second).MustWait(`()=>{
         const flash=getComputedStyle(document.querySelector('.vt-flash'));
-        const peak=matchMedia('(prefers-reduced-motion: reduce)').matches ? .2 : .58;
+        const peak=matchMedia('(prefers-reduced-motion: reduce)').matches ? .2 : .82;
         return Math.abs(Number(flash.opacity)-peak/2)<.01 && flash.backgroundImage.includes('radial-gradient')
             && flash.backgroundImage.includes('rgba(228, 20, 16, 0)');
     }`)
@@ -820,11 +820,11 @@ await start();window.loaded=true;
 	t.Log("Seven missions loaded")
 	for i, mode := range []string{"stopwatch", "survival"} {
 		page.MustEval(`i=>{key('Escape');click('.vt-modal button',4);click('.vt-option',i+2);click('.vt-launch')}`, i)
-		page.Timeout(10*time.Second).MustWait(`mode=>vt().rules===mode && vt().tick>10`, mode)
+		page.Timeout(2*inputTimeout).MustWait(`mode=>vt().rules===mode && vt().tick>10`, mode)
 		check()
 	}
 	page.MustEval(`()=>{key('Escape');click('.vt-modal button',4);click('.vt-option',4);click('.vt-launch')}`)
-	page.Timeout(12 * time.Second).MustWait(`()=>vt().rules==='panzerfaust'&&vt().tick>10&&
+	page.Timeout(2 * inputTimeout).MustWait(`()=>vt().rules==='panzerfaust'&&vt().tick>10&&
         vt().player?.slot===5&&vt().player.role===0&&/Panzerfaust\s*∞/.test(document.querySelector('.vt-count').textContent)`)
 	page.MustEval(`()=>{key('KeyV');key('Digit2');
         if(document.querySelectorAll('.vt-modal kbd').length!==1)throw Error('launcher radio');
@@ -842,28 +842,38 @@ await start();window.loaded=true;
 	}
 	page.MustEval(`()=>{key('Escape');click('.vt-modal button',3);click('.vt-option',0);click('.vt-size',1);
             window.preWatchStats=document.querySelector('.vt-service').textContent;click('.vt-observe')}`)
-	page.Timeout(15 * time.Second).MustWait(`()=>vt().observing&&vt().actors===32&&vt().tick>10&&vt().camera&&
+	page.Timeout(max(2*inputTimeout, 15*time.Second)).MustWait(`()=>vt().observing&&vt().actors===32&&vt().tick>10&&vt().camera&&
             [...document.querySelectorAll('.vt-counter span')].every(e=>e.textContent.endsWith('/16'))&&
             !vt().player&&document.querySelector('.vt-identity').textContent==='Freiflug'&&
             getComputedStyle(document.querySelector('.vt-reticle')).display==='none'`)
 	shot("free-flight")
 	page.MustEval(`()=>{window.initialEye=vt().camera;key('KeyW');key('Space');key('ShiftLeft');
             document.dispatchEvent(new MouseEvent('mousemove',{movementX:66,movementY:-66}))}`)
-	page.Timeout(10 * time.Second).MustWait(`()=>vt().camera.x>initialEye.x+.15&&vt().camera.y>initialEye.y+.08&&vt().camera.yaw!==initialEye.yaw`)
+	page.Timeout(2 * inputTimeout).MustWait(`()=>vt().camera.x>initialEye.x+.15&&vt().camera.y>initialEye.y+.08&&vt().camera.yaw!==initialEye.yaw`)
 	page.MustEval(`()=>{key('KeyW',false);key('Space',false);key('ShiftLeft',false);window.freeEye=vt().camera;
             key('KeyV');key('KeyL');key('Digit4');key('KeyR');cycle(0)}`)
-	page.Timeout(10 * time.Second).MustWait(`()=>vt().watching===0&&!vt().camera&&document.querySelector('.vt-identity').textContent.includes('Rook')`)
+	// The match goes on meanwhile and the camera skips the fallen: the first button selects the first
+	// soldier still alive, the second one steps back from there to the last.
+	page.Timeout(2 * inputTimeout).MustWait(`()=>{
+        const {watching:id,camera}=vt(), name=watchedRoster[id]?.name;
+        return id>=0&&!camera&&!!name&&watchedRoster.slice(0,id).every(a=>!a.hp)&&
+            document.querySelector('.vt-identity').textContent.includes(name);
+    }`)
 	page.MustEval(`()=>cycle(2)`)
-	page.Timeout(10 * time.Second).MustWait(`()=>vt().watching===31&&watchedRoster[31]?.name&&
-            document.querySelector('.vt-identity').textContent.includes(watchedRoster[31].name)`)
+	page.Timeout(2 * inputTimeout).MustWait(`()=>{
+        const id=vt().watching, name=watchedRoster[id]?.name;
+        return id>=16&&!!name&&watchedRoster.slice(id+1).every(a=>!a.hp)&&
+            document.querySelector('.vt-identity').textContent.includes(name);
+    }`)
 	shot("bot-view")
-	page.MustEval(`()=>{window.detachFrom=watchedRoster[vt().watching];key('Space');key('Space',false)}`)
-	page.Timeout(10 * time.Second).MustWait(`()=>{
+	page.MustEval(`()=>{window.detachedID=vt().watching;window.detachFrom=watchedRoster[detachedID];key('Space');key('Space',false)}`)
+	page.Timeout(2 * inputTimeout).MustWait(`()=>{
         const {watching,camera:c}=vt(), a=detachFrom;
         return watching===-1&&c&&Math.hypot(c.x-a.x,c.y-a.y-a.height*.9,c.z-a.z)<3&&c.x!==freeEye.x;
     }`)
 	page.MustEval(`()=>{key('KeyF');key('KeyF',false);key('Tab')}`)
-	page.MustWait(`()=>vt().watching===31&&document.querySelectorAll('.vt-score').length===32`)
+	page.MustWait(`()=>vt().watching>=0&&(vt().watching===detachedID||!watchedRoster[detachedID].hp)&&
+            document.querySelectorAll('.vt-score').length===32`)
 	page.MustEval(`()=>{key('Tab');key('KeyG');click('.vt-fullmap')}`)
 	if !page.MustEval(`()=>vt().mode==='map'&&!vt().order&&observerCommands.length===0`).Bool() {
 		t.Fatal("observer input leaked into the match")

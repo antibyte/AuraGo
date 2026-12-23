@@ -484,10 +484,10 @@ func runMaintenanceTask(ctx context.Context, cfg *config.Config, logger *slog.Lo
 		return
 	}
 	ledger.beginPhase("memory_optimization")
-	if cfg.Consolidation.Enabled && cfg.Consolidation.AutoOptimize && totalStored > 0 && !destructiveOK {
+	if cfg.Consolidation.Enabled && cfg.Consolidation.AutoOptimize && !destructiveOK {
 		// Compression replaces memory documents and graph optimization removes nodes.
 		ledger.skipPhase("memory_optimization")
-	} else if cfg.Consolidation.Enabled && cfg.Consolidation.AutoOptimize && totalStored > 0 {
+	} else if cfg.Consolidation.Enabled && cfg.Consolidation.AutoOptimize {
 		if !maintenanceContextHasAtLeast(taskCtx, maintenanceOptimizationMinimum) {
 			ledger.addDeferred("memory_optimization", 1)
 		} else {
@@ -1672,8 +1672,14 @@ func runPostConsolidationMemoryOptimizationWithContext(ctx context.Context, cfg 
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	if ctx.Err() != nil || cfg == nil || stm == nil || !cfg.Consolidation.AutoOptimize || totalStored <= 0 {
+	if ctx.Err() != nil || cfg == nil || stm == nil || !cfg.Consolidation.AutoOptimize {
 		return result
+	}
+	// Graph pruning deletes unprotected nodes without edges and accesses by degree
+	// only, correct ones included. It must not become a nightly habit before that
+	// rule is reworked, so it still needs a night with new facts.
+	if totalStored <= 0 {
+		kg = nil
 	}
 	metas, err := stm.GetAllMemoryMeta(nightlyMemoryMetaFetchLimit, 0)
 	if err != nil {
@@ -2142,15 +2148,6 @@ func autoOptimizeMemoryWithContext(ctx context.Context, cfg *config.Config, logg
 	// Automatic archiving belongs to the shared curation plan, including its grace period.
 
 	// Compress medium-priority documents
-	optimizeClient, optimizeModel := resolveHelperBackedLLM(cfg, client, cfg.LLM.Model)
-	if optimizeClient == nil || optimizeModel == "" {
-		logger.Warn("[AutoOptimize] Compression skipped: no helper/main LLM available")
-		if len(mediumDocs) > 0 {
-			result.Errors = append(result.Errors, fmt.Errorf("memory compression LLM unavailable"))
-		}
-		return result
-	}
-	helperManager := newHelperLLMManager(cfg, logger)
 	type compressionWorkItem struct {
 		docID    string
 		content  string
@@ -2160,7 +2157,19 @@ func autoOptimizeMemoryWithContext(ctx context.Context, cfg *config.Config, logg
 	}
 	workItems := make([]compressionWorkItem, 0, len(mediumDocs))
 	for _, docID := range mediumDocs {
+		if len(workItems) == maxNightlyMemoryCompressions {
+			break
+		}
+		if eligible, err := memoryCompressionEligible(ctx, stm, docID); err != nil {
+			result.Errors = append(result.Errors, err)
+			continue
+		} else if !eligible {
+			continue
+		}
 		content, err := ltm.GetByID(docID)
+		if memory.IsVectorDocumentMissing(err, docID) {
+			continue // Nothing to compress; the conflict scan clears the orphaned row.
+		}
 		if err != nil {
 			result.Errors = append(result.Errors, err)
 			continue
@@ -2185,6 +2194,40 @@ func autoOptimizeMemoryWithContext(ctx context.Context, cfg *config.Config, logg
 			concept:  concept,
 			memoryID: fmt.Sprintf("mem_%d", len(workItems)+1),
 		})
+	}
+
+	var optimizeClient llm.ChatClient
+	var optimizeModel string
+	var helperManager *helperLLMManager
+	if len(workItems) > 0 {
+		optimizeClient, optimizeModel = resolveHelperBackedLLM(cfg, client, cfg.LLM.Model)
+		if optimizeClient == nil || optimizeModel == "" {
+			logger.Warn("[AutoOptimize] Compression skipped: no helper/main LLM available")
+			result.Errors = append(result.Errors, fmt.Errorf("memory compression LLM unavailable"))
+			return result
+		}
+		helperManager = newHelperLLMManager(cfg, logger)
+	}
+
+	compressedCount := 0
+	replace := func(item compressionWorkItem, compressed string) {
+		body := strings.TrimPrefix(item.content, item.concept+"\n\n")
+		if len(compressed) >= len(body) {
+			if err := markMemoryCompressed(ctx, stm, item.docID); err != nil {
+				result.Errors = append(result.Errors, err)
+			}
+			return
+		}
+		ids, err := stm.ReplaceMemoryDocument(ltm, item.docID, item.concept, item.content, compressed, item.meta, "auto-optimize compressed into replacement memory", "system")
+		// IDs come back with an error too when the replacement already committed.
+		if markErr := markMemoryCompressed(ctx, stm, ids...); markErr != nil {
+			result.Errors = append(result.Errors, markErr)
+		}
+		if err != nil {
+			result.Errors = append(result.Errors, err)
+			return
+		}
+		compressedCount++
 	}
 
 	compressOne := func(item compressionWorkItem) {
@@ -2230,10 +2273,7 @@ func autoOptimizeMemoryWithContext(ctx context.Context, cfg *config.Config, logg
 			result.Errors = append(result.Errors, fmt.Errorf("memory policy changed"))
 			return
 		}
-		if _, err := stm.ReplaceMemoryDocument(ltm, item.docID, item.concept, item.content, compressed, item.meta, "auto-optimize compressed into replacement memory", "system"); err != nil {
-			result.Errors = append(result.Errors, err)
-		}
-
+		replace(item, compressed)
 	}
 
 	const helperCompressionBatchSize = 3
@@ -2293,10 +2333,7 @@ func autoOptimizeMemoryWithContext(ctx context.Context, cfg *config.Config, logg
 				result.Errors = append(result.Errors, fmt.Errorf("memory policy changed"))
 				break
 			}
-			if _, err := stm.ReplaceMemoryDocument(ltm, item.docID, item.concept, item.content, compressed, item.meta, "auto-optimize compressed into replacement memory", "system"); err != nil {
-				result.Errors = append(result.Errors, err)
-			}
-
+			replace(item, compressed)
 		}
 		i = end
 	}
@@ -2316,9 +2353,9 @@ func autoOptimizeMemoryWithContext(ctx context.Context, cfg *config.Config, logg
 		}
 	}
 
-	if len(mediumDocs) > 0 || graphRemoved > 0 {
+	if len(workItems) > 0 || graphRemoved > 0 {
 		logger.Info("[AutoOptimize] Memory optimization complete",
-			"medium_compressed", len(mediumDocs),
+			"medium_compressed", compressedCount,
 			"graph_nodes_removed", graphRemoved)
 	}
 	return result

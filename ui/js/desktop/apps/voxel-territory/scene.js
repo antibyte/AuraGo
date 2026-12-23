@@ -37,6 +37,23 @@ import { flyover } from './flyover.js';
 import { newsreelCamera } from './newsreel.js';
 import { stagedSquad } from './film-squad.js';
 
+// Light of the ray-traced level per map: sun or moon radiance (irradiance / pi),
+// the tangent of its angular radius (wider than the real disc, so that shadow
+// edges soften visibly), then sky and fog scales, exposure bias in stops and
+// saturation. In map order: harbour night, salt noon, dusk, rain, foundry night,
+// snowed summit, frost pass.
+const ultraLight = [
+    // Night maps: a silver moon against warm lamps, with deep but readable
+    // shade. light replaces the colour of the sun. It is bluer than the moon,
+    // as the eye sees it: sandstone has to turn silver, too.
+    { sun: 0.95, light: [0.34, 0.7, 1.5], size: 0.012, sky: 1.3, fog: 0.62, exposure: -0.3, saturation: 1.1 },
+    { sun: 3.4, size: 0.009, sky: 1.05, fog: 0.5, exposure: -0.1, saturation: 1.06 },
+    { sun: 3.1, size: 0.013, sky: 1.0, fog: 0.62, exposure: 0, saturation: 1.05 },
+    { sun: 0.7, size: 0.04, sky: 1.0, fog: 0.85, exposure: 0, saturation: 0.98 },
+    { sun: 0.9, light: [0.38, 0.71, 1.42], size: 0.012, sky: 1.3, fog: 0.65, exposure: -0.3, saturation: 1.1 },
+    { sun: 2.4, size: 0.011, sky: 0.95, fog: 0.62, exposure: -0.2, saturation: 1.02 },
+    { sun: 2.6, size: 0.011, sky: 0.95, fog: 0.62, exposure: -0.2, saturation: 1.02 },
+];
 function disposeTree(root) {
     const list = new Set();
     root.traverse((n) => {
@@ -177,6 +194,8 @@ function atmosphere(w, scene, post) {
             420,
         );
         const temp = new T.Object3D();
+        // The ray-traced level has moving waves in the water itself.
+        ripples.userData.painted = true;
         for (let i = 0; i < 420; i++) {
             temp.position.set(rnd() * 122 - 61, 0, s.water + rnd() * 24);
             temp.scale.x = 0.16 + rnd() * 1.48;
@@ -394,6 +413,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
             : [0.019, 0.014, 0.017, 0.024, 0.021, 0.022, 0.016];
         scene.fog = new T.FogExp2(site.fog, density[index]);
         scene.userData.density = density[index];
+        scene.userData.ultra = ultraLight[index];
         sky = skyDome(site, scene, ultra);
         world.exposure = exposure(world);
         mat = masonry(ultra, index, world.exposure.texture);
@@ -498,7 +518,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         contacts.length = 0;
         const dt = clamp(clock - last, 0, 0.1);
         last = clock;
-        const { level, scale } = graphics.frame(
+        const { level, scale, rays, bounce } = graphics.frame(
             options.quality,
             clock,
             canvas.clientWidth,
@@ -506,6 +526,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
             window.devicePixelRatio,
             menu || !!s.aerial,
             gpu?.frameMillis(),
+            !options.comic && gpu?.traceable(),
         );
         resize(level, scale);
         const reset =
@@ -756,7 +777,7 @@ export function createView(canvas, kit, posters, native = null, newspapers = nul
         if (gpu) {
             try {
                 gpu.draw(scene, camera, overlay, hud, sun, lamp, mat, world, soot.texture, post?.uniforms,
-                    reduced ? 0 : t, level, scale, started, options.comic, options.quality === AUTO);
+                    reduced ? 0 : t, level, scale, started, options.comic, options.quality === AUTO, rays, bounce);
             } catch (error) {
                 webgl(error);
             }

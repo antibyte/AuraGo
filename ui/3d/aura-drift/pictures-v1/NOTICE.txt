@@ -1,0 +1,14 @@
+AuraGo Aura Drift pictures (pictures-v1)
+
+Driver portraits, weapon icons and ad mascots. These pictures are NOT covered by the MIT license that
+applies to the Aura Drift model kit in ui/3d/aura-drift/v1/ (see ../v1/LICENSE.txt).
+
+Provenance
+
+- Every picture was generated with OpenAI image generation through the Codex CLI on a personal account
+  (2026-12-22, 1024 px, transparent background). All characters and brands are invented; none of them shows
+  a real person or a real company.
+- The prompts and the SHA-256 of every raw picture are kept in assets/aura-drift/pictures/pictures.json. The
+  raw pictures stay outside the repository.
+- Processing: scripts/build-aura-drift-pictures.py (removes the faint veil in the alpha channel, scales,
+  packs the icons and mascots into two sheets, writes WebP and manifest.json).

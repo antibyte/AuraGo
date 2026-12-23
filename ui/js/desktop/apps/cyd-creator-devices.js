@@ -30,6 +30,23 @@
         return text;
     }
 
+    // errorNodes lays errorText out as headline, raw detail and next step without changing its text:
+    // the separators stay in the DOM and are only not shown.
+    function errorNodes(t, value) {
+        const { el } = P.util;
+        const [state, ...rest] = String(value || '').split(': ');
+        const detail = rest.join(': ');
+        const hidden = text => el('span', { hidden: true, text });
+        const line = (cls, text) => el('span', { class: cls, text });
+        if (state !== 'rolled_back') return [line('cydc-device-error-title', errorText(t, value))];
+        return [
+            line('cydc-device-error-title', t('cyd_creator.devices.error_rolled_back')),
+            ...(detail ? [hidden(' ('), line('cydc-device-error-detail', detail), hidden(')')] : []),
+            hidden(' '),
+            line('cydc-device-error-next', t('cyd_creator.devices.rollback_hint'))
+        ];
+    }
+
     function open(inst) {
         const { el } = P.util;
         const t = inst.t;
@@ -49,11 +66,11 @@
 
         const list = el('ul', { class: 'cydc-device-list', dataset: { ccDeviceList: '' } });
         const banners = [];
-        if (ota.enabled === false) banners.push(el('p', { class: 'cydc-banner cydc-banner--warn', dataset: { ccDevicesOta: 'off' }, text: t('cyd_creator.devices.ota_off') }));
-        if (ota.public_url) banners.push(el('p', { class: 'cydc-form-help', dataset: { ccDevicesUrl: '' }, text: t('cyd_creator.devices.url', { url: ota.public_url }) }));
-        if (ota.insecure) banners.push(el('p', { class: 'cydc-banner cydc-banner--warn', role: 'alert', dataset: { ccDevicesInsecure: '' }, text: t('cyd_creator.devices.insecure') }));
-        const readonlyBanner = el('p', { class: 'cydc-banner', dataset: { ccDevicesReadonly: '' }, text: t('cyd_creator.devices.readonly') });
+        if (ota.enabled === false) banners.push(P.ui.callout({ tone: 'warn', text: t('cyd_creator.devices.ota_off'), dataset: { ccDevicesOta: 'off' } }));
+        if (ota.insecure) banners.push(P.ui.callout({ tone: 'warn', text: t('cyd_creator.devices.insecure'), role: 'alert', dataset: { ccDevicesInsecure: '' } }));
+        const readonlyBanner = P.ui.callout({ tone: 'info', icon: 'lock', text: t('cyd_creator.devices.readonly'), dataset: { ccDevicesReadonly: '' } });
         if (readonly) banners.push(readonlyBanner);
+        if (ota.public_url) banners.push(el('p', { class: 'cydc-devices-url', dataset: { ccDevicesUrl: '' } }, P.ui.icon('wifi'), el('span', { text: t('cyd_creator.devices.url', { url: ota.public_url }) })));
         const errorBox = el('p', { class: 'cydc-dialog-error', role: 'alert', hidden: true });
         const d = P.dialog.open(inst.root, {
             title: t('cyd_creator.devices.title'),
@@ -64,6 +81,20 @@
             owner: inst.projectBag || inst.bag
         });
 
+        // Every device of this list runs this project: the miniature shows its start screen.
+        const layout = (typeof inst.layout === 'function' && (inst.layout() || {}).project) || {};
+        function miniature(device) {
+            const board = ((inst.caps && inst.caps.boards) || []).find(b => b.id === device.board) || {};
+            const size = P.geometry && board.display ? P.geometry.screenSize(board, layout.orientation) : { w: 320, h: 240 };
+            const mini = P.thumbs.device({ size, pcb: P.thumbs.pcbOf(device.board), cls: 'cydc-device-mini' });
+            const theme = ((inst.caps && inst.caps.themes) || []).find(x => x.id === layout.theme);
+            const screens = Array.isArray(layout.screens) ? layout.screens : [];
+            const screen = screens.find(x => x && x.id === layout.start_screen) || screens[0] || null;
+            // Painting reads the laid-out size: one frame after the card is in the list.
+            requestAnimationFrame(() => P.thumbs.paint(mini.canvas, { theme, size, screen, project: layout }));
+            return mini.el;
+        }
+
         function showError(err) {
             errorBox.hidden = !err;
             errorBox.textContent = err ? P.errors.message(t, err) : '';
@@ -71,42 +102,47 @@
 
         function statusTag(device) {
             const key = device.status === 'pending' ? 'pending' : (device.online ? 'online' : 'offline');
-            return el('span', { class: 'cydc-tag', dataset: { tone: key === 'online' ? 'ok' : (key === 'pending' ? 'warning' : ''), ccDeviceState: key }, text: t('cyd_creator.devices.state_' + key) });
+            return el('span', { class: 'cydc-pill cydc-device-state', dataset: { tone: key === 'online' ? 'ok' : (key === 'pending' ? 'warning' : 'off'), ccDeviceState: key }, text: t('cyd_creator.devices.state_' + key) });
         }
 
         function facts(device) {
             const rows = [
-                [t('cyd_creator.devices.board'), boardLabel(device.board)],
-                [t('cyd_creator.devices.build'), buildName(device.build_id)],
-                [t('cyd_creator.devices.last_seen'), device.last_seen ? P.format.time(device.last_seen) : t('cyd_creator.devices.never')]
+                ['chip', t('cyd_creator.devices.build'), buildName(device.build_id)],
+                ['clock', t('cyd_creator.devices.last_seen'), device.last_seen ? P.format.time(device.last_seen) : t('cyd_creator.devices.never')]
             ];
-            if (device.target_build_id && device.target_build_id !== device.build_id) rows.push([t('cyd_creator.devices.target'), buildName(device.target_build_id)]);
-            if (device.ip) rows.push([t('cyd_creator.devices.ip'), device.ip]);
-            if (device.rssi) rows.push([t('cyd_creator.devices.rssi'), t('cyd_creator.devices.rssi_value', { rssi: device.rssi })]);
-            return el('dl', { class: 'cydc-device-facts' }, rows.map(([k, v]) => [el('dt', { text: k }), el('dd', { text: v })]));
+            if (device.target_build_id && device.target_build_id !== device.build_id) rows.push(['upload', t('cyd_creator.devices.target'), buildName(device.target_build_id)]);
+            if (device.ip) rows.push(['plug', t('cyd_creator.devices.ip'), device.ip]);
+            if (device.rssi) rows.push(['signal', t('cyd_creator.devices.rssi'), t('cyd_creator.devices.rssi_value', { rssi: device.rssi })]);
+            return el('dl', { class: 'cydc-device-facts' }, rows.map(([icon, k, v]) => el('div', { class: 'cydc-fact' }, P.ui.icon(icon), el('dt', { text: k }), el('dd', { text: v }))));
         }
 
         function actionsFor(device) {
             if (readonly) return null;
-            const box = el('div', { class: 'cydc-device-actions' });
             // Only builds for the device's board: the server refuses a target for another board.
             const select = el('select', { class: 'cydc-select', dataset: { ccDeviceTarget: device.id }, 'aria-label': t('cyd_creator.devices.update_to') },
                 builds().filter(b => !b.board || !device.board || b.board === device.board)
                     .map(b => el('option', { value: b.id, selected: b.id === (device.target_build_id || device.build_id), text: buildName(b.id) })));
-            const update = el('button', { type: 'button', class: 'cydc-btn cydc-btn--small cydc-btn--primary', dataset: { ccDeviceAction: 'update', ccDeviceId: device.id }, text: t('cyd_creator.devices.update') });
+            // Filled only once another build is chosen: until then there is nothing to do.
+            const update = P.ui.button({ label: t('cyd_creator.devices.update'), icon: 'upload', kind: 'primary', dataset: { ccDeviceAction: 'update', ccDeviceId: device.id } });
             const syncUpdate = () => { update.disabled = ota.enabled === false || !select.value || select.value === device.target_build_id; };
             select.addEventListener('change', syncUpdate);
             syncUpdate();
             update.addEventListener('click', async () => {
                 update.disabled = true;
+                P.ui.setBusy(update, true);
                 try {
                     upsert(await P.api.updateDevice(device.id, { target_build_id: select.value }));
                     showError(null);
-                } catch (err) { showError(err); syncUpdate(); }
+                } catch (err) { showError(err); P.ui.setBusy(update, false); syncUpdate(); }
             });
-            const rename = el('button', { type: 'button', class: 'cydc-btn cydc-btn--small cydc-btn--ghost', dataset: { ccDeviceAction: 'rename', ccDeviceId: device.id }, text: t('cyd_creator.devices.rename') });
-            rename.addEventListener('click', () => { state.editing = device.id; state.draft = device.name; render(); });
-            const remove = el('button', { type: 'button', class: 'cydc-btn cydc-btn--small cydc-btn--danger', dataset: { ccDeviceAction: 'remove', ccDeviceId: device.id }, text: t('cyd_creator.devices.remove') });
+            const waiting = device.target_build_id && device.target_build_id !== device.build_id;
+            return el('div', { class: 'cydc-device-actions' },
+                el('label', { class: 'cydc-device-update' }, el('span', { text: t('cyd_creator.devices.update_to') }), select), update,
+                waiting ? el('p', { class: 'cydc-device-waiting', text: t('cyd_creator.devices.pending_hint') }) : null);
+        }
+
+        function removeButton(device) {
+            const remove = P.ui.iconButton({ label: t('cyd_creator.devices.remove'), icon: 'trash', cls: 'cydc-icon-btn--danger cydc-device-remove', dataset: { ccDeviceAction: 'remove', ccDeviceId: device.id } });
             remove.addEventListener('click', async () => {
                 const ok = await inst.confirm({ titleKey: 'cyd_creator.devices.remove_title', bodyKey: 'cyd_creator.devices.remove_body', vars: { name: device.name }, okKey: 'cyd_creator.devices.remove', danger: true });
                 if (!ok || readonly) return;
@@ -117,12 +153,17 @@
                     showError(null);
                 } catch (err) { showError(err); }
             });
-            box.append(el('label', { class: 'cydc-device-update' }, el('span', { text: t('cyd_creator.devices.update_to') }), select), update, rename, remove);
-            return box;
+            return remove;
         }
 
         function nameRow(device) {
-            if (readonly || state.editing !== device.id) return el('strong', { class: 'cydc-device-name', dataset: { ccDeviceName: device.id }, text: device.name });
+            const name = () => el('strong', { class: 'cydc-device-name', dataset: { ccDeviceName: device.id }, text: device.name });
+            if (readonly) return name();
+            if (state.editing !== device.id) {
+                const rename = P.ui.iconButton({ label: t('cyd_creator.devices.rename'), icon: 'rename', cls: 'cydc-btn--small', dataset: { ccDeviceAction: 'rename', ccDeviceId: device.id } });
+                rename.addEventListener('click', () => { state.editing = device.id; state.draft = device.name; render(); });
+                return el('span', { class: 'cydc-device-title' }, name(), rename);
+            }
             // The draft survives the re-renders of live events and the 30 s refresh.
             const input = el('input', { class: 'cydc-input', value: state.draft, maxlength: '64', dataset: { ccDeviceNameInput: device.id }, 'aria-label': t('cyd_creator.devices.name') });
             input.addEventListener('input', () => { state.draft = input.value; });
@@ -140,17 +181,43 @@
             });
             setTimeout(() => input.focus(), 0);
             return el('span', { class: 'cydc-device-rename' }, input,
-                el('button', { type: 'button', class: 'cydc-btn cydc-btn--small', dataset: { ccDeviceAction: 'save-name' }, text: t('cyd_creator.devices.save'), onClick: save }));
+                P.ui.button({ label: t('cyd_creator.devices.save'), icon: 'check', dataset: { ccDeviceAction: 'save-name' }, attrs: { onClick: save } }));
+        }
+
+        function emptyState() {
+            const flash = P.ui.button({ label: t('cyd_creator.devices.flash_board'), icon: 'flash', kind: 'primary' });
+            flash.hidden = readonly || !(P.flasher && typeof P.flasher.open === 'function');
+            flash.addEventListener('click', () => { d.close(null); P.flasher.open(inst); });
+            return P.ui.empty({ icon: 'devices', title: t('cyd_creator.devices.empty_title'), text: t('cyd_creator.devices.empty'), actions: [flash], dataset: { ccDevicesEmpty: '' } });
+        }
+
+        function card(device) {
+            const online = device.status !== 'pending' && device.online;
+            return el('li', { class: 'cydc-device', dataset: { ccDevice: device.id, online: online ? 'yes' : 'no' } },
+                el('div', { class: 'cydc-device-head' },
+                    el('span', { class: 'cydc-device-art', 'aria-hidden': 'true' }, miniature(device)),
+                    el('div', { class: 'cydc-device-ident' },
+                        nameRow(device),
+                        el('span', { class: 'cydc-device-board', text: boardLabel(device.board) })),
+                    statusTag(device),
+                    readonly ? null : removeButton(device)),
+                facts(device),
+                device.last_error ? el('div', { class: 'cydc-device-error', role: 'status', dataset: { ccDeviceError: device.id } },
+                    el('span', { class: 'cydc-device-error-body' }, errorNodes(t, device.last_error)), P.ui.icon('error')) : null,
+                actionsFor(device));
         }
 
         function render() {
-            if (state.loading) { list.replaceChildren(el('li', { class: 'cydc-loading', text: t('cyd_creator.app.loading') })); return; }
-            if (!state.devices.length) { list.replaceChildren(el('li', { class: 'cydc-empty', dataset: { ccDevicesEmpty: '' }, text: t('cyd_creator.devices.empty') })); return; }
-            list.replaceChildren(...state.devices.map(device => el('li', { class: 'cydc-device', dataset: { ccDevice: device.id } },
-                el('div', { class: 'cydc-device-head' }, nameRow(device), statusTag(device)),
-                facts(device),
-                device.last_error ? el('p', { class: 'cydc-device-error', role: 'status', dataset: { ccDeviceError: device.id }, text: errorText(t, device.last_error) }) : null,
-                actionsFor(device))));
+            if (state.loading) { list.replaceChildren(el('li', { class: 'cydc-loading' }, el('span', { class: 'cydc-spinner', 'aria-hidden': 'true' }), el('span', { text: t('cyd_creator.app.loading') }))); return; }
+            if (!state.devices.length) { list.replaceChildren(el('li', {}, emptyState())); return; }
+            // A rebuild keeps the chosen, not yet applied build of each card.
+            const chosen = new Map(Array.from(list.querySelectorAll('[data-cc-device-target]')).filter(s => s.dataset.ccDirty).map(s => [s.dataset.ccDeviceTarget, s.value]));
+            list.replaceChildren(...state.devices.map(card));
+            list.querySelectorAll('[data-cc-device-target]').forEach(select => {
+                select.addEventListener('change', () => { select.dataset.ccDirty = '1'; });
+                const value = chosen.get(select.dataset.ccDeviceTarget);
+                if (value) { select.value = value; select.dispatchEvent(new Event('change')); }
+            });
         }
 
         function upsert(device) {

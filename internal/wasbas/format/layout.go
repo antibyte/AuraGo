@@ -27,6 +27,7 @@ const (
 var modWords = map[string]bool{
 	"public": true, "private": true, "protected": true, "overridable": true, "overrides": true,
 	"mustoverride": true, "mustinherit": true, "notinheritable": true, "readonly": true, "default": true,
+	"async": true, "iterator": true,
 	"friend": true, "shadows": true, "overloads": true, "writeonly": true, "notoverridable": true,
 }
 
@@ -323,7 +324,9 @@ func (n *nesting) line(ts []lexer.Token) int {
 			set(len(n.stack))
 		case lexer.IDENT:
 			set(len(n.stack))
-			if n.m.opens[at] {
+			if (strings.EqualFold(ts[i].Text, "with") || strings.EqualFold(ts[i].Text, "using") || strings.EqualFold(ts[i].Text, "namespace")) && i+1 < len(ts) && ts[i+1].Kind != lexer.EQ {
+				n.push(bBlock)
+			} else if n.m.opens[at] {
 				n.push(bAccessor)
 			}
 		default:
@@ -338,6 +341,7 @@ func (n *nesting) line(ts []lexer.Token) int {
 // belongs to the closer. End Get and End Set close only an accessor.
 func (n *nesting) closeEnd(next lexer.Token) bool {
 	switch {
+	case next.Kind == lexer.IDENT && (strings.EqualFold(next.Text, "with") || strings.EqualFold(next.Text, "using") || strings.EqualFold(next.Text, "namespace")):
 	case isAccessorWord(next):
 		if n.top() != bAccessor {
 			return false
@@ -356,7 +360,7 @@ func (n *nesting) closeEnd(next lexer.Token) bool {
 // closedByEnd reports the block keywords that follow End in a closer.
 func closedByEnd(k lexer.Kind) bool {
 	switch k {
-	case lexer.IF, lexer.SELECT, lexer.SUB, lexer.FUNCTION, lexer.TYPE,
+	case lexer.IF, lexer.WHILE, lexer.SELECT, lexer.SUB, lexer.FUNCTION, lexer.TYPE,
 		lexer.CLASS, lexer.INTERFACE, lexer.ENUM, lexer.PROPERTY, lexer.OPERATOR, lexer.TRY:
 		return true
 	}

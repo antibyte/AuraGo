@@ -2158,6 +2158,10 @@ back again
 #### See also
 [[On]] · [[Resume]] · [[Erl]] · [[RuntimeError]] · [[errors]]
 
+## Event {#ref-event}
+
+`Event Changed(n As Integer)` declares a notification. Register receivers with [[ref-addhandler]], invoke them with [[ref-raiseevent]] and unsubscribe with [[ref-removehandler]].
+
 ## Exception {#cls-exception}
 
 *Class*

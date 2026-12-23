@@ -85,6 +85,13 @@
         return d.severity === 'error' ? 'error' : (d.severity === 'warning' ? 'warning' : 'note');
     }
 
+    // fileIcon tells sources, headers and other files apart in the tree.
+    function fileIcon(path) {
+        const name = String(path);
+        if (/\.(?:cpp|c)$/i.test(name)) return 'file-code';
+        return /\.(?:h|hpp)$/i.test(name) ? 'file-header' : 'file-config';
+    }
+
     function create(inst) {
         const { el, bag } = P.util;
         const t = inst.t;
@@ -111,24 +118,49 @@
         };
 
         // ── DOM ──
-        const newBtn = el('button', { type: 'button', class: 'cydc-icon-btn', dataset: { ccCodeAction: 'new' }, 'aria-label': t('cyd_creator.code.new_file'), title: t('cyd_creator.code.new_file'), text: '+' });
+        const newBtn = P.ui.iconButton({ label: t('cyd_creator.code.new_file'), icon: 'file-plus', cls: 'cydc-btn--small', dataset: { ccCodeAction: 'new' } });
         const groups = el('div', { class: 'cydc-tree-groups' });
-        const tree = el('nav', { class: 'cydc-tree', 'aria-label': t('cyd_creator.code.files') },
+        const tree = el('nav', { class: 'cydc-tree', 'aria-label': t('cyd_creator.code.files'), dataset: { ccTree: '' } },
             el('div', { class: 'cydc-tree-head' }, el('span', { text: t('cyd_creator.code.files') }), newBtn),
             groups);
+        const lockMark = el('span', { class: 'cydc-code-lock', 'aria-hidden': 'true', hidden: true }, P.ui.icon('lock'));
         const pathLabel = el('span', { class: 'cydc-code-path', dataset: { ccCodePath: '' } });
         const chip = el('span', { class: 'cydc-pill', role: 'status', dataset: { ccCodeState: '' }, hidden: true });
-        const saveBtn = el('button', { type: 'button', class: 'cydc-btn cydc-btn--small', dataset: { ccCodeAction: 'save' }, hidden: true, text: t('cyd_creator.code.save_now') });
-        const hint = el('p', { class: 'cydc-code-hint', dataset: { ccCodeHint: '' }, hidden: true });
+        const saveBtn = P.ui.button({ label: t('cyd_creator.code.save_now'), icon: 'check', small: true, dataset: { ccCodeAction: 'save' } });
+        saveBtn.hidden = true;
+        // The sentence is all the hint holds; the way out sits next to it, not inside.
+        const hintText = el('span', {});
+        const hint = el('p', { class: 'cydc-code-hint', dataset: { ccCodeHint: '' }, hidden: true }, hintText, P.ui.icon('info'));
+        const designBtn = P.ui.button({ label: t('cyd_creator.code.open_designer'), icon: 'layout-design', small: true, dataset: { ccCodeAction: 'designer' } });
+        const note = el('div', { class: 'cydc-code-note', hidden: true }, hint, designBtn);
         const editorHost = el('div', { class: 'cydc-code-editor', dataset: { ccCodeEditor: '' } });
         const markers = el('div', { class: 'cydc-code-markers', 'aria-hidden': 'true' });
-        const empty = el('div', { class: 'cydc-empty cydc-code-empty', text: t('cyd_creator.code.choose_file') });
+        const emptyNewBtn = P.ui.button({ label: t('cyd_creator.code.new_file'), icon: 'file-plus', small: true });
+        const empty = P.ui.empty({ icon: 'file-code', title: t('cyd_creator.code.empty_title'), text: t('cyd_creator.code.choose_file'), actions: [emptyNewBtn], cls: 'cydc-code-empty' });
+        const surface = el('div', { class: 'cydc-code-surface' }, editorHost, markers);
         const main = el('section', { class: 'cydc-code-main' },
-            el('div', { class: 'cydc-code-bar' }, pathLabel, chip, el('span', { class: 'cydc-dock-spacer' }), saveBtn),
-            hint,
-            el('div', { class: 'cydc-code-surface' }, editorHost, markers),
+            el('div', { class: 'cydc-code-bar' }, lockMark, pathLabel, chip, el('span', { class: 'cydc-dock-spacer' }), saveBtn),
+            note,
+            surface,
             empty);
         const root = el('div', { class: 'cydc-code', dataset: { ccCode: '' } }, tree, main);
+
+        // showPath writes the path as a breadcrumb; its text stays the plain path.
+        function showPath(path) {
+            const parts = String(path || '').split('/');
+            const last = parts.pop();
+            const nodes = parts.map(part => el('span', { class: 'cydc-code-folder', text: part + '/' }));
+            if (last) nodes.push(el('span', { class: 'cydc-code-file', text: last }));
+            pathLabel.replaceChildren(...nodes);
+            pathLabel.title = String(path || '');
+        }
+
+        // showOpen switches between the editor and the "no file" state.
+        function showOpen(open) {
+            empty.hidden = open;
+            editorHost.hidden = !open;
+            surface.hidden = !open;
+        }
 
         // The editor is read-only while it switches or renames a file, so nothing typed between the
         // flush and the new document is lost.
@@ -177,16 +209,17 @@
                     const item = el('button', {
                         type: 'button', class: 'cydc-tree-item', dataset: { ccFile: info.path },
                         'aria-current': info.path === state.openPath ? 'true' : null, title: info.path
-                    }, el('span', { class: 'cydc-tree-name', text: label }),
+                    }, P.ui.icon(fileIcon(info.path)), el('span', { class: 'cydc-tree-name', text: label }),
                     counts.get(info.path) ? el('span', { class: 'cydc-tag', dataset: { tone: tones[counts.get(info.path).worst] }, text: String(counts.get(info.path).n) }) : null);
                     item.addEventListener('click', () => openFile(info.path));
                     const tools = group === 'app' && canEdit ? el('span', { class: 'cydc-tree-tools' },
-                        el('button', { type: 'button', class: 'cydc-icon-btn', dataset: { ccCodeAction: 'rename', path: info.path }, 'aria-label': t('cyd_creator.code.rename_file', { name: label }), title: t('cyd_creator.code.rename'), text: '✎', onClick: () => renameFile(info) }),
-                        el('button', { type: 'button', class: 'cydc-icon-btn', dataset: { ccCodeAction: 'delete', path: info.path }, 'aria-label': t('cyd_creator.code.delete_file', { name: label }), title: t('cyd_creator.code.delete'), text: '×', onClick: () => deleteFile(info) })) : null;
+                        P.ui.iconButton({ label: t('cyd_creator.code.rename_file', { name: label }), icon: 'rename', dataset: { ccCodeAction: 'rename', path: info.path }, attrs: { title: t('cyd_creator.code.rename'), onClick: () => renameFile(info) } }),
+                        P.ui.iconButton({ label: t('cyd_creator.code.delete_file', { name: label }), icon: 'trash', cls: 'cydc-icon-btn--danger', dataset: { ccCodeAction: 'delete', path: info.path }, attrs: { title: t('cyd_creator.code.delete'), onClick: () => deleteFile(info) } })) : null;
                     return el('li', { class: 'cydc-tree-row' }, item, tools);
                 });
                 const details = el('details', { class: 'cydc-tree-group', dataset: { group }, open },
-                    el('summary', { text: t('cyd_creator.code.group_' + group) }),
+                    el('summary', {}, P.ui.icon('chevron-right'), el('span', { class: 'cydc-tree-title', text: t('cyd_creator.code.group_' + group) }),
+                        list.length ? el('span', { class: 'cydc-tree-count', 'aria-hidden': 'true', text: String(list.length) }) : null),
                     list.length ? el('ul', {}, items) : el('p', { class: 'cydc-empty', text: t('cyd_creator.code.no_app_files') }));
                 return details;
             });
@@ -194,6 +227,7 @@
             groups.replaceChildren(...sections.filter(Boolean));
             if (openGroups.size) groups.querySelectorAll('details').forEach(d => { d.open = openGroups.has(d.dataset.group) || d.dataset.group === 'app'; });
             newBtn.disabled = !canEdit;
+            emptyNewBtn.hidden = !canEdit;
             restoreTreeFocus(focusKey);
         }
 
@@ -269,6 +303,7 @@
 
         function extensions(cm, ro) {
             state.light = usesLightEditorTheme();
+            editorHost.classList.toggle('is-dark', !state.light);
             return [
                 cm.lineNumbers(),
                 cm.highlightActiveLineGutter(),
@@ -304,6 +339,7 @@
             const light = usesLightEditorTheme();
             if (light === state.light) return;
             state.light = light;
+            editorHost.classList.toggle('is-dark', !light);
             state.view.dispatch({ effects: state.themeCompartment.reconfigure(themeExtensions(state.cm, light)) });
         }
 
@@ -378,9 +414,13 @@
         function renderHint() {
             const info = state.openInfo;
             let text = '';
-            if (info && !info.editable) text = t(fileGroup(info) === 'template' ? 'cyd_creator.code.template_hint' : 'cyd_creator.code.generated_hint');
-            hint.textContent = text;
+            const template = !!info && fileGroup(info) === 'template';
+            if (info && !info.editable) text = t(template ? 'cyd_creator.code.template_hint' : 'cyd_creator.code.generated_hint');
+            hintText.textContent = text;
             hint.hidden = !text;
+            note.hidden = !text;
+            designBtn.hidden = template;
+            lockMark.hidden = !text;
         }
 
         function renderChip(saverState) {
@@ -455,9 +495,8 @@
             state.saver = state.openInfo.editable ? makeSaver(path, sha) : null;
             state.openSha = sha || '';
             state.missing = '';
-            pathLabel.textContent = path;
-            empty.hidden = true;
-            editorHost.hidden = false;
+            showPath(path);
+            showOpen(true);
             setText(text, readOnlyFor(state.openInfo));
             renderHint();
             renderChip();
@@ -472,10 +511,9 @@
             state.openInfo = null;
             state.openSha = '';
             state.missing = '';
-            pathLabel.textContent = '';
+            showPath('');
             setText('', true);
-            empty.hidden = false;
-            editorHost.hidden = true;
+            showOpen(false);
             renderHint();
             renderChip('');
             renderTree();
@@ -553,11 +591,10 @@
         }
 
         function nameDialog(titleKey, value, ignorePath) {
-            const input = el('input', { class: 'cydc-input', type: 'text', value: value || '', autofocus: true, spellcheck: 'false', 'aria-label': t('cyd_creator.code.file_name'), dataset: { ccFileName: '' } });
-            const help = el('p', { class: 'cydc-form-help', text: t('cyd_creator.code.file_name_help') });
+            const input = el('input', { class: 'cydc-input', type: 'text', value: value || '', autofocus: true, spellcheck: 'false', dataset: { ccFileName: '' } });
             const d = P.dialog.open(inst.root, {
                 title: t(titleKey),
-                body: [el('label', { class: 'cydc-form-field' }, el('span', { text: t('cyd_creator.code.file_name') }), input), help],
+                body: P.ui.field({ label: t('cyd_creator.code.file_name'), help: t('cyd_creator.code.file_name_help'), control: input }),
                 actions: [{ id: 'cancel', label: t('cyd_creator.app.cancel') }, { id: 'ok', label: t('cyd_creator.app.ok'), kind: 'primary' }],
                 onAction(id, dialog) {
                     if (id !== 'ok') { dialog.close(null); return; }
@@ -735,6 +772,8 @@
 
         // ── wiring ──
         b.on(newBtn, 'click', newFile);
+        b.on(emptyNewBtn, 'click', newFile);
+        b.on(designBtn, 'click', () => inst.setMode('design'));
         b.on(saveBtn, 'click', () => flush());
         b.add(inst.bus.on('lock:changed', locked => {
             updateReadOnly();
@@ -746,7 +785,7 @@
             themeObserver.observe(document.body, { attributes: true, attributeFilter: ['data-theme', 'data-fruity-mode', 'data-scheme'] });
             b.add(() => themeObserver.disconnect());
         }
-        editorHost.hidden = true;
+        showOpen(false);
 
         return {
             el: root,

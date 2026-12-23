@@ -6,6 +6,7 @@ import (
 
 	"aurago/internal/wasbas/host"
 	"aurago/internal/wasbas/ir"
+	"aurago/internal/wasbas/types"
 )
 
 // Run executes m at m.Level. It never panics (panics become StopInternal).
@@ -86,6 +87,20 @@ func (it *interp) hostCall(mc *host.Machine, h *ir.HostImport, args []any) []any
 	}
 	if it.pin != nil && it.pin.id != 0 && refusedInThread(h.Module) {
 		it.raise(73, -1)
+	}
+	if h.Module == "wb" && h.Name == "scalar_op" {
+		text := types.ScalarOp(argStr(args, 0), argStr(args, 1), argStr(args, 2), argStr(args, 3))
+		return []any{it.newStr(host.UTF16(text))}
+	}
+	if h.Module == "wb" && (h.Name == "format_i64" || h.Name == "format_f64") {
+		spec := argStr(args, 1)
+		var s string
+		if h.Name == "format_i64" {
+			s = host.FormatNumber(args[0].(int64), 0, true, spec)
+		} else {
+			s = host.FormatNumber(0, args[0].(float64), false, spec)
+		}
+		return []any{it.newStr(host.UTF16(s))}
 	}
 	switch h.Registry {
 	case host.IdxPrintStr:

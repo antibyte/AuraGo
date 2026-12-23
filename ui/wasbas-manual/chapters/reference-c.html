@@ -1480,6 +1480,10 @@ after True</pre>
 <h4 id="ref-channelsend--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-hostcan" data-anchor="ref-hostcan">HostCan</a> · <a class="wbm-xref" href="#ref-hoststate" data-anchor="ref-hoststate">HostState</a> · <a class="wbm-xref" href="#ref-hostresult" data-anchor="ref-hostresult">HostResult</a> · <a class="wbm-xref" href="#ref-hosterror" data-anchor="ref-hosterror">HostError</a> · <a class="wbm-xref" href="#ref-hostclose" data-anchor="ref-hostclose">HostClose</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-char">
+<h2 id="ref-char">Char</h2>
+<p><code>Dim ch As Char = &quot;A&quot;c</code> stores one Unicode scalar. A string with several characters cannot be stored in a Char.</p>
+</section>
 <section class="wbm-entry" data-anchor="ref-chr">
 <h2 id="ref-chr">Chr</h2>
 <div class="wbm-sig">
@@ -2301,6 +2305,41 @@ odd numbers up to 7: 4</pre>
 <h4 id="ref-continue--see-also">See also</h4>
 <p><a class="wbm-xref" href="#ref-exit" data-anchor="ref-exit">Exit</a> · <a class="wbm-xref" href="#ref-for" data-anchor="ref-for">For</a> · <a class="wbm-xref" href="#ref-do" data-anchor="ref-do">Do</a> · <a class="wbm-xref" href="#ref-while" data-anchor="ref-while">While</a> · <a class="wbm-xref" href="#loops" data-anchor="loops">loops</a></p>
 </section>
+<section class="wbm-entry" data-anchor="ref-copyarray">
+<h2 id="ref-copyarray">CopyArray</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Array</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>CopyArray(a()) As Array</code></td><td><code>Array</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Makes an independent, resizable copy of an array.</p>
+<h4 id="ref-copyarray--parameters">Parameters</h4>
+<ul>
+<li><em>a</em> — the source array of any element type and rank.</li>
+</ul>
+<h4 id="ref-copyarray--returns">Returns</h4>
+<p>An array with the same dimensions, bounds and values as <em>a</em>.</p>
+<h4 id="ref-copyarray--remarks">Remarks</h4>
+<ul>
+<li>Nested arrays and <code>Type</code> values are copied recursively. Class elements refer to the same objects.</li>
+<li>Use <a class="wbm-xref" href="#ref-byval" data-anchor="ref-byval">ByVal</a> to request a private copy at a procedure boundary.</li>
+</ul>
+<h4 id="ref-copyarray--example">Example</h4>
+<figure class="wbm-example" data-example="reference-c-72" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.72</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> original <span class="hl-op">=</span> {<span class="hl-num">3</span>, <span class="hl-num">5</span>}
+<span class="hl-kw">Dim</span> other <span class="hl-op">=</span> <span class="hl-fn">CopyArray</span>(original)
+other(<span class="hl-num">0</span>) <span class="hl-op">=</span> <span class="hl-num">7</span>
+<span class="hl-kw">Print</span> original(<span class="hl-num">0</span>); other(<span class="hl-num">0</span>)</code></pre>
+<pre class="wbm-output"> 3 7</pre>
+</figure>
+<h4 id="ref-copyarray--see-also">See also</h4>
+<p><a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a> · <a class="wbm-xref" href="#ref-redim" data-anchor="ref-redim">ReDim</a> · <a class="wbm-xref" href="#ref-byval" data-anchor="ref-byval">ByVal</a></p>
+</section>
 <section class="wbm-entry" data-anchor="ref-copyentity">
 <h2 id="ref-copyentity">CopyEntity</h2>
 <div class="wbm-sig">
@@ -2340,8 +2379,8 @@ keeps its skin bound to the bones of the original. This is a known limit: load t
 animated figure.</li>
 </ul>
 <h4 id="ref-copyentity--example">Example</h4>
-<figure class="wbm-example" data-example="reference-c-72" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.72</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-73" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.73</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A row of five trees from one original</span>
 <span class="hl-kw">Dim</span> tree <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCone</span>()
 <span class="hl-fn">PositionEntity</span> tree, <span class="hl-num">0</span>, <span class="hl-num">0.5</span>, <span class="hl-op">-</span><span class="hl-num">3</span>
@@ -2355,8 +2394,8 @@ animated figure.</li>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;last copy &quot;</span> <span class="hl-op">&amp;</span> twin <span class="hl-op">&amp;</span> <span class="hl-str">&quot; at x &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">EntityX</span>(twin) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, yaw &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityYaw</span>(twin))</code></pre>
 <pre class="wbm-output">last copy 5 at x 8, yaw 30</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-c-73" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example C.73</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-74" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example C.74</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A camera cannot be copied</span>
 <span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>()
 <span class="hl-kw">Print</span> <span class="hl-fn">CopyEntity</span>(cam)</code></pre>
@@ -2394,8 +2433,8 @@ radius 1.</li>
 <li>The chapter <a class="wbm-xref" href="#math" data-anchor="math">math</a> covers the trigonometric functions.</li>
 </ul>
 <h4 id="ref-cos--example">Example</h4>
-<figure class="wbm-example" data-example="reference-c-74" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.74</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-75" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.75</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Cos takes radians; Cos(0) is 1, and Cos of pi is close to -1</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;cos(0) = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Cos</span>(<span class="hl-num">0</span>)
 <span class="hl-kw">Dim</span> pi <span class="hl-kw">As</span> <span class="hl-type">Double</span>
@@ -2427,8 +2466,8 @@ program calls it without an <code>Import</code>.</p>
 <li>Chapter <a class="wbm-xref" href="#threads" data-anchor="threads">threads</a> describes the cores and the threads.</li>
 </ul>
 <h4 id="ref-cpucount--example">Example</h4>
-<figure class="wbm-example" data-example="reference-c-75" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.75</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-76" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.76</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-str">&quot;cores ok &quot;</span> <span class="hl-op">&amp;</span> (CpuCount() <span class="hl-op">&gt;=</span> <span class="hl-num">1</span>)</code></pre>
 <pre class="wbm-output">cores ok True</pre>
 </figure>
@@ -2467,8 +2506,8 @@ program calls it without an <code>Import</code>.</p>
 <li><a class="wbm-xref" href="#cls-camera3d" data-anchor="cls-camera3d">Camera3D</a> wraps a camera in a class.</li>
 </ul>
 <h4 id="ref-createcamera--example">Example</h4>
-<figure class="wbm-example" data-example="reference-c-76" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.76</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-77" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.77</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A camera 5 m in front of the origin, looking at it along -Z</span>
 <span class="hl-kw">Dim</span> cam <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCamera</span>(<span class="hl-num">70</span>)
 <span class="hl-fn">PositionEntity</span> cam, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">5</span>
@@ -2509,8 +2548,8 @@ pyramid: 4 makes a four-sided one.</li>
 <li><a class="wbm-xref" href="#ref-scaleentity" data-anchor="ref-scaleentity">ScaleEntity</a> changes its size.</li>
 </ul>
 <h4 id="ref-createcone--example">Example</h4>
-<figure class="wbm-example" data-example="reference-c-77" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.77</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-78" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.78</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A four-sided pyramid, twice as tall as wide</span>
 <span class="hl-kw">Dim</span> pyramid <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCone</span>(<span class="hl-num">4</span>)
 <span class="hl-fn">ScaleEntity</span> pyramid, <span class="hl-num">1</span>, <span class="hl-num">2</span>, <span class="hl-num">1</span>
@@ -2547,8 +2586,8 @@ pyramid: 4 makes a four-sided one.</li>
 <li><a class="wbm-xref" href="#ref-scaleentity" data-anchor="ref-scaleentity">ScaleEntity</a> turns the cube into any box. A scaled cube makes a sturdy floor for <a class="wbm-xref" href="#ref-addbody" data-anchor="ref-addbody">AddBody</a>.</li>
 </ul>
 <h4 id="ref-createcube--example">Example</h4>
-<figure class="wbm-example" data-example="reference-c-78" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.78</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-79" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.79</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A desk top: a cube scaled to 2 by 0.05 by 1 m</span>
 <span class="hl-kw">Dim</span> desk <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCube</span>()
 <span class="hl-fn">ScaleEntity</span> desk, <span class="hl-num">2</span>, <span class="hl-num">0.05</span>, <span class="hl-num">1</span>
@@ -2590,8 +2629,8 @@ prism: 6 makes a column with six sides.</li>
 <li>To lay it on its side, for example as a wheel, turn it with a roll of 90.</li>
 </ul>
 <h4 id="ref-createcylinder--example">Example</h4>
-<figure class="wbm-example" data-example="reference-c-79" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.79</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-80" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.80</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A tall column with six sides</span>
 <span class="hl-kw">Dim</span> column <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCylinder</span>(<span class="hl-num">6</span>)
 <span class="hl-fn">ScaleEntity</span> column, <span class="hl-num">0.6</span>, <span class="hl-num">4</span>, <span class="hl-num">0.6</span>
@@ -2599,8 +2638,8 @@ prism: 6 makes a column with six sides.</li>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;column &quot;</span> <span class="hl-op">&amp;</span> column <span class="hl-op">&amp;</span> <span class="hl-str">&quot; reaches up to &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-fn">EntityY</span>(column) <span class="hl-op">+</span> <span class="hl-num">2</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; m&quot;</span></code></pre>
 <pre class="wbm-output">column 1 reaches up to 4 m</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-c-80" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example C.80</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-81" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example C.81</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' 200 segments is more than the limit of 128</span>
 <span class="hl-kw">Dim</span> pipe <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCylinder</span>(<span class="hl-num">200</span>)</code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
@@ -2652,8 +2691,8 @@ particle does not glow.</li>
 no particles.</li>
 </ul>
 <h4 id="ref-createemitter--example">Example</h4>
-<figure class="wbm-example" data-example="reference-c-81" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.81</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-82" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.82</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A fountain: 200 particles per second that live 2 seconds</span>
 <span class="hl-kw">Dim</span> fountain <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateEmitter</span>(<span class="hl-num">500</span>)
 <span class="hl-fn">EmitterRate</span> fountain, <span class="hl-num">200</span>, <span class="hl-num">2</span>
@@ -2662,8 +2701,8 @@ no particles.</li>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;emitter &quot;</span> <span class="hl-op">&amp;</span> fountain <span class="hl-op">&amp;</span> <span class="hl-str">&quot; is running&quot;</span></code></pre>
 <pre class="wbm-output">emitter 1 is running</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-c-82" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example C.82</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-83" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example C.83</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' An emitter holds at least one particle</span>
 <span class="hl-kw">Dim</span> sparks <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateEmitter</span>(<span class="hl-num">0</span>)</code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
@@ -2706,8 +2745,8 @@ needs with <a class="wbm-xref" href="#ref-freeimage" data-anchor="ref-freeimage"
 <li>The chapter <a class="wbm-xref" href="#images" data-anchor="images">images</a> builds pictures pixel by pixel.</li>
 </ul>
 <h4 id="ref-createimage--example">Example</h4>
-<figure class="wbm-example" data-example="reference-c-83" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.83</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-84" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.84</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' CreateImage makes a transparent image; ImageWidth and ImageHeight measure it</span>
 <span class="hl-kw">Dim</span> sprite <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
 sprite <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">32</span>, <span class="hl-num">16</span>)
@@ -2717,8 +2756,8 @@ sprite <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span
 <pre class="wbm-output">width: 32, height: 16
 pixel 0, 0 is transparent: True</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-c-84" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example C.84</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-85" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example C.85</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' An image needs at least one pixel in each direction</span>
 <span class="hl-kw">Print</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">0</span>, <span class="hl-num">10</span>)</code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
@@ -2776,8 +2815,8 @@ a distance.</li>
 <li>A light casts no shadows until <a class="wbm-xref" href="#ref-lightshadow" data-anchor="ref-lightshadow">LightShadow</a> turns them on and <a class="wbm-xref" href="#ref-worldshadows" data-anchor="ref-worldshadows">WorldShadows</a> allows them.</li>
 </ul>
 <h4 id="ref-createlight--example">Example</h4>
-<figure class="wbm-example" data-example="reference-c-85" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.85</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-86" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.86</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A warm sun at 50 degrees and a soft fill light from the sky</span>
 <span class="hl-kw">Dim</span> sun <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateLight</span>(<span class="hl-str">&quot;directional&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">236</span>, <span class="hl-num">210</span>), <span class="hl-num">3</span>)
 <span class="hl-fn">RotateEntity</span> sun, <span class="hl-op">-</span><span class="hl-num">50</span>, <span class="hl-num">30</span>, <span class="hl-num">0</span>
@@ -2785,8 +2824,8 @@ a distance.</li>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;sun pitch: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityPitch</span>(sun)) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, fill height: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">EntityY</span>(fill)</code></pre>
 <pre class="wbm-output">sun pitch: -50, fill height: 1</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-c-86" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example C.86</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-87" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example C.87</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: &quot;lamp&quot; is not a light kind; a bulb is &quot;point&quot;</span>
 <span class="hl-kw">Dim</span> lamp <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateLight</span>(<span class="hl-str">&quot;lamp&quot;</span>)</code></pre>
 <p class="wbm-error-note"><strong>Does not compile, on purpose.</strong> The checker reports <a class="wbm-xref" href="#wb-2501" data-anchor="wb-2501">WB2501</a>.</p>
@@ -2824,8 +2863,8 @@ a distance.</li>
 form most closely.</li>
 </ul>
 <h4 id="ref-createmesh--example">Example</h4>
-<figure class="wbm-example" data-example="reference-c-87" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.87</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-88" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.88</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A triangle with a red, a green and a blue corner</span>
 <span class="hl-kw">Dim</span> tri <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateMesh</span>()
 <span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">AddVertex</span>(tri, <span class="hl-op">-</span><span class="hl-num">1</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>)
@@ -2870,8 +2909,8 @@ form most closely.</li>
 <li>Chapter <a class="wbm-xref" href="#particles" data-anchor="particles">particles</a> explains emitters, the frame loop and the other particle commands.</li>
 </ul>
 <h4 id="ref-createparticles--example">Example</h4>
-<figure class="wbm-example" data-example="reference-c-88" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.88</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-89" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.89</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A new emitter is quiet until it gets a burst or a rate</span>
 <span class="hl-kw">Dim</span> glow <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">300</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;emitter &quot;</span> <span class="hl-op">&amp;</span> glow <span class="hl-op">&amp;</span> <span class="hl-str">&quot; has &quot;</span> <span class="hl-op">&amp;</span> ParticleCount(glow) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; particles&quot;</span>
@@ -2880,8 +2919,8 @@ ParticleBurst glow, <span class="hl-num">40</span>
 <pre class="wbm-output">emitter 1 has 0 particles
 after the burst: 40</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-c-89" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example C.89</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-90" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example C.90</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: an emitter holds at least one particle</span>
 <span class="hl-kw">Dim</span> tiny <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">0</span>)</code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
@@ -2917,8 +2956,8 @@ for a light to aim at with <a class="wbm-xref" href="#ref-pointentity" data-anch
 <li>A pivot cannot have a body, since it has no shape.</li>
 </ul>
 <h4 id="ref-createpivot--example">Example</h4>
-<figure class="wbm-example" data-example="reference-c-90" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.90</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-91" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.91</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A pivot carries two wheels; moving the pivot moves both</span>
 <span class="hl-kw">Dim</span> cart <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePivot</span>()
 <span class="hl-kw">Dim</span> wheelA <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateCylinder</span>()
@@ -2967,8 +3006,8 @@ makes floors, water and walls.</p>
 <li>As a body, a plane becomes a slab 1 cm thick. A scaled <a class="wbm-xref" href="#ref-createcube" data-anchor="ref-createcube">CreateCube</a> makes a sturdier floor.</li>
 </ul>
 <h4 id="ref-createplane--example">Example</h4>
-<figure class="wbm-example" data-example="reference-c-91" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.91</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-92" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.92</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A 20 by 20 m floor, shown as a grid of 1 m squares</span>
 <span class="hl-kw">Dim</span> ground <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePlane</span>(<span class="hl-num">20</span>)
 <span class="hl-fn">ScaleEntity</span> ground, <span class="hl-num">20</span>, <span class="hl-num">1</span>, <span class="hl-num">20</span>
@@ -2976,8 +3015,8 @@ makes floors, water and walls.</p>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;floor &quot;</span> <span class="hl-op">&amp;</span> ground <span class="hl-op">&amp;</span> <span class="hl-str">&quot; is ready&quot;</span></code></pre>
 <pre class="wbm-output">floor 1 is ready</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-c-92" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example C.92</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-93" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example C.93</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A plane has at least one square per side</span>
 <span class="hl-kw">Dim</span> tile <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePlane</span>(<span class="hl-num">0</span>)</code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
@@ -3016,8 +3055,8 @@ stars, scanned shapes and data in 3D.</p>
 <li><a class="wbm-xref" href="#ref-camerapick" data-anchor="ref-camerapick">CameraPick</a> never hits a point cloud.</li>
 </ul>
 <h4 id="ref-createpoints--example">Example</h4>
-<figure class="wbm-example" data-example="reference-c-93" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.93</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-94" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.94</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A line of 50 points that fades from yellow to red</span>
 <span class="hl-kw">Dim</span> trail <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePoints</span>(<span class="hl-num">4</span>)
 <span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -3027,8 +3066,8 @@ stars, scanned shapes and data in 3D.</p>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;trail &quot;</span> <span class="hl-op">&amp;</span> trail <span class="hl-op">&amp;</span> <span class="hl-str">&quot; has 50 points&quot;</span></code></pre>
 <pre class="wbm-output">trail 1 has 50 points</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-c-94" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example C.94</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-95" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example C.95</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A point needs a size above 0</span>
 <span class="hl-kw">Dim</span> stars <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreatePoints</span>(<span class="hl-num">0</span>)</code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
@@ -3066,8 +3105,8 @@ the sphere has half as many. Few segments give a faceted ball; 48 or more look r
 <li><a class="wbm-xref" href="#ref-entityflat" data-anchor="ref-entityflat">EntityFlat</a> shows the facets of a sphere with few segments, for a low-poly look.</li>
 </ul>
 <h4 id="ref-createsphere--example">Example</h4>
-<figure class="wbm-example" data-example="reference-c-95" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.95</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-96" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.96</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A smooth planet and a low-poly moon</span>
 <span class="hl-kw">Dim</span> planet <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateSphere</span>(<span class="hl-num">64</span>)
 <span class="hl-kw">Dim</span> moon <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateSphere</span>(<span class="hl-num">8</span>)
@@ -3077,8 +3116,8 @@ the sphere has half as many. Few segments give a faceted ball; 48 or more look r
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;planet &quot;</span> <span class="hl-op">&amp;</span> planet <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, moon &quot;</span> <span class="hl-op">&amp;</span> moon</code></pre>
 <pre class="wbm-output">planet 1, moon 2</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-c-96" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example C.96</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-97" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example C.97</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A sphere needs at least 3 segments</span>
 <span class="hl-kw">Dim</span> ball <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateSphere</span>(<span class="hl-num">2</span>)</code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
@@ -3120,8 +3159,8 @@ texture instead.</li>
 <li><a class="wbm-xref" href="#ref-entitytexture" data-anchor="ref-entitytexture">EntityTexture</a> puts the texture on an entity, and <a class="wbm-xref" href="#ref-texturerepeat" data-anchor="ref-texturerepeat">TextureRepeat</a> tiles it.</li>
 </ul>
 <h4 id="ref-createtexture--example">Example</h4>
-<figure class="wbm-example" data-example="reference-c-97" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.97</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-98" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.98</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A 2 by 2 checker image becomes a texture that tiles a floor</span>
 <span class="hl-kw">Dim</span> img <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">2</span>, <span class="hl-num">2</span>)
 <span class="hl-fn">SetPixel</span> img, <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)
@@ -3173,8 +3212,8 @@ half as many around itself.</li>
 <li>To lay the ring flat, turn it with a pitch of 90.</li>
 </ul>
 <h4 id="ref-createtorus--example">Example</h4>
-<figure class="wbm-example" data-example="reference-c-98" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.98</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-99" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.99</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A flat ring with a thin tube, lying on the ground</span>
 <span class="hl-kw">Dim</span> ring <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateTorus</span>(<span class="hl-num">0.1</span>, <span class="hl-num">64</span>)
 <span class="hl-fn">RotateEntity</span> ring, <span class="hl-num">90</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>
@@ -3182,8 +3221,8 @@ half as many around itself.</li>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;ring &quot;</span> <span class="hl-op">&amp;</span> ring <span class="hl-op">&amp;</span> <span class="hl-str">&quot; pitch &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CLng</span>(<span class="hl-fn">EntityPitch</span>(ring))</code></pre>
 <pre class="wbm-output">ring 1 pitch 90</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-c-99" data-mode="runtime-error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example C.99</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-100" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example C.100</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A thickness of 1 leaves no hole</span>
 <span class="hl-kw">Dim</span> ring <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CreateTorus</span>(<span class="hl-num">1</span>)</code></pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error, on purpose.</strong> <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">Error 5</a>: Illegal function call.</p>
@@ -3215,8 +3254,8 @@ formats use to end a line.</p>
 <li>The built-in constants <a class="wbm-xref" href="#ref-tab" data-anchor="ref-tab">TAB</a> and <a class="wbm-xref" href="#ref-quote" data-anchor="ref-quote">QUOTE</a> are used in the same way.</li>
 </ul>
 <h4 id="ref-crlf--example">Example</h4>
-<figure class="wbm-example" data-example="reference-c-100" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.100</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-101" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.101</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' CRLF is a carriage return followed by a line feed</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;length: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Len</span>(<span class="hl-fn">CRLF</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;codes: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Asc</span>(<span class="hl-fn">CRLF</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; and &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Asc</span>(<span class="hl-fn">Right</span>(<span class="hl-fn">CRLF</span>, <span class="hl-num">1</span>))</code></pre>
@@ -3259,8 +3298,8 @@ halfway value goes to the even neighbour.</p>
 <li><a class="wbm-xref" href="#ref-cbyte" data-anchor="ref-cbyte">CByte</a> describes the rules that the small conversions share.</li>
 </ul>
 <h4 id="ref-csbyte--example">Example</h4>
-<figure class="wbm-example" data-example="reference-c-101" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.101</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-102" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.102</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' CSByte rounds half to even and checks the range -128 to 127</span>
 <span class="hl-kw">Print</span> <span class="hl-fn">CSByte</span>(<span class="hl-op">-</span><span class="hl-num">128.4</span>)
 <span class="hl-kw">Print</span> <span class="hl-fn">CSByte</span>(<span class="hl-num">99.5</span>); <span class="hl-fn">CSByte</span>(<span class="hl-num">100.5</span>)</code></pre>
@@ -3303,8 +3342,8 @@ and a halfway value goes to the even neighbour.</p>
 <li><a class="wbm-xref" href="#ref-cbyte" data-anchor="ref-cbyte">CByte</a> describes the rules that the small conversions share.</li>
 </ul>
 <h4 id="ref-cshort--example">Example</h4>
-<figure class="wbm-example" data-example="reference-c-102" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.102</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-103" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.103</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' CShort rounds half to even and checks the range -32768 to 32767</span>
 <span class="hl-kw">Print</span> <span class="hl-fn">CShort</span>(<span class="hl-num">2.5</span>); <span class="hl-fn">CShort</span>(<span class="hl-num">3.5</span>)
 <span class="hl-kw">Dim</span> big <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">32768</span>
@@ -3349,8 +3388,8 @@ number: <code>CSng(16777217)</code> is 16777216.</li>
 <li>Use <a class="wbm-xref" href="#ref-cdbl" data-anchor="ref-cdbl">CDbl</a> to go back to a <code>Double</code>. It keeps the value the <code>Single</code> holds.</li>
 </ul>
 <h4 id="ref-csng--example">Example</h4>
-<figure class="wbm-example" data-example="reference-c-103" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.103</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-104" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.104</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' CSng keeps about seven digits; the rounding shows in the comparison</span>
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;CSng(0.1) = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CSng</span>(<span class="hl-num">0.1</span>)
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;CSng(16777217) = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CSng</span>(<span class="hl-num">16777217</span>)
@@ -3392,8 +3431,8 @@ member, and the program does not check it.</li>
 <li><a class="wbm-xref" href="#ref-trycast" data-anchor="ref-trycast">TryCast</a> gives <code>Nothing</code> instead of an error when the class does not match, and it does not convert numbers.</li>
 </ul>
 <h4 id="ref-ctype--example">Example</h4>
-<figure class="wbm-example" data-example="reference-c-104" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.104</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-105" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.105</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' CType converts numbers, Booleans and enum values</span>
 <span class="hl-kw">Enum</span> Light
     Red
@@ -3410,8 +3449,8 @@ as a number: 10
 CType(3.7, Integer) = 4
 CType(True, Integer) = -1</pre>
 </figure>
-<figure class="wbm-example" data-example="reference-c-105" data-mode="error">
-<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example C.105</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-106" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">Example C.106</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' CType does not read numbers from text; Val does that</span>
 <span class="hl-kw">Dim</span> text <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;42&quot;</span>
 <span class="hl-kw">Print</span> <span class="hl-kw">CType</span>(text, <span class="hl-type">Integer</span>)</code></pre>
@@ -3458,8 +3497,8 @@ halfway value goes to the even neighbour.</p>
 <li><a class="wbm-xref" href="#ref-cbyte" data-anchor="ref-cbyte">CByte</a> describes the rules that the small conversions share.</li>
 </ul>
 <h4 id="ref-cushort--example">Example</h4>
-<figure class="wbm-example" data-example="reference-c-106" data-mode="run">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.106</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="reference-c-107" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.107</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' CUShort rounds half to even and checks the range 0 to 65535</span>
 <span class="hl-kw">Print</span> <span class="hl-fn">CUShort</span>(<span class="hl-num">65535.4</span>)
 <span class="hl-kw">Print</span> <span class="hl-fn">CUShort</span>(<span class="hl-num">0.5</span>); <span class="hl-fn">CUShort</span>(<span class="hl-num">1.5</span>)</code></pre>

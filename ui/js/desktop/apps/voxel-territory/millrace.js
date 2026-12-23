@@ -15,6 +15,10 @@ export function millrace(root, wheel) {
     const foam = new T.InstancedMesh(cube, new T.MeshBasicMaterial({
         transparent: true, opacity: 0.84, depthWrite: false,
     }), 144);
+    // The ray-traced level mirrors its surroundings in the current and lights
+    // the foam.
+    wet.userData.liquid = true;
+    foam.material.userData.foam = true;
     const dummy = new T.Object3D(), color = new T.Color();
     const place = (mesh, i, x, y, z, w, h, d, angle = 0) => {
         dummy.position.set(x, y, z);

@@ -144,7 +144,7 @@ AuraGo-eigene Oberflächen ohne Fremdcode stehen hier nicht.
 | WasBas-Sprachausgabe | Gradium Phonon `ptts` 0.10.0 mit seinen Rust-Abhängigkeiten (Rust→WebAssembly, `tools/wasbas-speech`) | MIT OR Apache-2.0; Abhängigkeiten MIT, Apache-2.0, BSD, ISC, Zlib, Unicode-3.0, Texte in `ui/js/vendor/wasbas/wasbas-speech-LICENSES.txt`. Die Gewichte stehen unter CC BY-NC 4.0 (nur nichtkommerziell) und liegen nicht in den Modulen; siehe Abschnitt Phonon-Sprachausgabe. |
 | WasBas-Export für Windows | Microsoft.Web.WebView2 1.0.4370.26 (statischer Loader), zlib 1.4 | BSD-3-Clause, Zlib. Hinweise im Systemmenü der EXE und in `THIRD_PARTY_NOTICES.md`. |
 | Schach | chess.js 1.4.0, cm-chessboard 8.15.8, Stockfish 19.0.2 | BSD-2-Clause, MIT, GPL-3.0 |
-| Terminal, Code Studio, Retro-Net | xterm.js 6, Fit- und WebGL-Addon | MIT |
+| Terminal, Code Studio, Retro-Net, Quick Connect | xterm.js 6, Fit-, Such- und WebGL-Addon | MIT |
 | Webamp | webamp 2.3.1 | MIT |
 | PDF-Anzeige | PDF.js 6.5.438, zuzüglich OpenJPEG, qcms, JBIG2 und der Standardschriften laut `ui/js/vendor/pdf/` | Apache-2.0 und die dort liegenden Schriftlizenzen |
 | VNC in Quick Connect und virtuellen Rechnern | noVNC 1.7.0 | MPL-2.0 |

@@ -6,16 +6,20 @@ import "aurago/internal/wasbas/source"
 // function type (Func set, Name nil), and with Rank an array type "T()".
 type TypeRef struct {
 	Base
-	Qual  *Ident       // module of Mod.Name
-	Name  *Ident       // nil for a function type
-	Args  []*TypeRef   // (Of A, B)
-	Rank  int          // trailing "()" = 1, "(,)" = 2 ...; 0 = not an array type
-	Func  *FuncTypeRef // Function(...) As R / Sub(...)
-	Fixed Expr         // QB "STRING * n": the length n (Name is String); nil otherwise
+	Tuple    []*TypeRef
+	Nullable bool
+	Event    bool         // a compiler-managed list of typed Sub callbacks
+	Qual     *Ident       // module of Mod.Name
+	Name     *Ident       // nil for a function type
+	Args     []*TypeRef   // (Of A, B)
+	Rank     int          // trailing "()" = 1, "(,)" = 2 ...; 0 = not an array type
+	Func     *FuncTypeRef // Function(...) As R / Sub(...)
+	Fixed    Expr         // QB "STRING * n": the length n (Name is String); nil otherwise
 }
 
 // FuncTypeRef is "Function(T1, ...) As R" or "Sub(T1, ...)".
 type FuncTypeRef struct {
+	Iterator bool // a lazy producer accepting a typed visitor
 	Base
 	Sub    bool
 	Params []*TypeRef
@@ -23,9 +27,18 @@ type FuncTypeRef struct {
 }
 
 // ImportStmt is "Import A" or "Import Engine.Physics"; Path holds the segments.
+type NamespaceDecl struct {
+	Base
+	Name *Ident
+	Body []Stmt
+}
+
+func (*NamespaceDecl) stmtNode() {}
+
 type ImportStmt struct {
 	Base
-	Path []*Ident
+	Alias *Ident
+	Path  []*Ident
 }
 
 // Bound is one array dimension "Lower To Upper"; Lower nil means 0.
@@ -61,6 +74,7 @@ type DimVar struct {
 	Rank    int
 	Type    *TypeRef
 	Init    Expr
+	Alias   bool // internal With receiver binding: retain the original value storage
 }
 
 // ConstStmt is Const with one or more items.
@@ -89,7 +103,7 @@ type ReDimStmt struct {
 // ReDimItem is "Name(bounds) [As T]".
 type ReDimItem struct {
 	Base
-	Name *Ident
+	Name Expr
 	Dims []*Bound
 	Type *TypeRef
 }
@@ -97,7 +111,7 @@ type ReDimItem struct {
 // EraseStmt is Erase a, b.
 type EraseStmt struct {
 	Base
-	Names []*Ident
+	Names []Expr
 }
 
 // OptionStmt is Option Explicit|Checked [On|Off]; Name is "explicit" or
@@ -112,21 +126,23 @@ type OptionStmt struct {
 // operators, properties and constants in Members (P4a-7).
 type TypeDecl struct {
 	Base
-	Public  bool
-	Name    *Ident
-	Fields  []*FieldDecl
-	Members []Stmt // *ProcDecl, *PropertyDecl, *ConstStmt
+	Delegate *FuncTypeRef // a named structural signature, without fields or members
+	Public   bool
+	Name     *Ident
+	Fields   []*FieldDecl
+	Members  []Stmt // *ProcDecl, *PropertyDecl, *ConstStmt
 }
 
 // FieldDecl is one TYPE or Class field, optionally a fixed array. Init is
 // "= x", or the *NewExpr of "As New T(args)" (Type is nil then).
 type FieldDecl struct {
 	Base
-	Mods Mods
-	Name *Ident
-	Dims []*Bound
-	Type *TypeRef
-	Init Expr
+	DynamicRank int // rank on the name in a dynamic array field
+	Mods        Mods
+	Name        *Ident
+	Dims        []*Bound
+	Type        *TypeRef
+	Init        Expr
 }
 
 // ProcDecl is a Sub or Function. Result is set for Functions only (nil gives
@@ -272,6 +288,7 @@ type CaseItem struct {
 type ForStmt struct {
 	Base
 	Var              *Ident
+	Type             *TypeRef // optional loop-local declaration: For i As Integer
 	Start, End, Step Expr
 	Body             []Stmt
 	NextVar          *Ident
@@ -447,10 +464,12 @@ type ClassDecl struct {
 // InterfaceDecl is [Public] Interface ... End Interface.
 type InterfaceDecl struct {
 	Base
-	Public  bool
-	Name    *Ident
-	Members []Stmt // *ProcDecl and *PropertyDecl with Abstract set
-	EndSpan source.Span
+	TypeParams []*Ident
+	Inherits   []*TypeRef
+	Public     bool
+	Name       *Ident
+	Members    []Stmt // *ProcDecl and *PropertyDecl with Abstract set
+	EndSpan    source.Span
 }
 
 // EnumDecl is [Public] Enum ... End Enum.

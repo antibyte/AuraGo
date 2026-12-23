@@ -1,18 +1,18 @@
 ---
 id: types
 title: Types and values
-summary: Integer, Long, Single, Double, Boolean and String, their ranges, literals, suffixes, conversions and overflow.
+summary: How to choose a type, write literals and convert numbers, text, dates, optional values and tuples.
 ---
 
 Every value in a WasBas program has a type. The type decides how much memory a value takes, which values it can hold,
-what happens when a result is too large, and how the value prints. This chapter covers the six built-in types, the
+what happens when a result is too large, and how the value prints. This chapter covers the built-in types, the
 literals that create values of each type, the rules for converting one type into another, and what happens when a
 number grows beyond its range. Arrays and user-defined types are covered in [[arrays]] and [[classes]]. The operators
 that combine these values are covered in [[operators]].
 
 ## The built-in types
 
-WasBas has six built-in types. Their names are written as they appear in a `Dim` statement.
+These common built-in types use the same names in declarations and procedure signatures.
 
 | Type | Stores | Range or size | Suffix | Default value |
 | --- | --- | --- | --- | --- |
@@ -28,8 +28,46 @@ value, so some decimal fractions are not exact. The example in the section on Si
 
 > [!NOTE]
 > Four smaller whole-number types exist as well: `Byte` (0 to 255), `SByte` (-128 to 127), `Short` (-32768 to 32767)
-> and `UShort` (0 to 65535). `CByte`, `CSByte`, `CShort` and `CUShort` convert a value to them. WasBas has no
-> `UInteger` or `ULong` type; a `Dim` statement that names one of them is reported as WB2006, "Unknown type".
+> and `UShort` (0 to 65535). `CByte`, `CSByte`, `CShort` and `CUShort` convert a value to them.
+
+## Exact numbers, characters and dates
+
+Choose a representation by the values you need to keep.
+
+| Type | Example | Range or meaning |
+| --- | --- | --- |
+| `UInteger` | `4294967295UI` | 0 through 4294967295 |
+| `ULong` | `18446744073709551615UL` | 0 through 18446744073709551615 |
+| `Decimal` | `19.95D` | Base ten, absolute value below 10^28, up to 28 fractional digits |
+| `Char` | `"A"c` | One Unicode scalar |
+| `Date` | `#2024-02-29#` | One calendar day, years 0001 through 9999 |
+
+Use `D` on decimal literals to keep the arithmetic in base ten. Rounding at the 28th fractional place chooses the
+nearest value and rounds ties to even. Unsigned values must be whole and nonnegative. Use a valid calendar date in
+year-month-day order. A `Char` can represent a supplementary Unicode character. Two characters require a `String`.
+
+```basic title="Keeping cents"
+Dim amount As Decimal = 0.1D + 0.2D
+Dim due As Date = #2024-02-29#
+Print amount
+Print due < #2024-03-01#
+```
+
+## Optional values and tuples
+
+Append `?` to let a variable represent a missing value. `Nothing` clears it. Test `Is Nothing` or `HasValue` before
+reading `Value`. A present zero is distinct from a missing number. A tuple puts several typed fields into one value.
+Refer to those fields as `Item1`, `Item2` and so on. A tuple assignment copies the fields.
+
+```basic title="Reading a pair"
+Function Caption(pair As (Integer, String)) As String
+    Return pair.Item2 & pair.Item1
+End Function
+Dim count As Integer? = Nothing
+Print count Is Nothing
+count = 7
+If count.HasValue Then Print Caption((count.Value, "item "))
+```
 
 ## Declaring a type
 
@@ -326,7 +364,7 @@ Print label
 ```
 
 ```basic error=WB2006
-Dim b As Decimal = 1
+Dim b As Decimall = 1
 Print b
 ```
 
@@ -339,7 +377,10 @@ Print total
 
 ## Summary
 
-- WasBas has six built-in types: `Integer`, `Long`, `Single`, `Double`, `Boolean` and `String`.
+- `Integer` and `Long` are signed. `UInteger` and `ULong` hold nonnegative integers. `Single` and `Double` use
+  binary floating point. Use `Decimal` for base-ten values.
+- `Char` holds one Unicode scalar, `String` holds text and `Date` holds a calendar day. Write `Integer?` for an
+  optional integer or `(Integer, String)` for a pair.
 - `Dim` gives a variable its type with `As`, or takes it from the initializer. Without either, the declaration is WB2009.
 - A whole number is an `Integer` when it fits in 32 bits, and a `Long` otherwise. A decimal point or an exponent makes a
   `Double`. The suffixes `%`, `&`, `!` and `#` set the type of a literal.

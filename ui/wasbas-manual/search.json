@@ -206,48 +206,104 @@
       "chapter": "ide",
       "kind": "section",
       "title": "Designing a form",
-      "text": "Choose New form on the start screen or use the form button beside Projects. Enter a project name. WasBas opens Design with a blank form. Click 3D example to try a rotating cube with a slider, a timer and a Reset button. Press F5 to run it. Return to Design to change the controls.",
-      "words": ""
+      "text": "Choose New form on the start screen or use the form button beside Projects. Enter a project name. WasBas opens Design with an empty window and four templates: Sign-in, Calculator, Settings and 3D example. Click one to start from a complete program. The 3D example is a rotating cube with a slider, a…",
+      "words": "timer reset press f5 run it return change controls disappear as soon you add element write code"
     },
     {
       "id": "ide--from-a-button-to-an-event",
       "chapter": "ide",
       "kind": "section",
       "title": "From a button to an event",
-      "text": "Drag a TextBox, a CommandButton and a Label from the toolbox onto a blank form. Clicking a tool also inserts it. The controls get the names Text1, Command1 and Label1. Select Command1 and change Caption to Show. Press Enter. The Name property identifies the control in code. Keep the name short, sta…",
-      "words": "start with letter use letters digits underscores double click wasbas creates procedure sub command1_click opens editor this line inside above end f5 type into text box displays close on ends loop shift stops program ctrl s save basic file layout dispatch your procedures travel together export includes standalone browser application"
+      "text": "Drag a Text field (TextBox), a Button (CommandButton) and a Text (Label) from the Elements tab onto the empty window. Clicking a tile also inserts the element. The controls get the names Text1, Command1 and Label1. Select the button and press F2, or click Edit text in the bar next to it. Type Show…",
+      "words": "enter is property caption which you can change inspector name identifies control code must be unique program start with letter use letters digits underscores double wasbas creates procedure sub command1_click opens editor this line inside above end f5 into box displays close on form ends loop shift stops ctrl s save basic file layout dispatch your procedures travel together export includes standalone browser application"
     },
     {
       "id": "ide--working-with-multiple-windows",
       "chapter": "ide",
       "kind": "section",
       "title": "Working with multiple windows",
-      "text": "Choose Add window in Design. Each window has its own controls, theme, title and position. Choose a window in the list to bring it forward. Drag its title bar to set the starting position or edit Left and Top. The object list shows the controls of the selected window. Delete removes a selected secon…",
-      "words": "secondary undo restores them together first form is main stays project at run time mouse touch focus press arrow keys move by eight pixels hold shift one pixel use strip below reach covered reopen that you closed retain their values closing ends generated loop moving running leaves unchanged here program can type code view click show notes second front report all names must be unique within guiadd for starts new group following belong even when different designer calls s load procedure once declaration order after creating handle close events"
+      "text": "Click Add window in the bar to add a window. Each window has its own elements, theme, title and position. Click a window tab to bring that window forward. Drag its title bar on the surface to set the starting position, or select the window and edit Left and Top in the inspector. The Structure tab l…",
+      "words": "lists of selected remove secondary use close button controls entry s right menu same name delete does not undo restores together first form is main stays project at run time mouse touch focus press arrow keys move by eight pixels hold shift one pixel strip below reach covered reopen you closed retain their values closing ends generated loop moving running leaves design unchanged here program can type code view show notes second front it report all names must be unique within guiadd for starts new group following belong even when different designer calls load procedure once declaration order after creating handle events"
     },
     {
       "id": "ide--form-themes",
       "chapter": "ide",
       "kind": "section",
       "title": "Form themes",
-      "text": "Use the six previews above the form to choose its appearance. The two halves of AuraGo select the dark and light desktop palettes. You can also select the form in the object list and use Theme. The choice applies to the whole form, including controls you add later. Undo and redo work here too. Exis…",
-      "words": "existing forms open classic vb6 style value windows auragodark or auragolight ios inspired rounded luminous technical display futuristic polished black panels glossyblack translucent glass save project keep basic source standalone html includes every works offline an explicit control colour takes precedence over preserves client coordinates canvas contents timer state selected guiset inside event switch styles while program runs for example enter these lines a button s click procedure"
+      "text": "Select the window, then pick a tile in the Design section at the top of the inspector. The seven tiles are VB6, AuraGo Dark, AuraGo Light, iOS, Futuristic, Glossy Black and Glass. The current tile is marked. The choice applies to the whole window, including elements you add later. Undo and redo wor…",
+      "words": "work here too existing forms open classic style appearance theme value windows controls desktop auragodark or auragolight inspired rounded luminous technical display polished panels glossyblack translucent save project keep basic source standalone html includes every works offline an explicit control colour takes precedence over its preserves client coordinates canvas contents timer state selected use guiset inside event switch styles while program runs for example enter these lines button s click procedure"
     },
     {
       "id": "ide--layout-and-properties",
       "chapter": "ide",
       "kind": "section",
       "title": "Layout and properties",
-      "text": "Drag a control to move it. Drag a handle to resize it. The corner of the form changes its size. Arrow keys move a selected control, Shift+arrows resize it and Ctrl+arrows move by one pixel. The grid snaps to eight pixels. Toggle the dotted grid button for free placement. Use the object list to sele…",
-      "words": "select covered controls toolbar can duplicate delete reorder undo or redo edits shortcuts d z y work on design surface narrow windows have buttons toolbox property panel uses client scales down as unit in player frame visually groups coordinates remain relative their own change backcolor forecolor fontsize bold italic align visible enabled tooltip tabindex where applicable colours six hexadecimal digits after number sign example 225588 following collect input display results label linklabel commandbutton textbox textarea richtextbox edit text accepts local formatting returns plain raises click checkbox optionbutton value 0 1 set group radio combobox listbox tabstrip menubar items such red green blue is zero based index selection pages run command treeview paths two listview datagrid take rows id name ada 2 lin row contains column headings reports col cell slider hscrollbar vscrollbar spinbutton progressbar numeric values datepicker timepicker colorpicker return chosen picturebox image snapshot wasbas picture returned loadimage createimage converted with str that given live camera camimage shows moment follow again draw canvas drawimage shape line statusbar provide decoration status"
+      "text": "The surface shows every window of the program at its real position. The active window is on top. The other windows are dimmed; click one to make it active. Click an element to select it. Where elements overlap, the topmost one under the pointer is selected. A frame is selected only where no other e…",
+      "words": "lies empty space inside itself inspector then drag title bar move moving guide lines appear when edge or center up with another 16 px margin equal gap size written without match snaps 8 grid turn off snap in remove guides still apply hold shift along axis larger movement ctrl switch snapping while key held alt copy leave original place press esc cancel stay small badge you resizing show eight handles handle change works as for keeps proportions several resize together keep their has right bottom corner cannot shrink below outermost timer adding tile from tab onto control follows like moved inserts free spot if there room else first left enter search field same way goes into tiles grouped basics input lists data navigation graphics progress time components finds by name interface language basic such commandbutton holds 128 tray not counted action appears next selection common commands placed hides fewest disappears offers code edit text entries tables duplicate delete more actions alignment distribution last three buttons opens menu that keys places f2 button checkbox radio status link area rich typing character also starts applies cancels elsewhere trees instead"
+    },
+    {
+      "id": "ide--several-elements-and-frames",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Several elements and frames",
+      "text": "Shift+click or Ctrl+click adds an element to the selection or removes it. Drag on empty space to draw a selection box. The box selects every element it touches, and a frame only when the box encloses the whole frame. Ctrl+A selects all elements of the window. With several elements selected, the act…",
+      "words": "action bar aligns them left center right top middle bottom edge spaces equal horizontal vertical gaps three more gives same width height first sets size timers have no are out commands carries that lie fully inside moving copying duplicating deleting do its resizing alone does not change position fields in inspector move keep remove select choose contents from menu"
+    },
+    {
+      "id": "ide--properties",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Properties",
+      "text": "The inspector on the right shows the selection. Its head holds the picture of the element, its Name and its kind. The Name is the identifier in code. Renaming an element also renames its event procedures and the Show in and Table in targets of components that point to it. Below the head, the tabs P…",
+      "words": "events switch view under sections appear this order design windows only with theme tiles content position size font colors behavior more a section appears when has fields for window left top width height 0 centers program starts each change surface at once becomes one undo step you leave field press enter or release dragged number multi line ctrl applies esc restores value from before edit work like switches flags such as enabled visible segmented buttons alignment chart type entries items takes entry per vertical bar cannot be part so written space listview datagrid small add remove rows columns first row column headings values series numbers separated by commas file offer matching files assets folder project without path background text color open panel which uses set swatches hex native picker accept arrow keys shift makes ten times larger drag letter front x y w h changed reset button alt backspace does same several elements are selected their shared whose differ mixed tooltip label names basic property example caption unknown source listed never dropped less common header counts ones"
+    },
+    {
+      "id": "ide--events",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Events",
+      "text": "The Events tab appears when one element is selected. It lists the events of the element, each with its procedure name, such as Command1_Click. Events that already have a handler come first, with the first two lines of their code. Click an event to open its procedure, or to create it when it is miss…",
+      "words": "missing title shows number handlers for example 2"
+    },
+    {
+      "id": "ide--windows-structure-and-tab-order",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Windows, structure and tab order",
+      "text": "The bar above the surface shows one tab per window. When the tabs do not fit, the strip scrolls and keeps the active tab in view. Click a tab to make that window active. The Left and Right arrow keys move between the tabs. Right-click a tab for Edit text, which selects the title in the inspector, F…",
+      "words": "contents remove its controls sets size outermost element plus 16 px margin never less than 160 96 panel lists then elements from front back components inside frame are indented below their row select it shift or ctrl several double open first event use list covered set numbers you them only take keyboard focus get number such as fields buttons sliders again press esc finish focusable skip lose start after highest used other an with 1 is out of key can also type value tabindex"
+    },
+    {
+      "id": "ide--zoom-and-pan",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Zoom and pan",
+      "text": "The surface zooms from 20 % to 400 %. Use Zoom in and Zoom out in the bar, the zoom value in the bar (it opens a menu with Fit to view, 50 %, 100 % and 200 %), or Ctrl+plus and Ctrl+minus. Ctrl+mouse wheel zooms at the pointer. The mouse wheel scrolls the view, and Shift+wheel scrolls it sideways.…",
+      "words": "space drag by dragging middle button on touch screen two fingers when you switch window fits that until yourself 0 sets is already fitted"
+    },
+    {
+      "id": "ide--keys",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Keys",
+      "text": "These keys work anywhere in the designer, except while you type in a text field. The Keyboard shortcuts button in the bar shows the same list. Key Action Arrow keys Move the selection by 8 px Ctrl+arrow keys Move the selection by 1 px Shift+arrow keys Change the size by 8 px, or by 1 px with Ctrl T…",
+      "words": "tab next previous element after last leaves surface enter open code of selected f2 edit entries character start editing c x v copy cut and paste elements d duplicate select all window delete backspace z y undo redo pageup pagedown bring to front send back click add an remove it alt drag space middle view wheel zoom at pointer plus minus out 0 fit 100 when is already fitted esc cancel otherwise leave set order close panel narrow clear reset focused inspector its default"
+    },
+    {
+      "id": "ide--controls-and-their-properties",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Controls and their properties",
+      "text": "The form uses client pixels and scales down as a unit in the player. A Frame visually groups controls. Control coordinates remain relative to their own form. Change Background (BackColor), Text color (ForeColor), Size (FontSize), Bold, Italic, Alignment (Align), Visible, Enabled, Tooltip (ToolTip)…",
+      "words": "tab order tabindex where applicable colours use six hexadecimal digits after number sign for example 225588 following collect input or display results label linklabel commandbutton textbox textarea richtextbox edit accepts local formatting returns plain raises click checkbox optionbutton checked selected value with 0 1 set group radio buttons combobox listbox tabstrip menubar toolbar entries items such red green blue selection is zero based index handle pages run command treeview paths one two listview datagrid take rows id name ada 2 lin row contains column headings reports col cell on slider hscrollbar vscrollbar spinbutton progressbar numeric values datepicker timepicker colorpicker return chosen picturebox image snapshot of wasbas picture returned by loadimage createimage converted str that given live camera camimage shows moment it follow again draw canvas drawimage shape line statusbar provide decoration status"
     },
     {
       "id": "ide--timers-and-graphics",
       "chapter": "ide",
       "kind": "section",
       "title": "Timers and graphics",
-      "text": "Select the event in Events and click Edit event. The first event is also available by double-click. For example, set Timer1.Interval to 500 and double-click Timer1. The procedure Timer1_Timer runs about twice a second. A Timer is visible only in Design. An interval of zero or Enabled set to False p…",
-      "words": "pauses it hidden windows pause their cooperate with basic program keep handlers short let loop yield one window can host shared surface canvas2d canvas3d both accept 2d overlay 3d world designer sets up screen calls flip each frame open canvas paint draw cls circle call renderworld create cameras meshes once form s load shows this arrangement manages section between wasbas comments entry file place your code outside that when you existing project adds at end ahead must reach point renaming control updates its declarations review any names wrote inside strings deleting keeps procedures ide refuses overwrite manually modified generated block"
+      "text": "Double-click an element, or select it and press Enter, to open its first event. Open the Events tab to choose another event. For example, set Interval in ms (Interval) of Timer1 to 500 and double-click Timer1. The procedure Timer1_Timer runs about twice a second. A Timer shows as a small clock on t…",
+      "words": "form design is invisible running program zero enabled false pauses hidden windows pause their elements components group such web request sit tray at bottom right surface cooperate with basic keep handlers short let loop yield one window can host shared canvas2d canvas3d both accept 2d overlay 3d world designer sets up screen calls flip each frame canvas draw paint cls circle call renderworld create cameras meshes once s load this arrangement manages section between wasbas comments entry file place your code outside that when you existing project edit adds end ahead must reach point renaming control updates declarations review any names wrote inside strings deleting keeps procedures ide refuses overwrite manually modified generated block"
     },
     {
       "id": "ide--exporting-a-browser-app",
@@ -1214,8 +1270,8 @@
       "chapter": "loops",
       "kind": "section",
       "title": "Why loops",
-      "text": "Suppose you want to welcome five guests by number. Without a loop, you write one Print statement per guest: The five lines differ in one number only. Fifty guests would need fifty lines, and a new greeting would need fifty edits. A loop states the work once and lets the computer repeat it: The stat…",
-      "words": "statements between for next are body of run through is pass variable s counter holds 1 during first 2 second 5 last change 50 program does not grow single line every answers two questions what when stop wasbas how they answer has fourth each which visits element an array or list comes with arrays later this book reference entry describes"
+      "text": "Write For i As Integer = 1 To 5 to declare the counter inside the loop. Its name is visible in the loop body and may be repeated after Next. A counter declared this way is out of scope after the loop. Suppose you want to welcome five guests by number. Without a loop, you write one Print statement p…",
+      "words": "per guest lines differ only fifty would need new greeting edits states work once lets computer repeat it statements between are run through pass variable s holds during first 2 second last change 50 program does not grow single line every answers two questions what when stop wasbas how they answer has fourth each which visits element an array or list comes with arrays later book reference entry describes"
     },
     {
       "id": "loops--for-next",
@@ -2102,7 +2158,7 @@
       "chapter": "types",
       "kind": "chapter",
       "title": "Types and values",
-      "text": "Integer, Long, Single, Double, Boolean and String, their ranges, literals, suffixes, conversions and overflow.",
+      "text": "How to choose a type, write literals and convert numbers, text, dates, optional values and tuples.",
       "words": ""
     },
     {
@@ -2110,8 +2166,24 @@
       "chapter": "types",
       "kind": "section",
       "title": "The built-in types",
-      "text": "WasBas has six built-in types. Their names are written as they appear in a Dim statement. Type Stores Range or size Suffix Default value Integer Whole number, 32 bits -2147483648 to 2147483647 % 0 Long Whole number, 64 bits -9223372036854775808 to 9223372036854775807 & 0 Single Decimal number, 32-b…",
-      "words": "bit float about 7 significant digits double 15 boolean true false two values none string text up 16777216 utf 16 code units empty and hold numbers only fractions well but store nearest binary so some not exact example section on below shows effect four smaller exist byte 255 sbyte 128 127 short 32768 32767 ushort 65535 cbyte csbyte cshort cushort convert them no uinteger ulong that one of is reported wb2006 unknown"
+      "text": "These common built-in types use the same names in declarations and procedure signatures. Type Stores Range or size Suffix Default value Integer Whole number, 32 bits -2147483648 to 2147483647 % 0 Long Whole number, 64 bits -9223372036854775808 to 9223372036854775807 & 0 Single Decimal number, 32-bi…",
+      "words": "bit float about 7 significant digits double 15 boolean true false two values none string text up 16777216 utf 16 code units empty hold numbers only fractions as well but they store nearest binary so some are not exact example section on below shows effect four smaller exist byte 255 sbyte 128 127 short 32768 32767 ushort 65535 cbyte csbyte cshort cushort convert a them"
+    },
+    {
+      "id": "types--exact-numbers-characters-and-dates",
+      "chapter": "types",
+      "kind": "section",
+      "title": "Exact numbers, characters and dates",
+      "text": "Choose a representation by the values you need to keep. Type Example Range or meaning UInteger 4294967295UI 0 through 4294967295 ULong 18446744073709551615UL 0 through 18446744073709551615 Decimal 19.95D Base ten, absolute value below 10^28, up to 28 fractional digits Char \"A\"c One Unicode scalar D…",
+      "words": "date 2024 02 29 calendar day years 0001 9999 use on literals arithmetic in rounding at 28th place chooses nearest rounds ties even unsigned must be whole nonnegative valid year month order can represent supplementary character two require string"
+    },
+    {
+      "id": "types--optional-values-and-tuples",
+      "chapter": "types",
+      "kind": "section",
+      "title": "Optional values and tuples",
+      "text": "Append ? to let a variable represent a missing value. Nothing clears it. Test Is Nothing or HasValue before reading Value. A present zero is distinct from a missing number. A tuple puts several typed fields into one value. Refer to those fields as Item1, Item2 and so on. A tuple assignment copies t…",
+      "words": "the"
     },
     {
       "id": "types--declaring-a-type",
@@ -2206,8 +2278,8 @@
       "chapter": "types",
       "kind": "section",
       "title": "Summary",
-      "text": "WasBas has six built-in types: Integer, Long, Single, Double, Boolean and String. Dim gives a variable its type with As, or takes it from the initializer. Without either, the declaration is WB2009. A whole number is an Integer when it fits in 32 bits, and a Long otherwise. A decimal point or an exp…",
-      "words": "exponent makes suffixes set of literal widening conversions are implicit narrowing non constant to error rounding fraction warns cint clng csng cdbl convert explicitly rounds half even wrap on overflow unless option checked then they raise 6 print puts leading space before negative values use e notation outside fixed range"
+      "text": "Integer and Long are signed. UInteger and ULong hold nonnegative integers. Single and Double use binary floating point. Use Decimal for base-ten values. Char holds one Unicode scalar, String holds text and Date holds a calendar day. Write Integer? for an optional integer or (Integer, String) for a…",
+      "words": "pair dim gives variable its type with as takes it from the initializer without either declaration is wb2009 whole number when fits in 32 bits otherwise exponent makes suffixes set of literal widening conversions implicit narrowing non constant to error rounding fraction warns cint clng csng cdbl convert explicitly rounds half even wrap on overflow unless option checked then they raise 6 print puts leading space before negative e notation outside fixed range"
     },
     {
       "id": "types--exercises",
@@ -2278,8 +2350,8 @@
       "chapter": "operators",
       "kind": "section",
       "title": "Arithmetic",
-      "text": "The arithmetic operators are +, -, *, /, \\, Mod and ^. Unary - and + change the sign of one value. +, - and * give the wider of their two operand types, so two Integer values give an Integer, and an Integer with a Double gives a Double. A result that does not fit is subject to the overflow rules in…",
-      "words": "always divides as decimal its except when both operands single which case whole numbers discards fraction before it each rounded number halves going even neighbour remainder division same way for takes left raises power rounding can surprise you fractions next example shows effect nearest 7 5 becomes 8 6 zero divisor stops program runtime error 11 by applies variable holding checker reports constant at compile time wb2114"
+      "text": "Integer values support << and >>. Right shift preserves the sign. Shift counts use the low five bits for 32-bit integers and the low six bits for Long. Compound assignments include And=, Or=, Xor=, Mod=, <<= and >>=. The arithmetic operators are +, -, *, /, \\, Mod and ^. Unary - and + change the si…",
+      "words": "of one value give wider their two operand types so an with a double gives result that does not fit is subject to overflow rules in always divides as decimal its except when both operands single which case whole numbers discards fraction before it each rounded number halves going even neighbour remainder division same way takes left raises power rounding can surprise you fractions next example shows effect nearest 7 5 becomes 8 6 zero divisor stops program runtime error 11 by applies variable holding checker reports constant at compile time wb2114"
     },
     {
       "id": "operators--text",
@@ -2414,8 +2486,8 @@
       "chapter": "control-flow",
       "kind": "section",
       "title": "If",
-      "text": "An If statement runs its statements when a condition is true. The condition may be a Boolean or a number, and a number counts as true when it is not zero. A condition of any other type is WB2106. The block form ends with End If, and it may have any number of ElseIf clauses and at most one Else clau…",
-      "words": "clause are tested from top to bottom first wins rest skipped placed after wb1018 because has last single line puts whole on follow then separated by colons same starts second group takes simple only so loop select inside wb1027 use soon branch more than later reader will want add best for guard such x 0"
+      "text": "The expression If(condition, yes, no) returns one of two values. Only the selected expression runs. Both branches must have compatible types. A While block may close with End While or Wend. An If statement runs its statements when a condition is true. The condition may be a Boolean or a number, and…",
+      "words": "counts as it not zero any other type wb2106 form ends elseif clauses at most else clause are tested from top to bottom first wins rest skipped placed after wb1018 because has last single line puts whole on follow then separated by colons same starts second group takes simple so loop select inside wb1027 use soon branch more than later reader will want add best for guard such x 0"
     },
     {
       "id": "control-flow--select-case",
@@ -2591,7 +2663,7 @@
       "kind": "section",
       "title": "Parameters by value and by reference",
       "text": "Each parameter is either ByVal or ByRef. Without a keyword, a parameter is ByVal. A ByVal parameter receives a copy of the argument. The procedure may change its copy freely, and the caller's variable stays the same. A ByRef parameter works differently. When the call starts, the value of the argume…",
-      "words": "copied into returns final back so changes only at end sees result after first passed both arguments because x has no default stayed inside t kept their values second uses setboth g was set to 20 directly 10 returned last line prints overwrites must have exactly type as passing an integer long wb2015 use right pass if does not need it that such v 0 literal 5 in temporary on nothing keeps element array field user defined can be place this rule for plain arrays are different always shows complete rules"
+      "words": "copied into returns final back so changes only at end sees result after first passed both arguments because x has no default stayed inside t kept their values second uses setboth g was set to 20 directly 10 returned last line prints overwrites must have exactly type as passing an integer long wb2015 use right pass if does not need it that such v 0 literal 5 in temporary on nothing keeps element array field user defined can be place this rule for plain shares with explicit gives private bounds contents see arrays copyarray"
     },
     {
       "id": "procedures--optional-parameters",
@@ -2647,7 +2719,7 @@
       "kind": "section",
       "title": "Summary",
       "text": "A Sub is called as a statement, and a Function is called inside an expression and gives back a value. A Function gives its value with Return or by assigning to its own name. ByVal passes a copy. ByRef copies the value in and copies the final value back, so the argument must have the same type. An a…",
-      "words": "that gets temporary nothing copied arrays are always passed reference optional parameters come last need constant defaults named arguments use may any order local declared dim hides global of static locals keep their between calls recursive procedure needs stopping case too deep recursion runtime error 28"
+      "words": "that gets temporary nothing copied array parameters share storage unless marked optional come last need constant defaults named arguments use may any order local declared dim hides global of static locals keep their between calls recursive procedure needs stopping case too deep recursion runtime error 28"
     },
     {
       "id": "procedures--exercises",
@@ -2782,8 +2854,8 @@
       "chapter": "arrays",
       "kind": "section",
       "title": "Arrays as parameters",
-      "text": "An array parameter is declared with empty parentheses, as in a() As Integer. An array argument is always passed by reference. The procedure works on the caller's array, and it does not receive a copy, so changes are visible after the call. This rule is not affected by ByVal or ByRef. The procedures…",
-      "words": "example fill add up its elements has no fixed size reads bounds lbound ubound may pass any of same rank element type"
+      "text": "An array parameter is declared with empty parentheses, as in a() As Integer. The default and ByRef share the caller's array. Explicit ByVal creates a private copy with identical bounds and values. With a shared fixed array, Erase restores the default elements and an attempt to resize through an ali…",
+      "words": "alias raises rt9 procedures this example fill it add up its has no size so procedure reads lbound ubound call may pass any of same rank element type"
     },
     {
       "id": "arrays--array-literals-and-whole-array-assignment",
@@ -2791,7 +2863,7 @@
       "kind": "section",
       "title": "Array literals and whole-array assignment",
       "text": "An array literal lists its elements in braces, as in {4, 5, 6}. A literal without a target has the lowest bound 0. When the literal is assigned to a dynamic array variable, the variable takes its shape and element type from the literal. Whole-array assignment is allowed only for dynamic array varia…",
-      "words": "variables result of function assigning fixed wb4001 so copy with loop instead arrays are not supported user defined or class declared like any other"
+      "words": "variables result of function assigning fixed wb4001 so copy with loop instead explicitly typed may contain independent rows example dim integer 1 2 3 gives two different lengths reads use copyarray every row user defined or class declared like any other"
     },
     {
       "id": "arrays--common-mistakes",
@@ -2807,7 +2879,7 @@
       "kind": "section",
       "title": "Summary",
       "text": "A fixed array is declared with an upper bound, or with lower To upper. Its elements start with default values. A dynamic array is declared with () and allocated with ReDim. Its bounds are 0 and -1 until then. ReDim replaces the contents, and ReDim Preserve keeps the common range. The rank can not c…",
-      "words": "change erase releases it resets lbound ubound give of any dimension outside runtime error 9 parameter passed by reference so procedure works on caller s whole may be assigned only variable index must integer"
+      "words": "change erase releases it resets lbound ubound give of any dimension outside runtime error 9 parameter shares by write byval pass private copy whole may be assigned only variable index must integer"
     },
     {
       "id": "arrays--exercises",
@@ -2879,7 +2951,7 @@
       "kind": "section",
       "title": "The string functions at a glance",
       "text": "The table lists the functions of this chapter. Each name links to its entry in the reference, and the entry lists the parameters and the errors. The names with a $ at the end, such as Mid$, are aliases: they do the same as the plain name, and this book uses the plain names. Function Gives back What…",
-      "words": "it does len integer number characters ucase lcase text capitals or small letters trim ltrim rtrim without spaces ends left right mid part counted from start position instr one inside another 0 replace every match replaced made character repeated space str boolean value val double chr code asc first wasbas is unit utf 16 encoding most take outside 65 536 takes two example section on codes shows so counts units which you see for ordinary"
+      "words": "it does len integer number characters ucase lcase text capitals or small letters trim ltrim rtrim without spaces ends left right mid part counted from start position instr one inside another 0 replace every match replaced made character repeated space split separated into parts join array joined separator format formatted an invariant str boolean value val double chr code asc first wasbas is unit utf 16 encoding most take outside 65 536 takes two example section on codes shows so counts units which you see for ordinary"
     },
     {
       "id": "strings--measuring-and-changing-case",
@@ -3032,6 +3104,14 @@
       "title": "Exercise 5",
       "text": "Val reads the text as a number, so the addition works on numbers. The & operator then joins the result to the label:",
       "words": ""
+    },
+    {
+      "id": "strings--splitting-joining-and-formatting",
+      "chapter": "strings",
+      "kind": "section",
+      "title": "Splitting, joining and formatting",
+      "text": "Split(s, separator) returns a String array. Adjacent separators and a trailing separator produce empty fields. An empty separator splits the text into UTF-16 code units. Join(parts, separator) inserts the separator between the elements of a String array. An empty array joins to an empty string. For…",
+      "words": "format value formats numbers without using system locale use f2 two decimal places d4 integer padded four digits or x hexadecimal integers e g also accept precision unrecognized"
     },
     {
       "id": "math",
@@ -3230,8 +3310,16 @@
       "chapter": "user-types",
       "kind": "section",
       "title": "Fixed arrays inside a type",
-      "text": "A field can be an array too. Give its bounds in the declaration, as in cells(1 To 3) As Integer. A field array has fixed bounds, so the bounds must be constants. Empty brackets are a syntax error, and a bound that is a variable gives WB2109. The next example shows that an array inside a type is cop…",
-      "words": "copied together with rest of value copy second line own zero element b does not reach lbound ubound work on just they any return here cannot change size because part redim apply such compiler reports wb2116"
+      "text": "A field can be an array too. Give its bounds in the declaration, as in cells(1 To 3) As Integer. Fixed bounds must be constants. A variable bound gives WB2109. The next example shows that an array inside a type is copied together with the rest of the value: The copy in the second line has its own c…",
+      "words": "so zero element b does not reach lbound and ubound work on just they any return here keeps redim it wb2116"
+    },
+    {
+      "id": "user-types--dynamic-arrays-inside-a-type",
+      "chapter": "user-types",
+      "kind": "section",
+      "title": "Dynamic arrays inside a type",
+      "text": "Write values() As Integer or values As Integer() for a dynamic field. Assigning an array to the field shares its storage. Copying the record gives it independent fields. Use CopyArray to copy one array explicitly.",
+      "words": ""
     },
     {
       "id": "user-types--copying-a-type",
@@ -3286,8 +3374,8 @@
       "chapter": "user-types",
       "kind": "section",
       "title": "Summary",
-      "text": "Type and End Type declare a kind of value with named fields. Dim creates a variable of that kind. A field is read and written with a dot. A nested type adds one dot for each level. A new variable starts with every field at its default: 0, False or the empty text. A field array has fixed, constant b…",
-      "words": "bounds it copied rest assignment copies whole including types parameter byval by gets copy byref passes caller s function can return an hold values element own"
+      "text": "Type and End Type declare a kind of value with named fields. Dim creates a variable of that kind. A field is read and written with a dot. A nested type adds one dot for each level. A new variable starts with every field at its default: 0, False or the empty text. Fixed and dynamic array fields are…",
+      "words": "copied rest assignment copies whole including types parameter byval by gets copy byref passes caller s function can return an hold values element own"
     },
     {
       "id": "user-types--exercises",
@@ -3639,6 +3727,22 @@
       "kind": "section",
       "title": "Exercise 5",
       "text": "The sub changes the public variable of its own module. The entry module reads the new value through the qualified name:",
+      "words": ""
+    },
+    {
+      "id": "modules--import-aliases",
+      "chapter": "modules",
+      "kind": "section",
+      "title": "Import aliases",
+      "text": "Use Import U = Util to refer to the imported module as U. The form Import Util As U has the same effect. The alias is local to the importing module and may qualify public names, such as U.Answer or U.Box(Of Integer).",
+      "words": ""
+    },
+    {
+      "id": "modules--namespaces",
+      "chapter": "modules",
+      "kind": "section",
+      "title": "Namespaces",
+      "text": "Use Namespace Model and End Namespace to group declarations in a named scope. Public declarations can be accessed with a qualifier such as Model.Point. A local alias such as Import M = Model provides another name for the scope.",
       "words": ""
     },
     {
@@ -5815,7 +5919,7 @@
       "kind": "section",
       "title": "Declaring an interface",
       "text": "An interface begins with Interface and ends with End Interface. Its members are headers only: a Sub or Function line with the parameters and the result type, or a Property line. Members have no body, and they have no modifiers. The general form is: An interface may contain only these three kinds of…",
-      "words": "member it has fields constants constructors operators shared cannot inherit from another so inherits not allowed in that breaks one rules reported as wb1031 shown under common mistakes first program declares two classes implement works either class english pirate nothing except implements welcome takes igreeter does care which object comes call g greet who runs was passed"
+      "words": "member it has fields constants constructors operators shared inherit from other interfaces using inherits before that breaks one rules reported as wb1031 shown under common mistakes first program declares two classes implement works either class english pirate nothing in except implements welcome takes igreeter so does not care which object comes call g greet who runs was passed"
     },
     {
       "id": "interfaces--implementing-an-interface",
@@ -5902,16 +6006,16 @@
       "chapter": "interfaces",
       "kind": "section",
       "title": "Access modifiers and Inherits in an interface",
-      "text": "Members of an interface have no modifiers, because every member is public. A Public in front of a member is an error, WB1031: Remove the Public. Interfaces cannot inherit from one another either, so a second interface that begins with Inherits is also reported as WB1031: List the members that the s…",
-      "words": "needs write them again"
+      "text": "Members of an interface have no modifiers, because every member is public. A Public in front of a member is an error, WB1031: Remove the Public modifier from the member declaration. To extend an interface, place Inherits before the new members. A class that implements ISale supplies both Price and…",
+      "words": "discount"
     },
     {
       "id": "interfaces--summary",
       "chapter": "interfaces",
       "kind": "section",
       "title": "Summary",
-      "text": "An interface lists members without bodies: Sub and Function headers, and Property lines. An interface has no fields, constants, constructors, operators or modifiers, and it cannot inherit from another interface. A class lists the interfaces it implements in Implements, after Inherits and before its…",
-      "words": "member with public non shared of same name parameter types return type accessors missing is wb2206 variable may hold any object whose nothing value converts to cast typeof x i tests for trycast returning when that fails reference entry collects declaration rules describes clause"
+      "text": "An interface lists members without bodies: Sub and Function headers, and Property lines. An interface can inherit members from another interface. It declares public members without an access modifier. A class lists the interfaces it implements in Implements, after Inherits and before its members. A…",
+      "words": "member with non shared of same name parameter types return type accessors missing is wb2206 variable may hold any object whose or nothing value converts to cast typeof x i tests for trycast returning when that fails reference entry collects declaration rules describes clause"
     },
     {
       "id": "interfaces--exercises",
@@ -5959,6 +6063,14 @@
       "kind": "section",
       "title": "Exercise 4",
       "text": "TypeOf finds the objects that implement IRideable, and TryCast gives the interface value for the call:",
+      "words": ""
+    },
+    {
+      "id": "interfaces--inheriting-interfaces",
+      "chapter": "interfaces",
+      "kind": "section",
+      "title": "Inheriting interfaces",
+      "text": "An interface can list base interfaces in an Inherits line before its members. A class implementing the derived interface must provide the members of its base interfaces too. A value of the derived interface can be assigned to a variable of a base interface type.",
       "words": ""
     },
     {
@@ -6234,12 +6346,20 @@
       "words": "value so test call read same an array hold too each element called separately for loop them after another literal takes its from declared which target lambda chapter arrays describes"
     },
     {
-      "id": "lambdas--no-addressof",
+      "id": "lambdas--named-procedures-and-delegates",
       "chapter": "lambdas",
       "kind": "section",
-      "title": "No AddressOf",
-      "text": "WasBas has no AddressOf operator for passing a named procedure. To pass a procedure by its name, write a lambda that calls it. The lambda Function(a, b) Compare(a, b) passes the procedure Compare with the same effect. The keyword AddressOf itself is not supported and is reported as WB4001.",
-      "words": ""
+      "title": "Named procedures and delegates",
+      "text": "Delegate gives a name to a function signature. AddressOf selects the procedure with matching parameter and result types. The compiler reports an ambiguous overload if several candidates match. A method such as AddressOf meter.Update binds the current object. Assigning another object to meter later…",
+      "words": "leaves binding intact first line prints 15 second 5 both lambda can implement transform use explicitly typed parameters no byref paramarray or optional arguments when declaring"
+    },
+    {
+      "id": "lambdas--raising-and-handling-events",
+      "chapter": "lambdas",
+      "kind": "section",
+      "title": "Raising and handling events",
+      "text": "Declare an event with its parameters or with a named Delegate Sub type. AddHandler subscribes one handler. RaiseEvent evaluates its arguments once and calls the handlers in registration order. A handler can subscribe or unsubscribe during a notification. The change applies to the next notification.…",
+      "words": "this prints 42 for instance write meter changed addressof panel showvalue raise inside declaring class each has own subscriptions removehandler removes last matching ignores absent lambda keep same function value removal long lived publishers when receiving object closes"
     },
     {
       "id": "lambdas--common-mistakes",
@@ -6367,7 +6487,7 @@
       "kind": "section",
       "title": "Generic procedures",
       "text": "A generic procedure lists its type parameters after its name. The Function form and the Sub form look like this: Inside the procedure, a type parameter works like a type. You can declare variables of type T, pass T values to other procedures and return a T. The next program has one Larger for every…",
-      "words": "it is used with no call writes in compiler reads arguments decides itself both 3 9 are integer so first last mixes double an numbers becomes wider two result section how infers rule qbasic visual basic net them same syntax as wasbas but also lets add constraints on limits explains"
+      "words": "it is used with no call writes in compiler reads arguments decides itself both 3 9 are integer so first last mixes double an numbers becomes wider two result section how infers rule use as specify constraint such class"
     },
     {
       "id": "generics--giving-the-type-argument-explicitly",
@@ -6422,8 +6542,8 @@
       "chapter": "generics",
       "kind": "section",
       "title": "What generics do not have",
-      "text": "WasBas has a deliberately small set of generic features. Each of the following is a compile error, and the table in the next section gives the code: No constraints. Writing As after a type parameter, as in Of T As Integer, is a syntax error, WB1010. A type parameter can stand for any type, and the…",
-      "words": "body checked that used previous explains interfaces values name an interface or wb1012 only class sub function take parameters methods method cannot declare its own so put item inside wb1031 calling with argument bag 3 wb4001 then use them without arguments naming procedure list call shared initializers member may initial value because program statement creates instances could run it compiler reports variance box never object conversion connects two compiles one still fail another test every your passes to checks types are"
+      "text": "WasBas has a deliberately small set of generic features. Each of the following is a compile error, and the table in the next section gives the code: Constraint forms. Use As Class, As Structure or a named type constraint after a type parameter. The compiler checks it when specializing the declarati…",
+      "words": "declaration declarations classes interfaces procedures nonvirtual methods can take parameters value cannot virtual are unsupported no function without its arguments naming procedure with argument list wb4001 call an shared initializers member may initial because program statement creates instances that could run reports variance box integer never object conversion connects two compiles for one still fail another test every your passes to only types used"
     },
     {
       "id": "generics--generic-diagnostics",
@@ -6466,11 +6586,11 @@
       "words": "fix to with number such 20 or write separate text"
     },
     {
-      "id": "generics--a-method-with-its-own-type-parameters",
+      "id": "generics--a-method-with-its-own-type-parameter",
       "chapter": "generics",
       "kind": "section",
-      "title": "A method with its own type parameters",
-      "text": "A method of a class cannot have type parameters. The class may have type parameters, and its methods use them, as Box does above. The next class puts (Of T) on a method, and the compiler reports WB1031: Move the type parameter to the class: Class Bag(Of T) with Sub Put(item As T).",
+      "title": "A method with its own type parameter",
+      "text": "A method can declare a type parameter for just one operation. This method accepts both numbers and text. The compiler infers a separate type for each call.",
       "words": ""
     },
     {
@@ -6487,7 +6607,7 @@
       "kind": "section",
       "title": "Summary",
       "text": "A type parameter, written in (Of T) after a Class, Sub or Function name, stands for a type that the code gives at each use. The compiler infers type arguments from parameters declared as T or T(). Parameters such as Box(Of T) need an explicit Of. When every candidate is a number, the widest number…",
-      "words": "chosen other candidates must agree reports wb2220 list makes separate procedure with its own shared members body checked used error instance reported wb2301 wasbas has no constraints generic interfaces values and methods reference entries describe declarations this chapter uses"
+      "words": "chosen other candidates must agree reports wb2220 list makes separate procedure with its own shared members body checked used error instance reported wb2301 wasbas supports constraints generic interfaces and nonvirtual methods values virtual are unsupported reference entries describe declarations this chapter uses"
     },
     {
       "id": "generics--exercises",
@@ -6544,6 +6664,14 @@
       "title": "Exercise 5",
       "text": "The Sub joins its label and its value. Each call gives T the type of the value:",
       "words": ""
+    },
+    {
+      "id": "generics--generic-methods-and-interfaces",
+      "chapter": "generics",
+      "kind": "section",
+      "title": "Generic methods and interfaces",
+      "text": "A nonvirtual method can declare type parameters after its name, as in Function Echo(Of T)(value As T) As T. Call it with obj.Echo(42) or obj.Echo(Of Integer)(42). Generic interfaces use the same Interface IBox(Of T) syntax and can be implemented with concrete type arguments. A type parameter may ha…",
+      "words": "have an class structure named constraint compiler checks when specializes declaration inference uses array literal element types they common virtual are currently unsupported"
     },
     {
       "id": "collections",
@@ -6608,6 +6736,14 @@
       "title": "Walking through a collection",
       "text": "For Each runs its body once for each item of a collection, in order. A List is walked directly: Map and Set cannot be walked directly. A Map gives its keys with Map.Keys and its values with Map.Values, and a Set gives its items with Set.ToList. Each of those is a List, so For Each works on it. A Qu…",
       "words": "queue stack have no form either because they hide their storage take out them dequeue or pop instead the walk must agree type variable who as string crew declares an another converted to compile error chapter loops explains every"
+    },
+    {
+      "id": "collections--producing-values-with-an-iterator",
+      "chapter": "collections",
+      "kind": "section",
+      "title": "Producing values with an iterator",
+      "text": "An Iterator Function returns IEnumerable(Of T). A For Each loop starts the body and receives one value at each Yield. An early Exit For stops the producer before it can compute the next item and closes active Using blocks. In this example the producer reaches two of its hundred possible values.",
+      "words": ""
     },
     {
       "id": "collections--equality-and-hashing",
@@ -6808,6 +6944,14 @@
       "title": "Finally",
       "text": "A Finally block runs after the Try block, whether the block finished, failed or left early with Exit, Continue or Return. It is the place for clean-up, such as closing a file or resetting a counter. The next program runs the clean-up in each of three cases: With n = 3, the Return runs first, and th…",
       "words": "before function returns value 6 0 body to its end then statement 1 may not leave compiler reports wb2404 that common mistakes section shows example by loop still pass 2 ran moved 4 so i"
+    },
+    {
+      "id": "exceptions--releasing-a-resource-with-using",
+      "chapter": "exceptions",
+      "kind": "section",
+      "title": "Releasing a resource with Using",
+      "text": "A Using block keeps the acquired object and calls its parameterless Dispose method once on the way out. This includes normal completion, Return, leaving a loop and exceptions. You can also write Using existing for an object you already have. A Nothing reference needs no cleanup. When a declaration…",
+      "words": "lists several resources acquisition runs from left to right in reverse order including later fails program prints closed before it 42 keep code so every exit follows same rule"
     },
     {
       "id": "exceptions--nested-handlers-and-throw",
@@ -7168,6 +7312,14 @@
       "title": "Done, Wait, Cancel, WaitAll and WaitAny",
       "text": "These members control a thread from the main program. They belong to the class ThreadBase, which is the base class of every thread handle: Done is True when the thread has finished, failed or been cancelled. When the thread is still busy, each read of Done lets the other threads run for one turn. A…",
       "words": "loop that waits with therefore makes progress until it does not raise error only result if can never finish ends 81 deadlock stops at once even inside an endless gives no value its raises 80 several handles them returns position counted 0 1 none arguments next two then starts third cancels right after catch clause receives"
+    },
+    {
+      "id": "threads--starting-and-awaiting-a-task",
+      "chapter": "threads",
+      "kind": "section",
+      "title": "Starting and awaiting a task",
+      "text": "Declare a module-level Async Function with a return type of Task(Of T). Calling the function starts the work and gives you a handle immediately. The body returns a value of type T. Await reads that value and resumes the caller after the work completes. A failure raises ThreadError at the wait. Use…",
+      "words": "cancel on pending to it directly awaited local call twice runs same worker as compute thread rules in this chapter apply arguments global snapshots allowed operations keep device access form updates main continue processing events poll done between read result only when ready close outstanding tasks ignore any belongs closed"
     },
     {
       "id": "threads--what-is-copied",
@@ -8282,12 +8434,28 @@
       "words": "model loadmesh kind string in any case dynamic gravity collisions move applyimpulse setvelocity act static never by itself like floor wall kinematic program transform builtins pushes aside box sphere capsule cylinder cone hull mass kilograms double that defaults to 1 must be greater than 0 only uses compile error wb2501 when literal not one words above runtime rt5 illegal function does exist already has parent pivot camera light emitter point cloud findchild child unknown asks for browser also no usable geometry example without triangles fewer 4 points follows bounding times scale time half sizes largest size its radius stand upright along y larger x z their wraps vertices tightly themselves every least 5 mm so createplane becomes slab cm thick before later scaleentity changes picture but new friction bounce damping bodymaterial bodydamping change them belongs removebody takes away freeentity clearworld free interpreter node check rule except record they do simulate chapter explains step"
     },
     {
+      "id": "ref-addhandler",
+      "chapter": "reference-a",
+      "kind": "ref",
+      "title": "AddHandler",
+      "text": "AddHandler Changed, AddressOf Show registers a matching Sub for an event. Registrations run in order. Keep the same callback or receiver for ref-removehandler.",
+      "words": ""
+    },
+    {
       "id": "ref-addpoint",
       "chapter": "reference-a",
       "kind": "ref",
       "title": "AddPoint",
       "text": "Adds one coloured point to a point cloud from CreatePoints. points — the handle of a point cloud. x, y, z — the position of the point in metres, in the cloud's own space. color — the colour of the point, for example from RGB. Runtime error rt5 (Illegal function call) when points is not a live point…",
       "words": "rt7 out memory already holds 200 000 keeps size pixels that set however near or far it an entity move turn scale and its follow are lit by lights camerapick never hits them interpreter node model mode count check limit but keep no positions createemitter 3d look"
+    },
+    {
+      "id": "ref-addressof",
+      "chapter": "reference-a",
+      "kind": "ref",
+      "title": "AddressOf",
+      "text": "AddressOf Show creates a callback for a named procedure. AddressOf view.Show binds the current object. The expected signature selects a matching overload. See ref-delegate.",
+      "words": ""
     },
     {
       "id": "ref-addtriangle",
@@ -8418,12 +8586,28 @@
       "words": "no reverse chr for any one inside basic multilingual plane c gives back outside such as emoji takes two units them which high surrogate reads find position in use instr len mid strings"
     },
     {
+      "id": "ref-async",
+      "chapter": "reference-a",
+      "kind": "ref",
+      "title": "Async",
+      "text": "Async Function Twice(n As Integer) As Task(Of Integer) starts a worker when called. Use Return n * 2 to supply the result. See ref-await.",
+      "words": ""
+    },
+    {
       "id": "ref-atn",
       "chapter": "reference-a",
       "kind": "ref",
       "title": "Atn",
       "text": "Returns the arc tangent of x in radians: the angle whose tangent is x. The result lies between -π/2 and π/2, which is about -1.5708 and 1.5708. x — the tangent of the angle, a Double. An Integer, Long or Single value is converted to Double first. A Double angle in radians. None. The angle is in rad…",
       "words": "not degrees full turn 4 so into multiply it by 180 divide as example does for reverse direction see cos sin tan chapter math shows how trigonometric functions fit together"
+    },
+    {
+      "id": "ref-await",
+      "chapter": "reference-a",
+      "kind": "ref",
+      "title": "Await",
+      "text": "Print Await pending reads a task result. A failed worker raises ThreadError. Use pending.Done to poll and pending.Cancel() to request cancellation.",
+      "words": ""
     },
     {
       "id": "reference-b",
@@ -8487,7 +8671,7 @@
       "kind": "ref",
       "title": "ByRef",
       "text": "Keyword Marks a parameter that lets the procedure change the caller's variable. WasBas implements ByRef as copy-in and copy-out. When the call starts, the value of the argument is copied into the parameter. When the procedure ends, the final value of the parameter is copied back into the argument.…",
-      "words": "name must be exactly type works on local compile error wb2015 not for example double passed to an integer warning wb3204 same twice or it also used inside may then give different result from qbasic wb2218 lambda uses true reference record every shows at once arrays are always by with without changes array element use variables return two results chapter procedures more examples default byval passing does because needs exact passes arguments unless marked visual basic net do opposite they pass sub function optional"
+      "words": "name must be exactly type works on local compile error wb2015 not for example double passed to an integer warning wb3204 same twice or it also used inside may then give different result from qbasic wb2218 lambda uses true reference record every shows at once arrays with without modifier share array editing element changes use variables return two results chapter procedures more examples default byval passing does because needs exact passes arguments by unless marked visual basic net do opposite they pass sub function optional"
     },
     {
       "id": "ref-byte",
@@ -8503,7 +8687,7 @@
       "kind": "ref",
       "title": "ByVal",
       "text": "Keyword Marks a parameter that receives a copy of the argument. ByVal is the default, so the word is optional. The procedure can change its copy, but the caller's variable does not change. parameter — the name of the parameter. The argument can be any expression of the parameter's type. None. A TYP…",
-      "words": "value passed copied field by nested records and array fields included class object as reference sees same changes to show for assigning new an even when it element shows lambda parameters are always see lambdas byref sub function procedures types"
+      "words": "value passed copied field by nested records and array fields included class object as reference sees same changes to show for assigning new explicit on an makes private with bounds elements see copyarray lambda parameters are always lambdas byref sub function procedures types"
     },
     {
       "id": "reference-c",
@@ -8818,6 +9002,14 @@
       "words": ""
     },
     {
+      "id": "ref-char",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "Char",
+      "text": "Dim ch As Char = \"A\"c stores one Unicode scalar. A string with several characters cannot be stored in a Char.",
+      "words": ""
+    },
+    {
       "id": "ref-chr",
       "chapter": "reference-c",
       "kind": "ref",
@@ -8944,6 +9136,14 @@
       "title": "Continue",
       "text": "Statement Skips the rest of the body of the innermost loop of that kind and starts its next pass. Continue For moves the counter on to its next value. Continue Do and Continue While test the condition again. For — the innermost For or For Each loop. Do — the innermost Do … Loop, with or without a c…",
       "words": "compile error wb1021 when matching does not surround wb1010 word after is in before as it ends tested straight away variable changes must change may repeat forever put step first example inside stands leaves at once goes picks nesting exit instead skipping chapter loops shows use"
+    },
+    {
+      "id": "ref-copyarray",
+      "chapter": "reference-c",
+      "kind": "ref",
+      "title": "CopyArray",
+      "text": "Makes an independent, resizable copy of an array. a — the source array of any element type and rank. An array with the same dimensions, bounds and values as a. Nested arrays and Type values are copied recursively. Class elements refer to the same objects. Use ByVal to request a private copy at a pr…",
+      "words": "procedure boundary redim"
     },
     {
       "id": "ref-copyentity",
@@ -9154,6 +9354,14 @@
       "words": "wb1010 default dialect when neither nor example name expression such 1 2 runtime rt4 out needs after last rt13 type mismatch takes into numeric variable can anywhere module before code that reads it each continues took restore moves back to first label stored converted reading integer converts gives text was written only constants be listed keep values computes store them array qb mode may also unquoted 25 not raises there empty 0 chapter teaches context dim"
     },
     {
+      "id": "ref-date",
+      "chapter": "reference-d",
+      "kind": "ref",
+      "title": "Date",
+      "text": "Dim due As Date = #2024-02-29# stores a calendar day. Write the four-digit year, month and day in that order. Comparison follows calendar order.",
+      "words": ""
+    },
+    {
       "id": "ref-dbclose",
       "chapter": "reference-d",
       "kind": "ref",
@@ -9226,6 +9434,14 @@
       "words": ""
     },
     {
+      "id": "ref-decimal",
+      "chapter": "reference-d",
+      "kind": "ref",
+      "title": "Decimal",
+      "text": "Dim total As Decimal = 0.1D + 0.2D yields 0.3. Magnitudes stay below 10^28. At 28 fractional digits rounding chooses the nearest value, with ties to even.",
+      "words": ""
+    },
+    {
       "id": "ref-declare",
       "chapter": "reference-d",
       "kind": "ref",
@@ -9248,6 +9464,14 @@
       "title": "DefInt",
       "text": "Statement In QB mode, sets the type of names by their first letter: DEFINT gives INTEGER (a Short); DEFLNG gives LONG (an Integer); DEFSNG gives SINGLE; DEFDBL gives DOUBLE; DEFSTR gives STRING. letter — a letter, or a range such as I-N. A-Z covers every name. A name with a type suffix, or one decl…",
       "words": "declared keeps that for any other last def before its decides inside sub function statements procedure count without is on lines makes plain many qbasic programs start way dim types"
+    },
+    {
+      "id": "ref-delegate",
+      "chapter": "reference-d",
+      "kind": "ref",
+      "title": "Delegate",
+      "text": "Delegate Sub Notice(n As Integer) names a callback signature. Delegate Function Check(n As Integer) As Boolean names a function signature. Use ref-addressof to bind a matching procedure.",
+      "words": ""
     },
     {
       "id": "ref-deletedata",
@@ -9954,6 +10178,14 @@
       "words": "is below or above that has text of its own reported followed by default dialect throw new runtimeerror does same see and resume describe erl errors"
     },
     {
+      "id": "ref-event",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "Event",
+      "text": "Event Changed(n As Integer) declares a notification. Register receivers with ref-addhandler, invoke them with ref-raiseevent and unsubscribe with ref-removehandler.",
+      "words": ""
+    },
+    {
       "id": "cls-exception",
       "chapter": "reference-e",
       "kind": "cls",
@@ -10142,8 +10374,8 @@
       "chapter": "reference-f",
       "kind": "ref",
       "title": "For … Next",
-      "text": "Statement Repeats statements with a counter that runs through a range of numbers. As For Each, it repeats them once for every element of an array or a collection. counter — a numeric variable, declared before the loop. It cannot be an array element or a field, and For cannot declare it. start, end…",
-      "words": "first value limit converted to type step amount added after pass 1 when omitted may negative single double fractional item without name is not yet becomes new which exists only inside source any rank literal such 2 3 list class integer count default property compile error wb2115 wb1015 differs from wb2129 gets walk wb1027 starts line if option checked overflows its raises runtime 6 overflow are evaluated changing used in does change tested 0 more while at most least whose already past zero times ends on own holds failed test exit keeps current whatever so assigning body changes passes follow never moves forever unless leaves innermost continue goes walks arrays storage order row by reads qbasic s j i closes two loops wasbas needs one per visual basic net can 10 dim accept chapter 7 repeating things do"
+      "text": "Statement Repeats statements with a counter that runs through a range of numbers. As For Each, it repeats them once for every element of an array or a collection. counter — a numeric variable. As declares a counter local to the loop. Without As, declare the variable before the loop. start, end — th…",
+      "words": "first value and limit converted type step amount added after pass 1 when omitted may be negative single double fractional item name is not declared yet becomes new which exists only inside source any rank literal such 2 3 list class integer count default property compile error wb2115 wb1015 differs from wb2129 gets cannot walk wb1027 starts line if option checked overflows its raises runtime 6 overflow are evaluated changing used in does change tested 0 more while at most least whose already past zero times ends on own holds failed test exit keeps current whatever so assigning body changes passes follow never moves forever unless leaves innermost continue goes walks arrays storage order row by reads qbasic s j i closes two loops wasbas needs one per visual basic net can 10 dim accept chapter 7 repeating things do"
     },
     {
       "id": "ref-framecount",
@@ -10232,6 +10464,14 @@
       "title": "Function",
       "text": "Statement Declares a procedure that computes a value and returns it to the caller. name — the name of the function. Inside the body, the bare name also stands for the result: assigning to it sets the value the function returns. T — the type parameters of a generic function. parameter — [Optional] […",
       "words": "byval byref as default are unless marked an needs constant given return or last assigned s without either 0 empty string false nothing compile error wb2009 when is missing wb1023 has no warning wb3003 path through can end runtime 28 out stack space calls itself too deeply call expression with parentheses y square 4 arguments match by position in area width 3 height ends at once exit so far stand anywhere file runs only called may several functions share their types differ wasbas picks right one compiles module other than main public makes visible modules class method x 2 lambda written qbasic marks suffix half there assigns its own which accepts work visual basic net sub"
+    },
+    {
+      "id": "ref-format",
+      "chapter": "reference-f",
+      "kind": "ref",
+      "title": "Format",
+      "text": "Formats a number as text. For example, Format(12.5, \"F2\") produces 12.50. The format also accepts the standard numeric forms supported by the runtime. See string-interpolation.",
+      "words": ""
     },
     {
       "id": "reference-g",
@@ -10430,8 +10670,8 @@
       "chapter": "reference-i",
       "kind": "ref",
       "title": "If",
-      "text": "Statement Runs a group of statements only when a condition is True. The single-line form keeps the whole statement on one line. The block form runs one of several groups, depending on which condition is True. condition — a Boolean or a number. A number counts as False when it is 0 and as True other…",
-      "words": "otherwise that run in they are separated by colons else no then ends follow next lines with end may have any elseif clauses at most comes last see first branch whose its order rest skipped everything after belongs to has an part but cannot contain for do while select sub function another use those neither nor such string compile error wb2106 andalso orelse operators skip their right side left already decides result them inside must not chapter decisions teaches wb1010 keyword missing wb1013 wb1027 contains needs wb1018 follows second appears numeric control flow"
+      "text": "Statement The expression If(condition, yes, no) evaluates only the selected branch. The two values must have compatible types. Runs a group of statements only when a condition is True. The single-line form keeps the whole statement on one line. The block form runs one of several groups, depending o…",
+      "words": "which boolean or number counts as false it 0 and otherwise that run in they are separated by colons else then ends follow next lines with end may any elseif clauses at most comes last see first whose its order rest skipped everything after belongs to has an part but cannot contain for do while select sub function another use those neither nor such string compile error wb2106 andalso orelse operators skip their right side left already decides result them inside not chapter decisions teaches wb1010 keyword missing wb1013 wb1027 contains needs wb1018 follows second appears numeric control flow"
     },
     {
       "id": "ref-imageheight",
@@ -10552,6 +10792,14 @@
       "title": "IsNot",
       "text": "Operator Compares two references and gives True when they do not refer to the same object. a IsNot b is the same as Not (a Is b). IsNot is the usual way to test that an object variable holds an object, as in If node IsNot Nothing Then. The operands are the same kinds of values as for Is: objects, i…",
       "words": "interface function on one side other compile error wb2131 operand value or typeof classes"
+    },
+    {
+      "id": "ref-iterator",
+      "chapter": "reference-i",
+      "kind": "ref",
+      "title": "Iterator",
+      "text": "Iterator Function Numbers() As IEnumerable(Of Integer) defines a sequence. Each ref-yield supplies one item to a For Each loop. Exit For stops the producer.",
+      "words": ""
     },
     {
       "id": "reference-j",
@@ -10744,6 +10992,14 @@
       "title": "JsonValue",
       "text": "Extracts a JSON fragment, keeping string quotes. document — the document as a string. path — a JSON Pointer or an empty string for the root. A String. Invalid input or a missing selection returns an empty string. Use JsonHas to distinguish a missing path from an empty string. Edits return a new str…",
       "words": "jsonvalid jsonget jsonset jsonquote"
+    },
+    {
+      "id": "ref-join",
+      "chapter": "reference-j",
+      "kind": "ref",
+      "title": "Join",
+      "text": "Combines a String array using a separator. For example, Join(Split(\"a,b\", \",\"), \"-\") produces a-b.",
+      "words": ""
     },
     {
       "id": "reference-k",
@@ -11906,6 +12162,14 @@
       "words": "compare with is if b then true using member such field method property raises runtime error 91 not set new creates so that has been given longer classes errors"
     },
     {
+      "id": "ref-namespace",
+      "chapter": "reference-n",
+      "kind": "ref",
+      "title": "Namespace",
+      "text": "Keyword Namespace Name ... End Namespace groups declarations under a name. Use the name as a qualifier, for example Model.Point. An import can give a namespace another name with Import M = Model.",
+      "words": ""
+    },
+    {
       "id": "reference-o",
       "chapter": "reference-o",
       "kind": "chapter",
@@ -12410,6 +12674,14 @@
       "words": ""
     },
     {
+      "id": "ref-raiseevent",
+      "chapter": "reference-r",
+      "kind": "ref",
+      "title": "RaiseEvent",
+      "text": "RaiseEvent Changed(7) invokes the registered receivers in order. The current delivery uses a snapshot. Changes to subscriptions take effect on the next delivery. A class raises its own events.",
+      "words": ""
+    },
+    {
       "id": "ref-randomize",
       "chapter": "reference-r",
       "kind": "ref",
@@ -12448,6 +12720,14 @@
       "title": "RemoveBody",
       "text": "Removes the body of an entity. The entity stays where it is. entity — the handle of an entity with a body. Runtime error rt5 (Illegal function call) when the entity does not exist or has no body. The engine no longer moves the entity, and other bodies pass through it. AddBody can give the entity a…",
       "words": "new for example another kind freeentity together interpreter node model mode forget recorded physics"
+    },
+    {
+      "id": "ref-removehandler",
+      "chapter": "reference-r",
+      "kind": "ref",
+      "title": "RemoveHandler",
+      "text": "RemoveHandler Changed, AddressOf Show removes a matching registration. For a method, use the same receiver you used when registering.",
+      "words": ""
     },
     {
       "id": "ref-renderworld",
@@ -12575,6 +12855,14 @@
       "kind": "chapter",
       "title": "SaveData to System",
       "text": "The keywords, builtins, types and prelude classes from SaveData to System, with their forms, rules and examples.",
+      "words": ""
+    },
+    {
+      "id": "string-interpolation",
+      "chapter": "reference-s",
+      "kind": "section",
+      "title": "String interpolation",
+      "text": "Write $\"fps {fps:F2}\" to insert a value into text. The optional format after : is passed to Format. Use {{ and }} for literal braces.",
       "words": ""
     },
     {
@@ -13810,6 +14098,14 @@
       "words": ""
     },
     {
+      "id": "ref-split",
+      "chapter": "reference-s",
+      "kind": "ref",
+      "title": "Split",
+      "text": "Splits text at each occurrence of a separator and returns a String array. Empty pieces are preserved.",
+      "words": ""
+    },
+    {
       "id": "reference-t",
       "chapter": "reference-t",
       "kind": "chapter",
@@ -13832,6 +14128,14 @@
       "title": "Tan",
       "text": "Returns the tangent of x, the ratio of the sine to the cosine of the angle x. The angle is given in radians, not degrees. x — the angle in radians, as a Double. A Double. None. Tan raises no error for any value; near an angle of 90 degrees (Pi divided by 2) the result grows very large. Tan(0) is 0.…",
       "words": "wasbas has constant atn 1 4 gives so 180 converts one degree inverse function between minus and plus back chapter math shows other trigonometric functions with angles sin cos sqr"
+    },
+    {
+      "id": "ref-task",
+      "chapter": "reference-t",
+      "kind": "ref",
+      "title": "Task",
+      "text": "Dim pending As Task(Of Integer) = Compute(21) stores the handle returned by an ref-async function. Use ref-await to read the result.",
+      "words": ""
     },
     {
       "id": "ref-textsize",
@@ -14183,7 +14487,7 @@
       "kind": "ref",
       "title": "Type … End Type",
       "text": "Statement Declares a record type: a value that groups named fields. A Type can also hold methods, a constructor Sub New, properties, operators and constants. A variable of a Type holds the whole value, and assigning one variable to another copies every field. name — the name of the type. Use it in…",
-      "words": "dim like any other followed by as its have basic or fixed array written with bounds such values 1 3 integer member function property operator const chapters user types enums show them compile error wb1019 when stands inside wb1029 has no clause wb1010 is dynamic needs wb1031 an inherits only class inherit p point creates each starts default including nested records two variables then stay independent passed byval procedure copy byref lets change caller s method changes called on t args which builds public front makes visible modules program prelude does for vec2 vec3 reference may same object never share their chapter classes describes qbasic wasbas idea visual net calls structure"
+      "words": "dim like any other followed by as its have basic or an array with fixed bounds such values 1 3 integer dynamic member function property operator const chapters user types enums show them compile error wb1019 when stands inside wb1029 has no clause wb1031 inherits only class inherit p point creates needs each starts default including nested records two variables then stay independent passed byval procedure is copy byref lets change caller s method changes called on t args which builds public front makes visible modules program prelude does for vec2 vec3 reference may same object never share their chapter classes describes qbasic wasbas idea visual net calls structure"
     },
     {
       "id": "ref-typeof",
@@ -14216,6 +14520,22 @@
       "title": "UCase",
       "text": "Returns s with its letters changed to capitals. The letters that change are the ASCII letters and the Latin-1 letters, such as the letter ü, which becomes Ü. s — the string to convert. A String. The result is a new string, and s keeps its value. None. UCase$ is an alias of UCase, with the same resu…",
       "words": "characters not digits spaces punctuation stay they outside ranges greek or cyrillic unchanged lcase opposite function it changes small comparison case sensitive so yes false compare two strings without regard their both first len trim"
+    },
+    {
+      "id": "ref-uinteger",
+      "chapter": "reference-u",
+      "kind": "ref",
+      "title": "UInteger",
+      "text": "Dim count As UInteger = 4294967295UI stores an unsigned 32-bit whole number. Zero is the minimum.",
+      "words": ""
+    },
+    {
+      "id": "ref-ulong",
+      "chapter": "reference-u",
+      "kind": "ref",
+      "title": "ULong",
+      "text": "Dim count As ULong = 18446744073709551615UL stores an unsigned 64-bit whole number. Zero is the minimum.",
+      "words": ""
     },
     {
       "id": "ref-understand",
@@ -14320,6 +14640,14 @@
       "title": "UShort",
       "text": "Type A 16-bit whole number without a sign. Its values run from 0 to 65535. A new UShort variable starts as 0. Arithmetic on two UShort values gives a UShort and wraps around at the limits: 0 - 1 is 65535. With Option Checked On, an overflow raises runtime error rt6 instead. A UShort and a Short giv…",
       "words": "give integer narrowest that holds both ranges convert wider value cushort byte describes rules all small types share"
+    },
+    {
+      "id": "ref-using",
+      "chapter": "reference-u",
+      "kind": "ref",
+      "title": "Using",
+      "text": "Using r As New Resource() opens a block ending with End Using. The block calls Dispose() on each acquired resource in reverse order, including on early exit or error.",
+      "words": ""
     },
     {
       "id": "reference-v",
@@ -14534,8 +14862,8 @@
       "chapter": "reference-w",
       "kind": "ref",
       "title": "Wend",
-      "text": "Keyword A secondary keyword of While. It closes a While loop, and the program continues after it. Every While needs its Wend, and a Wend needs a While before it. Wend is the only word that closes a While loop. WasBas has no End While. A While without its Wend is compile error WB1013 (\"'While' is mi…",
-      "words": "missing wb1014 matching do form in does same work with exit continue loops"
+      "text": "Keyword A secondary keyword of While. It closes a While loop, and the program continues after it. Every While needs its Wend, and a Wend needs a While before it. Wend and End While both close a While loop. End While is available in modern mode. A While without its Wend is compile error WB1013 (\"'Wh…",
+      "words": "missing wb1014 has no matching do form does same work with exit continue loops"
     },
     {
       "id": "ref-when",
@@ -14551,7 +14879,15 @@
       "kind": "ref",
       "title": "While … Wend",
       "text": "Statement Repeats statements as long as condition is true. The condition is tested before each pass, so the body does not run at all when the condition is false from the start. condition — an expression that gives a Boolean, or a number, where 0 is false and any other number is true. statements — t…",
-      "words": "of loop it runs once for every compile error wb1013 has no wb1014 wb1020 exit stands outside wb1021 continue works like do test comes make sure changes otherwise never ends chapter loops explains leaves program continues after skips rest tests again may be nested act on innermost around them use passes known starts qbasic same wasbas keeps its spelling visual basic net closes with end instead"
+      "words": "of loop it runs once for every compile error wb1013 has no wb1014 wb1020 exit stands outside wb1021 continue works like do test comes make sure changes otherwise never ends chapter loops explains leaves program continues after skips rest tests again may be nested act on innermost around them use passes known starts qbasic uses modern wasbas also accepts end"
+    },
+    {
+      "id": "ref-with",
+      "chapter": "reference-w",
+      "kind": "ref",
+      "title": "With",
+      "text": "Statement or object initializer With evaluates the receiver once. Inside the block, a leading dot accesses a member of that receiver. Blocks may be nested. An object initializer assigns members in source order after construction.",
+      "words": ""
     },
     {
       "id": "ref-width",
@@ -14794,6 +15130,22 @@
       "words": "mixed with number result takes wider integer types operands otherwise type bits combined compile error wb2102 an operand not such string evaluates only andalso orelse skip right binds more loosely than comparisons so 1 2 compares first then combines results tightly eqv imp read 0 for 6 7 conditions always evaluated if left condition already decides use to those logical described in their own entries qbasic has wasbas does no value there comes from 1100 1010 where each set 0110"
     },
     {
+      "id": "reference-y",
+      "chapter": "reference-y",
+      "kind": "chapter",
+      "title": "Yield",
+      "text": "Supply values to a loop one at a time.",
+      "words": ""
+    },
+    {
+      "id": "ref-yield",
+      "chapter": "reference-y",
+      "kind": "ref",
+      "title": "Yield",
+      "text": "Inside an ref-iterator function, Yield n passes one value to the consuming For Each loop. The next statement runs only if the loop requests another item.",
+      "words": ""
+    },
+    {
       "id": "compile-errors",
       "chapter": "compile-errors",
       "kind": "chapter",
@@ -14823,7 +15175,7 @@
       "kind": "section",
       "title": "Code ranges",
       "text": "The number of a code tells you which part of the check found the problem. The first digit after WB names the group, and the rest of the number places the code inside it. Numbers that are missing from a range, such as WB1008, are not used by any code. Codes Found while Typical problems WB1001–WB1034…",
-      "words": "reading program text invalid characters literals blocks without their end exit or continue outside block option base $dialect lines wb2001 wb2018 naming declaring undeclared duplicate labels declarations type arguments call qb suffixes declare wb2101 wb2135 checking types mismatches operators conversions arrays constants for each loops fixed length strings shared swap wb2201 wb2221 classes inheritance interfaces constructors enums properties lambdas wb2301 expanding generics an error one use generic class function wb2401 wb2405 exceptions throw catch jumps into out try resume on wb2501 3d light kind body shape texture slot is allowed words wb2601 wb2609 threads starts thread what may write parallel loop wb3001 wb3204 looking likely mistakes warnings unused variables unreachable implicit rounding byref aliasing wb4001 wb4108 language level features this version wasbas does support structure modules only forms qbasic have wb5001 wb5009 limits nesting depth source size compile time wb6002 wb6006 loading project json file entry model files in unsupported format wb6003 warning wb9001 wb9003 compiler bug please report together with caused"
+      "words": "reading program text invalid characters literals blocks without their end exit or continue outside block option base $dialect lines wb2001 wb2018 naming declaring undeclared duplicate labels declarations type arguments call qb suffixes declare wb2101 wb2135 checking types mismatches operators conversions arrays constants for each loops fixed length strings shared swap wb2201 wb2222 classes inheritance interfaces constructors enums properties lambdas wb2301 expanding generics an error one use generic class function wb2401 wb2405 exceptions throw catch jumps into out try resume on wb2501 3d light kind body shape texture slot is allowed words wb2601 wb2609 threads starts thread what may write parallel loop wb3001 wb3204 looking likely mistakes warnings unused variables unreachable implicit rounding byref aliasing wb4001 wb4108 language level features this version wasbas does support structure modules only forms qbasic have wb5001 wb5009 limits nesting depth source size compile time wb6002 wb6006 loading project json file entry model files in unsupported format wb6003 warning wb9001 wb9003 compiler bug please report together with caused"
     },
     {
       "id": "compile-errors--reading-an-entry",
@@ -15682,6 +16034,14 @@
       "words": "fields without"
     },
     {
+      "id": "wb-2222",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB2222",
+      "text": "A type argument must meet the constraint declared for its type parameter. In this example T As Class requires a class instance. An integer fails the constraint at the call. Pass an instance of a matching class or declare a type parameter that accepts the intended values.",
+      "words": ""
+    },
+    {
       "id": "wb-2301",
       "chapter": "compile-errors",
       "kind": "wb",
@@ -15950,8 +16310,8 @@
       "chapter": "compile-errors",
       "kind": "wb",
       "title": "WB4001",
-      "text": "The program uses a feature that this version of WasBas does not support. The placeholder {feature} names the feature. The parser reports the unsupported statements and declarations, such as AddressOf, Handles, With, Structure, Module, Namespace, Event and WithEvents. The checker reports other featu…",
-      "words": "features an assignment to whole fixed size array type suffix on use name in qb mode function play n which counts notes qbasic s music buffer gives well compiler then skips rest statement forms work gosub goto give wb4004 files instead next assigns write form language supports for copy elements loop appendix differences lists their replacements"
+      "text": "The program uses a feature that this version of WasBas does not support. The placeholder {feature} names the feature. The parser reports the unsupported statements and declarations, such as Handles, Structure, Module and WithEvents. The checker reports other features, such as an assignment to a who…",
+      "words": "whole fixed size array type suffix on use name in qb mode function play n which counts notes qbasic s music buffer gives well compiler then skips rest statement forms work gosub goto give wb4004 files instead next assigns write form language supports for copy elements with loop appendix differences lists their replacements"
     },
     {
       "id": "wb-4002",
@@ -16463,7 +16823,7 @@
       "kind": "section",
       "title": "Contextual words",
       "text": "Some words are not keywords, so they can be used as names. They have a meaning only in one place: Word Meaning Where Each The word after For in a For Each loop For Each item In items Of Gives the type arguments of a generic class or procedure List(Of Integer) Get, Set The accessors of a property In…",
-      "words": "inside block public private protected access to member before declaration overridable overrides mustoverride whether replaced derived and replacement readonly default with mustinherit notinheritable base outside places table these ordinary friend shadows overloads writeonly notoverridable supported listed next section"
+      "words": "inside block public private protected access to member before declaration overridable overrides mustoverride whether replaced derived and replacement readonly default with mustinherit notinheritable base binds receiver obj end new box value 3 outside places table these ordinary friend shadows overloads writeonly notoverridable supported listed next section"
     },
     {
       "id": "operators-keywords--words-not-supported-in-this-version",
@@ -16471,7 +16831,7 @@
       "kind": "section",
       "title": "Words not supported in this version",
       "text": "WasBas reads the following words so that the program shows a clear message, and then it does not run that part of the program. Each one gives the compile error WB4001, is not supported in this version of WasBas, with the name of the feature. The words are not keywords, so a variable of the same nam…",
-      "words": "allowed except where statement starts word addressof event raiseevent withevents events handles structure module namespace using synclock friend shadows overloads writeonly notoverridable gosub on work only qb mode which metacommand $dialect selects file default dialect them wb4004 differences describes features differ from qbasic visual basic what to write their place"
+      "words": "allowed except where statement starts word withevents automatic event binding handles structure module namespace using synclock friend shadows overloads writeonly notoverridable gosub on work only qb mode which metacommand $dialect selects file default dialect them wb4004 differences describes features differ from qbasic visual basic what to write their place"
     },
     {
       "id": "operators-keywords--names",
@@ -16687,7 +17047,7 @@
       "kind": "section",
       "title": "Not supported in this version",
       "text": "These features are read by the checker and reported with WB1010, WB4001 or WB4004. The program stops at the compile error and does not run. Remove the feature or write its replacement from the list. The features reported with WB4004 work in QB mode, so '$DIALECT: QB on line 1 is the other way out f…",
-      "words": "for them diagnostic use instead gosub return to a sub function goto select case an if block resume try catch type suffix declared name such as dim total option base arrays that start index 0 of except $ string builtin variable s assigning whole array another assignment loop copies elements initial value fixed size initializer assign after addressof handles event raiseevent withevents word procedures class members using synclock plain statements object module namespace structure top level declarations friend shadows overloads notoverridable writeonly default access statement whose first argument begins parenthesis locate y x put row apply point parentheses pset preset circle paint which part those section errors describes"
+      "words": "for them diagnostic use instead gosub return to a sub function goto select case an if block resume try catch type suffix declared name such as dim total option base arrays that start index 0 of except $ string builtin variable s assigning whole array another assignment loop copies elements initial value fixed size initializer assign after handles withevents word procedures class members using synclock plain statements object module namespace structure top level declarations friend shadows overloads notoverridable writeonly default access statement whose first argument begins parenthesis locate y x put row apply point parentheses pset preset circle paint which part those section errors describes"
     },
     {
       "id": "glossary",

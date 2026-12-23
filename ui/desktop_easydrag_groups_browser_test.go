@@ -93,8 +93,8 @@ func TestDesktopEasyDragGroupsBrowser(t *testing.T) {
 	// Collapse is local; the outline can navigate into a hidden member and expands it.
 	p.MustElement(`.ed-group-head[data-ed-group="` + groupID + `"] [data-ed-group-action="collapse"]`).MustClick()
 	s.wait(`()=>edFixture.editor().groups.collapsed.has('` + groupID + `') && document.querySelectorAll('.ed-node[hidden]').length===4`)
-	p.MustEval(`()=>{const ed=edFixture.editor(),n=ed.model.doc.nodes[0];ed.issues=[{code:'PARAM_INVALID',severity:'error',node_id:n.id,message:'test issue'}];ed.bus.emit('issues',ed.issues);}`)
-	s.wait(`()=>document.querySelector('.ed-group-counts').textContent.includes('1 Fehler')`)
+	// The check that follows the undo may answer late and replace the issue, so put it in again until it shows.
+	s.wait(`()=>{const ed=edFixture.editor(),n=ed.model.doc.nodes[0];if(document.querySelector('.ed-group-counts').textContent.includes('1 Fehler'))return true;ed.issues=[{code:'PARAM_INVALID',severity:'error',node_id:n.id,message:'test issue'}];ed.bus.emit('issues',ed.issues);return false;}`)
 	for _, theme := range []string{"standard", "fruity-light", "fruity-dark"} {
 		for _, width := range []int{320, 390} {
 			p.MustSetViewport(width, 900, 1, true)

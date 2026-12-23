@@ -205,6 +205,30 @@ Print trace & " i=" & i
 
 Pass 2 ran its clean-up before `Continue For` moved to the next pass. Pass 4 ran its clean-up before `Exit For` left the loop, so `i` is 4 after the loop.
 
+## Releasing a resource with Using
+
+A `Using` block keeps the acquired object and calls its parameterless `Dispose` method once on the way out.
+This includes normal completion, `Return`, leaving a loop and exceptions. You can also write `Using existing` for
+an object you already have. A `Nothing` reference needs no cleanup. When a declaration lists several resources,
+acquisition runs from left to right. Cleanup runs in reverse order, including when a later acquisition fails.
+
+```basic title="Cleanup on return"
+Class Resource
+    Public Sub Dispose()
+        Print "closed"
+    End Sub
+End Class
+Function ReadValue() As Integer
+    Using handle As New Resource()
+        Return 42
+    End Using
+End Function
+Print ReadValue()
+```
+
+The program prints `closed` before it prints `42`. Keep the cleanup code in `Dispose` so every exit follows the
+same rule.
+
 ## Nested handlers and Throw
 
 An exception that no handler in the current procedure receives travels up to the caller. The procedure's `Finally` blocks run on the way, and the caller's `Catch` clauses are tried. A bare `Throw` inside a `Catch` block raises the same exception again, so the outer handler gets the original error:

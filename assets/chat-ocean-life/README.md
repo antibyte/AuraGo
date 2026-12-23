@@ -1,9 +1,10 @@
 # Ocean chat sea life kit
 
-Eight Blender-generated animals for the Ocean chat theme: four reef fish (blue tang, clownfish,
+Eight Blender-generated animals, first made for the Ocean chat theme: four reef fish (blue tang, clownfish,
 butterflyfish, sardine), two sharks (blacktip reef shark, hammerhead), a green sea turtle and a humpback
-whale. The runtime (`ui/js/chat/ocean-life-scene.js`) loads them next to the Tiefsee manta and moon jelly
-and swims them behind the chat messages.
+whale. The runtime consumers are System World (`ui/js/desktop/apps/sysworld-sealife.js`) and AuraGolf
+minigolf (`ui/js/desktop/apps/minigolf-sealife.js`). The Ocean chat theme no longer uses this kit; it has
+its own kit in `ui/3d/chat-ocean-aquarium/v1/`.
 
 The kit is original geometry under the MIT license: no textures, no images, no external buffers. Colours,
 markings and all motion live in the runtime shaders; the GLBs only carry the shapes and two UV sets that

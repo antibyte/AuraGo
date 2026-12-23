@@ -63,7 +63,7 @@ export async function run({ sandbox, openEditor, eq, guardAsync, settle }) {
         const f = fixture(), es = await f.start(); await f.snapshot(es);
         eq('durable waiting is active and keeps its explicit window run identity', [f.editor.ed.run.status, f.h.contexts.at(-1).run_id, !!f.editor.el.querySelector('[data-ed-durable-run]')], ['waiting', RID, true]);
         f.state.phase = phase('blocked'); await f.view();
-        const body = f.editor.el.querySelector('.ed-run-results-body');
+        const body = f.editor.el.querySelector('.ed-results-notes');
         eq('durable reversible block is distinct from a final error and exposes fixed reason times', [f.editor.ed.run.status, f.editor.el.querySelector('.ed-run-results .ed-disclosure-title').textContent.includes('· blocked'), body.html.includes('durable_reason_disabled'), body.html.includes('durable_deadline')], ['waiting', true, true, true]);
         eq('durable body keeps the one visible title in its summary', body.html.includes('<strong>durable_title'), false);
         eq('durable opening a stored waiting run starts no replacement run', mutations(f).filter(req => req.url.endsWith('/run')).length, 1);
@@ -122,7 +122,7 @@ export async function run({ sandbox, openEditor, eq, guardAsync, settle }) {
     await guardAsync('durable incompatible legacy checkpoints remain independently inspectable and cancellable', async () => {
         const f = fixture(); f.state.run.durable = false; f.state.run.status = 'error'; f.state.phase = { ...phase('blocked'), blocked_code: 'incompatible' };
         await f.view();
-        eq('durable terminal legacy run keeps its actual error and exposes checkpoint cleanup', [f.editor.ed.run.status, f.editor.el.querySelector('[data-ed-cmd="cancel"]').hidden, f.editor.el.querySelector('.ed-run-results-body').html.includes('durable_reason_incompatible')], ['error', false, true]);
+        eq('durable terminal legacy run keeps its actual error and exposes checkpoint cleanup', [f.editor.ed.run.status, f.editor.el.querySelector('[data-ed-cmd="cancel"]').hidden, f.editor.el.querySelector('.ed-results-notes').html.includes('durable_reason_incompatible')], ['error', false, true]);
         f.state.hook = req => { if (req.url.endsWith('/durable/cancel')) { f.state.phase = null; return { accepted: true }; } };
         await stop(f);
         eq('durable legacy cleanup does not rewrite the retained terminal run', [cancelPosts(f)[0].body, f.editor.ed.run.status, f.editor.el.querySelector('[data-ed-cmd="cancel"]').hidden], [{ generation: 2 }, 'error', true]); f.editor.dispose();

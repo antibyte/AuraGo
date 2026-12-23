@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "heroes": [
+    { "id": "glacier_ice_spires", "biomes": ["glacier"], "height": 11.0, "triangles": 8000, "far_triangles": 1200, "base_px": 1024, "normal_px": 1024, "far_px": 256, "roughness": 0.16, "metallic": 0.0 },
+    { "id": "glacier_ice_arch", "biomes": ["glacier"], "height": 9.0, "triangles": 8000, "far_triangles": 1200, "base_px": 1024, "normal_px": 1024, "far_px": 256, "roughness": 0.2, "metallic": 0.0 },
+    { "id": "forest_giant_mushrooms", "biomes": ["forest"], "height": 7.0, "triangles": 9000, "far_triangles": 1400, "base_px": 1024, "normal_px": 1024, "far_px": 256, "roughness": 0.62, "metallic": 0.0 },
+    { "id": "forest_root_gate", "biomes": ["forest"], "height": 6.0, "triangles": 9000, "far_triangles": 1400, "base_px": 1024, "normal_px": 1024, "far_px": 256, "roughness": 0.85, "metallic": 0.0 },
+    { "id": "alpine_boulder", "biomes": ["alpine"], "height": 3.6, "triangles": 6000, "far_triangles": 900, "base_px": 1024, "normal_px": 1024, "far_px": 256, "roughness": 0.86, "metallic": 0.0 },
+    { "id": "desert_hoodoo", "biomes": ["desert"], "height": 13.0, "triangles": 8000, "far_triangles": 1200, "base_px": 1024, "normal_px": 1024, "far_px": 256, "roughness": 0.9, "metallic": 0.0 },
+    { "id": "salt_crystal_cluster", "biomes": ["salt"], "height": 3.0, "triangles": 7000, "far_triangles": 1100, "base_px": 1024, "normal_px": 1024, "far_px": 256, "roughness": 0.14, "metallic": 0.0 },
+    { "id": "industry_pipe_stack", "biomes": ["industry"], "height": 5.0, "triangles": 9000, "far_triangles": 1400, "base_px": 1024, "normal_px": 1024, "far_px": 256, "roughness": 0.45, "metallic": 0.35 }
+  ]
+}

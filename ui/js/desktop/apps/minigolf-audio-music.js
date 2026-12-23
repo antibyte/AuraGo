@@ -7,6 +7,8 @@ export function createMusic(engine, { onTrack, onError } = {}) {
   let desired = null;
   let active = null;
   let duck = null;
+  let duckUntil = 0;
+  let duckLevel = 1;
   let generation = 0;
   let reported = false;
   const cache = new Map();
@@ -143,9 +145,13 @@ export function createMusic(engine, { onTrack, onError } = {}) {
     const ctx = engine.context();
     if (!ctx || !duck) return;
     const now = ctx.currentTime;
+    // While a duck is running, a later and lighter one must not lift or shorten it.
+    const running = now < duckUntil;
+    duckLevel = running ? Math.min(duckLevel, level) : level;
+    duckUntil = running ? Math.max(duckUntil, now + seconds) : now + seconds;
     duck.gain.cancelScheduledValues(now);
-    duck.gain.setTargetAtTime(level, now, 0.05);
-    duck.gain.setTargetAtTime(1, now + seconds, 0.35);
+    duck.gain.setTargetAtTime(duckLevel, now, 0.05);
+    duck.gain.setTargetAtTime(1, duckUntil, 0.35);
   }
 
   function state() {
@@ -171,6 +177,7 @@ export function createMusic(engine, { onTrack, onError } = {}) {
     cache.clear();
     duck?.disconnect();
     duck = null;
+    duckUntil = 0;
   }
 
   return { setTracks, select, next, duck: setDuck, state, stop };

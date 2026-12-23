@@ -168,6 +168,41 @@
               "level": 3
             },
             {
+              "id": "ide--several-elements-and-frames",
+              "title": "Several elements and frames",
+              "level": 3
+            },
+            {
+              "id": "ide--properties",
+              "title": "Properties",
+              "level": 3
+            },
+            {
+              "id": "ide--events",
+              "title": "Events",
+              "level": 3
+            },
+            {
+              "id": "ide--windows-structure-and-tab-order",
+              "title": "Windows, structure and tab order",
+              "level": 3
+            },
+            {
+              "id": "ide--zoom-and-pan",
+              "title": "Zoom and pan",
+              "level": 3
+            },
+            {
+              "id": "ide--keys",
+              "title": "Keys",
+              "level": 3
+            },
+            {
+              "id": "ide--controls-and-their-properties",
+              "title": "Controls and their properties",
+              "level": 3
+            },
+            {
               "id": "ide--timers-and-graphics",
               "title": "Timers and graphics",
               "level": 3
@@ -1377,12 +1412,22 @@
           "id": "types",
           "label": "12",
           "title": "Types and values",
-          "summary": "Integer, Long, Single, Double, Boolean and String, their ranges, literals, suffixes, conversions and overflow.",
+          "summary": "How to choose a type, write literals and convert numbers, text, dates, optional values and tuples.",
           "file": "chapters/types.html",
           "sections": [
             {
               "id": "types--the-built-in-types",
               "title": "The built-in types",
+              "level": 2
+            },
+            {
+              "id": "types--exact-numbers-characters-and-dates",
+              "title": "Exact numbers, characters and dates",
+              "level": 2
+            },
+            {
+              "id": "types--optional-values-and-tuples",
+              "title": "Optional values and tuples",
               "level": 2
             },
             {
@@ -1979,6 +2024,11 @@
               "id": "strings--exercise-5",
               "title": "Exercise 5",
               "level": 3
+            },
+            {
+              "id": "strings--splitting-joining-and-formatting",
+              "title": "Splitting, joining and formatting",
+              "level": 2
             }
           ]
         },
@@ -2111,6 +2161,11 @@
             {
               "id": "user-types--fixed-arrays-inside-a-type",
               "title": "Fixed arrays inside a type",
+              "level": 3
+            },
+            {
+              "id": "user-types--dynamic-arrays-inside-a-type",
+              "title": "Dynamic arrays inside a type",
               "level": 3
             },
             {
@@ -2375,6 +2430,16 @@
               "id": "modules--exercise-5",
               "title": "Exercise 5",
               "level": 3
+            },
+            {
+              "id": "modules--import-aliases",
+              "title": "Import aliases",
+              "level": 2
+            },
+            {
+              "id": "modules--namespaces",
+              "title": "Namespaces",
+              "level": 2
             }
           ]
         },
@@ -3897,6 +3962,11 @@
               "id": "interfaces--exercise-4",
               "title": "Exercise 4",
               "level": 3
+            },
+            {
+              "id": "interfaces--inheriting-interfaces",
+              "title": "Inheriting interfaces",
+              "level": 2
             }
           ]
         },
@@ -4077,8 +4147,13 @@
               "level": 2
             },
             {
-              "id": "lambdas--no-addressof",
-              "title": "No AddressOf",
+              "id": "lambdas--named-procedures-and-delegates",
+              "title": "Named procedures and delegates",
+              "level": 2
+            },
+            {
+              "id": "lambdas--raising-and-handling-events",
+              "title": "Raising and handling events",
               "level": 2
             },
             {
@@ -4226,8 +4301,8 @@
               "level": 3
             },
             {
-              "id": "generics--a-method-with-its-own-type-parameters",
-              "title": "A method with its own type parameters",
+              "id": "generics--a-method-with-its-own-type-parameter",
+              "title": "A method with its own type parameter",
               "level": 3
             },
             {
@@ -4274,6 +4349,11 @@
               "id": "generics--exercise-5",
               "title": "Exercise 5",
               "level": 3
+            },
+            {
+              "id": "generics--generic-methods-and-interfaces",
+              "title": "Generic methods and interfaces",
+              "level": 2
             }
           ]
         },
@@ -4317,6 +4397,11 @@
             {
               "id": "collections--walking-through-a-collection",
               "title": "Walking through a collection",
+              "level": 2
+            },
+            {
+              "id": "collections--producing-values-with-an-iterator",
+              "title": "Producing values with an iterator",
               "level": 2
             },
             {
@@ -4446,6 +4531,11 @@
             {
               "id": "exceptions--finally",
               "title": "Finally",
+              "level": 2
+            },
+            {
+              "id": "exceptions--releasing-a-resource-with-using",
+              "title": "Releasing a resource with Using",
               "level": 2
             },
             {
@@ -4679,6 +4769,11 @@
             {
               "id": "threads--done-wait-cancel-waitall-and-waitany",
               "title": "Done, Wait, Cancel, WaitAll and WaitAny",
+              "level": 2
+            },
+            {
+              "id": "threads--starting-and-awaiting-a-task",
+              "title": "Starting and awaiting a task",
               "level": 2
             },
             {
@@ -5453,8 +5548,18 @@
               "level": 2
             },
             {
+              "id": "ref-addhandler",
+              "title": "AddHandler",
+              "level": 2
+            },
+            {
               "id": "ref-addpoint",
               "title": "AddPoint",
+              "level": 2
+            },
+            {
+              "id": "ref-addressof",
+              "title": "AddressOf",
               "level": 2
             },
             {
@@ -5538,8 +5643,18 @@
               "level": 2
             },
             {
+              "id": "ref-async",
+              "title": "Async",
+              "level": 2
+            },
+            {
               "id": "ref-atn",
               "title": "Atn",
+              "level": 2
+            },
+            {
+              "id": "ref-await",
+              "title": "Await",
               "level": 2
             }
           ]
@@ -5796,6 +5911,11 @@
               "level": 2
             },
             {
+              "id": "ref-char",
+              "title": "Char",
+              "level": 2
+            },
+            {
               "id": "ref-chr",
               "title": "Chr",
               "level": 2
@@ -5873,6 +5993,11 @@
             {
               "id": "ref-continue",
               "title": "Continue",
+              "level": 2
+            },
+            {
+              "id": "ref-copyarray",
+              "title": "CopyArray",
               "level": 2
             },
             {
@@ -6010,6 +6135,11 @@
               "level": 2
             },
             {
+              "id": "ref-date",
+              "title": "Date",
+              "level": 2
+            },
+            {
               "id": "ref-dbclose",
               "title": "DbClose",
               "level": 2
@@ -6055,6 +6185,11 @@
               "level": 2
             },
             {
+              "id": "ref-decimal",
+              "title": "Decimal",
+              "level": 2
+            },
+            {
               "id": "ref-declare",
               "title": "Declare",
               "level": 2
@@ -6067,6 +6202,11 @@
             {
               "id": "ref-defint",
               "title": "DefInt",
+              "level": 2
+            },
+            {
+              "id": "ref-delegate",
+              "title": "Delegate",
               "level": 2
             },
             {
@@ -6514,6 +6654,11 @@
               "level": 2
             },
             {
+              "id": "ref-event",
+              "title": "Event",
+              "level": 2
+            },
+            {
               "id": "cls-exception",
               "title": "Exception",
               "level": 2
@@ -6690,6 +6835,11 @@
             {
               "id": "ref-function",
               "title": "Function",
+              "level": 2
+            },
+            {
+              "id": "ref-format",
+              "title": "Format",
               "level": 2
             }
           ]
@@ -6903,6 +7053,11 @@
               "id": "ref-isnot",
               "title": "IsNot",
               "level": 2
+            },
+            {
+              "id": "ref-iterator",
+              "title": "Iterator",
+              "level": 2
             }
           ]
         },
@@ -7026,6 +7181,11 @@
             {
               "id": "ref-jsonvalue",
               "title": "JsonValue",
+              "level": 2
+            },
+            {
+              "id": "ref-join",
+              "title": "Join",
               "level": 2
             }
           ]
@@ -7768,6 +7928,11 @@
               "id": "ref-nothing",
               "title": "Nothing",
               "level": 2
+            },
+            {
+              "id": "ref-namespace",
+              "title": "Namespace",
+              "level": 2
             }
           ]
         },
@@ -8101,6 +8266,11 @@
           "file": "chapters/reference-r.html",
           "sections": [
             {
+              "id": "ref-raiseevent",
+              "title": "RaiseEvent",
+              "level": 2
+            },
+            {
               "id": "ref-randomize",
               "title": "Randomize",
               "level": 2
@@ -8123,6 +8293,11 @@
             {
               "id": "ref-removebody",
               "title": "RemoveBody",
+              "level": 2
+            },
+            {
+              "id": "ref-removehandler",
+              "title": "RemoveHandler",
               "level": 2
             },
             {
@@ -8209,6 +8384,11 @@
           "summary": "The keywords, builtins, types and prelude classes from SaveData to System, with their forms, rules and examples.",
           "file": "chapters/reference-s.html",
           "sections": [
+            {
+              "id": "string-interpolation",
+              "title": "String interpolation",
+              "level": 2
+            },
             {
               "id": "ref-savedata",
               "title": "SaveData",
@@ -8978,6 +9158,11 @@
               "id": "ref-system",
               "title": "System",
               "level": 2
+            },
+            {
+              "id": "ref-split",
+              "title": "Split",
+              "level": 2
             }
           ]
         },
@@ -8996,6 +9181,11 @@
             {
               "id": "ref-tan",
               "title": "Tan",
+              "level": 2
+            },
+            {
+              "id": "ref-task",
+              "title": "Task",
               "level": 2
             },
             {
@@ -9243,6 +9433,16 @@
               "level": 2
             },
             {
+              "id": "ref-uinteger",
+              "title": "UInteger",
+              "level": 2
+            },
+            {
+              "id": "ref-ulong",
+              "title": "ULong",
+              "level": 2
+            },
+            {
               "id": "ref-understand",
               "title": "Understand",
               "level": 2
@@ -9305,6 +9505,11 @@
             {
               "id": "ref-ushort",
               "title": "UShort",
+              "level": 2
+            },
+            {
+              "id": "ref-using",
+              "title": "Using",
               "level": 2
             }
           ]
@@ -9461,6 +9666,11 @@
               "level": 2
             },
             {
+              "id": "ref-with",
+              "title": "With",
+              "level": 2
+            },
+            {
               "id": "ref-width",
               "title": "Width",
               "level": 2
@@ -9612,6 +9822,20 @@
             {
               "id": "ref-xor",
               "title": "Xor",
+              "level": 2
+            }
+          ]
+        },
+        {
+          "id": "reference-y",
+          "label": "Reference Y",
+          "title": "Yield",
+          "summary": "Supply values to a loop one at a time.",
+          "file": "chapters/reference-y.html",
+          "sections": [
+            {
+              "id": "ref-yield",
+              "title": "Yield",
               "level": 2
             }
           ]
@@ -10179,6 +10403,11 @@
             {
               "id": "wb-2221",
               "title": "WB2221",
+              "level": 2
+            },
+            {
+              "id": "wb-2222",
+              "title": "WB2222",
               "level": 2
             },
             {

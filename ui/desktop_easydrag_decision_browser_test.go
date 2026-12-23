@@ -165,7 +165,6 @@ func TestDesktopEasyDragDecisionBrowser(t *testing.T) {
 	// Save, export through the editor's real More menu, close and reopen, then import the captured
 	// export through the actual file-input/change path on the start page.
 	s.wait(`()=>{const e=edFixture.flow(window.__flowID);return !!e}`)
-	page.MustElement(`.ed-detail [data-ed-pane="params"]`).MustClick()
 	page.Keyboard.MustType(input.Escape)
 	s.wait(`()=>!document.querySelector('.ed-detail')`)
 	s.wait(`()=>{const d=edFixture.flow(window.__flowID).rec.draft;const n=d.nodes.find(n=>n.id===window.__decisionIDs.decision);return n && n.params.mode==='evaluate' && n.params.questions.length===2 && n.params.images[0]==='media:123' && n.settings.on_error==='error_port'}`)

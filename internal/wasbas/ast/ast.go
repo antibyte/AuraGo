@@ -76,6 +76,8 @@ const (
 	BinImp
 	BinAndAlso
 	BinOrElse
+	BinShl
+	BinShr
 )
 
 // ParamMode is the declared passing mode; ModeDefault means ByVal in P1.
@@ -99,6 +101,12 @@ const (
 	AssignIntDiv
 	AssignPow
 	AssignConcat
+	AssignAnd
+	AssignOr
+	AssignXor
+	AssignMod
+	AssignShl
+	AssignShr
 )
 
 // CaseKind distinguishes "Case 1", "Case 1 To 5" and "Case Is > 3".
@@ -135,11 +143,11 @@ const (
 var (
 	unaryNames    = []string{"", "neg", "plus", "not"}
 	unarySymbols  = []string{"", "-", "+", "Not"}
-	binaryNames   = []string{"", "add", "sub", "mul", "div", "intdiv", "mod", "pow", "concat", "eq", "ne", "lt", "le", "gt", "ge", "and", "or", "xor", "eqv", "imp", "andalso", "orelse"}
-	binarySymbols = []string{"", "+", "-", "*", "/", "\x5c", "Mod", "^", "&", "=", "<>", "<", "<=", ">", ">=", "And", "Or", "Xor", "Eqv", "Imp", "AndAlso", "OrElse"}
+	binaryNames   = []string{"", "add", "sub", "mul", "div", "intdiv", "mod", "pow", "concat", "eq", "ne", "lt", "le", "gt", "ge", "and", "or", "xor", "eqv", "imp", "andalso", "orelse", "shl", "shr"}
+	binarySymbols = []string{"", "+", "-", "*", "/", "\x5c", "Mod", "^", "&", "=", "<>", "<", "<=", ">", ">=", "And", "Or", "Xor", "Eqv", "Imp", "AndAlso", "OrElse", "<<", ">>"}
 	modeNames     = []string{"default", "byval", "byref"}
-	assignNames   = []string{"", "assign", "add", "sub", "mul", "div", "intdiv", "pow", "concat"}
-	assignBinary  = []BinaryOp{0, 0, BinAdd, BinSub, BinMul, BinDiv, BinIntDiv, BinPow, BinConcat}
+	assignNames   = []string{"", "assign", "add", "sub", "mul", "div", "intdiv", "pow", "concat", "and", "or", "xor", "mod", "shl", "shr"}
+	assignBinary  = []BinaryOp{0, 0, BinAdd, BinSub, BinMul, BinDiv, BinIntDiv, BinPow, BinConcat, BinAnd, BinOr, BinXor, BinMod, BinShl, BinShr}
 	caseNames     = []string{"", "value", "range", "is"}
 	doNames       = []string{"none", "pre", "post"}
 	blockNames    = []string{"", "for", "do", "while", "sub", "function", "select", "try"}

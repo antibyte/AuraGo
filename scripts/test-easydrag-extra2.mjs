@@ -6,8 +6,8 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { webcrypto } from 'node:crypto';
 
-const MODULES = ['easydrag-core.js', 'easydrag-kit.js', 'easydrag-format.js', 'easydrag-status.js', 'easydrag-actions.js', 'easydrag-durable.js', 'easydrag-template.js', 'easydrag-credentials.js', 'easydrag-model.js', 'easydrag-canvas.js', 'easydrag-template-field.js', 'easydrag-fields-conditions.js', 'easydrag-fields.js', 'easydrag-forms.js', 'easydrag-blocks.js', 'easydrag-batches.js', 'easydrag-block-fields.js', 'easydrag-transform.js', 'easydrag-mapping.js',
-    'easydrag-detail.js', 'easydrag-scenarios.js', 'easydrag-testing.js', 'easydrag-child-history.js', 'easydrag-compare.js', 'easydrag-run-stream.js', 'easydrag-run-start.js', 'easydrag-run-stop.js', 'easydrag-run-drawer.js', 'easydrag-runs.js', 'easydrag-metadata.js', 'easydrag-publish.js', 'easydrag-credentials-move.js'];
+const MODULES = ['easydrag-core.js', 'easydrag-kit.js', 'easydrag-format.js', 'easydrag-status.js', 'easydrag-actions.js', 'easydrag-durable.js', 'easydrag-template.js', 'easydrag-credentials.js', 'easydrag-model.js', 'easydrag-card.js', 'easydrag-canvas.js', 'easydrag-template-field.js', 'easydrag-fields-conditions.js', 'easydrag-fields.js', 'easydrag-forms.js', 'easydrag-blocks.js', 'easydrag-batches.js', 'easydrag-block-fields.js', 'easydrag-transform.js', 'easydrag-mapping.js',
+    'easydrag-output.js', 'easydrag-inspector-settings.js', 'easydrag-inspector-layout.js', 'easydrag-detail.js', 'easydrag-scenarios.js', 'easydrag-testing.js', 'easydrag-results.js', 'easydrag-workspace.js', 'easydrag-child-history.js', 'easydrag-compare.js', 'easydrag-run-stream.js', 'easydrag-run-start.js', 'easydrag-run-stop.js', 'easydrag-run-drawer.js', 'easydrag-runs.js', 'easydrag-metadata.js', 'easydrag-publish.js', 'easydrag-credentials-move.js'];
 const T1 = 'n_tttttttt';
 const T2 = 'n_uuuuuuuu';
 const A = 'n_aaaaaaaa';
@@ -397,6 +397,33 @@ export async function run(env) {
         eq('c1d06 the hostile output checks log no errors', h.logged, []);
     });
 
+    await guardAsync('c1d06 inspector large view and first focus', async () => {
+        const h = harness(() => { throw apiError('FLOW_NOT_FOUND'); });
+        h.ed.root = h.ED.core.el('<div class="ed-editor"><div class="ed-body"><div class="ed-canvas"></div></div></div>');
+        h.ed.root.getBoundingClientRect = () => ({ left: 0, top: 0, right: 1200, bottom: 800, width: 1200, height: 800 });
+        const active = () => h.dom.document.activeElement;
+        h.ED.detail.open(h.ed, A);
+        const find = q => h.ed.root.querySelector(q);
+        const panel = find('.ed-detail');
+        const first = active() === panel;
+        find('.ed-detail-label').select = () => {};
+        panel.fire('keydown', { key: 'F2' });
+        const renaming = active() === find('.ed-detail-label');
+        const canvas = find('.ed-canvas');
+        const button = find('[data-ed-detail-wide]');
+        const offered = !button.hidden;
+        button.fire('click');
+        const shown = [h.ed.root.classList.contains('is-detail-wide'), canvas.getAttribute('inert') !== null, button.getAttribute('aria-pressed')];
+        panel.fire('keydown', { key: 'Escape' });
+        const left = [h.ed.root.classList.contains('is-detail-wide'), canvas.getAttribute('inert') !== null, !!h.ed.detail];
+        button.fire('click');
+        h.ED.detail.close(h.ed);
+        const released = [canvas.getAttribute('inert') !== null, h.ed.root.classList.contains('is-detail-wide')];
+        eq('c1d06 the inspector takes the first focus, F2 renames, the large view covers inert, Escape leaves it first and closing gives everything back',
+            [first, renaming, offered, shown, left, released], [true, true, true, [true, true, 'true'], [false, false, true], [false, false]]);
+        eq('c1d06 the large view checks log no errors', h.logged, []);
+    });
+
     await guardAsync('c1d06 review deep output', async () => {
         const h = harness(() => { throw apiError('FLOW_NOT_FOUND'); });
         let list = 1;
@@ -666,7 +693,7 @@ export async function run(env) {
         h.ed.runView = null;
         runs.clearRun();
         eq('c1d06 the run view shows its own run\'s data and parks a live run that clearRun attaches again',
-            [inView, tree.includes('viewed-run'), tree.includes('editor-run'), !!(focus && focus.getAttribute('data-ed-detail-close') !== null), h.ed.run.id, h.last() !== live, h.last().url, runs.isRunning()],
+            [inView, tree.includes('viewed-run'), tree.includes('editor-run'), !!(focus && focus.classList.contains('ed-detail')), h.ed.run.id, h.last() !== live, h.last().url, runs.isRunning()],
             [[true, 'r0', false, { from: 'viewed-run' }], true, false, true, 'r1', true, '/api/desktop/flows/runs/r1/events', true]);
         eq('c1d06 the run view checks log no errors', h.logged, []);
     });
@@ -713,7 +740,7 @@ export async function run(env) {
         h.last().emit('end', {});
         await settle();
         eq('c1d06 the test dialog refuses an unsaved draft, names unlabelled triggers and alerts errors; failures name unlabelled steps',
-            [refused, h.notes, html.includes('>trigger.manual</option>'), html.includes('class="ed-error" role="alert"'), h.announced],
+            [refused, h.notes, html.includes('>Manueller Start</option>'), html.includes('class="ed-error" role="alert"'), h.announced],
             [undefined, [{ title: 'test_title', message: 'test_unsaved', type: 'error' }], true, true, ['run_failed_at:web.search']]);
     });
 
@@ -749,6 +776,22 @@ export async function run(env) {
         eq('c1d06 the publish dialog opens once; Escape closes the issues popover and returns focus',
             [opens, focusedInside, h.ed.root.querySelector('.ed-issues-popover'), h.dom.document.activeElement === anchor, (h.docListeners.pointerdown || []).length],
             [[undefined, true, undefined, true, 2], true, null, true, 0]);
+    });
+
+    await guardAsync('publish check and an edit made meanwhile', async () => {
+        const first = deferred();
+        let previews = 0;
+        const h = harness(req => {
+            if (req.url === '/api/desktop/flows/f1/publish-preview') { previews++; return previews === 1 ? first.p : { issues: [], effects: [], diff: {} }; }
+            throw apiError('FLOW_NOT_FOUND');
+        });
+        const opening = h.ED.publish.create(h.ed).openDialog();
+        h.ed.model.setParam(A, 'reviewed', 'later');
+        first.resolve({ issues: [], effects: [], diff: {} });
+        const dialog = await opening;
+        eq('publish checks an edited draft again and then opens', [previews, !!dialog], [2, true]);
+        dialog.el.querySelector('[data-ed-action="cancel"]').fire('click');
+        await settle();
     });
 
     await guardAsync('c1d06 review drawer', async () => {
@@ -798,13 +841,18 @@ export async function run(env) {
         const onError = root.querySelector('[data-pane="settings"] [role="radiogroup"]');
         root.querySelector('[data-ed-pane="note"]').fire('click');
         const names = [keyLabel.getAttribute('for') === keyInput.getAttribute('id') && !!keyInput.getAttribute('id'), onError.getAttribute('aria-label'), root.querySelector('[data-pane="note"] textarea').getAttribute('aria-label')];
+        // Arrows on a section head do not walk to another node.
+        const settingsHead = root.querySelector('[data-ed-pane="settings"]');
+        settingsHead.focus();
+        settingsHead.fire('keydown', { key: 'ArrowRight' });
+        const stays = h.ed.detail.nodeId();
         // Arrows in a tab group move within it (and select), not to another node.
-        const settingsTab = root.querySelector('[data-ed-pane="settings"]');
-        settingsTab.focus();
-        settingsTab.fire('keydown', { key: 'ArrowRight' });
-        const toNote = [active().getAttribute('data-ed-pane'), root.querySelector('[data-ed-pane="note"]').getAttribute('aria-selected'), h.ed.detail.nodeId()];
+        const paramsTab = root.querySelector('[data-ed-narrow="params"]');
+        paramsTab.focus();
+        paramsTab.fire('keydown', { key: 'ArrowRight' });
+        const toOutput = [active().getAttribute('data-ed-narrow'), root.querySelector('[data-ed-narrow="output"]').getAttribute('aria-selected'), h.ed.detail.nodeId()];
         active().fire('keydown', { key: 'ArrowRight' });
-        const wrapped = active().getAttribute('data-ed-pane');
+        const wrapped = active().getAttribute('data-ed-narrow');
         // The inspector is not modal: Tab is not trapped and there is no aria-modal dialog.
         const first = root.querySelector('[data-ed-nav="-1"]');
         first.focus();
@@ -812,8 +860,8 @@ export async function run(env) {
         const forth = first.fire('keydown', { key: 'Tab', shiftKey: false });
         const backdrop = root.querySelector('.ed-detail-backdrop');
         eq('c1d06 the detail view names its fields, keeps arrows in tab groups and does not trap Tab',
-            [names, toNote, wrapped, back.defaultPrevented, forth.defaultPrevented, active() === first, dialog.getAttribute('role'), dialog.getAttribute('aria-modal'), backdrop.localName],
-            [[true, 'settings_on_error', 'detail_note'], ['note', 'true', A], 'params', false, false, true, 'region', null, 'aside']);
+            [names, stays, toOutput, wrapped, back.defaultPrevented, forth.defaultPrevented, active() === first, dialog.getAttribute('role'), dialog.getAttribute('aria-modal'), backdrop.localName],
+            [[true, 'settings_on_error', 'detail_note'], A, ['output', 'true', A], 'input', false, false, true, 'region', null, 'aside']);
         h.ED.detail.close(h.ed);
         eq('c1d06 the keyboard checks log no errors', h.logged, []);
     });
@@ -871,12 +919,12 @@ export async function run(env) {
         const keyInput = () => h.ed.root.querySelector('[data-pane="settings"] input.ed-code');
         keyInput().value = 'beta';
         keyInput().fire('input');
-        h.ed.root.querySelector('[data-ed-pane="params"]').fire('click');
+        h.ed.root.querySelector('[data-ed-pane="settings"]').fire('click'); // closes the section
         h.ed.root.querySelector('[data-ed-nav="1"]').fire('click');
         const blocked = [h.ed.detail.nodeId(), keyInput().value, h.model.node(A).key, h.model.node(B).key];
         keyInput().value = 'alpha';
         keyInput().fire('input');
-        h.ed.root.querySelector('[data-ed-pane="params"]').fire('click');
+        h.ed.root.querySelector('[data-ed-pane="settings"]').fire('click'); // closes the section
         h.ed.root.querySelector('[data-ed-nav="1"]').fire('click');
         const moved = h.ed.detail.nodeId();
         const stale = h.ed.root.querySelector('[data-pane="settings"] input.ed-code');

@@ -1,12 +1,10 @@
 {
   "$schema": "https://app.kilo.ai/config.json",
   "mcp": {
-    "graft": {
+    "trail": {
       "type": "local",
       "command": [
-        "npx",
-        "-y",
-        "@nanonets/graft",
+        "trail",
         "mcp"
       ],
       "enabled": true

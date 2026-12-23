@@ -121,6 +121,34 @@
       "chapter": "ide",
       "title": "Layout and properties"
     },
+    "ide--several-elements-and-frames": {
+      "chapter": "ide",
+      "title": "Several elements and frames"
+    },
+    "ide--properties": {
+      "chapter": "ide",
+      "title": "Properties"
+    },
+    "ide--events": {
+      "chapter": "ide",
+      "title": "Events"
+    },
+    "ide--windows-structure-and-tab-order": {
+      "chapter": "ide",
+      "title": "Windows, structure and tab order"
+    },
+    "ide--zoom-and-pan": {
+      "chapter": "ide",
+      "title": "Zoom and pan"
+    },
+    "ide--keys": {
+      "chapter": "ide",
+      "title": "Keys"
+    },
+    "ide--controls-and-their-properties": {
+      "chapter": "ide",
+      "title": "Controls and their properties"
+    },
     "ide--timers-and-graphics": {
       "chapter": "ide",
       "title": "Timers and graphics"
@@ -1057,6 +1085,14 @@
       "chapter": "types",
       "title": "The built-in types"
     },
+    "types--exact-numbers-characters-and-dates": {
+      "chapter": "types",
+      "title": "Exact numbers, characters and dates"
+    },
+    "types--optional-values-and-tuples": {
+      "chapter": "types",
+      "title": "Optional values and tuples"
+    },
     "types--declaring-a-type": {
       "chapter": "types",
       "title": "Declaring a type"
@@ -1517,6 +1553,10 @@
       "chapter": "strings",
       "title": "Exercise 5"
     },
+    "strings--splitting-joining-and-formatting": {
+      "chapter": "strings",
+      "title": "Splitting, joining and formatting"
+    },
     "math": {
       "chapter": "math",
       "title": "Math and random numbers"
@@ -1616,6 +1656,10 @@
     "user-types--fixed-arrays-inside-a-type": {
       "chapter": "user-types",
       "title": "Fixed arrays inside a type"
+    },
+    "user-types--dynamic-arrays-inside-a-type": {
+      "chapter": "user-types",
+      "title": "Dynamic arrays inside a type"
     },
     "user-types--copying-a-type": {
       "chapter": "user-types",
@@ -1820,6 +1864,14 @@
     "modules--exercise-5": {
       "chapter": "modules",
       "title": "Exercise 5"
+    },
+    "modules--import-aliases": {
+      "chapter": "modules",
+      "title": "Import aliases"
+    },
+    "modules--namespaces": {
+      "chapter": "modules",
+      "title": "Namespaces"
     },
     "errors": {
       "chapter": "errors",
@@ -2981,6 +3033,10 @@
       "chapter": "interfaces",
       "title": "Exercise 4"
     },
+    "interfaces--inheriting-interfaces": {
+      "chapter": "interfaces",
+      "title": "Inheriting interfaces"
+    },
     "enums-operators": {
       "chapter": "enums-operators",
       "title": "Enums and operators"
@@ -3117,9 +3173,13 @@
       "chapter": "lambdas",
       "title": "Function values in fields and collections"
     },
-    "lambdas--no-addressof": {
+    "lambdas--named-procedures-and-delegates": {
       "chapter": "lambdas",
-      "title": "No AddressOf"
+      "title": "Named procedures and delegates"
+    },
+    "lambdas--raising-and-handling-events": {
+      "chapter": "lambdas",
+      "title": "Raising and handling events"
     },
     "lambdas--common-mistakes": {
       "chapter": "lambdas",
@@ -3233,9 +3293,9 @@
       "chapter": "generics",
       "title": "An error inside an instance"
     },
-    "generics--a-method-with-its-own-type-parameters": {
+    "generics--a-method-with-its-own-type-parameter": {
       "chapter": "generics",
-      "title": "A method with its own type parameters"
+      "title": "A method with its own type parameter"
     },
     "generics--a-shared-initializer-in-a-generic-class": {
       "chapter": "generics",
@@ -3273,6 +3333,10 @@
       "chapter": "generics",
       "title": "Exercise 5"
     },
+    "generics--generic-methods-and-interfaces": {
+      "chapter": "generics",
+      "title": "Generic methods and interfaces"
+    },
     "collections": {
       "chapter": "collections",
       "title": "Collections"
@@ -3304,6 +3368,10 @@
     "collections--walking-through-a-collection": {
       "chapter": "collections",
       "title": "Walking through a collection"
+    },
+    "collections--producing-values-with-an-iterator": {
+      "chapter": "collections",
+      "title": "Producing values with an iterator"
     },
     "collections--equality-and-hashing": {
       "chapter": "collections",
@@ -3404,6 +3472,10 @@
     "exceptions--finally": {
       "chapter": "exceptions",
       "title": "Finally"
+    },
+    "exceptions--releasing-a-resource-with-using": {
+      "chapter": "exceptions",
+      "title": "Releasing a resource with Using"
     },
     "exceptions--nested-handlers-and-throw": {
       "chapter": "exceptions",
@@ -3584,6 +3656,10 @@
     "threads--done-wait-cancel-waitall-and-waitany": {
       "chapter": "threads",
       "title": "Done, Wait, Cancel, WaitAll and WaitAny"
+    },
+    "threads--starting-and-awaiting-a-task": {
+      "chapter": "threads",
+      "title": "Starting and awaiting a task"
     },
     "threads--what-is-copied": {
       "chapter": "threads",
@@ -4185,6 +4261,10 @@
       "chapter": "reference-a",
       "title": "See also"
     },
+    "ref-addhandler": {
+      "chapter": "reference-a",
+      "title": "AddHandler"
+    },
     "ref-addpoint": {
       "chapter": "reference-a",
       "title": "AddPoint"
@@ -4208,6 +4288,10 @@
     "ref-addpoint--see-also": {
       "chapter": "reference-a",
       "title": "See also"
+    },
+    "ref-addressof": {
+      "chapter": "reference-a",
+      "title": "AddressOf"
     },
     "ref-addtriangle": {
       "chapter": "reference-a",
@@ -4629,6 +4713,10 @@
       "chapter": "reference-a",
       "title": "See also"
     },
+    "ref-async": {
+      "chapter": "reference-a",
+      "title": "Async"
+    },
     "ref-atn": {
       "chapter": "reference-a",
       "title": "Atn"
@@ -4656,6 +4744,10 @@
     "ref-atn--see-also": {
       "chapter": "reference-a",
       "title": "See also"
+    },
+    "ref-await": {
+      "chapter": "reference-a",
+      "title": "Await"
     },
     "reference-b": {
       "chapter": "reference-b",
@@ -5773,6 +5865,10 @@
       "chapter": "reference-c",
       "title": "See also"
     },
+    "ref-char": {
+      "chapter": "reference-c",
+      "title": "Char"
+    },
     "ref-chr": {
       "chapter": "reference-c",
       "title": "Chr"
@@ -6186,6 +6282,30 @@
       "title": "Example"
     },
     "ref-continue--see-also": {
+      "chapter": "reference-c",
+      "title": "See also"
+    },
+    "ref-copyarray": {
+      "chapter": "reference-c",
+      "title": "CopyArray"
+    },
+    "ref-copyarray--parameters": {
+      "chapter": "reference-c",
+      "title": "Parameters"
+    },
+    "ref-copyarray--returns": {
+      "chapter": "reference-c",
+      "title": "Returns"
+    },
+    "ref-copyarray--remarks": {
+      "chapter": "reference-c",
+      "title": "Remarks"
+    },
+    "ref-copyarray--example": {
+      "chapter": "reference-c",
+      "title": "Example"
+    },
+    "ref-copyarray--see-also": {
       "chapter": "reference-c",
       "title": "See also"
     },
@@ -6885,6 +7005,10 @@
       "chapter": "reference-d",
       "title": "See also"
     },
+    "ref-date": {
+      "chapter": "reference-d",
+      "title": "Date"
+    },
     "ref-dbclose": {
       "chapter": "reference-d",
       "title": "DbClose"
@@ -7065,6 +7189,10 @@
       "chapter": "reference-d",
       "title": "See also"
     },
+    "ref-decimal": {
+      "chapter": "reference-d",
+      "title": "Decimal"
+    },
     "ref-declare": {
       "chapter": "reference-d",
       "title": "Declare"
@@ -7132,6 +7260,10 @@
     "ref-defint--see-also": {
       "chapter": "reference-d",
       "title": "See also"
+    },
+    "ref-delegate": {
+      "chapter": "reference-d",
+      "title": "Delegate"
     },
     "ref-deletedata": {
       "chapter": "reference-d",
@@ -8801,6 +8933,10 @@
       "chapter": "reference-e",
       "title": "See also"
     },
+    "ref-event": {
+      "chapter": "reference-e",
+      "title": "Event"
+    },
     "cls-exception": {
       "chapter": "reference-e",
       "title": "Exception"
@@ -9592,6 +9728,10 @@
     "ref-function--see-also": {
       "chapter": "reference-f",
       "title": "See also"
+    },
+    "ref-format": {
+      "chapter": "reference-f",
+      "title": "Format"
     },
     "reference-g": {
       "chapter": "reference-g",
@@ -10493,6 +10633,10 @@
       "chapter": "reference-i",
       "title": "See also"
     },
+    "ref-iterator": {
+      "chapter": "reference-i",
+      "title": "Iterator"
+    },
     "reference-j": {
       "chapter": "reference-j",
       "title": "Job to JsonValue"
@@ -11040,6 +11184,10 @@
     "ref-jsonvalue--see-also": {
       "chapter": "reference-j",
       "title": "See also"
+    },
+    "ref-join": {
+      "chapter": "reference-j",
+      "title": "Join"
     },
     "reference-k": {
       "chapter": "reference-k",
@@ -14297,6 +14445,10 @@
       "chapter": "reference-n",
       "title": "See also"
     },
+    "ref-namespace": {
+      "chapter": "reference-n",
+      "title": "Namespace"
+    },
     "reference-o": {
       "chapter": "reference-o",
       "title": "On to OrElse"
@@ -15709,6 +15861,10 @@
       "chapter": "reference-r",
       "title": "Randomize to RuntimeError"
     },
+    "ref-raiseevent": {
+      "chapter": "reference-r",
+      "title": "RaiseEvent"
+    },
     "ref-randomize": {
       "chapter": "reference-r",
       "title": "Randomize"
@@ -15828,6 +15984,10 @@
     "ref-removebody--see-also": {
       "chapter": "reference-r",
       "title": "See also"
+    },
+    "ref-removehandler": {
+      "chapter": "reference-r",
+      "title": "RemoveHandler"
     },
     "ref-renderworld": {
       "chapter": "reference-r",
@@ -16204,6 +16364,10 @@
     "reference-s": {
       "chapter": "reference-s",
       "title": "SaveData to System"
+    },
+    "string-interpolation": {
+      "chapter": "reference-s",
+      "title": "String interpolation"
     },
     "ref-savedata": {
       "chapter": "reference-s",
@@ -18885,6 +19049,10 @@
       "chapter": "reference-s",
       "title": "See also"
     },
+    "ref-split": {
+      "chapter": "reference-s",
+      "title": "Split"
+    },
     "reference-t": {
       "chapter": "reference-t",
       "title": "TAB to TypeOf"
@@ -18940,6 +19108,10 @@
     "ref-tan--see-also": {
       "chapter": "reference-t",
       "title": "See also"
+    },
+    "ref-task": {
+      "chapter": "reference-t",
+      "title": "Task"
     },
     "ref-textsize": {
       "chapter": "reference-t",
@@ -19849,6 +20021,14 @@
       "chapter": "reference-u",
       "title": "See also"
     },
+    "ref-uinteger": {
+      "chapter": "reference-u",
+      "title": "UInteger"
+    },
+    "ref-ulong": {
+      "chapter": "reference-u",
+      "title": "ULong"
+    },
     "ref-understand": {
       "chapter": "reference-u",
       "title": "Understand"
@@ -20088,6 +20268,10 @@
     "ref-ushort--see-also": {
       "chapter": "reference-u",
       "title": "See also"
+    },
+    "ref-using": {
+      "chapter": "reference-u",
+      "title": "Using"
     },
     "reference-v": {
       "chapter": "reference-v",
@@ -20724,6 +20908,14 @@
     "ref-while--see-also": {
       "chapter": "reference-w",
       "title": "See also"
+    },
+    "ref-with": {
+      "chapter": "reference-w",
+      "title": "With"
+    },
+    "ref-with--example": {
+      "chapter": "reference-w",
+      "title": "Example"
     },
     "ref-width": {
       "chapter": "reference-w",
@@ -21400,6 +21592,14 @@
     "ref-xor--see-also": {
       "chapter": "reference-x",
       "title": "See also"
+    },
+    "reference-y": {
+      "chapter": "reference-y",
+      "title": "Yield"
+    },
+    "ref-yield": {
+      "chapter": "reference-y",
+      "title": "Yield"
     },
     "compile-errors": {
       "chapter": "compile-errors",
@@ -22692,6 +22892,10 @@
     "wb-2221--fix": {
       "chapter": "compile-errors",
       "title": "Fix"
+    },
+    "wb-2222": {
+      "chapter": "compile-errors",
+      "title": "WB2222"
     },
     "wb-2301": {
       "chapter": "compile-errors",
@@ -24018,7 +24222,9 @@
     "?": "ref-print",
     "abs": "ref-abs",
     "addbody": "ref-addbody",
+    "addhandler": "ref-addhandler",
     "addpoint": "ref-addpoint",
+    "addressof": "ref-addressof",
     "addtriangle": "ref-addtriangle",
     "addvertex": "ref-addvertex",
     "agentask": "ref-agentask",
@@ -24035,7 +24241,9 @@
     "applyimpulse": "ref-applyimpulse",
     "as": "ref-as",
     "asc": "ref-asc",
+    "async": "ref-async",
     "atn": "ref-atn",
+    "await": "ref-await",
     "beep": "ref-beep",
     "bfxr": "ref-bfxr",
     "bodydamping": "ref-bodydamping",
@@ -24083,6 +24291,7 @@
     "channelopen": "ref-channelopen",
     "channelreceive": "ref-channelreceive",
     "channelsend": "ref-channelsend",
+    "char": "ref-char",
     "chr": "ref-chr",
     "chr$": "ref-chr",
     "cint": "ref-cint",
@@ -24100,6 +24309,7 @@
     "common": "ref-common",
     "const": "ref-const",
     "continue": "ref-continue",
+    "copyarray": "ref-copyarray",
     "copyentity": "ref-copyentity",
     "cos": "ref-cos",
     "cpucount": "ref-cpucount",
@@ -24125,6 +24335,7 @@
     "ctype": "ref-ctype",
     "cushort": "ref-cushort",
     "data": "ref-data",
+    "date": "ref-date",
     "dbclose": "ref-dbclose",
     "dbcreatetable": "ref-dbcreatetable",
     "dbdelete": "ref-dbdelete",
@@ -24134,6 +24345,7 @@
     "dbselect": "ref-dbselect",
     "dbupdate": "ref-dbupdate",
     "decide": "ref-decide",
+    "decimal": "ref-decimal",
     "declare": "ref-declare",
     "def": "ref-def",
     "defdbl": "ref-defint",
@@ -24141,6 +24353,7 @@
     "deflng": "ref-defint",
     "defsng": "ref-defint",
     "defstr": "ref-defint",
+    "delegate": "ref-delegate",
     "deletedata": "ref-deletedata",
     "deltatime": "ref-deltatime",
     "describe": "ref-describe",
@@ -24228,6 +24441,7 @@
     "erase": "ref-erase",
     "erl": "ref-erl",
     "error": "ref-error",
+    "event": "ref-event",
     "exception": "cls-exception",
     "exception.message": "cls-exception-message",
     "exception.new": "cls-exception-new",
@@ -24251,6 +24465,7 @@
     "flip": "ref-flip",
     "foldercreate": "ref-foldercreate",
     "for": "ref-for",
+    "format": "ref-format",
     "framecount": "ref-framecount",
     "frameheight": "ref-frameheight",
     "framewidth": "ref-framewidth",
@@ -24300,6 +24515,7 @@
     "interface": "ref-interface",
     "is": "ref-is",
     "isnot": "ref-isnot",
+    "iterator": "ref-iterator",
     "job": "cls-job",
     "job.cancel": "cls-job-cancel",
     "job.done": "cls-job-done",
@@ -24307,6 +24523,7 @@
     "job.result": "cls-job-result",
     "job.success": "cls-job-success",
     "job.wait": "cls-job-wait",
+    "join": "ref-join",
     "joyaxis": "ref-joyaxis",
     "joycount": "ref-joycount",
     "joydown": "ref-joydown",
@@ -24534,6 +24751,7 @@
     "moveentity": "ref-moveentity",
     "moveparticlezone": "ref-moveparticlezone",
     "mybase": "ref-mybase",
+    "namespace": "ref-namespace",
     "narrate": "ref-narrate",
     "narrating": "ref-narrating",
     "narrationlevel": "ref-narrationlevel",
@@ -24609,11 +24827,13 @@
     "queue.new": "cls-queue-new",
     "queue.peek": "cls-queue-peek",
     "quote": "ref-quote",
+    "raiseevent": "ref-raiseevent",
     "randomize": "ref-randomize",
     "read": "ref-read",
     "rect": "ref-rect",
     "redim": "ref-redim",
     "removebody": "ref-removebody",
+    "removehandler": "ref-removehandler",
     "renderworld": "ref-renderworld",
     "replace": "ref-replace",
     "restore": "ref-restore",
@@ -24737,6 +24957,7 @@
     "speaking": "ref-speaking",
     "speechsound": "ref-speechsound",
     "speechvoice": "ref-speechvoice",
+    "split": "ref-split",
     "sprite2d": "cls-sprite2d",
     "sprite2d.angle": "cls-sprite2d-angle",
     "sprite2d.bump": "cls-sprite2d-bump",
@@ -24818,6 +25039,7 @@
     "system": "ref-system",
     "tab": "ref-tab",
     "tan": "ref-tan",
+    "task": "ref-task",
     "textsize": "ref-textsize",
     "texture": "cls-texture",
     "texture.free": "cls-texture-free",
@@ -24867,6 +25089,8 @@
     "ubound": "ref-ubound",
     "ucase": "ref-ucase",
     "ucase$": "ref-ucase",
+    "uinteger": "ref-uinteger",
+    "ulong": "ref-ulong",
     "understand": "ref-understand",
     "understanding": "cls-understanding",
     "understanding.calls": "cls-understanding-calls",
@@ -24880,6 +25104,7 @@
     "urlencode": "ref-urlencode",
     "usecores": "ref-usecores",
     "ushort": "ref-ushort",
+    "using": "ref-using",
     "val": "ref-val",
     "vec2": "cls-vec2",
     "vec2.dot": "cls-vec2-dot",
@@ -25010,6 +25235,7 @@
     "wb2219": "wb-2219",
     "wb2220": "wb-2220",
     "wb2221": "wb-2221",
+    "wb2222": "wb-2222",
     "wb2301": "wb-2301",
     "wb2401": "wb-2401",
     "wb2402": "wb-2402",
@@ -25076,6 +25302,7 @@
     "when": "ref-when",
     "while": "ref-while",
     "width": "ref-width",
+    "with": "ref-with",
     "word": "cls-word",
     "word.finish": "cls-word-finish",
     "word.probability": "cls-word-probability",
@@ -25103,6 +25330,7 @@
     "xmlsettext": "ref-xmlsettext",
     "xmltext": "ref-xmltext",
     "xmlvalid": "ref-xmlvalid",
-    "xor": "ref-xor"
+    "xor": "ref-xor",
+    "yield": "ref-yield"
   }
 }

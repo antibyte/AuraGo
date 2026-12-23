@@ -57,10 +57,13 @@
   function format(key, value) {
     const n = Number(value);
     if (!Number.isFinite(n)) return '';
-    if (key === 'speed') return n.toFixed(2) + TIMES;
-    if (key === 'glide') return n.toFixed(2) + ' s';
-    if (key === 'vibratoDepth') return n.toFixed(2);
-    if (key === 'vibratoRate') return n.toFixed(1) + ' Hz';
+    // Written like in the other views: the decimal sign of the interface language.
+    const curves = globalThis.SynthStudioCurves;
+    const text = (digits) => curves ? curves.format(digits === 1 ? 'q' : 'index', n) : n.toFixed(digits);
+    if (key === 'speed') return text(2) + TIMES;
+    if (key === 'glide') return text(2) + ' s';
+    if (key === 'vibratoDepth') return text(2);
+    if (key === 'vibratoRate') return text(1) + ' Hz';
     if (key === 'clock') { const r = Math.round(n) || 0; return r > 0 ? '+' + r : String(r); }
     return String(n);
   }
@@ -69,19 +72,23 @@
   function chipCards(esc, label, current, available) {
     return CHIPS.map(id => {
       const on = id === current, ok = !available || available[id] !== false, name = label('rs_chip_' + id);
-      return '<button type="button" class="ss-rs-chip' + (on ? ' is-on' : '') + '" data-rs-chip-card="' + id + '" aria-pressed="' + on + '"'
+      return '<button type="button" class="ss-key ss-rs-chip' + (on ? ' is-on' : '') + '" data-rs-chip-card="' + id + '" aria-pressed="' + on + '"'
         + (ok ? '' : ' disabled title="' + esc(label('rs_chip_unavailable', { chip: name })) + '"') + '>'
-        + '<i class="ss-rs-led" aria-hidden="true"></i><span class="ss-rs-chip-art" aria-hidden="true"><span class="ss-rs-chip-part">' + PARTS[id] + '</span></span>'
-        + '<span class="ss-rs-chip-name">' + esc(name) + '</span></button>';
+        + '<i class="ss-led ss-rs-led" aria-hidden="true"></i><span class="ss-rs-chip-art" aria-hidden="true"><span class="ss-rs-chip-part">' + PARTS[id] + '</span></span>'
+        + '<span class="ss-rs-chip-text"><span class="ss-rs-chip-name">' + esc(name) + '</span><span class="ss-rs-chip-line">' + esc(label('rs_chip_' + id + '_line')) + '</span></span></button>';
     }).join('');
   }
 
   // Range inputs with data-ss-kind="knob" become dials through SynthStudioControls.observe on the app root.
+  // Two groups: how the chip speaks and how its pitch wavers.
   function knobsMarkup(esc, label, voice) {
     const v = normalizeVoice(voice);
-    return KNOBS.map(k => '<label class="ss-rs-knob"><span class="ss-rs-knob-label">' + esc(label(k.label)) + '</span>'
+    const knob = k => '<label class="ss-rs-knob"><span class="ss-eng ss-rs-knob-label">' + esc(label(k.label)) + '</span>'
       + '<input type="range" data-ss-kind="knob" data-rs-knob="' + k.key + '" min="' + k.min + '" max="' + k.max + '" step="' + k.step + '" value="' + v[k.key] + '" data-ss-default="' + DEFAULTS[k.key] + '" aria-label="' + esc(label(k.label)) + '">'
-      + '<output class="ss-rs-knob-value" data-rs-knob-value="' + k.key + '">' + esc(format(k.key, v[k.key])) + '</output></label>').join('');
+      + '<output class="ss-val ss-rs-knob-value" data-rs-knob-value="' + k.key + '">' + esc(format(k.key, v[k.key])) + '</output></label>';
+    const group = (title, keys) => '<div class="ss-rs-group" role="group" aria-label="' + esc(label(title)) + '"><h4 class="ss-rs-label">' + esc(label(title)) + '</h4>'
+      + '<div class="ss-rs-group-knobs">' + KNOBS.filter(k => keys.indexOf(k.key) >= 0).map(knob).join('') + '</div></div>';
+    return group('rs_group_voice', ['speed', 'glide', 'clock']) + group('rs_group_vibrato', ['vibratoDepth', 'vibratoRate']);
   }
 
   return { CHIPS, DEFAULTS, KNOBS, PARTS, PRESETS, normalizeVoice, format, chipCards, knobsMarkup };
@@ -244,11 +251,17 @@
     return false;
   }
 
+  // The kit's piano: white keys share the width, a black key sits over the gap before the next white one.
   function keyboardMarkup(esc, label) {
-    let out = '<div class="ss-rs-keys" data-rs-keys role="group" aria-label="' + esc(label('rs_keys')) + '">';
-    for (let m = FIRST; m <= LAST; m++) {
-      const hint = labelFor(m);
-      out += '<button type="button" class="ss-rs-key' + (isBlack(m) ? ' is-black' : '') + '" data-rs-key="' + m + '"'
+    let whites = 0;
+    for (let m = FIRST; m <= LAST; m++) if (!isBlack(m)) whites++;
+    const unit = 100 / whites, pct = n => Math.round(n * 1000) / 1000 + '%';
+    let out = '<div class="ss-piano-keys ss-rs-keys" data-rs-keys role="group" aria-label="' + esc(label('rs_keys')) + '">';
+    for (let m = FIRST, w = 0; m <= LAST; m++) {
+      const hint = labelFor(m), black = isBlack(m);
+      const left = black ? (w - 0.3) * unit : w++ * unit;
+      out += '<button type="button" class="ss-piano-key ss-rs-key' + (black ? ' is-black ss-bkey' : ' ss-wkey') + '" data-rs-key="' + m + '" data-pc="' + (m % 12) + '"'
+        + ' style="left:' + pct(left) + ';width:' + pct(black ? 0.6 * unit : unit) + '"'
         + ' aria-label="' + esc(noteName(m)) + '" title="' + esc(noteName(m) + (hint ? ' (' + hint + ')' : '')) + '">'
         + '<span>' + esc(hint) + '</span></button>';
     }
@@ -1034,7 +1047,7 @@
     return { left: Math.round(left - origin.left), top: Math.round(top - origin.top), width: Math.round(width), maxHeight: Math.round(room), up };
   }
 
-  // o: { doc, win, button, menu, area, host, signal, list(), choose(id), tr, esc }
+  // o: { doc, win, button, menu, area, host, origin (the menu's offset parent, host if unset), signal, list(), choose(id), tr, esc }
   function create(o) {
     const { doc, win, button, menu, area } = o;
     const esc = o.esc || (s => String(s));
@@ -1052,7 +1065,7 @@
     }
 
     function position() {
-      const style = menu.style, b = rect(button), a = rect(area), host = rect(o.host);
+      const style = menu.style, b = rect(button), a = rect(area), host = rect(o.origin || o.host);
       if (!style || !b || !a || !host) return;
       style.maxHeight = '';
       style.width = '';
@@ -1257,6 +1270,7 @@
     const speakable = text => /[\p{L}\p{N}]/u.test(String(text || ''));
 
     section.innerHTML = markup();
+    section.setAttribute('data-kit', '');
     const panel = section.querySelector('.ss-rs');
     const q = sel => panel.querySelector(sel);
     const targetText = q('[data-rs-target-text]'), newBtn = q('[data-rs-new-track]'), statusEl = q('[data-rs-status]');
@@ -1265,37 +1279,59 @@
     const phonesInput = q('[data-rs-phones]'), phonesError = q('[data-rs-phones-error]');
     const speakBtn = q('[data-rs-speak]'), exportBtn = q('[data-rs-export]'), keysEl = q('[data-rs-keys]');
     const demosBtn = q('[data-rs-demos]'), demosMenu = q('[data-rs-demo-menu]');
+    const chipName = q('[data-rs-chipname]'), docName = q('[data-rs-doc]'), docState = q('[data-rs-docstate]'), saveLed = q('[data-rs-saveled]');
+    // The frame's save lamp is the one place that knows whether the project is saved; the bar mirrors it.
+    const frameLed = o.root && typeof o.root.querySelector === 'function' ? o.root.querySelector('[data-dirty-dot]') : null;
 
+    // Transport and display lie in the console, everything else of the device in one bar, the work plates below.
+    // .ss-rs is not positioned: the console and the File menu are placed against the app.
     function markup() {
       const voice = free.voice;
       const presets = PRESETS.map(p => '<option value="' + esc(p.id) + '">' + esc(tr('rs_preset_' + p.id.replace(/-/g, '_'))) + '</option>').join('');
-      return '<div class="ss-rs" data-rs-state="loading" data-rs-chip="' + esc(voice.chip) + '" data-rs-target="free" data-rs-peak="0">'
-        + '<header class="ss-rs-target"><span class="ss-rs-target-text" data-rs-target-text></span>'
-        + '<span class="ss-rs-status" data-rs-status role="status" aria-live="polite"></span>'
-        + '<button type="button" class="ss-rs-btn" data-rs-new-track>' + esc(tr('rs_new_track')) + '</button></header>'
-        + '<div class="ss-rs-chips" role="group" aria-label="' + esc(tr('rs_chip_pick')) + '" data-rs-chips>' + V.chipCards(esc, tr, voice.chip, null) + '</div>'
-        + '<div class="ss-rs-text"><h3 class="ss-rs-label">' + esc(tr('rs_text')) + '</h3>'
-        + '<textarea data-rs-text maxlength="' + TEXT_MAX + '" rows="3" spellcheck="false" aria-label="' + esc(tr('rs_text')) + '" placeholder="' + esc(tr('rs_text_placeholder')) + '"></textarea>'
-        + '<div class="ss-rs-text-side"><div class="ss-rs-lang" role="group" aria-label="' + esc(tr('rs_lang')) + '">'
+      const ic = (name, size) => (root.SynthStudioIcons ? root.SynthStudioIcons.svg(name, size || 16) : '');
+      const item = (hook, symbol, text) => '<button type="button" role="menuitem" ' + hook + '>' + ic(symbol) + '<span>' + esc(tr(text)) + '</span></button>';
+      const transport = '<div class="ss-dev-console ss-rs-console">'
+        + '<div class="ss-rs-tbtns">'
+        + '<button type="button" class="ss-key is-primary ss-rs-btn ss-rs-speak" data-rs-speak aria-pressed="false" disabled>' + ic('play', 20) + '<span>' + esc(tr('rs_speak')) + '</span></button>'
+        + '<button type="button" class="ss-key ss-rs-btn ss-rs-stop" data-rs-stop title="' + esc(tr('rs_stop')) + '" aria-label="' + esc(tr('rs_stop')) + '">' + ic('stop', 20) + '</button></div>'
+        + '<div class="ss-display ss-glass ss-rs-display">'
+        + '<header class="ss-rs-target"><span class="ss-lcd-cell ss-rs-cell is-target"><span class="ss-lcd-cap">' + esc(tr('rs_lcd_target')) + '</span><span class="ss-rs-target-text" data-rs-target-text></span></span>'
+        + '<span class="ss-lcd-cell ss-rs-cell is-state"><span class="ss-lcd-cap">' + esc(tr('rs_lcd_state')) + '</span><span class="ss-rs-stateline"><i class="ss-led ss-rs-lamp" aria-hidden="true"></i>'
+        + '<span class="ss-rs-status" data-rs-status role="status" aria-live="polite"></span><span class="ss-rs-idle">' + esc(tr('rs_ready')) + '</span></span></span></header></div></div>';
+      const bar = '<div class="ss-dev-bar ss-rs-bar" role="toolbar" aria-label="' + esc(tr('rs_instrument')) + '">'
+        + '<span class="ss-rs-name"><b>' + esc(tr('rs_instrument')) + '</b><small data-rs-chipname></small></span>'
+        + '<button type="button" class="ss-key is-small ss-rs-filekey" data-rs-file>' + ic('file') + '<span>' + esc(tr('rb_file')) + '</span>' + ic('chevron-down', 12) + '</button>'
+        + '<button type="button" class="ss-key is-small is-icon ss-rs-savekey" data-rs-save="save" title="' + esc(tr('save')) + '" aria-label="' + esc(tr('save')) + '">' + ic('save') + '<i class="ss-led ss-rs-saveled" data-rs-saveled aria-hidden="true"></i></button>'
+        + '<span class="ss-rs-doc"><output class="ss-rs-docname" data-rs-doc></output><output class="ss-rs-docstate" data-rs-docstate></output></span>'
+        + '<button type="button" class="ss-key is-small ss-rs-demos" data-rs-demos aria-haspopup="menu" aria-expanded="false">' + ic('play') + '<span>' + esc(tr('rs_demos')) + '</span></button>'
+        + '<button type="button" class="ss-key is-small is-primary ss-rs-send" data-rs-new-track title="' + esc(tr('rs_new_track')) + '">' + ic('send') + '<span>' + esc(tr('rb_send_arrange')) + '</span></button></div>';
+      const fileMenu = '<div class="ss-menu ss-rs-filemenu" role="menu" data-rs-filemenu aria-label="' + esc(tr('rb_file')) + '" hidden>'
+        + item('data-rs-save="save"', 'save', 'save') + item('data-rs-save="as"', 'saveas', 'save_as') + '<hr>'
+        + item('data-rs-export disabled', 'export', 'rs_export_wav') + '</div>';
+      const text = '<section class="ss-plate is-rack ss-rs-textplate"><div class="ss-plate-head ss-rs-head"><h3 class="ss-rs-label">' + esc(tr('rs_text')) + '</h3>'
+        + '<div class="ss-rs-text-side"><div class="ss-seg ss-rs-lang" role="group" aria-label="' + esc(tr('rs_lang')) + '">'
         + '<button type="button" data-rs-lang="en" aria-pressed="false">' + esc(tr('rs_lang_en')) + '</button>'
         + '<button type="button" data-rs-lang="de" aria-pressed="false">' + esc(tr('rs_lang_de')) + '</button></div>'
-        + '<select data-rs-presets aria-label="' + esc(tr('rs_presets')) + '"><option value="">' + esc(tr('rs_presets')) + '</option>' + presets + '</select></div></div>'
-        + '<section class="ss-rs-strip-wrap"><h3 class="ss-rs-label">' + esc(tr('rs_strip')) + '</h3>'
-        + '<div class="ss-rs-strip" data-rs-strip role="group" aria-label="' + esc(tr('rs_strip')) + '"></div>'
-        + '<div class="ss-rs-phones" data-rs-phones-editor hidden><span class="ss-rs-label" data-rs-phones-label></span>'
-        + '<input type="text" data-rs-phones spellcheck="false" autocomplete="off">'
-        + '<button type="button" class="ss-rs-btn" data-rs-phones-save>' + esc(tr('rs_phones_save')) + '</button>'
-        + '<button type="button" class="ss-rs-btn" data-rs-phones-cancel>' + esc(tr('rs_phones_cancel')) + '</button>'
-        + '<span class="ss-rs-phones-error" data-rs-phones-error role="alert"></span></div></section>'
-        + '<div class="ss-rs-knobs">' + V.knobsMarkup(esc, tr, voice) + '</div>'
-        + '<div class="ss-rs-transport">'
-        + '<button type="button" class="ss-rs-btn is-primary" data-rs-speak aria-pressed="false" disabled>' + esc(tr('rs_speak')) + '</button>'
-        + '<button type="button" class="ss-rs-btn" data-rs-stop>' + esc(tr('rs_stop')) + '</button>'
-        + '<button type="button" class="ss-rs-btn" data-rs-export disabled>' + esc(tr('rs_export_wav')) + '</button>'
-        + '<button type="button" class="ss-rs-btn ss-rs-demos" data-rs-demos aria-haspopup="menu" aria-expanded="false">' + esc(tr('rs_demos')) + '</button></div>'
-        + '<section class="ss-rs-keys-wrap"><h3 class="ss-rs-label">' + esc(tr('rs_keys')) + '</h3>' + K.keyboardMarkup(esc, tr) + '</section>'
-        + '<div class="ss-rs-menu" role="menu" data-rs-demo-menu aria-label="' + esc(tr('rs_demos')) + '" hidden></div>'
-        + '</div>';
+        + '<select class="ss-field" data-rs-presets aria-label="' + esc(tr('rs_presets')) + '"><option value="">' + esc(tr('rs_presets')) + '</option>' + presets + '</select></div></div>'
+        + '<div class="ss-rs-text ss-glass"><textarea data-rs-text maxlength="' + TEXT_MAX + '" rows="3" spellcheck="false" aria-label="' + esc(tr('rs_text')) + '" placeholder="' + esc(tr('rs_text_placeholder')) + '"></textarea></div>'
+        + '<div class="ss-rs-strip-wrap"><h3 class="ss-rs-label">' + esc(tr('rs_strip')) + '</h3>'
+        + '<div class="ss-rs-strip ss-glass" data-rs-strip role="group" aria-label="' + esc(tr('rs_strip')) + '"></div>'
+        // the editor has its place reserved: opening it moves nothing
+        + '<div class="ss-rs-phones-slot"><div class="ss-rs-phones" data-rs-phones-editor hidden><span class="ss-rs-label" data-rs-phones-label></span>'
+        + '<input type="text" class="ss-field" data-rs-phones spellcheck="false" autocomplete="off">'
+        + '<button type="button" class="ss-key is-small ss-rs-btn" data-rs-phones-save>' + esc(tr('rs_phones_save')) + '</button>'
+        + '<button type="button" class="ss-key is-small ss-rs-btn" data-rs-phones-cancel>' + esc(tr('rs_phones_cancel')) + '</button>'
+        + '<span class="ss-rs-phones-error" data-rs-phones-error role="alert"></span></div>'
+        + '<p class="ss-rs-phones-hint">' + esc(tr('rs_strip_hint')) + '</p></div></div></section>';
+      return '<div class="ss-rs" data-rs-state="loading" data-rs-chip="' + esc(voice.chip) + '" data-rs-target="free" data-rs-peak="0">'
+        + transport + bar + fileMenu
+        + '<div class="ss-rs-stage"><div class="ss-rs-body">'
+        + '<div class="ss-rs-chips" role="group" aria-label="' + esc(tr('rs_chip_pick')) + '" data-rs-chips>' + V.chipCards(esc, tr, voice.chip, null) + '</div>'
+        + text
+        + '<section class="ss-plate is-rack ss-rs-knobs">' + V.knobsMarkup(esc, tr, voice) + '</section>'
+        + '<section class="ss-rs-keys-wrap"><h3 class="ss-rs-label">' + esc(tr('rs_keys')) + '</h3><div class="ss-piano"><i class="ss-piano-felt" aria-hidden="true"></i>' + K.keyboardMarkup(esc, tr) + '</div></section>'
+        + '<div class="ss-menu ss-rs-menu" role="menu" data-rs-demo-menu aria-label="' + esc(tr('rs_demos')) + '" hidden></div>'
+        + '</div></div></div>';
     }
 
     // Clip mode: the selection is a clip on a speech track. Otherwise the tab edits the free text.
@@ -1440,6 +1476,8 @@
       const chipOff = !!chipsAvail && chipsAvail[voice.chip] === false, ready = engineOk && !chipOff;
       panel.dataset.rsTarget = tg.mode;
       panel.dataset.rsChip = voice.chip;
+      if (chipName) chipName.textContent = tr('rs_chip_' + voice.chip);
+      showDocument();
       targetText.textContent = tg.mode === 'clip' ? tr('rs_target_clip', { track: tg.track.name, clip: tg.clip.name }) : tr('rs_target_free');
       newBtn.disabled = typeof o.newSpeechTrack !== 'function' || readonly() || blocked();
       chipsEl.querySelectorAll('[data-rs-chip-card]').forEach(b => {
@@ -1475,6 +1513,14 @@
       keysEl.querySelectorAll('[data-rs-key]').forEach(b => { b.disabled = !ready; });
       if (keyOf(src) !== parsedKey) scheduleParse();
       else markCaret();
+    }
+
+    function showDocument() {
+      const p = typeof o.project === 'function' ? o.project() : null;
+      if (docName) docName.textContent = docName.title = (p && p.name) || '';
+      const dirty = !!frameLed && frameLed.classList.contains('is-dirty'), saved = !!frameLed && frameLed.classList.contains('is-saved');
+      if (docState) docState.textContent = dirty ? tr('unsaved') : saved ? tr('saved') : tr('local_draft');
+      if (saveLed) { saveLed.classList.add('is-lit'); saveLed.dataset.tone = dirty ? 'amber' : ''; }
     }
 
     // ---- strip ----
@@ -1860,6 +1906,11 @@
       if (b.hasAttribute('data-rs-speak')) { toggleSpeak(); return; }
       if (b.hasAttribute('data-rs-stop')) { stop(); return; }
       if (b.hasAttribute('data-rs-export')) { exportWav(); return; }
+      if (b.dataset.rsSave) {
+        flushText();
+        if (typeof o.save === 'function') Promise.resolve(o.save(b.dataset.rsSave === 'as')).catch(() => {});
+        return;
+      }
       if (b.dataset.rsKey !== undefined && e.detail === 0) tap(Number(b.dataset.rsKey));
     }, { signal: sig });
 
@@ -1909,6 +1960,7 @@
       }
       if (t === phonesInput && e.key === 'Enter') { e.preventDefault(); savePhones(); return; }
       if (K.typing(t)) return;
+      if (t && t.closest && t.closest('[role=menu]')) return;
       if (e.code === 'Space') {
         if (t && t.closest && t.closest('button, select, summary, a[href], [role="tab"]')) return;
         e.preventDefault();
@@ -1941,7 +1993,16 @@
     keysEl.addEventListener('pointerup', lift, { signal: sig });
     keysEl.addEventListener('pointercancel', lift, { signal: sig });
 
-    if (D) demos = D.create({ doc, win, button: demosBtn, menu: demosMenu, area: section, host: panel, signal: sig, list: songs, choose: loadDemo, tr, esc });
+    if (D) demos = D.create({ doc, win, button: demosBtn, menu: demosMenu, area: section, host: panel, origin: q('.ss-rs-body'), signal: sig, list: songs, choose: loadDemo, tr, esc });
+
+    const fileBtn = q('[data-rs-file]'), fileMenu = q('[data-rs-filemenu]');
+    const Shell = root.SynthStudioShell;
+    if (Shell && typeof Shell.menu === 'function' && section.closest && section.closest('.ss-app')) Shell.menu(fileBtn, fileMenu, { signal: sig });
+    if (frameLed && typeof win.MutationObserver === 'function') {
+      const watch = new win.MutationObserver(showDocument);
+      watch.observe(frameLed, { attributes: true, attributeFilter: ['class'] });
+      sig.addEventListener('abort', () => watch.disconnect(), { once: true });
+    }
 
     // A7: the printed key letters follow the real keyboard layout when the browser can tell it (errors ignored).
     try {

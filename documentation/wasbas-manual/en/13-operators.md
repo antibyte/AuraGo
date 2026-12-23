@@ -11,6 +11,8 @@ operator, the precedence table decides which operation runs first. Values and th
 
 ## Arithmetic
 
+Integer values support `<<` and `>>`. Right shift preserves the sign. Shift counts use the low five bits for 32-bit integers and the low six bits for Long. Compound assignments include `And=`, `Or=`, `Xor=`, `Mod=`, `<<=` and `>>=`.
+
 The arithmetic operators are `+`, `-`, `*`, `/`, `\`, `Mod` and `^`. Unary `-` and `+` change the sign of one value.
 
 - `+`, `-` and `*` give the wider of their two operand types, so two `Integer` values give an `Integer`, and an

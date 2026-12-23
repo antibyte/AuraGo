@@ -124,6 +124,12 @@ Authoring sources and reproducible animation assets for optional real-time deskt
 - Use Blender 5.2+ to build the compact model, then the installed Three.js/esbuild toolchain for offline retargeting. Reuse the locally packaged Aura Drift Three.js runtime in the browser.
 - Check transitions, foot placement, mouse gaze, dragging, reduced motion, hidden tabs, switching pets during a load and GPU disposal in a real browser.
 
+- Pet Picker previews: `node assets/desktop-pets/render_previews.mjs --pet=<folder>[,<folder>]`
+  or `--all` writes `ui/3d/pets/<folder>/preview.webp` (2304x1248, 72 frames of
+  192x208, 6 s loop of `idle-a` plus one `greeting`) and review contact sheets in
+  `disposable/_pet-previews/`. Needs Chrome (`AURAGO_CHROMIUM_EXECUTABLE`) and
+  ffmpeg with libwebp. Re-run it after a model or motion change.
+
 ## Verification
 
 Run `node scripts/test-pet-gestures.mjs` to check all 31 rigs, loop seams,

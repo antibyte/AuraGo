@@ -9,11 +9,14 @@
 
     const P = window.CYDCreatorParts = window.CYDCreatorParts || {};
     const GROUPS = ['basic', 'input', 'display', 'structure', 'composite'];
-    const GLYPHS = {
-        label: 'Aa', button: '▭', image: '▨', panel: '▢', line: '─', switch: '◐', checkbox: '☑', slider: '⊸', arc: '◠',
-        dropdown: '▾', roller: '⇕', textarea: '⌨', spinbox: '±', keypad: '⌗', bar: '▬', spinner: '◌', led: '●',
-        chart: '∿', gauge: '◔', table: '▦', qrcode: '▣', tabview: '⊟', list: '☰', msgbox: '▤', canvas: '▧', statusbar: '▔'
-    };
+    // GLYPHS maps a widget type to its icon name in P.render.ICONS (palette, layers, inspector).
+    const TYPES = ['label', 'button', 'image', 'panel', 'line', 'switch', 'checkbox', 'slider', 'arc', 'dropdown', 'roller', 'textarea', 'spinbox', 'keypad', 'bar', 'spinner', 'led', 'chart', 'gauge', 'table', 'qrcode', 'tabview', 'list', 'msgbox', 'canvas', 'statusbar'];
+    const GLYPHS = TYPES.reduce((map, type) => { map[type] = 'w-' + type; return map; }, {});
+    // glyph renders the icon of a type (unknown types get the placeholder); data-cc-glyph names it.
+    function glyph(cls, type) {
+        const name = GLYPHS[type] || 'w-unknown';
+        return P.render.h('span', { class: cls, 'aria-hidden': 'true', 'data-cc-glyph': name }, P.render.icon(name));
+    }
     const PAGE_KEYS = new Set(['Enter', 'Delete', 'Backspace', 'F2']);
 
     function mount(d, host) {
@@ -30,8 +33,9 @@
         let list = null;
         let shown = null;
         const root = dom(h('section', { class: 'cydc-palette', 'aria-label': t('cyd_creator.designer.palette_title') },
-            h('div', { class: 'cydc-panel-head' }, h('h3', {}, t('cyd_creator.designer.palette_title'))),
-            h('input', { type: 'search', class: 'cydc-palette-search', placeholder: t('cyd_creator.designer.palette_search'), 'aria-label': t('cyd_creator.designer.palette_search'), ref: el => { search = el; } }),
+            h('h3', { class: 'cydc-sr-only' }, t('cyd_creator.designer.palette_title')),
+            h('div', { class: 'cydc-search' }, P.render.icon('search'),
+                h('input', { type: 'search', class: 'cydc-palette-search', placeholder: t('cyd_creator.designer.palette_search'), 'aria-label': t('cyd_creator.designer.palette_search'), ref: el => { search = el; } })),
             h('div', { class: 'cydc-palette-list', ref: el => { list = el; } }),
             h('p', { class: 'cydc-panel-hint' }, t('cyd_creator.designer.palette_hint'))));
         host.appendChild(root);
@@ -55,7 +59,7 @@
                         type: 'button', class: 'cydc-palette-item', 'data-cc-palette': s.type, disabled: off,
                         title: t('cyd_creator.designer.palette_item_hint', { name: label(s.type) }),
                         ref: el => { made.set(s.type, el); }
-                    }, h('span', { class: 'cydc-palette-glyph', 'aria-hidden': 'true' }, GLYPHS[s.type] || '◆'), h('span', { class: 'cydc-palette-name' }, label(s.type))))));
+                    }, glyph('cydc-palette-glyph', s.type), h('span', { class: 'cydc-palette-name' }, d.softLabel(s.type))))));
             }).filter(Boolean);
             list.replaceChildren(...(sections.length ? sections.map(n => dom(n)) : [dom(h('p', { class: 'cydc-panel-empty' }, t('cyd_creator.designer.palette_empty')))]));
             root.classList.toggle('is-readonly', ro);
@@ -98,5 +102,5 @@
         return { root, render, dispose() { bag.dispose(); root.remove(); } };
     }
 
-    P.designerPalette = { mount, GLYPHS };
+    P.designerPalette = { mount, GLYPHS, glyph };
 })();

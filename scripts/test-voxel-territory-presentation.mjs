@@ -211,6 +211,101 @@ function graphics() {
     assert.equal(run(12, 90, AUTO, false, fallback).level, 2);
     assert.equal(run(2, 60, ULTRA, false, fallback).level, 2);
     assert.equal(controller.status().level, ULTRA, 'controllers shared state');
+
+    // Rays: the card's cost of a classic and of a ray-traced frame at scale 1.
+    function card(classic, traced, refresh = 60) {
+        const device = graphicsControl(true);
+        let frame = { rays: false, scale: 1 };
+        const run = (seconds, menu = false, selected = AUTO, traceable = true, size = 1600) => {
+            let changes = 0, slowest = 0;
+            for (const end = time + seconds; time < end;) {
+                const ms = (frame.rays ? traced : classic) * frame.scale ** 2, before = frame.rays;
+                slowest = Math.max(slowest, ms);
+                time += Math.max(ms, 1000 / refresh) / 1000;
+                frame = device.frame(selected, time, size, size * 9 / 16, 1, menu, ms, traceable);
+                changes += frame.rays !== before;
+            }
+            return { ...frame, changes, slowest };
+        };
+        run.once = ms => { frame = device.frame(AUTO, (time += ms / 1000), 1600, 900, 1, false, ms, true); };
+        run.cost = ms => { traced = ms; };
+        return run;
+    }
+    const still = { level: ULTRA, scale: 1, rays: false, bounce: 'full' };
+    const fast = card(7, 16);
+    assert.equal(fast(6, true, AUTO, false).rays, false, 'rays before their shaders are ready');
+    assert.deepEqual({ ...fast(2, true), slowest: 0 }, { ...still, rays: true, changes: 1, slowest: 0 }, 'no rays on a fast card');
+    assert.deepEqual({ ...fast(60), slowest: 0 }, { ...still, rays: true, changes: 0, slowest: 0 }, 'rays did not hold');
+    // A stall while a match starts is no verdict on the card.
+    for (const ms of [250, 180, 90, 60]) fast.once(ms);
+    assert.equal(fast(3).changes, 0, 'short stall ended the rays');
+    assert.equal(fast(1, false, AUTO, false).rays, false, 'rays in the comic look');
+    const slow = card(35, 560);
+    assert.equal(slow(30, true).changes + slow(30).changes, 0, 'rays on an integrated card');
+    assert.equal(slow(1, false, ULTRA).rays, true, 'manual Ultra lost its rays');
+    // Quick classic frames promised too much: leave at once, even in the menu.
+    const hasty = card(8, 300);
+    assert.deepEqual({ ...hasty(4, true), slowest: 0 }, { ...still, changes: 2, slowest: 0 }, 'slow rays stayed in the menu');
+    assert.equal(hasty(60).changes, 0, 'the look changed again in a fight');
+    assert.equal(hasty(4, true).changes, 2, 'no second attempt in the next menu');
+    hasty(1); hasty(4, true); hasty(1);
+    assert.equal(hasty(20, true).changes, 0, 'attempts never end');
+    // Slightly too slow: the rays go first, the rest of Ultra stays.
+    const middle = card(9, 44);
+    assert.equal(middle(3, true).rays, true);
+    const after = middle(40);
+    assert.deepEqual([after.level, after.scale, after.rays, after.changes], [ULTRA, 1, false, 1], 'lost Ultra together with the rays');
+    // A remote desktop shows 32 frames a second, whatever the card does.
+    const remote = card(9, 21, 32);
+    remote(3, true);
+    assert.deepEqual({ ...remote(60), slowest: 0 }, { ...still, rays: true, changes: 0, slowest: 0 }, 'capped display ended the rays');
+    const large = card(13, 30);
+    const reduced = large(3, true);
+    assert.ok(reduced.rays && reduced.scale < 1, 'rays started above their budget');
+    const detail = ({ rays, scale, bounce }) => [rays, scale, bounce];
+    // The browser stall check caps presentation below 20 Hz while the GPU
+    // still looks fast. Extra lighting steps must not delay the fallback.
+    const starved = graphicsControl(true);
+    const present = (fps, seconds) => {
+        let frame;
+        for (let i = 0; i < fps * seconds; i++) {
+            frame = starved.frame(AUTO, time += 1 / fps, 1920, 1080, 1, false, 7, true);
+        }
+        return frame;
+    };
+    assert.deepEqual(detail(present(60, 3)), [true, 1, 'full']);
+    assert.deepEqual(detail(present(14, 3)), [true, 1, 'sparse']);
+    const afterStall = present(14, 12);
+    assert.ok(afterStall.level < ULTRA && afterStall.scale < 1, 'sustained severe stalls delayed fallback');
+    const resized = card(7, 44);
+    resized(3, true);
+    assert.deepEqual(detail(resized(6)), [true, 0.86, 'sparse']);
+    assert.equal(resized(1, false, AUTO, true, 3840).bounce, 'sparse', 'resize shortened the filter');
+    const borderline = card(10, 20);
+    assert.deepEqual(detail(borderline(3, true)), [true, 1, 'sparse'], 'reduced pixels before trying cheaper bounces');
+    assert.deepEqual(detail(borderline(10, true)), [true, 1, 'sparse'], 'menu timing promoted a ray budget');
+    const busy = card(7, 26);
+    assert.deepEqual(detail(busy(3, true)), [true, 1, 'full']);
+    assert.deepEqual(detail(busy(3)), [true, 1, 'full'], 'short dip reduced bounce samples');
+    assert.deepEqual(detail(busy(1)), [true, 1, 'sparse'], 'resolution fell before bounce samples');
+    busy.cost(19);
+    assert.deepEqual(detail(busy(8)), [true, 1, 'sparse'], 'rapid bounce oscillation');
+    assert.deepEqual(detail(busy(4)), [true, 1, 'full'], 'bounce quality did not recover');
+    busy.cost(44);
+    assert.deepEqual(detail(busy(3)), [true, 1, 'sparse']);
+    assert.deepEqual(detail(busy(3)), [true, 0.86, 'sparse']);
+    assert.deepEqual(detail(busy(4)), [true, 0.73, 'sparse'], 'short filter selected too early');
+    assert.deepEqual(detail(busy(4)), [true, 0.73, 'fast'], 'skipped last ray budget');
+    busy.cost(15);
+    assert.deepEqual(detail(busy(12)), [true, 0.73, 'sparse'], 'restore filter before resolution');
+    // The failed promotion above adds ten seconds of backoff on the final boundary.
+    assert.deepEqual(detail(busy(34)), [true, 1, 'sparse']);
+    assert.deepEqual(detail(busy(12)), [true, 1, 'full']);
+    const fixed = card(7, 29);
+    fixed(3, true);
+    assert.equal(fixed(4).bounce, 'sparse');
+    assert.deepEqual(detail(fixed(10, false, ULTRA)), [true, 1, 'full'], 'automatic savings leaked into manual Ultra');
+    assert.deepEqual(detail(fixed(4, false, AUTO, false)), [false, 1, 'full'], 'classic path inherited a ray budget');
 }
 
 function architecture() {

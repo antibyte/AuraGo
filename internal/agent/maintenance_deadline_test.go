@@ -94,7 +94,7 @@ func TestPlannerSyncUsesMaintenanceContextForEmbeddings(t *testing.T) {
 			return nil, ctx.Err()
 		}
 		return []float32{1, 0}, nil
-	}); err != nil {
+	}, nil); err != nil {
 		t.Fatal(err)
 	}
 	db, err := planner.InitDB(":memory:")

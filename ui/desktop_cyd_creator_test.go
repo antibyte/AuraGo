@@ -117,7 +117,8 @@ func TestCYDCreatorKeysExistInAllLocales(t *testing.T) {
 	// Only the shell modules: the designer modules of plan 4b and the device modules of plan 5 carry
 	// their own key tests.
 	shell := map[string]bool{"cyd-creator-core.js": true, "cyd-creator-api.js": true, "cyd-creator-events.js": true, "cyd-creator-dock.js": true,
-		"cyd-creator-code.js": true, "cyd-creator-agent.js": true, "cyd-creator-home.js": true, "cyd-creator-app.js": true}
+		"cyd-creator-code.js": true, "cyd-creator-agent.js": true, "cyd-creator-home.js": true, "cyd-creator-app.js": true,
+		"cyd-creator-toolbar.js": true, "cyd-creator-panes.js": true, "cyd-creator-newproject.js": true}
 	used := map[string]bool{}
 	files, err := filepath.Glob(filepath.Join("js", "desktop", "apps", "cyd-creator-*.js"))
 	if err != nil {
@@ -265,8 +266,65 @@ func TestCYDCreatorFoundationModules(t *testing.T) {
 		"'device_changed'", "'stream_ready'")
 }
 
+// cydCreatorStylesheets are the app's stylesheets in loader order: foundation (tokens, controls,
+// dialogs), shell, code mode, designer, flash/monitor/devices.
+var cydCreatorStylesheets = []string{
+	"css/desktop-app-cyd-creator.css", "css/desktop-app-cyd-creator-shell.css", "css/desktop-app-cyd-creator-code.css",
+	"css/desktop-app-cyd-creator-designer.css", "css/desktop-app-cyd-creator-device.css",
+}
+
+// cydCreatorCSS concatenates the stylesheets in loader order, as the browser cascades them.
+func cydCreatorCSS(t *testing.T, read func(*testing.T, string) string) string {
+	t.Helper()
+	var all strings.Builder
+	for _, path := range cydCreatorStylesheets {
+		all.WriteString(read(t, path))
+		all.WriteString("\n")
+	}
+	return all.String()
+}
+
+func TestCYDCreatorStylesheetsLoadTogether(t *testing.T) {
+	block := cydCreatorLoaderBlock(t)
+	quoted := make([]string, len(cydCreatorStylesheets))
+	for i, path := range cydCreatorStylesheets {
+		quoted[i] = "'/" + path + "'"
+		css := rawDesktopAssetText(t, path)
+		if !strings.Contains(css, "--vd-mat-") {
+			t.Errorf("%s does not say which surfaces it takes from the shell materials", path)
+		}
+		if strings.Count(css, "{") != strings.Count(css, "}") {
+			t.Errorf("%s has unbalanced braces; its rules would leak into the next stylesheet", path)
+		}
+	}
+	if want := "styles: appStyles(" + strings.Join(quoted, ", ") + ")"; !strings.Contains(block, want) {
+		t.Fatalf("cyd-creator assets must load %s", want)
+	}
+	// Every module that uses the shared primitives or miniatures loads after them.
+	for _, use := range []struct{ token, module string }{{"P.ui", "cyd-creator-ui.js"}, {"P.thumbs", "cyd-creator-thumbs.js"}} {
+		provider := strings.Index(block, "'/js/desktop/apps/"+use.module+"'")
+		if provider < 0 {
+			t.Fatalf("cyd-creator assets miss %s", use.module)
+		}
+		for _, name := range cydCreatorShellModules {
+			// core.js loads first and only calls P.ui while a dialog opens, with a fallback without it.
+			if name == use.module || name == "cyd-creator-core.js" {
+				continue
+			}
+			if strings.Contains(rawDesktopAssetText(t, "js/desktop/apps/"+name), use.token) && strings.Index(block, "'/js/desktop/apps/"+name+"'") < provider {
+				t.Errorf("%s uses %s and must load after %s", name, use.token, use.module)
+			}
+		}
+	}
+}
+
+func TestCYDCreatorPrimitiveModules(t *testing.T) {
+	checkCYDCreatorModule(t, "cyd-creator-ui.js", "P.ui = {", "function button(", "function iconButton(", "function segmented(", "function disclosure(")
+	checkCYDCreatorModule(t, "cyd-creator-thumbs.js", "P.thumbs = {", "function paint(", "function device(")
+}
+
 func TestCYDCreatorStylesheetUsesThemeTokens(t *testing.T) {
-	css := rawDesktopAssetText(t, "css/desktop-app-cyd-creator.css")
+	css := cydCreatorCSS(t, rawDesktopAssetText)
 	split := strings.Index(css, ".cydc-app [hidden] { display: none !important; }")
 	if split < 0 {
 		t.Fatal("the [hidden] rule must follow the token block")
@@ -383,7 +441,9 @@ func TestCYDCreatorAgentModule(t *testing.T) {
 func TestCYDCreatorHomeModule(t *testing.T) {
 	checkCYDCreatorModule(t, "cyd-creator-home.js",
 		"P.home = { create, posixTimezone };", "P.transfer && typeof P.transfer.importZip === 'function'", "ccAction: action",
-		"'cyd_creator.board.status_' + board.status", "dispose() {")
+		"dispose() {")
+	// The new-project dialog, with the verified/community badge of each board, is its own module.
+	checkCYDCreatorModule(t, "cyd-creator-newproject.js", "'cyd_creator.board.status_' + board.status")
 	// Review fixes: the ICU zone alias, a create dismissed in flight opens nothing, one DELETE per
 	// row and only the newest list answer is applied (behaviour: scripts/test-cyd-creator-shell.mjs).
 	checkCYDCreatorModule(t, "cyd-creator-home.js",
@@ -398,11 +458,12 @@ func TestCYDCreatorHomeModule(t *testing.T) {
 // both markers stay in place. The tests check relative order only, so inserted modules are fine.
 var cydCreatorShellModules = []string{
 	"cyd-creator-core.js", "cyd-creator-api.js", "cyd-creator-events.js",
-	"cyd-creator-geometry.js", "cyd-creator-model.js", "cyd-creator-render.js", "cyd-creator-canvas.js",
+	"cyd-creator-geometry.js", "cyd-creator-model.js", "cyd-creator-render.js", "cyd-creator-ui.js", "cyd-creator-thumbs.js", "cyd-creator-canvas.js",
 	"cyd-creator-interact.js", "cyd-creator-palette.js", "cyd-creator-inspector-fields.js",
 	"cyd-creator-icons.js", "cyd-creator-inspector.js", "cyd-creator-screens.js", "cyd-creator-designer.js",
 	"cyd-creator-code.js", "cyd-creator-dock.js", "cyd-creator-agent.js", "cyd-creator-home.js",
 	"cyd-creator-serial.js", "firmware-md5.js", "cyd-creator-flasher.js", "cyd-creator-monitor.js", "cyd-creator-devices.js", "cyd-creator-transfer.js",
+	"cyd-creator-newproject.js", "cyd-creator-toolbar.js", "cyd-creator-panes.js",
 	"cyd-creator-app.js",
 }
 
@@ -418,6 +479,8 @@ func TestCYDCreatorAppModule(t *testing.T) {
 		"P.designer.create(inst)", "inst.bus.emit('layout:issues'", "inst.bus.emit('designer:reveal', spec || {})",
 		"inst.bus.emit('lock:changed'", "P.flasher && typeof P.flasher.open === 'function'",
 		"P.devices && typeof P.devices.open === 'function'", "P.transfer && typeof P.transfer.exportProject === 'function'")
+	// The toolbar module builds the actions; its Design/Code buttons are segments.
+	checkCYDCreatorModule(t, "cyd-creator-toolbar.js", "'cydc-seg');")
 	var all strings.Builder
 	for _, name := range cydCreatorShellModules {
 		all.WriteString(rawDesktopAssetText(t, "js/desktop/apps/"+name))
@@ -469,7 +532,7 @@ func cydCreatorLoaderBlock(t *testing.T) string {
 
 func TestCYDCreatorAssetsLoadInOverviewOrder(t *testing.T) {
 	block := cydCreatorLoaderBlock(t)
-	if !strings.Contains(block, "styles: appStyles('/css/desktop-app-cyd-creator.css')") {
+	if !strings.Contains(block, "styles: appStyles('/css/desktop-app-cyd-creator.css', ") {
 		t.Fatalf("cyd-creator assets miss the stylesheet:\n%s", block)
 	}
 	position := func(needle string) int {
@@ -546,8 +609,7 @@ func TestCYDCreatorAppCarriesTheModuleContracts(t *testing.T) {
 		"inst.code ? inst.code.refreshFiles() : null", "inst.dock.trackBuild(build);",
 		"bus.on('events:failed'", "await P.api.getProject(inst.projectId);", "stopStream(inst, err);",
 		"dataset: { ccPublishReview: '' }", "v.reviewBanner.hidden = !project.publish_review;",
-		"if (!(await flushAll(inst))) throw unsavedError(inst);", "class: 'cydc-btn cydc-seg'",
-		"'aurago:desktop-policy'", "if (inst.code) inst.code.updateReadOnly();", "if (inst.home) inst.home.refresh();")
+		"if (!(await flushAll(inst))) throw unsavedError(inst);", "'aurago:desktop-policy'", "if (inst.code) inst.code.updateReadOnly();", "if (inst.home) inst.home.refresh();")
 	checkCYDCreatorModule(t, "cyd-creator-events.js", "inst.bus.emit('events:failed', attempt);")
 }
 

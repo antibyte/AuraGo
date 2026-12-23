@@ -16,7 +16,7 @@ import (
 // cydDesignerScripts is the designer's load order (same as DESKTOP_APP_ASSETS['cyd-creator']
 // between cyd-creator-events.js and cyd-creator-code.js).
 var cydDesignerScripts = []string{
-	"cyd-creator-geometry.js", "cyd-creator-model.js", "cyd-creator-render.js", "cyd-creator-canvas.js",
+	"cyd-creator-geometry.js", "cyd-creator-model.js", "cyd-creator-render.js", "cyd-creator-ui.js", "cyd-creator-thumbs.js", "cyd-creator-canvas.js",
 	"cyd-creator-interact.js", "cyd-creator-palette.js", "cyd-creator-inspector-fields.js",
 	"cyd-creator-icons.js", "cyd-creator-inspector.js", "cyd-creator-screens.js", "cyd-creator-designer.js",
 }
