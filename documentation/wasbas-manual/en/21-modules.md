@@ -441,3 +441,23 @@ Use `Import U = Util` to refer to the imported module as `U`. The form `Import U
 ## Namespaces
 
 Use `Namespace Model` and `End Namespace` to group declarations in a named scope. Public declarations can be accessed with a qualifier such as `Model.Point`. A local alias such as `Import M = Model` provides another name for the scope.
+
+A dotted declaration opens each scope in order. You can also nest blocks and reopen a scope in the same file. Inner declarations can refer to public names from the surrounding scopes. The alias below selects one particular scope.
+
+```basic title="Referring to a nested namespace"
+Import G = Model.Geometry
+Namespace Model
+    Public Const Scale = 2
+    Namespace Geometry
+        Public Function Width(n As Integer) As Integer
+            Return Scale * n
+        End Function
+    End Namespace
+End Namespace
+Namespace Model.Geometry
+    Public Const Units = 5
+End Namespace
+Print G.Width(Model.Geometry.Units)
+```
+
+For the same declarations in `lib.bas`, use `Import G = Lib.Model.Geometry` in the calling file. An alias belongs to the importing scope. Qualifying a name does not expose private declarations.

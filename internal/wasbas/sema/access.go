@@ -74,7 +74,7 @@ func (c *checker) selectorUse(sel *ast.SelectorExpr, call *ast.CallExpr, inExpr 
 		if ct, ok := r.t.(*types.ClassType); ok {
 			ci := c.prog.ClassInfo[ct]
 			if in := c.instClass[ci]; in != nil {
-				valid = in.tmpl == c.threadTemplate()
+				valid = in.tmpl == c.threadTemplate() || ci.Module.isPrelude() && ci.Module.Name == "tasks"
 			}
 			if ci != nil && ci.Module.isPrelude() && ci.Module.Name == "ai" && strings.HasPrefix(ct.Name, "Job") {
 				valid = true
@@ -342,14 +342,19 @@ func (c *checker) typeNamed(id *ast.Ident) *Symbol {
 
 // moduleQualified reports whether id is a module qualifier here.
 func (c *checker) moduleQualified(id *ast.Ident) bool {
-	return len(c.modulesNamed(id.Name)) > 0 && !c.userVisible(id.Name)
+	return id != nil && len(c.modulesNamed(id.Name)) > 0 && !c.qualifierShadowed(id.Name)
+}
+
+func (c *checker) qualifierShadowed(name string) bool {
+	first, _, _ := strings.Cut(name, ".")
+	return c.userVisible(first)
 }
 
 // qualifiedTypeNamed resolves "Mod.T" as a type of a directly imported module
 // (WB2121 when it is Private); nil when sel is not such a name.
 func (c *checker) qualifiedTypeNamed(sel *ast.SelectorExpr) *Symbol {
-	id, ok := sel.X.(*ast.Ident)
-	if !ok || !c.moduleQualified(id) {
+	id := c.qualifierExpr(sel.X)
+	if !c.moduleQualified(id) {
 		return nil
 	}
 	mods := c.modulesNamed(id.Name)

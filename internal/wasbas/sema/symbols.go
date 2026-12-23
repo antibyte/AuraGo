@@ -345,22 +345,17 @@ func (c *checker) specialType(tr *ast.TypeRef) (types.Type, bool) {
 			visitor := &types.Signature{Params: []*types.Param{{Type: item, Array: array}}, Result: types.TBoolean}
 			return &types.Signature{Iterator: true, Params: []*types.Param{{Type: visitor}}, Result: types.TVoid}, true
 		}
-		if tr.Qual == nil && fold(tr.Name.Name) == "task" && len(tr.Args) == 1 {
-			if t := c.resolveType(tr.Args[0]); t != nil {
-				if tmpl := c.threadTemplate(); tmpl != nil {
-					if in := c.instantiate(tmpl, []types.Type{t}, tr.S); in != nil && in.class != nil {
-						return in.class.Type, true
-					}
-				} else {
-					c.report("WB2006", tr.S, "name", "Task")
-				}
-			}
-			return nil, true
-		}
 		return c.genericType(tr), true
 	case tr.Qual == nil && c.inst != nil:
 		if t := c.inst.binds[fold(tr.Name.Name)]; t != nil {
 			return t, true
+		}
+	}
+	if tr.Qual == nil && fold(tr.Name.Name) == "task" {
+		if t, level := c.findTemplate("task", true); t != nil && t.mod.isPrelude() && level <= c.typeLevel("task") {
+			task := *tr
+			task.Args = []*ast.TypeRef{{Base: tr.Base, Name: &ast.Ident{Base: tr.Base, Name: "Boolean"}}}
+			return c.genericType(&task), true
 		}
 	}
 	return c.bareTemplate(tr)

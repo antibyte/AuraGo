@@ -127,6 +127,17 @@ func (c *checker) eventStmt(node ast.Stmt) bool {
 	return true
 }
 
+// CallbackSignature keeps Async Sub handlers compatible with their
+// event. Direct calls still return the task for callers that await it.
+func (p *Proc) CallbackSignature() *types.Signature {
+	if p.Decl != nil && p.Decl.AsyncSub {
+		sig := *p.Sig
+		sig.Result = types.TVoid
+		return &sig
+	}
+	return p.Sig
+}
+
 func (c *checker) addressExpr(e ast.Expr) (types.Type, bool) { return c.addressWant(e, nil) }
 
 func (c *checker) addressWant(e ast.Expr, want types.Type) (types.Type, bool) {
@@ -146,7 +157,7 @@ func (c *checker) addressWant(e ast.Expr, want types.Type) (types.Type, bool) {
 	var match *Call
 	count := 0
 	for _, choice := range choices {
-		if want == nil || types.Identical(choice.Proc.Sig, want) {
+		if want == nil || types.Identical(choice.Proc.CallbackSignature(), want) {
 			match = choice
 			count++
 		}
@@ -166,7 +177,7 @@ func (c *checker) addressWant(e ast.Expr, want types.Type) (types.Type, bool) {
 		c.use(match.Proc.Sym)
 	}
 	c.info.Calls[a] = match
-	return match.Proc.Sig, true
+	return match.Proc.CallbackSignature(), true
 }
 
 // Probe overloads without committing the receiver or evaluating it twice.

@@ -84,7 +84,43 @@ Tan(0.5) * 1000 rounded down = 546
 
 ## Task {#ref-task}
 
-`Dim pending As Task(Of Integer) = Compute(21)` stores the handle returned by an [[ref-async]] function. Use [[ref-await]] to read the result.
+`Dim pending As Task(Of Integer) = Compute(21)` stores the handle returned by an [[ref-async]] function. Use [[ref-await]] to read the result. `Done` advances the queue. `IsCompleted`, `IsFaulted` and `IsCanceled` read the status. `Wait()` waits for completion. `Cancel()` requests cancellation.
+
+### Task.New {#cls-task-new}
+
+`New Task(Of Integer)(Function() 42)` queues a callback. An async procedure creates its task automatically.
+
+### Task.Result {#cls-task-result}
+
+Reads the result, waiting if necessary. Repeated reads return the stored value or raise the stored exception.
+
+## TaskBase {#cls-taskbase}
+
+The common base of all tasks. Use it when the result type is unimportant.
+
+### TaskBase.Cancel {#cls-taskbase-cancel}
+
+`pending.Cancel()` requests cancellation. A suspended task runs its cleanup when it resumes.
+
+### TaskBase.Done {#cls-taskbase-done}
+
+Gives the queue a turn when called from the main program and returns whether the task has finished.
+
+### TaskBase.IsCanceled {#cls-taskbase-iscanceled}
+
+Returns `True` if cancellation was requested before completion.
+
+### TaskBase.IsCompleted {#cls-taskbase-iscompleted}
+
+Returns `True` after success, failure or completed cancellation. Reading this property leaves the queue untouched.
+
+### TaskBase.IsFaulted {#cls-taskbase-isfaulted}
+
+Returns `True` if an exception ended the task. Read `Result` to raise the exception.
+
+### TaskBase.Wait {#cls-taskbase-wait}
+
+`pending.Wait()` waits for completion. Use `Await pending` to propagate a failure.
 
 ## TextSize {#ref-textsize}
 

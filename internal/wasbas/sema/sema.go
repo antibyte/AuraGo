@@ -421,7 +421,13 @@ func (c *checker) checkModules(files []*ast.File) {
 			c.stmt(s)
 		}
 	}
-	for i := 0; i < len(c.prog.Procs); i++ {
+	for i := 0; ; i++ {
+		if i == len(c.prog.Procs) {
+			c.linkGenericMethods()
+			if i == len(c.prog.Procs) {
+				break
+			}
+		}
 		if c.cancelled() {
 			return
 		}
@@ -433,6 +439,7 @@ func (c *checker) checkModules(files []*ast.File) {
 	if c.cancelled() {
 		return
 	}
+	c.publishGenericMethods()
 	c.assignClassIDs()
 	for _, fn := range finishers {
 		fn(c)

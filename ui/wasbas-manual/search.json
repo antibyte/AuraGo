@@ -3742,8 +3742,8 @@
       "chapter": "modules",
       "kind": "section",
       "title": "Namespaces",
-      "text": "Use Namespace Model and End Namespace to group declarations in a named scope. Public declarations can be accessed with a qualifier such as Model.Point. A local alias such as Import M = Model provides another name for the scope.",
-      "words": ""
+      "text": "Use Namespace Model and End Namespace to group declarations in a named scope. Public declarations can be accessed with a qualifier such as Model.Point. A local alias such as Import M = Model provides another name for the scope. A dotted declaration opens each scope in order. You can also nest block…",
+      "words": "blocks reopen same file inner refer names from surrounding scopes below selects one particular lib bas g geometry calling an belongs importing qualifying does not expose private"
     },
     {
       "id": "errors",
@@ -6543,7 +6543,7 @@
       "kind": "section",
       "title": "What generics do not have",
       "text": "WasBas has a deliberately small set of generic features. Each of the following is a compile error, and the table in the next section gives the code: Constraint forms. Use As Class, As Structure or a named type constraint after a type parameter. The compiler checks it when specializing the declarati…",
-      "words": "declaration declarations classes interfaces procedures nonvirtual methods can take parameters value cannot virtual are unsupported no function without its arguments naming procedure with argument list wb4001 call an shared initializers member may initial because program statement creates instances that could run reports variance box integer never object conversion connects two compiles for one still fail another test every your passes to only types used"
+      "words": "declaration declarations classes interfaces procedures methods can take parameters value cannot no function without its arguments naming procedure with argument list wb4001 call an shared initializers member may initial because program statement creates instances that could run reports variance box integer never object conversion connects two compiles for one still fail another test every your passes to only types are used"
     },
     {
       "id": "generics--generic-diagnostics",
@@ -6607,7 +6607,7 @@
       "kind": "section",
       "title": "Summary",
       "text": "A type parameter, written in (Of T) after a Class, Sub or Function name, stands for a type that the code gives at each use. The compiler infers type arguments from parameters declared as T or T(). Parameters such as Box(Of T) need an explicit Of. When every candidate is a number, the widest number…",
-      "words": "chosen other candidates must agree reports wb2220 list makes separate procedure with its own shared members body checked used error instance reported wb2301 wasbas supports constraints generic interfaces and nonvirtual methods values virtual are unsupported reference entries describe declarations this chapter uses"
+      "words": "chosen other candidates must agree reports wb2220 list makes separate procedure with its own shared members body checked used error instance reported wb2301 generic method can implement interface override base may have different names reference entries and describe declarations this chapter uses"
     },
     {
       "id": "generics--exercises",
@@ -6670,8 +6670,8 @@
       "chapter": "generics",
       "kind": "section",
       "title": "Generic methods and interfaces",
-      "text": "A nonvirtual method can declare type parameters after its name, as in Function Echo(Of T)(value As T) As T. Call it with obj.Echo(42) or obj.Echo(Of Integer)(42). Generic interfaces use the same Interface IBox(Of T) syntax and can be implemented with concrete type arguments. A type parameter may ha…",
-      "words": "have an class structure named constraint compiler checks when specializes declaration inference uses array literal element types they common virtual are currently unsupported"
+      "text": "A method can declare type parameters after its name, as in Function Echo(Of T)(value As T) As T. Call it with obj.Echo(42) or obj.Echo(Of Integer)(42). Generic interfaces use the same Interface IBox(Of T) syntax and can be implemented with concrete type arguments. A type parameter may have an As Cl…",
+      "words": "class structure named constraint compiler checks when specializes declaration inference uses array literal element types they common override must match passing modes result constraints base mybase to implementation variable below has formatter object chooses body argument determines"
     },
     {
       "id": "collections",
@@ -7318,8 +7318,8 @@
       "chapter": "threads",
       "kind": "section",
       "title": "Starting and awaiting a task",
-      "text": "Declare a module-level Async Function with a return type of Task(Of T). Calling the function starts the work and gives you a handle immediately. The body returns a value of type T. Await reads that value and resumes the caller after the work completes. A failure raises ThreadError at the wait. Use…",
-      "words": "cancel on pending to it directly awaited local call twice runs same worker as compute thread rules in this chapter apply arguments global snapshots allowed operations keep device access form updates main continue processing events poll done between read result only when ready close outstanding tasks ignore any belongs closed"
+      "text": "An Async Function queues work and immediately returns a Task(Of T). The body returns a value of type T. Use As Task or Async Sub for work without a result. An async method can refer to Me, change a shared object, use a callback and update a form. Each call keeps its own parameters and local variabl…",
+      "words": "variables await evaluates expression once when is pending current procedure saves place lets another run same code explicit thread ai job next example prints started before it 43 queue runs cooperatively on calling instance until completes fails yields at wait cpu that needs core normal program completion drains in guievent sleep flip give tasks turn done polls iscompleted isfaulted iscanceled inspect running waits read stored raise error exception thrown by runtime errors cancellation threaderror cancel stops queued suspended observes resumption finally blocks was waiting has lifetime"
     },
     {
       "id": "threads--what-is-copied",
@@ -8590,7 +8590,7 @@
       "chapter": "reference-a",
       "kind": "ref",
       "title": "Async",
-      "text": "Async Function Twice(n As Integer) As Task(Of Integer) starts a worker when called. Use Return n * 2 to supply the result. See ref-await.",
+      "text": "Async Function Twice(n As Integer) As Task(Of Integer) queues work on the calling instance. Use Return n * 2 to supply the result. Methods can use Me and access the GUI. Use Async Sub or As Task for work without a result. See ref-await.",
       "words": ""
     },
     {
@@ -8606,7 +8606,7 @@
       "chapter": "reference-a",
       "kind": "ref",
       "title": "Await",
-      "text": "Print Await pending reads a task result. A failed worker raises ThreadError. Use pending.Done to poll and pending.Cancel() to request cancellation.",
+      "text": "Print Await pending reads a task, thread or AI job result. Inside an async procedure, a pending wait lets other tasks run. Use Await Save() to wait without reading a value. Exceptions propagate at the wait. Use pending.Done to poll and pending.Cancel() to request cancellation.",
       "words": ""
     },
     {
@@ -9671,7 +9671,7 @@
       "kind": "ref",
       "title": "End",
       "text": "Statement On its own, End stops the program at once. With an exit code it stops the program and gives that code to the host. Followed by one of the block words, End closes the block that the word names: End If, End Select, End Sub, End Function, End Type, End Class, End Interface, End Enum, End Pro…",
-      "words": "property operator try accessor blocks get set expression 3 using synclock structure module namespace are not supported in this version wasbas each is compile error wb4001 a closed wrong or all wb1013 wb1014 statements after runs executed output printed before stays as cannot be caught like run limits stack overflow 28 out memory 7 see exceptions stop pauses debugger does nothing normal"
+      "words": "property operator try accessor blocks get set expression 3 namespace using close their matching synclock structure module produce compile error wb4001 a closed wrong or not all is wb1013 wb1014 statements after runs are executed output printed before stays as cannot be caught like run limits stack overflow 28 out memory 7 see exceptions stop pauses debugger does nothing in normal"
     },
     {
       "id": "cls-entity",
@@ -12166,7 +12166,7 @@
       "chapter": "reference-n",
       "kind": "ref",
       "title": "Namespace",
-      "text": "Keyword Namespace Name ... End Namespace groups declarations under a name. Use the name as a qualifier, for example Model.Point. An import can give a namespace another name with Import M = Model.",
+      "text": "Keyword Namespace Name ... End Namespace groups declarations under a name. Use the name as a qualifier, for example Model.Point. Nest blocks or use Namespace Model.Geometry. An import can give the inner scope another name with Import G = Model.Geometry.",
       "words": ""
     },
     {
@@ -14134,7 +14134,79 @@
       "chapter": "reference-t",
       "kind": "ref",
       "title": "Task",
-      "text": "Dim pending As Task(Of Integer) = Compute(21) stores the handle returned by an ref-async function. Use ref-await to read the result.",
+      "text": "Dim pending As Task(Of Integer) = Compute(21) stores the handle returned by an ref-async function. Use ref-await to read the result. Done advances the queue. IsCompleted, IsFaulted and IsCanceled read the status. Wait() waits for completion. Cancel() requests cancellation.",
+      "words": ""
+    },
+    {
+      "id": "cls-task-new",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "Task.New",
+      "text": "New Task(Of Integer)(Function() 42) queues a callback. An async procedure creates its task automatically.",
+      "words": ""
+    },
+    {
+      "id": "cls-task-result",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "Task.Result",
+      "text": "Reads the result, waiting if necessary. Repeated reads return the stored value or raise the stored exception.",
+      "words": ""
+    },
+    {
+      "id": "cls-taskbase",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "TaskBase",
+      "text": "The common base of all tasks. Use it when the result type is unimportant.",
+      "words": ""
+    },
+    {
+      "id": "cls-taskbase-cancel",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "TaskBase.Cancel",
+      "text": "pending.Cancel() requests cancellation. A suspended task runs its cleanup when it resumes.",
+      "words": ""
+    },
+    {
+      "id": "cls-taskbase-done",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "TaskBase.Done",
+      "text": "Gives the queue a turn when called from the main program and returns whether the task has finished.",
+      "words": ""
+    },
+    {
+      "id": "cls-taskbase-iscanceled",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "TaskBase.IsCanceled",
+      "text": "Returns True if cancellation was requested before completion.",
+      "words": ""
+    },
+    {
+      "id": "cls-taskbase-iscompleted",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "TaskBase.IsCompleted",
+      "text": "Returns True after success, failure or completed cancellation. Reading this property leaves the queue untouched.",
+      "words": ""
+    },
+    {
+      "id": "cls-taskbase-isfaulted",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "TaskBase.IsFaulted",
+      "text": "Returns True if an exception ended the task. Read Result to raise the exception.",
+      "words": ""
+    },
+    {
+      "id": "cls-taskbase-wait",
+      "chapter": "reference-t",
+      "kind": "cls",
+      "title": "TaskBase.Wait",
+      "text": "pending.Wait() waits for completion. Use Await pending to propagate a failure.",
       "words": ""
     },
     {
@@ -17047,7 +17119,7 @@
       "kind": "section",
       "title": "Not supported in this version",
       "text": "These features are read by the checker and reported with WB1010, WB4001 or WB4004. The program stops at the compile error and does not run. Remove the feature or write its replacement from the list. The features reported with WB4004 work in QB mode, so '$DIALECT: QB on line 1 is the other way out f…",
-      "words": "for them diagnostic use instead gosub return to a sub function goto select case an if block resume try catch type suffix declared name such as dim total option base arrays that start index 0 of except $ string builtin variable s assigning whole array another assignment loop copies elements initial value fixed size initializer assign after handles withevents word procedures class members using synclock plain statements object module namespace structure top level declarations friend shadows overloads notoverridable writeonly default access statement whose first argument begins parenthesis locate y x put row apply point parentheses pset preset circle paint which part those section errors describes"
+      "words": "for them diagnostic use instead gosub return to a sub function goto select case an if block resume try catch type suffix declared name such as dim total option base arrays that start index 0 of except $ string builtin variable s initial value fixed size array initializer assign elements after handles withevents word procedures class members synclock plain statements object module structure top level declarations friend shadows overloads notoverridable writeonly default access statement whose first argument begins parenthesis locate y x put row apply point parentheses pset preset circle paint which part those section errors describes"
     },
     {
       "id": "glossary",

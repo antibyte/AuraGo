@@ -121,6 +121,14 @@ var uses = map[string]string{
 	"qbsound": "'$DIALECT: QB\n" +
 		"SOUND 440, 2\n" +
 		"PLAY \"MB CDE\"\n",
+	"tasks": `Async Function ReadNumber() As Task(Of Integer)
+    Return 42
+End Function
+Dim pending As TaskBase = ReadNumber()
+pending.Wait()
+Print pending.Done
+Print Await ReadNumber()
+`,
 	"threads": "Function Sq(n As Integer) As Integer\n" +
 		"    Return n * n\n" +
 		"End Function\n" +
@@ -176,7 +184,7 @@ func TestModulesCompile(t *testing.T) {
 				// Builtins bind the internal prelude procedures by their prefixed names.
 				n = "__" + n
 			}
-			if !strings.Contains(text, "public class "+n) && !strings.Contains(text, "public type "+n) &&
+			if !strings.Contains(text, "public mustinherit class "+n) && !strings.Contains(text, "public class "+n) && !strings.Contains(text, "public type "+n) &&
 				!strings.Contains(text, "public sub "+n+"(") && !strings.Contains(text, "public function "+n+"(") {
 				t.Errorf("%s: no Public declaration of %s", m.Name, n)
 			}

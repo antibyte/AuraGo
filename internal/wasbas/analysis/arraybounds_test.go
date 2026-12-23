@@ -1,9 +1,10 @@
-package analysis
+package analysis_test
 
 import (
 	"slices"
 	"testing"
 
+	"aurago/internal/wasbas/analysis"
 	"aurago/internal/wasbas/ir"
 	"aurago/internal/wasbas/lower"
 	"aurago/internal/wasbas/sema"
@@ -100,7 +101,7 @@ func TestAnalyzeArrayBoundsGlobals(t *testing.T) {
 		after.NewValue(ir.OpGlobalGet, ir.Ref(pairArrT)).Global = gPairs
 		after.SetReturn()
 
-		ab := AnalyzeArrayBounds(m, Analyze(m))
+		ab := analysis.AnalyzeArrayBounds(m, analysis.Analyze(m))
 		bNums := ab.Globals[gNums]
 		if bNums == nil || !slices.Equal(bNums.Fields, []int32{1, 5}) || bNums.DataLen != 5 {
 			t.Fatalf("nums bound = %+v, want fields=[1 5] dataLen=5", bNums)
@@ -139,7 +140,7 @@ func TestAnalyzeArrayBoundsGlobals(t *testing.T) {
 		mb.NewValue(ir.OpGlobalSet, ir.Void, s).Global = g
 		mb.SetReturn()
 
-		ab := AnalyzeArrayBounds(m, Analyze(m))
+		ab := analysis.AnalyzeArrayBounds(m, analysis.Analyze(m))
 		if ab.Globals[g] != nil {
 			t.Fatalf("expected global observed before init to be rejected, got %+v", ab.Globals[g])
 		}
@@ -156,7 +157,7 @@ Resize
 Print a(0)
 `
 		m := lowerTestSrc(t, src)
-		ab := AnalyzeArrayBounds(m, Analyze(m))
+		ab := analysis.AnalyzeArrayBounds(m, analysis.Analyze(m))
 		if b := ab.Globals[globalBySuffix(m, "g_a")]; b != nil {
 			t.Fatalf("ReDimmed global must not get constant bounds, got %+v", b)
 		}
@@ -187,7 +188,7 @@ Print a(0)
 		mb.NewValue(ir.OpGlobalSet, ir.Void, s).Global = g
 		mb.SetReturn()
 
-		ab := AnalyzeArrayBounds(m, Analyze(m))
+		ab := analysis.AnalyzeArrayBounds(m, analysis.Analyze(m))
 		if ab.Globals[g] != nil {
 			t.Fatalf("ParRoot-read global must not get constant bounds, got %+v", ab.Globals[g])
 		}
@@ -228,7 +229,7 @@ func TestAnalyzeArrayBoundsParams(t *testing.T) {
 	b.NewValue(ir.OpCall, ir.Void, ga).Func = rec
 	b.SetReturn()
 
-	ab := AnalyzeArrayBounds(m, Analyze(m))
+	ab := analysis.AnalyzeArrayBounds(m, analysis.Analyze(m))
 	if got := ab.Params[same.Entry().Params[0]]; got == nil || !slices.Equal(got.Fields, []int32{0, 5}) || got.DataLen != 5 {
 		t.Fatalf("Same param bound = %+v, want fields=[0 5] dataLen=5", got)
 	}
@@ -270,14 +271,14 @@ Use g
 		t.Run(tc.name, func(t *testing.T) {
 			m := lowerTestSrc(t, tc.src)
 			f := m.FuncByName("Use")
-			nn := NonNull(f, tc.catchable, true)
+			nn := analysis.NonNull(f, tc.catchable, true)
 			if !nn[f.Entry().Params[0]] {
 				t.Fatal("TYPE entry param must be non-null when params=true")
 			}
 			var sawGet, sawCall bool
 			for _, b := range f.Blocks {
 				for _, v := range b.Values {
-					if v.Op == ir.OpDataGet && isTypeStructRef(v.Type) {
+					if v.Op == ir.OpDataGet && v.Type.Equal(f.Entry().Params[0].Type) {
 						sawGet = true
 						if !nn[v] {
 							t.Fatalf("TYPE data.get must be non-null: %s", ir.PrintFunc(m, f))
