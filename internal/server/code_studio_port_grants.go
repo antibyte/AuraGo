@@ -7,6 +7,8 @@ import (
 	"encoding/hex"
 	"net"
 	"net/http"
+	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -23,6 +25,9 @@ const (
 	// codeStudioPortRecheck: on an SSH host, a port can go from the workspace to somebody else.
 	codeStudioPortRecheck  = 10 * time.Second
 	codeStudioPortSlotWait = 5 * time.Second
+	// The headers of one answer together. Browsers and development servers stop far below.
+	codeStudioPortHeaderLimit = 256 << 10
+	codeStudioPortHeaders     = 1000
 )
 
 // The three ways to a port, see codeStudioPortMiddleware.
@@ -36,6 +41,9 @@ const (
 type codeStudioPortUser struct {
 	authorization, session string
 	open                   bool
+
+	home  codeStudioPortAddress // AuraGo as the browser of the user knows it
+	names []string              // its hosts, because a cookie belongs to a host with all its ports
 }
 
 // same reports whether u and other are one login; its cookie is renewed from time to time.
@@ -80,6 +88,24 @@ type codeStudioPortRegistry struct {
 	slots    chan struct{}
 }
 
+// after keeps what was known of the same login when it opened the port before.
+func (u *codeStudioPortUser) after(earlier *codeStudioPortUser) *codeStudioPortUser {
+	merged := *u
+	for _, name := range earlier.names {
+		merged.names = withCodeStudioPortName(merged.names, name)
+	}
+	return &merged
+}
+
+// withCodeStudioPortName returns names, which stays as it is, with host.
+func withCodeStudioPortName(names []string, host string) []string {
+	host = strings.TrimSuffix(host, ".")
+	if slices.Contains(names, host) {
+		return names
+	}
+	return append(slices.Clone(names), host)
+}
+
 func newCodeStudioPortToken(size int) (string, [32]byte, error) {
 	raw := make([]byte, size)
 	if _, err := rand.Read(raw); err != nil {
@@ -90,16 +116,32 @@ func newCodeStudioPortToken(size int) (string, [32]byte, error) {
 }
 
 func (s *Server) codeStudioPortUserOf(r *http.Request) *codeStudioPortUser {
+	user := &codeStudioPortUser{}
+	scheme := "http://"
+	if previewRequestSecure(r) {
+		scheme = "https://"
+	}
+	// The browser names its own view of AuraGo in Origin. A proxy can have changed the host.
+	for _, address := range []string{r.Header.Get("Origin"), scheme + previewRequestAuthority(r)} {
+		home, ok := (codeStudioPortAddress{}).resolve(address)
+		if !ok || home.host == "" {
+			continue
+		}
+		if len(user.names) == 0 {
+			user.home = home
+		}
+		user.names = withCodeStudioPortName(user.names, home.host)
+	}
 	if authorization := r.Header.Get("Authorization"); authorization != "" {
 		if _, bearer := bearerCredential(authorization); bearer {
-			return &codeStudioPortUser{authorization: authorization}
+			user.authorization = authorization
+			return user
 		}
 	}
 	s.CfgMu.RLock()
-	open := s.Cfg != nil && !s.Cfg.Auth.Enabled
+	user.open = s.Cfg != nil && !s.Cfg.Auth.Enabled
 	s.CfgMu.RUnlock()
-	user := &codeStudioPortUser{open: open}
-	if cookie, err := r.Cookie(sessionCookieName); err == nil && !open {
+	if cookie, err := r.Cookie(sessionCookieName); err == nil && !user.open {
 		user.session = cookie.Value
 	}
 	return user
@@ -151,7 +193,7 @@ func (s *Server) issueCodeStudioPort(g *codeStudioPortGrant, b codeStudioProcess
 		}
 		if g.mode != codeStudioPortPath && existing.mode == g.mode && existing.site == g.site && existing.workspace == g.workspace &&
 			existing.container == g.container && existing.port == g.port && existing.user.Load().same(g.user.Load()) {
-			existing.user.Store(g.user.Load())
+			existing.user.Store(g.user.Load().after(existing.user.Load()))
 			existing.expires.Store(expires)
 			existing.target.Store(g.target.Load())
 			return existing, "", nil
@@ -180,15 +222,16 @@ func (s *Server) issueCodeStudioPort(g *codeStudioPortGrant, b codeStudioProcess
 	g.expires.Store(expires)
 	g.used.Store(time.Now().UnixNano())
 	g.transport = &http.Transport{
-		DialContext:           func(ctx context.Context, _, _ string) (net.Conn, error) { return g.dial(ctx) },
-		MaxConnsPerHost:       16,
-		MaxIdleConnsPerHost:   8,
-		IdleConnTimeout:       time.Minute,
-		ResponseHeaderTimeout: 2 * time.Minute,
-		ExpectContinueTimeout: time.Second,
-		DisableCompression:    true, // the answer passes as the server encoded it
-		WriteBufferSize:       32 << 10,
-		ReadBufferSize:        32 << 10,
+		DialContext:            func(ctx context.Context, _, _ string) (net.Conn, error) { return g.dial(ctx) },
+		MaxConnsPerHost:        16,
+		MaxIdleConnsPerHost:    8,
+		IdleConnTimeout:        time.Minute,
+		ResponseHeaderTimeout:  2 * time.Minute,
+		ExpectContinueTimeout:  time.Second,
+		MaxResponseHeaderBytes: codeStudioPortHeaderLimit,
+		DisableCompression:     true, // the answer passes as the server encoded it
+		WriteBufferSize:        32 << 10,
+		ReadBufferSize:         32 << 10,
 	}
 	if registry.grants == nil {
 		registry.grants = map[[32]byte]*codeStudioPortGrant{}

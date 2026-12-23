@@ -16,7 +16,8 @@ import (
 
 const rewriteTestPrefix = "/code-studio-port/tok"
 
-var rewriteTestURLs = codeStudioPortURLs{prefix: rewriteTestPrefix, port: 5173}
+var rewriteTestURLs = codeStudioPortURLs{prefix: rewriteTestPrefix, port: 5173,
+	base: codeStudioPortAddress{scheme: "http", host: "localhost", port: "5173", path: "/dir/page"}}
 
 func TestCodeStudioPortURLs(t *testing.T) {
 	const p = rewriteTestPrefix
@@ -60,18 +61,6 @@ func TestCodeStudioPortURLs(t *testing.T) {
 		t.Errorf("port 80: %q", got)
 	}
 	for in, want := range map[string]string{
-		"5":                        "5",
-		"5; url=/next":             "5; url=" + p + "/next",
-		"0;URL='/next?a=1'":        "0;URL='" + p + "/next?a=1'",
-		"0, /next":                 "0, " + p + "/next",
-		"0; http://localhost:5173": "0; " + p + "/",
-		"1; url=next":              "1; url=next",
-	} {
-		if got := rewriteTestURLs.refresh(in); got != want {
-			t.Errorf("refresh(%q) = %q, want %q", in, got, want)
-		}
-	}
-	for in, want := range map[string]string{
 		`a{b:url(/x.png)} c{d:URL( "/y.woff2" ) url('z')}`: `a{b:url(` + p + `/x.png)} c{d:URL( "` + p + `/y.woff2" ) url('z')}`,
 		`@import "/a.css"; @import url(/b.css);`:           `@import "` + p + `/a.css"; @import url(` + p + `/b.css);`,
 		`a{b:url(data:image/png;base64,/9j/4)}`:            `a{b:url(data:image/png;base64,/9j/4)}`,
@@ -100,7 +89,7 @@ func rewriteTestHTML(t *testing.T, in string, document bool, read func(io.Reader
 	var out bytes.Buffer
 	buffered := bufio.NewWriter(&out)
 	h := &codeStudioPortHTML{urls: rewriteTestURLs, out: buffered, document: document}
-	if err := h.copy(read(strings.NewReader(in))); err != nil {
+	if err := h.copy(t.Context(), read(strings.NewReader(in))); err != nil {
 		t.Fatalf("copy(%q): %v", in, err)
 	}
 	_ = buffered.Flush()
@@ -132,6 +121,10 @@ func TestCodeStudioPortHTML(t *testing.T) {
 		"policy of the page": {
 			`<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'"><meta http-equiv=refresh content="0; url=/n">`,
 			"<head>" + shim + `<meta http-equiv=refresh content="0; url=` + p + `/n">`,
+		},
+		"refresh follows the base": {
+			`<head><meta http-equiv=refresh content="5"><meta http-equiv=refresh content="1;URL='../../n?a=1&amp;b'"><base href="/app/x/"><base href="/no/"><meta content="0,url=n" http-equiv=" Refresh ">`,
+			"<head>" + shim + `<meta http-equiv=refresh content="5"><meta http-equiv=refresh content="1; url=` + p + `/n?a=1&amp;b"><base href="` + p + `/app/x/"><base href="` + p + `/no/"><meta content="0; url=` + p + `/app/x/n" http-equiv=" Refresh ">`,
 		},
 		"the token stays": {
 			`<head><meta name=referrer content=unsafe-url><a ping="/p" href="https://x.example/" referrerpolicy=unsafe-url>`,
@@ -191,7 +184,7 @@ func TestCodeStudioPortHTMLWithHostileInput(t *testing.T) {
 		}
 		var out bytes.Buffer
 		buffered := bufio.NewWriter(&out)
-		if err := (&codeStudioPortHTML{out: buffered}).copy(strings.NewReader(in.String())); err != nil {
+		if err := (&codeStudioPortHTML{out: buffered}).copy(t.Context(), strings.NewReader(in.String())); err != nil {
 			t.Fatalf("%q: %v", in.String(), err)
 		}
 		_ = buffered.Flush()
@@ -242,7 +235,7 @@ func TestCodeStudioPortRewriteBody(t *testing.T) {
 				header.Set("Content-Encoding", tc.encoding)
 			}
 			resp := rewriteTestResponse(header, tc.status, io.NopCloser(strings.NewReader(tc.in)))
-			rewriteTestURLs.rewriteBody(httptest.NewRequest(tc.method, "/", nil), resp)
+			rewriteTestURLs.rewriteBody(t.Context(), httptest.NewRequest(tc.method, "/", nil), resp)
 			got, err := io.ReadAll(resp.Body)
 			if err != nil || string(got) != tc.want {
 				t.Errorf("body = %q %v, want %q", got, err, tc.want)
@@ -256,7 +249,7 @@ func TestCodeStudioPortRewriteBody(t *testing.T) {
 	t.Run("large css passes", func(t *testing.T) {
 		large := strings.Repeat("a{b:url(/x)}\n", codeStudioPortRewriteLimit/13+10)
 		var out bytes.Buffer
-		if err := rewriteTestURLs.copyCSS(&out, strings.NewReader(large)); err != nil || out.String() != large {
+		if err := rewriteTestURLs.copyCSS(t.Context(), &out, strings.NewReader(large)); err != nil || out.String() != large {
 			t.Errorf("%d bytes of %d, %v", out.Len(), len(large), err)
 		}
 	})
@@ -264,7 +257,7 @@ func TestCodeStudioPortRewriteBody(t *testing.T) {
 		broken := errors.New("cut")
 		for _, media := range []string{"text/html", "text/css"} {
 			resp := rewriteTestResponse(http.Header{"Content-Type": {media}}, 200, io.NopCloser(io.MultiReader(strings.NewReader("a"), iotest.ErrReader(broken))))
-			rewriteTestURLs.rewriteBody(httptest.NewRequest("GET", "/", nil), resp)
+			rewriteTestURLs.rewriteBody(t.Context(), httptest.NewRequest("GET", "/", nil), resp)
 			if got, err := io.ReadAll(resp.Body); !errors.Is(err, broken) || string(got) != "a" {
 				t.Errorf("%s: %q %v", media, got, err)
 			}
@@ -273,7 +266,7 @@ func TestCodeStudioPortRewriteBody(t *testing.T) {
 	t.Run("a page in parts is shown in parts", func(t *testing.T) {
 		read, write := io.Pipe()
 		resp := rewriteTestResponse(http.Header{"Content-Type": {"text/html"}}, 200, read)
-		rewriteTestURLs.rewriteBody(httptest.NewRequest("GET", "/", nil), resp)
+		rewriteTestURLs.rewriteBody(t.Context(), httptest.NewRequest("GET", "/", nil), resp)
 		arrived := make(chan string)
 		go func() {
 			chunk := make([]byte, 100)
@@ -297,7 +290,7 @@ func TestCodeStudioPortRewriteBody(t *testing.T) {
 	})
 	t.Run("a panic ends the answer only", func(t *testing.T) {
 		resp := rewriteTestResponse(http.Header{"Content-Type": {"text/html"}}, 200, panickingBody{})
-		rewriteTestURLs.rewriteBody(httptest.NewRequest("GET", "/", nil), resp)
+		rewriteTestURLs.rewriteBody(t.Context(), httptest.NewRequest("GET", "/", nil), resp)
 		if _, err := io.ReadAll(resp.Body); !errors.Is(err, errCodeStudioPortRewrite) {
 			t.Errorf("error = %v", err)
 		}

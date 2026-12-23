@@ -227,6 +227,7 @@
     }
 
     function correct(element) {
+        if (element.attributes.length > 1000) return; // like codeStudioPortAttributes
         for (const { name, value } of [...element.attributes]) {
             const change = changeFor(element, name);
             const right = change ? change(value) : value;
@@ -234,13 +235,19 @@
         }
         if (element.localName === 'style' && css(element.textContent) !== element.textContent) element.textContent = css(element.textContent);
     }
-    const correctAll = (root) => {
-        if (root.nodeType === Node.ELEMENT_NODE) correct(root);
-        root.querySelectorAll?.('*').forEach(correct);
+    // done holds elements whose content is done, too: a page that grows from the outside to
+    // the inside names every element once more with each one around it.
+    const correctAll = (root, done = new Set()) => {
+        if (!root.querySelectorAll || done.has(root)) return;
+        for (const element of [root, ...root.querySelectorAll('*')]) {
+            if (done.has(element)) continue;
+            done.add(element);
+            if (element.nodeType === Node.ELEMENT_NODE) correct(element);
+        }
     };
 
     // HTML in a string is corrected before the browser loads the first image of it.
-    const suspicious = /=\s*["']?\s*\/(?!\/)|url\(\s*["']?\/|(?:localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0):/i;
+    const suspicious = /=\s*(?:["']\s*)?\/(?!\/)|url\(\s*["']?\/|(?:localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0):/i;
     const markup = (value, element) => {
         const text = String(value ?? '');
         if (!suspicious.test(text) || element.namespaceURI !== 'http://www.w3.org/1999/xhtml' ||
@@ -262,9 +269,10 @@
     }
 
     const observer = new MutationObserver((records) => {
+        const done = new Set();
         for (const { type, target, addedNodes } of records) {
             if (type === 'childList') {
-                addedNodes.forEach(correctAll);
+                addedNodes.forEach((node) => correctAll(node, done));
                 if (target.localName === 'style') correct(target);
             } else if (type === 'attributes') {
                 correct(target);

@@ -12,7 +12,6 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"net/netip"
-	"net/url"
 	"regexp"
 	"slices"
 	"strconv"
@@ -123,15 +122,14 @@ func (s *Server) serveCodeStudioPort(rw http.ResponseWriter, r *http.Request, g 
 	_ = w.controller.SetReadDeadline(time.Time{})
 	_ = w.controller.SetWriteDeadline(time.Time{})
 
-	urls := codeStudioPortURLs{prefix: prefix, origin: g.origin, port: g.port}
+	urls := g.urls(r, prefix, path)
 	proxy := &httputil.ReverseProxy{
 		Transport:     codeStudioPortTransport{g},
 		FlushInterval: -1,                         // events must arrive at once
 		ErrorLog:      log.New(io.Discard, "", 0), // it would log what the server sent
 		Rewrite:       func(pr *httputil.ProxyRequest) { g.rewriteRequest(pr, path) },
 		ModifyResponse: func(resp *http.Response) error {
-			g.changeResponse(r, resp, urls)
-			return nil
+			return g.changeResponse(ctx, r, resp, urls)
 		},
 		ErrorHandler: func(_ http.ResponseWriter, _ *http.Request, err error) {
 			if r.Context().Err() != nil {
@@ -192,103 +190,6 @@ func serveCodeStudioPortInternal(w *codeStudioPortWriter, r *http.Request, path 
 		return false
 	}
 	return true
-}
-
-// ---- request ----
-
-// What a reverse proxy or a tunnel in front of AuraGo adds about the user or the
-// connection, and what AuraGo's own page sends.
-var (
-	codeStudioPortRequestNames = []string{"Referer", "Forwarded", "Proxy-Authorization", "X-Real-Ip", "X-Scheme", "X-Client-Ip",
-		"True-Client-Ip", "X-Remote-User", "X-Ms-Client-Principal", codeStudioWorkspaceHeader}
-	codeStudioPortRequestPrefixes = []string{"X-Forwarded-", "X-Internal-", "X-Aurago-", "X-Setup-", "Cf-", "Tailscale-", "Remote-",
-		"X-Authentik-", "X-Authelia-", "X-Auth-Request-", "X-Webauth-", "X-Pomerium-", "X-Goog-", "X-Amzn-", "X-Ms-Client-Principal-",
-		"Ssl-Client-", "X-Ssl-"}
-)
-
-// rewriteRequest makes the request look like one of a browser that has opened the server
-// directly: development servers check the host and the origin.
-func (g *codeStudioPortGrant) rewriteRequest(pr *httputil.ProxyRequest, path string) {
-	authority := codeStudioPortAuthority(g.port)
-	out := pr.Out
-	decoded, err := url.PathUnescape(path)
-	if err != nil {
-		decoded = path
-	}
-	out.URL = &url.URL{Scheme: "http", Host: authority, Path: decoded, RawPath: path, RawQuery: pr.In.URL.RawQuery, ForceQuery: pr.In.URL.ForceQuery}
-	out.Host = authority
-	h := out.Header
-	for name := range h {
-		if slices.ContainsFunc(codeStudioPortRequestPrefixes, func(prefix string) bool { return strings.HasPrefix(name, prefix) }) {
-			delete(h, name)
-		}
-	}
-	for _, name := range codeStudioPortRequestNames {
-		h.Del(name)
-	}
-	if h.Get("Origin") != "" {
-		h.Set("Origin", "http://"+authority)
-	}
-	// Our own check of the origin has passed. For the browser, the page and its files are
-	// foreign to each other in path mode, and a server like that of Next refuses them.
-	if site := h.Get("Sec-Fetch-Site"); site != "" && site != "none" {
-		h.Set("Sec-Fetch-Site", "same-origin")
-	}
-	if g.mode == codeStudioPortPath {
-		h.Del("Cookie")
-		h.Set("Accept-Encoding", "identity") // HTML and CSS are changed on their way
-	} else {
-		keepCodeStudioPortCookies(h)
-	}
-	if !g.authorizationAllowed(h.Get("Authorization")) {
-		h.Del("Authorization")
-	}
-}
-
-func codeStudioPortAuthority(port int) string {
-	if port == 80 {
-		return "localhost"
-	}
-	return "localhost:" + strconv.Itoa(port)
-}
-
-// authorizationAllowed keeps credentials for AuraGo away from the server. In path mode
-// the browser takes the page's address for one of AuraGo and adds a password that a
-// reverse proxy asked for by itself; what remains can only come from a script.
-func (g *codeStudioPortGrant) authorizationAllowed(value string) bool {
-	if token, bearer := bearerCredential(value); bearer {
-		if tm := g.server.currentTokenManager(); tm != nil {
-			if _, valid := tm.Validate(token, ""); valid {
-				return false
-			}
-		}
-		return value != g.user.Load().authorization
-	}
-	if g.mode != codeStudioPortPath {
-		return true
-	}
-	scheme, _, _ := strings.Cut(strings.TrimSpace(value), " ")
-	switch strings.ToLower(scheme) {
-	case "basic", "digest", "negotiate", "ntlm":
-		return false
-	}
-	return true
-}
-
-func keepCodeStudioPortCookies(h http.Header) {
-	var kept []string
-	for _, line := range h.Values("Cookie") {
-		for cookie := range strings.SplitSeq(line, ";") {
-			cookie = strings.TrimSpace(cookie)
-			if name, _, _ := strings.Cut(cookie, "="); cookie != "" && !reservedPreviewCookie(strings.TrimSpace(name)) {
-				kept = append(kept, cookie)
-			}
-		}
-	}
-	h.Del("Cookie")
-	if len(kept) > 0 {
-		h.Set("Cookie", strings.Join(kept, "; "))
-	}
 }
 
 // ---- answer ----
@@ -362,14 +263,33 @@ func dropFrameAncestors(h http.Header, name string) {
 
 var codeStudioPortLink = regexp.MustCompile(`<[^>]*>`)
 
-func (g *codeStudioPortGrant) changeResponse(r *http.Request, resp *http.Response, urls codeStudioPortURLs) {
+// urls translates the addresses in the answer to r.
+func (g *codeStudioPortGrant) urls(r *http.Request, prefix, path string) codeStudioPortURLs {
+	user := g.user.Load()
+	urls := codeStudioPortURLs{prefix: prefix, origin: g.origin, port: g.port, home: user.home, names: user.names}
+	// Whoever opened AuraGo on this machine can have a login below each of its names.
+	urls.local = g.mode == codeStudioPortLocalhost || slices.ContainsFunc(user.names, codeStudioPortThisMachine)
+	urls.base = codeStudioPortAddress{scheme: user.home.scheme, host: "localhost", port: strconv.Itoa(g.port), path: path}
+	if scheme, _, hosted := strings.Cut(g.origin, "://"); hosted {
+		urls.base.scheme = scheme
+	}
+	if r.URL.RawQuery != "" {
+		urls.base.query = "?" + r.URL.RawQuery
+	}
+	if g.mode == codeStudioPortPath { // whoever has the address can use it below another name of AuraGo
+		if now, ok := user.home.resolve("//" + previewRequestAuthority(r)); ok {
+			urls.names = withCodeStudioPortName(urls.names, now.host)
+		}
+	}
+	return urls
+}
+
+// changeResponse adapts an answer to the page. An error refuses it.
+func (g *codeStudioPortGrant) changeResponse(ctx context.Context, r *http.Request, resp *http.Response, urls codeStudioPortURLs) error {
 	h := resp.Header
 	secureCodeStudioPortAnswer(h, g.mode) // an upgraded connection does not pass codeStudioPortWriter
-	for i, location := range h["Location"] {
-		h["Location"][i] = urls.page(location)
-	}
-	for i, refresh := range h["Refresh"] {
-		h["Refresh"][i] = urls.refresh(refresh)
+	if err := urls.redirects(resp); err != nil {
+		return err
 	}
 	if g.mode != codeStudioPortPath {
 		cookies := h.Values("Set-Cookie")
@@ -379,14 +299,54 @@ func (g *codeStudioPortGrant) changeResponse(r *http.Request, resp *http.Respons
 				h.Add("Set-Cookie", cookie)
 			}
 		}
-		return
+		return nil
 	}
-	for i, link := range h["Link"] {
-		h["Link"][i] = codeStudioPortLink.ReplaceAllStringFunc(link, func(target string) string {
-			return "<" + urls.page(target[1:len(target)-1]) + ">"
+	urls.links(h)
+	urls.rewriteBody(ctx, r, resp)
+	return nil
+}
+
+// redirects changes where an answer sends the browser. A browser follows Location only with
+// some answers; in the others, the address is information for scripts.
+func (u codeStudioPortURLs) redirects(resp *http.Response) error {
+	follows := slices.Contains([]int{301, 302, 303, 307, 308}, resp.StatusCode)
+	for _, name := range []string{"Location", "Refresh"} {
+		values := resp.Header.Values(name)
+		resp.Header.Del(name)
+		for _, value := range values {
+			if strings.TrimSpace(value) == "" {
+				continue
+			}
+			translate := u.follow
+			if name == "Refresh" {
+				translate = u.refresh
+			}
+			changed, err := translate(value)
+			if err == nil {
+				resp.Header.Add(name, changed)
+			} else if (name == "Location" && follows) || (name == "Refresh" && err == errCodeStudioPortRedirect) {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// links changes the Link headers of path mode. Without its header, a page loads later.
+func (u codeStudioPortURLs) links(h http.Header) {
+	values := h.Values("Link")
+	h.Del("Link")
+	for _, value := range values {
+		var failed error
+		changed := codeStudioPortLink.ReplaceAllStringFunc(value, func(target string) string {
+			to, err := u.follow(target[1 : len(target)-1])
+			failed = errors.Join(failed, err)
+			return "<" + to + ">"
 		})
+		if failed == nil {
+			h.Add("Link", changed)
+		}
 	}
-	urls.rewriteBody(r, resp)
 }
 
 // codeStudioPortCookie lets the server keep its cookies although the page is shown inside
@@ -417,11 +377,22 @@ func (t codeStudioPortTransport) RoundTrip(r *http.Request) (*http.Response, err
 	if err != nil {
 		return nil, err
 	}
+	count := 0
+	for _, values := range resp.Header {
+		count += len(values)
+	}
+	if count > codeStudioPortHeaders { // they would stay in memory as long as the body flows
+		_ = resp.Body.Close()
+		return nil, errCodeStudioPortHeaders
+	}
 	// The body writes its trailers into the original at its end.
 	seen := *resp
 	seen.Trailer = nil
 	return &seen, nil
 }
+
+var errCodeStudioPortHeaders = &codeStudioRemoteError{Status: http.StatusBadGateway, Code: "port_headers_too_large",
+	Message: "The answer of the server has too many headers, or they are larger than 256 KB."}
 
 // codeStudioPortContext passes the end of a context on, but not its values. One of them
 // is the hook with which ReverseProxy forwards informational answers.
@@ -444,8 +415,10 @@ func codeStudioPortFailure(g *codeStudioPortGrant, err error) *codeStudioRemoteE
 			Message: "This server wants HTTPS. Start it with plain HTTP to see it here."}
 	case strings.Contains(err.Error(), "malformed HTTP"):
 		return &codeStudioRemoteError{Status: http.StatusBadGateway, Code: "port_not_http", Message: "This program does not serve web pages."}
+	case strings.Contains(err.Error(), "response headers exceeded"):
+		return errCodeStudioPortHeaders
 	case errors.As(err, &timeout) && timeout.Timeout():
-		return &codeStudioRemoteError{Status: http.StatusGatewayTimeout, Code: "port_timeout", Message: "The server did not answer in time."}
+		return errCodeStudioPortHostSilent
 	}
 	return &codeStudioRemoteError{Status: http.StatusBadGateway, Code: "port_connection_lost", Message: "The connection to the server was lost. Reload the page."}
 }

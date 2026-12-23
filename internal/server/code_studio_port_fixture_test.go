@@ -15,6 +15,7 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -36,6 +37,7 @@ type portTestEnv struct {
 	origin    string // of AuraGo by plain HTTP
 	secure    string // the same by HTTPS
 	session   string
+	watch     atomic.Pointer[func(*http.Request)] // sees every request before AuraGo does
 }
 
 const (
@@ -113,8 +115,14 @@ func newPortTestEnv(t *testing.T, servers ...*httptest.Server) *portTestEnv {
 	mux.HandleFunc("/api/code-studio/ports/{port}/open", h.handlePortOpen)
 	mux.HandleFunc("/api/code-studio/exec", h.handleExec)
 	mux.HandleFunc("/api/auth/logout", handleAuthLogoutAPI(s))
-	handler := trustedProxyMiddleware(s, previewHostMiddleware(s, codeStudioPortMiddleware(s, desktopTicketMiddleware(panicRecoveryMiddleware(s.Logger,
+	chain := trustedProxyMiddleware(s, previewHostMiddleware(s, codeStudioPortMiddleware(s, desktopTicketMiddleware(panicRecoveryMiddleware(s.Logger,
 		gzipMiddleware(accessLogMiddleware(s.accessLogger(), securityHeadersMiddleware(authMiddleware(s, mux), false, false), false)))))))
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if watch := env.watch.Load(); watch != nil {
+			(*watch)(r)
+		}
+		chain.ServeHTTP(w, r)
+	})
 	plain, secure := httptest.NewServer(handler), httptest.NewTLSServer(handler)
 	env.mux, env.origin, env.secure = mux, plain.URL, secure.URL
 	dial := func(ctx context.Context, network, _ string) (net.Conn, error) {

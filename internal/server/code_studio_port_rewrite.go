@@ -3,6 +3,7 @@ package server
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -21,16 +22,27 @@ import (
 // map does the same for the modules of a page, without a change to JavaScript, and
 // code_studio_port_shim.js for what scripts do later.
 
-const codeStudioPortRewriteLimit = 4 << 20 // of one style sheet or of one piece of HTML
+const (
+	codeStudioPortRewriteLimit = 4 << 20   // of one style sheet or of one piece of HTML
+	codeStudioPortCSSPiece     = 256 << 10 // changed at a time
+	// codeStudioPortAttributes: a tag with more of them passes as it is. No page has that many.
+	codeStudioPortAttributes = 1000
+)
 
 // codeStudioPortURLs translates addresses of the server into those of its page.
 type codeStudioPortURLs struct {
 	prefix string // path mode: "/code-studio-port/<token>"
 	origin string // the other modes: the own origin of the page
 	port   int
+
+	base  codeStudioPortAddress // what the server believes to be asked for
+	home  codeStudioPortAddress // AuraGo
+	names []string              // the hosts of AuraGo
+	local bool                  // every name of this machine is one of them
 }
 
-// page translates one address. Relative ones and those of other hosts stay.
+// page translates one address in a page. Relative ones and those of other hosts stay: only
+// the browser knows what they are relative to, and a link of the page carries no login.
 func (u codeStudioPortURLs) page(raw string) string {
 	target := strings.TrimLeftFunc(raw, func(r rune) bool { return r <= ' ' })
 	if rest, own := u.own(target); own {
@@ -66,17 +78,6 @@ func (u codeStudioPortURLs) own(target string) (rest string, ok bool) {
 		return rest, true
 	}
 	return "", false
-}
-
-var codeStudioPortRefresh = regexp.MustCompile(`(?is)^(\s*[\d.]*\s*[;,]?\s*(?:url\s*=\s*)?["']?)(.*)$`)
-
-// refresh translates the value of a Refresh header: "5; url=/next".
-func (u codeStudioPortURLs) refresh(value string) string {
-	parts := codeStudioPortRefresh.FindStringSubmatch(value)
-	if parts == nil || parts[2] == "" {
-		return value
-	}
-	return parts[1] + u.page(parts[2])
 }
 
 var codeStudioPortCSSAddress = regexp.MustCompile(`(?i)(\burl\(\s*["']?|@import\s+["'])([^"')\s]+)`)
@@ -119,8 +120,8 @@ func (u codeStudioPortURLs) srcset(value string) string {
 }
 
 // rewriteBody changes HTML and CSS while they pass. HTML is not collected first: a page
-// that arrives in parts is shown in parts.
-func (u codeStudioPortURLs) rewriteBody(r *http.Request, resp *http.Response) {
+// that arrives in parts is shown in parts. The work ends with ctx.
+func (u codeStudioPortURLs) rewriteBody(ctx context.Context, r *http.Request, resp *http.Response) {
 	media, params, _ := mime.ParseMediaType(resp.Header.Get("Content-Type"))
 	encoding := strings.ToLower(resp.Header.Get("Content-Encoding"))
 	if (media != "text/html" && media != "text/css") || (encoding != "" && encoding != "identity") ||
@@ -138,7 +139,9 @@ func (u codeStudioPortURLs) rewriteBody(r *http.Request, resp *http.Response) {
 	source := resp.Body
 	read, write := io.Pipe()
 	resp.Body = codeStudioPortBody{read, source}
+	stop := context.AfterFunc(ctx, func() { _ = write.CloseWithError(ctx.Err()) }) // whoever reads is free at once
 	go func() {
+		defer stop()
 		err := errCodeStudioPortRewrite
 		defer func() {
 			// The text comes from the workspace, and a panic here would end AuraGo.
@@ -147,9 +150,9 @@ func (u codeStudioPortURLs) rewriteBody(r *http.Request, resp *http.Response) {
 		}()
 		out := bufio.NewWriterSize(write, 32<<10)
 		if media == "text/css" {
-			err = u.copyCSS(out, source)
+			err = u.copyCSS(ctx, out, source)
 		} else {
-			err = (&codeStudioPortHTML{urls: u, out: out, document: codeStudioPortNavigation(r)}).copy(source)
+			err = (&codeStudioPortHTML{urls: u, out: out, document: codeStudioPortNavigation(r)}).copy(ctx, source)
 		}
 		if flushed := out.Flush(); err == nil {
 			err = flushed
@@ -181,13 +184,23 @@ func codeStudioPortNavigation(r *http.Request) bool {
 	return false
 }
 
-func (u codeStudioPortURLs) copyCSS(out io.Writer, source io.Reader) error {
+func (u codeStudioPortURLs) copyCSS(ctx context.Context, out io.Writer, source io.Reader) error {
 	text, err := io.ReadAll(io.LimitReader(source, codeStudioPortRewriteLimit+1))
 	if len(text) <= codeStudioPortRewriteLimit {
-		if _, written := io.WriteString(out, u.css(string(text))); err == nil {
-			err = written
+		for rest := text; len(rest) > 0 && ctx.Err() == nil; {
+			piece := rest
+			if len(rest) > codeStudioPortCSSPiece {
+				// Should this cut an address, its start still is in one piece, and css changes that.
+				if end := bytes.IndexAny(rest[codeStudioPortCSSPiece:], ";}"); end >= 0 {
+					piece = rest[:codeStudioPortCSSPiece+end+1]
+				}
+			}
+			rest = rest[len(piece):]
+			if _, written := io.WriteString(out, u.css(string(piece))); written != nil {
+				return written
+			}
 		}
-		return err
+		return errors.Join(err, ctx.Err())
 	}
 	if _, err := out.Write(text); err != nil {
 		return err
@@ -205,6 +218,7 @@ type codeStudioPortHTML struct {
 
 	shim    bool   // written
 	modules bool   // the import map is written
+	based   bool   // the page has named the base of its addresses
 	held    []byte // the start tag of a script, until its text is known
 	inside  string // "style", "script" or "importmap", whose text comes next
 }
@@ -222,7 +236,7 @@ func (f codeStudioPortFlush) Read(p []byte) (int, error) {
 	return f.Reader.Read(p)
 }
 
-func (h *codeStudioPortHTML) copy(source io.Reader) error {
+func (h *codeStudioPortHTML) copy(ctx context.Context, source io.Reader) error {
 	in := bufio.NewReader(codeStudioPortFlush{source, h.out})
 	if mark, _ := in.Peek(2); bytes.Equal(mark, []byte{0xfe, 0xff}) || bytes.Equal(mark, []byte{0xff, 0xfe}) {
 		_, err := io.Copy(h.out, in) // UTF-16
@@ -233,6 +247,9 @@ func (h *codeStudioPortHTML) copy(source io.Reader) error {
 	for {
 		kind := z.Next()
 		raw := z.Raw()
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
 		switch kind {
 		case html.ErrorToken:
 			h.release()
@@ -311,8 +328,15 @@ func (h *codeStudioPortHTML) start(name string, raw []byte) {
 		return
 	}
 	h.addShim()
-	tag := scanCodeStudioPortTag(raw)
+	tag, few := scanCodeStudioPortTag(raw)
 	switch name {
+	case "base":
+		if tag.has("href") && !h.based {
+			h.based = true
+			if base, ok := h.urls.base.resolve(tag.get("href")); ok && base.other == "" {
+				h.urls.base = base
+			}
+		}
 	case "body":
 		h.addModules()
 	case "style":
@@ -336,7 +360,10 @@ func (h *codeStudioPortHTML) start(name string, raw []byte) {
 			h.inside = "script"
 		}
 	}
-	changed := h.urls.tag(name, tag)
+	changed := raw
+	if few {
+		changed = h.urls.tag(name, tag)
+	}
 	if h.document && (h.inside == "script" || h.inside == "importmap") {
 		h.held = changed
 		return
@@ -425,24 +452,26 @@ type codeStudioPortAttr struct {
 
 type codeStudioPortTag struct {
 	raw   []byte
-	attrs []codeStudioPortAttr
+	attrs []codeStudioPortAttr // of each name the first one: later ones do not count
+	at    map[string]int
 }
 
 // scanCodeStudioPortTag finds the attributes of a start tag as the HTML standard does.
-// The tokenizer gives their values, but not where they stand.
-func scanCodeStudioPortTag(raw []byte) codeStudioPortTag {
+// The tokenizer gives their values, but not where they stand. It is false for a tag with
+// more than codeStudioPortAttributes, of which it knows only those.
+func scanCodeStudioPortTag(raw []byte) (codeStudioPortTag, bool) {
 	space := func(c byte) bool { return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' }
 	i, end := 1, len(raw)-1 // between "<" and ">"
 	for i < end && !space(raw[i]) && raw[i] != '/' {
 		i++
 	}
-	tag := codeStudioPortTag{raw: raw}
-	for {
+	tag := codeStudioPortTag{raw: raw, at: map[string]int{}}
+	for count := 0; ; count++ {
 		for i < end && (space(raw[i]) || raw[i] == '/') {
 			i++
 		}
-		if i >= end {
-			return tag
+		if i >= end || count == codeStudioPortAttributes {
+			return tag, i >= end
 		}
 		a := codeStudioPortAttr{start: i}
 		for i++; i < end && !space(raw[i]) && raw[i] != '/' && raw[i] != '='; i++ {
@@ -472,7 +501,10 @@ func scanCodeStudioPortTag(raw []byte) codeStudioPortTag {
 			}
 			i = a.end
 		}
-		tag.attrs = append(tag.attrs, a)
+		if _, again := tag.at[a.name]; !again {
+			tag.at[a.name] = len(tag.attrs)
+			tag.attrs = append(tag.attrs, a)
+		}
 	}
 }
 
@@ -487,15 +519,13 @@ func asciiLower(text []byte) []byte {
 	return lower
 }
 
-// find returns the first attribute of that name: later ones do not count.
-func (t codeStudioPortTag) find(name string) int {
-	return slices.IndexFunc(t.attrs, func(a codeStudioPortAttr) bool { return a.name == name })
+func (t codeStudioPortTag) has(name string) bool {
+	_, ok := t.at[name]
+	return ok
 }
 
-func (t codeStudioPortTag) has(name string) bool { return t.find(name) >= 0 }
-
 func (t codeStudioPortTag) get(name string) string {
-	if at := t.find(name); at >= 0 {
+	if at, ok := t.at[name]; ok {
 		return html.UnescapeString(string(t.raw[t.attrs[at].valueStart:t.attrs[at].valueEnd]))
 	}
 	return ""
@@ -510,10 +540,7 @@ func (u codeStudioPortURLs) tag(name string, tag codeStudioPortTag) []byte {
 		value := tag.get(key)
 		own = own || (tag.has(key) && u.page(value) != value)
 	}
-	for i, a := range tag.attrs {
-		if tag.find(a.name) != i {
-			continue
-		}
+	for _, a := range tag.attrs {
 		value := tag.get(a.name)
 		changed, keep := value, true
 		switch a.name {
@@ -542,7 +569,9 @@ func (u codeStudioPortURLs) tag(name string, tag codeStudioPortTag) []byte {
 				changed = "no-referrer"
 			}
 			if name == "meta" && strings.EqualFold(strings.TrimSpace(tag.get("http-equiv")), "refresh") {
-				changed = u.refresh(value)
+				var err error
+				changed, err = u.refresh(value)
+				keep = err == nil // else the page stays where it is
 			}
 		}
 		if keep && changed == value {
