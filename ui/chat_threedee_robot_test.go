@@ -65,7 +65,7 @@ func TestThreeDeeStillPicturesReplaceTheScene(t *testing.T) {
 	t.Parallel()
 
 	css := readDesktopAssetText(t, "css/chat-themes.css")
-	for _, still := range []string{"poster.webp", "poster-portrait.webp"} {
+	for _, still := range []string{"poster.webp", "poster-medium.webp", "poster-portrait.webp"} {
 		path := "3d/chat-threedee/v1/" + still
 		if !strings.Contains(css, "url('/"+path+"?v=") {
 			t.Errorf("the ThreeDee page background must show %s", path)

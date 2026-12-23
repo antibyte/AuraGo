@@ -6,7 +6,7 @@ Own the build of the two rigged robots of the ThreeDee chat theme.
 ## Ownership
 - Authoring: `build_robot.py`, `check_robot.py`, `README.md` (rig reference: bones, axes, limits, empties).
 - Sources: `ui/3d/robot.glb` and `ui/3d/redrobot.glb`. System World also builds on `robot.glb`; never change it here.
-- Runtime payload: `ui/3d/chat-threedee/v1/` (two GLBs, two still pictures).
+- Runtime payload: `ui/3d/chat-threedee/v1/` (two GLBs, three still pictures).
 - Runtime code: `ui/js/chat/threedee/` and `ui/js/chat/threedee-shader.js`, owned by `ui/AGENTS.md`.
 
 ## Local Contracts

@@ -11,7 +11,7 @@ System World robot is made from the white one as well.
 | `build_robot.py` | Decimates the source, splits it into parts, bakes the textures, adds the bones and exports |
 | `check_robot.py` | Poses the exported file and renders contact sheets, side by side with the source |
 | `../../ui/3d/chat-threedee/v1/robot-white.glb`, `robot-red.glb` | Runtime models |
-| `../../ui/3d/chat-threedee/v1/poster.webp`, `poster-portrait.webp` | Still pictures, captured from the running scene |
+| `../../ui/3d/chat-threedee/v1/poster.webp`, `poster-medium.webp`, `poster-portrait.webp` | Still pictures, captured from the running scene |
 
 ## Run
 
