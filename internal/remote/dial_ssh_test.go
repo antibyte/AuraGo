@@ -174,9 +174,6 @@ func TestDialSSHRequiresKnownHostsWithoutInsecureOptIn(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
-	knownHostsCache.mu.Lock()
-	knownHostsCache.callback, knownHostsCache.path, knownHostsCache.expiresAt = nil, "", time.Time{}
-	knownHostsCache.mu.Unlock()
 
 	_, err := DialSSH(context.Background(), "127.0.0.1", 1, "fixture", []byte("fixture"))
 	if err == nil || !strings.Contains(err.Error(), "known_hosts") {
