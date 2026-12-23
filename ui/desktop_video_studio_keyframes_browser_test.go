@@ -225,15 +225,13 @@ func TestDesktopVideoStudioKeyframesBrowser(t *testing.T) {
 	}
 	t.Logf("stage painter: %s", painter)
 
-	// The stopwatch: one key at the playhead holding the value shown; focus stays on the button.
+	// The stopwatch: one key at the playhead holding the value shown. The diamond takes its place, and the focus with it.
 	page.MustElement(control("opacity", "stopwatch")).MustClick()
 	requireVideoStudioKeys(t, "stopwatch", videoStudioClipKeys(t, page, "c1", "opacity"), videoStudioKeyframe{0, 1, "linear"})
 	if got := attr(control("opacity", "stopwatch"), "aria-pressed"); got != "true" {
 		t.Fatalf("stopwatch aria-pressed = %q", got)
 	}
-	if !page.MustEval(`sel => document.activeElement === document.querySelector(sel)`, control("opacity", "stopwatch")).Bool() {
-		t.Error("the stopwatch lost keyboard focus after the click")
-	}
+	waitForJSBool(t, page, `() => { const key = document.querySelector('`+control("opacity", "key")+`'); return document.activeElement === key && key.getClientRects().length > 0; }`)
 
 	// Auto-key: a slider change at another frame adds the second key; the controls follow the playhead.
 	seek(30)
@@ -242,7 +240,14 @@ func TestDesktopVideoStudioKeyframesBrowser(t *testing.T) {
 	requireVideoStudioKeys(t, "slider at frame 30", videoStudioClipKeys(t, page, "c1", "opacity"), videoStudioKeyframe{0, 1, "linear"}, videoStudioKeyframe{30, 0.4, "linear"})
 	waitForJSBool(t, page, `() => document.querySelector('`+control("opacity", "key")+`').getAttribute('aria-pressed') === 'true'`)
 
-	// ◀▶ buttons and Alt+ArrowUp / Alt+ArrowDown jump between the keys; Alt+K adds a key between them and removes it.
+	// ◀▶ buttons and Alt+ArrowUp / Alt+ArrowDown jump between the keys; Alt+K adds a key between them and removes it. The
+	// arrows need an inspector of 304 px: a wide window shows them, at 1280 px the keys do their work alone.
+	arrows := func(shown bool) {
+		t.Helper()
+		waitForJSBool(t, page, fmt.Sprintf(`() => ['%s', '%s'].every(sel => { const el = document.querySelector(sel); return !!el && (el.getClientRects().length > 0) === %t; })`, control("opacity", "prev"), control("opacity", "next"), shown))
+	}
+	page.MustSetViewport(1720, 900, 1, false)
+	arrows(true)
 	page.MustElement(control("opacity", "prev")).MustClick()
 	if got := frame(); got != 0 {
 		t.Fatalf("◀ went to frame %d, want 0", got)
@@ -251,6 +256,8 @@ func TestDesktopVideoStudioKeyframesBrowser(t *testing.T) {
 	if got := frame(); got != 30 {
 		t.Fatalf("▶ went to frame %d, want 30", got)
 	}
+	page.MustSetViewport(1280, 900, 1, false)
+	arrows(false)
 	focusApp()
 	page.KeyActions().Press(input.AltLeft).Type(input.ArrowUp).MustDo()
 	if got := frame(); got != 0 {
