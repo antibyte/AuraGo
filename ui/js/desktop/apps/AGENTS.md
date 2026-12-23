@@ -3695,6 +3695,11 @@ buttons and menu popovers remain excluded from those gestures.
     `cleanTerminalText` and are set as text in their own elements under a label that
     names the remote side; AuraGo's own sentence is a separate element. Answers live
     only in the inputs and the returned array.
+  - `quickconnect-rdp.js` hands user, domain and password to IronRDP only through
+    `backend.credentialsCallback`. Since 0.9.0 the client ignores `withUsername`,
+    `withPassword` and `withServerDomain` and refuses every NLA connection without the
+    callback. Verify the real client with `TestDesktopQuickConnectRDPSignInBrowser`,
+    also after every IronRDP update.
   - `quickconnect-terminal.js` (`QuickConnectTerminal.attach`) owns the context menu,
     the find bar, the keys, the clipboard and the text size of the SSH and serial
     terminals. Ctrl+C interrupts unless text is selected; F5 and Ctrl+N are never

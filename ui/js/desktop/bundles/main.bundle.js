@@ -29593,19 +29593,25 @@ function renderNetworkCamerasWidget(container, widget) {
                     lastSize = size;
                     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
                     const proxy = proto + '//' + location.host + '/api/desktop/rdp?device_id=' + encodeURIComponent(options.deviceId || '');
-                    let builder = ui.configBuilder()
-                        .withUsername(options.username || '')
-                        .withPassword(password)
+                    // Since 0.9.0 IronRDP ignores the account on the builder and asks for
+                    // it here, once, before the connection opens.
+                    const account = backend.credentialsCallback(() => {
+                        const credentials = { username: options.username || '', password };
+                        password = '';
+                        if (options.domain) credentials.domain = options.domain;
+                        return credentials;
+                    });
+                    const config = ui.configBuilder()
                         .withDestination((options.host || '') + ':' + (options.port || 3389))
                         .withProxyAddress(proxy)
                         .withAuthToken(ticket)
                         .withDesktopSize(size)
-                        .withExtension(backend.displayControl(true));
-                    if (options.domain) builder = builder.withServerDomain(options.domain);
-                    const config = builder.build();
-                    password = '';
+                        .withExtension(backend.displayControl(true))
+                        .withExtension(account)
+                        .build();
                     ui.setVisibility(visible);
                     const info = await ui.connect(config);
+                    password = '';
                     if (ended) { teardown(); return; }
                     connected = true;
                     callbacks.status('connected');
