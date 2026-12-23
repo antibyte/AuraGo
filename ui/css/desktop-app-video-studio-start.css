@@ -1,47 +1,197 @@
-/* Video Studio: start view and project list */
-.vs-app { --vs-start-card: var(--vd-mat-card, var(--vs-surface)); }
-/* No project: one card in the middle of the page. */
-.vs-start { display: grid; }
-.vs-empty-project { display: flex; flex-direction: column; align-items: center; max-width: 100%; margin: auto; padding: 24px; text-align: center; }
-.vs-empty-project h2 { margin: 4px 0; color: var(--vs-head-color); font: 600 22px/28px var(--vs-head-font); letter-spacing: var(--vs-head-track); text-transform: var(--vs-head-case); }
-.vs-empty-project > p:not(.vs-eyebrow) { max-width: 400px; margin: 0; color: var(--vs-muted); }
-.vs-app .vs-empty-project .vs-primary { height: 36px; margin-top: 16px; }
-.vs-empty-art { position: relative; display: grid; place-items: center; width: 150px; height: 104px; margin-bottom: 14px; }
-.vs-empty-art span { position: absolute; display: grid; place-items: center; border: 1px solid var(--vs-border-strong); border-radius: 10px; background: var(--vs-card-flat); }
-.vs-empty-art span:nth-child(1) { width: 92px; height: 64px; transform: translate(-22px, -10px) rotate(-8deg); color: var(--vs-clip-overlay); }
-.vs-empty-art span:nth-child(2) { width: 96px; height: 68px; transform: translate(18px, 8px) rotate(6deg); color: var(--vs-accent-ink); }
-.vs-empty-art span:nth-child(3) { width: 42px; height: 42px; transform: translate(-2px, 14px); border-radius: 50%; color: var(--vs-clip-audio); }
-@container vs-app (max-height: 420px) { .vs-empty-art { display: none; } }
+/* Video Studio: start page with the gallery of projects, the dialogs of a project, the stage of an empty project */
+.vs-app { --vs-start-card: var(--vd-mat-side-color, var(--vs-panel)); }
+.vs-start-page { max-width: 1480px; margin: 0 auto; padding: 24px 32px 48px; container: vs-start / inline-size; }
+.vs-start h2 { margin: 0; color: var(--vs-head-color); font: 600 var(--vs-fs-xl)/32px var(--vs-head-font); letter-spacing: var(--vs-head-track); text-transform: var(--vs-head-case); }
 
-/* Project manager (phase 1e): one row per project with poster, facts and actions. */
-.vs-modal.vs-manager { width: min(760px, 100%); }
-.vs-manager-list { display: grid; gap: 8px; margin-top: 12px; }
-.vs-manager-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px; border: 1px solid var(--vs-border); border-radius: var(--vs-card-radius); background: var(--vs-card-flat); }
-.vs-manager-row.is-current { border-color: var(--vs-accent-border); background: var(--vs-sel); color: var(--vs-sel-text); box-shadow: var(--vs-sel-edge); }
-.vs-manager-row.is-current .vs-manager-main small { color: inherit; opacity: .85; }
-.vs-manager-poster { display: flex; align-items: center; justify-content: center; width: 96px; height: 54px; border-radius: 6px; background: var(--vs-control-hover) center / cover no-repeat; color: var(--vs-muted); }
-.vs-manager-main { display: grid; gap: 2px; min-width: 0; }
-.vs-manager-main strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vs-manager-main small { color: var(--vs-muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
-.vs-manager-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-.vs-manager-actions button { min-height: 26px; padding: 3px 9px; border: 1px solid var(--vs-btn-border); border-radius: var(--vs-btn-radius); background: var(--vs-btn); box-shadow: var(--vs-btn-shadow); color: var(--vs-btn-text); font: inherit; font-size: 12px; cursor: pointer; }
-.vs-manager-actions button:hover:not(:disabled) { background: var(--vs-btn-hover); border-color: var(--vs-btn-border-hot); }
-.vs-manager-actions button:disabled { opacity: .45; cursor: default; }
-@container vs-app (max-width: 650px) {
-    .vs-manager-row { grid-template-columns: 72px minmax(0, 1fr); }
-    .vs-manager-poster { width: 72px; height: 40px; }
-    .vs-manager-actions { grid-column: 1 / -1; justify-content: flex-start; }
+/* ------------------------------------------------------------------------------------------------ a new project */
+.vs-new-row { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: 12px; margin: 8px 0 32px; }
+.vs-app .vs-new-card { display: flex; flex-direction: column; min-width: 0; padding: 12px 14px 14px; border-radius: var(--vs-card-radius); background: var(--vs-start-card); text-align: left; transition: background-color .12s; }
+.vs-app .vs-new-card:hover:not(:disabled) { background: color-mix(in srgb, var(--vs-text) 7%, var(--vs-start-card)); }
+.vs-app .vs-new-card:active:not(:disabled) { background: color-mix(in srgb, var(--vs-text) 11%, var(--vs-start-card)); }
+.vs-app .vs-new-card:disabled { opacity: .5; }
+.vs-new-pic { display: grid; place-items: center; height: 92px; margin-bottom: 8px; color: var(--vs-muted); transition: color .12s; }
+.vs-shape { display: block; border: 1.6px solid var(--vs-muted); border-radius: 4px; transition: border-color .12s, background-color .12s; }
+.vs-new-card:hover:not(:disabled) .vs-shape { border-color: var(--vs-text); background: var(--vs-hover); }
+.vs-new-card:hover:not(:disabled) .vs-new-pic { color: var(--vs-text); }
+.vs-new-card strong { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.vs-new-card strong small { margin-left: 4px; color: var(--vs-muted); font-size: inherit; font-weight: 400; }
+.vs-new-card > span:last-child { overflow: hidden; color: var(--vs-muted); font-size: var(--vs-fs-sm); line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+
+/* No project at all: the page is an invitation, in the middle of the window. */
+.vs-start-page.is-first { display: grid; align-content: center; min-height: 100%; box-sizing: border-box; }
+.vs-first { display: grid; justify-items: center; padding: 0 0 36px; text-align: center; }
+.vs-start .vs-first h2 { font-size: 22px; }
+.vs-first p { max-width: 440px; margin: 4px 0 20px; color: var(--vs-muted); line-height: 20px; text-wrap: balance; }
+.vs-app .vs-first .vs-primary { height: 36px; padding: 0 18px 0 14px; }
+.is-first .vs-new > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.is-first .vs-new-row { margin-bottom: 0; }
+
+/* ------------------------------------------------------------------------------------------------ the gallery */
+.vs-start-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.vs-start-bar h2 { flex: 1; min-width: 0; }
+.vs-start-bar .vs-search { display: flex; align-items: center; gap: 8px; width: 220px; height: 32px; padding: 0 4px 0 8px; border: 1px solid var(--vs-field-border); border-radius: var(--vs-field-radius); background: var(--vs-field); color: var(--vs-muted); }
+.vs-app .vs-start-bar .vs-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; box-shadow: none; color: var(--vs-text); outline: 0; }
+.vs-start-bar .vs-search input::-webkit-search-cancel-button { display: none; }
+.vs-app .vs-start-bar .vs-search .vs-icon-button { flex: none; width: 24px; height: 24px; }
+.vs-projects { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px 16px; }
+.vs-project-card { position: relative; min-width: 0; margin: 0; scroll-margin: 24px; transition: opacity .16s; }
+.vs-project-card.is-leaving { opacity: .4; pointer-events: none; }
+.vs-app .vs-project-pic { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 8px; background: var(--vs-stage); }
+.vs-project-pic::after { content: ""; position: absolute; inset: 0; border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); pointer-events: none; }
+.vs-project-card:hover > button.vs-project-pic::after { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .62); }
+.vs-app .vs-project-pic:focus-visible { outline-offset: 2px; }
+/* The frame has the shape of the project: as high as the field, or as wide where the project is wider than 16:9. */
+.vs-project-frame { position: relative; display: grid; place-items: center; height: 100%; max-width: 100%; overflow: hidden; }
+.vs-project-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .16s; }
+.vs-project-frame.is-there img { opacity: 1; }
+.vs-project-frame .vs-shape { border-color: rgba(255, 255, 255, .34); }
+.vs-app .vs-project-frame.is-drawn { width: 100%; }
+.vs-project-wait { position: absolute; inset: 0; display: none; place-items: center; background: rgba(8, 9, 11, .56); color: #eceef2; }
+.is-waiting .vs-project-wait { display: grid; }
+.vs-project-text { margin: 8px 30px 0 2px; }
+.vs-project-text strong { display: block; overflow: hidden; font-weight: 600; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
+/* The facts keep to one line; the one without room moves to a second line, which is cut off. */
+.vs-project-text p { display: flex; flex-wrap: wrap; gap: 0 12px; height: 18px; margin: 0; overflow: hidden; }
+.vs-project-text small { max-width: 100%; overflow: hidden; color: var(--vs-muted); font-size: var(--vs-fs-sm); font-variant-numeric: tabular-nums; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+.vs-project-text small:empty { display: none; }
+.vs-app .vs-project-card > .vs-icon-button { position: absolute; right: -4px; bottom: 10px; }
+/* Rename stands exactly on the name: the line does not move. */
+.vs-project-card:has(> .vs-project-text > .vs-project-name) > .vs-icon-button { visibility: hidden; }
+.vs-app .vs-project-name { display: block; width: calc(100% + 36px); height: 24px; margin: -2px 0 -2px -7px; padding: 0 6px; border: 1px solid var(--vs-field-border); border-radius: 4px; background: var(--vs-field); color: var(--vs-text); font-weight: 600; line-height: 20px; }
+
+.is-copy .vs-project-frame { opacity: .3; }
+.vs-copy-over { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 12px; color: #eceef2; text-align: center; }
+.vs-copy-over p { display: grid; margin: 0; font-size: var(--vs-fs-sm); line-height: 17px; }
+.vs-copy-over p strong { font-size: var(--vs-fs); font-weight: 600; line-height: 20px; }
+.vs-copy-over p span { color: var(--vs-dark-text); }
+.vs-copy-over > div:not(.vs-copy-bar) { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.vs-app .vs-copy-over .vs-primary { height: 28px; padding: 0 12px; }
+.vs-copy-bar { width: 62%; height: 4px; overflow: hidden; border-radius: 2px; background: rgba(255, 255, 255, .2); }
+.vs-copy-bar i { display: block; width: 0; height: 100%; border-radius: 2px; background: #fff; transition: width .3s linear; }
+
+.is-blank .vs-project-pic { background: var(--vs-start-card); }
+.is-blank .vs-project-pic::after { box-shadow: none; }
+.is-blank :is(strong, small) { border-radius: 4px; background: var(--vs-start-card); }
+.is-blank strong { width: 62%; height: 14px; margin: 3px 0; }
+.is-blank small { width: 40%; height: 12px; margin: 3px 0; }
+.vs-start-none { display: grid; justify-items: center; gap: 2px; padding: 56px 16px; color: var(--vs-muted); text-align: center; }
+.vs-start-none strong { color: var(--vs-text); font-size: var(--vs-fs-lg); font-weight: 600; line-height: 24px; }
+.vs-start-none button { margin-top: 12px; }
+.vs-start-more { margin: 32px 0 0; color: var(--vs-muted); font-size: var(--vs-fs-sm); text-align: center; }
+
+/* ------------------------------------------------------------------------------------------------ dialogs */
+.vs-dialog-field { position: relative; display: block; min-width: 0; }
+.vs-dialog-field > span:first-child { display: block; margin-bottom: 6px; color: var(--vs-muted); font-size: var(--vs-fs-sm); line-height: 16px; }
+.vs-app .vs-dialog-field > input[type=text] { width: 100%; height: 36px; padding: 0 10px; font-size: var(--vs-fs-lg); }
+.vs-app .vs-dialog-field > select { width: 100%; height: 32px; }
+.vs-app .vs-modal p.vs-dialog-text { margin: 0; }
+.vs-ratios { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.vs-app .vs-ratio { display: grid; grid-template-rows: 64px auto auto; justify-items: center; min-width: 0; padding: 12px 6px 10px; border-radius: 8px; background: var(--vs-control); color: var(--vs-muted); line-height: 18px; transition: background-color .12s, color .12s; }
+.vs-ratio > span { display: grid; place-items: center; }
+.vs-app .vs-ratio:hover:not(:disabled) { background: var(--vs-on); color: var(--vs-text); }
+.vs-app .vs-ratio[aria-checked="true"] { background: var(--vs-on); box-shadow: inset 0 0 0 1.5px var(--vs-text); color: var(--vs-text); }
+.vs-ratio strong { max-width: 100%; margin-top: 6px; overflow: hidden; color: var(--vs-text); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.vs-ratio small { font-size: var(--vs-fs-sm); }
+.vs-ratio[aria-checked="true"] .vs-shape { border-color: var(--vs-text); background: color-mix(in srgb, var(--vs-text) 18%, transparent); }
+.vs-dialog-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 16px; }
+.vs-app .vs-dialog-field > .vs-segmented { display: flex; width: 100%; height: 32px; }
+.vs-app .vs-dialog-field > .vs-segmented button { flex: 1; min-width: 0; height: 28px; padding: 0 2px; font-variant-numeric: tabular-nums; }
+/* NTSC stands at the end of the label line. */
+.vs-app .vs-dialog-field > .vs-ntsc { position: absolute; top: -4px; right: -6px; height: 24px; padding: 0 6px; gap: 4px; color: var(--vs-muted); font-size: var(--vs-fs-sm); }
+.vs-app .vs-dialog-field > .vs-ntsc[aria-pressed="true"] { color: var(--vs-text); }
+.vs-ntsc i { display: grid; place-items: center; width: 14px; height: 14px; border: 1px solid color-mix(in srgb, var(--vs-text) 52%, transparent); border-radius: 3px; }
+.vs-ntsc[aria-pressed="true"] i { border-color: var(--vs-accent-strong); background: var(--vs-accent-strong); color: #fff; }
+.vs-ntsc[aria-pressed="false"] .vs-icon { display: none; }
+.vs-app .vs-modal > footer .vs-dialog-note { flex: 1; align-self: center; margin: 0; color: var(--vs-muted); font-size: var(--vs-fs-sm); line-height: 16px; text-align: left; }
+.vs-app .vs-modal > footer .vs-dialog-note.is-error { color: color-mix(in srgb, var(--vs-danger) 72%, var(--vs-text)); }
+
+.vs-versions .vs-modal-body { grid-template-rows: auto auto minmax(0, 1fr); gap: 12px; }
+.vs-version-form { display: flex; gap: 8px; }
+.vs-app .vs-version-form input { flex: 1; min-width: 0; height: 32px; padding: 0 10px; }
+.vs-app .vs-version-form button { flex: none; height: 32px; }
+.vs-version-list { min-height: 156px; }
+.vs-version-list ul { display: grid; margin: 0; padding: 0; list-style: none; }
+.vs-version-list li { display: flex; align-items: center; gap: 12px; min-height: 52px; }
+.vs-version-list li + li { border-top: 1px solid var(--vs-border); }
+.vs-version-list li > div { flex: 1; min-width: 0; }
+.vs-version-list li :is(strong, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-version-list li strong { font-weight: 500; line-height: 20px; }
+.vs-version-list li small { color: var(--vs-muted); font-size: var(--vs-fs-sm); font-variant-numeric: tabular-nums; line-height: 16px; }
+.vs-version-wait { display: block; height: 36px; margin: 8px 0; border-radius: 6px; background: var(--vs-control); }
+.vs-version-none { display: grid; place-content: center; justify-items: center; min-height: 156px; color: var(--vs-muted); text-align: center; }
+.vs-version-none strong { color: var(--vs-text); font-weight: 600; line-height: 24px; }
+.vs-pick-list { display: grid; gap: 2px; margin: 0 -8px; }
+
+/* ------------------------------------------------------------------------------------------------ the stage of a project without clips */
+.vs-app .vs-preview-empty { inset: auto; left: 50%; top: 50%; width: 100cqw; height: 100cqh; gap: 0; padding: 16px; transform: translate(-50%, -50%); background: var(--vs-stage); pointer-events: auto; }
+.vs-begin { width: 100%; padding: 0 24px; color: #eceef2; text-align: center; }
+.vs-begin h2 { margin: 0 0 20px; color: inherit; font: 600 18px/24px var(--vs-head-font); letter-spacing: var(--vs-head-track); text-transform: var(--vs-head-case); }
+.vs-begin > div { display: flex; justify-content: center; gap: 8px; }
+.vs-app .vs-begin button { flex: 0 1 216px; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 20px 12px 18px; border-radius: 8px; background: rgba(255, 255, 255, .055); color: #eceef2; text-align: center; transition: background-color .12s; }
+.vs-app .vs-begin button:hover:not(:disabled) { background: rgba(255, 255, 255, .11); }
+.vs-app .vs-begin button:active:not(:disabled) { background: rgba(255, 255, 255, .15); }
+.vs-app .vs-begin button:disabled { opacity: .5; }
+.vs-app .vs-begin button:focus-visible { outline-color: #fff; }
+.vs-begin button .vs-icon { margin-bottom: 12px; color: #c9ccd3; }
+.vs-begin strong { font-size: var(--vs-fs-lg); font-weight: 600; }
+.vs-begin span { margin-top: 2px; color: var(--vs-dark-text); font-size: var(--vs-fs-sm); line-height: 17px; text-wrap: balance; }
+.vs-begin p { margin: 18px 0 0; color: var(--vs-dark-text); font-size: var(--vs-fs-sm); }
+.vs-begin h2 + p { margin-top: -14px; }
+/* Low or narrow: the three ways become lines. */
+@container vs-stage (max-width: 520px) or (max-height: 270px) {
+    .vs-begin { padding: 0; }
+    .vs-begin h2 { margin-bottom: 8px; font-size: var(--vs-fs-xl); }
+    .vs-begin h2 + p { display: block; margin-top: 0; }
+    .vs-begin > div { flex-direction: column; gap: 4px; max-width: 420px; margin: 0 auto; }
+    .vs-app .vs-begin button { flex: none; display: grid; grid-template-columns: 28px 1fr; column-gap: 12px; align-items: center; padding: 6px 12px; text-align: left; }
+    .vs-begin button .vs-icon { grid-row: 1 / 3; margin: 0; }
+    .vs-begin span { margin: 0; }
+    .vs-begin p { display: none; }
 }
-.vs-manager-versions { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--vs-border); }
-.vs-manager-versions h3 { margin: 0; font-family: var(--vs-head-font); font-size: 13px; color: var(--vs-head-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vs-version-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin: 8px 0; }
-.vs-version-form .vs-field { flex: 1 1 200px; }
-.vs-version-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.vs-version-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 8px; border: 1px solid var(--vs-border); border-radius: var(--vs-card-radius); background: var(--vs-card-flat); }
-.vs-version-main { display: grid; gap: 2px; min-width: 0; }
-.vs-version-main strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
-.vs-version-main small { color: var(--vs-muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
-.vs-version-form button, .vs-version-row button { flex: none; min-height: 26px; padding: 3px 9px; border: 1px solid var(--vs-btn-border); border-radius: var(--vs-btn-radius); background: var(--vs-btn); box-shadow: var(--vs-btn-shadow); color: var(--vs-btn-text); font: inherit; font-size: 12px; cursor: pointer; }
-.vs-version-form button { min-height: 34px; padding: 5px 12px; }
-.vs-version-form button:hover:not(:disabled), .vs-version-row button:hover:not(:disabled) { background: var(--vs-btn-hover); border-color: var(--vs-btn-border-hot); }
-.vs-version-form button:disabled, .vs-version-row button:disabled { opacity: .45; cursor: default; }
+
+/* ------------------------------------------------------------------------------------------------ smaller windows */
+@container vs-start (max-width: 1080px) { .vs-projects { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); } }
+@container vs-start (max-width: 760px) { .vs-new-row { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
+@container vs-app (max-width: 650px) {
+    .vs-start-page { padding: 16px 16px 40px; }
+    .vs-new-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 24px; }
+    .vs-new-pic { height: 72px; margin-bottom: 4px; }
+    .vs-new-pic .vs-shape { zoom: .8; }
+    .vs-app .vs-new-card[data-new-plan] { grid-column: 1 / 3; display: grid; grid-template-columns: 40px 1fr; align-items: center; column-gap: 12px; padding: 10px 14px; }
+    .vs-new-card[data-new-plan] .vs-new-pic { grid-row: 1 / 3; height: 40px; margin: 0; }
+    .vs-first { padding-bottom: 24px; }
+    .vs-app .vs-first .vs-primary { height: 44px; }
+    .vs-start-bar { flex-wrap: wrap; gap: 0; margin-bottom: 12px; }
+    .vs-start-bar .vs-search { order: 3; width: 100%; height: 40px; }
+    .vs-app .vs-start-bar .vs-search .vs-icon-button { width: 40px; height: 40px; margin-right: -4px; }
+    .vs-app .vs-start-bar .vs-text-button { height: 40px; }
+    .vs-projects { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+    .vs-project-text { margin-right: 0; }
+    .vs-project-text p { height: 36px; margin-right: 32px; }
+    .vs-project-text small { width: 100%; }
+    .vs-app .vs-project-card > .vs-icon-button { right: -8px; bottom: -2px; width: 40px; height: 40px; }
+    .vs-app .vs-project-name { width: calc(100% + 14px); height: 40px; margin: -10px 0 -10px -7px; }
+    .vs-copy-over { gap: 6px; padding: 4px; }
+    .vs-copy-over p span { display: none; }
+    .vs-copy-over > div:not(.vs-copy-bar) { flex-wrap: nowrap; gap: 4px; }
+    .vs-app .vs-copy-over button { height: 40px; padding: 0 8px; }
+    .vs-dialog-pair { grid-template-columns: minmax(0, 1fr); }
+    .vs-ratios { gap: 6px; }
+    .vs-ratio strong { font-size: var(--vs-fs-sm); }
+    .vs-app .vs-dialog-field > :is(input[type=text], select, .vs-segmented) { height: 40px; }
+    .vs-app .vs-dialog-field > .vs-segmented button { height: 36px; }
+    .vs-app .vs-dialog-field > .vs-ntsc { top: -12px; height: 40px; }
+    .vs-app .vs-modal:has(> .vs-modal-body) > footer { flex-wrap: wrap; }
+    .vs-app .vs-modal:has(> .vs-modal-body) > footer button { flex: 1; height: 44px; }
+    .vs-app .vs-modal > footer .vs-dialog-note { flex: 1 0 100%; }
+    .vs-app .vs-modal > footer .vs-dialog-note:empty { display: none; }
+    .vs-version-form { flex-wrap: wrap; }
+    .vs-app .vs-version-form :is(input, button) { flex: 1 0 100%; height: 40px; }
+    .vs-app .vs-version-list li button { height: 40px; }
+    .vs-app .vs-pick-list .vs-project-item { height: 48px; }
+}
+@media (prefers-reduced-motion: reduce) { .vs-project-card, .vs-project-frame img, .vs-copy-bar i, .vs-new-pic, .vs-shape { transition: none; } }
+@media (forced-colors: active) {
+    .vs-app .vs-ratio[aria-checked="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+    .vs-copy-bar i { forced-color-adjust: none; background: Highlight; }
+}
