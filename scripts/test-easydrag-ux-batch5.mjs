@@ -347,9 +347,10 @@ export async function run(env) {
         popEntry(editor, 'runs').fire('click');
         const drawerGroup = editor.el.querySelector('.ed-drawer [role="radiogroup"]').getAttribute('aria-label');
         ed.bus.emit('open-detail', { nodeId: A });
-        const tabs = editor.el.querySelectorAll('.ed-detail [role="tab"]').map(b => {
+        // Three column tabs, and the two section heads that name the region they open.
+        const tabs = editor.el.querySelectorAll('.ed-detail [role="tab"], .ed-detail [data-ed-pane]').map(b => {
             const p = editor.el.querySelector('[id="' + b.getAttribute('aria-controls') + '"]');
-            return !!p && p.getAttribute('role') === 'tabpanel' && p.getAttribute('aria-labelledby') === b.id;
+            return !!p && p.getAttribute('role') === (b.getAttribute('role') === 'tab' ? 'tabpanel' : 'region') && p.getAttribute('aria-labelledby') === b.id;
         });
         const groups = editor.el.querySelectorAll('.ed-detail [role="radiogroup"]').map(g => g.getAttribute('aria-label'));
         const tools = editor.el.querySelector('[data-node-id="' + A + '"] .ed-node-tools').getAttribute('aria-label');
@@ -357,7 +358,7 @@ export async function run(env) {
             [u4, palette, quickRow, findList, pickList, drawerGroup, tabs, groups, tools, h.logged], [
                 ['section', 'node_list', true, false, [listButton.dataset.edFocusNode]],
                 ['a', '/config#email', null, false], [false, false], false, false, 'runs_filter_label',
-                [true, true, true, true, true, true], ['detail_output', 'output_view_label'], 'node_tools:Alpha', []
+                [true, true, true, true, true], ['detail_output', 'output_view_label'], 'node_tools:Alpha', []
             ]);
         eq('b5 U6 the new names exist in all 16 locales', missingKeys(apps, ['easydrag.ui.runs_filter_label', 'easydrag.ui.output_view_label', 'easydrag.ui.node_tools']), []);
         editor.dispose();
@@ -625,11 +626,11 @@ export async function run(env) {
         const paused = pillKind(s.editor) === 'paused';
         const sheet = css();
         const narrow = sheet.slice(sheet.indexOf('@container (max-width: 560px)')).split(/\r?\n\}\r?\n/)[0];
-        eq('b5 V4 U13 phone: More is the same as wide, Test and the popover entry Runs work and Paused stays visible',
-            [wide.slice(0, 2), phone.slice(0, 2), phone.includes('runs_title') || phone.includes('test_draft'), drawer, testOpened, paused,
+        eq('b5 V4 U13 phone: More leads with Undo and Redo (the header has no room for them) and else is the same as wide; Test and the popover entry Runs work and Paused stays visible',
+            [wide.slice(0, 2), phone.slice(0, 5), phone.includes('runs_title') || phone.includes('test_draft'), drawer, testOpened, paused,
                 narrow.includes('[data-ed-cmd="runs"]') || narrow.includes('[data-ed-cmd="run-now"]') || narrow.includes('[data-ed-cmd="test"] { display: none; }'),
                 narrow.includes('.ed-state > :not('), narrow.includes('.ed-state { display: none; }'), s.h.logged],
-            [['run_now', 'versions_title'], ['run_now', 'versions_title'], false, true, 1, true, false, false, false, []]);
+            [['run_now', 'versions_title'], ['undo', 'redo', '|', 'run_now', 'versions_title'], false, true, 1, true, false, false, false, []]);
         s.editor.dispose();
     });
     // ── U7, U9, U11 ──
@@ -792,11 +793,12 @@ export async function run(env) {
         });
         const sort = p.home.el.querySelector('[data-ed-home-sort]').className;
         p.home.dispose();
-        eq('b5 polish a word-boundary ellipsis with the whole text as tooltip, the save reason in view, a selected card shows its whole error, Values as inner tab, the sort select looks like a field',
+        eq('b5 polish a word-boundary ellipsis with the whole text as tooltip, the save reason in view, a selected card shows its whole error, settings and note as sections under the fields, the sort select looks like a field',
             [card, reason.includes('<span class="ed-save-reason">error_flow_locked</span>'), /\.ed-node\.is-selected \.ed-node-error \{[^}]*-webkit-line-clamp: 8;/.test(sheet),
-                read('easydrag-detail.js').includes("tab('pane', 'params', 'data-ed-pane', t('easydrag.ui.detail_values'))"), sort],
+                ['settings', 'note'].every(id => read('easydrag-inspector-layout.js').includes("section('" + id + "', t('easydrag.ui.detail_" + id + "'))")), sort],
             [[long, 'alpha beta gamma delta epsilon zeta eta theta iota kappa…', 'abcdefghij…', 'abcdefghi…', 'short'], true, true, true, 'ed-input ed-input--small ed-home-sort']);
-        eq('b5 polish the inner tab word exists in all 16 locales', missingKeys(apps, ['easydrag.ui.detail_values']), []);
+        eq('b5 polish the section words and summaries exist in all 16 locales', missingKeys(apps, ['easydrag.ui.detail_settings', 'easydrag.ui.detail_note', 'easydrag.ui.settings_summary_error',
+            'easydrag.ui.settings_summary_retries', 'easydrag.ui.settings_summary_timeout', 'easydrag.ui.detail_test_trigger_hint']), []);
     });
 
     // ── i18n low items ──
@@ -812,8 +814,8 @@ export async function run(env) {
         const close = s.editor.el.querySelector('.ed-detail [data-ed-detail-close]').getAttribute('title');
         s.editor.dispose();
         const ablauf = Object.entries(lang('de')).filter(([, v]) => /Ablauf|Abläufe/.test(v)).map(([k]) => k);
-        eq('b5 i18n 2,5 s and 1,5 KB in German, 2.5 s in English; Close (Esc) through a key; no Ablauf; the ⚑ has an empty alternative',
-            [de, en, close, ablauf, css().includes('content: " ⚑" / "";')], [['2,5 s', '1,5 KB', '400 ms', '1:01 min'], ['2.5 s', '1.5 KB'], 'close_hint:Esc', [], true]);
+        eq('b5 i18n 2,5 s and 1,5 KB in German, 2.5 s in English; Close (Esc) through a key; no Ablauf; a sensitive field is marked by a named shield, not a flag character',
+            [de, en, close, ablauf, !css().includes('⚑') && /class="ed-sink" tabindex="0" role="note" aria-label="' \+ esc\(t\('easydrag\.ui\.field_sink_hint'\)\)/.test(read('easydrag-forms.js'))], [['2,5 s', '1,5 KB', '400 ms', '1:01 min'], ['2.5 s', '1.5 KB'], 'close_hint:Esc', [], true]);
         eq('b5 i18n the close hint exists in all 16 locales', missingKeys(apps, ['easydrag.ui.close_hint']), []);
     });
 
@@ -968,10 +970,10 @@ export async function run(env) {
         const en = doc('en');
         const de = doc('de');
         eq('b5 U18 the English and German chapters name every feature; German drops "ist ein Halt"', [
-            missing(en, ['Person detected', 'Version history', 'Restore as draft', 'Ctrl+F', 'Alt+Shift+F', 'Arrange automatically', 'Align horizontally', 'Add step here',
-                'overview at the bottom left', 'Test again with this data', '**Undo**', 'Position on the canvas', '560 px wide or narrower', 'skip new runs']),
-            missing(de, ['Person erkannt', 'Versionsverlauf', 'Als Entwurf wiederherstellen', 'Strg+F', 'Alt+Umschalt+F', 'Automatisch anordnen', 'Horizontal ausrichten',
-                'Schritt hier hinzufügen', 'Übersicht unten links', 'Mit diesen Daten erneut testen', '**Rückgängig**', 'Position auf der Fläche', '560 px oder schmaler', 'überspringt']),
+            missing(en, ['Person detected', 'Version history', 'Restore as draft', 'Ctrl+F', 'Alt+Shift+F', 'Tidy up', 'Align horizontally', 'Add step here',
+                'overview at the bottom right', 'Test again with this data', '**Undo**', 'Position on the canvas', '560 px wide or narrower', 'skip new runs']),
+            missing(de, ['Person erkannt', 'Versionsverlauf', 'Als Entwurf wiederherstellen', 'Strg+F', 'Alt+Umschalt+F', 'Aufräumen', 'Horizontal ausrichten',
+                'Schritt hier hinzufügen', 'Übersicht unten rechts', 'Mit diesen Daten erneut testen', '**Rückgängig**', 'Position auf der Fläche', '560 px oder schmaler', 'überspringt']),
             de.includes('ist ein Halt')
         ], [[], [], false]);
     });

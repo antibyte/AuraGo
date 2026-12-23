@@ -39,7 +39,7 @@ func (s *Service) CreateBlock(ctx context.Context, name string) (*FlowRecord, er
 	f := &Flow{Schema: SchemaVersion, ID: NewFlowID(), Kind: KindBlock, Name: strings.TrimSpace(name),
 		Nodes: []Node{
 			{ID: in, Key: "block_input", Type: blockInputType, TypeVersion: 1, Params: map[string]any{"fields": []any{}}},
-			{ID: out, Key: "block_output", Type: blockOutputType, TypeVersion: 1, Position: Point{X: 320}, Params: map[string]any{"fields": []any{}, "values": map[string]any{}}},
+			{ID: out, Key: "block_output", Type: blockOutputType, TypeVersion: 1, Position: Point{X: columnPitch}, Params: map[string]any{"fields": []any{}, "values": map[string]any{}}},
 		}, Edges: []Edge{{ID: NewEdgeID(), Source: PortRef{Node: in, Port: PortOut}, Target: PortRef{Node: out, Port: PortIn}}}}
 	f.Normalize()
 	if issues := s.ValidateBlock(f, ModeDraft); HasErrors(issues) {

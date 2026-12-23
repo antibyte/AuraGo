@@ -31,10 +31,21 @@ This chapter covers the editor. How flow runs, limits, failures and secrets beha
 
 ## Your First Flow
 
-The start page offers **Cards** and a **Compact list** for the same flows. Use the star
+The start page shows your flows: each card draws the flow's steps, its trigger (with the
+schedule), its last result (with the failed step) and the **Active** switch. Above the cards
+are **Describe**, **New flow** and **⋯** (import, local pack, approval inbox, reusable
+blocks), then the search, the status filters and **View**. Rows appear above the search only
+when something needs you: failed active flows, waiting approvals or blocked saved runs.
+One row of templates follows; **All templates** shows the gallery with its categories. A
+template opens a preview with its steps, setup and possible effects; **Use template**
+creates the flow.
+
+**View** holds the sort order, **Cards** or **Compact list**, **Favorites only**, the folder
+and tag filters and the saved filters. A dot on the button shows that something differs from
+the default; **Reset view** returns to it. Use the star
 on a flow to mark it as a favorite, then choose **Favorites only** to narrow the list.
 Under **Saved filters on this device**, save the current search, status filter, sort
-order and favorites selection with a name. Selecting that name restores those choices;
+order and favorites selection with a name (all in **View**). Selecting that name restores those choices;
 saving the same name updates the filter. Deleting a saved filter leaves its flows intact.
 You can keep up to 20 named filters. These preferences belong to this browser on this
 device and are excluded from flow exports. If the browser refuses storage, EasyDrag
@@ -88,7 +99,7 @@ when the provider is unavailable.
 
 ## Reusable Local Blocks
 
-Open **Reusable blocks** from the start page and choose **New block**. A block starts with
+Open **⋯ → Reusable blocks** on the start page and choose **New block**. A block starts with
 an Input and an Output boundary. Double-click each boundary to add named fields and choose
 Text, Number, Boolean, Object or List. Mark a field required or nullable independently.
 An omitted optional value is different from explicit `null`; `false` and `0` remain real values.
@@ -218,23 +229,30 @@ formatting can differ from execution for dates, HTML, Unicode case and rounding;
 previews require an explicit offset in the input and an explicit timezone. Test the flow
 to check execution with its real data.
 
-- The header runs from left to right: the back button (*All flows*, to the start page), the flow's name, the state pill, **Stop**, **Test draft**, the primary button, then **Undo**, **Redo** and **⋯**.
+- The header is one row: the back button (*All flows*, to the start page), the flow's name, the state pill directly behind it and the save state as quiet text; on the right **Undo**, **Redo**, **Publish** and **⋯**. Testing and stopping are in the dock at the bottom of the canvas.
   - The state pill shows one state, in the words the editor uses: *Draft* (not published yet); *Live v3* (version 3 runs); *Live v3 · draft changed* (the draft differs from the live version, or has edits that are not saved yet); *Paused · v3* (published and switched off); *Link missing* (the flow's Mission Control entry is missing); *Running* (a run of this flow is going, its own or the one viewed); and *Past run* (a run is open in the run view). After an unfinished publish the pill shows *Publish not finished* instead, and when the published version no longer passes the checks it shows *Republish needed*. When AuraGo cannot run the Date & time timers, it shows *Date & time triggers are not running*.
   - Clicking the pill opens a panel with the **Active** switch, the next run (or *No run scheduled*), **Run now** for a published flow, **Runs** and, when work is unfinished, the action that finishes it: **Finish publishing** after an unfinished publish or when a republish is needed, or **Repair Mission Control connection** when the link is missing.
-  - **Stop** appears only while the run in focus can be stopped: the run open in the run view, or else the test or run this window started. It keeps its place in the header while hidden, so the other buttons do not move. It reads *Stopping…* while its request is on the way. A test stops at once; any other run asks first.
-  - **Test draft** is always shown. **Publish · N changes** (or just **Publish** when the number of changes is not known) stands next to it, always at the same place, whenever there is something to publish. Until the exact draft has passed a test or simulation, **Test draft** is the filled button; after that, **Publish** is. You can still publish an untested draft; the publish dialog says whether it was tested. A published flow without changes shows neither **Publish** nor a filled button.
-  - **Undo**, **Redo** and **⋯**. The **⋯** menu holds *Run now*, *Version history*, *Flow settings*, *Duplicate*, *Export*, *Show in Mission Control* and *Delete*.
-  - In an editor 560 px wide or narrower (a phone), the right-hand controls take two rows. **Runs** stays in the pill's panel and no longer moves into **⋯**; **Test draft** stays visible in the header, and *Paused* stays next to the name; so do *Republish needed* and the warning about stopped Date & time triggers. The footer shows the last run, problems and hints, and the save state. "Draft" always means the version you edit, as opposed to the published one.
+  - **Publish · N changes** (or just **Publish** when the number of changes is not known) is shown whenever there is something to publish. Until the exact draft has passed a test or simulation, **Test draft** in the dock is the filled button; after that, **Publish** is. While a run goes, no button is filled. You can still publish an untested draft; the publish dialog says whether it was tested. A published flow without changes shows neither **Publish** nor a filled button.
+  - The **⋯** menu holds *Run now*, *Version history*, *Flow settings*, *Duplicate*, *Export*, *Show in Mission Control* and *Delete*.
+- The dock at the bottom centre of the canvas has two fixed places. On a narrow canvas the dock moves beside the zoom bar:
+  - On the left **Test draft**. While a run goes it is a quiet progress button: a small ring fills and it also reads *Step 2 of 5*; the total counts only the steps that can still run, so a branch that was not taken leaves it. A run that waits for an approval reads *Waiting*.
+  - On the right the result of the last run with its duration, such as *Succeeded · 4.2 s* (*Not tested yet* before the first one; its tooltip names the failed step, the time and the duration). A click opens or closes the run's results (the small arrow shows which), or opens the run list for an older run. While a run can be stopped, **Stop** takes this place; a durable run keeps a narrow result button beside it.
+  - Beside them the problems button with the number of problems and hints.
+  - **Stop** appears only while the run in focus can be stopped: the run open in the run view, or else the test or run this window started. It reads *Stopping…* while its request is on the way. A test stops at once; any other run asks first.
+- The results of a run sit in a panel **under the canvas**; the canvas makes room and, unless you have moved it since, pans so the steps in view stay clear of the dock. On the left is one row per step in run order with its time bar, on the right a failed step's error with its repair button, then **Input** or **Output** as a tree, table or JSON, and **Open step**. The panel opens by itself only after a failed test and for a saved run that cannot resume (it gives the reason); otherwise the dock's result opens it, also for the last run of a flow you reopen. Drag its top edge (or use the arrow keys on it) to set its height; Esc or × closes it. On a phone the list and the step take turns; Esc goes back to the list first.
+- An empty canvas offers **Add the first step**, four trigger tiles (schedule, webhook, manual, email) that place their trigger at once and open it, and the links to start from a template or to describe the flow. A read-only desktop shows none of them.
+- In an editor 560 px wide or narrower (a phone), the header stays one row: the back button, the name, the state pill as a disc (its words stay the accessible name), **Publish** as an icon button and **⋯**, which then begins with *Undo* and *Redo*. The save state appears only when it is not *Saved*. The dock is a bar across the whole width. **Runs** stays in the pill's panel. "Draft" always means the version you edit, as opposed to the published one.
 - **Undo** and **Redo** in the header take back or repeat the last change, also on touch screens (Ctrl+Z and Ctrl+Shift+Z do the same on the canvas). Deleting steps shows a note such as "Alpha deleted" with **Undo** for a few seconds; deleting asks no question first.
 - **Find step in flow** (Ctrl+F, also in the *View* menu and the canvas context menu) searches the steps by name, data name, type or parameter text; Enter jumps to the first match.
-- **Arrange automatically** (Alt+Shift+F, also in the *Edit* menu and the canvas context menu) lines the steps up in columns from the trigger to the right. It is one undo step.
-- Right-click (or long-press) a card for *Open*, *Test this step*, *Duplicate*, *Copy*, *Turn off* or *Turn on* and *Delete*; with two or more steps selected, *Align horizontally* and *Align vertically* put them on one row or column. Right-click the empty canvas for *Add step here*, *Paste here*, *Find step in flow*, *Arrange automatically*, *Select all* and *Show everything*.
-- The overview at the bottom left (windows wider than 900 px) shows the whole flow; click or drag in it to move the view.
+- **Tidy up** (Alt+Shift+F, the button in the bar at the bottom left, also in the *Edit* menu and the canvas context menu) lines the steps up in columns from the trigger to the right; cards and wires glide into place. It is one undo step.
+- Right-click (or long-press) a card for *Open*, *Test this step*, *Duplicate*, *Copy*, *Turn off* or *Turn on* and *Delete*; with two or more steps selected, *Align horizontally* and *Align vertically* put them on one row or column. Right-click the empty canvas for *Add step here*, *Paste here*, *Find step in flow*, *Tidy up*, *Select all* and *Show everything*.
+- The bar at the bottom left holds **Show everything**, then zoom out, the zoom level (a click sets 100 %) and zoom in, then **Tidy up**.
+- The overview at the bottom right (windows wider than 900 px) appears while you pan or zoom, and while the pointer rests on it or on the bar; it shows the whole flow, and clicking or dragging in it moves the view. It stays hidden while the whole flow is in view anyway.
 - Until a flow has its first connection, a tip explains how to connect steps: drag from the dot on a card's right edge onto the next card, or select a step and press C. When a connection is not possible, a short note next to the pointer says why (for example a loop, or ports that are already connected).
 - Quick search adds a step when you click or tap it, not while you scroll its list. A step's *Settings* also hold its *Position on the canvas* (X and Y in pixels), so you can move it without dragging.
 - The start page lists your flows with the same states and filters them by *All*, *Active*, *Paused* (published and switched off) and *With errors*. If a later refresh fails, the last list stays on screen and read-only until **Try again** succeeds. A lost sign-in clears that list. The first load, and flows switched off, replace the list with a retry or lock card instead of an empty library. An empty library offers templates, **New flow** and **Import**.
 - The editor follows changes made elsewhere (another window, Mission Control, the missions page or the agent): when the flow is paused or switched on there, the state pill, the **Active** switch and *Run now* in its panel follow; when it is deleted there, EasyDrag says so and shows the start page.
-- A flow opens at a readable size: a small flow is shown whole, a larger one starts at its trigger at 80 %. In windows wider than 560 px, EasyDrag remembers on this device where you left each flow. Moving around the canvas and zooming are no changes to the flow: they are neither saved to it nor counted as *Unpublished changes*. **Show everything** (Shift+1) fits the whole flow; when that zooms out far, the cards show only their names, in larger type.
+- A flow opens at a readable size: a small flow is shown whole, a larger one starts at its trigger at 86 %. In windows wider than 560 px, EasyDrag remembers on this device where you left each flow. Moving around the canvas and zooming are no changes to the flow: they are neither saved to it nor counted as *Unpublished changes*. **Show everything** (Shift+1) fits the whole flow; when that zooms out far, the cards show only their names, in larger type.
 - The inspector sits in the editor body. It is not a dialog, and EasyDrag does not open a pinned wide window for it. Input, Parameters and Output are tabs at every width. Below about 760 px the canvas and the inspector take turns. The EasyDrag window can be as narrow as 360 px; a 320 px viewport still fits. In narrow windows and on phones the steps panel starts closed. Opened, it floats over the canvas and closes once you add a step or tap the canvas.
 - *Flow settings* hold the name, the description, what happens when a trigger fires during a run (*Queue*, *Run in parallel* or *Skip*), the maximum run time and where failed runs are reported. The maximum run time takes minutes and seconds, from 1 second to 24 hours; with both fields empty a run may take 30 minutes, the default. **Apply** leaves it as it is unless you changed it.
 - When the desktop is read-only, EasyDrag opens flows read-only; only **Stop** still works for runs that have not ended (unless missions are read-only too, `tools.missions.readonly`). Switching the desktop to read-only does not stop flows that are already running: stop them under **Runs**, which the pill's panel opens. Read-only missions are different: while `tools.missions.readonly` is on, published flows start no new runs on their own (schedules, events, Date/Time timers) and Mission Control's *Run now* is refused, at once and without a restart.
@@ -302,7 +320,7 @@ A month without the chosen day skips that run. *Day of month* 29, 30 or 31 does 
 
 ## Saving
 
-- EasyDrag saves one second after your last change. The chip at the bottom right shows the state:
+- EasyDrag saves one second after your last change. The quiet text next to the state pill shows the state:
   - *Saved*, *Unsaved* or *Saving…*: the normal states.
   - *Offline – retrying*: AuraGo is not reachable or answered with a server error. EasyDrag tries again by itself; when AuraGo gave a reason, it is shown next to the state.
   - *Not saved* with **Try again**: AuraGo refused the change, for example because the flow is too large or you may not change flows. The reason is shown next to it.
@@ -463,7 +481,7 @@ run reaches this step. Oversized reviews and registered secret values are refuse
 shortened. Represent integer identifiers above 9,007,199,254,740,991 or below its negative
 as strings to preserve their exact digits. The original run deadline also applies to approval.
 
-Open **Approval inbox** in the EasyDrag library, then **Review request**. Check the exact
+Open **⋯ → Approval inbox** on the start page, then **Review request**. Check the exact
 flow revision, step, complete summary/data and deadline. **Approve** explicitly allows
 that same run to continue through its normal queue; it does not prove that it has already
 continued or finished. **Reject** stops the waiting run. Expiry also stops it once the
@@ -570,7 +588,7 @@ EasyDrag needs *Enable flows* and the missions tool (`tools.missions.enabled`, s
 
 ## Keyboard Shortcuts
 
-Ctrl+S, Ctrl+Enter and Ctrl+K work in the editor, including while the step inspector is open. They wait while a real dialog or a context menu is open. The other keys act on the canvas, and not while you are typing in a field. On macOS, Ctrl is ⌘. **Tab** moves focus. It does not add a step. The canvas is one tab stop; the zoom buttons follow. A selected step's tool buttons join that order. Those tools are also keys or buttons: **Add** inserts the next step from the card, **Connect** (C) opens a list of compatible steps and ports, D turns the step off or on, Ctrl+D duplicates, and Del deletes. Tapping a port and releasing it without a target opens the same list with that side and port already chosen. *Test step* is on the card and in the inspector (Enter opens the inspector). Screen readers also find a list of the steps, next to the canvas. That list is there for browse mode; it has not been tested with screen-reader users.
+Ctrl+S, Ctrl+Enter and Ctrl+K work in the editor, including while the step inspector is open. They wait while a real dialog or a context menu is open. The other keys act on the canvas, and not while you are typing in a field. On macOS, Ctrl is ⌘. **Tab** moves focus. It does not add a step. The canvas is one tab stop; the zoom buttons follow. A selected step's tool buttons join that order. Those tools are also keys or buttons: the **+** on an output inserts the next step from the card, **Connect** (C) opens a list of compatible steps and ports, D turns the step off or on, Ctrl+D duplicates, and Del deletes. Tapping a port and releasing it without a target opens the same list with that side and port already chosen. *Test step* is on the card and in the inspector (Enter opens the inspector). Screen readers also find a list of the steps, next to the canvas. That list is there for browse mode; it has not been tested with screen-reader users.
 
 | Key | Action |
 |---|---|
@@ -592,7 +610,7 @@ Ctrl+S, Ctrl+Enter and Ctrl+K work in the editor, including while the step inspe
 | Ctrl+Enter | Test |
 | Ctrl+K | Add from the one selected step's outgoing port; otherwise search steps |
 | Ctrl+F | Find a step in the flow |
-| Alt+Shift+F | Arrange automatically |
+| Alt+Shift+F | Tidy up |
 | ? | Show these shortcuts |
 | Esc | Close or clear the selection; in a run view, back to the draft |
 

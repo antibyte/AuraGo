@@ -8,8 +8,8 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { webcrypto } from 'node:crypto';
 
-const MODULES = ['easydrag-core.js', 'easydrag-kit.js', 'easydrag-format.js', 'easydrag-status.js', 'easydrag-actions.js', 'easydrag-template.js', 'easydrag-credentials.js', 'easydrag-model.js', 'easydrag-geometry.js', 'easydrag-canvas.js'];
-const UI_MODULES = ['easydrag-core.js', 'easydrag-kit.js', 'easydrag-format.js', 'easydrag-status.js', 'easydrag-actions.js', 'easydrag-durable.js', 'easydrag-template.js', 'easydrag-credentials.js', 'easydrag-model.js', 'easydrag-template-field.js', 'easydrag-fields-conditions.js', 'easydrag-fields.js', 'easydrag-forms.js', 'easydrag-testing.js', 'easydrag-child-history.js', 'easydrag-run-stream.js', 'easydrag-run-start.js', 'easydrag-run-stop.js', 'easydrag-run-drawer.js', 'easydrag-runs.js', 'easydrag-library-pause.js', 'easydrag-home-grid.js', 'easydrag-home.js'];
+const MODULES = ['easydrag-core.js', 'easydrag-kit.js', 'easydrag-format.js', 'easydrag-status.js', 'easydrag-actions.js', 'easydrag-template.js', 'easydrag-credentials.js', 'easydrag-model.js', 'easydrag-geometry.js', 'easydrag-card.js', 'easydrag-canvas.js'];
+const UI_MODULES = ['easydrag-core.js', 'easydrag-kit.js', 'easydrag-format.js', 'easydrag-status.js', 'easydrag-actions.js', 'easydrag-durable.js', 'easydrag-template.js', 'easydrag-credentials.js', 'easydrag-model.js', 'easydrag-template-field.js', 'easydrag-fields-conditions.js', 'easydrag-fields.js', 'easydrag-forms.js', 'easydrag-testing.js', 'easydrag-child-history.js', 'easydrag-run-stream.js', 'easydrag-run-start.js', 'easydrag-run-stop.js', 'easydrag-run-drawer.js', 'easydrag-runs.js', 'easydrag-library-pause.js', 'easydrag-home-preview.js', 'easydrag-home-toolbar.js', 'easydrag-home-templates.js', 'easydrag-home-grid.js', 'easydrag-home.js'];
 const T1 = 'n_tttttttt';
 const T2 = 'n_uuuuuuuu';
 const TG = 'n_telegram';
@@ -674,7 +674,7 @@ export async function run(env) {
         const far = h.canvas.restoreView({ cx: 50000, cy: 50000, zoom: 1 });
         check('c1d14 a stored view that shows no step is refused', far === false && !h.canvas.anyNodeVisible());
         h.canvas.fit({ readable: true });
-        eq('c1d14 the fallback is the readable fit from the trigger', round(h.ed.view), round({ x: 48, y: 350 - 36 * 0.86, zoom: 0.86 }));
+        eq('c1d14 the fallback is the readable fit from the trigger', round(h.ed.view), round({ x: 48, y: 350 - 40 * 0.86, zoom: 0.86 }));
         check('c1d14 the readable fit shows a step', h.canvas.anyNodeVisible());
 
         // An explicit fit shows everything, below the readable zoom when it must.

@@ -42,7 +42,7 @@
         return clone(value);
     }
     function fieldsMarkup(ed, fields) {
-        if (!fields.length) return '<p class="ed-hint">' + ed.esc(ed.t('easydrag.ui.option_none')) + '</p>';
+        if (!fields.length) return '<p class="ed-hint">' + ed.esc(ed.t('easydrag.ui.block_no_fields')) + '</p>';
         return '<ul class="ed-block-contract">' + fields.map(field => '<li><code>' + ed.esc(field.name) + '</code> <span>' + ed.esc(ed.t('easydrag.ui.type_' + TYPES[field.type])) + '</span>' + (field.required ? ' · ' + ed.esc(ed.t('easydrag.ui.block_required')) : '') + (field.nullable ? ' · null' : '') + '</li>').join('') + '</ul>';
     }
     function contractMarkup(ed, value) {
@@ -68,7 +68,7 @@
     function library(app) {
         const core = ED.core, { t, esc } = app, bag = core.bag(), controller = new AbortController();
         let closed = false, seq = 0, denied = !!app.readonly, creating = false, rows = [], cursor = '', loading = false;
-        const el = core.el('<div class="ed-home ed-block-library"><header class="ed-home-hero"><div class="ed-home-brand"><span class="ed-logo" aria-hidden="true">' + core.icon('grid') + '</span><div><h1>' + esc(t('easydrag.ui.blocks_title')) + '</h1><p>' + esc(t('easydrag.ui.blocks_hint')) + '</p></div></div><div class="ed-home-actions"><button type="button" class="ed-btn" data-ed-block-home>' + core.icon('arrow-left') + esc(t('easydrag.ui.home_flows')) + '</button><button type="button" class="ed-btn ed-btn--primary" data-ed-new>' + core.icon('plus') + esc(t('easydrag.ui.block_new')) + '</button></div></header><p class="ed-callout" role="status" data-ed-block-state></p><div class="ed-flow-grid" data-ed-block-list></div></div>');
+        const el = core.el('<div class="ed-home ed-block-library"><header class="ed-home-hero"><div class="ed-home-brand"><div><h1>' + esc(t('easydrag.ui.blocks_title')) + '</h1><p>' + esc(t('easydrag.ui.blocks_hint')) + '</p></div></div><div class="ed-home-actions"><button type="button" class="ed-btn" data-ed-block-home>' + core.icon('arrow-left') + esc(t('easydrag.ui.home_flows')) + '</button><button type="button" class="ed-btn ed-btn--primary" data-ed-new>' + core.icon('plus') + esc(t('easydrag.ui.block_new')) + '</button></div></header><p class="ed-callout" role="status" data-ed-block-state></p><div class="ed-flow-grid" data-ed-block-list></div></div>');
         const more = core.el('<button type="button" class="ed-btn" data-ed-block-library-more hidden>' + esc(t('easydrag.ui.block_load_more')) + '</button>'); el.appendChild(more);
         function paint() {
             el.querySelector('[data-ed-new]').disabled = denied || creating;
@@ -122,7 +122,6 @@
     function runController(ed, canvas) {
         const core = ED.core, bag = core.bag();
         let closed = false, busy = false, opening = false, generation = 0, dialog = null, request = null;
-        const results = ED.testing.createResults(ed, canvas);
         async function startTest() {
             if (closed || ed.readonly || busy || opening || dialog || ed.flushPendingEdits() === false) return;
             opening = true;
@@ -160,7 +159,7 @@
             const owned = dialog; owned.done.then(() => { if (mine === generation) { generation++; opening = false; busy = false; if (request) request.abort(); request = null; if (!closed) ed.bus.emit('run', ed.run); } form.dispose(); if (dialog === owned) dialog = null; });
             } finally { if (mine === generation) { opening = false; if (request === openingRequest) request = null; if (!closed) ed.bus.emit('run', ed.run); } }
         }
-        return { startTest, isRunning: () => busy || opening, drawerOpen: () => false, hasParked: () => false, loadLast() {}, runFinished() {}, clearRun() { ed.run = null; ed.bus.emit('run', null); }, cancel() { generation++; opening = false; busy = false; if (request) request.abort(); request = null; if (dialog) { dialog.close(null); dialog = null; } if (!closed) ed.bus.emit('run', ed.run); }, dispose() { closed = true; generation++; if (request) request.abort(); if (dialog) dialog.close(null); results.dispose(); bag.dispose(); } };
+        return { startTest, isRunning: () => busy || opening, drawerOpen: () => false, hasParked: () => false, loadLast() {}, runFinished() {}, clearRun() { ed.run = null; ed.bus.emit('run', null); }, cancel() { generation++; opening = false; busy = false; if (request) request.abort(); request = null; if (dialog) { dialog.close(null); dialog = null; } if (!closed) ed.bus.emit('run', ed.run); }, dispose() { closed = true; generation++; if (request) request.abort(); if (dialog) dialog.close(null); bag.dispose(); } };
     }
     async function versions(ed, app) {
         const controller = new AbortController();

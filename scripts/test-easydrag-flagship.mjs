@@ -130,6 +130,32 @@ export async function run({ sandbox, openEditor, eq, guardAsync, settle }) {
         changed.close(); editor.dispose();
     });
 
+    await guardAsync('flagship publish diff says plain values in words', async () => {
+        const changes = [
+            { kind: 'node_changed', node_id: 'n_sched', field: 'params.days', before: ['mo'], after: ['mo', 'tu'] },
+            { kind: 'node_changed', node_id: 'n_sched', field: 'params.mode', before: 'daily', after: 'weekly' },
+            { kind: 'node_changed', node_id: 'n_sched', field: 'params.tags', before: [], after: [true, '[redacted]', 7] },
+            { kind: 'node_changed', node_id: 'n_sched', field: 'params.rule', before: { a: 1 }, after: { a: 2 } }
+        ];
+        const h = sandbox(req => req.url.endsWith('/publish-preview') ? { draft_revision: 3, issues: [], effects: [], diff: { changed_nodes: 1, details: changes } } : undefined);
+        const live = { schema: 1, name: 'Flow', nodes: [{ id: 'n_sched', key: 's', type: 'x.sched', label: 'Plan', params: {} }], edges: [] };
+        const editor = openEditor(h, { flow: { draft: { schema: 1, name: 'Flow', nodes: [], edges: [] }, live, live_revision: 2 } });
+        await settle();
+        const info = editor.ed.model.info;
+        editor.ed.model.info = type => type === 'x.sched' ? { label: 'Plan', params: [
+            { name: 'days', label: 'Days', options: [{ value: 'mo', label: 'Monday' }, { value: 'tu', label: 'Tuesday' }] },
+            { name: 'mode', label: 'Mode', options: [{ value: 'daily', label: 'Every day' }, { value: 'weekly', label: 'Every week' }] }] } : info(type);
+        editor.el.querySelector('[data-ed-cmd="publish"]').fire('click');
+        await settle();
+        const dialog = h.dialogs[h.dialogs.length - 1];
+        const html = dialog.el.parentNode.html;
+        eq('flagship publish diff joins option labels and words booleans and markers; only an object stays technical', [
+            html.includes('<p>Monday, Tuesday</p>'), html.includes('<p>Every week</p>'), html.includes('bool_true, value_hidden, 7'),
+            html.includes('<p>value_none</p>'), html.split('publish_value_raw').length - 1, html.includes('weekly')
+        ], [true, true, true, true, 2, false]);
+        dialog.close(); editor.dispose();
+    });
+
     await guardAsync('flagship trigger changes preserve simulation disclosure', async () => {
         const h = sandbox(req => req.method === 'PUT' && req.url === '/api/desktop/flows/f1' ? { draft_revision: 4, issues: [] } : undefined);
         const editor = openEditor(h);
