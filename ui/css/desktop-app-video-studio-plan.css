@@ -149,9 +149,9 @@
 @keyframes vs-plan-wait { 50% { opacity: .5; } }
 
 /* ---------------------------------------------------------------------------------------- the bottom bar */
-/* The buttons move below the strip where their words need it. The strip counts with a fixed 300 px, so a longer count never moves the bar while someone types. */
+/* The buttons move below the strip where their words need it. The strip counts with a fixed 288 px, so a longer count never moves the bar while someone types. */
 .vs-plan-bar { display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 8px 16px; min-height: 56px; padding: 0 16px 0 var(--vs-plan-pad); border-top: 1px solid var(--vs-border); }
-.vs-plan-length { flex: 1 1 300px; min-width: 0; }
+.vs-plan-length { flex: 1 1 288px; min-width: 0; }
 .vs-plan-track { display: flex; gap: 2px; max-width: 460px; margin: -7px 0; }
 .vs-plan-track:empty { display: none; }
 .vs-plan-track:empty + .vs-plan-facts { margin-top: 0; }
