@@ -153,8 +153,8 @@ func TestCodeStudioPortKnowsAuraGo(t *testing.T) {
 		if got := user.home.String(); got != tc.home || strings.Join(user.names, " ") != tc.names {
 			t.Errorf("%s from %q is %q with the names %q", tc.host, tc.origin, got, user.names)
 		}
-		again := user.after(&codeStudioPortUser{names: []string{"other.test", user.names[0]}})
-		if len(again.names) != len(user.names)+1 {
+		again := user.after(&codeStudioPortUser{names: []string{"other.test", user.names[0]}, password: true})
+		if len(again.names) != len(user.names)+1 || !again.password {
 			t.Errorf("opened again: %+v", again)
 		}
 	}

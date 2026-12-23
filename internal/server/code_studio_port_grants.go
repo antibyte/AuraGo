@@ -42,8 +42,9 @@ type codeStudioPortUser struct {
 	authorization, session string
 	open                   bool
 
-	home  codeStudioPortAddress // AuraGo as the browser of the user knows it
-	names []string              // its hosts, because a cookie belongs to a host with all its ports
+	home     codeStudioPortAddress // AuraGo as the browser of the user knows it
+	names    []string              // its hosts, because a cookie belongs to a host with all its ports
+	password bool                  // a reverse proxy in front of AuraGo asks for one itself
 }
 
 // same reports whether u and other are one login; its cookie is renewed from time to time.
@@ -71,6 +72,7 @@ type codeStudioPortGrant struct {
 	used     atomic.Int64
 	expires  atomic.Int64
 	checking atomic.Bool
+	asked    atomic.Uint32 // for which passwords the server has asked, see codeStudioPortPasswords
 
 	target atomic.Pointer[codeStudioPortTarget]
 	mu     sync.Mutex // guards lookup and, like the lock of the registry, is never held during a call
@@ -94,6 +96,7 @@ func (u *codeStudioPortUser) after(earlier *codeStudioPortUser) *codeStudioPortU
 	for _, name := range earlier.names {
 		merged.names = withCodeStudioPortName(merged.names, name)
 	}
+	merged.password = u.password || earlier.password
 	return &merged
 }
 
@@ -116,7 +119,7 @@ func newCodeStudioPortToken(size int) (string, [32]byte, error) {
 }
 
 func (s *Server) codeStudioPortUserOf(r *http.Request) *codeStudioPortUser {
-	user := &codeStudioPortUser{}
+	user := &codeStudioPortUser{password: codeStudioPortPassword(r.Header.Get("Authorization")) >= 0}
 	scheme := "http://"
 	if previewRequestSecure(r) {
 		scheme = "https://"

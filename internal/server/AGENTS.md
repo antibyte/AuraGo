@@ -805,12 +805,23 @@ Server-owned HTTP and cross-component integration contracts.
   outside of access log, tickets and login, because the token is in the address.
 - A port grant (`code_studio_port_grants.go`) belongs to one login, workspace,
   container and port. `codeStudioPortAllowed` decides for every request and four
-  times a second, and the end of a grant closes its open connections. New headers
-  that a proxy adds about the user belong in `codeStudioPortRequestPrefixes`;
-  response headers that act on an origin or host in `codeStudioPortSharedNames`.
-  New `limits`, reasons and error codes need a text in the studio. Verify
+  times a second, and the end of a grant closes its open connections. Whoever
+  holds the lock of the registry or of a grant calls no host
+  (`code_studio_port_dial.go`): a silent one must not keep other grants alive.
+- What a port answers must not lead the browser to AuraGo, whose page opened it:
+  `codeStudioPortURLs.follow` decides by the address that a browser resolves
+  (`code_studio_port_address.go`), never by the text of the header. Its table and
+  Chrome's `new URL` must agree. Answers have limits for headers and for the
+  attributes of a tag, and `code_studio_port_load_test.go` holds the expensive
+  pages; new rewriting needs its worst case there.
+- `code_studio_port_request.go` decides what the server learns about the user. New
+  headers of a proxy belong in `codeStudioPortRequestPrefixes`, new cookies of a
+  sign-on proxy in `codeStudioPortSignOnCookies`, response headers that act on an
+  origin or host in `codeStudioPortSharedNames`. A password passes only after the
+  server has asked this grant for one, and never next to one of a proxy.
+- New `limits`, reasons and error codes of ports need a text in the studio. Verify
   `TestCodeStudioPort*`, `TestPreviewGateway*` and, with
-  `AURAGO_RUN_BROWSER_SMOKE=1`, `TestCodeStudioPortsInABrowser`.
+  `AURAGO_RUN_BROWSER_SMOKE=1`, `TestCodeStudioPort.*Browser`.
 - New projects and clones share `code_studio_new_folder.sh` for the container and
   SSH. It prepares everything in `<folder>/.aurago-new`, which is also the claim,
   and moves it up at the end. It only creates: a folder with content is refused,

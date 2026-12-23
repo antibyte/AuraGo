@@ -287,11 +287,15 @@ func (g *codeStudioPortGrant) urls(r *http.Request, prefix, path string) codeStu
 // changeResponse adapts an answer to the page. An error refuses it.
 func (g *codeStudioPortGrant) changeResponse(ctx context.Context, r *http.Request, resp *http.Response, urls codeStudioPortURLs) error {
 	h := resp.Header
+	g.challenged(resp)
 	secureCodeStudioPortAnswer(h, g.mode) // an upgraded connection does not pass codeStudioPortWriter
 	if err := urls.redirects(resp); err != nil {
 		return err
 	}
 	if g.mode != codeStudioPortPath {
+		if g.guarded() {
+			h.Del("Www-Authenticate") // what the user types for it would not arrive
+		}
 		cookies := h.Values("Set-Cookie")
 		h.Del("Set-Cookie")
 		for _, cookie := range cookies {
@@ -354,7 +358,7 @@ func (u codeStudioPortURLs) links(h http.Header) {
 func codeStudioPortCookie(line string) (string, bool) {
 	pair, attributes, _ := strings.Cut(line, ";")
 	name, _, _ := strings.Cut(pair, "=")
-	if reservedPreviewCookie(strings.TrimSpace(name)) {
+	if reservedCodeStudioPortCookie(strings.TrimSpace(name)) {
 		return "", false
 	}
 	for attribute := range strings.SplitSeq(attributes, ";") {

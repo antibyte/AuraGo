@@ -227,6 +227,7 @@ func TestCodeStudioPortCookies(t *testing.T) {
 		"a=b; Domain=localhost; Path=/x; HttpOnly; SameSite=Strict; Max-Age=5": "a=b; Path=/x; HttpOnly; Max-Age=5; Secure; SameSite=None; Partitioned",
 		`a="x, y"; expires=Wed, 21 Oct 2099 07:28:00 GMT`:                      `a="x, y"; expires=Wed, 21 Oct 2099 07:28:00 GMT; Secure; SameSite=None; Partitioned`,
 		sessionCookieName + "=x":                                               "",
+		"authelia_session=x":                                                   "",
 		" " + previewCookieName + " =x":                                        "",
 		"AuraGo_Other=x":                                                       "",
 	} {
@@ -234,7 +235,18 @@ func TestCodeStudioPortCookies(t *testing.T) {
 			t.Errorf("%q = %q %t, want %q", in, got, ok, want)
 		}
 	}
-	h := http.Header{"Cookie": {sessionCookieName + "=s; app=1; " + previewCookieName + "=p", `odd="a b"; aurago_x=2;;c`}}
+	for name, reserved := range map[string]bool{
+		"CF_Authorization": true, "CF_AppSession": true, "authelia_session": true, "__Host-authelia_session_csrf": true, "__Host-Http-authelia_session": true,
+		"authentik_session": true, "authentik_proxy_4a5b": true, "_oauth2_proxy": true, "_oauth2_proxy_0": true, "_oauth2_proxy_csrf": true, "__Secure-oauth2_proxy": true,
+		"_forward_auth": true, "_forward_auth_csrf_4a5b": true, "VouchCookie": true, "VouchCookie_1of2": true, "VouchSession": true, "_pomerium": true, "_pomerium_csrf": true,
+		"AWSELBAuthSessionCookie-0": true, "AppServiceAuthSession": true, "GCP_IAAP_AUTH_TOKEN_4A5B": true, "mod_auth_openidc_session": true,
+		"session": false, "voucher": false, "connect.sid": false, "__Host-session": false, "auth": false, "forward": false, "csrftoken": false, "": false,
+	} {
+		if got := reservedCodeStudioPortCookie(name); got != reserved {
+			t.Errorf("cookie %q is reserved: %t", name, got)
+		}
+	}
+	h := http.Header{"Cookie": {sessionCookieName + "=s; app=1; CF_Authorization=a.b.c; " + previewCookieName + "=p", `odd="a b"; aurago_x=2;;c`}}
 	keepCodeStudioPortCookies(h)
 	if got := h.Values("Cookie"); !slices.Equal(got, []string{`app=1; odd="a b"; c`}) {
 		t.Errorf("cookies = %q", got)
@@ -269,13 +281,14 @@ func TestCodeStudioPortServerSeesNothingOfTheUser(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		cookies := sessionCookieName + "=" + env.session + "; app=1; " + previewCookieName + "=x"
+		cookies := sessionCookieName + "=" + env.session + "; app=1; _oauth2_proxy=x; " + previewCookieName + "=x"
 		if mode == codeStudioPortGateway {
 			cookies = o.headers[1] + "; " + sessionCookieName + "=" + env.session + "; app=1"
 		}
 		headers := []string{"Cookie", cookies, "Authorization", "Bearer " + aurago, "Referer", o.base + "/secret", "Origin", o.origin(),
 			"X-Aurago-Workspace", "local", "X-Internal-Token", "x", "X-Setup-Token", "x", "Cf-Access-Jwt-Assertion", "x",
 			"Tailscale-User-Login", "x", "Remote-User", "x", "X-Authentik-Jwt", "x", "X-Auth-Request-Access-Token", "x", "Proxy-Authorization", "x",
+			"X-Token-Subject", "x", "X-Vouch-User", "x", "X-Vouch-Idp-Accesstoken", "x", "X-Userinfo", "x", "X-Access-Token", "x", "X-Id-Token", "x", "X-Auth-User", "x", "Oidc_claim_sub", "x",
 			"X-Csrf-Token", "app", "Accept-Language", "de"}
 		if mode != codeStudioPortLocalhost { // which refuses what a proxy has forwarded
 			headers = append(headers, "X-Forwarded-For", "203.0.113.7", "X-Real-Ip", "203.0.113.7", "Forwarded", "for=203.0.113.7")
@@ -309,9 +322,9 @@ func TestCodeStudioPortServerSeesNothingOfTheUser(t *testing.T) {
 			}
 		}
 
-		// Credentials of the application itself pass, except for a password that the
-		// browser of path mode may have for AuraGo's own reverse proxy.
-		for value, passes := range map[string]bool{"Bearer application": true, "Basic YTpi": mode != codeStudioPortPath, "Digest x": mode != codeStudioPortPath, "Token x": true} {
+		// Credentials that the scripts of the application set pass. A password is added by
+		// the browser itself, see TestCodeStudioPortPasswords.
+		for value, passes := range map[string]bool{"Bearer application": true, "Token x": true, "Basic YTpi": false, "Digest x": false, "basic\tYTpi": false} {
 			env.get(t, o, "/", "Authorization", value, "Cookie", cookies)
 			mu.Lock()
 			if got := seen.Get("Authorization"); (got == value) != passes || (got != "" && !passes) {
@@ -319,6 +332,94 @@ func TestCodeStudioPortServerSeesNothingOfTheUser(t *testing.T) {
 			}
 			mu.Unlock()
 		}
+	})
+}
+
+// A browser that has a password for a proxy in front of AuraGo adds it to every request for
+// the same address. The server must ask for a password of its own before it gets any.
+func TestCodeStudioPortPasswords(t *testing.T) {
+	var mu sync.Mutex
+	var got string
+	server := portTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		got = r.Header.Get("Authorization")
+		mu.Unlock()
+		if challenge := r.URL.Query()["ask"]; len(challenge) > 0 {
+			w.Header()["Www-Authenticate"] = challenge
+			w.WriteHeader(http.StatusUnauthorized)
+		}
+	})
+	const basic, digest = "Basic YTpi", "Digest username=a"
+	eachPortTestMode(t, func(t *testing.T, mode string) {
+		env := newPortTestEnv(t, server)
+		hosted := mode != codeStudioPortPath
+		o := env.open(t, mode, server)
+		arrives := func(what, value string, want bool) {
+			t.Helper()
+			env.get(t, o, "/", "Authorization", value)
+			mu.Lock()
+			defer mu.Unlock()
+			if (got == value) != want || (got != "" && !want) {
+				t.Errorf("%s: %q arrived as %q", what, value, got)
+			}
+		}
+		ask := func(query string) *http.Response {
+			resp, _ := env.get(t, o, "/login?"+query, "Authorization", basic)
+			mu.Lock()
+			defer mu.Unlock()
+			if got != "" {
+				t.Errorf("%s: the server got %q with its question", query, got)
+			}
+			return resp
+		}
+		arrives("nobody has asked", basic, false)
+		ask("ask=Bearer+realm%3D%22Basic,+Basic+x%22,+basic%3D1,+charset%3D%22UTF-8%22")
+		arrives("a word in the text of another scheme", basic, false)
+		if resp := ask("ask=Bearer+x%3D1,+BASIC+realm%3D%22a%22"); (resp.Header.Get("Www-Authenticate") != "") != hosted {
+			t.Errorf("the browser hears of the question: %q", resp.Header.Get("Www-Authenticate"))
+		}
+		arrives("the server has asked", basic, hosted)
+		arrives("it asked for something else", digest, false)
+		if !hosted {
+			return
+		}
+		if mode == codeStudioPortGateway {
+			change := func(on bool) {
+				env.CfgMu.Lock()
+				defer env.CfgMu.Unlock()
+				env.Cfg.SecurityProxy.Enabled, env.Cfg.SecurityProxy.BasicAuth.Enabled = on, on
+			}
+			change(true)
+			arrives("the managed proxy has a password", basic, false)
+			if resp, _ := env.get(t, o, "/login?ask=Basic"); resp.StatusCode != http.StatusUnauthorized || resp.Header.Get("Www-Authenticate") != "" {
+				t.Errorf("the browser asks for a password that cannot arrive: %v", resp.Header)
+			}
+			change(false)
+		}
+		arrives("the managed proxy has none", basic, true)
+
+		// Another port is another server.
+		other := portTestServer(t, server.Config.Handler.ServeHTTP)
+		env.docker.set(func() {
+			env.docker.listening = append(env.docker.listening, portsTestRow("127.0.0.1", portTestPort(other), 1000, 99))
+		})
+		first := o
+		o = env.open(t, mode, other)
+		arrives("another port has asked", basic, false)
+
+		// The password came already with the request that opened the port, so it is that of
+		// a proxy that AuraGo does not know.
+		o = first
+		origin := env.origin
+		if mode == codeStudioPortGateway {
+			origin = portTestGateway
+		}
+		resp := env.send(t, http.MethodPost, fmt.Sprintf("%s/api/code-studio/ports/%d/open", origin, portTestPort(server)), nil,
+			"Origin", origin, "Cookie", sessionCookieName+"="+env.session, "Authorization", basic)
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("open = %d", resp.StatusCode)
+		}
+		arrives("a foreign proxy has a password", basic, false)
 	})
 }
 
