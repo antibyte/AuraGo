@@ -9155,7 +9155,16 @@ html[data-sandstorm="storm"][data-theme="sandstorm"] .chat-robot-mascot {
     color: var(--text-primary);
 }
 
-@media (max-aspect-ratio: 3/4) {
+/* Each picture keeps both robots inside the window in its range of formats. */
+@media (max-aspect-ratio: 8/5) {
+    [data-theme="threedee"] body {
+        background-image:
+            url('/3d/chat-threedee/v1/poster-medium.webp?v=threedee-1'),
+            linear-gradient(180deg, #0b1330 0%, #112f48 38%, #050816 100%);
+    }
+}
+
+@media (max-aspect-ratio: 11/10) {
     [data-theme="threedee"] body {
         background-image:
             url('/3d/chat-threedee/v1/poster-portrait.webp?v=threedee-1'),

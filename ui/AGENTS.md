@@ -1310,8 +1310,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   A picture drawn earlier forces the browser to finish the shaders on the spot and freezes the chat for seconds.
   A new material or pass therefore belongs into the compile step; the combat smoke test fails when a program is
   added during the fight. `data-threedee-stage="on"` on `<html>` marks the running stage.
-- Without the stage (phones, reduced motion, no WebGL) the page shows `3d/chat-threedee/v1/poster.webp` or, on
-  upright screens, `poster-portrait.webp`. `#chat-box` stays transparent so the picture is visible. Capture new stills
+- Without the stage (phones, reduced motion, no WebGL) the page shows a still from `3d/chat-threedee/v1/`:
+  `poster.webp` (wide windows), `poster-medium.webp` (up to 8:5) or `poster-portrait.webp` (up to 11:10). Both robots must
+  stay inside the window over the whole range of each picture. `#chat-box` stays transparent so the picture is visible. Capture new stills
   from the running scene after visible changes and bump the `?v=` in the CSS. ThreeDee has no theme-optics recipe:
   a second WebGL context only delayed the start.
 - ThreeDee combat uses a fixed four-light impact pool, at most 240 sprites
