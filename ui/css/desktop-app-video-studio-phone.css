@@ -1,108 +1,143 @@
-/* Video Studio: phone. Loaded last, so its rules win over the region sheets. */
-.vs-app { --vs-phone-bar: var(--vd-mat-bar, var(--vs-chrome)); }
+/* Video Studio: phone. Loaded last, so its rules win over the region sheets. Picture on top, transport, timeline, and a bar at
+   the bottom that opens the panels as sheets (video-studio-phone.js). Every press area is at least 40 px. */
+.vs-app { --vs-phone-bar: var(--vd-mat-bar, var(--vs-chrome)); touch-action: pan-x pan-y; }
 
-/* Phones: picture on top, transport, timeline, a bar at the bottom. The library is a sheet over the timeline, the inspector
-   a drawer. Every hit area is at least 40 px. */
 @container vs-app (max-width: 650px) {
-    /* The track heads still carry their buttons. */
-    .vs-timeline-panel { --vs-head-w: 118px; }
+    /* ---------------------------------------------------------------------------------------- header */
     .vs-app .vs-toolbar, .vs-app[data-mode="start"] .vs-toolbar { grid-template-columns: minmax(0, 1fr) auto; gap: 4px; padding: 0 8px 0 4px; }
-    .vs-app .vs-toolbar :is(.vs-workspaces, .vs-command, .vs-save-chip, .vs-jobs-button, .vs-project-poster) { display: none; }
+    .vs-app .vs-toolbar :is(.vs-workspaces, .vs-command, .vs-jobs-button, .vs-project-poster, .vd-email-export-button), .vs-app .vs-toolbar .vs-tb-actions .vd-email-export-button { display: none; }
+    .vs-app .vs-toolbar .vs-tb-project { gap: 0; margin-left: 0; }
     .vs-app .vs-project-button { height: 40px; padding: 0 4px 0 8px; gap: 4px; }
     .vs-app .vs-toolbar .vs-phone-back { display: flex; height: 40px; padding: 0 12px 0 4px; }
     .vs-app .vs-toolbar .vs-back { height: 40px; }
     .vs-app:not([data-mode="edit"]) .vs-toolbar .vs-menu-anchor:has(> .vs-project-button), .vs-app[data-mode="export"] .vs-toolbar .vs-export-button { display: none; }
     .vs-tb-actions { gap: 0; }
     .vs-app .vs-toolbar .vs-icon-button { width: 40px; height: 40px; }
-    .vs-app .vs-toolbar .vs-export-button { position: relative; height: 36px; margin-left: 4px; padding: 0 12px; }
-    .vs-app .vs-toolbar .vs-export-button::after { content: ""; position: absolute; inset: -3px 0; }
-    .vs-app .vs-toolbar .vs-popover { position: fixed; left: 8px; right: 8px; top: 52px; width: auto; max-width: none; }
+    /* The transparent edges above and below belong to the button. */
+    .vs-app .vs-toolbar .vs-export-button { height: 42px; margin: 0 0 0 4px; padding: 0 12px; border-block: 3px solid transparent; border-radius: calc(var(--vs-btn-radius) + 3px) / calc(var(--vs-btn-radius) + 3px); background-clip: padding-box; }
+    /* Saving is quiet here; only what went wrong shows. */
+    .vs-app .vs-toolbar .vs-save-chip { display: none; }
+    .vs-app .vs-toolbar .vs-save-chip:is([data-save-state="error"], [data-save-state="conflict"]) { display: flex; justify-content: center; width: 40px; height: 40px; padding: 0; }
+    .vs-save-chip .vs-save-word { display: none; }
+    .vs-app .vs-save-chip .vs-save-dot { width: 10px; height: 10px; border-radius: 5px; }
+    /* What the header opens hangs below it over the whole width, above the bar and the sheets. */
+    .vs-toolbar:has(.vs-popover:not([hidden])) { z-index: 32; }
+    .vs-toolbar .vs-menu-anchor { position: static; }
+    .vs-app .vs-toolbar .vs-popover { left: 8px; right: 8px; top: calc(100% + 4px); width: auto; max-width: none; }
+
+    /* ---------------------------------------------------------------------------------------- picture and transport */
     .vs-workspace { flex-direction: column; }
-    .vs-app[data-mode="edit"] .vs-monitor-bar { display: none; }
-    .vs-transport { gap: 0; padding: 0 4px; border-bottom: 1px solid var(--vs-border); }
+    .vs-app .vs-monitor-bar { grid-template-columns: minmax(0, 1fr) auto; height: 44px; padding: 0 4px 0 8px; }
+    .vs-app .vs-monitor-bar .vs-monitor-tools { grid-column: 2; }
+    .vs-app[data-mode="edit"] .vs-center:not(:has(> .vs-stage-row[data-stage="source"])) > .vs-monitor-bar { display: none; }
+    .vs-app .vs-monitor-tools .vs-drawer-button { display: none; }
+    .vs-app .vs-transport { gap: 0; padding: 0 4px; border-bottom: 1px solid var(--vs-border); }
     .vs-time-current { min-width: 64px; font-size: 17px; }
     .vs-app .vs-transport .vs-time-button { height: 40px; }
     .vs-app .vs-transport .vs-icon-button { width: 40px; height: 40px; }
-    .vs-app .vs-transport-right [data-action]:not([data-action="add-marker"], [data-action="loop"], [data-action="scopes"]) { display: none; }
+    .vs-app .vs-transport-right [data-action]:not([data-action="add-marker"], [data-action="loop"]) { display: none; }
+
+    /* ---------------------------------------------------------------------------------------- the bar */
     .vs-timeline-panel { margin-bottom: var(--vs-bar-h); }
     .vs-app .vs-split { display: none; }
-
-    .vs-phone-bar { position: absolute; z-index: 30; left: 0; right: 0; bottom: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: var(--vs-bar-h); border-top: 1px solid var(--vs-border); background: var(--vs-bar); }
-    .vs-app .vs-phone-bar button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; color: var(--vs-muted); font-size: var(--vs-fs-xs); line-height: 14px; --ring: -3px; }
-    .vs-app .vs-phone-bar button[aria-expanded="true"] { color: var(--vs-text); }
+    .vs-phone-bar { position: absolute; z-index: 30; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); height: var(--vs-bar-h); border-top: 1px solid var(--vs-border); background: var(--vs-phone-bar); }
+    .vs-app .vs-phone-bar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; color: var(--vs-muted); font-size: var(--vs-fs-xs); line-height: 14px; transition: color .12s; --ring: -3px; }
+    .vs-phone-bar button > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .vs-app .vs-phone-bar button:active:not(:disabled), .vs-app .vs-phone-bar button[aria-expanded="true"] { color: var(--vs-text); }
     .vs-app .vs-phone-bar button[aria-expanded="true"] .vs-icon { color: var(--vs-accent-ink); }
 
-    .vs-library { position: absolute; z-index: 28; left: 0; right: 0; top: calc(var(--vs-top, var(--vs-header-h)) + var(--vs-shot-h)); bottom: var(--vs-bar-h); width: auto; border-top: 1px solid var(--vs-border); animation: vs-sheet .18s var(--vs-ease); }
-    @keyframes vs-sheet { from { transform: translateY(40px); opacity: 0; } }
-    .vs-app.vs-show-inspector .vs-inspector { z-index: 48; }
-    .vs-tab-panel { padding: 8px; }
-    .vs-media-panel { padding: 0; }
-    .vs-media-tools, .vs-media-foot { display: none; }
-    .vs-preset-list { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
-    .vs-sticker-grid { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
-    .vs-timeline-toolbar { flex-wrap: wrap; padding: 4px 5px; gap: 4px; }
-    .vs-edit-tools, .vs-timeline-tools, .vs-timeline-zoom { gap: 2px; }
-    .vs-edit-tools, .vs-timeline-tools { flex-shrink: 0; }
-    .vs-timeline-zoom input { display: none; }
-    .vs-edit-tools button, .vs-timeline-tools button, .vs-timeline-zoom [data-action="zoom-fit"] { min-width: 28px; width: 28px; padding: 4px; }
-    .vs-edit-tools .vs-tool-group button { padding: 3px 4px; }
-    .vs-track-actions button { width: 22px; }
-}
-/* Phones: the media strip. The import buttons, the view switch and the folder actions share one row (labels end in an
-   ellipsis before the row overflows); grid and list scroll vertically, never sideways. The list keeps the name, the
-   duration and the column it is sorted by (a strip of 560 px or more also resolution and size), in columns aligned
-   with its header. Below 600 px the breadcrumb shows only inside a folder, on a line of its own. */
-@container vs-app (max-width: 650px) {
-    .vs-media-panel { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(0, 1fr); align-items: center; column-gap: 6px; }
-    .vs-import { grid-area: 1 / 1; display: flex; gap: 4px; min-width: 0; padding: 6px 0 6px 8px; }
-    .vs-import button { flex: 0 1 auto; min-width: 0; min-height: 30px; padding: 4px 9px; }
-    .vs-import button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-    .vs-media-bar { display: contents; }
-    .vs-breadcrumb { grid-area: 1 / 2; flex-wrap: nowrap; overflow: hidden; }
-    .vs-breadcrumb > * { flex: none; }
-    .vs-breadcrumb button { flex: 0 1 auto; min-width: 28px; }
-    .vs-media-bar-actions { grid-area: 1 / 3; gap: 2px; padding-right: 8px; }
-    .vs-media-bar-actions .vs-segmented button { display: grid; place-items: center; padding: 2px 6px; }
-    .vs-media-bar-actions .vs-segmented .vs-icon { display: block; }
-    .vs-media-bar-actions .vs-segmented span { display: none; }
-    .vs-asset-grid { grid-area: 3 / 1 / 4 / -1; align-self: stretch; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; padding: 2px 8px 8px; }
-    .vs-asset-grid .vs-asset { gap: 1px; padding-block: 2px; line-height: 1.2; }
-    .vs-asset-grid .vs-asset > .vs-asset-thumb { width: 100%; max-height: 60px; }
-    .vs-asset-grid[data-view="list"] { padding: 0 8px 8px; }
-    .vs-asset-grid[data-view="list"] > * { min-width: 0; }
-    .vs-asset-grid:not([data-sort="frame_rate"]) [data-column="frame_rate"],
-    .vs-asset-grid:not([data-sort="codec"]) [data-column="codec"],
-    .vs-asset-grid:not([data-sort="usage"]) [data-column="usage"] { display: none; }
-    .vs-asset-head, .vs-asset-row { gap: 8px; padding: 4px; }
-    .vs-asset-row .vs-asset-thumb-small, .vs-asset-grid[data-view="list"] .vs-asset.is-uploading .vs-asset-thumb { width: 32px; height: 20px; }
-    .vs-asset-grid[data-view="list"] .vs-asset.is-uploading { grid-template-columns: 32px minmax(0, 1fr) auto; }
-    .vs-folder-row { padding: 4px; }
-    .vs-folder-row .vs-folder-icon { width: 32px; }
-    @container vs-library (max-width: 559px) {
-        .vs-asset-grid:not([data-sort="resolution"]) [data-column="resolution"],
-        .vs-asset-grid:not([data-sort="size"]) [data-column="size"] { display: none; }
-        .vs-asset-head, .vs-asset-row { grid-template-columns: 32px minmax(0, 1fr) 72px 26px; }
-        .vs-asset-grid:is([data-sort="resolution"], [data-sort="frame_rate"], [data-sort="codec"], [data-sort="size"], [data-sort="usage"]) :is(.vs-asset-head, .vs-asset-row) { grid-template-columns: 32px minmax(0, 1fr) 72px 76px 26px; }
+    /* ---------------------------------------------------------------------------------------- sheets */
+    .vs-app .vs-library, .vs-app .vs-inspector, .vs-app.vs-hide-inspector .vs-inspector {
+        position: absolute; z-index: 28; left: 0; right: 0; top: calc(var(--vs-top, var(--vs-header-h)) + var(--vs-shot-h)); bottom: var(--vs-bar-h); display: none; flex-direction: column; width: auto;
+        border: 0; border-top: 1px solid var(--vs-border); clip-path: none; visibility: visible; background: var(--vs-side); transition: none; will-change: transform;
     }
-    @container vs-library (min-width: 560px) {
-        .vs-asset-head, .vs-asset-row { grid-template-columns: 32px minmax(0, 1fr) 72px 88px 72px 26px; }
-        .vs-asset-grid:is([data-sort="frame_rate"], [data-sort="codec"], [data-sort="usage"]) :is(.vs-asset-head, .vs-asset-row) { grid-template-columns: 32px minmax(0, 1fr) 72px 88px 72px 76px 26px; }
-    }
-    @container vs-library (max-width: 599px) {
-        .vs-breadcrumb { grid-area: 2 / 1 / 3 / -1; padding: 0 8px 4px; }
-        .vs-breadcrumb:has(> :only-child) { display: none; }
-    }
+    .vs-app.vs-sheet-library .vs-library, .vs-app.vs-sheet-inspector .vs-inspector { display: flex; }
+    .vs-app .vs-inspector-scrim { display: none; }
+    .vs-app.vs-app.vs-app.vs-app :is(.vs-library, .vs-inspector, .vs-more-sheet):focus-visible { outline: none; }
+    .vs-app .vs-inspector .vs-inspector-body, .vs-more-body { overscroll-behavior: contain; }
+    /* The head of the sheet and the head of the panel share one line: the title and the cross lie over it, the import button
+       stands before the cross. The line is the handle to pull the sheet down. */
+    .vs-app .vs-library .vs-sheet-head { position: absolute; z-index: 3; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: space-between; height: 48px; padding: 0 4px 0 16px; pointer-events: none; }
+    .vs-app .vs-sheet-head .vs-icon-button, .vs-app .vs-more-head .vs-icon-button { width: 40px; height: 40px; pointer-events: auto; }
+    :is(.vs-sheet-head, .vs-more-head) > strong { min-width: 0; overflow: hidden; color: var(--vs-head-color); font: 600 var(--vs-fs-xl)/24px var(--vs-head-font); letter-spacing: var(--vs-head-track); text-overflow: ellipsis; text-transform: var(--vs-head-case); white-space: nowrap; }
+    .vs-library .vs-panel-head { justify-content: flex-end; padding: 0 48px 0 16px; touch-action: none; }
+    .vs-library .vs-rail, .vs-library .vs-panel-head h2 { display: none; }
+    .vs-app .vs-library .vs-panel-search { padding: 0 12px 8px 16px; }
+    .vs-app .vs-library .vs-panel-search .vs-search { height: 40px; }
+    .vs-app .vs-library .vs-panel-scroll { padding: 4px 16px 16px; }
+    .vs-app .vs-library .vs-crumbs { padding: 0 12px; }
+    .vs-app .vs-library .vs-tiles { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+
+    .vs-app .vs-inspector > .vs-insp-head { gap: 10px; padding-right: 4px; touch-action: none; }
+    .vs-app .vs-insp-actions > .vs-icon-button { width: 40px; height: 40px; }
+
+    /* ---------------------------------------------------------------------------------------- "More" */
+    .vs-more-sheet { position: absolute; z-index: 40; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; max-height: calc(100cqh - var(--vs-top, var(--vs-header-h)) - var(--vs-shot-h) - var(--vs-transport-h)); border-top: 1px solid var(--vs-border); border-radius: 14px 14px 0 0; overflow: clip; background: var(--vs-card-flat); box-shadow: 0 -12px 40px rgba(0, 0, 0, .4); }
+    .vs-more-head { flex: none; display: flex; align-items: center; justify-content: space-between; height: 48px; padding: 0 4px 0 16px; touch-action: none; }
+    .vs-more-body { flex: 1; min-height: 0; padding-bottom: 12px; overflow: hidden auto; scrollbar-width: none; }
+    .vs-more-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 0; padding: 0 8px 8px; }
+    .vs-app .vs-more-grid button { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; min-height: 68px; padding: 12px 2px 6px; border-radius: 8px; font-size: var(--vs-fs-sm); line-height: 16px; text-align: center; }
+    .vs-more-grid span { max-width: 100%; hyphens: auto; }
+    .vs-app :is(.vs-more-grid button, button.vs-more-row):active:not(:disabled) { background: var(--vs-hover); }
+    .vs-more-body section { padding: 4px 8px; border-top: 1px solid var(--vs-border); }
+    .vs-more-body h3 { margin: 0; padding: 8px 8px 4px; color: var(--vs-muted); font: 600 var(--vs-fs-sm)/16px inherit; font-family: inherit; }
+    .vs-app .vs-more-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 8px; border-radius: 8px; }
+    .vs-more-row > span { flex: 1; min-width: 0; line-height: 18px; }
+    .vs-more-row > small { flex: none; color: var(--vs-muted); font-size: var(--vs-fs-sm); }
+    .vs-more-row > .vs-icon:first-child { color: var(--vs-muted); }
+    .vs-more-row > .vs-icon:last-child { visibility: hidden; color: var(--vs-accent-ink); }
+    .vs-more-row[aria-checked="true"] > .vs-icon:last-child { visibility: visible; }
+    .vs-app .vs-more-row > select { flex: 0 1 auto; width: auto; min-width: 0; max-width: 46%; height: 40px; }
+    .vs-app .vs-more-row > .vs-segmented { flex: none; height: 40px; }
+    .vs-app .vs-more-row > .vs-segmented button { height: 40px; padding: 0 14px; }
+
+    /* ---------------------------------------------------------------------------------------- menus: the picture stays in sight */
+    .vs-app .vs-layer > .vs-context-menu { max-height: calc(100cqh - var(--vs-top, var(--vs-header-h)) - 56px); }
+
+    /* ---------------------------------------------------------------------------------------- the keyboard is open: the field keeps the room */
+    .vs-app.vs-phone-typing .vs-phone-bar { display: none; }
+    .vs-app.vs-phone-typing > * { --vs-bar-h: 0px; }
+    .vs-app.vs-phone-typing.vs-sheet-inspector :is(.vs-insp-head, .vs-insp-tabs) { display: none; }
+
+    /* ---------------------------------------------------------------------------------------- colour */
+    .vs-app[data-mode="colour"] .vs-workspace { flex: none; }
+    .vs-app[data-mode="colour"] .vs-center { flex: none; container: none; }
+    .vs-app[data-mode="colour"] .vs-stage-row { flex: none; height: var(--vs-shot-h); }
+    .vs-monitor-lead > small { display: none; }
+    .vs-app .vs-film-name { display: none; }
+    .vs-app .vs-looks { order: 1; width: auto; border: 0; border-top: 1px solid var(--vs-border); }
+    .vs-looks > :is(.vs-panel-head, .vs-look-amount), .vs-looks .vs-group-title { display: none; }
+    .vs-app .vs-looks > .vs-panel-scroll { display: flex; gap: 8px; padding: 8px 12px 4px; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+    .vs-app .vs-looks .vs-look-grid { flex: none; display: flex; gap: 8px; padding: 3px 0; }
+    .vs-app .vs-looks .vs-look-tile { flex: none; width: 88px; }
+    .vs-app .vs-deck { --vs-wheel: min(124px, calc((100cqw - 48px) / 3)); flex: 1; height: auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
+    .vs-app .vs-deck-grid { display: block; height: auto; overflow: visible; }
+    .vs-app .vs-deck-wheels { justify-content: space-between; gap: 8px; padding: 0 16px 8px; }
+    .vs-app .vs-grade-wheel { width: var(--vs-wheel); }
+    .vs-grade-wheel > header > small { display: none; }
+    .vs-grade-wheel > header > strong { flex: 1; }
+    .vs-app .vs-dial-row { grid-template-columns: minmax(0, 1fr) 44px; height: 40px; }
+    .vs-dial { height: 40px; }
+    .vs-dial > canvas { height: 28px; }
+    .vs-app :is(.vs-deck-tone, .vs-deck-stack) { border: 0; border-top: 1px solid var(--vs-border); }
+    .vs-app .vs-deck-tone .vs-kf-line { height: 40px; }
+    .vs-app .vs-deck-body { overflow: visible; }
 }
-@container vs-app (width <= 650px) and (height < 770px) {
-    .vs-import { padding-block: 4px; }
-    .vs-asset-grid:not([data-view="list"]) { grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 4px; }
-    .vs-asset-grid .vs-asset-meta { display: none; }
-}
-@container vs-app (max-width: 420px) {
-    .vs-track-name { display: none; }
-    .vs-track-label { gap: 3px; padding: 0 3px 0 6px; }
-}
-@container vs-app (max-width: 365px) {
-    .vs-format select { max-width: 72px; }
-    .vs-edit-tools button, .vs-timeline-tools button, .vs-timeline-zoom [data-action="zoom-fit"] { min-width: 25px; width: 25px; }
+
+/* ------------------------------------------------------------------------------------------------ fingers on the timeline, every width */
+.vs-timeline-scroll { touch-action: pan-x pan-y; }
+.vs-clip.is-selected > .vs-trim, [data-timeline][data-tool="trim"] .vs-clip { touch-action: none; }
+.vs-app :is(.vs-timeline-panel, .vs-library, .vs-phone-bar) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.vs-app :is(.vs-timeline-panel, .vs-library) :is(input, textarea) { -webkit-user-select: text; user-select: text; }
+@media (pointer: coarse) {
+    /* The chosen clip shows what a finger can pull: a white bar at each end, whose press area reaches 40 px, mostly outside. */
+    .vs-clip.is-selected { z-index: 3; }
+    .vs-app .vs-clip.is-selected > .vs-trim { width: 40px; background: none; box-shadow: none; }
+    .vs-clip.is-selected > .vs-trim-start { left: -26px; }
+    .vs-clip.is-selected > .vs-trim-end { right: -26px; }
+    .vs-clip.is-selected > .vs-trim::before { content: ""; position: absolute; top: 0; bottom: 0; width: 12px; background: linear-gradient(#3a3d44, #3a3d44) center / 2px 14px no-repeat #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .4); pointer-events: none; }
+    .vs-clip.is-selected > .vs-trim-start::before { left: 14px; border-radius: 5px 0 0 5px; }
+    .vs-clip.is-selected > .vs-trim-end::before { right: 14px; border-radius: 0 5px 5px 0; }
+    /* Fades and volume have their sliders in the sound tab; on the clip they would catch the finger that scrolls. */
+    .vs-app .vs-clip :is(.vs-fade-grip, .vs-volume-hit) { display: none; }
 }
