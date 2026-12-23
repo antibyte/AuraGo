@@ -152,6 +152,18 @@ export function createNature({ renderer, scene, resourceURL, quality = 'high', r
     light?.setPhase(look);
   }
 
+  // An instant choice is on screen with the next frame, the painted sky included; a choice that changes nothing
+  // visible repaints nothing. Any other choice glides.
+  let snap = false;
+  const picture = () => JSON.stringify(look, (_, v) => (typeof v === 'number' ? Math.round(v * 1000) : v));
+  function choose(choice, options) {
+    const before = picture();
+    timeline.set(choice, options);
+    if (!options?.instant || picture() === before) return;
+    snap = true;
+    relight();
+  }
+
   const compile = roots => compileObjects(renderer, scene, roots, { samples: parts.post.stats().samples });
 
   function show(p) {
@@ -230,8 +242,8 @@ export function createNature({ renderer, scene, resourceURL, quality = 'high', r
     setFloor(fn) { floor = fn; parts?.rain.setFloor(fn); },
     setIndoor(value) { indoor = !!value; },
     phase: () => ({ time: timeline.mode, weather: timeline.weather, look }),
-    setPhase(mode, options) { timeline.set({ time: mode }, options); },
-    setWeather(value, options) { timeline.set({ weather: value }, options); },
+    setPhase(mode, options) { choose({ time: mode }, options); },
+    setWeather(value, options) { choose({ weather: value }, options); },
     /* Gardens and running water. list: plants of the city in world space; grassField(terrain) may widen the meadow
        onto the city's lawns; fountains: in createWater's form. */
     async plant({ list = [], grassField = null, fountains = [] } = {}) {
@@ -261,7 +273,7 @@ export function createNature({ renderer, scene, resourceURL, quality = 'high', r
     update(dt, elapsed, viewCamera) {
       if (!parts || disposed) return;
       elapsedNow = reduced ? elapsedNow : elapsed;
-      if (timeline.step(dt)) { apply(parts); relight(); }
+      if (timeline.step(dt)) { apply(parts, snap); snap = false; relight(); }
       lastCamera.copy(viewCamera, false);
       windAt(elapsedNow, timeline.weather, wind);
       const speed = 2 + wind.strength * 7;

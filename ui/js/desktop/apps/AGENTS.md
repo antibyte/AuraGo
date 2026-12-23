@@ -6264,7 +6264,10 @@ registration lives in `internal/desktop/types.go`.
   - `sysworld-hud-views.js` (`NS.views`): rendered pictures, their camera data and the projection of the plan.
   - `sysworld-hud-pins.js` (`NS.createPins`): district pins; panel rectangles come from a ResizeObserver.
   - `sysworld-hud-overlays.js` (`NS.createOverlays`): telescope, hover read-out, tour card, messages and the photo bar.
-  - `sysworld-hud-quiet.js` (`NS.createQuiet`, `NS.createPlaces`): quiet mode and the large place names.
+  - `sysworld-hud-quiet.js` (`NS.createQuiet`, `NS.createPlaces`): quiet mode and the large place names. The opening
+    shot starts quiet (in orbit mode, unless quiet mode is off or the interface has focus or an open panel): the HUD
+    applies it while the arrival screen still covers the interface, and `arrival(false)` or any input brings it back.
+    Only the first `ready()` does this.
   - `sysworld-hud-arrival.js` (`NS.createArrival`): the arrival and failure screen with loading progress.
 - Scene and tiers (`sysworld-scene.js`, `createCity`):
   - Planting (`plant()`) starts when the city stands and runs beside the residents. `onReady` fires once the city is
@@ -6281,7 +6284,8 @@ registration lives in `internal/desktop/types.go`.
   - `levelView` eases the pitch to level (`easePitch`, `PITCH_TAU` 1.5 s) unless the user steered within
     `STEER_HOLD` (0.8 s). Entering a lobby levels it at once.
 - Look (`sysworld-phases.js`, `export const PHASES`): the table of day, evening and night.
-  `sysworld-nature-time.js` maps the clock or a fixed phase and the weather to one look.
+  `sysworld-nature-time.js` maps the clock or a fixed phase and the weather to one look. A change glides;
+  `setEnvironment` before the first drawn frame applies at once, the painted sky included.
 - Views and shots: `sysworld-view.js` (`createViewRig`): the rendered camera carries the mapped pose of the plan
   camera. `sysworld-shots.js` holds the home view, the intro flight (`INTRO`) and the tour (`TOUR`).
 - Island mapping (`sysworld-land.js`, JS and GLSL twin of `assets/system-world/island/land.py`): plan space is the

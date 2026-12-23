@@ -36,7 +36,12 @@
             mode(value) { if (mode !== value) { mode = value; if (value === 'map') arrival = false; set(false); arm(); } },
             flying(on) { if (flying !== on) { flying = on; set(false); arm(); } },
             scoping(on) { if (scoping !== on) { scoping = on; set(false); arm(); } },
-            arrival(on) { arrival = !!on; set(false); arm(); },
+            // The opening shot starts quiet: the interface stays back until the shot ends or the visitor does something.
+            arrival(on) {
+                arrival = !!on && mode === 'orbit';
+                clearTimeout(timer);
+                if (arrival && enabled && !busy()) set(true); else { set(false); arm(); }
+            },
             wake,
             dispose() { disposed = true; clearTimeout(timer); for (const type of events) root.removeEventListener(type, wake, { capture: true }); root.classList.remove('sw-quiet'); },
         };

@@ -666,10 +666,11 @@ export async function createCity(host, options) {
     districts, canvas, update, focus(id) { cancelTour(); focus(id); }, setMode, setQuality, setData, dispose,
     interact(){experience.interact();},socialAction:experience.socialAction,
     visit(id){setMode('street');experience.visit(id);settleCamera();},enter(id){setMode('street');experience.destination(id);settleCamera();},
-    // {time: 'local'|'day'|'evening'|'night', weather: 'clear'|'rain'|'fog'}; the look glides there.
-    setEnvironment(value){nature.setPhase(value.time);nature.setWeather(value.weather);environment=null;},
+    // {time: 'local'|'day'|'evening'|'night', weather: 'clear'|'rain'|'fog'}; the look glides there. Before the first
+    // drawn frame it applies at once: the stored choice is what the visitor sees first.
+    setEnvironment(value){const options={instant:frames===0};nature.setPhase(value.time,options);nature.setWeather(value.weather,options);environment=null;},
     setVisible(value) { visible = value; if(!value) { simulate(0);experience.suspend();life?.update(0,false);keys.clear(); down = null; if(document.pointerLockElement===canvas) document.exitPointerLock(); } },
-    setReducedMotion(value) { reduced = value; nature.setReduced(!!value); hologram.setReducedMotion(!!value);if(value){flight=null;dolly=null;hop.vy=0;experience.endRide();experience.society.suspend();} if(value && mode === 'tour') setMode('orbit'); },
+    setReducedMotion(value) { reduced = value; nature.setReduced(!!value); hologram.setReducedMotion(!!value);if(value){if(flight?.curve)options.onArrival?.(false);flight=null;dolly=null;hop.vy=0;experience.endRide();experience.society.suspend();} if(value && mode === 'tour') setMode('orbit'); },
     setHologram(texts, source) { hologram.setTexts(texts, source); experience.setMemory(texts); },
     setWorld(snapshot,replay) { experience.setWorld(snapshot,replay); },
     moveKey(key, pressed) { if(pressed) keys.add(key); else keys.delete(key); },

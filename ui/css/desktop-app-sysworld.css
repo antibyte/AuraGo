@@ -370,7 +370,7 @@
     position: absolute; inset: 0; z-index: 20; overflow: hidden; container-type: size; pointer-events: auto; color: #fff; background: linear-gradient(180deg, var(--sky-a), var(--sky-b) 28%, var(--sky-c) 48%, var(--sea-a) 53%, var(--sea-b)); transition: opacity 1200ms var(--sw-ease); }
 .sw-arrival[data-time="evening"] { --sky-a: #c39ec8; --sky-b: #f1c3b6; --sky-c: #eec795; --sea-a: #e6cdb2; --sea-b: #4f94a8; --shade: .38; }
 .sw-arrival[data-time="night"] { --sky-a: #1f3259; --sky-b: #2a4069; --sky-c: #314766; --sea-a: #2d4a62; --sea-b: #0e2c47; --shade: .12; }
-.sysworld.sw-arriving :is(.sw-top, .sw-stats, .sw-compass, .sw-rail, .sw-info, .sw-bottom, .sw-pop, .sw-world, .sw-labels, .sw-interaction, .sw-street-help, .sw-tour, .sw-place, .sw-map) { visibility: hidden; }
+.sysworld.sw-arriving :is(.sw-top, .sw-stats, .sw-compass, .sw-rail, .sw-info, .sw-bottom, .sw-pop, .sw-world, .sw-labels, .sw-interaction, .sw-street-help, .sw-tour, .sw-place, .sw-map) { visibility: hidden; transition: none; }
 .sw-arrival.sw-done { opacity: 0; pointer-events: none; }
 /* Sized by height and centred, like the camera of the opening flight: a fixed vertical field of view. */
 .sw-arrival-view { position: absolute; top: 0; left: 50%; translate: -50% 0; height: 100%; aspect-ratio: 8 / 3; animation: sw-settle 20s cubic-bezier(.15, .6, .35, 1) both; }
