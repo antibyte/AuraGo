@@ -191,7 +191,7 @@
         if (P.updateMaskBox) P.updateMaskBox(s);
         // The place of a clip in the picture is changed in the edit workspace only. While the film plays the picture stands alone.
         const playing = !!s.preview && typeof s.preview.isPlaying === 'function' && s.preview.isPlaying();
-        const found = s.project && !playing && (!s.workspace || s.workspace === 'edit') && !s.q('.vs-no-project') && !s.cropMode && !s.maskMode ? transformTarget(s) : null;
+        const found = s.project && !playing && (!s.workspace || s.workspace === 'edit') && !s.cropMode && !s.maskMode ? transformTarget(s) : null;
         box.hidden = !found;
         if (!found) return;
         // The box at the playhead, keyframes included.
@@ -514,7 +514,7 @@
     function updateCropBox(s) {
         const el = s.q('[data-crop-box]');
         if (!el) return;
-        const found = s.cropMode && s.project && !s.q('.vs-no-project') ? cropTarget(s) : null;
+        const found = s.cropMode && s.project ? cropTarget(s) : null;
         if (s.cropMode && (!found || found.clip.id !== s.cropMode.clipId)) {
             // The clip left the stage (another selection, the playhead outside it, a lock, the source monitor): the mode
             // ends and keyboard focus stays in the editor.
@@ -531,7 +531,7 @@
     }
     function setCropMode(s, on, options) {
         const found = on ? cropTarget(s) : null;
-        if (on && !found) { showNotice(s, 'cropModeOutside', 'Move the playhead into the selected clip to crop in the preview.', false); return false; }
+        if (on && !found) { showNotice(s, 'cropModeOutside', 'Move the playhead into the selected clip to crop it in the picture.', false); return false; }
         // Crop mode and mask mode (video-studio-mask.js, 2d) exclude each other.
         if (found && s.maskMode && P.setMaskMode) P.setMaskMode(s, false);
         // The narrow inspector drawer makes the preview inert; it closes so the crop can take focus.
@@ -573,7 +573,7 @@
         if (!mat || !anchor || s.q('[data-crop-box]')) return;
         const label = (key, fallback) => esc(s, tr(s, key, fallback)), signal = s.abort.signal;
         const handles = CROP_HANDLES.map(([id, key, fallback]) => `<button type="button" class="vs-crop-handle" data-crop-handle="${id}" aria-label="${label(key, fallback)}" title="${label(key, fallback)}"></button>`).join('');
-        anchor.insertAdjacentHTML('afterend', `<div class="vs-crop-box" data-crop-box role="group" aria-label="${label('cropMode', 'Crop in the preview')}" hidden><div class="vs-crop-source" data-crop-source aria-hidden="true"></div><div class="vs-crop-rect" data-crop-rect tabindex="0" aria-description="${label('cropBoxHint', 'Drag an edge or a corner to crop, or drag inside to move the crop. The arrow keys move the crop, or the focused edge (Shift: ten times as far). Enter or Esc finishes.')}">${handles}</div></div>`);
+        anchor.insertAdjacentHTML('afterend', `<div class="vs-crop-box" data-crop-box role="group" aria-label="${label('cropMode', 'Crop in the picture')}" hidden><div class="vs-crop-source" data-crop-source aria-hidden="true"></div><div class="vs-crop-rect" data-crop-rect tabindex="0" aria-description="${label('cropBoxHint', 'Drag an edge or a corner to crop, or drag inside to move the crop. The arrow keys move the crop, or the focused edge (Shift: ten times as far). Enter or Esc finishes.')}">${handles}</div></div>`);
         const el = s.q('[data-crop-box]'), rect = el.querySelector('[data-crop-rect]');
         rect.addEventListener('pointerdown', event => {
             const found = s.cropMode ? cropTarget(s) : null;

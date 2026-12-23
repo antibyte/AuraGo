@@ -168,6 +168,7 @@
     .vs-app .vs-new-card[data-new-plan] { grid-column: 1 / 3; display: grid; grid-template-columns: 40px 1fr; align-items: center; column-gap: 12px; padding: 10px 14px; }
     .vs-new-card[data-new-plan] .vs-new-pic { grid-row: 1 / 3; height: 40px; margin: 0; }
     .vs-new-card[data-new-plan] > span:last-child { display: block; }
+    .vs-new-card > span:last-child { white-space: normal; }
     .vs-first { padding-bottom: 24px; }
     .vs-app .vs-first .vs-primary { height: 44px; }
     .vs-start-bar { flex-wrap: wrap; gap: 0; margin-bottom: 12px; }

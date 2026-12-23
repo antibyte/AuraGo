@@ -91,8 +91,14 @@ effect, transition and sticker is in the list too.
 
 **Edit workspace.** The library is on the left, the viewer in the middle, the inspector (the settings of the selected
 clip) on the right and the timeline below. Drag the borders between them to change their size; double-click a border for
-the standard size. Tabs at the window's edges close and reopen the library and the inspector. In narrow windows and on
-phones the same functions are arranged differently, and some panels open only on demand.
+the standard size. Tabs at the window's edges close and reopen the library and the inspector. In narrow windows the
+inspector opens above the timeline when you select a clip.
+
+**On a phone.** The picture stays at the top. The bar at the bottom opens **Media**, **Titles**, **Effects** and **Clip**
+as sheets; **More** holds everything else, for example stickers, transitions, the plan, color and the settings. Pull a
+sheet down to close it. In the timeline, swipe to scroll, tap a clip to select it and drag its white ends to trim it. Hold
+a clip for its menu, or hold and move to carry it to another place. Two fingers zoom. Turned on its side, the phone shows
+the picture on the left and the timeline on the right.
 
 The library has the tabs **Media**, **Titles**, **Stickers**, **Effects**, **Transitions** and, when the server can
 generate clips or read text aloud, **AI**.

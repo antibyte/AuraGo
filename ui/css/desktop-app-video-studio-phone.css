@@ -257,6 +257,11 @@
        the clip (edgeAt in video-studio-phone.js). */
     .vs-app .vs-clip.is-selected .vs-trim { z-index: 6; width: 12px; background: linear-gradient(#3a3d44, #3a3d44) center / 2px 14px no-repeat #fff; opacity: 1; pointer-events: none; }
     .vs-app .vs-clip.is-selected .vs-clip-name { padding-left: 16px; }
+    /* On a short clip the name keeps its room: marks that no longer fit wrap out of sight, the diamond goes last. */
+    .vs-app .vs-clip.is-selected:not(.is-narrow, .is-still, .vs-clip-text, .vs-clip-audio) .vs-clip-title { min-width: 58px; }
+    .vs-app .vs-clip.is-selected:not(.is-still, .vs-clip-text, .vs-clip-audio) .vs-clip-badges { flex: 0 1 auto; flex-flow: row-reverse wrap; justify-content: flex-start; min-width: 0; height: 17px; padding-right: 13px; overflow: hidden; }
+    .vs-app .vs-clip.is-selected:not(.is-still, .vs-clip-text, .vs-clip-audio) .vs-clip-badges > * { height: 17px; }
+    .vs-app .vs-clip.is-selected:not(.is-still, .vs-clip-text, .vs-clip-audio) .vs-clip-rows { order: -1; margin-right: 0; }
     /* Fades and volume have their sliders in the sound tab; on the clip they would catch the finger that scrolls. */
     .vs-app .vs-clip :is(.vs-fade-grip, .vs-volume-hit) { display: none; }
 }

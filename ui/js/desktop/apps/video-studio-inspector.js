@@ -181,10 +181,10 @@
         const summary = [isText ? '' : size + ' %', rotation ? rotation + '°' : '', opacity === 100 ? '' : opacityName + ' ' + opacity + ' %'].filter(Boolean).join(', ');
         return section(v, { id: 'position', itab: 'picture', title: v.tr('sectionPosition', 'Position and size'), summary }, `<div class="vs-pad-row"><div class="vs-position-grid" role="group" aria-label="${v.esc(v.tr('position', 'Position'))}">${pad}</div><div class="vs-pad-values">${axes}</div></div>${rows}${fit}`);
     }
-    // Crop in the preview (2c): toggles the stage's crop overlay (P.setCropMode). It needs the playhead in the clip.
+    // Crop in the picture (2c): toggles the stage's crop overlay (P.setCropMode). It needs the playhead in the clip.
     function cropModeButton(v) {
         const outside = !!v.keyframes && !v.keyframes.inside;
-        const title = outside ? v.tr('cropModeOutside', 'Move the playhead into the selected clip to crop in the preview.') : v.tr('cropMode', 'Crop in the preview');
+        const title = outside ? v.tr('cropModeOutside', 'Move the playhead into the selected clip to crop it in the picture.') : v.tr('cropMode', 'Crop in the picture');
         return `<button type="button" class="vs-chip-button vs-crop-mode" data-action="crop-mode" aria-pressed="${!!v.cropMode}" title="${v.esc(title)}"${outside ? ' disabled' : ''}>${v.icon('crop', 18)}<span>${v.esc(v.tr('cropInPicture', 'Crop in the picture'))}</span></button>`;
     }
     // Crop and flip (spec §5.3, §8.1): percent of the source picture. The edits run in video-studio-inspector-effects.js.
@@ -204,7 +204,7 @@
     // Blend mode and mask (2d; spec §5.3, §8.1; plan index §4.22). Titles and stickers take both.
     // - A mode the server's FFmpeg cannot export is disabled with a title, except the clip's own mode, which still shows.
     // - blendJoins: during a transition between clips of different modes, the overlap composites Normal; a hint says so.
-    // - Edit mask in the preview (P.setMaskMode, video-studio-mask.js) needs the playhead inside the clip.
+    // - Edit mask in the picture (P.setMaskMode, video-studio-mask.js) needs the playhead inside the clip.
     // - MASK_FIELDS: [path suffix, label key, field min, field max, factor from the stored value to the field].
     const MASK_FIELDS = Object.freeze([['x', 'mask_x', -100, 100, 100], ['y', 'mask_y', -100, 100, 100], ['w', 'mask_w', 1, 200, 100], ['h', 'mask_h', 1, 200, 100], ['rotation', 'mask_rotation', -360, 360, 1], ['feather', 'mask_feather', 0, 50, 100]]);
     const MASK_ROWS = { x: ['box_x', 'X', ' %'], y: ['box_y', 'Y', ' %'], w: ['width', 'Width', ' %'], h: ['height', 'Height', ' %'], rotation: ['rotation', 'Rotation', '°'], feather: ['mask_feather', 'Feather', ' %'] };
@@ -216,8 +216,8 @@
         return index >= 0 && (joined(ordered[index], ordered[index + 1]) || joined(ordered[index - 1], ordered[index]));
     }
     function maskModeButton(v, clip) {
-        const kf = v.keyframes, outside = !!kf && !kf.inside, name = v.tr('maskMode', 'Edit mask in the preview');
-        const title = outside && clip.mask ? v.tr('maskModeOutside', 'Move the playhead into the selected clip to edit its mask in the preview.') : name;
+        const kf = v.keyframes, outside = !!kf && !kf.inside, name = v.tr('maskMode', 'Edit mask in the picture');
+        const title = outside && clip.mask ? v.tr('maskModeOutside', 'Move the playhead into the selected clip to edit its mask in the picture.') : name;
         return `<button type="button" class="vs-chip-button vs-mask-mode" data-action="mask-mode" aria-pressed="${!!v.maskMode && !!clip.mask}" title="${v.esc(title)}"${!clip.mask || outside ? ' disabled' : ''}>${v.icon('mask', 18)}<span>${v.esc(v.tr('maskInPicture', 'Edit in the picture'))}</span></button>`;
     }
     function blendSection(v, clip, track) {

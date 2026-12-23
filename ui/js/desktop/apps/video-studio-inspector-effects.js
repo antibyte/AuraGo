@@ -254,7 +254,6 @@
     // The stack index of the entry addEntry has just added.
     function addedIndex(clip, effectId) { return effectId === 'chroma_key' ? 0 : Math.max(0, ((clip && clip.effects) || []).length - 1); }
     // Adds a registry effect to a clip in one undo step: the "+ Effect" menu, and plan 2c Task 17's library (look items
-    // pass params {lut}). When the clip is the selected one, the new entry's header takes focus.
     // pass params {lut}). When the clip is the selected one, the new entry opens and its header takes focus.
     function addEffect(s, clipId, effectId, params) {
         if (!s.project || s.readonly) return false;
@@ -960,7 +959,7 @@
             input.title = frozen ? outside : '';
             if (input !== active || !keepsValue(s, input)) input.value = String(Math.round(Number(c.value) * 1e8) / 1e6);
         });
-        // The mask fields (2d) follow the playhead like the crop fields; Edit mask in the preview needs the playhead inside.
+        // The mask fields (2d) follow the playhead like the crop fields; Edit mask in the picture needs the playhead inside.
         host.querySelectorAll('[data-mask-field]').forEach(input => {
             const spec = I().MASK_FIELDS.find(item => item[0] === input.dataset.maskField), c = spec ? view.controls['mask.' + spec[0]] : null;
             if (!c) return;
@@ -972,7 +971,7 @@
         const maskMode = host.querySelector('[data-action="mask-mode"]');
         if (maskMode) {
             maskMode.disabled = view.locked || !view.inside || !clip.mask;
-            maskMode.title = !view.inside && clip.mask ? P.tr(s, 'maskModeOutside', 'Move the playhead into the selected clip to edit its mask in the preview.') : P.tr(s, 'maskMode', 'Edit mask in the preview');
+            maskMode.title = !view.inside && clip.mask ? P.tr(s, 'maskModeOutside', 'Move the playhead into the selected clip to edit its mask in the picture.') : P.tr(s, 'maskMode', 'Edit mask in the picture');
         }
         // Animated wheels follow the playhead too, and freeze outside the clip.
         if (window.VideoStudioColorWheel) host.querySelectorAll('[data-fx-entry] [data-wheel]').forEach(el => {

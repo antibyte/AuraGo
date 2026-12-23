@@ -181,7 +181,7 @@
         const found = visualSelection(s);
         if (!found) return false;
         const clip = found.clip, frame = s.frame, paths = animatedPaths(clip);
-        if (!paths.length) { showNotice(s, 'keyframeNeedsParam', 'Turn on the stopwatch of a value first to set keyframes.', false); return false; }
+        if (!paths.length) { showNotice(s, 'keyframeNeedsParam', 'First set a keyframe on a value: click the empty diamond next to it.', false); return false; }
         if (!inside(clip, frame)) { showNotice(s, 'keyframeOutside', 'Move the playhead into the clip to set keyframes.', false); return false; }
         const allOn = paths.every(path => K().atPlayhead(clip, path, frame));
         return P.applyEdit(s, 'keyframe', project => {

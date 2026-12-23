@@ -69,8 +69,13 @@ Ein Arbeitsbereich ordnet das Fenster für eine bestimmte Arbeit an:
 - **Farbe** ist für die Farbkorrektur da.
 - **Exportieren** macht aus dem Projekt eine Datei.
 
-Ziehe an den Rändern zwischen den Bereichen, um ihre Größe zu ändern. In schmalen Fenstern und auf dem Handy sind dieselben
-Funktionen anders angeordnet, und manche Bereiche öffnen sich erst bei Bedarf.
+Ziehe an den Rändern zwischen den Bereichen, um ihre Größe zu ändern.
+
+**Auf dem Handy** bleibt das Bild oben. Die Leiste unten öffnet **Medien**, **Titel**, **Effekte** und **Clip**; unter
+**Mehr** findest du alles Übrige, zum Beispiel Sticker, Übergänge, den Plan, die Farbe und die Einstellungen. Ziehe einen
+geöffneten Bereich nach unten, um ihn zu schließen. In der Zeitleiste gilt: Wischen verschiebt die Ansicht, Tippen wählt
+einen Clip aus, und an seinen weißen Enden kürzt du ihn. Halte einen Clip gedrückt, um sein Menü zu öffnen, oder halte und
+bewege ihn, um ihn zu verschieben. Mit zwei Fingern zoomst du.
 
 **Du findest etwas nicht?** Drücke `Strg+K` oder klicke auf **Befehl suchen** und tippe, was du tun willst. Die Liste
 führt den Befehl aus, zeigt sein Tastenkürzel und sagt, warum etwas gerade nicht geht. Sie findet auch Clips und

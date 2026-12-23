@@ -191,7 +191,7 @@
     function updateMaskBox(s) {
         const el = s.q('[data-mask-box]');
         if (!el) return;
-        const found = s.maskMode && s.project && !s.q('.vs-no-project') ? maskTarget(s) : null;
+        const found = s.maskMode && s.project ? maskTarget(s) : null;
         if (s.maskMode && (!found || found.clip.id !== s.maskMode.clipId)) {
             // The clip left the stage (another selection, the playhead outside it, a lock, a removed mask, the source
             // monitor): the mode ends and keyboard focus stays in the editor.
@@ -207,7 +207,7 @@
     }
     function setMaskMode(s, on, options) {
         const found = on ? maskTarget(s) : null;
-        if (on && !found) { P.showNotice(s, 'maskModeOutside', 'Move the playhead into the selected clip to edit its mask in the preview.', false); return false; }
+        if (on && !found) { P.showNotice(s, 'maskModeOutside', 'Move the playhead into the selected clip to edit its mask in the picture.', false); return false; }
         // Crop mode and mask mode exclude each other.
         if (found && s.cropMode && P.setCropMode) P.setCropMode(s, false);
         // The narrow inspector drawer makes the preview inert; it closes so the mask can take focus.
@@ -251,7 +251,7 @@
         if (!mat || !anchor || s.q('[data-mask-box]')) return;
         const label = (key, fallback) => esc(s, tr(s, key, fallback)), signal = s.abort.signal;
         const handles = MASK_HANDLES.map(([id, key, fallback]) => `<button type="button" class="${SIZE_HANDLES.has(id) ? 'vs-mask-handle' : 'vs-mask-knob'}" data-mask-handle="${id}" aria-label="${label(key, fallback)}" title="${label(key, fallback)}"></button>`).join('');
-        anchor.insertAdjacentHTML('afterend', `<div class="vs-mask-box" data-mask-box role="group" aria-label="${label('maskMode', 'Edit mask in the preview')}" hidden><div class="vs-mask-shape" data-mask-shape="rect" tabindex="0" aria-description="${label('maskBoxHint', HINT_TEXT)}"><i class="vs-mask-edge" aria-hidden="true"></i><i class="vs-mask-soft" data-mask-soft aria-hidden="true" hidden></i>${handles}</div></div>`);
+        anchor.insertAdjacentHTML('afterend', `<div class="vs-mask-box" data-mask-box role="group" aria-label="${label('maskMode', 'Edit mask in the picture')}" hidden><div class="vs-mask-shape" data-mask-shape="rect" tabindex="0" aria-description="${label('maskBoxHint', HINT_TEXT)}"><i class="vs-mask-edge" aria-hidden="true"></i><i class="vs-mask-soft" data-mask-soft aria-hidden="true" hidden></i>${handles}</div></div>`);
         const el = s.q('[data-mask-box]'), shape = el.querySelector('[data-mask-shape]');
         shape.addEventListener('pointerdown', event => {
             const found = s.maskMode ? maskTarget(s) : null;

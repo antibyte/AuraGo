@@ -67,8 +67,12 @@ an arrangement of the window for one kind of work:
 - **Color** is for correcting the color.
 - **Export** turns the project into a file.
 
-Drag the borders between the panels to change their size. In narrow windows and on phones the same functions are arranged
-differently, and some panels open only on demand.
+Drag the borders between the panels to change their size.
+
+**On a phone** the picture stays at the top. The bar at the bottom opens **Media**, **Titles**, **Effects** and **Clip**;
+**More** holds everything else, for example stickers, transitions, the plan, color and the settings. Pull an open panel
+down to close it. In the timeline, swipe to scroll, tap a clip to select it, and drag its white ends to trim it. Hold a
+clip to open its menu, or hold and move it to carry it to another place. Two fingers zoom.
 
 **Can't find something?** Press `Ctrl+K` or click **Search commands** and type what you want to do. The list runs the
 command, shows its shortcut and says why something is not possible at the moment. It also finds clips and markers. `?`

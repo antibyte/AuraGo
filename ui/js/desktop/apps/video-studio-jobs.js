@@ -523,7 +523,7 @@
         return host;
     }
     // The renderer's length (EnabledDuration in Go): the end of the last enabled clip. Disabled clips do not count. The
-    // export dialog and the range check (video-studio-rangerender.js) share it.
+    // export form and the range check (video-studio-rangerender.js) share it.
     function enabledEnd(project) {
         let end = 0;
         ((project && project.tracks) || []).forEach(track => (track.clips || []).forEach(clip => { if (!clip.disabled && clip.start >= 0 && clip.duration > 0) end = Math.max(end, clip.start + clip.duration); }));

@@ -4504,22 +4504,26 @@ buttons and menu popovers remain excluded from those gestures.
 - Library and inspector toggles work in read-only mode too. Above 920 px their state is kept per viewer in `s.view`;
   narrower it belongs to the window. Closing a panel must preserve its contents. At 920 px or less the inspector opens as
   a keyboard-dismissable drawer above the timeline.
-  At 650 px or less the library sits under the monitor, starts closed below 720 px height in edit mode and
-  shares the strip with scopes. Width queries on `vs-library` choose the columns of the list, which never scrolls
+  Width queries on `vs-library` choose the columns of the list, which never scrolls
   sideways: 640 px or more shows all, below that the frame rate, codec and use go, below 420 px one column stays beside the
   name; the sorted column always stays (`[data-assets][data-sort]` and the cells' `data-column`). At 231 px or less grid
-  and list become rows with a small picture, name and facts. On phones the library strip is at most 184 px high. The
-  import buttons, view switch and folder actions share one row (`.vs-media-bar` is `display: contents` in the media
-  panel's grid; labels end in an ellipsis instead of overflowing); search, filters and the count stay hidden. Grid,
-  list and the Text and Stickers panels scroll vertically only. The list shows name, duration and the sorted column
-  (a strip of 560 px or more also resolution and size) in fixed columns shared with its header, switched by
-  `[data-assets][data-sort]`; like the narrow rail, it sorts only by visible columns. Below 600 px the breadcrumb
-  shows only inside a folder, on its own line. Use
+  and list become rows with a small picture, name and facts. Use
   the real Standard/Fruity theme tokens and all sixteen Desktop locale dictionaries. Verify UI behavior with
-  `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run '^TestDesktopVideoStudioBrowser$'` (its phone pass checks 390x844
-  and 650x900 in both themes and saves `phone-*.png` to `AURAGO_VIDEO_STUDIO_SCREENSHOTS`),
+  `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run '^TestDesktopVideoStudioBrowser$'` (its phone pass checks 390x844,
+  390x640 and 650x900 in both themes, hit-tests every button of the bar and of More, and saves `phone-*.png` to `AURAGO_VIDEO_STUDIO_SCREENSHOTS`),
   `go test ./ui -run 'TestVideoStudio(Helpers|TimelineEdits)$'` and the real-FFmpeg
   `AURAGO_RUN_BROWSER_SMOKE=1 go test ./internal/server -run '^TestVideoStudioBrowserRealExport$'`.
+- Phone layout (`video-studio-phone.js`, `-phone.css`): `P.isPhone(s)` is true at 650 px width or less, or 420 px height
+  or less (a phone on its side); style sheets use `@container vs-app (max-width: 650px) or (max-height: 420px)`. Never test
+  650 px alone in a shared file.
+  - The bar (Media, Titles, Effects, Clip, More) opens the desktop panels as sheets under the picture: `P.openSheet(s, id)`
+    and `P.closeSheet(s, {focus, animate})`; `s.sheet` is `media|titles|effects|stickers|transitions|ai|clip|more` or `''`.
+    A tool that works in the picture or the timeline (crop, mask, speed lane, source monitor) closes the open sheet. A new
+    function needs a place in the bar, a sheet or More (`buildMore`), and a press area of at least 40 px.
+  - Fingers: `P.touchDown(s, event)` tells the timeline what a press is. A swipe scrolls, a tap selects, the end handles of
+    the selected clip trim, a long press opens the menu or carries the clip, two fingers zoom around their middle. A slider
+    changes only on a sideways swipe or a tap, so a sheet can be scrolled across it. Each edit stays one undo step.
+  - On its side the picture stands on the left, the timeline and the sheets on the right, and the bar is a vertical rail.
 - Without a project (zero projects or the feature switched off) the start workspace shows; `renderEmptyProject`
   (`video-studio-start.js`) empties the timeline and sets `vs-without-project` on `.vs-app`, which `renderUI` clears once
   a project loads. With zero projects the page shows the card `[data-no-project]` with New project.
@@ -4536,7 +4540,7 @@ buttons and menu popovers remain excluded from those gestures.
   narration stay; `placeIssues(view)`, `openStart`, `openRevise`.
   - Mode: `s.planMode` is per window session (default edit, never stored) and follows the `plan` workspace. The board
     `[data-plan-board]` replaces library, viewer, inspector and timeline; dialogs and Escape still work.
-    At 600 px or less the switch takes its own toolbar row.
+    On phones the plan is reached through More and has a back button.
   - Requests: GET `…/projects/{id}/plan` on entering plan mode (404 = empty state, or the unsupported state when
     `status.plan.supported` is false; 409 `plan_invalid` = the empty state with a damaged-plan notice, whose create
     sends `replace: true`). While `plan.status` is `planning` or `agent.state` is `running` the board is
