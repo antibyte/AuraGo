@@ -30,7 +30,7 @@
 .cs-calls-title { min-width: 0; overflow: hidden; color: var(--cs-text); font: 500 12px/1.4 var(--cs-mono-font); text-overflow: ellipsis; white-space: nowrap; }
 .cs-calls-title:empty { display: none; }
 .cs-calls-head > .cs-seg { flex: none; }
-.cs-calls-scroll { flex: 1; min-height: 0; padding: 0 6px 6px; overflow: auto; }
+.cs-calls-scroll { flex: 1; min-height: 0; padding: 4px 6px 6px; overflow: auto; scroll-padding: 4px 0; } /* XP and Amiga draw the focus around a row, not inside. */
 .cs-calls-rows { position: relative; box-sizing: border-box; }
 .cs-calls-rows > .cs-row { gap: 7px; height: 24px; padding-left: calc(4px + var(--cs-depth, 0) * 16px); font-size: var(--cs-ui-size); }
 .cs-calls-rows > [data-outside="focus"] { position: absolute; right: 0; left: 0; }
