@@ -34,7 +34,11 @@
     }
 
     function setText(element, text) {
-        if (element.textContent !== text) element.textContent = text;
+        if (element.textContent === text) return;
+        // Changing the text that is there costs a third of what a new text node does.
+        const { firstChild } = element;
+        if (firstChild && firstChild === element.lastChild && firstChild.nodeType === Node.TEXT_NODE) firstChild.nodeValue = text;
+        else element.textContent = text;
     }
 
     function setIcon(element, name, size) {

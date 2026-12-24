@@ -15729,7 +15729,6 @@
   "codeStudio.gitStageHunk": "Dodaj blok do indeksu",
   "codeStudio.gitUnstageHunk": "Usuń blok z indeksu",
   "codeStudio.gitBinary": "Plik binarny",
-  "codeStudio.gitSearchHistory": "Szukaj tematu, autora lub skrótu",
   "codeStudio.gitBranchMenu": "Przełącz, utwórz lub usuń gałęzie",
   "codeStudio.gitDetached": "Odłączony HEAD",
   "codeStudio.gitNewBranchName": "Nazwa nowej gałęzi",

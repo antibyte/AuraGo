@@ -15729,7 +15729,6 @@
   "codeStudio.gitStageHunk": "Förbered block",
   "codeStudio.gitUnstageHunk": "Ta bort block från index",
   "codeStudio.gitBinary": "Binär fil",
-  "codeStudio.gitSearchHistory": "Sök efter ämne, författare eller hash",
   "codeStudio.gitBranchMenu": "Byt, skapa eller ta bort grenar",
   "codeStudio.gitDetached": "Frånkopplad HEAD",
   "codeStudio.gitNewBranchName": "Namn på ny gren",

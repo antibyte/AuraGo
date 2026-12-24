@@ -32,7 +32,8 @@ test('every entry of a menu is a command, and no menu has one twice', () => {
     assert.deepEqual(elsewhere.filter(id => id.startsWith('terminal-') && !terminalMenus.includes(`'${id}'`)), []);
     const menu = /function gitMoreItems\(\)[^]*?\n    \}/.exec(read('git.js'))[0];
     const buttons = elsewhere.filter(id => id.startsWith('git-') && !menu.includes(`'${id}'`));
-    assert.deepEqual(buttons.sort(), ['git-commit', 'git-commit-push', 'git-line-commit', 'git-sync']); // git-line-commit: a click on the author
+    // Buttons: the message box, the head of the history, the list of tags; git-line-commit is a click on the author.
+    assert.deepEqual(buttons.sort(), ['git-commit', 'git-commit-push', 'git-history-head', 'git-history-search', 'git-line-commit', 'git-new-tag', 'git-sync']);
 });
 
 test('every command has a name, a category, an icon and words to find it by', () => {

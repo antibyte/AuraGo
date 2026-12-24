@@ -116,6 +116,13 @@
                     settingRow('insertFinalNewline', { label: tr('codeStudio.settingsFinalNewline', 'Insert final newline on save'), hint: tr('codeStudio.settingsFinalNewlineHint', 'The last line ends with a line break, as many tools expect it.') }, switchSetting())
                 ]
             },
+            {
+                id: 'git', icon: 'git', title: 'Git', words: ['git', 'commit', 'branch'], rows: [
+                    settingRow('gitGraph', { label: tr('codeStudio.settingsGitGraph', 'Branch lines in the history'), hint: tr('codeStudio.settingsGitGraphHint', 'Shows which commits belong together. Without them the history is a plain list.'), words: ['graph'] }, switchSetting()),
+                    settingRow('gitCommitOpen', { label: tr('codeStudio.settingsGitOpen', 'A click on a commit opens'), hint: tr('codeStudio.settingsGitOpenHint', 'The details stand beside the list. A tab shows all changes at once.') }, choiceSetting([
+                        { value: 'details', label: tr('codeStudio.settingsGitDetails', 'Details') }, { value: 'tab', label: tr('codeStudio.settingsGitTab', 'Tab') }]))
+                ]
+            },
             { id: 'ai', icon: 'spark', title: tr('codeStudio.settingsAI', 'AI'), words: ['AI', 'KI', 'Aura', 'agent'], rows: auraSettingRows(), extra: auraSettingsText },
             { id: 'keyboard', icon: 'keyboard', title: tr('codeStudio.settingsKeyboard', 'Keyboard'), rows: [], extra: keyboardSettings }
         ];

@@ -34,6 +34,9 @@
             changeMarks: value.changeMarks !== false,
             blameLine: value.blameLine !== false,
             codeFont: EDITOR_FONTS.some(font => font.id === value.codeFont) ? value.codeFont : EDITOR_FONTS[0].id,
+            // The history of Git: the lines of the branches, and what a click on a commit opens.
+            gitGraph: value.gitGraph !== false,
+            gitCommitOpen: value.gitCommitOpen === 'tab' ? 'tab' : 'details',
             lineHeight: EDITOR_LINE_HEIGHTS.includes(Number(value.lineHeight)) ? Number(value.lineHeight) : 1.55,
             ...normalizeAppearanceSettings(value)
         };

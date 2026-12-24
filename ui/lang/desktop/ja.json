@@ -15729,7 +15729,6 @@
   "codeStudio.gitStageHunk": "このハンクをステージ",
   "codeStudio.gitUnstageHunk": "このハンクをステージから外す",
   "codeStudio.gitBinary": "バイナリファイル",
-  "codeStudio.gitSearchHistory": "件名、作成者、ハッシュを検索",
   "codeStudio.gitBranchMenu": "ブランチの切り替え・作成・削除",
   "codeStudio.gitDetached": "デタッチされた HEAD",
   "codeStudio.gitNewBranchName": "新しいブランチ名",

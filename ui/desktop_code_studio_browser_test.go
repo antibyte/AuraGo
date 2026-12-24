@@ -213,6 +213,10 @@ func (b *codeStudioFixtureBackend) register(mux *http.ServeMux) {
 	mux.HandleFunc("/api/code-studio/git/status", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]interface{}{"status": "ok", "branch": "main", "changes": []map[string]string{{"status": "M", "path": "main.go"}, {"status": "??", "path": "src/util/format.py"}}, "log": []map[string]string{{"hash": "abc1234", "message": "initial commit"}}})
 	})
+	mux.HandleFunc("/api/code-studio/git/graph", func(w http.ResponseWriter, r *http.Request) {
+		commit := map[string]interface{}{"hash": "abc1234", "parents": []string{}, "author": "Ada Lovelace", "email": "ada@example.com", "date": "2026-12-01T10:00:00Z", "subject": "initial commit", "refs": []map[string]interface{}{{"type": "branch", "name": "main", "current": true}}}
+		writeJSON(w, map[string]interface{}{"status": "ok", "commits": []interface{}{commit}, "head": "abc1234", "branch": "main", "default_hash": "abc1234", "revision": "1", "more": false, "next_skip": 1, "refs_truncated": false})
+	})
 	mux.HandleFunc("/api/code-studio/git/diff", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]interface{}{"status": "ok", "diff": "diff --git a/main.go b/main.go\n--- a/main.go\n+++ b/main.go\n@@ -1,3 +1,4 @@\n package main\n+// changed\n-old line\n"})
 	})

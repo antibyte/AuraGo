@@ -14,7 +14,7 @@
             tracking: null, remote: '', busy: '', syncing: '', error: '', missing: false, files: new Map(), filter: '', filterOpen: false,
             numbers: { staged: new Map(), changes: new Map() }, loaded: false, operation: '', prepared: '', note: null,
             read: 0, moves: [], moving: null, // paths on their way into or out of the index, see moveGitPaths()
-            stashes: null, stashError: false, stashesOld: true,
+            stashes: null, stashError: false, stashesOld: true, headFacts: null, headAsked: '', amend: null, // git-amend.js
             history: newGitHistory(), found: found || { list: [], loaded: 0, shots: new Map() }
         };
     }

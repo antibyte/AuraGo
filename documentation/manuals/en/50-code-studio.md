@@ -187,8 +187,14 @@ Studio only changes the text in the editor, and you save them yourself. It leave
   it in the editor. Both versions are coloured there and named after their branches. Above each conflict you keep one, the other or both, or you compare
   them side by side. You can also change the text by hand. The bar above the editor counts what is left. When nothing is left, press **Mark as resolved**.
   If one side has deleted the file, you choose there whether it stays.
-- **History:** The **History** area at the bottom lists the commits with branches and tags. A click shows a commit. **Git: File History** shows only the
-  commits of the open file.
+- **History:** The **History** area at the bottom draws the commits of all branches as a graph, with their branches and tags. The open circle is the
+  current commit, your uncommitted changes stand above it. A click shows a commit beside the list: message, files and parents. A click on a file opens
+  its change. A right click on the commit checks it out or creates a branch or tag there.
+- **Finding commits:** The magnifier in the history searches messages and hashes and filters by author and branch. **File history** in the menu of every
+  file shows only its commits. **Esc** shows all of them again.
+- **Correcting the last commit:** In the menu of the view (**…**), **Amend last commit** brings the message back into the field and adds the staged
+  files. **Undo last commit** takes the commit apart, and its files stay staged. Both work only while no server has the commit.
+- **Tags and remotes** are in the same menu.
 - **Author of a line:** When the caret rests, the text behind the line says who changed it, when and in which commit. A click on it shows the commit.
   **Git: Toggle Blame** writes that to the left of all lines.
 

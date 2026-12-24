@@ -3,7 +3,18 @@
    A colour theme changes only the --cs-syn-* roles, because the surfaces follow the desktop theme. The attribute
    data-cs-colors on the body picks one for the whole studio, on any other element it shows a preview of one there. Each
    has a dark and a light set. The ids are COLOR_THEMES in theme-tokens.js; ui/code_studio_tokens_test.go measures every
-   set in all desktop themes. */
+   set in all desktop themes. The colours of the lanes in the commit graph stand here too, they follow the desktop theme. */
+
+/* 0 is the lane on the left, 1 to 7 take turns. None of them is the colour of AI. */
+.desktop-body {
+    --cs-graph-0: var(--cs-accent); --cs-graph-1: #5aa9f0; --cs-graph-2: #b78bf0; --cs-graph-3: #6cc46a;
+    --cs-graph-4: #f07aa8; --cs-graph-5: #d9b13c; --cs-graph-6: #3fbcd0; --cs-graph-7: #cf9a70;
+}
+
+.desktop-body[data-scheme="light"] {
+    --cs-graph-0: color-mix(in srgb, var(--cs-accent) 70%, var(--cs-text)); --cs-graph-1: #1f6fc0; --cs-graph-2: #7d4bc4; --cs-graph-3: #2e7d32;
+    --cs-graph-4: #b8336a; --cs-graph-5: #8a6400; --cs-graph-6: #0b7285; --cs-graph-7: #8a5430;
+}
 
 .desktop-body,
 .desktop-body [data-cs-colors="desktop"] {

@@ -3,8 +3,8 @@ package ui
 import "testing"
 
 // TestDesktopCodeStudioGitWorkbenchBrowser drives source control against stubbed git endpoints: stage and unstage requests, a
-// staged-only commit, the history in the bottom dock, the commit tab and the authors beside the lines: the card of a line that
-// leads into the commit tab, and names that stay beside their lines while somebody types.
+// staged-only commit, the history in the bottom dock, a commit beside it and in a tab, and the authors beside the lines: the
+// card of a line that leads into the commit tab, and names that stay beside their lines while somebody types.
 func TestDesktopCodeStudioGitWorkbenchBrowser(t *testing.T) {
 	page, _ := newCodeStudioBrowser(t)
 	result, err := page.Eval(`async()=>{
@@ -57,6 +57,7 @@ func TestDesktopCodeStudioGitWorkbenchBrowser(t *testing.T) {
             const history=root.querySelectorAll('[data-git-commit-hash]').length===1&&root.querySelector('[data-git-commit-hash] .cs-git-hash').textContent==='0123456';
             step='commit tab';
             root.querySelector('[data-git-commit-hash]').click();
+            (await csWait(()=>root.querySelector('[data-git-details-files] [data-row]')&&root.querySelector('[data-git-detail="tab"]'))).click();
             await csWait(()=>root.querySelector('[data-git-commit-view] .cs-diff-line.added'));
             const view=root.querySelector('[data-git-commit-view]');
             const commitTab=target.openTabs[target.activeTabIndex].kind==='commit'&&view.textContent.includes('Add engine')&&view.textContent.includes('Longer body');

@@ -15729,7 +15729,6 @@
   "codeStudio.gitStageHunk": "Προσθήκη τμήματος",
   "codeStudio.gitUnstageHunk": "Αφαίρεση τμήματος από το ευρετήριο",
   "codeStudio.gitBinary": "Δυαδικό αρχείο",
-  "codeStudio.gitSearchHistory": "Αναζήτηση θέματος, συντάκτη ή hash",
   "codeStudio.gitBranchMenu": "Εναλλαγή, δημιουργία ή διαγραφή κλάδων",
   "codeStudio.gitDetached": "Αποσυνδεδεμένο HEAD",
   "codeStudio.gitNewBranchName": "Όνομα νέου κλάδου",

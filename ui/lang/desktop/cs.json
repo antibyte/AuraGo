@@ -15729,7 +15729,6 @@
   "codeStudio.gitStageHunk": "Připravit blok",
   "codeStudio.gitUnstageHunk": "Odebrat blok z indexu",
   "codeStudio.gitBinary": "Binární soubor",
-  "codeStudio.gitSearchHistory": "Hledat podle předmětu, autora nebo hashe",
   "codeStudio.gitBranchMenu": "Přepnout, vytvořit nebo smazat větve",
   "codeStudio.gitDetached": "Odpojený HEAD",
   "codeStudio.gitNewBranchName": "Název nové větve",
