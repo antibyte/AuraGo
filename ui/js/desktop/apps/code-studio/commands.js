@@ -221,8 +221,8 @@
     // not here works on something a menu bar cannot point at (refresh, collapse-all, knowledge); its button is in its view.
     const STUDIO_MENUS = [
         ['file', () => tr('desktop.menu_file', 'File'), ['new-file', 'new-folder', 'open-file-dialog', 'upload', '-', 'workspace-switch', 'workspace-connect', '?workspace-reconnect', '?workspace-disconnect',
-            '-', 'save', 'save-all', '?send-email', '-', '?pin-tab', 'close-tab', 'close-others', 'close-saved', 'close-all', 'reopen-tab', '-', 'open-settings', 'shortcuts']],
-        ['edit', () => tr('desktop.menu_edit', 'Edit'), ['undo', 'redo', '-', 'find', '?find-next', '?find-previous', 'replace', 'search', '-', 'toggle-comment', 'format-document', '-', 'select-next-occurrence',
+            '-', 'save', 'save-all', '?reload-from-disk', '?overwrite-on-disk', '?send-email', '-', '?keep-tab', '?pin-tab', '?move-tab-left', '?move-tab-right', 'close-tab', 'close-others', 'close-saved', 'close-all', 'reopen-tab', '-', 'open-settings', 'shortcuts']],
+        ['edit', () => tr('desktop.menu_edit', 'Edit'), ['undo', 'redo', '-', 'find', '?find-next', '?find-previous', '?find-select-all', 'replace', 'search', '-', 'toggle-comment', 'format-document', '-', 'select-next-occurrence',
             'move-line-up', 'move-line-down', 'copy-line-up', 'copy-line-down', 'delete-line', '-', 'fold', 'unfold', '-', 'lsp-rename', 'lsp-quick-fix']],
         ['view', () => tr('desktop.menu_view', 'View'), ['command-palette', '-', 'layout-code', '?layout-debug', 'layout-review', '-', 'sidebar', 'bottom-dock', 'right-dock', '-', 'outline', 'git-panel',
             'agent-panel', 'html-preview', '?preview-browser-tab', '-', 'panel-terminal', 'panel-problems', 'panel-output', '-', 'split-right', 'split-down', 'toggle-split', '?git-toggle-blame', 'zen', '-', 'zoom-in', 'zoom-out', 'zoom-reset']],

@@ -350,6 +350,7 @@
 
     registerCommand({
         id: 'preview-reload', category: 'view', icon: 'refresh', label: () => tr('codeStudio.previewReload', 'Reload preview'),
+        words: ['refresh preview', 'reload page', 'vorschau neu laden', 'seite neu laden'],
         when: () => previewIsOpen() && !!previewState().path, run: () => { navigatePreview(); }
     });
     on('layout', syncPreviewEyeButton);

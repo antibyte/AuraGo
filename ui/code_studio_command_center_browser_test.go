@@ -260,9 +260,9 @@ func TestCodeStudioShortcutsBrowser(t *testing.T) {
 	check("Ctrl+P works in the terminal", `async()=>{await csWait(()=>cp.box(),3000);csKey(cp.input(),{key:'Escape'});return csView('terminal').contains(document.activeElement)?'':'the keyboard did not return to the terminal';}`)
 	pressCodeStudioKeys(page, input.ControlLeft, input.ShiftLeft, input.KeyE)
 	check("Ctrl+Shift+E switches tabs from the terminal and Escape leads back", `async()=>{
-		const picker=csRoot().querySelector('[data-tab-picker]');
-		await csWait(()=>picker.contains(document.activeElement),3000);csKey(document.activeElement,{key:'Escape'});
-		await csWait(()=>picker.hidden&&csView('terminal').contains(document.activeElement),3000);return '';
+		const picker=()=>document.querySelector('[data-tab-picker]');
+		await csWait(()=>picker()&&picker().contains(document.activeElement),3000);csKey(document.activeElement,{key:'Escape'});
+		await csWait(()=>!picker()&&csView('terminal').contains(document.activeElement),3000);return '';
 	}`)
 	pressCodeStudioKeys(page, input.ControlLeft, input.KeyJ)
 	check("Ctrl+J hides it and leads back to the editor", `async()=>{await csWait(()=>csRoot().dataset.bottom==='closed',3000);await csFrame();return csState().openTabs[1].view.hasFocus?'':'the keyboard is at '+document.activeElement.className;}`)
@@ -290,7 +290,11 @@ func TestCodeStudioShortcutsBrowser(t *testing.T) {
 		const reason=text=>text.split(': ')[1];
 		return reason(problem)&&reason(match)&&reason(problem)!==reason(match)?'':JSON.stringify([problem,match]);
 	}`)
-	check("the changed file has the keyboard", `()=>{const tab=csState().openTabs[1];tab.view.focus();return tab.modified&&tab.view.hasFocus?'':'it is not changed or not focused';}`)
+	check("the comment that came and went is no change", `()=>csState().openTabs[1].modified?'the file counts as changed':''`)
+	check("the changed file has the keyboard", `()=>{
+		const tab=csState().openTabs[1];tab.view.dispatch({changes:{from:0,insert:'// typed'+String.fromCharCode(10)}});tab.view.focus();
+		return tab.modified&&tab.view.hasFocus?'':'it is not changed or not focused';
+	}`)
 	pressCodeStudioKeys(page, input.ControlLeft, input.KeyS)
 	check("Ctrl+S saves in the editor", `async()=>{await csWait(()=>!csState().openTabs[1].modified,3000);return '';}`)
 	pressCodeStudioKeys(page, input.AltLeft, input.KeyW)

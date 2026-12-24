@@ -1203,6 +1203,8 @@
         'workspace-disconnect': ['disconnect', 'close remote', 'ssh', 'trennen', 'verbindung beenden'],
         save: ['save', 'write', 'speichern', 'sichern'],
         'save-all': ['save all', 'alle speichern', 'alles speichern', 'alles sichern'],
+        'reload-from-disk': ['reload from disk', 'revert file', 'discard my changes', 'von der platte laden', 'datei neu laden', 'änderungen verwerfen'],
+        'overwrite-on-disk': ['overwrite file', 'keep mine', 'save anyway', 'überschreiben', 'meine fassung behalten', 'trotzdem speichern'],
         'send-email': ['send by email', 'mail', 'share', 'per e-mail senden', 'verschicken', 'teilen'],
         refresh: ['refresh', 'reload files', 'aktualisieren', 'neu laden', 'dateien neu einlesen'],
         'collapse-all': ['collapse all folders', 'close folders', 'alle einklappen', 'ordner zuklappen'],
@@ -1212,6 +1214,9 @@
         shortcuts: ['keyboard shortcuts', 'keybindings', 'hotkeys', 'cheat sheet', 'help', 'tastenkürzel', 'tastenkombinationen', 'tastatur', 'hilfe'],
 
         'switch-tab': ['switch tab', 'open editors', 'tab wechseln', 'offene dateien'],
+        'keep-tab': ['keep open', 'keep editor', 'preview tab', 'offen halten', 'vorschau behalten', 'tab behalten'],
+        'move-tab-left': ['move tab left', 'move editor left', 'tab nach links', 'tab verschieben'],
+        'move-tab-right': ['move tab right', 'move editor right', 'tab nach rechts', 'tab verschieben'],
         'pin-tab': ['pin tab', 'keep open', 'unpin tab', 'tab anheften', 'tab lösen', 'offen halten'],
         'reopen-tab': ['reopen closed editor', 'undo close tab', 'restore tab', 'tab wieder öffnen', 'geschlossene datei öffnen'],
         'close-tab': ['close tab', 'close file', 'close editor', 'tab schließen', 'datei schließen'],
@@ -1225,6 +1230,7 @@
         replace: ['replace', 'find and replace', 'ersetzen', 'suchen und ersetzen'],
         'find-next': ['find next', 'next result', 'weitersuchen', 'nächster treffer'],
         'find-previous': ['find previous', 'previous result', 'vorheriger treffer'],
+        'find-select-all': ['select all matches', 'multiple cursors', 'alle treffer auswählen', 'alle treffer markieren', 'mehrere cursor'],
         search: ['search', 'find in files', 'grep', 'global search', 'im projekt suchen', 'überall suchen', 'volltextsuche', 'dateien durchsuchen'],
         'format-document': ['format', 'beautify', 'prettier', 'gofmt', 'reindent', 'formatieren', 'einrücken', 'code aufräumen'],
         'toggle-comment': ['comment', 'uncomment', 'comment out', 'kommentar', 'kommentieren', 'auskommentieren'],
@@ -4255,115 +4261,165 @@
 
 ;
 /* ui/js/desktop/apps/code-studio/dialogs.js */
-    // Small shared dialogs: prompt, confirmation, the context menu of tabs and tree, and the focus trap they use.
-    // They are mounted on document.body and close with their window.
+    // Small shared dialogs and the focus trap they use. They are mounted on document.body and close with their window.
+    //
+    //   promptValue(title, value)      => the text, '' when given up
+    //   confirmValue(message, options) => true or false
+    //   askChoice(question)            => the id of the pressed button, 'cancel' for everything that is no answer
+    //   askUnsaved(tabs, options)      => 'save', 'discard' or 'cancel'
+    //
+    // A button that destroys something never has the first focus: Enter on a dialog nobody has read must do no harm.
 
-    function promptValue(title, value) {
+    let dialogSerial = 0;
+
+    // markup: the inside of the box. wire(box, close) connects it. Everything that is no answer closes with cancelValue.
+    function openStudioDialog({ tag = 'div', role = 'dialog', className = '', label = '', markup, wire, cancelValue }) {
         return new Promise(resolve => {
             const instance = state;
             const overlay = document.createElement('div');
             overlay.className = 'cs-modal-backdrop';
-            overlay.innerHTML = `<form class="cs-modal" role="dialog" aria-modal="true" aria-label="${esc(title)}">
-                <label>${esc(title)}<input name="value" value="${esc(value || '')}" autocomplete="off" spellcheck="false"></label>
+            const box = document.createElement(tag);
+            const id = 'cs-dialog-' + (++dialogSerial);
+            box.className = ('cs-modal ' + className).trim();
+            box.setAttribute('role', role);
+            box.setAttribute('aria-modal', 'true');
+            box.innerHTML = markup;
+            const title = box.querySelector('[data-dialog-title]');
+            const text = box.querySelector('[data-dialog-text]');
+            if (title) { title.id = id + '-title'; box.setAttribute('aria-labelledby', title.id); }
+            else if (label) box.setAttribute('aria-label', label);
+            if (text) { text.id = id + '-text'; box.setAttribute(title || label ? 'aria-describedby' : 'aria-labelledby', text.id); }
+            overlay.append(box);
+            document.body.appendChild(overlay);
+            const releaseFocus = trapDialogFocus(overlay);
+            let settled = false;
+            let unregister = () => {};
+            const close = result => {
+                if (settled) return;
+                settled = true;
+                unregister();
+                overlay.remove();
+                releaseFocus();
+                resolve(result);
+            };
+            runWithInstance(instance, () => { unregister = registerDisposer(() => close(cancelValue)); });
+            // A press that starts on the text and ends beside the box is no click beside it.
+            let pressedBeside = false;
+            overlay.addEventListener('pointerdown', event => { pressedBeside = event.target === overlay; });
+            overlay.addEventListener('click', event => { if (event.target === overlay && pressedBeside) close(cancelValue); });
+            overlay.addEventListener('keydown', event => {
+                if (event.key !== 'Escape' || event.isComposing) return;
+                event.preventDefault();
+                event.stopPropagation();
+                close(cancelValue);
+            });
+            wire(box, close);
+        });
+    }
+
+    function promptValue(title, value) {
+        return openStudioDialog({
+            tag: 'form', label: title, cancelValue: '',
+            markup: `<label>${esc(title)}<input name="value" value="${esc(value || '')}" autocomplete="off" spellcheck="false"></label>
                 <div class="cs-modal-actions">
                     <button type="button" class="cs-btn" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
                     <button type="submit" class="cs-btn is-primary">${esc(tr('desktop.ok', 'OK'))}</button>
-                </div>
-            </form>`;
-            document.body.appendChild(overlay);
-            const releaseFocus = trapDialogFocus(overlay);
-            const input = overlay.querySelector('input');
-            let settled = false;
-            let unregister = () => {};
-            const cleanup = result => {
-                if (settled) return;
-                settled = true;
-                unregister();
-                overlay.remove();
-                releaseFocus();
-                resolve(result);
-            };
-            runWithInstance(instance, () => {
-                unregister = registerDisposer(() => cleanup(''));
-            });
-            overlay.querySelector('form').addEventListener('submit', bind(event => {
-                event.preventDefault();
-                cleanup(input.value);
-            }));
-            overlay.querySelector('[data-cancel]').addEventListener('click', bind(() => cleanup('')));
-            overlay.addEventListener('click', bind(event => {
-                if (event.target === overlay) cleanup('');
-            }));
-            overlay.addEventListener('keydown', event => {
-                if (event.key === 'Escape') {
+                </div>`,
+            wire(form, close) {
+                const input = form.querySelector('input');
+                form.addEventListener('submit', event => {
                     event.preventDefault();
-                    event.stopPropagation();
-                    cleanup('');
-                }
-            });
-            input.focus();
-            input.select();
+                    close(input.value);
+                });
+                form.querySelector('[data-cancel]').addEventListener('click', () => close(''));
+                input.focus();
+                input.select();
+            }
         });
     }
 
+    // options: confirmLabel, confirmIcon, danger. Without danger: true or false the icon tells: a check mark confirms a plan,
+    // everything else takes something away.
     function confirmValue(message, options) {
         const settings = options || {};
-        const confirmLabel = settings.confirmLabel || tr('desktop.delete', 'Delete');
-        const confirmIcon = settings.confirmIcon || 'trash';
-        return new Promise(resolve => {
-            const instance = state;
-            const overlay = document.createElement('div');
-            overlay.className = 'cs-modal-backdrop';
-            overlay.innerHTML = `<div class="cs-modal" role="alertdialog" aria-modal="true">
-                <p>${esc(message)}</p>
+        const icon = settings.confirmIcon || 'trash';
+        const danger = typeof settings.danger === 'boolean' ? settings.danger : icon !== 'check';
+        return openStudioDialog({
+            role: 'alertdialog', cancelValue: false,
+            markup: `<p data-dialog-text>${esc(message)}</p>
                 <div class="cs-modal-actions">
                     <button type="button" class="cs-btn" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
-                    <button type="button" class="cs-btn is-danger" data-confirm>${csIcon(confirmIcon, 15)}<span>${esc(confirmLabel)}</span></button>
-                </div>
-            </div>`;
-            document.body.appendChild(overlay);
-            const releaseFocus = trapDialogFocus(overlay);
-            let settled = false;
-            let unregister = () => {};
-            const cleanup = result => {
-                if (settled) return;
-                settled = true;
-                unregister();
-                overlay.remove();
-                releaseFocus();
-                resolve(result);
-            };
-            runWithInstance(instance, () => {
-                unregister = registerDisposer(() => cleanup(false));
-            });
-            overlay.querySelector('[data-confirm]').addEventListener('click', bind(() => cleanup(true)));
-            overlay.querySelector('[data-cancel]').addEventListener('click', bind(() => cleanup(false)));
-            overlay.addEventListener('click', bind(event => {
-                if (event.target === overlay) cleanup(false);
-            }));
-            overlay.addEventListener('keydown', event => {
-                if (event.key === 'Escape') {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    cleanup(false);
-                }
-            });
-            overlay.querySelector('[data-confirm]').focus();
+                    <button type="button" class="cs-btn ${danger ? 'is-danger' : 'is-primary'}" data-confirm>${csIcon(icon, 15)}<span>${esc(settings.confirmLabel || tr('desktop.delete', 'Delete'))}</span></button>
+                </div>`,
+            wire(box, close) {
+                const confirm = box.querySelector('[data-confirm]');
+                const cancel = box.querySelector('[data-cancel]');
+                confirm.addEventListener('click', () => close(true));
+                cancel.addEventListener('click', () => close(false));
+                (danger ? cancel : confirm).focus();
+            }
         });
     }
 
+    // A question with several answers. question:
+    //   title     one line that asks
+    //   message   what happens otherwise, one or two sentences
+    //   details   names the question is about: a list of texts, long ones scroll
+    //   choices   [{ id, label, kind: 'primary' | 'danger' | '', icon, disabled, reason }] in this order from the left
+    //   focus     id of the choice with the first focus. Default: the first one that is no danger and not disabled, else Cancel.
+    // Cancel is always there, at the end. The answer is the id, or 'cancel' for Cancel, Escape, a click beside the box and a
+    // window that closes meanwhile.
+    function askChoice(question) {
+        const { title = '', message = '', details = [], choices = [], focus = '' } = question || {};
+        return openStudioDialog({
+            role: 'alertdialog', className: 'cs-ask', cancelValue: 'cancel',
+            markup: `<h2 class="cs-ask-title" data-dialog-title>${esc(title)}</h2>
+                ${message ? `<p data-dialog-text>${esc(message)}</p>` : ''}
+                ${details.length ? `<ul class="cs-ask-list"${details.length > 7 ? ' tabindex="0"' : ''}>${details.map(text => `<li title="${esc(text)}">${esc(text)}</li>`).join('')}</ul>` : ''}
+                <div class="cs-modal-actions">${choices.map(choice => {
+                    const { icon = '' } = choice;
+                    const tone = { primary: ' is-primary', danger: ' is-danger' }[choice.kind] || '';
+                    return `<button type="button" class="cs-btn${tone}" data-choice="${esc(choice.id)}"${choice.disabled ? ' disabled' : ''}${choice.disabled && choice.reason ? ` title="${esc(choice.reason)}"` : ''}>${icon ? csIcon(icon, 15) : ''}<span>${esc(choice.label)}</span></button>`;
+                }).join('')}<button type="button" class="cs-btn" data-choice="cancel" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button></div>`,
+            wire(box, close) {
+                box.querySelectorAll('[data-choice]').forEach(button => button.addEventListener('click', () => close(button.dataset.choice)));
+                const usable = choices.filter(choice => !choice.disabled);
+                const first = usable.find(choice => choice.id === focus && choice.kind !== 'danger') || usable.find(choice => choice.kind !== 'danger');
+                const buttons = Array.from(box.querySelectorAll('[data-choice]'));
+                (buttons.find(button => button.dataset.choice === (first ? first.id : 'cancel')) || buttons[buttons.length - 1]).focus();
+            }
+        });
+    }
+
+    // What should happen with the unsaved text of these tabs? options: title, message (both have a text of their own).
+    function askUnsaved(tabs, options) {
+        const settings = options || {};
+        const one = tabs.length === 1 ? baseName(tabs[0].path) : '';
+        const writable = canWrite();
+        return askChoice({
+            title: settings.title || (one ? tr('codeStudio.unsavedOneTitle', 'Save {{name}}?', { name: one }) : tr('codeStudio.unsavedManyTitle', 'Save {{count}} files?', { count: tabs.length })),
+            message: settings.message || (writable ? tr('codeStudio.unsavedText', 'Without saving, your changes are lost.')
+                : tr('codeStudio.unsavedReadOnly', 'The desktop is read-only, so saving is not possible now. Your changes are lost when you discard them.')),
+            details: one ? [] : tabs.map(tab => codeStudioDesktopPath(tab.path)),
+            choices: [
+                { id: 'save', kind: 'primary', label: one ? tr('codeStudio.save', 'Save') : tr('codeStudio.saveAll', 'Save All'), disabled: !writable, reason: tr('codeStudio.readOnlyReason', 'The desktop is read-only.') },
+                { id: 'discard', kind: 'danger', label: tr('codeStudio.discard', 'Discard') }
+            ]
+        });
+    }
+
+    // Tab walks in a circle through the overlay. A control that a narrow window hides, or that only the arrow keys reach, is no
+    // end of it: the browser would go past it and out of the dialog. Returns a function that gives the focus back.
     function trapDialogFocus(overlay) {
         const previous = document.activeElement;
         const onKey = event => {
             if (event.key !== 'Tab') return;
-            const controls = Array.from(overlay.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]'));
-            if (!controls.length) return;
-            const index = controls.indexOf(document.activeElement);
-            if (event.shiftKey && index <= 0 || !event.shiftKey && index === controls.length - 1) {
-                event.preventDefault();
-                controls[event.shiftKey ? controls.length - 1 : 0].focus();
-            }
             event.stopPropagation();
+            const controls = Array.from(overlay.querySelectorAll(OVERLAY_FOCUSABLE)).filter(element => element.tabIndex >= 0 && overlayShown(element));
+            const index = controls.indexOf(document.activeElement);
+            if (controls.length && (event.shiftKey ? index > 0 : index < controls.length - 1)) return;
+            event.preventDefault();
+            if (controls.length) controls[event.shiftKey ? controls.length - 1 : 0].focus();
         };
         overlay.addEventListener('keydown', onKey);
         return () => {
@@ -4400,19 +4456,877 @@
     }
 
 ;
-/* ui/js/desktop/apps/code-studio/documents.js */
-    // The files in the tabs: opening, restoring, changing, saving, closing and renaming them. How a tab looks is in tabs.js, how
-    // its text is edited in editor.js.
+/* ui/js/desktop/apps/code-studio/document-model.js */
+// The rules for files in the editor that need no page: line ends, what an answer of the server means for a file, how a long
+// name is cut and which parts of a path the crumbs show. documents.js, tabs.js and breadcrumbs.js work with them.
+(function (root, factory) {
+    const model = factory();
+    if (typeof module === 'object' && module.exports) module.exports = model;
+    else root.CodeStudioDocumentModel = model;
+})(typeof self !== 'undefined' ? self : this, function () {
+    const CRLF = '\r\n';
+    const LF = '\n';
+    const ELLIPSIS = String.fromCharCode(0x2026);
+    // The codes of the server that mean: the workspace cannot be reached now, trying again helps.
+    const CONNECTION_CODES = new Set(['workspace_unavailable', 'ssh_unavailable', 'ssh_unreachable', 'ssh_disconnected', 'ssh_connection_lost',
+        'sftp_unavailable', 'inventory_unavailable', 'unreachable', 'connection_lost']);
+    // These codes name what is wrong with the access to the host. Trying again does not help before that is put right.
+    const ACCESS_CODES = new Set(['ssh_auth_failed', 'auth_failed', 'ssh_access_invalid', 'unknown_host_key', 'host_key_mismatch',
+        'device_not_found', 'remote_scope_required', 'workspace_not_found', 'invalid_workspace']);
+    const LOCKED_CODES = new Set(['desktop_readonly', 'docker_readonly', 'code_studio_disabled', 'desktop_disabled', 'docker_disabled']);
 
-    async function confirmWindowClose(instance) {
-        if (!isLiveInstance(instance)) return true;
-        const dirty = instance.openTabs.filter(tab => tab.modified);
-        if (!dirty.length) return true;
-        return runWithInstance(instance, () => confirmValue(
-            tr('codeStudio.unsavedWindowPrompt', '{{count}} files have unsaved changes. Close Code Studio anyway?', { count: dirty.length }),
-            { confirmLabel: tr('codeStudio.discard', 'Discard'), confirmIcon: 'trash' }
-        ));
+    /* ---- Line ends ---- */
+
+    // The editor counts every line end as one character. The text in the tab therefore always has "\n", and eol says what
+    // the file has on disk. A file with mixed line ends keeps its "\r" in the text, so that saving changes nothing else.
+    function splitDiskText(value) {
+        const text = String(value == null ? '' : value);
+        if (!text.includes('\r')) return { text, eol: LF, mixed: false };
+        const plain = text.split(CRLF).join(LF);
+        const pairs = text.length - plain.length;
+        const breaks = plain.split(LF).length - 1;
+        if (pairs === breaks && !plain.includes('\r')) return { text: plain, eol: CRLF, mixed: false };
+        return { text, eol: LF, mixed: true };
     }
+
+    function joinDiskText(text, eol) {
+        return eol === CRLF ? String(text).split(LF).join(CRLF) : String(text);
+    }
+
+    // For editors that cannot hold a "\r" (a plain text field): the line end that the file has most often.
+    function plainText(value) {
+        const text = String(value == null ? '' : value);
+        const pairs = text.split(CRLF).length - 1;
+        const breaks = text.split(LF).length - 1;
+        return { text: text.replace(/\r\n?/g, LF), eol: pairs * 2 > breaks ? CRLF : LF, mixed: false };
+    }
+
+    /* ---- What went wrong ---- */
+
+    // missing: the file may be gone; the listing of its folder has to confirm it, because the server gives the same
+    // answer for a link that leads out of the workspace.
+    function readErrorKind(err) {
+        const status = Number(err && err.status) || 0;
+        const code = String(err && (err.code || (err.body && err.body.code)) || '');
+        const message = String(err && err.message || '');
+        if (code === 'file_not_found') return 'gone';
+        if (code === 'file_too_large' || status === 413) return 'too-large';
+        if (LOCKED_CODES.has(code)) return 'locked';
+        if (ACCESS_CODES.has(code)) return 'access';
+        if (CONNECTION_CODES.has(code)) return 'connection';
+        if (!code && (status === 502 || status === 503 || status === 504)) return 'connection';
+        if (!status && err && err.name === 'TypeError') return 'offline';
+        if (!code && (status === 401 || status === 403)) return 'signed-out';
+        if (!code && status === 404) return 'gone';
+        if (/\[Errno 13\]|\[Errno 1\]|permission denied/i.test(message)) return 'denied';
+        if (/\[Errno 21\]|not a regular file|is a directory/i.test(message)) return 'no-file';
+        if (!code && status === 400) return 'missing';
+        return 'other';
+    }
+
+    function saveErrorKind(err) {
+        const code = String(err && (err.code || (err.body && err.body.code)) || '');
+        const message = String(err && err.message || '');
+        if (code === 'file_changed' || code === 'file_unreadable' || code === 'file_exists') return code;
+        if (/\[Errno 28\]|\[Errno 122\]|no space left|quota exceeded/i.test(message)) return 'disk-full';
+        if (/\[Errno 30\]|read-only file system/i.test(message)) return 'denied';
+        const kind = readErrorKind(err);
+        return kind === 'missing' || kind === 'gone' || kind === 'no-file' ? 'no-place' : kind;
+    }
+
+    // Trying the same thing again can only help when something outside the file was in the way.
+    function canRetry(kind) {
+        return !['too-large', 'binary', 'no-file'].includes(kind);
+    }
+
+    // Looks for the file in the listing of its folder. list(path) answers { files: [{ path }] } or throws. true: the file
+    // is gone, false: it is there, null: nobody knows, so nothing may be thrown away.
+    async function fileIsGone(path, rootPath, list) {
+        let child = String(path || '');
+        while (child.startsWith(rootPath + '/')) {
+            const folder = child.slice(0, child.lastIndexOf('/')) || rootPath;
+            let entries;
+            try {
+                const answer = await list(folder);
+                entries = answer && answer.files;
+            } catch (err) {
+                // The folder itself may be gone: then it is missing in the folder above.
+                if (folder !== rootPath && ['missing', 'gone', 'no-file'].includes(readErrorKind(err))) {
+                    child = folder;
+                    continue;
+                }
+                return null;
+            }
+            if (!Array.isArray(entries)) return null;
+            return !entries.some(entry => entry && entry.path === child);
+        }
+        return null;
+    }
+
+    /* ---- Did the file change? ---- */
+
+    // The mark of a file version in a listing. The listing knows fractions of a second, the file answer does not.
+    function fileStamp(entry) {
+        if (!entry || !entry.modified) return '';
+        const time = Math.floor(Date.parse(entry.modified) / 1000);
+        return Number.isFinite(time) ? time + '/' + (Number(entry.size) || 0) : '';
+    }
+
+    // Two texts are equal. Both can be strings or the documents of CodeMirror, which compare shared parts by identity.
+    function sameText(a, b) {
+        if (a === b) return true;
+        if (a == null || b == null) return false;
+        if (typeof a !== 'string' && typeof b !== 'string') return a.eq(b);
+        if (a.length !== b.length) return false;
+        return String(a) === String(b);
+    }
+
+    /* ---- Names ---- */
+
+    // Cuts a long name in the middle: the beginning says what it is about, the end tells the files apart.
+    function cutMiddle(value, max) {
+        const chars = Array.from(String(value == null ? '' : value));
+        const limit = Math.max(5, Number(max) || 0);
+        if (chars.length <= limit) return chars.join('');
+        const room = limit - 1;
+        const tail = Math.max(2, Math.min(Math.ceil(room * 0.55), room - 1));
+        return chars.slice(0, room - tail).join('') + ELLIPSIS + chars.slice(chars.length - tail).join('');
+    }
+
+    // The two halves of a name for a flexible row: the first may shrink, the second stays.
+    function splitName(value, tailLength) {
+        const chars = Array.from(String(value == null ? '' : value));
+        const tail = Math.max(1, Number(tailLength) || 12);
+        if (chars.length <= tail + 6) return { head: chars.join(''), tail: '' };
+        return { head: chars.slice(0, chars.length - tail).join(''), tail: chars.slice(chars.length - tail).join('') };
+    }
+
+    /* ---- Crumbs ---- */
+
+    // The symbols around a line, from the outside in. Every symbol has { name, kind, line, level } and reaches to the next
+    // one that is not deeper.
+    function symbolPath(symbols, line) {
+        const path = [];
+        for (const symbol of Array.isArray(symbols) ? symbols : []) {
+            if (!symbol || symbol.line > line) break;
+            const level = Number(symbol.level) || 0;
+            while (path.length && (Number(path[path.length - 1].level) || 0) >= level) path.pop();
+            path.push(symbol);
+        }
+        return path;
+    }
+
+    // How the lines of a text begin: { tabs: true }, { tabs: false, size: 2 } or null when they do not say. The size is the step
+    // that is taken most often from one line to the next; the lines of a block comment do not count.
+    function detectIndent(text) {
+        const steps = new Map();
+        let tabs = 0;
+        let spaces = 0;
+        let before = 0;
+        for (const line of String(text).split('\n', 1200)) {
+            const lead = /^[ \t]*/.exec(line)[0];
+            if (!line.trim() || /^ +\*/.test(line)) continue;
+            if (lead[0] === '\t') {
+                tabs += 1;
+                before = 0;
+                continue;
+            }
+            const step = Math.abs(lead.length - before);
+            before = lead.length;
+            if (lead) spaces += 1;
+            if (step > 1 && step <= 8) steps.set(step, (steps.get(step) || 0) + 1);
+        }
+        if (tabs && tabs >= spaces) return { tabs: true };
+        const [best] = Array.from(steps).sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+        return best && spaces ? { tabs: false, size: best[0] } : null;
+    }
+
+    return {
+        splitDiskText, joinDiskText, plainText, readErrorKind, saveErrorKind, canRetry, fileIsGone, fileStamp, sameText,
+        cutMiddle, splitName, symbolPath, detectIndent
+    };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/document-files.js */
+    // A tab and its file on disk: reading, saving, and noticing that something else wrote the file. Two rules hold here:
+    // a save never replaces a version of the file that the user has not seen, and no answer of the server is taken for
+    // "the file is empty". The rules for line ends and errors are in document-model.js, what the user sees of them is in
+    // document-notice.js.
+    //
+    // A file tab has: path, content (the text, always with "\n"), text (the same, as string or as document of CodeMirror),
+    //   saved     the text that is on disk, null when there is none,
+    //   sha       the version on disk that this text comes from; undefined when the server did not say,
+    //   eol       the line end on disk, mixed for a file with several,
+    //   problem   { kind, size, limit } instead of a text: this tab shows a page and is never saved,
+    //   conflict  { kind: 'changed' | 'deleted', sha, kept } while the user has to decide; no save happens until then,
+    //   saveError the kind of the last failed save,
+    //   preview   true for a tab that the next preview replaces.
+
+    const DOC = window.CodeStudioDocumentModel;
+    const DISK_CHECK_GAP_MS = 2500;
+    const CLOSE_SAVE_WAIT_MS = 2000;
+
+    /* ---- The text of a tab ---- */
+
+    function newFileTab(path, content) {
+        const tab = { path, modified: false, language: languageForPath(path), view: null, views: [], eol: '\n', mixed: false, sha: undefined, size: 0, stamp: '' };
+        let text = String(content || '');
+        let string = text;
+        // The editor hands over its document on every key. The string of a long file is only made when somebody reads it.
+        Object.defineProperties(tab, {
+            binary: { get: () => !!tab.problem }, // Without a text there is nothing to send by mail either.
+            text: { get: () => text, set(value) { text = value; string = typeof value === 'string' ? value : null; } },
+            content: {
+                enumerable: true,
+                get() { return string === null ? (string = text.toString()) : string; },
+                set(value) { text = string = String(value == null ? '' : value); }
+            }
+        });
+        tab.saved = text;
+        return tab;
+    }
+
+    // The tab got another text. It is unsaved while the text differs from the one on disk: undoing every change clears the mark.
+    function noteTabText(tab, text) {
+        tab.revision = (tab.revision || 0) + 1;
+        tab.text = text;
+        const was = tab.modified;
+        updateTabModified(tab);
+        if (tab.modified) tab.preview = false;
+        else if (was && tab.conflict) setTimeout(bind(() => { reloadCleanTabFromDisk(state, tab); }), 0); // Nothing of the user is left to protect.
+        // Blame line numbers belong to the saved file; hide the gutter until the text is the saved one again.
+        if (tab.blameOn && tab.modified && tab.blameLines) {
+            tab.blameLines = null;
+            tab.blameRequest = null;
+            applyGitBlame(tab);
+        } else if (tab.blameOn && was && !tab.modified && !tab.pendingSave) refreshGitBlame(tab);
+        if (!tab.secondaryView) tab.secondaryEditorSnapshot = null;
+        updateSuggestionStatus();
+        scheduleDocumentCheck();
+        emit('file-change', { tab, path: tab.path });
+    }
+
+    function updateTabContent(tab, content) {
+        if (tab.content !== content) noteTabText(tab, content);
+    }
+
+    function updateTabModified(tab) {
+        tab.modified = !DOC.sameText(tab.text, tab.saved);
+        if (!tab.modified) tab.saved = tab.text; // From now on both share their parts, which makes the next comparison cheap.
+    }
+
+    // The document of an open editor, else the text of the tab.
+    function tabDocument(tab) {
+        return tab.view && tab.view.state && tab.view.state.doc ? tab.view.state.doc : editorValue(tab);
+    }
+
+    function tabHasLocalState(tab) {
+        return !tab || isVirtualTab(tab) || tab.modified || !!tab.pathMutation || !!tab.pendingSave;
+    }
+
+    // Paths are the same in every workspace. What began in one must not go on in another: ask here() again after every await.
+    function sameWorkspace(target) {
+        const workspaceId = target.workspaceId;
+        return () => isLiveInstance(target) && target.workspaceId === workspaceId;
+    }
+
+    /* ---- Reading ---- */
+
+    // { file } with the answer of the server, { gone: true } when a listing confirms that the file does not exist, or
+    // { problem } when it cannot be shown or read now. null: the window has closed meanwhile.
+    async function readTabFile(target, path) {
+        try {
+            const file = await runAsyncStep(target, () => apiClient.file(path));
+            if (!file) return null;
+            return file.binary === true ? { problem: { kind: 'binary', size: Number(file.size) || 0 }, file } : { file };
+        } catch (err) {
+            const kind = DOC.readErrorKind(err);
+            if (kind === 'gone') return { gone: true };
+            if (kind === 'missing') {
+                const gone = await DOC.fileIsGone(path, WORKSPACE_ROOT, folder => runAsyncStep(target, () => apiClient.files(folder)));
+                if (gone) return { gone: true };
+            }
+            const body = err && err.body || {};
+            return { problem: { kind: kind === 'missing' ? 'other' : kind, size: Number(body.size) || 0, limit: Number(body.limit) || 0 } };
+        }
+    }
+
+    function tabFromRead(path, read) {
+        const tab = newFileTab(path, '');
+        takeReadResult(tab, read);
+        return tab;
+    }
+
+    // Writes what was read into a tab without an editor.
+    function takeReadResult(tab, read) {
+        tab.problem = read.problem || (read.gone ? { kind: 'gone' } : null);
+        if (tab.problem) {
+            tab.size = tab.problem.size || 0;
+            tab.text = tab.saved = '';
+            tab.modified = false;
+            return;
+        }
+        tab.text = tab.saved = takeFileVersion(tab, read.file);
+        tab.modified = false;
+    }
+
+    // Takes over the marks of the version on disk and returns its text for the editor.
+    function takeFileVersion(tab, file) {
+        const content = typeof file.content === 'string' ? file.content : '';
+        const read = state.editorType === 'textarea' ? DOC.plainText(content) : DOC.splitDiskText(content);
+        tab.eol = read.eol;
+        tab.mixed = read.mixed;
+        tab.sha = typeof file.sha === 'string' ? file.sha : undefined;
+        tab.size = Number(file.size) || 0;
+        tab.stamp = DOC.fileStamp(file.entry);
+        tab.checkedAt = Date.now();
+        return read.text;
+    }
+
+    /* ---- The file changed on disk ---- */
+
+    // Reads the file of an open tab again. A tab without local changes takes the new text as one step that can be undone, so
+    // that the caret and the place in the file stay. A tab with changes keeps its text and asks.
+    async function reloadCleanTabFromDisk(target, tab) {
+        if (!tab || isVirtualTab(tab) || tab.pathMutation || tab.pendingSave) return;
+        if (tab.modified && tab.sha === undefined) return; // Nothing tells whether the file on disk is another one.
+        const path = tab.path;
+        const request = tab.diskRequest = Symbol();
+        const read = await readTabFile(target, path);
+        if (!read || !isLiveInstance(target) || !target.openTabs.includes(tab) || tab.path !== path || tab.diskRequest !== request || tab.pathMutation || tab.pendingSave) return;
+        runWithInstance(target, () => takeDiskState(tab, read));
+    }
+
+    function takeDiskState(tab, read) {
+        if (tab.problem) {
+            const before = JSON.stringify(tab.problem);
+            takeReadResult(tab, read);
+            if (!tab.problem || JSON.stringify(tab.problem) !== before) showReplacedTab(tab);
+            return;
+        }
+        if (read.gone) {
+            if (!tab.conflict || tab.conflict.kind !== 'deleted') setTabConflict(tab, { kind: 'deleted', sha: '', kept: true });
+            return;
+        }
+        if (read.problem) {
+            // The text in the editor is worth more than none. Only a file that is no text any more takes its place.
+            if (!tab.modified && read.file) {
+                takeReadResult(tab, read);
+                showReplacedTab(tab);
+            }
+            return;
+        }
+        if (!tab.modified) {
+            applyDiskText(tab, read.file);
+            return;
+        }
+        const disk = typeof read.file.content === 'string' ? read.file.content : '';
+        if (DOC.joinDiskText(tab.content, tab.eol) === disk) {
+            applyDiskText(tab, read.file);
+        } else if (read.file.sha === tab.sha) {
+            tab.stamp = DOC.fileStamp(read.file.entry);
+            if (tab.conflict) setTabConflict(tab, null); // Somebody put the old version back.
+        } else if (!tab.conflict || tab.conflict.sha !== read.file.sha) {
+            setTabConflict(tab, { kind: 'changed', sha: read.file.sha, kept: null });
+        }
+    }
+
+    // The text on disk becomes the text of the tab.
+    function applyDiskText(tab, file) {
+        const mixed = tab.mixed;
+        const text = takeFileVersion(tab, file);
+        const waited = !!(tab.conflict || tab.saveError);
+        tab.conflict = tab.saveError = tab.unconfirmed = null;
+        tab.saved = text;
+        if (tab.mixed !== mixed) {
+            // How the editor splits lines is fixed when it is built.
+            tab.text = text;
+            updateTabModified(tab);
+            showReplacedTab(tab);
+            return;
+        }
+        const changed = applyTabText(tab, text);
+        updateTabModified(tab);
+        if (!changed && !waited) return;
+        renderTabs();
+        renderTabNotice(tab);
+        renderStatus();
+    }
+
+    // The tab holds something else now: a text instead of a page, or the other way round.
+    function showReplacedTab(tab) {
+        destroyTabView(tab, true);
+        tab.revision = (tab.revision || 0) + 1;
+        renderTabs();
+        if (tabIsShown(tab)) {
+            renderBreadcrumbs();
+            renderEditor();
+        }
+        renderStatus();
+        updateSuggestionStatus();
+        scheduleDocumentCheck();
+        emit('file-change', { tab, path: tab.path });
+    }
+
+    function tabIsShown(tab) {
+        return !!tab && (tab === activeTab() || (!!state.splitMode && (tab === state.splitPrimaryTab || tab === state.splitSecondaryTab)));
+    }
+
+    function setTabConflict(tab, conflict) {
+        tab.conflict = conflict;
+        tab.saveError = null;
+        // Without a file on disk every text is unsaved, also the one that was never touched here.
+        if (conflict && conflict.kind === 'deleted') tab.saved = null;
+        updateTabModified(tab);
+        if (tab.modified) tab.preview = false;
+        renderTabs();
+        renderTabNotice(tab);
+        renderStatus();
+    }
+
+    // Looks whether the files on screen were written by something else: a command in the terminal, Git, another window. One
+    // listing per folder is enough, the text is only read when the file is another one.
+    async function checkShownTabs() {
+        const target = state;
+        if (!isLiveInstance(target) || !target.booted || document.hidden || target.workspaceSwitching) return;
+        const now = Date.now();
+        const tabs = target.openTabs.filter(tab => isSourceTab(tab) && tabIsShown(tab) && tab.stamp && !tab.pendingSave && !tab.pathMutation && !(now - tab.checkedAt < DISK_CHECK_GAP_MS));
+        const folders = new Set(tabs.map(tab => parentPath(tab.path)));
+        tabs.forEach(tab => { tab.checkedAt = now; });
+        for (const folder of folders) {
+            let entries;
+            try {
+                const answer = await runAsyncStep(target, () => apiClient.files(folder));
+                entries = answer && answer.files;
+            } catch (_) {
+                continue;
+            }
+            if (!isLiveInstance(target) || !Array.isArray(entries)) return;
+            tabs.filter(tab => target.openTabs.includes(tab) && parentPath(tab.path) === folder).forEach(tab => {
+                const entry = entries.find(item => item && item.path === tab.path);
+                const deleted = !!tab.conflict && tab.conflict.kind === 'deleted';
+                if (entry ? deleted || DOC.fileStamp(entry) !== tab.stamp : !deleted) reloadCleanTabFromDisk(target, tab);
+            });
+        }
+    }
+
+    on('editor-focus', () => { checkShownTabs(); });
+
+    // The other windows show the file that was just saved here.
+    on('file-save', ({ path }, instance) => {
+        Array.from(instances.values()).forEach(other => {
+            if (other === instance || other.workspaceId !== instance.workspaceId) return;
+            other.openTabs.filter(tab => isSourceTab(tab) && tab.path === path).forEach(tab => { reloadCleanTabFromDisk(other, tab); });
+        });
+    });
+
+    on('workspace', (_detail, instance) => {
+        if (instance.fileGuards) return;
+        instance.fileGuards = true;
+        const look = bindInstance(instance, () => { checkShownTabs(); });
+        // The browser asks before it leaves the page with text that is saved nowhere.
+        const leave = event => {
+            if (!instance.openTabs.some(tab => tab.modified)) return;
+            event.preventDefault();
+            event.returnValue = '';
+        };
+        window.addEventListener('focus', look);
+        window.addEventListener('beforeunload', leave);
+        addDisposer(instance, () => {
+            window.removeEventListener('focus', look);
+            window.removeEventListener('beforeunload', leave);
+        });
+    });
+
+    /* ---- Saving ---- */
+
+    // Saves the text as it is now. Saves of one tab follow each other. true: the text in the tab is on disk. options:
+    // { overwrite: true } replaces the version the user was asked about.
+    function saveTab(target, tab, options) {
+        const overwrite = !!(options && options.overwrite);
+        if (!canWrite(target) || !tab || isVirtualTab(tab) || !target.openTabs.includes(tab) || tab.pathMutation || tab.problem) return Promise.resolve(false);
+        if (tab.conflict && !overwrite) return Promise.resolve(false);
+        const text = tabDocument(tab);
+        const path = tab.path;
+        const mine = () => canWrite(target) && target.openTabs.includes(tab) && tab.path === path;
+        const pending = (tab.pendingSave || Promise.resolve()).then(async () => {
+            if (!mine() || (tab.conflict && !overwrite)) return false;
+            const outcome = await writeTabFile(target, tab, path, text, overwrite && tab.conflict ? tab.conflict.sha : tab.sha);
+            if (!mine()) return false;
+            return runWithInstance(target, () => {
+                // Menu eligibility must see the acknowledged write, but never clear a newer queued save.
+                if (tab.pendingSave === pending) tab.pendingSave = null;
+                return outcome.file ? takeSavedFile(tab, path, text, outcome.file) : takeSaveFailure(tab, outcome);
+            });
+        });
+        tab.pendingSave = pending;
+        pending.finally(() => { if (tab.pendingSave === pending) tab.pendingSave = null; }).catch(() => {});
+        return pending;
+    }
+
+    // Writes one version of the text: { file } with the new marks, { conflict } or { error, limit }.
+    async function writeTabFile(target, tab, path, text, expected, again) {
+        const content = DOC.joinDiskText(text, tab.eol);
+        try {
+            return { file: Object.assign({ content }, await runAsyncStep(target, () => putFile(path, content, expected))) };
+        } catch (err) {
+            const kind = DOC.saveErrorKind(err);
+            const body = err && err.body || {};
+            if (kind !== 'file_changed') {
+                // Without an answer the text may have arrived all the same. The next save recognises it.
+                if (kind === 'offline' || kind === 'connection') tab.unconfirmed = content;
+                return { error: kind, limit: Number(body.limit) || 0 };
+            }
+            if (!body.current_sha) return { conflict: { kind: 'deleted', sha: '', kept: true } };
+            const read = await readTabFile(target, path);
+            const disk = read && read.file && !read.problem ? read.file : null;
+            if (read && read.problem && !read.file && DOC.canRetry(read.problem.kind)) {
+                tab.unconfirmed = content; // The connection broke in between, and the browser may have sent the save twice.
+                return { error: read.problem.kind };
+            }
+            if (disk && disk.content === content) return { file: disk }; // The same text is there already.
+            // The tab is gone when the window shows another workspace by now.
+            if (disk && !again && target.openTabs.includes(tab) && disk.content === tab.unconfirmed) return writeTabFile(target, tab, path, text, disk.sha, true); // Our own save.
+            return { conflict: { kind: 'changed', sha: body.current_sha, kept: body.kept !== false } };
+        }
+    }
+
+    // expected: the version on disk that may be replaced, '' when there must be none, undefined when nobody knows.
+    function putFile(path, content, expected) {
+        const body = { path, content };
+        if (expected !== undefined) body.expected_sha = expected;
+        return api('/api/code-studio/file', { method: 'PUT', body: JSON.stringify(body) });
+    }
+
+    function takeSavedFile(tab, path, text, file) {
+        const waited = !!(tab.conflict || tab.saveError);
+        tab.sha = typeof file.sha === 'string' ? file.sha : undefined;
+        tab.size = Number(file.size) || 0;
+        tab.stamp = DOC.fileStamp(file.entry) || (tab.sha ? 'saved' : ''); // The next look at the folder learns the time.
+        tab.saved = text;
+        tab.conflict = tab.saveError = tab.unconfirmed = null;
+        updateTabModified(tab);
+        tab.preview = false;
+        scheduleGitRefresh();
+        lspNotifyFilesChanged([{ path, type: 2 }]); // DidSave + didChangeWatchedFiles
+        renderTabs();
+        if (waited) renderTabNotice(tab);
+        if (!tab.modified) flashStatus(tr('codeStudio.saved', 'Saved'));
+        saveState();
+        emit('file-save', { tab, path });
+        return !tab.modified;
+    }
+
+    // The tab stays unsaved and says why. A tab that is not on screen says it in the status bar.
+    function takeSaveFailure(tab, outcome) {
+        tab.saveLimit = outcome.limit || 0;
+        if (outcome.conflict) setTabConflict(tab, outcome.conflict);
+        else {
+            tab.saveError = outcome.error;
+            renderTabs();
+            renderTabNotice(tab);
+            renderStatus();
+        }
+        if (!tabIsShown(tab)) flashStatus(saveFailureLine(tab), 8000);
+        return false;
+    }
+
+    // "Take the version on disk": the text of the user stays one undo step away. Where that is not possible, it is asked first.
+    async function reloadConflictedTab(tab) {
+        const target = state;
+        const path = tab.path;
+        const still = () => isLiveInstance(target) && target.openTabs.includes(tab) && tab.path === path && !!tab.conflict;
+        const read = await readTabFile(target, path);
+        if (!read || !still()) return;
+        if (read.gone) {
+            runWithInstance(target, () => setTabConflict(tab, { kind: 'deleted', sha: '', kept: true }));
+            return;
+        }
+        if (read.problem) {
+            // A page in place of the editor would throw away what the user wrote.
+            runWithInstance(target, () => flashStatus(read.file ? tr('codeStudio.reloadIsBinary', '{{name}} is not a text file any more. Your text stays here.', { name: baseName(path) })
+                : readProblemLine(tab, read.problem), 8000));
+            return;
+        }
+        const undo = !!(tab.view && tab.view.state) && DOC.splitDiskText(read.file.content).mixed === tab.mixed;
+        if (!undo && !await runWithInstance(target, () => confirmValue(tr('codeStudio.reloadLosesText', 'Load {{name}} from disk? Your changes are lost.', { name: baseName(path) }),
+            { confirmLabel: tr('codeStudio.reloadFromDisk', 'Load from disk'), confirmIcon: 'refresh', danger: true }))) return;
+        if (!still()) return;
+        runWithInstance(target, () => {
+            applyDiskText(tab, read.file);
+            keepTab(tab);
+            flashStatus(undo ? tr('codeStudio.reloadedUndo', 'Loaded from disk. {{keys}} brings your text back.', { keys: shortcutText('Ctrl+Z') }) : tr('codeStudio.reloaded', 'Loaded from disk'), 6000);
+            focusEditor();
+        });
+    }
+
+    // "Keep mine". Whether the server keeps a copy of the version on disk is only known after it refused a save; without a
+    // copy the user is asked again, now with that in the text.
+    async function overwriteConflictedTab(tab) {
+        const target = state;
+        if (!tab.conflict || !canWrite(target)) return false;
+        if (tab.conflict.kind === 'changed' && tab.conflict.kept === null) {
+            const known = tab.conflict;
+            tab.conflict = null;
+            const done = await runWithInstance(target, () => saveTab(target, tab));
+            if (done || !isLiveInstance(target) || !target.openTabs.includes(tab)) return done;
+            if (!tab.conflict) {
+                if (!tab.modified) return true;
+                if (!tab.saveError) tab.conflict = known;
+                runWithInstance(target, () => { renderTabs(); renderTabNotice(tab); });
+                return false;
+            }
+            if (tab.conflict.kept === false) return false;
+        }
+        return runWithInstance(target, () => saveTab(target, tab, { overwrite: true }));
+    }
+
+    // Waits a moment for a save that is on its way, so that closing does not ask about text that is just being saved.
+    function settleSave(tab) {
+        if (!tab.pendingSave) return Promise.resolve();
+        return Promise.race([tab.pendingSave, new Promise(resolve => setTimeout(resolve, CLOSE_SAVE_WAIT_MS))]).catch(() => {});
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/document-notice.js */
+    // What the user sees of the trouble between a tab and its file: the page of a file that cannot be shown, and the notice
+    // that floats over the end of the editor when a save failed or the file on disk is another one. The notice lies over the
+    // code instead of moving it. The rules behind both are in document-files.js.
+
+    const PROBLEM_RETRY_MS = [3000, 6000, 12000, 30000];
+
+    function hostOrContainerText() {
+        return workspaceIsRemote() ? tr('codeStudio.noConnectionTo', 'No connection to {{host}}', { host: workspaceHostLabel() }) : tr('codeStudio.containerSilent', 'The container does not answer');
+    }
+
+    /* ---- Page in place of the editor ---- */
+
+    // { title, hint, icon } for the reasons of readTabFile.
+    function readProblemText(tab, problem) {
+        const name = baseName(tab.path);
+        const size = problem.size ? formatBytes(problem.size) : '';
+        switch (problem.kind) {
+            case 'binary': return { icon: 'file-binary', title: tr('codeStudio.problemBinary', '{{name}} is not a text file', { name }), hint: size };
+            case 'too-large': return {
+                icon: 'file-large', title: tr('codeStudio.problemLarge', '{{name}} is too large for the editor', { name }),
+                hint: size && problem.limit ? tr('codeStudio.problemLargeHint', '{{size}}. The editor opens files up to {{limit}}.', { size, limit: formatBytes(problem.limit) }) : size
+            };
+            case 'gone': return { icon: 'file', title: tr('codeStudio.problemGone', '{{name}} does not exist any more', { name }), hint: tr('codeStudio.problemGoneHint', 'It was deleted, moved or renamed.') };
+            case 'no-file': return { icon: 'folder', title: tr('codeStudio.problemNoFile', '{{name}} is not a file', { name }), hint: tr('codeStudio.problemNoFileHint', 'Folders and devices cannot be opened in the editor.') };
+            case 'connection': return { icon: 'offline', title: hostOrContainerText(), hint: tr('codeStudio.problemWaiting', '{{name}} opens as soon as the connection is back.', { name }) };
+            case 'offline': return { icon: 'offline', title: tr('codeStudio.auragoSilent', 'AuraGo does not answer'), hint: tr('codeStudio.problemWaiting', '{{name}} opens as soon as the connection is back.', { name }) };
+            case 'signed-out': return { icon: 'lock', title: tr('codeStudio.signedOut', 'You are signed out'), hint: tr('codeStudio.problemSignedOut', 'Sign in, then open {{name}} again.', { name }) };
+            case 'locked': return { icon: 'lock', title: tr('codeStudio.problemLocked', '{{name}} is locked', { name }), hint: tr('codeStudio.lockedHint', 'Code Studio or Docker is switched off in the settings.') };
+            case 'access': return { icon: 'lock', title: tr('codeStudio.noAccessTo', 'No access to {{host}}', { host: workspaceHostLabel() || tr('codeStudio.container', 'Container') }), hint: tr('codeStudio.accessHint', 'Check the sign-in data of this server.') };
+            case 'denied': return { icon: 'lock', title: tr('codeStudio.problemDenied', 'No permission to read {{name}}', { name }), hint: '' };
+            default: return { icon: 'error', title: tr('codeStudio.problemOther', '{{name}} could not be opened', { name }), hint: '' };
+        }
+    }
+
+    function readProblemLine(tab, problem) {
+        const { title, hint } = readProblemText(tab, problem);
+        return hint ? title + '. ' + hint : title;
+    }
+
+    function openSignInPage() {
+        // In a new tab: this page holds text that is saved nowhere else.
+        window.open(window.AuraAuth && window.AuraAuth.loginURL ? window.AuraAuth.loginURL() : '/auth/login', '_blank', 'noopener');
+    }
+
+    function mountProblemPage(host, tab) {
+        const instance = state;
+        const page = document.createElement('div');
+        page.className = 'cs-empty cs-problem-page';
+        page.tabIndex = -1;
+        page.setAttribute('role', 'group');
+        host.append(page);
+        let timer = 0;
+        let attempt = 0;
+        let busy = false;
+        const retry = async byHand => {
+            if (busy) return;
+            busy = true;
+            clearTimeout(timer);
+            const button = page.querySelector('[data-problem-retry]');
+            if (button && byHand) button.setAttribute('aria-busy', 'true');
+            await runAsyncStep(instance, () => reloadCleanTabFromDisk(instance, tab));
+            busy = false;
+            if (!page.isConnected || !isLiveInstance(instance) || !tab.problem) return;
+            runWithInstance(instance, draw);
+        };
+        const draw = () => {
+            const { kind } = tab.problem;
+            const { icon, title, hint } = readProblemText(tab, tab.problem);
+            const action = (hook, icon, label, tone = '') => `<button type="button" class="cs-btn${tone}" ${hook}>${csIcon(icon, 14)}<span>${esc(label)}</span></button>`;
+            const actions = [];
+            if (kind === 'signed-out') actions.push(action('data-problem-login', 'user', tr('codeStudio.signIn', 'Sign in'), ' is-primary'));
+            if (['binary', 'too-large'].includes(kind)) actions.push(action('data-problem-download', 'download', tr('codeStudio.download', 'Download'), ' is-primary'));
+            if (kind === 'gone') actions.push(action('data-problem-close', 'close', tr('codeStudio.closeTab', 'Close tab')));
+            else if (DOC.canRetry(kind)) actions.push(action('data-problem-retry', 'refresh', tr('codeStudio.tryAgain', 'Try again'), kind === 'signed-out' ? '' : ' is-primary'));
+            const focused = page.contains(document.activeElement);
+            page.setAttribute('aria-label', title);
+            page.innerHTML = `${csIcon(icon, 28)}
+                <div class="cs-empty-title">${esc(title)}</div>
+                ${hint ? `<div class="cs-empty-hint">${esc(hint)}</div>` : ''}
+                <div class="cs-empty-actions">${actions.join('')}</div>`;
+            const wire = (hook, run) => { const button = page.querySelector(hook); if (button) button.addEventListener('click', bind(run)); };
+            wire('[data-problem-retry]', () => { attempt = 0; retry(true); });
+            wire('[data-problem-login]', openSignInPage);
+            wire('[data-problem-download]', () => downloadFile({ type: 'file', path: tab.path, name: baseName(tab.path) }));
+            wire('[data-problem-close]', () => closeTab(state.openTabs.indexOf(tab)));
+            if (focused) (page.querySelector('button') || page).focus({ preventScroll: true });
+            // A container that starts or a connection that breaks mostly heals by itself.
+            clearTimeout(timer);
+            if (kind === 'connection' || kind === 'offline') {
+                timer = setTimeout(() => { attempt += 1; retry(false); }, PROBLEM_RETRY_MS[Math.min(attempt, PROBLEM_RETRY_MS.length - 1)]);
+            }
+        };
+        draw();
+        return {
+            page,
+            focus: () => (page.querySelector('button') || page).focus({ preventScroll: true }),
+            destroy: () => { clearTimeout(timer); page.remove(); }
+        };
+    }
+
+    /* ---- Notice over the editor ---- */
+
+    function saveFailureReason(tab) {
+        switch (tab.saveError) {
+            case 'connection': return hostOrContainerText() + '.';
+            case 'offline': return tr('codeStudio.auragoSilent', 'AuraGo does not answer') + '.';
+            case 'signed-out': return tr('codeStudio.signedOut', 'You are signed out') + '.';
+            case 'locked': return tr('codeStudio.lockedHint', 'Code Studio or Docker is switched off in the settings.');
+            case 'access': return tr('codeStudio.accessHint', 'Check the sign-in data of this server.');
+            case 'denied': return tr('codeStudio.saveDenied', 'There is no permission to write this file.');
+            case 'disk-full': return tr('codeStudio.saveDiskFull', 'There is no space left on the disk.');
+            case 'too-large': return tab.saveLimit ? tr('codeStudio.saveTooLarge', 'It is larger than {{limit}}, which is the limit for files.', { limit: formatBytes(tab.saveLimit) }) : tr('codeStudio.saveTooLargePlain', 'It is too large.');
+            case 'no-place': return tr('codeStudio.saveNoPlace', 'Its folder cannot be used.');
+            case 'file_unreadable': return tr('codeStudio.saveUnreadable', 'It could not be compared with the version on disk, so nothing was written.');
+            default: return tr('codeStudio.saveOther', 'The server could not write it.');
+        }
+    }
+
+    // One line for places without room for the notice.
+    function saveFailureLine(tab) {
+        const name = baseName(tab.path);
+        if (tab.conflict) return tab.conflict.kind === 'deleted' ? tr('codeStudio.conflictDeleted', '{{name}} was deleted', { name }) : tr('codeStudio.conflictChanged', '{{name}} was changed by something else', { name });
+        return tr('codeStudio.notSaved', '{{name}} is not saved', { name }) + '. ' + saveFailureReason(tab);
+    }
+
+    function tabNotice(tab) {
+        const name = baseName(tab.path);
+        const locked = !canWrite();
+        const reason = tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        if (tab.conflict && tab.conflict.kind === 'deleted') {
+            return {
+                key: 'deleted', icon: 'warning', title: tr('codeStudio.conflictDeleted', '{{name}} was deleted', { name }), text: tr('codeStudio.conflictDeletedText', 'Your text is only here in the tab now.'),
+                actions: [
+                    { id: 'create', label: tr('codeStudio.createAgain', 'Create again'), primary: true, disabled: locked, reason, run: () => overwriteConflictedTab(tab) },
+                    { id: 'close', label: tr('codeStudio.closeTab', 'Close tab'), run: () => closeTab(state.openTabs.indexOf(tab)) }
+                ]
+            };
+        }
+        if (tab.conflict) {
+            const lost = tab.conflict.kept === false;
+            return {
+                key: 'changed-' + tab.conflict.kept, icon: 'warning', title: tr('codeStudio.conflictChanged', '{{name}} was changed by something else', { name }),
+                text: lost ? tr('codeStudio.conflictLost', 'Your changes are not saved. There is no copy of the version on disk: overwriting deletes it for good.')
+                    : tab.conflict.kept ? tr('codeStudio.conflictKept', 'Your changes are not saved. If you overwrite, the other version stays in the timeline.')
+                        : tr('codeStudio.conflictText', 'Your changes are not saved.'),
+                actions: [
+                    { id: 'reload', label: tr('codeStudio.reloadFromDisk', 'Load from disk'), run: () => reloadConflictedTab(tab) },
+                    { id: 'overwrite', label: tr('codeStudio.overwrite', 'Overwrite'), danger: lost, disabled: locked, reason, run: () => overwriteConflictedTab(tab) }
+                ]
+            };
+        }
+        if (tab.saveError && tab.modified) {
+            const signedOut = tab.saveError === 'signed-out';
+            const actions = [{ id: 'copy', label: tr('codeStudio.copyText', 'Copy text'), run: () => copyTextToClipboard(tab.content) }];
+            if (DOC.canRetry(tab.saveError)) actions.push({ id: 'save', label: tr('codeStudio.saveAgain', 'Save again'), primary: !signedOut, disabled: locked, reason, run: () => saveTabWithActions(state, tab) });
+            if (signedOut) actions.push({ id: 'login', label: tr('codeStudio.signIn', 'Sign in'), primary: true, run: openSignInPage });
+            return { key: 'error-' + tab.saveError, icon: 'error', tone: 'danger', title: tr('codeStudio.notSaved', '{{name}} is not saved', { name }), text: saveFailureReason(tab), actions };
+        }
+        return null;
+    }
+
+    const activeConflict = () => activeTab() && activeTab().conflict;
+    registerStudioCommands('file', [
+        ['reload-from-disk', () => tr('codeStudio.reloadFromDisk', 'Load from disk'), { icon: 'refresh', when: () => !!activeConflict() && activeConflict().kind === 'changed', run: () => reloadConflictedTab(activeTab()) }],
+        ['overwrite-on-disk', () => tr('codeStudio.overwrite', 'Overwrite'), { icon: 'save', writes: true, when: () => !!activeConflict() && activeConflict().kind === 'changed', run: () => overwriteConflictedTab(activeTab()) }]
+    ]);
+
+    // The editor of the tab that carries its notice. Two panes with the same file show it once, in the focused one.
+    function noticeHost(tab) {
+        const hosts = (tab.hosts || []).filter(host => host.isConnected);
+        return hosts.length > 1 && state.splitFocus === 'secondary' ? hosts[1] : hosts[0] || null;
+    }
+
+    function renderTabNotice(tab) {
+        const host = noticeHost(tab);
+        (tab.hosts || []).forEach(other => { if (other !== host) other.querySelectorAll(':scope > .cs-doc-notice').forEach(element => element.remove()); });
+        if (!host) return;
+        const notice = tab.problem ? null : tabNotice(tab);
+        let element = host.querySelector(':scope > .cs-doc-notice');
+        if (!notice) {
+            if (!element) return;
+            const focused = element.contains(document.activeElement);
+            element.remove();
+            if (focused) focusEditor();
+            return;
+        }
+        const drawn = notice.key + '/' + baseName(tab.path) + '/' + canWrite() + '/' + (tab.saveLimit || 0);
+        if (element && element.dataset.drawn === drawn) return;
+        if (!element) {
+            element = document.createElement('div');
+            element.className = 'cs-doc-notice';
+            element.setAttribute('role', 'alert');
+            element.addEventListener('keydown', bind(event => {
+                if (event.key !== 'Escape') return;
+                event.preventDefault();
+                event.stopPropagation();
+                focusEditor();
+            }));
+            host.append(element);
+        }
+        const { icon } = notice;
+        const focused = element.contains(document.activeElement) && document.activeElement.dataset.notice;
+        element.dataset.drawn = drawn;
+        element.dataset.csTone = notice.tone || 'warning';
+        element.innerHTML = `<span class="cs-doc-notice-icon">${csIcon(icon, 16)}</span>
+            <div class="cs-doc-notice-text"><strong>${esc(notice.title)}</strong><span>${esc(notice.text)}</span></div>
+            <div class="cs-doc-notice-actions">${notice.actions.map(action => `<button type="button" class="cs-btn is-small${action.primary ? ' is-primary' : action.danger ? ' is-danger' : ''}" data-notice="${action.id}"${action.disabled ? ` disabled title="${esc(action.reason)}"` : ''}>${esc(action.label)}</button>`).join('')}</div>`;
+        notice.actions.forEach(action => element.querySelector(`[data-notice="${action.id}"]`).addEventListener('click', bind(async event => {
+            const button = event.currentTarget;
+            if (button.getAttribute('aria-busy') === 'true') return;
+            button.setAttribute('aria-busy', 'true');
+            try { await action.run(); } finally { button.removeAttribute('aria-busy'); }
+        })));
+        if (focused) (element.querySelector(`[data-notice="${focused}"]:not(:disabled)`) || element.querySelector('button:not(:disabled)') || element).focus();
+    }
+
+    // A second Ctrl+S does not save past the question; it shows where the question is.
+    function pointAtNotice(tab) {
+        const host = noticeHost(tab);
+        const element = host && host.querySelector(':scope > .cs-doc-notice');
+        if (!element) return;
+        element.classList.remove('is-asking');
+        void element.offsetWidth; // starts the movement again
+        element.classList.add('is-asking');
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/documents.js */
+    // The files in the tabs: opening, restoring, closing and renaming them. What a tab holds and how it is saved is in
+    // document-files.js, how it looks in tabs.js, how its text is edited in editor.js.
+    //
+    //   openFile(path, persist, onReady, options)  opens a file for good, or brings its tab to the front
+    //   openFilePreview(path, onReady)             opens it in the preview tab, which the next preview replaces
+    //   keepTab(tab)                               turns the preview tab into a normal one
+    // Both resolve with the tab, or with null when the file does not exist or something else was opened meanwhile.
+
+    const OPEN_NOTE_DELAY_MS = 200;
 
     async function restoreTabs() {
         const target = state;
@@ -4428,109 +5342,124 @@
         }
         const desiredPath = savedPaths[target.activeTabIndex] || savedPaths[0];
         state.openTabs = [];
-        const contents = await Promise.all(savedPaths.map(path => runAsyncStep(target, () => apiClient.file(path)).catch(err => {
-            console.warn('Failed to restore Code Studio tab', path, err);
-            return null;
-        })));
+        const reads = await Promise.all(savedPaths.map(path => readTabFile(target, path)));
         if (!isLiveInstance(target) || target.tabNavigation !== navigation) return;
-        const restored = savedPaths.map((path, index) => contents[index] && !target.openTabs.some(tab => tab.path === path && isSourceTab(tab))
-            ? newFileTab(path, contents[index].content) : null).filter(Boolean);
-        const current = target.openTabs[target.activeTabIndex]; // Something was opened in the meantime.
-        target.openTabs.unshift(...restored);
-        if (current) target.activeTabIndex = target.openTabs.indexOf(current);
         runWithInstance(target, () => {
+            // Only a file that is really gone loses its tab. Every other trouble stays visible and can be tried again.
+            const gone = savedPaths.filter((path, index) => reads[index] && reads[index].gone);
+            const restored = savedPaths.map((path, index) => (!reads[index] || reads[index].gone || state.openTabs.some(tab => tab.path === path && isSourceTab(tab))
+                ? null : tabFromRead(path, reads[index]))).filter(Boolean);
+            const current = state.openTabs[state.activeTabIndex]; // Something was opened in the meantime.
+            state.openTabs.unshift(...restored);
+            if (current) state.activeTabIndex = state.openTabs.indexOf(current);
             for (const tab of restored) tab.pinned = pinnedPaths.has(tab.path);
             restoreSplitTabs(); // before the remembered tab lands in the focused pane
             const desired = current ? state.activeTabIndex : Math.max(0, state.openTabs.findIndex(tab => tab.path === desiredPath));
             activateTab(state.openTabs.length ? desired : -1, state.openTabs.length > 0, false);
             restored.forEach(tab => emit('file-open', { tab, path: tab.path, restored: true }));
+            if (gone.length) {
+                flashStatus(gone.length === 1 ? tr('codeStudio.tabGone', '{{name}} does not exist any more, its tab is closed.', { name: codeStudioDesktopPath(gone[0]) })
+                    : tr('codeStudio.tabsGone', 'These files do not exist any more, their tabs are closed: {{names}}', { names: gone.map(codeStudioDesktopPath).join(', ') }), 10000);
+            }
         });
     }
 
-    function newFileTab(path, content) {
-        return { path, content: content || '', modified: false, language: languageForPath(path), view: null };
-    }
-
-    function tabHasLocalState(tab) {
-        return !tab || isVirtualTab(tab) || tab.modified || !!tab.pathMutation || !!tab.pendingSave;
-    }
-
-    // An open tab goes stale when something else (the agent) writes its file. A tab without
-    // local changes re-reads the file; the new text only lands while the buffer is still untouched.
-    async function reloadCleanTabFromDisk(target, tab) {
-        if (tabHasLocalState(tab)) return;
-        const path = tab.path;
-        let content;
-        try {
-            const result = await requestsOf(target)(() => apiClient.file(path));
-            content = result && typeof result.content === 'string' ? result.content : '';
-        } catch (_) {
-            return;
-        }
-        if (!isLiveInstance(target) || !target.openTabs.includes(tab) || tab.path !== path || tabHasLocalState(tab)) return;
-        runWithInstance(target, () => {
-            if (content === editorValue(tab)) return;
-            tab.content = content;
-            tab.revision = (tab.revision || 0) + 1;
-            // Drop the live views and both snapshots: createCodeMirrorEditor reuses a snapshot's state
-            // and renderEditor would take a fresh snapshot of a live view, either brings the stale text back.
-            destroyTabView(tab, true);
-            if (activeTab() === tab) renderEditor();
-            renderTabs();
-            renderStatus();
-            updateSuggestionStatus();
-            scheduleDocumentCheck();
-        });
-    }
-
-    async function openFile(path, persist, onReady) {
+    async function openFile(path, persist, onReady, options) {
         const target = state;
-        if (!target) return;
+        if (!target) return null;
+        const preview = !!(options && options.preview);
         const request = target.openRequest = Symbol();
-        const ask = requestsOf(target);
         path = normalizeCodeStudioPath(path);
         if (path === WORKSPACE_ROOT) {
             await refreshFiles(WORKSPACE_ROOT);
-            return;
+            return null;
         }
         const existing = state.openTabs.findIndex(tab => tab.path === path && !isVirtualTab(tab));
         if (existing >= 0) {
             const tab = state.openTabs[existing];
+            if (!preview) tab.preview = false;
             activateTab(existing);
             emit('file-open', { tab, path });
             await reloadCleanTabFromDisk(target, tab);
             if (isLiveInstance(target) && typeof onReady === 'function') runWithInstance(target, () => {
                 if (activeTab() === tab && tab.path === path) onReady(tab);
             });
+            return tab;
+        }
+        // A fast answer needs no word about it.
+        const note = setTimeout(bindInstance(target, () => {
+            if (target.openRequest !== request) return;
+            renderStatus(tr('codeStudio.openingFile', 'Opening {{name}}...', { name: baseName(path) }));
+            showOpening(true);
+        }), OPEN_NOTE_DELAY_MS);
+        const read = await readTabFile(target, path);
+        clearTimeout(note);
+        if (isLiveInstance(target) && target.openRequest === request) runWithInstance(target, () => showOpening(false));
+        if (!read || !isLiveInstance(target) || target.openRequest !== request) return null;
+        return runWithInstance(target, () => {
+            if (read.gone || (read.problem && read.problem.kind === 'no-file')) {
+                state.openRequest = null;
+                if (read.gone) updateTabPaths(path); // Neither "recently used" nor "recently closed" offers it again.
+                flashStatus(readProblemLine({ path }, read.gone ? { kind: 'gone' } : read.problem), 8000);
+                return null;
+            }
+            const tab = tabFromRead(path, read);
+            tab.preview = preview;
+            if (preview) takePreviewPlace(tab);
+            else state.openTabs.push(tab);
+            state.tabNavigation.closed = state.tabNavigation.closed.filter(item => item.path !== path);
+            if (!tab.problem) state.recentFiles = [path, ...state.recentFiles.filter(item => item !== path)].slice(0, 20);
+            activateTab(state.openTabs.indexOf(tab), persist !== false);
+            emit('file-open', { tab, path });
+            if (typeof onReady === 'function' && !tab.problem) onReady(tab);
+            if (persist !== false) runAsyncStep(target, () => revealInTree(path));
+            return tab;
+        });
+    }
+
+    // The line above the text that runs while a file is on its way. Another tab takes it away, see renderEditor.
+    function showOpening(on) {
+        const editor = shellPart('[data-editor]');
+        if (editor) editor.toggleAttribute('data-opening', on);
+    }
+
+    function openFilePreview(path, onReady) {
+        return openFile(path, true, onReady, { preview: true });
+    }
+
+    // The new tab takes the place of the old preview. One that is changed, pinned or shown in the other pane stays.
+    function takePreviewPlace(tab) {
+        const other = state.splitMode ? (state.splitFocus === 'secondary' ? state.splitPrimaryTab : state.splitSecondaryTab) : null;
+        const old = state.openTabs.find(item => item.preview && item !== other && !item.pinned && !tabHasLocalState(item));
+        if (!old) {
+            const at = activeTab() ? state.activeTabIndex + 1 : state.openTabs.length;
+            state.openTabs.splice(Math.max(at, state.openTabs.filter(item => item.pinned).length), 0, tab);
             return;
         }
-        renderStatus(tr('codeStudio.editorLoading', 'Loading editor...'));
-        const result = await ask(() => apiClient.file(path)).catch(err => {
-            if (err.code !== 'workspace_changed') throw err;
-        });
-        if (!result || !isLiveInstance(target) || target.openRequest !== request) return;
-        runWithInstance(target, () => {
-            const tab = newFileTab(path, result.content);
-            state.openTabs.push(tab);
-            state.tabNavigation.closed = state.tabNavigation.closed.filter(item => item.path !== path);
-            state.recentFiles = [path, ...state.recentFiles.filter(item => item !== path)].slice(0, 20);
-            activateTab(state.openTabs.length - 1, persist !== false);
-            emit('file-open', { tab, path });
-            if (typeof onReady === 'function') onReady(tab);
-        });
-        if (persist !== false) runAsyncStep(target, () => revealInTree(path));
+        if (old === activeTab()) rememberTabLocation();
+        forgetTabLocations([old]);
+        destroyTabView(old, true);
+        state.openTabs[state.openTabs.indexOf(old)] = tab;
+        if (state.splitPrimaryTab === old) state.splitPrimaryTab = tab;
+        if (state.splitSecondaryTab === old) state.splitSecondaryTab = tab;
+        state.activeTabIndex = -1; // It is no place to come back to.
+    }
+
+    function keepTab(tab = activeTab()) {
+        if (!tab || !tab.preview) return;
+        tab.preview = false;
+        renderTabs();
     }
 
     async function openPath(path, persist) {
         const target = state;
         if (!isLiveInstance(target)) return;
         path = normalizeCodeStudioPath(path);
-        const ask = requestsOf(target);
         const request = target.pathRequest = Symbol();
         try {
             if (path === WORKSPACE_ROOT) return await refreshFiles(path);
-            const parent = await ask(() => apiClient.files(parentPath(path)));
-            if (!isLiveInstance(target) || target.pathRequest !== request) return;
+            const parent = await runAsyncStep(target, () => apiClient.files(parentPath(path)));
+            if (!parent || !isLiveInstance(target) || target.pathRequest !== request) return;
             const entry = (parent.files || []).find(file => file.path === path);
             if (entry && entry.type === 'directory') await runAsyncStep(target, () => refreshFiles(path));
             else await runAsyncStep(target, () => openFile(path, persist));
@@ -4550,17 +5479,60 @@
         if (persist !== false) saveState();
     }
 
+    /* ---- Closing: nothing goes away with unsaved text before the user has answered ---- */
+
+    // Resolves true when the tabs may close: they have no unsaved text, it is saved now, or the user gives it up. A save that
+    // fails closes nothing and shows the tab with the reason.
+    async function mayCloseTabs(target, tabs, question) {
+        await Promise.all(tabs.map(settleSave));
+        let dirty = tabs.filter(tab => tab.modified && target.openTabs.includes(tab));
+        if (!dirty.length || !isLiveInstance(target)) return isLiveInstance(target);
+        if (editorSettings().autoSave === 'afterDelay' && canWrite(target)) {
+            // With auto save on, the text would have been written a moment later anyway.
+            await Promise.all(dirty.filter(tab => !tab.conflict && !tab.saveError).map(tab => saveTab(target, tab)));
+            dirty = dirty.filter(tab => tab.modified && target.openTabs.includes(tab));
+            if (!dirty.length || !isLiveInstance(target)) return isLiveInstance(target);
+        }
+        const choice = await runWithInstance(target, () => askUnsaved(dirty, question));
+        if (choice === 'cancel' || !isLiveInstance(target)) return false;
+        if (choice === 'discard') return true;
+        await Promise.all(dirty.map(tab => runWithInstance(target, () => saveForGood(target, tab))));
+        if (!isLiveInstance(target)) return false;
+        const left = dirty.filter(tab => tab.modified && target.openTabs.includes(tab));
+        if (left.length) runWithInstance(target, () => showUnsavedTabs(left));
+        return !left.length;
+    }
+
+    // A save the user asked for. A deleted file is written again, which auto save never does.
+    function saveForGood(target, tab) {
+        if (tab.conflict && tab.conflict.kind === 'deleted') return overwriteConflictedTab(tab);
+        return saveTabWithActions(target, tab);
+    }
+
+    // Brings the first of the tabs that could not be saved to the front, where its notice says why, and names them all.
+    function showUnsavedTabs(tabs) {
+        if (!tabs.includes(activeTab())) activateTab(state.openTabs.indexOf(tabs[0]));
+        pointAtNotice(activeTab());
+        flashStatus(tabs.length === 1 ? saveFailureLine(tabs[0])
+            : tr('codeStudio.notSavedMany', 'Not saved: {{names}}', { names: tabs.map(tab => baseName(tab.path)).join(', ') }), 8000);
+    }
+
+    async function confirmWindowClose(instance) {
+        if (!isLiveInstance(instance)) return true;
+        const dirty = instance.openTabs.filter(tab => tab.modified);
+        if (!dirty.length) return true;
+        return runWithInstance(instance, () => mayCloseTabs(instance, instance.openTabs.filter(isSourceTab), {
+            message: canWrite(instance) ? tr('codeStudio.unsavedWindowText', 'Code Studio is about to close. Without saving, your changes are lost.') : ''
+        }));
+    }
+
     async function closeTab(index, force) {
         const target = state;
         if (!isLiveInstance(target)) return false;
         const tab = target.openTabs[index];
         if (!tab) return false;
         if (tab.modified && !force) {
-            const confirmed = await confirmValue(
-                tr('codeStudio.unsavedClosePrompt', '{{name}} has unsaved changes. Close anyway?', { name: baseName(tab.path) }),
-                { confirmLabel: tr('codeStudio.discard', 'Discard'), confirmIcon: 'trash' }
-            );
-            if (!confirmed || !isLiveInstance(target)) return false;
+            if (!await mayCloseTabs(target, [tab])) return false;
             index = target.openTabs.indexOf(tab);
             if (index < 0) return false;
         }
@@ -4592,13 +5564,9 @@
         if (!isLiveInstance(target)) return false;
         const victims = target.openTabs.filter(predicate);
         if (!victims.length) return false;
-        const dirty = victims.filter(tab => tab.modified);
-        if (dirty.length) {
-            const confirmed = await confirmValue(
-                tr('codeStudio.unsavedTabsPrompt', '{{count}} files have unsaved changes. Close them anyway?', { count: dirty.length }),
-                { confirmLabel: tr('codeStudio.discard', 'Discard'), confirmIcon: 'trash' }
-            );
-            if (!confirmed || !isLiveInstance(target) || victims.some(tab => !target.openTabs.includes(tab) || !predicate(tab))) return false;
+        if (victims.some(tab => tab.modified)) {
+            if (!await mayCloseTabs(target, victims)) return false;
+            if (victims.some(tab => !target.openTabs.includes(tab) || !predicate(tab))) return false;
         }
         runWithInstance(target, () => {
             const keep = activeTab();
@@ -4616,50 +5584,32 @@
         return true;
     }
 
-    function saveTab(target, tab) {
-        if (!canWrite(target) || !tab || isVirtualTab(tab) || !target.openTabs.includes(tab) || tab.pathMutation) return Promise.resolve(false);
-        const ask = requestsOf(target);
-        const content = editorValue(tab);
-        const path = tab.path;
-        const pending = (tab.pendingSave || Promise.resolve()).then(async () => {
-            if (!canWrite(target) || !target.openTabs.includes(tab) || tab.path !== path) return false;
-            try {
-                await ask(() => apiClient.writeFile(path, content));
-            } catch (err) {
-                // The tab stays dirty; in an SSH workspace a toast says why.
-                if (isLiveInstance(target)) runWithInstance(target, () => { showOperationError(err); workspaceSaveFailed(tab, err); });
-                return false;
-            }
-            if (!canWrite(target) || !target.openTabs.includes(tab) || tab.path !== path) return false;
-            return runWithInstance(target, () => {
-                scheduleGitRefresh();
-                lspNotifyFilesChanged([{ path, type: 2 }]); // DidSave + didChangeWatchedFiles
-                tab.modified = editorValue(tab) !== content;
-                // Menu eligibility must see the acknowledged write, but never clear a newer queued save.
-                if (tab.pendingSave === pending) tab.pendingSave = null;
-                renderTabs();
-                if (!tab.modified) flashStatus(tr('codeStudio.saved', 'Saved'));
-                saveState();
-                emit('file-save', { tab, path });
-                return !tab.modified;
-            });
-        });
-        tab.pendingSave = pending;
-        pending.finally(() => { if (tab.pendingSave === pending) tab.pendingSave = null; });
-        return pending;
-    }
+    /* ---- Saving on request ---- */
 
-    function saveCurrentFile() {
+    async function saveCurrentFile() {
+        const target = state;
+        const tab = activeTab();
+        if (!tab) return false;
+        if (!canWrite(target)) {
+            flashStatus(tr('codeStudio.readOnlyReason', 'The desktop is read-only.'));
+            return false;
+        }
+        keepTab(tab);
         // An explicit save runs the save actions of the editor settings first.
-        return saveTabWithActions(state, activeTab());
+        const done = await saveForGood(target, tab);
+        if (!done && tab.conflict && isLiveInstance(target)) runWithInstance(target, () => pointAtNotice(tab));
+        return done;
     }
 
     async function saveAllFiles(options) {
         const target = state;
         if (!isLiveInstance(target)) return false;
         // The desktop's session save passes skipSaveActions and writes the buffers as they are.
-        const save = options && options.skipSaveActions === true ? saveTab : saveTabWithActions;
-        const results = await Promise.all(target.openTabs.filter(tab => tab.modified).map(tab => save(target, tab)));
+        const quiet = !!options && options.skipSaveActions === true;
+        const tabs = target.openTabs.filter(tab => tab.modified);
+        const results = await Promise.all(tabs.map(tab => (quiet ? saveTab : saveForGood)(target, tab)));
+        const left = tabs.filter((tab, index) => !results[index] && (tab.conflict || tab.saveError));
+        if (left.length && !quiet && isLiveInstance(target)) runWithInstance(target, () => showUnsavedTabs(left));
         return results.every(Boolean);
     }
 
@@ -4667,14 +5617,16 @@
         if (!canWrite(target) || isVirtualTab(file)) return false;
         const tabs = target.openTabs.filter(tab => tab.path === file.path || tab.path.startsWith(file.path + '/'));
         if (tabs.some(tab => tab.pathMutation)) return false;
+        const here = sameWorkspace(target);
         tabs.forEach(tab => { tab.pathMutation = true; });
         target.openRequest = null;
         try {
             await Promise.all(tabs.map(tab => tab.pendingSave));
             if (!canWrite(target)) return false;
-            await operation();
-            if (isLiveInstance(target)) runWithInstance(target, scheduleGitRefresh);
-            return isLiveInstance(target);
+            if (!here()) throw workspaceChangedError(false); // The user waits for this one; they have to know it was not done.
+            await runAsyncStep(target, operation);
+            if (here()) runWithInstance(target, scheduleGitRefresh);
+            return here();
         } finally {
             tabs.forEach(tab => { tab.pathMutation = false; });
         }
@@ -4698,7 +5650,10 @@
     }
 
 ;
-/* ui/js/desktop/apps/code-studio/tabs.js */
+/* ui/js/desktop/apps/code-studio/tab-history.js */
+    // Where the user was: back and forward between places in open tabs, the files that were closed last, and pinned tabs.
+    // The strip itself is in tabs.js.
+
     // Each workspace activation gets a fresh history. Only pins are part of the persisted tab session.
     function createTabNavigation() {
         return { back: [], forward: [], closed: [], replaying: false };
@@ -4829,27 +5784,17 @@
         renderWindowMenus();
     }
 
+    // The file opens at the place where it was left. Without a file openFile says so and forgets the entry.
     async function reopenClosedTab(entry = state.tabNavigation.closed[0]) {
-        const target = state;
-        const nav = target.tabNavigation;
-        if (!entry || !nav.closed.includes(entry)) return;
-        const path = entry.path;
-        try {
-            await openFile(path, true, tab => restoreTabLocation(tab, entry));
-        } catch (error) {
-            if (isLiveInstance(target) && target.tabNavigation === nav && nav.closed.includes(entry)) {
-                runWithInstance(target, () => {
-                    if (error.status === 404) updateTabPaths(path);
-                    showOperationError(error);
-                });
-            }
-        }
+        if (!entry || !state.tabNavigation.closed.includes(entry)) return;
+        await openFile(entry.path, true, tab => restoreTabLocation(tab, entry));
     }
 
     function toggleTabPin(tab = activeTab()) {
         if (!isSourceTab(tab) || !state.openTabs.includes(tab)) return;
         const current = activeTab();
         tab.pinned = !tab.pinned;
+        if (tab.pinned) tab.preview = false;
         state.openTabs.sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
         state.activeTabIndex = state.openTabs.indexOf(current);
         renderTabs();
@@ -4870,6 +5815,140 @@
 
     function closeAllLabel() {
         return state.openTabs.some(tab => tab.pinned) ? tr('codeStudio.closeUnpinned', 'Close unpinned tabs') : tr('codeStudio.closeAll', 'Close all');
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/tab-picker.js */
+    // The list of all open and recently closed tabs with a filter: at the end of the strip as soon as tabs are cut off, and
+    // everywhere with its command.
+
+    function closeTabPicker() {
+        if (state.tabPicker) state.tabPicker.handle.close();
+    }
+
+    function toggleTabPicker() {
+        if (state.tabPicker) return closeTabPicker();
+        if (!state.openTabs.length && !state.tabNavigation.closed.length) return;
+        const owner = state;
+        const trigger = shellPart('[data-tab-toggle]');
+        const search = tr('codeStudio.filterTabs', 'Filter by file name or path');
+        const picker = { index: Math.max(0, state.activeTabIndex) };
+        const handle = openPopover(trigger && !trigger.hidden ? trigger : shellPart('[data-tab-more]'), body => {
+            body.dataset.tabPicker = '';
+            body.innerHTML = `<div class="cs-popover-head cs-tab-filter">${csIcon('search', 15)}
+                    <input type="text" autocomplete="off" spellcheck="false" aria-label="${esc(search)}" placeholder="${esc(search)}">
+                </div>
+                <div class="cs-popover-scroll cs-tab-results"></div>
+                <div class="cs-popover-foot cs-tab-footer"><button type="button" class="cs-btn is-ghost is-small" data-close-saved>${esc(tr('codeStudio.closeSavedTabs', 'Close saved tabs'))}</button></div>`;
+            picker.input = body.querySelector('input');
+            picker.results = body.querySelector('.cs-tab-results');
+            picker.closeSaved = body.querySelector('[data-close-saved]');
+            picker.input.addEventListener('input', bind(() => {
+                picker.index = 0;
+                renderTabPicker();
+            }));
+            picker.closeSaved.addEventListener('click', bind(() => {
+                closeTabPicker();
+                closeSavedTabs();
+            }));
+            body.addEventListener('keydown', bind(event => onTabPickerKey(event, picker)));
+        }, {
+            label: tr('codeStudio.tabPicker', 'Switch tabs'), title: tr('codeStudio.openTabs', 'Open tabs'), className: 'cs-tab-picker', maxHeight: 510, placement: 'bottom-end',
+            focus: 'input', sheet: true, onClose: () => { if (owner.tabPicker === picker) owner.tabPicker = null; }
+        });
+        if (!handle) return;
+        picker.handle = handle;
+        state.tabPicker = picker;
+        renderTabPicker();
+        handle.reposition();
+    }
+
+    function onTabPickerKey(event, picker) {
+        if (event.isComposing) return;
+        if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'e') {
+            event.preventDefault();
+            event.stopPropagation();
+            closeTabPicker();
+        } else if (event.target === picker.input && event.key === 'Enter') {
+            event.preventDefault();
+            picker.results.querySelector('.is-selected [data-pick]')?.click();
+        } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            const options = Array.from(picker.results.querySelectorAll('[data-pick]'));
+            if (!options.length) return;
+            const current = event.target.closest('.cs-tab-row') || picker.results.querySelector('.is-selected');
+            const index = options.indexOf(current && current.querySelector('[data-pick]'));
+            picker.index = (index + options.length + (event.key === 'ArrowDown' ? 1 : -1)) % options.length;
+            picker.results.querySelector('.is-selected')?.classList.remove('is-selected');
+            const next = options[picker.index];
+            next.closest('.cs-tab-row').classList.add('is-selected');
+            next.scrollIntoView({ block: 'nearest' });
+            if (event.target !== picker.input) next.focus();
+        }
+    }
+
+    function renderTabPicker() {
+        const picker = state.tabPicker;
+        if (!picker) return;
+        const { input, results, closeSaved } = picker;
+        const terms = input.value.toLowerCase().split(/\s+/);
+        const entries = [];
+        const section = (label, items, closed) => {
+            const rows = [];
+            for (const item of items) {
+                const name = closed ? baseName(item.path) : studioTabLabel(item);
+                const folder = item.path ? codeStudioDesktopPath(parentPath(item.path)) : '';
+                if (!terms.every(term => (item.path + ' ' + name).toLowerCase().includes(term))) continue;
+                const index = entries.push({ item, closed }) - 1;
+                const pin = !closed && isSourceTab(item) ? `<button type="button" class="cs-iconbtn is-small cs-pin-action" data-pin aria-pressed="${!!item.pinned}" title="${esc(pinTabLabel(item))}" aria-label="${esc(pinTabLabel(item) + ': ' + name)}">${csIcon('tab-pin', 15)}</button>` : '';
+                const mark = item.conflict || item.saveError ? csIcon('warning', 14) : item.modified ? `<span class="cs-tab-modified cs-dot" role="img" aria-label="${esc(tr('codeStudio.unsavedChanges', 'Unsaved changes'))}"></span>` : '';
+                rows.push(`<div class="cs-tab-row" data-row="${index}">
+                    <button type="button" data-pick aria-current="${item === activeTab()}" title="${esc(item.path || name)}">
+                        ${closed ? csIcon('tab-reopen', 16) : tabSign(item)}<span class="cs-tab-row-text"><strong>${cutNameHtml(name)}</strong>${folder ? `<small>${cutNameHtml(folder)}</small>` : ''}</span>${mark}
+                    </button>${pin}
+                </div>`);
+            }
+            return rows.length ? `<h4>${esc(label)}<span>${rows.length}</span></h4>${rows.join('')}` : '';
+        };
+        const top = results.scrollTop;
+        results.innerHTML = section(tr('codeStudio.openTabs', 'Open tabs'), state.openTabs, false)
+            + section(tr('codeStudio.recentlyClosed', 'Recently closed'), state.tabNavigation.closed, true)
+            || `<p>${esc(tr('codeStudio.noResults', 'No results found'))}</p>`;
+        results.scrollTop = top;
+        closeSaved.disabled = !state.openTabs.some(canCloseSavedTab);
+        picker.index = Math.min(picker.index, Math.max(0, entries.length - 1));
+        results.querySelectorAll('[data-row]').forEach((row, index) => {
+            const { item, closed } = entries[index];
+            row.classList.toggle('is-selected', index === picker.index);
+            row.querySelector('[data-pick]').addEventListener('click', bind(() => {
+                closeTabPicker();
+                if (closed) reopenClosedTab(item);
+                else selectOpenTab(item);
+            }));
+            const pin = row.querySelector('[data-pin]');
+            if (pin) pin.addEventListener('click', bind(() => {
+                toggleTabPin(item);
+                input.focus();
+            }));
+        });
+        results.querySelector('.is-selected')?.scrollIntoView({ block: 'nearest' });
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/tabs.js */
+    // The strip over the editor: the tabs, the button of the list while not all of them fit, the eye, split and "more". What
+    // a tab holds is in documents.js, the places inside the files in tab-history.js, the list in tab-picker.js.
+
+    const TAB_NAME_MAX = 30;
+    const TAB_SCROLL_EDGE = 26;
+
+    /* ---- Names ---- */
+
+    // A name for a row of any width. When it does not fit it loses its middle: the first part shrinks, the end with the file
+    // type stays. The full name belongs into the tooltip of the element around it.
+    function cutNameHtml(name, tail = 12) {
+        const parts = DOC.splitName(name, tail);
+        return `<span class="cs-cut"><span class="cs-cut-head">${esc(parts.head)}</span>${parts.tail ? `<span class="cs-cut-tail">${esc(parts.tail)}</span>` : ''}</span>`;
     }
 
     // Add just enough parent components to distinguish e.g. client/src/index.js and server/src/index.js.
@@ -4896,8 +5975,19 @@
         return labels;
     }
 
-    // The strip: the tabs, the picker (only while not all tabs fit), the eye, split and
-    // "more".
+    function tabSign(tab) {
+        return isSourceTab(tab) ? fileBadge(tab.path) : csIcon(editorKindIcon(tab) || 'file', 14);
+    }
+
+    // What the dot or the sign at the end of a tab means, for the tooltip and for screen readers.
+    function tabStateText(tab) {
+        if (tab.conflict || tab.saveError) return saveFailureLine(tab);
+        if (tab.problem) return readProblemLine(tab, tab.problem);
+        return tab.modified ? tr('codeStudio.unsavedChanges', 'Unsaved changes') : '';
+    }
+
+    /* ---- The strip ---- */
+
     function tabBarMarkup() {
         const picker = tr('codeStudio.tabPicker', 'Switch tabs');
         const more = tr('codeStudio.moreActions', 'More');
@@ -4906,14 +5996,13 @@
         const button = (hook, icon, label, attributes = '') => `<button type="button" class="cs-iconbtn is-small" ${hook} title="${esc(label)}" aria-label="${esc(label)}"${attributes}>${csIcon(icon, 14)}</button>`;
         return `<div class="cs-tab-bar">
             <div class="cs-tabs" data-tabs role="tablist" aria-label="${esc(tr('codeStudio.openTabs', 'Open tabs'))}"></div>
-            <button type="button" class="cs-tab-toggle cs-iconbtn is-small" data-tab-toggle aria-expanded="false" aria-haspopup="dialog" title="${esc(picker)} (${esc(shortcutText('Ctrl+Shift+E'))})" aria-label="${esc(picker)}" hidden>${csIcon('chevron-down', 12)}<span data-tab-count></span></button>
+            <button type="button" class="cs-tab-toggle cs-iconbtn is-small" data-tab-toggle aria-haspopup="dialog" aria-expanded="false" title="${esc(picker)} (${esc(shortcutText('Ctrl+Shift+E'))})" aria-label="${esc(picker)}" hidden>${csIcon('chevron-down', 12)}<span data-tab-count></span></button>
             <div class="cs-tab-tools">
                 ${button('data-hp-eye', 'eye', `${eye} (${shortcutText('Ctrl+Shift+V')})`, ' aria-pressed="false"')}
                 ${button('data-tab-split', 'split-right', `${split} (${shortcutText('Ctrl+\\')})`, ' aria-pressed="false"')}
-                ${button('data-tab-more', 'more', more, ' aria-haspopup="menu"')}
+                ${button('data-tab-more', 'more', more, ' aria-haspopup="menu" aria-expanded="false"')}
             </div>
-        </div>
-        <section class="cs-tab-picker" data-tab-picker role="dialog" aria-label="${esc(picker)}" hidden></section>`;
+        </div>`;
     }
 
     function wireTabBar() {
@@ -4924,30 +6013,16 @@
         more.addEventListener('click', bind(() => openMenu(more, () => commandMenu(['navigate-back', 'navigate-forward', 'switch-tab', '-', 'pin-tab',
             'reopen-tab', '-', 'close-tab', 'close-others', 'close-saved', 'close-all', '-', 'split-right', 'split-down', '-', 'send-email']), { label: more.title })));
         const tabs = shellPart('[data-tabs]');
+        wireTabPointer(tabs);
         wireTabDrag(tabs);
-        tabs.addEventListener('keydown', bind(event => {
-            const target = event.target.closest('[data-tab]');
-            if (!target || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-            const index = Number(target.dataset.tab);
-            const count = state.openTabs.length;
-            const keys = { ArrowLeft: (index + count - 1) % count, ArrowRight: (index + 1) % count, Home: 0, End: count - 1 };
-            if (event.key === 'Delete') {
-                event.preventDefault();
-                closeTab(index);
-                return;
-            }
-            if (!Object.hasOwn(keys, event.key)) return;
-            event.preventDefault();
-            const next = keys[event.key];
-            activateTab(next);
-            tabs.querySelector('[data-tab="' + next + '"]')?.focus();
-        }));
+        tabs.addEventListener('keydown', bind(event => onTabKey(event, tabs)));
         // The wheel scrolls the strip sideways, there is no other direction in it.
         tabs.addEventListener('wheel', event => {
             if (event.deltaX || event.ctrlKey || tabs.scrollWidth <= tabs.clientWidth) return;
             event.preventDefault();
             tabs.scrollLeft += event.deltaY;
         }, { passive: false });
+        tabs.addEventListener('scroll', () => fadeTabEdges(tabs), { passive: true });
         const observer = new ResizeObserver(bind(() => {
             syncTabOverflow(tabs);
             revealActiveTab(tabs);
@@ -4956,10 +6031,47 @@
         registerDisposer(() => observer.disconnect());
     }
 
-    // The picker button appears when tabs are cut off. It takes room itself, so it only goes when they fit beside it.
+    // Arrow keys walk, Ctrl+Shift with them moves the tab, Delete closes it.
+    function onTabKey(event, tabs) {
+        const element = event.target.closest('[data-tab]');
+        if (!element) return;
+        const index = Number(element.dataset.tab);
+        const count = state.openTabs.length;
+        const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+        if (step && (event.ctrlKey || event.metaKey) && event.shiftKey && !event.altKey) {
+            event.preventDefault();
+            event.stopPropagation();
+            moveTab(state.openTabs[index], step);
+            element.focus({ preventScroll: true });
+            return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        const keys = { ArrowLeft: (index + count - 1) % count, ArrowRight: (index + 1) % count, Home: 0, End: count - 1 };
+        if (event.key === 'Delete') {
+            event.preventDefault();
+            closeTab(index);
+        } else if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            keepTab(state.openTabs[index]);
+            selectOpenTab(state.openTabs[index]);
+        } else if (Object.hasOwn(keys, event.key)) {
+            event.preventDefault();
+            activateTab(keys[event.key]);
+            tabs.querySelector('[data-tab="' + keys[event.key] + '"]')?.focus();
+        }
+    }
+
+    // The button of the list appears when tabs are cut off. It takes room itself, so it only goes when they fit beside it.
     function syncTabOverflow(tabs) {
         const toggle = shellPart('[data-tab-toggle]');
-        if (toggle) toggle.hidden = tabs.scrollWidth <= tabs.clientWidth && !state.tabPicker;
+        if (toggle) toggle.hidden = tabs.scrollWidth <= tabs.clientWidth;
+        fadeTabEdges(tabs);
+    }
+
+    function fadeTabEdges(tabs) {
+        const rest = tabs.scrollWidth - tabs.clientWidth;
+        tabs.classList.toggle('is-cut-start', rest > 0 && tabs.scrollLeft > 1);
+        tabs.classList.toggle('is-cut-end', rest > 0 && tabs.scrollLeft < rest - 1);
     }
 
     function revealActiveTab(tabs) {
@@ -4967,8 +6079,8 @@
         if (!selected || tabs.scrollWidth <= tabs.clientWidth) return;
         const edge = tabs.getBoundingClientRect();
         const rect = selected.getBoundingClientRect();
-        if (rect.left < edge.left) tabs.scrollLeft -= edge.left - rect.left;
-        else if (rect.right > edge.right) tabs.scrollLeft += rect.right - edge.right;
+        if (rect.left < edge.left + TAB_SCROLL_EDGE) tabs.scrollLeft -= edge.left + TAB_SCROLL_EDGE - rect.left;
+        else if (rect.right > edge.right - TAB_SCROLL_EDGE) tabs.scrollLeft += rect.right - edge.right + TAB_SCROLL_EDGE;
     }
 
     function updateTabNavigation() {
@@ -4982,149 +6094,24 @@
         renderWindowMenus();
     }
 
-    function closeTabPicker() {
-        state.tabPicker?.close();
-    }
+    /* ---- Drawing: an element stays as long as its tab, with its focus and its hover ---- */
 
-    function toggleTabPicker() {
-        if (state.tabPicker) return closeTabPicker();
-        const panel = shellPart('[data-tab-picker]');
-        const trigger = shellPart('[data-tab-toggle]');
-        if (!panel || (!state.openTabs.length && !state.tabNavigation.closed.length)) return;
-        const owner = state;
-        const search = tr('codeStudio.filterTabs', 'Filter by file name or path');
-        panel.innerHTML = `<div class="cs-tab-filter">
-            ${csIcon('search', 15)}
-            <input type="text" autocomplete="off" spellcheck="false" aria-label="${esc(search)}" placeholder="${esc(search)}">
-            <button type="button" class="cs-iconbtn is-small" data-dismiss title="${esc(tr('desktop.close', 'Close'))}" aria-label="${esc(tr('desktop.close', 'Close'))}">${csIcon('x', 15)}</button>
-        </div>
-        <div class="cs-tab-results"></div>
-        <div class="cs-tab-footer"><button type="button" class="cs-btn is-ghost is-small" data-close-saved>${esc(tr('codeStudio.closeSavedTabs', 'Close saved tabs'))}</button></div>`;
-        const input = panel.querySelector('input');
-        const results = panel.querySelector('.cs-tab-results');
-        const closeSaved = panel.querySelector('[data-close-saved]');
-        const releaseFocus = trapDialogFocus(panel);
-        const outside = event => {
-            if (!panel.contains(event.target) && !trigger.contains(event.target)) close();
-        };
-        function close() {
-            if (owner.tabPicker?.close !== close) return;
-            owner.tabPicker = null;
-            unregister();
-            document.removeEventListener('pointerdown', outside, true);
-            document.removeEventListener('focusin', outside, true);
-            panel.onkeydown = null;
-            trigger.setAttribute('aria-expanded', 'false');
-            releaseFocus();
-            panel.hidden = true;
-            panel.replaceChildren();
-        }
-        const unregister = registerDisposer(close);
-        const picker = owner.tabPicker = { close, input, results, closeSaved, index: 0 };
-        panel.hidden = false;
-        trigger.setAttribute('aria-expanded', 'true');
-        panel.querySelector('[data-dismiss]').onclick = close;
-        closeSaved.onclick = bind(() => { close(); closeSavedTabs(); });
-        input.oninput = bind(() => { picker.index = 0; renderTabPicker(); });
-        panel.onkeydown = event => {
-            event.stopPropagation();
-            if (event.isComposing) return;
-            if (event.key === 'Escape' || ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'e')) {
-                event.preventDefault();
-                close();
-            } else if (event.target === input && event.key === 'Enter') {
-                event.preventDefault();
-                results.querySelector('.is-selected [data-pick]')?.click();
-            } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-                event.preventDefault();
-                const options = results.querySelectorAll('[data-pick]');
-                if (!options.length) return;
-                const current = event.target.closest('.cs-tab-row') || results.querySelector('.is-selected');
-                const index = [...options].indexOf(current?.querySelector('[data-pick]'));
-                picker.index = (index + options.length + (event.key === 'ArrowDown' ? 1 : -1)) % options.length;
-                results.querySelector('.is-selected')?.classList.remove('is-selected');
-                const next = options[picker.index];
-                next.closest('.cs-tab-row').classList.add('is-selected');
-                next.scrollIntoView({ block: 'nearest' });
-                if (event.target !== input) next.focus();
-            }
-        };
-        document.addEventListener('pointerdown', outside, true);
-        document.addEventListener('focusin', outside, true);
-        renderTabPicker();
-        input.focus();
-    }
-
-    function renderTabPicker() {
-        const picker = state.tabPicker;
-        if (!picker) return;
-        const { input, results, closeSaved } = picker;
-        const terms = input.value.toLowerCase().split(/\s+/);
-        const entries = [];
-        const section = (label, items, closed) => {
-            const rows = [];
-            for (const item of items) {
-                const name = closed ? baseName(item.path) : studioTabLabel(item);
-                const haystack = (item.path + ' ' + name).toLowerCase();
-                if (!terms.every(term => haystack.includes(term))) continue;
-                const index = entries.push({ item, closed }) - 1;
-                const pin = !closed && isSourceTab(item) ? `<button type="button" class="cs-iconbtn is-small cs-pin-action" data-pin aria-pressed="${!!item.pinned}" title="${esc(pinTabLabel(item))}" aria-label="${esc(pinTabLabel(item) + ' · ' + name)}">${csIcon('tab-pin', 15)}</button>` : '';
-                const dirty = item.modified ? `<span class="cs-tab-modified cs-dot" role="img" aria-label="${esc(tr('codeStudio.unsavedChanges', 'Unsaved changes'))}"></span>` : '';
-                const icon = closed ? csIcon('tab-reopen', 16) : tabSign(item);
-                rows.push(`<div class="cs-tab-row" data-row="${index}">
-                    <button type="button" data-pick aria-current="${item === activeTab()}" title="${esc(item.path)}">
-                        ${icon}<span class="cs-tab-row-text"><strong>${esc(name)}</strong><small>${esc(item.path)}</small></span>${dirty}
-                    </button>${pin}
-                </div>`);
-            }
-            return rows.length ? `<h4>${esc(label)}<span>${rows.length}</span></h4>${rows.join('')}` : '';
-        };
-        const html = section(tr('codeStudio.openTabs', 'Open tabs'), state.openTabs, false)
-            + section(tr('codeStudio.recentlyClosed', 'Recently closed'), state.tabNavigation.closed, true);
-        results.innerHTML = html || `<p>${esc(tr('codeStudio.noResults', 'No results found'))}</p>`;
-        closeSaved.disabled = !state.openTabs.some(canCloseSavedTab);
-        picker.index = Math.min(picker.index, Math.max(0, entries.length - 1));
-        results.querySelectorAll('[data-row]').forEach((row, index) => {
-            const { item, closed } = entries[index];
-            row.classList.toggle('is-selected', index === picker.index);
-            row.querySelector('[data-pick]').onclick = bind(() => {
-                picker.close();
-                if (closed) reopenClosedTab(item);
-                else selectOpenTab(item);
-            });
-            const pin = row.querySelector('[data-pin]');
-            if (pin) pin.onclick = bind(() => {
-                toggleTabPin(item);
-                input.focus();
-            });
-        });
-        results.querySelector('.is-selected')?.scrollIntoView({ block: 'nearest' });
-    }
-
-    function tabSign(tab) {
-        return isSourceTab(tab) ? fileBadge(tab.path) : csIcon(editorKindIcon(tab) || 'file', 14);
-    }
+    let tabSerial = 0;
 
     function renderTabs() {
         const tabs = shellPart('[data-tabs]');
         if (!tabs) return;
-        const signature = JSON.stringify([state.activeTabIndex, state.readOnly, state.openTabs.map(tab => [tab.path, tab.kind, isSourceTab(tab) ? '' : studioTabLabel(tab), !!tab.modified, !!tab.pinned])]);
+        // This runs with every key. Nothing below happens before something in the strip is really different.
+        const signature = JSON.stringify([state.activeTabIndex, state.readOnly, state.openTabs.map(tab => [tab.path, tab.kind, isSourceTab(tab) ? '' : studioTabLabel(tab),
+            !!tab.modified, !!tab.pinned, !!tab.preview, tab.conflict && tab.conflict.kind, tab.saveError, tab.problem && tab.problem.kind])]);
         if (tabs.dataset.signature === signature) return;
         tabs.dataset.signature = signature;
         const contexts = tabContexts();
-        const close = tr('codeStudio.closeTab', 'Close tab');
-        const unsaved = tr('codeStudio.unsavedChanges', 'Unsaved changes');
-        const focused = document.activeElement && tabs.contains(document.activeElement);
-        tabs.innerHTML = state.openTabs.map((tab, index) => {
-            const active = index === state.activeTabIndex;
-            const title = tab.path || studioTabLabel(tab);
-            return `<div class="cs-tab${active ? ' active' : ''}${tab.modified ? ' modified' : ''}${tab.pinned ? ' pinned' : ''}" data-tab="${index}" draggable="true" role="tab" tabindex="${active ? 0 : -1}" aria-selected="${active}" title="${esc(title)}${tab.modified ? ' \u2022 ' + esc(unsaved) : ''}">
-                ${tabSign(tab)}<span class="cs-tab-name">${esc(studioTabLabel(tab))}</span>
-                ${contexts.has(tab) ? `<small class="cs-tab-context">${esc(contexts.get(tab))}</small>` : ''}
-                <span class="cs-tab-end">${tab.pinned ? `<span class="cs-tab-pin" title="${esc(pinTabLabel(tab))}">${csIcon('tab-pin', 12)}</span>` : ''}${tab.modified ? '<span class="cs-tab-modified cs-dot"></span>' : ''}<span class="cs-tab-close" data-close="${index}" title="${esc(close)}">${csIcon('close', 12)}</span></span>
-            </div>`;
-        }).join('');
-        if (focused) tabs.querySelector('[data-tab][tabindex="0"]')?.focus({ preventScroll: true });
+        const items = state.openTabs.map((tab, index) => {
+            tab.stripKey = tab.stripKey || 'tab-' + (++tabSerial);
+            return { key: tab.stripKey, tab, index, context: contexts.get(tab) || '' };
+        });
+        syncChildren(tabs, items, createTabElement, updateTabElement);
         syncTabOverflow(tabs);
         revealActiveTab(tabs);
         updateTabNavigation();
@@ -5136,82 +6123,199 @@
         renderDeckState();
     }
 
-    function wireTabDrag(tabs) {
-        const tabOf = event => event.target.closest('[data-tab]');
-        const clear = () => tabs.querySelectorAll('.drag-over-left, .drag-over-right').forEach(tab => tab.classList.remove('drag-over-left', 'drag-over-right'));
+    function createTabElement() {
+        const element = document.createElement('div');
+        element.setAttribute('role', 'tab');
+        element.draggable = true;
+        element.innerHTML = `<span class="cs-tab-sign"></span><span class="cs-tab-name"></span>
+            <span class="cs-tab-end"><span class="cs-tab-pin"></span><span class="cs-tab-modified cs-dot"></span><span class="cs-tab-alert"></span><span class="cs-tab-close">${csIcon('close', 12)}</span></span>`;
+        return element;
+    }
+
+    function updateTabElement(element, { tab, index, context }) {
+        const active = index === state.activeTabIndex;
+        const label = studioTabLabel(tab);
+        const note = tabStateText(tab);
+        const alert = !!(tab.conflict || tab.saveError);
+        const names = ['cs-tab', active && 'active', tab.modified && 'modified', tab.pinned && 'pinned', tab.preview && 'is-preview', alert && 'is-alert',
+            tab.conflict && tab.conflict.kind === 'deleted' && 'is-gone', tab.problem && 'is-problem'].filter(Boolean).join(' ');
+        // The classes of a running drag are not part of the state and stay.
+        const drag = ['dragging', 'drop-before', 'drop-after'].filter(name => element.classList.contains(name));
+        if (element.className !== [names, ...drag].join(' ')) element.className = [names, ...drag].join(' ');
+        setAttribute(element, 'data-tab', index);
+        setAttribute(element, 'aria-selected', active ? 'true' : 'false');
+        setAttribute(element, 'tabindex', active || (state.activeTabIndex < 0 && !index) ? '0' : '-1');
+        setAttribute(element, 'title', (tab.path || label) + (note ? '\n' + note : ''));
+        setAttribute(element, 'aria-label', [label, context, tab.pinned && tr('codeStudio.pinned', 'Pinned'), note].filter(Boolean).join(', '));
+        const [sign, name] = element.children;
+        const end = element.lastElementChild;
+        const folder = element.querySelector('.cs-tab-context');
+        const drawn = JSON.stringify([tab.path, tab.kind, label]);
+        if (element.dataset.drawn !== drawn) {
+            element.dataset.drawn = drawn;
+            sign.innerHTML = tabSign(tab);
+            setText(name, DOC.cutMiddle(label, TAB_NAME_MAX));
+        }
+        if (folder && !context) folder.remove();
+        else if (context) {
+            const place = folder || end.insertAdjacentElement('beforebegin', document.createElement('small'));
+            place.className = 'cs-tab-context';
+            setText(place, context);
+        }
+        const [pin, dot, warning, close] = end.children;
+        pin.hidden = !tab.pinned || tab.modified || alert;
+        if (!pin.hidden) setIcon(pin, 'tab-pin', 12);
+        setAttribute(pin, 'title', pinTabLabel(tab));
+        dot.hidden = !tab.modified || alert;
+        warning.hidden = !alert;
+        if (alert) setIcon(warning, 'warning', 13);
+        setAttribute(close, 'data-close', index);
+        setAttribute(close, 'title', tr('codeStudio.closeTab', 'Close tab'));
+    }
+
+    /* ---- Mouse ---- */
+
+    function wireTabPointer(tabs) {
+        const tabOf = event => {
+            const element = event.target.closest('[data-tab]');
+            return element ? state.openTabs[Number(element.dataset.tab)] : null;
+        };
         tabs.addEventListener('click', bind(event => {
-            const element = tabOf(event);
-            if (!element) return;
-            const tab = state.openTabs[Number(element.dataset.tab)];
-            if (event.target.closest('[data-close]')) closeTab(Number(element.dataset.tab));
+            const tab = tabOf(event);
+            if (!tab) return;
+            if (event.target.closest('[data-close]')) closeTab(state.openTabs.indexOf(tab));
             else if (event.target.closest('.cs-tab-pin')) toggleTabPin(tab);
             else selectOpenTab(tab);
         }));
         tabs.addEventListener('mousedown', event => { if (event.button === 1) event.preventDefault(); }); // no autoscroll
         tabs.addEventListener('auxclick', bind(event => {
-            const element = tabOf(event);
-            if (event.button !== 1 || !element) return;
+            const tab = tabOf(event);
+            if (event.button !== 1 || !tab) return;
             event.preventDefault();
-            closeTab(Number(element.dataset.tab));
+            closeTab(state.openTabs.indexOf(tab));
         }));
-        tabs.addEventListener('dblclick', bind(event => { if (event.target === tabs) runCommand('new-file'); }));
+        tabs.addEventListener('dblclick', bind(event => {
+            const tab = tabOf(event);
+            if (tab) keepTab(tab);
+            else if (event.target === tabs) runCommand('new-file');
+        }));
         tabs.addEventListener('contextmenu', bind(event => {
             event.preventDefault();
             event.stopPropagation();
-            const element = tabOf(event);
-            if (element) showTabContextMenu(Number(element.dataset.tab), event);
+            const tab = tabOf(event);
+            if (tab) showTabContextMenu(state.openTabs.indexOf(tab), event);
         }));
+    }
+
+    // A tab is dragged inside its own strip. The line stands where it would really land: pinned tabs stay in front.
+    function wireTabDrag(tabs) {
+        const line = [];
+        const clear = () => { line.splice(0).forEach(element => element.classList.remove('drop-before', 'drop-after')); };
+        const place = event => {
+            const from = state.openTabs.indexOf(state.draggedTab);
+            if (from < 0) return null;
+            const elements = Array.from(tabs.children);
+            const over = elements.findIndex(element => event.clientX < element.getBoundingClientRect().right);
+            const rect = over >= 0 ? elements[over].getBoundingClientRect() : null;
+            let to = over < 0 ? elements.length : over + (event.clientX > rect.left + rect.width / 2 ? 1 : 0);
+            const pinned = state.openTabs.filter(tab => tab.pinned).length;
+            to = state.draggedTab.pinned ? Math.min(to, pinned) : Math.max(to, pinned);
+            return { from, to, elements, moves: to !== from && to !== from + 1 };
+        };
         tabs.addEventListener('dragstart', bind(event => {
-            const element = tabOf(event);
-            if (!element) return;
-            event.dataTransfer.setData('text/plain', element.dataset.tab);
+            const element = event.target.closest('[data-tab]');
+            const tab = element && state.openTabs[Number(element.dataset.tab)];
+            if (!tab) return;
+            state.draggedTab = tab;
+            // Not as plain text: dropped on the editor it would become a part of the code.
+            event.dataTransfer.setData('application/x-aurago-code-studio-tab', tab.path || tab.key || '');
             event.dataTransfer.effectAllowed = 'move';
             element.classList.add('dragging');
         }));
-        tabs.addEventListener('dragend', event => {
+        tabs.addEventListener('dragend', bind(() => {
             clear();
-            tabOf(event)?.classList.remove('dragging');
-        });
+            state.draggedTab = null;
+            tabs.querySelectorAll('.dragging').forEach(element => element.classList.remove('dragging'));
+        }));
         tabs.addEventListener('dragover', bind(event => {
-            const element = tabOf(event);
-            if (!element) return;
+            const target = place(event);
+            if (!target) return;
             event.preventDefault();
             event.dataTransfer.dropEffect = 'move';
-            const rect = element.getBoundingClientRect();
+            const edge = tabs.getBoundingClientRect();
+            if (event.clientX < edge.left + TAB_SCROLL_EDGE) tabs.scrollLeft -= 9;
+            else if (event.clientX > edge.right - TAB_SCROLL_EDGE) tabs.scrollLeft += 9;
             clear();
-            element.classList.add(event.clientX < rect.left + rect.width / 2 ? 'drag-over-left' : 'drag-over-right');
+            if (!target.moves) return;
+            const element = target.elements[target.to] || target.elements[target.elements.length - 1];
+            element.classList.add(target.elements[target.to] ? 'drop-before' : 'drop-after');
+            line.push(element);
         }));
         tabs.addEventListener('dragleave', event => { if (!tabs.contains(event.relatedTarget)) clear(); });
         tabs.addEventListener('drop', bind(event => {
-            const element = tabOf(event);
+            const target = place(event);
             clear();
-            if (!element) return;
+            if (!target) return;
             event.preventDefault();
-            const from = Number(event.dataTransfer.getData('text/plain') || NaN);
-            const to = Number(element.dataset.tab);
-            if (!Number.isInteger(from) || from === to) return;
-            const rect = element.getBoundingClientRect();
-            reorderTab(from, to, event.clientX < rect.left + rect.width / 2);
+            if (target.moves) reorderTab(target.from, target.to);
         }));
+    }
+
+    /* ---- Order and menu ---- */
+
+    registerStudioCommands('tabs', [
+        ['keep-tab', () => tr('codeStudio.keepTab', 'Keep open'), { icon: 'check', when: () => !!activeTab() && !!activeTab().preview, run: () => keepTab() }],
+        ['move-tab-left', () => tr('codeStudio.moveTabLeft', 'Move tab to the left'), { icon: 'back', when: () => tabCanMove(activeTab(), -1), run: () => moveTab(activeTab(), -1) }],
+        ['move-tab-right', () => tr('codeStudio.moveTabRight', 'Move tab to the right'), { icon: 'forward', when: () => tabCanMove(activeTab(), 1), run: () => moveTab(activeTab(), 1) }]
+    ]);
+
+    // Puts the tab in front of the one that is at this place now; the number of tabs means the end.
+    function reorderTab(from, to) {
+        const tab = state.openTabs[from];
+        if (!tab) return;
+        const current = activeTab();
+        const before = state.openTabs[to] || null;
+        if (before === tab) return;
+        state.openTabs.splice(from, 1);
+        state.openTabs.splice(before ? state.openTabs.indexOf(before) : state.openTabs.length, 0, tab);
+        state.openTabs.sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
+        state.activeTabIndex = state.openTabs.indexOf(current);
+        renderTabs();
+        saveState();
+    }
+
+    function tabCanMove(tab, step) {
+        const from = state.openTabs.indexOf(tab);
+        const other = from < 0 ? null : state.openTabs[from + step];
+        return !!other && !!other.pinned === !!tab.pinned;
+    }
+
+    function moveTab(tab, step) {
+        const from = state.openTabs.indexOf(tab);
+        if (tabCanMove(tab, step)) reorderTab(from, step > 0 ? from + 2 : from - 1);
     }
 
     function showTabContextMenu(index, event) {
         const tab = state.openTabs[index];
         if (!tab) return;
+        const file = isSourceTab(tab);
+        const at = () => state.openTabs.indexOf(tab);
         const items = [
-            { id: 'pin-tab', label: pinTabLabel(tab), icon: 'pin', hidden: !isSourceTab(tab), action: bind(() => toggleTabPin(tab)) },
-            { id: 'close', label: tr('codeStudio.closeTab', 'Close tab'), icon: 'x', action: bind(() => closeTab(state.openTabs.indexOf(tab))) },
-            { id: 'close-others', label: tr('codeStudio.closeOthers', 'Close others'), icon: 'close-others', disabled: !state.openTabs.some(other => other !== tab && !other.pinned), action: bind(() => closeOtherTabs(state.openTabs.indexOf(tab))) },
+            { id: 'keep-tab', label: tr('codeStudio.keepTab', 'Keep open'), icon: 'check', hidden: !tab.preview, action: bind(() => keepTab(tab)) },
+            { id: 'pin-tab', label: pinTabLabel(tab), icon: tab.pinned ? 'unpin' : 'pin', hidden: !file, action: bind(() => toggleTabPin(tab)) },
+            { id: 'save', label: tr('codeStudio.save', 'Save'), icon: 'save', shortcut: 'Ctrl+S', hidden: !file, disabled: !tab.modified || !canWrite(), reason: canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.'), action: bind(() => { activateTab(at()); saveCurrentFile(); }) },
+            { id: 'copy-path', label: tr('codeStudio.copyPath', 'Copy path'), icon: 'copy-path', hidden: !file, action: bind(() => copyTextToClipboard(tab.path)) },
+            { separator: true },
+            { id: 'close', label: tr('codeStudio.closeTab', 'Close tab'), icon: 'close', action: bind(() => closeTab(at())) },
+            { id: 'close-others', label: tr('codeStudio.closeOthers', 'Close others'), icon: 'close-others', disabled: !state.openTabs.some(other => other !== tab && !other.pinned), action: bind(() => closeOtherTabs(at())) },
+            { id: 'close-right', label: tr('codeStudio.closeTabsRight', 'Close tabs to the right'), icon: 'close-others', disabled: !state.openTabs.some((other, i) => i > index && !other.pinned), action: bind(() => closeTabs(other => state.openTabs.indexOf(other) > at() && !other.pinned)) },
             { id: 'close-saved', label: tr('codeStudio.closeSavedTabs', 'Close saved tabs'), icon: 'close-saved', disabled: !state.openTabs.some(canCloseSavedTab), action: bind(closeSavedTabs) },
             { id: 'close-all', label: closeAllLabel(), icon: 'close-all', disabled: !state.openTabs.some(item => !item.pinned), action: bind(closeAllTabs) },
             { id: 'reopen-tab', label: tr('codeStudio.reopenTab', 'Reopen closed tab'), icon: 'tab-reopen', shortcut: 'Alt+Shift+T', disabled: !state.tabNavigation.closed.length, action: bind(() => reopenClosedTab()) },
             { separator: true },
-            { id: 'save', label: tr('codeStudio.save', 'Save'), icon: 'save', shortcut: 'Ctrl+S', hidden: !isSourceTab(tab), disabled: !tab.modified, action: bind(() => { activateTab(index); saveCurrentFile(); }) },
-            { id: 'copy-path', label: tr('codeStudio.copyPath', 'Copy path'), icon: 'copy-path', hidden: !isSourceTab(tab), action: bind(() => copyTextToClipboard(tab.path)) },
-            { separator: true },
-            { id: 'open-to-side', label: tr('codeStudio.openToSide', 'Open to the Side'), icon: 'split-right', hidden: !isSourceTab(tab), action: bind(() => openToSide(tab.path)) },
-            { id: 'split-right', label: tr('codeStudio.splitRight', 'Split Right'), icon: 'split-right', hidden: !isSourceTab(tab), checked: state.splitMode === 'right', action: bind(() => { activateTab(index); splitEditor('right'); }) },
-            { id: 'split-down', label: tr('codeStudio.splitDown', 'Split Down'), icon: 'split-down', hidden: !isSourceTab(tab), checked: state.splitMode === 'down', action: bind(() => { activateTab(index); splitEditor('down'); }) }
+            { id: 'open-to-side', label: tr('codeStudio.openToSide', 'Open to the Side'), icon: 'split-right', hidden: !file, action: bind(() => openToSide(tab.path)) },
+            { id: 'split-right', label: tr('codeStudio.splitRight', 'Split Right'), icon: 'split-right', hidden: !file, checked: state.splitMode === 'right', action: bind(() => { activateTab(at()); splitEditor('right'); }) },
+            { id: 'split-down', label: tr('codeStudio.splitDown', 'Split Down'), icon: 'split-down', hidden: !file, checked: state.splitMode === 'down', action: bind(() => { activateTab(at()); splitEditor('down'); }) }
         ];
         showStudioContextMenu(event, items);
     }
@@ -5226,47 +6330,387 @@
         return closeTabs(tab => !tab.pinned);
     }
 
-    function reorderTab(fromIndex, toIndex, insertBefore) {
-        if (fromIndex < 0 || fromIndex >= state.openTabs.length) return;
-        const tab = state.openTabs.splice(fromIndex, 1)[0];
-        let newIndex = toIndex;
-        if (fromIndex < toIndex) newIndex--;
-        if (!insertBefore) newIndex++;
-        const boundary = state.openTabs.filter(item => item.pinned).length;
-        newIndex = tab.pinned ? Math.max(0, Math.min(boundary, newIndex)) : Math.max(boundary, Math.min(state.openTabs.length, newIndex));
-        state.openTabs.splice(newIndex, 0, tab);
-        if (state.activeTabIndex === fromIndex) {
-            state.activeTabIndex = newIndex;
-        } else if (fromIndex < state.activeTabIndex && newIndex >= state.activeTabIndex) {
-            state.activeTabIndex--;
-        } else if (fromIndex > state.activeTabIndex && newIndex <= state.activeTabIndex) {
-            state.activeTabIndex++;
-        }
-        renderTabs();
-        saveState();
+;
+/* ui/js/desktop/apps/code-studio/crumb-model.js */
+// Which declarations are around the caret, read from the syntax tree of the editor: Store and Put for a Go method, the keys
+// of a JSON file, the elements of an HTML page. breadcrumbs.js shows them behind the name of the file.
+(function (root, factory) {
+    const model = factory();
+    if (typeof module === 'object' && module.exports) module.exports = model;
+    else root.CodeStudioCrumbModel = model;
+})(typeof self !== 'undefined' ? self : this, function () {
+    const FUNCTION = 'function';
+    const TYPE = 'type';
+    const FIELD = 'variable';
+    // The nodes of the Lezer grammars that open a crumb. The value is the kind that the outline has for it as well.
+    const DECLARATIONS = {
+        FunctionDecl: FUNCTION, MethodDecl: FUNCTION, FunctionDeclaration: FUNCTION, FunctionDefinition: FUNCTION, FunctionItem: FUNCTION,
+        MethodDeclaration: FUNCTION, ConstructorDeclaration: FUNCTION, MacroDefinition: FUNCTION,
+        ClassDeclaration: 'class', ClassDefinition: 'class', ClassSpecifier: 'class',
+        TypeSpec: TYPE, InterfaceDeclaration: TYPE, EnumDeclaration: TYPE, TypeAliasDeclaration: TYPE, NamespaceDeclaration: TYPE, NamespaceDefinition: TYPE,
+        StructSpecifier: TYPE, UnionSpecifier: TYPE, EnumSpecifier: TYPE, StructItem: TYPE, UnionItem: TYPE, EnumItem: TYPE, TraitItem: TYPE, ImplItem: TYPE, ModItem: TYPE,
+        TraitDeclaration: TYPE, RecordDeclaration: TYPE, AnnotationTypeDeclaration: TYPE,
+        Property: FIELD, Pair: FIELD, VariableDeclaration: FUNCTION, PropertyDeclaration: FUNCTION, RuleSet: TYPE, MediaStatement: TYPE, KeyframesStatement: TYPE, Element: TYPE
+    };
+    const NAMES = new Set(['DefName', 'FieldName', 'VariableDefinition', 'TypeDefinition', 'PropertyDefinition', 'PrivatePropertyDefinition', 'VariableName',
+        'BoundIdentifier', 'TypeIdentifier', 'Identifier', 'FieldIdentifier', 'ScopedIdentifier', 'Definition', 'Name', 'PropertyName', 'Key', 'TagName', 'KeyframeName']);
+    // Where the name is one level deeper than the declaration.
+    const NAME_HOLDERS = new Set(['FunctionDeclarator', 'PointerDeclarator', 'ReferenceDeclarator', 'OpenTag', 'SelfClosingTag']);
+    const FUNCTION_VALUES = new Set(['ArrowFunction', 'FunctionExpression', 'ClassExpression']);
+    const MAX_NAME = 60;
+
+    function children(node) {
+        const list = [];
+        for (let child = node && node.firstChild; child; child = child.nextSibling) list.push(child);
+        return list;
     }
+
+    function clean(text) {
+        const line = String(text || '').replace(/\s+/g, ' ').trim();
+        return line.length > MAX_NAME ? line.slice(0, MAX_NAME - 1) + String.fromCharCode(0x2026) : line;
+    }
+
+    function nameOf(node, read) {
+        for (const child of children(node)) {
+            if (NAMES.has(child.name)) return clean(read(child.from, child.to));
+            if (NAME_HOLDERS.has(child.name)) return nameOf(child, read);
+        }
+        return '';
+    }
+
+    // The type a Go method belongs to: "func (s *Store) Put" => Store
+    function receiverOf(node, read) {
+        const list = [children(node).find(child => child.name === 'Parameters')];
+        while (list.length) {
+            const next = list.shift();
+            if (!next) continue;
+            if (next.name === 'TypeName') return clean(read(next.from, next.to));
+            list.push(...children(next));
+        }
+        return '';
+    }
+
+    // The names of one node from the outside in, usually one.
+    function describe(node, read) {
+        const kind = DECLARATIONS[node.name];
+        if (!kind) return [];
+        const entry = (name, as = kind) => (name ? [{ name, kind: as, from: node.from }] : []);
+        const parts = children(node);
+        switch (node.name) {
+            case 'MethodDecl': return [...entry(receiverOf(node, read), TYPE), ...entry(nameOf(node, read))];
+            // Only a function stored under a name is a place; the variables inside of it are not.
+            case 'VariableDeclaration':
+            case 'PropertyDeclaration': return parts.some(child => FUNCTION_VALUES.has(child.name)) ? entry(nameOf(node, read)) : [];
+            // Go calls every part of a literal like that, and in it there is no tag.
+            case 'Element': return parts.some(child => NAME_HOLDERS.has(child.name)) ? entry(nameOf(node, read)) : [];
+            case 'Property': {
+                // In code only a function; the options in a call are no places.
+                if (node.parent && node.parent.name === 'ObjectExpression' && !parts.some(child => FUNCTION_VALUES.has(child.name) || child.name === 'ParamList')) return [];
+                const name = nameOf(node, read).replace(/^(["'])(.*)\1$/, '$2');
+                return entry(name, parts.some(child => FUNCTION_VALUES.has(child.name) || child.name === 'ParamList') ? FUNCTION : kind);
+            }
+            case 'Pair': return entry(nameOf(node, read).replace(/^(["'])(.*)\1$/, '$2'));
+            case 'ImplItem': {
+                const types = parts.filter(child => child.name === 'TypeIdentifier' || child.name === 'GenericType' || child.name === 'ScopedTypeIdentifier');
+                const last = types[types.length - 1];
+                return entry(last ? clean(read(last.from, last.to)) : '');
+            }
+            case 'RuleSet':
+            case 'MediaStatement': {
+                const block = parts.find(child => child.name === 'Block');
+                return entry(clean(read(node.from, block ? block.from : node.to)));
+            }
+            default: return entry(nameOf(node, read));
+        }
+    }
+
+    // node: the innermost node at the caret. read(from, to) returns the text. => [{ name, kind, from }] from the outside in.
+    function symbolsAt(node, read) {
+        const path = [];
+        for (let at = node; at; at = at.parent) path.unshift(...describe(at, read));
+        return path;
+    }
+
+    return { symbolsAt };
+});
 
 ;
 /* ui/js/desktop/apps/code-studio/breadcrumbs.js */
-    // The path of the active file above the editor. A folder in it opens in the files view.
+    // The way to the caret above the editor: folders, file, and the symbols around the caret. Every part opens a menu: a
+    // folder its files, the file and a symbol the symbols of the file. When the room ends, the first folders go into "…".
+
+    const CRUMB_DELAY_MS = 60;
+    const CRUMB_MENU_FILES = 200;
 
     function renderBreadcrumbs() {
+        drawBreadcrumbs();
+        renderOutline();
+        previewAfterTabChange();
+    }
+
+    function drawBreadcrumbs() {
         const bar = shellPart('[data-breadcrumbs]');
         if (!bar) return;
         const tab = activeTab();
-        const path = isSourceTab(tab) ? tab.path : '';
-        if (bar.dataset.path !== path) {
-            bar.dataset.path = path;
-            const parts = codeStudioDesktopPath(path).split('/').filter(Boolean);
-            const separator = `<span class="cs-crumb-sep" aria-hidden="true">${csIcon('chevron-right', 10)}</span>`;
-            bar.innerHTML = path ? parts.map((part, index) => index === parts.length - 1
-                ? `<span class="cs-crumb is-current" aria-current="location">${esc(part)}</span>`
-                : `<button type="button" class="cs-crumb" data-bc-path="${esc(WORKSPACE_ROOT + '/' + parts.slice(0, index + 1).join('/'))}">${esc(part)}</button>`).join(separator) : '';
-            bar.hidden = !path;
-            bar.querySelectorAll('[data-bc-path]').forEach(button => button.addEventListener('click', bind(() => revealFolder(button.dataset.bcPath))));
+        const file = isSourceTab(tab) ? tab : null;
+        if (!bar.csWired) wireBreadcrumbs(bar);
+        bar.hidden = !file;
+        if (!file) {
+            bar.replaceChildren();
+            return;
         }
-        renderOutline();
-        previewAfterTabChange();
+        const names = codeStudioDesktopPath(file.path).split('/').filter(Boolean);
+        const items = [{ key: 'more', kind: 'more' }];
+        names.forEach((name, index) => {
+            const path = WORKSPACE_ROOT + '/' + names.slice(0, index + 1).join('/');
+            items.push({ key: 'path:' + path, kind: index === names.length - 1 ? 'file' : 'folder', name, path });
+        });
+        symbolsAtCaret(file).forEach((symbol, index) => items.push({ key: 'symbol:' + index, kind: 'symbol', symbol: symbol.kind, name: symbol.name }));
+        items.forEach((item, index) => { item.last = index === items.length - 1; });
+        syncChildren(bar, items, createCrumb, updateCrumb);
+        keepOneTabStop(bar, '.cs-crumb', '.is-current');
+        fitBreadcrumbs(bar);
+    }
+
+    function createCrumb(item) {
+        const part = document.createElement('span');
+        part.className = 'cs-crumb-part';
+        part.innerHTML = `<span class="cs-crumb-sep" aria-hidden="true">${csIcon('chevron-right', 12)}</span><button type="button" class="cs-crumb" aria-haspopup="menu"></button>`;
+        const button = part.lastChild;
+        button.addEventListener('click', bind(() => openCrumbMenu(button, part.csItem)));
+        if (item.kind === 'more') {
+            button.textContent = '…';
+            button.dataset.bcMore = '';
+            button.title = tr('codeStudio.crumbsHidden', 'Folders in front');
+            button.setAttribute('aria-label', button.title);
+        }
+        return part;
+    }
+
+    function updateCrumb(part, item) {
+        const button = part.lastChild;
+        part.csItem = item;
+        part.dataset.crumb = item.kind;
+        if (item.kind === 'more') return;
+        if (part.dataset.name !== item.name) {
+            part.dataset.name = item.name;
+            button.innerHTML = item.kind === 'symbol' ? esc(item.name) : cutNameHtml(item.name, 10);
+        }
+        setAttribute(button, 'data-bc-path', item.path || null);
+        setAttribute(button, 'data-symbol-kind', item.symbol || null);
+        setAttribute(button, 'title', item.path ? codeStudioDesktopPath(item.path) : item.name);
+        button.classList.toggle('is-current', item.last);
+        setAttribute(button, 'aria-current', item.last ? 'location' : null);
+    }
+
+    function wireBreadcrumbs(bar) {
+        bar.csWired = true;
+        bar.setAttribute('role', 'toolbar');
+        bar.setAttribute('aria-label', tr('codeStudio.crumbs', 'Place in the project'));
+        bar.addEventListener('keydown', bind(event => {
+            if (event.key === 'ArrowDown' && event.target.matches('.cs-crumb')) {
+                event.preventDefault();
+                event.target.click();
+            } else if (event.key === 'Escape') {
+                event.preventDefault();
+                focusEditor();
+            } else moveInToolbar(event, bar, '.cs-crumb');
+        }));
+        const observer = new ResizeObserver(bind(() => fitBreadcrumbs(bar)));
+        observer.observe(bar);
+        registerDisposer(() => observer.disconnect());
+    }
+
+    // The file and its symbols matter most. Folders go from the front, then the names lose their middle.
+    function fitBreadcrumbs(bar) {
+        const more = bar.firstElementChild;
+        if (!more || !bar.clientWidth) return;
+        const folders = Array.from(bar.children).filter(part => part.dataset.crumb === 'folder');
+        more.hidden = true;
+        folders.forEach(part => { part.hidden = false; });
+        for (const part of folders) {
+            if (bar.scrollWidth <= bar.clientWidth) return;
+            more.hidden = false;
+            part.hidden = true;
+        }
+    }
+
+    /* ---- Symbols ---- */
+
+    // From the syntax tree of the editor. A language without one gets the symbols of the outline.
+    function symbolsAtCaret(tab) {
+        const view = focusedEditorView(tab);
+        const cm = state.cmModule;
+        if (tab.problem || !view) return [];
+        if (view.state && cm && cm.ensureSyntaxTree) {
+            const head = view.state.selection.main.head;
+            const tree = cm.ensureSyntaxTree(view.state, head, 15);
+            if (tree && tree.topNode.firstChild) return CodeStudioCrumbModel.symbolsAt(tree.resolveInner(head, -1), (from, to) => view.state.sliceDoc(from, to));
+        }
+        return DOC.symbolPath(symbolsOfTab(tab), codeStudioCursor().line);
+    }
+
+    // The scan reads the whole file, so one result serves until the text changes.
+    function symbolsOfTab(tab) {
+        const known = tab.symbolScan;
+        if (known && known.revision === (tab.revision || 0) && known.path === tab.path) return known.symbols;
+        const symbols = scanDocumentSymbols(tab);
+        tab.symbolScan = { revision: tab.revision || 0, path: tab.path, symbols };
+        return symbols;
+    }
+
+    function scheduleBreadcrumbs() {
+        const instance = state;
+        clearTimeout(instance.crumbTimer);
+        instance.crumbTimer = setTimeout(bindInstance(instance, drawBreadcrumbs), CRUMB_DELAY_MS);
+    }
+
+    on('selection', ({ tab }) => { if (tab === activeTab()) scheduleBreadcrumbs(); });
+    on('file-change', ({ tab }) => { if (tab === activeTab()) scheduleBreadcrumbs(); });
+    on('editor-focus', ({ tab }) => { if (tab === activeTab()) scheduleBreadcrumbs(); });
+
+    /* ---- Menus ---- */
+
+    const SYMBOL_ROWS = 100;
+
+    function openCrumbMenu(button, item) {
+        if (item.kind === 'symbol' || item.kind === 'file') openSymbolMenu(button);
+        else if (item.kind === 'folder') openFolderMenu(button, item.path);
+        else openMenu(button, () => Array.from(button.closest('[data-breadcrumbs]').children).filter(part => part.csItem.kind === 'folder' && part.hidden)
+            .map(part => ({ label: part.csItem.name, icon: 'folder', run: () => openFolderMenu(button, part.csItem.path) })), { label: button.title });
+    }
+
+    // The symbols of the file with a filter. It starts at the one around the caret. Only the rows around the visible part are
+    // in the page, so a generated file with thousands of functions opens as fast as a small one.
+    function openSymbolMenu(button) {
+        const tab = activeTab();
+        const symbols = isSourceTab(tab) && !tab.problem ? symbolsOfTab(tab) : [];
+        const around = DOC.symbolPath(symbols, codeStudioCursor().line);
+        const filter = tr('codeStudio.filterSymbols', 'Filter symbols');
+        const none = tr('codeStudio.noOutline', 'No symbols found in this file.');
+        let shown = symbols;
+        let selected = Math.max(0, symbols.indexOf(around[around.length - 1]));
+        let first = 0; // of the rows in the page
+        let height = 24; // of one row
+        let input = null;
+        let list = null;
+        const row = (symbol, index) => `<button type="button" class="cs-row" id="cs-symbol-${index}" role="option" tabindex="-1" aria-posinset="${index + 1}" aria-setsize="${shown.length}" data-symbol="${index}" style="--cs-depth:${input.value ? 0 : Math.min(symbol.level, 6)}">
+                    <span class="cs-outline-sign" data-kind="${esc(symbol.kind)}" aria-hidden="true">${esc(outlineSymbolSign(symbol.kind))}</span><span class="cs-row-label">${esc(symbol.name)}</span><span class="cs-symbol-line">${symbol.line}</span></button>`;
+        // Draws the rows around one of them, with room for the others above and below.
+        const draw = middle => {
+            first = Math.max(0, Math.min(Math.round(middle - SYMBOL_ROWS / 2), shown.length - SYMBOL_ROWS));
+            const rows = shown.slice(first, first + SYMBOL_ROWS);
+            const room = count => `<i role="presentation" style="height:${count * height}px"></i>`;
+            list.innerHTML = shown.length ? room(first) + rows.map((symbol, at) => row(symbol, first + at)).join('') + room(shown.length - first - rows.length)
+                : `<p>${esc(tr('codeStudio.noResults', 'No results found'))}</p>`;
+            mark();
+        };
+        // Rows are taller in the sheet of a phone.
+        const measure = () => {
+            const element = list.querySelector('.cs-row');
+            if (element) height = element.getBoundingClientRect().height || height;
+        };
+        const mark = () => {
+            list.querySelectorAll('[data-symbol]').forEach((element, at) => {
+                element.classList.toggle('is-selected', first + at === selected);
+                element.setAttribute('aria-selected', first + at === selected ? 'true' : 'false');
+            });
+            setAttribute(input, 'aria-activedescendant', shown.length ? 'cs-symbol-' + selected : null);
+        };
+        const select = index => {
+            selected = index;
+            if (index < first || index >= first + SYMBOL_ROWS) draw(index);
+            else mark();
+            const element = list.querySelector('.is-selected');
+            if (element) element.scrollIntoView({ block: 'nearest' });
+        };
+        const handle = openPopover(button, body => {
+            body.innerHTML = symbols.length ? `<div class="cs-popover-head cs-tab-filter">${csIcon('search', 15)}<input type="text" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="cs-symbol-list" aria-label="${esc(filter)}" placeholder="${esc(filter)}"></div>
+                <div class="cs-popover-scroll cs-symbol-list" id="cs-symbol-list" role="listbox" aria-label="${esc(tr('codeStudio.symbolsOf', 'Symbols in {{name}}', { name: baseName(tab.path) }))}"></div>` : `<div class="cs-popover-scroll cs-symbol-list"><p>${esc(none)}</p></div>`;
+            input = body.querySelector('input');
+            list = body.querySelector('.cs-symbol-list');
+            if (!input) return;
+            input.addEventListener('input', bind(() => {
+                const terms = input.value.toLowerCase().split(/\s+/);
+                shown = symbols.filter(symbol => terms.every(term => symbol.name.toLowerCase().includes(term)));
+                selected = 0;
+                draw(0);
+                list.scrollTop = 0;
+            }));
+            body.addEventListener('keydown', bind(event => {
+                const step = { ArrowDown: 1, ArrowUp: -1, PageDown: 10, PageUp: -10 }[event.key];
+                if (step && shown.length) select(Math.abs(step) === 1 ? (selected + step + shown.length) % shown.length : Math.max(0, Math.min(shown.length - 1, selected + step)));
+                else if (event.key === 'Enter' && !event.isComposing) go(shown[selected]);
+                else return;
+                event.preventDefault();
+            }));
+            list.addEventListener('click', bind(event => {
+                const element = event.target.closest('[data-symbol]');
+                if (element) go(shown[Number(element.dataset.symbol)]);
+            }));
+            list.addEventListener('scroll', bind(() => {
+                measure();
+                const top = list.scrollTop / height;
+                const bottom = top + list.clientHeight / height;
+                if ((first > 0 && top < first + 8) || (first + SYMBOL_ROWS < shown.length && bottom > first + SYMBOL_ROWS - 8)) draw((top + bottom) / 2);
+            }));
+            draw(selected);
+        }, { label: tr('codeStudio.symbolsOf', 'Symbols in {{name}}', { name: baseName(tab.path) }), title: baseName(tab.path), className: 'cs-symbol-menu', maxHeight: 510, placement: 'bottom-start', focus: 'input', sheet: true });
+        const go = symbol => {
+            if (!symbol) return;
+            handle.close();
+            if (activeTab() === tab) jumpToLine(symbol.line, symbol.column);
+        };
+        if (!handle || !input) return;
+        measure();
+        draw(selected);
+        const start = list.querySelector('.is-selected');
+        if (start) start.scrollIntoView({ block: 'center' });
+    }
+
+    // One menu for the way through the folders: a folder in it shows its own files in the same place.
+    function openFolderMenu(button, path) {
+        const target = state;
+        const view = { path, entries: null, failed: false };
+        const active = activeTab() ? activeTab().path : '';
+        const items = () => {
+            const list = [];
+            if (view.path !== WORKSPACE_ROOT) list.push({ label: parentPath(view.path) === WORKSPACE_ROOT ? projectName() : baseName(parentPath(view.path)), icon: 'back', keepOpen: true, run: () => show(parentPath(view.path)) });
+            list.push({ label: tr('codeStudio.showFolder', 'Show in the file tree'), icon: 'reveal', run: () => revealFolder(view.path) }, { type: 'separator' });
+            if (view.failed) list.push({ label: tr('codeStudio.folderUnreadable', 'This folder cannot be read now.'), disabled: true });
+            else if (!view.entries) list.push({ label: tr('codeStudio.loading', 'Loading…'), disabled: true });
+            else if (!view.entries.length) list.push({ label: tr('codeStudio.emptyFolder', 'Empty folder'), disabled: true });
+            // A huge folder shows a part of its files: the first ones, or those around the open file.
+            const entries = view.entries || [];
+            const at = entries.findIndex(entry => entry.path === active);
+            const from = at < CRUMB_MENU_FILES ? 0 : Math.min(at - CRUMB_MENU_FILES / 2, entries.length - CRUMB_MENU_FILES);
+            entries.slice(from, from + CRUMB_MENU_FILES).forEach(entry => list.push(entry.type === 'directory'
+                ? { label: entry.name, icon: 'folder', keepOpen: true, checked: active.startsWith(entry.path + '/'), type: 'radio', run: () => show(entry.path) }
+                : { label: entry.name, badge: entry.path, checked: entry.path === active, type: 'radio', run: () => openFilePreview(entry.path) }));
+            if (entries.length > CRUMB_MENU_FILES) {
+                list.push({ label: tr('codeStudio.moreFiles', '{{count}} more files', { count: findNumber(entries.length - CRUMB_MENU_FILES) }), icon: 'more', run: () => revealFolder(view.path) });
+            }
+            return list;
+        };
+        const show = async next => {
+            Object.assign(view, { path: next, entries: null, failed: false });
+            let answer = null;
+            try {
+                answer = await runAsyncStep(target, () => apiClient.files(next));
+            } catch (_) {
+                view.failed = true;
+            }
+            if (!isLiveInstance(target) || view.path !== next) return;
+            const order = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+            if (answer) view.entries = (answer.files || []).slice().sort((a, b) => Number(b.type === 'directory') - Number(a.type === 'directory') || order.compare(a.name, b.name));
+            if (menu && menu.open) runWithInstance(target, () => menu.update(items));
+        };
+        const loading = show(path);
+        let menu = null;
+        // A fast answer opens the finished menu; a slow one opens it with a word about it.
+        Promise.race([loading, new Promise(resolve => setTimeout(resolve, 160))]).then(bindInstance(target, () => {
+            if (button.isConnected) menu = openMenu(button, items, { label: baseName(path), title: baseName(path), className: 'cs-crumb-menu' });
+        }));
     }
 
     // Shows a folder in the tree: opens the files view, unfolds the way to it and puts the keyboard on its row.
@@ -5288,7 +6732,72 @@
     }
 
 ;
+/* ui/js/desktop/apps/code-studio/wrap-indent.js */
+    // With "word wrap" on, the rest of a long line goes on under the first letter of the line instead of at the left edge. Only
+    // the lines on screen are looked at, and only their first characters, so the length of a file or of a line does not matter.
+
+    const WRAP_INDENT_MAX_COLUMNS = 32;
+    const wrapIndentExtensions = new WeakMap();
+
+    // Columns of the white space in front. Tab stops count from the edge of the text, which moves with the indentation: with a
+    // tab in front only whole tab stops keep the first row in place.
+    function wrapIndentColumns(text, tabSize) {
+        let columns = 0;
+        let tab = false;
+        for (let index = 0; index < text.length && columns < WRAP_INDENT_MAX_COLUMNS; index++) {
+            if (text[index] === '\t') {
+                tab = true;
+                columns += tabSize - columns % tabSize;
+            } else if (text[index] === ' ') columns += 1;
+            else break;
+        }
+        const most = Math.min(columns, WRAP_INDENT_MAX_COLUMNS);
+        return tab ? most - most % tabSize : most;
+    }
+
+    function wrapIndentExtension(cm) {
+        if (!cm.ViewPlugin || !cm.RangeSetBuilder) return null;
+        if (!wrapIndentExtensions.has(cm)) {
+            const marks = new Map();
+            const mark = columns => {
+                if (!marks.has(columns)) marks.set(columns, cm.Decoration.line({ attributes: { style: `padding-left:${columns}ch;text-indent:-${columns}ch` } }));
+                return marks.get(columns);
+            };
+            wrapIndentExtensions.set(cm, cm.ViewPlugin.fromClass(class {
+                constructor(view) { this.read(view); }
+
+                update(update) {
+                    if (update.docChanged || update.viewportChanged || this.wrap !== editorSettings().wordWrap || this.tabSize !== update.state.tabSize) this.read(update.view);
+                }
+
+                read(view) {
+                    this.wrap = editorSettings().wordWrap;
+                    this.tabSize = view.state.tabSize;
+                    const builder = new cm.RangeSetBuilder();
+                    if (this.wrap) {
+                        const doc = view.state.doc;
+                        let next = 0;
+                        for (const { from, to } of view.visibleRanges) {
+                            for (let pos = Math.max(from, next); pos <= to;) {
+                                const line = doc.lineAt(pos);
+                                const columns = wrapIndentColumns(doc.sliceString(line.from, Math.min(line.to, line.from + WRAP_INDENT_MAX_COLUMNS)), this.tabSize);
+                                if (columns) builder.add(line.from, line.from, mark(columns));
+                                next = pos = line.to + 1;
+                            }
+                        }
+                    }
+                    this.decorations = builder.finish();
+                }
+            }, { decorations: plugin => plugin.decorations }));
+        }
+        return wrapIndentExtensions.get(cm);
+    }
+
+;
 /* ui/js/desktop/apps/code-studio/editor.js */
+    // The editors in the middle: which tab is mounted where, the CodeMirror views with their extensions, and the text field
+    // that takes their place when CodeMirror cannot be loaded. The text of a tab and its file are in document-files.js.
+
     function renderEditor() {
         const editor = shellPart('[data-editor]');
         if (!editor) return;
@@ -5296,14 +6805,14 @@
         pruneClosedSplitPane(); // A closed secondary tab ends the split
         state.openTabs.forEach(openTab => destroyTabView(openTab));
         editor.classList.remove('code-studio-split', 'split-right', 'split-down');
-        editor.style.gridTemplateColumns = '';
-        editor.style.gridTemplateRows = '';
         editor.replaceChildren();
+        showOpening(false);
         editor.oncontextmenu = null;
         editor.onwheel = null;
         if (!tab) {
             renderEmptyEditor(editor);
             highlightActiveTreeRow();
+            syncFindWidget();
             return;
         }
         if (state.splitMode) {
@@ -5312,7 +6821,7 @@
             mountTabEditor(editor, tab);
         }
         editor.oncontextmenu = bind(event => {
-            if (event.target.closest('.cs-kind') || !isSourceTab(activeTab())) return; // Such an editor brings its own menu.
+            if (event.target.closest('.cs-kind, .cs-problem-page, .cs-doc-notice') || !isSourceTab(activeTab())) return; // Such an editor brings its own menu.
             event.preventDefault();
             showCodeActionMenu(event);
         });
@@ -5322,6 +6831,8 @@
             adjustEditorZoom(event.deltaY < 0 ? 1 : -1);
         });
         highlightActiveTreeRow();
+        state.openTabs.filter(isSourceTab).forEach(markProblems);
+        syncFindWidget();
     }
 
     // One tab in one place: the text editor for a file, the registered part for everything else.
@@ -5330,8 +6841,15 @@
             mountEditorKind(editorKindHost(host), tab);
             return;
         }
+        tab.hosts = [host];
+        if (tab.problem) {
+            const page = mountProblemPage(host, tab);
+            tab.kindHandle = { focus: page.focus, dispose: page.destroy };
+            return;
+        }
         tab.view = createEditorView(host, tab, null);
         tab.views = [tab.view];
+        renderTabNotice(tab);
     }
 
     function editorKindHost(host) {
@@ -5422,12 +6940,54 @@
         }
     }
 
+    // The signs of the outline in front of the suggestions: one glance says function, type or value.
+    const COMPLETION_SIGNS = {
+        function: ['function'], method: ['function'], class: ['class'], interface: ['type'], type: ['type'], enum: ['type'], variable: ['variable'],
+        constant: ['variable', 'c'], property: ['variable', 'p'], namespace: ['module', '{}'], keyword: ['keyword', 'k'], text: ['text', 'a'], snippet: ['keyword', '…']
+    };
+
+    function completionSign(completion) {
+        const [kind, sign] = COMPLETION_SIGNS[String(completion.type || '').split(' ')[0]] || ['text'];
+        const element = document.createElement('span');
+        element.className = 'cs-outline-sign cs-completion-sign';
+        element.dataset.kind = kind;
+        element.setAttribute('aria-hidden', 'true');
+        element.textContent = sign || outlineSymbolSign(kind);
+        return element;
+    }
+
+    const COMPLETION_INFO = { width: 380, least: 200, height: 64, gap: 4 };
+
+    // Where the description of a suggestion goes: beside the list, as narrow as that has to be. Without room there it goes to
+    // the end of the list that is away from the caret, and nowhere when that has none either: the line being written stays free.
+    function placeCompletionInfo(_view, list, option, info, space, tooltip) {
+        const { width, least, height, gap } = COMPLETION_INFO;
+        const right = space.right - list.right - gap;
+        const left = list.left - space.left - gap;
+        const wide = Math.min(width, info.right - info.left);
+        const beside = right >= Math.min(least, wide) ? 'right' : left >= Math.min(least, wide) ? 'left' : '';
+        const zoom = (list.right - list.left) / tooltip.offsetWidth || 1;
+        const px = value => Math.round(value / zoom) + 'px';
+        if (beside) {
+            const room = Math.min(width, beside === 'right' ? right : left);
+            // A narrower text gets longer by as much.
+            const tall = (info.bottom - info.top) * Math.max(1, (info.right - info.left) / room);
+            const top = Math.max(space.top, Math.min(option.top, space.bottom - tall)) - list.top;
+            return { style: `top: ${px(top)}; max-width: ${px(room)}`, class: 'cm-completionInfo-' + beside };
+        }
+        const above = tooltip.classList.contains('cm-tooltip-above');
+        const room = (above ? list.top - space.top : space.bottom - list.bottom) - gap;
+        const style = `${above ? 'bottom' : 'top'}: calc(100% + ${gap}px); left: 0; right: 0; width: auto; margin: 0; max-width: none; max-height: ${px(room)}`;
+        return { style: room < height ? style + '; visibility: hidden' : style, class: '' };
+    }
+
     function createCodeMirrorEditor(container, tab, link, index, snapshot) {
         const cm = state.cmModule;
         if (!cm || !cm.EditorState || !cm.EditorView) return createTextareaEditor(container, tab, link);
         const light = usesLightEditorTheme();
         // Indentation, tab size and word wrap follow the editor settings live (view.csSettings).
         const settingsCompartment = new cm.Compartment();
+        const indent = new cm.Compartment();
         const scheme = new cm.Compartment();
         const policy = new cm.Compartment();
         // Blame gutter of git-history.js, switched per view without rebuilding the editor.
@@ -5439,22 +6999,30 @@
         const mounted = mountEditorExtensions(cm, tab);
         const extensions = [
             blame.of(gitBlameExtensions(cm, tab)),
+            // Mixed line ends stay in the text, see splitDiskText. Everything else is one line end for the editor.
+            tab.mixed ? cm.EditorState.lineSeparator.of('\n') : null,
+            cm.EditorState.phrases && cm.EditorState.phrases.of(editorPhrases()),
+            cm.EditorView.contentAttributes && cm.EditorView.contentAttributes.of(() => ({ 'aria-label': baseName(tab.path) })),
             cm.lintGutter && cm.lintGutter(),
             cm.lineNumbers && cm.lineNumbers(),
             cm.codeFolding && cm.codeFolding(),
             cm.foldGutter && cm.foldGutter({ markerDOM: foldMarker }),
+            cm.foldService && cm.syntaxTree && cm.foldService.of((editorState, from, to) => foldGoBody(cm, editorState, from, to)),
             mounted.extensions,
             cm.highlightActiveLineGutter && cm.highlightActiveLineGutter(),
-            cm.highlightSpecialChars && cm.highlightSpecialChars(),
+            cm.highlightSpecialChars && cm.highlightSpecialChars({ render: specialCharMark }),
+            cm.tooltips && cm.tooltips({ parent: editorTooltipLayer(), position: 'fixed', tooltipSpace: editorTooltipSpace }),
+            wrapIndentExtension(cm),
             cm.drawSelection && cm.drawSelection(),
             cm.dropCursor && cm.dropCursor(),
             cm.highlightActiveLine && cm.highlightActiveLine(),
             cm.EditorState.allowMultipleSelections && cm.EditorState.allowMultipleSelections.of(true),
+            indent.of(tabIndentExtensions(cm, tab)),
             settingsCompartment.of(editorSettingsExtensions(cm)),
             scheme.of(codeMirrorSchemeExtensions(cm)),
             policy.of(editorPolicyExtensions(cm)),
             cm.closeBrackets && cm.closeBrackets(),
-            cm.autocompletion && cm.autocompletion(),
+            cm.autocompletion && cm.autocompletion({ icons: false, addToOptions: [{ render: completionSign, position: 20 }], positionInfo: placeCompletionInfo }),
             cm.linter && cm.linter(),
             cm.rectangularSelection && cm.rectangularSelection(),
             cm.crosshairCursor && cm.crosshairCursor(),
@@ -5470,9 +7038,8 @@
                 ...(cm.defaultKeymap || []),
                 // Ctrl+Shift+[ folds, Ctrl+Shift+] unfolds.
                 ...(cm.foldKeymap || []),
-                // The studio ships its own find widget, so CodeMirror's search panel is skipped.
-                // Ctrl+G belongs to the studio's Go to Line, so CodeMirror's find-next binding is skipped too.
-                ...(cm.searchKeymap || []).filter(binding => binding.key !== 'Mod-f' && binding.key !== 'Mod-g'),
+                // Only the two keys that select more: everything else would open the search panel of CodeMirror beside find.js.
+                ...(cm.searchKeymap || []).filter(binding => binding.key === 'Mod-d' || binding.key === 'Mod-Shift-l'),
                 ...(cm.historyKeymap || []).map(binding => index ? { ...binding,
                     run: () => binding.run(tab.view),
                     shift: binding.shift ? () => binding.shift(tab.view) : undefined
@@ -5487,17 +7054,9 @@
                 emit('editor-focus', { tab, view });
             }) }),
             cm.EditorView.theme({
-                '&': { fontSize: 'var(--cs-code-size)', backgroundColor: 'transparent', color: 'var(--cs-syn-plain)' },
-                '&.cm-focused': { outline: 'none' },
-                '.cm-scroller': { fontFamily: 'var(--cs-code-font)', lineHeight: 'var(--cs-code-line)' },
-                '.cm-content': { caretColor: 'var(--cs-accent)' },
-                '.cm-gutters': { backgroundColor: 'transparent', color: 'var(--cs-faint)', border: '0' },
-                '.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--cs-text)' },
-                '.cm-activeLine': { backgroundColor: 'var(--cs-current-line)' },
-                '&.cm-focused .cm-matchingBracket, .cm-matchingBracket': { backgroundColor: 'var(--cs-selection)', outline: '1px solid var(--cs-line-2)' },
+                // Everything else is in code-studio-editor.css; these two have to win against the theme of CodeMirror.
                 '.cm-selectionBackground': { background: 'var(--cs-selection) !important' },
-                '&.cm-focused .cm-selectionBackground': { background: 'var(--cs-selection-strong) !important' },
-                '.cm-cursor': { borderLeftColor: 'var(--cs-accent)', borderLeftWidth: '2px' }
+                '&.cm-focused .cm-selectionBackground': { background: 'var(--cs-selection-strong) !important' }
             }),
             link ? cm.EditorView.updateListener.of(bind(update => syncLinkedView(link, update))) : null,
             cm.EditorView.updateListener.of(bind(update => {
@@ -5507,23 +7066,34 @@
                     return;
                 }
                 if (!update.docChanged) return;
-                if (!index) mapTabLocations(tab, update.changes);
-                updateTabContent(tab, update.state.doc.toString());
+                if (index) return; // The first view of the file has told it already.
+                mapTabLocations(tab, update.changes);
+                noteTabText(tab, update.state.doc);
                 scheduleAutoSave(tab);
                 renderTabs();
+                renderTabNotice(tab);
                 renderStatus();
             }))
         ].filter(Boolean);
         const compartmentKey = index ? 'secondaryEditorConfig' : 'editorConfig';
         const compartment = tab[compartmentKey] || (tab[compartmentKey] = new cm.Compartment());
-        const editorState = snapshot && snapshot.state || cm.EditorState.create({
-            doc: tab.content, extensions: [index ? [] : cm.history(), compartment.of([])]
+        const kept = snapshot && snapshot.state && DOC.sameText(snapshot.state.doc, tab.text) ? snapshot.state : null;
+        const editorState = kept || cm.EditorState.create({
+            doc: tab.content, extensions: [index ? [] : cm.history(), compartment.of(tab.mixed ? cm.EditorState.lineSeparator.of('\n') : [])]
         });
         const view = new cm.EditorView({
             state: editorState.update({ effects: compartment.reconfigure(extensions) }).state,
             parent: container
         });
+        if (!index) {
+            // Two documents that share their parts are compared at once, also in a long file.
+            const same = !tab.modified;
+            tab.text = view.state.doc;
+            if (same) tab.saved = tab.text;
+            else if (typeof tab.saved === 'string') tab.saved = view.state.toText(tab.saved);
+        }
         view.csSettings = settingsCompartment;
+        view.csIndent = indent;
         view.csScheme = scheme;
         mounted.attach(view);
         view.csPolicy = policy;
@@ -5533,6 +7103,51 @@
         view.csLight = light;
         watchEditorScheme();
         return view;
+    }
+
+    // A line end that differs from the others of its file, instead of a red mark in every line. Everything else keeps the mark
+    // of CodeMirror.
+    function specialCharMark(code, description, placeholder) {
+        const mark = document.createElement('span');
+        mark.title = description || '';
+        mark.setAttribute('aria-label', description || '');
+        mark.className = code === 13 ? 'cs-cr-mark' : 'cm-specialChar';
+        mark.textContent = code === 13 ? 'CR' : placeholder;
+        return mark;
+    }
+
+    // Lists and hints of the editors live in a layer over the window: near the end of a file they are not cut off.
+    function editorTooltipLayer() {
+        const instance = state;
+        if (!instance.tooltipLayer) {
+            const layer = instance.tooltipLayer = document.createElement('div');
+            layer.className = 'cs-editor-tips';
+            document.body.append(layer);
+            addDisposer(instance, () => layer.remove());
+        }
+        return instance.tooltipLayer;
+    }
+
+    // The part of the screen they may use: like menus, not at the edge and not below the keyboard of a phone.
+    function editorTooltipSpace() {
+        const { offsetLeft: left, offsetTop: top, width, height } = window.visualViewport || { offsetLeft: 0, offsetTop: 0, width: window.innerWidth, height: window.innerHeight };
+        return { left: left + OVERLAY_MARGIN, top: top + OVERLAY_MARGIN, right: left + width - OVERLAY_MARGIN, bottom: top + height - OVERLAY_MARGIN };
+    }
+
+    // What CodeMirror itself shows or says to a screen reader.
+    function editorPhrases() {
+        return {
+            'folded code': tr('codeStudio.foldedLines', 'Folded lines'), 'Folded lines': tr('codeStudio.foldedLines', 'Folded lines'),
+            'Unfolded lines': tr('codeStudio.unfoldedLines', 'Unfolded lines'), to: tr('codeStudio.linesTo', 'to'), unfold: commandTitle('unfold'),
+            Completions: tr('codeStudio.completions', 'Suggestions'), 'Selection deleted': tr('codeStudio.selectionDeleted', 'Selection deleted')
+        };
+    }
+
+    // The Go grammar looks for the braces of a struct and an interface one level too high and never folds them.
+    function foldGoBody(cm, editorState, from, to) {
+        let node = cm.syntaxTree(editorState).resolveInner(to, -1);
+        while (node && node.name !== 'StructBody' && node.name !== 'InterfaceBody') node = node.from < from ? null : node.parent;
+        return node && node.from >= from && node.to > to + 1 ? { from: node.from + 1, to: node.to - 1 } : null;
     }
 
     function foldMarker(open) {
@@ -5557,6 +7172,14 @@
     }
 
     function createTextareaEditor(container, tab, link) {
+        if (tab.mixed) {
+            // A text field cannot keep a "\r"; the file gets the line end it has most often when it is saved.
+            const text = DOC.plainText(tab.content);
+            tab.eol = text.eol;
+            tab.mixed = false;
+            tab.text = text.text;
+            if (!tab.modified) tab.saved = tab.text;
+        }
         const wrapper = document.createElement('div');
         wrapper.className = 'cs-textarea-wrap';
         const textarea = document.createElement('textarea');
@@ -5599,6 +7222,7 @@
                 }
             }
             renderTabs();
+            renderTabNotice(tab);
             renderStatus();
         });
         textarea.addEventListener('input', updatePreview);
@@ -5613,31 +7237,14 @@
                 event.preventDefault();
                 const start = textarea.selectionStart;
                 const end = textarea.selectionEnd;
-                textarea.value = textarea.value.slice(0, start) + '    ' + textarea.value.slice(end);
-                textarea.selectionStart = textarea.selectionEnd = start + 4;
+                const unit = indentUnitOf(tab);
+                textarea.value = textarea.value.slice(0, start) + unit + textarea.value.slice(end);
+                textarea.selectionStart = textarea.selectionEnd = start + unit.length;
                 updatePreview();
             }
         }));
         updatePreview();
         return view;
-    }
-
-    function updateTabContent(tab, content) {
-        if (tab.content !== content) {
-            tab.revision = (tab.revision || 0) + 1;
-            tab.content = content;
-            tab.modified = true;
-            // Blame line numbers belong to the saved file; hide the gutter until the post-save refresh.
-            if (tab.blameOn && tab.blameLines) {
-                tab.blameLines = null;
-                tab.blameRequest = null;
-                applyGitBlame(tab);
-            }
-            if (!tab.secondaryView) tab.secondaryEditorSnapshot = null;
-            updateSuggestionStatus();
-            scheduleDocumentCheck();
-            emit('file-change', { tab, path: tab.path });
-        }
     }
 
     // CodeMirror commands the palette and the shortcut sheet offer (folding, multi-cursor, lines).
@@ -5674,6 +7281,7 @@
         tab.secondaryView = null;
         tab.focusedView = null;
         tab.views = [];
+        tab.hosts = [];
     }
 
     function applyEditorZoom() {
@@ -5777,47 +7385,52 @@
         saveState();
     }
 
-    function splitGridTemplate(ratio) {
-        const clamped = Math.max(0.2, Math.min(0.8, Number(ratio) || 0.5));
-        return `minmax(0, ${clamped}fr) 4px minmax(0, ${1 - clamped}fr)`;
+    const SPLIT_MIN = 0.2;
+    const SPLIT_MAX = 0.8;
+
+    // The stylesheet makes the columns or rows of it. Under 640 pixels both are rows: two columns would be too narrow to read.
+    function applySplitRatio(editor, ratio) {
+        state.splitRatio = Math.max(SPLIT_MIN, Math.min(SPLIT_MAX, Number(ratio) || 0.5));
+        editor.style.setProperty('--cs-split', state.splitRatio);
+        const divider = editor.querySelector('.code-studio-split-divider');
+        if (divider) setAttribute(divider, 'aria-valuenow', Math.round(state.splitRatio * 100));
     }
 
     function renderSplitPanes(editor, tab) {
         const panes = resolveSplitPaneTabs(tab);
-        if (panes.primary === panes.secondary && !isSourceTab(tab)) {
-            mountEditorKind(editorKindHost(editor), tab); // Something that is no file is there only once.
+        if (panes.primary === panes.secondary && (!isSourceTab(tab) || tab.problem)) {
+            mountTabEditor(editor, tab); // Something without a text is there only once.
             return;
         }
-        const isHorizontal = state.splitMode === 'right';
-        editor.classList.add('code-studio-split', isHorizontal ? 'split-right' : 'split-down');
-        if (isHorizontal) {
-            editor.style.gridTemplateColumns = splitGridTemplate(state.splitRatio);
-            editor.style.gridTemplateRows = 'minmax(0, 1fr)';
-        } else {
-            editor.style.gridTemplateColumns = 'minmax(0, 1fr)';
-            editor.style.gridTemplateRows = splitGridTemplate(state.splitRatio);
-        }
+        editor.classList.add('code-studio-split', state.splitMode === 'right' ? 'split-right' : 'split-down');
         const pane1 = document.createElement('div');
         pane1.className = 'code-studio-split-pane';
         pane1.dataset.splitPane = 'primary';
         const divider = document.createElement('div');
         divider.className = 'code-studio-split-divider';
         divider.setAttribute('role', 'separator');
-        divider.setAttribute('aria-orientation', isHorizontal ? 'vertical' : 'horizontal');
+        divider.tabIndex = 0;
+        divider.setAttribute('aria-label', tr('codeStudio.resizeSplit', 'Size of the two editors'));
+        divider.setAttribute('aria-valuemin', SPLIT_MIN * 100);
+        divider.setAttribute('aria-valuemax', SPLIT_MAX * 100);
+        divider.title = tr('codeStudio.resizeHint', 'Drag to resize. Double-click for the standard size.');
         const pane2 = document.createElement('div');
         pane2.className = 'code-studio-split-pane';
         pane2.dataset.splitPane = 'secondary';
         editor.append(pane1, divider, pane2);
+        applySplitRatio(editor, state.splitRatio);
         // Every pane shows its own tab and the focused pane shows the active tab. The same tab in both panes keeps the
         // linked views (one history, the second view follows the first).
         if (panes.primary === panes.secondary) {
             const shared = panes.primary;
             const link = { views: [], syncing: false };
             shared.viewLink = link;
+            shared.hosts = [pane1, pane2];
             shared.view = createEditorView(pane1, shared, link);
             shared.secondaryView = createEditorView(pane2, shared, link);
             shared.views = [shared.view, shared.secondaryView];
             link.views = shared.views;
+            renderTabNotice(shared);
         } else {
             mountTabEditor(pane1, panes.primary);
             mountTabEditor(pane2, panes.secondary);
@@ -5825,42 +7438,62 @@
         updateSplitPaneFocus(editor);
         pane1.addEventListener('focusin', bind(() => focusSplitPane('primary')));
         pane2.addEventListener('focusin', bind(() => focusSplitPane('secondary')));
-        wireSplitDivider(divider, editor, isHorizontal);
+        wireSplitDivider(divider, editor);
     }
 
-    function wireSplitDivider(divider, container, isHorizontal) {
-        let startPos = 0;
-        let startRatio = state.splitRatio;
-        const onPointerDown = bind(event => {
-            event.preventDefault();
-            startPos = isHorizontal ? event.clientX : event.clientY;
-            startRatio = state.splitRatio;
-            divider.classList.add('dragging');
-            divider.setPointerCapture(event.pointerId);
-            divider.addEventListener('pointermove', onPointerMove);
-            divider.addEventListener('pointerup', onPointerUp);
-            divider.addEventListener('pointercancel', onPointerUp);
-        });
-        const onPointerMove = bind(event => {
-            const currentPos = isHorizontal ? event.clientX : event.clientY;
-            const containerRect = container.getBoundingClientRect();
-            const containerSize = isHorizontal ? containerRect.width : containerRect.height;
-            if (!containerSize) return;
-            const delta = currentPos - startPos;
-            state.splitRatio = Math.max(0.2, Math.min(0.8, startRatio + delta / containerSize));
-            if (isHorizontal) container.style.gridTemplateColumns = splitGridTemplate(state.splitRatio);
-            else container.style.gridTemplateRows = splitGridTemplate(state.splitRatio);
-        });
-        const onPointerUp = bind(event => {
-            divider.classList.remove('dragging');
-            divider.releasePointerCapture(event.pointerId);
-            divider.removeEventListener('pointermove', onPointerMove);
-            divider.removeEventListener('pointerup', onPointerUp);
-            divider.removeEventListener('pointercancel', onPointerUp);
+    // Like the dividers of the docks: drag, arrow keys (more with Shift), Home and End, and Enter or a double click for half and
+    // half.
+    function wireSplitDivider(divider, editor) {
+        const rows = () => divider.offsetWidth > divider.offsetHeight;
+        const length = () => Math.max(1, rows() ? editor.clientHeight : editor.clientWidth);
+        const place = event => (rows() ? event.clientY : event.clientX);
+        const orient = () => setAttribute(divider, 'aria-orientation', rows() ? 'horizontal' : 'vertical');
+        const finish = () => {
             measureVisibleEditors();
             saveState();
+        };
+        const reset = () => { applySplitRatio(editor, 0.5); finish(); };
+        let drag = null;
+        orient();
+        divider.addEventListener('focus', orient);
+        divider.addEventListener('pointerdown', bind(event => {
+            if (event.button) return;
+            event.preventDefault();
+            orient();
+            divider.setPointerCapture(event.pointerId);
+            drag = { id: event.pointerId, from: place(event), ratio: state.splitRatio, moved: false };
+        }));
+        divider.addEventListener('pointermove', bind(event => {
+            if (!drag || event.pointerId !== drag.id) return;
+            const delta = place(event) - drag.from;
+            if (!drag.moved && Math.abs(delta) < 2) return;
+            drag.moved = true;
+            divider.classList.add('dragging');
+            studioRoot().dataset.resizing = rows() ? 'row' : 'column'; // The preview frame must not swallow the pointer.
+            applySplitRatio(editor, drag.ratio + delta / length());
+        }));
+        const end = bind(event => {
+            if (!drag || event.pointerId !== drag.id) return;
+            const { moved } = drag;
+            drag = null;
+            divider.classList.remove('dragging');
+            delete studioRoot().dataset.resizing;
+            if (moved) finish();
         });
-        divider.addEventListener('pointerdown', onPointerDown);
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => divider.addEventListener(type, end));
+        divider.addEventListener('dblclick', bind(reset));
+        divider.addEventListener('keydown', bind(event => {
+            const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];
+            if (event.altKey || event.ctrlKey || event.metaKey) return;
+            if (step) applySplitRatio(editor, state.splitRatio + step * (event.shiftKey ? RESIZE_STEP_LARGE : RESIZE_STEP) / length());
+            else if (event.key === 'Home') applySplitRatio(editor, SPLIT_MIN);
+            else if (event.key === 'End') applySplitRatio(editor, SPLIT_MAX);
+            else if (event.key === 'Enter') { applySplitRatio(editor, 0.5); }
+            else return;
+            event.preventDefault();
+            event.stopPropagation();
+            finish();
+        }));
     }
 
     // Split view with two different files. The primary pane is left or top, the secondary pane
@@ -6016,18 +7649,21 @@
     async function openToSide(path) {
         const target = state;
         if (!isLiveInstance(target)) return;
+        const panes = () => ({
+            splitMode: state.splitMode, splitRatio: state.splitRatio, splitFocus: state.splitFocus, splitPrimaryTab: state.splitPrimaryTab, splitSecondaryTab: state.splitSecondaryTab
+        });
+        const before = panes();
+        const current = activeTab();
         prepareSplitSide();
-        try {
-            await openFile(path);
-        } catch (err) {
-            if (isLiveInstance(target)) {
-                runWithInstance(target, () => {
-                    showOperationError(err);
-                    renderEditor();
-                    renderWindowMenus();
-                });
-            }
-        }
+        const prepared = panes();
+        if (await openFile(path) || !isLiveInstance(target)) return;
+        // Nothing opened, and openFile has said why. The editors stay as they were, unless the user has gone on meanwhile.
+        runWithInstance(target, () => {
+            const now = panes();
+            if (activeTab() !== current || Object.keys(now).some(key => now[key] !== prepared[key])) return;
+            Object.assign(state, before);
+            renderWindowMenus();
+        });
     }
 
     // Every mounted editor re-measures after a zoom or a divider drag; with two files both panes need it.
@@ -6039,112 +7675,359 @@
     }
 
 ;
-/* ui/js/desktop/apps/code-studio/find.js */
-    // Find and replace for the active editor. The widget floats over the editor like the one
-    // in Visual Studio, works for both the CodeMirror view and the plain textarea fallback and
-    // keeps the match counter in sync while the user types.
+/* ui/js/desktop/apps/code-studio/find-model.js */
+    // The calculations behind find and replace in a file: the pattern, its matches, the way from one to the next and the text
+    // that takes the place of a match. Nothing here needs a document (find-model.test.cjs). find.js uses them.
 
-    function findTarget() {
-        const tab = activeTab();
-        if (!tab) return null;
-        const view = tab.focusedView || tab.view;
-        if (!view) return null;
-        if (view.state && view.state.doc && state.cmModule && state.cmModule.EditorView) {
-            const cm = state.cmModule;
-            return {
-                kind: 'codemirror',
-                view,
-                text: () => view.state.doc.toString(),
-                // The editor must not grab the focus here: the find box keeps it while
-                // the user types, exactly like in Visual Studio.
-                reveal: pos => {
-                    view.dispatch({
-                        selection: { anchor: pos },
-                        effects: cm.EditorView.scrollIntoView(pos, { y: 'center' })
-                    });
-                },
-                select: (from, to) => {
-                    view.dispatch({ selection: { anchor: from, head: to } });
-                },
-                replaceRange: (from, to, insert) => {
-                    view.dispatch({ changes: { from, to, insert } });
-                },
-                replaceRanges: (ranges, insert) => {
-                    view.dispatch({ changes: ranges.map(range => ({ from: range.from, to: range.to, insert })) });
-                }
-            };
-        }
-        if (view.textarea) {
-            const textarea = view.textarea;
-            const notify = () => {
-                try { textarea.dispatchEvent(new Event('input', { bubbles: true })); } catch (_) {}
-            };
-            return {
-                kind: 'textarea',
-                view,
-                text: () => textarea.value,
-                reveal: pos => {
-                    textarea.setSelectionRange(pos, pos);
-                },
-                select: (from, to) => {
-                    textarea.setSelectionRange(from, to);
-                },
-                replaceRange: (from, to, insert) => {
-                    textarea.value = textarea.value.slice(0, from) + insert + textarea.value.slice(to);
-                    notify();
-                },
-                replaceRanges: (ranges, insert) => {
-                    let out = '';
-                    let cursor = 0;
-                    ranges.forEach(range => {
-                        out += textarea.value.slice(cursor, range.from) + insert;
-                        cursor = range.to;
-                    });
-                    out += textarea.value.slice(cursor);
-                    textarea.value = out;
-                    notify();
-                }
-            };
-        }
-        return null;
-    }
+    const FIND_LIMIT = 100000;
+    const FIND_BUDGET_MS = 400;
+    const FIND_WORD = '[\\p{L}\\p{N}_]';
 
     function escapeRegExp(value) {
         return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     }
 
-    function findMatches(text, query, options) {
-        const needle = String(query || '');
-        if (!needle) return [];
-        const flags = options.caseSensitive ? 'g' : 'gi';
-        let pattern;
-        try {
-            if (options.regex) pattern = new RegExp(needle, flags);
-            else if (options.wholeWord) pattern = new RegExp(`\\b${escapeRegExp(needle)}\\b`, flags);
-            else pattern = new RegExp(escapeRegExp(needle), flags);
-        } catch (_) {
-            return [];
+    // All matches of a text, or of the part { from, to }. A regular expression without end is stopped by count and by time,
+    // then "more" says so. An empty match is one as well: replacing ^ writes in front of every line.
+    function findMatches(text, query, options, part) {
+        const pattern = findPattern(query, options || {});
+        const result = { matches: [], pattern, invalid: !!query && !pattern, more: false };
+        if (!pattern) return result;
+        const end = part ? part.to : text.length;
+        const until = Date.now() + FIND_BUDGET_MS;
+        pattern.lastIndex = part ? part.from : 0;
+        for (let match = pattern.exec(text); match && match.index <= end; match = pattern.exec(text)) {
+            const to = match.index + match[0].length;
+            if (to <= end) result.matches.push({ from: match.index, to });
+            // One character further, or two where one is written with two halves.
+            if (to === match.index) pattern.lastIndex = to + (text.codePointAt(to) > 0xffff ? 2 : 1);
+            if (result.matches.length >= FIND_LIMIT || (result.matches.length % 512 === 0 && Date.now() > until)) {
+                result.more = true;
+                break;
+            }
         }
-        const matches = [];
-        let match;
-        while ((match = pattern.exec(text)) !== null) {
-            if (match[0] === '') { pattern.lastIndex += 1; continue; }
-            matches.push({ from: match.index, to: match.index + match[0].length });
-            if (matches.length >= 5000) break;
-        }
-        return matches;
+        return result;
     }
 
-    function findOptions() {
+    // null for an empty query and for an expression that JavaScript cannot read. ^ and $ stand for the ends of a line. The
+    // ends of a word know letters like ä and ß, which \b does not.
+    function findPattern(query, options) {
+        const needle = String(query || '');
+        if (!needle) return null;
+        const compile = (source, unicode) => {
+            try {
+                return new RegExp(source, (options.caseSensitive ? 'gm' : 'gim') + (unicode ? 'u' : ''));
+            } catch (_) {
+                return null;
+            }
+        };
+        if (!options.regex) {
+            const isWord = new RegExp('^' + FIND_WORD + '$', 'u');
+            const letters = [...needle];
+            const before = options.wholeWord && isWord.test(letters[0]) ? `(?<!${FIND_WORD})` : '';
+            const after = options.wholeWord && isWord.test(letters[letters.length - 1]) ? `(?!${FIND_WORD})` : '';
+            return compile(before + escapeRegExp(needle) + after, true) || compile(escapeRegExp(needle), false);
+        }
+        if (options.wholeWord) return compile(`(?<!${FIND_WORD})(?:${needle})(?!${FIND_WORD})`, true) || compile(`\\b(?:${needle})\\b`, false);
+        // \p{L} and \u{1F600} only mean something in the strict reading, which refuses harmless things like \-.
+        return (/\\p\{|\\u\{/i.test(needle) && compile(needle, true)) || compile(needle, false);
+    }
+
+    // Index of the first match that starts at the place or behind it; the number of matches when there is none.
+    function findFirstFrom(matches, at) {
+        let low = 0;
+        let high = matches.length;
+        while (low < high) {
+            const middle = (low + high) >> 1;
+            if (matches[middle].from < at) low = middle + 1;
+            else high = middle;
+        }
+        return low;
+    }
+
+    // Index of the match that is exactly this selection, or -1.
+    function findSelected(matches, selection) {
+        const index = findFirstFrom(matches, selection.from);
+        return index < matches.length && matches[index].from === selection.from && matches[index].to === selection.to ? index : -1;
+    }
+
+    // Where a step ends. how: 'here' takes the match at the selection or the next one, 'next' and 'previous' leave it. Behind
+    // the last match it goes on with the first one.
+    function findStep(matches, selection, how) {
+        if (!matches.length) return -1;
+        const selected = findSelected(matches, selection);
+        if (how === 'previous') return (findFirstFrom(matches, selection.from) - 1 + matches.length) % matches.length;
+        if (how === 'next' && selected >= 0) return (selected + 1) % matches.length;
+        return findFirstFrom(matches, how === 'next' ? selection.to : selection.from) % matches.length;
+    }
+
+    // What is written in place of a match. In a regular expression $1 and $& stand for what was found, \n and \t for a line
+    // end and a tab.
+    function findReplacement(text, match, pattern, template, regex) {
+        if (!regex) return template;
+        const here = new RegExp(pattern.source, pattern.flags.replace('g', '') + 'y');
+        here.lastIndex = match.from;
+        const found = here.exec(text);
+        if (!found) return template;
+        const start = text.lastIndexOf('\n', match.from - 1) + 1;
+        const end = text.indexOf('\n', match.to);
+        found.index -= start;
+        const plain = template.replace(/\\([nt\\])/g, (_, sign) => ({ n: '\n', t: '\t', '\\': '\\' })[sign]);
+        return expandReplaceTemplate(plain, found, text.slice(start, end < 0 ? text.length : end));
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/scroll-marks.js */
+    // Small marks on the scroll bar of an editor: where in the file the matches and the problems are. Whoever has something to
+    // show there gives it a name and the places in the text:
+    //
+    //   setScrollMarks(view, 'find', [positions, ascending])      an empty list takes the marks away
+    //
+    // How a name looks is in code-studio-editor.css, [data-scroll-marks="name"]: its colour and its part of the width. The
+    // marks move with the text by themselves.
+
+    const SCROLL_MARK_HEIGHT = 3;
+    const scrollMarkPlugin = { cm: null, plugin: null };
+
+    function scrollMarkExtension(cm) {
+        if (scrollMarkPlugin.cm === cm) return scrollMarkPlugin.plugin;
+        class ScrollMarks {
+            constructor(view) {
+                this.view = view;
+                this.layers = new Map();
+                this.box = document.createElement('div');
+                this.box.className = 'cs-scroll-marks';
+                this.box.setAttribute('aria-hidden', 'true');
+                view.dom.append(this.box);
+                this.measure = { key: this, read: () => this.read(), write: drawn => this.write(drawn) };
+            }
+
+            set(name, places) {
+                const layer = this.layers.get(name);
+                if (!places.length) {
+                    if (!layer) return;
+                    layer.element.remove();
+                    this.layers.delete(name);
+                    return;
+                }
+                if (layer) layer.places = places;
+                else {
+                    const element = document.createElement('i');
+                    element.dataset.scrollMarks = name;
+                    this.box.append(element);
+                    this.layers.set(name, { places, element, drawn: '' });
+                }
+                this.view.requestMeasure(this.measure);
+            }
+
+            update(update) {
+                if (!this.layers.size) return;
+                if (update.docChanged) this.layers.forEach(layer => { layer.places = layer.places.map(place => update.changes.mapPos(place)); });
+                if (update.docChanged || update.geometryChanged || update.heightChanged) this.view.requestMeasure(this.measure);
+            }
+
+            read() {
+                const { scrollDOM } = this.view;
+                const height = scrollDOM.clientHeight;
+                const scale = height / Math.max(1, scrollDOM.scrollHeight);
+                // A text without a scroll bar shows its places itself.
+                const visible = scale < 1;
+                const paths = visible ? Array.from(this.layers, ([name, layer]) => [name, this.path(layer.places, scale)]) : [];
+                return { visible, height, width: Math.max(8, scrollDOM.offsetWidth - scrollDOM.clientWidth), paths };
+            }
+
+            // One rectangle for every row of pixels that has a mark. It jumps from row to row, not from mark to mark, so a letter
+            // that is there fifty thousand times costs as much as the height of the editor.
+            path(places, scale) {
+                const { view } = this;
+                const top = view.documentPadding.top;
+                const last = view.state.doc.length;
+                const rows = [];
+                let index = 0;
+                while (index < places.length) {
+                    const block = view.lineBlockAt(Math.min(places[index], last));
+                    const y = Math.floor((top + block.top + block.height / 2) * scale);
+                    rows.push(Math.max(0, y - 1));
+                    const next = view.lineBlockAtHeight((y + 1) / scale - top);
+                    const from = Math.max(next.from, block.to + 1);
+                    let high = places.length;
+                    for (index += 1; index < high;) {
+                        const middle = (index + high) >> 1;
+                        if (places[middle] < from) index = middle + 1;
+                        else high = middle;
+                    }
+                }
+                return rows.map(row => `M0 ${row}h99v${SCROLL_MARK_HEIGHT}h-99z`).join('');
+            }
+
+            write({ visible, height, width, paths }) {
+                this.box.hidden = !visible;
+                this.box.style.height = height + 'px';
+                this.box.style.width = width + 'px';
+                for (const [name, path] of paths) {
+                    const layer = this.layers.get(name);
+                    if (!layer || layer.drawn === path) continue;
+                    layer.drawn = path;
+                    layer.element.style.clipPath = `path("${path}")`;
+                }
+            }
+
+            destroy() {
+                this.box.remove();
+            }
+        }
+        return Object.assign(scrollMarkPlugin, { cm, plugin: cm.ViewPlugin.fromClass(ScrollMarks) }).plugin;
+    }
+
+    registerEditorExtension('scroll-marks', { create: (_tab, cm) => scrollMarkExtension(cm) });
+
+    function setScrollMarks(view, name, places) {
+        const marks = view && view.plugin && scrollMarkPlugin.plugin ? view.plugin(scrollMarkPlugin.plugin) : null;
+        if (marks) marks.set(name, places);
+    }
+
+    // The problems of a file on the scroll bars of its editors.
+    function markProblems(tab) {
+        const views = (tab.views || []).filter(view => view && view.state);
+        if (!views.length) return;
+        const { doc } = views[0].state;
+        const problems = problemsForFile(tab.path).filter(problem => problem.line >= 1 && problem.line <= doc.lines);
+        const places = severity => Array.from(new Set(problems.filter(problem => problem.severity === severity).map(problem => problem.line))).sort((a, b) => a - b).map(line => doc.line(line).from);
+        views.forEach(view => ['error', 'warning'].forEach(severity => setScrollMarks(view, severity, places(severity))));
+    }
+
+    on('problems', () => state.openTabs.filter(isSourceTab).forEach(markProblems));
+
+;
+/* ui/js/desktop/apps/code-studio/find-marks.js */
+    // The matches of the find bar inside the editor: all of them, the current one, and the lines the search is limited to. The
+    // marks move with the text until the search has run again.
+
+    const findParts = { cm: null };
+
+    function findMarkParts(cm) {
+        if (findParts.cm === cm) return findParts;
+        const { Decoration, EditorView, StateEffect, StateField } = cm;
+        const effect = StateEffect.define();
+        const nothing = { all: Decoration.none, current: Decoration.none, lines: Decoration.none, part: null };
+        const field = StateField.define({
+            create: () => nothing,
+            update(value, transaction) {
+                let next = value;
+                const { changes } = transaction;
+                if (transaction.docChanged && value !== nothing) {
+                    next = {
+                        all: value.all.map(changes), current: value.current.map(changes), lines: value.lines.map(changes),
+                        part: value.part && { from: changes.mapPos(value.part.from, -1), to: changes.mapPos(value.part.to, 1) }
+                    };
+                }
+                for (const item of transaction.effects) if (item.is(effect)) next = item.value ? { ...next, ...item.value } : nothing;
+                return next;
+            },
+            // The current match first: its mark lies around the plain one.
+            provide: own => ['current', 'all', 'lines'].map(name => EditorView.decorations.from(own, value => value[name]))
+        });
+        return Object.assign(findParts, {
+            cm, effect, field,
+            match: Decoration.mark({ class: 'cs-find-match' }), current: Decoration.mark({ class: 'cs-find-current' }), line: Decoration.line({ class: 'cs-find-part' })
+        });
+    }
+
+    registerEditorExtension('find-marks', { create: (_tab, cm) => findMarkParts(cm).field });
+
+    // changes: { matches, current: match or null, part: { from, to } or null }; what is missing stays. null takes all marks away.
+    function showFindMarks(view, changes) {
+        const parts = findMarkParts(state.cmModule);
+        const { Decoration } = state.cmModule;
+        const { doc } = view.state;
+        if (!view.state.field(parts.field, false)) return;
+        const value = changes && {};
+        if (changes && changes.matches) value.all = Decoration.set(changes.matches.filter(match => match.to > match.from).map(match => parts.match.range(match.from, match.to)));
+        if (changes && changes.current !== undefined) {
+            const { current } = changes;
+            value.current = current && current.to > current.from ? Decoration.set([parts.current.range(current.from, current.to)]) : Decoration.none;
+        }
+        if (changes && changes.part !== undefined) {
+            const { part } = changes;
+            const lines = [];
+            if (part) for (let line = doc.lineAt(part.from); ; line = doc.line(line.number + 1)) {
+                lines.push(parts.line.range(line.from));
+                if (line.to >= part.to || line.number === doc.lines) break;
+            }
+            Object.assign(value, { part, lines: Decoration.set(lines) });
+        }
+        view.dispatch({ effects: parts.effect.of(value) });
+        if (!changes) setScrollMarks(view, 'find', []);
+        else if (changes.matches) setScrollMarks(view, 'find', changes.matches.map(match => match.from));
+        if (!changes || changes.current !== undefined) setScrollMarks(view, 'find-current', changes && changes.current ? [changes.current.from] : []);
+    }
+
+    // The part of the file the search is limited to, as it is after all changes since.
+    function findPartOf(view) {
+        const value = view.state && findParts.field ? view.state.field(findParts.field, false) : null;
+        return value ? value.part : null;
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/find.js */
+    // Find and replace in the file. The bar floats in the pane with the focus. Typing looks from the place where the search
+    // began, Enter and F3 walk on, and every change of the text is counted again. The calculations are in find-model.js, the
+    // marks in find-marks.js. In the text field without CodeMirror everything works except the marks.
+
+    const FIND_REFRESH_MS = 90;
+    const FIND_GAP = 8;
+    const FIND_HISTORY = 20;
+    const FIND_SELECT_LIMIT = 2000;
+    // Button in the field: its state, and its key together with Alt.
+    const FIND_OPTIONS = { case: ['findCaseSensitive', 'KeyC'], whole: ['findWholeWord', 'KeyW'], regex: ['findRegex', 'KeyR'] };
+
+    function findTarget() {
+        const tab = activeTab();
+        const view = isSourceTab(tab) ? focusedEditorView(tab) : null;
+        if (!view) return null;
+        if (view.state && state.cmModule) {
+            return {
+                view, element: view.dom,
+                text: () => view.state.doc.toString(),
+                selection: () => ({ from: view.state.selection.main.from, to: view.state.selection.main.to }),
+                select: (from, to) => view.dispatch({ selection: { anchor: from, head: to }, effects: findScroll(view, from, to), userEvent: 'select.search' }),
+                replace: changes => view.dispatch({ changes, userEvent: 'input.replace' })
+            };
+        }
+        const { textarea } = view;
+        if (!textarea) return null;
         return {
-            caseSensitive: !!state.findCaseSensitive,
-            wholeWord: !!state.findWholeWord,
-            regex: !!state.findRegex
+            view, element: textarea.parentElement,
+            text: () => textarea.value,
+            selection: () => ({ from: textarea.selectionStart, to: textarea.selectionEnd }),
+            select: (from, to) => textarea.setSelectionRange(from, to),
+            replace: changes => {
+                textarea.value = changes.reduceRight((text, change) => text.slice(0, change.from) + change.insert + text.slice(change.to), textarea.value);
+                textarea.dispatchEvent(new Event('input', { bubbles: true }));
+            }
         };
     }
 
-    // direction: 'here' takes the first match from the caret on (or from at), 'next' and 'previous' go on from the current one.
-    function refreshFindMatches(preferDirection, at) {
+    // A match that can be seen stays where it is. One outside, at the edge or under the bar comes into the middle.
+    function findScroll(view, from, to) {
+        const { EditorView } = state.cmModule;
+        const start = view.coordsAtPos(from);
+        const box = view.scrollDOM.getBoundingClientRect();
+        const bar = shellPart('[data-find-widget]').getBoundingClientRect();
+        const line = view.defaultLineHeight;
+        const seen = !!start && start.top >= Math.max(box.top, bar.bottom) + line && start.bottom <= box.bottom - 2 * line;
+        const range = state.cmModule.EditorSelection.range(from, to);
+        return EditorView.scrollIntoView(range, { y: seen ? 'nearest' : 'center', x: 'nearest', xMargin: 40 });
+    }
+
+    function findOptions() {
+        return { caseSensitive: !!state.findCaseSensitive, wholeWord: !!state.findWholeWord, regex: !!state.findRegex };
+    }
+
+    // how: 'type' looks from the place where the search began, 'next' and 'previous' go on from the selection. Without it the
+    // matches are only counted again.
+    function refreshFindMatches(how) {
+        clearTimeout(state.findTimer);
         const target = findTarget();
         if (!target) {
             state.findMatches = [];
@@ -6152,226 +8035,395 @@
             renderFindWidget();
             return;
         }
-        const text = target.text();
-        const matches = findMatches(text, state.findQuery, findOptions());
-        state.findMatches = matches;
-        if (!matches.length) {
-            state.findIndex = -1;
-        } else if (preferDirection === 'here' || preferDirection === 'next') {
-            const cursor = at === undefined ? findCursorOffset(target) : at;
-            const found = matches.findIndex(match => (preferDirection === 'here' ? match.from >= cursor : match.from > cursor));
-            state.findIndex = found === -1 ? 0 : found;
-        } else if (preferDirection === 'previous') {
-            const cursor = findCursorOffset(target);
-            let found = -1;
-            for (let i = matches.length - 1; i >= 0; i -= 1) {
-                if (matches[i].from < cursor) { found = i; break; }
-            }
-            state.findIndex = found === -1 ? matches.length - 1 : found;
-        } else {
-            state.findIndex = Math.min(Math.max(0, state.findIndex), matches.length - 1);
+        const part = findPartOf(target.view);
+        const result = findMatches(target.text(), state.findQuery, findOptions(), part);
+        state.findMatches = result.matches;
+        state.findResult = { invalid: result.invalid, more: result.more, pattern: result.pattern };
+        const { matches } = result;
+        if (how && matches.length) {
+            const began = state.findStart === null || state.findStart === undefined ? target.selection().from : state.findStart;
+            const index = how === 'type' ? findStep(matches, { from: began, to: began }, 'here') : findStep(matches, target.selection(), how);
+            selectFindMatch(target, matches[index]);
+            if (how !== 'type') state.findStart = matches[index].from;
         }
+        state.findIndex = findSelected(matches, target.selection());
+        if (target.view.state) showFindMarks(target.view, { matches, current: matches[state.findIndex] || null });
         renderFindWidget();
-        if (matches.length && state.findIndex >= 0) {
-            const match = matches[state.findIndex];
-            target.reveal(match.from); // It moves the caret, so the match is selected after it.
+    }
+
+    function selectFindMatch(target, match) {
+        state.findMoves = true; // The selection is ours and not a new place to begin.
+        try {
             target.select(match.from, match.to);
+        } finally {
+            state.findMoves = false;
         }
     }
 
-    function findCursorOffset(target) {
-        try {
-            if (target.kind === 'codemirror') return target.view.state.selection.main.from;
-            return target.view.textarea.selectionStart;
-        } catch (_) {
-            return 0;
-        }
+    function findNumber(value) {
+        return new Intl.NumberFormat(document.documentElement.lang || undefined).format(value);
     }
 
     function findMatchLabel() {
-        const total = (state.findMatches || []).length;
-        if (!state.findQuery) return tr('codeStudio.findNoQuery', 'No results');
+        const total = state.findMatches.length;
+        const { invalid, more } = state.findResult || {};
+        if (!state.findQuery) return '';
+        if (invalid) return tr('codeStudio.findInvalid', 'Not valid');
         if (!total) return tr('codeStudio.findNoResults', 'No results');
-        return tr('codeStudio.findCounter', '{{current}} of {{total}}', {
-            current: (state.findIndex || 0) + 1,
-            total
-        });
+        const count = findNumber(total) + (more ? '+' : '');
+        if (state.findIndex >= 0) return tr('codeStudio.findCounter', '{{current}} of {{total}}', { current: findNumber(state.findIndex + 1), total: count });
+        return total === 1 ? tr('codeStudio.findOne', '1 match') : tr('codeStudio.findMany', '{{count}} matches', { count });
     }
 
+    /* ---- The bar ---- */
+
+    function findWidgetMarkup() {
+        const button = (hook, icon, label, keys = '') => {
+            const title = label + (keys ? ` (${shortcutText(keys)})` : '');
+            return `<button type="button" class="cs-iconbtn is-small" ${hook} title="${esc(title)}" aria-label="${esc(label)}">${csIcon(icon, 14)}</button>`;
+        };
+        const field = (hook, label, inside = '') => `<div class="cs-field"><input type="text" ${hook} placeholder="${esc(label)}" aria-label="${esc(label)}" spellcheck="false" autocomplete="off" autocapitalize="off">${inside}</div>`;
+        const options = button('data-find-option="case" aria-pressed="false"', 'case', tr('codeStudio.findCase', 'Match case'), 'Alt+C')
+            + button('data-find-option="whole" aria-pressed="false"', 'whole-word', tr('codeStudio.findWholeWord', 'Match whole word'), 'Alt+W')
+            + button('data-find-option="regex" aria-pressed="false"', 'regex', tr('codeStudio.findRegex', 'Use regular expression'), 'Alt+R');
+        return `${button('data-find-replace-toggle aria-expanded="false"', 'chevron-right', tr('codeStudio.findToggleReplace', 'Toggle replace'))}
+            ${field('data-find-input', tr('codeStudio.findPlaceholder', 'Find'), options)}
+            <span class="cs-find-count" data-find-count role="status"></span>
+            <div class="cs-find-steps">
+                ${button('data-find-prev', 'up', tr('codeStudio.findPrevious', 'Previous match'), 'Shift+Enter')}
+                ${button('data-find-next', 'down', tr('codeStudio.findNext', 'Next match'), 'Enter')}
+                ${button('data-find-part aria-pressed="false"', 'in-selection', tr('codeStudio.findInSelection', 'Find in selection'), 'Alt+L')}
+            </div>
+            ${button('data-find-close', 'close', tr('desktop.close', 'Close'), 'Escape')}
+            <div class="cs-find-replace-row" data-find-replace-row hidden>
+                ${field('data-find-replace', tr('codeStudio.replacePlaceholder', 'Replace'))}
+                <span class="cs-find-steps">${button('data-find-replace-one', 'replace', tr('codeStudio.replaceOne', 'Replace'), 'Enter')}${button('data-find-replace-all', 'replace-all', tr('codeStudio.replaceAll', 'Replace All'), 'Ctrl+Enter')}</span>
+            </div>`;
+    }
+
+    // The bar is built once and then only updated, so typing never loses the caret.
     function renderFindWidget() {
         const widget = shellPart('[data-find-widget]');
         if (!widget) return;
-        widget.hidden = !state.findOpen;
-        if (!state.findOpen) return;
-        // The widget floats over the editor, not over the tab bar.
-        const editor = shellPart('[data-editor]');
-        const main = shellPart('.cs-editor-isle');
-        if (editor && main) {
-            const delta = editor.getBoundingClientRect().top - main.getBoundingClientRect().top;
-            widget.style.top = Math.max(0, delta + 8) + 'px';
-        }
-        const options = findOptions();
-        if (!widget.querySelector('[data-find-input]')) {
-            const button = (hook, icon, label) => `<button type="button" class="cs-iconbtn is-small" ${hook} title="${esc(label)}" aria-label="${esc(label)}">${csIcon(icon, 14)}</button>`;
-            const option = (id, icon, label) => button(`data-find-option="${id}" aria-pressed="false"`, icon, label);
-            widget.innerHTML = `
-            <div class="cs-find-row">
-                <button type="button" class="cs-iconbtn is-small" data-find-replace-toggle title="${esc(tr('codeStudio.findToggleReplace', 'Toggle replace'))}" aria-label="${esc(tr('codeStudio.findToggleReplace', 'Toggle replace'))}">${csIcon('chevron-right', 12)}</button>
-                <div class="cs-field"><input type="text" data-find-input value="${esc(state.findQuery || '')}" placeholder="${esc(tr('codeStudio.findPlaceholder', 'Find'))}" aria-label="${esc(tr('codeStudio.findPlaceholder', 'Find'))}" spellcheck="false" autocomplete="off">
-                    ${option('case', 'case', tr('codeStudio.findCase', 'Match case'))}${option('whole', 'whole-word', tr('codeStudio.findWholeWord', 'Match whole word'))}${option('regex', 'regex', tr('codeStudio.findRegex', 'Use regular expression'))}</div>
-                <span class="cs-find-count" data-find-count role="status">${esc(findMatchLabel())}</span>
-                ${button('data-find-prev', 'up', tr('codeStudio.findPrevious', 'Previous match') + ' (' + shortcutText('Shift+Enter') + ')')}
-                ${button('data-find-next', 'down', tr('codeStudio.findNext', 'Next match') + ' (' + shortcutText('Enter') + ')')}
-                ${button('data-find-close', 'close', tr('desktop.close', 'Close') + ' (' + shortcutText('Escape') + ')')}
-            </div>
-            <div class="cs-find-replace-row" data-find-replace-row${state.findReplaceOpen ? '' : ' hidden'}>
-                <div class="cs-field"><input type="text" data-find-replace value="${esc(state.findReplaceText || '')}" placeholder="${esc(tr('codeStudio.replacePlaceholder', 'Replace'))}" aria-label="${esc(tr('codeStudio.replacePlaceholder', 'Replace'))}" spellcheck="false" autocomplete="off"></div>
-                ${button('data-find-replace-one', 'replace', tr('codeStudio.replaceOne', 'Replace'))}
-                ${button('data-find-replace-all', 'replace-all', tr('codeStudio.replaceAll', 'Replace All'))}
-            </div>`;
+        const visible = !!state.findOpen && !!findTarget();
+        if (visible && !widget.firstElementChild) {
+            widget.setAttribute('role', 'search');
+            widget.setAttribute('aria-label', tr('codeStudio.findInFile', 'Find in File'));
+            widget.innerHTML = findWidgetMarkup();
             wireFindWidget(widget);
         }
-        // The widget is only patched from here on so typing never loses the caret.
-        const counter = widget.querySelector('[data-find-count]');
-        if (counter) counter.textContent = findMatchLabel();
-        const queryInput = widget.querySelector('[data-find-input]');
-        if (queryInput && queryInput !== document.activeElement && queryInput.value !== (state.findQuery || '')) {
-            queryInput.value = state.findQuery || '';
+        if (widget.hidden === visible) widget.hidden = !visible;
+        if (visible) updateFindWidget(widget);
+        placeFindWidget(widget, visible);
+    }
+
+    function updateFindWidget(widget) {
+        const part = selector => widget.querySelector(selector);
+        const target = findTarget();
+        const { invalid } = state.findResult || {};
+        const total = state.findMatches.length;
+        const locked = canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        const write = (input, value) => { if (input !== document.activeElement && input.value !== value) input.value = value; };
+        const input = part('[data-find-input]');
+        write(input, state.findQuery || '');
+        write(part('[data-find-replace]'), state.findReplaceText || '');
+        setAttribute(input, 'aria-invalid', invalid ? 'true' : null);
+        const count = part('[data-find-count]');
+        setText(count, findMatchLabel());
+        setAttribute(count, 'title', invalid ? tr('codeStudio.findInvalidHint', 'This regular expression is not finished or not valid.') : null);
+        count.classList.toggle('is-empty', !!state.findQuery && !total);
+        for (const [id, [key]] of Object.entries(FIND_OPTIONS)) {
+            const button = part(`[data-find-option="${id}"]`);
+            button.classList.toggle('is-active', !!state[key]);
+            setAttribute(button, 'aria-pressed', String(!!state[key]));
         }
-        const replaceField = widget.querySelector('[data-find-replace]');
-        if (replaceField && replaceField !== document.activeElement && replaceField.value !== (state.findReplaceText || '')) {
-            replaceField.value = state.findReplaceText || '';
-        }
-        widget.querySelectorAll('[data-find-option]').forEach(btn => {
-            const key = btn.dataset.findOption;
-            const active = key === 'case' ? options.caseSensitive : (key === 'whole' ? options.wholeWord : options.regex);
-            btn.classList.toggle('is-active', !!active);
-            setAttribute(btn, 'aria-pressed', String(!!active));
+        ['[data-find-prev]', '[data-find-next]'].forEach(selector => { part(selector).disabled = !total; });
+        const limit = part('[data-find-part]');
+        const limited = !!findPartOf(target.view);
+        limit.hidden = !target.view.state;
+        limit.classList.toggle('is-active', limited);
+        limit.disabled = !limited && !findLinesSelected(target);
+        setAttribute(limit, 'aria-pressed', String(limited));
+        const toggle = part('[data-find-replace-toggle]');
+        setAttribute(toggle, 'aria-expanded', String(!!state.findReplaceOpen));
+        part('[data-find-replace-row]').hidden = !state.findReplaceOpen;
+        [['[data-find-replace-one]', tr('codeStudio.replaceOne', 'Replace'), 'Enter'], ['[data-find-replace-all]', tr('codeStudio.replaceAll', 'Replace All'), 'Ctrl+Enter']].forEach(([selector, label, keys]) => {
+            const button = part(selector);
+            button.disabled = !!locked || !total;
+            setAttribute(button, 'title', `${label} (${shortcutText(keys)})` + (locked ? '\n' + locked : ''));
         });
-        const replaceRow = widget.querySelector('[data-find-replace-row]');
-        if (replaceRow) replaceRow.hidden = !state.findReplaceOpen;
-        setAttribute(widget.querySelector('[data-find-replace-toggle]'), 'aria-expanded', String(!!state.findReplaceOpen));
+    }
+
+    // Upper right in the pane that is searched. The editor gets as much room above its first line as the bar takes, so no
+    // line of the file can only be read under it; the text in view does not move for that.
+    function placeFindWidget(widget, visible) {
+        const editor = shellPart('[data-editor]');
+        const target = visible ? findTarget() : null;
+        const pane = target ? target.element.closest('.code-studio-split-pane') || editor : null;
+        if (state.findPane && state.findPane !== pane) giveFindRoom(state.findPane, 0);
+        state.findPane = pane;
+        if (!pane) return;
+        const left = pane === editor ? 0 : pane.offsetLeft;
+        const top = editor.offsetTop + (pane === editor ? 0 : pane.offsetTop);
+        widget.style.top = top + FIND_GAP + 'px';
+        widget.style.right = editor.clientWidth - left - pane.clientWidth + 14 + 'px';
+        widget.style.maxWidth = Math.max(200, pane.clientWidth - 24) + 'px';
+        widget.classList.toggle('is-narrow', pane.clientWidth < 460);
+        giveFindRoom(pane, widget.offsetHeight + FIND_GAP);
+        if (!state.findObserver) {
+            state.findObserver = new ResizeObserver(bind(() => { if (state.findOpen) placeFindWidget(shellPart('[data-find-widget]'), true); }));
+            registerDisposer(() => state.findObserver.disconnect());
+            state.findObserver.observe(editor);
+        }
+        if (state.findObserved !== pane) {
+            if (state.findObserved && state.findObserved !== editor) state.findObserver.unobserve(state.findObserved);
+            state.findObserver.observe(pane);
+            state.findObserved = pane;
+        }
+    }
+
+    function giveFindRoom(pane, room) {
+        const before = Number(pane.dataset.findRoom) || 0;
+        if (before === room) return;
+        pane.classList.toggle('is-finding', room > 0);
+        if (room) pane.dataset.findRoom = room;
+        else delete pane.dataset.findRoom;
+        pane.style.setProperty('--cs-find-room', room + 'px');
+        const scroller = pane.querySelector('.cm-scroller');
+        if (scroller) scroller.scrollTop += room - before;
+        measureVisibleEditors();
     }
 
     function wireFindWidget(widget) {
         const input = widget.querySelector('[data-find-input]');
         const replaceInput = widget.querySelector('[data-find-replace]');
-        if (input) {
-            input.addEventListener('input', bind(event => {
-                state.findQuery = event.target.value;
-                refreshFindMatches('here');
-            }));
-            input.addEventListener('keydown', bind(event => {
-                if (event.key === 'Enter') {
-                    event.preventDefault();
-                    refreshFindMatches(event.shiftKey ? 'previous' : 'next');
-                } else if (event.key === 'Escape') {
-                    event.preventDefault();
-                    closeFindWidget();
-                }
-            }));
-        }
-        if (replaceInput) {
-            replaceInput.addEventListener('input', bind(event => { state.findReplaceText = event.target.value; }));
-            replaceInput.addEventListener('keydown', bind(event => {
-                if (event.key === 'Enter') {
-                    event.preventDefault();
-                    replaceCurrentMatch();
-                } else if (event.key === 'Escape') {
-                    event.preventDefault();
-                    closeFindWidget();
-                }
-            }));
-        }
-        widget.querySelectorAll('[data-find-option]').forEach(btn => {
-            btn.addEventListener('click', bind(() => {
-                const key = btn.dataset.findOption;
-                if (key === 'case') state.findCaseSensitive = !state.findCaseSensitive;
-                if (key === 'whole') state.findWholeWord = !state.findWholeWord;
-                if (key === 'regex') state.findRegex = !state.findRegex;
-                refreshFindMatches('here');
-            }));
-        });
-        const prev = widget.querySelector('[data-find-prev]');
-        if (prev) prev.addEventListener('click', bind(() => refreshFindMatches('previous')));
-        const next = widget.querySelector('[data-find-next]');
-        if (next) next.addEventListener('click', bind(() => refreshFindMatches('next')));
-        const close = widget.querySelector('[data-find-close]');
-        if (close) close.addEventListener('click', bind(() => closeFindWidget()));
-        const toggleReplace = widget.querySelector('[data-find-replace-toggle]');
-        if (toggleReplace) toggleReplace.addEventListener('click', bind(() => {
+        const click = (selector, run) => widget.querySelector(selector).addEventListener('click', bind(run));
+        input.addEventListener('input', bind(() => {
+            state.findQuery = input.value;
+            state.findHistoryAt = -1;
+            refreshFindMatches('type');
+        }));
+        input.addEventListener('keydown', bind(event => {
+            if (event.isComposing) return;
+            if (event.key === 'Enter' && event.altKey) selectAllMatches();
+            else if (event.key === 'Enter') walkFindMatches(event.shiftKey ? 'previous' : 'next');
+            else if ((event.key === 'ArrowUp' || event.key === 'ArrowDown') && !event.altKey && !event.ctrlKey && !event.metaKey) recallFindQuery(event.key === 'ArrowUp' ? 1 : -1, input);
+            else return;
+            event.preventDefault();
+        }));
+        replaceInput.addEventListener('input', bind(() => { state.findReplaceText = replaceInput.value; }));
+        replaceInput.addEventListener('keydown', bind(event => {
+            if (event.key !== 'Enter' || event.isComposing) return;
+            event.preventDefault();
+            if (event.ctrlKey || event.metaKey) replaceAllMatches();
+            else replaceCurrentMatch();
+        }));
+        widget.addEventListener('keydown', bind(event => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                event.stopPropagation();
+                closeFindWidget();
+            } else if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+                const option = Object.keys(FIND_OPTIONS).find(id => FIND_OPTIONS[id][1] === event.code);
+                if (!option && event.code !== 'KeyL') return;
+                event.preventDefault();
+                if (option) toggleFindOption(option);
+                else toggleFindPart();
+            }
+        }));
+        Object.keys(FIND_OPTIONS).forEach(id => click(`[data-find-option="${id}"]`, () => toggleFindOption(id)));
+        click('[data-find-prev]', () => walkFindMatches('previous'));
+        click('[data-find-next]', () => walkFindMatches('next'));
+        click('[data-find-part]', toggleFindPart);
+        click('[data-find-close]', closeFindWidget);
+        click('[data-find-replace-one]', replaceCurrentMatch);
+        click('[data-find-replace-all]', replaceAllMatches);
+        click('[data-find-replace-toggle]', () => {
             state.findReplaceOpen = !state.findReplaceOpen;
             renderFindWidget();
-            const field = shellPart(state.findReplaceOpen ? '[data-find-replace]' : '[data-find-input]');
-            if (field) field.focus();
-        }));
-        const replaceOne = widget.querySelector('[data-find-replace-one]');
-        if (replaceOne) replaceOne.addEventListener('click', bind(() => replaceCurrentMatch()));
-        const replaceAll = widget.querySelector('[data-find-replace-all]');
-        if (replaceAll) replaceAll.addEventListener('click', bind(() => replaceAllMatches()));
+            (state.findReplaceOpen ? replaceInput : input).focus();
+        });
     }
 
+    function toggleFindOption(id) {
+        const [key] = FIND_OPTIONS[id];
+        state[key] = !state[key];
+        refreshFindMatches('type');
+    }
+
+    function walkFindMatches(how) {
+        rememberFindQuery();
+        refreshFindMatches(how);
+    }
+
+    // The last queries of this window. Arrow up in the field brings them back.
+    function rememberFindQuery() {
+        if (!state.findQuery) return;
+        state.findHistory = [state.findQuery, ...(state.findHistory || []).filter(query => query !== state.findQuery)].slice(0, FIND_HISTORY);
+        state.findHistoryAt = 0;
+    }
+
+    function recallFindQuery(step, input) {
+        const list = state.findHistory || [];
+        const at = Math.max(-1, Math.min(list.length - 1, (state.findHistoryAt ?? -1) + step));
+        if (at === state.findHistoryAt || !list.length) return;
+        state.findHistoryAt = at;
+        state.findQuery = input.value = at < 0 ? '' : list[at];
+        input.select();
+        refreshFindMatches('type');
+    }
+
+    /* ---- Only in the marked lines ---- */
+
+    function findLinesSelected(target) {
+        if (!target.view.state) return false;
+        const { from, to } = target.selection();
+        return target.view.state.doc.lineAt(from).number !== target.view.state.doc.lineAt(to).number;
+    }
+
+    function limitFindToSelection(target) {
+        const { doc } = target.view.state;
+        const { from, to } = target.selection();
+        const last = doc.lineAt(to);
+        // The caret at the start of a line does not mean that line.
+        showFindMarks(target.view, { part: { from: doc.lineAt(from).from, to: last.from === to && to > from ? to - 1 : last.to } });
+        state.findStart = from;
+    }
+
+    function toggleFindPart() {
+        const target = findTarget();
+        if (!target || !target.view.state) return;
+        if (findPartOf(target.view)) showFindMarks(target.view, { part: null });
+        else if (findLinesSelected(target)) limitFindToSelection(target);
+        else return;
+        refreshFindMatches('type');
+    }
+
+    /* ---- Open and close ---- */
+
+    // Marked text becomes the question, marked lines limit the search to them.
     function openFindWidget(showReplace) {
+        const target = findTarget();
+        if (!target) return;
+        const widget = shellPart('[data-find-widget]');
+        const inside = widget.contains(document.activeElement);
+        let seeded = false;
         state.findOpen = true;
         if (showReplace) state.findReplaceOpen = true;
-        const tab = activeTab();
-        const target = findTarget();
-        if (target && tab) {
-            const selection = target.kind === 'codemirror'
-                ? target.view.state.selection.main
-                : { from: target.view.textarea.selectionStart, to: target.view.textarea.selectionEnd };
-            const text = target.text();
-            if (!state.findQuery && selection && selection.from !== selection.to) {
-                state.findQuery = text.slice(selection.from, selection.to);
+        if (!inside) {
+            const { from, to } = target.selection();
+            state.findStart = from;
+            if (findLinesSelected(target)) limitFindToSelection(target);
+            else if (to > from) {
+                const text = target.text().slice(from, to);
+                state.findQuery = state.findRegex ? escapeRegExp(text) : text;
+                seeded = true;
             }
         }
         renderFindWidget();
-        refreshFindMatches('here');
-        const input = shellPart('[data-find-input]');
-        if (input) { input.focus(); input.select(); }
+        refreshFindMatches(inside ? undefined : 'type');
+        const field = widget.querySelector(showReplace && (seeded || inside) ? '[data-find-replace]' : '[data-find-input]');
+        field.focus();
+        field.select();
     }
 
     function closeFindWidget() {
+        const widget = shellPart('[data-find-widget]');
+        const outside = widget && document.activeElement !== document.body && !widget.contains(document.activeElement);
+        rememberFindQuery();
+        clearTimeout(state.findTimer);
         state.findOpen = false;
         state.findMatches = [];
         state.findIndex = -1;
+        state.openTabs.forEach(tab => (tab.views || []).forEach(view => { if (view && view.state) showFindMarks(view, null); }));
         renderFindWidget();
-        // The editor takes the focus back, like in Visual Studio.
-        const tab = activeTab();
-        const view = tab && (tab.focusedView || tab.view);
-        if (!view) return;
-        if (view.textarea && typeof view.textarea.focus === 'function') view.textarea.focus();
-        else if (typeof view.focus === 'function') view.focus();
+        if (!outside) focusEditor();
     }
 
+    // Another file, another pane or another text: the open bar goes on there.
+    function syncFindWidget() {
+        if (!state.findOpen) return;
+        const target = findTarget();
+        if (target) state.findStart = target.selection().from;
+        refreshFindMatches();
+    }
+
+    on('editor-focus', ({ view }) => {
+        if (!state.findOpen) return;
+        state.openTabs.forEach(tab => (tab.views || []).forEach(other => { if (other && other !== view && other.state) showFindMarks(other, null); }));
+        syncFindWidget();
+    });
+
+    on('selection', () => {
+        if (!state.findOpen || state.findMoves) return;
+        scheduleFindRefresh();
+        const target = findTarget();
+        if (target) state.findStart = target.selection().from;
+    });
+    on('file-change', () => { if (state.findOpen) scheduleFindRefresh(); });
+
+    function scheduleFindRefresh() {
+        clearTimeout(state.findTimer);
+        state.findTimer = setTimeout(bind(() => { if (state.findOpen) refreshFindMatches(); }), FIND_REFRESH_MS);
+    }
+
+    /* ---- Replace ---- */
+
+    // Replaces the match that is selected and goes to the next one. When none is selected, it only goes there: nobody should
+    // replace what he has not seen.
     function replaceCurrentMatch() {
         const target = findTarget();
-        const matches = state.findMatches || [];
-        if (!target || !matches.length) return;
-        const index = Math.min(Math.max(0, state.findIndex), matches.length - 1);
-        const match = matches[index];
-        const insert = state.findReplaceText || '';
-        target.replaceRange(match.from, match.to, insert);
-        state.findIndex = index;
-        refreshFindMatches('here', match.from + insert.length);
-    }
-
-    function replaceAllMatches() {
-        const target = findTarget();
-        if (!target) return;
-        // The document may have changed since the last search, so the ranges are
-        // recalculated before anything is rewritten.
-        const matches = findMatches(target.text(), state.findQuery, findOptions());
-        if (!matches.length) {
+        if (!target || !canWrite()) return;
+        refreshFindMatches();
+        const match = state.findMatches[state.findIndex];
+        if (!match) {
             refreshFindMatches('next');
             return;
         }
-        const insert = state.findReplaceText || '';
-        target.replaceRanges(matches, insert);
-        state.findMatches = matches;
-        refreshFindMatches('next');
-        flashStatus(tr('codeStudio.replaceDone', '{{count}} replacements', { count: matches.length }));
+        const insert = findReplacement(target.text(), match, state.findResult.pattern, state.findReplaceText || '', !!state.findRegex);
+        state.findMoves = true;
+        try {
+            target.replace([{ from: match.from, to: match.to, insert }]);
+            target.select(match.from + insert.length, match.from + insert.length);
+        } finally {
+            state.findMoves = false;
+        }
+        state.findStart = match.from + insert.length;
+        refreshFindMatches('type');
     }
+
+    // One step for "undo". The text may have changed since the last search, so it is searched again first.
+    function replaceAllMatches() {
+        const target = findTarget();
+        if (!target || !canWrite()) return;
+        rememberFindQuery();
+        refreshFindMatches();
+        const matches = state.findMatches;
+        if (!matches.length) return;
+        const text = target.text();
+        const { pattern, more } = state.findResult;
+        target.replace(matches.map(match => ({ from: match.from, to: match.to, insert: findReplacement(text, match, pattern, state.findReplaceText || '', !!state.findRegex) })));
+        refreshFindMatches();
+        flashStatus(matches.length === 1 ? tr('codeStudio.replaceDoneOne', '1 match replaced') : tr('codeStudio.replaceDone', '{{count}} replacements', { count: findNumber(matches.length) + (more ? '+' : '') }), 4000);
+    }
+
+    // A caret at every match. Typing then writes everywhere at once.
+    function selectAllMatches() {
+        const target = findTarget();
+        const matches = state.findMatches.filter(match => match.to > match.from);
+        if (!target || !target.view.state || !matches.length) return;
+        if (matches.length > FIND_SELECT_LIMIT) {
+            flashStatus(tr('codeStudio.findSelectLimit', 'Too many matches to select at once. Narrow the search down.'), 5000);
+            return;
+        }
+        const { EditorSelection } = state.cmModule;
+        target.view.dispatch({ selection: EditorSelection.create(matches.map(match => EditorSelection.range(match.from, match.to)), Math.max(0, state.findIndex)), userEvent: 'select.search' });
+        target.view.focus();
+    }
+
+    registerStudioCommands('edit', [
+        ['find-select-all', () => tr('codeStudio.findSelectAll', 'Select all matches'), { icon: 'find', when: () => state.findOpen && state.findMatches.length > 0, run: () => selectAllMatches() }]
+    ]);
 
 ;
 /* ui/js/desktop/apps/code-studio/settings.js */
@@ -14803,13 +16855,12 @@
     //
     // One @codemirror/lsp-client LSPClient per language and window talks to a language server inside the container
     // through the bridge GET /api/code-studio/lsp?lang=<language>. The bridge carries one JSON-RPC message
-    // per text frame and closes with 4404 (not installed), 4429 (too many sessions), 4500 (start failed) or 1011
-    // (server exited).
+    // per text frame. What the codes it closes with mean, and what the status bar says then, is in lsp-status.js.
     //
     // instance.lsp.connections[language] holds one connection ("conn") in one of the contract states:
-    // off | starting | ready | disconnected | not-installed | too-many | error. A session is one LSPClient. It starts
+    // off | starting | ready | disconnected | not-installed | too-many | stopped | error. A session is one LSPClient. It starts
     // with the first editor of its language, survives reconnects (1, 2, 5, 10, 10 s) and the 10-minute idle close,
-    // and ends on 4404, on 4429, after the last failed reconnect, on a restart and when LSP is switched off.
+    // and ends when the server refuses it, after the last failed reconnect, on a restart and when LSP is switched off.
     //
     // Editors carry the LSP extensions in a compartment of their own (view.csLsp), attached once the session's client
     // has connected, so nothing waits on a client that never started. The Workspace subclass keeps one LSP document
@@ -14822,7 +16873,7 @@
 
     const LSP_PROTOCOL = window.CodeStudioLSPProtocol;
     const LSP_LANGUAGES = ['go', 'typescript', 'python', 'cpp', 'wasbas'];
-    const LSP_SERVER_NAMES = { go: 'gopls', typescript: 'TypeScript', python: 'Pyright', cpp: 'clangd', wasbas: 'WasBas' };
+    const LSP_SERVER_NAMES = { go: 'gopls', typescript: 'tsserver', python: 'Pyright', cpp: 'clangd', wasbas: 'wasbas-lsp' };
     // Default budget of lspRequest (hover- and completion-sized requests of lsp-actions.js).
     const LSP_REQUEST_TIMEOUT_MS = 3000;
     // The LSPClient's own timeout: 15 s, so references and rename survive. It also covers initialize on a
@@ -14905,6 +16956,7 @@
             conn = {
                 instance, language, state: 'off', client: null, socket: null, synced: false, attached: false,
                 retries: 0, retryTimer: 0, idleTimer: 0, lastRetryAt: 0, waiters: [], pending: new Map(), transport: null,
+                closeReason: '', cause: '', settingsClosed: false, // why the last socket was closed
                 // The client got connect() in this session. LSPClient.connected stays true after disconnect(), so it is tracked here.
                 linked: false
             };
@@ -14944,6 +16996,7 @@
             rootUri: LSP_PROTOCOL.ROOT_URI,
             timeout: LSP_CLIENT_TIMEOUT_MS,
             sanitizeHTML: lspSanitizeHTML,
+            highlightLanguage: name => lspHighlightLanguage(cm, name),
             workspace: client => new WorkspaceClass(client, conn),
             notificationHandlers: {
                 // Returning true replaces the handler of serverDiagnostics(): findings go to the Problems list,
@@ -15014,6 +17067,8 @@
     function lspBecameReady(conn) {
         conn.state = 'ready';
         conn.retries = 0;
+        conn.cause = '';
+        conn.settingsClosed = false;
         lspTouchConnection(conn);
         lspDropSyntaxProblems(conn);
         lspResolveWaiters(conn, conn.client);
@@ -15029,14 +17084,14 @@
         conn.synced = false;
         lspRejectPending(conn, 'disconnected');
         if (conn.client) conn.client.disconnect();
-        if (code === 4404) {
-            // Remote: "gopls is not installed on dev@build-box"; the status item prefers its own localized text.
-            conn.closeReason = String(reason || '');
-            lspEndSession(conn, 'not-installed');
-            return;
-        }
-        if (code === 4429) {
-            lspEndSession(conn, 'too-many');
+        const { state: ended, cause } = lspCloseMeaning(code, reason);
+        conn.closeReason = String(reason || '');
+        conn.cause = cause;
+        // New settings close every socket once. The first time it comes back by itself; when that ends the same way, the user decides.
+        const again = cause === 'settings' && conn.settingsClosed;
+        conn.settingsClosed = cause === 'settings';
+        if (ended || again) {
+            lspEndSession(conn, ended || 'error');
             return;
         }
         if (conn.retries >= LSP_BACKOFF_MS.length) {
@@ -15713,54 +17768,6 @@
         });
     }
 
-    // --- Status bar ---------------------------------------------------------------------------
-
-    function lspStateText(stateName, conn) {
-        switch (stateName) {
-            case 'starting': return tr('codeStudio.lspStarting', 'Starting...');
-            case 'ready': return tr('codeStudio.lspReady', 'Ready');
-            case 'disconnected': return tr('codeStudio.lspDisconnected', 'Disconnected');
-            case 'not-installed': {
-                if (!workspaceIsRemote()) return tr('codeStudio.lspNotInstalled', 'Language server not installed — rebuild the Code Studio image');
-                const host = workspaceHostLabel();
-                if (!host && conn && conn.closeReason) return conn.closeReason;
-                return tr('codeStudio.lspRemoteNotInstalled', '{{binary}} is not installed on {{host}}',
-                    { binary: LSP_PROTOCOL.binaryForLanguage(conn && conn.language), host });
-            }
-            case 'too-many': return tr('codeStudio.lspTooMany', 'Too many language servers');
-            case 'error': return tr('codeStudio.lspError', 'Error — click to restart');
-            default: return tr('codeStudio.lspIdle', 'Idle');
-        }
-    }
-
-    // The language server of the open file in the status bar: a dot for its state, a click starts it again. In an SSH
-    // workspace the tooltip names the host; a missing server says what to install where.
-    function lspStatusItem() {
-        const instance = state;
-        const tab = activeTab();
-        if (!isSourceTab(tab) || !lspAvailable(instance, instance.cmModule)) return null;
-        const language = LSP_PROTOCOL.languageForPath(tab.path);
-        const conn = language ? lspConnectionOf(instance, language) : null;
-        if (!conn || (conn.state === 'off' && !conn.client)) return null;
-        const remote = workspaceIsRemote();
-        const host = remote ? workspaceHostLabel() : '';
-        const stateText = lspStateText(conn.state, conn);
-        const missingRemote = remote && conn.state === 'not-installed';
-        const label = missingRemote ? stateText : tr('codeStudio.lspStatus', '{{server}}: {{state}}', { server: LSP_SERVER_NAMES[language], state: stateText });
-        const hints = [];
-        if (missingRemote) {
-            hints.push(tr('codeStudio.lspRemoteInstallHint', 'Install {{binary}} on {{host}}, then click to try again',
-                { binary: LSP_PROTOCOL.binaryForLanguage(language), host }));
-        } else {
-            if (remote) hints.push(tr('codeStudio.lspRemoteRunning', 'Runs on {{host}} over SSH', { host }));
-            hints.push(tr('codeStudio.lspRestartHint', 'Click to restart the language server'));
-        }
-        return {
-            text: LSP_SERVER_NAMES[language], title: [label, ...hints].join('\n'), className: 'cs-status-lsp', dataset: { statusLsp: language, lspState: conn.state },
-            dot: conn.state === 'ready' ? 'ready' : conn.state === 'starting' ? 'busy' : ['off', 'idle'].includes(conn.state) ? 'idle' : 'error', run: () => lspRestart(language)
-        };
-    }
-
     // --- Code Studio writes ---------------------------------------------------------------------
 
     // After a branch switch: the changed files from git (open tabs as the fallback) go to the ready servers.
@@ -15768,12 +17775,13 @@
         const instance = state;
         if (!instance || !instance.lsp || !LSP_LANGUAGES.some(language => lspClientState(language) === 'ready')) return;
         const fallback = instance.openTabs.filter(isSourceTab).map(tab => ({ path: tab.path, type: 2 }));
+        const here = sameWorkspace(instance);
         Promise.resolve(apiClient.exec(LSP_BRANCH_DIFF_COMMAND, WORKSPACE_ROOT, 30)).then(result => {
-            if (!isLiveInstance(instance)) return;
+            if (!here()) return;
             const changes = lspParseNameStatus(result && result.output);
             runWithInstance(instance, () => lspNotifyFilesChanged(changes.concat(fallback)));
         }, () => {
-            if (isLiveInstance(instance)) runWithInstance(instance, () => lspNotifyFilesChanged(fallback));
+            if (here()) runWithInstance(instance, () => lspNotifyFilesChanged(fallback));
         });
     }
 
@@ -15907,6 +17915,114 @@
         if (params && params.message) flashStatus(LSP_SERVER_NAMES[language] + ': ' + String(params.message), 6000);
         return null;
     });
+
+;
+/* ui/js/desktop/apps/code-studio/lsp-status.js */
+    // What the state of a language server means for the user: the codes the bridge closes with, the item in the status bar and
+    // the way out of every state.
+
+    // state: how the session ends, empty when it is worth another try. cause: a word for lspCauseText.
+    function lspCloseMeaning(code, reason) {
+        const text = String(reason || '');
+        switch (code) {
+            case 4401: return { state: 'stopped', cause: 'signed-out' };
+            case 4403: return {
+                state: 'stopped', cause: /desktop is read-only/i.test(text) ? 'read-only' : /desktop/i.test(text) ? 'desktop-off'
+                    : /studio/i.test(text) ? 'studio-off' : /docker is read-only/i.test(text) ? 'docker-read-only' : /docker/i.test(text) ? 'docker-off' : 'refused'
+            };
+            case 4404: return { state: 'not-installed', cause: '' };
+            case 4429: return { state: 'too-many', cause: '' };
+            case 4500: return { state: '', cause: 'start' };
+            case 1012: return { state: '', cause: 'settings' };
+            case 1011: return { state: '', cause: 'exited' };
+            default: return { state: '', cause: '' };
+        }
+    }
+
+    function lspCauseText(cause) {
+        switch (cause) {
+            case 'signed-out': return tr('codeStudio.signedOut', 'You are signed out');
+            case 'read-only': return tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+            case 'desktop-off': return tr('codeStudio.lspDesktopOff', 'The desktop is switched off');
+            case 'studio-off': return tr('codeStudio.lspStudioOff', 'Code Studio is switched off');
+            case 'docker-off': return tr('codeStudio.lspDockerOff', 'Docker is switched off');
+            case 'docker-read-only': return tr('codeStudio.lspDockerReadOnly', 'Docker may only be read');
+            case 'refused': return tr('codeStudio.lspRefused', 'Not allowed at the moment');
+            case 'start': return tr('codeStudio.lspStartFailed', 'It did not start');
+            case 'settings': return tr('codeStudio.lspSettingsChanged', 'The settings were changed');
+            case 'exited': return tr('codeStudio.lspExited', 'It has ended by itself');
+            default: return '';
+        }
+    }
+
+    function lspStateText(stateName, conn) {
+        const cause = lspCauseText(conn && conn.cause);
+        switch (stateName) {
+            case 'starting': return tr('codeStudio.lspStarting', 'Starting...');
+            case 'ready': return tr('codeStudio.lspReady', 'Ready');
+            case 'disconnected': return cause || tr('codeStudio.lspDisconnected', 'Disconnected');
+            case 'stopped': return cause;
+            case 'not-installed': {
+                if (!workspaceIsRemote()) return tr('codeStudio.lspMissing', 'Not installed in the container');
+                const host = workspaceHostLabel();
+                if (!host && conn && conn.closeReason) return conn.closeReason;
+                return tr('codeStudio.lspRemoteNotInstalled', '{{binary}} is not installed on {{host}}',
+                    { binary: LSP_PROTOCOL.binaryForLanguage(conn && conn.language), host });
+            }
+            case 'too-many': return tr('codeStudio.lspTooMany', 'Too many language servers');
+            case 'error': return cause || tr('codeStudio.lspNoAnswer', 'It does not answer');
+            default: return tr('codeStudio.lspIdle', 'Idle');
+        }
+    }
+
+    // The language server of the open file in the status bar: a dot for its state, the reason in the tooltip and in its menu. In
+    // an SSH workspace the tooltip names the host; a missing server says what to install where.
+    function lspStatusItem() {
+        const instance = state;
+        const tab = activeTab();
+        if (!isSourceTab(tab) || !lspAvailable(instance, instance.cmModule)) return null;
+        const language = LSP_PROTOCOL.languageForPath(tab.path);
+        const conn = language ? lspConnectionOf(instance, language) : null;
+        if (!conn || (conn.state === 'off' && !conn.client)) return null;
+        const remote = workspaceIsRemote();
+        const host = remote ? workspaceHostLabel() : '';
+        const stateText = lspStateText(conn.state, conn);
+        const missingRemote = remote && conn.state === 'not-installed';
+        const signedOut = conn.state === 'stopped' && conn.cause === 'signed-out';
+        const label = missingRemote ? stateText : tr('codeStudio.lspStatus', '{{server}}: {{state}}', { server: LSP_SERVER_NAMES[language], state: stateText });
+        const hints = [];
+        if (missingRemote) {
+            hints.push(tr('codeStudio.lspRemoteInstallHint', 'Install {{binary}} on {{host}}, then click to try again',
+                { binary: LSP_PROTOCOL.binaryForLanguage(language), host }));
+        } else {
+            if (remote) hints.push(tr('codeStudio.lspRemoteRunning', 'Runs on {{host}} over SSH', { host }));
+            if (!signedOut) hints.push(tr('codeStudio.lspRestartHint', 'Click to restart the language server'));
+        }
+        const failed = ['stopped', 'error', 'not-installed', 'too-many', 'disconnected'].includes(conn.state);
+        return {
+            text: LSP_SERVER_NAMES[language], title: [label, ...hints].join('\n'), className: 'cs-status-lsp', dataset: { statusLsp: language, lspState: conn.state },
+            tone: failed ? 'text' : '', menu: signedOut, dot: conn.state === 'ready' ? 'ready' : conn.state === 'starting' ? 'busy' : failed ? 'error' : 'idle',
+            run: element => (signedOut ? lspSignInMenu(element, language, stateText) : lspRestart(language))
+        };
+    }
+
+    // Signing in happens in another tab of the browser. Afterwards the server starts again from here.
+    function lspSignInMenu(element, language, stateText) {
+        openMenu(element, [
+            { header: stateText },
+            { label: tr('codeStudio.signIn', 'Sign in'), icon: 'external', run: openSignInPage },
+            { label: tr('codeStudio.lspRestart', 'Start the language server again'), icon: 'refresh', run: () => lspRestart(language) }
+        ], { label: LSP_SERVER_NAMES[language] });
+    }
+
+    // Colours for code inside the documentation a server sends. Markdown has several names for one language.
+    const LSP_DOCUMENT_NAMES = { js: 'javascript', ts: 'typescript', py: 'python', cpp: 'c', 'c++': 'c', rs: 'rust', sh: 'shell', bash: 'shell', yml: 'yaml' };
+
+    function lspHighlightLanguage(cm, name) {
+        const id = String(name || '').trim().toLowerCase();
+        const [support] = languageExtension(cm, LSP_DOCUMENT_NAMES[id] || id);
+        return support ? support.language || support : null;
+    }
 
 ;
 /* ui/js/desktop/apps/code-studio/lsp-edits.js */
@@ -16256,7 +18372,7 @@
     }
 
     function lspActOpenTab(path) {
-        return state.openTabs.find(tab => isSourceTab(tab) && tab.path === path) || null;
+        return state.openTabs.find(tab => isSourceTab(tab) && !tab.problem && tab.path === path) || null;
     }
 
     // The view that owns the undo history comes first: a split of one file links its second view to tab.view.
@@ -16490,6 +18606,7 @@
             runWithInstance(target, () => flashStatus(tr('codeStudio.lspWorking', 'Waiting for the language server...')));
             return { applied: false, reason: 'Another edit is being applied.' };
         }
+        const here = sameWorkspace(target);
         const plan = CodeStudioLSPEdits.workspaceEditToFileChanges(edit);
         const skipped = plan.skipped.map(lspActSkipMessage);
         if (!plan.files.length) {
@@ -16518,26 +18635,30 @@
                     return { applied: false, cancelled: true, reason: 'The user cancelled the edit.' };
                 }
             }
-            report = await lspActApplyFiles(target, plan.files, settings);
+            report = await lspActApplyFiles(target, plan.files, settings, here);
         } finally {
             target.lspActBusy = false;
         }
         report.failures = skipped.concat(report.failures);
+        if (!here()) report.written = []; // They are not files of the workspace the window shows now.
         if (isLiveInstance(target)) runWithInstance(target, () => lspActFinish(target, report, settings, dialog));
         else if (dialog) dialog.close();
         return report.failures.length ? { applied: false, reason: report.failures.join('\n') } : { applied: true };
     }
 
-    // Files one after the other: one file's failure never stops the others, and what was applied stays applied.
-    async function lspActApplyFiles(target, files, settings) {
+    // Files one after the other: one file's failure never stops the others, and what was applied stays applied. Only a change
+    // of the workspace stops the rest.
+    async function lspActApplyFiles(target, files, settings, here) {
         const report = { count: 0, files: 0, buffers: 0, written: [], failures: [] };
-        const ask = requestsOf(target);
         for (const file of files) {
-            if (!ask.here()) break;
             const label = searchResultLabel(file.path);
+            if (!here()) {
+                report.failures.push(lspActMovedText(label));
+                continue;
+            }
             let outcome;
             try {
-                outcome = await lspActApplyFile(target, file, label, settings, ask);
+                outcome = await lspActApplyFile(target, file, label, settings, here);
             } catch (err) {
                 outcome = { ok: false, message: lspActFailure(label, err) };
             }
@@ -16553,39 +18674,45 @@
         return report;
     }
 
-    // An open tab takes the change in its buffer. A closed file is read, changed and written back with PUT.
-    async function lspActApplyFile(target, file, label, settings, ask) {
+    function lspActMovedText(label) {
+        return label + ': ' + tr('codeStudio.workspaceChanged', 'The workspace was changed in the meantime, so this was not carried out.');
+    }
+
+    // An open tab takes the change in its buffer. A closed file is read, changed and written back; the server refuses the
+    // write when something else changed the file in between.
+    async function lspActApplyFile(target, file, label, settings, here) {
         const open = runWithInstance(target, () => lspActOpenTab(file.path));
         if (open) return runWithInstance(target, () => lspActApplyToTab(open, file, label, settings));
-        let content;
+        let read;
         try {
-            const result = await ask(() => apiClient.file(file.path));
-            content = result && typeof result.content === 'string' ? result.content : '';
+            read = await runAsyncStep(target, () => apiClient.file(file.path));
         } catch (err) {
             return { ok: false, message: lspActFailure(label, err) };
         }
-        if (!isLiveInstance(target)) return { ok: false, message: label };
+        if (!here()) return { ok: false, message: lspActMovedText(label) };
         // A tab opened while the file was read takes the change in its buffer instead.
         const opened = runWithInstance(target, () => lspActOpenTab(file.path));
         if (opened) return runWithInstance(target, () => lspActApplyToTab(opened, file, label, settings));
         // Text with U+FFFD is not valid UTF-8; writing it back would corrupt the file.
-        if (content.includes(LSP_ACT_INVALID_TEXT)) {
+        const disk = DOC.splitDiskText(read && read.content);
+        if (!read || read.binary === true || disk.text.includes(LSP_ACT_INVALID_TEXT)) {
             return { ok: false, message: tr('codeStudio.replaceSkippedEncoding', '{{path}}: not plain UTF-8 text, skipped', { path: label }) };
         }
         let next;
         try {
-            next = CodeStudioLSPEdits.planTextEdits(content, file.batches).text;
+            next = DOC.joinDiskText(CodeStudioLSPEdits.planTextEdits(disk.text, file.batches).text, disk.eol);
         } catch (err) {
             return { ok: false, message: lspActFailure(label, err) };
         }
         if (!canWrite(target)) return { ok: false, message: label + ': ' + lspActReadOnlyText() };
         try {
-            await ask(() => apiClient.writeFile(file.path, next));
+            await runAsyncStep(target, () => putFile(file.path, next, typeof read.sha === 'string' ? read.sha : undefined));
         } catch (err) {
+            if (DOC.saveErrorKind(err) === 'file_changed') return { ok: false, message: tr('codeStudio.lspFailStale', '{{path}}: changed while the language server was working', { path: label }) };
             return { ok: false, message: lspActFailure(label, err) };
         }
         // A tab opened after the write re-reads the file while its buffer is untouched.
-        const late = isLiveInstance(target) ? runWithInstance(target, () => lspActOpenTab(file.path)) : null;
+        const late = here() ? runWithInstance(target, () => lspActOpenTab(file.path)) : null;
         if (late) await reloadCleanTabFromDisk(target, late);
         return { ok: true, buffer: false };
     }
@@ -16767,7 +18894,7 @@
     // Line previews come from the open buffer of a file, otherwise from the file API, six files at a time and at most
     // LSP_ACT_PREVIEW_FILES files; the others keep their line numbers.
     async function lspActFillPreviews(target, groups) {
-        const ask = requestsOf(target);
+        const here = sameWorkspace(target);
         const pending = [];
         groups.forEach(group => {
             const text = runWithInstance(target, () => {
@@ -16780,13 +18907,13 @@
         for (let index = 0; index < pending.length; index += 6) {
             await Promise.all(pending.slice(index, index + 6).map(async group => {
                 try {
-                    const result = await ask(() => apiClient.file(group.path));
-                    if (result && typeof result.content === 'string') lspActSetPreviews(group, result.content);
+                    const result = await runAsyncStep(target, () => apiClient.file(group.path));
+                    if (here() && result && typeof result.content === 'string') lspActSetPreviews(group, result.content);
                 } catch (_) {
                     // A file that cannot be read keeps its line numbers without a preview.
                 }
             }));
-            if (!isLiveInstance(target)) return;
+            if (!here()) return;
         }
     }
 
@@ -17114,10 +19241,12 @@
 
     // The quick-fix menu at the cursor.
     function lspActShowFixMenu(target, view, pos, actions, onPick) {
-        const items = actions.slice(0, LSP_ACT_MAX_MENU).map(action => ({
-            label: action.title, hint: action.kind && action.kind !== 'quickfix' ? action.kind : '', icon: 'quick-fix', disabled: !!action.disabled, reason: action.disabled || '',
-            run: () => onPick(action)
-        }));
+        const shown = actions.slice(0, LSP_ACT_MAX_MENU);
+        const isFix = action => !action.kind || /^quickfix/.test(action.kind);
+        const entry = action => ({ label: action.title, icon: isFix(action) ? 'quick-fix' : 'edit', disabled: !!action.disabled, reason: action.disabled || '', run: () => onPick(action) });
+        const fixes = shown.filter(isFix);
+        const others = shown.filter(action => !isFix(action));
+        const items = [...fixes.map(entry), ...(fixes.length && others.length ? [{ type: 'separator' }] : []), ...others.map(entry)];
         if (actions.length > LSP_ACT_MAX_MENU) items.push({ type: 'separator' }, { label: lspActMoreText(actions.length - LSP_ACT_MAX_MENU), disabled: true });
         openMenu(lspActAnchor(view, pos), items, { className: 'cs-lsp-fix-menu', label: tr('codeStudio.lspQuickFix', 'Quick Fix...'), gap: 2, enter: true, returnFocus: view.contentDOM });
     }
@@ -17205,13 +19334,19 @@
         if (lspActBulbType && lspActBulbBase === cm.GutterMarker) return lspActBulbType;
         lspActBulbBase = cm.GutterMarker;
         lspActBulbType = class LspActBulbMarker extends cm.GutterMarker {
+            constructor(severity) {
+                super();
+                this.severity = severity;
+            }
+
             eq(other) {
-                return other instanceof LspActBulbMarker;
+                return other instanceof LspActBulbMarker && other.severity === this.severity;
             }
 
             toDOM() {
                 const element = document.createElement('span');
                 element.className = 'cs-lsp-bulb';
+                element.dataset.severity = this.severity;
                 element.title = tr('codeStudio.lspQuickFix', 'Quick Fix...') + ' (' + shortcutText('Ctrl+.') + ')';
                 element.innerHTML = csIcon('quick-fix', 12);
                 return element;
@@ -17220,7 +19355,7 @@
         return lspActBulbType;
     }
 
-    // Line numbers with language server problems in the file a view shows, cached per problem list. A view that is not
+    // Lines with language server problems in the file a view shows and how bad they are, cached per problem list. A view that is not
     // attached to its tab yet (the gutter runs while the editor is built) asks for a few more updates.
     function lspActBulbLines(view, cache) {
         if (!cache.instance || !isLiveInstance(cache.instance)) cache.instance = lspActInstanceForView(view);
@@ -17243,7 +19378,10 @@
             if (cache.problems !== state.problems || cache.path !== tab.path) {
                 cache.problems = state.problems;
                 cache.path = tab.path;
-                cache.lines = new Set(problemsForFile(tab.path).filter(problem => LSP_ACT_SOURCES.has(problem.source)).map(problem => problem.line));
+                cache.lines = new Map();
+                for (const { source, line, severity } of problemsForFile(tab.path)) {
+                    if (LSP_ACT_SOURCES.has(source) && cache.lines.get(line) !== 'error') cache.lines.set(line, severity);
+                }
             }
             return cache.lines;
         });
@@ -17252,19 +19390,21 @@
     function lspActBulbGutter(cm) {
         if (typeof cm.gutter !== 'function' || typeof cm.GutterMarker !== 'function') return [];
         const Marker = lspActBulbClass(cm);
-        const marker = new Marker();
         const cache = { instance: null, problems: null, path: '', lines: null, retry: false, retries: 0 };
-        const hasBulb = (view, from) => {
+        const severityAt = (view, from) => {
             const lines = lspActBulbLines(view, cache);
-            return !!lines && lines.has(view.state.doc.lineAt(from).number);
+            return lines ? lines.get(view.state.doc.lineAt(from).number) || '' : '';
         };
         return [cm.gutter({
             class: 'cs-lsp-bulb-gutter',
-            lineMarker: (view, line) => (hasBulb(view, line.from) ? marker : null),
+            lineMarker: (view, line) => {
+                const severity = severityAt(view, line.from);
+                return severity ? new Marker(severity) : null;
+            },
             lineMarkerChange: update => update.docChanged || update.transactions.length > 0,
             domEventHandlers: {
                 mousedown: (view, line, event) => {
-                    if (!hasBulb(view, line.from)) return false;
+                    if (!severityAt(view, line.from)) return false;
                     event.preventDefault();
                     return lspActStart(view, editor => lspActQuickFixes(editor, line.from, true));
                 }
@@ -17829,6 +19969,7 @@
 
     registerCommand({
         id: 'preview-reload', category: 'view', icon: 'refresh', label: () => tr('codeStudio.previewReload', 'Reload preview'),
+        words: ['refresh preview', 'reload page', 'vorschau neu laden', 'seite neu laden'],
         when: () => previewIsOpen() && !!previewState().path, run: () => { navigatePreview(); }
     });
     on('layout', syncPreviewEyeButton);
@@ -18489,19 +20630,30 @@
 ;
 /* ui/js/desktop/apps/code-studio/status.js */
     // Status bar. Each piece is an item of the registry: registerStatusItem({ id, side, order, render }). render() answers
-    // null when there is nothing to say, else { text, icon, tone, title, run } and, when needed, busy: true for a spinner,
-    // dot: 'ready' | 'busy' | 'error' for a coloured dot instead of the icon, className, and dataset for hooks.
+    // null when there is nothing to say, else { text, icon, tone, title, run } and, when needed, short: what stands there on a
+    // phone, busy: true for a spinner, dot: 'ready' | 'busy' | 'error' for a coloured dot instead of the icon, menu: true when
+    // run opens one, className, and dataset for hooks.
 
+    // What nobody takes back goes by itself.
+    const STATUS_NOTE_MS = 12000;
+
+    // message: what is happening now. The next renderStatus() takes it away. flashStatus() is for what has happened.
     function renderStatus(message) {
         const bar = shellPart('[data-statusbar]');
         if (!bar) return;
+        clearTimeout(state.statusNoteTimer);
         state.statusNote = message === undefined ? state.statusMessage || '' : message;
+        if (message) state.statusNoteTimer = setTimeout(bind(() => { if (state.statusNote === message && state.statusMessage !== message) renderStatus(); }), STATUS_NOTE_MS);
         if (!bar.firstChild) {
             bar.innerHTML = '<div class="cs-status-side" data-side="left"></div><div class="cs-status-side" data-side="right"></div><span class="cs-sr" role="status"></span>';
         }
+        const items = state.phase === 'loading' ? [] : [...statusItems('left'), ...statusItems('right')];
+        // What another item says already is not said twice.
+        const repeated = items.some(item => item.id !== 'message' && item.text === state.statusNote);
         ['left', 'right'].forEach(side => syncChildren(bar.querySelector(`[data-side="${side}"]`),
-            state.phase === 'loading' ? [] : statusItems(side).map(item => ({ key: item.id + (item.run ? '' : ':text'), item })), createStatusItem, updateStatusItem));
+            items.filter(item => item.side === side && !(repeated && item.id === 'message')).map(item => ({ key: item.id + (item.run ? '' : ':text'), item })), createStatusItem, updateStatusItem));
         setText(bar.lastChild, state.statusNote);
+        if (state.findOpen) renderFindWidget(); // Read-only may have changed.
     }
 
     function createStatusItem({ item }) {
@@ -18531,6 +20683,7 @@
         setIcon(icon, item.busy || item.dot ? '' : item.icon || '', 12);
         icon.hidden = !(item.busy || item.dot || item.icon);
         setText(element.lastChild, item.text || '');
+        setAttribute(element, 'data-short', item.short === undefined ? null : item.short);
     }
 
     registerStatusItem({ id: 'workspace', side: 'left', order: 10, render: workspaceStatusItem });
@@ -18557,7 +20710,7 @@
             if (errors) parts.push(errors === 1 ? tr('codeStudio.oneError', '1 error') : tr('codeStudio.countErrors', '{{count}} errors', { count: errors }));
             if (warnings) parts.push(warnings === 1 ? tr('codeStudio.oneWarning', '1 warning') : tr('codeStudio.countWarnings', '{{count}} warnings', { count: warnings }));
             return {
-                icon: errors ? 'error' : 'warning', tone: errors ? 'danger' : 'warning', text: parts.join(', '), title: commandTitle('panel-problems'),
+                icon: errors ? 'error' : 'warning', tone: errors ? 'danger' : 'warning', text: parts.join(', '), short: String(errors || warnings), title: commandTitle('panel-problems'),
                 className: 'cs-status-problems', run: () => runCommand('panel-problems')
             };
         }
@@ -18578,7 +20731,7 @@
         id: 'idle', side: 'left', order: 60,
         render() {
             const text = workspaceIsRemote() ? '' : containerIdleLabel(state.containerInfo);
-            return text ? { icon: 'clock', text } : null;
+            return text ? { icon: 'clock', text, className: 'cs-status-idle' } : null;
         }
     });
 
@@ -18587,7 +20740,7 @@
         render() {
             const count = state.openTabs.filter(tab => tab.modified).length;
             return count ? {
-                dot: 'busy', text: tr('codeStudio.countUnsaved', '{{count}} unsaved', { count }), title: commandTitle('save-all'), className: 'cs-status-unsaved', run: () => runCommand('save-all')
+                dot: 'busy', text: tr('codeStudio.countUnsaved', '{{count}} unsaved', { count }), short: String(count), title: titleWithReason(commandTitle('save-all'), 'save-all'), className: 'cs-status-unsaved', run: unavailableReason('save-all') ? null : () => runCommand('save-all')
             } : null;
         }
     });
@@ -18601,19 +20754,8 @@
         id: 'cursor', side: 'right', order: 10,
         render() {
             const text = cursorPositionText(activeTab());
-            return text ? { text, title: commandTitle('go-to-line'), className: 'cs-status-cursor', run: () => runCommand('go-to-line') } : null;
-        }
-    });
-
-    registerStatusItem({
-        id: 'indent', side: 'right', order: 20,
-        render() {
-            if (!isSourceTab(activeTab())) return null;
-            const { insertSpaces, tabSize } = editorSettings();
-            return {
-                text: insertSpaces ? tr('codeStudio.statusSpaces', 'Spaces: {{size}}', { size: tabSize }) : tr('codeStudio.statusTabs', 'Tabs: {{size}}', { size: tabSize }),
-                title: commandLabel('open-settings'), className: 'cs-status-extra', dataset: { statusIndent: '' }, run: () => runCommand('open-settings')
-            };
+            const { line, column } = codeStudioCursor();
+            return text ? { text, short: `${line}:${column}`, title: commandTitle('go-to-line'), className: 'cs-status-cursor', run: () => runCommand('go-to-line') } : null;
         }
     });
 
@@ -18715,6 +20857,70 @@
         const position = tr('codeStudio.cursorPosition', undefined, { line, column: col });
         return selected ? `${position} (${tr('codeStudio.countSelected', '{{count}} selected', { count: selected })})` : position;
     }
+
+;
+/* ui/js/desktop/apps/code-studio/indent.js */
+    // What the Tab key writes. A file that is indented already goes on the way it began, whatever the settings say: a Makefile
+    // with spaces does not run, and Go is written with tabs. The settings decide for everything else.
+
+    const INDENT_SIZES = [2, 4, 8];
+    const INDENT_SAMPLE = 40000;
+
+    function tabIndent(tab) {
+        if (tab.indent === undefined) {
+            const text = tab.text && tab.text.sliceString ? tab.text.sliceString(0, INDENT_SAMPLE) : String(tab.content || '').slice(0, INDENT_SAMPLE);
+            tab.indent = DOC.detectIndent(text) || (tab.language === 'go' || /(^|\/)(gnu)?makefile$|\.mk$/i.test(tab.path) ? { tabs: true } : null);
+        }
+        const { insertSpaces, tabSize } = editorSettings();
+        return tab.indent ? { tabs: tab.indent.tabs, size: tab.indent.size || tabSize } : { tabs: !insertSpaces, size: tabSize };
+    }
+
+    function indentUnitOf(tab) {
+        const { tabs, size } = tabIndent(tab);
+        return tabs ? '\t' : ' '.repeat(size);
+    }
+
+    // In front of the extensions of the settings, so the file wins.
+    function tabIndentExtensions(cm, tab) {
+        const unit = indentUnitOf(tab);
+        return tab.indent ? [cm.indentUnit.of(unit)] : [];
+    }
+
+    function setTabIndent(tab, indent) {
+        tab.indent = indent;
+        const cm = state.cmModule;
+        (tab.views || []).forEach(view => { if (view && view.csIndent) view.dispatch({ effects: view.csIndent.reconfigure(tabIndentExtensions(cm, tab)) }); });
+        renderStatus();
+    }
+
+    function indentText({ tabs, size }) {
+        return tabs ? tr('codeStudio.statusTabs', 'Tabs: {{size}}', { size }) : tr('codeStudio.statusSpaces', 'Spaces: {{size}}', { size });
+    }
+
+    function openIndentMenu(anchor, tab) {
+        const { tabSize } = editorSettings();
+        const choice = indent => {
+            const now = tabIndent(tab);
+            return { label: indentText({ size: tabSize, ...indent }), type: 'radio', checked: now.tabs === indent.tabs && (indent.tabs || now.size === indent.size), run: () => setTabIndent(tab, indent) };
+        };
+        openMenu(anchor, () => [
+            { header: tr('codeStudio.indentOfFile', 'Indentation of new lines in this file') },
+            choice({ tabs: true }), ...INDENT_SIZES.map(size => choice({ tabs: false, size })),
+            { type: 'separator' }, ...commandMenu(['open-settings'])
+        ], { label: tr('codeStudio.indentOfFile', 'Indentation of new lines in this file') });
+    }
+
+    registerStatusItem({
+        id: 'indent', side: 'right', order: 20,
+        render() {
+            const tab = activeTab();
+            if (!isSourceTab(tab) || tab.problem || !tab.view) return null;
+            return {
+                text: indentText(tabIndent(tab)), title: tr('codeStudio.indentation', 'Indentation'), className: 'cs-status-extra', dataset: { statusIndent: '' }, menu: true,
+                run: element => openIndentMenu(element, tab)
+            };
+        }
+    });
 
 ;
 /* ui/js/desktop/apps/code-studio/deck.js */
@@ -19180,8 +21386,8 @@
     // not here works on something a menu bar cannot point at (refresh, collapse-all, knowledge); its button is in its view.
     const STUDIO_MENUS = [
         ['file', () => tr('desktop.menu_file', 'File'), ['new-file', 'new-folder', 'open-file-dialog', 'upload', '-', 'workspace-switch', 'workspace-connect', '?workspace-reconnect', '?workspace-disconnect',
-            '-', 'save', 'save-all', '?send-email', '-', '?pin-tab', 'close-tab', 'close-others', 'close-saved', 'close-all', 'reopen-tab', '-', 'open-settings', 'shortcuts']],
-        ['edit', () => tr('desktop.menu_edit', 'Edit'), ['undo', 'redo', '-', 'find', '?find-next', '?find-previous', 'replace', 'search', '-', 'toggle-comment', 'format-document', '-', 'select-next-occurrence',
+            '-', 'save', 'save-all', '?reload-from-disk', '?overwrite-on-disk', '?send-email', '-', '?keep-tab', '?pin-tab', '?move-tab-left', '?move-tab-right', 'close-tab', 'close-others', 'close-saved', 'close-all', 'reopen-tab', '-', 'open-settings', 'shortcuts']],
+        ['edit', () => tr('desktop.menu_edit', 'Edit'), ['undo', 'redo', '-', 'find', '?find-next', '?find-previous', '?find-select-all', 'replace', 'search', '-', 'toggle-comment', 'format-document', '-', 'select-next-occurrence',
             'move-line-up', 'move-line-down', 'copy-line-up', 'copy-line-down', 'delete-line', '-', 'fold', 'unfold', '-', 'lsp-rename', 'lsp-quick-fix']],
         ['view', () => tr('desktop.menu_view', 'View'), ['command-palette', '-', 'layout-code', '?layout-debug', 'layout-review', '-', 'sidebar', 'bottom-dock', 'right-dock', '-', 'outline', 'git-panel',
             'agent-panel', 'html-preview', '?preview-browser-tab', '-', 'panel-terminal', 'panel-problems', 'panel-output', '-', 'split-right', 'split-down', 'toggle-split', '?git-toggle-blame', 'zen', '-', 'zoom-in', 'zoom-out', 'zoom-reset']],

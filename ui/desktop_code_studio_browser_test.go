@@ -345,8 +345,8 @@ func newCodeStudioBrowser(t *testing.T) (*rod.Page, *codeStudioFixtureBackend) {
 	browser := rod.New().ControlURL(launch.MustLaunch()).MustConnect()
 	t.Cleanup(launch.Cleanup)
 	t.Cleanup(browser.MustClose)
+	// The browser closes the page: page.Close would wait for an answer when unsaved text asks before it leaves.
 	page := browser.MustPage().Timeout(120 * time.Second)
-	t.Cleanup(func() { _ = page.Close() })
 	page.MustSetViewport(1440, 920, 1, false)
 	page.MustNavigate(srv.URL + "/fixture").MustWaitLoad()
 	page.MustEval(`async()=>{await fixtureReady;}`)

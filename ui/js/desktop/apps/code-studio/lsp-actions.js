@@ -64,7 +64,7 @@
     }
 
     function lspActOpenTab(path) {
-        return state.openTabs.find(tab => isSourceTab(tab) && tab.path === path) || null;
+        return state.openTabs.find(tab => isSourceTab(tab) && !tab.problem && tab.path === path) || null;
     }
 
     // The view that owns the undo history comes first: a split of one file links its second view to tab.view.
@@ -298,6 +298,7 @@
             runWithInstance(target, () => flashStatus(tr('codeStudio.lspWorking', 'Waiting for the language server...')));
             return { applied: false, reason: 'Another edit is being applied.' };
         }
+        const here = sameWorkspace(target);
         const plan = CodeStudioLSPEdits.workspaceEditToFileChanges(edit);
         const skipped = plan.skipped.map(lspActSkipMessage);
         if (!plan.files.length) {
@@ -326,26 +327,30 @@
                     return { applied: false, cancelled: true, reason: 'The user cancelled the edit.' };
                 }
             }
-            report = await lspActApplyFiles(target, plan.files, settings);
+            report = await lspActApplyFiles(target, plan.files, settings, here);
         } finally {
             target.lspActBusy = false;
         }
         report.failures = skipped.concat(report.failures);
+        if (!here()) report.written = []; // They are not files of the workspace the window shows now.
         if (isLiveInstance(target)) runWithInstance(target, () => lspActFinish(target, report, settings, dialog));
         else if (dialog) dialog.close();
         return report.failures.length ? { applied: false, reason: report.failures.join('\n') } : { applied: true };
     }
 
-    // Files one after the other: one file's failure never stops the others, and what was applied stays applied.
-    async function lspActApplyFiles(target, files, settings) {
+    // Files one after the other: one file's failure never stops the others, and what was applied stays applied. Only a change
+    // of the workspace stops the rest.
+    async function lspActApplyFiles(target, files, settings, here) {
         const report = { count: 0, files: 0, buffers: 0, written: [], failures: [] };
-        const ask = requestsOf(target);
         for (const file of files) {
-            if (!ask.here()) break;
             const label = searchResultLabel(file.path);
+            if (!here()) {
+                report.failures.push(lspActMovedText(label));
+                continue;
+            }
             let outcome;
             try {
-                outcome = await lspActApplyFile(target, file, label, settings, ask);
+                outcome = await lspActApplyFile(target, file, label, settings, here);
             } catch (err) {
                 outcome = { ok: false, message: lspActFailure(label, err) };
             }
@@ -361,39 +366,45 @@
         return report;
     }
 
-    // An open tab takes the change in its buffer. A closed file is read, changed and written back with PUT.
-    async function lspActApplyFile(target, file, label, settings, ask) {
+    function lspActMovedText(label) {
+        return label + ': ' + tr('codeStudio.workspaceChanged', 'The workspace was changed in the meantime, so this was not carried out.');
+    }
+
+    // An open tab takes the change in its buffer. A closed file is read, changed and written back; the server refuses the
+    // write when something else changed the file in between.
+    async function lspActApplyFile(target, file, label, settings, here) {
         const open = runWithInstance(target, () => lspActOpenTab(file.path));
         if (open) return runWithInstance(target, () => lspActApplyToTab(open, file, label, settings));
-        let content;
+        let read;
         try {
-            const result = await ask(() => apiClient.file(file.path));
-            content = result && typeof result.content === 'string' ? result.content : '';
+            read = await runAsyncStep(target, () => apiClient.file(file.path));
         } catch (err) {
             return { ok: false, message: lspActFailure(label, err) };
         }
-        if (!isLiveInstance(target)) return { ok: false, message: label };
+        if (!here()) return { ok: false, message: lspActMovedText(label) };
         // A tab opened while the file was read takes the change in its buffer instead.
         const opened = runWithInstance(target, () => lspActOpenTab(file.path));
         if (opened) return runWithInstance(target, () => lspActApplyToTab(opened, file, label, settings));
         // Text with U+FFFD is not valid UTF-8; writing it back would corrupt the file.
-        if (content.includes(LSP_ACT_INVALID_TEXT)) {
+        const disk = DOC.splitDiskText(read && read.content);
+        if (!read || read.binary === true || disk.text.includes(LSP_ACT_INVALID_TEXT)) {
             return { ok: false, message: tr('codeStudio.replaceSkippedEncoding', '{{path}}: not plain UTF-8 text, skipped', { path: label }) };
         }
         let next;
         try {
-            next = CodeStudioLSPEdits.planTextEdits(content, file.batches).text;
+            next = DOC.joinDiskText(CodeStudioLSPEdits.planTextEdits(disk.text, file.batches).text, disk.eol);
         } catch (err) {
             return { ok: false, message: lspActFailure(label, err) };
         }
         if (!canWrite(target)) return { ok: false, message: label + ': ' + lspActReadOnlyText() };
         try {
-            await ask(() => apiClient.writeFile(file.path, next));
+            await runAsyncStep(target, () => putFile(file.path, next, typeof read.sha === 'string' ? read.sha : undefined));
         } catch (err) {
+            if (DOC.saveErrorKind(err) === 'file_changed') return { ok: false, message: tr('codeStudio.lspFailStale', '{{path}}: changed while the language server was working', { path: label }) };
             return { ok: false, message: lspActFailure(label, err) };
         }
         // A tab opened after the write re-reads the file while its buffer is untouched.
-        const late = isLiveInstance(target) ? runWithInstance(target, () => lspActOpenTab(file.path)) : null;
+        const late = here() ? runWithInstance(target, () => lspActOpenTab(file.path)) : null;
         if (late) await reloadCleanTabFromDisk(target, late);
         return { ok: true, buffer: false };
     }
@@ -575,7 +586,7 @@
     // Line previews come from the open buffer of a file, otherwise from the file API, six files at a time and at most
     // LSP_ACT_PREVIEW_FILES files; the others keep their line numbers.
     async function lspActFillPreviews(target, groups) {
-        const ask = requestsOf(target);
+        const here = sameWorkspace(target);
         const pending = [];
         groups.forEach(group => {
             const text = runWithInstance(target, () => {
@@ -588,13 +599,13 @@
         for (let index = 0; index < pending.length; index += 6) {
             await Promise.all(pending.slice(index, index + 6).map(async group => {
                 try {
-                    const result = await ask(() => apiClient.file(group.path));
-                    if (result && typeof result.content === 'string') lspActSetPreviews(group, result.content);
+                    const result = await runAsyncStep(target, () => apiClient.file(group.path));
+                    if (here() && result && typeof result.content === 'string') lspActSetPreviews(group, result.content);
                 } catch (_) {
                     // A file that cannot be read keeps its line numbers without a preview.
                 }
             }));
-            if (!isLiveInstance(target)) return;
+            if (!here()) return;
         }
     }
 
@@ -922,10 +933,12 @@
 
     // The quick-fix menu at the cursor.
     function lspActShowFixMenu(target, view, pos, actions, onPick) {
-        const items = actions.slice(0, LSP_ACT_MAX_MENU).map(action => ({
-            label: action.title, hint: action.kind && action.kind !== 'quickfix' ? action.kind : '', icon: 'quick-fix', disabled: !!action.disabled, reason: action.disabled || '',
-            run: () => onPick(action)
-        }));
+        const shown = actions.slice(0, LSP_ACT_MAX_MENU);
+        const isFix = action => !action.kind || /^quickfix/.test(action.kind);
+        const entry = action => ({ label: action.title, icon: isFix(action) ? 'quick-fix' : 'edit', disabled: !!action.disabled, reason: action.disabled || '', run: () => onPick(action) });
+        const fixes = shown.filter(isFix);
+        const others = shown.filter(action => !isFix(action));
+        const items = [...fixes.map(entry), ...(fixes.length && others.length ? [{ type: 'separator' }] : []), ...others.map(entry)];
         if (actions.length > LSP_ACT_MAX_MENU) items.push({ type: 'separator' }, { label: lspActMoreText(actions.length - LSP_ACT_MAX_MENU), disabled: true });
         openMenu(lspActAnchor(view, pos), items, { className: 'cs-lsp-fix-menu', label: tr('codeStudio.lspQuickFix', 'Quick Fix...'), gap: 2, enter: true, returnFocus: view.contentDOM });
     }
@@ -1013,13 +1026,19 @@
         if (lspActBulbType && lspActBulbBase === cm.GutterMarker) return lspActBulbType;
         lspActBulbBase = cm.GutterMarker;
         lspActBulbType = class LspActBulbMarker extends cm.GutterMarker {
+            constructor(severity) {
+                super();
+                this.severity = severity;
+            }
+
             eq(other) {
-                return other instanceof LspActBulbMarker;
+                return other instanceof LspActBulbMarker && other.severity === this.severity;
             }
 
             toDOM() {
                 const element = document.createElement('span');
                 element.className = 'cs-lsp-bulb';
+                element.dataset.severity = this.severity;
                 element.title = tr('codeStudio.lspQuickFix', 'Quick Fix...') + ' (' + shortcutText('Ctrl+.') + ')';
                 element.innerHTML = csIcon('quick-fix', 12);
                 return element;
@@ -1028,7 +1047,7 @@
         return lspActBulbType;
     }
 
-    // Line numbers with language server problems in the file a view shows, cached per problem list. A view that is not
+    // Lines with language server problems in the file a view shows and how bad they are, cached per problem list. A view that is not
     // attached to its tab yet (the gutter runs while the editor is built) asks for a few more updates.
     function lspActBulbLines(view, cache) {
         if (!cache.instance || !isLiveInstance(cache.instance)) cache.instance = lspActInstanceForView(view);
@@ -1051,7 +1070,10 @@
             if (cache.problems !== state.problems || cache.path !== tab.path) {
                 cache.problems = state.problems;
                 cache.path = tab.path;
-                cache.lines = new Set(problemsForFile(tab.path).filter(problem => LSP_ACT_SOURCES.has(problem.source)).map(problem => problem.line));
+                cache.lines = new Map();
+                for (const { source, line, severity } of problemsForFile(tab.path)) {
+                    if (LSP_ACT_SOURCES.has(source) && cache.lines.get(line) !== 'error') cache.lines.set(line, severity);
+                }
             }
             return cache.lines;
         });
@@ -1060,19 +1082,21 @@
     function lspActBulbGutter(cm) {
         if (typeof cm.gutter !== 'function' || typeof cm.GutterMarker !== 'function') return [];
         const Marker = lspActBulbClass(cm);
-        const marker = new Marker();
         const cache = { instance: null, problems: null, path: '', lines: null, retry: false, retries: 0 };
-        const hasBulb = (view, from) => {
+        const severityAt = (view, from) => {
             const lines = lspActBulbLines(view, cache);
-            return !!lines && lines.has(view.state.doc.lineAt(from).number);
+            return lines ? lines.get(view.state.doc.lineAt(from).number) || '' : '';
         };
         return [cm.gutter({
             class: 'cs-lsp-bulb-gutter',
-            lineMarker: (view, line) => (hasBulb(view, line.from) ? marker : null),
+            lineMarker: (view, line) => {
+                const severity = severityAt(view, line.from);
+                return severity ? new Marker(severity) : null;
+            },
             lineMarkerChange: update => update.docChanged || update.transactions.length > 0,
             domEventHandlers: {
                 mousedown: (view, line, event) => {
-                    if (!hasBulb(view, line.from)) return false;
+                    if (!severityAt(view, line.from)) return false;
                     event.preventDefault();
                     return lspActStart(view, editor => lspActQuickFixes(editor, line.from, true));
                 }

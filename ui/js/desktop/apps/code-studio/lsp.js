@@ -2,13 +2,12 @@
     //
     // One @codemirror/lsp-client LSPClient per language and window talks to a language server inside the container
     // through the bridge GET /api/code-studio/lsp?lang=<language>. The bridge carries one JSON-RPC message
-    // per text frame and closes with 4404 (not installed), 4429 (too many sessions), 4500 (start failed) or 1011
-    // (server exited).
+    // per text frame. What the codes it closes with mean, and what the status bar says then, is in lsp-status.js.
     //
     // instance.lsp.connections[language] holds one connection ("conn") in one of the contract states:
-    // off | starting | ready | disconnected | not-installed | too-many | error. A session is one LSPClient. It starts
+    // off | starting | ready | disconnected | not-installed | too-many | stopped | error. A session is one LSPClient. It starts
     // with the first editor of its language, survives reconnects (1, 2, 5, 10, 10 s) and the 10-minute idle close,
-    // and ends on 4404, on 4429, after the last failed reconnect, on a restart and when LSP is switched off.
+    // and ends when the server refuses it, after the last failed reconnect, on a restart and when LSP is switched off.
     //
     // Editors carry the LSP extensions in a compartment of their own (view.csLsp), attached once the session's client
     // has connected, so nothing waits on a client that never started. The Workspace subclass keeps one LSP document
@@ -21,7 +20,7 @@
 
     const LSP_PROTOCOL = window.CodeStudioLSPProtocol;
     const LSP_LANGUAGES = ['go', 'typescript', 'python', 'cpp', 'wasbas'];
-    const LSP_SERVER_NAMES = { go: 'gopls', typescript: 'TypeScript', python: 'Pyright', cpp: 'clangd', wasbas: 'WasBas' };
+    const LSP_SERVER_NAMES = { go: 'gopls', typescript: 'tsserver', python: 'Pyright', cpp: 'clangd', wasbas: 'wasbas-lsp' };
     // Default budget of lspRequest (hover- and completion-sized requests of lsp-actions.js).
     const LSP_REQUEST_TIMEOUT_MS = 3000;
     // The LSPClient's own timeout: 15 s, so references and rename survive. It also covers initialize on a
@@ -104,6 +103,7 @@
             conn = {
                 instance, language, state: 'off', client: null, socket: null, synced: false, attached: false,
                 retries: 0, retryTimer: 0, idleTimer: 0, lastRetryAt: 0, waiters: [], pending: new Map(), transport: null,
+                closeReason: '', cause: '', settingsClosed: false, // why the last socket was closed
                 // The client got connect() in this session. LSPClient.connected stays true after disconnect(), so it is tracked here.
                 linked: false
             };
@@ -143,6 +143,7 @@
             rootUri: LSP_PROTOCOL.ROOT_URI,
             timeout: LSP_CLIENT_TIMEOUT_MS,
             sanitizeHTML: lspSanitizeHTML,
+            highlightLanguage: name => lspHighlightLanguage(cm, name),
             workspace: client => new WorkspaceClass(client, conn),
             notificationHandlers: {
                 // Returning true replaces the handler of serverDiagnostics(): findings go to the Problems list,
@@ -213,6 +214,8 @@
     function lspBecameReady(conn) {
         conn.state = 'ready';
         conn.retries = 0;
+        conn.cause = '';
+        conn.settingsClosed = false;
         lspTouchConnection(conn);
         lspDropSyntaxProblems(conn);
         lspResolveWaiters(conn, conn.client);
@@ -228,14 +231,14 @@
         conn.synced = false;
         lspRejectPending(conn, 'disconnected');
         if (conn.client) conn.client.disconnect();
-        if (code === 4404) {
-            // Remote: "gopls is not installed on dev@build-box"; the status item prefers its own localized text.
-            conn.closeReason = String(reason || '');
-            lspEndSession(conn, 'not-installed');
-            return;
-        }
-        if (code === 4429) {
-            lspEndSession(conn, 'too-many');
+        const { state: ended, cause } = lspCloseMeaning(code, reason);
+        conn.closeReason = String(reason || '');
+        conn.cause = cause;
+        // New settings close every socket once. The first time it comes back by itself; when that ends the same way, the user decides.
+        const again = cause === 'settings' && conn.settingsClosed;
+        conn.settingsClosed = cause === 'settings';
+        if (ended || again) {
+            lspEndSession(conn, ended || 'error');
             return;
         }
         if (conn.retries >= LSP_BACKOFF_MS.length) {
@@ -912,54 +915,6 @@
         });
     }
 
-    // --- Status bar ---------------------------------------------------------------------------
-
-    function lspStateText(stateName, conn) {
-        switch (stateName) {
-            case 'starting': return tr('codeStudio.lspStarting', 'Starting...');
-            case 'ready': return tr('codeStudio.lspReady', 'Ready');
-            case 'disconnected': return tr('codeStudio.lspDisconnected', 'Disconnected');
-            case 'not-installed': {
-                if (!workspaceIsRemote()) return tr('codeStudio.lspNotInstalled', 'Language server not installed — rebuild the Code Studio image');
-                const host = workspaceHostLabel();
-                if (!host && conn && conn.closeReason) return conn.closeReason;
-                return tr('codeStudio.lspRemoteNotInstalled', '{{binary}} is not installed on {{host}}',
-                    { binary: LSP_PROTOCOL.binaryForLanguage(conn && conn.language), host });
-            }
-            case 'too-many': return tr('codeStudio.lspTooMany', 'Too many language servers');
-            case 'error': return tr('codeStudio.lspError', 'Error — click to restart');
-            default: return tr('codeStudio.lspIdle', 'Idle');
-        }
-    }
-
-    // The language server of the open file in the status bar: a dot for its state, a click starts it again. In an SSH
-    // workspace the tooltip names the host; a missing server says what to install where.
-    function lspStatusItem() {
-        const instance = state;
-        const tab = activeTab();
-        if (!isSourceTab(tab) || !lspAvailable(instance, instance.cmModule)) return null;
-        const language = LSP_PROTOCOL.languageForPath(tab.path);
-        const conn = language ? lspConnectionOf(instance, language) : null;
-        if (!conn || (conn.state === 'off' && !conn.client)) return null;
-        const remote = workspaceIsRemote();
-        const host = remote ? workspaceHostLabel() : '';
-        const stateText = lspStateText(conn.state, conn);
-        const missingRemote = remote && conn.state === 'not-installed';
-        const label = missingRemote ? stateText : tr('codeStudio.lspStatus', '{{server}}: {{state}}', { server: LSP_SERVER_NAMES[language], state: stateText });
-        const hints = [];
-        if (missingRemote) {
-            hints.push(tr('codeStudio.lspRemoteInstallHint', 'Install {{binary}} on {{host}}, then click to try again',
-                { binary: LSP_PROTOCOL.binaryForLanguage(language), host }));
-        } else {
-            if (remote) hints.push(tr('codeStudio.lspRemoteRunning', 'Runs on {{host}} over SSH', { host }));
-            hints.push(tr('codeStudio.lspRestartHint', 'Click to restart the language server'));
-        }
-        return {
-            text: LSP_SERVER_NAMES[language], title: [label, ...hints].join('\n'), className: 'cs-status-lsp', dataset: { statusLsp: language, lspState: conn.state },
-            dot: conn.state === 'ready' ? 'ready' : conn.state === 'starting' ? 'busy' : ['off', 'idle'].includes(conn.state) ? 'idle' : 'error', run: () => lspRestart(language)
-        };
-    }
-
     // --- Code Studio writes ---------------------------------------------------------------------
 
     // After a branch switch: the changed files from git (open tabs as the fallback) go to the ready servers.
@@ -967,12 +922,13 @@
         const instance = state;
         if (!instance || !instance.lsp || !LSP_LANGUAGES.some(language => lspClientState(language) === 'ready')) return;
         const fallback = instance.openTabs.filter(isSourceTab).map(tab => ({ path: tab.path, type: 2 }));
+        const here = sameWorkspace(instance);
         Promise.resolve(apiClient.exec(LSP_BRANCH_DIFF_COMMAND, WORKSPACE_ROOT, 30)).then(result => {
-            if (!isLiveInstance(instance)) return;
+            if (!here()) return;
             const changes = lspParseNameStatus(result && result.output);
             runWithInstance(instance, () => lspNotifyFilesChanged(changes.concat(fallback)));
         }, () => {
-            if (isLiveInstance(instance)) runWithInstance(instance, () => lspNotifyFilesChanged(fallback));
+            if (here()) runWithInstance(instance, () => lspNotifyFilesChanged(fallback));
         });
     }
 

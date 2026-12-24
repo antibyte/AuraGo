@@ -1,5 +1,5 @@
 // Unit tests for the pure project replace helpers in ui/js/desktop/apps/code-studio/replace.js.
-// The helpers run in a VM together with escapeRegExp from find.js, which they share in the bundle.
+// The helpers run in a VM together with escapeRegExp from find-model.js, which they share in the bundle.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
@@ -12,10 +12,10 @@ function sourceBetween(source, start, end, label) {
     return source.slice(first, last);
 }
 
-const findSource = await readFile(new URL('../ui/js/desktop/apps/code-studio/find.js', import.meta.url), 'utf8');
+const findSource = await readFile(new URL('../ui/js/desktop/apps/code-studio/find-model.js', import.meta.url), 'utf8');
 const replaceSource = await readFile(new URL('../ui/js/desktop/apps/code-studio/replace.js', import.meta.url), 'utf8');
 const harness = [
-    sourceBetween(findSource, '    function escapeRegExp(value) {', '    function findMatches(text, query, options) {', 'find.js escapeRegExp'),
+    sourceBetween(findSource, '    function escapeRegExp(value) {', '    function findMatches(', 'find-model.js escapeRegExp'),
     sourceBetween(replaceSource, '    // --- Project replace: pure helpers.', '    // --- End of the pure project replace helpers. ---', 'replace.js pure helpers'),
     'window.__replace = { buildReplaceRegExp, expandReplaceTemplate, replaceLineSegments, replaceSegmentsText, replaceMatchPreview, sameSearchLine, planFileReplace, bufferSearchResults };'
 ].join('\n');

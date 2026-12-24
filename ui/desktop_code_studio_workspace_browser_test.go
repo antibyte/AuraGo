@@ -132,7 +132,8 @@ func TestDesktopCodeStudioWorkspaceBrowser(t *testing.T) {
 		await CodeStudioApp.saveCurrentFile(id);
 		await csWait(()=>{const b=csRoot().querySelector('[data-ws-banner]');return b&&!b.hidden&&b.dataset.wsBannerState==='lost';},5000);
 		if(!csState().openTabs[0].modified)throw new Error('a failed save cleared the dirty flag');
-		if(!wsStub.toasts.length)throw new Error('no toast for the failed save');
+		const notice=await csWait(()=>csRoot().querySelector('[data-editor] .cs-doc-notice'),2000);
+		if(!notice.textContent.includes('main.go')||!notice.querySelector('[data-notice="save"]'))throw new Error('the editor does not say that the save failed: '+notice.textContent);
 		if(csRoot().querySelector('[data-status-remote]').dataset.remoteState!=='lost')throw new Error('chip not lost');
 		wsStub.offline=false;
 		const button=csRoot().querySelector('[data-ws-banner-action="reconnect"]');

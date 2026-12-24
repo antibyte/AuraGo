@@ -1,5 +1,5 @@
 // The real command registry for Node tests: commands.js runs with its neighbours replaced by the least it needs while the
-// bundle loads. Not a part of the bundle.
+// bundle loads, and with the commands that other parts add with registerStudioCommands(). Not a part of the bundle.
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -14,6 +14,10 @@ function pureModel(name) {
 
 const KEYS = pureModel('shortcut-keys.js');
 const WORDS = pureModel('command-words.js');
+const OTHERS = fs.readdirSync(__dirname).filter(name => name.endsWith('.js') && name !== 'commands.js').map(name => {
+    const lists = read(name).match(/^    registerStudioCommands\([^]*?^    \]\);/gm) || [];
+    return lists.join('\n');
+}).join('\n');
 
 // Nothing that a command could wait for exists here, so its when() says no or fails.
 function canBeGrey(command) {
@@ -39,7 +43,7 @@ function loadCommands(language, env) {
         runEntryLabel: () => 'orbit',
         selectedRunEntry: () => null
     };
-    vm.runInNewContext(read('commands.js') + '\nthis.menus = STUDIO_MENUS; this.categoryName = commandCategory;', context);
+    vm.runInNewContext(read('commands.js') + '\n' + OTHERS + '\nthis.menus = STUDIO_MENUS; this.categoryName = commandCategory;', context);
     return {
         menus: context.menus.map(([id, label, entries]) => ({ id, label: label(), entries: Array.from(entries) })),
         commands: commands.map(command => Object.assign({}, command, {

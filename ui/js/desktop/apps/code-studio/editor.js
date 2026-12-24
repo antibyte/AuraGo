@@ -1,3 +1,6 @@
+    // The editors in the middle: which tab is mounted where, the CodeMirror views with their extensions, and the text field
+    // that takes their place when CodeMirror cannot be loaded. The text of a tab and its file are in document-files.js.
+
     function renderEditor() {
         const editor = shellPart('[data-editor]');
         if (!editor) return;
@@ -5,14 +8,14 @@
         pruneClosedSplitPane(); // A closed secondary tab ends the split
         state.openTabs.forEach(openTab => destroyTabView(openTab));
         editor.classList.remove('code-studio-split', 'split-right', 'split-down');
-        editor.style.gridTemplateColumns = '';
-        editor.style.gridTemplateRows = '';
         editor.replaceChildren();
+        showOpening(false);
         editor.oncontextmenu = null;
         editor.onwheel = null;
         if (!tab) {
             renderEmptyEditor(editor);
             highlightActiveTreeRow();
+            syncFindWidget();
             return;
         }
         if (state.splitMode) {
@@ -21,7 +24,7 @@
             mountTabEditor(editor, tab);
         }
         editor.oncontextmenu = bind(event => {
-            if (event.target.closest('.cs-kind') || !isSourceTab(activeTab())) return; // Such an editor brings its own menu.
+            if (event.target.closest('.cs-kind, .cs-problem-page, .cs-doc-notice') || !isSourceTab(activeTab())) return; // Such an editor brings its own menu.
             event.preventDefault();
             showCodeActionMenu(event);
         });
@@ -31,6 +34,8 @@
             adjustEditorZoom(event.deltaY < 0 ? 1 : -1);
         });
         highlightActiveTreeRow();
+        state.openTabs.filter(isSourceTab).forEach(markProblems);
+        syncFindWidget();
     }
 
     // One tab in one place: the text editor for a file, the registered part for everything else.
@@ -39,8 +44,15 @@
             mountEditorKind(editorKindHost(host), tab);
             return;
         }
+        tab.hosts = [host];
+        if (tab.problem) {
+            const page = mountProblemPage(host, tab);
+            tab.kindHandle = { focus: page.focus, dispose: page.destroy };
+            return;
+        }
         tab.view = createEditorView(host, tab, null);
         tab.views = [tab.view];
+        renderTabNotice(tab);
     }
 
     function editorKindHost(host) {
@@ -131,12 +143,54 @@
         }
     }
 
+    // The signs of the outline in front of the suggestions: one glance says function, type or value.
+    const COMPLETION_SIGNS = {
+        function: ['function'], method: ['function'], class: ['class'], interface: ['type'], type: ['type'], enum: ['type'], variable: ['variable'],
+        constant: ['variable', 'c'], property: ['variable', 'p'], namespace: ['module', '{}'], keyword: ['keyword', 'k'], text: ['text', 'a'], snippet: ['keyword', '…']
+    };
+
+    function completionSign(completion) {
+        const [kind, sign] = COMPLETION_SIGNS[String(completion.type || '').split(' ')[0]] || ['text'];
+        const element = document.createElement('span');
+        element.className = 'cs-outline-sign cs-completion-sign';
+        element.dataset.kind = kind;
+        element.setAttribute('aria-hidden', 'true');
+        element.textContent = sign || outlineSymbolSign(kind);
+        return element;
+    }
+
+    const COMPLETION_INFO = { width: 380, least: 200, height: 64, gap: 4 };
+
+    // Where the description of a suggestion goes: beside the list, as narrow as that has to be. Without room there it goes to
+    // the end of the list that is away from the caret, and nowhere when that has none either: the line being written stays free.
+    function placeCompletionInfo(_view, list, option, info, space, tooltip) {
+        const { width, least, height, gap } = COMPLETION_INFO;
+        const right = space.right - list.right - gap;
+        const left = list.left - space.left - gap;
+        const wide = Math.min(width, info.right - info.left);
+        const beside = right >= Math.min(least, wide) ? 'right' : left >= Math.min(least, wide) ? 'left' : '';
+        const zoom = (list.right - list.left) / tooltip.offsetWidth || 1;
+        const px = value => Math.round(value / zoom) + 'px';
+        if (beside) {
+            const room = Math.min(width, beside === 'right' ? right : left);
+            // A narrower text gets longer by as much.
+            const tall = (info.bottom - info.top) * Math.max(1, (info.right - info.left) / room);
+            const top = Math.max(space.top, Math.min(option.top, space.bottom - tall)) - list.top;
+            return { style: `top: ${px(top)}; max-width: ${px(room)}`, class: 'cm-completionInfo-' + beside };
+        }
+        const above = tooltip.classList.contains('cm-tooltip-above');
+        const room = (above ? list.top - space.top : space.bottom - list.bottom) - gap;
+        const style = `${above ? 'bottom' : 'top'}: calc(100% + ${gap}px); left: 0; right: 0; width: auto; margin: 0; max-width: none; max-height: ${px(room)}`;
+        return { style: room < height ? style + '; visibility: hidden' : style, class: '' };
+    }
+
     function createCodeMirrorEditor(container, tab, link, index, snapshot) {
         const cm = state.cmModule;
         if (!cm || !cm.EditorState || !cm.EditorView) return createTextareaEditor(container, tab, link);
         const light = usesLightEditorTheme();
         // Indentation, tab size and word wrap follow the editor settings live (view.csSettings).
         const settingsCompartment = new cm.Compartment();
+        const indent = new cm.Compartment();
         const scheme = new cm.Compartment();
         const policy = new cm.Compartment();
         // Blame gutter of git-history.js, switched per view without rebuilding the editor.
@@ -148,22 +202,30 @@
         const mounted = mountEditorExtensions(cm, tab);
         const extensions = [
             blame.of(gitBlameExtensions(cm, tab)),
+            // Mixed line ends stay in the text, see splitDiskText. Everything else is one line end for the editor.
+            tab.mixed ? cm.EditorState.lineSeparator.of('\n') : null,
+            cm.EditorState.phrases && cm.EditorState.phrases.of(editorPhrases()),
+            cm.EditorView.contentAttributes && cm.EditorView.contentAttributes.of(() => ({ 'aria-label': baseName(tab.path) })),
             cm.lintGutter && cm.lintGutter(),
             cm.lineNumbers && cm.lineNumbers(),
             cm.codeFolding && cm.codeFolding(),
             cm.foldGutter && cm.foldGutter({ markerDOM: foldMarker }),
+            cm.foldService && cm.syntaxTree && cm.foldService.of((editorState, from, to) => foldGoBody(cm, editorState, from, to)),
             mounted.extensions,
             cm.highlightActiveLineGutter && cm.highlightActiveLineGutter(),
-            cm.highlightSpecialChars && cm.highlightSpecialChars(),
+            cm.highlightSpecialChars && cm.highlightSpecialChars({ render: specialCharMark }),
+            cm.tooltips && cm.tooltips({ parent: editorTooltipLayer(), position: 'fixed', tooltipSpace: editorTooltipSpace }),
+            wrapIndentExtension(cm),
             cm.drawSelection && cm.drawSelection(),
             cm.dropCursor && cm.dropCursor(),
             cm.highlightActiveLine && cm.highlightActiveLine(),
             cm.EditorState.allowMultipleSelections && cm.EditorState.allowMultipleSelections.of(true),
+            indent.of(tabIndentExtensions(cm, tab)),
             settingsCompartment.of(editorSettingsExtensions(cm)),
             scheme.of(codeMirrorSchemeExtensions(cm)),
             policy.of(editorPolicyExtensions(cm)),
             cm.closeBrackets && cm.closeBrackets(),
-            cm.autocompletion && cm.autocompletion(),
+            cm.autocompletion && cm.autocompletion({ icons: false, addToOptions: [{ render: completionSign, position: 20 }], positionInfo: placeCompletionInfo }),
             cm.linter && cm.linter(),
             cm.rectangularSelection && cm.rectangularSelection(),
             cm.crosshairCursor && cm.crosshairCursor(),
@@ -179,9 +241,8 @@
                 ...(cm.defaultKeymap || []),
                 // Ctrl+Shift+[ folds, Ctrl+Shift+] unfolds.
                 ...(cm.foldKeymap || []),
-                // The studio ships its own find widget, so CodeMirror's search panel is skipped.
-                // Ctrl+G belongs to the studio's Go to Line, so CodeMirror's find-next binding is skipped too.
-                ...(cm.searchKeymap || []).filter(binding => binding.key !== 'Mod-f' && binding.key !== 'Mod-g'),
+                // Only the two keys that select more: everything else would open the search panel of CodeMirror beside find.js.
+                ...(cm.searchKeymap || []).filter(binding => binding.key === 'Mod-d' || binding.key === 'Mod-Shift-l'),
                 ...(cm.historyKeymap || []).map(binding => index ? { ...binding,
                     run: () => binding.run(tab.view),
                     shift: binding.shift ? () => binding.shift(tab.view) : undefined
@@ -196,17 +257,9 @@
                 emit('editor-focus', { tab, view });
             }) }),
             cm.EditorView.theme({
-                '&': { fontSize: 'var(--cs-code-size)', backgroundColor: 'transparent', color: 'var(--cs-syn-plain)' },
-                '&.cm-focused': { outline: 'none' },
-                '.cm-scroller': { fontFamily: 'var(--cs-code-font)', lineHeight: 'var(--cs-code-line)' },
-                '.cm-content': { caretColor: 'var(--cs-accent)' },
-                '.cm-gutters': { backgroundColor: 'transparent', color: 'var(--cs-faint)', border: '0' },
-                '.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--cs-text)' },
-                '.cm-activeLine': { backgroundColor: 'var(--cs-current-line)' },
-                '&.cm-focused .cm-matchingBracket, .cm-matchingBracket': { backgroundColor: 'var(--cs-selection)', outline: '1px solid var(--cs-line-2)' },
+                // Everything else is in code-studio-editor.css; these two have to win against the theme of CodeMirror.
                 '.cm-selectionBackground': { background: 'var(--cs-selection) !important' },
-                '&.cm-focused .cm-selectionBackground': { background: 'var(--cs-selection-strong) !important' },
-                '.cm-cursor': { borderLeftColor: 'var(--cs-accent)', borderLeftWidth: '2px' }
+                '&.cm-focused .cm-selectionBackground': { background: 'var(--cs-selection-strong) !important' }
             }),
             link ? cm.EditorView.updateListener.of(bind(update => syncLinkedView(link, update))) : null,
             cm.EditorView.updateListener.of(bind(update => {
@@ -216,23 +269,34 @@
                     return;
                 }
                 if (!update.docChanged) return;
-                if (!index) mapTabLocations(tab, update.changes);
-                updateTabContent(tab, update.state.doc.toString());
+                if (index) return; // The first view of the file has told it already.
+                mapTabLocations(tab, update.changes);
+                noteTabText(tab, update.state.doc);
                 scheduleAutoSave(tab);
                 renderTabs();
+                renderTabNotice(tab);
                 renderStatus();
             }))
         ].filter(Boolean);
         const compartmentKey = index ? 'secondaryEditorConfig' : 'editorConfig';
         const compartment = tab[compartmentKey] || (tab[compartmentKey] = new cm.Compartment());
-        const editorState = snapshot && snapshot.state || cm.EditorState.create({
-            doc: tab.content, extensions: [index ? [] : cm.history(), compartment.of([])]
+        const kept = snapshot && snapshot.state && DOC.sameText(snapshot.state.doc, tab.text) ? snapshot.state : null;
+        const editorState = kept || cm.EditorState.create({
+            doc: tab.content, extensions: [index ? [] : cm.history(), compartment.of(tab.mixed ? cm.EditorState.lineSeparator.of('\n') : [])]
         });
         const view = new cm.EditorView({
             state: editorState.update({ effects: compartment.reconfigure(extensions) }).state,
             parent: container
         });
+        if (!index) {
+            // Two documents that share their parts are compared at once, also in a long file.
+            const same = !tab.modified;
+            tab.text = view.state.doc;
+            if (same) tab.saved = tab.text;
+            else if (typeof tab.saved === 'string') tab.saved = view.state.toText(tab.saved);
+        }
         view.csSettings = settingsCompartment;
+        view.csIndent = indent;
         view.csScheme = scheme;
         mounted.attach(view);
         view.csPolicy = policy;
@@ -242,6 +306,51 @@
         view.csLight = light;
         watchEditorScheme();
         return view;
+    }
+
+    // A line end that differs from the others of its file, instead of a red mark in every line. Everything else keeps the mark
+    // of CodeMirror.
+    function specialCharMark(code, description, placeholder) {
+        const mark = document.createElement('span');
+        mark.title = description || '';
+        mark.setAttribute('aria-label', description || '');
+        mark.className = code === 13 ? 'cs-cr-mark' : 'cm-specialChar';
+        mark.textContent = code === 13 ? 'CR' : placeholder;
+        return mark;
+    }
+
+    // Lists and hints of the editors live in a layer over the window: near the end of a file they are not cut off.
+    function editorTooltipLayer() {
+        const instance = state;
+        if (!instance.tooltipLayer) {
+            const layer = instance.tooltipLayer = document.createElement('div');
+            layer.className = 'cs-editor-tips';
+            document.body.append(layer);
+            addDisposer(instance, () => layer.remove());
+        }
+        return instance.tooltipLayer;
+    }
+
+    // The part of the screen they may use: like menus, not at the edge and not below the keyboard of a phone.
+    function editorTooltipSpace() {
+        const { offsetLeft: left, offsetTop: top, width, height } = window.visualViewport || { offsetLeft: 0, offsetTop: 0, width: window.innerWidth, height: window.innerHeight };
+        return { left: left + OVERLAY_MARGIN, top: top + OVERLAY_MARGIN, right: left + width - OVERLAY_MARGIN, bottom: top + height - OVERLAY_MARGIN };
+    }
+
+    // What CodeMirror itself shows or says to a screen reader.
+    function editorPhrases() {
+        return {
+            'folded code': tr('codeStudio.foldedLines', 'Folded lines'), 'Folded lines': tr('codeStudio.foldedLines', 'Folded lines'),
+            'Unfolded lines': tr('codeStudio.unfoldedLines', 'Unfolded lines'), to: tr('codeStudio.linesTo', 'to'), unfold: commandTitle('unfold'),
+            Completions: tr('codeStudio.completions', 'Suggestions'), 'Selection deleted': tr('codeStudio.selectionDeleted', 'Selection deleted')
+        };
+    }
+
+    // The Go grammar looks for the braces of a struct and an interface one level too high and never folds them.
+    function foldGoBody(cm, editorState, from, to) {
+        let node = cm.syntaxTree(editorState).resolveInner(to, -1);
+        while (node && node.name !== 'StructBody' && node.name !== 'InterfaceBody') node = node.from < from ? null : node.parent;
+        return node && node.from >= from && node.to > to + 1 ? { from: node.from + 1, to: node.to - 1 } : null;
     }
 
     function foldMarker(open) {
@@ -266,6 +375,14 @@
     }
 
     function createTextareaEditor(container, tab, link) {
+        if (tab.mixed) {
+            // A text field cannot keep a "\r"; the file gets the line end it has most often when it is saved.
+            const text = DOC.plainText(tab.content);
+            tab.eol = text.eol;
+            tab.mixed = false;
+            tab.text = text.text;
+            if (!tab.modified) tab.saved = tab.text;
+        }
         const wrapper = document.createElement('div');
         wrapper.className = 'cs-textarea-wrap';
         const textarea = document.createElement('textarea');
@@ -308,6 +425,7 @@
                 }
             }
             renderTabs();
+            renderTabNotice(tab);
             renderStatus();
         });
         textarea.addEventListener('input', updatePreview);
@@ -322,31 +440,14 @@
                 event.preventDefault();
                 const start = textarea.selectionStart;
                 const end = textarea.selectionEnd;
-                textarea.value = textarea.value.slice(0, start) + '    ' + textarea.value.slice(end);
-                textarea.selectionStart = textarea.selectionEnd = start + 4;
+                const unit = indentUnitOf(tab);
+                textarea.value = textarea.value.slice(0, start) + unit + textarea.value.slice(end);
+                textarea.selectionStart = textarea.selectionEnd = start + unit.length;
                 updatePreview();
             }
         }));
         updatePreview();
         return view;
-    }
-
-    function updateTabContent(tab, content) {
-        if (tab.content !== content) {
-            tab.revision = (tab.revision || 0) + 1;
-            tab.content = content;
-            tab.modified = true;
-            // Blame line numbers belong to the saved file; hide the gutter until the post-save refresh.
-            if (tab.blameOn && tab.blameLines) {
-                tab.blameLines = null;
-                tab.blameRequest = null;
-                applyGitBlame(tab);
-            }
-            if (!tab.secondaryView) tab.secondaryEditorSnapshot = null;
-            updateSuggestionStatus();
-            scheduleDocumentCheck();
-            emit('file-change', { tab, path: tab.path });
-        }
     }
 
     // CodeMirror commands the palette and the shortcut sheet offer (folding, multi-cursor, lines).
@@ -383,6 +484,7 @@
         tab.secondaryView = null;
         tab.focusedView = null;
         tab.views = [];
+        tab.hosts = [];
     }
 
     function applyEditorZoom() {
