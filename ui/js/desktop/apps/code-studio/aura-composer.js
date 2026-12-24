@@ -45,7 +45,7 @@
         tools.append(send, stop);
         form.append(chips, box, note, tools);
         host.append(form);
-        Object.assign(state.aura, { form, chips, box, note, tasks, send, stop });
+        Object.assign(state.aura, { form, chips, box, note, tasks, send, stop, grow: growingField(box, AURA_FIELD_HEIGHT) });
         wireAuraComposer(state.aura);
         setAuraDraft(state.agentDraft || takeStoredDraft());
     }
@@ -53,7 +53,7 @@
     function wireAuraComposer({ form, box }) {
         box.addEventListener('input', bind(() => {
             state.agentDraft = box.value;
-            growAuraField();
+            state.aura.grow();
             updateAuraComposer();
         }));
         box.addEventListener('keydown', bind(event => {
@@ -91,7 +91,7 @@
     function setAuraDraft(text) {
         state.agentDraft = text;
         state.aura.box.value = text;
-        growAuraField();
+        state.aura.grow();
         updateAuraComposer();
     }
 
@@ -117,13 +117,6 @@
             sessionStorage.removeItem(AURA_DRAFT_KEY);
             return stored.text;
         } catch (_) { return ''; }
-    }
-
-    function growAuraField() {
-        const { box } = state.aura;
-        if (!box.offsetParent) return; // hidden: update() of the view does it when the field shows again
-        box.style.height = 'auto';
-        box.style.height = Math.min(AURA_FIELD_HEIGHT, box.scrollHeight) + 'px';
     }
 
     function updateAuraComposer() {

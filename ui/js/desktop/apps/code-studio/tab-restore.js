@@ -43,7 +43,9 @@
             });
         }
         runWithInstance(target, () => {
+            const asked = state.openRequest; // A file chosen in the tree meanwhile still comes to the front.
             activateTab(state.activeTabIndex, state.openTabs.length > 0, false);
+            state.openRequest = asked;
             state.openTabs.filter(tabIsShown).forEach(tab => emit('file-open', { tab, path: tab.path, restored: true }));
             sayTabsGone(gone);
         });

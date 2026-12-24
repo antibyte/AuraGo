@@ -204,7 +204,7 @@
         const place = document.createElement('div');
         place.className = 'cs-start-ask';
         place.append(form, note);
-        Object.assign(page, { box, send, mic, note });
+        Object.assign(page, { box, send, mic, note, growField: growingField(box, START_FIELD_HEIGHT) });
         box.addEventListener('input', bind(drawStartField));
         box.addEventListener('keydown', bind(event => {
             if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
@@ -245,15 +245,13 @@
     }
 
     function drawStartField() {
-        const { box, send, mic, note } = state.startPage;
+        const { box, send, mic, note, growField } = state.startPage;
         const reason = auraOutage();
         [box, send, mic].forEach(part => { if (part) part.disabled = !!reason; });
         setText(note, reason);
         note.hidden = !reason;
         setAttribute(box, 'aria-describedby', reason ? note.id : null);
-        if (!box.offsetParent) return;
-        box.style.height = 'auto';
-        box.style.height = Math.min(START_FIELD_HEIGHT, box.scrollHeight) + 'px';
+        growField();
     }
 
     /* ---- Keyboard ---- */
