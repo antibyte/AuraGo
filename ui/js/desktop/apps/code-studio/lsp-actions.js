@@ -332,10 +332,7 @@
             target.lspActBusy = false;
         }
         report.failures = skipped.concat(report.failures);
-        if (!here()) {
-            report.failures.push(tr('codeStudio.workspaceChanged', 'The workspace was changed in the meantime, so this was not carried out.'));
-            report.written = []; // They are not files of the workspace the window shows now.
-        }
+        if (!here()) report.written = []; // They are not files of the workspace the window shows now.
         if (isLiveInstance(target)) runWithInstance(target, () => lspActFinish(target, report, settings, dialog));
         else if (dialog) dialog.close();
         return report.failures.length ? { applied: false, reason: report.failures.join('\n') } : { applied: true };
@@ -346,8 +343,11 @@
     async function lspActApplyFiles(target, files, settings, here) {
         const report = { count: 0, files: 0, buffers: 0, written: [], failures: [] };
         for (const file of files) {
-            if (!here()) break;
             const label = searchResultLabel(file.path);
+            if (!here()) {
+                report.failures.push(lspActMovedText(label));
+                continue;
+            }
             let outcome;
             try {
                 outcome = await lspActApplyFile(target, file, label, settings, here);
@@ -366,6 +366,10 @@
         return report;
     }
 
+    function lspActMovedText(label) {
+        return label + ': ' + tr('codeStudio.workspaceChanged', 'The workspace was changed in the meantime, so this was not carried out.');
+    }
+
     // An open tab takes the change in its buffer. A closed file is read, changed and written back; the server refuses the
     // write when something else changed the file in between.
     async function lspActApplyFile(target, file, label, settings, here) {
@@ -377,7 +381,7 @@
         } catch (err) {
             return { ok: false, message: lspActFailure(label, err) };
         }
-        if (!here()) return { ok: false, message: label };
+        if (!here()) return { ok: false, message: lspActMovedText(label) };
         // A tab opened while the file was read takes the change in its buffer instead.
         const opened = runWithInstance(target, () => lspActOpenTab(file.path));
         if (opened) return runWithInstance(target, () => lspActApplyToTab(opened, file, label, settings));

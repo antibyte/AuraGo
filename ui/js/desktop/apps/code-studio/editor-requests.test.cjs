@@ -36,7 +36,7 @@ function load(answer) {
         const LSP_ACT_INVALID_TEXT = '\\uFFFD';
         const lspActOpenTab = () => null, lspActApplyToTab = () => ({ ok: true, buffer: true });
         const lspActFailure = (label, err) => label + ': ' + err.message, lspActReadOnlyText = () => 'read-only';
-        const searchResultLabel = path => path, canWrite = () => true, tr = (key, text) => text, reloadCleanTabFromDisk = async () => {};
+        const searchResultLabel = path => path, canWrite = () => true, tr = key => key, reloadCleanTabFromDisk = async () => {};
         ${part('document-files.js', '    // Paths are the same in every workspace.', '    /* ---- Reading ---- */')}
         ${part('lsp-actions.js', '    async function lspActApplyFiles(', '    // Open files change in their buffer and stay unsaved.')}
         const isVirtualTab = () => false, scheduleGitRefresh = () => sent.push('git ' + state.windowId);
@@ -66,6 +66,7 @@ test('nothing is written after the window has changed its workspace', async () =
     const report = await run(['one', 'two', 'three']);
     assert.deepEqual(sent, ['read one a:local', 'write one a:local', 'read two a:local']);
     assert.deepEqual([...report.written], ['one']);
+    assert.deepEqual([...report.failures], ['two: codeStudio.workspaceChanged', 'three: codeStudio.workspaceChanged']);
 });
 
 test('nothing is written after the window has closed', async () => {
