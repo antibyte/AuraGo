@@ -51,16 +51,28 @@ type Version struct {
 	Source    Source    `json:"source"`
 	Label     string    `json:"label"`
 	CreatedAt time.Time `json:"created_at"`
+	// Kept: the store promises this version, see NewVersion.Keep.
+	Kept bool `json:"-"`
 }
 
 // NewVersion is what Record stores.
 type NewVersion struct {
 	Workspace string
 	Path      string // virtual path below /workspace
+	RealPath  string // without links in the folders above, if known; it may not name a secret either
 	Content   []byte
 	Source    Source
 	Label     string
+	// Keep asks for a promise, for content that is about to go: whatever is saved, deleted
+	// or pruned, the version stays for the age limit from now on. Only a clean-up that the
+	// user orders and a new name of the file that sounds like a secret end it earlier. The
+	// store refuses when it holds too many promises: Version.Kept of the answer is false
+	// then, and the content becomes an ordinary version.
+	Keep bool
 }
+
+// promised is the SQL condition "this version must stay". Its argument is the age limit.
+const promised = `(kept = 1 AND created_at >= ?)`
 
 // Skipped returns why a file with this path and content gets no version.
 func (s *Store) Skipped(path string, content []byte) Skip {
@@ -77,24 +89,28 @@ func (s *Store) Skipped(path string, content []byte) Skip {
 	return ""
 }
 
-const versionColumns = `id, path, sha, size, source, label, created_at`
+const versionColumns = `id, path, sha, size, source, label, created_at, kept`
 
 func scanVersion(row interface{ Scan(...any) error }) (Version, error) {
 	var v Version
 	var created int64
-	err := row.Scan(&v.ID, &v.Path, &v.SHA, &v.Size, &v.Source, &v.Label, &created)
+	err := row.Scan(&v.ID, &v.Path, &v.SHA, &v.Size, &v.Source, &v.Label, &created, &v.Kept)
 	v.CreatedAt = fromMillis(created)
 	return v, err
 }
 
 // Record stores a new state of a file. It returns the version that stands for the content
-// now, which is an older one if nothing changed, or the reason why the file gets none. The
-// version survives a crash of the program at once, and a power failure after Sync.
+// now, which is the newest one if nothing changed, or the reason why the file gets none.
+// The version survives a crash of the program at once, and a power failure after Sync.
 func (s *Store) Record(ctx context.Context, v NewVersion) (Version, Skip, error) {
 	if v.Workspace == "" || v.Path == "" || !v.Source.valid() {
 		return Version{}, "", errors.New("code history version needs a workspace, a path and a known source")
 	}
-	if skip := s.Skipped(v.Path, v.Content); skip != "" {
+	skip := s.Skipped(v.Path, v.Content)
+	if IsSensitivePath(v.RealPath) {
+		skip = SkipSecret
+	}
+	if skip != "" {
 		return Version{}, skip, s.noteSkipped(ctx, v.Workspace, v.Path, skip)
 	}
 	sha := SHA256(v.Content)
@@ -105,10 +121,12 @@ func (s *Store) Record(ctx context.Context, v NewVersion) (Version, Skip, error)
 	release := sync.OnceFunc(blob.release)
 	defer release()
 	// Saving an unchanged file is common: find out before anything is compressed or written.
-	if same, err := s.unchanged(ctx, s.db, v, sha); err != nil {
-		return Version{}, "", err
-	} else if same.ID != "" {
-		return same, "", s.markKept(ctx, s.db, v.Workspace, v.Path)
+	if !v.Keep {
+		if same, err := s.unchanged(ctx, s.db, v, sha); err != nil {
+			return Version{}, "", err
+		} else if same.ID != "" {
+			return same, "", s.markKept(ctx, s.db, v.Workspace, v.Path)
+		}
 	}
 	stored, err := s.writeBlob(ctx, blob, v.Content)
 	if err != nil {
@@ -142,18 +160,25 @@ type queryer interface {
 	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
 }
 
-// unchanged returns the version that already holds the content: the newest one, or any
-// one for a baseline, which only has to be recoverable.
+// unchanged returns the newest version if it holds the content. An older one does not do:
+// what came after it could still be merged away, although it was on the disk as well.
 func (s *Store) unchanged(ctx context.Context, q queryer, v NewVersion, sha string) (Version, error) {
-	query := `SELECT ` + versionColumns + ` FROM (SELECT * FROM versions WHERE ws = ? AND path = ? ORDER BY seq DESC LIMIT 1) WHERE sha = ?`
-	if v.Source == SourceBaseline {
-		query = `SELECT ` + versionColumns + ` FROM versions WHERE ws = ? AND path = ? AND sha = ? ORDER BY seq DESC LIMIT 1`
-	}
-	found, err := scanVersion(q.QueryRowContext(ctx, query, v.Workspace, v.Path, sha))
+	found, err := scanVersion(q.QueryRowContext(ctx, `SELECT `+versionColumns+` FROM
+		(SELECT * FROM versions WHERE ws = ? AND path = ? ORDER BY seq DESC LIMIT 1) WHERE sha = ?`, v.Workspace, v.Path, sha))
 	if errors.Is(err, sql.ErrNoRows) {
 		return Version{}, nil
 	}
 	return found, err
+}
+
+// mayPromise reports whether the promises of the workspace, with this content among them,
+// stay below their limit. Without one they would take the whole space of the workspace,
+// and every ordinary version would go at once.
+func (s *Store) mayPromise(ctx context.Context, tx *sql.Tx, ws, sha string, cutoff int64) (bool, error) {
+	var used int64
+	err := tx.QueryRowContext(ctx, `SELECT SUM(stored) FROM blobs WHERE sha = ? OR sha IN
+		(SELECT sha FROM versions WHERE ws = ? AND `+promised+`)`, sha, ws, cutoff).Scan(&used)
+	return used <= s.limits.KeptBytes, err
 }
 
 func (s *Store) markAlive(ctx context.Context, q queryer, ws, path string) error {
@@ -172,6 +197,14 @@ func (s *Store) markKept(ctx context.Context, q queryer, ws, path string) error 
 
 func (s *Store) insertVersion(ctx context.Context, tx *sql.Tx, v NewVersion, sha string) (Version, []string, error) {
 	now := s.now()
+	cutoff := millis(now.Add(-s.limits.VersionAge))
+	keep := false
+	if v.Keep {
+		var err error
+		if keep, err = s.mayPromise(ctx, tx, v.Workspace, sha, cutoff); err != nil {
+			return Version{}, nil, err
+		}
+	}
 	var freed []string
 	mergeFrom := millis(now)
 	if v.Source == SourceSave {
@@ -201,18 +234,22 @@ func (s *Store) insertVersion(ctx context.Context, tx *sql.Tx, v NewVersion, sha
 	if err := s.markKept(ctx, tx, v.Workspace, v.Path); err != nil {
 		return Version{}, nil, err
 	}
-	if same.ID != "" {
-		return same, freed, nil
+	if same.ID != "" && (!keep || same.Kept) {
+		if same.Kept = keep; keep { // a conflict that comes again does not fill the list
+			same.CreatedAt = fromMillis(millis(now))
+			_, err = tx.ExecContext(ctx, `UPDATE versions SET created_at = ? WHERE id = ?`, millis(now), same.ID)
+		}
+		return same, freed, err
 	}
 	recorded := Version{ID: newID(), Path: v.Path, SHA: sha, Size: int64(len(v.Content)), Source: v.Source, Label: v.Label,
-		CreatedAt: fromMillis(millis(now))}
-	if _, err := tx.ExecContext(ctx, `INSERT INTO versions (id, ws, path, sha, size, source, label, created_at, merge_from)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, recorded.ID, v.Workspace, v.Path, sha, recorded.Size, v.Source, v.Label, millis(now), mergeFrom); err != nil {
+		CreatedAt: fromMillis(millis(now)), Kept: keep}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO versions (id, ws, path, sha, size, source, label, created_at, merge_from, kept)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, recorded.ID, v.Workspace, v.Path, sha, recorded.Size, v.Source, v.Label, millis(now), mergeFrom, keep); err != nil {
 		return Version{}, nil, err
 	}
-	dropped, err := scanStrings(tx.QueryContext(ctx, `DELETE FROM versions WHERE ws = ? AND path = ? AND seq <=
+	dropped, err := scanStrings(tx.QueryContext(ctx, `DELETE FROM versions WHERE ws = ? AND path = ? AND NOT `+promised+` AND seq <=
 		(SELECT seq FROM versions WHERE ws = ? AND path = ? ORDER BY seq DESC LIMIT 1 OFFSET ?) RETURNING sha`,
-		v.Workspace, v.Path, v.Workspace, v.Path, s.limits.VersionsPerFile))
+		v.Workspace, v.Path, cutoff, v.Workspace, v.Path, s.limits.VersionsPerFile))
 	return recorded, append(freed, dropped...), err
 }
 

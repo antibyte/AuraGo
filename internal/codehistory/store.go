@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	schemaVersion = 4
+	schemaVersion = 5
 	historyDBName = "history.db"
 	blobDirName   = "blobs"
 	// inlineBytes is the largest compressed content that is kept in the database. Its log
@@ -51,6 +51,7 @@ type Limits struct {
 	VersionsPerFile int           // oldest first
 	VersionAge      time.Duration // the newest version of an existing file stays
 	WorkspaceBytes  int64         // disk space of all versions of one workspace
+	KeptBytes       int64         // the part of it that promises may take, see NewVersion.Keep
 	MergeWindow     time.Duration // saves within this time become one version
 
 	CheckpointFiles         int           // files whose content a checkpoint keeps
@@ -68,6 +69,7 @@ func DefaultLimits() Limits {
 		VersionsPerFile: 100,
 		VersionAge:      30 * 24 * time.Hour,
 		WorkspaceBytes:  256 << 20,
+		KeptBytes:       128 << 20,
 		MergeWindow:     time.Minute,
 
 		CheckpointFiles:         500,
@@ -123,7 +125,8 @@ CREATE TABLE IF NOT EXISTS versions (
 	label TEXT NOT NULL DEFAULT '',
 	created_at INTEGER NOT NULL,
 	merge_from INTEGER NOT NULL,
-	deleted INTEGER NOT NULL DEFAULT 0
+	deleted INTEGER NOT NULL DEFAULT 0,
+	kept INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS versions_path ON versions(ws, path, seq);
 CREATE INDEX IF NOT EXISTS versions_sha ON versions(sha);
@@ -260,6 +263,14 @@ func (s *Store) initSchema() error {
 		if err := dbutil.MigrateAddColumnChecked(s.db, "checkpoint_files", column, definition, s.logger); err != nil {
 			return fmt.Errorf("extend code history tables: %w", err)
 		}
+	}
+	if version > 0 && version < 5 {
+		if err := dbutil.MigrateAddColumnChecked(s.db, "versions", "kept", "INTEGER NOT NULL DEFAULT 0", s.logger); err != nil {
+			return fmt.Errorf("extend code history tables: %w", err)
+		}
+	}
+	if _, err := s.db.Exec(`CREATE INDEX IF NOT EXISTS versions_kept ON versions(ws, created_at) WHERE kept = 1`); err != nil {
+		return fmt.Errorf("extend code history tables: %w", err)
 	}
 	if version < schemaVersion {
 		if err := dbutil.SetUserVersion(s.db, schemaVersion); err != nil {

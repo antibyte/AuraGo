@@ -880,6 +880,21 @@ Server-owned HTTP and cross-component integration contracts.
   contents. They are null for a file that is binary, sensitive or over 1 MiB, and for the
   rest of a turn after one second. Verify `TestSealCountsLines*` and
   `TestCountingLinesHasALimit`.
+- "Kept" is a promise (`code_studio_keep.go`, `secureCodeStudioFile`): the content can be
+  read back for the whole time of the history, whatever is saved, deleted or cleaned up
+  afterwards. Record content that is about to go with `NewVersion.Keep`, and call it kept
+  only when its job ended without an error and `Version.Kept` is set. Such a version is a row of
+  its own that no save merges and no limit removes; only the user's clean-up, a removed
+  workspace and a new name that sounds like a secret do. One workspace may hold 128 MiB of
+  them. What is not kept has a reason (`codeStudioLoss*`), and an old version ages from the
+  moment something replaced it. Verify `TestPromisedVersionsStay`,
+  `TestReplacedVersionAgesFromItsReplacement` and `TestCodeStudio*Promise*`.
+- Before something is replaced or removed, ask `Look` (`code_studio_look.go`) what stands
+  there, never `Read`: it does not follow a link, in the container, over SSH and on the
+  host. What a link leads to is another file that stays. `Look` also returns the name
+  without linked folders, because both names are checked for secrets. Verify
+  `TestCodeStudioLinksAreNotKept`, `TestCodeStudioSecretsBehindALinkedFolder` and
+  `TestCodeStudio*SaysWhyNothingIsKept`.
 - A damaged `history.db` moves together with `blobs/` into `history.db.corrupt-*`, and the
   history starts empty (`dbutil.WithOwnedRecovery`). Nothing deletes that folder: it can
   hold the only copy of somebody's work. Verify

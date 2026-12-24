@@ -83,6 +83,8 @@ type codeStudioHistoryAnswer struct {
 	Sha        string
 	CurrentSHA string `json:"current_sha"`
 	Kept       any    // false or true after a conflict, a list after a delete
+	Reason     string // why a conflict keeps nothing
+	Error      string
 	Enabled    bool
 	Skipped    string
 	Source     string
@@ -241,7 +243,7 @@ func TestCodeStudioHistoryRoutes(t *testing.T) {
 	if b.onDisk("/home/dev/one/lib/a.go") != "missing" {
 		t.Fatal("the file was not deleted")
 	}
-	b.history("/workspace/lib/a.go", "save")
+	b.history("/workspace/lib/a.go", "baseline", "save") // what the delete promises has a version of its own
 	restore(http.StatusOK, b.one, kept.ID, "")
 	if got := b.onDisk("/home/dev/one/lib/a.go"); got != "a" {
 		t.Fatalf("the deleted file came back as %q", got)

@@ -43,8 +43,10 @@ func (s *Store) Prune(ctx context.Context) error {
 		}
 	}
 	cutoff := millis(s.now().Add(-s.limits.VersionAge))
-	_, err := s.db.ExecContext(ctx, `DELETE FROM versions WHERE created_at < ? AND (deleted = 1 OR seq <
-		(SELECT MAX(seq) FROM versions AS newest WHERE newest.ws = versions.ws AND newest.path = versions.path))`, cutoff)
+	// A version that was the current one until a moment ago is not an old one: it goes when the
+	// one after it is too old as well.
+	_, err := s.db.ExecContext(ctx, `DELETE FROM versions WHERE created_at < ? AND (deleted = 1 OR EXISTS (SELECT 1 FROM versions AS later
+		WHERE later.ws = versions.ws AND later.path = versions.path AND later.seq > versions.seq AND later.created_at < ?))`, cutoff, cutoff)
 	step("remove old versions", err)
 	_, err = s.db.ExecContext(ctx, `DELETE FROM skipped WHERE at < ?`, cutoff)
 	step("remove old notes", err)
@@ -92,12 +94,12 @@ func (s *Store) addUsage(ws string, stored int64) (check bool) {
 // capWorkspace measures the workspace and, if it is over its cap, removes the oldest
 // versions until a tenth of the cap is free again, so that a full workspace is not
 // measured on every save. The newest version of each existing file goes last, and only
-// if these alone are over the cap.
+// if these alone are over the cap. Promised versions stay; they have a limit of their own.
 func (s *Store) capWorkspace(ctx context.Context, ws string) error {
 	type row struct {
 		seq, stored int64
 		sha         string
-		last        bool
+		last, stays bool
 	}
 	s.mu.Lock()
 	counted := s.usage[ws]
@@ -106,8 +108,8 @@ func (s *Store) capWorkspace(ctx context.Context, ws string) error {
 	var freed []string
 	err := s.tx(ctx, func(tx *sql.Tx) error {
 		rows, err := tx.QueryContext(ctx, `SELECT v.seq, v.sha, b.stored, v.deleted = 0 AND v.seq =
-			(SELECT MAX(seq) FROM versions AS newest WHERE newest.ws = v.ws AND newest.path = v.path)
-			FROM versions AS v JOIN blobs AS b ON b.sha = v.sha WHERE v.ws = ? ORDER BY v.seq`, ws)
+			(SELECT MAX(seq) FROM versions AS newest WHERE newest.ws = v.ws AND newest.path = v.path), `+promised+`
+			FROM versions AS v JOIN blobs AS b ON b.sha = v.sha WHERE v.ws = ? ORDER BY v.seq`, millis(s.now().Add(-s.limits.VersionAge)), ws)
 		if err != nil {
 			return err
 		}
@@ -116,7 +118,7 @@ func (s *Store) capWorkspace(ctx context.Context, ws string) error {
 		uses := map[string]int{}
 		for rows.Next() {
 			var r row
-			if err := rows.Scan(&r.seq, &r.sha, &r.stored, &r.last); err != nil {
+			if err := rows.Scan(&r.seq, &r.sha, &r.stored, &r.last, &r.stays); err != nil {
 				return err
 			}
 			if uses[r.sha]++; uses[r.sha] == 1 {
@@ -145,7 +147,7 @@ func (s *Store) capWorkspace(ctx context.Context, ws string) error {
 				if used <= target {
 					break
 				}
-				if r.last != last {
+				if r.stays || r.last != last {
 					continue
 				}
 				if _, err := remove.ExecContext(ctx, r.seq); err != nil {

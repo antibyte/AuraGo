@@ -3,7 +3,6 @@ package server
 import (
 	"bytes"
 	"context"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -196,21 +195,19 @@ type unreadableBackend struct {
 	err error
 }
 
-func (b unreadableBackend) Read(context.Context, string, int64) ([]byte, error) { return nil, b.err }
+func (b unreadableBackend) Look(context.Context, string, int64) (codeStudioStanding, error) {
+	return codeStudioStanding{}, b.err
+}
 
 func TestCodeStudioHistoryReportsContentItCannotRead(t *testing.T) {
 	s := testCodeStudioServerWithFakeCodeContainer(t, 1)
 	var log bytes.Buffer
 	s.Logger = slog.New(slog.NewTextHandler(&log, nil))
 	for err, reported := range map[error]bool{
-		codeStudioBadRequest("a.go: no such file or directory"):                                     false,
-		errors.New("[Errno 20] Not a directory: 'a.go'"):                                            false,
-		errors.New("not a regular file"):                                                            false,
-		errors.New("symlink escapes workspace"):                                                     false,
+		errCodeStudioSpecialFile: false,
 		codeStudioProbeRejection{message: "path is outside the workspace"}:                          false,
-		errors.New("file exceeds size limit"):                                                       false,
-		errors.New("[Errno 13] Permission denied: 'a.go'"):                                          true,
-		fmt.Errorf("read code studio file: %w", context.DeadlineExceeded):                           true,
+		codeStudioBadRequest("[Errno 13] Permission denied: 'a.go'"):                                true,
+		fmt.Errorf("look at code studio file: %w", context.DeadlineExceeded):                        true,
 		&codeStudioRemoteError{Code: "ssh_connection_lost", Message: "lost", Err: io.ErrClosedPipe}: true,
 	} {
 		log.Reset()
@@ -239,9 +236,10 @@ func (d *containerFile) Exec(_ context.Context, _ string, cmd []string, _ time.D
 		if cmd[9] != codehistory.SHA256([]byte(d.content)) {
 			return codeStudioExecResult{ExitCode: codeStudioFileMoved}, nil
 		}
-	case cmd[4] == "read":
+	case cmd[4] == "look":
 		d.reads++
-		result := codeStudioExecResult{Output: base64.StdEncoding.EncodeToString([]byte(d.content))}
+		found, _ := json.Marshal(map[string]any{"type": "file", "mode": 0o644, "size": len(d.content), "content": []byte(d.content)})
+		result := codeStudioExecResult{Output: string(found)}
 		if d.between != "" {
 			d.content, d.between = d.between, ""
 		}

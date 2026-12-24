@@ -110,7 +110,7 @@ func TestContentsInFiles(t *testing.T) {
 	defer func() { testInline = inlineBytes }()
 	for name, test := range map[string]func(*testing.T){
 		"merge": TestRecordDedupesAndMergesSaves, "version limits": TestVersionLimits, "size": TestWorkspaceSizeHoldsUnderAFlood,
-		"rename": TestRenameMovesTheHistory, "concurrent": TestConcurrentSavesNeverLoseSharedContent, "loose": TestPutBlobKeepsContentForItsCaller,
+		"promises": TestPromisedVersionsStay, "rename": TestRenameMovesTheHistory, "concurrent": TestConcurrentSavesNeverLoseSharedContent, "loose": TestPutBlobKeepsContentForItsCaller,
 		"private": TestStoreFilesArePrivate, "seal": TestCheckpointFirstWriteWinsAndSeal, "shared": TestCheckpointAndVersionShareContent,
 		"checkpoint limits": TestCheckpointLimits, "forget": TestCheckpointForgetsAFile, "results": TestCheckpointResultsDuringTheTurn,
 	} {
@@ -195,9 +195,161 @@ func TestRecordDedupesAndMergesSaves(t *testing.T) {
 	// Undoing a change within the window leaves no pair of equal versions.
 	record(t, s, path, "agent", SourceSave)
 	wantContents(t, s, path, "agent", "four", "three", "old")
-	// A baseline only has to be recoverable: any version with its content is enough.
+	// Content that came back on the disk gets a version, although an older one holds it. So the
+	// next save cannot take the place of the state in between.
+	record(t, s, path, "mine", SourceSave)
 	record(t, s, path, "old", SourceBaseline)
-	wantContents(t, s, path, "agent", "four", "three", "old")
+	record(t, s, path, "new", SourceSave)
+	wantContents(t, s, path, "new", "old", "mine", "agent", "four", "three", "old")
+}
+
+// Content that is about to go is promised for the full age limit.
+func TestPromisedVersionsStay(t *testing.T) {
+	const path = "/workspace/a.go"
+	ctx := context.Background()
+	keep := func(t *testing.T, s *Store, path, content string) Version {
+		t.Helper()
+		v, skip, err := s.Record(ctx, NewVersion{Workspace: testWS, Path: path, Content: []byte(content), Source: SourceBaseline, Keep: true})
+		if err != nil || skip != "" {
+			t.Fatalf("keep %s: skip %q, %v", path, skip, err)
+		}
+		return v
+	}
+	prune := func(t *testing.T, s *Store) {
+		t.Helper()
+		if err := s.Prune(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	stays := func(t *testing.T, s *Store, v Version, content string) {
+		t.Helper()
+		if _, got, err := s.Get(ctx, testWS, v.ID); err != nil || string(got) != content || !v.Kept {
+			t.Fatalf("promised %v, content %.20q, %v", v.Kept, got, err)
+		}
+	}
+
+	t.Run("after a save", func(t *testing.T) {
+		s, clock := openTestStore(t, t.TempDir())
+		saved := record(t, s, path, "one", SourceSave)
+		kept := keep(t, s, path, "one")
+		if kept.ID == saved.ID || blobFiles(t, s) != 1 {
+			t.Fatalf("the save itself was promised, or its content was stored twice (%d)", blobFiles(t, s))
+		}
+		clock.advance(time.Second)
+		again := keep(t, s, path, "one")
+		if again.ID != kept.ID || !again.CreatedAt.Equal(kept.CreatedAt.Add(time.Second)) {
+			t.Fatalf("the same conflict again: %+v after %+v", again, kept)
+		}
+		wantContents(t, s, path, "one", "one")
+		record(t, s, path, "two", SourceSave)
+		record(t, s, path, "three", SourceSave)
+		wantContents(t, s, path, "three", "one", "one")
+		stays(t, s, kept, "one")
+	})
+	t.Run("for the whole age", func(t *testing.T) {
+		s, clock := openTestStore(t, t.TempDir())
+		record(t, s, path, "one", SourceSave)
+		clock.advance(31 * 24 * time.Hour)
+		kept := keep(t, s, path, "one")
+		if err := s.MarkDeleted(ctx, testWS, path); err != nil {
+			t.Fatal(err)
+		}
+		prune(t, s)
+		clock.advance(30 * 24 * time.Hour)
+		prune(t, s)
+		stays(t, s, kept, "one")
+		clock.advance(time.Minute)
+		prune(t, s)
+		wantContents(t, s, path)
+	})
+	t.Run("beyond the versions of a file", func(t *testing.T) {
+		s, clock := openTestStore(t, t.TempDir())
+		s.limits.VersionsPerFile = 3
+		kept := keep(t, s, path, "kept")
+		for i := range 9 {
+			record(t, s, path, fmt.Sprint("agent ", i), SourceAgent)
+		}
+		wantContents(t, s, path, "agent 8", "agent 7", "agent 6", "kept")
+		stays(t, s, kept, "kept")
+		clock.advance(31 * 24 * time.Hour)
+		record(t, s, path, "last", SourceAgent)
+		wantContents(t, s, path, "last", "agent 8", "agent 7")
+	})
+	t.Run("in a full workspace", func(t *testing.T) {
+		s, _ := openTestStore(t, t.TempDir())
+		s.limits.WorkspaceBytes, s.limits.KeptBytes = 140<<10, 70<<10
+		size := func(seed int) string { return noise(16<<10, uint64(seed)) }
+		promises := []Version{}
+		for i := range 4 {
+			promises = append(promises, keep(t, s, fmt.Sprintf("/workspace/kept%d.txt", i), size(i)))
+		}
+		refused := keep(t, s, "/workspace/kept4.txt", size(4))
+		if refused.Kept {
+			t.Fatal("a fifth promise is over the limit")
+		}
+		if _, got, err := s.Get(ctx, testWS, refused.ID); err != nil || string(got) != size(4) {
+			t.Fatalf("what cannot be promised is not even recorded: %v", err)
+		}
+		if err := s.MarkDeleted(ctx, testWS, "/workspace"); err != nil {
+			t.Fatal(err)
+		}
+		for i := range 40 {
+			record(t, s, fmt.Sprintf("/workspace/f%02d.txt", i%10), size(100+i), SourceAgent)
+		}
+		var used int64
+		if err := s.db.QueryRow(`SELECT SUM(stored) FROM blobs`).Scan(&used); err != nil || used > s.limits.WorkspaceBytes {
+			t.Fatalf("%d bytes on the disk, %v", used, err)
+		}
+		prune(t, s)
+		for i, v := range promises {
+			stays(t, s, v, size(i))
+		}
+		if _, _, err := s.Get(ctx, testWS, refused.ID); !errors.Is(err, ErrNotFound) {
+			t.Fatalf("the flood left the ordinary version alone: %v", err)
+		}
+		// The same content does not count twice.
+		if v := keep(t, s, "/workspace/copy.txt", size(3)); !v.Kept {
+			t.Fatal("a promise for content that is promised already was refused")
+		}
+	})
+}
+
+// The text before today's change of an old file stays as long as any other version.
+func TestReplacedVersionAgesFromItsReplacement(t *testing.T) {
+	s, clock := openTestStore(t, t.TempDir())
+	const path = "/workspace/a.go"
+	record(t, s, path, "one", SourceSave)
+	clock.advance(31 * 24 * time.Hour)
+	record(t, s, path, "one", SourceBaseline)
+	record(t, s, path, "two", SourceSave)
+	for _, want := range [][]string{{"two", "one"}, {"two"}} {
+		if err := s.Prune(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		wantContents(t, s, path, want...)
+		clock.advance(31 * 24 * time.Hour)
+	}
+}
+
+// A database from before the promises opens, and can hold one.
+func TestOpenAddsPromisesToAnOlderDatabase(t *testing.T) {
+	dir := t.TempDir()
+	s, _ := openTestStore(t, dir)
+	record(t, s, "/workspace/a.go", "one", SourceSave)
+	for _, stmt := range []string{`DROP INDEX versions_kept`, `ALTER TABLE versions DROP COLUMN kept`, `PRAGMA user_version = 4`} {
+		if _, err := s.db.Exec(stmt); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	s, _ = openTestStore(t, dir)
+	v, _, err := s.Record(context.Background(), NewVersion{Workspace: testWS, Path: "/workspace/a.go", Content: []byte("one"), Source: SourceBaseline, Keep: true})
+	if err != nil || !v.Kept {
+		t.Fatalf("%+v, %v", v, err)
+	}
+	wantContents(t, s, "/workspace/a.go", "one", "one")
 }
 
 func TestRecordSkipsSecretsLargeAndBinaryFiles(t *testing.T) {

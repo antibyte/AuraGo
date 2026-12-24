@@ -7,6 +7,14 @@ func codeStudioPathCommand(operation, path string, args ...string) []string {
 	return append([]string{"python3", "-c", codeStudioPathScript, codeStudioWorkspaceRoot, operation, path}, args...)
 }
 
+// The kinds of things at a path, as the path script and the answers name them.
+const (
+	codeStudioThingFile    = "file"
+	codeStudioThingFolder  = "folder"
+	codeStudioThingLink    = "link"
+	codeStudioThingSpecial = "special" // a pipe, a socket or a device
+)
+
 const codeStudioPathScript = `import base64, errno, fnmatch, json, os, stat, subprocess, sys
 root, operation, target = sys.argv[1:4]
 directory_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
@@ -54,6 +62,41 @@ def remove(parent, name):
         os.rmdir(name, dir_fd=parent)
     finally:
         os.close(fd)
+
+def kind(info):
+    if stat.S_ISREG(info.st_mode):
+        return 'file'
+    if stat.S_ISDIR(info.st_mode):
+        return 'folder'
+    return 'link' if stat.S_ISLNK(info.st_mode) else 'special'
+
+def look(names, maximum):
+    # What stands there, without following a link, and the content of a file up to the maximum.
+    try:
+        parent = directory(names[:-1])
+    except (FileNotFoundError, NotADirectoryError):
+        return {}
+    try:
+        info = os.stat(names[-1], dir_fd=parent, follow_symlinks=False) if names else os.fstat(parent)
+        found = {'type': kind(info), 'mode': stat.S_IMODE(info.st_mode), 'size': info.st_size}
+        content = None
+        if found['type'] == 'link':
+            content = os.fsencode(os.readlink(names[-1], dir_fd=parent))
+        elif found['type'] == 'file':
+            found['modified'] = info.st_mtime_ns
+            if info.st_size <= maximum:
+                with os.fdopen(os.open(names[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent), 'rb') as source:
+                    content = source.read(maximum + 1)
+                if len(content) > maximum:
+                    raise ValueError('the file grew while it was read')
+        if content is not None:
+            found['size'] = len(content)
+            found['content'] = base64.b64encode(content).decode()
+        return found
+    except FileNotFoundError:
+        return {}
+    finally:
+        os.close(parent)
 
 def open_file(path):
     pending, resolved, hops = parts(path), [], 0
@@ -172,6 +215,8 @@ try:
                 if len(content) > maximum:
                     raise ValueError('file exceeds size limit')
                 sys.stdout.buffer.write(base64.b64encode(content))
+    elif operation == 'look':
+        print(json.dumps(look(names, int(sys.argv[4]))))
     elif operation in ('move', 'delete'):
         if not names:
             raise ValueError('cannot change workspace root')

@@ -381,35 +381,22 @@ func (b codeStudioDesktopFiles) Write(ctx context.Context, vpath string, content
 	})
 }
 
-func (b codeStudioDesktopFiles) Replace(ctx context.Context, vpath string, content []byte, max int64, approve func(current []byte) error) error {
+func (b codeStudioDesktopFiles) Replace(ctx context.Context, vpath string, content []byte, max int64, approve func(current codeStudioStanding) error) error {
 	path := codeStudioRelativePath(vpath)
 	return b.svc.WithWorkspace(ctx, func(root *os.Root) error {
-		disk := codeStudioRootDisk{root}
-		info, err := disk.Lstat(path)
+		state, err := lookAtCodeStudioFile(codeStudioRootDisk{root}, path, max)
 		if err != nil {
-			return codeStudioUnreadableError{codeStudioDiskError(err)}
+			return codeStudioUnreadableError{err}
 		}
-		if !info.Mode().IsRegular() {
-			return codeStudioBadRequest("target must be a regular file, not a symlink or directory")
-		}
-		current, err := disk.Read(path, max)
-		if err != nil {
-			return codeStudioUnreadableError{codeStudioDiskError(err)}
+		current := codeStudioStanding{state, vpath}
+		if err := current.replaceable(); err != nil {
+			return err
 		}
 		if err := approve(current); err != nil {
 			return err
 		}
-		return desktop.WriteRootFile(ctx, root, path, content, info.Mode(), true)
+		return desktop.WriteRootFile(ctx, root, path, content, current.Mode, true)
 	})
-}
-
-// codeStudioDiskError words a missing file like the other backends, see
-// codeStudioFileMissing.
-func codeStudioDiskError(err error) error {
-	if codeStudioNothingThere(err) {
-		return codeStudioBadRequest("no such file or directory")
-	}
-	return err
 }
 
 func codeStudioRelativePath(vpath string) string {

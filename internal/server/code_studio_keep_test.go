@@ -390,15 +390,11 @@ func TestCodeStudioDeleteKeepsContents(t *testing.T) {
 			b.undoAll(answer, single)
 			b.expect(remove("/workspace/empty"), map[string]string{})
 
-			// Neither the delete nor what it keeps leaves the workspace through a link. The
-			// SFTP server of this test does not resolve links as OpenSSH does, so only the
-			// command is asked there.
-			if !overSSH {
-				if rec := b.send(b.one, http.MethodDelete, "file?path=/workspace/out/private.txt", nil); rec.Code < 400 {
-					t.Fatalf("delete through a link = %d %s", rec.Code, rec.Body)
-				}
-				b.history("/workspace/out/private.txt")
+			// Neither the delete nor what it keeps leaves the workspace through a link.
+			if rec := b.send(b.one, http.MethodDelete, "file?path=/workspace/out/private.txt", nil); rec.Code < 400 {
+				t.Fatalf("delete through a link = %d %s", rec.Code, rec.Body)
 			}
+			b.history("/workspace/out/private.txt")
 			request := httptest.NewRequest(http.MethodGet, "/api/code-studio/file", nil)
 			request.Header.Set(codeStudioWorkspaceHeader, b.one)
 			backend, err := b.handlers.backendFor(request)

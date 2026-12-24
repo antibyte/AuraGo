@@ -321,7 +321,7 @@ func TestCodeStudioUndoRespectsTheUser(t *testing.T) {
 			t.Errorf("%s: sha %s, want %s", kept.Path, kept.SHA, want)
 		}
 	}
-	if got := b.versions("p/b.txt"); !slices.Equal(got, []codehistory.Source{"checkpoint", "agent", "baseline", "agent", "baseline"}) {
+	if got := b.versions("p/b.txt"); !slices.Equal(got, []codehistory.Source{"checkpoint", "baseline", "agent", "baseline", "agent", "baseline"}) {
 		t.Errorf("history of b.txt = %q", got)
 	}
 }

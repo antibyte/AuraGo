@@ -30,10 +30,10 @@ import (
 // is separate from codeStudioBackend, like codeStudioProcessBackend.
 type codeStudioFileBackend interface {
 	codeStudioBackend
-	// Replace overwrites a file of at most max bytes if approve accepts the content on
+	// Replace overwrites a file of at most max bytes if approve accepts what is on the
 	// disk, which is read as late as possible. A codeStudioUnreadableError says that there
 	// was nothing to approve.
-	Replace(ctx context.Context, vpath string, content []byte, max int64, approve func(current []byte) error) error
+	Replace(ctx context.Context, vpath string, content []byte, max int64, approve func(current codeStudioStanding) error) error
 	// OpenDownload opens a file of any size for reading. The caller closes it.
 	OpenDownload(ctx context.Context, vpath string) (*codeStudioDownload, error)
 }
@@ -54,7 +54,7 @@ func codeStudioFilesOf(b codeStudioBackend) (codeStudioFileBackend, error) {
 // codeStudioFileConflict refuses a save because the file is not what the caller has seen.
 type codeStudioFileConflict struct {
 	CurrentSHA string // empty when there is no file
-	Kept       bool   // overwriting loses nothing: the content is in the history, or there is none
+	Refusal    string // why overwriting loses the content, "" when the history keeps it or there is none
 }
 
 func (e *codeStudioFileConflict) Error() string { return "the file has changed in the meantime" }
@@ -124,32 +124,37 @@ func (h codeStudioHandlers) saveCodeStudioFile(ctx context.Context, b codeStudio
 		return err
 	}
 	expected = strings.ToLower(strings.TrimSpace(expected))
-	approve := func(current []byte) error {
-		found := codehistory.NewVersion{Path: path, Content: current, Source: codehistory.SourceBaseline}
-		if sha := codehistory.SHA256(current); sha != expected {
-			return &codeStudioFileConflict{CurrentSHA: sha, Kept: h.secureCodeStudioFile(ctx, b.Info().ID, found)}
+	approve := func(current codeStudioStanding) error {
+		if current.SHA != expected {
+			return &codeStudioFileConflict{CurrentSHA: current.SHA, Refusal: h.secureCodeStudioFile(ctx, b.Info().ID, current.version(path))}
 		}
-		h.recordCodeStudioFile(ctx, b.Info().ID, found, 0)
+		h.recordCodeStudioFile(ctx, b.Info().ID, current.version(path), 0)
 		return nil
 	}
 	if expected == "" {
-		if err := b.Write(ctx, path, content, true); !errors.Is(err, errCodeStudioExists) {
-			return err
+		if err = b.Write(ctx, path, content, true); errors.Is(err, errCodeStudioExists) {
+			var current codeStudioStanding
+			if current, err = lookAtReplaceable(ctx, b, path, h.maxFileSizeBytes()); err == nil {
+				err = approve(current)
+			}
 		}
-		current, err := b.Read(ctx, path, h.maxFileSizeBytes())
-		if err != nil {
-			return codeStudioUnreadableError{err}
-		}
-		return approve(current)
-	}
-	err = files.Replace(ctx, path, content, h.maxFileSizeBytes(), approve)
-	if errors.Is(err, errCodeStudioFileMoved) {
+	} else if err = files.Replace(ctx, path, content, h.maxFileSizeBytes(), approve); errors.Is(err, errCodeStudioFileMoved) {
 		err = files.Replace(ctx, path, content, h.maxFileSizeBytes(), approve) // finds what came in between
 	}
 	if unreadable := (codeStudioUnreadableError{}); errors.As(err, &unreadable) && codeStudioFileMissing(unreadable) {
-		return &codeStudioFileConflict{Kept: true}
+		return &codeStudioFileConflict{}
 	}
 	return err
+}
+
+// lookAtReplaceable returns the file that a save is about to replace, or why it cannot be
+// compared with what the caller has seen.
+func lookAtReplaceable(ctx context.Context, b codeStudioBackend, path string, max int64) (codeStudioStanding, error) {
+	found, err := b.Look(ctx, path, max)
+	if err != nil {
+		return found, codeStudioUnreadableError{err}
+	}
+	return found, found.replaceable()
 }
 
 // writeSaveError answers a save or an upload that wrote nothing.
@@ -172,10 +177,14 @@ func (h codeStudioHandlers) writeSaveError(w http.ResponseWriter, err error) {
 }
 
 // writeCodeStudioConflict answers with the hash of the file as it is now, so that the page
-// can ask the user and try again.
+// can ask the user and try again, and whether the history keeps its content.
 func writeCodeStudioConflict(w http.ResponseWriter, code string, conflict *codeStudioFileConflict) {
-	writeCodeStudioCoded(w, http.StatusConflict, map[string]any{"error": "The file has changed in the meantime.",
-		"code": code, "current_sha": conflict.CurrentSHA, "kept": conflict.Kept})
+	answer := map[string]any{"error": "The file has changed in the meantime.", "code": code,
+		"current_sha": conflict.CurrentSHA, "kept": conflict.Refusal == ""}
+	if conflict.Refusal != "" {
+		answer["reason"] = conflict.Refusal
+	}
+	writeCodeStudioCoded(w, http.StatusConflict, answer)
 }
 
 func (h codeStudioHandlers) warnCodeStudioFiles(message string, args ...any) {
@@ -187,7 +196,8 @@ func (h codeStudioHandlers) warnCodeStudioFiles(message string, args ...any) {
 func (h codeStudioHandlers) finishCodeStudioSave(w http.ResponseWriter, r *http.Request, b codeStudioBackend, path string, content []byte) {
 	ws := b.Info().ID
 	h.notifyWorkspaceChange(ws, path)
-	h.recordCodeStudioFile(r.Context(), ws, codehistory.NewVersion{Path: path, Content: content, Source: codehistory.SourceSave}, codeStudioHistorySaveWait)
+	h.recordCodeStudioFile(r.Context(), ws, codehistory.NewVersion{Path: path, RealPath: realCodeStudioPath(r.Context(), b, path),
+		Content: content, Source: codehistory.SourceSave}, codeStudioHistorySaveWait)
 	writeJSON(w, map[string]interface{}{"status": "ok", "path": path, "size": len(content), "sha": codehistory.SHA256(content)})
 }
 
@@ -271,15 +281,15 @@ func (h codeStudioHandlers) writeUploadedFile(w http.ResponseWriter, r *http.Req
 
 // Replace reads the file in one exec and writes it in another. The write compares again
 // inside the container, right before the rename.
-func (b *codeStudioLocalBackend) Replace(ctx context.Context, vpath string, content []byte, max int64, approve func(current []byte) error) error {
-	current, err := b.Read(ctx, vpath, max)
+func (b *codeStudioLocalBackend) Replace(ctx context.Context, vpath string, content []byte, max int64, approve func(current codeStudioStanding) error) error {
+	current, err := lookAtReplaceable(ctx, b, vpath, max)
 	if err != nil {
-		return codeStudioUnreadableError{err}
+		return err
 	}
 	if err := approve(current); err != nil {
 		return err
 	}
-	result, err := b.h.writeContainerFile(ctx, b.containerID, vpath, content, false, codehistory.SHA256(current))
+	result, err := b.h.writeContainerFile(ctx, b.containerID, vpath, content, false, current.SHA)
 	switch {
 	case err != nil:
 		return err
@@ -293,7 +303,7 @@ func (b *codeStudioLocalBackend) Replace(ctx context.Context, vpath string, cont
 
 // Replace uploads first and reads the file afterwards, so that only the answer of the
 // server and the rename lie between the approval and the new content.
-func (b *codeStudioSSHBackend) Replace(ctx context.Context, vpath string, content []byte, max int64, approve func(current []byte) error) error {
+func (b *codeStudioSSHBackend) Replace(ctx context.Context, vpath string, content []byte, max int64, approve func(current codeStudioStanding) error) error {
 	target, err := b.remote(vpath)
 	if err != nil {
 		return err
@@ -322,10 +332,10 @@ func (b *codeStudioSSHBackend) Replace(ctx context.Context, vpath string, conten
 		if err != nil {
 			return err
 		}
-		current, err := files.Read(target, vpath, max)
+		current, err := b.look(files, vpath, max)
 		if err != nil {
 			err = codeStudioUnreadableError{err}
-		} else {
+		} else if err = current.replaceable(); err == nil {
 			err = approve(current)
 		}
 		if err != nil {

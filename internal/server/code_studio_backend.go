@@ -33,6 +33,10 @@ type codeStudioBackend interface {
 	// Probe resolves symlinks; Path of the result is the physical virtual path.
 	Probe(ctx context.Context, vpath string) (codeStudioFileProbe, error)
 	Read(ctx context.Context, vpath string, max int64) ([]byte, error)
+	// Look tells what stands at a path without following a link there. A file of more than
+	// max bytes is only measured, every file if max is negative. Nothing there is no error;
+	// a pipe, a socket or a device is errCodeStudioSpecialFile.
+	Look(ctx context.Context, vpath string, max int64) (codeStudioStanding, error)
 	// Write creates parent directories; an existing file with createOnly returns an error matching errCodeStudioExists.
 	Write(ctx context.Context, vpath string, content []byte, createOnly bool) error
 	Move(ctx context.Context, from, to string) error
