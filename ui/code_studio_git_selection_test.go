@@ -29,7 +29,7 @@ func TestCodeStudioGitStagingSourceAndLocales(t *testing.T) {
 		"git-blame.js":      {"cs-blame-gutter", "codeStudio.gitNotCommitted", "csBlame"},
 		"blame-line.js":     {"openGitCommit"},
 		"core.js":           {"function isVirtualTab(tab)"},
-		"api.js":            {"staged_only: !(options && options.addAll)", "action === 'create'", "method: 'POST'", "/api/code-studio/git/branch", "/api/code-studio/git/stage", "/api/code-studio/git/discard"},
+		"api.js":            {"staged_only: !addAll", "action === 'create'", "method: 'POST'", "/api/code-studio/git/branch", "/api/code-studio/git/stage", "/api/code-studio/git/discard"},
 		"editor.js":         {"view.csBlame = blame;", "blame.of(gitBlameExtensions(cm, tab))"},
 	}
 	for name, wanted := range markers {

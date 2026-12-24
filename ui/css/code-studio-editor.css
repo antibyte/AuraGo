@@ -109,7 +109,7 @@
 .cs-completion-sign { width: 14px; }
 .cs-completion-sign[data-kind="keyword"] { color: var(--cs-syn-keyword); }
 .cs-completion-sign:is([data-kind="text"], [data-kind="module"]) { color: var(--cs-muted); }
-.cs-editor-tips .cm-completionLabel { overflow: hidden; text-overflow: ellipsis; }
+.cs-editor-tips .cm-completionLabel { flex: none; max-width: calc(100% - 22px); overflow: hidden; text-overflow: ellipsis; }
 .cs-editor-tips .cm-completionMatchedText { color: var(--cs-accent); text-decoration: none; }
 .cs-editor-tips .cm-completionDetail { flex: 0 1 auto; min-width: 0; margin-left: auto; padding-left: 14px; overflow: hidden; color: var(--cs-muted); font-size: 11.5px; font-style: normal; text-overflow: ellipsis; }
 .cs-editor-tips .cm-tooltip.cm-completionInfo { width: max-content; max-width: 380px; margin: 0 4px; padding: 8px 11px; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--cs-line-2) transparent; }
@@ -301,14 +301,106 @@
 .code-studio .cs-editor .cs-find-part:not(.cm-activeLine) { background: color-mix(in srgb, var(--cs-info) 7%, transparent); }
 
 /* ---- Marks on the scroll bar ----
-   Left third: changes. Whole width: matches. Right third: problems. */
+   Left third: changes. Whole width: matches. Right part: problems and everything else, see scroll-marks.js. */
 .cs-scroll-marks { position: absolute; z-index: 2; top: 0; right: 0; overflow: hidden; pointer-events: none; }
 .cs-scroll-marks[hidden] { display: none; }
 .cs-scroll-marks > i { position: absolute; inset: 0; }
-[data-scroll-marks="find"] { background: color-mix(in srgb, var(--cs-warning) 72%, transparent); }
-[data-scroll-marks="find-current"] { z-index: 1; background: var(--cs-text); }
-[data-scroll-marks="warning"] { left: 60%; background: var(--cs-warning); }
-[data-scroll-marks="error"] { z-index: 1; left: 60%; background: var(--cs-danger); }
+.cs-scroll-marks > [data-mark-place="edge"] { right: 67%; }
+.cs-scroll-marks > [data-mark-place="side"] { left: 60%; }
+[data-mark-place][data-cs-tone="find"] { background: color-mix(in srgb, var(--cs-warning) 72%, transparent); }
+[data-mark-place][data-cs-tone="current"] { background: var(--cs-text); }
+[data-mark-place][data-cs-tone="add"] { background: var(--cs-add); }
+[data-mark-place][data-cs-tone="mod"] { background: var(--cs-mod); }
+[data-mark-place][data-cs-tone="del"] { background: var(--cs-del); }
+[data-mark-place][data-cs-tone="accent"] { background: var(--cs-accent); }
+[data-mark-place][data-cs-tone="success"] { background: var(--cs-success); }
+[data-mark-place][data-cs-tone="info"] { background: var(--cs-info); }
+[data-mark-place][data-cs-tone="warning"] { background: var(--cs-warning); }
+[data-mark-place][data-cs-tone="danger"] { background: var(--cs-danger); }
+
+/* ---- Minimap ----
+   It sticks to the right edge inside the scroller, as the numbers do on the left. A narrow pane needs the room for its code. */
+.code-studio .cs-editor .cm-editor { container: cs-code / inline-size; }
+.cs-minimap {
+    position: sticky;
+    z-index: 200;
+    top: 0;
+    right: 0;
+    flex: none;
+    box-sizing: border-box;
+    width: 84px;
+    height: 100%;
+    overflow: hidden;
+    border-left: 1px solid var(--cs-line);
+    background: var(--cs-isle);
+    cursor: default;
+    touch-action: none;
+    user-select: none;
+    contain: strict;
+}
+.cs-minimap[hidden],
+.cs-minimap > [hidden] { display: none; }
+.cs-minimap > canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+.cs-minimap-text { opacity: 0.62; }
+.cs-minimap-slider { position: absolute; top: 0; right: 0; left: 0; background: var(--cs-selection); }
+.cs-minimap:hover > .cs-minimap-slider { background: var(--cs-selection-strong); }
+.cs-minimap.is-dragging > .cs-minimap-slider { background: var(--cs-selection-strong); }
+@container cs-code (width < 560px) {
+    .cs-minimap { display: none; }
+}
+
+/* ---- Guides of the indentation ---- */
+.code-studio .cs-editor .cs-indent-guides { z-index: 1 !important; pointer-events: none; }
+/* Not --cs-line: that is the black of the window frames in some themes. */
+.cs-indent-guides > svg { position: absolute; fill: color-mix(in srgb, var(--cs-faint) 32%, transparent); shape-rendering: crispEdges; }
+.cs-indent-guides > .is-active { fill: var(--cs-faint); }
+
+/* ---- Brackets inside each other, samples of colours ---- */
+/* The first level keeps the colour of all punctuation. Every colour theme needs three colours that differ as thin signs,
+   ui/code_studio_editor_visuals_test.go measures them. */
+.desktop-body,
+.desktop-body [data-cs-colors] { --cs-bracket-1: var(--cs-syn-function); --cs-bracket-2: var(--cs-syn-keyword); }
+.desktop-body[data-cs-colors="nordlicht"],
+.desktop-body [data-cs-colors="nordlicht"] { --cs-bracket-2: var(--cs-syn-type); }
+.desktop-body[data-cs-colors="papier"],
+.desktop-body [data-cs-colors="papier"] { --cs-bracket-1: #e0ac70; }
+.desktop-body[data-scheme="light"][data-cs-colors="papier"],
+.desktop-body[data-scheme="light"] [data-cs-colors="papier"] { --cs-bracket-1: #8f4a0c; }
+.code-studio .cs-bracket-1 { color: var(--cs-bracket-1); }
+.code-studio .cs-bracket-2 { color: var(--cs-bracket-2); }
+.cs-swatch {
+    position: relative;
+    display: inline-block;
+    box-sizing: border-box;
+    width: 0.8em;
+    height: 0.8em;
+    margin: 0 0.3em 0 0.1em;
+    border: 1px solid var(--cs-muted);
+    border-radius: 2px;
+    background: linear-gradient(var(--cs-swatch), var(--cs-swatch)), repeating-conic-gradient(#999 0 25%, #fff 0 50%) 0 0 / 6px 6px;
+    vertical-align: -0.06em;
+}
+.cs-swatch.is-pickable { cursor: pointer; }
+.cs-swatch.is-pickable:hover { outline: 2px solid var(--cs-focus); }
+.cs-swatch::after { position: absolute; inset: -5px -4px; content: ""; }
+.cs-swatch-input { position: fixed; z-index: 1; width: 1em; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+
+/* ---- Snippets ---- */
+.code-studio .cm-snippetField { border-radius: 2px; background: color-mix(in srgb, var(--cs-accent) 18%, transparent); box-shadow: 0 1px 0 var(--cs-accent); }
+.code-studio .cm-snippetFieldPosition { border-left: 1.4px dotted var(--cs-accent); }
+.cs-snippet-text { margin: 0; color: var(--cs-syn-plain); font: 400 12px/18px var(--cs-code-font); white-space: pre; }
+.cs-editor-tips .cm-tooltip.cm-tooltip-autocomplete > ul > completion-section { display: block; padding: 6px 9px 3px; border: 0; color: var(--cs-muted); font: 600 var(--cs-ui-small)/16px var(--cs-ui-font); opacity: 1; }
+.cs-editor-tips .cm-tooltip.cm-tooltip-autocomplete > ul > li + completion-section { margin-top: 4px; border-top: 1px solid var(--cs-line); }
+
+/* ---- Head lines that stay ---- */
+.cs-sticky { position: sticky; z-index: 201; top: 0; left: 0; flex: none; width: 0; height: 0; }
+.cs-sticky-rows { position: absolute; top: 0; left: 0; overflow: hidden; background: var(--cs-isle); box-shadow: 0 1px 0 var(--cs-line), 0 8px 12px -9px rgb(0 0 0 / 0.6); }
+.cs-sticky-rows[hidden] { display: none; }
+.cs-sticky-row { position: absolute; right: 0; left: 0; overflow: hidden; background: var(--cs-isle); cursor: pointer; }
+.cs-sticky-row:hover { background: var(--cs-raise); }
+.cs-sticky-number { position: absolute; left: 0; color: var(--cs-faint); font-size: 0.923em; font-variant-numeric: tabular-nums; text-align: right; }
+.cs-sticky-code { position: absolute; top: 0; right: 0; height: 100%; overflow: hidden; }
+.cs-sticky-code > .cs-code-line { width: max-content; tab-size: inherit; }
 
 /* ---- Rename, and the list before a change in several files ---- */
 .cs-lsp-rename-box .cs-field { width: 240px; font-family: var(--cs-code-font); }

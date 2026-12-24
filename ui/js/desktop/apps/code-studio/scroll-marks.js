@@ -1,119 +1,100 @@
-    // Small marks on the scroll bar of an editor: where in the file the matches and the problems are. Whoever has something to
-    // show there gives it a name and the places in the text:
-    //
-    //   setScrollMarks(view, 'find', [positions, ascending])      an empty list takes the marks away
-    //
-    // How a name looks is in code-studio-editor.css, [data-scroll-marks="name"]: its colour and its part of the width. The
-    // marks move with the text by themselves.
+    // The marks of an editor on its scroll bar: where in the file the changes, the matches, the problems and the findings are.
+    // Everything that setEditorMarks() got with a tone is drawn, here and in the minimap, at the same place and in the same
+    // colour. Where a source lies is in minimap-model.js (edge, row, side), how that looks here in code-studio-editor.css,
+    // [data-mark-place] and [data-cs-tone].
 
+    const MAP_MODEL = window.CodeStudioMinimapModel;
     const SCROLL_MARK_HEIGHT = 3;
-    const scrollMarkPlugin = { cm: null, plugin: null };
+    // The colour of a tone, for the parts that draw on a canvas.
+    const MARK_COLORS = {
+        find: '--cs-warning', current: '--cs-text', add: '--cs-add', mod: '--cs-mod', del: '--cs-del', accent: '--cs-accent',
+        success: '--cs-success', info: '--cs-info', warning: '--cs-warning', danger: '--cs-danger'
+    };
+    const PROBLEM_TONES = { error: 'danger', warning: 'warning', info: 'info' };
 
-    function scrollMarkExtension(cm) {
-        if (scrollMarkPlugin.cm === cm) return scrollMarkPlugin.plugin;
-        class ScrollMarks {
-            constructor(view) {
-                this.view = view;
-                this.layers = new Map();
-                this.box = document.createElement('div');
-                this.box.className = 'cs-scroll-marks';
-                this.box.setAttribute('aria-hidden', 'true');
-                view.dom.append(this.box);
-                this.measure = { key: this, read: () => this.read(), write: drawn => this.write(drawn) };
-            }
-
-            set(name, places) {
-                const layer = this.layers.get(name);
-                if (!places.length) {
-                    if (!layer) return;
-                    layer.element.remove();
-                    this.layers.delete(name);
-                    return;
-                }
-                if (layer) layer.places = places;
-                else {
-                    const element = document.createElement('i');
-                    element.dataset.scrollMarks = name;
-                    this.box.append(element);
-                    this.layers.set(name, { places, element, drawn: '' });
-                }
-                this.view.requestMeasure(this.measure);
-            }
-
-            update(update) {
-                if (!this.layers.size) return;
-                if (update.docChanged) this.layers.forEach(layer => { layer.places = layer.places.map(place => update.changes.mapPos(place)); });
-                if (update.docChanged || update.geometryChanged || update.heightChanged) this.view.requestMeasure(this.measure);
-            }
-
-            read() {
-                const { scrollDOM } = this.view;
-                const height = scrollDOM.clientHeight;
-                const scale = height / Math.max(1, scrollDOM.scrollHeight);
-                // A text without a scroll bar shows its places itself.
-                const visible = scale < 1;
-                const paths = visible ? Array.from(this.layers, ([name, layer]) => [name, this.path(layer.places, scale)]) : [];
-                return { visible, height, width: Math.max(8, scrollDOM.offsetWidth - scrollDOM.clientWidth), paths };
-            }
-
-            // One rectangle for every row of pixels that has a mark. It jumps from row to row, not from mark to mark, so a letter
-            // that is there fifty thousand times costs as much as the height of the editor.
-            path(places, scale) {
-                const { view } = this;
-                const top = view.documentPadding.top;
-                const last = view.state.doc.length;
-                const rows = [];
-                let index = 0;
-                while (index < places.length) {
-                    const block = view.lineBlockAt(Math.min(places[index], last));
-                    const y = Math.floor((top + block.top + block.height / 2) * scale);
-                    rows.push(Math.max(0, y - 1));
-                    const next = view.lineBlockAtHeight((y + 1) / scale - top);
-                    const from = Math.max(next.from, block.to + 1);
-                    let high = places.length;
-                    for (index += 1; index < high;) {
-                        const middle = (index + high) >> 1;
-                        if (places[middle] < from) index = middle + 1;
-                        else high = middle;
-                    }
-                }
-                return rows.map(row => `M0 ${row}h99v${SCROLL_MARK_HEIGHT}h-99z`).join('');
-            }
-
-            write({ visible, height, width, paths }) {
-                this.box.hidden = !visible;
-                this.box.style.height = height + 'px';
-                this.box.style.width = width + 'px';
-                for (const [name, path] of paths) {
-                    const layer = this.layers.get(name);
-                    if (!layer || layer.drawn === path) continue;
-                    layer.drawn = path;
-                    layer.element.style.clipPath = `path("${path}")`;
-                }
-            }
-
-            destroy() {
-                this.box.remove();
-            }
+    const scrollMarkPlugin = onceForEditor(cm => cm.ViewPlugin.fromClass(class {
+        constructor(view) {
+            this.view = view;
+            this.elements = new Map();
+            this.box = document.createElement('div');
+            this.box.className = 'cs-scroll-marks';
+            this.box.setAttribute('aria-hidden', 'true');
+            view.dom.append(this.box);
+            this.measure = { key: this, read: () => this.read(), write: drawn => this.write(drawn) };
+            view.requestMeasure(this.measure);
         }
-        return Object.assign(scrollMarkPlugin, { cm, plugin: cm.ViewPlugin.fromClass(ScrollMarks) }).plugin;
-    }
 
-    registerEditorExtension('scroll-marks', { create: (_tab, cm) => scrollMarkExtension(cm) });
+        update(update) {
+            const changed = editorMarks(update.state) !== editorMarks(update.startState);
+            if (changed || (this.elements.size && (update.docChanged || update.geometryChanged || update.heightChanged))) this.view.requestMeasure(this.measure);
+        }
 
-    function setScrollMarks(view, name, places) {
-        const marks = view && view.plugin && scrollMarkPlugin.plugin ? view.plugin(scrollMarkPlugin.plugin) : null;
-        if (marks) marks.set(name, places);
-    }
+        read() {
+            const { scrollDOM, state: editorState } = this.view;
+            const height = scrollDOM.clientHeight;
+            const scale = height / Math.max(1, scrollDOM.scrollHeight);
+            const bar = scrollDOM.offsetWidth - scrollDOM.clientWidth;
+            // A text without a scroll bar shows its places itself. A scroll bar without a width of its own lies over the
+            // minimap, which has the same marks.
+            const visible = scale < 1 && (bar > 0 || !minimapWidth(this.view));
+            const layers = visible ? MAP_MODEL.markLayers(editorMarks(editorState)) : [];
+            return { visible, height, width: Math.max(8, bar), paths: layers.map(layer => ({ layer, path: this.path(layer, scale) })) };
+        }
 
-    // The problems of a file on the scroll bars of its editors.
+        path(layer, scale) {
+            const { view } = this;
+            const { doc } = view.state;
+            const top = view.documentPadding.top;
+            const pixelOf = line => {
+                const block = view.lineBlockAt(doc.line(Math.min(line, doc.lines)).from);
+                return Math.floor((top + block.top + block.height / 2) * scale);
+            };
+            const lineAt = pixel => {
+                const block = view.lineBlockAtHeight(pixel / scale - top);
+                return doc.lineAt(block.from).number;
+            };
+            return MAP_MODEL.markPixels(layer, pixelOf, lineAt).map(([from, to]) => `M0 ${Math.max(0, from - 1)}h99v${to - from + SCROLL_MARK_HEIGHT}h-99z`).join('');
+        }
+
+        write({ visible, height, width, paths }) {
+            this.box.hidden = !visible;
+            if (!visible) return;
+            this.box.style.height = height + 'px';
+            this.box.style.width = width + 'px';
+            const seen = new Set();
+            paths.forEach(({ layer: { source, place, tone }, path }, index) => {
+                const name = `${source} ${tone}`;
+                seen.add(name);
+                if (!this.elements.has(name)) {
+                    const element = document.createElement('i');
+                    Object.assign(element.dataset, { mark: source, markPlace: place, csTone: tone });
+                    this.elements.set(name, { element, drawn: '' });
+                }
+                const entry = this.elements.get(name);
+                if (entry.drawn !== path) entry.element.style.clipPath = `path("${entry.drawn = path}")`;
+                const { children } = this.box; // In painting order.
+                if (children[index] !== entry.element) this.box.insertBefore(entry.element, children[index] || null);
+            });
+            this.elements.forEach(({ element }, name) => {
+                if (seen.has(name)) return;
+                element.remove();
+                this.elements.delete(name);
+            });
+        }
+
+        destroy() {
+            this.box.remove();
+        }
+    }));
+
+    registerEditorExtension('scroll-marks', { create: (_tab, cm) => scrollMarkPlugin(cm) });
+
+    // The problems of a file as marks. They go with the text until the list of the problems is a new one.
     function markProblems(tab) {
-        const views = (tab.views || []).filter(view => view && view.state);
-        if (!views.length) return;
-        const { doc } = views[0].state;
-        const problems = problemsForFile(tab.path).filter(problem => problem.line >= 1 && problem.line <= doc.lines);
-        const places = severity => Array.from(new Set(problems.filter(problem => problem.severity === severity).map(problem => problem.line))).sort((a, b) => a - b).map(line => doc.line(line).from);
-        views.forEach(view => ['error', 'warning'].forEach(severity => setScrollMarks(view, severity, places(severity))));
+        if (tab.markedProblems === state.problems || !editorViewsOf(tab).length) return;
+        const marks = problemsForFile(tab.path).map(({ line, severity }) => ({ line, tone: PROBLEM_TONES[severity] }));
+        if (setEditorMarks(tab, 'problem', marks)) tab.markedProblems = state.problems;
     }
 
+    on('editor-mount', ({ tab }) => markProblems(tab));
     on('problems', () => state.openTabs.filter(isSourceTab).forEach(markProblems));

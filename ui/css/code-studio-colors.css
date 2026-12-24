@@ -12,8 +12,13 @@
 }
 
 .desktop-body[data-scheme="light"] {
-    --cs-graph-0: color-mix(in srgb, var(--cs-accent) 70%, var(--cs-text)); --cs-graph-1: #1f6fc0; --cs-graph-2: #7d4bc4; --cs-graph-3: #2e7d32;
+    --cs-graph-0: color-mix(in srgb, var(--cs-accent) 62%, var(--cs-text)); --cs-graph-1: #1f6fc0; --cs-graph-2: #7d4bc4; --cs-graph-3: #2e7d32;
     --cs-graph-4: #b8336a; --cs-graph-5: #8a6400; --cs-graph-6: #0b7285; --cs-graph-7: #8a5430;
+}
+
+/* The Workbench is grey, not white: its lanes have to be darker. */
+.desktop-body[data-theme="amiga"][data-scheme="light"] {
+    --cs-graph-1: #1a5ca3; --cs-graph-2: #7445ba; --cs-graph-3: #276c2b; --cs-graph-4: #aa2c60; --cs-graph-5: #7a5800; --cs-graph-6: #0a6576;
 }
 
 .desktop-body,

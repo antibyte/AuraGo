@@ -496,7 +496,7 @@
         const name = String(path || '').split('/').pop();
         if (/^dockerfile(\.|$)/i.test(name) || /\.dockerfile$/i.test(name)) return 'dockerfile';
         const ext = String(path || '').split('.').pop().toLowerCase();
-        return ({ js: 'javascript', mjs: 'javascript', cjs: 'javascript', jsx: 'jsx', ts: 'typescript', tsx: 'tsx', py: 'python', go: 'go', bas: 'wasbas', c: 'c', h: 'c', cc: 'cpp', cpp: 'cpp', cxx: 'cpp', hpp: 'cpp', rs: 'rust', json: 'json', html: 'html', htm: 'html', css: 'css', md: 'markdown', yml: 'yaml', yaml: 'yaml', sql: 'sql', java: 'java', php: 'php', xml: 'xml', svg: 'xml', sh: 'shell', bash: 'shell', toml: 'toml' })[ext] || '';
+        return ({ js: 'javascript', mjs: 'javascript', cjs: 'javascript', jsx: 'jsx', ts: 'typescript', tsx: 'tsx', py: 'python', go: 'go', bas: 'wasbas', c: 'c', h: 'c', cc: 'cpp', cpp: 'cpp', cxx: 'cpp', hh: 'cpp', hpp: 'cpp', hxx: 'cpp', ino: 'cpp', rs: 'rust', json: 'json', html: 'html', htm: 'html', css: 'css', md: 'markdown', yml: 'yaml', yaml: 'yaml', sql: 'sql', java: 'java', php: 'php', xml: 'xml', svg: 'xml', sh: 'shell', bash: 'shell', toml: 'toml' })[ext] || '';
     }
 
     function languageExtension(cm, language) {
@@ -1877,11 +1877,14 @@
             minimap: FRAME + line('M15 4.5v15M6 9h6M6 12h3.75M6 15h6') + block(16.5, 9, 3, 3),
             'sticky-scroll': block(3, 4.5, 18, 3) + line('M6 13.5h12M6 18h7.5'),
             'indent-guides': line('M4.5 4.5v15M9 9.75v4.5M9 4.5h10.5M13.5 9.75h6M13.5 14.25h4.5M9 19.5h7.5'),
+            brackets: line('M8.25 4.5H6A1.5 1.5 0 0 0 4.5 6v12A1.5 1.5 0 0 0 6 19.5h2.25M15.75 4.5H18A1.5 1.5 0 0 1 19.5 6v12a1.5 1.5 0 0 1-1.5 1.5h-2.25') + block(10.5, 10.5, 3, 3),
+            swatch: box(4.5, 4.5, 15, 15, 2.25) + solid('M19.5 7.5V17.25A2.25 2.25 0 0 1 17.25 19.5H7.5z'),
             snippet: line('M4.5 15V6A1.5 1.5 0 0 1 6 4.5h12A1.5 1.5 0 0 1 19.5 6v9M4.5 19.5h1.5M9.75 19.5h4.5M18 19.5h1.5M9 9h6M9 13.5h3'),
             fold: line('M4.5 6h15M4.5 18h15') + dot(7.5, 12) + dot(12, 12) + dot(16.5, 12),
             unfold: line('M4.5 3h15M4.5 21h15M12 7.5v9M9 10.5l3-3 3 3M9 13.5l3 3 3-3'),
             'expand-selection': block(10.5, 8.25, 3, 7.5) + line('M6 9l-3 3 3 3M18 9l3 3-3 3'),
             'shrink-selection': block(10.5, 8.25, 3, 7.5) + line('M3 9l3 3-3 3M21 9l-3 3 3 3'),
+            'next-match': block(3, 8.25, 6.75, 7.5) + box(14.25, 8.25, 6.75, 7.5) + line('M6.75 4.5h10.5'),
             comment: line('M6 18.75 10.5 5.25M13.5 18.75 18 5.25'),
             'inlay-hints': box(7.5, 9, 9, 6) + line('M3 12h1.5M19.5 12H21M10.5 12h3'),
             lens: box(4.5, 4.5, 10.5, 4.5) + line('M3 13.5h18M6 18h10.5'),
@@ -9208,7 +9211,6 @@
             adjustEditorZoom(event.deltaY < 0 ? 1 : -1);
         });
         highlightActiveTreeRow();
-        state.openTabs.filter(isSourceTab).forEach(markProblems);
         syncFindWidget();
     }
 
@@ -9422,7 +9424,7 @@
             cm.keymap && cm.keymap.of([
                 cm.indentWithTab,
                 ...(cm.closeBracketsKeymap || []),
-                ...(cm.defaultKeymap || []),
+                ...(cm.defaultKeymap || []).filter(binding => binding.key !== 'Mod-i'), // Free for asking Aura at the caret.
                 // Ctrl+Shift+[ folds, Ctrl+Shift+] unfolds.
                 ...(cm.foldKeymap || []),
                 // Only the two keys that select more: everything else would open the search panel of CodeMirror beside find.js.
@@ -10176,126 +10178,2559 @@
     }
 
 ;
+/* ui/js/desktop/apps/code-studio/long-lines.js */
+    // Very long wrapped lines. CodeMirror puts only the part around the view into the page and an empty block in place of the
+    // rest. How high such a line is altogether it estimates, and the block does not make up for the difference: the numbers
+    // and everything that is drawn beside the lines below were some rows away from their text. Here the block gets the height
+    // that is missing. The last one of a line is taken: when it lies below the view, nothing that can be seen moves.
+
+    const LONG_LINE = 10000; // characters; shorter lines have no such blocks
+
+    const longLineParts = onceForEditor(cm => cm.ViewPlugin.fromClass(class {
+        constructor(view) {
+            this.view = view;
+            this.measure = { key: this, read: () => this.read(), write: rests => rests.forEach(([block, height]) => { block.style.height = height + 'px'; }) };
+            this.look();
+        }
+
+        update() {
+            this.look();
+        }
+
+        look() {
+            const { view } = this;
+            if (view.lineWrapping && view.viewportLineBlocks.some(block => block.length > LONG_LINE)) view.requestMeasure(this.measure);
+        }
+
+        read() {
+            const { view } = this;
+            const rests = [];
+            for (const line of view.contentDOM.querySelectorAll('.cm-line')) {
+                const blocks = [...line.children].filter(child => child.nodeName === 'DIV' && child.style.height && !child.className);
+                const block = blocks[blocks.length - 1];
+                if (!block) continue;
+                const missing = textBlock(view.lineBlockAt(view.posAtDOM(line))).height - line.getBoundingClientRect().height;
+                if (Math.abs(missing) >= 1) rests.push([block, Math.max(0, (block.getBoundingClientRect().height + missing) / view.scaleY)]);
+            }
+            return rests;
+        }
+    }));
+
+    registerEditorExtension('long-lines', { create: (_tab, cm) => longLineParts(cm) });
+
+    // The text of a line without the rows that somebody else put above or below it, such as the references of a function.
+    function textBlock(block) {
+        return (Array.isArray(block.type) && block.type.find(part => part.type === 0)) || block; // 0: BlockType.Text
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/editor-features.js */
+    // What an editor shows besides the text, each with a switch: the minimap, the head lines that stay, the guides of the
+    // indentation, the samples of colours, the colours of brackets, and the snippets among the suggestions. The switches are
+    // in the settings under "Editor" and in the menu "View"; the parts themselves are in minimap.js, editor-sticky.js,
+    // editor-indent.js, editor-swatches.js, editor-pairs.js and editor-snippets.js.
+
+    const EDITOR_FEATURES = ['minimap', 'stickyScroll', 'indentGuides', 'bracketColors', 'colorSwatches', 'snippets'];
+
+    // For normalizeEditorSettings(): all of them are on until somebody switches them off.
+    function normalizeEditorFeatures(value) {
+        return Object.fromEntries(EDITOR_FEATURES.map(key => [key, value[key] !== false]));
+    }
+
+    // An extension of the editor that a setting switches on and off, in every open editor at once.
+    function registerSwitchedExtension(name, key, extension) {
+        let shown;
+        registerEditorExtension(name, {
+            ...extension,
+            enabled() {
+                shown = editorSettings()[key];
+                return shown;
+            }
+        });
+        on('settings', ({ source }) => {
+            if (source === 'editor' && shown !== undefined && editorSettings()[key] !== shown) reconfigureEditorExtension(name);
+        });
+    }
+
+    // Whether something lies in another place after an update. Most keys change the text of one row and nothing else, and what
+    // is drawn beside the text has nothing to do then. (geometryChanged is true for every change of the text, and so is
+    // viewportChanged: the end of the viewport moves on by the new character.)
+    function editorMoved(update) {
+        return update.heightChanged || update.viewportMoved || (update.docChanged ? update.startState.doc.lines !== update.state.doc.lines : update.geometryChanged);
+    }
+
+    function toggleEditorFeature(key) {
+        updateEditorSettings({ [key]: !editorSettings()[key] });
+    }
+
+    registerStudioCommands('view', [
+        ['toggle-minimap', () => tr('codeStudio.minimap', 'Minimap'), {
+            icon: 'minimap', words: ['overview', 'code map', 'mini map', 'übersicht', 'miniaturansicht', 'dateivorschau'], checked: () => editorSettings().minimap, run: () => toggleEditorFeature('minimap')
+        }],
+        ['toggle-sticky-scroll', () => tr('codeStudio.stickyScroll', 'Sticky lines'), {
+            icon: 'sticky-scroll', words: ['sticky scroll', 'pinned lines', 'context', 'fixierter bildlauf', 'kopfzeilen', 'angeheftete zeilen'], checked: () => editorSettings().stickyScroll,
+            run: () => toggleEditorFeature('stickyScroll')
+        }],
+        ['toggle-indent-guides', () => tr('codeStudio.indentGuides', 'Indentation guides'), {
+            icon: 'indent-guides', words: ['indent guides', 'indentation lines', 'einzugslinien', 'einrückungslinien', 'hilfslinien'], checked: () => editorSettings().indentGuides,
+            run: () => toggleEditorFeature('indentGuides')
+        }],
+        ['toggle-bracket-colors', () => tr('codeStudio.bracketColors', 'Colored brackets'), {
+            icon: 'brackets', words: ['bracket pair colorization', 'rainbow brackets', 'parentheses', 'klammerpaare', 'bunte klammern'], checked: () => editorSettings().bracketColors,
+            run: () => toggleEditorFeature('bracketColors')
+        }],
+        ['toggle-color-swatches', () => tr('codeStudio.colorSwatches', 'Color swatches'), {
+            icon: 'swatch', words: ['color decorators', 'css colors', 'hex colors', 'farbfelder', 'farbvorschau', 'css-farben'], checked: () => editorSettings().colorSwatches,
+            run: () => toggleEditorFeature('colorSwatches')
+        }],
+        ['toggle-snippets', () => tr('codeStudio.snippets', 'Snippets'), {
+            icon: 'snippet', words: ['code templates', 'boilerplate', 'textbausteine', 'codebausteine', 'vorlagen'], checked: () => editorSettings().snippets, run: () => toggleEditorFeature('snippets')
+        }]
+    ]);
+
+    // The rows for settingsSections(). They are found by the same words as the commands.
+    function editorFeatureRows() {
+        const row = (key, command, hint) => settingRow(key, { label: commandLabel(command), hint, words: commandTable.get(command).words }, switchSetting());
+        return [
+            row('minimap', 'toggle-minimap', tr('codeStudio.minimapHint', 'The whole file in small at the right edge, with changes, matches and problems. Narrow editors have none.')),
+            row('stickyScroll', 'toggle-sticky-scroll', tr('codeStudio.stickyScrollHint', 'The first lines of the function and the blocks you are in stay at the upper edge.')),
+            row('indentGuides', 'toggle-indent-guides', tr('codeStudio.indentGuidesHint', 'Fine lines show each step of the indentation. The block of the cursor stands out.')),
+            row('bracketColors', 'toggle-bracket-colors', tr('codeStudio.bracketColorsHint', 'Brackets inside each other take turns with three colors.')),
+            row('colorSwatches', 'toggle-color-swatches', tr('codeStudio.colorSwatchesHint', 'A sample in front of every color in CSS, HTML, JavaScript and TypeScript. A click opens the color picker.')),
+            row('snippets', 'toggle-snippets', tr('codeStudio.snippetsHint', 'Ready-made code among the suggestions. The Tab key goes from gap to gap.'))
+        ];
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/minimap-model.js */
+// The calculations of the minimap and of the marks on the scroll bar, without a browser. A row is a line of the text that can
+// be seen: lines inside a folded block have none. Rows count from 0, lines from 1.
+//
+//   const folds = foldRows([[5, 9]], 100);                       lines 5 to 9 are folded away
+//   folds.rows; folds.rowOf(12); folds.lineOf(6)                 95 rows, and the way there and back
+//   mapLayout({ rows, head, tail, height, rowHeight, top, bottom, scroll })   where the slider lies and which rows are drawn
+//   scrollForDrag(start, dy, layout, range)                      where a drag of the slider brings the text
+//   lineStrokes(text, spans, start, tabSize, columns)            [column, width, role] for every word
+//   markLayers(editorMarks(state))                               the marks of all sources by place and tone, in painting order
+//   markRuns(layer, folds, first, last)                          the rows of one layer that are in view, joined
+//   markPixels(layer, pixelOf, lineAt)                           the pixels of one layer on the scroll bar
+(function (root, factory) {
+    const model = factory();
+    if (typeof module === 'object' && module.exports) module.exports = model;
+    else root.CodeStudioMinimapModel = model;
+})(typeof self !== 'undefined' ? self : this, function () {
+    const LEAST_SLIDER = 12;
+
+    function lastBefore(list, fits) {
+        let low = 0;
+        for (let high = list.length; low < high;) {
+            const middle = (low + high) >> 1;
+            if (fits(list[middle])) low = middle + 1;
+            else high = middle;
+        }
+        return low - 1;
+    }
+
+    // hidden: [first, last] of the lines that are folded away, in any order and also inside each other.
+    function foldRows(hidden, lines) {
+        const blocks = [];
+        for (const [first, last] of [...hidden].filter(([first, last]) => last >= first).sort((a, b) => a[0] - b[0])) {
+            const before = blocks[blocks.length - 1];
+            if (before && first <= before.last + 1) before.last = Math.max(before.last, last);
+            else blocks.push({ first, last, before: 0 });
+        }
+        let sum = 0;
+        for (const block of blocks) {
+            block.before = sum;
+            sum += block.last - block.first + 1;
+        }
+        const through = block => block.before + block.last - block.first + 1;
+        return {
+            rows: lines - sum,
+            // A line that is folded away lies in the row of the line above its block.
+            rowOf(line) {
+                const block = blocks[lastBefore(blocks, item => item.first <= line)];
+                if (!block) return line - 1;
+                return line <= block.last ? Math.max(0, block.first - 2 - block.before) : line - 1 - through(block);
+            },
+            lineOf(row) {
+                const block = blocks[lastBefore(blocks, item => item.first - 1 - item.before <= row)];
+                return row + 1 + (block ? through(block) : 0);
+            }
+        };
+    }
+
+    // head: pixels above the first row. tail: empty rows behind the text. top and bottom: the rows at the edges of the view,
+    // with fractions, from -1 to 0 for the space above the text. scroll: 0 at the beginning of the text, 1 at its end. A text
+    // that is longer than the map moves behind it while the slider goes down. offset: the pixel of the text at the upper edge.
+    function mapLayout({ rows, head = 0, tail = 0, height, rowHeight, top, bottom, scroll }) {
+        const whole = head + (rows + tail) * rowHeight;
+        const placeOf = row => head + (row < 0 ? row * head : row * rowHeight);
+        const from = placeOf(top);
+        const sliderHeight = Math.min(height, Math.max(LEAST_SLIDER, placeOf(bottom) - from));
+        let offset = 0;
+        if (whole > height) {
+            offset = Math.max(0, Math.min(1, scroll)) * (whole - height);
+            // Lines of different height: the slider stays on the map.
+            offset = Math.max(0, Math.min(from, Math.max(from + sliderHeight - height, offset)));
+        }
+        return {
+            offset, sliderTop: Math.max(0, Math.min(height - sliderHeight, from - offset)), sliderHeight, whole: Math.min(height, whole),
+            first: Math.max(0, Math.min(rows, Math.floor((offset - head) / rowHeight))), last: Math.max(0, Math.min(rows, Math.ceil((offset + height - head) / rowHeight)))
+        };
+    }
+
+    // range: how far the text can be scrolled at all. The slider needs a way of its own, or there is nothing to drag.
+    function scrollForDrag(start, dy, { whole, sliderHeight }, range) {
+        const way = whole - sliderHeight;
+        if (way < 4) return start;
+        return Math.max(0, Math.min(range, start + dy * range / way));
+    }
+
+    // The words of a line as strokes. spans are those of highlightLines(), start is where the line begins in them.
+    function lineStrokes(text, spans, start, tabSize, columns) {
+        const strokes = [];
+        let column = 0;
+        let span = 0;
+        let stroke = null;
+        for (let index = 0; index < text.length && column < columns; index += 1) {
+            const sign = text[index];
+            if (sign === '\t' || sign === ' ' || sign === '\u00a0') {
+                column += sign === '\t' ? tabSize - column % tabSize : 1;
+                stroke = null;
+                continue;
+            }
+            const at = start + index;
+            while (span < spans.length && spans[span].to <= at) span += 1;
+            const role = span < spans.length && spans[span].from <= at ? spans[span].role : 'plain';
+            if (stroke && stroke[2] === role) stroke[1] += 1;
+            else strokes.push(stroke = [column, 1, role]);
+            column += 1;
+        }
+        return strokes;
+    }
+
+    // Where the marks of a source lie. edge: the bar of the changes. row: over the whole line. side: beside the bar, for
+    // everything else that has a tone.
+    const PLACES = { change: 'edge', search: 'row', 'search-current': 'row', conflict: 'row' };
+    // Later ones cover earlier ones.
+    const TONES = ['find', 'add', 'mod', 'del', 'accent', 'success', 'info', 'warning', 'danger', 'current'];
+    const PLACE_ORDER = ['row', 'edge', 'side'];
+    const layersOf = new WeakMap();
+
+    function sourceLayers(source, marks) {
+        if (layersOf.has(marks)) return layersOf.get(marks);
+        const place = PLACES[source] || 'side';
+        const byTone = new Map();
+        for (const mark of marks) {
+            if (!TONES.includes(mark.tone)) continue;
+            if (!byTone.has(mark.tone)) byTone.set(mark.tone, { source, place, tone: mark.tone, marks: [], reach: 0 });
+            const layer = byTone.get(mark.tone);
+            layer.marks.push(mark);
+            layer.reach = Math.max(layer.reach, mark.toLine - mark.line);
+        }
+        const layers = [...byTone.values()];
+        layersOf.set(marks, layers);
+        return layers;
+    }
+
+    function markLayers(bySource) {
+        return Object.keys(bySource).flatMap(source => sourceLayers(source, bySource[source]))
+            .sort((a, b) => PLACE_ORDER.indexOf(a.place) - PLACE_ORDER.indexOf(b.place) || TONES.indexOf(a.tone) - TONES.indexOf(b.tone));
+    }
+
+    // [row, row behind the last one] of the marks between two rows. Marks side by side become one.
+    function markRuns({ marks, reach }, folds, first, last) {
+        const runs = [];
+        if (last <= first) return runs;
+        const earliest = folds.lineOf(first) - reach;
+        for (let index = lastBefore(marks, mark => mark.line < earliest) + 1; index < marks.length; index += 1) {
+            const from = folds.rowOf(marks[index].line);
+            if (from >= last) break;
+            const to = folds.rowOf(marks[index].toLine) + 1;
+            if (to <= first) continue;
+            const run = runs[runs.length - 1];
+            if (run && from <= run[1]) run[1] = Math.max(run[1], to);
+            else runs.push([from, to]);
+        }
+        return runs;
+    }
+
+    // The same for the scroll bar: [first, last] row of pixels. pixelOf(line) and lineAt(pixel) ask the editor, which costs
+    // much more than the rest: it goes from pixel to pixel, not from mark to mark, so a letter that is there fifty thousand
+    // times costs as much as the height of the editor.
+    function markPixels({ marks, reach }, pixelOf, lineAt) {
+        const runs = [];
+        let index = 0;
+        while (index < marks.length) {
+            const from = pixelOf(marks[index].line);
+            let { toLine } = marks[index];
+            let to = toLine > marks[index].line ? Math.max(from, pixelOf(toLine)) : from;
+            index += 1;
+            for (let end = toLine; ; end = toLine) {
+                const line = lineAt(to + 1);
+                const next = Math.max(index, lastBefore(marks, mark => mark.line < line) + 1);
+                if (reach) for (let place = index; place < next; place += 1) toLine = Math.max(toLine, marks[place].toLine);
+                index = next;
+                if (toLine <= end) break;
+                to = Math.max(to, pixelOf(toLine));
+            }
+            runs.push([from, to]);
+        }
+        return runs;
+    }
+
+    // One mark for lines that follow each other: a letter that is in every line needs one mark, not thousands.
+    function lineMarks(lines, tone) {
+        const marks = [];
+        for (const line of lines) {
+            const last = marks[marks.length - 1];
+            if (last && line <= last.toLine + 1) last.toLine = Math.max(last.toLine, line);
+            else marks.push({ line, toLine: line, tone });
+        }
+        return marks;
+    }
+
+    return { foldRows, mapLayout, scrollForDrag, lineStrokes, markLayers, markRuns, markPixels, lineMarks };
+});
+
+;
 /* ui/js/desktop/apps/code-studio/scroll-marks.js */
-    // Small marks on the scroll bar of an editor: where in the file the matches and the problems are. Whoever has something to
-    // show there gives it a name and the places in the text:
-    //
-    //   setScrollMarks(view, 'find', [positions, ascending])      an empty list takes the marks away
-    //
-    // How a name looks is in code-studio-editor.css, [data-scroll-marks="name"]: its colour and its part of the width. The
-    // marks move with the text by themselves.
+    // The marks of an editor on its scroll bar: where in the file the changes, the matches, the problems and the findings are.
+    // Everything that setEditorMarks() got with a tone is drawn, here and in the minimap, at the same place and in the same
+    // colour. Where a source lies is in minimap-model.js (edge, row, side), how that looks here in code-studio-editor.css,
+    // [data-mark-place] and [data-cs-tone].
 
+    const MAP_MODEL = window.CodeStudioMinimapModel;
     const SCROLL_MARK_HEIGHT = 3;
-    const scrollMarkPlugin = { cm: null, plugin: null };
+    // The colour of a tone, for the parts that draw on a canvas.
+    const MARK_COLORS = {
+        find: '--cs-warning', current: '--cs-text', add: '--cs-add', mod: '--cs-mod', del: '--cs-del', accent: '--cs-accent',
+        success: '--cs-success', info: '--cs-info', warning: '--cs-warning', danger: '--cs-danger'
+    };
+    const PROBLEM_TONES = { error: 'danger', warning: 'warning', info: 'info' };
 
-    function scrollMarkExtension(cm) {
-        if (scrollMarkPlugin.cm === cm) return scrollMarkPlugin.plugin;
-        class ScrollMarks {
+    const scrollMarkPlugin = onceForEditor(cm => cm.ViewPlugin.fromClass(class {
+        constructor(view) {
+            this.view = view;
+            this.elements = new Map();
+            this.box = document.createElement('div');
+            this.box.className = 'cs-scroll-marks';
+            this.box.setAttribute('aria-hidden', 'true');
+            view.dom.append(this.box);
+            this.measure = { key: this, read: () => this.read(), write: drawn => this.write(drawn) };
+            view.requestMeasure(this.measure);
+        }
+
+        update(update) {
+            const changed = editorMarks(update.state) !== editorMarks(update.startState);
+            if (changed || (this.elements.size && (update.docChanged || update.geometryChanged || update.heightChanged))) this.view.requestMeasure(this.measure);
+        }
+
+        read() {
+            const { scrollDOM, state: editorState } = this.view;
+            const height = scrollDOM.clientHeight;
+            const scale = height / Math.max(1, scrollDOM.scrollHeight);
+            const bar = scrollDOM.offsetWidth - scrollDOM.clientWidth;
+            // A text without a scroll bar shows its places itself. A scroll bar without a width of its own lies over the
+            // minimap, which has the same marks.
+            const visible = scale < 1 && (bar > 0 || !minimapWidth(this.view));
+            const layers = visible ? MAP_MODEL.markLayers(editorMarks(editorState)) : [];
+            return { visible, height, width: Math.max(8, bar), paths: layers.map(layer => ({ layer, path: this.path(layer, scale) })) };
+        }
+
+        path(layer, scale) {
+            const { view } = this;
+            const { doc } = view.state;
+            const top = view.documentPadding.top;
+            const pixelOf = line => {
+                const block = view.lineBlockAt(doc.line(Math.min(line, doc.lines)).from);
+                return Math.floor((top + block.top + block.height / 2) * scale);
+            };
+            const lineAt = pixel => {
+                const block = view.lineBlockAtHeight(pixel / scale - top);
+                return doc.lineAt(block.from).number;
+            };
+            return MAP_MODEL.markPixels(layer, pixelOf, lineAt).map(([from, to]) => `M0 ${Math.max(0, from - 1)}h99v${to - from + SCROLL_MARK_HEIGHT}h-99z`).join('');
+        }
+
+        write({ visible, height, width, paths }) {
+            this.box.hidden = !visible;
+            if (!visible) return;
+            this.box.style.height = height + 'px';
+            this.box.style.width = width + 'px';
+            const seen = new Set();
+            paths.forEach(({ layer: { source, place, tone }, path }, index) => {
+                const name = `${source} ${tone}`;
+                seen.add(name);
+                if (!this.elements.has(name)) {
+                    const element = document.createElement('i');
+                    Object.assign(element.dataset, { mark: source, markPlace: place, csTone: tone });
+                    this.elements.set(name, { element, drawn: '' });
+                }
+                const entry = this.elements.get(name);
+                if (entry.drawn !== path) entry.element.style.clipPath = `path("${entry.drawn = path}")`;
+                const { children } = this.box; // In painting order.
+                if (children[index] !== entry.element) this.box.insertBefore(entry.element, children[index] || null);
+            });
+            this.elements.forEach(({ element }, name) => {
+                if (seen.has(name)) return;
+                element.remove();
+                this.elements.delete(name);
+            });
+        }
+
+        destroy() {
+            this.box.remove();
+        }
+    }));
+
+    registerEditorExtension('scroll-marks', { create: (_tab, cm) => scrollMarkPlugin(cm) });
+
+    // The problems of a file as marks. They go with the text until the list of the problems is a new one.
+    function markProblems(tab) {
+        if (tab.markedProblems === state.problems || !editorViewsOf(tab).length) return;
+        const marks = problemsForFile(tab.path).map(({ line, severity }) => ({ line, tone: PROBLEM_TONES[severity] }));
+        if (setEditorMarks(tab, 'problem', marks)) tab.markedProblems = state.problems;
+    }
+
+    on('editor-mount', ({ tab }) => markProblems(tab));
+    on('problems', () => state.openTabs.filter(isSourceTab).forEach(markProblems));
+
+;
+/* ui/js/desktop/apps/code-studio/minimap.js */
+    // The minimap: the text of the file as small strokes at the right edge of its editor, with the marks of all sources, see
+    // scroll-marks.js, and a slider over the part that is in view. A click goes to a place, dragging scrolls.
+    //
+    // It lies inside the scroller and sticks to its edge like the numbers on the other side, so the wheel works over it, the
+    // code never runs below it and the scroll bar keeps its place. The strokes are painted in strips of 64 rows that are kept:
+    // scrolling only puts them together, a key press paints one of them again, a little later than the key. Everything below
+    // shownColumns stays out, and a huge text has no minimap at all.
+
+    const MINIMAP = { row: 3, stroke: 2, top: 8, left: 8, column: 1, strip: 64, strips: 48, sideWidth: 5, edgeWidth: 3 };
+    const MINIMAP_SOON_MS = 120; // after a change
+    const MINIMAP_PAUSE_MS = 400; // the colours of other lines may follow from it
+    const minimaps = new WeakMap(); // by editor
+
+    const minimapParts = onceForEditor(cm => {
+        const inside = cm.Facet.define(); // runs a function inside the window of the editor
+        const plugin = cm.ViewPlugin.fromClass(class {
             constructor(view) {
                 this.view = view;
-                this.layers = new Map();
-                this.box = document.createElement('div');
-                this.box.className = 'cs-scroll-marks';
-                this.box.setAttribute('aria-hidden', 'true');
-                view.dom.append(this.box);
-                this.measure = { key: this, read: () => this.read(), write: drawn => this.write(drawn) };
+                this.strips = new Map();
+                this.changed = new Set();
+                this.late = 0;
+                this.pause = 0;
+                this.build();
+                this.box.hidden = isHugeText(view.state.doc);
+                this.readFolds(view.state);
+                this.measure = { key: this, read: () => this.read(), write: seen => this.write(seen) };
+                this.onScroll = () => view.requestMeasure(this.measure);
+                view.scrollDOM.addEventListener('scroll', this.onScroll, { passive: true });
+                minimaps.set(view, this);
+                view.requestMeasure(this.measure);
             }
 
-            set(name, places) {
-                const layer = this.layers.get(name);
-                if (!places.length) {
-                    if (!layer) return;
-                    layer.element.remove();
-                    this.layers.delete(name);
-                    return;
+            build() {
+                const element = (name, className) => Object.assign(document.createElement(name), { className });
+                this.box = element('div', 'cs-minimap');
+                this.box.setAttribute('aria-hidden', 'true');
+                this.slider = element('div', 'cs-minimap-slider');
+                this.text = element('canvas', 'cs-minimap-text');
+                this.marks = element('canvas', 'cs-minimap-marks');
+                this.box.append(this.slider, this.text, this.marks);
+                this.box.addEventListener('mousedown', event => event.preventDefault()); // The editor keeps the focus.
+                this.box.addEventListener('pointerdown', event => this.press(event));
+                this.box.addEventListener('pointermove', event => this.drag(event));
+                ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(name => this.box.addEventListener(name, () => this.release()));
+                this.view.scrollDOM.append(this.box);
+            }
+
+            /* ---- What has changed ---- */
+
+            update(update) {
+                const { state: next, startState: before } = update;
+                const folds = cm.foldedRanges(before) !== cm.foldedRanges(next);
+                if (update.docChanged) {
+                    this.change(update);
+                    this.box.hidden = isHugeText(next.doc);
                 }
-                if (layer) layer.places = places;
-                else {
-                    const element = document.createElement('i');
-                    element.dataset.scrollMarks = name;
-                    this.box.append(element);
-                    this.layers.set(name, { places, element, drawn: '' });
-                }
+                if (folds) this.dropStrips();
+                if (folds || (update.docChanged && next.doc.lines !== before.doc.lines)) this.readFolds(next);
+                if (cm.syntaxTree(before) !== cm.syntaxTree(next) && !update.docChanged) this.colour();
+                // The marks move with the text; what a key does to them is drawn together with the strokes.
+                if (folds || editorMoved(update) || (!update.docChanged && editorMarks(before) !== editorMarks(next))) this.view.requestMeasure(this.measure);
+            }
+
+            readFolds(editorState) {
+                const { doc } = editorState;
+                const hidden = [];
+                cm.foldedRanges(editorState).between(0, doc.length, (from, to) => {
+                    const first = doc.lineAt(from).number + 1;
+                    const last = doc.lineAt(Math.min(to, doc.length)).number;
+                    if (last >= first) hidden.push([first, last]);
+                });
+                this.folds = MAP_MODEL.foldRows(hidden, doc.lines);
+            }
+
+            // The strips that show other text now. Lines more or less move everything behind them.
+            change(update) {
+                const { doc } = update.startState;
+                update.changes.iterChangedRanges((from, to, newFrom, newTo) => {
+                    const strip = Math.floor(this.folds.rowOf(doc.lineAt(from).number) / MINIMAP.strip);
+                    const lines = doc.lineAt(to).number - doc.lineAt(from).number;
+                    const same = lines === update.state.doc.lineAt(newTo).number - update.state.doc.lineAt(newFrom).number;
+                    const end = Math.floor(this.folds.rowOf(doc.lineAt(to).number) / MINIMAP.strip);
+                    this.strips.forEach((_, index) => { if (index >= strip && (index <= end || !same)) this.changed.add(index); });
+                }, true);
+                if (!this.late) this.late = setTimeout(() => this.soon(() => this.refresh(false)), MINIMAP_SOON_MS);
+                clearTimeout(this.pause);
+                this.pause = setTimeout(() => this.soon(() => this.refresh(true)), MINIMAP_PAUSE_MS);
+            }
+
+            // Between two frames, when nothing else is to do.
+            soon(run) {
+                const guarded = () => { if (minimaps.get(this.view) === this) run(); };
+                if (typeof requestIdleCallback === 'function') requestIdleCallback(guarded, { timeout: 150 });
+                else guarded();
+            }
+
+            refresh(all) {
+                this.late = 0;
+                if (all) this.strips.forEach((_, index) => this.changed.add(index));
+                this.changed.forEach(index => this.strips.delete(index));
+                this.changed.clear();
+                this.painted = '';
                 this.view.requestMeasure(this.measure);
             }
 
-            update(update) {
-                if (!this.layers.size) return;
-                if (update.docChanged) this.layers.forEach(layer => { layer.places = layer.places.map(place => update.changes.mapPos(place)); });
-                if (update.docChanged || update.geometryChanged || update.heightChanged) this.view.requestMeasure(this.measure);
+            // The parser has read on: strips that were painted before it was there get their colours.
+            colour() {
+                let any = false;
+                this.strips.forEach((strip, index) => { if (!strip.parsed) any = this.strips.delete(index); });
+                if (!any) return;
+                this.painted = '';
+                this.view.requestMeasure(this.measure);
             }
+
+            dropStrips() {
+                this.strips.clear();
+                this.changed.clear();
+                this.painted = '';
+            }
+
+            // The colours, or the size of a pixel, are other ones.
+            restyle() {
+                this.colors = null;
+                this.dropStrips();
+                this.markedBy = null;
+                this.view.requestMeasure(this.measure);
+            }
+
+            /* ---- Where everything lies ---- */
 
             read() {
-                const { scrollDOM } = this.view;
+                const { view, box, folds } = this;
+                const { doc } = view.state;
+                const width = box.clientWidth;
+                if (!width) return null;
+                const { scrollDOM } = view;
+                const dpr = window.devicePixelRatio || 1;
                 const height = scrollDOM.clientHeight;
-                const scale = height / Math.max(1, scrollDOM.scrollHeight);
-                // A text without a scroll bar shows its places itself.
-                const visible = scale < 1;
-                const paths = visible ? Array.from(this.layers, ([name, layer]) => [name, this.path(layer.places, scale)]) : [];
-                return { visible, height, width: Math.max(8, scrollDOM.offsetWidth - scrollDOM.clientWidth), paths };
+                const range = scrollDOM.scrollHeight - height;
+                const line = view.defaultLineHeight;
+                const end = view.lineBlockAt(doc.length).bottom;
+                const rowAt = y => {
+                    if (y < 0) return Math.max(-1, y / view.documentPadding.top);
+                    if (y >= end) return folds.rows + (y - end) / line;
+                    const block = view.lineBlockAtHeight(y);
+                    return folds.rowOf(doc.lineAt(block.from).number) + Math.max(0, Math.min(1, (y - block.top) / block.height));
+                };
+                const above = scrollDOM.scrollTop * view.scaleY - view.documentPadding.top;
+                // Whole pixels of the screen for a row, so that no row is a blur.
+                const rowPixels = Math.max(2, Math.round(MINIMAP.row * dpr));
+                return {
+                    width, height, dpr, rowPixels, range,
+                    layout: MAP_MODEL.mapLayout({
+                        rows: folds.rows, head: MINIMAP.top, tail: view.documentPadding.bottom / line, height, rowHeight: rowPixels / dpr,
+                        top: rowAt(above), bottom: rowAt(above + height * view.scaleY), scroll: range > 0 ? scrollDOM.scrollTop / range : 0
+                    })
+                };
             }
 
-            // One rectangle for every row of pixels that has a mark. It jumps from row to row, not from mark to mark, so a letter
-            // that is there fifty thousand times costs as much as the height of the editor.
-            path(places, scale) {
-                const { view } = this;
-                const top = view.documentPadding.top;
-                const last = view.state.doc.length;
-                const rows = [];
-                let index = 0;
-                while (index < places.length) {
-                    const block = view.lineBlockAt(Math.min(places[index], last));
-                    const y = Math.floor((top + block.top + block.height / 2) * scale);
-                    rows.push(Math.max(0, y - 1));
-                    const next = view.lineBlockAtHeight((y + 1) / scale - top);
-                    const from = Math.max(next.from, block.to + 1);
-                    let high = places.length;
-                    for (index += 1; index < high;) {
-                        const middle = (index + high) >> 1;
-                        if (places[middle] < from) index = middle + 1;
-                        else high = middle;
-                    }
+            write(seen) {
+                this.seen = seen;
+                if (!seen) return;
+                const { width, height, dpr, rowPixels, range, layout } = seen;
+                const offset = Math.round((layout.offset - MINIMAP.top) * dpr); // of the first row
+                const size = [width, height, dpr].join(' ');
+                if (this.size !== size) {
+                    if (this.dpr !== dpr || this.width !== width) this.dropStrips();
+                    Object.assign(this, { size, dpr, width, painted: '', markedBy: null });
+                    [this.text, this.marks].forEach(canvas => {
+                        canvas.width = Math.round(width * dpr);
+                        canvas.height = Math.round(height * dpr);
+                    });
                 }
-                return rows.map(row => `M0 ${row}h99v${SCROLL_MARK_HEIGHT}h-99z`).join('');
+                this.slider.hidden = range < 2;
+                this.slider.style.height = layout.sliderHeight.toFixed(2) + 'px';
+                this.slider.style.transform = `translateY(${layout.sliderTop.toFixed(2)}px)`;
+                const place = `${offset} ${layout.last}`;
+                const marks = editorMarks(this.view.state);
+                if (this.markedBy !== marks || this.markedAt !== place || this.markedFolds !== this.folds) {
+                    Object.assign(this, { markedBy: marks, markedAt: place, markedFolds: this.folds });
+                    this.inWindow(() => this.paintMarks(marks, offset, rowPixels, layout));
+                }
+                if (this.painted === place) return;
+                this.painted = place;
+                this.inWindow(() => this.paintText(offset, rowPixels, layout));
             }
 
-            write({ visible, height, width, paths }) {
-                this.box.hidden = !visible;
-                this.box.style.height = height + 'px';
-                this.box.style.width = width + 'px';
-                for (const [name, path] of paths) {
-                    const layer = this.layers.get(name);
-                    if (!layer || layer.drawn === path) continue;
-                    layer.drawn = path;
-                    layer.element.style.clipPath = `path("${path}")`;
+            inWindow(run) {
+                const [enter] = this.view.state.facet(inside);
+                if (enter) enter(run);
+            }
+
+            /* ---- Painting ---- */
+
+            color(name) {
+                if (!this.colors) this.colors = new Map();
+                if (!this.colors.has(name)) this.colors.set(name, resolveColor(name) || '#888888');
+                return this.colors.get(name);
+            }
+
+            paintText(offset, rowPixels, { first, last }) {
+                const context = this.text.getContext('2d');
+                context.clearRect(0, 0, this.text.width, this.text.height);
+                for (let index = Math.floor(first / MINIMAP.strip); index * MINIMAP.strip < last; index += 1) {
+                    const strip = this.strips.get(index) || this.paintStrip(index, rowPixels);
+                    context.drawImage(strip.canvas, 0, index * MINIMAP.strip * rowPixels - offset);
                 }
+                // The oldest go first. One that is needed again is painted again.
+                for (const index of this.strips.keys()) {
+                    if (this.strips.size <= MINIMAP.strips) break;
+                    this.strips.delete(index);
+                }
+            }
+
+            paintStrip(index, rowPixels) {
+                const { view, folds, dpr } = this;
+                const { doc, tabSize } = view.state;
+                const { shownColumns } = EDITOR_LIMITS;
+                const canvas = document.createElement('canvas');
+                canvas.width = this.text.width;
+                canvas.height = MINIMAP.strip * rowPixels;
+                const context = canvas.getContext('2d');
+                const lines = [];
+                const last = Math.min(folds.rows, (index + 1) * MINIMAP.strip);
+                for (let row = index * MINIMAP.strip; row < last; row += 1) {
+                    const { from, to } = doc.line(folds.lineOf(row));
+                    lines.push({ from, to: Math.min(to, from + shownColumns) });
+                }
+                const strokes = new Map();
+                const thick = Math.max(1, Math.min(rowPixels - 1, Math.round(MINIMAP.stroke * dpr)));
+                const spans = this.spansOf(lines);
+                lines.forEach(({ from, to }, row) => {
+                    const text = doc.sliceString(from, to);
+                    if (!text) return;
+                    while (spans.at < spans.length && spans[spans.at].to <= from) spans.at += 1;
+                    const own = [];
+                    for (let at = spans.at; at < spans.length && spans[at].from < to; at += 1) own.push(spans[at]);
+                    MAP_MODEL.lineStrokes(text, own, from, tabSize, shownColumns).forEach(([column, width, role]) => {
+                        if (!strokes.has(role)) strokes.set(role, []);
+                        strokes.get(role).push([(MINIMAP.left + column * MINIMAP.column) * dpr, row * rowPixels, width * MINIMAP.column * dpr]);
+                    });
+                });
+                strokes.forEach((list, role) => {
+                    context.fillStyle = this.color('--cs-syn-' + role);
+                    list.forEach(([x, y, width]) => context.fillRect(x, y, width, thick));
+                });
+                const strip = { canvas, parsed: !lines.length || cm.syntaxTreeAvailable(view.state, lines[lines.length - 1].to) };
+                this.strips.set(index, strip);
+                return strip;
+            }
+
+            // The colours of these lines. Lines that follow each other are read in one go, the rest of a long one is left out.
+            spansOf(lines) {
+                const spans = Object.assign([], { at: 0 });
+                for (let index = 0; index < lines.length; index += 1) {
+                    const { from } = lines[index];
+                    while (index + 1 < lines.length && lines[index + 1].from === lines[index].to + 1) index += 1;
+                    spans.push(...highlightLines(cm, this.view.state, from, lines[index].to));
+                }
+                return spans;
+            }
+
+            paintMarks(bySource, offset, rowPixels, { first, last }) {
+                const { marks: canvas, dpr, folds } = this;
+                const context = canvas.getContext('2d');
+                context.clearRect(0, 0, canvas.width, canvas.height);
+                const edge = canvas.width - Math.round(MINIMAP.edgeWidth * dpr);
+                const side = edge - Math.round((MINIMAP.sideWidth + 1) * dpr);
+                const places = { edge: [edge, canvas.width - edge], side: [side, Math.round(MINIMAP.sideWidth * dpr)], row: [0, side - Math.round(dpr)] };
+                MAP_MODEL.markLayers(bySource).forEach(layer => {
+                    const [x, width] = places[layer.place];
+                    context.fillStyle = this.color(MARK_COLORS[layer.tone]);
+                    context.globalAlpha = layer.place === 'row' && layer.tone !== 'current' ? 0.5 : 1;
+                    MAP_MODEL.markRuns(layer, folds, first, last).forEach(([from, to]) => context.fillRect(x, from * rowPixels - offset, width, (to - from) * rowPixels));
+                });
+                context.globalAlpha = 1;
+            }
+
+            /* ---- Pointer ---- */
+
+            press(event) {
+                if (event.button || !this.seen) return;
+                event.preventDefault();
+                const { layout, rowPixels, dpr } = this.seen;
+                const rect = this.box.getBoundingClientRect();
+                const scale = this.box.clientHeight / rect.height || 1;
+                const y = (event.clientY - rect.top) * scale;
+                this.box.setPointerCapture(event.pointerId);
+                this.grip = { y: event.clientY, scale, top: null };
+                this.box.classList.add('is-dragging');
+                if (y >= layout.sliderTop && y <= layout.sliderTop + layout.sliderHeight) return;
+                const row = Math.max(0, Math.min(this.folds.rows - 1, Math.floor((y + layout.offset - MINIMAP.top) * dpr / rowPixels)));
+                const { from } = this.view.state.doc.line(this.folds.lineOf(row));
+                this.view.dispatch({ effects: cm.EditorView.scrollIntoView(from, { y: 'center' }) });
+            }
+
+            drag(event) {
+                const { grip, seen, view } = this;
+                if (!grip || !seen) return;
+                if (grip.top === null) {
+                    if (Math.abs(event.clientY - grip.y) < 2) return;
+                    Object.assign(grip, { top: view.scrollDOM.scrollTop, layout: seen.layout });
+                }
+                view.scrollDOM.scrollTop = MAP_MODEL.scrollForDrag(grip.top, (event.clientY - grip.y) * grip.scale, grip.layout, seen.range);
+            }
+
+            release() {
+                this.grip = null;
+                this.box.classList.remove('is-dragging');
             }
 
             destroy() {
+                clearTimeout(this.late);
+                clearTimeout(this.pause);
+                minimaps.delete(this.view);
+                this.view.scrollDOM.removeEventListener('scroll', this.onScroll);
                 this.box.remove();
             }
+        }, {
+            // A line that is scrolled into view does not end below the minimap.
+            provide: own => cm.EditorView.scrollMargins.of(view => {
+                const map = view.plugin(own);
+                return map && map.seen ? { right: map.seen.width } : null;
+            })
+        });
+        return { inside, plugin };
+    });
+
+    registerSwitchedExtension('minimap', 'minimap', {
+        order: 50,
+        create(_tab, cm) {
+            const { inside, plugin } = minimapParts(cm);
+            return [inside.of(bind(run => run())), plugin];
         }
-        return Object.assign(scrollMarkPlugin, { cm, plugin: cm.ViewPlugin.fromClass(ScrollMarks) }).plugin;
+    });
+
+    // The room it takes from the code, 0 without one.
+    function minimapWidth(view) {
+        const map = view && minimaps.get(view);
+        return map ? map.box.offsetWidth : 0;
     }
 
-    registerEditorExtension('scroll-marks', { create: (_tab, cm) => scrollMarkExtension(cm) });
+    on('settings', () => state.openTabs.forEach(tab => editorViewsOf(tab).forEach(view => {
+        const map = minimaps.get(view);
+        if (map) map.restyle();
+    })));
 
-    function setScrollMarks(view, name, places) {
-        const marks = view && view.plugin && scrollMarkPlugin.plugin ? view.plugin(scrollMarkPlugin.plugin) : null;
-        if (marks) marks.set(name, places);
+;
+/* ui/js/desktop/apps/code-studio/indent-model.js */
+// The guides of the indentation, without a browser: how deep every line lies, which block the caret is in, and the straight
+// lines that show both. Lines count from 1, a level is one step of the indentation, 0 is the edge of the text.
+//
+//   const levelOf = indentLevels({ text: line => '...', lines, unit: 4, tabSize: 4, offSide: false })
+//   caretBlock(levelOf, 12, lines, first, last)      { level, from, to } or null, looked for between two lines
+//   guideRuns([1, 2, 2, 1], active)                  [{ column, from, to, active }] by the place in the list
+//   guideShape([{ x, y, height }], thick)            all of them as one shape: { left, top, width, height, path }
+(function (root, factory) {
+    const model = factory();
+    if (typeof module === 'object' && module.exports) module.exports = model;
+    else root.CodeStudioIndentModel = model;
+})(typeof self !== 'undefined' ? self : this, function () {
+    const EMPTY_REACH = 200; // how far an empty line looks for its neighbours
+
+    // Columns of white space in front of the text, -1 for a line without text.
+    function indentWidth(text, tabSize) {
+        let columns = 0;
+        for (let index = 0; index < text.length; index += 1) {
+            const sign = text[index];
+            if (sign === '\t') columns += tabSize - columns % tabSize;
+            else if (sign === ' ') columns += 1;
+            else return sign === '\r' ? -1 : columns;
+        }
+        return -1;
     }
 
-    // The problems of a file on the scroll bars of its editors.
-    function markProblems(tab) {
-        const views = (tab.views || []).filter(view => view && view.state);
-        if (!views.length) return;
-        const { doc } = views[0].state;
-        const problems = problemsForFile(tab.path).filter(problem => problem.line >= 1 && problem.line <= doc.lines);
-        const places = severity => Array.from(new Set(problems.filter(problem => problem.severity === severity).map(problem => problem.line))).sort((a, b) => a - b).map(line => doc.line(line).from);
-        views.forEach(view => ['error', 'warning'].forEach(severity => setScrollMarks(view, severity, places(severity))));
+    // An empty line goes on with the block around it. Where the blocks above and below differ it belongs to the inner one if
+    // that has brackets, because its end is still to come. In Python and YAML (offSide) the outer one goes on.
+    function indentLevels({ text, lines, unit, tabSize, offSide }) {
+        const widths = new Map();
+        const widthOf = line => {
+            if (!widths.has(line)) widths.set(line, indentWidth(text(line), tabSize));
+            return widths.get(line);
+        };
+        const beside = (line, step) => {
+            for (let away = 1; away <= EMPTY_REACH; away += 1) {
+                const other = line + step * away;
+                if (other < 1 || other > lines) return -1;
+                if (widthOf(other) >= 0) return widthOf(other);
+            }
+            return -1;
+        };
+        return line => {
+            if (line < 1 || line > lines) return 0;
+            const width = widthOf(line);
+            if (width >= 0) return Math.ceil(width / unit);
+            const above = beside(line, -1);
+            const below = beside(line, 1);
+            if (above < 0 || below < 0) return 0;
+            if (above === below || (above > below && offSide)) return Math.ceil(below / unit);
+            return 1 + Math.floor(Math.min(above, below) / unit);
+        };
     }
 
-    on('problems', () => state.openTabs.filter(isSourceTab).forEach(markProblems));
+    // The block the caret is in. On the line that opens or closes a block it is that block. from and to end at first and last:
+    // what lies outside of them is not looked at.
+    function caretBlock(levelOf, caret, first, last) {
+        let level = levelOf(caret);
+        let start = caret;
+        if (caret < last && levelOf(caret + 1) > level) {
+            level += 1;
+            start = caret + 1;
+        } else if (caret > first && levelOf(caret - 1) > level) {
+            level += 1;
+            start = caret - 1;
+        }
+        if (!level) return null;
+        let from = start;
+        let to = start;
+        while (from > first && levelOf(from - 1) >= level) from -= 1;
+        while (to < last && levelOf(to + 1) >= level) to += 1;
+        return { level, from, to };
+    }
+
+    // One upright line for as long as the rows are at least that deep. active: { level, from, to } in places of the list.
+    function guideRuns(levels, active) {
+        const runs = [];
+        const open = [];
+        for (let place = 0; place <= levels.length; place += 1) {
+            const level = place < levels.length ? levels[place] : 0;
+            while (open.length > level) {
+                const column = open.length - 1;
+                const from = open.pop();
+                runs.push({ column, from, to: place - 1, active: !!active && active.level === column + 1 && from <= active.to && place - 1 >= active.from });
+            }
+            while (open.length < level) open.push(place);
+        }
+        return runs.sort((a, b) => a.from - b.from || a.column - b.column);
+    }
+
+    // The path is that of an SVG, counted from left and top.
+    function guideShape(bars, thick) {
+        if (!bars.length) return { left: 0, top: 0, width: 0, height: 0, path: '' };
+        const left = Math.min(...bars.map(bar => bar.x));
+        const top = Math.min(...bars.map(bar => bar.y));
+        const short = value => +value.toFixed(3);
+        return {
+            left, top,
+            width: Math.max(...bars.map(bar => bar.x)) + thick - left,
+            height: Math.max(...bars.map(bar => bar.y + bar.height)) - top,
+            path: bars.map(bar => `M${short(bar.x - left)} ${short(bar.y - top)}h${short(thick)}v${short(bar.height)}h${short(-thick)}z`).join('')
+        };
+    }
+
+    return { indentWidth, indentLevels, caretBlock, guideRuns, guideShape };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/editor-indent.js */
+    // The guides of the indentation: one fine line for each step, as long as its block, and a stronger one for the block of
+    // the caret. They are drawn over the empty columns in front of the code, not as a background of the lines. So they run
+    // through wrapped lines, rows between the lines and folded blocks without a gap, and lie on whole pixels at every zoom.
+
+    const INDENT_MODEL = window.CodeStudioIndentModel;
+    const INDENT_READ = 400; // columns that are read; nobody indents further
+    const INDENT_FAR = 5000; // lines between the caret and the view
+    // Languages without brackets: a block ends where the indentation ends.
+    const OFF_SIDE_LANGUAGES = new Set(['python', 'yaml', 'markdown', 'toml', '']);
+
+    const indentGuideParts = onceForEditor(cm => {
+        const tabOf = cm.Facet.define(); // () => { size, offSide } of the file in the editor
+        const known = new WeakMap(); // by document: how deep its lines are
+
+        function levelsOf(view) {
+            const { doc, tabSize } = view.state;
+            const [{ size, offSide }] = view.state.facet(tabOf).map(read => read());
+            const name = [size, tabSize, offSide].join(' ');
+            let levels = known.get(doc);
+            if (!levels || levels.name !== name) {
+                const text = line => {
+                    const { from, to } = doc.line(line);
+                    return doc.sliceString(from, Math.min(to, from + INDENT_READ));
+                };
+                levels = { name, lines: doc.lines, of: INDENT_MODEL.indentLevels({ text, lines: doc.lines, unit: size, tabSize, offSide }), blocks: new Map() };
+                known.set(doc, levels);
+            }
+            return levels;
+        }
+
+        // A caret in view is asked again and again while somebody types: then only the lines in view are looked at. One far
+        // away is asked once.
+        function blockOf(levels, caret, first, last) {
+            if (caret >= first && caret <= last) return INDENT_MODEL.caretBlock(levels.of, caret, first, last);
+            if (Math.min(Math.abs(caret - first), Math.abs(caret - last)) > INDENT_FAR) return null;
+            if (!levels.blocks.has(caret)) levels.blocks.set(caret, INDENT_MODEL.caretBlock(levels.of, caret, Math.max(1, caret - 2 * INDENT_FAR), Math.min(levels.lines, caret + 2 * INDENT_FAR)));
+            return levels.blocks.get(caret);
+        }
+
+        // Whether a change of the text can move a guide without moving lines: in the indentation, or in front of the first word.
+        function indentTouched({ changes, state: { doc } }) {
+            let touched = false;
+            changes.iterChangedRanges((_from, _to, from) => {
+                const line = doc.lineAt(from);
+                if (!/\S/.test(doc.sliceString(line.from, Math.min(from, line.from + INDENT_READ)))) touched = true;
+            }, true);
+            return touched;
+        }
+
+        const caretLine = ({ doc, selection }) => doc.lineAt(selection.main.head).number;
+
+        // All guides of one tone are one path. One element for each would be dozens of new ones with every step of the wheel,
+        // and the style sheets of the desktop make each of them dear.
+        const SVG = 'http://www.w3.org/2000/svg';
+
+        class Guides {
+            constructor(bars, thick, active) {
+                Object.assign(this, INDENT_MODEL.guideShape(bars, thick), { active });
+            }
+
+            eq(other) {
+                return other.path === this.path && other.left === this.left && other.top === this.top && other.active === this.active;
+            }
+
+            draw() {
+                const element = document.createElementNS(SVG, 'svg');
+                if (this.active) element.setAttribute('class', 'is-active');
+                element.append(document.createElementNS(SVG, 'path'));
+                this.adjust(element);
+                return element;
+            }
+
+            update(element, old) {
+                if (old.active !== this.active) return false;
+                this.adjust(element);
+                return true;
+            }
+
+            adjust(element) {
+                const { left, top, width, height, path } = this;
+                element.style.cssText = `left:${left}px;top:${top}px;width:${width}px;height:${height}px`;
+                element.firstChild.setAttribute('d', path);
+            }
+        }
+
+        const layer = cm.layer({
+            above: true,
+            class: 'cs-indent-guides',
+            updateOnDocViewUpdate: false,
+            update: update => editorMoved(update) || caretLine(update.startState) !== caretLine(update.state) || (update.docChanged && indentTouched(update))
+                || update.startState.tabSize !== update.state.tabSize || update.startState.facet(cm.indentUnit) !== update.state.facet(cm.indentUnit),
+            markers(view) {
+                const { doc, tabSize } = view.state;
+                if (isHugeText(doc) || !view.scrollDOM.clientWidth) return [];
+                const levels = levelsOf(view);
+                const rows = view.viewportLineBlocks.map(block => ({ line: doc.lineAt(block.from).number, top: block.top, bottom: block.bottom }));
+                if (!rows.length) return [];
+                const caret = caretLine(view.state);
+                const block = blockOf(levels, caret, rows[0].line, rows[rows.length - 1].line);
+                const inBlock = block && rows.map((row, place) => place).filter(place => rows[place].line >= block.from && rows[place].line <= block.to);
+                const active = inBlock && inBlock.length ? { level: block.level, from: inBlock[0], to: inBlock[inBlock.length - 1] } : null;
+                const runs = INDENT_MODEL.guideRuns(rows.map(row => levels.of(row.line)), active);
+                const scroller = view.scrollDOM.getBoundingClientRect();
+                const dpr = window.devicePixelRatio || 1;
+                const whole = value => Math.round(value * dpr) / dpr;
+                // In pixels of the screen: CodeMirror takes the scale of the window out of the layer again.
+                const left = view.contentDOM.getBoundingClientRect().left - scroller.left + view.scrollDOM.scrollLeft * view.scaleX;
+                const top = view.documentTop - scroller.top + view.scrollDOM.scrollTop * view.scaleY;
+                const step = view.state.facet(tabOf)[0]().size * view.defaultCharacterWidth;
+                const bars = runs.map(run => {
+                    const y = whole(top + rows[run.from].top);
+                    return { x: whole(left + run.column * step), y, height: whole(top + rows[run.to].bottom) - y, active: run.active };
+                });
+                const thick = Math.max(1, Math.round(dpr)) / dpr;
+                return [false, true].map(own => new Guides(bars.filter(bar => bar.active === own), thick, own));
+            }
+        });
+        return { tabOf, layer };
+    });
+
+    registerSwitchedExtension('indent-guides', 'indentGuides', {
+        create(tab, cm) {
+            const { tabOf, layer } = indentGuideParts(cm);
+            return [tabOf.of(bind(() => {
+                const { tabs, size } = tabIndent(tab);
+                return { size: tabs ? editorSettings().tabSize : size, offSide: OFF_SIDE_LANGUAGES.has(tab.language) };
+            })), layer];
+        }
+    });
+
+;
+/* ui/js/desktop/apps/code-studio/sticky-model.js */
+// Which lines stay at the upper edge of the editor while their block goes on below, without a browser. A scope is a block
+// with the line that says what it is: { line, end }, end is its last line. Lists of scopes go from the outer to the inner one.
+//
+//   stickyRows({ most, rowHeight, top, lineAt, topOf, bottomOf, scopesOf })   [{ line, end, shift }], shift <= 0 while the
+//                                                                              end of the block pushes its row out
+//   indentScopes({ text, lines, tabSize })      line => scopes, by the indentation alone
+//   headingScopes([{ line, level }], lines)     line => scopes, for the chapters of a text
+(function (root, factory) {
+    const model = factory();
+    if (typeof module === 'object' && module.exports) module.exports = model;
+    else root.CodeStudioStickyModel = model;
+})(typeof self !== 'undefined' ? self : this, function () {
+    const SCAN_LINES = 4000; // so far up a block is looked for
+    // Lines that stand under the head of a block and belong to it: end, next, fi, a bracket.
+    const CLOSER = /^\s*(?:[)\]}]|(?:end|next|wend|loop|until|fi|done|esac)\b)/i;
+
+    // A row has a slot. It is taken when the line of the slot lies in one block more than there are rows above, and the head
+    // of that block is out of sight.
+    function stickyRows({ most, rowHeight, top, lineAt, topOf, bottomOf, scopesOf }) {
+        const rows = [];
+        while (rows.length < most) {
+            const place = rows.length;
+            const y = top + place * rowHeight;
+            const scopes = scopesOf(lineAt(y));
+            const scope = scopes[place];
+            if (!scope || (place && scopes[place - 1].line !== rows[place - 1].line) || topOf(scope.line) >= y) break;
+            const shift = Math.min(0, bottomOf(scope.end) - y - rowHeight);
+            if (shift <= -rowHeight) break;
+            rows.push({ line: scope.line, end: scope.end, shift });
+        }
+        return rows;
+    }
+
+    function widthOfIndent(text, tabSize) {
+        let columns = 0;
+        for (const sign of text) {
+            if (sign === '\t') columns += tabSize - columns % tabSize;
+            else if (sign === ' ') columns += 1;
+            else return sign === '\r' ? -1 : columns;
+        }
+        return -1;
+    }
+
+    function indentScopes({ text, lines, tabSize }) {
+        const widths = new Map();
+        const parents = new Map();
+        const widthOf = line => {
+            if (!widths.has(line)) widths.set(line, widthOfIndent(text(line), tabSize));
+            return widths.get(line);
+        };
+        // The next line above that lies further out, 0 for none. Every answer is a shortcut for the lines below it.
+        const parentOf = line => {
+            if (parents.has(line)) return parents.get(line);
+            const width = widthOf(line);
+            let above = width > 0 ? line - 1 : 0;
+            for (let steps = 0; above > 0 && (widthOf(above) < 0 || widthOf(above) >= width); steps += 1) {
+                if (steps >= SCAN_LINES) above = 0;
+                else above = widthOf(above) === width && parents.has(above) ? parents.get(above) : above - 1;
+            }
+            parents.set(line, above);
+            return above;
+        };
+        // An empty line and a line that closes a block lie in the block above them.
+        const startOf = line => {
+            let at = line;
+            for (let steps = 0; at > 1 && widthOf(at) < 0 && steps < SCAN_LINES; steps += 1) at -= 1;
+            return at;
+        };
+        // Only the next lines matter: the row goes when the end comes near.
+        const endOf = (head, line) => {
+            for (let next = line + 1; next <= Math.min(lines, line + 12); next += 1) {
+                if (widthOf(next) < 0 || widthOf(next) > widthOf(head)) continue;
+                return widthOf(next) === widthOf(head) && CLOSER.test(text(next)) ? next : next - 1;
+            }
+            return Math.min(lines, line + 12);
+        };
+        return line => {
+            const scopes = [];
+            let at = startOf(line);
+            const width = widthOf(at);
+            if (at === line && line < lines && widthOf(line + 1) > width && width >= 0) scopes.push({ line, end: endOf(line, line) });
+            else if (at < line || CLOSER.test(text(at))) {
+                // The head of the block that ends here has the same indentation.
+                let head = at - 1;
+                for (let steps = 0; at === line && head > 0 && steps < SCAN_LINES && (widthOf(head) < 0 || widthOf(head) > width); steps += 1) head -= 1;
+                if (at === line && head > 0 && head < line - 1 && widthOf(head) === width) scopes.push({ line: head, end: line });
+            }
+            for (at = parentOf(at); at > 0; at = parentOf(at)) scopes.push({ line: at, end: endOf(at, line) });
+            return scopes.reverse();
+        };
+    }
+
+    function headingScopes(headings, lines) {
+        return line => {
+            let low = 0;
+            for (let high = headings.length; low < high;) {
+                const middle = (low + high) >> 1;
+                if (headings[middle].line <= line) low = middle + 1;
+                else high = middle;
+            }
+            const scopes = [];
+            for (let index = low - 1, level = Infinity; index >= 0 && level > 1; index -= 1) {
+                if (headings[index].level >= level) continue;
+                level = headings[index].level;
+                let next = low;
+                while (next < headings.length && headings[next].level > level) next += 1;
+                scopes.push({ line: headings[index].line, end: next < headings.length ? headings[next].line - 1 : lines });
+            }
+            return scopes.reverse();
+        };
+    }
+
+    return { stickyRows, indentScopes, headingScopes };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/editor-sticky.js */
+    // The first lines of the blocks that go on below stay at the upper edge of the editor: the function, the loop in it, the
+    // condition in that. At most four, the outer ones. A click goes to the line. Which rows are there and how the end of a
+    // block pushes its row out is worked out in sticky-model.js; here it is found out which blocks a line lies in: from the
+    // syntax tree, from the headings of a Markdown text, or from the indentation where there is no tree with blocks.
+    //
+    // The caret never goes below the rows. Whatever scrolls to it leaves room for the heads of the blocks it is in
+    // (EditorView.scrollMargins), so arrow keys, "find next" and "go to line" need nothing of their own.
+
+    const STICKY_MODEL = window.CodeStudioStickyModel;
+    const STICKY_ROWS = 4;
+    const STICKY_COLUMNS = 400; // so much of a head is shown
+    const STICKY_SOON_MS = 250; // after the last change of the text that moves no line
+    const STICKY_INDENTED = new Set(['shell', 'dockerfile', 'toml', 'wasbas']);
+    const STICKY_PROSE = /\.(txt|log|csv|tsv|lock|out|diff|patch|adoc|rst)$/i;
+    const STICKY_ELEMENTS = new Set(['Element', 'JSXElement']);
+
+    const stickyParts = onceForEditor(cm => {
+        const tabOf = cm.Facet.define(); // { path, language } of the file in the editor
+
+        /* ---- The blocks around a line ---- */
+
+        const inTree = new WeakMap(); // by syntax tree: line => scopes, and the headings
+
+        function scopesOf(editorState, line) {
+            const [tab] = editorState.facet(tabOf);
+            if (STICKY_INDENTED.has(tab.language) || !tab.language) return STICKY_PROSE.test(tab.path) ? [] : indented(editorState)(line);
+            const tree = cm.syntaxTree(editorState);
+            if (!inTree.has(tree)) inTree.set(tree, { lines: new Map(), headings: tab.language === 'markdown' ? headingsOf(editorState, tree) : null });
+            const known = inTree.get(tree);
+            if (known.headings) return known.headings(line);
+            if (!known.lines.has(line)) known.lines.set(line, treeScopes(editorState, tree, line));
+            return known.lines.get(line);
+        }
+
+        const byDocument = new WeakMap();
+
+        function indented({ doc, tabSize }) {
+            if (!byDocument.has(doc)) {
+                const text = line => {
+                    const { from, to } = doc.line(line);
+                    return doc.sliceString(from, Math.min(to, from + STICKY_COLUMNS));
+                };
+                byDocument.set(doc, STICKY_MODEL.indentScopes({ text, lines: doc.lines, tabSize }));
+            }
+            return byDocument.get(doc);
+        }
+
+        function headingsOf({ doc }, tree) {
+            const headings = [];
+            for (let node = tree.topNode.firstChild; node; node = node.nextSibling) {
+                const heading = /^(?:ATX|Setext)Heading(\d)$/.exec(node.name);
+                if (heading) headings.push({ line: doc.lineAt(node.from).number, level: Number(heading[1]) });
+            }
+            return STICKY_MODEL.headingScopes(headings, doc.lines);
+        }
+
+        // Every node around the line that can be folded is a block. The page and its body say nothing about the place.
+        function treeScopes(editorState, tree, number) {
+            const { doc } = editorState;
+            const line = doc.line(number);
+            const scopes = new Map();
+            const at = Math.min(line.to, line.from + STICKY_COLUMNS);
+            for (let node = tree.resolveInner(at, -1); node && !node.type.isTop; node = node.parent) {
+                if (/Comment|String/.test(node.name)) continue;
+                const first = doc.lineAt(node.from);
+                let end = 0;
+                if (STICKY_ELEMENTS.has(node.name)) end = /^\s*<(?:html|body)\b/i.test(doc.sliceString(first.from, first.from + 60)) ? 0 : doc.lineAt(node.to).number;
+                else if (first.length <= STICKY_COLUMNS) {
+                    const fold = cm.foldable(editorState, first.from, first.to);
+                    end = fold ? doc.lineAt(Math.min(fold.to, doc.length)).number : 0;
+                }
+                if (end <= first.number || end < number) continue;
+                const head = headOf(doc, node, first);
+                if (head && !scopes.has(head)) scopes.set(head, { line: head, end });
+            }
+            return [...scopes.values()].sort((a, b) => a.line - b.line);
+        }
+
+        // Where a block begins with a bracket alone, or behind the parameters in the lines above, the part in front of it
+        // says what it is: "func Put(" and not ") error {" or ": size(0) {". 0 for a block without a head, such as an object
+        // in a list.
+        function headOf(doc, block, first) {
+            const says = line => {
+                const text = doc.sliceString(line.from, Math.min(line.to, line.from + STICKY_COLUMNS));
+                const begins = line === first && block.from === line.from + text.length - text.trimStart().length;
+                return /^\s*[^\s)\]}{[(]/.test(text) && (begins || !/^\s*[:,]/.test(text));
+            };
+            let node = block;
+            for (let steps = 0, line = first; steps < 8; steps += 1) {
+                if (says(line)) return line.number;
+                const before = node.prevSibling;
+                if (!before || /Statement$/.test(before.name) || doc.sliceString(before.to, Math.min(node.from, before.to + 200)).trim()) return 0;
+                node = before;
+                line = doc.lineAt(node.from);
+            }
+            return 0;
+        }
+
+        /* ---- The rows ---- */
+
+        // The heads change with nearly every step of the wheel. The elements stay and get other text, because a new one costs
+        // much more here: every rule of the desktop is tried on it.
+        function showLine(code, next) {
+            const line = code.firstChild;
+            if (!line) {
+                code.append(next);
+                return;
+            }
+            const nodes = [...next.childNodes];
+            nodes.forEach((node, index) => {
+                const old = line.childNodes[index];
+                if (!old) line.append(node);
+                else if (old.nodeName !== node.nodeName) old.replaceWith(node);
+                else {
+                    if (old.className !== node.className) old.className = node.className;
+                    if (old.textContent !== node.textContent) (old.firstChild || old).data = node.textContent;
+                }
+            });
+            while (line.childNodes.length > nodes.length) line.lastChild.remove();
+        }
+
+        const plugin = cm.ViewPlugin.fromClass(class {
+            constructor(view) {
+                this.view = view;
+                this.rows = [];
+                this.height = 0;
+                this.late = 0;
+                this.faces = { of: null, lines: new Map() };
+                this.box = document.createElement('div');
+                this.box.className = 'cs-sticky';
+                this.box.setAttribute('aria-hidden', 'true'); // Every line in it stands in the text as well.
+                this.list = document.createElement('div');
+                this.list.className = 'cs-sticky-rows';
+                this.list.hidden = true;
+                this.box.append(this.list);
+                this.list.addEventListener('mousedown', event => event.preventDefault());
+                this.list.addEventListener('click', event => this.open(event));
+                view.scrollDOM.prepend(this.box);
+                this.measure = { key: this, read: () => this.read(), write: seen => this.write(seen) };
+                this.onScroll = () => view.requestMeasure(this.measure);
+                view.scrollDOM.addEventListener('scroll', this.onScroll, { passive: true });
+                view.requestMeasure(this.measure);
+            }
+
+            update(update) {
+                const other = update.transactions.some(transaction => transaction.reconfigured); // Such as the colours of brackets.
+                if (other) this.faces.of = null;
+                if (other || editorMoved(update)) this.view.requestMeasure(this.measure);
+                else if (cm.syntaxTree(update.startState) !== cm.syntaxTree(update.state)) {
+                    this.changedAt = performance.now();
+                    if (!this.late) this.late = setTimeout(() => this.settle(), STICKY_SOON_MS);
+                }
+            }
+
+            // Other heads, or other colours in them, when nobody has typed for a moment.
+            settle() {
+                const rest = STICKY_SOON_MS - (performance.now() - this.changedAt);
+                this.late = rest > 5 ? setTimeout(() => this.settle(), rest) : 0;
+                if (!this.late) this.view.requestMeasure(this.measure);
+            }
+
+            // The text of a head in the colours of the editor.
+            face(line) {
+                const { state: editorState } = this.view;
+                const tree = cm.syntaxTree(editorState);
+                if (this.faces.of !== tree) this.faces = { of: tree, lines: new Map() };
+                const { lines } = this.faces;
+                if (!lines.has(line)) {
+                    const { from, to } = editorState.doc.line(line);
+                    const text = editorState.doc.sliceString(from, Math.min(to, from + STICKY_COLUMNS));
+                    const spans = withBracketColors(cm, editorState, highlightLines(cm, editorState, from, from + text.length), from, from + text.length);
+                    lines.set(line, { text, from, spans, name: JSON.stringify([text, spans.map(span => [span.from - from, span.to - from, span.role])]) });
+                }
+                return lines.get(line);
+            }
+
+            read() {
+                const { view } = this;
+                const { doc, tabSize } = view.state;
+                const { scrollDOM } = view;
+                if (this.gone || !scrollDOM.clientWidth) return null;
+                const rowHeight = view.defaultLineHeight;
+                const { scaleX, scaleY } = view; // of the window; the heights of CodeMirror are in pixels of the screen
+                const top = scrollDOM.scrollTop * scaleY - view.documentPadding.top;
+                // Not more than a third of a low editor.
+                const most = isHugeText(doc) || top <= 0 ? 0 : Math.min(STICKY_ROWS, Math.floor(scrollDOM.clientHeight * scaleY / 3 / rowHeight));
+                const rows = STICKY_MODEL.stickyRows({
+                    most, rowHeight, top,
+                    lineAt: y => doc.lineAt(view.lineBlockAtHeight(y + 0.5).from).number, topOf: number => textBlock(view.lineBlockAt(doc.line(number).from)).top,
+                    bottomOf: number => view.lineBlockAt(doc.line(number).from).bottom, scopesOf: number => scopesOf(view.state, number)
+                });
+                if (!rows.length) return { rows };
+                rows.forEach(row => { row.shift /= scaleY; });
+                const gutters = scrollDOM.querySelector('.cm-gutters');
+                const numbers = gutters && gutters.querySelector('.cm-lineNumbers');
+                const edge = gutters ? gutters.getBoundingClientRect() : null;
+                return {
+                    rows, rowHeight: rowHeight / scaleY, tabSize, scrollLeft: scrollDOM.scrollLeft, width: scrollDOM.clientWidth - minimapWidth(view),
+                    gutter: gutters ? gutters.offsetWidth : 0, number: numbers ? (numbers.getBoundingClientRect().right - edge.left) / scaleX : 0
+                };
+            }
+
+            write(seen) {
+                const { list } = this;
+                this.rows = seen ? seen.rows : [];
+                list.hidden = !this.rows.length;
+                this.height = 0;
+                if (!this.rows.length) return;
+                const { rows, rowHeight, tabSize, scrollLeft, width, gutter, number } = seen;
+                this.height = rows.length * rowHeight + rows[rows.length - 1].shift;
+                const style = (element, name, value) => { if (element.style[name] !== value) element.style[name] = value; };
+                style(list, 'width', width + 'px');
+                style(list, 'height', this.height + 'px');
+                style(list, 'tabSize', String(tabSize));
+                while (list.children.length > rows.length) list.lastChild.remove();
+                rows.forEach(({ line, shift }, index) => {
+                    let row = list.children[index];
+                    if (!row) {
+                        row = document.createElement('div');
+                        row.className = 'cs-sticky-row';
+                        row.append(document.createElement('span'), document.createElement('div'));
+                        row.firstChild.className = 'cs-sticky-number';
+                        row.lastChild.className = 'cs-sticky-code';
+                        list.append(row);
+                    }
+                    const [label, code] = row.children;
+                    const { name, text, spans, from } = this.face(line);
+                    if (row.csFace !== name) {
+                        row.csFace = name;
+                        showLine(code, renderStaticLine(text, spans.filter(span => span.role !== 'plain'), from)); // The line itself is plain.
+                    }
+                    setText(label, String(line));
+                    row.dataset.line = line;
+                    style(row, 'top', index * rowHeight + shift + 'px');
+                    style(row, 'height', rowHeight + 'px');
+                    style(row, 'zIndex', String(rows.length - index)); // A row that is pushed out goes below the one above.
+                    style(label, 'width', number + 'px');
+                    style(code, 'left', gutter + 'px');
+                    style(code.firstChild, 'transform', scrollLeft ? `translateX(${-scrollLeft}px)` : '');
+                });
+            }
+
+            // Room for the heads of the blocks around the caret, see above.
+            margin() {
+                const { state: editorState, defaultLineHeight, scaleY, scrollDOM } = this.view;
+                if (isHugeText(editorState.doc)) return 0;
+                const { number } = editorState.doc.lineAt(editorState.selection.main.head);
+                const above = scopesOf(editorState, number).filter(scope => scope.line < number).length;
+                return Math.min(above, STICKY_ROWS, Math.floor(scrollDOM.clientHeight * scaleY / 3 / defaultLineHeight)) * defaultLineHeight / scaleY;
+            }
+
+            open(event) {
+                const row = event.target.closest('.cs-sticky-row');
+                if (!row) return;
+                const { view } = this;
+                const { from, text } = view.state.doc.line(Number(row.dataset.line));
+                view.dispatch({ selection: { anchor: from + text.length - text.trimStart().length }, scrollIntoView: true, userEvent: 'select.pointer' });
+                view.focus();
+            }
+
+            destroy() {
+                this.gone = true; // A measurement may still be on its way.
+                clearTimeout(this.late);
+                this.view.scrollDOM.removeEventListener('scroll', this.onScroll);
+                this.box.remove();
+            }
+        }, {
+            provide: own => cm.EditorView.scrollMargins.of(view => {
+                const sticky = view.plugin(own);
+                return sticky ? { top: sticky.margin() } : null;
+            })
+        });
+        return { tabOf, plugin };
+    });
+
+    registerSwitchedExtension('sticky-scroll', 'stickyScroll', {
+        create(tab, cm) {
+            const { tabOf, plugin } = stickyParts(cm);
+            return [tabOf.of(tab), plugin];
+        }
+    });
+
+    // How much of the upper edge the rows cover right now.
+    function stickyHeight(view) {
+        const plugin = view && view.plugin && stickyParts() ? view.plugin(stickyParts().plugin) : null;
+        return plugin ? plugin.height : 0;
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/color-model.js */
+// Colours in source code, without a browser: which pieces of a text are one, and how a new colour is written the way the old
+// one was. Reads hex, rgb(), hsl(), hwb() and the names of CSS. lab(), lch(), oklab(), oklch() and color() are recognised,
+// the page paints them itself; a new colour for them is written as hex.
+//
+//   isColor('rgb(1 2 3 / 50%)'); isColorName('tomato')          whether the whole text is a colour
+//   parseColor('#7aa2f7')                                       { r, g, b, alpha }, 0 to 255 and 0 to 1, or null
+//   toHex(color)                                                '#7aa2f7', what the picker of the browser wants
+//   writeColor('hsl(210 50% 40% / .5)', '#ff8800')              the new colour in the notation of the old one, with its alpha
+//   isColorKey('stopColor')                                     a property or attribute that holds a colour
+//   lineColors('$accent: #7aa2f7;')                             [{ from, to }] in a line of a language without a parser
+(function (root, factory) {
+    const model = factory();
+    if (typeof module === 'object' && module.exports) module.exports = model;
+    else root.CodeStudioColorModel = model;
+})(typeof self !== 'undefined' ? self : this, function () {
+    // Name and value of each colour CSS knows, six digits each.
+    const NAMES = new Map(('aliceblue f0f8ff antiquewhite faebd7 aqua 00ffff aquamarine 7fffd4 azure f0ffff beige f5f5dc bisque ffe4c4 black 000000 '
+        + 'blanchedalmond ffebcd blue 0000ff blueviolet 8a2be2 brown a52a2a burlywood deb887 cadetblue 5f9ea0 chartreuse 7fff00 chocolate d2691e '
+        + 'coral ff7f50 cornflowerblue 6495ed cornsilk fff8dc crimson dc143c cyan 00ffff darkblue 00008b darkcyan 008b8b darkgoldenrod b8860b '
+        + 'darkgray a9a9a9 darkgreen 006400 darkgrey a9a9a9 darkkhaki bdb76b darkmagenta 8b008b darkolivegreen 556b2f darkorange ff8c00 '
+        + 'darkorchid 9932cc darkred 8b0000 darksalmon e9967a darkseagreen 8fbc8f darkslateblue 483d8b darkslategray 2f4f4f darkslategrey 2f4f4f '
+        + 'darkturquoise 00ced1 darkviolet 9400d3 deeppink ff1493 deepskyblue 00bfff dimgray 696969 dimgrey 696969 dodgerblue 1e90ff '
+        + 'firebrick b22222 floralwhite fffaf0 forestgreen 228b22 fuchsia ff00ff gainsboro dcdcdc ghostwhite f8f8ff gold ffd700 goldenrod daa520 '
+        + 'gray 808080 green 008000 greenyellow adff2f grey 808080 honeydew f0fff0 hotpink ff69b4 indianred cd5c5c indigo 4b0082 ivory fffff0 '
+        + 'khaki f0e68c lavender e6e6fa lavenderblush fff0f5 lawngreen 7cfc00 lemonchiffon fffacd lightblue add8e6 lightcoral f08080 '
+        + 'lightcyan e0ffff lightgoldenrodyellow fafad2 lightgray d3d3d3 lightgreen 90ee90 lightgrey d3d3d3 lightpink ffb6c1 lightsalmon ffa07a '
+        + 'lightseagreen 20b2aa lightskyblue 87cefa lightslategray 778899 lightslategrey 778899 lightsteelblue b0c4de lightyellow ffffe0 '
+        + 'lime 00ff00 limegreen 32cd32 linen faf0e6 magenta ff00ff maroon 800000 mediumaquamarine 66cdaa mediumblue 0000cd mediumorchid ba55d3 '
+        + 'mediumpurple 9370db mediumseagreen 3cb371 mediumslateblue 7b68ee mediumspringgreen 00fa9a mediumturquoise 48d1cc '
+        + 'mediumvioletred c71585 midnightblue 191970 mintcream f5fffa mistyrose ffe4e1 moccasin ffe4b5 navajowhite ffdead navy 000080 '
+        + 'oldlace fdf5e6 olive 808000 olivedrab 6b8e23 orange ffa500 orangered ff4500 orchid da70d6 palegoldenrod eee8aa palegreen 98fb98 '
+        + 'paleturquoise afeeee palevioletred db7093 papayawhip ffefd5 peachpuff ffdab9 peru cd853f pink ffc0cb plum dda0dd powderblue b0e0e6 '
+        + 'purple 800080 rebeccapurple 663399 red ff0000 rosybrown bc8f8f royalblue 4169e1 saddlebrown 8b4513 salmon fa8072 sandybrown f4a460 '
+        + 'seagreen 2e8b57 seashell fff5ee sienna a0522d silver c0c0c0 skyblue 87ceeb slateblue 6a5acd slategray 708090 slategrey 708090 '
+        + 'snow fffafa springgreen 00ff7f steelblue 4682b4 tan d2b48c teal 008080 thistle d8bfd8 tomato ff6347 turquoise 40e0d0 violet ee82ee '
+        + 'wheat f5deb3 white ffffff whitesmoke f5f5f5 yellow ffff00 yellowgreen 9acd32').match(/\S+ \S+/g).map(pair => pair.split(' ')));
+
+    const HEX = /^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i;
+    const CALL = /^(rgb|hsl|hwb|lab|lch|oklab|oklch|color)a?\(\s*([^()]*?)\s*\)$/i;
+    const NUMBER = /^([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)(%|deg|rad|grad|turn)?$/i;
+    const KEY = /(?:colou?r|background|fill|stroke|tint|shadow|border|outline)$/i;
+    const TURN = { deg: 1, grad: 0.9, rad: 180 / Math.PI, turn: 360 };
+
+    const clamp = (value, most) => Math.max(0, Math.min(most, value));
+    const round = (value, digits = 0) => String(Number(value.toFixed(digits)));
+
+    function isColorName(text) {
+        return NAMES.has(text.toLowerCase());
+    }
+
+    function isColor(text) {
+        if (HEX.test(text)) return true;
+        const call = CALL.exec(text);
+        if (!call || !/\d/.test(call[2])) return false;
+        return /^(?:rgb|hsl|hwb)$/i.test(call[1]) ? !!parseColor(text) : true;
+    }
+
+    // "borderColor", "stop-color", "--accent-color", "background": what is assigned to them can be a name.
+    function isColorKey(key) {
+        return KEY.test(key);
+    }
+
+    function numberOf(part, whole) {
+        const match = NUMBER.exec(part);
+        if (!match) return /^none$/i.test(part) ? 0 : NaN;
+        const unit = (match[2] || '').toLowerCase();
+        if (unit === '%') return Number(match[1]) / 100 * whole;
+        return unit ? NaN : Number(match[1]);
+    }
+
+    function angleOf(part) {
+        const match = NUMBER.exec(part);
+        if (!match || match[2] === '%') return /^none$/i.test(part) ? 0 : NaN;
+        return ((Number(match[1]) * TURN[(match[2] || 'deg').toLowerCase()]) % 360 + 360) % 360;
+    }
+
+    // Hue in degrees, the others from 0 to 1.
+    function hslToRgb(hue, saturation, light) {
+        const part = shift => {
+            const at = (shift + hue / 30) % 12;
+            return 255 * (light - saturation * Math.min(light, 1 - light) * Math.max(-1, Math.min(at - 3, 9 - at, 1)));
+        };
+        return { r: part(0), g: part(8), b: part(4) };
+    }
+
+    function rgbToHsl({ r, g, b }) {
+        const [red, green, blue] = [r / 255, g / 255, b / 255];
+        const most = Math.max(red, green, blue);
+        const least = Math.min(red, green, blue);
+        const span = most - least;
+        const light = (most + least) / 2;
+        let hue = 0;
+        if (span) hue = most === red ? ((green - blue) / span + 6) % 6 : most === green ? (blue - red) / span + 2 : (red - green) / span + 4;
+        return { hue: hue * 60, saturation: span ? span / (1 - Math.abs(2 * light - 1)) : 0, light, white: least, black: 1 - most };
+    }
+
+    function parseHex(text) {
+        const digits = text.length < 6 ? [...text.slice(1)].map(digit => digit + digit).join('') : text.slice(1);
+        const at = index => parseInt(digits.slice(index, index + 2), 16);
+        return { r: at(0), g: at(2), b: at(4), alpha: digits.length > 6 ? at(6) / 255 : 1 };
+    }
+
+    // The three values and the alpha of a call, as they are written.
+    function partsOf(inside) {
+        const [values, alpha, ...rest] = inside.split('/').map(part => part.trim());
+        const parts = values.split(/\s*,\s*|\s+/).filter(Boolean);
+        if (rest.length || (alpha === undefined ? parts.length !== 3 && parts.length !== 4 : parts.length !== 3)) return null;
+        return { values: parts.slice(0, 3), alpha: alpha === undefined ? parts[3] : alpha };
+    }
+
+    function parseColor(text) {
+        if (HEX.test(text)) return parseHex(text);
+        if (isColorName(text)) return parseHex('#' + NAMES.get(text.toLowerCase()));
+        const call = CALL.exec(text);
+        const parts = call && partsOf(call[2]);
+        if (!parts) return null;
+        const [first, second, third] = parts.values;
+        const alpha = parts.alpha === undefined ? 1 : clamp(numberOf(parts.alpha, 1), 1);
+        let color = null;
+        const name = call[1].toLowerCase();
+        if (name === 'rgb') color = { r: numberOf(first, 255), g: numberOf(second, 255), b: numberOf(third, 255) };
+        else if (name === 'hsl' || name === 'hwb') {
+            // Without a sign both are per cent as well.
+            const [one, two] = [second, third].map(part => clamp(numberOf(part.replace(/%$/, ''), 1) / 100, 1));
+            if (name === 'hsl') color = hslToRgb(angleOf(first), one, two);
+            else {
+                const sum = Math.max(1, one + two);
+                const pure = hslToRgb(angleOf(first), 1, 0.5);
+                const mix = value => value * (1 - one / sum - two / sum) + 255 * one / sum;
+                color = { r: mix(pure.r), g: mix(pure.g), b: mix(pure.b) };
+            }
+        }
+        if (!color || [color.r, color.g, color.b, alpha].some(Number.isNaN)) return null;
+        return { r: Math.round(clamp(color.r, 255)), g: Math.round(clamp(color.g, 255)), b: Math.round(clamp(color.b, 255)), alpha };
+    }
+
+    function toHex({ r, g, b }) {
+        return '#' + [r, g, b].map(value => value.toString(16).padStart(2, '0')).join('');
+    }
+
+    function writeHex(old, hex) {
+        const digits = old.slice(1);
+        const short = digits.length < 5;
+        const alpha = short ? digits[3] || '' : digits.slice(6);
+        const canBeShort = short && /^#(.)\1(.)\2(.)\3$/.test(hex);
+        const text = canBeShort ? '#' + hex[1] + hex[3] + hex[5] + alpha : hex + (short && alpha ? alpha + alpha : alpha);
+        return /[A-F]/.test(digits) && !/[a-f]/.test(digits) ? text.toUpperCase() : text;
+    }
+
+    function writeColor(old, hex) {
+        if (HEX.test(old)) return writeHex(old, hex);
+        const call = CALL.exec(old);
+        const parts = call && partsOf(call[2]);
+        const name = call && call[1].toLowerCase();
+        if (!parts || !['rgb', 'hsl', 'hwb'].includes(name)) {
+            const alpha = call && /\/\s*(\S+)$/.exec(call[2]); // No other notation can take it along as it is.
+            const value = alpha ? Math.round(clamp(numberOf(alpha[1], 1), 1) * 255) : 255;
+            return value < 255 ? hex + value.toString(16).padStart(2, '0') : hex;
+        }
+        const color = parseHex(hex);
+        const { hue, saturation, light, white, black } = rgbToHsl(color);
+        const [first, second] = parts.values;
+        let values;
+        if (name === 'rgb') values = [color.r, color.g, color.b].map(value => (first.endsWith('%') ? round(value / 2.55, 1) + '%' : String(value)));
+        else {
+            const sign = second.endsWith('%') ? '%' : '';
+            const pair = name === 'hsl' ? [saturation, light] : [white, black];
+            values = [round(hue) + (/deg$/i.test(first) ? 'deg' : ''), ...pair.map(value => round(value * 100, 1) + sign)];
+        }
+        const head = old.slice(0, old.indexOf('(') + 1);
+        const comma = /,/.test(call[2]) ? /,\s/.test(call[2]) ? ', ' : ',' : ' ';
+        const alpha = parts.alpha === undefined ? '' : (call[2].includes('/') ? ' / ' : comma) + parts.alpha;
+        return head + values.join(comma) + alpha + ')';
+    }
+
+    // For SCSS and its relatives. A colour is a value: it stands behind the colon of a property, or in what a mixin or a
+    // function gets, not in a selector, a comment or an address.
+    function lineColors(text) {
+        const blank = match => (/^["'u#]/.test(match) ? 'x' : ' ').repeat(match.length);
+        const code = text.replace(/\/\*.*?(?:\*\/|$)|(?<!:)\/\/.*|url\([^)]*\)|#\{[^}]*\}|(["']).*?\1/g, blank);
+        if (/^\s*\*/.test(code)) return [];
+        const call = /@(?:include|return)\b/.exec(code);
+        const start = call ? call.index : code.indexOf(':', code.lastIndexOf('{') + 1);
+        if (start < 0) return [];
+        const pattern = /#[\da-f]{3,8}(?![\w-])|(?<![\w-])(?:rgb|hsl|hwb|lab|lch|oklab|oklch)a?\([^()]*\)|(?<![\w$@.#-])[a-z]{3,20}(?![\w(-])/gi;
+        pattern.lastIndex = start;
+        const found = [];
+        for (let match = pattern.exec(code); match; match = pattern.exec(code)) {
+            if (isColor(match[0]) || isColorName(match[0])) found.push({ from: match.index, to: match.index + match[0].length });
+        }
+        return found;
+    }
+
+    return { isColor, isColorName, isColorKey, parseColor, toHex, writeColor, lineColors, names: [...NAMES.keys()] };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/editor-swatches.js */
+    // A sample in front of each colour of the file. A click, or the command "Change color" at the caret, opens the colour
+    // picker of the browser; the new colour is written the way the old one was, see color-model.js.
+    //
+    // Colours are looked for in the text that is in view. Then the syntax tree says whether it is one: a value in CSS, a whole
+    // string in JavaScript, an attribute in HTML. SCSS and its relatives have no parser here, their lines are read alone.
+
+    const COLOR_MODEL = window.CodeStudioColorModel;
+    const COLOR_LANGUAGES = new Set(['css', 'html', 'xml', 'php', 'javascript', 'jsx', 'typescript', 'tsx']);
+    const COLOR_LINE_FILES = /\.(scss|sass|less|styl)$/i;
+    const COLOR_CANDIDATES = /#[\da-f]{3,8}(?![\w-])|(?<![\w-])(?:(?:rgb|hsl)a?|hwb|lab|lch|oklab|oklch|color)\([^()]*\)|(?<![\w$@.#-])[a-z]{3,20}(?![\w(-])/gi;
+    // Names mean something else in these properties of CSS.
+    const COLOR_NAMES_ELSEWHERE = /^(?:animation|font|grid|transition|will-change|counter|content|view-transition|container|src|page|list-style)/i;
+    const COLORS_IN_VIEW = 500;
+
+    const colorSwatchParts = onceForEditor(cm => {
+        const byLine = cm.Facet.define({ combine: values => values.some(Boolean) });
+        const pickable = cm.Facet.define({ combine: values => values[0] }); // { title, pick(view, place) } or null
+
+        class Swatch extends cm.WidgetType {
+            constructor(color, title) {
+                super();
+                Object.assign(this, { color, title });
+            }
+
+            eq(other) {
+                return other.color === this.color && other.title === this.title;
+            }
+
+            toDOM(view) {
+                const element = document.createElement('span');
+                element.className = 'cs-swatch' + (this.title ? ' is-pickable' : '');
+                element.style.setProperty('--cs-swatch', this.color);
+                element.setAttribute('aria-hidden', 'true'); // The colour stands in the text, and a command changes it.
+                if (!this.title) return element;
+                element.title = this.title;
+                element.addEventListener('mousedown', event => event.preventDefault());
+                element.addEventListener('click', () => view.state.facet(pickable).pick(view, view.posAtDOM(element)));
+                return element;
+            }
+        }
+
+        // The word in front of a value: "fill" in fill="red", { fill: 'red' }, x.style.fill = 'red' and fill: string = 'red'.
+        function keyOf(editorState, value) {
+            let before = value.prevSibling;
+            while (before && /^(?:Equals|Is|:|=|TypeAnnotation|[({])$/.test(before.name)) before = before.prevSibling;
+            if (!before) return '';
+            const text = editorState.doc.sliceString(Math.max(before.from, before.to - 60), before.to);
+            const word = /([\w$-]+)["']?\]?$/.exec(text);
+            return word ? word[1] : '';
+        }
+
+        function isValue(editorState, from, to, text) {
+            const node = cm.syntaxTree(editorState).resolveInner(from, 1);
+            const { name, parent } = node;
+            if (name === 'ColorLiteral') return node.from === from;
+            if (name === 'Callee') return parent.to === to;
+            if (name === 'ValueName') {
+                let rule = parent;
+                while (rule && rule.name !== 'Declaration') rule = rule.parent;
+                const property = rule && rule.firstChild;
+                return !!property && node.to === to && !COLOR_NAMES_ELSEWHERE.test(editorState.doc.sliceString(property.from, property.to));
+            }
+            const quoted = node.from === from - 1 && node.to === to + 1;
+            if (/^(?:String|TemplateString|JSXAttributeValue)$/.test(name) && quoted) {
+                // '#add' and 'red' are colours only where one is expected.
+                return (!/^(?:#[a-f]+|[a-z]+)$/i.test(text)) || COLOR_MODEL.isColorKey(keyOf(editorState, node));
+            }
+            if (/^(?:Unquoted)?AttributeValue$/.test(name) && (quoted || (node.from === from && node.to === to))) {
+                const key = keyOf(editorState, node);
+                return COLOR_MODEL.isColorKey(key) || (/^(?:content|value)$/i.test(key) && !/^[a-z]+$/i.test(text));
+            }
+            return false;
+        }
+
+        // [{ from, to, text }] between two places.
+        function colorsIn(editorState, from, to) {
+            const { doc } = editorState;
+            const found = [];
+            if (editorState.facet(byLine)) {
+                for (let line = doc.lineAt(from); ; line = doc.line(line.number + 1)) {
+                    if (line.length <= EDITOR_LIMITS.shownColumns * 10) COLOR_MODEL.lineColors(line.text).forEach(color => found.push({ from: line.from + color.from, to: line.from + color.to }));
+                    if (line.to >= to || line.number === doc.lines) break;
+                }
+            } else {
+                const text = doc.sliceString(from, to);
+                for (const match of text.matchAll(COLOR_CANDIDATES)) {
+                    if (!COLOR_MODEL.isColor(match[0]) && !COLOR_MODEL.isColorName(match[0])) continue;
+                    const start = from + match.index;
+                    if (isValue(editorState, start, start + match[0].length, match[0])) found.push({ from: start, to: start + match[0].length });
+                    if (found.length >= COLORS_IN_VIEW) break;
+                }
+            }
+            return found.map(color => ({ ...color, text: doc.sliceString(color.from, color.to) }));
+        }
+
+        function swatches(view) {
+            if (isHugeText(view.state.doc)) return cm.Decoration.none;
+            const { title } = view.state.facet(pickable);
+            const builder = new cm.RangeSetBuilder();
+            let end = -1;
+            for (const { from, to } of view.visibleRanges) {
+                for (const color of colorsIn(view.state, from, to)) {
+                    if (color.from <= end) continue;
+                    builder.add(color.from, color.from, cm.Decoration.widget({ widget: new Swatch(color.text, title), side: -1 }));
+                    end = color.from;
+                }
+            }
+            return builder.finish();
+        }
+
+        const plugin = cm.ViewPlugin.fromClass(class {
+            constructor(view) { this.decorations = swatches(view); }
+
+            update(update) {
+                if (update.docChanged || update.viewportChanged || cm.syntaxTree(update.startState) !== cm.syntaxTree(update.state)) this.decorations = swatches(update.view);
+            }
+        }, { decorations: own => own.decorations });
+
+        // The colour that begins at a place, or the one that the caret is in or beside.
+        function colorAt(editorState, place) {
+            const line = editorState.doc.lineAt(place);
+            const from = Math.max(line.from, place - 200);
+            return colorsIn(editorState, from, Math.min(line.to, place + 200)).find(color => color.from <= place && color.to >= place) || null;
+        }
+
+        return { byLine, pickable, plugin, colorAt };
+    });
+
+    const hasColors = tab => COLOR_LANGUAGES.has(tab.language) || COLOR_LINE_FILES.test(tab.path);
+
+    registerSwitchedExtension('color-swatches', 'colorSwatches', {
+        create(tab, cm) {
+            if (!hasColors(tab)) return [];
+            const { byLine, pickable, plugin } = colorSwatchParts(cm);
+            return [
+                byLine.of(!COLOR_LANGUAGES.has(tab.language)),
+                pickable.of({ title: canWrite() ? tr('codeStudio.changeColor', 'Change color') : '', pick: bind(pickColor) }),
+                plugin
+            ];
+        }
+    });
+
+    // As #rrggbb. What the model cannot read, the page paints.
+    function colorAsHex(text) {
+        const color = COLOR_MODEL.parseColor(text);
+        if (color) return COLOR_MODEL.toHex(color);
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 1;
+        const context = canvas.getContext('2d', { willReadFrequently: true });
+        context.fillStyle = text.replace(/\/[^)]*/, ''); // without its transparency
+        context.fillRect(0, 0, 1, 1);
+        const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
+        return COLOR_MODEL.toHex({ r, g, b });
+    }
+
+    // Opens the picker at a colour. The text changes once, when it closes, so one "undo" brings the old colour back.
+    function pickColor(view, place) {
+        const { colorAt } = colorSwatchParts(state.cmModule);
+        const color = canWrite() && !view.state.readOnly ? colorAt(view.state, place) : null;
+        if (!color) return;
+        closeColorPicker();
+        const at = view.coordsAtPos(color.from, 1);
+        const input = document.createElement('input');
+        input.type = 'color';
+        input.className = 'cs-swatch-input';
+        input.value = colorAsHex(color.text);
+        input.setAttribute('aria-label', tr('codeStudio.changeColor', 'Change color'));
+        if (at) input.style.cssText = `left:${at.left}px;top:${at.top}px;height:${at.bottom - at.top}px`;
+        state.colorInput = input;
+        input.addEventListener('change', bind(() => {
+            const now = view.state.doc.sliceString(color.from, color.to);
+            const text = COLOR_MODEL.writeColor(color.text, input.value);
+            // Somebody else may have changed the file while the picker was open.
+            if (view.dom.isConnected && now === color.text && text !== now && canWrite()) {
+                view.dispatch({ changes: { from: color.from, to: color.to, insert: text }, selection: { anchor: color.from + text.length }, userEvent: 'input.color' });
+            }
+            closeColorPicker();
+            view.focus();
+        }));
+        // The window of the system for colours takes the focus from the whole page, and the field has to stay then.
+        input.addEventListener('blur', bind(() => { if (document.hasFocus()) closeColorPicker(); }));
+        input.addEventListener('keydown', bind(event => { // Closed without a choice: a letter goes into the text again.
+            if (event.key.length > 1) event.preventDefault();
+            closeColorPicker();
+            view.focus();
+        }));
+        document.body.append(input);
+        input.focus({ preventScroll: true });
+        input.click();
+    }
+
+    function closeColorPicker() {
+        const { colorInput } = state;
+        state.colorInput = null;
+        if (colorInput) colorInput.remove();
+    }
+
+    // The editor whose caret is in a colour or beside one, for the keyboard.
+    function editorInColor() {
+        const tab = activeTab();
+        const view = isSourceTab(tab) && hasColors(tab) && editorSettings().colorSwatches ? focusedEditorView(tab) : null;
+        const parts = view && view.state ? colorSwatchParts(state.cmModule) : null;
+        return parts && parts.colorAt(view.state, view.state.selection.main.head) ? view : null;
+    }
+
+    registerStudioCommands('edit', [
+        ['change-color', () => tr('codeStudio.changeColor', 'Change color'), {
+            icon: 'swatch', words: ['color picker', 'pick color', 'farbe wählen', 'farbauswahl', 'farbwähler'], writes: true, needsFile: true, why: () => tr('codeStudio.noColorHere', 'No color at the cursor'),
+            when: () => !!editorInColor(), run: () => { const view = editorInColor(); pickColor(view, view.state.selection.main.head); }
+        }]
+    ]);
+
+;
+/* ui/js/desktop/apps/code-studio/editor-pairs.js */
+    // What belongs together: brackets inside each other take turns with three colours, and with the caret in the name of a JSX
+    // tag its partner is marked like the partner of a bracket. (CodeMirror does that for HTML and XML itself.)
+    //
+    // The first level keeps the colour of all punctuation, so most brackets need no element of their own. The syntax tree
+    // says what is a bracket and where it ends: one that is still open does not turn the rest of the file.
+
+    const BRACKET_COLORS = 3;
+    const BRACKET_FIRST_CHILDREN = 8; // of a node that begins above the view; its bracket stands at the front
+    const BRACKET_KEYS = /[()[\]{}"'`/*#<>]/; // can change what is a bracket
+
+    const bracketColorParts = onceForEditor(cm => {
+        const opens = new Set(['(', '[', '{']);
+        const closes = new Set([')', ']', '}']);
+        const marks = Array.from({ length: BRACKET_COLORS }, (_, level) => (level ? cm.Decoration.mark({ class: 'cs-bracket-' + level }) : null));
+
+        // How many brackets of a node are open at a place.
+        function openBefore(node, place) {
+            let open = 0;
+            let child = node.firstChild;
+            for (let index = 0; child && child.from < place && index < BRACKET_FIRST_CHILDREN; index += 1) {
+                if (opens.has(child.name)) open += 1;
+                else if (closes.has(child.name)) open = Math.max(0, open - 1);
+                child = child.nextSibling;
+            }
+            return open;
+        }
+
+        // [{ from, to, level }] of all brackets between two places, in their order.
+        function bracketsIn(editorState, from, to) {
+            const found = [];
+            const levels = []; // around the node we are in
+            let level = 0;
+            const add = node => { if (node.from >= from && node.to > node.from) found.push({ from: node.from, to: node.to, level }); };
+            cm.syntaxTree(editorState).iterate({
+                from, to,
+                enter(node) {
+                    if (opens.has(node.name)) {
+                        add(node);
+                        level += 1;
+                        return false;
+                    }
+                    if (closes.has(node.name)) {
+                        level = Math.max(0, level - 1);
+                        add(node);
+                        return false;
+                    }
+                    levels.push(level);
+                    if (node.from < from) level += openBefore(node.node, from);
+                    return true;
+                },
+                leave() { level = levels.pop(); }
+            });
+            return found;
+        }
+
+        function colored(view) {
+            const builder = new cm.RangeSetBuilder();
+            let end = -1;
+            for (const { from, to } of view.visibleRanges) {
+                for (const bracket of bracketsIn(view.state, from, to)) {
+                    const mark = marks[bracket.level % BRACKET_COLORS];
+                    if (mark && bracket.from >= end) builder.add(bracket.from, bracket.to, mark);
+                    end = Math.max(end, bracket.to);
+                }
+            }
+            return builder.finish();
+        }
+
+        function bracketsTouched({ changes, startState }) {
+            let touched = false;
+            changes.iterChanges((from, to, _newFrom, _newTo, inserted) => {
+                touched = touched || to - from > 1000 || inserted.length > 1000 || BRACKET_KEYS.test(inserted.sliceString(0)) || (to > from && BRACKET_KEYS.test(startState.doc.sliceString(from, to)));
+            }, true);
+            return touched;
+        }
+
+        const plugin = cm.ViewPlugin.fromClass(class {
+            constructor(view) {
+                this.decorations = isHugeText(view.state.doc) ? cm.Decoration.none : colored(view);
+            }
+
+            update(update) {
+                const { view, docChanged } = update;
+                if (isHugeText(view.state.doc)) this.decorations = cm.Decoration.none;
+                else if (update.viewportMoved || (docChanged ? bracketsTouched(update) : cm.syntaxTree(update.startState) !== cm.syntaxTree(view.state))) this.decorations = colored(view);
+                else if (docChanged) this.decorations = this.decorations.map(update.changes);
+            }
+        }, { decorations: own => own.decorations });
+        // The colours of the syntax come first otherwise, and theirs would be the inner element.
+        return { bracketsIn, extension: cm.Prec.highest(plugin) };
+    });
+
+    registerSwitchedExtension('bracket-colors', 'bracketColors', { create: (_tab, cm) => bracketColorParts(cm).extension });
+
+    // The spans of a line, see highlightLines(), with its brackets in the colours they have in the editor.
+    function withBracketColors(cm, editorState, spans, from, to) {
+        if (!editorSettings().bracketColors) return spans;
+        const colored = bracketColorParts(cm).bracketsIn(editorState, from, to).filter(({ level }) => level % BRACKET_COLORS);
+        if (!colored.length) return spans;
+        const rest = spans.flatMap(span => {
+            const parts = [];
+            let at = span.from;
+            for (const bracket of colored) {
+                if (bracket.from < span.from || bracket.to > span.to) continue;
+                if (bracket.from > at) parts.push({ ...span, from: at, to: bracket.from });
+                at = bracket.to;
+            }
+            return at < span.to ? [...parts, { ...span, from: at }] : parts;
+        });
+        const brackets = colored.map(({ from: start, to: end, level }) => ({ from: start, to: end, role: 'punct cs-bracket-' + level % BRACKET_COLORS }));
+        return [...rest, ...brackets].sort((a, b) => a.from - b.from);
+    }
+
+    /* ---- The tags of JSX ---- */
+
+    const JSX_LANGUAGES = new Set(['jsx', 'tsx', 'javascript']);
+
+    const tagPairParts = onceForEditor(cm => {
+        const matching = cm.Decoration.mark({ class: 'cm-matchingBracket' });
+        const alone = cm.Decoration.mark({ class: 'cm-nonmatchingBracket' });
+
+        // The tag whose name or brackets are at the caret. Its attributes are something else.
+        function tagAt(tree, place, side) {
+            let node = tree.resolveInner(place, side);
+            for (let steps = 0; node && /^JSX/.test(node.name) && steps < 6; steps += 1) {
+                if (/^JSX(?:Open|Close|SelfClosing|Fragment)Tag$/.test(node.name)) return node;
+                if (/^JSX(?:Attribute|Escape|Text|Element)/.test(node.name)) return null;
+                node = node.parent;
+            }
+            return null;
+        }
+
+        // The name, or the whole tag for <> and </>.
+        function rangeOf(tag) {
+            const name = tag.firstChild && tag.firstChild.nextSibling;
+            return name && !/Tag$/.test(name.name) ? name : tag;
+        }
+
+        function marked(editorState) {
+            const { head, empty } = editorState.selection.main;
+            if (!empty) return cm.Decoration.none;
+            const tree = cm.syntaxTree(editorState);
+            const tag = tagAt(tree, head, -1) || tagAt(tree, head, 1);
+            const element = tag && tag.name !== 'JSXSelfClosingTag' && tag.parent;
+            if (!element || element.name !== 'JSXElement') return cm.Decoration.none;
+            const { firstChild, lastChild } = element;
+            if (lastChild.name !== 'JSXCloseTag' || firstChild.name === 'JSXCloseTag') return cm.Decoration.set(alone.range(rangeOf(tag).from, rangeOf(tag).to));
+            return cm.Decoration.set([firstChild, lastChild].map(rangeOf).map(({ from, to }) => matching.range(from, to)));
+        }
+
+        const plugin = cm.ViewPlugin.fromClass(class {
+            constructor(view) { this.decorations = marked(view.state); }
+
+            update(update) {
+                if (update.docChanged || update.selectionSet || cm.syntaxTree(update.startState) !== cm.syntaxTree(update.state)) this.decorations = marked(update.state);
+            }
+        }, { decorations: own => own.decorations });
+
+        // CodeMirror looks for the partner of the ">" of a JSX tag and does not find it. The signs of tags are ours.
+        const brackets = cm.bracketMatching({
+            renderMatch({ start, end, matched }, editorState) {
+                if (/^JSX/.test(cm.syntaxTree(editorState).resolveInner(start.from, 1).name)) return [];
+                const mark = matched ? matching : alone;
+                return [start, end].filter(Boolean).sort((a, b) => a.from - b.from).map(({ from, to }) => mark.range(from, to));
+            }
+        });
+        return [plugin, brackets];
+    });
+
+    registerEditorExtension('tag-pairs', { create: (tab, cm) => (JSX_LANGUAGES.has(tab.language) ? tagPairParts(cm) : []) });
+
+;
+/* ui/js/desktop/apps/code-studio/expand-model.js */
+// Which piece of a text comes next when a selection grows. Candidates are ranges [from, to]; the smallest one that holds the
+// selection and is larger wins, so it does not matter in which order they are found.
+//
+//   nextRange([12, 12], candidates)                 the next range or null
+//   insideOf(text, from, to)                        what stands between the brackets or quotes of a piece: [from, to] or null
+//   textRanges({ text, offset, from, to })          pieces of a text without a syntax tree: strings, brackets, paragraph
+//   lineRange({ text, offset, from, to })           the text of the line or lines of a selection, or null
+(function (root, factory) {
+    const model = factory();
+    if (typeof module === 'object' && module.exports) module.exports = model;
+    else root.CodeStudioExpandModel = model;
+})(typeof self !== 'undefined' ? self : this, function () {
+    const PAIRS = { '(': ')', '[': ']', '{': '}' };
+    const CLOSERS = new Set(Object.values(PAIRS));
+    const QUOTES = /^(["'`]{3}|["'`])/;
+
+    function nextRange([from, to], candidates) {
+        let best = null;
+        for (const [start, end] of candidates) {
+            if (start > from || end < to || (start === from && end === to)) continue;
+            if (!best || end - start < best[1] - best[0]) best = [start, end];
+        }
+        return best;
+    }
+
+    function trimmed(text, from, to) {
+        let start = from;
+        let end = to;
+        while (start < end && /\s/.test(text[start])) start += 1;
+        while (end > start && /\s/.test(text[end - 1])) end -= 1;
+        return end > start ? [start, end] : null;
+    }
+
+    // Prefixes such as r"..." and f'...' belong to the string.
+    function insideOf(text, from, to) {
+        const piece = text.slice(from, to);
+        const prefix = /^[a-zA-Z]{0,2}(?=["'`])/.exec(piece);
+        const start = from + (prefix ? prefix[0].length : 0);
+        const quote = QUOTES.exec(text.slice(start, start + 3));
+        if (quote) {
+            const [mark] = quote;
+            const single = mark.length === 3 && to - start < 6 ? mark[0] : mark;
+            return to - start >= 2 * single.length && text.slice(0, to).endsWith(single) ? [start + single.length, to - single.length] : null;
+        }
+        return PAIRS[piece[0]] && piece.endsWith(PAIRS[piece[0]]) ? trimmed(text, from + 1, to - 1) : null;
+    }
+
+    // The text of the line, without its indentation: with it, the statement that begins there would no longer be larger.
+    function lineRange({ text, offset = 0, from, to }) {
+        const start = text.lastIndexOf('\n', from - offset - 1) + 1;
+        const after = text.indexOf('\n', to - offset);
+        const range = trimmed(text, start, after < 0 ? text.length : after);
+        return range && range.map(place => place + offset);
+    }
+
+    // The brackets around a place, from the inside to the outside. Brackets in strings are not told apart here.
+    function around(text, from, to) {
+        const found = [];
+        const open = [];
+        let left = from - 1;
+        let right = to;
+        for (;;) {
+            for (open.length = 0; left >= 0; left -= 1) {
+                if (CLOSERS.has(text[left])) open.push(text[left]);
+                else if (PAIRS[text[left]]) {
+                    if (!open.length) break;
+                    open.pop();
+                }
+            }
+            if (left < 0) return found;
+            for (open.length = 0; right < text.length; right += 1) {
+                if (PAIRS[text[right]]) open.push(text[right]);
+                else if (CLOSERS.has(text[right])) {
+                    if (!open.length) break;
+                    open.pop();
+                }
+            }
+            if (right >= text.length) return found;
+            if (PAIRS[text[left]] === text[right]) found.push([left, right + 1]);
+            left -= 1;
+            right += 1;
+        }
+    }
+
+    function stringsIn(text, from, to) {
+        const start = text.lastIndexOf('\n', from - 1) + 1;
+        const after = text.indexOf('\n', to);
+        const line = text.slice(start, after < 0 ? text.length : after);
+        return [...line.matchAll(/(["'`])(?:\\.|(?!\1).)*\1/g)].map(match => [start + match.index, start + match.index + match[0].length]).filter(([first, last]) => first <= from && last >= to);
+    }
+
+    function textRanges({ text, offset = 0, from, to }) {
+        const [first, last] = [from - offset, to - offset];
+        const pieces = [...stringsIn(text, first, last), ...around(text, first, last)];
+        const ranges = pieces.flatMap(([start, end]) => [insideOf(text, start, end), [start, end]].filter(Boolean));
+        const before = text.slice(0, first).search(/\n[ \t]*\n(?![^]*\n[ \t]*\n)/);
+        const start = before < 0 ? 0 : text.indexOf('\n', before + 1) + 1;
+        const end = last > first && text[last - 1] === '\n' ? last - 1 : last;
+        const after = text.slice(end).search(/\n[ \t]*(?:\n|$)/);
+        ranges.push([start, after < 0 ? text.length : end + after]);
+        return ranges.map(range => range.map(place => place + offset));
+    }
+
+    return { nextRange, insideOf, lineRange, textRanges };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/editor-expand.js */
+    // A selection that grows with the structure of the code and shrinks again: the word, what is in the quotes or brackets,
+    // these with their signs, the expression, the statement, the block, the whole file. Every caret grows on its own.
+
+    const EXPAND_MODEL = window.CodeStudioExpandModel;
+    const EXPAND_TEXT = 20000; // characters around the selection that are read where there is no syntax tree
+    const EXPAND_KEYS = { more: 'Shift-Alt-ArrowRight', less: 'Shift-Alt-ArrowLeft' };
+    const EXPAND_KEYS_MAC = { more: 'Cmd-Ctrl-Shift-ArrowRight', less: 'Cmd-Ctrl-Shift-ArrowLeft' };
+
+    const grownSelections = new WeakMap(); // by editor: { now, before: [selections] }
+
+    // A node of the syntax tree, and what is between its brackets or quotes.
+    function nodeRanges(doc, node) {
+        const { firstChild, lastChild } = node;
+        // The block of a Python statement begins with its colon.
+        const colon = node.name === 'Body' && firstChild && firstChild.name === ':' && firstChild.nextSibling;
+        const ranges = [[colon ? colon.from : node.from, node.to]];
+        const single = child => child && child.to - child.from === 1;
+        const text = /String/.test(node.name) || (!firstChild && node.to - node.from < EXPAND_TEXT);
+        if (text || (single(firstChild) && single(lastChild))) {
+            const inside = EXPAND_MODEL.insideOf(doc.sliceString(node.from, node.to), 0, node.to - node.from);
+            if (inside) ranges.push(inside.map(place => place + node.from));
+        }
+        return ranges;
+    }
+
+    function growRange(cm, editorState, range) {
+        const { doc } = editorState;
+        const { from, to } = range;
+        const word = from === to ? editorState.wordAt(range.head) : null;
+        if (word) return word;
+        const text = { offset: Math.max(0, from - EXPAND_TEXT), from, to };
+        text.text = doc.sliceString(text.offset, Math.min(doc.length, to + EXPAND_TEXT));
+        const candidates = [EXPAND_MODEL.lineRange(text) || [0, doc.length], [0, doc.length]];
+        const wide = editorState.wordAt(from);
+        if (wide && wide.to >= to) candidates.push([wide.from, wide.to]);
+        const tree = cm.syntaxTree(editorState);
+        if (tree.length) {
+            // Both sides: the caret between "(" and "a" belongs to both.
+            for (const side of from === to ? [1, -1] : [1]) {
+                for (let node = tree.resolveInner(from, side); node; node = node.parent) {
+                    if (node.to >= to) candidates.push(...nodeRanges(doc, node));
+                }
+            }
+        } else candidates.push(...EXPAND_MODEL.textRanges(text));
+        const next = EXPAND_MODEL.nextRange([from, to], candidates);
+        return next ? cm.EditorSelection.range(next[0], next[1]) : range;
+    }
+
+    function expandSelection(cm, view) {
+        const { selection } = view.state;
+        const next = cm.EditorSelection.create(selection.ranges.map(range => growRange(cm, view.state, range)), selection.mainIndex);
+        if (next.eq(selection)) return true;
+        const grown = grownSelections.get(view);
+        const before = grown && grown.now.eq(selection) ? grown.before : [];
+        view.dispatch({ selection: next, userEvent: 'select' }); // Without scrolling: the start of a long function may be far away.
+        grownSelections.set(view, { now: view.state.selection, before: [...before, selection] });
+        return true;
+    }
+
+    function shrinkSelection(view) {
+        const grown = grownSelections.get(view);
+        if (!grown || !grown.before.length || !grown.now.eq(view.state.selection)) return true;
+        const back = grown.before[grown.before.length - 1];
+        view.dispatch({ selection: back, scrollIntoView: true, userEvent: 'select' });
+        grownSelections.set(view, { now: view.state.selection, before: grown.before.slice(0, -1) });
+        return true;
+    }
+
+    const expandKeys = onceForEditor(cm => cm.Prec.high(cm.keymap.of([
+        { key: EXPAND_KEYS.more, mac: EXPAND_KEYS_MAC.more, preventDefault: true, run: view => expandSelection(cm, view) },
+        { key: EXPAND_KEYS.less, mac: EXPAND_KEYS_MAC.less, preventDefault: true, run: view => shrinkSelection(view) }
+    ])));
+
+    // The selection of an earlier text says nothing about this one.
+    registerEditorExtension('expand-selection', {
+        create: (_tab, cm) => [expandKeys(cm), cm.EditorView.updateListener.of(update => { if (update.docChanged) grownSelections.delete(update.view); })]
+    });
+
+    function runInFocusedEditor(run) {
+        const view = focusedEditorView(activeTab());
+        if (!view || !view.state || !state.cmModule) return;
+        view.focus();
+        run(view);
+    }
+
+    registerStudioCommands('edit', [
+        ['expand-selection', () => tr('codeStudio.expandSelection', 'Expand selection'), {
+            icon: 'expand-selection', shortcut: 'Shift+Alt+Right', mac: 'Ctrl+Control+Shift+Right', scope: 'editor', needsFile: true, words: ['grow selection', 'smart select', 'auswahl vergrößern'],
+            run: () => runInFocusedEditor(view => expandSelection(state.cmModule, view))
+        }],
+        ['shrink-selection', () => tr('codeStudio.shrinkSelection', 'Shrink selection'), {
+            icon: 'shrink-selection', shortcut: 'Shift+Alt+Left', mac: 'Ctrl+Control+Shift+Left', scope: 'editor', needsFile: true, words: ['smart select', 'auswahl zurück'],
+            run: () => runInFocusedEditor(view => shrinkSelection(view))
+        }]
+    ]);
+
+;
+/* ui/js/desktop/apps/code-studio/snippets-data.js */
+// Pieces of code with places to fill in, by language: [label, text] or [label, text, where].
+//
+// Text: a tab is one step of indentation, ${name} a place to fill in, ${} an empty one. Places with the same name are filled in
+// together. The last place is where the caret ends.
+// Where: without it at the beginning of a statement, 'inside' also in the middle of one, 'rule' and 'value' in a style sheet
+// around and in the braces.
+//
+// What CodeMirror brings itself for Go, JavaScript and Python (if, for, func, class ...) is not repeated here.
+(function (root, factory) {
+    const data = factory();
+    if (typeof module === 'object' && module.exports) module.exports = data;
+    else root.CodeStudioSnippets = data;
+})(typeof self !== 'undefined' ? self : this, function () {
+    const go = [
+        ['iferr', 'if err != nil {\n\treturn ${err}\n}'],
+        ['ifwrap', 'if err != nil {\n\treturn fmt.Errorf("${context}: %w", err)\n}'],
+        ['ifok', 'if ${value}, ok := ${items}[${key}]; ok {\n\t${}\n}'],
+        ['main', 'package main\n\nfunc main() {\n\t${}\n}'],
+        ['struct', 'type ${Name} struct {\n\t${}\n}'],
+        ['interface', 'type ${Name} interface {\n\t${}\n}'],
+        ['gofunc', 'go func() {\n\t${}\n}()'],
+        ['deferfunc', 'defer func() {\n\t${}\n}()'],
+        ['handler', 'func ${handle}(w http.ResponseWriter, r *http.Request) {\n\t${}\n}'],
+        ['test', 'func Test${Name}(t *testing.T) {\n\t${}\n}'],
+        ['tabletest', 'func Test${Name}(t *testing.T) {\n\ttests := []struct {\n\t\tname string\n\t\t${in}   string\n\t\twant string\n\t}{\n\t\t{"${case}", "${}", "${}"},\n\t}\n\tfor _, tt := range tests {\n\t\tt.Run(tt.name, func(t *testing.T) {\n\t\t\tif got := ${call}(tt.${in}); got != tt.want {\n\t\t\t\tt.Errorf("got %q, want %q", got, tt.want)\n\t\t\t}\n\t\t})\n\t}\n}'],
+        ['benchmark', 'func Benchmark${Name}(b *testing.B) {\n\tfor b.Loop() {\n\t\t${}\n\t}\n}']
+    ];
+
+    const javascript = [
+        ['log', 'console.log(${value});'],
+        ['arrow', '(${params}) => {\n\t${}\n}', 'inside'],
+        ['constfn', 'const ${name} = (${params}) => {\n\t${}\n};'],
+        ['asyncfn', 'async function ${name}(${params}) {\n\t${}\n}'],
+        ['switch', 'switch (${value}) {\n\tcase ${match}:\n\t\t${}\n\t\tbreak;\n\tdefault:\n}'],
+        ['foreach', '${items}.forEach(${item} => {\n\t${}\n});'],
+        ['forin', 'for (const [${key}, ${value}] of Object.entries(${object})) {\n\t${}\n}'],
+        ['fetchjson', 'const ${response} = await fetch(${url});\nif (!${response}.ok) throw new Error(\'HTTP \' + ${response}.status);\nconst ${data} = await ${response}.json();\n${}'],
+        ['promise', 'new Promise((resolve, reject) => {\n\t${}\n})', 'inside'],
+        ['timeout', 'setTimeout(() => {\n\t${}\n}, ${ms});'],
+        ['listen', "${element}.addEventListener('${click}', ${event} => {\n\t${}\n});"],
+        ['exportfn', 'export function ${name}(${params}) {\n\t${}\n}'],
+        ['test', "test('${name}', () => {\n\t${}\n});"]
+    ];
+
+    const typescript = [
+        ['typedfn', 'function ${name}(${param}: ${string}): ${void} {\n\t${}\n}'],
+        ['typeguard', "function is${Name}(value: unknown): value is ${Name} {\n\treturn ${typeof value === 'string'};\n}"]
+    ];
+
+    const jsx = [
+        ['component', 'export function ${Name}({ ${props} }) {\n\treturn (\n\t\t<${div}>\n\t\t\t${}\n\t\t</${div}>\n\t);\n}'],
+        ['usestate', 'const [${value}, set${Value}] = useState(${initial});'],
+        ['useeffect', 'useEffect(() => {\n\t${}\n}, [${deps}]);'],
+        ['maplist', '{${items}.map(${item} => (\n\t<${li} key={${item}.${id}}>${}</${li}>\n))}', 'inside']
+    ];
+
+    const python = [
+        ['main', 'def main():\n\t${pass}\n\n\nif __name__ == "__main__":\n\tmain()\n'],
+        ['asyncdef', 'async def ${name}(${params}):\n\t${}'],
+        ['method', 'def ${name}(self, ${params}):\n\t${}'],
+        ['dataclass', '@dataclass\nclass ${Name}:\n\t${field}: ${str}\n'],
+        ['property', '@property\ndef ${name}(self):\n\treturn self._${name}'],
+        ['withopen', 'with open(${path}, encoding="utf-8") as ${file}:\n\t${}'],
+        ['forenumerate', 'for ${index}, ${item} in enumerate(${items}):\n\t${}'],
+        ['foritems', 'for ${key}, ${value} in ${mapping}.items():\n\t${}'],
+        ['match', 'match ${value}:\n\tcase ${pattern}:\n\t\t${}\n\tcase _:\n\t\t${}'],
+        ['tryfinally', 'try:\n\t${}\nfinally:\n\t${}'],
+        ['listcomp', '[${item} for ${item} in ${items}]', 'inside'],
+        ['dictcomp', '{${key}: ${value} for ${key}, ${value} in ${items}}', 'inside'],
+        ['lambda', 'lambda ${x}: ${}', 'inside'],
+        ['test', 'def test_${name}():\n\tassert ${}']
+    ];
+
+    const c = [
+        ['main', 'int main() {\n\t${}\n\treturn 0;\n}'],
+        ['mainargs', 'int main(int argc, char *argv[]) {\n\t${}\n\treturn 0;\n}'],
+        ['include', '#include <${stdio.h}>'],
+        ['guard', '#ifndef ${NAME_H}\n#define ${NAME_H}\n\n${}\n\n#endif'],
+        ['function', '${void} ${name}(${params}) {\n\t${}\n}'],
+        ['if', 'if (${condition}) {\n\t${}\n}'],
+        ['ifelse', 'if (${condition}) {\n\t${}\n} else {\n\t${}\n}'],
+        ['for', 'for (int ${i} = 0; ${i} < ${count}; ++${i}) {\n\t${}\n}'],
+        ['while', 'while (${condition}) {\n\t${}\n}'],
+        ['dowhile', 'do {\n\t${}\n} while (${condition});'],
+        ['switch', 'switch (${value}) {\n\tcase ${match}:\n\t\t${}\n\t\tbreak;\n\tdefault:\n\t\tbreak;\n}'],
+        ['struct', 'struct ${Name} {\n\t${}\n};'],
+        ['enum', 'enum ${Name} {\n\t${}\n};'],
+        ['typedef', 'typedef struct {\n\t${}\n} ${Name};'],
+        ['printf', 'printf("${%d}\\n", ${value});']
+    ];
+
+    const cpp = [
+        ['class', 'class ${Name} {\npublic:\n\t${Name}();\n\t${}\n\nprivate:\n};'],
+        ['foreach', 'for (const auto& ${item} : ${items}) {\n\t${}\n}'],
+        ['namespace', 'namespace ${name} {\n\n${}\n\n}  // namespace ${name}'],
+        ['template', 'template <typename ${T}>\n${}'],
+        ['trycatch', 'try {\n\t${}\n} catch (const std::exception& ${error}) {\n\t${}\n}'],
+        ['cout', 'std::cout << ${value} << \'\\n\';'],
+        ['lambda', '[${&}](${params}) {\n\t${}\n}', 'inside'],
+        ['unique', 'std::make_unique<${Type}>(${args})', 'inside'],
+        ['sketch', 'void setup() {\n\t${}\n}\n\nvoid loop() {\n\t${}\n}']
+    ];
+
+    const html = [
+        ['html', '<!doctype html>\n<html lang="${en}">\n<head>\n\t<meta charset="utf-8">\n\t<meta name="viewport" content="width=device-width, initial-scale=1">\n\t<title>${Title}</title>\n</head>\n<body>\n\t${}\n</body>\n</html>'],
+        ['stylesheet', '<link rel="stylesheet" href="${style.css}">'],
+        ['module', '<script type="module" src="${main.js}"></script>'],
+        ['image', '<img src="${picture.webp}" alt="${}" width="${640}" height="${360}" loading="lazy">'],
+        ['picture', '<picture>\n\t<source srcset="${wide.webp}" media="(min-width: ${800}px)">\n\t<img src="${narrow.webp}" alt="${}">\n</picture>'],
+        ['form', '<form method="${post}" action="${/}">\n\t${}\n\t<button type="submit">${Send}</button>\n</form>'],
+        ['field', '<label for="${name}">${Label}</label>\n<input id="${name}" name="${name}" type="${text}">'],
+        ['list', '<ul>\n\t<li>${}</li>\n\t<li>${}</li>\n</ul>'],
+        ['table', '<table>\n\t<thead>\n\t\t<tr><th scope="col">${}</th></tr>\n\t</thead>\n\t<tbody>\n\t\t<tr><td>${}</td></tr>\n\t</tbody>\n</table>'],
+        ['details', '<details>\n\t<summary>${Title}</summary>\n\t${}\n</details>'],
+        ['dialog', '<dialog id="${dialog}">\n\t${}\n\t<form method="dialog"><button>${Close}</button></form>\n</dialog>'],
+        ['video', '<video src="${film.mp4}" controls preload="metadata"></video>']
+    ];
+
+    const css = [
+        ['root', ':root {\n\t--${name}: ${};\n}', 'rule'],
+        ['media', '@media (max-width: ${600px}) {\n\t${}\n}', 'rule'],
+        ['reducedmotion', '@media (prefers-reduced-motion: reduce) {\n\t${}\n}', 'rule'],
+        ['darkmode', '@media (prefers-color-scheme: dark) {\n\t${}\n}', 'rule'],
+        ['container', '@container (min-width: ${400px}) {\n\t${}\n}', 'rule'],
+        ['supports', '@supports (${display}: ${grid}) {\n\t${}\n}', 'rule'],
+        ['keyframes', '@keyframes ${name} {\n\tfrom { ${opacity: 0}; }\n\tto { ${opacity: 1}; }\n}', 'rule'],
+        ['fontface', '@font-face {\n\tfont-family: "${Name}";\n\tsrc: url("${name.woff2}") format("woff2");\n\tfont-display: swap;\n}', 'rule'],
+        ['flexrow', 'display: flex;\nalign-items: ${center};\ngap: ${8px};\n${}', 'value'],
+        ['gridcolumns', 'display: grid;\ngrid-template-columns: repeat(auto-fit, minmax(${240px}, 1fr));\ngap: ${16px};\n${}', 'value'],
+        ['centered', 'display: grid;\nplace-items: center;\n${}', 'value'],
+        ['cutoff', 'overflow: hidden;\ntext-overflow: ellipsis;\nwhite-space: nowrap;\n${}', 'value'],
+        ['cover', 'position: absolute;\ninset: 0;\n${}', 'value']
+    ];
+
+    const wasbas = [
+        ['If', 'If ${condition} Then\n\t${}\nEnd If'],
+        ['IfElse', 'If ${condition} Then\n\t${}\nElse\n\t${}\nEnd If'],
+        ['For', 'For ${i} = ${1} To ${10}\n\t${}\nNext'],
+        ['ForEach', 'For Each ${item} In ${items}\n\t${}\nNext'],
+        ['DoWhile', 'Do While ${condition}\n\t${}\nLoop'],
+        ['DoUntil', 'Do\n\t${}\nLoop Until ${condition}'],
+        ['Select', 'Select Case ${value}\n\tCase ${1}\n\t\t${}\n\tCase Else\n\t\t${}\nEnd Select'],
+        ['Sub', 'Sub ${Name}(${})\n\t${}\nEnd Sub'],
+        ['Function', 'Function ${Name}(${value} As ${Integer}) As ${Integer}\n\tReturn ${value}\nEnd Function'],
+        ['Type', 'Type ${Name}\n\t${field} As ${Integer}\nEnd Type'],
+        ['Class', 'Class ${Name}\n\tPublic ${field} As ${Integer}\n\n\tSub New()\n\t\t${}\n\tEnd Sub\nEnd Class'],
+        ['TryCatch', 'Try\n\t${}\nCatch ${problem} As Exception\n\tPrint ${problem}.Message\nEnd Try'],
+        ['Dim', 'Dim ${name} As ${Integer} = ${0}'],
+        ['GameLoop', 'Screen ${640}, ${360}\nDo\n\tIf KeyHit(KEY_ESCAPE) Then End\n\tCls\n\t${}\n\tFlip\nLoop']
+    ];
+
+    const script = { javascript, jsx: [...javascript, ...jsx], typescript: [...javascript, ...typescript], tsx: [...javascript, ...typescript, ...jsx] };
+    return { go, python, c, cpp: [...c.filter(([label]) => label !== 'typedef'), ...cpp], html, css, wasbas, ...script };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/snippets-model.js */
+// When a snippet is offered and how its text is shown. The snippets themselves are in snippets-data.js.
+//
+//   wordBefore(before, html)                  the word that is being written: { word, from, tag, start } or null after a dot
+//   fittingSnippets(list, word, options)      the ones that begin with the word and may stand there
+//   numberedFields(text)                      the text for CodeMirror, whose places need numbers to stay in their order
+//   snippetLine(text), snippetText(text)      the text on one line and as it will look
+(function (root, factory) {
+    const model = factory();
+    if (typeof module === 'object' && module.exports) module.exports = model;
+    else root.CodeStudioSnippetsModel = model;
+})(typeof self !== 'undefined' ? self : this, function () {
+    const FIELD = /\$\{([^{}]*)\}/g;
+    const LEAST_LETTERS = 2; // One letter is often a name of its own.
+    // Words that often are a whole line. Enter ends that line then and does not take a suggestion.
+    const WHOLE_LINES = new Set(['do', 'else', 'try', 'loop', 'next', 'end', 'cls', 'flip', 'return', 'break', 'continue', 'pass', 'finally', 'default']);
+
+    // before: the line up to the caret. start: nothing but the word is in the statement.
+    function wordBefore(before, html = false) {
+        const word = (html ? /[a-z]+$/i : /[a-z_]\w*$/i).exec(before);
+        const from = word ? word.index : before.length;
+        const rest = before.slice(0, from);
+        const tag = html && rest.endsWith('<');
+        if (/[\w$@#.\\]$|->$|::$|\?\.$/.test(rest) || (html && /<\/$|&$/.test(rest))) return null;
+        return { word: word ? word[0] : '', from, tag, start: /^\s*$|[{};]\s*$/.test(rest) };
+    }
+
+    function fittingSnippets(list, { word, start, tag }, { explicit = false, html = false, place = '' } = {}) {
+        const wanted = word.toLowerCase();
+        if (!explicit && !tag && (html || wanted.length < LEAST_LETTERS || WHOLE_LINES.has(wanted))) return [];
+        return list.filter(([label, , where]) => {
+            if (!label.toLowerCase().startsWith(wanted)) return false;
+            if (where === 'rule' || where === 'value') return start && where === place;
+            return start || html || where === 'inside';
+        });
+    }
+
+    function numberedFields(text) {
+        const numbers = new Map();
+        let last = 0;
+        return text.replace(FIELD, (_all, name) => {
+            if (!name) return '${' + (last += 1) + '}';
+            if (!numbers.has(name)) numbers.set(name, last += 1);
+            return '${' + numbers.get(name) + ':' + name + '}';
+        });
+    }
+
+    const snippetText = text => text.replace(FIELD, '$1').trimEnd();
+
+    function snippetLine(text, longest = 80) {
+        const line = text.replace(FIELD, (_all, name) => name || '…').trim().replace(/\s+/g, ' ');
+        return line.length > longest ? line.slice(0, longest - 1).trimEnd() + '…' : line;
+    }
+
+    return { fittingSnippets, numberedFields, snippetLine, snippetText, wordBefore };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/editor-snippets.js */
+    // Snippets: pieces of code with places to fill in, at the end of the suggestions and in a list of their own. Tab goes from
+    // place to place, Escape ends that. Which ones there are is in snippets-data.js, when they fit in snippets-model.js.
+
+    const SNIPPETS = window.CodeStudioSnippets;
+    const SNIPPET_MODEL = window.CodeStudioSnippetsModel;
+    const NO_SNIPPETS_IN = /String|Comment|RegExp|CharLiteral|TemplateContent/;
+
+    // The language at a place: a page has scripts and style sheets in it.
+    function snippetLanguageAt(cm, editorState, pos, language) {
+        if (language !== 'html') return language;
+        for (let node = cm.syntaxTree(editorState).resolveInner(pos, -1); node; node = node.parent) {
+            if (node.name === 'Script' && node.type.isTop) return 'javascript';
+            if (node.name === 'StyleSheet' || node.name === 'Styles') return 'css';
+        }
+        return 'html';
+    }
+
+    // Whether code can begin here: not in a string, a comment or the text of a JSX element.
+    function snippetCanStart(cm, editorState, pos, language, explicit) {
+        if (language === 'wasbas') {
+            const { text, from } = editorState.doc.lineAt(pos);
+            const before = text.slice(0, pos - from).replace(/"[^"]*"/g, '');
+            return !/["']|^\s*rem\s/i.test(before);
+        }
+        for (let node = cm.syntaxTree(editorState).resolveInner(pos, -1); node; node = node.parent) {
+            if (NO_SNIPPETS_IN.test(node.name) && (node.to > pos || /Line|^Comment$/.test(node.name)) || (node.name === 'JSXText' && !explicit)) return false;
+        }
+        return true;
+    }
+
+    // In the braces of a rule stand properties, around it and in @media stand rules.
+    function styleSheetPlace(cm, editorState, pos) {
+        for (let node = cm.syntaxTree(editorState).resolveInner(pos, -1); node; node = node.parent) {
+            if (node.name === 'Block') return node.parent && node.parent.name === 'RuleSet' ? 'value' : 'rule';
+        }
+        return 'rule';
+    }
+
+    // { list, place, from, wordFrom } for a place in an editor, or null. from: with the "<" of a tag.
+    function snippetsAt(cm, editorState, pos, tabLanguage, explicit) {
+        if (editorState.readOnly) return null;
+        const language = snippetLanguageAt(cm, editorState, pos, tabLanguage);
+        const all = SNIPPETS[language];
+        if (!all) return null;
+        const line = editorState.doc.lineAt(pos);
+        const html = language === 'html';
+        const word = SNIPPET_MODEL.wordBefore(line.text.slice(Math.max(0, pos - line.from - 400), pos - line.from), html);
+        if (!word || !snippetCanStart(cm, editorState, pos, language, explicit)) return null;
+        const place = language === 'css' ? styleSheetPlace(cm, editorState, pos) : '';
+        const list = SNIPPET_MODEL.fittingSnippets(all, word, { explicit, html, place });
+        return list.length ? { list, place, from: pos - word.word.length - (word.tag ? 1 : 0), wordFrom: pos - word.word.length } : null;
+    }
+
+    const insertSnippet = (cm, view, text, from, to, completion = null) => cm.snippet(SNIPPET_MODEL.numberedFields(text))(view, completion, from, to);
+
+    const snippetSource = onceForEditor(cm => {
+        const parts = new Map(); // by text: what the list needs of a snippet
+        const option = ([label, text]) => {
+            if (!parts.has(text)) {
+                parts.set(text, {
+                    label, detail: SNIPPET_MODEL.snippetLine(text), type: 'snippet',
+                    info() {
+                        const element = document.createElement('pre');
+                        element.className = 'cs-snippet-text';
+                        element.textContent = SNIPPET_MODEL.snippetText(text).replace(/\t/g, '    ');
+                        return element;
+                    },
+                    // A tag is written with its "<", which the text has as well.
+                    apply(view, completion, from, to) {
+                        const tag = text.startsWith('<') && view.state.sliceDoc(from - 1, from) === '<' ? 1 : 0;
+                        insertSnippet(cm, view, text, from - tag, to, completion);
+                    }
+                });
+            }
+            return parts.get(text);
+        };
+        return language => {
+            const source = context => {
+                const found = snippetsAt(cm, context.state, context.pos, language, context.explicit);
+                if (!found) return null;
+                // Among the hundreds of properties of a style sheet nobody would see them below the others.
+                const section = found.place === 'value' ? undefined : { name: tr('codeStudio.snippets', 'Snippets'), rank: 100 };
+                return { from: found.wordFrom, options: found.list.map(snippet => ({ ...option(snippet), section })), update: (_result, _from, _to, next) => source(next) };
+            };
+            return source;
+        };
+    });
+
+    registerSwitchedExtension('snippets', 'snippets', {
+        create(tab, cm) {
+            if (!SNIPPETS[tab.language]) return [];
+            const data = [{ autocomplete: snippetSource(cm)(tab.language) }];
+            return cm.EditorState.languageData.of(() => data);
+        }
+    });
+
+    /* ---- The list of its own: menu and command search ---- */
+
+    function snippetsAtCaret() {
+        const tab = activeTab();
+        const view = isSourceTab(tab) && SNIPPETS[tab.language] ? focusedEditorView(tab) : null;
+        const cm = state.cmModule;
+        if (!view || !view.state || !cm) return null;
+        const { main } = view.state.selection;
+        const found = snippetsAt(cm, view.state, main.empty ? main.head : main.from, tab.language, true);
+        return found && { ...found, cm, view, to: main.empty ? main.head : main.to, from: main.empty ? found.from : main.from };
+    }
+
+    function openSnippetList() {
+        const found = snippetsAtCaret();
+        if (!found) return;
+        const { cm, view, list, from, to } = found;
+        const { doc } = view.state;
+        const at = view.coordsAtPos(from) || view.contentDOM.getBoundingClientRect();
+        openMenu({ x: at.left, y: at.bottom }, list.map(([label, text]) => ({
+            label, detail: SNIPPET_MODEL.snippetLine(text, 42),
+            run() {
+                view.focus();
+                if (view.state.doc === doc && !view.state.readOnly) insertSnippet(cm, view, text, from, to);
+            }
+        })), { enter: true, maxHeight: 340, label: tr('codeStudio.snippets', 'Snippets') });
+    }
+
+    registerStudioCommands('edit', [
+        ['insert-snippet', () => tr('codeStudio.insertSnippet', 'Insert snippet…'), {
+            icon: 'snippet', words: ['template', 'code block', 'baustein', 'vorlage', 'codebaustein'], writes: true, needsFile: true,
+            when: () => !!snippetsAtCaret(), why: () => tr('codeStudio.noSnippetsHere', 'No snippets for this place'), run: () => openSnippetList()
+        }]
+    ]);
 
 ;
 /* ui/js/desktop/apps/code-studio/find-marks.js */
@@ -10356,9 +12791,35 @@
             Object.assign(value, { part, lines: Decoration.set(lines) });
         }
         view.dispatch({ effects: parts.effect.of(value) });
-        if (!changes) setScrollMarks(view, 'find', []);
-        else if (changes.matches) setScrollMarks(view, 'find', changes.matches.map(match => match.from));
-        if (!changes || changes.current !== undefined) setScrollMarks(view, 'find-current', changes && changes.current ? [changes.current.from] : []);
+        if (!changes || changes.matches) setEditorMarks(view, 'search', changes ? MAP_MODEL.lineMarks(matchLines(doc, changes.matches), 'find') : []);
+        if (!changes || changes.current !== undefined) setEditorMarks(view, 'search-current', changes && changes.current ? [{ line: doc.lineAt(changes.current.from).number, tone: 'current' }] : []);
+    }
+
+    // Takes the marks away from all files, also from those in the background: their editors come back as they were left.
+    // except: the editor that is searched from now on.
+    function clearFindMarks(except) {
+        const parts = findMarkParts(state.cmModule);
+        state.openTabs.filter(isSourceTab).forEach(tab => {
+            const kept = except ? except.state : null;
+            updateEditorStates(tab, editorState => {
+                const value = editorState === kept ? null : editorState.field(parts.field, false);
+                return value && (value.part || value.all.size || value.current.size) ? { effects: parts.effect.of(null) } : null;
+            });
+            if (!editorViewsOf(tab).includes(except)) ['search', 'search-current'].forEach(source => setEditorMarks(tab, source, []));
+        });
+    }
+
+    // The lines with a match. Only one match of each line is looked up.
+    function matchLines(doc, matches) {
+        const lines = [];
+        let end = -1;
+        for (const { from } of matches) {
+            if (from <= end) continue;
+            const line = doc.lineAt(from);
+            lines.push(line.number);
+            end = line.to;
+        }
+        return lines;
     }
 
     // The part of the file the search is limited to, as it is after all changes since.
@@ -10407,14 +12868,15 @@
         };
     }
 
-    // A match that can be seen stays where it is. One outside, at the edge or under the bar comes into the middle.
+    // A match that can be seen stays where it is. One outside, at the edge, under the bar or under the head lines that stay
+    // comes into the middle.
     function findScroll(view, from, to) {
         const { EditorView } = state.cmModule;
         const start = view.coordsAtPos(from);
         const box = view.scrollDOM.getBoundingClientRect();
         const bar = shellPart('[data-find-widget]').getBoundingClientRect();
         const line = view.defaultLineHeight;
-        const seen = !!start && start.top >= Math.max(box.top, bar.bottom) + line && start.bottom <= box.bottom - 2 * line;
+        const seen = !!start && start.top >= Math.max(box.top + stickyHeight(view), bar.bottom) + line && start.bottom <= box.bottom - 2 * line;
         const range = state.cmModule.EditorSelection.range(from, to);
         return EditorView.scrollIntoView(range, { y: seen ? 'nearest' : 'center', x: 'nearest', xMargin: 40 });
     }
@@ -10561,7 +13023,7 @@
         const left = pane === editor ? 0 : pane.offsetLeft;
         const top = editor.offsetTop + (pane === editor ? 0 : pane.offsetTop);
         widget.style.top = top + FIND_GAP + 'px';
-        widget.style.right = editor.clientWidth - left - pane.clientWidth + 14 + 'px';
+        widget.style.right = editor.clientWidth - left - pane.clientWidth + minimapWidth(target.view) + 14 + 'px';
         widget.style.maxWidth = Math.max(200, pane.clientWidth - 24) + 'px';
         widget.classList.toggle('is-narrow', pane.clientWidth < 460);
         giveFindRoom(pane, widget.offsetHeight + FIND_GAP);
@@ -10730,24 +13192,21 @@
         state.findOpen = false;
         state.findMatches = [];
         state.findIndex = -1;
-        state.openTabs.forEach(tab => (tab.views || []).forEach(view => { if (view && view.state) showFindMarks(view, null); }));
+        if (state.cmModule) clearFindMarks();
         renderFindWidget();
         if (!outside) focusEditor();
     }
 
-    // Another file, another pane or another text: the open bar goes on there.
+    // Another file, another pane or another text: the open bar goes on there, and only there are marks.
     function syncFindWidget() {
         if (!state.findOpen) return;
         const target = findTarget();
+        if (state.cmModule) clearFindMarks(target && target.view);
         if (target) state.findStart = target.selection().from;
         refreshFindMatches();
     }
 
-    on('editor-focus', ({ view }) => {
-        if (!state.findOpen) return;
-        state.openTabs.forEach(tab => (tab.views || []).forEach(other => { if (other && other !== view && other.state) showFindMarks(other, null); }));
-        syncFindWidget();
-    });
+    on('editor-focus', () => syncFindWidget());
 
     on('selection', () => {
         if (!state.findOpen || state.findMoves) return;
@@ -10756,6 +13215,7 @@
         if (target) state.findStart = target.selection().from;
     });
     on('file-change', () => { if (state.findOpen) scheduleFindRefresh(); });
+    on('settings', () => { if (state.findOpen) requestAnimationFrame(bind(renderFindWidget)); }); // The minimap came or went.
 
     function scheduleFindRefresh() {
         clearTimeout(state.findTimer);
@@ -10862,6 +13322,7 @@
             gitGraph: value.gitGraph !== false,
             gitCommitOpen: value.gitCommitOpen === 'tab' ? 'tab' : 'details',
             lineHeight: EDITOR_LINE_HEIGHTS.includes(Number(value.lineHeight)) ? Number(value.lineHeight) : 1.55,
+            ...normalizeEditorFeatures(value),
             ...normalizeAppearanceSettings(value)
         };
     }
@@ -11428,6 +13889,7 @@
                         { value: true, label: tr('codeStudio.settingsIndentSpaces', 'Spaces') }, { value: false, label: tr('codeStudio.settingsIndentTabs', 'Tabs') }])),
                     settingRow('wordWrap', { label: tr('codeStudio.settingsWordWrap', 'Word wrap'), hint: tr('codeStudio.settingsWordWrapHint', 'Long lines go on below instead of scrolling to the side.') }, switchSetting()),
                     settingRow('codeIntelligence', { label: tr('codeStudio.settingsCodeIntelligence', 'Code intelligence (LSP)'), hint: tr('codeStudio.settingsCodeIntelligenceHint', 'Errors while you type, suggestions, going to the definition and renaming, from the language servers.') }, switchSetting()),
+                    ...editorFeatureRows(),
                     ...languageHintRows(),
                     settingRow('changeMarks', {
                         label: tr('codeStudio.settingsChangeMarks', 'Marks for changed lines'), hint: tr('codeStudio.settingsChangeMarksHint', 'A bar beside the line numbers shows what differs from the last commit. A click opens the old lines.'),
@@ -23296,27 +25758,9 @@
         // A mark that only counts as edited because somebody typed in its line is still the right one.
         const shown = editorMarks(view.state, 'change');
         const same = shown.length === marks.length && marks.every((mark, index) => ['line', 'toLine', 'tone', 'staged', 'below', 'went'].every(name => shown[index][name] === mark[name]));
-        if (!same) {
-            setEditorMarks(tab, 'change', marks);
-            showChangePlaces(tab, marks);
-        }
+        if (!same) setEditorMarks(tab, 'change', marks);
         syncChangePeek(tab);
         blameLinesMoved(tab);
-    }
-
-    // The scroll bar has the places of all of them, a block of lines as one bar. They move with the text by themselves.
-    function showChangePlaces(tab, marks) {
-        editorViewsOf(tab).forEach(view => {
-            const { doc } = view.state;
-            ['add', 'mod', 'del'].forEach(tone => {
-                const places = [];
-                marks.forEach(mark => {
-                    if (mark.tone !== tone) return;
-                    for (let line = mark.line; line <= Math.min(mark.toLine || mark.line, doc.lines); line += 1) places.push(doc.line(line).from);
-                });
-                setScrollMarks(view, `change-${tone}`, places);
-            });
-        });
     }
 
     function scheduleTabChanges(tab) {
@@ -24971,10 +27415,8 @@
         const marks = blocks.map(block => ({ line: block.start + 1, toLine: block.end + 1, tone: 'warning' }));
         const shown = editorMarks(views[0].state, 'conflict');
         if (marks.length !== shown.length || marks.some((mark, index) => mark.line !== shown[index].line || mark.toLine !== shown[index].toLine)) setEditorMarks(tab, 'conflict', marks);
-        const places = blocks.map(block => views[0].state.doc.line(block.start + 1).from);
         const facts = conflictStateOf(tab);
         views.forEach(view => {
-            setScrollMarks(view, 'conflict', places);
             if (blocks.length) keepCodeRoom(view);
             drawConflictBar(tab, view, facts);
         });
@@ -38163,7 +40605,7 @@
         ['search', () => tr('codeStudio.searchFiles', 'Search in Files'), { icon: 'search', shortcut: 'Ctrl+Shift+F', run: () => toggleSearch() }],
         ['format-document', () => tr('codeStudio.formatDocument', 'Format Document'), { icon: 'format', shortcut: 'Shift+Alt+F', writes: true, needsFile: true, run: () => formatActiveDocument() }],
         ['toggle-comment', () => tr('codeStudio.toggleComment', 'Toggle Line Comment'), editorCommand('toggleComment', { icon: 'comment', shortcut: 'Ctrl+/' })],
-        ['select-next-occurrence', () => tr('codeStudio.selectNextOccurrence', 'Add Selection to Next Match'), editorCommand('selectNextOccurrence', { icon: 'expand-selection', shortcut: 'Ctrl+D', writes: false })],
+        ['select-next-occurrence', () => tr('codeStudio.selectNextOccurrence', 'Add Selection to Next Match'), editorCommand('selectNextOccurrence', { icon: 'next-match', shortcut: 'Ctrl+D', writes: false })],
         ['move-line-up', () => tr('codeStudio.moveLineUp', 'Move Line Up'), editorCommand('moveLineUp', { icon: 'change-previous', shortcut: 'Alt+Up' })],
         ['move-line-down', () => tr('codeStudio.moveLineDown', 'Move Line Down'), editorCommand('moveLineDown', { icon: 'change-next', shortcut: 'Alt+Down' })],
         ['copy-line-up', () => tr('codeStudio.copyLineUp', 'Copy Line Up'), editorCommand('copyLineUp', { icon: 'duplicate', shortcut: 'Shift+Alt+Up' })],
@@ -38295,13 +40737,16 @@
 
     // '-' separates, '?id' leaves the command out while it makes no sense instead of showing it in grey. A command that is
     // not here works on something a menu bar cannot point at (refresh, collapse-all, knowledge); its button is in its view.
+    // [label, ids] is a menu inside the menu.
     const STUDIO_MENUS = [
         ['file', () => tr('desktop.menu_file', 'File'), ['new-file', 'new-folder', 'open-file-dialog', 'upload', '-', 'workspace-switch', 'workspace-connect', '?workspace-reconnect', '?workspace-disconnect',
             '-', 'save', 'save-all', '?reload-from-disk', '?overwrite-on-disk', '?send-email', '-', '?keep-tab', '?pin-tab', '?move-tab-left', '?move-tab-right', 'close-tab', 'close-others', 'close-saved', 'close-all', 'reopen-tab', '-', 'open-settings', 'color-theme', 'shortcuts']],
-        ['edit', () => tr('desktop.menu_edit', 'Edit'), ['undo', 'redo', '?undo-removal', '-', 'find', '?find-next', '?find-previous', '?find-select-all', 'replace', '-', 'search', 'search-replace', '-', 'toggle-comment', 'format-document', '-', 'select-next-occurrence',
-            'move-line-up', 'move-line-down', 'copy-line-up', 'copy-line-down', 'delete-line', '-', 'fold', 'unfold', '-', 'lsp-rename', 'lsp-quick-fix']],
+        ['edit', () => tr('desktop.menu_edit', 'Edit'), ['undo', 'redo', '?undo-removal', '-', 'find', '?find-next', '?find-previous', '?find-select-all', 'replace', '-', 'search', 'search-replace', '-', 'toggle-comment', 'format-document', '-', 'expand-selection', 'shrink-selection', 'select-next-occurrence', '-',
+            'move-line-up', 'move-line-down', 'copy-line-up', 'copy-line-down', 'delete-line', '-', 'fold', 'unfold', '-', 'lsp-rename', 'lsp-quick-fix', 'insert-snippet', '?change-color']],
         ['view', () => tr('desktop.menu_view', 'View'), ['command-palette', 'home', '-', 'layout-code', '?layout-debug', 'layout-review', '-', 'sidebar', 'bottom-dock', 'right-dock', '-', 'outline', 'git-panel',
-            'agent-panel', 'html-preview', '?preview-browser-tab', '-', 'panel-terminal', 'panel-problems', 'panel-output', '-', 'split-right', 'split-down', 'toggle-split', '?git-toggle-blame', 'blame-line', 'change-marks', 'zen', '-', 'toggle-code-hints', 'toggle-reference-counts', '-', 'zoom-in', 'zoom-out', 'zoom-reset']],
+            'agent-panel', 'html-preview', '?preview-browser-tab', '-', 'panel-terminal', 'panel-problems', 'panel-output', '-', 'split-right', 'split-down', 'toggle-split', 'zen', '-',
+            [() => tr('codeStudio.menuInEditor', 'In the editor'), ['toggle-minimap', 'toggle-sticky-scroll', 'toggle-indent-guides', 'toggle-bracket-colors', 'toggle-color-swatches', '-', 'change-marks', 'blame-line', '?git-toggle-blame', '-',
+                'toggle-code-hints', 'toggle-reference-counts', 'toggle-snippets']], '-', 'zoom-in', 'zoom-out', 'zoom-reset']],
         ['go', () => tr('codeStudio.menuGo', 'Go to'), ['navigate-back', 'navigate-forward', 'switch-tab', '-', 'go-to-file', 'go-to-symbol', 'go-to-project-symbol', 'go-to-line', '-', 'lsp-definition', 'lsp-implementation', 'lsp-type-definition', 'lsp-references', 'lsp-call-hierarchy', '-', '?git-file-history', '-', 'filter-files', '?reveal-file', '-',
             'next-problem', 'previous-problem', 'next-change', 'previous-change', '?next-conflict', '?previous-conflict', '?search-next', '?search-previous']],
         ['run', () => tr('desktop.menu_run', 'Run'), ['run-entry', 'run-current', 'stop-run', '-', 'run-checks', '-', 'new-terminal', 'terminal-split', 'terminal-find', 'terminal-clear']]
@@ -38322,6 +40767,7 @@
     function commandMenu(ids, options) {
         return ids.map(entry => {
             if (entry === '-') return { type: 'separator' };
+            if (Array.isArray(entry)) return { label: entry[0](), items: () => commandMenu(entry[1], options) };
             const optional = entry[0] === '?';
             const id = optional ? entry.slice(1) : entry;
             const command = commandTable.get(id);
@@ -38345,13 +40791,10 @@
     // The same menus for the desktop: it shows them in its global menu bar, where a theme has one. The shortcut is only a
     // hint there, because shortcuts.js takes the keys. The desktop would take them from the shell in the terminal as well.
     function studioMenuModel() {
-        return studioMenus().map(menu => ({
-            id: menu.id,
-            label: menu.label,
-            items: menu.items().map(item => (item.type === 'separator' ? item : {
-                id: item.id, label: item.label, shortcutHint: item.shortcut, disabled: item.disabled, checked: item.checked, action: bind(item.run)
-            }))
+        const model = items => items.map((item, index) => (item.type === 'separator' ? item : item.items ? { id: 'more-' + index, label: item.label, items: model(item.items()) } : {
+            id: item.id, label: item.label, shortcutHint: item.shortcut, disabled: item.disabled, checked: item.checked, action: bind(item.run)
         }));
+        return studioMenus().map(menu => ({ id: menu.id, label: menu.label, items: model(menu.items()) }));
     }
 
     function renderWindowMenus() {

@@ -55,9 +55,35 @@
             Object.assign(value, { part, lines: Decoration.set(lines) });
         }
         view.dispatch({ effects: parts.effect.of(value) });
-        if (!changes) setScrollMarks(view, 'find', []);
-        else if (changes.matches) setScrollMarks(view, 'find', changes.matches.map(match => match.from));
-        if (!changes || changes.current !== undefined) setScrollMarks(view, 'find-current', changes && changes.current ? [changes.current.from] : []);
+        if (!changes || changes.matches) setEditorMarks(view, 'search', changes ? MAP_MODEL.lineMarks(matchLines(doc, changes.matches), 'find') : []);
+        if (!changes || changes.current !== undefined) setEditorMarks(view, 'search-current', changes && changes.current ? [{ line: doc.lineAt(changes.current.from).number, tone: 'current' }] : []);
+    }
+
+    // Takes the marks away from all files, also from those in the background: their editors come back as they were left.
+    // except: the editor that is searched from now on.
+    function clearFindMarks(except) {
+        const parts = findMarkParts(state.cmModule);
+        state.openTabs.filter(isSourceTab).forEach(tab => {
+            const kept = except ? except.state : null;
+            updateEditorStates(tab, editorState => {
+                const value = editorState === kept ? null : editorState.field(parts.field, false);
+                return value && (value.part || value.all.size || value.current.size) ? { effects: parts.effect.of(null) } : null;
+            });
+            if (!editorViewsOf(tab).includes(except)) ['search', 'search-current'].forEach(source => setEditorMarks(tab, source, []));
+        });
+    }
+
+    // The lines with a match. Only one match of each line is looked up.
+    function matchLines(doc, matches) {
+        const lines = [];
+        let end = -1;
+        for (const { from } of matches) {
+            if (from <= end) continue;
+            const line = doc.lineAt(from);
+            lines.push(line.number);
+            end = line.to;
+        }
+        return lines;
     }
 
     // The part of the file the search is limited to, as it is after all changes since.

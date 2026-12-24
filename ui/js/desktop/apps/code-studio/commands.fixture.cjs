@@ -48,7 +48,7 @@ function loadCommands(language, env) {
     };
     vm.runInNewContext(read('commands.js') + '\n' + OTHERS + '\nthis.menus = STUDIO_MENUS; this.categoryName = commandCategory;', context);
     return {
-        menus: context.menus.map(([id, label, entries]) => ({ id, label: label(), entries: Array.from(entries) })),
+        menus: context.menus.map(([id, label, entries]) => ({ id, label: label(), entries: Array.from(entries).flatMap(entry => (Array.isArray(entry) ? Array.from(entry[1]) : entry)) })),
         commands: commands.map(command => Object.assign({}, command, {
             text: command.label(), waits: canBeGrey(command), categoryName: context.categoryName(command.category), words: Array.from(command.words || []),
             shortcuts: [command.shortcut, ...Array.from(command.moreShortcuts || [])].filter(Boolean)

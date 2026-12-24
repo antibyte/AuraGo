@@ -306,10 +306,8 @@
         const marks = blocks.map(block => ({ line: block.start + 1, toLine: block.end + 1, tone: 'warning' }));
         const shown = editorMarks(views[0].state, 'conflict');
         if (marks.length !== shown.length || marks.some((mark, index) => mark.line !== shown[index].line || mark.toLine !== shown[index].toLine)) setEditorMarks(tab, 'conflict', marks);
-        const places = blocks.map(block => views[0].state.doc.line(block.start + 1).from);
         const facts = conflictStateOf(tab);
         views.forEach(view => {
-            setScrollMarks(view, 'conflict', places);
             if (blocks.length) keepCodeRoom(view);
             drawConflictBar(tab, view, facts);
         });

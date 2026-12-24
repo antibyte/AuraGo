@@ -38,6 +38,7 @@
             gitGraph: value.gitGraph !== false,
             gitCommitOpen: value.gitCommitOpen === 'tab' ? 'tab' : 'details',
             lineHeight: EDITOR_LINE_HEIGHTS.includes(Number(value.lineHeight)) ? Number(value.lineHeight) : 1.55,
+            ...normalizeEditorFeatures(value),
             ...normalizeAppearanceSettings(value)
         };
     }
