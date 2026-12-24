@@ -5,7 +5,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -45,8 +47,86 @@ func (codeStudioSecretGuard) CheckReplace(file string, content []byte) error {
 		"Show the user the lines to add or edit, and do not delete the file to write it again.")
 }
 
+// CheckDelete refuses to delete a file with credentials, alone or with a folder around it.
+// The local history never keeps such a file. The checkpoint of the turn does, but only for
+// some days, not for every turn and not beyond its limits. The user can still delete it.
+func (codeStudioSecretGuard) CheckDelete(path string, walk func(visit func(desktop.DeletedFile) error) error) error {
+	var secret []string // a folder in which everything counts is one of them
+	reads, bytes := 0, int64(0)
+	err := walk(func(file desktop.DeletedFile) error {
+		if file.Folder {
+			if codeStudioInstalledDir.MatchString(file.Path + "/") {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		limit := int64(codeStudioSecretDeleteBytes)
+		if file.Path != path {
+			limit = codeStudioSecretDeleteFile
+			// The names always decide. For the contents there is a limit: the desktop waits.
+			if !codehistory.IsSensitivePath(file.Path) {
+				if codeStudioBinaryName.MatchString(file.Path) || file.Size > limit || reads == codeStudioSecretDeleteReads || bytes+file.Size > codeStudioSecretDeleteBytes {
+					return nil
+				}
+				reads, bytes = reads+1, bytes+file.Size
+			}
+		}
+		content, err := file.Read(limit)
+		if err != nil { // too large, or not readable
+			content = []byte("?")
+		}
+		if !codehistory.HoldsCredentials(file.Path, content) {
+			return nil
+		}
+		if name := codeStudioSecretFolder(file.Path); !slices.Contains(secret, name) {
+			secret = append(secret, name)
+		}
+		if len(secret) > codeStudioSecretsNamed {
+			return fs.SkipAll
+		}
+		return nil
+	})
+	if err != nil || len(secret) == 0 {
+		return err
+	}
+	if codeStudioPathBelow(path, secret[0]) {
+		return errors.New(path + " can hold credentials, and the history does not keep a copy of it. So it was not deleted. " +
+			"Ask the user to delete it if it is not needed any more, and do not try it in another way.")
+	}
+	names := strings.Join(secret[:min(len(secret), codeStudioSecretsNamed)], ", ")
+	if len(secret) > codeStudioSecretsNamed {
+		names += " and more"
+	}
+	if strings.Contains("/"+names+",", "/.git,") {
+		names += " (.git also has the commits of the project)"
+	}
+	return errors.New(path + " has files that can hold credentials, and the history does not keep a copy of them: " + names + ". So nothing was deleted or replaced. " +
+		"Delete only other files, or ask the user to delete the folder. Do not try it in another way.")
+}
+
+// codeStudioInstalledDir recognises the folders that a command fills and can fill again. Test
+// keys are common in there. Unlike codeStudioMadeDir it has no name such as "build", which
+// can be a folder of the user.
+var codeStudioInstalledDir = regexp.MustCompile(`(?:^|/)(?:node_modules|bower_components|vendor|venv|\.venv|\.tox|site-packages|__pycache__|\.next|\.nuxt|\.cache)/`)
+
+// codeStudioSecretFolder returns the outermost folder of file in which everything counts as
+// sensitive, such as .ssh or .git, or file itself.
+func codeStudioSecretFolder(file string) string {
+	for i, r := range file {
+		if r == '/' && codehistory.IsSensitivePath(file[:i]+"/x") {
+			return file[:i]
+		}
+	}
+	return file
+}
+
 const (
 	codeStudioVariablesShown = 100
+	codeStudioSecretsNamed   = 5 // of the files that are in the way of a deletion
+	// The files of a folder that have to be read before it is deleted.
+	codeStudioSecretDeleteReads = 5000
+	codeStudioSecretDeleteFile  = 1 << 20
+	codeStudioSecretDeleteBytes = 64 << 20
 	// The files of a search that have to be read because their content decides. More of
 	// them are left out unread.
 	codeStudioSecretReads     = 40

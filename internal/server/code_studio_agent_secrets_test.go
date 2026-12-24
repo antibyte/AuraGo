@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
@@ -323,5 +324,80 @@ func TestCodeStudioTurnContextsKeepCredentials(t *testing.T) {
 	exec := tools.ExecuteVirtualDesktop(ctx, b.server.Cfg, map[string]any{"operation": "read_file", "path": "credentials.json"})
 	if err := json.Unmarshal([]byte(exec.Output), &answer); err != nil || answer.Status != "error" || !strings.Contains(answer.Message, "ask the user to paste") {
 		t.Errorf("answer = %s, %v", exec.Output, err)
+	}
+}
+
+// The local history has no copy of these files, so a deletion could lose them for good.
+func TestCodeStudioTurnDoesNotDeleteCredentials(t *testing.T) {
+	b := newStudioUndoBench(t)
+	b.server.Cfg.VirtualDesktop.AllowAgentControl, b.server.Cfg.Tools.VirtualDesktop.Enabled = true, true
+	svc := b.service()
+	for name, content := range map[string]string{
+		"p/.env": "TOKEN=hunter2", "p/plain.txt": "plain", "p/.env.example": "TOKEN=", "p/empty/.env": "\n",
+		"deep/a/b/key.txt": "x\n" + studioSecretKey(), "deep/a/c.txt": "c", "login/.ssh/config": "Host x", "login/.ssh/known_hosts": "x",
+		"repo/.git/HEAD": "ref: refs/heads/main", "repo/.git/objects/aa/bb": "x", "repo/main.go": "package main",
+		"web/node_modules/tls/test.pem": studioSecretKey(), "web/node_modules/tls/index.js": "x", "web/dist/.env": "TOKEN=hunter2",
+		"many/1.pem": "x", "many/2.pem": "x", "many/3.pem": "x", "many/4.pem": "x", "many/5.pem": "x", "many/6.pem": "x", "plain/a.txt": "a",
+		"docker/.docker/Dockerfile": "FROM scratch", "Apps/mine/.env": "TOKEN=hunter2", "Apps/mine/index.html": "<p>x</p>",
+	} {
+		b.put(name, content, 0o644)
+	}
+	ctx, turn := b.begin()
+	remove := func(args map[string]any) string {
+		t.Helper()
+		args["operation"] = "delete"
+		var answer struct{ Status, Message string }
+		output := tools.ExecuteVirtualDesktop(ctx, b.server.Cfg, args).Output
+		if err := json.Unmarshal([]byte(output), &answer); err != nil || strings.Contains(output, "hunter2") {
+			t.Errorf("%v: %s, %v", args, output, err)
+		}
+		if answer.Status == "ok" {
+			return "deleted"
+		}
+		return answer.Message
+	}
+	there := func(name string) bool {
+		_, err := os.Lstat(filepath.Join(svc.Config().WorkspaceDir, filepath.FromSlash(name)))
+		return err == nil
+	}
+	for name, says := range map[string]string{
+		"p/.env":                        "p/.env can hold credentials, and the history",
+		"p":                             "p has files that can hold credentials, and the history does not keep a copy of them: p/.env. So",
+		"deep":                          ": deep/a/b/key.txt. So",
+		"deep/a/b/key.txt":              "deep/a/b/key.txt can hold credentials",
+		"login":                         ": login/.ssh. So",
+		"login/.ssh":                    "login/.ssh can hold credentials",
+		"login/.ssh/config":             "login/.ssh/config can hold credentials",
+		"repo":                          ": repo/.git (.git also has the commits of the project). So",
+		"repo/.git/objects":             "repo/.git/objects can hold credentials",
+		"web/node_modules/tls/test.pem": "test.pem can hold credentials",
+		"web":                           ": web/dist/.env. So",
+		"many":                          ": many/1.pem, many/2.pem, many/3.pem, many/4.pem, many/5.pem and more. So",
+	} {
+		if got := remove(map[string]any{"path": name}); !strings.Contains(got, says) || !strings.Contains(strings.ToLower(got), "ask the user to delete") || !there(name) {
+			t.Errorf("delete %s: %s, still there: %v", name, got, there(name))
+		}
+	}
+	if got := remove(map[string]any{"app_id": "mine"}); !strings.Contains(got, "Apps/mine has files that can hold credentials") || !there("Apps/mine/index.html") {
+		t.Errorf("delete the app: %s", got)
+	}
+	for _, name := range []string{"p/plain.txt", "p/.env.example", "p/empty", "web/node_modules", "plain", "docker"} {
+		if got := remove(map[string]any{"path": name}); got != "deleted" || there(name) {
+			t.Errorf("delete %s: %s", name, got)
+		}
+	}
+
+	// What a command can install again may go. The checkpoint tells the user about it.
+	c := b.end(turn)
+	if i := slices.IndexFunc(c.Files, func(f codeStudioCheckpointEntry) bool { return f.Path == "/workspace/web/node_modules/tls/test.pem" }); i < 0 || !c.Files[i].Sensitive || !c.Files[i].Restorable {
+		t.Errorf("checkpoint = %+v", c.Files)
+	}
+	b.restore(http.StatusOK, c.ID, false)
+	if b.read("web/node_modules/tls/test.pem") != studioSecretKey() || b.read("p/plain.txt") != "plain" {
+		t.Error("the undo did not bring everything back")
+	}
+	// The user is not held up.
+	if err := svc.DeletePath(t.Context(), "p", desktop.SourceUser); err != nil || there("p") {
+		t.Errorf("the user cannot delete it: %v", err)
 	}
 }

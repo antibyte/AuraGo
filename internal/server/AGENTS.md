@@ -780,16 +780,20 @@ Server-owned HTTP and cross-component integration contracts.
   co-agents. Verify `TestCodeStudioConversations*`, `TestCodeStudioTurnRefuses*`,
   `TestCodeStudioAsk*` and `TestDesktopChatSessionFor`.
 - The agent of Code Studio does not get files with credentials
-  (`code_studio_agent_secrets.go`): it neither reads, searches nor replaces one for which
+  (`code_studio_agent_secrets.go`): it neither reads, searches, replaces nor deletes one for which
   `codehistory.HoldsCredentials` says yes, in an SSH workspace always, on the desktop
   during a Code Studio turn (`desktop.WithContentGuard`, both modes and co-agents). Both
   the path and what a link leads to count. For a whole file a key header alone is no
   secret, because source code that checks for keys has one, too. A search lists the files
   that it left out by their names, whether or not they match: an answer that depends on
-  the query would let somebody guess a value. Shell commands and Python are not covered;
-  no text may say so. A new name belongs in `codehistory/sensitive.go`, with
+  the query would let somebody guess a value. A folder with
+  such a file in it is not deleted either: the local history has no copy, and a
+  checkpoint only within its limits and for some days. The exception are folders that a
+  command fills again (`codeStudioInstalledDir`). Shell commands and Python are not
+  covered; no text may say so. A new name belongs in `codehistory/sensitive.go`, with
   a line in both tables of its test. Verify `TestCodeStudioAgentWorkspaceKeepsCredentials`
   (Linux), `TestCodeStudioTurnDoesNotGetCredentials`,
+  `TestCodeStudioTurnDoesNotDeleteCredentials`,
   `TestCodeStudioTurnContextsKeepCredentials` and `go test ./internal/codehistory`.
 - During the same turns the folder of the desktop is closed to every tool that is not one
   of the desktop service (`withClosedDesktop` in `code_studio_agent_folder.go`; contract of

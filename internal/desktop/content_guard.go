@@ -2,7 +2,10 @@ package desktop
 
 import (
 	"context"
+	"errors"
 	"io"
+	"io/fs"
+	"os"
 	"path/filepath"
 	"strings"
 )
@@ -14,6 +17,18 @@ type ContentGuard interface {
 	CheckRead(path string, content []byte) error
 	// CheckReplace refuses to write over a file with this content.
 	CheckReplace(path string, content []byte) error
+	// CheckDelete refuses to delete a file or a folder. walk visits everything that would
+	// be gone, first what is at path itself.
+	CheckDelete(path string, walk func(visit func(DeletedFile) error) error) error
+}
+
+// DeletedFile is a file or folder that a deletion takes away. A visit returns fs.SkipDir to
+// leave out what is in a folder and fs.SkipAll to end the walk.
+type DeletedFile struct {
+	Path   string
+	Folder bool
+	Size   int64
+	Read   func(limit int64) ([]byte, error) // fails for a larger file
 }
 
 type contentGuardKey struct{}
@@ -45,7 +60,7 @@ func (s *Service) guardRead(ctx context.Context, file string, content []byte) er
 	if guard == nil {
 		return nil
 	}
-	return s.checkEveryName(file, func(name string) error { return guard.CheckRead(name, content) })
+	return checkEveryName(s.relativePath(file), file, func(name string) error { return guard.CheckRead(name, content) })
 }
 
 const guardUnreadableBytes = 1 << 20
@@ -74,13 +89,51 @@ func (s *Service) guardReplace(ctx context.Context, file string, maxBytes int64)
 	if err != nil || !state.Exists {
 		return err
 	}
-	return s.checkEveryName(file, func(name string) error { return guard.CheckReplace(name, state.Data) })
+	return checkEveryName(s.relativePath(file), file, func(name string) error { return guard.CheckReplace(name, state.Data) })
+}
+
+// guardDelete asks the guard of ctx before the item at place is deleted or replaced as a
+// whole. name is its path for the guard. The caller holds desktopMutationMu.
+func (s *Service) guardDelete(ctx context.Context, name, place string) error {
+	guard := contentGuardFrom(ctx)
+	if guard == nil {
+		return nil
+	}
+	// Only the link itself is deleted, not what it leads to.
+	if info, err := os.Lstat(place); errors.Is(err, fs.ErrNotExist) || err == nil && !info.IsDir() && !info.Mode().IsRegular() {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	return checkEveryName(name, place, func(name string) error {
+		return guard.CheckDelete(name, func(visit func(DeletedFile) error) error {
+			return filepath.WalkDir(place, func(path string, entry fs.DirEntry, err error) error {
+				if ctx.Err() != nil {
+					return ctx.Err()
+				}
+				if err != nil || !entry.IsDir() && !entry.Type().IsRegular() {
+					return nil // what cannot be listed cannot be deleted either
+				}
+				file := DeletedFile{Path: name, Folder: entry.IsDir()}
+				if path != place {
+					file.Path += filepath.ToSlash(strings.TrimPrefix(path, place))
+				}
+				if info, err := entry.Info(); err == nil {
+					file.Size = info.Size()
+				}
+				file.Read = func(limit int64) ([]byte, error) {
+					content, _, err := secureReadWorkspaceFile(path, limit)
+					return content, err
+				}
+				return visit(file)
+			})
+		})
+	})
 }
 
 // checkEveryName calls check with the name the caller used and with the one on the disk:
 // Windows also opens a file by a short name or with a dot at the end.
-func (s *Service) checkEveryName(file string, check func(string) error) error {
-	name := s.relativePath(file)
+func checkEveryName(name, file string, check func(string) error) error {
 	if err := check(name); err != nil {
 		return err
 	}

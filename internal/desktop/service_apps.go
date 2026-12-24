@@ -97,6 +97,9 @@ func (s *Service) installApp(ctx context.Context, manifest AppManifest, files ma
 
 	desktopMutationMu.Lock()
 	defer desktopMutationMu.Unlock()
+	if err := s.guardDelete(ctx, s.relativePath(appDir), appDir); err != nil {
+		return err
+	}
 	observed, err := s.observe(ctx, Mutation{Kind: MutationReplace, Path: s.relativePath(appDir)})
 	if err != nil {
 		return err
@@ -268,6 +271,9 @@ func (s *Service) DeleteApp(ctx context.Context, id, source string) error {
 	defer desktopMutationMu.Unlock()
 	appDir, err := s.ResolvePath(filepath.ToSlash(filepath.Join("Apps", id)))
 	if err != nil {
+		return err
+	}
+	if err := s.guardDelete(ctx, s.relativePath(appDir), appDir); err != nil {
 		return err
 	}
 	observed, err := s.observe(ctx, Mutation{Kind: MutationDelete, Path: s.relativePath(appDir)})

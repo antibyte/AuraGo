@@ -954,6 +954,9 @@ func (s *Service) DeletePath(ctx context.Context, rawPath, source string) error 
 		if err := s.guardNoteMutation(path, source); err != nil {
 			return err
 		}
+		if err := s.guardDelete(ctx, mediaDesktopPath(mount, rel), path); err != nil {
+			return err
+		}
 		observed, err := s.observe(ctx, Mutation{Kind: MutationDelete, Path: mediaDesktopPath(mount, rel), Media: true})
 		if err != nil {
 			return err
@@ -974,6 +977,9 @@ func (s *Service) DeletePath(ctx context.Context, rawPath, source string) error 
 		return fmt.Errorf("cannot delete desktop workspace root")
 	}
 	if err := s.guardNoteMutation(path, source); err != nil {
+		return err
+	}
+	if err := s.guardDelete(ctx, s.relativePath(path), path); err != nil {
 		return err
 	}
 	observed, err := s.observe(ctx, Mutation{Kind: MutationDelete, Path: s.relativePath(path)})
