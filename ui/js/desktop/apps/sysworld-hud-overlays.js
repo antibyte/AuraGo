@@ -176,6 +176,8 @@
                 dress(on && state.kind === 'boat' ? 'boat' : '');
                 if (!on) return;
                 const boat = state.kind === 'boat';
+                // The visit itself knows how long its one line of keys is worth showing.
+                if (boat) { clearTimeout(flightTimer); flightHint.classList.toggle('sw-gone', !state.hint); }
                 const altitude = boat ? '' : state.altitude.toLocaleString() + ' m', speed = Math.round(state.speed).toLocaleString() + ' km/h';
                 const note = boat ? (state.current ? words('sysworld.hook.current', 'Strong current: it carries you back') : '') : state.landing ? L('sysworld.city.flight_landing') : '';
                 if (flightAltitude.textContent !== altitude) flightAltitude.textContent = altitude;

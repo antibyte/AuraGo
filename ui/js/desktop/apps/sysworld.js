@@ -121,7 +121,7 @@
         inst.onVisit=value=>{
             if(inst.disposed)return;
             const afloat=['boarding','boat','mooring'].includes(value.state);
-            if(afloat)inst.hud.flight({kind:'boat',speed:value.speed||0,current:!!value.current});
+            if(afloat)inst.hud.flight({kind:'boat',speed:value.speed||0,current:!!value.current,hint:!!value.hint});
             else if(boating)inst.hud.flight(null);
             boating=afloat;
             const isle=value.state==='island'?value.id:null;

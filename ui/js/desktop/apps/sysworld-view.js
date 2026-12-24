@@ -12,9 +12,9 @@ export function createViewRig(camera) {
   const from = new THREE.Vector3(), fromTurn = new THREE.Quaternion(), goal = new THREE.Vector3(), goalTurn = new THREE.Quaternion();
   const last = { x: 0, z: 0 };
   let blend = null;
-  function lens(near) {
-    if (view.near === near && view.fov === camera.fov && view.aspect === camera.aspect) return;
-    view.near = near; view.fov = camera.fov; view.aspect = camera.aspect; view.updateProjectionMatrix();
+  function lens(near, fov = camera.fov) {
+    if (view.near === near && view.fov === fov && view.aspect === camera.aspect) return;
+    view.near = near; view.fov = fov; view.aspect = camera.aspect; view.updateProjectionMatrix();
   }
   // The pending transition, or the goal itself.
   function approach(dt) {
@@ -43,9 +43,9 @@ export function createViewRig(camera) {
       approach(dt);
     },
     // A world pose {position, quaternion: Quaternion or [x,y,z,w]} -> view camera (through a pending transition), and
-    // from there the plan camera. {cut: true} drops the transition.
+    // from there the plan camera. {fov} brings its own angle (the boat's), {cut: true} drops the transition.
     carry(dt, pose) {
-      lens(.15);
+      lens(.15, pose.fov > 0 ? pose.fov : camera.fov);
       goal.copy(pose.position);
       if (Array.isArray(pose.quaternion)) goalTurn.fromArray(pose.quaternion); else goalTurn.copy(pose.quaternion);
       if (pose.cut) blend = null;
