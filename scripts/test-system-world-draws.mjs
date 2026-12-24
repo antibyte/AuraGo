@@ -3,6 +3,8 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createCityDraws, SHADOW_LAYER } from '../ui/js/desktop/apps/sysworld-draws.js';
+import { retireMaterials } from '../ui/js/desktop/apps/sysworld-compile.js';
+import { createScreen } from '../ui/js/desktop/apps/sysworld-sky-panorama.js';
 
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(54, 1, .1, 100);
 const renderer = { domElement: { height: 800 }, getDrawingBufferSize: v => v.set(800, 800), getRenderTarget: () => null };
@@ -66,4 +68,23 @@ assert.equal(near.castShadow, true);
 draws.dispose();
 for (const m of [behind, alone, trees]) { assert.equal(m.layers.mask, 1); assert.equal(m.castShadow, true); }
 assert.equal(draws.group.parent, null);
+
+// Materials that only bake something go after the driver has reported on their programs, never in the same breath:
+// Chrome answers a program deleted before that with a WebGL error.
+{
+  let reported = false, gone = 0, drawn = null;
+  const material = new THREE.ShaderMaterial(), programs = new Map([['key', { isReady: () => reported }]]);
+  material.addEventListener('dispose', () => gone++);
+  const gpu = { properties: { get: m => (m === material ? { programs } : {}) }, setRenderTarget() {}, render: m => { drawn = m.geometry; } };
+  const done = retireMaterials(gpu, [material, new THREE.ShaderMaterial()]);
+  await new Promise(resolve => setTimeout(resolve, 60));
+  assert.equal(gone, 0, 'a material outlives the compilation of its program');
+  reported = true;
+  await done;
+  assert.equal(gone, 1);
+  // what is compiled ahead with another geometry than the drawing one is compiled for nothing
+  const screen = createScreen(gpu);
+  screen.draw(material, null);
+  assert.equal(screen.geometry, drawn);
+}
 console.log('draws: ok');

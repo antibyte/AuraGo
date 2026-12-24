@@ -6568,7 +6568,9 @@ registration lives in `internal/desktop/types.go`.
     scene and are hidden on layer 31 (`HIDDEN_LAYER`); shadow casters use layer 1 (`SHADOW_LAYER`).
     `twin(material, key, own)` returns a keyed copy of a material with optional own properties (for example `side`).
   - `sysworld-compile.js` (`compileObjects`, `compileMaterials`) compiles ahead of the first draw through
-    `renderer.compileAsync`.
+    `renderer.compileAsync`. Compile with the geometry that is drawn later: its attributes (normals) are part of the program.
+    Materials that only bake go through `retireMaterials`, because Chrome 159 raises a WebGL error (`INVALID_VALUE`,
+    `glGetProgramiv`) for a program deleted before its compilation was reported.
   - `sysworld-pick.js`: landmark picking tests one block of columns per landmark (a cheap pointer test).
   - `sysworld-nature-markers.js`: ring, veil and ripple of the chosen and hovered district, and one lantern on a mast
     on each landmark's highest point (`CROWNS`, in model metres), in the district's state colour. A landmark that
