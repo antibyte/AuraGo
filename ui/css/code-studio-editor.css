@@ -2,6 +2,21 @@
    The colours of the code come from --cs-syn-*, see js/desktop/apps/code-studio/theme-tokens.js. */
 
 .cs-editor { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+/* A file is on its way. */
+.cs-editor[data-opening]::before {
+    content: "";
+    position: absolute;
+    z-index: 6;
+    inset: 0 0 auto;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--cs-accent), transparent) -70% 0 / 40% 100% no-repeat;
+    animation: cs-opening 1.2s linear infinite;
+    pointer-events: none;
+}
+@keyframes cs-opening { to { background-position: 170% 0; } }
+@media (prefers-reduced-motion: reduce) {
+    .cs-editor[data-opening]::before { background: var(--cs-accent); animation: none; opacity: 0.6; }
+}
 .cs-kind { height: 100%; min-height: 0; overflow: hidden; }
 .cs-editor > .cm-editor,
 .code-studio-split-pane > .cm-editor { height: 100%; }

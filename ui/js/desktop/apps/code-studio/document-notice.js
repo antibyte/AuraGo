@@ -150,10 +150,10 @@
             };
         }
         if (tab.saveError && tab.modified) {
-            const actions = [];
-            if (tab.saveError === 'signed-out') actions.push({ id: 'login', label: tr('codeStudio.signIn', 'Sign in'), run: openSignInPage });
-            actions.push({ id: 'copy', label: tr('codeStudio.copyText', 'Copy text'), run: () => copyTextToClipboard(tab.content) });
-            if (DOC.canRetry(tab.saveError)) actions.push({ id: 'save', label: tr('codeStudio.saveAgain', 'Save again'), primary: true, disabled: locked, reason, run: () => saveTabWithActions(state, tab) });
+            const signedOut = tab.saveError === 'signed-out';
+            const actions = [{ id: 'copy', label: tr('codeStudio.copyText', 'Copy text'), run: () => copyTextToClipboard(tab.content) }];
+            if (DOC.canRetry(tab.saveError)) actions.push({ id: 'save', label: tr('codeStudio.saveAgain', 'Save again'), primary: !signedOut, disabled: locked, reason, run: () => saveTabWithActions(state, tab) });
+            if (signedOut) actions.push({ id: 'login', label: tr('codeStudio.signIn', 'Sign in'), primary: true, run: openSignInPage });
             return { key: 'error-' + tab.saveError, icon: 'error', tone: 'danger', title: tr('codeStudio.notSaved', '{{name}} is not saved', { name }), text: saveFailureReason(tab), actions };
         }
         return null;

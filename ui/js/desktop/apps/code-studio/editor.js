@@ -9,6 +9,7 @@
         state.openTabs.forEach(openTab => destroyTabView(openTab));
         editor.classList.remove('code-studio-split', 'split-right', 'split-down');
         editor.replaceChildren();
+        showOpening(false);
         editor.oncontextmenu = null;
         editor.onwheel = null;
         if (!tab) {
@@ -203,6 +204,8 @@
             blame.of(gitBlameExtensions(cm, tab)),
             // Mixed line ends stay in the text, see splitDiskText. Everything else is one line end for the editor.
             tab.mixed ? cm.EditorState.lineSeparator.of('\n') : null,
+            cm.EditorState.phrases && cm.EditorState.phrases.of(editorPhrases()),
+            cm.EditorView.contentAttributes && cm.EditorView.contentAttributes.of(() => ({ 'aria-label': baseName(tab.path) })),
             cm.lintGutter && cm.lintGutter(),
             cm.lineNumbers && cm.lineNumbers(),
             cm.codeFolding && cm.codeFolding(),
@@ -331,6 +334,15 @@
     function editorTooltipSpace() {
         const { offsetLeft: left, offsetTop: top, width, height } = window.visualViewport || { offsetLeft: 0, offsetTop: 0, width: window.innerWidth, height: window.innerHeight };
         return { left: left + OVERLAY_MARGIN, top: top + OVERLAY_MARGIN, right: left + width - OVERLAY_MARGIN, bottom: top + height - OVERLAY_MARGIN };
+    }
+
+    // What CodeMirror itself shows or says to a screen reader.
+    function editorPhrases() {
+        return {
+            'folded code': tr('codeStudio.foldedLines', 'Folded lines'), 'Folded lines': tr('codeStudio.foldedLines', 'Folded lines'),
+            'Unfolded lines': tr('codeStudio.unfoldedLines', 'Unfolded lines'), to: tr('codeStudio.linesTo', 'to'), unfold: commandTitle('unfold'),
+            Completions: tr('codeStudio.completions', 'Suggestions'), 'Selection deleted': tr('codeStudio.selectionDeleted', 'Selection deleted')
+        };
     }
 
     function foldMarker(open) {

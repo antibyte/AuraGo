@@ -68,10 +68,13 @@
         }
         // A fast answer needs no word about it.
         const note = setTimeout(bindInstance(target, () => {
-            if (target.openRequest === request) renderStatus(tr('codeStudio.openingFile', 'Opening {{name}}...', { name: baseName(path) }));
+            if (target.openRequest !== request) return;
+            renderStatus(tr('codeStudio.openingFile', 'Opening {{name}}...', { name: baseName(path) }));
+            showOpening(true);
         }), OPEN_NOTE_DELAY_MS);
         const read = await readTabFile(target, path);
         clearTimeout(note);
+        if (isLiveInstance(target) && target.openRequest === request) runWithInstance(target, () => showOpening(false));
         if (!read || !isLiveInstance(target) || target.openRequest !== request) return null;
         return runWithInstance(target, () => {
             if (read.gone || (read.problem && read.problem.kind === 'no-file')) {
@@ -92,6 +95,12 @@
             if (persist !== false) runAsyncStep(target, () => revealInTree(path));
             return tab;
         });
+    }
+
+    // The line above the text that runs while a file is on its way. Another tab takes it away, see renderEditor.
+    function showOpening(on) {
+        const editor = shellPart('[data-editor]');
+        if (editor) editor.toggleAttribute('data-opening', on);
     }
 
     function openFilePreview(path, onReady) {
