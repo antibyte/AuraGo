@@ -114,22 +114,18 @@
             return row;
         }
         row.className = 'cs-row cs-problem';
-        row.innerHTML = `<span class="cs-problem-icon"></span><span class="cs-problem-message" role="gridcell"></span><span class="cs-problem-source" role="gridcell"></span><span class="cs-problem-place" role="gridcell"></span>`;
+        row.innerHTML = `<span class="cs-problem-icon"></span><span class="cs-problem-message" role="gridcell"></span><span class="cs-problem-source" role="gridcell"></span><span class="cs-problem-actions" role="gridcell"></span><span class="cs-problem-place" role="gridcell"></span>`;
         if (LSP_ACT_SOURCES.has(item.problem.source)) {
-            const actions = document.createElement('span');
             const title = tr('codeStudio.problemFix', 'Quick fix');
             const fix = studioButton('cs-iconbtn is-small', event => {
                 const { key } = event.currentTarget.closest('[data-row]').dataset;
                 fixProblem(state.problemsList.items.find(entry => entry.key === key));
             });
-            actions.className = 'cs-search-actions';
-            actions.setAttribute('role', 'gridcell');
             fix.innerHTML = csIcon('quick-fix', 14);
             fix.dataset.problemFix = '';
             fix.tabIndex = -1;
             fix.setAttribute('aria-label', title);
-            actions.append(fix);
-            row.append(actions);
+            row.querySelector('.cs-problem-actions').append(fix);
         }
         return row;
     }
@@ -271,7 +267,7 @@
     // Nothing in the list: because nothing is wrong, because it is being checked, or because the filter hides everything.
     function renderProblemsEmpty(empty, shown, filtered) {
         const checking = !!state.diagnosticsRunning;
-        const why = !shown ? '' : filtered ? 'filter' : checking ? 'checking' : commandAvailable('run-checks') ? 'none' : 'locked';
+        const why = !shown ? '' : filtered ? 'filter' : checking ? 'checking' : state.failedCheck ? `failed ${state.failedCheck}` : commandAvailable('run-checks') ? 'none' : 'locked';
         empty.hidden = !shown;
         if (empty.dataset.shown === why) return;
         empty.dataset.shown = why;
@@ -293,7 +289,10 @@
                 focusView('problems');
             });
         } else if (why === 'checking') page('<span class="cs-loader"></span>', tr('codeStudio.diagnosticsRunning', 'Checking...'));
-        else if (why) {
+        else if (state.failedCheck && why) {
+            page(csIcon('warning', 28), tr('codeStudio.checkFailed', '{{name}} ended with an error, see Output', { name: state.failedCheck }));
+            action(tr('codeStudio.panelOutput', 'Output'), () => showView('output', { focus: true }));
+        } else if (why) {
             page(csIcon('success', 28), tr('codeStudio.problemsNone', 'No problems found'));
             if (why === 'none') action(commandLabel('run-checks'), () => runCommand('run-checks'));
         } else empty.replaceChildren();

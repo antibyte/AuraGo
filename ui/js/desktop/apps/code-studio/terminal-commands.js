@@ -48,8 +48,9 @@
     }
 
     // Half a command somebody has typed is not to be continued by another one.
-    function terminalHasText(session) {
-        return session.activity.typing && !session.lineMode && terminalLine(session).trim() !== session.activity.prompt.trim();
+    function terminalHasText({ activity, lineMode, ...session }) {
+        if (!activity.typing || lineMode) return false;
+        return activity.keys === null ? terminalLine(session).trim() !== activity.prompt.trim() : activity.keys !== '';
     }
 
     // The session a command may be typed into: the active one, else another one where nothing runs, else one whose connection

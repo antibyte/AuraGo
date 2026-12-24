@@ -139,8 +139,21 @@ test('full screen programs and other prompts keep running', () => {
     assert.deepEqual(play([['keys', 'ls\r', ''], ['output', 'a.txt', true], ['output', 'dev$ ', true]]).seen, [true, true, false]);
 });
 
-test('numbers of closed shells are used again', () => {
-    assert.equal(model.freeNumber([]), 1);
-    assert.equal(model.freeNumber([1, 3]), 2);
-    assert.equal(model.freeNumber([2, 1]), 3);
+test('the command is known before the shell has shown it, and after keys that change the line', () => {
+    const command = (...steps) => {
+        const activity = model.newActivity();
+        steps.forEach(([keys, line]) => model.activityInput(activity, keys, line));
+        return activity.command;
+    };
+    assert.equal(command(['exit', 'dev$ '], ['\r', 'dev$ ']), 'exit');
+    assert.equal(command(['ls', 'dev$ '], ['\x7f', 'dev$ ls'], ['\r', 'dev$ l']), 'l');
+    assert.equal(command(['mak', 'dev$ '], ['\t', 'dev$ mak'], ['\r', 'dev$ make all']), 'make all');
+    assert.equal(command(['\x1b[A', 'dev$ '], ['\r', 'dev$ go test ./...']), 'go test ./...');
+    assert.equal(command(['\x1b[200~go vet\x1b[201~', 'dev$ '], ['\r', 'dev$ go vet']), 'go vet');
+});
+
+test('a new shell gets a new number', () => {
+    assert.equal(model.nextNumber([]), 1);
+    assert.equal(model.nextNumber([1, 3]), 4);
+    assert.equal(model.nextNumber([2, 1]), 3);
 });

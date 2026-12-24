@@ -52,9 +52,10 @@
         ws.onclose = mine(event => terminalClosed(session, event));
     }
 
-    // The programs of the old shell may have left the screen in a state of theirs.
+    // The programs of the old shell may have left the screen in a state of theirs. Leaving a full screen also puts the cursor
+    // back to where it was before, so that is only for one that is open.
     function terminalStartsAgain(term) {
-        const reset = '\x1b[?1049l\x1b[!p\x1b[?25h\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1004l\x1b[?1006l\x1b[?2004l\x1b[0m';
+        const reset = (term.buffer.active.type === 'alternate' ? '\x1b[?1049l' : '') + '\x1b[!p\x1b[?25h\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1004l\x1b[?1006l\x1b[?2004l\x1b[0m';
         const time = new Intl.DateTimeFormat(document.documentElement.lang || undefined, { timeStyle: 'short' }).format(new Date());
         term.options.convertEol = false;
         term.options.cursorBlink = true;

@@ -145,7 +145,13 @@
     const TERMINAL_ANSWER = /^\x1b(?:\[[?>]?[\d;]*[cRnty]|\[[IO]|[\]P])/;
 
     function newActivity() {
-        return { prompt: '', typing: false, running: false, command: '', answered: false };
+        return { prompt: '', typing: false, running: false, command: '', keys: '', answered: false };
+    }
+
+    // The typed line as the keys alone tell it: null after a key that lets the shell change the line, such as Tab or an arrow.
+    function typedKeys(before, keys) {
+        if (before === null) return null;
+        return Array.from(keys).reduce((line, key) => (line === null || /[\x00-\x1f]/.test(key) ? null : key === '\x7f' ? line.slice(0, -1) : line + key), before);
     }
 
     // line: the text before the cursor when the keys go out. True when a program starts.
@@ -154,16 +160,22 @@
         if (!activity.typing) {
             activity.prompt = line;
             activity.typing = true;
+            activity.keys = '';
         }
-        if (data.startsWith('\x1b[200~')) return false;
+        if (data.startsWith('\x1b[200~')) {
+            activity.keys = null;
+            return false;
+        }
         if (data.includes('\x03')) {
             activity.typing = false;
             return false;
         }
         const enter = data.search(/[\r\n]/);
+        activity.keys = typedKeys(activity.keys, enter < 0 ? data : data.slice(0, enter));
         if (enter < 0) return false;
-        const typed = line.startsWith(activity.prompt) ? line.slice(activity.prompt.length) : '';
-        Object.assign(activity, { running: true, answered: false, command: (typed + data.slice(0, enter)).replace(/[\x00-\x1f\x7f]/g, '').trim() });
+        // The screen may be behind the keys, so it is only asked when they do not tell.
+        const typed = activity.keys !== null ? activity.keys : line.startsWith(activity.prompt) ? line.slice(activity.prompt.length) : '';
+        Object.assign(activity, { running: true, answered: false, command: typed.replace(/[\x00-\x1f\x7f]/g, '').trim() });
         return true;
     }
 
@@ -187,15 +199,13 @@
 
     /* ---- Sessions ---- */
 
-    // The smallest number nobody has, so that a new shell never gets the name of one that is open.
-    function freeNumber(used) {
-        let number = 1;
-        while (used.includes(number)) number += 1;
-        return number;
+    // One more than the highest, so that a new shell never gets the name of one that is open and the list stays in order.
+    function nextNumber(used) {
+        return Math.max(0, ...used) + 1;
     }
 
     return {
         findLinks, resolveFile, cleanPaste, plainCommand, splitFrames,
-        samePrompt, endsWithPrompt, newActivity, activityInput, activityOutput, activityRest, freeNumber
+        samePrompt, endsWithPrompt, newActivity, activityInput, activityOutput, activityRest, nextNumber
     };
 });

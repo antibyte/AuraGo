@@ -77,17 +77,25 @@
 }
 
 .cs-terminal-row { position: relative; gap: 8px; }
+.cs-terminal-row > .cs-row-label { flex: 1 1 auto; }
 .cs-terminal-row-icon { display: grid; flex: none; width: 14px; }
 .cs-terminal-row-icon:not([data-cs-tone]) { color: var(--cs-muted); }
 .cs-terminal-row-end { flex: 0 1 auto; min-width: 0; overflow: hidden; font: 400 var(--cs-ui-small)/1.45 var(--cs-mono-font); text-overflow: ellipsis; }
-.cs-terminal-row-end:empty { display: none; }
+/* A host gives way before the name does, a port does not. */
+.cs-terminal-row[data-terminal-tab] > .cs-terminal-row-end { flex-shrink: 1000; }
+.cs-terminal-row-end:empty,
+.cs-terminal-rename ~ .cs-terminal-row-end { display: none; }
 .cs-terminal-rename.cs-field { flex: 1; min-height: 20px; height: calc(var(--cs-row) - 4px); margin: 0 -4px 0 -6px; padding: 0 5px; }
 
-/* The cross lies over the end of the row, so nothing moves when it appears. */
+/* The ring every field in a window gets would lie around the one of the field. */
+.desktop-body .cs-terminal-rename:focus-visible { outline: 1px solid var(--cs-focus); }
+
+/* The cross stands where the end of the row was, so nothing moves when it appears. */
 .cs-terminal-row > .cs-iconbtn { position: absolute; top: 2px; right: 3px; bottom: 2px; width: 20px; height: auto; background: var(--cs-hover); opacity: 0; }
 .cs-terminal-row[aria-selected="true"] > .cs-iconbtn { background: var(--cs-active); }
 .cs-terminal-row > .cs-iconbtn:hover:not(:disabled) { background: var(--cs-line-2); }
 .cs-terminal-row:is(:hover, :focus-visible) > .cs-iconbtn { opacity: 1; }
+.cs-terminal-row:is(:hover, :focus-visible):has(> .cs-iconbtn:not([hidden])) > .cs-terminal-row-end { visibility: hidden; }
 
 /* A bracket in front of those that stand side by side. */
 .cs-terminal-row[data-split]::before { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 3px; border-left: 1px solid var(--cs-faint); }
@@ -104,6 +112,9 @@
 
 @media (hover: none) {
     .cs-terminal-row { padding-right: 0; }
+    .cs-terminal-row:is(:hover, :focus-visible):has(> .cs-iconbtn) > .cs-terminal-row-end { visibility: visible; }
+    .cs-problem-actions { opacity: 1; }
+    .cs-problem-actions:not(:empty) > .cs-iconbtn { width: 32px; }
     .cs-terminal-row > .cs-iconbtn { position: static; width: 32px; height: 32px; background: none; opacity: 1; }
 }
 
@@ -136,14 +147,18 @@
 .cs-problem-icon { display: grid; flex: none; }
 .cs-problem-message { flex: 0 1 auto; min-width: 0; overflow: hidden; line-height: 1.45; text-overflow: ellipsis; }
 .cs-problem-source { flex: none; color: var(--cs-muted); font-size: var(--cs-ui-small); }
-.cs-problem-place { flex: none; margin-left: auto; padding-left: 8px; color: var(--cs-muted); font: 400 var(--cs-ui-small)/1.45 var(--cs-mono-font); font-variant-numeric: tabular-nums; }
+.cs-problem-place { flex: none; color: var(--cs-muted); font: 400 var(--cs-ui-small)/1.45 var(--cs-mono-font); font-variant-numeric: tabular-nums; }
 .cs-problems-cut { padding: 6px 8px; color: var(--cs-muted); font-size: var(--cs-ui-small); }
 
 /* Long messages are shown in full as long as the list is short enough to have rows of different heights. */
 .cs-problems-list:not(.is-windowed) > .cs-problem { align-items: baseline; height: auto; min-height: var(--cs-row); padding-block: 2px; }
 .cs-problems-list:not(.is-windowed) > .cs-problem > .cs-problem-icon { align-self: flex-start; margin-top: 2px; }
 .cs-problems-list:not(.is-windowed) > .cs-problem > .cs-problem-message { white-space: pre-wrap; overflow-wrap: anywhere; }
-.cs-problem > .cs-search-actions { bottom: auto; height: calc(var(--cs-row) - 4px); }
+
+/* The place of the button is always kept, so nothing moves when it appears. */
+.cs-problem-actions { display: flex; flex: none; align-self: flex-start; min-width: 20px; margin-left: auto; opacity: 0; }
+.cs-problem-actions > .cs-iconbtn { width: 20px; height: calc(var(--cs-row) - 4px); }
+.cs-problem:is(:hover, :focus-within) > .cs-problem-actions { opacity: 1; }
 
 @container code-studio (width < 640px) {
     .cs-problems-bar > .cs-field { flex: 1 1 0; }

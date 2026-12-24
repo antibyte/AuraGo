@@ -76,7 +76,7 @@
     function newTerminalSession(group) {
         const id = ++terminalSessionIds;
         return {
-            id, group: group || id, number: TERMINAL_MODEL.freeNumber(state.terminalSessions.map(session => session.number)), name: '', share: 1,
+            id, group: group || id, number: TERMINAL_MODEL.nextNumber(state.terminalSessions.map(session => session.number)), name: '', share: 1,
             term: null, ws: null, status: '', end: null, lineMode: false, ready: false, waiting: [], activity: TERMINAL_MODEL.newActivity()
         };
     }
@@ -111,7 +111,7 @@
 
     function terminalOptions() {
         return {
-            cursorBlink: true, showCursorImmediately: true, fontFamily: terminalFont(), fontSize: terminalFontSize(), lineHeight: 1.15,
+            cursorBlink: true, fontFamily: terminalFont(), fontSize: terminalFontSize(), lineHeight: 1.15,
             scrollback: TERMINAL_SCROLLBACK, theme: terminalColors(), minimumContrastRatio: 4.5, // Programs combine the colours freely.
             allowProposedApi: true, // The marks of the search need it.
             linkHandler: terminalLinkHandler()
@@ -157,6 +157,7 @@
             term.loadAddon(session.fitAddon);
         }
         term.open(pane.querySelector('.cs-terminal-host'));
+        term.write('\x1b[?47l'); // "The normal screen", which it has: xterm draws the cursor from then on, not only after the first focus.
         wireTerminalInput(session);
         term.registerLinkProvider(terminalLinkProvider(session));
         measureTerminalFont(term);

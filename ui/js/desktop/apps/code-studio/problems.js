@@ -8,6 +8,7 @@
 
     const BRACKET_LANGUAGES = ['javascript', 'jsx', 'typescript', 'tsx', 'go', 'c', 'rust', 'css'];
     const MAX_PROBLEMS = 5000;
+    const CHECK_WAIT_MS = 200;
     // Sources of the cheap client side checks. They are replaced whenever the
     // document changes, so they must not collide with the container checks.
     const CLIENT_PROBLEM_SOURCES = ['syntax', 'json'];
@@ -75,6 +76,7 @@
     }
 
     function clearProblems() {
+        state.failedCheck = '';
         setProblems([]);
     }
 
@@ -436,6 +438,8 @@
         });
         const request = Symbol();
         target.diagnosticsRequest = request;
+        // The list says that it waits only when it takes a moment.
+        const waiting = setTimeout(bindInstance(target, renderProblemsPanel), CHECK_WAIT_MS);
         try {
             const result = await apiClient.exec(plan.command, WORKSPACE_ROOT, 180);
             if (!isLiveInstance(target) || target.diagnosticsRequest !== request) return;
@@ -445,19 +449,23 @@
                 appendOutput(output.trim() ? output : failed ? tr('codeStudio.checkExit', 'Ended with exit code {{code}} and without a message.', { code: result.exit_code }) : tr('codeStudio.checkSilent', 'Finished without a message.'), plan.source);
                 const parsed = parseDiagnosticOutput(output, plan.source, WORKSPACE_ROOT);
                 const others = (state.problems || []).filter(problem => problem.source !== plan.source);
+                clearTimeout(waiting);
                 state.diagnosticsRunning = false;
+                state.failedCheck = failed && !parsed.length ? plan.source : '';
                 setProblems([...others, ...parsed]);
                 state.lastDiagnosticsAt = Date.now();
                 refreshHeads();
                 // What was found stands in the list and in the status bar already.
-                if (failed && !parsed.length) flashStatus(tr('codeStudio.checkFailed', '{{name}} ended with an error, see Output', { name: plan.source }), 8000);
+                if (state.failedCheck) flashStatus(tr('codeStudio.checkFailed', '{{name}} ended with an error, see Output', { name: plan.source }), 8000);
                 else if (!parsed.length) flashStatus(tr('codeStudio.checkClean', '{{name}}: no problems found', { name: plan.source }));
                 else renderStatus();
             });
         } catch (err) {
             if (!isLiveInstance(target) || target.diagnosticsRequest !== request) return;
             runWithInstance(target, () => {
+                clearTimeout(waiting);
                 state.diagnosticsRunning = false;
+                renderProblemsPanel();
                 refreshHeads();
                 showOperationError(err);
             });
