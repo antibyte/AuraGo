@@ -880,6 +880,10 @@ Server-owned HTTP and cross-component integration contracts.
   contents. They are null for a file that is binary, sensitive or over 1 MiB, and for the
   rest of a turn after one second. Verify `TestSealCountsLines*` and
   `TestCountingLinesHasALimit`.
+- A damaged `history.db` moves together with `blobs/` into `history.db.corrupt-*`, and the
+  history starts empty (`dbutil.WithOwnedRecovery`). Nothing deletes that folder: it can
+  hold the only copy of somebody's work. Verify
+  `TestDamagedDatabaseIsSetAsideWithItsContents`.
 - `internal/codehistory` keeps contents up to 256 KiB (compressed) in `history.db`,
   because one sync brings many of them to the disk; larger ones are files, each
   synced before its row. Rows survive a crash at once, a power failure after a

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"log/slog"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
@@ -450,6 +451,60 @@ func TestBlobsAreCompleteOrNotServed(t *testing.T) {
 	}
 	if n := blobFiles(t, s); n != 1 {
 		t.Fatalf("%d content files left, want 1", n)
+	}
+}
+
+// A database that is damaged while AuraGo is off. The history starts anew, and what was in
+// it stays complete in one folder: the first prune would remove contents without a row.
+func TestDamagedDatabaseIsSetAsideWithItsContents(t *testing.T) {
+	for name, at := range map[string]int{"header": 0, "a page behind it": 4096} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			s, _ := openTestStore(t, dir)
+			s.inline = 0
+			for i := range 3 {
+				record(t, s, fmt.Sprintf("/workspace/%d.txt", i), fmt.Sprint("content ", i), SourceSave)
+			}
+			if err := s.Close(); err != nil {
+				t.Fatal(err)
+			}
+			path := filepath.Join(dir, historyDBName)
+			data, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			copy(data[at:], bytes.Repeat([]byte("Z"), 100))
+			if err := os.WriteFile(path, data, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if s, err = Open(dir, slog.New(slog.DiscardHandler)); err != nil {
+				t.Fatalf("open after the damage: %v", err)
+			}
+			defer s.Close()
+			record(t, s, "/workspace/new.txt", "new", SourceSave)
+			if err := s.Prune(context.Background()); err != nil {
+				t.Fatal(err)
+			}
+			wantContents(t, s, "/workspace/new.txt", "new")
+			wantContents(t, s, "/workspace/0.txt")
+			folders, err := filepath.Glob(filepath.Join(dir, historyDBName+".corrupt-*"))
+			if err != nil || len(folders) != 1 {
+				t.Fatalf("set aside in %q, %v", folders, err)
+			}
+			if saved, err := os.ReadFile(filepath.Join(folders[0], historyDBName)); err != nil || !bytes.Equal(saved, data) {
+				t.Fatalf("the damaged database was changed, or %v", err)
+			}
+			for i := range 3 {
+				sha := SHA256([]byte(fmt.Sprint("content ", i)))
+				packed, err := os.ReadFile(filepath.Join(folders[0], blobDirName, sha[:2], sha+blobSuffix))
+				if err != nil {
+					t.Fatal(err)
+				}
+				if content, err := decompress(packed, 9); err != nil || string(content) != fmt.Sprint("content ", i) {
+					t.Fatalf("%q, %v", content, err)
+				}
+			}
+		})
 	}
 }
 

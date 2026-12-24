@@ -27,6 +27,12 @@ permissions and the cancellation/publication gate.
   Reuse remains cancellation/publication-gated. Mutable rehearsals must use
   the fresh-copy `BackupSQLite` API. No retention or automatic deletion.
 - Keep existing private snapshot/archive workflows and their authorization.
+- `WithCorruptionRecovery` sets a corrupt database (SQLite error 11, failed
+  integrity check) aside in `<name>.corrupt-*` and starts a new one. A file that is
+  no database at all (26) stays an error there: it can be somebody else's.
+  `WithOwnedRecovery` is for a store that owns its folder alone: it covers 26 as well
+  and moves the named companions into the same quarantine before the database.
+  Nothing deletes a quarantine folder.
 
 ## Work Guidance
 
@@ -38,6 +44,7 @@ restore instructions. Do not change permissions of existing parent directories.
 `go test ./internal/dbutil` plus affected store migration tests. Windows CI
 checks owner ACLs; Unix checks 0600. Cover WAL, collisions, cancellation, sync
 and publication failures without running a migration after backup failure.
+`TestOwnedRecoveryMovesCompanions` covers both recoveries.
 `TestBackupSQLiteForMigration*` covers repeat/restart reuse, WAL changes,
 corruption, publication races and revocation. Run on Unix and Windows ACLs.
 

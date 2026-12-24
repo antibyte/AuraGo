@@ -184,7 +184,8 @@ CREATE INDEX IF NOT EXISTS checkpoint_files_path ON checkpoint_files(path);`
 
 // Open opens the store in dir and creates it if needed. The folder belongs to the store
 // and is readable by the server's user only. Checkpoints that a crash left open are
-// sealed. A damaged database is set aside and the history starts empty.
+// sealed. A damaged database is set aside together with its contents, in a folder that
+// nobody cleans up, and the history starts empty.
 func Open(dir string, logger *slog.Logger) (*Store, error) {
 	if strings.TrimSpace(dir) == "" {
 		return nil, errors.New("code history folder is required")
@@ -202,10 +203,6 @@ func Open(dir string, logger *slog.Logger) (*Store, error) {
 	if err := fileutil.RestrictToOwner(dir); err != nil {
 		return nil, fmt.Errorf("protect code history folder: %w", err)
 	}
-	blobs := filepath.Join(dir, blobDirName)
-	if err := os.MkdirAll(blobs, 0o700); err != nil {
-		return nil, fmt.Errorf("create code history content folder: %w", err)
-	}
 	dbPath := filepath.Join(dir, historyDBName)
 	// SQLite gives its sidecar files the mode of the database file.
 	f, err := os.OpenFile(dbPath, os.O_CREATE|os.O_RDWR, 0o600)
@@ -216,9 +213,14 @@ func Open(dir string, logger *slog.Logger) (*Store, error) {
 	if err := fileutil.RestrictToOwner(dbPath); err != nil {
 		return nil, fmt.Errorf("protect code history database: %w", err)
 	}
-	db, err := dbutil.Open(dbPath, dbutil.WithCorruptionRecovery(logger), dbutil.WithImmediateTransactions())
+	db, err := dbutil.Open(dbPath, dbutil.WithOwnedRecovery(logger, blobDirName), dbutil.WithImmediateTransactions())
 	if err != nil {
 		return nil, fmt.Errorf("open code history database: %w", err)
+	}
+	blobs := filepath.Join(dir, blobDirName)
+	if err := os.MkdirAll(blobs, 0o700); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("create code history content folder: %w", err)
 	}
 	s := &Store{db: db, blobs: blobs, limits: DefaultLimits(), inline: inlineBytes, now: time.Now, logger: logger,
 		inUse: map[string]*blobUse{}, usage: map[string]int64{}}
