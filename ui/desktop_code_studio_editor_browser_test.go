@@ -76,16 +76,20 @@ func TestDesktopCodeStudioEditorBrowser(t *testing.T) {
 
 	// A5: the gear opens the settings; tab size 2 reaches the open editor live and is stored.
 	page.MustEval(`()=>{csRoot().querySelector('[data-activity="settings"]').click();}`)
-	check("the gear opens the settings dialog", `async()=>{await csWait(()=>document.querySelector('[data-cs-settings]'),3000);return true;}`)
-	page.MustEval(`()=>{const select=document.querySelector('[data-cs-settings] [data-setting="tabSize"]');select.value='2';select.dispatchEvent(new Event('change',{bubbles:true}));}`)
+	check("the gear opens the settings in a tab", `async()=>{await csWait(()=>csRoot().querySelector('[data-cs-settings]'),3000);return csState().openTabs[csState().activeTabIndex].kind==='settings';}`)
+	page.MustEval(`async()=>{
+		await window.CodeStudioApp.command('openToSide',['/workspace/main.go'],csState().windowId);
+		await csWait(()=>csRoot().querySelector('[data-editor] .cm-editor')&&csRoot().querySelector('[data-cs-settings]'),10000);
+		csRoot().querySelector('[data-setting="tabSize"] [data-value="2"]').click();
+	}`)
 	snapshot("cs-editor-02-settings")
 	// The file decides how it is indented: Go goes on with tabs, now two columns wide. One that does not say follows the settings.
-	check("tab size 2 applies to the open editor", `()=>{const view=csState().openTabs[csState().activeTabIndex].view;return view.state.tabSize===2&&view.state.facet(csState().cmModule.indentUnit)==='\t';}`)
+	check("tab size 2 applies to the open editor", `()=>{const view=csState().openTabs.find(tab=>tab.path==='/workspace/main.go').view;return view.state.tabSize===2&&view.state.facet(csState().cmModule.indentUnit)==='\t';}`)
 	check("tab size 2 applies to a file without indentation", `async()=>{const id=csState().windowId,show=async path=>{await CodeStudioApp.openFile(path,true,id);return (await csWait(()=>{const tab=csState().openTabs[csState().activeTabIndex];return tab.path===path&&tab.view;},5000)).state;};const state=await show('/workspace/README.md');await show('/workspace/main.go');return state.tabSize===2&&state.facet(csState().cmModule.indentUnit)==='  ';}`)
 	check("the settings are stored", `()=>JSON.parse(localStorage.getItem('aurago.codeStudio.settings.v1')).tabSize===2`)
 	check("the status bar shows the indentation", `()=>{const item=csRoot().querySelector('[data-status-indent]');return !!item&&item.textContent.includes('2');}`)
-	page.MustEval(`()=>{document.querySelector('[data-cs-settings] [data-settings-close]').click();}`)
-	check("the settings dialog closes", `()=>!document.querySelector('[data-cs-settings]')`)
+	page.MustEval(`async()=>{await CodeStudioApp.command('closeTab',[csState().openTabs.findIndex(tab=>tab.kind==='settings')],csState().windowId);}`)
+	check("the settings tab closes", `()=>!csRoot().querySelector('[data-cs-settings]')&&!csState().splitMode`)
 
 	// A6: Shift+Alt+F formats JSON in the browser with the configured indent, as one undo step.
 	page.MustEval(`async()=>{await window.CodeStudioApp.openFile('/workspace/package.json',true,csState().windowId);await csWait(()=>{const tab=csState().openTabs[csState().activeTabIndex];return tab&&tab.path==='/workspace/package.json'&&tab.view;},10000);}`)

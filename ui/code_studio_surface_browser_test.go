@@ -293,11 +293,11 @@ func TestCodeStudioSurfaceKeepsTheSessionWhileOpeningBrowser(t *testing.T) {
 		await csWait(()=>csEntry(i18n.t('codeStudio.pinTab')),5000);csEntry(i18n.t('codeStudio.pinTab')).click();
 		await csWait(()=>csState().openTabs.some(tab=>tab.pinned),5000);
 		window.csSession=()=>{
-			const local=JSON.parse(localStorage.getItem('aurago.codeStudio.workspaceSessions.v1')||'{}'),session=(local.sessions||local).local||{},state=csSurface.stored();
-			return JSON.stringify([state.openTabs.map(tab=>tab.path||tab),state.activeTabIndex,(session.openTabs||[]).map(tab=>tab.path||tab),session.pinnedTabs]);
+			const session=JSON.parse(localStorage.getItem('aurago.codeStudio.workspaceSessions.v1')||'{}').local||{};
+			return JSON.stringify([session.openTabs,session.activeTabIndex,session.pinnedTabs]);
 		};
 		window.csBefore=csSession();
-		return csBefore.includes('README.md')&&csBefore.split('styles.css').length===3?'':'not stored: '+csBefore;
+		return csBefore.split('README.md').length===3&&csBefore.includes('styles.css')?'':'not stored: '+csBefore;
 	}`)
 	check("move the docks at every step of the start", `async()=>{
 		const target=csState(),id=target.windowId,problems=[],original=window.fetch;
@@ -390,7 +390,7 @@ func TestCodeStudioSurfaceTouchShowsNoShortcutsBrowser(t *testing.T) {
 				return matchMedia('(hover: none) and (pointer: coarse)').matches===touch?'':'the browser does not behave like '+(touch?'a touch device':'a desktop computer');
 			}`, touch)
 			check("the command center", `()=>csKeysShown('.cs-kbd',csDeck())`)
-			check("the empty editor", `async()=>{await csWait(()=>csRoot().querySelector('.cs-editor-empty .cs-kbd'),5000);return csKeysShown('.cs-editor-empty .cs-kbd');}`)
+			check("the start page", `async()=>{await csWait(()=>csRoot().querySelector('.cs-start .cs-kbd'),5000);return csKeysShown('.cs-start .cs-kbd');}`)
 			check("the commit", `async touch=>{
 				CodeStudioApp.command('showView',['git'],csState().windowId);
 				const box=await csWait(()=>csRoot().querySelector('[data-git-commit-msg][placeholder]'),5000),keys=box.placeholder.includes('↵');
@@ -523,6 +523,10 @@ func TestCodeStudioSurfaceOwnBarBrowser(t *testing.T) {
 		if(deck.dataset.place!=='app'||root.firstElementChild!==deck)problems.push('the deck is not the first row of the app');
 		if(deck.getBoundingClientRect().bottom>host.querySelector('.cs-body').getBoundingClientRect().top+.6)problems.push('the deck covers the docks');
 		for(const selector of ['[data-deck-menu-id="file"]','[data-ws-switcher]','[data-action="command-palette"]','[data-action="run"]','[data-command="right-dock"]'])if(!csShown(deck.querySelector(selector)))problems.push(selector+' is missing');
+		// The second window starts with the start page, which has the window for itself.
+		if(root.dataset.left!=='closed')problems.push('the start page does not have the window for itself');
+		deck.querySelector('[data-command="sidebar"]').click();
+		if(root.dataset.left!=='open'||csRoot().dataset.left!=='open')problems.push('the button of the own bar works on the wrong window');
 		deck.querySelector('[data-command="sidebar"]').click();
 		if(root.dataset.left!=='closed'||csRoot().dataset.left!=='open')problems.push('the button of the own bar works on the wrong window');
 		CodeStudioApp.dispose('own-bar');
@@ -559,8 +563,11 @@ func TestCodeStudioSurfaceTwoWindowsBrowser(t *testing.T) {
 	openSecond := `async()=>{
 		const first=[...CodeStudioApp.instances.values()][0];
 		codeStudioTest.openApp('code-studio',{path:'/workspace/src',forceNew:true});
-		await csWait(()=>CodeStudioApp.instances.size===2&&[...CodeStudioApp.instances.values()].every(s=>s.phase==='ready'&&s.terminalSessions[0]?.ws?.readyState===1),20000);
+		await csWait(()=>CodeStudioApp.instances.size===2&&[...CodeStudioApp.instances.values()].every(s=>s.phase==='ready'),20000);
 		window.windowA=first;window.windowB=[...CodeStudioApp.instances.values()].find(s=>s!==first);
+		// A second window comes back with the docks it had. The terminal of a closed one starts when it is shown.
+		CodeStudioApp.command('showView',['terminal'],windowB.windowId);
+		await csWait(()=>[windowA,windowB].every(s=>s.terminalSessions[0]?.ws?.readyState===1),20000);
 		return '';
 	}`
 	closeSecond := `async()=>{
@@ -604,10 +611,10 @@ func TestCodeStudioSurfaceTwoWindowsBrowser(t *testing.T) {
 		if(press()!=='false,true'||press()!=='false,true')problems.push('the second window is active and did not get Ctrl+B alone');
 		activate(windowA);
 		if(press()!=='true,false'||press()!=='true,false')problems.push('the first window is active and did not get Ctrl+B alone');
-		CodeStudioApp.command('open-settings',[],windowA.windowId);
-		const dialog=await csWait(()=>document.querySelector('.cs-modal-backdrop [aria-modal="true"]'),3000);
+		CodeStudioApp.command('shortcuts',[],windowA.windowId);
+		const dialog=await csWait(()=>document.querySelector('.cs-shortcut-modal'),3000);
 		if(press()!=='false,false')problems.push('a key went past an open dialog');
-		csKey(dialog.querySelector('button, select'),{key:'Escape'});await csWait(()=>!document.querySelector('.cs-modal-backdrop'),3000);
+		csKey(dialog.querySelector('button, input'),{key:'Escape'});await csWait(()=>!document.querySelector('.cs-shortcut-modal'),3000);
 		windowA.root.closest('.vd-window').querySelector('[data-action="minimize"]').click();
 		await csWait(()=>!csShown(windowA.root),5000);
 		if(press()!=='false,false')problems.push('a minimised window took the key');
