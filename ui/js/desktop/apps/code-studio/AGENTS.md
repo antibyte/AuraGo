@@ -16,7 +16,7 @@ Git, language servers, terminals and the container: `internal/server/AGENTS.md` 
 All parts are concatenated into one closure, in the order of `scripts/build-ui-bundles.js`: `core.js` opens it, then the
 shared parts, then each feature with its model before its consumers, and `app.js` closes it with `window.CodeStudioApp`.
 
-- `core.js` - Window lifecycle (render/dispose), the state of a window, container start, path helpers. `policy.js` says what
+- `core.js` - Window lifecycle (render/dispose), the state of a window, path helpers. `policy.js` says what
   a read-only desktop or a starting container locks. `number-text.js` writes numbers, sizes and counted texts.
 - `api.js`, `extensions.js`, `dom.js`, `icons.js`, `dialogs.js`, `error-text.js`, `theme-tokens.js` - Requests, registries
   and events, keyed DOM helpers with `emptyPage`, icon set, small dialogs, sentences for error codes, code colours and density.
@@ -41,7 +41,10 @@ shared parts, then each feature with its model before its consumers, and `app.js
   saves and reloads with the server's `sha`, `document-notice.js` shows why a file cannot be
   read or saved. `session.js` stores what is remembered of a workspace, `session-model.js` has its rules, and
   `tab-restore.js` brings the tabs back.
-- `tabs.js` - Tab strip with order, preview tab and duplicate-name labels.
+- `container-start-model.js`, `container-start.js` - What the server says about the container and what follows from it;
+  the one start for all windows, requests and connections that wait for it, its question and its notes.
+- `tabs.js` - Tab strip with order, preview tab and duplicate-name labels. `tab-drop-model.js` has the places and halves a
+  dragged tab can go to, without DOM, `tab-drag.js` the drag with mouse and finger.
   `tab-history.js` keeps navigation and recently closed files, `tab-picker.js` the list of tabs. `workspace-model.js`
   validates pin paths and `workspace.js` applies each workspace session.
 - `panels.js` - Split editor (right/down) with two files or linked
@@ -59,13 +62,16 @@ shared parts, then each feature with its model before its consumers, and `app.js
 - `tree-model.js`, `tree-folders.js`, `file-tree.js`, `file-tree-rows.js`, `tree-edit.js`, `tree-filter.js`,
   `tree-drag.js`, `tree-menu.js`, `tree-job.js` - The tree: rows without DOM, reading folders, drawing and keys, one row,
   the name field, the filter, dragging, the menus, and the strip for work on many files.
-- `file-actions.js`, `file-moves.js`, `file-move-model.js`, `file-uploads.js` - New, rename, delete, download;
-  moving and names that are taken; their rules without DOM; files from the computer.
+- `file-actions.js`, `file-arrivals.js`, `file-moves.js`, `file-move-model.js`, `file-uploads.js` - New, rename, delete,
+  download; what arrives in a folder and the question about taken names; moving; their rules without DOM; files from the
+  computer.
 - `outline.js`, `timeline.js`, `timeline-model.js` - Symbols of the open file; its commits and the saves of
   this session.
 - `search.js`, `search-results.js`, `search-model.js`, `replace.js`,
   `replace-result.js` - Search view: form and requests, the list, its rules without
   DOM, replacing, and what is said and undone afterwards.
+- `todo-model.js`, `todo-store.js`, `todo-view.js` - Tasks in the code (TODO, FIXME ...): what counts as one, without DOM;
+  the list of each workspace, shared by view and start page; the view with its chips, filter and commands.
 - `git.js` - Source control view: frame, notes and locks; its head
   comment names the duty of every `git-*.js` part. `git-repository.js` owns the
   state, the repositories and the one way to change something (`gitMutation`),
@@ -240,8 +246,14 @@ shared parts, then each feature with its model before its consumers, and `app.js
   at once, can be searched and can be reset alone. A theme preview (`applyColorTheme(id, { preview: true })`) is never stored, and every way
   out calls `restoreAppearance()`. The AI section takes models from the providers of AuraGo; no field for a key belongs
   there, and a setting the server cannot do is not shown. Verify `TestCodeStudioSettingsTabBrowser`.
-- Startup shows the container `state` and `error` in the loading view, and the
-  error view when startup reports an error. The status bar shows
+- The container of the local workspace is started in `container-start.js` and nowhere else: one attempt, however many windows
+  and requests wait. `api()` hands a refused request to `containerForRequest`, which waits for that attempt and sends the
+  request again, three times at most and never in another workspace. A connection cannot see why it was refused:
+  `askContainer()` asks, and nothing connects while `containerIsAway()`. A container that must be replaced asks once with "Not
+  now" in focus; a failure stays as a banner with its reason and another try. Tests use a fixture and never a real Docker
+  engine. Verify `TestCodeStudioContainerStartBrowser` and
+  `node --test ui/js/desktop/apps/code-studio/container-start.test.cjs`.
+- The status bar shows
   `codeStudio.readOnly` when the desktop is read-only, `codeStudio.networkOff`
   when `network` is `none`, and `codeStudio.idleUntil` once a running container
   has `last_activity`, `auto_stop_minutes` above zero and no active terminal
@@ -263,10 +275,12 @@ shared parts, then each feature with its model before its consumers, and `app.js
 ### Files, tabs and editor
 
 - Names of new files, new folders and renames are typed in the tree (`[data-tree-name]`), never in a
-  dialog. A new file uses `create_only`; a rename and a new folder read the folder first, because the server replaces or
-  accepts silently. A refused name stays in the field with the reason below it.
+  dialog. The server decides whether a name is taken: a new file and an upload send `create_only`, a move or rename replaces
+  only with `replace`, and nothing reads the folder before. A new folder looks at its folder, because the server answers "done"
+  for one that exists. A refused name stays in the field with the reason below it.
   - A name that is taken is asked about once (`askAboutTakenNames`: replace, keep both, skip, for all). Nothing is replaced
-    without that answer. Uploads send `create_only`, and a 409 `file_exists` leads back to the question. Folders are never
+    without that answer. Moves and uploads go through `bringIntoFolders` (`file-arrivals.js`); a 409 `file_exists` leads to
+    the question. What was replaced is named by the answer that replaced it. Folders are never
     merged. What was replaced or deleted comes back through the local history, a move through the way back.
   - Every action keeps `requestsOf(target)`: when the workspace changes in the middle it stops and says how far it came
     (`keepUndo` or `showNotice`). Reasons of a failure go through `errorText`, never as raw browser text.
@@ -295,6 +309,13 @@ shared parts, then each feature with its model before its consumers, and `app.js
   pinning or `openFile()` keeps. Tab elements are persistent. The last crumbs are the symbols at the caret (`crumb-model.js`);
   their list keeps only the rows around the visible part in the page.
   Verify `TestCodeStudioEditorTabsAndCrumbsBrowser`.
+- A dragged tab is known by its own type (`TAB_DRAG_TYPE`), never by plain text, so files from the tree or the computer keep
+  their ways and see no zones. The zones lie over the editors only while a tab is dragged; `panesAfter` (`tab-drop-model.js`)
+  decides what a drop does and `arrangeSplit` does it, for the menu of the tab and the commands as well. The tab leaves its
+  place only with the drop: outside, with Escape or when it was closed on the way nothing changes. A finger holds it 380 ms;
+  letting go without a move opens its menu. What must not scroll or click then is stopped at the window and the document,
+  because the frame of a desktop window lies over the strip. Verify `TestCodeStudioTabDragBrowser` and
+  `node --test ui/js/desktop/apps/code-studio/tab-drop-model.test.cjs`.
 - Save, Save All and Run share a per-tab serialized save queue. A completion
   clears dirty state only for the saved buffer; later edits remain intact.
   Rename/delete wait for pending saves and block new saves until the path change
@@ -339,12 +360,18 @@ shared parts, then each feature with its model before its consumers, and `app.js
 
 - `createRowList` (`row-list.js`) draws the rows of search, changes and history. Longer
   lists only hold the rows near the window; an update keeps scroll position, focus
-  and selection. All rows of a list have one height. Verify
+  and selection. All rows of a list have one height. An element is taken over by another row only of the same `kind`; a
+  list with rows of different build names it, because every new element costs style work on the whole desktop. Verify
   `TestCodeStudioSearchAndGitBrowser`, which limits the drawn rows.
 - Search runs while typing after a short rest. A newer search aborts the older one, and
   a late answer is dropped. Results belong to `state.searchQuery` and
   `state.searchOptions`, not to what the form shows. Replacing asks with the numbers
   of hits and files, writes a closed file only while it is as it was read, and offers Undo.
+- Tasks in the code (`todo-store.js`) are one search over all repositories with the tags of the setting `taskTags`, 2,000 hits
+  at most per place. The view and the start page read the same list; `codeTaskFilesChanged()` asks again for the saved file only.
+  In a repository Git leaves out ignored folders, elsewhere the usual dependency folders are left out and the view says that
+  generated files may be among them. `todo-model.js` decides what is a task: a tag at the start of a comment, not a word in a
+  text or a name. Verify `TestCodeStudioTasksBrowser` and `node --test ui/js/desktop/apps/code-studio/todo-model.test.cjs`.
 - Everything that takes contents out of the workspace uses `undo-notice.js`:
   `removalOutlook()` writes the sentence for the question, `offerUndo()` the notice
   with Undo from the `kept` and `not_kept` of the answer. The question only promises
@@ -486,6 +513,8 @@ shared parts, then each feature with its model before its consumers, and `app.js
 
 - A new part goes into `scripts/build-ui-bundles.js`, after its model and before its consumers, and stays below 600 lines. What can
   be calculated without the page goes into a model (`*-model.js`, UMD, tested with Node).
+- No `:has()` on the root of the studio or a selector that begins there: it makes every change in the window expensive. Set a
+  class or a data attribute where the state changes (`data-home` for the start page).
 - Write only what differs: rows, tabs and buttons are drawn again and again (`syncChildren`, `setText`, `setAttribute`), and an element
   that survives keeps focus, hover and open menus.
 - Look at each change in Standard, in one light theme, in Amiga and Windows XP (they draw controls themselves) and at 390 px, with German
