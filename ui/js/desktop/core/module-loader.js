@@ -1089,8 +1089,12 @@
             scripts: [
                 '/js/desktop/apps/sysworld-game-synth.js',
                 '/js/desktop/apps/sysworld-regatta-sim.js',
+                '/js/desktop/apps/sysworld-regatta-art.js',
+                '/js/desktop/apps/sysworld-regatta-view.js',
                 '/js/desktop/apps/sysworld-regatta.js',
                 '/js/desktop/apps/sysworld-coral-sim.js',
+                '/js/desktop/apps/sysworld-coral-art.js',
+                '/js/desktop/apps/sysworld-coral-view.js',
                 '/js/desktop/apps/sysworld-coral.js'
             ]
         },

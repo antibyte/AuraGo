@@ -31,7 +31,7 @@ const SLIVER = 2e-6;                 // m2: below two square millimetres a trian
 const SOURCE_RE = /^([a-z0-9-]+)-lod([0-2])\.glb$/;
 const MATERIALS = new Set(['stone', 'plaster', 'ashlar', 'paving', 'bronze', 'copper', 'dark', 'wood', 'glass', 'dome', 'warm', 'aqua',
   'white', 'steel', 'soil', 'leaf', 'water', 'fabric', 'linen', 'lime', 'red', 'rope', 'rubber', 'terracotta', 'leather', 'visor',
-  'lacquer', 'satin', 'mahogany', 'hide', 'maple', 'print', 'carpet', 'screen']);
+  'lacquer', 'satin', 'flask', 'mahogany', 'hide', 'maple', 'print', 'carpet', 'screen']);
 // Designs whose walkable top is what matters: their bounds become a surface instead of a solid.
 const WALKABLE = new Set(['jetty', 'canal-arch']);
 

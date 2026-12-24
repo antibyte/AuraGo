@@ -140,7 +140,7 @@ def palms(K, q):
     X, Z = 184.9, 94.1; g = G.at(X, Z); G.block(X, Z, .15); w = np.linspace(0, TAU, N(q, 48, 24, 12) + 1)[:-1]; sc = np.abs(np.sin(w * 4)); T = np.linspace(0, 1, N(q, 8, 5, 3)); C = np.array([np.stack([(.03 + 1.5 * t) * (1 - .06 * t * sc) * np.sin(w), 2.55 - .52 * t ** 1.35 - .05 * t * sc, (.03 + 1.5 * t) * (1 - .06 * t * sc) * np.cos(w)], -1) for t in T]) + g; k = len(w); M.grid(C[::-1], 'fabric', close_u=True, mats=lambda i, j: 'red' if (j * 8 // k) % 2 else 'fabric'); M.grid(C - [0, .012, 0], 'fabric', close_u=True); M.tube([g - [0, .4, 0], g + [0, 2.62, 0]], .030, 'wood', N(q, 8, 5, 3))
     # Message in a bottle at the water line.
     X = 178.8; Z = 96.6; g = G.at(X, Z); g[1] = max(g[1], .12); B = K['bottle']; K.pivot['bottle'] = g + [0, .05, 0]
-    def bottle(): prof = [(0, 0), (.040, 0), (.044, .02), (.044, .16), (.030, .20), (.015, .23), (.015, .28), (.019, .285), (.019, .295)]; lathe(B, prof, q, 'glass', (0, -.14, 0), (18, 10, 6)); B.tube([(0, -.11, 0), (0, .03, 0)], [.020, .020], 'maple', N(q, 12, 7, 4)); lathe(B, [(.013, .13), (.015, .165), (0, .17)], q, 'wood', (0, 0, 0), (10, 6, 4)); ring(B, -.04, .022, .004, 'red', q)
+    def bottle(): prof = [(0, 0), (.040, 0), (.044, .02), (.044, .16), (.030, .20), (.015, .23), (.015, .28), (.019, .285), (.019, .295)]; lathe(B, prof, q, 'flask', (0, -.14, 0), (18, 10, 6)); B.tube([(0, -.11, 0), (0, .03, 0)], [.020, .020], 'maple', N(q, 12, 7, 4)); lathe(B, [(.013, .13), (.015, .165), (0, .17)], q, 'wood', (0, 0, 0), (10, 6, 4)); ring(B, -.04, .022, .004, 'red', q)
     placed(B, g + [0, .05, 0], .7, bottle, rot('z', 1.25)); G.stop('bottle', X, Z, 1.8)
 
 

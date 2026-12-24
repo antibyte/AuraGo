@@ -6,9 +6,13 @@ import * as THREE from 'three';
 
 const NOISE = /* glsl */`
 float swiHash(vec2 p){ p = fract(p * vec2(233.34, 851.73)); p += dot(p, p + 23.45); return fract(p.x * p.y); }
-float swiNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(swiHash(i), swiHash(i + vec2(1.0, 0.0)), f.x), mix(swiHash(i + vec2(0.0, 1.0)), swiHash(i + vec2(1.0)), f.x), f.y); }
-float swiFbm(vec2 p){ return swiNoise(p) * 0.55 + swiNoise(p * 2.13 + 7.1) * 0.3 + swiNoise(p * 4.31 + 3.7) * 0.15; }`;
+// Gradient noise, each octave turned against the last: the lattice of plain value noise shows as steps in a flame.
+vec2 swiGrad(vec2 i){ i = mod(i, 289.0); vec3 a = fract(i.xyx * vec3(0.1031, 0.1137, 0.0973)); a += dot(a, a.yzx + 31.7); return fract((a.xx + a.yz) * a.zy) * 2.0 - 1.0; }
+float swiNoise(vec2 p){ vec2 i = floor(p), f = p - i, u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0), e = vec2(1.0, 0.0);
+  return clamp(0.5 + 0.95 * mix(mix(dot(swiGrad(i), f), dot(swiGrad(i + e.xy), f - e.xy), u.x),
+    mix(dot(swiGrad(i + e.yx), f - e.yx), dot(swiGrad(i + 1.0), f - 1.0), u.x), u.y), 0.0, 1.0); }
+float swiFbm(vec2 p){ mat2 turn = mat2(1.7, 1.28, -1.28, 1.7); vec2 q = turn * p + 7.1;
+  return swiNoise(p) * 0.55 + swiNoise(q) * 0.3 + swiNoise(turn * q + 3.7) * 0.15; }`;
 
 const FLAME_VERTEX = /* glsl */`
 attribute vec3 aBase;
@@ -43,15 +47,15 @@ void main(){
   float slow = swiFbm(vec2(x * 1.3 + vSeed * 9.0, y * 2.1 - t * 2.3));
   float fast = swiFbm(vec2(x * 3.0 - vSeed * 5.0, y * 4.4 - t * 4.6));
   // the column sways and tears more the higher it gets
-  float wx = x + ((slow - 0.5) * 1.5 + (fast - 0.5) * 0.55) * (0.15 + y);
+  float wx = x + ((slow - 0.5) * 2.1 + (fast - 0.5) * 1.05) * (0.24 + y);
   float wy = y + (slow - 0.5) * 0.34 * y + (fast - 0.5) * 0.2 * y;
-  // a round foot, then a long taper to a point
-  float width = 0.74 * sqrt(clamp(wy / 0.17, 0.0, 1.0)) * pow(max(1.0 - wy, 0.0), 0.8) + 1e-4;
+  // a narrow, half clear foot where the gas has not caught yet, then a long taper to a point
+  float width = (0.4 + 0.3 * smoothstep(0.0, 0.34, wy)) * pow(max(1.0 - wy, 0.0), 0.85) + 1e-4;
   float across = abs(wx) / width;
   float body = 1.0 - smoothstep(0.45, 1.08, across);
   // holes and torn-off tongues towards the tip
-  body *= 1.0 - smoothstep(0.34, 0.74, swiFbm(vec2(wx * 2.4 + vSeed, wy * 3.3 - t * 3.4)) * (0.25 + wy * 0.95));
-  body *= (1.0 - smoothstep(0.8, 1.0, wy)) * smoothstep(0.0, 0.06, y) * (1.0 - smoothstep(0.86, 1.0, abs(vUv.x)));
+  body *= 1.0 - smoothstep(0.32, 0.68, swiFbm(vec2(wx * 3.1 + vSeed, wy * 2.7 - t * 3.4)) * (0.42 + wy * 0.95));
+  body *= (1.0 - smoothstep(0.8, 1.0, wy)) * smoothstep(0.0, 0.24, y + (fast - 0.5) * 0.12) * (1.0 - smoothstep(0.8, 1.0, abs(vUv.x)));
   if (body < 0.004) discard;
   float heat = clamp(body * (1.12 - wy * 1.05) * (0.86 + 0.28 * fast), 0.0, 1.0);
   float core = (1.0 - smoothstep(0.1, 0.62, across)) * (1.0 - smoothstep(0.12, 0.52, wy)) * body;
@@ -106,35 +110,44 @@ export function createFlames(spots, { time, gain, order = 14, name = 'sysworld-i
   };
 }
 
+// Embers: thin glowing threads drawn along the way they fly, each at its own size, never thinner than a pixel.
 const SPARK_VERTEX = /* glsl */`
 attribute vec4 aSeed;
 uniform float uTime, uLevel, uSize;
 uniform vec3 uOrigin;
 varying vec2 vUv;
 varying float vLife, vA;
+vec3 swiPath(float life, float a){
+  float swirl = a * 3.0 + life * (5.0 + 5.0 * aSeed.x);
+  return vec3(cos(a) * uSize * (0.1 + 0.22 * life) * aSeed.z + sin(swirl + uTime * 1.3) * 0.17 * life,
+    0.1 + (life * 1.35 - life * life * 0.35) * (0.8 + 1.9 * aSeed.z) * uSize,
+    sin(a) * uSize * (0.1 + 0.22 * life) * aSeed.z + cos(swirl * 0.83 + uTime * 1.1) * 0.17 * life);
+}
 void main(){
-  float rate = 0.3 + 0.45 * aSeed.x, clock = uTime * rate + aSeed.y;
+  float rate = 0.34 + 0.5 * aSeed.x, clock = uTime * rate + aSeed.y;
   float life = fract(clock), turn = floor(clock);
-  float roll = fract(sin(turn * 12.9898 + aSeed.w * 78.233) * 43758.5453);
-  float a = aSeed.w * 6.2832 + roll * 6.2832;
-  vec3 p = uOrigin;
-  p.x += cos(a) * uSize * (0.12 + 0.2 * life) * aSeed.z + sin(uTime * 2.1 + a * 3.0 + life * 7.0) * 0.14 * life;
-  p.z += sin(a) * uSize * (0.12 + 0.2 * life) * aSeed.z + cos(uTime * 1.7 + a * 5.0 + life * 6.0) * 0.14 * life;
-  p.y += 0.12 + life * (0.9 + 1.7 * aSeed.z) * uSize;
-  vec3 side = vec3(viewMatrix[0].x, viewMatrix[1].x, viewMatrix[2].x), up = vec3(viewMatrix[0].y, viewMatrix[1].y, viewMatrix[2].y);
-  float s = 0.0085 * (1.0 - 0.6 * life);
-  p += side * position.x * s + up * (position.y - 0.5) * s * 4.2;
-  vUv = vec2(position.x, position.y * 2.0 - 1.0); vLife = life;
-  vA = uLevel * step(roll, 0.62) * smoothstep(0.0, 0.07, life) * (1.0 - smoothstep(0.55, 1.0, life)) * (0.65 + 0.35 * sin(uTime * 23.0 + a * 9.0));
-  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+  float roll = fract(sin(turn * 12.9898 + aSeed.w * 78.233) * 43758.5453), kind = fract(roll * 17.3 + aSeed.z);
+  float a = (aSeed.w + roll) * 6.2832;
+  vec4 head = viewMatrix * vec4(uOrigin + swiPath(life, a), 1.0);
+  vec4 tail = viewMatrix * vec4(uOrigin + swiPath(max(life - 0.05 * rate, 0.0), a), 1.0);
+  vec2 along = head.xy - tail.xy;
+  float run = length(along);
+  along = run > 1e-5 ? along / run : vec2(0.0, 1.0);
+  float thick = mix(0.0011, 0.0034, kind * kind) * (1.0 - 0.55 * life), pixel = -head.z / (projectionMatrix[1][1] * 480.0);
+  float wide = max(thick, pixel);
+  head.xy += vec2(along.y, -along.x) * position.x * wide - along * (1.0 - position.y) * (run * 0.8 + wide * 2.0);
+  vUv = vec2(position.x, position.y); vLife = life;
+  vA = uLevel * step(roll, 0.72) * smoothstep(0.0, 0.05, life) * (1.0 - smoothstep(0.45 + 0.4 * kind, 1.0, life)) * (0.6 + 0.4 * sin(uTime * (17.0 + 9.0 * kind) + a * 9.0)) * max(thick / wide, 0.35);
+  gl_Position = projectionMatrix * head;
 }`;
 const SPARK_FRAGMENT = /* glsl */`
 varying vec2 vUv;
 varying float vLife, vA;
 void main(){
-  float a = vA * max(1.0 - dot(vUv, vUv), 0.0);
+  // bright at the head, cooling along the thread
+  float a = vA * max(1.0 - vUv.x * vUv.x, 0.0) * vUv.y * vUv.y * smoothstep(1.0, 0.86, vUv.y);
   if (a < 0.003) discard;
-  gl_FragColor = vec4(mix(vec3(6.0, 2.6, 0.55), vec3(1.8, 0.22, 0.01), vLife) * a, 0.0);
+  gl_FragColor = vec4(mix(vec3(9.0, 3.9, 0.9), vec3(3.6, 0.5, 0.03), smoothstep(0.0, 0.8, vLife)) * a, 0.0);
 }`;
 
 const BED_FRAGMENT = /* glsl */`

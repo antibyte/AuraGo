@@ -105,7 +105,7 @@ const cabinet = {
 };
 cabinet.ResizeObserver = cabinet.window.ResizeObserver;
 vm.createContext(cabinet);
-vm.runInContext(read('sysworld-regatta.js'), cabinet);
+for (const name of ['sysworld-regatta-art.js', 'sysworld-regatta-view.js', 'sysworld-regatta.js']) vm.runInContext(read(name), cabinet);
 const game = cabinet.window.SysWorldGames.regatta;
 assert.equal(game.width, 640);
 assert.equal(game.height, 480);

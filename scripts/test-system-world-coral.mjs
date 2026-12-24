@@ -144,7 +144,7 @@ const browser = {
   fetch: async () => ({ ok: true, json: async () => JSON.parse(fs.readFileSync(new URL('../ui/3d/system-world/arcade/atlas.json', import.meta.url), 'utf8')) })
 };
 browser.window = browser;
-for (const name of ['sysworld-game-synth.js', 'sysworld-coral-sim.js', 'sysworld-coral.js']) load(name, browser);
+for (const name of ['sysworld-game-synth.js', 'sysworld-coral-sim.js', 'sysworld-coral-art.js', 'sysworld-coral-view.js', 'sysworld-coral.js']) load(name, browser);
 
 function audioContext() {
   const nodes = new Set(), sources = new Set();

@@ -19,7 +19,7 @@ const TABLE = {
   paving: { kind: K.paving, set: 'travertine', tile: 2.0, rough: .30, tint: [.72, .70, .67], bump: .5 },
   soil: { kind: K.picture, set: 'soil', tile: 1.4, rough: .97, tint: [.95, .86, .76], bump: .8 },
   bronze: { kind: K.metal, set: 'bronze', tile: 1.1, rough: .32, metal: 1, tint: [.86, .59, .30], bump: .12 },
-  copper: { kind: K.metal, set: 'bronze', tile: .9, rough: .30, metal: 1, tint: [.86, .47, .31], bump: .22 },
+  copper: { kind: K.metal, set: 'bronze', tile: .9, rough: .44, metal: 1, tint: [.86, .47, .31], bump: .22 },
   steel: { kind: K.metal, set: 'bronze', tile: 1.3, rough: .30, metal: 1, tint: [.58, .59, .60], bump: .15 },
   wood: { kind: K.wood, set: 'teak', tile: 1.2, rough: .40, tint: [.96, .93, .9], bump: .45 },
   fabric: { kind: K.cloth, set: 'linen', tile: .55, rough: .88, tint: [.80, .72, .57], bump: .8, cloth: true },
@@ -38,6 +38,7 @@ const TABLE = {
   aqua: { kind: K.aqua, rough: .30, tint: [1, 1, 1] },
   glass: { glass: true },
   dome: { clear: true },
+  flask: { clear: true, flask: true },
   // The race boat, the games hall, the booth and the terminals.
   satin: { kind: K.metal, set: 'bronze', tile: 1.1, rough: .58, metal: 1, tint: [.80, .56, .30], bump: .10 },
   lacquer: { kind: K.plain, rough: .16, tint: [.42, .018, .016], bump: .03, coat: [1, .05] },
@@ -89,6 +90,7 @@ export async function createMaterials({ THREE, renderer, quality = 'high', phase
     if (spec.side) material.side = THREE.DoubleSide;
     if (spec.clear) {
       material.defines.SW_CLEAR = '';
+      if (spec.flask) material.defines.SW_FLASK = '';
       Object.assign(material, {
         transparent: true, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.6,
         blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
@@ -117,7 +119,7 @@ export async function createMaterials({ THREE, renderer, quality = 'high', phase
       if (!spec.glass && !spec.clear) shader.fragmentShader = shader.fragmentShader.replace('#include <aomap_fragment>', G.SURFACE_AO);
       if (!spec.glass && !spec.clear) addRoomLight(shader, rooms, G.SURFACE_AO);
     };
-    const variant = material.defines.SW_SIGNAL === '' ? '-signal' : '';
+    const variant = material.defines.SW_SIGNAL === '' ? '-signal' : spec.flask ? '-flask' : '';
     material.customProgramCacheKey = () => 'sysworld-model-' + family + variant;
     programs.add(family + (world ? '-world' : ''));
     return material;
