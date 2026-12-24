@@ -5,7 +5,7 @@
     // A row: { id, label, hint, words, control(row) => element, update(), isStandard(), standardText(), reset() }. Rows of
     // editorSettings() are made by settingRow(), which needs only the key and the kind of control.
 
-    registerEditorKind('settings', { title: () => tr('codeStudio.settings', 'Settings'), icon: () => 'settings', mount: mountSettings });
+    registerEditorKind('settings', { title: () => tr('codeStudio.settingsTitle', 'Settings'), icon: () => 'settings', mount: mountSettings });
 
     // The command toggles nothing: it brings the settings to the front and puts the keyboard into the search.
     function openEditorSettings() {
@@ -119,7 +119,7 @@
         const search = tr('codeStudio.settingsSearch', 'Search settings');
         const sections = settingsSections();
         page.innerHTML = `<header class="cs-settings-head">
-                <h2>${esc(tr('codeStudio.settings', 'Settings'))}</h2>
+                <h2>${esc(tr('codeStudio.settingsTitle', 'Settings'))}</h2>
                 <div class="cs-field">${csIcon('search', 14)}<input type="text" data-settings-search placeholder="${esc(search)}" aria-label="${esc(search)}" autocomplete="off" spellcheck="false" inputmode="search" enterkeyhint="search">
                     <button type="button" class="cs-iconbtn is-small" data-settings-clear title="${esc(tr('codeStudio.clearSearch', 'Clear search'))}" aria-label="${esc(tr('codeStudio.clearSearch', 'Clear search'))}" hidden>${csIcon('close', 13)}</button></div>
                 <button type="button" class="cs-btn is-ghost" data-settings-reset>${csIcon('undo', 14)}<span>${esc(tr('codeStudio.settingsResetAll', 'Reset all'))}</span></button>

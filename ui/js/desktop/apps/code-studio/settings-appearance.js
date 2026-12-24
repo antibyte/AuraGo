@@ -145,6 +145,11 @@
 
     /* ---- The command "Color theme" ---- */
 
+    registerCommand({
+        id: 'color-theme', category: 'file', icon: 'theme', label: () => tr('codeStudio.colorTheme', 'Color theme'), run: () => openColorThemePicker(),
+        words: ['color theme', 'colour scheme', 'syntax colors', 'highlighting', 'farbschema', 'farben', 'syntaxfarben', 'theme']
+    });
+
     // It lies in the corner of the editor, so that the code beside it shows the theme.
     function openColorThemePicker() {
         const label = tr('codeStudio.colorTheme', 'Color theme');

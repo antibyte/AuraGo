@@ -43,6 +43,7 @@
     }
 
     function mountProblemPage(host, tab) {
+        if (tabIsUnread(tab)) return mountUnreadPage(host, tab);
         const instance = state;
         const page = document.createElement('div');
         page.className = 'cs-empty cs-problem-page';

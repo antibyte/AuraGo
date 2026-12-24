@@ -9,6 +9,10 @@
     const START_CLOCK_MS = 60000; // "3 min. ago" goes on
 
     registerEditorKind('start', { title: () => tr('codeStudio.home', 'Home'), icon: () => 'home', mount: mountStartTab });
+    registerCommand({
+        id: 'home', category: 'view', icon: 'home', label: () => tr('codeStudio.home', 'Home'), checked: () => startPageIsShown(), run: () => toggleStartPage(),
+        words: ['start page', 'welcome', 'recent files', 'startseite', 'willkommen', 'zuletzt bearbeitet', 'anfang']
+    });
 
     /* ---- Showing it ---- */
 
@@ -17,9 +21,12 @@
         placeStartPage(editor);
     }
 
-    // The page stays where it is when nothing else took its place: the keyboard in it is not disturbed.
+    // For renderEditor(), before it draws. The page without a tab stays where it is when nothing else takes its place: the
+    // keyboard in it is not disturbed. Every other tab brings back the docks that the start page had hidden.
     function startPageStays(editor, tab) {
+        if (tab && state.layout) changeLayout(LAYOUT_MODEL.setScene(state.layout, tab.kind === 'start' ? 'start' : ''), { save: false });
         if (tab || !state.startPage || editor.firstElementChild !== state.startPage.element) return false;
+        showOpening(false);
         refreshStartPage();
         return true;
     }
@@ -64,12 +71,6 @@
         if (from && state.openTabs.includes(from)) activateTab(state.openTabs.indexOf(from));
         closeTab(state.openTabs.findIndex(tab => tab.kind === 'start'));
         return focusEditor();
-    }
-
-    // The page has the window for itself. Every other tab brings the docks back, before it is drawn.
-    function followStartScene(tab) {
-        if (!state.layout || !tab) return;
-        changeLayout(LAYOUT_MODEL.setScene(state.layout, tab.kind === 'start' ? 'start' : ''), { save: false });
     }
 
     // With a finger the field would bring up the keyboard of the screen, so there only the page gets the focus.

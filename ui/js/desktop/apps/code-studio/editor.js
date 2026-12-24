@@ -5,13 +5,12 @@
         const editor = shellPart('[data-editor]');
         if (!editor) return;
         const tab = activeTab();
-        followStartScene(tab);
-        showOpening(false);
         if (startPageStays(editor, tab)) return;
         pruneClosedSplitPane(); // A closed secondary tab ends the split
         state.openTabs.forEach(openTab => destroyTabView(openTab));
         editor.classList.remove('code-studio-split', 'split-right', 'split-down');
         editor.replaceChildren();
+        showOpening(false);
         editor.oncontextmenu = null;
         editor.onwheel = null;
         if (!tab) {
@@ -48,8 +47,8 @@
         }
         tab.hosts = [host];
         if (tab.problem) {
-            const page = tabIsUnread(tab) ? mountUnreadPage(host, tab) : mountProblemPage(host, tab);
-            tab.kindHandle = { page: page.page, focus: page.focus, dispose: page.destroy };
+            const page = mountProblemPage(host, tab);
+            tab.kindHandle = { focus: page.focus, dispose: page.destroy };
             return;
         }
         tab.view = createEditorView(host, tab, null);
@@ -510,11 +509,22 @@
     }
 
     function adjustEditorZoom(delta) {
-        setEditorFontSize(state.editorFontSize + delta);
+        const nextSize = clampEditorFontSize(state.editorFontSize + delta);
+        if (nextSize === state.editorFontSize) return;
+        state.editorFontSize = nextSize;
+        applyEditorZoom();
+        saveState();
+        renderWindowMenus();
+        renderStatus();
     }
 
     function resetEditorZoom() {
-        setEditorFontSize(DEFAULT_EDITOR_FONT_SIZE);
+        if (state.editorFontSize === DEFAULT_EDITOR_FONT_SIZE) return;
+        state.editorFontSize = DEFAULT_EDITOR_FONT_SIZE;
+        applyEditorZoom();
+        saveState();
+        renderWindowMenus();
+        renderStatus();
     }
 
     function codeStudioCursor() {

@@ -129,18 +129,29 @@
         }));
     }
 
-    // The size of the code is the same in every window, and Zoom In and Zoom Out change it as well.
+    // The size of the code is the zoom of the editor.
     function setEditorFontSize(size) {
         const next = clampEditorFontSize(size);
         if (next === state.editorFontSize) return;
-        instances.forEach(instance => runWithInstance(instance, () => {
-            state.editorFontSize = next;
-            applyEditorZoom();
-            renderWindowMenus();
-            renderStatus();
-            refreshSettingsPage();
-        }));
+        state.editorFontSize = next;
+        applyEditorZoom();
         saveState();
+        renderWindowMenus();
+        renderStatus();
+    }
+
+    // For saveState(), which follows every change of the zoom: the size is the same in every window.
+    function shareEditorFontSize() {
+        const size = state.editorFontSize;
+        instances.forEach(instance => {
+            if (instance.editorFontSize === size && instance.fontSizeShown === size) return;
+            instance.editorFontSize = instance.fontSizeShown = size;
+            runWithInstance(instance, () => {
+                applyEditorZoom();
+                refreshSettingsPage();
+                renderWindowMenus();
+            });
+        });
     }
 
     // Auto save writes a dirty file tab after a 1 s pause. Read-only windows and virtual tabs (Git diff) never save,

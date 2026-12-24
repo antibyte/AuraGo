@@ -86,8 +86,7 @@
         } while (here() && (tab.pathMutation || tab.path !== path)); // It gets another name just now.
         if (!read || !here() || !target.openTabs.includes(tab) || !tabIsUnread(tab)) return;
         runWithInstance(target, () => {
-            const page = tab.kindHandle && tab.kindHandle.page;
-            const focused = !!page && page.contains(document.activeElement);
+            const focused = !!tab.waitPage && tab.waitPage === document.activeElement;
             takeDiskState(tab, read);
             if (focused && tab === activeTab()) focusEditor();
         });
@@ -103,6 +102,7 @@
         page.setAttribute('aria-label', tr('codeStudio.openingFile', 'Opening {{name}}...', { name: baseName(tab.path) }));
         page.setAttribute('aria-busy', 'true');
         host.append(page);
+        tab.waitPage = page;
         // A fast answer needs no word about it.
         const note = setTimeout(bind(() => {
             showOpening(true);
@@ -112,7 +112,11 @@
         return {
             page,
             focus: () => page.focus({ preventScroll: true }),
-            destroy: () => { clearTimeout(note); page.remove(); }
+            destroy: () => {
+                clearTimeout(note);
+                page.remove();
+                if (tab.waitPage === page) tab.waitPage = null;
+            }
         };
     }
 

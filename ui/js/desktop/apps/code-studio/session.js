@@ -66,6 +66,7 @@
         state.runEntries = valuesByWorkspace(saved.runEntries);
         state.projectNames = valuesByWorkspace(saved.projectNames);
         watchCodeText();
+        state.fontSizeShown = state.editorFontSize;
         registerDisposer(() => runWithInstance(instance, () => {
             if (state.sessionTimer) saveState();
             leaveSessionPlace();
@@ -117,6 +118,7 @@
         state.sessionTimer = 0;
         state.saveWaits = !state.booted;
         if (state.booted) saveWorkspaceSession();
+        shareEditorFontSize();
         const stored = LAYOUT_MODEL.readState(localStorage, 0) || {};
         const payload = LAYOUT_MODEL.serialize(state.layout);
         if (state.editorFontSize !== DEFAULT_EDITOR_FONT_SIZE) Object.assign(payload, { editorFontSize: state.editorFontSize, editorZoomExplicit: true });
