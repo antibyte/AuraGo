@@ -168,6 +168,10 @@ haben, lässt es aus und nennt sie.
 
 - **Vormerken:** Fahre über eine Datei und nimm das Plus. Ein Klick auf die Datei zeigt ihre Änderungen. Dort kannst du auch einzelne
   Blöcke vormerken oder verwerfen.
+- **Geänderte Zeilen:** Im Editor steht neben den Zeilennummern, was vom letzten Commit abweicht: grün für neue, blau für geänderte
+  Zeilen und ein kleiner Keil, wo Zeilen gelöscht wurden. Vorgemerktes ist hohl gezeichnet. Ein Klick auf die Marke oder **Alt+F5** zeigt die
+  alten Zeilen an Ort und Stelle. Von dort merkst du genau diese Änderung vor oder verwirfst sie. **Strg+Z** holt Verworfenes zurück.
+  Beim Vormerken speichert Code Studio die Datei zuerst.
 - **Committen:** Schreibe eine Nachricht und drücke den Knopf darunter. Er sagt immer, was er tut, etwa **2 Dateien committen**. Ist
   nichts vorgemerkt, fragt er, ob alle Änderungen in den Commit sollen.
 - **Danach** bietet derselbe Knopf den nächsten Schritt an: pushen, pullen, synchronisieren oder den Branch veröffentlichen. Vor dem
@@ -175,9 +179,14 @@ haben, lässt es aus und nennt sie.
 - **Branches:** Ein Klick auf den Branch in der Statusleiste wechselt ihn oder legt einen neuen an.
 - **Stashes:** **Änderungen stashen** legt deine Änderungen beiseite. Die Liste unter den Dateien bringt sie zurück.
 - **Konflikte:** Nach einem Merge oder Rebase mit Konflikten zeigt die Ansicht die betroffenen Dateien und die Knöpfe zum Fortsetzen
-  oder Abbrechen.
+  oder Abbrechen. Ein Klick auf eine Datei öffnet sie im Editor. Beide Fassungen sind dort farbig und nach ihren Branches benannt. Über
+  jedem Konflikt behältst du die eine, die andere oder beide, oder du vergleichst sie nebeneinander. Du kannst den Text auch von
+  Hand ändern. Die Leiste über dem Editor zählt, was noch offen ist. Ist nichts mehr offen, drückst du **Als gelöst markieren**. Hat eine
+  Seite die Datei gelöscht, wählst du dort, ob sie bleibt.
 - **Verlauf:** Der Bereich **Verlauf** unten listet die Commits mit Branches und Tags. Ein Klick zeigt einen Commit. **Git: Dateiverlauf**
-  zeigt nur die Commits der offenen Datei, **Git: Blame ein-/ausblenden** schreibt an jede Zeile, wer sie zuletzt geändert hat.
+  zeigt nur die Commits der offenen Datei.
+- **Autor einer Zeile:** Ruht die Schreibmarke, steht hinter der Zeile, wer sie wann in welchem Commit geändert hat. Ein Klick darauf
+  zeigt den Commit. **Git: Blame ein-/ausblenden** schreibt das links neben alle Zeilen.
 
 Enthält der Arbeitsbereich mehrere Repositories, wählst du das aktive im Kopf der Ansicht. Es folgt der offenen Datei.
 
@@ -226,7 +235,7 @@ Die Seite läuft abgeschottet: Sie kommt weder an deine Anmeldung noch an andere
 | Abschnitt | Was du einstellst |
 |---|---|
 | Darstellung | Farbschema des Codes, Schrift, Größe, Zeilenhöhe und Dichte |
-| Editor | Einrückung, Tabulatorbreite, Zeilenumbruch und Code-Intelligenz |
+| Editor | Einrückung, Tabulatorbreite, Zeilenumbruch, Marken an geänderten Zeilen, Autor der Zeile und Code-Intelligenz |
 | Dateien | automatisch speichern, beim Speichern formatieren, Leerzeichen am Zeilenende entfernen, letzte Zeile abschließen |
 | KI | das Sprachmodell von Aura, dazu, was sie zu sehen bekommt |
 | Tastatur | die Übersicht aller Tastenkürzel |
@@ -246,6 +255,7 @@ Die Farben rund um den Code kommen vom Theme des Desktops.
 | `Strg+G` | Gehe zu Zeile |
 | `Alt+←`, `Alt+→` | Zurück, Vorwärts |
 | `F8`, `Umschalt+F8` | Nächstes, voriges Problem |
+| `Alt+F5`, `Umschalt+Alt+F5` | Nächste, vorige Änderung seit dem letzten Commit |
 | `Umschalt+F12` | Alle Verweise suchen |
 | **Dateien und Tabs** | |
 | `Strg+Alt+N` | Neue Datei |
