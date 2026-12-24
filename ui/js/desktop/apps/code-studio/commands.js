@@ -6,6 +6,7 @@
     //   moreShortcuts, mac    further shortcuts, and those of a Mac, see shortcut-keys.js
     //   words                 what people call it as well; those of the commands below are in command-words.js
     //   needsFile: true       it works on the open file, so that a person learns why it is grey
+    //   tabAction: 'find'     or on a tab of another kind whose mount() returned a function of that name
     //   why: () => text       why "when" says no: a key that does nothing looks broken
     //   repeats: true         it runs again and again while its keys are held down
 
@@ -16,11 +17,17 @@
         commands.forEach(([id, label, options]) => {
             const keys = window.CodeStudioShortcutKeys;
             const [shortcut = '', ...moreShortcuts] = keys.shortcutsOf(options, studioKeyboard());
-            const possible = () => (!options.needsFile || isSourceTab(activeTab())) && (!options.when || options.when());
+            const possible = () => (!options.needsFile || isSourceTab(activeTab()) || tabOffers(options.tabAction)) && (!options.when || options.when());
             registerCommand(Object.assign({ category, words: window.CodeStudioCommandWords[id] }, options, {
                 id, label, shortcut, moreShortcuts, allShortcuts: keys.allShortcutsOf(options, studioKeyboard()), when: () => !policyDisables(id) && possible()
             }));
         });
+    }
+
+    // A tab without a file can offer the same: its editor kind returns a function of that name from mount().
+    function tabOffers(name) {
+        const tab = name ? activeTab() : null;
+        return !!(tab && tab.kindHandle && tab.kindHandle.has(name));
     }
 
     const noTabOpen = () => tr('codeStudio.noTabOpen', 'No tab is open');
@@ -80,7 +87,7 @@
     registerStudioCommands('edit', [
         ['undo', () => tr('codeStudio.undo', 'Undo'), editorCommand('undo', { icon: 'undo', shortcut: 'Ctrl+Z' })],
         ['redo', () => tr('codeStudio.redo', 'Redo'), editorCommand('redo', { icon: 'redo', shortcut: 'Ctrl+Y', moreShortcuts: ['Ctrl+Shift+Z'], mac: 'Ctrl+Shift+Z', repeats: true })],
-        ['find', () => tr('codeStudio.findInFile', 'Find in File'), { icon: 'find', shortcut: 'Ctrl+F', needsFile: true, run: () => openFindWidget(false) }],
+        ['find', () => tr('codeStudio.findInFile', 'Find in File'), { icon: 'find', shortcut: 'Ctrl+F', needsFile: true, tabAction: 'find', run: () => (tabOffers('find') ? activeTab().kindHandle.call('find') : openFindWidget(false)) }],
         ['replace', () => tr('codeStudio.replaceInFile', 'Replace in File'), { icon: 'replace', shortcut: 'Ctrl+H', mac: 'Ctrl+Alt+F', needsFile: true, run: () => openFindWidget(true) }],
         ['find-next', () => tr('codeStudio.findNext', 'Next match'), {
             icon: 'change-next', shortcut: 'F3', mac: ['Ctrl+G', 'F3'], repeats: true, why: nothingSearched, when: () => state.findOpen, run: () => refreshFindMatches('next')

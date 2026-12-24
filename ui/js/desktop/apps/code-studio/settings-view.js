@@ -13,15 +13,6 @@
         focusEditor();
     }
 
-    // Find in File has the same key and is there for files only.
-    registerStudioCommands('edit', [
-        ['find-setting', () => tr('codeStudio.settingsSearch', 'Search settings'), { icon: 'search', shortcut: 'Ctrl+F', words: ['find setting', 'suchen'], when: () => !!activeTab() && activeTab().kind === 'settings', run: () => {
-            const { input } = state.settingsPage;
-            input.focus({ preventScroll: true });
-            input.select();
-        } }]
-    ]);
-
     /* ---- Rows ---- */
 
     function settingRow(key, texts, kind) {
@@ -160,6 +151,10 @@
         markSettingsSection(view);
         return {
             focus: () => view.input.focus({ preventScroll: true }),
+            find: () => {
+                view.input.focus({ preventScroll: true });
+                view.input.select();
+            },
             dispose: () => {
                 tab.settingsPage = { query: view.input.value, top: view.list.scrollTop };
                 sections.forEach(section => { if (section.content && section.content.dispose) section.content.dispose(); });
