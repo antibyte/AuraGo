@@ -99,6 +99,7 @@
             },
             update: drawTimelineRow,
             activate: openTimelineRow,
+            menu: (event, { commit }) => { if (commit) openMenu(event, gitTimelineItems(commit, fileTimeline().git.path)); },
             key: (event, item) => event.key === ' ' && (openTimelineRow(item), true),
             leave: direction => leaveFilesSection(section, direction),
             end: bind(() => {

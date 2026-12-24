@@ -14,7 +14,7 @@
             tracking: null, remote: '', busy: '', syncing: '', error: '', missing: false, files: new Map(), filter: '', filterOpen: false,
             numbers: { staged: new Map(), changes: new Map() }, loaded: false, operation: '', prepared: '', note: null,
             read: 0, moves: [], moving: null, // paths on their way into or out of the index, see moveGitPaths()
-            stashes: null, stashError: false, stashesOld: true,
+            stashes: null, stashError: false, stashesOld: true, headFacts: null, headAsked: '', amend: null, // git-amend.js
             history: newGitHistory(), found: found || { list: [], loaded: 0, shots: new Map() }
         };
     }
@@ -365,6 +365,23 @@
         case 'git_conflict_markers': return tr('codeStudio.gitMarkersLeft', 'The file still contains conflict marks.');
         case 'git_stage_missing': return tr('codeStudio.gitSideMissing', 'This side does not have the file. Keep the other one or delete the file.');
         case 'git_not_conflicted': return tr('codeStudio.gitNotConflicted', 'This conflict is already resolved.');
+        case 'git_head_changed': return tr('codeStudio.gitHeadChanged', 'The last commit is another one now. Nothing was changed.');
+        case 'git_commit_published': return tr('codeStudio.gitPublishedRefused', 'This commit is already on a server. Make a new commit instead.');
+        case 'git_operation_running': return tr('codeStudio.gitOperationFirst', 'Finish or abort what is running first.');
+        case 'git_merge_commit': return tr('codeStudio.gitUndoMerge', 'A merge cannot be undone here');
+        case 'git_detached_head': return tr('codeStudio.gitUndoDetached', 'Switch to a branch first');
+        case 'git_workspace_subfolder': return tr('codeStudio.gitSubfolder', 'This folder is only a part of the repository. Open the whole repository to do this.');
+        case 'git_invalid_ref':
+        case 'git_ref_not_found': return tr('codeStudio.gitRefGone', 'This commit does not exist here.');
+        case 'git_remote_name_invalid': return tr('codeStudio.gitRemoteNameInvalid', 'A remote cannot have this name. Use letters, numbers and dashes.');
+        case 'git_remote_url_invalid': return tr('codeStudio.gitRemoteUrlInvalid', 'Use an address with https or ssh, or user@host:path.');
+        case 'git_remote_url_password': return tr('codeStudio.gitRemoteUrlPassword', 'Leave the password or token out of the address. Sign in once in the terminal instead.');
+        case 'git_remote_exists': return tr('codeStudio.gitRemoteExists', 'There is already a remote with this name.');
+        case 'git_remote_not_found': return tr('codeStudio.gitRemoteGone', 'This remote does not exist any more.');
+        case 'git_tag_name_invalid': return tr('codeStudio.gitTagNameInvalid', 'A tag cannot have this name. Use letters, numbers, dots and dashes.');
+        case 'git_tag_exists': return tr('codeStudio.gitTagExists', 'There is already a tag with this name.');
+        case 'git_tag_not_found': return tr('codeStudio.gitTagGone', 'This tag does not exist any more.');
+        case 'git_remote_tag_exists': return tr('codeStudio.gitRemoteTagExists', 'The server already has another tag with this name.');
         default: return String(err && err.message || err || '').trim();
         }
     }

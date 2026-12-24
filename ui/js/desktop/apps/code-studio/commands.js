@@ -182,7 +182,7 @@
 
     registerStudioCommands('git', [
         ['git-toggle-blame', () => tr('codeStudio.gitToggleBlame', 'Git: Toggle Blame'), { icon: 'blame', needsFile: true, run: () => toggleGitBlame() }],
-        ['git-file-history', () => tr('codeStudio.gitFileHistory', 'Git: File History'), { icon: 'git-history', needsFile: true, run: () => showGitFileHistory() }]
+        ['git-file-history', () => tr('codeStudio.gitFileHistory', 'Git: File History'), { icon: 'git-history', needsFile: true, why: gitWhy(), when: () => state.gitIsRepo === true, run: () => showGitFileHistory() }]
     ]);
 
     // The bottom dock is the terminal most of the time: opening it by key means typing there next.

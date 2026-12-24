@@ -1,0 +1,196 @@
+/* Code Studio: the history of the bottom dock with its graph, and the dialogs of remotes and tags. The colours of the lanes,
+   --cs-graph-0 to 7, are in code-studio-colors.css and are measured in every theme. */
+
+[data-lane="0"] { --cs-lane: var(--cs-graph-0); }
+[data-lane="1"] { --cs-lane: var(--cs-graph-1); }
+[data-lane="2"] { --cs-lane: var(--cs-graph-2); }
+[data-lane="3"] { --cs-lane: var(--cs-graph-3); }
+[data-lane="4"] { --cs-lane: var(--cs-graph-4); }
+[data-lane="5"] { --cs-lane: var(--cs-graph-5); }
+[data-lane="6"] { --cs-lane: var(--cs-graph-6); }
+[data-lane="7"] { --cs-lane: var(--cs-graph-7); }
+
+.cs-git-history { container: git-history / inline-size; display: flex; flex-direction: column; min-height: 0; }
+.cs-git-history [hidden] { display: none; }
+.cs-git-history-body { display: flex; flex: 1; min-width: 0; min-height: 0; }
+
+/* ---- Search and filters --------------------------------------------------------------------------------------------- */
+
+.cs-git-history-bar { display: flex; flex: none; align-items: center; gap: 6px; padding: 0 10px 6px; }
+.cs-git-history-bar > .cs-field { flex: 0 1 300px; min-width: 120px; }
+.cs-git-history-bar > .cs-field > svg { flex: none; color: var(--cs-muted); }
+.cs-git-history-bar > .cs-field > input::-webkit-search-cancel-button { appearance: none; }
+.cs-git-choice.cs-btn { flex: 0 1 auto; max-width: 200px; background: none; box-shadow: inset 0 0 0 1px var(--cs-line-2); color: var(--cs-soft); font-weight: 400; }
+.cs-git-choice > svg { flex: none; color: var(--cs-muted); }
+.cs-git-choice > span { min-width: 0; overflow: hidden; line-height: 1.45; text-overflow: ellipsis; unicode-bidi: isolate; }
+.cs-git-choice.is-set { background: var(--cs-active); color: var(--cs-text); font-weight: 500; }
+.cs-git-choice.is-set > svg:first-child { color: var(--cs-accent-ink); }
+.cs-git-history-bar > .cs-chip { flex: 0 1 auto; min-width: 60px; padding-right: 2px; color: var(--cs-text); }
+.cs-git-history-bar > .cs-chip > svg { flex: none; }
+.cs-git-history-bar > .cs-chip > .cs-iconbtn { width: 18px; height: 18px; }
+.cs-git-history-clear { margin-left: auto; }
+
+/* ---- The commits ---------------------------------------------------------------------------------------------------- */
+
+/* The list keeps its place itself when rows come in above, see row-list.js. */
+.cs-git-history-scroll { position: relative; flex: 1; min-width: 0; padding: 0 6px 6px; overflow-anchor: none; }
+.cs-git-history-list { position: relative; display: flow-root; box-sizing: border-box; }
+.cs-git-history-list > [data-outside="focus"] { position: absolute; right: 0; left: 0; }
+
+.cs-git-commit-line.cs-row { display: grid; grid-template-columns: minmax(0, 1fr) clamp(56px, 12cqi, 140px) 84px 58px; gap: 0 12px; height: calc(var(--cs-row) + 4px); padding: 0 8px; }
+.cs-git-commit-line > span { min-width: 0; overflow: hidden; line-height: 1.45; text-align: left; text-overflow: ellipsis; }
+.cs-git-commit-line > .cs-git-subject { display: flex; align-items: center; gap: 6px; }
+.cs-git-subject-text { flex: 1; min-width: 40px; overflow: hidden; text-align: left; text-overflow: ellipsis; }
+.cs-git-commit-line > :is(.cs-git-author, .cs-git-date) { color: var(--cs-muted); font-size: inherit; }
+.cs-git-commit-line > .cs-git-date { font-variant-numeric: tabular-nums; }
+.cs-git-hash { color: var(--cs-muted); font: 400 11px/1.6 var(--cs-mono-font); }
+.cs-git-commit-line > .cs-git-hash { text-align: right; }
+.cs-git-commit-line[aria-current] > .cs-git-subject > .cs-git-subject-text { color: var(--cs-text); font-weight: 500; }
+.cs-git-commit-line.is-pending { color: var(--cs-muted); font-style: italic; }
+.cs-git-commit-line mark { border-radius: 2px; background: var(--cs-find); color: inherit; }
+
+/* A row that is on its way: only the scroll bar gets there faster than the answer. */
+.cs-git-commit-line[data-git-waiting] > .cs-git-subject::before { content: ""; width: 34%; height: 8px; border-radius: 4px; background: var(--cs-active); }
+
+/* One drawing for all rows. Its elements stay, only their paths change: a few hundred new ones for every step would make
+   scrolling heavy. */
+.cs-git-graph { position: absolute; z-index: 1; left: 8px; width: 0; overflow: hidden; pointer-events: none; }
+.cs-git-graph > path { fill: none; stroke: var(--cs-lane); stroke-width: 2; stroke-linejoin: round; }
+.cs-git-graph > .is-pending { stroke-dasharray: 3 3; }
+.cs-git-graph > .is-commit { fill: var(--cs-lane); stroke: var(--cs-isle); stroke-width: 1; }
+.cs-git-graph > .is-current { fill: var(--cs-isle); }
+
+/* ---- Labels --------------------------------------------------------------------------------------------------------- */
+
+.cs-git-refs { display: flex; flex: 0 1 auto; gap: 5px; min-width: 0; max-width: 55%; }
+.cs-git-refs:empty { display: none; }
+.cs-git-ref {
+    --cs-lane-ink: color-mix(in srgb, var(--cs-lane, var(--cs-muted)) 45%, var(--cs-text));
+    display: inline-flex; flex: 0 1 auto; align-items: center; gap: 4px; box-sizing: border-box; min-width: 24px; height: 18px; padding: 0 6px;
+    border-radius: var(--cs-radius-small); background: color-mix(in srgb, var(--cs-lane, var(--cs-muted)) 16%, transparent); color: var(--cs-lane-ink);
+    font: 400 11px/1.4 var(--cs-ui-font); white-space: nowrap;
+}
+.cs-git-ref > svg { flex: none; }
+.cs-git-ref > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; unicode-bidi: isolate; }
+.cs-git-ref[data-git-current] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cs-lane, var(--cs-soft)) 55%, transparent); font-weight: 600; }
+.cs-git-ref[data-git-ref="tag"] { background: none; box-shadow: inset 0 0 0 1px var(--cs-line-2); color: var(--cs-soft); }
+.cs-git-ref.is-rest { flex: none; background: var(--cs-active); color: var(--cs-soft); }
+
+/* ---- The end of the list -------------------------------------------------------------------------------------------- */
+
+.cs-git-history-note.is-page { display: grid; align-content: center; min-height: calc(100% - 6px); }
+.cs-git-history-note.is-page > .cs-empty > svg { width: 24px; height: 24px; }
+.cs-git-history-note:is(.is-end, .is-strip) > .cs-empty { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 8px 10px; text-align: left; }
+.cs-git-history-note:is(.is-end, .is-strip) .cs-empty-hint { max-width: none; }
+.cs-git-history-note:is(.is-end, .is-strip) .cs-empty-actions { flex: none; margin: 0; }
+.cs-git-history-note.is-end > .cs-git-waiting { justify-content: flex-start; padding: 8px 10px; }
+.cs-git-history-note.is-strip { position: sticky; bottom: 0; border: 1px solid var(--cs-line-2); border-radius: var(--cs-radius-card); background: var(--cs-raise); }
+.cs-git-history-note.is-strip > .cs-empty { color: var(--cs-soft); }
+.cs-git-history-note.is-strip > .cs-empty > svg { flex: none; width: 15px; height: 15px; margin: 0; color: var(--cs-warning); }
+.cs-git-history-note.is-strip .cs-empty-title { font-size: inherit; }
+.cs-git-history-note.is-strip .cs-empty-actions { margin-left: auto; }
+
+/* ---- The chosen commit ---------------------------------------------------------------------------------------------- */
+
+.cs-git-details-sash { position: relative; z-index: 1; flex: none; width: 1px; background: var(--cs-line); cursor: col-resize; touch-action: none; }
+.cs-git-details-sash::before { content: ''; position: absolute; inset: 0 -4px; }
+.cs-git-details-sash:is(:hover, :focus-visible, :active) { background: var(--cs-accent); outline: 0; }
+
+.cs-git-details { flex: none; box-sizing: border-box; width: var(--cs-git-details, 380px); padding: 0 6px 8px; }
+.cs-git-details-head { position: sticky; z-index: 2; top: 0; display: flex; align-items: center; gap: 1px; padding: 0 2px 4px 0; background: var(--cs-isle); }
+.cs-git-details-hash.cs-btn { gap: 5px; padding: 0 6px; font: 400 11.5px/1 var(--cs-mono-font); }
+.cs-git-details-hash > svg { color: var(--cs-muted); }
+.cs-git-details-gap { flex: 1; }
+.cs-git-details-text { padding: 2px 6px 8px; user-select: text; }
+.cs-git-details-text > .cs-git-refs { flex-wrap: wrap; max-width: none; margin-bottom: 6px; }
+.cs-git-details-text .cs-git-ref { max-width: 100%; }
+.cs-git-details-subject { margin: 0; color: var(--cs-text); font: 600 13.5px/1.45 var(--cs-ui-font); letter-spacing: normal; overflow-wrap: anywhere; }
+.cs-git-details-body { margin-top: 5px; color: var(--cs-soft); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cs-git-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; margin: 10px 0 0; line-height: 1.5; }
+.cs-git-facts > dt { color: var(--cs-muted); }
+.cs-git-facts > dd { margin: 0; color: var(--cs-text); text-align: left; overflow-wrap: anywhere; }
+.cs-git-facts > dd > span { color: var(--cs-muted); }
+.cs-git-parent { margin: 0 8px 0 0; padding: 0; border: 0; border-radius: 3px; background: none; box-shadow: none; color: var(--cs-accent-ink); font: 400 11.5px/1.5 var(--cs-mono-font); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; cursor: pointer; }
+.cs-git-parent:hover { text-decoration-color: currentColor; }
+.desktop-body .cs-git-parent:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 2px; }
+.cs-git-details-count { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding: 8px 6px 4px; border-top: 1px solid var(--cs-line); color: var(--cs-soft); font-size: var(--cs-ui-small); font-weight: 600; }
+.cs-git-details-count:empty { display: none; }
+.cs-git-details-count > small { color: var(--cs-muted); font-size: inherit; font-weight: 400; }
+.cs-git-details-files { position: relative; box-sizing: border-box; }
+.cs-git-details-files > [data-outside="focus"] { position: absolute; right: 0; left: 0; }
+.cs-git-details-hint { padding: 6px; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.45; }
+
+/* ---- The commit box while a commit is corrected --------------------------------------------------------------------- */
+
+.cs-git-amending { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 0 0 0 9px; border-radius: var(--cs-radius-control); background: var(--cs-info-soft); color: var(--cs-text); font-size: var(--cs-ui-small); }
+.cs-git-amending > svg { flex: none; color: var(--cs-info); }
+.cs-git-amending > span { flex: 1; min-width: 0; line-height: 1.4; }
+
+/* ---- Remotes and tags ----------------------------------------------------------------------------------------------- */
+
+.cs-modal.cs-ask.cs-git-dialog { gap: 10px; width: min(560px, calc(100vw - 32px)); }
+.cs-modal.cs-ask.cs-git-dialog.is-small { width: min(420px, calc(100vw - 32px)); }
+.cs-git-dialog [hidden] { display: none; }
+.cs-git-dialog > * { flex: none; }
+.cs-git-dialog > .cs-git-dialog-list { flex: 1 1 auto; min-height: 72px; max-height: min(320px, 42vh); margin: 0 -4px; }
+.cs-git-dialog-tools { display: flex; align-items: stretch; gap: 8px; margin-top: 4px; }
+.cs-git-dialog-tools > .cs-btn { height: auto; }
+.cs-git-dialog-tools > .cs-field { flex: 1; }
+.cs-git-dialog-tools > .cs-field > svg { flex: none; color: var(--cs-muted); }
+.cs-git-dialog-list > [data-git-dialog-list] { position: relative; box-sizing: border-box; }
+.cs-git-dialog-list [data-outside="focus"] { position: absolute; right: 0; left: 0; }
+.cs-git-dialog-row.cs-row { gap: 8px; height: calc(var(--cs-row) + 6px); }
+.cs-git-dialog-row > svg { flex: none; color: var(--cs-muted); }
+.cs-git-dialog-name { flex: 0 1 auto; min-width: 48px; max-width: 45%; overflow: hidden; color: var(--cs-text); font-weight: 500; line-height: 1.45; text-overflow: ellipsis; unicode-bidi: isolate; }
+.cs-git-dialog-about { flex: 1 1 0; min-width: 0; overflow: hidden; color: var(--cs-muted); line-height: 1.45; text-align: left; text-overflow: ellipsis; }
+.cs-git-dialog-end { display: flex; flex: none; gap: 1px; }
+.cs-git-dialog-form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; padding-top: 12px; border-top: 1px solid var(--cs-line); }
+.cs-git-dialog-form > label { flex: 1 1 0; min-width: 0; }
+.cs-git-dialog-form > label + label { flex-grow: 3; }
+.cs-git-dialog-form > .cs-btn { height: 32px; }
+.cs-modal .cs-git-dialog-hint { flex: 1 0 100%; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.45; }
+.cs-git-dialog-error { padding: 7px 10px; border-radius: var(--cs-radius-control); background: var(--cs-danger-soft); color: var(--cs-text); line-height: 1.45; overflow-wrap: anywhere; }
+.cs-git-dialog input[readonly] { color: var(--cs-muted); }
+
+/* ---- Little room ---------------------------------------------------------------------------------------------------- */
+
+/* The longest name gives way first, a short one beside it stays readable. */
+@container git-history (width < 900px) {
+    .cs-git-ref:not(:only-child) { max-width: 16cqi; }
+}
+
+@container git-history (width < 800px) {
+    .has-details .cs-git-commit-line.cs-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .has-details .cs-git-commit-line > :is(.cs-git-author, .cs-git-hash) { display: none; }
+}
+
+/* GIT_HISTORY_NARROW in git-history-rows.js is the same number. */
+@container git-history (width < 620px) {
+    .cs-git-commit-line.cs-row { grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; }
+    .cs-git-commit-line > :is(.cs-git-author, .cs-git-hash) { display: none; }
+    .cs-git-ref:not(:only-child) { max-width: 24cqi; }
+    .cs-git-history-body { flex-direction: column; }
+    .cs-git-details-sash { width: auto; height: 1px; pointer-events: none; }
+    .cs-git-details { flex: 0 0 58%; width: auto; padding-top: 4px; }
+    .cs-git-history-bar { flex-wrap: wrap; }
+    .cs-git-history-bar > .cs-field { flex: 1 1 100%; }
+    .cs-git-choice.cs-btn { flex: 1 1 0; }
+}
+
+@media (max-width: 560px) {
+    .cs-git-dialog-form > label { flex-basis: 100%; }
+}
+
+@media (pointer: coarse) {
+    .cs-git-history-bar > .cs-chip { height: 32px; }
+    .cs-git-history-bar > .cs-chip > .cs-iconbtn { width: 28px; height: 28px; }
+    .cs-git-details-sash::before { inset: 0 -12px; }
+    .cs-git-parent { padding: 6px 0; }
+}
+
+@media (forced-colors: active) {
+    .cs-git-graph > path { stroke: CanvasText; }
+    .cs-git-graph > .is-commit { fill: CanvasText; stroke: Canvas; }
+    .cs-git-graph > .is-current { fill: Canvas; }
+    .cs-git-ref { border: 1px solid; }
+}

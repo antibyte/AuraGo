@@ -145,8 +145,14 @@
         gitStashDiff: (hash, repository) => gitApi('/api/code-studio/git/stash', { hash }, undefined, repository),
         gitStash: options => gitApi('/api/code-studio/git/stash', null, options),
         // Commits the index as it is; addAll stages every change first, after the user confirmed it.
-        gitCommit: (message, options) => gitApi('/api/code-studio/git/commit', null,
-            { message, add_all: !!(options && options.addAll), staged_only: !(options && options.addAll), paths: [] }),
+        // amend replaces the last commit, which has to be head.
+        gitCommit: (message, { addAll, amend, head } = {}) => gitApi('/api/code-studio/git/commit', null,
+            { message, add_all: !!addAll, staged_only: !addAll, paths: [], ...(amend && { amend: true, head }) }),
+        gitUndoCommit: head => gitApi('/api/code-studio/git/undo-commit', null, { head }),
+        gitRemotes: () => gitApi('/api/code-studio/git/remote'),
+        gitRemote: change => gitApi('/api/code-studio/git/remote', null, change),
+        gitTags: () => gitApi('/api/code-studio/git/tag'),
+        gitTag: change => gitApi('/api/code-studio/git/tag', null, change),
         gitIdentity: (name, email) => gitApi('/api/code-studio/git/identity', null, { name, email }),
         gitBranch: (name, action) => {
             const changes = action === 'create' || action === 'switch' || action === 'delete';

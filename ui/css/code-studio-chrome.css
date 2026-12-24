@@ -50,7 +50,7 @@
 .cs-tab [hidden] { display: none; }
 .cs-tab-sign { display: grid; flex: none; }
 .cs-tab-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
-.cs-tab.is-preview .cs-tab-name { font-style: italic; }
+.cs-tab.is-preview .cs-tab-name { padding-right: 2px; font-style: italic; }
 .cs-tab.is-gone .cs-tab-name { text-decoration: line-through; }
 .cs-tab.is-problem .cs-tab-sign { opacity: 0.45; }
 .cs-tab-context { flex: 0 1 auto; min-width: 0; max-width: 45%; overflow: hidden; color: var(--cs-muted); font-size: var(--cs-ui-small); text-overflow: ellipsis; white-space: nowrap; }

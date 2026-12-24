@@ -44,6 +44,7 @@
         return `<div class="cs-git-commit" data-git-commit-area>
                 <div class="cs-git-message cs-scroll" data-git-message-box><div class="cs-git-mirror" aria-hidden="true"><span></span><span></span></div>
                     <textarea data-git-commit-msg rows="1" spellcheck="true" aria-label="${esc(tr('codeStudio.gitMessage', 'Commit message'))}" aria-keyshortcuts="Control+Enter Meta+Enter"></textarea></div>
+                <div class="cs-git-amending" data-git-amending hidden>${csIcon('amend', 13)}<span></span><button type="button" class="cs-btn is-small is-ghost" data-git-amend-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button></div>
                 <form class="cs-git-identity cs-card" data-git-identity hidden>
                     <p>${esc(tr('codeStudio.gitIdentityAsk', 'Who commits? Git writes this into every commit of this repository.'))}</p>
                     <input class="cs-field" name="name" placeholder="${esc(name)}" aria-label="${esc(name)}" autocomplete="name" maxlength="200" required data-git-write>
@@ -83,6 +84,7 @@
                 box.focus();
             }
         });
+        host.querySelector('[data-git-amend-cancel]').addEventListener('click', bind(cancelGitAmend));
         const form = host.querySelector('[data-git-identity]');
         form.addEventListener('input', bind(() => {
             state.gitIdentityName = form.elements.name.value;
@@ -101,7 +103,7 @@
             box.focus();
         }));
         host.querySelector('[data-git-commit]').addEventListener('click', bind(event => {
-            if (!gitNextSync()) commitGitChanges();
+            if (gitAmending() || !gitNextSync()) commitGitChanges();
             // The second click of a double click was meant for the commit, not for the push that has taken its place.
             else if (event.detail < 2) synchronizeGit();
         }));
@@ -164,15 +166,20 @@
         const plan = gitCommitPlan();
         // A rebase goes on with the messages its commits already have.
         area.querySelector('[data-git-message-box]').hidden = state.gitReview.operation === 'rebase' && ['conflicts', 'continue'].includes(plan.what);
-        const next = gitNextSync();
-        const { label, short, blocked } = next ? { label: next } : gitCommitButton(plan, gitPreferences().push && gitCanPush());
+        const amend = gitAmending();
+        const next = amend ? '' : gitNextSync();
+        const { label, short, blocked } = amend ? gitAmendButton() : next ? { label: next } : gitCommitButton(plan, gitPreferences().push && gitCanPush());
+        const amending = area.querySelector('[data-git-amending]');
+        amending.hidden = !amend;
+        if (amend) setText(amending.querySelector('span'), tr('codeStudio.gitAmendingNote', 'Amending {{hash}}', { hash: amend.head.slice(0, 7) }));
         const button = area.querySelector('[data-git-commit]');
         setText(button.querySelector('span'), short || label);
         if (button.dataset.gitTitle !== label) button.dataset.gitTitle = label;
         setAttribute(button, 'data-git-blocked', blocked);
         const more = area.querySelector('[data-git-commit-more]');
-        more.hidden = plan.what === 'nothing' || plan.what === 'conflicts';
-        setAttribute(more, 'data-git-blocked', blocked);
+        // With nothing to commit, the last commit can still be corrected.
+        more.hidden = plan.what === 'conflicts' || !state.gitLog.length && plan.what === 'nothing';
+        setAttribute(more, 'data-git-blocked', plan.what === 'nothing' ? null : blocked);
         const form = area.querySelector('[data-git-identity]');
         form.hidden = !state.gitIdentityPrompt;
         area.querySelector('.cs-git-commit-row').hidden = !form.hidden; // the form has the button that commits
@@ -187,10 +194,20 @@
         const plan = gitCommitPlan();
         const preferences = gitPreferences();
         const push = gitCanPush();
+        const correct = gitMenu(['git-amend', 'git-undo-commit']);
+        if (gitAmending()) {
+            const all = plan.what === 'all' || (plan.what === 'staged' && gitChangeGroups().changes.length > 0);
+            return [
+                { label: gitAmendButton().label, icon: 'amend', run: () => commitGitAmend() },
+                all && { label: tr('codeStudio.gitAmendAll', 'Amend with all changed files'), icon: 'stage', run: () => commitGitAmend({ addAll: true }) },
+                { type: 'separator' }, { label: tr('codeStudio.gitAmendStop', 'Do not amend'), icon: 'close', run: cancelGitAmend }
+            ].filter(Boolean);
+        }
+        if (plan.what === 'nothing') return correct;
         return [
             { label: gitCommitButton(plan, false).label, icon: 'commit', run: () => commitGitChanges({ push: false }) },
             { label: gitCommitButton(plan, true).label, icon: 'push', disabled: !push, reason: gitPushReason(), hidden: ['finish', 'continue'].includes(plan.what), run: () => commitGitChanges({ push: true }) },
-            { type: 'separator' },
+            { type: 'separator' }, ...correct, { type: 'separator' },
             { label: tr('codeStudio.gitAlwaysPush', 'Always push after a commit'), type: 'checkbox', checked: !!preferences.push, keepOpen: true, run: () => setGitPreference('push', !preferences.push) },
             { label: tr('codeStudio.gitAllUnasked', 'Commit all files without asking'), type: 'checkbox', checked: !!preferences.all, keepOpen: true, run: () => setGitPreference('all', !preferences.all) }
         ];
@@ -215,6 +232,7 @@
         const target = state;
         const review = target.gitReview;
         if (!target.gitIsRepo || gitBlockedReason()) return undefined;
+        if (gitAmending()) return commitGitAmend();
         const plan = gitCommitPlan();
         if (plan.what === 'conflicts' || plan.what === 'nothing') {
             flashStatus(gitCommitButton(plan).label, 4000);

@@ -21,9 +21,9 @@
     }
 
     registerEditorKind('diff', {
-        title: tab => (tab.stashHash ? GIT_MODEL.stashName(tab.path) : tr('codeStudio.gitDiffTab', '{{name}} (changes)', { name: baseName(tab.path) })),
+        title: tab => (gitTabShowsVersions(tab) ? tab.title : tab.stashHash ? GIT_MODEL.stashName(tab.path) : tr('codeStudio.gitDiffTab', '{{name}} (changes)', { name: baseName(tab.path) })),
         icon: tab => (tab.stashHash ? 'stash' : 'diff'),
-        mount: (host, tab) => mountGitPatch(host, tab, renderGitDiffTab)
+        mount: (host, tab) => (gitTabShowsVersions(tab) ? mountGitVersionDiff(host, tab) : mountGitPatch(host, tab, renderGitDiffTab))
     });
 
     // Both kinds of tabs draw into their host again when something changed. The place in the patch stays.
@@ -75,7 +75,7 @@
         revealGitEditor();
         const target = state;
         const repository = target.gitRepository;
-        const diffs = target.openTabs.filter(item => item.kind === 'diff');
+        const diffs = target.openTabs.filter(item => item.kind === 'diff' && !gitTabShowsVersions(item));
         let tab = diffs.find(item => item.path === fields.path && item.stashHash === fields.stashHash && item.repository === repository);
         if (tab) {
             if (!preview) tab.preview = false;
@@ -127,7 +127,7 @@
 
     function refreshGitReviews() {
         state.openTabs.forEach(tab => {
-            if (tab.kind !== 'diff' || tab.stashHash || tab.loading) return;
+            if (tab.kind !== 'diff' || tab.stashHash || tab.loading || gitTabShowsVersions(tab)) return;
             if (tab.redraw) loadGitReview(tab);
             else tab.stale = true;
         });

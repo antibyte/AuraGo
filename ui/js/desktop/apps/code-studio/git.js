@@ -1,12 +1,14 @@
     // Source control: the view in the left dock. This part builds it, shows what stands in the way (no Git, no repository, an
     // open merge, a failed step) with the way out, and locks what cannot be done. The rest:
     //   git-model.js       rules without DOM          git-repository.js  state, refresh, several repositories, one change at a time
-    //   git-commit.js      message and commit         git-changes.js     lists of files
-    //   git-actions.js     stage, discard, resolve    git-sync.js        fetch, pull, push, publish
-    //   git-branches.js    branch menu                git-stash.js       changes put aside
-    //   git-operations.js  merge and rebase that wait git-history.js     bottom view with the commits
-    //   git-review.js      tabs with changes          git-commit-tab.js  tab of a commit
-    //   git-tree.js        marks in the file tree     git-blame.js       authors beside the lines
+    //   git-commit.js      message and commit         git-amend.js       correct or undo the last commit
+    //   git-changes.js     lists of files             git-actions.js     stage, discard, resolve
+    //   git-sync.js        fetch, pull, push, publish git-branches.js    branch menu
+    //   git-remotes.js     dialog of the remotes      git-tags.js        tags, their dialog
+    //   git-stash.js       changes put aside          git-operations.js  merge and rebase that wait
+    //   git-review.js      tabs with changes          git-history.js     bottom view with the commits
+    //   git-commit-tab.js  tab of a commit            git-tree.js        marks in the file tree
+    //   git-blame.js       authors beside the lines
 
     const GIT_STATUS_AGE = 3000;
 
@@ -110,8 +112,9 @@
         if (!state.gitIsRepo) return gitMenu(['git-refresh']);
         return [
             ...gitMenu(['git-fetch', 'git-pull', 'git-push']), ...gitRemoteItems(), { type: 'separator' },
-            ...gitMenu(['git-switch-branch', 'git-new-branch']), { type: 'separator' },
+            ...gitMenu(['git-switch-branch', 'git-new-branch', 'git-tags', 'git-remotes']), { type: 'separator' },
             ...gitMenu(['git-stage-all', 'git-unstage-all', 'git-stash', 'git-stash-named']), { type: 'separator' },
+            ...gitMenu(['git-amend', 'git-undo-commit']), { type: 'separator' },
             ...gitMenu(['git-history', 'git-filter', 'git-refresh'])
         ];
     }

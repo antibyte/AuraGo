@@ -42,7 +42,8 @@ function loadCommands(language, env) {
         closeAllLabel: () => texts['codeStudio.closeAll'] || 'Close all',
         runEntryLabel: () => 'orbit',
         selectedRunEntry: () => null,
-        gitWhy: own => () => (own ? 'reason' : 'no repository'), gitPushReason: () => 'no remote', gitStashReason: () => 'nothing to stash', gitCommitReason: () => 'nothing'
+        gitWhy: own => () => (own ? 'reason' : 'no repository'), gitPushReason: () => 'no remote', gitStashReason: () => 'nothing to stash', gitCommitReason: () => 'nothing',
+        gitAmendReason: () => 'published', gitUndoReason: () => 'published'
     };
     vm.runInNewContext(read('commands.js') + '\n' + OTHERS + '\nthis.menus = STUDIO_MENUS; this.categoryName = commandCategory;', context);
     return {
