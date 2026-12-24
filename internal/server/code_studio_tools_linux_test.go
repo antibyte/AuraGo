@@ -44,14 +44,14 @@ func TestCodeStudioToolsScriptOnLinux(t *testing.T) {
 		"bin/go":      "#!/bin/sh\n[ \"$1 $GOTOOLCHAIN\" = \"version local\" ]\n",
 		"bin/node":    "#!/bin/sh\n[ \"$1\" = --version ] || { [ -f \"$1\" ] && [ \"$2\" = --help ]; }\n",
 		"bin/python3": "#!/bin/sh\n[ \"$*\" = --version ] && exit 0\n[ \"$*\" = \"-m debugpy --version\" ] && [ \"$PYTHONPATH\" = /opt/aurago-debug/debugpy ]\n",
-		"bin/make":    "#!/bin/sh\n[ \"$(pwd)\" = / ] && ! mkdir -p \"$XDG_CONFIG_HOME/make\"\n",
+		"bin/make":    "#!/bin/sh\n[ \"$(pwd)\" = / ] && [ -x /bin/mkdir ] && ! /bin/mkdir -p \"$XDG_CONFIG_HOME/make\"\n",
 		"bin/cargo":   "#!/bin/sh\necho 'no default toolchain'\nexit 1\n",
 		"bin/npm":     "#!/bin/sh\n[ \"$* $npm_config_logs_max\" = \"--version 0\" ]\n",
 		"bin/pnpm":    "#!/bin/sh\n[ \"$* $COREPACK_ENABLE_NETWORK\" = \"--version 0\" ]\n",
 		"bin/yarn":    "#!/usr/bin/env no-such-program\n",
 		"bin/bun":     ok,
 		"bin/uv":      "#!/bin/sh\n[ \"$* $RUSTUP_AUTO_INSTALL\" = \"--version 0\" ]\n",
-		"bin/poetry":  "#!/bin/sh\ncase $(cat \"$XDG_CONFIG_HOME/poetry\" 2>&1) in *'No such file'*) ;; *) exit 1 ;; esac\n", // as Yarn 1 reads its settings
+		"bin/poetry":  "#!/bin/sh\ncase $(/bin/cat \"$XDG_CONFIG_HOME/poetry\" 2>&1) in *'No such file'*) ;; *) exit 1 ;; esac\n", // as Yarn 1 reads its settings
 		"bin/git":     "#!/nonexistent/interpreter\n",
 		"bin/bash":    ok,
 		"bin/dlv":     "#!/bin/sh\necho $$ >\"$HOME/dlv.pid\"\nexec /bin/sleep 60\n", // never ends by itself
