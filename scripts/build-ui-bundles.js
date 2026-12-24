@@ -279,6 +279,8 @@ const jsBundles = [
       // after their part, so whatever registers a view, a command or a listener while loading comes after extensions.js.
       // The *-model.js, run-entries.js, lsp-protocol.js and lsp-edits.js parts are pure and tested on their own.
       'ui/js/desktop/apps/code-studio/core.js',
+      'ui/js/desktop/apps/code-studio/number-text.js',
+      'ui/js/desktop/apps/code-studio/policy.js',
       'ui/js/desktop/apps/code-studio/api.js',
       'ui/js/desktop/apps/code-studio/shortcut-keys.js',
       'ui/js/desktop/apps/code-studio/command-words.js',
@@ -409,6 +411,7 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/preview.js',
       'ui/js/desktop/apps/code-studio/preview-view.js',
       'ui/js/desktop/apps/code-studio/run-entries.js',
+      'ui/js/desktop/apps/code-studio/run-file.js',
       'ui/js/desktop/apps/code-studio/project.js',
       'ui/js/desktop/apps/code-studio/start-model.js',
       'ui/js/desktop/apps/code-studio/start.js',

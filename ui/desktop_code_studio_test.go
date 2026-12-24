@@ -75,6 +75,7 @@ func TestDesktopCodeStudioRunUsesTerminalSession(t *testing.T) {
 	t.Parallel()
 
 	core := readDesktopAssetText(t, "js/desktop/apps/code-studio/core.js")
+	runner := readDesktopAssetText(t, "js/desktop/apps/code-studio/run-file.js")
 	terminal := readDesktopAssetText(t, "js/desktop/apps/code-studio/terminal.js")
 	bundle := readDesktopAssetText(t, "js/desktop/apps/code-studio.js")
 	for _, want := range []string{
@@ -86,7 +87,7 @@ func TestDesktopCodeStudioRunUsesTerminalSession(t *testing.T) {
 		"mktemp -d /tmp/cs-run.XXXXXX",
 		"return null;",
 	} {
-		if !strings.Contains(core, want) {
+		if !strings.Contains(runner, want) {
 			t.Fatalf("Code Studio run path missing %q", want)
 		}
 	}
@@ -95,7 +96,7 @@ func TestDesktopCodeStudioRunUsesTerminalSession(t *testing.T) {
 		"if (lang === 'javascript')",
 		"-o /tmp/cs-run",
 	} {
-		if strings.Contains(core, forbidden) {
+		if strings.Contains(runner, forbidden) {
 			t.Fatalf("Code Studio run path still contains %q", forbidden)
 		}
 	}
@@ -104,11 +105,11 @@ func TestDesktopCodeStudioRunUsesTerminalSession(t *testing.T) {
 		t.Fatal("Node.js is required to verify runner selection")
 	}
 	languageStart, languageEnd := strings.Index(core, "function languageForPath("), strings.Index(core, "function languageExtension(")
-	runnerStart, runnerEnd := strings.Index(core, "function runCommandFor("), strings.Index(core, "function isVirtualTab(")
-	if languageStart < 0 || languageEnd < languageStart || runnerStart < 0 || runnerEnd < runnerStart {
+	runnerStart := strings.Index(runner, "function runCommandFor(")
+	if languageStart < 0 || languageEnd < languageStart || runnerStart < 0 {
 		t.Fatal("runner functions missing")
 	}
-	script := core[languageStart:languageEnd] + core[runnerStart:runnerEnd] + `
+	script := core[languageStart:languageEnd] + runner[runnerStart:] + `
 const assert = require('node:assert/strict');
 for (const extension of ['js','mjs','cjs','JS']) assert.equal(runCommandFor('sample.'+extension), "node 'sample."+extension+"'");
 for (const extension of ['ts','tsx','jsx']) assert.equal(runCommandFor('sample.'+extension), "tsx 'sample."+extension+"'");
@@ -125,12 +126,12 @@ assert.equal(runCommandFor("a'b.cjs"), "node 'a'\"'\"'b.cjs'");
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("runner selection: %v\n%s", err, out)
 	}
-	start := strings.Index(core, "async function runCurrentFile()")
-	end := strings.Index(core, "function toggleSidebar()")
+	start := strings.Index(runner, "async function runCurrentFile()")
+	end := strings.Index(runner, "// A WasBas project is the workspace root")
 	if start < 0 || end < start {
 		t.Fatal("runCurrentFile body missing")
 	}
-	if strings.Contains(core[start:end], "/api/code-studio/exec") {
+	if strings.Contains(runner[start:end], "/api/code-studio/exec") {
 		t.Fatal("runCurrentFile must write the terminal session instead of posting /api/code-studio/exec")
 	}
 	for _, want := range []string{
@@ -156,7 +157,7 @@ assert.equal(runCommandFor("a'b.cjs"), "node 'a'\"'\"'b.cjs'");
 		}
 	}
 	bundleStart := strings.Index(bundle, "async function runCurrentFile()")
-	bundleEnd := strings.Index(bundle, "function toggleSidebar()")
+	bundleEnd := strings.Index(bundle, "// A WasBas project is the workspace root")
 	if bundleStart < 0 || bundleEnd < bundleStart || strings.Contains(bundle[bundleStart:bundleEnd], "/api/code-studio/exec") {
 		t.Fatal("Code Studio bundle run still posts /api/code-studio/exec")
 	}

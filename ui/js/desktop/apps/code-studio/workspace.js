@@ -483,8 +483,6 @@
         instance.searchPerformed = false;
         instance.searchTruncated = false;
         instance.gitReview = newGitReview();
-        instance.gitHistoryRequest = Symbol('workspace');
-        instance.gitHistoryPath = '';
         instance.gitIdentityName = instance.gitIdentityEmail = '';
         instance.gitIdentityPrompt = false;
         instance.gitIsRepo = null;

@@ -22,7 +22,6 @@
 .cs-ws-banner-actions { display: flex; flex: none; gap: 6px; }
 
 .cs-ws-dialog-title { margin: 0; font: 600 15px/1.4 var(--cs-ui-font); }
-.cs-ws-git-missing strong { color: var(--cs-text); }
 
 /* The state of each connection: the dot can be read at a glance, the word says it. */
 .cs-ws-menu .cs-menu-item[data-tone] > .cs-menu-detail { display: flex; align-items: center; gap: 6px; }

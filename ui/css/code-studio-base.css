@@ -7,7 +7,7 @@
 
    Surfaces:  --cs-canvas behind everything, --cs-isle docks and editor, --cs-raise inputs, cards and hover, --cs-raise-2 selection and
               active tab, --cs-raise-3 hover on raise-2.
-   Text:      --cs-text, --cs-soft (4.5:1 on every surface), --cs-muted (3:1), --cs-faint only for line numbers and decoration.
+   Text:      --cs-text, --cs-soft (4.5:1 on every surface), --cs-muted (3:1), --cs-faint only for line numbers and decoration (3:1 as well).
    Colour:    --cs-accent for the user's primary action and the active rail item, --cs-accent-ink for accent as text, --cs-ai only for AI. */
 
 .desktop-body {
@@ -27,7 +27,7 @@
     --cs-text: var(--vd-text);
     --cs-soft: color-mix(in srgb, var(--cs-text) 78%, var(--cs-muted));
     --cs-muted: var(--vd-theme-muted);
-    --cs-faint: color-mix(in srgb, var(--cs-muted) 60%, var(--cs-isle));
+    --cs-faint: color-mix(in srgb, var(--cs-muted) 74%, var(--cs-isle));
 
     /* Accent. The desktop ships an ink for every theme accent and every accent preset. */
     --cs-accent: var(--vd-accent);
@@ -89,21 +89,13 @@
     --cs-control: 26px; --cs-control-small: 24px; --cs-icon-control: 28px; --cs-icon-control-small: 22px;
 
     --cs-shadow: 0 18px 50px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.35);
+    --cs-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.22), 0 2px 4px rgba(0, 0, 0, 0.14);
     --cs-transition-fast: 0.12s ease;
     --cs-transition-normal: 0.18s ease;
 
-    /* Names of the first Code Studio. They keep the rules that are not converted yet in the new look; learnings.css reads
-       --cs-bg and --cs-border for good. */
-    --cs-bg: var(--cs-canvas); --cs-panel: var(--cs-isle); --cs-panel-soft: var(--cs-isle);
-    --cs-panel-glass: var(--cs-isle); --cs-panel-elevated: var(--cs-raise); --cs-input-bg: var(--cs-field);
-    --cs-border: var(--cs-line); --cs-border-subtle: var(--cs-line);
-    --cs-accent-glow: color-mix(in srgb, var(--cs-accent) 24%, transparent);
-    --cs-accent-border: color-mix(in srgb, var(--cs-accent) 40%, transparent);
-    --cs-accent-faint: color-mix(in srgb, var(--cs-accent) 6%, transparent); --cs-shadow-sm: none;
-    --cs-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.22), 0 2px 4px rgba(0, 0, 0, 0.14); --cs-shadow-lg: var(--cs-shadow);
-    --cs-radius-sm: var(--cs-radius-control); --cs-radius-md: var(--cs-radius-control);
-    --cs-radius-lg: var(--cs-radius-card); --cs-radius-xl: min(14px, var(--cs-corner));
-    --cs-transition-slow: 0.18s ease;
+    /* learnings.css reads these two names. */
+    --cs-bg: var(--cs-canvas);
+    --cs-border: var(--cs-line);
 }
 
 /* ---- Light schemes --------------------------------------------------------------------------------------------------- */
@@ -115,13 +107,14 @@
     --cs-raise: var(--vd-mat-well-color);
     --cs-raise-2: var(--vd-mat-bar-color);
     --cs-accent-ink: color-mix(in srgb, var(--cs-accent) 45%, var(--cs-text));
-    --cs-ai: #0b8f76;
-    --cs-ai-fill: color-mix(in srgb, var(--cs-ai) 88%, #000000);
+    --cs-ai: #097863; /* the state colours keep 4.5:1 on a selected row too */
+    --cs-ai-fill: #0a7e68;
     --cs-ai-contrast: #ffffff;
     --cs-ai-hover: color-mix(in srgb, var(--cs-ai-fill) 88%, #000000);
-    --cs-success: #23905a;
-    --cs-warning: #a86d08;
-    --cs-danger: #c93d4c;
+    --cs-success: #1f7f4f;
+    --cs-warning: #885806;
+    --cs-find-active: color-mix(in srgb, #a86d08 36%, transparent); /* the dark amber would swallow the words */
+    --cs-danger: #bf3a48;
     --cs-info: #2468c9;
     --cs-success-soft: color-mix(in srgb, var(--cs-success) 10%, transparent);
     --cs-danger-soft: color-mix(in srgb, var(--cs-danger) 9%, transparent);
@@ -146,7 +139,7 @@
     --cs-text: #dbe1ea;
     --cs-soft: #aeb7c4;
     --cs-muted: #7f8a99;
-    --cs-faint: #566070;
+    --cs-faint: #5d6878;
     --cs-current-line: var(--cs-raise);
 }
 
@@ -180,6 +173,8 @@
     --cs-raise-2: var(--vd-mat-side-color);
 }
 
+.desktop-body[data-theme="fruity"][data-scheme="dark"] { --cs-accent-ink: color-mix(in srgb, var(--cs-accent) 60%, var(--cs-text)); }
+
 .desktop-body[data-theme="minimal"][data-scheme="light"] {
     --cs-canvas: var(--vd-mat-well-color);
     --cs-raise: var(--vd-mat-bar-color);
@@ -203,8 +198,7 @@
     --cs-ai: #075f4e;
     --cs-ai-fill: var(--cs-ai);
     --cs-success: #14603a;
-    --cs-warning: #714703;
-    --cs-find-active: color-mix(in srgb, #a86d08 36%, transparent); /* the dark amber would swallow the words */
+    --cs-warning: #684102;
     --cs-danger: #9e2130;
     --cs-info: #1a4e9c;
 }
@@ -459,6 +453,8 @@ textarea.cs-field { display: block; padding: 6px 9px; resize: vertical; }
 .cs-row:is(.is-active, [aria-selected="true"]):hover { background: var(--cs-active); color: var(--cs-text); }
 .cs-row-label { flex: 1; min-width: 0; overflow: hidden; line-height: 1.45; text-overflow: ellipsis; }
 .cs-row-end { flex: none; margin-left: auto; color: var(--cs-muted); }
+/* On the raised surface of a selected row the grey would be too faint. */
+.cs-row:is(.is-active, [aria-selected="true"]) :is(.cs-row-end, .cs-git-folder, .cs-git-numbers) { color: var(--cs-soft); }
 
 /* Section of a view: a head that folds the body below it. */
 .cs-section { flex: none; min-width: 0; border-top: 1px solid var(--cs-line); }
@@ -506,10 +502,9 @@ textarea.cs-field { display: block; padding: 6px 9px; resize: vertical; }
     text-align: center;
 }
 
-.cs-count.is-accent { background: var(--cs-accent); color: var(--cs-accent-contrast); }
 .cs-kbd { padding: 1px 5px; border-radius: min(4px, var(--cs-corner)); color: color-mix(in srgb, var(--cs-text) 25%, var(--cs-muted)); font: 500 10.5px/15px var(--cs-mono-font); }
 /* On a selected row the raised surface would vanish. */
-:is(.is-active, [aria-selected="true"], [aria-pressed="true"]) > :is(.cs-count:not(.is-accent), .cs-kbd) { background: var(--cs-line-2); }
+:is(.is-active, [aria-selected="true"], [aria-pressed="true"]) > :is(.cs-count, .cs-kbd) { background: var(--cs-line-2); }
 
 .cs-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--cs-faint); }
 .cs-dot[data-cs-tone] { background: currentColor; }
@@ -551,11 +546,7 @@ textarea.cs-field { display: block; padding: 6px 9px; resize: vertical; }
 }
 
 .cs-card-head,
-.cs-card-row,
-.cs-card-foot { display: flex; align-items: center; gap: 8px; padding: 0 10px; }
 .cs-card-head { min-height: 35px; font-weight: 500; }
-.cs-card-row { min-height: 28px; border-top: 1px solid var(--cs-line); color: var(--cs-soft); }
-.cs-card-foot { min-height: 42px; border-top: 1px solid var(--cs-line); }
 
 /* Segmented choice */
 .cs-seg {
