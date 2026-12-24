@@ -68,7 +68,7 @@
         let refused = null;
         const done = await gitMutation(label, () => apiClient.gitBranch(name, action).catch(err => {
             // Git keeps open changes when they fit the other branch. When they do not, they can be put aside.
-            if (action !== 'switch' || !/overwritten by (checkout|merge)/i.test(String(err.message))) throw err;
+            if (action !== 'switch' || GIT_MODEL.errorCode(err) !== 'git_would_overwrite') throw err;
             refused = err;
         }), result => {
             if (refused) return;

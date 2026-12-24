@@ -25,14 +25,15 @@
             try { body = text ? JSON.parse(text) : null; } catch (_) { body = null; }
             const error = new Error((body && (body.error || body.message)) || text || response.statusText);
             error.status = response.status;
-            // The Git routes answer 400 and 409 without a code when only Git itself knows what is wrong.
-            error.printed = path.startsWith('/api/code-studio/git/') && (response.status === 400 || response.status === 409);
             if (body && typeof body === 'object') {
                 error.body = body;
                 error.code = body.code || '';
                 // Some Git routes put the code where the message belongs.
                 if (path.startsWith('/api/code-studio/git/')) error.code = window.CodeStudioGitModel.errorCode(error);
             }
+            // What a hook of the commit has printed. Without a code only Git itself knows what is wrong.
+            error.printed = path.startsWith('/api/code-studio/git/') && (response.status === 400 || response.status === 409)
+                && (!error.code || error.code === 'git_commit_failed');
             workspaceNoteRequestError(instance, workspaceId, error);
             throw error;
         }
