@@ -5,18 +5,15 @@ import (
 	"strings"
 )
 
-// dropForeignFrameLogin takes the login cookie from a request for a frame that another
-// site has started or passed on. SameSite=Strict should do that, but browsers only look at
-// who started the request: a page in a frame of the desktop could send the browser to a
-// foreign host, and that one back to AuraGo with the login. AuraGo itself never leads a
-// frame through another site. authMiddleware calls this first, so whatever decides about
-// the login later finds no cookie. Browsers name the site only to HTTPS and this machine.
+// dropForeignFrameLogin takes the login cookie from every request that another site has
+// started or passed on, unless a tab opens a page. SameSite=Strict should do that, but
+// browsers only look at who started the request: a page in a frame of the desktop, or a
+// picture in a text, could send the browser to a foreign host, and that one back to AuraGo
+// with the login. AuraGo itself never leads such a request through another site.
+// authMiddleware calls this first, so whatever decides about the login later finds no
+// cookie. Browsers name the site only to HTTPS and this machine.
 func dropForeignFrameLogin(r *http.Request) {
-	if !strings.EqualFold(r.Header.Get("Sec-Fetch-Site"), "cross-site") {
-		return
-	}
-	switch strings.ToLower(r.Header.Get("Sec-Fetch-Dest")) {
-	case "iframe", "frame", "embed", "object":
+	if strings.EqualFold(r.Header.Get("Sec-Fetch-Site"), "cross-site") && !strings.EqualFold(r.Header.Get("Sec-Fetch-Dest"), "document") {
 		dropCookies(r.Header, func(name string) bool { return name == sessionCookieName })
 	}
 }

@@ -10,8 +10,8 @@ import (
 	"aurago/internal/config"
 )
 
-// Whatever leads a frame through another site arrives without the login; everything else
-// keeps it.
+// Whatever comes over another site arrives without the login, unless a tab opens a page;
+// everything else keeps it.
 func TestForeignFramesHaveNoLogin(t *testing.T) {
 	s := &Server{Cfg: &config.Config{}}
 	s.Cfg.Auth.Enabled, s.Cfg.Auth.PasswordHash, s.Cfg.Auth.SessionSecret = true, "hash", "foreign-frames"
@@ -33,7 +33,7 @@ func TestForeignFramesHaveNoLogin(t *testing.T) {
 		return rec.Code
 	}
 
-	for _, dest := range []string{"iframe", "frame", "embed", "object", "IFrame"} {
+	for _, dest := range []string{"iframe", "frame", "embed", "object", "IFrame", "image", "video", "script", "style", "empty", "websocket", "serviceworker", ""} {
 		if status := ask("/api/x", "cross-site", dest); status != http.StatusUnauthorized {
 			t.Errorf("%s through another site = %d", dest, status)
 		}
@@ -46,8 +46,8 @@ func TestForeignFramesHaveNoLogin(t *testing.T) {
 			}
 		}
 	}
-	// A tab, a script and a download keep what the browser decided.
-	for _, dest := range []string{"document", "empty", "script", "image", "websocket", ""} {
+	// A tab keeps what the browser decided.
+	for _, dest := range []string{"document", "Document"} {
 		if status := ask("/api/x", "cross-site", dest); status != http.StatusOK || strings.Count(cookies, session) != 2 {
 			t.Errorf("%q through another site = %d", dest, status)
 		}
