@@ -4,7 +4,8 @@
 //   { name, kind, sign, line, column, level, endLine, container, detail, counted }
 //
 // kind is one of function, class, type, variable, module. line and column begin at 1 and point at the name. endLine is the last
-// line of the symbol, 0 when the server does not say. counted: the symbol has a number of references above it.
+// line of the symbol, 0 when the server does not say. counted: the symbol has the number of its references above it, see
+// lsp-counts.js.
 //
 // Every server answers in its own way (see lsp-config.js for the versions that were looked at): gopls lists a method beside
 // its type as "(*Store).Put", TypeScript sorts by name and lists callbacks as "sats.map() callback", Pyright lists the local
@@ -19,8 +20,13 @@
         11: ['type', 'I'], 12: ['function', ''], 23: ['type', 'S'], 25: ['function', ''], 26: ['type', '']
     };
     const COUNTED = ['function', 'class', 'type'];
+    // Called by the system, the test runner or the language itself: nobody refers to them, and that says nothing.
+    const ENTRY_POINTS = {
+        go: /^(?:main|init|(?:Test|Benchmark|Example|Fuzz)(?:[^a-z].*)?)$/, python: /^(?:main|__\w+__|test_\w*|setUp|tearDown)$/, cpp: /^(?:main|WinMain|~.*)$/, wasbas: /^main$/i
+    };
     const CONSTRUCTOR = 9;
     const CONSTRUCTORS = ['constructor', '__init__']; // Pyright and the scan only know the name.
+    const isCounted = (kind, name, language) => COUNTED.includes(kind) && !CONSTRUCTORS.includes(name) && !(ENTRY_POINTS[language] || /^$/).test(name);
     const INTERFACE = 11;
     // const kindOf = (sat: Satellite) => …   For the server it is a constant, for a reader a function.
     const FUNCTION_VALUE = /^[^=]*=\s*(?:async\s+)?(?:function\b|(?:<[^>]*>\s*)?(?:\([^)]*\)|[\w$]+)\s*(?::[^=]*)?=>)/;
@@ -89,7 +95,7 @@
                     name, kind, sign, line, column: place.start.character + 1, level: around.level,
                     endLine: kind !== 'variable' && (onlyName(item) || (language === 'wasbas' && last === line)) ? 0 : Math.max(line, item.range.end.character === 0 && last > line ? last - 1 : last),
                     container: container || item.containerName || around.container, detail: String(item.detail || ''),
-                    counted: !call && COUNTED.includes(kind) && item.kind !== CONSTRUCTOR && !CONSTRUCTORS.includes(name) && !around.inFunction && !around.inInterface && !around.inValue
+                    counted: !call && isCounted(kind, name, language) && item.kind !== CONSTRUCTOR && !around.inFunction && !around.inInterface && !around.inValue
                 });
             }
             walk(item.children, {
@@ -110,7 +116,7 @@
 
     // The scan tells names and levels. This adds what the server says about them as well: container and counted. The rows for
     // the references are there from the first moment then, and stay when the server answers.
-    function completeScan(symbols, { lineText }) {
+    function completeScan(symbols, { language, lineText }) {
         const above = [];
         return symbols.map(symbol => {
             while (above.length && above[above.length - 1].level >= symbol.level) above.pop();
@@ -119,7 +125,7 @@
             above.push(symbol);
             return Object.assign({
                 container: receiverOf(String(lineText(symbol.line) || '')) || (parent && parent.kind !== 'function' ? parent.name : ''),
-                counted: holder && COUNTED.includes(symbol.kind) && !CONSTRUCTORS.includes(symbol.name) && !(parent && parent.kind === 'class' && parent.name === symbol.name)
+                counted: holder && isCounted(symbol.kind, symbol.name, language) && !(parent && parent.kind === 'class' && parent.name === symbol.name)
             }, symbol);
         });
     }

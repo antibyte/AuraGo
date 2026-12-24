@@ -23,7 +23,7 @@
         const known = tab.symbolScan;
         if (known && known.revision === (tab.revision || 0) && known.path === tab.path) return known.symbols;
         const lines = editorValue(tab).split('\n');
-        const symbols = SYMBOL_MODEL.completeScan(scanDocumentSymbols(tab), { lineText: line => lines[line - 1] });
+        const symbols = SYMBOL_MODEL.completeScan(scanDocumentSymbols(tab), { language: LSP_PROTOCOL ? LSP_PROTOCOL.languageForPath(tab.path) : '', lineText: line => lines[line - 1] });
         tab.symbolScan = { revision: tab.revision || 0, path: tab.path, symbols };
         return symbols;
     }

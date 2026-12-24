@@ -25,7 +25,7 @@ vm.runInContext(source.slice(source.indexOf('    const JAVASCRIPT_RULES = ['), s
 // The editor's own names of the languages, see EDITOR_LANGUAGES.
 const EDITOR = { go: 'go', typescript: 'typescript', python: 'python', cpp: 'c', wasbas: 'wasbas' };
 const fromServer = answers => plain(MODEL.symbolsFromAnswer(answers.documentSymbol, { language: answers.language, lineText: line => answers.text.split('\n')[line - 1] }));
-const fromScan = answers => plain(MODEL.completeScan(sandbox.scan({ language: EDITOR[answers.language], text: answers.text }), { lineText: line => answers.text.split('\n')[line - 1] }));
+const fromScan = answers => plain(MODEL.completeScan(sandbox.scan({ language: EDITOR[answers.language], text: answers.text }), { language: answers.language, lineText: line => answers.text.split('\n')[line - 1] }));
 const short = symbols => symbols.map(symbol => '.'.repeat(symbol.level) + (symbol.sign || { function: 'f', class: 'C', type: 'T', variable: 'v', module: 'M' }[symbol.kind]) + ' ' + (symbol.container ? symbol.container + '/' : '') + symbol.name + ' ' + symbol.line + '-' + symbol.endLine);
 
 test('gopls: a method belongs to its type, wherever it stands', () => {

@@ -1,17 +1,20 @@
     // Find references (Shift+F12): a view of the bottom dock, grouped by file, with the line of each place.
 
-    async function lspActFindReferences(view) {
+    // place: the symbol { name, line, column } instead of the one at the cursor, as the counts above the functions ask. They
+    // count who uses it, so its own declaration is not in the list then.
+    async function lspActFindReferences(view, place) {
         const target = state;
         const ctx = lspActContext(view);
         if (!ctx) return;
-        const head = view.state.selection.main.head;
+        const { doc } = view.state;
+        const head = place ? lspActOffset(doc, { line: place.line - 1, character: place.column - 1 }) : view.state.selection.main.head;
         const word = view.state.wordAt(head);
-        if (!word) {
+        if (!word && !place) {
             flashStatus(tr('codeStudio.lspNoSymbol', 'There is no symbol at the cursor.'));
             return;
         }
-        const symbol = view.state.doc.sliceString(word.from, word.to);
-        const position = CodeStudioLSPProtocol.offsetToPosition(view.state.doc, head);
+        const symbol = place ? place.name : doc.sliceString(word.from, word.to);
+        const position = CodeStudioLSPProtocol.offsetToPosition(doc, head);
         const client = await lspActClient(target, ctx.language);
         if (!client) return;
         const request = Symbol('references');
@@ -24,7 +27,7 @@
             result = await lspActRequest(target, ctx.language, 'textDocument/references', {
                 textDocument: { uri: ctx.uri },
                 position,
-                context: { includeDeclaration: true }
+                context: { includeDeclaration: !place }
             });
         } catch (err) {
             lspActUpdateReferences(target, request, {

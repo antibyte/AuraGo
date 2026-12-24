@@ -415,6 +415,8 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/lsp-fixes.js',
       'ui/js/desktop/apps/code-studio/lsp-hints-model.js',
       'ui/js/desktop/apps/code-studio/lsp-hints.js',
+      'ui/js/desktop/apps/code-studio/lsp-counts-model.js',
+      'ui/js/desktop/apps/code-studio/lsp-counts.js',
       // Preview, running, and what is built from the registries
       'ui/js/desktop/apps/code-studio/preview-model.js',
       'ui/js/desktop/apps/code-studio/preview.js',

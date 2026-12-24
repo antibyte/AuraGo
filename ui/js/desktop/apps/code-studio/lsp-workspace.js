@@ -259,6 +259,7 @@
     function lspNotifyFilesChanged(changes) {
         const instance = state;
         if (!instance || !instance.lsp || !LSP_PROTOCOL) return;
+        renewCounts();
         const ready = LSP_LANGUAGES.map(language => lspConnectionOf(instance, language))
             .filter(conn => conn && conn.state === 'ready' && conn.synced && conn.client);
         if (!ready.length) return;
