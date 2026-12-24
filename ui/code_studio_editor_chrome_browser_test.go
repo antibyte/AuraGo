@@ -270,8 +270,9 @@ func TestCodeStudioEditorFindAndStatusBrowser(t *testing.T) {
 		const input=await csWait(()=>el('[data-find-input]'));
 		input.value='one';input.dispatchEvent(new Event('input',{bubbles:true}));
 		await csWait(()=>/1.*3/.test(el('[data-find-count]').textContent));
-		const marks=[all('.cs-find-match').length,all('.cs-find-current').length,!!el('[data-scroll-marks="find"]'),!!el('[data-scroll-marks="find-current"]')];
-		if(marks.join()!=='3,1,true,true')return 'marks: '+marks;
+		const lines=source=>CodeStudioApp.editor.editorMarks(current().view.state,source).map(mark=>mark.line+'-'+mark.toLine).join(' ');
+		const marks=[all('.cs-find-match').length,all('.cs-find-current').length,lines('search'),lines('search-current')];
+		if(marks.join()!=='3,1,1-1 3-4,1-1')return 'marks: '+marks;
 		csKey(input,{key:'Enter',shiftKey:true});
 		return /3.*3/.test(el('[data-find-count]').textContent)?'':'count: '+el('[data-find-count]').textContent;
 	`)
