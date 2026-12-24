@@ -172,8 +172,8 @@ HTTP configuration ignore updates but continue reporting status over an unencryp
 ## Icon Library
 
 Select an image or button and open **Icon library** in its inspector. Choose
-from 110 motifs in four styles, each in colour or monochrome and still or
-animated form: 1,760 variants. Search by name, filter by category and select
+from 160 motifs in four styles, each in colour or monochrome and still or
+animated form, for 2,560 variants. Search by name, filter by category and select
 24, 32, 48 or 64 pixels as the source resolution. Resize image widgets using
 the canvas handles or inspector width/height; the image keeps its proportions.
 Choosing another icon or resolution preserves the widget frame. Button icons
@@ -182,9 +182,12 @@ display helps you choose. Monochrome icons inherit the device theme text
 colour; an explicit icon colour can be set in the inspector.
 
 The library includes household appliances, energy and nature, network devices,
-everyday objects and animals/characters. Thirty-two motifs have six-frame
-animations, including the gopher, coffee machine, robot and rocket. Other motifs
-offer simple motion effects; every animation also has a still-image option.
+travel, everyday objects and animals. The 52 six-frame animations include
+the coffee machine, equalizer, butterfly and lighthouse. Filter by **Frame
+sequences** under **Category** and choose **Animated** to preview them. Other motifs offer
+simple motion effects. Every animation also has a still-image option.
+To update older animations on a device, rebuild and install the firmware.
+You can keep the icons already in the project.
 
 Only selected variants enter the project. Reused images and frames count once
 against image memory. If an import exceeds the budget, choose a smaller size
@@ -236,7 +239,7 @@ refuses an archive when
   *generated* is in the generated code: a problem of CYD Creator, not of your code. By default CYD Creator keeps the
   last five builds per project, plus always the newest successful one and every build a device runs or is due to
   get.
-- **Themes.** Clear, Night, Terminal, Sandstorm, Dark Sun, Synthwave and High contrast. Each widget can also be
+- **Themes.** Clear, Night, Terminal, Sandstorm, Dark Sun, Synthwave, High contrast, Sea Glass and Aurora. Each widget can also be
   recoloured individually in its properties.
 - **Languages.** The CYD Creator interface comes in AuraGo's 16 languages. The device itself speaks Czech, Danish,
   Dutch, English, French, German, Italian, Norwegian, Polish, Portuguese, Spanish and Swedish.

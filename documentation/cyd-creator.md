@@ -58,8 +58,8 @@ Waiting for first contact) and lets you update a device to a build, rename it or
 ## Icon library
 
 Select an image or button in the designer and open **Icon library** in its
-inspector. The library contains 110 common motifs in playful, modern, comic
-and sober styles, each in colour/monochrome and still/animated form (1,760
+inspector. The library contains 160 common motifs in playful, modern, comic
+and sober styles, each in colour/monochrome and still/animated form (2,560
 variants). Search by translated name or motif ID, filter by category, and
 choose a source resolution of 24/32/48/64 px. Image widgets scale proportionally
 using their canvas handles or inspector width/height. Changing the selected
@@ -68,10 +68,16 @@ The two picker previews show the source pixels after RGB565
 conversion; monochrome masks inherit the device theme text colour unless an
 explicit icon colour is set. When the system asks for reduced motion, animated icons show their first frame.
 
-The 50 additional motifs cover home appliances, energy/weather/nature, network
-and security, media/everyday life and characters/animals. Twenty have new
-six-frame animations, bringing the total to 32; the other 30 use single images
-with optional pulse motion. Every style/tone has the same subjects.
+All styles include the same 52 six-frame sequences, from a coffee machine
+and a wind turbine to a butterfly, an equalizer and a lighthouse. Choose
+**Category → Frame sequences** to find them and **Animated** to play them. The remaining
+108 motifs offer simple motion effects. The preview and firmware generator
+align older sequences to their first frame. Rebuild and install the firmware
+to apply the correction to an existing device. There is no need to reimport icons.
+
+The nine device themes include **Sea Glass** with dark teal controls on a pale
+background and **Aurora** with mint outlines on dark green. Choose one when
+creating a design or change the theme in the designer.
 
 Only selected images enter the project. Repeated imports and identical frames
 count once. The picker displays image bytes and the current project budget;

@@ -179,8 +179,8 @@ das Board mit einer alten HTTP-Konfiguration Updates, meldet seinen Status aber 
 ## Icon-Bibliothek
 
 Wähle ein Bild oder eine Schaltfläche und öffne im Inspector die
-**Icon-Bibliothek**. Sie enthält 110 Motive in vier Stilen, jeweils farbig oder
-monochrom sowie statisch oder animiert: insgesamt 1.760 Varianten. Suche nach
+**Icon-Bibliothek**. Sie enthält 160 Motive in vier Stilen, jeweils farbig oder
+monochrom sowie statisch oder animiert. Das ergibt 2.560 Varianten. Suche nach
 einem Namen, filtere nach Kategorie und wähle 24, 32, 48 oder 64 Pixel als
 Bildauflösung. Die Darstellungsgröße von Bild-Widgets änderst du über den Rahmen
 im Designer oder über Breite/Höhe im Inspector; die Proportionen bleiben erhalten.
@@ -191,10 +191,14 @@ hilft dir bei der Auswahl. Monochrome Icons übernehmen die Textfarbe des
 Gerätethemas. Eine eigene Icon-Farbe kannst du im Inspector setzen.
 
 Du findest Haushaltsgeräte, Energie- und Naturmotive, Netzwerkgeräte,
-Alltagsgegenstände sowie Tiere und Figuren. 32 Motive besitzen Animationen aus
-sechs Einzelbildern, darunter Gopher, Kaffeemaschine, Roboter und Rakete. Weitere
-Motive bieten einfache Bewegungseffekte; jede Animation lässt sich auch als
-Standbild verwenden.
+Fahrzeuge, Alltagsgegenstände und Tiere. 52 Motive besitzen Animationen aus
+sechs Einzelbildern, darunter Kaffeemaschine, Equalizer, Schmetterling und
+Leuchtturm. Wähle unter **Kategorie** den Filter **Bildfolgen** und stelle
+**Animation** auf **Animiert**, um sie in der Vorschau abzuspielen.
+Weitere Motive bieten einfache Bewegungseffekte. Jede Animation
+lässt sich auch als Standbild verwenden. Damit ältere Animationen auf dem
+Gerät ruhiger laufen, baue die Firmware neu und installiere sie. Du kannst
+die bereits eingefügten Icons im Projekt behalten.
 
 Nur ausgewählte Varianten werden übernommen. Wiederverwendete Bilder und
 Frames belegen ihren Bildspeicher einmal. Reicht das Budget nicht, wähle eine
@@ -253,7 +257,7 @@ Archiv werden ignoriert und neu erzeugt. CYD Creator lehnt ein Archiv ab, wenn
   Ein Fehler mit dem Hinweis *erzeugt* steckt im erzeugten Code: Das ist ein Problem von CYD Creator, nicht deines
   Codes. CYD Creator hebt ab Werk die letzten fünf Builds pro Projekt auf, dazu immer den neuesten erfolgreichen und
   jeden, den ein Gerät nutzt.
-- **Themes.** Klar, Nacht, Terminal, Sandstorm, Dark Sun, Synthwave und Hoher Kontrast. Jedes Widget lässt sich in
+- **Themes.** Klar, Nacht, Terminal, Sandstorm, Dark Sun, Synthwave, Hoher Kontrast, Meerglas und Polarlicht. Jedes Widget lässt sich in
   den Eigenschaften zusätzlich einzeln einfärben.
 - **Sprachen.** Die Oberfläche von CYD Creator gibt es in den 16 Sprachen von AuraGo. Das Gerät selbst spricht
   Deutsch, Englisch, Dänisch, Französisch, Italienisch, Niederländisch, Norwegisch, Polnisch, Portugiesisch,

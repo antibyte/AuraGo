@@ -854,6 +854,11 @@ OTA updates and the ZIP export and import.
   `icon_motion`, `icon_frames`, `icon_origin` travel with the ordinary project.
   Frame references require six same-size/encoding images, at most 64 px per
   side. Frame animations show `frames[0]` immediately, even when the static asset differs.
+  `icon_alignment.go` applies the generated `icon_offsets.json` translations to known
+  library frames 1–5 during asset conversion. Offsets are signed 1/256 sides relative
+  to the poster, rounded to whole source pixels. Expose a copy as `capabilities.icon_offsets`
+  for browser parity. Preserve imported bytes, asset IDs and unrecognised origins.
+  Check `TestIconAlignment*` and regenerate the designer fixture after offset changes.
   Missing/default fields preserve static behaviour. `generate_icons.go`
   owns flash frame arrays, theme/default tint and visible-only bounded updates;
   widget deletion releases timer/state. Keep `TestIcon*`, `TestGenerateIconGolden`
@@ -865,9 +870,9 @@ OTA updates and the ZIP export and import.
 
 - Table-driven tests live beside the source; golden files belong to the generator under `testdata/golden/`.
 - A new board profile records its source URL and must pass `TestEveryEmbeddedBoardLoads`.
-- A new device theme needs its `testdata/golden/theme_<id>` case (`TestGenerateGolden` requires exactly one per
-  `Themes()` entry) and an entry in two hard-coded lists: `wantCases` in `TestGenerateGolden` and the theme list in
-  `itBuilds` (`generate_builder_it_test.go`), otherwise its golden is never compiled. A new widget type or action
+- A new device theme needs its `testdata/golden/theme_<id>` case. Both `TestGenerateGolden` and the optional
+  builder matrix (`itBuilds` in `generate_builder_it_test.go`) derive theme cases from `Themes()`.
+  A new widget type or action
   kind must appear in the `all_widgets` golden (`TestAllWidgetsGoldenCoversCatalog` derives both from the catalog
   and `actionTypes`); a new event kind is only checked once it is added to that test's hard-coded event list.
 - The browser designer mirrors this package (`ui/js/desktop/apps/AGENTS.md`, "CYD Creator designer"). A catalog,
@@ -908,7 +913,7 @@ OTA updates and the ZIP export and import.
   `go test ./internal/cydcreator/ -run TestGenerateGolden -update`, review the diff and commit it with the code.
   `-update` is a test flag, unlike the `CYD_UPDATE_*` environment variables of the reference and strings tests; it
   also rewrites a golden `cyd.project.json` that is not in canonical form.
-- Compile proof (Docker and the builder image; opt-in, 28 builds):
+- Compile proof (Docker and the builder image, opt-in, 30 builds):
   `CYD_BUILDER_IT=1 CYD_BUILDER_IT_STRICT=1 CYD_BUILDER_IMAGE=<image> go test ./internal/cydcreator/ -run TestGenerateCompilesInBuilder -v -timeout 90m`.
   It compiles the goldens (`all_widgets` on the classic CYD and an ESP32-S3 board, `all_widgets_portrait`, one build
   per theme), reference and icon fixture on every board, in a container with plan 2's settings: read-only root, 1 GiB `/tmp`
