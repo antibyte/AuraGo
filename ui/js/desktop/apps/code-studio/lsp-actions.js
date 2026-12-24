@@ -127,9 +127,11 @@
     // The window's client for a language, or null with a notice when its server is not ready.
     async function lspActClient(target, language) {
         let client = null;
-        if (runWithInstance(target, () => lspClientState(language)) === 'ready') {
+        // After ten idle minutes the server sleeps; it wakes up for a request.
+        const conn = lspConnectionOf(target, language);
+        if (conn && (conn.state === 'ready' || (conn.state === 'off' && conn.client))) {
             try {
-                client = await runWithInstance(target, () => lspEnsureClient(language));
+                client = await runWithInstance(target, () => lspEnsureClient(language, LSP_ACT_TIMEOUT_MS));
             } catch (_) {
                 client = null;
             }
@@ -276,6 +278,7 @@
     function lspActEditorExtensions(cm) {
         if (!cm || !cm.keymap) return [];
         const keys = cm.keymap.of([
+            { key: 'F12', preventDefault: true, run: view => lspActStart(view, editor => lspActGoToTarget(editor, 'definition')) },
             { key: 'Shift-F12', preventDefault: true, run: view => lspActStart(view, lspActFindReferences) },
             { key: 'F2', preventDefault: true, run: view => lspActStart(view, lspActRename) },
             { key: 'Mod-.', preventDefault: true, run: view => lspActStart(view, editor => lspActQuickFixes(editor, editor.state.selection.main.head, false)) }

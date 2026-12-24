@@ -21,3 +21,41 @@
 
 /* ---- What a symbol belongs to ---------------------------------------------------------------------------------------- */
 .cs-symbol-holder { margin-inline-start: 8px; overflow: hidden; color: var(--cs-muted); font-size: var(--cs-ui-small); text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- The tree of the calls ------------------------------------------------------------------------------------------- */
+.cs-view[data-view="call-hierarchy"] { display: flex; flex-direction: column; }
+.cs-view[data-view="call-hierarchy"] > .cs-empty { flex: 1; }
+.cs-view[data-view="call-hierarchy"] > [hidden] { display: none; }
+.cs-calls-head { display: flex; flex: none; align-items: center; gap: 12px; padding: 0 14px 6px; }
+.cs-calls-title { min-width: 0; overflow: hidden; color: var(--cs-text); font: 500 12px/1.4 var(--cs-mono-font); text-overflow: ellipsis; white-space: nowrap; }
+.cs-calls-title:empty { display: none; }
+.cs-calls-head > .cs-seg { flex: none; }
+.cs-calls-scroll { flex: 1; min-height: 0; padding: 0 6px 6px; overflow: auto; }
+.cs-calls-rows { position: relative; box-sizing: border-box; }
+.cs-calls-rows > .cs-row { gap: 7px; height: 24px; padding-left: calc(4px + var(--cs-depth, 0) * 16px); font-size: var(--cs-ui-size); }
+.cs-calls-rows > [data-outside="focus"] { position: absolute; right: 0; left: 0; }
+
+/* Without a sign the place stays empty, so that the names of one level stand below each other. */
+.cs-calls-turn { display: grid; flex: none; place-items: center; width: 18px; height: 18px; margin: 0; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--cs-muted); cursor: pointer; }
+.cs-calls-turn:hover { background: var(--cs-raise-2); color: var(--cs-text); }
+.cs-calls-turn.is-none { visibility: hidden; }
+.cs-calls-rows .cs-row-label { flex: 0 1 auto; }
+.cs-calls-rows .cs-symbol-holder { flex: 0 1 auto; margin: 0; }
+.cs-calls-rows .cs-symbol-holder:empty { display: none; }
+.cs-calls-place { flex: 0 1 auto; min-width: 0; padding-left: 5px; overflow: hidden; color: var(--cs-muted); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+.cs-calls-loop { flex: none; color: var(--cs-muted); font-size: var(--cs-ui-small); font-style: italic; }
+.cs-calls-count { flex: none; height: 18px; margin: 0; padding: 0 6px; border: 0; border-radius: min(7px, var(--cs-corner)); background: var(--cs-raise-2); color: var(--cs-soft); font: 500 11px/18px var(--cs-ui-font); font-variant-numeric: tabular-nums; cursor: pointer; }
+.cs-calls-count:hover { color: var(--cs-text); }
+:is(.cs-calls-turn, .cs-calls-count):focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -1px; }
+.cs-calls-row[data-outside-workspace] > .cs-row-label { color: var(--cs-muted); }
+.cs-calls-row[data-note] { color: var(--cs-muted); }
+.cs-calls-row[data-note]:not([data-note="error"]) { cursor: default; }
+.cs-calls-row[data-note]:not([data-note="error"]):hover { background: none; }
+
+@container code-studio (width < 640px) {
+    .cs-calls-head { flex-wrap: wrap; row-gap: 6px; }
+    .cs-calls-rows > .cs-row { height: var(--cs-row); }
+}
+
+/* ---- A list of places at the cursor ---------------------------------------------------------------------------------- */
+.cs-lsp-places .cs-menu-label { font: 400 12px/1.5 var(--cs-mono-font); }

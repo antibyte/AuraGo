@@ -44,7 +44,6 @@
             cm.hoverTooltips(),
             // Signature help on ( and , plus Ctrl+Shift+Space (Cmd+Shift+Space on macOS).
             cm.signatureHelp(),
-            cm.Prec.high(cm.keymap.of(cm.jumpToDefinitionKeymap)),
             cm.Prec.high(cm.EditorView.domEventHandlers({ mousedown: (event, view) => lspModClick(instance, language, event, view) })),
             cm.Prec.high(cm.EditorView.clickAddsSelectionRange.of(event => lspAddsCursor(instance, language, event))),
             cm.EditorView.exceptionSink.of(lspExceptionSink),
@@ -66,8 +65,7 @@
         event.preventDefault();
         view.dispatch({ selection: { anchor: pos } });
         view.focus();
-        instance.cmModule.jumpToDefinition(view);
-        return true;
+        return lspActStart(view, editor => lspActGoToTarget(editor, 'definition'));
     }
 
     // While the server is ready, extra cursors move to Alt+Click, as in VS Code; otherwise the default stays.

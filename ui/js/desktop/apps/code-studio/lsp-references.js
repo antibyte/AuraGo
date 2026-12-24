@@ -19,7 +19,7 @@
         if (!client) return;
         const request = Symbol('references');
         runWithInstance(target, () => {
-            target.lspActReferences = { request, status: 'loading', symbol, groups: [], total: 0, outside: 0, message: '' };
+            target.lspActReferences = { request, workspaceId: target.workspaceId, status: 'loading', symbol, groups: [], total: 0, outside: 0, message: '' };
             showView('references');
         });
         let result;
@@ -170,6 +170,9 @@
         renderLayout();
     }
 
+    // The files of another workspace have the same names.
+    on('workspace', () => { if (state.lspActReferences && state.lspActReferences.workspaceId !== state.workspaceId) clearReferences(); });
+
     registerView({
         id: 'references', dock: 'bottom', order: 25, icon: 'references', shortcut: 'Shift+F12',
         title: () => tr('codeStudio.panelReferences', 'References'),
@@ -189,6 +192,7 @@
     async function lspActOpenLocation(path, line, character) {
         const target = state;
         if (!isLiveInstance(target)) return;
+        const stays = !!activeTab() && activeTab().path === normalizeCodeStudioPath(path);
         try {
             await runAsyncStep(target, () => openFile(path));
         } catch (err) {
@@ -201,6 +205,7 @@
             const view = tab && tab.path === normalizeCodeStudioPath(path) ? focusedEditorView(tab) : null;
             if (!view || !view.state || !view.state.doc || !state.cmModule || !state.cmModule.EditorView) return;
             const pos = lspActOffset(view.state.doc, { line, character });
+            if (stays && pos !== view.state.selection.main.head) rememberTabLocation(); // Another file is remembered when it opens.
             view.dispatch({ selection: { anchor: pos }, effects: state.cmModule.EditorView.scrollIntoView(pos, { y: 'center' }) });
             view.focus();
             renderStatus();
