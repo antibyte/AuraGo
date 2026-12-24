@@ -209,6 +209,16 @@ type codeStudioAIQuestion struct {
 	json                 bool
 }
 
+// clean takes out of an answer what only the prompt needed. JSON answers are text for
+// people; an edit goes into a file and gets its credentials back there.
+func (question codeStudioAIQuestion) clean(text string) string {
+	text = question.data.answer(text)
+	if question.json {
+		text = question.data.mask.readable(text)
+	}
+	return text
+}
+
 // answer asks and reads the answer. An answer nobody can read goes back once: small models
 // often get the form right when they see what they wrote.
 func (run *codeStudioAIRun) answer(question codeStudioAIQuestion, read func(text string) error) error {
@@ -223,7 +233,7 @@ func (run *codeStudioAIRun) answer(question codeStudioAIQuestion, read func(text
 	if cut {
 		return run.log(errCodeStudioAICut, "length")
 	}
-	first := read(question.data.answer(text))
+	first := read(question.clean(text))
 	if first == nil {
 		return nil
 	}
@@ -239,13 +249,15 @@ func (run *codeStudioAIRun) answer(question codeStudioAIQuestion, read func(text
 	case cut:
 		first = errCodeStudioAITruncated
 	default:
-		first = read(question.data.answer(text))
+		first = read(question.clean(text))
 	}
 	switch {
 	case first == nil:
 		return nil
 	case errors.Is(first, errCodeStudioAITruncated):
 		return run.log(errCodeStudioAICut, "incomplete")
+	case errors.Is(first, errCodeStudioAISecretCopied):
+		return run.log(errCodeStudioAISecretCopied, "credential")
 	}
 	return run.log(errCodeStudioAINoSense, "form")
 }

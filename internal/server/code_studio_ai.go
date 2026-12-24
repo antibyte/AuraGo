@@ -179,6 +179,7 @@ type codeStudioAICompleteRequest struct {
 	Suffix   string                `json:"suffix"`
 	Related  []codeStudioAIExcerpt `json:"related"`
 
+	data    codeStudioAIData
 	skipped []codeStudioAISkipped
 }
 
@@ -189,6 +190,7 @@ func (q *codeStudioAICompleteRequest) check() (err error) {
 	if codehistory.ShowsPrivateKey(q.Prefix + q.Suffix) {
 		return errCodeStudioAISecret
 	}
+	q.data = newCodeStudioAIData(q.Prefix, q.Suffix)
 	q.Language = codeStudioOneLine(q.Language, 40)
 	related := []codeStudioAIExcerpt{}
 	for _, excerpt := range q.Related {
@@ -201,7 +203,7 @@ func (q *codeStudioAICompleteRequest) check() (err error) {
 		case len(related) == codeStudioAIRelatedMax:
 			q.skipped = append(q.skipped, codeStudioAISkipped{Path: path, Reason: codeStudioSkipTooLarge})
 		default:
-			text, cut := codeStudioHead(excerpt.Text, codeStudioAIExcerptMax)
+			text, cut := codeStudioHead(q.data.mask.hide(excerpt.Text)[0], codeStudioAIExcerptMax)
 			if cut {
 				q.skipped = append(q.skipped, codeStudioAISkipped{Path: path, Reason: codeStudioSkipTooLarge, Partial: true})
 			}
@@ -227,16 +229,23 @@ func (h codeStudioHandlers) handleAIComplete(w http.ResponseWriter, r *http.Requ
 		}); err != nil {
 			return nil, err
 		}
-		at := codeStudioCursor{Language: body.Language}
-		at.Prefix, at.PrefixCut = codeStudioTail(body.Prefix, codeStudioAIPrefixMax)
-		at.Suffix, _ = codeStudioHead(body.Suffix, codeStudioAISuffixMax)
-		data := newCodeStudioAIData(at.Prefix, at.Suffix)
+		if codeStudioInsideCredential(body.Prefix, body.Suffix) {
+			return codeStudioAICompleteAnswer{Skipped: body.skipped}, nil // nothing sensible belongs there
+		}
+		data, at := body.data, codeStudioCursor{Language: body.Language}
+		around := data.mask.hide(body.Prefix, body.Suffix)
+		at.Prefix, at.PrefixCut = codeStudioTail(around[0], codeStudioAIPrefixMax)
+		at.Suffix, _ = codeStudioHead(around[1], codeStudioAISuffixMax)
 		text, cut, err := run.ask(codeStudioAIMessages(codeStudioCompletePrompt, data.completeMessage(body.Path, at, body.Related)),
 			run.task.output, 32, false)
 		if err != nil {
 			return nil, err
 		}
-		return codeStudioAICompleteAnswer{Text: cleanCodeStudioCompletion(at, data.answer(text), cut), Slow: run.slow, Skipped: body.skipped}, nil
+		text = cleanCodeStudioCompletion(at, data.answer(text), cut)
+		if data.mask.in(text) {
+			text = "" // it would write the name of a credential into the file
+		}
+		return codeStudioAICompleteAnswer{Text: text, Slow: run.slow, Skipped: body.skipped}, nil
 	})
 }
 
@@ -280,9 +289,11 @@ type codeStudioAIEditAnswer struct {
 func (h codeStudioHandlers) handleAIEdit(w http.ResponseWriter, r *http.Request) {
 	body := &codeStudioAIEditRequest{}
 	h.serveAI(w, r, codeStudioAIEdit, desktopWrite, body, func(run *codeStudioAIRun) (any, error) {
-		spot := codeStudioEditSpot{Language: body.Language, Selection: body.Selection, Instruction: body.Instruction}
-		spot.Before, _ = codeStudioTail(body.Before, codeStudioAIAroundMax)
-		spot.After, _ = codeStudioHead(body.After, codeStudioAIAroundMax)
+		data := newCodeStudioAIData(body.Before, body.Selection, body.After)
+		code := data.mask.hide(body.Before, body.Selection, body.After)
+		spot := codeStudioEditSpot{Language: body.Language, Selection: code[1], Instruction: data.mask.hide(body.Instruction)[0]}
+		spot.Before, _ = codeStudioTail(code[0], codeStudioAIAroundMax)
+		spot.After, _ = codeStudioHead(code[2], codeStudioAIAroundMax)
 		// The answer is as long as the selection. When it cannot fit, it is not paid for.
 		size := run.tokens(spot.Selection)
 		if size+200 > run.task.output {
@@ -292,12 +303,15 @@ func (h codeStudioHandlers) handleAIEdit(w http.ResponseWriter, r *http.Request)
 		for _, problem := range body.Diagnostics {
 			problems = append(problems, problem.String())
 		}
-		data := newCodeStudioAIData(spot.Before, spot.Selection, spot.After)
 		answer := codeStudioAIEditAnswer{}
 		err := run.answer(codeStudioAIQuestion{system: codeStudioEditPrompt, user: data.editMessage(body.Path, spot, problems),
 			repair: codeStudioRepairEdit, data: data, output: min(max(2048, size*3/2+512), run.task.output), need: size + 200,
 		}, func(text string) (err error) {
-			answer.Replacement, answer.Note, err = parseCodeStudioEdit(spot, text)
+			if answer.Replacement, answer.Note, err = parseCodeStudioEdit(spot, text); err != nil {
+				return err
+			}
+			answer.Note = data.mask.readable(answer.Note)
+			answer.Replacement, err = data.mask.restore(answer.Replacement, spot.Selection)
 			return err
 		})
 		return answer, err

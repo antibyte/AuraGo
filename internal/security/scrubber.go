@@ -194,6 +194,13 @@ func scrubRegistered(text string, identities bool) string {
 	if text == "" {
 		return ""
 	}
+	for _, entry := range registeredEntries(identities) {
+		text = scrubSensitiveEntry(text, entry)
+	}
+	return text
+}
+
+func registeredEntries(identities bool) []sensitiveEntry {
 	sensitiveMu.RLock()
 	entries := make([]sensitiveEntry, 0, len(sensitiveValues))
 	for _, entry := range sensitiveValues {
@@ -220,10 +227,7 @@ func scrubRegistered(text string, identities bool) string {
 		}
 		return entries[i].value < entries[j].value
 	})
-	for _, entry := range entries {
-		text = scrubSensitiveEntry(text, entry)
-	}
-	return text
+	return entries
 }
 
 func prepareSensitiveEntry(value string) sensitiveEntry {

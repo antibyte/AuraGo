@@ -809,6 +809,17 @@ Server-owned HTTP and cross-component integration contracts.
   answers. The other AI routes are asked for by the user and do not check. Verify
   `TestCodeStudioAICompleteLeavesOut*`, `TestCodeStudioAICompleteWithoutGit`,
   `TestCodeStudioAICompleteNeedsAnAnswer` and `TestCodeStudioIgnoredFiles*`.
+- Code for the AI routes goes to a model without its credentials
+  (`code_studio_ai_mask.go`). `codeStudioAIData.block` replaces each by a name with a random
+  id, so new workspace text has to go through `block`. Hide before you cut: half of a token
+  is no longer recognised. A name never gets into a file: ghost text with one is dropped, an
+  edit gets the credentials of its own selection back and fails with `ai_secret_copied` for
+  any other, and text for people shows `[redacted]`. Excerpts are checked for private keys
+  with `codehistory.ShowsPrivateKey`, which also knows the end and the middle of a key;
+  whole files with `HasPrivateKey`. The Desktop chat does not mask tokens, because its agent
+  could write a name into a file. Verify `TestCodeStudioAI*Credentials`,
+  `TestCodeStudioAIMask`, `go test ./internal/security -run CredentialSpans` and
+  `go test ./internal/codehistory -run PrivateKey`.
 - `ai` in `GET status` names provider and model, never a key, an address or a call to a
   model. `line_text` of a review finding comes from the diff, never from the answer, and is
   empty when it shows a credential. Verify `TestCodeStudioStatusAboutAI` and

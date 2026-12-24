@@ -27,6 +27,7 @@ type studioAIModel struct {
 	llm.ChatClient
 	mu       sync.Mutex
 	answers  []string
+	reply    func(prompt string) string // instead of answers
 	finish   openai.FinishReason
 	err      error
 	hold     chan struct{} // while it is open the model thinks
@@ -44,6 +45,9 @@ func (m *studioAIModel) CreateChatCompletion(ctx context.Context, request openai
 	if len(m.answers) > 0 {
 		answer = m.answers[0]
 		m.answers = m.answers[1:]
+	}
+	if m.reply != nil {
+		answer = m.reply(request.Messages[len(request.Messages)-1].Content)
 	}
 	m.mu.Unlock()
 	defer func() { m.mu.Lock(); m.ended++; m.mu.Unlock() }()
