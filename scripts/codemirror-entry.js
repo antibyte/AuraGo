@@ -49,6 +49,8 @@ export {
   undo,
   redo,
   isolateHistory,
+  // Code Studio: undo brings back the marks that went with a deleted line (editor-marks.js).
+  invertedEffects,
   moveLineUp,
   moveLineDown,
   copyLineUp,
@@ -119,6 +121,10 @@ export {
   ifNotIn,
   completionStatus,
   snippet,
+  // Code Studio stage 3: Tab belongs to a suggestion of the model only while no list and no snippet field needs it.
+  closeCompletion,
+  hasNextSnippetField,
+  hasPrevSnippetField,
 } from '@codemirror/autocomplete';
 export { lintKeymap, linter, lintGutter, setDiagnostics } from '@codemirror/lint';
 // Code Studio IDE package 2b: the LSP client core (ui/js/desktop/apps/code-studio/lsp.js). References, rename and

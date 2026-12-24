@@ -70,6 +70,7 @@
             shared.views = [shared.view, shared.secondaryView];
             link.views = shared.views;
             renderTabNotice(shared);
+            editorsMounted(shared);
         } else {
             mountTabEditor(pane1, panes.primary);
             mountTabEditor(pane2, panes.secondary);

@@ -6389,6 +6389,17 @@ registration lives in `internal/desktop/types.go`.
   CodeMirror presentation is reconfigured through a compartment. Only the
   primary pane owns history; secondary undo/redo commands use that history.
   AI context uses the last focused pane's selection.
+- What a Code Studio feature shows or changes in an editor goes through the shared parts, never through its own gutter, field or
+  copy of the text; the head comment of each part shows the calls. `setEditorMarks` keeps marks by line through typing, undo,
+  split panes and tabs in the background; an owner sets them again on `editor-mount`. `registerGutterSign` draws them in the
+  lane `signs` (left of the number, always 20 px, one sign per line, lowest `order` wins, shared with the problem dots) or
+  `bar` (right of it, no width), so the text never moves. `registerLensProvider` adds rows above lines, `tabDoc` and
+  `applyTabChanges` read and change a tab with or without an editor, `registerDocSource` names texts to compare. State fields
+  and effects are made once per CodeMirror module with `onceForEditor`.
+- A key in a Code Studio editor reads no whole text and lays out nothing outside of the editor (`contain` in
+  `css/code-studio-marks.css`); tabs, notice and status bar are drawn once per frame (`drawEditorState`). What needs the whole
+  text waits for a pause. Verify `TestCodeStudioEditorFoundationBrowser` and
+  `node --test ui/js/desktop/apps/code-studio/marks-model.test.cjs ui/js/desktop/apps/code-studio/lens-model.test.cjs ui/js/desktop/apps/code-studio/editor-marks.test.cjs`.
 - Initial and reused Code Studio launches use `openPath`, resolving directories
   before reading files. `openFile` remains the file-specific API. Launch errors
   use the existing Code Studio status/error surface.
@@ -8171,6 +8182,10 @@ Verification (System World):
 - `code-studio/editor.js` - CodeMirror and textarea editor views, linked-view
   sync for split panes, Ctrl+wheel zoom, syntax highlighting integration.
   `wrap-indent.js` indents wrapped lines. No child DOX file needed.
+- `code-studio/marks-model.js`, `editor-marks.js`, `editor-gutter.js` - Marks at lines without DOM, in the editor, and their
+  signs beside the numbers. `lens-model.js` and `editor-lens.js` own the rows above lines.
+- `code-studio/tab-doc.js`, `editor-static.js`, `doc-sources.js` - Text of a tab with or without an editor, coloured code
+  outside of an editor, and the texts a comparison can show.
 - `code-studio/find.js` - Find bar on `find-model.js`, `find-marks.js` and `scroll-marks.js`.
 - `code-studio/lsp.js` - Language server sessions. `lsp-status.js` owns close codes and the
   status item, `lsp-actions.js` quick fixes, rename and references.

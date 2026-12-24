@@ -130,6 +130,8 @@ func TestCodeMirrorBundleExportsYAMLAndLint(t *testing.T) {
 		"Transaction", "EditorSelection", "Facet", "ifNotIn", "completionStatus", "snippet",
 		"MergeView", "unifiedMergeView", "getChunks", "goToNextChunk", "goToPreviousChunk", "getOriginalDoc",
 		"originalDocChangeEffect", "uncollapseUnchanged", "Chunk", "diff", "presentableDiff",
+		// Marks that come back with undo, and what a suggestion of the model has to know about lists and snippets.
+		"invertedEffects", "closeCompletion", "hasNextSnippetField", "hasPrevSnippetField",
 	} {
 		if !exported[want] {
 			t.Errorf("CodeMirror bundle does not export %q", want)

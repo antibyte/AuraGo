@@ -10,6 +10,7 @@
     function renderStatus(message) {
         const bar = shellPart('[data-statusbar]');
         if (!bar) return;
+        if (state.editorDrawing) state.editorDrawing.status = false; // Done with this; it must not take the message away.
         clearTimeout(state.statusNoteTimer);
         state.statusNote = message === undefined ? state.statusMessage || '' : message;
         if (message) state.statusNoteTimer = setTimeout(bind(() => { if (state.statusNote === message && state.statusMessage !== message) renderStatus(); }), STATUS_NOTE_MS);
@@ -23,6 +24,27 @@
             items.filter(item => item.side === side && !(repeated && item.id === 'message')).map(item => ({ key: item.id + (item.run ? '' : ':text'), item })), createStatusItem, updateStatusItem));
         setText(bar.lastChild, state.statusNote);
         if (state.findOpen) renderFindWidget(); // Read-only may have changed.
+    }
+
+    // The tabs, the notice over the editor and this bar after a key (tab: its text has changed) or a move of the caret. Keys
+    // come faster than the screen shows them, so all of it is drawn once in the next frame.
+    function drawEditorState(tab) {
+        const drawing = state.editorDrawing || (state.editorDrawing = { frame: 0, status: false, tabs: new Set() });
+        drawing.status = true;
+        if (tab) drawing.tabs.add(tab);
+        if (drawing.frame) return;
+        const instance = state;
+        drawing.frame = requestAnimationFrame(() => {
+            drawing.frame = 0;
+            if (!isLiveInstance(instance)) return;
+            runWithInstance(instance, () => {
+                const changed = Array.from(drawing.tabs);
+                drawing.tabs.clear();
+                if (changed.length) renderTabs();
+                changed.filter(item => state.openTabs.includes(item)).forEach(renderTabNotice);
+                if (drawing.status) renderStatus();
+            });
+        });
     }
 
     function createStatusItem({ item }) {

@@ -1342,7 +1342,7 @@
     // start page and the event bus. The parts of the bundle register here while it loads, so every table is complete
     // before the first window opens. A part that fails is reported once in the console and left out; it never takes the
     // window down with it.
-    const STUDIO_EVENTS = new Set(['file-open', 'file-save', 'file-change', 'editor-focus', 'selection', 'git-status', 'problems', 'workspace',
+    const STUDIO_EVENTS = new Set(['file-open', 'file-save', 'file-change', 'editor-mount', 'editor-marks', 'editor-focus', 'selection', 'git-status', 'problems', 'workspace',
         'layout', 'run-start', 'run-exit', 'tests', 'ports', 'debug-state', 'agent-turn', 'settings']);
     const STUDIO_DOCKS = ['left', 'right', 'bottom'];
     // These fields of an editor tab belong to the studio; the data of openEditorKind cannot replace them.
@@ -1559,6 +1559,22 @@
     }
 
     /* ---- Editor extensions: one Compartment per name and editor view ---- */
+
+    // Fields, effects and classes of an extension have to be the same objects in every editor: a tab that comes to the front
+    // gets a new view with its old state, and a field that is built again would start empty. parts(cm) builds them on the first
+    // call, parts() answers what is there, null before the first editor.
+    //   const lensParts = onceForEditor(cm => ({ effect: cm.StateEffect.define(), field: cm.StateField.define({ ... }) }));
+    function onceForEditor(build) {
+        let owner = null;
+        let parts = null;
+        return cm => {
+            if (cm && cm !== owner) {
+                parts = build(cm);
+                owner = cm;
+            }
+            return parts;
+        };
+    }
 
     // { order, create(tab, cm) => extension, enabled: () => bool }. A lower order takes precedence in CodeMirror.
     function registerEditorExtension(name, extension) {
@@ -3874,23 +3890,30 @@
         return Object.fromEntries(Object.entries(theme).filter(([, value]) => value));
     }
 
+    // What is what in the code: the role gives the colour (--cs-syn-<role>). For the editor and for code outside of one, see
+    // editor-static.js. A later line wins over an earlier one.
+    function studioSyntaxRoles(t) {
+        return [
+            { role: 'plain', tags: [t.name, t.content, t.variableName, t.propertyName] },
+            { role: 'punct', tags: [t.punctuation, t.operator, t.bracket, t.separator] },
+            { role: 'keyword', tags: [t.keyword, t.modifier, t.self, t.null, t.operatorKeyword, t.tagName, t.angleBracket] },
+            { role: 'function', tags: [t.function(t.variableName), t.function(t.propertyName), t.function(t.definition(t.variableName)),
+                t.function(t.definition(t.propertyName)), t.macroName, t.labelName, t.attributeName] },
+            { role: 'type', tags: [t.typeName, t.className, t.namespace, t.annotation, t.standard(t.typeName), t.special(t.variableName), t.definition(t.propertyName)] },
+            { role: 'string', tags: [t.string, t.special(t.string), t.docString, t.character, t.attributeValue, t.monospace] },
+            { role: 'number', tags: [t.literal, t.number, t.bool, t.atom, t.unit, t.color, t.escape, t.regexp, t.constant(t.variableName), t.standard(t.variableName)] },
+            { role: 'comment', tags: [t.comment, t.meta, t.documentMeta, t.processingInstruction, t.quote], style: { fontStyle: 'italic' } },
+            { role: 'keyword', tags: [t.heading], style: { fontWeight: '600' } }
+        ];
+    }
+
     // One highlight style for every scheme and colour theme: it names the variables, so a switch needs no new style. Use it
-    // as cm.syntaxHighlighting(studioHighlight(cm)) in an editor, or with cm.highlightTree for code outside of one.
+    // as cm.syntaxHighlighting(studioHighlight(cm)) in an editor.
     function studioHighlight(cm) {
         if (!studioHighlightStyles.has(cm)) {
             const t = cm.tags;
-            const role = (name, tags, more) => Object.assign({ tag: tags, color: `var(--cs-syn-${name})` }, more);
             studioHighlightStyles.set(cm, cm.HighlightStyle.define([
-                role('plain', [t.name, t.content, t.variableName, t.propertyName]),
-                role('punct', [t.punctuation, t.operator, t.bracket, t.separator]),
-                role('keyword', [t.keyword, t.modifier, t.self, t.null, t.operatorKeyword, t.tagName, t.angleBracket]),
-                role('function', [t.function(t.variableName), t.function(t.propertyName), t.function(t.definition(t.variableName)),
-                    t.function(t.definition(t.propertyName)), t.macroName, t.labelName, t.attributeName]),
-                role('type', [t.typeName, t.className, t.namespace, t.annotation, t.standard(t.typeName), t.special(t.variableName), t.definition(t.propertyName)]),
-                role('string', [t.string, t.special(t.string), t.docString, t.character, t.attributeValue, t.monospace]),
-                role('number', [t.literal, t.number, t.bool, t.atom, t.unit, t.color, t.escape, t.regexp, t.constant(t.variableName), t.standard(t.variableName)]),
-                role('comment', [t.comment, t.meta, t.documentMeta, t.processingInstruction, t.quote], { fontStyle: 'italic' }),
-                role('keyword', [t.heading], { fontWeight: '600' }),
+                ...studioSyntaxRoles(t).map(({ role, tags, style }) => ({ tag: tags, color: `var(--cs-syn-${role})`, ...style })),
                 { tag: t.strong, fontWeight: '600' },
                 { tag: t.emphasis, fontStyle: 'italic' },
                 { tag: t.strikethrough, textDecoration: 'line-through' },
@@ -7976,6 +7999,978 @@
     }
 
 ;
+/* ui/js/desktop/apps/code-studio/marks-model.js */
+// Where the lines of a text go when it is edited. Everything that belongs to a line (marks, signs, rows between the lines) is
+// kept with the number of its line, not with an offset: typing inside a line then changes nothing at all.
+//
+//   const steps = lineSteps(transaction.changes, oldDocument);
+//   const { marks, lost } = moveMarks(marks, steps);      the same array when nothing moved
+//
+// A mark is { line, toLine, ... }, both from one and both included. Every other field is kept. These rules hold:
+//   - It goes with the text of its line: Enter at the start of the line pushes it down, Enter at the end does not.
+//   - It goes away with its lines. Lines that are replaced by others keep their place counted from the first of them.
+//   - edited: true says that the text of its lines is not the one it was set for.
+(function (root, factory) {
+    const model = factory();
+    if (typeof module === 'object' && module.exports) module.exports = model;
+    else root.CodeStudioMarksModel = model;
+})(typeof self !== 'undefined' ? self : this, function () {
+    // What each change of a transaction does to the lines, from the first to the last change. changes and doc are a ChangeSet
+    // and the document before it.
+    function lineSteps(changes, doc) {
+        const steps = [];
+        changes.iterChanges((from, to, _newFrom, _newTo, inserted) => {
+            const head = doc.lineAt(from);
+            const tail = to <= head.to ? head : doc.lineAt(to);
+            const added = inserted.lines - 1;
+            steps.push({
+                first: head.number, last: tail.number, added,
+                // Nothing is left of the first line in front of the change, nothing of the last one behind it.
+                atStart: from === head.from, atEnd: to === tail.to,
+                // The last line keeps all of its text.
+                lastWhole: to === tail.from,
+                firstEmpty: head.length === 0,
+                adds: inserted.length > 0,
+                // The text of the line in front, or behind, is the same as before: the change begins or ends beside it, with a
+                // line break or with nothing.
+                sameFirst: from === head.to && inserted.line(1).length === 0 && (added > 0 || to === tail.to),
+                sameLast: to === tail.from && inserted.line(inserted.lines).length === 0 && (added > 0 || from === head.from)
+            });
+        }, false);
+        return steps;
+    }
+
+    function changesLines(step) {
+        return step.added > 0 || step.last > step.first;
+    }
+
+    // Where one line goes, null when it is gone.
+    function moveLine(step, line) {
+        const { first, last, added } = step;
+        if (line < first) return line;
+        if (line > last) return line + added - (last - first);
+        const bottom = first + added;
+        if (first === last) return step.atStart && !step.atEnd ? bottom : first;
+        if (line === last && keepsRest(step)) return bottom;
+        if (line === first && (!step.atStart || (step.firstEmpty && !step.lastWhole))) return first;
+        return step.adds && line <= lastNewLine(step) ? line : null;
+    }
+
+    // The last line that came with the change and does not hold the rest of the last old line.
+    function lastNewLine(step) {
+        return step.first + step.added - (keepsRest(step) ? 1 : 0);
+    }
+
+    // Something of the last old line is still there, behind the change.
+    function keepsRest(step) {
+        return step.lastWhole || !step.atEnd;
+    }
+
+    // The end of a mark over several lines. A line that is split at its end stays the last one.
+    function moveEnd(step, line) {
+        if (step.first === step.last && line === step.first) return step.sameFirst ? line : line + step.added;
+        return moveLine(step, line);
+    }
+
+    function moveRange(step, line, toLine) {
+        if (toLine < step.first) return [line, toLine];
+        if (line === toLine) {
+            const place = moveLine(step, line);
+            return place === null ? null : [place, place];
+        }
+        let from = moveLine(step, line);
+        let to = moveEnd(step, toLine);
+        if (from === null) from = step.first + step.added + (keepsRest(step) ? 0 : 1);
+        if (to === null) to = step.adds ? lastNewLine(step) : moveLine(step, step.first) === step.first && !step.atStart ? step.first : step.first - 1;
+        return from > to ? null : [from, to];
+    }
+
+    function sameText(step, line) {
+        return (line === step.first && step.sameFirst) || (line === step.last && step.sameLast);
+    }
+
+    function touches(step, line, toLine) {
+        if (toLine < step.first || line > step.last) return false;
+        if (line === toLine) return !sameText(step, line);
+        if (toLine === step.first) return !sameText(step, toLine);
+        return line === step.last ? !sameText(step, line) : true;
+    }
+
+    // The same array when no mark moved or changed. lost has the marks that are gone, as they were before. Marks are sorted by
+    // their first line: only those beside the changes are looked at one by one, so that a key costs the same with ten thousand.
+    function moveMarks(marks, steps) {
+        if (!marks.length || !steps.length) return { marks, lost: [] };
+        const { last } = steps[steps.length - 1];
+        const shift = steps.reduce((sum, step) => sum + step.added - (step.last - step.first), 0);
+        const start = firstReaching(marks, steps[0].first);
+        const end = firstFrom(marks, last + 1);
+        const lost = [];
+        const moved = marks.slice(0, start);
+        let changed = false;
+        let sorted = true;
+        for (let place = start; place < end; place += 1) {
+            const mark = marks[place];
+            let next = mark;
+            // Later changes do not move the lines of earlier ones, so the last one comes first.
+            for (let index = steps.length - 1; index >= 0 && next; index -= 1) {
+                const step = steps[index];
+                if (next.toLine < step.first) continue;
+                const edited = next.edited || touches(step, next.line, next.toLine);
+                const lines = changesLines(step) ? moveRange(step, next.line, next.toLine) : [next.line, next.toLine];
+                if (!lines) next = null;
+                else if (lines[0] !== next.line || lines[1] !== next.toLine || edited !== !!next.edited) next = Object.assign({}, next, { line: lines[0], toLine: lines[1], edited });
+            }
+            if (next !== mark) changed = true;
+            // A block that lost its first lines may begin behind a mark that came after it.
+            if (next && moved.length && next.line < moved[moved.length - 1].line) sorted = false;
+            if (next) moved.push(next);
+            else lost.push(mark);
+        }
+        if (!changed && (!shift || end === marks.length)) return { marks, lost };
+        for (let place = end; place < marks.length; place += 1) {
+            const mark = marks[place];
+            moved.push(shift ? Object.assign({}, mark, { line: mark.line + shift, toLine: mark.toLine + shift }) : mark);
+        }
+        return { marks: sorted ? moved : moved.sort((a, b) => a.line - b.line), lost };
+    }
+
+    // The marks that one of the changes touches: only they may not find back by themselves when it is taken back.
+    function marksBeside(marks, steps) {
+        if (!marks.length || !steps.length) return [];
+        return marks.slice(firstReaching(marks, steps[0].first), firstFrom(marks, steps[steps.length - 1].last + 1))
+            .filter(mark => steps.some(step => mark.toLine >= step.first && mark.line <= step.last));
+    }
+
+    // Marks as somebody hands them in: sorted, inside the text, at most limit of them.
+    function cleanMarks(marks, lines, limit) {
+        const clean = [];
+        for (const mark of marks || []) {
+            const line = Math.floor(Number(mark && mark.line));
+            if (!(line >= 1 && line <= lines)) continue;
+            const toLine = Math.min(lines, Math.max(line, Math.floor(Number(mark.toLine)) || line));
+            clean.push(Object.assign({}, mark, { line, toLine }));
+        }
+        clean.sort((a, b) => a.line - b.line);
+        return clean.length > limit ? clean.slice(0, limit) : clean;
+    }
+
+    const longest = new WeakMap();
+
+    // The place of the first mark that begins at this line or behind it.
+    function firstFrom(marks, line) {
+        let low = 0;
+        for (let high = marks.length; low < high;) {
+            const middle = (low + high) >> 1;
+            if (marks[middle].line < line) low = middle + 1;
+            else high = middle;
+        }
+        return low;
+    }
+
+    // No mark in front of this place reaches the line: it would have to be longer than the longest one.
+    function firstReaching(marks, line) {
+        if (!longest.has(marks)) longest.set(marks, marks.reduce((most, mark) => Math.max(most, mark.toLine - mark.line), 0));
+        return firstFrom(marks, line - longest.get(marks));
+    }
+
+    // The marks that cover a line.
+    function marksAt(marks, line) {
+        const found = [];
+        if (!marks || !marks.length) return found;
+        for (let place = firstReaching(marks, line); place < marks.length && marks[place].line <= line; place += 1) {
+            if (marks[place].toLine >= line) found.push(marks[place]);
+        }
+        return found;
+    }
+
+    return { lineSteps, moveMarks, marksBeside, cleanMarks, marksAt };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/editor-marks.js */
+    // Marks at the lines of a text: changes, search matches, problems, conflicts, breakpoints, findings of a review, failed
+    // tests. This file only keeps them at their lines; editor-gutter.js, the minimap and the scroll bar draw them.
+    //
+    //   setEditorMarks(tab, 'breakpoint', [{ line: 12, tone: 'danger', id: 'b7' }])   all marks of this source, [] for none
+    //   editorMarks(view.state).breakpoint            as they are now, sorted; the same array until one of them changes
+    //   MARKS.marksAt(marks, line)                    those that cover a line
+    //   on('editor-marks', ({ tab, source, marks, lost }) => ...)     an edit has moved, changed or deleted some of them
+    //   on('editor-mount', ({ tab }) => setEditorMarks(tab, ...))     a tab that never had an editor cannot keep marks
+    //
+    // A mark is { line, toLine, tone, ... }, from one, toLine included and the same as line when it is missing. More fields are
+    // welcome and stay. edited: true appears when the text of its lines is not the one it was set for. Undo brings back the
+    // marks that went with a deleted line: those with an id always, others unless their source was set again in between.
+    // All editors of a tab have the same marks. The text field that stands in for CodeMirror has none.
+
+    const MARKS = window.CodeStudioMarksModel;
+    const NO_MARKS = Object.freeze([]);
+
+    // What is too much for work that looks at a whole text. Ask isHugeText(doc) before change marks, lenses, guides and the
+    // like; a line longer than lineLength gets no guides, swatches and hints, and the minimap reads its first shownColumns.
+    const EDITOR_LIMITS = Object.freeze({ lines: 50000, length: 2 * 1024 * 1024, lineLength: 2000, shownColumns: 120, marks: 20000 });
+
+    function isHugeText(doc) {
+        return !!doc && (doc.lines > EDITOR_LIMITS.lines || doc.length > EDITOR_LIMITS.length);
+    }
+
+    let editorMarkCount = 0;
+
+    // The value of the field: marks and sets by source, sets numbers the calls of setEditorMarks(). lost has the marks that
+    // the last edit has taken away.
+    const editorMarkParts = onceForEditor(cm => {
+        const { StateEffect, StateField } = cm;
+        const set = StateEffect.define();
+        const all = StateEffect.define();
+        // Marks that come back stand at places in the text: other edits may have moved their lines since.
+        const back = StateEffect.define({
+            map: (value, changes) => ({ ...value, places: value.places.map(place => ({ ...place, from: changes.mapPos(place.from, 1), to: changes.mapPos(place.to, 1) })) })
+        });
+        const field = StateField.define({
+            create: () => ({ marks: {}, sets: {}, lost: {} }),
+            update(value, transaction) {
+                let next = transaction.docChanged ? moveEditorMarks(value, transaction) : value;
+                for (const effect of transaction.effects) {
+                    if (effect.is(set)) {
+                        const { source, marks, number } = effect.value;
+                        next = { marks: { ...next.marks, [source]: marks }, sets: { ...next.sets, [source]: number }, lost: next.lost };
+                    } else if (effect.is(back)) next = returnEditorMarks(next, effect.value, transaction.newDoc);
+                    else if (effect.is(all)) next = effect.value;
+                }
+                return next;
+            }
+        });
+        const undo = cm.invertedEffects.of(transaction => {
+            const value = transaction.docChanged && transaction.startState.field(field, false);
+            return value ? marksToReturn(value, transaction).map(entry => back.of(entry)) : [];
+        });
+        return { set, all, back, field, extensions: [field, undo] };
+    });
+
+    // For every state of an editor that shall have marks, also for one outside of the tabs such as a comparison.
+    function editorMarkExtensions(cm) {
+        return editorMarkParts(cm).extensions;
+    }
+
+    const movedEditorMarks = new WeakMap();
+
+    // The same value when the edit has left every mark alone. The history asks for the same transaction as the field.
+    function moveEditorMarks(value, transaction) {
+        if (movedEditorMarks.has(transaction)) return movedEditorMarks.get(transaction);
+        const sources = Object.keys(value.marks).filter(source => value.marks[source].length);
+        const steps = sources.length ? MARKS.lineSteps(transaction.changes, transaction.startState.doc) : [];
+        const marks = {};
+        const lost = {};
+        sources.forEach(source => {
+            const moved = MARKS.moveMarks(value.marks[source], steps);
+            if (moved.marks === value.marks[source]) return;
+            marks[source] = moved.marks;
+            if (moved.lost.length) lost[source] = moved.lost;
+        });
+        const next = Object.keys(marks).length ? { marks: { ...value.marks, ...marks }, sets: value.sets, lost } : value;
+        movedEditorMarks.set(transaction, next);
+        return next;
+    }
+
+    // The marks that do not get back to where they are now when only the text of the edit is taken back. That can also be one
+    // that the edit has left alone: a new line in front of an empty one is written behind its mark and taken away before it.
+    function marksToReturn(value, transaction) {
+        const sources = Object.keys(value.marks).filter(source => value.marks[source].length);
+        if (!sources.length) return [];
+        const { doc } = transaction.startState;
+        const steps = MARKS.lineSteps(transaction.changes, doc);
+        const next = moveEditorMarks(value, transaction);
+        let stepsBack = null;
+        return sources.map(source => {
+            const beside = MARKS.marksBeside(value.marks[source], steps);
+            if (!beside.length) return null;
+            stepsBack = stepsBack || MARKS.lineSteps(transaction.changes.invert(doc), transaction.newDoc);
+            const keys = new Set(beside.map(mark => mark.key));
+            const moved = next.marks[source].filter(mark => keys.has(mark.key));
+            const undone = new Map(MARKS.moveMarks(moved, stepsBack).marks.map(mark => [mark.key, mark]));
+            const left = new Set(moved.map(mark => mark.key));
+            const places = beside.filter(mark => {
+                const again = undone.get(mark.key);
+                return !again || again.line !== mark.line || again.toLine !== mark.toLine || !!again.edited !== !!mark.edited;
+            }).map(mark => ({ mark, lost: !left.has(mark.key), from: doc.line(mark.line).from, to: doc.line(mark.toLine).from }));
+            return places.length ? { source, number: value.sets[source], places } : null;
+        }).filter(Boolean);
+    }
+
+    function returnEditorMarks(value, { source, number, places }, doc) {
+        const waiting = new Map(places.map(place => [place.mark.key, place]));
+        const put = (mark, place) => {
+            const line = doc.lineAt(Math.min(place.from, doc.length)).number;
+            return { ...mark, line, toLine: Math.max(line, doc.lineAt(Math.min(place.to, doc.length)).number), edited: !!place.mark.edited };
+        };
+        const marks = (value.marks[source] || NO_MARKS).map(mark => {
+            const place = waiting.get(mark.key);
+            waiting.delete(mark.key);
+            return place ? put(mark, place) : mark;
+        });
+        waiting.forEach(place => {
+            if (place.lost && (place.mark.id !== undefined || value.sets[source] === number)) marks.push(put(place.mark, place));
+        });
+        marks.sort((a, b) => a.line - b.line);
+        return { ...value, marks: { ...value.marks, [source]: marks } };
+    }
+
+    function tabOfEditor(view) {
+        return state.openTabs.find(tab => editorViewsOf(tab).includes(view)) || null;
+    }
+
+    // target: a tab, or an editor, which stands for its tab. Returns false when there is no editor that could keep the marks.
+    // Not while an editor is updating, see updateEditorStates().
+    function setEditorMarks(target, source, marks) {
+        const parts = editorMarkParts();
+        if (!parts || !target) return false;
+        let found = false;
+        let clean = null;
+        const specOf = editorState => {
+            const value = editorState.field(parts.field, false);
+            if (!value) return null;
+            found = true;
+            clean = clean || keyedMarks(MARKS.cleanMarks(marks, editorState.doc.lines, EDITOR_LIMITS.marks));
+            return sameMarks(value.marks[source] || NO_MARKS, clean) ? null : { effects: parts.set.of({ source, marks: clean, number: editorMarkCount }) };
+        };
+        const tab = target.dispatch ? tabOfEditor(target) : target;
+        if (tab) updateEditorStates(tab, specOf);
+        else {
+            const spec = specOf(target.state);
+            if (spec) target.dispatch(spec);
+        }
+        return found;
+    }
+
+    // key tells the marks of one source apart while they move. Marks that came from editorMarks() keep theirs.
+    function keyedMarks(marks) {
+        const used = new Set();
+        marks.forEach(mark => {
+            mark.key = mark.id !== undefined ? 'id ' + mark.id : mark.key;
+            if (!mark.key || used.has(mark.key)) mark.key = editorMarkCount += 1;
+            used.add(mark.key);
+        });
+        editorMarkCount += 1;
+        return marks;
+    }
+
+    // Setting the same marks again changes nothing: whoever hears of a lost mark and stores the rest does not lose the undo.
+    function sameMarks(old, next) {
+        const fields = mark => Object.keys(mark).filter(name => name !== 'key' && mark[name] !== undefined && mark[name] !== false);
+        return old.length === next.length && old.every((mark, index) => {
+            const names = fields(mark);
+            return names.length === fields(next[index]).length && names.every(name => Object.is(mark[name], next[index][name]));
+        });
+    }
+
+    // By source, or the marks of one source. The object is the same until a mark changes.
+    function editorMarks(editorState, source) {
+        const parts = editorMarkParts();
+        const value = parts && editorState ? editorState.field(parts.field, false) : null;
+        if (source) return value && value.marks[source] || NO_MARKS;
+        return value ? value.marks : {};
+    }
+
+    // A second editor beside the first begins with the marks of the first.
+    function shareEditorMarks(tab) {
+        const parts = editorMarkParts();
+        const [first, second] = editorViewsOf(tab);
+        if (!parts || !second) return;
+        const value = first.state.field(parts.field, false);
+        if (value && value.marks !== editorMarks(second.state)) second.dispatch({ effects: parts.all.of(value) });
+    }
+
+    // For the change that a second editor copies: it has no history of its own, what undo brings back comes with it.
+    function linkedMarkEffects(transaction) {
+        const parts = editorMarkParts();
+        return parts ? transaction.effects.filter(effect => effect.is(parts.back) || effect.is(parts.set)) : [];
+    }
+
+    // The event 'editor-marks' for one transaction of the first editor of a tab, or of a tab in the background.
+    function tellMovedMarks(tab, transaction) {
+        const parts = editorMarkParts();
+        if (!parts || !transaction.docChanged) return;
+        const before = transaction.startState.field(parts.field, false);
+        const after = transaction.state.field(parts.field, false);
+        if (!before || !after || before.marks === after.marks) return;
+        Object.keys(after.marks).filter(source => after.marks[source] !== before.marks[source]).forEach(source => {
+            emit('editor-marks', { tab, source, marks: after.marks[source], lost: after.lost[source] || NO_MARKS });
+        });
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/tab-doc.js */
+    // The text of a file tab, whether an editor shows it or not. Call these inside the window of the tab (runWithInstance).
+    //
+    //   tabDoc(tab)                                               the document (Text of CodeMirror), null without one
+    //   applyTabChanges(tab, changes, 'input.ai')                 one step of undo; false when nothing changed
+    //   applyTabChanges(tab, textChanges(tab, next), 'input.sync')   takes over another text, the caret and the marks stay
+    //   undoTab(tab), redoTab(tab)                                also for a tab in the background
+    //   updateEditorStates(tab, editorState => spec or null)      effects for every editor of the tab, shown or resting
+    //
+    // changes are those of CodeMirror: { from, to, insert }, an array of them, or a ChangeSet. Nothing here asks whether the
+    // desktop is read-only: whoever changes a text in the name of the user asks canWrite() first. The tab counts as modified
+    // afterwards; who knows that the text is the one on disk sets tab.saved = tab.text and calls updateTabModified(tab).
+
+    function tabDoc(tab) {
+        const cm = state.cmModule;
+        if (!isSourceTab(tab) || tab.problem || !cm) return null;
+        if (tab.view && tab.view.state && tab.view.state.doc) return tab.view.state.doc;
+        if (typeof tab.text !== 'string') return tab.text;
+        const doc = cm.Text.of(tab.text.split('\n'));
+        // The text field reads strings. Everybody else can share the document from now on.
+        if (state.editorType === 'codemirror') shareTabDocument(tab, doc);
+        return doc;
+    }
+
+    // annotations go along, for a bridge that has to know its own changes again. joined: true leaves it to CodeMirror which
+    // changes are one step of undo, as while typing.
+    function applyTabChanges(tab, changes, userEvent = 'input', { annotations = [], joined = false } = {}) {
+        if (!isSourceTab(tab) || tab.problem || !changes) return false;
+        const cm = state.cmModule;
+        if (!cm || state.editorType !== 'codemirror' || (tab.view && tab.view.textarea)) return changePlainTab(tab, changes);
+        const spec = { changes, userEvent, annotations: joined ? annotations : [cm.isolateHistory.of('full'), ...annotations] };
+        const transaction = (tab.view ? tab.view.state : restingState(cm, tab)).update(spec);
+        if (!transaction.docChanged) return false;
+        dispatchTab(tab, transaction);
+        return true;
+    }
+
+    function undoTab(tab) {
+        return runTabHistory(tab, 'undo');
+    }
+
+    function redoTab(tab) {
+        return runTabHistory(tab, 'redo');
+    }
+
+    // Two editors of one file share the history of the first.
+    function runTabHistory(tab, name) {
+        const cm = state.cmModule;
+        if (!isSourceTab(tab) || !cm || !canWrite()) return false;
+        if (tab.view) return !!tab.view.state && cm[name](tab.view);
+        const rest = tab.editorSnapshot && tab.editorSnapshot.state;
+        if (!rest || !DOC.sameText(rest.doc, tab.text)) return false;
+        return cm[name]({ state: rest, dispatch: transaction => dispatchTab(tab, transaction) });
+    }
+
+    // Behind the scenes a tab keeps the state of its editor. A tab that never had an editor gets one with a history, which its
+    // editor takes over later.
+    function restingState(cm, tab) {
+        const rest = tab.editorSnapshot && tab.editorSnapshot.state;
+        if (rest && rest.doc && DOC.sameText(rest.doc, tab.text)) return rest;
+        const fresh = newEditorState(cm, tab, 0);
+        shareTabDocument(tab, fresh.doc);
+        return fresh;
+    }
+
+    function dispatchTab(tab, transaction) {
+        if (tab.view) {
+            tab.view.dispatch(transaction);
+            return;
+        }
+        tab.editorSnapshot = Object.assign({ selection: null, top: 0, left: 0 }, tab.editorSnapshot, { state: transaction.state });
+        if (!transaction.docChanged) return;
+        noteTabChange(tab, transaction.changes, transaction.newDoc);
+        tellMovedMarks(tab, transaction);
+    }
+
+    // The text field has no transactions: the whole text is written, and undo of the browser starts over.
+    function changePlainTab(tab, changes) {
+        const before = editorValue(tab);
+        const list = (Array.isArray(changes) ? changes : [changes]).filter(change => change && Number.isFinite(change.from))
+            .sort((a, b) => b.from - a.from);
+        const after = list.reduce((text, { from, to = from, insert = '' }) => text.slice(0, from) + insert + text.slice(to), before);
+        if (after === before) return false;
+        if (tab.view && tab.view.textarea) tab.view.setValue(after);
+        else {
+            tab.editorSnapshot = tab.secondaryEditorSnapshot = null;
+            updateTabContent(tab, after);
+            scheduleAutoSave(tab);
+            drawEditorState(tab);
+        }
+        return true;
+    }
+
+    // The changes that turn the text of the tab into another one ("\n" between the lines): line by line, and inside of a line
+    // only the part that differs.
+    function textChanges(tab, text) {
+        const cm = state.cmModule;
+        const before = tabDoc(tab);
+        if (!before) return editorValue(tab) === text ? [] : [differingPart(editorValue(tab), text)];
+        const after = cm.Text.of(String(text).split('\n'));
+        const changes = [];
+        for (const chunk of cm.Chunk.build(before, after, { scanLimit: 500, timeout: 200 })) {
+            // A part at the end of the text has no line break behind it: the one in front of it belongs to it then.
+            const atEnd = chunk.toA > before.length || chunk.toB > after.length;
+            const from = atEnd ? Math.max(0, chunk.fromA - 1) : chunk.fromA;
+            const newFrom = atEnd ? Math.max(0, chunk.fromB - 1) : chunk.fromB;
+            const old = before.sliceString(from, Math.min(chunk.toA, before.length)).split('\n');
+            const next = after.sliceString(newFrom, Math.min(chunk.toB, after.length)).split('\n');
+            if (old.length !== next.length) {
+                changes.push({ from, to: Math.min(chunk.toA, before.length), insert: next.join('\n') });
+                continue;
+            }
+            let at = from;
+            old.forEach((line, index) => {
+                const part = differingPart(line, next[index]);
+                if (line !== next[index]) changes.push({ from: at + part.from, to: at + part.to, insert: part.insert });
+                at += line.length + 1;
+            });
+        }
+        return changes;
+    }
+
+    function differingPart(before, after) {
+        let from = 0;
+        const least = Math.min(before.length, after.length);
+        while (from < least && before.charCodeAt(from) === after.charCodeAt(from)) from += 1;
+        let tail = 0;
+        while (tail < least - from && before.charCodeAt(before.length - 1 - tail) === after.charCodeAt(after.length - 1 - tail)) tail += 1;
+        return { from, to: before.length - tail, insert: after.slice(from, after.length - tail) };
+    }
+
+    // Returns how many states were reached. A spec holds effects only; a text is changed with applyTabChanges(). Not while an
+    // editor of the tab is updating (in update() of an extension): CodeMirror does not allow that.
+    function updateEditorStates(tab, specOf) {
+        let reached = 0;
+        const views = editorViewsOf(tab);
+        views.forEach(view => {
+            const spec = specOf(view.state);
+            if (!spec) return;
+            view.dispatch(spec);
+            reached += 1;
+        });
+        if (!views.length) ['editorSnapshot', 'secondaryEditorSnapshot'].forEach(name => {
+            const rest = tab && tab[name];
+            const spec = rest && rest.state && rest.state.doc ? specOf(rest.state) : null;
+            if (!spec) return;
+            tab[name] = Object.assign({}, rest, { state: rest.state.update(spec).state });
+            reached += 1;
+        });
+        return reached;
+    }
+
+    // The editors of a tab that are CodeMirror, the one with the history first.
+    function editorViewsOf(tab) {
+        return tab ? [tab.view, tab.secondaryView].filter(view => view && view.state && view.state.doc) : [];
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/editor-static.js */
+    // Coloured code without an editor: minimap, sticky lines, the old lines of a change.
+    //
+    //   highlightLines(cm, view.state, from, to)      [{ from, to, role }] of an editor, as far as its text is parsed already
+    //   highlightText(cm, text, 'go')                 the same for a text that is in no editor; [] for an unknown language
+    //   renderStaticLine(text, spans, start)          <div class="cs-code-line">, start is where the line begins in the spans
+    //
+    // Roles are keyword, function, type, string, number, comment, punct and plain: class cs-syn-<role>, colour --cs-syn-<role>.
+    // What lies between two spans is plain. For a canvas resolveColor('--cs-syn-keyword') gives the colour of the theme.
+
+    const STATIC_TEXT_LIMIT = 200000; // more is shown without colours, it would hold up the page
+
+    const syntaxRoleTagger = onceForEditor(cm => cm.tagHighlighter(studioSyntaxRoles(cm.tags).map(({ role, tags }) => ({ tag: tags, class: role }))));
+
+    function syntaxSpans(cm, tree, from, to) {
+        const spans = [];
+        cm.highlightTree(tree, syntaxRoleTagger(cm), (start, end, roles) => {
+            const role = roles.split(' ').pop();
+            const last = spans[spans.length - 1];
+            if (last && last.to === start && last.role === role) last.to = end;
+            else spans.push({ from: start, to: end, role });
+        }, from, to);
+        return spans;
+    }
+
+    function highlightLines(cm, editorState, from = 0, to = editorState.doc.length) {
+        return syntaxSpans(cm, cm.syntaxTree(editorState), from, to);
+    }
+
+    function highlightText(cm, text, language) {
+        const support = text.length <= STATIC_TEXT_LIMIT ? languageExtension(cm, language)[0] : null;
+        if (!support) return [];
+        return syntaxSpans(cm, (support.language || support).parser.parse(text), 0, text.length);
+    }
+
+    function renderStaticLine(text, spans = [], start = 0) {
+        const line = document.createElement('div');
+        line.className = 'cs-code-line';
+        let at = 0;
+        for (const span of spans) {
+            const from = Math.max(at, span.from - start);
+            const to = Math.min(text.length, span.to - start);
+            if (to <= from) continue;
+            if (from > at) line.append(text.slice(at, from));
+            const part = document.createElement('span');
+            part.className = 'cs-syn-' + span.role;
+            part.textContent = text.slice(from, to);
+            line.append(part);
+            at = to;
+        }
+        line.append(text.slice(at) || (at ? '' : '\u200b'));
+        return line;
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/editor-gutter.js */
+    // Signs beside the line numbers. They are drawn from the marks of a source, see editor-marks.js. Both lanes are always
+    // there, so the text does not move when the first sign appears:
+    //
+    //   signs   left of the number, together with the dots of the problems: breakpoints, tests, findings of a review
+    //   bar     right of the number, in front of the folding signs: changes
+    //
+    //   registerGutterSign('breakpoint', { lane: 'signs', order: 10,          a line shows the sign with the lowest order
+    //       sign: (mark, tab) => ({ tone, icon, title, kind }) or null,       without it a dot (or bar) in the tone of the mark
+    //       press({ tab, view, line, mark, event }) { ... },                  a click; mark is null on a line without a sign
+    //       menu({ tab, view, line, mark, event }) { ... },                   the right button
+    //       offer: tab => 'Set a breakpoint' });                              for empty lines: title of the pale sign at the pointer
+    //
+    // Everything a sign shows is in its mark: setEditorMarks() with a changed mark draws it again. Looks are in
+    // code-studio-marks.css: .cs-gutter-sign[data-sign="breakpoint"][data-kind="log"], data-edited, data-edge="first last".
+
+    const gutterSignTable = new Map();
+
+    function registerGutterSign(source, definition) {
+        return registerExtensionPoint(gutterSignTable, 'gutter sign', source, { lane: 'signs', order: 100, ...definition, source }, []);
+    }
+
+    const gutterSignClass = onceForEditor(cm => class CodeStudioSign extends cm.GutterMarker {
+        constructor(shown) {
+            super();
+            this.shown = shown;
+            this.elementClass = 'has-sign';
+            this.look = JSON.stringify(shown);
+        }
+
+        eq(other) {
+            return other.look === this.look;
+        }
+
+        toDOM() {
+            const { source, tone, icon, title, kind, edited, edge } = this.shown;
+            const element = document.createElement('span');
+            element.className = 'cs-gutter-sign';
+            Object.assign(element.dataset, { sign: source, edge });
+            if (tone) element.dataset.csTone = tone;
+            if (kind) element.dataset.kind = kind;
+            if (edited) element.dataset.edited = '';
+            if (title) element.title = title;
+            if (icon) element.innerHTML = csIcon(icon, 14);
+            return element;
+        }
+    });
+
+    // One lane for one editor, also for one that is no tab: tab is what the functions of a sign get then.
+    function gutterLane(cm, tab, lane) {
+        const entries = byExtensionOrder(gutterSignTable).filter(entry => entry.lane === lane);
+        if (!entries.length && lane !== 'signs') return [];
+        const Sign = gutterSignClass(cm);
+        const ask = (entry, name, ...args) => callExtension(`${name}() of gutter sign "${entry.source}"`, entry[name], null, ...args);
+        const signAt = bind((editorState, line) => {
+            for (const entry of entries) {
+                for (const mark of MARKS.marksAt(editorMarks(editorState, entry.source), line)) {
+                    const look = entry.sign ? ask(entry, 'sign', mark, tab) : {};
+                    if (look) return { entry, mark, look };
+                }
+            }
+            return null;
+        });
+        const lineOf = (view, block) => view.state.doc.lineAt(block.from).number;
+        const offering = () => entries.find(entry => ask(entry, 'offer', tab));
+        // The sign of the line answers, without a function of its own the one that offers something on every line.
+        const answer = name => bind((view, block, event) => {
+            const line = lineOf(view, block);
+            const found = signAt(view.state, line);
+            const own = found && found.entry[name] ? found.entry : null;
+            const entry = own || offering();
+            if (!entry || !entry[name]) return false;
+            event.preventDefault();
+            event.stopPropagation();
+            ask(entry, name, { tab, view, line, mark: own ? found.mark : null, event });
+            return true;
+        });
+        const elementAt = event => event.target.closest('.cm-gutterElement');
+        const withdraw = element => {
+            delete element.dataset.offer;
+            element.removeAttribute('title');
+        };
+        return cm.gutter({
+            class: `cs-gutter-lane cs-gutter-${lane}`,
+            renderEmptyElements: entries.some(entry => entry.offer),
+            lineMarker(view, block) {
+                const line = lineOf(view, block);
+                const found = signAt(view.state, line);
+                if (!found) return null;
+                const { entry, mark, look } = found;
+                const edge = [line === mark.line ? 'first' : '', line === mark.toLine ? 'last' : ''].filter(Boolean).join(' ');
+                return new Sign({ source: entry.source, tone: look.tone || mark.tone, icon: look.icon, title: look.title, kind: look.kind, edited: !!mark.edited, edge });
+            },
+            lineMarkerChange: update => entries.some(({ source }) => editorMarks(update.startState, source) !== editorMarks(update.state, source)),
+            domEventHandlers: {
+                mousedown(view, _block, event) {
+                    event.preventDefault(); // The editor keeps the focus.
+                    return true;
+                },
+                click: answer('press'),
+                contextmenu: answer('menu'),
+                mouseover: bind((_view, _block, event) => {
+                    const element = elementAt(event);
+                    if (!element || element.classList.contains('has-sign') || element.dataset.offer) return false;
+                    const entry = offering();
+                    if (!entry) return false;
+                    element.dataset.offer = entry.source;
+                    element.title = ask(entry, 'offer', tab);
+                    return false;
+                }),
+                mouseout(_view, _block, event) {
+                    const element = elementAt(event);
+                    if (element && element.dataset.offer && !element.contains(event.relatedTarget)) withdraw(element);
+                    return false;
+                }
+            }
+        });
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/lens-model.js */
+// The rows between the lines, without a browser: what the providers answer becomes one row per line, in the order of the
+// providers. A row without items only keeps its place, so that the code does not jump when its text is known later.
+(function (root, factory) {
+    const model = factory();
+    if (typeof module === 'object' && module.exports) module.exports = model;
+    else root.CodeStudioLensModel = model;
+})(typeof self !== 'undefined' ? self : this, function () {
+    const MOST_ROWS = 2000;
+
+    // answers: [{ id, rows: [{ line, items: [{ text, title, tone, icon, run }] }] }], first provider first.
+    function mergeLenses(answers, lines) {
+        const byLine = new Map();
+        for (const { id, rows } of answers) {
+            for (const row of Array.isArray(rows) ? rows : []) {
+                const line = Math.floor(Number(row && row.line));
+                if (!(line >= 1 && line <= lines)) continue;
+                if (!byLine.has(line)) byLine.set(line, { line, toLine: line, items: [] });
+                for (const item of Array.isArray(row.items) ? row.items : []) {
+                    if (item && item.text) byLine.get(line).items.push({ ...item, text: String(item.text), provider: id });
+                }
+            }
+        }
+        return Array.from(byLine.values()).sort((a, b) => a.line - b.line).slice(0, MOST_ROWS);
+    }
+
+    // What a row looks like. Two rows with the same face need no new drawing, whatever their functions are.
+    function lensFace(items, indent) {
+        return JSON.stringify([indent, items.map(({ text, title, tone, icon, run }) => [text, title || '', tone || '', icon || '', typeof run === 'function'])]);
+    }
+
+    // The columns in front of the first letter: the row begins above it.
+    function indentColumns(text, tabSize) {
+        let columns = 0;
+        for (const sign of text) {
+            if (sign === '\t') columns += tabSize - columns % tabSize;
+            else if (sign === ' ') columns += 1;
+            else return columns;
+        }
+        return 0;
+    }
+
+    return { mergeLenses, lensFace, indentColumns };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/editor-lens.js */
+    // One quiet row above a line: "4 references", "Run test". Whoever has something to say there registers a provider:
+    //
+    //   registerLensProvider('test', { order: 20, provide(tab, symbols) { return [{ line: 12, items: [
+    //       { text: 'Run test', icon: 'play', tone: 'success', title: 'TestPutGet', run: ({ tab, view, line }) => ... }] }]; } });
+    //   refreshLenses(tab)         asks all providers again, when an answer of a server has arrived. Without a tab: all tabs.
+    //
+    // provide() answers at once. What is not known yet is a row with items: [], which keeps the place. symbols is tab.symbols of
+    // the language server, without it the list of the outline: { name, kind, line, column, level, ... }. All providers are
+    // asked when an editor opens and when nobody has typed for LENS_PAUSE_MS; in between the rows move with their lines. A
+    // huge text has none.
+
+    const LENS_MODEL = window.CodeStudioLensModel;
+    const LENS_PAUSE_MS = 300;
+    const LENS_HEIGHT = 18; // as in code-studio-marks.css
+    const lensProviderTable = new Map();
+
+    const lensParts = onceForEditor(cm => {
+        const { Decoration, StateEffect, StateField, WidgetType } = cm;
+        const set = StateEffect.define();
+        const open = cm.Facet.define(); // (view, line, index) => runs an item inside the window of its tab
+        class LensRow extends WidgetType {
+            constructor(items, indent) {
+                super();
+                this.items = items;
+                this.indent = indent;
+                this.face = LENS_MODEL.lensFace(items, indent);
+            }
+
+            eq(other) {
+                return other.face === this.face;
+            }
+
+            get estimatedHeight() {
+                return LENS_HEIGHT;
+            }
+
+            toDOM(view) {
+                const row = document.createElement('div');
+                row.className = 'cs-lens';
+                row.addEventListener('mousedown', event => event.preventDefault()); // The caret stays where it is.
+                row.addEventListener('click', event => {
+                    const item = event.target.closest('[data-lens-item]');
+                    const [run] = view.state.facet(open);
+                    if (item && run) run(view, view.state.doc.lineAt(view.posAtDOM(row)).number, Number(item.dataset.lensItem));
+                });
+                return this.fill(row);
+            }
+
+            updateDOM(row) {
+                this.fill(row);
+                return true;
+            }
+
+            fill(row) {
+                row.style.setProperty('--cs-lens-indent', this.indent + 'ch');
+                row.replaceChildren(...this.items.map((item, index) => {
+                    const runs = typeof item.run === 'function';
+                    const element = document.createElement(runs ? 'button' : 'span');
+                    element.className = 'cs-lens-item';
+                    if (runs) Object.assign(element, { type: 'button', tabIndex: -1 }).dataset.lensItem = index;
+                    if (item.tone) element.dataset.csTone = item.tone;
+                    if (item.title) element.title = item.title;
+                    if (item.icon) element.innerHTML = csIcon(item.icon, 12);
+                    element.append(item.text);
+                    return element;
+                }));
+                return row;
+            }
+
+            ignoreEvent() {
+                return true;
+            }
+        }
+        const draw = (rows, doc, tabSize) => rows.map(row => {
+            const line = doc.line(row.line);
+            return Decoration.widget({ widget: new LensRow(row.items, LENS_MODEL.indentColumns(line.text, tabSize)), block: true, side: -1 }).range(line.from);
+        });
+        // The rows move with the text, only those at the lines of the change are drawn again.
+        const move = ({ rows, drawn }, transaction) => {
+            const { newDoc, startState } = transaction;
+            const steps = MARKS.lineSteps(transaction.changes, startState.doc);
+            const next = MARKS.moveMarks(rows, steps).marks;
+            const moved = drawn.map(transaction.changes);
+            if (!steps.some(step => step.added || step.last > step.first)) return { rows: next, drawn: moved };
+            const first = steps[0].first;
+            const last = steps.reduce((line, step) => line + step.added - (step.last - step.first), steps[steps.length - 1].last);
+            const add = draw(next.filter(row => row.line >= first && row.line <= last), newDoc, startState.tabSize);
+            return { rows: next, drawn: moved.update({ filterFrom: newDoc.line(first).from, filterTo: newDoc.line(last).to, filter: () => false, add }) };
+        };
+        const field = StateField.define({
+            create: () => ({ rows: [], drawn: Decoration.none }),
+            update(value, transaction) {
+                for (const effect of transaction.effects) {
+                    if (effect.is(set)) return { rows: effect.value, drawn: Decoration.set(draw(effect.value, transaction.newDoc, transaction.startState.tabSize)) };
+                }
+                return transaction.docChanged && value.rows.length ? move(value, transaction) : value;
+            },
+            provide: own => cm.EditorView.decorations.from(own, value => value.drawn)
+        });
+        return { set, open, field };
+    });
+
+    registerEditorExtension('lens', { create: (tab, cm) => [lensParts(cm).field, lensParts(cm).open.of(bind((view, line, index) => runLens(tab, view, line, index)))] });
+
+    function registerLensProvider(id, provider) {
+        return registerExtensionPoint(lensProviderTable, 'lens provider', id, { order: 100, ...provider, id }, ['provide']);
+    }
+
+    function refreshLenses(tab) {
+        const parts = lensParts();
+        if (!parts) return;
+        (tab ? [tab] : state.openTabs).forEach(item => {
+            const [first] = editorViewsOf(item);
+            if (!first) return;
+            clearTimeout(item.lensTimer);
+            const { doc } = first.state;
+            const providers = isHugeText(doc) ? [] : byExtensionOrder(lensProviderTable);
+            const symbols = !providers.length ? [] : Array.isArray(item.symbols) ? item.symbols : symbolsOfTab(item);
+            const rows = LENS_MODEL.mergeLenses(providers.map(({ id, provide }) => ({ id, rows: callExtension(`provide() of lens provider "${id}"`, provide, [], item, symbols) })), doc.lines);
+            updateEditorStates(item, editorState => {
+                const value = editorState.field(parts.field, false);
+                return value && (rows.length || value.rows.length) ? { effects: parts.set.of(rows) } : null;
+            });
+        });
+    }
+
+    // A failure is shown to the user, like one of a command.
+    async function runLens(tab, view, line, index) {
+        const instance = state;
+        const { rows } = view.state.field(lensParts().field);
+        const row = rows.find(entry => entry.line === line && entry.items[index]);
+        if (!row || typeof row.items[index].run !== 'function') return;
+        try {
+            await row.items[index].run({ tab, view, line });
+        } catch (err) {
+            if (!(err && err.name === 'AbortError') && isLiveInstance(instance)) runWithInstance(instance, () => showOperationError(err));
+        }
+    }
+
+    on('editor-mount', ({ tab }) => refreshLenses(tab));
+    on('file-change', ({ tab }) => {
+        clearTimeout(tab.lensTimer);
+        if (lensProviderTable.size && editorViewsOf(tab).length) tab.lensTimer = setTimeout(bind(() => refreshLenses(tab)), LENS_PAUSE_MS);
+    });
+
+;
+/* ui/js/desktop/apps/code-studio/doc-sources.js */
+    // Texts to compare, whatever they come from: the file as it is now, a version in Git or in the local history, a text.
+    //
+    //   registerDocSource('git', async (source, { signal }) => ({ text, label, missing, binary, truncated, readOnly }))
+    //   await loadDocSource({ type: 'git', ref: 'HEAD', path }, { signal })
+    //
+    // The answer always has all fields; text has "\n" between its lines. missing: there is no such version, as for a new file.
+    // readOnly is true unless the source says otherwise. A source that fails rejects, and whoever asked shows the reason.
+    // Behind an await a source is outside of its window: what it needs of state, canWrite() and the like it asks before.
+    // 'file' and 'text' are here; the answer for 'file' has its tab when the file is open: that text is the one to change.
+
+    const docSourceTable = new Map();
+
+    function registerDocSource(type, load) {
+        return registerExtensionPoint(docSourceTable, 'document source', type, { load }, ['load']);
+    }
+
+    async function loadDocSource(source, { signal } = {}) {
+        const type = source && source.type;
+        const entry = docSourceTable.get(type);
+        if (!entry) throw new Error(`There is no document source "${type}"`);
+        const answer = await runAsyncStep(state, () => entry.load(source, { signal })) || {};
+        if (signal) signal.throwIfAborted();
+        return {
+            label: '', binary: false, truncated: false, readOnly: true, ...answer,
+            text: DOC.plainText(answer.text).text, missing: !!answer.missing
+        };
+    }
+
+    registerDocSource('text', async ({ text, label }) => ({ text, label }));
+
+    registerDocSource('file', async ({ path }) => {
+        const label = tr('codeStudio.fileNow', 'File now');
+        const target = state;
+        const readOnly = !canWrite();
+        const tab = target.openTabs.find(item => isSourceTab(item) && item.path === path && !item.problem);
+        // Places in a text with mixed line ends are others than in the one that is compared.
+        if (tab) return tab.mixed ? { text: editorValue(tab), label } : { text: editorValue(tab), label, readOnly, tab };
+        const read = await readTabFile(target, path);
+        if (!read || read.gone) return { label, missing: true };
+        if (!read.problem) return { text: read.file.content, label, readOnly };
+        if (read.problem.kind === 'binary') return { label, binary: true };
+        if (read.problem.kind === 'too-large') return { label, truncated: true };
+        throw new Error(runWithInstance(target, () => readProblemLine({ path }, read.problem)));
+    });
+
+;
 /* ui/js/desktop/apps/code-studio/editor.js */
     // The editors in the middle: which tab is mounted where, the CodeMirror views with their extensions, and the text field
     // that takes their place when CodeMirror cannot be loaded. The text of a tab and its file are in document-files.js.
@@ -8033,6 +9028,14 @@
         tab.view = createEditorView(host, tab, null);
         tab.views = [tab.view];
         renderTabNotice(tab);
+        editorsMounted(tab);
+    }
+
+    // The editors of a tab are ready: whoever shows something in them (marks, rows between the lines) can bring it up to date.
+    function editorsMounted(tab) {
+        if (!editorViewsOf(tab).length) return;
+        shareEditorMarks(tab);
+        emit('editor-mount', { tab });
     }
 
     function editorKindHost(host) {
@@ -8116,7 +9119,7 @@
         link.syncing = true;
         try {
             update.transactions.forEach(transaction => {
-                if (transaction.docChanged) other.dispatch({ changes: transaction.changes });
+                if (transaction.docChanged) other.dispatch({ changes: transaction.changes, effects: linkedMarkEffects(transaction) });
             });
         } finally {
             link.syncing = false;
@@ -8187,7 +9190,9 @@
             cm.EditorState.phrases && cm.EditorState.phrases.of(editorPhrases()),
             cm.EditorView.contentAttributes && cm.EditorView.contentAttributes.of(() => ({ 'aria-label': baseName(tab.path) })),
             cm.lintGutter && cm.lintGutter(),
+            gutterLane(cm, tab, 'signs'),
             cm.lineNumbers && cm.lineNumbers(),
+            gutterLane(cm, tab, 'bar'),
             cm.codeFolding && cm.codeFolding(),
             cm.foldGutter && cm.foldGutter({ markerDOM: foldMarker }),
             cm.foldService && cm.syntaxTree && cm.foldService.of((editorState, from, to) => foldGoBody(cm, editorState, from, to)),
@@ -8244,37 +9249,21 @@
             link ? cm.EditorView.updateListener.of(bind(update => syncLinkedView(link, update))) : null,
             cm.EditorView.updateListener.of(bind(update => {
                 if (update.selectionSet) emit('selection', { tab, view: update.view });
-                if (update.selectionSet && !update.docChanged) {
-                    renderStatus();
-                    return;
+                if (!update.docChanged) {
+                    if (update.selectionSet) drawEditorState();
+                } else if (!index) { // The second view of a file only follows.
+                    noteTabChange(tab, update.changes, update.state.doc);
+                    update.transactions.forEach(transaction => tellMovedMarks(tab, transaction));
                 }
-                if (!update.docChanged) return;
-                if (index) return; // The first view of the file has told it already.
-                mapTabLocations(tab, update.changes);
-                noteTabText(tab, update.state.doc);
-                scheduleAutoSave(tab);
-                renderTabs();
-                renderTabNotice(tab);
-                renderStatus();
             }))
         ].filter(Boolean);
-        const compartmentKey = index ? 'secondaryEditorConfig' : 'editorConfig';
-        const compartment = tab[compartmentKey] || (tab[compartmentKey] = new cm.Compartment());
         const kept = snapshot && snapshot.state && DOC.sameText(snapshot.state.doc, tab.text) ? snapshot.state : null;
-        const editorState = kept || cm.EditorState.create({
-            doc: tab.content, extensions: [index ? [] : cm.history(), compartment.of(tab.mixed ? cm.EditorState.lineSeparator.of('\n') : [])]
-        });
+        const editorState = kept || newEditorState(cm, tab, index);
         const view = new cm.EditorView({
-            state: editorState.update({ effects: compartment.reconfigure(extensions) }).state,
+            state: editorState.update({ effects: editorConfigOf(cm, tab, index).reconfigure(extensions) }).state,
             parent: container
         });
-        if (!index) {
-            // Two documents that share their parts are compared at once, also in a long file.
-            const same = !tab.modified;
-            tab.text = view.state.doc;
-            if (same) tab.saved = tab.text;
-            else if (typeof tab.saved === 'string') tab.saved = view.state.toText(tab.saved);
-        }
+        if (!index) shareTabDocument(tab, view.state.doc);
         view.csSettings = settingsCompartment;
         view.csIndent = indent;
         view.csScheme = scheme;
@@ -8286,6 +9275,35 @@
         view.csLight = light;
         watchEditorScheme();
         return view;
+    }
+
+    // The state of an editor outlives its view, see destroyTabView(). It starts with a history, the marks and the place for
+    // all other extensions, which come with the view; tab-doc.js also makes one for a tab without a view.
+    function newEditorState(cm, tab, index) {
+        const configuration = editorConfigOf(cm, tab, index).of(tab.mixed ? cm.EditorState.lineSeparator.of('\n') : []);
+        return cm.EditorState.create({ doc: tab.text, extensions: [index ? [] : cm.history(), editorMarkExtensions(cm), configuration] });
+    }
+
+    function editorConfigOf(cm, tab, index) {
+        const name = index ? 'secondaryEditorConfig' : 'editorConfig';
+        return tab[name] || (tab[name] = new cm.Compartment());
+    }
+
+    // The tab and its editor hold the same document. Two documents that share their parts are compared at once, also in a
+    // long file.
+    function shareTabDocument(tab, doc) {
+        const same = !tab.modified;
+        tab.text = doc;
+        if (same) tab.saved = doc;
+        else if (typeof tab.saved === 'string') tab.saved = state.cmModule.Text.of(tab.saved.split('\n'));
+    }
+
+    // What follows from every change of a text, in an editor or behind it.
+    function noteTabChange(tab, changes, doc) {
+        mapTabLocations(tab, changes);
+        noteTabText(tab, doc);
+        scheduleAutoSave(tab);
+        drawEditorState(tab);
     }
 
     // A line end that differs from the others of its file, instead of a red mark in every line. Everything else keeps the mark
@@ -8404,13 +9422,11 @@
                     link.syncing = false;
                 }
             }
-            renderTabs();
-            renderTabNotice(tab);
-            renderStatus();
+            drawEditorState(tab);
         });
         textarea.addEventListener('input', updatePreview);
-        textarea.addEventListener('keyup', bind(() => renderStatus()));
-        textarea.addEventListener('click', bind(() => renderStatus()));
+        textarea.addEventListener('keyup', bind(() => drawEditorState()));
+        textarea.addEventListener('click', bind(() => drawEditorState()));
         textarea.addEventListener('keydown', bind(event => {
             if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
                 event.preventDefault();
@@ -8614,6 +9630,7 @@
             shared.views = [shared.view, shared.secondaryView];
             link.views = shared.views;
             renderTabNotice(shared);
+            editorsMounted(shared);
         } else {
             mountTabEditor(pane1, panes.primary);
             mountTabEditor(pane2, panes.secondary);
@@ -27567,6 +28584,7 @@
     function renderStatus(message) {
         const bar = shellPart('[data-statusbar]');
         if (!bar) return;
+        if (state.editorDrawing) state.editorDrawing.status = false; // Done with this; it must not take the message away.
         clearTimeout(state.statusNoteTimer);
         state.statusNote = message === undefined ? state.statusMessage || '' : message;
         if (message) state.statusNoteTimer = setTimeout(bind(() => { if (state.statusNote === message && state.statusMessage !== message) renderStatus(); }), STATUS_NOTE_MS);
@@ -27580,6 +28598,27 @@
             items.filter(item => item.side === side && !(repeated && item.id === 'message')).map(item => ({ key: item.id + (item.run ? '' : ':text'), item })), createStatusItem, updateStatusItem));
         setText(bar.lastChild, state.statusNote);
         if (state.findOpen) renderFindWidget(); // Read-only may have changed.
+    }
+
+    // The tabs, the notice over the editor and this bar after a key (tab: its text has changed) or a move of the caret. Keys
+    // come faster than the screen shows them, so all of it is drawn once in the next frame.
+    function drawEditorState(tab) {
+        const drawing = state.editorDrawing || (state.editorDrawing = { frame: 0, status: false, tabs: new Set() });
+        drawing.status = true;
+        if (tab) drawing.tabs.add(tab);
+        if (drawing.frame) return;
+        const instance = state;
+        drawing.frame = requestAnimationFrame(() => {
+            drawing.frame = 0;
+            if (!isLiveInstance(instance)) return;
+            runWithInstance(instance, () => {
+                const changed = Array.from(drawing.tabs);
+                drawing.tabs.clear();
+                if (changed.length) renderTabs();
+                changed.filter(item => state.openTabs.includes(item)).forEach(renderTabNotice);
+                if (drawing.status) renderStatus();
+            });
+        });
     }
 
     function createStatusItem({ item }) {
@@ -30409,7 +31448,7 @@ END
     }
 
     // From outside there is no window at hand: each call goes to the last used one.
-    const exposedApi = Object.fromEntries(Object.entries(apiClient).map(([name, call]) => [name, (...args) => runOnWindow(null, () => call(...args))]));
+    const onLastWindow = calls => Object.fromEntries(Object.entries(calls).map(([name, call]) => [name, (...args) => runOnWindow(null, () => call(...args))]));
 
     window.CodeStudioApp = {
         render,
@@ -30417,7 +31456,11 @@ END
         get state() { return currentInstance(); },
         instances,
         trapDialogFocus,
-        api: exposedApi,
+        api: onLastWindow(apiClient),
+        editor: onLastWindow({
+            setEditorMarks, editorMarks, registerGutterSign, registerLensProvider, refreshLenses, tabDoc, applyTabChanges, textChanges, undoTab, redoTab,
+            registerDocSource, loadDocSource, highlightText, renderStaticLine, on
+        }),
         isVirtualTab,
         command: exposedCommand,
         knownFiles: windowId => runOnWindow(windowId, knownFiles) || [],

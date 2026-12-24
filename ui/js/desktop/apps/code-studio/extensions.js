@@ -2,7 +2,7 @@
     // start page and the event bus. The parts of the bundle register here while it loads, so every table is complete
     // before the first window opens. A part that fails is reported once in the console and left out; it never takes the
     // window down with it.
-    const STUDIO_EVENTS = new Set(['file-open', 'file-save', 'file-change', 'editor-focus', 'selection', 'git-status', 'problems', 'workspace',
+    const STUDIO_EVENTS = new Set(['file-open', 'file-save', 'file-change', 'editor-mount', 'editor-marks', 'editor-focus', 'selection', 'git-status', 'problems', 'workspace',
         'layout', 'run-start', 'run-exit', 'tests', 'ports', 'debug-state', 'agent-turn', 'settings']);
     const STUDIO_DOCKS = ['left', 'right', 'bottom'];
     // These fields of an editor tab belong to the studio; the data of openEditorKind cannot replace them.
@@ -219,6 +219,22 @@
     }
 
     /* ---- Editor extensions: one Compartment per name and editor view ---- */
+
+    // Fields, effects and classes of an extension have to be the same objects in every editor: a tab that comes to the front
+    // gets a new view with its old state, and a field that is built again would start empty. parts(cm) builds them on the first
+    // call, parts() answers what is there, null before the first editor.
+    //   const lensParts = onceForEditor(cm => ({ effect: cm.StateEffect.define(), field: cm.StateField.define({ ... }) }));
+    function onceForEditor(build) {
+        let owner = null;
+        let parts = null;
+        return cm => {
+            if (cm && cm !== owner) {
+                parts = build(cm);
+                owner = cm;
+            }
+            return parts;
+        };
+    }
 
     // { order, create(tab, cm) => extension, enabled: () => bool }. A lower order takes precedence in CodeMirror.
     function registerEditorExtension(name, extension) {

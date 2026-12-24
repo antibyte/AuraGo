@@ -135,23 +135,30 @@
         return Object.fromEntries(Object.entries(theme).filter(([, value]) => value));
     }
 
+    // What is what in the code: the role gives the colour (--cs-syn-<role>). For the editor and for code outside of one, see
+    // editor-static.js. A later line wins over an earlier one.
+    function studioSyntaxRoles(t) {
+        return [
+            { role: 'plain', tags: [t.name, t.content, t.variableName, t.propertyName] },
+            { role: 'punct', tags: [t.punctuation, t.operator, t.bracket, t.separator] },
+            { role: 'keyword', tags: [t.keyword, t.modifier, t.self, t.null, t.operatorKeyword, t.tagName, t.angleBracket] },
+            { role: 'function', tags: [t.function(t.variableName), t.function(t.propertyName), t.function(t.definition(t.variableName)),
+                t.function(t.definition(t.propertyName)), t.macroName, t.labelName, t.attributeName] },
+            { role: 'type', tags: [t.typeName, t.className, t.namespace, t.annotation, t.standard(t.typeName), t.special(t.variableName), t.definition(t.propertyName)] },
+            { role: 'string', tags: [t.string, t.special(t.string), t.docString, t.character, t.attributeValue, t.monospace] },
+            { role: 'number', tags: [t.literal, t.number, t.bool, t.atom, t.unit, t.color, t.escape, t.regexp, t.constant(t.variableName), t.standard(t.variableName)] },
+            { role: 'comment', tags: [t.comment, t.meta, t.documentMeta, t.processingInstruction, t.quote], style: { fontStyle: 'italic' } },
+            { role: 'keyword', tags: [t.heading], style: { fontWeight: '600' } }
+        ];
+    }
+
     // One highlight style for every scheme and colour theme: it names the variables, so a switch needs no new style. Use it
-    // as cm.syntaxHighlighting(studioHighlight(cm)) in an editor, or with cm.highlightTree for code outside of one.
+    // as cm.syntaxHighlighting(studioHighlight(cm)) in an editor.
     function studioHighlight(cm) {
         if (!studioHighlightStyles.has(cm)) {
             const t = cm.tags;
-            const role = (name, tags, more) => Object.assign({ tag: tags, color: `var(--cs-syn-${name})` }, more);
             studioHighlightStyles.set(cm, cm.HighlightStyle.define([
-                role('plain', [t.name, t.content, t.variableName, t.propertyName]),
-                role('punct', [t.punctuation, t.operator, t.bracket, t.separator]),
-                role('keyword', [t.keyword, t.modifier, t.self, t.null, t.operatorKeyword, t.tagName, t.angleBracket]),
-                role('function', [t.function(t.variableName), t.function(t.propertyName), t.function(t.definition(t.variableName)),
-                    t.function(t.definition(t.propertyName)), t.macroName, t.labelName, t.attributeName]),
-                role('type', [t.typeName, t.className, t.namespace, t.annotation, t.standard(t.typeName), t.special(t.variableName), t.definition(t.propertyName)]),
-                role('string', [t.string, t.special(t.string), t.docString, t.character, t.attributeValue, t.monospace]),
-                role('number', [t.literal, t.number, t.bool, t.atom, t.unit, t.color, t.escape, t.regexp, t.constant(t.variableName), t.standard(t.variableName)]),
-                role('comment', [t.comment, t.meta, t.documentMeta, t.processingInstruction, t.quote], { fontStyle: 'italic' }),
-                role('keyword', [t.heading], { fontWeight: '600' }),
+                ...studioSyntaxRoles(t).map(({ role, tags, style }) => ({ tag: tags, color: `var(--cs-syn-${role})`, ...style })),
                 { tag: t.strong, fontWeight: '600' },
                 { tag: t.emphasis, fontStyle: 'italic' },
                 { tag: t.strikethrough, textDecoration: 'line-through' },

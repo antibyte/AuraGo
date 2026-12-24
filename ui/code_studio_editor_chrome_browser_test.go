@@ -108,8 +108,10 @@ func TestCodeStudioEditorKeepsFilesSafeBrowser(t *testing.T) {
 	check("the dot goes when the text is the saved one again", `
 		await open('README.md');
 		type('README.md','x');
+		await csFrame(); // Tabs are drawn once per frame.
 		if(!tab('README.md').modified||!el('.cs-tab.active').classList.contains('modified'))return 'the change is not shown';
 		tab('README.md').view.dispatch({changes:{from:0,to:1}});
+		await csFrame();
 		return tab('README.md').modified||el('.cs-tab.active').classList.contains('modified')?'still marked as changed':'';
 	`)
 	check("a save does not write over a change from outside", `

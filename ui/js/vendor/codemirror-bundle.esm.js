@@ -28551,6 +28551,22 @@ const nextSnippetField = /*@__PURE__*/moveField(1);
 Move to the previous snippet field, if available.
 */
 const prevSnippetField = /*@__PURE__*/moveField(-1);
+/**
+Check if there is an active snippet with a next field for
+`nextSnippetField` to move to.
+*/
+function hasNextSnippetField(state) {
+    let active = state.field(snippetState, false);
+    return !!(active && active.ranges.some(r => r.field == active.active + 1));
+}
+/**
+Returns true if there is an active snippet and a previous field
+for `prevSnippetField` to move to.
+*/
+function hasPrevSnippetField(state) {
+    let active = state.field(snippetState, false);
+    return !!(active && active.active > 0);
+}
 const defaultSnippetKeymap = [
     { key: "Tab", run: nextSnippetField, shift: prevSnippetField },
     { key: "Escape", run: clearSnippet }
@@ -44060,4 +44076,4 @@ function overrideChunkInline(state, chunk, builder, gutterBuilder) {
     return true;
 }
 
-export { Annotation, ChangeSet, Chunk, Compartment, Decoration, EditorSelection, EditorState, EditorView, Facet, GutterMarker, HighlightStyle, LSPClient, LSPPlugin, LanguageSupport, MergeView, Prec, RangeSet, RangeSetBuilder, RectangleMarker, StateEffect, StateField, StreamLanguage, StringStream, Text, Transaction, ViewPlugin, WidgetType, Workspace, autocompletion, bracketMatching, closeBrackets, closeBracketsKeymap, codeFolding, completionKeymap, completionStatus, copyLineDown, copyLineUp, cpp, crosshairCursor, css, defaultHighlightStyle, defaultKeymap, deleteLine, diff, dockerFile, drawSelection, dropCursor, ensureSyntaxTree, foldCode, foldGutter, foldKeymap, foldService, foldable, foldedRanges, getChunks, getIndentUnit, getOriginalDoc, go, goToNextChunk, goToPreviousChunk, gutter, gutterLineClass, gutterWidgetClass, highlightActiveLine, highlightActiveLineGutter, highlightSelectionMatches, highlightSpecialChars, highlightTree, highlightingFor, history, historyKeymap, hoverTooltip, hoverTooltips, html$1 as html, ifNotIn, indentOnInput, indentService, indentUnit, indentWithTab, isolateHistory, java, javascript, javascriptLanguage, json, jsxLanguage, jumpToDefinition, jumpToDefinitionKeymap, keymap, layer, lineNumberMarkers, lineNumbers, lintGutter, lintKeymap, linter, markdown, matchBrackets, moveLineDown, moveLineUp, oneDark, originalDocChangeEffect, php, presentableDiff, python, rectangularSelection, redo, rust, scrollPastEnd, searchKeymap, selectNextOccurrence, serverCompletion, serverDiagnostics, setDiagnostics, shell, showSignatureHelp, showTooltip, signatureHelp, snippet, snippetCompletion, sql, startCompletion, syntaxHighlighting, syntaxTree, syntaxTreeAvailable, tagHighlighter, tags$1 as tags, toggleComment, toml, tooltips, tsxLanguage, typescriptLanguage, uncollapseUnchanged, undo, unfoldCode, unifiedMergeView, xml, yaml };
+export { Annotation, ChangeSet, Chunk, Compartment, Decoration, EditorSelection, EditorState, EditorView, Facet, GutterMarker, HighlightStyle, LSPClient, LSPPlugin, LanguageSupport, MergeView, Prec, RangeSet, RangeSetBuilder, RectangleMarker, StateEffect, StateField, StreamLanguage, StringStream, Text, Transaction, ViewPlugin, WidgetType, Workspace, autocompletion, bracketMatching, closeBrackets, closeBracketsKeymap, closeCompletion, codeFolding, completionKeymap, completionStatus, copyLineDown, copyLineUp, cpp, crosshairCursor, css, defaultHighlightStyle, defaultKeymap, deleteLine, diff, dockerFile, drawSelection, dropCursor, ensureSyntaxTree, foldCode, foldGutter, foldKeymap, foldService, foldable, foldedRanges, getChunks, getIndentUnit, getOriginalDoc, go, goToNextChunk, goToPreviousChunk, gutter, gutterLineClass, gutterWidgetClass, hasNextSnippetField, hasPrevSnippetField, highlightActiveLine, highlightActiveLineGutter, highlightSelectionMatches, highlightSpecialChars, highlightTree, highlightingFor, history, historyKeymap, hoverTooltip, hoverTooltips, html$1 as html, ifNotIn, indentOnInput, indentService, indentUnit, indentWithTab, invertedEffects, isolateHistory, java, javascript, javascriptLanguage, json, jsxLanguage, jumpToDefinition, jumpToDefinitionKeymap, keymap, layer, lineNumberMarkers, lineNumbers, lintGutter, lintKeymap, linter, markdown, matchBrackets, moveLineDown, moveLineUp, oneDark, originalDocChangeEffect, php, presentableDiff, python, rectangularSelection, redo, rust, scrollPastEnd, searchKeymap, selectNextOccurrence, serverCompletion, serverDiagnostics, setDiagnostics, shell, showSignatureHelp, showTooltip, signatureHelp, snippet, snippetCompletion, sql, startCompletion, syntaxHighlighting, syntaxTree, syntaxTreeAvailable, tagHighlighter, tags$1 as tags, toggleComment, toml, tooltips, tsxLanguage, typescriptLanguage, uncollapseUnchanged, undo, unfoldCode, unifiedMergeView, xml, yaml };

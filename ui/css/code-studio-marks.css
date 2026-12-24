@@ -1,0 +1,71 @@
+/* Code Studio: what stands beside and between the lines of the code. The parts are in js/desktop/apps/code-studio/:
+   editor-gutter.js (signs beside the numbers), editor-lens.js (rows above a line), editor-static.js (code without an editor).
+   The look of a single sign belongs to the feature that sets it. */
+
+/* An editor has the size of its place, whatever is in it. Without this every key lays out the whole page again. */
+.cs-editor > .cm-editor,
+.code-studio-split-pane > .cm-editor { contain: size layout; }
+
+/* ---- Lanes of the gutter ------------------------------------------------------------------------------------------------
+   Left of the number is one lane of 20 pixels for every sign. The dots of the problems lie in it, below the other signs. */
+.code-studio .cs-editor .cs-gutter-signs { width: 20px; }
+.code-studio .cs-editor .cs-gutter-lane .cm-gutterElement { padding: 0; }
+.code-studio .cs-editor .cs-gutter-signs .cm-gutterElement { display: grid; place-items: center; }
+/* One sign per line: it covers the dot of a problem and the lamp of a quick fix. */
+.code-studio .cs-editor .cs-gutter-signs .has-sign { position: relative; z-index: 2; background: var(--cs-isle); cursor: pointer; }
+.code-studio .cs-editor .cs-gutter-signs .has-sign.cm-activeLineGutter { background: var(--cs-current-line); }
+.cs-gutter-sign { display: grid; place-items: center; }
+.cs-gutter-signs .cs-gutter-sign:empty { width: 9px; height: 9px; border-radius: 50%; background: currentcolor; }
+.cs-gutter-sign[data-cs-tone="add"] { color: var(--cs-add); }
+.cs-gutter-sign[data-cs-tone="mod"] { color: var(--cs-mod); }
+.cs-gutter-sign[data-cs-tone="del"] { color: var(--cs-del); }
+/* What a click would set here. */
+.cs-gutter-signs .cm-gutterElement[data-offer]:not(.has-sign) { cursor: pointer; }
+.cs-gutter-signs .cm-gutterElement[data-offer]:not(.has-sign)::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentcolor; opacity: 0.28; }
+
+/* The bar needs no room of its own: it stands in front of the folding sign. */
+.code-studio .cs-editor .cs-gutter-bar { z-index: 1; width: 0; overflow: visible; }
+.code-studio .cs-editor .cs-gutter-bar .cm-gutterElement { width: 7px; background: none; }
+.code-studio .cs-editor .cs-gutter-bar .has-sign { cursor: pointer; }
+.cs-gutter-bar .cs-gutter-sign { width: 3px; height: 100%; margin-left: 3px; background: currentcolor; }
+.cs-gutter-bar .cs-gutter-sign[data-edge~="first"] { border-top-left-radius: 2px; border-top-right-radius: 2px; }
+.cs-gutter-bar .cs-gutter-sign[data-edge~="last"] { border-bottom-right-radius: 2px; border-bottom-left-radius: 2px; }
+
+/* ---- Rows above a line ----------------------------------------------------------------------------------------------- */
+.cs-lens {
+    display: flex;
+    gap: 12px;
+    height: 18px;
+    padding-left: var(--cs-lens-indent, 0);
+    overflow: hidden;
+    cursor: default;
+    user-select: none;
+}
+.cs-lens .cs-lens-item {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--cs-muted);
+    font: 400 11px/18px var(--cs-ui-font);
+}
+.cs-lens button.cs-lens-item { cursor: pointer; }
+.cs-lens button.cs-lens-item:hover { color: var(--cs-text); }
+.cs-lens .cs-lens-item[data-cs-tone="success"] { color: var(--cs-success); }
+.cs-lens .cs-lens-item[data-cs-tone="warning"] { color: var(--cs-warning); }
+.cs-lens .cs-lens-item[data-cs-tone="danger"] { color: var(--cs-danger); }
+.cs-lens .cs-lens-item[data-cs-tone="info"] { color: var(--cs-info); }
+
+/* ---- Code without an editor ------------------------------------------------------------------------------------------- */
+.cs-code-line { color: var(--cs-syn-plain); font-family: var(--cs-code-font); white-space: pre; tab-size: 4; }
+.cs-syn-keyword { color: var(--cs-syn-keyword); }
+.cs-syn-function { color: var(--cs-syn-function); }
+.cs-syn-type { color: var(--cs-syn-type); }
+.cs-syn-string { color: var(--cs-syn-string); }
+.cs-syn-number { color: var(--cs-syn-number); }
+.cs-syn-comment { color: var(--cs-syn-comment); font-style: italic; }
+.cs-syn-punct { color: var(--cs-syn-punct); }
+.cs-syn-plain { color: var(--cs-syn-plain); }
