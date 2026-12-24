@@ -779,6 +779,13 @@ Server-owned HTTP and cross-component integration contracts.
   `desktop.WithReadOnly`, which each writing path has to respect, also for
   co-agents. Verify `TestCodeStudioConversations*`, `TestCodeStudioTurnRefuses*`,
   `TestCodeStudioAsk*` and `TestDesktopChatSessionFor`.
+- `GET conversations` lists the sessions of one workspace from their messages
+  (`memory.SessionOverviews`). Reading them needs the scope of the chat itself, `admin`.
+  A conversation of another workspace is unknown, not forbidden. Titles pass
+  `security.RedactForDisplay`. Deleting goes through the privacy deletion, is refused
+  while a turn runs and keeps the checkpoints: they are the only way back for the
+  files. Its ID is never used again; a turn in it answers `invalid_conversation`. Verify
+  `TestCodeStudioConversation*`.
 - A broken Desktop turn has a `code` in `llm_stream_done` (`desktop_chat_errors.go`)
   beside its text. `prepareDesktopAgentTurnWithOptions` refuses a turn without any model
   only after the router has chosen, and lets an incomplete provider and a fallback

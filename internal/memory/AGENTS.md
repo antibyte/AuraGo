@@ -384,6 +384,7 @@ Memory retrieval, hygiene, indexing, and maintenance.
   path registry; recycled DB addresses must not share synchronization state.
   File-backed coordinators remain shared across handles. Verify `TestInMemorySnapshotCoordinatorOwnedByStore`
   and `TestFileSnapshotCoordinatorSurvivesHandleClose`.
+- **Session Overviews**: `SessionOverviews` lists the sessions below an ID prefix from their messages, for channels without a `chat_sessions` row. It counts what a user sees (no internal or tool messages), takes the start of a long session from `archived_messages`, and never shows a session with a deletion fence. Ranges on `session_id` keep it on the index. Verify `TestSessionOverviews`.
 - **Knowledge Graph**: Entity-relationship store for structured facts
 - **File Sync Provenance**: Only nodes and edges carrying `source=file_sync` and the matching `source_file` belong to file-sync cleanup. Preserve other provenance even when it names the same file; remove claims for identities that are truly deleted. Review legacy markings on a backed-up copy before any repair and restore already deleted facts only from verified backups.
 - **Core Memory**: Permanent facts always included in context

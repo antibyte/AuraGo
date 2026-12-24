@@ -40,6 +40,9 @@ var codeStudioGatedRoutes = []struct {
 	{"GET", "checkpoints/c1", desktopScopeRead, desktopRead},
 	{"DELETE", "checkpoints/c1", desktopScopeWrite, desktopWrite},
 	{"POST", "checkpoints/c1/restore", desktopScopeWrite, desktopWrite},
+	{"GET", "conversations", desktopScopeAdmin, desktopRead},
+	{"GET", "conversations/conversation1", desktopScopeAdmin, desktopRead},
+	{"DELETE", "conversations/conversation1", desktopScopeWrite, desktopWrite},
 	{"GET", "git/graph", desktopScopeRead, desktopRead},
 	{"GET", "git/file?ref=HEAD&path=a.go", desktopScopeRead, desktopRead},
 	{"POST", "git/stage-content", desktopScopeWrite, desktopWrite},
@@ -59,6 +62,10 @@ func TestCodeStudioRoutePermissions(t *testing.T) {
 	s.Logger = slog.Default()
 	s.Cfg.Docker.Enabled, s.Cfg.VirtualDesktop.CodeStudio.Enabled = true, true
 	token, _, err := s.TokenManager.Create("studio", []string{desktopScopeRead, desktopScopeWrite}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	admin, _, err := s.TokenManager.Create("chat", []string{desktopScopeAdmin}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +116,13 @@ func TestCodeStudioRoutePermissions(t *testing.T) {
 			}
 
 			status, body = call(route.method, route.path, token)
-			reached(t, "a read and write token", status, body)
+			token := token
+			if route.scope == desktopScopeAdmin { // the chat itself needs it, too
+				refused(t, "a read and write token", status, body, http.StatusForbidden, "desktop_scope_required")
+				token = admin
+				status, body = call(route.method, route.path, token)
+			}
+			reached(t, "a token with the scope", status, body)
 
 			status, body = call(http.MethodPut, route.path, token)
 			refused(t, "PUT", status, body, http.StatusMethodNotAllowed, `"code":"method_not_allowed"`)

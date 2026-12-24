@@ -148,6 +148,8 @@ func registerCodeStudioRoutes(mux *http.ServeMux, s *Server) {
 	mux.HandleFunc("/api/code-studio/checkpoints", handlers.handleCheckpoints)
 	mux.HandleFunc("/api/code-studio/checkpoints/{id}", handlers.handleCheckpoint)
 	mux.HandleFunc("/api/code-studio/checkpoints/{id}/restore", handlers.handleCheckpointRestore)
+	mux.HandleFunc("/api/code-studio/conversations", handlers.handleConversations)
+	mux.HandleFunc("/api/code-studio/conversations/{id}", handlers.handleConversation)
 	registerCodeStudioPreviewRoutes(mux, handlers) // HTML preview (token route is auth-exempt, see authBypassSubtrees)
 	registerCodeStudioWorkspaceRoutes(mux, handlers)
 	tools.SetCodeStudioWorkspaceProvider(codeStudioAgentWorkspaces{s: s}) // agent tool code_studio_workspace (SSH workspaces)
