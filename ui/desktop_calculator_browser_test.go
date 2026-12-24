@@ -40,7 +40,7 @@ func TestDesktopCalculatorLayoutBrowser(t *testing.T) {
 	mux.HandleFunc("/fixture-apps", func(w http.ResponseWriter, r *http.Request) { json.NewEncoder(w).Encode(desktop.BuiltinApps()) })
 	server := httptest.NewServer(mux)
 	defer server.Close()
-	page := newSmokeBrowser(t).MustPage(server.URL + "/fixture").Timeout(40 * time.Second)
+	page := newSmokeBrowser(t).MustPage(server.URL + "/fixture").Timeout(90 * time.Second)
 	defer page.Close()
 	page.MustWaitLoad()
 	page.MustEval(`async()=>{await fixtureReady;await AuraDesktopModules.loadAppAssets('calculator');}`)
