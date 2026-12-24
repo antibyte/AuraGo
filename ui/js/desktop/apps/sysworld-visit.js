@@ -111,6 +111,7 @@ export function createVisit({ rig, ground, sea, circles = () => [], reduced = ()
   // `last`: this advance ended the visit and still hands out its picture. `jumped`: the next picture is a cut.
   let aboard = false, engine = false, last = false, jumped = false, gone = false;
   let lookYaw = 0, lookPitch = 0, walkY = 0;
+  let seats = null; // sysworld-isle-view.js: bench, lounger, telescope
   const pose = { position: { x: 0, y: 0, z: 0 }, quaternion: [0, 0, 0, 1], fov: STREET_LENS, cut: false };
   const start = { x: 0, y: 0, z: 0, q: [0, 0, 0, 1], yaw: 0, pitch: 0 };
   const stand = { x: 0, y: 0, z: 0, yaw: 0 };
@@ -270,13 +271,17 @@ export function createVisit({ rig, ground, sea, circles = () => [], reduced = ()
   }
 
   function walking(dt, keys) {
-    walkInput.forward = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
-    walkInput.right = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
-    walkInput.run = keys.has('ShiftLeft');
+    // seated, the feet stay where they are: the keys only stand the visitor up
+    const feet = seats?.active() ? NO_KEYS : keys;
+    walkInput.forward = (feet.has('KeyW') || feet.has('ArrowUp') ? 1 : 0) - (feet.has('KeyS') || feet.has('ArrowDown') ? 1 : 0);
+    walkInput.right = (feet.has('KeyD') || feet.has('ArrowRight') ? 1 : 0) - (feet.has('KeyA') || feet.has('ArrowLeft') ? 1 : 0);
+    walkInput.run = feet.has('ShiftLeft');
     walkInput.yaw = lookYaw;
     const w = stroll.step(dt, walkInput);
     walkY = w.y;
     show(w.x, w.y + (reduced() ? 0 : w.bob), w.z, look4(pose.quaternion, lookYaw, lookPitch), STREET_LENS);
+    const sat = seats?.step(dt, keys, pose, reduced());
+    if (sat) show(sat.position.x, sat.position.y, sat.position.z, sat.quaternion, sat.fov || STREET_LENS);
   }
 
   function sailing(dt, t, keys) {
@@ -373,6 +378,7 @@ export function createVisit({ rig, ground, sea, circles = () => [], reduced = ()
   function goTo(id) {
     const b = berth(id);
     if (!b || gone) return;
+    seats?.drop();
     craft.settle(b);
     at = from = b; goal = null; aboard = engine = tied = false; hintLeft = 0; phase = '';
     camera.reset();
@@ -401,7 +407,8 @@ export function createVisit({ rig, ground, sea, circles = () => [], reduced = ()
         if (reduced()) goTo(b.id); else moor(b);
       }
     } else if (mode === 'island') {
-      if (atBerthStop()) board();
+      if (seats?.seated()) seats.stand();
+      else if (atBerthStop()) board();
       return;
     } else if (mode === 'choose') {
       mode = back;
@@ -414,6 +421,7 @@ export function createVisit({ rig, ground, sea, circles = () => [], reduced = ()
 
   function leave() {
     if (mode === 'off') return;
+    seats?.drop();
     craft.settle(harbour);
     at = from = harbour; goal = null; phase = ''; mode = 'off';
     aboard = engine = tied = false; hintLeft = 0; jumped = false; last = false;
@@ -430,7 +438,12 @@ export function createVisit({ rig, ground, sea, circles = () => [], reduced = ()
     active: () => mode !== 'off',
     get state() { return mode; },
     board, goTo, advance, interact, leave,
+    // The seats of the islands (sysworld-isle-view.js) are driven from here; standUp() and zoom() say whether they did something.
+    useSeats(view) { seats = view; view.attach(); },
+    standUp: () => mode === 'island' && !!seats?.stand(),
+    zoom: delta => mode === 'island' && !!seats?.zoom(delta),
     look(dx, dy) {
+      if (mode === 'island' && seats?.seated()) { seats.look(dx, dy); return; }
       if (mode === 'boat' || (mode === 'mooring' && phase === 'dock')) camera.look(dx, dy);
       else if (mode === 'island' || mode === 'choose') {
         lookYaw = wrap(lookYaw - dx * .0025); lookPitch = clamp(lookPitch - dy * .0025, -1.35, 1.35);
@@ -450,6 +463,7 @@ export function createVisit({ rig, ground, sea, circles = () => [], reduced = ()
         return b ? [{ kind: 'moor', id: b.id, label: 'sysworld.visit.moor', fallback: 'Dock', x: b.x, z: b.z }] : [];
       }
       if (mode === 'island') {
+        if (seats?.seated()) return [{ kind: 'stand', id: seats.id(), label: 'sysworld.isles.use_stand', fallback: 'Stand up' }];
         const s = atBerthStop();
         return s ? [{ kind: 'board', id: at.id, label: 'sysworld.visit.board', fallback: 'Board', x: s.x, z: s.z }] : [];
       }

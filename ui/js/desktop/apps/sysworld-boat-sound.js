@@ -11,7 +11,9 @@ import { airCutoff } from './sysworld-island-sound.js';
 const LOOPS = ['boat-idle', 'boat-cruise', 'boat-full', 'boat-water'];
 const SHOTS = ['boat-start', 'boat-slam-1', 'boat-slam-2', 'boat-slam-3', 'boat-ground', 'boat-moor'];
 // the engine's own level at rest, at half and at full revs: the recordings are all equally loud
-const GAINS = [1.15, 1.6, 2.05];
+const GAINS = [1.15, 2, 2.5];
+// the firing of the cylinders, which the recordings at speed have lost: the idling engine again, faster and only its lows
+const GROWL = Object.freeze({ gain: 2.3, rate: 1.75, tone: 620 });
 const PATIENCE = .6, SHUTDOWN = .8, SLAM_GAP = .35, GROUND_GAP = 1.2, START_SPAN = 3.4, START_LEVEL = .8, MAX_SHOTS = 6;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -63,10 +65,14 @@ export function createBoatSound(context, { out, send, load, random = Math.random
   function ignite() {
     if (engine || !LOOPS.slice(0, 3).every(id => ready.has(id))) return;
     const nodes = [], sources = [];
-    const tone = node('createBiquadFilter', nodes), level = node('createGain', nodes), pan = node('createStereoPanner', nodes), wet = node('createGain', nodes);
+    const tone = node('createBiquadFilter', nodes), body = node('createBiquadFilter', nodes), low = node('createBiquadFilter', nodes);
+    const level = node('createGain', nodes), pan = node('createStereoPanner', nodes), wet = node('createGain', nodes);
     tone.type = 'lowpass'; tone.Q.value = .6; tone.frequency.value = 1200; level.gain.value = 0; wet.gain.value = .09;
-    tone.connect(level).connect(pan).connect(out); pan.connect(wet).connect(send);
-    engine = { nodes, sources, tone, level, pan, loops: LOOPS.slice(0, 3).map(id => looping(ready.get(id), tone, nodes, sources)) };
+    body.type = 'peaking'; body.frequency.value = 125; body.Q.value = .8; body.gain.value = 4;
+    low.type = 'lowpass'; low.Q.value = .7; low.frequency.value = GROWL.tone;
+    tone.connect(body).connect(level).connect(pan).connect(out); pan.connect(wet).connect(send); low.connect(tone);
+    engine = { nodes, sources, tone, level, pan, loops: LOOPS.slice(0, 3).map(id => looping(ready.get(id), tone, nodes, sources)),
+      growl: looping(ready.get('boat-idle'), low, nodes, sources) };
   }
   function flood() {
     if (water || !ready.has('boat-water')) return;
@@ -181,20 +187,22 @@ export function createBoatSound(context, { out, send, load, random = Math.random
         set(engine.loops[i].level.gain, mix[i] * GAINS[i]);
         set(engine.loops[i].source.playbackRate, clamp(rates[i], .8, 1.3) * up * sag);
       }
-      set(engine.level.gain, power * from * reach * (.72 + .28 * revs) * (helm ? .82 : 1), .04);
+      set(engine.growl.level.gain, GROWL.gain * smooth(.12, .7, revs));
+      set(engine.growl.source.playbackRate, (1 + (GROWL.rate - 1) * revs) * up * sag);
+      set(engine.level.gain, power * from * reach * (.72 + .28 * revs) , .04);
       const cutoff = Math.min(airCutoff(distance), 1100 + 3200 * revs + 6500 * thrust);
-      set(engine.tone.frequency, helm ? cutoff * .5 : cutoff, .08);
+      set(engine.tone.frequency, helm ? cutoff * .85 : cutoff, .08);
       set(engine.pan.pan, side, .08);
     }
     if (water) {
       const rush = smooth(.4, 17, speed), lapping = running ? .1 : .1 * power;
-      set(water.level.gain, (lapping + 1.5 * rush) * (state?.airborne ? .12 : 1) * reach * (helm ? 1.15 : 1), state?.airborne ? .04 : .12);
+      set(water.level.gain, (lapping + .7 * rush) * (state?.airborne ? .12 : 1) * reach * (helm ? .85 : 1), state?.airborne ? .04 : .12);
       set(water.source.playbackRate, .84 + .4 * clamp(speed / 26, 0, 1), .15);
       set(water.pan.pan, side, .08);
     }
     if (wind) {
       const air = clamp(speed / 28, 0, 1);
-      set(wind.level.gain, .34 * Math.pow(air, 1.6) * (helm ? 1.9 : reach) * power, .2);
+      set(wind.level.gain, .13 * Math.pow(air, 1.6) * (helm ? .7 : reach) * power, .2);
       set(wind.tone.frequency, 420 + 1100 * air + 90 * Math.sin(clock * 2.3) * air, .2);
     }
 

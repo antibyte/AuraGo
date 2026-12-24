@@ -364,7 +364,7 @@ export function createExperience(scene,options){
   // Ends whatever holds the visitor, the world visit included (teleports, mode changes).
   function endRide(){stopRide();leaveOuting(true);}
   // Escape: one step back from a telescope, a screen, the booth or the visit; false when there is nothing to leave.
-  function stepBack(){if(holding()||ride?.kind==='scope'){stopRide();return true;}return leaveOuting(false);}
+  function stepBack(){if(holding()||ride?.kind==='scope'){stopRide();return true;}if(outing?.standUp?.())return true;return leaveOuting(false);}
   function interact(){
     if(ride?.kind==='hover'){if(flight.state().landing)flight.cancel();else flight.land();reportHover();return;}
     // Cabinets keep E as a game key.

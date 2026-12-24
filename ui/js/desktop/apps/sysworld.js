@@ -129,6 +129,10 @@
                 inst.hud.place(isle&&ISLE_NAMES[isle]?{id:'isle-'+isle,name:text('sysworld.hook.isle_'+isle,ISLE_NAMES[isle]),line:text('sysworld.hook.isle_line','Small island')}:null);}
             inst.worldControls.chooser(value.state==='choose');
         };
+        inst.onStory=value=>{
+            if(inst.disposed)return;
+            inst.hud.place(value?{id:value.id,name:text(value.name.key,value.name.fallback),line:text(value.line.key,value.line.fallback),hold:9000}:null);
+        };
         inst.setVolume=value=>inst.sound?.setVolume(value);
         inst.setMotion=value=>{
             if(!['auto','on','off'].includes(value)||inst.disposed)return;
@@ -216,7 +220,7 @@
                     label:ctx.t('desktop.app_system_world'),memoryLabel:ctx.t('sysworld.zone.memory'),quality:inst.quality,reducedMotion:motionOff(),signal:inst.load.signal,
                     assetURL:file=>versioned('/3d/system-world/v1/'+file),resourceURL:versioned,
                     onListener:(x,y,z,fx,fz,ox,oz,ear)=>{inst.sound?.setListener(x,y,z,fx,fz,ox,oz);inst.hud.orient(x,z,fx,fz,ear);},
-                    onScreen:value=>inst.onScreen(value),onStop:value=>inst.onStop(value),onVisit:value=>inst.onVisit(value),
+                    onScreen:value=>inst.onScreen(value),onStop:value=>inst.onStop(value),onVisit:value=>inst.onVisit(value),onStory:value=>inst.onStory(value),
                     onDuck:value=>inst.sound?.setDuck?.(value),
                     onProgress:(loaded,expected)=>inst.hud.progress(loaded,expected),onStep:step=>inst.hud.step(step),
                     onSoundscape:api=>{inst.sound?.setEmitters?.(api.emitters);inst.sound?.setShore?.(api.shore);inst.sound?.setGreen?.(api.green);},onTravel:state=>inst.sound?.setTravel?.(state),onArrival:active=>inst.hud.arrivalShot(active),onHover:id=>inst.hud.hover(id),onCut:()=>inst.hud.cut(),onScope:view=>inst.hud.scope(view),onFlight:state=>inst.hud.flight(state),

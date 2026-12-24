@@ -174,7 +174,9 @@ export async function createCity(host, options) {
   boat = createBoat({ group: world, load: islandBoat });
   // the sky is rebuilt with a change of quality: the spray reads it when it needs it
   spray = createBoatSpray({ uniforms: nature.seaLight, get sky() { return nature.sky; } }); scene.add(spray.mesh);
-  isleProps = createIsleProps({ group: world, load: islandBoat, addStop: stops.add, discover: id => experience.discover(id), onSound: sound, reduced: still });
+  isleProps = createIsleProps({ group: world, load: islandBoat, addStop: stops.add, discover: id => experience.discover(id), onSound: sound, reduced: still,
+    onStory: story => options.onStory?.(story), onScope: view => options.onScope?.(view), sea: nature.seaHeight });
+  visit.useSeats(isleProps.view);
   stands = createTerminalStands({ group: world, load: standing, addStop: stops.add, traffic, onSound: sound });
   arcadeHall = createArcadeHall({ group: world, load: standing, addStop: stops.add, traffic, onSound: sound, reduced: still });
   booth = createBooth({ group: world, load: standing, addStop: stops.add, traffic, onSound: sound, reduced: still });
@@ -405,6 +407,8 @@ export async function createCity(host, options) {
     if (mode === 'tour') { mode = 'orbit'; options.onMode?.(mode); }
   };
   controls.addEventListener('start', cancelTour);
+  // Whatever the visitor looks through right now: a telescope of the city or the one on the island.
+  const zoomBy = delta => experience.zoom(delta) || visit.zoom(delta);
   function listen(node, event, fn, config) { node.addEventListener(event, fn, config); cleanup.push(() => node.removeEventListener(event, fn, config)); }
   let down = null, dragging = false;
   const euler = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -453,7 +457,7 @@ export async function createCity(host, options) {
     // Escape steps back from a telescope, a screen, the booth or the visit; else it leaves for the overview.
     if (e.key === 'Escape') { if (experience.scoping()) experience.endRide(); else if (!experience.stepBack()) setMode('orbit'); e.preventDefault(); return; }
     if (mode === 'street' && e.code === 'KeyV' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && visit.active()) { visit.toggleView(); e.preventDefault(); return; }
-    if (mode === 'street' && ['+', '=', '-'].includes(e.key) && experience.zoom(e.key === '-' ? 240 : -240)) { e.preventDefault(); return; }
+    if (mode === 'street' && ['+', '=', '-'].includes(e.key) && zoomBy(e.key === '-' ? 240 : -240)) { e.preventDefault(); return; }
     if(mode==='street'&&e.code==='KeyE'&&!e.repeat){experience.interact();e.preventDefault();return;}
     if (mode === 'street' && ['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft'].includes(e.code)) {
       keys.add(e.code); e.preventDefault(); e.stopPropagation();
@@ -466,7 +470,7 @@ export async function createCity(host, options) {
     }
   });
   listen(canvas, 'keyup', e => keys.delete(e.code));
-  listen(canvas, 'wheel', e => { if (flight || stills) cancelTour(); if (mode === 'street' && experience.zoom(e.deltaY)) e.preventDefault(); }, { passive: false });
+  listen(canvas, 'wheel', e => { if (flight || stills) cancelTour(); if (mode === 'street' && zoomBy(e.deltaY)) e.preventDefault(); }, { passive: false });
   listen(canvas, 'blur', () => keys.clear());
   listen(window, 'blur', () => { keys.clear(); down = null; });
   listen(canvas, 'webglcontextlost', e => { e.preventDefault(); failed = true; keys.clear(); options.onContextLost?.(); });
