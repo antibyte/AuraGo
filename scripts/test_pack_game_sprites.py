@@ -103,6 +103,10 @@ class SpriteCatalogTests(unittest.TestCase):
             self.run_packer(check=True)
 
     def test_expanded_grid_preserves_cells_and_explicit_animation_timing(self):
+        with Image.open(self.production / "art.png") as original:
+            art = original.copy()
+        art.putpixel((7, 1), (255, 255, 255, 255))
+        art.save(self.production / "art.png")
         definition = json.loads(self.manifest.read_text(encoding="utf8"))[0]
         definition["rows"] = 12
         first = definition["assets"][0]
@@ -122,6 +126,25 @@ class SpriteCatalogTests(unittest.TestCase):
         with Image.open(self.packs / "mixed-test/sheet.png") as image:
             self.assertEqual(image.size, (640, 768))
         packer.pack(definition, self.production, check=True)
+
+    def test_frozen_movement_is_rejected_even_with_different_cell_ids(self):
+        definition = json.loads(self.manifest.read_text(encoding="utf8"))[0]
+        definition["assets"][1].update(action="walk", source_frames=[1, 2])
+        del definition["assets"][2]
+        with self.assertRaisesRegex(ValueError, "Animation has no movement"):
+            packer.pack(definition, self.production)
+
+    def test_rendered_poses_require_a_single_bounded_source(self):
+        definition = json.loads(self.manifest.read_text(encoding="utf8"))[0]
+        asset = definition["assets"][0]
+        asset.update(renderer="actor", pose_count=3)
+        with self.assertRaisesRegex(ValueError, "Invalid pose source"):
+            packer.pack(definition, self.production)
+        del asset["source"], asset["source_frames"]
+        for count in (0, True, 101, 2.5):
+            with self.subTest(count=count), self.assertRaisesRegex(ValueError, "Invalid pose source"):
+                asset["pose_count"] = count
+                packer.pack(definition, self.production)
 
     def test_invalid_animation_controls_fail_before_publishing(self):
         definition = json.loads(self.manifest.read_text(encoding="utf8"))[0]
@@ -148,6 +171,58 @@ class SpriteCatalogTests(unittest.TestCase):
         self.assertEqual(list(self.production.glob(".sprite-*.tmp")), [])
         with mock.patch("tempfile.NamedTemporaryFile", side_effect=AssertionError("unchanged output was rewritten")):
             packer.write_output(path, b"previous", False)
+
+
+class ShippedPoseTests(unittest.TestCase):
+    def sheet(self, name):
+        root = Path(__file__).resolve().parents[1] / "internal/gamemaker/asset_packs" / name
+        meta = json.loads((root / "sheet.json").read_text(encoding="utf8"))
+        with Image.open(root / "sheet.png") as image:
+            frames = [image.crop((f["x"], f["y"], f["x"] + f["w"], f["y"] + f["h"])) for f in meta["frames"]]
+        clips = {c["id"]: [frames[i] for i in c["frames"]] for c in meta["animations"]}
+        return meta, clips
+
+    def test_running_feet_and_climbing_cycles(self):
+        for pack in ("human-characters-animated", "human-characters-top-down"):
+            _, clips = self.sheet(pack)
+            for name in ("knight", "ranger"):
+                actions = ["climb_ladder", "climb_rope"]
+                if pack.endswith("-animated"):
+                    actions.extend(["walk", "run"])
+                for action in actions:
+                    with self.subTest(pack=pack, name=name, action=action):
+                        poses = clips[name + "_" + action]
+                        self.assertEqual(len({p.tobytes() for p in poses}), len(poses))
+                        if action in ("walk", "run"):
+                            self.assertEqual({p.getbbox()[3] for p in poses}, {60})
+
+    def test_complete_vehicles_move_without_shifting_the_chassis(self):
+        for pack in ("vehicles-planes", "vehicles-planes-top-down"):
+            meta, clips = self.sheet(pack)
+            for assembly in meta["assemblies"]:
+                if not any("animation_id" in p for p in assembly["parts"]):
+                    continue
+                with self.subTest(pack=pack, vehicle=assembly["id"]):
+                    parts = assembly["parts"]
+                    sequences = [clips[p["animation_id"]] for p in parts]
+                    poses = []
+                    for frames in zip(*sequences, strict=True):
+                        image = Image.new("RGBA", (assembly["width"], assembly["height"]))
+                        for part, frame in zip(parts, frames):
+                            image.alpha_composite(frame, (part["x"], part["y"]))
+                        poses.append(image)
+                    self.assertGreater(len({p.tobytes() for p in poses}), 1)
+                    if assembly["id"] == "tank":
+                        self.assertEqual(len({p.getbbox() for p in poses}), 1)
+                    # Wheels, tracks and rotors can change the silhouette. The
+                    # center of the solid body stays registered through the wrap.
+                    centers = []
+                    for image in poses:
+                        pixels = [i for i, alpha in enumerate(image.getchannel("A").tobytes()) if alpha]
+                        centers.append((sum(i % image.width for i in pixels) / len(pixels),
+                                        sum(i // image.width for i in pixels) / len(pixels)))
+                    for axis in zip(*centers):
+                        self.assertLess(max(axis) - min(axis), 2)
 
 
 if __name__ == "__main__":

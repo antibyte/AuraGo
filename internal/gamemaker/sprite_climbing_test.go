@@ -17,7 +17,7 @@ func TestSpritePackClimbingDiscovery(t *testing.T) {
 					if err != nil || detail.Asset == nil {
 						t.Fatalf("climbing asset is not registered: %+v, %v", detail, err)
 					}
-					if detail.Version != "3" || detail.Asset.Action != "climb_"+surface || detail.Asset.Entity != entity || detail.Asset.Direction != "none" {
+					if detail.Version != "4" || detail.Asset.Action != "climb_"+surface || detail.Asset.Entity != entity || detail.Asset.Direction != "none" {
 						t.Fatalf("invalid climbing binding: %+v", detail.Asset)
 					}
 					index := slices.IndexFunc(detail.Animations, func(a PackAnimation) bool { return a.ID == id })
@@ -25,7 +25,7 @@ func TestSpritePackClimbingDiscovery(t *testing.T) {
 						t.Fatal("describe omitted the climbing animation")
 					}
 					clip := detail.Animations[index]
-					if clip.Repeat != -1 || clip.FrameRate != 8 || len(clip.Frames) != 6 || clip.Direction != "none" {
+					if clip.Repeat != -1 || clip.FrameRate != 8 || len(clip.Frames) != 5 || !slices.Equal(clip.Frames, detail.Asset.Frames) || clip.Direction != "none" {
 						t.Fatalf("invalid climbing cycle: %+v", clip)
 					}
 					for _, frame := range clip.Frames {
@@ -35,7 +35,7 @@ func TestSpritePackClimbingDiscovery(t *testing.T) {
 					}
 					for _, query := range []string{entity + " climb " + surface, "klettern " + map[string]string{"ladder": "leiter", "rope": "seil"}[surface]} {
 						matches, err := service.SearchAssets(query, packID, detail.View, 12, "sprite2d")
-						if err != nil || !slices.ContainsFunc(matches, func(m AssetSearchResult) bool { return m.AssetID == id && m.Version == "3" }) {
+						if err != nil || !slices.ContainsFunc(matches, func(m AssetSearchResult) bool { return m.AssetID == id && m.Version == detail.Version }) {
 							t.Fatalf("climbing search %q: %+v, %v", query, matches, err)
 						}
 					}

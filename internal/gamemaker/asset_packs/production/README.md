@@ -1,7 +1,6 @@
 # Sprite production
 
-Original illustrations generated with OpenAI Imagegen for AuraGo on 2026-09-06,
-with the four mixed collections added on 2026-10-07.
+The retained Imagegen illustrations and native pixel drawings are original AuraGo assets.
 No third-party asset pack or existing game character was used. The repository
 MIT license applies; its complete notice travels in each exported JSON.
 
@@ -12,35 +11,35 @@ hashes also travel in metadata. Preserve originals; change pose/crop choices in
 Bump the pack's `version` when changing already-released artwork or metadata;
 existing projects keep their earlier versioned copies.
 
-The six human, monster/animal and robot/drone packs use content version 3.
-Original artwork, pixel-art outlines and nearest-neighbor sampling are retained.
-Reviewed body anchors prevent weapons and changing silhouettes from re-centering
-the character. Grounded poses share a baseline; hovering drones use a center
-anchor. Local `animation_frames` selects playback indices from an asset's stored
-cells without renumbering those cells; repeated indices are intentional holds.
-`frame_rate` overrides the default cadence. Idle uses 4 FPS, walk/move 8 FPS,
-run 12 FPS, attack/jump 10 FPS, hurt 6 FPS and death 8 FPS.
+## Native poses and source artwork
 
-Both human sheets append twenty cells, becoming 640×768 (10×12); their original
-first hundred frame indices remain intact. `humans-climbing.png` is the retained
-Imagegen master and `climbing-prompts.json` records its exact prompt and reference.
-Explicit row rectangles exclude neighboring hands. Ranger and knight each expose
-`climb_ladder` and `climb_rope`, at 8 FPS with deliberate pull holds. Back anchors
-keep the torso still while limbs alternate. These rear views have no baked-in
-ladder or rope; `direction: none` lets `playAction(hero, 'climb_ladder')` or
-`playAction(hero, 'climb_rope')` work from any facing. Pause when stationary and
-reverse playback to descend; the game owns vertical movement and collision.
-All other sheets remain 640×640 (10×10).
+The six character packs and `assets-animated` ship as version 4. Both vehicle
+packs, `jump-and-run`, `top-down-adventure` and `cards-and-board-games` ship as
+version 3. All use the same schema and frame indices as previous versions.
 
-Version 3 of `assets-animated` corrects the coin's entity/action to `coin`/`spin`.
-Reviewed explosion, smoke, portal and coin sprites support both top and side
-views through explicit `compatible_views`; directional world objects retain
-their original view restrictions. Pixels, frames and animation IDs are unchanged.
+Each asset uses one input. An image source has `source` and `source_frames`.
+A drawing has `renderer` and a positive `pose_count`. The packer calls Node
+once per affected sheet. `pose-sheet.mjs` dispatches to the actor, creature,
+machine, effect and card modules. They use `pixels.mjs` to draw directly on a
+64×64 grid or a full assembly canvas. Keep resting feet, wheels and hinges
+registered to the local grid across all poses. Keep cyclic phases equally
+spaced without repeating the first pose at the end. Use `animation_frames`
+to select a sequence and `frame_rate` for cadence. Preserve static idle aliases
+and complete one-shot actions. The packer checks motion across vehicle parts.
 
-Version 2 adds explicit reviewed entity/action groups and per-asset/assembly
-transforms; PNG pixels are unchanged. `mode` is fixed, flip, directional or
-rotate. `forward_radians` uses screen coordinates: right 0, down pi/2, left pi,
-up -pi/2. flip_x/flip_y are explicit permissions, never inferred by the runtime
+Both 640×768 human sheets use their last twenty cells for the ranger and
+knight climbing a ladder or rope. Each sequence uses five distinct poses at
+8 FPS in rear view. The direction is `none` so `playAction(hero, 'climb_ladder')`
+and `playAction(hero, 'climb_rope')` work from any facing. Pause when stationary
+and reverse playback for descent. The game supplies the surface and controls
+vertical motion and collision. The other twenty sheets are 640×640.
+`humans-climbing.png` and `climbing-prompts.json` retain the original sources.
+
+Coin spin, explosion, smoke and portal retain explicit `compatible_views`.
+Entity, action and transform are declared per asset or assembly. Transform
+mode is fixed, flip, directional or rotate. `forward_radians` uses screen
+coordinates (right 0, down pi/2, left pi, up -pi/2). flip_x/flip_y are
+explicit permissions, never inferred by the runtime
 from pack names. Figures with directional drawings select those drawings;
 buildings, signs, cards and nature keep their authored orientation. Moving
 assembly parts remain fixed locally and inherit only the container transform.
@@ -77,10 +76,8 @@ blue cape), slime, goblin, wolf and boar. Keep body size and ground line stable.
 | robots-top.png | Five robots, each with 5 move frames in four directions; idle aliases reuse poses |
 
 `expansion-prompts.json` retains the exact eight built-in Imagegen prompts.
-Reviewed rectangles remove neighboring fragments; they never infer alpha from
-RGB. The top robot source supplied four rather than five north/south drawings;
-the fifth frame holds the first pose. The service robot destruction order and
-the combat mech muzzle crop were reviewed explicitly.
+Reviewed image rectangles remove neighboring fragments. Keep the original
+source tables for reference. The manifest determines which images still ship.
 
 Buildings and large vehicles use `slice` definitions. The packer fits one shared
 canvas and cuts grid cells without re-centering individual pieces. The `assemblies`
@@ -89,10 +86,8 @@ Vehicle part animations use the same ordered poses and clock. A part with no
 moving mechanism may stay static while the complete object animates. The two
 building sources are front elevations and overhead adventure views, respectively.
 
-The manifest is authoritative for pose selection and rectangles. Imagegen does
-not reliably obey exact grids: reviewed explicit rectangles replace guessed
-uniform positions. Repeated animation poses are intentional holds, not distinct
-drawings. Card IDs/corner ranks define values; pip placement is decorative.
+Keep both corner ranks legible in the deck. Check pip counts against card IDs,
+including the center pips on sevens through tens and the four distinct suits.
 
 ## Mixed collections
 
@@ -123,7 +118,7 @@ worlds pipelines. Existing runtime sheets are unchanged by this expansion.
 
 ## Rebuild and review
 
-Use Python 3 and Pillow 12.2.0:
+Run the following with Node, Python 3 and Pillow 12.2.0.
 
 ```sh
 python scripts/pack_game_sprites.py
@@ -140,8 +135,7 @@ alignment. Freestanding objects retain transparent cell borders.
 In Studio, review every animation on light and dark backgrounds for clipping,
 neighbor fragments, direction, actual motion, ground line and transitions.
 Unchanged packs retain defaults of idle 6 FPS, movement 10 FPS and actions/effects 12 FPS. Creature resting
-animations reuse existing poses. The first complete production check was the
-ranger side-view walk, with JSON and a rendered animation preview.
+animations reuse existing poses.
 
 Use embedded Phaser 4.3.0 for browser checks; the curated gameplay skill includes
 the shared loading example. Keep PNG and JSON together in project exports.

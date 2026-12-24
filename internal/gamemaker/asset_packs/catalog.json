@@ -8,7 +8,7 @@
       "animation",
       "environment"
     ],
-    "version": "3",
+    "version": "4",
     "kind": "sprite2d"
   },
   {
@@ -60,7 +60,7 @@
       "board",
       "puzzle"
     ],
-    "version": "2",
+    "version": "3",
     "kind": "sprite2d"
   },
   {
@@ -73,7 +73,7 @@
       "side",
       "platformer"
     ],
-    "version": "3",
+    "version": "4",
     "kind": "sprite2d"
   },
   {
@@ -86,7 +86,7 @@
       "top",
       "adventure"
     ],
-    "version": "3",
+    "version": "4",
     "kind": "sprite2d"
   },
   {
@@ -98,7 +98,7 @@
       "terrain",
       "side"
     ],
-    "version": "2",
+    "version": "3",
     "kind": "sprite2d"
   },
   {
@@ -203,7 +203,7 @@
       "side",
       "enemy"
     ],
-    "version": "3",
+    "version": "4",
     "kind": "sprite2d"
   },
   {
@@ -216,7 +216,7 @@
       "top",
       "enemy"
     ],
-    "version": "3",
+    "version": "4",
     "kind": "sprite2d"
   },
   {
@@ -258,7 +258,7 @@
       "animated",
       "side"
     ],
-    "version": "3",
+    "version": "4",
     "kind": "sprite2d"
   },
   {
@@ -272,7 +272,7 @@
       "animated",
       "top"
     ],
-    "version": "3",
+    "version": "4",
     "kind": "sprite2d"
   },
   {
@@ -296,7 +296,7 @@
       "terrain",
       "top"
     ],
-    "version": "2",
+    "version": "3",
     "kind": "sprite2d"
   },
   {
@@ -314,7 +314,7 @@
       "modular",
       "side"
     ],
-    "version": "2",
+    "version": "3",
     "kind": "sprite2d"
   },
   {
@@ -332,7 +332,7 @@
       "modular",
       "top"
     ],
-    "version": "2",
+    "version": "3",
     "kind": "sprite2d"
   },
   {
@@ -397,7 +397,7 @@
       "maritime",
       "top"
     ],
-    "version": "1.0.0",
+    "version": "1.1.0",
     "kind": "sprite2d",
     "selection_mode": "assets",
     "manifest_schema": 2
@@ -412,7 +412,7 @@
       "maritime",
       "side"
     ],
-    "version": "1.0.0",
+    "version": "1.1.0",
     "kind": "sprite2d",
     "selection_mode": "assets",
     "manifest_schema": 2
@@ -427,7 +427,7 @@
       "city",
       "sci-fi"
     ],
-    "version": "1.0.0",
+    "version": "1.1.0",
     "kind": "sprite2d",
     "selection_mode": "assets",
     "manifest_schema": 2

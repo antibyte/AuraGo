@@ -61,7 +61,6 @@ func TestWorldMaritimeReferences(t *testing.T) {
 				if dimension == "3d" {
 					pack = "aurago-pirates-3d"
 				}
-				base := "assets/builtin/" + pack + "/1.0.0/"
 				for _, id := range ids {
 					if dimension == "3d" {
 						selected, m, err := validateModelSelection([]string{id}, pack)
@@ -69,6 +68,7 @@ func TestWorldMaritimeReferences(t *testing.T) {
 							t.Fatal(err)
 						}
 						m.Assets = selected
+						base := "assets/builtin/" + pack + "/" + m.Version + "/"
 						b, _ := json.Marshal(m)
 						write(base+"assets/"+id+".json", b)
 						for _, f := range modelFiles(selected[0]) {
@@ -87,6 +87,7 @@ func TestWorldMaritimeReferences(t *testing.T) {
 						if err != nil {
 							t.Fatal(err)
 						}
+						base := "assets/builtin/" + pack + "/" + m.Version + "/"
 						b, _ := json.Marshal(m)
 						write(base+"assets/"+id+".json", b)
 						for _, f := range m.Atlases {
