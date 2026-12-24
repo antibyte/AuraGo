@@ -86,7 +86,10 @@ func (s *CodeContainerService) Start(ctx context.Context, replace bool, phase fu
 }
 
 func (s *CodeContainerService) acquireContainer(ctx context.Context, grant codeContainerGrant, patience time.Duration, phase func(string)) (string, error) {
-	if !s.cfg.CodeStudio.Enabled {
+	s.mu.RLock()
+	enabled := s.cfg.CodeStudio.Enabled
+	s.mu.RUnlock()
+	if !enabled {
 		return "", fmt.Errorf("code studio is disabled")
 	}
 	unlock, err := s.lifecycle.read(ctx, patience)

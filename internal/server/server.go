@@ -373,7 +373,8 @@ type Server struct {
 	DesktopMu                 sync.Mutex
 	desktopClosed             bool // shutdown closed Desktop storage; guarded by DesktopMu
 	desktopRuns               desktopRunRegistry
-	wasbasModelFetch          models.Fetcher // test seam for the WasBas model download; nil = public client
+	codeStudioWork            desktopRunRegistry                // see withCodeStudioWork
+	wasbasModelFetch          models.Fetcher                    // test seam for the WasBas model download; nil = public client
 	wasbasExportModel         func(name string) ([]byte, error) // test seam for WasBas backend exports; nil reads the model store
 	wasbasModels              wasbasModelStore
 	systemGuard               systemGuardRuntime
@@ -677,7 +678,7 @@ func (s *Server) replaceConfigSnapshot(cfg *config.Config) {
 		s.revokeDockerTerminals()
 	}
 	if previous != nil && (previous.FindIt != cfg.FindIt || previous.Directories.DataDir != cfg.Directories.DataDir) {
-		s.revokeDesktopRuns()
+		s.desktopRuns.revoke() // a FindIt command must not commit under the old policy
 	}
 	if previous != nil && (previous.LLMRouter.Enabled != cfg.LLMRouter.Enabled || previous.LLMRouter.DecisionsFallback != cfg.LLMRouter.DecisionsFallback) {
 		s.routingDecisionEpoch.Add(1)
@@ -741,9 +742,11 @@ func (s *Server) replaceConfigSnapshot(cfg *config.Config) {
 	if cfg.VirtualDesktop.ReadOnly || !cfg.VirtualDesktop.Enabled {
 		s.revokeDesktopRuns()
 	}
-	if previous != nil && (detectiveResearchAllowed(previous) && !detectiveResearchAllowed(cfg) ||
-		previous.VirtualDesktop.CodeStudio.Enabled && !cfg.VirtualDesktop.CodeStudio.Enabled) {
-		s.revokeDesktopRuns()
+	if previous != nil && detectiveResearchAllowed(previous) && !detectiveResearchAllowed(cfg) {
+		s.desktopRuns.revoke() // research in progress
+	}
+	if previous != nil && previous.VirtualDesktop.CodeStudio.Enabled && !cfg.VirtualDesktop.CodeStudio.Enabled {
+		s.revokeDesktopRuns() // the agent of any Desktop chat can be at work in a workspace
 	}
 	if s.GameMaker != nil {
 		s.GameMaker.UpdatePolicy(gameMakerPolicy(cfg.GameMaker, cfg.VirtualDesktop.ReadOnly))

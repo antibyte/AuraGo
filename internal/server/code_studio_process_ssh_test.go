@@ -113,8 +113,8 @@ func TestCodeStudioSSHProcessWithTerminal(t *testing.T) {
 		t.Fatalf("code %v, %v", code, err)
 	}
 	f.exec = func(cmd string, _ []byte) (string, uint32) { return "0\n", 0 }
-	if left, err := b.EndManaged(t.Context(), spec.Tag); err != nil || left != 0 {
-		t.Fatalf("left %d, %v", left, err)
+	if left, err := b.EndManaged(t.Context(), spec.Tag); err != nil || left.Count != 0 {
+		t.Fatalf("left %+v, %v", left, err)
 	}
 	if end := f.lastExec(); !strings.Contains(end, "aurago-end-group") || !strings.Contains(end, spec.Tag) || !strings.Contains(end, "77") {
 		t.Fatalf("end = %q", end)

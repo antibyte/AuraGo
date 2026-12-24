@@ -78,7 +78,17 @@ func (s *Server) getDesktopService(ctx context.Context) (*desktop.Service, *desk
 		// Shutdown closed the stores; never reopen them behind its back.
 		return nil, nil, fmt.Errorf("virtual desktop is shutting down")
 	}
-	if s.DesktopService != nil && !reflect.DeepEqual(s.DesktopService.Config(), desktopCfg) {
+	var svc *desktop.Service
+	if s.DesktopService == nil || !reflect.DeepEqual(s.DesktopService.Config(), desktopCfg) {
+		if svc, err = desktop.NewService(desktopCfg); err != nil {
+			return nil, nil, err
+		}
+		if codeContainer := svc.CodeContainer(); codeContainer != nil {
+			codeContainer.SetDockerClient(newCodeStudioDockerAdapter(desktopCfg, s.Logger))
+		}
+	}
+	if s.DesktopService != nil && svc != nil {
+		s.DesktopService.HandOverCodeContainer(svc)
 		if s.DesktopHub != nil {
 			s.DesktopHub.Close()
 		}
@@ -94,18 +104,11 @@ func (s *Server) getDesktopService(ctx context.Context) (*desktop.Service, *desk
 		// Calling Close globally would break parallel tests that share the process.
 	}
 	if s.DesktopService == nil {
-		svc, err := desktop.NewService(desktopCfg)
-		if err != nil {
-			return nil, nil, err
-		}
 		svc.SetIntegritySecretStore(s.Vault)
 		svc.SetCapabilityProvider(desktopCapabilities{s: s})
 		if err := svc.Init(ctx); err != nil {
 			_ = svc.Close()
 			return nil, nil, err
-		}
-		if codeContainer := svc.CodeContainer(); codeContainer != nil {
-			codeContainer.SetDockerClient(newCodeStudioDockerAdapter(desktopCfg, s.Logger))
 		}
 		if openSCADContainer := svc.OpenSCADContainer(); openSCADContainer != nil {
 			openSCADContainer.SetDockerClient(newOpenSCADDockerAdapter(svc.Config(), s.Logger))

@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -23,15 +24,18 @@ import (
 
 // The two shell scripts against real processes, with every shell this machine has.
 
-func scriptTestShells() map[string][]string {
+func scriptTestShells(t *testing.T) map[string][]string {
+	t.Helper()
 	shells := map[string][]string{"sh": {"/bin/sh"}}
-	for _, name := range []string{"dash", "bash", "busybox"} {
+	for _, name := range []string{"dash", "bash"} {
 		if path, err := exec.LookPath(name); err == nil {
 			shells[name] = []string{path}
-			if name == "busybox" {
-				shells[name] = append(shells[name], "sh")
-			}
 		}
+	}
+	if path, err := exec.LookPath("busybox"); err == nil {
+		shells["busybox"] = []string{path, "sh"}
+	} else {
+		t.Run("busybox", func(t *testing.T) { t.Skip(busyBoxMissing) })
 	}
 	return shells
 }
@@ -65,7 +69,7 @@ func scriptTestLaunch(t *testing.T, shell []string, tag, dir string, argv ...str
 	return cmd, io.MultiReader(bytes.NewReader(rest), stdout), session, err
 }
 
-func scriptTestEnd(t *testing.T, shell, env []string, request codeStudioEndRequest) (int, time.Duration) {
+func scriptTestEnd(t *testing.T, shell, env []string, request codeStudioEndRequest) (codeStudioLeft, time.Duration) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	defer cancel()
@@ -96,7 +100,7 @@ sleep 300 & kill -STOP $!; echo $!
 if command -v setsid >/dev/null; then setsid sleep 300 & echo $!; fi
 echo end
 sleep 300`
-	for name, shell := range scriptTestShells() {
+	for name, shell := range scriptTestShells(t) {
 		for env, vars := range map[string][]string{"usual tools": os.Environ(), "only sleep": {"PATH=" + bare}} {
 			t.Run(name+", "+env, func(t *testing.T) {
 				tag, bystander := newSSHTestTag(t), newSSHTestTag(t)
@@ -130,8 +134,8 @@ sleep 300`
 				}
 				request := codeStudioEndRequest{Mode: codeStudioEndTag, Want: tag, Session: session}
 				left, took := scriptTestEnd(t, shell, vars, request)
-				if left != 0 || took > codeStudioEndGroupTimeout {
-					t.Fatalf("%d left after %v", left, took)
+				if left.Count != 0 || took > codeStudioEndGroupTimeout {
+					t.Fatalf("%+v left after %v", left, took)
 				}
 				for _, pid := range pids {
 					if scriptTestAlive(pid) {
@@ -141,8 +145,8 @@ sleep 300`
 				if !scriptTestAlive(strconv.Itoa(other.Process.Pid)) {
 					t.Error("a process of another run was ended")
 				}
-				if left, _ := scriptTestEnd(t, shell, vars, request); left != 0 {
-					t.Errorf("%d left of nothing", left)
+				if left, _ := scriptTestEnd(t, shell, vars, request); left.Count != 0 {
+					t.Errorf("%+v left of nothing", left)
 				}
 			})
 		}
@@ -151,7 +155,7 @@ sleep 300`
 
 // A child with a cleaned environment outlives its parent: only the session finds it.
 func TestCodeStudioEndScriptFindsOrphans(t *testing.T) {
-	for name, shell := range scriptTestShells() {
+	for name, shell := range scriptTestShells(t) {
 		t.Run(name, func(t *testing.T) {
 			tag := newSSHTestTag(t)
 			cmd, output, session, err := scriptTestLaunch(t, shell, tag, "/", "/bin/sh", "-c", `env -i sleep 300 >/dev/null & echo $!; exit 7`)
@@ -167,15 +171,101 @@ func TestCodeStudioEndScriptFindsOrphans(t *testing.T) {
 			if !scriptTestAlive(child) {
 				t.Fatalf("child %q does not run", child)
 			}
-			if left, _ := scriptTestEnd(t, shell, os.Environ(), codeStudioEndRequest{Mode: codeStudioEndTag, Want: tag, Session: session}); left != 0 || scriptTestAlive(child) {
-				t.Fatalf("%d left, child alive: %v", left, scriptTestAlive(child))
+			if left, _ := scriptTestEnd(t, shell, os.Environ(), codeStudioEndRequest{Mode: codeStudioEndTag, Want: tag, Session: session}); left.Count != 0 || scriptTestAlive(child) {
+				t.Fatalf("%+v left, child alive: %v", left, scriptTestAlive(child))
 			}
 		})
 	}
 }
 
+// The end script says why something survives. Its /proc is a folder and its signals go nowhere
+// here, because no test can make a process that waits for a broken device.
+func TestCodeStudioEndScriptTellsWhy(t *testing.T) {
+	const listed = `ps() {
+  case "$*" in
+    *stat=*-p*) echo "$STATE" ;;
+    *-p*) echo 99999000 ;;
+    -ax*) echo "99999901 1 99999901 $STATE node server.js AURAGO_STUDIO_SESSION=$TAG" ;;
+  esac
+}
+`
+	for name, shell := range scriptTestShells(t) {
+		for what, tc := range map[string]struct {
+			state, kill string
+			want        codeStudioLeft
+		}{
+			"another user":        {"S", `[ "$1" != -0 ]`, codeStudioLeft{1, codeStudioLeftOtherUser}},
+			"a disk of root":      {"D", `[ "$1" != -0 ]`, codeStudioLeft{1, codeStudioLeftOtherUser}},
+			"a device":            {"D", ":", codeStudioLeft{1, codeStudioLeftDevice}},
+			"nobody knows":        {"S", ":", codeStudioLeft{Count: 1}},
+			"it has ended by now": {"Z", ":", codeStudioLeft{}},
+		} {
+			for _, proc := range []bool{true, false} {
+				t.Run(fmt.Sprintf("%s, %s, /proc: %v", name, what, proc), func(t *testing.T) {
+					dir, tag := t.TempDir(), newSSHTestTag(t)
+					put := func(name, content string) {
+						if err := os.MkdirAll(filepath.Join(dir, filepath.Dir(name)), 0o755); err != nil {
+							t.Fatal(err)
+						}
+						if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
+							t.Fatal(err)
+						}
+					}
+					script := "sleep() { :; }\nkill() { " + tc.kill + "; }\n"
+					if proc {
+						for _, pid := range []string{"self", "1"} {
+							put(pid+"/stat", "1 (init) S 0 1 1 0 -1 4194560 0 0 0 0 0 0 0 0 20 0 1 0 5\n")
+						}
+						put("99999901/stat", "99999901 (npm run (dev)) "+tc.state+" 1 99999901 99999901 0 -1 4194560 0 0 0 0 0 0 0 0 20 0 1 0 12345\n")
+						put("99999901/environ", "A=b\x00"+codeStudioSessionEnv+"="+tag+"\x00")
+					} else {
+						script += listed
+					}
+					script += strings.ReplaceAll(codeStudioEndGroupScript, "/proc/", dir+"/")
+					cmd := exec.Command(shell[0], append(append([]string{}, shell[1:]...), "-c", script, "aurago-end-group", codeStudioEndTag, tag, "0")...)
+					cmd.Env = append(os.Environ(), "STATE="+tc.state, "TAG="+tag)
+					output, err := cmd.Output()
+					if left, ok := parseCodeStudioEndGroup(string(output)); err != nil || !ok || left != tc.want {
+						t.Errorf("left %+v, want %+v; output %q, %v", left, tc.want, output, err)
+					}
+				})
+			}
+		}
+	}
+}
+
+// A real one: root has a process in the group, and the user who started it has no rights there.
+func TestCodeStudioEndScriptLeavesOtherUsersAlone(t *testing.T) {
+	var user *syscall.Credential
+	program := `sudo -n sleep 30 & sleep 0.5; echo end; exec sleep 300`
+	if os.Getuid() == 0 {
+		if _, err := exec.LookPath("setpriv"); err != nil {
+			t.Skip("SKIPPED: setpriv is missing, so root cannot start a program of another user")
+		}
+		user = &syscall.Credential{Uid: 65534, Gid: 65534}
+		program = `setpriv --reuid=65534 --regid=65534 --clear-groups sleep 300 & sleep 0.5; echo end; exec sleep 30`
+	} else if err := exec.Command("sudo", "-n", "true").Run(); err != nil {
+		t.Skip("SKIPPED: this user is not root and has no sudo without a password")
+	}
+	tag := newSSHTestTag(t)
+	_, output, session, err := scriptTestLaunch(t, []string{"/bin/sh"}, tag, "/", "/bin/sh", "-c", program)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := io.ReadFull(output, make([]byte, len("end\n"))); err != nil {
+		t.Fatal(err)
+	}
+	argv := codeStudioEndRequest{Mode: codeStudioEndTag, Want: tag, Session: session}.argv()
+	cmd := exec.Command(argv[0], argv[1:]...)
+	cmd.SysProcAttr = &syscall.SysProcAttr{Credential: user}
+	text, err := cmd.Output()
+	if left, ok := parseCodeStudioEndGroup(string(text)); err != nil || !ok || left.Count == 0 || left.Why != codeStudioLeftOtherUser {
+		t.Errorf("left %+v, output %q, %v", left, text, err)
+	}
+}
+
 func TestCodeStudioLaunchScriptRefuses(t *testing.T) {
-	for name, shell := range scriptTestShells() {
+	for name, shell := range scriptTestShells(t) {
 		_, _, _, err := scriptTestLaunch(t, shell, newSSHTestTag(t), "/no such folder", "true")
 		requireCodeStudioError(t, err, http.StatusConflict, codeStudioCodeCwdNotFound)
 		_, _, _, err = scriptTestLaunch(t, shell, newSSHTestTag(t), "/", "no-such-program")
@@ -219,7 +309,7 @@ for p in $old $now $none; do kill -0 $p 2>/dev/null && echo alive || echo gone; 
 // The start over SSH: variables come through the terminal, which must not show them and
 // must work as usual afterwards.
 func TestCodeStudioRemoteLaunchScriptOnTerminal(t *testing.T) {
-	for name, shell := range scriptTestShells() {
+	for name, shell := range scriptTestShells(t) {
 		t.Run(name, func(t *testing.T) {
 			master, slave, err := pty.Open()
 			if err != nil {

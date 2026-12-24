@@ -206,11 +206,12 @@ func TestDesktopAppTicketServesOnlyPublishedAppFiles(t *testing.T) {
 	t.Run("bad tickets", func(t *testing.T) {
 		target := "Apps/app-one/style.css"
 		refused(t, http.MethodGet, at(sign("Apps/app-one/index.html", session, time.Now().Add(-time.Second)), target))
-		last := "A"
-		if strings.HasSuffix(token, "A") {
-			last = "B"
+		// Not the last character: some of its bits are padding, so another one can stand for the same signature.
+		changed, place := []byte(token), len(token)-10
+		if changed[place]++; !strings.ContainsRune("BCDEFGHIJKLMNOPQRSTUVWXYZbcdefghijklmnopqrstuvwxyz123456789", rune(changed[place])) {
+			changed[place] = 'A'
 		}
-		refused(t, http.MethodGet, at(token[:len(token)-1]+last, target))
+		refused(t, http.MethodGet, at(string(changed), target))
 		fromBearer, _ := ticket(t, "Apps/app-one/index.html", "", map[string]string{"Authorization": "Bearer " + bearer})
 		refused(t, http.MethodGet, at(fromBearer, target))
 		refused(t, http.MethodGet, at(fromBearer, "Apps/app-one/sound.mp3"))

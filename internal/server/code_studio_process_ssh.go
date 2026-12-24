@@ -86,9 +86,9 @@ func codeStudioSSHStartError(ctx context.Context, err error) error {
 }
 
 // EndManaged needs no folder: the end must also work after the workspace was deleted.
-func (b *codeStudioSSHBackend) EndManaged(ctx context.Context, tag string) (int, error) {
+func (b *codeStudioSSHBackend) EndManaged(ctx context.Context, tag string) (codeStudioLeft, error) {
 	if _, ok := parseCodeStudioProcessTag(tag); !ok {
-		return 0, fmt.Errorf("end code studio processes: invalid tag %q", tag)
+		return codeStudioLeft{}, fmt.Errorf("end code studio processes: invalid tag %q", tag)
 	}
 	ctx, cancel := context.WithTimeout(ctx, codeStudioEndGroupTimeout)
 	defer cancel()
@@ -96,13 +96,13 @@ func (b *codeStudioSSHBackend) EndManaged(ctx context.Context, tag string) (int,
 	output := newCodeStudioCappedBuffer(4096)
 	code, err := b.run(ctx, "exec "+codeStudioShellJoin(request.argv()), nil, output, io.Discard, nil)
 	if err != nil {
-		return 0, fmt.Errorf("end code studio processes: %w", err)
+		return codeStudioLeft{}, fmt.Errorf("end code studio processes: %w", err)
 	}
 	left, ok := parseCodeStudioEndGroup(output.String())
 	if !ok {
-		return 0, fmt.Errorf("end code studio processes: exit code %d, unexpected output %q", code, output.String())
+		return codeStudioLeft{}, fmt.Errorf("end code studio processes: exit code %d, unexpected output %q", code, output.String())
 	}
-	if left == 0 {
+	if left.Count == 0 {
 		codeStudioProcessSessions.forget(tag)
 	}
 	return left, nil

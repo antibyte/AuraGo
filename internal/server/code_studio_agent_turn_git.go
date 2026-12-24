@@ -84,7 +84,7 @@ func (t *codeStudioTurn) runCommand(ctx context.Context, r *codeStudioTurnRecord
 	}
 	result, err := b.Exec(ctx, append([]string{"env", codeStudioSessionEnv + "=" + tag.String()}, argv...), vcwd, nil, timeout)
 	if err != nil || result.ExitCode < 0 {
-		if left, failed := processes.EndManaged(context.WithoutCancel(ctx), tag.String()); failed != nil || left > 0 {
+		if left, failed := processes.EndManaged(context.WithoutCancel(ctx), tag.String()); failed != nil || left.Count > 0 {
 			r.miss() // it may still change files
 			t.h.warnCodeStudioFiles("Code Studio could not end a command of the agent", "left", left, "error", failed)
 		}

@@ -115,7 +115,9 @@ func TestCodeStudioRunStop(t *testing.T) {
 	waitCodeStudioLSP(t, "the end of the input", func() bool { p.mu.Lock(); defer p.mu.Unlock(); return p.eof })
 
 	// Two processes survive: the run must not claim that it has stopped.
-	env.docker.set(func() { env.docker.onEnd = func(*runTestProcess) (int, error) { return 2, nil } })
+	env.docker.set(func() {
+		env.docker.onEnd = func(*runTestProcess) (codeStudioLeft, error) { return codeStudioLeft{Count: 2}, nil }
+	})
 	if status, answer := env.call(t, http.MethodPost, "/"+run.ID+"/stop", ""); status != http.StatusAccepted || !strings.Contains(answer, `"stopping":true`) {
 		t.Fatalf("stop = %d %s", status, answer)
 	}
@@ -305,7 +307,7 @@ func (b *runTestBackend) Info() codeStudioWorkspaceInfo { return codeStudioWorks
 func (b *runTestBackend) StartManaged(ctx context.Context, spec codeStudioProcessSpec) (codeStudioManaged, error) {
 	return b.docker.StartProcess(ctx, b.id, spec)
 }
-func (b *runTestBackend) EndManaged(ctx context.Context, tag string) (int, error) {
+func (b *runTestBackend) EndManaged(ctx context.Context, tag string) (codeStudioLeft, error) {
 	return b.docker.EndProcesses(ctx, b.id, codeStudioEndRequest{Mode: codeStudioEndTag, Want: tag})
 }
 

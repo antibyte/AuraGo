@@ -105,7 +105,8 @@ func (h codeStudioHandlers) serveAI(w http.ResponseWriter, r *http.Request, task
 	switch {
 	case page.Err() != nil:
 	case r.Context().Err() != nil:
-		writeDesktopPolicyError(w, "desktop_readonly", "The desktop action was revoked.")
+		workspace, _ := codeStudioWorkspaceID(r)
+		writeCodeStudioRemoteError(w, h.server.codeStudioAccessOf(r, workspace).interruption())
 	case err != nil:
 		h.writeAIError(w, r, err)
 	default:

@@ -56,6 +56,8 @@ type codeStudioRun struct {
 	Reason    string   `json:"reason,omitempty"`
 	// ReasonCode is stable; Reason is its English text.
 	ReasonCode string `json:"reason_code,omitempty"`
+	// Left is what is still running of a program that has ended or was to end.
+	Left codeStudioLeft `json:"left,omitzero"`
 	// Stopping is set from the request to stop until the run has ended or the stop failed.
 	Stopping  bool       `json:"stopping,omitempty"`
 	StartedAt time.Time  `json:"started_at"`

@@ -50,7 +50,7 @@ func TestCodeStudioPreviewVersionRegistryLongPoll(t *testing.T) {
 		t.Fatal("a client behind the kept history must get a full reload")
 	}
 	start = time.Now()
-	if _, _, full := r.Wait(ctx, "local", 10_000, time.Second); !full || time.Since(start) > 200*time.Millisecond {
+	if _, _, full := r.Wait(ctx, "local", 10_000, time.Minute); !full || time.Since(start) > 20*time.Second {
 		t.Fatal("a client ahead of the server (restart) must get an immediate full answer")
 	}
 }

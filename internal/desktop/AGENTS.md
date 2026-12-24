@@ -233,7 +233,12 @@ The Service owns authorization, read-only state, mutation locks and cache invali
   with the reason `busy`; an image loads outside of it. Verify
   `TestWaitingForTheContainerEndsWithTheRequest` and
   `TestRequestsDoNotWaitForeverForTheContainer`.
-  Do not retry uncertain writes. `HoldTerminal` returns an idempotent lease:
+  Do not retry uncertain writes. `Service.HandOverCodeContainer` gives the running
+  container to the service for changed settings; without it, `Close` would stop all
+  programs because of any Desktop setting. Only a container that the new settings do not
+  allow stays behind and stops: network access switched off, another workspace folder or
+  another Docker host. Verify `TestCodeStudioContainerSurvivesOtherSettings` in
+  `internal/server`. `HoldTerminal` returns an idempotent lease:
   live sessions suspend idle stop, the last release restarts the idle interval,
   and timer generations reject callbacks superseded by activity. Verify
   `TestCodeContainerCachedParallelAccessDoesOneInspect` and

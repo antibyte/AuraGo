@@ -36,6 +36,7 @@ type formaDesktopOwnerKey struct{}
 
 func handleDesktopChat(s *Server) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		requestCtx := r.Context()
 		if !authenticateDesktopPermission(s, w, r, desktopScopeAdmin) {
 			return
 		}
@@ -69,32 +70,35 @@ func handleDesktopChat(s *Server) http.HandlerFunc {
 		if commands.IsStop(body.Message) {
 			operation = desktopStop
 		}
+		if isCodeStudioChatContext(body.Context) {
+			r = r.WithContext(withCodeStudioWork(r.Context()))
+		}
 		if !checkDesktopOperation(s, w, r, operation) {
 			return
 		}
 		if !commands.IsStop(body.Message) {
 			turnCtx, unlockSession, turnErr := s.lockChatSessionTurn(r.Context(), sessionID)
+			if turnErr == nil {
+				defer unlockSession()
+				r = r.WithContext(turnCtx)
+				turnErr = turnCtx.Err()
+			}
 			if turnErr != nil {
 				var coded *codeStudioRemoteError
 				if turnErr = desktopTurnStartError(body.Context, turnErr); errors.As(turnErr, &coded) {
 					writeCodeStudioRemoteError(w, coded)
-				} else if r.Context().Err() == nil {
-					jsonError(w, chatCompletionErrorMessage(desktopUILanguage(s), turnErr), http.StatusConflict)
+				} else if requestCtx.Err() == nil {
+					s.answerDesktopChatFailure(w, turnErr, nil)
 				}
 				return
 			}
-			defer unlockSession()
-			r = r.WithContext(turnCtx)
-		}
-		if !checkDesktopOperation(s, w, r, operation) {
-			return
 		}
 		if answer, handled, err := handleDesktopSlashCommand(s, sessionID, body.Message); handled {
 			if err != nil {
 				if s.Logger != nil {
 					s.Logger.Error("Desktop command execution failed", "error", err)
 				}
-				jsonError(w, chatCompletionErrorMessage(desktopUILanguage(s), err), http.StatusInternalServerError)
+				s.answerDesktopChatFailure(w, err, nil)
 				return
 			}
 			w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -108,9 +112,16 @@ func handleDesktopChat(s *Server) http.HandlerFunc {
 		}
 		r = r.WithContext(turnCtx)
 		ctx := context.WithValue(r.Context(), formaDesktopOwnerKey{}, s.formaChatOwner(r, desktopScopeAdmin))
-		answer := runDesktopAgentChat(ctx, s, body.Message, body.Context)
+		answer, err := runDesktopAgentChat(ctx, s, body.Message, body.Context)
+		checkpoint := studioTurn.ended()
+		if err != nil {
+			if requestCtx.Err() == nil {
+				s.answerDesktopChatFailure(w, err, checkpoint)
+			}
+			return
+		}
 		response := map[string]interface{}{"status": "ok", "answer": answer}
-		if checkpoint := studioTurn.ended(); checkpoint != nil {
+		if checkpoint != nil {
 			response["checkpoint"] = checkpoint
 		}
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -146,6 +157,9 @@ func handleDesktopChatStream(s *Server) http.HandlerFunc {
 		if commands.IsStop(body.Message) {
 			operation = desktopStop
 		}
+		if isCodeStudioChatContext(body.Context) {
+			r = r.WithContext(withCodeStudioWork(r.Context()))
+		}
 		if !checkDesktopOperation(s, w, r, operation) {
 			return
 		}
@@ -178,7 +192,7 @@ func handleDesktopChatStream(s *Server) http.HandlerFunc {
 				if turnErr = desktopTurnStartError(body.Context, turnErr); errors.As(turnErr, &coded) {
 					writeDesktopChatRefusal(w, sessionID, coded)
 					flusher.Flush()
-				} else if r.Context().Err() == nil {
+				} else if requestCtx.Err() == nil {
 					s.failDesktopChat(w, sessionID, turnErr)
 					flusher.Flush()
 				}
@@ -1140,12 +1154,12 @@ func desktopUILanguage(s *Server) string {
 	return lang
 }
 
-func runDesktopAgentChat(ctx context.Context, s *Server, message string, chatContext desktopChatContext) string {
+func runDesktopAgentChat(ctx context.Context, s *Server, message string, chatContext desktopChatContext) (string, error) {
 	studioTurn := codeStudioTurnFrom(ctx)
 	turn, err := prepareDesktopAgentTurn(ctx, s, message, chatContext, false)
 	if err != nil {
 		studioTurn.finish(ctx)
-		return ""
+		return "", err
 	}
 	studioTurn.watch(&turn.runCfg)
 	broker := &desktopReplyBroker{FeedbackBroker: NewSSEBrokerAdapterWithSession(s.SSE, desktopChatSessionFor(chatContext))}
@@ -1165,13 +1179,16 @@ func runDesktopAgentChat(ctx context.Context, s *Server, message string, chatCon
 	select {
 	case <-done:
 	case <-ctx.Done():
-		return "The desktop agent request timed out."
+		return "", ctx.Err()
+	}
+	if loopErr != nil {
+		return "", loopErr
 	}
 	answer := strings.TrimSpace(broker.finalResponse)
 	if answer == "" && len(resp.Choices) > 0 {
 		answer = strings.TrimSpace(resp.Choices[0].Message.Content)
 	}
-	return security.StripThinkingTags(answer)
+	return security.StripThinkingTags(answer), nil
 }
 
 func buildDesktopAgentPrompt(message string, chatContext desktopChatContext) string {

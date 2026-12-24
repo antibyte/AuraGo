@@ -103,7 +103,7 @@ try() {
   pids="$pids $!"
 }
 ` + tries.String() + `(
-  stop() { kill ${nap:-$!}; exit; }
+  stop() { kill -9 ${nap:-$!}; exit; } # a fork that is not sleep yet can swallow TERM
   trap stop TERM
   sleep "$1" & nap=$!
   wait $nap

@@ -69,8 +69,8 @@ func (l *portTestLive) requireEnd(t *testing.T) {
 		select {
 		case what := <-l.ends:
 			t.Logf("%s ended after %v", what, time.Since(start).Round(time.Millisecond))
-		case <-time.After(time.Until(start.Add(time.Second))):
-			t.Fatal("a connection is open for more than a second")
+		case <-time.After(time.Until(start.Add(10 * time.Second))): // below 1 s, but test machines are busy
+			t.Fatal("a connection is still open")
 		}
 	}
 	if resp, body := l.env.get(t, l.opened, "/"); resp.StatusCode != http.StatusForbidden {

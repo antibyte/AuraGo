@@ -3,7 +3,7 @@ package server
 import (
 	"context"
 	"errors"
-	"fmt"
+	"strings"
 	"sync"
 	"time"
 )
@@ -135,7 +135,7 @@ func (e *codeStudioRunEntry) requestStop() {
 		if run.State != codeStudioRunRunning {
 			return
 		}
-		run.Stopping, run.Reason, run.ReasonCode = true, "", ""
+		run.Stopping, run.Reason, run.ReasonCode, run.Left = true, "", "", codeStudioLeft{}
 		select {
 		case e.stop <- struct{}{}:
 		default: // already asked
@@ -255,50 +255,63 @@ type codeStudioRunExit struct {
 
 // codeStudioRunEnd is what is known when a run is over.
 type codeStudioRunEnd struct {
-	cause  string // codeStudioRunCause*
-	code   *int
-	lost   error // why code is nil
-	ended  bool  // the group was already ended
-	left   int   // processes that survived
-	failed error // the group could not be ended or counted
+	cause   string // codeStudioRunCause*
+	code    *int
+	lost    error // why code is nil
+	ended   bool  // the group was already ended
+	left    codeStudioLeft
+	failed  error               // the group could not be ended or counted
+	unsure  bool                // the program can still start
+	refused *codeStudioRunFinal // of a program that did not start, instead of cause, code and lost
 }
 
 type codeStudioRunFinal struct {
 	State, ReasonCode, Reason string
 	ExitCode                  *int
+	Left                      codeStudioLeft
+}
+
+// open reports whether something of the run may still be running.
+func (end codeStudioRunEnd) open() bool { return end.unsure || end.failed != nil || end.left.Count > 0 }
+
+// incomplete explains to the user why the program has not ended completely, "" if it has.
+func (end codeStudioRunEnd) incomplete() string {
+	if end.failed != nil {
+		return "AuraGo could not check whether everything this program started has ended."
+	}
+	return end.left.text("this program")
 }
 
 // final says only what is known: stopped needs an empty group, an exit code must have
 // been reported.
 func (end codeStudioRunEnd) final() codeStudioRunFinal {
-	incomplete := ""
-	switch {
-	case end.failed != nil:
-		incomplete = "AuraGo could not check whether everything this program started has ended."
-	case end.left == 1:
-		incomplete = "1 process of this program could not be ended."
-	case end.left > 1:
-		incomplete = fmt.Sprintf("%d processes of this program could not be ended.", end.left)
+	incomplete := end.incomplete()
+	if incomplete != "" {
+		incomplete += " AuraGo tries again when the next program starts."
 	}
+	final := codeStudioRunFinal{ExitCode: end.code}
 	switch {
+	case end.refused != nil:
+		final = *end.refused
+		final.Reason = strings.TrimSpace(final.Reason + " " + incomplete)
 	case end.cause != codeStudioRunCauseNone && incomplete == "":
-		final := codeStudioRunFinal{State: codeStudioRunStopped, ExitCode: end.code, Reason: codeStudioRunCauseTexts[end.cause]}
-		if final.Reason != "" {
+		if final.State, final.Reason = codeStudioRunStopped, codeStudioRunCauseTexts[end.cause]; final.Reason != "" {
 			final.ReasonCode = end.cause
 		}
-		return final
-	case end.code != nil:
-		final := codeStudioRunFinal{State: codeStudioRunExited, ExitCode: end.code, Reason: incomplete}
+	case end.code != nil || end.cause != codeStudioRunCauseNone:
+		if final.State, final.Reason = codeStudioRunExited, incomplete; end.code == nil {
+			final.State = codeStudioRunLost
+		}
 		if incomplete != "" {
 			final.ReasonCode = codeStudioRunStopIncomplete
 		}
-		return final
-	case end.cause != codeStudioRunCauseNone:
-		return codeStudioRunFinal{State: codeStudioRunLost, ReasonCode: codeStudioRunStopIncomplete, Reason: incomplete}
+	default:
+		lost := errCodeStudioExitUnknown
+		errors.As(end.lost, &lost)
+		final.State, final.ReasonCode, final.Reason = codeStudioRunLost, lost.Code, strings.TrimSpace(lost.Message+" "+incomplete)
 	}
-	lost := errCodeStudioExitUnknown
-	errors.As(end.lost, &lost)
-	return codeStudioRunFinal{State: codeStudioRunLost, ReasonCode: lost.Code, Reason: lost.Message}
+	final.Left = end.left
+	return final
 }
 
 // supervise owns a started process until nothing of the run is left.
@@ -323,11 +336,10 @@ func (s *codeStudioRuns) supervise(ctx context.Context, release func(), e *codeS
 	e.drain(copied, codeStudioRunDrainLimit)
 	_ = process.Close()
 	e.drain(copied, codeStudioRunDrain)
-	if end.failed != nil || end.left > 0 {
-		s.logger.Warn("The processes of a Code Studio run could not be ended", "run", e.id, "workspace", e.workspace, "left", end.left, "error", end.failed)
-		s.keepUnfinished(e)
+	if end.failed != nil || end.left.Count > 0 {
+		s.logger.Warn("The processes of a Code Studio run could not be ended", "run", e.id, "workspace", e.workspace, "left", end.left.Count, "why", end.left.Why, "error", end.failed)
 	}
-	s.finish(e, release, end.final())
+	s.finish(e, release, end)
 }
 
 // awaitEnd returns when the program has ended or must not run any longer. The first
@@ -360,23 +372,22 @@ func (s *codeStudioRuns) awaitEnd(ctx context.Context, e *codeStudioRunEntry, pr
 		end := codeStudioRunEnd{cause: cause, ended: true}
 		end.left, end.failed = s.endGroup(processes, e.tag, tries)
 		wait := codeStudioRunExitWait
-		if end.failed != nil || end.left > 0 {
+		if end.failed != nil || end.left.Count > 0 {
 			wait = codeStudioRunDrain
 		}
 		exit, over := exited(wait)
 		end.code = exit.code
-		if over || cause != codeStudioRunCauseUser || (end.failed == nil && end.left == 0) {
+		if over || cause != codeStudioRunCauseUser || (end.failed == nil && end.left.Count == 0) {
 			return end
 		}
 		// The program is still there. The user can try again; a request from before this
 		// result is answered by it.
-		final := end.final()
 		e.change(func(run *codeStudioRun) {
 			select {
 			case <-e.stop:
 			default:
 			}
-			run.Stopping, run.ReasonCode, run.Reason = false, final.ReasonCode, final.Reason
+			run.Stopping, run.ReasonCode, run.Reason, run.Left = false, codeStudioRunStopIncomplete, end.incomplete(), end.left
 		})
 	}
 }
@@ -394,17 +405,22 @@ func (s *codeStudioRuns) endCause(ctx context.Context) string {
 	return codeStudioRunCauseRevoked
 }
 
-// finish sets the final state after everything of the run was released.
-func (s *codeStudioRuns) finish(e *codeStudioRunEntry, release func(), final codeStudioRunFinal) {
+// finish sets the final state after everything of the run was released, and keeps the group
+// if it is not known to have ended.
+func (s *codeStudioRuns) finish(e *codeStudioRunEntry, release func(), end codeStudioRunEnd) {
+	final := end.final()
 	if e.settle != nil {
 		final = e.settle(final, e.output.tail(codeStudioRunSettleOutput))
 	}
 	release()
 	now := time.Now().UTC()
 	e.change(func(run *codeStudioRun) {
-		run.State, run.ExitCode, run.ReasonCode, run.Reason = final.State, final.ExitCode, final.ReasonCode, final.Reason
+		run.State, run.ExitCode, run.ReasonCode, run.Reason, run.Left = final.State, final.ExitCode, final.ReasonCode, final.Reason, final.Left
 		run.Stopping, run.EndedAt = false, &now
 	})
+	if end.open() {
+		s.keepUnfinished(e, end) // before anybody sees the end and starts the next program
+	}
 	e.output.close()
 	close(e.done)
 	s.mu.Lock()

@@ -657,6 +657,17 @@ Server-owned HTTP and cross-component integration contracts.
   `beginCodeStudioProcesses` check it for callers without a request. Switching it
   off ends runs, terminals and language servers. Verify
   `TestCodeStudioRoutesNeedTheSwitch`.
+- Saved settings end work of Code Studio only when `codeStudioAccess.refusal` refuses it
+  afterwards. Its requests, programs and agent turns carry `withCodeStudioWork`, which
+  gives them a registry of their own (`desktop_operation.go`). A feature that has to end
+  the work that its own setting no longer allows calls `desktopRuns.revoke()`;
+  `revokeDesktopRuns` ends both and belongs to the Desktop and Code Studio switches, the
+  read-only mode and the shutdown. Work in the container also ends with another Docker
+  host. A changed Desktop setting leads to a new Desktop service, which takes the
+  container over with its programs (`HandOverCodeContainer`, contract in
+  `internal/desktop/AGENTS.md`). Verify `TestCodeStudio*SurviveOtherSettings`,
+  `TestCodeStudioContainerSurvivesOtherSettings` and
+  `TestOtherSettingsStillEndOtherDesktopWork`.
 - Nothing calls the client of a pooled SSH connection directly: the SSH and SFTP
   libraries wait without end for a host that keeps the connection but does not
   answer. Use `openSession`, `startSession`, `ask`, `hangUp`, `files(ctx)` or
@@ -856,8 +867,10 @@ Server-owned HTTP and cross-component integration contracts.
   beside its text. `prepareDesktopAgentTurnWithOptions` refuses a turn without any model
   only after the router has chosen, and lets an incomplete provider and a fallback
   through: every channel that prepares a turn shares it. Run the tests of all its callers
-  when it changes. Verify `TestDesktopTurnFindsItsModel`, `TestBrokenTurnHasACode` and
-  `TestDesktopTurnErrorCode`.
+  when it changes. `POST /api/desktop/chat` answers with the same text and code and a status
+  that is not 200 (`answerDesktopChatFailure`), and still names the checkpoint of what the
+  broken turn has changed. Verify `TestDesktopTurnFindsItsModel`, `TestBrokenTurnHasACode`,
+  `TestDesktopTurnErrorCode` and `TestDesktopChatFailuresAreTheSameOnBothRoutes`.
 - `POST ai/complete` leaves files alone that Git ignores (`code_studio_ai_ignored.go`),
   because nobody asked for that request. It asks Git once per file, for the file and its
   related ones in one call, and keeps the answer: 60 seconds as it is, 10 minutes while a
@@ -884,6 +897,10 @@ Server-owned HTTP and cross-component integration contracts.
   could write a name into a file. Verify `TestCodeStudioAI*Credentials`,
   `TestCodeStudioAIMask`, `go test ./internal/security -run CredentialSpans` and
   `go test ./internal/codehistory -run PrivateKey`.
+- An AI request that AuraGo ends while its page is still there answers with the code of
+  `codeStudioAccess.refusal`. Without a refusal it is 503 `interrupted`, which the page may
+  repeat by itself. Never name a reason that was not looked up
+  (`codeStudioAccess.interruption`). Verify `TestCodeStudioAIEndsWithTheRealReason`.
 - `ai` in `GET status` names provider and model, never a key, an address or a call to a
   model. `line_text` of a review finding comes from the diff, never from the answer, and is
   empty when it shows a credential. Verify `TestCodeStudioStatusAboutAI` and
@@ -899,12 +916,22 @@ Server-owned HTTP and cross-component integration contracts.
 - The comparison (`code_studio_agent_turn_git.go`, scripts in
   `code_studio_agent_turn_script.go`) only reads the repository: no index
   refresh, filter, hook or file system monitor, and its temporary folder is
-  removed. The scripts are POSIX sh and have to work with mawk and gawk. Verify
+  removed. The scripts are POSIX sh and have to work with mawk, gawk and BusyBox. Verify
   `TestCodeStudioCommand*` and `TestCodeStudioUndoOfCommandsIsExact` on Linux.
+- A new file of a command counts as brought in from elsewhere (`mixed`) unless it was
+  changed while the command ran; a birth time, where the system has one, can only add to
+  that. It may be the only copy, so undoing asks first. Both ends of that time are files
+  of the snapshot itself, so the clock is the one of the host. A clock that jumps, or a
+  tool that keeps old times (`cp -p`, `tar x`, a warm pnpm or yarn 1 cache), causes a
+  question too many, never one too few. Verify `TestCodeStudioUndoAsksForTheOnlyCopy`,
+  `TestCodeStudioUndoWith*` and `TestCodeStudioUndoOfInstalledFilesDoesNotAsk` on Linux.
 - Undoing a turn (`code_studio_checkpoint_{undo,restore,report}.go`) changes
   nothing and answers 409 `checkpoint_stale` when a file is not as the turn left
   it. With `force` the current content goes to the local history first
-  (`code_studio_keep.go`). Contents return through `saveCodeStudioFile`, a file is
+  (`code_studio_keep.go`). `not_kept` names everything that the undo takes away and the
+  local history does not have, also what the agent wrote itself: secrets, binary files,
+  links, the rest of a long list. `count: 0` promises that all of it can come back.
+  Contents return through `saveCodeStudioFile`, a file is
   compared again right before it is removed, folders are removed only when
   empty, and the answer names exactly what is back. After a lost SSH connection
   the undo looks again; if that fails too, the outcome of a file with an `ssh_*`
@@ -955,6 +982,21 @@ Server-owned HTTP and cross-component integration contracts.
   without WasBas sources builds the image without that stage. Verify
   `go test ./internal/server -run 'CodeStudio|WasBas' -count=1`; Security
   Gates repeats both tool checks inside the image.
+- A test never talks to the Docker Engine of its computer. An empty `docker.host` is that
+  engine, and a changed setting can give a test server a desktop service without the
+  fakes of the test, which would replace the container of the user. Test servers therefore
+  have the address `noDockerEngine`. Verify `TestCodeStudioTestServersReachNoEngine`.
+- Only a count of zero from the end script ends a run or a debugger. A group of which
+  something survives, or that could not be counted, stays in a list
+  (`code_studio_runs_leftovers.go`, `codeStudioDAPSessions`), and the next start in that
+  workspace tries again. Known survivors are tried in the background, so that no start
+  waits for them. The user sees it: `left` of a run and of its `exit` frame has the count
+  and why (`other_user`, `device` or nothing), such a run is not pruned, and a debugger
+  gets the notice `debugger_leftovers`. What an earlier AuraGo process left behind has no
+  run and goes only to the log. Verify `TestCodeStudioRunSurvivorsAreTriedAgain`,
+  `TestCodeStudioRunSweepIsRepeated`, `TestCodeStudioRunLeftoversTakeTurns`,
+  `TestCodeStudioRunTellsWhatIsLeft`, `TestCodeStudioDAPSurvivorsAreTriedAgain` and on
+  Linux `TestCodeStudioEndScript*`.
 - `entry` of `POST runs` is a mark of the page: it comes back with the run, has no
   meaning here and stays out of the log. `dir` of a clone is relative to the
   workspace in every run, and the whole path only in the answer of `POST clone`.

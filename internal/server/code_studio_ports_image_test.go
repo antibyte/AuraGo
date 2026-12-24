@@ -147,8 +147,8 @@ func TestCodeStudioPortsRealImage(t *testing.T) {
 				t.Errorf("socket = %q %v", message, err)
 			}
 
-			if left, err := b.EndManaged(t.Context(), tag.String()); err != nil || left != 0 {
-				t.Errorf("the run was not ended: %d left, %v", left, err)
+			if left, err := b.EndManaged(t.Context(), tag.String()); err != nil || left.Count != 0 {
+				t.Errorf("the run was not ended: %+v left, %v", left, err)
 			}
 			_ = socket.SetReadDeadline(time.Now().Add(10 * time.Second))
 			if _, _, err := socket.ReadMessage(); err == nil || isTimeout(err) {

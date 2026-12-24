@@ -330,6 +330,7 @@ func TestCodeStudioTurnContextsKeepCredentials(t *testing.T) {
 // The local history has no copy of these files, so a deletion could lose them for good.
 func TestCodeStudioTurnDoesNotDeleteCredentials(t *testing.T) {
 	b := newStudioUndoBench(t)
+	t.Cleanup(tools.CloseToolDesktopService) // Windows does not remove open databases
 	b.server.Cfg.VirtualDesktop.AllowAgentControl, b.server.Cfg.Tools.VirtualDesktop.Enabled = true, true
 	svc := b.service()
 	for name, content := range map[string]string{

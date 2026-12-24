@@ -43,6 +43,36 @@ func desktopTurnErrorCode(err error) string {
 	return desktopTurnFailed
 }
 
+func desktopTurnErrorStatus(err error) int {
+	var coded *codeStudioRemoteError
+	if errors.As(err, &coded) {
+		return coded.Status
+	}
+	switch code := desktopTurnErrorCode(err); {
+	case code == desktopTurnBudget:
+		return http.StatusTooManyRequests
+	case code == desktopTurnNoProvider, errors.Is(err, memory.ErrSessionDeleted):
+		return http.StatusConflict
+	case code == desktopTurnTimeout:
+		return http.StatusGatewayTimeout
+	case errors.Is(err, context.Canceled): // by AuraGo, the page is still there
+		return http.StatusServiceUnavailable
+	}
+	return http.StatusInternalServerError
+}
+
+// answerDesktopChatFailure is failDesktopChat for the route without a stream. checkpoint
+// is what the broken turn has recorded, or nil.
+func (s *Server) answerDesktopChatFailure(w http.ResponseWriter, err error, checkpoint map[string]any) {
+	answer := map[string]any{"error": chatCompletionErrorMessage(desktopUILanguage(s), err), "code": desktopTurnErrorCode(err)}
+	if checkpoint != nil {
+		answer["checkpoint"] = checkpoint
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(desktopTurnErrorStatus(err))
+	_ = json.NewEncoder(w).Encode(answer)
+}
+
 // desktopTurnStartError gives a turn that could not get its session a code of its own. The
 // ID of a deleted conversation is never used again, so the page has to start a new one.
 func desktopTurnStartError(chat desktopChatContext, err error) error {

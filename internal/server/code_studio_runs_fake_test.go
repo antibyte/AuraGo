@@ -112,7 +112,9 @@ type runTestDocker struct {
 	ends      []codeStudioEndRequest
 	startErr  error
 	// onEnd replaces the end of a group.
-	onEnd func(p *runTestProcess) (left int, err error)
+	onEnd func(p *runTestProcess) (codeStudioLeft, error)
+	// onSweep replaces the end of what an earlier AuraGo process left.
+	onSweep func() (codeStudioLeft, error)
 }
 
 func newRunTestDocker() *runTestDocker {
@@ -131,19 +133,22 @@ func (d *runTestDocker) StartProcess(_ context.Context, _ string, spec codeStudi
 	return p, nil
 }
 
-func (d *runTestDocker) EndProcesses(_ context.Context, _ string, request codeStudioEndRequest) (int, error) {
+func (d *runTestDocker) EndProcesses(_ context.Context, _ string, request codeStudioEndRequest) (codeStudioLeft, error) {
 	d.mu.Lock()
 	d.ends = append(d.ends, request)
-	p, onEnd := d.processes[request.Want], d.onEnd
+	p, onEnd, onSweep := d.processes[request.Want], d.onEnd, d.onSweep
 	d.mu.Unlock()
+	if request.Mode == codeStudioEndSweep && onSweep != nil {
+		return onSweep()
+	}
 	if p == nil {
-		return 0, nil
+		return codeStudioLeft{}, nil
 	}
 	if onEnd != nil {
 		return onEnd(p)
 	}
 	p.finish(143, nil)
-	return 0, nil
+	return codeStudioLeft{}, nil
 }
 
 func (d *runTestDocker) set(change func()) {
@@ -271,9 +276,9 @@ func (env *runTestServer) requireNothingLeft(t *testing.T) {
 	t.Helper()
 	container := reflect.ValueOf(env.DesktopService.CodeContainer()).Elem()
 	waitCodeStudioLSP(t, "admissions, lease and goroutines of the runs", func() bool {
-		env.desktopRuns.mu.Lock()
-		desktop := len(env.desktopRuns.runs)
-		env.desktopRuns.mu.Unlock()
+		env.codeStudioWork.mu.Lock()
+		desktop := len(env.codeStudioWork.runs)
+		env.codeStudioWork.mu.Unlock()
 		env.dockerTerminalRuns.mu.Lock()
 		docker := len(env.dockerTerminalRuns.runs)
 		env.dockerTerminalRuns.mu.Unlock()

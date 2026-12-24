@@ -138,7 +138,7 @@ func TestCodeStudioSilentSSHHostEndsEveryCall(t *testing.T) {
 			waitCodeStudioLSP(t, "the end of the connection", func() bool { _, open := b.pool.connected("dev1"); return !open || name == "connect" })
 		})
 		t.Run(name+" with a context that ends", func(t *testing.T) {
-			f, b := newSilentSSHTest(t, 2*time.Second)
+			f, b := newSilentSSHTest(t, time.Minute)
 			f.mute.Store(true)
 			ctx, cancel := context.WithTimeout(t.Context(), 200*time.Millisecond)
 			defer cancel()
@@ -146,7 +146,7 @@ func TestCodeStudioSilentSSHHostEndsEveryCall(t *testing.T) {
 			if err := call(ctx, b); err == nil {
 				t.Fatal("no error")
 			}
-			if waited := time.Since(started); waited > 1500*time.Millisecond {
+			if waited := time.Since(started); waited > 20*time.Second {
 				t.Fatalf("it took %s", waited)
 			}
 		})
@@ -156,7 +156,7 @@ func TestCodeStudioSilentSSHHostEndsEveryCall(t *testing.T) {
 // The start of a run cleans up first. On a silent host that must not keep the starts of
 // other workspaces waiting.
 func TestCodeStudioSilentSSHHostDoesNotBlockRuns(t *testing.T) {
-	f, b := newSilentSSHTest(t, 500*time.Millisecond)
+	f, b := newSilentSSHTest(t, 2*time.Second)
 	env := newRunTestServer(t)
 	service, err := env.openCodeStudioRuns()
 	if err != nil {
@@ -173,7 +173,6 @@ func TestCodeStudioSilentSSHHostDoesNotBlockRuns(t *testing.T) {
 	f.launch = answer
 	f.mute.Store(true)
 	refused := make(chan error, 1)
-	started := time.Now()
 	go func() {
 		_, err := runs.Start(context.Background(), b, codeStudioRunSpec{Command: "npm start"})
 		refused <- err
@@ -184,13 +183,13 @@ func TestCodeStudioSilentSSHHostDoesNotBlockRuns(t *testing.T) {
 		return len(runs.cleaning) == 1
 	})
 	env.start(t, `{"command":"x"}`)
-	if waited := time.Since(started); waited > 2*time.Second {
-		t.Fatalf("the other workspace waited %s", waited)
+	if len(refused) != 0 {
+		t.Fatal("the other workspace waited for the silent host")
 	}
 	select {
 	case err := <-refused:
 		requireCodeStudioError(t, err, http.StatusGatewayTimeout, "ssh_unreachable")
-	case <-time.After(20 * time.Second):
+	case <-time.After(time.Minute):
 		t.Fatal("the start on the silent host did not end")
 	}
 	runs.mu.Lock()

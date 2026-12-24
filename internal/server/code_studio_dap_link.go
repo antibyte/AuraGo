@@ -93,6 +93,10 @@ func (l *codeStudioDAPLink) exchange() codeStudioDAPEnd {
 	defer ping.Stop()
 	watch := time.NewTicker(time.Second)
 	defer watch.Stop()
+	var notices <-chan []byte
+	if l.parent == nil {
+		notices = l.session.notices
+	}
 	for {
 		if l.page.ctx.Err() != nil {
 			return l.page.cause()
@@ -110,6 +114,10 @@ func (l *codeStudioDAPLink) exchange() codeStudioDAPEnd {
 			}
 			if frame.end != nil {
 				return *frame.end
+			}
+		case raw := <-notices:
+			if l.page.send(raw) != nil {
+				return l.page.cause()
 			}
 		case <-ping.C:
 			if l.page.ping() != nil {

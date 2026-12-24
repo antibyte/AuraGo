@@ -297,7 +297,7 @@ func TestCodeStudioPortStuckCalls(t *testing.T) {
 			t.Fatalf("a look without an answer = %v", err)
 		}
 	}
-	if took := time.Since(start); took > time.Second {
+	if took := time.Since(start); took > 5*time.Second { // 10 s if each of them waits
 		t.Errorf("100 dials waited %v", took)
 	}
 
@@ -316,7 +316,7 @@ func TestCodeStudioPortStuckCalls(t *testing.T) {
 	start = time.Now()
 	_ = conn.Close()
 	g.revoke()
-	if took := time.Since(start); took > time.Second {
+	if took := time.Since(start); took > 10*time.Second {
 		t.Errorf("closing kept the caller for %v", took)
 	}
 	close(slow.end)

@@ -77,11 +77,11 @@ func codeUpdateNotBegun(ctx context.Context, code string, err error) (string, er
 func (s *CodeContainerService) Update(ctx context.Context, phase func(string)) (string, error) {
 	s.mu.RLock()
 	docker, ok := s.docker.(CodeContainerUpdater)
+	name := codeStudioImage(s.cfg.CodeStudio)
 	s.mu.RUnlock()
 	if !ok {
 		return codeUpdateFailed("image_pull_failed", CodeWorkspaceUnchanged, errors.New("the Docker backend cannot load images"))
 	}
-	name := codeStudioImage(s.cfg.CodeStudio)
 	phase(CodeUpdateLoading)
 	pullErr := docker.PullImage(ctx, name)
 	if pullErr != nil && !errors.Is(pullErr, ErrCodeImageNotInRegistry) {

@@ -86,7 +86,7 @@ func TestCodeStudioPortsScript(t *testing.T) {
 		six, _ = portsTestListener(t, "::1", inside)
 	}
 
-	for name, shell := range scriptTestShells() {
+	for name, shell := range scriptTestShells(t) {
 		t.Run(name, func(t *testing.T) {
 			detect := func(mode, root string) (string, []codeStudioListener, int) {
 				t.Helper()

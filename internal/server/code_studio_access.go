@@ -99,6 +99,15 @@ func (a *codeStudioAccess) refusal() *codeStudioRemoteError {
 	return nil
 }
 
+// interruption returns why the server has ended work whose page is still there. Without a
+// refusal the work may simply be repeated, and the page can do that by itself.
+func (a *codeStudioAccess) interruption() *codeStudioRemoteError {
+	if refused := a.refusal(); refused != nil {
+		return refused
+	}
+	return &codeStudioRemoteError{Status: http.StatusServiceUnavailable, Code: "interrupted", Message: "The request was interrupted. It can be repeated."}
+}
+
 func codeStudioSwitchedOff() *codeStudioRemoteError {
 	return &codeStudioRemoteError{Status: http.StatusForbidden, Code: "code_studio_disabled", Message: "Code Studio is switched off."}
 }

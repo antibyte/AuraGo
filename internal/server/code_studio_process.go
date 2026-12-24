@@ -87,8 +87,8 @@ type codeStudioProcessBackend interface {
 	// StartManaged starts spec. ctx bounds the start only: the process outlives it
 	// and ends through EndManaged.
 	StartManaged(ctx context.Context, spec codeStudioProcessSpec) (codeStudioManaged, error)
-	// EndManaged ends every process of the tag's group and returns how many are left.
-	EndManaged(ctx context.Context, tag string) (left int, err error)
+	// EndManaged ends every process of the tag's group and returns what is left.
+	EndManaged(ctx context.Context, tag string) (left codeStudioLeft, err error)
 	// ListenPorts returns the listening TCP ports of the workspace, including those of
 	// tunnels, debuggers and language servers; the caller filters them.
 	ListenPorts(ctx context.Context) ([]codeStudioPort, error)

@@ -42,6 +42,7 @@ type codeStudioUndoRow struct {
 	blockers []string // entries of others in a folder that has to make room for a file
 
 	done  bool
+	tried bool        // a step of the undo has worked on the file
 	code  string      // why the row could not be restored
 	mode  fs.FileMode // that a folder gets at the end
 	aside string      // where the undo has put the content of another file that was at the path

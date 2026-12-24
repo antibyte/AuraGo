@@ -60,6 +60,7 @@ type Service struct {
 	mediaRegistryDB     *sql.DB
 	imageGalleryDB      *sql.DB
 	codeContainer       *CodeContainerService
+	codeContainerGone   bool // to the next service, see HandOverCodeContainer
 	openSCADContainer   *OpenSCADContainerService
 	integritySecrets    IntegritySecretStore
 	integrityPrivateKey []byte
@@ -291,7 +292,8 @@ func (s *Service) cleanupStaleDeletes() {
 	}
 }
 
-// Close closes the desktop registry database and stops any managed Code Studio container.
+// Close closes the desktop registry database and stops any managed Code Studio container
+// that has not been handed over.
 // It always attempts to close all resources even if an earlier step fails.
 func (s *Service) Close() error {
 	desktopMutationMu.Lock()
@@ -311,7 +313,7 @@ func (s *Service) Close() error {
 	var closeErr error
 
 	// Stop Code Studio container first (best effort, with timeout).
-	if s.codeContainer != nil {
+	if s.codeContainer != nil && !s.codeContainerGone {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		if err := s.codeContainer.Stop(ctx); err != nil {
 			closeErr = errors.Join(closeErr, fmt.Errorf("code container stop: %w", err))

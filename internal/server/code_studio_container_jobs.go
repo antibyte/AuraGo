@@ -151,7 +151,7 @@ func (s *Server) startContainerJob(kind codeStudioJobKind, state string, op desk
 // desktop becomes read-only, the desktop or Code Studio is switched off, at shutdown and
 // after limit. The error is a codeStudioRemoteError.
 func (s *Server) beginCodeStudioWork(op desktopOperation, limit time.Duration) (context.Context, context.CancelFunc, error) {
-	ctx, cancel, err := s.beginDesktopBackgroundOperation(op, limit)
+	ctx, cancel, err := s.beginBackgroundOperation(withCodeStudioWork(s.backgroundContext()), op, limit)
 	if err != nil {
 		refusal := &codeStudioRemoteError{Status: http.StatusForbidden, Code: err.Error(), Message: "The desktop does not allow this action.", Err: err}
 		if errors.Is(err, context.Canceled) {

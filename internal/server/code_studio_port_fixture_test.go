@@ -143,9 +143,9 @@ func newPortTestEnv(t *testing.T, servers ...*httptest.Server) *portTestEnv {
 		secure.Close()
 		sessions := reflect.ValueOf(s.DesktopService.CodeContainer()).Elem().FieldByName("activeSessions")
 		waitCodeStudioLSP(t, "admissions, slots and tunnels of the ports", func() bool {
-			s.desktopRuns.mu.Lock()
-			runs := len(s.desktopRuns.runs)
-			s.desktopRuns.mu.Unlock()
+			s.codeStudioWork.mu.Lock()
+			runs := len(s.codeStudioWork.runs)
+			s.codeStudioWork.mu.Unlock()
 			return runs == 0 && sessions.Int() == 0 && len(s.codeStudioPorts.slots) == 0 && portTestTunnels() == 0
 		})
 		close(engine.streams)
