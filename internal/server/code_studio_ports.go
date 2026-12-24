@@ -1,12 +1,15 @@
 package server
 
 import (
+	"errors"
 	"net"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
 	"time"
+
+	"aurago/internal/desktop"
 )
 
 // Listening ports of the workspace and their isolated addresses.
@@ -80,7 +83,11 @@ func (h *codeStudioHandlers) listedPorts(r *http.Request) ([]codeStudioPort, err
 	if container := service.CodeContainer(); container != nil && !container.IsRunning() {
 		return nil, nil
 	}
-	container, id, err := h.codeContainer(r.Context(), false)
+	container, id, err := h.codeContainer(r.Context(), (*desktop.CodeContainerService).ContainerID)
+	var notReady *desktop.CodeContainerNotReadyError
+	if errors.As(err, &notReady) {
+		return nil, nil
+	}
 	if err != nil {
 		return nil, codeStudioUnavailableError{err}
 	}

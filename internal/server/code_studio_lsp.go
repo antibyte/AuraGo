@@ -483,9 +483,9 @@ func (h codeStudioHandlers) handleLSP(w http.ResponseWriter, r *http.Request) {
 		writeCodeStudioBackendError(w, codeStudioWorkspaceNotFound())
 		return
 	}
-	release, err := local.container.HoldTerminal(local.containerID)
+	release, err := local.container.HoldTerminal(r.Context(), local.containerID)
 	if err != nil {
-		jsonError(w, err.Error(), http.StatusServiceUnavailable)
+		writeCodeStudioBackendError(w, codeStudioContainerError(err))
 		return
 	}
 	defer release()

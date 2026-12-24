@@ -109,7 +109,7 @@ func (b *codeStudioLocalBackend) holdProcesses(parent context.Context) (context.
 	if err != nil {
 		return nil, nil, err
 	}
-	release, err := b.container.HoldTerminal(b.containerID)
+	release, err := b.container.HoldTerminal(ctx, b.containerID)
 	if err != nil {
 		done()
 		return nil, nil, &codeStudioRemoteError{Status: http.StatusConflict, Code: "container_changed",

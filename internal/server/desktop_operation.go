@@ -111,6 +111,12 @@ type desktopRunRegistry struct {
 // Admission and config revocation share CfgMu -> registry.mu lock ordering.
 // Request contexts end with the HTTP request. Background owners must call done.
 func (s *Server) beginDesktopRun(parent context.Context) (context.Context, context.CancelFunc, error) {
+	return s.beginDesktopOperation(parent, desktopWrite)
+}
+
+// beginDesktopOperation admits a desktopRead in a read-only desktop, too, but its context
+// is no permission to change something.
+func (s *Server) beginDesktopOperation(parent context.Context, op desktopOperation) (context.Context, context.CancelFunc, error) {
 	if s == nil {
 		return nil, nil, errors.New("desktop_disabled")
 	}
@@ -119,7 +125,7 @@ func (s *Server) beginDesktopRun(parent context.Context) (context.Context, conte
 	if s.Cfg == nil {
 		return nil, nil, errors.New("desktop_disabled")
 	}
-	if s.Cfg.VirtualDesktop.ReadOnly {
+	if s.Cfg.VirtualDesktop.ReadOnly && op != desktopRead {
 		return nil, nil, errors.New("desktop_readonly")
 	}
 	if err := parent.Err(); err != nil {
@@ -133,11 +139,13 @@ func (s *Server) beginDesktopRun(parent context.Context) (context.Context, conte
 	r.next++
 	id := r.next
 	ctx, cancel := context.WithCancel(parent)
-	ctx = context.WithValue(ctx, desktopRunContextKey{}, &desktopRunGrant{server: s, epoch: r.epoch})
-	grantContext := ctx
-	ctx = fileutil.WithPublicationGate(ctx, func(commit func() error) error {
-		return publishDesktopResult(grantContext, commit)
-	})
+	if op != desktopRead {
+		ctx = context.WithValue(ctx, desktopRunContextKey{}, &desktopRunGrant{server: s, epoch: r.epoch})
+		grantContext := ctx
+		ctx = fileutil.WithPublicationGate(ctx, func(commit func() error) error {
+			return publishDesktopResult(grantContext, commit)
+		})
+	}
 	r.runs[id] = cancel
 	r.mu.Unlock()
 	context.AfterFunc(ctx, func() { r.mu.Lock(); delete(r.runs, id); r.mu.Unlock() })
@@ -158,12 +166,16 @@ func (s *Server) revokeDesktopRuns() {
 }
 
 func (s *Server) beginDesktopBackgroundRun(timeout time.Duration) (context.Context, context.CancelFunc, error) {
+	return s.beginDesktopBackgroundOperation(desktopWrite, timeout)
+}
+
+func (s *Server) beginDesktopBackgroundOperation(op desktopOperation, timeout time.Duration) (context.Context, context.CancelFunc, error) {
 	parent := s.integrationCtx
 	if parent == nil {
 		parent = context.Background()
 	}
 	ctx, timeoutCancel := context.WithTimeout(parent, timeout)
-	ctx, runCancel, err := s.beginDesktopRun(ctx)
+	ctx, runCancel, err := s.beginDesktopOperation(ctx, op)
 	if err != nil {
 		timeoutCancel()
 		return nil, nil, err

@@ -1,11 +1,13 @@
 package server
 
 import (
+	"cmp"
 	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -25,12 +27,15 @@ type updateTestEngine struct {
 	pullError  string // an error in the stream of the download
 	containers map[string]*updateTestContainer
 	changes    []string
+	prepared   int           // execs that change something in the workspace
 	pulling    chan struct{} // the download waits until this is closed
+	stopping   func()        // runs while a container stops, if there is one
 }
 
 type updateTestContainer struct {
-	name, image string
-	running     bool
+	name, image     string
+	running         bool
+	network, folder string // "" is what the settings of the test want
 }
 
 var (
@@ -48,6 +53,9 @@ func (e *updateTestEngine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if path == "/images/create" {
 		<-e.pulling
 	}
+	if strings.HasSuffix(path, "/stop") && e.stopping != nil {
+		e.stopping()
+	}
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	if r.Method != http.MethodGet && !strings.Contains(path, "exec") {
@@ -56,6 +64,10 @@ func (e *updateTestEngine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			line += "?" + r.URL.RawQuery
 		}
 		e.changes = append(e.changes, line)
+	}
+	body, _ := io.ReadAll(r.Body)
+	if strings.Contains(string(body), `"0:0"`) || strings.Contains(string(body), "seed_all") {
+		e.prepared++
 	}
 	w.Header().Set("Content-Type", "application/json")
 	answer := func(status int, body any) {
@@ -78,6 +90,8 @@ func (e *updateTestEngine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		e.image = e.registry
 		answer(http.StatusOK, map[string]any{"status": "Download complete"})
+	case kind == "images" && r.Method == http.MethodGet && e.image == "":
+		answer(http.StatusNotFound, map[string]any{"message": "no such image"})
 	case kind == "images" && r.Method == http.MethodGet:
 		answer(http.StatusOK, map[string]any{"Id": e.image, "Config": map[string]any{"Env": []string{"PATH=/usr/bin"}}})
 	case path == "/containers/json":
@@ -87,9 +101,27 @@ func (e *updateTestEngine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		answer(http.StatusOK, list)
 	case path == "/containers/create":
-		e.containers[updateTestNewID+"1"] = &updateTestContainer{name: r.URL.Query().Get("name"), image: e.image}
+		var spec struct {
+			Image      string
+			HostConfig struct {
+				NetworkMode string
+				Binds       []string
+			}
+		}
+		if err := json.Unmarshal(body, &spec); err != nil || spec.HostConfig.NetworkMode != "none" || !slices.ContainsFunc(spec.HostConfig.Binds, func(bind string) bool {
+			return strings.HasPrefix(bind, e.workspace+":/workspace")
+		}) {
+			answer(http.StatusBadRequest, map[string]any{"message": "unexpected " + string(body)})
+			return
+		}
+		image := e.image
+		if strings.HasPrefix(spec.Image, "sha256:") {
+			image = spec.Image
+		}
+		e.containers[updateTestNewID+"1"] = &updateTestContainer{name: r.URL.Query().Get("name"), image: image}
 		answer(http.StatusCreated, map[string]any{"Id": updateTestNewID + "1"})
 	case kind == "exec" && action == "start":
+		w.Header().Set("Connection", "close") // the end of the output
 		w.WriteHeader(http.StatusOK)
 	case kind == "exec":
 		answer(http.StatusOK, map[string]any{"Running": false, "ExitCode": 0})
@@ -104,8 +136,8 @@ func (e *updateTestEngine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	case action == "json":
 		answer(http.StatusOK, map[string]any{"Id": id, "Name": "/" + container.name, "Image": container.image,
-			"State": map[string]any{"Running": container.running}, "HostConfig": map[string]any{"NetworkMode": "none"},
-			"Mounts": []any{map[string]any{"Type": "bind", "Source": e.workspace, "Destination": "/workspace"}}})
+			"State": map[string]any{"Running": container.running}, "HostConfig": map[string]any{"NetworkMode": cmp.Or(container.network, "none")},
+			"Mounts": []any{map[string]any{"Type": "bind", "Source": cmp.Or(container.folder, e.workspace), "Destination": "/workspace"}}})
 	case action == "exec":
 		answer(http.StatusCreated, map[string]any{"Id": "e1"})
 	case action == "start", action == "stop":
@@ -138,8 +170,12 @@ func newUpdateTest(t *testing.T) *updateTest {
 		}}
 	srv := httptest.NewServer(engine)
 	t.Cleanup(srv.Close)
-	s.DesktopService.CodeContainer().SetDockerClient(codeStudioDockerAdapter{logger: s.Logger,
-		cfg: tools.DockerConfig{Host: "tcp://" + strings.TrimPrefix(srv.URL, "http://"), WorkspaceDir: workspace}})
+	s.Cfg.Docker.Host = "tcp://" + strings.TrimPrefix(srv.URL, "http://")
+	svc, _, err := s.getDesktopService(t.Context()) // with the adapter for this engine
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _, _ = svc.Close(), s.DesktopService.Close() }) // other settings bring another one
 	mux := http.NewServeMux()
 	registerCodeStudioRoutes(mux, s)
 	u := &updateTest{updateTestEngine: engine, s: s, mux: mux}
@@ -170,32 +206,24 @@ func (u *updateTest) call(t *testing.T, method, path string, want int) map[strin
 // wait returns the update in GET /status after its end.
 func (u *updateTest) wait(t *testing.T) map[string]any {
 	t.Helper()
-	for end := time.Now().Add(20 * time.Second); time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
-		if last := u.s.codeStudioUpdates.get(); last == nil {
-			return nil
-		} else if last.EndedAt != nil {
-			update, _ := u.status(t)
-			return update
-		}
-	}
-	t.Fatalf("the update does not end: %+v", u.s.codeStudioUpdates.get())
-	return nil
+	var update map[string]any
+	waitForTest(t, func() bool {
+		update, _ = u.status(t)
+		return update == nil || update["ended_at"] != nil
+	}, "the update does not end")
+	return update
 }
 
 func (u *updateTest) status(t *testing.T) (update map[string]any, available bool) {
 	t.Helper()
-	r := httptest.NewRequest(http.MethodGet, "/api/code-studio/status", nil)
-	w := httptest.NewRecorder()
-	u.mux.ServeHTTP(w, r)
-	var answer struct {
-		Update    map[string]any `json:"update"`
-		Available *bool          `json:"update_available"`
-		Studio    map[string]any `json:"code_studio"`
+	answer := u.call(t, http.MethodGet, "status", http.StatusOK)
+	studio, _ := answer["code_studio"].(map[string]any)
+	available, known := answer["update_available"].(bool)
+	if !known || studio["image"] == "" {
+		t.Fatalf("status = %v", answer)
 	}
-	if err := json.Unmarshal(w.Body.Bytes(), &answer); err != nil || answer.Available == nil || answer.Studio["image"] == "" {
-		t.Fatalf("status = %d %s", w.Code, w.Body.String())
-	}
-	return answer.Update, *answer.Available
+	update, _ = answer["update"].(map[string]any)
+	return update, available
 }
 
 func (u *updateTest) want(t *testing.T, update map[string]any, state, code, message string) {
@@ -325,7 +353,7 @@ func TestCodeStudioContainerUpdateIsRefused(t *testing.T) {
 			if w.Code != tc.status || !strings.Contains(w.Body.String(), `"code":"`+tc.code+`"`) {
 				t.Errorf("got %d %s, want %d %s", w.Code, w.Body.String(), tc.status, tc.code)
 			}
-			if u.s.codeStudioUpdates.get() != nil || len(u.changes) > 0 {
+			if update, _ := u.status(t); update != nil || len(u.changes) > 0 {
 				t.Errorf("an update has started: %q", u.changes)
 			}
 		})

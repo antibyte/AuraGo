@@ -138,6 +138,7 @@ func registerCodeStudioRoutes(mux *http.ServeMux, s *Server) {
 	mux.HandleFunc("/api/code-studio/ports/{port}/open", handlers.handlePortOpen)
 	mux.HandleFunc("/api/code-studio/dap", handlers.handleDAP)
 	mux.HandleFunc("/api/code-studio/tools", handlers.handleTools)
+	mux.HandleFunc("/api/code-studio/start", handlers.handleStart)
 	mux.HandleFunc("/api/code-studio/container/update", handlers.handleContainerUpdate)
 	mux.HandleFunc("/api/code-studio/projects", handlers.handleProjects)
 	mux.HandleFunc("/api/code-studio/projects/publish", handlers.handlePublishProject)
@@ -155,7 +156,9 @@ func registerCodeStudioRoutes(mux *http.ServeMux, s *Server) {
 	tools.SetCodeStudioWorkspaceProvider(codeStudioAgentWorkspaces{s: s}) // agent tool code_studio_workspace (SSH workspaces)
 }
 
-func (h *codeStudioHandlers) codeContainer(ctx context.Context, start bool) (*desktop.CodeContainerService, string, error) {
+// codeContainer returns the container and its ID as get finds it, which is one of the
+// methods ContainerID, OpenContainer and EnsureContainer.
+func (h *codeStudioHandlers) codeContainer(ctx context.Context, get func(*desktop.CodeContainerService, context.Context) (string, error)) (*desktop.CodeContainerService, string, error) {
 	svc, _, err := h.server.getDesktopService(ctx)
 	if err != nil {
 		return nil, "", err
@@ -169,12 +172,7 @@ func (h *codeStudioHandlers) codeContainer(ctx context.Context, start bool) (*de
 	if container == nil {
 		return nil, "", fmt.Errorf("code studio container service is not available")
 	}
-	var containerID string
-	if start {
-		containerID, err = container.EnsureContainer(ctx)
-	} else {
-		containerID, err = container.ContainerID(ctx)
-	}
+	containerID, err := get(container, ctx)
 	if err != nil {
 		return nil, "", err
 	}
@@ -198,7 +196,8 @@ func (h codeStudioHandlers) handleStatus(w http.ResponseWriter, r *http.Request)
 	status := container.Status(r.Context())
 	status.ReadOnly = svc.Config().ReadOnly
 	writeJSON(w, map[string]interface{}{"status": "ok", "code_studio": status, "ai": h.codeStudioAIState(r.Context()),
-		"update": h.server.codeStudioUpdates.get(), "update_available": container.UpdateAvailable(r.Context(), status)})
+		"start": h.server.codeStudioContainerJobs.get(codeStudioJobStart), "update": h.server.codeStudioContainerJobs.get(codeStudioJobUpdate),
+		"update_available": container.UpdateAvailable(r.Context(), status)})
 }
 
 func (h codeStudioHandlers) handleFiles(w http.ResponseWriter, r *http.Request) {
@@ -507,9 +506,9 @@ func (h codeStudioHandlers) handleTerminal(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	if local, ok := b.(*codeStudioLocalBackend); ok {
-		release, err := local.container.HoldTerminal(local.containerID)
+		release, err := local.container.HoldTerminal(r.Context(), local.containerID)
 		if err != nil {
-			jsonError(w, err.Error(), http.StatusServiceUnavailable)
+			writeCodeStudioBackendError(w, codeStudioContainerError(err))
 			return
 		}
 		defer release()

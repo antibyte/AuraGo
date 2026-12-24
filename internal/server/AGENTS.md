@@ -912,9 +912,23 @@ Server-owned HTTP and cross-component integration contracts.
   must neither write to the home folder nor download something. `GET tools?refresh=1`
   checks again, at most every five seconds. Verify `TestCodeStudioTool*`, on Linux
   too, and after a change of the image `TestCodeStudioToolsRealImage`.
+- A GET of Code Studio never creates, replaces or prepares the container of the local
+  workspace, and it loads no image: `codeStudioMayCreate` decides by the method, and a
+  socket counts only behind `permitSocket`. What is missing is answered with 409
+  `container_not_running` or `container_replace_needed` and `reason`
+  (`codeStudioStartNeeded`). No request replaces a container on its own, except
+  `POST start` with `"replace": true`, which needs the admin scope and a writable
+  desktop; without it, a read-only desktop may start, too. Errors of Docker reach the
+  page as a code (`codeStudioContainerError`), their text only the log. A new route
+  that reads takes its backend from `backendFor(r)`. Verify `TestCodeStudioReadsChangeNothing`,
+  `TestCodeStudioUseNeverReplacesTheContainer`, `TestCodeStudioStart*` and
+  `TestCodeStudioAnswersDuringAnUpdate`.
+- A start that has to create something and an update are jobs
+  (`code_studio_container_jobs.go`): one at a time, 202 at once, and `GET status` has the
+  running or last one in `start` and `update`.
 - `POST /api/code-studio/container/update` (`code_studio_container_update.go`, admin
-  scope) renews the container of the local workspace and answers 202. `GET status`
-  has the running or last update in `update`: `code` is the step that failed,
+  scope) renews the container of the local workspace and answers 202. In
+  `update` of `GET status`, `code` is the step that failed,
   `message_code` what is there now. `update_available` only compares the two images
   on the host and loads nothing. The steps belong to `internal/desktop`. Verify
   `TestCodeStudioContainerUpdate*` and `TestCodeStudioDockerAdapterRemovesOnlyByFullID`.

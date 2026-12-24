@@ -17,7 +17,7 @@ func TestCodeStudioOperationBindsCurrentDockerHostAndContainer(t *testing.T) {
 	s := testCodeStudioServerWithFakeCodeContainer(t, 1)
 	routes := newCodeStudioHandlers(s)
 	first := routes
-	_, id, err := first.codeContainer(context.Background(), true)
+	_, id, err := first.codeContainer(context.Background(), (*desktop.CodeContainerService).EnsureContainer)
 	if err != nil || id != "code-1" {
 		t.Fatalf("first acquisition: id=%s err=%v", id, err)
 	}
@@ -37,7 +37,7 @@ func TestCodeStudioOperationBindsCurrentDockerHostAndContainer(t *testing.T) {
 		inspectByName: map[string]desktop.CodeDockerInspect{"code-2": {ID: "code-2", State: desktop.CodeDockerState{Running: true}, NetworkMode: "none"}},
 	})
 	second := routes
-	_, id, err = second.codeContainer(context.Background(), true)
+	_, id, err = second.codeContainer(context.Background(), (*desktop.CodeContainerService).EnsureContainer)
 	if err != nil || id != "code-2" {
 		t.Fatalf("second acquisition: id=%s err=%v", id, err)
 	}

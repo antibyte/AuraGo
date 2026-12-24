@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"reflect"
 	"slices"
@@ -27,11 +28,13 @@ type codeUpdateDocker struct {
 	mu         sync.Mutex
 	registry   map[string]string // name to ID
 	images     map[string]string
+	gone       string // the ID of an image that was deleted
 	containers []*codeUpdateContainer
 	created    int
 	fail       map[string]error  // by the line of the log, or list and inspect
 	before     map[string]func() // runs before the call has its effect
 	log        []string
+	execs      []string // what ran in a container
 	inspected  func(*CodeDockerInspect)
 }
 
@@ -114,13 +117,15 @@ func (d *codeUpdateDocker) InspectContainer(_ context.Context, id string) (CodeD
 	return found, nil
 }
 
-func (d *codeUpdateDocker) EnsureImage(context.Context, string) error { return nil }
+func (d *codeUpdateDocker) EnsureImage(ctx context.Context, name string) error {
+	return d.call(ctx, "load "+strings.TrimSuffix(path.Base(name), ":latest"))
+}
 
 func (d *codeUpdateDocker) LocalImage(_ context.Context, name string) (CodeDockerImage, bool, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if strings.HasPrefix(name, "sha256:") {
-		return CodeDockerImage{ID: name}, true, nil
+		return CodeDockerImage{ID: name}, name != d.gone, nil
 	}
 	id, ok := d.images[name]
 	return CodeDockerImage{ID: id}, ok, d.fail["image"]
@@ -201,13 +206,23 @@ func (d *codeUpdateDocker) RemoveContainer(ctx context.Context, id string) error
 	return nil
 }
 
-func (d *codeUpdateDocker) ExecContainer(_ context.Context, id string, _ []string, user string, _ time.Duration) (CodeDockerExecResult, error) {
+func (d *codeUpdateDocker) ExecContainer(_ context.Context, id string, cmd []string, user string, _ time.Duration) (CodeDockerExecResult, error) {
 	line := d.say("probe", id)
-	if user != "" {
+	switch {
+	case user != "":
 		line = d.say("repair", id)
+	case strings.Contains(cmd[2], "seed_all"):
+		line = d.say("seed", id)
+	}
+	d.mu.Lock()
+	before := d.before[line]
+	d.mu.Unlock()
+	if before != nil {
+		before()
 	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	d.execs = append(d.execs, line)
 	if d.fail["no tools "+line] != nil {
 		return CodeDockerExecResult{ExitCode: 127, Output: "go not found"}, nil
 	}
@@ -412,7 +427,7 @@ func TestCodeContainerUpdateWaitsForSessions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	release, err := svc.HoldTerminal(id)
+	release, err := svc.HoldTerminal(t.Context(), id)
 	if err != nil {
 		t.Fatal(err)
 	}

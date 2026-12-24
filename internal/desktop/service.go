@@ -201,7 +201,10 @@ func (s *Service) Config() Config {
 }
 
 // SetReadOnly updates the live policy without closing stores or active readers.
-func (s *Service) SetReadOnly(readOnly bool) { s.readOnlyOverride.Store(&readOnly) }
+func (s *Service) SetReadOnly(readOnly bool) {
+	s.readOnlyOverride.Store(&readOnly)
+	s.codeContainer.readOnly.Store(readOnly)
+}
 
 // Init creates workspace folders and opens the desktop registry database.
 func (s *Service) Init(ctx context.Context) error {

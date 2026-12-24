@@ -29,6 +29,7 @@ var codeStudioGatedRoutes = []struct {
 	{"POST", "ports/5173/open", desktopScopeWrite, desktopExecute},
 	{"GET", "dap?adapter=go", desktopScopeWrite, desktopExecute},
 	{"GET", "tools", desktopScopeRead, desktopRead},
+	{"POST", "start", desktopScopeWrite, desktopRead},
 	{"POST", "projects", desktopScopeWrite, desktopWrite},
 	{"POST", "clone", desktopScopeWrite, desktopExecute},
 	{"GET", "history?path=/workspace/a.go", desktopScopeRead, desktopRead},

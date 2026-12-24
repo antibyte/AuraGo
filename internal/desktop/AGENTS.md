@@ -203,6 +203,17 @@ The Service owns authorization, read-only state, mutation locks and cache invali
   variables to each process of the user. Verify `TestCodeContainerRustEnv`,
   `TestCodeContainerGetsTheEnvironmentForRust` and
   `TestCodeStudioProcessesFindRustInAnOldContainer`.
+- `code_container_open.go` holds what a caller may do to the Code Studio container.
+  `OpenContainer` belongs to requests that only read: it may start the container that
+  is there, nothing else. `EnsureContainer` belongs to the use of the workspace and may
+  also create it, load its image, repair owners and add the examples. Only `Start` with
+  `replace` and `Update` replace a container, after the user has agreed, because
+  everything outside `/workspace` is lost. `startNeeded` names what stands in the way:
+  `stopped`, `missing`, `workspace_folder` or `network`. A container that lacks tools
+  of the current image is used as it is, and a step of the preparation that fails is
+  only logged. A read-only desktop gets no examples. Verify
+  `TestOpenContainerChangesNothing`, `TestEnsureContainerNeverReplaces` and
+  `TestStartContainer*`.
 - `CodeContainerService.Update` (`code_container_update.go`) is the only way to a newer
   image, and only the user starts it. It loads the image first and ends nothing if that
   fails or changes nothing. It removes the container by the full ID of the exact name
@@ -215,9 +226,13 @@ The Service owns authorization, read-only state, mutation locks and cache invali
   PATH, including `/usr/local/go/bin`. Never rebuild a healthy image because a
   login profile hid its tools. Verify `TestCodeStudioRuntimeRequiresCCompiler`.
 - Code Studio acquisitions cache the container ID and perform one targeted
-  inspect on ordinary access. Discovery, workspace repair and seeding run only
-  during startup/adoption. Docker I/O stays outside the state mutex; the
-  lifecycle lock serializes startup/stop while allowing concurrent acquisitions.
+  inspect on ordinary access. Discovery runs only during startup/adoption, repair and
+  examples once per start. Docker I/O stays outside the state mutex; the
+  lifecycle lock (`code_container_lock.go`) serializes startup/stop while allowing
+  concurrent acquisitions. Waiting for it ends with the request, and after ten seconds
+  with the reason `busy`; an image loads outside of it. Verify
+  `TestWaitingForTheContainerEndsWithTheRequest` and
+  `TestRequestsDoNotWaitForeverForTheContainer`.
   Do not retry uncertain writes. `HoldTerminal` returns an idempotent lease:
   live sessions suspend idle stop, the last release restarts the idle interval,
   and timer generations reject callbacks superseded by activity. Verify
@@ -227,15 +242,15 @@ The Service owns authorization, read-only state, mutation locks and cache invali
   container with Docker `NetworkMode` `none`. On leaves `NetworkMode` empty so
   Docker uses its default bridge. The container still has no Docker socket and
   drops all capabilities, then adds only `CHOWN` and `FOWNER` for workspace
-  ownership repair. `EnsureStarted` removes and recreates a container whose
-  mode does not match; workspace content stays on the host mount. Status
+  ownership repair. A container whose mode does not match is used by nobody until the
+  user agrees to replace it; workspace content stays on the host mount. Status
   reports `network` from that setting until the container is running, then
   from the inspected mode (`none`, `bridge`, or the raw mode such as `host`).
   HTTP status JSON omits `workspace_host_path` and includes `read_only` from
   the desktop grant. Verify
   `TestCodeContainerEnsureStartedCreatesContainerWithNoPortsAndLimits`,
-  `TestCodeContainerEnsureStartedReplacesIsolatedContainerWhenNetworkAllowed`
-  and `TestCodeContainerEnsureStartedReplacesBridgedContainerWhenNetworkDisabled`.
+  `TestCodeContainerEnsureStartedCreatesBridgeContainerWhenNetworkAllowed` and
+  `TestEnsureContainerNeverReplaces`.
 
 - Desktop authority consists of scopes, readonly and runtime/tool grants.
   `control_level` is retired; old YAML remains readable and normal config saves

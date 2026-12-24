@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -27,13 +28,20 @@ func (h *codeStudioHandlers) backendFor(r *http.Request) (codeStudioBackend, err
 	if id != codeStudioLocalWorkspaceID && !codeStudioRemoteCallerAllowed(h.server, r) {
 		return nil, codeStudioRemoteScopeError()
 	}
+	if id == codeStudioLocalWorkspaceID && codeStudioMayCreate(r) {
+		return h.localBackend(r.Context(), (*desktop.CodeContainerService).EnsureContainer)
+	}
 	return h.codeStudioBackendByID(r.Context(), id)
 }
 
-func (h *codeStudioHandlers) localBackend(ctx context.Context) (codeStudioBackend, error) {
-	container, containerID, err := h.codeContainer(ctx, true)
+func (h *codeStudioHandlers) localBackend(ctx context.Context, get func(*desktop.CodeContainerService, context.Context) (string, error)) (codeStudioBackend, error) {
+	container, containerID, err := h.codeContainer(ctx, get)
 	if err != nil {
-		return nil, codeStudioUnavailableError{err}
+		coded := codeStudioContainerError(err)
+		if cause := errors.Unwrap(coded); cause != nil && ctx.Err() == nil {
+			h.codeStudioLogger().Warn("Code Studio could not use the workspace container", "error", codeStudioGitScrub(cause.Error()))
+		}
+		return nil, coded
 	}
 	return &codeStudioLocalBackend{h: *h, container: container, containerID: containerID}, nil
 }

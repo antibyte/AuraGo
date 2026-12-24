@@ -467,14 +467,15 @@ func codeStudioRemoteScopeError() error {
 }
 
 // codeStudioBackendByID resolves a workspace id without any request: ""/"local" is the
-// container, anything else a saved SSH workspace. The SSH connection is NOT dialed here;
-// it opens lazily on the first operation (host key 409 / auth errors surface there).
+// container, which it starts when it is stopped but never creates, anything else a saved
+// SSH workspace. The SSH connection is NOT dialed here; it opens lazily on the first
+// operation (host key 409 / auth errors surface there).
 // An unknown id returns an error matching errCodeStudioWorkspaceNotFound. Callers that
 // act for an HTTP request must apply codeStudioRemoteCallerAllowed first (backendFor does).
 func (h *codeStudioHandlers) codeStudioBackendByID(ctx context.Context, id string) (codeStudioBackend, error) {
 	id = strings.TrimSpace(id)
 	if id == "" || id == codeStudioLocalWorkspaceID {
-		return h.localBackend(ctx)
+		return h.localBackend(ctx, (*desktop.CodeContainerService).OpenContainer)
 	}
 	if !codeStudioWorkspaceIDPattern.MatchString(id) {
 		return nil, &codeStudioRemoteError{Status: http.StatusBadRequest, Code: "invalid_workspace", Message: "invalid workspace id"}

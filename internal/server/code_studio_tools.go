@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"aurago/internal/desktop"
 )
 
 // Tools the workspace has: what runs, tests, the debugger and the templates need.
@@ -174,8 +176,8 @@ func (h codeStudioHandlers) handleTools(w http.ResponseWriter, r *http.Request) 
 
 // workspaceTools returns the tools of the workspace of r and whether the container comes
 // from a default image without the debuggers. It never starts a container: what a stopped
-// one has is unknown (409 container_not_running). While a container is starting for
-// another request, it waits for that start.
+// one has is unknown (409, see codeStudioStartNeeded). While a container is starting for
+// another request, it waits a while for that start.
 func (h *codeStudioHandlers) workspaceTools(r *http.Request) (tools codeStudioToolSet, outdated bool, err error) {
 	ctx := r.Context()
 	workspace, err := codeStudioWorkspaceID(r)
@@ -201,13 +203,12 @@ func (h *codeStudioHandlers) workspaceTools(r *http.Request) (tools codeStudioTo
 	switch {
 	case status.Error != "":
 		return nil, false, errors.New(status.Error)
-	case !status.Running:
-		return nil, false, &codeStudioRemoteError{Status: http.StatusConflict, Code: "container_not_running",
-			Message: "The workspace container is not running."}
+	case status.StartNeeded != "":
+		return nil, false, codeStudioStartNeeded(status.StartNeeded)
 	}
-	container, id, err := h.codeContainer(ctx, false)
+	container, id, err := h.codeContainer(ctx, (*desktop.CodeContainerService).ContainerID)
 	if err != nil {
-		return nil, false, err
+		return nil, false, codeStudioContainerError(err)
 	}
 	tools, err = h.keptTools(r, id, &codeStudioLocalBackend{h: *h, container: container, containerID: id})
 	return tools, err == nil && codeStudioImageOutdated(status.Image, tools), err

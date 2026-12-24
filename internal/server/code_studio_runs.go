@@ -67,17 +67,8 @@ func newCodeStudioRunService(s *Server) codeStudioRunService {
 // caller ends its processes with a context of its own and calls done last. The error is a
 // codeStudioRemoteError.
 func (s *Server) beginCodeStudioProcesses(b codeStudioBackend, limit time.Duration) (ctx context.Context, done func(), err error) {
-	ctx, cancel, err := s.beginDesktopBackgroundRun(limit)
+	ctx, cancel, err := s.beginCodeStudioWork(desktopExecute, limit)
 	if err != nil {
-		refusal := &codeStudioRemoteError{Status: http.StatusForbidden, Code: err.Error(), Message: "The desktop does not allow this action.", Err: err}
-		if errors.Is(err, context.Canceled) {
-			refusal.Status, refusal.Code, refusal.Message = http.StatusServiceUnavailable, "shutting_down", "The server is shutting down."
-		}
-		return nil, nil, refusal
-	}
-	// After the admission, which ends when Code Studio is switched off from here on.
-	if err := s.codeStudioOn(); err != nil {
-		cancel()
 		return nil, nil, err
 	}
 	holder, ok := b.(interface {
