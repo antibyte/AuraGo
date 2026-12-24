@@ -269,7 +269,7 @@
 .sw-interaction { position: absolute; bottom: calc(var(--sw-bar-h, 66px) + 36px); left: 50%; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 44px; max-width: calc(100% - 32px); padding: 8px 10px 8px 20px; font: inherit; color: var(--sw-text); border-radius: var(--sw-cap); border-color: color-mix(in srgb, var(--sw-accent) 55%, transparent); animation: sw-interaction-in 180ms var(--sw-ease); }
 .sw-interaction kbd { display: grid; place-items: center; flex: 0 0 26px; height: 26px; border: 1px solid var(--vd-mat-btn-border, var(--sw-border)); border-radius: 50%; font-family: inherit; font-size: 11px; font-weight: 600; line-height: 1; color: var(--vd-mat-btn-text, inherit); background: var(--vd-mat-btn, var(--sw-hover)); }
 .sw-interaction:hover { border-color: var(--sw-accent); }
-.sw-world[open] ~ .sw-interaction { display: none; }
+.sw-world[open] ~ .sw-interaction, .sysworld:has(.sw-pop:not([hidden])) .sw-interaction { display: none; }
 @keyframes sw-interaction-in { from { opacity: 0; transform: translate(-50%, 6px); } to { opacity: 1; transform: translate(-50%, 0); } }
 
 /* Read-out of a flight or a boat trip: one slim line at the compass, so that the view stays free. The key hint under it fades

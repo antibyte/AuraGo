@@ -2,8 +2,8 @@
   "three": "0.187.0",
   "license": "MIT",
   "entry": "ui/js/desktop/apps/sysworld-scene.js",
-  "bytes": 1848430,
-  "sha256": "917cc8cece2b57efd6e4999e19fff97e7fb923d2f462820dfd972c4ba2df6024",
+  "bytes": 1848465,
+  "sha256": "467d183187848c9458e9aee67327fdba0422d495adb032e68535d5dbbdf413cf",
   "worker": {
     "entry": "ui/js/desktop/apps/sysworld-nature-worker.js",
     "bytes": 286327,

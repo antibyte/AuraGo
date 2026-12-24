@@ -6480,6 +6480,8 @@ registration lives in `internal/desktop/types.go`.
     after the first picture (`isleProps.start()`). `firstLight()` draws one picture from the opening shot behind the
     arrival screen and waits for the graphics card (at most 6 s) before `onReady`; it does not count as a frame, so a
     stored time of day still applies at once.
+  - Each tier has its own `renderer.shadowMap.type` number (`shadowType` in `sysworld-light.js`). The cascade count and
+    taps are baked into the shader chunk, and the number is what keeps three from reusing the last tier's programs.
   - The tier also sets the boat's level of detail (LOD 0 at high and ultra, 1 at medium, 2 at low, coarser beyond
     60 m), the spray count and the wake maps (low uses the plain V). Automatic quality does not step while a visit
     is active or a held view is open.
