@@ -40,6 +40,9 @@ type codeStudioFixtureBackend struct {
 	chats       []map[string]interface{}
 }
 
+// The first line of the script in project-index-model.js that lists the files.
+const codeStudioIndexMarker = "aurago code-studio file index"
+
 func newCodeStudioFixtureBackend() *codeStudioFixtureBackend {
 	return &codeStudioFixtureBackend{
 		files: map[string]string{
@@ -163,6 +166,16 @@ func (b *codeStudioFixtureBackend) register(mux *http.ServeMux) {
 		defer b.mu.Unlock()
 		var body struct{ Command string }
 		_ = json.NewDecoder(r.Body).Decode(&body)
+		// The list of files is read in the background. It is no command that somebody ran.
+		if strings.Contains(body.Command, codeStudioIndexMarker) {
+			names := []string{}
+			for path := range b.files {
+				names = append(names, "./"+strings.TrimPrefix(path, "/workspace/"))
+			}
+			sort.Strings(names)
+			writeJSON(w, map[string]interface{}{"status": "ok", "output": "//index 1\n//in .\n" + strings.Join(names, "\n") + "\n//end\n", "exit_code": 0})
+			return
+		}
 		b.execs = append(b.execs, body.Command)
 		output := "hello from code studio\n"
 		for prefix, canned := range b.execOutputs {
@@ -177,10 +190,14 @@ func (b *codeStudioFixtureBackend) register(mux *http.ServeMux) {
 		b.mu.Lock()
 		defer b.mu.Unlock()
 		q := strings.ToLower(r.URL.Query().Get("q"))
+		var pattern *regexp.Regexp
+		if r.URL.Query().Get("regex") == "true" {
+			pattern, _ = regexp.Compile("(?i)" + r.URL.Query().Get("q"))
+		}
 		results := []map[string]interface{}{}
 		for path, content := range b.files {
 			for i, line := range strings.Split(content, "\n") {
-				if q != "" && strings.Contains(strings.ToLower(line), q) {
+				if q != "" && (strings.Contains(strings.ToLower(line), q) || pattern != nil && pattern.MatchString(line)) {
 					results = append(results, map[string]interface{}{"path": path, "line": i + 1, "preview": strings.TrimSpace(line)})
 				}
 			}

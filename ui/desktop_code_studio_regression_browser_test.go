@@ -78,7 +78,7 @@ func TestDesktopCodeStudioSaveOwnership(t *testing.T) {
                 const originalFetch=window.fetch,releases=[];let execs=0,mutations=0;
                 window.fetch=async(url,opts)=>{
                     if(String(url)==='/api/code-studio/file'&&opts?.method==='PUT')await new Promise(r=>releases.push(r));
-                    if(String(url)==='/api/code-studio/exec')execs++;
+                    if(String(url)==='/api/code-studio/exec'&&!opts.body.includes('` + codeStudioIndexMarker + `'))execs++;
                     if(opts?.method==='PATCH'||opts?.method==='DELETE')mutations++;
                     return originalFetch(url,opts);
                 };
@@ -101,7 +101,7 @@ func TestDesktopCodeStudioFailedSaveStopsRun(t *testing.T) {
         const originalFetch=window.fetch;let execs=0;
         window.fetch=async(url,opts)=>{
             if(String(url)==='/api/code-studio/file'&&opts?.method==='PUT')return new Response(JSON.stringify({error:'disk full'}),{status:500});
-            if(String(url)==='/api/code-studio/exec')execs++;
+            if(String(url)==='/api/code-studio/exec'&&!opts.body.includes('` + codeStudioIndexMarker + `'))execs++;
             return originalFetch(url,opts);
         };
         try {await app.command('runCurrentFile',[],id);return execs===0 && tab.modified;}

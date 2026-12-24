@@ -403,9 +403,9 @@ func TestCodeStudioSurfaceTouchShowsNoShortcutsBrowser(t *testing.T) {
 			}`)
 			check("the menu closes", `async()=>{document.body.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));await csWait(()=>!document.querySelector('.cs-menu-item'),5000);return '';}`)
 			check("the palette", `async()=>{
-				CodeStudioApp.command('command-palette',[],csState().windowId);
+				CodeStudioApp.command('go-to-file',[],csState().windowId);
 				await csWait(()=>document.querySelector('.cs-cp-item > .cs-kbd'),5000);
-				return csKeysShown('.cs-cp-item > .cs-kbd')||csKeysShown('.cs-palette-side > .cs-kbd');
+				return csKeysShown('.cs-cp-item > .cs-kbd')||csKeysShown('.cs-command-palette-foot > .cs-palette-side');
 			}`)
 			check("the overview keeps them", `async()=>{
 				csKey(document.querySelector('.cs-command-palette input'),{key:'Escape'});await csWait(()=>!document.querySelector('.cs-command-palette'),5000);
