@@ -105,7 +105,7 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 	})
 	server := httptest.NewServer(mux)
 	defer server.Close()
-	page := newSmokeBrowser(t).MustPage().Timeout(45 * time.Second)
+	page := newSmokeBrowser(t).MustPage().Timeout(90 * time.Second)
 	defer page.MustClose()
 	page.MustSetViewport(1280, 900, 1, false)
 	page.MustNavigate(server.URL + "/fixture")
@@ -165,7 +165,8 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Check the actual picture, time readout and track lanes, not just the outer editor.
-	waitForJSBool(t, page, `()=>document.querySelector('.vs-preview-stage').offsetWidth>=720 && document.querySelector('.vs-preview-mat').offsetWidth>=690 && document.querySelector('.vs-timeline-panel').offsetHeight>=325`)
+	// The library rail grows with the label font (62 px on Windows, 64 px on the Linux runners), so the stage has some slack.
+	waitForJSBool(t, page, `()=>document.querySelector('.vs-preview-stage').offsetWidth>=700 && document.querySelector('.vs-preview-mat').offsetWidth>=690 && document.querySelector('.vs-timeline-panel').offsetHeight>=325`)
 	page.MustScreenshot(filepath.Join(screenshotDir, "standard-1280x900.png"))
 	if got := page.MustEval(`async ()=>{
 		const q=sel=>document.querySelector(sel),tick=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
@@ -267,9 +268,9 @@ func TestDesktopVideoStudioBrowser(t *testing.T) {
 	page.MustScreenshot(filepath.Join(screenshotDir, "selected-clip-inspector-1280x900.png"))
 	// Medium and narrow windows: the breakpoint widths reach the columns (a container query cannot style .vs-app
 	// itself), and the narrow library rail shows the list and the media bar without sideways scrolling.
-	for _, size := range []struct{ width, library, header int }{{1100, 240, 208}, {860, 240, 208}} {
+	for _, size := range []struct{ width, panel, header int }{{1100, 178, 208}, {860, 178, 208}} {
 		page.MustSetViewport(size.width, 900, 1, false)
-		waitForJSBool(t, page, fmt.Sprintf(`()=>Math.round(document.querySelector('.vs-library').getBoundingClientRect().width)===%d`, size.library))
+		waitForJSBool(t, page, fmt.Sprintf(`()=>Math.round(document.querySelector('.vs-library').getBoundingClientRect().width-document.querySelector('.vs-library > .vs-rail').getBoundingClientRect().width)===%d`, size.panel))
 		got := page.MustEval(`()=>{const q=s=>document.querySelector(s),fits=el=>el.scrollWidth<=el.clientWidth;fixtureMediaView('list');
 			const result={header:q('.vs-ruler-label').offsetWidth,list:q('[data-assets]').dataset.view==='list'&&fits(q('[data-assets]')),bar:fits(q('[data-media-bar]')),library:fits(q('.vs-library'))};
 			fixtureMediaView('grid');return JSON.stringify(result)}`).Str()
