@@ -150,7 +150,11 @@
         const label = tr('codeStudio.colorTheme', 'Color theme');
         const area = shellPart('[data-editor]').getBoundingClientRect();
         return openPopover({ x: area.right - 14, y: area.top + 10 }, (body, handle) => colorThemeList(label, () => handle.close()), {
-            label, title: label, className: 'cs-theme-picker', placement: 'bottom-end', gap: 0, sheet: true, focus: '[aria-selected="true"]', onClose: () => restoreAppearance()
+            label, title: label, className: 'cs-theme-picker', placement: 'bottom-end', gap: 0, sheet: true, focus: '[aria-selected="true"]',
+            onClose: () => {
+                restoreAppearance();
+                if (document.activeElement === document.body) keyboardToEditor(); // Nothing had the focus before.
+            }
         });
     }
 

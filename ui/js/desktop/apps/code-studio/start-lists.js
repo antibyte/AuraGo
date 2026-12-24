@@ -101,7 +101,7 @@
             const lost = document.activeElement === document.body || startPageIsShown();
             const start = state.openTabs.findIndex(other => other.kind === 'start');
             if (start >= 0) closeTab(start);
-            if (lost) focusEditor();
+            if (lost) keyboardToEditor();
         });
     }
 

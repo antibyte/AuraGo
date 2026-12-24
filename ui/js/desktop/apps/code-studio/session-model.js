@@ -63,6 +63,7 @@
         // Older builds did not store these. Then nothing is known, which is not the same as "no folder is open".
         if (Array.isArray(raw.folders)) session.folders = paths(raw.folders, MAX_FOLDERS);
         if (isObject(raw.layout)) session.layout = raw.layout;
+        if (raw.start === true && !openTabs.length) session.start = true; // The start page without the docks.
         return session;
     }
 

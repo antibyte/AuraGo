@@ -57,8 +57,7 @@
         const session = storedSession();
         state.layout = LAYOUT_MODEL.sanitize((session && session.layout) || saved, width);
         state.layoutMode = LAYOUT_MODEL.mode(width);
-        // Without a file from last time the start page opens, and it has the window for itself.
-        if (startsEmpty(session) && !(state.context && state.context.path)) state.layout = LAYOUT_MODEL.setScene(state.layout, 'start');
+        if (startsWithPage(session) && !(state.context && state.context.path)) state.layout = LAYOUT_MODEL.setScene(state.layout, 'start');
         takeRecentFiles(state, SESSION_MODEL.readRecent(localStorage, state.sessionWorkspace));
         state.expandedDirs = new FolderSet(bind(scheduleSessionSave));
         // Only a size the user chose is stored; the standard follows the updates of the app.
@@ -73,9 +72,10 @@
         }));
     }
 
-    // A new window of a known workspace has no session yet. The first visit shows everything there is.
-    function startsEmpty(session) {
-        return session ? !session.openTabs.length : !!SESSION_MODEL.read(localStorage, state.sessionWorkspace);
+    // The start page has the window for itself when it had it last time, and in a new window of a known workspace. The first
+    // visit shows everything there is.
+    function startsWithPage(session) {
+        return session ? !!session.start : !!SESSION_MODEL.read(localStorage, state.sessionWorkspace);
     }
 
     function valuesByWorkspace(values) {
@@ -110,7 +110,7 @@
         restoreSplitPreference(session && session.split);
         if (!arrives) return;
         const layout = session && session.layout ? LAYOUT_MODEL.sanitize(session.layout, studioWidth()) : state.layout;
-        changeLayout(LAYOUT_MODEL.setScene(layout, startsEmpty(session) ? 'start' : ''), { save: false });
+        changeLayout(LAYOUT_MODEL.setScene(layout, startsWithPage(session) ? 'start' : ''), { save: false });
     }
 
     /* ---- Writing ---- */
@@ -149,7 +149,7 @@
         const session = {
             openTabs: files.map(tab => tab.path), pinnedTabs: files.filter(tab => tab.pinned).map(tab => tab.path),
             activeTabIndex: files.length ? Math.max(0, files.indexOf(activeTab())) : -1, split: splitStatePayload(),
-            layout: LAYOUT_MODEL.serialize(state.layout), folders: [...new Set([...state.expandedDirs, ...(state.foldersWait || [])])]
+            layout: LAYOUT_MODEL.serialize(state.layout), start: !files.length && state.layout.scene === 'start', folders: [...new Set([...state.expandedDirs, ...(state.foldersWait || [])])]
         };
         const written = JSON.stringify(session);
         if (written === state.sessionWritten) return;

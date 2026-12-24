@@ -118,6 +118,13 @@ test('what an older build stored is read, and what it did not store is not made 
     assert.equal('layout' in session, false);
 });
 
+test('the start page comes back alone only in a window without tabs', () => {
+    const { sanitize } = mod.exports;
+    assert.equal(sanitize({ openTabs: [], start: true }).start, true);
+    assert.equal('start' in sanitize({ openTabs: ['/workspace/a.go'], start: true }), false);
+    assert.equal('start' in sanitize({ openTabs: [] }), false);
+});
+
 test('only folders whose parents are open are read again, parents first', () => {
     const top = '/workspace';
     same(S.visibleFolders(['/workspace/a/b', '/workspace/a', '/workspace/x/y', '/elsewhere', '/workspace/a/b/c'], top), ['/workspace/a', '/workspace/a/b', '/workspace/a/b/c']);

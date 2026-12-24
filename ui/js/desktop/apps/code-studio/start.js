@@ -54,7 +54,10 @@
         if (tab && tab.kind === 'start') return closeStartTab();
         if (!tab && state.layout.scene === 'start') return focusStartPage();
         changeLayout(LAYOUT_MODEL.setScene(state.layout, 'start'), { save: false });
-        if (!tab) return focusStartPage();
+        if (!tab) {
+            scheduleSessionSave();
+            return focusStartPage();
+        }
         state.startCameFrom = tab;
         openEditorKind('start', {});
         return focusStartPage();
@@ -67,7 +70,12 @@
         if (index < 0) return undefined;
         if (from && state.openTabs.includes(from)) activateTab(state.openTabs.indexOf(from));
         closeTab(state.openTabs.findIndex(tab => tab.kind === 'start'));
-        return focusEditor();
+        return keyboardToEditor();
+    }
+
+    // Not with a finger: a focused text would bring up the keyboard of the screen over half the code.
+    function keyboardToEditor() {
+        if (!window.matchMedia('(pointer: coarse)').matches) focusEditor();
     }
 
     // With a finger the field would bring up the keyboard of the screen, so there only the page gets the focus.
