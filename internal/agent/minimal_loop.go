@@ -46,6 +46,10 @@ type MinimalLoopOptions struct {
 	// StreamText buffers a tool-free completion from SSE, avoiding a wait for the
 	// entire output before response headers. Other minimal-loop callers stay unchanged.
 	StreamText bool
+	// OnTextDelta observes provisional assistant content only for tool-free
+	// StreamText requests. Separate reasoning fields are never forwarded.
+	// Callers must filter inline markup and wait for success before applying text.
+	OnTextDelta func(string)
 	// MaxOutputTokens requests an output reserve (including reasoning), clamped
 	// to every eligible route's limit. Zero keeps the normal route-aware default.
 	MaxOutputTokens int
@@ -280,7 +284,7 @@ func ExecuteMinimalLoop(
 			if dispatchCtx.Cfg != nil {
 				idle = time.Duration(dispatchCtx.Cfg.CircuitBreaker.LLMStreamChunkTimeoutSeconds) * time.Second
 			}
-			resp, err = minimalLoopStreamText(callCtx, client, req, idle)
+			resp, err = minimalLoopStreamText(callCtx, client, req, idle, opts.OnTextDelta)
 		} else {
 			resp, err = client.CreateChatCompletion(callCtx, req)
 		}

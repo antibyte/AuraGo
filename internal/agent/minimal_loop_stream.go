@@ -18,8 +18,9 @@ import (
 // entire request within its own deadline and retry budget.
 var ErrIncompleteTextStream = errors.New("text stream ended without a finish reason")
 
-// Buffer text privately: incomplete source must never reach a file or tool.
-func minimalLoopStreamText(ctx context.Context, client llm.ChatClient, req openai.ChatCompletionRequest, idleBudgets ...time.Duration) (response openai.ChatCompletionResponse, retErr error) {
+// An observer may render provisional content. Only a finished response can
+// supply a program to a file, compiler or tool.
+func minimalLoopStreamText(ctx context.Context, client llm.ChatClient, req openai.ChatCompletionRequest, idle time.Duration, onTextDelta func(string)) (response openai.ChatCompletionResponse, retErr error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	ctx, thinkingProgress := withStreamThinkingProgress(ctx, nil)
@@ -64,9 +65,8 @@ func minimalLoopStreamText(ctx context.Context, client llm.ChatClient, req opena
 		case <-time.After(time.Second):
 		}
 	}()
-	idle := 30 * time.Second
-	if len(idleBudgets) > 0 && idleBudgets[0] > 0 {
-		idle = idleBudgets[0]
+	if idle <= 0 {
+		idle = 30 * time.Second
 	}
 	wait := idle
 	if deadline, ok := ctx.Deadline(); ok && time.Until(deadline) > wait {
@@ -157,6 +157,9 @@ func minimalLoopStreamText(ctx context.Context, client llm.ChatClient, req opena
 				return openai.ChatCompletionResponse{}, fmt.Errorf("text stream exceeds 4 MiB")
 			}
 			text.WriteString(choice.Delta.Content)
+			if onTextDelta != nil && choice.Delta.Content != "" {
+				onTextDelta(choice.Delta.Content)
+			}
 			if reasoning.Len()+len(choice.Delta.ReasoningContent) > 4*1024*1024 {
 				return openai.ChatCompletionResponse{}, fmt.Errorf("reasoning stream exceeds 4 MiB")
 			}

@@ -1002,6 +1002,10 @@ Tools are defined in `internal/tools/`:
   eligible provider/model/context caps still apply before sending.
   `MinimalLoopOptions.Temperature` pins sampling for a caller such as Game Maker;
   nil keeps the provider default.
+  Tool-free `StreamText` callers can use `OnTextDelta` for transient previews.
+  Forward only assistant content, never separate reasoning or tool fields.
+  Callers filter inline markup and may apply only the completed, checked result.
+  Verify `TestMinimalLoopStepFunStreamBudgetAndPrivateReasoning`.
 
 - Persistent history compression must make bounded progress through oversized
   conversations at complete tool-round boundaries. Preserve the current human

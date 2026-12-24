@@ -140,7 +140,7 @@
         const parked = new Map();
         const schemeSlot = new cm.Compartment();
         const wrapSlot = new cm.Compartment();
-        let wrap = false;
+        let wrap = !!o.preview;
         const wrapping = () => wrap ? cm.EditorView.lineWrapping : [];
         const readSlot = new cm.Compartment();
         const status = { checking: false, showChecking: false, count: 0, flash: '' };
@@ -263,6 +263,7 @@
         ];
 
         const head = [
+            o.preview ? cm.EditorView.editable.of(false) : [],
             cm.EditorState.phrases.of({
                 Find: t('wasbas.search.find'), Replace: t('wasbas.search.replace'),
                 next: t('wasbas.search.next'), previous: t('wasbas.search.previous'), all: t('wasbas.search.all'),
@@ -270,7 +271,7 @@
                 replace: t('wasbas.search.replace'), 'replace all': t('wasbas.search.replaceAll'),
                 close: t('wasbas.search.close'), 'Go to line': t('wasbas.library.line'), go: t('wasbas.search.go')
             }),
-            cm.lineNumbers(), cm.highlightActiveLineGutter(), cm.highlightSpecialChars(), cm.history(), cm.foldGutter(),
+            cm.lineNumbers(), cm.highlightActiveLineGutter(), cm.highlightSpecialChars(), o.preview ? [] : cm.history(), cm.foldGutter(),
             cm.drawSelection(), cm.dropCursor(), cm.indentOnInput(), cm.bracketMatching(), cm.closeBrackets(),
             cm.rectangularSelection(), cm.crosshairCursor(), cm.highlightActiveLine(), cm.highlightSelectionMatches(),
             cm.indentUnit.of('    '), cm.EditorState.tabSize.of(4), cm.lintGutter(), cm.linter(null),
@@ -372,6 +373,20 @@
             view.focus();
         }
 
+        // The isolated agent editor has no checker or project callbacks. Append
+        // incrementally and follow the end only while the reader stays there.
+        function appendPreview(chunk) {
+            if (destroyed || !o.preview || !chunk) return;
+            const scroller = view.scrollDOM;
+            const from = view.state.doc.length;
+            const follow = !from || scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 42;
+            view.dispatch({
+                changes: { from, insert: chunk },
+                selection: follow && view.state.selection.main.empty ? { anchor: from + chunk.length } : undefined,
+                scrollIntoView: follow
+            });
+        }
+
         function setReadonly(value) {
             if (destroyed) return;
             const next = !!value;
@@ -411,6 +426,7 @@
         return {
             getText: () => view.state.doc.toString(),
             setText,
+            appendPreview,
             getPath: () => path,
             command(name) {
                 if (destroyed) return;
