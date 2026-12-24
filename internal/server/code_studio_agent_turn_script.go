@@ -108,7 +108,6 @@ find "${TMPDIR:-/tmp}/" -maxdepth 1 -name 'aurago-turn.*' -mmin +1440 -exec rm -
 T=$(mktemp -d "${TMPDIR:-/tmp}/aurago-turn.XXXXXX") || exit 3
 trap 'rm -rf "$T"' EXIT
 trap 'exit 3' HUP INT TERM PIPE
-date +%s >"$T/began"
 to=$T/a
 names
 state <"$to.names" >"$to.state"
@@ -139,6 +138,12 @@ awk '
 ' >"$T/copies"
 mkdir "$T/keep" || exit 3
 zeros <"$T/copies" | T=$T xargs -0 sh -c '[ $# = 0 ] || tar -cf - "$@" | tar -xf - -C "$T/keep"' sh
+
+# Whatever the command writes has to be newer than this file. The clock of a file system
+# ticks a hundred times a second, or only once: then no time in the workspace has a fraction.
+: >"$T/began"
+if { stat -c '8|%y' . || stat -f '8|%Fm' .; cat "$to.state"; } |
+  awk -F '|' '/^8/ && $2 ~ /[.]0*[1-9]/ { exact = 1 } END { exit !exact }'; then sleep 0.02; else sleep 1; fi
 printf 'aurago-snapshot\n%s\n' "$T" || exit 3
 trap - EXIT
 `
@@ -160,6 +165,7 @@ names
 # Files that Git ignores by now still count. Where upper and lower case are the same, a file
 # with a new name also answers to its old one: the same inode gives that away.
 cat "$T/a.names" "$to.names" | state >"$to.all"
+: >"$T/ended"
 sort "$to.names" >"$T/sorted"
 if [ -z "$(sort "$T/a.names" | comm -23 - "$T/sorted" | head -n 1)" ]; then
   mv "$to.all" "$to.state"
@@ -205,17 +211,32 @@ for list in gone.all come.seen; do
   awk 'FILENAME == ARGV[1] { same[$0]; next } { path = $0; sub(/^[^|]*[|][^|]*[|]/, "", path) } !(path in same) { print }' "$T/same" "$T/$list" | rank >"$T/${list%.*}"
 done
 
-# born lists the new files that are older than the snapshot: they were moved in from a place
-# that nobody looked at, such as an ignored folder. This may be the only copy.
+# born lists the files and links that the command has brought in instead of writing them:
+# they were changed at another time than while it ran, or they are older than it. They come
+# from a place that nobody looked at, such as an ignored folder or /tmp, and this may be the
+# only copy. A clock that was changed makes this list longer, not shorter. mv to another file
+# system keeps only the time of the last change; many systems know no other one.
+moment='function moment(text,  part) { split(text, part, " "); return part[1] + (match(text, /[.][0-9]+/) ? substr(text, RSTART, RLENGTH) : 0) }'
 born() {
-  if stat -c %W . >&2; then set -- -c '%W %n'; else set -- -f '%B %N'; fi
-  awk '
-    { split($0, part, "|"); split(part[1], f, " ") }
-    FILENAME == ARGV[1] { old[f[3]]; next }
-    /^8/ && !(f[3] in old) { sub(/^[^|]*[|][^|]*[|]/, ""); print }' "$T/a.state" "$T/come" | zeros | xargs -0 sh -c '[ $# -lt 3 ] || exec stat "$@"' sh "$@" |
-    awk -v began="$(cat "$T/began")" '$1 > 0 && $1 < began + 0 { sub(/^[^ ]* /, ""); print }'
+  printf '%s\n' "$T/began" "$T/ended" | state >"$T/times"
+  : >"$T/brought"
+  if stat -c %W . >&2; then set -- -c '%W %w|%n'; else set -- -f '%B %FB|%N'; fi
+  awk -v brought="$T/brought" "$moment"'
+    { split($0, part, "|"); split(part[1], f, " "); at = moment(part[2]); known = sprintf("%s %s %.7f", f[3], f[2], at) }
+    FILENAME == ARGV[1] { if (/^8.*\/began$/) began = at; if (/^8.*\/ended$/) ended = at; next }
+    FILENAME == ARGV[2] { inode[f[3]]; old[known]; next }
+    !/^[8aA]/ || known in old { next }
+    { sub(/^[^|]*[|][^|]*[|]/, "") }
+    at <= began || at > ended { print >brought; next }
+    !(f[3] in inode)' "$T/times" "$T/a.state" - |
+    zeros | xargs -0 sh -c '[ $# -lt 3 ] || exec stat "$@"' sh "$@" |
+    awk "$moment"'
+      { bar = index($0, "|"); at = moment(substr($0, 1, bar - 1)) }
+      FILENAME == ARGV[1] { if (/^8.*\/began$/) { split($0, part, "|"); began = moment(part[2]) } next }
+      at > 0 && at <= began { print substr($0, bar + 1) }' "$T/times" -
+  cat "$T/brought"
 }
-born >"$T/moved"
+head -n "$3" "$T/come" | born >"$T/moved"
 
 # pick writes the files and links of a list whose contents are sent to $3.files and $3.links.
 pick() {

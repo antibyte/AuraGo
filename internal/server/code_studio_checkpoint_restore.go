@@ -18,8 +18,9 @@ import (
 
 type codeStudioUndoResult struct {
 	conflicts []string // nothing was changed if there are any
-	// Contents of the conflicts, which the undo replaces with force: kept are in the local
-	// history, notKept are not and would be lost.
+	// kept has the contents of the conflicts that the undo replaced with force and that are in
+	// the local history. notKept has everything that it took away, or would take away with
+	// force, and that is not in there: when it is empty, all of it can be brought back.
 	kept        []codeStudioKeptFile
 	notKept     codeStudioNotKept
 	restored    []string
@@ -63,17 +64,21 @@ func (u *codeStudioUndo) run(ctx context.Context, paths []string, force bool) (c
 		if err := u.open(ctx); err != nil {
 			return result, err
 		}
-		if conflicts := u.conflicts(touched); len(conflicts) > 0 {
-			result.kept, result.notKept = u.keep(ctx, conflicts)
-			if !force {
-				result.conflicts = conflicts
-				return result, nil
-			}
+		conflicts, losses := u.conflicts(touched), []codeStudioUndoLoss{}
+		if len(conflicts) > 0 {
+			result.kept, losses = u.keep(ctx, conflicts)
+		}
+		losses = append(losses, u.unkept(ctx, restorable, conflicts)...)
+		if len(conflicts) > 0 && !force {
+			losses = u.goesBack(losses, func(origin *codeStudioUndoRow) bool { return slices.Contains(restorable, origin.file.Path) })
+			result.conflicts, result.notKept = conflicts, codeStudioLost(losses)
+			return result, nil
 		}
 		u.restore(ctx, restorable)
 		if u.stopped.Load() {
 			u.lookAgain(ctx, restorable)
 		}
+		result.notKept = codeStudioLost(u.gone(ctx, losses))
 	}
 	u.report(chosen, paths == nil, &result)
 	u.finish(ctx, chosen, &result)
@@ -203,6 +208,7 @@ func (u *codeStudioUndo) step(ctx context.Context, row *codeStudioUndoRow, run f
 		row.done, row.code = false, "skipped"
 		return
 	}
+	row.tried = true
 	err := run(ctx, row)
 	if err == nil {
 		return

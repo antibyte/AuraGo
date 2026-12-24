@@ -30,7 +30,8 @@ func TestCodeStudioUndoIsExact(t *testing.T) {
 		setup []func()
 		turn  func(ctx context.Context) []error
 		did   []string
-		posix bool // needs links or permission bits
+		posix bool     // needs links or permission bits
+		lost  []string // what the undo takes away and the local history does not take
 	}{
 		{name: "created in new folders", turn: func(ctx context.Context) []error {
 			return []error{svc.WriteFile(ctx, "p/src/deep/new.go", "package deep\n", agent)}
@@ -119,7 +120,7 @@ func TestCodeStudioUndoIsExact(t *testing.T) {
 		}},
 			turn: func(ctx context.Context) []error {
 				return []error{svc.DeletePath(ctx, "p/link", agent), svc.CreateSymlink(ctx, "p/a.txt", "p/new")}
-			}, did: []string{"deleted p/link", "created p/new"}},
+			}, did: []string{"deleted p/link", "created p/new"}, lost: []string{"/workspace/p/new"}},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			if test.posix && runtime.GOOS == "windows" {
@@ -154,7 +155,8 @@ func TestCodeStudioUndoIsExact(t *testing.T) {
 			if now := studioTree(t, b.root); now != before {
 				t.Errorf("before the turn:\n%s\nafter the undo:\n%s", before, now)
 			}
-			if undone.State != "restored" || len(undone.Restored) != len(c.Files) || len(undone.Failed)+len(undone.KeptFolders)+len(undone.Kept)+undone.NotKept.Count > 0 {
+			if undone.State != "restored" || len(undone.Restored) != len(c.Files) || len(undone.Failed)+len(undone.KeptFolders)+len(undone.Kept) > 0 ||
+				undone.NotKept.Count != len(test.lost) || !slices.Equal(undone.NotKept.Paths, append([]string{}, test.lost...)) {
 				t.Errorf("undo = %+v", undone)
 			}
 			if again := b.restore(http.StatusOK, c.ID, false); len(again.Restored)+len(again.Failed) > 0 || studioTree(t, b.root) != before {
@@ -445,11 +447,14 @@ func TestCodeStudioCheckpointHidesSecrets(t *testing.T) {
 	}
 	b.checkpoint(http.StatusNotFound, http.MethodGet, "checkpoints/"+c.ID+"?path=/workspace/p/never.txt", nil)
 	b.put("p/.env", "TOKEN=user-value", 0o600)
-	refused := b.restore(http.StatusConflict, c.ID, false)
-	if refused.NotKept.Count != 1 || !slices.Equal(refused.NotKept.Paths, []string{"/workspace/p/.env"}) {
+	// What the user wrote and what the agent wrote: neither secrets nor binary files are kept.
+	lost := codeStudioNotKept{Count: 3, Paths: []string{"/workspace/p/.env", "/workspace/p/notes.txt", "/workspace/p/image.bin"}}
+	if refused := b.restore(http.StatusConflict, c.ID, false); !slices.Equal(refused.Conflicts, lost.Paths[:1]) || !reflect.DeepEqual(refused.NotKept, lost) {
 		t.Errorf("a secret cannot be kept, and the answer must say so: %+v", refused)
 	}
-	b.restore(http.StatusOK, c.ID, true)
+	if undone := b.restore(http.StatusOK, c.ID, true); !reflect.DeepEqual(undone.NotKept, lost) {
+		t.Errorf("after the undo: %+v", undone)
+	}
 	if b.read("p/.env") != secret || b.read("p/notes.txt") != "plain" {
 		t.Errorf("after the undo: %q, %q", b.read("p/.env"), b.read("p/notes.txt"))
 	}

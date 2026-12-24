@@ -860,12 +860,22 @@ Server-owned HTTP and cross-component integration contracts.
 - The comparison (`code_studio_agent_turn_git.go`, scripts in
   `code_studio_agent_turn_script.go`) only reads the repository: no index
   refresh, filter, hook or file system monitor, and its temporary folder is
-  removed. The scripts are POSIX sh and have to work with mawk and gawk. Verify
+  removed. The scripts are POSIX sh and have to work with mawk, gawk and BusyBox. Verify
   `TestCodeStudioCommand*` and `TestCodeStudioUndoOfCommandsIsExact` on Linux.
+- A new file of a command counts as brought in from elsewhere (`mixed`) unless it was
+  changed while the command ran; a birth time, where the system has one, can only add to
+  that. It may be the only copy, so undoing asks first. Both ends of that time are files
+  of the snapshot itself, so the clock is the one of the host. A clock that jumps, or a
+  tool that keeps old times (`cp -p`, `tar x`, a warm pnpm or yarn 1 cache), causes a
+  question too many, never one too few. Verify `TestCodeStudioUndoAsksForTheOnlyCopy`,
+  `TestCodeStudioUndoWith*` and `TestCodeStudioUndoOfInstalledFilesDoesNotAsk` on Linux.
 - Undoing a turn (`code_studio_checkpoint_{undo,restore,report}.go`) changes
   nothing and answers 409 `checkpoint_stale` when a file is not as the turn left
   it. With `force` the current content goes to the local history first
-  (`code_studio_keep.go`). Contents return through `saveCodeStudioFile`, a file is
+  (`code_studio_keep.go`). `not_kept` names everything that the undo takes away and the
+  local history does not have, also what the agent wrote itself: secrets, binary files,
+  links, the rest of a long list. `count: 0` promises that all of it can come back.
+  Contents return through `saveCodeStudioFile`, a file is
   compared again right before it is removed, folders are removed only when
   empty, and the answer names exactly what is back. After a lost SSH connection
   the undo looks again; if that fails too, the outcome of a file with an `ssh_*`

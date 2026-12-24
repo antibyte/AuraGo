@@ -18,7 +18,7 @@ import (
 // keep puts the contents that somebody else gave the files into the local history, before
 // the undo can take them away: with the rules and the limits of a deletion by the user
 // (code_studio_keep.go). It returns what is in there and what is not.
-func (u *codeStudioUndo) keep(ctx context.Context, conflicts []string) ([]codeStudioKeptFile, codeStudioNotKept) {
+func (u *codeStudioUndo) keep(ctx context.Context, conflicts []string) ([]codeStudioKeptFile, []codeStudioUndoLoss) {
 	paths, contents := []string{}, map[string][]byte{}
 	for _, path := range conflicts {
 		if u.rows[path] != nil { // otherwise something in a folder that has to make room; the undo leaves it alone
@@ -38,7 +38,7 @@ func (u *codeStudioUndo) keep(ctx context.Context, conflicts []string) ([]codeSt
 			state, err := lookAtCodeStudioFile(d, path, limit)
 			if err == nil && (!state.Exists || state.isFolder()) {
 				nothing[path] = true
-			} else if err == nil && state.isFile() && state.Content != nil && !codehistory.IsSensitivePath(path) && codeStudioKeepable(state.Content) {
+			} else if err == nil && state.isFile() && state.Content != nil && !u.secret(path) && codeStudioKeepable(state.Content) {
 				size, contents[path] = size+state.Size, state.Content
 			}
 		}
@@ -49,8 +49,115 @@ func (u *codeStudioUndo) keep(ctx context.Context, conflicts []string) ([]codeSt
 		u.h.reportNotKept(err)
 	}
 	removal.record(contents)
-	answer := removal.answer(ctx, true)
-	return answer.Kept, answer.NotKept
+	kept, there, losses := removal.answer(ctx, true).Kept, map[string]bool{}, []codeStudioUndoLoss{}
+	for _, file := range kept {
+		there[file.Path] = true
+	}
+	for _, path := range removal.paths {
+		if row := u.rows[codeStudioWorkspaceRoot+"/"+path]; !there[row.file.Path] {
+			losses = append(losses, codeStudioUndoLoss{row, row.now})
+		}
+	}
+	return kept, losses
+}
+
+// codeStudioUndoLoss is a content that is lost for good when the undo takes it away.
+type codeStudioUndoLoss struct {
+	row *codeStudioUndoRow
+	was codeStudioFileState
+}
+
+// unkept returns what the undo takes away besides the conflicts and what is not in the local
+// history either. The turn recorded what it wrote, but not everything: no binary files, no
+// secrets, no links and only the first files of a command.
+func (u *codeStudioUndo) unkept(ctx context.Context, paths, conflicts []string) []codeStudioUndoLoss {
+	known := map[string]bool{}
+	for _, path := range conflicts {
+		known[path] = true
+	}
+	var losses []codeStudioUndoLoss
+	for _, path := range orderCodeStudioFiles(paths) {
+		row := u.rows[path]
+		if !known[path] && row.now.Exists && !row.now.isFolder() && !row.now.same(row.before) && !u.recorded(ctx, row) {
+			losses = append(losses, codeStudioUndoLoss{row, row.now})
+		}
+	}
+	return losses
+}
+
+// goesBack leaves out the files with a content that another one had before the turn and that
+// this undo brings back there.
+func (u *codeStudioUndo) goesBack(losses []codeStudioUndoLoss, back func(origin *codeStudioUndoRow) bool) []codeStudioUndoLoss {
+	return slices.DeleteFunc(losses, func(loss codeStudioUndoLoss) bool {
+		origin := u.rows[loss.row.file.From]
+		return loss.row.file.Carried && loss.was.same(loss.row.after) && origin != nil && back(origin)
+	})
+}
+
+// recorded reports whether the content of a file is in the local history, of the file itself
+// or of the one that it was moved from.
+func (u *codeStudioUndo) recorded(ctx context.Context, row *codeStudioUndoRow) bool {
+	if row.now.SHA == "" || u.secret(row.file.Path) {
+		return false
+	}
+	for _, path := range []string{row.file.Path, row.file.From} {
+		if path == "" {
+			continue
+		}
+		versions, _, err := u.store.List(ctx, u.c.Workspace, path, 0)
+		if err != nil {
+			u.h.reportNotKept(err)
+		}
+		if slices.ContainsFunc(versions, func(v codehistory.Version) bool { return v.SHA == row.now.SHA }) {
+			return true
+		}
+	}
+	return false
+}
+
+// secret reports whether the local history does not take a file. The versions of a moved
+// file go back to its old name with it, which can be the one of a secret.
+func (u *codeStudioUndo) secret(path string) bool {
+	row := u.rows[codeStudioWorkspaceRoot+"/"+codeStudioRelativePath(path)]
+	return codehistory.IsSensitivePath(path) || row != nil && row.file.Kind == codehistory.FileMoved && codehistory.IsSensitivePath(row.file.From)
+}
+
+// gone leaves out the files that are still there, because the undo could not change them.
+// Without an answer of the workspace nobody knows, and they count.
+func (u *codeStudioUndo) gone(ctx context.Context, losses []codeStudioUndoLoss) []codeStudioUndoLoss {
+	losses = u.goesBack(losses, func(origin *codeStudioUndoRow) bool { return origin.done })
+	losses = slices.DeleteFunc(losses, func(loss codeStudioUndoLoss) bool { return !loss.row.done && !loss.row.tried && !loss.row.moved })
+	if !slices.ContainsFunc(losses, func(loss codeStudioUndoLoss) bool { return !loss.row.done }) {
+		return losses
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), codeStudioUndoNoteTimeout)
+	defer cancel()
+	there := map[*codeStudioUndoRow]bool{}
+	err := u.h.withCodeStudioDisk(ctx, u.c.Workspace, false, func(d codeStudioDisk) error {
+		for _, loss := range losses {
+			if loss.row.done {
+				continue
+			}
+			now, err := u.state(d, loss.row)
+			if codeStudioConnectionLost(err) || ctx.Err() != nil {
+				return errors.Join(err, ctx.Err())
+			}
+			there[loss.row] = err == nil && now.same(loss.was)
+		}
+		return nil
+	})
+	if err != nil {
+		u.h.warnCodeStudioFiles("Code Studio does not know which files an undo has left", "error", err)
+	}
+	return slices.DeleteFunc(losses, func(loss codeStudioUndoLoss) bool { return there[loss.row] })
+}
+
+func codeStudioLost(losses []codeStudioUndoLoss) codeStudioNotKept {
+	lost := codeStudioNotKept{Count: len(losses), Paths: []string{}}
+	for _, loss := range losses[:min(len(losses), codeStudioKeepNamed)] {
+		lost.Paths = append(lost.Paths, loss.row.file.Path)
+	}
+	return lost
 }
 
 // report fills in what the page is told, in the entries of GET /checkpoints/{id}. A moved
