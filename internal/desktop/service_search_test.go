@@ -2,8 +2,10 @@ package desktop
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -128,21 +130,26 @@ func TestSearchFilesPageDoesNotFollowOutsideSymlink(t *testing.T) {
 	if err := os.WriteFile(outsideFile, []byte("outside"), 0o600); err != nil {
 		t.Fatalf("write outside fixture: %v", err)
 	}
+	if err := svc.WriteFileBytes(ctx, "search-fixtures/needle.txt", []byte("inside"), SourceUser); err != nil {
+		t.Fatalf("write inside fixture: %v", err)
+	}
 	searchRoot, err := svc.ResolvePath("search-fixtures")
 	if err != nil {
 		t.Fatalf("ResolvePath: %v", err)
 	}
-	if err := os.Symlink(outside, filepath.Join(searchRoot, "outside-link")); err != nil {
-		t.Skipf("symlinks unavailable: %v", err)
+	if err := errors.Join(os.Symlink(outside, filepath.Join(searchRoot, "outside-link")),
+		os.Symlink(outsideFile, filepath.Join(searchRoot, "linked-needle.txt"))); err != nil {
+		if runtime.GOOS == "windows" {
+			t.Skipf("symlinks unavailable: %v", err)
+		}
+		t.Fatal(err)
 	}
 	page, err := svc.SearchFilesPage(ctx, "search-fixtures", SearchFilesPageOptions{Query: "needle"})
 	if err != nil {
 		t.Fatalf("SearchFilesPage: %v", err)
 	}
-	for _, entry := range page.Files {
-		if strings.Contains(entry.Path, "outside") {
-			t.Fatalf("search returned an outside symlink target: %+v", entry)
-		}
+	if len(page.Files) != 1 || page.Files[0].Path != "search-fixtures/needle.txt" {
+		t.Fatalf("search = %+v, want only the file inside", page.Files)
 	}
 	if _, err := svc.SearchFilesPage(ctx, "search-fixtures/outside-link", SearchFilesPageOptions{}); err == nil {
 		t.Fatal("SearchFilesPage followed a symlink supplied as the search root")
