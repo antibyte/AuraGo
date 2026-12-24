@@ -779,6 +779,12 @@ Server-owned HTTP and cross-component integration contracts.
   `desktop.WithReadOnly`, which each writing path has to respect, also for
   co-agents. Verify `TestCodeStudioConversations*`, `TestCodeStudioTurnRefuses*`,
   `TestCodeStudioAsk*` and `TestDesktopChatSessionFor`.
+- A broken Desktop turn has a `code` in `llm_stream_done` (`desktop_chat_errors.go`)
+  beside its text. `prepareDesktopAgentTurnWithOptions` refuses a turn without any model
+  only after the router has chosen, and lets an incomplete provider and a fallback
+  through: every channel that prepares a turn shares it. Run the tests of all its callers
+  when it changes. Verify `TestDesktopTurnFindsItsModel`, `TestBrokenTurnHasACode` and
+  `TestDesktopTurnErrorCode`.
 - A turn with `checkpoint_id` claims that checkpoint before it starts, or does
   not start. Its recorder learns about changes from `desktop.MutationObserver`,
   the SSH file tool and a comparison around each SSH command, and writes to

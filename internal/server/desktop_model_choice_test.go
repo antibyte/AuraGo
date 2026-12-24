@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -22,6 +23,8 @@ func TestHomepageStudioModelChoiceKeepsItsMessages(t *testing.T) {
 	} {
 		if _, _, err := homepageStudioModelChoice(s, chat); err == nil || err.Error() != want {
 			t.Errorf("error = %v, want %s", err, want)
+		} else if code := desktopTurnErrorCode(err); (code == desktopTurnNoProvider) != strings.Contains(want, "provider") {
+			t.Errorf("%s: code %s", want, code)
 		}
 	}
 	for _, chosen := range [][2]string{{"nope", ""}, {"main", "a\x7f"}} {
@@ -137,5 +140,104 @@ func TestResolveCodeStudioAIRouteFollowsTheDesktopAgent(t *testing.T) {
 	}
 	if _, again, _, _ := resolveCodeStudioAIRoute(ctx, s, "", ""); again != client {
 		t.Fatal("the agent's provider must reuse its client")
+	}
+}
+
+// Every way in which a server gets its model has to reach the model. Only a server that has
+// none is told so, instead of the message going out to whatever address a client falls back to.
+func TestDesktopTurnFindsItsModel(t *testing.T) {
+	const task = "Implement a Go function that parses this file."
+	provider := func(id string) config.ProviderEntry {
+		return config.ProviderEntry{ID: id, Type: "openai", Model: "gpt-4o-mini", APIKey: "test-fixture", BaseURL: "http://127.0.0.1:1/v1"}
+	}
+	for name, tc := range map[string]struct {
+		cfg   func(*config.Config)
+		agent string // provider of the desktop agent
+		chat  desktopChatContext
+		opts  *desktopAgentTurnOptions
+		model string // empty: no turn
+	}{
+		"main provider": {model: "gpt-4o-mini", cfg: func(c *config.Config) { c.Providers = []config.ProviderEntry{provider("main")} }},
+		"provider without a model name": {model: "-", cfg: func(c *config.Config) {
+			c.Providers = []config.ProviderEntry{{ID: "main", Type: "llamacpp", BaseURL: "http://127.0.0.1:1/v1"}}
+		}},
+		"provider that is not signed in": {model: "gpt-4o-mini", cfg: func(c *config.Config) {
+			c.Providers = []config.ProviderEntry{provider("main")}
+			c.Providers[0].AuthType, c.Providers[0].APIKey = "oauth2", ""
+		}},
+		"entry that is gone": {model: "-", cfg: func(c *config.Config) { c.Providers = []config.ProviderEntry{provider("other")} }},
+		"managed local model": {model: "-", cfg: func(c *config.Config) {
+			c.LLM.Provider, c.Providers = config.LocalLLMProviderID, []config.ProviderEntry{provider("other")}
+		}},
+		"old inline settings": {model: "old-model", cfg: func(c *config.Config) {
+			c.LLM.Provider, c.LLM.LegacyURL, c.LLM.LegacyModel = "ollama", "http://127.0.0.1:1", "old-model"
+		}},
+		"only the router": {model: "gpt-4o-mini", cfg: func(c *config.Config) {
+			c.LLM.Provider, c.Providers = "", []config.ProviderEntry{provider("code")}
+			c.LLMRouter = config.DefaultLLMRouterConfig()
+			c.LLMRouter.Enabled, c.LLMRouter.HelperFallback = true, false
+			c.LLMRouter.Areas["coding"] = config.LLMRouterTarget{Provider: "code"}
+		}},
+		"only the fallback": {model: "-", cfg: func(c *config.Config) {
+			c.LLM.Provider, c.Providers = "", []config.ProviderEntry{provider("spare")}
+			c.FallbackLLM.Enabled, c.FallbackLLM.Provider = true, "spare"
+		}},
+		"only the desktop agent": {model: "gpt-4o-mini", agent: "desk", cfg: func(c *config.Config) {
+			c.LLM.Provider, c.Providers = "", []config.ProviderEntry{provider("desk")}
+		}},
+		"only the choice of a window": {model: "chosen", chat: desktopChatContext{Source: "homepage-studio", HomepageMode: true, ProviderID: "page", Model: "chosen"},
+			cfg: func(c *config.Config) { c.LLM.Provider, c.Providers = "", []config.ProviderEntry{provider("page")} }},
+		"a frozen configuration": {model: "frozen", opts: &desktopAgentTurnOptions{SkipDesktopProvider: true, SessionID: "call"},
+			cfg: func(c *config.Config) { c.LLM.Provider, c.Providers = "", []config.ProviderEntry{provider("other")} }},
+		"never set up":                  {cfg: func(c *config.Config) { c.LLM.Provider = "" }},
+		"providers, but none is chosen": {cfg: func(c *config.Config) { c.LLM.Provider, c.Providers = "", []config.ProviderEntry{provider("other")} }},
+		"radio, telephone, agodesk": {opts: &desktopAgentTurnOptions{SkipDesktopProvider: true, SessionID: "meshcore"}, agent: "desk",
+			cfg: func(c *config.Config) { c.LLM.Provider, c.Providers = "", []config.ProviderEntry{provider("desk")} }},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newTestDesktopChatServer(t)
+			s.Cfg.LLM.Provider, s.Cfg.LLM.ProviderType, s.Cfg.LLM.Model = "main", "", ""
+			tc.cfg(s.Cfg)
+			s.Cfg.ResolveProviders()
+			manager := llm.NewFailoverManager(s.Cfg, s.Logger)
+			t.Cleanup(manager.Stop)
+			s.LLMClient = manager
+			if tc.agent != "" {
+				s.Cfg.VirtualDesktop.Enabled, s.Cfg.VirtualDesktop.WorkspaceDir, s.Cfg.Directories.DataDir = true, t.TempDir(), t.TempDir()
+				s.Cfg.SQLite.VirtualDesktopPath = filepath.Join(s.Cfg.Directories.DataDir, "desktop.db")
+				svc, _, err := s.getDesktopService(t.Context())
+				if err != nil {
+					t.Fatal(err)
+				}
+				t.Cleanup(func() { _ = svc.Close() })
+				if err := svc.SetSetting(t.Context(), "agent.provider", tc.agent, desktop.SourceUser); err != nil {
+					t.Fatal(err)
+				}
+			}
+			var turn preparedDesktopAgentTurn
+			var err error
+			if tc.opts == nil {
+				turn, err = prepareDesktopAgentTurn(t.Context(), s, task, tc.chat, true)
+			} else {
+				if tc.model == "frozen" {
+					frozen := *s.Cfg
+					frozen.LLM.Model = "frozen"
+					tc.opts.RuntimeConfig, tc.opts.RuntimeLLMClient = &frozen, manager
+				}
+				turn, err = prepareDesktopAgentTurnWithOptions(t.Context(), s, task, tc.chat, false, *tc.opts)
+			}
+			if tc.model == "" {
+				if !errors.Is(err, errDesktopNoModel) {
+					t.Fatalf("a turn without a model: %v", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if turn.runCfg.LLMClient == nil || tc.model != "-" && turn.req.Model != tc.model {
+				t.Fatalf("model %q, client %T", turn.req.Model, turn.runCfg.LLMClient)
+			}
+		})
 	}
 }

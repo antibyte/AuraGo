@@ -78,6 +78,10 @@ func TestCodeStudioStatusAboutAI(t *testing.T) {
 	s.CfgMu.Unlock()
 	want["available"], want["provider"], want["model"], want["agent_model"] = false, "", "", ""
 	check("without a model")
+	next.FallbackLLM.Enabled, next.FallbackLLM.Provider, next.FallbackLLM.Model, next.FallbackLLM.BaseURL = true, "spare", "spare-model", "http://127.0.0.1:1"
+	want["available"], want["provider"], want["model"], want["agent_model"] = true, "spare", "spare-model", "spare-model"
+	check("with a fallback only")
+	next.FallbackLLM.Enabled = false
 	s.BudgetTracker = nil
 	studioAICall(t, h.handleAIComplete, studioBody{"prefix": "a"}, 409, "ai_provider_unavailable")
 	if n := len(model.seen()); n != 0 {
@@ -141,11 +145,9 @@ func TestBrokenTurnHasACode(t *testing.T) {
 	s.BudgetTracker, s.Cfg.Budget.Enabled = nil, false
 
 	asked := len(b.model.requests)
-	s.LLMClient = nil
+	s.Cfg.LLM.Model, s.Cfg.LLM.BaseURL = "", ""
 	broken("ai_provider_unavailable", studio)
 	broken("ai_provider_unavailable", desk)
-	s.LLMClient, s.Cfg.LLM.Model, s.Cfg.LLM.BaseURL = b.model, "", ""
-	broken("ai_provider_unavailable", studio)
 	if len(b.model.requests) != asked {
 		t.Fatal("a turn without a model asked one")
 	}

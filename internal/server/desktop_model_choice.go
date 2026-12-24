@@ -52,9 +52,15 @@ func usableChatProvider(cfg *config.Config, id string) *config.ProviderEntry {
 	return provider
 }
 
-// hasChatModel reports whether cfg.LLM names anything that could answer. A server that was
-// never set up has a client all the same, one without an address and without a model.
+// hasChatModel reports whether cfg names a model that could answer, the main one or its
+// fallback. A server that was never set up has a client all the same, and even a provider
+// type (config.migrateInlineProviders), but no address and no model. An incomplete or broken
+// provider counts: its own error says what is wrong with it.
 func hasChatModel(cfg *config.Config) bool {
+	return namesMainModel(cfg) || cfg.FallbackLLM.Enabled && (cfg.FallbackLLM.BaseURL != "" || cfg.FallbackLLM.AccountID != "")
+}
+
+func namesMainModel(cfg *config.Config) bool {
 	return strings.TrimSpace(cfg.LLM.Model) != "" || strings.TrimSpace(cfg.LLM.BaseURL) != ""
 }
 

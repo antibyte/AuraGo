@@ -766,7 +766,8 @@ func homepageStudioModelChoice(s *Server, chatContext desktopChatContext) (strin
 	s.CfgMu.RUnlock()
 	switch {
 	case errors.Is(err, errChosenProviderUnavailable):
-		return "", "", fmt.Errorf("the model provider %q chosen in Homepage Studio: %w", providerID, err)
+		return "", "", &codeStudioRemoteError{Status: http.StatusConflict, Code: desktopTurnNoProvider, Err: err,
+			Message: fmt.Sprintf("the model provider %q chosen in Homepage Studio is not available for chat", providerID)}
 	case err != nil:
 		return "", "", fmt.Errorf("the model name chosen in Homepage Studio is invalid")
 	}
@@ -813,9 +814,6 @@ func prepareDesktopAgentTurnWithOptions(ctx context.Context, s *Server, message 
 	} else if !opts.SkipDesktopProvider {
 		llmClient = applyDesktopAgentProvider(ctx, s, &cfg)
 	}
-	if opts.RuntimeConfig == nil && (llmClient == nil || !hasChatModel(&cfg)) {
-		return turn, errDesktopNoModel
-	}
 	routingReq := openai.ChatCompletionRequest{Model: cfg.LLM.Model, Messages: []openai.ChatCompletionMessage{{Role: openai.ChatMessageRoleUser, Content: message}}}
 	if cfg.LLMRouter.Enabled {
 		history, err := s.ShortTermMem.GetSessionMessages(sessionID)
@@ -841,6 +839,10 @@ func prepareDesktopAgentTurnWithOptions(ctx context.Context, s *Server, message 
 		return turn, err
 	}
 	cfg, llmClient = *routingRun.Config, routingRun.LLMClient
+	// Only now is it certain that no model answers: the router may have chosen one.
+	if opts.RuntimeConfig == nil && !hasChatModel(&cfg) {
+		return turn, errDesktopNoModel
+	}
 	// Annotation turns keep working without the image: the element details
 	// alone locate the marks.
 	annotationTurn := isHomepageStudioChatContext(chatContext) && chatContext.Annotations.hasItems()

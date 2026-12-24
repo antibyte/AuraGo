@@ -113,7 +113,10 @@ func (h codeStudioHandlers) codeStudioAIState(ctx context.Context) codeStudioAIS
 	}
 	if cfg, _, route, err := resolveCodeStudioAIRoute(ctx, h.server, "", ""); err == nil {
 		state.Available, state.Provider, state.Model = true, route.ProviderID, route.Model
-		state.AgentModel = cfg.LLM.Model // the chat of the desktop resolves its model the same way
+		if !namesMainModel(&cfg) { // only the fallback is left
+			state.Provider, state.Model = cfg.FallbackLLM.Provider, cfg.FallbackLLM.Model
+		}
+		state.AgentModel = state.Model // the chat of the desktop resolves its model the same way
 	}
 	return state
 }
