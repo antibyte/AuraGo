@@ -1,10 +1,13 @@
     // Problem tracking. Diagnostics come from two places: cheap client side checks that run
     // while the user types, and a real project check that runs the toolchain inside the
     // container. Both end up in the same list so the panel, the inline squiggles and the
-    // status bar counters always agree.
+    // status bar counters always agree. The panel is in problems-view.js.
+    //
+    // What another part runs feeds the list the same way: setProblems([...others, ...parseDiagnosticOutput(text, source, base)]),
+    // with a source of its own and the folder it ran in as base.
 
     const BRACKET_LANGUAGES = ['javascript', 'jsx', 'typescript', 'tsx', 'go', 'c', 'rust', 'css'];
-    const MAX_PROBLEMS = 500;
+    const MAX_PROBLEMS = 5000;
     // Sources of the cheap client side checks. They are replaced whenever the
     // document changes, so they must not collide with the container checks.
     const CLIENT_PROBLEM_SOURCES = ['syntax', 'json'];
@@ -119,62 +122,6 @@
             return view.textarea.value.slice(0, view.textarea.selectionStart).split('\n').length;
         }
         return 1;
-    }
-
-    function renderProblemsPanel() {
-        const panel = viewHost('problems');
-        if (!panel) return;
-        const problems = state.problems;
-        if (!problems.length) {
-            panel.innerHTML = `<div class="cs-empty">${csIcon('success', 28)}<div class="cs-empty-hint">${esc(state.diagnosticsRunning
-                ? tr('codeStudio.diagnosticsRunning', 'Checking...')
-                : tr('codeStudio.noProblems', 'No problems have been detected in the workspace.'))}</div></div>`;
-            return;
-        }
-        const counts = problemCounts();
-        const groups = [];
-        problems.forEach(problem => {
-            const key = problem.file || tr('codeStudio.problemWorkspace', 'Workspace');
-            let group = groups.find(item => item.key === key);
-            if (!group) {
-                group = { key, label: key, items: [] };
-                groups.push(group);
-            }
-            group.items.push(problem);
-        });
-        const summary = `<div class="cs-problems-summary">
-            <span class="cs-problems-count error">${esc(tr('codeStudio.problemErrors', '{{count}} errors', { count: counts.errors }))}</span>
-            <span class="cs-problems-count warning">${esc(tr('codeStudio.problemWarnings', '{{count}} warnings', { count: counts.warnings }))}</span>
-        </div>`;
-        const body = groups.map((group, groupIndex) => `
-            <div class="cs-problems-group">
-                <button type="button" class="cs-problems-file" data-problem-group="${groupIndex}">
-                    <span class="cs-problems-caret">${csIcon('chevron-down', 12)}</span>
-                    <span>${esc(group.label)}</span>
-                    <span class="cs-problems-file-count">${esc(String(group.items.length))}</span>
-                </button>
-                ${group.items.map((problem, index) => `
-                    <button type="button" class="cs-problem cs-problem-${esc(problem.severity)}" data-problem-index="${groupIndex}|${index}">
-                        <span class="cs-problem-icon">${csIcon(problem.severity, 14)}</span>
-                        <span class="cs-problem-message">${esc(problem.message)}</span>
-                        ${problem.source ? `<span class="cs-problem-source">${esc(problem.source)}</span>` : ''}
-                    </button>`).join('')}
-            </div>`).join('');
-        panel.innerHTML = summary + body;
-        panel.querySelectorAll('[data-problem-group]').forEach(btn => {
-            btn.addEventListener('click', bind(() => {
-                const group = btn.closest('.cs-problems-group');
-                if (group) group.classList.toggle('collapsed');
-            }));
-        });
-        panel.querySelectorAll('[data-problem-index]').forEach(btn => {
-            btn.addEventListener('click', bind(() => {
-                const [groupIndex, index] = btn.dataset.problemIndex.split('|').map(Number);
-                const group = groups[groupIndex];
-                const problem = group && group.items[index];
-                if (problem) jumpToProblem(problem);
-            }));
-        });
     }
 
     async function jumpToProblem(problem) {
@@ -493,19 +440,21 @@
             const result = await apiClient.exec(plan.command, WORKSPACE_ROOT, 180);
             if (!isLiveInstance(target) || target.diagnosticsRequest !== request) return;
             runWithInstance(target, () => {
-                const output = [result && result.output ? result.output : ''].join('\n');
-                appendOutput(output, plan.source);
+                const output = String(result && result.output || '');
+                const failed = !!result && Number(result.exit_code) > 0;
+                appendOutput(output.trim() ? output : failed ? tr('codeStudio.checkExit', 'Ended with exit code {{code}} and without a message.', { code: result.exit_code }) : tr('codeStudio.checkSilent', 'Finished without a message.'), plan.source);
                 const parsed = parseDiagnosticOutput(output, plan.source, WORKSPACE_ROOT);
                 const others = (state.problems || []).filter(problem => problem.source !== plan.source);
                 state.diagnosticsRunning = false;
                 setProblems([...others, ...parsed]);
                 state.lastDiagnosticsAt = Date.now();
                 refreshHeads();
-                const counts = problemCounts();
-                flashStatus(tr('codeStudio.diagnosticsDone', '{{errors}} errors, {{warnings}} warnings', {
-                    errors: counts.errors,
-                    warnings: counts.warnings
-                }));
+                // What was found stands in the list and in the status bar already.
+                if (failed && !parsed.length) {
+                    flashStatus(tr('codeStudio.checkFailed', '{{name}} ended with an error, see Output', { name: plan.source }), 8000);
+                    renderStatus(state.statusMessage);
+                } else if (!parsed.length) flashStatus(tr('codeStudio.checkClean', '{{name}}: no problems found', { name: plan.source }));
+                else renderStatus();
             });
         } catch (err) {
             if (!isLiveInstance(target) || target.diagnosticsRequest !== request) return;
@@ -554,24 +503,3 @@
             view.dispatch(cm.setDiagnostics(view.state, diagnostics));
         } catch (_) {}
     }
-
-    registerView({
-        id: 'problems', dock: 'bottom', order: 20, icon: 'problems', shortcut: 'Ctrl+Shift+M',
-        title: () => tr('codeStudio.panelProblems', 'Problems'),
-        badge: () => problemCounts().errors + problemCounts().warnings,
-        mount(host) {
-            host.classList.add('cs-scroll');
-            host.dataset.problemsPanel = '';
-            renderProblemsPanel();
-            return {
-                update: renderProblemsPanel,
-                actions: () => [
-                    {
-                        id: 'run-checks', icon: state.diagnosticsRunning ? 'loading' : 'test', disabled: state.diagnosticsRunning || !commandAvailable('run-checks'),
-                        title: state.diagnosticsRunning ? tr('codeStudio.diagnosticsRunning', 'Checking...') : titleWithReason(commandTitle('run-checks'), 'run-checks'), run: () => runCommand('run-checks')
-                    },
-                    { id: 'clear', icon: 'trash', title: tr('codeStudio.clearPanel', 'Clear'), disabled: !state.problems.length, run: clearProblems }
-                ]
-            };
-        }
-    });

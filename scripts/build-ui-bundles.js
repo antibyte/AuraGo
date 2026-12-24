@@ -358,8 +358,10 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/terminal-input.js',
       'ui/js/desktop/apps/code-studio/terminal-find.js',
       'ui/js/desktop/apps/code-studio/terminal-commands.js',
+      'ui/js/desktop/apps/code-studio/problems-model.js',
       'ui/js/desktop/apps/code-studio/output.js',
       'ui/js/desktop/apps/code-studio/problems.js',
+      'ui/js/desktop/apps/code-studio/problems-view.js',
       // Workspaces
       'ui/js/desktop/apps/code-studio/workspace-model.js',
       'ui/js/desktop/apps/code-studio/workspace.js',
