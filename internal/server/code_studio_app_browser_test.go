@@ -160,7 +160,11 @@ func TestCodeStudioDesktopAppInABrowser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	p.write(t, "Apps/shopping/index.html", strings.Replace(string(html), "</style>", "body { color: rgb(1, 2, 3); }\n</style>", 1))
+	changed := strings.Replace(string(html), "</style>", "body { color: rgb(1, 2, 3); }\n</style>\n<link rel=\"stylesheet\" href=\"css/own.css\">", 1)
+	p.write(t, "Apps/shopping/index.html", strings.Replace(changed, "</body>", `<img id="own" src="img/own.svg" alt=""></body>`, 1))
+	// Files of its own, in folders. The page has an origin of its own and no cookie.
+	p.write(t, "Apps/shopping/css/own.css", "body { outline: 3px solid rgb(4, 5, 6); }\n")
+	p.write(t, "Apps/shopping/img/own.svg", `<svg xmlns="http://www.w3.org/2000/svg" width="7" height="5"></svg>`)
 	p.DesktopService.InvalidateApps()
 	publish := func() int {
 		return page.MustEval(`async () => (await fetch('/api/code-studio/projects/publish', {method: 'POST',
@@ -179,6 +183,9 @@ func TestCodeStudioDesktopAppInABrowser(t *testing.T) {
 	shows(app, "1 open, 0 done.")
 	step("use the published style", func() {
 		app.Timeout(time.Minute).MustWait(`() => getComputedStyle(document.body).color === 'rgb(1, 2, 3)'`)
+	})
+	step("use the own files of the app", func() {
+		app.Timeout(time.Minute).MustWait(`() => getComputedStyle(document.body).outlineColor === 'rgb(4, 5, 6)' && document.getElementById('own').naturalWidth === 7`)
 	})
 	step("remove the last item", func() { app.MustElement(`button[title="Remove"]`).MustClick() })
 	shows(app, "Nothing to do")
