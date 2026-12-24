@@ -325,8 +325,8 @@ shared parts, then each feature with its model before its consumers, and `app.js
   `find-marks.js` marks the text, `scroll-marks.js` the scroll bar (`setScrollMarks(view, name, places)`, also for problems and
   later marks). The file decides whether Tab writes a tab or spaces (`indent.js`), the settings only when it does not say.
   A status item says in `short` what stands there on a phone. Verify `TestCodeStudioEditorFindAndStatusBrowser`.
-- The code starts at 11 px; only a size the user chose is stored (`editorFontSize` with `editorZoomExplicit`), and Reset Zoom
-  goes back to 11 px.
+- The code starts at `DEFAULT_EDITOR_FONT_SIZE` (13 px); only another size is stored (`editorFontSize` with
+  `editorZoomExplicit`), and Reset Zoom goes back to it.
 - The window receives the office app context (`officeAppContext` in
   `menus-and-routing.js`): it uses `setWindowBeforeClose`,
   `registerSessionAction` and `notify`; menus and questions are its own. Modified tabs block tab close,
